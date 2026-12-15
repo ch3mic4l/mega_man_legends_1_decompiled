@@ -301,10 +301,11 @@ PcVideo *pc_video_open_player_with_options(int scale, int pace, const PcUserConf
                     SDL_ShowWindow(v->window);
                     SDL_SyncWindow(v->window);
                     pc_metal_query_caps(&caps);
-                    fprintf(stderr, "pc_game: video=%s presenter=metal device=%s family=%s metal_fx_spatial=%d metal_fx_temporal=%d metal_fx_temporal_reactive=%d\n",
+                    fprintf(stderr, "pc_game: video=%s presenter=metal device=%s family=%s arch=%s gpu=%s metal_fx_spatial=%d metal_fx_temporal=%d metal_fx_temporal_reactive=%d max_gpu_scale=%d\n",
                             SDL_GetCurrentVideoDriver(), caps.device_name[0] ? caps.device_name : pc_metal_presenter_device(metal),
-                            caps.family[0] ? caps.family : "unknown", caps.metal_fx_spatial, caps.metal_fx_temporal,
-                            caps.metal_fx_temporal_reactive);
+                            caps.family[0] ? caps.family : "unknown", caps.architecture[0] ? caps.architecture : "unknown",
+                            caps.gpu_kind[0] ? caps.gpu_kind : "unknown", caps.metal_fx_spatial, caps.metal_fx_temporal,
+                            caps.metal_fx_temporal_reactive, caps.max_gpu_scale);
                     if (v->presenter.upscaler != PC_UPSCALER_OFF) {
                         PcUpscalerCaps ucaps;
                         pc_metal_query_upscaler_caps(&ucaps, v->presenter.upscaler, v->presenter.upscaler_quality);

@@ -128,6 +128,14 @@ typedef struct {
     int quality_fixed;                  /* 1: current picture path has a fixed internal resolution */
     char quality_reason[PC_UPSCALER_REASON_MAX];
     int metalfx_temporal_reactive;      /* host probe: MetalFX Temporal reactive mask available (macOS 14.4+) */
+    /* Host capability info exposed for the menu/diagnostics (issue #24): arch/GPU kind and the R1 gpu_scale cap. */
+    char architecture[16];              /* "arm64" or "x86_64" */
+    char gpu_kind[16];                  /* "apple", "intel", "amd", "unknown" or "none" */
+    int unified_memory;
+    unsigned long long recommended_working_set;
+    unsigned int max_texture_dim;
+    int max_gpu_scale;                  /* conservative R1 gpu_scale cap, 1..8 (0 = not probed) */
+    char gpu_scale_reason[64];
 } PcUpscalerCaps;
 
 /* 1 when the upscaler needs the R1 Metal GPU renderer with R2 depth/motion inputs (MetalFX Temporal). */

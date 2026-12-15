@@ -218,3 +218,37 @@ def test_generated_macho_symbols_place_main_scratchpad_overlay_aliases_and_bss(t
     assert r.stdout.split() == ["1", "200100"]
     assert macho_arena.check_file(exe) == []
     assert exe.stat().st_size < 100_000
+
+
+def test_universal_arena_layout_is_checked_in_both_slices(tmp_path):
+    """A lipo'd universal executable carries the Mach-O arena layout in both arm64 and x86_64 slices; the checker
+    validates every slice and still passes a valid universal image."""
+    text = NO_PRIM_DRIVER
+    src = tmp_path / "driver.c"
+    src.write_text(text)
+    thin = {}
+    for arch in ("arm64", "x86_64"):
+        objs = []
+        for name, rel, extra in (("arena", ARENA_ASM, []), ("driver", src, []),
+                                  ("ps1ram", RUNTIME / "ps1ram.c", []),
+                                  ("finalizer", RUNTIME / "finalizer.c", [])):
+            obj = tmp_path / f"{name}_{arch}.o"
+            cmd = [CLANG, "-arch", arch, "-c", *CFLAGS, *extra, str(rel), "-o", str(obj)]
+            r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+            if r.returncode != 0:
+                pytest.skip(f"clang cannot compile an {arch} Mach-O object: {r.stderr.strip()}")
+            objs.append(obj)
+        exe = tmp_path / f"prog_{arch}"
+        r = subprocess.run([CLANG, "-arch", arch, "-o", str(exe), *[str(o) for o in objs]],
+                           cwd=ROOT, capture_output=True, text=True)
+        if r.returncode != 0:
+            pytest.skip(f"clang cannot link an {arch} Mach-O executable: {r.stderr.strip()}")
+        assert macho_arena.check_file(exe) == []
+        thin[arch] = exe
+    universal = tmp_path / "prog_universal"
+    r = subprocess.run(["lipo", "-create", str(thin["arm64"]), str(thin["x86_64"]), "-output", str(universal)],
+                       cwd=ROOT, capture_output=True, text=True)
+    if r.returncode != 0:
+        pytest.skip("lipo cannot create a universal fixture")
+    assert macho_arena.check_file(universal) == []
+    assert macho_arena.main([str(universal)]) == 0

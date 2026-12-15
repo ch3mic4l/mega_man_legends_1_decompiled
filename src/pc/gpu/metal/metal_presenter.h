@@ -6,6 +6,7 @@
 #include "../temporal.h"
 
 #include <stddef.h>
+#include <stdint.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -22,6 +23,13 @@ typedef struct {
     int available;                  /* a Metal device exists */
     char device_name[128];
     char family[64];                /* highest reported GPU family, e.g. "apple9", "metal3", "mac2" */
+    char architecture[16];          /* executable slice: "arm64" or "x86_64" */
+    char gpu_kind[16];              /* "apple", "intel", "amd", "unknown" or "none" */
+    int unified_memory;
+    uint64_t recommended_working_set;
+    uint32_t max_texture_dim;       /* conservative 2D texture limit used by the R1 scale policy */
+    int max_gpu_scale;              /* conservative R1 gpu_scale cap, 1..8 */
+    char scale_reason[64];          /* why the cap is conservative, or empty */
     int metal_fx_spatial;           /* MTLFXSpatialScalerDescriptor supportsDevice: */
     int metal_fx_temporal;          /* MTLFXTemporalScalerDescriptor supportsDevice: */
     int metal_fx_temporal_reactive; /* MetalFX Temporal reactive mask (macOS 14.4+; weak availability check) */

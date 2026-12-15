@@ -163,18 +163,21 @@ int main(void) {
     PcUpscalerCaps u;
     PcUpscalerMenuEntry *fsr, *spatial, *temporal;
     pc_metal_query_caps(&c);
-    printf("pc-metal-caps: available=%d device=%s family=%s spatial=%d temporal=%d temporal_reactive=%d reason=%s\n",
-           c.available, c.device_name, c.family, c.metal_fx_spatial, c.metal_fx_temporal,
-           c.metal_fx_temporal_reactive, c.reason);
+    printf("pc-metal-caps: available=%d device=%s family=%s arch=%s gpu=%s unified=%d ws=%llu max_tex=%u max_scale=%d scale_reason=%s spatial=%d temporal=%d temporal_reactive=%d reason=%s\n",
+           c.available, c.device_name, c.family, c.architecture, c.gpu_kind, c.unified_memory,
+           (unsigned long long)c.recommended_working_set, c.max_texture_dim, c.max_gpu_scale, c.scale_reason,
+           c.metal_fx_spatial, c.metal_fx_temporal, c.metal_fx_temporal_reactive, c.reason);
     printf("pc-metal-available=%d\n", pc_metal_available());
     pc_metal_query_upscaler_caps(&u, PC_UPSCALER_METALFX_TEMPORAL, PC_UPSCALER_QUALITY_BALANCED);
     fsr = pc_upscaler_caps_entry(&u, PC_UPSCALER_FSR1);
     spatial = pc_upscaler_caps_entry(&u, PC_UPSCALER_METALFX_SPATIAL);
     temporal = pc_upscaler_caps_entry(&u, PC_UPSCALER_METALFX_TEMPORAL);
-    printf("pc-metal-upscalers: count=%d fsr1=%d metalfx_spatial=%d spatial_reason=%s metalfx_temporal=%d temporal_reason=%s temporal_reactive=%d quality_fixed=%d\n",
-           u.count, fsr ? fsr->available : -1, spatial ? spatial->available : -1,
-           spatial ? spatial->reason : "?", temporal ? temporal->available : -1,
-           temporal ? temporal->reason : "?", u.metalfx_temporal_reactive, u.quality_fixed);
+    printf("pc-metal-upscalers: count=%d arch=%s gpu=%s unified=%d ws=%llu max_tex=%u max_scale=%d scale_reason=%s fsr1=%d metalfx_spatial=%d spatial_reason=%s metalfx_temporal=%d temporal_reason=%s temporal_reactive=%d quality_fixed=%d\n",
+           u.count, u.architecture, u.gpu_kind, u.unified_memory, u.recommended_working_set, u.max_texture_dim,
+           u.max_gpu_scale, u.gpu_scale_reason, fsr ? fsr->available : -1,
+           spatial ? spatial->available : -1, spatial ? spatial->reason : "?",
+           temporal ? temporal->available : -1, temporal ? temporal->reason : "?",
+           u.metalfx_temporal_reactive, u.quality_fixed);
     for (int i = 0; i < u.count; i++) {
         printf("pc-metal-upscaler-entry: %s selectable=%d available=%d reason=%s\n",
                u.entries[i].id, u.entries[i].selectable, u.entries[i].available, u.entries[i].reason);
@@ -186,14 +189,27 @@ int main(void) {
     obj_p = tmp_path / "presenter.o"
     obj_t = tmp_path / "temporal.o"
     obj_g = tmp_path / "gte.o"
+    obj_cap = tmp_path / "cap_policy.o"
     obj_m = tmp_path / "metal_presenter.o"
+    stubs = tmp_path / "stubs.c"
+    stubs.write_text('unsigned char g_arena[4];\nunsigned char g_arena_end[4];\n'
+                     'void ps1_fatal(const char *fmt, ...) { (void)fmt; __builtin_trap(); }\n')
+    obj_s = tmp_path / "stubs.o"
+    front_objs = []
     compile_c(probe, obj_c, [f"-I{sdl_include()}"])
     compile_c(PRESENTER_C, obj_p)
     compile_c(METAL.parent / "temporal.c", obj_t)
     compile_c(ROOT / "src/pc/gte/gte.c", obj_g)
+    compile_c(METAL.parent / "cap_policy.c", obj_cap)
+    compile_c(stubs, obj_s)
+    for name in ("gpu_front.c", "flicker.c", "gpu_soft.c", "gpu_classic.c"):
+        o = tmp_path / f"{name[:-2]}.o"
+        compile_c(METAL.parent / name, o)
+        front_objs.append(o)
     compile_mm(PRESENTER_MM, obj_m)
     exe = tmp_path / "caps"
-    r = run([CLANGXX, str(obj_c), str(obj_p), str(obj_t), str(obj_g), str(obj_m), *libs, *METAL_LIBS, "-lm", "-o", str(exe)])
+    r = run([CLANGXX, str(obj_c), str(obj_p), str(obj_t), str(obj_g), str(obj_cap), str(obj_s),
+             *[str(o) for o in front_objs], str(obj_m), *libs, *METAL_LIBS, "-lm", "-o", str(exe)])
     assert r.returncode == 0, r.stderr
     p = run([str(exe)])
     if p.returncode == 77:
@@ -203,6 +219,13 @@ int main(void) {
     assert "pc-metal-available=1" in p.stdout
     assert "device=" in p.stdout and "family=" in p.stdout
     assert "pc-metal-upscalers:" in p.stdout
+    caps_arch = [l for l in p.stdout.splitlines() if l.startswith("pc-metal-caps:")][0]
+    up_arch = [l for l in p.stdout.splitlines() if l.startswith("pc-metal-upscalers:")][0]
+    for line in (caps_arch, up_arch):
+        assert "arch=arm64" in line or "arch=x86_64" in line
+        assert "gpu=" in line and "max_tex=16384" in line or "max_tex=8192" in line
+        assert "max_scale=" in line
+    assert "scale_reason=" in caps_arch and "scale_reason=" in up_arch
     caps_line = [l for l in p.stdout.splitlines() if l.startswith("pc-metal-caps:")][0]
     up_line = [l for l in p.stdout.splitlines() if l.startswith("pc-metal-upscalers:")][0]
     spatial_cap = int(caps_line.split("spatial=")[1].split()[0])

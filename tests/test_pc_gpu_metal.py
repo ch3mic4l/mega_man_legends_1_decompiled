@@ -858,7 +858,8 @@ def probe_exe(tmp_path_factory):
     src = work / "probe.mm"
     src.write_text(PROBE)
     objs = []
-    for name, rel in (("front", "src/pc/gpu/gpu_front.c"), ("soft", "src/pc/gpu/gpu_soft.c"),
+    for name, rel in (("front", "src/pc/gpu/gpu_front.c"), ("cap", "src/pc/gpu/cap_policy.c"),
+                      ("soft", "src/pc/gpu/gpu_soft.c"),
                       ("classic", "src/pc/gpu/gpu_classic.c"), ("display", "src/pc/gpu/display.c"),
                       ("flicker", "src/pc/gpu/flicker.c"), ("temporal", "src/pc/gpu/temporal.c"),
                       ("gte", "src/pc/gte/gte.c")):

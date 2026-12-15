@@ -19,6 +19,10 @@
 .zerofill __ARENA,__ps1ram,_ps1ram,0x200000,12
 
 .section __ARENA,__psxprim,zerofill
+/* A zero-size 4096-aligned anchor: Apple ld (x86_64) reorders a zero-size, low-alignment zerofill section before
+ * __ps1guard/__ps1ram when the program defines no PRIM_BUF; giving the section the same 4096-byte alignment as the
+ * two sections before it keeps it after __ps1ram on both architectures (g_arena_end = section$end$...). */
+.zerofill __ARENA,__psxprim,l_ps1_prim_anchor,0,12
 
 /* The scratchpad, natively in __DATA (standard segment, before __ARENA), 64-aligned as in ps1ram.c. */
 .section __DATA,__ps1scratch,zerofill

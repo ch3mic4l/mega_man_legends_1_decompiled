@@ -8,9 +8,11 @@ and cards live by default.
 
 ## Building, testing and smoke checks
 
-On macOS build the PC port with `make mac` (Apple clang/Mach-O); it automatically uses
+On macOS build the PC port with `make mac` (Apple clang/Mach-O, arm64 by default); it automatically uses
 `config/ps1_metadata.us.json` when present, or you can point `tools/pc/configure_pc.py --metadata` at it as
-described in [pc-metadata.md](pc-metadata.md). The full setup guide is in
+described in [pc-metadata.md](pc-metadata.md). Add `MAC_ARCH=x86_64` for an Intel tree or `MAC_ARCH=universal`
+(or `make mac-universal`) for a universal arm64+x86_64 build/lipo/app bundle; see
+[Building on macOS](building-macos.md#architectures-and-the-universal-build-issue-24). The full setup guide is in
 [Building and playing on macOS](building-macos.md). `make mac-test` runs the macOS runtime/unit pytest group (no disc,
 PS1 artifacts or game data; tests needing optional clang++/SDL3 skip), and `make mac-smoke DISC=/path/to/image`
 runs a headless boot check through the built `build/pc/pc_game` and `tools/pc/game_run.py` on your own
@@ -21,7 +23,7 @@ for options and exit codes.
 
 | Area | macOS support |
 |---|---|
-| `make mac`, `make mac-app`, `make dist-macos`, `make mac-test`, `make mac-smoke`, native `pc_game`/launcher and player paths | Supported on macOS arm64 (details in [commands.md](commands.md)) |
+| `make mac`, `make mac-universal`, `make mac-app`, `make dist-macos`, `make mac-test`, `make mac-smoke`, native `pc_game`/launcher and player paths | Supported on macOS arm64 by default and universal arm64+x86_64 (details in [commands.md](commands.md)); Intel GPU/MetalFX runtime behaviour is covered by policy tests, not local Intel hardware |
 | `make check`, the PS1 matching build (`make`, `make disc`, `make expected`), snapshot generation (`tools/pc/ps1_metadata.py`), extraction/verification, `make pc-test`/`pc_functest`, `make pc-check`/`make hygiene`, `make pc-san`/`pc-san-test` (not verified on macOS) | Linux x86-64 host only (or a Linux container/MJS job) |
 | Redux oracle tools (`make redux`, `make smoke`, `pc-vram`, `pc-gte`, `pc-cd`, `pc-xa`, `pc-data`, `pc-gtelib`, `pc-libcard`, `pc-card-image`, `pc-gtemat`, `redux_*`) and `tools/ci_local.sh`/MJS jobs | Linux x86-64 host only; `tools/mjs/Containerfile` is the Linux image |
 
@@ -37,12 +39,16 @@ make mac-app
 .venv/bin/python tools/pc/macos_app.py --version 1.0
 ```
 
-The output is `build/pc/Mega Man Legends.app`. `tools/pc/macos_app.py` copies the built program into
-`Contents/MacOS/pc_game` (it prefers `build/pc/release/pc_game` when present, else `build/pc/pc_game`, so the release
-program that holds no checkout path is used automatically), writes `Contents/Info.plist` (`CFBundleIdentifier` =
+The output is `build/pc/Mega Man Legends.app` (arm64) or `build/pc-universal/Mega Man Legends.app` with
+`MAC_ARCH=universal` / `make mac-universal`. `tools/pc/macos_app.py` copies the built program into
+`Contents/MacOS/pc_game` (it prefers `release/pc_game` when present, else `pc_game`, so the release
+program that holds no checkout path is used automatically; `--build-dir build/pc-universal` selects the universal
+tree), writes `Contents/Info.plist` (`CFBundleIdentifier` =
 `org.mml1.MegaManLegends`, `CFBundleName`/`CFBundleDisplayName` = `Mega Man Legends`, executable `pc_game`, version,
 minimum macOS 11.0, `NSHighResolutionCapable`, `LSApplicationCategoryType` = `public.app-category.games`, and
-`CFBundleIconFile` = `AppIcon`), and writes `Contents/Resources/AppIcon.icns`. The icon is generated from the project's
+`CFBundleIconFile` = `AppIcon`), and writes `Contents/Resources/AppIcon.icns`. `--arch universal` checks before
+signing that the lipo'd executable has both arm64 and x86_64 slices (a thin program is refused), and ad-hoc
+signing runs after the lipo copy; `--check APP --arch universal` verifies both slices of an existing bundle. The icon is generated from the project's
 own desktop icon drawing (`pc_desktop_icon_pixels`: white MML1 on a cyan rounded square) as a 16–1024 px iconset, with
 `iconutil` when available and a pure-Python ICNS writer otherwise; no external art or game data is included. When
 `codesign` is installed the tool ad-hoc signs and verifies the bundle (`codesign --force --deep --sign -`);
@@ -88,9 +94,11 @@ xcrun stapler staple "Mega Man Legends.app"
 spctl --assess --type execute --verbose=4 "Mega Man Legends.app"
 ```
 
-`make dist-macos` (issue #15) builds the release zip `build/dist/mml-pc-<version>-macos-arm64.zip` around this bundle,
-adding `THIRD_PARTY_NOTICES.txt`, `LICENSE` and `README-FIRST.txt`; the tool validates the Mach-O executable/architecture,
-the bundle, the third-party notices from the Mach-O link map and the code signature when present. See the
+`make dist-macos` (issue #15) builds the release zip `build/dist/mml-pc-<version>-macos-arm64.zip` around this bundle
+(default `MAC_ARCH=arm64`), or `build/dist/mml-pc-<version>-macos-universal.zip` with `MAC_ARCH=universal` (or
+`make dist-macos-universal`), adding `THIRD_PARTY_NOTICES.txt`, `LICENSE` and `README-FIRST.txt`; the tool validates
+the Mach-O executable/architecture (both arm64 and x86_64 for universal), the bundle, the third-party notices from the
+Mach-O link map and the code signature when present. See the
 [release package section](building-macos.md#release-package-signing-and-notarization) of the macOS guide for the full
 release procedure.
 
@@ -137,11 +145,16 @@ pixels. No CPU-GPU readback happens during play.
 Startup logs the selected device and MetalFX capability probe:
 
 ```
-pc_game: video=cocoa presenter=metal device=Apple M1 Max family=metal4 metal_fx_spatial=1 metal_fx_temporal=1 metal_fx_temporal_reactive=1
+pc_game: video=cocoa presenter=metal device=Apple M1 Max family=metal4 arch=arm64 gpu=apple metal_fx_spatial=1 metal_fx_temporal=1 metal_fx_temporal_reactive=1 max_gpu_scale=8
 ```
 
 If Metal or the window/pipeline cannot start, `pc_game` prints a warning and falls back to the
-existing SDL_Renderer path. The build precompiles `src/pc/gpu/metal/presenter.metal` to
+existing SDL_Renderer path. The capability probe also reports `architecture`/`gpu_kind` and the conservative R1
+scale cap in `pc_metal_query_caps` and `pc_metal_query_upscaler_caps`. On macOS 11/12, or on an Intel GPU,
+MetalFX Spatial/Temporal are greyed out with a reason (`needs macOS 13 or later` / `MetalFX is not supported on
+Intel GPUs` / `graphics device does not support MetalFX`), while the base Metal presenter and FSR 1 still work.
+On an x86_64 slice under Rosetta the capability probe reports `arch=x86_64`; a real Intel GPU is the one case
+that cannot be runtime-validated on an Apple-silicon host. The build precompiles `src/pc/gpu/metal/presenter.metal` to
 `build/pc/presenter.metallib` (the presenter also embeds the same MSL source as a runtime
 fallback, so the `.app` bundle needs no extra file). MetalFX is weak-linked and queried with
 `@available(macOS 13.0, *)` plus `supportsDevice:`; full MetalFX spatial/temporal scaling is
@@ -204,8 +217,14 @@ build/pc/pc_game --play --cue /path/to/MML.cue --window --gpu-renderer metal --g
 ```
 
 `gpu_scale` (N, 1..8, default 4) multiplies the 1024x512 VRAM render targets and is clamped at
-startup by the Metal device's 2D texture limit and a working-set memory budget; startup logs the
-effective scale, any cap reason and the device name. The GPU renderer keeps a 1 MiB 1x CPU VRAM
+startup by a pure-C device cap policy (`src/pc/gpu/cap_policy.{c,h}`): the device's 2D texture limit
+(16384 Apple/AMD, 8192 Intel/unknown) and a working-set budget for the 12 bytes per scaled pixel of color/raw/depth
+targets (Apple silicon keeps the existing 8x cap and min(recommended/4, 512 MiB) budget; Intel is conservatively
+capped at 4x with min(recommended/8, 256 MiB); discrete/AMD at 6x with min(recommended/4, 384 MiB); a zero or
+absurd working-set/texture limit is sanitized instead of becoming unlimited). Startup logs
+`pc_game: gpu_renderer=metal scale=... requested=... [cap=...] policy_max=... [policy=...] device=...`, so the
+effective cap and its reason are visible. If Metal still refuses a target allocation the renderer retries at a
+lower scale down to 1x instead of crashing/OOMing; if even 1x fails it falls back to the software GPU. The GPU renderer keeps a 1 MiB 1x CPU VRAM
 shadow for uploads, fills, copies and the blocking mask rules, and issues the first GP0/GP1 slice
 through the shared GPU front end (`src/pc/gpu/gpu_front.{c,h}`): fills/clear, flat/Gouraud/
 textured polygons (4-bit and 8-bit CLUT, 15-bit direct), rectangles/sprites, lines/polylines,
@@ -297,9 +316,9 @@ build/pc/pc_game --play --cue /path/to/MML.cue --window --gpu-renderer metal --g
 
 `upscaler=metalfx-temporal` is accepted by `--upscaler` and `[display]` alongside `off`, `fsr1`
 and `metalfx-spatial`. It is macOS 13+ (`MTLFXTemporalScaler`, weak-linked and created only after
-`@available(macOS 13.0, *)` plus `supportsDevice:`); on macOS 11/12 or a device without MetalFX the
-capability entry is greyed with its reason, the option is disabled with a logged reason, and the
-presenter stays on the safe path. The reactive mask is enabled only on macOS 14.4+ when the scaler
+`@available(macOS 13.0, *)` plus `supportsDevice:`); on macOS 11/12, an unsupported device or an Intel GPU
+(MetalFX is Apple-silicon-only in this port's capability policy) the capability entry is greyed with its reason, the
+option is disabled with a logged reason, and the presenter stays on the safe path. The reactive mask is enabled only on macOS 14.4+ when the scaler
 accepts it (`MTLFXTemporalScalerDescriptor.reactiveMaskTextureEnabled`, R8Unorm); on older systems
 the scaler runs without the mask and the 2D/HUD pixels are kept on a zero-motion fallback. If the
 R1 GPU renderer/R2 are not active (for example `gpu_renderer=soft`), startup logs that MetalFX

@@ -4,6 +4,7 @@
 #import <QuartzCore/CAMetalLayer.h>
 
 #include "metal_gpu.h"
+#include "cap_policy.h"
 
 extern "C" {
 #include "gte_state.h"
@@ -430,8 +431,10 @@ struct PcMetalGpu {
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
     int requested_scale, scale;
+    int policy_max_scale;
     char device_name[128];
     char clamp_reason[64];
+    char policy_reason[64];
     id<MTLTexture> color_tex;
     id<MTLTexture> raw_tex;
     id<MTLTexture> depth_tex;
@@ -1487,11 +1490,61 @@ static id<MTLRenderPipelineState> make_render(id<MTLDevice> dev, id<MTLLibrary> 
     return pipe;
 }
 
+static void fill_metal_device_info(id<MTLDevice> device, PcGpuDeviceInfo *info) {
+    pc_gpu_device_info_init(info);
+    if (device == nil) return;
+    info->available = 1;
+    info->arch = pc_gpu_arch_name();
+    {
+        const char *name = [[device name] UTF8String];
+        info->vendor = pc_gpu_vendor_parse(name);
+        if (info->vendor == PC_GPU_VENDOR_UNKNOWN && [device supportsFamily:MTLGPUFamilyApple7])
+            info->vendor = PC_GPU_VENDOR_APPLE;
+    }
+    info->unified_memory = [device hasUnifiedMemory] ? 1 : 0;
+    info->recommended_working_set = (uint64_t)[device recommendedMaxWorkingSetSize];
+    info->max_texture_dim = pc_gpu_default_max_texture_dim(info->vendor);
+}
+
+static int create_vram_textures(PcMetalGpu *g) {
+    @autoreleasepool {
+        MTLTextureDescriptor *td;
+        td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                                width:gpu_front_scale_w(g->scale)
+                                                               height:gpu_front_scale_h(g->scale)
+                                                            mipmapped:NO];
+        td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+        td.storageMode = MTLStorageModeShared;
+        g->color_tex = [g->device newTextureWithDescriptor:td];
+        td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                                width:gpu_front_scale_w(g->scale)
+                                                               height:gpu_front_scale_h(g->scale)
+                                                            mipmapped:NO];
+        td.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
+        td.storageMode = MTLStorageModeShared;
+        g->raw_tex = [g->device newTextureWithDescriptor:td];
+        td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatDepth32Float
+                                                                width:gpu_front_scale_w(g->scale)
+                                                               height:gpu_front_scale_h(g->scale)
+                                                            mipmapped:NO];
+        td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+        td.storageMode = MTLStorageModeShared;
+        g->depth_tex = [g->device newTextureWithDescriptor:td];
+        if (g->color_tex == nil || g->raw_tex == nil || g->depth_tex == nil) {
+            if (g->color_tex != nil) { [g->color_tex release]; g->color_tex = nil; }
+            if (g->raw_tex != nil) { [g->raw_tex release]; g->raw_tex = nil; }
+            if (g->depth_tex != nil) { [g->depth_tex release]; g->depth_tex = nil; }
+            return 0;
+        }
+    }
+    return 1;
+}
+
 PcMetalGpu *pc_metal_gpu_create(int requested_scale, void *mtl_device, void *mtl_queue, char *err, size_t err_size) {
     PcMetalGpu *g = (PcMetalGpu *)calloc(1, sizeof(*g));
     id<MTLLibrary> lib = nil;
-    uint64_t budget;
-    u32 max_dim;
+    PcGpuDeviceInfo dev_info;
+    PcGpuScalePolicy policy;
 
     if (g == NULL) {
         set_err(err, err_size, "out of memory");
@@ -1516,42 +1569,20 @@ PcMetalGpu *pc_metal_gpu_create(int requested_scale, void *mtl_device, void *mtl
     @autoreleasepool {
         const char *name = [[g->device name] UTF8String];
         snprintf(g->device_name, sizeof(g->device_name), "%s", name != NULL ? name : "Metal device");
-        max_dim = 16384u;   /* Metal 2D texture limit class (1024*8 x 512*8 fits) */
-        {
-            uint64_t ws = (uint64_t)[g->device recommendedMaxWorkingSetSize];
-            budget = ws / 4u;
-            if (budget == 0 || budget > (uint64_t)512u * 1024u * 1024u) budget = (uint64_t)512u * 1024u * 1024u;
-        }
+        fill_metal_device_info(g->device, &dev_info);
         g->requested_scale = requested_scale;
-        g->scale = gpu_front_scale_clamp(requested_scale, max_dim, budget, 12u, g->clamp_reason,
-                                         sizeof(g->clamp_reason));
+        g->scale = pc_gpu_scale_clamp_with_policy(requested_scale, &dev_info, 12u, &policy, g->clamp_reason,
+                                                  sizeof(g->clamp_reason));
+        g->policy_max_scale = policy.max_scale;
+        snprintf(g->policy_reason, sizeof(g->policy_reason), "%s", policy.reason);
         g->precise_vertices = 1;
         g->jitter_x = g->jitter_y = 0.0f;
-        {
-            MTLTextureDescriptor *td;
-            td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
-                                                                    width:gpu_front_scale_w(g->scale)
-                                                                   height:gpu_front_scale_h(g->scale)
-                                                                mipmapped:NO];
-            td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
-            td.storageMode = MTLStorageModeShared;
-            g->color_tex = [g->device newTextureWithDescriptor:td];
-            td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
-                                                                    width:gpu_front_scale_w(g->scale)
-                                                                   height:gpu_front_scale_h(g->scale)
-                                                                mipmapped:NO];
-            td.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
-            td.storageMode = MTLStorageModeShared;
-            g->raw_tex = [g->device newTextureWithDescriptor:td];
-            td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatDepth32Float
-                                                                    width:gpu_front_scale_w(g->scale)
-                                                                   height:gpu_front_scale_h(g->scale)
-                                                                mipmapped:NO];
-            td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
-            td.storageMode = MTLStorageModeShared;
-            g->depth_tex = [g->device newTextureWithDescriptor:td];
-        }
-        if (g->color_tex == nil || g->raw_tex == nil || g->depth_tex == nil) {
+        while (!create_vram_textures(g)) {
+            if (g->scale > GPU_FRONT_SCALE_MIN) {
+                g->scale--;
+                snprintf(g->clamp_reason, sizeof(g->clamp_reason), "texture allocation failed; reduced to %dx", g->scale);
+                continue;
+            }
             set_err(err, err_size, "cannot create the %ux%u Metal VRAM textures", gpu_front_scale_w(g->scale),
                     gpu_front_scale_h(g->scale));
             goto fail;
@@ -1631,8 +1662,10 @@ void pc_metal_gpu_info(const PcMetalGpu *g, PcMetalGpuInfo *out) {
     if (g == NULL) return;
     out->requested_scale = g->requested_scale;
     out->scale = g->scale;
+    out->policy_max_scale = g->policy_max_scale;
     snprintf(out->device_name, sizeof(out->device_name), "%s", g->device_name);
     snprintf(out->clamp_reason, sizeof(out->clamp_reason), "%s", g->clamp_reason);
+    snprintf(out->policy_reason, sizeof(out->policy_reason), "%s", g->policy_reason);
 }
 
 void *pc_metal_gpu_color_texture(PcMetalGpu *g) {

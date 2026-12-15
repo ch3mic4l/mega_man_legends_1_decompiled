@@ -283,3 +283,31 @@ def test_docs_document_new_targets_and_the_macos_linux_split():
     playing = (ROOT / "docs/playing-macos.md").read_text()
     for text in ("make mac-test", "make mac-smoke", "make check", "pc_functest", "Redux oracle", "pc-san", "Linux"):
         assert text in playing, text
+
+
+# --- macOS architecture selection in the Makefile (issue #24) --------------------------------------------------------
+
+def test_make_mac_arch_targets_and_universal_dry_runs():
+    r = make("-n", "HOST_OS=Darwin", "PC_JOBS=2", "mac", check=True)
+    assert "--arch arm64 --build-dir build/pc" in r.stdout
+    assert "ninja -f build/pc/build.ninja -j2" in r.stdout
+    r = make("-n", "HOST_OS=Darwin", "PC_JOBS=2", "mac", "MAC_ARCH=x86_64", check=True)
+    assert "--arch x86_64 --build-dir build/pc-x86_64" in r.stdout
+    assert "ninja -f build/pc-x86_64/build.ninja -j2" in r.stdout
+    r = make("-n", "HOST_OS=Darwin", "PC_JOBS=2", "mac", "MAC_ARCHS=arm64 x86_64", check=True)
+    assert "--arch universal --build-dir build/pc-universal" in r.stdout
+    r = make("-n", "HOST_OS=Darwin", "PC_JOBS=2", "mac-universal", check=True)
+    assert "--arch universal --build-dir build/pc-universal" in r.stdout
+    assert "ninja -f build/pc-universal/build.ninja -j2" in r.stdout
+    assert "tools/pc/macos_app.py --arch universal --build-dir build/pc-universal --out build/pc-universal" in r.stdout
+    r = make("-n", "HOST_OS=Darwin", "PC_JOBS=2", "mac-app", "MAC_ARCH=universal", check=True)
+    assert "macos_app.py --arch universal --build-dir build/pc-universal --out build/pc-universal" in r.stdout
+    r = make("-n", "HOST_OS=Darwin", "PC_JOBS=2", "dist-macos", "MAC_ARCH=universal", check=True)
+    assert "--arch universal --build-dir build/pc-universal" in r.stdout
+    assert "tools/pc/dist.py --platform macos --arch universal" in r.stdout
+    r = make("-n", "HOST_OS=Darwin", "PC_JOBS=2", "dist-macos-universal", check=True)
+    assert "tools/pc/dist.py --platform macos --arch universal" in r.stdout
+    r = make("HOST_OS=Darwin", "mac", "MAC_ARCH=powerpc")
+    assert r.returncode != 0 and "MAC_ARCH/MAC_ARCHS must be arm64, x86_64 or universal" in r.stderr
+    r = make("HOST_OS=Linux", "mac-universal")
+    assert r.returncode == 2 and "mac-universal: macOS-only" in r.stdout + r.stderr

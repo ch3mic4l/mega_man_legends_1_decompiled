@@ -161,3 +161,34 @@ def test_libchdr_linux_configure_keeps_gcc_and_sanitize_flags():
     assert option(cmd, "CMAKE_C_COMPILER") == ["gcc"]
     assert "-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer" in option(cmd, "CMAKE_C_FLAGS")[0]
     assert f"-DCMAKE_PROJECT_chdr_INCLUDE={build_libchdr.ROOT / build_libchdr.SAN_EXEMPT}" in cmd
+
+
+# --- macOS architecture/target selection (issue #24) -------------------------------------------------------------------
+
+def test_darwin_sdl3_passes_architecture_and_deployment_target_per_slice():
+    args = (Path("sdl"), Path("build/pc-universal/x86_64/sdl3"), Path("build/pc-universal/x86_64/sdl3/install"))
+    cmd = build_sdl3.configure_command(*args, platform="darwin", arch="x86_64", deployment_target="11.0")
+    assert option(cmd, "CMAKE_OSX_ARCHITECTURES") == ["x86_64"]
+    assert option(cmd, "CMAKE_OSX_DEPLOYMENT_TARGET") == ["11.0"]
+    universal = build_sdl3.configure_command(*args, platform="darwin", arch="universal")
+    assert option(universal, "CMAKE_OSX_ARCHITECTURES") == ["arm64;x86_64"]
+    assert option(universal, "CMAKE_OSX_DEPLOYMENT_TARGET") == ["11.0"]
+    default = build_sdl3.configure_command(*args, platform="darwin")
+    assert option(default, "CMAKE_OSX_DEPLOYMENT_TARGET") == ["11.0"]
+    assert not option(default, "CMAKE_OSX_ARCHITECTURES")
+    linux = build_sdl3.configure_command(*args, platform="linux", arch="x86_64")
+    assert not option(linux, "CMAKE_OSX_ARCHITECTURES") and not option(linux, "CMAKE_OSX_DEPLOYMENT_TARGET")
+
+
+def test_darwin_libchdr_passes_architecture_and_deployment_target_per_slice():
+    cmd = build_libchdr.configure_command(Path("tools/libchdr"), Path("build/pc-universal/arm64/chdr"),
+                                          platform="darwin", env={}, arch="arm64", deployment_target="11.0")
+    assert option(cmd, "CMAKE_OSX_ARCHITECTURES") == ["arm64"]
+    assert option(cmd, "CMAKE_OSX_DEPLOYMENT_TARGET") == ["11.0"]
+    x86 = build_libchdr.configure_command("tools/libchdr", "build/x86", platform="darwin", env={}, arch="x86_64")
+    assert option(x86, "CMAKE_OSX_ARCHITECTURES") == ["x86_64"]
+    assert option(x86, "CMAKE_OSX_DEPLOYMENT_TARGET") == ["11.0"]
+    univ = build_libchdr.configure_command("tools/libchdr", "build/u", platform="darwin", env={}, arch="universal")
+    assert option(univ, "CMAKE_OSX_ARCHITECTURES") == ["arm64;x86_64"]
+    linux = build_libchdr.configure_command("tools/libchdr", "build/l", platform="linux", env={}, arch="arm64")
+    assert not option(linux, "CMAKE_OSX_ARCHITECTURES") and not option(linux, "CMAKE_OSX_DEPLOYMENT_TARGET")

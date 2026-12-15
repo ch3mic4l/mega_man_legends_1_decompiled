@@ -522,7 +522,13 @@ int main(void) {
     common = ["-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude",
               "-Isrc/pc/runtime", "-Isrc/pc/sdl", f"-I{install}/include"]
     if sys.platform == "darwin":
-        # Darwin video.c includes the C-only Metal presenter header, so the SDL probe links the presenter objects.
+        # Darwin video.c includes the C-only Metal presenter header, so the SDL probe links the presenter objects
+        # and the pure-C capability policy (with the runtime's arena/fatal stubs for gpu_front.c).
+        c_sources = c_sources + ["src/pc/gpu/cap_policy.c", "src/pc/gpu/gpu_front.c", "src/pc/gpu/flicker.c",
+                                 "src/pc/gpu/gpu_soft.c", "src/pc/gpu/gpu_classic.c"]
+        gpustub = tmp_path / "sdl_probe-gpustub.c"
+        gpustub.write_text('unsigned char g_arena[4];\nunsigned char g_arena_end[4];\n'
+                           'void ps1_fatal(const char *fmt, ...) { (void)fmt; __builtin_trap(); }\n')
         objects = []
         for i, src in enumerate(c_sources):
             obj = tmp_path / f"sdl_probe-{i}.o"
@@ -536,6 +542,10 @@ int main(void) {
                  "-c", "src/pc/gpu/metal/metal_presenter.mm", "-o", str(mm_obj)], cwd=ROOT)
         assert r.returncode == 0, r.stderr
         objects.append(str(mm_obj))
+        stub_obj = tmp_path / "sdl_probe-gpustub.o"
+        r = run(["clang", *common, "-c", str(gpustub), "-o", str(stub_obj)], cwd=ROOT)
+        assert r.returncode == 0, r.stderr
+        objects.append(str(stub_obj))
         p = run(["clang++", *objects, *shlex.split(flags.stdout), "-framework", "Metal", "-framework", "Foundation",
                  "-framework", "QuartzCore", "-Wl,-weak_framework,MetalFX", "-lm", "-o", program], cwd=ROOT)
     else:

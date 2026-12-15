@@ -384,6 +384,11 @@ def test_macho_link_map_parsing_and_classification():
         notices.macho_link_entries("Archive member included to satisfy reference by file (symbol)\n")
     with pytest.raises(notices.Refusal, match="unrecognized entry"):
         notices.macho_link_entries(MAC_MAP.replace("[  9] ", "[  9] weird-library\n[ 14] "))
+    # Apple's compiler-rt archive from the Xcode toolchain (os_version_check) is system/toolchain-provided, like *.tbd
+    crt = MAC_MAP.replace("# Sections:", "[ 14] /Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/clang/21/lib/darwin/libclang_rt.osx.a(os_version_check.c.o)\n# Sections:")
+    crt_archives, crt_system = notices.macho_link_entries(crt)
+    crt_comps = notices.classify(crt_archives, "macos", crt_system)
+    assert "apple_system" in crt_comps
 
 
 def test_apple_system_notice_accounts_for_frameworks_without_host_paths():
@@ -444,3 +449,139 @@ def test_makefile_and_docs_name_dist_macos():
     assert "Mach-O" in commands and "notariz" in commands
     audit = (ROOT / "docs/release-audit-1.0.md").read_text()
     assert "dist-macos" in audit and "notariz" in audit
+
+
+# --- universal macOS archive and validation (issue #24) ---------------------------------------------------------------
+
+def _universal_macho(tmp_path):
+    cc = shutil.which("clang") or shutil.which("cc")
+    if cc is None:
+        pytest.skip("no host C compiler")
+    source = tmp_path / "stub.c"
+    source.write_text(STUB)
+    univ = tmp_path / "pc_game_universal"
+    r = subprocess.run([cc, "-O2", "-arch", "arm64", "-arch", "x86_64", str(source), "-o", str(univ)],
+                       capture_output=True, text=True, timeout=60)
+    if r.returncode != 0:
+        pytest.skip("compiler cannot build a universal Mach-O stub")
+    return univ
+
+
+def test_check_exe_arch_requirement_for_universal_and_thin(tmp_path):
+    univ = _universal_macho(tmp_path)
+    data = univ.read_bytes()
+    assert set(dist.check_macho_arch(data, "univ", "universal")) == {"arm64", "x86_64"}
+    assert set(dist.check_macho_arch(data, "univ", "x86_64")) == {"arm64", "x86_64"}
+    assert dist.check_exe(univ, forbidden=["/nowhere"], expected="universal")[0] == "Mach-O"
+    thin = tmp_path / "thin"
+    thin.write_bytes(thin_macho(0x0100000C))
+    with pytest.raises(dist.Refusal, match="not a universal"):
+        dist.check_exe(thin, forbidden=["/nowhere"], expected="universal")
+    with pytest.raises(dist.Refusal, match="not an x86_64"):
+        dist.check_exe(thin, forbidden=["/nowhere"], expected="x86_64")
+    assert dist.main(["--check-exe", str(univ), "--arch", "universal"]) == 0
+    assert dist.main(["--check-exe", str(thin), "--arch", "universal"]) == 1
+
+
+def test_macos_universal_packaging_flow_and_naming(tmp_path, monkeypatch, capsys):
+    univ = _universal_macho(tmp_path)
+    repo = tmp_path / "repo"
+    (repo / "build/pc-universal/release").mkdir(parents=True)
+    (repo / "LICENSE").write_text("MIT\n")
+    game = repo / "build/pc-universal/release/pc_game"
+    shutil.copyfile(univ, game)
+    mapf = tmp_path / "pc_game.macho.map"
+    mapf.write_text("# Path: pc_game\n# Arch: arm64\n# Object files:\n[  0] linker synthesized\n")
+    monkeypatch.setattr(dist, "ROOT", repo)
+    monkeypatch.setattr(dist, "game_paths", lambda platform, arch=None: (game, repo / "build/pc-universal/build.ninja"))
+    monkeypatch.setattr(dist, "up_to_date", lambda platform, arch=None: None)
+    monkeypatch.setattr(dist, "relink_with_map", lambda work, platform, arch=None: (work.mkdir(parents=True, exist_ok=True), mapf)[1])
+
+    def fake_notices(argv):
+        out = Path(argv[argv.index("--out") + 1])
+        assert argv[argv.index("--platform") + 1] == "macos"
+        assert argv[argv.index("--arch") + 1] == "universal"
+        assert "--sdl-build" in argv
+        out.write_text("THIRD-PARTY NOTICES universal\n")
+        return 0
+    monkeypatch.setattr(dist.notices, "main", fake_notices)
+    monkeypatch.setenv("HOME", str(tmp_path / "builder-home"))
+    out = tmp_path / "distout"
+    assert dist.main(["--platform", "macos", "--arch", "universal", "--version", "1.0", "--out", str(out), "--no-sign"]) == 0
+    archive = out / "mml-pc-1.0-macos-universal.zip"
+    assert archive.is_file() and Path(f"{archive}.sha256").read_text().startswith(dist.sha256_file(archive))
+    assert len(dist.check_archive(archive)) == 7
+    with zipfile.ZipFile(archive) as z:
+        readme = z.read("mml-pc-1.0-macos-universal/README-FIRST.txt").decode()
+        notices_txt = z.read("mml-pc-1.0-macos-universal/THIRD_PARTY_NOTICES.txt").decode()
+    assert "Mega Man Legends PC 1.0 (macOS universal (arm64 + x86_64))" in readme
+    assert "Apple silicon or Intel" in readme and "macOS 11.0" in readme
+    assert "THIRD-PARTY NOTICES universal" in notices_txt
+    printed = capsys.readouterr().out
+    assert "Mach-O check:" in printed and "arm64/x86_64" in printed and "(universal)" in printed
+    assert "dist: OK mml-pc-1.0-macos-universal.zip" in printed
+
+
+def test_macos_universal_package_refuses_thin_executable(tmp_path, monkeypatch, capsys):
+    if shutil.which("clang") is None and shutil.which("cc") is None:
+        pytest.skip("no host C compiler")
+    cc = shutil.which("clang") or shutil.which("cc")
+    source = tmp_path / "stub.c"
+    source.write_text(STUB)
+    thin = tmp_path / "pc_game_thin"
+    r = subprocess.run([cc, "-O2", "-arch", "arm64", str(source), "-o", str(thin)], capture_output=True, text=True)
+    if r.returncode != 0:
+        pytest.skip("compiler cannot build an arm64 Mach-O stub")
+    repo = tmp_path / "repo"
+    (repo / "build/pc-universal/release").mkdir(parents=True)
+    (repo / "LICENSE").write_text("MIT\n")
+    game = repo / "build/pc-universal/release/pc_game"
+    shutil.copyfile(thin, game)
+    mapf = tmp_path / "m.map"
+    mapf.write_text("# Path: pc_game\n# Arch: arm64\n# Object files:\n")
+    monkeypatch.setattr(dist, "ROOT", repo)
+    monkeypatch.setattr(dist, "game_paths", lambda platform, arch=None: (game, repo / "build/pc-universal/build.ninja"))
+    monkeypatch.setattr(dist, "up_to_date", lambda platform, arch=None: None)
+    monkeypatch.setattr(dist, "relink_with_map", lambda work, platform, arch=None: (work.mkdir(parents=True, exist_ok=True), mapf)[1])
+    monkeypatch.setattr(dist.notices, "main", lambda argv: (Path(argv[argv.index("--out") + 1]).write_text("n\n"), 0)[1])
+    out = tmp_path / "distout"
+    assert dist.main(["--platform", "macos", "--arch", "universal", "--version", "1.0",
+                      "--out", str(out), "--no-sign"]) == 1
+    assert "not a universal" in capsys.readouterr().err
+    assert not (out / "mml-pc-1.0-macos-universal.zip").exists()
+
+
+def test_notices_universal_header_and_nested_slice_map(tmp_path, monkeypatch):
+    mapf = tmp_path / "pc_game.macho.map"
+    nested = MAC_MAP.replace("build/pc/", "build/pc-universal/arm64/")
+    mapf.write_text(nested)
+    archives, system = notices.macho_link_entries(nested)
+    comps = notices.classify(archives, "macos", system)
+    assert "project" in comps and "sdl3" in comps and "libchdr" in comps
+    seen = {}
+
+    def fake_sdl(members, sdl_build):
+        seen["members"] = set(members)
+        return notices.section("SDL 3", "fixture source", "zlib notice"), 0
+
+    monkeypatch.setattr(notices, "sdl_section", fake_sdl)
+    monkeypatch.setattr(notices, "chdr_sections", lambda comps: [])
+    monkeypatch.setattr(notices, "imgui_sections", lambda: [])
+    text, _, _ = notices.generate(mapf, "macos", tmp_path / "sdl", tmp_path / "mingw", arch="universal")
+    assert seen["members"] == {"SDL.c.o"}
+    assert "THIRD-PARTY NOTICES for Mega Man Legends PC (macOS universal (arm64 + x86_64))" in text
+    assert "components linked: sdl3, libchdr, lzma, miniz, zstd, imgui, apple_system." in text
+
+
+def test_makefile_and_docs_name_universal_macos():
+    make = (ROOT / "Makefile").read_text()
+    assert "mac-universal:" in make and "dist-macos-universal:" in make
+    assert "dist.py --platform macos --arch $(mac_arch)" in make
+    assert "MAC_ARCH" in make and "MAC_ARCHS" in make
+    assert "universal" in make
+    commands = (ROOT / "docs/commands.md").read_text()
+    assert "mac-universal" in commands and "macos-universal" in commands
+    building = (ROOT / "docs/building-macos.md").read_text()
+    assert "make mac-universal" in building and "universal" in building.lower()
+    playing = (ROOT / "docs/playing-macos.md").read_text()
+    assert "make mac-universal" in playing or "universal" in playing.lower()

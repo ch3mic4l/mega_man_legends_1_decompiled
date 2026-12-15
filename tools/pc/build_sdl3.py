@@ -69,6 +69,9 @@ DARWIN_OPTIONS = {
     "CMAKE_C_COMPILER": "clang",
     "SDL_FRAMEWORK": "OFF",
 }
+# macOS deployment target (the app/bundle minimum) and the architectures a single SDL3 build may target
+DARWIN_DEPLOYMENT_TARGET = "11.0"
+DARWIN_ARCHS = ("arm64", "x86_64", "universal")
 # macOS desktop backends: Cocoa video, CoreAudio (SDL_AUDIO), Metal and OpenGL
 DARWIN_DESKTOP_OPTIONS = {
     "SDL_VIDEO": "ON",
@@ -106,20 +109,27 @@ def host_platform():
     return "darwin" if sys.platform == "darwin" else "linux"
 
 
-def configure_command(src, build, install, headless=False, platform=None):
+def configure_command(src, build, install, headless=False, platform=None, arch=None, deployment_target=None):
     """The cmake command that configures `src` into `build` (an install prefix of `install`).
 
     `--fresh` (CMake 3.24+) drops the old CMakeCache.txt, so every rebuild re-detects the backends on the system as it
     is now: a cache from before an OS upgrade had kept dev packages the upgrade removed (libdecor, ibus; 2026-11-01).
     `headless`: `SDL_UNIX_CONSOLE_BUILD=ON`, SDL3's own switch for a system without X11/Wayland development packages
     (the farm image, tools/pc/pc_farm_build.py): no desktop video drivers, the dummy and offscreen ones remain (the
-    tests run on those). On macOS the Linux-only desktop options/checks are skipped and Apple's frameworks are used."""
+    tests run on those). On macOS the Linux-only desktop options/checks are skipped and Apple's frameworks are used;
+    `arch` (`arm64`, `x86_64`, or `universal` = arm64;x86_64) and `deployment_target` (default 11.0) pass
+    CMAKE_OSX_ARCHITECTURES / CMAKE_OSX_DEPLOYMENT_TARGET so the universal build compiles one clean SDL3 per slice."""
     platform = platform or host_platform()
+    if platform == "darwin" and arch is not None and arch not in DARWIN_ARCHS:
+        raise ValueError(f"unsupported macOS architecture {arch!r} (expected arm64, x86_64 or universal)")
     opts = dict(CMAKE_OPTIONS, CMAKE_INSTALL_PREFIX=str(install))
     if platform == "darwin":
         for key in DARWIN_DROP_OPTIONS:
             opts.pop(key, None)
         opts.update(DARWIN_OPTIONS)
+        opts["CMAKE_OSX_DEPLOYMENT_TARGET"] = deployment_target or DARWIN_DEPLOYMENT_TARGET
+        if arch:
+            opts["CMAKE_OSX_ARCHITECTURES"] = "arm64;x86_64" if arch == "universal" else arch
         if not headless:
             opts.update(DARWIN_DESKTOP_OPTIONS)
     elif not headless:
@@ -170,6 +180,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Build SDL3 (static, 64-bit) for the PC port.")
     ap.add_argument("--src", default="bin/sdl3-src", help="the SDL3 source tree (default bin/sdl3-src)")
     ap.add_argument("--build", default="build/pc/sdl3", help="the build directory (default build/pc/sdl3)")
+    ap.add_argument("--arch", choices=DARWIN_ARCHS, default=None,
+                    help="macOS only: target architecture(s) for CMAKE_OSX_ARCHITECTURES (default: CMake host)")
+    ap.add_argument("--deployment-target", default=DARWIN_DEPLOYMENT_TARGET,
+                    help=f"macOS only: CMAKE_OSX_DEPLOYMENT_TARGET (default {DARWIN_DEPLOYMENT_TARGET})")
     ap.add_argument("-j", "--jobs", type=int, default=MAX_JOBS, help=f"parallel jobs (default and maximum {MAX_JOBS})")
     args = ap.parse_args(argv)
     src, build = (ROOT / args.src), (ROOT / args.build)
@@ -186,7 +200,9 @@ def main(argv=None):
     headless = os.environ.get(HEADLESS_ENV) == "1"
     platform = host_platform()
     with open(log, "w") as f:
-        rc = run(configure_command(src, build, install, headless=headless, platform=platform), f)
+        rc = run(configure_command(src, build, install, headless=headless, platform=platform,
+                                   arch=args.arch if platform == "darwin" else None,
+                                   deployment_target=args.deployment_target if platform == "darwin" else None), f)
     if rc != 0:
         print(log.read_text(), file=sys.stderr)
         print(f"build_sdl3: cmake configure failed (exit {rc}), log {log}", file=sys.stderr)

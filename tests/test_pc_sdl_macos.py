@@ -67,6 +67,10 @@ def compile_probe(tmp_path, name, source, sources=(), defines=(), extra_sources_
             extra = tmp_path / f"{name}-{suffix}.c"
             extra.write_text(text)
             all_sources.append(str(extra))
+    gpustub = tmp_path / f"{name}-gpustub.c"
+    gpustub.write_text('unsigned char g_arena[4];\nunsigned char g_arena_end[4];\n'
+                       'void ps1_fatal(const char *fmt, ...) { (void)fmt; __builtin_trap(); }\n')
+    all_sources.append(str(gpustub))
     exe = tmp_path / name
     base_flags = [f for f in DARWIN_FLAGS if not f.startswith("-std=")]
     objects = []
@@ -958,7 +962,9 @@ int main(void) {
 '''
 
 SDL_SOURCES = ["src/pc/sdl/video.c", "src/pc/sdl/pad_sdl.c", "src/pc/sdl/app_identity.c",
-               "src/pc/gpu/presenter.c", "src/pc/gpu/temporal.c", "src/pc/gpu/metal/metal_presenter.mm"]
+               "src/pc/gpu/presenter.c", "src/pc/gpu/temporal.c", "src/pc/gpu/cap_policy.c",
+               "src/pc/gpu/gpu_front.c", "src/pc/gpu/flicker.c", "src/pc/gpu/gpu_soft.c",
+               "src/pc/gpu/gpu_classic.c", "src/pc/gpu/metal/metal_presenter.mm"]
 
 
 def test_darwin_video_object_has_no_x11_fork_probe_or_egl_hint(tmp_path):
@@ -1029,14 +1035,19 @@ bool __real_SDL_RenderPresent(SDL_Renderer *renderer) { return SDL_RenderPresent
     stub.write_text(r'''
 #include "pad.h"
 PcPadSource pc_pad_set_source(PcPadSource source) { (void)source; return NULL; }
+unsigned char g_arena[4];
+unsigned char g_arena_end[4];
+void ps1_fatal(const char *fmt, ...) { (void)fmt; __builtin_trap(); }
 ''')
     exe = tmp_path / "pacing"
     defines = ["-DSDL_GetTicksNS=__wrap_SDL_GetTicksNS", "-DSDL_DelayNS=__wrap_SDL_DelayNS",
                "-DSDL_RenderPresent=__wrap_SDL_RenderPresent"]
     sources = [str(ROOT / "tests/pc_pacing.c"), str(ROOT / "src/pc/sdl/video.c"), str(ROOT / "src/pc/sdl/pad_sdl.c"),
                str(ROOT / "src/pc/sdl/app_identity.c"), str(ROOT / "src/pc/gpu/presenter.c"),
-               str(ROOT / "src/pc/gpu/temporal.c"), str(ROOT / "src/pc/gpu/metal/metal_presenter.mm"),
-               str(forwarder), str(stub)]
+               str(ROOT / "src/pc/gpu/temporal.c"), str(ROOT / "src/pc/gpu/cap_policy.c"),
+               str(ROOT / "src/pc/gpu/gpu_front.c"), str(ROOT / "src/pc/gpu/flicker.c"),
+               str(ROOT / "src/pc/gpu/gpu_soft.c"), str(ROOT / "src/pc/gpu/gpu_classic.c"),
+               str(ROOT / "src/pc/gpu/metal/metal_presenter.mm"), str(forwarder), str(stub)]
     base_flags = [f for f in DARWIN_FLAGS if not f.startswith("-std=")]
     objects = []
     for i, path in enumerate(sources):

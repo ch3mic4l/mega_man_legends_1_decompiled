@@ -143,7 +143,7 @@ def test_make_pc_jobs_from_the_environment_is_clamped_too(tmp_path, value, expec
 
 
 TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "src/logo/main.c",
-        "src/pc/runtime/ps1ram.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/psyq/libgpu.c",
+        "src/pc/runtime/ps1ram.c", "src/pc/gpu/cap_policy.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/psyq/libgpu.c",
         "src/pc/selftest/selftest.c", "src/pc/gputest/gputest.c", "src/pc/gpusoft/gpusoft.c",
         "src/pc/gte/gte.c", "src/pc/gtetest/gtetest.c", "src/pc/gtetest/replay.c",
         "src/pc/cd/cd_image.c", "src/pc/cd/cd_drive.c", "src/pc/psyq/libcd.c", "src/pc/cdtest/cdtest.c",
@@ -173,10 +173,10 @@ def fake_flags(rel):
     return ["-Iinclude", "-DVERSION_PC", f"-DUNIT_{Path(rel).stem}"]
 
 
-def generate(tmp_path, files=TREE, build="build/pc", sanitize=False, callmap=False, platform="linux"):
+def generate(tmp_path, files=TREE, build="build/pc", sanitize=False, callmap=False, platform="linux", arch=None):
     out = io.StringIO()
     outputs = configure_pc.generate(make_tree(tmp_path, files), build, fake_flags, "build/us/main.elf", out, sanitize=sanitize,
-                                    callmap=callmap, platform=platform)
+                                    callmap=callmap, platform=platform, arch=arch)
     return out.getvalue(), outputs
 
 
@@ -200,7 +200,7 @@ def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
      padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, sputest, videotest, functest, cardtest) = configure_pc.pc_sources(make_tree(tmp_path))
     assert game == ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c"]     # LOGO's is out
     assert runtime == ["src/pc/card/card_model.c", "src/pc/card/mcd.c", "src/pc/cd/cd_drive.c", "src/pc/cd/cd_image.c", "src/pc/cd/xa.c", "src/pc/data/chunk.c",
-                       "src/pc/data/datawalk.c", "src/pc/gpu/display.c", "src/pc/gpu/framedump.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gpu/png.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcard.c", "src/pc/psyq/libcd.c",
+                       "src/pc/data/datawalk.c", "src/pc/gpu/cap_policy.c", "src/pc/gpu/display.c", "src/pc/gpu/framedump.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gpu/png.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcard.c", "src/pc/psyq/libcd.c",
                        "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libkernel.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/psyq/libsys.c",
                        "src/pc/runtime/clock.c",
                        "src/pc/runtime/coro.c", "src/pc/runtime/missing.c", "src/pc/runtime/pad.c", "src/pc/runtime/ps1ram.c",
@@ -272,6 +272,7 @@ def test_archives_hold_the_right_objects(tmp_path):
         "build/pc/obj/src/pc/cd/xa.o",
         "build/pc/obj/src/pc/data/chunk.o",
         "build/pc/obj/src/pc/data/datawalk.o",
+        "build/pc/obj/src/pc/gpu/cap_policy.o",
         "build/pc/obj/src/pc/gpu/display.o",
         "build/pc/obj/src/pc/gpu/framedump.o",
         "build/pc/obj/src/pc/gpu/gpu_classic.o",
@@ -880,8 +881,8 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text.replace("  pool = console\n", ""))
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    # 68 = 66 + the release pc_game's own 2 objects (m7-relpath1: obj-release/, -DPC_RELEASE)
-    assert r.stdout.count("CC ") == 68 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/release/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    # 69 = 67 + the release pc_game's own 2 objects (m7-relpath1: obj-release/, -DPC_RELEASE) and the new cap_policy.c
+    assert r.stdout.count("CC ") == 69 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/release/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 
@@ -1638,3 +1639,106 @@ def test_linux_metal_sources_and_rules_are_absent(tmp_path):
     # Linux still compiles the pure-C presenter helpers into libpcrt.a.
     assert "build/pc/obj/src/pc/gpu/presenter.o" in e["build/pc/libpcrt.a"][1].split()
     assert "this platform" not in text
+
+
+# --- macOS architecture selection and universal build (issue #24) -------------------------------------------------------
+
+@pytest.mark.parametrize("arch", ["arm64", "x86_64"])
+def test_darwin_arch_selection_sets_compiler_asm_link_and_tool_arch_flags(tmp_path, arch):
+    build = "build/pc" if arch == "arm64" else "build/pc-x86_64"
+    text, outputs = generate(tmp_path, build=build, platform="darwin", arch=arch)
+    flat = unwrap(text)
+    e = edges(text)
+    fl = e[f"{build}/obj/src/main/game.o"][2]["cflags"].split()
+    assert fl[fl.index("-arch") + 1] == arch
+    assert "-mmacosx-version-min=11.0" in fl
+    # every link rule carries the slice and the 11.0 deployment target (the bundle minimum)
+    for rule in ("link", "linkrt", "linkplain", "linksyms", "linkgame", "linkpcgame", "linkpcgame_release",
+                 "linksdl", "launcher_link"):
+        cmd = flat.split(f"rule {rule}\n", 1)[1].split("\nrule ", 1)[0]
+        assert f"-arch {arch} -mmacosx-version-min=11.0" in cmd, rule
+    asm_rule = text.split("rule asm\n", 1)[1].split("\nrule ", 1)[0]
+    assert f"clang -arch {arch} -mmacosx-version-min=11.0 -c $in -o $out" in asm_rule
+    assert f"--build {build}/chdr --arch {arch} --deployment-target 11.0" in flat
+    assert f"--build {build}/sdl3 --arch {arch} --deployment-target 11.0" in flat
+    assert all(o.startswith(build + "/") for o in outputs)
+    # Linux refuses an explicit macOS --arch instead of silently ignoring it
+    with pytest.raises(configure_pc.SetupError, match="only supported on macOS"):
+        generate(tmp_path / "linux", platform="linux", arch=arch)
+
+
+def test_darwin_arch_flags_reach_cxx_objcxx_and_banner_objects(tmp_path):
+    files = list(dict.fromkeys([*LAUNCHER_TREE, "src/pc/gpu/metal/metal_presenter.mm",
+                                "src/pc/gpu/metal/metal_gpu.mm", "src/pc/gpu/metal/presenter.metal",
+                                "src/pc/gpu/metal/upscaler.metal", "src/pc/gpu/metal/gpu.metal"]))
+    text, _ = generate(tmp_path, files=files, platform="darwin", arch="x86_64")
+    e = edges(text)
+    for key, var in (("build/pc/obj/tools/imgui/imgui.o", "cxxflags"),
+                     ("build/pc/obj/src/pc/gpu/metal/metal_presenter.o", "objcxxflags"),
+                     ("build/pc/obj/gen/launcher_banner.o", "cflags")):
+        fl = e[key][2][var].split()
+        assert fl[fl.index("-arch") + 1] == "x86_64" and "-mmacosx-version-min=11.0" in fl, key
+    # Metal's .metallib is architecture-independent: the shader edge stays the same per slice
+    assert e["build/pc/presenter.metallib"][0] == "metallib"
+
+
+def test_darwin_universal_generates_isolated_slices_and_top_level_lipo(tmp_path):
+    files = list(dict.fromkeys([*LAUNCHER_TREE, "src/pc/gpu/metal/metal_presenter.mm",
+                                "src/pc/gpu/metal/metal_gpu.mm", "src/pc/gpu/metal/presenter.metal",
+                                "src/pc/gpu/metal/upscaler.metal", "src/pc/gpu/metal/gpu.metal"]))
+    text, outputs = generate(tmp_path, files=files, build="build/pc-universal", platform="darwin", arch="universal")
+    flat = unwrap(text)
+    arm_ninja = (tmp_path / "build/pc-universal/arm64/build.ninja").read_text()
+    x86_ninja = (tmp_path / "build/pc-universal/x86_64/build.ninja").read_text()
+    # clean per-architecture slice trees: no object, SDL3, libchdr or ImGui path is shared between them
+    assert "build/pc-universal/arm64/obj/src/main/game.o" in arm_ninja
+    assert "build/pc-universal/arm64/sdl3" in arm_ninja and "build/pc-universal/x86_64" not in arm_ninja
+    assert "build/pc-universal/x86_64/obj/src/main/game.o" in x86_ninja
+    assert "build/pc-universal/x86_64/chdr" in x86_ninja and "build/pc-universal/arm64" not in x86_ninja
+    assert "-arch arm64" in arm_ninja and "-arch x86_64" not in arm_ninja
+    assert "-arch x86_64" in x86_ninja and "-arch arm64" not in x86_ninja
+    assert "--arch arm64 --deployment-target 11.0" in unwrap(arm_ninja)
+    assert "--arch x86_64 --deployment-target 11.0" in unwrap(x86_ninja)
+    for slice_text in (arm_ninja, x86_ninja):
+        assert "build pc:" not in slice_text and "build libs:" not in slice_text and "default " not in slice_text
+    # the top-level file subninjas both slices and lipo's every executable and archive
+    assert "subninja build/pc-universal/arm64/build.ninja" in flat
+    assert "subninja build/pc-universal/x86_64/build.ninja" in flat
+    assert "rule lipo\n  command = lipo -create $in -output $out" in flat
+    assert "rule lipo_exe" in flat and "macho_arena.py $out" in flat
+    for exe in ("pc_game", "release/pc_game", "pc_selftest", "pc_launcher_demo"):
+        assert (f"build build/pc-universal/{exe}: lipo_exe build/pc-universal/arm64/{exe} "
+                f"build/pc-universal/x86_64/{exe}") in flat
+    for lib in ("libgame.a", "libpcrt.a", "libpcsdl.a", "libimgui.a", "sdl3/install/lib/libSDL3.a",
+                "chdr/libchdr-static.a"):
+        assert f"build build/pc-universal/{lib}: lipo build/pc-universal/arm64/{lib} build/pc-universal/x86_64/{lib}" in flat
+    assert "build build/pc-universal/presenter.metallib: copy_arch build/pc-universal/arm64/presenter.metallib" in flat
+    assert all(o.startswith("build/pc-universal/") for o in outputs)
+    assert "build/pc/obj" not in text
+    assert "build pc: phony" in flat and "build/pc-universal/pc_game" in flat
+    # the slice-only check programs stay out of the universal default `pc` target
+    pc_phony = flat.split("build pc: phony", 1)[1].split("\n", 1)[0]
+    assert "pc_cdcheck" not in pc_phony and "pc_xacheck" not in pc_phony and "pc_datacheck" not in pc_phony
+    assert "build/pc-universal/libgame.a" in pc_phony and "build/pc-universal/presenter.metallib" in pc_phony
+    assert "build/pc-universal/sdl3/install/lib/libSDL3.a" in pc_phony
+
+
+def test_universal_arch_is_refused_with_sanitize_or_callmap(tmp_path):
+    for kwargs in ({"sanitize": True}, {"callmap": True}):
+        with pytest.raises(configure_pc.SetupError, match="universal macOS build"):
+            generate(tmp_path, platform="darwin", arch="universal", **kwargs)
+
+
+def test_configure_pc_main_default_build_dirs_for_arch(tmp_path, monkeypatch):
+    root = make_tree(tmp_path)
+    (root / "build" / "us").mkdir(parents=True)
+    (root / "build" / "us" / "main.elf").write_text("")
+    monkeypatch.setattr(configure_pc, "ROOT", root)
+    monkeypatch.setattr(configure_pc.pc_check, "gcc_flags", lambda r, rel: fake_flags(rel))
+    assert configure_pc.main(["--platform", "darwin", "--arch", "x86_64"]) == 0
+    assert (root / "build/pc-x86_64/build.ninja").is_file()
+    assert configure_pc.main(["--platform", "darwin", "--arch", "universal"]) == 0
+    assert (root / "build/pc-universal/build.ninja").is_file()
+    assert (root / "build/pc-universal/arm64/build.ninja").is_file()
+    assert (root / "build/pc-universal/x86_64/build.ninja").is_file()
+    assert configure_pc.main(["--platform", "linux", "--arch", "arm64"]) == 2

@@ -9,6 +9,7 @@
 #include <SDL3/SDL_metal.h>
 
 #include "metal_presenter.h"
+#include "cap_policy.h"
 
 #include <math.h>
 #include <stdarg.h>
@@ -576,11 +577,44 @@ static void query_family(id<MTLDevice> device, char *out, size_t n) {
     }
 }
 
+static void fill_device_info(id<MTLDevice> device, PcGpuDeviceInfo *info) {
+    pc_gpu_device_info_init(info);
+    if (device == nil) return;
+    info->available = 1;
+    info->arch = pc_gpu_arch_name();
+    {
+        const char *name = [[device name] UTF8String];
+        info->vendor = pc_gpu_vendor_parse(name);
+        if (info->vendor == PC_GPU_VENDOR_UNKNOWN && [device supportsFamily:MTLGPUFamilyApple7])
+            info->vendor = PC_GPU_VENDOR_APPLE;
+    }
+    info->unified_memory = [device hasUnifiedMemory] ? 1 : 0;
+    info->recommended_working_set = (uint64_t)[device recommendedMaxWorkingSetSize];
+    info->max_texture_dim = pc_gpu_default_max_texture_dim(info->vendor);
+}
+
+static void fill_metalfx_probe(id<MTLDevice> device, PcMetalFxProbe *probe) {
+    memset(probe, 0, sizeof(*probe));
+    if (device == nil) return;
+    if (@available(macOS 13.0, *)) {
+        probe->os_supports = 1;
+        probe->device_supports_spatial = [MTLFXSpatialScalerDescriptor supportsDevice:device] ? 1 : 0;
+        probe->device_supports_temporal = [MTLFXTemporalScalerDescriptor supportsDevice:device] ? 1 : 0;
+        if (@available(macOS 14.4, *)) probe->os_reactive_mask = 1;
+    }
+}
+
 void pc_metal_query_caps(PcMetalCaps *out) {
     if (out == NULL) return;
     memset(out, 0, sizeof(*out));
+    snprintf(out->architecture, sizeof(out->architecture), "%s", pc_gpu_arch_name());
+    snprintf(out->gpu_kind, sizeof(out->gpu_kind), "none");
     @autoreleasepool {
         id<MTLDevice> device = MTLCreateSystemDefaultDevice();
+        PcGpuDeviceInfo info;
+        PcGpuScalePolicy policy;
+        PcMetalFxProbe probe;
+        PcMetalFxCaps mfx;
 
         if (device == nil) {
             snprintf(out->reason, sizeof(out->reason), "no Metal device");
@@ -592,21 +626,30 @@ void pc_metal_query_caps(PcMetalCaps *out) {
             snprintf(out->device_name, sizeof(out->device_name), "%s", name != NULL ? name : "Metal device");
         }
         query_family(device, out->family, sizeof(out->family));
-        if (@available(macOS 13.0, *)) {
-            out->metal_fx_spatial = [MTLFXSpatialScalerDescriptor supportsDevice:device] ? 1 : 0;
-            out->metal_fx_temporal = [MTLFXTemporalScalerDescriptor supportsDevice:device] ? 1 : 0;
-            out->metal_fx_temporal_reactive = 0;
-            if (@available(macOS 14.4, *)) {
-                if (out->metal_fx_temporal) out->metal_fx_temporal_reactive = 1;
-            }
-            if (!out->metal_fx_spatial || !out->metal_fx_temporal) {
-                snprintf(out->reason, sizeof(out->reason), "MetalFX is not supported by this device");
-            }
-        } else {
-            snprintf(out->reason, sizeof(out->reason), "MetalFX needs macOS 13 or later");
-        }
+        fill_device_info(device, &info);
+        fill_metalfx_probe(device, &probe);
+        pc_gpu_scale_policy(&info, 12u, &policy);
+        pc_metal_fx_caps_policy(&info, &probe, &mfx);
+        snprintf(out->architecture, sizeof(out->architecture), "%s", info.arch != NULL ? info.arch : pc_gpu_arch_name());
+        snprintf(out->gpu_kind, sizeof(out->gpu_kind), "%s", pc_gpu_vendor_name(info.vendor));
+        out->unified_memory = info.unified_memory;
+        out->recommended_working_set = info.recommended_working_set;
+        out->max_texture_dim = policy.max_texture_dim;
+        out->max_gpu_scale = policy.max_scale;
+        snprintf(out->scale_reason, sizeof(out->scale_reason), "%s", policy.reason);
+        out->metal_fx_spatial = mfx.spatial;
+        out->metal_fx_temporal = mfx.temporal;
+        out->metal_fx_temporal_reactive = mfx.temporal_reactive;
+        if (mfx.reason[0] != 0) snprintf(out->reason, sizeof(out->reason), "%s", mfx.reason);
         [device release];
     }
+}
+
+static void metal_fx_reason(const PcGpuDeviceInfo *info, const PcMetalFxProbe *probe, const char *kind, char *out,
+                            size_t n) {
+    if (!probe->os_supports) snprintf(out, n, "needs macOS 13 or later");
+    else if (info->vendor == PC_GPU_VENDOR_INTEL) snprintf(out, n, "MetalFX is not supported on Intel GPUs");
+    else snprintf(out, n, "graphics device does not support %s", kind);
 }
 
 void pc_metal_query_upscaler_caps(PcUpscalerCaps *out, PcUpscaler selected, PcUpscalerQuality quality) {
@@ -617,8 +660,14 @@ void pc_metal_query_upscaler_caps(PcUpscalerCaps *out, PcUpscaler selected, PcUp
         PcUpscalerMenuEntry *fsr = pc_upscaler_caps_entry(out, PC_UPSCALER_FSR1);
         PcUpscalerMenuEntry *spatial = pc_upscaler_caps_entry(out, PC_UPSCALER_METALFX_SPATIAL);
         PcUpscalerMenuEntry *temporal = pc_upscaler_caps_entry(out, PC_UPSCALER_METALFX_TEMPORAL);
+        PcGpuDeviceInfo info;
+        PcGpuScalePolicy policy;
+        PcMetalFxProbe probe;
+        PcMetalFxCaps mfx;
 
         if (device == nil) {
+            snprintf(out->gpu_kind, sizeof(out->gpu_kind), "none");
+            snprintf(out->gpu_scale_reason, sizeof(out->gpu_scale_reason), "no Metal device");
             if (fsr != NULL) {
                 fsr->available = 0;
                 snprintf(fsr->reason, sizeof(fsr->reason), "no Metal device");
@@ -633,38 +682,31 @@ void pc_metal_query_upscaler_caps(PcUpscalerCaps *out, PcUpscaler selected, PcUp
             }
             return;
         }
+        fill_device_info(device, &info);
+        fill_metalfx_probe(device, &probe);
+        pc_gpu_scale_policy(&info, 12u, &policy);
+        pc_metal_fx_caps_policy(&info, &probe, &mfx);
+        snprintf(out->architecture, sizeof(out->architecture), "%s", info.arch != NULL ? info.arch : pc_gpu_arch_name());
+        snprintf(out->gpu_kind, sizeof(out->gpu_kind), "%s", pc_gpu_vendor_name(info.vendor));
+        out->unified_memory = info.unified_memory;
+        out->recommended_working_set = (unsigned long long)info.recommended_working_set;
+        out->max_texture_dim = policy.max_texture_dim;
+        out->max_gpu_scale = policy.max_scale;
+        snprintf(out->gpu_scale_reason, sizeof(out->gpu_scale_reason), "%s", policy.reason);
         if (fsr != NULL) {
             fsr->available = 1;
             fsr->reason[0] = 0;
         }
         if (spatial != NULL) {
-            if (@available(macOS 13.0, *)) {
-                if ([MTLFXSpatialScalerDescriptor supportsDevice:device]) {
-                    spatial->available = 1;
-                    spatial->reason[0] = 0;
-                } else {
-                    spatial->available = 0;
-                    snprintf(spatial->reason, sizeof(spatial->reason), "graphics device does not support MetalFX");
-                }
-            } else {
-                spatial->available = 0;
-                snprintf(spatial->reason, sizeof(spatial->reason), "needs macOS 13 or later");
-            }
+            spatial->available = mfx.spatial;
+            if (mfx.spatial) spatial->reason[0] = 0;
+            else metal_fx_reason(&info, &probe, "MetalFX", spatial->reason, sizeof(spatial->reason));
         }
         if (temporal != NULL) {
-            if (@available(macOS 13.0, *)) {
-                if ([MTLFXTemporalScalerDescriptor supportsDevice:device]) {
-                    temporal->available = 1;
-                    temporal->reason[0] = 0;
-                    if (@available(macOS 14.4, *)) out->metalfx_temporal_reactive = 1;
-                } else {
-                    temporal->available = 0;
-                    snprintf(temporal->reason, sizeof(temporal->reason), "graphics device does not support MetalFX");
-                }
-            } else {
-                temporal->available = 0;
-                snprintf(temporal->reason, sizeof(temporal->reason), "needs macOS 13 or later");
-            }
+            temporal->available = mfx.temporal;
+            if (mfx.temporal) temporal->reason[0] = 0;
+            else metal_fx_reason(&info, &probe, "MetalFX Temporal", temporal->reason, sizeof(temporal->reason));
+            out->metalfx_temporal_reactive = mfx.temporal && mfx.temporal_reactive ? 1 : 0;
         }
         [device release];
     }

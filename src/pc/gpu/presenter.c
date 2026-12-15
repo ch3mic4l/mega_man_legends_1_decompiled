@@ -207,6 +207,14 @@ int pc_upscaler_needs_gpu_renderer(PcUpscaler upscaler) {
 void pc_upscaler_caps_init(PcUpscalerCaps *out, PcUpscaler selected, PcUpscalerQuality quality) {
     if (out == NULL) return;
     memset(out, 0, sizeof(*out));
+#if defined(__arm64__) || defined(__aarch64__)
+    snprintf(out->architecture, sizeof(out->architecture), "arm64");
+#elif defined(__x86_64__) || defined(__amd64__)
+    snprintf(out->architecture, sizeof(out->architecture), "x86_64");
+#else
+    snprintf(out->architecture, sizeof(out->architecture), "unknown");
+#endif
+    snprintf(out->gpu_kind, sizeof(out->gpu_kind), "none");
     out->selected = selected;
     out->quality = quality;
     out->quality_scale = pc_upscaler_quality_scale(quality);

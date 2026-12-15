@@ -188,13 +188,13 @@ Mega Man Legends is by Capcom; this project is not endorsed by Capcom.
 """
 
 
-README_MACOS = """Mega Man Legends PC {version} (macOS arm64)
+README_MACOS = """Mega Man Legends PC {version} (macOS {arch_title})
 ============================================
 Source revision: {revision}
 
 This unofficial fan project contains no game data. Supply your own US
 Mega Man Legends (NTSC-U SLUS-00603) disc image, read-only, as CHD or BIN/CUE.
-Needs macOS 11.0 or newer on Apple silicon (arm64).
+{arch_need}
 
 Files
 -----
@@ -237,6 +237,32 @@ affiliated with or endorsed by Capcom.
 # the README's example of a system with the binary's minimum glibc (user ruling RP-Q1 (a), 2026-12-01: the 1.0 binary is built on
 # Ubuntu 26.04 and needs glibc 2.43); a minimum not listed gets no example
 GLIBC_EXAMPLES = {"2.43": "Ubuntu 26.04"}
+
+
+def normalize_macos_arch(value):
+    """`arm64` (default), `x86_64` or `universal`; raises Refusal for anything else."""
+    arch = (value or MAC_ARCH).strip().lower()
+    if arch not in ("arm64", "x86_64", "universal"):
+        raise Refusal(f"unsupported macOS architecture {value!r} (expected arm64, x86_64 or universal)")
+    return arch
+
+
+def macos_readme_arch(arch):
+    """(heading label, minimum-system sentence) for the macOS README."""
+    if arch == "universal":
+        return "universal (arm64 + x86_64)", "Needs macOS 11.0 or newer on Apple silicon or Intel (universal arm64 + x86_64)."
+    if arch == "x86_64":
+        return "x86_64", "Needs macOS 11.0 or newer on an Intel Mac (x86_64)."
+    return "arm64", "Needs macOS 11.0 or newer on Apple silicon (arm64)."
+
+
+def macos_sdl_build(arch):
+    """The SDL3 CMake build directory of a macOS architecture's slice (for notices.py --sdl-build)."""
+    if arch == "universal":
+        return ROOT / "build/pc-universal/arm64/sdl3"
+    if arch == "x86_64":
+        return ROOT / "build/pc-x86_64/sdl3"
+    return ROOT / "build/pc/sdl3"
 
 
 def glibc_example(glibc):
@@ -350,6 +376,9 @@ def check_macho_arch(data, label, expected="arm64"):
     if expected == "universal":
         if not {"arm64", "x86_64"} <= set(archs):
             raise Refusal(f"{label}: not a universal arm64/x86_64 Mach-O executable (has {', '.join(archs)})")
+    elif expected == "x86_64":
+        if "x86_64" not in archs:
+            raise Refusal(f"{label}: not an x86_64 Mach-O executable (has {', '.join(archs)})")
     elif "arm64" not in archs:
         raise Refusal(f"{label}: not an arm64 Mach-O executable (has {', '.join(archs)})")
     return archs
@@ -368,18 +397,19 @@ def exe_kind(data):
     return None
 
 
-def check_exe(path, forbidden=None):
+def check_exe(path, forbidden=None, expected="arm64"):
     """`--check-exe` (m7-relpath1fix1; RP-Q2 (b) covers both release binaries): a release executable (build/pc/release/pc_game or the
     Windows build/win/release/pc_game.exe, which `make dist-windows` ships since m7-winproof1) is an x86-64 ELF or PE image
-    (or a macOS arm64/universal Mach-O executable, issue #15) holding none of `forbidden` (default `build_paths()`), searched as
-    UTF-8 and as UTF-16LE (Windows wide strings). Returns (kind, the paths searched); raises Refusal."""
+    (or a macOS arm64/x86_64/universal Mach-O executable, issue #15/#24) holding none of `forbidden` (default `build_paths()`),
+    searched as UTF-8 and as UTF-16LE (Windows wide strings). `expected` is `arm64`, `x86_64` or `universal` (which requires both
+    slices). Returns (kind, the paths searched); raises Refusal."""
     forbidden = build_paths() if forbidden is None else forbidden
     data = Path(path).read_bytes()
     kind = exe_kind(data)
     if kind is None:
         raise Refusal(f"{path}: not an x86-64 ELF or PE executable")
     if kind == "Mach-O":
-        check_macho_arch(data, str(path), "arm64")
+        check_macho_arch(data, str(path), expected)
     found = embedded_paths(data, forbidden, wide=True)
     if found:
         raise Refusal(f"{path} holds the build path {found[0]}: a release build bakes in no checkout or home path")
@@ -495,17 +525,21 @@ def version_info(explicit, platform=PLATFORM):
     return version, revision, warnings
 
 
-def game_paths(platform):
+def game_paths(platform, arch=None):
     """(the shipped executable, its ninja file): the release programs (RP-Q2 (b)), Linux build/pc/release/pc_game (m7-relpath1),
-    Windows build/win/release/pc_game.exe (m7-relpath1fix1; shipped since m7-winproof1), macOS build/pc/release/pc_game
-    (the release program copied into the .app bundle)."""
+    Windows build/win/release/pc_game.exe (m7-relpath1fix1; shipped since m7-winproof1), macOS build/pc/release/pc_game for
+    arm64 (the release program copied into the .app bundle) or build/pc-universal/release/pc_game for universal (#24)."""
     if platform == "windows":
         return ROOT / "build/win/release/pc_game.exe", ROOT / "build/win/build.ninja"
+    if platform == "macos" and normalize_macos_arch(arch) != "arm64":
+        arch = normalize_macos_arch(arch)
+        base = "build/pc-universal" if arch == "universal" else "build/pc-x86_64"
+        return ROOT / base / "release/pc_game", ROOT / base / "build.ninja"
     return ROOT / "build/pc/release/pc_game", ROOT / "build/pc/build.ninja"
 
 
-def up_to_date(platform=PLATFORM):
-    game, ninja = game_paths(platform)
+def up_to_date(platform=PLATFORM, arch=None):
+    game, ninja = game_paths(platform, arch) if platform == "macos" and arch not in (None, "arm64") else game_paths(platform)
     target = str(game.relative_to(ROOT))
     if not game.is_file() or not ninja.is_file():
         make_target = {"windows": "win", "macos": "mac"}.get(platform, "pc")
@@ -515,28 +549,21 @@ def up_to_date(platform=PLATFORM):
         raise Refusal(f"{target} is not up to date: rebuild first")
 
 
-def relink_with_map(work, platform=PLATFORM):
-    """Replay the exact link with a map; refuse a binary differing from the shipped one.
-
-    Linux/Windows use GNU ld `-Wl,-Map=FILE`; macOS uses Apple ld `-Wl,-map,FILE`. On macOS the output keeps the shipped
-    executable's basename in a subfolder of `work`: Apple ld derives LC_UUID from the output basename, so a different
-    basename would produce a different binary and a false refusal."""
-    game, ninja = game_paths(platform)
-    target = str(game.relative_to(ROOT))
-    r = run(["ninja", "-f", str(ninja.relative_to(ROOT)), "-t", "commands", target])
+def _relink_one(game, ninja, work, platform, mapf, out, label=""):
+    """Replay one link with a map into `out`; refuse when it differs from `game`."""
+    target = game.relative_to(ROOT).as_posix()
+    r = run(["ninja", "-f", ninja.relative_to(ROOT).as_posix(), "-t", "commands", target])
     if r.returncode != 0 or not r.stdout.strip():
         raise Refusal(f"cannot read {target}'s link command")
     cmd = r.stdout.strip().splitlines()[-1]
     needle = f" -o {target} "
     if needle not in cmd:
         raise Refusal(f"link command has no {needle!r}")
-    mapf = work / (game.name + (".macho.map" if platform == "macos" else ".map"))
     if platform == "macos":
-        out = work / "relink" / game.name
         out.parent.mkdir(parents=True, exist_ok=True)
         flag = f"-Wl,-map,{shlex.quote(str(mapf))}"
     else:
-        out = work / (game.name + ".relink")
+        out.parent.mkdir(parents=True, exist_ok=True)
         flag = f"-Wl,-Map={shlex.quote(str(mapf))}"
     cmd = cmd.replace(needle, f" -o {shlex.quote(str(out))} {flag} ", 1)
     r = subprocess.run(["sh", "-c", cmd], cwd=ROOT, capture_output=True, text=True)
@@ -545,6 +572,52 @@ def relink_with_map(work, platform=PLATFORM):
         raise Refusal(f"the relink with {flag_label} failed:\n" + r.stderr[-2000:])
     if out.read_bytes() != game.read_bytes():
         raise Refusal(f"the relink with {flag_label} differs from {target}: map does not describe shipped binary")
+
+
+def relink_with_map(work, platform=PLATFORM, arch=None):
+    """Replay the exact link with a map; refuse a binary differing from the shipped one.
+
+    Linux/Windows use GNU ld `-Wl,-Map=FILE`; macOS uses Apple ld `-Wl,-map,FILE`. On macOS the output keeps the shipped
+    executable's basename in a subfolder of `work`: Apple ld derives LC_UUID from the output basename, so a different
+    basename would produce a different binary and a false refusal. A universal binary relinks each thin slice with a map,
+    checks both against their slice binaries, then lipo's the relinked slices and checks the result against the shipped
+    universal binary; the arm64 slice's map is returned for the notices (same source set for both slices)."""
+    arch = normalize_macos_arch(arch) if platform == "macos" else None
+    if platform == "macos" and arch == "universal":
+        shipped, _ = game_paths("macos", "universal")
+        universal_dir = shipped.parent.parent
+        maps = []
+        outs = []
+        for slice_arch in ("arm64", "x86_64"):
+            base = universal_dir / slice_arch
+            game, ninja = base / "release/pc_game", base / "build.ninja"
+            mapf = work / ("pc_game.macho.map" if slice_arch == "arm64" else "pc_game-x86_64.macho.map")
+            out = work / "relink" / slice_arch / game.name
+            _relink_one(game, ninja, work, platform, mapf, out)
+            maps.append(mapf)
+            outs.append(out)
+        combined = work / "relink" / shipped.name
+        r = subprocess.run(["lipo", "-create", *(str(o) for o in outs), "-output", str(combined)],
+                           cwd=ROOT, capture_output=True, text=True)
+        if r.returncode != 0:
+            raise Refusal("the universal lipo replay failed:\n" + r.stderr[-2000:])
+        if combined.read_bytes() != shipped.read_bytes():
+            raise Refusal(f"the universal lipo replay differs from {shipped.relative_to(ROOT).as_posix()}: map does not describe shipped binary")
+        for out in [combined, *outs]:
+            try:
+                out.unlink()
+            except OSError:
+                pass
+        for folder in (work / "relink" / "arm64", work / "relink" / "x86_64", work / "relink"):
+            try:
+                folder.rmdir()
+            except OSError:
+                pass
+        return maps[0]
+    game, ninja = game_paths(platform, arch) if platform == "macos" and arch not in (None, "arm64") else game_paths(platform)
+    mapf = work / (game.name + (".macho.map" if platform == "macos" else ".map"))
+    out = work / "relink" / game.name if platform == "macos" else work / (game.name + ".relink")
+    _relink_one(game, ninja, work, platform, mapf, out)
     out.unlink()
     if platform == "macos":
         try:
@@ -552,7 +625,6 @@ def relink_with_map(work, platform=PLATFORM):
         except OSError:
             pass
     return mapf
-
 
 def min_glibc(path):
     r = run(["objdump", "-T", str(path)])
@@ -618,7 +690,7 @@ def check_macos_archive(path, forbidden):
     text files; no other member, no build path. Returns [(mode, size, sha256, name)]."""
     m = re.fullmatch(r"mml-pc-(.+)-macos-(arm64|universal)\.zip", path.name)
     if not m:
-        raise Refusal(f"{path.name}: not a mml-pc-<version>-macos-arm64.zip name")
+        raise Refusal(f"{path.name}: not a mml-pc-<version>-macos-arm64.zip or -macos-universal.zip name")
     expected_arch = m.group(2)
     top = path.name[:-len(".zip")]
     bundle_prefix = MAC_BUNDLE + "/"
@@ -716,26 +788,36 @@ def macos_signature(bundle):
 
 def package_macos(a):
     """`--platform macos`: build the app bundle from the release program, notices from the Mach-O link map, and the
-    deterministic zip (reproducible metadata; no build/host path)."""
-    game_path, _ = game_paths("macos")
-    up_to_date("macos")
+    deterministic zip (reproducible metadata; no build/host path). Supports arm64 (default) and universal (arm64 +
+    x86_64); a universal archive is named `mml-pc-<version>-macos-universal.zip` and requires both slices."""
+    arch = normalize_macos_arch(getattr(a, "arch", None))
+    if arch not in ("arm64", "universal"):
+        raise Refusal(f"macOS packaging supports --arch arm64 or universal (got {arch}); x86_64 is covered by --check-exe")
+    if arch == "arm64":
+        game_path, _ = game_paths("macos")
+        up_to_date("macos")
+    else:
+        game_path, _ = game_paths("macos", arch)
+        up_to_date("macos", arch)
     version, revision, warnings = version_info(a.version, "macos")
-    work = a.out / "work-macos"
+    work = a.out / ("work-macos" if arch == "arm64" else f"work-macos-{arch}")
     work.mkdir(parents=True, exist_ok=True)
-    mapf = relink_with_map(work, "macos")
+    mapf = relink_with_map(work, "macos") if arch == "arm64" else relink_with_map(work, "macos", arch)
     notice = work / "THIRD_PARTY_NOTICES.txt"
-    if notices.main(["--map", str(mapf), "--platform", "macos", "--out", str(notice)]) != 0:
+    notice_argv = ["--map", str(mapf), "--platform", "macos", "--arch", arch,
+                   "--sdl-build", str(macos_sdl_build(arch)), "--out", str(notice)]
+    if notices.main(notice_argv) != 0:
         raise Refusal("tools/pc/notices.py refused (above)")
     game = game_path.read_bytes()
     target = game_path.relative_to(ROOT)
-    archs = check_macho_arch(game, str(target), "arm64")
-    print(f"dist: Mach-O check: {target} is a {'/'.join(archs)} Mach-O executable")
+    archs = check_macho_arch(game, str(target), arch)
+    print(f"dist: Mach-O check: {target} is a {'/'.join(sorted(archs))} Mach-O executable ({arch})")
     found = embedded_paths(game, build_paths())
     if found:
         raise Refusal(f"{target} holds the build path {found[0]}: a release build bakes in no checkout or home path")
     print(f"dist: path check: {target} holds none of {len(build_paths())} build path(s) (checkout root, home)")
     bundle = macos_app.build_bundle(game_path, work / "bundle", version=version,
-                                    sign=False, quiet=True)
+                                    sign=False, quiet=True, required_arch=arch)
     macos_app.verify_bundle(bundle)
     if (bundle / "Contents/MacOS" / macos_app.APP_EXECUTABLE).read_bytes() != game:
         raise Refusal("the app bundle executable differs from the release program")
@@ -750,24 +832,25 @@ def package_macos(a):
         if "signed" not in status or "unsigned" in status:
             print("dist: warning: the app bundle is not signed (codesign unavailable or signing skipped); "
                   "public distribution needs Developer ID signing and notarization", file=sys.stderr)
+    arch_title, arch_need = macos_readme_arch(arch)
     files = {
         "THIRD_PARTY_NOTICES.txt": notice.read_bytes(),
         "LICENSE": (ROOT / "LICENSE").read_bytes(),
-        "README-FIRST.txt": README_MACOS.format(version=version, revision=revision).encode(),
+        "README-FIRST.txt": README_MACOS.format(version=version, revision=revision, arch_title=arch_title,
+                                                 arch_need=arch_need).encode(),
         **macos_bundle_files(bundle),
     }
-    top = f"mml-pc-{version}-macos-{MAC_ARCH}"
+    top = f"mml-pc-{version}-macos-{arch}"
     archive = a.out / (top + ".zip")
     mtime = int(git("log", "-1", "--format=%ct") or 0)
     build_zip(archive, top, files, mtime)
     print(f"dist: wrote {archive.relative_to(ROOT) if archive.resolve().is_relative_to(ROOT) else archive} "
-          f"(version {version}, revision {revision}, platform macos)")
+          f"(version {version}, revision {revision}, platform macos, arch {arch})")
     digest = print_check(archive)
     Path(f"{archive}.sha256").write_text(f"{digest}  {archive.name}\n")
     for w in warnings:
         print(f"dist: warning: {w}")
     return 0
-
 
 def check_archive(path, forbidden=None):
     """The shared allow-list gate for Linux tarballs, Windows zips and macOS zips; no member holds one of `forbidden` (default
@@ -849,6 +932,9 @@ def main(argv=None):
     ap.add_argument("--out", type=Path, default=ROOT / "build/dist", help="output folder (default build/dist)")
     ap.add_argument("--check", type=Path, metavar="ARCHIVE", help="only check an existing archive")
     ap.add_argument("--platform", choices=("linux", "windows", "macos"), default="linux")
+    ap.add_argument("--arch", choices=("arm64", "x86_64", "universal"), default=None,
+                    help="macOS only: package arm64 (default) or universal (arm64+x86_64); with --check-exe, require "
+                         "arm64 (default), x86_64 or universal (both slices)")
     ap.add_argument("--no-sign", action="store_true", help="macOS only: skip codesign of the app bundle")
     ap.add_argument("--sign-identity", default="-", help="macOS only: codesign identity (default - ad-hoc)")
     ap.add_argument("--check-exe", type=Path, metavar="EXE", help="only the build-path check of one executable (ELF, PE or Mach-O, "
@@ -856,9 +942,12 @@ def main(argv=None):
     a = ap.parse_args(argv)
     try:
         if a.check_exe:
-            kind, paths = check_exe(a.check_exe)
-            print(f"dist: path check: {a.check_exe} ({kind}) holds none of {len(paths)} build path(s) "
-                  f"(checkout root, home; UTF-8{'' if kind == 'Mach-O' else ' and UTF-16LE'})")
+            expected = a.arch or "arm64"
+            if expected not in ("arm64", "x86_64", "universal"):
+                raise Refusal(f"unsupported --arch {expected!r}")
+            kind, paths = check_exe(a.check_exe, expected=expected)
+            print(f"dist: path check: {a.check_exe} ({kind}{', arch ' + expected if kind == 'Mach-O' else ''}) holds none of "
+                  f"{len(paths)} build path(s) (checkout root, home; UTF-8{'' if kind == 'Mach-O' else ' and UTF-16LE'})")
             return 0
         if a.check:
             print_check(a.check)

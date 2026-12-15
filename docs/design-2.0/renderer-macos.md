@@ -114,15 +114,17 @@ presentation/upscaler island be considered; it should not become the whole macOS
   Apache-2.0, fetched pinned outside the checkout and listed in the release audit like the other
   third-party components. The NVIDIA terms quoted in [renderer.md](renderer.md) (`LICENSE.txt`
   redistribution/marks/approval) do not attach to a macOS build without NGX.
-- **Universal binary / Intel Macs:** the current build is host-architecture only (arm64 on the
-  design host, x86_64 on an Intel Mac), and the `.app` minimum is macOS 11.0. A universal 2.0 app
-  needs arm64+x86_64 builds of all C/C++/Objective-C++ objects, static SDL3, Dear ImGui and libchdr,
-  then `lipo`/`-arch` packaging; Metal itself is available on supported Intel Macs, but MetalFX
-  support varies by GPU/OS and must be queried with `supportsDevice:` and greyed out when absent.
-  R1's N should be capped from device limits/memory on Intel. Keep 1.0's 11.0 minimum for the
-  software path; weak-link MetalFX and use `@available` so macOS 11/12 run with MetalFX greyed
-  out, unless the user chooses to raise 2.0's minimum to 13.0 (question 2). No Intel hardware was
-  tested for this note.
+- **Universal binary / Intel Macs:** issue #24 implements the universal arm64+x86_64 build
+  (`configure_pc.py --arch arm64|x86_64|universal`, `make mac-universal`, `MAC_ARCH`), building all
+  C/C++/Objective-C++ objects, static SDL3, Dear ImGui, libchdr and Metal shaders per slice with
+  macOS 11.0 deployment target, then `lipo` into universal executables/static libs and signing the
+  universal `.app` after the lipo; the `.app` minimum stays macOS 11.0. The device capability policy
+  (`src/pc/gpu/cap_policy.{c,h}`) exposes architecture/GPU kind in the Metal/upscaler caps, greys
+  MetalFX on macOS 11/12, unsupported devices and Intel GPUs (weak-linked framework, `@available`
+  and `supportsDevice:`), and caps R1's N from the 2D texture limit and working-set memory (Apple 8x,
+  Intel 4x, discrete 6x; allocation failure retries down to 1x). x86_64 slices run under Rosetta on
+  the Apple-silicon design host; no Intel GPU hardware was tested, so Intel/MetalFX behaviour is
+  covered by the pure-C policy tests with mocked devices and the Metal-side query on the host.
 - **Retina/HiDPI and display changes:** sizes are in drawable pixels
   (`SDL_GetWindowSizeInPixels`/layer `drawableSize`), not logical points; handle resize, monitor
   move, fullscreen toggle and backing-scale changes by reallocating attachments. Fullscreen on

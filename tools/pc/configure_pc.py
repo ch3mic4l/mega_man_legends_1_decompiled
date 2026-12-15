@@ -685,6 +685,14 @@ DARWIN_LINK_FLAGS = ["-Wl,-U,_Sound_queue_command", "-Wl,-U,_func_80051B68", "-W
 # macOS 11/12 can run with MetalFX greyed out; the presenter checks @available(macOS 13.0, *) + supportsDevice:.
 DARWIN_METAL_LINK_FLAGS = ["-framework", "Metal", "-framework", "Foundation", "-framework", "QuartzCore",
                            "-Wl,-weak_framework,MetalFX"]
+# macOS architecture selection (issue #24): a single slice (arm64 by default in the Makefile), or a universal arm64+x86_64
+# build made from two clean per-architecture slice trees (build/pc-universal/{arm64,x86_64}) and lipo'd at the top level.
+DARWIN_ARCHS = ("arm64", "x86_64")
+DARWIN_UNIVERSAL_ARCHS = ("arm64", "x86_64")
+DARWIN_MIN_VERSION = "11.0"
+MAC_ARM64_BUILD_DIR = "build/pc"
+MAC_X86_64_BUILD_DIR = "build/pc-x86_64"
+MAC_UNIVERSAL_BUILD_DIR = "build/pc-universal"
 # the sanitizer tree (`--sanitize`, build/pc-san): ASan + UBSan on every PC-built object and in every link. UBSan failures abort
 # (no recover), so a finding fails the run; the frame pointer keeps the traces readable.
 SAN_CHECKS = "address,undefined"
@@ -734,6 +742,30 @@ def normalize_platform(platform=None):
     if p == "linux":
         return "linux"
     raise SetupError(f"unsupported platform {platform!r} (expected linux or darwin)")
+
+
+def normalize_arch(platform=None, arch=None):
+    """`arm64`, `x86_64` or `universal` for the Darwin build; None on Linux/Windows. A missing Darwin arch joins the host
+    architecture (`arm64` on Apple silicon, `x86_64` on Intel)."""
+    platform = normalize_platform(platform)
+    if arch is None or str(arch).strip() == "":
+        if platform != "darwin":
+            return None
+        machine = os.uname().machine.lower()
+        return "arm64" if machine in ("arm64", "aarch64") else "x86_64"
+    a = str(arch).strip().lower()
+    if a not in ("arm64", "x86_64", "universal"):
+        raise SetupError(f"unsupported architecture {arch!r} (expected arm64, x86_64 or universal)")
+    if platform != "darwin":
+        raise SetupError(f"--arch {a} is only supported on macOS (Darwin)")
+    return a
+
+
+def darwin_arch_flags(arch):
+    """The Apple clang/ld slice and deployment-target flags shared by every C/C++/Objective-C++/assembly object and link."""
+    if arch in DARWIN_ARCHS:
+        return ["-arch", arch, f"-mmacosx-version-min={DARWIN_MIN_VERSION}"]
+    return []
 
 
 def host_c_compiler(platform=None, env=None):
@@ -959,17 +991,124 @@ def repo_root_define(root):
     return shlex.quote('-DPC_REPO_ROOT="%s"' % path).replace("$", "$$")
 
 
-def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None, callmap=False, platform=None, metadata=None):
+def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None, callmap=False, platform=None,
+             metadata=None, arch=None):
     """Write the ninja file for the tree `root` into the text stream `out`. `build_dir`: repo-relative (posix);
     `flags_of(rel)`: the unit's preprocessor flags (VERSION_PC form) of a game source; `elf`: the matching build's main
     ELF (repo-relative; unused with `metadata`); `metadata`: a PS1 metadata snapshot path (repo-relative or absolute) or
     a loaded `pc_metadata.Ps1Metadata`, replacing every matching-build artifact with the snapshot; `repo_root`: the root
     baked into PC_REPO_ROOT (default `root`: a tree built elsewhere, such as the farm's, names the tree its programs will
-    run in); `platform`: `linux` or `darwin` (default: this host, via sys.platform). Returns the list of every edge's
-    output, for tests."""
+    run in); `platform`: `linux` or `darwin` (default: this host, via sys.platform); `arch`: `arm64`, `x86_64` or
+    `universal` on Darwin (default: the host architecture; ignored on other hosts). Returns the list of every edge's
+    output, for tests. A universal build writes one slice ninja file per architecture under `<build_dir>/<arch>/` and a
+    top-level ninja file that lipo's the thin slices into universal executables and static libraries."""
+    platform = normalize_platform(platform)
+    arch = normalize_arch(platform, arch)
+    if platform == "darwin" and arch == "universal":
+        if sanitize or callmap:
+            raise SetupError("a universal macOS build is not supported with --sanitize or --callmap")
+        return _generate_universal(root, build_dir, flags_of, elf, out, repo_root=repo_root, metadata=metadata)
+    return _generate_single(root, build_dir, flags_of, elf, out, sanitize=sanitize, repo_root=repo_root,
+                            callmap=callmap, platform=platform, metadata=metadata, arch=arch)
+
+
+def _generate_universal(root, build_dir, flags_of, elf, out, repo_root=None, metadata=None):
+    """Write the universal macOS build: per-architecture slice ninja files under `<build_dir>/<arch>/` (each a clean,
+    isolated build tree with its own objects, SDL3, libchdr, ImGui, Metal shaders and thin programs/archives) and a
+    top-level ninja file that subninja's them and lipo's every executable and static library into universal files under
+    `<build_dir>/`. The slices never share an object or archive, so no architecture's object can leak into the other."""
+    root = Path(root)
+    b = build_dir.rstrip("/")
+    per_arch = {}
+    for arch in DARWIN_UNIVERSAL_ARCHS:
+        slice_b = f"{b}/{arch}"
+        buf = io.StringIO()
+        slice_outputs = _generate_single(root, slice_b, flags_of, elf, buf, repo_root=repo_root,
+                                         platform="darwin", metadata=metadata, arch=arch, emit_phony=False)
+        slice_ninja = root / slice_b / "build.ninja"
+        slice_ninja.parent.mkdir(parents=True, exist_ok=True)
+        slice_ninja.write_text(buf.getvalue())
+        per_arch[arch] = (slice_b, slice_outputs)
+
+    n = ninja_syntax.Writer(out, width=120)
+    n.comment("generated by tools/pc/configure_pc.py: universal macOS build (arm64 + x86_64): do not edit")
+    n.variable("ninja_required_version", "1.7")
+    n.newline()
+    for arch in DARWIN_UNIVERSAL_ARCHS:
+        n.subninja(f"{per_arch[arch][0]}/build.ninja")
+    n.newline()
+    n.rule("lipo", command="lipo -create $in -output $out", description="LIPO $out")
+    n.rule("lipo_exe", command=f"lipo -create $in -output $out && {PYTHON} tools/pc/macho_arena.py $out",
+           description="LIPO $out")
+    n.rule("copy_arch", command="cp $in $out", description="COPY $out")
+    n.newline()
+
+    def classify(arch):
+        slice_b, outputs = per_arch[arch]
+        prefix = slice_b + "/"
+        execs, libs, metallibs = set(), set(), set()
+        for o in outputs:
+            if not o.startswith(prefix):
+                continue
+            rel = o[len(prefix):]
+            if rel == "build.ninja":
+                continue
+            if rel.endswith(".a"):
+                libs.add(rel)
+            elif rel.endswith(".metallib"):
+                metallibs.add(rel)
+            elif "." not in Path(rel).name:
+                execs.add(rel)
+        return execs, libs, metallibs
+
+    classes = {arch: classify(arch) for arch in DARWIN_UNIVERSAL_ARCHS}
+    first = DARWIN_UNIVERSAL_ARCHS[0]
+    other = DARWIN_UNIVERSAL_ARCHS[1:]
+    shared_execs = set.intersection(*(classes[a][0] for a in DARWIN_UNIVERSAL_ARCHS))
+    shared_libs = set.intersection(*(classes[a][1] for a in DARWIN_UNIVERSAL_ARCHS))
+    shared_metallibs = set.intersection(*(classes[a][2] for a in DARWIN_UNIVERSAL_ARCHS))
+
+    outputs = []
+    universal_execs, universal_libs, copied_metallibs = {}, {}, []
+    for rel in sorted(shared_execs | shared_libs):
+        target = f"{b}/{rel}"
+        inputs = [f"{per_arch[a][0]}/{rel}" for a in DARWIN_UNIVERSAL_ARCHS]
+        exe = rel in shared_execs
+        n.build(target, "lipo_exe" if exe else "lipo", inputs,
+                implicit=["tools/pc/macho_arena.py"] if exe else None)
+        outputs.append(target)
+        (universal_execs if exe else universal_libs)[rel] = target
+    for rel in sorted(shared_metallibs):
+        target = f"{b}/{rel}"
+        n.build(target, "copy_arch", [f"{per_arch[first][0]}/{rel}"])
+        outputs.append(target)
+        copied_metallibs.append(target)
+    n.newline()
+    # the slice-only check programs (make pc-cd/xa/data) are not in `pc` or `libs`; keep them out of the default build
+    extra_execs = {"pc_cdcheck", "pc_xacheck", "pc_datacheck", "pc_santest", "pc_chdcheck"}
+    default_execs = [universal_execs[rel] for rel in sorted(universal_execs) if rel not in extra_execs]
+    project_libs = [universal_libs[rel] for rel in sorted(universal_libs)
+                    if rel in ("libgame.a", "libpcovl.a", "libpcrt.a", "libpcsdl.a", "libpcstubs.a", "libimgui.a")]
+    all_libs = [universal_libs[rel] for rel in sorted(universal_libs)]
+    if project_libs:
+        n.build("libs", "phony", project_libs)
+    if default_execs:
+        n.build("pc", "phony", default_execs + all_libs + copied_metallibs)
+        n.default("pc")
+    else:
+        n.default("libs")
+    return outputs
+
+
+def _generate_single(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None, callmap=False, platform=None,
+                     metadata=None, arch=None, emit_phony=True):
+    """Write one architecture's (or the host's) ninja file; `emit_phony` is false for a universal slice, whose
+    top-level build owns `libs`, `pc` and the default target."""
     b = build_dir.rstrip("/")
     platform = normalize_platform(platform)
+    arch = normalize_arch(platform, arch)
     darwin = platform == "darwin"
+    arch_flags = darwin_arch_flags(arch) if darwin else []
     cc = host_c_compiler(platform)
     cxx = host_cxx_compiler(platform)
     if metadata is not None:
@@ -983,8 +1122,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     meta_cmd = shlex.quote(metadata) if meta_mode else ""
     ovl_dir = None if meta_mode else (Path(elf).parent / "ovl").as_posix()   # the matching build's overlay ELFs and payloads
     sdl = SAN_SDL_DIR if sanitize or callmap else f"{b}/sdl3"     # the call-map tree shares the normal install too
-    pc_flags = (DARWIN_PC_FLAGS if darwin else PC_FLAGS) + (SAN_FLAGS if sanitize else [])
-    link_flags = (DARWIN_LINK_FLAGS + DARWIN_METAL_LINK_FLAGS if darwin else LINK_FLAGS) + (SAN_LINK_FLAGS if sanitize else [])
+    pc_flags = (DARWIN_PC_FLAGS if darwin else PC_FLAGS) + arch_flags + (SAN_FLAGS if sanitize else [])
+    link_flags = ((DARWIN_LINK_FLAGS + DARWIN_METAL_LINK_FLAGS + arch_flags) if darwin else LINK_FLAGS) + (SAN_LINK_FLAGS if sanitize else [])
     gc_flag = "-Wl,-dead_strip" if darwin else "-Wl,--gc-sections"
     strip_debug_flag = "-Wl,-S" if darwin else "-Wl,--strip-debug"
     # GNU ld linker scripts and archive groups do not exist on Mach-O. On Darwin syms.o carries the arena provider and the
@@ -1020,9 +1159,11 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     if darwin:
         n.variable("arena", f"{b}/arena_macho.o")
     # CMake can leave all four archives untouched when an outer build input changes.
-    n.rule("chdr", command=f"{PYTHON} tools/pc/build_libchdr.py --build {chdr_dir} "
-           f"{'--sanitize ' if sanitize else ''}-j $${{PC_JOBS:-{JOBS}}}",
-           description="LIBCHDR (static, bundled codecs)", restat=True)
+    chdr_rule = f"{PYTHON} tools/pc/build_libchdr.py --build {chdr_dir} "
+    if darwin:
+        chdr_rule += f"--arch {arch} --deployment-target {DARWIN_MIN_VERSION} "
+    chdr_rule += f"{'--sanitize ' if sanitize else ''}-j $${{PC_JOBS:-{JOBS}}}"
+    n.rule("chdr", command=chdr_rule, description="LIBCHDR (static, bundled codecs)", restat=True)
     n.rule("cc", command=f"{cc} $cflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
            description="CC $in")
     n.rule("cxx", command=f"{cxx} $cxxflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
@@ -1035,7 +1176,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         n.rule("metallib", command=f"{PYTHON} {METAL_SHADER_SCRIPT} $in $out", description="METAL $out")
     n.rule("ar", command="rm -f $out && ar rcs $out $in", description="AR $out")
     if darwin:
-        n.rule("asm", command=f"{cc} -c $in -o $out", description="AS $in")
+        asm_flags = " ".join(arch_flags)
+        n.rule("asm", command=f"{cc} {asm_flags} -c $in -o $out".replace("  ", " "), description="AS $in")
     # an overlay: ld -r of its objects, every symbol it defines (and every reference to a function of its own ELF) prefixed <id>__
     if meta_mode:
         n.rule("ovlink", command=f"{PYTHON} tools/pc/ovl_link.py --id $id --metadata {meta_cmd} --out $out $in", description="OVL $id")
@@ -1055,7 +1197,11 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     else:
         n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --elf {elf} --aliases {LINK_ALIASES} --out $out $ovl_elfs $in",
                description="GEN $out")
-    n.rule("sdl3", command=f"{PYTHON} tools/pc/build_sdl3.py --src bin/sdl3-src --build {sdl} -j $${{PC_JOBS:-{JOBS}}}",
+    sdl_rules = f"{PYTHON} tools/pc/build_sdl3.py --src bin/sdl3-src --build {sdl}"
+    if darwin:
+        sdl_rules += f" --arch {arch} --deployment-target {DARWIN_MIN_VERSION}"
+    sdl_rules += f" -j $${{PC_JOBS:-{JOBS}}}"
+    n.rule("sdl3", command=sdl_rules,
            description=f"SDL3 (static, nice 19, at most {JOBS} jobs; `make PC_JOBS=N` lowers it)", pool="console")
     # the SDL3 libraries' flags come from the install's own pkg-config file, at link time (it does not exist before)
     sdl_pc = f"PKG_CONFIG_PATH={sdl_install}/lib/pkgconfig pkg-config --static --libs sdl3"
@@ -1279,7 +1425,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     else:
         syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=syms_implicit, variables=syms_vars)
     n.newline()
-    n.build("libs", "phony", [libgame, libpcrt, syms, *([arena_obj] if arena_obj else [])])
+    if emit_phony:
+        n.build("libs", "phony", [libgame, libpcrt, syms, *([arena_obj] if arena_obj else [])])
     # syms.o on Darwin is both the symbol provider and the arena provider; other programs link arena_macho.o.
     link_syms_arena = [syms] if darwin else [syms, ARENA_LD]
     arena_dep = [arena_obj] if darwin else [ARENA_LD]
@@ -1358,7 +1505,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     if with_launcher:
         imgui = "tools/imgui"
         if darwin:
-            cpp_flags = ["-std=c++17", "-O2", "-g", "-fdata-sections", "-ffunction-sections",
+            cpp_flags = ["-std=c++17", "-O2", "-g", "-fdata-sections", "-ffunction-sections", *arch_flags,
                          f"-I{sdl_install}/include", f"-I{imgui}", f"-I{imgui}/backends"]
         else:
             cpp_flags = ["-m64", "-std=c++17", "-O2", "-g", "-fno-pie", "-fdata-sections", "-ffunction-sections",
@@ -1381,7 +1528,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         # the banner drawn above the launcher pages: the committed README art, embedded at build time (no copy in src/)
         banner_c = edge(f"{b}/gen/launcher_banner.c", "embed", "docs/images/banner.jpg",
                         implicit=["tools/pc/embed_file.py"], variables={"symbol": "pc_launcher_banner_jpg"})
-        banner_flags = ["-std=gnu17", "-O2", "-fdata-sections", *OWN_WARN] if darwin else [
+        banner_flags = ["-std=gnu17", "-O2", "-fdata-sections", *arch_flags, *OWN_WARN] if darwin else [
             "-m64", "-std=gnu17", "-O2", "-fno-pie", "-fdata-sections", *OWN_WARN]
         banner_object = edge(f"{b}/obj/gen/launcher_banner.o", "cc", banner_c,
                              variables={"cflags": " ".join(banner_flags)})
@@ -1478,11 +1625,12 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
                           variables={"objs": " ".join(xac_objs), "libs": libpcrt}))
     if sanitize:    # `make pc-san` builds everything `make pc-san-test` runs
         progs += extra
-    if progs:
-        n.build("pc", "phony", progs)
-        n.default("pc")
-    else:
-        n.default("libs")
+    if emit_phony:
+        if progs:
+            n.build("pc", "phony", progs)
+            n.default("pc")
+        else:
+            n.default("libs")
     return outputs
 
 
@@ -1538,12 +1686,29 @@ def main(argv=None):
                     "build made elsewhere (tools/pc/pc_farm_build.py) whose programs run in that root")
     ap.add_argument("--platform", default=None,
                     help="host platform: linux or darwin (default: this host, darwin on macOS, else linux)")
+    ap.add_argument("--arch", default=None, choices=("arm64", "x86_64", "universal"),
+                    help="macOS architecture: arm64 (default on Apple silicon), x86_64 or universal "
+                         "(arm64 + x86_64; default build/pc-x86_64 or build/pc-universal)")
     args = ap.parse_args(argv)
+    try:
+        platform = normalize_platform(args.platform)
+        normalize_arch(platform, args.arch)
+    except SetupError as e:
+        print(f"configure_pc: error: {e}", file=sys.stderr)
+        return 2
     if args.build_dir is None:
-        args.build_dir = SAN_BUILD_DIR if args.sanitize else CALLMAP_BUILD_DIR if args.callmap else "build/pc"
+        if args.sanitize:
+            args.build_dir = SAN_BUILD_DIR
+        elif args.callmap:
+            args.build_dir = CALLMAP_BUILD_DIR
+        elif platform == "darwin" and args.arch == "universal":
+            args.build_dir = MAC_UNIVERSAL_BUILD_DIR
+        elif platform == "darwin" and args.arch == "x86_64":
+            args.build_dir = MAC_X86_64_BUILD_DIR
+        else:
+            args.build_dir = MAC_ARM64_BUILD_DIR
     try:
         check_pc_submodules(ROOT, args.callmap)
-        platform = normalize_platform(args.platform)
         if args.metadata is not None:
             if args.elf is not None:
                 raise SetupError("--elf and --metadata are mutually exclusive")
@@ -1566,7 +1731,8 @@ def main(argv=None):
             flags_of = lambda rel: pc_check.gcc_flags(ROOT, rel)
         text = io.StringIO()
         generate(ROOT, args.build_dir, flags_of, elf, text, sanitize=args.sanitize,
-                 repo_root=args.repo_root, callmap=args.callmap, platform=platform, metadata=args.metadata)
+                 repo_root=args.repo_root, callmap=args.callmap, platform=platform, metadata=args.metadata,
+                 arch=args.arch)
     except (SetupError, pc_check.SetupError) as e:
         print(f"configure_pc: error: {e}", file=sys.stderr)
         return 2

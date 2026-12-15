@@ -21,8 +21,10 @@ typedef struct PcMetalGpu PcMetalGpu;
 typedef struct {
     int requested_scale;
     int scale;                  /* effective N after clamping */
+    int policy_max_scale;       /* conservative device policy cap for gpu_scale, 1..8 */
     char device_name[128];
     char clamp_reason[64];      /* why scale < requested, or empty */
+    char policy_reason[64];     /* why the device policy is below 8, or empty */
 } PcMetalGpuInfo;
 
 /* R2 precise vertices/depth instrumentation (P4): the decoder's per-vertex lookups against the GTE vertex table
@@ -39,7 +41,8 @@ typedef struct {
 
 /* Creates the backend. mtl_device/mtl_queue are void* id<MTLDevice>/id<MTLCommandQueue> to share the presenter's
  * Metal device and queue (so display and drawing are ordered); both NULL creates its own. `requested_scale` is
- * clamped to 1..8, maxTextureDimension2D and a device working-set fraction. NULL with a message on failure. */
+ * clamped to 1..8, the device's 2D texture limit, a conservative device/working-set budget (cap_policy.h) and, if
+ * Metal refuses a target allocation, retried at a lower scale (down to 1). NULL with a message on failure. */
 PcMetalGpu *pc_metal_gpu_create(int requested_scale, void *mtl_device, void *mtl_queue, char *err, size_t err_size);
 void pc_metal_gpu_info(const PcMetalGpu *g, PcMetalGpuInfo *out);
 void pc_metal_gpu_close(PcMetalGpu *g);

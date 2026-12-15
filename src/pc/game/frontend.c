@@ -752,8 +752,9 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
                     PcMetalGpuInfo info;
                     pc_metal_gpu_info(mgpu, &info);
                     f->gpu = mgpu;
-                    fprintf(stderr, "pc_game: gpu_renderer=metal scale=%d requested=%d%s%s device=%s\n", info.scale,
-                            info.requested_scale, info.clamp_reason[0] ? " cap=" : "", info.clamp_reason,
+                    fprintf(stderr, "pc_game: gpu_renderer=metal scale=%d requested=%d%s%s policy_max=%d%s%s device=%s\n",
+                            info.scale, info.requested_scale, info.clamp_reason[0] ? " cap=" : "", info.clamp_reason,
+                            info.policy_max_scale, info.policy_reason[0] ? " policy=" : "", info.policy_reason,
                             info.device_name);
                     gpu_front_set_backend(&gpu_backend, mgpu);
                 }

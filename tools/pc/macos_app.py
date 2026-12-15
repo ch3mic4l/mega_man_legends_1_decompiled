@@ -71,6 +71,20 @@ ICNS_TYPES = (
 )
 
 
+# Mach-O headers/architectures for bundle validation (issue #24: universal arm64 + x86_64).
+MH_MAGIC_64 = b"\xcf\xfa\xed\xfe"
+MH_MAGIC = b"\xce\xfa\xed\xfe"
+MH_MAGIC_64_BE = b"\xfe\xed\xfa\xcf"
+MH_MAGIC_BE = b"\xfe\xed\xfa\xce"
+FAT_MAGIC = 0xCAFEBABE
+FAT_CIGAM = 0xBEBAFECA
+FAT_MAGIC_64 = 0xCAFEBABF
+FAT_CIGAM_64 = 0xBFBAFECA
+MH_EXECUTE = 2
+CPU_NAMES = {0x0100000C: "arm64", 0x01000007: "x86_64", 0x0000000C: "arm",
+             0x00000007: "i386", 0x0200000C: "arm64_32"}
+
+
 class BuildError(Exception):
     """A setup or bundle-build error (exit status 1)."""
 
@@ -292,6 +306,80 @@ def make_info_plist(name, ident, version, min_system_version):
     }
 
 
+def _thin_macho(data, label):
+    if len(data) < 28:
+        raise BuildError(f"{label}: truncated Mach-O header")
+    magic = data[:4]
+    if magic == MH_MAGIC_64:
+        endian, hdr = "<", 32
+    elif magic == MH_MAGIC:
+        endian, hdr = "<", 28
+    elif magic == MH_MAGIC_64_BE:
+        endian, hdr = ">", 32
+    elif magic == MH_MAGIC_BE:
+        endian, hdr = ">", 28
+    else:
+        raise BuildError(f"{label}: not a Mach-O executable")
+    cpu, _sub, filetype, _ncmds, sizeofcmds = struct.unpack_from(endian + "IIIII", data, 4)
+    if hdr + sizeofcmds > len(data):
+        raise BuildError(f"{label}: Mach-O load commands extend past the end of the file")
+    if filetype != MH_EXECUTE:
+        raise BuildError(f"{label}: Mach-O filetype {filetype} is not an executable")
+    return CPU_NAMES.get(cpu, f"cpu-0x{cpu:x}")
+
+
+def macho_archs(data, label="<executable>"):
+    """Architecture names of a thin or universal Mach-O executable."""
+    if len(data) < 4:
+        raise BuildError(f"{label}: not a Mach-O executable")
+    be = struct.unpack_from(">I", data, 0)[0]
+    if be in (FAT_MAGIC, FAT_CIGAM, FAT_MAGIC_64, FAT_CIGAM_64):
+        endian = ">" if be in (FAT_MAGIC, FAT_MAGIC_64) else "<"
+        is64 = be in (FAT_MAGIC_64, FAT_CIGAM_64)
+        if len(data) < 8:
+            raise BuildError(f"{label}: truncated fat Mach-O header")
+        nfat = struct.unpack_from(endian + "I", data, 4)[0]
+        if nfat == 0:
+            raise BuildError(f"{label}: fat Mach-O has no slices")
+        arch_size = 32 if is64 else 20
+        if 8 + nfat * arch_size > len(data):
+            raise BuildError(f"{label}: truncated fat Mach-O header")
+        archs = []
+        for i in range(nfat):
+            off = 8 + i * arch_size
+            if is64:
+                cpu, _sub, offset, size, _align, _res = struct.unpack_from(endian + "IIQQII", data, off)
+            else:
+                cpu, _sub, offset, size, _align = struct.unpack_from(endian + "IIIII", data, off)
+            if size == 0 or offset + size > len(data):
+                raise BuildError(f"{label}: fat Mach-O slice {i} lies outside the file")
+            arch = _thin_macho(data[offset:offset + size], f"{label} slice {i}")
+            archs.append(arch)
+        return archs
+    return [_thin_macho(data, label)]
+
+
+def check_macho_arch(data, label, expected):
+    """Require a Mach-O executable matching `expected`: arm64 accepts an arm64 or universal image, x86_64 an x86_64 or
+    universal image, universal requires both arm64 and x86_64. Foreign architectures are refused."""
+    archs = macho_archs(data, label)
+    foreign = [a for a in archs if a not in ("arm64", "x86_64")]
+    if foreign:
+        raise BuildError(f"{label}: foreign Mach-O architecture {foreign[0]}")
+    if expected == "universal":
+        if not {"arm64", "x86_64"} <= set(archs):
+            raise BuildError(f"{label}: not a universal arm64/x86_64 Mach-O executable (has {', '.join(archs)})")
+    elif expected == "arm64":
+        if "arm64" not in archs:
+            raise BuildError(f"{label}: not an arm64 Mach-O executable (has {', '.join(archs)})")
+    elif expected == "x86_64":
+        if "x86_64" not in archs:
+            raise BuildError(f"{label}: not an x86_64 Mach-O executable (has {', '.join(archs)})")
+    else:
+        raise BuildError(f"{label}: unknown architecture requirement {expected!r}")
+    return archs
+
+
 def verify_bundle(bundle):
     """Check the bundle layout and plist (raises BuildError); returns the parsed plist."""
     bundle = Path(bundle)
@@ -349,14 +437,19 @@ def sign_bundle(bundle, identity="-"):
 
 
 def build_bundle(program, out, version=None, min_system_version=DEFAULT_MIN_SYSTEM_VERSION,
-                 icns_method="auto", sign=True, sign_identity="-", compiler=None, quiet=False):
-    """Build (or replace) the .app bundle for program under out; returns the bundle path."""
+                 icns_method="auto", sign=True, sign_identity="-", compiler=None, quiet=False, required_arch=None):
+    """Build (or replace) the .app bundle for program under out; returns the bundle path. `required_arch`
+    (`arm64`, `x86_64` or `universal`; None = no check) validates the copied Mach-O executable before signing, so a
+    universal app is lipo'd before its ad-hoc signature is applied."""
     name, ident = app_identity()
     program = Path(program)
     if not program.is_file():
         raise BuildError(f"pc_game program not found: {program}")
     version = validate_version(version if version is not None else default_version())
     min_system_version = validate_min_system_version(min_system_version)
+    archs = None
+    if required_arch is not None:
+        archs = check_macho_arch(program.read_bytes(), str(program), required_arch)
     bundle = bundle_path(out, name)
     if bundle.is_symlink() or (bundle.exists() and not bundle.is_dir()):
         raise BuildError(f"{bundle}: exists and is not a plain folder")
@@ -390,7 +483,8 @@ def build_bundle(program, out, version=None, min_system_version=DEFAULT_MIN_SYST
         listed = sorted(p.relative_to(bundle).as_posix() for p in bundle.rglob("*") if not p.is_dir())
         print(f"macos_app: wrote {bundle} ({', '.join(listed)})")
         print(f"macos_app: executable {program} -> Contents/MacOS/{APP_EXECUTABLE}; "
-              f"version {version}, minimum macOS {min_system_version}, id {ident}")
+              f"version {version}, minimum macOS {min_system_version}, id {ident}"
+              + (f", arch {required_arch} ({'/'.join(sorted(archs))})" if required_arch is not None else ""))
         if signed:
             print(f"macos_app: code signed ({'ad-hoc' if sign_identity == '-' else sign_identity}) and verified")
     return bundle
@@ -409,16 +503,24 @@ def main(argv=None, environ=None):
                     help="ICNS writer: iconutil when present/auto, or pure Python (default auto)")
     ap.add_argument("--sign-identity", default="-", help="codesign identity (default - ad-hoc)")
     ap.add_argument("--no-sign", action="store_true", help="skip codesign and its verification")
+    ap.add_argument("--arch", choices=("arm64", "x86_64", "universal"), default=None,
+                    help="require the bundle executable to have this architecture (universal = arm64 + x86_64)")
     ap.add_argument("--check", type=Path, metavar="APP", help="verify an existing bundle and exit")
     args = ap.parse_args(argv)
     try:
         if args.check:
             info = verify_bundle(args.check)
-            print(f"macos_app: OK {args.check} ({info.get('CFBundleIdentifier')}, {info.get('CFBundleShortVersionString')})")
+            archs = None
+            if args.arch:
+                exe = args.check / "Contents" / "MacOS" / str(info.get("CFBundleExecutable", APP_EXECUTABLE))
+                archs = check_macho_arch(exe.read_bytes(), str(exe), args.arch)
+            print(f"macos_app: OK {args.check} ({info.get('CFBundleIdentifier')}, {info.get('CFBundleShortVersionString')})"
+                  + (f" arch {'/'.join(archs)}" if archs else ""))
             return 0
         program = find_program(args.build_dir, args.program)
         build_bundle(program, args.out, version=args.version, min_system_version=args.min_system_version,
-                     icns_method=args.icns_method, sign=not args.no_sign, sign_identity=args.sign_identity)
+                     icns_method=args.icns_method, sign=not args.no_sign, sign_identity=args.sign_identity,
+                     required_arch=args.arch)
         return 0
     except BuildError as e:
         print(f"macos_app: {e}", file=sys.stderr)

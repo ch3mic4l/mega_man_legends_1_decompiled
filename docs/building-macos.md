@@ -158,6 +158,52 @@ config/ps1_metadata.us.json` automatically when that snapshot is present; otherw
 tree (`build/us/main.elf` etc.). The explicit command above is equivalent when the snapshot path is custom. The
 Linux/Windows build paths are unchanged.
 
+### Architectures and the universal build (issue #24)
+
+The macOS build is architecture-selectable; `make mac` remains **arm64 by default**, so existing arm64
+builds and the 1.0/software path are unchanged:
+
+```sh
+make mac                          # arm64, build/pc
+make mac MAC_ARCH=x86_64          # Intel slice, build/pc-x86_64
+make mac MAC_ARCH=universal       # universal arm64+x86_64, build/pc-universal (lipo, no app bundle)
+make mac-universal                # universal build plus build/pc-universal/Mega Man Legends.app
+make mac-app MAC_ARCH=universal   # the same app bundle (build/pc-universal/Mega Man Legends.app)
+```
+
+`MAC_ARCH` accepts `arm64`, `x86_64` or `universal`; `MAC_ARCHS` is the list-spelling alias
+(`MAC_ARCHS='arm64 x86_64'` or `MAC_ARCHS=universal`). The equivalent direct options are
+`.venv/bin/python tools/pc/configure_pc.py --arch arm64|x86_64|universal` (with `--platform darwin` when
+cross-generating). `make mac`/`make mac-app`/`make dist-macos` use the selected architecture and its build tree:
+`build/pc` for arm64 (the existing default), `build/pc-x86_64` for x86_64, and `build/pc-universal` for
+universal (with clean per-architecture slice trees under `build/pc-universal/arm64/` and
+`build/pc-universal/x86_64/`). `configure_pc.py --arch universal` writes a top-level
+`build/pc-universal/build.ninja` that `subninja`s both slices, so no object, static library, SDL3, libchdr or
+Dear ImGui build ever mixes architectures.
+
+Each architecture is built with Apple `clang`/`clang++`/Objective-C++ and `-arch arm64` or `-arch x86_64` plus
+`-mmacosx-version-min=11.0` on every object and link (C, C++, Objective-C++, the host runtime, launcher,
+ImGui, `pc_game`, its release variant and every test program); the arena assembly (`tools/pc/arena_macho.S`)
+and generated `syms.s` use the same target and the Mach-O arena checks handle thin and fat images. Static
+SDL3 (`tools/pc/build_sdl3.py --arch <slice> --deployment-target 11.0`) and libchdr
+(`tools/pc/build_libchdr.py --arch <slice> --deployment-target 11.0`) are configured with
+`CMAKE_OSX_ARCHITECTURES` and `CMAKE_OSX_DEPLOYMENT_TARGET=11.0` into their own slice directories; Dear ImGui
+is compiled per slice into `libimgui.a`. Metal shaders are compiled per slice with the same
+`tools/pc/build_metal_shader.py` (`xcrun metal -mmacosx-version-min=11.0`, producing an architecture-independent
+`MTLB` metallib, not a thin Mach-O); the top-level universal tree copies the metallib beside the universal
+executables. `lipo -create` combines every thin executable and static archive into `build/pc-universal/` and
+the universal link check reruns `tools/pc/macho_arena.py` on both slices of every executable. Linux and Windows
+generation ignore `--arch` and keep their existing output byte for byte.
+
+Local validation on an Apple-silicon host can inspect the slices with
+`lipo -info build/pc-universal/pc_game`, `otool -l build/pc-universal/pc_game | grep -E 'arch|minos'` (minos
+11.0 in both slices), `codesign --verify --deep --strict "build/pc-universal/Mega Man Legends.app"` and a bounded
+arm64 smoke. An x86_64 slice can run under Rosetta (`arch -x86_64 build/pc-universal/pc_game ...`) when Rosetta
+is installed, which exercises the x86_64 code and Metal translation but **not an Intel GPU**: real Intel/MetalFX
+runtime behaviour cannot be validated on an Apple-silicon host; the Intel MetalFX grey-out and R1 scale cap
+are covered by the pure-C policy tests with mocked devices, and by the Metal-side query under the current
+device.
+
 ## First run and the launcher
 
 Run the built program with no arguments from any directory:
@@ -230,24 +276,30 @@ backing up or replacing a card (cards are written back on exit), then copy `conf
 
 ## App bundle
 
-After building (above), create the `.app` bundle in `build/pc/Mega Man Legends.app`:
+After building (above), create the `.app` bundle in `build/pc/Mega Man Legends.app` (or
+`build/pc-universal/Mega Man Legends.app` for the universal build):
 
 ```sh
 .venv/bin/python tools/pc/macos_app.py --version 1.0
 # or, once the make prerequisites have a matching tree:
 make mac-app
+make mac-app MAC_ARCH=universal      # universal bundle under build/pc-universal/
+make mac-universal                   # universal build plus the universal app bundle
 ```
 
 `tools/pc/macos_app.py` copies the release program `build/pc/release/pc_game` if present (otherwise
-`build/pc/pc_game`) into `Contents/MacOS/pc_game`, writes `Contents/Info.plist` (`CFBundleIdentifier` =
+`build/pc/pc_game`; `--build-dir build/pc-universal` for the universal tree) into `Contents/MacOS/pc_game`, writes
+`Contents/Info.plist` (`CFBundleIdentifier` =
 `org.mml1.MegaManLegends`, name `Mega Man Legends`, executable `pc_game`, version,
 `LSMinimumSystemVersion=11.0`, `NSHighResolutionCapable`, game category, `CFBundleIconFile=AppIcon`), generates
 `Contents/Resources/AppIcon.icns` from the project's own icon drawing (white MML1 on cyan; no external art or game
-data) and writes `Contents/PkgInfo`. When `codesign` is installed it ad-hoc signs and verifies the bundle
+data) and writes `Contents/PkgInfo`. `--arch arm64|x86_64|universal` validates the copied Mach-O executable before
+signing (`universal` requires both arm64 and x86_64 slices); the universal `pc_game` is lipo'd by the build first,
+then the bundle is signed. When `codesign` is installed it ad-hoc signs and verifies the bundle
 (`codesign --force --deep --sign -`). Options include `--no-sign`, `--sign-identity 'Developer ID Application: ...'`
 (hardened runtime/timestamp; it does not notarize), `--icns-method python` (pure-Python ICNS fallback),
-`--min-system-version`, `--out DIR|APP`, and `--check APP`. On the Make target use `MAC_APP_VERSION` and
-`MAC_APP_ARGS`.
+`--min-system-version`, `--out DIR|APP`, `--arch`, and `--check APP [--arch ...]`. On the Make target use
+`MAC_APP_VERSION`, `MAC_APP_ARGS`, `MAC_ARCH` and `MAC_BUILD_DIR`.
 
 The bundle contains no disc or save data and needs no write access to its own folder: run it from Finder, from
 `/Applications`, or from outside the checkout and it uses the Application Support paths above. Double-click, or:
@@ -268,21 +320,30 @@ Build the macOS release archive directly after the snapshot build:
 
 ```sh
 .venv/bin/python tools/pc/dist.py --platform macos --version 1.0
-# or with the Make target (requires make mac's prerequisites):
+# universal arm64+x86_64:
+.venv/bin/python tools/pc/dist.py --platform macos --arch universal --version 1.0
+# or with the Make targets (require make mac's prerequisites):
 make dist-macos DIST_VERSION=1.0
+make dist-macos DIST_VERSION=1.0 MAC_ARCH=universal
+make dist-macos-universal DIST_VERSION=1.0
 ```
 
-`tools/pc/dist.py` builds and validates `build/dist/mml-pc-<version>-macos-arm64.zip` plus its `.sha256`. The
-deterministic zip contains one top folder with `Mega Man Legends.app`, `THIRD_PARTY_NOTICES.txt`, `LICENSE` and
-`README-FIRST.txt`. It replays the release link with Apple ld `-Wl,-map,FILE` and requires a byte-identical
-executable, generates third-party notices from the Mach-O link map (project archives, static SDL3, libchdr and its
-codecs, Dear ImGui; Apple system stubs/frameworks are listed as system-provided and not shipped), verifies the bundle
-and code signature when present, and refuses non-Mach-O or foreign-architecture executables, stray archive members,
-links, build paths, PlayStation/disc headers and missing bundle files. No game data is included. The version is
+`tools/pc/dist.py` builds and validates `build/dist/mml-pc-<version>-macos-arm64.zip` (the default arm64 asset)
+or `build/dist/mml-pc-<version>-macos-universal.zip` for `--arch universal` (or `MAC_ARCH=universal`), plus its
+`.sha256`. The deterministic zip contains one top folder with `Mega Man Legends.app`, `THIRD_PARTY_NOTICES.txt`,
+`LICENSE` and `README-FIRST.txt`; the universal README and notices header name the universal architecture and Apple
+silicon or Intel. For arm64 it replays the single release link with Apple ld `-Wl,-map,FILE`; for universal it
+replays each slice's link with a map, checks each slice against its thin binary, lipo's the relinked slices and
+checks the result against the shipped universal binary. It generates third-party notices from the Mach-O link map
+(project archives, static SDL3, libchdr and its codecs, Dear ImGui; Apple system stubs/frameworks are listed as
+system-provided and not shipped), verifies the bundle and code signature when present, and refuses non-Mach-O or
+foreign-architecture executables, a thin image where universal is required, stray archive members, links, build
+paths, PlayStation/disc headers and missing bundle files. No game data is included. The version is
 `DIST_VERSION`/`--version`, else the `v*-macos` tag on HEAD, else `dev-<12-hex commit>` (`-dirty` if tracked files
 are modified). `--no-sign` and `--sign-identity ID` pass through to signing (or `DIST_MACOS_ARGS` for the Make
-target). `--check ARCHIVE` validates an existing archive; `--check-exe` checks one Mach-O executable's architecture
-and build paths. Uploads nothing.
+target). `--check ARCHIVE` validates an existing archive and requires both arm64+x86_64 for
+`-macos-universal.zip`; `--check-exe EXE [--arch arm64|x86_64|universal]` checks one Mach-O executable's
+architecture (both slices for universal) and build paths. Uploads nothing.
 
 `make dist-macos` writes the final archive but **does not notarize**. For public distribution the release owner
 needs an Apple Developer ID Application certificate, hardened runtime, a secure timestamp and notarization, using
