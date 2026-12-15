@@ -21,6 +21,12 @@ typedef struct {
 } PlTail;
 PS1_LAYOUT(PlTail, 0x100);
 
+/* One unsigned byte of Player_work at a constant offset. Use only where the
+ * typed PL_WORK view changes codegen and a byte match needs this exact access.
+ * This is the only allowed byte-offset form. Bare D_800B51B0[n] remains banned
+ * in .c files (HARDHAND5-Q1 (a), user 2026-12-15). */
+#define PLW_U8(off) D_800B51B0[off]
+
 /* The player's actor record at D_800B51B0 (Player_work, 0x5F4 bytes; CLAUDE.md "Key facts"; PL_WORK is Capcom's name for the type, docs/naming.md).
  * main's code treats D_800B51B0 as two records 0x5F4 apart (a second player slot).
  *
