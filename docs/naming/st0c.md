@@ -517,3 +517,7 @@ In `text_80109B1C.c`, `Stg_route_point_event` uses `St0cRouteView.route`.
 The event and `Stg_route_curve_to_point` both write the distance words
 at route +0x10 and +0x14. Neither reads them. Only the event reads the
 +0x21 countdown (`lb`) and +0x23 cue flag (`lbu`). Keep these sites tagged.
+
+## m7-wordview4 (StgRec words +0x44, +0xBC, +0x374 through StgRecWords, 2026-12-15)
+
+- `Stg_sprite_drop_step` tests the mask word +0xBC as `((StgRecWords *)rec)->wBC` (`lw`); still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). No names changed.

@@ -353,3 +353,29 @@ Kept raw (tagged as before), each with its reason:
 
 Also written here: the two deferred wordview2 naming notes, now in `docs/naming/st1a.md` and `docs/naming/st17.md` (subrec98 and
 subrec165 are done, their claim rows released).
+
+## m7-wordview4 r1 (census3 (c) rows 3, 5 and 6, lane6, 2026-12-15): StgRec words +0x374, +0x44 and +0xBC through StgRecWords
+
+Header: `include/ovl/stgrec.h` gains `StgRecWords`, a view over the owner record (wordview2's prefix-padded form) with three `u32`
+members at decimal offsets 68 (`w44`, over `vel_x`/`vel_y`), 188 (`wBC`, over `fBC`/`fBE`) and 884 (`w374`, over `f374`/`f376`),
+`PS1_LAYOUT(StgRecWords, 888)` and three `STATIC_ASSERT`s under `#ifndef VERSION_PC`; no hex literal added (the header stays at
+1,024). The `u32` accesses in MATCHING bodies now read `((StgRecWords *)r)->w374` and the like, still tagged `/* PS1-layout */`.
+Units: st00, st04, st05, st09, st0a, st0b, st0c, st10, st19, st1a, st1d, shl_08 (per-unit notes in `docs/naming/<unit>.md`).
+The commit list, MJS IDs and per-site table are in `m7-wordview4-r1-report.md`.
+
+st1a (notes here, as `docs/naming/st1a.md` is under a live row): `text_80107D68.c` `Stg_actor_spawn_shot` (+0x374),
+`text_80124060.c` `MainGate_step_kind_36_variant_5_follow_link` and `MainGate_spawn_companion_kind_36` (+0x44, the link word between
+the gate and its companion) and `text_8011C870.c` `Stg_sprite_drop_step` (+0xBC) go through the view; no names changed.
+
+Kept raw (tagged as before), each with its reason:
+- st09 `text.c` `Stg_obj_links_check_hit` (+0x374): the file is held by the live claim of lane7 m7-subrec234.
+- st0d `text_80104C9C.c` `Stg_award_a_part_move` (+0x44): its NEEDED note says a word view there changed 20 lines (a codegen-warned site).
+- shl_08 `Shl08_update_homing_shot` (+0xBC, line 147): the line sits under its codegen note (the fC0 reread), a protected line.
+- FAKEMATCH bodies (frame-pad): `Stg_door_open_on_flag_7B1_at_tile` in st0e `text_80109094.c`, st13 `text_80104F90.c`, st14
+  `text_801011D4.c`, st1a `text_80124060.c` (+0x44); `Stg_homing_shot_init` in st17 `text_8010C36C.c` (+0xBC).
+- FUNCTIONAL bodies: st0b `text_8010A110.c` and st0d `text.c` `Stg_aim_state_start`, st1a `text_8011C870.c` `Stg_init_scaled_motion` (+0xBC).
+- st06 `text_80117290.c` `Stg_homing_shot_init` (+0xBC clear): its body holds the inherited devicelint D5 finding wordview3 recorded; kept as at BASE.
+- Bases that are not `StgRec` (+0x44): st12 `text.c` (`StgHdlRec`), st17 `text_8010C36C.c` (`StgFx` spawn/emitter, its `pad44`),
+  st1a `text_80124060.c` 1352 (`StgFx` h).
+- Not in scope (the brief keeps them raw): the `s32` accesses at +0x44 and +0xBC (sign split against the `u32` member), the `s16`/`u16`
+  `vel_x` lines; shl_0d (its file-local `Shl0dBeamLevel` at 0xBC).

@@ -45,3 +45,8 @@ these sites; shared headers and protected lines remain unchanged.
 - `text.c`: the `u32` store of 0 to StgRec's hit mask word +0xC8 now writes `((StgHitC4 *)((u8 *)r + 0xC4))->f4.w`, the shared hit group view's mask word (`sw`, as shl_09 does), still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Shl08_initialize_homing_shot`.
 - Kept raw (tagged as before): none in this file.
 - No names changed.
+
+## m7-wordview4 (StgRec words +0x44, +0xBC, +0x374 through StgRecWords, 2026-12-15)
+
+- `text.c` `Shl08_initialize_homing_shot` tests the target word +0xBC as `((StgRecWords *)rec)->wBC` (`lw`); still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). No names changed.
+- Kept raw: `Shl08_update_homing_shot` (+0xBC, line 147): the line sits under its codegen note (fC0 reread, 24 differing lines), a protected line.
