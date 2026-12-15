@@ -2335,7 +2335,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     PS1_FN(StgFn, St1a_hoverer_handlers[record->f08])(record);
     *(Bytes8 *)((u8 *)record + 0xAC) = *(Bytes8 *)((u8 *)record + 0x14); /* PS1-layout */
     matrix = (MATRIX *)((u8 *)record + 0x8C); /* PS1-layout */
-    scale = *(s16 *)((u8 *)record + 0xE6); /* PS1-layout */
+    scale = ((StgRecPosHalves *)record)->fE4_hi; /* PS1-layout */
     record->f8C = 0x1000;
     record->f90 = 0;
     record->f94 = 0x1000;

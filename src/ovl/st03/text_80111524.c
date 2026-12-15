@@ -1058,7 +1058,7 @@ void Stg_hoverer_run(ObjHdr *obj) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     PS1_FN(StgFn, St03_hoverer_handlers[rec->f08])(rec);
     *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
-    scale = *(s16 *)((u8 *)rec + 0xE6); /* PS1-layout */
+    scale = ((StgRecPosHalves *)rec)->fE4_hi; /* PS1-layout */
     w[0x8C / 4] = 0x1000;
     w[0x90 / 4] = 0;
     w[0x94 / 4] = 0x1000;

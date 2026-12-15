@@ -3358,7 +3358,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     PS1_FN(StgFnV1, St0e_hoverer_handlers[rec->f08])(rec, v28);
     *(Bytes8 *)&((St0eModelActor *)rec)->model.pos = *(Bytes8 *)&rec->pos;
     mtx = &((St0eModelActor *)rec)->model.rot;
-    scale = *(s16 *)((u8 *)rec + 0xE6); /* PS1-layout: a halfword inside fE4 */
+    scale = ((StgRecPosHalves *)rec)->fE4_hi; /* PS1-layout: a halfword inside fE4 */
     rec->f8C = 0x1000;
     rec->f90 = 0;
     rec->f94 = 0x1000;
