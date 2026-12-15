@@ -19,7 +19,7 @@ ROWS = [
     ('suite + mjswire make targets', 'Makefile', 'pc-test-mjs pc-test-quick-mjs pc-san-test-mjs:', ['bash', '-ec', 'nice make check; nice make pc-check; nice make pc-san-test'], False,
      'same tip adapter; build/us/main.elf and generated PC symbols'),
     ('function-test batches', 'tools/pc/functest_mjs.py', "args = ['mjs', 'map'", [], True,
-     'binary-only input: clean REV/hash sidecar, pc_functest-{plain,san}-SHA256; embedded stdlib Python runner; san pins the build runtime image; <=16 CPUs/6G; no build or disc reads'),
+     'binary-only input: clean REV/hash sidecar, pc_functest-{plain,san}-xz-SHA256 (debug stripped, xz; debug file stays home; --send-raw: pc_functest-{plain,san}-SHA256); embedded stdlib Python runner; san pins the build runtime image; <=16 CPUs/6G; no build or disc reads'),
     ('function binary build / large retry', 'tools/pc/functest_farm.py', 'group = mjs_suite.submit_map(', ['.venv/bin/python', 'tools/pc/functest_farm.py', '--mjs-worker', '{}', ':::', 'synthetic'], True,
      'one disc-reading build; first-attempt plain and sanitizer batches are portable; timeout/lost/137 retry at 24G with the private image'),
     ('gate pytest shards', 'tools/orch/gate_pytest_farm.py', 'group = mjs_suite.submit_map(', ['.venv/bin/python', 'tools/orch/gate_pytest_farm.py', '--mjs-worker', '{}', ':::', 'synthetic'], True,
@@ -64,7 +64,7 @@ def main(argv=None):
         print('DRY RUN: ' + kind, flush=True)
         if kind == 'function-test batches':
             print('mjs map --portable -d -c 1 -m 6G -t 10m --key inventory-only '
-                  '--input pc_functest-plain-SHA256 -- python3 -c EMBEDDED_RUNNER {} BINARY ::: SYNTHETIC; no submit')
+                  '--input pc_functest-plain-xz-SHA256 -- python3 -c EMBEDDED_RUNNER {} BINARY UNPACK ::: SYNTHETIC; no submit')
             continue
         options = ['--dry-run', '-d', '-c', '1', '-m', '2G', '-t', '10m', '--key', 'inventory-only']
         if kind == 'pc-gte-unit':
