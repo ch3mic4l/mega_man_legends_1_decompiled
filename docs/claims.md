@@ -581,6 +581,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-promoshl1 r1: src/ovl/shl_0d/text.c, docs/naming/shl_0d.md (Shl_append_beam_segments only), local test: lane tip (orchestrator) | live |
 | lane9 | m7-promoshl1 r1: src/ovl/shl_0d/text.c, docs/naming/shl_0d.md (Shl_append_beam_segments only), local test: lane tip (orchestrator) | released |
 | lane9 | m7-codexsubmit2 r1: Servbot m7-codexsubmit2: servbot/dispatch.py, tests/test_dispatch.py, README.md (external repo) | released |
+| lane6 | m7-gatepy2 r1: m7-gatepy2 r1 (mml-m7-gatepy2-r1, 2026-12-15, BASE `cf766a66ae`): `docs/claims.md` (own row), `tools/mjs/gate.py` (pair() --also interpreter prefix per pipeline stage), `tests/test_mjs_gate.py` | live |
 
 ## Coordination point: `game_80037534.c`
 
