@@ -132,11 +132,61 @@ def other_tips(current):
 NAMEPREFLIGHT = re.compile(r"(?:^|[\s/;&|(])namepreflight\.py(?=[\s;&|)]|$)")
 
 
+# a bare `tools/X.py` / `./tools/X.py` as a stage's first word (the tools' `env python3` shebang starts system Python: exit 126)
+# an unquoted `<` or `>` ends the word too (`tools/x.py>out`, `tools/x.py<in`, `tools/x.py>>log`; gatepy2 review P2)
+BARE_TOOL = re.compile(r"(?:\./)?tools/[\w./-]+\.py(?=[ \t\n|&;<>]|$)")
+# unquoted text the stage scanner does not follow (subshells, groups, command and process substitution, here-docs, comments,
+# ANSI-C `$'...'` quoting with its `\'` escapes): a command holding one is rewritten only up to it, the rest is left verbatim
+# (m7-gatepy2)
+UNPARSED = ("(", ")", "{", "}", "`", "<<", "#", "$'")
+# inside "...": a command substitution (`$(`, a backtick) or a `${...}` expansion opens its own quoting context, whose quotes the
+# double-quote scan would mistake for the end of the string (`"$(printf '%s' "a|tools/x.py b")"`; gatepy2 review P2): the
+# scan stops there like at UNPARSED, so nothing from that point on is rewritten (m7-gatepy2fix1)
+QUOTED_UNPARSED = ("$(", "${", "`")
+
+
+def stage_starts(cmd):
+    """The offsets in CMD where a pipeline or list stage's first word begins: offset 0 and after each unquoted `|`, `|&`, `||`,
+    `&&`, `&`, `;` or newline (redirects such as `2>&1`, `&>` and `>|` are not separators). Quotes ('...', "...") and backslash escapes
+    are skipped whole, so a separator inside an argument never starts a stage. The scan stops at the first unquoted construct of
+    UNPARSED, a QUOTED_UNPARSED one inside "..." or an unterminated quote: no stage after it is returned, which leaves those
+    stages unchanged (conservative)."""
+    starts, i, n = [0], 0, len(cmd)
+    while i < n:
+        c = cmd[i]
+        if c == "\\":
+            i += 2
+            continue
+        if c in "'\"":
+            j = cmd.find(c, i + 1) if c == "'" else i + 1
+            if c == '"':
+                while j < n and cmd[j] != '"' and not cmd.startswith(QUOTED_UNPARSED, j):
+                    j += 2 if cmd[j] == "\\" else 1
+            if j < 0 or j >= n or cmd[j] != c:
+                break
+            i = j + 1
+            continue
+        if any(cmd.startswith(u, i) for u in UNPARSED):
+            break
+        redirect = i and cmd[i - 1] in "<>" or cmd.startswith("&>", i)  # 2>&1, >&2, >|, &>: not separators
+        if c in ";\n" or (c in "|&" and not redirect):
+            i += 2 if cmd.startswith(("||", "|&", "&&", ";;"), i) else 1
+            starts.append(i)
+            continue
+        i += 1
+    return starts
+
+
 def pair(also):
-    """An `--also` item: a command (its own check name) or a (check name, command) pair from stage_briefs()."""
+    """An `--also` item: a command (its own check name) or a (check name, command) pair from stage_briefs(). Each stage whose
+    first word is a bare `tools/X.py` / `./tools/X.py` gets the project interpreter in front (m7-gatepy1; every stage of a
+    pipe or list since m7-gatepy2); other stages, quoted text and an already-prefixed `.venv/bin/python ...` stay as they are.
+    The check name stays as submitted."""
     name, cmd = (also, also) if isinstance(also, str) else also
-    if re.match(r"^[ \t]*(?:\./)?tools/[\w./-]+\.py(?:\s|$)", cmd) and "|" not in cmd:
-        cmd = f"{PY} {cmd}"
+    for at in reversed(stage_starts(cmd)):
+        lead = len(cmd[at:]) - len(cmd[at:].lstrip(" \t"))
+        if BARE_TOOL.match(cmd, at + lead):
+            cmd = f"{cmd[:at + lead]}{PY} {cmd[at + lead:]}"
     return name, cmd
 
 

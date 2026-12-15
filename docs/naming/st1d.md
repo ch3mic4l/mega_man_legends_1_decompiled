@@ -843,3 +843,7 @@ listed. FAKEMATCH bodies and protected lines unchanged.
 - `text_8010F180.c`: the 3 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) now read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Stg_enemy_shot_init`.
 - Kept raw: none in this file.
 - No names changed.
+
+## m7-wordview4 (StgRec words +0x44, +0xBC, +0x374 through StgRecWords, 2026-12-15)
+
+- `text_801033E4.c` `Stg_obj_links_check_hit` (the tick word +0x374) and `text_80105FB0.c` `Stg_actor_spawn_shot`, `Stg_actor_with_children_frame` (the shot / linked record address +0x374) now go through `((StgRecWords *)rec)->w374` (`lw`/`sw`); `text_8010F180.c` `Stg_sprite_drop_step` tests the mask word +0xBC as `((StgRecWords *)rec)->wBC` (`lw`); still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). No names changed.
