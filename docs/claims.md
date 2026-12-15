@@ -549,6 +549,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-pipefail1fix1 r1: tools/mjs/run.py, tools/commitgate.py, tests/test_commitgate.py, tests/test_gate_portable.py, docs/mjs.md, tests/test_portable_code_thin.py (pipefail defaults, local test: lane tip (orchestrator)) | released |
 | lane9 | m7-dualpath1land1fix1 r1: tools/pc/functest_mjs.py, tools/mjs/game/entry.sh, tests/test_functest_portable.py, tools/mjs/run.py, tests/test_mjs_farmfirst.py, tests/test_mjs_rerunfail.py, tests/test_mjsdefprio.py, tests/test_gate_portable.py (tip gate repair) | released |
 | lane8 | m7-subrec242 r1: src/ovl/st15/text.c (Stg_anim_start only), docs/naming/st15.md (m7-subrec242 section), local test: lane tip (orchestrator) | released |
+| lane8 | m7-subrec237 r1: src/main/game_8003BE40.c (MATCHING bodies from Actor_action_hold_saved_pose through Actor_try_ledge_step), docs/naming/main-80010000.md (m7-subrec237 section) | live |
 
 ## Coordination point: `game_80037534.c`
 
