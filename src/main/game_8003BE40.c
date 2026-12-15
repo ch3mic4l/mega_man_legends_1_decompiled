@@ -2851,19 +2851,19 @@ s32 Actor_try_ledge_step(u8 *rec) {
 
     probe_b = *(SVECTOR *)(rec + 0x14); /* PS1-layout: the position (x, y, z, pad halfwords) at actor +0x14 */
     probe_a = probe_b;
-    if (*(s8 *)(rec + 0x74) == 0) {
+    if (*(s8 *)(rec + 0x74) == 0) { /* PS1-layout: signed ground flag */
         return 0;
     }
-    if (*(s16 *)(rec + 0x46) <= 0) {
+    if (((StgRec *)rec)->vel_y <= 0) {
         return 0;
     }
-    height = *(s16 *)(rec + 0x16); /* PS1-layout */
+    height = ((StgRec *)rec)->pos.y;
     floor_here = func_80048E6C(rec) - 0x30;
     if (floor_here - *PS1_P(s16, *(u32 *)(rec + 0x78) + 0xA) < height) { /* PS1-layout */
         return 0;
     }
     wall_dist = Map_wall_probe_actor(rec);
-    dir = (*(s16 *)(rec + 0x56) - *(s16 *)(rec + 0x116) + 0x200) >> 10;
+    dir = (((StgRec *)rec)->f56 - ((ActReset *)rec)->f116 + 0x200) >> 10;
     turn = dir & 3;
     if (dir & 1) {
         probe_a.vz += *PS1_P(u16, *(u32 *)(rec + 0x78) + 4); /* PS1-layout */
@@ -2893,26 +2893,26 @@ s32 Actor_try_ledge_step(u8 *rec) {
     }
     probe_a.vy -= 0x98;
     probe_b.vy -= 0x98;
-    floor_a = func_80048EA4((u8 *)&probe_a, 0, 0, rec[1]); /* PS1-layout */
-    floor_b = func_80048EA4((u8 *)&probe_b, 0, 0, rec[1]); /* PS1-layout */
+    floor_a = func_80048EA4((u8 *)&probe_a, 0, 0, ((StgRec *)rec)->f01);
+    floor_b = func_80048EA4((u8 *)&probe_b, 0, 0, ((StgRec *)rec)->f01);
     if (floor_a != floor_b) {
         return 0;
     }
-    if (!(floor_a < *(s16 *)(rec + 0x16) - 0x68)) { /* PS1-layout */
+    if (!(floor_a < ((StgRec *)rec)->pos.y - 0x68)) {
         return 0;
     }
-    if (!(*(s16 *)(rec + 0x16) - 0x98 < floor_a)) { /* PS1-layout */
+    if (!(((StgRec *)rec)->pos.y - 0x98 < floor_a)) {
         return 0;
     }
     *(s16 *)(rec + 0x14) += step.vx; /* PS1-layout */
     *(s16 *)(rec + 0x18) += step.vz; /* PS1-layout */
-    *(s16 *)(rec + 0x16) = floor_a + 0x98; /* PS1-layout */
+    ((StgRec *)rec)->pos.y = floor_a + 0x98;
     *(s32 *)(rec + 0x20) = (s32)((u32)(floor_a + 0x98) * 0x10000u); /* PS1-layout: fixed-point actor Y */
-    *(s16 *)(rec + 0x56) = (u32)turn << 10; /* PS1-layout: actor heading */
-    *(s16 *)(rec + 0x116) = 0;
-    rec[0x112] = 0;
+    ((StgRec *)rec)->f56 = (u32)turn << 10;
+    ((ActReset *)rec)->f116 = 0;
+    ((ActReset *)rec)->f112 = 0;
     Camera_replace_queued_command(PS1_A(D_80097D9C));
-    rec[9] = 0xD;
+    ((StgRec *)rec)->f09 = 0xD;
     *(s16 *)(rec + 0xA) = (u32)turn << 8; /* PS1-layout: actor mode angle */
     return 1;
 }
