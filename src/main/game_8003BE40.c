@@ -2232,13 +2232,14 @@ s32 Actor_try_jump_with_recovery(u8 *actor);
  * its own copy of the run start (+9 = 5), which gcc's cross-jumping folds into facing 3's (the asm's shared tails); the facings are in order
  * 0..3 and facings 1 and 3 test their button pair in full twice (CSE shares it). Equivalence test: src/pc/functest/Actor_action_choose_by_facing.c. */
 void Actor_action_choose_by_facing(u8 *rec) {
-    u16 held_buttons = H16(0x11C);
+    PL_WORK *masks = (PL_WORK *)rec;
+    u16 held_buttons = ((ActButtons *)rec)->f11C;
     s32 facing = *(s8 *)(rec + 0x112); /* PS1-layout */
-    u32 pressed_buttons = H16(0x11E);
+    u32 pressed_buttons = ((ActButtons *)rec)->f11E;
 
     switch (facing) {
     case 0:
-        if (held_buttons & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) {
+        if (held_buttons & (masks->f138 | ((masks->f124 | masks->f126) | (masks->f12C | masks->f12E)) | (masks->f13A | masks->f13C))) {
             Actor_try_weapon_request(rec, 1);
             if (Actor_try_jump_with_recovery(rec) != 0) {
                 return;
@@ -2249,21 +2250,21 @@ void Actor_action_choose_by_facing(u8 *rec) {
             if (Actor_try_move_back(rec, 0) != 0) {
                 return;
             }
-            if (held_buttons & H16(0x124)) {
-                if (held_buttons & H16(0x134)) {
-                    rec[9] = 1;
+            if (held_buttons & masks->f124) {
+                if (held_buttons & masks->f134) {
+                    ((StgRec *)rec)->f09 = 1;
                     H16(0xA) = 0;
                 }
                 return;
             }
         }
-        rec[9] = 0;
+        ((StgRec *)rec)->f09 = 0;
         H16(0xA) = 0;
         Actor_action_flags_reset(rec);
         return;
     case 1:
-        if ((held_buttons & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0 ||
-            (held_buttons & (H16(0x12C) | H16(0x12E))) == (H16(0x12C) | H16(0x12E))) {
+        if ((held_buttons & (masks->f138 | ((masks->f124 | masks->f126) | (masks->f12C | masks->f12E)) | (masks->f13A | masks->f13C))) == 0 ||
+            (held_buttons & (masks->f12C | masks->f12E)) == (masks->f12C | masks->f12E)) {
             break;
         }
         if (Actor_test_held_weapon_request(rec) != 0) {
@@ -2273,7 +2274,7 @@ void Actor_action_choose_by_facing(u8 *rec) {
         if (Actor_try_jump_with_recovery(rec) != 0) {
             return;
         }
-        if ((held_buttons & H16(0x134)) == 0) {
+        if ((held_buttons & masks->f134) == 0) {
             if (Actor_try_move_forward(rec) != 0) {
                 return;
             }
@@ -2283,16 +2284,16 @@ void Actor_action_choose_by_facing(u8 *rec) {
             if (Actor_try_move_right(rec, 0) != 0) {
                 return;
             }
-            if (held_buttons & H16(0x12C)) {
+            if (held_buttons & masks->f12C) {
                 return;
             }
         } else {
             if (D_800C1B93[0] != 0) {
                 break;
             }
-            if (held_buttons & H16(0x12C)) {
-                if (rec[0xA] < 5) { /* PS1-layout */
-                    rec[9] = 5; /* PS1-layout */
+            if (held_buttons & masks->f12C) {
+                if (((StgRec *)rec)->state < 5) {
+                    ((StgRec *)rec)->f09 = 5;
                     H16(0xA) = 0;
                     Actor_action_flags_reset(rec);
                 }
@@ -2301,11 +2302,11 @@ void Actor_action_choose_by_facing(u8 *rec) {
         }
         break;
     case 2:
-        if ((held_buttons & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0) {
+        if ((held_buttons & (masks->f138 | ((masks->f124 | masks->f126) | (masks->f12C | masks->f12E)) | (masks->f13A | masks->f13C))) == 0) {
             break;
         }
-        if (pressed_buttons & (H16(0x13A) | H16(0x13C))) {
-            if (pressed_buttons & H16(0x13A)) {
+        if (pressed_buttons & (masks->f13A | masks->f13C)) {
+            if (pressed_buttons & masks->f13A) {
                 rec[0x176] = 2; /* PS1-layout */
             } else {
                 rec[0x176] = 1; /* PS1-layout */
@@ -2315,8 +2316,8 @@ void Actor_action_choose_by_facing(u8 *rec) {
         if (Actor_try_jump_with_recovery(rec) != 0) {
             return;
         }
-        if ((held_buttons & H16(0x134)) == 0) {
-            if (held_buttons & H16(0x126)) {
+        if ((held_buttons & masks->f134) == 0) {
+            if (held_buttons & masks->f126) {
                 return;
             }
             if (Actor_try_move_forward(rec) != 0) {
@@ -2332,9 +2333,9 @@ void Actor_action_choose_by_facing(u8 *rec) {
             if (D_800C1B93[0] != 0) {
                 break;
             }
-            if (held_buttons & H16(0x126)) {
-                if (rec[0xA] < 5) { /* PS1-layout */
-                    rec[9] = 5; /* PS1-layout */
+            if (held_buttons & masks->f126) {
+                if (((StgRec *)rec)->state < 5) {
+                    ((StgRec *)rec)->f09 = 5;
                     H16(0xA) = 0;
                     Actor_action_flags_reset(rec);
                 }
@@ -2343,8 +2344,8 @@ void Actor_action_choose_by_facing(u8 *rec) {
         }
         break;
     case 3:
-        if ((held_buttons & (H16(0x138) | ((H16(0x124) | H16(0x126)) | (H16(0x12C) | H16(0x12E))) | (H16(0x13A) | H16(0x13C)))) == 0 ||
-            (held_buttons & (H16(0x12C) | H16(0x12E))) == (H16(0x12C) | H16(0x12E))) {
+        if ((held_buttons & (masks->f138 | ((masks->f124 | masks->f126) | (masks->f12C | masks->f12E)) | (masks->f13A | masks->f13C))) == 0 ||
+            (held_buttons & (masks->f12C | masks->f12E)) == (masks->f12C | masks->f12E)) {
             break;
         }
         if (Actor_test_held_weapon_request(rec) != 0) {
@@ -2354,13 +2355,13 @@ void Actor_action_choose_by_facing(u8 *rec) {
         if (Actor_try_jump_with_recovery(rec) != 0) {
             return;
         }
-        if (held_buttons & H16(0x134)) {
+        if (held_buttons & masks->f134) {
             if (D_800C1B93[0] != 0) {
                 break;
             }
-            if (held_buttons & H16(0x12E)) {
-                if (rec[0xA] < 5) { /* PS1-layout */
-                    rec[9] = 5; /* PS1-layout */
+            if (held_buttons & masks->f12E) {
+                if (((StgRec *)rec)->state < 5) {
+                    ((StgRec *)rec)->f09 = 5;
                     H16(0xA) = 0;
                     Actor_action_flags_reset(rec);
                 }
@@ -2376,14 +2377,14 @@ void Actor_action_choose_by_facing(u8 *rec) {
             if (Actor_try_move_back(rec, 0) != 0) {
                 return;
             }
-            if (held_buttons & H16(0x12E)) {
+            if (held_buttons & masks->f12E) {
                 return;
             }
         }
         break;
     }
-    if (rec[0xA] < 5) {
-        rec[0xA] = 5;
+    if (((StgRec *)rec)->state < 5) {
+        ((StgRec *)rec)->state = 5;
     }
 }
 #undef H16
