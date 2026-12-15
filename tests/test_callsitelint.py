@@ -370,6 +370,57 @@ def main(argv):
     assert "--old-only" in findings_bad[0].message
 
 
+def test_pruned_ast_matches_full_ast() -> None:
+    padding = "\n".join(
+        f"def unused_helper_{i}(x):\n"
+        f"    '''\n"
+        f"def fake_col0_inside_docstring_{i}():\n"
+        f"    pass\n"
+        f"'''\n"
+        f"    return x + {i}\n"
+        for i in range(60)
+    )
+    source = (
+        "import argparse\n"
+        "MODES = ['fast', 'full']\n"
+        "\n"
+        "@staticmethod\n"
+        "class UnusedClass:\n"
+        "    pass\n"
+        "\n"
+        + padding
+        + "\n"
+        "def add_leaf_args(ap):\n"
+        "    ap.add_argument('--mode', choices=MODES, required=True)\n"
+        "\n"
+        "def wrap_args(ap):\n"
+        "    add_leaf_args(ap)\n"
+        "\n"
+        "def main():\n"
+        "    ap = argparse.ArgumentParser()\n"
+        "    wrap_args(ap)\n"
+        "    return ap.parse_args()\n"
+    )
+    assert len(source) >= 4000
+    pruned = callsitelint._prune_source_for_argparse(source)
+    assert len(pruned) < len(source) // 2
+    spec_pruned = callsitelint.extract_parser_spec(source)
+    spec_full = callsitelint._extract_parser_spec_from_source(source)
+    assert spec_pruned is not None and spec_full is not None
+    ok_err, _ = callsitelint._validate_tokens_against_parser(
+        [callsitelint.Token("--mode"), callsitelint.Token("fast")],
+        spec_pruned,
+    )
+    assert ok_err is None
+    bad_err, _ = callsitelint._validate_tokens_against_parser(
+        [callsitelint.Token("--mode"), callsitelint.Token("bogus")],
+        spec_pruned,
+    )
+    assert bad_err is not None
+    miss_err, _ = callsitelint._validate_tokens_against_parser([], spec_pruned)
+    assert miss_err is not None
+
+
 def test_current_repo_is_clean_and_fast() -> None:
     # Measure CPU time (not wall time) so parallel pytest-xdist contention in
     # make mergetests-range cannot cause a false failure; callsitelint without

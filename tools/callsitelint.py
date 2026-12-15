@@ -88,9 +88,20 @@ NEG_INT_RE = re.compile(r"^-\d+$")
 MAKE_SHELL_RE = re.compile(r"\$\(shell\s+")
 MAKE_ASSIGN_RE = re.compile(r"^[A-Za-z0-9_.-]+\s*(?:\?=|:=|=)\s*(.+)$")
 VENDORED_TOOLS_DIRS = frozenset({
-    "imgui", "libchdr", "mkpsxiso", "maspsx", "decomp-permuter", "splat",
-    ".git", "__pycache__",
+    "asm-differ", "imgui", "libchdr", "mkpsxiso", "maspsx", "decomp-permuter",
+    "splat", ".git", "__pycache__",
 })
+_ARGPARSE_BLOCK_MARKERS = (
+    "ArgumentParser",
+    "add_argument",
+    "add_subparsers",
+    "add_parser",
+    "add_mutually_exclusive_group",
+    "add_argument_group",
+    "parse_args",
+    "parse_known_args",
+)
+_TOP_DEF_RE = re.compile(r"^(?:async\s+)?def\s+([A-Za-z_][A-Za-z0-9_]*)\b")
 
 
 class _ParseError(Exception):
@@ -644,10 +655,148 @@ class _ParserBuilder:
         return ret_val
 
 
-def extract_parser_spec(source: str) -> ParserSpec | None:
-    """Statically extract a ParserSpec from Python source text without executing it."""
-    if "ArgumentParser" not in source:
-        return None
+def _scan_triple_state(s: str, triple: str | None) -> str | None:
+    """Update open triple-quote delimiter state across a single Python source line."""
+    i = 0
+    n = len(s)
+    while i < n:
+        if triple is not None:
+            if s[i] == "\\":
+                i += 2
+                continue
+            if s[i:i + 3] == triple:
+                triple = None
+                i += 3
+                continue
+            i += 1
+        else:
+            ch = s[i]
+            if ch == "#":
+                return None
+            if s[i:i + 3] in ('"""', "'''"):
+                triple = s[i:i + 3]
+                i += 3
+                continue
+            if ch in ('"', "'"):
+                i += 1
+                while i < n and s[i] != ch:
+                    if s[i] == "\\":
+                        i += 2
+                        continue
+                    i += 1
+                if i < n:
+                    i += 1
+                continue
+            i += 1
+    return triple
+
+
+def _prune_source_for_argparse(source: str) -> str:
+    """Drop top-level class/def blocks unrelated to argparse before ast.parse.
+
+    Keeps all module-level statements (imports, constants, if __name__ blocks),
+    def main, any def mentioning argparse builder/parser APIs, and any def
+    referencing those helper functions. Falls back to full source on parse error.
+    """
+    blocks: list[tuple[str, str, list[str]]] = []
+    pending_dec: list[str] = []
+    cur_kind = "other"
+    cur_name = ""
+    cur_lines: list[str] = []
+    triple: str | None = None
+
+    def flush() -> None:
+        nonlocal cur_lines
+        if cur_lines:
+            blocks.append((cur_kind, cur_name, cur_lines))
+            cur_lines = []
+
+    for line in source.splitlines(keepends=True):
+        if triple is None and line and line[0] not in (" ", "\t", "\r", "\n", "#"):
+            if line[0] == "@":
+                if not pending_dec:
+                    flush()
+                pending_dec.append(line)
+            elif pending_dec and line[0] in (")", "]", "}"):
+                pending_dec.append(line)
+            else:
+                m_def = _TOP_DEF_RE.match(line)
+                if m_def:
+                    flush()
+                    cur_kind = "def"
+                    cur_name = m_def.group(1)
+                    cur_lines = pending_dec + [line] if pending_dec else [line]
+                    pending_dec = []
+                elif line.startswith("class "):
+                    flush()
+                    cur_kind = "class"
+                    cur_name = ""
+                    cur_lines = pending_dec + [line] if pending_dec else [line]
+                    pending_dec = []
+                else:
+                    if pending_dec:
+                        flush()
+                        cur_kind = "other"
+                        cur_name = ""
+                        cur_lines = pending_dec + [line]
+                        pending_dec = []
+                    elif cur_kind != "other":
+                        flush()
+                        cur_kind = "other"
+                        cur_name = ""
+                        cur_lines = [line]
+                    else:
+                        cur_lines.append(line)
+        else:
+            if pending_dec:
+                pending_dec.append(line)
+            else:
+                cur_lines.append(line)
+
+        if triple is not None:
+            if triple in line:
+                triple = _scan_triple_state(line, triple)
+        elif '"""' in line or "'''" in line:
+            triple = _scan_triple_state(line, None)
+
+    if pending_dec:
+        flush()
+        blocks.append(("other", "", pending_dec))
+    else:
+        flush()
+
+    joined: list[tuple[str, str, str]] = [(k, nm, "".join(ls)) for k, nm, ls in blocks]
+    keep_idx: set[int] = set()
+    kept_helpers: set[str] = set()
+    for idx, (kind, name, text) in enumerate(joined):
+        if kind == "other":
+            keep_idx.add(idx)
+        elif kind == "def":
+            if name == "main" or any(m in text for m in _ARGPARSE_BLOCK_MARKERS):
+                keep_idx.add(idx)
+                if name != "main":
+                    kept_helpers.add(name)
+
+    # Pull in thin wrapper defs that delegate to a kept argparse helper.
+    for _ in range(3):
+        added: set[str] = set()
+        for idx, (kind, name, text) in enumerate(joined):
+            if kind != "def" or idx in keep_idx:
+                continue
+            for hname in kept_helpers:
+                if hname in text and re.search(rf"\b{re.escape(hname)}\b", text):
+                    keep_idx.add(idx)
+                    if name != "main":
+                        added.add(name)
+                    break
+        if not added:
+            break
+        kept_helpers.update(added)
+
+    return "".join(joined[i][2] for i in sorted(keep_idx))
+
+
+def _extract_parser_spec_from_source(source: str) -> ParserSpec | None:
     try:
         tree = ast.parse(source)
     except SyntaxError:
@@ -656,6 +805,19 @@ def extract_parser_spec(source: str) -> ParserSpec | None:
     funcs = {stmt.name: stmt for stmt in tree.body if isinstance(stmt, ast.FunctionDef)}
     builder = _ParserBuilder(funcs, consts)
     return builder.build_from_module(tree)
+
+
+def extract_parser_spec(source: str) -> ParserSpec | None:
+    """Statically extract a ParserSpec from Python source text without executing it."""
+    if "ArgumentParser" not in source:
+        return None
+    if len(source) >= 4000:
+        pruned = _prune_source_for_argparse(source)
+        if len(pruned) < len(source):
+            spec = _extract_parser_spec_from_source(pruned)
+            if spec is not None:
+                return spec
+    return _extract_parser_spec_from_source(source)
 
 
 # ---------------------------------------------------------------------------
