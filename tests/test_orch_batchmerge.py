@@ -1,0 +1,333 @@
+"""Batch merges (m7-batchmerge1, user ruling RETRO1215-Q1 (a), 2026-12-15): with two or more ready tips automerge stacks them (oldest
+first, up to the cap) on one scratch tip and runs ONE merge check; green lands them all, each tip closed at its own merge commit; a tip
+whose scratch merge conflicts leaves the batch and stays open; a tip another batch tip holds is closed with it; red merges them one at a
+time, oldest first. A single ready tip keeps today's path. Part 1 drives tools/orch_automerge.py's step() with a fake shell; part 2
+runs the real tools/orch/mergetip.sh batch form in a temporary repository with the synthetic MJS (tests/orch_mjs.py), whose worker is
+the real tools/orch/mjs_checks.sh."""
+import os
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools"))
+sys.path.insert(0, str(ROOT / "tests"))
+import orch_automerge as am  # noqa: E402
+from orch_mjs import install, setup  # noqa: E402
+from test_orch_automerge import Fake  # noqa: E402
+
+R1, R2, R3, R4 = ("1" * 40, "2" * 40, "3" * 40, "4" * 40)
+M1, M2, M3 = ("a" * 40, "b" * 40, "c" * 40)
+
+
+def tips(*specs):
+    return [{"id": f"t{i}", "lane": lane, "rev": rev, "title": f"task {i}", "created": float(i)} for i, lane, rev in specs]
+
+
+class Batch(Fake):
+    """Batch mode on; the merge command answers from a script of (rc, output), one per call."""
+    batch_cfg = (True, 4)
+
+    def __init__(self, tips, script):
+        super().__init__(tips)
+        self.script = list(script)
+
+    def merge(self, argv):
+        self.ran.append(argv)
+        return self.script.pop(0)
+
+
+def merged_lines(*pairs):
+    return "".join(f"BATCH merged {lane} {rev} as {m}\n" for lane, rev, m in pairs)
+
+
+# --- part 1: the automerge step -------------------------------------------------------------------------------------------------
+def test_a_batch_of_three_all_green_lands_all_each_at_its_own_merge_commit():
+    ts = tips((1, "lane6", R1), (2, "decomp", R2), (3, "lane3", R3))
+    sh = Batch(list(reversed(ts)), [(0, "x\n" + merged_lines(("lane6", R1, M1), ("decomp", R2, M2), ("lane3", R3, M3)))])
+    event, tail = am.step(sh, "mml", "bash tools/orch/mergetip.sh")
+    assert sh.ran == [["bash", "tools/orch/mergetip.sh", "lane6", R1, "task 1", "decomp", R2, "task 2", "lane3", R3, "task 3"]]
+    assert sh.marked == [("t1", M1[:10]), ("t2", M2[:10]), ("t3", M3[:10])]
+    assert event == (f"AUTOMERGE batch merged 3 tips at abc1234: tip t1 (lane6 111111111) as {M1[:10]}; tip t2 (decomp 222222222) as"
+                     f" {M2[:10]}; tip t3 (lane3 333333333) as {M3[:10]}")
+    assert tail[-1] == f"BATCH merged lane3 {R3} as {M3}" and not sh.batch_failed and not sh.held
+
+
+def test_the_cap_bounds_the_batch_oldest_first():
+    ts = tips((1, "a", R1), (2, "b", R2), (3, "c", R3), (4, "d", R4))
+    sh = Batch(ts, [(0, merged_lines(("a", R1, M1), ("b", R2, M2)))])
+    sh.batch_cfg = (True, 2)
+    am.step(sh, "mml", "m")
+    assert sh.ran == [["m", "a", R1, "task 1", "b", R2, "task 2"]] and [t for t, _ in sh.marked] == ["t1", "t2"]
+
+
+def test_a_conflicting_tip_leaves_the_batch_and_stays_open():
+    ts = tips((1, "lane6", R1), (2, "decomp", R2), (3, "lane3", R3))
+    out = (merged_lines(("lane6", R1, M1)) + f"BATCH dropped decomp {R2}: MERGE CONFLICT in decomp: 1 file(s) left for the orchestrator:"
+           " docs/x.md (left out of the batch; it stays open)\n" + merged_lines(("lane3", R3, M3)))
+    sh = Batch(ts, [(0, out)])
+    event, _ = am.step(sh, "mml", "m")
+    assert sh.marked == [("t1", M1[:10]), ("t3", M3[:10])]                    # t2 not closed: the next poll merges it alone
+    assert "AUTOMERGE batch merged 2 tips" in event and "; tip t2 (decomp 222222222) left out: MERGE CONFLICT in decomp" in event
+    assert not sh.batch_failed                                               # a conflict is no red batch
+
+
+def test_a_red_batch_falls_back_to_one_tip_at_a_time_oldest_first():
+    ts = tips((1, "lane6", R1), (2, "decomp", R2), (3, "lane3", R3))
+    sh = Batch(ts, [(1, "CHECK FAILED (make check) in batch (nothing merged; MJS 261215-000000-abcdef; see L)\n"),
+                    (0, "merged lane6 as abc1234\n")])
+    notes = []
+    event, tail = am.step(sh, "mml", "m", note=notes.append)
+    assert len(sh.ran[0]) == 10 and sh.ran[1] == ["m", "lane6", R1, "task 1"]        # the batch, then the oldest alone in this poll
+    assert event == f"AUTOMERGE merged lane6 {R1} (tip t1) as abc1234" and sh.marked == [("t1", "abc1234")]
+    assert sh.batch_failed == {"t1": R1, "t2": R2, "t3": R3} and not sh.held       # no CHECK FAILED hold from the batch itself
+    assert notes[0].startswith("orch_automerge: batch of 3 (tip t1 (lane6 111111111), ") and "one at a time" in notes[0]
+    assert tail[0] == notes[0] and "CHECK FAILED (make check) in batch" in tail[1]
+    # the next poll: t1 merged; t2 and t3 stay one at a time (oldest first) until their revision changes
+    sh.tips, sh.script = ts[1:], [(0, "merged decomp as abc1234\n")]
+    am.step(sh, "mml", "m")
+    assert sh.ran[2] == ["m", "decomp", R2, "task 2"] and sh.batch_failed == {"t2": R2, "t3": R3}   # t1's entry pruned
+    # a new revision of t3 and a new tip t4: t2 is still the oldest, merged alone; then t3 (new rev) and t4 batch again
+    sh.tips = [dict(ts[2], rev=R4), *tips((4, "lane9", R1))]
+    sh.script = [(0, merged_lines(("lane3", R4, M3), ("lane9", R1, M1)))]
+    am.step(sh, "mml", "m")
+    assert sh.ran[3] == ["m", "lane3", R4, "task 3", "lane9", R1, "task 4"] and sh.batch_failed == {}
+
+
+def test_a_failed_batch_tip_ahead_keeps_the_newer_ones_waiting():
+    """Oldest first: a tip of a red batch at the head of the list goes alone even when two newer ones could batch."""
+    ts = tips((1, "a", R1), (2, "b", R2), (3, "c", R3))
+    sh = Batch(ts, [(0, "merged a as abc1234\n")])
+    sh.batch_failed = {"t1": R1}
+    am.step(sh, "mml", "m")
+    assert sh.ran == [["m", "a", R1, "task 1"]]
+
+
+def test_a_contained_tip_is_dropped_and_closed_with_the_tip_that_holds_it():
+    ts = tips((1, "lane6", R1), (2, "lane6", R2), (3, "lane3", R3))      # t1 kept open with `servbot tip add --keep`; t2 holds it
+    sh = Batch(ts, [(0, merged_lines(("lane6", R2, M2), ("lane3", R3, M3)))])
+    sh.ancestors = {(R1, R2)}
+    event, _ = am.step(sh, "mml", "m")
+    assert sh.ran == [["m", "lane6", R2, "task 2", "lane3", R3, "task 3"]]
+    assert sh.marked == [("t2", M2[:10]), ("t3", M3[:10]), ("t1", M2[:10])]
+    assert "tip t1 (lane6 111111111) as " + M2[:10] in event
+
+
+def test_two_tips_at_one_revision_merge_once():
+    ts = tips((1, "lane6", R1), (2, "lane6", R1), (3, "lane3", R3))
+    sh = Batch(ts, [(0, merged_lines(("lane6", R1, M1), ("lane3", R3, M3)))])
+    am.step(sh, "mml", "m")
+    assert sh.ran == [["m", "lane6", R1, "task 1", "lane3", R3, "task 3"]] and ("t2", M1[:10]) in sh.marked
+
+
+def test_a_tip_mergetip_finds_contained_is_closed_at_the_sha_it_names():
+    ts = tips((1, "lane6", R1), (2, "lane3", R3))
+    sh = Batch(ts, [(0, f"BATCH contained lane6 {R1} in {M2}\n" + merged_lines(("lane3", R3, M3)))])
+    am.step(sh, "mml", "m")
+    assert sh.marked == [("t1", M2[:10]), ("t2", M3[:10])]
+
+
+def test_a_single_ready_tip_keeps_todays_path():
+    sh = Batch(tips((1, "lane6", R1)), [(0, "merged lane6 as abc1234\n")])
+    event, _ = am.step(sh, "mml", "bash m.sh")
+    assert sh.ran == [["bash", "m.sh", "lane6", R1, "task 1"]] and event == f"AUTOMERGE merged lane6 {R1} (tip t1) as abc1234"
+
+
+def test_batch_off_keeps_todays_path():
+    sh = Batch(tips((1, "a", R1), (2, "b", R2)), [(0, "merged a as abc1234\n")])
+    sh.batch_cfg = (False, 4)
+    am.step(sh, "mml", "m")
+    assert sh.ran == [["m", "a", R1, "task 1"]]
+
+
+def test_an_unreadable_batch_config_is_said_and_the_poll_goes_one_at_a_time():
+    sh = Batch(tips((1, "a", R1), (2, "b", R2)), [(0, "merged a as abc1234\n")])
+    sh.batch_cfg = ValueError("config/orch.yaml: automerge.batch must be true/false")
+    notes = []
+    am.step(sh, "mml", "m", note=notes.append)
+    assert sh.ran == [["m", "a", R1, "task 1"]] and notes == ["orch_automerge: batch mode off this poll: config/orch.yaml:"
+                                                                 " automerge.batch must be true/false"]
+
+
+def test_a_rerun_or_untitled_tip_ends_the_run():
+    ts = tips((1, "a", R1), (2, "b", R2), (3, "c", R3))
+    sh = Batch(ts, [(0, "merged a as abc1234\n")])
+    sh.reruns = {"t2": {"rev": R2, "count": 1, "asks": 1}}                  # t2 keeps its own rerun key: t1 alone is no batch
+    am.step(sh, "mml", "m")
+    assert sh.ran == [["m", "a", R1, "task 1"]]
+    ts[1]["title"] = ""
+    sh = Batch(ts, [(0, "merged a as abc1234\n")])
+    am.step(sh, "mml", "m")
+    assert sh.ran == [["m", "a", R1, "task 1"]]
+
+
+def test_a_gate_or_busy_refusal_of_the_batch_is_not_now():
+    sh = Batch(tips((1, "a", R1), (2, "b", R2)), [(3, "mergetip.sh: gate 412 is running (.team/orch/gate.lock); not merging\n"),
+                                                  (3, "mergetip.sh: another mergetip.sh is running (.team/orch/mergetip.lock)\n")])
+    heard, busy = [], []
+    assert am.step(sh, "mml", "m", say=heard.append, busy=busy.append) is None and heard == ["412"]
+    assert am.step(sh, "mml", "m", say=heard.append, busy=busy.append) is None and busy == ["another mergetip.sh is running"]
+    assert not sh.batch_failed and not sh.marked
+
+
+def test_the_dry_run_prints_the_batch_it_would_build_and_merges_nothing():
+    ts = tips((1, "lane6", R1), (2, "lane6", R2), (3, "lane3", R3))
+    sh = Batch(ts, [])
+    sh.ancestors = {(R1, R2)}
+    event, _ = am.step(sh, "mml", "bash tools/orch/mergetip.sh", dry_run=True)
+    assert event.startswith("AUTOMERGE dry run: would batch-merge 2 tips, oldest first: tip t2 (lane6 222222222), tip t3 (lane3"
+                            " 333333333); tip t1 (lane6 111111111) is held by tip t2: closed with it; with: bash tools/orch/mergetip.sh lane6 ")
+    assert sh.ran == [] and sh.marked == []
+
+
+def test_the_tracked_config_turns_batch_on_and_the_overlay_turns_it_off(tmp_path):
+    (tmp_path / "config/local").mkdir(parents=True)
+    shutil.copyfile(ROOT / "config/orch.yaml", tmp_path / "config/orch.yaml")
+    assert am.batch_config(tmp_path) == (True, 4)
+    (tmp_path / "config/local/orch.local.yaml").write_text("automerge: {batch: false}\n")
+    assert am.batch_config(tmp_path) == (False, 4)
+    (tmp_path / "config/local/orch.local.yaml").write_text("automerge: {batch_cap: 1}\n")
+    with pytest.raises(ValueError):
+        am.batch_config(tmp_path)
+    assert am.batch_config(tmp_path / "missing") == (False, am.BATCH_CAP)     # no config: today's one-tip path
+
+
+# --- part 2: mergetip.sh's batch form, end to end with the synthetic MJS -----------------------------------------------------------
+def git(repo, *args):
+    return subprocess.run(["git", *args], cwd=repo, text=True, capture_output=True).stdout
+
+
+@pytest.fixture
+def repo(tmp_path, monkeypatch):
+    setup(tmp_path / "mjs", monkeypatch)
+    monkeypatch.setenv("MERGETESTS_WORKERS", "0")
+    r = tmp_path / "repo"
+    r.mkdir()
+    git(r, "init", "-q", "-b", "master")
+    git(r, "config", "user.name", "Batchmerge test")
+    git(r, "config", "user.email", "batchmerge@example.invalid")
+    (r / "tools/orch").mkdir(parents=True)
+    install(r)
+    shutil.copyfile(ROOT / "tools/branches.py", r / "tools/branches.py")
+    (r / "config").mkdir(exist_ok=True)
+    (r / "config/branches.yaml").write_text("integration: master\nrelease_1_0_tag: null\n")
+    for f in ("mergetip.sh", "mergetests.py"):
+        shutil.copyfile(ROOT / "tools/orch" / f, r / "tools/orch" / f)
+    shutil.copytree(ROOT / "tools/orch/pytest_hook", r / "tools/orch/pytest_hook")
+    (r / ".venv/bin").mkdir(parents=True)
+    (r / ".venv/bin/python").symlink_to(sys.executable)
+    (r / "configure.py").write_text("")
+    (r / ".gitignore").write_text(".venv/\n.team/\n")
+    (r / "include").mkdir()
+    for name in ("a", "b", "c", "value"):
+        (r / f"include/{name}.h").write_text(f"#define {name.upper()} 1\n")
+    (r / "tests").mkdir()
+    (r / "tests/test_value.py").write_text(
+        "from pathlib import Path\n\n\ndef test_value():\n    assert '1' in (Path(__file__).parents[1] / 'include' / 'value.h').read_text()\n")
+    git(r, "add", ".")
+    git(r, "commit", "-qm", "init")
+    fake = tmp_path / "fakebin"
+    fake.mkdir()
+    for tool in ("ninja", "make"):
+        (fake / tool).write_text("#!/bin/sh\nexit 0\n")
+        (fake / tool).chmod(0o755)
+    return r, fake, tmp_path
+
+
+def lane(r, name, path, text):
+    git(r, "checkout", "-q", "-b", name, "master")
+    (r / path).write_text(text)
+    git(r, "commit", "-qam", name)
+    tip = git(r, "rev-parse", "HEAD").strip()
+    git(r, "checkout", "-q", "master")
+    return tip
+
+
+def mergetip(r, fake, tmp, *args, **env):
+    e = dict(os.environ, PATH=f"{fake}:{os.environ['PATH']}")
+    e.update({"MERGETESTS_PYTEST": f"{sys.executable} -m pytest --basetemp {tmp / 'bt'}", **env})
+    return subprocess.run(["bash", "tools/orch/mergetip.sh", *args], cwd=r, env=e, text=True, capture_output=True,
+                          stdin=subprocess.DEVNULL)
+
+
+def batch_lines(out, what):
+    return [x.split() for x in out.splitlines() if x.startswith(f"BATCH {what} ")]
+
+
+def test_mergetip_stacks_three_tips_with_one_check_and_names_each_merge(repo):
+    r, fake, tmp = repo
+    t1, t2, t3 = (lane(r, n, f"include/{f}.h", f"#define {f.upper()} 2\n") for n, f in (("l1", "a"), ("l2", "b"), ("l3", "c")))
+    head = git(r, "rev-parse", "HEAD").strip()
+    res = mergetip(r, fake, tmp, "l1", t1, "task one", "l2", t2, "task two", "l3", t3, "task three")
+    assert res.returncode == 0, res.stdout + res.stderr
+    merged = batch_lines(res.stdout, "merged")
+    assert [(x[2], x[3]) for x in merged] == [("l1", t1), ("l2", t2), ("l3", t3)]
+    chain = git(r, "rev-list", "--first-parent", f"{head}..HEAD").split()[::-1]
+    assert chain == [x[5] for x in merged]                                           # each tip's own merge commit, oldest first
+    assert [git(r, "log", "-1", "--format=%s", c) for c in chain] == [f"Merge l1 at {t1}: task one", f"Merge l2 at {t2}: task two",
+                                                                      f"Merge l3 at {t3}: task three"]
+    assert [git(r, "rev-parse", f"{c}^2").strip() for c in chain] == [t1, t2, t3]
+    log = (r / ".team/orch/merge.log").read_text().splitlines()
+    assert len(log) == 3 and all("(batch of 3 at " in x for x in log) and log[1].split()[3:5] == ["l2", t2]
+    jobs = [p for p in (tmp / "mjs").glob("*.json")]
+    assert len(jobs) == 1                                                            # ONE merge check for the three tips
+    assert not (r / ".team/orch/merge-conflict").exists() and git(r, "status", "--porcelain") == ""
+
+
+def test_mergetip_drops_a_tip_that_conflicts_with_an_earlier_one(repo):
+    r, fake, tmp = repo
+    t1 = lane(r, "l1", "include/a.h", "#define A 2\n")
+    t2 = lane(r, "l2", "include/a.h", "#define A 3\n")                              # same line as l1: conflicts on the stack
+    t3 = lane(r, "l3", "include/c.h", "#define C 2\n")
+    res = mergetip(r, fake, tmp, "l1", t1, "one", "l2", t2, "two", "l3", t3, "three")
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert [(x[2], x[3]) for x in batch_lines(res.stdout, "merged")] == [("l1", t1), ("l3", t3)]
+    dropped = batch_lines(res.stdout, "dropped")
+    assert [(x[2], x[3].rstrip(":")) for x in dropped] == [("l2", t2)] and "stays open" in res.stdout
+    assert git(r, "merge-base", "--is-ancestor", t2, "HEAD") == "" and (r / "include/a.h").read_text() == "#define A 2\n"
+    assert not (r / ".team/orch/merge-conflict").exists() and not (r / ".git/MERGE_HEAD").exists()
+    assert subprocess.run(["git", "merge-base", "--is-ancestor", t2, "HEAD"], cwd=r).returncode == 1
+
+
+def test_mergetip_red_batch_merges_nothing_and_keeps_no_scratch_merge(repo):
+    r, fake, tmp = repo
+    fp = tmp / "fakepytest"
+    fp.write_text('#!/bin/sh\ngrep -q "VALUE 2" include/value.h || { echo "1 passed in 0.01s"; exit 0; }\n'
+                  'echo "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
+    fp.chmod(0o755)
+    t1 = lane(r, "l1", "include/a.h", "#define A 2\n")
+    t2 = lane(r, "l2", "include/value.h", "#define VALUE 2\n")
+    head = git(r, "rev-parse", "HEAD")
+    res = mergetip(r, fake, tmp, "l1", t1, "one", "l2", t2, "two", MERGETESTS_PYTEST=str(fp))
+    assert res.returncode == 1, res.stdout + res.stderr
+    assert res.stdout.strip().splitlines()[-1].startswith("CHECK FAILED (pytest: tests/test_value.py::test_value) in batch (nothing merged")
+    assert git(r, "rev-parse", "HEAD") == head and git(r, "status", "--porcelain") == ""
+    assert not (r / ".team/orch/merge-conflict").exists() and not (r / ".team/orch/merge.log").exists()
+
+
+def test_mergetip_a_tip_already_on_the_stack_is_contained(repo):
+    r, fake, tmp = repo
+    t1 = lane(r, "l1", "include/a.h", "#define A 2\n")
+    git(r, "checkout", "-q", "l1")
+    (r / "include/b.h").write_text("#define B 2\n")
+    git(r, "commit", "-qam", "l1 more")
+    t1b = git(r, "rev-parse", "HEAD").strip()
+    git(r, "checkout", "-q", "master")
+    res = mergetip(r, fake, tmp, "l1", t1b, "newer", "l1", t1, "older")
+    assert res.returncode == 0, res.stdout + res.stderr
+    (m,) = batch_lines(res.stdout, "merged")
+    (c,) = batch_lines(res.stdout, "contained")
+    assert (m[2], m[3]) == ("l1", t1b) and (c[2], c[3], c[5]) == ("l1", t1, m[5])
+
+
+def test_mergetip_one_tip_is_todays_path(repo):
+    r, fake, tmp = repo
+    t1 = lane(r, "l1", "include/a.h", "#define A 2\n")
+    res = mergetip(r, fake, tmp, "l1", t1, "one")
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert "BATCH" not in res.stdout and git(r, "log", "-1", "--format=%s") == f"Merge l1 at {t1}: one"
+    assert "(batch of" not in (r / ".team/orch/merge.log").read_text()
+    assert mergetip(r, fake, tmp, "l1", t1).returncode == 2                         # a triple short: usage

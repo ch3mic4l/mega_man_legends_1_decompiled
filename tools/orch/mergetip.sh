@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
-# usage: bash tools/orch/mergetip.sh LANE SHA "what it contains"
+# usage: bash tools/orch/mergetip.sh LANE SHA "what it contains" [LANE2 SHA2 "what it contains" ...]
 # Form a detached merge, check its commit in MJS, then fast-forward the integration checkout under both locks.
+# Batch (m7-batchmerge1, RETRO1215-Q1 (a)): two or more LANE SHA TEXT triples are merged one by one, oldest first, onto one
+# scratch tree (one merge commit per tip, its own message), and ONE MJS merge check runs on the stacked result. A tip whose
+# scratch merge conflicts or that git refuses leaves the batch (`BATCH dropped LANE SHA: WHY`; nothing kept, it stays open); a
+# tip the stack already holds is `BATCH contained LANE SHA in REV`. Green: integration fast-forwards to the stack and each tip
+# gets `BATCH merged LANE SHA as MERGE` (and its merge.log line). Any other failure exits 1 with nothing merged and no scratch
+# merge kept, so orch_automerge.py falls back to one tip at a time (whose own failures keep today's handling). Exit 3 as below.
 # Exit 0: merged (merge.log names the MJS job), or already contained without checks. Exit 2: usage.
 # Exit 3: gate/mergetip busy or a live or retained scratch merge is open. Exit 1: MERGE CONFLICT (scratch
 # index retained), MERGE REFUSED (Git diagnostic), CHECK FAILED (step and MJS ID) or demotecheck tool error.
@@ -8,8 +14,15 @@
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel) && cd "$root" || exit 1
 L=$PWD/.team/orch/mergetip.log
 INTEGRATION=$(python3 tools/branches.py integration) || exit 2
-LANE=$1; SHA=$2; MSG=$3
-[ -n "$MSG" ] || { echo "usage: mergetip.sh LANE SHA MSG"; exit 2; }
+(( $# >= 3 && $# % 3 == 0 )) || { echo "usage: mergetip.sh LANE SHA MSG [LANE SHA MSG ...]"; exit 2; }
+LANES=(); SHAS=(); MSGS=()
+while (( $# )); do
+  [ -n "$3" ] || { echo "usage: mergetip.sh LANE SHA MSG [LANE SHA MSG ...]"; exit 2; }
+  LANES+=("$1"); SHAS+=("$2"); MSGS+=("$3"); shift 3
+done
+batch=0; (( ${#SHAS[@]} == 1 )) || batch=1
+LANE=${LANES[0]}; SHA=${SHAS[0]}; MSG=${MSGS[0]}
+(( ! batch )) || { LANE=batch; SHA=$(IFS=,; echo "${SHAS[*]}"); }
 # the gate lock (m7-gatelock1, 2026-11-17): held shared on fd 9 for the whole merge (a gate holds it exclusively and refuses to start
 # under it); while a gate runs here, refuse with exit 3 and touch nothing (no merge, no log line).
 GK=$PWD/.team/orch/gate.lock
@@ -31,7 +44,10 @@ fi
 # one commit (m7-retrolint3): SHA is resolved once, so a branch name that moves during the checks cannot change what the later steps
 # (merge base, release block merge, commit message) read; the conflict scratch files go to a temporary folder of this run (they went to a
 # fixed scratchpad of an old orchestrator session, which a reboot or cleanup deletes)
-SHA=$(git rev-parse --verify -q "$SHA^{commit}") || { echo "mergetip.sh: $2 names no commit"; exit 2; }
+for i in "${!SHAS[@]}"; do
+  SHAS[i]=$(git rev-parse --verify -q "${SHAS[i]}^{commit}") || { echo "mergetip.sh: ${SHAS[i]} names no commit"; exit 2; }
+done
+if (( batch )); then SHA=$(IFS=,; echo "${SHAS[*]}"); else SHA=${SHAS[0]}; fi
 TR="
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -42,7 +58,11 @@ if [[ -e $conflict ]]; then
   exit 3
 fi
 [[ ! -L $conflict ]] || unlink "$conflict"
-echo "=== $(date '+%F %T') $LANE $SHA" >> "$L"
+if (( batch )); then
+  echo "=== $(date '+%F %T') batch of ${#SHAS[@]}: $(for i in "${!SHAS[@]}"; do printf '%s %s; ' "${LANES[i]}" "${SHAS[i]}"; done)" >> "$L"
+else
+  echo "=== $(date '+%F %T') $LANE $SHA" >> "$L"
+fi
 scratch=${MML_TMPDIR:-${XDG_CACHE_HOME:-$HOME/.cache}/mml-tmp}
 mkdir -p "$scratch" && S=$(mktemp -d "$scratch/mergetip.XXXXXXXX") || exit 1
 work=$S/tree
@@ -198,6 +218,41 @@ record_known() {
   fi
 }
 
+# m7-batchmerge1: stack the batch's tips on $base in the scratch worktree, oldest first, each with merge_candidate.sh (its own merge
+# commit and message, its resolvers). A tip whose scratch merge fails (a conflict, a git refusal, a refused commit) is dropped: the
+# scratch tree goes back to the stack before it, nothing is kept for the orchestrator (the tip stays open; its own merge, one at a
+# time, shows the conflict as today). A tip the stack already holds is reported contained. Sets stacked (indexes), merges (their
+# merge commits) and the release flag in $S/release (any tip's).
+build_batch() {
+  local i prev why rel=0
+  stacked=(); merges=()
+  git worktree add -q --detach "$work" "$base" >> "$L" 2>&1 || return 1
+  if [[ ! -e $work/.venv ]]; then ln -s "$root/.venv" "$work/.venv" || return 1; fi
+  for i in "${!SHAS[@]}"; do
+    prev=$(git -C "$work" rev-parse HEAD) || return 1
+    if git merge-base --is-ancestor "${SHAS[i]}" "$prev"; then
+      echo "BATCH contained ${LANES[i]} ${SHAS[i]} in $prev" | tee -a "$L"
+      continue
+    fi
+    rm -f -- "$S/keep-conflict" "$S/release"
+    if (cd "$work" && LANE=${LANES[i]} && SHA=${SHAS[i]} && MSG=${MSGS[i]} && base=$prev &&
+        source "$root/tools/orch/merge_candidate.sh") > "$S/step.out" 2>&1; then
+      cat "$S/step.out" >> "$L"
+      [[ $(cat "$S/release" 2>/dev/null) != 1 ]] || rel=1
+      stacked+=("$i"); merges+=("$(git -C "$work" rev-parse HEAD)")
+    else
+      cat "$S/step.out" >> "$L"
+      why=$(grep . "$S/step.out" | tail -n 1 | cut -c1-240)
+      git -C "$work" merge --abort >> "$L" 2>&1 || true
+      git -C "$work" reset -q --hard "$prev" >> "$L" 2>&1 || return 1
+      rm -f -- "$S/keep-conflict"
+      echo "BATCH dropped ${LANES[i]} ${SHAS[i]}: ${why:-its scratch merge failed} (left out of the batch; it stays open)" | tee -a "$L"
+    fi
+  done
+  echo "$rel" > "$S/release"
+  (( ${#stacked[@]} )) || { echo "BATCH FAILED (no tip left to stack) (nothing merged; see $L)" | tee -a "$L"; return 1; }
+}
+
 while :; do
   rm -f -- "$S/result" "$S/claims.stages" "$S/claims.markers"
   job=unassigned
@@ -206,16 +261,23 @@ while :; do
     echo "MERGE REFUSED (git: expected branch $INTEGRATION) in $LANE (nothing touched; see $L)" | tee -a "$L"
     exit 1
   fi
-  if git merge-base --is-ancestor "$SHA" "$base"; then
-    echo "tip $SHA already in $INTEGRATION at $base: no checks" | tee -a "$L"
-    exit 0
-  fi
-  git worktree add -q --detach "$work" "$base" >> "$L" 2>&1 || exit 1
-  if [[ ! -e $work/.venv ]]; then ln -s "$root/.venv" "$work/.venv" || exit 1; fi
-  # Use the installed resolver from integration, with all its Git/file edits directed at scratch.
-  if ! (cd "$work" && source "$root/tools/orch/merge_candidate.sh"); then
-    if [[ -f $S/keep-conflict ]]; then ln -s "$work" "$conflict" || exit 1; fi
-    exit 1
+  if (( batch )); then
+    build_batch || exit 1
+    tips=(); for i in "${stacked[@]}"; do tips+=("${SHAS[i]}"); done
+    TIPS=$(IFS=,; echo "${tips[*]}")
+  else
+    if git merge-base --is-ancestor "$SHA" "$base"; then
+      echo "tip $SHA already in $INTEGRATION at $base: no checks" | tee -a "$L"
+      exit 0
+    fi
+    git worktree add -q --detach "$work" "$base" >> "$L" 2>&1 || exit 1
+    if [[ ! -e $work/.venv ]]; then ln -s "$root/.venv" "$work/.venv" || exit 1; fi
+    # Use the installed resolver from integration, with all its Git/file edits directed at scratch.
+    if ! (cd "$work" && source "$root/tools/orch/merge_candidate.sh"); then
+      if [[ -f $S/keep-conflict ]]; then ln -s "$work" "$conflict" || exit 1; fi
+      exit 1
+    fi
+    tips=("$SHA"); TIPS=$SHA
   fi
   rev=$(git -C "$work" rev-parse HEAD) || exit 1
   # Use Git's unpack-trees dry run to catch an overlapping live edit before spending an MJS job.
@@ -224,19 +286,21 @@ while :; do
   git diff --quiet "$base" "$rev" -- 'config/symbols.*.txt' 'config/splat*.yaml' || force=1
   lookup=ok
   allow=()
-  if [[ -f tools/demotecheck.py ]] && ! git diff --quiet "$base...$SHA" -- src include config/compilers.yaml; then
-    if .venv/bin/python tools/demotecheck.py "$SHA" --find-tip --list-named > "$S/names" 2>> "$L"; then
-      while IFS= read -r n; do allow+=(--allow "$n"); done < "$S/names"
-    else
-      cat "$S/names" >> "$L"; lookup=unavailable
+  for t in "${tips[@]}"; do                                  # each tip's named demotions (a batch: the union)
+    if [[ -f tools/demotecheck.py ]] && ! git diff --quiet "$base...$t" -- src include config/compilers.yaml; then
+      if .venv/bin/python tools/demotecheck.py "$t" --find-tip --list-named > "$S/names" 2>> "$L"; then
+        while IFS= read -r n; do allow+=(--allow "$n"); done < "$S/names"
+      else
+        cat "$S/names" >> "$L"; lookup=unavailable
+      fi
     fi
-  fi
+  done
   read -ra manual <<< "${MERGETIP_ALLOW_DEMOTE:-}"
   for n in "${manual[@]}"; do allow+=(--allow "$n"); done
   prepare_publisher >> "$L" 2>&1 || check_failed 'submodule update: git submodule update --init --recursive --checkout'
   rc=0
   python3 "$root/tools/orch/mjs_job.py" merge "$LANE" "$rev" "$work" "$S/result" "$L" \
-    "$force" "$base" "$SHA" "$(cat "$S/release")" "$lookup" "${allow[@]}" || rc=$?
+    "$force" "$base" "$TIPS" "$(cat "$S/release")" "$lookup" "${allow[@]}" || rc=$?
   mapfile -t result < "$S/result" || check_failed 'MJS: no verdict'
   job=${result[0]:-unassigned}
   if [[ -e $(git rev-parse --git-path MERGE_HEAD) ]]; then
@@ -248,6 +312,9 @@ while :; do
     continue
   fi
   [[ $(git symbolic-ref --short -q HEAD) == "$INTEGRATION" ]] || check_failed "integration branch changed"
+  if (( batch )) && [[ $rc == 3 || $rc == 2 ]]; then          # a batch keeps no scratch merge: one tip at a time shows it
+    echo "CHECK FAILED (${result[*]:1}) in batch (nothing merged; MJS $job; see $L)" | tee -a "$L"; exit 1
+  fi
   if [[ $rc == 3 ]]; then
     # Reopen only the scratch merge, leaving its validated edits in the index. Remove
     # borrowed gitlink checkouts before handing this worktree to a human.
@@ -282,6 +349,14 @@ while :; do
   fi
   rollback=0
   record_known
+  if (( batch )); then                                       # one merge.log line per tip, each naming its own merge commit
+    for k in "${!stacked[@]}"; do
+      i=${stacked[k]}
+      echo "$(date '+%F %T') merged ${LANES[i]} ${SHAS[i]} as $(git rev-parse --short "${merges[k]}") (batch of ${#stacked[@]} at $(git rev-parse --short "$rev"); make check + pc-check + pc + mergetests; push at the next full gate) (MJS $job)" >> .team/orch/merge.log
+      echo "BATCH merged ${LANES[i]} ${SHAS[i]} as ${merges[k]}" | tee -a "$L"
+    done
+    exit 0
+  fi
   echo "$(date '+%F %T') merged $LANE $SHA as $(git rev-parse --short "$rev") (make check + pc-check + pc + mergetests; push at the next full gate) (MJS $job)" | tee -a .team/orch/merge.log
   exit 0
 done

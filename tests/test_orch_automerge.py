@@ -131,6 +131,25 @@ class Fake:
     def save_retests(self, d):
         self.retests = json.loads(json.dumps(d))
 
+    # m7-batchmerge1: batch mode (off here, so these tests keep the one-tip path; tests/test_orch_batchmerge.py turns it on)
+    batch_cfg = (False, 4)
+    batch_failed = None
+    ancestors = ()                                            # (a, b) pairs: commit a is in b's history
+
+    def batch_config(self):
+        if isinstance(self.batch_cfg, Exception):
+            raise self.batch_cfg
+        return self.batch_cfg
+
+    def load_batch_failed(self):
+        return json.loads(json.dumps(self.batch_failed or {}))
+
+    def save_batch_failed(self, d):
+        self.batch_failed = json.loads(json.dumps(d))
+
+    def is_ancestor(self, a, b):
+        return (a, b) in self.ancestors
+
 
 TIPS = [{"id": "t8", "lane": "decomp", "rev": "2" * 40, "title": "segroute96", "created": 20.0},
         {"id": "t7", "lane": "lane6", "rev": "1" * 40, "title": "pcplay61-62 (street 3's train)", "created": 10.0}]
