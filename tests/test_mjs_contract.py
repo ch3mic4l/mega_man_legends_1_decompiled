@@ -294,6 +294,10 @@ def staged_verdicts(tmp_path, monkeypatch):
     calls, snap = fake_host(tmp_path, monkeypatch)
     monkeypatch.setattr(runner.verdicts, "REVIEW_DIR", review.parent, raising=False)
     key, _, _, _ = prepared(tmp_path / "prep-base", sha)
+    # the image tag hashes ROOT's image inputs, which this tiny repo lacks: keep the real tag the key was made with
+    # (m7-dualpath1fix1: FileNotFoundError .../source/tools/mjs/Containerfile in the farm-placed merge tests)
+    tag = runner.image_tag()
+    monkeypatch.setattr(runner, "image_tag", lambda: tag)
     monkeypatch.setattr(runner, "ROOT", repo)
     pending = dict(sha=sha, opts=[], command=["bash", "-c", "ninja"], refs=[], folder=str(snap), kind="split", key=key,
                    job="prep")
