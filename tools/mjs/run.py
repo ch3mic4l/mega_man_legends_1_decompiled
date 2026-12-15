@@ -296,18 +296,24 @@ def pipeline_command(command):
     i = start + 1
     while i < len(command) and command[i] in ('--posix', '--norc', '--noprofile'):
         i += 1
-    while i < len(command) and re.fullmatch(r'-[a-zA-Z]+', command[i]):
+    # -c selects command-string mode, but Bash still parses subsequent options.
+    has_command = False
+    while i < len(command) and re.fullmatch(r'[-+][a-zA-Z]+', command[i]):
+        if command[i].startswith('-') and 'c' in command[i]:
+            has_command = True
         flags = command[i][1:]
         i += 1
         if flags.endswith(('o', 'O')):
             i += 1
-        if 'c' in flags and i < len(command):
-            argv = list(command)
-            argv[i] = 'set -o pipefail\n' + argv[i]
-            if Path(command[start]).name == 'sh':
-                argv[start:start + 1] = ['bash', '--posix']
-            return argv
-    return command
+    if i < len(command) and command[i] in ('--', '-'):
+        i += 1
+    if not has_command or i >= len(command):
+        return command
+    argv = list(command)
+    argv[i] = 'set -o pipefail\n' + argv[i]
+    if Path(command[start]).name == 'sh':
+        argv[start:start + 1] = ['bash', '--posix']
+    return argv
 
 
 def home_inputs():
