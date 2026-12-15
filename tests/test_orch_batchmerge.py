@@ -444,7 +444,7 @@ def test_mergetip_a_rebuild_after_integration_moves_voids_the_first_builds_recor
     git(r, "checkout", "-q", "master")
     flag = tmp / "moved"                                        # ... until the first check's worker reverts it on the integration branch
     (fake / "make").write_text(f"#!/bin/sh\nunset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE\n[ -e '{flag}' ] && exit 0\ntouch '{flag}'\n"
-                               f"exec git -C '{r}' revert --no-edit -q {x} >/dev/null\n")
+                               f"exec git -C '{r}' revert --no-edit {x} >/dev/null\n")    # git revert has no -q
     res = mergetip(r, fake, tmp, "l1", t1, "one", "l2", t2, "two")
     assert res.returncode == 0, res.stdout + res.stderr
     builds = [i for i, x in enumerate(res.stdout.splitlines()) if x.startswith("BATCH build on ")]
