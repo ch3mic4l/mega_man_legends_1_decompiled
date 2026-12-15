@@ -329,3 +329,36 @@ def test_own_release_with_unclaimed_edit_cannot_borrow_live_claim(tmp_path):
     w.commit("[docs] finish", {"docs/claims.md": None, "tools/b.py": "changed"})
     rc, out, err = w.lint()
     assert rc == 1 and "tools/b.py: not in m7-demo r1's LIVE row" in out, out + err
+
+
+# m7-mergebase1 (tip gate 261214-171309-f52fbf): subrec239's code commits on lane6 end in a bare `(m7-subrec239)` tag; they were
+# charged to the gated task (m7-mergebase1) and failed its claimslint
+def test_cli_trailing_task_tag_attributes_the_commit(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    other(w, "`src/main/game.c`")
+    sha = w.commit("[main] game_80043F34: PS1-layout tags follow their views (m7-sub)", {"src/main/game.c": "x\n"})
+    rc, out, err = w.lint()
+    assert rc == 0 and findings(out) == [], out + err
+    assert "2 commit(s) of other tasks" in out and f"{sha}" in out, out
+    assert out.splitlines()[-1].endswith("1 own commit(s), 0 merge(s) skipped, 1 path edit(s), 0 finding(s)"), out
+
+
+def test_cli_a_placeholder_in_capitals_names_no_task(tmp_path):
+    # the mergebase1 claim-row subject "... attribution of a bare (m7-NAME) subject" failed closed as naming a second task
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    w.commit("[tools] m7-demo r1: a follow-up for any m7-NAME tag", {"tools/a.py": "a3\n"})
+    rc, out, err = w.lint()
+    assert rc == 0 and findings(out) == [], out + err
+
+
+def test_cli_trailing_task_tag_with_a_second_task_named_stays_the_gated_tasks(tmp_path):
+    # a trailing tag is that task's only when no other task is named: here the commit is judged against the gated task's row
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    other(w, "`src/main/game.c`")
+    w.commit("[main] game_80043F34: after m7-third (m7-sub)", {"src/main/game.c": "x\n"})
+    rc, out, err = w.lint()
+    f = findings(out)
+    assert rc == 1 and len(f) == 1 and "src/main/game.c: not in m7-demo r1's LIVE row" in f[0], out + err

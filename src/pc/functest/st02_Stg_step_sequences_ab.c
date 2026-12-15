@@ -1,5 +1,5 @@
 /* DATA-OK: test file, not game data (record offsets and synthetic values only). */
-/* Equivalence test of the FUNCTIONAL `Stg_step_sequences_ab` (FAKEMATCH from m7-fablepass10 until m7-fablepass10fix1) of the st02 overlay (src/ovl/st02/text.c; the C symbol of the PC build is st02__Stg_step_sequences_ab): two sequence players
+/* Equivalence test of st02__Stg_step_sequences_ab (src/ovl/st02/text.c). Two sequence players
  * (cursor word St02_sequence_a_cursor / counter halfword St02_sequence_a_tick_count, and St02_sequence_b_cursor / St02_sequence_b_tick_count) that each advance one step per call. The expectation comes from the original asm
  * (Stg_step_sequences_ab.s of the matching build's split), read instruction by instruction and written as `model()` over an image of ps1ram, independent of the C (an entry is {u8 id; u8 pad; s16 ticks}):
  *   per half: c := the cursor word; t := the signed halfword at c+2; if t <= 0: the counter := 0 and the cursor word := (the cursor word, read again) + t * 4;
@@ -369,6 +369,7 @@ static void sweep(unsigned count) {
 }
 
 void functest_st02_Stg_step_sequences_ab(void) {
+    FtAnimHook *oldhook = ft_hook_anim;
     u32 i;
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
@@ -394,4 +395,8 @@ void functest_st02_Stg_step_sequences_ab(void) {
     }
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
     memcpy(g_scratch, keep_scr, PS1_SCRATCH_SIZE);
+    ft_hook_anim = oldhook;
+    FT_CHECK(memcmp(ps1ram, keep_ram, PS1_RAM_SIZE) == 0);
+    FT_CHECK(memcmp(g_scratch, keep_scr, PS1_SCRATCH_SIZE) == 0);
+    FT_CHECK(ft_hook_anim == oldhook);
 }

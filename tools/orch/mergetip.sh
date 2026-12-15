@@ -181,6 +181,23 @@ install_pins() {
   patches apply "$work/tools/maspsx-patches"
 }
 
+# m7-mergebase1: the merge's mergetests run passes over failures BASE shares and logs each as `mergetests: KNOWN ...` (the worker log
+# is in $L); append this job's to the tracked list and commit that file alone ([docs], no code), so they stay visible. Information only:
+# never a skip list. A failed append or commit restores the file and is logged; the merge stands.
+KNOWN=docs/mergetests-known-failures.md
+record_known() {
+  [[ -f $KNOWN && $job != unassigned ]] || return 0
+  local out
+  out=$(.venv/bin/python tools/orch/mergetests.py --record-known "$L" --job "$job" --known "$KNOWN" 2>&1) || {
+    echo "mergetip.sh: known-failure list not updated: $out" >> "$L"; git checkout -q -- "$KNOWN"; return 0; }
+  git diff --quiet -- "$KNOWN" && return 0
+  if ! git commit -q -m "[docs] mergetests known failures: MJS $job ($LANE $SHA)$TR" -- "$KNOWN" >> "$L" 2>&1; then
+    echo "mergetip.sh: known-failure list commit failed (MJS $job); file restored" >> "$L"; git checkout -q -- "$KNOWN"
+  else
+    echo "mergetip.sh: $out (MJS $job)" >> "$L"
+  fi
+}
+
 while :; do
   rm -f -- "$S/result" "$S/claims.stages" "$S/claims.markers"
   job=unassigned
@@ -264,6 +281,7 @@ while :; do
     refused_by_git
   fi
   rollback=0
+  record_known
   echo "$(date '+%F %T') merged $LANE $SHA as $(git rev-parse --short "$rev") (make check + pc-check + pc + mergetests; push at the next full gate) (MJS $job)" | tee -a .team/orch/merge.log
   exit 0
 done
