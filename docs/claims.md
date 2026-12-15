@@ -562,6 +562,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane7 | m7-hardhand1fix1 r1: docs/claims.md (own row), src/ovl/st05/text_8012B314.c (St05_test_gate_crossed marker and preceding comments only), docs/lane-rules-promotion.md (one scoped class line), tools/fakematch.py (split-sign-extend scope), tests/test_fakematch.py (scope tests). BASE c4107d20cc. local test: lane tip (orchestrator) | live |
 | lane7 | m7-hardhand1fix1 r1: docs/claims.md (own row), src/ovl/st05/text_8012B314.c (St05_test_gate_crossed marker and preceding comments only), docs/lane-rules-promotion.md (one scoped class line), tools/fakematch.py (split-sign-extend scope), tests/test_fakematch.py (scope tests). BASE c4107d20cc. local test: lane tip (orchestrator) | released |
 | lane7 | m7-hardhand1fix1 r1: docs/claims.md (own row), src/ovl/st05/text_8012B314.c (St05_test_gate_crossed marker and preceding comments only), docs/lane-rules-promotion.md (one scoped class line), tools/fakematch.py (split-sign-extend scope), tests/test_fakematch.py (scope tests). BASE c4107d20cc. local test: lane tip (orchestrator) | live |
+| lane7 | m7-hardhand1fix1 r1: docs/claims.md (own row), src/ovl/st05/text_8012B314.c (St05_test_gate_crossed marker and preceding comments only), docs/lane-rules-promotion.md (one scoped class line), tools/fakematch.py (split-sign-extend scope), tests/test_fakematch.py (scope tests). BASE c4107d20cc. local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
