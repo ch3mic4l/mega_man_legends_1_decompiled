@@ -5500,7 +5500,7 @@ void St0b_init_matrix_effect(StgRec *rec) {
         rec->f28 = 0x1000;
         /* The three scale words are stored as 0x1000 and then their low halves as 0: both stores stay for the match. */
         *(u16 *)((u8 *)rec + 0x28) = 0; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x20) = 0; /* PS1-layout */
+        ((StgRecPosHalves *)rec)->f20_lo = 0; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x18) = 0; /* PS1-layout */
         rec->f40 = 0x02808080;
         return;
@@ -5524,7 +5524,7 @@ void St0b_init_matrix_effect(StgRec *rec) {
     rec->f24 = 0;
     /* Low halves cleared after the 0x1000 word stores; both stores stay for the match. */
     *(u16 *)((u8 *)rec + 0x28) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x20) = 0; /* PS1-layout */
+    ((StgRecPosHalves *)rec)->f20_lo = 0; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x18) = 0; /* PS1-layout */
     rec->f09 = 0;
     rec->state = 0;
