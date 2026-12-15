@@ -636,6 +636,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-plwacc1 r1: include/plwork.h, tools/extentlint.py, tests/test_extentlint.py, src/ovl/st06/text_80103438.c (St06_step_intro only), docs/naming/st06.md (plwacc1 section), docs/hard/hard-m7-hardhand5.md (S5 resolution), docs/claims.md (own row) | live |
 | lane8 | m7-plwacc1 r1: include/plwork.h, tools/extentlint.py, tests/test_extentlint.py, src/ovl/st06/text_80103438.c (St06_step_intro only), docs/naming/st06.md (plwacc1 section), docs/hard/hard-m7-hardhand5.md (S5 resolution), docs/claims.md (own row) | released |
 | lane8 | m7-plwacc1 r1: include/plwork.h, tools/extentlint.py, tests/test_extentlint.py, src/ovl/st06/text_80103438.c (St06_step_intro only), docs/naming/st06.md (plwacc1 section), docs/hard/hard-m7-hardhand5.md (S5 resolution), docs/claims.md (own row) | live |
+| lane8 | m7-plwacc1 r1: include/plwork.h, tools/extentlint.py, tests/test_extentlint.py, src/ovl/st06/text_80103438.c (St06_step_intro only), docs/naming/st06.md (plwacc1 section), docs/hard/hard-m7-hardhand5.md (S5 resolution), docs/claims.md (own row) | released |
+| lane8 | m7-plwacc1 r1: include/plwork.h, tools/extentlint.py, tests/test_extentlint.py, src/ovl/st06/text_80103438.c (St06_step_intro only), docs/naming/st06.md (plwacc1 section), docs/hard/hard-m7-hardhand5.md (S5 resolution), docs/claims.md (own row) | live |
 
 ## Coordination point: `game_80037534.c`
 
