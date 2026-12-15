@@ -4229,7 +4229,7 @@ void St00_step_drifting_effect_piece(StgRec *obj) {
         func_80031988((u8 *)obj);
         return;
     }
-    age = *(u16 *)((u8 *)obj + 0x24) + 1; /* PS1-layout: read with `lhu`, StgFx f24 is s16 */
+    age = ((StgRecPosHalves *)obj)->f24_lo + 1; /* PS1-layout: read with `lhu`, StgFx f24 is s16 */
     colour = ((StgFx *)obj)->f18 + 0xFFFEFEFF;
     ((StgFx *)obj)->f18 = colour;
     ((StgFx *)obj)->f24 = age;
