@@ -715,6 +715,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-retrotool32fix2 r1: m7-retrotool32fix2 r1 (mml-m7-retrotool32fix2-r1, 2026-12-16, BASE `e94314a85f`): `docs/claims.md` (own row), `tools/reportlint.py` (H11 quoted-result context), `tests/test_reportlint_redcheck.py` (new cases); local test: lane tip (orchestrator) | released |
 | lane8 | m7-mojib8a3 r1: docs/claims.md (own row), src/main/game_800485E4.c (Moji_cmd_B8_answer_list_build only, F086), docs/naming/main-80040000.md (0x80056D10 row only), docs/hard/hard-m7-mojib8a2.md (P3 first gauge read), BASE 66eedd2fbd, own pc-san-test | released |
 | lane6 | m7-tippick1b r1 (mml-m7-tippick1b-r1, 2026-12-15, BASE `e5da6ee024`; continues m7-tippick1 r1, picked from lane3 9d36d0f92b 03339e5ecc e2ee252c76): `docs/claims.md` (own row), `tools/orch/tippick.py` (new), `tests/test_orch_tippick.py` (new), `docs/commands.md` (row), `docs/commands/orch.md` (row), `docs/team.md` (orchestrator section line); local test: lane tip (orchestrator) | live |
+| lane6 | m7-tippick1b r1 (mml-m7-tippick1b-r1, 2026-12-15, BASE `e5da6ee024`; continues m7-tippick1 r1, picked from lane3 9d36d0f92b 03339e5ecc e2ee252c76): `docs/claims.md` (own row), `tools/orch/tippick.py` (new), `tests/test_orch_tippick.py` (new), `docs/commands.md` (row), `docs/commands/orch.md` (row), `docs/team.md` (orchestrator section line); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
