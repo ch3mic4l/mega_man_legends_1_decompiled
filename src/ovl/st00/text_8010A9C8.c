@@ -1166,11 +1166,10 @@ void Stg_start_sequence_b(StgRec *rec, s32 table_index) {
     Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, St00_sequence_b_cursor), 0x2A, 0x33, 6));
 }
 
-/* Steps the two sprite-id sequences (entries {u8 id; u8 pad; s16 ticks}, 4 bytes): the cursor St00_sequence_a_cursor / St00_sequence_b_cursor stays
- * on an entry for `ticks` calls (counter St00_sequence_a_tick_count / St00_sequence_b_tick_count), then moves to the next one and sets that entry's sprite id;
- * an entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor is 0 until the first trigger of its list
- * sets it (Stg_start_sequence_a, Stg_start_sequence_b), and the original reads through it all the same (low RAM: PS1_P_LOW); a step is the asm's add on the stored address, so it keeps the cursor's alias.
- */
+/* After the scene trigger checks, tick A then B, reading low RAM for a cursor still at zero.
+ * For ticks <= 0, reset the count and jump back by -ticks entries just once.
+ * When the count reaches the duration, advance the cursor and pass the next id through
+ * Math_pack_divmod_scaled to Model_rows_copy_with_delta for rec->f88. */
 /* FAKEMATCH(F1, edited body): separate one-statement loops for the cursor address and tick reset
  * keep each backstep's scale in the branch delay slot (ruling 2026-11-18). */
 void Stg_step_sequences_ab(StgRec *rec) {
