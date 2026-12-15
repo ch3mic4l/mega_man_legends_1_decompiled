@@ -234,7 +234,11 @@ def repo(tmp_path, monkeypatch):
         shutil.copyfile(ROOT / "tools/orch" / f, r / "tools/orch" / f)
     shutil.copytree(ROOT / "tools/orch/pytest_hook", r / "tools/orch/pytest_hook")
     (r / ".venv/bin").mkdir(parents=True)
-    (r / ".venv/bin/python").symlink_to(sys.executable)
+    # An exec wrapper, not a symlink: a symlinked venv python with no pyvenv.cfg beside it
+    # cannot find its stdlib on the farm ("No module named 'encodings'", MJS 261215-090440-3150a1).
+    py = r / ".venv/bin/python"
+    py.write_text(f"#!/bin/sh\nexec '{sys.executable}' \"$@\"\n")
+    py.chmod(0o755)
     (r / "configure.py").write_text("")
     (r / ".gitignore").write_text(".venv/\n.team/\n")
     (r / "include").mkdir()
