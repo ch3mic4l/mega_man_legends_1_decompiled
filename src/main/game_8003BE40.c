@@ -2514,17 +2514,17 @@ void Actor_check_floor_drop(u8 *actor) {
     s32 actor_height;
     s32 floor_height;
 
-    if (actor[0xA] == 1) { /* PS1-layout */
-        actor_height = *(s16 *)(actor + 0x16); /* PS1-layout */
+    if (((StgRec *)actor)->state == 1) {
+        actor_height = ((StgRec *)actor)->pos.y;
         floor_height = func_80048E6C(actor) - 0x20;
         if (floor_height - *PS1_P(s16, *(u32 *)(actor + 0x78) + 0xA) < actor_height) { /* PS1-layout */
-            actor[9] = 7; /* PS1-layout */
+            ((StgRec *)actor)->f09 = 7;
             *(s16 *)(actor + 0xA) = 4; /* PS1-layout */
-            actor[0x75] = 1; /* PS1-layout */
-            actor[0x74] = 1; /* PS1-layout */
-            *(s16 *)(actor + 0x44) = -0x2A; /* PS1-layout */
-            *(s16 *)(actor + 0x46) = 0; /* PS1-layout */
-            *(s16 *)(actor + 0x48) = 0; /* PS1-layout */
+            ((StgRec *)actor)->f75 = 1;
+            ((StgRec *)actor)->f74 = 1;
+            ((StgRec *)actor)->vel_x = -0x2A;
+            ((StgRec *)actor)->vel_y = 0;
+            ((StgRec *)actor)->vel_z = 0;
             Actor_action_set_flag0(actor);
             Actor_anim_request(actor, 0x12, 0, 1);
         }
@@ -2540,11 +2540,11 @@ void Actor_action_check_aim_exit(u8 *actor) {
     u16 held_buttons = *(u16 *)(actor + 0x11C);
 
     Actor_try_weapon_request(actor, 0);
-    if (D_800C1B93[0] != 1 && (*(u16 *)(actor + 0x140) & held_buttons) == 0) { /* PS1-layout */
-        actor[9] = 0; /* PS1-layout */
+    if (D_800C1B93[0] != 1 && (((PL_WORK *)actor)->f140 & held_buttons) == 0) {
+        ((StgRec *)actor)->f09 = 0;
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         Camera_reset_aim_view();
-        *(s16 *)(actor + 0x108) = 0; /* PS1-layout */
+        ((ActReset *)actor)->f108 = 0;
     }
 }
 
