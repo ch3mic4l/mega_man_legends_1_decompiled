@@ -203,6 +203,7 @@ import argparse
 import contextlib
 import copy
 import io
+import itertools
 import json
 import os
 import re
@@ -1793,10 +1794,19 @@ def _required_kinds(brief, paths):
     return out
 
 
+H11_QUOTE_RE = re.compile(r"`(?:[^`\s]+|(?:\.venv/bin/python\s+|python3?\s+|nice\s+)?(?:make|git|tools/|tests/|pytest)\b[^`\n]*)`")
+
+
+def _blank_quotes(x):
+    """X with each backticked one-word span (`carried`, `FAIL`) and each backticked command blanked: those are quotations;
+    a backticked result of several words (`mergetests: INCONCLUSIVE timeout after 1200.0 s`) is the job's result and stays."""
+    return H11_QUOTE_RE.sub(lambda m: " " * len(m.group(0)), x)
+
+
 def _red_in(seg):
     """The first red-result word of SEG (FAIL, INCONCLUSIVE, timed out, still queued, ...) that is not negated, not a
     `0 failed`-style count and not a BASE run's (the fail-before half); else None."""
-    clean = H11_NOT_RED_RE.sub(lambda m: " " * len(m.group(0)), _blank_ticks(seg))
+    clean = H11_NOT_RED_RE.sub(lambda m: " " * len(m.group(0)), _blank_quotes(seg))
     for m in H11_RED_RE.finditer(clean):
         if U_NEG_RE.search(clean[max(0, m.start() - 40):m.start()]):
             continue
@@ -1804,6 +1814,17 @@ def _red_in(seg):
             continue
         return m
     return None
+
+
+def _rerun_passed(rest, later):
+    """True when the words after a red result, REST, or a later segment of the same line before the next check's mention
+    (LATER), claim a pass with no red word of its own: `first job X timed out (MJS GAP: stuck job); rerun Y PASS`."""
+    for t in [rest] + [s for s in itertools.takewhile(lambda s: not u_mentions(s), later)]:
+        clean = _blank_quotes(t)
+        p = U_PASS_RE.search(clean)
+        if p and not U_NEG_RE.search(clean[:p.start()]) and not _red_in(t):
+            return True
+    return False
 
 
 def red_required(lines, runs, brief, in_fence, status, paths=None):
@@ -1838,11 +1859,12 @@ def red_required(lines, runs, brief, in_fence, status, paths=None):
             ids = MJS_ID_RE.findall(x)
             if not ids or RULING_RE.search(x):
                 continue
-            for seg in u_segments(x):
+            segs = u_segments(x)
+            for si, seg in enumerate(segs):
                 if not any(checksummary.covers(k, kind) for _a, _b, kind in u_mentions(seg)):
                     continue
                 m = _red_in(seg)
-                if m:
+                if m and not _rerun_passed(seg[m.end():], segs[si + 1:]):
                     hit = (i, ids[0], m.group(0))
                     break
             if hit:
