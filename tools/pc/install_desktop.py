@@ -9,8 +9,8 @@ Exec= is the built pc_game's absolute path, and `icons/hicolor/<N>x<N>/apps/<id>
 (default `~/.local/share`): no sudo, no system directory. Idempotent; prints each path written or removed.
 Afterwards it runs `update-desktop-database` and `gtk-update-icon-cache` on those directories when they are
 installed, and ignores their absence. Exit 0 done, 1 the build's files are missing (run `make pc`), 2 no data
-directory (neither an absolute XDG_DATA_HOME nor HOME) or a non-Linux host (macOS uses no XDG desktop entry; its
-.app bundle is a later issue).
+(neither an absolute XDG_DATA_HOME nor HOME) or a non-Linux host (macOS uses no XDG desktop entry; tools/pc/macos_app.py
+builds its .app bundle, issue #14).
 """
 import argparse
 import os

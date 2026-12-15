@@ -2,8 +2,8 @@
 
 #if defined(__APPLE__)
 
-/* macOS has no XDG desktop entry, gio metadata::custom-icon or /proc/self/exe; the native app bundle replaces this
- * install path in a later issue. Keep stub definitions so a translation unit still compiles and links if included. */
+/* macOS has no XDG desktop entry, gio metadata::custom-icon or /proc/self/exe; tools/pc/macos_app.py's .app bundle
+ * replaces this install path (issue #14). Keep stub definitions so a translation unit still compiles and links if included. */
 #include <cstdio>
 
 int pc_desktop_write(const char *root, const char *program, char *err, size_t size)

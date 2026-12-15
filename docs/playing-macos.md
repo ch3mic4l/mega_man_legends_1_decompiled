@@ -1,8 +1,71 @@
 # Playing on macOS
 
-This page covers the macOS player paths, disc selection, command-line overrides and backups. The
-launcher pages, config keys, controls and troubleshooting in [Playing on Linux](playing.md) apply to
-macOS too; the only difference is where player settings and cards live by default.
+This page covers the macOS player paths, disc selection, command-line overrides and backups, and the `.app` bundle.
+The launcher pages, config keys, controls and troubleshooting in [Playing on Linux](playing.md) apply to macOS too; the
+only difference is where player settings and cards live by default.
+
+## App bundle
+
+Build the bundle with `make mac-app` (after the matching build and `make tools`, like `make mac`) or directly with the
+tool once a PC build exists:
+
+```sh
+make mac-app
+# or, with a PC build already present:
+.venv/bin/python tools/pc/macos_app.py --version 1.0
+```
+
+The output is `build/pc/Mega Man Legends.app`. `tools/pc/macos_app.py` copies the built program into
+`Contents/MacOS/pc_game` (it prefers `build/pc/release/pc_game` when present, else `build/pc/pc_game`, so the release
+program that holds no checkout path is used automatically), writes `Contents/Info.plist` (`CFBundleIdentifier` =
+`org.mml1.MegaManLegends`, `CFBundleName`/`CFBundleDisplayName` = `Mega Man Legends`, executable `pc_game`, version,
+minimum macOS 11.0, `NSHighResolutionCapable`, `LSApplicationCategoryType` = `public.app-category.games`, and
+`CFBundleIconFile` = `AppIcon`), and writes `Contents/Resources/AppIcon.icns`. The icon is generated from the project's
+own desktop icon drawing (`pc_desktop_icon_pixels`: white MML1 on a cyan rounded square) as a 16–1024 px iconset, with
+`iconutil` when available and a pure-Python ICNS writer otherwise; no external art or game data is included. When
+`codesign` is installed the tool ad-hoc signs and verifies the bundle (`codesign --force --deep --sign -`);
+`--no-sign` skips signing and `--icns-method python` forces the fallback writer. `MAC_APP_VERSION` (or `--version`) sets
+the bundle version, and `--min-system-version` sets `LSMinimumSystemVersion` (default `11.0`). `--out DIR` or an
+`--out ...app` path selects the output location; `--check APP` verifies an existing bundle.
+
+## Launching the app bundle
+
+Double-click `Mega Man Legends.app` in Finder (or `open "build/pc/Mega Man Legends.app"`). With no arguments the program
+runs in player mode and opens the launcher by default, where **Disc** opens the native file picker for your CHD or
+BIN/CUE image (or pick a recent one). **Start** saves the absolute disc path to the config under Application Support
+and starts the game. If **Skip launcher on startup** is enabled, a normal launch starts the configured disc directly;
+hold Shift at launch or run `Contents/MacOS/pc_game --launcher` to force the launcher. With no disc configured, the
+first-run message names the config file and how to set `disc=` or pass `--chd`/`--cue`.
+
+The bundle contains no disc image and needs no write access of its own: disc and card paths come from the config
+(`~/Library/Application Support/Mega Man Legends PC/`, or an absolute `XDG_CONFIG_HOME`/`XDG_DATA_HOME` override), so
+running from Finder, from `/Applications`, or from outside the checkout uses the same paths as running `pc_game`
+directly (see below). Relative `disc=` or card paths in the config resolve from the config file's directory. To override
+for one launch, pass arguments through `open` or run the bundle executable directly:
+
+```sh
+open "build/pc/Mega Man Legends.app" --args --play --chd /path/to/MEGAMAN_LEGENDS.chd
+"build/pc/Mega Man Legends.app/Contents/MacOS/pc_game" --launcher --chd /path/to/MEGAMAN_LEGENDS.chd
+```
+
+## Code signing and distribution
+
+`make mac-app` ad-hoc signs for local use. Distributing the bundle to other Macs requires an Apple Developer ID
+Application certificate, hardened runtime, a secure timestamp and notarization; no keys, certificates or notarization
+profiles are stored in this repository. The tool accepts `--sign-identity 'Developer ID Application: ...'` to run the
+`codesign` step with `--options runtime --timestamp` instead of ad-hoc signing (it does not notarize). The release owner
+runs the notarization with their own keychain profile, for example:
+
+```sh
+codesign --force --deep --options runtime --timestamp --sign "Developer ID Application: NAME (TEAMID)" "Mega Man Legends.app"
+ditto -c -k --keepParent "Mega Man Legends.app" "Mega Man Legends.app.zip"
+xcrun notarytool submit "Mega Man Legends.app.zip" --keychain-profile "AC_PASSWORD_PROFILE" --wait
+xcrun stapler staple "Mega Man Legends.app"
+spctl --assess --type execute --verbose=4 "Mega Man Legends.app"
+```
+
+The bundle tool does not package release notices or a README (issue #15) and does not define the full release procedure
+(issue #16).
 
 ## Config and saves
 

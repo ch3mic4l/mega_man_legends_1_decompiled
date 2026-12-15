@@ -19,7 +19,8 @@ extern "C" {
 
 #define PC_APP_NAME "Mega Man Legends"
 /* The app identifier: reverse-DNS, naming no person or account. The desktop entry and icons the build
- * writes (pc_desktop_entry, `make install-desktop`) are named after it. */
+ * writes (pc_desktop_entry, `make install-desktop`) are named after it. The macOS app bundle's CFBundleIdentifier and
+ * AppIcon (tools/pc/macos_app.py, issue #14) use it too. */
 #define PC_APP_ID "org.mml1.MegaManLegends"
 
 /* The window icon's drawing: a size x size blue square with MML in white, from a built-in 5x7 block font, as

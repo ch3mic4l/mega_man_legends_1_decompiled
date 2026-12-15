@@ -32,7 +32,10 @@ instead of `--gc-sections`, `-Wl,-S` instead of `--strip-debug`, no GNU `-T` lin
 `src/pc/launcher/desktop_entry.cpp` are omitted) or `functest_mjs.py --prepare-checkout`. The Dear ImGui launcher and its
 SDL3/SDL_Renderer3 backends compile with Apple `clang++` and link against system `libc++` and SDL3's pkg-config frameworks
 (issue #9); macOS has no `.desktop`/gio desktop install or file icon, and `--install-desktop` is rejected with a Linux-only
-message. `configure_pc.py --platform linux|darwin` overrides the detected host; Linux and Windows output is unchanged. The
+message. `make mac-app` (`tools/pc/macos_app.py`, issue #14) wraps the built program (`build/pc/release/pc_game` when
+present, else `build/pc/pc_game`) in `build/pc/Mega Man Legends.app` with `Info.plist`, the project-drawn
+`AppIcon.icns` and ad-hoc `codesign` when available; [Playing on macOS](playing-macos.md) covers launching the bundle
+and Developer ID signing/notarization. `configure_pc.py --platform linux|darwin` overrides the detected host; Linux and Windows output is unchanged. The
 Mach-O arena and generated data symbols are ported (issue #3, "The arena"): programs without data symbols link
 `arena_macho.o` from `src/pc/runtime/arena_macho.s` first, and programs with data symbols link `syms.o`, assembled from
 gen_syms's `--format macho` `syms.s` (whose text includes the same arena provider before its weak symbol assignments); a
