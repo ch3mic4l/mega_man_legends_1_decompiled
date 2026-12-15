@@ -584,6 +584,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane7 | m7-hardhand3 r1: docs/claims.md (own row), src/ovl/st02/text.c (Stg_step_sequences_ab), src/ovl/st00/text_8010A9C8.c (Stg_step_sequences_ab only if identical), src/main/game_80017618.c (Sound_init only), src/pc/functest/st02_Stg_step_sequences_ab.c, src/pc/functest/st00_Stg_step_sequences_ab.c, src/pc/functest/Sound_init.c (their fixtures), docs/naming/st02.md, docs/naming/st00.md, docs/naming/main-80010000.md (own sections), docs/hard/hard-m7-hardhand3.md (hand attempts), local test: lane tip (orchestrator) | live |
 | lane7 | m7-hardhand3 r1: docs/claims.md (own row), src/ovl/st02/text.c (Stg_step_sequences_ab), src/ovl/st00/text_8010A9C8.c (Stg_step_sequences_ab only if identical), src/main/game_80017618.c (Sound_init only), src/pc/functest/st02_Stg_step_sequences_ab.c, src/pc/functest/st00_Stg_step_sequences_ab.c, src/pc/functest/Sound_init.c (their fixtures), docs/naming/st02.md, docs/naming/st00.md, docs/naming/main-80010000.md (own sections), docs/hard/hard-m7-hardhand3.md (hand attempts), local test: lane tip (orchestrator) | released |
 | lane8 | m7-subrec237 r1: src/main/game_8003BE40.c (MATCHING bodies from Actor_action_hold_saved_pose through Actor_try_ledge_step), docs/naming/main-80010000.md (m7-subrec237 section) | live |
+| lane9 | m7-subrec230b r1: src/main/game_800426F8.c (MATCHING bodies only), docs/naming/main-80040000.md (new subrec230 section), docs/naming/main-80010000.md (only if needed) | live |
+| lane9 | m7-subreclint5b r1: tools/subreclint.py, tests/test_subreclint.py, tools/reportlint.py, docs/commands.md, docs/commands/lints.md (local test: lane tip (orchestrator)) | live |
 
 ## Coordination point: `game_80037534.c`
 
