@@ -67,9 +67,9 @@ def test_summary_check():
 
 def test_desktop_build_asks_for_libusb_and_windows_does_not():
     args = (Path("s"), Path("b"), Path("b/install"))
-    desktop = build_sdl3.configure_command(*args)
+    desktop = build_sdl3.configure_command(*args, platform="linux")
     assert "-DSDL_HIDAPI_LIBUSB=ON" in desktop and "-DSDL_HIDAPI_LIBUSB_SHARED=ON" in desktop
-    assert not any("LIBUSB" in o for o in build_sdl3.configure_command(*args, headless=True))
+    assert not any("LIBUSB" in o for o in build_sdl3.configure_command(*args, headless=True, platform="linux"))
     # tools/pc/win/build_deps_win.py reuses CMAKE_OPTIONS: the Windows command line stays as it was
     assert not any("LIBUSB" in k for k in build_sdl3.CMAKE_OPTIONS)
 
@@ -83,6 +83,7 @@ def test_main_refuses_a_desktop_build_without_libusb(tmp_path, monkeypatch, caps
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "CMakeLists.txt").write_text("")
     monkeypatch.setattr(build_sdl3.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(build_sdl3, "host_platform", lambda: "linux")
     if headless is None:
         monkeypatch.delenv(build_sdl3.HEADLESS_ENV, raising=False)
     else:
