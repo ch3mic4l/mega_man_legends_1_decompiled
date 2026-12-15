@@ -6,7 +6,8 @@
  *     a0 / a1 are the stored +0x10 / +0x14 shifted down;
  *   - a2 = z >> 16 (all shifts arithmetic);
  *   - byte +8 == 0: Camera_set_orbit_view(a, (s16)h+0x4A, (s16)h+0x42, (s16)h+0x46);
- *   - else: b = ((w+0x70 + w+0xA0) >> 16, (w+0x74 + w+0xA4) >> 16, (w+0x78 + w+0xA8) >> 16); Camera_aim_scene_at_point(a, b, w+0xA8, obj).
+ *   - else: b = ((w+0x70 + w+0xA0) >> 16, (w+0x74 + w+0xA4) >> 16, (w+0x78 + w+0xA8) >> 16); Camera_aim_scene_at_point(a, b) (two parameters,
+ *     CAMHAND1-Q1 (a): the asm's a2 = w+0xA8 and a3 = obj at the jal are leftovers the callee never reads).
  *
  * The fourth word a[3] is uninitialised in the asm (the C writes 0, an acknowledged deviation) and is not checked. The model runs on a
  * copy of the whole PS1 RAM image and the two images must be byte-identical after every case (the else branch's three stores, nothing
@@ -35,7 +36,6 @@ typedef struct {
     int which; /* 1: Camera_set_orbit_view, 2: Camera_aim_scene_at_point */
     s32 a[3], b[3];
     s32 s0, s1, s2;
-    u8 *obj;
 } CallLog;
 
 static CallLog got;
@@ -77,13 +77,11 @@ static void hook_orbit(s32 *vec, s32 dist, s32 yaw, s32 pitch) {
     }
 }
 
-static void hook_look(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
+static void hook_look(s32 *eye, s32 *target) {
     if (got.calls++ == 0) {
         got.which = 2;
         memcpy(got.a, eye, sizeof(got.a));
         memcpy(got.b, target, sizeof(got.b));
-        got.s0 = unused_c;
-        got.obj = unused_obj;
     }
 }
 
@@ -120,13 +118,11 @@ static void model_run(u8 *m, CallLog *want, int signed_h) {
     want->b[0] = (s32)(rd(m, o + 0x70) + rd(m, o + 0xA0)) >> 16;
     want->b[1] = (s32)(rd(m, o + 0x74) + rd(m, o + 0xA4)) >> 16;
     want->b[2] = (s32)(rd(m, o + 0x78) + rd(m, o + 0xA8)) >> 16;
-    want->s0 = (s32)rd(m, o + 0xA8);
-    want->obj = ps1ram + A_OBJ;
 }
 
 static int same_call(const CallLog *w, const CallLog *g) {
     return w->calls == g->calls && w->which == g->which && memcmp(w->a, g->a, sizeof(w->a)) == 0 &&
-           memcmp(w->b, g->b, sizeof(w->b)) == 0 && w->s0 == g->s0 && w->s1 == g->s1 && w->s2 == g->s2 && w->obj == g->obj;
+           memcmp(w->b, g->b, sizeof(w->b)) == 0 && w->s0 == g->s0 && w->s1 == g->s1 && w->s2 == g->s2;
 }
 
 /* one case: obj record and the target table as set, model on a copy, C on ps1ram */

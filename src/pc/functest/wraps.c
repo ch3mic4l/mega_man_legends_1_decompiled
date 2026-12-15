@@ -3062,9 +3062,9 @@ FC2_DOUBLE(FTG_ST1A_190EC, st1a__Stg_start_second_script_cursor_f, (void *a, Stg
 FtCamOrbit *ft_hook_Camera_set_orbit_view;
 FtCamLook *ft_hook_Camera_aim_scene_at_point;
 void Camera_set_orbit_view(s32 *vec, s32 dist, s32 yaw, s32 pitch);
-void Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+void Camera_aim_scene_at_point(s32 *eye, s32 *target);
 void __real_Camera_set_orbit_view(s32 *vec, s32 dist, s32 yaw, s32 pitch);
-void __real_Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+void __real_Camera_aim_scene_at_point(s32 *eye, s32 *target);
 void __wrap_Camera_set_orbit_view(s32 *vec, s32 dist, s32 yaw, s32 pitch) {
     if (ft_hook_Camera_set_orbit_view != NULL) {
         ft_hook_Camera_set_orbit_view(vec, dist, yaw, pitch);
@@ -3072,11 +3072,11 @@ void __wrap_Camera_set_orbit_view(s32 *vec, s32 dist, s32 yaw, s32 pitch) {
         __real_Camera_set_orbit_view(vec, dist, yaw, pitch);
     }
 }
-void __wrap_Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
+void __wrap_Camera_aim_scene_at_point(s32 *eye, s32 *target) {
     if (ft_hook_Camera_aim_scene_at_point != NULL) {
-        ft_hook_Camera_aim_scene_at_point(eye, target, unused_c, unused_obj);
+        ft_hook_Camera_aim_scene_at_point(eye, target);
     } else {
-        __real_Camera_aim_scene_at_point(eye, target, unused_c, unused_obj);
+        __real_Camera_aim_scene_at_point(eye, target);
     }
 }
 _Static_assert(FT_SAME_TYPE(__real_Camera_set_orbit_view, Camera_set_orbit_view), "__real_Camera_set_orbit_view vs its declaration");

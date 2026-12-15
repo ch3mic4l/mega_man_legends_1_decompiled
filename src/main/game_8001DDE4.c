@@ -305,7 +305,7 @@ extern u8 D_800BC730[], D_800BC733, D_800BC739; /* D_800BC730: an object record 
 extern u32 Scene_slot_actors[];
 extern s32 D_800BC740, D_800BC748, D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC7E0, D_800BC7E4, D_800BC7E8;
 void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch);
-void Camera_aim_scene_at_point(s32 *arg0, s32 *arg1, s32 arg2, void *arg3);
+void Camera_aim_scene_at_point(s32 *eye, s32 *target);
 
 void Camera_build_eye(void) {
     s32 eye[4]; /* VECTOR: the callees copy/read four words (Camera_set_orbit_view, Camera_build_orbit_matrix's vec[3]) */
@@ -344,7 +344,7 @@ void Camera_build_eye(void) {
     target[1] = (*(s32 *)(obj + 0x74) + *(s32 *)(obj + 0xA4)) >> 16;
     target_z_offset = *(s32 *)(obj + 0xA8);
     target[2] = (*(s32 *)(obj + 0x78) + target_z_offset) >> 16;
-    Camera_aim_scene_at_point(eye, target, target_z_offset, obj);
+    Camera_aim_scene_at_point(eye, target);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", Camera_build_eye);
