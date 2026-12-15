@@ -1,5 +1,8 @@
 # Playing on Linux
 
+For macOS paths, disc selection, command-line overrides and backups, see
+[Playing on macOS](playing-macos.md). The launcher, config keys and controls below apply to both.
+
 Build from your own NTSC-U Mega Man Legends disc (SLUS-00603), following
 [Build and run from your own disc](building-from-your-disc.md#first-build). That guide covers CHD
 and BIN/CUE inputs and the initial extraction needed for the build. The game opens your image read-only.
@@ -119,9 +122,12 @@ In a source checkout `make install-desktop` (and `make uninstall-desktop`) does 
 
 ## Config and saves
 
-Config is `$XDG_CONFIG_HOME/mml-pc/config.ini`, falling back to `$HOME/.config/mml-pc/config.ini`.
-Player card 1 is `$XDG_DATA_HOME/mml-pc/card1.mcd`, falling back to
-`$HOME/.local/share/mml-pc/card1.mcd`. Empty or relative XDG directory values use the HOME fallback.
+On Linux, config is `$XDG_CONFIG_HOME/mml-pc/config.ini`, falling back to
+`$HOME/.config/mml-pc/config.ini`. Player card 1 is `$XDG_DATA_HOME/mml-pc/card1.mcd`, falling back
+to `$HOME/.local/share/mml-pc/card1.mcd`. Empty or relative XDG directory values use the HOME
+fallback. On macOS, both default to `~/Library/Application Support/Mega Man Legends PC/`
+(`config.ini`, `card1.mcd`, `card2.mcd`); see [Playing on macOS](playing-macos.md). An absolute
+`XDG_CONFIG_HOME` or `XDG_DATA_HOME` overrides that root on macOS too.
 Config directories are created when you first save from the launcher or start directly; data directories and a blank card are created when the
 persistent card is first opened. Back up the card while the game is closed. Card 2 is absent by default;
 explicit `--card1 PATH` / `--card2 PATH`, scratch and disabled-card options still work (see
