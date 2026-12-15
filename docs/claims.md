@@ -578,6 +578,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-tipretest1 r1: tools/mjs/tip_test.py, tools/mjs/run.py, tests/test_mjs_rerunfail.py, tests/test_tipsplit.py (same-revision tip retest, local test: lane tip (orchestrator)) | released |
 | farmhits | m7-shrinkbin1 r2: tools/pc/functest_mjs.py, tools/pc/functest_farm.py, tools/mjs/inventory.py, tests/test_functest_shrink.py, docs/commands/mjs.md (functest binaries staged stripped + xz, debug kept home, home symbolization; local test: lane tip (orchestrator)) | live |
 | farmhits | m7-shrinkbin1 r2: tools/pc/functest_mjs.py, tools/pc/functest_farm.py, tools/mjs/inventory.py, tests/test_functest_shrink.py, docs/commands/mjs.md (functest binaries staged stripped + xz, debug kept home, home symbolization; local test: lane tip (orchestrator)) | released |
+| lane9 | m7-actorport1 r1: src/ovl/st14/text_80108290.c, src/ovl/st09/text_8010A13C.c (Stg_actor_init only), include/ovl/stgactorinit.h, docs/naming/st14.md, docs/naming/st09.md, docs/hard/hard-m7-actorport1.md (promotriage1 Batch A); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
