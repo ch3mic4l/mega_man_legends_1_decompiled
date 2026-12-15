@@ -117,18 +117,20 @@ def test_a_contained_tip_is_dropped_and_closed_with_the_tip_that_holds_it():
 
 
 def test_a_held_tip_whose_holder_misses_the_cap_keeps_its_own_place():
-    """Today's list (2026-12-15 dry run): t1070 is held by t1076, the newest; with cap 4 t1076 misses the batch, so t1070 is merged in
-    its own place (oldest first), never left waiting behind newer tips."""
-    ts = tips((1, "a", R1), (2, "b", R2), (3, "c", R3), (4, "d", R4), (5, "b", "5" * 40))
+    """Today's list (2026-12-15 dry run): t1070 is held by t1076, the newest; when t1076 misses the batch (past the cap even with
+    the held tip's slot free), t1070 is merged in its own place (oldest first), never left waiting behind newer tips."""
+    R5, R6 = "5" * 40, "6" * 40
+    ts = tips((1, "a", R1), (2, "b", R2), (3, "c", R3), (4, "d", R4), (5, "e", R5), (6, "b", R6))
     sh = Batch(ts, [(0, merged_lines(("a", R1, M1), ("b", R2, M2), ("c", R3, M3), ("d", R4, M1)))])
-    sh.ancestors = {(R2, "5" * 40)}
+    sh.ancestors = {(R2, R6)}
     sh.batch_cfg = (True, 4)
     am.step(sh, "mml", "m")
     assert sh.ran == [["m", "a", R1, "task 1", "b", R2, "task 2", "c", R3, "task 3", "d", R4, "task 4"]]
-    sh = Batch(ts, [(0, merged_lines(("a", R1, M1), ("c", R3, M3), ("d", R4, M1), ("b", "5" * 40, M2)))])
-    sh.ancestors, sh.batch_cfg = {(R2, "5" * 40)}, (True, 5)                # with room for the holder: t2 is closed with t5
+    assert [t for t, _ in sh.marked] == ["t1", "t2", "t3", "t4"]
+    sh = Batch(ts, [(0, merged_lines(("a", R1, M1), ("c", R3, M3), ("d", R4, M1), ("e", R5, M3), ("b", R6, M2)))])
+    sh.ancestors, sh.batch_cfg = {(R2, R6)}, (True, 5)                      # with room for the holder: t2 is closed with t6
     am.step(sh, "mml", "m")
-    assert sh.ran == [["m", "a", R1, "task 1", "c", R3, "task 3", "d", R4, "task 4", "b", "5" * 40, "task 5"]]
+    assert sh.ran == [["m", "a", R1, "task 1", "c", R3, "task 3", "d", R4, "task 4", "e", R5, "task 5", "b", R6, "task 6"]]
     assert ("t2", M2[:10]) in sh.marked
 
 
@@ -287,7 +289,7 @@ def test_mergetip_stacks_three_tips_with_one_check_and_names_each_merge(repo):
     assert [(x[2], x[3]) for x in merged] == [("l1", t1), ("l2", t2), ("l3", t3)]
     chain = git(r, "rev-list", "--first-parent", f"{head}..HEAD").split()[::-1]
     assert chain == [x[5] for x in merged]                                           # each tip's own merge commit, oldest first
-    assert [git(r, "log", "-1", "--format=%s", c) for c in chain] == [f"Merge l1 at {t1}: task one", f"Merge l2 at {t2}: task two",
+    assert [git(r, "log", "-1", "--format=%s", c).strip() for c in chain] == [f"Merge l1 at {t1}: task one", f"Merge l2 at {t2}: task two",
                                                                       f"Merge l3 at {t3}: task three"]
     assert [git(r, "rev-parse", f"{c}^2").strip() for c in chain] == [t1, t2, t3]
     log = (r / ".team/orch/merge.log").read_text().splitlines()
@@ -348,6 +350,6 @@ def test_mergetip_one_tip_is_todays_path(repo):
     t1 = lane(r, "l1", "include/a.h", "#define A 2\n")
     res = mergetip(r, fake, tmp, "l1", t1, "one")
     assert res.returncode == 0, res.stdout + res.stderr
-    assert "BATCH" not in res.stdout and git(r, "log", "-1", "--format=%s") == f"Merge l1 at {t1}: one"
+    assert "BATCH" not in res.stdout and git(r, "log", "-1", "--format=%s").strip() == f"Merge l1 at {t1}: one"
     assert "(batch of" not in (r / ".team/orch/merge.log").read_text()
     assert mergetip(r, fake, tmp, "l1", t1).returncode == 2                         # a triple short: usage

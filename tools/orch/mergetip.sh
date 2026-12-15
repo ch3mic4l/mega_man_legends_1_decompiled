@@ -45,7 +45,8 @@ fi
 # (merge base, release block merge, commit message) read; the conflict scratch files go to a temporary folder of this run (they went to a
 # fixed scratchpad of an old orchestrator session, which a reboot or cleanup deletes)
 for i in "${!SHAS[@]}"; do
-  SHAS[i]=$(git rev-parse --verify -q "${SHAS[i]}^{commit}") || { echo "mergetip.sh: ${SHAS[i]} names no commit"; exit 2; }
+  commit=$(git rev-parse --verify -q "${SHAS[i]}^{commit}") || { echo "mergetip.sh: ${SHAS[i]} names no commit"; exit 2; }
+  SHAS[i]=$commit
 done
 if (( batch )); then SHA=$(IFS=,; echo "${SHAS[*]}"); else SHA=${SHAS[0]}; fi
 TR="

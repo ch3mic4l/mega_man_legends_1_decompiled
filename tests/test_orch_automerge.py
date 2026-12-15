@@ -887,7 +887,8 @@ def test_the_merged_event_survives_an_overlay_section_that_is_not_a_mapping(tmp_
 
 def test_the_tracked_config_ships_with_push_off():
     import cfgoverlay
-    assert cfgoverlay.load(ROOT / "config/orch.yaml", overlay=False)["automerge"] == {"push": False, "remote": "origin"}
+    assert cfgoverlay.load(ROOT / "config/orch.yaml", overlay=False)["automerge"] == {"push": False, "remote": "origin", "batch": True,
+                                                                                        "batch_cap": 4}
 
 
 def test_shell_push_is_a_plain_push_to_a_bare_remote(tmp_path, monkeypatch):
