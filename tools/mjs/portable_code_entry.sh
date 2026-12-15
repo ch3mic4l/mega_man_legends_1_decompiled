@@ -1,34 +1,35 @@
 #!/bin/sh
 # The portable code half's bootstrap (m7-gatefarm2; tools/mjs/portable_code.py stages it as code-<DIGEST>/entry.sh).
-#   sh code-DIGEST/entry.sh code-DIGEST DIGEST code-tools-SHA SNAPSHOT CMD...
-# Runs in the job's own folder (MJS copied the three inputs there by base name) and names no other path: it checks the standard
-# tools it needs, verifies the staged folder against DIGEST and the tool closure against the manifest, unpacks the closure into
-# $MJS_SCRATCH/code-work (else ./code-work; m7-scratchwork1) and hands over to entry.py with the bundled Python. A missing
-# standard tool is `MJS GAP: ... needs standard X` (exit 2), never a PASS.
+#   sh code-DIGEST/entry.sh code-DIGEST DIGEST layers-SETSHA SNAPSHOT CMD...
+# Runs in the job's own folder (MJS copied the inputs there by base name) and names no other path: it checks the standard
+# tools it needs, verifies the staged folder against DIGEST, its layers.txt against SETSHA and every layer it lists
+# (m7-toollayers1: a plain folder `tools-<layer>-<sha>` holding only layer.tar, whose sha256 is the name's), unpacks the tool
+# layers into $MJS_SCRATCH/code-work/tools (else ./code-work; m7-scratchwork1) and hands over to entry.py with the bundled
+# Python (which checks the thin bundle's code-base-<sha> and the code-subs-<sha> folders the manifest names). A missing or
+# mismatched layer stops the job (exit 2). A missing standard tool is `MJS GAP: ... needs standard X` (exit 2), never a PASS.
 set -eu
 PATH=/usr/bin:/bin
 export PATH
 LC_ALL=C
 export LC_ALL
 gap() { echo "MJS GAP: portable code half needs standard $1" >&2; exit 2; }
-# every external tool this script runs unconditionally (sha256sum, cut, sed, head, realpath, rm, mkdir, tar), then the ones
-# entry.py and the gate's commands need (grep, tail, nice, bash, sha1sum, find); tests/test_gate_portable.py runs this script
-# with exactly this list on PATH (it must reach the handover) and with each one removed (it must stop here)
-for tool in sha256sum cut sed head realpath rm mkdir tar grep tail nice bash sha1sum find; do
+# every external tool this script runs unconditionally (sha256sum, cut, sed, head, realpath, rm, mkdir, tar, find, wc), then
+# the ones entry.py and the gate's commands need (grep, tail, nice, bash, sha1sum); tests/test_gate_portable.py runs this
+# script with exactly this list on PATH (it must reach the handover) and with each one removed (it must stop here)
+for tool in sha256sum cut sed head realpath rm mkdir tar grep tail nice bash sha1sum find wc; do
     command -v "$tool" >/dev/null 2>&1 || gap "$tool"
 done
-[ "$#" -ge 5 ] || { echo "portable-code: STAGED DIGEST TOOLS SNAPSHOT CMD... required" >&2; exit 2; }
-staged=$1 digest=$2 tools=$3 snap=$4
-case "$staged$tools$snap" in */*|*..*) echo "portable-code: own-folder names only" >&2; exit 2 ;; esac
+[ "$#" -ge 5 ] || { echo "portable-code: STAGED DIGEST LAYERSET SNAPSHOT CMD... required" >&2; exit 2; }
+staged=$1 digest=$2 set=$3 snap=$4
+case "$staged$set$snap" in */*|*..*) echo "portable-code: own-folder names only" >&2; exit 2 ;; esac
 [ "$staged" = "code-$digest" ] || { echo "portable-code: staged folder does not match DIGEST" >&2; exit 2; }
-for d in "$staged" "$tools" "$snap"; do
+for d in "$staged" "$snap"; do
     [ -d "$d" ] && [ ! -L "$d" ] || { echo "portable-code: input $d missing (not copied into the job folder)" >&2; exit 2; }
 done
 [ "$(sha256sum "$staged/SHA256SUMS" | cut -d' ' -f1)" = "$digest" ] || { echo "portable-code: SHA256SUMS differs from DIGEST" >&2; exit 2; }
 (cd "$staged" && sha256sum --quiet -c SHA256SUMS) || { echo "portable-code: staged file hash mismatch" >&2; exit 2; }
-want=$(sed -n 's/^ *"sha256": "\([0-9a-f]\{64\}\)".*/\1/p' "$staged/manifest.json" | head -n 1)
-[ "$tools" = "code-tools-$want" ] && [ "$(sha256sum "$tools/tools.tar" | cut -d' ' -f1)" = "$want" ] \
-    || { echo "portable-code: tool closure hash mismatch" >&2; exit 2; }
+[ "$set" = "layers-$(sha256sum "$staged/layers.txt" | cut -d' ' -f1)" ] \
+    || { echo "portable-code: layers.txt differs from the job's layer set" >&2; exit 2; }
 job=$(realpath .)
 # m7-scratchwork1: the work tree (tool closure, checkout, build, home/tmp/cache) goes to MJS's local scratch folder, which MJS never
 # copies back, so the job folder keeps only the inputs and MJS's own log: copying back ~14k work files made 31 s gates time out.
@@ -69,7 +70,22 @@ trap 'exit 143' TERM
 # goes too (it would be copied back); inputs are never touched
 rm -rf "$job/code-work" "$work"
 mkdir -p "$work/tools"
-tar -xf "$tools/tools.tar" -C "$work/tools"
+while IFS= read -r layer; do
+    case "$layer" in
+        tools-[a-z]*-[0-9a-f]*) ;;  # submodules come in code-subs-<sha> (m7-thinbundle1), not as layers
+        *) echo "portable-code: invalid layer name $layer" >&2; exit 2 ;;
+    esac
+    case "$layer" in */*|*..*) echo "portable-code: invalid layer name $layer" >&2; exit 2 ;; esac
+    want=${layer##*-}
+    case "$want" in *[!0-9a-f]*) want= ;; esac
+    [ "${#want}" -eq 64 ] || { echo "portable-code: invalid layer name $layer" >&2; exit 2; }
+    [ -d "$layer" ] && [ ! -L "$layer" ] || { echo "portable-code: layer $layer missing (not copied into the job folder)" >&2; exit 2; }
+    [ "$(find "$layer" -mindepth 1 | wc -l)" -eq 1 ] && [ -f "$layer/layer.tar" ] && [ ! -L "$layer/layer.tar" ] \
+        || { echo "portable-code: layer $layer must hold only layer.tar (no link or other file)" >&2; exit 2; }
+    [ "$(sha256sum "$layer/layer.tar" | cut -d' ' -f1)" = "$want" ] \
+        || { echo "portable-code: layer $layer does not match its name" >&2; exit 2; }
+    tar -xf "$layer/layer.tar" -C "$work/tools"
+done < "$staged/layers.txt"
 shift 4
 LD_LIBRARY_PATH="$work/tools/lib"
 PYTHONHOME="$work/tools/py"

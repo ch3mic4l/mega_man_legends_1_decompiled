@@ -3,13 +3,15 @@
 
     python3 code-DIGEST/entry.py code-DIGEST SNAPSHOT WORK CMD...
 
-Everything it reads is in the job's own folder: the staged folder (manifest, repo.bundle, submodule tars), the base folder
-`code-base-<sha>/` the manifest names (m7-thinbundle1: repo.bundle is then thin over it), the snapshot copy; WORK (the
-unpacked tool closure) is $MJS_SCRATCH/code-work, outside the job folder (m7-scratchwork1: MJS never copies it back; the
-checkout, build, home, tmp and cache go there too), or the job folder's code-work on an older MJS or a local run.
+Everything it reads is in the job's own folder: the staged folder (manifest, layers.txt, repo.bundle), the tool layer folders
+(m7-toollayers1: entry.sh verified each against its name and unpacked them into WORK/tools), the base folder
+`code-base-<sha>/` the manifest names (m7-thinbundle1: repo.bundle is then thin over it), the submodule folder
+`code-subs-<sha>/` the manifest names (the submodule tars) and the snapshot copy; WORK is $MJS_SCRATCH/code-work, outside
+the job folder (m7-scratchwork1: MJS never copies it back; the checkout, build, home, tmp and cache go there too), or the job
+folder's code-work on an older MJS or a local run. It refuses a manifest whose layer list differs from layers.txt.
 It fetches the base bundle first (its sha256 must equal its folder name), then REV from the bundle
 (git checks every object id and the thin bundle's prerequisites; a missing base is `MJS GAP:`, a wrong one an error, exit 2,
-never a PASS); a manifest without a base (older revisions) takes the full bundle alone, as before. It re-creates each pinned submodule
+never a PASS); a manifest without a base takes the full bundle alone. It re-creates each pinned submodule
 and checks its tree id, links `.venv` and `bin` to the closure, installs the verified snapshot (tools/mjs/codesnap.py install),
 applies the maspsx patches, configures the code-only graph and runs CMD. Like code_entry.py it creates neither disks/ nor
 extract/ and never runs extraction. Standard tools a check needs and the host lacks: `MJS GAP: ... needs standard X` (exit 2).
@@ -148,6 +150,26 @@ def submodules(root, staged, subs):
         run(["git", "commit", "-q", "--no-verify", "-m", "pinned " + sub["commit"]], path, env=env)
 
 
+LAYER = re.compile(r"tools-[a-z]+-[0-9a-f]{64}")
+
+
+def check_layers(staged, manifest):
+    """The manifest's layer list is layers.txt's (the list entry.sh verified), every listed layer folder is beside STAGED, and
+    they are the four tool layers (the submodules come in the manifest's `code-subs-<sha>` folder, subs_dir()): else
+    ValueError (a mismatch is refused)."""
+    listed = (staged / "layers.txt").read_text().split()
+    names = manifest.get("layers")
+    if names != listed or len(set(listed)) != len(listed) or not all(LAYER.fullmatch(n) for n in listed):
+        raise ValueError("portable-code: the manifest's layers differ from layers.txt")
+    tools = sorted(n.split("-")[1] for n in listed)
+    if tools != sorted(["python", "venv", "binutils", "psxcc"]):
+        raise ValueError(f"portable-code: the manifest names tool layers {tools}, not python, venv, binutils and psxcc")
+    for name in listed:
+        folder = staged.parent / name
+        if folder.is_symlink() or not (folder / "layer.tar").is_file():
+            raise ValueError(f"portable-code: layer {name} missing in the job folder")
+
+
 def clone(root, staged, manifest, based):
     """ROOT: a new repository with REV checked out from the staged bundle and every tip present. BASED (base_bundle()): the
     base bundle is fetched first and the thin bundle must apply over it (git checks its prerequisites and every object id)."""
@@ -187,8 +209,9 @@ def main(argv):
     if (not re.fullmatch(r"[0-9a-f]{40}", rev) or manifest.get("command") != command
             or manifest["snapshot"]["folder"] != snap.name):
         raise ValueError("portable-code: the job's command or snapshot differs from the staged manifest")
+    check_layers(staged, manifest)
     have = tuple(int(v) for v in os.confstr("CS_GNU_LIBC_VERSION").split()[-1].split(".")[:2])
-    need = tuple(manifest["tools"]["glibc"])
+    need = tuple(manifest["glibc"])
     if have < need:
         return gap(f"glibc >= {need[0]}.{need[1]} (has {have[0]}.{have[1]})")
     tools = work / "tools"

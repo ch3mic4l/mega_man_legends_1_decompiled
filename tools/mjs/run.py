@@ -646,7 +646,7 @@ def code_portable_finish(pending):
         return 2
     try:
         with runprune.lock(portable_code.prep_base()):
-            staged, stage_digest, tools, rec = portable_code.collect(key, sha, refs, command, folder)
+            staged, stage_digest, layer_dirs, rec = portable_code.collect(key, sha, refs, command, folder)
             os.utime(staged.parent, None)
             # the base and submodule folders (content-named, MJS sends each to the farm once) are named in the staged
             # manifest, not in the argv
@@ -656,7 +656,8 @@ def code_portable_finish(pending):
     except portable_code.PrepGap as gap:
         print(f'{gap} (preparation job {job})', file=sys.stderr)
         return 2
-    entry = portable_code.job_argv(staged, stage_digest, tools, folder, command)
+    # m7-toollayers1: one --input per content-addressed layer (MJS sends a name it already holds no more)
+    entry = portable_code.job_argv(staged, stage_digest, portable_code.argv_slot(layer_dirs, rec), folder, command)
     # The prep clone cannot see .team. Publish only REV's reviews alongside the completed prep, never inside its bundle.
     extra = []
     try:
@@ -672,12 +673,15 @@ def code_portable_finish(pending):
             extra = ['--input', str(manifest.parent.parent), '-e', f'MML_VERDICTS={relative}']
     except (OSError, ValueError, verdicts.VerdictError) as error:
         print(f'mjs-submit: verdict files not published: {error}', file=sys.stderr)
+    # m7-toollayers1: one --input per content-addressed tool layer (MJS sends a name it already holds no more), beside the
+    # thin bundle's base and submodule folders (m7-thinbundle1) and the --game-data route (m7-farmgamedata1)
     args = ['mjs', 'run', '--portable', '--game-data', '--image', image_tag(), *opts,
             '--input', str(staged), *[a for f in content for a in ('--input', str(f))],
-            '--input', str(tools), '--input', str(folder), *extra, '--', *entry]
+            *[a for d in layer_dirs for a in ('--input', str(d))], '--input', str(folder), *extra, '--', *entry]
     print(f'mjs-submit: rev={sha} code-portable {kind_of} snapshot {folder.name} prepared by {job} staged={staged} '
-          f'content-named={",".join(f.name for f in content) or "none (full bundle)"} tools={tools.name} '
-          f'inputs={rec["staged_size"] + rec["tools_size"] + rec.get("base_size", 0) + rec.get("subs_size", 0)} bytes '
+          f'content-named={",".join(f.name for f in content) or "none (full bundle)"} '
+          f'layers={" ".join(d.name for d in layer_dirs)} '
+          f'inputs={rec["staged_size"] + rec["layers_size"] + rec.get("base_size", 0) + rec.get("subs_size", 0)} bytes '
           f'+ snapshot (not content-named: {rec["staged_size"]} bytes)', flush=True)
     code, output, _ = timed_submit(args, detached(opts))
     print(output, end='', flush=True)
