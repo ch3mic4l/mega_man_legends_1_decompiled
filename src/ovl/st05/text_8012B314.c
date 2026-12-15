@@ -978,58 +978,72 @@ void St05_set_trial_player_start_pose(StgRec *trial) {
     player->f448 = 0;
 }
 
-/* Walks the Ent6 line list of stage entry r->f0F up to x == 0: the first line whose band (n * 64 around the player's midpoint) holds
- * the player and which lies between pl->pos2 and r->pos is the hit. Returns 0 for no hit, 1 when it is not the next gate f0C, else
- * f0C++ and 3 (more gates follow) or 2 (the last). St05_step_timed_trial switches on the result. */
-#ifdef NON_MATCHING
-u8 St05_test_gate_crossed(StgRec *r) {
+/* St05_step_timed_trial tests the player's step against the gates of course f0F. The midpoint of the step
+ * at D_800B51B0 must lie within the gate's band on one axis. On the other axis the step from pos2 to
+ * trial->pos must start on the line or cross it. Return 0 for no hit and 1 for a gate out of order.
+ * Hitting the expected gate advances f0C and returns 2 for the last gate or 3 if more follow.
+ * Only flat != 0 uses previousX for the X midpoint. When flat == 0, the midpoint uses Z and
+ * previousX is used only to compute the previous X distance from the gate. */
+/* FAKEMATCH(split-sign-extend): two shift statements on each s32 local sign-extend the wrapped 16-bit distances before multiplication. The in-loop s16 copy of player->pos2.x holds the signed previous X coordinate (HARDHAND1-Q1 (a), user 2026-12-14) */
+u8 St05_test_gate_crossed(StgRec *trial) {
     /* The Ent6 entry as this function walks it: the original keeps a second cursor on the three members after x. */
     typedef struct { s16 z; u8 sub, flat; } GateDetails;
     typedef struct { s16 x; GateDetails details; } Gate;
     PS1_LAYOUT(Gate, 6);
-    s32 i = 0;
-    Gate *e = PS1_P(Gate, St05_timed_trial_courses[(s8)r->f0F].list);
-    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    StgPos *pos = &r->pos;
-    s16 xs;
-    s32 n;
-    s16 a; /* the gate line minus the position before the move, as the original narrows it (sll/sra 16) */
-    s16 b; /* the same for the position after the move */
+    s16 previousX; /* The signed position sample also feeds the midpoint. Widening it changes 3 lines. */
+    s32 gateIndex = 0;
+    /* Keep the course index signed here. Dropping the s8 cast changes one line. */
+    Gate *gate = PS1_P(Gate, St05_timed_trial_courses[(s8)trial->f0F].list);
+    PL_WORK *player = (PL_WORK *)D_800B51B0;
+    StgPos *pos = &trial->pos;
+    s16 gateX; /* A word changes 10 lines and shortens the function from 372 to 364 bytes. */
+    s32 bandUnits;
+    /* Each difference wraps independently. Widening to either word type changes 33 lines for the previous
+     * distance and 34 for the current one. */
+    u16 previousBits, currentBits;
 
-    for (; ; ++i, ++e) {
-        const GateDetails *details = &e->details;
-        xs = e->x;
-        if (xs == 0)
+    for (; ; ++gateIndex, ++gate) {
+        const GateDetails *details = &gate->details;
+        gateX = gate->x;
+        if (gateX == 0)
             return 0;
-        n = details->sub + 1;
+        bandUnits = details->sub + 1;
         if (details->flat == 0) {
             s32 midpoint;
-            midpoint = (pl->pos.z + pl->pos2.z) >> 1;
-            if (details->z + n * 64 < midpoint || midpoint < details->z - n * 64)
+            midpoint = (player->pos.z + player->pos2.z) >> 1;
+            if (details->z + bandUnits * 64 < midpoint || midpoint < details->z - bandUnits * 64)
                 continue;
-            a = xs - (u16)pl->pos2.x;
-            b = xs - (u16)pos->x;
+            previousX = player->pos2.x;
+            previousBits = gateX - (u16)previousX;
+            currentBits = gateX - (u16)pos->x;
         } else {
             s32 midpoint;
-            midpoint = (pl->pos.x + pl->pos2.x) >> 1;
-            if (xs + n * 64 < midpoint || midpoint < xs - n * 64)
+            previousX = player->pos2.x;
+            midpoint = (player->pos.x + previousX) >> 1;
+            if (gateX + bandUnits * 64 < midpoint || midpoint < gateX - bandUnits * 64)
                 continue;
-            a = (u16)details->z - (u16)pl->pos2.z;
-            b = (u16)details->z - (u16)pos->z;
+            previousBits = (u16)details->z - (u16)player->pos2.z;
+            currentBits = (u16)details->z - (u16)pos->z;
         }
-        if ((s16)b * (s16)a < 0 || (s16)a == 0)
-            break;
+        {
+            /* The differences wrap at 16 bits. Sign-extend each before the product.
+             * NEEDED: direct s16 casts move the extensions apart at the join (5 lines differ). */
+            s32 previousDistance, currentDistance;
+            previousDistance = (u32)previousBits << 16;
+            previousDistance = previousDistance >> 16;
+            currentDistance = (u32)currentBits << 16;
+            currentDistance = currentDistance >> 16;
+            if (previousDistance * currentDistance < 0 || previousDistance == 0)
+                break;
+        }
     }
-    if (i != r->f0C)
+    if (gateIndex != trial->f0C)
         return 1;
-    r->f0C = r->f0C + 1;
-    if (e[1].x == 0)
+    trial->f0C = trial->f0C + 1;
+    if (gate[1].x == 0)
         return 2;
     return 3;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", St05_test_gate_crossed);
-#endif
 
 
 /* The common end of the text_8012BD2C.c message steps (St05_step_message_32 and five more), once the window and sound slot 0

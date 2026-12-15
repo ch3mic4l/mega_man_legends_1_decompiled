@@ -338,9 +338,9 @@ void Title_step_scene_objects(u8 *task) {
             for (slot_index = 0; slot_index < 16; slot_index++) {
                 actor = Pool_take_class20_actor();
                 if (actor != 0) {
-                    actor[0] = 1; /* PS1-layout */
-                    actor[3] = slot_index; /* PS1-layout */
-                    actor[2] = 0; /* PS1-layout */
+                    ((StgRec *)actor)->f00 = 1;
+                    ((StgRec *)actor)->f03 = slot_index;
+                    ((StgRec *)actor)->f02 = 0;
                     *(u16 *)(actor + 4) = 0; /* PS1-layout */
                     *(s32 *)(actor + 0xC) = 0; /* PS1-layout */
                     actor[0xC] = *(u16 *)(task + 8); /* PS1-layout */
