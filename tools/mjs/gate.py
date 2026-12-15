@@ -134,7 +134,10 @@ NAMEPREFLIGHT = re.compile(r"(?:^|[\s/;&|(])namepreflight\.py(?=[\s;&|)]|$)")
 
 def pair(also):
     """An `--also` item: a command (its own check name) or a (check name, command) pair from stage_briefs()."""
-    return (also, also) if isinstance(also, str) else tuple(also)
+    name, cmd = (also, also) if isinstance(also, str) else also
+    if re.match(r"^[ \t]*(?:\./)?tools/[\w./-]+\.py(?:\s|$)", cmd) and "|" not in cmd:
+        cmd = f"{PY} {cmd}"
+    return name, cmd
 
 
 def steps(kind, task, base, rev, files, tips, also, gone=()):
@@ -302,7 +305,8 @@ def stage_briefs(also, publish=True, store=None, read=None):
             notes.append(line)
             out.append((cmd, f"echo {shlex.quote(line)}; exit 1"))
         else:
-            out.append((cmd, "; ".join(guards + [new]) if guards else cmd))
+            # Apply the interpreter before checksum guards hide the command's first word.
+            out.append((cmd, "; ".join(guards + [pair(new)[1]]) if guards else cmd))
     return out, notes
 
 

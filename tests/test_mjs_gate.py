@@ -18,6 +18,20 @@ def names(checks):
     return [n for n, _c in checks]
 
 
+@pytest.mark.parametrize("cmd", ["tools/x.py --range A B", "./tools/x.py"])
+def test_pair_bare_script(cmd):
+    assert gate.pair(cmd) == (cmd, f"{gate.PY} {cmd}")
+
+
+@pytest.mark.parametrize("cmd", [f"{gate.PY} tools/x.py", "make check", "git status", "tools/x.py | tail"])
+def test_pair_other_commands(cmd):
+    assert gate.pair(cmd) == (cmd, cmd)
+
+
+def test_pair_named_script():
+    assert gate.pair(("range check", "tools/x.py")) == ("range check", f"{gate.PY} tools/x.py")
+
+
 def test_commit_gate_is_make_check_only():
     assert names(gate.steps("commit", "mml-m7-x-r1", None, R, [], [], [])) == ["make check"]
 
@@ -313,7 +327,7 @@ def test_each_host_brief_form_is_rewritten_exactly(tmp_path, form, sep):
     staged = tmp_path / "briefs" / (_sha(data) + ".md")
     [(name, body)] = also
     guard, run = body.rsplit("; ", 1)
-    assert name == cmd and run == f"tools/protectlint.py --brief{sep}{staged} --range A..B", run
+    assert name == cmd and run == f"{gate.PY} tools/protectlint.py --brief{sep}{staged} --range A..B", run
     assert guard.startswith(f"printf '%s  %s\\n' {_sha(data)} {staged} | sha256sum -c --quiet -")
     assert notes == [f"gate: brief: {HOST_BRIEF} -> {staged} (sha256 {_sha(data)[:12]})"] and staged.read_bytes() == data
 
@@ -325,7 +339,7 @@ def test_home_relative_brief_is_expanded_and_staged(tmp_path, monkeypatch):
     also, notes = gate.stage_briefs(["tools/protectlint.py --brief ~/.team/x-task.md"], store=tmp_path / "s",
                                     read=lambda p: seen.append(p) or b"h")
     staged = tmp_path / "s" / "briefs" / (_sha(b"h") + ".md")
-    assert seen == [want] and also[0][1].endswith(f"; tools/protectlint.py --brief {staged}")
+    assert seen == [want] and also[0][1].endswith(f"; {gate.PY} tools/protectlint.py --brief {staged}")
     assert notes == [f"gate: brief: {want} -> {staged} (sha256 {_sha(b'h')[:12]})"]
 
 
