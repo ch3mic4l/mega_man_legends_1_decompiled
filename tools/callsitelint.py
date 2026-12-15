@@ -1345,6 +1345,73 @@ def _consume_positional(
     return act, pos_idx + 1, 0, False
 
 
+def _validate_action_value(
+    parser: _SilentArgumentParser,
+    action: argparse.Action,
+    raw_val: str,
+) -> str | None:
+    """Validate a single literal option value against action's type and choices."""
+    try:
+        converted = parser._get_value(action, raw_val)
+        parser._check_value(action, converted)
+    except argparse.ArgumentError as exc:
+        return str(exc)
+    return None
+
+
+def _is_negative_number_arg(parser: _SilentArgumentParser, token: str) -> bool:
+    return bool(
+        parser._negative_number_matcher.match(token)
+        and not parser._has_negative_number_optionals
+    )
+
+
+def _resolve_long_option(
+    parser: _SilentArgumentParser,
+    cur_opts: dict[str, argparse.Action],
+    opt_key: str,
+) -> argparse.Action | None:
+    act = cur_opts.get(opt_key)
+    if act is not None:
+        return act
+    if parser.allow_abbrev:
+        matches = [k for k in cur_opts if k.startswith(opt_key)]
+        if len(matches) == 1:
+            return cur_opts[matches[0]]
+    return None
+
+
+def _missing_arg_error(opt_name: str, action: argparse.Action) -> str:
+    if action.nargs is None:
+        return f"argument {opt_name}: expected one argument"
+    if action.nargs == "+":
+        return f"argument {opt_name}: expected at least one argument"
+    if isinstance(action.nargs, int):
+        unit = "argument" if action.nargs == 1 else "arguments"
+        return f"argument {opt_name}: expected {action.nargs} {unit}"
+    return f"argument {opt_name}: expected argument"
+
+
+def _start_pending_option(
+    action: argparse.Action,
+    opt_name: str,
+) -> tuple[argparse.Action | None, str, int, bool, bool]:
+    """Return (pending_action, pending_opt_name, pending_needed, pending_optional, entered_remainder)."""
+    if not _action_takes_value(action):
+        return None, "", 0, False, False
+    if action.nargs is None:
+        return action, opt_name, 1, False, False
+    if isinstance(action.nargs, int) and action.nargs > 0:
+        return action, opt_name, action.nargs, False, False
+    if action.nargs == "+":
+        return action, opt_name, 1, True, False
+    if action.nargs in ("?", "*"):
+        return action, opt_name, 0, True, False
+    if action.nargs == argparse.REMAINDER:
+        return None, "", 0, False, True
+    return None, "", 0, False, False
+
+
 def _validate_tokens_against_single_parser(
     tokens: list[Token],
     parser: _SilentArgumentParser,
@@ -1414,6 +1481,8 @@ def _validate_tokens_against_single_parser(
         if pending_action is not None and pending_count > 0:
             if tok.is_dynamic:
                 dynamic_skipped += 1
+                if tok.is_opaque:
+                    has_opaque = True
                 argv.append(_placeholder_for_action(pending_action))
             else:
                 argv.append(t)
@@ -1505,67 +1574,189 @@ def _validate_tokens_against_single_parser(
         return None, dynamic_skipped
 
     # Opaque expansion present (e.g. "$@", $(MT_ARGS), unquoted $VAR):
-    # We still verify all literal flags and literal flag arguments!
-    # Run parse_known_args or check literal flags against known options.
-    if not uses_parse_known_args and not has_dynamic_options:
-        # Check every literal flag in argv (before `--` or REMAINDER) against active_parser's option map
-        cur_p = parser
-        cur_opts = _known_option_map(cur_p)
-        cur_pos_actions = _positional_actions(cur_p)
-        cur_pos_idx = 0
-        cur_pos_rem = 0
-        rem_flag = False
-        skip_vals = 0
-        limit = remainder_argv_idx if remainder_argv_idx is not None else len(argv)
-        for a in argv[:limit]:
-            if rem_flag:
-                break
-            if a == "--":
-                break
-            if skip_vals > 0:
-                skip_vals -= 1
+    # Suppress only checks whose outcome depends on the expansion (missing required
+    # args, positional counts). Still validate every known literal option's value(s)
+    # (type= and choices=), certain arity errors, and unknown literal flags.
+    cur_p = parser
+    cur_opts = _known_option_map(cur_p)
+    cur_pos_actions = _positional_actions(cur_p)
+    cur_pos_idx = 0
+    cur_pos_rem = 0
+    op_after_dd = False
+    op_in_rem = False
+    op_pending: argparse.Action | None = None
+    op_pending_name = ""
+    op_pending_needed = 0
+    op_pending_optional = False
+
+    for tok in tokens:
+        if op_in_rem or op_after_dd:
+            break
+        t = tok.text
+
+        if tok.is_dynamic:
+            if tok.is_opaque:
+                # Opaque expansion may supply remaining values for a pending option.
+                op_pending = None
+                op_pending_name = ""
+                op_pending_needed = 0
+                op_pending_optional = False
+                if cur_pos_idx < len(cur_pos_actions) and cur_pos_actions[cur_pos_idx].nargs == argparse.REMAINDER:
+                    op_in_rem = True
                 continue
-            if not a.startswith("-") or a == "-":
-                sub = _find_subparser(cur_p, a)
-                if sub is not None:
-                    cur_p = sub
-                    cur_opts = _known_option_map(cur_p)
-                    cur_pos_actions = _positional_actions(cur_p)
-                    cur_pos_idx = 0
-                    cur_pos_rem = 0
+
+            # Single dynamic token (e.g. "$VAR" or --opt="$VAR").
+            if op_pending is not None and (op_pending_needed > 0 or op_pending_optional):
+                if op_pending_needed > 0:
+                    op_pending_needed -= 1
+                    if op_pending_needed == 0 and not op_pending_optional:
+                        op_pending = None
+                        op_pending_name = ""
+                elif op_pending.nargs == "?":
+                    op_pending = None
+                    op_pending_name = ""
+                    op_pending_optional = False
+                continue
+
+            if t.startswith("--") and "=" in t:
+                opt_name = t.split("=", 1)[0]
+                if not SHELL_VAR_RE.search(opt_name) and not MAKE_VAR_RE.search(opt_name):
+                    act = _resolve_long_option(cur_p, cur_opts, opt_name)
+                    if act is not None:
+                        if not _action_takes_value(act):
+                            return f"argument {opt_name}: ignored explicit argument", dynamic_skipped
+                        if isinstance(act.nargs, int) and act.nargs > 1:
+                            return f"argument {opt_name}: expected {act.nargs} arguments", dynamic_skipped
+                    elif not uses_parse_known_args and not has_dynamic_options:
+                        return f"unrecognized option: {opt_name}", dynamic_skipped
+                continue
+
+            _, cur_pos_idx, cur_pos_rem, entered_rem = _consume_positional(
+                cur_pos_actions, cur_pos_idx, cur_pos_rem
+            )
+            if entered_rem:
+                op_in_rem = True
+            continue
+
+        # Literal token
+        if op_pending is not None:
+            if t == "--":
+                if op_pending_needed > 0:
+                    return _missing_arg_error(op_pending_name, op_pending), dynamic_skipped
+                op_pending = None
+                op_pending_name = ""
+                op_pending_optional = False
+                op_after_dd = True
+                continue
+            if t.startswith("-") and t != "-" and not _is_negative_number_arg(cur_p, t):
+                if op_pending_needed > 0:
+                    return _missing_arg_error(op_pending_name, op_pending), dynamic_skipped
+                op_pending = None
+                op_pending_name = ""
+                op_pending_optional = False
+                # Fall through to handle t as a flag
+            else:
+                val_err = _validate_action_value(cur_p, op_pending, t)
+                if val_err is not None:
+                    return val_err, dynamic_skipped
+                if op_pending_needed > 0:
+                    op_pending_needed -= 1
+                    if op_pending_needed == 0 and not op_pending_optional:
+                        op_pending = None
+                        op_pending_name = ""
+                elif op_pending.nargs == "?":
+                    op_pending = None
+                    op_pending_name = ""
+                    op_pending_optional = False
+                continue
+
+        if t == "--":
+            op_after_dd = True
+            continue
+
+        if not t.startswith("-") or t == "-" or _is_negative_number_arg(cur_p, t):
+            sub = _find_subparser(cur_p, t)
+            if sub is not None:
+                cur_p = sub
+                cur_opts = _known_option_map(cur_p)
+                cur_pos_actions = _positional_actions(cur_p)
+                cur_pos_idx = 0
+                cur_pos_rem = 0
+            else:
+                _, cur_pos_idx, cur_pos_rem, entered_rem = _consume_positional(
+                    cur_pos_actions, cur_pos_idx, cur_pos_rem
+                )
+                if entered_rem:
+                    op_in_rem = True
+            continue
+
+        if t.startswith("--"):
+            if "=" in t:
+                opt_key, explicit_val = t.split("=", 1)
+                has_explicit = True
+            else:
+                opt_key, explicit_val, has_explicit = t, None, False
+            act = _resolve_long_option(cur_p, cur_opts, opt_key)
+            if act is None:
+                if not uses_parse_known_args and not has_dynamic_options:
+                    return f"unrecognized option: {opt_key}", dynamic_skipped
+                continue
+            if has_explicit:
+                assert explicit_val is not None
+                if not _action_takes_value(act):
+                    return f"argument {opt_key}: ignored explicit argument '{explicit_val}'", dynamic_skipped
+                if isinstance(act.nargs, int) and act.nargs > 1:
+                    return f"argument {opt_key}: expected {act.nargs} arguments", dynamic_skipped
+                val_err = _validate_action_value(cur_p, act, explicit_val)
+                if val_err is not None:
+                    return val_err, dynamic_skipped
+                continue
+            op_pending, op_pending_name, op_pending_needed, op_pending_optional, entered_rem = (
+                _start_pending_option(act, opt_key)
+            )
+            if entered_rem:
+                op_in_rem = True
+            continue
+
+        # Short option(s): -x, -j4, -vq, -vj4
+        if len(t) == 2:
+            act = cur_opts.get(t)
+            if act is None:
+                if not uses_parse_known_args and not has_dynamic_options:
+                    return f"unrecognized option: {t}", dynamic_skipped
+                continue
+            op_pending, op_pending_name, op_pending_needed, op_pending_optional, entered_rem = (
+                _start_pending_option(act, t)
+            )
+            if entered_rem:
+                op_in_rem = True
+            continue
+
+        for idx in range(1, len(t)):
+            ch_opt = f"-{t[idx]}"
+            act = cur_opts.get(ch_opt)
+            if act is None:
+                if not uses_parse_known_args and not has_dynamic_options:
+                    return f"unrecognized option: {t}", dynamic_skipped
+                break
+            if _action_takes_value(act):
+                rest = t[idx + 1:]
+                if rest:
+                    if isinstance(act.nargs, int) and act.nargs > 1:
+                        return f"argument {ch_opt}: expected {act.nargs} arguments", dynamic_skipped
+                    val_err = _validate_action_value(cur_p, act, rest)
+                    if val_err is not None:
+                        return val_err, dynamic_skipped
                 else:
-                    _, cur_pos_idx, cur_pos_rem, entered_rem = _consume_positional(
-                        cur_pos_actions, cur_pos_idx, cur_pos_rem
+                    op_pending, op_pending_name, op_pending_needed, op_pending_optional, entered_rem = (
+                        _start_pending_option(act, ch_opt)
                     )
                     if entered_rem:
-                        rem_flag = True
-                continue
-            opt_key = a.split("=", 1)[0] if a.startswith("--") and "=" in a else a
-            if opt_key in cur_opts:
-                act = cur_opts[opt_key]
-                if "=" not in a and _action_takes_value(act):
-                    if act.nargs is None:
-                        skip_vals = 1
-                    elif isinstance(act.nargs, int):
-                        skip_vals = act.nargs
-                    elif act.nargs == argparse.REMAINDER:
-                        rem_flag = True
-                continue
-            # Check prefix abbreviation or short-flag cluster (e.g. -j4, -vq)
-            if opt_key.startswith("--"):
-                matches = [k for k in cur_opts if k.startswith(opt_key)]
-                if len(matches) == 1 and cur_p.allow_abbrev:
-                    continue
-                return f"unrecognized option: {opt_key}", dynamic_skipped
-            if opt_key.startswith("-") and len(opt_key) > 2:
-                # Could be -j4 (short opt taking value) or -vq (clustered bool flags)
-                first = opt_key[:2]
-                if first in cur_opts:
-                    if _action_takes_value(cur_opts[first]):
-                        continue
-                    if all(f"-{ch}" in cur_opts for ch in opt_key[1:]):
-                        continue
-            return f"unrecognized option: {opt_key}", dynamic_skipped
+                        op_in_rem = True
+                break
+
+    if op_pending is not None and op_pending_needed > 0:
+        return _missing_arg_error(op_pending_name, op_pending), dynamic_skipped
 
     return None, dynamic_skipped
 
