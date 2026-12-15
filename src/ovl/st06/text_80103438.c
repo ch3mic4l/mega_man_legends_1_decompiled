@@ -23,6 +23,8 @@ void Hud_rows_clear(void);
  * PLW_U8 keeps these accesses relative to +0x09. A PL_WORK pointer changes the generated addressing
  * (docs/hard/hard-m7-hardhand5.md, S5). */
 void St06_step_intro(StgRec *rec) {
+    /* The row handler's word at +0x0C counts up to 32 here. */
+    StgHdlRec *handler = (StgHdlRec *)rec;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     switch (rec->f04) {
     case 0:
@@ -44,26 +46,26 @@ void St06_step_intro(StgRec *rec) {
         if (Cd_is_reading()) {
             rec->state |= 1;
             Hud_rows_clear();
-            *(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ = 0;
+            handler->countdown = 0;
             rec->f04++;
         }
         break;
     case 3:
-        *(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ += 1;
-        if (*(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ == 0x20) {
+        handler->countdown += 1u;
+        if (handler->countdown == 0x20) {
             rec->f04++;
             ((PL_WORK *)D_800B51B0)->f00 ^= 2;
             Scene_spawn_record(D_8012391C);
         }
         break;
     case 4:
-        if (rec->f08 == 0xFF) {
+        if (handler->f08 == 0xFF) {
             rec->f04++;
         } else if (Scene_check_skip_request() && rec->state == 1 && !Fade_timer && !D_80098788) {
             Fade_start_task(10);
             rec->f04++;
         } else {
-            Stg_run_row_handler((StgHdlRec *)rec);
+            Stg_run_row_handler(handler);
             Camera_step_scene_script();
             Scene_step_script_record();
         }
