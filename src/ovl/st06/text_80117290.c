@@ -2167,7 +2167,7 @@ void Stg_homing_shot_init(StgRec *r) {
     *(u32 *)((u8 *)r + 0xBC) = 0; /* PS1-layout */
     r->fC0 = 0;
     r->fC4 = 0;
-    ((StgHitC4 *)((u8 *)r + 0xC4))->f4.w = 0; /* PS1-layout: the hit mask word (StgRec 0xC8) */
+    *(u32 *)((u8 *)r + 0xC8) = 0; /* PS1-layout */
     r->f00 |= 6;
     r->f78 = PS1_A(St06_homing_shot_collision_bounds) + r->f03 * 0x2C;
     sv.vx = 0;
