@@ -32,6 +32,15 @@ import submit as mjs_submit
 import functest_par as fp
 
 BIN_RE = re.compile(r'^pc_functest-(plain|san)-([0-9a-f]{64})$')
+# m7-shrinkbin1: what a portable batch is SENT: the binary without its debug sections, xz-compressed, content-named by the
+# sha256 of the sent bytes (MJS caches a `<prefix>-<sha256>` file once per name: README "Input files"). The unstripped
+# binary and its debug file stay in the home staging folder; the unpack record goes on the command line.
+SENT_RE = re.compile(r'^pc_functest-(plain|san)-xz-([0-9a-f]{64})$')
+# a stack frame in the stripped binary as a sanitizer prints it without line info: `(MODULE+0xOFFSET)`
+FRAME_RE = re.compile(r'\((?P<module>[^()\s]*?(?P<name>pc_functest-(?:plain|san)-[0-9a-f]{64}))\+0x(?P<off>[0-9a-f]+)\)')
+# the local binutils the shrink and the home symbolization run (objcopy, readelf, addr2line): bound once so a test that
+# stands in for `mjs map` by patching subprocess.run never receives them as submissions (m7-shrinkbin1 r2)
+run_tool = subprocess.run
 RUNS = Path('/mjs/runs/mml-functest')
 # A --code-portable build job writes into its own folder; MJS copies that folder back to JOBS/<id>/work/ (the skill's
 # `--portable`: "what it writes there comes back to /mjs/jobs/<id>/work/").
@@ -174,7 +183,121 @@ def prepared_names(binary, rev, *, san=False):
     return names
 
 
-def stage_binary(binary, rev, *, san, directory=None):
+def shrink_record_path(staged):
+    return staged.with_name(staged.name + '.shrink.json')
+
+
+def debug_path(staged):
+    return staged.with_name(staged.name + '.debug')
+
+
+def elf_build_id(path):
+    p = run_tool(['readelf', '-n', str(path)], capture_output=True, text=True, timeout=60)
+    found = re.search(r'Build ID: ([0-9a-f]+)', p.stdout)
+    return found[1] if p.returncode == 0 and found else None
+
+
+def shrink_staged(staged):
+    """m7-shrinkbin1: split STAGED (`pc_functest-KIND-SHA`, the verified unstripped copy) into a home-only debug file
+    (`objcopy --only-keep-debug`, `STAGED.debug`) and the input that is sent: the binary without debug sections (with a
+    gnu-debuglink to that file; the build id stays), xz-compressed with the stdlib (`lzma`, preset 9; the workers' Python 3.12
+    and the image have no `compression.zstd`), named `pc_functest-KIND-xz-<sha256 of the sent bytes>`. A small sidecar
+    (`STAGED.shrink.json`) records the original binary's sha256, its build id, the stripped binary's sha256 (checked by the
+    worker after it unpacks) and the sizes. Deterministic: the same binary gives the same sent name. Returns the record."""
+    import lzma
+    import time
+    match = BIN_RE.fullmatch(staged.name)
+    if not match:
+        raise ValueError('invalid staged binary name')
+    started = time.process_time() + sum(os.times()[2:4])
+    debug, stripped = debug_path(staged), staged.with_name(staged.name + '.stripped')
+    try:
+        for args in (['objcopy', '--only-keep-debug', str(staged), str(debug)],
+                     ['objcopy', '--strip-debug', '--add-gnu-debuglink=' + str(debug), str(staged), str(stripped)]):
+            p = run_tool(args, capture_output=True, text=True, timeout=600)
+            if p.returncode:
+                raise ValueError(f'{args[0]} {args[1]} failed: {p.stderr.strip()[-300:]}')
+        data = stripped.read_bytes()
+    finally:
+        stripped.unlink(missing_ok=True)
+    packed = lzma.compress(data, format=lzma.FORMAT_XZ, check=lzma.CHECK_CRC64, preset=9)
+    sent_sha = hashlib.sha256(packed).hexdigest()
+    sent = staged.with_name(f'pc_functest-{match[1]}-xz-{sent_sha}')
+    sent.write_bytes(packed)
+    sent.chmod(0o644)
+    if lzma.decompress(sent.read_bytes()) != data:
+        raise ValueError('compressed binary does not unpack to the stripped binary')
+    record = dict(version=1, codec='xz', binary=staged.name, binary_sha256=match[2], build_id=elf_build_id(staged),
+                  binary_bytes=staged.stat().st_size, stripped_sha256=hashlib.sha256(data).hexdigest(),
+                  stripped_bytes=len(data), sent=sent.name, sent_sha256=sent_sha, sent_bytes=len(packed),
+                  debug=debug.name, debug_bytes=debug.stat().st_size)
+    shrink_record_path(staged).write_text(json.dumps(record, sort_keys=True) + '\n')
+    cpu = time.process_time() + sum(os.times()[2:4]) - started
+    mib = lambda n: f'{n / 2**20:.1f} MiB'
+    print(f"functest_mjs: shrink {match[1]} binary {mib(record['binary_bytes'])} -> stripped {mib(len(data))} -> xz "
+          f"{mib(len(packed))} sent as {sent.name} (build id {record['build_id']}; debug {mib(record['debug_bytes'])} kept "
+          f"home; {cpu:.1f} s host CPU)", flush=True)
+    return record
+
+
+def sent_input(staged):
+    """(path to send, unpack record or None): the shrunk input when stage_binary made one, else STAGED itself (the old,
+    uncompressed form: `--send-raw`, or a shrink that failed with its MJS GAP line)."""
+    path = shrink_record_path(staged)
+    if not path.is_file():
+        return staged, None
+    record = json.loads(path.read_text())
+    sent = staged.with_name(str(record.get('sent')))
+    match = SENT_RE.fullmatch(sent.name)
+    if (not match or record.get('binary_sha256') != BIN_RE.fullmatch(staged.name)[2] or record.get('codec') != 'xz'
+            or match[2] != record.get('sent_sha256') or build_rev.sha256_file(sent) != match[2]):
+        raise ValueError('shrunk binary differs from its record: ' + sent.name)
+    return sent, {k: record[k] for k in ('codec', 'binary_sha256', 'stripped_sha256', 'build_id')}
+
+
+def symbolize(text, directory):
+    """Home symbolization of a failing batch's log (m7-shrinkbin1): a frame of the stripped binary printed as
+    `(…/pc_functest-KIND-SHA+0xOFF)` gets `file:line` from the debug file kept in the staging DIRECTORY (addr2line; inlined
+    callers named after it). Frames already carrying file:line, other modules and a missing debug file stay as they are."""
+    if not text or directory is None:
+        return text
+    wanted = {}
+    for m in FRAME_RE.finditer(text):
+        debug = Path(directory) / (m['name'] + '.debug')
+        if debug.is_file() and not debug.is_symlink():
+            wanted.setdefault(m['name'], (debug, set()))[1].add(int(m['off'], 16))
+    places = {}
+    for name, (debug, offsets) in wanted.items():
+        offsets = sorted(offsets)
+        try:
+            p = run_tool(['addr2line', '-e', str(debug), '-f', '-i', '-a', *(hex(o) for o in offsets)],
+                               capture_output=True, text=True, timeout=120, check=True)
+        except (OSError, subprocess.SubprocessError) as error:
+            print(f'functest_mjs: symbolize: addr2line failed on {debug.name}: {error}', flush=True)
+            continue
+        chain, address = {}, None
+        for line in p.stdout.splitlines():
+            if re.fullmatch(r'0x[0-9a-f]+', line):
+                address = int(line, 16)
+                chain[address] = []
+            elif address is not None:
+                chain[address].append(line)
+        for address, lines in chain.items():
+            pairs = [(lines[i], lines[i + 1]) for i in range(0, len(lines) - 1, 2) if not lines[i + 1].startswith('??')]
+            if pairs:
+                place = pairs[0][1].split(' (discriminator')[0]
+                place += ''.join(f' inlined into {f} at {loc.split(" (discriminator")[0]}' for f, loc in pairs[1:])
+                places[(name, address)] = place
+    if not places:
+        return text
+    return FRAME_RE.sub(lambda m: (places[(m['name'], int(m['off'], 16))] + ' ' + m[0]
+                                   if (m['name'], int(m['off'], 16)) in places else m[0]), text)
+
+
+def stage_binary(binary, rev, *, san, directory=None, shrink=False):
+    """Copy the verified binary into a fresh staging folder (`pc_functest-KIND-SHA`). SHRINK (functest_farm.py's default):
+    also make the stripped, compressed input and the home debug file (shrink_staged); a shrink that fails prints an MJS GAP
+    line and the uncompressed binary is sent as before."""
     mjs_host.require_caller('tools/pc/functest_farm.py')
     digest = binary_digest(binary, rev)
     if digest is None:
@@ -198,10 +321,18 @@ def stage_binary(binary, rev, *, san, directory=None):
     source = Path(binary).parent
     if source.parent == RUNS and re.fullmatch(r'build-[0-9a-f]{24}', source.name):
         remove_copy(source)
+    if shrink:
+        try:
+            shrink_staged(staged)
+        except (OSError, ValueError, subprocess.SubprocessError) as error:
+            for leftover in staged.parent.iterdir():
+                if leftover != staged:
+                    leftover.unlink()
+            print(f'MJS GAP: functest binary shrink failed ({error}); sending the unstripped binary', flush=True)
     return staged
 
 
-def portable_worker(payload, filename):
+def portable_worker(payload, filename, unpack=None):
     # Self-contained function: portable_command embeds it after the runner's
     # source modules. No repository, image tools or shared paths are consulted.
     import base64
@@ -214,14 +345,45 @@ def portable_worker(payload, filename):
     import sys
     import functest_par as fp
     try:
-        match = re.fullmatch(r'pc_functest-(plain|san)-([0-9a-f]{64})', filename)
+        # pc_functest-KIND-SHA (the unstripped binary: old form, --send-raw) or pc_functest-KIND-xz-SHA (m7-shrinkbin1: stripped,
+        # xz; SHA is that of the sent bytes, UNPACK names the stripped binary's sha256)
+        match = re.fullmatch(r'pc_functest-(plain|san)-(xz-)?([0-9a-f]{64})', filename)
         # Image jobs receive inputs outside their cwd; native portable jobs
         # keep the historical cwd fallback.
         binary = Path(os.environ.get('MJS_INPUTS', '.')) / filename
         if not match or binary.is_symlink() or not binary.is_file():
             raise ValueError('invalid portable binary name')
-        if hashlib.sha256(binary.read_bytes()).hexdigest() != match[2]:
+        sent = binary.read_bytes()
+        if hashlib.sha256(sent).hexdigest() != match[3]:
             raise ValueError('portable binary hash mismatch')
+        built, build_id = match[3], None
+        if match[2]:
+            if unpack is None:
+                raise ValueError('compressed portable binary without its unpack record')
+            record = json.loads(base64.urlsafe_b64decode(unpack))
+            if (not isinstance(record, dict) or record.get('codec') != 'xz'
+                    or not all(re.fullmatch(r'[0-9a-f]{64}', str(record.get(k)))
+                               for k in ('binary_sha256', 'stripped_sha256'))):
+                raise ValueError('invalid unpack record')
+            try:
+                import lzma
+            except ImportError:
+                raise ValueError('MJS GAP: this worker Python has no lzma module to unpack the xz binary') from None
+            try:
+                data = lzma.decompress(sent, format=lzma.FORMAT_XZ)
+            except lzma.LZMAError as error:
+                raise ValueError('portable binary does not unpack: ' + str(error)) from None
+            if hashlib.sha256(data).hexdigest() != record['stripped_sha256']:
+                raise ValueError('unpacked binary hash mismatch')
+            built, build_id = record['binary_sha256'], record.get('build_id')
+            # MJS's scratch folder (never copied back; the bootstrap's MML_TMPDIR), else the job folder
+            folder = Path(os.environ.get('MML_TMPDIR') or '.') / 'unpacked'
+            folder.mkdir(parents=True, exist_ok=True)
+            binary = folder / f'pc_functest-{match[1]}-{built}'
+            binary.write_bytes(data)
+            del sent, data
+        elif unpack is not None:
+            raise ValueError('unpack record for an uncompressed portable binary')
         spec = json.loads(base64.urlsafe_b64decode(payload))
         names = spec['names']
         if (not names or any(not re.fullmatch(r'[A-Za-z0-9_]{1,80}', n) for n in names)
@@ -239,7 +401,8 @@ def portable_worker(payload, filename):
             raise ValueError('portable concurrency exceeds memory budget')
         binary.chmod(0o755)
         print(f'functest-portable: python={platform.python_version()} libc={platform.libc_ver()} '
-              f'node={os.environ.get("MJS_NODE", "?")} sha256={match[2]}', flush=True)
+              f'node={os.environ.get("MJS_NODE", "?")} sha256={built} build_id={build_id} '
+              f'sent={"xz" if match[2] else "raw"}:{match[3]}', flush=True)
         # ASan reserves terabytes of virtual address space; never RLIMIT_AS it.
         mem = 0 if spec['san'] else int(mem_gb * (1 << 30))
         with fp.Supervisor() as sup:
@@ -251,15 +414,17 @@ def portable_worker(payload, filename):
                                 fail_on=fail_on)
         print(line or 'pc-functest: interrupted', flush=True)
         print('mjs-ft-batch: ' + json.dumps(dict(names=names, code=code, summary=line,
-              node=os.environ.get('MJS_NODE', '?'), cpus=jobs)), flush=True)
+              node=os.environ.get('MJS_NODE', '?'), cpus=jobs, sha256=built, build_id=build_id)), flush=True)
         return code
     except (OSError, ValueError, KeyError, TypeError) as error:
         print('functest-portable: NO VERDICT: ' + str(error), file=sys.stderr)
         return 2
 
 
-def portable_command(staged):
-    if not BIN_RE.fullmatch(staged.name):
+def portable_command(staged, unpack=None):
+    """The batch command for the sent input STAGED; UNPACK (sent_input's record) for a shrunk one, base64 on the command
+    line (no `{}` for mjs map to substitute)."""
+    if not (SENT_RE if unpack is not None else BIN_RE).fullmatch(staged.name):
         raise ValueError('invalid staged binary name')
     sources = [(name, path, (ROOT / path).read_text()) for name, path in MODULES]
     packed = base64.b64encode(zlib.compress(json.dumps(sources).encode())).decode()
@@ -287,8 +452,9 @@ for name,path,source in json.loads(zlib.decompress(base64.b64decode(PACKED))):
     sys.modules[name] = module
     exec(compile(source, module.__file__, 'exec'), module.__dict__)
 '''.replace('PACKED', repr(packed))
-    command = bootstrap + inspect.getsource(portable_worker) + '\nsys.exit(portable_worker(sys.argv[1], sys.argv[2]))\n'
-    return ['python3', '-c', command, '{}', staged.name]
+    command = bootstrap + inspect.getsource(portable_worker) + '\nsys.exit(portable_worker(*sys.argv[1:4]))\n'
+    extra = [] if unpack is None else [base64.urlsafe_b64encode(json.dumps(unpack, sort_keys=True).encode()).decode()]
+    return ['python3', '-c', command, '{}', staged.name, *extra]
 
 
 def rerun_option(rerun_failed, key):
@@ -317,9 +483,10 @@ def submit_portable(rev, staged, items, *, cpus, timeout, key, rerun_failed=Fals
                 raise ValueError('sanitizer image inputs differ at revision: ' + path)
         image = ['--image', mjs_run.image_tag()]
     route = image if image else ['--portable']
+    sent, unpack = sent_input(staged)    # only the shrunk input leaves home when there is one (m7-shrinkbin1)
     args = ['mjs', 'map', *route, *tip_policy.priority_args(priority), '-d', '-c', str(cpus), '-m', '6G',
-            '-t', str(timeout), '--key', key, *rerun, '-n', 'mml-functest', '--input', str(staged), '--',
-            *portable_command(staged), ':::', *items]
+            '-t', str(timeout), '--key', key, *rerun, '-n', 'mml-functest', '--input', str(sent), '--',
+            *portable_command(sent, unpack), ':::', *items]
     args = mjs_priority.with_default(args)      # a direct `mjs map`: MML's default priority unless set (m7-mjsdefprio1)
     p = subprocess.run(args, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
     for line in p.stdout.splitlines():
