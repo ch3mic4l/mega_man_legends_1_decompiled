@@ -59,4 +59,4 @@ registers. The brief says to keep the call interface, so this task does not chan
 | 6 | 4-arg call + macro tail: pointer form, typed `StgMove` forms | 6 / 32-34 lines | 261215-095706-b9b642 |
 | 7 | real body (9f5c0ea286): `D_800BC740[]`, 4-arg call | 372 B; make check FAIL at the EXE; reverted 931f627a8e | gate 261215-095812-9430f8, ELF 261215-102044-595f66 |
 | 8 | tail: reload, `target_z_offset` local, inline local, 2-arg | 6 / 7 / 7 lines / MATCH | 261215-104041-d514b4 |
-| 9 | permuter, seed = attempt 7 with the `target_z_offset` local (4-arg) | see report | prep 261215-104509-8bbcb8 |
+| 9 | permuter, seed = attempt 7 with the `target_z_offset` local (4-arg) | no gain: 285 after 45,747 iterations | prep 261215-104509-8bbcb8, search 261215-105456-8f8853 |
