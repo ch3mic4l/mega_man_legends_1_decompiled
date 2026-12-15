@@ -1993,9 +1993,10 @@ void Stg_start_sequence_d(StgRec *rec, s32 sequence_index) {
     Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, St02_sequence_d_cursor), 0x33, 0x37, 5));
 }
 
-/* Scene trigger tick advances the C/D effect sequences with duration backsteps and starts each
- * next effect.
- */
+/* Stg_step_sequence_triggers_cd tests both lists, then ticks C followed by D here.
+ * A zero cursor reads low RAM. A nonpositive duration clears the count and moves
+ * the cursor back once by that many entries. When the signed tick count reaches
+ * the duration, advance and use the next ID to update the effect on rec->f88. */
 /* FAKEMATCH(F1, edited body): separate address and reset loops keep each backstep shift in the branch delay slot (2026-11-18). */
 void Stg_step_sequences_cd(StgRec *rec) {
     StgSeqEnt *entry;
