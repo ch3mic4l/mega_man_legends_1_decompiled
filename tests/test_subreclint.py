@@ -1098,3 +1098,142 @@ def test_ps1p_local_assigned_near_misses_stay_unproven(tmp_path, body):
     out = _handler_lines(run(repo, base, tip, P_OBJ))
     assert len(out) == 1 and ("unproven: 1 proven reading function(s) (rb)" in out[0]
                               or "M33: 1 reading function(s) (rb)" in out[0]), out  # ra is never a proven reader
+
+
+# --- m7-subreclint5 (retro 2026-12-13 #3): the subrec keep-rules: renamed locals, changed strides, file-local twins of shared types ----
+WALK_BYTE = "    quad = (Rec *)((u8 *)quad + 0xC); /* PS1-layout */\n"
+WALK_TYPED = "    quad = quad + 1;\n"
+FX_BASE = "    u8 *slot_bytes;\n    slot_bytes = (u8 *)r;\n    h(slot_bytes);\n"
+
+
+def _keep_repo(tmp_path, base_body, tip_body, fn="void walk(Rec *quad, s32 n) {\n    while (n--) {\n        h(quad);\n", end="    }\n}\n",
+               extra="", header=HDR):
+    repo = tmp_path / "k"
+    repo.mkdir(parents=True)
+    git(repo, "init", "-q", "-b", "master")
+    git(repo, "config", "user.email", "t@example.invalid")
+    git(repo, "config", "user.name", "t")
+    base = commit(repo, {"include/rec.h": header, "src/ovl/zz/a.c": '#include "rec.h"\n' + fn + base_body + end}, "base")
+    tip = commit(repo, {"src/ovl/zz/a.c": '#include "rec.h"\n' + fn + tip_body + end + extra}, "tip")
+    return repo, base, tip
+
+
+def _keep(tmp_path, *a, **k):
+    repo, base, tip = _keep_repo(tmp_path, *a, **k)
+    out, notes = [], []
+    subreclint.range_findings(subreclint.Git(str(repo)), base, tip, FakeObjects({}), out, notes)
+    return out, notes
+
+
+def test_keep_renamed_parameter_is_a_finding(tmp_path):
+    out = findings(*repo_with(tmp_path, {"src/ovl/zz/a.c": TIP_C.replace("rd1(Rec *r) {\n    g(r->cnt)", "rd1(Rec *rec) {\n    g(rec->cnt)")}),
+                   {"rd1": [("lh", 2)], "rd2": [("lhu", 4)], "rd3": [("lw", 8)]})
+    assert out == ["src/ovl/zz/a.c:2 rec +? - rename: parameter 1 of rd1 is `r` at BASE and `rec` at TIP: keep the existing name"]
+
+
+def test_keep_retyped_parameter_with_its_name_is_no_rename(tmp_path):
+    out = findings(*repo_with(tmp_path, {"src/ovl/zz/a.c": TIP_C}), {"rd1": [("lh", 2)], "rd2": [("lhu", 4)], "rd3": [("lw", 8)]})
+    assert not [x for x in out if " rename: " in x]
+
+
+def test_keep_renamed_local_is_a_finding(tmp_path):
+    # subrec209: `u8 *slot_bytes` became `EffectRec *rec` with all its uses
+    out, _ = _keep(tmp_path, FX_BASE, "    Rec *rec;\n    rec = r;\n    h(rec);\n", fn="void fx(Rec *r) {\n", end="}\n")
+    assert out == ["src/ovl/zz/a.c:3 rec +? - rename: local 1 of fx is `slot_bytes` at BASE and `rec` at TIP: keep the existing name"]
+
+
+@pytest.mark.parametrize("tip_body", [
+    FX_BASE.replace("    h(slot_bytes);\n", "    h(slot_bytes);\n    {\n        Rec *rec = r;\n        h(rec);\n    }\n"),  # a new local beside
+    "    Rec *slot_bytes;\n    slot_bytes = r;\n    h(slot_bytes);\n",                                                  # retyped, name kept
+    "    s32 n;\n    n = 0;\n    h(n);\n",                                                                                # pointer -> scalar slot
+])
+def test_keep_new_or_retyped_local_is_no_rename(tmp_path, tip_body):
+    out, _ = _keep(tmp_path, FX_BASE, tip_body, fn="void fx(Rec *r) {\n", end="}\n")
+    assert not [x for x in out if " rename: " in x]
+
+
+def test_keep_byte_stride_to_element_step_is_a_finding(tmp_path):
+    # subrec227: `PS1_A((u8 *)quad + 0x28)` became `PS1_A(quad + 1)` (MapQuad 0x28 bytes): same bytes, another form
+    out, _ = _keep(tmp_path, WALK_BYTE, WALK_TYPED)
+    assert out == ["src/ovl/zz/a.c:5 quad +0xc - stride: `(u8 *)quad + 0xC` (byte offset) became `quad + 1` (element step) in walk: a "
+                   "pointer stride is not a field, keep its form (or tag the line `stride-allowed` where the brief allows it)"]
+
+
+def test_keep_element_step_to_byte_stride_is_a_finding(tmp_path):
+    out, _ = _keep(tmp_path, WALK_TYPED, WALK_BYTE)
+    assert len(out) == 1 and " stride: `quad + 1` (element step) became `(u8 *)quad + 0xC` (byte offset)" in out[0]
+
+
+def test_keep_walking_byte_pointer_retyped_to_increment_is_a_finding(tmp_path):
+    loop = "    while (n--) {\n        h(p);\n"
+    out, _ = _keep(tmp_path, "    u8 *p = (u8 *)quad;\n" + loop + "        p += 0xC;\n", "    u8 *p = (u8 *)quad;\n" + loop + "        p++;\n",
+                   fn="void walk(Rec *quad, s32 n) {\n")
+    assert out == []                     # `p` stays `u8 *`: `p++` is one byte, both are byte offsets (the step changed, not the form)
+    out, _ = _keep(tmp_path / "x", "    u8 *p = (u8 *)quad;\n" + loop + "        p += 0xC;\n", "    Rec *p = quad;\n" + loop + "        p++;\n",
+                   fn="void walk(Rec *quad, s32 n) {\n")
+    assert len(out) == 1 and " stride: `p += 0xC` (byte offset) became `p++` (element step)" in out[0]
+
+
+@pytest.mark.parametrize("base_body,tip_body", [
+    (WALK_BYTE, WALK_TYPED.replace("\n", " /* stride-allowed */\n")),                        # the brief-allowed tag
+    (WALK_BYTE, WALK_BYTE.replace(" /* PS1-layout */", " h(0); /* PS1-layout */")),            # same bytes, same form, line changed
+    (WALK_TYPED, WALK_TYPED.replace("\n", " h(0);\n")),
+    ("        g(*(s16 *)((u8 *)quad + 0x2)); /* PS1-layout */\n", "        g(quad->cnt);\n"),  # a raw field view is no stride
+    ("        n = n + 1;\n", "        n = n + 2;\n"),                                            # arithmetic on a scalar
+])
+def test_keep_stride_accept_cases(tmp_path, base_body, tip_body):
+    out, _ = _keep(tmp_path, base_body, tip_body)
+    assert not [x for x in out if " stride: " in x]
+
+
+TWIN = "typedef struct {\n    u8 a;\n    u8 b;\n    s16 c;\n    u16 d;\n    s16 pad6;\n    s32 e;\n} LocRec;\n"
+
+
+def test_keep_file_local_twin_of_a_shared_type_is_a_note(tmp_path):
+    out, notes = _keep(tmp_path, WALK_BYTE, WALK_BYTE, extra=TWIN)
+    assert notes == ["src/ovl/zz/a.c:8 LocRec +0x0 - note: a new file-local type with the member offsets and widths of the shared type Rec "
+                     "(include/rec.h): use the shared type where it fits"]
+    assert not [x for x in out if "note" in x]           # a note is no finding
+
+
+@pytest.mark.parametrize("twin", [
+    TWIN.replace("    s32 e;\n", "    s16 e;\n    s16 pad_e;\n"),       # a differing width at +8
+    TWIN.replace("    u8 b;\n    s16 c;\n", "    u8 b;\n    u8 c;\n    u8 c2;\n"),  # a differing offset/width at +2
+])
+def test_keep_file_local_type_that_differs_is_no_note(tmp_path, twin):
+    _, notes = _keep(tmp_path, WALK_BYTE, WALK_BYTE, extra=twin)
+    assert notes == []
+
+
+def test_keep_cli_prints_notes_before_findings_and_reportlint_reads_them(tmp_path, monkeypatch, capsys):
+    import reportlint
+    repo, base, tip = _keep_repo(tmp_path, WALK_BYTE, WALK_TYPED, extra=TWIN)
+    monkeypatch.setattr(subreclint, "Objects", lambda d: FakeObjects({}))
+    rc = subreclint.main(["--range", f"{base}..{tip}", "--root", str(repo)])
+    lines = capsys.readouterr().out.strip().split("\n")
+    assert rc == 1 and " note: " in lines[0] and lines[-1] == f"subreclint: {len(lines) - 2} finding(s)"
+    assert not reportlint.SUBREC_FINDING_RE.fullmatch(lines[0])
+    assert all(reportlint.SUBREC_FINDING_RE.fullmatch(x) for x in lines[1:-1])
+    assert [x for x in lines[1:-1] if " stride: " in x]
+
+
+def test_keep_mixed_strides_on_edited_line(tmp_path):
+    both = "    h((u8 *)quad + 12, quad + 1);\n"
+    out, _ = _keep(tmp_path, both, both.replace("h(", "g("))
+    assert not [x for x in out if " stride: " in x]
+
+
+def test_keep_stride_tag_requires_exact_word(tmp_path):
+    out, _ = _keep(tmp_path, WALK_BYTE, WALK_TYPED.rstrip() + " /* no-stride-allowed */\n")
+    assert len(out) == 1 and " stride: " in out[0]
+
+
+def test_keep_explicit_padding_width_matters(tmp_path):
+    _, notes = _keep(tmp_path, WALK_BYTE, WALK_BYTE, extra=TWIN.replace("s16 pad6", "u8 pad6"))
+    assert notes == []
+
+
+def test_keep_one_member_twin(tmp_path):
+    _, notes = _keep(tmp_path, WALK_BYTE, WALK_BYTE, extra="typedef struct { u32 value; } Single;\n",
+                     header=HDR + "typedef struct { s32 word; } Shared;\n")
+    assert len(notes) == 1 and "Shared (include/rec.h)" in notes[0]

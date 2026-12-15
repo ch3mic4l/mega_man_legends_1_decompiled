@@ -50,6 +50,19 @@ typed fields, and their reviews kept sending them back for the same two rules. T
                  `unproven`.
   unproven       An access the lint cannot map to an opcode (no load or store at its offset in the function, a base whose type it cannot
                  read, a non-constant index, a pointer member followed by `->`) is a finding, never a pass (retro 2026-12-07 #3).
+  rename         The subrec keep-rules (m7-subreclint5, retro 2026-12-13 #3; read from the text, no object): a parameter or local of a changed
+                 function whose declaration slot (the parameter's position, or a one-for-one replacement in the locals' declaration order)
+                 holds another name at TIP, the old name gone from the function, the new one absent from BASE's, both of the same
+                 pointer-ness (subrec209: `u8 *slot_bytes` -> `EffectRec *rec`). A new local beside the old ones, or a retype keeping the
+                 name, is no rename.
+  stride         A pointer stride whose form changed between a changed function's removed and added lines: a byte offset on a byte
+                 pointer (`(u8 *)quad + 0x28`, `p += 0x28` with `u8 *p`) became an element step on a typed pointer (`quad + 1`, `p++`,
+                 `(T *)q + 1`), or the reverse (subrec227), whatever the bytes; unless the TIP line carries the word `stride-allowed` (the
+                 tag a brief that allows the change names). A raw field view `*(T *)((u8 *)q + N)` is no stride, nor is arithmetic on a
+                 non-pointer; a stride of the same form is kept.
+  note           (no finding, exit unchanged) a new file-local typedef in a changed .c whose members have the
+                 offsets and widths of a shared type of `include/` (subrec188: St06SceneCue vs StgCueEnt); names the shared type.
+                 Printed before the findings (reportlint [X4] reads the N lines above the summary as the findings).
 
 Accepted forms (everything else is `unproven`; the self-test holds one negative control per form, `ACCEPTED` below):
   `v->a.b[K]` / `((T *)v)->a` with `v` a parameter or local of a record pointer type, K a literal; a view local initialised once from
@@ -1146,7 +1159,131 @@ def removed_added(base_text, tip_text):
     return rem, add
 
 
-def range_findings(git, base, tip, objects, out):
+# --- the subrec keep-rules (m7-subreclint5, retro 2026-12-13 #3): text checks, no object needed ---------------------------
+STRIDE_TAG = "stride-allowed"                            # a line carrying this word may change a stride's form (a brief allows it)
+BYTE_TYPES = {"u8", "s8", "char", "uint8", "sint8"}
+STRIDE = re.compile(r"(?:\(\s*(?:const\s+)?([A-Za-z_]\w*)\s*\*\s*\)\s*)?(?<![\w.>])([A-Za-z_]\w*)\s*(?:([+-])=?\s*(" + NUM
+                    + r")(?![\w.\[])|(\+\+|--))|(\+\+|--)\s*([A-Za-z_]\w*)(?![\w\[(.]|\s*->)")
+DEREF_VIEW = re.compile(r"\*\s*\(\s*(?:const\s+)?\w+\s*\*\s*\)\s*\(\s*$")
+
+
+def decl_order(text):
+    """([(name, type, stars)] of a function's parameters, [(name, type, stars)] of its locals), in declaration order."""
+    n = extentlint.normalize(text).n
+    brace = n.find("{")
+    head = n[:brace] if brace >= 0 else n
+    pm = re.search(r"\((.*)\)\s*$", head, re.S)
+    params, locs = [], []
+    for prm in extentlint.split_top(pm.group(1)) if pm else []:
+        d = extentlint.read_decl(prm)
+        if d:
+            params += [(nm, d[0], st) for nm, st, _, _ in d[1]]
+    for chunk in re.split(r"[;{}]", n[brace + 1:] if brace >= 0 else ""):
+        d = extentlint.read_decl(chunk)
+        if d:
+            locs += [(nm, d[0], st) for nm, st, _, _ in d[1]]
+    return params, locs
+
+
+def first_line(f, name):
+    rx = re.compile(r"(?<![\w.>])" + re.escape(name) + r"\b")
+    return next((f.first + i for i, ln in enumerate(f.lines) if rx.search(ln)), f.first)
+
+
+def renames(b, f):
+    """[(kind, position, BASE name, TIP name)]: a parameter or local of BASE's function whose declaration slot holds another name at TIP
+    (same position: the parameter index, or a one-for-one replacement in the locals' declaration order), the old name gone from the
+    TIP function, the new one absent from BASE's, both of the same pointer-ness. A new local added beside the old ones is no rename."""
+    bp, bl = decl_order(b.text)
+    tp, tl = decl_order(f.text)
+    bids = {d[0] for d in bp + bl}
+    tids = {d[0] for d in tp + tl}
+    pairs = [("parameter", k, x, y) for k, (x, y) in enumerate(zip(bp, tp)) if x[0] != y[0]]
+    sm = difflib.SequenceMatcher(None, [x[0] for x in bl], [y[0] for y in tl], autojunk=False)
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "replace":
+            pairs += [("local", i1 + k, x, y) for k, (x, y) in enumerate(zip(bl[i1:i2], tl[j1:j2]))]
+    return [(kind, k, x[0], y[0]) for kind, k, x, y in pairs
+            if x[0] not in tids and y[0] not in bids and bool(x[2]) == bool(y[2])]
+
+
+def stride_sites(f, line_idx, decls):
+    """{var: [(form, bytes, text)]} of the pointer-stride expressions of the function's lines `line_idx`: form "byte" for a byte offset on a
+    byte pointer (`(u8 *)q + 0x28`, `p += 0x28` with `u8 *p`), "typed" for an element step on a typed pointer (`q + 1`, `q++`, `(T *)q + 1`).
+    A raw field view `*(T *)((u8 *)q + N)` is no stride; neither is arithmetic on a variable that is not a pointer."""
+    out = {}
+    for i in line_idx:
+        if i >= len(f.lines):
+            continue
+        ln = f.lines[i]
+        for m in STRIDE.finditer(ln):
+            cast, var = m.group(1), m.group(2) or m.group(7)
+            if var in extentlint.KEYWORDS:
+                continue
+            if not cast and re.search(r"\)\s*$" if not m.group(4) else r"[*)]\s*$", ln[:m.start()]):
+                continue                                 # `*p + 1` (a value) or `(u32)p + 1` (an integer): no pointer step (`*p++` is one)
+            if cast and DEREF_VIEW.search(ln[:m.start()]):
+                continue                                 # `*(T *)((u8 *)q + N)`: a field view, not a stride
+            ty, stars = (cast, 1) if cast else decls.get(var, (None, 0))
+            if not stars or ty is None or ty == "void":
+                continue
+            step = (-1 if m.group(3) == "-" else 1) * num(m.group(4)) if m.group(4) else (-1 if "-" in (m.group(5) or m.group(6)) else 1)
+            if ty in BYTE_TYPES and stars == 1:
+                out.setdefault(var, []).append(("byte", step, m.group(0).strip()))
+            else:
+                size = SCALAR[ty][0] if ty in SCALAR else (f.db.t.get(ty) or {}).get("size") if stars == 1 else 4
+                out.setdefault(var, []).append(("typed", step * size if size else None, m.group(0).strip()))
+    return out
+
+
+def stride_changes(b, f, rem, add):
+    """[(TIP line index, var, bytes, BASE text, TIP text)]: a stride of `var` whose form changed between BASE's removed lines and TIP's added
+    lines (byte offset -> element step, or the reverse), unless the TIP line carries `STRIDE_TAG`. A stride of the same form and bytes is kept."""
+    bd = {n: (t, s) for n, t, s in sum(decl_order(b.text), [])}
+    td = {n: (t, s) for n, t, s in sum(decl_order(f.text), [])}
+    before = stride_sites(b, sorted(rem), bd)
+    raw = f.text.split("\n")
+    # Cancel retained forms first. A line can use both byte and element arithmetic on the same pointer.
+    unmatched = []
+    for i in sorted(add):
+        for var, sites in stride_sites(f, [i], td).items():
+            for form, nbytes, text in sites:
+                olds = before.get(var, [])
+                same = next((s for s in olds if s[0] == form), None)
+                if same:
+                    olds.remove(same)
+                else:
+                    unmatched.append((i, var, nbytes, text))
+    out = []
+    for i, var, nbytes, text in unmatched:
+        if before.get(var):
+            oform, oldbytes, oldtext = before[var].pop(0)
+            if not re.search(r"(?<![\w-])" + STRIDE_TAG + r"(?![\w-])", raw[i]):
+                out.append((i, var, nbytes if nbytes is not None else oldbytes, oldtext, text, oform))
+    return out
+
+
+def shared_twins(tname, tdb, header_types):
+    """Compare all declared members, including explicit padding and repeated union offsets."""
+    def sig(rec):
+        return sorted((moff, msz) for _, _, moff, msz in rec["members"].values())
+    rec = tdb.t.get(tname)
+    if rec is None or rec.get("bad"):
+        return []
+    mine = sig(rec)
+    if not mine:
+        return []
+    out = []
+    for hname, hpath in header_types.items():
+        hrec = tdb.t.get(hname)
+        if hname == tname or hrec is None or hrec.get("bad") or hname in getattr(tdb, "conflict", ()):
+            continue
+        if sig(hrec) == mine:
+            out.append((hname, hpath))
+    return out
+
+
+def range_findings(git, base, tip, objects, out, notes=None):
     changed = [p for p in git.run("diff", "--name-only", base, tip, "--").split("\n") if p]
     headers = {}
     for rev in (base, tip):
@@ -1200,6 +1337,15 @@ def range_findings(git, base, tip, objects, out):
         for name, f in tf.items():
             b = bf.get(name)
             rem, add = removed_added(strip(b.text) if b else "", strip(f.text))
+            if b and strip(b.text) != strip(f.text):          # the subrec keep-rules (m7-subreclint5)
+                for kind, k, oldn, newn in renames(b, f):
+                    emit(path, first_line(f, newn), newn, None, "-", "rename",
+                         f"{kind} {k + 1} of {name} is `{oldn}` at BASE and `{newn}` at TIP: keep the existing name")
+                for i, var, nbytes, otext, ntext, oform in stride_changes(b, f, rem, add):
+                    emit(path, f.first + i, var, abs(nbytes) if nbytes is not None else None, "-", "stride",
+                         f"`{otext}` ({'byte offset' if oform == 'byte' else 'element step'}) became `{ntext}` "
+                         f"({'element step' if oform == 'byte' else 'byte offset'}) in {name}: a pointer stride is not a field, keep its "
+                         f"form (or tag the line `{STRIDE_TAG}` where the brief allows it)")
             base_keys = {}
             if b:
                 for x in b.all_accesses():
@@ -1250,7 +1396,8 @@ def range_findings(git, base, tip, objects, out):
                 if r:
                     emit(path, x.line, x.path, x.off, r[0], "cast-sign", r[1])
 
-    # 2. [M33]: new fields need two distinct reading functions
+    # 2. [M33]: new fields need two distinct reading functions; a new file-local type that twins a shared one is a note (m7-subreclint5)
+    header_types = None
     for path in cfiles + hdrs:
         tip_text, base_text = git.show(tip, path), git.show(base, path) or ""
         if tip_text is None:
@@ -1259,6 +1406,15 @@ def range_findings(git, base, tip, objects, out):
         bdb = db_for(base, path, base_text if path.endswith(".c") else "")
         tblocks, bblocks = type_blocks(tip_text), type_blocks(base_text)
         removed = [t for t in bblocks if t not in tblocks]
+        if notes is not None and path.endswith(".c"):
+            if header_types is None:
+                header_types = {n: h for h, t in sorted(headers[tip].items()) for n in type_blocks(t)}
+            for tname in tblocks:
+                if tname in bblocks:
+                    continue
+                for hname, hpath in shared_twins(tname, tdb, header_types):
+                    notes.append(f"{path}:{tblocks[tname][0]} {tname} +0x0 - note: a new file-local type with the member offsets and "
+                                 f"widths of the shared type {hname} ({hpath}): use the shared type where it fits")
         for tname in tblocks:
             rec = tdb.t.get(tname)
             if rec is None or rec.get("bad"):
@@ -1298,6 +1454,8 @@ def range_findings(git, base, tip, objects, out):
                     emit(path, member_line(tip_text, tname, mname), f"{tname}.{mname}", moff, op, "M33",
                          f"{len(readers)} reading function(s) ({', '.join(reader_names(readers, every)) or 'none'}); two distinct readers needed")
     out.extend(dict.fromkeys(findings))
+    if notes is not None:
+        notes[:] = list(dict.fromkeys(notes))
 
 
 def reader_id(path, name):
@@ -1686,11 +1844,13 @@ def main(argv=None):
         if head != tip:
             raise ToolError(f"the checkout's HEAD {head[:10]} is not TIP {tip[:10]}: build TIP and run there (the object must be TIP's)")
         objects = Objects(a.build_dir or os.path.join(a.root, "build", "us"))
-        out = []
-        range_findings(git, base, tip, objects, out)
+        out, notes = [], []
+        range_findings(git, base, tip, objects, out, notes)
     except ToolError as e:
         print(f"subreclint: error: {e}", file=sys.stderr)
         return 2
+    for line in notes:                                   # notes first: reportlint [X4] reads the N lines above the summary as its findings
+        print(line)
     for line in out:
         print(line)
     print(f"subreclint: {len(out)} finding(s)")
