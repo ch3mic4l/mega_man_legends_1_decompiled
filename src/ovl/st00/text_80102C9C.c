@@ -852,14 +852,14 @@ void Stg_actor_spawn_shot(StgRec *rec) {
         if (*(s16 *)&rec->f32E == 0) { /* PS1-layout */
             PS1_P(u8, ((StgRecWords *)rec)->w374)[2] = 6; /* PS1-layout */
             PS1_P(u8, ((StgRecWords *)rec)->w374)[3] = 0; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, ((StgRecWords *)rec)->w374) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFC40000; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFC40000; /* PS1-layout */
             *(s32 *)(PS1_P(u8, ((StgRecWords *)rec)->w374) + 0x9C) = 0x20; /* PS1-layout */
             *(s32 *)(PS1_P(u8, ((StgRecWords *)rec)->w374) + 0xA0) = 0x10; /* PS1-layout */
             func_8001A050(0xB2, &rec->pos);
         } else {
             PS1_P(u8, ((StgRecWords *)rec)->w374)[2] = 9; /* PS1-layout */
             PS1_P(u8, ((StgRecWords *)rec)->w374)[3] = 3; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, ((StgRecWords *)rec)->w374) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFB00000; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFB00000; /* PS1-layout */
         }
         PS1_P(StgRec, grp->f4C)->f1C = rec->f1C;
         *(s32 *)&PS1_P(StgRec, grp->f4C)->f24 = *(s32 *)&rec->f24; /* PS1-layout */
