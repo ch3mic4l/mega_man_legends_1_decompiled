@@ -36,7 +36,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / 'tools/mjs'))
-import codesnap  # noqa: E402  (tools/mjs/codesnap.py: the code-only snapshot lookup run.py's guard uses)
 import farmfirst  # noqa: E402  (tools/mjs/farmfirst.py: the farm-first table run.py applies)
 
 FINDING_RE = re.compile(r'^\s*(?:#+\s*)?(\d+)\.\s+\**\s*\[(P[0-9])\]\**\s*class=(\w+)\**\s*(.*)$')
@@ -259,20 +258,14 @@ def mjs_state(job_id):
 
 
 def route(cmd, sha):
-    """(run.py route options, the reason) for an evidence check (m7-mjsfarmfirst1fix1; docs/mjs.md "Farm-first check"): a
-    command with a disc need (a tools/mjs/farmfirst.py row) uses private inputs; a disc-free one goes --code-portable when a code-only
-    snapshot resolves for SHA, else use private inputs. Never --home-reason:
-    that override is for a real disc need the table misses, never a caller's own scheme."""
+    """(run.py route options, the reason) for an evidence check: one --game-data job, which MJS may place on the farm (the job
+    finds the disc and tools on home or farm paths; m7-dualpath1, user 2026-12-13, docs/mjs.md "Data paths"). The code-prep
+    route (--code-portable) is optional and never chosen here (before m7-dualpath1 a disc-free check took it when a code-only
+    snapshot resolved: m7-mjsfarmfirst1fix1). Never --home-reason: that override is for a real disc need the table misses."""
     rows = farmfirst.classify(['bash', '-ec', cmd], ROOT)[0]
     if rows:
         return ['--game-data'], 'game-data: ' + '; '.join(f'{name} ({why})' for name, why in rows)
-    try:
-        found = codesnap.resolve(sha, ROOT)
-    except Exception as error:  # fail safe, as run.py's guard does: a lookup it cannot finish uses private inputs
-        return ['--game-data'], f'game-data: the code-only snapshot lookup failed ({type(error).__name__}: {error})'
-    if found is None:
-        return ['--game-data'], f'game-data: no code-only snapshot for {sha[:12]}'
-    return ['--code-portable'], f'code-portable: no disc need, {found[2]} snapshot {Path(found[0]).name}'
+    return ['--game-data'], f'game-data: plain route for {sha[:12]} (MJS may place it on the farm)'
 
 
 def submit(job, stem, dry_run):

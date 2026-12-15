@@ -250,6 +250,9 @@ def test_prepare_records_the_base_and_collect_and_submit_name_it(repo, tmp_path,
     assert "--base" not in portable_code.prep_command(key, c["l2"], [], SPLIT, "d" * 64, "split", ["ninja"])
 
 
+NINJA_WORKER = ["bash", "-c", "set -o pipefail\nninja"]
+
+
 def test_submission_adds_the_base_folder_as_an_input(tmp_path, monkeypatch):
     """run.py: the portable job gets the base folder as a fourth --input; the job argv is unchanged (commit-gate allowlist)."""
     R, B = "a" * 40, "b" * 40
@@ -266,7 +269,7 @@ def test_submission_adds_the_base_folder_as_an_input(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, "submodules", lambda *a: iter(()))
     monkeypatch.setattr(runner, "record_submission", lambda *a: None)
     monkeypatch.setattr(portable_code, "base_commit", lambda sha, root: B)
-    command = ["bash", "-c", "ninja"]
+    command = NINJA_WORKER
     key = portable_code.prep_key(R, [], command, snap, "d" * 64, runner.image_tag(), B)
     out = tmp_path / "prep-base" / key
     sums = b"0" * 64 + b"  manifest.json\n"
@@ -301,7 +304,8 @@ def test_submission_adds_the_base_folder_as_an_input(tmp_path, monkeypatch):
             return subprocess.CompletedProcess(args, 0)
         return subprocess.CompletedProcess(args, 0, stdout="261211-000000-abcdef\n")
     monkeypatch.setattr(runner.subprocess, "run", run)
-    assert runner.main([R, "--code-portable", "-d", "-c", "4", "-m", "8G", "-t", "1h", "--key", "k1", "--", *command]) == 0
+    assert runner.main([R, "--code-portable", "-d", "-c", "4", "-m", "8G", "-t", "1h", "--key", "k1", "--",
+                        "bash", "-c", "ninja"]) == 0
     prep, _wait, args = calls
     assert prep[prep.index("--base") + 1] == B and prep[prep.index("--key") + 1] == key
     head = args[:args.index("--")]
@@ -519,9 +523,9 @@ def test_submission_names_the_canonical_base_on_the_preparation_command(tmp_path
         return subprocess.CompletedProcess(args, 0, stdout="261212-000000-abcdef\n")
     monkeypatch.setattr(runner.subprocess, "run", run)
     pending = runner.code_portable_prepare(R, OPTS, ["bash", "-c", "ninja"], [])
-    assert pending["key"] == portable_code.prep_key(R, [], ["bash", "-c", "ninja"], snap, "d" * 64, runner.image_tag(), B,
+    assert pending["key"] == portable_code.prep_key(R, [], NINJA_WORKER, snap, "d" * 64, runner.image_tag(), B,
                                                     canon)
-    assert pending["key"] != portable_code.prep_key(R, [], ["bash", "-c", "ninja"], snap, "d" * 64, runner.image_tag(), B)
+    assert pending["key"] != portable_code.prep_key(R, [], NINJA_WORKER, snap, "d" * 64, runner.image_tag(), B)
     prep, = calls
     assert prep[prep.index("--base-from") + 1] == str(canon) and prep[prep.index("--base") + 1] == B
     # an older REV whose portable_code.py has no --base-from: the folder is not named (its argparse would fail the job)
@@ -599,7 +603,7 @@ def test_the_job_command_reaches_the_revisions_own_prepare_parser(tmp_path, monk
     module, seen = _rev_prepare(tmp_path, body, "rev_portable_code_" + "_".join(o.strip("-").replace("-", "_") for o in drop))
     assert module.main(command[2:]) == 0                       # from the `prepare` verb on, as REV's main() reads it
     (key, sha, refs, cmd, snapshot, snap_digest, snap_kind, out), kw = seen[0]
-    assert (sha, refs, cmd, snapshot, snap_digest, snap_kind) == (R, ["c" * 40], ["bash", "-c", "ninja"], str(snap), "d" * 64,
+    assert (sha, refs, cmd, snapshot, snap_digest, snap_kind) == (R, ["c" * 40], NINJA_WORKER, str(snap), "d" * 64,
                                                                   "split")
     assert kw.get("base") == (None if "--base" in drop else B)
     assert kw.get("base_from") == (None if "--base-from" in drop else str(canon))

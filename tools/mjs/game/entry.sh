@@ -34,19 +34,18 @@ cd "$inputs"
 if [[ ${2:-} == tools/pc/functest_mjs.py && ${3:-} == --build && ! -d functest-build ]]; then
     mkdir functest-build
 fi
-PYTHONDONTWRITEBYTECODE=1 /opt/venv/bin/python - <<'PY'
-import os
-from pathlib import Path
-from game_data import verify
-for kind in ("DISC", "EXTRACT", "TOOLS_BIN", "EXPECTED"):
-    if kind == "TOOLS_BIN" and "MML_TOOLS_BIN" not in os.environ:
-        continue
-    name = os.environ["MML_" + kind]
-    if not name.startswith(kind.lower().replace("_", "-") + "-"):
-        raise ValueError("wrong game input kind")
-    verify(Path(name), name)
-    print("game-entry: verified", name)
-PY
+# m7-dualpath1: each input from its first verified candidate, home share (or its farm mirror) first, then the copy MJS
+# staged from its farm cache (game_data.resolve). None verified = `MJS GAP: no verified <item> at <paths>`, exit 2.
+names=("$MML_DISC" "$MML_EXTRACT" "$MML_EXPECTED")
+# The tools: MML_TOOLS_BIN when the submitter staged that copy, else MML_TOOLS_BIN_SUM (the published name, not staged).
+names+=("${MML_TOOLS_BIN:-${MML_TOOLS_BIN_SUM:-}}")
+kinds=(disc extract expected tools-bin)
+for i in 0 1 2 3; do
+    [[ ${names[$i]} == "${kinds[$i]}"-* ]] || { echo "MJS GAP: no verified ${kinds[$i]}: wrong or missing input name" >&2; exit 2; }
+done
+found=$(PYTHONDONTWRITEBYTECODE=1 /opt/venv/bin/python "$inputs/game_data.py" --resolve "${names[@]}" --work "$inputs") || exit 2
+mapfile -t found <<<"$found"
+disc_dir=${found[0]} extract_dir=${found[1]} expected_dir=${found[2]} bin_dir=${found[3]}
 trap 'rc=$?; rm -rf -- "$scratch/repo" "$scratch/extract" "$scratch/t" "$scratch/cache"; exit "$rc"' EXIT
 mkdir -p "$scratch/t"
 export TMPDIR="$scratch/t" XDG_CACHE_HOME="$scratch/cache" MML_TMPDIR="$scratch/t"
@@ -72,16 +71,15 @@ submodules() {
 submodules "$PWD" ''
 ln -s /opt/venv .venv
 # Each link points to an immutable input; all outputs stay in this checkout.
-if [[ -n ${MML_TOOLS_BIN:-} ]]; then
-    ln -s "$inputs/$MML_TOOLS_BIN" bin
-else
-    ln -s /mjs/data/mml/bin bin
-fi
+ln -s "$bin_dir" bin
 # Keep shared expected available for audits. Generate revision-specific objects locally.
-export MML_EXPECTED_MASTER="$inputs/$MML_EXPECTED"
-ln -s "$inputs/$MML_DISC" disks
+export MML_EXPECTED_MASTER="$expected_dir"
+# The worker needs the job's copy-back root and the exact links we verified.
+# Any one of the masters can be outside the job folder.
+export GAME_WORK="$inputs" MML_GAME_DISKS="$disc_dir" MML_GAME_BIN="$bin_dir"
+ln -s "$disc_dir" disks
 # Configure refreshes caches. Keep the verified MJS copy unchanged.
-cp -R "$inputs/$MML_EXTRACT" "$scratch/extract"
+cp -R "$extract_dir" "$scratch/extract"
 chmod -R u+w "$scratch/extract"
 ln -s "$scratch/extract" extract
 bash tools/maspsx-patch.sh apply

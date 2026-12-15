@@ -56,7 +56,7 @@ def test_claimslint_range_names_the_task():
         f".venv/bin/python tools/claimslint.py --range {B}..{R} --task mml-m7-x-r1")
 
 
-@pytest.mark.parametrize("kind,size", [("commit", ("4", "8G", "15m")), ("tip", ("4", "12G", "40m")),
+@pytest.mark.parametrize("kind,size", [("commit", ("4", "8G", "15m")), ("tip", ("4", "12G", "90m")),
                                        ("final", ("8", "16G", "4h"))])
 def test_sizes_and_key(kind, size):
     argv = gate.run_argv(kind, "m7-x-r1", R, "true")
@@ -594,3 +594,32 @@ def test_reads_expected_is_mode_aware(cmd, want):
                                       (".venv/bin/python tools/dataclash.py --version us", False)])
 def test_needs_expected_reads_the_command(cmd, want):
     assert bool(gate.NEEDS_EXPECTED.search(cmd)) is want
+
+
+# m7-dualpath1 (user 2026-12-13): the default route is one plain --game-data job for every gate kind (MJS may place it on the
+# farm, the job finding the disc and tools on home or farm paths); the code-prep split is the explicit `--route split`.
+@pytest.mark.parametrize("kind", ["commit", "tip", "final"])
+def test_plain_route_is_one_game_data_job(kind):
+    checks = [("make check", gate.MAKE_CHECK), ("make pc-check", "make pc-check")]
+    halves, why = gate.plan(kind, checks, "a" * 40, "plain",
+                            resolve=lambda r: (_ for _ in ()).throw(AssertionError("no snapshot lookup")))
+    assert halves == [(None, checks)] and why.startswith("gate: route: plain (one --game-data job")
+    argv = gate.run_argv(kind, "m7-x-r1", "a" * 40, "true")
+    assert "--game-data" in argv and "--code-portable" not in argv and "--code-only" not in argv
+
+
+def test_cli_default_route_is_plain_and_split_is_opt_in(monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr(gate, "plan", lambda kind, checks, sha, route, *a, **k: seen.append(route) or
+                        ([(None, checks)], f"gate: route: {route} (test)"))
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    for extra in ([], ["--route", "split"], ["--route", "auto"], ["--route", "home"]):
+        assert gate.main(["--task", "mml-m7-x-r1", "--kind", "commit", "--rev", head, "--dry-run", *extra]) == 0
+    assert seen == ["plain", "auto", "auto", "home"]
+
+
+def test_mergetests_gets_the_gate_cap():
+    # m7-dualpath1fix1: farm-placed gates outran mergetests' 1200 s default; the gate sets its own cap inside the tip's -t
+    cmd = dict(gate.steps("tip", "t", B, R, ["tests/test_x.py"], [], []))["make mergetests-range"]
+    assert cmd.startswith(f"MERGETESTS_CAP={gate.MERGETESTS_CAP} make mergetests-range BASE={B} ")
+    assert gate.MERGETESTS_CAP + 30 * 60 <= 90 * 60 and gate.SIZES["tip"][2] == "90m"
