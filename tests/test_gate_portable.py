@@ -878,6 +878,11 @@ def test_entry_names_the_job_folder_for_returned_files(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("command, status", [
     (["bash", "-c", "false | tail"], 1),
+    (["bash", "-c", "-e", "false | tail; echo masked"], 1),
+    (["bash", "-c", "--", "false | tail"], 1),
+    (["bash", "-c", "-o", "errexit", "false | tail; echo masked"], 1),
+    (["sh", "-c", "-e", "false | tail; echo masked"], 1),
+    (["bash", "-c", "-x", "+e", "--", 'test "$1" = arg || exit 2; false | tail', "job", "arg"], 1),
     (["bash", "-ec", "false | tail; echo masked"], 1),
     (["nice", "bash", "-ec", "false | tail"], 1),
     (["nice", "-n", "1", "bash", "-ec", "false | tail"], 1),
@@ -904,7 +909,7 @@ def test_pipefail_submission(tmp_path, monkeypatch, command, status):
         assert argv == command
     else:
         expected = command.copy()
-        script = next(i for i, word in enumerate(command) if word in ("-c", "-ec")) + 1
+        script = next(i for i, word in enumerate(command) if "false | tail" in word)
         expected[script] = "set -o pipefail\n" + expected[script]
         if "sh" in expected:
             i = expected.index("sh")
@@ -914,6 +919,10 @@ def test_pipefail_submission(tmp_path, monkeypatch, command, status):
 
 
 @pytest.mark.parametrize("command", [
+    ["bash", "x.sh"],
+    ["bash", "-c"],
+    ["bash", "-c", "--"],
+    ["bash", "-c", "-o", "errexit"],
     ["env", "A=1", "printf", "bash", "-c", "false | tail"],
     ["timeout", "5", "bash", "--norc", "script", "-c", "arg"],
     ["timeout", "--unknown", "5", "bash", "-c", "arg"],

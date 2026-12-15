@@ -541,10 +541,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-wordview2 r1 (tip-gate fix): include/ovl/stgrec.h (StgRecPosHalves low halves become padding: subreclint M33, no readers), docs/hard/subrec-shared-carries.md (local test: lane tip (orchestrator)) | released |
 | lane8 | m7-exitdialog1 r1: config/servbot.yaml (claude.exit_dialog), tests/test_servbot_config.py (exit dialog), docs/claims.md (own row) | released |
 | lane6 | m7-holdwriter1 r1: `docs/claims.md` (own row), `docs/team.md` (one paragraph: the model-hold recipe) | released |
-| lane9 | m7-dualpath1land1 r1: docs/commands/mjs.md, docs/mjs.md, tools/evidenceonly.py, tools/mjs/farmfirst.py, tools/mjs/game/entry.sh, tools/mjs/game_data.py, tools/mjs/gate.py, tools/mjs/run.py, tools/pc/functest_mjs.py, tools/mjs/code_entry.py, tools/mjs/game_pins.json, tools/ci_local.sh, tools/mml_temp.py, tests/test_evidenceonly.py, tests/test_functest_portable.py, tests/test_mjs_datapath.py, tests/test_mjs_farmfirst.py, tests/test_mjs_gate.py, tests/test_mjs_homeonly.py, tests/test_gatecode.py, tests/test_gate_portable.py, tests/test_ci_remote.py, tests/test_mml_temp.py, tests/test_codesnap.py | released |
 | lane9 | m7-subrec241 r1: src/ovl/st04/text.c, src/ovl/st08/text_8010B248.c, src/ovl/st12/text_801046B8.c (MATCHING bodies only), docs/naming/st04.md, docs/naming/st08.md, docs/naming/st12.md (append only), docs/claims.md (own row) | live |
-| lane9 | m7-subrec241 r1: src/ovl/st04/text.c, src/ovl/st08/text_8010B248.c, src/ovl/st12/text_801046B8.c (MATCHING bodies only), docs/naming/st04.md, docs/naming/st08.md, docs/naming/st12.md (append only), docs/claims.md (own row) | released |
-| lane9 | m7-routesub1 r1: src/ovl/st03/text_80111524.c, src/ovl/st0c/text_80109B1C.c, src/ovl/st12/text_801070D0.c, src/ovl/st1b/text_8010A528.c (Stg_route_point_event bodies only), docs/naming/st03.md, docs/naming/st0c.md, docs/naming/st12.md, docs/naming/st1b.md (append only), docs/claims.md (own row) | released |
 | lane8 | m7-exitdialog1 r1: config/servbot.yaml (claude.exit_dialog), tests/test_servbot_config.py (exit dialog), docs/claims.md (own row) | released |
 | lane8 | m7-pipefail1fix1 r1: tools/mjs/run.py, tools/commitgate.py, tests/test_commitgate.py, tests/test_gate_portable.py, docs/mjs.md, tests/test_portable_code_thin.py (pipefail defaults, local test: lane tip (orchestrator)) | released |
 | lane9 | m7-dualpath1land1fix1 r1: tools/pc/functest_mjs.py, tools/mjs/game/entry.sh, tests/test_functest_portable.py, tools/mjs/run.py, tests/test_mjs_farmfirst.py, tests/test_mjs_rerunfail.py, tests/test_mjsdefprio.py, tests/test_gate_portable.py (tip gate repair) | released |
@@ -552,6 +549,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-subrec237 r1: src/main/game_8003BE40.c (MATCHING bodies from Actor_action_hold_saved_pose through Actor_try_ledge_step), docs/naming/main-80010000.md (m7-subrec237 section) | released |
 | lane8 | m7-gatepy1 r1: tools/mjs/gate.py, tests/test_mjs_gate.py (local test: lane tip (orchestrator)) | released |
 | lane8 | m7-tipretest1 r1: tools/mjs/tip_test.py, tools/mjs/run.py, tests/test_mjs_rerunfail.py, tests/test_tipsplit.py (same-revision tip retest, local test: lane tip (orchestrator)) | released |
+| lane9 | m7-pipefailcarry1 r1: tools/mjs/run.py (pipeline_command only), tests/test_gate_portable.py (local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
 
