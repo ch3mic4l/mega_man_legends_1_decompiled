@@ -20,7 +20,20 @@ both.
 
 ## 2. Why every typed view schedules the actor loads early
 
-<!-- filled from the variant job -->
+Variant job 261215-084105-e41228 (code-portable, rev 627e2c1f24) built 19 hand variants of the actor branch, each with
+`tools/diff.py`: the actor pointer typed as `s32 *`, `u32 *`, `u8 *` with `s32` casts, an inline `PS1_P(...)[n]` read, or a
+`pos = actor + 7` view; the three words read in BASE order, all three into locals first, only z into a local, summed into
+locals before the stores, or one reused local per axis; `D_800BC740` scalar or array. BASE scores 3639 (66 lines, 356 vs 368 B).
+No variant beat it. In every one cc1 hoists the two global addends (`D_800BC7E0`, `D_800BC7E4`) and both early actor words
+above the first store, so the target's three load-delay `nop`s (actor word, then its global, then `addu`, then the store,
+axis by axis) never appear, and the two `D_800BC740`/`D_800BC744` stores come out swapped. The order of the C statements
+does not change this: the scheduler decides it. Why it treats the actor loads as free to move past the global stores is not
+known (not diagnosed here).
+
+Caveat on those numbers: the 27-line X2 view's tail used `PS1_GET_WORD_HI_S16`, which has no PS1 definition in this file's
+build, so on PS1 it became three calls (the sizes 408-440 B). The actor branch, the part under test, is unaffected; the tail
+was then rewritten with X2's byte casts only inside the permuter seeds (search start, never a commit form: the brief rejects
+X2's M39 byte casts).
 
 ## Attempts
 
