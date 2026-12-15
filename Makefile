@@ -339,8 +339,11 @@ endif
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
 
+# macOS PC build: use the committed metadata snapshot when present (no Linux matching tree needed), otherwise fall back to
+# configure_pc.py's default matching-tree ELF path.
+MAC_METADATA ?= config/ps1_metadata.us.json
 mac:
-	$(PYTHON) tools/pc/configure_pc.py
+	$(PYTHON) tools/pc/configure_pc.py $(if $(wildcard $(MAC_METADATA)),--metadata $(MAC_METADATA))
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
 
 .PHONY: dist-macos

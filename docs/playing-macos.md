@@ -8,9 +8,10 @@ and cards live by default.
 
 ## Building, testing and smoke checks
 
-On macOS build the PC port with `make mac` (Apple clang/Mach-O). Without a Linux PS1 matching build, point
-`tools/pc/configure_pc.py` at the committed metadata snapshot as described in [pc-metadata.md](pc-metadata.md);
-the full setup guide is tracked in issue #16. `make mac-test` runs the macOS runtime/unit pytest group (no disc,
+On macOS build the PC port with `make mac` (Apple clang/Mach-O); it automatically uses
+`config/ps1_metadata.us.json` when present, or you can point `tools/pc/configure_pc.py --metadata` at it as
+described in [pc-metadata.md](pc-metadata.md). The full setup guide is in
+[Building and playing on macOS](building-macos.md). `make mac-test` runs the macOS runtime/unit pytest group (no disc,
 PS1 artifacts or game data; tests needing optional clang++/SDL3 skip), and `make mac-smoke DISC=/path/to/image`
 runs a headless boot check through the built `build/pc/pc_game` and `tools/pc/game_run.py` on your own
 CUE/BIN or CHD. `make mac-smoke` accepts `DISC`, `PRESS`, `PRESS_FILE`, `FRAMES`, `TIMEOUT`, `TRACE=1`,
@@ -26,9 +27,9 @@ for options and exit codes.
 
 ## App bundle
 
-Build the bundle with `make mac-app` (after a matching build and `make tools`, like `make mac`) or directly with the
-tool once a PC build exists (with only the metadata snapshot, build with `configure_pc.py --metadata` and Ninja,
-then use the direct command; see [Building and playing on macOS](building-macos.md#build-on-macos)):
+Build the bundle with `make mac-app` (it runs `make mac` first, using the metadata snapshot when present) or
+directly with the tool once a PC build exists (see
+[Building and playing on macOS](building-macos.md#build-on-macos)):
 
 ```sh
 make mac-app

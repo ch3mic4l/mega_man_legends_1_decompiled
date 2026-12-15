@@ -14,13 +14,12 @@ read-only. See [Legal and hygiene rules](legal.md).
 
 - No `config/ps1_metadata.us.json` snapshot is committed in this tree. Generate it from a Linux matching build
   first (below); do not invent it or copy game bytes into it.
-- `make mac` runs `tools/pc/configure_pc.py` without `--metadata`. It therefore still expects the Linux matching
-  build tree (`build/us/main.elf`, overlay ELF/payload files, `objdiff.json` and splat link scripts). On a macOS
-  checkout that has only the metadata snapshot, run `configure_pc.py --metadata` and `ninja` directly, as shown
-  below.
-- `make mac-app` and `make dist-macos` depend on `make mac`. With only the metadata snapshot, build first with the
-  direct commands and then run `tools/pc/macos_app.py` or `tools/pc/dist.py --platform macos` directly (commands
-  below). The Make targets do the same steps when the matching tree is available.
+- `make mac` passes `--metadata config/ps1_metadata.us.json` automatically when that snapshot file exists
+  (`MAC_METADATA=...` overrides the path). Without the snapshot it falls back to the matching-tree ELF path
+  (`build/us/main.elf`, overlay ELF/payload files, `objdiff.json` and splat link scripts). With the snapshot
+  present, no Linux matching build tree is needed.
+- `make mac-app` and `make dist-macos` depend on `make mac`, so they use the same metadata snapshot when present.
+  You can also run `tools/pc/macos_app.py` or `tools/pc/dist.py --platform macos` directly after a build.
 
 ## Prerequisites
 
@@ -152,9 +151,10 @@ reuses unchanged outputs. To force a clean PC build, remove `build/pc` (the next
 remove `build/pc/obj*` and the archives to keep SDL3. `ninja -f build/pc/build.ninja libs` builds the archives and
 symbols without SDL3.
 
-`make mac` (and `make pc` on macOS) runs the same configure-and-Ninja steps, but as noted above does not pass
-`--metadata`; use it when a matching build tree is present (`build/us/main.elf` etc.), otherwise use the direct
-command above. The explicit Linux/Windows build paths are unchanged.
+`make mac` (and `make pc` on macOS) runs the same configure-and-Ninja steps, passing `--metadata
+config/ps1_metadata.us.json` automatically when that snapshot is present; otherwise it uses the matching build
+tree (`build/us/main.elf` etc.). The explicit command above is equivalent when the snapshot path is custom. The
+Linux/Windows build paths are unchanged.
 
 ## First run and the launcher
 
@@ -327,8 +327,8 @@ keychains, profiles or secrets.
   `XDG_CONFIG_HOME`/`XDG_DATA_HOME`; relative paths in the config resolve from the config directory. Card files
   must be 131,072 bytes; a second process holding a card lock exits 2. Quit the other process, or use
   `--card1-scratch` for a throwaway run. Back up cards only while the game is closed.
-- **Build/configure errors.** `configure_pc.py` naming `build/us/main.elf` or a missing metadata snapshot means you
-  have not passed `--metadata config/ps1_metadata.us.json` or the snapshot has not been copied from Linux. A
+- **Build/configure errors.** `configure_pc.py` naming `build/us/main.elf` or a missing metadata snapshot means the
+  snapshot has not been copied from Linux to `config/ps1_metadata.us.json` (or passed with `--metadata`/`MAC_METADATA`). A
   missing SDL3 source means run `make tools` (or `.venv/bin/python tools/fetch.py`); missing
   `tools/libchdr`/`tools/imgui` means initialize the pinned submodules. Ensure CMake, Ninja and Xcode command-line
   tools are installed and that project Python is `.venv/bin/python` (3.14); `make tools` invokes `python3` from
