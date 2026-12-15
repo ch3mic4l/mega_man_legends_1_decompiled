@@ -565,7 +565,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-hardhand5 r1: `docs/claims.md` (own row), `docs/hard/hard-m7-hardhand5.md` (new), `src/ovl/st06/text_80103438.c` (St06_step_intro only), `src/ovl/st1a/text_8011C870.c` (Stg_step_scaled_motion only), `src/pc/functest/st06_St06_step_intro.c`, `src/pc/functest/st1a_Stg_step_scaled_motion.c`, `docs/naming/st06.md`, `docs/naming/st1a.md`, `docs/naming-log/st06.md`, `docs/naming-log/st1a.md` (own rows only); local test: lane tip (orchestrator) | live |
 | decomp | m7-hardhand5 r1: `docs/claims.md` (own row), `docs/hard/hard-m7-hardhand5.md` (new), `src/ovl/st06/text_80103438.c` (St06_step_intro only), `src/ovl/st1a/text_8011C870.c` (Stg_step_scaled_motion only), `src/pc/functest/st06_St06_step_intro.c`, `src/pc/functest/st1a_Stg_step_scaled_motion.c`, `docs/naming/st06.md`, `docs/naming/st1a.md`, `docs/naming-log/st06.md`, `docs/naming-log/st1a.md` (own rows only); local test: lane tip (orchestrator) | released |
 | lane8 | m7-subrec242 r1: src/ovl/st15/text.c (Stg_anim_start only), docs/naming/st15.md (m7-subrec242 section), local test: lane tip (orchestrator) | released |
-| decomp | m7-mjscontract2 r1: `tests/test_mjs_contract.py` (port to the tool-layer API); local test: lane tip (orchestrator) | live |
+| decomp | m7-mjscontract2 r1: `tests/test_mjs_contract.py` (port to the tool-layer API); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
