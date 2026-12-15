@@ -169,6 +169,29 @@ int pc_frontend_set_presenter(PcFrontendOptions *o, const char *text, char *err,
     return 0;
 }
 
+int pc_frontend_set_upscaler(PcFrontendOptions *o, const char *text, char *err, size_t err_size) {
+    PcUpscaler upscaler;
+
+    if (pc_upscaler_parse(text, &upscaler) != 0) {
+        set_err(err, err_size, "--upscaler is not off, fsr1 or metalfx-spatial");
+        return -1;
+    }
+    snprintf(o->upscaler, sizeof(o->upscaler), "%s", pc_upscaler_name(upscaler));
+    return 0;
+}
+
+int pc_frontend_set_upscale_quality(PcFrontendOptions *o, const char *text, char *err, size_t err_size) {
+    PcUpscalerQuality quality;
+
+    if (pc_upscaler_quality_parse(text, &quality) != 0) {
+        set_err(err, err_size,
+                "--upscale-quality is not native, quality, balanced, performance or ultra-performance");
+        return -1;
+    }
+    snprintf(o->upscale_quality, sizeof(o->upscale_quality), "%s", pc_upscaler_quality_name(quality));
+    return 0;
+}
+
 int pc_frontend_add_late(PcFrontendOptions *o, const char *text, char *err, size_t err_size) {
     char part[3][16];
     unsigned v[3];
@@ -536,8 +559,11 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
     if (o->window) {
         char why[256];
 
-        f->video = pc_video_open_player_with_presenter(o->scale != 0 ? o->scale : 2, 1, o->player_config, o->fullscreen,
-                                                       o->presenter[0] ? o->presenter : NULL, why, sizeof(why));
+        f->video = pc_video_open_player_with_options(o->scale != 0 ? o->scale : 2, 1, o->player_config, o->fullscreen,
+                                                     o->presenter[0] ? o->presenter : NULL,
+                                                     o->upscaler[0] ? o->upscaler : NULL,
+                                                     o->upscale_quality[0] ? o->upscale_quality : NULL,
+                                                     why, sizeof(why));
         if (f->video == NULL) {
             snprintf(err, err_size, "--window: %s", why);
             free(f);

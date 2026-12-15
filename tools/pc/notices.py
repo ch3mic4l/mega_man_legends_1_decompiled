@@ -333,6 +333,34 @@ def sdl_section(members, sdl_build):
     return "\n".join(parts), len(notices)
 
 
+FSR1_NOTICE = """Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE."""
+
+
+def fsr1_section():
+    """The AMD FSR 1 MIT notice for the project's own MSL EASU/RCAS port (macOS Metal presenter)."""
+    return section("AMD FidelityFX Super Resolution 1 (FSR 1) EASU/RCAS algorithm, MIT licence",
+                   "src/pc/gpu/metal/upscaler.metal (the project's own MSL port; no AMD file is fetched or committed)",
+                   FSR1_NOTICE)
+
+
 def apple_system_section(comps):
     """The macOS system-library section: the map's system stubs and frameworks are provided by macOS, not shipped."""
     paths = sorted((comps.get("apple_system") or {}).keys())
@@ -555,6 +583,7 @@ def generate(map_path, platform, sdl_build, mingw):
     if "imgui" in comps:
         sections += imgui_sections()
     if platform == "macos":
+        sections.append(fsr1_section())
         sections.append(apple_system_section(comps))
     sections += toolchain_sections(comps, platform, mingw)
     names = ", ".join(c for c in ("sdl3", "libchdr", "lzma", "miniz", "zstd", "imgui", "apple_system",

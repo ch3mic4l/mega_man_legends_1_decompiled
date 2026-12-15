@@ -1561,7 +1561,7 @@ def test_linux_launcher_keeps_desktop_entry_and_static_cxx_runtime(tmp_path):
 # --- Darwin Metal presenter (issue #18) -----------------------------------------------------------------------------------
 
 METAL_TREE = [*TREE, "src/pc/gpu/presenter.c", "src/pc/gpu/metal/metal_presenter.mm",
-              "src/pc/gpu/metal/presenter.metal"]
+              "src/pc/gpu/metal/presenter.metal", "src/pc/gpu/metal/upscaler.metal"]
 
 
 def _metal_tree(tmp_path, platform):
@@ -1599,6 +1599,13 @@ def test_darwin_metal_presenter_objcxx_shader_and_weak_framework_wiring(tmp_path
     assert "build_metal_shader.py $in $out" in metal_rule
     assert "build/pc/presenter.metallib" in e["pc"][1]
     assert "build/pc/presenter.metallib" in e["build/pc/pc_game"][1]
+    # Issue #19: the FSR 1 upscaler shader has its own metallib edge and is a pc_game dependency too.
+    ushader = e["build/pc/upscaler.metallib"]
+    assert ushader[0] == "metallib" and ushader[1].split()[0] == "src/pc/gpu/metal/upscaler.metal"
+    assert "tools/pc/build_metal_shader.py" in ushader[1]
+    assert "build/pc/upscaler.metallib" in e["pc"][1]
+    assert "build/pc/upscaler.metallib" in e["build/pc/pc_game"][1]
+    assert "build/pc/upscaler.metallib" in e["build/pc/release/pc_game"][1]
     # Metal/MetalFX frameworks on link rules, MetalFX weak-linked for macOS 11/12.
     for rule in ("link", "linksdl", "linkpcgame", "linkpcgame_release", "linkplain", "linkrt", "launcher_link"):
         cmd = text.split(f"rule {rule}\n", 1)[1].split("\nrule ", 1)[0]
@@ -1610,7 +1617,7 @@ def test_darwin_metal_presenter_objcxx_shader_and_weak_framework_wiring(tmp_path
 
 def test_linux_metal_sources_and_rules_are_absent(tmp_path):
     text, e = _metal_tree(tmp_path, "linux")
-    for absent in ("objcxx", "metallib", "MetalFX", "presenter.metallib", "metal_presenter.o", "-framework Metal"):
+    for absent in ("objcxx", "metallib", "MetalFX", "presenter.metallib", "upscaler.metallib", "metal_presenter.o", "-framework Metal"):
         assert absent not in text, absent
     pcsdl = e["build/pc/libpcsdl.a"][1].split()
     assert not any("metal" in p for p in pcsdl)

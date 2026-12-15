@@ -186,11 +186,19 @@ static const char *startup_name(int attempt, int probe_failed) {
 
 PcVideo *pc_video_open_player_with_presenter(int scale, int pace, const PcUserConfig *config, int fullscreen,
                                              const char *presenter, char *err, size_t err_size) {
+    return pc_video_open_player_with_options(scale, pace, config, fullscreen, presenter, NULL, NULL, err, err_size);
+}
+
+PcVideo *pc_video_open_player_with_options(int scale, int pace, const PcUserConfig *config, int fullscreen,
+                                           const char *presenter, const char *upscaler_cli, const char *upscale_quality_cli,
+                                           char *err, size_t err_size) {
     PcVideo *v;
     int probe_failed;
     bool warned = false;
     SDL_DisplayID display = 0;
     PcPresenterKind choice;
+    PcUpscaler upscaler;
+    PcUpscalerQuality quality;
 
     if (scale < 1 || scale > 8) {
         set_err(err, err_size, "the window scale %d is not in 1..8", scale);
@@ -202,14 +210,41 @@ PcVideo *pc_video_open_player_with_presenter(int scale, int pace, const PcUserCo
         return NULL;
     }
     choice = pc_presenter_select(config != NULL ? config->presenter : NULL, presenter);
+    upscaler = pc_upscaler_select(config != NULL ? config->upscaler : NULL, upscaler_cli);
+    quality = pc_upscaler_quality_select(config != NULL ? config->upscale_quality : NULL, upscale_quality_cli);
+    if (upscaler != PC_UPSCALER_OFF && choice == PC_PRESENTER_AUTO && pc_presenter_kind_supported(PC_PRESENTER_METAL)) {
+        choice = PC_PRESENTER_METAL;
+        fprintf(stderr, "pc_game: upscaler=%s selects the Metal presenter\n", pc_upscaler_name(upscaler));
+    }
     choice = pc_presenter_resolve(choice);
     if (choice == PC_PRESENTER_METAL && !pc_presenter_kind_supported(choice)) {
         fprintf(stderr, "pc_game: presenter=metal is not available on this platform; using the SDL renderer\n");
         choice = PC_PRESENTER_SDL;
     }
+    if (upscaler != PC_UPSCALER_OFF && choice != PC_PRESENTER_METAL) {
+        fprintf(stderr, "pc_game: upscaler=%s requires the Metal presenter; using the SDL renderer without upscaling\n",
+                pc_upscaler_name(upscaler));
+        upscaler = PC_UPSCALER_OFF;
+    }
+#ifdef __APPLE__
+    if (choice == PC_PRESENTER_METAL && upscaler != PC_UPSCALER_OFF) {
+        PcUpscalerCaps caps;
+        PcUpscalerMenuEntry *entry;
+        pc_metal_query_upscaler_caps(&caps, upscaler, quality);
+        entry = pc_upscaler_caps_entry(&caps, upscaler);
+        if (entry == NULL || !entry->selectable || !entry->available) {
+            fprintf(stderr, "pc_game: upscaler=%s unavailable: %s; upscaling disabled\n",
+                    pc_upscaler_name(upscaler),
+                    entry != NULL && entry->reason[0] ? entry->reason : "not supported by this build or device");
+            upscaler = PC_UPSCALER_OFF;
+        }
+    }
+#endif
     v->presenter.kind = choice;
     v->presenter.filter = PC_PRESENTER_FILTER_NEAREST;
     v->presenter.fit = PC_PRESENTER_FIT_4_3;
+    v->presenter.upscaler = upscaler;
+    v->presenter.upscaler_quality = quality;
     v->filter = SDL_SCALEMODE_NEAREST;
     v->fit = SDL_LOGICAL_PRESENTATION_LETTERBOX;
     if (config != NULL) {
@@ -269,15 +304,28 @@ PcVideo *pc_video_open_player_with_presenter(int scale, int pace, const PcUserCo
                     fprintf(stderr, "pc_game: video=%s presenter=metal device=%s family=%s metal_fx_spatial=%d metal_fx_temporal=%d\n",
                             SDL_GetCurrentVideoDriver(), caps.device_name[0] ? caps.device_name : pc_metal_presenter_device(metal),
                             caps.family[0] ? caps.family : "unknown", caps.metal_fx_spatial, caps.metal_fx_temporal);
+                    if (v->presenter.upscaler != PC_UPSCALER_OFF) {
+                        PcUpscalerCaps ucaps;
+                        pc_metal_query_upscaler_caps(&ucaps, v->presenter.upscaler, v->presenter.upscaler_quality);
+                        fprintf(stderr, "pc_game: upscaler=%s quality=%s scale=%.2f%s%s\n",
+                                pc_upscaler_name(v->presenter.upscaler),
+                                pc_upscaler_quality_name(v->presenter.upscaler_quality),
+                                pc_upscaler_quality_scale(v->presenter.upscaler_quality),
+                                ucaps.quality_fixed ? "; " : "",
+                                ucaps.quality_fixed ? ucaps.quality_reason : "");
+                    }
                     break;
                 }
-                fprintf(stderr, "pc_game: Metal presenter unavailable: %s; falling back to the SDL renderer\n", merr);
+                fprintf(stderr, "pc_game: Metal presenter unavailable: %s; falling back to the SDL renderer%s\n", merr,
+                        v->presenter.upscaler != PC_UPSCALER_OFF ? " (upscaling disabled)" : "");
                 SDL_DestroyWindow(v->window);
                 v->window = NULL;
             } else {
-                fprintf(stderr, "pc_game: Metal window unavailable: %s; falling back to the SDL renderer\n", SDL_GetError());
+                fprintf(stderr, "pc_game: Metal window unavailable: %s; falling back to the SDL renderer%s\n", SDL_GetError(),
+                        v->presenter.upscaler != PC_UPSCALER_OFF ? " (upscaling disabled)" : "");
             }
             v->presenter.kind = PC_PRESENTER_SDL;
+            v->presenter.upscaler = PC_UPSCALER_OFF;
         }
 #endif
         if (v->metal == NULL && create_window(v, scale, config != NULL ? config->monitor : 0, &display, &warned)) {
@@ -478,6 +526,10 @@ void pc_video_measure(PcVideo *v) {
     if (v->metal != NULL) {
         fprintf(stderr, "pc_game: perf video=%s presenter=metal device=%s vsync=0 target=60Hz\n",
                 SDL_GetCurrentVideoDriver(), pc_metal_presenter_device(v->metal));
+        if (v->presenter.upscaler != PC_UPSCALER_OFF) {
+            fprintf(stderr, "pc_game: perf upscaler=%s quality=%s\n", pc_upscaler_name(v->presenter.upscaler),
+                    pc_upscaler_quality_name(v->presenter.upscaler_quality));
+        }
         return;
     }
 #endif

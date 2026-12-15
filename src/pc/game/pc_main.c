@@ -1,7 +1,7 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
  *     pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
- *             [--window [--scale N] [--fullscreen] [--presenter auto|sdl|metal] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
+ *             [--window [--scale N] [--fullscreen] [--presenter auto|sdl|metal] [--upscaler off|fsr1|metalfx-spatial] [--upscale-quality native|quality|balanced|performance|ultra-performance] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
@@ -286,7 +286,7 @@ static int usage(const char *why) {
     fprintf(stderr, "usage: pc_game --install-desktop | --uninstall-desktop (alone: the Linux app menu entry)\n");
 #endif
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
-                    "                [--window [--scale N] [--fullscreen] [--presenter auto|sdl|metal] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
+                    "                [--window [--scale N] [--fullscreen] [--presenter auto|sdl|metal] [--upscaler off|fsr1|metalfx-spatial] [--upscale-quality native|quality|balanced|performance|ultra-performance] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
@@ -842,6 +842,15 @@ int main(int argc, char **argv) {
             if (pc_frontend_set_presenter(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
                 return usage(err);
             }
+        } else if (strcmp(argv[i], "--upscaler") == 0 && i + 1 < argc) {
+            if (pc_frontend_set_upscaler(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+        } else if ((strcmp(argv[i], "--upscale-quality") == 0 || strcmp(argv[i], "--upscaler-quality") == 0) &&
+                   i + 1 < argc) {
+            if (pc_frontend_set_upscale_quality(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
         } else if ((strcmp(argv[i], "--cue") == 0 || strcmp(argv[i], "--chd") == 0) && i + 1 < argc) {
             if (disc_option) {
                 return usage("give only one --cue or --chd");
@@ -1362,6 +1371,12 @@ int main(int argc, char **argv) {
     }
     if (fe_opts.presenter[0] != 0 && !fe_opts.window) {
         return usage("--presenter needs --window");
+    }
+    if (fe_opts.upscaler[0] != 0 && !fe_opts.window) {
+        return usage("--upscaler needs --window");
+    }
+    if (fe_opts.upscale_quality[0] != 0 && !fe_opts.window) {
+        return usage("--upscale-quality needs --window");
     }
     if (fe_opts.nlate > 0 && !fe_opts.window) {
         return usage("--test-late needs --window");

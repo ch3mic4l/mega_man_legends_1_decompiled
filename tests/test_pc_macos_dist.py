@@ -419,6 +419,11 @@ def test_generate_macos_uses_macho_map_and_system_section(tmp_path, monkeypatch)
     assert "GNU C Library start files" not in text
     assert "MinGW-w64 runtime (CRT" not in text
     assert "SDL 3" in text and notices.host_paths(text) == []
+    # Issue #19: the own FSR 1 MSL port carries AMD's MIT notice in the macOS release notices; no vendor file exists.
+    assert "AMD FidelityFX Super Resolution 1" in text
+    assert "Copyright (c) 2021 Advanced Micro Devices, Inc." in text
+    assert "Permission is hereby granted" in text
+    assert not any((ROOT / "src/pc/gpu/metal").glob("ffx*"))
 
 
 def test_generate_macos_refuses_unknown_archive(tmp_path):

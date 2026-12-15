@@ -45,6 +45,7 @@ never copied into the repo.
 | Component | License and use | Release notice |
 | --- | --- | --- |
 | Dear ImGui v1.93.0 (`tools/imgui`, `c1aaac65e896a45f81f47a4d68f9959e0f86c859`) | MIT. Core and SDL3/SDL_Renderer3 backends for the PC launcher. | Ship `build/pc/LICENSE.imgui.txt` with `pc_game`. The build copies `tools/imgui/LICENSE.txt`, and `make release-check` checks the copy byte for byte.|
+| AMD FidelityFX Super Resolution 1 (FSR 1) EASU/RCAS algorithm | MIT. Our own MSL port in `src/pc/gpu/metal/upscaler.metal` (provisional macOS Metal presenter only); no AMD source/header file is fetched, copied or committed. | `tools/pc/notices.py --platform macos` reproduces AMD's copyright and MIT permission notice in `THIRD_PARTY_NOTICES.txt`; the same notice is in `upscaler.metal`. |
 
 No third-party PS1 SDK reimplementation (e.g. psyz, whose PC library compiles its own decompilation of Sony's Psy-Q
 libraries) is used: not as a submodule, not partially, not as reference material to read (user decision, 2026-10-01). Our

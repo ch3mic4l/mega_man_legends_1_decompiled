@@ -93,8 +93,10 @@ macos` reads the Mach-O link map's `# Object files:` list. It classifies the pro
 Cocoa/CoreAudio/Metal framework backends), libchdr and its LZMA/miniz/Zstandard codecs, and Dear ImGui from the pinned
 sources exactly as on Linux; Apple's system stubs and frameworks (`*.tbd`, `libSystem`, `libc++`, Cocoa, CoreAudio, Metal)
 are listed as system libraries provided by macOS and are not shipped. There is no glibc, GCC runtime or MinGW-w64 section
-on macOS, and any unknown archive or non-system dylib fails closed. Architecture: the release binary is arm64 (or
-universal arm64/x86-64); foreign architectures and non-Mach-O executables are refused.
+on macOS, and any unknown archive or non-system dylib fails closed. The macOS notices also reproduce AMD's MIT copyright
+and permission notice for the FSR 1 EASU/RCAS algorithm used by the project's own MSL implementation
+(`src/pc/gpu/metal/upscaler.metal`; no AMD file is fetched, copied or committed). Architecture: the release binary is arm64
+(or universal arm64/x86-64); foreign architectures and non-Mach-O executables are refused.
 
 Code signing is verified when `codesign` is present, but public distribution still requires Apple Developer ID signing,
 hardened runtime, a secure timestamp and notarization plus stapling by the release owner (no keys, certificates or

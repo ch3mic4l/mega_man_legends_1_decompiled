@@ -12,6 +12,8 @@ extern "C" {
 #define PC_USER_BINDING_MAX 64
 #define PC_USER_RENDERER_MAX 32
 #define PC_USER_PRESENTER_MAX 16
+#define PC_USER_UPSCALER_MAX 24
+#define PC_USER_UPSCALE_QUALITY_MAX 24
 #define PC_USER_RECENT_MAX 8
 
 typedef enum {
@@ -35,6 +37,8 @@ typedef struct {
     PcUserFit fit;
     char renderer[PC_USER_RENDERER_MAX];
     char presenter[PC_USER_PRESENTER_MAX];   /* provisional: auto (default/SDL path), sdl, metal (issue #18) */
+    char upscaler[PC_USER_UPSCALER_MAX];     /* provisional: off (default), fsr1, metalfx-spatial (issue #19) */
+    char upscale_quality[PC_USER_UPSCALE_QUALITY_MAX]; /* native, quality (default), balanced, performance, ultra-performance */
     int volume, mute;
     char card1[PC_USER_PATH_MAX];
     int card2;

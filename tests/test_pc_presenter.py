@@ -69,6 +69,109 @@ static void check_rect(PcPresenterRect r, int x, int y, int w, int h) {
     checks++;
 }
 
+static void test_upscaler(void) {
+    PcUpscaler u = PC_UPSCALER_FSR1;
+    PcUpscalerQuality q = PC_UPSCALER_QUALITY_BALANCED;
+    PcUpscalerCaps caps;
+    const PcUpscalerMenuEntry *ce;
+    u32 w, h;
+
+    CHECK(pc_upscaler_parse("off", &u) == 0 && u == PC_UPSCALER_OFF);
+    CHECK(pc_upscaler_parse("fsr1", &u) == 0 && u == PC_UPSCALER_FSR1);
+    CHECK(pc_upscaler_parse("metalfx-spatial", &u) == 0 && u == PC_UPSCALER_METALFX_SPATIAL);
+    CHECK(pc_upscaler_parse("", &u) != 0);
+    CHECK(pc_upscaler_parse("fsr2.3", &u) != 0);
+    CHECK(pc_upscaler_parse("vulkan", &u) != 0);
+    CHECK(pc_upscaler_parse(NULL, &u) != 0);
+    CHECK(strcmp(pc_upscaler_name(PC_UPSCALER_OFF), "off") == 0);
+    CHECK(strcmp(pc_upscaler_name(PC_UPSCALER_FSR1), "fsr1") == 0);
+    CHECK(strcmp(pc_upscaler_name(PC_UPSCALER_METALFX_SPATIAL), "metalfx-spatial") == 0);
+    CHECK(strcmp(pc_upscaler_label(PC_UPSCALER_OFF), "Off") == 0);
+    CHECK(strcmp(pc_upscaler_label(PC_UPSCALER_FSR1), "FSR 1") == 0);
+    CHECK(strcmp(pc_upscaler_label(PC_UPSCALER_METALFX_SPATIAL), "MetalFX Spatial") == 0);
+
+    CHECK(pc_upscaler_quality_parse("native", &q) == 0 && q == PC_UPSCALER_QUALITY_NATIVE);
+    CHECK(pc_upscaler_quality_parse("quality", &q) == 0 && q == PC_UPSCALER_QUALITY_QUALITY);
+    CHECK(pc_upscaler_quality_parse("balanced", &q) == 0 && q == PC_UPSCALER_QUALITY_BALANCED);
+    CHECK(pc_upscaler_quality_parse("performance", &q) == 0 && q == PC_UPSCALER_QUALITY_PERFORMANCE);
+    CHECK(pc_upscaler_quality_parse("ultra-performance", &q) == 0 && q == PC_UPSCALER_QUALITY_ULTRA_PERFORMANCE);
+    CHECK(pc_upscaler_quality_parse("ultra", &q) != 0);
+    CHECK(pc_upscaler_quality_parse(NULL, &q) != 0);
+    CHECK(strcmp(pc_upscaler_quality_name(PC_UPSCALER_QUALITY_NATIVE), "native") == 0);
+    CHECK(strcmp(pc_upscaler_quality_name(PC_UPSCALER_QUALITY_ULTRA_PERFORMANCE), "ultra-performance") == 0);
+    CHECK(strcmp(pc_upscaler_quality_label(PC_UPSCALER_QUALITY_NATIVE), "Native/AA") == 0);
+    CHECK(strcmp(pc_upscaler_quality_label(PC_UPSCALER_QUALITY_ULTRA_PERFORMANCE), "Ultra Performance") == 0);
+
+    /* Option-off parity: absent config/CLI select off, and the default quality is Quality. */
+    CHECK(pc_upscaler_select(NULL, NULL) == PC_UPSCALER_OFF);
+    CHECK(pc_upscaler_select("", NULL) == PC_UPSCALER_OFF);
+    CHECK(pc_upscaler_select("off", NULL) == PC_UPSCALER_OFF);
+    CHECK(pc_upscaler_select("fsr1", NULL) == PC_UPSCALER_FSR1);
+    CHECK(pc_upscaler_select("metalfx-spatial", NULL) == PC_UPSCALER_METALFX_SPATIAL);
+    CHECK(pc_upscaler_select("fsr1", "off") == PC_UPSCALER_OFF);
+    CHECK(pc_upscaler_select("off", "fsr1") == PC_UPSCALER_FSR1);
+    CHECK(pc_upscaler_select("fsr1", "bogus") == PC_UPSCALER_OFF);
+    CHECK(pc_upscaler_select("bogus", NULL) == PC_UPSCALER_OFF);
+    CHECK(pc_upscaler_quality_select(NULL, NULL) == PC_UPSCALER_DEFAULT_QUALITY);
+    CHECK(pc_upscaler_quality_select(NULL, NULL) == PC_UPSCALER_QUALITY_QUALITY);
+    CHECK(pc_upscaler_quality_select("performance", NULL) == PC_UPSCALER_QUALITY_PERFORMANCE);
+    CHECK(pc_upscaler_quality_select("performance", "native") == PC_UPSCALER_QUALITY_NATIVE);
+    CHECK(pc_upscaler_quality_select("performance", "bogus") == PC_UPSCALER_DEFAULT_QUALITY);
+
+    CHECK(fabsf(pc_upscaler_quality_scale(PC_UPSCALER_QUALITY_NATIVE) - 1.0f) < 0.0001f);
+    CHECK(fabsf(pc_upscaler_quality_scale(PC_UPSCALER_QUALITY_QUALITY) - 1.5f) < 0.0001f);
+    CHECK(fabsf(pc_upscaler_quality_scale(PC_UPSCALER_QUALITY_BALANCED) - 1.7f) < 0.0001f);
+    CHECK(fabsf(pc_upscaler_quality_scale(PC_UPSCALER_QUALITY_PERFORMANCE) - 2.0f) < 0.0001f);
+    CHECK(fabsf(pc_upscaler_quality_scale(PC_UPSCALER_QUALITY_ULTRA_PERFORMANCE) - 3.0f) < 0.0001f);
+    pc_upscaler_quality_internal_size(1920, 1080, PC_UPSCALER_QUALITY_NATIVE, &w, &h);
+    CHECK(w == 1920 && h == 1080);
+    pc_upscaler_quality_internal_size(1920, 1080, PC_UPSCALER_QUALITY_QUALITY, &w, &h);
+    CHECK(w == 1280 && h == 720);
+    pc_upscaler_quality_internal_size(1920, 1080, PC_UPSCALER_QUALITY_BALANCED, &w, &h);
+    CHECK(w == 1129 && h == 635);
+    pc_upscaler_quality_internal_size(1920, 1080, PC_UPSCALER_QUALITY_PERFORMANCE, &w, &h);
+    CHECK(w == 960 && h == 540);
+    pc_upscaler_quality_internal_size(1920, 1080, PC_UPSCALER_QUALITY_ULTRA_PERFORMANCE, &w, &h);
+    CHECK(w == 640 && h == 360);
+    pc_upscaler_quality_internal_size(1, 1, PC_UPSCALER_QUALITY_ULTRA_PERFORMANCE, &w, &h);
+    CHECK(w == 1 && h == 1);
+    pc_upscaler_quality_internal_size(0, 1080, PC_UPSCALER_QUALITY_QUALITY, &w, &h);
+    CHECK(w == 0 && h == 0);
+
+    /* Capability snapshot: every entry is listed, unsupported ones greyed with clear reasons. */
+    pc_upscaler_caps_init(&caps, PC_UPSCALER_FSR1, PC_UPSCALER_QUALITY_PERFORMANCE);
+    CHECK(caps.count >= 7 && caps.selected == PC_UPSCALER_FSR1 && caps.quality == PC_UPSCALER_QUALITY_PERFORMANCE);
+    CHECK(fabsf(caps.quality_scale - 2.0f) < 0.0001f);
+    CHECK(caps.quality_fixed == 1 && caps.quality_reason[0] != 0);
+    ce = pc_upscaler_caps_entry_const(&caps, PC_UPSCALER_OFF);
+    CHECK(ce != NULL && ce->selectable && ce->available && ce->reason[0] == 0 && strcmp(ce->id, "off") == 0);
+    ce = pc_upscaler_caps_entry_const(&caps, PC_UPSCALER_FSR1);
+    CHECK(ce != NULL && ce->selectable);
+#ifdef __APPLE__
+    CHECK(ce->available && ce->reason[0] == 0);
+#else
+    CHECK(!ce->available && strstr(ce->reason, "macOS") != NULL);
+#endif
+    ce = pc_upscaler_caps_entry_const(&caps, PC_UPSCALER_METALFX_SPATIAL);
+    CHECK(ce != NULL && ce->selectable && !ce->available && strstr(ce->reason, "macOS 13") != NULL);
+    CHECK(strstr(pc_upscaler_caps_entry_const(&caps, PC_UPSCALER_OFF)->label, "Off") != NULL);
+    CHECK(caps.entries[caps.count - 1].option == -1);
+    {
+        int saw_dlss = 0, saw_fsr2 = 0, saw_fsr3 = 0, saw_temporal = 0;
+        for (int i = 0; i < caps.count; i++) {
+            const PcUpscalerMenuEntry *e = &caps.entries[i];
+            if (strcmp(e->id, "dlss") == 0) { saw_dlss = 1; CHECK(!e->selectable && !e->available && strstr(e->reason, "NVIDIA") != NULL); }
+            if (strcmp(e->id, "fsr2.3") == 0) { saw_fsr2 = 1; CHECK(!e->selectable && !e->available && strstr(e->reason, "Vulkan") != NULL); }
+            if (strcmp(e->id, "fsr3.1") == 0) { saw_fsr3 = 1; CHECK(!e->selectable && !e->available && strstr(e->reason, "Vulkan") != NULL); }
+            if (strcmp(e->id, "metalfx-temporal") == 0) { saw_temporal = 1; CHECK(!e->selectable && !e->available && e->reason[0] != 0); }
+        }
+        CHECK(saw_dlss && saw_fsr2 && saw_fsr3 && saw_temporal);
+    }
+    CHECK(pc_upscaler_caps_entry(NULL, PC_UPSCALER_OFF) == NULL);
+    CHECK(pc_upscaler_caps_entry_const(NULL, PC_UPSCALER_OFF) == NULL);
+    pc_upscaler_caps_init(NULL, PC_UPSCALER_OFF, PC_UPSCALER_QUALITY_QUALITY);
+}
+
 static void test_fit(void) {
     PcPresenterRect r;
     /* stretch fills the drawable */
@@ -166,6 +269,7 @@ static void test_pacer(void) {
 
 int main(void) {
     test_selection();
+    test_upscaler();
     test_fit();
     test_sizing();
     test_pack();
@@ -213,6 +317,7 @@ int main(void) {
     FILE *f;
     pc_user_config_init(&c);
     if (strcmp(c.presenter, "auto") != 0) return 1;
+    if (strcmp(c.upscaler, "off") != 0 || strcmp(c.upscale_quality, "quality") != 0) return 4;
     f = tmpfile();
     fputs("[display]\npresenter=metal\n", f); rewind(f);
     if (pc_user_config_parse(f, NULL, &c) != 0 || strcmp(c.presenter, "metal") != 0) return 2;
@@ -220,6 +325,16 @@ int main(void) {
     f = tmpfile();
     fputs("[display]\npresenter=bogus\n", f); rewind(f);
     if (pc_user_config_parse(f, NULL, &c) != 0 || strcmp(c.presenter, "auto") != 0) return 3;
+    fclose(f);
+    f = tmpfile();
+    fputs("[display]\nupscaler=fsr1\nupscale_quality=ultra-performance\n", f); rewind(f);
+    if (pc_user_config_parse(f, NULL, &c) != 0 || strcmp(c.upscaler, "fsr1") != 0 ||
+        strcmp(c.upscale_quality, "ultra-performance") != 0) return 5;
+    fclose(f);
+    f = tmpfile();
+    fputs("[display]\nupscaler=bogus\nupscale_quality=ultra\n", f); rewind(f);
+    if (pc_user_config_parse(f, NULL, &c) != 0 || strcmp(c.upscaler, "off") != 0 ||
+        strcmp(c.upscale_quality, "quality") != 0) return 6;
     fclose(f);
     puts("config presenter: PASS");
     return 0;

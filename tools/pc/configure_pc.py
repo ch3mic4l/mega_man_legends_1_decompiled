@@ -133,6 +133,7 @@ CARDTEST_DIR = "src/pc/cardtest/"
 SDL_SRC_DIR = "src/pc/sdl/"
 METAL_DIR = "src/pc/gpu/metal/"
 METAL_SHADER = "src/pc/gpu/metal/presenter.metal"
+METAL_UPSCALER_SHADER = "src/pc/gpu/metal/upscaler.metal"
 METAL_SHADER_SCRIPT = "tools/pc/build_metal_shader.py"
 WIN_DIR = "src/pc/win/"       # the Windows build's stand-ins (tools/pc/win/configure_win.py, docs/pc-windows.md): never in a Linux tree
 RUNTIME_PREFIX = "src/pc/"
@@ -1255,6 +1256,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     metal_shader_out = edge(f"{b}/presenter.metallib", "metallib", METAL_SHADER,
                             implicit=[METAL_SHADER_SCRIPT] if (root / METAL_SHADER_SCRIPT).is_file() else []) \
         if darwin and (root / METAL_SHADER).is_file() else None
+    metal_upscaler_out = edge(f"{b}/upscaler.metallib", "metallib", METAL_UPSCALER_SHADER,
+                              implicit=[METAL_SHADER_SCRIPT] if (root / METAL_SHADER_SCRIPT).is_file() else []) \
+        if darwin and (root / METAL_UPSCALER_SHADER).is_file() else None
     arena_obj = edge(f"{b}/arena_macho.o", "asm", ARENA_MACHO) if darwin else None
     chd_check_objs = objects(["tools/pc/chd_check.c"], lambda rel: rt_flags)
     edge(f"{b}/pc_chdcheck", "linkplain", chd_check_objs, implicit=[libpcrt, *([arena_obj] if arena_obj else [])],
@@ -1298,6 +1302,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     progs = []
     if metal_shader_out:
         progs.append(metal_shader_out)
+    if metal_upscaler_out:
+        progs.append(metal_upscaler_out)
     extra = []      # the programs `make pc-cd`, `make pc-xa`, `make pc-data` build (and the controls): in `pc` only in the sanitizer tree
     if selftest:
         st_libs = [libpcsdl, libpcrt, libgame] if libpcsdl else [libpcrt, libgame]    # libpcsdl: the sound output (src/pc/sdl/audio.c)
@@ -1408,15 +1414,17 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
             pcg_objs.extend([launcher_object_file, *desktop_objects, banner_object])
             game_libs.append(libimgui)
             driver = cxx if darwin else "g++ -static-libstdc++ -static-libgcc"
+        shader_deps = [*([metal_shader_out] if metal_shader_out else []),
+                       *([metal_upscaler_out] if metal_upscaler_out else [])]
         progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs,
-                          implicit=[*game_libs, *link_syms_arena, *sdl_stamp, *([metal_shader_out] if metal_shader_out else [])],
+                          implicit=[*game_libs, *link_syms_arena, *sdl_stamp, *shader_deps],
                           order_only=[notice] if with_launcher else [],
                           variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), **link_syms_var,
                                      "driver": driver}))
         if release_objs:
             rel_objs = release_objs + ([launcher_object_file, *desktop_objects, banner_object] if with_launcher else [])
             progs.append(edge(f"{b}/{PCGAME_RELEASE}", "linkpcgame_release", rel_objs,
-                              implicit=[*game_libs, *link_syms_arena, *sdl_stamp, *([metal_shader_out] if metal_shader_out else [])],
+                              implicit=[*game_libs, *link_syms_arena, *sdl_stamp, *shader_deps],
                               order_only=[notice] if with_launcher else [],
                               variables={"objs": " ".join(rel_objs), "libs": " ".join(game_libs), **link_syms_var,
                                          "driver": driver}))

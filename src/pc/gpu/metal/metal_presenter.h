@@ -28,6 +28,10 @@ typedef struct {
 /* Pure Metal capability probe (no window): fills `out`; never fails. */
 void pc_metal_query_caps(PcMetalCaps *out);
 int pc_metal_available(void);
+/* Upscaler capability/choice snapshot for the Metal presenter path (issue #19): FSR 1 is the on-device MSL pass;
+ * MetalFX Spatial is available only on macOS 13+ with supportsDevice:; FSR 2.3/3.1, MetalFX Temporal and DLSS are
+ * listed greyed with their reasons (docs/design-2.0/renderer-macos.md). Callable without a window; never fails. */
+void pc_metal_query_upscaler_caps(PcUpscalerCaps *out, PcUpscaler selected, PcUpscalerQuality quality);
 
 /* Creates the CAMetalLayer view on an SDL_WINDOW_METAL window through SDL_Metal_CreateView/GetLayer, its render
  * pipeline (precompiled presenter.metallib if present, else the embedded MSL source) and sampler. NULL with a

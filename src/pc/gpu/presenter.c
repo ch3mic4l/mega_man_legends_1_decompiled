@@ -2,6 +2,7 @@
 #include "presenter.h"
 
 #include <math.h>
+#include <stdio.h>
 #include <string.h>
 
 int pc_presenter_parse(const char *text, PcPresenterKind *out) {
@@ -43,6 +44,201 @@ const char *pc_presenter_fit_name(PcPresenterFit fit) {
         case PC_PRESENTER_FIT_STRETCH: return "stretch";
     }
     return "4:3";
+}
+
+int pc_upscaler_parse(const char *text, PcUpscaler *out) {
+    if (text == NULL) return -1;
+    if (strcmp(text, "off") == 0) {
+        if (out != NULL) *out = PC_UPSCALER_OFF;
+        return 0;
+    }
+    if (strcmp(text, "fsr1") == 0) {
+        if (out != NULL) *out = PC_UPSCALER_FSR1;
+        return 0;
+    }
+    if (strcmp(text, "metalfx-spatial") == 0) {
+        if (out != NULL) *out = PC_UPSCALER_METALFX_SPATIAL;
+        return 0;
+    }
+    return -1;
+}
+
+const char *pc_upscaler_name(PcUpscaler upscaler) {
+    switch (upscaler) {
+        case PC_UPSCALER_OFF: return "off";
+        case PC_UPSCALER_FSR1: return "fsr1";
+        case PC_UPSCALER_METALFX_SPATIAL: return "metalfx-spatial";
+    }
+    return "off";
+}
+
+const char *pc_upscaler_label(PcUpscaler upscaler) {
+    switch (upscaler) {
+        case PC_UPSCALER_OFF: return "Off";
+        case PC_UPSCALER_FSR1: return "FSR 1";
+        case PC_UPSCALER_METALFX_SPATIAL: return "MetalFX Spatial";
+    }
+    return "Off";
+}
+
+int pc_upscaler_quality_parse(const char *text, PcUpscalerQuality *out) {
+    if (text == NULL) return -1;
+    if (strcmp(text, "native") == 0) {
+        if (out != NULL) *out = PC_UPSCALER_QUALITY_NATIVE;
+        return 0;
+    }
+    if (strcmp(text, "quality") == 0) {
+        if (out != NULL) *out = PC_UPSCALER_QUALITY_QUALITY;
+        return 0;
+    }
+    if (strcmp(text, "balanced") == 0) {
+        if (out != NULL) *out = PC_UPSCALER_QUALITY_BALANCED;
+        return 0;
+    }
+    if (strcmp(text, "performance") == 0) {
+        if (out != NULL) *out = PC_UPSCALER_QUALITY_PERFORMANCE;
+        return 0;
+    }
+    if (strcmp(text, "ultra-performance") == 0) {
+        if (out != NULL) *out = PC_UPSCALER_QUALITY_ULTRA_PERFORMANCE;
+        return 0;
+    }
+    return -1;
+}
+
+const char *pc_upscaler_quality_name(PcUpscalerQuality quality) {
+    switch (quality) {
+        case PC_UPSCALER_QUALITY_NATIVE: return "native";
+        case PC_UPSCALER_QUALITY_QUALITY: return "quality";
+        case PC_UPSCALER_QUALITY_BALANCED: return "balanced";
+        case PC_UPSCALER_QUALITY_PERFORMANCE: return "performance";
+        case PC_UPSCALER_QUALITY_ULTRA_PERFORMANCE: return "ultra-performance";
+    }
+    return "quality";
+}
+
+const char *pc_upscaler_quality_label(PcUpscalerQuality quality) {
+    switch (quality) {
+        case PC_UPSCALER_QUALITY_NATIVE: return "Native/AA";
+        case PC_UPSCALER_QUALITY_QUALITY: return "Quality";
+        case PC_UPSCALER_QUALITY_BALANCED: return "Balanced";
+        case PC_UPSCALER_QUALITY_PERFORMANCE: return "Performance";
+        case PC_UPSCALER_QUALITY_ULTRA_PERFORMANCE: return "Ultra Performance";
+    }
+    return "Quality";
+}
+
+PcUpscaler pc_upscaler_select(const char *config_value, const char *cli_value) {
+    PcUpscaler upscaler = PC_UPSCALER_OFF;
+
+    if (cli_value != NULL && *cli_value != 0) {
+        if (pc_upscaler_parse(cli_value, &upscaler) == 0) return upscaler;
+        return PC_UPSCALER_OFF;
+    }
+    if (config_value != NULL && *config_value != 0) {
+        if (pc_upscaler_parse(config_value, &upscaler) == 0) return upscaler;
+    }
+    return PC_UPSCALER_OFF;
+}
+
+PcUpscalerQuality pc_upscaler_quality_select(const char *config_value, const char *cli_value) {
+    PcUpscalerQuality quality = PC_UPSCALER_DEFAULT_QUALITY;
+
+    if (cli_value != NULL && *cli_value != 0) {
+        if (pc_upscaler_quality_parse(cli_value, &quality) == 0) return quality;
+        return PC_UPSCALER_DEFAULT_QUALITY;
+    }
+    if (config_value != NULL && *config_value != 0) {
+        if (pc_upscaler_quality_parse(config_value, &quality) == 0) return quality;
+    }
+    return PC_UPSCALER_DEFAULT_QUALITY;
+}
+
+float pc_upscaler_quality_scale(PcUpscalerQuality quality) {
+    switch (quality) {
+        case PC_UPSCALER_QUALITY_NATIVE: return 1.0f;
+        case PC_UPSCALER_QUALITY_QUALITY: return 1.5f;
+        case PC_UPSCALER_QUALITY_BALANCED: return 1.7f;
+        case PC_UPSCALER_QUALITY_PERFORMANCE: return 2.0f;
+        case PC_UPSCALER_QUALITY_ULTRA_PERFORMANCE: return 3.0f;
+    }
+    return 1.5f;
+}
+
+void pc_upscaler_quality_internal_size(u32 out_w, u32 out_h, PcUpscalerQuality quality, u32 *in_w, u32 *in_h) {
+    float scale = pc_upscaler_quality_scale(quality);
+    u32 w = 0, h = 0;
+
+    if (out_w != 0 && out_h != 0 && scale > 0.0f) {
+        w = (u32)((float)out_w / scale + 0.5f);
+        h = (u32)((float)out_h / scale + 0.5f);
+        if (w < 1) w = 1;
+        if (h < 1) h = 1;
+        if (w > out_w) w = out_w;
+        if (h > out_h) h = out_h;
+    }
+    if (in_w != NULL) *in_w = w;
+    if (in_h != NULL) *in_h = h;
+}
+
+static void caps_entry(PcUpscalerCaps *out, int option, const char *id, const char *label,
+                       int selectable, int available, const char *reason) {
+    PcUpscalerMenuEntry *e = &out->entries[out->count++];
+
+    memset(e, 0, sizeof(*e));
+    e->option = option;
+    snprintf(e->id, sizeof(e->id), "%s", id != NULL ? id : "");
+    snprintf(e->label, sizeof(e->label), "%s", label != NULL ? label : "");
+    e->selectable = selectable;
+    e->available = available;
+    snprintf(e->reason, sizeof(e->reason), "%s", reason != NULL ? reason : "");
+}
+
+void pc_upscaler_caps_init(PcUpscalerCaps *out, PcUpscaler selected, PcUpscalerQuality quality) {
+    if (out == NULL) return;
+    memset(out, 0, sizeof(*out));
+    out->selected = selected;
+    out->quality = quality;
+    out->quality_scale = pc_upscaler_quality_scale(quality);
+    out->quality_fixed = 1;
+    snprintf(out->quality_reason, sizeof(out->quality_reason),
+             "the software picture has a fixed internal resolution; quality takes effect with the scaled GPU renderer (R1)");
+    caps_entry(out, PC_UPSCALER_OFF, "off", "Off", 1, 1, "");
+#ifdef __APPLE__
+    caps_entry(out, PC_UPSCALER_FSR1, "fsr1", "FSR 1", 1, 1, "");
+#else
+    caps_entry(out, PC_UPSCALER_FSR1, "fsr1", "FSR 1", 1, 0, "needs the Metal presenter (macOS only)");
+#endif
+    caps_entry(out, -1, "fsr2.3", "FSR 2.3", 0, 0,
+               "requires the Vulkan renderer (AMD FSR has no Metal/macOS backend; not in this build)");
+    caps_entry(out, -1, "fsr3.1", "FSR 3.1", 0, 0,
+               "requires the Vulkan renderer (AMD FSR has no Metal/macOS backend; not in this build)");
+    caps_entry(out, PC_UPSCALER_METALFX_SPATIAL, "metalfx-spatial", "MetalFX Spatial", 1, 0,
+               "needs the Metal presenter and macOS 13 or later");
+    caps_entry(out, -1, "metalfx-temporal", "MetalFX Temporal", 0, 0,
+               "needs the GPU renderer and precise depth (not in this build)");
+    caps_entry(out, -1, "dlss", "DLSS", 0, 0,
+               "needs an NVIDIA RTX graphics card (not available on macOS)");
+}
+
+PcUpscalerMenuEntry *pc_upscaler_caps_entry(PcUpscalerCaps *caps, PcUpscaler option) {
+    int i;
+
+    if (caps == NULL) return NULL;
+    for (i = 0; i < caps->count && i < PC_UPSCALER_MENU_MAX; i++) {
+        if (caps->entries[i].option == (int)option) return &caps->entries[i];
+    }
+    return NULL;
+}
+
+const PcUpscalerMenuEntry *pc_upscaler_caps_entry_const(const PcUpscalerCaps *caps, PcUpscaler option) {
+    int i;
+
+    if (caps == NULL) return NULL;
+    for (i = 0; i < caps->count && i < PC_UPSCALER_MENU_MAX; i++) {
+        if (caps->entries[i].option == (int)option) return &caps->entries[i];
+    }
+    return NULL;
 }
 
 PcPresenterKind pc_presenter_select(const char *config_value, const char *cli_value) {

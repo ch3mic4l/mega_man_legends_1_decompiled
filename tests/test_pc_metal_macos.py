@@ -15,6 +15,7 @@ METAL = ROOT / "src/pc/gpu/metal"
 PRESENTER_C = ROOT / "src/pc/gpu/presenter.c"
 PRESENTER_MM = METAL / "metal_presenter.mm"
 SHADER = METAL / "presenter.metal"
+UPSCALER_SHADER = METAL / "upscaler.metal"
 BUILD_SHADER = ROOT / "tools/pc/build_metal_shader.py"
 SDL_INSTALL = ROOT / "build/pc/sdl3/install"
 
@@ -101,6 +102,22 @@ def test_metal_shader_precompiles_or_falls_back(tmp_path):
     assert "pc_presenter_vertex" in mm and "pc_presenter_fragment" in mm
 
 
+def test_metal_upscaler_shader_precompiles_or_falls_back(tmp_path):
+    out = tmp_path / "upscaler.metallib"
+    r = run([str(ROOT / ".venv/bin/python"), str(BUILD_SHADER), str(UPSCALER_SHADER), str(out)])
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert out.is_file()
+    if out.stat().st_size == 0:
+        assert "runtime MSL source fallback" in r.stderr
+        pytest.skip("Metal command-line toolchain unavailable; runtime shader source fallback is used")
+    assert out.read_bytes()[:4] == b"MTLB"
+    source = UPSCALER_SHADER.read_text()
+    for name in ("pc_upscaler_vertex", "pc_fsr_easu_fragment", "pc_fsr_rcas_fragment"):
+        assert name in source
+        assert name in PRESENTER_MM.read_text()
+    assert "Advanced Micro Devices" in source and "Permission is hereby granted" in source
+
+
 def test_embedded_shader_matches_presenter_metal():
     """The runtime-source fallback in metal_presenter.mm is an exact copy of presenter.metal."""
     import ast
@@ -111,6 +128,18 @@ def test_embedded_shader_matches_presenter_metal():
     parts = re.findall(r'"((?:\\.|[^"\\])*)"', body.group(1))
     embedded = "".join(ast.literal_eval('"' + p + '"') for p in parts)
     assert embedded == SHADER.read_text()
+
+
+def test_embedded_upscaler_shader_matches_upscaler_metal():
+    """The runtime-source fallback in metal_presenter.mm is an exact copy of upscaler.metal."""
+    import ast
+    import re
+    mm = PRESENTER_MM.read_text()
+    body = re.search(r"static const char kMetalUpscalerShaderSource\[\] =(.*?);\n", mm, re.S)
+    assert body is not None
+    parts = re.findall(r'"((?:\\.|[^"\\])*)"', body.group(1))
+    embedded = "".join(ast.literal_eval('"' + p + '"') for p in parts)
+    assert embedded == UPSCALER_SHADER.read_text()
 
 
 def test_shader_builder_falls_back_without_toolchain(tmp_path):
@@ -131,10 +160,22 @@ def test_metal_capabilities_and_metalfx_probe(tmp_path):
 #include <stdio.h>
 int main(void) {
     PcMetalCaps c;
+    PcUpscalerCaps u;
+    PcUpscalerMenuEntry *fsr, *spatial;
     pc_metal_query_caps(&c);
     printf("pc-metal-caps: available=%d device=%s family=%s spatial=%d temporal=%d reason=%s\n",
            c.available, c.device_name, c.family, c.metal_fx_spatial, c.metal_fx_temporal, c.reason);
     printf("pc-metal-available=%d\n", pc_metal_available());
+    pc_metal_query_upscaler_caps(&u, PC_UPSCALER_METALFX_SPATIAL, PC_UPSCALER_QUALITY_BALANCED);
+    fsr = pc_upscaler_caps_entry(&u, PC_UPSCALER_FSR1);
+    spatial = pc_upscaler_caps_entry(&u, PC_UPSCALER_METALFX_SPATIAL);
+    printf("pc-metal-upscalers: count=%d fsr1=%d metalfx_spatial=%d spatial_reason=%s quality_fixed=%d\n",
+           u.count, fsr ? fsr->available : -1, spatial ? spatial->available : -1,
+           spatial ? spatial->reason : "?", u.quality_fixed);
+    for (int i = 0; i < u.count; i++) {
+        printf("pc-metal-upscaler-entry: %s selectable=%d available=%d reason=%s\n",
+               u.entries[i].id, u.entries[i].selectable, u.entries[i].available, u.entries[i].reason);
+    }
     return c.available ? 0 : 77;
 }
 ''')
@@ -154,6 +195,19 @@ int main(void) {
     assert "pc-metal-caps: available=1" in p.stdout
     assert "pc-metal-available=1" in p.stdout
     assert "device=" in p.stdout and "family=" in p.stdout
+    assert "pc-metal-upscalers:" in p.stdout
+    caps_line = [l for l in p.stdout.splitlines() if l.startswith("pc-metal-caps:")][0]
+    up_line = [l for l in p.stdout.splitlines() if l.startswith("pc-metal-upscalers:")][0]
+    spatial_cap = int(caps_line.split("spatial=")[1].split()[0])
+    spatial_up = int(up_line.split("metalfx_spatial=")[1].split()[0])
+    assert spatial_up == spatial_cap
+    assert "fsr1=1" in up_line and "quality_fixed=1" in up_line
+    entries = {l.split("pc-metal-upscaler-entry: ")[1].split()[0]: l for l in p.stdout.splitlines()
+               if l.startswith("pc-metal-upscaler-entry: ")}
+    assert "fsr2.3" in entries and "fsr3.1" in entries and "dlss" in entries and "metalfx-temporal" in entries
+    assert "available=0" in entries["fsr2.3"] and "Vulkan" in entries["fsr2.3"]
+    assert "available=0" in entries["fsr3.1"] and "Vulkan" in entries["fsr3.1"]
+    assert "available=0" in entries["dlss"] and "NVIDIA" in entries["dlss"]
 
 
 OFFSCREEN_PROBE = r'''
@@ -273,3 +327,238 @@ def test_offscreen_metal_shader_render_and_readback(tmp_path):
         pytest.skip("no Metal device available on this host")
     assert p.returncode == 0, p.stdout + p.stderr
     assert "pc-metal-offscreen: PASS" in p.stdout
+
+
+FSR_OFFSCREEN_PROBE = r"""
+#import <Foundation/Foundation.h>
+#import <Metal/Metal.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+struct Params { float input_w, input_h, output_w, output_h, sharpness, pad; };
+
+static int run_case(id<MTLDevice> dev, id<MTLRenderPipelineState> easu, id<MTLRenderPipelineState> rcas,
+                    id<MTLSamplerState> samp, id<MTLCommandQueue> queue,
+                    const uint8_t *src, uint32_t sw, uint32_t sh, uint32_t ow, uint32_t oh, uint8_t *got) {
+    MTLTextureDescriptor *itd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:sw height:sh mipmapped:NO];
+    itd.usage = MTLTextureUsageShaderRead;
+    itd.storageMode = MTLStorageModeShared;
+    id<MTLTexture> in = [dev newTextureWithDescriptor:itd];
+    [in replaceRegion:MTLRegionMake2D(0, 0, sw, sh) mipmapLevel:0 withBytes:src bytesPerRow:sw * 4];
+    MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:ow height:oh mipmapped:NO];
+    td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+    td.storageMode = MTLStorageModeShared;
+    id<MTLTexture> mid = [dev newTextureWithDescriptor:td];
+    id<MTLTexture> out = [dev newTextureWithDescriptor:td];
+    id<MTLCommandBuffer> cmd = [queue commandBuffer];
+    struct Params p = {(float)sw, (float)sh, (float)ow, (float)oh, 1.0f, 0.0f};
+    MTLRenderPassDescriptor *rp = [MTLRenderPassDescriptor renderPassDescriptor];
+    rp.colorAttachments[0].texture = mid;
+    rp.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+    rp.colorAttachments[0].storeAction = MTLStoreActionStore;
+    id<MTLRenderCommandEncoder> enc = [cmd renderCommandEncoderWithDescriptor:rp];
+    [enc setRenderPipelineState:easu];
+    [enc setFragmentBytes:&p length:sizeof(p) atIndex:0];
+    [enc setFragmentTexture:in atIndex:0];
+    [enc setFragmentSamplerState:samp atIndex:0];
+    [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [enc endEncoding];
+    p.input_w = (float)ow; p.input_h = (float)oh;
+    rp.colorAttachments[0].texture = out;
+    enc = [cmd renderCommandEncoderWithDescriptor:rp];
+    [enc setRenderPipelineState:rcas];
+    [enc setFragmentBytes:&p length:sizeof(p) atIndex:0];
+    [enc setFragmentTexture:mid atIndex:0];
+    [enc setFragmentSamplerState:samp atIndex:0];
+    [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [enc endEncoding];
+    [cmd commit];
+    [cmd waitUntilCompleted];
+    if ([cmd status] != MTLCommandBufferStatusCompleted) return 1;
+    [out getBytes:got bytesPerRow:ow * 4 fromRegion:MTLRegionMake2D(0, 0, ow, oh) mipmapLevel:0];
+    [in release]; [mid release]; [out release];
+    return 0;
+}
+
+int main(int argc, char **argv) {
+    @autoreleasepool {
+        if (argc != 2) return 2;
+        id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
+        if (dev == nil) return 77;
+        NSError *err = nil;
+        id<MTLLibrary> lib = [dev newLibraryWithFile:[NSString stringWithUTF8String:argv[1]] error:&err];
+        if (lib == nil) { fprintf(stderr, "library: %s\n", [[err localizedDescription] UTF8String]); return 1; }
+        id<MTLFunction> vs = [lib newFunctionWithName:@"pc_upscaler_vertex"];
+        id<MTLFunction> fe = [lib newFunctionWithName:@"pc_fsr_easu_fragment"];
+        id<MTLFunction> fr = [lib newFunctionWithName:@"pc_fsr_rcas_fragment"];
+        if (vs == nil || fe == nil || fr == nil) { fprintf(stderr, "missing upscaler entry points\n"); return 1; }
+        MTLRenderPipelineDescriptor *pd = [[MTLRenderPipelineDescriptor alloc] init];
+        pd.vertexFunction = vs;
+        pd.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+        pd.fragmentFunction = fe;
+        id<MTLRenderPipelineState> pe = [dev newRenderPipelineStateWithDescriptor:pd error:&err];
+        if (pe == nil) { fprintf(stderr, "easu pipeline: %s\n", [[err localizedDescription] UTF8String]); return 1; }
+        pd.fragmentFunction = fr;
+        id<MTLRenderPipelineState> pr = [dev newRenderPipelineStateWithDescriptor:pd error:&err];
+        if (pr == nil) { fprintf(stderr, "rcas pipeline: %s\n", [[err localizedDescription] UTF8String]); return 1; }
+        MTLSamplerDescriptor *sd = [[MTLSamplerDescriptor alloc] init];
+        sd.minFilter = MTLSamplerMinMagFilterNearest;
+        sd.magFilter = MTLSamplerMinMagFilterNearest;
+        sd.sAddressMode = MTLSamplerAddressModeClampToEdge;
+        sd.tAddressMode = MTLSamplerAddressModeClampToEdge;
+        id<MTLSamplerState> samp = [dev newSamplerStateWithDescriptor:sd];
+        id<MTLCommandQueue> queue = [dev newCommandQueue];
+        uint8_t got[16 * 16 * 4];
+        uint8_t quad[4 * 4 * 4];
+        for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) {
+            uint8_t *c = &quad[(y * 4 + x) * 4];
+            int right = x >= 2, bottom = y >= 2;
+            c[0] = (!right && !bottom) ? 255 : (right && bottom ? 255 : 0);
+            c[1] = (right && !bottom) ? 255 : (right && bottom ? 255 : 0);
+            c[2] = (!right && bottom) ? 255 : (right && bottom ? 255 : 0);
+            c[3] = 255;
+        }
+        if (run_case(dev, pe, pr, samp, queue, quad, 4, 4, 8, 8, got) != 0) return 1;
+        for (int i = 0; i < 8 * 8; i++) if (got[i * 4 + 3] != 255) { fprintf(stderr, "bad alpha at %d\n", i); return 1; }
+        const uint8_t *tl = &got[(0 * 8 + 0) * 4], *tr = &got[(0 * 8 + 7) * 4];
+        const uint8_t *bl = &got[(7 * 8 + 0) * 4], *br = &got[(7 * 8 + 7) * 4];
+        if (!(tl[0] > 180 && tl[1] < 80 && tl[2] < 80)) { fprintf(stderr, "tl %u,%u,%u\n", tl[0], tl[1], tl[2]); return 1; }
+        if (!(tr[1] > 180 && tr[0] < 80 && tr[2] < 80)) { fprintf(stderr, "tr %u,%u,%u\n", tr[0], tr[1], tr[2]); return 1; }
+        if (!(bl[2] > 180 && bl[0] < 80 && bl[1] < 80)) { fprintf(stderr, "bl %u,%u,%u\n", bl[0], bl[1], bl[2]); return 1; }
+        if (!(br[0] > 180 && br[1] > 180 && br[2] > 180)) { fprintf(stderr, "br %u,%u,%u\n", br[0], br[1], br[2]); return 1; }
+        uint8_t solid[2 * 2 * 4];
+        for (int i = 0; i < 4; i++) { solid[i * 4] = 40; solid[i * 4 + 1] = 80; solid[i * 4 + 2] = 120; solid[i * 4 + 3] = 255; }
+        if (run_case(dev, pe, pr, samp, queue, solid, 2, 2, 8, 8, got) != 0) return 1;
+        for (int i = 0; i < 8 * 8; i++) {
+            const uint8_t *c = &got[i * 4];
+            if (c[0] < 38 || c[0] > 42 || c[1] < 78 || c[1] > 82 || c[2] < 118 || c[2] > 122 || c[3] != 255) {
+                fprintf(stderr, "solid pixel %d = %u,%u,%u,%u\n", i, c[0], c[1], c[2], c[3]); return 1;
+            }
+        }
+        puts("pc-metal-fsr-offscreen: PASS");
+        [pe release]; [pr release]; [samp release]; [queue release]; [vs release]; [fe release]; [fr release]; [lib release]; [dev release];
+    }
+    return 0;
+}
+"""
+
+
+def test_offscreen_fsr1_easu_rcas_render_and_readback(tmp_path):
+    """Compile upscaler.metal, run EASU (4x4 -> 8x8) then RCAS (8x8) offscreen and read it back: quadrants keep their
+    colours, alpha is 255 and a solid colour stays solid through both FSR 1 passes."""
+    if CLANG is None or CLANGXX is None:
+        pytest.skip("no clang/clang++")
+    metallib = tmp_path / "upscaler.metallib"
+    r = run([str(ROOT / ".venv/bin/python"), str(BUILD_SHADER), str(UPSCALER_SHADER), str(metallib)])
+    assert r.returncode == 0, r.stdout + r.stderr
+    if metallib.stat().st_size == 0:
+        pytest.skip("Metal command-line toolchain unavailable")
+    src = tmp_path / "fsr_offscreen.mm"
+    src.write_text(FSR_OFFSCREEN_PROBE)
+    exe = tmp_path / "fsr_offscreen"
+    r = run([CLANGXX, "-std=gnu++17", "-O2", "-Wall", "-Wextra", "-Werror", "-fno-objc-arc",
+             "-mmacosx-version-min=11.0", str(src), *METAL_LIBS, "-o", str(exe)])
+    assert r.returncode == 0, r.stderr
+    p = run([str(exe), str(metallib)])
+    if p.returncode == 77:
+        pytest.skip("no Metal device available on this host")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert "pc-metal-fsr-offscreen: PASS" in p.stdout
+
+
+METALFX_PROBE = r"""
+#import <Foundation/Foundation.h>
+#import <Metal/Metal.h>
+#import <MetalFX/MetalFX.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    @autoreleasepool {
+        id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
+        if (dev == nil) { puts("pc-metal-metalfx: no device"); return 77; }
+        if (@available(macOS 13.0, *)) {
+            if (![MTLFXSpatialScalerDescriptor supportsDevice:dev]) {
+                puts("pc-metal-metalfx: unavailable");
+                [dev release];
+                return 0;
+            }
+            MTLFXSpatialScalerDescriptor *d = [[MTLFXSpatialScalerDescriptor alloc] init];
+            d.colorTextureFormat = MTLPixelFormatRGBA8Unorm;
+            d.outputTextureFormat = MTLPixelFormatRGBA8Unorm;
+            d.inputWidth = 4; d.inputHeight = 4;
+            d.outputWidth = 8; d.outputHeight = 8;
+            d.colorProcessingMode = MTLFXSpatialScalerColorProcessingModePerceptual;
+            id<MTLFXSpatialScaler> scaler = [d newSpatialScalerWithDevice:dev];
+            [d release];
+            if (scaler == nil) { fprintf(stderr, "no spatial scaler\n"); return 1; }
+            MTLTextureDescriptor *itd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:4 height:4 mipmapped:NO];
+            itd.usage = MTLTextureUsageShaderRead;
+            itd.storageMode = MTLStorageModeShared;
+            id<MTLTexture> in = [dev newTextureWithDescriptor:itd];
+            uint8_t src[4 * 4 * 4];
+            for (int i = 0; i < 16; i++) { src[i * 4] = 200; src[i * 4 + 1] = 100; src[i * 4 + 2] = 50; src[i * 4 + 3] = 255; }
+            [in replaceRegion:MTLRegionMake2D(0, 0, 4, 4) mipmapLevel:0 withBytes:src bytesPerRow:16];
+            MTLTextureDescriptor *otd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:8 height:8 mipmapped:NO];
+            otd.usage = scaler.outputTextureUsage;
+            otd.storageMode = MTLStorageModePrivate;
+            id<MTLTexture> out = [dev newTextureWithDescriptor:otd];
+            if (out == nil) { fprintf(stderr, "no output texture\n"); return 1; }
+            id<MTLCommandQueue> q = [dev newCommandQueue];
+            id<MTLCommandBuffer> cmd = [q commandBuffer];
+            scaler.colorTexture = in;
+            scaler.inputContentWidth = 4;
+            scaler.inputContentHeight = 4;
+            scaler.outputTexture = out;
+            [scaler encodeToCommandBuffer:cmd];
+            MTLTextureDescriptor *rtd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:8 height:8 mipmapped:NO];
+            rtd.usage = MTLTextureUsageShaderRead;
+            rtd.storageMode = MTLStorageModeShared;
+            id<MTLTexture> rb = [dev newTextureWithDescriptor:rtd];
+            id<MTLBlitCommandEncoder> blit = [cmd blitCommandEncoder];
+            [blit copyFromTexture:out sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0, 0, 0)
+                        sourceSize:MTLSizeMake(8, 8, 1) toTexture:rb destinationSlice:0 destinationLevel:0
+                   destinationOrigin:MTLOriginMake(0, 0, 0)];
+            [blit endEncoding];
+            [cmd commit];
+            [cmd waitUntilCompleted];
+            if ([cmd status] != MTLCommandBufferStatusCompleted) { fprintf(stderr, "MetalFX command failed\n"); return 1; }
+            uint8_t got[8 * 8 * 4];
+            [rb getBytes:got bytesPerRow:32 fromRegion:MTLRegionMake2D(0, 0, 8, 8) mipmapLevel:0];
+            const uint8_t *c = &got[(4 * 8 + 4) * 4];
+            if (c[3] != 255 || c[0] < 150 || c[1] < 50 || c[2] < 20) {
+                fprintf(stderr, "MetalFX pixel = %u,%u,%u,%u\n", c[0], c[1], c[2], c[3]);
+                return 1;
+            }
+            puts("pc-metal-metalfx: PASS");
+            [in release]; [out release]; [rb release]; [q release]; [scaler release];
+            [dev release];
+            return 0;
+        }
+        puts("pc-metal-metalfx: unavailable");
+        [dev release];
+    }
+    return 0;
+}
+"""
+
+
+def test_metalfx_spatial_capability_and_offscreen_encode(tmp_path):
+    """Compile and run a weak-linked MetalFX probe: on macOS 13+ with supportsDevice: create a 4x4 -> 8x8 spatial
+    scaler, encode one frame offscreen and read it back; on older/unsupported systems it must exit cleanly."""
+    if CLANGXX is None:
+        pytest.skip("no clang++")
+    src = tmp_path / "mfx_probe.mm"
+    src.write_text(METALFX_PROBE)
+    exe = tmp_path / "mfx_probe"
+    r = run([CLANGXX, "-std=gnu++17", "-O2", "-Wall", "-Wextra", "-Werror", "-fno-objc-arc",
+             "-mmacosx-version-min=11.0", str(src), "-framework", "Metal", "-framework", "MetalFX",
+             "-framework", "Foundation", "-Wl,-weak_framework,MetalFX", "-o", str(exe)])
+    assert r.returncode == 0, r.stderr
+    p = run([str(exe)])
+    if p.returncode == 77:
+        pytest.skip("no Metal device available on this host")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert "pc-metal-metalfx: PASS" in p.stdout or "pc-metal-metalfx: unavailable" in p.stdout
