@@ -228,8 +228,12 @@ void Shl_append_beam_segments(StgRec *rec) {
     SVECTOR end_pos;
     SVECTOR start_pos;
     Shl0dBeam *beam;
+    /* The loop masks segment with andi 0xff before comparing it with the
+     * full count. Widening to u32 or s32 changes 61 or 62 lines respectively. */
     u8 segment;
     s32 segment_offset;
+    /* Both full-segment indices use andi 0xff before multiplication.
+     * Widening step_index to either u32 or s32 changes 113 lines. */
     u8 step_index;
     s32 tail_steps;
 
