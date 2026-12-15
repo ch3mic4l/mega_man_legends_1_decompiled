@@ -1357,8 +1357,8 @@ void St05_step_actor_timed_release_gate(StgRec *actor) {
         /* fallthrough */
     case 3:
         if ((u32)actor->f80 > 0x120000U) {
-            *(u16 *)route_state |= 1;
-            *(u8 *)PS1_P(u8, *(u32 *)((u8 *)route_state + 0x34) + 0xE) &= 0xFA; /* PS1-layout */
+            ((St05WalkSub *)route_state)->flags |= 1;
+            *PS1_P(u8, ((St05WalkSub *)route_state)->companion + 0xE) &= 0xFA; /* PS1-layout: add the byte offset before address translation */
         }
         break;
     }
@@ -1432,9 +1432,9 @@ void St05_step_actor_halt_then_wait_companion(StgRec *r) {
         if ((s32) ((u32) countdown << 16) < 0) {
             r->state = 2U;
         case 2:
-            /* PS1-layout: record views use the explicit byte offsets below. */
-            if ((*(u32 *)(PS1_P(u8, *(u32 *)(sub_bytes + 0x34)) + 0xC) & 0x420000) != 0x20000) {
-                *(u16 *)sub_bytes = *(u16 *)sub_bytes | 1;
+            /* PS1-layout: the companion word spans the four bytes at +0xC. */
+            if ((*(u32 *)(PS1_P(u8, ((St05WalkSub *)sub_bytes)->companion) + 0xC) & 0x420000) != 0x20000) {
+                ((St05WalkSub *)sub_bytes)->flags |= 1;
             }
         }
         return;
@@ -1555,7 +1555,7 @@ s16 St05_select_adjacent_route_exit(StgRec *actor) {
 s32 St05_paired_actor_take_hit(StgRec *obj) {
     s32 hit = *(s32 *)((u8 *)obj + 0x31C); /* PS1-layout: a word over f31C and f31E */
     s32 dmg = hit & 0x00FFFFFF; /* the damage taken, 24 bits */
-    u8 *sub = (u8 *)obj + 0x308; /* PS1-layout */
+    St05WalkSub *sub = (St05WalkSub *)((u8 *)obj + 0x308); /* PS1-layout: flags and companion address */
 
     if (dmg != 0) {
         if (hit & 0x38000000) {
@@ -1565,7 +1565,7 @@ s32 St05_paired_actor_take_hit(StgRec *obj) {
                     func_8001A050(0xA2, &obj->pos);
                     obj->f09 = 8;
                     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
-                    *(u16 *)sub = (*(u16 *)sub & 0xFFFD) | 4;
+                    sub->flags = (sub->flags & 0xFFFD) | 4;
                     PS1_P(u8, obj->f33C)[0xE] = 0x40;
                     goto done;
                 }
@@ -1573,7 +1573,7 @@ s32 St05_paired_actor_take_hit(StgRec *obj) {
             func_8001A050(0xA0, &obj->pos);
 done:
             obj->f15E = 0x7FFF;
-            PS1_P(u8, *(u32 *)(sub + 0x34))[0xF] |= 2; /* PS1-layout */
+            PS1_P(StgRec, sub->companion)->f0F |= 2;
         } else {
             func_8001A050(0xA3, &obj->pos);
         }
@@ -1619,7 +1619,7 @@ s32 St05_paired_actor_take_counted_hit(StgRec *obj) {
                 func_8001A050(0xA0, &obj->pos);
             }
             obj->f15E = 0x7FFF;
-            PS1_P(u8, *(u32 *)(sub + 0x34))[0xF] |= 2; /* PS1-layout */
+            PS1_P(StgRec, *(u32 *)(sub + 0x34))->f0F |= 2; /* PS1-layout: companion address */
         } else {
             func_8001A050(0xA3, &obj->pos);
         }
@@ -1630,7 +1630,7 @@ s32 St05_paired_actor_take_counted_hit(StgRec *obj) {
         obj->f08 = 1;
         obj->f09 = 5;
         STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
-        PS1_P(u8, *(u32 *)(sub + 0x34))[9] = 0; /* PS1-layout */
+        PS1_P(StgRec, *(u32 *)(sub + 0x34))->f09 = 0; /* PS1-layout: companion address */
         *(u16 *)(PS1_P(u8, *(u32 *)(sub + 0x34)) + 0xA) = 0; /* PS1-layout */
         kind = obj->f03;
         Hud_row_take((u8 *)obj, 0, St05_paired_hud_row_h1A[kind], 0x60, St05_paired_hud_row_words[kind]);

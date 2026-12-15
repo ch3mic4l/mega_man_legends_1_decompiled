@@ -2,6 +2,7 @@
 import io
 import json
 from pathlib import Path
+import shutil
 import struct
 import subprocess
 import sys
@@ -443,6 +444,167 @@ def test_packaged_seed_and_object_are_checked_before_search(tmp_path, monkeypatc
     monkeypatch.setattr(worker.subprocess, 'run', lambda *a, **kw: pytest.fail('permuter started before validation'))
     with pytest.raises(ValueError, match='base.o differs' if fault == 'object' else 'seed provenance'):
         worker.search(tmp_path, spec, {})
+
+
+# --- m7-toollayers1: the permuter's tools are the content-addressed layer tools-permuter-<sha> ---------------------------------
+TOOLS = {'tools/permute_guard.py': b'# invented guard\n', 'bin/objdump': b'#!/bin/sh\nexit 0\n',
+         'tools/mjs/portable_permuter_entry.py': b'# invented verifier\n'}
+
+
+def stage_layered(path, base_c=b'void Invented(void) {}\n', token='b' * 16):
+    """A prepared folder of the layered form (build()'s outputs: the four outer files, SHA256SUMS, layer.tar). Returns
+    (digest, layer name)."""
+    spec = dict(request(), token=token)
+    files = dict(members(), **TOOLS, **{'request.json': json.dumps(spec).encode(), 'package/base.c': base_c})
+    files = {n: (b, 0o644) for n, b in files.items()}
+    layer_files = sorted(n for n in files if not n.startswith(worker.LAYER_FREE))
+    layer = pp.deterministic_tar({n: files[n] for n in layer_files})
+    data = pp.deterministic_tar({n: v for n, v in files.items() if n not in layer_files})
+    name = 'tools-permuter-' + worker.sha(layer)
+    manifest = dict(kind='permuter', request=spec, files={n: worker.sha(b) for n, (b, _m) in files.items()},
+                    layer=dict(name=name, files=layer_files))
+    outer = {'source.tar': data, 'entry.sh': pp.BOOTSTRAP, 'entry.py': files['tools/mjs/portable_permuter_entry.py'][0],
+             'manifest.json': json.dumps(manifest).encode()}
+    sums = ''.join(worker.sha(body) + '  ' + n + '\n' for n, body in sorted(outer.items())).encode()
+    path.mkdir(parents=True)
+    for n, body in dict(outer, SHA256SUMS=sums, **{'layer.tar': layer}).items():
+        (path / n).write_bytes(body)
+    return worker.sha(sums), name
+
+
+def test_permuter_layer_holds_only_tools_and_is_the_same_for_another_function(tmp_path):
+    """Fails at BASE (one source.tar of tools and package per submission: every search re-sent the whole closure)."""
+    _d1, first = stage_layered(tmp_path / 'one')
+    _d2, second = stage_layered(tmp_path / 'two', base_c=b'void Invented(void) { /* another start */ }\n', token='c' * 16)
+    assert first == second                                       # new package, same tools: the same layer, nothing re-sent
+    with tarfile.open(tmp_path / 'one' / 'layer.tar') as t:
+        assert sorted(t.getnames()) == ['bin/objdump', 'tools/permute_guard.py']
+    with tarfile.open(tmp_path / 'one' / 'source.tar') as t:
+        assert not any(n in t.getnames() for n in ('bin/objdump', 'tools/permute_guard.py'))
+    assert (tmp_path / 'one' / 'layer.tar').read_bytes() == (tmp_path / 'two' / 'layer.tar').read_bytes()
+
+
+def test_portable_submit_passes_the_layer_as_its_own_plain_input(tmp_path, monkeypatch):
+    prepared = tmp_path / 'prepared'
+    digest, name = stage_layered(prepared)
+    monkeypatch.setenv('MML_TMPDIR', str(tmp_path / 'scratch'))
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    calls = []
+    monkeypatch.setattr(pp.subprocess, 'run', lambda args, **kw: calls.append(args) or
+                        subprocess.CompletedProcess(args, 0, '261202-145000-abcdef\n'))
+    job, staged_name = pp.submit(tmp_path, prepared, request())
+    args, = calls
+    inputs = [args[i + 1] for i, a in enumerate(args) if a == '--input']
+    cache = tmp_path / 'scratch/mjs-portable'
+    assert inputs == [str(cache / staged_name), str(cache / name)]
+    assert sorted(p.name for p in (cache / name).iterdir()) == ['layer.tar']
+    assert not any(p.is_symlink() for p in (cache / name).rglob('*'))
+    assert 'layer.tar' not in {p.name for p in (cache / staged_name).iterdir()}
+    assert args[-5:] == ['sh', staged_name + '/entry.sh', staged_name, digest, 'permuter']     # the collector's argv shape
+    inode = (cache / name / 'layer.tar').stat().st_ino
+    pp.submit(tmp_path, prepared, dict(request(), token='d' * 16))
+    assert (cache / name / 'layer.tar').stat().st_ino == inode    # a complete layer folder is never rewritten
+
+
+def test_a_layer_over_the_per_file_cap_but_within_the_bundle_cap_is_submitted(tmp_path, monkeypatch):
+    """Failed at b89ade3e65 (MJS GAP: 'needs regular bounded input .../prepared/layer.tar' on a real 55 MB layer: the
+    caller bounded the whole layer by the per-file cap)."""
+    prepared = tmp_path / 'prepared'
+    _digest, name = stage_layered(prepared)
+    size = (prepared / 'layer.tar').stat().st_size
+    monkeypatch.setattr(worker, 'FILE_CAP', size - 1)              # the layer is now bigger than one file may be
+    monkeypatch.setenv('MML_TMPDIR', str(tmp_path / 'scratch'))
+    monkeypatch.delenv('MJS_NODE', raising=False)
+    monkeypatch.setattr(pp.subprocess, 'run', lambda args, **kw: subprocess.CompletedProcess(args, 0, '261202-145000-abcdef\n'))
+    pp.submit(tmp_path, prepared, request())
+    assert (tmp_path / 'scratch/mjs-portable' / name / 'layer.tar').stat().st_size == size
+    monkeypatch.setattr(worker, 'CAP', size - 1)                   # over the bundle cap: still refused
+    shutil.rmtree(tmp_path / 'scratch')
+    # entry.verify refuses the inline bundle first ('bundle exceeds'); layer_folder's own bound ('bounded input') backs it up
+    with pytest.raises(ValueError, match='bundle exceeds|bounded input'):
+        pp.submit(tmp_path, prepared, request())
+
+
+@pytest.mark.parametrize('how', ['missing', 'mismatched', 'extra file'])
+def test_worker_refuses_a_missing_or_mismatched_layer(tmp_path, monkeypatch, how):
+    job = tmp_path / 'job'
+    digest, name = stage_layered(job / 'input')
+    layer = job / name
+    layer.mkdir()
+    (job / 'input' / 'layer.tar').rename(layer / 'layer.tar')
+    monkeypatch.chdir(job)
+    manifest, files = worker.verify(job / 'input', digest, 'cwd')     # the complete job folder verifies
+    assert {'bin/objdump', 'package/base.o'} <= files.keys()
+    if how == 'missing':
+        shutil.rmtree(layer)
+    elif how == 'mismatched':
+        (layer / 'layer.tar').write_bytes(pp.deterministic_tar({'bin/objdump': (b'other', 0o755)}))
+    else:
+        (layer / 'x').write_bytes(b'')
+    monkeypatch.setattr(worker, 'search', lambda *a: pytest.fail('searched without its layer'))
+    assert worker.main(['input', digest, 'permuter']) == 2
+    assert not (job / 'permuter-work').exists()
+    # the collector (no layer in the finished job's folder) still verifies the submission's own part
+    if how == 'missing':
+        assert worker.verify(job / 'input', digest)[0]['layer']['name'] == name
+# --- m7-scratchwork1: the search works in MJS's scratch folder; the job folder keeps the marker and result/ only -------------------
+def fake_search(seen):
+    def search(root, spec, env, started=None):
+        seen.append(root)
+        out = root / 'package/output-3-1'
+        out.mkdir(parents=True)
+        for name, text in [('source.c', 'invented improvement'), ('score.txt', '3'), ('diff.txt', 'invented diff')]:
+            (out / name).write_text(text)
+        (root / 'package/scratch-only.bin').write_bytes(b'invented intermediate')
+        return 123
+    return search
+
+
+@pytest.mark.parametrize('mode', ['scratch', 'none', 'inside', 'relative'])
+def test_portable_worker_searches_in_scratch_and_leaves_only_results(tmp_path, monkeypatch, capsys, mode):
+    job = tmp_path / 'job'
+    digest = stage(job / 'input')
+    scratch = tmp_path / 'scratch'
+    scratch.mkdir()
+    (job / 'inner').mkdir()
+    if mode == 'none':
+        monkeypatch.delenv('MJS_SCRATCH', raising=False)
+    else:
+        monkeypatch.setenv('MJS_SCRATCH', {'scratch': str(scratch), 'inside': str(job / 'inner'), 'relative': 'inner'}[mode])
+    monkeypatch.chdir(job)
+    seen = []
+    monkeypatch.setattr(worker, 'search', fake_search(seen))
+    assert worker.main(['input', digest, 'permuter']) == 0
+    err = capsys.readouterr().err
+    out = job / 'permuter-work'
+    if mode == 'scratch':
+        # before the fix the search ran in job/permuter-work (package, tools, home, tmp: all copied back by MJS)
+        assert seen == [scratch.resolve() / 'permuter-work'] and err == ''
+        assert sorted(p.name for p in out.iterdir()) == ['.bundle', 'result']
+    else:
+        assert seen == [out] and 'work tree in the job folder' in err
+    # what permute_farm.py --collect reads (work/permuter-work/result): the package files, the outputs, result.json, job.txt
+    result = out / 'result'
+    assert sorted(str(p.relative_to(result)) for p in result.rglob('*') if p.is_file()) == sorted(
+        [n for n in worker.PACKAGE if n != 'target.s'] + ['output-3-1/source.c', 'output-3-1/score.txt',
+                                                          'output-3-1/diff.txt', 'result.json', 'job.txt'])
+    assert json.loads((result / 'result.json').read_text())['peak_group_rss_bytes'] == 123
+    # a rerun of the same job reuses the result in the job folder without searching again
+    monkeypatch.setattr(worker, 'search', lambda *a: pytest.fail('repeated a finished search'))
+    assert worker.main(['input', digest, 'permuter']) == 0
+    assert 'reuse completed' in capsys.readouterr().out
+
+
+def test_portable_worker_rerun_clears_an_earlier_scratch_tree(tmp_path, monkeypatch):
+    job = tmp_path / 'job'
+    digest = stage(job / 'input')
+    scratch = tmp_path / 'scratch'
+    (scratch / 'permuter-work/stale').mkdir(parents=True)
+    monkeypatch.setenv('MJS_SCRATCH', str(scratch))
+    monkeypatch.chdir(job)
+    monkeypatch.setattr(worker, 'search', fake_search([]))
+    assert worker.main(['input', digest, 'permuter']) == 0
+    assert not (scratch / 'permuter-work/stale').exists()
 
 
 def test_search_stops_inside_the_job_timeout_counted_from_worker_start():

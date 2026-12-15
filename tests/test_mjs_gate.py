@@ -18,6 +18,20 @@ def names(checks):
     return [n for n, _c in checks]
 
 
+@pytest.mark.parametrize("cmd", ["tools/x.py --range A B", "./tools/x.py"])
+def test_pair_bare_script(cmd):
+    assert gate.pair(cmd) == (cmd, f"{gate.PY} {cmd}")
+
+
+@pytest.mark.parametrize("cmd", [f"{gate.PY} tools/x.py", "make check", "git status", "tools/x.py | tail"])
+def test_pair_other_commands(cmd):
+    assert gate.pair(cmd) == (cmd, cmd)
+
+
+def test_pair_named_script():
+    assert gate.pair(("range check", "tools/x.py")) == ("range check", f"{gate.PY} tools/x.py")
+
+
 def test_commit_gate_is_make_check_only():
     assert names(gate.steps("commit", "mml-m7-x-r1", None, R, [], [], [])) == ["make check"]
 
@@ -56,7 +70,7 @@ def test_claimslint_range_names_the_task():
         f".venv/bin/python tools/claimslint.py --range {B}..{R} --task mml-m7-x-r1")
 
 
-@pytest.mark.parametrize("kind,size", [("commit", ("4", "8G", "15m")), ("tip", ("4", "12G", "40m")),
+@pytest.mark.parametrize("kind,size", [("commit", ("4", "8G", "15m")), ("tip", ("4", "12G", "90m")),
                                        ("final", ("8", "16G", "4h"))])
 def test_sizes_and_key(kind, size):
     argv = gate.run_argv(kind, "m7-x-r1", R, "true")
@@ -114,6 +128,25 @@ def test_dry_run_submits_nothing(capsys, monkeypatch):
     out = capsys.readouterr().out
     assert "gate: dry run, nothing submitted" in out and f"--key mml-m7-x-r1-gate-commit-{head[:12]}-" in out
     assert "gate: check make check" in out
+
+
+@pytest.mark.parametrize("cmd", [".venv/bin/python tools/namepreflight.py 2b64e7e558..1d4762bb24",
+                                 "cd x && python3 namepreflight.py A..B --evidence"])
+def test_also_namepreflight_is_refused_before_anything_runs(cmd, capsys, monkeypatch):
+    # m7-scratchwork1fix2: in the gate job's clone it failed `mml1-1.0: not a commit` (MJS 261213-072523-a76b87)
+    def nothing(*a, **k):
+        raise AssertionError("a refused gate must not publish, stage or submit")
+    monkeypatch.setattr(gate, "publish_tips", nothing)
+    monkeypatch.setattr(gate, "stage_briefs", nothing)
+    assert gate.main(["--task", "mml-m7-x-r1", "--kind", "tip", "--base", "HEAD", "--also", "make hygiene",
+                      "--also", cmd, "--dry-run"]) == 2
+    err = capsys.readouterr().err
+    assert "namepreflight cannot run in a gate job" in err and "tools/mjs/namepreflight_job.py BASE..TIP" in err
+
+
+@pytest.mark.parametrize("cmd", [".venv/bin/python tools/mjs/namepreflight_job.py --collect J", "grep namepreflight.pyc x"])
+def test_other_also_commands_naming_namepreflight_are_kept(cmd):
+    assert not gate.NAMEPREFLIGHT.search(cmd)
 
 
 def test_tip_needs_base():
@@ -294,7 +327,7 @@ def test_each_host_brief_form_is_rewritten_exactly(tmp_path, form, sep):
     staged = tmp_path / "briefs" / (_sha(data) + ".md")
     [(name, body)] = also
     guard, run = body.rsplit("; ", 1)
-    assert name == cmd and run == f"tools/protectlint.py --brief{sep}{staged} --range A..B", run
+    assert name == cmd and run == f"{gate.PY} tools/protectlint.py --brief{sep}{staged} --range A..B", run
     assert guard.startswith(f"printf '%s  %s\\n' {_sha(data)} {staged} | sha256sum -c --quiet -")
     assert notes == [f"gate: brief: {HOST_BRIEF} -> {staged} (sha256 {_sha(data)[:12]})"] and staged.read_bytes() == data
 
@@ -306,7 +339,7 @@ def test_home_relative_brief_is_expanded_and_staged(tmp_path, monkeypatch):
     also, notes = gate.stage_briefs(["tools/protectlint.py --brief ~/.team/x-task.md"], store=tmp_path / "s",
                                     read=lambda p: seen.append(p) or b"h")
     staged = tmp_path / "s" / "briefs" / (_sha(b"h") + ".md")
-    assert seen == [want] and also[0][1].endswith(f"; tools/protectlint.py --brief {staged}")
+    assert seen == [want] and also[0][1].endswith(f"; {gate.PY} tools/protectlint.py --brief {staged}")
     assert notes == [f"gate: brief: {want} -> {staged} (sha256 {_sha(b'h')[:12]})"]
 
 
@@ -575,3 +608,32 @@ def test_reads_expected_is_mode_aware(cmd, want):
                                       (".venv/bin/python tools/dataclash.py --version us", False)])
 def test_needs_expected_reads_the_command(cmd, want):
     assert bool(gate.NEEDS_EXPECTED.search(cmd)) is want
+
+
+# m7-dualpath1 (user 2026-12-13): the default route is one plain --game-data job for every gate kind (MJS may place it on the
+# farm, the job finding the disc and tools on home or farm paths); the code-prep split is the explicit `--route split`.
+@pytest.mark.parametrize("kind", ["commit", "tip", "final"])
+def test_plain_route_is_one_game_data_job(kind):
+    checks = [("make check", gate.MAKE_CHECK), ("make pc-check", "make pc-check")]
+    halves, why = gate.plan(kind, checks, "a" * 40, "plain",
+                            resolve=lambda r: (_ for _ in ()).throw(AssertionError("no snapshot lookup")))
+    assert halves == [(None, checks)] and why.startswith("gate: route: plain (one --game-data job")
+    argv = gate.run_argv(kind, "m7-x-r1", "a" * 40, "true")
+    assert "--game-data" in argv and "--code-portable" not in argv and "--code-only" not in argv
+
+
+def test_cli_default_route_is_plain_and_split_is_opt_in(monkeypatch, capsys):
+    seen = []
+    monkeypatch.setattr(gate, "plan", lambda kind, checks, sha, route, *a, **k: seen.append(route) or
+                        ([(None, checks)], f"gate: route: {route} (test)"))
+    head = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    for extra in ([], ["--route", "split"], ["--route", "auto"], ["--route", "home"]):
+        assert gate.main(["--task", "mml-m7-x-r1", "--kind", "commit", "--rev", head, "--dry-run", *extra]) == 0
+    assert seen == ["plain", "auto", "auto", "home"]
+
+
+def test_mergetests_gets_the_gate_cap():
+    # m7-dualpath1fix1: farm-placed gates outran mergetests' 1200 s default; the gate sets its own cap inside the tip's -t
+    cmd = dict(gate.steps("tip", "t", B, R, ["tests/test_x.py"], [], []))["make mergetests-range"]
+    assert cmd.startswith(f"MERGETESTS_CAP={gate.MERGETESTS_CAP} make mergetests-range BASE={B} ")
+    assert gate.MERGETESTS_CAP + 30 * 60 <= 90 * 60 and gate.SIZES["tip"][2] == "90m"

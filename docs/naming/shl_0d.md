@@ -13,8 +13,8 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | `shl_0d 0x800D8840` | `Shl_initialize_segmented_beam` | func | behaviour (m7-shlname1 r1, the earlier proposal applied): state 0 seeds the beam from the player's slot-0xD variant, builds transform and contact segments and plays sound 0x136. The extentlint finding fixed: the row view goes through `PL_WORK.f4F4` (tools/diff.py MATCH). |
 | `shl_0d 0x800D8988` | `Shl_update_segmented_beam` (was `func_800D8988`) | func | behaviour (proposed while FUNCTIONAL; renamed in m7-shlname3 r1 now that it is FAKEMATCH and `tools/fakematch.py --check --range` accepts a `[sym]` default-name rename): the beam's per-frame step: grows the level, probes the path (`Shl_probe_beam_path`), ends on `Shl_test_player_effect_end` or the player's timer +0x562, else redraws it (`Shl_update_beam_transform`). |
 | `shl_0d 0x800D8AB8` | `Shl_update_beam_transform` | func | behaviour (m7-shlname1 r1, the earlier proposal applied): aim/origin matrix from D_800B5578, path step and level-dependent beam length. |
-| `shl_0d 0x800D8D08` | `Shl_append_beam_segments` (was `func_800D8D08`) | func (FUNCTIONAL) | m7-shlname4 r1: behaviour: steps the beam from its fixed-point origin by the f44/f46/f48 direction and appends each 8-step segment (and a short tail) as a near-object pair through `func_8003430C` (proposed `Nearobj_append_pair`) with colour mask 0x08000000, clearing its two words at +0xCC. Test `src/pc/functest/shl_0d_Shl_append_beam_segments.c` |
-| `shl_0d 0x800D8D08` | `Shl_update_beam_contact` | func | superseded: named `Shl_append_beam_segments` (m7-shlname4 r1). Proposed; FUNCTIONAL: register full/short beam segments, clear contacts. |
+| `shl_0d 0x800D8D08` | `Shl_append_beam_segments` (was `func_800D8D08`) | func (MATCHING) | m7-shlname4 r1: behaviour: steps the beam from its fixed-point origin by the f44/f46/f48 direction and appends each 8-step segment (and a short tail) as a near-object pair through `Nearobj_append_pair` with colour mask 0x08000000, clearing its two words at +0xCC. Test `src/pc/functest/shl_0d_Shl_append_beam_segments.c` |
+| `shl_0d 0x800D8D08` | `Shl_update_beam_contact` | func | superseded: named `Shl_append_beam_segments` (m7-shlname4 r1). Former proposal: register full/short beam segments, clear contacts. |
 | `shl_0d 0x800D9010` | `Shl_probe_beam_path` | func | behaviour: first path hit index plus one; optional effect 0x8A at start. |
 | `shl_0d 0x800D91FC` | `Shl_test_beam_contact` | func | behaviour: any full-segment contact word has flags outside address mask. |
 | `shl_0d D_800D9268` | `Shl_beam_widths` | data | proposed; width at +0xC0 feeds contact endpoints; initializer extent finding defers it. |
@@ -41,7 +41,7 @@ cast from `(u8 *)rec + 0xBC` and tagged at each cast). One field:
 
 | Field | Offset | Type | Readers (opcode) | Writers |
 | --- | --- | --- | --- | --- |
-| `count` | 0x01 (StgRec 0xBD) | u8 | `Shl_update_beam_transform`, `Shl_probe_beam_path`, `Shl_test_beam_contact` (each `lbu`); the FUNCTIONAL `Shl_append_beam_segments` asm also reads it with `lbu` | `Shl_initialize_segmented_beam` (`sb`, 8); the FAKEMATCH `Shl_update_segmented_beam` (kept raw) |
+| `count` | 0x01 (StgRec 0xBD) | u8 | `Shl_update_beam_transform`, `Shl_probe_beam_path`, `Shl_test_beam_contact` (each `lbu`); `Shl_append_beam_segments` also reads it with `lbu` | `Shl_initialize_segmented_beam` (`sb`, 8); the FAKEMATCH `Shl_update_segmented_beam` (kept raw) |
 
 `count` is the name the FUNCTIONAL body's PC-only view `Shl0dBeam` already
 uses for this byte: full beam segments in bits 3..7, the tail's steps in bits
@@ -60,3 +60,9 @@ declaration (the form `Shl_probe_beam_path` already used), each tagged
 Second fix (2026-12-10, devicelint D7 early address): `Shl_update_beam_transform`
 declares that view local in a block at its one use, after the calls, instead
 of at the top of the function. Code bytes unchanged.
+
+## m7-wordview2 (StgRecPosHalves, 2026-12-13)
+
+- `text.c`: the 3 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) now read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Shl_update_beam_transform`.
+- Kept raw: none in this file.
+- No names changed.

@@ -403,6 +403,11 @@ def script_propagates(toks, flags):
     return handler is not None or n == len(lists) - 1 or (flags["errexit"] and all(o == "|" for o in bops))
 
 
+def shell_option_start(rest):
+    """run.py rewrites sh -c to bash --posix -c."""
+    return 2 if Path(rest[0]).name == "bash" and rest[1:2] == ["--posix"] else 1
+
+
 def propagates(job):
     """True when JOB's exit status is its `make check`'s: the command after `entry.sh SHA` is that check itself, or a
     `bash`/`sh -[euxc]... [-o pipefail]` script of the allowlisted grammar (script_propagates); anything else fails closed."""
@@ -420,7 +425,8 @@ def propagates(job):
         return True
     if Path(rest[0]).name not in ("bash", "sh"):
         return False
-    flags, i = {"errexit": False, "pipefail": False}, 1
+    flags = {"errexit": False, "pipefail": False}
+    i = shell_option_start(rest)
     while i < len(rest):
         w = rest[i]
         if w == "-o" and i + 1 < len(rest) and rest[i + 1] in ("errexit", "pipefail", "nounset"):
@@ -575,7 +581,7 @@ def abort_shape(job):
     rest = argv[2:]
     if Path(rest[0]).name not in ("bash", "sh"):
         return abort_check(rest, merge_ok=False)
-    flags, i, script = {"errexit": False, "pipefail": False}, 1, None
+    flags, i, script = {"errexit": False, "pipefail": False}, shell_option_start(rest), None
     while i < len(rest):
         w = rest[i]
         if w == "-o" and i + 1 < len(rest) and rest[i + 1] in ("errexit", "pipefail", "nounset"):
@@ -781,6 +787,7 @@ def collect(tree, base, tip, task, jobs, logs=None):
     cand = candidates(jobs, revs, ("done", "failed"))
     texts = {}
     if task:
+        record_plans(tree, task, set(reportaudit.git(tree, "rev-list", f"{base}..{tip}").split()), jobs, logs)
         for p in checksummary.retained_files(tree, task):
             texts[checksummary.rel(tree, p)] = Path(p).read_text(errors="replace")
     # the job each retained record names (`# mjs job:`), whatever its command: the evaluation times the record from it
@@ -793,6 +800,41 @@ def collect(tree, base, tip, task, jobs, logs=None):
             have.add(str(jid))
     return {"version": SNAPSHOT_VERSION, "range": f"{base}..{tip}", "collected": time.time(), "jobs": cand,
             "logs": {str(j.get("id")): logs(j.get("id")) or "" for j in cand}, "records": texts}
+
+
+def record_plans(tree, task, revs, jobs, logs):
+    """m7-gaterecords1 (retro 2026-12-13 #2): collection writes the per-section checksummary records. Every gate plan of TASK
+    in TREE's `.team/gate-plans/` (tools/mjs/gate.py writes one per gate) at a revision of REVS (merges too): each finished MJS half's
+    sections are recorded (checksummary.record_gate; a section of a job that did not pass with no result of its own is
+    recorded failed closed; a log without the half's exact plan line records nothing: m7-gaterecords1fix1), oldest
+    submission first, so a later gate's record replaces an earlier one and an earlier never replaces a later revision's.
+    One `commitgate: recorded|not recorded ...` line per check."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent / "mjs"))
+    import gateplan  # noqa: PLC0415
+    stem = checksummary.task_stem(task)
+    by_id = {str(j.get("id")): j for j in jobs if isinstance(j, dict)}
+    work = []
+    for p in sorted((Path(tree) / ".team" / "gate-plans").glob("*.json")):
+        try:
+            rec = gateplan.load(p)
+        except (OSError, ValueError):
+            continue
+        if checksummary.task_stem(str(rec.get("task") or "")) != stem or rec.get("rev") not in revs:
+            continue
+        for h in rec.get("halves") or []:
+            if not h.get("host") and h.get("job"):
+                work.append((str(h["job"]), rec, h))
+    for jid, rec, h in sorted(work, key=lambda w: w[0]):
+        job = by_id.get(jid)
+        if job is None or job.get("key") not in (None, h.get("key")):
+            print(f"commitgate: not recorded: {rec['kind']} gate {h.get('half')} half {jid}: no MJS record with the plan's key")
+            continue
+        want = gateplan.header(rec.get("plan"), rec.get("task"), rec.get("kind"), rec["rev"], h.get("half"))
+        for check, rc, text in checksummary.record_gate(tree, task, job, logs(jid) or "", rec["rev"], h.get("checks") or [],
+                                                        header=want):
+            word = "recorded" if rc is not None else "not recorded"
+            print(f"commitgate: {word}: {check} ({rec['kind']} gate {h.get('half')} half {jid}): "
+                  f"{text.splitlines()[-1] if text else ''}")
 
 
 def load_snapshot(path, revs, tree=".", task=None, packer=None):

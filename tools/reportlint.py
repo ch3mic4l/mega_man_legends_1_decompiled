@@ -179,7 +179,7 @@ code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; the
                         of the tip (retro 2026-12-06 #1, [C7]; failures: [X2]; a pytest of single files never stands in); [H8] a range changing a
                         make-check input (reportaudit.covered) needs a passing `make check` of the tip (its SHA or tree; no earlier SHA,
                         not even before the claim release: STRICT, 2026-12-07; 12-06 #2);
-                        [H9] a `Gap:` / `no per-commit job` note on a make-check row, or a `make check` piped without pipefail
+                        [H9] a `Gap:` / `no per-commit job` note on a make-check row, or a cited check piped without pipefail
                         set before it (12-05 #2 b/c); [H10] a check row run "in the pane", "locally" or "direct" with no `MJS GAP` line
                         naming it (12-05 #3; not the pane exceptions reportlint, claimslint --add/--release: SESSLOG-Q1).
                         Document-only ranges (RETRO-Q1) need neither H7 nor H8. [H8] and [H9] accept no ack.
@@ -1535,7 +1535,13 @@ def tip_gates(tree, base, tip, lines, runs, line):
 
 
 H9_GAP_RE = re.compile(r"(?<!MJS )\bGap:|\bno per[- ]commit (?:`?make[- ]check`? )?(?:MJS )?(?:job|run|check)s?\b", re.I)
-H9_PIPE_RE = re.compile(r"\bmake check\b[^\n]*?(?<!\|)\|(?!\|)")
+# Match the check, not a later pipeline after a command separator. Include
+# project scripts even when a new lint has no checksummary alias yet.
+H9_PIPE_RE = re.compile(
+    r"\b(?P<check>make[ \t]+[\w.-]+|git diff --check|pytest|ninja|(?:tools/|tests/)[\w./-]+\.py"
+    r"|[\w-]+(?:lint|check)(?:\.py)?|(?:branchclash|fakematch|namepreflight|mergepreflight|commitgate|statecmp|reportaudit)"
+    r"(?:\.py)?|hygiene|mergetests(?:-range)?|pc-(?:san-)?test(?:-quick)?|(?:pc-)?functests?)\b"
+    r"|(?<!\\)(?:&&|\|\||[;\n|])")
 # a shell option that sets pipefail: `set -o pipefail`, `set -euo pipefail`, `bash -o pipefail`, `bash -eo pipefail -c`;
 # `set +o pipefail` (or `+euo`) clears it again
 H9_OPT_RE = re.compile(r"(?<![\w-])(?:set|bash|sh|zsh)\s+(?:-[A-Za-z]+\s+)*([-+])[A-Za-z]*o\s+pipefail\b")
@@ -1597,18 +1603,27 @@ def _pipefail_on(text, pos, scopes=None):
 
 
 def _unsafe_pipes(text):
-    """The start of each `make check` pipeline in TEXT (one shell span, or a fenced block read as one script) whose status is
+    """The start and name of each check pipeline in TEXT (one shell span, or a fenced block read as one script) whose status is
     not the check's: pipefail is not set before it (an option after it, or one cleared again with `set +o pipefail`, does
     not count), and the next command does not pass `${PIPESTATUS[i]}` (i: the check's place in the pipeline) on
     (m7-retrotool22 r1 review P2 #3)."""
     out = []
     scopes = _quote_scopes(text)
-    for m in H9_PIPE_RE.finditer(text):
-        if _pipefail_on(text, m.end() - 1, scopes):   # the pipe's shell decides
+    checks = {}
+    for token in H9_PIPE_RE.finditer(text):
+        scope = scopes[token.start()]
+        if token["check"]:
+            checks.setdefault(scope, token)
             continue
+        # A quoted argument's pipe cannot consume its parent's check. A child
+        # command can itself be piped in the parent (bash -c 'make check' | tail).
+        candidates = [checks.pop(s) for s in list(checks) if s[:len(scope)] == scope]
+        if token[0] != "|" or not candidates or _pipefail_on(text, token.start(), scopes):
+            continue
+        m = candidates[0]
         cmd_start = max(text.rfind(c, 0, m.start()) for c in (";", "\n", "&&", "||", "'", '"', "(", "{"))
         index = len(re.findall(r"(?<!\|)\|(?!\|)", text[cmd_start + 1:m.start()]))
-        tail = text[m.end():]
+        tail = text[token.end():]
         stop = re.search(r";|\n|&&|\|\||'|\"(?!\$)", tail)
         following = tail[stop.end():] if stop else ""
         parts = re.split(r"(;|\n|&&|\|\|)", following, maxsplit=1)
@@ -1616,13 +1631,13 @@ def _unsafe_pipes(text):
         rescued = len(parts) > 1 and parts[1] == "||"    # `(( ... == 0 )) || true` succeeds whatever the check did
         if stop and not rescued and re.search(H9_PIPESTATUS_RE.format(n=index), nxt.rstrip("'\"")):
             continue
-        out.append(m.start())
+        out.append((m.start(), m["check"]))
     return out
 
 
 def make_check_notes(lines, fences, in_fence):
     """[H9] (retro 2026-12-05 #2 (b) (c), no ack accepted): a make-check row that admits a gap (`Gap:`, `no per-commit job`),
-    and a cited `make check` command piped (`make check | tail`) without pipefail set before the pipeline (or a next command
+    and a cited check command piped (`make check | tail`) without pipefail set before the pipeline (or a next command
     passing `${PIPESTATUS[i]}` on): the pipe's status is the last command's, so the result is no evidence. LINES are raw; a
     fenced block is read as one script (an option before the pipe covers it; a later `set +o pipefail` clears it)."""
     out = []
@@ -1630,24 +1645,23 @@ def make_check_notes(lines, fences, in_fence):
         if in_fence(i):
             continue
         x = diagnostic_cut(raw)
-        if not re.search(r"\bmake check\b", x):
-            continue
-        m = H9_GAP_RE.search(x)
+        m = H9_GAP_RE.search(x) if re.search(r"\bmake check\b", x) else None
         if m:
             out.append(("H9", i, f"a `make check` row admits a gap (`{m.group(0)}`): a missing per-commit or tip `make check` "
                         "is a hard failure (retro 2026-12-05 #2, no ack accepted): run the missing check in MJS at that "
                         "commit's SHA and cite it, or stop with STATUS: BLOCKED"))
         for span in re.findall(r"`([^`\n]+)`", x):
-            if _unsafe_pipes(span):
-                out.append(("H9", i, f"the cited command `{span[:80]}` pipes `make check` without `pipefail` set before the "
+            unsafe = _unsafe_pipes(span)
+            if unsafe:
+                out.append(("H9", i, f"the cited command `{span[:80]}` pipes `{unsafe[0][1]}` without `pipefail` set before the "
                             "pipeline: its status is the last command's, so a red check reads as exit 0 (retro 2026-12-05 "
                             "#2 (c), no ack accepted): run it with `set -o pipefail` first (or unpiped) and cite that run"))
                 break
     for start, body in fences:
-        for pos in _unsafe_pipes(body):
+        for pos, check in _unsafe_pipes(body):
             k = start + 1 + body.count("\n", 0, pos)
             x = body.split("\n")[k - start - 1]
-            out.append(("H9", k, f"the fenced command `{x.strip()[:80]}` pipes `make check` without `pipefail` set before "
+            out.append(("H9", k, f"the fenced command `{x.strip()[:80]}` pipes `{check}` without `pipefail` set before "
                         "it: its status is the last command's (retro 2026-12-05 #2 (c), no ack accepted): run it with "
                         "`set -o pipefail` first (or unpiped) and cite that run"))
     return out

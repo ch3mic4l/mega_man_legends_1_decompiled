@@ -139,22 +139,59 @@ ALLOWED = {
     # alone (SCOPED): gradient columns 1 and 2 through D_80097F79 / D_80097F7A declared u8 [][4] inside Moji_window_gradients.
     "column-view": ("row views (`u8 [][4]` externs) that start inside one table at the original's own relocation targets, read "
                     "for that table's columns (user ruling 2026-12-08, F091-Q1 (b); main Moji_build_window_prims only)", set()),
+    "split-sign-extend": ("two shift statements per 16-bit sign extension on s32 locals and the in-loop s16 copy of player->pos2.x "
+                          "(user ruling 2026-12-14, HARDHAND1-Q1 (a), st05 St05_test_gate_crossed only)", set()),
+    # User 2026-12-13 RULES-Q1 (a): the Stg_launch_from_third_point family (F176 st0a, F188 st0c, F196 st10, F198 st11) copies the
+    # rotation onto itself after its last call; the copy emits no code and only keeps the record in s0 for the tail. SCOPED holds
+    # the class to that one name (the four overlays' copies); a self-assignment anywhere else stays refused ([M32], devicelint D2).
+    "self-assign": ("the rotation copied onto itself after the last call, which keeps the record in s0 (user ruling 2026-12-13, "
+                    "RULES-Q1 (a); the four Stg_launch_from_third_point copies only)", {"D2"}),
 }
 # Classes a ruling grants to named functions only: the class on any other function is a finding.
 SCOPED = {"ps1-varargs": {"Debug_text_append"},  # user ruling 2026-11-19 covers the debug formatter alone
           # user ruling 2026-12-04 MC-Q2 and 2026-12-12 PROMO-F138-Q1 (a): one call site each
           "incompatible-call": {"Map_trigger_lookup", "Stg_init_sequence_actor_cd"},
-          "column-view": {"Moji_build_window_prims"}}  # user ruling 2026-12-08 F091-Q1 (b): this one function
+          "column-view": {"Moji_build_window_prims"},  # user ruling 2026-12-08 F091-Q1 (b): this one function
+          "split-sign-extend": {"St05_test_gate_crossed"},
+          "self-assign": {"Stg_launch_from_third_point"}}  # user ruling 2026-12-13 RULES-Q1 (a): st0a, st0c, st10, st11
+# A class a ruling grants to named (source file, function) pairs only (m7-selfassign1fix1): the same function name in any other
+# file (another overlay, main), or a check that names no file, is a finding. Paths are repository-relative.
+SCOPED_SITES = {"split-sign-extend": {("src/ovl/st05/text_8012B314.c", "St05_test_gate_crossed")},
+                "self-assign": {(f"src/ovl/{f}", "Stg_launch_from_third_point")  # user ruling 2026-12-13 RULES-Q1 (a)
+                                for f in ("st0a/text_80108794.c", "st0c/text_80105868.c", "st10/text_8010558C.c",
+                                          "st11/text_801041A4.c")}}
+_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 # A class a ruling grants for a set number of uses of one macro: {class: {function: (macro, uses)}}; the marked body must hold exactly
 # that many.
 ONE_CALL = {"incompatible-call": {"Map_trigger_lookup": ("PS1_CALL_STALE_ARG", 1),          # MC-Q2: one call
                                   "Stg_init_sequence_actor_cd": ("PS1_CALL_EXTRA_ARG", 1)}}  # PROMO-F138-Q1 (a): one call
 
 
-def scope_problem(cls, func):
-    """A message when an allowed class stands over a function its ruling does not cover, else None."""
+def repo_path(path):
+    """PATH as a repository-relative path (`src/ovl/st0a/text_80108794.c`), or None for no path."""
+    if not path:
+        return None
+    p = os.path.normpath(str(path))
+    if os.path.isabs(p):
+        for root in (_ROOT, os.getcwd()):
+            rel = os.path.relpath(p, root)
+            if not rel.startswith(".."):
+                return rel.replace(os.sep, "/")
+        return p.replace(os.sep, "/")
+    return p.replace(os.sep, "/")
+
+
+def scope_problem(cls, func, path=None):
+    """A message when an allowed class stands over a function its ruling does not cover, else None. A class of SCOPED_SITES
+    needs PATH (the source file, repository-relative or absolute) to be one of its ruling's files."""
     if cls in SCOPED and func is not None and func not in SCOPED[cls]:
         return f"FAKEMATCH({cls}): the class covers only {', '.join(sorted(SCOPED[cls]))}, not {func}"
+    if cls in SCOPED_SITES and func is not None:
+        where = repo_path(path)
+        if (where, func) not in SCOPED_SITES[cls]:
+            files = ", ".join(sorted(f for f, n in SCOPED_SITES[cls] if n == func))
+            return (f"FAKEMATCH({cls}): the class covers {func} only in {files}, not in "
+                    f"{where or 'a file the check does not name'}")
     return None
 
 
@@ -235,9 +272,9 @@ def accepted_rules(classes):
     return ids - EXCLUDED_RULES
 
 
-def marker_problems(text):
+def marker_problems(text, path=None):
     """[(line, message)] for the markers of a file's text: unknown or excluded classes, no definition below, an empty text,
-    and a FAKEMATCH comment not in the marker form."""
+    and a FAKEMATCH comment not in the marker form. PATH (the file's repository-relative path) scopes the SCOPED_SITES classes."""
     out = []
     spans = set()
     for line, name, args, note in _markers(text):
@@ -253,8 +290,8 @@ def marker_problems(text):
                 out.append((line, f"FAKEMATCH({c}): an excluded class ({EXCLUDED[c]}, UB): the function stays FUNCTIONAL{hint}"))
             elif c not in ALLOWED:
                 out.append((line, f"FAKEMATCH({c}): unknown device class (allowed: {', '.join(ALLOWED)})"))
-            elif scope_problem(c, name):
-                out.append((line, scope_problem(c, name)))
+            elif scope_problem(c, name, path):
+                out.append((line, scope_problem(c, name, path)))
             elif c in ONE_CALL and name in ONE_CALL[c]:
                 macro, want = ONE_CALL[c][name]
                 rows = [r for r in definitions(text).get(name, []) if not r[2]]
@@ -4251,7 +4288,7 @@ def main(argv=None):
         previous = git_show(base, p) if args.range and ("FAKEMATCH" in text or devicelint.SCALAR_WALK.search(text)) else None
         forms = devicelint.promotion_forms(previous, text, inc or devicelint.DEFAULT_INCLUDE)
         split_lines = {line for line, _, _, msg in forms if msg == "FAKEMATCH marker must be on one line"}
-        for line, msg in marker_problems(text):
+        for line, msg in marker_problems(text, p):
             if line not in split_lines:
                 print(f"{p}:{line}: {msg}")
                 total += 1

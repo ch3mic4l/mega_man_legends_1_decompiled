@@ -611,6 +611,8 @@ TASK_ATTEMPT_RE = re.compile(r"\b(m7-[A-Za-z0-9-]+?)(?:\s+|-)(r\d+)\b")
 SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)*(m7-[A-Za-z0-9-]+?)(?:[ -](r\d+))?:")      # `[main] m7-x r2: ...`
 # `[docs] subrechdr1fix2: ...`: the project's usual bare-name subject (no `m7-`); a task only when docs/claims.md names it (m7-exrekey1fix1)
 BARE_SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)+([A-Za-z][A-Za-z0-9-]*?)(?:[ -](r\d+))?:")
+# `[main] game_x: ... (m7-x)`: the project's trailing task tag without an attempt (m7-mergebase1)
+TRAILING_TASK_RE = re.compile(r"\((m7-[a-z0-9-]*[a-z0-9])\)\s*$")
 
 
 def _show(cwd, rev_path):
@@ -632,7 +634,9 @@ def named_task(cwd, sha, subject, own):
     """The task (`m7-NAME rN`) a commit SUBJECT names, or None when it names none: the one it starts with after its `[tag]`
     (`[main] m7-x: ...`, `m7-x r2: ...`), else an attempt named anywhere in it (OWN when that is one of them), else a bare name after
     the `[tag]` (`[docs] x: ...` is m7-x) when it is OWN's name or docs/claims.md at the commit's parent has a row of m7-x
-    (m7-exrekey1fix1). A name without an attempt is OWN's attempt when it is OWN's name, else the latest attempt with a row in
+    (m7-exrekey1fix1), else the task of a trailing `(m7-NAME)` tag (`[main] game_x: ... (m7-x)`, no other task named) when that is OWN's
+    name or docs/claims.md at the parent has a row of it (m7-mergebase1: subrec239's code commits on lane6 were charged to the gated
+    task). A name without an attempt is OWN's attempt when it is OWN's name, else the latest attempt with a row in
     docs/claims.md at the commit's parent (r1 when none)."""
     m = SUBJECT_TASK_RE.match(subject)
     tasks = None
@@ -640,13 +644,23 @@ def named_task(cwd, sha, subject, own):
         named = [f"{x.group(1)} {x.group(2)}" for x in TASK_ATTEMPT_RE.finditer(subject)]
         if named:
             return own if own in named else named[0]
+
+        def known(name):
+            nonlocal tasks
+            if name == own.split(" ")[0]:
+                return True
+            if tasks is None:
+                tasks = _row_tasks(cwd, sha)
+            return any(t and t.split(" r")[0] == name for t in tasks)
+
         b = BARE_SUBJECT_TASK_RE.match(subject)
-        if not b:
-            return None
-        tasks = _row_tasks(cwd, sha)
-        name, attempt = "m7-" + b.group(1), b.group(2)
-        if name != own.split(" ")[0] and not any(t and t.split(" r")[0] == name for t in tasks):
-            return None
+        if b and known("m7-" + b.group(1)):
+            name, attempt = "m7-" + b.group(1), b.group(2)
+        else:
+            tag = TRAILING_TASK_RE.search(subject)
+            if not tag or len(mentioned(subject)) != 1 or not known(tag.group(1)):
+                return None
+            name, attempt = tag.group(1), None
     else:
         name, attempt = m.groups()
     if attempt:
@@ -665,7 +679,9 @@ def commit_task(cwd, sha, subject, own):
 
 # m7-retrotool29 (retro 2026-12-09 #3): on a lane where tasks interleave, another task's commit is attributed to it, not charged to
 # the gated task's row, and only when that is unambiguous (fail closed).
-MENTION_RE = re.compile(r"(?<![A-Za-z0-9_-])(m7-[A-Za-z0-9-]*[A-Za-z0-9])")
+# Task ids are lower case: `m7-NAME` and the like are placeholders in a subject, no task (m7-mergebase1: a claim-row subject
+# describing the attribution fix itself named `m7-NAME` and failed closed as a second task)
+MENTION_RE = re.compile(r"(?<![A-Za-z0-9_-])(m7-[a-z0-9-]*[a-z0-9])(?![A-Za-z0-9_])")
 
 
 def mentioned(subject):

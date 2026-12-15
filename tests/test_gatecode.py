@@ -290,7 +290,8 @@ def test_missing_half_after_partial_submission_is_no_verdict(tmp_path, monkeypat
     monkeypatch.setattr(gate.subprocess, "run", fake)
     monkeypatch.setattr(gate, "git", lambda *args, check=True: real_run(["git", *args], cwd=ROOT, capture_output=True,
                                                                         text=True).stdout.strip() or None)
-    rc = gate.main(["--task", "mml-m7-x-r1", "--kind", "tip", "--base", "HEAD~1", "--rev", head])
+    # the split route (two halves) is opt-in since m7-dualpath1: the plain default submits one job
+    rc = gate.main(["--task", "mml-m7-x-r1", "--kind", "tip", "--base", "HEAD~1", "--rev", head, "--route", "split"])
     out = capsys.readouterr()
     assert rc == 2 and len(calls) == 2 and "the plan stays incomplete" in out.err
     path = next((tmp_path / ".team" / "gate-plans").glob("*.json"))

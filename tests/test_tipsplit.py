@@ -114,6 +114,7 @@ def run_split(tmp_path, monkeypatch, *, home_ok=True, code_ok=True, functest=(0,
     monkeypatch.setattr(tip, "ROOT", tmp_path)
     submit, seen = fake_submit(fail_half)
     monkeypatch.setattr(tip.mjs_submit, "submit", submit)
+    monkeypatch.setattr(tip, "status", lambda job: {"id": job, "state": "queued"})
     monkeypatch.setattr(tip, "logs", lambda job: "")
     real = subprocess.run
     monkeypatch.setattr(tip.subprocess, "run", lambda a, *r, **k: subprocess.CompletedProcess(a, 0)
@@ -205,6 +206,13 @@ def test_home_fallback_is_todays_single_job(monkeypatch, capsys):
     monkeypatch.setattr(tip, "launch_single", lambda *a: seen.append(a) or 0)
     assert tip.launch(R, ["check", "pc-test"], wait=1, state=("b" * 40, False)) == 0
     assert seen == [(R, ["check", "pc-test"], 1, 0)] and "mjstest: route: home (" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("target,limit", [("pc-test", "45m"), ("pc-san-test", "2h")])
+def test_home_timeout_in_split_plan(target, limit):
+    _, jobs, _ = tip.plan(R, ["check", target], 0, SNAP)
+    home = next(argv for half, _, argv in jobs if half == "home")
+    assert home[home.index("-t") + 1] == limit
 
 
 def test_sizes_are_honest_and_small_where_they_can_be():

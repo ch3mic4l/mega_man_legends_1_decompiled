@@ -823,9 +823,9 @@ void Stg_homing_shot_step(StgRec *proj) {
         proj->f1C += (u32)(s32)proj->vel_x << 8;
         proj->f20 += (u32)(s32)proj->vel_y << 8;
         proj->f24 += (u32)(s32)proj->vel_z << 8;
-        hx = *(u16 *)((u8 *)proj + 0x1E); /* PS1-layout: the high halfword of the word at +0x1C */
-        hy = *(u16 *)((u8 *)proj + 0x22); /* PS1-layout */
-        hz = *(u16 *)((u8 *)proj + 0x26); /* PS1-layout */
+        hx = ((StgRecPosHalves *)proj)->f1C_hi; /* PS1-layout: the high halfword of the word at +0x1C */
+        hy = ((StgRecPosHalves *)proj)->f20_hi; /* PS1-layout */
+        hz = ((StgRecPosHalves *)proj)->f24_hi; /* PS1-layout */
         proj->pos.x = hx;
         STG_SET_BYTE_PAIR_HALF(proj->anim_id, proj->prev_anim_id, hx);
         proj->pos.y = hy;
@@ -1392,9 +1392,9 @@ void Stg_shot_init(StgRec *shot) {
         shot->f20 = (u32)shot->f20 + shot->vel_y * 0x1C0;
         shot->f24 = (u32)shot->f24 + shot->vel_z * 0x1C0;
     }
-    position_x = *(u16 *)((u8 *)shot + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-    position_y = *(u16 *)((u8 *)shot + 0x22); /* PS1-layout */
-    position_z = *(u16 *)((u8 *)shot + 0x26); /* PS1-layout */
+    position_x = ((StgRecPosHalves *)shot)->f1C_hi; /* PS1-layout: the high halfwords of the fixed-point words */
+    position_y = ((StgRecPosHalves *)shot)->f20_hi; /* PS1-layout */
+    position_z = ((StgRecPosHalves *)shot)->f24_hi; /* PS1-layout */
     shot->pos.x = position_x;
     STG_SET_BYTE_PAIR_HALF(shot->anim_id, shot->prev_anim_id, position_x); /* fAC/fAD as one halfword */
     shot->pos.y = position_y;
@@ -1439,9 +1439,9 @@ void Stg_update_aimed_shot(StgRec *r) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
         r->f24 += (u32)(s32)r->vel_z << 8;
-        x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-        y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-        z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+        x = ((StgRecPosHalves *)r)->f1C_hi; /* PS1-layout: the high halfwords of the fixed-point words */
+        y = ((StgRecPosHalves *)r)->f20_hi; /* PS1-layout */
+        z = ((StgRecPosHalves *)r)->f24_hi; /* PS1-layout */
         r->pos.x = x;
         STG_SET_BYTE_PAIR_HALF(r->anim_id, r->prev_anim_id, x); /* fAC/fAD as one halfword */
         r->pos.y = y;

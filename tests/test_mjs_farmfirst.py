@@ -1,5 +1,7 @@
-"""The farm-first guard of tools/mjs/run.py (m7-mjsfarmfirst1; user FARMFIRST-1211): synthetic commands and a fake submit only,
-no MJS calls, no disc. docs/mjs.md, "Farm-first check"."""
+"""The farm-first guard of tools/mjs/run.py (m7-mjsfarmfirst1; user FARMFIRST-1211; m7-dualpath1, user 2026-12-13: the disc and
+tools are on the farm too, so an explicit --home-only run is refused with the plain-route line unless a row with another reason,
+--home-reason or missing game inputs keeps it home): synthetic commands and a fake submit only, no MJS calls, no disc.
+docs/mjs.md, "Farm-first check"."""
 import importlib.util
 from pathlib import Path
 import subprocess
@@ -14,6 +16,7 @@ runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
 SHA = 'b' * 40
 FOUND = (Path('/mjs/runs/mml-codesnap/split-' + 'c' * 64), 'd' * 64, 'split')
+GAME = [Path(f'/mjs/runs/mml-gamedata/{p}-{c * 64}') for p, c in zip(('disc', 'extract', 'tools-bin', 'expected'), 'abcd')]
 OPTS = ['-d', '-c', '4', '-m', '8G', '-t', '1h', '-n', 'mml-x-lint', '--key', 'mml-x-lint-k']
 
 
@@ -32,8 +35,13 @@ def submitted(tmp_path, monkeypatch):
     monkeypatch.setattr(runner.subprocess, 'run', lambda args, **kw:
                         calls.append(args) or subprocess.CompletedProcess(args, 0, 'job-synthetic\n'))
     monkeypatch.setattr(runner.codesnap, 'resolve', lambda *a, **kw: FOUND)
+    monkeypatch.setattr(runner, 'game_paths', lambda sha: GAME)
     # the submission record (tools/commitorder.py) runs git through the faked subprocess.run: keep it out of `calls`
     monkeypatch.setattr(runner, 'record_submission', lambda *a: None)
+    # m7-dualpath1fix1: the home route stages its entry scripts into the game store: a private one (farm hosts have no
+    # /mjs/runs/mml-gamedata, and a test never writes the real store)
+    (tmp_path / 'store').mkdir()
+    monkeypatch.setattr(runner.game_data, 'STORE', tmp_path / 'store')
     return calls
 
 
@@ -41,65 +49,67 @@ def run(*argv):
     return runner.main(['HEAD', *argv])
 
 
-def test_refuses_disc_free_home_command_when_a_snapshot_resolves(submitted, capsys):
-    # subrec137 pccheck2's form: `make -j4; make pc-check` needs no disc (the code-only graph builds it)
+PLAIN = ".venv/bin/python tools/mjs/run.py HEAD -d -c 4 -m 8G -t 1h -n mml-x-lint --key mml-x-lint-k --priority 40 -- "
+
+
+def refused_line(err):
+    assert 'farm-first: refused, nothing submitted' in err
+    return next(v.strip() for v in err.splitlines() if v.strip().startswith('.venv/bin/python tools/mjs/run.py HEAD'))
+
+
+def test_refuses_disc_free_home_command_when_game_inputs_exist(submitted, capsys):
+    # subrec137 pccheck2's form: `make -j4; make pc-check`
     assert run('--home-only', *OPTS, '--', 'bash', '-ec', 'make -j4; make pc-check') == 2
     assert submitted == []  # nothing submitted
     err = capsys.readouterr().err
     assert 'farm-first: refused, nothing submitted' in err
-    line = next(v.strip() for v in err.splitlines() if 'tools/mjs/run.py HEAD --code-portable' in v)
-    # -d/-c/-m/-t/-n/--key kept, --home-only gone, the command kept as one shell word
-    assert line == (".venv/bin/python tools/mjs/run.py HEAD --code-portable -d -c 4 -m 8G -t 1h -n mml-x-lint "
-                    "--key mml-x-lint-k -- bash -ec 'make -j4; make pc-check'")
+    assert refused_line(err) == PLAIN + "bash -ec 'make -j4; make pc-check'"
 
 
 def test_implicit_route_is_private(submitted, capsys, monkeypatch):
-    monkeypatch.setattr(runner, 'game_paths', lambda sha: ['synthetic'])
     assert run("--dry-run", *OPTS, "--", "make", "check") == 0
     assert submitted == [] and "home-only=no game-data=yes" in capsys.readouterr().out
 
 
-def test_dropped_options_are_named(submitted, capsys):
+def test_other_options_are_kept(submitted, capsys):
     assert run('--home-only', *OPTS, '-e', 'X=1', '--', 'ninja') == 2
-    assert '(dropped, the portable route refuses them: -e X=1)' in capsys.readouterr().err
+    assert refused_line(capsys.readouterr().err) == PLAIN.replace(' --priority', ' -e X=1 --priority') + 'ninja'
 
 
-@pytest.mark.parametrize('row,command', [
-    ('make check', 'nice make check'),
-    ('make check', 'make -j8 disc'),
-    ('make extract', 'make extract'),
-    ('make hygiene', 'make hygiene'),
-    ('make pc-test', 'make pc-test-quick'),
-    ('make pc-san-test', 'nice -n 19 make pc-san-test'),
-    ('make mergetests-range', 'set -o pipefail; make mergetests-range BASE=abc'),
-    ('make pc-game', 'make pc-data'),
-    ('disc path', 'ls disks/us'),
-    ('disc path', 'cat extract/disc.xml'),
-    ('codesnap produce', '.venv/bin/python tools/mjs/codesnap.py produce-split --rev X'),
-    ('integration checks', 'bash tools/orch/mjs_checks.sh gate X'),
-    ('disc scripts', '.venv/bin/python tools/pc/untested_functional.py --check'),
-    ('disc scripts', '.venv/bin/python tools/mjs/sanparts.py disc'),
-    ('caller-routed worker', '.venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/x'),
-    ('caller-routed worker', '.venv/bin/python tools/pc/functest_mjs.py --build /r --rev X --san'),
-    ('caller-routed worker', '.venv/bin/python tools/pc/pc_farm_build.py --mjs-worker /r'),
+@pytest.mark.parametrize('command', [
+    'nice make check', 'make -j8 disc', 'make extract', 'make hygiene', 'make pc-test-quick', 'nice -n 19 make pc-san-test',
+    'set -o pipefail; make mergetests-range BASE=abc', 'make pc-data', 'ls disks/us', 'cat extract/disc.xml',
+    '.venv/bin/python tools/mjs/codesnap.py produce-split --rev X', 'bash tools/orch/mjs_checks.sh gate X',
+    '.venv/bin/python tools/pc/untested_functional.py --check', '.venv/bin/python tools/mjs/sanparts.py disc',
 ])
-def test_each_table_row_goes_home(submitted, capsys, row, command):
+def test_disc_rows_are_dropped(submitted, capsys, command):
+    # m7-dualpath1: these rows kept a job home only because the disc or tools were home-only; the plain route runs them
+    assert run('--home-only', *OPTS, '--', 'bash', '-ec', command) == 2
+    assert submitted == [] and refused_line(capsys.readouterr().err).startswith(PLAIN)
+
+
+@pytest.mark.parametrize('command', [
+    '.venv/bin/python tools/permute_farm.py --mjs-worker /mjs/runs/mml-permute/x',
+    '.venv/bin/python tools/pc/functest_mjs.py --build /r --rev X --san',
+    '.venv/bin/python tools/pc/pc_farm_build.py --mjs-worker /r',
+])
+def test_kept_row_goes_home(submitted, capsys, command):
     assert run('--home-only', *OPTS, '--', 'bash', '-ec', command) == 0
     assert len(submitted) == 1 and submitted[0].count('--home-only') == 1
-    assert f'mjs-submit: home: {row} (' in capsys.readouterr().err
+    assert 'mjs-submit: home: caller-routed worker (' in capsys.readouterr().err
 
 
-def test_logo_row(submitted, capsys, tmp_path):
+def test_logo_row_is_dropped(submitted, capsys, tmp_path):
     (tmp_path / 'src/logo').mkdir(parents=True)
     (tmp_path / 'src/logo/logo.c').write_text('void func_80012345(void) {}\n')
-    assert run('--home-only', *OPTS, '--', 'tools/diff.py', 'func_80012345') == 0
-    assert 'mjs-submit: home: LOGO (' in capsys.readouterr().err
+    assert run('--home-only', *OPTS, '--', 'tools/diff.py', 'func_80012345') == 2
+    assert 'mjs-submit: home: LOGO (' not in capsys.readouterr().err
 
 
 def test_every_row_has_a_reason():
     import farmfirst
-    rows = [r[0::2] for r in farmfirst.HOME_TARGETS] + [r[0::2] for r in farmfirst.HOME_PATTERNS] + [farmfirst.LOGO_ROW]
-    assert all(reason.startswith(('disc', 'gap')) for _name, reason in rows)
+    rows = [r[0::2] for r in farmfirst.HOME_TARGETS] + [r[0::2] for r in farmfirst.HOME_PATTERNS]
+    assert rows and all(reason.startswith('gap') for _name, reason in rows)  # no row is kept for the data's place
     assert len({name for name, _r in rows}) == len(rows)
 
 
@@ -122,53 +132,43 @@ def test_home_reason_needs_text(submitted):
         run('--home-only', '--home-reason', ' ', *OPTS, '--', 'ninja')
 
 
-def test_no_snapshot_keeps_home(submitted, capsys, monkeypatch):
-    monkeypatch.setattr(runner.codesnap, 'resolve', lambda *a, **kw: None)
+def test_no_game_inputs_keeps_home(submitted, capsys, monkeypatch):
+    monkeypatch.setattr(runner, 'game_paths', lambda sha: None)
     assert run('--home-only', *OPTS, '--', 'make', 'pc-check') == 0
     assert len(submitted) == 1
-    assert 'mjs-submit: home: no code-only snapshot for bbbbbbbbbbbb' in capsys.readouterr().err
+    assert 'mjs-submit: home: no published game inputs for bbbbbbbbbbbb' in capsys.readouterr().err
 
 
-def test_a_failing_snapshot_lookup_keeps_home(submitted, capsys, monkeypatch):
-    # m7-mjsfarmfirst1 r1's home job: codesnap.split_digest raised IndexError on a faked `git ls-tree`; the guard must not crash
+def test_a_failing_game_input_lookup_keeps_home(submitted, capsys, monkeypatch):
     def broken(*a, **kw):
         raise IndexError('list index out of range')
-    monkeypatch.setattr(runner.codesnap, 'resolve', broken)
+    monkeypatch.setattr(runner, 'game_paths', broken)
     assert run('--home-only', *OPTS, '--', 'make', 'pc-check') == 0
     assert len(submitted) == 1
     assert 'lookup for bbbbbbbbbbbb failed (IndexError: list index out of range); kept home' in capsys.readouterr().err
 
 
 def test_mixed_command_goes_home_with_a_split_hint(submitted, capsys):
-    assert run('--home-only', *OPTS, '--', 'bash', '-ec', 'make check && make pc-check') == 0
+    assert run('--home-only', *OPTS, '--', 'bash', '-ec',
+               'tools/permute_farm.py --mjs-worker /r && echo x=${PIPESTATUS[0]}; make pc-check') == 0
     assert len(submitted) == 1
     err = capsys.readouterr().err
-    assert 'mjs-submit: home: make check (' in err
-    assert 'mjs-submit: split: the part after make check could run code-portable: make pc-check' in err
-
-
-def test_parameter_expansion_is_no_split_part(submitted, capsys):
-    # m7-mjsfarmfirst1 r1's own home job printed `PIPESTATUS[0]` as a movable part
-    assert run('--home-only', *OPTS, '--', 'bash', '-c',
-               'make hygiene 2>&1 | tail -n 15; echo hygiene rc=${PIPESTATUS[0]}; ninja') == 0
-    hint = next(v for v in capsys.readouterr().err.splitlines() if 'mjs-submit: split:' in v)
-    assert 'PIPESTATUS' not in hint and hint.endswith(': ninja (submit it as its own --code-portable job; not split automatically)')
-
-
-def test_orchestrator_hand_merge_recipe_goes_home(submitted, capsys):
-    assert run('--home-only', *OPTS, '--', 'bash', '-ec',
-               'make check && make pc-check && make pc && make mergetests-range BASE=x') == 0
-    assert 'make pc-check ; make pc' in capsys.readouterr().err
+    assert 'mjs-submit: home: caller-routed worker (' in err
+    hint = next(v for v in err.splitlines() if 'mjs-submit: split:' in v)
+    assert 'PIPESTATUS' not in hint
+    assert hint.endswith('could run on the plain route: make pc-check (submit it as its own job without --home-only; '
+                         'not split automatically)')
 
 
 def test_pc_check_is_not_check(submitted):
     assert run('--home-only', *OPTS, '--', 'make', 'pc-check', 'shift-check') == 2
 
 
-def test_servbot_snapshot_stays_home(submitted, capsys, monkeypatch):
+def test_servbot_snapshot_is_kept_on_the_plain_line(submitted, capsys, monkeypatch):
     monkeypatch.setattr(runner, 'servbot_snapshot', lambda: ['-e', 'MML_SERVBOT_TASKS=/x'])
-    assert run('--home-only', '--servbot-snapshot', *OPTS, '--', '.venv/bin/python', 'tools/namepreflight.py') == 0
-    assert '--servbot-snapshot (gap:' in capsys.readouterr().err
+    assert run('--home-only', '--servbot-snapshot', *OPTS, '--', '.venv/bin/python', 'tools/namepreflight.py') == 2
+    line = refused_line(capsys.readouterr().err)
+    assert line == PLAIN.replace(' -- ', ' --servbot-snapshot -- ') + '.venv/bin/python tools/namepreflight.py'
 
 
 def test_map_is_not_judged(submitted):

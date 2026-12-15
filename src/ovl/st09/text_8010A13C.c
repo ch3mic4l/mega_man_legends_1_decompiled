@@ -3,6 +3,7 @@
 #include "nearobj.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
+#include "ovl/stgactorinit.h"
 #include "stgqueue.h"
 #include "plwork.h"
 #include "scene.h"
@@ -1828,22 +1829,22 @@ void Stg_actor_run(ObjHdr *hdr) {
 
 extern u8 St09_chase_actor_collision_bounds[];
 
-/* Sets shield and motion fields from the actor type descriptor, including life and flags.
- * Runs bank/model setup and the animation helper, then enters state 1. */
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st09_Stg_actor_init.c). The best plain form of this asm is 8 to 11 differing lines (docs/hard/hard-m7-families3.md): the four word stores at
- * +0x358 / +0x35C / +0x368 / +0x36C land late in cc1's order. Same asm as st14's Stg_actor_init and st1a's Stg_actor_init (they differ in the address stored at +0x78).
- *
- * The set-up of an actor record (PS1-layout offsets): the shield halfwords 0x158..0x15C = 0x200 and 0x15E = 0x4210, the motion halfwords +0x44..+0x58 cleared, the first byte |= 2, the bank wrapper
- * func_8002F9C4, Chase_init on the sub-block at +0x348 (4, -0x60), the table address St09_chase_actor_collision_bounds at +0x78, +0x74 = 0; the life 0x6E and the gauge 0xB0 are byte +8 of the object type record (looked up
- * through D_80098844 and the record's byte +2) times 16, 0xB2 = 0, the words +0x358 / +0x35C / +0x368 / +0x36C cleared, +0x37C = 0x100, +0x37E = 0x40, the word +0x378 = byte +0xB of the type record |
- * 0x01000000 (read after the clears), func_800322A8 on the record, then the state f08 = 1, f09 = state = f0B = 0. */
-#ifdef NON_MATCHING
+/* State 0 initializes the actor's scale, motion, model and chase state.
+ * Install St09_chase_actor_collision_bounds and set both life and gauge to 16 times the type's life byte.
+ * Clear the chase result, ground flags, hit and heading lanes before reading the type flags,
+ * since the descriptor can overlap those stores. Start the animation and enter state 1. */
 void Stg_actor_init(StgRec *actor) {
+    StgActorInitView *view = (StgActorInitView *)actor;
+    StgHitLanes cleared = {0, 0, 0};
     u32 type_flags;
+    u8 *descriptor;
+    u32 life;
+    StgScale *scale = (StgScale *)((u8 *)actor + 0x158); /* PS1-layout: four scale and colour lanes */
 
-    actor->scale_xy = 0x02000200;
-    actor->f15C = 0x200;
-    actor->f15E = 0x4210;
+    scale->x = 0x200;
+    scale->y = 0x200;
+    scale->z = 0x200;
+    scale->colour = 0x4210;
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->vel_z = 0;
@@ -1856,27 +1857,28 @@ void Stg_actor_init(StgRec *actor) {
     func_8002F9C4((u8 *)actor, 0);
     Chase_init((u8 *)actor + 0x348 /* PS1-layout */, 4, -0x60);
     actor->f78 = PS1_A(St09_chase_actor_collision_bounds);
+    /* NEEDED: actor->f02 is read again for the second lookup below; one local of its type gives 18 differing lines, size 300 -> 292 B (formlint) */
+    descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
+    life = descriptor[8]; /* PS1-layout: the type record's life byte */
     actor->f74 = 0;
-    actor->fB0 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 4;
-    actor->f6E = actor->fB0;
+    actor->fB0 = life << 4;
+    actor->f6E = life << 4;
     actor->fB2 = 0;
-    *(u32 *)((u8 *)actor + 0x358) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)actor + 0x35C) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)actor + 0x368) /* PS1-layout */ = 0;
-    *(u32 *)((u8 *)actor + 0x36C) /* PS1-layout */ = 0;
-    type_flags = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xB] | 0x01000000;
+    view->chase_result = 0;
+    view->ground_flags = 0;
+    view->hit = cleared;
+    view->heading = cleared;
+    descriptor = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02]);
+    type_flags = descriptor[0xB] | 0x01000000; /* PS1-layout: the type record's flag byte */
     actor->f37C = 0x100;
     actor->f37E = 0x40;
-    *(u32 *)((u8 *)actor + 0x378) /* PS1-layout: the word over f378 and f37A */ = type_flags;
+    STG_SET_HALF_PAIR_WORD(actor->f378, actor->f37A, type_flags);
     func_800322A8((u8 *)actor, 0, 0);
     actor->f08 = 1;
     actor->f09 = 0;
     actor->state = 0;
     actor->f0B = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_8010A13C", Stg_actor_init);
-#endif
 
 extern u32 St09_chase_actor_modes[];
 void Stg_take_hit_stun_threshold(StgRec *r);
@@ -2089,7 +2091,7 @@ void Stg_actor_enter_idle(StgRec *arg0);
 void Stg_actor_walk_step(StgRec *r) {
     u16 timer;
 
-    if (*(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ & 5) {
+    if (((StgTail348 *)((u8 *)r + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 5) {
         Stg_actor_start_turn_around(r);
         return;
     }
@@ -2129,7 +2131,7 @@ void Stg_actor_turn_to_heading(StgRec *r) {
 void Stg_actor_chase_until_dash_range(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    if (*(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ & 5) {
+    if (((StgTail348 *)((u8 *)r + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 5) {
         Stg_actor_start_turn_around(r);
         return;
     }
@@ -2202,7 +2204,7 @@ void Stg_actor_dash_until_blocked(StgRec *r) {
 
     go = 0;
     tail = (u8 *)r + 0x348; /* PS1-layout */
-    if (*(u32 *)((u8 *)r + 0x35C) & 1) { /* PS1-layout: a word over 0x35C and 0x35E */
+    if (((StgTail348 *)((u8 *)r + 0x348))->hit_flags & 1) { /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */
         go = 1;
         if (r->f06 & 0x80) {
             Camera_set_shake_from_distance(0x1E, 0x3E8, 0x1388, (s16 *)&r->pos);
@@ -2253,7 +2255,7 @@ void Stg_actor_back_off_facing_player(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     u16 timer; /* u16 kept: u32 or s32 each give 8 differing lines, 160 -> 156 B */
 
-    if (*(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ & 5) {
+    if (((StgTail348 *)((u8 *)r + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 5) {
         r->vel_x = 0;
     }
     timer = r->f382 - 1;
@@ -2324,7 +2326,7 @@ void Stg_actor_hit_hop_land(StgRec *r) {
 
 /* When the word at +0x35C has mask 1: f44 = 0, f48 = 0. */
 void Stg_actor_hop_wall_stop(StgRec *r) {
-    if (*(u32 *)((u8 *)r + 0x35C) /* PS1-layout */ & 1) {
+    if (((StgTail348 *)((u8 *)r + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 1) {
         r->vel_x = 0;
         r->vel_z = 0;
     }

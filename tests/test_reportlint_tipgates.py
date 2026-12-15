@@ -410,3 +410,26 @@ def test_h10_negated_or_no_check_is_clean(tree, line):
     base = git(tree, "rev-parse", "HEAD")
     tip = commit(tree, "docs/notes.md")
     assert lint(tree, base, tip, line) == []
+
+
+@pytest.mark.parametrize("cmd", [
+    "make hygiene", "make mergetests-range BASE=abc", "make pc-check", "git diff --check",
+    ".venv/bin/python -m pytest -q", "tools/formlint.py --range a..b", "devicelint", "tools/subreclint.py",
+    "tools/mjs/run.py REV -- bash -ec 'make hygiene | tail'",
+])
+def test_pipefail_evidence(tree, cmd):
+    base = git(tree, "rev-parse", "HEAD")
+    tip = commit(tree, "docs/notes.md")
+    pipeline = cmd if "|" in cmd else cmd + " | tail"
+    safe = pipeline.replace("make hygiene", "set -o pipefail; make hygiene") if "|" in cmd else "set -o pipefail; " + pipeline
+    for wrapper in ("`{}`", "```sh\n{}\n```"):
+        assert rules(lint(tree, base, tip, wrapper.format(pipeline))) == ["H9"]
+        assert lint(tree, base, tip, wrapper.format(safe)) == []
+
+
+def test_pipefail_check_boundaries():
+    assert not rp._unsafe_pipes("make hygiene && echo ok | tail")
+    assert not rp._unsafe_pipes("pytest -k 'a|b'")
+    assert rp._unsafe_pipes("pytest -k 'a|b' | tail")
+    assert rp._unsafe_pipes("make hygiene | tail")[0][1] == "make hygiene"
+    assert not rp._unsafe_pipes("make hygiene | tail; exit ${PIPESTATUS[0]}")

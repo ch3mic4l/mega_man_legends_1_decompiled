@@ -732,7 +732,7 @@ def gen_devicelint(root, rev, tmp, accepted, skipped):
     inc, out = _include(root, rev, tmp), []
     for p in _files(root, rev, ("src/main", "src/ovl", "src/logo")):
         text = _git(root, "show", f"{rev}:{p}", codec="latin-1")
-        for line, func, rid, msg in devicelint.lint_source(None, text, inc):
+        for line, func, rid, msg in devicelint.lint_source(None, text, inc, path=p):
             rule = f"{rid} {devicelint.RULE[rid][1]}"
             if accepted.device(p, func, rule, msg, text):
                 continue
@@ -1027,7 +1027,7 @@ def stale_findings(root, rev, tmp, tool, path, text):
         import devicelint
         inc = os.path.join(tmp, "include")
         return lambda func: [(f"{rid} {devicelint.RULE[rid][1]}", msg) for _, fn, rid, msg in
-                             devicelint.lint_source(None, text, inc, only={func}) if fn == func]
+                             devicelint.lint_source(None, text, inc, only={func}, path=path) if fn == func]
     import extentlint
     overlay = not (path.startswith("src/") and not path.startswith("src/ovl/"))
 

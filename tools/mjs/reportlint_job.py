@@ -43,6 +43,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
 sys.path[:0] = [str(ROOT / "tools"), str(HERE)]
 
+import mjs_priority  # noqa: E402
 import reportlint  # noqa: E402
 
 STAGE_ROOT = Path.home() / ".cache/mml-tmp/reportmjs"
@@ -222,7 +223,9 @@ def submit(folder, key, image, name):
     command = f'exec /opt/venv/bin/python "$MJS_INPUTS/{folder.name}/entry.py" "$MJS_INPUTS/{folder.name}"'
     # A plain image job (MJS ruling 2026-12-02 22:2x): it needs the mml-job image's Python and /mjs/repos, so neither --portable
     # (jobs that need no particular image) nor --home-only (no disc here); --image and the staged --input decide its placement.
-    args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "45m", "--image", image, "-n", name,
+    # Short, and it gates a reviewer: REPORT_LINT, above the default (m7-mjsdefprio1)
+    args = ["mjs", "run", "-d", "-c", "1", "-m", "2G", "-t", "45m", "--priority", str(mjs_priority.REPORT_LINT),
+            "--image", image, "-n", name,
             "--key", "mml-reportlint-" + key, "--input", str(folder), "--", "bash", "-c", command]
     out = subprocess.run(args, capture_output=True, text=True)
     if out.returncode != 0:

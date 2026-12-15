@@ -735,3 +735,11 @@ def test_gcc_block_ppa_is_kept_when_gcc_is_old(setup_world, tmp_path):
     r = run(["bash", "-c", script], env=dict(env, HOME=str(home), STUB_GCC_MAJOR="11", APT_SOURCES_DIR=str(d)))
     assert r.returncode == 0 and "PPA" not in r.stdout, r.stdout + r.stderr
     assert (d / "ubuntu-toolchain-r-ubuntu-test-jammy.list").exists()
+
+
+def test_ci_local_closes_its_lease_before_removing_its_scratch():
+    # m7-dualpath1fix1: on NFS (farm job scratch) the still-open .lease leaves a .nfsXXXX file, clean-ci fails and set -e
+    # makes every ci_local run exit 1; the EXIT trap closes the lease fd first.
+    text = (ROOT / "tools/ci_local.sh").read_text()
+    body = text[text.index("cleanup_scratch() {"):text.index("trap cleanup_scratch EXIT")]
+    assert body.index('exec {temp_fd}>&-') < body.index("clean-ci")
