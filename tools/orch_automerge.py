@@ -61,6 +61,16 @@ only when the tip already names it and its job tested the tip's revision, else d
 
 tools/orch_wake.py does not wake for a NO VERDICT tip test while a retest is still due here (`retest_due`) and an automerge runs.
 
+Batch (m7-batchmerge1, user ruling RETRO1215-Q1 (a), 2026-12-15): with `automerge.batch` on (config/orch.yaml, default true;
+`batch_cap` 4) and two or more ready tips, the oldest run of tips that may be stacked (titled, no --rerun, not of a red batch at
+their revision; `pick_batch`) is merged with ONE call of the merge command, LANE REV TITLE per tip: mergetip.sh stacks them on one
+scratch tree and runs one merge check. A tip whose revision another of the run holds is left out and closed with it. Green:
+
+  AUTOMERGE batch merged N tips at SHA: tip ID (LANE REV) as MERGE; ...[; tip ID (LANE REV) left out: WHY]
+
+Red: no event and no hold; the tips go to `.team/orch/batchfailed.json` at their revisions and this poll goes on with the one-tip
+path for the oldest (they merge one at a time, oldest first, until their revision changes). --dry-run prints the batch it would build.
+
 Push (m7-sluser1; CLAUDE.md golden rule 2: the orchestrator pushes the integration branch after each merged gate, done by its service):
 with `automerge: {push: true}` in `config/orch.yaml` (default false; the orchestrator flips it in the untracked overlay
 `config/local/orch.local.yaml`, read again before each push), a merge that ends `merged` or `already in` is followed by
@@ -458,9 +468,10 @@ def pick_batch(sh, tips, cap, untitled_ok=False):
     """The batch for this poll (m7-batchmerge1) from the ready TIPS (held ones already left out) -> (batch, contained), both lists of
     tips oldest first; contained holds (tip, the batch tip whose revision holds it). The batch is the oldest run of tips that may be
     stacked: titled, no `--rerun` asked (a rerun keeps its own MJS key), not in a red batch at this revision; it stops at the first
-    tip that may not, so no tip merges before an older one. A tip whose revision another tip of that run holds (a lane's older tip
-    kept open with `servbot tip add --keep`, or two tips at one revision) is left out and closed with the tip that holds it. At most
-    CAP tips. Fewer than two -> ([], []): today's one-tip path."""
+    tip that may not, so no tip merges before an older one. A tip whose revision another tip of the batch holds (a lane's older tip
+    kept open with `servbot tip add --keep`, or two tips at one revision) is left out and closed with the tip that holds it; when
+    every tip that holds it misses the batch (past the cap) it keeps its own place instead, so it never waits behind newer tips. At
+    most CAP tips. Fewer than two -> ([], []): today's one-tip path."""
     failed, reruns = sh.load_batch_failed(), sh.load_reruns()
     run = []
     for t in sorted(tips, key=lambda x: x.get("created") or 0):
@@ -471,8 +482,14 @@ def pick_batch(sh, tips, cap, untitled_ok=False):
         return u is not t and (u["rev"] == t["rev"] and run.index(u) < run.index(t)
                                or u["rev"] != t["rev"] and sh.is_ancestor(t["rev"], u["rev"]))
     held = [t for t in run if any(holds(u, t) for u in run)]
-    keep = [t for t in run if t not in held][:cap]
-    contained = [(t, h) for t in held for h in [next((u for u in keep if holds(u, t)), None)] if h is not None]
+    own = []                                                 # held tips whose holders all miss the batch: they keep their own place
+    while True:                                              # (oldest first); `own` only grows, so this ends
+        keep = [t for t in run if t not in held or t in own][:cap]
+        more = [t for t in held if t not in own and not any(holds(u, t) for u in keep)]
+        if not more:
+            break
+        own += more
+    contained = [(t, h) for t in held if t not in own for h in [next(u for u in keep if holds(u, t))]]
     if len(keep) < 2:
         return [], []
     return keep, contained

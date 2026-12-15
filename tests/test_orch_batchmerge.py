@@ -116,6 +116,22 @@ def test_a_contained_tip_is_dropped_and_closed_with_the_tip_that_holds_it():
     assert "tip t1 (lane6 111111111) as " + M2[:10] in event
 
 
+def test_a_held_tip_whose_holder_misses_the_cap_keeps_its_own_place():
+    """Today's list (2026-12-15 dry run): t1070 is held by t1076, the newest; with cap 4 t1076 misses the batch, so t1070 is merged in
+    its own place (oldest first), never left waiting behind newer tips."""
+    ts = tips((1, "a", R1), (2, "b", R2), (3, "c", R3), (4, "d", R4), (5, "b", "5" * 40))
+    sh = Batch(ts, [(0, merged_lines(("a", R1, M1), ("b", R2, M2), ("c", R3, M3), ("d", R4, M1)))])
+    sh.ancestors = {(R2, "5" * 40)}
+    sh.batch_cfg = (True, 4)
+    am.step(sh, "mml", "m")
+    assert sh.ran == [["m", "a", R1, "task 1", "b", R2, "task 2", "c", R3, "task 3", "d", R4, "task 4"]]
+    sh = Batch(ts, [(0, merged_lines(("a", R1, M1), ("c", R3, M3), ("d", R4, M1), ("b", "5" * 40, M2)))])
+    sh.ancestors, sh.batch_cfg = {(R2, "5" * 40)}, (True, 5)                # with room for the holder: t2 is closed with t5
+    am.step(sh, "mml", "m")
+    assert sh.ran == [["m", "a", R1, "task 1", "c", R3, "task 3", "d", R4, "task 4", "b", "5" * 40, "task 5"]]
+    assert ("t2", M2[:10]) in sh.marked
+
+
 def test_two_tips_at_one_revision_merge_once():
     ts = tips((1, "lane6", R1), (2, "lane6", R1), (3, "lane3", R3))
     sh = Batch(ts, [(0, merged_lines(("lane6", R1, M1), ("lane3", R3, M3)))])
