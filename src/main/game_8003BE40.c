@@ -2661,18 +2661,18 @@ s32 Actor_try_move_right(u8 *actor, s32 use_edge) {
     u32 previous_direction;
 
     if (D_800C4C48[0] != 0 || use_edge == 0) {
-        buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
+        buttons = ((ActButtons *)actor)->f11C;
     } else {
-        buttons = *(u16 *)(actor + 0x11E); /* PS1-layout */
+        buttons = ((ActButtons *)actor)->f11E;
     }
-    side_mask = *(u16 *)(actor + 0x12C); /* PS1-layout */
-    right_mask = *(u16 *)(actor + 0x12E); /* PS1-layout */
+    side_mask = ((PL_WORK *)actor)->f12C;
+    right_mask = ((PL_WORK *)actor)->f12E;
     side_mask = side_mask | right_mask;
-    if ((buttons & side_mask) != side_mask && (buttons & right_mask) && !(buttons & *(u16 *)(actor + 0x134))) { /* PS1-layout */
-        previous_direction = actor[0x112]; /* PS1-layout */
-        actor[9] = 2; /* PS1-layout */
+    if ((buttons & side_mask) != side_mask && (buttons & right_mask) && !(buttons & ((PL_WORK *)actor)->f134)) {
+        previous_direction = ((ActReset *)actor)->f112;
+        ((StgRec *)actor)->f09 = 2;
         *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor[0x112] = 3; /* PS1-layout */
+        ((ActReset *)actor)->f112 = 3;
         actor[0x113] = previous_direction; /* PS1-layout */
         return 1;
     }
@@ -2686,15 +2686,15 @@ s32 Actor_try_move_back(u8 *actor, s32 use_edge) {
     u32 previous_direction;
 
     if (D_800C4C48[0] != 0 || use_edge == 0) {
-        buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
+        buttons = ((ActButtons *)actor)->f11C;
     } else {
-        buttons = *(u16 *)(actor + 0x11E); /* PS1-layout */
+        buttons = ((ActButtons *)actor)->f11E;
     }
-    if ((buttons & *(u16 *)(actor + 0x126)) && !(buttons & *(u16 *)(actor + 0x134))) { /* PS1-layout */
-        previous_direction = actor[0x112]; /* PS1-layout */
-        actor[9] = 2; /* PS1-layout */
+    if ((buttons & ((PL_WORK *)actor)->f126) && !(buttons & ((PL_WORK *)actor)->f134)) {
+        previous_direction = ((ActReset *)actor)->f112;
+        ((StgRec *)actor)->f09 = 2;
         *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor[0x112] = 2; /* PS1-layout */
+        ((ActReset *)actor)->f112 = 2;
         actor[0x113] = previous_direction; /* PS1-layout */
         return 1;
     }
@@ -2705,27 +2705,27 @@ s32 Actor_try_move_back(u8 *actor, s32 use_edge) {
  * on the ninth frame or later when the inhibit byte is clear.
  * Returns 1 when the action starts. */
 s32 Actor_try_steer_forward(u8 *rec) {
-    /* PS1-layout: held pad +0x11C, modifier mask +0x134, enable +0x16B, hold count +0x44A, inhibit +0x44B, action +9 and phase +0xA. */
+    ActReset *steer = (ActReset *)rec;
     u8 held_frames; /* Hold count wraps in the byte before the threshold test. */
 
-    if ((*(u16 *)(rec + 0x11C) & *(u16 *)(rec + 0x134)) && (rec[0x16B] & 2)) {
-        held_frames = rec[0x44A] + 1; /* PS1-layout: held modifier frames. */
-        rec[0x44A] = held_frames; /* PS1-layout: updated hold count. */
-        if (held_frames >= 9 && rec[0x44B] == 0) { /* PS1-layout: steering inhibit. */
-            rec[9] = 3;
-            *(s16 *)(rec + 0xA) = 0;
+    if ((((ActButtons *)rec)->f11C & ((PL_WORK *)rec)->f134) && (((PL_WORK *)rec)->f16B & 2)) {
+        held_frames = steer->f44A + 1;
+        steer->f44A = held_frames;
+        if (held_frames >= 9 && steer->f44B == 0) {
+            ((StgRec *)rec)->f09 = 3;
+            *(s16 *)(rec + 0xA) = 0; /* PS1-layout: packed phase */
             return 1;
         }
         return 0;
     }
-    rec[0x44A] = 0;
+    steer->f44A = 0;
     return 0;
 }
 
 /* Enter action 4 and clear its phase when either turn mask is held. */
 s32 Actor_try_turn(u8 *actor) {
-    if (*(u16 *)(actor + 0x11C) & (*(u16 *)(actor + 0x128) | *(u16 *)(actor + 0x12A))) { /* PS1-layout */
-        actor[9] = 4; /* PS1-layout */
+    if (((ActButtons *)actor)->f11C & (((PL_WORK *)actor)->f128 | ((PL_WORK *)actor)->f12A)) {
+        ((StgRec *)actor)->f09 = 4;
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         return 1;
     }
