@@ -325,13 +325,14 @@ void Camera_build_eye(void) {
         eye[1] = y >> 16;
         eye_z_fixed = D_800BC748 + D_800BC7D8;
     } else {
-        u8 *t = PS1_P(u8, Scene_slot_actors[D_800BC739]);
+        /* the actor's words 7..9 (+0x1C..+0x24, StgMove's fix position), read as words */
+        s32 *actor_words = PS1_P(s32, Scene_slot_actors[D_800BC739]);
 
-        D_800BC740 = *(s32 *)(t + 0x1C) + D_800BC7E0; /* PS1-layout */
-        D_800BC744[0] = *(s32 *)(t + 0x20) + D_800BC7E4;
+        D_800BC740 = actor_words[7] + D_800BC7E0;
+        D_800BC744[0] = actor_words[8] + D_800BC7E4;
         eye[0] = D_800BC740 >> 16;
         eye[1] = D_800BC744[0] >> 16;
-        eye_z_fixed = *(s32 *)(t + 0x24) + D_800BC7E8; /* PS1-layout */
+        eye_z_fixed = actor_words[9] + D_800BC7E8;
         D_800BC748 = eye_z_fixed;
     }
     eye[2] = eye_z_fixed >> 16;

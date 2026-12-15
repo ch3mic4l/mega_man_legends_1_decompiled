@@ -644,6 +644,9 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-plwacc1 r1: include/plwork.h, tools/extentlint.py, tests/test_extentlint.py, src/ovl/st06/text_80103438.c (St06_step_intro only), docs/naming/st06.md (plwacc1 section), docs/hard/hard-m7-hardhand5.md (S5 resolution), docs/claims.md (own row) | released |
 | lane7 | m7-hardhand8 r1: B9 F217 (mml-m7-hardhand8-r1), `docs/claims.md` (own row), `src/ovl/st19/text.c` (`St19_step_aim_release_child` only), `docs/hard/hard-m7-hardhand8.md` (new), `docs/naming/st19.md` and `docs/naming-log/st19.md` (only if promoted), local test: lane tip (orchestrator) | released |
 | lane7 | m7-st13view1 r1: src/ovl/st13/text_80104F90.c (Stg_actor_variant_step only), include/ovl/stgrec.h (one new st13view1 actor word view block only after existing views), docs/hard/hard-m7-st13view1.md (if held), docs/claims.md (own row only). Local test: lane tip (orchestrator) | released |
+| decomp | m7-camhand1 r1: src/main/game_8001DDE4.c, src/main/game_80037534.c, src/pc/functest/Camera_build_eye.c, src/pc/functest/wraps.c, src/pc/functest/wraps.h, docs/hard/hard-m7-camhand1.md, docs/naming/main-80010000.md, docs/naming-log/main-80010000.md | live |
+| decomp | m7-camhand1 r1: src/main/game_8001DDE4.c, src/main/game_80037534.c, src/pc/functest/Camera_build_eye.c, src/pc/functest/wraps.c, src/pc/functest/wraps.h, docs/hard/hard-m7-camhand1.md, docs/naming/main-80010000.md, docs/naming-log/main-80010000.md | released |
+| decomp | m7-mergecap1 r1: docs/claims.md (own row), tests/test_reportlint.py, tools/reportlint.py, tools/reportaudit.py, tests/conftest.py, tools/orch/mergetests.py, tests/test_orch_mergetests.py, docs/hard/hard-m7-mergecap1.md (only if 900 s is out of reach) | released |
 
 ## Coordination point: `game_80037534.c`
 
