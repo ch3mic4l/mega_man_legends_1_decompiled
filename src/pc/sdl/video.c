@@ -10,8 +10,8 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#if defined(__unix__) && !defined(__APPLE__)
 #include <errno.h>
-#if defined(__unix__) || defined(__APPLE__)
 #include <sys/wait.h>
 #include <unistd.h>
 #endif
@@ -103,9 +103,11 @@ static bool create_window(PcVideo *v, int scale, int monitor, SDL_DisplayID *dis
 }
 
 /* Xlib can exit inside GLX setup, before SDL can return a failure. Probe before
- * the parent starts SDL (and its threads), so that exit cannot kill the player. */
+ * the parent starts SDL (and its threads), so that exit cannot kill the player.
+ * macOS and Windows have no X11 GLX fatal-exit path (and macOS must not fork
+ * after Cocoa/Objective-C startup). */
 static int probe_video(void) {
-#if defined(__unix__) || defined(__APPLE__)
+#if defined(__unix__) && !defined(__APPLE__)
     /* Card state is still clean here; inherited atexit handlers must have no work. */
     fflush(NULL);
     pid_t child = fork();
@@ -123,7 +125,24 @@ static int probe_video(void) {
     }
     return WIFEXITED(status) && WEXITSTATUS(status) == 0;
 #else
-    return 1; /* Windows has no GLX fatal-exit path. */
+    return 1;
+#endif
+}
+
+/* Linux X11 forces an EGL retry when GLX startup failed; the Cocoa and Windows
+ * backends have no GLX/EGL fork path (Cocoa's FORCE_EGL switches OpenGL to GLES). */
+static void retry_video_hint(void) {
+#ifndef __APPLE__
+    SDL_SetHintWithPriority(SDL_HINT_VIDEO_FORCE_EGL, "1", SDL_HINT_OVERRIDE);
+#endif
+}
+
+static const char *startup_name(int attempt, int probe_failed) {
+#ifdef __APPLE__
+    (void)probe_failed;
+    return attempt == 0 ? "default" : attempt == 1 ? "retry" : "software";
+#else
+    return attempt == 0 && !probe_failed ? "default" : attempt < 2 ? "EGL" : "software/EGL";
 #endif
 }
 
@@ -155,13 +174,14 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
     }
     pc_app_identity_init();    /* before the first window: the desktop's name for it (app_identity.h) */
     probe_failed = !probe_video();
-    if (probe_failed) SDL_SetHintWithPriority(SDL_HINT_VIDEO_FORCE_EGL, "1", SDL_HINT_OVERRIDE);
+    if (probe_failed) retry_video_hint();
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) {
         set_err(err, err_size, "SDL_Init: %s", SDL_GetError());
         free(v);
         return NULL;
     }
-    /* Reinitialise video after a failed backend: X11 may otherwise retain its GLX selection. */
+    /* Reinitialise video after a failed backend: X11 may otherwise retain its GLX selection.
+     * On macOS the retry stays on Cocoa with the chosen/default renderer, then falls back to software. */
     for (int attempt = 0; attempt < 3; attempt++) {
         if (attempt) {
             SDL_DestroyRenderer(v->renderer);
@@ -169,13 +189,13 @@ PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, i
             v->renderer = NULL;
             v->window = NULL;
             SDL_QuitSubSystem(SDL_INIT_VIDEO);
-            SDL_SetHintWithPriority(SDL_HINT_VIDEO_FORCE_EGL, "1", SDL_HINT_OVERRIDE);
+            retry_video_hint();
             if (attempt == 2) SDL_SetHintWithPriority(SDL_HINT_RENDER_DRIVER, "software", SDL_HINT_OVERRIDE);
             if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) continue;
         }
         if (create_window(v, scale, config != NULL ? config->monitor : 0, &display, &warned)) {
             fprintf(stderr, "pc_game: video=%s renderer=%s startup=%s\n", SDL_GetCurrentVideoDriver(),
-                    SDL_GetRendererName(v->renderer), attempt == 0 && !probe_failed ? "default" : attempt < 2 ? "EGL" : "software/EGL");
+                    SDL_GetRendererName(v->renderer), startup_name(attempt, probe_failed));
             break;
         }
     }

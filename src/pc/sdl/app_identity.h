@@ -2,10 +2,10 @@
 #define PC_APP_IDENTITY_H
 
 /* The name and the two icons of the launcher and the game. The window icon (pc_app_icon_*: white MML on blue) is
- * what the running program gives its windows (taskbar, alt-tab, an X11 dock). The desktop icon (pc_desktop_icon_*:
- * white MML1 on a cyan rounded square) is what the desktop shows for the program before it runs: the app menu
- * entry's and desktop shortcut's PNG icons (desktop_install.cpp), the Linux program file's custom icon in Files, and
- * the Windows exe's icon resource. C and C++ (the launcher) include it; it needs only SDL. With
+ * what the running program gives its windows (taskbar, alt-tab, an X11 dock, and on macOS the Dock icon). The desktop
+ * icon (pc_desktop_icon_*: white MML1 on a cyan rounded square) is what the desktop shows for the program before it
+ * runs: the app menu entry's and desktop shortcut's PNG icons (desktop_install.cpp), the Linux program file's custom icon
+ * in Files, and the Windows exe's icon resource. C and C++ (the launcher) include it; it needs only SDL. With
  * PC_APP_ICON_PIXELS_ONLY defined it declares only the two pixel functions and needs nothing (the Windows build's
  * host tool tools/pc/win/app_ico.c, which writes the exe's icon resource from the desktop icon's drawing). */
 
@@ -36,7 +36,9 @@ int pc_desktop_icon_pixels(int size, unsigned char *rgba);
 /* Sets SDL's app name to PC_APP_NAME and its identifier to PC_APP_ID. The identifier becomes the Wayland
  * app id and the X11 WM_CLASS class, which a desktop (GNOME's dock) matches to the installed
  * PC_APP_ID.desktop for the app's name and icon; without that file it shows a generic entry (Mutter
- * ignores a Wayland client's own window icon). Call before the first window; repeat calls are harmless. */
+ * ignores a Wayland client's own window icon). On macOS the name becomes the application menu's title
+ * (the Cocoa backend reads the SDL app metadata property). Call before the first window; repeat calls
+ * are harmless. */
 void pc_app_identity_init(void);
 
 /* The window icon: pc_app_icon_pixels' drawing as a surface (no image file). Returns a new surface

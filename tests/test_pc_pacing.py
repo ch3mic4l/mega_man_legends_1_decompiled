@@ -3,6 +3,7 @@ import os
 from pathlib import Path
 import shlex
 import subprocess
+import sys
 
 import pytest
 
@@ -10,7 +11,9 @@ ROOT = Path(__file__).resolve().parents[1]
 SDL = ROOT / "build/pc/sdl3/install"
 
 
-pytestmark = pytest.mark.skipif(not (SDL / "lib/libSDL3.a").exists(), reason="built SDL3 required")
+pytestmark = [pytest.mark.skipif(not (SDL / "lib/libSDL3.a").exists(), reason="built SDL3 required"),
+              pytest.mark.skipif(sys.platform == "darwin",
+                                 reason="GNU ld --wrap fixture is Linux-only; Darwin coverage in tests/test_pc_sdl_macos.py")]
 
 
 @pytest.fixture(scope="module")
