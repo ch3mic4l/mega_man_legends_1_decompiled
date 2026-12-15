@@ -17,7 +17,8 @@ The snapshot holds only metadata, never game bytes or code/data words:
 
 What each PC tool reads from matching-build artifacts today (the reason the snapshot carries these fields):
   * configure_pc.py: only existence of main.elf and paths for overlay ELFs/.bin, objdiff.json as ninja inputs;
-    the tools below do the actual reading (issue #2 owns configure_pc.py's --metadata switch);
+    with `--metadata FILE` it takes the unit/source mapping, symbols, overlays, tiers and R4 entries from the
+    snapshot and wires the gensyms/ovl_link/closure rules with `--metadata FILE` (no matching-build artifact needed);
   * gen_syms.py: main/overlay ELF symbol tables (data classification, collisions, bss symbols, global alias
     address check), config/link_aliases.us.txt and symfile data names;
   * closure.py: main/overlay ELF function symbols and all symbol addresses (entry), gen_syms data symbols,
@@ -25,7 +26,7 @@ What each PC tool reads from matching-build artifacts today (the reason the snap
     code words, and redux_fncov.source_tiers from objdiff.json + the C sources;
   * dualentry.py + redux_fncov.py + ovl_link.py: overlay/main ELF function symbols (and dualentry code words
     for pending aliases); redux_fncov also uses objdiff units and source tiers; the loader API exposes the
-    same views so these consumers can switch to the snapshot later without touching the format.
+    same views so these consumers switch to the snapshot (`ovl_link.py --metadata FILE --id <id>` does).
 
 This workstation has no matching-build artifacts, so no snapshot is committed. Generate it on Linux from a
 clean matching build and commit the JSON (it contains no game bytes). See docs/pc-metadata.md.

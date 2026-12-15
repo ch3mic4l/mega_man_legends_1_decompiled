@@ -134,3 +134,34 @@ def test_macho_refuses_bad_ids_prefixed_names_and_collisions(tmp_path, monkeypat
     assert ovl_link.main(["--id", "stage1", "--elf", str(elf), "--out", str(out), "--root", str(tmp_path), str(good)]) == 1
     assert "not an overlay id" in capsys.readouterr().err
     assert not out.exists()
+
+
+def test_macho_ovl_link_metadata_uses_snapshot_function_names(tmp_path):
+    """Overlay prefixing on Darwin can read its own function names from a PS1 metadata snapshot: no overlay ELF file."""
+    import json
+    meta = tmp_path / "ps1_metadata.us.json"
+    funcs = [("func_80100010", 0x80100010, 16), ("func_80100030", 0x80100030, 12),
+             ("func_80100100", 0x80100100, 4), ("func_80100200", 0x80100200, 4)]
+    meta.write_text(json.dumps({
+        "schema": "mml-pc-ps1-metadata", "schema_version": 1, "ps1_version": "us",
+        "main": {"symbols": [], "functions": [], "data_symbols": {}, "data_skipped": {}, "bss": None},
+        "overlays": {"st01": {
+            "window": 0x80100000, "size": 0x1000, "tag": 0x14,
+            "symbols": [[n, a, s, "STB_GLOBAL", "STT_FUNC", "defined"] for n, a, s in funcs],
+            "functions": [[n, a, s] for n, a, s in funcs],
+            "data_symbols": {}, "data_skipped": {}, "r4_entries": [],
+        }},
+        "aliases": [], "units": [], "tiers": {},
+    }))
+    objs = [build(tmp_path, "text", TEXT), build(tmp_path, "more", MORE)]
+    out = tmp_path / "build" / "meta" / "st01.o"
+    assert ovl_link.main(["--id", "st01", "--metadata", str(meta), "--out", str(out), "--root", str(tmp_path),
+                          *map(str, objs)]) == 0
+    assert not (tmp_path / "st01.elf").exists()
+    assert ovl_link.macho_symbols(out.read_bytes())[0] == {"st01__func_80100010", "st01__func_80100030", "st01__func_80100100",
+                                                           "st01__ovl_common"}
+    syms = nm(out)
+    assert syms["st01__func_80100200"] == "U"                        # undefined own function prefixed from the snapshot
+    for kept in ("main_fn", "D_80001000", "D_80100C88"):
+        assert syms[kept] == "U"
+    assert not [n for n in syms if n.startswith("func_") or n == "ovl_common"]

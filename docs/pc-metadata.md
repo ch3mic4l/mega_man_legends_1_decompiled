@@ -39,10 +39,46 @@ Top-level keys are exact (the loader rejects unknown keys, so no payload blob ca
 - `tools/pc/pc_metadata.py` is the loader/validator API (`load`, `Ps1Metadata`).
 - `tools/pc/gen_syms.py --metadata FILE` reads data symbols, overlay slots, aliases and bss bounds from the snapshot
   (the existing `--elf` / `--overlay-elf` path is unchanged). Both source paths also write the Mach-O assembly output with
-  `--format macho` (weak definitions plus the `arena_macho.s` provider; issue #3).
+  `--format macho` (weak definitions plus the `arena_macho.s` provider; issue #3). When `--metadata` is used without
+  `--aliases`, the snapshot's own alias list is used.
 - `tools/pc/closure.py --metadata FILE` reads main/overlay functions and addresses, data slots, tiers, overlay
   windows/tags and pending R4 entries from the snapshot instead of main ELF, overlay ELF/.bin and `objdiff.json`
   (the existing path is unchanged). It still needs `libgame.a`, `libpcrt.a`, the PC source tree and overlay object
   files, which are built natively.
+- `tools/pc/ovl_link.py --metadata FILE --id <id>` reads the overlay's own function names (the names its undefined
+  references may be prefixed with) from the snapshot instead of `build/us/ovl/<id>.elf`; `--elf` is unchanged and
+  mutually exclusive with `--metadata`.
+- `tools/pc/configure_pc.py --metadata FILE` writes the ninja file from the snapshot: the source-to-unit mapping comes
+  from the snapshot's `units` (instead of `objdiff.json`), `compilers.yaml`'s per-file overrides are validated against
+  the snapshot's unit sources (instead of splat's generated linker scripts), and the `gensyms`, `ovl_link`, `closure`
+  rules invoke their tools with `--metadata FILE`. No `build/us/main.elf`, `build/us/ovl/*.elf`, `build/us/ovl/*.bin`,
+  `objdiff.json` or splat link script is then an input or checked for existence. Without `--metadata`, Linux output is
+  byte-identical and still reads the matching build (`--elf`, default `build/us/main.elf`).
 - `tools/pc/ps1_metadata.py` extracts the snapshot where the matching build exists.
-- `tools/pc/configure_pc.py` is intentionally not edited here: issue #2 wires `--metadata` into the ninja generator.
+
+## Build commands and remaining snapshot step
+
+On the Linux machine that has the disc image and a matching build (`make`, `make expected`), generate the snapshot once:
+
+```sh
+make && make expected
+.venv/bin/python tools/pc/ps1_metadata.py --build-dir build/us --out config/ps1_metadata.us.json
+git add config/ps1_metadata.us.json && git commit -m '[pc] commit PS1 metadata snapshot'
+```
+
+The extractor validates the document with the loader's schema and writes only metadata (no game bytes or code/data
+words); commit the JSON only. **This worktree has no snapshot yet** because it has no disc image or matching-build
+artifacts; the step above on a Linux matching build is the only remaining artifact-generation step.
+
+On macOS (or any host without the matching build), with the committed snapshot and the SDL3 source from `make tools`:
+
+```sh
+.venv/bin/python tools/pc/configure_pc.py --metadata config/ps1_metadata.us.json
+nice -n 19 ninja -f build/pc/build.ninja -j16
+# or one target, e.g. the native game executable:
+nice -n 19 ninja -f build/pc/build.ninja build/pc/pc_game
+```
+
+`configure_pc.py` detects Darwin (or pass `--platform darwin`) and writes the Mach-O build. `ninja -f
+build/pc/build.ninja libs` builds the archives and `syms.s` without SDL3. The native build still compiles the PC
+sources; only the PS1 matching-build artifacts are replaced by the snapshot.

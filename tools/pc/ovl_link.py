@@ -3,6 +3,7 @@
 2, docs/PLAN.md section 2.7 item 6).
 
     .venv/bin/python tools/pc/ovl_link.py --id st01 --elf build/us/ovl/st01.elf --out build/pc/ovl/st01.o OBJECT.o [OBJECT.o ...]
+    .venv/bin/python tools/pc/ovl_link.py --id st01 --metadata config/ps1_metadata.us.json --out build/pc/ovl/st01.o OBJECT.o [OBJECT.o ...]
 
 All 44 overlays are linked into the one PC program, and 2,947 names are defined in more than one of them (the windows overlap: the 31 stage
 overlays share 0x80100000, the 12 SHL overlays 0x800D8800), so a name stands for a different function body per overlay. The tool
@@ -12,7 +13,8 @@ overlays share 0x80100000, the 12 SHL overlays 0x800D8800), so a name stands for
      and each undefined reference to a function of the overlay's ELF (a function that is still asm: the closure's stub carries the prefixed
      name). Every other undefined symbol is main's, the runtime's or the host's and stays as it is, and so does a reference to an overlay data
      symbol: data lives in ps1ram at the same address whichever overlay it names (tools/pc/gen_syms.py provides it, unprefixed,
-     `--overlay-elf`).
+     `--overlay-elf`). With `--metadata FILE` (tools/pc/pc_metadata.py) the overlay's own function names come from the PS1 metadata
+     snapshot instead of its matching-build ELF, so a PC machine without build/us/ovl/<id>.elf can link its overlays; `--elf` is unchanged.
 
 On ELF targets (Linux) step 2 is `objcopy --redefine-syms`; on Darwin/Mach-O (Apple ld has no `--redefine-syms`, and Apple clang rejects
 `__attribute__((alias))` and ships no GNU objcopy) tools/pc/macho.py rewrites the merged object's symbol table and string table directly,
@@ -44,6 +46,7 @@ sys.path.insert(0, str(ROOT))
 
 import cd_check  # noqa: E402
 import macho  # noqa: E402
+import pc_metadata  # noqa: E402
 
 ID_RE = re.compile(r"^(?:st[0-9a-f]{2}|shl_[0-9a-f]{2}|support)$")
 SEP = "__"
@@ -145,6 +148,14 @@ def own_functions(elf_path):
         raise SetupError(f"{elf_path}: {e}") from None
 
 
+def own_functions_metadata(meta, oid):
+    """Names of the function symbols of overlay `oid` from a validated PS1 metadata snapshot (the same set as
+    `own_functions` reads from the matching-build overlay ELF)."""
+    if not meta.has_overlay(oid):
+        raise SetupError(f"PS1 metadata has no overlay {oid}")
+    return set(meta.functions(oid))
+
+
 def run(cmd, what):
     try:
         r = subprocess.run(cmd, capture_output=True, text=True)
@@ -173,15 +184,18 @@ def checked_output(out, root=None):
     return p
 
 
-def link(oid, elf, out, objects, root=None):
-    """Writes `out`. Returns (defined, renamed undefined) counts."""
+def link(oid, elf, out, objects, root=None, metadata=None):
+    """Writes `out`. Returns (defined, renamed undefined) counts. With `metadata` (a validated `pc_metadata.Ps1Metadata`)
+    the overlay's own function names come from the snapshot and `elf` may be None; otherwise `elf` is the matching-build
+    overlay ELF as before."""
     out = checked_output(out, root)
-    for p in [elf, *objects]:
+    check_inputs = [*objects] if metadata is not None else [elf, *objects]
+    for p in check_inputs:
         if not Path(p).is_file():
             raise SetupError(f"{p}: not found")
     if not objects:
         raise LinkError(f"{oid}: no objects")
-    own = own_functions(elf)
+    own = own_functions_metadata(metadata, oid) if metadata is not None else own_functions(elf)
     out.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(dir=out.parent, prefix=f".{oid}.") as td:
         merged = Path(td) / "merged.o"
@@ -213,13 +227,25 @@ def link(oid, elf, out, objects, root=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description="ld -r an overlay's PC objects and prefix its symbols with the overlay id.")
     ap.add_argument("--id", required=True, help="the overlay id (st01, shl_02, support)")
-    ap.add_argument("--elf", required=True, help="the matching build's overlay ELF (build/us/ovl/<id>.elf): its function names")
+    source = ap.add_mutually_exclusive_group(required=True)
+    source.add_argument("--elf", help="the matching build's overlay ELF (build/us/ovl/<id>.elf): its function names")
+    source.add_argument("--metadata", metavar="FILE",
+                        help="a PS1 metadata snapshot (tools/pc/pc_metadata.py): the overlay's function names without its ELF")
     ap.add_argument("--out", required=True, help="the object to write (build/pc/ovl/<id>.o)")
     ap.add_argument("--root", default=None, help="the repository root whose build/ the output must lie under (default: this repository)")
     ap.add_argument("objects", nargs="+", help="the overlay's PC objects")
     args = ap.parse_args(argv)
     try:
-        d, u = link(args.id, args.elf, args.out, args.objects, Path(args.root).resolve() if args.root else None)
+        meta = None
+        if args.metadata is not None:
+            mpath = Path(args.metadata)
+            if not mpath.is_file():
+                raise SetupError(f"{args.metadata}: not found")
+            try:
+                meta = pc_metadata.load(mpath)
+            except pc_metadata.MetadataError as e:
+                raise SetupError(str(e)) from None
+        d, u = link(args.id, args.elf, args.out, args.objects, Path(args.root).resolve() if args.root else None, metadata=meta)
     except LinkError as e:
         print(f"ovl_link: {args.id}: {e}", file=sys.stderr)
         return 1

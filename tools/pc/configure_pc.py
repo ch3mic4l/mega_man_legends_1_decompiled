@@ -2,6 +2,7 @@
 """The PC build's ninja file: `build/pc/build.ninja` (docs/PLAN.md section 2.7; docs/pc-port.md).
 
     .venv/bin/python tools/pc/configure_pc.py [--build-dir build/pc] [--elf build/us/main.elf]
+    .venv/bin/python tools/pc/configure_pc.py --metadata config/ps1_metadata.us.json
     ninja -f build/pc/build.ninja -j16         # or `make pc`; `libs` builds the archives without SDL3
 
 An own generator, apart from configure.py: the PC build shares no object, flag or file list with the matching build.
@@ -63,8 +64,11 @@ On Linux host `gcc -m64` compiles
 
 `syms.ld` is tools/pc/gen_syms.py's output (data symbols that no object defines, placed in `ps1ram`). SDL3 is built
 by tools/pc/build_sdl3.py into `<build>/sdl3/install`, from the source `make tools` fetched. `build/pc/` is separate
-from `build/us/`; the matching build is not touched. It needs a built matching tree (`make`): the unit settings come
-from splat's output and `syms.ld` from `build/us/main.elf`.
+from `build/us/`; the matching build is not touched. By default it needs a built matching tree (`make`): the unit
+settings come from splat's output and `syms.ld` from `build/us/main.elf`. With `--metadata FILE` (a validated PS1
+metadata snapshot, docs/pc-metadata.md; tools/pc/pc_metadata.py) the unit/source mapping, symbols, overlays, tiers and
+R4 entries come from the snapshot: no `build/us/main.elf`, overlay ELF/payload, `objdiff.json` or splat linker script
+is read, and the gensyms/ovl_link/closure rules run with `--metadata FILE` instead.
 
 On macOS (Darwin) the same generator selects Apple clang/clang++ (`CC`/`CXX` override), drops the Linux-only
 flags (no `-m64`, `-fno-pie`, `-no-pie` or GCC-only `-fno-ipa-*`), and uses Mach-O linker options (`-dead_strip`,
@@ -97,6 +101,7 @@ sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
 import ninja_syntax  # noqa: E402
 import pc_check  # noqa: E402
+import pc_metadata  # noqa: E402
 
 PYTHON = ".venv/bin/python"
 SDL_MARKER = "bin/.sdl3-src.sha256"       # tools/fetch.py writes it when the source is installed
@@ -944,18 +949,29 @@ def repo_root_define(root):
     return shlex.quote('-DPC_REPO_ROOT="%s"' % path).replace("$", "$$")
 
 
-def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None, callmap=False, platform=None):
+def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None, callmap=False, platform=None, metadata=None):
     """Write the ninja file for the tree `root` into the text stream `out`. `build_dir`: repo-relative (posix);
     `flags_of(rel)`: the unit's preprocessor flags (VERSION_PC form) of a game source; `elf`: the matching build's main
-    ELF (repo-relative); `repo_root`: the root baked into PC_REPO_ROOT (default `root`: a tree built elsewhere, such as
-    the farm's, names the tree its programs will run in); `platform`: `linux` or `darwin` (default: this host, via
-    sys.platform). Returns the list of every edge's output, for tests."""
+    ELF (repo-relative; unused with `metadata`); `metadata`: a PS1 metadata snapshot path (repo-relative or absolute) or
+    a loaded `pc_metadata.Ps1Metadata`, replacing every matching-build artifact with the snapshot; `repo_root`: the root
+    baked into PC_REPO_ROOT (default `root`: a tree built elsewhere, such as the farm's, names the tree its programs will
+    run in); `platform`: `linux` or `darwin` (default: this host, via sys.platform). Returns the list of every edge's
+    output, for tests."""
     b = build_dir.rstrip("/")
     platform = normalize_platform(platform)
     darwin = platform == "darwin"
     cc = host_c_compiler(platform)
     cxx = host_cxx_compiler(platform)
-    ovl_dir = (Path(elf).parent / "ovl").as_posix()       # the matching build's overlay ELFs and payloads
+    if metadata is not None:
+        if isinstance(metadata, pc_metadata.Ps1Metadata):
+            if metadata.path is None:
+                raise SetupError("metadata snapshot has no path")
+            metadata = str(metadata.path)
+        else:
+            metadata = str(metadata)
+    meta_mode = metadata is not None
+    meta_cmd = shlex.quote(metadata) if meta_mode else ""
+    ovl_dir = None if meta_mode else (Path(elf).parent / "ovl").as_posix()   # the matching build's overlay ELFs and payloads
     sdl = SAN_SDL_DIR if sanitize or callmap else f"{b}/sdl3"     # the call-map tree shares the normal install too
     pc_flags = (DARWIN_PC_FLAGS if darwin else PC_FLAGS) + (SAN_FLAGS if sanitize else [])
     link_flags = (DARWIN_LINK_FLAGS if darwin else LINK_FLAGS) + (SAN_LINK_FLAGS if sanitize else [])
@@ -1005,9 +1021,19 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     if darwin:
         n.rule("asm", command=f"{cc} -c $in -o $out", description="AS $in")
     # an overlay: ld -r of its objects, every symbol it defines (and every reference to a function of its own ELF) prefixed <id>__
-    n.rule("ovlink", command=f"{PYTHON} tools/pc/ovl_link.py --id $id --elf $elf --out $out $in", description="OVL $id")
+    if meta_mode:
+        n.rule("ovlink", command=f"{PYTHON} tools/pc/ovl_link.py --id $id --metadata {meta_cmd} --out $out $in", description="OVL $id")
+    else:
+        n.rule("ovlink", command=f"{PYTHON} tools/pc/ovl_link.py --id $id --elf $elf --out $out $in", description="OVL $id")
     # the overlays' second link names (config/link_aliases.us.txt, tools/ovl_symbols.py): the same file the PS1 overlay links read
-    if darwin:
+    if meta_mode:
+        if darwin:
+            n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --metadata {meta_cmd} --format macho --nm nm --out $out $in",
+                   description="GEN $out")
+        else:
+            n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --metadata {meta_cmd} --out $out $in",
+                   description="GEN $out")
+    elif darwin:
         n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --elf {elf} --aliases {LINK_ALIASES} --format macho --nm nm --out $out $ovl_elfs $in",
                description="GEN $out")
     else:
@@ -1065,8 +1091,12 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
                                        f" && {PYTHON} tools/pc/build_rev.py --write $out", description="LINK $out")
     # the closure (tools/pc/closure.py): the stubs for what libgame.a needs and no C object defines, the R4 table, a JSON. It reads the
     # archives and rewrites a file only when its content changed (restat), so an unrelated commit does not relink the game
-    n.rule("closure", command=f"{PYTHON} tools/pc/closure.py --build-dir {b} --elf {elf} --ovl-elf-dir {ovl_dir} --out {b}/closure",
-           description="CLOSURE", restat=True)
+    if meta_mode:
+        n.rule("closure", command=f"{PYTHON} tools/pc/closure.py --build-dir {b} --metadata {meta_cmd} --out {b}/closure",
+               description="CLOSURE", restat=True)
+    else:
+        n.rule("closure", command=f"{PYTHON} tools/pc/closure.py --build-dir {b} --elf {elf} --ovl-elf-dir {ovl_dir} --out {b}/closure",
+               description="CLOSURE", restat=True)
     # the XA player: the runtime archive, the arena provider and the static SDL3, no game code and no data symbols
     n.rule("linksdl", command=_join(cc, " ".join(link_flags), "-o $out", arena_arg_prefix, "$objs $libs $chdr",
                                     arena_arg_plain, f"$$({sdl_pc}) -lm") + post_link,
@@ -1122,11 +1152,19 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     # the overlays: the same flags, one linked object per overlay with its symbols prefixed (the 2,947 names the windows share cannot
     # clash), all in libpcovl.a; the closure's tables and stubs name them by the prefixed symbols
     ovl_objs = []
-    _, *ovl_elfs = data_elfs(root, elf, game)
-    for oid, ovl_elf in zip(sorted(overlay_game), ovl_elfs):
-        src_objs = objects(overlay_game[oid], lambda rel: game_cflags(flags_of(rel), pc_flags))
-        ovl_objs.append(edge(f"{b}/ovl/{oid}.o", "ovlink", src_objs, implicit=[ovl_elf, "tools/pc/ovl_link.py"],
-                             variables={"id": oid, "elf": ovl_elf}))
+    if meta_mode:
+        ovl_elfs = []
+        for oid in sorted(overlay_game):
+            src_objs = objects(overlay_game[oid], lambda rel: game_cflags(flags_of(rel), pc_flags))
+            ovl_objs.append(edge(f"{b}/ovl/{oid}.o", "ovlink", src_objs,
+                                 implicit=[metadata, "tools/pc/ovl_link.py", "tools/pc/pc_metadata.py"],
+                                 variables={"id": oid}))
+    else:
+        _, *ovl_elfs = data_elfs(root, elf, game)
+        for oid, ovl_elf in zip(sorted(overlay_game), ovl_elfs):
+            src_objs = objects(overlay_game[oid], lambda rel: game_cflags(flags_of(rel), pc_flags))
+            ovl_objs.append(edge(f"{b}/ovl/{oid}.o", "ovlink", src_objs, implicit=[ovl_elf, "tools/pc/ovl_link.py"],
+                                 variables={"id": oid, "elf": ovl_elf}))
     rt_flags = pc_flags + OWN_WARN + RUNTIME_INCLUDES + ["-Itools/libchdr/include"]
     if sanitize:    # ASan does not instrument a common symbol (a tentative definition under -fcommon): the runtime's globals are checked
         rt_flags = rt_flags + ["-fno-common"]
@@ -1189,14 +1227,18 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     edge(f"{b}/pc_chdcheck", "linkplain", chd_check_objs, implicit=[libpcrt, *([arena_obj] if arena_obj else [])],
          variables={"objs": " ".join(chd_check_objs), "libs": libpcrt})
     # the self-test objects are not inputs: they need the SDL3 headers, and a test program defines no game symbol
+    if meta_mode:
+        syms_implicit = [metadata, "tools/pc/gen_syms.py", "tools/ovl_symbols.py", "tools/pc/pc_metadata.py"]
+        syms_vars = {}
+    else:
+        syms_implicit = [elf, "tools/pc/gen_syms.py", "tools/ovl_symbols.py", LINK_ALIASES, *ovl_elfs]
+        syms_vars = {"ovl_elfs": " ".join(f"--overlay-elf {e}" for e in ovl_elfs)}
     if darwin:
-        syms_s = edge(f"{b}/syms.s", "gensyms", game_objs + rt_objs,
-                      implicit=[elf, "tools/pc/gen_syms.py", "tools/ovl_symbols.py", LINK_ALIASES, *ovl_elfs, ARENA_MACHO],
-                      variables={"ovl_elfs": " ".join(f"--overlay-elf {e}" for e in ovl_elfs)})
+        syms_s = edge(f"{b}/syms.s", "gensyms", game_objs + rt_objs, implicit=[*syms_implicit, ARENA_MACHO],
+                      variables=syms_vars)
         syms = edge(f"{b}/syms.o", "asm", syms_s, implicit=["tools/pc/gen_syms.py"])
     else:
-        syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=[elf, "tools/pc/gen_syms.py", "tools/ovl_symbols.py", LINK_ALIASES, *ovl_elfs],
-                    variables={"ovl_elfs": " ".join(f"--overlay-elf {e}" for e in ovl_elfs)})
+        syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=syms_implicit, variables=syms_vars)
     n.newline()
     n.build("libs", "phony", [libgame, libpcrt, syms, *([arena_obj] if arena_obj else [])])
     # syms.o on Darwin is both the symbol provider and the arena provider; other programs link arena_macho.o.
@@ -1207,9 +1249,13 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     # abort's backtrace; -fno-builtin: a stub may carry a library function's name)
     closure_dir = f"{b}/closure"
     closure_out = [f"{closure_dir}/stubs.c", f"{closure_dir}/r4_main.c", f"{closure_dir}/r4_ovl.c", f"{closure_dir}/closure.json"]
-    n.build(closure_out, "closure", [libgame, *ovl_objs],
-            implicit=[libpcrt, elf, *ovl_elfs, *[e[:-4] + ".bin" for e in ovl_elfs], "objdiff.json", "tools/pc/closure.py", "tools/pc/gen_syms.py", "tools/ovl_symbols.py", LINK_ALIASES, "tools/pc/redux_fncov.py",
-                      "tools/progress.py"])
+    if meta_mode:
+        closure_implicit = [libpcrt, metadata, "tools/pc/closure.py", "tools/pc/gen_syms.py", "tools/ovl_symbols.py",
+                            "tools/pc/pc_metadata.py", "tools/pc/redux_fncov.py", "tools/pc/macho.py"]
+    else:
+        closure_implicit = [libpcrt, elf, *ovl_elfs, *[e[:-4] + ".bin" for e in ovl_elfs], "objdiff.json", "tools/pc/closure.py", "tools/pc/gen_syms.py", "tools/ovl_symbols.py", LINK_ALIASES, "tools/pc/redux_fncov.py",
+                            "tools/progress.py"]
+    n.build(closure_out, "closure", [libgame, *ovl_objs], implicit=closure_implicit)
     outputs.extend(closure_out)
     stub_flags = unique(rt_flags + ["-fno-builtin", "-foptimize-sibling-calls"])
     stub_objs = [edge(f"{closure_dir}/stubs.o", "cc", closure_out[0], variables={"cflags": " ".join(stub_flags)}),
@@ -1362,8 +1408,13 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
             if oid in overlay_game:
                 dbls = [edge(f"{b}/functest/{oid}/{Path(rel).stem}.dbl.o", "cc", rel,
                              variables={"cflags": " ".join(unique(pc_flags + DOUBLE_NOINLINE + GAME_WARN + flags_of(rel)))}) for rel in overlay_game[oid]]
-                ovl_dbl = edge(f"{b}/functest/{oid}.dbl.ovl.o", "ovlink", dbls, implicit=[f"{ovl_dir}/{oid}.elf", "tools/pc/ovl_link.py"],
-                               variables={"id": oid, "elf": f"{ovl_dir}/{oid}.elf"})
+                if meta_mode:
+                    ovl_dbl = edge(f"{b}/functest/{oid}.dbl.ovl.o", "ovlink", dbls,
+                                   implicit=[metadata, "tools/pc/ovl_link.py", "tools/pc/pc_metadata.py"],
+                                   variables={"id": oid})
+                else:
+                    ovl_dbl = edge(f"{b}/functest/{oid}.dbl.ovl.o", "ovlink", dbls, implicit=[f"{ovl_dir}/{oid}.elf", "tools/pc/ovl_link.py"],
+                                   variables={"id": oid, "elf": f"{ovl_dir}/{oid}.elf"})
                 pre = [f"{oid}__{x}" for x in syms_]
                 ft_objs.append(edge(f"{b}/functest/{oid}.weak.o", "weaken", ovl_dbl,
                                     variables={"sym": " --weaken-symbol=".join(pre),
@@ -1392,13 +1443,54 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     return outputs
 
 
+def metadata_flags_of(meta):
+    """`flags_of(rel)` for the PC build from a validated PS1 metadata snapshot: the source -> unit mapping comes from
+    the snapshot's objdiff unit list (`meta.units()`) instead of objdiff.json, and compilers.yaml's per-file overrides
+    are validated against the snapshot's unit sources instead of splat's generated link scripts, so no matching-build
+    artifact is needed."""
+    try:
+        import configure
+        compilers = configure.load_yaml("config/compilers.yaml")
+        links = configure.load_units(meta.version)
+    except (OSError, SystemExit, KeyError, TypeError, ValueError) as e:
+        raise SetupError(f"config/ units or compilers: {e}") from None
+    source_unit, by_comp = {}, {}
+    for unit in meta.units():
+        name, source = unit["name"], unit["source"]
+        link = name.split("/", 1)[0]
+        if link not in links:
+            raise SetupError(f"PS1 metadata unit {name}: no link unit {link!r} in config/units.{meta.version}.yaml")
+        prev = source_unit.get(source)
+        if prev is not None and prev != name:
+            raise SetupError(f"PS1 metadata maps source {source} to two units ({prev}, {name})")
+        source_unit[source] = name
+        by_comp.setdefault(links[link]["compiler"], set()).add(source)
+
+    def flags_of(rel):
+        name = source_unit.get(rel)
+        if name is None:
+            raise SetupError(f"{rel}: not a unit source in the PS1 metadata snapshot (stale snapshot?)")
+        link = name.split("/", 1)[0]
+        comp_name = links[link]["compiler"]
+        try:
+            comp = configure.unit_compiler(compilers, comp_name, rel, meta.version, sources=by_comp[comp_name])
+            return pc_check.host_cpp_flags(configure.cpp_flags(comp, comp["g"]))
+        except (SystemExit, KeyError, OSError, TypeError, ValueError) as e:
+            raise SetupError(f"{rel}: no compiler settings: {e}") from None
+    return flags_of
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(description="Write the PC build's ninja file.")
     ap.add_argument("--build-dir", default=None, help="the PC build tree (default build/pc; build/pc-san with --sanitize)")
     ap.add_argument("--sanitize", action="store_true", help="the ASan+UBSan tree: every object and link instrumented (SDL3 shared with build/pc)")
     ap.add_argument("--callmap", action="store_true", help="the call-map tree (default build/pc-callmap): main's game objects with "
                     "-finstrument-functions and pc_game with the hooks of src/pc/callmap/ (tools/pc/callmap.py)")
-    ap.add_argument("--elf", default="build/us/main.elf", help="the matching build's main ELF (default build/us/main.elf)")
+    ap.add_argument("--elf", default=None, help="the matching build's main ELF (default build/us/main.elf; not with --metadata)")
+    ap.add_argument("--metadata", default=None, metavar="FILE",
+                    help="a PS1 metadata snapshot (tools/pc/ps1_metadata.py): read symbols, overlays, windows, tags, data, "
+                         "tiers, R4 entries and the unit/source mapping from it instead of build/us/main.elf, overlay ELFs/.bin, "
+                         "objdiff.json and splat's linker scripts")
     ap.add_argument("--repo-root", default=None, help="the absolute root baked into PC_REPO_ROOT (default this tree): for a "
                     "build made elsewhere (tools/pc/pc_farm_build.py) whose programs run in that root")
     ap.add_argument("--platform", default=None,
@@ -1408,14 +1500,30 @@ def main(argv=None):
         args.build_dir = SAN_BUILD_DIR if args.sanitize else CALLMAP_BUILD_DIR if args.callmap else "build/pc"
     try:
         check_pc_submodules(ROOT, args.callmap)
-        elf = Path(args.elf)
-        if not (ROOT / elf).is_file():
-            raise SetupError(f"{args.elf} not found: run `make` first (the PC build reads the matching build's symbol "
-                             f"table and unit settings)")
         platform = normalize_platform(args.platform)
+        if args.metadata is not None:
+            if args.elf is not None:
+                raise SetupError("--elf and --metadata are mutually exclusive")
+            mpath = Path(args.metadata)
+            mfile = mpath if mpath.is_absolute() else ROOT / mpath
+            if not mfile.is_file():
+                raise SetupError(f"{args.metadata} not found: generate the PS1 metadata snapshot on a Linux matching build "
+                                 f"(docs/pc-metadata.md)")
+            try:
+                meta = pc_metadata.load(mfile)
+            except pc_metadata.MetadataError as e:
+                raise SetupError(str(e)) from None
+            flags_of = metadata_flags_of(meta)
+            elf = None
+        else:
+            elf = args.elf or "build/us/main.elf"
+            if not (ROOT / elf).is_file():
+                raise SetupError(f"{elf} not found: run `make` first (the PC build reads the matching build's symbol "
+                                 f"table and unit settings), or pass --metadata FILE (docs/pc-metadata.md)")
+            flags_of = lambda rel: pc_check.gcc_flags(ROOT, rel)
         text = io.StringIO()
-        generate(ROOT, args.build_dir, lambda rel: pc_check.gcc_flags(ROOT, rel), args.elf, text, sanitize=args.sanitize,
-                 repo_root=args.repo_root, callmap=args.callmap, platform=platform)
+        generate(ROOT, args.build_dir, flags_of, elf, text, sanitize=args.sanitize,
+                 repo_root=args.repo_root, callmap=args.callmap, platform=platform, metadata=args.metadata)
     except (SetupError, pc_check.SetupError) as e:
         print(f"configure_pc: error: {e}", file=sys.stderr)
         return 2
