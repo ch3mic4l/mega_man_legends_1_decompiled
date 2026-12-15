@@ -42,7 +42,9 @@ JOB BASE SHA ID` (JOB: $MJS_JOB_ID, else none); --known FILE marks those already
 --record-known LOG appends LOG's KNOWN lines (of MJS job --job when given) to --known as table rows, once per job and id
 (mergetip.sh does it on the host after each merge). No verdict (exit 3), never PASS: the BASE worktree or a submodule cannot be set
 up, or the tip has a failure BASE did not show while the BASE run was incomplete (cap, unsettled group, unreadable output). A tip
-failure that is no node id (timeout, unsettled, `pytest exit N`, unreadable progress) cannot be compared: FAILED as in strict mode.
+failure that is no node id (timeout, unsettled, `pytest exit N`, unreadable progress) cannot be compared: FAILED as in strict mode;
+so is a TIP run the cap cut off after a failure (m7-mergebase1fix1), with no BASE run. --base is needed by every mode but
+--record-known (the merge hook's call names none).
 MERGETESTS_PYTEST overrides the pytest command (default: tools/mml_temp.py run --same-group --grace 30 --timeout T+40 pytest
 .venv/bin/python -m pytest; the extra 40 s are a backstop only).
 
@@ -552,7 +554,8 @@ def progress(stdout, events=""):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
-    ap.add_argument("--base", required=True, help="compare the index to this revision (the first parent for a committed merge)")
+    ap.add_argument("--base", help="compare the index to this revision (the first parent for a committed merge); needed by every "
+                    "mode but --record-known (m7-mergebase1fix1: the merge hook's recording call names no BASE)")
     ap.add_argument("--cap", type=float, default=float(os.environ.get("MERGETESTS_CAP") or DEFAULT_CAP))
     ap.add_argument("--times", default=".team/orch/pytest-times.tsv")
     ap.add_argument("--failed", help="write the failing test ids here")
@@ -570,6 +573,9 @@ def main(argv=None):
         n = record_known(a.record_known, a.job, a.known)
         print(f"mergetests: {n} known failure row(s) appended to {a.known}")
         return 0
+    if not a.base:
+        print("mergetests: --base REV is needed (only --record-known runs without it)")
+        return 2
     workers = workers_from_env()
     if workers is None:
         print(f"mergetests: MERGETESTS_WORKERS={os.environ.get('MERGETESTS_WORKERS')!r} is no whole number >= 0")
@@ -794,6 +800,13 @@ def compare_verdict(a, run, tip_ids, tip, prefix, xenv, xargs, workers):
         if a.failed:
             Path(a.failed).write_text("".join(i + "\n" for i in tip_ids))
         print(f"mergetests: FAILED (not comparable with BASE: {'; '.join(notes)}) " + " ".join(tip_ids))
+        return 1
+    if tip.get("capped"):
+        # m7-mergebase1fix1 (review P2 #1): the cap cut the TIP run off after a failure (the failing call itself, or a later call
+        # with none of its own): what it did not run is unknown, so it FAILS as in strict mode, whatever BASE shares; no BASE run
+        if a.failed:
+            Path(a.failed).write_text("".join(i + "\n" for i in tip_nodes))
+        print(f"mergetests: FAILED (the TIP run hit the cap after a failure; not compared with BASE) " + " ".join(tip_nodes))
         return 1
     print(f"mergetests: TIP has {len(tip_nodes)} failure(s); running the same selection at BASE {base[:12]} on this host", flush=True)
     b = run_base(base, run, a.cap, prefix, xenv, xargs, workers)
