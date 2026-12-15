@@ -9,8 +9,9 @@ only symbol names, addresses, sizes, bind/type/section kind, generated data-symb
 overlay ids/windows/payload sizes/tag words/functions/pending-R4 entry addresses, objdiff's unit/source mapping and
 the function-tier classification captured from the C sources.
 
-**No snapshot is committed in this tree.** This workstation has no disc image and no matching-build artifacts, and the
-snapshot must not be invented. Generate it once on Linux from a clean matching build (`make`, `make expected`):
+**The snapshot is committed at `config/ps1_metadata.us.json`** (compact schema-v1 JSON, about 1.8 MiB; generated from
+the US matching build). Regenerate it from a clean Linux matching build (`make`, `make expected`) when units, symbols,
+overlays or tiers change:
 
 ```sh
 .venv/bin/python tools/pc/ps1_metadata.py --build-dir build/us --out config/ps1_metadata.us.json
@@ -18,7 +19,9 @@ snapshot must not be invented. Generate it once on Linux from a clean matching b
 
 Commit only `config/ps1_metadata.us.json` (metadata, no game bytes). The extractor refuses to write anything if a
 symbol/alias/overlay range or collision check fails, reads only the first 4 bytes of each overlay `.bin` for its tag
-word, and validates the document with the same strict schema as the loader.
+word, and validates the document with the same strict schema as the loader. To keep the committed snapshot compact it
+keeps main's global/weak symbols, overlay function/data fields, and only configured alias symbol rows; local splat
+labels are omitted (they are not consumed by the PC build).
 
 ## Format (`schema: "mml-pc-ps1-metadata"`, `schema_version: 1`)
 
@@ -56,9 +59,10 @@ Top-level keys are exact (the loader rejects unknown keys, so no payload blob ca
   byte-identical and still reads the matching build (`--elf`, default `build/us/main.elf`).
 - `tools/pc/ps1_metadata.py` extracts the snapshot where the matching build exists.
 
-## Build commands and remaining snapshot step
+## Build commands
 
-On the Linux machine that has the disc image and a matching build (`make`, `make expected`), generate the snapshot once:
+The committed snapshot is `config/ps1_metadata.us.json`. If it needs regeneration on a Linux machine with the disc
+image and matching build (`make`, `make expected`):
 
 ```sh
 make && make expected
@@ -67,8 +71,7 @@ git add config/ps1_metadata.us.json && git commit -m '[pc] commit PS1 metadata s
 ```
 
 The extractor validates the document with the loader's schema and writes only metadata (no game bytes or code/data
-words); commit the JSON only. **This worktree has no snapshot yet** because it has no disc image or matching-build
-artifacts; the step above on a Linux matching build is the only remaining artifact-generation step.
+words); commit the JSON only.
 
 On macOS (or any host without the matching build), with the committed snapshot and the SDL3 source from `make tools`:
 

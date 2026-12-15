@@ -12,8 +12,8 @@ read-only. See [Legal and hygiene rules](legal.md).
 
 ## Current state on this branch
 
-- No `config/ps1_metadata.us.json` snapshot is committed in this tree. Generate it from a Linux matching build
-  first (below); do not invent it or copy game bytes into it.
+- `config/ps1_metadata.us.json` (about 1.8 MiB, no game bytes) is committed in this tree; regenerate it only when
+  units, symbols, overlays or tiers change (below).
 - `make mac` passes `--metadata config/ps1_metadata.us.json` automatically when that snapshot file exists
   (`MAC_METADATA=...` overrides the path). Without the snapshot it falls back to the matching-tree ELF path
   (`build/us/main.elf`, overlay ELF/payload files, `objdiff.json` and splat link scripts). With the snapshot
@@ -85,15 +85,16 @@ make tools
 unused on macOS. If your `python3` on `PATH` is still system 3.9, either run `.venv/bin/python tools/fetch.py`
 instead or put Python 3.14 first on `PATH`; `fetch.py` needs Python 3.12+ for its tar extraction filter.
 
-## Get the PS1 metadata snapshot (Linux/Docker)
+## Regenerating the PS1 metadata snapshot (Linux/Docker)
 
 The PC build needs symbol names/addresses, overlay windows and tags, data-symbol slots, aliases, the unit/source
 mapping and function tiers. On Linux these come from the PS1 matching build (`build/us/main.elf`, overlay ELF/.bin
-files, `objdiff.json` and splat's linker scripts). A Mac cannot run that matching build, so the build reads a
+files, `objdiff.json` and splat's linker scripts). A Mac cannot run that matching build, so the build reads the
 committed, deterministic JSON snapshot instead. The snapshot contains **only metadata, no game bytes or code/data
-words**; [pc-metadata.md](pc-metadata.md) documents its schema and validation.
+words**; [pc-metadata.md](pc-metadata.md) documents its schema and validation. If you only want to play or build the
+PC port, skip this section: `config/ps1_metadata.us.json` is already in the tree.
 
-On an x86-64 Linux host or Docker container with your own disc image (follow the full
+To regenerate it on an x86-64 Linux host or Docker container with your own disc image (follow the full
 [Linux build guide](building-from-your-disc.md) to install dependencies and extract the disc), run:
 
 ```sh

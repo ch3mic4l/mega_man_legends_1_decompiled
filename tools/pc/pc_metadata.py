@@ -406,7 +406,8 @@ class Ps1Metadata:
 
     def global_addresses(self, links=None):
         """{name: address} of the global, defined symbols of `links` (default main then overlays in id order); the first
-        address of a name wins, matching gen_syms.global_addresses([main.elf, *overlay.elfs])."""
+        address of a name wins, matching gen_syms.global_addresses([main.elf, *overlay.elfs]). The snapshot keeps the
+        global/weak symbol rows and configured alias names needed for this check; local labels are omitted."""
         out = {}
         for link in (self.links() if links is None else links):
             for name, addr, bind, _typ, shndx in self.symbols(link):

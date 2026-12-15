@@ -28,8 +28,8 @@ What each PC tool reads from matching-build artifacts today (the reason the snap
     for pending aliases); redux_fncov also uses objdiff units and source tiers; the loader API exposes the
     same views so these consumers switch to the snapshot (`ovl_link.py --metadata FILE --id <id>` does).
 
-This workstation has no matching-build artifacts, so no snapshot is committed. Generate it on Linux from a
-clean matching build and commit the JSON (it contains no game bytes). See docs/pc-metadata.md.
+The committed snapshot (config/ps1_metadata.us.json) was generated this way from a clean matching build; regenerate
+and commit it when units, symbols, overlays or tiers change (it contains no game bytes). See docs/pc-metadata.md.
 
 Exit 0; 1 bad/inconsistent input or validation failure; 2 missing input/config or bad usage.
 """
@@ -238,8 +238,19 @@ def extract(root=ROOT, version="us", build_dir="build/us", aliases=None, tiers=N
     except gen_syms.GenError as e:
         raise ExtractError(str(e), e.code) from None
     main_data, main_skipped = _data_view(main_elf, named)
+    alias_pairs = _load_aliases(root, version, aliases)
+    alias_names = {name for pair in alias_pairs for name in pair}
+
+    def compact_symbols(path, keep_names=(), only_keep=False):
+        """Main keeps global/weak symbols plus configured alias names; overlays keep only configured alias names
+        (their own functions/data have dedicated fields). Local splat labels are not needed by the PC build."""
+        rows = elf_symbol_rows(path)
+        if only_keep:
+            return [row for row in rows if row[0] in keep_names]
+        return [row for row in rows if row[3] in ("STB_GLOBAL", "STB_WEAK") or row[0] in keep_names]
+
     main_doc = {
-        "symbols": elf_symbol_rows(main_elf),
+        "symbols": compact_symbols(main_elf, alias_names),
         "functions": _function_view(main_elf),
         "data_symbols": main_data,
         "data_skipped": main_skipped,
@@ -247,7 +258,7 @@ def extract(root=ROOT, version="us", build_dir="build/us", aliases=None, tiers=N
     }
 
     overlays_cfg = _load_overlay_config(root, version)
-    alias_pairs = _load_aliases(root, version, aliases)
+    seen_data = dict(main_data)
     dualentry_cfg = root / "config" / f"dualentry.{version}.yaml"
     overlays_doc = {}
     for oid in sorted(overlays_cfg):
@@ -264,13 +275,21 @@ def extract(root=ROOT, version="us", build_dir="build/us", aliases=None, tiers=N
                 entries = dualentry.r4_entries(root, version, oid, str(elf))
             except dualentry.InputError as e:
                 raise ExtractError(f"{oid}: {e}") from None
+        new_data = {}
+        for name, addr in sorted(data.items()):
+            if name in seen_data:
+                if seen_data[name] != addr:
+                    raise ExtractError(f"{oid}: data symbol {name} is at 0x{addr:08X}, elsewhere at 0x{seen_data[name]:08X}")
+                continue
+            seen_data[name] = addr
+            new_data[name] = addr
         overlays_doc[oid] = {
             "window": cfg["window"],
             "size": cfg["size"],
             "tag": tag,
-            "symbols": elf_symbol_rows(elf),
+            "symbols": compact_symbols(elf, alias_names, only_keep=True),
             "functions": _function_view(elf),
-            "data_symbols": data,
+            "data_symbols": new_data,
             "data_skipped": skipped,
             "r4_entries": [[addr, name] for addr, name in sorted(entries.items())],
         }
@@ -304,8 +323,8 @@ def extract(root=ROOT, version="us", build_dir="build/us", aliases=None, tiers=N
 
 
 def render(doc):
-    """Deterministic JSON text for a validated snapshot document."""
-    return json.dumps(doc, indent=1, sort_keys=True) + "\n"
+    """Deterministic compact JSON text for a validated snapshot document."""
+    return json.dumps(doc, separators=(",", ":"), sort_keys=True) + "\n"
 
 
 def main(argv=None):

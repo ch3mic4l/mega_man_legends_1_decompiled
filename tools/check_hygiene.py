@@ -40,8 +40,10 @@ MAX_BYTES = 512 * 1024
 # docs/claims.md keeps its 2 MiB while lane tips still hold the pre-archive table (m7-claimsarch1 moved its rows to the archive,
 # append-only, which grows); drop it once every open lane has merged the move
 # docs/commands.md is the growing hand-written command reference; it passed 512 KB on mml1-2.0, so allow 1 MiB
+# config/ps1_metadata.us.json is the generated no-game-bytes symbol/address/size/tier snapshot (tools/pc/ps1_metadata.py)
 MAX_BYTES_BY_PATH = {"docs/claims.md": 2 * 1024 * 1024, "docs/claims-archive.md": 4 * 1024 * 1024,
                      "docs/pc-playthrough.md": 2 * 1024 * 1024, "docs/commands.md": 1 * 1024 * 1024,
+                     "config/ps1_metadata.us.json": 2 * 1024 * 1024,
                      "docs/images/banner-full.png": 3 * 1024 * 1024}  # the banner's PNG master (user 2026-11-30): 2.3 MiB
 # Historical blobs only (--pre-push, commits before the tip): the single naming files' allowance before m7-namesplit1
 # (329b255a2f removed `"docs/naming-log.md": 4 * 1024 * 1024, "docs/naming.md": 4 * 1024 * 1024`)

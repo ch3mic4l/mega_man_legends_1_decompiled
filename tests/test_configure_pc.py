@@ -1336,7 +1336,8 @@ def test_darwin_generation_uses_clang_and_macho_flags(tmp_path):
                 "-static-libgcc", "-T src/pc/runtime/arena.ld", "objcopy", "--wrap="):
         assert bad not in text, bad
     assert "-Wl,-dead_strip" in text and "-Wl,-S" in text
-    assert "clang $cflags" in text and "clang++ $cxxflags" in text and "clang++ -Wl,-dead_strip" in text
+    assert "clang $cflags" in text and "clang++ $cxxflags" in text
+    assert "clang++ -Wl,-U,_Sound_queue_command" in text
     # the archives are still built; no GNU linker script / symbol file is an input on Darwin
     libs = [ln for ln in text.splitlines() if ln.startswith("build libs:")][0]
     assert "libgame.a" in libs and "libpcrt.a" in libs and "syms.ld" not in libs
