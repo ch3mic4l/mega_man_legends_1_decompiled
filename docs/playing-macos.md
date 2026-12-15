@@ -53,8 +53,10 @@ open "build/pc/Mega Man Legends.app" --args --play --chd /path/to/MEGAMAN_LEGEND
 `make mac-app` ad-hoc signs for local use. Distributing the bundle to other Macs requires an Apple Developer ID
 Application certificate, hardened runtime, a secure timestamp and notarization; no keys, certificates or notarization
 profiles are stored in this repository. The tool accepts `--sign-identity 'Developer ID Application: ...'` to run the
-`codesign` step with `--options runtime --timestamp` instead of ad-hoc signing (it does not notarize). The release owner
-runs the notarization with their own keychain profile, for example:
+`codesign` step with `--options runtime --timestamp` instead of ad-hoc signing (it does not notarize).
+`make dist-macos` verifies the ad-hoc or Developer ID signature when `codesign` is present (pass `--no-sign` or
+`--sign-identity` through `DIST_MACOS_ARGS`), but it does not notarize: public distribution still requires the release owner
+to run notarization with their own keychain profile, for example:
 
 ```sh
 codesign --force --deep --options runtime --timestamp --sign "Developer ID Application: NAME (TEAMID)" "Mega Man Legends.app"
@@ -64,8 +66,10 @@ xcrun stapler staple "Mega Man Legends.app"
 spctl --assess --type execute --verbose=4 "Mega Man Legends.app"
 ```
 
-The bundle tool does not package release notices or a README (issue #15) and does not define the full release procedure
-(issue #16).
+`make dist-macos` (issue #15) builds the release zip `build/dist/mml-pc-<version>-macos-arm64.zip` around this bundle,
+adding `THIRD_PARTY_NOTICES.txt`, `LICENSE` and `README-FIRST.txt`; the tool validates the Mach-O executable/architecture,
+the bundle, the third-party notices from the Mach-O link map and the code signature when present. The full release
+procedure is issue #16.
 
 ## Config and saves
 

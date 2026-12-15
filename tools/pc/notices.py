@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
 """Generate THIRD_PARTY_NOTICES.txt for a release binary of the PC port (m7-relpack1; docs/release-audit-1.0.md).
 
-    .venv/bin/python tools/pc/notices.py --map LINK.map [--platform linux|windows] [--out FILE]
+    .venv/bin/python tools/pc/notices.py --map LINK.map [--platform linux|windows|macos] [--out FILE]
                                          [--sdl-build DIR] [--mingw PREFIX] [--list]
 
-The notice set follows the exact static link: `--map` is GNU ld's `-Map` output of the shipped executable
-(`tools/pc/dist.py` relinks `pc_game` with `-Wl,-Map` and checks the result is byte-identical to the shipped one). Every
-archive the map says contributed a member must belong to a known component, or the run fails (exit 1) naming it: a new
-library cannot reach a release binary without its notice. Each notice is cut from the pinned sources' own licence files or
+The notice set follows the exact static link: `--map` is GNU ld's `-Map` output on Linux/Windows (tools/pc/dist.py
+relinks `pc_game` with `-Wl,-Map` and checks the result is byte-identical to the shipped one), and Apple ld's `-map` output
+on macOS (`-Wl,-map,FILE`, a Mach-O link map with an `# Object files:` section; `--platform macos`). Every archive the map
+says contributed a member must belong to a known component, or the run fails (exit 1) naming it: a new library cannot reach
+a release binary without its notice. On macOS the map's Apple system stubs (`*.tbd`, system `*.dylib` and framework
+libraries) are classified as Apple system libraries, which macOS provides and this download does not contain: the build has
+no glibc, GCC runtime or MinGW-w64 runtime there. Each notice is cut from the pinned sources' own licence files or
 licence comments by marker (a marker that is no longer found is an error too, so the text cannot drift silently):
 
 - the SDL3 tarball (`bin/sdl3-src`, tools/tools.lock): `LICENSE.txt`; HIDAPI under the BSD option it offers
@@ -67,6 +70,48 @@ def archive_members(map_text):
     return out
 
 
+MACHO_OBJECTS = "# Object files:"
+
+
+def macho_link_entries(map_text):
+    """(archives, system libraries) from Apple ld's Mach-O `-map` output.
+
+    `archives` is {archive path: set(member)} from the `path/libfoo.a(member.o)` lines of the `# Object files:` section.
+    `system` is the sorted list of Apple system stubs and libraries (`*.tbd`, system `*.dylib`, framework libraries) the
+    map lists. Object files (`.o`/`.obj`), which are the project's own objects, are checked as present but not returned.
+    Raises Refusal on a map without the section, or on a non-object/non-system entry the generator cannot account for."""
+    if MACHO_OBJECTS not in map_text:
+        raise Refusal("the map has no '# Object files:' section (not a Mach-O ld -map file?)")
+    sec = map_text.split(MACHO_OBJECTS, 1)[1]
+    archives, system, objects = {}, [], []
+    for line in sec.splitlines():
+        if line.startswith("# "):               # the next section, e.g. "# Sections:"
+            break
+        m = re.match(r"^\s*\[\s*\d+\]\s+(.*?)\s*$", line)
+        if not m:
+            continue
+        entry = m.group(1)
+        if entry == "linker synthesized":
+            continue
+        am = re.match(r"^(.*\.a)\(([^()]*)\)$", entry)
+        if am:
+            archives.setdefault(am.group(1), set()).add(am.group(2))
+        elif entry.endswith((".o", ".obj")):
+            objects.append(entry)
+        elif entry.endswith((".tbd", ".dylib")) or ".framework/" in entry:
+            system.append(entry)
+        else:
+            raise Refusal(f"unrecognized entry in the Mach-O link map: {entry}")
+    if not (archives or system or objects):
+        raise Refusal("the Mach-O link map lists no object files")
+    return archives, sorted(set(system))
+
+
+def macho_archive_members(map_text):
+    """{archive path: set(member)} from a Mach-O ld `-map` file (`--platform macos`)."""
+    return macho_link_entries(map_text)[0]
+
+
 # (component, regex on the archive's path); first match wins
 ARCHIVES = [
     ("project", r"(^|/)build/[^/]+/lib(pcsdl|pcrt|game|pcovl|pcstubs)\.a$"),
@@ -80,20 +125,39 @@ ARCHIVES = [
     ("glibc", r"^/usr/lib/[^/]*-linux-gnu/lib(c_nonshared|pthread|dl|rt|m)\.a$"),
 ]
 MINGW_RE = r"(^|/)x86_64-w64-mingw32/lib/lib[^/]+\.a$"
+APPLE_SYSTEM_RE = re.compile(
+    r"^(?:/usr/lib/|/System/Library/|/Library/Developer/|/Library/Apple/|/Applications/Xcode[^/]*/|"
+    r"/Applications/CommandLineTools/)"
+    r"(?:.*\.(?:tbd|dylib)$|.*\.framework/.*)$|"
+    r"(?:^|/)(?:MacOSX[^/]*\.sdk|Platforms/MacOSX\.platform)/.*\.(?:tbd|dylib)$")
 
 
-def classify(archives, platform):
+def is_apple_system_lib(path):
+    """True for an Apple system library/stub (not a library from Homebrew or the checkout)."""
+    return bool(APPLE_SYSTEM_RE.search(path))
+
+
+def classify(archives, platform, system=()):
     comps, unknown = {}, []
     for path, members in sorted(archives.items()):
         comp = next((c for c, rx in ARCHIVES if re.search(rx, path)), None)
         if comp == "glibc" and platform != "linux":
             comp = None
+        if comp == "gccrt" and platform == "macos":
+            comp = None
         if comp is None and platform == "windows" and re.search(MINGW_RE, path):
             comp = "mingw"
+        if comp is None and platform == "macos" and is_apple_system_lib(path):
+            comp = "apple_system"
         if comp is None:
             unknown.append(path)
         else:
             comps.setdefault(comp, {})[path] = members
+    for path in sorted(system):
+        if platform == "macos" and is_apple_system_lib(path):
+            comps.setdefault("apple_system", {})[path] = set()
+        else:
+            unknown.append(path)
     if unknown:
         raise Refusal("archive(s) in the link with no known notice component (add them to tools/pc/notices.py "
                       "ARCHIVES with their licence): " + ", ".join(unknown))
@@ -269,6 +333,27 @@ def sdl_section(members, sdl_build):
     return "\n".join(parts), len(notices)
 
 
+def apple_system_section(comps):
+    """The macOS system-library section: the map's system stubs and frameworks are provided by macOS, not shipped."""
+    paths = sorted((comps.get("apple_system") or {}).keys())
+    names = []
+    for p in paths:
+        name = Path(p).name
+        for suffix in (".tbd", ".dylib"):
+            if name.endswith(suffix):
+                name = name[:-len(suffix)]
+                break
+        names.append(name)
+    listed = ", ".join(sorted(set(names))) if names else "(none listed in the map)"
+    body = ("macOS provides these system libraries and frameworks; they are not part of this download. The build links "
+            "Apple's system C/C++ runtime (libSystem, libc++) and frameworks dynamically, and SDL3's macOS backends use "
+            "system frameworks such as Cocoa, CoreAudio and Metal. No glibc, GCC runtime or MinGW-w64 runtime is linked "
+            "or shipped on macOS.\n\n"
+            f"Linked system libraries: {listed}")
+    return section("Apple system libraries and frameworks (provided by macOS, not shipped)",
+                   "the Mach-O link map (Apple ld -map; SDK stubs and system frameworks)", body)
+
+
 def chdr_sections(comps):
     rev = git_rev(CHDR)
     src = f"libchdr {rev}"
@@ -314,6 +399,8 @@ def imgui_sections():
 
 def toolchain_sections(comps, platform, mingw):
     out = []
+    if platform == "macos":
+        return out
     if platform == "linux":
         gcc = subprocess.run(["gcc", "-dumpfullversion"], capture_output=True, text=True).stdout.strip() or "?"
         major = gcc.split(".")[0]
@@ -441,9 +528,23 @@ Generated by tools/pc/notices.py from the executable's link map; components link
 It contains no game data: the player supplies their own disc image.
 """
 
+MACOS_HEADER = """THIRD-PARTY NOTICES for Mega Man Legends PC (macOS arm64)
+
+This application bundle is the project's own work (see LICENSE, MIT) linked with the third-party components below.
+Each section reproduces the licence or notice of one component as found in the pinned source it was built from.
+Generated by tools/pc/notices.py from the executable's Mach-O link map (Apple ld -map); components linked: {comps}.
+Apple system libraries and frameworks are provided by macOS and are not included in this download.
+It contains no game data: the player supplies their own disc image.
+"""
+
 
 def generate(map_path, platform, sdl_build, mingw):
-    comps = classify(archive_members(read(map_path)), platform)
+    map_text = read(map_path)
+    if platform == "macos":
+        archives, system = macho_link_entries(map_text)
+        comps = classify(archives, platform, system)
+    else:
+        comps = classify(archive_members(map_text), platform)
     sections = []
     nsdl = 0
     if "sdl3" in comps:
@@ -453,9 +554,13 @@ def generate(map_path, platform, sdl_build, mingw):
     sections += chdr_sections(comps)
     if "imgui" in comps:
         sections += imgui_sections()
+    if platform == "macos":
+        sections.append(apple_system_section(comps))
     sections += toolchain_sections(comps, platform, mingw)
-    names = ", ".join(c for c in ("sdl3", "libchdr", "lzma", "miniz", "zstd", "imgui", "gccrt", "glibc", "mingw") if c in comps)
-    text = HEADER.format(platform=platform.capitalize(), comps=names) + "\n" + "\n".join(sections)
+    names = ", ".join(c for c in ("sdl3", "libchdr", "lzma", "miniz", "zstd", "imgui", "apple_system",
+                                  "gccrt", "glibc", "mingw") if c in comps)
+    header = MACOS_HEADER if platform == "macos" else HEADER
+    text = header.format(platform=platform.capitalize(), comps=names) + "\n" + "\n".join(sections)
     bad = host_paths(text, sdl_build, mingw)
     if bad:
         raise Refusal("the notice names a build-host path (make it relative or symbolic): " + "; ".join(bad[:5]))
@@ -464,14 +569,15 @@ def generate(map_path, platform, sdl_build, mingw):
 
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0], formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--map", required=True, type=Path, help="GNU ld -Map file of the shipped executable")
-    ap.add_argument("--platform", choices=("linux", "windows"), default="linux")
+    ap.add_argument("--map", required=True, type=Path,
+                    help="GNU ld -Map (Linux/Windows) or Apple ld -map (macOS) file of the shipped executable")
+    ap.add_argument("--platform", choices=("linux", "windows", "macos"), default="linux")
     ap.add_argument("--out", type=Path, help="output file (default build/pc/THIRD_PARTY_NOTICES.txt; windows build/win/...)")
     ap.add_argument("--sdl-build", type=Path, help="SDL's CMake build directory (default build/pc/sdl3; windows build/win/sdl3)")
     ap.add_argument("--mingw", type=Path, default=Path(os.environ.get("MML_MINGW", ROOT / "bin/mingw-w64")))
     ap.add_argument("--list", action="store_true", help="print the components and member counts, write nothing")
     a = ap.parse_args(argv)
-    sub = "pc" if a.platform == "linux" else "win"
+    sub = "win" if a.platform == "windows" else "pc"
     sdl_build = (a.sdl_build or ROOT / f"build/{sub}/sdl3").resolve()
     out = a.out or ROOT / f"build/{sub}/THIRD_PARTY_NOTICES.txt"
     try:

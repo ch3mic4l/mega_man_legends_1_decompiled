@@ -78,6 +78,8 @@ help:
 	@echo "               signs it when codesign is available (MAC_APP_VERSION, MAC_APP_ARGS pass --version/options; macOS only)"
 	@echo "make dist-windows   the Windows release zip (DIST_VERSION=... overrides)"
 	@echo "make dist-linux     the Linux release archive build/dist/mml-pc-<version>-linux-x86_64.tar.gz (DIST_VERSION=... overrides)"
+	@echo "make dist-macos     the macOS release zip build/dist/mml-pc-<version>-macos-arm64.zip (macOS only; DIST_VERSION=... and"
+	@echo "               DIST_MACOS_ARGS='--sign-identity ID'/'--no-sign' override)"
 	@echo "make release-check replay documented release milestones headless (RELEASE_ARGS='--farm' for one farm job)"
 	@echo "make pc-game   build build/pc/pc_game and run it under a timeout on the disc image (tools/pc/game_run.py: it loads ROCK_NEO.EXE from disks/us/MML.cue);"
 	@echo "               prints where it stopped (a pc_missing_func/pc_missing_lib stub; any other end is a failure; no image: skipped, exit 2);"
@@ -335,16 +337,24 @@ mac:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
 
+.PHONY: dist-macos
 # The macOS .app bundle (issue #14): Contents/MacOS/pc_game, Contents/Info.plist, Contents/Resources/AppIcon.icns,
 # Contents/PkgInfo under build/pc/Mega Man Legends.app. The tool prefers the release program when present, uses the project's
-# own desktop icon drawing, and ad-hoc signs the bundle when codesign is installed; no game data and no release notices here
-# (release packaging and notices are issue #15).
+# own desktop icon drawing, and ad-hoc signs the bundle when codesign is installed; no game data here. Release packaging,
+# third-party notices and the README are `make dist-macos` (tools/pc/dist.py --platform macos, issue #15).
 ifeq ($(HOST_OS),Darwin)
 mac-app: mac
 	$(PYTHON) tools/pc/macos_app.py $(if $(MAC_APP_VERSION),--version '$(MAC_APP_VERSION)') $(MAC_APP_ARGS)
+# The macOS release zip (issue #15): build the release program, the .app bundle via tools/pc/macos_app.py, third-party
+# notices from the Mach-O link map (tools/pc/notices.py --platform macos), LICENSE and README-FIRST.txt, all checked and packed
+# deterministically by tools/pc/dist.py. Developer ID signing/notarization is the release owner's; no keys here.
+dist-macos: mac
+	$(PYTHON) tools/pc/dist.py --platform macos $(if $(DIST_VERSION),--version $(DIST_VERSION)) $(DIST_MACOS_ARGS)
 else
 mac-app:
 	@echo "mac-app: macOS-only (builds Mega Man Legends.app)" >&2; exit 2
+dist-macos:
+	@echo "dist-macos: macOS-only (packages Mega Man Legends.app)" >&2; exit 2
 endif
 
 # The Windows build from Linux (m7-wincfg1; docs/pc-windows.md, "Building"): MinGW-w64, standalone (no `make pc` needed; `make` and

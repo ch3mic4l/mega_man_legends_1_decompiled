@@ -77,6 +77,31 @@ All origins are the public upstream repositories; none is `ChrisNonyminus/mml1`,
 
 History content scan (m7-pubaudit1, read-only, MJS job `261202-052640-f0cb5a` at `722ee8e465`): `tools/check_hygiene.py --pre-push` unchanged, fed one line for master `b79cf410c565af1ca6839085970e8d153229d0be` against the zero SHA in a scratch clone with no remotes, so its content rules checked every blob each of the 30,071 commits added or changed. Result: 0 content findings. The 2 layout findings were the two `.team/` files above at master's tip; the untracking commit removes them once merged. No history rewrite was made; the user decides that.
 
+## macOS release packaging (issue #15)
+
+The macOS port has its own release asset: `make dist-macos` (macOS host) builds `build/dist/mml-pc-<version>-macos-arm64.zip`
+and its `.sha256`. The zip holds one folder with `Mega Man Legends.app` (the release program `build/pc/release/pc_game`
+inside the bundle built by `tools/pc/macos_app.py`, with `Info.plist`, `AppIcon.icns`, `PkgInfo` and an ad-hoc signature when
+`codesign` is available), plus `THIRD_PARTY_NOTICES.txt`, `LICENSE` and `README-FIRST.txt`. The version comes from
+`DIST_VERSION`/`--version`, else the `v*-macos` tag on HEAD, else `dev-<12-hex commit>`; the zip is deterministic (sorted
+members, fixed permissions and timestamps). `--check ARCHIVE` validates the archive and extracted bundle, and
+`--check-exe` accepts arm64/universal Mach-O release executables. No game data, disc images or build paths are included.
+
+Apple ld does not write GNU ld's `-Map`; `tools/pc/dist.py` replays the release link with `-Wl,-map,FILE` and requires a
+byte-identical result (the relink keeps the `pc_game` basename so LC_UUID matches), then `tools/pc/notices.py --platform
+macos` reads the Mach-O link map's `# Object files:` list. It classifies the project archives, static SDL3 (including its
+Cocoa/CoreAudio/Metal framework backends), libchdr and its LZMA/miniz/Zstandard codecs, and Dear ImGui from the pinned
+sources exactly as on Linux; Apple's system stubs and frameworks (`*.tbd`, `libSystem`, `libc++`, Cocoa, CoreAudio, Metal)
+are listed as system libraries provided by macOS and are not shipped. There is no glibc, GCC runtime or MinGW-w64 section
+on macOS, and any unknown archive or non-system dylib fails closed. Architecture: the release binary is arm64 (or
+universal arm64/x86-64); foreign architectures and non-Mach-O executables are refused.
+
+Code signing is verified when `codesign` is present, but public distribution still requires Apple Developer ID signing,
+hardened runtime, a secure timestamp and notarization plus stapling by the release owner (no keys, certificates or
+notarization profiles are stored in the repository; steps in [Playing on macOS](playing-macos.md)). A local/ad-hoc build
+runs without notarization. Tests use a tiny clang-compiled Mach-O stub and throwaway bundle (`tests/test_pc_macos_dist.py`),
+never game data.
+
 ## Follow-up tasks before publishing
 
 | Where | Finding | Smallest follow-up |
