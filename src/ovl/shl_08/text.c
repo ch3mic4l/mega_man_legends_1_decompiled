@@ -87,7 +87,7 @@ void Shl08_initialize_homing_shot(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
     rec->fB4 = 0x808080;
     func_8002F9C4((u8 *)rec, 0);
-    if (rec->f03 >= 0x80 && (*(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ | (u32)rec->fC0) == 0) {
+    if (rec->f03 >= 0x80 && (((StgRecWords *)rec)->wBC /* PS1-layout */ | (u32)rec->fC0) == 0) {
         Nearobj_mask_clear(rec->f0D);
         rec->f03 = 0;
     }

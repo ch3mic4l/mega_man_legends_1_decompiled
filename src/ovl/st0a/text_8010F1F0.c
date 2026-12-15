@@ -806,7 +806,7 @@ void Stg_sprite_drop_step(StgRec *r) {
         r->f00 = 0;
         func_800318D8((u8 *)r);
     }
-    if (*(u32 *)((u8 *)r + 0xBC) & 0x02000000) { /* PS1-layout */
+    if (((StgRecWords *)r)->wBC & 0x02000000) { /* PS1-layout */
         STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
         r->f08 = r->f08 + 1;
         return;

@@ -905,7 +905,7 @@ void St05_step_scene_670(StgRec *record) {
         }
         break;
     case 5:
-        fx = PS1_P(StgFx, *(u32 *)((u8 *)record + 0x44) /* PS1-layout */);
+        fx = PS1_P(StgFx, ((StgRecWords *)record)->w44 /* PS1-layout */);
         if (*(s8 *)&fx->kind == 0) {
             func_80063BC8((s32)PS1_A(&record->f38), 2, 0, record->f03 != 0 ? 0x41 : 0x3E);
             record->f09 = record->f09 + 1;

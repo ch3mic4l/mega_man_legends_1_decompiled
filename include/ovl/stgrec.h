@@ -1064,6 +1064,27 @@ STATIC_ASSERT(STG_OFF(StgRecPosHalves, f20_hi) == STG_OFF(StgRec, f20) + 2, stgr
 STATIC_ASSERT(STG_OFF(StgRecPosHalves, f24_hi) == STG_OFF(StgRec, f24) + 2, stgrecposhalves_f24);
 #endif
 
+/* Three StgRec words that stage code moves whole, with one lw or sw over a pair of halfword members (m7-wordview4, census3 (c)
+ * rows 3, 5 and 6): byte 68 over vel_x/vel_y (in some actor kinds a record address, a flag number or a map tile), byte 188
+ * over fBC/fBE (a flag mask), byte 884 over f374/f376 (an object address, followed with PS1_P: C1). Reach them as
+ * ((StgRecWords *)r)->w374, a view cast over the owner record r (never over a member), tagged PS1-layout; the u32 members
+ * serve u32 accesses only (an s32 or halfword access stays raw). Offsets are decimal: this header is at the hygiene
+ * hex-literal cap. */
+typedef struct {
+    u8 pad00[68];   /* StgRec bytes 0..67, not viewed here */
+    u32 w44;        /* byte 68 (StgRec vel_x, vel_y) */
+    u8 pad72[116];  /* StgRec bytes 72..187 */
+    u32 wBC;        /* byte 188 (StgRec fBC, fBE) */
+    u8 pad192[692]; /* StgRec bytes 192..883 */
+    u32 w374;       /* byte 884 (StgRec f374, f376) */
+} StgRecWords;
+PS1_LAYOUT(StgRecWords, 888);
+#ifndef VERSION_PC /* each word starts at its StgRec halfword pair (the PS1 build checks it, as above) */
+STATIC_ASSERT(STG_OFF(StgRecWords, w44) == STG_OFF(StgRec, vel_x), stgrecwords_w44);
+STATIC_ASSERT(STG_OFF(StgRecWords, wBC) == STG_OFF(StgRec, fBC), stgrecwords_wBC);
+STATIC_ASSERT(STG_OFF(StgRecWords, w374) == STG_OFF(StgRec, f374), stgrecwords_w374);
+#endif
+
 /* The record tail from +0x348 as st0e St0e_step_spawned_child_actor and the per-frame step family (st14 Stg_actor_update, st09 Stg_actor_update, st1a
  * Stg_actor_update) use it: the 0x10-byte chase record that func_8003648C (Chase_step_toward_player_with_yaw) advances, then the
  * word at 0x358 that keeps the step's result (PS1-layout: offsets from 0x348; reach it as (StgChase348 *)((u8 *)r + 0x348)). */

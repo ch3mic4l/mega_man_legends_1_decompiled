@@ -1010,3 +1010,8 @@ survey does not establish that broader cross-file typing work is exhausted.
 - `text_8010A110.c`: the 12 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) now read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `St0b_step_homing_trail`, `Stg_homing_orb_init`, `Stg_homing_shot_step`, `Stg_throwable_break`.
 - Kept raw: the StgFx halfword copies and counters at +0x1E / +0x26 (`Stg_particle_emitter_step`, `Stg_slot_emitter_*_step` and the sub-record counter near line 1264): other record types (rows 15 and 39b of `docs/hard/subrec-shared-carries.md`) and read-modify-write stores, not StgRec position reads.
 - No names changed.
+
+## m7-wordview4 (StgRec words +0x44, +0xBC, +0x374 through StgRecWords, 2026-12-15)
+
+- `Stg_sprite_drop_step` tests the mask word +0xBC as `((StgRecWords *)rec)->wBC` (`lw`); still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). No names changed.
+- Kept raw: `text_8010A110.c` `Stg_aim_state_start` (+0xBC clear): a FUNCTIONAL body.

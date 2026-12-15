@@ -134,6 +134,8 @@ there for big runs; delete it at the end and say so in the report.
   resolves, and prints the `--code-portable` line to use; `--home-reason TEXT` only for a disc need the table misses
   (`docs/mjs.md`, "Farm-first check").
 - [C21] Never target a farm host.
+- [C21a] **MJS tooling contract** (retro 2026-12-13 #1, m7-mjscontract1): a brief that touches `tools/mjs/run.py` or `tools/mjs/portable_code*`
+  runs `tests/test_mjs_contract.py` (fake MJS, tmp dirs) and adds a case there for each new shared-state path (state two preparation jobs can meet).
 - [C35] **Whole suites through the split targets** (m7-homeshrink1): a whole `make pc-test`, `pc-test-quick` or `pc-san-test` runs as
   `make pc-test-mjs` / `pc-test-quick-mjs` / `pc-san-test-mjs` on a clean committed HEAD, started so the task parks:
   `servbot job launch --kind local --task ID --cwd "$PWD" -- make pc-test-quick-mjs` (from your worktree: without `--cwd` it runs in `~/MML1`), then `servbot park ID --job jN` ([C28]); never as a raw

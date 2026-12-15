@@ -1035,7 +1035,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
     }
     obj->f10 = 0;
     obj->f78 = 0;
-    *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
+    ((StgRecWords *)obj)->wBC /* PS1-layout */ = 0;
     func_800341BC((u8 *)&obj->pos, ((St10SpriteRec *)obj)->size, 0, 0xA000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */,
                   *(s8 *)&obj->f0E | 0x08000000, 0, 0x80);
     if (Contact_probe_actor((u8 *)obj) != 0) {
@@ -1092,13 +1092,13 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f00 = 0;
         func_800318D8((u8 *)rec);
     }
-    if (*(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ & 0x02000000) {
-        *(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ = 0;
+    if (((StgRecWords *)rec)->wBC /* PS1-layout */ & 0x02000000) {
+        ((StgRecWords *)rec)->wBC /* PS1-layout */ = 0;
         rec->f08++;
         return;
     }
     func_800341BC((u8 *)rec + 0x14 /* PS1-layout */, ((St10SpriteRec *)rec)->size, 0, 0xA000, rec->f01, (u8 *)rec + 0xBC /* PS1-layout */, *(s8 *)&rec->f0E | 0x08000000, 0, 0x80);
-    *(u32 *)((u8 *)rec + 0xBC) /* PS1-layout */ = 0;
+    ((StgRecWords *)rec)->wBC /* PS1-layout */ = 0;
     ret = Contact_probe_actor((u8 *)rec);
     if (ret != 0) {
         rec->f08++;

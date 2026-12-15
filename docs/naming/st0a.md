@@ -688,3 +688,7 @@ the sites go through shared views whose width and sign match each access.
 - `St0a_set_woods_actor_anim_19_wait_scene_5` and `St0a_set_woods_actor_anim_9_move_on_scene_5`: the owner byte 9 as `StgOwnerRec.f9` (u8, lbu, shared `st0a_decls.h`). Owner byte 6 in `St0a_set_woods_actor_anim_10_wait_scene_4` is `StgOwnerRec` padding and stays raw.
 - Kept: the three FAKEMATCH bodies, the codegen-as-original packet math, the owner extents passed to `Chase_init`,
   `func_80031F84` and the handler tail, the existing typed-view base casts and the explanatory comments.
+
+## m7-wordview4 (StgRec words +0x44, +0xBC, +0x374 through StgRecWords, 2026-12-15)
+
+- `Stg_sprite_drop_step` tests the mask word +0xBC as `((StgRecWords *)r)->wBC` (`lw`); still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). No names changed.
