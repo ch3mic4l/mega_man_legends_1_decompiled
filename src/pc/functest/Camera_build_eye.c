@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Camera_build_eye` (src/main/game_8001DDE4.c), modelled on its asm (Camera_build_eye.s, 0x170 B; obj is
+/* Equivalence test of `Camera_build_eye` (src/main/game_8001DDE4.c; FAKEMATCH(ps1-split, edited body) since m7-camhand2, kept as [P1] asks), modelled on its asm (Camera_build_eye.s, 0x170 B; obj is
  * the record D_800BC730, offsets below are from it):
  *
  *   - byte +3 == 0: a0 = (w+0x10 + w+0xA0) >> 16, a1 = (w+0x14 + w+0xA4) >> 16, z = w+0x18 + w+0xA8 (no store);
@@ -9,7 +9,7 @@
  *   - else: b = ((w+0x70 + w+0xA0) >> 16, (w+0x74 + w+0xA4) >> 16, (w+0x78 + w+0xA8) >> 16); Camera_aim_scene_at_point(a, b) (two parameters,
  *     CAMHAND1-Q1 (a): the asm's a2 = w+0xA8 and a3 = obj at the jal are leftovers the callee never reads).
  *
- * The fourth word a[3] is uninitialised in the asm (the C writes 0, an acknowledged deviation) and is not checked. The model runs on a
+ * The fourth word a[3] is uninitialised in the asm (PS1_RESIDUE: 0 on PC, unwritten on PS1) and is not checked. The model runs on a
  * copy of the whole PS1 RAM image and the two images must be byte-identical after every case (the else branch's three stores, nothing
  * else). Both callees are replaced by logging hooks (FUNCTEST_FIXED_WRAPS) that record every call; exactly one call per case. Cases:
  * random records with both flag bytes zero and non-zero (every combination), random table index, negative words and halfwords, the

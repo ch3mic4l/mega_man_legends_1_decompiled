@@ -1,5 +1,6 @@
 #include "common.h"
 #include "ps1ptr.h"
+#include "ps1ops.h"
 #include "memmap.h"
 #include "psyq/libcd.h"
 #include "psyq/libgpu.h"
@@ -296,65 +297,72 @@ void Scene_apply_area_lock_rows(u8 *tab_a, u8 *tab_b) {
     } while (i < 8);
 }
 
-/* Builds the camera eye from its 16.16 position and offset, or follows the
- * selected actor slot and saves the offset position. Camera byte +8 selects
- * between the stored angles and a target vector. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. */
-extern u8 D_800BC730[], D_800BC733, D_800BC739; /* D_800BC730: an object record (PS1-layout) */
+extern u8 D_800BC730[], D_800BC733, D_800BC739; /* D_800BC730: the camera object (PS1-layout) */
 extern u32 Scene_slot_actors[];
-extern s32 D_800BC740, D_800BC748, D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC7E0, D_800BC7E4, D_800BC7E8;
+extern s32 D_800BC740[], D_800BC748, D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC7E0, D_800BC7E4, D_800BC7E8;
 void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch);
 void Camera_aim_scene_at_point(s32 *eye, s32 *target);
 
+/* The camera object at D_800BC730, as far as Camera_build_eye reads it (PS1-layout). */
+typedef struct {
+    u8 pad00[8];
+    u8 mode;        /* 0x08: 0 = orbit by the stored angles, else aim at target + offset */
+    u8 pad09[0x37];
+    s32 orbit[3];   /* 0x40: 16.16 yaw, pitch, distance (their upper halves are passed on) */
+    u8 pad4C[0x24];
+    s32 target[3];  /* 0x70: 16.16 point */
+    u8 pad7C[0x24];
+    s32 offset[3];  /* 0xA0: 16.16 offset added to the target */
+} CameraEyeObj;
+PS1_LAYOUT(CameraEyeObj, 0xAC);
+
+/* Builds the camera eye from its 16.16 position and offset, or follows the
+ * selected actor slot and saves the offset position. Camera byte +8 selects
+ * between the stored angles and a target vector. */
+/* FAKEMATCH(ps1-split, edited body): the upper halves of the three orbit words through PS1_GET_WORD_HI_S16 (R1, user 2026-11-19), and the
+ * eye's fourth word left unset as in the original (PS1_RESIDUE: R2, user 2026-11-19). Functest src/pc/functest/Camera_build_eye.c. */
 void Camera_build_eye(void) {
     s32 eye[4]; /* VECTOR: the callees copy/read four words (Camera_set_orbit_view, Camera_build_orbit_matrix's vec[3]) */
     s32 target[3];
-    s32 eye_z_fixed, target_z_offset;
-    u8 *obj = D_800BC730;
+    s32 eye_z_fixed;
+    CameraEyeObj *obj = PS1_P(CameraEyeObj, PS1_A(D_800BC730));
 
-    /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / Camera_orbit_vector[3] with whatever the stack held;
-     * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
-    eye[3] = 0;
-
+    PS1_RESIDUE(eye[3]);
     if (D_800BC733 == 0) {
-        s32 x = D_800BC740 + D_800BC7D0;
+        s32 x = D_800BC740[0] + D_800BC7D0;
         s32 y = D_800BC744[0] + D_800BC7D4;
 
         eye[0] = x >> 16;
         eye[1] = y >> 16;
-        eye_z_fixed = D_800BC748 + D_800BC7D8;
+        eye[2] = (D_800BC748 + D_800BC7D8) >> 16;
     } else {
-        /* the actor's words 7..9 (+0x1C..+0x24, StgMove's fix position), read as words */
+        /* the actor's words 7..9 (+0x1C..+0x24, StgMove's fix position) */
         s32 *actor_words = PS1_P(s32, Scene_slot_actors[D_800BC739]);
 
-        D_800BC740 = actor_words[7] + D_800BC7E0;
+        D_800BC740[0] = actor_words[7] + D_800BC7E0;
         D_800BC744[0] = actor_words[8] + D_800BC7E4;
-        eye[0] = D_800BC740 >> 16;
-        eye[1] = D_800BC744[0] >> 16;
         eye_z_fixed = actor_words[9] + D_800BC7E8;
+        eye[0] = D_800BC740[0] >> 16;
+        eye[1] = D_800BC744[0] >> 16;
         D_800BC748 = eye_z_fixed;
+        eye[2] = eye_z_fixed >> 16;
     }
-    eye[2] = eye_z_fixed >> 16;
-    if (obj[8] == 0) {
-        Camera_set_orbit_view(eye, *(s16 *)(obj + 0x4A), *(s16 *)(obj + 0x42), *(s16 *)(obj + 0x46)); /* PS1-layout */
+    if (obj->mode == 0) {
+        Camera_set_orbit_view(eye, PS1_GET_WORD_HI_S16(obj->orbit[2]), PS1_GET_WORD_HI_S16(obj->orbit[0]),
+                              PS1_GET_WORD_HI_S16(obj->orbit[1]));
         return;
     }
-    target[0] = (*(s32 *)(obj + 0x70) + *(s32 *)(obj + 0xA0)) >> 16;
-    target[1] = (*(s32 *)(obj + 0x74) + *(s32 *)(obj + 0xA4)) >> 16;
-    target_z_offset = *(s32 *)(obj + 0xA8);
-    target[2] = (*(s32 *)(obj + 0x78) + target_z_offset) >> 16;
+    target[0] = (obj->target[0] + obj->offset[0]) >> 16;
+    target[1] = (obj->target[1] + obj->offset[1]) >> 16;
+    target[2] = (obj->target[2] + obj->offset[2]) >> 16;
     Camera_aim_scene_at_point(eye, target);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8001DDE4", Camera_build_eye);
-#endif
 
 extern u8 D_800A395C[]; /* [] as in game_800485E4.c (one declaration per global) */
 extern u8 D_800BC738;
 extern s32 D_800A39A0, D_800A39A4, D_800A39A8, D_800A396C, Camera_yaw[], D_800A3964;
 extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC748, D_800BC750, D_800BC754, D_800BC758, D_800BC770, D_800BC774, D_800BC778;
-extern s32 D_800BC740, D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
+extern s32 D_800BC740[], D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
 void Camera_set_shake_offset(s32 arg0);
 
 /* Initializes scripted camera motion in mode 3. Saves the current eye and
@@ -376,7 +384,7 @@ void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z) {
     D_800BC7B4 = 0;
     D_800BC7B0 = 0;
     D_800BC738 = 0;
-    D_800BC740 = (u32)D_800A39A0 << 16;
+    D_800BC740[0] = (u32)D_800A39A0 << 16;
     D_800BC744[0] = (u32)D_800A39A4 << 16;
     D_800BC748 = (u32)D_800A39A8 << 16;
     D_800BC770 = (Camera_yaw[0] & 0xFFF) << 16;
@@ -385,12 +393,12 @@ void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z) {
     Camera_set_shake_offset(0);
 }
 
-extern s32 D_800BC740;
+extern s32 D_800BC740[];
 extern s32 D_800BC748;
 
 /* Stores x, y and z as the 16.16 fixed-point triple at D_800BC740 / D_800BC744 / D_800BC748. */
 void Camera_set_motion_position(s32 x, s32 y, s32 z) {
-    D_800BC740 = (u32)x << 16;
+    D_800BC740[0] = (u32)x << 16;
     D_800BC744[0] = (u32)y << 16;
     D_800BC748 = (u32)z << 16;
 }
