@@ -26,7 +26,7 @@ ifneq ($(shell $(PYTHON) tools/farm_gate.py >/dev/null; echo $$?),0)
 $(error farm target refused (MML_FARM=1 is required))
 endif
 endif
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools tools-census extract verify hygiene mergetests-range redux smoke release-check pc-check pc mac pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools tools-census extract verify hygiene mergetests-range redux smoke release-check pc-check pc mac mac-app pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -73,6 +73,9 @@ help:
 	@echo "               linker input and the test programs build/pc/pc_selftest, build/pc/pc_gputest, build/pc/pc_gpusoft, build/pc/pc_gtetest, build/pc/pc_cdtest, build/pc/pc_xatest and build/pc/pc_xaplay, and the game program build/pc/pc_game (links the closure: stubs for the asm functions); not part of make, make check, make tools or ci_local.sh"
 	@echo "make mac       the macOS (Darwin) PC build: configure_pc.py selects Apple clang/clang++ and Mach-O flags, then ninja (no Linux-only"
 	@echo "               functest_mjs.py --prepare-checkout, pc_functest or XDG desktop entry; Linux/Windows output is unchanged)"
+	@echo "make mac-app   the macOS .app bundle (build/pc/Mega Man Legends.app): tools/pc/macos_app.py copies build/pc/release/pc_game when"
+	@echo "               present else build/pc/pc_game, writes Info.plist and AppIcon.icns from the project's icon generator, and ad-hoc"
+	@echo "               signs it when codesign is available (MAC_APP_VERSION, MAC_APP_ARGS pass --version/options; macOS only)"
 	@echo "make dist-windows   the Windows release zip (DIST_VERSION=... overrides)"
 	@echo "make dist-linux     the Linux release archive build/dist/mml-pc-<version>-linux-x86_64.tar.gz (DIST_VERSION=... overrides)"
 	@echo "make release-check replay documented release milestones headless (RELEASE_ARGS='--farm' for one farm job)"
@@ -331,6 +334,18 @@ endif
 mac:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
+
+# The macOS .app bundle (issue #14): Contents/MacOS/pc_game, Contents/Info.plist, Contents/Resources/AppIcon.icns,
+# Contents/PkgInfo under build/pc/Mega Man Legends.app. The tool prefers the release program when present, uses the project's
+# own desktop icon drawing, and ad-hoc signs the bundle when codesign is installed; no game data and no release notices here
+# (release packaging and notices are issue #15).
+ifeq ($(HOST_OS),Darwin)
+mac-app: mac
+	$(PYTHON) tools/pc/macos_app.py $(if $(MAC_APP_VERSION),--version '$(MAC_APP_VERSION)') $(MAC_APP_ARGS)
+else
+mac-app:
+	@echo "mac-app: macOS-only (builds Mega Man Legends.app)" >&2; exit 2
+endif
 
 # The Windows build from Linux (m7-wincfg1; docs/pc-windows.md, "Building"): MinGW-w64, standalone (no `make pc` needed; `make` and
 # `make tools` are). WIN_DIR: the folder on the Windows PC (default C:\MML1\mml): `make win` builds for it (PC_REPO_ROOT),

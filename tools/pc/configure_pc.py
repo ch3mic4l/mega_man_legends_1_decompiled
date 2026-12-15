@@ -1335,7 +1335,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         imgui_objects = [launcher_object(rel, rel, []) for rel in upstream]
         libimgui = edge(f"{b}/libimgui.a", "ar", imgui_objects)
         launcher_object_file = launcher_object(f"{launcher}/launcher", f"{launcher}/launcher", OWN_WARN)
-        # Linux-only XDG desktop entry/install (issue #9): omitted on Darwin, where the app bundle is a later issue
+        # Linux-only XDG desktop entry/install (issue #9): omitted on Darwin, where tools/pc/macos_app.py builds the .app bundle (issue #14)
         desktop_objects = [] if darwin else [launcher_object(f"{launcher}/desktop_install", f"{launcher}/desktop_install", OWN_WARN)]
         # the banner drawn above the launcher pages: the committed README art, embedded at build time (no copy in src/)
         banner_c = edge(f"{b}/gen/launcher_banner.c", "embed", "docs/images/banner.jpg",
