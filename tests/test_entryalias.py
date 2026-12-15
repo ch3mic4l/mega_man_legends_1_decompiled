@@ -123,8 +123,11 @@ int main(int argc, char **argv) {
     (void)argv;
     int v[3] = {1, 2, 3};
     int got = face_entry(v, 3);
+    /* volatile: clang on Mach-O does not know the assembler alias, and would fold the comparison of two distinct function symbols */
+    void *volatile entry_addr = (void *)face_entry;
+    void *volatile body_addr = (void *)face_body;
 
-    printf("forward %d calls %d same %d\n", got, target_calls, (void *)face_entry == (void *)face_body);
+    printf("forward %d calls %d same %d\n", got, target_calls, entry_addr == body_addr);
     fflush(stdout);
     if (argc > 1) {
         tail_fn(0, 5, 1, v);

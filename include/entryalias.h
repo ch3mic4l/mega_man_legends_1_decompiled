@@ -42,6 +42,26 @@
 #define PS1_ENTRY_ALIAS_APPLY2(arm, arg, name) arm(name, arg)
 #define PS1_ENTRY_ALIAS_APPLY(...) PS1_ENTRY_ALIAS_APPLY2(__VA_ARGS__)
 
+#if defined(__APPLE__)
+/* Mach-O has no __attribute__((alias)); the integrated assembler's .set makes the global symbol an alias of the target's symbol (the C
+ * names carry a leading underscore). It is a true alias in the object: same address, no trampoline bytes. */
+#define PS1_ENTRY_ALIAS_MACHO_SET_(name, target) \
+    __asm__( \
+        ".globl _" #name "\n" \
+        ".set _" #name ", _" #target "\n" \
+    )
+
+/* the stop takes no arguments and never returns, so aliasing it under the entry's own prototype is safe */
+#define PS1_ENTRY_ALIAS_STOP_(name, unused) \
+    static __attribute__((used)) void name##__entry_stop(void) { PC_HOOK(stale_tail_entry, __FILE__, #name); } \
+    PS1_ENTRY_ALIAS_MACHO_SET_(name, name##__entry_stop); \
+    extern __typeof__(name) name
+
+#define PS1_ENTRY_ALIAS_FORWARD_(name, target) \
+    _Static_assert(__builtin_types_compatible_p(__typeof__(&name), __typeof__(&target)), \
+                   "PS1_ENTRY_ALIAS FORWARD: target and entry have different types"); \
+    PS1_ENTRY_ALIAS_MACHO_SET_(name, target)
+#else
 /* the stop takes no arguments and never returns, so aliasing it under the entry's own prototype is safe; the alias-type warning is
  * silenced for that one declaration */
 #define PS1_ENTRY_ALIAS_STOP_(name, unused) \
@@ -54,6 +74,7 @@
 
 #define PS1_ENTRY_ALIAS_FORWARD_(name, target) \
     __typeof__(target) name __attribute__((alias(PS1_ENTRY_ALIAS_STR(target))))
+#endif
 
 #define PS1_ENTRY_ALIAS(name, owner, offset, size, pc) PS1_ENTRY_ALIAS_APPLY(PS1_ENTRY_ALIAS_PC_##pc, name)
 
