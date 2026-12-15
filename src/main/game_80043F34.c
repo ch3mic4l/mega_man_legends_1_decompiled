@@ -1511,14 +1511,14 @@ void Stage_pickup_take_rise(u8 *rec) {
     s32 half_size;
     s32 vspeed;
 
-    /* PS1-layout: the matrix at +0x18 (nine halfwords, +0x18..+0x28; padding in StgFxSpray), the signed accesses of the u16 vel[1] (+0x2E) and the unsigned update of the s16 at.y (+0x3A) stay raw */
+    /* PS1-layout: the matrix at +0x18 (nine halfwords, +0x18..+0x28; padding in StgFxSpray), the signed accesses of the u16 vel[1] (+0x2E), the signed read of the u16 at.scale (+0x3E) and the unsigned update of the s16 at.y (+0x3A) stay raw */
     *(s16 *)(rec + 0x26) = 0;
     *(s16 *)(rec + 0x24) = 0;
     *(s16 *)(rec + 0x22) = 0;
     *(s16 *)(rec + 0x1E) = 0;
     *(s16 *)(rec + 0x1C) = 0;
     *(s16 *)(rec + 0x1A) = 0;
-    half_size = (s16)spray->at.scale >> 1;
+    half_size = (s16)*(u16 *)(rec + 0x3E) >> 1;
     *(s16 *)(rec + 0x28) = half_size;
     *(s16 *)(rec + 0x18) = half_size;
     *(u16 *)(rec + 0x20) = spray->at.scale;
