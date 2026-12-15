@@ -1021,35 +1021,36 @@ void Actor_action_held_turn(u8 *rec) {
  * the accumulated turn reaches the end. */
 /* PS1-layout */
 void Actor_action_snap_turn(u8 *rec) {
-    switch (rec[0xA]) {
+    switch (((StgRec *)rec)->state) {
     case 0:
         switch (*(s8 *)(rec + 0x112)) {
+        /* PS1-layout: mixed-sign turn delta +0x10E and button +0x164. */
         case 1:
             *(s16 *)(rec + 0x10E) = -0x80;
-            *(u16 *)(rec + 0x164) = *(u16 *)(rec + 0x12C);
+            *(u16 *)(rec + 0x164) = ((PL_WORK *)rec)->f12C;
             break;
         case 2:
             *(u16 *)(rec + 0x10E) = 0x100;
-            *(u16 *)(rec + 0x164) = *(u16 *)(rec + 0x126);
+            *(u16 *)(rec + 0x164) = ((PL_WORK *)rec)->f126;
             break;
         case 3:
             *(u16 *)(rec + 0x10E) = 0x80;
-            *(u16 *)(rec + 0x164) = *(u16 *)(rec + 0x12E);
+            *(u16 *)(rec + 0x164) = ((PL_WORK *)rec)->f12E;
             break;
         }
-        rec[0xA]++;
+        ((StgRec *)rec)->state++;
     case 1: {
         u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
         s32 turn_button = *(s16 *)(rec + 0x164); /* PS1-layout */
 
-        if (!(held & turn_button) || (held & (*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) & ~turn_button)) { /* PS1-layout: actor direction masks at +0x124, +0x126, +0x12C and +0x12E. */
+        if (!(held & turn_button) || (held & (((PL_WORK *)rec)->f124 | ((PL_WORK *)rec)->f126 | (((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E)) & ~turn_button)) {
             *(s16 *)(rec + 0x164) = 0;
         }
         *(u16 *)(rec + 0x56) = (*(u16 *)(rec + 0x56) + *(u16 *)(rec + 0x10E)) & 0xFFF;
         *(u16 *)(rec + 0x116) = (*(u16 *)(rec + 0x116) + *(u16 *)(rec + 0x10E)) & 0xFFF;
         if (*(u16 *)(rec + 0x116) == 0) {
-            rec[0x112] = 0;
-            rec[0x9] = 0;
+            ((ActReset *)rec)->f112 = 0;
+            ((StgRec *)rec)->f09 = 0;
             if (*(s16 *)(rec + 0x164) != 0) {
                 *(u16 *)(rec + 0xA) = 0x100;
             } else {
@@ -1060,7 +1061,7 @@ void Actor_action_snap_turn(u8 *rec) {
         break;
     }
     }
-    if (!(*(s8 *)(rec + 0x174) & 0xC0) && *(s8 *)(rec + 0x177) == 0) {
+    if (!(((PL_WORK *)rec)->f174 & 0xC0) && *(s8 *)(rec + 0x177) == 0) { /* PS1-layout: signed byte +0x177. */
         *(u16 *)(rec + 0xB4) = 0;
         Actor_anim_request(rec, 0, 0, 0);
     }
@@ -1076,26 +1077,26 @@ void Actor_action_side_step(u8 *rec) {
     u16 first; /* u16: as u32 or s32, 5 differing lines */
     u32 pair;
 
-    if (rec[0xA] == 0) {
-        rec[0xA] = 1;
+    if (((StgRec *)rec)->state == 0) {
+        ((StgRec *)rec)->state = 1;
         *(s16 *)(rec + 0xB4) = 0;
-        rec[0x174] |= 4;
+        ((ActReset *)rec)->f174 |= 4;
     }
     first = *(u16 *)(rec + 0x130);
     pair = first | *(u16 *)(rec + 0x132);
     if ((pad & pair) != pair) {
         if (pad & first) {
-            *(s16 *)(rec + 0x48) = 0x20;
+            ((StgRec *)rec)->vel_z = 0x20;
             Actor_anim_request(rec, 0xF, 0, 0);
         } else {
-            *(s16 *)(rec + 0x48) = -0x20;
+            ((StgRec *)rec)->vel_z = -0x20;
             Actor_anim_request(rec, 0xE, 0, 0);
         }
     } else {
-        *(s16 *)(rec + 0x48) = 0;
+        ((StgRec *)rec)->vel_z = 0;
     }
-    Actor_move_local(rec, 0, 0, *(s16 *)(rec + 0x48)); /* PS1-layout */
-    if (rec[0xA4] == 8) {
+    Actor_move_local(rec, 0, 0, ((StgRec *)rec)->vel_z);
+    if (((StgRec *)rec)->fA4 == 8) {
         Sound_queue_command(0x95, 0, 0);
     }
 }
@@ -1111,27 +1112,27 @@ void Actor_action_jump(u8 *rec) {
     u16 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
     s16 vertical_speed;
 
-    switch (rec[0xA]) {
+    switch (((StgRec *)rec)->state) {
     case 0:
-        rec[0x112] = 0;
-        *(s16 *)(rec + 0x116) = 0;
+        ((ActReset *)rec)->f112 = 0;
+        ((ActReset *)rec)->f116 = 0;
         *(s16 *)(rec + 0xB4) = 0;
-        rec[0xA] = rec[0xA] + 1;
+        ((StgRec *)rec)->state = ((StgRec *)rec)->state + 1;
         if (!(held_buttons & *(u16 *)(rec + 0x148))) { /* PS1-layout */
-            *(s16 *)(rec + 0x48) = 0;
+            ((StgRec *)rec)->vel_z = 0;
         }
         Actor_action_flags_reset(rec);
         Actor_anim_request(rec, 0x10, 0, 1);
         break;
     case 1:
-        if (*(s8 *)(rec + 0xA7) == -1) {
+        if (((StgRec *)rec)->fA7 == -1) {
             *(s8 *)(rec + 0x74) = 1;
-            rec[0xA] = rec[0xA] + 1;
-            rec[0xAD] = rec[0xAC];
-            if (rec[0x16B] & 1) {
-                *(s16 *)(rec + 0x46) = -0x320;
+            ((StgRec *)rec)->state = ((StgRec *)rec)->state + 1;
+            ((ActReset *)rec)->fAD = ((ActReset *)rec)->fAC;
+            if (((PL_WORK *)rec)->f16B & 1) {
+                ((StgRec *)rec)->vel_y = -0x320;
             } else {
-                *(s16 *)(rec + 0x46) = -0x1C0;
+                ((StgRec *)rec)->vel_y = -0x1C0;
             }
             Actor_action_set_flag0(rec);
             Actor_anim_request(rec, 0x11, 0, 1);
@@ -1141,30 +1142,30 @@ void Actor_action_jump(u8 *rec) {
         break;
     case 2:
         Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
-        if (held_buttons & *(u16 *)(rec + 0x138)) { /* PS1-layout */
+        if (held_buttons & ((PL_WORK *)rec)->f138) {
             vertical_speed = (*(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30); /* PS1-layout */
             if (vertical_speed >= 0) {
                 Actor_anim_request(rec, 0x12, 0, 1);
-                rec[0xA] = rec[0xA] + 2;
+                ((StgRec *)rec)->state = ((StgRec *)rec)->state + 2;
             }
         } else {
-            rec[0xA] = rec[0xA] + 1;
+            ((StgRec *)rec)->state = ((StgRec *)rec)->state + 1;
         }
         break;
     case 3:
         Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
-        vertical_speed = *(s16 *)(rec + 0x46); /* PS1-layout */
+        vertical_speed = ((StgRec *)rec)->vel_y;
         if (-vertical_speed >= 0x241) {
-            *(s16 *)(rec + 0x46) = vertical_speed + 0x240; /* PS1-layout */
+            ((StgRec *)rec)->vel_y = vertical_speed + 0x240;
         } else {
             Actor_anim_request(rec, 0x12, 0, 1);
-            *(s16 *)(rec + 0x46) = 0;
-            rec[0xA] = rec[0xA] + 2;
+            ((StgRec *)rec)->vel_y = 0;
+            ((StgRec *)rec)->state = ((StgRec *)rec)->state + 2;
         }
         break;
     case 4:
         Actor_anim_request(rec, 0x12, 0, 1);
-        rec[0xA] = rec[0xA] + 1;
+        ((StgRec *)rec)->state = ((StgRec *)rec)->state + 1;
         /* fall through */
     case 5:
         Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */

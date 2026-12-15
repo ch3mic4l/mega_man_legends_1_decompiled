@@ -1183,8 +1183,8 @@ void Stg_anim_start(StgRec *r) {
     dur = PS1_P(u8, r->f20)[2];
     r->f0D = 0;
     r->f0C = dur;
-    hi = PS1_P(u8, *(u32 *)((u8 *)r + 0x1C) /* PS1-layout */)[1];
-    lo = PS1_P(u8, *(u32 *)((u8 *)r + 0x1C) /* PS1-layout */)[0];
+    hi = PS1_P(u8, ((StgAnim *)r)->script)[1];
+    lo = PS1_P(u8, ((StgAnim *)r)->script)[0];
     *(u32 *)&r->pos.z = PS1_A(D_800AD168) + (((u32)lo + ((u32)hi << 8)) * 2); /* PS1-layout */
     if (Stg_anim_advance((StgAnim *)r) != 0) {
         func_800319F4((u8 *)r);
