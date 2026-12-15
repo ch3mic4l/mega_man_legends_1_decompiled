@@ -168,6 +168,40 @@ def test_an_incomplete_base_run_gives_no_verdict_for_a_new_failure(repo, capsys,
     assert rc == 3 and "NO VERDICT vs BASE" in out and "the BASE run is incomplete" in out, out
 
 
+def test_a_tip_capped_after_an_inherited_failure_fails_whatever_base_shows(repo, capsys, tmp_path):
+    """mergebase1 review P2 #1: an inherited failing test, then a TIP-only hang cut off by the cap. BASE fails the same test and
+    completes; the capped TIP is still a failure (the strict timeout-after-a-failure rule), never 'no new failure over BASE'."""
+    hang = "import time\n\ndef test_zhang():\n    time.sleep(600)\n"
+    two_commits(repo, {"tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL + "\n" + hang})
+    rc, out = run(capsys, "--base-compare", "--cap", "20", "--failed", str(tmp_path / "f"))
+    assert rc == 1, out
+    last = out.rstrip().splitlines()[-1]
+    assert last.startswith("mergetests: FAILED (the TIP run hit the cap after a failure") and "tests/test_a.py::test_bad" in last, last
+    assert (tmp_path / "f").read_text() == "tests/test_a.py::test_bad\n"
+    assert "running the same selection at BASE" not in out, out
+
+
+@pytest.mark.parametrize("inconclusive", [False, True], ids=["cut-off-after-a-failure", "later-call-timed-out-without-one"])
+def test_a_capped_tip_fails_even_when_base_shares_every_failure(repo, capsys, monkeypatch, inconclusive):
+    """Both capped shapes run_selection returns with a failing node (the call that failed was cut off; or an earlier call failed and a
+    later one timed out with no failure of its own): nonzero whatever BASE shows."""
+    monkeypatch.setattr(mt, "run_selection", lambda *a, **k: {"ids": ["tests/test_a.py::test_bad"], "inconclusive": inconclusive,
+                                                              "capped": True})
+    monkeypatch.setattr(mt, "run_base", lambda *a: {"ids": ["tests/test_a.py::test_bad"], "inconclusive": False, "capped": False})
+    two_commits(repo, {"tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 1 and "FAILED (the TIP run hit the cap after a failure" in out, out
+
+
+def test_an_uncapped_tip_with_shared_failures_still_passes(repo, capsys, monkeypatch):
+    monkeypatch.setattr(mt, "run_selection", lambda *a, **k: {"ids": ["tests/test_a.py::test_bad"], "inconclusive": False,
+                                                              "capped": False})
+    monkeypatch.setattr(mt, "run_base", lambda *a: {"ids": ["tests/test_a.py::test_bad"], "inconclusive": False, "capped": False})
+    two_commits(repo, {"tests/test_a.py": PASS + FAIL}, {"tests/test_a.py": "# tip\n" + PASS + FAIL})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 0 and "0 new; 1 shared: tests/test_a.py::test_bad" in out, out
+
+
 def test_a_tip_note_is_not_comparable_and_fails(repo, capsys, monkeypatch):
     monkeypatch.setattr(mt, "run_selection", lambda *a, **k: {"ids": ["pytest exit 3"], "inconclusive": False, "capped": False})
     monkeypatch.setattr(mt, "run_base", lambda *a: pytest.fail("a note is never compared"))
@@ -218,6 +252,60 @@ def test_record_known_appends_once_per_job_and_id(tmp_path, capsys):
     assert "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_a.py::test_x[a b]` |" in text
     assert "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_b.py` |" in text and "test_c" not in text
     assert mt.known_ids(known) == {"tests/test_a.py::test_x[a b]", "tests/test_b.py"}
+
+
+def test_record_known_needs_no_base(tmp_path, capsys):
+    """mergebase1 review P2 #2: --base belongs to the test run only; --record-known is accepted without it."""
+    known, log = tmp_path / "known.md", tmp_path / "log"
+    known.write_text("| date | MJS job | BASE | test |\n| --- | --- | --- | --- |\n")
+    log.write_text("mergetests: KNOWN 2026-12-14 MJS j1 BASE 0123456789ab tests/test_a.py::t\n")
+    assert mt.main(["--record-known", str(log), "--job", "j1", "--known", str(known)]) == 0
+    assert "1 known failure row(s)" in capsys.readouterr().out
+
+
+def test_a_test_run_without_base_is_refused(capsys):
+    assert mt.main(["--times", "/nonexistent"]) == 2 and "--base REV is needed" in capsys.readouterr().out
+
+
+def hook_record_known():
+    """mergetip.sh's own record_known block (from the KNOWN= line to the function's closing brace), as the hook defines it."""
+    lines = (ROOT / "tools/orch/mergetip.sh").read_text().splitlines()
+    start = next(i for i, ln in enumerate(lines) if ln.startswith("KNOWN="))
+    end = next(i for i in range(start, len(lines)) if lines[i] == "}")
+    return "\n".join(lines[start:end + 1]) + "\n"
+
+
+def test_the_merge_hook_records_and_commits_the_shared_failures(tmp_path):
+    """The hook's exact --record-known command line, run as the hook runs it after a merge (in the integration checkout): it appends
+    the job's KNOWN rows to the tracked list and commits that file alone."""
+    r = tmp_path / "integ"
+    (r / "docs").mkdir(parents=True)
+    (r / "tools/orch").mkdir(parents=True)
+    (r / ".venv/bin").mkdir(parents=True)
+    for args in (["init", "-q", "-b", "mml1-1.0"], ["config", "user.name", "t"], ["config", "user.email", "t@example.invalid"]):
+        git(r, *args)
+    (r / ".venv/bin/python").write_text(f'#!/bin/sh\nexec "{sys.executable}" "$@"\n')
+    (r / ".venv/bin/python").chmod(0o755)
+    (r / ".gitignore").write_text(".venv/\nmerge.log\n")
+    (r / "tools/orch/mergetests.py").write_text((ROOT / "tools/orch/mergetests.py").read_text())
+    (r / "docs/mergetests-known-failures.md").write_text((ROOT / "docs/mergetests-known-failures.md").read_text())
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "merge")
+    log = r / "merge.log"
+    log.write_text("mergetests: KNOWN 2026-12-14 MJS 261214-120000-abcdef BASE 0123456789ab tests/test_a.py::test_x\n"
+                   "mergetests: KNOWN 2026-12-14 MJS 261214-999999-ffffff BASE 0123456789ab tests/test_c.py::t\n")
+    env = {**os.environ, "L": str(log), "job": "261214-120000-abcdef", "LANE": "lane6", "SHA": "0123456789ab", "TR": ""}
+    p = subprocess.run(["bash", "-c", hook_record_known() + "record_known"], cwd=r, env=env, text=True, capture_output=True,
+                       stdin=subprocess.DEVNULL, timeout=60)
+    assert p.returncode == 0, p.stderr
+    text = log.read_text()
+    assert "not updated" not in text and "mergetip.sh: mergetests: 1 known failure row(s) appended" in text, text
+    known = (r / "docs/mergetests-known-failures.md").read_text()
+    assert "| 2026-12-14 | 261214-120000-abcdef | 0123456789ab | `tests/test_a.py::test_x` |" in known and "test_c" not in known
+    head = subprocess.run(["git", "log", "-1", "--format=%s", "--name-only"], cwd=r, text=True, capture_output=True, check=True).stdout
+    assert head.split("\n")[0] == "[docs] mergetests known failures: MJS 261214-120000-abcdef (lane6 0123456789ab)", head
+    assert head.split()[-1] == "docs/mergetests-known-failures.md", head
+    assert subprocess.run(["git", "status", "--porcelain"], cwd=r, text=True, capture_output=True).stdout == ""
 
 
 def test_the_recipe_compares_with_base_unless_strict():
