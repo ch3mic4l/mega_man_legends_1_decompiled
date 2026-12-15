@@ -281,6 +281,9 @@ CI_TMP=
 cleanup_scratch() {
   rm -f -- "$PIN" "$PIN.tmp"
   if [[ -n "$CI_TMP" ]]; then
+    # Close the lease first: on NFS (the farm's job scratch) removing the still-open .lease leaves a .nfsXXXX file, the
+    # rmdir fails with ENOTEMPTY and, under set -e, the run exits 1 (m7-dualpath1fix1; mml_temp.scratch() does the same).
+    [[ -z ${temp_fd:-} ]] || exec {temp_fd}>&-
     MML_TMPDIR="$TEMP_ROOT" python3 "$ROOT/tools/mml_temp.py" clean-ci "$CI_TMP"
   fi
 }

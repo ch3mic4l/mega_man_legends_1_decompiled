@@ -60,6 +60,9 @@ def test_with_default_other_value_and_prefix_rules():
 
 # --- tools/mjs/run.py: generic run/map, audited portable kinds, --code-portable preparation and child ---------------------------
 def generic_host(monkeypatch):
+    # Model an unindexed home submit without touching the shared game store.
+    monkeypatch.setattr(runner, "game_paths", lambda sha: None)
+    monkeypatch.setattr(runner, "game_scripts", lambda sha: ("game", "game_data.py"))
     calls = []
     monkeypatch.setattr(runner, "git", lambda *a, **kw: R if a[0] == "rev-parse" else "")
     monkeypatch.setattr(runner.subprocess, "check_output", lambda *a, **kw: (ROOT / "requirements.txt").read_bytes())

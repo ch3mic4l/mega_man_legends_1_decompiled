@@ -378,17 +378,22 @@ class BuildGap(ValueError):
 
 
 def build_routes(rev, *, san):
-    """Route order for plain and sanitizer builds: --code-portable, --game-data, --code-only, --home-only when a verified
-    revision or split snapshot resolves; --game-data, --home-only when none resolves or lookup fails (one MJS GAP line).
-    Both home causes: missing private inputs (substituted by run.py) or a failed private/code-only build."""
+    """The build's routes in order. Default (m7-dualpath1, user 2026-12-13): the plain --game-data job first, which MJS may
+    place on the farm (the job finds the disc and tools on home or farm paths: docs/mjs.md "Data paths"), then a home retry.
+    The code-prep route stays an explicit option: MML_CODE_PREP=1 in the caller's environment puts --code-portable first
+    when a verified revision or split snapshot resolves: --code-portable, --game-data, --code-only, --home-only; when none
+    resolves or lookup fails, --game-data, --home-only (one MJS GAP line)."""
     kind = 'sanitizer' if san else 'plain'
+    if os.environ.get('MML_CODE_PREP') != '1':
+        print(f'functest-build: {kind} build --game-data for {rev[:12]} (plain route; fallback --home-only)', flush=True)
+        return ['--game-data', '--home-only']
     try:
         found = codesnap.code_only_available(rev, ROOT)
     except (OSError, ValueError, subprocess.SubprocessError) as error:
         why = f'code-only snapshot lookup failed for {rev[:12]} ({type(error).__name__}: {error})'
     else:
         if found:
-            print(f'functest-build: {kind} build --code-portable on the code-only snapshot (farm route; '
+            print(f'functest-build: {kind} build --code-portable on the code-only snapshot (MML_CODE_PREP=1; '
                   'fallback --game-data, --code-only, then --home-only)', flush=True)
             return ['--code-portable', '--game-data', '--code-only', '--home-only']
         why = f'no code-only snapshot (revision or split) for {rev[:12]}'
@@ -444,8 +449,8 @@ def build_once(rev, run, route, *, san, timeout, priority, rerun_failed=False):
     p = mjs_submit.submit(args, key)
     print(p.stdout, end='', flush=True)
     # run.py already substituted the home entry. Never submit a second
-    # home job if that entry fails, and expect shared outputs in this case.
-    home = route == '--game-data' and 'fell back to --home-only /opt/mml/entry.sh' in p.stdout
+    # home job if that entry fails. Both game entries use portable copy-back.
+    home = route == '--game-data' and 'fell back to --home-only' in p.stdout
     failure = ValueError if home else BuildGap
     ids = re.findall(r'^(' + suite.JOB + r')$', p.stdout, re.M)
     if p.returncode:
@@ -459,8 +464,13 @@ def build_once(rev, run, route, *, san, timeout, priority, rerun_failed=False):
     if status.get('state') != 'done' or status.get('exit') != 0:
         raise failure(f'binary build failed: {job} ended {status.get("state")} exit {status.get("exit")} '
                        f'({status.get("reason")})')
-    if route == '--code-portable' or (route == '--game-data' and not home):
-        collect_portable(job, run)
+    if route != '--code-only':
+        try:
+            collect_portable(job, run)
+        except BuildGap as error:
+            if home:
+                raise ValueError(str(error)) from error
+            raise
     binary = run / 'pc_functest'
     if binary_digest(binary, rev) is None:
         raise failure('binary build lacks strict provenance: ' + job)
@@ -514,6 +524,14 @@ def ensure_binary(binary, rev, *, san, timeout, rerun_failed=False, priority=Non
         return binary
 
 
+def game_work():
+    """Copy-back root supplied by game/entry.sh, independent of input placement."""
+    work = Path(os.environ.get('GAME_WORK', ''))
+    if not work.is_absolute() or work.is_symlink() or not work.is_dir():
+        raise ValueError('invalid private game job directory')
+    return work
+
+
 def prepare_checkout(root=None):
     """Ignore only the entry's verified tool links in this private MJS clone.
 
@@ -532,15 +550,17 @@ def prepare_checkout(root=None):
         codesnap.require_checkout(root)
     targets = {'.venv': '/opt/venv', 'bin': '/mjs/data/mml/bin',
                'disks': '/mjs/data/mml/disks'}
-    # game/entry.sh verifies sibling inputs and copies extract into scratch.
-    # Bind both links to that layout before excluding them from git status.
+    # Bind each link to the exact candidate verified by game/entry.sh.
     if os.environ.get('MML_DISC'):
-        disc = os.environ['MML_DISC']
-        master = Path(os.environ.get('MML_EXPECTED_MASTER', ''))
-        if (not re.fullmatch(r'disc-[0-9a-f]{64}', disc) or not master.is_absolute()
-                or not re.fullmatch(r'expected-[0-9a-f]{64}', master.name)):
-            raise ValueError('unexpected prepared MJS game inputs')
-        targets.update(disks=str(master.parent / disc), extract=str(root.parent / 'extract'))
+        work = game_work()
+        tools = os.environ.get('MML_TOOLS_BIN') or os.environ.get('MML_TOOLS_BIN_SUM', '')
+        for link, prefix, pin in [('disks', 'disc', os.environ['MML_DISC']), ('bin', 'tools-bin', tools)]:
+            target = os.environ.get('MML_GAME_' + link.upper(), '')
+            if (not re.fullmatch(prefix + '-[0-9a-f]{64}', pin)
+                    or target not in (targets[link], str(work / pin))):
+                raise ValueError('unexpected prepared MJS game inputs: ' + link)
+            targets[link] = target
+        targets['extract'] = str(root.parent / 'extract')
     verified = []
     for name, target in targets.items():
         path = root / name
@@ -595,7 +615,7 @@ def build_worker(run, rev, san, portable=False):
         if run.parent != RUNS or not re.fullmatch(r'build-[0-9a-f]{24}', run.name):
             raise ValueError('invalid binary output namespace')
         if os.environ.get('MML_DISC'):
-            run = Path(os.environ['MML_EXPECTED_MASTER']).parent / PORTABLE_OUT
+            run = game_work() / PORTABLE_OUT
             if run.is_symlink() or not run.is_dir():
                 raise ValueError('missing private build output directory')
     prepare_checkout()

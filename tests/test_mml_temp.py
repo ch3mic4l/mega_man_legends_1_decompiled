@@ -181,3 +181,27 @@ def test_scratch_closes_its_lease_before_removing_the_dir(temp_env, monkeypatch)
         with mml_temp.scratch("pc") as path:
             raise RuntimeError("body failed")
     assert seen[-1] == path and not path.exists()
+
+
+def test_sweep_removes_only_after_the_lease_is_closed(tmp_path, monkeypatch):
+    # m7-dualpath1fix1: on NFS (farm job scratch) removing a directory whose .lease is still open leaves a .nfsXXXX file and the
+    # rmdir fails (ENOTEMPTY); the sweep claims the dir by a rename under its lease and removes it after closing the lease.
+    root = tmp_path / "root"
+    root.mkdir()
+    old = time.time() - mml_temp.STALE_SECONDS - 10
+    path = root / "mml-gate-abcdefgh"
+    path.mkdir()
+    (path / ".lease").touch()
+    os.utime(path, (old, old))
+    seen = []
+    real = mml_temp.remove_tree
+
+    def remove(target):
+        assert not mml_temp.MANAGED.fullmatch(target.name)          # claimed out of the managed names
+        with mml_temp.lock(target / ".lease", nonblocking=True):     # the sweep's own lease is closed by now
+            seen.append(target.name)
+        real(target)
+
+    monkeypatch.setattr(mml_temp, "remove_tree", remove)
+    mml_temp.sweep(root)
+    assert seen and not path.exists() and not list(root.iterdir())

@@ -13,6 +13,7 @@ spec = importlib.util.spec_from_file_location('homeonly_runner', ROOT / 'tools/m
 runner = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(runner)
 SHA = 'a' * 40
+REAL_RECIPE = runner.game_data.recipe  # the fixture stubs it; the reuse test needs the real key
 
 
 def has_home_path(text):
@@ -47,9 +48,32 @@ def submitted(tmp_path, monkeypatch):
     monkeypatch.setattr(runner.subprocess, 'check_output', lambda *a, **kw: b'invented pins')
     monkeypatch.setattr(runner.subprocess, 'run', lambda args, **kw:
                         calls.append(args) or subprocess.CompletedProcess(args, 0, 'job-synthetic\n'))
-    # the home route under test, on any host: no code-only snapshot, so the farm-first guard (m7-mjsfarmfirst1) never refuses
+    # the home route under test, on any host: no published game inputs, so the farm-first guard (m7-mjsfarmfirst1; since
+    # m7-dualpath1 it refuses a --home-only run the plain route could take) never refuses
     monkeypatch.setattr(runner.codesnap, 'resolve', lambda *a, **kw: None)
+    # (patched at the index, not game_paths, so a test's own recipe/inputs still route it)
+    monkeypatch.setattr(runner.game_data, 'recipe', lambda sha: 'synthetic-key')
+    monkeypatch.setattr(runner.game_data, 'inputs', lambda key: None)
+    # the home route stages the helper's entry scripts (game_scripts) into the store: a synthetic one here
+    (tmp_path / 'store').mkdir()
+    monkeypatch.setattr(runner.game_data, 'STORE', tmp_path / 'store')
     return calls
+
+
+PIN = runner.game_data.pinned()
+PIN_ENV = [f'{var}={name}' for var, name in zip(('MML_DISC', 'MML_EXTRACT', 'MML_TOOLS_BIN_SUM', 'MML_EXPECTED'), PIN)]
+
+
+def assert_home_entry(args, command):
+    """m7-dualpath1fix1: a home job runs the staged verified entry with the pinned names, never the baked one."""
+    assert args.count('--home-only') == 1 and '--game-data' not in args and '--portable' in args
+    assert args[args.index('--') + 1:] == ['./game/entry.sh', SHA, *command]
+    assert '/opt/mml/entry.sh' not in args
+    pins = [args[i + 1] for i, v in enumerate(args) if v == '-e' and args[i + 1].startswith(('MML_DISC=', 'MML_EXTRACT=',
+                                                                                          'MML_TOOLS_BIN', 'MML_EXPECTED='))]
+    assert pins == PIN_ENV
+    staged = [Path(args[i + 1]) for i, v in enumerate(args) if v == '--input']
+    assert [p.name for p in staged] == ['game', 'game_data.py'] and all(p.exists() for p in staged)
 
 
 @pytest.mark.parametrize('mode', [[], ['--map']])
@@ -59,8 +83,7 @@ def test_disc_entry_always_declares_once(submitted, mode, flags):
                         '--key', 'synthetic-key', '--', 'true']) == 0
     args = submitted[0]
     assert args[:2] == ['mjs', 'map' if mode else 'run']
-    assert args.count('--home-only') == 1
-    assert args[args.index('--') + 1:][:2] == ['/opt/mml/entry.sh', SHA]
+    assert_home_entry(args, ['true'])
 
 
 @pytest.mark.parametrize('flag', ['--home-only', '--home-o', '--home-only=true'])
@@ -99,9 +122,11 @@ def test_code_only_keeps_its_snapshot_route(submitted, tmp_path, monkeypatch):
     assert runner.main(['HEAD', '--code-only', '--', 'true']) == 0
     assert '--game-data' in submitted[0] and '--home-only' not in submitted[0]
     assert '/opt/mml/entry.sh' not in submitted[0]
+    # m7-dualpath1fix1: the code entry verifies the bin it links against the pinned tools name
+    assert [v for v in submitted[0] if v.startswith('MML_TOOLS_BIN')] == ['MML_TOOLS_BIN_SUM=' + PIN[2]]
 
 
-@pytest.mark.parametrize('flags,expected', [([], 'no'), (['--home-only'], 'yes'), (['--code-only'], 'no'),
+@pytest.mark.parametrize('flags,expected', [([], 'no'), (['--home-only', '--home-reason', 'synthetic'], 'yes'), (['--code-only'], 'no'),
     (['--kind', 'pc-gte-unit', '--portable', '-c', '1', '-m', '1G', '-t', '60', '--key', 'dry'], 'no')])
 def test_dry_run_discloses_home_requirement(submitted, capsys, flags, expected, monkeypatch):
     monkeypatch.setattr(runner, 'game_paths', lambda sha: ['synthetic'])
@@ -133,7 +158,9 @@ def test_private_image_routes(submitted, tmp_path, monkeypatch, mode, target):
         assert '--portable' in args and '--image' in args
         assert args[args.index('--') + 1:] == ['./game/entry.sh', SHA, 'make', target]
         assert [args[i+1] for i, v in enumerate(args) if v == "--input"][-3:] == list(map(str, [paths[0], paths[1], paths[3]]))
-        assert not any("tools-bin-" in arg or "MML_TOOLS_BIN" in arg for arg in args)
+        # m7-dualpath1: the tools tree is not staged, only named so the entry verifies the bin it links
+        assert not any("tools-bin-" in args[i+1] for i, v in enumerate(args) if v == "--input")
+        assert [v for v in args if v.startswith('MML_TOOLS_BIN')] == ['MML_TOOLS_BIN_SUM=' + paths[2].name]
 
 
 def test_private_timeout_records_accepted_job(submitted, tmp_path, monkeypatch):
@@ -173,18 +200,16 @@ def test_private_conflict(submitted, flag):
 
 
 @pytest.mark.parametrize('mode', [[], ['--map']])
-def test_missing_index_uses_baked_entry(submitted, monkeypatch, capsys, mode):
+def test_missing_index_uses_staged_entry(submitted, monkeypatch, capsys, mode):
     monkeypatch.setattr(runner.game_data, 'recipe', lambda sha: 'key')
     monkeypatch.setattr(runner.game_data, 'inputs', lambda key: None)
     assert runner.main([*mode, 'HEAD', '--dry-run', '--game-data', '--', 'make', 'check']) == 0
     preview = capsys.readouterr().out
-    assert 'home-only=yes' in preview and '/opt/mml/entry.sh' in preview
+    assert 'home-only=yes' in preview and 'home route; staged game entry' in preview and '/opt/mml' not in preview
     assert 'game-data=yes' not in preview and not submitted
     assert runner.main([*mode, 'HEAD', '--game-data', '--', 'make', 'check']) == 0
     args, = submitted
-    assert args.count('--home-only') == 1
-    assert not {'--game-data', '--portable', '--input'}.intersection(args)
-    assert args[args.index('--') + 1:] == ['/opt/mml/entry.sh', SHA, 'make', 'check']
+    assert_home_entry(args, ['make', 'check'])
     assert capsys.readouterr().err.count('MJS GAP: game inputs missing (key key); fell back to --home-only') == 1
 
 
@@ -202,11 +227,34 @@ def test_makefile_only_commit_reuses_index(tmp_path, monkeypatch, submitted):
         return b'invented pins'
 
     monkeypatch.setattr(runner.subprocess, 'check_output', read)
-    key = data.recipe('before', tmp_path, tmp_path)
-    after = data.recipe('after', tmp_path, tmp_path)
+    key = REAL_RECIPE('before', tmp_path, tmp_path)
+    after = REAL_RECIPE('after', tmp_path, tmp_path)
     assert key == after
     monkeypatch.setattr(data, 'STORE', tmp_path)
     monkeypatch.setattr(data, 'recipe', lambda sha: after)
     monkeypatch.setattr(data, 'inputs', lambda k: [tmp_path / p for p in data.PREFIXES] if k == key else None)
     assert runner.main(['HEAD', '--', 'make', 'check']) == 0
     assert './game/entry.sh' in submitted[-1]
+
+
+def test_publisher_bootstrap_runs_the_verified_entry(submitted):
+    """The bootstrap case: the publisher (game_data.prepare) is a --home-only job with no index; it gets the pinned names."""
+    assert runner.main(['HEAD', '--home-only', '--home-reason', 'publisher verifies extracted disc files against home masters',
+                        '-d', '-c', '2', '-m', '4G', '-t', '2h', '--key', 'k', '--',
+                        '.venv/bin/python', 'tools/mjs/game_data.py', '--produce', 'f' * 64]) == 0
+    assert_home_entry(submitted[0], ['.venv/bin/python', 'tools/mjs/game_data.py', '--produce', 'f' * 64])
+
+
+def test_no_route_reaches_the_baked_entry():
+    """The baked /opt/mml/entry.sh (unverified /mjs/data/mml links) is never a job command any more."""
+    text = (ROOT / 'tools/mjs/run.py').read_text()
+    assert "['/opt/mml/entry.sh'" not in text and '"/opt/mml/entry.sh"' not in text
+
+
+def test_a_malformed_pin_file_is_refused(tmp_path):
+    bad = tmp_path / 'pins.json'
+    for data in ('[]', '["disc-x", "extract-x", "tools-bin-x", "expected-x"]',
+                 '[' + ', '.join(f'"{p}-{"0" * 64}"' for p in reversed(runner.game_data.PREFIXES)) + ']'):
+        bad.write_text(data)
+        with pytest.raises(ValueError, match='bad game input pin file'):
+            runner.game_data.pinned(bad)
