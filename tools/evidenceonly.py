@@ -260,18 +260,18 @@ def mjs_state(job_id):
 
 def route(cmd, sha):
     """(run.py route options, the reason) for an evidence check (m7-mjsfarmfirst1fix1; docs/mjs.md "Farm-first check"): a
-    command with a disc need (a tools/mjs/farmfirst.py row) goes home; a disc-free one goes --code-portable when a code-only
-    snapshot resolves for SHA, else home because none resolves (run.py's guard keeps it home itself). Never --home-reason:
+    command with a disc need (a tools/mjs/farmfirst.py row) uses private inputs; a disc-free one goes --code-portable when a code-only
+    snapshot resolves for SHA, else use private inputs. Never --home-reason:
     that override is for a real disc need the table misses, never a caller's own scheme."""
     rows = farmfirst.classify(['bash', '-ec', cmd], ROOT)[0]
     if rows:
-        return ['--home-only'], 'home: ' + '; '.join(f'{name} ({why})' for name, why in rows)
+        return ['--game-data'], 'game-data: ' + '; '.join(f'{name} ({why})' for name, why in rows)
     try:
         found = codesnap.resolve(sha, ROOT)
-    except Exception as error:  # fail safe, as run.py's guard does: a lookup it cannot finish keeps the check home
-        return ['--home-only'], f'home: the code-only snapshot lookup failed ({type(error).__name__}: {error})'
+    except Exception as error:  # fail safe, as run.py's guard does: a lookup it cannot finish uses private inputs
+        return ['--game-data'], f'game-data: the code-only snapshot lookup failed ({type(error).__name__}: {error})'
     if found is None:
-        return ['--home-only'], f'home: no code-only snapshot for {sha[:12]}'
+        return ['--game-data'], f'game-data: no code-only snapshot for {sha[:12]}'
     return ['--code-portable'], f'code-portable: no disc need, {found[2]} snapshot {Path(found[0]).name}'
 
 

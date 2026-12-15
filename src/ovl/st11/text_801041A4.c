@@ -1580,9 +1580,9 @@ void Stg_shooter_wait_next_shot(StgRec *obj) {
 /* When func_80031618() returns a record, copies the third stored position (f180[2]) into it and calls
  * Stage_pickup_drop_first(rec, &f180). Then initializes the stage record on its first pass (f03 == 0: state bytes,
  * position and fixed-point coordinates from f180[2], func_8002FEA4) or sets f08 = 2. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 260 B, a byte-identical form. The rotation copied onto itself after the last call is a self-assignment ([M32] refuses it, devicelint D2), so the PS1 build stays INCLUDE_ASM until a ruling
- * (OF4-Q1, docs/hard/hard-m7-opusform4.md). Without it the tail addresses the record through a0 instead of s0 (6 lines). Covered by functest st11_Stg_launch_from_third_point. */
+/* 260 B. The rotation copied onto itself after the last call is a self-assignment ([M32], devicelint D2) admitted for this family alone
+ * (RULES-Q1 (a), user 2026-12-13; docs/hard/hard-m7-opusform4.md). Without it the tail addresses the record through a0 instead of s0 (6 lines). Covered by functest st11_Stg_launch_from_third_point. */
+/* FAKEMATCH(self-assign): the rotation copied onto itself after the last call keeps the record in s0 (RULES-Q1 (a), user 2026-12-13) */
 void Stg_launch_from_third_point(StgRec *rec) {
     StgFx *fx;
 
@@ -1611,9 +1611,6 @@ void Stg_launch_from_third_point(StgRec *rec) {
         rec->f08 = 2;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st11/nonmatchings/text_801041A4", Stg_launch_from_third_point);
-#endif
 
 s16 Math_compute_launch_pitch(s16 *, s16 *, s16, s16, s16);
 void Stg_step_angle_away(StgRec *, s16, s16);
@@ -2096,9 +2093,9 @@ void Stg_update_aimed_shot(StgRec *r) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
         r->f24 += (u32)(s32)r->vel_z << 8;
-        x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout: the high halfwords of the fixed-point words */
-        y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-        z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+        x = ((StgRecPosHalves *)r)->f1C_hi; /* PS1-layout: the high halfwords of the fixed-point words */
+        y = ((StgRecPosHalves *)r)->f20_hi; /* PS1-layout */
+        z = ((StgRecPosHalves *)r)->f24_hi; /* PS1-layout */
         r->pos.x = x;
         STG_SET_BYTE_PAIR_HALF(r->anim_id, r->prev_anim_id, x); /* fAC/fAD as one halfword */
         r->pos.y = y;

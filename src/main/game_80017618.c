@@ -345,11 +345,6 @@ extern s16 Fade_overlay_enable[]; /* nonzero: the fade overlay is drawn */
 extern u16 Fade_overlay_colour; /* its colour (one value for r, g and b) */
 extern u32 D_80098934[]; /* the address of the buffer being filled */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Fade_draw_overlay.c (pc_functest: the enable test on all 16 bits, the colour bytes, the buffer index 0..255, the OT link of the tile and the mode packet). */
-/* Matching stopped at 21 differing lines in place, 18 by diff.py --nonmatching (m7-swfix24, docs/hard/hard-m7-swfix24.md; 61 before): the asm
- * has a 0x18-byte frame this leaf does not need and swaps the registers of the buffer index and the 0xFF000000 mask. The buffer byte is
- * re-read for each colour store, as the asm does (the byte stores may alias it), then read once for the two links. */
 extern TILE Fade_overlay_tiles[]; /* the two full-screen TILEs, one per display buffer */
 extern DR_MODE Fade_overlay_draw_modes[]; /* the two draw-mode packets before them */
 
@@ -359,24 +354,22 @@ typedef struct {
 } FadeDB;
 PS1_LAYOUT(FadeDB, 0x78); /* the view's extent (up to the entry used), not the size of the display buffer */
 
-/* Draw the fade overlay: set its colour and link the buffer's TILE and draw-mode packet into the buffer's table. */
+/* When the fade is enabled, draw a full-screen tile in the current display buffer (D_80098934).
+ * setRGB0 reads the scratchpad buffer index for each channel and writes the low byte of the fade colour.
+ * The two links use one fresh index. In the second ordering-table entry the draw mode comes first,
+ * followed by the tile and the previous contents of the entry. */
 void Fade_draw_overlay(void) {
     if (Fade_overlay_enable[0] != 0) {
-        FadeDB *db;
-        u8 buf;
+        FadeDB *displayBuffer;
+        s32 bufferIndex;
 
-        Fade_overlay_tiles[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].r0 = Fade_overlay_colour;
-        Fade_overlay_tiles[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].g0 = Fade_overlay_colour;
-        Fade_overlay_tiles[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))].b0 = Fade_overlay_colour;
-        buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-        db = PS1_P(FadeDB, D_80098934[0]);
-        addPrim(&db->ot1, &Fade_overlay_tiles[buf]);
-        addPrim(&db->ot1, &Fade_overlay_draw_modes[buf]);
+        setRGB0(&Fade_overlay_tiles[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))], Fade_overlay_colour, Fade_overlay_colour, Fade_overlay_colour);
+        bufferIndex = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+        displayBuffer = PS1_P(FadeDB, D_80098934[0]);
+        addPrim(&displayBuffer->ot1, &Fade_overlay_tiles[bufferIndex]);
+        addPrim(&displayBuffer->ot1, &Fade_overlay_draw_modes[bufferIndex]);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Fade_draw_overlay);
-#endif
 
 /* The head of the block at Fade_ctl (PS1-layout): the fade task's control record. The mode and the other fields are also reached by the
  * single-symbol names D_80098A69 .. Fade_overlay_colour below; the record is the declared object so that an access through it has its extent. */

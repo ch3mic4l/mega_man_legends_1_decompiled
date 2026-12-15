@@ -38,6 +38,8 @@ The FUNCTIONAL bodies already hold the form, so a yes is a one-line change in ea
 ## Rulings (user 2026-12-04; m7-of4latch1)
 
 - **OF4-Q1 (a):** `Stg_launch_from_third_point` (4 copies) stays FUNCTIONAL; a bare `rot = rot;` stays refused (D2, [M32]).
+  Superseded for this family by **RULES-Q1 (a)** (user 2026-12-13): the four copies were promoted to FAKEMATCH(self-assign), body
+  unchanged (m7-selfassign1); a self-assignment anywhere else stays refused.
 - **OF4-Q2 (a):** `func_80031D5C` may be FAKEMATCH(narrow-latch) only if every caller provably passes a `limit` that fits s16. All do
   (table), so it was promoted with its body unchanged.
 

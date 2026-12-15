@@ -62,7 +62,9 @@ def test_build_and_both_map_routes(tmp_path, monkeypatch, requested):
         binary.build_binary(REV, san=False, timeout=10, **opts)
     binary.submit_portable(REV, tmp_path / 'plain', ['x'], cpus=1, timeout=10, key='a', **opts)
     suite.submit_map(REV, ['echo', '{}'], ['x'], key='b', **opts)
-    assert [priority(args) for args in calls] == [None if requested is None else '50'] * 3
+    # none requested: the run.py build and suite's run.py --map leave it to run.py; the direct `mjs map` of the portable batch
+    # takes lane6's default 40 itself (m7-mjsdefprio1: mjs_priority.with_default)
+    assert [priority(args) for args in calls] == ([None, '40', None] if requested is None else ['50'] * 3)
 
 
 @pytest.mark.parametrize('queue,runtime,error', [(90, 2, None), (121, 1, 'queue wait cap exhausted'),

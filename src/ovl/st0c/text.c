@@ -1392,9 +1392,9 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
     StgFx *fx;
     s32 r;
 
-    amount = *(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & ((1u << 24) - 1);
+    amount = ((StgTail348 *)((u8 *)rec + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & ((1u << 24) - 1);
     if (amount != 0) {
-        if (*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & 0x38000000) {
+        if (((StgTail348 *)((u8 *)rec + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 0x38000000) {
             /* matching form: `rec->f6E` read twice (cached in a local: 13 differing lines, 600 -> 604 B) */
             rec->fB2 = rec->f6E;
             nw = rec->f6E - amount;
@@ -1706,9 +1706,9 @@ void Stg_near_mode1_walk(StgRec *rec) {
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_near_mode1_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    /* PS1-layout: halfword countdown at +0x350, loaded with lhu (StgRec.f350 is s16, so it stays raw) */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 
@@ -1987,9 +1987,9 @@ void Stg_turn_step(StgRec *obj) {
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_near_mode2_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    /* PS1-layout: halfword countdown at +0x350, loaded with lhu (StgRec.f350 is s16, so it stays raw) */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 
@@ -2196,9 +2196,9 @@ void Stg_wander_walk(StgRec *rec) {
  * Countdown step: decrements the halfword at offset 0x350 of a stage record and, when it reaches zero, sets the record's state byte (offset 0x0A) to 1. */
 void Stg_wander_wait(StgRec *hdr) {
     u8 *obj = (u8 *)hdr;
-    /* PS1-layout: halfword countdown at +0x350, flag byte at +0xA of an unidentified record */
+    /* PS1-layout: halfword countdown at +0x350, loaded with lhu (StgRec.f350 is s16, so it stays raw) */
     if (--*(s16 *)(obj + 0x350) == 0) {
-        obj[0xA] = 1; /* PS1-layout */
+        hdr->state = 1;
     }
 }
 

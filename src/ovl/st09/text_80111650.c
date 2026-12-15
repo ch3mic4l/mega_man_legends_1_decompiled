@@ -994,9 +994,9 @@ void Stg_throwable_break(StgRec *r) {
     u32 x, y, z;
     u8 *fx;
 
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)r)->f1C_hi; /* PS1-layout */
+    y = ((StgRecPosHalves *)r)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)r)->f24_hi; /* PS1-layout */
     r->f88 = 0x3D48000E;
     r->f8C = 0x2C808080;
     r->pos.x = x;
@@ -1301,9 +1301,9 @@ void Stg_enemy_shot_init(StgRec *r) {
     r->f78 = 0;
     r->f00 |= 0x22;
     /* the upper halves of the fix words 0x1C/0x20/0x24, read after the flag store (matching order) */
-    x = *(u16 *)((u8 *)r + 0x1E); /* PS1-layout */
-    y = *(u16 *)((u8 *)r + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)r + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)r)->f1C_hi; /* PS1-layout */
+    y = ((StgRecPosHalves *)r)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)r)->f24_hi; /* PS1-layout */
     r->pos.x = x;
     ((St09Tail90 *)r)->f90 = x;
     r->pos.y = y;

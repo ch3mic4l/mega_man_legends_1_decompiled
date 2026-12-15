@@ -51,3 +51,9 @@ Kept raw and tagged (26 `PS1-layout` lines, 26 at BASE):
   `+ 0xBC` passed to `func_800341BC`, and the `StgSubWords` comment line.
 - `Shl_test_nearby_record_bearing`: the base cast of the pool `D_8009CF88`
   (0x10C-byte records, declared as bytes in every unit) to `StgRec`.
+
+## m7-wordview2 (StgRecPosHalves, 2026-12-13)
+
+- `text.c`: the 6 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) now read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Shl_initialize_player_bound_effect`, `Shl_update_player_bound_effect`.
+- Kept raw: none in this file.
+- No names changed.

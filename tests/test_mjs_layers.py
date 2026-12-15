@@ -201,7 +201,8 @@ def repo_with_submodule(tmp_path):
 
 
 def test_staged_folder_holds_no_tools_or_submodules(tmp_path, fake, monkeypatch):
-    """Fails at BASE: code-<DIGEST>/ held one `sub-<path>.tar` per submodule, the closure was one code-tools-<sha>."""
+    """Fails at BASE: code-<DIGEST>/ held one `sub-<path>.tar` per submodule, the closure was one code-tools-<sha>. Since the
+    lane3 landing (m7-lane3land1) the submodules are m7-thinbundle1's one `code-subs-<sha>` folder, not `sub-` layers."""
     repo, sha = repo_with_submodule(tmp_path)
     monkeypatch.setattr(portable_code, "check_layout", lambda shas, root: None)
     cache = tmp_path / "cache"
@@ -211,16 +212,16 @@ def test_staged_folder_holds_no_tools_or_submodules(tmp_path, fake, monkeypatch)
     assert not any(p.suffix == ".tar" for p in staged.rglob("*"))
     listed = (staged / "layers.txt").read_text().split()
     assert listed == [f.name for f in folders]
-    assert [n.split("-")[1] for n in listed[:4]] == list(layers.CODE_LAYERS)
-    sub = listed[4]
-    assert layers.SUB_NAME.fullmatch(sub) and sub.startswith("sub-tools--thing-") and len(listed) == 5
+    assert [n.split("-")[1] for n in listed] == list(layers.CODE_LAYERS) and len(listed) == 4
     for f in folders:
         layers.verify(f)
     manifest = json.loads((staged / "manifest.json").read_text())
-    assert manifest["layers"] == listed and manifest["submodules"][0]["layer"] == sub
+    assert manifest["layers"] == listed and "layer" not in manifest["submodules"][0]
     assert manifest["layerset"] == layers.layer_set(listed)[1]
-    # the submodule layer is the pinned commit's archive (the job re-creates the tree and checks its id)
-    with tarfile.open(cache / sub / "layer.tar") as t:
+    # the submodule archive is the pinned commit's, in the content-named code-subs folder (the job re-creates the tree)
+    subbed = cache / manifest["subs"]["folder"]
+    assert portable_code.SUBS.fullmatch(subbed.name)
+    with tarfile.open(subbed / "sub-tools--thing.tar") as t:
         assert "s.txt" in t.getnames()
     # a second staging at the same revision: the same layer names and DIGEST (MJS sends nothing it holds)
     again = portable_code.stage(sha, ["ninja"], "/x/" + SPLIT, "d" * 64, "split", root=repo, cache=tmp_path / "cache2")
@@ -261,7 +262,7 @@ def layer_dir(job, prefix, files):
 
 
 def job_folder(tmp_path):
-    """A job folder: the staged folder, four tool layers (the python one with a fake interpreter), one sub layer."""
+    """A job folder: the staged folder and the four tool layers (the python one with a fake interpreter)."""
     job = tmp_path / "job"
     job.mkdir()
     # the entry removes code-work when it exits (mml1-1.0's cleanup trap), so the fake interpreter lists the tool tree first;
@@ -271,8 +272,7 @@ def job_folder(tmp_path):
     listed = [layer_dir(job, "tools-python", {"py/bin/python3": (fake_python, 0o755)}),
               layer_dir(job, "tools-venv", {"py/lib/v.txt": (b"v", 0o644)}),
               layer_dir(job, "tools-binutils", {"bin/b.txt": (b"b", 0o644)}),
-              layer_dir(job, "tools-psxcc", {"psx/p.txt": (b"p", 0o644)}),
-              layer_dir(job, "sub-tools--thing", {"s.txt": (b"s", 0o644)})]
+              layer_dir(job, "tools-psxcc", {"psx/p.txt": (b"p", 0o644)})]
     listing, set_id = layers.layer_set(listed)
     small = {"manifest.json": b"{}\n", "entry.py": b"# fake\n", "layers.txt": listing}
     sums = "".join(f"{hashlib.sha256(b).hexdigest()}  {n}\n" for n, b in sorted(small.items())).encode()
@@ -289,17 +289,21 @@ def job_folder(tmp_path):
 
 
 def run_entry(argv, job, tmp_path):
-    return subprocess.run(argv, cwd=job, capture_output=True, text=True, env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin"})
+    """The entry in JOB with an MJS scratch folder beside it (m7-scratchwork1: the work tree goes there, no stderr note)."""
+    (tmp_path / "scratch").mkdir(exist_ok=True)
+    return subprocess.run(argv, cwd=job, capture_output=True, text=True,
+                          env={"HOME": str(tmp_path), "PATH": "/usr/bin:/bin", "MJS_SCRATCH": str(tmp_path / "scratch")})
 
 
 def test_entry_assembles_the_tool_tree_from_the_layers(tmp_path):
     argv, job, staged, _listed = job_folder(tmp_path)
     r = run_entry(argv, job, tmp_path)
     assert (r.returncode, r.stderr) == (0, "")
-    assert r.stdout.splitlines()[-1] == f"handover {staged}/entry.py {staged} {SPLIT} {job.resolve()}/code-work make pc-check"
+    work = (tmp_path / "scratch").resolve() / "code-work"
+    assert r.stdout.splitlines()[-1] == f"handover {staged}/entry.py {staged} {SPLIT} {work} make pc-check"
     assert [l[5:] for l in r.stdout.splitlines() if l.startswith("tool ")] == \
-        ["bin/b.txt", "psx/p.txt", "py/bin/python3", "py/lib/v.txt"]          # sub- layers are entry.py's, not the tool tree
-    assert not (job / "code-work").exists()                                    # removed on exit
+        ["bin/b.txt", "psx/p.txt", "py/bin/python3", "py/lib/v.txt"]
+    assert not work.exists() and not (job / "code-work").exists()             # removed on exit
 
 
 @pytest.mark.parametrize("how", ["missing", "mismatched", "linked", "extra file", "other set"])
@@ -329,10 +333,10 @@ def test_entry_refuses_a_missing_or_mismatched_layer(tmp_path, how):
 def test_entry_py_refuses_a_manifest_mismatch(tmp_path):
     _argv, job, staged, listed = job_folder(tmp_path)
     staged = job / staged
-    manifest = {"layers": listed, "submodules": [{"path": "tools/thing", "layer": listed[4]}]}
+    manifest = {"layers": listed, "submodules": [{"path": "tools/thing"}]}
     portable_code_entry.check_layers(staged, manifest)                      # the matching manifest passes
     for bad, msg in [({**manifest, "layers": listed[:4]}, "differ from layers.txt"),
-                     ({**manifest, "submodules": []}, "submodules differ"),
+                     ({**manifest, "layers": listed[:3] + ["sub-tools--thing-" + "5" * 64]}, "differ from layers.txt"),
                      ({**manifest, "layers": listed[:1] * 2 + listed[2:]}, "differ from layers.txt")]:
         with pytest.raises(ValueError, match=msg):
             portable_code_entry.check_layers(staged, bad)

@@ -16,6 +16,7 @@ import sys
 import tarfile
 import tempfile
 
+import mjs_priority
 import portable
 import portable_permuter_entry as entry
 import host as mjs_host
@@ -122,8 +123,13 @@ def build(root, directory, stages, spec, target_source, prelude):
     # PRELUDE's sole include is project-authored macro source, never game asm.
     files['package/target.s'] = ((prelude + target_source).encode(), 0o644)
     files['package/compile.sh'] = (compiler_script(stages), 0o755)
+    # The prepared folder's pass weights (tools/permute.py weight_overrides: type-rewriting passes off by default).
+    import toml
+    weights = toml.loads((directory / 'settings.toml').read_text()).get('weight_overrides', {}) if (directory / 'settings.toml').is_file() else {}
+    overrides = ''.join(f'{name} = {weights[name]}\n' for name in sorted(weights))
     files['package/settings.toml'] = ((f'func_name = "{spec["func"]}"\ncompiler_type = "gcc"\n'
-                                     'objdump_command = "bin/objdump -drz -m mips:3000"\n').encode(), 0o644)
+                                     'objdump_command = "bin/objdump -drz -m mips:3000"\n'
+                                     '\n[weight_overrides]\n' + overrides).encode(), 0o644)
     for name in ('macro.inc', 'gte_macros.inc'):
         files['include/' + name] = (regular(root / 'include' / name), 0o644)
     compilers = re.findall(r'bin/gcc-[A-Za-z0-9_.-]+/cc1', ' '.join(stages[1]))
@@ -232,9 +238,13 @@ def submit(root, prepared, spec):
     staged = Path(tempfile.mkdtemp(prefix='permuter-' + digest + '-', dir=cache))
     for name in ('source.tar', 'entry.sh', 'entry.py', 'manifest.json', 'SHA256SUMS'):
         shutil.copyfile(prepared / name, staged / name)
-    options = portable.options(['-d', '-c', str(spec['cores']), '-m', spec['search_mem'], '-t', str(spec['seconds'] + 120),
+    options = portable.options(['-d', '--priority', str(mjs_priority.DEFAULT),     # MML's default (m7-mjsdefprio1)
+                                '-c', str(spec['cores']), '-m', spec['search_mem'], '-t', str(spec['seconds'] + entry.JOB_SLACK),
                                 '-n', 'mml-permute-portable', '--key', f'mml-pm-{spec["rev"]}-{spec["token"]}-search'])
-    reply = subprocess.run(['mjs', 'run', '--portable', *options, '--input', str(staged), *layer, '--',
+    from run import image_tag  # target.o comes from expected
+    # m7-toollayers1: the tools-permuter layer is its own --input (MJS sends a name it already holds no more)
+    reply = subprocess.run(['mjs', 'run', '--portable', "--game-data", "--image", image_tag(), *options, '--input', str(staged),
+                            *layer, '--',
                             'sh', staged.name + '/entry.sh', staged.name, digest, 'permuter'],
                            text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, timeout=300)
     print(reply.stdout, end='', flush=True)

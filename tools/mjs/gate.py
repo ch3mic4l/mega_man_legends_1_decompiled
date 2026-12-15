@@ -4,7 +4,7 @@
     .venv/bin/python tools/mjs/gate.py --task ID --kind commit|tip|final [--base BASE] [--rev REV] [--also CMD]... [--dry-run]
 
 One command instead of a hand-built `tools/mjs/run.py` line (1,845 of those in a week, 109 jobs dead within 60 s from broken
-commands). It submits the committed REV (default HEAD) through `tools/mjs/run.py REV --home-only -d` with honest sizes, a
+commands). It submits the committed REV (default HEAD) through `tools/mjs/run.py REV --game-data -d` with honest sizes, a
 `--key` that names task, kind, revision and a digest of the job script (the same plan at the same revision is the same job; a
 changed BASE, `--also` or other-tip list is a new key, since MJS refuses one key with another command: `KeyConflict`;
 m7-slmjs1fix1), and one bash script that runs
@@ -32,7 +32,7 @@ digest: tools/mjs/codesnap.py) runs as two jobs. The CODE half (`run.py --code-p
 job whose staged inputs are a git bundle of REV and the compared tips, the submodule archives, a native tool closure and the
 verified snapshot, tools/mjs/portable_code.py; no /mjs path and no image, so MJS may place it on the farm) builds the code graph and runs the checks that read only code: `make pc-check`, `git diff --check`,
 claimslint, branchclash and the pytest files `config/gate_pytest.tsv` classes `farm`. The HOME half
-(`--home-only`) keeps everything that reads disc data, LOGO or is not classified: `make check` whole (byte-identical rebuild
+(`--game-data`) keeps everything that reads disc data, LOGO or is not classified: `make check` whole (byte-identical rebuild
 incl. the archives, disc verify, -G tripwire, absrefs census), `make hygiene` in a tip gate (code-only since m7-homeshrink1, but
 its lint_accepted.py load needs the reviewer verdict files, published only to image jobs), the other pytest files, `make mergetests-range`, every `--also`
 command and, for `final`, only pc-san-test's disc part (`make pc-san` + `tools/mjs/sanparts.py disc`). A FINAL gate's third
@@ -50,6 +50,8 @@ kind, revision, plan id and each half's key, filled with each job ID as it is su
 prints the plan's `gate: plan ...` line first. `gate.py --verdict PLAN` is PASS only when every half of that plan finished with
 its own job, key, plan line and all its checks passed; a missing or repeated half, another revision or plan, or a partial
 submission is FAIL or no verdict.
+`--verdict PLAN` then records each finished half's sections as the task's checksummary records (checksummary.record_gate,
+m7-gaterecords1; `--no-record` skips it).
 
 Prints the MJS job id (`gate: job ID`), the waiter line and the `tools/checksummary.py record` lines to paste once the job is
 finished. Exit 0 on a submit, 2 on a usage error or a failed submit (the plan then stays incomplete).
@@ -70,7 +72,6 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "mjs"))
-import farmfirst  # noqa: E402  (tools/mjs, after the path above)
 
 # honest -t per kind (jobs are killed at -t; MJS starts a -c <= 4 job with -t <= 15m ahead of same-priority jobs): a commit gate
 # ran 147-155 s (MJS 261209-094132-e8ff3f, 261209-095008-1fd4e4), a tip gate's home half 923-1,044 s (261209-095053-ce6a36,
@@ -121,6 +122,10 @@ def other_tips(current):
         if sha:
             out.append((n, sha))
     return out
+
+
+# an `--also` command that runs tools/namepreflight.py itself (main() refuses it: namepreflight_job.py is its MJS route)
+NAMEPREFLIGHT = re.compile(r"(?:^|[\s/;&|(])namepreflight\.py(?=[\s;&|)]|$)")
 
 
 def pair(also):
@@ -350,11 +355,12 @@ def expected_first(checks):
     return list(rest) if place is None else [*rest[:place], step, *rest[place:]]
 
 
-def run_argv(kind, task, sha, body, half=None, priority=None, refs=()):
+def run_argv(kind, task, sha, body, half=None, priority=None, refs=(), rerun=False):
     """run.py's argv for one job. HALF None: the single home job (today's key); "home"/"code"/"suite": one half of a routed
     gate. The code half is a real --portable job (m7-gatefarm2: `run.py --code-portable`, tools/mjs/portable_code.py) whose
     bundle also holds REFS (the other tips branchclash compares; BASE is an ancestor of SHA); the suite half (final only,
-    m7-homeshrink1) an image job on the code-only snapshot (`run.py --code-only`, as tip_test's code half)."""
+    m7-homeshrink1) an image job on the code-only snapshot (`run.py --code-only`, as tip_test's code half). RERUN adds MJS F75's
+    --rerun-failed (m7-rerunfail1): the key stays the same; a half whose newest job under it failed is queued again."""
     if half == "code":
         c, m, t = CODE_SIZES[kind]
     elif half == "suite":
@@ -365,17 +371,10 @@ def run_argv(kind, task, sha, body, half=None, priority=None, refs=()):
         c, m, t = SIZES[kind]
     name = f"mml-{task}-gate-{kind}" + (f"-{half}" if half else "")
     route = ["--code-portable", *(a for r in refs for a in ("--code-ref", r))] if half == "code" else \
-        ["--code-only"] if half == "suite" else ["--home-only"]
-    extra = ["--priority", str(priority)] if priority is not None else []
-    if half != "code" and not farmfirst.classify(["bash", "-c", body], ROOT)[0]:
-        # m7-mjsfarmfirst1: a home half without a disc check (a commit gate's `--also` commands) passes run.py's farm-first
-        # guard by this stated reason: nothing unclassified leaves home ("Gate routing"); follow-up in docs/mjs.md
-        extra += ["--home-reason", HOME_HALF_REASON]
+        ["--code-only"] if half == "suite" else ["--game-data"]
+    extra = (["--priority", str(priority)] if priority is not None else []) + (["--rerun-failed"] if rerun else [])
     return [PY, "tools/mjs/run.py", sha, *route, "-d", "-c", c, "-m", m, "-t", t, *extra, "-n", name,
             "--key", f"{name}-{sha[:12]}-{plan_digest(body)}", "--", "bash", "-c", body]
-
-
-HOME_HALF_REASON = "gate.py home half: --also checks stay home unclassified (docs/mjs.md Gate routing)"
 
 
 # GATECODE-Q1 (b), user 2026-12-09: a commit gate takes the code-only route. Its checks are the parts of `make check` that read only
@@ -570,7 +569,7 @@ def home_commit_gate(argv):
     if not isinstance(argv, list) or len(argv) != 5 or not all(isinstance(a, str) for a in argv):
         return None
     sha, body = argv[1], argv[4]
-    if argv[0] != "/opt/mml/entry.sh" or argv[2:4] != ["bash", "-c"] or not re.fullmatch(r"[0-9a-f]{40}", sha):
+    if argv[0] not in ("/opt/mml/entry.sh", "./game/entry.sh") or argv[2:4] != ["bash", "-c"] or not re.fullmatch(r"[0-9a-f]{40}", sha):
         return None
     lines = body.split("\n")
     m = None
@@ -672,7 +671,7 @@ def plan(kind, checks, sha, route="auto", resolve=None, farm=None, paths=None, h
     return halves, f"gate: route: {'split' if home else 'code'} (code half on the {found[2]} snapshot {found[0]})"
 
 
-def build_plan(task, kind, sha, halves, why, priority=None, refs=()):
+def build_plan(task, kind, sha, halves, why, priority=None, refs=(), rerun=False):
     """(plan record, [(half, checks, run.py argv)]): every half's script carries the plan's header line; the plan names each
     half's key. A one-job home gate is the explicit half `single`."""
     import gateplan
@@ -681,24 +680,55 @@ def build_plan(task, kind, sha, halves, why, priority=None, refs=()):
     out = []
     for h, part in named:
         body = script(part, gateplan.header(pid, task, kind, sha, h))
-        argv = run_argv(kind, task, sha, body, None if h == "single" else h, priority, refs if h == "code" else ())
+        argv = run_argv(kind, task, sha, body, None if h == "single" else h, priority, refs if h == "code" else (), rerun)
         out.append((h, part, argv))
     rec = gateplan.new(task, kind, sha, why, [(h, argv[argv.index("--key") + 1], [n for n, _c in part], False)
                                               for h, part, argv in out], pid)
     return rec, out
 
 
-def verdict(path, fetch=None):
-    """`--verdict PLAN`: the combined verdict over exactly the plan's halves (gateplan.evaluate); exit 0 PASS, 1 FAIL, 2 none."""
+def verdict(path, fetch=None, tree=None, record=True):
+    """`--verdict PLAN`: the combined verdict over exactly the plan's halves (gateplan.evaluate); exit 0 PASS, 1 FAIL, 2 none.
+    RECORD (m7-gaterecords1, retro 2026-12-13 #2): then retain each finished half's sections as the task's checksummary
+    records in TREE (record_sections), so a report's PASS claims meet the job's own per-section result; only with a TREE
+    (main() passes ROOT), so a caller that only wants the verdict writes nothing."""
     import gateplan
     try:
         rec = gateplan.load(path)
     except (OSError, ValueError) as e:
         print(f"gate: --verdict {path}: {e}; give the plan file gate.py printed (`gate: plan PATH`)", file=sys.stderr)
         return 2
-    rc, lines = gateplan.evaluate(rec, fetch or gateplan.mjs_fetch)
+    seen = {}
+    def cached(job):
+        if job not in seen:
+            seen[job] = (fetch or gateplan.mjs_fetch)(job)
+        return seen[job]
+    rc, lines = gateplan.evaluate(rec, cached)
     print("\n".join(lines))
+    if record and tree is not None:
+        record_sections(rec, cached, tree)
     return rc
+
+
+def record_sections(rec, fetch, tree="."):
+    """m7-gaterecords1: for each MJS half of plan REC whose job finished, write `tools/checksummary.py record` for every check
+    the half ran (checksummary.record_gate: a section of a job that did not pass with no result of its own is recorded failed
+    closed; newer retained evidence is kept; a log without the half's exact plan line records nothing: m7-gaterecords1fix1).
+    One `gate: recorded ...` / `gate: not recorded ...` line per check."""
+    import checksummary
+    import gateplan
+    for h in rec.get("halves") or []:
+        if h.get("host") or not h.get("job"):
+            continue
+        job, log = fetch(h["job"])
+        if not isinstance(job, dict) or job.get("id") != h["job"] or job.get("key") != h.get("key"):
+            print(f"gate: not recorded: {h.get('half')} half {h['job']}: no MJS record with the plan's key")
+            continue
+        want = gateplan.header(rec["plan"], rec["task"], rec["kind"], rec["rev"], h["half"])
+        for check, rc, text in checksummary.record_gate(tree, rec["task"], job, log or "", rec["rev"], h.get("checks") or [],
+                                                        header=want):
+            word = "recorded" if rc is not None else "not recorded"
+            print(f"gate: {word}: {check} ({h.get('half')} half {h['job']}): {text.splitlines()[-1] if text else ''}")
 
 
 def publish_tips(tips):
@@ -805,6 +835,7 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--verdict", metavar="PLAN", help="print the combined verdict of the plan file a submit printed (`gate: plan PATH`) "
                     "and exit (0 PASS, 1 FAIL, 2 no verdict)")
+    ap.add_argument("--no-record", action="store_true", help="with --verdict: do not write the per-section checksummary records")
     ap.add_argument('--finish', metavar='PLAN', help='wait for saved preparation and submit missing children; completed plans are no-ops')
     ap.add_argument('--no-wait', action='store_true', help='submit prep without waiting and print a resumable --finish waiter')
     ap.add_argument("--task", help="the queue task id (mml-m7-NAME-rN)")
@@ -816,9 +847,12 @@ def main(argv=None):
     ap.add_argument("--rev", default="HEAD", help="the committed revision to check (default HEAD)")
     ap.add_argument("--also", action="append", default=[], metavar="CMD", help="a brief's own extra check (repeatable)")
     ap.add_argument("--dry-run", action="store_true", help="print the command and the job script; submit nothing")
+    ap.add_argument("--rerun-failed", action="store_true",
+                    help="resubmit the same plan with MJS F75 --rerun-failed: a half whose keyed job ended failed, cancelled or "
+                    "lost is queued again (the plan names the new job); a done, queued or running one keeps its job")
     a = ap.parse_args(argv)
     if a.verdict:
-        return verdict(a.verdict)
+        return verdict(a.verdict, tree=ROOT, record=not a.no_record)
     if a.finish:
         try:
             return submit_saved(a.finish)
@@ -828,6 +862,14 @@ def main(argv=None):
     if not a.task or not a.kind:
         ap.error("--task and --kind are required (or --verdict PLAN)")
     task = slug(a.task)
+    bad = [c for c in a.also if NAMEPREFLIGHT.search(c)]
+    if bad:
+        # m7-scratchwork1fix2: a gate job's clone holds only REV (no integration branch, no lane refs, no Servbot), so namepreflight
+        # there fails `mml1-1.0: not a commit` (MJS 261213-072523-a76b87); its MJS route is the pane-side client namepreflight_job.py
+        print(f"gate: --also {bad[0]!r}: namepreflight cannot run in a gate job (its clone has no integration branch, lane refs or "
+              "Servbot); run `.venv/bin/python tools/mjs/namepreflight_job.py BASE..TIP` from the pane instead (docs/mjs.md, "
+              "\"Name preflight in MJS\")", file=sys.stderr)
+        return 2
     if a.kind != "commit" and not a.base:
         ap.error(f"--kind {a.kind} needs --base")
     sha = git("rev-parse", "--verify", a.rev + "^{commit}")
@@ -851,7 +893,7 @@ def main(argv=None):
     halves, why = plan(a.kind, checks, sha, a.route)
     print(why)
     import gateplan
-    rec, argvs = build_plan(task, a.kind, sha, halves, why, a.priority, [s for _n, s in tips])
+    rec, argvs = build_plan(task, a.kind, sha, halves, why, a.priority, [s for _n, s in tips], a.rerun_failed)
     if a.dry_run:
         print(f"gate: dry run, nothing submitted (plan {rec['plan']})")
         for half, part, argv_run in argvs:
@@ -871,15 +913,28 @@ def main(argv=None):
             # The first submitter may still be writing the initial plan.
             show_resume(gateplan.load(path) if path.exists() else rec, path)
             return 0
+        rerun_from = None
         if path.exists():
             rec = gateplan.load(path)
+            if a.rerun_failed and any(h.get('job') for h in rec['halves']):
+                # m7-thinbundle1fix1: a saved plan is otherwise a no-op, so --rerun-failed resubmits each half under its own
+                # key (MJS F75: a failed, cancelled or lost job is queued again, a live or passed one comes back unchanged)
+                rerun_from = (path.read_bytes(), [h.get('job') for h in rec['halves']])
+                for h, (_half, _part, argv_run) in zip(rec['halves'], argvs):
+                    h['submit_argv'] = argv_run
+                    h.pop('job', None)
+                rec['complete'] = False
+                gateplan.save(rec, path)
         # Older partial plans have job IDs but lack the arguments needed to resume.
         if not rec['complete'] and any('submit_argv' not in h for h in rec['halves']):
             for h, (_half, _part, argv_run) in zip(rec['halves'], argvs):
                 h['submit_argv'] = argv_run
             gateplan.save(rec, path)
     print(f"gate: plan {path}")
-    return submit_saved(path, defer=a.no_wait, refresh_prep=True)
+    rc = submit_saved(path, defer=a.no_wait, refresh_prep=True)
+    if rerun_from and [h.get('job') for h in gateplan.load(path)['halves']] == rerun_from[1]:
+        path.write_bytes(rerun_from[0])                    # nothing was queued again: the plan stays byte-identical
+    return rc
 
 
 if __name__ == "__main__":

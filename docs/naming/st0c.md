@@ -497,3 +497,23 @@ spawn-record stride of the stage-start loop (records passed to `Scene_spawn_reco
 reread (codegen comment, protected) and its `StgPos` copy from tail +0xC (`StgSubTail.fC` is a `u32`; `rec->f354` is another base
 register); the `VECTOR` halfword reads of `Stg_player_in_front_box` (with its `D_800B51C4` line); the FAKEMATCH bodies (4, untouched)
 and the `StgSubBox` comment.
+
+### m7-subrec233 r1 (sub-record typing, second pass on `text.c`, from `Stg_hopper_bounce_drop`)
+
+No new type, field or name: the pass reuses shared views only.
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st0c StgRec +0x0A` | shared `StgRec.state` | field (u8, sb) | `Stg_near_mode1_wait`, `Stg_near_mode2_wait` and `Stg_wander_wait` set the state byte through the record (as st11 m7-subrec130); the +0x350 countdowns stay raw (lhu vs `s16 f350`). |
+| `st0c StgRec +0x35C` | shared `StgTail348.hit_flags` (u32, `include/ovl/stgrec.h`, unchanged) | field (u32, lw) | `Stg_actor_shadow_take_hit` reads the hit word twice from the record (`((StgTail348 *)((u8 *)rec + 0x348))->hit_flags`) through the word member the shared tail view now has; the same member `Stg_hopper_*` in st10/st11 use. Bytes identical. |
+
+Kept raw and tagged: the third hit-word read through `t + 0x14` in `Stg_actor_shadow_take_hit` (`t` is `StgDamageTail *`, size `0x24` < `sizeof(StgTail348)` `0x3C`, so casting `t` to `StgTail348 *` fails `extentlint [3d]`); the base casts of the 0x348 tail to its shared views; the `D_80098844` descriptor byte +0x19; the
+`func_80031F84` tail +0x1C extents; `Stg_near_mode2_walk`'s protected +0x1A reread and its tail +0xC `StgPos` copy; the
+`D_800B51C4` lines (19, untouched); the FAKEMATCH bodies.
+
+## Route event survey (m7-routesub1)
+
+In `text_80109B1C.c`, `Stg_route_point_event` uses `St0cRouteView.route`.
+The event and `Stg_route_curve_to_point` both write the distance words
+at route +0x10 and +0x14. Neither reads them. Only the event reads the
++0x21 countdown (`lb`) and +0x23 cue flag (`lbu`). Keep these sites tagged.

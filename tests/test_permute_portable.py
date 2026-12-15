@@ -190,7 +190,7 @@ def test_portable_submit_is_plain_bounded_and_retains_input(tmp_path, monkeypatc
     job, name = pp.submit(tmp_path, staged, request())
     args, = calls
     assert job == '261202-145000-abcdef' and '--portable' in args and '--when' not in args
-    assert '--image' not in args and '--home-only' not in args
+    assert '--image' in args and '--game-data' in args
     assert [args[args.index(flag) + 1] for flag in ('-c', '-m', '-t')] == ['2', '1G', '121']
     inputs = Path(args[args.index('--input') + 1])
     assert inputs.name == name and inputs.is_dir()
@@ -276,13 +276,13 @@ def test_caller_always_uses_mjs_preparation_and_nonportable_stays_explicit(tmp_p
         spec = json.loads((path / 'request.json').read_text())
         assert spec['portable'] is portable_expected
         assert 'tools/mjs/run.py' in submitted[-1][1]
-        assert '--home-only' in submitted[-1]
+        assert '--game-data' in submitted[-1]
     assert len(submitted) == 2
 
 
 @pytest.mark.parametrize('snapshot,logo,flag', [('revision', False, '--code-only'),
-    ('split', False, '--code-only'), (None, False, '--home-only'),
-    ('revision', True, '--home-only'), ('split', True, '--home-only')])
+    ('split', False, '--code-only'), (None, False, '--game-data'),
+    ('revision', True, '--game-data'), ('split', True, '--game-data')])
 def test_snapshot_preparation_uses_code_only_without_home_flag(tmp_path, monkeypatch, snapshot, logo, flag):
     monkeypatch.setattr(pf, 'MJS_RUNS', tmp_path / 'runs')
     monkeypatch.setattr(pf.mjs_suite, 'committed', lambda root: 'a' * 40)
@@ -300,7 +300,8 @@ def test_snapshot_preparation_uses_code_only_without_home_flag(tmp_path, monkeyp
     assert pf.main(['Invented', '--detach'], root=tmp_path) == 0
     args, = calls
     assert flag in args
-    assert ('--home-only' in args) != ('--code-only' in args)
+    assert '--home-only' not in args
+    assert ('--game-data' in args) != ('--code-only' in args)
     assert not any('/disks' in a or '/..' in a or '/{bin,' in a for a in args)
 
 
@@ -342,7 +343,7 @@ def test_ready_caller_submits_preparation_without_reading_or_building_game_input
         args += ['--seed', str(seed)]
     assert pf.main(args, root=tmp_path) == 0
     args, = submissions
-    assert '--mjs-worker' in args and '--home-only' in args
+    assert '--mjs-worker' in args and '--game-data' in args
     run = Path(args[-1])
     spec = json.loads((run / 'request.json').read_text())
     assert spec['portable'] is True
@@ -395,7 +396,7 @@ def test_code_only_refreshes_expected_and_linked_targets_before_import(tmp_path,
         assert kwargs == dict(cwd=tmp_path, check=True)
         events.append('ninja')
     monkeypatch.setattr(pf.subprocess, 'run', ninja)
-    def prepare(*args):
+    def prepare(*args, **kw):
         assert events == ['missing', 'ninja']
         events.append('import')
         return unit, tmp_path/'package'
@@ -418,7 +419,7 @@ def test_seed_is_compiled_before_linked_score_and_portable_fingerprint(tmp_path,
     (pkg / 'base.o').write_bytes(b'stale imported object')
     unit = dict(name='main/invented')
     monkeypatch.setattr(pf.pm, 'build_missing', lambda *a: None)
-    monkeypatch.setattr(pf.pm, 'prepare', lambda *a: (unit, pkg))
+    monkeypatch.setattr(pf.pm, 'prepare', lambda *a, **kw: (unit, pkg))
     def compile_seed(args, **kw):
         assert args == ['bash', str(pkg/'compile.sh'), str(pkg/'base.c'), '-o', str(pkg/'base.o')]
         assert not (pkg/'base.o').exists()
@@ -546,3 +547,133 @@ def test_worker_refuses_a_missing_or_mismatched_layer(tmp_path, monkeypatch, how
     # the collector (no layer in the finished job's folder) still verifies the submission's own part
     if how == 'missing':
         assert worker.verify(job / 'input', digest)[0]['layer']['name'] == name
+# --- m7-scratchwork1: the search works in MJS's scratch folder; the job folder keeps the marker and result/ only -------------------
+def fake_search(seen):
+    def search(root, spec, env, started=None):
+        seen.append(root)
+        out = root / 'package/output-3-1'
+        out.mkdir(parents=True)
+        for name, text in [('source.c', 'invented improvement'), ('score.txt', '3'), ('diff.txt', 'invented diff')]:
+            (out / name).write_text(text)
+        (root / 'package/scratch-only.bin').write_bytes(b'invented intermediate')
+        return 123
+    return search
+
+
+@pytest.mark.parametrize('mode', ['scratch', 'none', 'inside', 'relative'])
+def test_portable_worker_searches_in_scratch_and_leaves_only_results(tmp_path, monkeypatch, capsys, mode):
+    job = tmp_path / 'job'
+    digest = stage(job / 'input')
+    scratch = tmp_path / 'scratch'
+    scratch.mkdir()
+    (job / 'inner').mkdir()
+    if mode == 'none':
+        monkeypatch.delenv('MJS_SCRATCH', raising=False)
+    else:
+        monkeypatch.setenv('MJS_SCRATCH', {'scratch': str(scratch), 'inside': str(job / 'inner'), 'relative': 'inner'}[mode])
+    monkeypatch.chdir(job)
+    seen = []
+    monkeypatch.setattr(worker, 'search', fake_search(seen))
+    assert worker.main(['input', digest, 'permuter']) == 0
+    err = capsys.readouterr().err
+    out = job / 'permuter-work'
+    if mode == 'scratch':
+        # before the fix the search ran in job/permuter-work (package, tools, home, tmp: all copied back by MJS)
+        assert seen == [scratch.resolve() / 'permuter-work'] and err == ''
+        assert sorted(p.name for p in out.iterdir()) == ['.bundle', 'result']
+    else:
+        assert seen == [out] and 'work tree in the job folder' in err
+    # what permute_farm.py --collect reads (work/permuter-work/result): the package files, the outputs, result.json, job.txt
+    result = out / 'result'
+    assert sorted(str(p.relative_to(result)) for p in result.rglob('*') if p.is_file()) == sorted(
+        [n for n in worker.PACKAGE if n != 'target.s'] + ['output-3-1/source.c', 'output-3-1/score.txt',
+                                                          'output-3-1/diff.txt', 'result.json', 'job.txt'])
+    assert json.loads((result / 'result.json').read_text())['peak_group_rss_bytes'] == 123
+    # a rerun of the same job reuses the result in the job folder without searching again
+    monkeypatch.setattr(worker, 'search', lambda *a: pytest.fail('repeated a finished search'))
+    assert worker.main(['input', digest, 'permuter']) == 0
+    assert 'reuse completed' in capsys.readouterr().out
+
+
+def test_portable_worker_rerun_clears_an_earlier_scratch_tree(tmp_path, monkeypatch):
+    job = tmp_path / 'job'
+    digest = stage(job / 'input')
+    scratch = tmp_path / 'scratch'
+    (scratch / 'permuter-work/stale').mkdir(parents=True)
+    monkeypatch.setenv('MJS_SCRATCH', str(scratch))
+    monkeypatch.chdir(job)
+    monkeypatch.setattr(worker, 'search', fake_search([]))
+    assert worker.main(['input', digest, 'permuter']) == 0
+    assert not (scratch / 'permuter-work/stale').exists()
+
+
+def test_search_stops_inside_the_job_timeout_counted_from_worker_start():
+    """m7-permtune1: three 25-minute searches ran into the 1620 s job timeout (exit 124) and lost every output, because
+    start-up came on top of --time. The search ends STOP_RESERVE seconds before the timeout at the latest."""
+    seconds = 1500
+    timeout = seconds + worker.JOB_SLACK
+    # quick start-up: the full --time
+    assert worker.search_deadline(0, 10, seconds) == 10 + seconds
+    # slow start-up (base compile on a loaded node): cut so the stop and copy still fit
+    end = worker.search_deadline(0, 200, seconds)
+    assert end < 200 + seconds and timeout - end == worker.STOP_RESERVE
+    # the stop waits up to 20 s for SIGINT; copying the outputs is fast: the reserve covers both with room
+    assert worker.STOP_RESERVE >= 20 + 30 and worker.JOB_SLACK > worker.STOP_RESERVE
+
+
+def test_search_sigints_at_the_capped_deadline_and_keeps_outputs(tmp_path, monkeypatch):
+    spec = request()
+    spec['seconds'] = 1500
+    clock = {'now': 0.0}
+    monkeypatch.setattr(worker.time, 'monotonic', lambda: clock['now'])
+    monkeypatch.setattr(worker.time, 'sleep', lambda s: clock.__setitem__('now', clock['now'] + 10))
+    monkeypatch.setattr(worker, 'fingerprint', lambda *a: spec['base_fingerprint'])
+
+    def run(*a, **kw):
+        clock['now'] = 300.0                     # start-up and the base compile took 300 s of the job's 1620
+        return subprocess.CompletedProcess(a, 0, '[Invented] base score = 7\n', '')
+    monkeypatch.setattr(worker.subprocess, 'run', run)
+    monkeypatch.setattr(worker, 'group_rss', lambda pgid: 0)
+    events = []
+
+    class Proc:
+        pid = 4242
+        def __init__(self, argv, **kw):
+            events.append(('guard', int(argv[3])))
+        def poll(self):
+            return -2 if events[-1][0] == 'sigint' else None
+        def send_signal(self, sig):
+            events.append(('sigint', clock['now']))
+        def wait(self, timeout=None):
+            return -2
+    monkeypatch.setattr(worker.subprocess, 'Popen', Proc)
+    worker.search(tmp_path, spec, {}, started=0.0)
+    deadline = 1500 + worker.JOB_SLACK - worker.STOP_RESERVE
+    assert events[0] == ('guard', int(deadline - 300) + 5)
+    assert events[1][0] == 'sigint' and deadline <= events[1][1] < deadline + 10
+    assert events[1][1] + 20 < 1500 + worker.JOB_SLACK
+
+
+def test_fingerprint_ignores_line_marker_labels_but_not_code_or_relocations(tmp_path):
+    """m7-permtune1: base.o and the permuter's debug_compiled_object.o carry the same code under differently numbered
+    line-marker labels (LM<n>); the fingerprint must match them and still tell a changed word or relocation apart.
+    Synthetic assembly only (no game instructions)."""
+    import shutil
+    if not (shutil.which('mipsel-linux-gnu-as') and shutil.which('mipsel-linux-gnu-objdump')):
+        pytest.skip('MIPS binutils missing')
+
+    def obj(name, body):
+        src = tmp_path / (name + '.s')
+        src.write_text('.set noreorder\n.text\n.globl Invented\nInvented:\n' + body)
+        out = tmp_path / (name + '.o')
+        subprocess.run(['mipsel-linux-gnu-as', '-march=r3000', '-o', str(out), str(src)], check=True)
+        return worker.fingerprint('mipsel-linux-gnu-objdump', out)
+
+    code = ('{a}:\n lbu $2,15($17)\n{b}:\n bne $3,$2,{c}\n nop\n jal Other\n nop\n'
+            '{c}:\n addiu $5,$16,13\n jr $31\n nop\n')
+    base = obj('base', code.format(a='LM50', b='LM51', c='LM52'))
+    assert obj('renumbered', code.format(a='LM51', b='LM52', c='LM53')) == base
+    assert obj('extra_label', 'LM9:\n' + code.format(a='LM50', b='LM51', c='LM52')) == base
+    assert obj('other_word', code.format(a='LM50', b='LM51', c='LM52').replace('15($17)', '14($17)')) != base
+    assert obj('other_reloc', code.format(a='LM50', b='LM51', c='LM52').replace('jal Other', 'jal Another')) != base
+    assert obj('other_target', code.format(a='LM50', b='LM51', c='LM52').replace('bne $3,$2,LM52', 'bne $3,$2,LM50')) != base

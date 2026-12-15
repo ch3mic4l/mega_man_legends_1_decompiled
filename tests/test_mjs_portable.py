@@ -156,13 +156,15 @@ def test_portable_when_is_always_refused(value):
 
 
 def test_dry_run_has_no_publication_or_staging(monkeypatch, capsys):
+    monkeypatch.setattr(runner, 'game_paths', lambda sha: ['synthetic'])
+    monkeypatch.setattr(runner, 'game_scripts', lambda sha: pytest.fail('dry run staged scripts'))
     monkeypatch.setattr(runner, 'git', lambda *a: 'a' * 40)
     monkeypatch.setattr(portable, 'bundle', lambda *a: pytest.fail('dry run staged input'))
     monkeypatch.setattr(runner, 'publish', lambda *a: pytest.fail('dry run published input'))
     assert runner.main(['HEAD', '--dry-run', '--kind', 'pc-gte-unit', *OPTIONS, '--', *portable.GTE_COMMAND]) == 0
     assert 'source-only' in capsys.readouterr().out
     assert runner.main(['HEAD', '--dry-run', '--', 'make', 'pc-check']) == 0
-    assert 'NONPORTABLE' in capsys.readouterr().out
+    assert 'game-data=yes' in capsys.readouterr().out
 
 
 def test_suite_only_opts_proven_kind_into_portable(monkeypatch):
@@ -252,22 +254,24 @@ exec /bin/sleep 10
     monkeypatch.setattr(runner.codesnap, 'resolve', lambda *a: (tmp_path, 'b' * 64, 'split'))
     pc = runner.portable_code
     # prepprune1 (runprune.reserve/lock): a well-formed prep key and a private prep root, never /mjs/runs/mml-codeprep.
-    monkeypatch.setattr(pc, 'prep_key', lambda *a: 'mml-codeprep-' + 'a' * 12 + '-' + 'b' * 20)
+    # lane6's keyword arguments (rerun, base, known, base_rev; m7-rerunfail1, m7-thinbundle1fix1): stubs take any keywords
+    monkeypatch.setattr(pc, 'prep_key', lambda *a, **kw: 'mml-codeprep-' + 'a' * 12 + '-' + 'b' * 20)
     monkeypatch.setattr(pc, 'prep_base', lambda: tmp_path / 'codeprep')
     monkeypatch.setattr(runner, 'image_tag', lambda: 'fake')
     layer = tmp_path / ('tools-python-' + 'c' * 64)      # a well-formed layer folder name (argv_slot's layer_set checks it)
     layer.mkdir()
-    monkeypatch.setattr(pc, 'collect', lambda *a: (tmp_path, 'digest', [layer], dict(staged_size=1, layers_size=1)))
-    monkeypatch.setattr(pc, 'job_argv', lambda *a: ['true'])
+    monkeypatch.setattr(pc, 'collect', lambda *a, **kw: (tmp_path, 'digest', [layer],
+                                                          dict(staged_size=1, layers_size=1, layers=[])))
+    monkeypatch.setattr(pc, 'job_argv', lambda *a, **kw: ['true'])
     if mode == 'prep':
         monkeypatch.setattr(runner, 'publish_all', lambda *a, **kw: None)
         monkeypatch.setattr(runner, 'submodules', lambda *a: [])
         monkeypatch.setattr(subprocess, 'check_output', lambda *a, **kw: (ROOT / 'requirements.txt').read_bytes())
         monkeypatch.setattr(pc, 'out_dir', lambda key: tmp_path)
-        monkeypatch.setattr(pc, 'prep_command', lambda *a: ['true'])
-        monkeypatch.setattr(runner.code_entry, 'bootstrap', lambda *a: ['true'])
+        monkeypatch.setattr(pc, 'prep_command', lambda *a, **kw: ['true'])
+        monkeypatch.setattr(runner.code_entry, 'bootstrap', lambda *a, **kw: ['true'])
     else:
-        monkeypatch.setattr(runner, 'prep_submit', lambda *a: 'prep')
+        monkeypatch.setattr(runner, 'prep_submit', lambda *a, **kw: 'prep')
     recorded = []
     monkeypatch.setattr(runner, 'record_submission', lambda job, *a: recorded.append(job))
     if mode == 'source':

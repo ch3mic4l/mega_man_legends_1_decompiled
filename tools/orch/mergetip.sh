@@ -13,7 +13,9 @@ LANE=$1; SHA=$2; MSG=$3
 # the gate lock (m7-gatelock1, 2026-11-17): held shared on fd 9 for the whole merge (a gate holds it exclusively and refuses to start
 # under it); while a gate runs here, refuse with exit 3 and touch nothing (no merge, no log line).
 GK=$PWD/.team/orch/gate.lock
-if [ -e "$GK" ]; then exec 9<"$GK"; else mkdir -p .team/orch && exec 9>>"$GK"; fi
+# Some private runners require read access for a shared flock, even on first creation.
+# <> creates without truncating a gate's record if it wins the race.
+if [ -e "$GK" ]; then exec 9<"$GK"; else mkdir -p .team/orch && exec 9<>"$GK"; fi
 flock -n -s 9 || { echo "mergetip.sh: gate $(awk '{print $1; exit}' "$GK") is running (.team/orch/gate.lock); not merging $LANE $SHA"; exit 3; }
 # one mergetip at a time, and never on an open merge (m7-mergeguard1, 2026-11-27: a hand merge's checks ran on automerge's merge tree):
 # .team/orch/mergetip.lock held exclusively on fd 8 for the whole run (gate.lock is shared, so it cannot tell two mergetips apart); a

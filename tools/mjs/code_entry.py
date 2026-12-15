@@ -84,11 +84,19 @@ def main(argv):
     run(['git', 'checkout', '--detach', rev], root)
     submodules(root)
     (root / '.venv').symlink_to('/opt/venv')
-    (root / 'bin').symlink_to('/mjs/data/mml/bin')
+    sys.path.insert(0, str(root / 'tools/mjs'))
+    tools = Path('/mjs/data/mml/bin')
+    if 'MML_TOOLS_BIN' in os.environ:
+        import game_data
+        name = os.environ['MML_TOOLS_BIN']
+        if not re.fullmatch('tools-bin-[0-9a-f]{64}', name):
+            raise ValueError('invalid compiler folder')
+        tools = Path(os.environ['MJS_INPUTS']) / name
+        game_data.verify(tools, name)
+    (root / 'bin').symlink_to(tools)
     # These two verified tool links are not source changes. There is no disks link.
     with (root / '.git/info/exclude').open('a') as exclude:
         exclude.write('\n/.venv\n/bin\n')
-    sys.path.insert(0, str(root / 'tools/mjs'))
     import codesnap
     codesnap.install(folder, root, rev, digest, split=split)
     run(['bash', 'tools/maspsx-patch.sh', 'apply'], root)

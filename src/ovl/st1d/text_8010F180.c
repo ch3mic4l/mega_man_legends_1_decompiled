@@ -480,9 +480,9 @@ void Stg_enemy_shot_init(StgRec *rec) {
     rec->f78 = 0;
     rec->f00 |= 0x22;
     /* the upper halves of the fix words 0x1C/0x20/0x24, read after the flag store (matching order) */
-    x = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
-    y = *(u16 *)((u8 *)rec + 0x22); /* PS1-layout */
-    z = *(u16 *)((u8 *)rec + 0x26); /* PS1-layout */
+    x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout */
+    y = ((StgRecPosHalves *)rec)->f20_hi; /* PS1-layout */
+    z = ((StgRecPosHalves *)rec)->f24_hi; /* PS1-layout */
     rec->pos.x = x;
     ((StgTail90 *)rec)->f90 = x;
     rec->pos.y = y;

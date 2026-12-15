@@ -28,8 +28,8 @@ SPLIT = "split-" + "c" * 64
 FARM = {"tests/test_farm_a.py"}
 
 
-LAYER_NAMES = [f"tools-{n}-{c * 64}" for n, c in (("python", "1"), ("venv", "2"), ("binutils", "3"), ("psxcc", "4"))] \
-    + ["sub-tools--maspsx-" + "5" * 64]
+# the four tool layers (m7-toollayers1); the submodules travel in a code-subs-<sha> folder (m7-thinbundle1, m7-lane3land1)
+LAYER_NAMES = [f"tools-{n}-{c * 64}" for n, c in (("python", "1"), ("venv", "2"), ("binutils", "3"), ("psxcc", "4"))]
 
 
 def prepared(base, sha=R, refs=(), command=("bash", "-c", "ninja"), snap=SPLIT, digest="d" * 64):
@@ -52,7 +52,7 @@ def prepared(base, sha=R, refs=(), command=("bash", "-c", "ninja"), snap=SPLIT, 
         folders.append(out / name)
     rec = {"format": portable_code.PREP_FORMAT, "key": key, "rev": sha, "refs": portable_code.norm_refs(sha, refs),
            "command": list(command), "snapshot": snap, "staged": staged.name, "digest": stage_digest,
-           "layers": [{"name": n, "size": 10} for n in LAYER_NAMES], "layers_size": 50, "staged_size": 5}
+           "layers": [{"name": n, "size": 10} for n in LAYER_NAMES], "layers_size": 40, "staged_size": 5}
     (out / "record.json").write_text(json.dumps(rec))
     return key, staged, folders, rec
 
@@ -60,6 +60,7 @@ def prepared(base, sha=R, refs=(), command=("bash", "-c", "ninja"), snap=SPLIT, 
 def fake_host(tmp_path, monkeypatch, wait_rc=0, keys=None):
     """run.py's host side with MJS faked: `mjs run` returns one job per --key (as MJS does), `mjs wait` WAIT_RC. Staging,
     the closure and check_layout fail the test if the host calls them. Returns (calls, snapshot folder)."""
+    monkeypatch.setattr(runner.game_data, "STORE", tmp_path / "cold")
     snap = tmp_path / "snapshots" / SPLIT
     snap.mkdir(parents=True, exist_ok=True)
     monkeypatch.setenv("MML_CODEPREP_DIR", str(tmp_path / "prep-base"))
@@ -112,18 +113,24 @@ def test_code_half_argv_is_code_portable_for_tip_and_commit():
         assert "--code-only" not in argv and "--home-only" not in argv
         assert [argv[i + 1] for i, a in enumerate(argv) if a == "--code-ref"] == [t for _n, t in TIPS]
     home = gate.run_argv("tip", "m7-x-r1", R, "true", "home", None)
-    assert "--home-only" in home and "--code-portable" not in home and "--code-ref" not in home
+    assert "--game-data" in home and "--code-portable" not in home and "--code-ref" not in home
 
 
 def test_submission_is_portable_with_only_staged_inputs(tmp_path, monkeypatch):
+    monkeypatch.setattr(runner.game_data, "STORE", tmp_path)
+    monkeypatch.setattr(runner.game_data, "recipe", lambda sha: pytest.fail("unexpected index lookup"))
     args, staged, folders, snap, seen = submit(tmp_path, monkeypatch, refs=["1" * 40])
     set_id = portable_code.layers.layer_set(LAYER_NAMES)[1]
+    for image in (seen["prep"], args):
+        assert "--image" in image
+        assert not any("tools-bin-" in arg or "MML_TOOLS_BIN" in arg for arg in image)
     assert args[:3] == ["mjs", "run", "--portable"]
+    assert "--game-data" in args and "--image" in args
     sep = args.index("--")
     head, job = args[:sep], args[sep + 1:]
     inputs = [head[i + 1] for i, a in enumerate(head) if a == "--input"]
     assert inputs == [str(staged), *map(str, folders), str(snap)]          # m7-toollayers1: one --input per layer
-    for banned in ("--home-only", "--image", "-e", "--env", "--dir", "--host", "--when", "--post"):
+    for banned in ("--home-only", "-e", "--env", "--dir", "--host", "--when", "--post"):
         assert banned not in head
     # the job names only its own inputs, by base name: no /mjs path, no image entry, no absolute path at all
     assert job[:6] == ["sh", staged.name + "/entry.sh", staged.name, staged.name[5:], set_id, snap.name]
@@ -150,6 +157,9 @@ def test_portable_verdict_input(tmp_path, monkeypatch, capsys):
     calls, snap = fake_host(tmp_path, monkeypatch)
     monkeypatch.setattr(runner.verdicts, "REVIEW_DIR", review.parent, raising=False)
     key, _, _, _ = prepared(tmp_path / "prep-base", sha)
+    # The tiny verdict repo has no image recipe. Keep the tag used by prepared().
+    tag = runner.image_tag()
+    monkeypatch.setattr(runner, "image_tag", lambda: tag)
     monkeypatch.setattr(runner, "ROOT", repo)
     pending = dict(sha=sha, opts=[], command=["bash", "-c", "ninja"], refs=[], folder=str(snap),
                    kind="split", key=key, job="prep")
@@ -175,6 +185,92 @@ def test_portable_verdict_input(tmp_path, monkeypatch, capsys):
     obj.write_bytes(b"APPROVF")
     with pytest.raises(lint_accepted.LoadError, match="content does not match"):
         lint_accepted.published_verdict(str(review), "list", "one")
+
+
+# --- m7-scratchwork1fix1: the verdict manifest an input in the job folder, the checkout in $MJS_SCRATCH ---------------------------
+REAL_RUN = subprocess.run
+ENTRY_ENV = ("PATH", "HOME", "TMPDIR", "MML_TMPDIR", "XDG_CACHE_HOME", "GIT_EXEC_PATH", "GIT_CONFIG_NOSYSTEM", "GIT_TEMPLATE_DIR",
+             "MAKEFLAGS", "OMP_NUM_THREADS", "PYTHON_CPU_COUNT", "MML_SPLAT_JOBS", "MML_ARC_JOBS", "MML_CODE_ONLY",
+             "MML_PORTABLE_CODE", "MML_PORTABLE_JOB", "MML_VERDICTS")
+
+
+@pytest.mark.parametrize("scratch", [True, False])
+def test_submitted_verdict_manifest_reaches_the_command_with_the_checkout_in_scratch(tmp_path, monkeypatch, scratch):
+    """run.py's MML_VERDICTS (relative to the job folder's code-work/repo) reaches the command that entry.py starts from its
+    checkout: in $MJS_SCRATCH (outside the job folder; before the fix it resolved to SCRATCH/verdicts-..., absent) and in the
+    job folder's code-work (no usable scratch: the fallback). The command loads the accepted verdict, hash-checked."""
+    repo = tmp_path / "source"
+    review = tmp_path / "team" / "one-review.md"
+    review.parent.mkdir()
+    review.write_bytes(b"APPROVE")
+    config = repo / "config/lint_accepted.yaml"
+    config.parent.mkdir(parents=True)
+    config.write_text(f'- id: "one"\n  review: "{review}"\n')
+    sha = tiny_repo(repo)
+    calls, snap = fake_host(tmp_path, monkeypatch)
+    monkeypatch.setattr(runner.verdicts, "REVIEW_DIR", review.parent, raising=False)
+    key, _, _, _ = prepared(tmp_path / "prep-base", sha)
+    # The tiny verdict repo has no image recipe (tools/mjs/Containerfile): keep the tag prepared() used, as the test above
+    # does; since the --game-data image route (m7-farmgamedata1) code_portable_finish computes it after ROOT moves
+    tag = runner.image_tag()
+    monkeypatch.setattr(runner, "image_tag", lambda: tag)
+    monkeypatch.setattr(runner, "ROOT", repo)
+    pending = dict(sha=sha, opts=[], command=["bash", "-c", "ninja"], refs=[], folder=str(snap),
+                   kind="split", key=key, job="prep")
+    assert runner.code_portable_finish(pending) == 0
+    args = calls[-1]
+    sep = args.index("--")
+    value = [a.split("=", 1)[1] for a in args[:sep] if a.startswith("MML_VERDICTS=")]
+    assert len(value) == 1 and not os.path.isabs(value[0])
+    monkeypatch.setattr(subprocess, "run", REAL_RUN)             # the job side runs for real from here
+    # the job folder as MJS lays it out: each --input copied in by base name; the staged folder only needs the manifest here
+    job = tmp_path / "job"
+    job.mkdir()
+    for i, arg in enumerate(args[:sep]):
+        if arg == "--input" and Path(args[i + 1]).name.startswith("verdicts-"):
+            shutil.copytree(args[i + 1], job / Path(args[i + 1]).name)
+    staged = job / ("code-" + "e" * 64)
+    staged.mkdir()
+    (job / SPLIT).mkdir()
+    # the command, started by entry.py from its checkout: the manifest must exist, and lint_accepted (hash checks) must load it
+    probe = tmp_path / "probe.py"
+    probe.write_text(f"import sys\nsys.path.insert(0, {str(ROOT / 'tools')!r})\nimport lint_accepted\n"
+                     f"sys.exit(0 if lint_accepted.published_verdict({str(review)!r}, 'list', 'one') else 3)\n")
+    command = ["sh", "-c", 'test -f "$MML_VERDICTS" || exit 4; exec "$0" "$1"', sys.executable, str(probe)]
+    (staged / "manifest.json").write_text(json.dumps({
+        "rev": sha, "command": command, "snapshot": {"folder": SPLIT, "kind": "split", "digest": "d" * 64},
+        "glibc": [2, 0], "refs": [], "submodules": []}))
+    work = (tmp_path / "scratch" / "code-work") if scratch else (job / "code-work")
+    (work / "tools" / "py" / "bin").mkdir(parents=True)
+    (work / "tools" / "py" / "bin" / "python3").symlink_to(sys.executable)
+    review.unlink()                                              # the job has only the published copy
+    for name in ENTRY_ENV:
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("PATH", "/usr/bin:/bin")
+    monkeypatch.setenv("MML_VERDICTS", value[0])
+    monkeypatch.setattr(sys, "path", list(sys.path))
+    monkeypatch.setitem(sys.modules, "codesnap", type(sys)("codesnap"))
+    sys.modules["codesnap"].install = lambda *a, **k: None
+    ran = []
+    monkeypatch.setattr(portable_code_entry, "run", lambda a, cwd=None, **kw: ran.append(a))
+    monkeypatch.setattr(portable_code_entry, "base_bundle", lambda *a: None)
+    monkeypatch.setattr(portable_code_entry, "check_layers", lambda *a: None)  # entry.sh checked the tool layers
+    monkeypatch.setattr(portable_code_entry, "subs_dir", lambda staged, manifest: staged)
+    monkeypatch.setattr(portable_code_entry, "submodules", lambda *a: None)
+    monkeypatch.setattr(portable_code_entry, "clone", lambda root, *a: (root / ".git").mkdir(parents=True))
+    monkeypatch.chdir(job)                                       # entry.sh never leaves the job folder
+    # main() sets the job's environment in os.environ (GIT_EXEC_PATH, GIT_TEMPLATE_DIR, MML_CODE_ONLY, PATH, HOME, ...); the
+    # delenv calls above record only the names that were set, so the whole environment is put back here: left behind, they broke
+    # every later test on the same xdist worker (git without templates or `git submodule`, code-only configure; m7-scratchwork1fix2,
+    # mergetests MJS 261213-072523-a76b87 and 261213-092326-9f4b9e)
+    saved = dict(os.environ)
+    try:
+        rc = portable_code_entry.main([staged.name, SPLIT, str(work), *command])
+        assert rc == 0, f"the command did not find the staged verdict manifest (rc {rc})"
+        assert os.environ["MML_VERDICTS"] == str(job / Path(value[0]).relative_to("../.."))
+    finally:
+        os.environ.clear()
+        os.environ.update(saved)
 
 
 def test_portable_layout_ancestor(tmp_path):
@@ -226,7 +322,7 @@ def test_split_plan_and_verdict_unchanged():
     assert sorted(h for h, _c in halves) == ["code", "home"] and "split" in why
     rec, argvs = gate.build_plan("m7-x-r1", "tip", R, halves, why, None, [t for _n, t in TIPS])
     by = {h: a for h, _p, a in argvs}
-    assert "--code-portable" in by["code"] and "--home-only" in by["home"]
+    assert "--code-portable" in by["code"] and "--game-data" in by["home"]
     assert "--code-ref" not in by["home"]
     # the plan names each half's key exactly as the submission carries it, so --verdict pairs the same jobs as before
     keys = {h["half"]: h["key"] for h in rec["halves"]}
@@ -377,14 +473,58 @@ def test_preflight_names_every_tool_the_bootstrap_runs():
     assert {"sha256sum", "cut", "sed", "head", "realpath", "rm", "mkdir", "tar", "find", "wc"} <= set(preflight_tools())
 
 
+NO_SCRATCH = "portable-code: no MJS_SCRATCH (older MJS or a local run): work tree in the job folder\n"
+BAD_SCRATCH = "portable-code: MJS_SCRATCH is not an absolute directory outside the job folder: work tree in the job folder\n"
+
+
 def test_bootstrap_with_exactly_the_preflight_tools_reaches_the_handover(tmp_path):
     argv, job, staged = bootstrap_job(tmp_path, preflight_tools())
     r = subprocess.run(argv, cwd=job, capture_output=True, text=True, env={"HOME": str(tmp_path)})
-    assert (r.returncode, r.stderr) == (0, "")
+    # no MJS_SCRATCH (an older MJS, a local run): the job folder's code-work as before, with one note (m7-scratchwork1)
+    assert (r.returncode, r.stderr) == (0, NO_SCRATCH)
     # the fake python answers the version check, then receives the handover argv
     assert r.stdout == ("handover -c import sys; sys.exit(0 if sys.version_info >= (3, 10) else 1)\n"
                         f"handover {staged}/entry.py {staged} {SPLIT} {job.resolve()}/code-work make pc-check\n")
     assert not (job / "code-work").exists()
+
+
+# --- m7-scratchwork1: the work tree in MJS's scratch folder, never in the job folder MJS copies back ------------------------------
+def test_bootstrap_puts_the_work_tree_in_mjs_scratch(tmp_path):
+    argv, job, staged = bootstrap_job(tmp_path, preflight_tools())
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    # an earlier attempt's job-folder work tree goes too (MJS would copy it back)
+    (job / "code-work/old").mkdir(parents=True)
+    before = sorted(p.name for p in job.iterdir())
+    r = subprocess.run(argv, cwd=job, capture_output=True, text=True,
+                       env={"HOME": str(tmp_path), "MJS_SCRATCH": str(scratch)})
+    assert (r.returncode, r.stderr) == (0, "")
+    assert r.stdout.endswith(f"handover {staged}/entry.py {staged} {SPLIT} {scratch.resolve()}/code-work make pc-check\n")
+    # the work tree was in the scratch (the handover names it) and is deleted on exit (the exit trap, mml1-1.0 a88ad92608)
+    assert not (scratch / "code-work").exists()
+    # before the fix: job/code-work held the closure (and in a real job the checkout and build: ~14k files copied back)
+    assert not (job / "code-work").exists()
+    assert sorted(p.name for p in job.iterdir()) == [n for n in before if n != "code-work"]
+
+
+def test_bootstrap_reruns_clean_in_mjs_scratch(tmp_path):
+    argv, job, _staged = bootstrap_job(tmp_path, preflight_tools())
+    scratch = tmp_path / "scratch"
+    (scratch / "code-work/stale").mkdir(parents=True)
+    r = subprocess.run(argv, cwd=job, capture_output=True, text=True,
+                       env={"HOME": str(tmp_path), "MJS_SCRATCH": str(scratch)})
+    assert r.returncode == 0 and not (scratch / "code-work/stale").exists()
+
+
+@pytest.mark.parametrize("where", ["inside", "job", "relative", "missing"])
+def test_bootstrap_falls_back_on_an_unusable_scratch(tmp_path, where):
+    argv, job, staged = bootstrap_job(tmp_path, preflight_tools())
+    value = {"inside": str(job / "s"), "job": str(job), "relative": "s", "missing": str(tmp_path / "absent")}[where]
+    (job / "s").mkdir()
+    r = subprocess.run(argv, cwd=job, capture_output=True, text=True, env={"HOME": str(tmp_path), "MJS_SCRATCH": value})
+    assert (r.returncode, r.stderr) == (0, BAD_SCRATCH)
+    assert r.stdout.endswith(f"{job.resolve()}/code-work make pc-check\n")
+    assert not (job / "code-work").exists()         # the job-folder work tree, deleted on exit (the exit trap)
 
 
 @pytest.mark.parametrize("missing", ["cut", "rm", "mkdir", "sha256sum", "tar", "realpath", "find", "wc"])
@@ -415,8 +555,8 @@ def test_submit_issues_the_preparation_job_before_the_code_job(tmp_path, monkeyp
     # 1: the preparation job, on the code-only route (REV's checkout in the image, no disc), keyed, sized, never --portable
     assert prep[:4] == ["mjs", "run", "--image", runner.image_tag()]
     head, entry = prep[:prep.index("--")], prep[prep.index("--") + 1:]
-    assert head[4:] == ["-d", "-c", "2", "-m", "4G", "-t", "30m", "-n", "mml-codeprep-" + R[:12], "--key", seen["key"],
-                        "--rerun-failed"]
+    assert head[4:] == ["--game-data", "-d", "-c", "2", "-m", "4G", "-t", "30m", "--priority", "40", "-n", "mml-codeprep-" + R[:12],
+                        "--key", seen["key"], "--rerun-failed"]
     assert "--portable" not in head and "--home-only" not in head and "--input" not in head
     assert entry[:2] == ["python3", "-c"] and "tools/mjs/code_entry.py" in entry[2]
     assert entry[3:6] == [R, str(snap), "d" * 64]
@@ -523,6 +663,7 @@ def test_prepare_runs_the_staging_in_the_job_and_writes_the_record(tmp_path, mon
     staged = out / ("code-" + "e" * 64)
     staged.mkdir(parents=True)
     (staged / "repo.bundle").write_bytes(b"bb")
+    (staged / "manifest.json").write_text("{}")          # stage() always writes one; no base, no submodule folder
     folders = []
     for name in LAYER_NAMES[:2]:
         (out / name).mkdir()
@@ -536,15 +677,17 @@ def test_prepare_runs_the_staging_in_the_job_and_writes_the_record(tmp_path, mon
                              "--snap-digest", "d" * 64, "--snap-kind", "split", "--", "ninja"])
     assert rc == 0
     assert fetched == [("fetch", "-q", "origin", "1" * 40)]
-    # the layers land in OUT; earlier preparations' key folders (OUT's parent) are searched for a built layer to link
+    # the layers land in OUT; earlier preparations' key folders (OUT's parent) are shared: a built layer, base or
+    # submodule folder is linked from there
     assert seen == [((R, ["ninja"], "/x/" + SPLIT, "d" * 64, "split", ["1" * 40], portable_code.ROOT, out),
-                     {"search": [base]})]
+                     {"base": None, "share": base, "base_from": None})]
     rec = json.loads((out / "record.json").read_text())
-    assert rec == {"format": 3, "key": key, "rev": R, "refs": ["1" * 40], "command": ["ninja"], "snapshot": SPLIT,
+    assert rec == {"format": 4, "key": key, "rev": R, "refs": ["1" * 40], "command": ["ninja"], "snapshot": SPLIT,
                    "staged": staged.name, "digest": "e" * 64,
-                   "layers": [{"name": n, "size": 3} for n in LAYER_NAMES[:2]], "layers_size": 6, "staged_size": 2}
+                   "layers": [{"name": n, "size": 3} for n in LAYER_NAMES[:2]], "layers_size": 6, "staged_size": 4,
+                   "base": None, "base_commit": None, "base_size": 0, "subs": None, "subs_size": 0}
     assert capsys.readouterr().out == (f"portable-code-prep: key={key} staged={staged.name} "
-                                       f"layers={' '.join(LAYER_NAMES[:2])} bytes=8\n")
+                                       f"layers={' '.join(LAYER_NAMES[:2])} base=None subs=None bytes=10 uncached=4\n")
     with pytest.raises(ValueError, match="invalid preparation key"):
         portable_code.prepare("k1", R, [], ["ninja"], SPLIT, "d" * 64, "split", base / "k1")
     with pytest.raises(ValueError, match="invalid preparation key or output folder"):   # OUT is not the key's own folder
@@ -642,7 +785,7 @@ def test_prepare_writes_only_inside_its_output_folder(tmp_path, monkeypatch):
 
 
 def test_old_layout_record_is_never_read(tmp_path):
-    """A format-1 record (BASE/prep/<key>.json with shared folders) is a key miss, never misread; format 2 is a new key."""
+    """A format-1 record (BASE/prep/<key>.json with shared folders) is a key miss, never misread; format 4 is a new key."""
     key, staged, tools, rec = prepared(tmp_path / "new")
     old = tmp_path / "old"
     (old / "prep").mkdir(parents=True)
@@ -652,7 +795,7 @@ def test_old_layout_record_is_never_read(tmp_path):
     (old / "prep" / (key + ".json")).write_text(json.dumps({**rec, "format": 1}))
     with pytest.raises(portable_code.PrepGap, match="record.json is missing"):
         portable_code.collect(key, R, [], ["bash", "-c", "ninja"], SPLIT, old)
-    assert portable_code.PREP_FORMAT == 3
+    assert portable_code.PREP_FORMAT == 4
 
 
 # --- m7-gittmpl1: git's template folder is its own empty folder, never TMPDIR (farm git init exit 128 in test_reportlint) -----
@@ -762,3 +905,10 @@ def test_closure_carries_the_sanitizer_runtimes_by_soname(tmp_path, monkeypatch,
     assert got == want
     monkeypatch.setattr(portable_code.shutil, "which", lambda n: None)
     assert portable_code.sanitizer_runtimes() == {}
+
+
+def test_entry_names_the_job_folder_for_returned_files(tmp_path, monkeypatch):
+    # m7-lane6land1: the checkout may be in $MJS_SCRATCH (m7-scratchwork1); the command learns the job folder (STAGED's parent,
+    # which MJS copies back) from MML_PORTABLE_JOB: functest_mjs.py --build-portable writes its outputs there
+    env = entry_env(tmp_path, monkeypatch)
+    assert env["MML_PORTABLE_JOB"] == str(tmp_path) and env["MML_PORTABLE_CODE"] == "1"

@@ -28,7 +28,7 @@ void Stg_route_point_event(StgRec *obj) {
     St1bRoute *sub = (St1bRoute *)((u8 *)obj + 0xCC); /* PS1-layout */
     u8 st; /* matching form: u8 like the original's byte state; an s32 local changes 35 listing lines and shrinks the function from 1036 to 1032 bytes */
 
-    switch (((St1bRoute *)((u8 *)obj + 0xCC))->point /* PS1-layout */) {
+    switch (sub->point) {
     case 2:
         st = obj->state;
         if (st == 0) {

@@ -60,7 +60,7 @@ def test_claimslint_range_names_the_task():
                                        ("final", ("8", "16G", "4h"))])
 def test_sizes_and_key(kind, size):
     argv = gate.run_argv(kind, "m7-x-r1", R, "true")
-    assert argv[:5] == [".venv/bin/python", "tools/mjs/run.py", R, "--home-only", "-d"]
+    assert argv[:5] == [".venv/bin/python", "tools/mjs/run.py", R, "--game-data", "-d"]
     i = argv.index("-c")
     assert tuple(argv[i + 1:i + 6:2]) == size
     assert argv[argv.index("--key") + 1] == f"mml-m7-x-r1-gate-{kind}-{R[:12]}-{gate.plan_digest('true')}"
@@ -114,6 +114,25 @@ def test_dry_run_submits_nothing(capsys, monkeypatch):
     out = capsys.readouterr().out
     assert "gate: dry run, nothing submitted" in out and f"--key mml-m7-x-r1-gate-commit-{head[:12]}-" in out
     assert "gate: check make check" in out
+
+
+@pytest.mark.parametrize("cmd", [".venv/bin/python tools/namepreflight.py 2b64e7e558..1d4762bb24",
+                                 "cd x && python3 namepreflight.py A..B --evidence"])
+def test_also_namepreflight_is_refused_before_anything_runs(cmd, capsys, monkeypatch):
+    # m7-scratchwork1fix2: in the gate job's clone it failed `mml1-1.0: not a commit` (MJS 261213-072523-a76b87)
+    def nothing(*a, **k):
+        raise AssertionError("a refused gate must not publish, stage or submit")
+    monkeypatch.setattr(gate, "publish_tips", nothing)
+    monkeypatch.setattr(gate, "stage_briefs", nothing)
+    assert gate.main(["--task", "mml-m7-x-r1", "--kind", "tip", "--base", "HEAD", "--also", "make hygiene",
+                      "--also", cmd, "--dry-run"]) == 2
+    err = capsys.readouterr().err
+    assert "namepreflight cannot run in a gate job" in err and "tools/mjs/namepreflight_job.py BASE..TIP" in err
+
+
+@pytest.mark.parametrize("cmd", [".venv/bin/python tools/mjs/namepreflight_job.py --collect J", "grep namepreflight.pyc x"])
+def test_other_also_commands_naming_namepreflight_are_kept(cmd):
+    assert not gate.NAMEPREFLIGHT.search(cmd)
 
 
 def test_tip_needs_base():
