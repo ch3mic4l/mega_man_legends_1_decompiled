@@ -568,7 +568,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-subrec240 r1: m7-subrec240 r1 (mml-m7-subrec240-r1, 2026-12-14, BASE `d46f0bcf43`): `docs/claims.md` (own row), `src/main/game_80014AC0.c` (MATCHING bodies only), `src/main/actor_anim.c` (MATCHING bodies only), `docs/naming/main-80010000.md` (one new m7-subrec240 section at its end); local test: lane tip (orchestrator) | released |
 | lane9 | m7-actorport1 r1: src/ovl/st14/text_80108290.c, src/ovl/st09/text_8010A13C.c (Stg_actor_init only), include/ovl/stgactorinit.h, docs/naming/st14.md, docs/naming/st09.md, docs/hard/hard-m7-actorport1.md (promotriage1 Batch A); local test: lane tip (orchestrator) | released |
 | lane8 | m7-subrec242 r1: src/ovl/st15/text.c (Stg_anim_start only), docs/naming/st15.md (m7-subrec242 section), local test: lane tip (orchestrator) | released |
-| lane9 | m7-actorfix1 r1: src/ovl/st1a/text_8010C530.c, src/pc/functest/st14_Stg_actor_init.c, src/pc/functest/st09_Stg_actor_init.c, docs/naming/shl_0d.md (shared actor view and carried documentation fixes), local test: lane tip (orchestrator) | live |
+| lane9 | m7-actorfix1 r1: src/ovl/st1a/text_8010C530.c, src/pc/functest/st14_Stg_actor_init.c, src/pc/functest/st09_Stg_actor_init.c, docs/naming/shl_0d.md (shared actor view and carried documentation fixes), local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 

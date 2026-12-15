@@ -43,9 +43,9 @@ cast from `(u8 *)rec + 0xBC` and tagged at each cast). One field:
 | --- | --- | --- | --- | --- |
 | `count` | 0x01 (StgRec 0xBD) | u8 | `Shl_update_beam_transform`, `Shl_probe_beam_path`, `Shl_test_beam_contact` (each `lbu`); the FUNCTIONAL `Shl_append_beam_segments` asm also reads it with `lbu` | `Shl_initialize_segmented_beam` (`sb`, 8); the FAKEMATCH `Shl_update_segmented_beam` (kept raw) |
 
-`count` is the name the FUNCTIONAL body's PC-only view `Shl0dBeam` already
-uses for this byte: full beam segments in bits 3..7, the tail's steps in bits
-0..2. The bytes 0xBE and 0xBF (signed length scale and step factor) and the
+The `Shl_append_beam_segments` view `Shl0dBeam` calls this byte `count`.
+Bits 3..7 hold the number of full beam segments and bits 0..2 hold the tail's
+step count. The bytes 0xBE and 0xBF (signed length scale and step factor) and the
 word 0xC8 have one reader function each (`Shl_update_beam_transform`), and the
 words from 0xCC one (`Shl_test_beam_contact`), so they stay raw and tagged
 ([M33]). The matrix at 0x8C and the fix upper halves at 0x1E/0x22/0x26 are
