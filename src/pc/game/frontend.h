@@ -6,6 +6,7 @@
 #include "audio.h"
 #include "user_config.h"
 #include "../gpu/presenter.h"
+#include "../gpu/gpu_front.h"
 
 #include <stddef.h>
 
@@ -30,6 +31,10 @@
  *                                     it prints carries the hash of the VRAM at the moment, which `pc_gpusoft --play-scenes`
  *                                     must reproduce.
  *     --gpu-lead N                    passes before the moment at which the capture starts (1..64; the moment's own count must exceed it)
+ *     --gpu-renderer soft|metal       provisional R1 renderer (docs/design-2.0/renderer-macos.md, P3/R1; macOS only, needs --window):
+ *                                     metal draws GP0 primitives into an N x N scaled Metal VRAM with the Metal presenter displaying
+ *                                     the N x N picture; soft/auto (the default) keeps today's software GPU and SDL/Metal path.
+ *     --gpu-scale N                   R1 internal VRAM scale 1..8 (default 4, clamped to device limits/memory; needs --window)
  *     --exit-after-dumps              ends the run, exit 0 and `pc_game: dumps done` on stdout, as soon as every --dump-frame and --dump-at
  *                                     picture has been written (needs at least one of them; not with --window)
  * Any of the options installs the software GPU as the DrawOTag sink (src/pc/gpu/gpu_soft.c), which a plain run leaves alone. */
@@ -47,6 +52,8 @@ typedef struct {
     const char *perf_file;                  /* opt-in per-vblank CSV, also headless (unpaced) */
     int fullscreen;                         /* player's config or --fullscreen */
     char presenter[PC_USER_PRESENTER_MAX];  /* --presenter override; empty = player's config/default (issue #18) */
+    char gpu_renderer[PC_USER_GPU_RENDERER_MAX]; /* --gpu-renderer override (soft|metal); empty = player config/default */
+    int gpu_scale;                              /* --gpu-scale 1..8, 0 = player config/default (4) */
     int exit_after_dumps;                   /* --exit-after-dumps */
     int scale;                              /* 0 = the default, 2 */
     const PcUserConfig *player_config;       /* display settings for a player window */
@@ -75,6 +82,10 @@ int pc_frontend_set_gpu_lead(PcFrontendOptions *o, const char *n, char *err, siz
 int pc_frontend_set_scale(PcFrontendOptions *o, const char *n, char *err, size_t err_size);
 /* "--presenter auto|sdl|metal" (provisional, issue #18): the Metal presenter is opt-in; auto/sdl keep the existing SDL path. */
 int pc_frontend_set_presenter(PcFrontendOptions *o, const char *text, char *err, size_t err_size);
+/* "--gpu-renderer soft|metal" (provisional R1, issue #20); auto/soft keep the software GPU path. */
+int pc_frontend_set_gpu_renderer(PcFrontendOptions *o, const char *text, char *err, size_t err_size);
+/* "--gpu-scale N", 1..8 (the R1 N; device limits/memory may lower it). */
+int pc_frontend_set_gpu_scale(PcFrontendOptions *o, const char *n, char *err, size_t err_size);
 /* "--test-late FIRST:COUNT:US" (D9 S17, docs/pc-port.md "Output timing (D9 S17)"): the window's pacing makes each of the vblanks FIRST to
  * FIRST + COUNT - 1 US microseconds late (pc_video_set_late; overlapping entries add up); FIRST and COUNT counts of at least 1, US
  * 1..10,000,000; at most PC_FRONTEND_MAX_LATE. 0, or -1 with a message. Needs --window (pc_game checks). */

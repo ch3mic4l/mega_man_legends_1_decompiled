@@ -333,6 +333,82 @@ PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size) {
     return pc_video_open_player(scale, pace, NULL, 0, err, err_size);
 }
 
+int pc_video_uses_metal(const PcVideo *v) {
+#ifdef __APPLE__
+    return v != NULL && v->metal != NULL;
+#else
+    (void)v;
+    return 0;
+#endif
+}
+
+void *pc_video_metal_device(PcVideo *v) {
+#ifdef __APPLE__
+    if (v == NULL || v->metal == NULL) return NULL;
+    return pc_metal_presenter_device_handle(v->metal);
+#else
+    (void)v;
+    return NULL;
+#endif
+}
+
+void *pc_video_metal_queue(PcVideo *v) {
+#ifdef __APPLE__
+    if (v == NULL || v->metal == NULL) return NULL;
+    return pc_metal_presenter_queue_handle(v->metal);
+#else
+    (void)v;
+    return NULL;
+#endif
+}
+
+int pc_video_present_metal_gpu(PcVideo *v, void *color_texture, void *raw_texture, const PcDisplayArea *area,
+                               char *err, size_t err_size) {
+#ifdef __APPLE__
+    Uint64 begin = v->pacer.measure ? SDL_GetTicksNS() : 0, waited = 0;
+    Uint64 present_start = 0;
+    int failed = 0;
+
+    if (v == NULL || v->metal == NULL) {
+        set_err(err, err_size, "the window is not on the Metal presenter");
+        return -1;
+    }
+    if (area == NULL || area->w == 0 || area->h == 0) {
+        set_err(err, err_size, "an empty picture");
+        return -1;
+    }
+    if (pc_metal_presenter_render_gpu(v->metal, color_texture, raw_texture, area, err, err_size) != 0) {
+        return -1;
+    }
+    if (v->pacer.paced) {
+        Uint64 now = SDL_GetTicksNS();
+        uint64_t delay = pc_presenter_pacer_delay_ns(&v->pacer, now);
+
+        if (delay != 0) SDL_DelayNS(delay);
+        if (v->pacer.late_ns != 0) SDL_DelayNS(v->pacer.late_ns);
+        present_start = SDL_GetTicksNS();
+        if (v->pacer.measure) waited = present_start - now;
+    }
+    failed = pc_metal_presenter_present(v->metal, err, err_size) != 0;
+    if (failed) return -1;
+    {
+        Uint64 last_ns = SDL_GetTicksNS();
+        pc_presenter_pacer_finish(&v->pacer, present_start, last_ns);
+        if (v->pacer.measure) {
+            v->timing.present_ns = last_ns;
+            v->timing.draw_ns = v->timing.present_ns - begin - waited;
+            v->timing.wait_ns = waited;
+            v->timing.reanchors = v->pacer.reanchors;
+        }
+    }
+    return 0;
+#else
+    (void)v; (void)color_texture; (void)raw_texture; (void)area;
+    set_err(err, err_size, "the Metal GPU renderer is not available on this platform");
+    return -1;
+#endif
+}
+
 int pc_video_set_fullscreen(PcVideo *v, int fullscreen, char *err, size_t err_size) {
 #ifdef __APPLE__
     if (v->metal != NULL) {

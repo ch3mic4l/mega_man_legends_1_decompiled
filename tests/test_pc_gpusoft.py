@@ -13,7 +13,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PC = ROOT / "src" / "pc"
-SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpucap.c",
+SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_front.c", PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpucap.c",
            PC / "psyq" / "libgpu.c", PC / "gpusoft" / "gpusoft.c",
            PC / "gpusoft" / "scenes.c", PC / "gpusoft" / "sweeps.c", PC / "gpusoft" / "playscenes.c",
            PC / "gpu" / "framedump.c", PC / "gpu" / "display.c", PC / "gpu" / "png.c", PC / "runtime" / "outpath.c",
@@ -83,7 +83,7 @@ def strip_comments(text):
 
 
 def test_no_ps1_address_or_ot_mask_literals_in_the_gpu_sources():
-    for f in [PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpu_soft.h", PC / "gpusoft" / "gpusoft.c", PC / "psyq" / "libgpu.c",
+    for f in [PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpu_soft.h", PC / "gpu" / "gpu_front.c", PC / "gpu" / "gpu_front.h", PC / "gpusoft" / "gpusoft.c", PC / "psyq" / "libgpu.c",
               PC / "gpusoft" / "scenes.c", PC / "gpusoft" / "sweeps.c", PC / "gpusoft" / "words.h", PC / "gpusoft" / "scenes.h"]:
         text = strip_comments(f.read_text())
         assert not re.search(r"0x(80[0-9A-Fa-f]{6}|1[Ff]8[0-9A-Fa-f]{5})(?![0-9A-Fa-f])", text), f

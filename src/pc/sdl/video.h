@@ -5,6 +5,7 @@
 #include "ps1ptr.h"
 #include "../game/user_config.h"
 #include "../gpu/presenter.h"
+#include "../gpu/display.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -52,6 +53,16 @@ int pc_video_pump(PcVideo *v);
  * A size that differs from the last one makes a new texture.
  * 0, or -1 with a message. */
 int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size);
+
+/* R1 GPU renderer path (src/pc/gpu/metal/metal_gpu.h, macOS only): whether the window is on the Metal presenter,
+ * the presenter's shared Metal device/command-queue handles (void*), and a present of the Metal GPU display area
+ * (color/raw are the backend's scaled VRAM MTLTexture handles) through the same fit/filter/pacing as pc_video_present.
+ * On non-Apple platforms these report no Metal presenter. */
+int pc_video_uses_metal(const PcVideo *v);
+void *pc_video_metal_device(PcVideo *v);
+void *pc_video_metal_queue(PcVideo *v);
+int pc_video_present_metal_gpu(PcVideo *v, void *color_texture, void *raw_texture, const PcDisplayArea *area,
+                               char *err, size_t err_size);
 
 /* D9 S17's measured-run hook (pc_game --test-late): delays the next present by ns, then re-anchors the 60 Hz schedule
  * after it (counted in reanchors); the delay is not paid back. No effect when the window is not paced. */

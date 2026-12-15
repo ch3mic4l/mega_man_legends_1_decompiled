@@ -52,6 +52,58 @@ static const char kMetalShaderSource[] =
     "    }\n"
     "    return float4(picture.sample(filter, float2(t.x, 1.0 - t.y)).rgb, 1.0);\n"
     "}\n"
+    "\n"
+    "/* R1 GPU display pass: sample the scaled VRAM display area (color texture holds expanded 15-bit RGB; raw texture\n"
+    " * holds the 16-bit halfwords for 24-bit packed display modes, same RGBA8 encoding as gpu.metal). */\n"
+    "struct GpuDisplayParams {\n"
+    "    float uv0_x, uv0_y, uv1_x, uv1_y;\n"
+    "    uint start_x, start_y, area_w, area_h;\n"
+    "    uint blank, depth24;\n"
+    "};\n"
+    "\n"
+    "static uint pc_presenter_fetch_hw(texture2d<float> raw, uint x, uint y) {\n"
+    "    constexpr sampler s(coord::normalized, address::clamp_to_edge, filter::nearest);\n"
+    "    float2 p = (float2(float(x & 1023u), float(y & 511u)) + 0.5) / float2(1024.0, 512.0);\n"
+    "    float4 v = raw.sample(s, p);\n"
+    "    return uint(round(v.r * 255.0)) | (uint(round(v.g * 255.0)) << 8);\n"
+    "}\n"
+    "\n"
+    "fragment float4 pc_presenter_gpu_fragment(PresenterVertex in [[stage_in]],\n"
+    "                                          constant PresenterRect &rect [[buffer(1)]],\n"
+    "                                          constant GpuDisplayParams &info [[buffer(2)]],\n"
+    "                                          texture2d<float> color [[texture(0)]],\n"
+    "                                          texture2d<float> raw [[texture(1)]],\n"
+    "                                          sampler filter [[sampler(0)]]) {\n"
+    "    float2 span = float2(rect.x1 - rect.x0, rect.y1 - rect.y0);\n"
+    "    if (span.x <= 0.0 || span.y <= 0.0) {\n"
+    "        return float4(0.0, 0.0, 0.0, 1.0);\n"
+    "    }\n"
+    "    float2 t = (in.ndc - float2(rect.x0, rect.y0)) / span;\n"
+    "    if (t.x < 0.0 || t.x > 1.0 || t.y < 0.0 || t.y > 1.0) {\n"
+    "        return float4(0.0, 0.0, 0.0, 1.0);\n"
+    "    }\n"
+    "    if (info.blank != 0u) {\n"
+    "        return float4(0.0, 0.0, 0.0, 1.0);\n"
+    "    }\n"
+    "    float2 up = float2(t.x, 1.0 - t.y);\n"
+    "    if (info.depth24 != 0u && info.area_w != 0u && info.area_h != 0u) {\n"
+    "        uint col = min(uint(floor(up.x * float(info.area_w))), info.area_w - 1u);\n"
+    "        uint row = min(uint(floor(up.y * float(info.area_h))), info.area_h - 1u);\n"
+    "        uint bi0 = col * 3u;\n"
+    "        uint bi1 = bi0 + 1u;\n"
+    "        uint bi2 = bi0 + 2u;\n"
+    "        uint hw0 = pc_presenter_fetch_hw(raw, info.start_x + bi0 / 2u, info.start_y + row);\n"
+    "        uint hw1 = pc_presenter_fetch_hw(raw, info.start_x + bi1 / 2u, info.start_y + row);\n"
+    "        uint hw2 = pc_presenter_fetch_hw(raw, info.start_x + bi2 / 2u, info.start_y + row);\n"
+    "        uint b0 = (bi0 & 1u) != 0u ? hw0 >> 8 : hw0 & 0xFFu;\n"
+    "        uint b1 = (bi1 & 1u) != 0u ? hw1 >> 8 : hw1 & 0xFFu;\n"
+    "        uint b2 = (bi2 & 1u) != 0u ? hw2 >> 8 : hw2 & 0xFFu;\n"
+    "        return float4(float(b0) / 255.0, float(b1) / 255.0, float(b2) / 255.0, 1.0);\n"
+    "    }\n"
+    "    float2 uv = float2(info.uv0_x, info.uv0_y) + up * float2(info.uv1_x, info.uv1_y);\n"
+    "    float3 c = color.sample(filter, uv).rgb;\n"
+    "    return float4(c, 1.0);\n"
+    "}\n"
 ;
 
 struct PcMetalPresenter {
@@ -61,6 +113,7 @@ struct PcMetalPresenter {
     id<MTLDevice> device;
     id<MTLCommandQueue> queue;
     id<MTLRenderPipelineState> pipeline;
+    id<MTLRenderPipelineState> gpu_pipeline;
     id<MTLSamplerState> sampler;
     id<MTLTexture> texture;
     u32 tex_w, tex_h;
@@ -74,6 +127,12 @@ struct PcMetalPresenter {
 
 struct PcMetalRect {
     float x0, y0, x1, y1;
+};
+
+struct PcMetalGpuDisplayParams {
+    float uv0_x, uv0_y, uv1_x, uv1_y;
+    u32 start_x, start_y, area_w, area_h;
+    u32 blank, depth24;
 };
 
 static void set_err(char *err, size_t n, const char *fmt, ...) {
@@ -274,10 +333,35 @@ PcMetalPresenter *pc_metal_presenter_create(void *sdl_window, const PcPresenterC
             [pd release];
             [vs release];
             [fs release];
-            [library release];
             if (p->pipeline == nil) {
+                [library release];
                 set_err(err, err_size, "cannot create the Metal presenter pipeline: %s", ns_error(pe, why, sizeof(why)));
                 goto fail;
+            }
+            {
+                id<MTLFunction> vs2 = [library newFunctionWithName:@"pc_presenter_vertex"];
+                id<MTLFunction> fs2 = [library newFunctionWithName:@"pc_presenter_gpu_fragment"];
+                if (vs2 == nil || fs2 == nil) {
+                    set_err(err, err_size, "the Metal shader has no GPU display entry points");
+                    if (vs2 != nil) [vs2 release];
+                    if (fs2 != nil) [fs2 release];
+                    [library release];
+                    goto fail;
+                }
+                MTLRenderPipelineDescriptor *pd2 = [[MTLRenderPipelineDescriptor alloc] init];
+                pd2.vertexFunction = vs2;
+                pd2.fragmentFunction = fs2;
+                pd2.colorAttachments[0].pixelFormat = MTLPixelFormatBGRA8Unorm;
+                NSError *pe2 = nil;
+                p->gpu_pipeline = [p->device newRenderPipelineStateWithDescriptor:pd2 error:&pe2];
+                [pd2 release];
+                [vs2 release];
+                [fs2 release];
+                [library release];
+                if (p->gpu_pipeline == nil) {
+                    set_err(err, err_size, "cannot create the Metal GPU display pipeline: %s", ns_error(pe2, why, sizeof(why)));
+                    goto fail;
+                }
             }
         }
         {
@@ -312,6 +396,7 @@ fail:
         if (p->texture != nil) [p->texture release];
         if (p->sampler != nil) [p->sampler release];
         if (p->pipeline != nil) [p->pipeline release];
+        if (p->gpu_pipeline != nil) [p->gpu_pipeline release];
         if (p->queue != nil) [p->queue release];
         SDL_Metal_DestroyView(p->view);
         [p->device release];
@@ -453,6 +538,78 @@ int pc_metal_presenter_render(PcMetalPresenter *p, const u8 *rgb, u32 w, u32 h, 
     }
 }
 
+int pc_metal_presenter_render_gpu(PcMetalPresenter *p, void *color_texture, void *raw_texture, const PcDisplayArea *area,
+                                  char *err, size_t err_size) {
+    if (p == NULL) {
+        set_err(err, err_size, "no Metal presenter");
+        return -1;
+    }
+    if (color_texture == NULL || raw_texture == NULL || area == NULL || area->w == 0 || area->h == 0) {
+        set_err(err, err_size, "an empty GPU display area");
+        return -1;
+    }
+    @autoreleasepool {
+        sync_drawable_size(p);
+        if (p->pending != nil) {
+            if (p->pending_drawable != nil) {
+                [p->pending_drawable release];
+                p->pending_drawable = nil;
+            }
+            [p->pending release];
+            p->pending = nil;
+        }
+        id<CAMetalDrawable> drawable = [p->layer nextDrawable];
+        if (drawable == nil) return 0;
+        id<MTLCommandBuffer> cmd = [p->queue commandBuffer];
+        if (cmd == nil) {
+            set_err(err, err_size, "cannot create a Metal command buffer");
+            return -1;
+        }
+        MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+        pass.colorAttachments[0].texture = drawable.texture;
+        pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+        pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+        pass.colorAttachments[0].clearColor = MTLClearColorMake(0.0, 0.0, 0.0, 1.0);
+        id<MTLRenderCommandEncoder> encoder = [cmd renderCommandEncoderWithDescriptor:pass];
+        if (encoder == nil) {
+            set_err(err, err_size, "cannot encode the Metal GPU display pass");
+            return -1;
+        }
+        PcPresenterRect r = pc_presenter_fit_rect(area->w, area->h, (u32)drawable.texture.width,
+                                                  (u32)drawable.texture.height, p->config.fit);
+        float dw = (float)drawable.texture.width, dh = (float)drawable.texture.height;
+        PcMetalRect u;
+        PcMetalGpuDisplayParams info;
+        u.x0 = -1.0f + 2.0f * (float)r.x / dw;
+        u.x1 = -1.0f + 2.0f * (float)(r.x + r.w) / dw;
+        u.y1 = 1.0f - 2.0f * (float)r.y / dh;
+        u.y0 = 1.0f - 2.0f * (float)(r.y + r.h) / dh;
+        info.uv0_x = (float)area->x / 1024.0f;
+        info.uv0_y = (float)area->y / 512.0f;
+        info.uv1_x = (float)area->w / 1024.0f;
+        info.uv1_y = (float)area->h / 512.0f;
+        info.start_x = area->x;
+        info.start_y = area->y;
+        info.area_w = area->w;
+        info.area_h = area->h;
+        info.blank = area->blank ? 1u : 0u;
+        info.depth24 = area->depth24 ? 1u : 0u;
+        [encoder setRenderPipelineState:p->gpu_pipeline];
+        [encoder setFragmentBytes:&u length:sizeof(u) atIndex:1];
+        [encoder setFragmentBytes:&info length:sizeof(info) atIndex:2];
+        [encoder setFragmentTexture:(id<MTLTexture>)color_texture atIndex:0];
+        [encoder setFragmentTexture:(id<MTLTexture>)raw_texture atIndex:1];
+        [encoder setFragmentSamplerState:p->sampler atIndex:0];
+        [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+        [encoder endEncoding];
+        p->pending = cmd;
+        p->pending_drawable = drawable;
+        [cmd retain];
+        [drawable retain];
+        return 0;
+    }
+}
+
 int pc_metal_presenter_present(PcMetalPresenter *p, char *err, size_t err_size) {
     int failed = 0;
 
@@ -486,6 +643,14 @@ const char *pc_metal_presenter_device(const PcMetalPresenter *p) {
     return name != NULL ? name : "";
 }
 
+void *pc_metal_presenter_device_handle(PcMetalPresenter *p) {
+    return p != NULL ? (void *)p->device : NULL;
+}
+
+void *pc_metal_presenter_queue_handle(PcMetalPresenter *p) {
+    return p != NULL ? (void *)p->queue : NULL;
+}
+
 void pc_metal_presenter_close(PcMetalPresenter *p) {
     if (p == NULL) return;
     @autoreleasepool {
@@ -498,6 +663,7 @@ void pc_metal_presenter_close(PcMetalPresenter *p) {
         if (p->texture != nil) [p->texture release];
         if (p->sampler != nil) [p->sampler release];
         if (p->pipeline != nil) [p->pipeline release];
+        if (p->gpu_pipeline != nil) [p->gpu_pipeline release];
         if (p->queue != nil) [p->queue release];
         if (p->view != NULL) {
             SDL_Metal_DestroyView(p->view);

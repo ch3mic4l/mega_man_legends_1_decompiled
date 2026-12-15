@@ -1252,9 +1252,14 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     libpcrt = edge(f"{b}/libpcrt.a", "ar", rt_objs)
     sdl_lib_objs = [*sdlin_objs, *metal_objs]
     libpcsdl = edge(f"{b}/libpcsdl.a", "ar", sdl_lib_objs) if sdl_lib_objs else None
-    metal_shader_out = edge(f"{b}/presenter.metallib", "metallib", METAL_SHADER,
-                            implicit=[METAL_SHADER_SCRIPT] if (root / METAL_SHADER_SCRIPT).is_file() else []) \
-        if darwin and (root / METAL_SHADER).is_file() else None
+    metal_shader_outs = []
+    if darwin:
+        metal_dir = root / METAL_DIR
+        shader_sources = sorted(p.relative_to(root).as_posix() for p in metal_dir.glob("*.metal")) if metal_dir.is_dir() else []
+        for rel in shader_sources:
+            out_lib = f"{b}/{Path(rel).stem}.metallib"
+            metal_shader_outs.append(edge(out_lib, "metallib", rel,
+                                          implicit=[METAL_SHADER_SCRIPT] if (root / METAL_SHADER_SCRIPT).is_file() else []))
     arena_obj = edge(f"{b}/arena_macho.o", "asm", ARENA_MACHO) if darwin else None
     chd_check_objs = objects(["tools/pc/chd_check.c"], lambda rel: rt_flags)
     edge(f"{b}/pc_chdcheck", "linkplain", chd_check_objs, implicit=[libpcrt, *([arena_obj] if arena_obj else [])],
@@ -1296,8 +1301,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
                  edge(f"{closure_dir}/r4_ovl.o", "cc", closure_out[2], variables={"cflags": " ".join(stub_flags)})]
     libpcstubs = edge(f"{b}/libpcstubs.a", "ar", stub_objs)
     progs = []
-    if metal_shader_out:
-        progs.append(metal_shader_out)
+    if metal_shader_outs:
+        progs.extend(metal_shader_outs)
     extra = []      # the programs `make pc-cd`, `make pc-xa`, `make pc-data` build (and the controls): in `pc` only in the sanitizer tree
     if selftest:
         st_libs = [libpcsdl, libpcrt, libgame] if libpcsdl else [libpcrt, libgame]    # libpcsdl: the sound output (src/pc/sdl/audio.c)
@@ -1409,14 +1414,14 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
             game_libs.append(libimgui)
             driver = cxx if darwin else "g++ -static-libstdc++ -static-libgcc"
         progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs,
-                          implicit=[*game_libs, *link_syms_arena, *sdl_stamp, *([metal_shader_out] if metal_shader_out else [])],
+                          implicit=[*game_libs, *link_syms_arena, *sdl_stamp, *metal_shader_outs],
                           order_only=[notice] if with_launcher else [],
                           variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), **link_syms_var,
                                      "driver": driver}))
         if release_objs:
             rel_objs = release_objs + ([launcher_object_file, *desktop_objects, banner_object] if with_launcher else [])
             progs.append(edge(f"{b}/{PCGAME_RELEASE}", "linkpcgame_release", rel_objs,
-                              implicit=[*game_libs, *link_syms_arena, *sdl_stamp, *([metal_shader_out] if metal_shader_out else [])],
+                              implicit=[*game_libs, *link_syms_arena, *sdl_stamp, *metal_shader_outs],
                               order_only=[notice] if with_launcher else [],
                               variables={"objs": " ".join(rel_objs), "libs": " ".join(game_libs), **link_syms_var,
                                          "driver": driver}))

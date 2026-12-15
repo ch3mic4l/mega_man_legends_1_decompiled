@@ -12,6 +12,10 @@
 #include "runtime.h"
 #include "video.h"
 
+#ifdef __APPLE__
+#include "../gpu/metal/metal_gpu.h"
+#endif
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -23,6 +27,11 @@ struct PcFrontend {
     PcFrameTarget target[PC_FRONTEND_MAX_DUMPS + 1];
     unsigned char done[PC_FRONTEND_MAX_DUMPS];
     PcVideo *video;
+#ifdef __APPLE__
+    PcMetalGpu *gpu;    /* R1 Metal GPU renderer, NULL on the software path */
+#else
+    void *gpu;
+#endif
     FILE *perf;
     u32 perf_rows;
     PcAudioOut *audio;
@@ -169,6 +178,56 @@ int pc_frontend_set_presenter(PcFrontendOptions *o, const char *text, char *err,
     return 0;
 }
 
+int pc_frontend_set_gpu_renderer(PcFrontendOptions *o, const char *text, char *err, size_t err_size) {
+    PcGpuRendererKind kind;
+
+    if (pc_gpu_renderer_parse(text, &kind) != 0) {
+        set_err(err, err_size, "--gpu-renderer is not soft or metal");
+        return -1;
+    }
+    snprintf(o->gpu_renderer, sizeof(o->gpu_renderer), "%s", pc_gpu_renderer_name(kind));
+    return 0;
+}
+
+int pc_frontend_set_gpu_scale(PcFrontendOptions *o, const char *n, char *err, size_t err_size) {
+    unsigned v;
+
+    if (parse_count(n, &v) != 0 || v < 1 || v > GPU_FRONT_SCALE_MAX) {
+        set_err(err, err_size, "--gpu-scale is not a count in 1..8");
+        return -1;
+    }
+    o->gpu_scale = (int)v;
+    return 0;
+}
+
+#ifdef __APPLE__
+static void gpu_backend_reset(void *user) {
+    pc_metal_gpu_reset((PcMetalGpu *)user);
+}
+
+static void gpu_backend_gp0(const u32 *words, u32 count, void *user) {
+    pc_metal_gpu_gp0((PcMetalGpu *)user, words, count);
+}
+
+static void gpu_backend_gp1(u32 word, void *user) {
+    pc_metal_gpu_gp1((PcMetalGpu *)user, word);
+}
+
+static const GpuFrontBackend gpu_backend = {gpu_backend_reset, gpu_backend_gp0, gpu_backend_gp1};
+#endif
+
+static void close_gpu(PcFrontend *f) {
+#ifdef __APPLE__
+    if (f != NULL && f->gpu != NULL) {
+        gpu_front_set_backend(NULL, NULL);
+        pc_metal_gpu_close(f->gpu);
+        f->gpu = NULL;
+    }
+#else
+    (void)f;
+#endif
+}
+
 int pc_frontend_add_late(PcFrontendOptions *o, const char *text, char *err, size_t err_size) {
     char part[3][16];
     unsigned v[3];
@@ -239,9 +298,12 @@ static void shutdown_video(void) {
             _Exit(1);
         }
     }
-    if (active != NULL && active->video != NULL) {
-        pc_video_close(active->video);
-        active->video = NULL;
+    if (active != NULL) {
+        close_gpu(active);
+        if (active->video != NULL) {
+            pc_video_close(active->video);
+            active->video = NULL;
+        }
     }
 }
 
@@ -432,7 +494,7 @@ static void on_vblank(u32 vblank) {
     if (f->video != NULL) {
         static u8 rgb[PC_DISPLAY_RGB_MAX];
         uint64_t begin = f->perf ? stamp(CLOCK_MONOTONIC) : 0;
-        size_t n = pc_display_rgb(gpu_soft_vram(), &area, rgb, sizeof(rgb));
+        size_t n = f->gpu != NULL ? (size_t)area.w * area.h * 3u : pc_display_rgb(gpu_soft_vram(), &area, rgb, sizeof(rgb));
 
         if (f->o.nlate > 0) {
             uint64_t late = 0;
@@ -452,12 +514,26 @@ static void on_vblank(u32 vblank) {
         }
         u32 w = area.w, h = area.h;
 
-        if (n != 0) {
-            (void)pc_loading_draw(rgb, &w, &h, vblank);
-        }
-        draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
-        if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {
-            ps1_fatal("the window: %s", n == 0 ? "the display area does not fit the picture buffer" : err);
+#ifdef __APPLE__
+        if (f->gpu != NULL) {
+            if (pc_metal_gpu_flush(f->gpu, 0, err, sizeof(err)) != 0) {
+                ps1_fatal("the window: %s", err);
+            }
+            draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
+            if (pc_video_present_metal_gpu(f->video, pc_metal_gpu_color_texture(f->gpu),
+                                           pc_metal_gpu_raw_texture(f->gpu), &area, err, sizeof(err)) != 0) {
+                ps1_fatal("the window: %s", err);
+            }
+        } else
+#endif
+        {
+            if (n != 0) {
+                (void)pc_loading_draw(rgb, &w, &h, vblank);
+            }
+            draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
+            if (n == 0 || pc_video_present(f->video, rgb, w, h, err, sizeof(err)) != 0) {
+                ps1_fatal("the window: %s", n == 0 ? "the display area does not fit the picture buffer" : err);
+            }
         }
     }
     if (f->perf) {
@@ -535,21 +611,71 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
     }
     if (o->window) {
         char why[256];
+        PcGpuRendererKind gpu_kind = PC_GPU_RENDERER_SOFT;
+        int gpu_scale = GPU_FRONT_DEFAULT_SCALE;
+        const char *presenter = o->presenter[0] ? o->presenter : NULL;
+        const char *cfg_gpu = o->player_config != NULL ? o->player_config->gpu_renderer : NULL;
+        const char *cfg_presenter = o->player_config != NULL ? o->player_config->presenter : NULL;
 
+        gpu_kind = pc_gpu_renderer_select(cfg_gpu, o->gpu_renderer[0] ? o->gpu_renderer : NULL);
+        if (o->gpu_scale != 0) gpu_scale = o->gpu_scale;
+        else if (o->player_config != NULL && o->player_config->gpu_scale != 0) gpu_scale = o->player_config->gpu_scale;
+        if (gpu_kind == PC_GPU_RENDERER_METAL) {
+            if (!pc_gpu_renderer_supported(gpu_kind)) {
+                fprintf(stderr, "pc_game: gpu_renderer=metal is not available on this platform; using the software GPU\n");
+                gpu_kind = PC_GPU_RENDERER_SOFT;
+            } else {
+                if (presenter == NULL && (cfg_presenter == NULL || cfg_presenter[0] == 0 || strcmp(cfg_presenter, "auto") == 0 ||
+                                          strcmp(cfg_presenter, "metal") == 0)) {
+                    presenter = "metal";
+                } else if (presenter == NULL || strcmp(presenter, "metal") != 0) {
+                    fprintf(stderr, "pc_game: gpu renderer metal needs the Metal presenter; selecting presenter=metal\n");
+                    presenter = "metal";
+                }
+            }
+        }
         f->video = pc_video_open_player_with_presenter(o->scale != 0 ? o->scale : 2, 1, o->player_config, o->fullscreen,
-                                                       o->presenter[0] ? o->presenter : NULL, why, sizeof(why));
+                                                       presenter, why, sizeof(why));
         if (f->video == NULL) {
             snprintf(err, err_size, "--window: %s", why);
             free(f);
             return NULL;
         }
         start_loading_text();
+#ifdef __APPLE__
+        if (gpu_kind == PC_GPU_RENDERER_METAL) {
+            if (!pc_video_uses_metal(f->video)) {
+                fprintf(stderr, "pc_game: gpu_renderer=metal: the Metal presenter is not active; using the software GPU\n");
+            } else {
+                char gerr[256] = "unknown error";
+                PcMetalGpu *mgpu = pc_metal_gpu_create(gpu_scale, pc_video_metal_device(f->video),
+                                                       pc_video_metal_queue(f->video), gerr, sizeof(gerr));
+                if (mgpu == NULL) {
+                    fprintf(stderr, "pc_game: gpu_renderer=metal unavailable: %s; using the software GPU\n", gerr);
+                } else {
+                    PcMetalGpuInfo info;
+                    pc_metal_gpu_info(mgpu, &info);
+                    f->gpu = mgpu;
+                    fprintf(stderr, "pc_game: gpu_renderer=metal scale=%d requested=%d%s%s device=%s\n", info.scale,
+                            info.requested_scale, info.clamp_reason[0] ? " cap=" : "", info.clamp_reason,
+                            info.device_name);
+                    gpu_front_set_backend(&gpu_backend, mgpu);
+                }
+            }
+        }
+#endif
     }
-    gpu_soft_reset();
-    gpu_soft_install();
+    if (f->gpu != NULL) {
+        gpu_front_reset();
+        gpu_front_install();
+    } else {
+        gpu_soft_reset();
+        gpu_soft_install();
+    }
     if (o->perf_file != NULL) {
         f->perf = pc_out_open(f->target[o->ndumps].path, err, err_size);
         if (f->perf == NULL) {
+            close_gpu(f);
             pc_video_close(f->video);
             free(f);
             return NULL;
