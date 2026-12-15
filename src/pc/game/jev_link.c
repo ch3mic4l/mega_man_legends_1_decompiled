@@ -1,3 +1,6 @@
+#if defined(__APPLE__) && !defined(_DARWIN_C_SOURCE)
+#define _DARWIN_C_SOURCE 1
+#endif
 /* The Jev player's side of pc_game (jev_link.h). The state line mirrors state_pairs of redux/jev_probe.lua field by field, from the same
  * RAM words (docs/emulator.md, "Input recording and the Jev player", the table of state fields); only the way a word is read differs.
  * The extra PC area/step/title/scene facts support release_check.py; cross-backend comparisons use their existing shared field list. */

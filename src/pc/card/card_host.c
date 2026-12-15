@@ -1,3 +1,6 @@
+#if defined(__APPLE__) && !defined(_DARWIN_C_SOURCE)
+#define _DARWIN_C_SOURCE 1
+#endif
 /* The memory cards' host side (docs/pc-card.md, "Memory card", "T4: host side"; the contract is in card_host.h). */
 #include "card_host.h"
 
@@ -908,6 +911,25 @@ int pc_cardhost_seed_new(uint32_t slot, const char *path, char *err, size_t err_
 /* "<dir>/<name>" for a name `base` of the card's own directory, the directory as the kernel names the open descriptor now (what its path is
  * today, if it was moved), into `out`; 0, or -1 when that cannot be told */
 static int pinned_name(const Host *h, const char *base, char *out, size_t size) {
+#if defined(__APPLE__)
+    struct stat st;
+    char dir[PATH_MAX + 1];
+    size_t n;
+
+    if (!dir_known(h)) {
+        return -1;
+    }
+    /* macOS has no /proc: F_GETPATH names the directory of an open descriptor. It keeps the old path for an unlinked directory, so
+     * check that the name still leads to the pinned directory before using it. */
+    if (fcntl(h->dirfd, F_GETPATH, dir) != 0 || dir[0] != '/' || stat(dir, &st) != 0 || st.st_dev != h->ddev || st.st_ino != h->dino) {
+        return -1;
+    }
+    n = strlen(dir);
+    if (n == 1) {
+        n = 0;
+    }
+    return snprintf(out, size, "%.*s/%s", (int)n, dir, base) < (int)size ? 0 : -1;
+#else
     char link[48], dir[PATH_MAX + 1];
     ssize_t r;
     size_t n;
@@ -929,6 +951,7 @@ static int pinned_name(const Host *h, const char *base, char *out, size_t size) 
         n = 0;
     }
     return snprintf(out, size, "%.*s/%s", (int)n, dir, base) < (int)size ? 0 : -1;
+#endif
 }
 
 int pc_cardhost_reserved(PcOutName *out, int max) {
