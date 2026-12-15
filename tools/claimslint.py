@@ -612,7 +612,7 @@ SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)*(m7-[A-Za-z0-9-]+?)(?:[ -](r
 # `[docs] subrechdr1fix2: ...`: the project's usual bare-name subject (no `m7-`); a task only when docs/claims.md names it (m7-exrekey1fix1)
 BARE_SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)+([A-Za-z][A-Za-z0-9-]*?)(?:[ -](r\d+))?:")
 # `[main] game_x: ... (m7-x)`: the project's trailing task tag without an attempt (m7-mergebase1)
-TRAILING_TASK_RE = re.compile(r"\((m7-[A-Za-z0-9-]*[A-Za-z0-9])\)\s*$")
+TRAILING_TASK_RE = re.compile(r"\((m7-[a-z0-9-]*[a-z0-9])\)\s*$")
 
 
 def _show(cwd, rev_path):
@@ -679,7 +679,9 @@ def commit_task(cwd, sha, subject, own):
 
 # m7-retrotool29 (retro 2026-12-09 #3): on a lane where tasks interleave, another task's commit is attributed to it, not charged to
 # the gated task's row, and only when that is unambiguous (fail closed).
-MENTION_RE = re.compile(r"(?<![A-Za-z0-9_-])(m7-[A-Za-z0-9-]*[A-Za-z0-9])")
+# Task ids are lower case: `m7-NAME` and the like are placeholders in a subject, no task (m7-mergebase1: a claim-row subject
+# describing the attribution fix itself named `m7-NAME` and failed closed as a second task)
+MENTION_RE = re.compile(r"(?<![A-Za-z0-9_-])(m7-[a-z0-9-]*[a-z0-9])(?![A-Za-z0-9_])")
 
 
 def mentioned(subject):

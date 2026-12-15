@@ -340,7 +340,17 @@ def test_cli_trailing_task_tag_attributes_the_commit(tmp_path):
     sha = w.commit("[main] game_80043F34: PS1-layout tags follow their views (m7-sub)", {"src/main/game.c": "x\n"})
     rc, out, err = w.lint()
     assert rc == 0 and findings(out) == [], out + err
-    assert f"{sha}: other task (m7-sub r1)" in out, out
+    assert "2 commit(s) of other tasks" in out and f"{sha}" in out, out
+    assert out.splitlines()[-1].endswith("1 own commit(s), 0 merge(s) skipped, 1 path edit(s), 0 finding(s)"), out
+
+
+def test_cli_a_placeholder_in_capitals_names_no_task(tmp_path):
+    # the mergebase1 claim-row subject "... attribution of a bare (m7-NAME) subject" failed closed as naming a second task
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    w.commit("[tools] m7-demo r1: a follow-up for any m7-NAME tag", {"tools/a.py": "a3\n"})
+    rc, out, err = w.lint()
+    assert rc == 0 and findings(out) == [], out + err
 
 
 def test_cli_trailing_task_tag_with_a_second_task_named_stays_the_gated_tasks(tmp_path):
