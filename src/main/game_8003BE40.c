@@ -2800,29 +2800,29 @@ s32 Actor_try_steered_leap(u8 *actor) {
  * the side. When both sides or neither are held, choose randomly.
  * Clear the two movement counters for the new action. */
 s32 Actor_try_sideways_leap(u8 *actor) {
-    u32 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
+    u32 held = ((ActButtons *)actor)->f11C;
 
-    if (*(u16 *)(actor + 0x11E) & *(u16 *)(actor + 0x138)) { /* PS1-layout */
-        u32 right = held & (*(u16 *)(actor + 0x12A) | *(u16 *)(actor + 0x12E)); /* PS1-layout */
-        u32 left = held & (*(u16 *)(actor + 0x128) | *(u16 *)(actor + 0x12C)); /* PS1-layout */
+    if (((ActButtons *)actor)->f11E & ((PL_WORK *)actor)->f138) {
+        u32 right = held & (((PL_WORK *)actor)->f12A | ((PL_WORK *)actor)->f12E);
+        u32 left = held & (((PL_WORK *)actor)->f128 | ((PL_WORK *)actor)->f12C);
 
         if ((right == 0) != (left == 0)) {
             if (left != 0) {
-                actor[9] = 9; /* PS1-layout */
+                ((StgRec *)actor)->f09 = 9;
                 *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
             } else {
-                actor[9] = 9; /* PS1-layout */
+                ((StgRec *)actor)->f09 = 9;
                 *(s16 *)(actor + 0xA) = 0x100; /* PS1-layout */
             }
         } else if (rand() & 1) {
-            actor[9] = 9; /* PS1-layout */
+            ((StgRec *)actor)->f09 = 9;
             *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         } else {
-            actor[9] = 9; /* PS1-layout */
+            ((StgRec *)actor)->f09 = 9;
             *(s16 *)(actor + 0xA) = 0x100; /* PS1-layout */
         }
-        actor[0x168] = 0; /* PS1-layout */
-        actor[0x169] = 0; /* PS1-layout */
+        ((PL_WORK *)actor)->f168 = 0;
+        ((PL_WORK *)actor)->f169 = 0;
         return 1;
     }
     return 0;
