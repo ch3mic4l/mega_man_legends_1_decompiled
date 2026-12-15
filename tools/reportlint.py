@@ -2674,7 +2674,7 @@ def protected_lines(tree, rbase, rtip, line, brief, infos=None):
 
 
 SUBREC_SUMMARY_RE = re.compile(r"subreclint: (0|[1-9][0-9]*) finding\(s\)")
-SUBREC_FINDING_RE = re.compile(r"(?P<site>[^\s:]+:[1-9][0-9]*) .+? \+(?:0x[0-9a-fA-F]+|\?) \S+ (?:M33|unproven|width|sign|cast-sign): .+")
+SUBREC_FINDING_RE = re.compile(r"(?P<site>[^\s:]+:[1-9][0-9]*) .+? \+(?:0x[0-9a-fA-F]+|\?) \S+ (?:M33|unproven|width|sign|cast-sign|rename|stride): .+")
 
 
 def subrec_evidence(tree, base, tip, lines, brief, runs):

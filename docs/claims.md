@@ -628,6 +628,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-gatepy2 r1: m7-gatepy2 r1 (mml-m7-gatepy2-r1, 2026-12-15, BASE `cf766a66ae`): `docs/claims.md` (own row), `tools/mjs/gate.py` (pair() --also interpreter prefix per pipeline stage), `tests/test_mjs_gate.py` | released |
 | lane6 | m7-gatepy2fix1 r1: `docs/claims.md` (own row), `tools/mjs/gate.py` (--also interpreter prefix: substitutions left unchanged, redirects end a tool word), `tests/test_mjs_gate.py`; BASE `34395f6bb5`; local test: lane tip (orchestrator) | live |
 | lane6 | m7-gatepy2fix1 r1: `docs/claims.md` (own row), `tools/mjs/gate.py` (--also interpreter prefix: substitutions left unchanged, redirects end a tool word), `tests/test_mjs_gate.py`; BASE `34395f6bb5`; local test: lane tip (orchestrator) | released |
+| lane9 | m7-subrec230b r1: src/main/game_800426F8.c (MATCHING bodies only), docs/naming/main-80040000.md (new subrec230 section), docs/naming/main-80010000.md (only if needed) | live |
+| lane9 | m7-subreclint5b r1: tools/subreclint.py, tests/test_subreclint.py, tools/reportlint.py, docs/commands.md, docs/commands/lints.md (local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
 
