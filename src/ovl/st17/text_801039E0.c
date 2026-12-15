@@ -1079,10 +1079,10 @@ void Stg_particle_emitter_step(StgRec *obj) {
             p[6] = obj->f06;
             p[0xC] = 0;
             p[0xD] = (rand() & 7) * 2 + 0x40;
-            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)obj + 0x1C) + (rand() & 0xF); /* PS1-layout: fields of the enclosing record */
+            *(u16 *)(p + 0x1C) = ((StgRecPosHalves *)obj)->f1C_lo + (rand() & 0xF); /* PS1-layout: fields of the enclosing record */
             *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)obj + 0x1E); /* PS1-layout: fields of the enclosing record */
             r = rand() & 0xF;
-            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)obj + 0x20) + r; /* PS1-layout: fields of the enclosing record */
+            *(u16 *)(p + 0x20) = ((StgRecPosHalves *)obj)->f20_lo + r; /* PS1-layout: fields of the enclosing record */
             *(u32 *)(p + 0x14) = 0x3D48004E;
             p[0x22] = (rand() & 3) * 0x20 + 0x20;
             p[0x23] = 0;
