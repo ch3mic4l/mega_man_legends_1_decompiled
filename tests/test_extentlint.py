@@ -25,6 +25,17 @@ def run(*args, cwd=ROOT):
     return r.returncode, r.stdout, r.stderr
 
 
+def test_player_work_byte_accessor():
+    assert not lint("void f(void) { PLW_U8(9)++; PLW_U8(0) &= 0xFC; PLW_U8(0x76) = 0; }")
+    assert any("Player_work" in h for h in lint("void f(void) { D_800B51B0[9]++; }"))
+
+
+@pytest.mark.parametrize("offset", ["i", "i + 1", "-1", "0x5F4"])
+def test_player_work_byte_requires_constant_in_record(offset):
+    hits = lint(f"void f(int i) {{ PLW_U8({offset}) = 0; }}")
+    assert any("PLW_U8 requires" in h for h in hits)
+
+
 def test_scalar_extern_whose_address_is_used():
     hits = lint(SCALAR_ADDR)
     assert len(hits) == 1 and hits[0].startswith("f:") and "scalar" in hits[0]

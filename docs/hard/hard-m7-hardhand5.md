@@ -1,4 +1,4 @@
-# m7-hardhand5: st06 `St06_step_intro`, st1a `Stg_step_scaled_motion` (both stay FUNCTIONAL)
+# m7-hardhand5: st06 `St06_step_intro` (resolved), st1a `Stg_step_scaled_motion` (FUNCTIONAL)
 
 BASE `ef332c8dfb` (mml1-1.0 merged), lane `decomp`, Claude Opus 5.5. Source: the perm-hard1 ledger (PERMPLAN-Q1 (a)). Best permuter
 scores: St06_step_intro 268, Stg_step_scaled_motion 1521. Each trial put one candidate body in the normal translation unit and scored it
@@ -6,7 +6,7 @@ with `tools/diff.py FUNC --nonmatching --unit U --by-name`. The trials ran as co
 merged. Jobs: `261214-231817-7e1a9e` (round 1: every row hit a harness error because the code snapshot had no `expected/`
 objects, no figures) and `261214-235248-310132` (round 2, rerun with `ninja expected`). No trial code is on the branch.
 
-## st06 `St06_step_intro` (F156): MATCH only with an unruled spelling, so it stays FUNCTIONAL
+## st06 `St06_step_intro` (F156), resolved by m7-plwacc1
 
 Earlier logs: `hard-m7-fbf09a1.md` (FBURN-Q1 (a) `PL_BASE_FROM_F09`; L1/L2/L3 tables), `hard-m7-astrapass6.md`, `hard-m7-fnlstage2.md`,
 `hard-m7-fnlstage10.md`, `hard-m7-fnlcensus1.md`. The only difference is state 6, where the original keeps `&f09` in `$s0` and reaches
@@ -23,8 +23,11 @@ Earlier logs: `hard-m7-fbf09a1.md` (FBURN-Q1 (a) `PL_BASE_FROM_F09`; L1/L2/L3 ta
 
 The permuter's lever (a second record pointer) is the L1pl family fbf09a1 already measured (25 lines in every order). The typed spellings
 with `f00` first are fbf09a1's "Cast spellings with the `f00`-first order" table (no MATCH). Only the bare `D_800B51B0[n]` spelling
-(fbf09a1 lever 1, FBF09-Q1) gives the match, and `include/plwork.h` forbids it today. FBF09-Q1 has no answer in the decisions log, so
-its default (c) holds: no body was committed. It needs a user ruling (the report repeats it as HARDHAND5-Q1).
+(fbf09a1 lever 1, FBF09-Q1) gave the match in those trials. The header forbids that spelling in C files, so hardhand5 kept the wrapper.
+
+HARDHAND5-Q1 (a), user 2026-12-15, approved a named constant-offset byte accessor. In m7-plwacc1, state 6
+uses `PLW_U8` for S5's increment at +0x09, flag update at +0x00 and clear at +0x76, in that order.
+The accessor indexes the existing byte array on both targets. The other states retain their typed accesses.
 
 ## st1a `Stg_step_scaled_motion` (F227): structural, stopped early
 
@@ -47,8 +50,6 @@ rules refuse. No allowed lever is left, so the function stopped after the contro
 
 ## Left
 
-- St06_step_intro: the user's answer to FBF09-Q1 / HARDHAND5-Q1 (a named constant-address `PL_WORK` byte accessor). With (a) or (b),
-  S5's form plus the accessor is a ready FAKEMATCH/MATCHING candidate (linked MATCH per fbf09a1 t5).
 - Stg_step_scaled_motion: the 16 missing frame bytes. A real live stack object of that size (an original `SVECTOR`/`VECTOR` the code still
   reads) that does not add copies is the open lead. The double store to pos.y suggests the original typed the fixed position as
   halfword pairs.

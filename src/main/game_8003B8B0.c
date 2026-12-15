@@ -45,7 +45,7 @@ void Stage_apply_record_level(u32 *counter, u32 limit, u32 tag, s32 stage, s32 l
     answer_pending = 1;
     record_offset = 0xC;
     for (; record_index < 0x800; record_index++, record_offset += 0xC) {
-        object_addr = *(u32 *)((u8 *)MEMMAP_PTR(STAGE_IDX) + 8 + record_offset); /* PS1-layout: the node word of the selected record, record_offset = 12 * record_index */
+        object_addr = ((IdxRecord *)((u8 *)MEMMAP_PTR(STAGE_IDX) + record_offset))->node; /* PS1-layout: the selected record by its byte offset, record_offset = 12 * record_index */
         if (object_addr == 0) {
             return;
         }
