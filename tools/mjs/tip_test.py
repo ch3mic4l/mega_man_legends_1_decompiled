@@ -60,7 +60,7 @@ TAIL = ' 2>&1 | tail -n 30'
 MAKE_PC = ('make pc', 'nice make pc' + TAIL)
 MAKE_PC_SAN = ('make pc-san', 'nice make pc-san' + TAIL)
 # sizes per part (-c, -m, -t): jobs are killed at -t (measured: docs/mjs.md "Gate routing", tip-test table)
-HOME_SIZE, HOME_SAN_SIZE = ('4', '8G', '20m'), ('8', '16G', '2h')
+HOME_SIZE, HOME_SAN_SIZE = ('4', '8G', '45m'), ('8', '16G', '2h')
 CODE_SIZE, CODE_SAN_SIZE = ('4', '12G', '45m'), ('8', '16G', '90m')
 # the host function batches: tools/pc/functest_farm.py as `make pc-test-farm` and san_test.py --functest-mjs call it
 FUNCTEST = {'pc-test': ['tools/pc/functest_farm.py'], 'pc-test-quick': ['tools/pc/functest_farm.py', '--quick'],
