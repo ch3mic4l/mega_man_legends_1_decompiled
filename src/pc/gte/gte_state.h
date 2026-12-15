@@ -90,6 +90,12 @@ typedef struct {
                              * pc_gte_vertex_lookup adds the configured jitter, pc_gte_vertex_lookup_raw does not */
     double depth;           /* per-vertex depth normalized to [0,1]: SZ3 / 65535 (0 near, 1 far = Metal NDC z) */
     uint32_t sz;            /* raw per-vertex SZ3 (0..65535) */
+    /* F1 clipping support: homogeneous screen coordinates from the projection (absolute, linear in camera space):
+     * screen x = hx / hz, y = hy / hz, normalized depth = hz = camera Z / 65535 (can be <= 0 for a vertex behind
+     * the camera, where X/Y stay linear instead of the GTE's clamped/saturated SXY). hw_valid = 0 on manual
+     * records/copies that have only screen x/y/depth. */
+    double hx, hy, hz;
+    int hw_valid;
 } PcGteVertexPos;
 
 /* Table capacity (entries; fixed, outside ps1ram). */
@@ -139,6 +145,21 @@ void pc_gte_vertex_get_jitter(double *jx, double *jy);
  * returns the stored projection. */
 int pc_gte_vertex_lookup(const void *addr, PcGteVertexPos *out);
 int pc_gte_vertex_lookup_raw(const void *addr, PcGteVertexPos *out);
+
+/* F1 hook helper: the raw projection currently held in the GTE SXY FIFO slot (0 = SXY0, 1 = SXY1, 2 = SXY2),
+ * before the 11-bit screen clamp (x/y in PS1 screen pixels, depth SZ3/65535), with no table lookup or statistics.
+ * Returns 1 on a valid projection, 0 on a miss (slot out of range or SXY written by hand). */
+int pc_gte_vertex_current(unsigned slot, PcGteVertexPos *out);
+
+/* Pure CPU projection of one object-space vector with the current GTE RT/TR/H/OFX/OFY (same arithmetic as
+ * RTPS/RTPT, sf=1, no register, flag, FIFO or table changes); used by the F1 capture hook for primitives the game
+ * rejects before projecting their corners (Shadow_draw_queued_quad's near test). */
+int pc_gte_vertex_project(int16_t vx, int16_t vy, int16_t vz, PcGteVertexPos *out);
+
+/* Pure CPU projection of camera-space coordinates with the current GTE H/OFX/OFY (identity rotation/translation,
+ * matching the game's post-MVMVA sprites/squares); fills the same fields as pc_gte_vertex_project without touching
+ * any GTE register or table. */
+int pc_gte_vertex_project_camera(int32_t cx, int32_t cy, int32_t cz, PcGteVertexPos *out);
 
 /* Manual hooks for game code that copies a screen word from one address to another (split-quad grids,
  * mesh/model vertex arrays) or derives one from two projected words (billboards): copy propagates the source

@@ -235,6 +235,58 @@ static void test_capacity_and_disable(void)
     free(words);
 }
 
+
+static void test_current_project_and_homogeneous(void)
+{
+    static uint32_t words[4];
+    PcGteVertexPos vp, cur, proj, cam;
+    uint32_t regs_before[64], regs_after[64];
+    PcGteVertexStats st_before, st_after;
+
+    init_identity();
+    pc_gte_vertex_reset();
+    pc_gte_vertex_stats_reset();
+    pc_gte_mtc2(0, 0x00060007u); /* v0: (7, 6), z below */
+    pc_gte_mtc2(1, 0x100u);
+    pc_gte_mtc2(2, 0x0014000Au); /* v1: (10, 20), z below */
+    pc_gte_mtc2(3, 0x200u);
+    pc_gte_mtc2(4, 0x00080009u); /* v2: (9, 8), z below */
+    pc_gte_mtc2(5, 0x300u);
+    pc_gte_cmd(GTE_IMM(0x02, 0x30, 1, 0, 0, 0, 0)); /* RTPT */
+    pc_gte_swc2(12, &words[0]);
+    pc_gte_swc2(13, &words[1]);
+    pc_gte_swc2(14, &words[2]);
+    CHECK(pc_gte_vertex_current(0, &cur) && cur.valid);
+    CHECK(pc_gte_vertex_lookup_raw(&words[0], &vp));
+    CHECK(fabs(cur.x - vp.x) < 1e-9 && fabs(cur.y - vp.y) < 1e-9 && cur.sz == vp.sz);
+    CHECK(vp.hw_valid && fabs(vp.hz - (double)0x100 / 65535.0) < 1e-12);
+    CHECK(fabs(vp.hx / vp.hz - vp.x) < 0.05); /* homogeneous screen coordinate matches the projected x */
+    CHECK(pc_gte_vertex_current(2, &cur) && cur.valid && fabs(cur.hz - (double)0x300 / 65535.0) < 1e-12);
+    CHECK(fabs(cur.x - (double)(pc_gte_divide(0x100u, 0x300u, &(int){0}) * 9) / 65536.0) < 1e-9);
+    CHECK(!pc_gte_vertex_current(3, &cur) && !cur.valid);
+
+    /* pure projection: same arithmetic, no register/flag/table/stats side effects */
+    pc_gte_get_regs(regs_before);
+    pc_gte_vertex_stats(&st_before);
+    CHECK(pc_gte_vertex_project((int16_t)0x30, (int16_t)-0x20, (int16_t)0x180, &proj));
+    CHECK(proj.valid && proj.hw_valid && proj.sz == 0x180 && fabs(proj.depth - 0x180 / 65535.0) < 1e-12);
+    CHECK(fabs(proj.hx / proj.hz - proj.x) < 0.05);
+    CHECK(pc_gte_vertex_project_camera(0x30, -0x20, 0x180, &cam));
+    CHECK(cam.valid && cam.hw_valid && fabs(cam.x - proj.x) < 1e-12 && fabs(cam.hy / cam.hz - proj.y) < 0.05);
+    pc_gte_get_regs(regs_after);
+    CHECK(memcmp(regs_before, regs_after, sizeof(regs_before)) == 0);
+    pc_gte_vertex_stats(&st_after);
+    CHECK(st_after.records == st_before.records && st_after.live == st_before.live);
+
+    /* a vertex behind the camera keeps linear/negative homogeneous Z and clamped depth 0 */
+    CHECK(pc_gte_vertex_project((int16_t)0x20, (int16_t)0x10, (int16_t)-0xC8, &proj));
+    CHECK(proj.valid && proj.hw_valid && proj.sz == 0 && proj.depth == 0.0);
+    CHECK(fabs(proj.hz - (-200.0 / 65535.0)) < 1e-12);
+    CHECK(proj.hx > 0.0 && proj.hx / proj.hz < 0.0); /* screen ray on the opposite side of the projection */
+    CHECK(pc_gte_vertex_project_camera(0x20, 0x10, -200, &cam));
+    CHECK(cam.valid && fabs(cam.hz - proj.hz) < 1e-12 && fabs(cam.hx - proj.hx) < 1e-12);
+}
+
 int main(void)
 {
     test_rtpt_records_and_gte_unchanged();
@@ -242,6 +294,7 @@ int main(void)
     test_copy_derive_and_rounding();
     test_manual_override_invalidates_projection();
     test_capacity_and_disable();
+    test_current_project_and_homogeneous();
     if (failed) { printf("pc-gte-vertices: FAIL (%d of %d)\n", failed, checks); return 1; }
     printf("pc-gte-vertices: PASS (%d checks)\n", checks);
     return 0;

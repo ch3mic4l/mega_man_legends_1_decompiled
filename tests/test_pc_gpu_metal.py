@@ -496,6 +496,220 @@ static int r2_checks(PcMetalGpu *g, int scale) {
     return rc;
 }
 
+
+static u32 pack_xy(int x, int y) {
+    return ((u32)x & 0x7FFu) | (((u32)y & 0x7FFu) << 16);
+}
+static void make_flat_quad(u32 *q, u32 color, int x0, int y0, int x1, int y1) {
+    q[0] = 0x28000000u | color;
+    q[1] = pack_xy(x0, y0);
+    q[2] = pack_xy(x1, y0);
+    q[3] = pack_xy(x0, y1);
+    q[4] = pack_xy(x1, y1);
+}
+static int record_quad(PcMetalGpu *g, u32 *q, double depth) {
+    (void)g;
+    int x[4], y[4];
+    for (int i = 0; i < 4; i++) {
+        u32 w = q[1 + i];
+        int sx = (int)(w & 0x7FFu);
+        int sy = (int)((w >> 16) & 0x7FFu);
+        if (sx & 0x400) sx |= ~0x7FF;
+        if (sy & 0x400) sy |= ~0x7FF;
+        x[i] = sx; y[i] = sy;
+    }
+    for (int i = 0; i < 4; i++) {
+        if (!pc_gte_vertex_record(&q[1 + i], (double)x[i], (double)y[i], (uint32_t)(depth * 65535.0))) return 0;
+    }
+    return 1;
+}
+static int capture_rgb(PcMetalGpu *g, u8 *rgb) {
+    char e[256] = "";
+    return pc_metal_gpu_capture_display(g, 320, 240, 0, rgb, 320u * 240u * 3u, e, sizeof(e));
+}
+static int px_is(const u8 *rgb, int x, int y, int rmin, int gmin, int bmin, int rmax, int gmax, int bmax) {
+    const u8 *p = &rgb[((size_t)y * 320u + (size_t)x) * 3u];
+    return p[0] >= rmin && p[0] <= rmax && p[1] >= gmin && p[1] <= gmax && p[2] >= bmin && p[2] <= bmax;
+}
+static void flicker_display(PcMetalGpu *g, u32 color) {
+    gp1(g, 0x08000001u); /* 320x240 display mode: capture 320x240 is 1:1 */
+    gp1(g, 0x05000000u);
+    gp1(g, 0x03000000u);
+    emit(g, (u32[]){0xE3000000u | 0u | (0u << 10), 0xE4000000u | 0x3ffu | (0x1ffu << 10)}, 2);
+    emit(g, (u32[]){0x02000000u | color, 0, (240u << 16) | 320u}, 3);
+}
+
+static int flicker_checks(PcMetalGpu *g, int scale) {
+    u8 rgb[320 * 240 * 3];
+    char err[256] = "";
+    int rc = 0;
+    PcMetalGpuFlickerStats fst;
+    PcMetalGpuR2Stats r2;
+    u32 qa[5], qb[5], qs[5];
+    u32 triw[4] = {0x20FFFFFFu, 0, 0, 0};
+    u32 bigw[4];
+    (void)scale;
+
+    /* ---- F2: depth-tested opaque 3D vs painter order ------------------------------------------------------- */
+    reset(g); flicker_display(g, 0x000000u);
+    pc_metal_gpu_set_precise_vertices(g, 1);
+    pc_metal_gpu_set_fix_flicker(g, PC_FLICKER_OFF);
+    make_flat_quad(qa, 0x0000FFu, 10, 10, 40, 40); /* red, near */
+    make_flat_quad(qb, 0xFF0000u, 25, 25, 60, 60); /* blue, far, drawn later */
+    if (!record_quad(g, qa, 0x4000 / 65535.0) || !record_quad(g, qb, 0x8000 / 65535.0)) { fprintf(stderr, "f2 record\n"); rc = 1; }
+    emit(g, qa, 5); emit(g, qb, 5);
+    if (capture_rgb(g, rgb) != 0) { fprintf(stderr, "f2 off capture\n"); rc = 1; }
+    if (!px_is(rgb, 30, 30, 0, 0, 240, 0, 0, 255)) { fprintf(stderr, "f2 off overlap not blue: %u,%u,%u\n", rgb[(30*320+30)*3], rgb[(30*320+30)*3+1], rgb[(30*320+30)*3+2]); rc = 1; }
+    pc_metal_gpu_flicker_stats(g, &fst);
+    if (fst.f2_depth_tested != 0 || fst.f2_painter != 0) { fprintf(stderr, "f2 off stats\n"); rc = 1; }
+
+    reset(g); flicker_display(g, 0x000000u);
+    pc_metal_gpu_set_precise_vertices(g, 1);
+    pc_metal_gpu_set_fix_flicker(g, PC_FLICKER_F2);
+    if (!record_quad(g, qa, 0x4000 / 65535.0) || !record_quad(g, qb, 0x8000 / 65535.0)) { rc = 1; }
+    emit(g, qa, 5); emit(g, qb, 5);
+    if (capture_rgb(g, rgb) != 0) { fprintf(stderr, "f2 on capture\n"); rc = 1; }
+    if (!px_is(rgb, 30, 30, 240, 0, 0, 255, 0, 0)) { fprintf(stderr, "f2 on overlap not red: %u,%u,%u\n", rgb[(30*320+30)*3], rgb[(30*320+30)*3+1], rgb[(30*320+30)*3+2]); rc = 1; }
+    if (!px_is(rgb, 55, 55, 0, 0, 240, 0, 0, 255)) { fprintf(stderr, "f2 on far outside not blue\n"); rc = 1; }
+    pc_metal_gpu_flicker_stats(g, &fst);
+    if (fst.effective != PC_FLICKER_F2 || fst.f2_depth_tested < 2) { fprintf(stderr, "f2 on stats d=%llu p=%llu eff=%u\n", (unsigned long long)fst.f2_depth_tested, (unsigned long long)fst.f2_painter, fst.effective); rc = 1; }
+
+    /* F2 keeps painter order for semi-transparent and 2D primitives and keeps their depth out of the test. */
+    reset(g); flicker_display(g, 0x000000u);
+    pc_metal_gpu_set_precise_vertices(g, 1);
+    pc_metal_gpu_set_fix_flicker(g, PC_FLICKER_F2);
+    make_flat_quad(qa, 0x0000FFu, 10, 10, 40, 40);  /* near opaque red */
+    make_flat_quad(qs, 0xFF0000u, 20, 20, 60, 60);  /* nearer semi blue: no depth test/write */
+    qs[0] = 0x2AFF0000u;
+    make_flat_quad(qb, 0x00FF00u, 10, 10, 40, 40);  /* far opaque green behind the near red */
+    if (!record_quad(g, qa, 0x4000 / 65535.0) || !record_quad(g, qs, 0x1000 / 65535.0) ||
+        !record_quad(g, qb, 0x8000 / 65535.0)) rc = 1;
+    emit(g, qa, 5); emit(g, qs, 5); emit(g, qb, 5);
+    if (capture_rgb(g, rgb) != 0) { fprintf(stderr, "f2 semi capture\n"); rc = 1; }
+    if (!px_is(rgb, 30, 30, 50, 0, 50, 220, 40, 220)) { fprintf(stderr, "f2 semi overlap not blended: %u,%u,%u\n", rgb[(30*320+30)*3], rgb[(30*320+30)*3+1], rgb[(30*320+30)*3+2]); rc = 1; }
+    /* a 2D untextured rect drawn after the 3D scene stays on top (no R2 hits -> painter Always no-write) */
+    {
+        u32 rect[3] = {0x78FFFFFFu, pack_xy(25, 25), (16u << 16) | 16u};
+        emit(g, rect, 3);
+    }
+    if (capture_rgb(g, rgb) != 0) { fprintf(stderr, "f2 2d capture\n"); rc = 1; }
+    if (!px_is(rgb, 30, 30, 240, 240, 240, 255, 255, 255)) { fprintf(stderr, "f2 2d not on top: %u,%u,%u\n", rgb[(30*320+30)*3], rgb[(30*320+30)*3+1], rgb[(30*320+30)*3+2]); rc = 1; }
+    pc_metal_gpu_flicker_stats(g, &fst);
+    if (fst.f2_painter < 2) { fprintf(stderr, "f2 painter stats %llu\n", (unsigned long long)fst.f2_painter); rc = 1; }
+
+    /* ---- F1: captured near-plane clipped triangle through the PC list / ot_end path ----------------------- */
+    reset(g); flicker_display(g, 0x000000u);
+    pc_metal_gpu_set_precise_vertices(g, 1);
+    pc_metal_gpu_set_fix_flicker(g, PC_FLICKER_F1);
+    pc_flicker_set_active(PC_FLICKER_F1);
+    {
+        double n = PC_FLICKER_CLIP_NEAR;
+        PcFlickerRaw v[4];
+        memset(v, 0, sizeof(v));
+        v[0].x = 100; v[0].y = 100; v[0].hz = 10 * n; v[0].hx = v[0].x * v[0].hz; v[0].hy = v[0].y * v[0].hz; v[0].hw_valid = 1; v[0].depth = 10 * n;
+        v[1].x = 200; v[1].y = 100; v[1].hz = 10 * n; v[1].hx = v[1].x * v[1].hz; v[1].hy = v[1].y * v[1].hz; v[1].hw_valid = 1; v[1].depth = 10 * n;
+        v[2].x = 110; v[2].y = 90;  v[2].hz = -5 * n; v[2].hx = v[2].x * v[2].hz; v[2].hy = v[2].y * v[2].hz; v[2].hw_valid = 1; v[2].depth = 0;
+        if (!pc_flicker_capture_polygon(triw, 4, v, 3, PC_FLICKER_REASON_NEAR | PC_FLICKER_REASON_SATURATED))  { fprintf(stderr, "f1 capture\n"); rc = 1; }
+    }
+    pc_metal_gpu_ot_end(g);
+    if (capture_rgb(g, rgb) != 0) { fprintf(stderr, "f1 clip capture\n"); rc = 1; }
+    if (!px_is(rgb, 150, 110, 240, 240, 240, 255, 255, 255)) { fprintf(stderr, "f1 clipped interior not white: %u,%u,%u\n", rgb[(110*320+150)*3], rgb[(110*320+150)*3+1], rgb[(110*320+150)*3+2]); rc = 1; }
+    if (!px_is(rgb, 250, 110, 240, 240, 240, 255, 255, 255)) { fprintf(stderr, "f1 clipped right not white\n"); rc = 1; }
+    if (!px_is(rgb, 150, 90, 0, 0, 0, 0, 0, 0)) { fprintf(stderr, "f1 clipped above not black\n"); rc = 1; }
+    if (!px_is(rgb, 40, 110, 0, 0, 0, 0, 0, 0)) { fprintf(stderr, "f1 clipped left not black\n"); rc = 1; }
+    pc_metal_gpu_flicker_stats(g, &fst);
+    if (fst.f1_captures != 1 || fst.f1_clipped < 1) { fprintf(stderr, "f1 stats cap=%llu clip=%llu drop=%llu\n", (unsigned long long)fst.f1_captures, (unsigned long long)fst.f1_clipped, (unsigned long long)fst.f1_dropped); rc = 1; }
+    if (triw[0] != 0x20FFFFFFu || triw[1] != 0) { fprintf(stderr, "f1 modified captured words\n"); rc = 1; }
+
+    /* a triangle entirely behind the camera clips away; option off / R2 unavailable keeps the picture unchanged */
+    reset(g); flicker_display(g, 0x000000u);
+    pc_metal_gpu_set_fix_flicker(g, PC_FLICKER_F1);
+    pc_flicker_set_active(PC_FLICKER_F1);
+    {
+        double n = PC_FLICKER_CLIP_NEAR;
+        PcFlickerRaw v[3];
+        memset(v, 0, sizeof(v));
+        for (int i = 0; i < 3; i++) {
+            v[i].x = 50 + 20 * i; v[i].y = 50 + 10 * i; v[i].hz = -n * (1 + i);
+            v[i].hx = v[i].x * v[i].hz; v[i].hy = v[i].y * v[i].hz; v[i].hw_valid = 1; v[i].depth = 0;
+        }
+        pc_flicker_capture_polygon(triw, 4, v, 3, PC_FLICKER_REASON_NEAR);
+    }
+    pc_metal_gpu_ot_end(g);
+    if (capture_rgb(g, rgb) != 0) { rc = 1; }
+    if (!px_is(rgb, 150, 110, 0, 0, 0, 0, 0, 0)) { fprintf(stderr, "f1 all-behind drew pixels\n"); rc = 1; }
+    pc_metal_gpu_flicker_stats(g, &fst);
+    if (fst.f1_clipped != 0) { fprintf(stderr, "f1 all-behind clipped=%llu\n", (unsigned long long)fst.f1_clipped); rc = 1; }
+
+    reset(g); flicker_display(g, 0x000000u);
+    pc_metal_gpu_set_fix_flicker(g, PC_FLICKER_OFF);
+    pc_flicker_set_active(PC_FLICKER_OFF);
+    {
+        PcFlickerRaw vz[3];
+        memset(vz, 0, sizeof(vz));
+        if (pc_flicker_capture_polygon(triw, 4, vz, 3, 1) != 0) { fprintf(stderr, "f1 off captured\n"); rc = 1; }
+    }
+    pc_metal_gpu_ot_end(g);
+    if (capture_rgb(g, rgb) != 0) { rc = 1; }
+    if (!px_is(rgb, 150, 110, 0, 0, 0, 0, 0, 0)) { fprintf(stderr, "f1 off drew\n"); rc = 1; }
+
+    /* safe fallback: active hooks but Metal fix_flicker off drops the captures without drawing */
+    reset(g); flicker_display(g, 0x000000u);
+    pc_metal_gpu_set_fix_flicker(g, PC_FLICKER_OFF);
+    pc_flicker_set_active(PC_FLICKER_F1);
+    {
+        PcFlickerRaw v[3];
+        memset(v, 0, sizeof(v));
+        v[0].x = 100; v[0].y = 100; v[0].depth = 0.5; v[0].hx = 50; v[0].hy = 50; v[0].hz = 0.5; v[0].hw_valid = 1;
+        v[1].x = 200; v[1].y = 100; v[1].depth = 0.5; v[1].hx = 100; v[1].hy = 50; v[1].hz = 0.5; v[1].hw_valid = 1;
+        v[2].x = 100; v[2].y = 200; v[2].depth = 0.5; v[2].hx = 50; v[2].hy = 100; v[2].hz = 0.5; v[2].hw_valid = 1;
+        pc_flicker_capture_polygon(triw, 4, v, 3, 1);
+    }
+    pc_metal_gpu_ot_end(g);
+    if (capture_rgb(g, rgb) != 0) { rc = 1; }
+    if (!px_is(rgb, 110, 110, 0, 0, 0, 0, 0, 0)) { fprintf(stderr, "f1 fallback drew\n"); rc = 1; }
+    pc_metal_gpu_flicker_stats(g, &fst);
+    if (fst.f1_dropped == 0) { fprintf(stderr, "f1 fallback not dropped\n"); rc = 1; }
+
+    /* ---- F1: R2 saturated/oversized polygon (normal GP0 path) ---------------------------------------------- */
+    reset(g); flicker_display(g, 0x000000u);
+    pc_metal_gpu_set_precise_vertices(g, 1);
+    pc_metal_gpu_set_fix_flicker(g, PC_FLICKER_OFF);
+    pc_flicker_set_active(PC_FLICKER_OFF);
+    bigw[0] = 0x20FFFFFFu;
+    bigw[1] = pack_xy(-500, 50);
+    bigw[2] = pack_xy(600, 50);
+    bigw[3] = pack_xy(50, 200);
+    if (!pc_gte_vertex_record(&bigw[1], -500.0, 50.0, 0x8000) ||
+        !pc_gte_vertex_record(&bigw[2], 600.0, 50.0, 0x8000) ||
+        !pc_gte_vertex_record(&bigw[3], 50.0, 200.0, 0x8000)) rc = 1;
+    emit(g, bigw, 4);
+    if (capture_rgb(g, rgb) != 0) { rc = 1; }
+    if (!px_is(rgb, 100, 100, 0, 0, 0, 0, 0, 0)) { fprintf(stderr, "f1 off big drew\n"); rc = 1; }
+    pc_metal_gpu_r2_stats(g, &r2);
+    if (r2.hits != 0 || r2.lookups != 0) { fprintf(stderr, "f1 off big r2 stats %llu/%llu\n", (unsigned long long)r2.hits, (unsigned long long)r2.lookups); rc = 1; }
+
+    reset(g); flicker_display(g, 0x000000u);
+    pc_metal_gpu_set_precise_vertices(g, 1);
+    pc_metal_gpu_set_fix_flicker(g, PC_FLICKER_F1);
+    if (!pc_gte_vertex_record(&bigw[1], -500.0, 50.0, 0x8000) ||
+        !pc_gte_vertex_record(&bigw[2], 600.0, 50.0, 0x8000) ||
+        !pc_gte_vertex_record(&bigw[3], 50.0, 200.0, 0x8000)) rc = 1;
+    emit(g, bigw, 4);
+    if (capture_rgb(g, rgb) != 0) { rc = 1; }
+    if (!px_is(rgb, 100, 100, 240, 240, 240, 255, 255, 255)) { fprintf(stderr, "f1 on big not white: %u,%u,%u\n", rgb[(100*320+100)*3], rgb[(100*320+100)*3+1], rgb[(100*320+100)*3+2]); rc = 1; }
+    pc_metal_gpu_r2_stats(g, &r2);
+    if (r2.hits != 3 || r2.misses != 0) { fprintf(stderr, "f1 on big r2 stats %llu/%llu\n", (unsigned long long)r2.hits, (unsigned long long)r2.misses); rc = 1; }
+    pc_metal_gpu_flicker_stats(g, &fst);
+    if (fst.f1_clipped < 1) { fprintf(stderr, "f1 big clipped=%llu\n", (unsigned long long)fst.f1_clipped); rc = 1; }
+    if (bigw[0] != 0x20FFFFFFu || bigw[1] != pack_xy(-500, 50)) { fprintf(stderr, "f1 big modified words\n"); rc = 1; }
+
+    pc_flicker_set_active(PC_FLICKER_OFF);
+    pc_metal_gpu_set_fix_flicker(g, PC_FLICKER_OFF);
+    if (err[0] != 0) fprintf(stderr, "flicker err: %s\n", err);
+    return rc;
+}
+
 typedef void (*SceneFn)(PcMetalGpu *);
 
 int main(int argc, char **argv) {
@@ -540,6 +754,7 @@ int main(int argc, char **argv) {
             if (compare_scene(approx[i].name, g, scale) != 0) rc = 1;
         }
         rc |= r2_checks(g, scale);
+        rc |= flicker_checks(g, scale);
         pc_metal_gpu_close(g);
         if (rc == 0) printf("pc-metal-gpu: PASS\n");
         return rc;
@@ -561,7 +776,7 @@ def probe_exe(tmp_path_factory):
     objs = []
     for name, rel in (("front", "src/pc/gpu/gpu_front.c"), ("soft", "src/pc/gpu/gpu_soft.c"),
                       ("classic", "src/pc/gpu/gpu_classic.c"), ("display", "src/pc/gpu/display.c"),
-                      ("gte", "src/pc/gte/gte.c")):
+                      ("flicker", "src/pc/gpu/flicker.c"), ("gte", "src/pc/gte/gte.c")):
         obj = work / f"{name}.o"
         r = run([CLANG, *cflags(), "-c", str(ROOT / rel), "-o", str(obj)])
         assert r.returncode == 0, r.stderr

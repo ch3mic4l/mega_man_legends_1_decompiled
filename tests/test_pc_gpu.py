@@ -12,7 +12,7 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PC = ROOT / "src" / "pc"
-SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_front.c", PC / "gpu" / "gpu_soft.c",
+SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_front.c", PC / "gpu" / "flicker.c", PC / "gpu" / "gpu_soft.c",
            PC / "psyq" / "libgpu.c", PC / "gputest" / "gputest.c",
            PC / "runtime" / "cpu_time.c", ROOT / "tests" / "pc_clock_off.c"]
 pytestmark = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc")
@@ -29,7 +29,7 @@ def compile_and_link(tmp_path, extra=()):
         subprocess.run(["gcc", *flags, "-c", str(src), "-o", str(obj)], check=True)
         objs.append(str(obj))
     exe = tmp_path / "gputest"
-    subprocess.run(["gcc", "-m64", "-no-pie", "-o", str(exe), *objs, "-T", str(PC / "runtime" / "arena.ld"), *extra],
+    subprocess.run(["gcc", "-m64", "-no-pie", "-o", str(exe), *objs, "-T", str(PC / "runtime" / "arena.ld"), *extra, "-lm"],
                    check=True)
     return exe
 

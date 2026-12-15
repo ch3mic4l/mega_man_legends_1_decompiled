@@ -2,6 +2,7 @@
  * active-backend router. Written from the same psx-spx rules as gpu_soft.c; no rasterization here. */
 #include "gpu_front.h"
 
+#include "flicker.h"
 #include "gpu_classic.h"
 #include "gpu_soft.h"
 
@@ -413,6 +414,7 @@ int gpu_front_backend_active(void) {
 }
 
 void gpu_front_reset(void) {
+    pc_flicker_clear_captures();
     gpu_soft_reset();
     if (g_backend_active && g_backend.reset != NULL) {
         g_backend.reset(g_backend_user);
@@ -432,6 +434,12 @@ void gpu_front_gp1(u32 word) {
     gpu_soft_gp1(word);
     if (g_backend_active && g_backend.gp1 != NULL) {
         g_backend.gp1(word, g_backend_user);
+    }
+}
+
+void gpu_front_ot_end(void) {
+    if (g_backend_active && g_backend.ot_end != NULL) {
+        g_backend.ot_end(g_backend_user);
     }
 }
 

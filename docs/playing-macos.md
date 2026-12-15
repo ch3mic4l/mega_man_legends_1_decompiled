@@ -242,6 +242,45 @@ GTE registers or game state; it defaults to 0. Offscreen Metal tests check preci
 geometry, the depth readback and the integer-fallback parity tolerance; the pure GTE test checks
 table records, misses, manual copies, reset/frame generations, capacity and instrumentation.
 
+### P5 flicker fixes: F1 near-plane clipping and F2 depth-tested opaque 3D (issue #22)
+
+An opt-in "Fix flicker" option is available with the provisional R1 Metal GPU renderer and R2 precise
+vertices; it is off by default and the software/headless/1.0 paths keep today's pixels and state:
+
+```sh
+build/pc/pc_game --play --cue /path/to/MML.cue --window --gpu-renderer metal --gpu-scale 4 --fix-flicker on
+# or in config.ini under [display]: fix_flicker=off|on|f1|f2  (default off)
+```
+
+`--fix-flicker` overrides `fix_flicker`: `on` enables both fixes, `f1` only near-plane clipping, `f2`
+only depth-tested opaque 3D and `off` disables them. The option needs the Metal R1 GPU renderer and
+R2; on the software GPU, a platform without Metal, or with R2 disabled, startup logs the reason and
+keeps the renderer running with the fixes disabled. Startup logs `pc_game: fix_flicker=... f1=...
+f2=...` when active.
+
+- **F2 depth-tested opaque 3D:** opaque 3D polygons whose vertices hit the R2 table are drawn with a
+  depth compare of `LessEqual` (writes on) using each vertex's R2 depth; a small depth bias pulls
+  depth-tested vertices toward the camera for decals/shadows. Semi-transparent polygons (GP0
+  semi-transparency bit), 2D primitives and any polygon with an R2 miss keep the game's painter's
+  order and do not read or write the depth attachment. With F2 off, the depth compare stays `Always`
+  and the colour is unchanged from R2.
+- **F1 near-plane clipping:** the PC-only `PC_HOOK` sites at the game's near reject tests (shadow
+  quad under `0x30`, effect sprites/squares and model billboard under `0xC0`, model faces under
+  `0xC1`), the one-sided tile winding reject in `Tile_draw`/`Tile_draw_subdivided` and saturated or
+  oversized GP0 polygons record the R2 raw vertices and primitive words in a PC-side list (never in
+  game memory or ordering tables). At the end of the `DrawOTag` walk the Metal backend clips each
+  captured polygon against a near plane on the CPU using homogeneous camera-space coordinates (so a
+  vertex behind the camera clips correctly, with perspective-correct UV/colour) and submits the
+  resulting triangles through the normal Metal pipeline. Rejected/saturated polygons with an R2 miss
+  stay dropped (the safe fallback). Effect/model line primitives and whole-model centre rejections
+  are unchanged. Captures and clipping never write game memory; `--fix-flicker off` leaves every hook
+  a no-op.
+- **Integration and tests:** the fixes work with the R1 Metal sink, FSR 1/MetalFX Spatial, fullscreen,
+  resize and the present pacing because they only add/modify primitives in the Metal backend's queued
+  command list. `tests/test_pc_flicker.py` covers option defaults, rejection/classification and CPU
+  clipping; `tests/test_pc_gpu_metal.py` adds offscreen F2 painter/depth/semi/2D and F1 clipped
+  geometry checks; `tests/test_pc_gte_vertices.py` checks R2 homogeneous vertices and CPU projection.
+
 ## Disc selection and CLI overrides
 
 Run the built program with no arguments (using its absolute path if you are outside the checkout) to

@@ -15,6 +15,7 @@ extern "C" {
 #define PC_USER_GPU_RENDERER_MAX 16
 #define PC_USER_UPSCALER_MAX 24
 #define PC_USER_UPSCALE_QUALITY_MAX 24
+#define PC_USER_FLICKER_MAX 16
 #define PC_USER_RECENT_MAX 8
 
 typedef enum {
@@ -42,6 +43,7 @@ typedef struct {
     int gpu_scale;                           /* R1 VRAM scale 1..8, 0 = default (clamped by device) */
     char upscaler[PC_USER_UPSCALER_MAX];     /* provisional: off (default), fsr1, metalfx-spatial (issue #19) */
     char upscale_quality[PC_USER_UPSCALE_QUALITY_MAX]; /* native, quality (default), balanced, performance, ultra-performance */
+    char fix_flicker[PC_USER_FLICKER_MAX];   /* provisional P5: off (default), on (F1+F2), f1, f2 */
     int volume, mute;
     char card1[PC_USER_PATH_MAX];
     int card2;

@@ -99,6 +99,7 @@ void DrawOTag(u32 *ot) {
     pc_cpu_time_charge(PC_CPU_DRAWOTAG_DECICYCLES);
     gp1(0x04u, 2);
     gpu_walk_ot(ot);
+    gpu_front_ot_end();
 }
 
 /* ---- primitives ---------------------------------------------------------------------------------------------- */

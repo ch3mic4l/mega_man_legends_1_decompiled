@@ -359,6 +359,7 @@ typedef struct {
     GpuUniforms u;
     u32 sx, sy, sw, sh;
     u32 first_vertex, vertex_count;
+    u8 depth_mode;      /* 0 legacy Always+write, 1 painter Always no-write (F2 2D/semi), 2 depth-tested LessEqual (F2 opaque) */
     /* fill / fill params */
     u32 x, y, w, h;
     u16 color;
@@ -377,11 +378,16 @@ struct PcMetalGpu {
     id<MTLTexture> raw_tex;
     id<MTLTexture> depth_tex;
     id<MTLDepthStencilState> depth_state;
+    id<MTLDepthStencilState> depth_state_nowrite, depth_state_less;
     id<MTLComputePipelineState> fill_pipe, upload_pipe, clear_pipe;
     id<MTLRenderPipelineState> prim_pipe, capture_pipe;
     id<MTLSamplerState> nearest_sampler, linear_sampler;
     int depth_needs_clear;
     int precise_vertices;       /* R2: automatic when Metal R1 is active */
+    u32 fix_flicker;            /* P5: effective PC_FLICKER_F1/F2, off by default; 0 when precise_vertices is off */
+    u32 fix_flicker_requested;  /* what the caller asked for (stats/logging) */
+    uint64_t flicker_f1_captures, flicker_f1_clipped, flicker_f1_dropped;
+    uint64_t flicker_f2_depth_tested, flicker_f2_painter;
     float jitter_x, jitter_y;   /* R2 sub-pixel jitter, PS1 screen pixels, renderer path only */
     uint64_t r2_lookups, r2_hits, r2_misses;
     GpuFrontXfer xfer;
@@ -633,16 +639,50 @@ static double precise_coord(double v, s32 off) {
     return wrap11_coord(v + (double)off);
 }
 
-static void exec_polygon(PcMetalGpu *g, const GpuFrontStep *st) {
+static int emit_clipped_tri(PcMetalGpu *g, const PcFlickerVertex in[3], int depth_test) {
+    PcFlickerVertex out[2][3];
+    int ntris = pc_flicker_clip_triangle(in, PC_FLICKER_CLIP_NEAR, out);
+    int t, v;
+
+    for (t = 0; t < ntris; t++) {
+        LVtx p[3];
+        for (v = 0; v < 3; v++) {
+            double z = out[t][v].depth;
+            double px = out[t][v].x, py = out[t][v].y;
+
+            if (depth_test) {
+                z -= PC_FLICKER_DEPTH_BIAS;
+                if (z < 0.0) z = 0.0;
+            }
+            if (!(px == px)) px = 0.0;
+            if (!(py == py)) py = 0.0;
+            if (px < -1e7) px = -1e7;
+            if (px > 1e7) px = 1e7;
+            if (py < -1e7) py = -1e7;
+            if (py > 1e7) py = 1e7;
+            p[v] = make_lvtx(ndc_x_coord(g, (float)px), ndc_y_coord(g, (float)py),
+                             out[t][v].r, out[t][v].g, out[t][v].b, (float)out[t][v].u, (float)out[t][v].v);
+            p[v].z = (float)z;
+        }
+        emit_tri(g, p[0], p[1], p[2]);
+    }
+    return ntris;
+}
+
+static void exec_polygon(PcMetalGpu *g, const GpuFrontStep *st, const PcFlickerRaw *override) {
     const u32 *w = st->words;
     int gouraud = st->gouraud, quad = st->quad, tex = st->textured, raw = st->raw;
     u32 nv = quad ? 4u : 3u;
     u32 idx = 1, i;
     u32 clut = 0, tpage = 0;
     s32 vx[4], vy[4], vu[4], vv[4], cr[4], cg[4], cb[4];
-    double fx[4], fy[4], fz[4];
+    double fx[4], fy[4], fz[4], rx[4], ry[4], rd[4], hx[4], hy[4], hz[4];
+    int have[4];
+    int all_have = 1, depth_test, needs_clip = 0, emitted = 0;
     const u32 *xy_addr[4];
     int big0, big1;
+    int restore_state;
+    GpuFrontState saved_state;
     GpuUniforms u;
     NcItem *it;
     u32 first_vertex;
@@ -657,6 +697,13 @@ static void exec_polygon(PcMetalGpu *g, const GpuFrontStep *st) {
     memset(fx, 0, sizeof(fx));
     memset(fy, 0, sizeof(fy));
     memset(fz, 0, sizeof(fz));
+    memset(rx, 0, sizeof(rx));
+    memset(ry, 0, sizeof(ry));
+    memset(rd, 0, sizeof(rd));
+    memset(hx, 0, sizeof(hx));
+    memset(hy, 0, sizeof(hy));
+    memset(hz, 0, sizeof(hz));
+    memset(have, 0, sizeof(have));
     memset(xy_addr, 0, sizeof(xy_addr));
     cr[0] = (s32)(w[0] & 0xFFu);
     cg[0] = (s32)((w[0] >> 8) & 0xFFu);
@@ -690,6 +737,8 @@ static void exec_polygon(PcMetalGpu *g, const GpuFrontStep *st) {
 
     base_uniforms(g, &u);
     u.semi = st->semi;
+    restore_state = override != NULL;
+    if (restore_state) saved_state = g->state;
     if (tex) {
         gpu_front_state_polygon_tpage(&g->state, tpage);
         u.abr = (g->state.draw_mode >> 5) & 3u;
@@ -698,36 +747,124 @@ static void exec_polygon(PcMetalGpu *g, const GpuFrontStep *st) {
     } else {
         u.dither = (gouraud && ((g->state.draw_mode >> 9) & 1u) != 0) ? 1u : 0u;
     }
-    if (big0 || big1 || g->oom) return;
+    if (restore_state) g->state = saved_state;
+    if (g->oom) return;
+    if ((big0 || big1) && override == NULL && !(g->fix_flicker & PC_FLICKER_F1)) return;
 
     for (i = 0; i < nv; i++) {
         fx[i] = (double)vx[i];
         fy[i] = (double)vy[i];
         fz[i] = 1.0;
-        if (g->precise_vertices) {
+        rx[i] = fx[i];
+        ry[i] = fy[i];
+        rd[i] = 1.0;
+        if (override != NULL) {
+            double ox = (double)g->state.off_x;
+            double oy = (double)g->state.off_y;
+            double dz = override[i].depth < 0.0 ? 0.0 : override[i].depth > 1.0 ? 1.0 : override[i].depth;
+            rx[i] = override[i].x + ox;
+            ry[i] = override[i].y + oy;
+            rd[i] = dz;
+            fx[i] = rx[i];
+            fy[i] = ry[i];
+            fz[i] = dz;
+            if (override[i].hw_valid) {
+                hx[i] = override[i].hx + ox * override[i].hz;
+                hy[i] = override[i].hy + oy * override[i].hz;
+                hz[i] = override[i].hz;
+            } else {
+                hx[i] = rx[i] * dz;
+                hy[i] = ry[i] * dz;
+                hz[i] = dz;
+            }
+            have[i] = 1;
+        } else if (g->precise_vertices) {
             PcGteVertexPos vp;
 
             g->r2_lookups++;
             if (pc_gte_vertex_lookup_raw(xy_addr[i], &vp)) {
+                double ox = (double)g->state.off_x;
+                double oy = (double)g->state.off_y;
+                double jx = vp.x + (double)g->jitter_x;
+                double jy = vp.y + (double)g->jitter_y;
                 g->r2_hits++;
-                fx[i] = precise_coord(vp.x + (double)g->jitter_x, g->state.off_x);
-                fy[i] = precise_coord(vp.y + (double)g->jitter_y, g->state.off_y);
+                fx[i] = precise_coord(jx, g->state.off_x);
+                fy[i] = precise_coord(jy, g->state.off_y);
                 fz[i] = vp.depth < 0.0 ? 0.0 : vp.depth > 1.0 ? 1.0 : vp.depth;
+                rx[i] = jx + ox;
+                ry[i] = jy + oy;
+                rd[i] = fz[i];
+                if (vp.hw_valid) {
+                    double jxo = (double)g->jitter_x + ox;
+                    double jyo = (double)g->jitter_y + oy;
+
+                    hx[i] = vp.hx + jxo * vp.hz;
+                    hy[i] = vp.hy + jyo * vp.hz;
+                    hz[i] = vp.hz;
+                } else {
+                    hx[i] = rx[i] * rd[i];
+                    hy[i] = ry[i] * rd[i];
+                    hz[i] = rd[i];
+                }
+                have[i] = 1;
             } else {
                 g->r2_misses++;
             }
         }
+        if (!have[i]) all_have = 0;
+    }
+    depth_test = (g->fix_flicker & PC_FLICKER_F2) && !st->semi && all_have;
+    if (override != NULL) {
+        needs_clip = 1;
+    } else if (g->fix_flicker & PC_FLICKER_F1) {
+        int saturated = 0, near = 0;
+        for (i = 0; i < nv; i++) {
+            if (have[i] && (rx[i] < -1024.0 || rx[i] > 1023.0 || ry[i] < -1024.0 || ry[i] > 1023.0)) saturated = 1;
+            if (have[i] && rd[i] < PC_FLICKER_CLIP_NEAR) near = 1;
+        }
+        if (all_have && (big0 || big1 || saturated || near)) needs_clip = 1;
+        if ((big0 || big1) && !needs_clip) return;
     }
 
     it = new_item(g, NC_DRAW);
     if (it == NULL) return;
     first_vertex = g->nverts;
-    if (quad) {
+    if (needs_clip) {
+        static const u32 tris[2][3] = {{0, 1, 2}, {1, 2, 3}};
+        u32 nt = quad ? 2u : 1u;
+        u32 t;
+
+        for (t = 0; t < nt; t++) {
+            PcFlickerVertex tv[3];
+            u32 k;
+            for (k = 0; k < 3u; k++) {
+                u32 vi = tris[t][k];
+                tv[k].x = rx[vi];
+                tv[k].y = ry[vi];
+                tv[k].depth = rd[vi];
+                tv[k].hx = hx[vi];
+                tv[k].hy = hy[vi];
+                tv[k].hz = hz[vi];
+                tv[k].hw_valid = have[vi];
+                tv[k].u = (double)vu[vi];
+                tv[k].v = (double)vv[vi];
+                tv[k].r = (float)cr[vi];
+                tv[k].g = (float)cg[vi];
+                tv[k].b = (float)cb[vi];
+            }
+            emitted += emit_clipped_tri(g, tv, depth_test);
+        }
+        g->flicker_f1_clipped += (uint64_t)emitted;
+    } else if (quad) {
         LVtx p[4];
         for (i = 0; i < 4; i++) {
             p[i] = make_lvtx(ndc_x_coord(g, (float)fx[i]), ndc_y_coord(g, (float)fy[i]), (float)cr[i], (float)cg[i],
                              (float)cb[i], (float)vu[i], (float)vv[i]);
             p[i].z = (float)fz[i];
+            if (depth_test) {
+                p[i].z -= (float)PC_FLICKER_DEPTH_BIAS;
+                if (p[i].z < 0.0f) p[i].z = 0.0f;
+            }
         }
         emit_quad(g, p[0], p[1], p[2], p[3]);
     } else {
@@ -736,13 +873,30 @@ static void exec_polygon(PcMetalGpu *g, const GpuFrontStep *st) {
             p[i] = make_lvtx(ndc_x_coord(g, (float)fx[i]), ndc_y_coord(g, (float)fy[i]), (float)cr[i], (float)cg[i],
                              (float)cb[i], (float)vu[i], (float)vv[i]);
             p[i].z = (float)fz[i];
+            if (depth_test) {
+                p[i].z -= (float)PC_FLICKER_DEPTH_BIAS;
+                if (p[i].z < 0.0f) p[i].z = 0.0f;
+            }
         }
         emit_tri(g, p[0], p[1], p[2]);
+    }
+    if (g->nverts == first_vertex) {
+        g->nitems--;
+        return;
     }
     it = &g->items[g->nitems - 1];
     it->u = u;
     it->first_vertex = first_vertex;
     it->vertex_count = g->nverts - first_vertex;
+    if (g->fix_flicker & PC_FLICKER_F2) {
+        if (depth_test) {
+            it->depth_mode = 2;
+            g->flicker_f2_depth_tested++;
+        } else {
+            it->depth_mode = 1;
+            g->flicker_f2_painter++;
+        }
+    }
     set_scissor(g, it);
     if (it->sw == 0 || it->sh == 0) {
         g->nverts = first_vertex;
@@ -858,6 +1012,10 @@ static void exec_line(PcMetalGpu *g, const GpuFrontStep *st) {
     it->u = u;
     it->first_vertex = first_vertex;
     it->vertex_count = vertex_count;
+    if (g->fix_flicker & PC_FLICKER_F2) {
+        it->depth_mode = 1;
+        g->flicker_f2_painter++;
+    }
     set_scissor(g, it);
     if (it->sw == 0 || it->sh == 0) {
         g->nverts = first_vertex;
@@ -915,6 +1073,10 @@ static void exec_rect(PcMetalGpu *g, const GpuFrontStep *st) {
     it->u = u;
     it->first_vertex = first_vertex;
     it->vertex_count = g->nverts - first_vertex;
+    if (g->fix_flicker & PC_FLICKER_F2) {
+        it->depth_mode = 1;
+        g->flicker_f2_painter++;
+    }
     set_scissor(g, it);
     if (it->sw == 0 || it->sh == 0) {
         g->nverts = first_vertex;
@@ -1045,7 +1207,7 @@ void pc_metal_gpu_gp0(PcMetalGpu *g, const u32 *words, u32 count) {
             exec_fill(g, &st);
             break;
         case GPU_FRONT_GP0_POLYGON:
-            exec_polygon(g, &st);
+            exec_polygon(g, &st, NULL);
             break;
         case GPU_FRONT_GP0_LINE:
         case GPU_FRONT_GP0_POLYLINE:
@@ -1106,6 +1268,8 @@ void pc_metal_gpu_reset(PcMetalGpu *g) {
     g->oom = 0;
     g->depth_needs_clear = 1;
     g->r2_lookups = g->r2_hits = g->r2_misses = 0;
+    g->flicker_f1_captures = g->flicker_f1_clipped = g->flicker_f1_dropped = 0;
+    g->flicker_f2_depth_tested = g->flicker_f2_painter = 0;
     memset(&g->xfer, 0, sizeof(g->xfer));
     gpu_front_state_init(&g->state);
     if (g->shadow != NULL) memset(g->shadow, 0, (size_t)1024u * 512u * sizeof(u16));
@@ -1292,8 +1456,13 @@ PcMetalGpu *pc_metal_gpu_create(int requested_scale, void *mtl_device, void *mtl
             dd.depthCompareFunction = MTLCompareFunctionAlways;
             dd.depthWriteEnabled = YES;
             g->depth_state = [g->device newDepthStencilStateWithDescriptor:dd];
+            dd.depthWriteEnabled = NO;
+            g->depth_state_nowrite = [g->device newDepthStencilStateWithDescriptor:dd];
+            dd.depthCompareFunction = MTLCompareFunctionLessEqual;
+            dd.depthWriteEnabled = YES;
+            g->depth_state_less = [g->device newDepthStencilStateWithDescriptor:dd];
             [dd release];
-            if (g->depth_state == nil) {
+            if (g->depth_state == nil || g->depth_state_nowrite == nil || g->depth_state_less == nil) {
                 set_err(err, err_size, "cannot create the Metal GPU depth state");
                 goto fail;
             }
@@ -1383,11 +1552,72 @@ u32 pc_metal_gpu_shadow_hash(const PcMetalGpu *g) {
 }
 
 void pc_metal_gpu_set_precise_vertices(PcMetalGpu *g, int enabled) {
-    if (g != NULL) g->precise_vertices = enabled != 0;
+    if (g != NULL) {
+        g->precise_vertices = enabled != 0;
+        if (!enabled) g->fix_flicker = PC_FLICKER_OFF;   /* safe fallback: no R2 depth/vectors -> no flicker fixes */
+    }
 }
 
 int pc_metal_gpu_get_precise_vertices(const PcMetalGpu *g) {
     return g != NULL ? g->precise_vertices : 0;
+}
+
+void pc_metal_gpu_set_fix_flicker(PcMetalGpu *g, u32 mode) {
+    if (g != NULL) {
+        g->fix_flicker_requested = mode & PC_FLICKER_ON;
+        g->fix_flicker = g->precise_vertices ? (mode & PC_FLICKER_ON) : PC_FLICKER_OFF;
+    }
+}
+
+u32 pc_metal_gpu_get_fix_flicker(const PcMetalGpu *g) {
+    return g != NULL ? g->fix_flicker : PC_FLICKER_OFF;
+}
+
+void pc_metal_gpu_flicker_stats(const PcMetalGpu *g, PcMetalGpuFlickerStats *out) {
+    if (out == NULL) return;
+    memset(out, 0, sizeof(*out));
+    if (g == NULL) return;
+    out->effective = g->fix_flicker;
+    out->requested = g->fix_flicker_requested;
+    out->f1_captures = g->flicker_f1_captures;
+    out->f1_clipped = g->flicker_f1_clipped;
+    out->f1_dropped = g->flicker_f1_dropped;
+    out->f2_depth_tested = g->flicker_f2_depth_tested;
+    out->f2_painter = g->flicker_f2_painter;
+}
+
+void pc_metal_gpu_ot_end(PcMetalGpu *g) {
+    u32 i, n;
+
+    if (g == NULL) {
+        pc_flicker_clear_captures();
+        return;
+    }
+    n = pc_flicker_capture_count();
+    if (!(g->fix_flicker & PC_FLICKER_F1)) {
+        g->flicker_f1_dropped += (uint64_t)n;
+        pc_flicker_clear_captures();
+        return;
+    }
+    for (i = 0; i < n; i++) {
+        const PcFlickerCapture *cap = pc_flicker_capture_at(i);
+        GpuFrontXfer x;
+        GpuFrontStep st;
+        u32 used;
+
+        if (cap == NULL) continue;
+        memset(&x, 0, sizeof(x));
+        used = gpu_front_step_gp0(&x, cap->words, cap->nwords, &st);
+        if (used == 0 || used != cap->nwords || st.kind != GPU_FRONT_GP0_POLYGON || cap->nverts < 3u ||
+            cap->nverts < (st.quad ? 4u : 3u)) {
+            g->flicker_f1_dropped++;
+            continue;
+        }
+        g->flicker_f1_captures++;
+        exec_polygon(g, &st, cap->verts);
+        if (g->oom) break;
+    }
+    pc_flicker_clear_captures();
 }
 
 void pc_metal_gpu_set_jitter(PcMetalGpu *g, float jx, float jy) {
@@ -1444,6 +1674,7 @@ int pc_metal_gpu_flush(PcMetalGpu *g, int wait_completed, char *err, size_t err_
         return -1;
     }
     if (g->nitems == 0) return 0;
+    if (g->fix_flicker & PC_FLICKER_F2) g->depth_needs_clear = 1;   /* F2 depth test is per frame */
     scale = g->scale;
     @autoreleasepool {
         cmd = [g->queue commandBuffer];
@@ -1488,6 +1719,13 @@ int pc_metal_gpu_flush(PcMetalGpu *g, int wait_completed, char *err, size_t err_
                     [renc setRenderPipelineState:g->prim_pipe];
                     [renc setDepthStencilState:g->depth_state];
                     [renc setFragmentTexture:g->raw_tex atIndex:0];
+                }
+                if (g->fix_flicker & PC_FLICKER_F2) {
+                    if (it->depth_mode == 2) [renc setDepthStencilState:g->depth_state_less];
+                    else if (it->depth_mode == 1) [renc setDepthStencilState:g->depth_state_nowrite];
+                    else [renc setDepthStencilState:g->depth_state];
+                } else {
+                    [renc setDepthStencilState:g->depth_state];
                 }
                 [renc setVertexBuffer:vbuf offset:(NSUInteger)it->first_vertex * sizeof(GpuVertex) atIndex:0];
                 [renc setFragmentBytes:&it->u length:sizeof(it->u) atIndex:1];
@@ -1767,6 +2005,8 @@ void pc_metal_gpu_close(PcMetalGpu *g) {
         if (g->raw_tex != nil) [g->raw_tex release];
         if (g->depth_tex != nil) [g->depth_tex release];
         if (g->depth_state != nil) [g->depth_state release];
+        if (g->depth_state_nowrite != nil) [g->depth_state_nowrite release];
+        if (g->depth_state_less != nil) [g->depth_state_less release];
         if (g->fill_pipe != nil) [g->fill_pipe release];
         if (g->upload_pipe != nil) [g->upload_pipe release];
         if (g->clear_pipe != nil) [g->clear_pipe release];

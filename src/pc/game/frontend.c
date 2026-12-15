@@ -7,6 +7,7 @@
 #include "framedump.h"
 #include "gpucap.h"
 #include "gpu_soft.h"
+#include "flicker.h"
 #include "hooks.h"
 #include "loading.h"
 #include "runtime.h"
@@ -213,10 +214,15 @@ static void gpu_backend_gp1(u32 word, void *user) {
     pc_metal_gpu_gp1((PcMetalGpu *)user, word);
 }
 
-static const GpuFrontBackend gpu_backend = {gpu_backend_reset, gpu_backend_gp0, gpu_backend_gp1};
+static void gpu_backend_ot_end(void *user) {
+    pc_metal_gpu_ot_end((PcMetalGpu *)user);
+}
+
+static const GpuFrontBackend gpu_backend = {gpu_backend_reset, gpu_backend_gp0, gpu_backend_gp1, gpu_backend_ot_end};
 #endif
 
 static void close_gpu(PcFrontend *f) {
+    pc_flicker_set_active(PC_FLICKER_OFF);
 #ifdef __APPLE__
     if (f != NULL && f->gpu != NULL) {
         gpu_front_set_backend(NULL, NULL);
@@ -248,6 +254,17 @@ int pc_frontend_set_upscale_quality(PcFrontendOptions *o, const char *text, char
         return -1;
     }
     snprintf(o->upscale_quality, sizeof(o->upscale_quality), "%s", pc_upscaler_quality_name(quality));
+    return 0;
+}
+
+int pc_frontend_set_fix_flicker(PcFrontendOptions *o, const char *text, char *err, size_t err_size) {
+    u32 mode;
+
+    if (pc_flicker_parse(text, &mode) != 0) {
+        set_err(err, err_size, "--fix-flicker is not off, on, f1 or f2");
+        return -1;
+    }
+    snprintf(o->fix_flicker, sizeof(o->fix_flicker), "%s", pc_flicker_name(mode));
     return 0;
 }
 
@@ -636,13 +653,16 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
         char why[256];
         PcGpuRendererKind gpu_kind = PC_GPU_RENDERER_SOFT;
         int gpu_scale = GPU_FRONT_DEFAULT_SCALE;
+        u32 flicker_mode = PC_FLICKER_OFF;
         const char *presenter = o->presenter[0] ? o->presenter : NULL;
         const char *cfg_gpu = o->player_config != NULL ? o->player_config->gpu_renderer : NULL;
         const char *cfg_presenter = o->player_config != NULL ? o->player_config->presenter : NULL;
+        const char *cfg_flicker = o->player_config != NULL ? o->player_config->fix_flicker : NULL;
 
         gpu_kind = pc_gpu_renderer_select(cfg_gpu, o->gpu_renderer[0] ? o->gpu_renderer : NULL);
         if (o->gpu_scale != 0) gpu_scale = o->gpu_scale;
         else if (o->player_config != NULL && o->player_config->gpu_scale != 0) gpu_scale = o->player_config->gpu_scale;
+        flicker_mode = pc_flicker_select(cfg_flicker, o->fix_flicker[0] ? o->fix_flicker : NULL);
         if (gpu_kind == PC_GPU_RENDERER_METAL) {
             if (!pc_gpu_renderer_supported(gpu_kind)) {
                 fprintf(stderr, "pc_game: gpu_renderer=metal is not available on this platform; using the software GPU\n");
@@ -690,6 +710,31 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
             }
         }
 #endif
+        if (flicker_mode != PC_FLICKER_OFF) {
+#ifdef __APPLE__
+            if (f->gpu == NULL) {
+                fprintf(stderr, "pc_game: fix_flicker=%s needs the Metal R1 GPU renderer with R2; disabled\n",
+                        pc_flicker_name(flicker_mode));
+            } else if (!pc_metal_gpu_get_precise_vertices(f->gpu)) {
+                fprintf(stderr, "pc_game: fix_flicker=%s needs R2 precise vertices; disabled\n", pc_flicker_name(flicker_mode));
+            } else {
+                u32 effective;
+
+                pc_metal_gpu_set_fix_flicker(f->gpu, flicker_mode);
+                effective = pc_metal_gpu_get_fix_flicker(f->gpu);
+                if (effective == PC_FLICKER_OFF) {
+                    fprintf(stderr, "pc_game: fix_flicker=%s unavailable; disabled\n", pc_flicker_name(flicker_mode));
+                } else {
+                    pc_flicker_set_active(effective);
+                    fprintf(stderr, "pc_game: fix_flicker=%s f1=%d f2=%d (depth-tested opaque 3D, near-plane clipping)\n",
+                            pc_flicker_name(effective), (effective & PC_FLICKER_F1) != 0, (effective & PC_FLICKER_F2) != 0);
+                }
+            }
+#else
+            fprintf(stderr, "pc_game: fix_flicker=%s needs the Metal GPU renderer (not available on this platform); disabled\n",
+                    pc_flicker_name(flicker_mode));
+#endif
+        }
     }
     if (f->gpu != NULL) {
         gpu_front_reset();

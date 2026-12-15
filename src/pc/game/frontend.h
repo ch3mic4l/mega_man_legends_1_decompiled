@@ -57,6 +57,7 @@ typedef struct {
     int gpu_scale;                              /* --gpu-scale 1..8, 0 = player config/default (4) */
     char upscaler[PC_USER_UPSCALER_MAX];    /* --upscaler override; empty = player's config/default (issue #19) */
     char upscale_quality[PC_USER_UPSCALE_QUALITY_MAX]; /* --upscale-quality override */
+    char fix_flicker[PC_USER_FLICKER_MAX];  /* --fix-flicker override; empty = player's config/default (P5) */
     int exit_after_dumps;                   /* --exit-after-dumps */
     int scale;                              /* 0 = the default, 2 */
     const PcUserConfig *player_config;       /* display settings for a player window */
@@ -93,6 +94,9 @@ int pc_frontend_set_gpu_scale(PcFrontendOptions *o, const char *n, char *err, si
  * (provisional, issue #19): default off; an upscaler needs the Metal presenter. */
 int pc_frontend_set_upscaler(PcFrontendOptions *o, const char *text, char *err, size_t err_size);
 int pc_frontend_set_upscale_quality(PcFrontendOptions *o, const char *text, char *err, size_t err_size);
+/* P5 "--fix-flicker off|on|f1|f2": off by default; requires the R1 Metal renderer with R2 precise vertices
+ * (disabled with a logged reason on other paths). */
+int pc_frontend_set_fix_flicker(PcFrontendOptions *o, const char *text, char *err, size_t err_size);
 /* "--test-late FIRST:COUNT:US" (D9 S17, docs/pc-port.md "Output timing (D9 S17)"): the window's pacing makes each of the vblanks FIRST to
  * FIRST + COUNT - 1 US microseconds late (pc_video_set_late; overlapping entries add up); FIRST and COUNT counts of at least 1, US
  * 1..10,000,000; at most PC_FRONTEND_MAX_LATE. 0, or -1 with a message. Needs --window (pc_game checks). */

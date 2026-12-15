@@ -3,6 +3,7 @@
 
 #include "../gpu_front.h"
 #include "../display.h"
+#include "../flicker.h"
 
 #include <stddef.h>
 
@@ -71,6 +72,25 @@ u32 pc_metal_gpu_shadow_hash(const PcMetalGpu *g);
  * (colour keeps the game's painter order until the flicker options), depth writes are enabled. */
 void pc_metal_gpu_set_precise_vertices(PcMetalGpu *g, int enabled);
 int pc_metal_gpu_get_precise_vertices(const PcMetalGpu *g);
+
+/* P5 flicker fixes (flicker.h): F1 near-plane clipping of rejected/saturated primitives and F2 depth-tested opaque
+ * 3D. Off by default; disabled (effective mode 0) when R2 precise vertices are off, so a software/fallback path
+ * keeps today's painter order and pixels. */
+void pc_metal_gpu_set_fix_flicker(PcMetalGpu *g, u32 mode);
+u32 pc_metal_gpu_get_fix_flicker(const PcMetalGpu *g);
+/* Drain the PC-side captured-primitive list into the queued command list (called by DrawOTag's ot_end hook). */
+void pc_metal_gpu_ot_end(PcMetalGpu *g);
+
+typedef struct {
+    u32 requested;
+    u32 effective;
+    uint64_t f1_captures;
+    uint64_t f1_clipped;
+    uint64_t f1_dropped;
+    uint64_t f2_depth_tested;
+    uint64_t f2_painter;
+} PcMetalGpuFlickerStats;
+void pc_metal_gpu_flicker_stats(const PcMetalGpu *g, PcMetalGpuFlickerStats *out);
 void pc_metal_gpu_set_jitter(PcMetalGpu *g, float jx, float jy);
 void pc_metal_gpu_get_jitter(const PcMetalGpu *g, float *jx, float *jy);
 void pc_metal_gpu_r2_stats(const PcMetalGpu *g, PcMetalGpuR2Stats *out);

@@ -124,6 +124,8 @@ typedef struct {
     void (*reset)(void *user);
     void (*gp0)(const u32 *words, u32 count, void *user);
     void (*gp1)(u32 word, void *user);
+    /* optional: called once at the end of each DrawOTag walk (P5 F1 drains the PC-side captured-primitive list) */
+    void (*ot_end)(void *user);
 } GpuFrontBackend;
 
 /* Installs/removes (NULL) the extra backend. No backend = today's software-only path. */
@@ -134,6 +136,8 @@ void gpu_front_reset(void);
 /* GP0 port: software GPU (and its tap) then the backend. */
 u32 gpu_front_gp0(const u32 *words, u32 count);
 void gpu_front_gp1(u32 word);
+/* End of one DrawOTag walk: calls the backend's optional ot_end hook (no backend = no-op). */
+void gpu_front_ot_end(void);
 u32 gpu_front_gpuread(void);
 u32 gpu_front_status(void);
 /* The GpuPrimSink installed by gpu_front_install(): keeps gpu_soft_sink's OT_PACKET tap and feeds the backend. */

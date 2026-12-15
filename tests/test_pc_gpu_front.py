@@ -172,14 +172,15 @@ static void test_option(void) {
 #endif
 }
 
-static int b_resets, b_gp0s, b_gp1s;
+static int b_resets, b_gp0s, b_gp1s, b_ot_ends;
 static u32 b_words;
 static void cb_reset(void *u) { (void)u; b_resets++; }
 static void cb_gp0(const u32 *w, u32 n, void *u) { (void)w; (void)u; b_gp0s++; b_words += n; }
 static void cb_gp1(u32 w, void *u) { (void)w; (void)u; b_gp1s++; }
+static void cb_ot_end(void *u) { (void)u; b_ot_ends++; }
 
 static void test_router(void) {
-    GpuFrontBackend b = {cb_reset, cb_gp0, cb_gp1};
+    GpuFrontBackend b = {cb_reset, cb_gp0, cb_gp1, cb_ot_end};
     const u32 fill[] = {0x02FF0000u, 0, 0x01000200u};
 
     gpu_front_set_backend(NULL, NULL);
@@ -190,11 +191,13 @@ static void test_router(void) {
     CHECK(gpu_front_gp0(fill, 3) == 1);
     CHECK(gpu_soft_vram()[0] == 0x7C00 && gpu_soft_vram()[16] == 0x7C00);
 
-    b_resets = b_gp0s = b_gp1s = 0; b_words = 0;
+    b_resets = b_gp0s = b_gp1s = b_ot_ends = 0; b_words = 0;
     gpu_front_set_backend(&b, NULL);
     CHECK(gpu_front_backend_active());
     gpu_front_reset();
     CHECK(b_resets == 1);
+    gpu_front_ot_end();
+    CHECK(b_ot_ends == 1);
     gpu_front_gp1(0x03000001u);
     CHECK(b_gp1s == 1 && (gpu_soft_status() & (1u << 23)) != 0);
     gpu_front_gp0(fill, 3);
@@ -235,8 +238,8 @@ def probe(tmp_path_factory):
         'void ps1_fatal(const char *fmt, ...) { (void)fmt; __builtin_trap(); }\n')
     cmd = [CC, "-std=gnu17", "-O2", "-DVERSION_PC", "-funsigned-char", "-Wall", "-Wextra", "-Werror",
            "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", str(src), str(stubs),
-           str(ROOT / "src/pc/gpu/gpu_front.c"), str(ROOT / "src/pc/gpu/gpu_soft.c"),
-           str(ROOT / "src/pc/gpu/gpu_classic.c"), "-o", str(exe)]
+           str(ROOT / "src/pc/gpu/gpu_front.c"), str(ROOT / "src/pc/gpu/flicker.c"),
+           str(ROOT / "src/pc/gpu/gpu_soft.c"), str(ROOT / "src/pc/gpu/gpu_classic.c"), "-lm", "-o", str(exe)]
     r = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True, timeout=120)
     assert r.returncode == 0, r.stderr + " ".join(cmd)
     return exe
@@ -271,11 +274,19 @@ static int parse(PcUserConfig *c, const char *text) {
 int main(void) {
     PcUserConfig c;
     pc_user_config_init(&c);
-    if (strcmp(c.gpu_renderer, "soft") != 0 || c.gpu_scale != 0) return 1;
+    if (strcmp(c.gpu_renderer, "soft") != 0 || c.gpu_scale != 0 || strcmp(c.fix_flicker, "off") != 0) return 1;
     if (parse(&c, "[display]\ngpu_renderer=metal\ngpu_scale=8\n") != 0) return 2;
     if (strcmp(c.gpu_renderer, "metal") != 0 || c.gpu_scale != 8) return 3;
     if (parse(&c, "[display]\ngpu_renderer=bogus\ngpu_scale=9\n") != 0) return 4;
     if (strcmp(c.gpu_renderer, "soft") != 0 || c.gpu_scale != 0) return 5;
+    if (parse(&c, "[display]\nfix_flicker=on\n") != 0) return 6;
+    if (strcmp(c.fix_flicker, "on") != 0) return 7;
+    if (parse(&c, "[display]\nfix_flicker=f1\n") != 0) return 8;
+    if (strcmp(c.fix_flicker, "f1") != 0) return 9;
+    if (parse(&c, "[display]\nfix_flicker=f2\n") != 0) return 10;
+    if (strcmp(c.fix_flicker, "f2") != 0) return 11;
+    if (parse(&c, "[display]\nfix_flicker=bogus\n") != 0) return 12;
+    if (strcmp(c.fix_flicker, "off") != 0) return 13;
     puts("config gpu: PASS");
     return 0;
 }

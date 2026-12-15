@@ -813,6 +813,9 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
         gte_swc2(24, &nclip, 0);
         if (nclip <= 0) {
             if (!TILE_FACE_TWO_SIDED(face_flags)) {
+#ifdef VERSION_PC
+                PC_HOOK(flicker_tile_culled, work, face_flags, uv, flags, tile_cell, n);
+#endif
                 goto culled;
             }
             nclip = -nclip;
@@ -1067,6 +1070,9 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
         gte_swc2(24, &nclip, 0);
         if (nclip <= 0) {
             if (!TILE_FACE_TWO_SIDED(face_flags)) {
+#ifdef VERSION_PC
+                PC_HOOK(flicker_tile_culled, work, face_flags, uv, flags, tile_cell, n);
+#endif
                 if (TILE_FACE_TRI(face_flags)) {
                     goto culled;
                 }
@@ -1996,6 +2002,9 @@ void Model_draw_entry_mode0(u8 *pair) {
             }
         } else {
             if (far < 0xC1) {
+#ifdef VERSION_PC
+                PC_HOOK(flicker_model_quad, p, (unsigned)fl, col[0], col[1], wk->code, wk->clut, wk->tpage, wk->fog);
+#endif
                 goto cull;
             }
             if FL_BIT(fl, 27) {
@@ -2512,6 +2521,9 @@ void Model_draw_entry_mode1(u32 *pair) {
             }
         } else {
             if (far < 0xC1) {
+#ifdef VERSION_PC
+                PC_HOOK(flicker_model_quad, p, (unsigned)fl, col[0], col[1], wk->code, wk->clut, wk->tpage, wk->fog);
+#endif
                 goto cull;
             }
             if FL_BIT(fl, 27) {
@@ -2852,6 +2864,9 @@ void Model_draw_entry_mode2(u8 *pair) {
             }
         } else {
             if (far < 0xC1) {
+#ifdef VERSION_PC
+                PC_HOOK(flicker_model_quad, p, (unsigned)fl, col[0], col[1], wk->code, wk->clut, wk->tpage, wk->fog);
+#endif
                 goto cull;
             }
             if FL_BIT(fl, 27) {
@@ -3418,6 +3433,10 @@ void Model_draw_entry_mode3(u8 *pair) {
             }
         } else {
             if (far_depth < 0xC1) {
+#ifdef VERSION_PC
+                PC_HOOK(flicker_model_quad, prim, (unsigned)flags, uv_words[0], uv_words[1], work->code, work->clut,
+                        work->tpage, work->fog);
+#endif
                 goto cull;
             }
             if FL_BIT(flags, 27) {
@@ -4529,6 +4548,10 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
         gte_swc2(26, mac, 4);
         gte_swc2(27, mac, 8);
         if ((s32)(*(u16 *)SPAD(6) << 2) < mac[2] || mac[2] < 0xC0) {
+#ifdef VERSION_PC
+            PC_HOOK(flicker_billboard_reject, rec, (unsigned)flags, (int)mac[0], (int)mac[1], (int)mac[2],
+                    (int)*(u16 *)(rec + 0x10), 0xC0u);
+#endif
             return;
         }
         size = *(u16 *)(rec + 0x10);
@@ -4549,6 +4572,10 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
         gte_swc2(26, mac, 4);
         gte_swc2(27, mac, 8);
         if ((s32)(*(u16 *)SPAD(6) << 2) < mac[2] || mac[2] < (0xC0 >> shift)) {
+#ifdef VERSION_PC
+            PC_HOOK(flicker_billboard_reject, rec, (unsigned)flags, (int)mac[0], (int)mac[1], (int)mac[2],
+                    (int)((u32)*(u16 *)(rec + 0x10) << shift), (unsigned)(0xC0 >> shift));
+#endif
             return;
         }
         gte_ctc2(5, ((u32 *)SPAD(8))[5]);

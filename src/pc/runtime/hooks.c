@@ -15,6 +15,10 @@
 #include "support.h"
 #include "psyq/libgte.h"
 #include "gte_state.h"
+#include "flicker.h"
+#include "tiledraw.h"
+
+#include <math.h>
 
 static PcHookFn checkpoint_fn;
 static PcHookFn pads_update_fn;
@@ -329,4 +333,284 @@ void pc_hook_vertex_copy(void *dst, const void *src) {
 
 int pc_hook_vertex_derive2(void *dst, const void *a, double ca, const void *b, double cb, const void *depth_src) {
     return pc_gte_vertex_derive2(dst, a, ca, b, cb, depth_src);
+}
+
+static void flicker_raw_from_pos(PcFlickerRaw *dst, const PcGteVertexPos *vp)
+{
+    dst->x = vp->x;
+    dst->y = vp->y;
+    dst->depth = vp->depth;
+    dst->hx = vp->hx;
+    dst->hy = vp->hy;
+    dst->hz = vp->hz;
+    dst->hw_valid = vp->hw_valid;
+}
+
+/* integer rsin/rcos for the shadow hook without pulling the PS1 libgte object into runtime-only links (same table
+ * rule: round(4096 * sin(i * 2 pi / 4096)), quarter-turn shifted for cosine). */
+static s32 flicker_sin(s32 a)
+{
+    double t = (double)((u32)a & 0xFFFu) * (2.0 * 3.14159265358979323846 / 4096.0);
+    return (s32)lround(sin(t) * 4096.0);
+}
+
+static s32 flicker_cos(s32 a)
+{
+    return flicker_sin((s32)((u32)a + 1024u));
+}
+
+void pc_hook_flicker_tile_culled(const void *work_ptr, unsigned face_flags, const void *uv_ptr, int flags, unsigned tile_cell,
+                                 unsigned n) {
+    const TileWork *work = (const TileWork *)work_ptr;
+    const TileUv *uv = (const TileUv *)uv_ptr;
+    PcFlickerRaw verts[4];
+    PcGteVertexPos vp;
+    u32 words[9];
+    u32 z2, z3, word, reason;
+    unsigned nverts = TILE_FACE_TRI(face_flags) ? 3u : 4u;
+    unsigned i;
+
+    if (!(pc_flicker_active() & PC_FLICKER_F1) || work == NULL || uv == NULL) return;
+    for (i = 0; i < 3u; i++) {
+        if (!pc_gte_vertex_current(i, &vp)) return;
+        flicker_raw_from_pos(&verts[i], &vp);
+    }
+    if (nverts == 4u) {
+        if (!pc_gte_vertex_project(work->corner[3].vx, work->corner[3].vy, work->corner[3].vz, &vp)) return;
+        flicker_raw_from_pos(&verts[3], &vp);
+    }
+    if (!(flags << 24 > 0x7FFFFFFF)) {
+        if (flags << 16 > 0x7FFFFFFF) {
+            z2 = uv->first;
+            z3 = uv->last;
+            if (n >= 4u) word = *((u8 *)MEMMAP_PTR(SCRATCHPAD(0x187)) - n);
+            else word = tile_cell;
+        } else {
+            z2 = 0x1F0000u;
+            z3 = 0x1F1F1F00u;
+            word = tile_cell;
+        }
+        word = ((word & 7u) << 5) | ((word >> 3) << 13) | ((word & 7u) << 21) | ((word >> 3) << 29);
+        z2 += word;
+        z3 += word;
+    } else {
+        z2 = uv->first;
+        z3 = uv->last;
+    }
+    words[0] = (face_flags & 0x3FFFFFFu) | (nverts == 4u ? 0x2C000000u : 0x24000000u);
+    words[1] = 0;
+    words[2] = (z2 & 0xFFFFu) | work->clut | work->fog;
+    words[3] = 0;
+    words[4] = ((u32)z2 >> 16) | work->page;
+    words[5] = 0;
+    words[6] = z3 & 0xFFFFu;
+    if (nverts == 4u) {
+        words[7] = 0;
+        words[8] = (u32)z3 >> 16;
+    }
+    pc_flicker_classify(verts, nverts, 1.0 / 65535.0, 1, &reason);
+    /* A genuine back-face with all corners in front and on screen stays dropped; only near-plane/saturated faces
+     * are captured for clipping. */
+    if (!(reason & (PC_FLICKER_REASON_NEAR | PC_FLICKER_REASON_SATURATED | PC_FLICKER_REASON_TOO_BIG))) return;
+    (void)pc_flicker_capture_polygon(words, nverts == 4u ? 9u : 7u, verts, nverts, reason);
+}
+
+void pc_hook_flicker_shadow_reject(const void *rec_ptr, int radius, int spread, int angle, int fade_level) {
+    const u8 *rec = (const u8 *)rec_ptr;
+    PcFlickerRaw verts[4];
+    PcGteVertexPos vp;
+    s32 corners[4][3];
+    u32 words[9];
+    u32 u0, v0, u1, v1, u2, v2, u3, v3;
+    u32 reason, shade;
+    s32 x, y, z, scale, base, i;
+
+    if (!(pc_flicker_active() & PC_FLICKER_F1) || rec == NULL || fade_level >= 0x241) return;
+    scale = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74));
+    if (scale < 0 || scale > 12) return;
+    base = 12 - scale;
+    x = (s32)(s16)((u32)rec[0] | ((u32)rec[1] << 8)) << scale;
+    y = (s32)(s16)((u32)rec[2] | ((u32)rec[3] << 8)) << scale;
+    z = (s32)(s16)((u32)rec[4] | ((u32)rec[5] << 8)) << scale;
+    corners[0][0] = ((flicker_sin(angle - spread) * radius) >> base) + x;
+    corners[0][1] = y;
+    corners[0][2] = ((flicker_cos(angle - spread) * radius) >> base) + z;
+    corners[1][0] = ((flicker_sin(angle + spread) * radius) >> base) + x;
+    corners[1][1] = y;
+    corners[1][2] = ((flicker_cos(angle + spread) * radius) >> base) + z;
+    corners[2][0] = x * 2 - corners[1][0];
+    corners[2][1] = y * 2 - corners[1][1];
+    corners[2][2] = z * 2 - corners[1][2];
+    corners[3][0] = x * 2 - corners[0][0];
+    corners[3][1] = y * 2 - corners[0][1];
+    corners[3][2] = z * 2 - corners[0][2];
+    for (i = 0; i < 4; i++) {
+        if (!pc_gte_vertex_project((s16)corners[i][0], (s16)corners[i][1], (s16)corners[i][2], &vp)) return;
+        flicker_raw_from_pos(&verts[i], &vp);
+    }
+    if (fade_level < 0x40) {
+        words[0] = 0x2E808080u;
+    } else {
+        shade = (u32)(0x240 - fade_level) >> 2;
+        words[0] = 0x2E000000u | (shade << 16) | (shade << 8) | shade;
+    }
+    if (rec[6] != 0) {
+        u0 = 0xC0; v0 = 0xE0; u1 = 0xDF; v1 = 0xE0; u2 = 0xC0; v2 = 0xFF; u3 = 0xDF; v3 = 0xFF;
+    } else {
+        u0 = 0xE0; v0 = 0xE0; u1 = 0xFF; v1 = 0xE0; u2 = 0xE0; v2 = 0xFF; u3 = 0xFF; v3 = 0xFF;
+    }
+    words[1] = 0;
+    words[2] = u0 | (v0 << 8) | (0x3EF4u << 16);
+    words[3] = 0;
+    words[4] = u1 | (v1 << 8) | (0x45u << 16);
+    words[5] = 0;
+    words[6] = u2 | (v2 << 8);
+    words[7] = 0;
+    words[8] = u3 | (v3 << 8);
+    pc_flicker_classify(verts, 4u, 0x30 / 65535.0, 0, &reason);
+    reason |= PC_FLICKER_REASON_NEAR_REJECT;
+    (void)pc_flicker_capture_polygon(words, 9u, verts, 4u, reason);
+}
+
+/* Effect sprites/squares: at the near reject (depth < 0xC0) their corners are camera-space (x +- r, y +- r, z) and
+ * later projected with an identity matrix, so project them here with the current H/OFX/OFY. */
+static void flicker_capture_camera_quad(const u8 *rec, s32 mx, s32 my, s32 mz, u32 near_reject_q16)
+{
+    PcFlickerRaw verts[4];
+    PcGteVertexPos vp;
+    u32 words[9];
+    s32 r;
+    s32 x0, y0, x1, y1;
+    u32 reason;
+    unsigned i;
+    static const s32 cx[4] = {0, 1, 0, 1};
+    static const s32 cy[4] = {0, 0, 1, 1};
+
+    if (!(pc_flicker_active() & PC_FLICKER_F1) || rec == NULL) return;
+    memcpy(&r, rec + 0x18, 4);
+    x0 = mx - r;
+    y0 = my - r;
+    x1 = mx + r;
+    y1 = my + r;
+    for (i = 0; i < 4u; i++) {
+        s32 px = cx[i] ? x1 : x0;
+        s32 py = cy[i] ? y1 : y0;
+
+        if (!pc_gte_vertex_project_camera(px, py, mz, &vp)) return;
+        flicker_raw_from_pos(&verts[i], &vp);
+    }
+    memcpy(&words[0], rec + 4, 4);
+    words[1] = 0;
+    memcpy(&words[2], rec + 0x0C, 4);
+    words[3] = 0;
+    memcpy(&words[4], rec + 0x14, 4);
+    words[5] = 0;
+    memcpy(&words[6], rec + 0x1C, 4);
+    words[7] = 0;
+    memcpy(&words[8], rec + 0x24, 4);
+    pc_flicker_classify(verts, 4u, (double)near_reject_q16 / 65535.0, 0, &reason);
+    reason |= PC_FLICKER_REASON_NEAR_REJECT;
+    (void)pc_flicker_capture_polygon(words, 9u, verts, 4u, reason);
+}
+
+void pc_hook_flicker_effect_sprite_reject(const void *rec, int mx, int my, int mz)
+{
+    if (mz >= 0xC0) return;
+    flicker_capture_camera_quad((const u8 *)rec, mx, my, mz, 0xC0u);
+}
+
+void pc_hook_flicker_effect_square_reject(const void *rec, int mx, int my, int mz)
+{
+    if (mz >= 0xC0) return;
+    flicker_capture_camera_quad((const u8 *)rec, mx, my, mz, 0xC0u);
+}
+
+/* Model faces (Model_draw_entry_mode0/1/2/3): the game stored the four clamped screen words at p[2],p[4],p[6],p[8]
+ * (and R2 recorded the raw projections keyed by those addresses) before the far < 0xC1 near reject. */
+void pc_hook_flicker_model_quad(const void *prim_ptr, unsigned flags, unsigned col0, unsigned col1, unsigned code,
+                                unsigned clut, unsigned tpage, unsigned fog)
+{
+    const u32 *prim = (const u32 *)prim_ptr;
+    PcFlickerRaw verts[4];
+    PcGteVertexPos vp;
+    u32 words[9];
+    u32 reason;
+    unsigned i;
+    static const unsigned off[4] = {2u, 4u, 6u, 8u};
+
+    if (!(pc_flicker_active() & PC_FLICKER_F1) || prim == NULL) return;
+    for (i = 0; i < 4u; i++) {
+        if (!pc_gte_vertex_lookup_raw(&prim[off[i]], &vp)) return;
+        flicker_raw_from_pos(&verts[i], &vp);
+    }
+    words[0] = code;
+    words[1] = prim[2];
+    words[2] = (col0 & 0xFFFFu) | clut | fog;
+    words[3] = prim[4];
+    words[4] = ((col0 >> 16) & 0xFFFFu) | tpage;
+    words[5] = prim[6];
+    words[6] = col1 & 0xFFFFu;
+    words[7] = prim[8];
+    words[8] = (col1 >> 16) & 0xFFFFu;
+    pc_flicker_classify(verts, 4u, 0xC1 / 65535.0, 0, &reason);
+    reason |= PC_FLICKER_REASON_NEAR_REJECT;
+    (void)pc_flicker_capture_polygon(words, 9u, verts, 4u, reason);
+    (void)flags;
+}
+
+void pc_hook_flicker_billboard_reject(const void *rec_ptr, unsigned flags, int mx, int my, int mz, int size,
+                                      unsigned near_limit)
+{
+    const u8 *rec = (const u8 *)rec_ptr;
+    PcFlickerRaw verts[4];
+    PcGteVertexPos vp;
+    u32 words[9];
+    s32 sn = 0, cs = 0;
+    s32 px[4], py[4];
+    u32 reason, clut, w0;
+    unsigned i;
+
+    if (!(pc_flicker_active() & PC_FLICKER_F1) || rec == NULL) return;
+    if (mz >= (int)near_limit) return;
+    if (flags & 0x20u) {
+        u16 raw_i;
+        s32 ang;
+
+        memcpy(&raw_i, rec + 0x12, 2);
+        ang = (s32)(raw_i & 0x3Fu) * 64;
+        sn = (flicker_sin(ang) * size) >> 12;
+        cs = (flicker_cos(ang) * size) >> 12;
+        px[0] = mx - cs + sn; py[0] = my - cs - sn;
+        px[1] = mx + cs + sn; py[1] = my - cs + sn;
+        px[2] = mx - cs - sn; py[2] = my + cs - sn;
+        px[3] = mx + cs - sn; py[3] = my + cs + sn;
+    } else {
+        px[0] = mx - size; py[0] = my - size;
+        px[1] = mx + size; py[1] = my - size;
+        px[2] = mx - size; py[2] = my + size;
+        px[3] = mx + size; py[3] = my + size;
+    }
+    for (i = 0; i < 4u; i++) {
+        if (!pc_gte_vertex_project_camera(px[i], py[i], mz, &vp)) return;
+        flicker_raw_from_pos(&verts[i], &vp);
+    }
+    memcpy(&w0, rec, 4);
+    clut = 0;
+    memcpy(&clut, rec + 0xE, 2);
+    {
+        u32 col;
+        memcpy(&col, rec + 4, 4);
+        words[0] = col | 0x2C000000u;
+    }
+    words[1] = 0;
+    words[2] = (w0 & 0xFFFF0000u) | (clut & 0xFFFFu);
+    words[3] = 0;
+    words[4] = (w0 << 16) | ((clut + 0x1Fu) & 0xFFFFu);
+    words[5] = 0;
+    words[6] = (clut + 0x1F00u) & 0xFFFFu;
+    words[7] = 0;
+    words[8] = (clut + 0x1F1Fu) & 0xFFFFu;
+    pc_flicker_classify(verts, 4u, (double)near_limit / 65535.0, 0, &reason);
+    reason |= PC_FLICKER_REASON_NEAR_REJECT;
+    (void)pc_flicker_capture_polygon(words, 9u, verts, 4u, reason);
 }

@@ -38,6 +38,8 @@ typedef struct {
     uintptr_t addr;
     double x, y, depth;
     uint32_t sz;
+    double hx, hy, hz;
+    int hw_valid;
     uint32_t gen;
     uint8_t valid;
 } PcGteVertexSlot;
@@ -45,6 +47,8 @@ typedef struct {
 typedef struct {
     double x, y;
     uint32_t sz;
+    double hx, hy, hz;
+    int hw_valid;
     int valid;
 } PcGteProjected;
 
@@ -80,7 +84,8 @@ static PcGteVertexSlot *vertex_find(uintptr_t addr)
     return NULL;
 }
 
-static void vertex_insert(uintptr_t addr, double x, double y, double depth, uint32_t sz)
+static void vertex_insert(uintptr_t addr, double x, double y, double depth, uint32_t sz, double hx, double hy, double hz,
+                          int hw_valid)
 {
     PcGteVertexSlot *slots = &vertex_table[vertex_bucket(addr) * PC_GTE_VERTEX_WAYS];
     PcGteVertexSlot *dst = NULL;
@@ -113,27 +118,36 @@ static void vertex_insert(uintptr_t addr, double x, double y, double depth, uint
     dst->y = y;
     dst->depth = depth;
     dst->sz = sz;
+    dst->hx = hx;
+    dst->hy = hy;
+    dst->hz = hz;
+    dst->hw_valid = hw_valid != 0;
     dst->gen = vertex_gen;
     dst->valid = 1;
 }
 
-static void vertex_store_projected(void *addr, double x, double y, uint32_t sz)
+static void vertex_store_projected(void *addr, double x, double y, uint32_t sz, double hx, double hy, double hz,
+                                   int hw_valid)
 {
     if (addr == NULL || !vertex_enabled)
         return;
     if (sz > 0xFFFFu)
         sz = 0xFFFFu;
-    vertex_insert((uintptr_t)addr, x, y, (double)sz / 65535.0, sz);
+    vertex_insert((uintptr_t)addr, x, y, (double)sz / 65535.0, sz, hx, hy, hz, hw_valid);
     vertex_stats.records++;
 }
 
-static void projected_push(double x, double y, uint32_t sz)
+static void projected_push(double x, double y, uint32_t sz, double hx, double hy, double hz)
 {
     projected[0] = projected[1];
     projected[1] = projected[2];
     projected[2].x = x;
     projected[2].y = y;
     projected[2].sz = sz;
+    projected[2].hx = hx;
+    projected[2].hy = hy;
+    projected[2].hz = hz;
+    projected[2].hw_valid = 1;
     projected[2].valid = 1;
 }
 
@@ -214,6 +228,10 @@ static int vertex_lookup_common(const void *addr, PcGteVertexPos *out, int apply
         out->y = slot->y + (apply_jitter ? vertex_jitter_y : 0.0);
         out->depth = slot->depth;
         out->sz = slot->sz;
+        out->hx = slot->hx;
+        out->hy = slot->hy;
+        out->hz = slot->hz;
+        out->hw_valid = slot->hw_valid;
     }
     if (count_stats)
         vertex_stats.hits++;
@@ -230,45 +248,23 @@ int pc_gte_vertex_lookup_raw(const void *addr, PcGteVertexPos *out)
     return vertex_lookup_common(addr, out, 0, 1);
 }
 
-int pc_gte_vertex_record(void *addr, double x, double y, uint32_t sz)
+int pc_gte_vertex_current(unsigned slot, PcGteVertexPos *out)
 {
-    if (addr == NULL || !vertex_enabled)
+    if (out != NULL)
+        memset(out, 0, sizeof(*out));
+    if (slot > 2u || !vertex_enabled || !projected[slot].valid)
         return 0;
-    vertex_store_projected(addr, x, y, sz);
-    return 1;
-}
-
-int pc_gte_vertex_copy(void *dst, const void *src)
-{
-    PcGteVertexSlot *slot;
-
-    vertex_stats.copies++;
-    if (!vertex_enabled || dst == NULL || src == NULL)
-        return 0;
-    slot = vertex_find((uintptr_t)src);
-    if (slot == NULL)
-        return 0;
-    vertex_insert((uintptr_t)dst, slot->x, slot->y, slot->depth, slot->sz);
-    vertex_stats.copy_hits++;
-    return 1;
-}
-
-int pc_gte_vertex_derive2(void *dst, const void *a, double ca, const void *b, double cb, const void *depth_src)
-{
-    PcGteVertexSlot *sa, *sb, *sd;
-
-    vertex_stats.derives++;
-    if (!vertex_enabled || dst == NULL || a == NULL || b == NULL)
-        return 0;
-    sa = vertex_find((uintptr_t)a);
-    sb = vertex_find((uintptr_t)b);
-    if (sa == NULL || sb == NULL)
-        return 0;
-    sd = depth_src != NULL ? vertex_find((uintptr_t)depth_src) : NULL;
-    if (sd == NULL)
-        sd = sa;
-    vertex_insert((uintptr_t)dst, ca * sa->x + cb * sb->x, ca * sa->y + cb * sb->y, sd->depth, sd->sz);
-    vertex_stats.derive_hits++;
+    if (out != NULL) {
+        out->valid = 1;
+        out->x = projected[slot].x;
+        out->y = projected[slot].y;
+        out->sz = projected[slot].sz;
+        out->depth = (double)projected[slot].sz / 65535.0;
+        out->hx = projected[slot].hx;
+        out->hy = projected[slot].hy;
+        out->hz = projected[slot].hz;
+        out->hw_valid = projected[slot].hw_valid;
+    }
     return 1;
 }
 
@@ -542,7 +538,8 @@ void pc_gte_swc2(uint32_t n, void *addr)
         unsigned slot = n == R_SXY0 ? 0u : n == R_SXY1 ? 1u : 2u;
 
         if (projected[slot].valid)
-            vertex_store_projected(addr, projected[slot].x, projected[slot].y, projected[slot].sz);
+            vertex_store_projected(addr, projected[slot].x, projected[slot].y, projected[slot].sz, projected[slot].hx,
+                                   projected[slot].hy, projected[slot].hz, projected[slot].hw_valid);
         else
             vertex_stats.record_skips++;
     }
@@ -739,7 +736,19 @@ static void rtps_vertex(unsigned vi, int last)
     DATA[R_SXY0] = DATA[R_SXY1];
     DATA[R_SXY1] = DATA[R_SXY2];
     DATA[R_SXY2] = ((uint32_t)sy << 16) | ((uint32_t)sx & 0xFFFFu);
-    projected_push((double)sx_acc / 65536.0, (double)sy_acc / 65536.0, DATA[R_SZ3]);
+    {
+        double h = (double)(CTRL[C_H] & 0xFFFFu);
+        double ofx = (double)ctrl_s32(C_OFX) / 65536.0;
+        double ofy = (double)ctrl_s32(C_OFY) / 65536.0;
+        double cam_z = (double)z;
+        double ir1 = (double)ir_val(1);
+        double ir2 = (double)ir_val(2);
+        double hz = cam_z / 65535.0;
+        double hx = (h * ir1 + ofx * cam_z) / 65535.0;
+        double hy = (h * ir2 + ofy * cam_z) / 65535.0;
+
+        projected_push((double)sx_acc / 65536.0, (double)sy_acc / 65536.0, DATA[R_SZ3], hx, hy, hz);
+    }
     if (!last)                                  /* RTPT: the depth cue (MAC0, IR0 and their flags) is the last vertex's only [M] */
         return;
     mac0 = mac0_of(n * (int16_t)CTRL[C_DQA] + ctrl_s32(C_DQB));
@@ -772,6 +781,120 @@ static void cmd_avsz(int four)
         flag |= FLAG_SZ3_OTZ;
     DATA[R_OTZ] = (uint32_t)clamp64(otz, 0, 0xFFFF);
 }
+
+static void fill_projected_pos(PcGteVertexPos *out, double x, double y, uint32_t sz, double hx, double hy, double hz)
+{
+    out->valid = 1;
+    out->x = x;
+    out->y = y;
+    out->sz = sz;
+    out->depth = (double)sz / 65535.0;
+    out->hx = hx;
+    out->hy = hy;
+    out->hz = hz;
+    out->hw_valid = 1;
+}
+
+static void project_camera_raw(int64_t cx, int64_t cy, int64_t cz, PcGteVertexPos *out)
+{
+    int64_t szc = cz < 0 ? 0 : cz > 0xFFFF ? 0xFFFF : cz;
+    uint32_t sz = (uint32_t)szc;
+    int64_t ir1 = clamp64(cx, -0x8000, 0x7FFF);
+    int64_t ir2 = clamp64(cy, -0x8000, 0x7FFF);
+    int ovf;
+    int64_t n = pc_gte_divide((uint32_t)(CTRL[C_H] & 0xFFFFu), sz, &ovf);
+    int64_t sx_acc = n * ir1 + ctrl_s32(C_OFX);
+    int64_t sy_acc = n * ir2 + ctrl_s32(C_OFY);
+    double h = (double)(CTRL[C_H] & 0xFFFFu);
+    double ofx = (double)ctrl_s32(C_OFX) / 65536.0;
+    double ofy = (double)ctrl_s32(C_OFY) / 65536.0;
+    double hz = (double)cz / 65535.0;
+    double hx = (h * (double)ir1 + ofx * (double)cz) / 65535.0;
+    double hy = (h * (double)ir2 + ofy * (double)cz) / 65535.0;
+
+    (void)ovf;
+    fill_projected_pos(out, (double)sx_acc / 65536.0, (double)sy_acc / 65536.0, sz, hx, hy, hz);
+}
+
+int pc_gte_vertex_project(int16_t vx, int16_t vy, int16_t vz, PcGteVertexPos *out)
+{
+    int64_t vec[3] = {vx, vy, vz};
+    int64_t m[3], t44[3];
+    int64_t z;
+
+    if (out == NULL)
+        return 0;
+    memset(out, 0, sizeof(*out));
+    for (unsigned r = 0; r < 3u; r++) {
+        int64_t total = (int64_t)ctrl_s32((int)(C_TR + r)) * 4096;
+        for (unsigned c = 0; c < 3u; c++)
+            total = wrap44(total + (int64_t)mat_elem(C_RT, r, c) * vec[c]);
+        t44[r] = total;
+        m[r] = (int64_t)(int32_t)(uint32_t)(total >> 12);
+    }
+    z = t44[2] >> 12;
+    project_camera_raw(clamp64(m[0], -0x8000, 0x7FFF), clamp64(m[1], -0x8000, 0x7FFF), z, out);
+    return 1;
+}
+
+int pc_gte_vertex_project_camera(int32_t cx, int32_t cy, int32_t cz, PcGteVertexPos *out)
+{
+    if (out == NULL)
+        return 0;
+    memset(out, 0, sizeof(*out));
+    project_camera_raw(cx, cy, cz, out);
+    return 1;
+}
+
+int pc_gte_vertex_record(void *addr, double x, double y, uint32_t sz)
+{
+    if (addr == NULL || !vertex_enabled)
+        return 0;
+    vertex_store_projected(addr, x, y, sz, 0.0, 0.0, 0.0, 0);
+    return 1;
+}
+
+int pc_gte_vertex_copy(void *dst, const void *src)
+{
+    PcGteVertexSlot *slot;
+
+    vertex_stats.copies++;
+    if (!vertex_enabled || dst == NULL || src == NULL)
+        return 0;
+    slot = vertex_find((uintptr_t)src);
+    if (slot == NULL)
+        return 0;
+    vertex_insert((uintptr_t)dst, slot->x, slot->y, slot->depth, slot->sz, slot->hx, slot->hy, slot->hz, slot->hw_valid);
+    vertex_stats.copy_hits++;
+    return 1;
+}
+
+int pc_gte_vertex_derive2(void *dst, const void *a, double ca, const void *b, double cb, const void *depth_src)
+{
+    PcGteVertexSlot *sa, *sb, *sd;
+
+    vertex_stats.derives++;
+    if (!vertex_enabled || dst == NULL || a == NULL || b == NULL)
+        return 0;
+    sa = vertex_find((uintptr_t)a);
+    sb = vertex_find((uintptr_t)b);
+    if (sa == NULL || sb == NULL)
+        return 0;
+    sd = depth_src != NULL ? vertex_find((uintptr_t)depth_src) : NULL;
+    if (sd == NULL)
+        sd = sa;
+    {
+        int hw = sa->hw_valid && sb->hw_valid && sd->hw_valid;
+        double hx = hw ? ca * sa->hx + cb * sb->hx : 0.0;
+        double hy = hw ? ca * sa->hy + cb * sb->hy : 0.0;
+        double hz = hw ? sd->hz : 0.0;
+
+        vertex_insert((uintptr_t)dst, ca * sa->x + cb * sb->x, ca * sa->y + cb * sb->y, sd->depth, sd->sz, hx, hy, hz, hw);
+    }
+    vertex_stats.derive_hits++;
+    return 1;
+}
+
 
 static void cmd_op(void)
 {
