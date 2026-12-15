@@ -3180,7 +3180,7 @@ def _decl_scope(body, start):
     return start, len(body)
 
 
-def _unset_uses(body, lc, init_sets, decl=None, local_layout=None):
+def _unset_uses(body, lc, init_sets, decl=None, local_layout=None, owns=None):
     """[(pos, text, why)] of the uses of local `lc` in a FAKEMATCH(ps1-split) body that the split rule refuses (fix3: refuse,
     don't extend). Each textual use of the local, in order, is one of:
     - a set: a plain `=` store of the whole local or of a whole member / constant-index element (it takes effect at the end of
@@ -3193,7 +3193,11 @@ def _unset_uses(body, lc, init_sets, decl=None, local_layout=None):
     - unclassified: a member or element through a variable index (`w[i]`), anything else the scan cannot name: a finding.
     A read with no earlier covering set is a finding unless all its children are provably set in a padding-free layout.
     Pointer locals are tracked whole only.
-    `decl` is the declaration statement's (start, end) in `body`: its first use of the name is the declarator."""
+    `decl` is the declaration statement's (start, end) in `body`: its first use of the name is the declarator.
+    `owns(pos)` says whether the use of the name at `pos` reaches this declaration (C block scope: `_decl_visible`); reads and
+    sets alike count only where it does, so an outer local's split-macro initializer never sets a shadowing inner local of the
+    same spelling, nor an inner one's set the outer local (m7-promo1hits1fix2, review finding 1). Without `owns`, a `decl`
+    bounds both to the declaration's scope (`_decl_scope`)."""
     name = re.escape(lc.name)
     parts_ok = lc.is_arr or not lc.is_ptr
     whole_sets = []                                 # (where the set is, where it takes effect) of each whole-local set
@@ -3205,7 +3209,16 @@ def _unset_uses(body, lc, init_sets, decl=None, local_layout=None):
     uncertain = []
     unevaluated = _unevaluated_spans(body, uncertain)
     init_sets = [x for x in init_sets if not _in_spans(x[0], unevaluated + uncertain)]
+    scope = _decl_scope(body, decl[0]) if decl is not None else None
+
+    def mine(pos):
+        """Whether the name at `pos` is this local (its declaration's scope, and no shadowing declaration in between)."""
+        if owns is not None:
+            return owns(pos)
+        return scope is None or scope[0] <= pos < scope[1]
     for at, eff, lv in init_sets:
+        if not mine(at):
+            continue                                # another declaration's destination (an outer or inner local of this spelling)
         if lv == lc.name:
             whole_sets.append((at, eff))
         elif lv.startswith(lc.name) and re.fullmatch(_PART + "+", lv[len(lc.name):]):
@@ -3234,16 +3247,15 @@ def _unset_uses(body, lc, init_sets, decl=None, local_layout=None):
         return layout is not None and _covered_parts(layout, prefix, lambda path: proven(path, pos))
 
     uses, declared = [], False
-    scope = _decl_scope(body, decl[0]) if decl is not None else None
     for m in re.finditer(r"(?<![\w.>])" + name + r"\b", body):
         before, after = body[:m.start()].rstrip(), body[m.end():]
         if decl is not None:
-            if not scope[0] <= m.start() < scope[1]:
-                continue                            # outside the local's scope: another name of the same spelling (a member
-                                                    # in an earlier typedef, a sibling block's local; m7-promo1hits1fix1)
             if not declared and decl[0] <= m.start() < decl[1]:
                 declared = True
                 continue                            # the declarator (`s32 w[4];`, `StgFx *e;`)
+            if not mine(m.start()):
+                continue                            # another name of the same spelling (a member in an earlier typedef, a
+                                                    # sibling block's or a shadowing inner local; m7-promo1hits1fix1, fix2)
         else:
             last = re.search(r"([A-Za-z_]\w*)$", before)
             if last and last.group(1) not in ("return", "sizeof", "case", "else", "do"):
@@ -3502,7 +3514,10 @@ def split_hits(fn, macros, with_ub=True, inits=frozenset()):
             return _coverage_array(layout, lc.dims) if layout is not None else None
 
         can_infer = not lc.is_ptr and not local_types and local_names[lc.name] == 1
-        for pos, text, why in _unset_uses(body, lc, init_sets, decl, local_layout if can_infer else None):
+        def owns(pos, lc=lc, d0=decl[0]):
+            return _decl_visible(fn, body, lc.name, pos) == d0
+
+        for pos, text, why in _unset_uses(body, lc, init_sets, decl, local_layout if can_infer else None, owns):
             if "cannot classify" in why:
                 out.append((fn.src.line(fn.lo + pos), text, f"`{text}` {why}: set each part by a plain `=` store or {msg}"))
             elif text == lc.name:
