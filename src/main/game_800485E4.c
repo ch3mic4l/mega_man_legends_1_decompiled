@@ -4474,15 +4474,17 @@ void Contact_carry_position(u32 object, u32 target, s32 *object_pos, s32 *object
  * using word wraparound as in the original subu and addu. */
 void Contact_read_part_positions(u32 object_addr, s32 *current_pos, s32 *previous_pos, s32 part_index) {
     u8 *object = PS1_P(u8, object_addr);
+    u8 *part_base;
 
     if (part_index < 0) {
         *(Words4 *)current_pos = *(Words4 *)(object + 0x1C); /* PS1-layout */
         *(Words4 *)previous_pos = *(Words4 *)(object + 0x34); /* PS1-layout */
         return;
     }
-    current_pos[0] = (u32)((StgRec *)object)->f180[part_index].vx << 16;
-    current_pos[1] = (u32)((StgRec *)object)->f180[part_index].vy << 16;
-    current_pos[2] = (u32)((StgRec *)object)->f180[part_index].vz << 16;
+    part_base = object + part_index * 8;
+    current_pos[0] = (u32)*(s16 *)(part_base + 0x180) << 16; /* PS1-layout */
+    current_pos[1] = (u32)*(s16 *)(part_base + 0x182) << 16; /* PS1-layout */
+    current_pos[2] = (u32)*(s16 *)(part_base + 0x184) << 16; /* PS1-layout */
     previous_pos[0] = *(u32 *)(object + 0x34) + ((u32)current_pos[0] - *(u32 *)(object + 0x1C)); /* PS1-layout */
     previous_pos[1] = *(u32 *)(object + 0x38) + ((u32)current_pos[1] - *(u32 *)(object + 0x20)); /* PS1-layout */
     previous_pos[2] = *(u32 *)(object + 0x3C) + ((u32)current_pos[2] - *(u32 *)(object + 0x24)); /* PS1-layout */
