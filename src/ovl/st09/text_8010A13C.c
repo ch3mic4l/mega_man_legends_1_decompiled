@@ -1829,8 +1829,10 @@ void Stg_actor_run(ObjHdr *hdr) {
 
 extern u8 St09_chase_actor_collision_bounds[];
 
-/* Sets shield and motion fields from the actor type descriptor, including life and flags.
- * Runs bank/model setup and the animation helper, then enters state 1. */
+/* State 0 initializes the actor's scale, motion, model and chase state.
+ * Install St09_chase_actor_collision_bounds and set both life and gauge to 16 times the type's life byte.
+ * Clear the chase result, ground flags, hit and heading lanes before reading the type flags,
+ * since the descriptor can overlap those stores. Start the animation and enter state 1. */
 void Stg_actor_init(StgRec *actor) {
     StgActorInitView *view = (StgActorInitView *)actor;
     StgHitLanes cleared = {0, 0, 0};
