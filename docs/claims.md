@@ -584,7 +584,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-shrinkbin1 r2: tools/pc/functest_mjs.py, tools/pc/functest_farm.py, tools/mjs/inventory.py, tests/test_functest_shrink.py, docs/commands/mjs.md (functest binaries staged stripped + xz, debug kept home, home symbolization; local test: lane tip (orchestrator)) | live |
 | farmhits | m7-shrinkbin1 r2: tools/pc/functest_mjs.py, tools/pc/functest_farm.py, tools/mjs/inventory.py, tests/test_functest_shrink.py, docs/commands/mjs.md (functest binaries staged stripped + xz, debug kept home, home symbolization; local test: lane tip (orchestrator)) | released |
 | lane9 | m7-actorport1 r1: src/ovl/st14/text_80108290.c, src/ovl/st09/text_8010A13C.c (Stg_actor_init only), include/ovl/stgactorinit.h, docs/naming/st14.md, docs/naming/st09.md, docs/hard/hard-m7-actorport1.md (promotriage1 Batch A); local test: lane tip (orchestrator) | released |
-| lane7 | m7-hardhand7 r1: docs/claims.md (own row), src/main/game_80017618.c (Sound_init only), docs/hard/hard-m7-hardhand7.md (permuter attempts), local test: lane tip (orchestrator) | live |
+| lane7 | m7-hardhand7 r1: docs/claims.md (own row), src/main/game_80017618.c (Sound_init only), docs/hard/hard-m7-hardhand7.md (permuter attempts), local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
