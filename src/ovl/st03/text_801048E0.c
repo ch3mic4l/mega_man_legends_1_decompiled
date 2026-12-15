@@ -1100,7 +1100,7 @@ void Stg_roamer_leap_attack(StgRec *rec) {
     u16 timer;
 
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout: the tail from the record base */
-    if (*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout: a word over f35C and f35E */ & 0x02000000) {
+    if (((StgTail348 *)((u8 *)rec + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 0x02000000) {
         rec->f350 = 0;
     }
     switch (rec->state) {
@@ -1784,7 +1784,7 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
  * (Stg_roamer_hop_back) by the side of the hit, else the flinch f09 9. Hit points at 0 or less clear flag 0x04 and set 0x08. */
 s32 Stg_roamer_check_hit(StgRec *rec) {
     SVECTOR reference_pos = St03_roamer_hit_bearing_origin;
-    u32 flags = *(u32 *)((u8 *)rec + 0x35C); /* PS1-layout: a word over f35C and f35E */
+    u32 flags = ((StgTail348 *)((u8 *)rec + 0x348))->hit_flags; /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */
     u32 step = flags & 0x00FFFFFF; /* the low 24 bits of the word: a step count, not an OT link */
     u8 *tail = (u8 *)rec + 0x348; /* PS1-layout: the tail group, which the compiler reaches through a register */
     u32 knock;
@@ -1801,7 +1801,7 @@ s32 Stg_roamer_check_hit(StgRec *rec) {
             if (rec->sub.flags & 8) {
                 knock = rec->f352 + step;
                 rec->f352 = knock;
-                if ((*(u32 *)((u8 *)rec + 0x35C) & 0x20000000) /* PS1-layout */
+                if ((((StgTail348 *)((u8 *)rec + 0x348))->hit_flags & 0x20000000) /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */
                     || (s16)knock >= (s32)PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]
                     || rec->pos.y != func_80048E6C((u8 *)rec)) {
                     if (*(u16 *)(tail + 0x22) & 1) { /* PS1-layout */

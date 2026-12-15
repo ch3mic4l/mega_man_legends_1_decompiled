@@ -677,7 +677,7 @@ extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user r
 /* Damage handler; returns 1. Does nothing unless the word at +0x35C & PSX_TAG_ADDR_MASK (call it a) is nonzero. With sub flags mask 0x400 clear and that word's mask 0x38000000 set: fB2 = f6E, f6E -= a; when f6E <= 0, sub flags = (flags & 0xFFFD) | 8 and a = byte +9 of the per-kind record D_80098844[f02]. With flags mask 8 set: f352 += a; if flags mask 0x200 is clear, the word's mask 0x20000000 is clear and (s16)f352 < that byte, sound 0xA0, and f09 = 3 with state and f0B = 0 unless f09 is 3 already; otherwise sound 0xA2, f56 is turned with Bearing_between_svec against the point at sub +0x1C (from pos when the halfword at sub +0x22 has mask 1, else from a local copy of St09_ground_offset_actor_hit_origin), f09 = 4, state and f0B = 0, the halfword at sub +0xA = 0. With flags mask 8 clear only the sound is played (0xA0 under the same conditions on f352, else 0xA2). Then f15E = 0x7FFF, f108 = 6. When a is nonzero but the 0x400 / 0x38000000 test fails, only sound 0xA3 is played. */
 s32 St09_damage_take_with_stun(StgRec *rec) {
     StgPos ref = St09_ground_offset_actor_hit_origin;
-    u32 w = *(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */;
+    u32 w = ((StgTail348 *)((u8 *)rec + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */;
     s32 a = w & PSX_TAG_ADDR_MASK;
     u8 *s = (u8 *)rec + 0x348; /* PS1-layout */
     u32 sum;
@@ -695,7 +695,7 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
             if (rec->sub.flags & 8) {
                 sum = rec->f352 + a;
                 rec->f352 = sum;
-                if (!(rec->sub.flags & 0x200) && !(*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & 0x20000000)
+                if (!(rec->sub.flags & 0x200) && !(((StgTail348 *)((u8 *)rec + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 0x20000000)
                     && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) { /* PS1-layout: byte +9 of the translated per-kind record */
                     func_8001A050(0xA0, &rec->pos);
                     if (rec->f09 != 3) {
@@ -725,7 +725,7 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
                 }
             } else {
                 id = 0xA2;
-                if (!(rec->sub.flags & 0x200) && !(*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout */ & 0x20000000)
+                if (!(rec->sub.flags & 0x200) && !(((StgTail348 *)((u8 *)rec + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 0x20000000)
                     && (s16)rec->f352 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) { /* PS1-layout: byte +9 of the translated per-kind record */
                     id = 0xA0;
                 }
@@ -1945,7 +1945,7 @@ void Stg_kind_actor_leap(StgRec *rec) {
     s32 hit;
 
     sub = (Stg09Tail *)((u8 *)rec + 0x348); /* PS1-layout */
-    if (*(u32 *)((u8 *)rec + 0x35C) /* PS1-layout: the word over f35C and f35E */ & 0x02000000) {
+    if (((StgTail348 *)((u8 *)rec + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 0x02000000) {
         rec->f350 = 0;
     }
     switch (rec->state) {
