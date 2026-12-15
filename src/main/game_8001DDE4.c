@@ -317,8 +317,9 @@ typedef struct {
 PS1_LAYOUT(CameraEyeObj, 0xAC);
 
 /* Builds the camera eye from its 16.16 position and offset, or follows the
- * selected actor slot and saves the offset position. Camera byte +8 selects
- * between the stored angles and a target vector. */
+ * selected actor slot and saves the offset position. The camera's mode byte
+ * selects between the stored orbit angles and aiming at target + offset; the
+ * aim call takes two arguments (CAMHAND1-Q1 (a), user 2026-12-15). */
 /* FAKEMATCH(ps1-split, edited body): the upper halves of the three orbit words through PS1_GET_WORD_HI_S16 (R1, user 2026-11-19), and the
  * eye's fourth word left unset as in the original (PS1_RESIDUE: R2, user 2026-11-19). Functest src/pc/functest/Camera_build_eye.c. */
 void Camera_build_eye(void) {
