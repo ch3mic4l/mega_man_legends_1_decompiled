@@ -6477,7 +6477,7 @@ void St05_step_slot_brightness_or_volume(StgRec *obj) {
         func_80051B68((u8 *)obj, 1, -1, 0);
         return;
     }
-    if (*(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ & 0x22000000) {
+    if (((StgRecWords *)obj)->wBC /* PS1-layout */ & 0x22000000) {
         func_8001A050(0x168, &((PL_WORK *)D_800B51B0)->pos);
         ent[0xD] = 0x1E; /* PS1-layout */
         obj->f09 = 0;
@@ -6487,7 +6487,7 @@ void St05_step_slot_brightness_or_volume(StgRec *obj) {
     effect_pos = *(StgPos *)((u8 *)obj + 0x14) /* PS1-layout */;
     effect_pos.y -= 0x32;
     func_800341BC((u8 *)&effect_pos, 0x32, 0, 0x8000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */, 0x08800000, 0, 0x80);
-    *(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ = 0;
+    ((StgRecWords *)obj)->wBC /* PS1-layout */ = 0;
 }
 
 /* Mode 0 of St05_slot_actor_launch_mode_handlers (before St05_step_slot_actor_tumble): launches the actor: 0x600 against the player's heading (sine and cosine negated) and
@@ -6501,7 +6501,7 @@ void St05_step_slot_actor_launch(StgRec *obj) {
     obj->vel_x = -(rsin(pl->rot.y) * 0x600) >> 12;
     obj->vel_y = -0x640;
     obj->accel_y = 0x80;
-    if ((*(u32 *)((u8 *)obj + 0xBC) /* PS1-layout */ & 0x20000000) || *(s16 *)&pl->ang.x /* PS1-layout: the low halfword */ >= 0x259) {
+    if ((((StgRecWords *)obj)->wBC /* PS1-layout */ & 0x20000000) || *(s16 *)&pl->ang.x /* PS1-layout: the low halfword */ >= 0x259) {
         obj->vel_x = (u16)obj->vel_x << 1;
         obj->vel_z = (u16)obj->vel_z << 1;
     }
@@ -6644,7 +6644,7 @@ void St05_update_hit_spin_actor(ObjHdr *h) {
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     PS1_FN(StgFn, St05_hit_spin_actor_handlers[obj->f08])(obj);
-    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout: fBC and fBE */
+    ((StgRecWords *)obj)->wBC = 0; /* PS1-layout: fBC and fBE */
 }
 
 extern u16 D_8013231C[];
@@ -6866,7 +6866,7 @@ void St05_step_actor_append_near_object(StgRec *obj) {
     t = p.z;
     p.z = t;
     func_800341BC((u8 *)&p, 0x80, 0, 0x8000, obj->f01, (u8 *)obj + 0xBC /* PS1-layout */, 0x08880000, 0, 0x80);
-    *(u32 *)((u8 *)obj + 0xBC) = 0; /* PS1-layout: fBC and fBE together */
+    ((StgRecWords *)obj)->wBC = 0; /* PS1-layout: fBC and fBE together */
 }
 
 /* Sets f09 to 1. */
