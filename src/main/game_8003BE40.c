@@ -2000,10 +2000,10 @@ s32 Actor_manual_aim_requested(u8 *actor) {
  * reloads the saved pose, and resumes Actor_action_reel_from_hit in phase 2. */
 void Actor_action_hold_saved_pose(u8 *rec) {
     /* PS1-layout: the record's state +0xA, bytes +9, +0xAC, +0xAD and the fields at +0x14, +0x1C, +0x2C, +0x34, +0x54, +0x5C, +0x428, +0x438, +0x440 */
-    switch (rec[0xA]) {
+    switch (((StgRec *)rec)->state) {
     case 0:
         Actor_anim_request(rec, 0x80, 0, 1);
-        rec[0xA]++; /* PS1-layout */
+        ((StgRec *)rec)->state++;
         break;
     case 1:
         *(Bytes8 *)&rec[0x2C] = *(Bytes8 *)&rec[0x14]; /* PS1-layout: fields of the record */
@@ -2015,8 +2015,8 @@ void Actor_action_hold_saved_pose(u8 *rec) {
         *(Bytes8 *)&rec[0x54] = *(Bytes8 *)&rec[0x440]; /* PS1-layout */
         break;
     case 2:
-        rec[9] = 0xC; /* PS1-layout */
-        rec[0xA] = 0; /* PS1-layout */
+        ((StgRec *)rec)->f09 = 0xC;
+        ((StgRec *)rec)->state = 0;
         break;
     }
 }
