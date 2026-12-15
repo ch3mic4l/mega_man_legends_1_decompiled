@@ -20,6 +20,7 @@ read-only. See [Legal and hygiene rules](legal.md).
   present, no Linux matching build tree is needed.
 - `make mac-app` and `make dist-macos` depend on `make mac`, so they use the same metadata snapshot when present.
   You can also run `tools/pc/macos_app.py` or `tools/pc/dist.py --platform macos` directly after a build.
+- First playability/parity evidence on macOS: [macOS parity report](pc-macos-parity.md).
 
 ## Prerequisites
 

@@ -735,10 +735,13 @@ def package_macos(a):
         raise Refusal(f"{target} holds the build path {found[0]}: a release build bakes in no checkout or home path")
     print(f"dist: path check: {target} holds none of {len(build_paths())} build path(s) (checkout root, home)")
     bundle = macos_app.build_bundle(game_path, work / "bundle", version=version,
-                                    sign=not a.no_sign, sign_identity=a.sign_identity, quiet=True)
+                                    sign=False, quiet=True)
     macos_app.verify_bundle(bundle)
     if (bundle / "Contents/MacOS" / macos_app.APP_EXECUTABLE).read_bytes() != game:
         raise Refusal("the app bundle executable differs from the release program")
+    if not a.no_sign:
+        macos_app.sign_bundle(bundle, a.sign_identity)
+        macos_app.verify_bundle(bundle)
     if a.no_sign:
         print("dist: code sign check: skipped (--no-sign)")
     else:
