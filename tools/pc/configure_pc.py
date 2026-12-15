@@ -674,7 +674,9 @@ GAME_WARN = ["-Wall", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-
              "-Werror=int-to-pointer-cast", "-Werror=pointer-to-int-cast"]
 OWN_WARN = ["-Wall", "-Wextra", "-Werror"]
 LINK_FLAGS = ["-m64", "-no-pie"]
-DARWIN_LINK_FLAGS = []
+# Mach-O ld does not allow a plain undefined weak reference from an executable the way ELF does; hooks.c declares these
+# three game functions weak so libpcrt-only programs link without game code. Treat each as a dynamic-lookup symbol here.
+DARWIN_LINK_FLAGS = ["-Wl,-U,_Sound_queue_command", "-Wl,-U,_func_80051B68", "-Wl,-U,_func_8002F9C4"]
 # the sanitizer tree (`--sanitize`, build/pc-san): ASan + UBSan on every PC-built object and in every link. UBSan failures abort
 # (no recover), so a finding fails the run; the frame pointer keeps the traces readable.
 SAN_CHECKS = "address,undefined"
