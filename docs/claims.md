@@ -569,6 +569,11 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-actorport1 r1: src/ovl/st14/text_80108290.c, src/ovl/st09/text_8010A13C.c (Stg_actor_init only), include/ovl/stgactorinit.h, docs/naming/st14.md, docs/naming/st09.md, docs/hard/hard-m7-actorport1.md (promotriage1 Batch A); local test: lane tip (orchestrator) | released |
 | lane8 | m7-subrec242 r1: src/ovl/st15/text.c (Stg_anim_start only), docs/naming/st15.md (m7-subrec242 section), local test: lane tip (orchestrator) | released |
 | lane9 | m7-actorfix1 r1: src/ovl/st1a/text_8010C530.c, src/pc/functest/st14_Stg_actor_init.c, src/pc/functest/st09_Stg_actor_init.c, docs/naming/shl_0d.md (shared actor view and carried documentation fixes), local test: lane tip (orchestrator) | released |
+| lane9 | m7-promoshl1 r1: src/ovl/shl_0d/text.c, docs/naming/shl_0d.md (Shl_append_beam_segments only), local test: lane tip (orchestrator) | live |
+| lane9 | m7-promoshl1 r1: src/ovl/shl_0d/text.c, docs/naming/shl_0d.md (Shl_append_beam_segments only), local test: lane tip (orchestrator) | released |
+| lane9 | m7-promoshl1 r1: src/ovl/shl_0d/text.c, docs/naming/shl_0d.md (Shl_append_beam_segments only), local test: lane tip (orchestrator) | live |
+| lane9 | m7-promoshl1 r1: src/ovl/shl_0d/text.c, docs/naming/shl_0d.md (Shl_append_beam_segments only), local test: lane tip (orchestrator) | released |
+| lane9 | m7-codexsubmit2 r1: Servbot m7-codexsubmit2: servbot/dispatch.py, tests/test_dispatch.py, README.md (external repo) | released |
 
 ## Coordination point: `game_80037534.c`
 
