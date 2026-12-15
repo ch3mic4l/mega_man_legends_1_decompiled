@@ -78,6 +78,19 @@ TOOLS_PY_RE = re.compile(r"(?:^|/)(tools/(?:[A-Za-z0-9_.-]+/)*[A-Za-z0-9_.-]+\.p
 # Shell variable / command substitution detection.
 SHELL_VAR_RE = re.compile(r"(?<!\\)\$|\`")
 MAKE_VAR_RE = re.compile(r"\$\([^)]*\)|\$\{[^}]*\}")
+SHELL_OPAQUE_RE = re.compile(r"\$[@*]|\$\{[^}]*[@*][^}]*\}")
+MAKE_OPAQUE_RE = re.compile(r"\$\((?:if|foreach|wildcard|shell)\b")
+HEREDOC_RE = re.compile(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?")
+REDIR_RE = re.compile(r"(?:\d*)(?:<<<|<<|>>|>&\d+|>&|<&|&>>|&>|>|<)")
+REDIR_FD_RE = re.compile(r"&\d+$")
+VAR_ASSIGN_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*=")
+NEG_INT_RE = re.compile(r"^-\d+$")
+MAKE_SHELL_RE = re.compile(r"\$\(shell\s+")
+MAKE_ASSIGN_RE = re.compile(r"^[A-Za-z0-9_.-]+\s*(?:\?=|:=|=)\s*(.+)$")
+VENDORED_TOOLS_DIRS = frozenset({
+    "imgui", "libchdr", "mkpsxiso", "maspsx", "decomp-permuter", "splat",
+    ".git", "__pycache__",
+})
 
 
 class _ParseError(Exception):
@@ -633,6 +646,8 @@ class _ParserBuilder:
 
 def extract_parser_spec(source: str) -> ParserSpec | None:
     """Statically extract a ParserSpec from Python source text without executing it."""
+    if "ArgumentParser" not in source:
+        return None
     try:
         tree = ast.parse(source)
     except SyntaxError:
@@ -667,7 +682,6 @@ def _strip_heredocs(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
     """Replace heredoc bodies in shell scripts so embedded text is not parsed as commands."""
     out: list[tuple[int, str]] = []
     end_marker: str | None = None
-    heredoc_re = re.compile(r"<<-?\s*['\"]?([A-Za-z_][A-Za-z0-9_]*)['\"]?")
     for lineno, line in lines:
         if end_marker is not None:
             if line.strip() == end_marker:
@@ -676,7 +690,7 @@ def _strip_heredocs(lines: list[tuple[int, str]]) -> list[tuple[int, str]]:
         out.append((lineno, line))
         stripped = line.lstrip()
         if not stripped.startswith("#"):
-            m = heredoc_re.search(line)
+            m = HEREDOC_RE.search(line)
             if m and "<<<" not in line[max(0, m.start() - 1):m.start() + 3]:
                 end_marker = m.group(1)
     return out
@@ -696,9 +710,9 @@ def _classify_token(text: str, quoted: str, is_make: bool) -> Token:
         return Token(text=text, quoted=quoted, is_dynamic=False, is_opaque=False)
 
     # Check for opaque multi-word expansions: "$@", $*, "${arr[@]}", unquoted $VAR, $(if ...)
-    if re.search(r"\$[@*]|\$\{[^}]*[@*][^}]*\}", text):
+    if SHELL_OPAQUE_RE.search(text):
         return Token(text=text, quoted=quoted, is_dynamic=True, is_opaque=True)
-    if is_make and re.search(r"\$\((?:if|foreach|wildcard|shell)\b", text):
+    if is_make and MAKE_OPAQUE_RE.search(text):
         return Token(text=text, quoted=quoted, is_dynamic=True, is_opaque=True)
     if quoted == '"':
         # Double-quoted single variable/substitution expands to exactly one argument.
@@ -802,12 +816,12 @@ def _split_shell_commands(line: str, is_make: bool = False) -> tuple[list[list[T
             continue
 
         # Redirections: 2>&1, >&2, 2>, >>, <, <<, <<<, &>
-        m_redir = re.match(r"^(?:\d*)(?:<<<|<<|>>|>&\d+|>&|<&|&>>|&>|>|<)", line[i:])
+        m_redir = REDIR_RE.match(line, i)
         if m_redir:
             op = m_redir.group(0)
             i += len(op)
             # If redirection does not end with a digit (like 2>&1), the next word is the filename
-            if not re.search(r"&\d+$", op):
+            if not REDIR_FD_RE.search(op):
                 skip_next_word = True
             continue
 
@@ -907,7 +921,7 @@ def _split_shell_commands(line: str, is_make: bool = False) -> tuple[list[list[T
 
         # If this is a pure shell variable assignment like out=$(...), don't add it as a command word
         # (its $(...) was already captured in subshells!).
-        if not cur_cmd and re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", word):
+        if not cur_cmd and VAR_ASSIGN_RE.match(word):
             continue
 
         cur_cmd.append(_classify_token(word, word_quote, is_make))
@@ -954,14 +968,14 @@ def _extract_calls_from_cmd(cmd: list[Token], file_path: str, line: int, is_make
     n = len(cmd)
     while idx < n:
         w = cmd[idx].text
-        if w in WRAPPER_SIMPLE or re.match(r"^[A-Za-z_][A-Za-z0-9_]*=", w):
+        if w in WRAPPER_SIMPLE or VAR_ASSIGN_RE.match(w):
             idx += 1
             continue
         if w == "nice":
             idx += 1
             if idx < n and cmd[idx].text == "-n" and idx + 1 < n:
                 idx += 2
-            elif idx < n and re.match(r"^-\d+$", cmd[idx].text):
+            elif idx < n and NEG_INT_RE.match(cmd[idx].text):
                 idx += 1
             continue
         if w == "timeout":
@@ -1058,6 +1072,8 @@ def extract_calls_from_text(text: str, file_path: str, is_make: bool = False) ->
             process_shell_snippet(sub, lineno, make_mode)
 
     for lineno, line in lines:
+        if "tools/" not in line or ".py" not in line:
+            continue
         if is_make:
             stripped = line.lstrip()
             if not stripped or stripped.startswith("#"):
@@ -1069,7 +1085,7 @@ def extract_calls_from_text(text: str, file_path: str, is_make: bool = False) ->
                 process_shell_snippet(recipe, lineno, True)
             else:
                 # Check $(shell ...) in non-recipe Makefile lines
-                for m in re.finditer(r"\$\(shell\s+", line):
+                for m in MAKE_SHELL_RE.finditer(line):
                     # Extract balanced $(shell ...)
                     pos = m.end()
                     depth = 1
@@ -1084,7 +1100,7 @@ def extract_calls_from_text(text: str, file_path: str, is_make: bool = False) ->
                                 break
                         pos += 1
                 # Check Makefile variable assignments holding a direct $(PYTHON) tools/... command
-                m_assign = re.match(r"^[A-Za-z0-9_.-]+\s*(?:\?=|:=|=)\s*(.+)$", stripped)
+                m_assign = MAKE_ASSIGN_RE.match(stripped)
                 if m_assign:
                     rhs = m_assign.group(1).strip()
                     if "tools/" in rhs and ".py" in rhs and not rhs.startswith("$(") or rhs.startswith(("$(PYTHON)", "python3 ")):
@@ -1458,13 +1474,16 @@ def discover_default_targets(root: Path) -> list[str]:
                 targets.append(f".githooks/{p.name}")
     tools_dir = root / "tools"
     if tools_dir.is_dir():
-        for p in sorted(tools_dir.rglob("*.sh")):
-            if p.is_file():
-                rel = p.relative_to(root).as_posix()
-                # Skip vendored submodules under tools/
-                if any(rel.startswith(sub) for sub in ("tools/imgui/", "tools/libchdr/", "tools/mkpsxiso/", "tools/maspsx/", "tools/decomp-permuter/", "tools/splat/")):
-                    continue
-                targets.append(rel)
+        for dirpath, dirnames, filenames in os.walk(tools_dir):
+            cur = Path(dirpath)
+            if cur == tools_dir:
+                dirnames[:] = [d for d in dirnames if d not in VENDORED_TOOLS_DIRS]
+            else:
+                dirnames[:] = [d for d in dirnames if d not in (".git", "__pycache__")]
+            for fname in filenames:
+                if fname.endswith(".sh"):
+                    rel = (cur / fname).relative_to(root).as_posix()
+                    targets.append(rel)
     return sorted(set(targets))
 
 
