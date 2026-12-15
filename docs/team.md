@@ -457,6 +457,18 @@ would tell the orchestrator the worker is done when it may still be editing.
    `python3 tools/claimslint.py --archive` (`--servbot` also moves rows whose task is finished in Servbot) and commits both files
    as `[docs] claims: sweep`. `mergetip.sh` sweeps a lane-tip merge itself when archive-held rows are its only claims findings
    (m7-claimsarch1fix: a lane tip that edited `docs/claims.md` before the move), noted in `mergetip.log` and the merge message.
+   **Batch merges** (m7-batchmerge1, user ruling RETRO1215-Q1 (a), 2026-12-15): when two or more lane tips are ready, the automerge
+   service (`tools/orch_automerge.py`) stacks up to `automerge.batch_cap` (4) of them, oldest first, on one scratch tree
+   (`tools/orch/mergetip.sh LANE SHA TEXT LANE SHA TEXT ...`: one merge commit per tip, each with its own `Merge LANE at SHA: TITLE`
+   message) and runs ONE merge check (make check + pc-check + pc + mergetests) on the stack. Green: integration fast-forwards to the
+   stack, each tip is closed at its own merge commit (`servbot tip merged ID --as SHA`), one `merge.log` line per tip, one event,
+   pushed as today. A tip whose scratch merge conflicts with an earlier one leaves the batch and stays ready; a ready tip another
+   batch tip's revision holds (an older tip kept open with `servbot tip add --keep`) is left out and closed with that tip. Red
+   (or any other failure): nothing merges, the batch's tips are noted in `.team/orch/batchfailed.json` and merge one at a time,
+   oldest first, with today's handling (CHECK FAILED holds, conflict trees for the orchestrator), until their revision changes.
+   A single ready tip, a tip with a `--rerun`, an untitled one or one of a red batch at the head of the list keeps today's one-tip
+   path. Off: `automerge: {batch: false}` in `config/local/orch.local.yaml`; `orch_automerge.py --dry-run --once` prints the batch
+   it would build.
 
 ## Herdr restarts
 
