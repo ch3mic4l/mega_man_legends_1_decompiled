@@ -30,6 +30,9 @@ def test_pair_other_commands(cmd):
 
 
 PY = gate.PY
+# the gatepy2 review's two commands, exact (MJS probe 261215-023613-c65dc8)
+REVIEW1 = "printf '%s\\n' \"$(printf '%s' \"a|tools/x.py b\")\""
+REVIEW2 = "echo ok|tools/x.py>out"
 
 
 @pytest.mark.parametrize("cmd, want", [
@@ -41,6 +44,14 @@ PY = gate.PY
     ("tools/x.py 2>&1 | tools/y.py", f"{PY} tools/x.py 2>&1 | {PY} tools/y.py"),
     ("make 2>&1 |& tools/y.py &>out; tools/z.py", f"make 2>&1 |& {PY} tools/y.py &>out; {PY} tools/z.py"),
     ("tools/x.py >| tools/y.py", f"{PY} tools/x.py >| tools/y.py"),
+    # m7-gatepy2fix1 (gatepy2 review P2 2): an unquoted redirect ends the tool word, spaced or not
+    (REVIEW2, f"echo ok|{PY} tools/x.py>out"),
+    ("tools/x.py<input | tail", f"{PY} tools/x.py<input | tail"),
+    ("tools/x.py>out", f"{PY} tools/x.py>out"),
+    ("a; tools/x.py>>log", f"a; {PY} tools/x.py>>log"),
+    ("tools/x.py&>all | tools/y.py", f"{PY} tools/x.py&>all | {PY} tools/y.py"),
+    ("tools/x.py 2>err", f"{PY} tools/x.py 2>err"),
+    ("a | tools/x.py 2>err >out", f"a | {PY} tools/x.py 2>err >out"),
 ])
 def test_pair_prefixes_each_stage(cmd, want):
     assert gate.pair(cmd) == (cmd, want)
@@ -60,9 +71,34 @@ def test_pair_prefixes_each_stage(cmd, want):
     ("tools/x.py $(git rev-parse HEAD) | tools/y.py", f"{PY} tools/x.py $(git rev-parse HEAD) | tools/y.py"),
     ("a | tools/x.py # | tools/y.py", f"a | {PY} tools/x.py # | tools/y.py"),
     ("echo 'open | tools/x.py", "echo 'open | tools/x.py"),
+    # m7-gatepy2fix1 (gatepy2 review P2 1): a substitution or ${...} inside "..." has its own quotes: the scan stops there
+    (REVIEW1, REVIEW1),
+    ('echo "$(echo "x $(echo "a|tools/x.py") y" | cat)" | tools/y.py',
+     'echo "$(echo "x $(echo "a|tools/x.py") y" | cat)" | tools/y.py'),
+    ('tools/x.py "$(echo "a|tools/y.py")" | tools/z.py', f'{PY} tools/x.py "$(echo "a|tools/y.py")" | tools/z.py'),
+    ('echo "`echo "a|tools/x.py"`"', 'echo "`echo "a|tools/x.py"`"'),
+    ("echo `echo a|tools/x.py`", "echo `echo a|tools/x.py`"),
+    ('tools/x.py `date` | tools/y.py', f'{PY} tools/x.py `date` | tools/y.py'),
+    ('echo "${v:-"a|tools/x.py"}"', 'echo "${v:-"a|tools/x.py"}"'),
+    ("echo $'a\\'|tools/x.py b'", "echo $'a\\'|tools/x.py b'"),
+    # escaped substitution openers inside "..." are literal text: the scan goes on past them
+    ('echo "\\$(a" | tools/x.py', f'echo "\\$(a" | {PY} tools/x.py'),
 ])
 def test_pair_quotes_and_unparsed_left_alone(cmd, want):
     assert gate.pair(cmd) == (cmd, want)
+
+
+@pytest.mark.parametrize("cmd", [
+    REVIEW1,
+    'echo "$(echo "x $(echo "a|tools/x.py") y" | cat)"',
+    'echo "`echo "a|tools/x.py"`"',
+])
+def test_pair_substitution_output_unchanged(cmd):
+    """gatepy2 review P2 1: the command text and what it prints stay the same (bash runs both; nothing calls tools/x.py)."""
+    _name, got = gate.pair(cmd)
+    assert got == cmd
+    run = [subprocess.run(["bash", "-c", c], capture_output=True, text=True, check=True).stdout for c in (cmd, got)]
+    assert run[0] == run[1] and "a|tools/x.py" in run[0]
 
 
 def test_pair_named_piped_keeps_its_name():

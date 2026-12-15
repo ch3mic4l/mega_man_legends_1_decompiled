@@ -133,17 +133,24 @@ NAMEPREFLIGHT = re.compile(r"(?:^|[\s/;&|(])namepreflight\.py(?=[\s;&|)]|$)")
 
 
 # a bare `tools/X.py` / `./tools/X.py` as a stage's first word (the tools' `env python3` shebang starts system Python: exit 126)
-BARE_TOOL = re.compile(r"(?:\./)?tools/[\w./-]+\.py(?=[ \t\n|&;]|$)")
-# unquoted text the stage scanner does not follow (subshells, groups, command and process substitution, here-docs, comments):
-# a command holding one is rewritten only up to it, the rest is left verbatim (m7-gatepy2)
-UNPARSED = ("(", ")", "{", "}", "`", "<<", "#")
+# an unquoted `<` or `>` ends the word too (`tools/x.py>out`, `tools/x.py<in`, `tools/x.py>>log`; gatepy2 review P2)
+BARE_TOOL = re.compile(r"(?:\./)?tools/[\w./-]+\.py(?=[ \t\n|&;<>]|$)")
+# unquoted text the stage scanner does not follow (subshells, groups, command and process substitution, here-docs, comments,
+# ANSI-C `$'...'` quoting with its `\'` escapes): a command holding one is rewritten only up to it, the rest is left verbatim
+# (m7-gatepy2)
+UNPARSED = ("(", ")", "{", "}", "`", "<<", "#", "$'")
+# inside "...": a command substitution (`$(`, a backtick) or a `${...}` expansion opens its own quoting context, whose quotes the
+# double-quote scan would mistake for the end of the string (`"$(printf '%s' "a|tools/x.py b")"`; gatepy2 review P2): the
+# scan stops there like at UNPARSED, so nothing from that point on is rewritten (m7-gatepy2fix1)
+QUOTED_UNPARSED = ("$(", "${", "`")
 
 
 def stage_starts(cmd):
     """The offsets in CMD where a pipeline or list stage's first word begins: offset 0 and after each unquoted `|`, `|&`, `||`,
     `&&`, `&`, `;` or newline (redirects such as `2>&1`, `&>` and `>|` are not separators). Quotes ('...', "...") and backslash escapes
     are skipped whole, so a separator inside an argument never starts a stage. The scan stops at the first unquoted construct of
-    UNPARSED (or an unterminated quote): no stage after it is returned, which leaves those stages unchanged (conservative)."""
+    UNPARSED, a QUOTED_UNPARSED one inside "..." or an unterminated quote: no stage after it is returned, which leaves those
+    stages unchanged (conservative)."""
     starts, i, n = [0], 0, len(cmd)
     while i < n:
         c = cmd[i]
@@ -153,9 +160,9 @@ def stage_starts(cmd):
         if c in "'\"":
             j = cmd.find(c, i + 1) if c == "'" else i + 1
             if c == '"':
-                while j < n and cmd[j] != '"':
+                while j < n and cmd[j] != '"' and not cmd.startswith(QUOTED_UNPARSED, j):
                     j += 2 if cmd[j] == "\\" else 1
-            if j < 0 or j >= n:
+            if j < 0 or j >= n or cmd[j] != c:
                 break
             i = j + 1
             continue
