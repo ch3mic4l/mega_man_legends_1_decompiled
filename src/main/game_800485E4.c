@@ -374,8 +374,8 @@ s32 func_80048EA4(u8 *pos, s32 *vec, s32 dy, u32 cls);
 s32 func_80048E6C(u8 *rec) {
     u32 vec = *(u32 *)(rec + 0x78); /* PS1-layout */
 
-    /* PS1-layout: the record's position halfwords +0x14, the halfwords +0x16 and +0x2E, the byte +1 */
-    return func_80048EA4(rec + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, *(s16 *)(rec + 0x16) - *(s16 *)(rec + 0x2E), rec[1]);
+    /* PS1-layout: the record's position halfwords +0x14 (an owner extent: the probe copies 8 bytes) */
+    return func_80048EA4(rec + 0x14, vec != 0 ? PS1_P(s32, vec) : 0, ((StgMove *)rec)->pos.y - ((StgMove *)rec)->pos2.y, ((StgRec *)rec)->f01);
 }
 
 void Map_part_slope_height(s16 *box, u16 part_type);
@@ -564,7 +564,7 @@ s32 Map_probe_ceiling(SVECTOR *pos, s32 *vec, u32 arg2);
 /* The upward height probe of the record: Map_probe_ceiling for its position halfwords at +0x14, the vector whose address is stored at +0x78 (0 = none, which
  * PS1_P keeps) and the byte at +1. Passes the probe's result on. */
 s32 Map_probe_record_ceiling(u8 *rec) {
-    return Map_probe_ceiling((SVECTOR *)(rec + 0x14) /* PS1-layout */, PS1_P(s32, *(u32 *)(rec + 0x78)) /* PS1-layout */, rec[1] /* PS1-layout */);
+    return Map_probe_ceiling((SVECTOR *)(rec + 0x14) /* PS1-layout */, PS1_P(s32, *(u32 *)(rec + 0x78)) /* PS1-layout */, ((StgRec *)rec)->f01);
 }
 
 /* The ceiling probe, the upward sibling of func_80048EA4 (same cell walk and box lists, the point copied to scratchpad 0xC0 the same way). */
@@ -659,13 +659,13 @@ s32 Map_wall_probe(u8 *pos, s32 *vec, s32 dir, u32 arg3);
 s32 Map_wall_probe_actor(u8 *rec) {
     s32 heading_offset;
 
-    if (Pool_class_of_id(rec[1]) != 0) { /* PS1-layout: class byte at +1. */
+    if (Pool_class_of_id(((StgRec *)rec)->f01) != 0) {
         heading_offset = 0;
     } else {
         heading_offset = *(s16 *)(rec + 0x116); /* PS1-layout: signed heading offset at +0x116. */
     }
-    /* PS1-layout: actor position +0x14, vector address +0x78, heading +0x56 and class byte +1. */
-    return Map_wall_probe(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((*(s16 *)(rec + 0x56) - heading_offset + 0x200) >> 10) & 3, rec[1]);
+    /* PS1-layout: actor position +0x14 (an owner extent) and vector address +0x78 (a u32 read). */
+    return Map_wall_probe(rec + 0x14, PS1_P(s32, *(u32 *)(rec + 0x78)), ((((StgRec *)rec)->f56 - heading_offset + 0x200) >> 10) & 3, ((StgRec *)rec)->f01);
 }
 
 /* The wall probe, the sideways sibling of func_80048EA4 (same cell walk, box lists and parts; the point is copied to scratchpad 0xC0 the same way):
@@ -8956,7 +8956,7 @@ void Hud_draw_object_bar(u8 *rec) {
     } else {
         units = 0;
     }
-    filled = *(s16 *)(PS1_P(u8, ((HudRow *)rec)->obj) + 0xB0) >> unit_shift; /* PS1-layout: the object's halfword +0xB0 */
+    filled = PS1_P(StgRec, ((HudRow *)rec)->obj)->fB0 >> unit_shift;
     sprite_block = ((HudRow *)rec)->bC & 0xF;
     if (((HudRec *)rec)->own_pos != 0) {
         x = ((HudRec *)rec)->x;
