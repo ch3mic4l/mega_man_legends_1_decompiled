@@ -16,7 +16,16 @@ under `#ifdef NON_MATCHING` counts; `INCLUDE_ASM` is no body); one that is C bot
 Skipped: a commit whose subject starts with `[sym]`, a merge (the hook: `MERGE_HEAD` present), a function new or gone in the commit.
 `MML_KEEPNAME_SKIP=<reason>` (the orchestrator's alone, like `MML_COMMITORDER_SKIP`; coders never set it) prints the reason and passes.
 
-Output: one line per finding `keepname: PATH: FUNC: <what> (commit SUBJECT)`, then `keepname: N finding(s)`. Exit 0 none, 1 findings,
+Signedness (the second half of retro 2026-12-14 #3, m7-retrotool32fix1; evidence `m7-subrec233-r1-review.md:5`, an s32 store replaced by
+a u32 field): in a changed `src/` `.c` file (not `src/pc/`), a typed access on an added line of a function that replaces a raw view on a
+removed line of the same function, at the same offset and width, whose (effective) signedness differs from the view's, is a finding, for
+loads and stores alike (`*(s32 *)((u8 *)rec + 0xC8) = 0;` -> `hit->f4.w = 0;` with `f4.w` u32). The text half of subreclint's
+`cast-sign` (`subreclint.replaced_view_sign`, layouts from extentlint's TypeDB over the PS1 branch of the revision's `include/` headers
+and the file): no object is read, so a view whose own signedness is undecidable (plain `char`) is left to subreclint. Checked in every
+commit, `[sym]` ones too (a field name is no rename; merges are skipped). A file the layouts cannot be read for prints
+`keepname: PATH: unparsed (...)` as a finding, never a pass (docs/lane-rules.md [C33]).
+
+Output: one line per finding `keepname: PATH: FUNC: <what> (commit SUBJECT)` (a sign finding: `FUNC: sign: ...`), then `keepname: N finding(s)`. Exit 0 none, 1 findings,
 2 usage or git error. Tests: tests/test_keepname.py.
 """
 import argparse
@@ -24,6 +33,8 @@ import os
 import re
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 SCOPES = ("src/", "include/")
 SYM_RE = re.compile(r"^\s*\[sym\]")
@@ -177,6 +188,70 @@ def renames(old_text, new_text):
     return out
 
 
+RAW_CAST_RE = re.compile(r"\(\s*(?:const\s+|volatile\s+)*(?:[us](?:8|16|32)|u?int(?:8|16|32)|sint(?:8|16|32)|char|short|int|long)\s*\*\s*\)")
+
+
+def sign_in_scope(path):
+    return path.startswith("src/") and not path.startswith("src/pc/") and path.endswith(".c")
+
+
+def offset_cast_accesses(sr, f, line_no, line):
+    """The typed accesses of one stripped LINE of function F through an inline offset cast, `((T *)((u8 *)x + N))->a.b` (subrec233's
+    `((StgHitC4 *)((u8 *)effect + 0xC4))->f4.w`), which subreclint's TYPED form (`((T *)x)->a`) does not read: offset N + the member's."""
+    out = []
+    pat = re.compile(r"\(\s*\(\s*(\w+)\s*\*\s*\)\s*\(\s*\(\s*[us]8\s*\*\s*\)\s*([A-Za-z_]\w*)\s*\+\s*(" + sr.NUM + r")\s*\)\s*\)"
+                     + sr.CHAIN)
+    for m in pat.finditer(line):
+        before = line[:m.start()].rstrip()
+        if before.endswith("&") and not before.endswith("&&"):
+            continue                                         # an address, not an access
+        r = f.chain(m.group(1), m.group(4), True)
+        if isinstance(r, str):
+            continue
+        ty, cnt, off, size, member, path, owner = r
+        if cnt or ty not in sr.SCALAR:
+            continue
+        w, sg = sr.SCALAR[ty]
+        cm = re.search(r"\(\s*(\w+)\s*\)\s*$", before)
+        after = line[m.end():]
+        store = re.match(r"\s*=(?!=)", after) is not None
+        base_off = sr.num(m.group(3))
+        out.append(sr.Access(key=f"{m.group(2)}:{base_off + off:#x}:{w}:{sg}", path=f"(({m.group(1)} *)({m.group(2)} + {m.group(3)})){m.group(4).strip()}",
+                             base=m.group(2), tname=m.group(1), member=member, off=base_off + off, width=w, signed=sg, aggregate=False,
+                             size=size, cast=cm.group(1) if cm and cm.group(1) in sr.SCALAR else None, line=line_no, raw=False,
+                             owner=owner, store=store))
+    return out
+
+
+def sign_changes(old_text, new_text, old_headers, new_headers):
+    """[(function, message)] for the typed accesses NEW_TEXT's functions added over a removed raw view of OLD_TEXT's same function at the
+    same offset and width with the other signedness (loads and stores; `subreclint.replaced_view_sign`). OLD_/NEW_HEADERS: the header
+    texts (`include/*.h`) of each revision."""
+    import subreclint
+    old_db = subreclint.typedb(list(old_headers.values()), old_text)
+    new_db = subreclint.typedb(list(new_headers.values()), new_text)
+    old_fs = subreclint.functions_with_headers(old_text, old_db, old_headers)
+    new_fs = subreclint.functions_with_headers(new_text, new_db, new_headers)
+    out = []
+    for name, f in new_fs.items():
+        b = old_fs.get(name)
+        if b is None or subreclint.strip(b.text) == subreclint.strip(f.text):
+            continue
+        rem, add = subreclint.removed_added(subreclint.strip(b.text), subreclint.strip(f.text))
+        base_raw = [x for i, ln in enumerate(b.lines) if i in rem for x in b.accesses(i, ln) if x.raw]
+        if not base_raw:
+            continue
+        extra = [x for i, ln in enumerate(f.lines) for x in offset_cast_accesses(subreclint, f, f.first + i, ln)]
+        for x in f.all_accesses() + extra:
+            if x.raw or x.why or x.aggregate or x.signed is None or (x.line - f.first) not in add:
+                continue
+            r = subreclint.replaced_view_sign(x, base_raw, lambda: True)   # the undecidable-`char` waiver needs the object: subreclint's
+            if r:
+                kind = "store" if x.store else "load"
+                out.append((name, f"sign: the {kind} `{x.path}` (line {x.line}) {r[1]}"))
+    return out
+
+
 def in_scope(path):
     return path.startswith(SCOPES) and path.endswith((".c", ".h"))
 
@@ -186,15 +261,37 @@ def show(rev, path):
     return git("show", f"{rev}:{path}" if rev != ":" else f":{path}", check=False)
 
 
-def check_change(old_rev, new_rev, paths, subject):
-    out = []
+def headers_at(rev):
+    """{path: text} of the `include/` headers at REV (`:` = the index)."""
+    names = (git("ls-files", "--", "include") if rev == ":" else git("ls-tree", "-r", "--name-only", rev, "--", "include")).split()
+    return {p: show(rev, p) or "" for p in names if p.endswith(".h")}
+
+
+def check_change(old_rev, new_rev, paths, subject, names=True):
+    """Findings of one change: renames (NAMES false: a `[sym]` commit, renames allowed) and signedness changes."""
+    out, headers = [], {}
     for p in paths:
         if not in_scope(p):
             continue
         a, b = show(old_rev, p), show(new_rev, p)
         if a is None or b is None:
             continue
-        out += [f"keepname: {p}: {fn}: {msg} (commit `{subject[:80]}`)" for fn, msg in renames(a, b)]
+        if names:
+            out += [f"keepname: {p}: {fn}: {msg} (commit `{subject[:80]}`)" for fn, msg in renames(a, b)]
+        if not sign_in_scope(p):
+            continue
+        rem = [ln for ln in strip_c(a).split("\n") if ln not in set(strip_c(b).split("\n"))]
+        if not any(RAW_CAST_RE.search(ln) or re.search(r"\w\s*\[", ln) for ln in rem):
+            continue                                         # no removed line could hold a raw view: nothing to compare
+        try:
+            for rev in (old_rev, new_rev):
+                if rev not in headers:
+                    headers[rev] = headers_at(rev)
+            found = sign_changes(a, b, headers[old_rev], headers[new_rev])
+        except Exception as e:                               # [C33]: text the check cannot read is no pass
+            out.append(f"keepname: {p}: unparsed ({type(e).__name__}: {str(e)[:120]}) (commit `{subject[:80]}`)")
+            continue
+        out += [f"keepname: {p}: {fn}: {msg} (commit `{subject[:80]}`)" for fn, msg in found]
     return out
 
 
@@ -206,13 +303,11 @@ def staged(msg_file):
                 subject = next((ln.strip() for ln in f if ln.strip() and not ln.startswith("#")), "")
         except OSError as e:
             raise RuntimeError(f"cannot read {msg_file}: {e}")
-    if SYM_RE.match(subject):
-        return []
     gitdir = git("rev-parse", "--git-dir").strip()
     if os.path.exists(os.path.join(gitdir, "MERGE_HEAD")) or git("rev-parse", "--verify", "--quiet", "HEAD", check=False) is None:
         return []
     paths = git("diff", "--cached", "--name-only", "--diff-filter=M").split()
-    return check_change("HEAD", ":", paths, subject or "(staged)")
+    return check_change("HEAD", ":", paths, subject or "(staged)", names=not SYM_RE.match(subject))
 
 
 def ranged(rng):
@@ -221,15 +316,14 @@ def ranged(rng):
     out = []
     for ln in git("log", "--first-parent", "--no-merges", "--format=%H %s", rng).splitlines():
         sha, _, subject = ln.partition(" ")
-        if SYM_RE.match(subject):
-            continue
         paths = git("diff-tree", "--no-commit-id", "-r", "--name-only", "--diff-filter=M", f"{sha}^", sha).split()
-        out += [f"{x} at {sha[:10]}" for x in check_change(f"{sha}^", sha, paths, subject)]
+        out += [f"{x} at {sha[:10]}" for x in check_change(f"{sha}^", sha, paths, subject, names=not SYM_RE.match(subject))]
     return out
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(prog="keepname.py", description="Flag an existing local or parameter renamed outside a [sym] commit.")
+    ap = argparse.ArgumentParser(prog="keepname.py", description="Flag an existing local or parameter renamed outside a [sym] commit, "
+                                 "and a raw view replaced by a field of the other signedness.")
     g = ap.add_mutually_exclusive_group(required=True)
     g.add_argument("--staged", action="store_true", help="HEAD against the index (the commit-msg hook)")
     g.add_argument("--range", metavar="BASE..TIP", help="each first-parent non-merge commit of the range")
@@ -251,8 +345,8 @@ def main(argv=None):
         print(f"keepname: MML_KEEPNAME_SKIP set ({skip}): passed")
         return 0
     if found and a.staged:
-        print("keepname: keep the existing name (put a rename in its own `[sym]` commit: CLAUDE.md \"Commits\"; retro 2026-12-14 #3)",
-              file=sys.stderr)
+        print("keepname: keep the existing name (put a rename in its own `[sym]` commit: CLAUDE.md \"Commits\"), and keep a raw view "
+              "whose field has the other signedness raw and /* PS1-layout */-tagged (retro 2026-12-14 #3)", file=sys.stderr)
     return 1 if found else 0
 
 

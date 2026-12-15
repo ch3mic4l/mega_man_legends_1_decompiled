@@ -177,3 +177,65 @@ def test_the_commit_msg_hook_runs_the_check():
     hook = (ROOT / ".githooks" / "commit-msg").read_text()
     assert "tools/keepname.py\" --staged --msg \"$1\"" in hook
     assert os.access(ROOT / ".githooks" / "commit-msg", os.X_OK)
+
+
+# ---- signedness: a raw view replaced by a field of the other sign (retro 2026-12-14 #3, second half; m7-retrotool32fix1) ----------
+# synthetic layouts only (no game bytes); the store case is subrec233's (`m7-subrec233-r1-review.md:5`: an s32 store to a u32 field)
+HDR = {"include/rec.h": ("typedef union { u32 w; u8 b[4]; } HitWord;\n"
+                         "typedef struct { s32 f0; HitWord f4; } HitC4;\n"
+                         "typedef struct { u8 kind; u8 f1; s16 cnt; u16 ucnt; u8 b6; s8 b7; s32 w8; u32 wC; HitC4 hit; } Rec;\n"
+                         "PS1_LAYOUT(Rec, 0x18);\n")}
+
+
+def fn(body):
+    return f"#include \"rec.h\"\nvoid Stg_rec_step(Rec *rec) {{\n{body}\n}}\n"
+
+
+def sign_msgs(old_body, new_body):
+    return [m for _f, m in keepname.sign_changes(fn(old_body), fn(new_body), HDR, HDR)]
+
+
+@pytest.mark.parametrize("old,new,kind", [
+    ("    *(s32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */", "    rec->wC = 0;", "store"),             # s32 view -> u32 field
+    ("    g(*(s16 *)((u8 *)rec + 4)); /* PS1-layout */", "    g(rec->ucnt);", "load"),               # s16 view -> u16 field
+    ("    *(u8 *)((u8 *)rec + 7) = 1; /* PS1-layout */", "    rec->b7 = 1;", "store"),              # u8 view -> s8 field
+    ("    g(*(u32 *)((u8 *)rec + 8));", "    g(rec->w8);", "load"),                                  # u32 view -> s32 field
+    # subrec233's form: an inline offset cast to the sub-record, then its u32 word
+    ("    *(s32 *)((u8 *)rec + 0x14) = 0; /* PS1-layout */", "    ((HitC4 *)((u8 *)rec + 0x10))->f4.w = 0;", "store"),
+])
+def test_raw_view_replaced_by_a_field_of_the_other_sign_is_a_finding(old, new, kind):
+    found = sign_msgs(old, new)
+    assert len(found) == 1, found
+    assert found[0].startswith(f"sign: the {kind} ") and "keep the access raw" in found[0]
+
+
+@pytest.mark.parametrize("old,new", [
+    ("    *(u32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */", "    rec->wC = 0;"),                   # same sign, store
+    ("    g(*(s16 *)((u8 *)rec + 2)); /* PS1-layout */", "    g(rec->cnt);"),                        # same sign, load
+    ("    *(u32 *)((u8 *)rec + 0x14) = 0;", "    ((HitC4 *)((u8 *)rec + 0x10))->f4.w = 0;"),          # same sign, offset cast
+    ("    *(s32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */", "    *(s32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout: kept */"),  # kept raw
+    ("    g(*(s16 *)((u8 *)rec + 4));", "    g((s16)rec->ucnt);"),          # a same-width cast keeps the view's sign (effective type)
+    ("    *(s32 *)((u8 *)rec + 0xC) = 0;", "    rec->w8 = 0;"),                                       # another offset: no pairing
+])
+def test_same_sign_kept_raw_or_unpaired_is_clean(old, new):
+    assert sign_msgs(old, new) == []
+
+
+def test_sign_check_runs_in_the_hook_and_in_sym_commits(repo):
+    (repo / "include").mkdir()
+    (repo / "include" / "rec.h").write_text(HDR["include/rec.h"])
+    (repo / "src" / "r.c").write_text(fn("    *(s32 *)((u8 *)rec + 0xC) = 0; /* PS1-layout */"))
+    sh(repo, "git", "add", "-A")
+    sh(repo, "git", "commit", "-qm", "[st0e] rec")
+    (repo / "src" / "r.c").write_text(fn("    rec->wC = 0;"))
+    sh(repo, "git", "add", "-A")
+    msg = repo / "MSG"
+    for subject in ("[st0e] m7-x r1: typing\n", "[sym] m7-x r1: names\n"):
+        msg.write_text(subject)
+        p = run(repo, "--staged", "--msg", str(msg))
+        assert p.returncode == 1, p.stdout + p.stderr
+        assert "keepname: src/r.c: Stg_rec_step: sign: the store `rec->wC`" in p.stdout and "declared u32" in p.stdout
+    base = sh(repo, "git", "rev-parse", "HEAD").stdout.strip()
+    sh(repo, "git", "commit", "-qm", "[st0e] typing", env={**os.environ, "MML_KEEPNAME_SKIP": "test"})
+    p = run(repo, "--range", f"{base}..HEAD")
+    assert p.returncode == 1 and "sign: the store" in p.stdout and "(commit `[st0e] typing`) at " in p.stdout
