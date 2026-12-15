@@ -467,9 +467,19 @@ still running is NO VERDICT (exit 2). A free list of job IDs is refused. The wai
 | `make pc-san` | yes | 525 s |
 | pc-san-test's controls, its 17 programs and the gte replay (`sanparts.py code`) | yes | 43 s |
 | pc-san-test's wrappers and game runs (`sanparts.py disc`) | no: read `extract/` and the CHD | home |
-| `make check` whole, `make hygiene` | no: archives, disc verify | home |
+| `make check` whole | no: archives, disc verify | home |
+| `make hygiene` (since m7-homeshrink1) | yes | code half |
 
-So `tools/mjs/tip_test.py` keeps no runtime program home (`HOME_RUNTIME` is empty); its sizes: home half `-c 4 -m 8G -t 20m`
+Farm measurements for the split tip test's home half include setup. MJS chooses placement.
+
+| Home half | Farm job IDs | Elapsed time |
+|---|---|---|
+| Ordinary | `261214-185512-90ec41` | 15m21s, passed |
+| Ordinary | `261214-201145-7fa783`, `261214-211053-ef0223`, `261214-211410-bf0e31` | All three timed out at 20m. The last was still in `make check` after submodule setup. |
+| With pc-san-test | `261213-061152-073057`, `261213-143645-ee8101`, `261214-121758-cbdd6d` | 27m20s, 23m10s, 31m31s, all passed |
+
+The ordinary limit allows more than twice the observed 20-minute cutoff for setup and the build.
+`tools/mjs/tip_test.py` keeps no runtime program home (`HOME_RUNTIME` is empty). It requests home half `-c 4 -m 8G -t 45m`
 (`-c 8 -m 16G -t 2h` with pc-san-test), code half `-c 4 -m 12G -t 45m` (`-c 8 -m 16G -t 90m` with pc-san-test).
 
 **What each check reads (measured 2026-12-09, m7-gatecode1).** Code-only probe MJS 261209-094201-466a6d at 34f10413f6 on the
