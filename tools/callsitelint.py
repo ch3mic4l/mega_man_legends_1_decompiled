@@ -110,9 +110,13 @@ class _SilentArgumentParser(argparse.ArgumentParser):
 @dataclass
 class ParserSpec:
     """Statically reconstructed argparse specification for a Python script."""
-    parser: _SilentArgumentParser
+    parsers: list[_SilentArgumentParser]
     uses_parse_known_args: bool = False
     has_dynamic_options: bool = False
+
+    @property
+    def parser(self) -> _SilentArgumentParser:
+        return self.parsers[0]
 
 
 @dataclass
@@ -267,45 +271,47 @@ class _ParserBuilder:
     def __init__(self, funcs: dict[str, ast.FunctionDef], consts: dict[str, Any]) -> None:
         self.funcs = funcs
         self.consts = consts
-        self.root_parser: _SilentArgumentParser | None = None
+        self.root_parsers: list[_SilentArgumentParser] = []
         self.uses_parse_known_args = False
         self.uses_parse_args = False
         self.has_dynamic_options = False
         self._visited_funcs: set[str] = set()
+        self._ctor_cache: dict[str, bool] = {}
 
     def build_from_module(self, tree: ast.Module) -> ParserSpec | None:
         # Look for ArgumentParser creation in priority order:
-        # 1. Dedicated builder functions (build_parser, make_parser, parse_args, main)
-        # 2. Any other function creating ArgumentParser
-        # 3. Module top-level statements
-        preferred = ["build_parser", "make_parser", "_build_parser", "create_parser", "get_parser", "parse_args", "main"]
-        ordered_funcs: list[ast.FunctionDef] = []
-        seen: set[str] = set()
-        for name in preferred:
-            if name in self.funcs:
-                ordered_funcs.append(self.funcs[name])
-                seen.add(name)
-        for name, fn in self.funcs.items():
-            if name not in seen:
-                ordered_funcs.append(fn)
+        # 1. main() if present (follows calls to helpers like mjs_parse/build_parser,
+        #    while skipping sliced sub-mode dispatches like classify_main(argv[1:])).
+        # 2. Dedicated builder functions (when there is no main()).
+        # 3. Module top-level statements.
+        # 4. Any other function (only when there is no main()).
+        if "main" in self.funcs:
+            env: dict[str, Any] = {}
+            self._walk_stmts(self.funcs["main"].body, env)
+        else:
+            preferred = ["build_parser", "make_parser", "_build_parser", "create_parser", "get_parser", "parse_args"]
+            ordered_funcs: list[ast.FunctionDef] = []
+            seen: set[str] = set()
+            for name in preferred:
+                if name in self.funcs:
+                    ordered_funcs.append(self.funcs[name])
+                    seen.add(name)
+            for name, fn in self.funcs.items():
+                if name not in seen:
+                    ordered_funcs.append(fn)
 
-        # Find the first function (in priority order) that directly creates an ArgumentParser
-        # or calls a helper that creates one.
-        for fn in ordered_funcs:
-            if self._subtree_has_ctor(fn):
-                env: dict[str, Any] = {}
-                self._walk_stmts(fn.body, env)
-                if self.root_parser is not None:
-                    # Also check if main() calls parse_known_args / adds more args on the returned parser
-                    if fn.name != "main" and "main" in self.funcs:
-                        self._scan_parse_method(self.funcs["main"])
-                    break
+            for fn in ordered_funcs:
+                if self._func_has_ctor(fn.name):
+                    env = {}
+                    self._walk_stmts(fn.body, env)
+                    if self.root_parsers:
+                        break
 
-        if self.root_parser is None and self._subtree_has_ctor(tree):
+        if not self.root_parsers and self._subtree_has_ctor(tree) and "main" not in self.funcs:
             env = {}
             self._walk_stmts(tree.body, env)
 
-        if self.root_parser is None:
+        if not self.root_parsers:
             return None
 
         # Scan entire module for parse_known_args if we haven't seen parse_args
@@ -313,7 +319,7 @@ class _ParserBuilder:
             self._scan_parse_method(tree)
 
         return ParserSpec(
-            parser=self.root_parser,
+            parsers=self.root_parsers,
             uses_parse_known_args=(self.uses_parse_known_args and not self.uses_parse_args),
             has_dynamic_options=self.has_dynamic_options,
         )
@@ -321,6 +327,35 @@ class _ParserBuilder:
     def _subtree_has_ctor(self, node: ast.AST) -> bool:
         for sub in ast.walk(node):
             if isinstance(sub, ast.Call) and _is_argparse_ctor(sub):
+                return True
+        return False
+
+    def _func_has_ctor(self, name: str, seen: set[str] | None = None) -> bool:
+        if name in self._ctor_cache:
+            return self._ctor_cache[name]
+        if seen is None:
+            seen = set()
+        if name in seen or name not in self.funcs:
+            return False
+        seen.add(name)
+        fn = self.funcs[name]
+        if self._subtree_has_ctor(fn):
+            self._ctor_cache[name] = True
+            return True
+        for sub in ast.walk(fn):
+            if isinstance(sub, ast.Call) and isinstance(sub.func, ast.Name):
+                callee = sub.func.id
+                if callee in self.funcs and not self._has_sliced_arg(sub):
+                    if self._func_has_ctor(callee, seen):
+                        self._ctor_cache[name] = True
+                        return True
+        self._ctor_cache[name] = False
+        return False
+
+    @staticmethod
+    def _has_sliced_arg(call: ast.Call) -> bool:
+        for arg in call.args:
+            if isinstance(arg, ast.Subscript) and isinstance(arg.slice, ast.Slice):
                 return True
         return False
 
@@ -474,8 +509,7 @@ class _ParserBuilder:
         if isinstance(expr, ast.Call):
             if _is_argparse_ctor(expr):
                 p = self._make_parser(expr)
-                if self.root_parser is None:
-                    self.root_parser = p
+                self.root_parsers.append(p)
                 return p
             if isinstance(expr.func, ast.Attribute):
                 obj = self._eval_expr(expr.func.value, env, local_consts)
@@ -512,7 +546,7 @@ class _ParserBuilder:
                         return None
             if isinstance(expr.func, ast.Name) and expr.func.id in self.funcs:
                 fname = expr.func.id
-                if fname not in self._visited_funcs:
+                if fname not in self._visited_funcs and not self._has_sliced_arg(expr):
                     # Pass any parser-like arguments into helper functions (e.g. add_common_args(ap))
                     fn = self.funcs[fname]
                     call_env: dict[str, Any] = {}
@@ -520,7 +554,7 @@ class _ParserBuilder:
                         val = self._eval_expr(arg, env, local_consts)
                         if val is not None:
                             call_env[param.arg] = val
-                    if call_env or self._subtree_has_ctor(fn):
+                    if call_env or self._func_has_ctor(fname):
                         self._visited_funcs.add(fname)
                         ret = self._walk_stmts(fn.body, call_env)
                         self._visited_funcs.discard(fname)
@@ -1104,29 +1138,64 @@ def _action_takes_value(action: argparse.Action) -> bool:
     return True
 
 
-def _validate_tokens_against_parser(
+def _positional_actions(parser: _SilentArgumentParser) -> list[argparse.Action]:
+    return [
+        a for a in parser._actions
+        if not a.option_strings and not isinstance(a, argparse._SubParsersAction)
+    ]
+
+
+def _consume_positional(
+    pos_actions: list[argparse.Action],
+    pos_idx: int,
+    pos_rem: int,
+) -> tuple[argparse.Action | None, int, int, bool]:
+    """Consume one positional argument and return (action, next_idx, next_rem, entered_remainder)."""
+    if pos_idx >= len(pos_actions):
+        return None, pos_idx, 0, False
+    act = pos_actions[pos_idx]
+    if act.nargs == argparse.REMAINDER:
+        return act, pos_idx, 0, True
+    if act.nargs in ("*", "+"):
+        return act, pos_idx, 0, False
+    if isinstance(act.nargs, int) and act.nargs > 1:
+        rem = act.nargs if pos_rem == 0 else pos_rem
+        rem -= 1
+        if rem == 0:
+            return act, pos_idx + 1, 0, False
+        return act, pos_idx, rem, False
+    return act, pos_idx + 1, 0, False
+
+
+def _validate_tokens_against_single_parser(
     tokens: list[Token],
-    spec: ParserSpec,
+    parser: _SilentArgumentParser,
+    uses_parse_known_args: bool,
+    has_dynamic_options: bool,
 ) -> tuple[str | None, int]:
-    """Validate a single call's token list against ParserSpec.
+    """Validate a single call's token list against one _SilentArgumentParser.
 
     Returns (error_message_or_None, dynamic_args_skipped_count).
     """
-    parser = spec.parser
     active_parser = parser
     opt_map = _known_option_map(active_parser)
+    pos_actions = _positional_actions(active_parser)
+    pos_idx = 0
+    pos_rem = 0
 
     argv: list[str] = []
     dynamic_skipped = 0
     has_opaque = False
     after_double_dash = False
+    in_remainder = False
+    remainder_argv_idx: int | None = None
     pending_action: argparse.Action | None = None
     pending_count = 0
 
     for tok in tokens:
         t = tok.text
 
-        if after_double_dash:
+        if in_remainder:
             if tok.is_dynamic:
                 dynamic_skipped += 1
                 if tok.is_opaque:
@@ -1135,6 +1204,25 @@ def _validate_tokens_against_parser(
                     argv.append("__VAR__")
             else:
                 argv.append(t)
+            continue
+
+        if after_double_dash:
+            if tok.is_dynamic:
+                dynamic_skipped += 1
+                if tok.is_opaque:
+                    has_opaque = True
+                else:
+                    pos_act, pos_idx, pos_rem, entered_rem = _consume_positional(pos_actions, pos_idx, pos_rem)
+                    argv.append(_placeholder_for_action(pos_act))
+                    if entered_rem:
+                        in_remainder = True
+                        remainder_argv_idx = len(argv)
+            else:
+                _, pos_idx, pos_rem, entered_rem = _consume_positional(pos_actions, pos_idx, pos_rem)
+                argv.append(t)
+                if entered_rem:
+                    in_remainder = True
+                    remainder_argv_idx = len(argv)
             continue
 
         if t == "--":
@@ -1172,20 +1260,36 @@ def _validate_tokens_against_parser(
             dynamic_skipped += 1
             if tok.is_opaque:
                 has_opaque = True
+                # If the next positional is REMAINDER, this opaque expansion may begin the remainder command.
+                if pos_idx < len(pos_actions) and pos_actions[pos_idx].nargs == argparse.REMAINDER:
+                    in_remainder = True
+                    remainder_argv_idx = len(argv)
             else:
-                # Single quoted variable in positional position: supply one placeholder
-                argv.append("__VAR__")
+                # Single quoted variable in positional position: supply a type/choice-compatible placeholder
+                pos_act, pos_idx, pos_rem, entered_rem = _consume_positional(pos_actions, pos_idx, pos_rem)
+                argv.append(_placeholder_for_action(pos_act))
+                if entered_rem:
+                    in_remainder = True
+                    remainder_argv_idx = len(argv)
             continue
 
         # Literal token
         argv.append(t)
 
-        # Track subcommand switch so we know the subparser's options for subsequent placeholders
-        if not t.startswith("-"):
+        # Track subcommand switch and positional progression
+        if not t.startswith("-") or t == "-":
             sub = _find_subparser(active_parser, t)
             if sub is not None:
                 active_parser = sub
                 opt_map = _known_option_map(active_parser)
+                pos_actions = _positional_actions(active_parser)
+                pos_idx = 0
+                pos_rem = 0
+            else:
+                _, pos_idx, pos_rem, entered_rem = _consume_positional(pos_actions, pos_idx, pos_rem)
+                if entered_rem:
+                    in_remainder = True
+                    remainder_argv_idx = len(argv)
             continue
 
         # Check if this literal option expects value(s)
@@ -1207,11 +1311,12 @@ def _validate_tokens_against_parser(
                 pending_count = 0
             elif act.nargs == argparse.REMAINDER:
                 # Everything remaining belongs to REMAINDER; stop tracking options
-                after_double_dash = True
+                in_remainder = True
+                remainder_argv_idx = len(argv)
 
     if not has_opaque:
         try:
-            if spec.uses_parse_known_args or spec.has_dynamic_options:
+            if uses_parse_known_args or has_dynamic_options:
                 parser.parse_known_args(argv)
             else:
                 parser.parse_args(argv)
@@ -1224,14 +1329,18 @@ def _validate_tokens_against_parser(
     # Opaque expansion present (e.g. "$@", $(MT_ARGS), unquoted $VAR):
     # We still verify all literal flags and literal flag arguments!
     # Run parse_known_args or check literal flags against known options.
-    if not spec.uses_parse_known_args and not spec.has_dynamic_options:
-        # Check every literal flag in argv (before `--`) against active_parser's option map
+    if not uses_parse_known_args and not has_dynamic_options:
+        # Check every literal flag in argv (before `--` or REMAINDER) against active_parser's option map
         cur_p = parser
         cur_opts = _known_option_map(cur_p)
-        in_remainder = False
+        cur_pos_actions = _positional_actions(cur_p)
+        cur_pos_idx = 0
+        cur_pos_rem = 0
+        rem_flag = False
         skip_vals = 0
-        for a in argv:
-            if in_remainder:
+        limit = remainder_argv_idx if remainder_argv_idx is not None else len(argv)
+        for a in argv[:limit]:
+            if rem_flag:
                 break
             if a == "--":
                 break
@@ -1243,6 +1352,15 @@ def _validate_tokens_against_parser(
                 if sub is not None:
                     cur_p = sub
                     cur_opts = _known_option_map(cur_p)
+                    cur_pos_actions = _positional_actions(cur_p)
+                    cur_pos_idx = 0
+                    cur_pos_rem = 0
+                else:
+                    _, cur_pos_idx, cur_pos_rem, entered_rem = _consume_positional(
+                        cur_pos_actions, cur_pos_idx, cur_pos_rem
+                    )
+                    if entered_rem:
+                        rem_flag = True
                 continue
             opt_key = a.split("=", 1)[0] if a.startswith("--") and "=" in a else a
             if opt_key in cur_opts:
@@ -1253,7 +1371,7 @@ def _validate_tokens_against_parser(
                     elif isinstance(act.nargs, int):
                         skip_vals = act.nargs
                     elif act.nargs == argparse.REMAINDER:
-                        in_remainder = True
+                        rem_flag = True
                 continue
             # Check prefix abbreviation or short-flag cluster (e.g. -j4, -vq)
             if opt_key.startswith("--"):
@@ -1272,6 +1390,24 @@ def _validate_tokens_against_parser(
             return f"unrecognized option: {opt_key}", dynamic_skipped
 
     return None, dynamic_skipped
+
+
+def _validate_tokens_against_parser(
+    tokens: list[Token],
+    spec: ParserSpec,
+) -> tuple[str | None, int]:
+    """Validate a single call's token list against all parsers in ParserSpec."""
+    first_err: str | None = None
+    first_dyn = 0
+    for i, p in enumerate(spec.parsers):
+        err, dyn = _validate_tokens_against_single_parser(
+            tokens, p, spec.uses_parse_known_args, spec.has_dynamic_options
+        )
+        if err is None:
+            return None, dyn
+        if i == 0:
+            first_err, first_dyn = err, dyn
+    return first_err, first_dyn
 
 
 def validate_call(call: CallSite, spec: ParserSpec) -> tuple[list[Finding], int]:
