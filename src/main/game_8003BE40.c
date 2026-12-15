@@ -2393,13 +2393,13 @@ void Actor_action_choose_by_facing(u8 *rec) {
  * the modifier counter and plays sound 0x8F. If a jump cannot start,
  * return the actor to idle. */
 void Actor_action_check_steer_release(u8 *actor) {
-    u16 held_buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
+    u16 held_buttons = ((ActButtons *)actor)->f11C;
 
-    if (actor[0xA] < 3 && (held_buttons & *(u16 *)(actor + 0x134)) == 0) { /* PS1-layout */
-        actor[0x44A] = 0; /* PS1-layout */
+    if (((StgRec *)actor)->state < 3 && (held_buttons & ((PL_WORK *)actor)->f134) == 0) {
+        ((ActReset *)actor)->f44A = 0;
         Sound_queue_command(0x8F, 0, 0);
         if (Actor_try_jump(actor) == 0) {
-            actor[9] = 0; /* PS1-layout */
+            ((StgRec *)actor)->f09 = 0;
             *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         }
     }
@@ -2410,12 +2410,12 @@ void Actor_action_check_steer_release(u8 *actor) {
  * left out when one of the bits 0xC0 of +0x174 or the byte +0x177 is set) and stops at the first that answers nonzero; with none, or when the word meets +0x128 / +0x12A at the end, it keeps the mode;
  * otherwise (and when the first test fails) it sets the mode byte +9 and the halfword +0xA to 0. */
 void Actor_action_choose_followup(u8 *rec) {
-    u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
+    PL_WORK *masks = (PL_WORK *)rec;
+    u32 held = ((ActButtons *)rec)->f11C;
 
-    /* PS1-layout: follow-up input masks at +0x124..+0x13C. */
-    if (Actor_weapon_blocks_turn_movement(rec) == 0 && (held & (((*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) |
-                                             (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C))) |
-                                            (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) != 0) {
+    if (Actor_weapon_blocks_turn_movement(rec) == 0 && (held & (((masks->f138 | ((masks->f124 | masks->f126) | (masks->f12C | masks->f12E))) |
+                                             (masks->f13A | masks->f13C)) |
+                                            (masks->f128 | masks->f12A))) != 0) {
         if (Actor_try_weapon_request(rec, 0) != 0 || Actor_try_jump(rec) != 0) {
             return;
         }
@@ -2423,25 +2423,25 @@ void Actor_action_choose_followup(u8 *rec) {
             if (Actor_try_move_left(rec, 0) != 0 || Actor_try_move_right(rec, 0) != 0 || Actor_try_move_forward(rec) != 0) {
                 return;
             }
-            if ((*(s8 *)(rec + 0x174) & 0xC0) != 0) {
+            if ((masks->f174 & 0xC0) != 0) {
                 goto pad;
             }
             if (Actor_try_move_back(rec, 0) != 0) {
                 return;
             }
         }
-        if ((*(s8 *)(rec + 0x174) & 0xC0) == 0 && *(s8 *)(rec + 0x177) == 0) {
+        if ((masks->f174 & 0xC0) == 0 && ((ActStand *)rec)->f177 == 0) {
             if (Actor_try_walk_forward(rec) != 0 || Actor_try_side_step(rec, 0) != 0 || Actor_try_walk_backward(rec, 0) != 0) {
                 return;
             }
         }
 pad:
-        if ((held & (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A))) != 0) {
+        if ((held & (masks->f128 | masks->f12A)) != 0) {
             return;
         }
     }
-    rec[9] = 0;
-    *(s16 *)(rec + 0xA) = 0;
+    ((StgRec *)rec)->f09 = 0;
+    *(s16 *)(rec + 0xA) = 0; /* PS1-layout: packed phase */
 }
 
 /* Entry 5 of Actor_action_first_handlers (linked word 0x8008A00C), its only reference: an action with no first step, so it does nothing. */
