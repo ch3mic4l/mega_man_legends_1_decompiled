@@ -242,6 +242,134 @@ def test_staged_mode_catches_bad_shell_and_broken_py_contract(tmp_path: Path) ->
     assert callsitelint.main(["--root", str(root), "--staged"]) == 1
 
 
+def test_positional_remainder_and_typed_var_positional(tmp_path: Path) -> None:
+    root = tmp_path
+    (root / "tools").mkdir()
+    (root / "tools" / "wrap.py").write_text(
+        '''import argparse
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="act", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--timeout", type=float)
+    r.add_argument("kind", choices=("pytest", "gate"))
+    r.add_argument("command", nargs=argparse.REMAINDER)
+    return ap.parse_args(argv)
+''',
+        encoding="utf-8",
+    )
+    (root / "tools" / "num.py").write_text(
+        '''import argparse
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("seed", type=int)
+    ap.add_argument("--end", type=int)
+    return ap.parse_args(argv)
+''',
+        encoding="utf-8",
+    )
+    (root / "tools" / "ok.sh").write_text(
+        '#!/bin/sh\n'
+        'python3 tools/wrap.py run --timeout 60 pytest nice $PYTEST -q -p no:cacheprovider "$@"\n'
+        'python3 tools/num.py "$SEED" --end "$FRAMES"\n',
+        encoding="utf-8",
+    )
+    (root / "Makefile").write_text(
+        'hygiene:\n'
+        '\t$(PYTHON) tools/wrap.py run pytest $(PYTHON) -m pytest -q\n',
+        encoding="utf-8",
+    )
+    findings, checked, _, _ = callsitelint.lint_files(root, ["tools/ok.sh", "Makefile"])
+    assert findings == [], [f.format() for f in findings]
+    assert checked == 3
+
+    # Unknown flag BEFORE the remainder positional must still fail
+    (root / "tools" / "bad.sh").write_text(
+        '#!/bin/sh\n'
+        'python3 tools/wrap.py run --bogus pytest nice $PYTEST -q\n',
+        encoding="utf-8",
+    )
+    findings_bad, _, _, _ = callsitelint.lint_files(root, ["tools/bad.sh"])
+    assert len(findings_bad) == 1
+    assert "--bogus" in findings_bad[0].message
+
+
+def test_main_priority_multi_parser_and_sliced_submode(tmp_path: Path) -> None:
+    root = tmp_path
+    (root / "tools").mkdir()
+    # Legacy unused parser earlier in file; main() calls active_parse()
+    (root / "tools" / "active.py").write_text(
+        '''import argparse
+def legacy_parse(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--old-only", action="store_true")
+    return ap.parse_args(argv)
+def active_parse(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--local", action="store_true")
+    ap.add_argument("-j", "--jobs", type=int)
+    return ap.parse_args(argv)
+def main(argv=None):
+    a = active_parse(argv)
+    return a
+''',
+        encoding="utf-8",
+    )
+    # Multi-parser main()
+    (root / "tools" / "multi.py").write_text(
+        '''import argparse, sys
+def main():
+    args = sys.argv[1:]
+    if args[:1] == ["--base"]:
+        ap = argparse.ArgumentParser()
+        ap.add_argument("--base", required=True)
+        return ap.parse_args(args)
+    if args[:1] == ["--all"]:
+        ap = argparse.ArgumentParser()
+        ap.add_argument("--all", action="store_true")
+        ap.add_argument("--no-pc", action="store_true")
+        return ap.parse_args(args)
+''',
+        encoding="utf-8",
+    )
+    # Manual dispatch main() with sliced sub-mode parser
+    (root / "tools" / "manual.py").write_text(
+        '''import argparse
+def sub_main(argv):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--summary", action="store_true")
+    return ap.parse_args(argv)
+def main(argv):
+    if argv and argv[0] == "--split-includes":
+        return 0
+    if argv and argv[0] == "--classify":
+        return sub_main(argv[1:])
+''',
+        encoding="utf-8",
+    )
+    (root / "tools" / "call.sh").write_text(
+        '#!/bin/sh\n'
+        'python3 tools/active.py --local -j 4\n'
+        'python3 tools/multi.py --all --no-pc\n'
+        'python3 tools/manual.py --split-includes\n',
+        encoding="utf-8",
+    )
+    findings, checked, _, no_ap = callsitelint.lint_files(root, ["tools/call.sh"])
+    assert findings == [], [f.format() for f in findings]
+    assert checked == 2
+    assert no_ap == 1
+
+    # Calling active.py with --old-only (not in active_parse) must fail
+    (root / "tools" / "bad_active.sh").write_text(
+        '#!/bin/sh\n'
+        'python3 tools/active.py --old-only\n',
+        encoding="utf-8",
+    )
+    findings_bad, _, _, _ = callsitelint.lint_files(root, ["tools/bad_active.sh"])
+    assert len(findings_bad) == 1
+    assert "--old-only" in findings_bad[0].message
+
+
 def test_current_repo_is_clean_and_fast() -> None:
     t0 = time.monotonic()
     rc = callsitelint.main(["--root", str(REPO_ROOT)])
