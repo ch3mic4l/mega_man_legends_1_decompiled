@@ -111,6 +111,36 @@ def test_retained_red_record_of_the_tip_is_h11(tree, capsys):
     assert found and "has a retained run of the tip" in found[0][1], found
 
 
+# m7-retrotool32fix1 (review m7-retrotool32 #1): a backticked one-word result is the job's result, not a quotation
+@pytest.mark.parametrize("line", [
+    f"- make mergetests-range: MJS {JOB} ended `FAIL` (exit 2)",
+    f"- make mergetests-range: MJS {JOB} ended `INCONCLUSIVE`",
+    f"- make mergetests-range (MJS {JOB}): `timeout` after 1200 s",
+    f"- make mergetests-range: MJS {JOB} result `FAIL`",
+    f"- make mergetests-range: MJS {JOB} `INCONCLUSIVE` (exit 0)",
+])
+def test_backticked_one_word_result_is_h11(tree, line):
+    found = lint(tree, line)
+    assert [r for r, _m in found if r == "H11"], (line, found)
+
+
+@pytest.mark.parametrize("line", [
+    # terminology: the word is mentioned, not stated as the job's result
+    f"- make mergetests-range: MJS {JOB} PASS (1290 passed); the lint now treats `FAIL` / `timeout` rows as red",
+    f"- make mergetests-range PASS (MJS {JOB}); a result word like `INCONCLUSIVE` is red",
+    f"- make mergetests-range: MJS {JOB} PASS; reportlint says `FAIL` rows need a rerun",
+    f"- make mergetests-range: the `FAIL` word is quoted only (MJS {JOB} PASS)",
+])
+def test_backticked_mention_is_no_h11(tree, line):
+    assert [r for r, _m in lint(tree, line) if r == "H11"] == [], line
+
+
+def test_blank_quotes_keeps_a_stated_result_only():
+    assert "FAIL" in rp._blank_quotes(f"MJS {JOB} ended `FAIL` (exit 2)")
+    assert "FAIL" not in rp._blank_quotes("the lint treats `FAIL` / `timeout` rows as red")
+    assert "carried" not in rp._blank_quotes("ended `carried`")                       # not a red word: blanked as before
+
+
 # ---- [H12] -----------------------------------------------------------------------------------------------------------------------
 
 @pytest.mark.parametrize("line", [

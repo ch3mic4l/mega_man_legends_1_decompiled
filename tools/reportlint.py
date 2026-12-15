@@ -1795,12 +1795,39 @@ def _required_kinds(brief, paths):
 
 
 H11_QUOTE_RE = re.compile(r"`(?:[^`\s]+|(?:\.venv/bin/python\s+|python3?\s+|nice\s+)?(?:make|git|tools/|tests/|pytest)\b[^`\n]*)`")
+# what makes a backticked one-word span the cited job's RESULT (m7-retrotool32fix1, review #1: ``MJS X ended `FAIL` (exit 2)``): a result
+# verb, a `:` / `=` / arrow, an MJS job id or a closing parenthesis right before it, or an exit code / `after N s` right after it
+H11_RESULT_BEFORE_RE = re.compile(r"(?:\b(?:ended|ends|ending|finished|result(?:ed|s)?|returned|returns|exit(?:ed)?|state|status|verdict|"
+                                  r"was|is|stays?|gave|came\s+back|with)|[:=]|->|\u2192|(?<![\w-])\d{6}-\d{6}-[0-9a-f]{6}|\))\s*\(?\s*$", re.I)
+H11_RESULT_AFTER_RE = re.compile(r"^\s*\(?\s*(?:exit|rc\b|after\s+\d|at\s+(?:the\s+)?tip\b|in\s+MJS\b|,\s*exit)", re.I)
+# ... unless it is a mention of the word: a list of quoted words (`FAIL` / `timeout`), `rows`, `word`, `says`, `like`, `such as`
+H11_MENTION_BEFORE_RE = re.compile(r"(?:\b(?:says?|said|word|words|term|terms|like|such\s+as|e\.g\.|prints?|marks?|treats?|counts?|"
+                                   r"flags?|calls?)|`\s*(?:/|,|and|or)|/)\s*\(?\s*$", re.I)
+H11_MENTION_AFTER_RE = re.compile(r"^\s*(?:/|,\s*`|and\s+`|or\s+`|rows?\b|words?\b|lines?\b|marks?\b|results?\s+words?\b|is\s+(?:a|the)\s+"
+                                  r"(?:red|result)\s+word)", re.I)
+
+
+def _quoted_result(x, m):
+    """True when the backticked one-word span M of X is a red result word stated as the cited job's result, not a mention of it."""
+    word = m.group(0)[1:-1]
+    if not re.fullmatch(H11_RED_RE.pattern, word, re.I):
+        return False
+    before, after = x[:m.start()], x[m.end():]
+    if H11_MENTION_BEFORE_RE.search(before) or H11_MENTION_AFTER_RE.match(after):
+        return False
+    return bool(H11_RESULT_BEFORE_RE.search(before) or H11_RESULT_AFTER_RE.match(after))
 
 
 def _blank_quotes(x):
     """X with each backticked one-word span (`carried`, `FAIL`) and each backticked command blanked: those are quotations;
-    a backticked result of several words (`mergetests: INCONCLUSIVE timeout after 1200.0 s`) is the job's result and stays."""
-    return H11_QUOTE_RE.sub(lambda m: " " * len(m.group(0)), x)
+    a backticked result of several words (`mergetests: INCONCLUSIVE timeout after 1200.0 s`) is the job's result and stays, and so
+    does a backticked red word stated as the result (``MJS X ended `FAIL` (exit 2)``, ``: `timeout` after 1200 s``; review
+    m7-retrotool32 #1): only its backticks are blanked."""
+    def sub(m):
+        if _quoted_result(x, m):
+            return " " + m.group(0)[1:-1] + " "
+        return " " * len(m.group(0))
+    return H11_QUOTE_RE.sub(sub, x)
 
 
 def _red_in(seg):
