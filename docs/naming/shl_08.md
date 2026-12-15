@@ -39,3 +39,9 @@ these sites; shared headers and protected lines remain unchanged.
 - `text.c`: the 6 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) now read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Shl08_initialize_homing_shot`, `Shl08_update_homing_shot`.
 - Kept raw: none in this file.
 - No names changed.
+
+## m7-wordview3 (hit word +0x35C, mask word +0xC8, 2026-12-14)
+
+- `text.c`: the `u32` store of 0 to StgRec's hit mask word +0xC8 now writes `((StgHitC4 *)((u8 *)r + 0xC4))->f4.w`, the shared hit group view's mask word (`sw`, as shl_09 does), still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Shl08_initialize_homing_shot`.
+- Kept raw (tagged as before): none in this file.
+- No names changed.

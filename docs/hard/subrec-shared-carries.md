@@ -327,3 +327,29 @@ Naming: st1a and st17 had live naming claims of other lanes (swfix subrec98, lan
 st1a `text_8011C870.c` (12 reads: `Stg_enemy_shot_init`, `MainGate_place_along_owner_matrix`,
 `MainGate_step_velocity_trail_until_probe`, `Stg_spark_emitter_init`; kept: `Stg_boss_step_leap_attack`'s three `lh` reads), st17
 `text_8010C36C.c` (12 reads: `Stg_homing_orb_init`, `Stg_homing_shot_step`, `Stg_shot_init`, `Stg_update_aimed_shot`; kept: none).
+
+## m7-wordview3 r1 (census3 (c) rows 2 and 4, farmhits, 2026-12-14): hit word +0x35C and mask word +0xC8 through the existing views
+
+No header edit. Row 2: the `u32` reads of StgRec +0x35C in MATCHING bodies now read `((StgTail348 *)((u8 *)r + 0x348))->hit_flags`
+(the form of subrec233 `849f9d989e`): st00 `text_801053B8.c`, st03 `text_801048E0.c`, st05 `text_801060D4.c`, st09
+`text_801059D4.c` and `text_8010A13C.c`, st10 `text.c`, st14 `text_80108290.c`, st1a `text_8010C530.c`. Row 4: the `u32` stores
+of 0 to StgRec +0xC8 in MATCHING bodies now write `((StgHitC4 *)((u8 *)r + 0xC4))->f4.w`: shl_08, shl_0c.
+The commit list, MJS IDs and per-site table are in `m7-wordview3-r1-report.md`.
+
+Kept raw (tagged as before), each with its reason:
+- st05 `text_80111F80.c` 525-527, 560: the word is the address of a linked object there (read through `PS1_P`), not hit flags.
+- st05 `text_80113E6C.c` 1606: an `s32` read (the damage counter): sign mismatch against the `u32` member.
+- st09 `text_801059D4.c` 768, st1d `text_80105FB0.c` 785: the six words from +0x35C passed to `Memory_copy_words` (owner extents).
+- st10 `text.c` 1138: `tail + 0x14` on a `StgDamageTail *` (0x24 bytes): a `StgTail348` cast of that base reads past its extent
+  (extentlint [3d], subrec233fix1 `182ed28ce5`). st1a `text_8010C530.c` 1116: the same word through a `StgHitTail *` base (another view type).
+- FUNCTIONAL bodies: st09 and st14 `Stg_actor_init` (+0x35C clear); st0b and st0d `Stg_aim_state_start`, st1a `text_8011C870.c`
+  `Stg_init_scaled_motion` (+0xC8 clears).
+- st06 `text_80117290.c` `Stg_homing_shot_init` (+0xC8 clear): its body holds an inherited devicelint D5 finding (the `pad` frame
+  slot's sibling comment names only other files' functions); editing the body puts that finding in the range, so the body stays as at
+  BASE (edit `be1ee68d7f`, back to BASE in `0b3173d77b`). Carried: the D5 fix in that body, then this site.
+- FAKEMATCH bodies (frame-pad): `Stg_homing_shot_init` in st10 `text_80108C68.c`, st17 `text_8010C36C.c`, st19 `text_80107898.c` (+0xC8 clears).
+- Row 4's `s32` stores (17 lines), `s16` reads and `u16` reads: not in scope (the `s32` stores need an `s32` member or a ruling that a
+  sign-free store of 0 may use the `u32` member; carried).
+
+Also written here: the two deferred wordview2 naming notes, now in `docs/naming/st1a.md` and `docs/naming/st17.md` (subrec98 and
+subrec165 are done, their claim rows released).

@@ -40,7 +40,7 @@ void Shl_initialize_player_bound_effect(StgRec *rec) {
     PS1_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->fC0 = 0;
     rec->fC4 = 0;
-    *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
+    ((StgHitC4 *)((u8 *)rec + 0xC4))->f4.w = 0; /* PS1-layout: the hit mask word (StgRec 0xC8) */
     Nearobj_mask_clear(rec->f0D);
     rec->f0F = *((u8 *)player + 0x558); /* PS1-layout */
     matrix = (MATRIX *)((u8 *)rec + 0x8C); /* PS1-layout */
