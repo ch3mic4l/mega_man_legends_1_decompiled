@@ -68,12 +68,14 @@ from splat's output and `syms.ld` from `build/us/main.elf`.
 
 On macOS (Darwin) the same generator selects Apple clang/clang++ (`CC`/`CXX` override), drops the Linux-only
 flags (no `-m64`, `-fno-pie`, `-no-pie` or GCC-only `-fno-ipa-*`), and uses Mach-O linker options (`-dead_strip`,
-`-S`) without GNU `-T` linker scripts or archive groups. The arena is provided by `src/pc/runtime/arena_macho.s`
-(a `.zerofill` provider linked first as `arena_macho.o` for programs without data symbols); a program with generated
-data symbols links `syms.o`, assembled from `syms.s`, whose gen_syms `--format macho` output includes the same arena
-provider before its weak symbol assignments (Mach-O has no PROVIDE, and the assembler resolves `_Name = _ps1ram + offset`
-only against a base defined in the same assembly file). `pc_functest`, the overlay/closure ports and `pc_desktop_entry` /
-the Linux desktop install are still Linux-only (issues #4 and #6): those edges are omitted on Darwin.
+`-S`) without GNU `-T` linker scripts or archive groups. The ImGui launcher core and its SDL3/SDL_Renderer3 backends are
+compiled with clang++ against system libc++ (no `-static-libstdc++`/`-static-libgcc`) and linked with SDL3's pkg-config
+frameworks. The arena is provided by `src/pc/runtime/arena_macho.s` (a `.zerofill` provider linked first as
+`arena_macho.o` for programs without data symbols); a program with generated data symbols links `syms.o`, assembled from
+`syms.s`, whose gen_syms `--format macho` output includes the same arena provider before its weak symbol assignments
+(Mach-O has no PROVIDE, and the assembler resolves `_Name = _ps1ram + offset` only against a base defined in the same
+assembly file). `pc_functest`, the overlay/closure ports, `pc_desktop_entry` and the Linux desktop install
+(`desktop_install.cpp`) are Linux-only (issues #4, #6 and #9): those edges are omitted on Darwin.
 
 Exit 0; 2 for a setup error (no built tree, no sources).
 """
@@ -1287,7 +1289,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         imgui_objects = [launcher_object(rel, rel, []) for rel in upstream]
         libimgui = edge(f"{b}/libimgui.a", "ar", imgui_objects)
         launcher_object_file = launcher_object(f"{launcher}/launcher", f"{launcher}/launcher", OWN_WARN)
-        desktop_object = launcher_object(f"{launcher}/desktop_install", f"{launcher}/desktop_install", OWN_WARN)
+        # Linux-only XDG desktop entry/install (issue #9): omitted on Darwin, where the app bundle is a later issue
+        desktop_objects = [] if darwin else [launcher_object(f"{launcher}/desktop_install", f"{launcher}/desktop_install", OWN_WARN)]
         # the banner drawn above the launcher pages: the committed README art, embedded at build time (no copy in src/)
         banner_c = edge(f"{b}/gen/launcher_banner.c", "embed", "docs/images/banner.jpg",
                         implicit=["tools/pc/embed_file.py"], variables={"symbol": "pc_launcher_banner_jpg"})
@@ -1301,14 +1304,14 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         demo_libs = [libimgui, libpcsdl, libpcrt]
         notice = edge(f"{b}/LICENSE.imgui.txt", "copy_notice", f"{imgui}/LICENSE.txt")
         config_objects = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_config", "user_paths")]
-        progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, desktop_object, banner_object, *config_objects],
+        progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, *desktop_objects, banner_object, *config_objects],
                           implicit=[*demo_libs, *([arena_obj] if arena_obj else []), *sdl_stamp], order_only=notice,
                           variables={"libs": " ".join(demo_libs)}))
         if pcgame and not sanitize and not darwin:
             # the desktop entry and icons for `make install-desktop` (tools/pc/install_desktop.py), named after PC_APP_ID
             # (src/pc/sdl/app_identity.h): written under build/ only, never installed by the build
             entry_tool = edge(f"{b}/pc_desktop_entry", "launcher_link",
-                              [launcher_object(f"{launcher}/desktop_entry", f"{launcher}/desktop_entry", OWN_WARN), desktop_object],
+                              [launcher_object(f"{launcher}/desktop_entry", f"{launcher}/desktop_entry", OWN_WARN), *desktop_objects],
                               implicit=[libpcsdl, *sdl_stamp], variables={"libs": libpcsdl})
             desktop_id = re.search(r'#define PC_APP_ID "([^"]+)"', (Path(root) / "src/pc/sdl/app_identity.h").read_text()).group(1)
             desktop_outs = [f"{b}/desktop/applications/{desktop_id}.desktop",
@@ -1321,7 +1324,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         game_libs = [*([libpcsdl] if libpcsdl else []), libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
         driver = cc
         if with_launcher:
-            pcg_objs.extend([launcher_object_file, desktop_object, banner_object])
+            pcg_objs.extend([launcher_object_file, *desktop_objects, banner_object])
             game_libs.append(libimgui)
             driver = cxx if darwin else "g++ -static-libstdc++ -static-libgcc"
         progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[*game_libs, *link_syms_arena, *sdl_stamp],
@@ -1329,7 +1332,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
                           variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), **link_syms_var,
                                      "driver": driver}))
         if release_objs:
-            rel_objs = release_objs + ([launcher_object_file, desktop_object, banner_object] if with_launcher else [])
+            rel_objs = release_objs + ([launcher_object_file, *desktop_objects, banner_object] if with_launcher else [])
             progs.append(edge(f"{b}/{PCGAME_RELEASE}", "linkpcgame_release", rel_objs, implicit=[*game_libs, *link_syms_arena, *sdl_stamp],
                               order_only=[notice] if with_launcher else [],
                               variables={"objs": " ".join(rel_objs), "libs": " ".join(game_libs), **link_syms_var,

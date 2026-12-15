@@ -9,7 +9,8 @@ Exec= is the built pc_game's absolute path, and `icons/hicolor/<N>x<N>/apps/<id>
 (default `~/.local/share`): no sudo, no system directory. Idempotent; prints each path written or removed.
 Afterwards it runs `update-desktop-database` and `gtk-update-icon-cache` on those directories when they are
 installed, and ignores their absence. Exit 0 done, 1 the build's files are missing (run `make pc`), 2 no data
-directory (neither an absolute XDG_DATA_HOME nor HOME).
+directory (neither an absolute XDG_DATA_HOME nor HOME) or a non-Linux host (macOS uses no XDG desktop entry; its
+.app bundle is a later issue).
 """
 import argparse
 import os
@@ -62,6 +63,9 @@ def main(argv=None, environ=None):
     parser.add_argument("--build-dir", default="build/pc", help="the PC build directory (default build/pc)")
     args = parser.parse_args(argv)
     environ = os.environ if environ is None else environ
+    if sys.platform == "darwin":
+        print("install_desktop: Linux-only (macOS has no XDG desktop entry)", file=sys.stderr)
+        return 2
     data = data_home(environ)
     if data is None:
         print("install_desktop: neither an absolute XDG_DATA_HOME nor HOME is set", file=sys.stderr)

@@ -28,12 +28,16 @@ make pc-check   # the separate host-compile + lint check of the game sources (do
 On macOS (Darwin) `make mac` (or `make pc`, which detects `sys.platform`) runs the same generator in its Darwin branch:
 Apple `clang`/`clang++` (honouring `CC`/`CXX`), no `-m64`/`-fno-pie`/`-no-pie` or GCC-only `-fno-ipa-*`, `-Wl,-dead_strip`
 instead of `--gc-sections`, `-Wl,-S` instead of `--strip-debug`, no GNU `-T` linker scripts or archive groups, and no
-`pc_functest`, `pc_desktop_entry`/XDG desktop install or `functest_mjs.py --prepare-checkout`. `configure_pc.py --platform
-linux|darwin` overrides the detected host; Linux and Windows output is unchanged. The Mach-O arena and generated data symbols are
-ported (issue #3, "The arena"): programs without data symbols link `arena_macho.o` from `src/pc/runtime/arena_macho.s` first,
-and programs with data symbols link `syms.o`, assembled from gen_syms's `--format macho` `syms.s` (whose text includes the same
-arena provider before its weak symbol assignments); a post-link `tools/pc/macho_arena.py` check replaces GNU ld's ASSERTs.
-The overlay, closure and `pc_functest` Mach-O ports are still follow-up issues (#4/#6).
+`pc_functest`, `pc_desktop_entry`/XDG desktop install (`src/pc/launcher/desktop_install.cpp` and
+`src/pc/launcher/desktop_entry.cpp` are omitted) or `functest_mjs.py --prepare-checkout`. The Dear ImGui launcher and its
+SDL3/SDL_Renderer3 backends compile with Apple `clang++` and link against system `libc++` and SDL3's pkg-config frameworks
+(issue #9); macOS has no `.desktop`/gio desktop install or file icon, and `--install-desktop` is rejected with a Linux-only
+message. `configure_pc.py --platform linux|darwin` overrides the detected host; Linux and Windows output is unchanged. The
+Mach-O arena and generated data symbols are ported (issue #3, "The arena"): programs without data symbols link
+`arena_macho.o` from `src/pc/runtime/arena_macho.s` first, and programs with data symbols link `syms.o`, assembled from
+gen_syms's `--format macho` `syms.s` (whose text includes the same arena provider before its weak symbol assignments); a
+post-link `tools/pc/macho_arena.py` check replaces GNU ld's ASSERTs. The overlay, closure and `pc_functest` Mach-O ports
+are still follow-up issues (#4/#6).
 
 None of `pc`, `pc-test`, `pc-san`, `pc-san-test` or the SDL3 build runs from `make`, `make check`, `make tools` or the default
 `tools/ci_local.sh` (`make tools` only downloads and unpacks the source tarball). **Reproducibility run:** `tools/ci_local.sh --pc`
@@ -179,14 +183,19 @@ on Start before returning control to the game. See [Launcher](playing.md#launche
 entry rules, pages and controls.
 
 The normal and ASan/UBSan builds share the static SDL3 install. In each tree,
-`libimgui.a` contains the ImGui core and SDL3 backends. `pc_game` and
-`pc_launcher_demo` link the C++ runtime statically. The demo uses a dedicated test
-build of the launcher to drive input and supply an invented disc fixture. The
-production game uses the real fingerprint check for every selected image.
+`libimgui.a` contains the ImGui core and SDL3 backends. On Linux `pc_game` and
+`pc_launcher_demo` link the C++ runtime statically; on macOS they use Apple
+`clang++` with system `libc++` and the SDL3 pkg-config frameworks (issue #9).
+The demo uses a dedicated test build of the launcher to drive input and supply an
+invented disc fixture. The production game uses the real fingerprint check for
+every selected image.
 
 `make pc-launcher-test` checks both builds under dummy video. The test covers
-settings round trips, invalid disc gating, picker fallback, key and button capture,
-keyboard and gamepad navigation, and Quit. The release check also compares
+settings round trips, invalid disc gating, picker fallback (including
+`SDL_ShowOpenFileDialog` when available), key and button capture, keyboard and
+gamepad navigation, and Quit. On macOS the Linux-only XDG desktop/file-icon
+checks are compiled out, and `pc_launcher_demo --test` runs the rest on SDL's
+dummy video/software renderer. The release check also compares
 `build/pc/LICENSE.imgui.txt` with the upstream MIT notice.
 
 ## Data symbols

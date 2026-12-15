@@ -1471,3 +1471,87 @@ def test_darwin_arena_provider_and_macho_symbols_are_wired(tmp_path):
     lrule = ltext.split("rule link\n", 1)[1].split("\nrule ", 1)[0]
     assert "-o $out $objs $libs $chdr $syms -T src/pc/runtime/arena.ld" in lrule
     assert "macho_arena.py" not in lflat and "arena_macho.s" not in lflat and "--format macho" not in lflat
+
+
+# --- Darwin launcher (issue #9) ------------------------------------------------------------------------------------------
+
+LAUNCHER_IMGUI = ("tools/imgui/imgui", "tools/imgui/imgui_draw", "tools/imgui/imgui_tables", "tools/imgui/imgui_widgets",
+                  "tools/imgui/backends/imgui_impl_sdl3", "tools/imgui/backends/imgui_impl_sdlrenderer3")
+LAUNCHER_TREE = [*TREE, "src/pc/launcher/launcher.cpp", "src/pc/launcher/demo.cpp",
+                 "src/pc/launcher/desktop_install.cpp", "src/pc/launcher/desktop_entry.cpp",
+                 "src/pc/game/user_config.c", "src/pc/game/user_paths.c"]
+
+
+def test_darwin_launcher_builds_imgui_with_clang_and_skips_desktop_install(tmp_path):
+    """issue #9: the pinned ImGui core and SDL3/SDL_Renderer3 backends compile as C++17 clang++ objects and link with
+    system libc++; Linux-only desktop_install/desktop_entry are not built or linked on Darwin."""
+    text = darwin_text(tmp_path, files=LAUNCHER_TREE)
+    e = edges(text)
+    cxx_rule = text.split("rule cxx\n", 1)[1].split("\nrule ", 1)[0]
+    assert "clang++ $cxxflags" in cxx_rule
+    for rel in LAUNCHER_IMGUI:
+        entry = e[f"build/pc/obj/{rel}.o"]
+        assert entry[0] == "cxx" and entry[1].split()[0] == f"{rel}.cpp", rel
+        flags = entry[2]["cxxflags"].split()
+        for want in ("-std=c++17", "-O2", "-g", "-fdata-sections", "-ffunction-sections",
+                     "-Ibuild/pc/sdl3/install/include", "-Itools/imgui", "-Itools/imgui/backends"):
+            assert want in flags, (rel, want)
+        for bad in ("-m64", "-fno-pie", "-no-pie"):
+            assert bad not in flags
+    assert e["build/pc/libimgui.a"][0] == "ar"
+    assert e["build/pc/libimgui.a"][1].split() == [f"build/pc/obj/{rel}.o" for rel in LAUNCHER_IMGUI]
+    launcher_obj = e["build/pc/obj/src/pc/launcher/launcher.o"]
+    assert launcher_obj[0] == "cxx" and "-Wall" in launcher_obj[2]["cxxflags"].split() and "-Werror" in launcher_obj[2]["cxxflags"].split()
+    assert "-DPC_LAUNCHER_TEST" in e["build/pc/obj/src/pc/launcher/launcher_test.o"][2]["cxxflags"].split()
+    assert "build/pc/obj/src/pc/launcher/demo.o" in e
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" not in e
+    assert "build/pc/obj/src/pc/launcher/desktop_entry.o" not in e
+    assert "pc_desktop_entry" not in text and "/desktop/applications/" not in text
+
+    demo = e["build/pc/pc_launcher_demo"]
+    assert demo[0] == "launcher_link"
+    inputs = demo[1].split(" |")[0].split()
+    assert "build/pc/obj/src/pc/launcher/demo.o" in inputs
+    assert "build/pc/obj/src/pc/launcher/launcher_test.o" in inputs
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" not in inputs
+    assert "build/pc/arena_macho.o" in demo[1].split()
+    assert demo[2]["libs"] == "build/pc/libimgui.a build/pc/libpcsdl.a build/pc/libpcrt.a"
+    launcher_rule = text.split("rule launcher_link\n", 1)[1].split("\nrule ", 1)[0]
+    assert "clang++" in launcher_rule and "-Wl,-dead_strip" in launcher_rule
+    assert "-o $out $arena $in $libs $chdr" in launcher_rule and "pkg-config" in launcher_rule
+    assert "--static --libs sdl3" in launcher_rule and "macho_arena.py $out" in launcher_rule
+    for bad in ("-static-libstdc++", "-static-libgcc", "--start-group", "--end-group", "syms.ld"):
+        assert bad not in launcher_rule, bad
+
+    pcg = e["build/pc/pc_game"]
+    pcg_objs = pcg[2]["objs"].split()
+    assert "build/pc/obj/src/pc/launcher/launcher.o" in pcg_objs
+    assert "build/pc/obj/gen/launcher_banner.o" in pcg_objs
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" not in pcg_objs
+    assert "build/pc/libimgui.a" in pcg[2]["libs"].split()
+    rel_objs = e["build/pc/release/pc_game"][2]["objs"].split()
+    assert "build/pc/obj/src/pc/launcher/launcher.o" in rel_objs
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" not in rel_objs
+
+
+def test_linux_launcher_keeps_desktop_entry_and_static_cxx_runtime(tmp_path):
+    """The Linux build keeps desktop_install/desktop_entry and the static C++ runtime."""
+    root = make_tree(tmp_path, LAUNCHER_TREE)
+    identity = root / "src/pc/sdl/app_identity.h"
+    identity.parent.mkdir(parents=True, exist_ok=True)
+    identity.write_text('#define PC_APP_ID "org.mml1.MegaManLegends"\n')
+    out = io.StringIO()
+    configure_pc.generate(root, "build/pc", fake_flags, "build/us/main.elf", out, platform="linux")
+    text = out.getvalue()
+    e = edges(text)
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" in e
+    assert "build/pc/obj/src/pc/launcher/desktop_entry.o" in e
+    assert e["build/pc/pc_desktop_entry"][0] == "launcher_link"
+    assert "build/pc/desktop/applications/org.mml1.MegaManLegends.desktop" in e
+    demo_inputs = e["build/pc/pc_launcher_demo"][1].split(" |")[0].split()
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" in demo_inputs
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" in e["build/pc/pc_game"][2]["objs"].split()
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" in e["build/pc/release/pc_game"][2]["objs"].split()
+    launcher_rule = text.split("rule launcher_link\n", 1)[1].split("\nrule ", 1)[0]
+    assert "-static-libstdc++" in launcher_rule and "-static-libgcc" in launcher_rule
+    assert "clang++" not in launcher_rule and "clang++" not in text

@@ -3,7 +3,8 @@
 
 /* The Linux desktop entry and icons that give the launcher its name and the desktop icon in GNOME's dock and the app
  * grid (app_identity.h), and the program file's icon in Files. Not built on Windows, where the exe's icon resource
- * does that. Installed only from the command line (pc_game --install-desktop). */
+ * does that, and disabled on macOS (no XDG entries or gio on Darwin; the .app bundle is a later issue). Installed only
+ * from the command line (pc_game --install-desktop, Linux only). */
 
 #include <stddef.h>
 
