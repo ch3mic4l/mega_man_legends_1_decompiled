@@ -1679,8 +1679,7 @@ PS1_LAYOUT(StgSeqEnt, 4);
  * For ticks <= 0, reset the count and jump back by -ticks entries just once.
  * When the count reaches the duration, advance the cursor and pass the next id through
  * Math_pack_divmod_scaled to Model_rows_copy_with_delta for rec->f88. */
-/* FAKEMATCH(F1, edited body): separate one-statement loops for the cursor address and tick reset
- * keep each backstep's scale in the branch delay slot (ruling 2026-11-18). */
+/* FAKEMATCH(F1, edited body): separate address and reset loops keep each backstep shift in the branch delay slot (2026-11-18). */
 void Stg_step_sequences_ab(StgRec *rec) {
     StgSeqEnt *entry;
     u32 cursor; /* Add to the stored PS1 address to preserve its alias, including zero. */
