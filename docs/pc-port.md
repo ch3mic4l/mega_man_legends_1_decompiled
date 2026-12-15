@@ -29,8 +29,11 @@ On macOS (Darwin) `make mac` (or `make pc`, which detects `sys.platform`) runs t
 Apple `clang`/`clang++` (honouring `CC`/`CXX`), no `-m64`/`-fno-pie`/`-no-pie` or GCC-only `-fno-ipa-*`, `-Wl,-dead_strip`
 instead of `--gc-sections`, `-Wl,-S` instead of `--strip-debug`, no GNU `-T` linker scripts or archive groups, and no
 `pc_functest`, `pc_desktop_entry`/XDG desktop install or `functest_mjs.py --prepare-checkout`. `configure_pc.py --platform
-linux|darwin` overrides the detected host; Linux and Windows output is unchanged. The arena, symbol-file, overlay and closure
-Mach-O ports are follow-up issues (#3/#4); until then object/archive compilation works and the full `pc_game` link stays incomplete.
+linux|darwin` overrides the detected host; Linux and Windows output is unchanged. The Mach-O arena and generated data symbols are
+ported (issue #3, "The arena"): programs without data symbols link `arena_macho.o` from `src/pc/runtime/arena_macho.s` first,
+and programs with data symbols link `syms.o`, assembled from gen_syms's `--format macho` `syms.s` (whose text includes the same
+arena provider before its weak symbol assignments); a post-link `tools/pc/macho_arena.py` check replaces GNU ld's ASSERTs.
+The overlay, closure and `pc_functest` Mach-O ports are still follow-up issues (#4/#6).
 
 None of `pc`, `pc-test`, `pc-san`, `pc-san-test` or the SDL3 build runs from `make`, `make check`, `make tools` or the default
 `tools/ci_local.sh` (`make tools` only downloads and unpacks the source tarball). **Reproducibility run:** `tools/ci_local.sh --pc`
@@ -102,7 +105,8 @@ build/pc/pc_padinput --interactive [--timeout SECONDS]                          
 | `obj/<src path>.o` | one object per PC-built `src/**/*.c` (LOGO's is not built) |
 | `libgame.a` | the game objects (`src/main`, `src/ovl`): an archive, so an object enters a link only when something references it |
 | `libpcrt.a` | the runtime, `src/pc/**` except the test programs' directories: `runtime/ps1ram.c`, `runtime/clock.c`, `runtime/pad.c`, `gpu/`, `gte/`, `cd/` (image reader, drive model, ISO 9660 walk, SHA-1, XA), `data/` (the chunk loader and the data walks), `psyq/libgpu.c`, `psyq/libcd.c`, `psyq/libetc.c`, `psyq/libapi.c`, `psyq/libkernel.c`, `psyq/libgte.c`, `psyq/libsys.c`, `card/` (the image core and the operation model), `psyq/libcard.c` (the memory-card BIOS calls) |
-| `syms.ld` | `tools/pc/gen_syms.py`'s output: the data symbols (below); names and addresses only, never committed |
+| `syms.ld` | `tools/pc/gen_syms.py`'s output: the data symbols (below); names and addresses only, never committed (`syms.s` / `syms.o` on Darwin, weak Mach-O definitions with the arena provider) |
+| `arena_macho.o` | Darwin only: `src/pc/runtime/arena_macho.s`, the Mach-O arena provider (`PRIM_BUF` buffers and programs without data symbols) |
 | `sdl3/` | SDL3's CMake build tree; `sdl3/install/` has the headers, `lib/libSDL3.a`, `lib/pkgconfig/sdl3.pc` |
 | `pc_selftest` | the self-test program (`src/pc/selftest/`) |
 | `pc_gputest` | the GPU test program (`src/pc/gputest/`): `libpcrt.a` and `arena.ld` only, no SDL3, no game code |
@@ -224,6 +228,17 @@ end right at `ps1ram`, or a pointer one past it would be `ps1ram[0]` and `ps1_fr
 (GNU ld 2.46 placed `g_scratch` there, 2026-11-01). Both sections are NOBITS (`@nobits` from the compiler on), so
 the 2 MiB take no file space. `PS1_ARENA_OFF(p)` (`ps1_arena_off`) is a pointer's offset, fatal outside the arena.
 `PRIM_BUF` is defined on the PC side only.
+
+On Darwin (Mach-O, Apple ld) `src/pc/runtime/arena_macho.s` is the equivalent provider, linked first (either as
+`arena_macho.o` or as the head of the generated `syms.s`): S_ZEROFILL sections in the custom `__ARENA` segment, which Apple ld
+places after the standard `__DATA` segment (so `.bss`/common symbols, `g_scratch` included, stay before the arena), in the
+order `__ps1guard` (4096 bytes), `__ps1ram` (2 MiB), `__psxprim` (the `PRIM_BUF` buffers, and an empty section when a program
+defines none). `g_arena = _ps1ram` and `g_arena_end = section$end$__ARENA$__psxprim`; `_g_scratch` is a zerofill section in
+`__DATA`, and `ps1ram.c` declares `ps1ram`/`g_scratch` extern (the provider's assembly defines their storage and placements).
+The generated `syms.s` uses weak definitions (`_Name = _ps1ram + offset`, `_Name = _g_scratch + offset`, `_Name = _Target` for
+aliases), the Mach-O stand-in for PROVIDE, and weak definitions lose to C definitions. `tools/pc/macho_arena.py` runs after
+every Darwin link and checks the section order, guard page, `g_arena == ps1ram` and the 16 MiB bound that GNU ld's ASSERTs
+enforce on Linux/Windows.
 
 ## Address translation
 

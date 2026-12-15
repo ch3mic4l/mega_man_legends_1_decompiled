@@ -68,9 +68,12 @@ from splat's output and `syms.ld` from `build/us/main.elf`.
 
 On macOS (Darwin) the same generator selects Apple clang/clang++ (`CC`/`CXX` override), drops the Linux-only
 flags (no `-m64`, `-fno-pie`, `-no-pie` or GCC-only `-fno-ipa-*`), and uses Mach-O linker options (`-dead_strip`,
-`-S`) without GNU `-T` linker scripts or archive groups. The arena/symbol/overlay/closure ports and `pc_functest`
-are Linux-only for now: those edges are omitted from the Darwin programs (issues #3/#4). `pc_desktop_entry` and the
-Linux desktop install are skipped on Darwin too.
+`-S`) without GNU `-T` linker scripts or archive groups. The arena is provided by `src/pc/runtime/arena_macho.s`
+(a `.zerofill` provider linked first as `arena_macho.o` for programs without data symbols); a program with generated
+data symbols links `syms.o`, assembled from `syms.s`, whose gen_syms `--format macho` output includes the same arena
+provider before its weak symbol assignments (Mach-O has no PROVIDE, and the assembler resolves `_Name = _ps1ram + offset`
+only against a base defined in the same assembly file). `pc_functest`, the overlay/closure ports and `pc_desktop_entry` /
+the Linux desktop install are still Linux-only (issues #4 and #6): those edges are omitted on Darwin.
 
 Exit 0; 2 for a setup error (no built tree, no sources).
 """
@@ -96,6 +99,7 @@ import pc_check  # noqa: E402
 PYTHON = ".venv/bin/python"
 SDL_MARKER = "bin/.sdl3-src.sha256"       # tools/fetch.py writes it when the source is installed
 ARENA_LD = "src/pc/runtime/arena.ld"
+ARENA_MACHO = "src/pc/runtime/arena_macho.s"
 LINK_ALIASES = "config/link_aliases.us.txt"  # tools/ovl_symbols.py, "Second link names": read by gen_syms.py
 SELFTEST_DIR = "src/pc/selftest/"
 GPUTEST_DIR = "src/pc/gputest/"
@@ -955,9 +959,17 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     link_flags = (DARWIN_LINK_FLAGS if darwin else LINK_FLAGS) + (SAN_LINK_FLAGS if sanitize else [])
     gc_flag = "-Wl,-dead_strip" if darwin else "-Wl,--gc-sections"
     strip_debug_flag = "-Wl,-S" if darwin else "-Wl,--strip-debug"
-    # GNU ld linker scripts and archive groups do not exist on Mach-O: arena/syms/overlay/closure ports are issues #3/#4.
-    syms_arg = "" if darwin else "$syms"
-    arena_arg = "" if darwin else f"-T {ARENA_LD}"
+    # GNU ld linker scripts and archive groups do not exist on Mach-O. On Darwin syms.o carries the arena provider and the
+    # data symbols; a program without data symbols links arena_macho.o ($arena) as its provider. The provider must be the
+    # first input (Mach-O lays out sections in the order the first input defines them), so on Darwin it goes before $objs.
+    # Apple ld has no linker-script ASSERT, so a post-link step checks the layout, guard page, g_arena and 16 MiB bound.
+    post_link = f" && {PYTHON} tools/pc/macho_arena.py $out" if darwin else ""
+    syms_arg_prefix = "$syms" if darwin else ""
+    syms_arg_suffix = "" if darwin else "$syms"
+    arena_arg_syms = "" if darwin else f"-T {ARENA_LD}"          # the symbol link on Linux also takes arena.ld
+    arena_arg_prefix = "$arena" if darwin else ""
+    arena_arg_plain = "" if darwin else f"-T {ARENA_LD}"
+    plain_arena_prefix = "$arena" if darwin else ""              # linkplain: Linux has no -T script, Darwin still needs the provider
     libs_group = "$libs" if darwin else "-Wl,--start-group $libs -Wl,--end-group"
     sdl_install = f"{sdl}/install"
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h",
@@ -977,6 +989,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     from build_libchdr import ARCHIVES
     chdr_libs = [f"{chdr_dir}/{name}" for name in ARCHIVES]
     n.variable("chdr", " ".join(chdr_libs))
+    if darwin:
+        n.variable("arena", f"{b}/arena_macho.o")
     # CMake can leave all four archives untouched when an outer build input changes.
     n.rule("chdr", command=f"{PYTHON} tools/pc/build_libchdr.py --build {chdr_dir} "
            f"{'--sanitize ' if sanitize else ''}-j $${{PC_JOBS:-{JOBS}}}",
@@ -986,38 +1000,50 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     n.rule("cxx", command=f"{cxx} $cxxflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
            description="CXX $in")
     n.rule("ar", command="rm -f $out && ar rcs $out $in", description="AR $out")
+    if darwin:
+        n.rule("asm", command=f"{cc} -c $in -o $out", description="AS $in")
     # an overlay: ld -r of its objects, every symbol it defines (and every reference to a function of its own ELF) prefixed <id>__
     n.rule("ovlink", command=f"{PYTHON} tools/pc/ovl_link.py --id $id --elf $elf --out $out $in", description="OVL $id")
     # the overlays' second link names (config/link_aliases.us.txt, tools/ovl_symbols.py): the same file the PS1 overlay links read
-    n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --elf {elf} --aliases {LINK_ALIASES} --out $out $ovl_elfs $in",
-           description="GEN $out")
+    if darwin:
+        n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --elf {elf} --aliases {LINK_ALIASES} --format macho --nm nm --out $out $ovl_elfs $in",
+               description="GEN $out")
+    else:
+        n.rule("gensyms", command=f"{PYTHON} tools/pc/gen_syms.py --elf {elf} --aliases {LINK_ALIASES} --out $out $ovl_elfs $in",
+               description="GEN $out")
     n.rule("sdl3", command=f"{PYTHON} tools/pc/build_sdl3.py --src bin/sdl3-src --build {sdl} -j $${{PC_JOBS:-{JOBS}}}",
            description=f"SDL3 (static, nice 19, at most {JOBS} jobs; `make PC_JOBS=N` lowers it)", pool="console")
     # the SDL3 libraries' flags come from the install's own pkg-config file, at link time (it does not exist before)
     sdl_pc = f"PKG_CONFIG_PATH={sdl_install}/lib/pkgconfig pkg-config --static --libs sdl3"
-    n.rule("link", command=_join(cc, " ".join(link_flags), "-o $out $objs $libs $chdr", syms_arg, arena_arg,
-                                 f"$$({sdl_pc}) -lm"),
+    n.rule("link", command=_join(cc, " ".join(link_flags), "-o $out", syms_arg_prefix, "$objs $libs $chdr",
+                                 syms_arg_suffix, arena_arg_syms, f"$$({sdl_pc}) -lm") + post_link,
            description="LINK $out")
-    # a test program without SDL3 (and without game code): the runtime archive and the arena script
-    n.rule("linkrt", command=_join(cc, " ".join(link_flags), "-o $out $objs $libs $chdr", arena_arg, "-lm"),
+    # a test program without SDL3 (and without game code): the runtime archive and the arena provider
+    n.rule("linkrt", command=_join(cc, " ".join(link_flags), "-o $out", arena_arg_prefix, "$objs $libs $chdr",
+                                   arena_arg_plain, "-lm") + post_link,
            description="LINK $out")
     # a test program that never touches ps1ram (the card core works on host buffers): the archive alone, no arena script (its ASSERTs need
-    # `ps1ram`, which an archive member is only pulled in for by a reference)
-    n.rule("linkplain", command=_join(cc, " ".join(link_flags), "-o $out $objs $libs $chdr -lm"), description="LINK $out")
+    # `ps1ram`, which an archive member is only pulled in for by a reference); on Darwin the provider is an object rather than asserts
+    n.rule("linkplain", command=_join(cc, " ".join(link_flags), "-o $out", plain_arena_prefix, "$objs $libs $chdr -lm") + post_link,
+           description="LINK $out")
     # the same, with the generated data symbols (a program that reads main's data through them) and still no SDL3
-    n.rule("linksyms", command=_join(cc, " ".join(link_flags), "-o $out $objs $libs $chdr", syms_arg, arena_arg, "-lm"),
+    n.rule("linksyms", command=_join(cc, " ".join(link_flags), "-o $out", syms_arg_prefix, "$objs $libs $chdr",
+                                     syms_arg_suffix, arena_arg_syms, "-lm") + post_link,
            description="LINK $out")
     # the thread test: the runtime archive, the game archive and the data symbols, with the unreferenced sections dropped: the objects are
     # built with -ffunction-sections, so only the game functions the test names (and what they call) are linked, not the whole game
-    n.rule("linkgame", command=_join(cc, " ".join(link_flags), gc_flag, "-o $out $objs $libs $chdr", syms_arg, arena_arg, "-lm"),
+    n.rule("linkgame", command=_join(cc, " ".join(link_flags), gc_flag, "-o $out", syms_arg_prefix, "$objs $libs $chdr",
+                                     syms_arg_suffix, arena_arg_syms, "-lm") + post_link,
            description="LINK $out")
     # the game program: the archives in one group (the closure's stubs and R4 table in libpcstubs.a come last: no result may depend on
     # the order, the stub list leaves out everything a C object defines), the unreferenced sections dropped as in the thread test, and
     # the static SDL3 (the window and the pad input, src/pc/sdl/: only `pc_game --window` starts its video)
-    n.rule("linkpcgame", command=_join("$driver", " ".join(link_flags), gc_flag, "-o $out $objs", libs_group, "$chdr",
-                                       syms_arg, arena_arg, f"$$({sdl_pc}) -lm"), description="LINK $out")
-    n.rule("linkpcgame_release", command=_join("$driver", " ".join(link_flags), gc_flag, strip_debug_flag, "-o $out $objs",
-                                               libs_group, "$chdr", syms_arg, arena_arg, f"$$({sdl_pc}) -lm"),
+    n.rule("linkpcgame", command=_join("$driver", " ".join(link_flags), gc_flag, "-o $out", syms_arg_prefix, "$objs", libs_group,
+                                       "$chdr", syms_arg_suffix, arena_arg_syms, f"$$({sdl_pc}) -lm") + post_link,
+           description="LINK $out")
+    n.rule("linkpcgame_release", command=_join("$driver", " ".join(link_flags), gc_flag, strip_debug_flag, "-o $out",
+                                               syms_arg_prefix, "$objs", libs_group, "$chdr", syms_arg_suffix, arena_arg_syms,
+                                               f"$$({sdl_pc}) -lm") + post_link,
            description="LINK $out")
     # the FUNCTIONAL equivalence test: the game link without SDL3 (no window, no pad input)
     # Debug_text_format_number (the number formatter) is replaced by Debug_text_append's test double, src/pc/functest/Debug_text_append.c: the formatter is defined in the
@@ -1039,13 +1065,15 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     # archives and rewrites a file only when its content changed (restat), so an unrelated commit does not relink the game
     n.rule("closure", command=f"{PYTHON} tools/pc/closure.py --build-dir {b} --elf {elf} --ovl-elf-dir {ovl_dir} --out {b}/closure",
            description="CLOSURE", restat=True)
-    # the XA player: the runtime archive, the arena script and the static SDL3, no game code and no data symbols
-    n.rule("linksdl", command=_join(cc, " ".join(link_flags), "-o $out $objs $libs $chdr", arena_arg, f"$$({sdl_pc}) -lm"),
+    # the XA player: the runtime archive, the arena provider and the static SDL3, no game code and no data symbols
+    n.rule("linksdl", command=_join(cc, " ".join(link_flags), "-o $out", arena_arg_prefix, "$objs $libs $chdr",
+                                    arena_arg_plain, f"$$({sdl_pc}) -lm") + post_link,
            description="LINK $out")
     if darwin:
-        # system libc++/clang++: no static-libstdc++/static-libgcc (Linux-only), no archive groups on Mach-O
-        n.rule("launcher_link", command=_join(cxx, " ".join(link_flags), gc_flag, "-o $out $in", "$libs", "$chdr",
-                                              f"$$({sdl_pc}) -lm"), description="LINK $out")
+        # system libc++/clang++: no static-libstdc++/static-libgcc (Linux-only), no archive groups on Mach-O; the arena
+        # provider is the object $arena (programs that define no PRIM_BUF still need its g_arena/g_arena_end layout)
+        n.rule("launcher_link", command=_join(cxx, " ".join(link_flags), gc_flag, "-o $out", "$arena", "$in", "$libs", "$chdr",
+                                              f"$$({sdl_pc}) -lm") + post_link, description="LINK $out")
     else:
         n.rule("launcher_link", command=f"g++ {' '.join(link_flags)} -static-libstdc++ -static-libgcc "
                f"-Wl,--gc-sections -o $out $in -Wl,--start-group $libs -Wl,--end-group $chdr "
@@ -1061,7 +1089,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
 
     def edge(out_, rule, inputs, **kw):
         if rule.startswith("link") or rule == "launcher_link":
-            kw["implicit"] = [*kw.get("implicit", []), *chdr_libs]
+            kw["implicit"] = [*kw.get("implicit", []), *chdr_libs, *(["tools/pc/macho_arena.py"] if darwin else [])]
         n.build(out_, rule, inputs, **kw)
         outputs.append(out_)
         return out_
@@ -1154,18 +1182,25 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     libpcovl = edge(f"{b}/libpcovl.a", "ar", ovl_objs) if ovl_objs else None
     libpcrt = edge(f"{b}/libpcrt.a", "ar", rt_objs)
     libpcsdl = edge(f"{b}/libpcsdl.a", "ar", sdlin_objs) if sdl_src else None
+    arena_obj = edge(f"{b}/arena_macho.o", "asm", ARENA_MACHO) if darwin else None
     chd_check_objs = objects(["tools/pc/chd_check.c"], lambda rel: rt_flags)
-    edge(f"{b}/pc_chdcheck", "linkplain", chd_check_objs, implicit=[libpcrt],
+    edge(f"{b}/pc_chdcheck", "linkplain", chd_check_objs, implicit=[libpcrt, *([arena_obj] if arena_obj else [])],
          variables={"objs": " ".join(chd_check_objs), "libs": libpcrt})
     # the self-test objects are not inputs: they need the SDL3 headers, and a test program defines no game symbol
-    syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=[elf, "tools/pc/gen_syms.py", "tools/ovl_symbols.py", LINK_ALIASES, *ovl_elfs],
-                variables={"ovl_elfs": " ".join(f"--overlay-elf {e}" for e in ovl_elfs)})
+    if darwin:
+        syms_s = edge(f"{b}/syms.s", "gensyms", game_objs + rt_objs,
+                      implicit=[elf, "tools/pc/gen_syms.py", "tools/ovl_symbols.py", LINK_ALIASES, *ovl_elfs, ARENA_MACHO],
+                      variables={"ovl_elfs": " ".join(f"--overlay-elf {e}" for e in ovl_elfs)})
+        syms = edge(f"{b}/syms.o", "asm", syms_s, implicit=["tools/pc/gen_syms.py"])
+    else:
+        syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=[elf, "tools/pc/gen_syms.py", "tools/ovl_symbols.py", LINK_ALIASES, *ovl_elfs],
+                    variables={"ovl_elfs": " ".join(f"--overlay-elf {e}" for e in ovl_elfs)})
     n.newline()
-    # On Darwin the symbol-script port is issue #3: `libs` only builds the archives (no ELF reader / GNU -T needed)
-    n.build("libs", "phony", [libgame, libpcrt, *([] if darwin else [syms])])
-    link_syms_arena = [] if darwin else [syms, ARENA_LD]
-    arena_dep = [] if darwin else [ARENA_LD]
-    link_syms_var = {} if darwin else {"syms": syms}
+    n.build("libs", "phony", [libgame, libpcrt, syms, *([arena_obj] if arena_obj else [])])
+    # syms.o on Darwin is both the symbol provider and the arena provider; other programs link arena_macho.o.
+    link_syms_arena = [syms] if darwin else [syms, ARENA_LD]
+    arena_dep = [arena_obj] if darwin else [ARENA_LD]
+    link_syms_var = {"syms": syms}
     # the closure: three generated files, the stubs and the table compiled into libpcstubs.a (a sibling call keeps the stub out of the
     # abort's backtrace; -fno-builtin: a stub may carry a library function's name)
     closure_dir = f"{b}/closure"
@@ -1267,7 +1302,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         notice = edge(f"{b}/LICENSE.imgui.txt", "copy_notice", f"{imgui}/LICENSE.txt")
         config_objects = [f"{b}/obj/src/pc/game/{name}.o" for name in ("user_config", "user_paths")]
         progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, desktop_object, banner_object, *config_objects],
-                          implicit=[*demo_libs, *sdl_stamp], order_only=notice,
+                          implicit=[*demo_libs, *([arena_obj] if arena_obj else []), *sdl_stamp], order_only=notice,
                           variables={"libs": " ".join(demo_libs)}))
         if pcgame and not sanitize and not darwin:
             # the desktop entry and icons for `make install-desktop` (tools/pc/install_desktop.py), named after PC_APP_ID

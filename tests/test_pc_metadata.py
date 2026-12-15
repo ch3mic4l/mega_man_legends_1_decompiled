@@ -334,6 +334,22 @@ def test_gen_syms_metadata_matches_the_elf_path(fixture, tmp_path, monkeypatch, 
     assert "PROVIDE(Scene_work = ps1ram + 0xC4C48);" in lines
     assert "PROVIDE(pc_main_bss_start = ps1ram + 0x98158);" in lines and "PROVIDE(pc_main_bss_end = ps1ram + 0xC5688);" in lines
     assert "PROVIDE(D_80100800 = ps1ram + 0x100800);" in lines
+    assert "PROVIDE(D_1F800048 = g_scratch + 0x48);" in lines
+    # the same snapshot through the Mach-O assembly output: the same symbols, weak definitions and the arena provider
+    meta_s, elf_s = tmp_path / "meta.s", tmp_path / "elf.s"
+    assert gen_syms.main(["--metadata", str(meta_path), "--format", "macho", "--out", str(meta_s)]) == 0
+    assert gen_syms.main(["--elf", str(fixture / "build/us/main.elf"),
+                          "--overlay-elf", str(fixture / "build/us/ovl/st01.elf"),
+                          "--aliases", str(fixture / "config/link_aliases.us.txt"), "--format", "macho",
+                          "--out", str(elf_s)]) == 0
+    assigns = lambda p: [ln for ln in p.read_text().splitlines() if ln.startswith("_") and " = " in ln]
+    assert assigns(meta_s) == assigns(elf_s)
+    ms = meta_s.read_text()
+    for want in (".weak_definition _Scene_work", "_Scene_work = _ps1ram + 0xC4C48",
+                 "_pc_main_bss_start = _ps1ram + 0x98158", "_pc_main_bss_end = _ps1ram + 0xC5688",
+                 "_D_80100800 = _ps1ram + 0x100800", "_g_arena = _ps1ram",
+                 "_g_arena_end = section$end$__ARENA$__psxprim"):
+        assert want in ms.splitlines(), want
     capsys.readouterr()
 
 

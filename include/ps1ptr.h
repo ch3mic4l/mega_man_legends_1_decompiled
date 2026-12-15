@@ -30,9 +30,10 @@ void *ps1_to_host(u32 addr);
 u32 ps1_from_host(const void *p);
 
 /* The arena (docs/PLAN.md 2.7, "Ordering tables"): ps1ram at offset 0, then the .psxprim section that holds the
- * primitive and ordering-table buffers natively defined C owns. The linker script (src/pc/runtime/arena.ld) places
- * both and defines g_arena, the arena's base; an ordering-table link is a byte offset into it, so the 24-bit tag
- * keeps its PS1 size. ps1_arena_off aborts on a pointer outside the arena or at 16 MiB or more. */
+ * primitive and ordering-table buffers natively defined C owns. The linker script (src/pc/runtime/arena.ld on
+ * Linux/Windows; src/pc/runtime/arena_macho.s on Mach-O) places both and defines g_arena, the arena's base; an
+ * ordering-table link is a byte offset into it, so the 24-bit tag keeps its PS1 size. ps1_arena_off aborts on a pointer
+ * outside the arena or at 16 MiB or more. */
 extern u8 g_arena[];
 u32 ps1_arena_off(const void *p);
 
@@ -42,13 +43,18 @@ u32 ps1_arena_off(const void *p);
  * in .psxprim (no initializer: the section is NOBITS). PC side only; a PS1 build defines such a buffer where the
  * game does. */
 /* PC_NOBITS_SECTION(name): the section attribute of an arena section with no file contents (ELF: @nobits; PE/COFF, the Windows build:
- * the "b" flag; docs/pc-windows.md). The trailing `#` comments out the flags gcc appends. */
+ * the "b" flag; docs/pc-windows.md; Mach-O: an S_ZEROFILL section in the __ARENA segment, src/pc/runtime/arena_macho.s). The trailing
+ * `#` comments out the flags gcc appends. */
 #ifdef _WIN32
-#define PC_NOBITS_SECTION(name) section(name ",\"bw\"#")
+#define PC_NOBITS_SECTION(name) section("." name ",\"bw\"#")
+#elif defined(__APPLE__)
+/* Mach-O holds the zero-fill arena in its own segment, after the standard __DATA segment (so .bss and common symbols stay before the
+ * guard page); the assembly provider puts __ps1ram before __psxprim. The section name argument is bare (no leading dot). */
+#define PC_NOBITS_SECTION(name) section("__ARENA,__" name ",zerofill")
 #else
-#define PC_NOBITS_SECTION(name) section(name ",\"aw\",@nobits#")
+#define PC_NOBITS_SECTION(name) section("." name ",\"aw\",@nobits#")
 #endif
-#define PRIM_BUF(name, size) u8 name[size] __attribute__((PC_NOBITS_SECTION(".psxprim"), aligned(4)))
+#define PRIM_BUF(name, size) u8 name[size] __attribute__((PC_NOBITS_SECTION("psxprim"), aligned(4)))
 
 #define PS1_P(T, v) ((T *)ps1_to_host((u32)(v)))
 /* PS1_P for an address the original follows even when it is 0 (a pool allocation it never checked): the PS1 then reads and writes low RAM (KUSEG 0), so the host maps 0 to the
