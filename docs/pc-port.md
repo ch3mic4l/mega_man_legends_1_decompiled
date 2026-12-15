@@ -25,6 +25,13 @@ make pc-san-test # make pc-san, then tools/pc/san_test.py: negative controls, ev
 make pc-check   # the separate host-compile + lint check of the game sources (docs/PLAN.md §2.7)
 ```
 
+On macOS (Darwin) `make mac` (or `make pc`, which detects `sys.platform`) runs the same generator in its Darwin branch:
+Apple `clang`/`clang++` (honouring `CC`/`CXX`), no `-m64`/`-fno-pie`/`-no-pie` or GCC-only `-fno-ipa-*`, `-Wl,-dead_strip`
+instead of `--gc-sections`, `-Wl,-S` instead of `--strip-debug`, no GNU `-T` linker scripts or archive groups, and no
+`pc_functest`, `pc_desktop_entry`/XDG desktop install or `functest_mjs.py --prepare-checkout`. `configure_pc.py --platform
+linux|darwin` overrides the detected host; Linux and Windows output is unchanged. The arena, symbol-file, overlay and closure
+Mach-O ports are follow-up issues (#3/#4); until then object/archive compilation works and the full `pc_game` link stays incomplete.
+
 None of `pc`, `pc-test`, `pc-san`, `pc-san-test` or the SDL3 build runs from `make`, `make check`, `make tools` or the default
 `tools/ci_local.sh` (`make tools` only downloads and unpacks the source tarball). **Reproducibility run:** `tools/ci_local.sh --pc`
 (opt-in; the default stays the matching build's proof) adds, in the fresh worktree after `make hygiene` and before the clean-tree

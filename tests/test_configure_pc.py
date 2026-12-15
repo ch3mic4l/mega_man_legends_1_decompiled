@@ -173,10 +173,10 @@ def fake_flags(rel):
     return ["-Iinclude", "-DVERSION_PC", f"-DUNIT_{Path(rel).stem}"]
 
 
-def generate(tmp_path, files=TREE, build="build/pc", sanitize=False, callmap=False):
+def generate(tmp_path, files=TREE, build="build/pc", sanitize=False, callmap=False, platform="linux"):
     out = io.StringIO()
     outputs = configure_pc.generate(make_tree(tmp_path, files), build, fake_flags, "build/us/main.elf", out, sanitize=sanitize,
-                                    callmap=callmap)
+                                    callmap=callmap, platform=platform)
     return out.getvalue(), outputs
 
 
@@ -1290,3 +1290,133 @@ def test_build_state_mid_write_failure_preserves_old_state(tmp_path, monkeypatch
         build_rev.write_state(path)
     assert path.read_text() == old
     assert not (tmp_path / "state.tmp").exists()
+
+
+# --- Darwin host branch (issue #2) -------------------------------------------------------------------------------------
+
+def darwin_text(tmp_path, **kw):
+    return unwrap(generate(tmp_path, platform="darwin", **kw)[0])
+
+
+def test_host_platform_detects_darwin(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "darwin")
+    assert configure_pc.host_platform() == "darwin"
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert configure_pc.host_platform() == "linux"
+
+
+def test_host_compilers_pick_clang_and_honor_cc_cxx_on_darwin(monkeypatch):
+    assert configure_pc.host_c_compiler(platform="linux", env={"CC": "other"}) == "gcc"
+    assert configure_pc.host_cxx_compiler(platform="linux", env={"CXX": "other"}) == "g++"
+    monkeypatch.setattr(configure_pc.shutil, "which", lambda name: "/usr/bin/clang" if name == "clang" else None)
+    assert configure_pc.host_c_compiler(platform="darwin", env={}) == "clang"
+    monkeypatch.setattr(configure_pc.shutil, "which", lambda name: "/usr/bin/cc" if name == "cc" else None)
+    assert configure_pc.host_c_compiler(platform="darwin", env={}) == "cc"
+    monkeypatch.setattr(configure_pc.shutil, "which", lambda name: "/usr/bin/clang++" if name == "clang++" else None)
+    assert configure_pc.host_cxx_compiler(platform="darwin", env={}) == "clang++"
+    assert configure_pc.host_c_compiler(platform="darwin", env={"CC": "/opt/tools/clang-21"}) == "/opt/tools/clang-21"
+    assert configure_pc.host_cxx_compiler(platform="darwin", env={"CXX": "  ", "CC": ""}) in ("clang++", "c++")
+
+
+def test_darwin_generation_uses_clang_and_macho_flags(tmp_path):
+    text = darwin_text(tmp_path)
+    e = edges(text)
+    fl = e["build/pc/obj/src/main/game.o"][2]["cflags"].split()
+    assert "-std=gnu17" in fl and "-O2" in fl and "-g" in fl and "-DVERSION_PC" in fl and "-fcommon" in fl
+    for flag in ("-m64", "-fno-pie", "-no-pie", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-icf"):
+        assert flag not in fl and flag not in text
+    assert e["build/pc/obj/src/pc/runtime/ps1ram.o"][2]["cflags"].split()[0] == "-std=gnu17"
+    assert e["build/pc/obj/src/pc/runtime/ps1ram.o"][2]["cflags"].split().count("-Werror") == 1
+    # every link rule uses Mach-O options or no linker script, never GNU ld's
+    for bad in ("--gc-sections", "--start-group", "--end-group", "--strip-debug", "-static-libstdc++",
+                "-static-libgcc", "-T src/pc/runtime/arena.ld", "objcopy", "--wrap="):
+        assert bad not in text, bad
+    assert "-Wl,-dead_strip" in text and "-Wl,-S" in text
+    assert "clang $cflags" in text and "clang++ $cxxflags" in text and "clang++ -Wl,-dead_strip" in text
+    # the archives are still built; no GNU linker script / symbol file is an input on Darwin
+    libs = [ln for ln in text.splitlines() if ln.startswith("build libs:")][0]
+    assert "libgame.a" in libs and "libpcrt.a" in libs and "syms.ld" not in libs
+    for name in ("build/pc/pc_game", "build/pc/pc_selftest", "build/pc/pc_gputest"):
+        assert "arena.ld" not in e[name][1] and "syms.ld" not in e[name][1], name
+    # launcher link uses clang++/system libc++ (no GNU static runtime)
+    launcher = text.split("rule launcher_link\n")[1].split("\nrule ", 1)[0]
+    assert "clang++" in launcher and "static-libstdc++" not in launcher and "static-libgcc" not in launcher
+
+
+def test_darwin_honors_cc_and_cxx_environment(tmp_path, monkeypatch):
+    monkeypatch.setenv("CC", "/opt/tools/clang-21")
+    monkeypatch.setenv("CXX", "/opt/tools/clang++-21")
+    text, _ = generate(tmp_path, platform="darwin")
+    assert "command = /opt/tools/clang-21 $cflags" in text
+    assert "command = /opt/tools/clang++-21 $cxxflags" in text
+
+
+def test_darwin_skips_linux_only_targets(tmp_path):
+    text, _ = generate(tmp_path, [*TREE, "src/pc/launcher/launcher.cpp"], platform="darwin")
+    text = unwrap(text)
+    e = edges(text)
+    assert "pc_desktop_entry" not in text and "/desktop/applications/" not in text
+    assert e["build/pc/pc_launcher_demo"][0] == "launcher_link"
+    assert "build/pc/desktop/applications/org.mml1.MegaManLegends.desktop" not in e
+    # pc_functest and its GNU-only weaken/wrap steps are omitted
+    assert "pc_functest" not in text and "functest/Model_table_entry.o" not in e and "linkfunctest" not in text
+    assert "build/pc/pc_functest" not in e and "weaken" not in text
+    pc = [ln for ln in text.splitlines() if ln.startswith("build pc:")][0]
+    assert "pc_game" in pc and "pc_selftest" in pc and "pc_functest" not in pc and "desktop" not in pc
+
+
+def test_darwin_sanitizer_tree_uses_darwin_flags_and_no_functest(tmp_path):
+    text = darwin_text(tmp_path, build="build/pc-san", sanitize=True)
+    e = edges(text)
+    fl = e["build/pc-san/obj/src/main/game.o"][2]["cflags"].split()
+    assert "-fsanitize=address,undefined" in fl
+    assert "-m64" not in fl and "-fno-pie" not in fl
+    assert "build/pc-san/pc_functest" not in e and "build/pc-san/pc_santest" in e
+    assert "-Wl,-dead_strip" in text and "--gc-sections" not in text
+
+
+def test_darwin_platform_option_and_report_root(tmp_path, monkeypatch, capsys):
+    root = make_tree(tmp_path)
+    (root / "build" / "us").mkdir(parents=True)
+    (root / "build" / "us" / "main.elf").write_text("")
+    monkeypatch.setattr(configure_pc, "ROOT", root)
+    monkeypatch.setattr(configure_pc.pc_check, "gcc_flags", lambda r, rel: fake_flags(rel))
+    assert configure_pc.main(["--platform", "darwin", "--repo-root", "/home/x/tree"]) == 0
+    text = (root / "build" / "pc" / "build.ninja").read_text()
+    assert "clang $cflags" in text and "--gc-sections" not in text
+    assert '-DPC_REPO_ROOT="/home/x/tree"' in text
+    assert configure_pc.main(["--platform", "linux", "--build-dir", "build/pc-linux"]) == 0
+    linux = (root / "build" / "pc-linux" / "build.ninja").read_text()
+    assert "gcc $cflags" in linux and "-m64 -no-pie" in linux and "-Wl,--gc-sections" in linux
+
+
+@pytest.mark.skipif(shutil.which("ninja") is None, reason="needs ninja")
+def test_darwin_ninja_accepts_the_file_and_plans_the_archives(tmp_path):
+    text, _ = generate(tmp_path, platform="darwin")
+    marker = tmp_path / "bin" / ".sdl3-src.sha256"
+    marker.parent.mkdir(parents=True)
+    marker.write_text("x\n")
+    (tmp_path / "build" / "us").mkdir(parents=True)
+    (tmp_path / "build" / "us" / "main.elf").write_text("")
+    (tmp_path / "src" / "pc" / "runtime" / "arena.ld").write_text("")
+    (tmp_path / "tools" / "pc").mkdir(parents=True)
+    (tmp_path / "build" / "us" / "ovl").mkdir()
+    for f in ("st05.elf", "st05.bin"):
+        (tmp_path / "build" / "us" / "ovl" / f).write_text("")
+    for f in ("gen_syms.py", "build_sdl3.py", "build_libchdr.py", "closure.py", "redux_fncov.py", "ovl_link.py", "build_rev.py"):
+        (tmp_path / "tools" / "pc" / f).write_text("")
+    (tmp_path / "tools" / "progress.py").write_text("")
+    (tmp_path / "tools" / "ovl_symbols.py").write_text("")
+    (tmp_path / "config").mkdir(exist_ok=True)
+    (tmp_path / "config" / "link_aliases.us.txt").write_text("")
+    (tmp_path / "objdiff.json").write_text("{}")
+    bd = tmp_path / "build" / "pc"
+    bd.mkdir(parents=True)
+    (bd / "build.ninja").write_text(text.replace("  pool = console\n", ""))
+    r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja", "pc"], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr + r.stdout
+    assert "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout
+    assert "pc_functest" not in r.stdout and "DESKTOP" not in r.stdout
+    r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja", "libs"], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr + r.stdout
+    assert "AR build/pc/libgame.a" in r.stdout and "AR build/pc/libpcrt.a" in r.stdout and "syms.ld" not in r.stdout

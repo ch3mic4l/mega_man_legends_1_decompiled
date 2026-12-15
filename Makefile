@@ -15,6 +15,8 @@ SHIFT_DIR ?= build/$(VERSION)-shift
 SHIFT_DEFAULT_SEED := 1
 # non-matching build (docs/shift.md, "Non-matching build"): its own tree; SEED / PADS are optional and add pads on top
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
+# host OS: Darwin selects the macOS PC build path (clang, Mach-O flags, no Linux-only functest/desktop steps)
+HOST_OS := $(shell uname -s)
 
 .DEFAULT_GOAL := all
 
@@ -24,7 +26,7 @@ ifneq ($(shell $(PYTHON) tools/farm_gate.py >/dev/null; echo $$?),0)
 $(error farm target refused (MML_FARM=1 is required))
 endif
 endif
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools tools-census extract verify hygiene mergetests-range redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools tools-census extract verify hygiene mergetests-range redux smoke release-check pc-check pc mac pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -69,6 +71,8 @@ help:
 	@echo "make pc        the native PC build in build/pc/ (needs make and make tools first): configure_pc.py writes build/pc/build.ninja, then ninja"
 	@echo "               under nice -j$(PC_JOBS) builds SDL3 (static, first time only; minutes), the PC objects and archives, the data-symbol"
 	@echo "               linker input and the test programs build/pc/pc_selftest, build/pc/pc_gputest, build/pc/pc_gpusoft, build/pc/pc_gtetest, build/pc/pc_cdtest, build/pc/pc_xatest and build/pc/pc_xaplay, and the game program build/pc/pc_game (links the closure: stubs for the asm functions); not part of make, make check, make tools or ci_local.sh"
+	@echo "make mac       the macOS (Darwin) PC build: configure_pc.py selects Apple clang/clang++ and Mach-O flags, then ninja (no Linux-only"
+	@echo "               functest_mjs.py --prepare-checkout, pc_functest or XDG desktop entry; Linux/Windows output is unchanged)"
 	@echo "make dist-windows   the Windows release zip (DIST_VERSION=... overrides)"
 	@echo "make dist-linux     the Linux release archive build/dist/mml-pc-<version>-linux-x86_64.tar.gz (DIST_VERSION=... overrides)"
 	@echo "make release-check replay documented release milestones headless (RELEASE_ARGS='--farm' for one farm job)"
@@ -79,7 +83,7 @@ help:
 	@echo "               needs make, make tools and make extract first; not part of make, make check or ci_local.sh"
 	@echo "make pc-frame     pc_game --dump-at moments compared with Redux's display area at the same game moment (tools/pc/redux_frame.py, needs make redux)"
 	@echo "make pc-launcher-demo  build the SDL3/ImGui launcher demo; make pc-launcher-test runs its headless smoke test"
-	@echo "make install-desktop   install the launcher's desktop entry and icon in ~/.local/share (make uninstall-desktop removes them)"
+	@echo "make install-desktop   install the launcher's desktop entry and icon in ~/.local/share (Linux only; make uninstall-desktop removes them)"
 	@echo "make pc-ramhash  pc_game --ramhash build/pc/ramhash/pc.json compared with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py, needs make redux)"
 	@echo "               over the checkpoints both reached (tools/pc/ramhash_run.py); not part of make, make check or ci_local.sh"
 	@echo "make pc-test-farm / pc-san-test-farm / pc-test-quick-farm: RETIRED; use *-mjs for committed HEAD or local targets"
@@ -311,8 +315,20 @@ else
 override PC_JOBS := $(PC_JOBS_MAX)
 endif
 export PC_JOBS
+# The MJS checkout preparation is Linux-only; on Darwin `make pc` and `make mac` only configure (Darwin branch) and build.
+ifeq ($(HOST_OS),Darwin)
+PC_PREPARE =
+else
+PC_PREPARE = $(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+endif
 pc:
-	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+ifneq ($(strip $(PC_PREPARE)),)
+	$(PC_PREPARE)
+endif
+	$(PYTHON) tools/pc/configure_pc.py
+	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
+
+mac:
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
 
@@ -330,11 +346,16 @@ win-run: win
 # The desktop entry and icons (GNOME's dock name and icon for the launcher) into the user's own
 # ~/.local/share (XDG_DATA_HOME): the user runs it once; the build itself installs nothing.
 .PHONY: install-desktop uninstall-desktop
+ifeq ($(HOST_OS),Darwin)
+install-desktop uninstall-desktop:
+	@echo "install-desktop: Linux-only (macOS has no XDG desktop entry)" >&2; exit 2
+else
 install-desktop: pc
 	$(PYTHON) tools/pc/install_desktop.py
 
 uninstall-desktop:
 	$(PYTHON) tools/pc/install_desktop.py --uninstall
+endif
 
 .PHONY: pc-launcher-demo pc-launcher-test
 pc-launcher-demo:

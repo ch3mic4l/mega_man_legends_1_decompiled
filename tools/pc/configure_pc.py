@@ -5,7 +5,7 @@
     ninja -f build/pc/build.ninja -j16         # or `make pc`; `libs` builds the archives without SDL3
 
 An own generator, apart from configure.py: the PC build shares no object, flag or file list with the matching build.
-Host `gcc -m64` compiles
+On Linux host `gcc -m64` compiles
 
   * every PC-built game source (`src/**/*.c` except LOGO's and `src/pc/`, the files `make pc-check` checks) with the
     preprocessor flags of its unit (`config/compilers.yaml`, as tools/pc/pc_check.py reads them) and the PC flags
@@ -66,12 +66,20 @@ by tools/pc/build_sdl3.py into `<build>/sdl3/install`, from the source `make too
 from `build/us/`; the matching build is not touched. It needs a built matching tree (`make`): the unit settings come
 from splat's output and `syms.ld` from `build/us/main.elf`.
 
+On macOS (Darwin) the same generator selects Apple clang/clang++ (`CC`/`CXX` override), drops the Linux-only
+flags (no `-m64`, `-fno-pie`, `-no-pie` or GCC-only `-fno-ipa-*`), and uses Mach-O linker options (`-dead_strip`,
+`-S`) without GNU `-T` linker scripts or archive groups. The arena/symbol/overlay/closure ports and `pc_functest`
+are Linux-only for now: those edges are omitted from the Darwin programs (issues #3/#4). `pc_desktop_entry` and the
+Linux desktop install are skipped on Darwin too.
+
 Exit 0; 2 for a setup error (no built tree, no sources).
 """
 import argparse
 import io
+import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -146,6 +154,8 @@ JOBS = jobs.PC_JOBS
 # the PC build of the shared C (docs/PLAN.md 2.7, item 1). -std=gnu17: gcc 13's default, pinned because gcc 15 defaults to C23 (`f()` = no parameters, no old-style definitions). -fcommon: the PS1 compilers' tentative-definition model.
 PC_FLAGS = ["-m64", "-std=gnu17", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing",
             "-fwrapv", "-fno-pie", "-fcommon", "-fdata-sections", "-ffunction-sections"]
+# Darwin: no ELF -m64 / -fno-pie / -no-pie or GCC-only IPA flags; the host is Apple clang (arm64 or x86-64).
+DARWIN_PC_FLAGS = [f for f in PC_FLAGS if f not in ("-m64", "-fno-pie", "-no-pie") and not f.startswith("-fno-ipa-")]
 # -fno-inline for the functest-only copy of a translation unit that defines a function the tests replace: the function stays a call to its
 # symbol, so the test double (Debug_text_format_number in Debug_text_append's test) sees every call, also those inside the defining translation unit (gcc at
 # -O2 inlines a global function into a caller of the same file, which no test double can reach). The game's own objects (libgame.a,
@@ -159,6 +169,7 @@ PC_FLAGS = ["-m64", "-std=gnu17", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING",
 # caller's `(s16)` cast of the result, so the double's 0x10000 counted as a landing (2026-11-01, Ubuntu 26.04).
 DOUBLE_NOINLINE = ["-fno-inline", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-sra", "-fno-ipa-icf",
                    "-fno-ipa-pure-const", "-fno-ipa-modref", "-fno-ipa-vrp"]
+DARWIN_DOUBLE_NOINLINE = [f for f in DOUBLE_NOINLINE if not f.startswith("-fno-ipa-")]
 # (source, symbol): a game function the functional tests replace by a double of their own (a strong definition in src/pc/functest/): pc_functest
 # links a second compilation of that source, with the symbol weakened, instead of the one in libgame.a
 # An optional third item is the name the unweakened original stays reachable under (`__real_<symbol>`, an objcopy alias of its function section), for a
@@ -652,6 +663,7 @@ GAME_WARN = ["-Wall", "-Wno-unused-variable", "-Wno-unused-but-set-variable", "-
              "-Werror=int-to-pointer-cast", "-Werror=pointer-to-int-cast"]
 OWN_WARN = ["-Wall", "-Wextra", "-Werror"]
 LINK_FLAGS = ["-m64", "-no-pie"]
+DARWIN_LINK_FLAGS = []
 # the sanitizer tree (`--sanitize`, build/pc-san): ASan + UBSan on every PC-built object and in every link. UBSan failures abort
 # (no recover), so a finding fails the run; the frame pointer keeps the traces readable.
 SAN_CHECKS = "address,undefined"
@@ -665,6 +677,7 @@ SAN_BUILD_DIR = "build/pc-san"
 CALLMAP_BUILD_DIR = "build/pc-callmap"
 CALLMAP_DIR = "src/pc/callmap/"
 CALLMAP_FLAGS = ["-finstrument-functions", "-fno-inline", "-fno-optimize-sibling-calls", "-fno-ipa-icf"]
+DARWIN_CALLMAP_FLAGS = [f for f in CALLMAP_FLAGS if not f.startswith("-fno-ipa-")]
 SAN_SDL_DIR = "build/pc/sdl3"      # SDL3 is not instrumented and not rebuilt: the san tree links the normal tree's install
 
 
@@ -683,6 +696,61 @@ def game_cpp_command(cpp_flags):
 
 class SetupError(Exception):
     """Environment or usage error (exit status 2)."""
+
+
+def host_platform():
+    """`darwin` on macOS, else `linux` (the default path keeps the GNU/Linux build unchanged)."""
+    return "darwin" if sys.platform == "darwin" else "linux"
+
+
+def normalize_platform(platform=None):
+    """`linux` or `darwin` from an explicit option/argument, or the host's own platform when None."""
+    if platform is None:
+        return host_platform()
+    p = str(platform).strip().lower()
+    if p in ("darwin", "macos", "mac", "osx"):
+        return "darwin"
+    if p == "linux":
+        return "linux"
+    raise SetupError(f"unsupported platform {platform!r} (expected linux or darwin)")
+
+
+def host_c_compiler(platform=None, env=None):
+    """The C compiler: `gcc` on Linux; on Darwin $CC when set, else Apple's clang, else cc."""
+    platform = normalize_platform(platform)
+    if platform != "darwin":
+        return "gcc"
+    env = os.environ if env is None else env
+    cc = (env.get("CC") or "").strip()
+    if cc:
+        return cc
+    for candidate in ("clang", "cc"):
+        if shutil.which(candidate):
+            return candidate
+    return "cc"
+
+
+def host_cxx_compiler(platform=None, env=None):
+    """The C++ compiler: `g++` on Linux; on Darwin $CXX when set, else Apple's clang++, else c++."""
+    platform = normalize_platform(platform)
+    if platform != "darwin":
+        return "g++"
+    env = os.environ if env is None else env
+    cxx = (env.get("CXX") or "").strip()
+    if cxx:
+        return cxx
+    for candidate in ("clang++", "c++"):
+        if shutil.which(candidate):
+            return candidate
+    return "c++"
+
+
+host_cpp_compiler = host_cxx_compiler
+
+
+def _join(*parts):
+    """Join the non-empty command pieces with one space (platform branches leave pieces empty)."""
+    return " ".join(p for p in parts if p)
 
 
 def check_pc_submodules(root, callmap):
@@ -862,20 +930,35 @@ def data_elfs(root, elf="build/us/main.elf", game=None):
 
 def repo_root_define(root):
     """The `-DPC_REPO_ROOT="<absolute root>"` flag as one shell word that survives ninja (`$` doubled) and the C string literal."""
-    path = str(Path(root).resolve()).replace("\\", "\\\\").replace('"', '\\"')
+    p = Path(root)
+    # An explicit absolute root that does not exist (e.g. a farm path on another host) keeps its spelling: resolving it
+    # would follow macOS's /home -> /System/Volumes/Data symlink and change the root the farm host expects.
+    path = str(p.resolve() if not p.is_absolute() or p.exists() else Path(os.path.normpath(str(p))))
+    path = path.replace("\\", "\\\\").replace('"', '\\"')
     return shlex.quote('-DPC_REPO_ROOT="%s"' % path).replace("$", "$$")
 
 
-def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None, callmap=False):
+def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None, callmap=False, platform=None):
     """Write the ninja file for the tree `root` into the text stream `out`. `build_dir`: repo-relative (posix);
     `flags_of(rel)`: the unit's preprocessor flags (VERSION_PC form) of a game source; `elf`: the matching build's main
     ELF (repo-relative); `repo_root`: the root baked into PC_REPO_ROOT (default `root`: a tree built elsewhere, such as
-    the farm's, names the tree its programs will run in). Returns the list of every edge's output, for tests."""
+    the farm's, names the tree its programs will run in); `platform`: `linux` or `darwin` (default: this host, via
+    sys.platform). Returns the list of every edge's output, for tests."""
     b = build_dir.rstrip("/")
+    platform = normalize_platform(platform)
+    darwin = platform == "darwin"
+    cc = host_c_compiler(platform)
+    cxx = host_cxx_compiler(platform)
     ovl_dir = (Path(elf).parent / "ovl").as_posix()       # the matching build's overlay ELFs and payloads
     sdl = SAN_SDL_DIR if sanitize or callmap else f"{b}/sdl3"     # the call-map tree shares the normal install too
-    pc_flags = PC_FLAGS + SAN_FLAGS if sanitize else PC_FLAGS
-    link_flags = LINK_FLAGS + SAN_LINK_FLAGS if sanitize else LINK_FLAGS
+    pc_flags = (DARWIN_PC_FLAGS if darwin else PC_FLAGS) + (SAN_FLAGS if sanitize else [])
+    link_flags = (DARWIN_LINK_FLAGS if darwin else LINK_FLAGS) + (SAN_LINK_FLAGS if sanitize else [])
+    gc_flag = "-Wl,-dead_strip" if darwin else "-Wl,--gc-sections"
+    strip_debug_flag = "-Wl,-S" if darwin else "-Wl,--strip-debug"
+    # GNU ld linker scripts and archive groups do not exist on Mach-O: arena/syms/overlay/closure ports are issues #3/#4.
+    syms_arg = "" if darwin else "$syms"
+    arena_arg = "" if darwin else f"-T {ARENA_LD}"
+    libs_group = "$libs" if darwin else "-Wl,--start-group $libs -Wl,--end-group"
     sdl_install = f"{sdl}/install"
     sdl_stamp = [f"{sdl_install}/lib/libSDL3.a", f"{sdl_install}/include/SDL3/SDL.h",
                  f"{sdl_install}/lib/pkgconfig/sdl3.pc"]
@@ -898,9 +981,9 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     n.rule("chdr", command=f"{PYTHON} tools/pc/build_libchdr.py --build {chdr_dir} "
            f"{'--sanitize ' if sanitize else ''}-j $${{PC_JOBS:-{JOBS}}}",
            description="LIBCHDR (static, bundled codecs)", restat=True)
-    n.rule("cc", command="gcc $cflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
+    n.rule("cc", command=f"{cc} $cflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
            description="CC $in")
-    n.rule("cxx", command="g++ $cxxflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
+    n.rule("cxx", command=f"{cxx} $cxxflags -MMD -MF $out.d -c $in -o $out", depfile="$out.d", deps="gcc",
            description="CXX $in")
     n.rule("ar", command="rm -f $out && ar rcs $out $in", description="AR $out")
     # an overlay: ld -r of its objects, every symbol it defines (and every reference to a function of its own ELF) prefixed <id>__
@@ -912,54 +995,64 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
            description=f"SDL3 (static, nice 19, at most {JOBS} jobs; `make PC_JOBS=N` lowers it)", pool="console")
     # the SDL3 libraries' flags come from the install's own pkg-config file, at link time (it does not exist before)
     sdl_pc = f"PKG_CONFIG_PATH={sdl_install}/lib/pkgconfig pkg-config --static --libs sdl3"
-    n.rule("link", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr $syms -T {ARENA_LD} $$({sdl_pc}) -lm",
+    n.rule("link", command=_join(cc, " ".join(link_flags), "-o $out $objs $libs $chdr", syms_arg, arena_arg,
+                                 f"$$({sdl_pc}) -lm"),
            description="LINK $out")
     # a test program without SDL3 (and without game code): the runtime archive and the arena script
-    n.rule("linkrt", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr -T {ARENA_LD} -lm",
+    n.rule("linkrt", command=_join(cc, " ".join(link_flags), "-o $out $objs $libs $chdr", arena_arg, "-lm"),
            description="LINK $out")
     # a test program that never touches ps1ram (the card core works on host buffers): the archive alone, no arena script (its ASSERTs need
     # `ps1ram`, which an archive member is only pulled in for by a reference)
-    n.rule("linkplain", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr -lm", description="LINK $out")
+    n.rule("linkplain", command=_join(cc, " ".join(link_flags), "-o $out $objs $libs $chdr -lm"), description="LINK $out")
     # the same, with the generated data symbols (a program that reads main's data through them) and still no SDL3
-    n.rule("linksyms", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr $syms -T {ARENA_LD} -lm",
+    n.rule("linksyms", command=_join(cc, " ".join(link_flags), "-o $out $objs $libs $chdr", syms_arg, arena_arg, "-lm"),
            description="LINK $out")
     # the thread test: the runtime archive, the game archive and the data symbols, with the unreferenced sections dropped: the objects are
     # built with -ffunction-sections, so only the game functions the test names (and what they call) are linked, not the whole game
-    n.rule("linkgame", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs $libs $chdr $syms -T {ARENA_LD} -lm",
+    n.rule("linkgame", command=_join(cc, " ".join(link_flags), gc_flag, "-o $out $objs $libs $chdr", syms_arg, arena_arg, "-lm"),
            description="LINK $out")
     # the game program: the archives in one group (the closure's stubs and R4 table in libpcstubs.a come last: no result may depend on
     # the order, the stub list leaves out everything a C object defines), the unreferenced sections dropped as in the thread test, and
     # the static SDL3 (the window and the pad input, src/pc/sdl/: only `pc_game --window` starts its video)
-    n.rule("linkpcgame", command=f"$driver {' '.join(link_flags)} -Wl,--gc-sections -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
-                                 f"$syms -T {ARENA_LD} $$({sdl_pc}) -lm", description="LINK $out")
-    n.rule("linkpcgame_release", command=f"$driver {' '.join(link_flags)} -Wl,--gc-sections -Wl,--strip-debug -o $out $objs -Wl,--start-group "
-                                         f"$libs -Wl,--end-group $chdr $syms -T {ARENA_LD} $$({sdl_pc}) -lm", description="LINK $out")
+    n.rule("linkpcgame", command=_join("$driver", " ".join(link_flags), gc_flag, "-o $out $objs", libs_group, "$chdr",
+                                       syms_arg, arena_arg, f"$$({sdl_pc}) -lm"), description="LINK $out")
+    n.rule("linkpcgame_release", command=_join("$driver", " ".join(link_flags), gc_flag, strip_debug_flag, "-o $out $objs",
+                                               libs_group, "$chdr", syms_arg, arena_arg, f"$$({sdl_pc}) -lm"),
+           description="LINK $out")
     # the FUNCTIONAL equivalence test: the game link without SDL3 (no window, no pad input)
     # Debug_text_format_number (the number formatter) is replaced by Debug_text_append's test double, src/pc/functest/Debug_text_append.c: the formatter is defined in the
     # same object as its caller, which `ld --wrap` does not reach, so a functest-only compilation of that source (-fno-inline) goes into the test
     # link with the symbol weakened (objcopy) and the test file's strong definition wins; the game's own object is the normal one
-    n.rule("weaken", command="objcopy --weaken-symbol=$sym $alias $in $out", description="WEAKEN $sym in $in")
+    if not darwin:
+        n.rule("weaken", command="objcopy --weaken-symbol=$sym $alias $in $out", description="WEAKEN $sym in $in")
     # HEAD alone need not change any object. Check provenance on every Ninja run;
     # restat keeps the existing binary/stamp when the build state is unchanged.
     n.rule("buildstate", command=f"{PYTHON} tools/pc/build_rev.py --state $out", description="REV $out", restat=True)
     # --wrap=func_80049C54, Actor_probe_player_direction, Stage_pickup_drop_row (Math_steer_direction is a FUNCTEST_DOUBLES entry since m7-userpath18) the nine callees of st05's `Stg_entry_setup` (was `func_801008F4`) (st05_Stg_entry_setup_dbl.c), the three of st00's Stg_actor_back_off_and_fire not in FUNCTEST_GEN_WRAPS (func_8002FEA4, func_8001A050 and, through the real Stg_actor_spawn_shot (was func_80104078), func_80031518; func_8004B414 and func_80048E6C are in both, one wrapper with its own hook and the generic one; st00_Stg_actor_back_off_and_fire.c) and FUNCTEST_GEN_WRAPS (the callees of st05's Stg_step_title_continue, St05_step_phase_object_frame and St05_init_kind0_stage_object, st05_Stg_step_title_continue.c, st05_St05_step_phase_object_frame.c, st05_St05_init_kind0_stage_object.c): hooks for a test that replaces a callee (src/pc/functest/wraps.c): without a hook the wrapper calls the
     # real function, so every other test sees the callee as before
-    n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FIXED_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_GEN_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_HIT_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FX_WRAPS)} -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
-                                   f"$syms -T {ARENA_LD} " + ("-T src/pc/functest/san_large.ld " if sanitize else "") + "-lm"
-                                   # the build revision beside the binary (m7-farmid1fix: functest_farm.py's verdict names it only for this binary's hash)
-                                   f" && {PYTHON} tools/pc/build_rev.py --write $out", description="LINK $out")
+    if not darwin:       # pc_functest is Linux-only (like Windows): GNU ld --wrap/objcopy, docs/pc-windows.md dependency 22
+        n.rule("linkfunctest", command=f"gcc {' '.join(link_flags)} -Wl,--gc-sections {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FIXED_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_GEN_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_HIT_WRAPS)} {' '.join('-Wl,--wrap=' + w for w in FUNCTEST_FX_WRAPS)} -o $out $objs -Wl,--start-group $libs -Wl,--end-group $chdr "
+                                       f"$syms -T {ARENA_LD} " + ("-T src/pc/functest/san_large.ld " if sanitize else "") + "-lm"
+                                       # the build revision beside the binary (m7-farmid1fix: functest_farm.py's verdict names it only for this binary's hash)
+                                       f" && {PYTHON} tools/pc/build_rev.py --write $out", description="LINK $out")
     # the closure (tools/pc/closure.py): the stubs for what libgame.a needs and no C object defines, the R4 table, a JSON. It reads the
     # archives and rewrites a file only when its content changed (restat), so an unrelated commit does not relink the game
     n.rule("closure", command=f"{PYTHON} tools/pc/closure.py --build-dir {b} --elf {elf} --ovl-elf-dir {ovl_dir} --out {b}/closure",
            description="CLOSURE", restat=True)
     # the XA player: the runtime archive, the arena script and the static SDL3, no game code and no data symbols
-    n.rule("linksdl", command=f"gcc {' '.join(link_flags)} -o $out $objs $libs $chdr -T {ARENA_LD} $$({sdl_pc}) -lm",
+    n.rule("linksdl", command=_join(cc, " ".join(link_flags), "-o $out $objs $libs $chdr", arena_arg, f"$$({sdl_pc}) -lm"),
            description="LINK $out")
-    n.rule("launcher_link", command=f"g++ {' '.join(link_flags)} -static-libstdc++ -static-libgcc "
-           f"-Wl,--gc-sections -o $out $in -Wl,--start-group $libs -Wl,--end-group $chdr "
-           f"$$({sdl_pc}) -lm", description="LINK $out")
+    if darwin:
+        # system libc++/clang++: no static-libstdc++/static-libgcc (Linux-only), no archive groups on Mach-O
+        n.rule("launcher_link", command=_join(cxx, " ".join(link_flags), gc_flag, "-o $out $in", "$libs", "$chdr",
+                                              f"$$({sdl_pc}) -lm"), description="LINK $out")
+    else:
+        n.rule("launcher_link", command=f"g++ {' '.join(link_flags)} -static-libstdc++ -static-libgcc "
+               f"-Wl,--gc-sections -o $out $in -Wl,--start-group $libs -Wl,--end-group $chdr "
+               f"$$({sdl_pc}) -lm", description="LINK $out")
     n.rule("copy_notice", command="cp $in $out", description="NOTICE $out")
-    n.rule("desktop_entry", command="$in $dir $exec", description="DESKTOP $dir")
+    if not darwin:
+        n.rule("desktop_entry", command="$in $dir $exec", description="DESKTOP $dir")
     # a committed file's bytes as a generated C array under build/ (the launcher banner, docs/images/banner.jpg)
     n.rule("embed", command=f"{PYTHON} tools/pc/embed_file.py $in $out $symbol", description="EMBED $out")
     n.newline()
@@ -994,7 +1087,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     problems = check_wrap_reach(root, game)
     if problems:
         raise SetupError("the functest link wraps a function that is C and called where --wrap cannot reach it:\n  " + "\n  ".join(problems))
-    game_objs = objects(main_game, lambda rel: game_cflags(flags_of(rel), pc_flags) + (CALLMAP_FLAGS if callmap else []))
+    callmap_flags = DARWIN_CALLMAP_FLAGS if darwin else CALLMAP_FLAGS
+    game_objs = objects(main_game, lambda rel: game_cflags(flags_of(rel), pc_flags) + (callmap_flags if callmap else []))
     # the overlays: the same flags, one linked object per overlay with its symbols prefixed (the 2,947 names the windows share cannot
     # clash), all in libpcovl.a; the closure's tables and stubs name them by the prefixed symbols
     ovl_objs = []
@@ -1050,7 +1144,8 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     # (st19_Stg_near_actor_init: expected[16] = flags[d], then RAM copy,
     # then expected[16] |= 2). Keep fixture setup intact; game objects and
     # their functest-only doubles retain their ordinary optimization flags.
-    fnt_objs = objects(functest, lambda rel: rt_flags + ["-mcmodel=medium", "-fno-dse"])
+    # pc_functest (and its fixture-only GCC flags) is Linux-only, like the Windows build's (docs/pc-windows.md, dependency 22)
+    fnt_objs = objects(functest, lambda rel: rt_flags + ["-mcmodel=medium", "-fno-dse"]) if not darwin else []
     crt_objs = objects(cardtest, lambda rel: rt_flags + [root_define])     # the host-side part works in build/pc/cardtest-work
     vdt_objs = objects(videotest, lambda rel: rt_flags + [root_define, f"-I{sdl_install}/include"], order_only=sdl_stamp[1])
     n.newline()
@@ -1066,7 +1161,11 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     syms = edge(f"{b}/syms.ld", "gensyms", game_objs + rt_objs, implicit=[elf, "tools/pc/gen_syms.py", "tools/ovl_symbols.py", LINK_ALIASES, *ovl_elfs],
                 variables={"ovl_elfs": " ".join(f"--overlay-elf {e}" for e in ovl_elfs)})
     n.newline()
-    n.build("libs", "phony", [libgame, libpcrt, syms])
+    # On Darwin the symbol-script port is issue #3: `libs` only builds the archives (no ELF reader / GNU -T needed)
+    n.build("libs", "phony", [libgame, libpcrt, *([] if darwin else [syms])])
+    link_syms_arena = [] if darwin else [syms, ARENA_LD]
+    arena_dep = [] if darwin else [ARENA_LD]
+    link_syms_var = {} if darwin else {"syms": syms}
     # the closure: three generated files, the stubs and the table compiled into libpcstubs.a (a sibling call keeps the stub out of the
     # abort's backtrace; -fno-builtin: a stub may carry a library function's name)
     closure_dir = f"{b}/closure"
@@ -1085,57 +1184,61 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
     if selftest:
         st_libs = [libpcsdl, libpcrt, libgame] if libpcsdl else [libpcrt, libgame]    # libpcsdl: the sound output (src/pc/sdl/audio.c)
         progs.append(edge(f"{b}/{SELFTEST_NAME}", "link", st_objs,
-                          implicit=[*st_libs, syms, ARENA_LD, *sdl_stamp],
-                          variables={"objs": " ".join(st_objs), "libs": " ".join(st_libs), "syms": syms}))
+                          implicit=[*st_libs, *link_syms_arena, *sdl_stamp],
+                          variables={"objs": " ".join(st_objs), "libs": " ".join(st_libs), **link_syms_var}))
     if gputest:
-        progs.append(edge(f"{b}/{GPUTEST_NAME}", "linkrt", gt_objs, implicit=[libpcrt, ARENA_LD],
+        progs.append(edge(f"{b}/{GPUTEST_NAME}", "linkrt", gt_objs, implicit=[libpcrt, *arena_dep],
                           variables={"objs": " ".join(gt_objs), "libs": libpcrt}))
     if gpusoft:
-        progs.append(edge(f"{b}/{GPUSOFT_NAME}", "linkrt", gs_objs, implicit=[libpcrt, ARENA_LD],
+        progs.append(edge(f"{b}/{GPUSOFT_NAME}", "linkrt", gs_objs, implicit=[libpcrt, *arena_dep],
                           variables={"objs": " ".join(gs_objs), "libs": libpcrt}))
     if gtetest:
-        progs.append(edge(f"{b}/{GTETEST_NAME}", "linkrt", gte_objs, implicit=[libpcrt, ARENA_LD],
+        progs.append(edge(f"{b}/{GTETEST_NAME}", "linkrt", gte_objs, implicit=[libpcrt, *arena_dep],
                           variables={"objs": " ".join(gte_objs), "libs": libpcrt}))
     if cdtest:
-        progs.append(edge(f"{b}/{CDTEST_NAME}", "linkrt", cdt_objs, implicit=[libpcrt, ARENA_LD],
+        progs.append(edge(f"{b}/{CDTEST_NAME}", "linkrt", cdt_objs, implicit=[libpcrt, *arena_dep],
                           variables={"objs": " ".join(cdt_objs), "libs": libpcrt}))
     if cdcheck:    # not in `pc`: `make pc-cd` builds it
-        extra.append(edge(f"{b}/{CDCHECK_NAME}", "linksyms", cdc_objs, implicit=[libpcrt, syms, ARENA_LD],
-             variables={"objs": " ".join(cdc_objs), "libs": libpcrt, "syms": syms}))
+        extra.append(edge(f"{b}/{CDCHECK_NAME}", "linksyms", cdc_objs, implicit=[libpcrt, *link_syms_arena],
+             variables={"objs": " ".join(cdc_objs), "libs": libpcrt, **link_syms_var}))
     if xatest:
-        progs.append(edge(f"{b}/{XATEST_NAME}", "linkrt", xat_objs, implicit=[libpcrt, ARENA_LD],
+        progs.append(edge(f"{b}/{XATEST_NAME}", "linkrt", xat_objs, implicit=[libpcrt, *arena_dep],
                           variables={"objs": " ".join(xat_objs), "libs": libpcrt}))
     if xaplay:
-        progs.append(edge(f"{b}/{XAPLAY_NAME}", "linksdl", xap_objs, implicit=[libpcrt, ARENA_LD, *sdl_stamp],
+        progs.append(edge(f"{b}/{XAPLAY_NAME}", "linksdl", xap_objs, implicit=[libpcrt, *arena_dep, *sdl_stamp],
                           variables={"objs": " ".join(xap_objs), "libs": libpcrt}))
     if padtest:
-        progs.append(edge(f"{b}/{PADTEST_NAME}", "linkrt", pdt_objs, implicit=[libpcrt, ARENA_LD],
+        progs.append(edge(f"{b}/{PADTEST_NAME}", "linkrt", pdt_objs, implicit=[libpcrt, *arena_dep],
                           variables={"objs": " ".join(pdt_objs), "libs": libpcrt}))
     if padinput and libpcsdl:
-        progs.append(edge(f"{b}/{PADINPUT_NAME}", "linksdl", pdi_objs, implicit=[libpcsdl, libpcrt, ARENA_LD, *sdl_stamp],
+        progs.append(edge(f"{b}/{PADINPUT_NAME}", "linksdl", pdi_objs, implicit=[libpcsdl, libpcrt, *arena_dep, *sdl_stamp],
                           variables={"objs": " ".join(pdi_objs), "libs": f"{libpcsdl} {libpcrt}"}))
     if datatest:
-        progs.append(edge(f"{b}/{DATATEST_NAME}", "linkrt", dtt_objs, implicit=[libpcrt, ARENA_LD],
+        progs.append(edge(f"{b}/{DATATEST_NAME}", "linkrt", dtt_objs, implicit=[libpcrt, *arena_dep],
                           variables={"objs": " ".join(dtt_objs), "libs": libpcrt}))
     if threadtest:
-        progs.append(edge(f"{b}/{THREADTEST_NAME}", "linkgame", tht_objs, implicit=[libpcrt, libgame, syms, ARENA_LD],
-                          variables={"objs": " ".join(tht_objs), "libs": f"{libpcrt} {libgame}", "syms": syms}))
+        progs.append(edge(f"{b}/{THREADTEST_NAME}", "linkgame", tht_objs, implicit=[libpcrt, libgame, *link_syms_arena],
+                          variables={"objs": " ".join(tht_objs), "libs": f"{libpcrt} {libgame}", **link_syms_var}))
     if libgtetest:
-        progs.append(edge(f"{b}/{LIBGTETEST_NAME}", "linksyms", lgt_objs, implicit=[libpcrt, syms, ARENA_LD],
-                          variables={"objs": " ".join(lgt_objs), "libs": libpcrt, "syms": syms}))
+        progs.append(edge(f"{b}/{LIBGTETEST_NAME}", "linksyms", lgt_objs, implicit=[libpcrt, *link_syms_arena],
+                          variables={"objs": " ".join(lgt_objs), "libs": libpcrt, **link_syms_var}))
     if sndtest:
-        progs.append(edge(f"{b}/{SNDTEST_NAME}", "linkrt", snt_objs, implicit=[libpcrt, ARENA_LD],
+        progs.append(edge(f"{b}/{SNDTEST_NAME}", "linkrt", snt_objs, implicit=[libpcrt, *arena_dep],
                           variables={"objs": " ".join(snt_objs), "libs": libpcrt}))
     if sputest:
-        progs.append(edge(f"{b}/{SPUTEST_NAME}", "linkrt", spt_objs, implicit=[libpcrt, ARENA_LD],
+        progs.append(edge(f"{b}/{SPUTEST_NAME}", "linkrt", spt_objs, implicit=[libpcrt, *arena_dep],
                           variables={"objs": " ".join(spt_objs), "libs": libpcrt}))
     if cardtest:
-        progs.append(edge(f"{b}/{CARDTEST_NAME}", "linkrt", crt_objs, implicit=[libpcrt, ARENA_LD],
+        progs.append(edge(f"{b}/{CARDTEST_NAME}", "linkrt", crt_objs, implicit=[libpcrt, *arena_dep],
                           variables={"objs": " ".join(crt_objs), "libs": libpcrt}))
     if with_launcher:
         imgui = "tools/imgui"
-        cpp_flags = ["-m64", "-std=c++17", "-O2", "-g", "-fno-pie", "-fdata-sections", "-ffunction-sections",
-                     f"-I{sdl_install}/include", f"-I{imgui}", f"-I{imgui}/backends"]
+        if darwin:
+            cpp_flags = ["-std=c++17", "-O2", "-g", "-fdata-sections", "-ffunction-sections",
+                         f"-I{sdl_install}/include", f"-I{imgui}", f"-I{imgui}/backends"]
+        else:
+            cpp_flags = ["-m64", "-std=c++17", "-O2", "-g", "-fno-pie", "-fdata-sections", "-ffunction-sections",
+                         f"-I{sdl_install}/include", f"-I{imgui}", f"-I{imgui}/backends"]
         if sanitize:
             cpp_flags += SAN_FLAGS
         upstream = [f"{imgui}/{name}" for name in (
@@ -1153,9 +1256,10 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         # the banner drawn above the launcher pages: the committed README art, embedded at build time (no copy in src/)
         banner_c = edge(f"{b}/gen/launcher_banner.c", "embed", "docs/images/banner.jpg",
                         implicit=["tools/pc/embed_file.py"], variables={"symbol": "pc_launcher_banner_jpg"})
+        banner_flags = ["-std=gnu17", "-O2", "-fdata-sections", *OWN_WARN] if darwin else [
+            "-m64", "-std=gnu17", "-O2", "-fno-pie", "-fdata-sections", *OWN_WARN]
         banner_object = edge(f"{b}/obj/gen/launcher_banner.o", "cc", banner_c,
-                             variables={"cflags": " ".join(["-m64", "-std=gnu17", "-O2", "-fno-pie", "-fdata-sections",
-                                                            *OWN_WARN])})
+                             variables={"cflags": " ".join(banner_flags)})
         launcher_test = launcher_object(f"{launcher}/launcher", f"{launcher}/launcher_test",
                                         [*OWN_WARN, "-DPC_LAUNCHER_TEST"])
         demo = launcher_object(f"{launcher}/demo", f"{launcher}/demo", OWN_WARN)
@@ -1165,7 +1269,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         progs.append(edge(f"{b}/pc_launcher_demo", "launcher_link", [demo, launcher_test, desktop_object, banner_object, *config_objects],
                           implicit=[*demo_libs, *sdl_stamp], order_only=notice,
                           variables={"libs": " ".join(demo_libs)}))
-        if pcgame and not sanitize:
+        if pcgame and not sanitize and not darwin:
             # the desktop entry and icons for `make install-desktop` (tools/pc/install_desktop.py), named after PC_APP_ID
             # (src/pc/sdl/app_identity.h): written under build/ only, never installed by the build
             entry_tool = edge(f"{b}/pc_desktop_entry", "launcher_link",
@@ -1180,22 +1284,22 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
             progs.extend(desktop_outs)   # so the default `make pc` builds them and `make install-desktop` works on a clean build
     if pcgame:
         game_libs = [*([libpcsdl] if libpcsdl else []), libpcrt, libgame, *([libpcovl] if libpcovl else []), libpcstubs]
-        driver = "gcc"
+        driver = cc
         if with_launcher:
             pcg_objs.extend([launcher_object_file, desktop_object, banner_object])
             game_libs.append(libimgui)
-            driver = "g++ -static-libstdc++ -static-libgcc"
-        progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[*game_libs, syms, ARENA_LD, *sdl_stamp],
+            driver = cxx if darwin else "g++ -static-libstdc++ -static-libgcc"
+        progs.append(edge(f"{b}/{PCGAME_NAME}", "linkpcgame", pcg_objs, implicit=[*game_libs, *link_syms_arena, *sdl_stamp],
                           order_only=[notice] if with_launcher else [],
-                          variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), "syms": syms,
+                          variables={"objs": " ".join(pcg_objs), "libs": " ".join(game_libs), **link_syms_var,
                                      "driver": driver}))
         if release_objs:
             rel_objs = release_objs + ([launcher_object_file, desktop_object, banner_object] if with_launcher else [])
-            progs.append(edge(f"{b}/{PCGAME_RELEASE}", "linkpcgame_release", rel_objs, implicit=[*game_libs, syms, ARENA_LD, *sdl_stamp],
+            progs.append(edge(f"{b}/{PCGAME_RELEASE}", "linkpcgame_release", rel_objs, implicit=[*game_libs, *link_syms_arena, *sdl_stamp],
                               order_only=[notice] if with_launcher else [],
-                              variables={"objs": " ".join(rel_objs), "libs": " ".join(game_libs), "syms": syms,
+                              variables={"objs": " ".join(rel_objs), "libs": " ".join(game_libs), **link_syms_var,
                                          "driver": driver}))
-    if functest:
+    if functest and not darwin:
         state = f"{b}/functest-build-state"
         n.build(f"{b}/force-build-state", "phony")
         edge(state, "buildstate", f"{b}/force-build-state", implicit=["tools/pc/build_rev.py"])
@@ -1229,16 +1333,16 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         progs.append(edge(f"{b}/{FUNCTEST_NAME}", "linkfunctest", ft_objs, implicit=[*ft_libs, syms, ARENA_LD, state, "tools/pc/build_rev.py", *(["src/pc/functest/san_large.ld"] if sanitize else [])],
                           variables={"objs": " ".join(ft_objs), "libs": " ".join(ft_libs), "syms": syms}))
     if videotest and libpcsdl:
-        progs.append(edge(f"{b}/{VIDEOTEST_NAME}", "linksdl", vdt_objs, implicit=[libpcsdl, libpcrt, ARENA_LD, *sdl_stamp],
+        progs.append(edge(f"{b}/{VIDEOTEST_NAME}", "linksdl", vdt_objs, implicit=[libpcsdl, libpcrt, *arena_dep, *sdl_stamp],
                           variables={"objs": " ".join(vdt_objs), "libs": f"{libpcsdl} {libpcrt}"}))
     if datacheck:    # not in `pc`: `make pc-data` builds it
-        extra.append(edge(f"{b}/{DATACHECK_NAME}", "linkrt", dtc_objs, implicit=[libpcrt, ARENA_LD],
+        extra.append(edge(f"{b}/{DATACHECK_NAME}", "linkrt", dtc_objs, implicit=[libpcrt, *arena_dep],
                           variables={"objs": " ".join(dtc_objs), "libs": libpcrt}))
     if santest and sanitize:    # the negative controls: only in the sanitizer tree, and not in `pc` either (`make pc-san-test`)
-        extra.append(edge(f"{b}/{SANTEST_NAME}", "linkrt", san_objs, implicit=[libpcrt, ARENA_LD],
+        extra.append(edge(f"{b}/{SANTEST_NAME}", "linkrt", san_objs, implicit=[libpcrt, *arena_dep],
                           variables={"objs": " ".join(san_objs), "libs": libpcrt}))
     if xacheck:    # not in `pc`: `make pc-xa` builds it
-        extra.append(edge(f"{b}/{XACHECK_NAME}", "linkrt", xac_objs, implicit=[libpcrt, ARENA_LD],
+        extra.append(edge(f"{b}/{XACHECK_NAME}", "linkrt", xac_objs, implicit=[libpcrt, *arena_dep],
                           variables={"objs": " ".join(xac_objs), "libs": libpcrt}))
     if sanitize:    # `make pc-san` builds everything `make pc-san-test` runs
         progs += extra
@@ -1259,6 +1363,8 @@ def main(argv=None):
     ap.add_argument("--elf", default="build/us/main.elf", help="the matching build's main ELF (default build/us/main.elf)")
     ap.add_argument("--repo-root", default=None, help="the absolute root baked into PC_REPO_ROOT (default this tree): for a "
                     "build made elsewhere (tools/pc/pc_farm_build.py) whose programs run in that root")
+    ap.add_argument("--platform", default=None,
+                    help="host platform: linux or darwin (default: this host, darwin on macOS, else linux)")
     args = ap.parse_args(argv)
     if args.build_dir is None:
         args.build_dir = SAN_BUILD_DIR if args.sanitize else CALLMAP_BUILD_DIR if args.callmap else "build/pc"
@@ -1268,9 +1374,10 @@ def main(argv=None):
         if not (ROOT / elf).is_file():
             raise SetupError(f"{args.elf} not found: run `make` first (the PC build reads the matching build's symbol "
                              f"table and unit settings)")
+        platform = normalize_platform(args.platform)
         text = io.StringIO()
         generate(ROOT, args.build_dir, lambda rel: pc_check.gcc_flags(ROOT, rel), args.elf, text, sanitize=args.sanitize,
-                 repo_root=args.repo_root, callmap=args.callmap)
+                 repo_root=args.repo_root, callmap=args.callmap, platform=platform)
     except (SetupError, pc_check.SetupError) as e:
         print(f"configure_pc: error: {e}", file=sys.stderr)
         return 2
