@@ -4,8 +4,11 @@ Each case drives the real `tools/mjs/run.py` host side (MJS faked: `mjs run` ret
 the real `tools/mjs/portable_code.py` preparation (stage, tool closure, record, collect) on a tiny invented repository, and the
 real `tools/mjs/runprune.py` reservation, through the shared state two preparation jobs can meet: two keys at once for one
 base commit, a folder another key made, an executable-bit-only change, a preparation folder without `record.json`, a recipe
-(key input) change and a checkout moved after the verdicts were staged. No real MJS, no network, no /mjs path: tmp dirs only.
-The fixtures of tests/test_gate_portable.py (fake_host, prepared, tiny_repo) are reused, not copied.
+(key input) change and a checkout moved after the verdicts were staged; and the thin bundle's REPOSITORY BASE (m7-thinbundle1,
+-fix1, -fix2) across preparation keys: a farm preparation reuses a base another key made (named on its command, an input of
+its child), and two overlapping cold preparations submit one canonical base (m7-mjscontract1fix1). No real MJS, no network,
+no /mjs path: tmp dirs only. The fixtures of tests/test_gate_portable.py (fake_host, prepared, tiny_repo) and
+tests/test_portable_code_thin.py (repo, job_clone) are reused, not copied.
 
 A case the current code fails is marked xfail(strict=True) with its reason (the brief: a fix is a follow-up row, not this task).
 Every task that touches tools/mjs/run.py or tools/mjs/portable_code* runs this module and adds a case for each new shared-state
@@ -29,6 +32,7 @@ import portable_code_entry  # noqa: E402
 import run as runner  # noqa: E402
 import runprune  # noqa: E402
 from test_gate_portable import CODE_ARGV, R, SPLIT, fake_host, prepared, tiny_repo  # noqa: E402
+from test_portable_code_thin import git as thin_git, job_clone, repo  # noqa: E402,F401 - repo: the thin-base fixture
 
 GIT_ENV = {**os.environ, "GIT_AUTHOR_NAME": "t", "GIT_AUTHOR_EMAIL": "t@t", "GIT_COMMITTER_NAME": "t",
            "GIT_COMMITTER_EMAIL": "t@t"}
@@ -151,13 +155,14 @@ def test_two_host_submissions_at_once_get_their_own_folders(tmp_path, monkeypatc
 # --- 2. a folder made by ANOTHER key ------------------------------------------------------------------------------------
 def test_folder_made_by_another_key_is_shared_safely_and_never_taken_as_own(tmp_path, monkeypatch, closure):
     """Key B's preparation may hard-link the identical closure key A left (share_tools), but B's record names only B's folder;
-    pruning A afterwards leaves B whole; and a key whose own preparation has not run never borrows A's record."""
+    pruning A afterwards leaves B whole; and a key whose own preparation has not run never borrows A's record. (Tool-closure
+    sharing on one host only: the repository base another key made is case 7.)"""
     repo, sha = repo_at(tmp_path)
     base = tmp_path / "prep-base"
     key_a, rec_a = real_prep(repo, sha, ["ninja"], base)
     key_b, rec_b = real_prep(repo, sha, ["make"], base)
     tar_a, tar_b = base / key_a / rec_a["tools"] / "tools.tar", base / key_b / rec_b["tools"] / "tools.tar"
-    assert tar_a.stat().st_ino == tar_b.stat().st_ino               # the closure A made, linked into B's own folder
+    assert tar_a.stat().st_ino == tar_b.stat().st_ino               # extra check: the closure A made, linked into B's folder
     # A record never points outside its own key folder
     assert (base / key_b / rec_b["staged"]).is_dir() and not (base / key_a / rec_b["staged"]).exists()
     # an empty reservation for a third key (its preparation not run): a gap, never A's or B's inputs
@@ -334,3 +339,206 @@ def test_moved_host_checkout_after_staging_verdicts_still_resolves(tmp_path, mon
 def test_checkout_moved_outside_the_job_folder_still_resolves_verdicts(tmp_path, monkeypatch):
     review, folder, value = staged_verdicts(tmp_path, monkeypatch)
     job_resolves(tmp_path, monkeypatch, review, folder, value, lambda job: tmp_path / "scratch" / "work" / "repo")
+
+
+# --- 7. the repository base another preparation key made; 8. overlapping cold preparations --------------------------------
+# run.py's host side submits (code_portable_prepare) and finishes (code_portable_finish) each preparation through a fake MJS;
+# each preparation job runs the real `portable_code.py prepare` command line it was submitted with, in its OWN isolated job
+# folder and its OWN checkout (another clone, other pack bytes: a fresh bundle of the same base commit there has other bytes),
+# seeing only its --out folder and the folders its command names (mirrored elsewhere, as MJS mirrors them to the farm); MJS
+# copies the --out folder back to the host afterwards.
+
+def checkout(r, dest, compression):
+    """An isolated clone of R (the preparation job's checkout) whose packs are written with COMPRESSION."""
+    thin_git(r.parent, "clone", "-q", "--no-local", str(r), str(dest))
+    for option in ("core.compression", "pack.compression"):
+        thin_git(dest, "config", option, str(compression))
+    thin_git(dest, "repack", "-qadF")
+    return dest
+
+
+JOB_ROOT = {}
+
+
+@pytest.fixture
+def base_host(tmp_path, monkeypatch, repo, closure):
+    """The submitting host with MJS faked (one job per --key, `mjs wait` 0, the child recorded) over the thin-base repository
+    (its real base rule on `main`); git, cp and the preparation itself run for real. Returns (repo, commits, home, calls)."""
+    r, c = repo
+    home = tmp_path / "home"                                         # the host's /mjs/runs/mml-codeprep
+    monkeypatch.setenv("MML_CODEPREP_DIR", str(home))
+    snap = tmp_path / "snapshots" / SPLIT
+    snap.mkdir(parents=True)
+    monkeypatch.setattr(runner.codesnap, "resolve", lambda sha, root: (snap, "d" * 64, "split"))
+    monkeypatch.setattr(portable_code, "base_commit", lambda sha, root=None, integration=None, _real=portable_code.base_commit:
+                        _real(sha, r, "main"))
+    real_check_output = subprocess.check_output
+
+    def check_output(args, **kw):                                    # REV's committed files, read on the host by `git show`
+        if list(args[:2]) == ["git", "show"] and args[-1].endswith((":tools/mjs/portable_code.py", ":requirements.txt")):
+            return (ROOT / args[-1].split(":", 1)[1]).read_bytes()
+        return real_check_output(args, **kw)
+    monkeypatch.setattr(runner.subprocess, "check_output", check_output)
+    monkeypatch.setattr(runner, "publish_all", lambda items, ref, audit=True: 0)
+    monkeypatch.setattr(runner, "submodules", lambda *a: iter(()))
+    monkeypatch.setattr(runner, "record_submission", lambda *a: None)
+    monkeypatch.setattr(runner.verdicts, "publish_rev", lambda sha, root, portable_dir=None: (None, []))
+    # each preparation job prepares in its own checkout (set per thread by run_prep_job: case 8 runs two jobs at once)
+    JOB_ROOT.clear()
+    real_prepare = portable_code.prepare
+    monkeypatch.setattr(portable_code, "prepare",
+                        lambda *a, **kw: real_prepare(*a, **{**kw, "root": JOB_ROOT[threading.get_ident()]}))
+    calls, jobs, real_run = [], {}, subprocess.run
+
+    def run(args, **kw):
+        if list(args[:2]) == ["mjs", "wait"]:
+            calls.append(list(args))
+            return subprocess.CompletedProcess(args, 0)
+        if list(args[:2]) == ["mjs", "run"]:
+            calls.append(list(args))
+            key = args[args.index("--key") + 1]
+            jobs.setdefault(key, f"261214-00000{len(jobs)}-job{len(jobs):03d}")
+            return subprocess.CompletedProcess(args, 0, stdout=jobs[key] + "\n", stderr="")
+        return real_run(args, **kw)
+    monkeypatch.setattr(runner.subprocess, "run", run)
+    return r, c, home, calls
+
+
+def submitted_prep(calls, key):
+    prep, = [a for a in calls if a[:2] == ["mjs", "run"] and "--portable" not in a and a[a.index("--key") + 1] == key]
+    entry = prep[prep.index("--") + 1:]
+    command = entry[6:]                                              # code_entry's bootstrap: REV SNAPSHOT DIGEST COMMAND
+    assert command[:3] == [".venv/bin/python", "tools/mjs/portable_code.py", "prepare"]
+    return command[2:]
+
+
+def run_prep_job(argv, home, farm, source):
+    """One preparation job as MJS runs it away from home: ARGV (the submitted `prepare ...` line) in the job's own checkout
+    SOURCE, its --out a fresh folder under FARM, a folder named by --base-from mirrored under FARM (a copy: no shared inode);
+    afterwards the --out folder is copied back over the host's reserved key folder. Returns the record."""
+    argv = list(argv)
+    key = argv[argv.index("--key") + 1]
+    out = farm / "out" / key
+    out.mkdir(parents=True)
+    assert Path(argv[argv.index("--out") + 1]) == home / key       # the folder the host reserved
+    argv[argv.index("--out") + 1] = str(out)
+    if "--base-from" in argv:
+        named = Path(argv[argv.index("--base-from") + 1])
+        mirror = farm / "mirror" / named.relative_to(home)
+        mirror.parent.mkdir(parents=True)
+        subprocess.run(["cp", "-r", str(named), str(mirror)], check=True)
+        argv[argv.index("--base-from") + 1] = str(mirror)
+    JOB_ROOT[threading.get_ident()] = source
+    assert portable_code.main(argv) == 0
+    assert sorted(p.name for p in (farm / "out").iterdir()) == [key]   # nothing written outside its own --out
+    subprocess.run(["cp", "-a", str(out) + "/.", str(home / key)], check=True)
+    return json.loads((home / key / "record.json").read_text())
+
+
+def child_of(calls, pending):
+    # the staged stage (first --input) lies in the key's own folder; a base input may lie in another key's
+    children = [a for a in calls if "--portable" in a and inputs_of(a)[0].parent.name == pending["key"]]
+    assert children, "no portable child submitted for " + pending["key"]
+    return children[-1]
+
+
+def inputs_of(child):
+    return [Path(child[i + 1]) for i, a in enumerate(child) if a == "--input"]
+
+
+def base_inputs(child):
+    return [p for p in inputs_of(child) if portable_code.BASE.fullmatch(p.name)]
+
+
+def clones_rev(tmp_path, child, name):
+    """The child job's clone from only the folders MJS copies (its inputs); returns the HEAD it checks out."""
+    job = tmp_path / (name + "-inputs")
+    job.mkdir()
+    for folder in inputs_of(child):
+        subprocess.run(["cp", "-a", str(folder), str(job)], check=True)
+    staged = job / inputs_of(child)[0].name
+    root, _ = job_clone(tmp_path, staged, name)
+    return thin_git(root, "rev-parse", "HEAD")
+
+
+def test_farm_preparation_reuses_the_base_another_key_made(tmp_path, monkeypatch, base_host):
+    """thinbundle1 review :5: key B's farm preparation must see the base key A made. A (cold: no canonical base yet) bundles
+    the base, its finisher pins it; B (another command and revision, so another key) is submitted with that folder named on
+    its preparation command (--base-from), its isolated job (other pack bytes: its own bundle would differ) records A's base
+    name and bytes, and B's child takes the canonical base as an input and clones B's revision from its inputs alone."""
+    r, c, home, calls = base_host
+    opts = ["-d", "-c", "4", "-m", "8G", "-t", "1h", "--key", "k"]
+    assert portable_code.canonical_base(c["i2"]) is None
+    pend_a = runner.code_portable_prepare(c["l1"], opts, ["ninja"], [])
+    argv_a = submitted_prep(calls, pend_a["key"])
+    assert argv_a[argv_a.index("--base") + 1] == c["i2"] and "--base-from" not in argv_a      # cold: the job bundles it
+    rec_a = run_prep_job(argv_a, home, tmp_path / "farm-a", checkout(r, tmp_path / "co-a", 9))
+    assert runner.code_portable_finish(pend_a) == 0
+    won = home / pend_a["key"] / rec_a["base"]
+    assert portable_code.canonical_base(c["i2"]) == won and base_inputs(child_of(calls, pend_a)) == [won]
+    # B: another key; the existing base is declared on its preparation command
+    pend_b = runner.code_portable_prepare(c["l2"], opts, ["make", "check"], [c["o1"]])
+    assert pend_b["key"] != pend_a["key"]
+    argv_b = submitted_prep(calls, pend_b["key"])
+    assert argv_b[argv_b.index("--base") + 1] == c["i2"] and Path(argv_b[argv_b.index("--base-from") + 1]) == won
+    co_b = checkout(r, tmp_path / "co-b", 0)
+    control = tmp_path / "control"
+    control.mkdir()
+    assert portable_code.base_folder(c["i2"], control, None, co_b).name != won.name   # B alone would bundle other bytes
+    rec_b = run_prep_job(argv_b, home, tmp_path / "farm-b", co_b)
+    assert rec_b["base"] == won.name and rec_b["base_commit"] == c["i2"]
+    assert runner.code_portable_finish(pend_b) == 0
+    child_b = child_of(calls, pend_b)
+    base_b, = base_inputs(child_b)                                   # the base is an input of B's child ...
+    assert base_b.name == won.name                                   # ... with A's canonical identity ...
+    assert (base_b / "base.bundle").read_bytes() == (won / "base.bundle").read_bytes()       # ... and bytes
+    assert json.loads((inputs_of(child_b)[0] / "manifest.json").read_text())["base"]["folder"] == won.name
+    assert clones_rev(tmp_path, child_b, "clone-b") == c["l2"]
+
+
+def test_overlapping_cold_preparations_submit_one_canonical_base(tmp_path, monkeypatch, base_host):
+    """thinbundle1fix1 review :5: two preparations of different keys submitted before their base commit has a canonical base
+    (neither names one) run at once in isolated checkouts with other pack bytes, so each bundles the base itself with other
+    bytes; both children still submit the same canonical base identity and bytes, and each clones its own revision."""
+    r, c, home, calls = base_host
+    opts = ["-d", "-c", "4", "-m", "8G", "-t", "1h", "--key", "k"]
+    pending = [runner.code_portable_prepare(rev, opts, command, []) for rev, command in ((c["l1"], ["ninja"]),
+                                                                                           (c["l2"], ["make", "check"]))]
+    assert pending[0]["key"] != pending[1]["key"]
+    argvs = [submitted_prep(calls, p["key"]) for p in pending]
+    assert all("--base-from" not in a and a[a.index("--base") + 1] == c["i2"] for a in argvs)
+    # both jobs run before either finisher (the overlap); their checkouts write different packs
+    barrier = threading.Barrier(2, timeout=300)
+    real_base_folder = portable_code.base_folder
+
+    def overlapping(*a, **k):
+        barrier.wait()
+        return real_base_folder(*a, **k)
+    monkeypatch.setattr(portable_code, "base_folder", overlapping)
+    sources = [checkout(r, tmp_path / "co-0", 9), checkout(r, tmp_path / "co-1", 0)]
+    recs, errors = [None, None], []
+
+    def job(i):
+        try:
+            recs[i] = run_prep_job(argvs[i], home, tmp_path / f"farm-{i}", sources[i])
+        except BaseException as error:  # noqa: BLE001 - reported below
+            errors.append(error)
+    threads = [threading.Thread(target=job, args=(i,)) for i in (0, 1)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(600)
+    assert not errors and all(recs)
+    monkeypatch.setattr(portable_code, "base_folder", real_base_folder)
+    assert recs[0]["base"] != recs[1]["base"]                        # two cold bundles of one commit, other bytes
+    # the finishers run in the order the gate waits (the later one first here)
+    assert [runner.code_portable_finish(p) for p in reversed(pending)] == [0, 0]
+    children = [child_of(calls, p) for p in pending]
+    bases = [base_inputs(ch) for ch in children]
+    assert all(len(b) == 1 for b in bases)
+    assert bases[0][0].name == bases[1][0].name                      # one canonical base identity ...
+    assert (bases[0][0] / "base.bundle").read_bytes() == (bases[1][0] / "base.bundle").read_bytes()   # ... and bytes
+    assert portable_code.canonical_base(c["i2"]).name == bases[0][0].name
+    manifests = [json.loads((inputs_of(ch)[0] / "manifest.json").read_text())["base"] for ch in children]
+    assert manifests[0] == manifests[1] and manifests[0]["folder"] == bases[0][0].name
+    assert [clones_rev(tmp_path, ch, f"clone-{i}") for i, ch in enumerate(children)] == [c["l1"], c["l2"]]
