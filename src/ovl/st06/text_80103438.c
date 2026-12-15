@@ -18,13 +18,10 @@ extern u8 St06_intro_spawn_records[];
 extern u8 D_8012391C[];
 void Hud_rows_clear(void);
 
-/* Advances the stage intro state, coordinating player setup, effects, CD requests and the next stage.
- * The active state is f04; gates and callees decide when it advances. */
-/* FUNCTIONAL: assembly-derived test in src/pc/functest/st06_St06_step_intro.c.
- * 18 differing lines (m7-fbf09a1; 47 before): only state 6 differs. The original keeps &f09 in a saved register there and reaches
- * f00 and f76 as -9 and +0x6D from it. FBURN-Q1 (a) (user 2026-12-08) admitted PL_BASE_FROM_F09 here; ruling admitted, not closed:
- * cc1 folds `pointer - 9` back to the record's constant address (25 lines), docs/hard/hard-m7-fbf09a1.md. */
-#ifdef NON_MATCHING
+/* Steps the intro by rec->f04, setting up the player, running scene cues and requesting stage 6, entry 5.
+ * State 6 advances the player step (+0x09), masks the flags (+0x00) and clears +0x76 (unknown).
+ * PLW_U8 keeps these accesses relative to +0x09. A PL_WORK pointer changes the generated addressing
+ * (docs/hard/hard-m7-hardhand5.md, S5). */
 void St06_step_intro(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     switch (rec->f04) {
@@ -47,20 +44,20 @@ void St06_step_intro(StgRec *rec) {
         if (Cd_is_reading()) {
             rec->state |= 1;
             Hud_rows_clear();
-            *(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ = 0;
+            ((StgHdlRec *)rec)->countdown = 0;
             rec->f04++;
         }
         break;
-    case 3:
-        *(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ += 1;
-        if (*(u32 *)((u8 *)rec + 0xC) /* PS1-layout */ == 0x20) {
+    case 3: /* The row handler word at +0x0C counts up to 32 here. */
+        ((StgHdlRec *)rec)->countdown += 1u;
+        if (((StgHdlRec *)rec)->countdown == 0x20) {
             rec->f04++;
             ((PL_WORK *)D_800B51B0)->f00 ^= 2;
             Scene_spawn_record(D_8012391C);
         }
         break;
     case 4:
-        if (rec->f08 == 0xFF) {
+        if (((StgHdlRec *)rec)->f08 == 0xFF) {
             rec->f04++;
         } else if (Scene_check_skip_request() && rec->state == 1 && !Fade_timer && !D_80098788) {
             Fade_start_task(10);
@@ -82,7 +79,7 @@ void St06_step_intro(StgRec *rec) {
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
             Cd_enqueue_2(0, 1, 0);
-            ((PL_WORK *)D_800B51B0)->f09++;
+            PLW_U8(0x09)++; /* f09: player step */
             Camera_reset_to_player();
             func_8002EE90(0x56, 0x80);
             D_800C356C = -1;
@@ -91,17 +88,13 @@ void St06_step_intro(StgRec *rec) {
             D_800C356D = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 2;
-            player->f76 = 0;
-            player->f00 &= 0xFC;
+            PLW_U8(0x00) &= 0xFC; /* f00: player flags */
+            PLW_U8(0x76) = 0; /* f76: unknown */
             rec->f00 = 0;
         }
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80103438", St06_step_intro);
-/* Calls this record's f04-indexed table entry with the record. */
-#endif
 
 /* Runs the handler of a stage record: calls the function that the table D_801239E8 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 void Stg_dispatch_f04_c(StgRec *obj) {

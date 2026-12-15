@@ -637,6 +637,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-sphquads1 r1: src/ovl/st17/text_8010C36C.c, docs/hard/hard-m7-sphquads1.md, docs/claims.md (own row and wordview2 residual release) (local test: lane tip (orchestrator)) | live |
 | lane8 | m7-subrec227fix1b r1: src/main/game_8003B8B0.c Stage_apply_record_level IDX node typing only | live |
 | lane8 | m7-subrec227fix1b r1: src/main/game_8003B8B0.c Stage_apply_record_level IDX node typing only | released |
+| lane8 | m7-plwacc1 r1: include/plwork.h, tools/extentlint.py, tests/test_extentlint.py, src/ovl/st06/text_80103438.c (St06_step_intro only), docs/naming/st06.md (plwacc1 section), docs/hard/hard-m7-hardhand5.md (S5 resolution), docs/claims.md (own row) | live |
+| lane8 | m7-plwacc1 r1: include/plwork.h, tools/extentlint.py, tests/test_extentlint.py, src/ovl/st06/text_80103438.c (St06_step_intro only), docs/naming/st06.md (plwacc1 section), docs/hard/hard-m7-hardhand5.md (S5 resolution), docs/claims.md (own row) | released |
 
 ## Coordination point: `game_80037534.c`
 

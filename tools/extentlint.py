@@ -814,6 +814,14 @@ def pw_hits(fn, b, pw):
             return const_value(nb[j + 1:end], raw), end, nb[j:end]
         return None
 
+    # HARDHAND5-Q1 (a): the named byte access needs a constant within one PL_WORK.
+    # Evaluate without local initializers, even for a local assigned only once.
+    for m in re.finditer(r"\bPLW_U8\s*\(", nb):
+        end = expr_end(nb, m.end())
+        off = const_value(nb[m.end():end], "")
+        if off is None or not 0 <= off < 0x5F4:
+            hits.append(f"{fn}: PLW_U8 requires a constant Player_work offset in 0..0x5F3")
+
     for m in re.finditer(r"(?P<cast>\(\s*(?P<T>\w+)\s*\*\s*\)\s*)?\bD_800B51B0\b", nb):
         cast_t = m.group("T")
         t = tail(m.end())
@@ -2064,7 +2072,7 @@ def lint(orig, new, funcs=None, overlay=True, path=None):
     for fn, b in bodies.items():
         for h in shift_hits(fn, b, types):
             hits.append(h)
-        # 4b. Player_work through anything but a PL_WORK view
+        # 4b. Player_work through a PL_WORK view or constant PLW_U8 access
         hits.extend(pw_hits(fn, b, pw))
 
     # 5. the address of a record's first byte member (or of a small field cast to bytes) passed to a callee
