@@ -3869,7 +3869,7 @@ void Contact_run_queue(void) {
                 } while (hit_rec != PS1_P(HitRec, Hit_test_queue_tail[0]));
             }
             if (hit != 0) {
-                *(s16 *)(PS1_P(u8, *target_ptr) + 0x7C) = hit;
+                PS1_P(StgRec, *target_ptr)->f7C = hit;
                 retry_count++;
                 if (retry_count < 9) {
                     continue;
