@@ -44,6 +44,10 @@ struct GpuUniforms {
     uint mask_check;
     float reactive;   /* P6 reactive-mask value for this primitive (0 opaque 3D hit, 0.5 semi, 1 2D/miss) */
     float aux_pad;
+    uint rect_mode;   /* GP0 rectangles: snap texels/geometry to whole PS1 pixel blocks */
+    int rect_x, rect_y;
+    int rect_u, rect_v;
+    uint rect_flip_x, rect_flip_y;
 };
 
 struct GpuFragmentOut {
@@ -127,8 +131,19 @@ static float4 pc_gpu_shade(GpuVaryings in, float4 dst, constant GpuUniforms &u, 
     if (u.mask_check != 0u && dst_mask != 0u) return dst;
 
     if (u.textured != 0u) {
-        int iuc = int(floor(in.uv.x + 0.5));
-        int ivc = int(floor(in.uv.y + 0.5));
+        int iuc, ivc;
+        if (u.rect_mode != 0u) {
+            /* Rectangles are axis-aligned sprites: derive the texel from the PS1 pixel block, so every N x N
+             * fragment of a pixel samples the same texel and adjacent tiled rectangles never bleed into each
+             * other (gpu_soft samples each rectangle pixel at its integer position). */
+            int dx = orig.x - u.rect_x;
+            int dy = orig.y - u.rect_y;
+            iuc = (u.rect_flip_x != 0u ? u.rect_u - dx : u.rect_u + dx) & 0xFF;
+            ivc = (u.rect_flip_y != 0u ? u.rect_v - dy : u.rect_v + dy) & 0xFF;
+        } else {
+            iuc = int(floor(in.uv.x + 0.5));
+            ivc = int(floor(in.uv.y + 0.5));
+        }
         uint uu = (((uint(iuc) & ~u.win_mask_x) | (u.win_off_x & u.win_mask_x)) & 0xFFu);
         uint vv = (((uint(ivc) & ~u.win_mask_y) | (u.win_off_y & u.win_mask_y)) & 0xFFu);
         uint t;

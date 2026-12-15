@@ -67,6 +67,10 @@ static const char kGpuShaderSource[] =
     "    uint mask_check;\n"
     "    float reactive;   /* P6 reactive-mask value for this primitive (0 opaque 3D hit, 0.5 semi, 1 2D/miss) */\n"
     "    float aux_pad;\n"
+    "    uint rect_mode;   /* GP0 rectangles: snap texels/geometry to whole PS1 pixel blocks */\n"
+    "    int rect_x, rect_y;\n"
+    "    int rect_u, rect_v;\n"
+    "    uint rect_flip_x, rect_flip_y;\n"
     "};\n"
     "\n"
     "struct GpuFragmentOut {\n"
@@ -150,8 +154,19 @@ static const char kGpuShaderSource[] =
     "    if (u.mask_check != 0u && dst_mask != 0u) return dst;\n"
     "\n"
     "    if (u.textured != 0u) {\n"
-    "        int iuc = int(floor(in.uv.x + 0.5));\n"
-    "        int ivc = int(floor(in.uv.y + 0.5));\n"
+    "        int iuc, ivc;\n"
+    "        if (u.rect_mode != 0u) {\n"
+    "            /* Rectangles are axis-aligned sprites: derive the texel from the PS1 pixel block, so every N x N\n"
+    "             * fragment of a pixel samples the same texel and adjacent tiled rectangles never bleed into each\n"
+    "             * other (gpu_soft samples each rectangle pixel at its integer position). */\n"
+    "            int dx = orig.x - u.rect_x;\n"
+    "            int dy = orig.y - u.rect_y;\n"
+    "            iuc = (u.rect_flip_x != 0u ? u.rect_u - dx : u.rect_u + dx) & 0xFF;\n"
+    "            ivc = (u.rect_flip_y != 0u ? u.rect_v - dy : u.rect_v + dy) & 0xFF;\n"
+    "        } else {\n"
+    "            iuc = int(floor(in.uv.x + 0.5));\n"
+    "            ivc = int(floor(in.uv.y + 0.5));\n"
+    "        }\n"
     "        uint uu = (((uint(iuc) & ~u.win_mask_x) | (u.win_off_x & u.win_mask_x)) & 0xFFu);\n"
     "        uint vv = (((uint(ivc) & ~u.win_mask_y) | (u.win_off_y & u.win_mask_y)) & 0xFFu);\n"
     "        uint t;\n"
@@ -384,8 +399,12 @@ typedef struct {
     u32 win_mask_x, win_mask_y, win_off_x, win_off_y;
     u32 abr, mask_set, mask_check;
     float reactive, aux_pad;
+    u32 rect_mode;
+    s32 rect_x, rect_y;
+    s32 rect_u, rect_v;
+    u32 rect_flip_x, rect_flip_y;
 } GpuUniforms;
-static_assert(sizeof(GpuUniforms) == 76, "GpuUniforms must match gpu.metal's struct layout");
+static_assert(sizeof(GpuUniforms) == 104, "GpuUniforms must match gpu.metal's struct layout");
 
 typedef struct {
     u32 scale, x, y, w, h, color;
@@ -595,6 +614,17 @@ static float ndc_x_block(s32 x) {
 
 static float ndc_y_block(s32 y) {
     return (float)(1.0 - 2.0 * (double)y / 512.0);
+}
+
+/* GP0 rectangles are axis-aligned pixel blocks: their vertices sit on whole PS1 pixel boundaries (x*N, y*N),
+ * so an N x N rectangle covers exactly the N x N blocks of its pixels. The fragment shader derives each
+ * pixel's texel from the block (rect_mode), matching gpu_soft's per-pixel rectangle sampling at any scale. */
+static float ndc_x_edge(double x) {
+    return (float)(2.0 * x / 1024.0 - 1.0);
+}
+
+static float ndc_y_edge(double y) {
+    return (float)(1.0 - 2.0 * y / 512.0);
 }
 
 typedef struct {
@@ -1181,11 +1211,18 @@ static void exec_rect(PcMetalGpu *g, const GpuFrontStep *st) {
         v0 = (float)((uv >> 8) & 0xFFu);
         u1 = u0 + (xflip ? -(float)rw : (float)rw);
         v1 = v0 + (yflip ? -(float)rh : (float)rh);
+        u.rect_mode = 1u;
+        u.rect_x = x;
+        u.rect_y = y;
+        u.rect_u = (s32)(uv & 0xFFu);
+        u.rect_v = (s32)((uv >> 8) & 0xFFu);
+        u.rect_flip_x = (u32)xflip;
+        u.rect_flip_y = (u32)yflip;
     }
-    p[0] = make_lvtx(ndc_x_coord(g, (float)x), ndc_y_coord(g, (float)y), (float)r, (float)gr, (float)b, u0, v0);
-    p[1] = make_lvtx(ndc_x_coord(g, (float)(x + rw)), ndc_y_coord(g, (float)y), (float)r, (float)gr, (float)b, u1, v0);
-    p[2] = make_lvtx(ndc_x_coord(g, (float)x), ndc_y_coord(g, (float)(y + rh)), (float)r, (float)gr, (float)b, u0, v1);
-    p[3] = make_lvtx(ndc_x_coord(g, (float)(x + rw)), ndc_y_coord(g, (float)(y + rh)), (float)r, (float)gr, (float)b, u1, v1);
+    p[0] = make_lvtx(ndc_x_edge((double)x), ndc_y_edge((double)y), (float)r, (float)gr, (float)b, u0, v0);
+    p[1] = make_lvtx(ndc_x_edge((double)(x + rw)), ndc_y_edge((double)y), (float)r, (float)gr, (float)b, u1, v0);
+    p[2] = make_lvtx(ndc_x_edge((double)x), ndc_y_edge((double)(y + rh)), (float)r, (float)gr, (float)b, u0, v1);
+    p[3] = make_lvtx(ndc_x_edge((double)(x + rw)), ndc_y_edge((double)(y + rh)), (float)r, (float)gr, (float)b, u1, v1);
 
     first_vertex = g->nverts;
     emit_quad(g, p[0], p[1], p[2], p[3]);

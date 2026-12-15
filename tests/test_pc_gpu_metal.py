@@ -126,6 +126,55 @@ static void fill_display(PcMetalGpu *g, u32 color) {
     emit(g, (u32[]){0x02000000u | color, 0, (240u << 16) | 256u}, 3);
 }
 
+static int compare_scene_full(const char *name, PcMetalGpu *g, int scale) {
+    PcDisplayArea area;
+    char err[256] = "";
+    u8 *soft, *metal;
+    u32 sw, sh, ow, oh;
+    uint64_t total = 0;
+    u32 maxd = 0, bad8 = 0, bad32 = 0, pixels;
+    int rc = 0;
+
+    pc_display_area(&area);
+    sw = (u32)area.w;
+    sh = (u32)area.h;
+    ow = sw * (u32)scale;
+    oh = sh * (u32)scale;
+    pixels = ow * oh;
+    soft = (u8 *)malloc((size_t)sw * sh * 3u);
+    metal = (u8 *)malloc((size_t)pixels * 3u);
+    if (soft == NULL || metal == NULL) { fprintf(stderr, "out of memory\n"); return 2; }
+    if (pc_display_rgb(gpu_soft_vram(), &area, soft, (size_t)sw * sh * 3u) != (size_t)sw * sh * 3u) {
+        fprintf(stderr, "%s: full pc_display_rgb failed\n", name);
+        free(soft); free(metal);
+        return 2;
+    }
+    if (pc_metal_gpu_capture_display(g, ow, oh, 0, metal, (size_t)pixels * 3u, err, sizeof(err)) != 0) {
+        fprintf(stderr, "%s: full capture failed: %s\n", name, err);
+        free(soft); free(metal);
+        return 2;
+    }
+    for (u32 y = 0; y < oh; y++) {
+        for (u32 x = 0; x < ow; x++) {
+            const u8 *m = &metal[((size_t)y * ow + x) * 3u];
+            const u8 *s = &soft[((size_t)(y / (u32)scale) * sw + (x / (u32)scale)) * 3u];
+            u32 d = 0;
+            for (int c = 0; c < 3; c++) {
+                u32 dd = (u32)abs((int)s[c] - (int)m[c]);
+                if (dd > d) d = dd;
+                total += dd;
+            }
+            if (d > maxd) maxd = d;
+            if (d > 8) bad8++;
+            if (d > 32) bad32++;
+        }
+    }
+    printf("SCENE_FULL %s scale=%d w=%u h=%u max=%u mean=%.4f bad8=%u bad32=%u pixels=%u\n",
+           name, scale, ow, oh, maxd, (double)total / (double)(pixels * 3u), bad8, bad32, pixels);
+    free(soft); free(metal);
+    return rc;
+}
+
 static int compare_scene(const char *name, PcMetalGpu *g, int scale) {
     PcDisplayArea area;
     char err[256] = "";
@@ -279,14 +328,25 @@ static void scene_tex8_rect(PcMetalGpu *g) {
     u32 r[] = {0x64000000u | 0xFFFFFFu, 20 | (20 << 16), 0u | ((480u << 6) << 16), (16u << 16) | 16u};
     emit(g, r, 4);
 }
+static void upload_direct8(PcMetalGpu *g, u32 y);
+static void scene_tiled_rects(PcMetalGpu *g) {
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    upload_direct8(g, 256);
+    emit(g, (u32[]){0xE1000000u | 0x100u | 0x10u}, 1);
+    for (int ty = 0; ty < 8; ty++) for (int tx = 0; tx < 8; tx++) {
+        u32 r[] = {0x64000000u | 0xFFFFFFu, (u32)(tx * 8) | ((u32)(ty * 8) << 16),
+                   0u | (0u << 8) | (0u << 16), (8u << 16) | 8u};
+        emit(g, r, 4);
+    }
+}
 static void scene_vram_copy(PcMetalGpu *g) {
     reset(g); init_display(g); fill_display(g, 0x203040u);
     emit(g, (u32[]){0x02FF8040u, 64 | (32 << 16), (16u << 16) | 16u}, 3);
     emit(g, (u32[]){0x80000000u, 64 | (32 << 16), 900 | (400 << 16), 16u | (16u << 16)}, 4);
     emit(g, (u32[]){0x80000000u, 900 | (400 << 16), 1010 | (500 << 16), 32u | (32u << 16)}, 4);
 }
-static void upload_direct8(PcMetalGpu *g) {
-    emit(g, (u32[]){0xA0000000u, 0 | (0 << 16), (8u << 16) | 8u}, 3);
+static void upload_direct8(PcMetalGpu *g, u32 y) {
+    emit(g, (u32[]){0xA0000000u, 0 | (y << 16), (8u << 16) | 8u}, 3);
     u32 data[32];
     for (int y = 0; y < 8; y++) for (int x = 0; x < 4; x++) {
         u32 a = ((u32)(x * 31 / 3) & 31u) | (((u32)(y * 31 / 7) & 31u) << 5) | (((u32)((x + y) * 15 / 14) & 31u) << 10);
@@ -298,7 +358,7 @@ static void upload_direct8(PcMetalGpu *g) {
 }
 static void scene_tex15_quad(PcMetalGpu *g) {
     reset(g); init_display(g); fill_display(g, 0x000000u);
-    upload_direct8(g);
+    upload_direct8(g, 0);
     emit(g, (u32[]){0xE1000000u | 0x100u}, 1);
     u32 p[] = {0x2CFFFFFFu, 10 | (20 << 16), 0u | (0u << 8) | (0u << 16),
                50 | (20 << 16), 7u | (0u << 8) | (0x100u << 16),
@@ -308,7 +368,7 @@ static void scene_tex15_quad(PcMetalGpu *g) {
 }
 static void scene_tex15_raw_quad(PcMetalGpu *g) {
     reset(g); init_display(g); fill_display(g, 0x000000u);
-    upload_direct8(g);
+    upload_direct8(g, 0);
     emit(g, (u32[]){0xE1000000u | 0x100u}, 1);
     u32 p[] = {0x2DFFFFFFu, 10 | (20 << 16), 0u | (0u << 8) | (0u << 16),
                50 | (20 << 16), 7u | (0u << 8) | (0x100u << 16),
@@ -820,7 +880,7 @@ int main(int argc, char **argv) {
             {"fill", scene_fill}, {"rect16", scene_rect16}, {"line", scene_line}, {"polyline", scene_polyline},
             {"semi_rect_abr", scene_semi_rect_abr}, {"mask_set_check", scene_mask_set_check},
             {"tex4_rect", scene_tex4_rect}, {"tex4_rect_window", scene_tex4_rect_window},
-            {"tex8_rect", scene_tex8_rect}, {"vram_copy", scene_vram_copy},
+            {"tex8_rect", scene_tex8_rect}, {"tiled_rects", scene_tiled_rects}, {"vram_copy", scene_vram_copy},
             {"display24", scene_display24}, {"display_blank", scene_display_blank},
         };
         static const struct { const char *name; SceneFn fn; } approx[] = {
@@ -836,6 +896,8 @@ int main(int argc, char **argv) {
             approx[i].fn(g);
             if (compare_scene(approx[i].name, g, scale) != 0) rc = 1;
         }
+        scene_tiled_rects(g);
+        if (compare_scene_full("tiled_rects", g, scale) != 0) rc = 1;
         rc |= r2_checks(g, scale);
         rc |= flicker_checks(g, scale);
         rc |= temporal_checks(g, scale);
@@ -883,7 +945,7 @@ def probe_exe(tmp_path_factory):
 
 
 EXACT_SCENES = {"fill", "rect16", "line", "polyline", "semi_rect_abr", "mask_set_check", "tex4_rect",
-                "tex4_rect_window", "tex8_rect", "vram_copy", "display24", "display_blank"}
+                "tex4_rect_window", "tex8_rect", "tiled_rects", "vram_copy", "display24", "display_blank"}
 APPROX_SCENES = {"flat_tri", "gouraud_dither_tri", "clip_area_offset", "tex15_quad", "tex15_raw_quad"}
 # Documented R1 tolerances: rasterized polygon edges and float-vs-fixed-point texel/colour ties may differ by a few
 # pixels; a broken blend/dither/upload shows up as a large mean error instead.
@@ -917,4 +979,11 @@ def test_metal_gpu_offscreen_matches_gpu_soft(probe_exe, scale):
         assert bad8 <= int(pixels * MAX_BAD8_FRACTION), f"{name} scale={scale}: {kv}"
         assert int(kv["bad32"]) <= int(pixels * MAX_BAD8_FRACTION), f"{name} scale={scale}: {kv}"
         assert float(kv["mean"]) <= MAX_MEAN_ABS_DIFF, f"{name} scale={scale}: {kv}"
+    full = None
+    for line in p.stdout.splitlines():
+        if line.startswith("SCENE_FULL tiled_rects "):
+            full = dict(x.split("=", 1) for x in line.split()[2:])
+    assert full is not None, p.stdout
+    assert int(full["max"]) <= 2, f"tiled_rects full scale={scale}: {full}"
+    assert float(full["mean"]) <= 0.05, f"tiled_rects full scale={scale}: {full}"
     assert any(line.startswith("R2 scale=") for line in p.stdout.splitlines()), p.stdout
