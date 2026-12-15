@@ -208,6 +208,13 @@ def test_home_fallback_is_todays_single_job(monkeypatch, capsys):
     assert seen == [(R, ["check", "pc-test"], 1, 0)] and "mjstest: route: home (" in capsys.readouterr().out
 
 
+@pytest.mark.parametrize("target,limit", [("pc-test", "45m"), ("pc-san-test", "2h")])
+def test_home_timeout_in_split_plan(target, limit):
+    _, jobs, _ = tip.plan(R, ["check", target], 0, SNAP)
+    home = next(argv for half, _, argv in jobs if half == "home")
+    assert home[home.index("-t") + 1] == limit
+
+
 def test_sizes_are_honest_and_small_where_they_can_be():
     for c, _m, t in (tip.HOME_SIZE, tip.CODE_SIZE):
         assert int(c) <= 4 and not t.endswith("h")
