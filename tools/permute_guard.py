@@ -16,7 +16,8 @@ SIGKILLs whatever is left, when
   - `command` exited and group members are still alive.
 Exit status: 0 for a run that ended (also after a stop it asked for), the command's own status otherwise (128+n for
 signal n), 3 if the wrapper was already gone. A SIGKILL needed to end the group takes this process with it (status
--9), which the wrapper reports as a forced kill. Linux only (/proc).
+-9), which the wrapper reports as a forced kill. Process-group lookup uses /proc on Linux and `ps` where /proc is
+absent (macOS), so the cleanup helpers work on both hosts; the permuter itself remains Linux-only.
 """
 import os
 import signal
@@ -27,9 +28,7 @@ import time
 WRAPPER_GONE = 3
 
 
-def group_members(pgid, me=None):
-    """Pids of the live (not zombie) processes in process group `pgid`, except `me`."""
-    me = os.getpid() if me is None else me
+def _proc_group_members(pgid, me):
     out = []
     for name in os.listdir("/proc"):
         if not name.isdigit() or int(name) == me:
@@ -42,6 +41,37 @@ def group_members(pgid, me=None):
         if fields[0] not in "ZX" and fields[2] == str(pgid):
             out.append(int(name))
     return out
+
+
+def _ps_group_members(pgid, me):
+    """The same list through BSD/POSIX `ps` (macOS has no /proc)."""
+    try:
+        r = subprocess.run(["ps", "-axo", "pid=,pgid=,stat="], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError):
+        return []
+    if r.returncode != 0:
+        return []
+    out = []
+    for line in r.stdout.splitlines():
+        parts = line.split()
+        if len(parts) < 3:
+            continue
+        try:
+            pid, pg = int(parts[0]), int(parts[1])
+        except ValueError:
+            continue
+        if pid != me and pg == pgid and parts[2][0] not in "ZX":
+            out.append(pid)
+    return out
+
+
+def group_members(pgid, me=None):
+    """Pids of the live (not zombie) processes in process group `pgid`, except `me`."""
+    me = os.getpid() if me is None else me
+    try:
+        return _proc_group_members(pgid, me)
+    except OSError:
+        return _ps_group_members(pgid, me)
 
 
 def supervise(wrapper_pid, seconds, grace, cmd, poll=0.1):

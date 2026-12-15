@@ -26,7 +26,7 @@ ifneq ($(shell $(PYTHON) tools/farm_gate.py >/dev/null; echo $$?),0)
 $(error farm target refused (MML_FARM=1 is required))
 endif
 endif
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools tools-census extract verify hygiene mergetests-range redux smoke release-check pc-check pc mac mac-app pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools tools-census extract verify hygiene mergetests-range redux smoke release-check pc-check pc mac mac-app mac-test mac-smoke pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -76,6 +76,12 @@ help:
 	@echo "make mac-app   the macOS .app bundle (build/pc/Mega Man Legends.app): tools/pc/macos_app.py copies build/pc/release/pc_game when"
 	@echo "               present else build/pc/pc_game, writes Info.plist and AppIcon.icns from the project's icon generator, and ad-hoc"
 	@echo "               signs it when codesign is available (MAC_APP_VERSION, MAC_APP_ARGS pass --version/options; macOS only)"
+	@echo "make mac-test  the macOS runtime/unit test group: pytest over the Darwin build/runtime/unit suites (Mach-O arena, ucontext"
+	@echo "               runtime, POSIX services and pc_cardtest, SDL3 runtime, launcher, metadata, app bundle/dist, runner); no disc or"
+	@echo "               PS1 artifacts; tests needing optional tools skip; MAC_TEST_ARGS='...' passes pytest options; macOS only)"
+	@echo "make mac-smoke  headless boot smoke on macOS with a built build/pc/pc_game and your own disc via tools/pc/mac_smoke.py -> game_run.py:"
+	@echo "               DISC=PATH (CUE/BIN or CHD; also MML_DISC), PRESS=\"MOMENT BUTTON[,HOLD]\", PRESS_FILE=FILE, FRAMES=N, TIMEOUT=S, TRACE=1,"
+	@echo "               DUMP=\"...\", LOG=FILE, MAC_SMOKE_ARGS='...'; outputs under build/; needs make mac first; macOS only)"
 	@echo "make dist-windows   the Windows release zip (DIST_VERSION=... overrides)"
 	@echo "make dist-linux     the Linux release archive build/dist/mml-pc-<version>-linux-x86_64.tar.gz (DIST_VERSION=... overrides)"
 	@echo "make dist-macos     the macOS release zip build/dist/mml-pc-<version>-macos-arm64.zip (macOS only; DIST_VERSION=... and"
@@ -342,6 +348,12 @@ mac:
 # Contents/PkgInfo under build/pc/Mega Man Legends.app. The tool prefers the release program when present, uses the project's
 # own desktop icon drawing, and ad-hoc signs the bundle when codesign is installed; no game data here. Release packaging,
 # third-party notices and the README are `make dist-macos` (tools/pc/dist.py --platform macos, issue #15).
+# The macOS runtime/unit test group (issue #13): Darwin build/runtime unit tests plus direct clang fixtures and pc_cardtest,
+# none needing a disc, PS1 build artifacts or game data; optional tools (SDL3 pkg-config, clang++) skip inside the tests.
+MAC_TEST_TESTS ?= tests/test_pc_build_macos.py tests/test_pc_macho_arena.py tests/test_pc_runtime_macos.py \
+	 tests/test_pc_posix_macos.py tests/test_pc_sdl_macos.py tests/test_pc_launcher_macos.py \
+	 tests/test_pc_macos_app.py tests/test_pc_macos_dist.py tests/test_pc_metadata.py tests/test_pc_metadata_wiring.py \
+	 tests/test_configure_pc.py tests/test_chd_input.py tests/test_pc_macos_entrypoints.py
 ifeq ($(HOST_OS),Darwin)
 mac-app: mac
 	$(PYTHON) tools/pc/macos_app.py $(if $(MAC_APP_VERSION),--version '$(MAC_APP_VERSION)') $(MAC_APP_ARGS)
@@ -350,11 +362,21 @@ mac-app: mac
 # deterministically by tools/pc/dist.py. Developer ID signing/notarization is the release owner's; no keys here.
 dist-macos: mac
 	$(PYTHON) tools/pc/dist.py --platform macos $(if $(DIST_VERSION),--version $(DIST_VERSION)) $(DIST_MACOS_ARGS)
+# macOS test and smoke entry points (issue #13): see docs/commands.md, "macOS support".
+mac-test:
+	$(PYTHON) -m pytest -q $(MAC_TEST_TESTS) $(MAC_TEST_ARGS)
+# Headless boot smoke: preflight the user's CUE/BIN/CHD and the built pc_game, then run game_run.py; no build, no game data.
+mac-smoke:
+	$(PYTHON) tools/pc/mac_smoke.py $(if $(DISC),--disc '$(DISC)') $(if $(PRESS),--press $(PRESS)) $(if $(PRESS_FILE),--press-file '$(PRESS_FILE)') $(if $(FRAMES),--frames $(FRAMES)) $(if $(TIMEOUT),--timeout $(TIMEOUT)) $(if $(LOG),--log '$(LOG)') $(if $(TRACE),--trace-state) $(if $(DUMP),--dump $(DUMP)) $(MAC_SMOKE_ARGS)
 else
 mac-app:
 	@echo "mac-app: macOS-only (builds Mega Man Legends.app)" >&2; exit 2
 dist-macos:
 	@echo "dist-macos: macOS-only (packages Mega Man Legends.app)" >&2; exit 2
+mac-test:
+	@echo "mac-test: macOS-only (runs the Darwin runtime/unit test group; use make pc-test on Linux)" >&2; exit 2
+mac-smoke:
+	@echo "mac-smoke: macOS-only (headless boot smoke with a built pc_game on macOS)" >&2; exit 2
 endif
 
 # The Windows build from Linux (m7-wincfg1; docs/pc-windows.md, "Building"): MinGW-w64, standalone (no `make pc` needed; `make` and

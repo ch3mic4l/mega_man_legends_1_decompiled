@@ -4,6 +4,24 @@ This page covers the macOS player paths, disc selection, command-line overrides 
 The launcher pages, config keys, controls and troubleshooting in [Playing on Linux](playing.md) apply to macOS too; the
 only difference is where player settings and cards live by default.
 
+## Building, testing and smoke checks
+
+On macOS build the PC port with `make mac` (Apple clang/Mach-O). Without a Linux PS1 matching build, point
+`tools/pc/configure_pc.py` at the committed metadata snapshot as described in [pc-metadata.md](pc-metadata.md);
+the full setup guide is tracked in issue #16. `make mac-test` runs the macOS runtime/unit pytest group (no disc,
+PS1 artifacts or game data; tests needing optional clang++/SDL3 skip), and `make mac-smoke DISC=/path/to/image`
+runs a headless boot check through the built `build/pc/pc_game` and `tools/pc/game_run.py` on your own
+CUE/BIN or CHD. `make mac-smoke` accepts `DISC`, `PRESS`, `PRESS_FILE`, `FRAMES`, `TIMEOUT`, `TRACE=1`,
+`DUMP`, `LOG` and `MAC_SMOKE_ARGS`; it refuses a missing disc or program with exit 2 and writes only under
+`build/` (default log `build/pc/mac-smoke/pc_game.log`). See the [command reference](commands.md#macos-support-issue-13)
+for options and exit codes.
+
+| Area | macOS support |
+|---|---|
+| `make mac`, `make mac-app`, `make dist-macos`, `make mac-test`, `make mac-smoke`, native `pc_game`/launcher and player paths | Supported on macOS arm64 (details in [commands.md](commands.md)) |
+| `make check`, the PS1 matching build (`make`, `make disc`, `make expected`), snapshot generation (`tools/pc/ps1_metadata.py`), extraction/verification, `make pc-test`/`pc_functest`, `make pc-check`/`make hygiene`, `make pc-san`/`pc-san-test` (not verified on macOS) | Linux x86-64 host only (or a Linux container/MJS job) |
+| Redux oracle tools (`make redux`, `make smoke`, `pc-vram`, `pc-gte`, `pc-cd`, `pc-xa`, `pc-data`, `pc-gtelib`, `pc-libcard`, `pc-card-image`, `pc-gtemat`, `redux_*`) and `tools/ci_local.sh`/MJS jobs | Linux x86-64 host only; `tools/mjs/Containerfile` is the Linux image |
+
 ## App bundle
 
 Build the bundle with `make mac-app` (after the matching build and `make tools`, like `make mac`) or directly with the
