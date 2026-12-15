@@ -1766,7 +1766,12 @@ RULING_RE = re.compile(r"(?<![\w-])[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-Q\d+[a-z]?(?![\
                        r"|(?i:\bruling\b[^.;|]{0,60}?\b20\d\d-\d\d-\d\d\b)")
 H12_MARK_RE = re.compile(r"\bNOT (?:IN )?THIS TASK\b|\bout of (?:this task'?s? )?scope\b|\bleft for (?:a |the )?(?:later|next|follow-?up)\b"
                          r"|\bdeferred to\b|\bcarried\b(?!\s+(?:from|in|over from|forward from|into|failures?|findings?|repairs?|"
-                         r"items?|rows?)\b)(?!\s*\)\s*:)", re.I)
+                         r"items?|rows?)\b)(?!\s*\)\s*:)"
+                         # m7-retrotool32fix1 (review #2): `carried into the next task` defers the work, unlike inherited work `carried
+                         # in from BASE` / `carried into this task`: a later, next, follow-up, future, new or other task, brief or round
+                         r"|\bcarried\s+(?:in(?:\s*to)?|on(?:\s*to)?|forward\s+(?:in)?to|over\s+(?:in)?to)\s+(?:the\s+|a\s+|an\s+)?"
+                         r"(?:lane'?s\s+)?(?:next|later|follow-?up|future|new|another|other|subsequent|separate)\b",
+                         re.I)
 H12_STEP_RE = re.compile(r"\b(?:Do|Step|item)\s*#?\s*(\d+)\b", re.I)
 
 
@@ -1930,8 +1935,9 @@ def unruled_carries(lines, brief, in_fence, status, paths=None):
     """[H12] (retro 2026-12-15 #3; evidence m7-subrec240-r1-review.md:5, m7-farmtail1-r1-review.md:5): a report line that marks a
     step of the brief (`Do N`, `Step N`, `item N` of its `## Do` list) or a check it requires as carried, NOT THIS TASK, out of
     scope or deferred needs an orchestrator ruling cited on that line (RULING_RE); without one it is a finding. Not a carry:
-    words in backticks (a quotation), a negated mark (`nothing carried`), `carried from BASE` / `carried failures` ([X2]'s), the
-    brief's `Also first (carried)` input, and a BLOCKED report."""
+    words in backticks (a quotation), a negated mark (`nothing carried`), `carried from BASE` / `carried in from BASE` / `carried into
+    this task` / `carried failures` ([X2]'s), the brief's `Also first (carried)` input, and a BLOCKED report. Work `carried into the next
+    task` (a later, follow-up, future, new or other task, brief or round) is a mark (m7-retrotool32fix1)."""
     if brief is None or (status and status.group(1) == "BLOCKED"):
         return []
     steps = _do_items(brief)

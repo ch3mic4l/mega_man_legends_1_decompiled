@@ -153,6 +153,19 @@ def test_step_or_check_carried_without_ruling_is_h12(tree, line):
     assert [r for r, _m in lint(tree, line) if r == "H12"], line
 
 
+# m7-retrotool32fix1 (review m7-retrotool32 #2): unfinished work carried INTO a later task is a carry; inherited work carried in is not
+@pytest.mark.parametrize("line", [
+    "- Do 2: carried into the next task",
+    "- Do 2 (the other entries): carried in to a later brief",
+    "- item 2: carried into a follow-up task",
+    "- `git diff --check`: carried into the next round",
+    f"- make mergetests-range: carried into the lane's next task (MJS {JOB} not run)",
+    "- Step 2: carried over to the next task",
+])
+def test_carried_into_a_later_task_is_h12(tree, line):
+    assert [r for r, _m in lint(tree, line) if r == "H12"], line
+
+
 @pytest.mark.parametrize("line", [
     "- Do 2: carried on the orchestrator's ruling (orchestrator 2026-12-15 09:1x, farmtail1 scope)",
     "- Do 2: NOT THIS TASK per SR7-Q1 (b)",
@@ -161,6 +174,10 @@ def test_step_or_check_carried_without_ruling_is_h12(tree, line):
     "- pytest failures carried from BASE: 2 at BASE, 2 at the tip",                      # [X2]'s
     "- Do 9: carried (no such Do item in the brief)",
     "- the inherited devicelint finding: carried to the next brief",                      # neither a step nor a required check
+    "- Do 2 fixes the finding carried in from BASE",                                       # inherited, not deferred
+    "- Do 2: the review finding carried into this task (Also first) is done",
+    "- Do 2: done; the BASE failures carried into this round are listed under Carried from BASE",
+    "- the devicelint line carried into the next task is neither a step nor a check",       # no step, no required check
 ])
 def test_ruled_quoted_or_unrelated_is_no_h12(tree, line):
     assert [r for r, _m in lint(tree, line) if r == "H12"] == [], line
