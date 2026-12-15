@@ -233,6 +233,7 @@ Shifts, asm and compiler settings:
   (`((StgMove *)rec)->rot = ((StgMove *)rec)->rot;`), which keeps the record in s0: the `Stg_launch_from_third_point` family
   alone (st0a, st0c, st10, st11; `tools/fakematch.py` `SCOPED`; it accepts devicelint D2), functest kept. Everywhere else a
   self-assignment stays refused ([M1], [M32], D2).
+  `split-sign-extend` (user 2026-12-14 HARDHAND1-Q1 (a)) allows two shift statements per 16-bit sign extension on s32 locals and the in-loop s16 copy of `player->pos2.x` only in `St05_test_gate_crossed` in `src/ovl/st05/text_8012B314.c`, with its functest kept.
 - [P4] `ps1-split`: the access-width UB forms (`cast-read`, `wide-store`, `f15C-union`, `incompatible-view`, `matrix-padding`,
   `partial-field-store`) and `unset-local` go FAKEMATCH only through a **named split macro** registered in a `ps1-split macros: NAME,
   ...` comment in the record's header or `include/ps1ops.h`, defined twice: PS1 arm (also PERMUTER, M2CTX) the exact access (or the
