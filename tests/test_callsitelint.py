@@ -371,8 +371,11 @@ def main(argv):
 
 
 def test_current_repo_is_clean_and_fast() -> None:
-    t0 = time.monotonic()
+    # Measure CPU time (not wall time) so parallel pytest-xdist contention in
+    # make mergetests-range cannot cause a false failure; callsitelint without
+    # --staged is pure in-process Python with no subprocesses.
+    t0 = time.process_time()
     rc = callsitelint.main(["--root", str(REPO_ROOT)])
-    elapsed = time.monotonic() - t0
+    elapsed = time.process_time() - t0
     assert rc == 0, "callsitelint found call-site contract breaks in the repository"
-    assert elapsed < 2.0, f"callsitelint took {elapsed:.2f}s (pre-commit budget is < 2.0s)"
+    assert elapsed < 2.0, f"callsitelint took {elapsed:.2f}s CPU (pre-commit budget is < 2.0s)"
