@@ -1035,7 +1035,7 @@ void Stg_particle_fade_step(StgRec *obj) {
     ((StgFx *)obj)->f18 = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000;
     /* NEEDED (formlint plain variants): cast (s8) removed: 5 differing lines, size 140 -> 132 B.
      */
-    ((StgRecPosHalves *)obj)->f24_lo += (s8)obj->f0F; /* PS1-layout: fields of the enclosing record */
+    *(u16 *)((u8 *)obj + 0x24) += (s8)obj->f0F; /* PS1-layout: fields of the enclosing record */
     *(u16 *)((u8 *)obj + 0x1E) += obj->f28; /* PS1-layout: fields of the enclosing record */
 }
 

@@ -591,7 +591,7 @@ void Stg_hold_marker_init(StgRec *obj) {
         } else {
             ((StgFx *)obj)->f14 =
                 ((u32)St11_hold_marker_stage_rows[idx].f1 << 7) | ((u32)St11_hold_marker_stage_rows[idx].f2 << 5) | St11_hold_marker_stage_rows[idx].f3 | 0x3EC00000;
-            *(u16 *)((u8 *)obj + 0x1E) = *(u16 *)((u8 *)obj + 0x1E) - ((StgRecPosHalves *)obj)->f24_lo; /* PS1-layout */
+            *(u16 *)((u8 *)obj + 0x1E) = *(u16 *)((u8 *)obj + 0x1E) - *(u16 *)((u8 *)obj + 0x24); /* PS1-layout */
         }
     }
     obj->f10 = (s32)PS1_A(St11_hold_marker_f10_data);
