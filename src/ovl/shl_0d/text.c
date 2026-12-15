@@ -219,9 +219,10 @@ typedef struct {
 } Shl0dBeam;
 PS1_LAYOUT(Shl0dBeam, 0x0C);
 
-/* Rebuild the beam segments from the level, direction and position. Each full
- * segment and any short tail is sent to Nearobj_append_pair, then its two words are cleared.
- * Called by Shl_initialize_segmented_beam and each frame of Shl_update_segmented_beam while the player timer +0x562 runs. */
+/* Register near-object pairs when the beam starts and while its timer runs.
+ * Each eight-step segment uses steps six and one, in that order. A short
+ * tail runs from its last step back to its base if fewer than eight full
+ * segments precede it. Clear two contact words after registering each pair. */
 void Shl_append_beam_segments(StgRec *rec) {
     VECTOR step;
     SVECTOR end_pos;
