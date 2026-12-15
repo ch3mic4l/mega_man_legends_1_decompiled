@@ -183,6 +183,15 @@ code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; the
                         set before it (12-05 #2 b/c); [H10] a check row run "in the pane", "locally" or "direct" with no `MJS GAP` line
                         naming it (12-05 #3; not the pane exceptions reportlint, claimslint --add/--release: SESSLOG-Q1).
                         Document-only ranges (RETRO-Q1) need neither H7 nor H8. [H8] and [H9] accept no ack.
+  [H11-H12] red or     (m7-retrotool32 r1, retro 2026-12-15 #3) With --brief, not for a BLOCKED report: [H11] a required check
+          carried work  (checksummary.brief_required, without reportlint) whose cited MJS job (a report line naming the check and
+                        a job ID) ended FAIL, INCONCLUSIVE or timed out, or is still queued/running, or whose retained run of the
+                        tip failed, failed closed or has no finished result, while no run of it passed at the tip, is an error,
+                        never a carried row; no ack accepted. [H12] a line marking a `## Do` step (`Do N`, `Step N`, `item N`) or
+                        a required check carried / NOT THIS TASK / out of scope / deferred is a finding. Waivers kept, each a
+                        ruling: a ruling cited on the line (an id like TC6-Q1 or SR7-Q1, `orchestrator|user YYYY-MM-DD`),
+                        RETRO-Q1 (no make check for a documents-only range, no mergetests-range without config/ or tests/;
+                        [C7]) and a brief's explicit farm waiver ([F1]). Words in backticks are quotations, not marks.
   [Q1-Q4] review packet Check the packet files, task names and Tested commit before running report lint at that revision.
 
 Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line stays; reviewers take its output as findings.
@@ -1430,7 +1439,7 @@ class Runs:
 
 # --- [H7]-[H10] tip gates and run notes (m7-retrotool22 r1: retro 2026-12-06 #1 #2, retro 2026-12-05 #2b/c #3) -------------
 # [H8] and [H9] accept no `reportlint ack` (retro 2026-12-05 #2: a missing per-commit or tip `make check` is a hard failure).
-NO_ACK_RULES = frozenset({"H8", "H9"})
+NO_ACK_RULES = frozenset({"H8", "H9", "H11"})
 MERGETESTS_INPUTS = ("config/", "tests/")          # docs/lane-rules.md [C7]
 
 
@@ -1736,6 +1745,164 @@ def pane_runs(lines, in_fence):
                         "line names it: every check but the two pane exceptions (reportlint; claimslint --add/--release) runs as an "
                         "MJS job (user 2026-12-02 16:5x, SESSLOG-Q1); run it in MJS and cite the job, "
                         "or add `MJS GAP: <check>: <what MJS would need>`"))
+    return out
+
+
+
+# --- [H11] [H12] red or unruled required work (m7-retrotool32 r1, retro 2026-12-15 #3) ----------------------------------------------
+# [H11] accepts no `reportlint ack`: a red, timed-out or unfinished required check stops the submit; only a cited ruling waives it.
+MJS_ID_RE = re.compile(r"(?<![\w-])\d{6}-\d{6}-[0-9a-f]{6}(?![\w-])")
+H11_RED_RE = re.compile(r"\bFAIL(?:ED|S|URES?)?\b|\bfail(?:ed|s|ing|ures?)?\b|\bred\b|\bINCONCLUSIVE\b|\btimed[- ]?out\b"
+                        r"|\btime[- ]?out\b|\b(?:still|is|was|stays?|left|state)\s+(?:queued|running|starting|pending|wedged|lost)\b"
+                        r"|\bnot (?:yet )?(?:finished|completed?|done)\b|\bunfinished\b|\bno (?:result|verdict) yet\b"
+                        r"|\bNO VERDICT\b|\bcancell?ed\b", re.I)
+# not a red result: `0 failed`, `no failures`, `fail-before` / `fails at BASE` (the fail-before half of a fail-before/pass-after pair)
+H11_NOT_RED_RE = re.compile(r"\b0 (?:failed|failures?)\b|\bfail(?:s|ed)?[- ](?:before|at base)\b|\bno (?:new )?failures?\b"
+                            r"|\bwithout (?:a )?(?:failure|timeout)\b", re.I)
+# a cited ruling: an id like `TC6-Q1`, `SR7-Q1 (b)`, `SESSLOG-Q2`, or `orchestrator 2026-12-07` / `user 2026-12-02` / `ruling ... 2026-12-07`
+RULING_RE = re.compile(r"(?<![\w-])[A-Z][A-Z0-9]*(?:-[A-Z0-9]+)*-Q\d+[a-z]?(?![\w-])"
+                       r"|(?i:\b(?:orchestrator|user)(?:'s)?(?:\s+ruling)?[\s:,(]+20\d\d-\d\d-\d\d\b)"
+                       r"|(?i:\bruling\b[^.;|]{0,60}?\b20\d\d-\d\d-\d\d\b)")
+H12_MARK_RE = re.compile(r"\bNOT (?:IN )?THIS TASK\b|\bout of (?:this task'?s? )?scope\b|\bleft for (?:a |the )?(?:later|next|follow-?up)\b"
+                         r"|\bdeferred to\b|\bcarried\b(?!\s+(?:from|in|over from|forward from|into|failures?|findings?|repairs?|"
+                         r"items?|rows?)\b)(?!\s*\)\s*:)", re.I)
+H12_STEP_RE = re.compile(r"\b(?:Do|Step|item)\s*#?\s*(\d+)\b", re.I)
+
+
+def _blank_ticks(x):
+    """X with each backticked span blanked: a quoted word (`carried`, `FAIL`) is a quotation, not the report's statement."""
+    return re.sub(r"`[^`\n]*`", lambda m: " " * len(m.group(0)), x)
+
+
+def _required_kinds(brief, paths):
+    """The brief's required checks (`checksummary.brief_required`) without reportlint (the last check, run after STATUS), and,
+    for a range of known PATHS, without the checks RETRO-Q1 (user 2026-12-04) does not ask of it: `make check` for a range
+    of documents only (no `reportaudit.covered` path), `make mergetests-range` for one that changes nothing under config/ or
+    tests/ (docs/lane-rules.md [C7]); and without the farm check an explicit brief waiver drops ([F1], `brief_waives_farm`)."""
+    out = []
+    for k, _cmd in checksummary.brief_required(brief):
+        if k == "reportlint":
+            continue
+        if paths is not None and k == "make check" and not any(reportaudit.covered(p) for p in paths):
+            continue
+        if paths is not None and k == "make mergetests-range" and not any(p.startswith(MERGETESTS_INPUTS) for p in paths):
+            continue
+        if k == "farm" and brief_waives_farm(brief):
+            continue
+        out.append(k)
+    return out
+
+
+def _red_in(seg):
+    """The first red-result word of SEG (FAIL, INCONCLUSIVE, timed out, still queued, ...) that is not negated, not a
+    `0 failed`-style count and not a BASE run's (the fail-before half); else None."""
+    clean = H11_NOT_RED_RE.sub(lambda m: " " * len(m.group(0)), _blank_ticks(seg))
+    for m in H11_RED_RE.finditer(clean):
+        if U_NEG_RE.search(clean[max(0, m.start() - 40):m.start()]):
+            continue
+        if u_run_label(clean[max(0, m.start() - 60):m.end() + 25]) == "base":
+            continue
+        return m
+    return None
+
+
+def red_required(lines, runs, brief, in_fence, status, paths=None):
+    """[H11] (retro 2026-12-15 #3; evidence m7-subrec240-r1-review.md:5, m7-promo1hits1fix1-r1-review.md:18,20): a check the brief
+    requires whose cited MJS job ended FAIL, INCONCLUSIVE or timed out, or has not finished (queued, running, ...), while no run
+    of it passed at the tip, is an ERROR, never a carried row: a report line naming the check and an MJS job ID with such a
+    result, or a retained run of the tip (`tools/checksummary.py` record) that failed, failed closed or records no exit. A pass
+    of the check at the tip (a retained passing run, or a report line claiming one; [U1] judges that claim) clears it. The
+    waivers kept are rulings: a ruling cited on the line (`TC6-Q1 (a)`, `orchestrator 2026-12-07`; see RULING_RE), the
+    RETRO-Q1 documents-only exemption and an explicit farm waiver of the brief (`_required_kinds`). A BLOCKED report is not
+    judged (it stops for that reason). No ack accepted (NO_ACK_RULES)."""
+    if brief is None or (status and status.group(1) == "BLOCKED"):
+        return []
+    required = _required_kinds(brief, paths)
+    if not required:
+        return []
+    items = [(i, diagnostic_cut(x)) for i, x in logical_lines(lines, in_fence)]
+    passed_text = set()
+    for _i, x in items:
+        for seg in u_segments(x):
+            for kind, label, _w in u_pass_claims(seg):
+                if label == "tip":
+                    passed_text.add(kind)
+    out = []
+    for k in required:
+        if any(checksummary.covers(k, p) for p in passed_text):
+            continue
+        if any(runs.at(o, "tip") and u_passed(o) is True for o in runs.of(k)):
+            continue
+        hit = None
+        for i, x in items:
+            ids = MJS_ID_RE.findall(x)
+            if not ids or RULING_RE.search(x):
+                continue
+            for seg in u_segments(x):
+                if not any(checksummary.covers(k, kind) for _a, _b, kind in u_mentions(seg)):
+                    continue
+                m = _red_in(seg)
+                if m:
+                    hit = (i, ids[0], m.group(0))
+                    break
+            if hit:
+                break
+        if hit:
+            out.append(("H11", hit[0], f"the required check `{k}` is cited with MJS job {hit[1]} and the result `{hit[2]}`, "
+                        "and no run of it passed at the tip: a red, timed-out or unfinished required check is no carried row "
+                        "(retro 2026-12-15 #3, no ack accepted): fix the cause and rerun it at the tip in MJS, wait for the job "
+                        "to finish, or cite the orchestrator's ruling on the line"))
+            continue
+        red = [o for o in runs.of(k) if runs.at(o, "tip") and o.get("label") != "base"
+               and (u_passed(o) is False or (o.get("exit") is None and o.get("mjs_job")))]
+        if red:
+            o = red[0]
+            at = next((i for i, x in items if any(checksummary.covers(k, kind) for _a, _b, kind in u_mentions(x))), None)
+            if at is not None and any(RULING_RE.search(x) for i, x in items if i == at):
+                continue
+            why = u_why(o) if o.get("exit") is not None or o.get("failed_closed") else "records no finished result"
+            out.append(("H11", at or 1, f"the required check `{k}` has a retained run of the tip, `{u_name(runs.tree, o)}`, "
+                        f"that {why}, and no run of it passed at the tip (retro 2026-12-15 #3, no ack accepted): fix the cause "
+                        "and rerun it at the tip in MJS, or cite the orchestrator's ruling on the line naming it"))
+    return out
+
+
+def _do_items(brief):
+    """The numbers of the brief's `## Do` items."""
+    out = set()
+    for para, head in brief_paragraphs(brief):
+        m = O_ITEM_RE.match(" ".join(para.splitlines()))
+        if O_DO_HEAD_RE.match(head) and m:
+            out.add(m.group(1))
+    return out
+
+
+def unruled_carries(lines, brief, in_fence, status, paths=None):
+    """[H12] (retro 2026-12-15 #3; evidence m7-subrec240-r1-review.md:5, m7-farmtail1-r1-review.md:5): a report line that marks a
+    step of the brief (`Do N`, `Step N`, `item N` of its `## Do` list) or a check it requires as carried, NOT THIS TASK, out of
+    scope or deferred needs an orchestrator ruling cited on that line (RULING_RE); without one it is a finding. Not a carry:
+    words in backticks (a quotation), a negated mark (`nothing carried`), `carried from BASE` / `carried failures` ([X2]'s), the
+    brief's `Also first (carried)` input, and a BLOCKED report."""
+    if brief is None or (status and status.group(1) == "BLOCKED"):
+        return []
+    steps = _do_items(brief)
+    required = _required_kinds(brief, paths)
+    out = []
+    for i, x in logical_lines(lines, in_fence):
+        x = diagnostic_cut(x)
+        if not x.strip() or O_ALSO_RE.match(x) or RULING_RE.search(x):
+            continue
+        bare = _blank_ticks(x)
+        mark = next((m for m in H12_MARK_RE.finditer(bare) if not H10_NEG_RE.search(bare[max(0, m.start() - 40):m.start()])), None)
+        if not mark:
+            continue
+        named = [f"Do {n}" for n in dict.fromkeys(H12_STEP_RE.findall(bare)) if n in steps]
+        named += [f"`{k}`" for k in dict.fromkeys(kind for _a, _b, kind in u_mentions(x))
+                  if any(checksummary.covers(r, k) for r in required)]
+        if named:
+            out.append(("H12", i, f"the line marks {', '.join(named[:3])} `{mark.group(0)}` with no ruling cited: a brief step or "
+                        "required check is done in the task, or carried only on an orchestrator ruling the line cites "
+                        "(retro 2026-12-15 #3): do it, or cite the ruling (`orchestrator YYYY-MM-DD ...`, an id like `TC6-Q1`)"))
     return out
 
 
@@ -4199,6 +4366,15 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     # m7-retrotool22 r1 (retro 2026-12-05 #2 (b) (c), #3): [H9] gap notes and unpiped make check, [H10] checks run in the pane
     out += make_check_notes(lines, fences, in_fence)
     out += pane_runs(lines, in_fence)
+    # m7-retrotool32 r1 (retro 2026-12-15 #3): [H11] red or unfinished required checks, [H12] steps carried with no ruling
+    h_paths = None
+    if tree and audit_bounds:
+        try:
+            h_paths = reportaudit.git(tree, "diff", "--name-only", audit_bounds[0], audit_bounds[1]).splitlines()
+        except Exception:
+            h_paths = None
+    out += red_required(lines, runs, brief, in_fence, status, h_paths)
+    out += unruled_carries(lines, brief, in_fence, status, h_paths)
     out += o_farm_rows(lines, brief, o_rows_, runs, named_tip)
     if brief is not None:
         out += o_rows(lines, brief)
@@ -4408,6 +4584,10 @@ HOW_TO_CLEAR = {
           "note with that run's result",
     "H10": "run that check as an MJS job at the tip and cite its MJS ID, or add an `MJS GAP: <check> ...` line saying why it "
            "could not run in MJS (only reportlint and claimslint --add/--release may run in the pane: SESSLOG-Q1)",
+    "H11": "fix the cause and rerun the required check at the tip in MJS until its job finishes green (cite that MJS ID), or "
+           "cite the orchestrator's ruling on the line; a red, timed-out or unfinished required check is never a carried row",
+    "H12": "do the brief step (or run the required check) in this task, or cite the orchestrator ruling that carries it on the "
+           "same line (`orchestrator YYYY-MM-DD ...` or a ruling id such as `TC6-Q1`); quote a word in backticks to mention it",
     "K1": "copy the lane refs from one retained run's record (`tools/checksummary.py summary` prints them), not a mix of runs",
     "K2": "state each BASE and tip count from its own run's output: paste `tools/checksummary.py summary`'s lines",
     "K3": "make the count or exit status on that line the one the named output records: paste `tools/checksummary.py "
