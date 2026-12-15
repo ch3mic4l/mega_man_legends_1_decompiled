@@ -16,8 +16,20 @@ typedef struct {
     char card2[PC_USER_PATH_MAX];
 } PcUserPaths;
 
-/* Absolute XDG directories, or HOME fallbacks. Resolves names only; makes nothing. */
+/* Path rules: XDG is Linux/Unix ($XDG_CONFIG_HOME/$XDG_DATA_HOME with mml-pc app folders, else
+ * $HOME/.config/mml-pc and $HOME/.local/share/mml-pc) and Windows (%LOCALAPPDATA%/roaming when HOME
+ * is unavailable). macOS is ~/Library/Application Support/Mega Man Legends PC for both config.ini and
+ * the cards. On every platform an absolute XDG_CONFIG_HOME or XDG_DATA_HOME overrides its own root. */
+typedef enum {
+    PC_USER_PLATFORM_NATIVE = 0, /* this host's native rules */
+    PC_USER_PLATFORM_XDG,        /* Linux/Unix XDG rules, also selectable by tests on any host */
+    PC_USER_PLATFORM_MACOS       /* macOS Application Support rules, also selectable by tests on any host */
+} PcUserPlatform;
+
+/* Resolves names only; makes nothing. */
 int pc_user_paths(PcUserPaths *paths, char *err, size_t size);
+/* The same with an explicit platform (PC_USER_PLATFORM_NATIVE uses pc_user_paths' platform). */
+int pc_user_paths_for(PcUserPlatform platform, PcUserPaths *paths, char *err, size_t size);
 /* Creates the parent directories of a file, including missing HOME/XDG parents. */
 int pc_user_ensure_parent(const char *file, char *err, size_t size);
 /* A config disc path is absolute, or relative to the config's directory. */
