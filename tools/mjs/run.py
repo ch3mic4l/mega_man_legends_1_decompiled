@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Publish REV and pinned submodules offline, then submit to MJS (see docs/mjs.md)."""
 import datetime
+import getopt
 import hashlib
 import json
 import os
@@ -258,6 +259,57 @@ def game_options(sha):
             *(v for p in [*game_scripts(sha), disc, extract, expected] for v in ('--input', str(p)))]
 
 
+def shell_index(command):
+    """Walk known launchers only. Never search arbitrary arguments for a shell name."""
+    i = 0
+    while i < len(command):
+        wrapper = Path(command[i]).name
+        if wrapper == 'nice':
+            i += 1
+            if i < len(command) and command[i] == '-n':
+                i += 2
+        elif wrapper == 'env':
+            i += 1
+            while i < len(command) and re.match(r'[A-Za-z_][A-Za-z_0-9]*=', command[i]):
+                i += 1
+        elif wrapper == 'timeout':
+            try:
+                _, operands = getopt.getopt(command[i + 1:], 'k:s:v',
+                                             ['foreground', 'preserve-status', 'kill-after=', 'signal=', 'verbose'])
+            except getopt.GetoptError:
+                return None
+            i = len(command) - len(operands) + 1  # skip duration
+        else:
+            return i if wrapper in ('bash', 'sh') else None
+    return None
+
+
+def pipeline_command(command):
+    """Enable pipefail in a shell's command string, leaving scripts and ordinary argv alone.
+
+    Use POSIX-mode Bash for sh (dash can lack pipefail). Set the default inside the
+    script so an explicit set +o pipefail still wins and positional arguments survive.
+    """
+    start = shell_index(command)
+    if start is None:
+        return command
+    i = start + 1
+    while i < len(command) and command[i] in ('--posix', '--norc', '--noprofile'):
+        i += 1
+    while i < len(command) and re.fullmatch(r'-[a-zA-Z]+', command[i]):
+        flags = command[i][1:]
+        i += 1
+        if flags.endswith(('o', 'O')):
+            i += 1
+        if 'c' in flags and i < len(command):
+            argv = list(command)
+            argv[i] = 'set -o pipefail\n' + argv[i]
+            if Path(command[start]).name == 'sh':
+                argv[start:start + 1] = ['bash', '--posix']
+            return argv
+    return command
+
+
 def home_inputs():
     """m7-dualpath1fix1: the home route (an explicit --home-only job, a missing index, the publisher) runs the same verified
     entry as the plain route, not the baked /opt/mml/entry.sh, which linked /mjs/data/mml/{bin,disks} unverified. The entry
@@ -379,6 +431,7 @@ def main(argv):
     sha = git('rev-parse', '--verify', rev + '^{commit}')
     if home_only and kind is None and not farm_first(mode, rev, sha, options, command, home_reason, snapshot):
         return 2
+    command = pipeline_command(command)
     if home_only and home_reason is not None:
         options = [*options, '-e', 'MML_HOME_REASON=' + home_reason]
     if dry_run:
@@ -536,6 +589,7 @@ def code_portable_submit(rev, options, command, refs, dry_run):
 def code_portable_prepare(sha, opts, command, refs):
     """Submit preparation only; return JSON state for a host-side gate finisher. Never wait here."""
     opts = portable_code.options(mjs_priority.with_default(opts))     # gate.py calls this directly (m7-mjsdefprio1)
+    command = pipeline_command(command)  # Also called directly by gate.py. Hash the worker argv.
     if codesnap.needs_home(' '.join(command)):
         raise ValueError('LOGO contains pictures; cannot prepare a portable code job')
     found = codesnap.resolve(sha, ROOT)
