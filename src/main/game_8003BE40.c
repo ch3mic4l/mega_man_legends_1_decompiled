@@ -3508,9 +3508,9 @@ void Actor_step_scripted_pose(ActRec *act) {
         *(Words16 *)(rec + 0x1C) = *(Words16 *)(rec + 0x428);
         *(Bytes8 *)(rec + 0x54) = *(Bytes8 *)(rec + 0x440);
         rec[0xBD] &= 0xF7;
-        requested_animation = ((PL_WORK *)rec)->f448;
+        requested_animation = rec[0x448]; /* PS1-layout */
         if (requested_animation != 0xFF) {
-            if (act->fAC != requested_animation) {
+            if (rec[0xAC] != requested_animation) { /* PS1-layout */
                 Actor_anim_request(rec, requested_animation, 0, 1);
                 rec[0x448] = 0xFF;
             } else if (*(s8 *)(rec + 0xA7) == -1) {
@@ -3592,11 +3592,11 @@ extern s8 Game_aim_pitch_button_select[]; /* a game_work byte: the mode selector
 /* Manual aim. If either pitch button is held, use the direction selected
  * by Game_work +0x55 for Actor_aim_pitch_step. Otherwise clear pitch speed. */
 void Actor_aim_pitch_from_input(u8 *actor, s32 accel_step, s32 speed_limit) {
-    u16 first_pitch_mask = ((PL_WORK *)actor)->f124;
+    u16 first_pitch_mask = *(u16 *)(actor + 0x124); /* PS1-layout */
     /* PS1-layout */
     u16 second_pitch_mask = *(u16 *)(actor + 0x126); /* u16: as u32 or s32, 4 differing lines */
 
-    if (((ActButtons *)actor)->f11C & (first_pitch_mask | second_pitch_mask)) {
+    if (*(u16 *)(actor + 0x11C) & (first_pitch_mask | second_pitch_mask)) { /* PS1-layout */
         Actor_aim_pitch_step(actor, accel_step, speed_limit, Game_aim_pitch_button_select[0] == 0 ? first_pitch_mask : second_pitch_mask);
     } else {
         *(u16 *)(actor + 0x10C) = 0; /* PS1-layout */
@@ -3650,12 +3650,12 @@ void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {
  * its result (1 or 2) is returned. Otherwise clear the turn step +0xB4 and return 0. */
 /* PS1-layout */
 s32 Actor_turn_accel_from_input(u8 *actor, s32 turn_step, s32 turn_limit) {
-    u32 turn_mask = ((PL_WORK *)actor)->f128 | ((PL_WORK *)actor)->f12A;
-    u32 held_turn = ((ActButtons *)actor)->f11C & turn_mask;
+    u32 turn_mask = *(u16 *)(actor + 0x128) | *(u16 *)(actor + 0x12A); /* PS1-layout */
+    u32 held_turn = *(u16 *)(actor + 0x11C) & turn_mask; /* PS1-layout */
     s32 turn_side = 0;
 
     if (held_turn != 0 && held_turn != turn_mask) {
-        turn_side = Actor_turn_accel(actor, turn_step, turn_limit, ((PL_WORK *)actor)->f12A);
+        turn_side = Actor_turn_accel(actor, turn_step, turn_limit, *(u16 *)(actor + 0x12A)); /* PS1-layout */
     } else {
         *(s16 *)(actor + 0xB4) = 0; /* PS1-layout */
     }
@@ -3700,7 +3700,7 @@ s32 Actor_turn_accel(u8 *rec, s32 turn_step, s32 turn_limit, s32 grow_mask) {
     s32 result;
     s16 turn; /* s16: as s32, 19 differing lines, 180 -> 160 B */
 
-    if (((ActButtons *)rec)->f11C & grow_mask) {
+    if (*(u16 *)(rec + 0x11C) & grow_mask) { /* PS1-layout */
         turn = *(s16 *)(rec + 0xB4); /* PS1-layout */
         result = 1;
         if (turn >= 0) {
@@ -3755,23 +3755,23 @@ s32 Player_disable_hits_if_alive(void) {
 s32 func_80042238(u8 *actor) {
     s32 action;
 
-    ((PL_WORK *)actor)->f449 = -1;
-    ((PL_WORK *)actor)->fBD |= 0x40;
-    if (!(((StgRec *)actor)->f00 & 1)) {
+    *(s8 *)(actor + 0x449) = -1; /* PS1-layout */
+    actor[0xBD] |= 0x40; /* PS1-layout */
+    if (!(actor[0] & 1)) { /* PS1-layout */
         goto done;
     }
-    if (((StgRec *)actor)->f08 == 1) {
-        action = ((StgRec *)actor)->f09;
+    if (actor[8] == 1) { /* PS1-layout */
+        action = actor[9]; /* PS1-layout */
         if (action == 0 || (action == 0xE && D_800C1B93[0] != 0)) {
             if (Actor_has_weapon_action(actor) == 0) {
                 goto done;
             }
         }
         if ((*(u32 *)(actor + 8) & 0xFFFF00) == 0x20D00) { /* PS1-layout */
-            ((StgRec *)actor)->state = 6;
+            actor[0xA] = 6; /* PS1-layout */
         }
     }
-    if (((StgRec *)actor)->f08 != 3) {
+    if (actor[8] != 3) { /* PS1-layout */
         return 0;
     }
 done:
@@ -3787,24 +3787,24 @@ done:
 void func_80042314(u8 *actor) {
     Actor_texture_select_cells((s32)PS1_A(actor), 0, 0);
     actor[0x449] = 0; /* PS1-layout */
-    ((PL_WORK *)actor)->f111 = 0;
-    ((ActReset *)actor)->f71 = 0;
-    ((ActReset *)actor)->f73 = 0;
-    ((ActReset *)actor)->f188 = 0;
-    ((ActReset *)actor)->f18C = 0;
-    ((ActReset *)actor)->f190 = 0;
-    ((ActReset *)actor)->f194 = 0;
-    ((ActReset *)actor)->f168 = 0;
-    ((ActReset *)actor)->f169 = 0;
-    if (((StgRec *)actor)->f00 & 1) {
-        ((StgRec *)actor)->f00 = 3;
-        ((StgRec *)actor)->f06 = 3;
-        if (((StgRec *)actor)->f08 == 3) {
-            ((StgRec *)actor)->f09 = 3;
+    actor[0x111] = 0; /* PS1-layout */
+    actor[0x71] = 0; /* PS1-layout */
+    actor[0x73] = 0; /* PS1-layout */
+    *(s32 *)(actor + 0x188) = 0; /* PS1-layout */
+    *(s32 *)(actor + 0x18C) = 0; /* PS1-layout */
+    *(s32 *)(actor + 0x190) = 0; /* PS1-layout */
+    *(s32 *)(actor + 0x194) = 0; /* PS1-layout */
+    actor[0x168] = 0; /* PS1-layout */
+    actor[0x169] = 0; /* PS1-layout */
+    if (actor[0] & 1) { /* PS1-layout */
+        actor[0] = 3; /* PS1-layout */
+        actor[6] = 3; /* PS1-layout */
+        if (actor[8] == 3) { /* PS1-layout */
+            actor[9] = 3; /* PS1-layout */
             return;
         }
     }
-    ((PL_WORK *)actor)->fBD = 8;
+    actor[0xBD] = 8; /* PS1-layout */
 }
 
 /* Resets the actor's action flags and saves its current animation and phase for later action checks. */
@@ -3825,7 +3825,7 @@ void Actor_action_set_flag0(u8 *rec) {
  * the forward, left or right variant selected by the direction byte.
  * The base animation serves the other actions and directions. */
 s32 Weapon_select_normal_attack_animation(u8 *actor) {
-    switch (((StgRec *)actor)->f09) {
+    switch (actor[9]) { /* PS1-layout */
     case 0:
     case 1:
     case 3:
@@ -3854,7 +3854,7 @@ s32 Weapon_select_normal_attack_animation(u8 *actor) {
 /* Choose the special attack animation. The movement and jump variants
  * follow the normal attack direction mapping, starting at animation 0x40. */
 s32 Weapon_select_special_attack_animation(u8 *actor) {
-    switch (((StgRec *)actor)->f09) {
+    switch (actor[9]) { /* PS1-layout */
     case 0:
     case 1:
     case 3:
