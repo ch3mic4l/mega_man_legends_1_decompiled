@@ -272,6 +272,7 @@ def test_tip_retest_mjs_identity_includes_cwd(tmp_path, monkeypatch):
     generic_host(monkeypatch)
     monkeypatch.setattr(runner.codesnap, "resolve", lambda *a: SNAP)
     monkeypatch.setattr(runner, "game_options", lambda sha: ["--portable", "--game-data"])
+    monkeypatch.setattr(runner, "tools_env", lambda: ["-e", "MML_TOOLS_BIN_SUM=tools-bin-" + "b" * 64])
     submissions = []
 
     def capture(args, detached, *, cwd):
@@ -281,6 +282,8 @@ def test_tip_retest_mjs_identity_includes_cwd(tmp_path, monkeypatch):
     monkeypatch.setattr(runner, "timed_submit", capture)
     for root in (tmp_path / "first", tmp_path / "second"):
         root.mkdir()
+        # Match the blob returned by generic_host for run.py's dependency check.
+        (root / "requirements.txt").write_bytes((ROOT / "requirements.txt").read_bytes())
         monkeypatch.chdir(root)
         monkeypatch.setattr(runner, "ROOT", root)
         monkeypatch.setattr(tip, "ROOT", root)
