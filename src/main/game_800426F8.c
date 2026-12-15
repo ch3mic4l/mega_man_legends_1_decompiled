@@ -728,9 +728,9 @@ void Projectile_step_homing(u8 *rec) {
         }
         /* PS1-layout: the 32-bit position wraps when adding the
          * scaled velocity halfwords from +0x44/+0x46/+0x48. */
-        ((WeaponObj *)rec)->pos32.x = (u32)((WeaponObj *)rec)->pos32.x + 256 * (s32)*(s16 *)(rec + 0x44);
-        ((WeaponObj *)rec)->pos32.y = (u32)((WeaponObj *)rec)->pos32.y + 256 * (s32)*(s16 *)(rec + 0x46);
-        ((WeaponObj *)rec)->pos32.z = (u32)((WeaponObj *)rec)->pos32.z + 256 * (s32)*(s16 *)(rec + 0x48);
+        *(s32 *)(rec + 0x1C) = (u32)*(s32 *)(rec + 0x1C) + 256 * (s32)*(s16 *)(rec + 0x44);
+        *(s32 *)(rec + 0x20) = (u32)*(s32 *)(rec + 0x20) + 256 * (s32)*(s16 *)(rec + 0x46);
+        *(s32 *)(rec + 0x24) = (u32)*(s32 *)(rec + 0x24) + 256 * (s32)*(s16 *)(rec + 0x48);
         *(u16 *)(rec + 0x90) = *(u16 *)(rec + 0x14) = *(u16 *)(rec + 0x1E);
         *(u16 *)(rec + 0x92) = *(u16 *)(rec + 0x16) = *(u16 *)(rec + 0x22);
         *(u16 *)(rec + 0x94) = *(u16 *)(rec + 0x18) = *(u16 *)(rec + 0x26);
