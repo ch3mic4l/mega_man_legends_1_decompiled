@@ -3508,9 +3508,9 @@ void Actor_step_scripted_pose(ActRec *act) {
         *(Words16 *)(rec + 0x1C) = *(Words16 *)(rec + 0x428);
         *(Bytes8 *)(rec + 0x54) = *(Bytes8 *)(rec + 0x440);
         rec[0xBD] &= 0xF7;
-        requested_animation = rec[0x448]; /* PS1-layout */
+        requested_animation = ((PL_WORK *)rec)->f448;
         if (requested_animation != 0xFF) {
-            if (rec[0xAC] != requested_animation) { /* PS1-layout */
+            if (act->fAC != requested_animation) {
                 Actor_anim_request(rec, requested_animation, 0, 1);
                 rec[0x448] = 0xFF;
             } else if (*(s8 *)(rec + 0xA7) == -1) {
@@ -3592,11 +3592,11 @@ extern s8 Game_aim_pitch_button_select[]; /* a game_work byte: the mode selector
 /* Manual aim. If either pitch button is held, use the direction selected
  * by Game_work +0x55 for Actor_aim_pitch_step. Otherwise clear pitch speed. */
 void Actor_aim_pitch_from_input(u8 *actor, s32 accel_step, s32 speed_limit) {
-    u16 first_pitch_mask = *(u16 *)(actor + 0x124); /* PS1-layout */
+    u16 first_pitch_mask = ((PL_WORK *)actor)->f124;
     /* PS1-layout */
     u16 second_pitch_mask = *(u16 *)(actor + 0x126); /* u16: as u32 or s32, 4 differing lines */
 
-    if (*(u16 *)(actor + 0x11C) & (first_pitch_mask | second_pitch_mask)) { /* PS1-layout */
+    if (((ActButtons *)actor)->f11C & (first_pitch_mask | second_pitch_mask)) {
         Actor_aim_pitch_step(actor, accel_step, speed_limit, Game_aim_pitch_button_select[0] == 0 ? first_pitch_mask : second_pitch_mask);
     } else {
         *(u16 *)(actor + 0x10C) = 0; /* PS1-layout */
@@ -3650,12 +3650,12 @@ void Actor_aim_pitch_step(u8 *rec, s32 accel_step, s32 speed_limit, u32 sel) {
  * its result (1 or 2) is returned. Otherwise clear the turn step +0xB4 and return 0. */
 /* PS1-layout */
 s32 Actor_turn_accel_from_input(u8 *actor, s32 turn_step, s32 turn_limit) {
-    u32 turn_mask = *(u16 *)(actor + 0x128) | *(u16 *)(actor + 0x12A); /* PS1-layout */
-    u32 held_turn = *(u16 *)(actor + 0x11C) & turn_mask; /* PS1-layout */
+    u32 turn_mask = ((PL_WORK *)actor)->f128 | ((PL_WORK *)actor)->f12A;
+    u32 held_turn = ((ActButtons *)actor)->f11C & turn_mask;
     s32 turn_side = 0;
 
     if (held_turn != 0 && held_turn != turn_mask) {
-        turn_side = Actor_turn_accel(actor, turn_step, turn_limit, *(u16 *)(actor + 0x12A)); /* PS1-layout */
+        turn_side = Actor_turn_accel(actor, turn_step, turn_limit, ((PL_WORK *)actor)->f12A);
     } else {
         *(s16 *)(actor + 0xB4) = 0; /* PS1-layout */
     }
@@ -3700,7 +3700,7 @@ s32 Actor_turn_accel(u8 *rec, s32 turn_step, s32 turn_limit, s32 grow_mask) {
     s32 result;
     s16 turn; /* s16: as s32, 19 differing lines, 180 -> 160 B */
 
-    if (*(u16 *)(rec + 0x11C) & grow_mask) { /* PS1-layout */
+    if (((ActButtons *)rec)->f11C & grow_mask) {
         turn = *(s16 *)(rec + 0xB4); /* PS1-layout */
         result = 1;
         if (turn >= 0) {
@@ -3755,23 +3755,23 @@ s32 Player_disable_hits_if_alive(void) {
 s32 func_80042238(u8 *actor) {
     s32 action;
 
-    *(s8 *)(actor + 0x449) = -1; /* PS1-layout */
-    actor[0xBD] |= 0x40; /* PS1-layout */
-    if (!(actor[0] & 1)) { /* PS1-layout */
+    ((PL_WORK *)actor)->f449 = -1;
+    ((PL_WORK *)actor)->fBD |= 0x40;
+    if (!(((StgRec *)actor)->f00 & 1)) {
         goto done;
     }
-    if (actor[8] == 1) { /* PS1-layout */
-        action = actor[9]; /* PS1-layout */
+    if (((StgRec *)actor)->f08 == 1) {
+        action = ((StgRec *)actor)->f09;
         if (action == 0 || (action == 0xE && D_800C1B93[0] != 0)) {
             if (Actor_has_weapon_action(actor) == 0) {
                 goto done;
             }
         }
         if ((*(u32 *)(actor + 8) & 0xFFFF00) == 0x20D00) { /* PS1-layout */
-            actor[0xA] = 6; /* PS1-layout */
+            ((StgRec *)actor)->state = 6;
         }
     }
-    if (actor[8] != 3) { /* PS1-layout */
+    if (((StgRec *)actor)->f08 != 3) {
         return 0;
     }
 done:
