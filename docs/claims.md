@@ -639,6 +639,10 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-subrec227fix1b r1: src/main/game_8003B8B0.c Stage_apply_record_level IDX node typing only | released |
 | lane8 | m7-plwacc1 r1: include/plwork.h, tools/extentlint.py, tests/test_extentlint.py, src/ovl/st06/text_80103438.c (St06_step_intro only), docs/naming/st06.md (plwacc1 section), docs/hard/hard-m7-hardhand5.md (S5 resolution), docs/claims.md (own row) | live |
 | lane8 | m7-plwacc1 r1: include/plwork.h, tools/extentlint.py, tests/test_extentlint.py, src/ovl/st06/text_80103438.c (St06_step_intro only), docs/naming/st06.md (plwacc1 section), docs/hard/hard-m7-hardhand5.md (S5 resolution), docs/claims.md (own row) | released |
+| lane9 | m7-swfixinv1 r1: .team/m7-swfixinv1-r1-report.md and ~/.cache/mml-tmp/swfixinv1/ scratch notes only | released |
+| lane8 | m7-gatepy1 r1: tools/mjs/gate.py, tests/test_mjs_gate.py (local test: lane tip (orchestrator)) | live |
+| lane8 | m7-codexsubmit3 r1: Servbot m7-codexsubmit3 (servbot/dispatch.py, tests/test_dispatch.py, README.md); local test: lane tip (orchestrator) | released |
+| lane9 | m7-subrec230b r1: src/main/game_800426F8.c (MATCHING bodies only), docs/naming/main-80040000.md (new subrec230 section), docs/naming/main-80010000.md (only if needed) | live |
 
 ## Coordination point: `game_80037534.c`
 
