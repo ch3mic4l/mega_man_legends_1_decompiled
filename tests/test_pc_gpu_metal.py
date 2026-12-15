@@ -37,7 +37,7 @@ def run(args, **kwargs):
 def cflags():
     return ["-std=gnu17", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing",
             "-fwrapv", "-fcommon", "-Wall", "-Wextra", "-Werror",
-            "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gpu/metal"]
+            "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gpu/metal", "-Isrc/pc/gte"]
 
 
 def objcxxflags():
@@ -95,6 +95,7 @@ extern "C" {
 #include "gpu_soft.h"
 #include "display.h"
 #include "metal_gpu.h"
+#include "gte_state.h"
 }
 #include <stdint.h>
 #include <stdio.h>
@@ -112,6 +113,7 @@ static void gp1(PcMetalGpu *g, u32 w) {
 static void reset(PcMetalGpu *g) {
     gpu_soft_reset();
     pc_metal_gpu_reset(g);
+    pc_gte_vertex_reset();
 }
 static void init_display(PcMetalGpu *g) {
     gp1(g, 0x08000000u);
@@ -387,6 +389,113 @@ static int shadow_parity(PcMetalGpu *g) {
     return 0;
 }
 
+
+static int r2_checks(PcMetalGpu *g, int scale) {
+    char err[256] = "";
+    PcMetalGpuR2Stats st;
+    u32 tri[] = {0x200000FFu, 10 | (10 << 16), 20 | (10 << 16), 10 | (20 << 16)};
+    u32 qa[] = {0x280000FFu, 10 | (10 << 16), 40 | (10 << 16), 10 | (40 << 16), 40 | (40 << 16)};
+    u32 qb[] = {0x280000FFu, 60 | (10 << 16), 90 | (10 << 16), 60 | (40 << 16), 90 | (40 << 16)};
+    u32 qc[] = {0x280000FFu, 110 | (10 << 16), 140 | (10 << 16), 110 | (40 << 16), 140 | (40 << 16)};
+    u32 dw = (u32)gpu_front_scale_w(scale), dh = (u32)gpu_front_scale_h(scale);
+    float *depth = (float *)malloc((size_t)dw * dh * sizeof(float));
+    u8 rgb[320 * 240 * 3];
+    PcGteVertexPos vp;
+    int rc = 0;
+
+    if (depth == NULL) return 1;
+    /* 1. R2 disabled: integer fallback triangle is the small one; pixel (30,15) is background. */
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    pc_metal_gpu_set_precise_vertices(g, 0);
+    emit(g, tri, 4);
+    if (pc_metal_gpu_capture_display(g, 320, 240, 0, rgb, sizeof(rgb), err, sizeof(err)) != 0) {
+        fprintf(stderr, "r2 capture off: %s\n", err); free(depth); return 1;
+    }
+    if (rgb[(15 * 320 + 30) * 3 + 0] != 0) { fprintf(stderr, "r2 off: pixel red\n"); rc = 1; }
+    pc_metal_gpu_r2_stats(g, &st);
+    if (st.precise_vertices != 0 || st.lookups != 0 || st.hits != 0 || st.misses != 0) {
+        fprintf(stderr, "r2 off stats %d %llu %llu %llu\n", st.precise_vertices, (unsigned long long)st.lookups,
+                (unsigned long long)st.hits, (unsigned long long)st.misses); rc = 1;
+    }
+    pc_metal_gpu_set_precise_vertices(g, 1);
+
+    /* 2. R2 on with table hits: the same words become the larger precise triangle; pixel (30,15) is red. */
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    if (pc_gte_vertex_record(&tri[1], 10.5, 10.25, 0x4000) != 1 ||
+        pc_gte_vertex_record(&tri[2], 40.75, 10.5, 0x8000) != 1 ||
+        pc_gte_vertex_record(&tri[3], 10.25, 40.75, 0xC000) != 1) rc = 1;
+    emit(g, tri, 4);
+    if (pc_metal_gpu_capture_display(g, 320, 240, 0, rgb, sizeof(rgb), err, sizeof(err)) != 0) {
+        fprintf(stderr, "r2 capture on: %s\n", err); free(depth); return 1;
+    }
+    if (rgb[(15 * 320 + 30) * 3 + 0] < 200 || rgb[(15 * 320 + 30) * 3 + 1] != 0) {
+        fprintf(stderr, "r2 on: pixel not red (%u,%u,%u)\n", rgb[(15 * 320 + 30) * 3 + 0], rgb[(15 * 320 + 30) * 3 + 1], rgb[(15 * 320 + 30) * 3 + 2]); rc = 1;
+    }
+    pc_metal_gpu_r2_stats(g, &st);
+    if (st.precise_vertices != 1 || st.lookups != 3 || st.hits != 3 || st.misses != 0 ||
+        st.depth_width != dw || st.depth_height != dh) {
+        fprintf(stderr, "r2 on stats lookups=%llu hits=%llu misses=%llu depth=%ux%u\n", (unsigned long long)st.lookups,
+                (unsigned long long)st.hits, (unsigned long long)st.misses, st.depth_width, st.depth_height); rc = 1;
+    }
+    if (!pc_gte_vertex_lookup_raw(&tri[2], &vp) || vp.x < 40.7 || vp.x > 40.8) { fprintf(stderr, "r2 raw lookup\n"); rc = 1; }
+
+    /* 3. Jitter is renderer-only: +20 px moves the hit triangle right, the table raw lookup does not move. */
+    pc_metal_gpu_set_jitter(g, 20.0f, 0.0f);
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    if (pc_gte_vertex_record(&tri[1], 10.5, 10.25, 0x4000) != 1 ||
+        pc_gte_vertex_record(&tri[2], 40.75, 10.5, 0x8000) != 1 ||
+        pc_gte_vertex_record(&tri[3], 10.25, 40.75, 0xC000) != 1) rc = 1;
+    emit(g, tri, 4);
+    if (pc_metal_gpu_capture_display(g, 320, 240, 0, rgb, sizeof(rgb), err, sizeof(err)) != 0) {
+        fprintf(stderr, "r2 jitter capture: %s\n", err); free(depth); return 1;
+    }
+    if (rgb[(15 * 320 + 50) * 3 + 0] < 200) { fprintf(stderr, "r2 jitter: pixel not shifted\n"); rc = 1; }
+    if (!pc_gte_vertex_lookup_raw(&tri[2], &vp) || vp.x < 40.7 || vp.x > 40.8) { fprintf(stderr, "r2 jitter changed table\n"); rc = 1; }
+    pc_metal_gpu_set_jitter(g, 0.0f, 0.0f);
+
+    /* 4. Per-vertex depth attachment: two constant-depth quads and a fallback quad (depth 1.0). */
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    {
+        u32 i;
+        for (i = 0; i < 4; i++) {
+            if (pc_gte_vertex_record(&qa[1 + i], 10.0 + (i & 1 ? 30.0 : 0.0), 10.0 + (i & 2 ? 30.0 : 0.0), 0x4000) != 1) rc = 1;
+            if (pc_gte_vertex_record(&qb[1 + i], 60.0 + (i & 1 ? 30.0 : 0.0), 10.0 + (i & 2 ? 30.0 : 0.0), 0x8000) != 1) rc = 1;
+        }
+    }
+    emit(g, qa, 5);
+    emit(g, qb, 5);
+    emit(g, qc, 5);
+    if (pc_metal_gpu_capture_depth(g, depth, (size_t)dw * dh, err, sizeof(err)) != 0) {
+        fprintf(stderr, "r2 depth capture: %s\n", err); free(depth); return 1;
+    }
+    {
+        float da = depth[((10 + 10) * scale + scale / 2) * dw + ((10 + 15) * scale + scale / 2)];
+        float db = depth[((10 + 10) * scale + scale / 2) * dw + ((10 + 65) * scale + scale / 2)];
+        float dc = depth[((10 + 10) * scale + scale / 2) * dw + ((10 + 115) * scale + scale / 2)];
+        float ea = 0x4000u / 65535.0f, eb = 0x8000u / 65535.0f;
+        printf("R2 scale=%d depth %.5f %.5f %.5f hits_precise=3\n", scale, da, db, dc);
+        if (da < ea - 0.01f || da > ea + 0.01f) { fprintf(stderr, "r2 depth a %.5f want %.5f\n", da, ea); rc = 1; }
+        if (db < eb - 0.01f || db > eb + 0.01f) { fprintf(stderr, "r2 depth b %.5f want %.5f\n", db, eb); rc = 1; }
+        if (dc < 0.99f || dc > 1.0f) { fprintf(stderr, "r2 depth fallback %.5f want 1.0\n", dc); rc = 1; }
+    }
+    /* 5. Miss fallback: no table entries, 3 misses, depth stays 1.0. */
+    reset(g); init_display(g); fill_display(g, 0x000000u);
+    emit(g, tri, 4);
+    pc_metal_gpu_r2_stats(g, &st);
+    if (st.lookups != 3 || st.hits != 0 || st.misses != 3) {
+        fprintf(stderr, "r2 miss stats %llu %llu %llu\n", (unsigned long long)st.lookups, (unsigned long long)st.hits, (unsigned long long)st.misses); rc = 1;
+    }
+    if (pc_metal_gpu_capture_depth(g, depth, (size_t)dw * dh, err, sizeof(err)) != 0) {
+        fprintf(stderr, "r2 miss depth capture: %s\n", err); free(depth); return 1;
+    }
+    {
+        float d = depth[((10 + 15) * scale + scale / 2) * dw + ((10 + 15) * scale + scale / 2)];
+        if (d < 0.99f || d > 1.0f) { fprintf(stderr, "r2 miss depth %.5f\n", d); rc = 1; }
+    }
+    free(depth);
+    return rc;
+}
+
 typedef void (*SceneFn)(PcMetalGpu *);
 
 int main(int argc, char **argv) {
@@ -430,6 +539,7 @@ int main(int argc, char **argv) {
             approx[i].fn(g);
             if (compare_scene(approx[i].name, g, scale) != 0) rc = 1;
         }
+        rc |= r2_checks(g, scale);
         pc_metal_gpu_close(g);
         if (rc == 0) printf("pc-metal-gpu: PASS\n");
         return rc;
@@ -450,7 +560,8 @@ def probe_exe(tmp_path_factory):
     src.write_text(PROBE)
     objs = []
     for name, rel in (("front", "src/pc/gpu/gpu_front.c"), ("soft", "src/pc/gpu/gpu_soft.c"),
-                      ("classic", "src/pc/gpu/gpu_classic.c"), ("display", "src/pc/gpu/display.c")):
+                      ("classic", "src/pc/gpu/gpu_classic.c"), ("display", "src/pc/gpu/display.c"),
+                      ("gte", "src/pc/gte/gte.c")):
         obj = work / f"{name}.o"
         r = run([CLANG, *cflags(), "-c", str(ROOT / rel), "-o", str(obj)])
         assert r.returncode == 0, r.stderr
@@ -505,3 +616,4 @@ def test_metal_gpu_offscreen_matches_gpu_soft(probe_exe, scale):
         assert bad8 <= int(pixels * MAX_BAD8_FRACTION), f"{name} scale={scale}: {kv}"
         assert int(kv["bad32"]) <= int(pixels * MAX_BAD8_FRACTION), f"{name} scale={scale}: {kv}"
         assert float(kv["mean"]) <= MAX_MEAN_ABS_DIFF, f"{name} scale={scale}: {kv}"
+    assert any(line.startswith("R2 scale=") for line in p.stdout.splitlines()), p.stdout

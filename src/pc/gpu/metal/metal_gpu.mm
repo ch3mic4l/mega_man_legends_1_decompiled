@@ -5,6 +5,10 @@
 
 #include "metal_gpu.h"
 
+extern "C" {
+#include "gte_state.h"
+}
+
 #include <mach-o/dyld.h>
 #include <stdint.h>
 #include <stdarg.h>
@@ -17,7 +21,9 @@ static const char kGpuShaderSource[] =
     "#include <metal_stdlib>\n"
     "using namespace metal;\n"
     "\n"
-    "/* R1 Metal GPU renderer shaders (docs/design-2.0/renderer-macos.md, P3/R1).\n"
+    "/* R1 Metal GPU renderer shaders (docs/design-2.0/renderer-macos.md, P3/R1), with the R2 (P4) precise vertex\n"
+    " * depth written through the vertex z (Metal NDC z 0..1: 0 near, 1 far; painter order for colour is kept by the\n"
+    " * pipeline's depth compare Always while the depth attachment records z).\n"
     " *\n"
     " * Two textures at N x N VRAM resolution (1024*N x 512*N, RGBA8Unorm):\n"
     " *   raw   : each 16-bit VRAM halfword replicated N x N as R=low byte, G=high byte (exact texel/palette data)\n"
@@ -28,7 +34,7 @@ static const char kGpuShaderSource[] =
     "\n"
     "struct GpuVertex {\n"
     "    float4 color;   /* 0..255 per channel (already 0..255 floats) */\n"
-    "    float2 pos;     /* NDC position */\n"
+    "    float4 pos;     /* xy NDC position, z NDC depth [0,1] (Metal: 0 near, 1 far; fallback 1), w 1 */\n"
     "    float2 uv;      /* 0..255 texture coordinates */\n"
     "};\n"
     "\n"
@@ -69,7 +75,7 @@ static const char kGpuShaderSource[] =
     "                                 const device GpuVertex *verts [[buffer(0)]]) {\n"
     "    GpuVaryings out;\n"
     "    GpuVertex v = verts[vid];\n"
-    "    out.position = float4(v.pos, 0.0, 1.0);\n"
+    "    out.position = v.pos;\n"
     "    out.color = v.color;\n"
     "    out.uv = v.uv;\n"
     "    return out;\n"
@@ -301,16 +307,18 @@ static const char kGpuShaderSource[] =
     "    float2 uv = float2(p.uv0_x, p.uv0_y) + up * float2(p.uv1_x, p.uv1_y);\n"
     "    float3 c = color.sample(filter, uv).rgb;\n"
     "    return float4(c, 1.0);\n"
-    "}\n"
-;
+    "}\n";
 
 /* ---- CPU-side structures (layouts shared with gpu.metal) ---------------------------------------------------- */
 
 typedef struct {
-    float color[4];
-    float pos[2];
+    float color[4];     /* 0..255 per channel */
+    float pos[4];       /* x, y NDC; z NDC depth [0,1] (Metal: 0 near, 1 far); w 1 */
     float uv[2];
+    float pad[2];       /* match MSL GpuVertex alignment/size (48 bytes) */
 } GpuVertex;
+static_assert(sizeof(GpuVertex) == 48 && offsetof(GpuVertex, pos) == 16 && offsetof(GpuVertex, uv) == 32,
+              "GpuVertex must match gpu.metal's struct layout");
 
 typedef struct {
     u32 scale;
@@ -367,9 +375,15 @@ struct PcMetalGpu {
     char clamp_reason[64];
     id<MTLTexture> color_tex;
     id<MTLTexture> raw_tex;
+    id<MTLTexture> depth_tex;
+    id<MTLDepthStencilState> depth_state;
     id<MTLComputePipelineState> fill_pipe, upload_pipe, clear_pipe;
     id<MTLRenderPipelineState> prim_pipe, capture_pipe;
     id<MTLSamplerState> nearest_sampler, linear_sampler;
+    int depth_needs_clear;
+    int precise_vertices;       /* R2: automatic when Metal R1 is active */
+    float jitter_x, jitter_y;   /* R2 sub-pixel jitter, PS1 screen pixels, renderer path only */
+    uint64_t r2_lookups, r2_hits, r2_misses;
     GpuFrontXfer xfer;
     GpuFrontState state;
     u16 *shadow;
@@ -450,7 +464,7 @@ static NcItem *new_item(PcMetalGpu *g, NcKind kind) {
     return it;
 }
 
-static void push_vertex(PcMetalGpu *g, float ndc_x, float ndc_y, float r, float gr, float b, float u, float v) {
+static void push_vertex(PcMetalGpu *g, float ndc_x, float ndc_y, float ndc_z, float r, float gr, float b, float u, float v) {
     GpuVertex *vx;
 
     if (g->oom) return;
@@ -472,8 +486,12 @@ static void push_vertex(PcMetalGpu *g, float ndc_x, float ndc_y, float r, float 
     vx->color[3] = 255.0f;
     vx->pos[0] = ndc_x;
     vx->pos[1] = ndc_y;
+    vx->pos[2] = ndc_z;
+    vx->pos[3] = 1.0f;
     vx->uv[0] = u;
     vx->uv[1] = v;
+    vx->pad[0] = 0.0f;
+    vx->pad[1] = 0.0f;
 }
 
 /* polygon/rectangle coordinate mapping: original integer coordinate c -> the centre of the target texel the display
@@ -505,6 +523,7 @@ static float ndc_y_block(s32 y) {
 
 typedef struct {
     float pos[2];
+    float z;        /* NDC depth [0,1]; fallback 1.0 (far) */
     float col[4];
     float uv[2];
 } LVtx;
@@ -521,9 +540,9 @@ static void emit_tri(PcMetalGpu *g, LVtx a, LVtx b, LVtx c) {
         b = c;
         c = t;
     }
-    push_vertex(g, a.pos[0], a.pos[1], a.col[0], a.col[1], a.col[2], a.uv[0], a.uv[1]);
-    push_vertex(g, b.pos[0], b.pos[1], b.col[0], b.col[1], b.col[2], b.uv[0], b.uv[1]);
-    push_vertex(g, c.pos[0], c.pos[1], c.col[0], c.col[1], c.col[2], c.uv[0], c.uv[1]);
+    push_vertex(g, a.pos[0], a.pos[1], a.z, a.col[0], a.col[1], a.col[2], a.uv[0], a.uv[1]);
+    push_vertex(g, b.pos[0], b.pos[1], b.z, b.col[0], b.col[1], b.col[2], b.uv[0], b.uv[1]);
+    push_vertex(g, c.pos[0], c.pos[1], c.z, c.col[0], c.col[1], c.col[2], c.uv[0], c.uv[1]);
 }
 
 static void emit_quad(PcMetalGpu *g, LVtx a, LVtx b, LVtx c, LVtx d) {
@@ -536,6 +555,7 @@ static LVtx make_lvtx(float nx, float ny, float r, float gr, float b, float u, f
 
     t.pos[0] = nx;
     t.pos[1] = ny;
+    t.z = 1.0f;
     t.col[0] = r;
     t.col[1] = gr;
     t.col[2] = b;
@@ -590,6 +610,29 @@ static void textured_uniforms(PcMetalGpu *g, GpuUniforms *u, u32 clut, int raw) 
 
 /* ---- command execution -------------------------------------------------------------------------------------- */
 
+static double wrap11_coord(double v) {
+    double q;
+    int64_t qi;
+
+    if (v >= -1024.0 && v <= 1023.0) return v;
+    q = v / 2048.0;
+    qi = (int64_t)q;
+    if ((double)qi > q) qi--;
+    v -= 2048.0 * (double)qi;
+    if (v >= 1024.0) v -= 2048.0;
+    if (v < -1024.0) v += 2048.0;
+    return v;
+}
+
+/* R2 precise coordinates: the GTE projection is clamped to its 11-bit register range for rendering parity (raw
+ * out-of-range values stay in the table for future near-plane clipping), then the GP0 draw offset is added and
+ * wrapped to signed 11 bits like gpu_soft's sext11 on the integer words. */
+static double precise_coord(double v, s32 off) {
+    if (v < -1024.0) v = -1024.0;
+    else if (v > 1023.0) v = 1023.0;
+    return wrap11_coord(v + (double)off);
+}
+
 static void exec_polygon(PcMetalGpu *g, const GpuFrontStep *st) {
     const u32 *w = st->words;
     int gouraud = st->gouraud, quad = st->quad, tex = st->textured, raw = st->raw;
@@ -597,6 +640,8 @@ static void exec_polygon(PcMetalGpu *g, const GpuFrontStep *st) {
     u32 idx = 1, i;
     u32 clut = 0, tpage = 0;
     s32 vx[4], vy[4], vu[4], vv[4], cr[4], cg[4], cb[4];
+    double fx[4], fy[4], fz[4];
+    const u32 *xy_addr[4];
     int big0, big1;
     GpuUniforms u;
     NcItem *it;
@@ -609,6 +654,10 @@ static void exec_polygon(PcMetalGpu *g, const GpuFrontStep *st) {
     memset(cr, 0, sizeof(cr));
     memset(cg, 0, sizeof(cg));
     memset(cb, 0, sizeof(cb));
+    memset(fx, 0, sizeof(fx));
+    memset(fy, 0, sizeof(fy));
+    memset(fz, 0, sizeof(fz));
+    memset(xy_addr, 0, sizeof(xy_addr));
     cr[0] = (s32)(w[0] & 0xFFu);
     cg[0] = (s32)((w[0] >> 8) & 0xFFu);
     cb[0] = (s32)((w[0] >> 16) & 0xFFu);
@@ -623,6 +672,7 @@ static void exec_polygon(PcMetalGpu *g, const GpuFrontStep *st) {
                 cr[i] = cr[0]; cg[i] = cg[0]; cb[i] = cb[0];
             }
         }
+        xy_addr[i] = &w[idx];
         vx[i] = sext11(w[idx]);
         vy[i] = sext11(w[idx] >> 16);
         idx++;
@@ -650,21 +700,42 @@ static void exec_polygon(PcMetalGpu *g, const GpuFrontStep *st) {
     }
     if (big0 || big1 || g->oom) return;
 
+    for (i = 0; i < nv; i++) {
+        fx[i] = (double)vx[i];
+        fy[i] = (double)vy[i];
+        fz[i] = 1.0;
+        if (g->precise_vertices) {
+            PcGteVertexPos vp;
+
+            g->r2_lookups++;
+            if (pc_gte_vertex_lookup_raw(xy_addr[i], &vp)) {
+                g->r2_hits++;
+                fx[i] = precise_coord(vp.x + (double)g->jitter_x, g->state.off_x);
+                fy[i] = precise_coord(vp.y + (double)g->jitter_y, g->state.off_y);
+                fz[i] = vp.depth < 0.0 ? 0.0 : vp.depth > 1.0 ? 1.0 : vp.depth;
+            } else {
+                g->r2_misses++;
+            }
+        }
+    }
+
     it = new_item(g, NC_DRAW);
     if (it == NULL) return;
     first_vertex = g->nverts;
     if (quad) {
         LVtx p[4];
         for (i = 0; i < 4; i++) {
-            p[i] = make_lvtx(ndc_x_coord(g, (float)vx[i]), ndc_y_coord(g, (float)vy[i]), (float)cr[i], (float)cg[i],
+            p[i] = make_lvtx(ndc_x_coord(g, (float)fx[i]), ndc_y_coord(g, (float)fy[i]), (float)cr[i], (float)cg[i],
                              (float)cb[i], (float)vu[i], (float)vv[i]);
+            p[i].z = (float)fz[i];
         }
         emit_quad(g, p[0], p[1], p[2], p[3]);
     } else {
         LVtx p[3];
         for (i = 0; i < 3; i++) {
-            p[i] = make_lvtx(ndc_x_coord(g, (float)vx[i]), ndc_y_coord(g, (float)vy[i]), (float)cr[i], (float)cg[i],
+            p[i] = make_lvtx(ndc_x_coord(g, (float)fx[i]), ndc_y_coord(g, (float)fy[i]), (float)cr[i], (float)cg[i],
                              (float)cb[i], (float)vu[i], (float)vv[i]);
+            p[i].z = (float)fz[i];
         }
         emit_tri(g, p[0], p[1], p[2]);
     }
@@ -1033,6 +1104,8 @@ void pc_metal_gpu_reset(PcMetalGpu *g) {
     g->nverts = 0;
     g->pending_upload = -1;
     g->oom = 0;
+    g->depth_needs_clear = 1;
+    g->r2_lookups = g->r2_hits = g->r2_misses = 0;
     memset(&g->xfer, 0, sizeof(g->xfer));
     gpu_front_state_init(&g->state);
     if (g->shadow != NULL) memset(g->shadow, 0, (size_t)1024u * 512u * sizeof(u16));
@@ -1101,7 +1174,7 @@ static id<MTLComputePipelineState> make_compute(id<MTLDevice> dev, id<MTLLibrary
 }
 
 static id<MTLRenderPipelineState> make_render(id<MTLDevice> dev, id<MTLLibrary> lib, const char *vsn, const char *fsn,
-                                             char *err, size_t err_size) {
+                                             int with_depth, char *err, size_t err_size) {
     id<MTLFunction> vs = [lib newFunctionWithName:[NSString stringWithUTF8String:vsn]];
     id<MTLFunction> fs = [lib newFunctionWithName:[NSString stringWithUTF8String:fsn]];
     id<MTLRenderPipelineState> pipe;
@@ -1118,6 +1191,7 @@ static id<MTLRenderPipelineState> make_render(id<MTLDevice> dev, id<MTLLibrary> 
         pd.vertexFunction = vs;
         pd.fragmentFunction = fs;
         pd.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+        if (with_depth) pd.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
         pipe = [dev newRenderPipelineStateWithDescriptor:pd error:&e];
         [pd release];
     }
@@ -1166,8 +1240,10 @@ PcMetalGpu *pc_metal_gpu_create(int requested_scale, void *mtl_device, void *mtl
             if (budget == 0 || budget > (uint64_t)512u * 1024u * 1024u) budget = (uint64_t)512u * 1024u * 1024u;
         }
         g->requested_scale = requested_scale;
-        g->scale = gpu_front_scale_clamp(requested_scale, max_dim, budget, 8u, g->clamp_reason,
+        g->scale = gpu_front_scale_clamp(requested_scale, max_dim, budget, 12u, g->clamp_reason,
                                          sizeof(g->clamp_reason));
+        g->precise_vertices = 1;
+        g->jitter_x = g->jitter_y = 0.0f;
         {
             MTLTextureDescriptor *td;
             td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
@@ -1184,8 +1260,15 @@ PcMetalGpu *pc_metal_gpu_create(int requested_scale, void *mtl_device, void *mtl
             td.usage = MTLTextureUsageShaderRead | MTLTextureUsageShaderWrite;
             td.storageMode = MTLStorageModeShared;
             g->raw_tex = [g->device newTextureWithDescriptor:td];
+            td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatDepth32Float
+                                                                    width:gpu_front_scale_w(g->scale)
+                                                                   height:gpu_front_scale_h(g->scale)
+                                                                mipmapped:NO];
+            td.usage = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+            td.storageMode = MTLStorageModeShared;
+            g->depth_tex = [g->device newTextureWithDescriptor:td];
         }
-        if (g->color_tex == nil || g->raw_tex == nil) {
+        if (g->color_tex == nil || g->raw_tex == nil || g->depth_tex == nil) {
             set_err(err, err_size, "cannot create the %ux%u Metal VRAM textures", gpu_front_scale_w(g->scale),
                     gpu_front_scale_h(g->scale));
             goto fail;
@@ -1199,11 +1282,22 @@ PcMetalGpu *pc_metal_gpu_create(int requested_scale, void *mtl_device, void *mtl
             [lib release];
             goto fail;
         }
-        g->prim_pipe = make_render(g->device, lib, "pc_gpu_vertex", "pc_gpu_fragment", err, err_size);
-        g->capture_pipe = make_render(g->device, lib, "pc_gpu_capture_vertex", "pc_gpu_capture_fragment", err,
+        g->prim_pipe = make_render(g->device, lib, "pc_gpu_vertex", "pc_gpu_fragment", 1, err, err_size);
+        g->capture_pipe = make_render(g->device, lib, "pc_gpu_capture_vertex", "pc_gpu_capture_fragment", 0, err,
                                       err_size);
         [lib release];
         if (g->prim_pipe == nil || g->capture_pipe == nil) goto fail;
+        {
+            MTLDepthStencilDescriptor *dd = [[MTLDepthStencilDescriptor alloc] init];
+            dd.depthCompareFunction = MTLCompareFunctionAlways;
+            dd.depthWriteEnabled = YES;
+            g->depth_state = [g->device newDepthStencilStateWithDescriptor:dd];
+            [dd release];
+            if (g->depth_state == nil) {
+                set_err(err, err_size, "cannot create the Metal GPU depth state");
+                goto fail;
+            }
+        }
         {
             MTLSamplerDescriptor *sd = [[MTLSamplerDescriptor alloc] init];
             sd.minFilter = MTLSamplerMinMagFilterNearest;
@@ -1288,6 +1382,40 @@ u32 pc_metal_gpu_shadow_hash(const PcMetalGpu *g) {
     return h;
 }
 
+void pc_metal_gpu_set_precise_vertices(PcMetalGpu *g, int enabled) {
+    if (g != NULL) g->precise_vertices = enabled != 0;
+}
+
+int pc_metal_gpu_get_precise_vertices(const PcMetalGpu *g) {
+    return g != NULL ? g->precise_vertices : 0;
+}
+
+void pc_metal_gpu_set_jitter(PcMetalGpu *g, float jx, float jy) {
+    if (g != NULL) {
+        g->jitter_x = jx;
+        g->jitter_y = jy;
+    }
+}
+
+void pc_metal_gpu_get_jitter(const PcMetalGpu *g, float *jx, float *jy) {
+    if (jx != NULL) *jx = g != NULL ? g->jitter_x : 0.0f;
+    if (jy != NULL) *jy = g != NULL ? g->jitter_y : 0.0f;
+}
+
+void pc_metal_gpu_r2_stats(const PcMetalGpu *g, PcMetalGpuR2Stats *out) {
+    if (out == NULL) return;
+    memset(out, 0, sizeof(*out));
+    if (g == NULL) return;
+    out->precise_vertices = g->precise_vertices;
+    out->jitter_x = g->jitter_x;
+    out->jitter_y = g->jitter_y;
+    out->lookups = g->r2_lookups;
+    out->hits = g->r2_hits;
+    out->misses = g->r2_misses;
+    out->depth_width = gpu_front_scale_w(g->scale);
+    out->depth_height = gpu_front_scale_h(g->scale);
+}
+
 /* ---- encoding ----------------------------------------------------------------------------------------------- */
 
 static void dispatch_2d(id<MTLComputeCommandEncoder> enc, u32 w, u32 h) {
@@ -1342,6 +1470,15 @@ int pc_metal_gpu_flush(PcMetalGpu *g, int wait_completed, char *err, size_t err_
                     pass.colorAttachments[0].texture = g->color_tex;
                     pass.colorAttachments[0].loadAction = MTLLoadActionLoad;
                     pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+                    pass.depthAttachment.texture = g->depth_tex;
+                    if (g->depth_needs_clear) {
+                        pass.depthAttachment.loadAction = MTLLoadActionClear;
+                        pass.depthAttachment.clearDepth = 1.0;
+                        g->depth_needs_clear = 0;
+                    } else {
+                        pass.depthAttachment.loadAction = MTLLoadActionLoad;
+                    }
+                    pass.depthAttachment.storeAction = MTLStoreActionStore;
                     renc = [cmd renderCommandEncoderWithDescriptor:pass];
                     if (renc == nil) {
                         set_err(err, err_size, "cannot encode the Metal GPU render pass");
@@ -1349,6 +1486,7 @@ int pc_metal_gpu_flush(PcMetalGpu *g, int wait_completed, char *err, size_t err_
                         return -1;
                     }
                     [renc setRenderPipelineState:g->prim_pipe];
+                    [renc setDepthStencilState:g->depth_state];
                     [renc setFragmentTexture:g->raw_tex atIndex:0];
                 }
                 [renc setVertexBuffer:vbuf offset:(NSUInteger)it->first_vertex * sizeof(GpuVertex) atIndex:0];
@@ -1428,6 +1566,23 @@ int pc_metal_gpu_flush(PcMetalGpu *g, int wait_completed, char *err, size_t err_
             }
         }
         if (renc != nil) [renc endEncoding];
+        if (g->depth_needs_clear) {
+            MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+            id<MTLRenderCommandEncoder> enc;
+
+            pass.depthAttachment.texture = g->depth_tex;
+            pass.depthAttachment.loadAction = MTLLoadActionClear;
+            pass.depthAttachment.clearDepth = 1.0;
+            pass.depthAttachment.storeAction = MTLStoreActionStore;
+            enc = [cmd renderCommandEncoderWithDescriptor:pass];
+            if (enc == nil) {
+                set_err(err, err_size, "cannot encode the Metal depth clear pass");
+                if (vbuf != nil) [vbuf release];
+                return -1;
+            }
+            [enc endEncoding];
+            g->depth_needs_clear = 0;
+        }
         [cmd commit];
         if (wait_completed) {
             [cmd waitUntilCompleted];
@@ -1455,6 +1610,39 @@ int pc_metal_gpu_flush(PcMetalGpu *g, int wait_completed, char *err, size_t err_
     g->nitems = 0;
     g->nverts = 0;
     g->pending_upload = -1;
+    return 0;
+}
+
+int pc_metal_gpu_capture_depth(PcMetalGpu *g, float *out, size_t out_count, char *err, size_t err_size) {
+    u32 w, h;
+    size_t n;
+
+    if (g == NULL || out == NULL) {
+        set_err(err, err_size, "bad depth capture arguments");
+        return -1;
+    }
+    w = gpu_front_scale_w(g->scale);
+    h = gpu_front_scale_h(g->scale);
+    n = (size_t)w * (size_t)h;
+    if (out_count < n) {
+        set_err(err, err_size, "depth capture buffer too small");
+        return -1;
+    }
+    if (pc_metal_gpu_flush(g, 1, err, err_size) != 0) return -1;
+    @autoreleasepool {
+        id<MTLCommandBuffer> barrier = [g->queue commandBuffer];
+
+        if (barrier == nil) {
+            set_err(err, err_size, "cannot create a Metal command buffer");
+            return -1;
+        }
+        [barrier commit];
+        [barrier waitUntilCompleted];
+        [g->depth_tex getBytes:out
+                   bytesPerRow:(NSUInteger)w * sizeof(float)
+                    fromRegion:MTLRegionMake2D(0, 0, w, h)
+                   mipmapLevel:0];
+    }
     return 0;
 }
 
@@ -1577,6 +1765,8 @@ void pc_metal_gpu_close(PcMetalGpu *g) {
     @autoreleasepool {
         if (g->color_tex != nil) [g->color_tex release];
         if (g->raw_tex != nil) [g->raw_tex release];
+        if (g->depth_tex != nil) [g->depth_tex release];
+        if (g->depth_state != nil) [g->depth_state release];
         if (g->fill_pipe != nil) [g->fill_pipe release];
         if (g->upload_pipe != nil) [g->upload_pipe release];
         if (g->clear_pipe != nil) [g->clear_pipe release];

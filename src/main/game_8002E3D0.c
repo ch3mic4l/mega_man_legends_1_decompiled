@@ -112,6 +112,11 @@ void Model_block_draw(ModelHead *blk) {
                 gte_swc2(12, prim, 8);
                 gte_swc2(13, prim, 0x10);
                 gte_swc2(14, prim, 0x18);
+#ifdef VERSION_PC
+                PC_HOOK(vertex_copy, (u8 *)prim + 8, &sxy[corners & 0xFF]);
+                PC_HOOK(vertex_copy, (u8 *)prim + 0x10, &sxy[(corners >> 8) & 0xFF]);
+                PC_HOOK(vertex_copy, (u8 *)prim + 0x18, &sxy[(corners >> 16) & 0xFF]);
+#endif
                 gte_mtc2(17, sz[corners & 0xFF]);
                 gte_mtc2(18, sz[(corners >> 8) & 0xFF]);
                 gte_mtc2(19, sz[(corners >> 16) & 0xFF]);
@@ -138,7 +143,15 @@ void Model_block_draw(ModelHead *blk) {
                 gte_swc2(12, prim, 8);
                 gte_swc2(13, prim, 0x10);
                 gte_swc2(14, prim, 0x18);
+#ifdef VERSION_PC
+                PC_HOOK(vertex_copy, (u8 *)prim + 8, &sxy[corners & 0xFF]);
+                PC_HOOK(vertex_copy, (u8 *)prim + 0x10, &sxy[(corners >> 8) & 0xFF]);
+                PC_HOOK(vertex_copy, (u8 *)prim + 0x18, &sxy[(corners >> 16) & 0xFF]);
+#endif
                 prim[8] = sxy[corners >> 24];
+#ifdef VERSION_PC
+                PC_HOOK(vertex_copy, &prim[8], &sxy[corners >> 24]);
+#endif
                 gte_mtc2(16, sz[corners & 0xFF]);
                 gte_mtc2(17, sz[(corners >> 8) & 0xFF]);
                 gte_mtc2(18, sz[(corners >> 16) & 0xFF]);

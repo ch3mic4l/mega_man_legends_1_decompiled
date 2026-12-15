@@ -1312,6 +1312,12 @@ u32 Tile_split_quad(void) {
         prim[4] = work->sxy[index0];
         prim[6] = work->sxy[index1];
         prim[8] = work->sxy[index2];
+#ifdef VERSION_PC
+        PC_HOOK(vertex_copy, &prim[2], &work->sxy[corner0]);
+        PC_HOOK(vertex_copy, &prim[4], &work->sxy[index0]);
+        PC_HOOK(vertex_copy, &prim[6], &work->sxy[index1]);
+        PC_HOOK(vertex_copy, &prim[8], &work->sxy[index2]);
+#endif
         prim[1] = work->code;
         prim[3] = work->uv[corner0] | clut_fog;
         prim[5] = work->uv[index0] | work->tpage;
@@ -1340,6 +1346,11 @@ u32 Tile_split_quad(void) {
             prim[2] = work->sxy[index0];
             prim[4] = work->sxy[index1];
             prim[6] = work->sxy[index2];
+#ifdef VERSION_PC
+            PC_HOOK(vertex_copy, &prim[2], &work->sxy[index0]);
+            PC_HOOK(vertex_copy, &prim[4], &work->sxy[index1]);
+            PC_HOOK(vertex_copy, &prim[6], &work->sxy[index2]);
+#endif
             prim[1] = work->code3;
             prim[3] = work->uv[index0] | clut_fog;
             prim[5] = work->uv[index1] | work->tpage;
@@ -2185,6 +2196,12 @@ u32 Model_split_quad(void) {
         prim[4] = work->sxy[index0];
         prim[6] = work->sxy[index1];
         prim[8] = work->sxy[index2];
+#ifdef VERSION_PC
+        PC_HOOK(vertex_copy, &prim[2], &work->sxy[corner0]);
+        PC_HOOK(vertex_copy, &prim[4], &work->sxy[index0]);
+        PC_HOOK(vertex_copy, &prim[6], &work->sxy[index1]);
+        PC_HOOK(vertex_copy, &prim[8], &work->sxy[index2]);
+#endif
         prim[1] = work->code;
         prim[3] = work->uv[corner0] | clut_fog;
         prim[5] = work->uv[index0] | work->tpage;
@@ -2213,6 +2230,11 @@ u32 Model_split_quad(void) {
             prim[2] = work->sxy[index0];
             prim[4] = work->sxy[index1];
             prim[6] = work->sxy[index2];
+#ifdef VERSION_PC
+            PC_HOOK(vertex_copy, &prim[2], &work->sxy[index0]);
+            PC_HOOK(vertex_copy, &prim[4], &work->sxy[index1]);
+            PC_HOOK(vertex_copy, &prim[6], &work->sxy[index2]);
+#endif
             prim[1] = work->code3;
             prim[3] = work->uv[index0] | clut_fog;
             prim[5] = work->uv[index1] | work->tpage;
@@ -3083,6 +3105,12 @@ u32 Model_split_quad_copy(void) {
         prim[4] = work->sxy[index0];
         prim[6] = work->sxy[index1];
         prim[8] = work->sxy[index2];
+#ifdef VERSION_PC
+        PC_HOOK(vertex_copy, &prim[2], &work->sxy[corner0]);
+        PC_HOOK(vertex_copy, &prim[4], &work->sxy[index0]);
+        PC_HOOK(vertex_copy, &prim[6], &work->sxy[index1]);
+        PC_HOOK(vertex_copy, &prim[8], &work->sxy[index2]);
+#endif
         prim[1] = work->code;
         prim[3] = work->uv[corner0] | clut_fog;
         prim[5] = work->uv[index0] | work->tpage;
@@ -3111,6 +3139,11 @@ u32 Model_split_quad_copy(void) {
             prim[2] = work->sxy[index0];
             prim[4] = work->sxy[index1];
             prim[6] = work->sxy[index2];
+#ifdef VERSION_PC
+            PC_HOOK(vertex_copy, &prim[2], &work->sxy[index0]);
+            PC_HOOK(vertex_copy, &prim[4], &work->sxy[index1]);
+            PC_HOOK(vertex_copy, &prim[6], &work->sxy[index2]);
+#endif
             prim[1] = work->code3;
             prim[3] = work->uv[index0] | clut_fog;
             prim[5] = work->uv[index1] | work->tpage;
@@ -4036,6 +4069,11 @@ void Model_draw_block_bounded(ModelHead *head) {
             tri = PS1_P(POLY_FT3, PS1_GET_SCRATCH_WORD(0x70));
             PS1_SET_SCRATCH_WORD(0x70, PS1_A(tri + 1));
             gte_swc2_sxy3_at(tri, 8, 0x10, 0x18);
+#ifdef VERSION_PC
+            PC_HOOK(vertex_copy, (u8 *)tri + 8, &sxy[va]);
+            PC_HOOK(vertex_copy, (u8 *)tri + 0x10, &sxy[vb]);
+            PC_HOOK(vertex_copy, (u8 *)tri + 0x18, &sxy[vc]);
+#endif
             gte_mtc2_sz3(sz[va], sz[vb], sz[vc]);
             gte_avsz3_wait();
             gte_swc2(7, &otz, 0);
@@ -4074,6 +4112,12 @@ void Model_draw_block_bounded(ModelHead *head) {
             quad = PS1_P(POLY_FT4, PS1_GET_SCRATCH_WORD(0x70));
             PS1_SET_SCRATCH_WORD(0x70, PS1_A(quad + 1));
             gte_swc2_sxy3_at(quad, 8, 0x10, 0x18);
+#ifdef VERSION_PC
+            PC_HOOK(vertex_copy, (u8 *)quad + 8, &sxy[va]);
+            PC_HOOK(vertex_copy, (u8 *)quad + 0x10, &sxy[vb]);
+            PC_HOOK(vertex_copy, (u8 *)quad + 0x18, &sxy[vc]);
+            PC_HOOK(vertex_copy, (u8 *)quad + 0x20, &sxy[vd]);
+#endif
             PS1_SET_HALF_PAIR_WORD(quad->x3, quad->y3, sxy[vd]);
             gte_mtc2_sz4(sz[va], sz[vb], sz[vc], sz[vd]);
             gte_ld_wait();
@@ -4296,6 +4340,11 @@ void Model_draw_jointed_block(ModelHead *head) {
             tri = PS1_P(POLY_FT3, PS1_GET_SCRATCH_WORD(0x70));
             PS1_SET_SCRATCH_WORD(0x70, PS1_A(tri + 1));
             gte_swc2_sxy3_at(tri, 8, 0x10, 0x18);
+#ifdef VERSION_PC
+            PC_HOOK(vertex_copy, (u8 *)tri + 8, &sxy[va]);
+            PC_HOOK(vertex_copy, (u8 *)tri + 0x10, &sxy[vb]);
+            PC_HOOK(vertex_copy, (u8 *)tri + 0x18, &sxy[vc]);
+#endif
             gte_mtc2_sz3(sz[va], sz[vb], sz[vc]);
             gte_avsz3_wait();
             gte_swc2(7, &otz, 0);
@@ -4329,6 +4378,12 @@ void Model_draw_jointed_block(ModelHead *head) {
             quad = PS1_P(POLY_FT4, PS1_GET_SCRATCH_WORD(0x70));
             PS1_SET_SCRATCH_WORD(0x70, PS1_A(quad + 1));
             gte_swc2_sxy3_at(quad, 8, 0x10, 0x18);
+#ifdef VERSION_PC
+            PC_HOOK(vertex_copy, (u8 *)quad + 8, &sxy[va]);
+            PC_HOOK(vertex_copy, (u8 *)quad + 0x10, &sxy[vb]);
+            PC_HOOK(vertex_copy, (u8 *)quad + 0x18, &sxy[vc]);
+            PC_HOOK(vertex_copy, (u8 *)quad + 0x20, &sxy[vd]);
+#endif
             PS1_SET_HALF_PAIR_WORD(quad->x3, quad->y3, sxy[vd]);
             gte_mtc2_sz4(sz[va], sz[vb], sz[vc], sz[vd]);
             gte_ld_wait();
@@ -4581,8 +4636,16 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
     gte_swc2(14, &sxy[2], 0);
     gte_swc2(12, p, 8);
     gte_swc2(13, p, 0x10);
+#ifdef VERSION_PC
+    PC_HOOK(vertex_copy, &p[2], &sxy[0]);
+    PC_HOOK(vertex_copy, &p[4], &sxy[1]);
+#endif
     p[6] = ((u32)((s16)(sxy[2] >> 16) * 2 - (s16)(sxy[1] >> 16)) << 16) | (u16)((s16)sxy[2] * 2 - (u16)sxy[1]);
     p[8] = ((u32)((s16)(sxy[2] >> 16) * 2 - (s16)(sxy[0] >> 16)) << 16) | (u16)((s16)sxy[2] * 2 - (u16)sxy[0]);
+#ifdef VERSION_PC
+    PC_HOOK(vertex_derive2, &p[6], &sxy[2], 2.0, &sxy[1], -1.0, &sxy[2]);
+    PC_HOOK(vertex_derive2, &p[8], &sxy[2], 2.0, &sxy[0], -1.0, &sxy[2]);
+#endif
 }
 #undef SPAD
 #undef LOAD_CTRL8

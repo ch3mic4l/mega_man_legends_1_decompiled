@@ -24,6 +24,18 @@ typedef struct {
     char clamp_reason[64];      /* why scale < requested, or empty */
 } PcMetalGpuInfo;
 
+/* R2 precise vertices/depth instrumentation (P4): the decoder's per-vertex lookups against the GTE vertex table
+ * plus its depth attachment state. `lookups` counts vertices processed with precise vertices enabled; a miss falls
+ * back to the integer screen word and depth 1.0 (far). */
+typedef struct {
+    int precise_vertices;       /* option: automatic on with the Metal R1 renderer, default 1 */
+    float jitter_x, jitter_y;   /* sub-pixel jitter, PS1 screen pixels, applied in the renderer only */
+    uint64_t lookups;
+    uint64_t hits;
+    uint64_t misses;
+    uint32_t depth_width, depth_height; /* depth attachment size (scaled VRAM pixels) */
+} PcMetalGpuR2Stats;
+
 /* Creates the backend. mtl_device/mtl_queue are void* id<MTLDevice>/id<MTLCommandQueue> to share the presenter's
  * Metal device and queue (so display and drawing are ordered); both NULL creates its own. `requested_scale` is
  * clamped to 1..8, maxTextureDimension2D and a device working-set fraction. NULL with a message on failure. */
@@ -50,6 +62,21 @@ void pc_metal_gpu_display_area(const PcMetalGpu *g, PcDisplayArea *out);
  * fills, uploads and copies (primitive draws live only in the GPU colour target). */
 const u16 *pc_metal_gpu_shadow(const PcMetalGpu *g);
 u32 pc_metal_gpu_shadow_hash(const PcMetalGpu *g);
+
+/* R2 (P4): precise sub-pixel positions and per-vertex depth from the GTE vertex table (src/pc/gte/gte.c). The
+ * option is automatic when the Metal R1 renderer is active (default 1); disabling it restores the integer-word
+ * fallback for parity tests. Jitter is added to hit vertices only in this renderer path, never to GTE results.
+ * The depth attachment is Depth32Float at N x N VRAM size; Metal NDC z is [0,1] with 0 = near and 1 = far,
+ * mapped from per-vertex SZ3 / 65535, and fragments without a table hit write 1.0. The depth compare is Always
+ * (colour keeps the game's painter order until the flicker options), depth writes are enabled. */
+void pc_metal_gpu_set_precise_vertices(PcMetalGpu *g, int enabled);
+int pc_metal_gpu_get_precise_vertices(const PcMetalGpu *g);
+void pc_metal_gpu_set_jitter(PcMetalGpu *g, float jx, float jy);
+void pc_metal_gpu_get_jitter(const PcMetalGpu *g, float *jx, float *jy);
+void pc_metal_gpu_r2_stats(const PcMetalGpu *g, PcMetalGpuR2Stats *out);
+/* Offscreen depth readback for tests: flush/wait, then copy the N x N scaled depth attachment (gpu_front_scale_w/h
+ * floats row-major) into out. `out_count` must be at least width*height. 0, or -1 with a message. */
+int pc_metal_gpu_capture_depth(PcMetalGpu *g, float *out, size_t out_count, char *err, size_t err_size);
 
 /* Offscreen display capture (tests): flush/wait, render the current display area stretched into out_w x out_h,
  * read it back and convert to RGB24. `rgb` holds out_w*out_h*3 bytes. 0, or -1 with a message. */

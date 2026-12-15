@@ -101,4 +101,10 @@ void pc_hook_stale_tail_entry(const char *file, const char *name) __attribute__(
  * Returns the host address of the window's first byte (the matrix, PS1 0x8009857C); the function places the objects at their PS1 offsets from it. */
 void *pc_hook_steer_scratch(void);
 
+/* R2 precise vertex table copy/derive hooks (src/pc/gte/gte.c; docs/design-2.0/renderer-macos.md, P4/R2): the game's
+ * manual screen-word copies from scratchpad arrays into primitive packets and its billboard extrapolation propagate
+ * the precise projection recorded by the GTE hook. They never write game memory or change any GTE result. */
+void pc_hook_vertex_copy(void *dst, const void *src);
+int pc_hook_vertex_derive2(void *dst, const void *a, double ca, const void *b, double cb, const void *depth_src);
+
 #endif /* PC_HOOKS_H */

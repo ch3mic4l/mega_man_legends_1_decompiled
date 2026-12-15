@@ -28,7 +28,251 @@ PcGte pc_gte;
 #define DATA pc_gte.data
 #define CTRL pc_gte.ctrl
 
-/* data register numbers (psx-spx, "GTE Data Register Summary") */
+/* ---- R2 precise vertex table (outside ps1ram) ---------------------------------------------------------------- */
+
+#define PC_GTE_VERTEX_BUCKETS 8192u
+#define PC_GTE_VERTEX_WAYS 4u
+#define PC_GTE_VERTEX_CAPACITY (PC_GTE_VERTEX_BUCKETS * PC_GTE_VERTEX_WAYS)
+
+typedef struct {
+    uintptr_t addr;
+    double x, y, depth;
+    uint32_t sz;
+    uint32_t gen;
+    uint8_t valid;
+} PcGteVertexSlot;
+
+typedef struct {
+    double x, y;
+    uint32_t sz;
+    int valid;
+} PcGteProjected;
+
+static PcGteVertexSlot vertex_table[PC_GTE_VERTEX_CAPACITY];
+static PcGteProjected projected[3];   /* parallel to SXY0..SXY2 */
+static uint32_t vertex_gen = 1;
+static int vertex_enabled = 1;
+static double vertex_jitter_x, vertex_jitter_y;
+static PcGteVertexStats vertex_stats;
+
+static int vertex_gen_live(uint32_t gen) { return vertex_gen - gen <= 1u; }
+
+static uint32_t vertex_bucket(uintptr_t addr)
+{
+    uint64_t x = (uint64_t)addr >> 2;
+
+    x ^= x >> 33;
+    x *= 0xff51afd7ed558ccdULL;
+    x ^= x >> 33;
+    x *= 0xc4ceb9fe1a85ec53ULL;
+    x ^= x >> 33;
+    return (uint32_t)(x & (PC_GTE_VERTEX_BUCKETS - 1u));
+}
+
+static PcGteVertexSlot *vertex_find(uintptr_t addr)
+{
+    PcGteVertexSlot *slots = &vertex_table[vertex_bucket(addr) * PC_GTE_VERTEX_WAYS];
+
+    for (unsigned i = 0; i < PC_GTE_VERTEX_WAYS; i++) {
+        if (slots[i].valid && slots[i].addr == addr && vertex_gen_live(slots[i].gen))
+            return &slots[i];
+    }
+    return NULL;
+}
+
+static void vertex_insert(uintptr_t addr, double x, double y, double depth, uint32_t sz)
+{
+    PcGteVertexSlot *slots = &vertex_table[vertex_bucket(addr) * PC_GTE_VERTEX_WAYS];
+    PcGteVertexSlot *dst = NULL;
+    unsigned victim = 0;
+
+    for (unsigned i = 0; i < PC_GTE_VERTEX_WAYS; i++) {
+        if (slots[i].valid && slots[i].addr == addr) {
+            if (vertex_gen_live(slots[i].gen))
+                vertex_stats.overwrites++;
+            dst = &slots[i];
+            break;
+        }
+        if (dst == NULL && (!slots[i].valid || !vertex_gen_live(slots[i].gen)))
+            dst = &slots[i];
+    }
+    if (dst == NULL) {
+        /* all ways hold live entries: replace the oldest generation (round-robin on ties) */
+        victim = 0;
+        for (unsigned i = 1; i < PC_GTE_VERTEX_WAYS; i++) {
+            if (slots[i].gen < slots[victim].gen)
+                victim = i;
+        }
+        if (slots[victim].gen == slots[(victim + 1u) % PC_GTE_VERTEX_WAYS].gen)
+            victim = (unsigned)(vertex_stats.evictions % PC_GTE_VERTEX_WAYS);
+        vertex_stats.evictions++;
+        dst = &slots[victim];
+    }
+    dst->addr = addr;
+    dst->x = x;
+    dst->y = y;
+    dst->depth = depth;
+    dst->sz = sz;
+    dst->gen = vertex_gen;
+    dst->valid = 1;
+}
+
+static void vertex_store_projected(void *addr, double x, double y, uint32_t sz)
+{
+    if (addr == NULL || !vertex_enabled)
+        return;
+    if (sz > 0xFFFFu)
+        sz = 0xFFFFu;
+    vertex_insert((uintptr_t)addr, x, y, (double)sz / 65535.0, sz);
+    vertex_stats.records++;
+}
+
+static void projected_push(double x, double y, uint32_t sz)
+{
+    projected[0] = projected[1];
+    projected[1] = projected[2];
+    projected[2].x = x;
+    projected[2].y = y;
+    projected[2].sz = sz;
+    projected[2].valid = 1;
+}
+
+static void projected_clear(void)
+{
+    memset(projected, 0, sizeof(projected));
+}
+
+uint32_t pc_gte_vertex_capacity(void) { return PC_GTE_VERTEX_CAPACITY; }
+
+void pc_gte_vertex_reset(void)
+{
+    memset(vertex_table, 0, sizeof(vertex_table));
+    projected_clear();
+    vertex_gen = 1;
+    vertex_jitter_x = vertex_jitter_y = 0.0;
+    vertex_stats.resets++;
+}
+
+void pc_gte_vertex_begin_frame(void)
+{
+    vertex_stats.frames++;
+    vertex_gen++;
+    if (vertex_gen == 0) {
+        memset(vertex_table, 0, sizeof(vertex_table));
+        vertex_gen = 1;
+    }
+}
+
+void pc_gte_vertex_stats(PcGteVertexStats *out)
+{
+    uint32_t live = 0;
+
+    if (out == NULL)
+        return;
+    for (uint32_t i = 0; i < PC_GTE_VERTEX_CAPACITY; i++) {
+        if (vertex_table[i].valid && vertex_gen_live(vertex_table[i].gen))
+            live++;
+    }
+    *out = vertex_stats;
+    out->live = live;
+    out->capacity = PC_GTE_VERTEX_CAPACITY;
+}
+
+void pc_gte_vertex_stats_reset(void) { memset(&vertex_stats, 0, sizeof(vertex_stats)); }
+
+void pc_gte_vertex_set_enabled(int enabled) { vertex_enabled = enabled != 0; }
+int pc_gte_vertex_enabled(void) { return vertex_enabled; }
+
+void pc_gte_vertex_set_jitter(double jx, double jy)
+{
+    vertex_jitter_x = jx;
+    vertex_jitter_y = jy;
+}
+
+void pc_gte_vertex_get_jitter(double *jx, double *jy)
+{
+    if (jx != NULL) *jx = vertex_jitter_x;
+    if (jy != NULL) *jy = vertex_jitter_y;
+}
+
+static int vertex_lookup_common(const void *addr, PcGteVertexPos *out, int apply_jitter, int count_stats)
+{
+    PcGteVertexSlot *slot;
+
+    if (out != NULL)
+        memset(out, 0, sizeof(*out));
+    if (count_stats)
+        vertex_stats.lookups++;
+    if (!vertex_enabled || addr == NULL || (slot = vertex_find((uintptr_t)addr)) == NULL) {
+        if (count_stats)
+            vertex_stats.misses++;
+        return 0;
+    }
+    if (out != NULL) {
+        out->valid = 1;
+        out->x = slot->x + (apply_jitter ? vertex_jitter_x : 0.0);
+        out->y = slot->y + (apply_jitter ? vertex_jitter_y : 0.0);
+        out->depth = slot->depth;
+        out->sz = slot->sz;
+    }
+    if (count_stats)
+        vertex_stats.hits++;
+    return 1;
+}
+
+int pc_gte_vertex_lookup(const void *addr, PcGteVertexPos *out)
+{
+    return vertex_lookup_common(addr, out, 1, 1);
+}
+
+int pc_gte_vertex_lookup_raw(const void *addr, PcGteVertexPos *out)
+{
+    return vertex_lookup_common(addr, out, 0, 1);
+}
+
+int pc_gte_vertex_record(void *addr, double x, double y, uint32_t sz)
+{
+    if (addr == NULL || !vertex_enabled)
+        return 0;
+    vertex_store_projected(addr, x, y, sz);
+    return 1;
+}
+
+int pc_gte_vertex_copy(void *dst, const void *src)
+{
+    PcGteVertexSlot *slot;
+
+    vertex_stats.copies++;
+    if (!vertex_enabled || dst == NULL || src == NULL)
+        return 0;
+    slot = vertex_find((uintptr_t)src);
+    if (slot == NULL)
+        return 0;
+    vertex_insert((uintptr_t)dst, slot->x, slot->y, slot->depth, slot->sz);
+    vertex_stats.copy_hits++;
+    return 1;
+}
+
+int pc_gte_vertex_derive2(void *dst, const void *a, double ca, const void *b, double cb, const void *depth_src)
+{
+    PcGteVertexSlot *sa, *sb, *sd;
+
+    vertex_stats.derives++;
+    if (!vertex_enabled || dst == NULL || a == NULL || b == NULL)
+        return 0;
+    sa = vertex_find((uintptr_t)a);
+    sb = vertex_find((uintptr_t)b);
+    if (sa == NULL || sb == NULL)
+        return 0;
+    sd = depth_src != NULL ? vertex_find((uintptr_t)depth_src) : NULL;
+    if (sd == NULL)
+        sd = sa;
+    vertex_insert((uintptr_t)dst, ca * sa->x + cb * sb->x, ca * sa->y + cb * sb->y, sd->depth, sd->sz);
+    vertex_stats.derive_hits++;
+    return 1;
+}
+
+/* ---- GTE data/control register numbers ----------------------------------------------------------------------- */
 enum {
     R_VXY0 = 0, R_VZ0 = 1, R_VZ1 = 3, R_VZ2 = 5, R_RGBC = 6, R_OTZ = 7, R_IR0 = 8, R_IR1 = 9, R_IR2 = 10, R_IR3 = 11,
     R_SXY0 = 12, R_SXY1 = 13, R_SXY2 = 14, R_SXYP = 15,
@@ -190,7 +434,12 @@ static uint32_t flag_canonical(uint32_t v)
     return (v & FLAG_ERROR_MASK) ? v | SIGN_BIT : v;
 }
 
-void pc_gte_reset(void) { memset(&pc_gte, 0, sizeof pc_gte); }
+void pc_gte_reset(void)
+{
+    memset(&pc_gte, 0, sizeof pc_gte);
+    projected_clear();
+    pc_gte_vertex_reset();
+}
 
 uint32_t pc_gte_mfc2(uint32_t n)
 {
@@ -222,6 +471,15 @@ void pc_gte_mtc2(uint32_t n, uint32_t v)
         DATA[R_SXY0] = DATA[R_SXY1];
         DATA[R_SXY1] = DATA[R_SXY2];
         DATA[R_SXY2] = v;
+        projected[0] = projected[1];
+        projected[1] = projected[2];
+        projected[2].valid = 0;
+        break;
+    case R_SXY0:
+    case R_SXY1:
+    case R_SXY2:
+        DATA[n] = v;
+        projected[n - R_SXY0].valid = 0;
         break;
     case R_IRGB:                                /* 5:5:5 -> IR1..IR3 (x 80h), no saturation, no flags */
         for (int i = 0; i < 3; i++)
@@ -278,6 +536,16 @@ void pc_gte_swc2(uint32_t n, void *addr)
     uint32_t v = pc_gte_mfc2(n);
     uint8_t b[4] = {(uint8_t)v, (uint8_t)(v >> 8), (uint8_t)(v >> 16), (uint8_t)(v >> 24)};
     memcpy(addr, b, 4);
+
+    n &= 31u;
+    if (n == R_SXY0 || n == R_SXY1 || n == R_SXY2 || n == R_SXYP) {
+        unsigned slot = n == R_SXY0 ? 0u : n == R_SXY1 ? 1u : 2u;
+
+        if (projected[slot].valid)
+            vertex_store_projected(addr, projected[slot].x, projected[slot].y, projected[slot].sz);
+        else
+            vertex_stats.record_skips++;
+    }
 }
 
 void pc_gte_get_regs(uint32_t out[64])
@@ -458,17 +726,20 @@ static void rtps_vertex(unsigned vi, int last)
     int64_t n = pc_gte_divide(CTRL[C_H] & 0xFFFFu, DATA[R_SZ3], &ovf);
     if (ovf)
         flag |= FLAG_DIV;
-    int64_t mac0 = mac0_of(n * ir_val(1) + ctrl_s32(C_OFX));
+    int64_t sx_acc = n * ir_val(1) + ctrl_s32(C_OFX);
+    int64_t mac0 = mac0_of(sx_acc);
     int64_t sx = clamp64(mac0 >> 16, -0x400, 0x3FF);
     if (sx != mac0 >> 16)
         flag |= FLAG_SX2;
-    mac0 = mac0_of(n * ir_val(2) + ctrl_s32(C_OFY));
+    int64_t sy_acc = n * ir_val(2) + ctrl_s32(C_OFY);
+    mac0 = mac0_of(sy_acc);
     int64_t sy = clamp64(mac0 >> 16, -0x400, 0x3FF);
     if (sy != mac0 >> 16)
         flag |= FLAG_SY2;
     DATA[R_SXY0] = DATA[R_SXY1];
     DATA[R_SXY1] = DATA[R_SXY2];
     DATA[R_SXY2] = ((uint32_t)sy << 16) | ((uint32_t)sx & 0xFFFFu);
+    projected_push((double)sx_acc / 65536.0, (double)sy_acc / 65536.0, DATA[R_SZ3]);
     if (!last)                                  /* RTPT: the depth cue (MAC0, IR0 and their flags) is the last vertex's only [M] */
         return;
     mac0 = mac0_of(n * (int16_t)CTRL[C_DQA] + ctrl_s32(C_DQB));

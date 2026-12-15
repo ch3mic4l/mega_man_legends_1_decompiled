@@ -223,6 +223,25 @@ contents until a VRAM-copy path is added in a follow-up. Headless runs and `--du
 using the software GPU as the port authority. The option is provisional and will be replaced by
 the 2.0 graphics options menu.
 
+### R2 precise vertices and per-vertex depth (issue #21)
+
+R2 is automatic when the R1 Metal renderer is active; the software renderer, 1.0 path and headless
+runs do not change (the GTE hook table lives outside `ps1ram` and never writes game memory or GTE
+results). The PC GTE (`src/pc/gte/gte.c`) records each SWC2 screen-word store's sub-pixel x/y
+(projected in 16.16, before 11-bit clamping) and per-vertex size depth (SZ3) keyed by the host
+address of the screen word, in a fixed 32768-entry table outside ps1ram. Entries live for the
+current and previous game pass (advanced at the frame-loop top, so the ordering table drawn next
+still finds its vertices); a manual copy/derive hook propagates the split-quad grids, model vertex
+arrays and billboard extrapolation. The Metal decoder looks up each polygon vertex word: a hit uses
+the sub-pixel position and its SZ3/65535 depth, a miss falls back to the integer screen word and
+depth 1.0 (far). The depth attachment is Depth32Float at N x N VRAM size; Metal NDC z is 0 (near)
+to 1 (far), matching Metal's clip-space convention. Depth compare is Always (colour keeps painter
+order until the flicker options), depth writes are enabled. Sub-pixel jitter plumbing
+(`pc_gte_vertex_set_jitter`, `pc_metal_gpu_set_jitter`) is applied in the renderer only, never to
+GTE registers or game state; it defaults to 0. Offscreen Metal tests check precise-versus-fallback
+geometry, the depth readback and the integer-fallback parity tolerance; the pure GTE test checks
+table records, misses, manual copies, reset/frame generations, capacity and instrumentation.
+
 ## Disc selection and CLI overrides
 
 Run the built program with no arguments (using its absolute path if you are outside the checkout) to

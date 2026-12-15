@@ -297,6 +297,7 @@ u32 pc_hooks_frames_completed(void) {
 void pc_hook_frame(void) {
     frame_calls++;
     tops_since_finish++;
+    pc_gte_vertex_begin_frame();
     if (pass_observer != NULL || input_observer != NULL) {
         PcPassEvent ev;
 
@@ -320,4 +321,12 @@ void pc_hook_frame(void) {
 
 void *pc_hook_steer_scratch(void) {
     return PS1_P(u8, PS1_KSEG0_BASE + STEER_SBSS_OFF);
+}
+
+void pc_hook_vertex_copy(void *dst, const void *src) {
+    (void)pc_gte_vertex_copy(dst, src);
+}
+
+int pc_hook_vertex_derive2(void *dst, const void *a, double ca, const void *b, double cb, const void *depth_src) {
+    return pc_gte_vertex_derive2(dst, a, ca, b, cb, depth_src);
 }

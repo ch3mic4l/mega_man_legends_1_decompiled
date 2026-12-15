@@ -1,7 +1,9 @@
 #include <metal_stdlib>
 using namespace metal;
 
-/* R1 Metal GPU renderer shaders (docs/design-2.0/renderer-macos.md, P3/R1).
+/* R1 Metal GPU renderer shaders (docs/design-2.0/renderer-macos.md, P3/R1), with the R2 (P4) precise vertex
+ * depth written through the vertex z (Metal NDC z 0..1: 0 near, 1 far; painter order for colour is kept by the
+ * pipeline's depth compare Always while the depth attachment records z).
  *
  * Two textures at N x N VRAM resolution (1024*N x 512*N, RGBA8Unorm):
  *   raw   : each 16-bit VRAM halfword replicated N x N as R=low byte, G=high byte (exact texel/palette data)
@@ -12,7 +14,7 @@ using namespace metal;
 
 struct GpuVertex {
     float4 color;   /* 0..255 per channel (already 0..255 floats) */
-    float2 pos;     /* NDC position */
+    float4 pos;     /* xy NDC position, z NDC depth [0,1] (Metal: 0 near, 1 far; fallback 1), w 1 */
     float2 uv;      /* 0..255 texture coordinates */
 };
 
@@ -53,7 +55,7 @@ vertex GpuVaryings pc_gpu_vertex(uint vid [[vertex_id]],
                                  const device GpuVertex *verts [[buffer(0)]]) {
     GpuVaryings out;
     GpuVertex v = verts[vid];
-    out.position = float4(v.pos, 0.0, 1.0);
+    out.position = v.pos;
     out.color = v.color;
     out.uv = v.uv;
     return out;
