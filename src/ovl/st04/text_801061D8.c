@@ -1556,7 +1556,7 @@ void Stg_step_thrown_object(StgRec *obj) {
     scale.vx = 0x200;
     ScaleMatrix(matrix, &scale);
     Stg_collide_thrown_object(obj);
-    if (*(u32 *)((u8 *)obj + 0xBC) & 0x20000000) { /* PS1-layout */
+    if (((StgRecWords *)obj)->wBC & 0x20000000) { /* PS1-layout */
         s32 horizontal_speed = (rand() & 0xF) + 0x20;
         s32 vertical_speed = (rand() & 0xF) + 0x28;
         s16 *heading = &((PL_WORK *)D_800B51B0)->rot.y;
