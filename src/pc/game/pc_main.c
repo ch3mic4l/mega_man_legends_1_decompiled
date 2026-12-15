@@ -282,7 +282,9 @@ static int usage(const char *why) {
 #ifdef _WIN32
     fprintf(stderr, "Windows: [--data-root DIR] (default: beside pc_game.exe)\n");
 #endif
+#if !defined(__APPLE__)
     fprintf(stderr, "usage: pc_game --install-desktop | --uninstall-desktop (alone: the Linux app menu entry)\n");
+#endif
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
                     "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
@@ -731,6 +733,10 @@ static int desktop_command(int install) {
     (void)install;
     printf("pc_game: not needed on Windows\n");
     return 0;
+#elif defined(__APPLE__)
+    (void)install;
+    fprintf(stderr, "pc_game: --install-desktop/--uninstall-desktop is Linux-only (macOS has no XDG desktop entry)\n");
+    return 2;
 #else
     char err[512];
 
@@ -1291,7 +1297,7 @@ int main(int argc, char **argv) {
             if (disc_option && pc_user_resolve_path(cue, user_config.disc) != 0) {
                 return setup_error("launcher disc path", cue);
             }
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__APPLE__)
             pc_desktop_file_icon(); /* the desktop icon on this program file in Files: silent, best effort */
 #endif
             result = pc_launcher_run(&user_config, user_paths.config, err, sizeof(err));
