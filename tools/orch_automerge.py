@@ -121,7 +121,17 @@ BUSY_RE = re.compile(r"^mergetip\.sh: (another mergetip\.sh is running|a merge i
 BATCH_CAP = 4                                               # tips per batch when config/orch.yaml names no automerge.batch_cap
 BATCH_FAILED_FILE = ".team/orch/batchfailed.json"          # {tip id: the revision a red batch held it at} (m7-batchmerge1): such a
 #                                                              tip is merged one at a time until its revision changes
+BATCH_BUILD_RE = re.compile(r"^BATCH build on ", re.M)
 BATCH_RE = re.compile(r"^BATCH (merged|contained|dropped) (\S+) ([0-9a-f]{40})(?:(?: as| in) ([0-9a-f]{40}))?(?:: (.*))?$", re.M)
+
+
+def batch_records(output):
+    """{revision: (merged|contained|dropped, merge or holder SHA, why)} of mergetip.sh's batch output. Only the final build counts: a
+    rebuild (the integration branch moved) starts with a new `BATCH build on BASE` line that voids every record before it
+    (m7-batchmerge1fix1); within one build the last record of a revision wins."""
+    builds = list(BATCH_BUILD_RE.finditer(output))
+    final = output[builds[-1].start():] if builds else output
+    return {m.group(3): (m.group(1), m.group(4), m.group(5)) for m in BATCH_RE.finditer(final)}
 
 
 def no_verdict(tip):
@@ -526,9 +536,7 @@ def batch_step(sh, batch, contained, merge_cmd, dry_run=False, say=None, busy=No
         last = tail[-1][:200] if tail else f"exit {rc}"
         return "failed", None, [f"orch_automerge: batch of {len(batch)} ({names}) failed, nothing merged: {last};"
                                 " its tips merge one at a time, oldest first"] + tail
-    by_rev = {}
-    for m in BATCH_RE.finditer(output):
-        by_rev.setdefault(m.group(3), (m.group(1), m.group(4), m.group(5)))
+    by_rev = batch_records(output)
     done, dropped, missing = [], [], []
     for t in batch:
         what, sha, why = by_rev.get(t["rev"].lower(), (None, None, None))

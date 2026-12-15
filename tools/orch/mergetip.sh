@@ -223,10 +223,13 @@ record_known() {
 # commit and message, its resolvers). A tip whose scratch merge fails (a conflict, a git refusal, a refused commit) is dropped: the
 # scratch tree goes back to the stack before it, nothing is kept for the orchestrator (the tip stays open; its own merge, one at a
 # time, shows the conflict as today). A tip the stack already holds is reported contained. Sets stacked (indexes), merges (their
-# merge commits) and the release flag in $S/release (any tip's).
+# merge commits) and the release flag in $S/release (any tip's). Each build starts with a `BATCH build on BASE` line: a rebuild (the
+# integration branch moved) voids every BATCH record before it, and automerge reads only the records after the last one
+# (m7-batchmerge1fix1).
 build_batch() {
   local i prev why rel=0
   stacked=(); merges=()
+  echo "BATCH build on $base (earlier BATCH records are void)" | tee -a "$L"
   git worktree add -q --detach "$work" "$base" >> "$L" 2>&1 || return 1
   if [[ ! -e $work/.venv ]]; then ln -s "$root/.venv" "$work/.venv" || return 1; fi
   for i in "${!SHAS[@]}"; do

@@ -356,7 +356,7 @@ def test_mergetip_one_tip_is_todays_path(repo):
     assert mergetip(r, fake, tmp, "l1", t1).returncode == 2                         # a triple short: usage
 
 
-# --- m7-batchmerge1fix1: demotion permissions per tip ---------------------------------------------------------------------------
+# --- m7-batchmerge1fix1: demotion permissions per tip; only the final build's BATCH records -------------------------------------
 # A stand-in for tools/demotecheck.py (its CLI and its summary line): the brief names and the demotions of each tip come from a spec
 # file, so the batch's own plumbing (which tip's names reach which tip's check) is what these tests prove.
 FAKE_DEMOTECHECK = '''import json
@@ -408,3 +408,47 @@ def test_mergetip_a_demotion_its_own_brief_or_a_manual_allow_names_merges(repo, 
     res = mergetip(r, fake, tmp, "l1", t1, "one", "l2", t2, "two", **({} if own_brief else {"MERGETIP_ALLOW_DEMOTE": "unit:F"}))
     assert res.returncode == 0, res.stdout + res.stderr
     assert [(x[2], x[3]) for x in batch_lines(res.stdout, "merged")] == [("l1", t1), ("l2", t2)]
+
+
+def test_a_rebuilt_batch_counts_only_its_final_build_dropped_then_merged():
+    ts = tips((1, "lane6", R1), (2, "decomp", R2))
+    out = (f"BATCH build on {R4}\nBATCH dropped decomp {R2}: CONFLICT include/b.h (left out of the batch; it stays open)\n"
+           f"mergetip.sh: master moved during MJS x; rebuilding from its new HEAD\nBATCH build on {M3}\n"
+           + merged_lines(("lane6", R1, M1), ("decomp", R2, M2)))
+    sh = Batch(list(reversed(ts)), [(0, out)])
+    event, _ = am.step(sh, "mml", "bash tools/orch/mergetip.sh")
+    assert sh.marked == [("t1", M1[:10]), ("t2", M2[:10])] and "left out" not in event
+
+
+def test_a_rebuilt_batch_counts_only_its_final_build_contained_then_dropped():
+    ts = tips((1, "lane6", R1), (2, "decomp", R2))
+    out = (f"BATCH build on {R4}\nBATCH contained decomp {R2} in {M3}\nBATCH build on {R3}\n"
+           f"BATCH dropped decomp {R2}: CONFLICT include/b.h (left out of the batch; it stays open)\n" + merged_lines(("lane6", R1, M1)))
+    sh = Batch(list(reversed(ts)), [(0, out)])
+    event, _ = am.step(sh, "mml", "bash tools/orch/mergetip.sh")
+    assert sh.marked == [("t1", M1[:10])]                       # not closed at the abandoned scratch commit M3
+    assert "tip t2 (decomp 222222222) left out: CONFLICT include/b.h" in event
+
+
+def test_mergetip_a_rebuild_after_integration_moves_voids_the_first_builds_records(repo):
+    r, fake, tmp = repo
+    t1 = lane(r, "l1", "include/a.h", "#define A 2\n")
+    init = git(r, "rev-parse", "HEAD").strip()
+    (r / "include/b.h").write_text("#define B 9\n")
+    git(r, "commit", "-qam", "b nine")                          # l2 (from init) conflicts with this one ...
+    x = git(r, "rev-parse", "HEAD").strip()
+    git(r, "checkout", "-q", "-b", "l2", init)
+    (r / "include/b.h").write_text("#define B 2\n")
+    git(r, "commit", "-qam", "l2")
+    t2 = git(r, "rev-parse", "HEAD").strip()
+    git(r, "checkout", "-q", "master")
+    flag = tmp / "moved"                                        # ... until the first check's worker reverts it on the integration branch
+    (fake / "make").write_text(f"#!/bin/sh\nunset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE\n[ -e '{flag}' ] && exit 0\ntouch '{flag}'\n"
+                               f"exec git -C '{r}' revert --no-edit -q {x} >/dev/null\n")
+    res = mergetip(r, fake, tmp, "l1", t1, "one", "l2", t2, "two")
+    assert res.returncode == 0, res.stdout + res.stderr
+    builds = [i for i, x in enumerate(res.stdout.splitlines()) if x.startswith("BATCH build on ")]
+    assert len(builds) == 2 and f"BATCH dropped l2 {t2}:" in "\n".join(res.stdout.splitlines()[:builds[1]])
+    merged = batch_lines(res.stdout, "merged")
+    assert am.batch_records(res.stdout) == {t1: ("merged", merged[0][5], None), t2: ("merged", merged[1][5], None)}
+    assert subprocess.run(["git", "merge-base", "--is-ancestor", t2, "HEAD"], cwd=r).returncode == 0
