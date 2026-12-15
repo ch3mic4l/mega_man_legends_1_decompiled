@@ -2738,17 +2738,17 @@ s32 Actor_try_side_step(u8 *actor, s32 use_edge) {
     u16 buttons;
 
     if (D_800C4C48[0] != 0 || use_edge == 0) {
-        buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
+        buttons = ((ActButtons *)actor)->f11C;
     } else {
-        buttons = *(u16 *)(actor + 0x11E); /* PS1-layout */
+        buttons = ((ActButtons *)actor)->f11E;
     }
-    if ((buttons & *(u16 *)(actor + 0x134)) == 0) { /* PS1-layout */
+    if ((buttons & ((PL_WORK *)actor)->f134) == 0) {
         return 0;
     }
-    if ((buttons & (*(u16 *)(actor + 0x130) | *(u16 *)(actor + 0x132))) == 0) { /* PS1-layout */
+    if ((buttons & (((ActButtons *)actor)->f130 | ((ActButtons *)actor)->f132)) == 0) {
         return 0;
     }
-    actor[9] = 6; /* PS1-layout */
+    ((StgRec *)actor)->f09 = 6;
     *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
     return 1;
 }
@@ -2756,8 +2756,8 @@ s32 Actor_try_side_step(u8 *actor, s32 use_edge) {
 /* The jump button edge starts action 7 and resets its phase. The caller
  * stops looking for other actions when this returns 1. */
 s32 Actor_try_jump(u8 *actor) {
-    if (*(u16 *) (actor + 0x11E) & *(u16 *) (actor + 0x138)) { /* PS1-layout */
-        actor[9] = 7; /* PS1-layout */
+    if (((ActButtons *)actor)->f11E & ((PL_WORK *)actor)->f138) {
+        ((StgRec *)actor)->f09 = 7;
         *(s16 *) (actor + 0xA) = 0; /* PS1-layout */
         return 1;
     }
@@ -2768,8 +2768,8 @@ s32 Actor_try_jump(u8 *actor) {
  * recovery. Returns 1 if this selected the action. */
 s32 Actor_try_jump_with_recovery(u8 *actor) {
     /* PS1-layout: pressed buttons +0x11E, jump mask +0x138, action +9 and phase +0xA. */
-    if (*(u16 *)(actor + 0x11E) & *(u16 *)(actor + 0x138)) {
-        actor[9] = 8; /* PS1-layout */
+    if (((ActButtons *)actor)->f11E & ((PL_WORK *)actor)->f138) {
+        ((StgRec *)actor)->f09 = 8;
         *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
         return 1;
     }
@@ -2779,17 +2779,17 @@ s32 Actor_try_jump_with_recovery(u8 *actor) {
 /* Select the left or right sideways leap when the masked steering input
  * equals the left or right direction mask. Return 1 when the action starts. */
 s32 Actor_try_steered_leap(u8 *actor) {
-    u32 left = *(u16 *)(actor + 0x128); /* PS1-layout */
-    u32 right = *(u16 *)(actor + 0x12A); /* PS1-layout */
-    u32 steer_buttons = *(u16 *)(actor + 0x11C) & (left | right); /* PS1-layout */
+    u32 left = ((PL_WORK *)actor)->f128;
+    u32 right = ((PL_WORK *)actor)->f12A;
+    u32 steer_buttons = ((ActButtons *)actor)->f11C & (left | right);
 
     if (steer_buttons == left) {
-        actor[9] = 9; /* PS1-layout */
+        ((StgRec *)actor)->f09 = 9;
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         return 1;
     }
     if (steer_buttons == right) {
-        actor[9] = 9; /* PS1-layout */
+        ((StgRec *)actor)->f09 = 9;
         *(s16 *)(actor + 0xA) = 0x100; /* PS1-layout */
         return 1;
     }
