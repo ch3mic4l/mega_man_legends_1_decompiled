@@ -2096,36 +2096,46 @@ s32 Actor_try_walk_backward(u8 *rec, s32 use_edge);
 s32 Actor_try_turn(u8 *actor);
 s32 Actor_try_steer_forward(u8 *rec);
 
+/* Unsigned pad samples and the two opposing side-step masks. */
+typedef struct {
+    u8 pad0[0x11C];
+    u16 f11C, f11E;
+    u8 pad120[0x130 - 0x120];
+    u16 f130, f132;
+} ActButtons;
+PS1_LAYOUT(ActButtons, 0x134);
+
 /* Choose an action from idle (slot 0 of Actor_action_first_handlers). Track the target, then check weapon
  * requests and movement starters against the held buttons and the newly pressed direction.
  * Run the hold timer when no starter takes over. */
 void Actor_action_choose_idle(u8 *rec) {
-    u32 held_buttons = *(u16 *)(rec + 0x11C); /* PS1-layout */
-    u32 pressed_buttons = *(u16 *)(rec + 0x11E); /* PS1-layout */
+    StgRec *action = (StgRec *)rec;
+    PL_WORK *buttons = (PL_WORK *)rec;
+    u32 held_buttons = ((ActButtons *)rec)->f11C;
+    u32 pressed_buttons = ((ActButtons *)rec)->f11E;
 
     if (Actor_try_enter_aim(rec) != 0 || Actor_seek_target(rec) != 0) {
-        rec[0x44A] = 0;
+        ((ActReset *)rec)->f44A = 0;
         return;
     }
-    if (pressed_buttons & ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E)))) { /* PS1-layout */
-        rec[0xB] = 0;
+    if (pressed_buttons & ((buttons->f124 | buttons->f126) | (buttons->f12C | buttons->f12E))) {
+        action->f0B = 0;
     }
-    if ((held_buttons & (*(u16 *)(rec + 0x138) | ((*(u16 *)(rec + 0x124) | *(u16 *)(rec + 0x126)) | (*(u16 *)(rec + 0x12C) | *(u16 *)(rec + 0x12E))) | /* PS1-layout */
-                 (*(u16 *)(rec + 0x13A) | *(u16 *)(rec + 0x13C)) | (*(u16 *)(rec + 0x128) | *(u16 *)(rec + 0x12A)))) ||
-        (rec[0x176] & 3) != 0) {
-        rec[0x44A] = 0;
+    if ((held_buttons & (buttons->f138 | ((buttons->f124 | buttons->f126) | (buttons->f12C | buttons->f12E)) |
+                 (buttons->f13A | buttons->f13C) | (buttons->f128 | buttons->f12A))) ||
+        (rec[0x176] & 3) != 0) { /* PS1-layout: action request bits */
+        ((ActReset *)rec)->f44A = 0;
         if (Actor_weapon_blocks_idle_starters(rec) == 0) {
             Actor_try_weapon_request(rec, 0);
             if (Actor_try_jump(rec) != 0) {
                 return;
             }
-            /* PS1-layout: actor action argument at +0xB. */
-            if (Actor_test_held_weapon_request(rec) != 0 || Actor_test_weapon_start_frame(rec) == 0 || rec[0xB] != 0 ||
-                (Actor_try_move_forward(rec) == 0 && Actor_try_move_left(rec, rec[0xB]) == 0 && Actor_try_move_right(rec, rec[0xB]) == 0 &&
-                 Actor_try_move_back(rec, rec[0xB]) == 0)) {
-                if ((*(s8 *)(rec + 0x174) & 0xC0) == 0 && *(s8 *)(rec + 0x177) == 0) {
-                    /* PS1-layout: +0xB is the current movement direction byte. */
-                    if (Actor_try_walk_forward(rec) != 0 || Actor_try_side_step(rec, rec[0xB]) != 0 || Actor_try_walk_backward(rec, rec[0xB]) != 0) {
+            /* The action argument selects the movement direction. */
+            if (Actor_test_held_weapon_request(rec) != 0 || Actor_test_weapon_start_frame(rec) == 0 || action->f0B != 0 ||
+                (Actor_try_move_forward(rec) == 0 && Actor_try_move_left(rec, action->f0B) == 0 && Actor_try_move_right(rec, action->f0B) == 0 &&
+                 Actor_try_move_back(rec, action->f0B) == 0)) {
+                if ((buttons->f174 & 0xC0) == 0 && *(s8 *)(rec + 0x177) == 0) { /* PS1-layout: signed movement flag */
+                    if (Actor_try_walk_forward(rec) != 0 || Actor_try_side_step(rec, action->f0B) != 0 || Actor_try_walk_backward(rec, action->f0B) != 0) {
                         return;
                     }
                 }
