@@ -531,6 +531,6 @@ at route +0x10 and +0x14. Neither reads them. Only the event reads the
 
 ## m7-wordview5 (StgRec low halves +0x1C/+0x20/+0x24 and the +0xE6 halfword through StgRecPosHalves, 2026-12-15)
 
-- `text_80109B1C.c` `Stg_sprite_fx_fade_grow` and `Stg_sprite_fx_fade_spread`: the `u16` size add at +0x24 (`lhu`/`sh`) now reads `((StgRecPosHalves *)r)->f24_lo`; `Stg_hold_marker_init`: the `u16` read at +0x24 (`lhu`) goes through `f24_lo`; still tagged `/* PS1-layout */`; byte-identical (MATCHING kept).
-- Kept raw (tagged as before): `text_80109B1C.c` the +0x1E halfword in `Stg_hold_marker_init` (out of this row: census3 (c) row 7 takes the low halves only).
+- `text_80109B1C.c` `Stg_sprite_fx_fade_grow` and `Stg_sprite_fx_fade_spread`: the `u16` size add at +0x24 (`lhu`/`sh`) now reads `((StgRecPosHalves *)r)->f24_lo`; still tagged `/* PS1-layout */`; byte-identical (MATCHING kept).
+- Kept raw (tagged as before): `text_80109B1C.c` `Stg_hold_marker_init`'s whole line (the +0x24 `u16` read and the +0x1E halfword it shares a line with) stays as at BASE: the +0x24 read through `f24_lo` drew a devicelint D22 finding on the raw +0x1E cast in the same changed line (tip gate 261215-084440-7e7621), so the tip fix put the BASE spelling back.
 - Members: the view members `f1C_lo`/`f20_lo`/`f24_lo` (`u16`) and `fE4_hi` (`s16`, byte 230) of `StgRecPosHalves` in `include/ovl/stgrec.h`. No names changed.

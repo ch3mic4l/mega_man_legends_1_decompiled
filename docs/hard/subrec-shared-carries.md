@@ -391,8 +391,8 @@ Header: `include/ovl/stgrec.h`'s `StgRecPosHalves` turns wordview2's padding `pa
 (`u16`, the `lhu` readers) and gains `fE4_hi`, an `s16` at decimal byte 230 (the high half of `fE4`, the `lh` readers), with
 `PS1_LAYOUT(StgRecPosHalves, 232)` and four more `STATIC_ASSERT`s under `#ifndef VERSION_PC`; no hex literal added. Readers (two
 distinct functions each; copies in different overlays count as different reader functions, as this file's census rule says):
-`f24_lo`: `Stg_sprite_fx_fade_grow`/`_spread` (10 overlays), `Stg_particle_fade_step` (st00, st03, st17, st19),
-`Stg_hold_marker_init` (st0c, st10, st11), `St00_step_drifting_effect_piece`, st0e `Stg_object_step_then_fill_packet`;
+`f24_lo`: `Stg_sprite_fx_fade_grow`/`_spread` (10 overlays), `Stg_particle_fade_step` (st00, st03, st19),
+`St00_step_drifting_effect_piece`, st0e `Stg_object_step_then_fill_packet`;
 `f20_lo` and `f1C_lo`: `Stg_particle_emitter_step` (st00, st02, st03, st0b, st17, st19; the second distinct name,
 `Stg_slot_emitter_spiral_step`, is FAKEMATCH in st0b and st0d and stays raw); `fE4_hi`: `Stg_hoverer_run` (st03, st05, st0e,
 st14, st1a) and `Stg_cell_select_next` (st06, st08). Per-unit notes in `docs/naming/<unit>.md`; the commit list, MJS IDs and the
@@ -402,7 +402,8 @@ st1a (notes here, as wordview4 did): `text_80127AE4.c` `Stg_sprite_fx_fade_grow`
 `text_8011C870.c` `Stg_hoverer_run` (+0xE6 through `fE4_hi`); no names changed.
 
 Kept raw (tagged as before), each with its reason:
-- st02 `text_80103D8C.c` 366 `Stg_particle_fade_step`: a NEEDED codegen note on the line (protected).
+- st02 `text_80103D8C.c` 366 and st17 `text_801039E0.c` 1038 `Stg_particle_fade_step`: a NEEDED codegen note on the line (protected;
+  st17's was respelled at first, protectlint found it in the tip gate 261215-084440-7e7621, the tip fix put the BASE spelling back).
 - st0b and st0d `Stg_slot_emitter_spiral_step` (+0x1C/+0x20 `lhu`/`sh`): FAKEMATCH bodies.
 - `u16` clears at +0xE6 (st05 `Stg_step_spinning_attack`, st06/st08 `Stg_track_actor_init`): `u16` stores against the `s16` member.
 - `s16` stores at +0x20 in `Stg_tile_cube_flatten`/`_restore` (st03, st04, st06, st10, st11, st19): `s16` against the `u16` member.
@@ -410,5 +411,7 @@ Kept raw (tagged as before), each with its reason:
   st1d `Stg_obj_links_update`) and bases that are not `StgRec` (st0a `Stg_hopper_bounce_drop` and st0b
   `St0b_step_fading_matrix_effect` `StgFx`, st0b `St0b_step_vertical_toward_limit` `StgSub308`, st14 `St14_step_expanding_fading_effect`
   sub-record at +0x88, shl_08/shl_0c `pos_copy`).
-- The +0x1E halfword in `Stg_hold_marker_init` (st0c, st10, st11): not a low half (this row's scope).
+- `Stg_hold_marker_init` (st0c, st10, st11): the whole line, the +0x24 `u16` read with the +0x1E halfword (not a low half) it shares:
+  typing only the +0x24 read made the raw +0x1E cast a devicelint D22 finding of the changed line (tip gate 261215-084440-7e7621),
+  so the tip fix put the BASE spelling back.
 - Not in scope: +0xEF (`u8` stores of 0 only), the `s32`/`u32` groups at +0x20/+0x24 (no member of the same width and sign).
