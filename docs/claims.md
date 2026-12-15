@@ -588,6 +588,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-subrec238 r1: src/main/game_8003BE40.c (MATCHING bodies from Player_hit_react through EOF), docs/naming/main-80010000.md (m7-subrec238 section) | live |
 | lane8 | m7-subrec238 r1: src/main/game_8003BE40.c (MATCHING bodies from Player_hit_react through EOF), docs/naming/main-80010000.md (m7-subrec238 section) | released |
 | lane8 | m7-subrec238 r1: src/main/game_8003BE40.c (MATCHING bodies from Player_hit_react through EOF), docs/naming/main-80010000.md (m7-subrec238 section) | live |
+| lane8 | m7-subrec238 r1: src/main/game_8003BE40.c (MATCHING bodies from Player_hit_react through EOF), docs/naming/main-80010000.md (m7-subrec238 section) | released |
 
 ## Coordination point: `game_80037534.c`
 
