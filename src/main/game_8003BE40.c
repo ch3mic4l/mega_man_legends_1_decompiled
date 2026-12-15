@@ -2575,15 +2575,15 @@ void Actor_action_first_nop_20(void) {
 /* A check on an actor record: when the held buttons (+0x11C) meet the mask at +0x124 and the mask at +0x134, sets the byte +9 to 1 and clears the
  * halfword at +0xA and returns 1; else returns 0. */
 s32 Actor_try_walk_forward(u8 *rec) {
-    u16 held = *(u16 *)(rec + 0x11C);
+    u16 held = ((ActButtons *)rec)->f11C;
 
-    if ((held & *(u16 *)(rec + 0x124)) == 0) {
+    if ((held & ((PL_WORK *)rec)->f124) == 0) {
         return 0;
     }
-    if ((held & *(u16 *)(rec + 0x134)) == 0) {
+    if ((held & ((PL_WORK *)rec)->f134) == 0) {
         return 0;
     }
-    rec[9] = 1;
+    ((StgRec *)rec)->f09 = 1;
     *(u16 *)(rec + 0xA) = 0;
     return 1;
 }
@@ -2596,12 +2596,12 @@ s32 Actor_try_walk_backward(u8 *rec, s32 use_edge) {
     u16 pad;
 
     if (D_800C4C48[0] != 0 || use_edge == 0) {
-        pad = *(u16 *)(rec + 0x11C);
+        pad = ((ActButtons *)rec)->f11C;
     } else {
-        pad = *(u16 *)(rec + 0x11E);
+        pad = ((ActButtons *)rec)->f11E;
     }
-    if ((pad & *(u16 *)(rec + 0x126)) && (pad & *(u16 *)(rec + 0x134))) {
-        rec[9] = 1;
+    if ((pad & ((PL_WORK *)rec)->f126) && (pad & ((PL_WORK *)rec)->f134)) {
+        ((StgRec *)rec)->f09 = 1;
         *(u16 *)(rec + 0xA) = 0x100;
         return 1;
     }
@@ -2615,11 +2615,11 @@ s32 Actor_try_move_forward(u8 *actor) {
     u16 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
     u32 previous_direction;
 
-    if ((held & *(u16 *)(actor + 0x124)) && !(held & *(u16 *)(actor + 0x134))) { /* PS1-layout */
-        previous_direction = actor[0x112]; /* PS1-layout */
-        actor[9] = 2; /* PS1-layout */
+    if ((held & ((PL_WORK *)actor)->f124) && !(held & ((PL_WORK *)actor)->f134)) {
+        previous_direction = ((ActReset *)actor)->f112;
+        ((StgRec *)actor)->f09 = 2;
         *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor[0x112] = 0; /* PS1-layout */
+        ((ActReset *)actor)->f112 = 0;
         actor[0x113] = previous_direction; /* PS1-layout */
         return 1;
     }
@@ -2635,17 +2635,17 @@ s32 Actor_try_move_left(u8 *actor, s32 use_edge) {
     u32 previous_direction;
 
     if (D_800C4C48[0] != 0 || use_edge == 0) {
-        buttons = *(u16 *)(actor + 0x11C); /* PS1-layout */
+        buttons = ((ActButtons *)actor)->f11C;
     } else {
-        buttons = *(u16 *)(actor + 0x11E); /* PS1-layout */
+        buttons = ((ActButtons *)actor)->f11E;
     }
-    left_mask = *(u16 *)(actor + 0x12C); /* PS1-layout */
-    side_mask = left_mask | *(u16 *)(actor + 0x12E); /* PS1-layout */
-    if ((buttons & side_mask) != side_mask && (buttons & left_mask) && !(buttons & *(u16 *)(actor + 0x134))) { /* PS1-layout */
-        previous_direction = actor[0x112]; /* PS1-layout */
-        actor[9] = 2; /* PS1-layout */
+    left_mask = ((PL_WORK *)actor)->f12C;
+    side_mask = left_mask | ((PL_WORK *)actor)->f12E;
+    if ((buttons & side_mask) != side_mask && (buttons & left_mask) && !(buttons & ((PL_WORK *)actor)->f134)) {
+        previous_direction = ((ActReset *)actor)->f112;
+        ((StgRec *)actor)->f09 = 2;
         *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
-        actor[0x112] = 1; /* PS1-layout */
+        ((ActReset *)actor)->f112 = 1;
         actor[0x113] = previous_direction; /* PS1-layout */
         return 1;
     }
