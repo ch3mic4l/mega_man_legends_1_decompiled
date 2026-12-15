@@ -560,6 +560,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-promoshl1 r1: src/ovl/shl_0d/text.c, docs/naming/shl_0d.md (Shl_append_beam_segments only), local test: lane tip (orchestrator) | live |
 | lane9 | m7-promoshl1 r1: src/ovl/shl_0d/text.c, docs/naming/shl_0d.md (Shl_append_beam_segments only), local test: lane tip (orchestrator) | released |
 | lane9 | m7-promoshl1 r1: src/ovl/shl_0d/text.c, docs/naming/shl_0d.md (Shl_append_beam_segments only), local test: lane tip (orchestrator) | live |
+| lane9 | m7-promoshl1 r1: src/ovl/shl_0d/text.c, docs/naming/shl_0d.md (Shl_append_beam_segments only), local test: lane tip (orchestrator) | released |
 | lane9 | m7-codexsubmit2 r1: Servbot m7-codexsubmit2: servbot/dispatch.py, tests/test_dispatch.py, README.md (external repo) | released |
 
 ## Coordination point: `game_80037534.c`
