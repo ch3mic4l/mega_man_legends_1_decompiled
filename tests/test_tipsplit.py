@@ -114,6 +114,7 @@ def run_split(tmp_path, monkeypatch, *, home_ok=True, code_ok=True, functest=(0,
     monkeypatch.setattr(tip, "ROOT", tmp_path)
     submit, seen = fake_submit(fail_half)
     monkeypatch.setattr(tip.mjs_submit, "submit", submit)
+    monkeypatch.setattr(tip, "status", lambda job: {"id": job, "state": "queued"})
     monkeypatch.setattr(tip, "logs", lambda job: "")
     real = subprocess.run
     monkeypatch.setattr(tip.subprocess, "run", lambda a, *r, **k: subprocess.CompletedProcess(a, 0)

@@ -2,7 +2,8 @@
 """Servbot command job: keyed MJS submission and scheduler-backed verdicts.
 
 The checker consults MJS even if the launch/wait process died. Relaunching the
-same revision, steps and attempt reattaches to the original jobs, including failed jobs.
+same revision, steps and attempt reattaches to the original jobs. A split
+half that failed or was lost without a verdict gets one same-key retry.
 
 Routing (m7-gatecode1fix1; review of m7-gatecode1 r1, finding 2). When REV is the clean committed HEAD and a code-only
 snapshot matches it (tools/mjs/codesnap.py), the steps run as ONE gate plan (tools/mjs/gateplan.py) of up to four parts:
@@ -154,7 +155,7 @@ def plan(rev, targets, attempt, found, priority=PRIORITY, rerun=False):
         body = gate.script(checks, gateplan.header(pid, 'tip-test', 'tip-test', rev, h))
         c, m, tl = (HOME_SAN_SIZE if san else HOME_SIZE) if h == 'home' else (CODE_SAN_SIZE if san else CODE_SIZE)
         k = f'{base}-{h}-{gate.plan_digest(body)}'
-        argv = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev, '--code-only' if h == 'code' else '--game-data', '-d',
+        argv = [PY, 'tools/mjs/run.py', rev, '--tip-submit', '--code-only' if h == 'code' else '--game-data', '-d',
                 *tip_policy.priority_args(priority), '-c', c, '-m', m, '-t', tl, '-n', f'mml-tip-{h}', '--key', k, *RERUN[rerun],
                 '--', 'bash', '-c', body]
         out.append((h, checks, argv))
@@ -211,13 +212,17 @@ def _plan_fetch(job):
     record = status(job)
     if record.get('state') in {'queued', 'running', 'starting'} or record.get('active'):
         return record, ''
+    return record, _plan_log(job)
+
+
+def _plan_log(job):
     try:
         p = subprocess.run(['mjs', 'logs', job], text=True, capture_output=True, timeout=120)
     except (OSError, subprocess.SubprocessError) as error:
         raise TransientError(f'MJS logs failed: {error}') from error
     if p.returncode:
         raise TransientError('MJS logs unavailable: ' + p.stderr.strip())
-    return record, p.stdout
+    return p.stdout
 
 
 def plan_verdict(rev, path, fetch=None):
@@ -323,6 +328,29 @@ def launch(rev, targets, wait=15000, attempt=0, state=None, resolve=None, entry=
     return launch_split(rev, targets, wait, attempt, found, **policy)
 
 
+def submit_half(half, argv):
+    p = mjs_submit.submit(argv, half['key'], cwd=ROOT)
+    print(p.stdout, end='', flush=True)
+    ids = re.findall(r'^(' + JOB + r')$', p.stdout, re.M)
+    if p.returncode or len(ids) != 1:
+        raise ValueError(f"submission of the {half['half']} part failed or no unique MJS ID; the plan stays incomplete "
+                         "(no verdict); relaunch safely with identical arguments")
+    half['job'] = ids[0]
+
+
+def retry_reason(rec, half):
+    """Only a terminal, authenticated WAIT from evaluate's own judge is retryable."""
+    job = half['job']
+    record = status(job)
+    if record.get('active') or record.get('state') not in ('failed', 'lost'):
+        return None
+    if record.get('id') != job or record.get('key') != half['key']:
+        raise ValueError(f'MJS record does not match {half["half"]} half {job}')
+    # A log read error must never look like an empty pre-entry timeout log.
+    state, reason = gateplan.judge_job(rec, half, record, _plan_log(job))
+    return reason if state == 'WAIT' else None
+
+
 def launch_split(rev, targets, wait, attempt, found, functest=None, rerun=False, **policy):
     """FUNCTEST(target) -> (exit, line): the host function batches (default host_functest). RERUN: as plan(); the saved plan
     names the id each submission prints, so a replaced failed job's new id."""
@@ -332,18 +360,19 @@ def launch_split(rev, targets, wait, attempt, found, functest=None, rerun=False,
     print(f'mjstest: {rev} plan {path}', flush=True)
     jobs = []
     for h, _checks, argv in argvs:
-        k = argv[argv.index('--key') + 1]
-        # MJS de-duplicates by key: a timed-out submit is reissued once with identical arguments (submit.py).
-        p = mjs_submit.submit(argv, k, cwd=ROOT)
-        print(p.stdout, end='', flush=True)
-        ids = re.findall(r'^(' + JOB + r')$', p.stdout, re.M)
-        if p.returncode or len(ids) != 1:
-            raise ValueError(f'submission of the {h} part failed or no unique MJS ID; the plan stays incomplete (no '
-                             'verdict); relaunch safely with identical arguments')
-        next(x for x in rec['halves'] if x['half'] == h)['job'] = ids[0]
+        half = next(x for x in rec['halves'] if x['half'] == h)
+        submit_half(half, argv)
         gateplan.save(rec, path)
-        jobs.append(ids[0])
-        print(f'mjstest: {rev} {h} job {ids[0]}', flush=True)
+        # Attach first: a fresh checkout has no previous plan file. Inspect
+        # only at attachment, never retry a failure observed after waiting.
+        reason = None if rerun else retry_reason(rec, half)
+        if reason:
+            print(f'mjstest: {reason}; requeueing under the same key', flush=True)
+            argv.insert(argv.index('--'), '--rerun-failed')
+            submit_half(half, argv)
+            gateplan.save(rec, path)
+        jobs.append(half['job'])
+        print(f"mjstest: {rev} {h} job {half['job']}", flush=True)
     for half in rec['halves']:
         if half.get('host'):
             target = half['checks'][0].split('(', 1)[1].rstrip(')')
@@ -382,7 +411,7 @@ def launch_single(rev, targets, wait=15000, attempt=0, priority=PRIORITY, cap=No
     # RERUN: `--rerun-failed` under the same key (m7-rerunfail1fix1); check() follows the newest `job` line.
     command = '; '.join('nice make ' + t for t in targets)
     args = [sys.executable, str(ROOT / 'tools/mjs/run.py'), rev,
-            '--game-data', '-d', '-c', '8', '-m', '12G', '-t', '14400',
+            '--tip-submit', '--game-data', '-d', '-c', '8', '-m', '12G', '-t', '14400',
             *tip_policy.priority_args(priority), '-n', 'mml-tip', '--key', key(rev, targets, attempt), *RERUN[rerun],
             '--', 'bash', '-ec', command]
     # MJS de-duplicates by key: a timed-out submit is reissued once with identical arguments (submit.py).
