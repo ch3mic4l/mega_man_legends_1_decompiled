@@ -352,7 +352,7 @@ void Stg_award_a_burst_spawn(StgRec *arg0);
  * tilt from St04_award_a_roll_angles by the holder's heading, Y by f0F) until it falls below the holder's top (f38.y - 0x50), when the
  * holder is reset to state 1 with a fresh matrix of its own heading and this record is freed (Pool_defer_classE0_free). */
 void Stg_award_a_part_move(StgRec *obj) {
-    StgRec *holder = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x44)); /* PS1-layout: the holder record's address at 0x44 */
+    StgRec *holder = PS1_P(StgRec, ((StgRecWords *)obj)->w44); /* PS1-layout: the holder record's address at 0x44 */
     s32 top;
     /* NEEDED (formlint): local `y`: u16 -> u32: 15 differing lines, size 504 -> 496 B. */
     /* NEEDED (formlint): local `y`: u16 -> s32: 15 differing lines, size 504 -> 496 B. */
@@ -419,7 +419,7 @@ void Stg_award_a_part_move(StgRec *obj) {
 s32 Stg_award_a_ready(StgRec *obj) {
     u32 event_flag;
 
-    event_flag = *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */;
+    event_flag = ((StgRecWords *)obj)->w44 /* PS1-layout */;
     if ((*(u32 *)((u8 *)obj + 0xC) /* PS1-layout */ & 0xFFFF00) != 0x100100) {
         if (event_flag == 0 || Sce_flag_test(event_flag) != 0) {
             if (Sce_flag_test((s8)obj->f0C + 0x400) == 0) {
@@ -600,7 +600,7 @@ void Stg_award_b_end(StgRec *obj) {
 s32 Stg_award_b_ready(StgRec *obj) {
     u32 flag;
 
-    flag = *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */;
+    flag = ((StgRecWords *)obj)->w44 /* PS1-layout */;
     if (flag == 0 || Sce_flag_test(flag) != 0) {
         if (Sce_flag_test(obj->f0C + 0x400) == 0) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 5 differing lines, size 108 -> 92 B. */

@@ -1681,7 +1681,7 @@ void MainGate_step_kind_36_variant_5_follow_link(StgFx *h) {
     u32 f00_val;
     StgRec *src;
 
-    src = PS1_P(StgRec, *(u32 *)((u8 *)rec + 0x44)); /* PS1-layout: a word over f44 and f46 */
+    src = PS1_P(StgRec, ((StgRecWords *)rec)->w44); /* PS1-layout: a word over f44 and f46 */
     rec->f08 = src->f08;
     rec->f0E = src->f0E;
     rec->f40 = src->f40;
@@ -1774,8 +1774,8 @@ void MainGate_spawn_companion_kind_36(StgRec *record) {
         }
         obj->f38.y = record->f38.y;
         obj->f38.z = record->f38.z;
-        *(u32 *)((u8 *)obj + 0x44) = PS1_A(record); /* PS1-layout */
-        *(u32 *)((u8 *)record + 0x44) = PS1_A(obj); /* PS1-layout */
+        ((StgRecWords *)obj)->w44 = PS1_A(record); /* PS1-layout */
+        ((StgRecWords *)record)->w44 = PS1_A(obj); /* PS1-layout */
     }
 }
 

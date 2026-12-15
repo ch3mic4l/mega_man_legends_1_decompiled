@@ -648,20 +648,20 @@ void Stg_actor_spawn_shot(StgRec *rec) {
     StgGrp328 *grp = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-rec at +0x328, viewed as StgGrp328 */
     u8 *shot = func_80031518();
 
-    *(u32 *)((u8 *)rec + 0x374) = PS1_A(shot); /* PS1-layout: f374 as u32 */
+    ((StgRecWords *)rec)->w374 = PS1_A(shot); /* PS1-layout: f374 as u32 */
     if (shot != 0) {
-        PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0x374))->flag = 1; /* PS1-layout: f374 as u32 */
+        PS1_P(ObjHdr, ((StgRecWords *)rec)->w374)->flag = 1; /* PS1-layout: f374 as u32 */
         if ((s16)rec->f32E == 0) {
-            PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0x374))->kind = 6; /* PS1-layout: f374 as u32 */
-            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 0; /* PS1-layout: f374 as u32 */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = (s32)rec->f20 + 0xFFC40000; /* PS1-layout: a word over f374 and f376 */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x9C) = 0x20; /* PS1-layout: f374 as u32 */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0xA0) = 0x10; /* PS1-layout: f374 as u32 */
+            PS1_P(ObjHdr, ((StgRecWords *)rec)->w374)->kind = 6; /* PS1-layout: f374 as u32 */
+            PS1_P(u8, ((StgRecWords *)rec)->w374)[3] = 0; /* PS1-layout: f374 as u32 */
+            *(s32 *)(PS1_P(u8, ((StgRecWords *)rec)->w374) + 0x20) = (s32)rec->f20 + 0xFFC40000; /* PS1-layout: a word over f374 and f376 */
+            *(s32 *)(PS1_P(u8, ((StgRecWords *)rec)->w374) + 0x9C) = 0x20; /* PS1-layout: f374 as u32 */
+            *(s32 *)(PS1_P(u8, ((StgRecWords *)rec)->w374) + 0xA0) = 0x10; /* PS1-layout: f374 as u32 */
             func_8001A050(0xB2, &rec->pos);
         } else {
-            PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0x374))->kind = 9; /* PS1-layout: f374 as u32 */
-            PS1_P(u8, *(u32 *)((u8 *)rec + 0x374))[3] = 3; /* PS1-layout: f374 as u32 */
-            *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = (s32)rec->f20 + 0xFFB00000; /* PS1-layout: a word over f374 and f376 */
+            PS1_P(ObjHdr, ((StgRecWords *)rec)->w374)->kind = 9; /* PS1-layout: f374 as u32 */
+            PS1_P(u8, ((StgRecWords *)rec)->w374)[3] = 3; /* PS1-layout: f374 as u32 */
+            *(s32 *)(PS1_P(u8, ((StgRecWords *)rec)->w374) + 0x20) = (s32)rec->f20 + 0xFFB00000; /* PS1-layout: a word over f374 and f376 */
         }
         *(s32 *)(PS1_P(u8, (u32)grp->f4C) + 0x1C) = rec->f1C;
         *(s32 *)(PS1_P(u8, (u32)grp->f4C) + 0x24) = (s32)rec->f24;
