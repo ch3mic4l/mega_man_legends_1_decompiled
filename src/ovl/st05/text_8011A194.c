@@ -8428,7 +8428,7 @@ void Stg_chance_event_step(StgRec *obj) {
             p->f03 = 0x41;
             p->f38 = obj->f38;
             p->f38.y = obj->f38.y - 0x64;
-            *(u32 *)((u8 *)obj + 0x44) = PS1_A(p); /* PS1-layout */
+            ((StgRecWords *)obj)->w44 = PS1_A(p); /* PS1-layout */
             obj->f00 &= 0xFD;
             if (!(obj->f0C & 8)) {
                 Stg_flags_220_advance();
@@ -8440,7 +8440,7 @@ void Stg_chance_event_step(StgRec *obj) {
         }
         break;
     case 31:
-        p = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x44)) /* PS1-layout */;
+        p = PS1_P(StgRec, ((StgRecWords *)obj)->w44) /* PS1-layout */;
         /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
         if ((s8)p->f00 == 0) {
             obj->state = 0x28;
@@ -8839,7 +8839,7 @@ void Stg_award_a_burst_spawn(StgRec *arg0);
  * and this record is released (Pool_defer_classE0_free). Otherwise this record gets an identity matrix at +0x18 turned about Z by the entry (child f0B & 7) of St05_award_a_roll_angles
  * (as s16) and about Y by the signed f0F times 64, and the child's f0B goes up by 1. */
 void Stg_award_a_part_move(StgRec *obj) {
-    StgRec *child = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x44)); /* PS1-layout: +0x44 holds the address of the companion record */
+    StgRec *child = PS1_P(StgRec, ((StgRecWords *)obj)->w44); /* PS1-layout: +0x44 holds the address of the companion record */
     MATRIX *cm; /* two matrix pointers (companion's and own) rather than one: one shared pointer takes another register */
     MATRIX *am;
     /* NEEDED (formlint): local `top`: u16 -> u32: 15 differing lines, size 504 -> 496 B. */
@@ -8914,7 +8914,7 @@ s32 Sce_flag_test(u32 arg0);
 s32 Stg_award_a_ready(StgRec *obj) {
     u32 scene_flag;
 
-    scene_flag = *(u32 *)((u8 *)obj + 0x44) /* PS1-layout */;
+    scene_flag = ((StgRecWords *)obj)->w44 /* PS1-layout */;
     if ((*(u32 *)((u8 *)obj + 0xC) /* PS1-layout */ & 0xFFFF00) != 0x100100) {
         if (scene_flag == 0 || Sce_flag_test(scene_flag) != 0) {
             if (Sce_flag_test((s8)obj->f0C + 0x400) == 0) {
@@ -9088,7 +9088,7 @@ void Stg_award_b_end(StgRec *obj) {
 
 /* Returns 1 when the word +0x44 is 0 or names a set scene flag (Sce_flag_test), scene flag f0C + 0x400 is clear and the signed f0E is not -1; otherwise 0. */
 s32 Stg_award_b_ready(StgRec *obj) {
-    u32 scene_flag = *(u32 *)((u8 *)obj + 0x44); /* PS1-layout */
+    u32 scene_flag = ((StgRecWords *)obj)->w44; /* PS1-layout */
 
     if (scene_flag == 0 || Sce_flag_test(scene_flag) != 0) {
         if (Sce_flag_test(obj->f0C + 0x400) == 0) {
