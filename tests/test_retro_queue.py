@@ -950,3 +950,32 @@ def test_the_figures_count_bullet_and_untagged_findings_and_unparsed_reviews(fak
     assert go() == 0
     #                         fix, no-code, APPROVE, in APPROVE, evidence-only, retro-tool reviews, retro-tool CHANGES, unparsed
     assert figure_rows(f.of("add")[0])[0][1:] == ["0", "0", "4", "3", "2", "0", "0", "2"]
+
+
+# ---- the flow report's thresholds file (m7-retrotool32, retro 2026-12-15 #3) -------------------------------------------------------
+
+def test_flowreport_gets_the_tracked_config_when_there_is_no_local_one(fake, tmp_path):
+    f = fake()
+    assert go() == 0
+    (fr,) = f.of("flowreport")
+    assert fr[fr.index("--config") + 1] == str(tmp_path / "config" / "flowreport.yaml")
+
+
+def test_flowreport_gets_the_local_config_the_service_uses_when_it_exists(fake, tmp_path):
+    (tmp_path / "config" / "local").mkdir(parents=True, exist_ok=True)
+    local = tmp_path / "config" / "local" / "flowreport.local.yaml"
+    local.write_text("thresholds: {}\n")
+    f = fake()
+    assert go("--dry-run") == 0
+    (fr,) = f.of("flowreport")
+    assert fr[fr.index("--config") + 1] == str(local)
+
+
+def test_an_explicit_config_is_passed_as_given(fake, tmp_path):
+    (tmp_path / "config" / "local").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "config" / "local" / "flowreport.local.yaml").write_text("thresholds: {}\n")
+    f = fake()
+    assert go("--config", "/some/where/flow.yaml") == 0
+    (fr,) = f.of("flowreport")
+    assert fr[fr.index("--config") + 1] == "/some/where/flow.yaml"
+    assert fr.count("--config") == 1
