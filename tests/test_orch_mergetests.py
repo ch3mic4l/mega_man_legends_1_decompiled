@@ -26,6 +26,9 @@ def serial_by_default(monkeypatch):
     """The tests below written before m7-parpytest1 test the serial path (MERGETESTS_WORKERS=0, as before); the -n ones set it."""
     monkeypatch.setenv("MERGETESTS_WORKERS", "0")
     monkeypatch.delenv("MERGETESTS_MEMMAX", raising=False)
+    # m7-mergecap1: on a farm node tmp_path is NFS, and the local-temp move would change the env these tests assert on (and that of
+    # the mergetip runs they start); the tests of the move (net_root) turn it back on
+    monkeypatch.setenv("MERGETESTS_LOCAL_TMP", "0")
 
 
 def real_tests():
@@ -1296,3 +1299,74 @@ def test_the_shared_path_scan_lists_cases_and_shared_names_and_skips_grouped_and
     r = subprocess.run([sys.executable, str(ROOT / "tools/orch/xdist_pathscan.py"), str(f)], capture_output=True, text=True)
     assert r.returncode == 0 and r.stdout.splitlines()[-1] == \
         "xdist_pathscan: 2 candidate(s) in 1 file(s), 0 path(s) across files (1 test files scanned)", r.stdout
+
+
+# --- m7-mergecap1: pytest's temporary files off a network temp root -----------------------------------------------------------------
+def net_root(monkeypatch, tmp_path, local_type="ext2/ext3", min_kb="1"):
+    """MML_TMPDIR on a (pretended) NFS root and one candidate folder of LOCAL_TYPE (stat -f types faked by MERGETESTS_FSTYPES)."""
+    root, local = tmp_path / "root", tmp_path / "local"
+    root.mkdir()
+    local.mkdir()
+    monkeypatch.setenv("MML_TMPDIR", str(root))
+    monkeypatch.setenv("MERGETESTS_FSTYPES", f"{root}=nfs {local}={local_type}")
+    monkeypatch.setenv("MERGETESTS_LOCAL_MIN_KB", min_kb)
+    monkeypatch.delenv("MERGETESTS_LOCAL_TMP", raising=False)
+    return root, local
+
+
+def test_a_local_temp_root_is_left_alone(monkeypatch, tmp_path):
+    root, local = net_root(monkeypatch, tmp_path)
+    monkeypatch.setenv("MERGETESTS_FSTYPES", f"{root}=ext2/ext3 {local}=ext2/ext3")
+    assert mt.local_tmp([str(local)]) == (None, "")
+    assert list(local.iterdir()) == []
+
+
+def test_a_network_temp_root_moves_pytest_temp_to_the_local_candidate(monkeypatch, tmp_path):
+    """MJS 261215-070125-9bb488: ~150 ms per git call on the farm's NFS /tmp, ~3 ms on its local /var/tmp."""
+    root, local = net_root(monkeypatch, tmp_path)
+    d, note = mt.local_tmp([str(tmp_path / "missing"), str(local)])
+    assert d is not None and Path(d).parent == local and Path(d).is_dir()
+    assert note.startswith(f"mergetests: temp root {root} is nfs; pytest temp (MML_TMPDIR, so TMPDIR and --basetemp) in local {d} ")
+
+
+@pytest.mark.parametrize("kind, min_kb, why", [("tmpfs", "1", ": tmpfs)"), ("nfs4", "1", ": nfs4)"), ("fuse.sshfs", "1", ": fuse.sshfs)"),
+                                               ("ext2/ext3", str(2**60), " GiB free, under 1099511627776 GiB)")])
+def test_no_fitting_candidate_keeps_the_temp_root_and_says_why(monkeypatch, tmp_path, kind, min_kb, why):
+    root, local = net_root(monkeypatch, tmp_path, kind, min_kb)
+    d, note = mt.local_tmp([str(local)])
+    assert d is None and list(local.iterdir()) == []
+    assert note.startswith(f"mergetests: temp root {root} is nfs and no local folder fits ({local}: ") and note.endswith("(slow)")
+    assert why in note
+
+
+def test_the_temp_root_probe_walks_up_to_an_existing_folder(monkeypatch, tmp_path):
+    root, local = net_root(monkeypatch, tmp_path)
+    monkeypatch.setenv("MML_TMPDIR", str(root / "not/yet"))
+    d, note = mt.local_tmp([str(local)])
+    assert d is not None and f"temp root {root} is nfs" in note
+
+
+def test_local_tmp_switches(monkeypatch, tmp_path):
+    root, local = net_root(monkeypatch, tmp_path)
+    monkeypatch.setenv("MERGETESTS_LOCAL_TMP", "0")
+    assert mt.local_tmp([str(local)]) == (None, "") and list(local.iterdir()) == []
+    monkeypatch.setenv("MERGETESTS_FSTYPES", f"{root}=ext2/ext3 {local}=ext2/ext3")
+    monkeypatch.setenv("MERGETESTS_LOCAL_TMP", str(local))       # an explicit folder is used even on a local root
+    d, _ = mt.local_tmp()
+    assert d is not None and Path(d).parent == local
+
+
+def test_main_hands_the_local_folder_to_pytest_and_removes_it(monkeypatch, tmp_path, capsys):
+    root, local = net_root(monkeypatch, tmp_path)
+    one_file(monkeypatch, tmp_path)
+    monkeypatch.setattr(mt, "LOCAL_CANDIDATES", (str(local),))
+    seen = tmp_path / "seen"
+    fp = tmp_path / "fakepytest"
+    fp.write_text(f"import os, pathlib\nd = os.environ['MML_TMPDIR']\npathlib.Path(d, 'x').write_text('x')\n"
+                  f"pathlib.Path({str(seen)!r}).write_text(d)\n")
+    monkeypatch.setenv("MERGETESTS_PYTEST", f"{sys.executable} {fp}")
+    assert mt.main(["--base", "B", "--cap", "30"]) == 0
+    out = capsys.readouterr().out
+    used = Path(seen.read_text())
+    assert used.parent == local and f"in local {used} " in out and "mergetests: 1 test files passed" in out
+    assert not used.exists() and list(local.iterdir()) == []       # removed when the run ends
