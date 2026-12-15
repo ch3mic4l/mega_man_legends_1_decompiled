@@ -1,5 +1,5 @@
 """The Mach-O arena and generated data symbols (issue #3) on this host, Apple clang/Mach-O only: real small clang
-programs linked against src/pc/runtime/arena_macho.s, src/pc/runtime/ps1ram.c and gen_syms.py --format macho. Synthetic
+programs linked against tools/pc/arena_macho.S, src/pc/runtime/ps1ram.c and gen_syms.py --format macho. Synthetic
 fixtures only (no game data, docs/legal.md)."""
 import shutil
 import subprocess
@@ -16,6 +16,7 @@ import macho_arena  # noqa: E402
 pytestmark = pytest.mark.skipif(sys.platform != "darwin", reason="Mach-O arena/symbol tests on macOS (Apple clang/ld)")
 CLANG = shutil.which("clang")
 RUNTIME = ROOT / "src" / "pc" / "runtime"
+ARENA_ASM = ROOT / "tools" / "pc" / "arena_macho.S"
 CFLAGS = ["-std=gnu17", "-O2", "-g", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char", "-fno-strict-aliasing",
           "-fwrapv", "-fcommon", "-fdata-sections", "-ffunction-sections", "-Iinclude", "-I" + str(RUNTIME)]
 
@@ -90,7 +91,7 @@ def link_arena(tmp_path, driver_text, extra_objs=(), name="prog", provider=None)
     dobj = compile_c(src, tmp_path / "driver.o")
     ps = compile_c(RUNTIME / "ps1ram.c", tmp_path / "ps1ram.o", "-Wall", "-Wextra", "-Werror")
     fin = compile_c(RUNTIME / "finalizer.c", tmp_path / "finalizer.o", "-Wall", "-Wextra", "-Werror")
-    prov = provider if provider is not None else compile_asm(RUNTIME / "arena_macho.s", tmp_path / "arena_macho.o")
+    prov = provider if provider is not None else compile_asm(ARENA_ASM, tmp_path / "arena_macho.o")
     exe = tmp_path / name
     run([CLANG, "-o", str(exe), str(prov), str(dobj), *[str(o) for o in extra_objs], str(ps), str(fin)])
     return exe
@@ -138,7 +139,7 @@ def test_the_provider_must_be_linked_first_and_the_checker_catches_a_violation(t
     dobj = compile_c(src, tmp_path / "drv.o")
     ps = compile_c(RUNTIME / "ps1ram.c", tmp_path / "ps1ram.o")
     fin = compile_c(RUNTIME / "finalizer.c", tmp_path / "finalizer.o")
-    prov = compile_asm(RUNTIME / "arena_macho.s", tmp_path / "arena_macho.o")
+    prov = compile_asm(ARENA_ASM, tmp_path / "arena_macho.o")
     exe = tmp_path / "bad_order"
     run([CLANG, "-o", str(exe), str(pobj), str(prov), str(dobj), str(ps), str(fin)])
     probs = macho_arena.check_file(exe)

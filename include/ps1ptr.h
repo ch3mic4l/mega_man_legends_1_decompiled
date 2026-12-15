@@ -31,7 +31,7 @@ u32 ps1_from_host(const void *p);
 
 /* The arena (docs/PLAN.md 2.7, "Ordering tables"): ps1ram at offset 0, then the .psxprim section that holds the
  * primitive and ordering-table buffers natively defined C owns. The linker script (src/pc/runtime/arena.ld on
- * Linux/Windows; src/pc/runtime/arena_macho.s on Mach-O) places both and defines g_arena, the arena's base; an
+ * Linux/Windows; tools/pc/arena_macho.S on Mach-O) places both and defines g_arena, the arena's base; an
  * ordering-table link is a byte offset into it, so the 24-bit tag keeps its PS1 size. ps1_arena_off aborts on a pointer
  * outside the arena or at 16 MiB or more. */
 extern u8 g_arena[];
@@ -43,7 +43,7 @@ u32 ps1_arena_off(const void *p);
  * in .psxprim (no initializer: the section is NOBITS). PC side only; a PS1 build defines such a buffer where the
  * game does. */
 /* PC_NOBITS_SECTION(name): the section attribute of an arena section with no file contents (ELF: @nobits; PE/COFF, the Windows build:
- * the "b" flag; docs/pc-windows.md; Mach-O: an S_ZEROFILL section in the __ARENA segment, src/pc/runtime/arena_macho.s). The trailing
+ * the "b" flag; docs/pc-windows.md; Mach-O: an S_ZEROFILL section in the __ARENA segment, tools/pc/arena_macho.S). The trailing
  * `#` comments out the flags gcc appends. */
 #ifdef _WIN32
 #define PC_NOBITS_SECTION(name) section("." name ",\"bw\"#")

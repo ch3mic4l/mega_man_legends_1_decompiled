@@ -10,7 +10,7 @@
 #include <stdlib.h>
 
 #ifdef __APPLE__
-/* The Mach-O arena object (src/pc/runtime/arena_macho.s; the generated syms.s includes the same provider when linked) defines
+/* The Mach-O arena object (tools/pc/arena_macho.S; the generated syms.s includes the same provider when linked) defines
  * ps1ram, g_scratch, the guard page and g_arena/g_arena_end with .zerofill sections: the data-symbol assembly places its
  * symbols at offsets from _ps1ram/_g_scratch, which the assembler only resolves relative to a base defined in the same file.
  * runtime.h declares both arrays. */

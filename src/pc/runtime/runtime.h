@@ -8,7 +8,7 @@
  * goes through include/ps1ptr.h (PS1_P, PS1_A, PRIM_BUF) and include/memmap.h (MEMMAP_PTR). */
 
 /* The PS1 RAM image: PS1_RAM_SIZE bytes at a host-chosen address (the linker places it, first in the arena; not a
- * fixed mapping). KSEG0 address 0x80000000 + n is ps1ram[n]. On Mach-O ps1ram.c declares it extern: arena_macho.s or
+ * fixed mapping). KSEG0 address 0x80000000 + n is ps1ram[n]. On Mach-O ps1ram.c declares it extern: arena_macho.S or
  * the generated syms.s defines it (and g_scratch) in its .zerofill sections. */
 extern u8 ps1ram[PS1_RAM_SIZE];
 

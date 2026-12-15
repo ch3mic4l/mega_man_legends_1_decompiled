@@ -225,8 +225,8 @@ def test_darwin_metadata_ninja_plans_without_matching_artifacts(tmp_path):
     marker = tmp_path / "bin" / ".sdl3-src.sha256"
     marker.parent.mkdir(parents=True)
     marker.write_text("x\n")
-    (tmp_path / "src/pc/runtime/arena_macho.s").write_text("")
     (tmp_path / "tools/pc").mkdir(parents=True)
+    (tmp_path / "tools/pc/arena_macho.S").write_text("")
     for f in ("gen_syms.py", "build_sdl3.py", "build_libchdr.py", "closure.py", "redux_fncov.py", "ovl_link.py",
               "build_rev.py", "macho_arena.py", "pc_metadata.py", "macho.py"):
         (tmp_path / "tools/pc" / f).write_text("")

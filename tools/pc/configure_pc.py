@@ -74,7 +74,7 @@ On macOS (Darwin) the same generator selects Apple clang/clang++ (`CC`/`CXX` ove
 flags (no `-m64`, `-fno-pie`, `-no-pie` or GCC-only `-fno-ipa-*`), and uses Mach-O linker options (`-dead_strip`,
 `-S`) without GNU `-T` linker scripts or archive groups. The ImGui launcher core and its SDL3/SDL_Renderer3 backends are
 compiled with clang++ against system libc++ (no `-static-libstdc++`/`-static-libgcc`) and linked with SDL3's pkg-config
-frameworks. The arena is provided by `src/pc/runtime/arena_macho.s` (a `.zerofill` provider linked first as
+frameworks. The arena is provided by `tools/pc/arena_macho.S` (a `.zerofill` provider linked first as
 `arena_macho.o` for programs without data symbols); a program with generated data symbols links `syms.o`, assembled from
 `syms.s`, whose gen_syms `--format macho` output includes the same arena provider before its weak symbol assignments
 (Mach-O has no PROVIDE, and the assembler resolves `_Name = _ps1ram + offset` only against a base defined in the same
@@ -106,7 +106,7 @@ import pc_metadata  # noqa: E402
 PYTHON = ".venv/bin/python"
 SDL_MARKER = "bin/.sdl3-src.sha256"       # tools/fetch.py writes it when the source is installed
 ARENA_LD = "src/pc/runtime/arena.ld"
-ARENA_MACHO = "src/pc/runtime/arena_macho.s"
+ARENA_MACHO = "tools/pc/arena_macho.S"
 LINK_ALIASES = "config/link_aliases.us.txt"  # tools/ovl_symbols.py, "Second link names": read by gen_syms.py
 SELFTEST_DIR = "src/pc/selftest/"
 GPUTEST_DIR = "src/pc/gputest/"

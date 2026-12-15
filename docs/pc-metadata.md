@@ -39,7 +39,7 @@ Top-level keys are exact (the loader rejects unknown keys, so no payload blob ca
 - `tools/pc/pc_metadata.py` is the loader/validator API (`load`, `Ps1Metadata`).
 - `tools/pc/gen_syms.py --metadata FILE` reads data symbols, overlay slots, aliases and bss bounds from the snapshot
   (the existing `--elf` / `--overlay-elf` path is unchanged). Both source paths also write the Mach-O assembly output with
-  `--format macho` (weak definitions plus the `arena_macho.s` provider; issue #3). When `--metadata` is used without
+  `--format macho` (weak definitions plus the `arena_macho.S` provider; issue #3). When `--metadata` is used without
   `--aliases`, the snapshot's own alias list is used.
 - `tools/pc/closure.py --metadata FILE` reads main/overlay functions and addresses, data slots, tiers, overlay
   windows/tags and pending R4 entries from the snapshot instead of main ELF, overlay ELF/.bin and `objdiff.json`

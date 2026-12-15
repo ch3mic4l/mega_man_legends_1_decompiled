@@ -860,8 +860,8 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (tmp_path / "build" / "us").mkdir(parents=True)
     (tmp_path / "build" / "us" / "main.elf").write_text("")
     (tmp_path / "src" / "pc" / "runtime" / "arena.ld").write_text("")
-    (tmp_path / "src" / "pc" / "runtime" / "arena_macho.s").write_text("")
     (tmp_path / "tools" / "pc").mkdir(parents=True)
+    (tmp_path / "tools" / "pc" / "arena_macho.S").write_text("")
     (tmp_path / "build" / "us" / "ovl").mkdir()
     for f in ("st05.elf", "st05.bin"):
         (tmp_path / "build" / "us" / "ovl" / f).write_text("")
@@ -1403,8 +1403,8 @@ def test_darwin_ninja_accepts_the_file_and_plans_the_archives(tmp_path):
     (tmp_path / "build" / "us").mkdir(parents=True)
     (tmp_path / "build" / "us" / "main.elf").write_text("")
     (tmp_path / "src" / "pc" / "runtime" / "arena.ld").write_text("")
-    (tmp_path / "src" / "pc" / "runtime" / "arena_macho.s").write_text("")
     (tmp_path / "tools" / "pc").mkdir(parents=True)
+    (tmp_path / "tools" / "pc" / "arena_macho.S").write_text("")
     (tmp_path / "build" / "us" / "ovl").mkdir()
     for f in ("st05.elf", "st05.bin"):
         (tmp_path / "build" / "us" / "ovl" / f).write_text("")
@@ -1422,12 +1422,12 @@ def test_darwin_ninja_accepts_the_file_and_plans_the_archives(tmp_path):
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja", "pc"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
     assert "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout
-    assert "GEN build/pc/syms.s" in r.stdout and "AS src/pc/runtime/arena_macho.s" in r.stdout and "AS build/pc/syms.s" in r.stdout
+    assert "GEN build/pc/syms.s" in r.stdout and "AS tools/pc/arena_macho.S" in r.stdout and "AS build/pc/syms.s" in r.stdout
     assert "pc_functest" not in r.stdout and "DESKTOP" not in r.stdout and "syms.ld" not in r.stdout
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja", "libs"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
     assert "AR build/pc/libgame.a" in r.stdout and "AR build/pc/libpcrt.a" in r.stdout and "syms.ld" not in r.stdout
-    assert "AS src/pc/runtime/arena_macho.s" in r.stdout and "AS build/pc/syms.s" in r.stdout
+    assert "AS tools/pc/arena_macho.S" in r.stdout and "AS build/pc/syms.s" in r.stdout
 
 
 def test_darwin_arena_provider_and_macho_symbols_are_wired(tmp_path):
@@ -1436,12 +1436,12 @@ def test_darwin_arena_provider_and_macho_symbols_are_wired(tmp_path):
     e = edges(text)
     # the standalone arena provider object and the generated/assembled data symbols
     assert e["build/pc/arena_macho.o"][0] == "asm"
-    assert e["build/pc/arena_macho.o"][1].split() == ["src/pc/runtime/arena_macho.s"]
+    assert e["build/pc/arena_macho.o"][1].split() == ["tools/pc/arena_macho.S"]
     assert e["build/pc/syms.s"][0] == "gensyms"
     assert e["build/pc/syms.o"][0] == "asm" and e["build/pc/syms.o"][1].split(" |")[0].split() == ["build/pc/syms.s"]
     gen_rule = text.split("rule gensyms\n", 1)[1].split("\nrule ", 1)[0]
     assert "--format macho" in gen_rule and "--nm nm" in gen_rule and "gen_syms.py" in gen_rule
-    assert "src/pc/runtime/arena_macho.s" in e["build/pc/syms.s"][1]
+    assert "tools/pc/arena_macho.S" in e["build/pc/syms.s"][1]
     # links with data symbols use syms.o (which carries the arena provider); other programs use arena_macho.o.
     # the provider is the first input so Mach-O lays out __ps1ram before __psxprim, and the post-link check runs.
     assert e["build/pc/pc_selftest"][2]["syms"] == "build/pc/syms.o"
@@ -1470,7 +1470,7 @@ def test_darwin_arena_provider_and_macho_symbols_are_wired(tmp_path):
     lflat = unwrap(ltext)
     lrule = ltext.split("rule link\n", 1)[1].split("\nrule ", 1)[0]
     assert "-o $out $objs $libs $chdr $syms -T src/pc/runtime/arena.ld" in lrule
-    assert "macho_arena.py" not in lflat and "arena_macho.s" not in lflat and "--format macho" not in lflat
+    assert "macho_arena.py" not in lflat and "arena_macho.S" not in lflat and "--format macho" not in lflat
 
 
 # --- Darwin launcher (issue #9) ------------------------------------------------------------------------------------------

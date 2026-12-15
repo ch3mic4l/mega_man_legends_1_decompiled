@@ -37,7 +37,7 @@ present, else `build/pc/pc_game`) in `build/pc/Mega Man Legends.app` with `Info.
 `AppIcon.icns` and ad-hoc `codesign` when available; [Playing on macOS](playing-macos.md) covers launching the bundle
 and Developer ID signing/notarization. `configure_pc.py --platform linux|darwin` overrides the detected host; Linux and Windows output is unchanged. The
 Mach-O arena and generated data symbols are ported (issue #3, "The arena"): programs without data symbols link
-`arena_macho.o` from `src/pc/runtime/arena_macho.s` first, and programs with data symbols link `syms.o`, assembled from
+`arena_macho.o` from `tools/pc/arena_macho.S` first, and programs with data symbols link `syms.o`, assembled from
 gen_syms's `--format macho` `syms.s` (whose text includes the same arena provider before its weak symbol assignments); a
 post-link `tools/pc/macho_arena.py` check replaces GNU ld's ASSERTs. The overlay, closure and `pc_functest` Mach-O ports
 are still follow-up issues (#4/#6).
@@ -113,7 +113,7 @@ build/pc/pc_padinput --interactive [--timeout SECONDS]                          
 | `libgame.a` | the game objects (`src/main`, `src/ovl`): an archive, so an object enters a link only when something references it |
 | `libpcrt.a` | the runtime, `src/pc/**` except the test programs' directories: `runtime/ps1ram.c`, `runtime/clock.c`, `runtime/pad.c`, `gpu/`, `gte/`, `cd/` (image reader, drive model, ISO 9660 walk, SHA-1, XA), `data/` (the chunk loader and the data walks), `psyq/libgpu.c`, `psyq/libcd.c`, `psyq/libetc.c`, `psyq/libapi.c`, `psyq/libkernel.c`, `psyq/libgte.c`, `psyq/libsys.c`, `card/` (the image core and the operation model), `psyq/libcard.c` (the memory-card BIOS calls) |
 | `syms.ld` | `tools/pc/gen_syms.py`'s output: the data symbols (below); names and addresses only, never committed (`syms.s` / `syms.o` on Darwin, weak Mach-O definitions with the arena provider) |
-| `arena_macho.o` | Darwin only: `src/pc/runtime/arena_macho.s`, the Mach-O arena provider (`PRIM_BUF` buffers and programs without data symbols) |
+| `arena_macho.o` | Darwin only: `tools/pc/arena_macho.S`, the Mach-O arena provider (`PRIM_BUF` buffers and programs without data symbols) |
 | `sdl3/` | SDL3's CMake build tree; `sdl3/install/` has the headers, `lib/libSDL3.a`, `lib/pkgconfig/sdl3.pc` |
 | `pc_selftest` | the self-test program (`src/pc/selftest/`) |
 | `pc_gputest` | the GPU test program (`src/pc/gputest/`): `libpcrt.a` and `arena.ld` only, no SDL3, no game code |
@@ -241,7 +241,7 @@ end right at `ps1ram`, or a pointer one past it would be `ps1ram[0]` and `ps1_fr
 the 2 MiB take no file space. `PS1_ARENA_OFF(p)` (`ps1_arena_off`) is a pointer's offset, fatal outside the arena.
 `PRIM_BUF` is defined on the PC side only.
 
-On Darwin (Mach-O, Apple ld) `src/pc/runtime/arena_macho.s` is the equivalent provider, linked first (either as
+On Darwin (Mach-O, Apple ld) `tools/pc/arena_macho.S` is the equivalent provider, linked first (either as
 `arena_macho.o` or as the head of the generated `syms.s`): S_ZEROFILL sections in the custom `__ARENA` segment, which Apple ld
 places after the standard `__DATA` segment (so `.bss`/common symbols, `g_scratch` included, stay before the arena), in the
 order `__ps1guard` (4096 bytes), `__ps1ram` (2 MiB), `__psxprim` (the `PRIM_BUF` buffers, and an empty section when a program
