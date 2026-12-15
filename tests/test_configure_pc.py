@@ -893,7 +893,8 @@ def test_main_needs_a_built_matching_tree(tmp_path, capsys, monkeypatch):
 # --- build_sdl3.py ---------------------------------------------------------------------------------------------------
 
 def test_sdl3_is_configured_static_release_without_tests():
-    cmd = build_sdl3.configure_command(Path("bin/sdl3-src"), Path("build/pc/sdl3"), Path("build/pc/sdl3/install"))
+    cmd = build_sdl3.configure_command(Path("bin/sdl3-src"), Path("build/pc/sdl3"), Path("build/pc/sdl3/install"),
+                                       platform="linux")
     assert cmd[:6] == ["cmake", "-S", "bin/sdl3-src", "-B", "build/pc/sdl3", "-G"] and cmd[6] == "Ninja"
     assert "--fresh" in cmd  # a stale cache must not outlive an OS upgrade
     for opt in ("-DCMAKE_BUILD_TYPE=Release", "-DSDL_SHARED=OFF", "-DSDL_STATIC=ON", "-DSDL_TESTS=OFF",
@@ -905,11 +906,12 @@ def test_sdl3_is_configured_static_release_without_tests():
 def test_sdl3_headless_is_a_console_build_and_only_on_request(tmp_path, monkeypatch):
     """MML_SDL3_HEADLESS=1 (the farm image has no X11/Wayland headers) adds SDL_UNIX_CONSOLE_BUILD; the default does not."""
     args = (Path("s"), Path("b"), Path("b/install"))
-    assert "-DSDL_UNIX_CONSOLE_BUILD=ON" in build_sdl3.configure_command(*args, headless=True)
-    assert not any("CONSOLE" in o for o in build_sdl3.configure_command(*args))
+    assert "-DSDL_UNIX_CONSOLE_BUILD=ON" in build_sdl3.configure_command(*args, headless=True, platform="linux")
+    assert not any("CONSOLE" in o for o in build_sdl3.configure_command(*args, platform="linux"))
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "CMakeLists.txt").write_text("")
     monkeypatch.setattr(build_sdl3.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(build_sdl3, "host_platform", lambda: "linux")
     for env, want in (("1", True), ("0", False), (None, False)):
         seen = []
         monkeypatch.setattr(build_sdl3, "run", lambda cmd, log=None: seen.append(cmd) or 1)
