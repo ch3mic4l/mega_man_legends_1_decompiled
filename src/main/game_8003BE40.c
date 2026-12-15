@@ -2024,21 +2024,21 @@ void Actor_action_hold_saved_pose(u8 *rec) {
 /* Enter the hold animation when a scene request starts. Phase 1 waits
  * for the scene to advance it. Play the exit animation, then go idle. */
 void Actor_action_hold_for_scene(u8 *actor) {
-    switch (actor[0xA]) { /* PS1-layout: the action step byte +0xA of the actor record */
+    switch (((StgRec *)actor)->state) {
     case 0:
         Actor_anim_request(actor, 0x30, 0, 1);
-        actor[0xA]++; /* PS1-layout */
+        ((StgRec *)actor)->state++;
         break;
     case 1:
         break;
     case 2:
         Actor_anim_request(actor, 0x31, 0, 1);
-        actor[0xA]++; /* PS1-layout */
+        ((StgRec *)actor)->state++;
         break;
     case 3:
-        if ((s8)actor[0xA7] == -1) { /* PS1-layout */
-            actor[9] = 0; /* PS1-layout */
-            actor[0xA] = 0; /* PS1-layout */
+        if (((StgRec *)actor)->fA7 == -1) {
+            ((StgRec *)actor)->f09 = 0;
+            ((StgRec *)actor)->state = 0;
         }
         break;
     }
@@ -2047,36 +2047,36 @@ void Actor_action_hold_for_scene(u8 *actor) {
 /* Actor_action_step dispatches action 0x11 here. On entry, request
  * animation 0x33 and advance the actor's action step to 1. */
 void Actor_action_start_anim_33(u8 *actor) {
-    if (actor[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
+    if (((StgRec *)actor)->state == 0) {
         Actor_anim_request(actor, 0x33, 0, 1);
-        actor[0xA]++; /* PS1-layout */
+        ((StgRec *)actor)->state++;
     }
 }
 
 /* Actor_action_step dispatches action 0x12 here. On entry, request
  * animation 0x34 and advance the actor's action step to 1. */
 void Actor_action_start_anim_34(u8 *actor) {
-    if (actor[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
+    if (((StgRec *)actor)->state == 0) {
         Actor_anim_request(actor, 0x34, 0, 1);
-        actor[0xA]++; /* PS1-layout */
+        ((StgRec *)actor)->state++;
     }
 }
 
 /* Actor_action_step dispatches action 0x13 here. On entry, request
  * animation 0x35 and advance the actor's action step to 1. */
 void Actor_action_start_anim_35(u8 *actor) {
-    if (actor[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
+    if (((StgRec *)actor)->state == 0) {
         Actor_anim_request(actor, 0x35, 0, 1);
-        actor[0xA]++; /* PS1-layout */
+        ((StgRec *)actor)->state++;
     }
 }
 
 /* Actor_action_step dispatches action 0x14 here. On entry, request
  * animation 0x36 and advance the actor's action step to 1. */
 void Actor_action_start_anim_36(u8 *actor) {
-    if (actor[0xA] == 0) { /* PS1-layout: the action step byte +0xA of the actor record */
+    if (((StgRec *)actor)->state == 0) {
         Actor_anim_request(actor, 0x36, 0, 1);
-        actor[0xA]++; /* PS1-layout */
+        ((StgRec *)actor)->state++;
     }
 }
 
