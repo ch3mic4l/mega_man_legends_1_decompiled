@@ -18,8 +18,10 @@ extern u8 St06_intro_spawn_records[];
 extern u8 D_8012391C[];
 void Hud_rows_clear(void);
 
-/* Advances the stage intro state, coordinating player setup, effects, CD requests and the next stage.
- * The active state is f04; gates and callees decide when it advances. */
+/* Steps the intro by rec->f04, setting up the player, running scene cues and requesting stage 6, entry 5.
+ * State 6 advances the player step (+0x09), masks the flags (+0x00) and clears +0x76 (unknown).
+ * PLW_U8 keeps these accesses relative to +0x09. A PL_WORK pointer changes the generated addressing
+ * (docs/hard/hard-m7-hardhand5.md, S5). */
 void St06_step_intro(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     switch (rec->f04) {
