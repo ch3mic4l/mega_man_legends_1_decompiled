@@ -1122,7 +1122,7 @@ void Stg_door_open_on_flag_7B1_at_tile(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_door_open_on_flag_7B1_at_tile_b (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)r + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+    if ((Sce_flag_test(0x7B1U) != 0) && (((StgRecWords *)r)->w44 == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
         r->f08 = 2;
         r->f0B = 0x10;
         func_8001DA8C(0x7B2U);
@@ -1409,7 +1409,7 @@ void Stg_door_open_on_flag_7B1_at_tile_b(StgRec *r) {
     /* unused frame slot shared with the sibling functions Stg_door_open_on_flag_7B1_at_tile (in this unit): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
     s32 pad[14]; /* unused: the original frame is larger than the locals need */
 
-    if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)r + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
+    if ((Sce_flag_test(0x7B1U) != 0) && (((StgRecWords *)r)->w44 == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
         r->f08 = 2;
         r->f0B = 0x10;
         func_8001DA8C(0x7B2U);
