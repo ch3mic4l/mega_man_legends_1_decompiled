@@ -786,3 +786,10 @@ word `f0` is stored with `sw` and the flag byte `f4.b.flags` (+6, StgRec fCA) is
 Kept raw: the leaper fields at +0xCC..+0xD2, +0x108 and +0x10A (each read by one function only: [M33]), signed
 colour and byte views, word views of byte or halfword members (+0x15A, +0x358, +0x36C, +0xA4, +0xFC, +0x100, the
 low half of +0xD0), owner and callee extents, `D_80098844` descriptor bytes, and every FAKEMATCH body.
+
+## m7-wordview5 (StgRec low halves +0x1C/+0x20/+0x24 and the +0xE6 halfword through StgRecPosHalves, 2026-12-15)
+
+- `text_8010148C.c` `Stg_hoverer_run`: the `s16` read at +0xE6 (`lh`) goes through `fE4_hi`; still tagged `/* PS1-layout */`; byte-identical (MATCHING kept).
+- `text_80109094.c` `Stg_object_step_then_fill_packet`: the `u16` read at +0x24 (`lhu`) goes through `f24_lo`; still tagged `/* PS1-layout */`; byte-identical (MATCHING kept).
+- Kept raw (tagged as before): none in this file.
+- Members: the view members `f1C_lo`/`f20_lo`/`f24_lo` (`u16`) and `fE4_hi` (`s16`, byte 230) of `StgRecPosHalves` in `include/ovl/stgrec.h`. No names changed.

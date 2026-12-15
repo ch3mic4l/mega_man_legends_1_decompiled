@@ -528,3 +528,9 @@ at route +0x10 and +0x14. Neither reads them. Only the event reads the
 |---|---|---|---|
 | `st0c 0x8010C47E` | `St0c_entry_0_trigger_0_dest_stage` (was `D_8010C47E`) | data | `St0c_entry_scratchpad50_words[0]` at 0x8010C4D8 points to 0x8010C478. As for `St04_entry_0_trigger_0_dest_stage`, trigger 0 byte +6 is the destination. `Stg_entry_setup` writes 3 or 0x1B (`text.c:409,411`). The scan copies b6 to `Stage_request[0].b16` (`Stage_request_stage`, `src/main/game_800485E4.c:3340`). |
 | `st0c 0x8010D854` | `St0c_hold_marker_reach_box` (was `D_8010D854`) | data | Pool E0 kind 0x28 calls `Stg_run_state_clear_f48`. Its first state `Stg_hold_marker_init` stores this address in f10 (`text_80109B1C.c:1098`). `Actor_seek_target` passes `SeekPoolSlot50.owner` at +0x10 to `Actor_probe_reach_box` (`src/main/game_8003BE40.c:3233`). |
+
+## m7-wordview5 (StgRec low halves +0x1C/+0x20/+0x24 and the +0xE6 halfword through StgRecPosHalves, 2026-12-15)
+
+- `text_80109B1C.c` `Stg_sprite_fx_fade_grow` and `Stg_sprite_fx_fade_spread`: the `u16` size add at +0x24 (`lhu`/`sh`) now reads `((StgRecPosHalves *)r)->f24_lo`; `Stg_hold_marker_init`: the `u16` read at +0x24 (`lhu`) goes through `f24_lo`; still tagged `/* PS1-layout */`; byte-identical (MATCHING kept).
+- Kept raw (tagged as before): `text_80109B1C.c` the +0x1E halfword in `Stg_hold_marker_init` (out of this row: census3 (c) row 7 takes the low halves only).
+- Members: the view members `f1C_lo`/`f20_lo`/`f24_lo` (`u16`) and `fE4_hi` (`s16`, byte 230) of `StgRecPosHalves` in `include/ovl/stgrec.h`. No names changed.
