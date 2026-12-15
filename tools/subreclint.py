@@ -32,7 +32,13 @@ typed fields, and their reviews kept sending them back for the same two rules. T
                  (`addiu $s1,$s0,0x328` as that register's one entry-block write, from a parameter or a traced saved register; the
                  load at 0x50($s1) is r + 0x378; m7-subreclint3 r1). A typed reader whose matching load has another base (a local,
                  a saved register written twice) is an unproven reader: when proven + unproven readers reach two but proven ones alone
-                 do not, the field is `unproven`, not M33. Readers are counted by (source file, function) (m7-subreclint3): the st09
+                 do not, the field is `unproven`, not M33. A `PS1_P(T, x)->f` (PC rule C1; `((T *)(x))->f` on the PS1 side; also
+                 `PS1_P(T, x)[K].f` and a local `T *e = PS1_P(T, x);` never reassigned) is a typed read of T.f: with x a parameter it
+                 is tied to that register; with x a u32 field of a record parameter (`((H *)p)->cb`, `h->cb`) it is tied when the
+                 load's base holds the word `lw`'d from that parameter at cb's offset (`Provenance.via`: a straight line, no branch
+                 target, returning call or other write in between; a saved register as `trace` rules; m7-subreclint4). A `switch`'s jump
+                 table is read from the linked image for its targets (`jump_table`); a local `T *e;` whose one write is `e = PS1_P(T, x);`
+                 reads like an initialised one. Readers are counted by (source file, function) (m7-subreclint3): the st09
                  and st1d copies of one function are two readers; output names a reader `dir/file.c:name` when its name is in two files.
                  Besides typed reads, these count when their PS1 load matches: a kept raw view of the record (the record variable
                  declared of the type) at the field's offset, width and signedness; a typed read through a cast of a variable of
@@ -132,6 +138,11 @@ ACCEPTED = [  # (form, the self-test case that proves it passes, the negative co
      "accept_m33_view", "neg_m33_view_member_off"),
     ("a reader through a cast of a record variable (`((Loc *)fx)->anchor`, `fx` of the record type, same offset/width/sign)",
      "accept_m33_castview", "neg_m33_castview_other_type"),
+    # m7-subreclint4 (subrec188 review P3 #3): PC rule C1 `PS1_P(T, x)->f` (PS1: `((T *)(x))->f`)
+    ("a reader through `PS1_P(T, x)->f`: x a parameter (its register), or a u32 field of a record parameter (`((H *)p)->cb`; the "
+     "typed load's base holds the word `lw`'d from parameter + cb on a straight line)", "accept_m33_ps1p", "neg_m33_ps1p_other_type"),
+    ("a local initialised from `PS1_P(T, ((H *)p)->cb)` and never reassigned reads like the PS1_P itself", "accept_m33_ps1p_local",
+     "neg_m33_ps1p_whole_value"),
 ]
 
 
@@ -140,11 +151,12 @@ class ToolError(Exception):
 
 
 class Op:
-    __slots__ = ("addr", "name", "width", "signed", "load", "base", "off", "origin", "delta")
+    __slots__ = ("addr", "name", "width", "signed", "load", "base", "off", "origin", "delta", "via")
 
-    def __init__(self, addr, name, width, signed, load, base, off, origin=None, delta=0):
+    def __init__(self, addr, name, width, signed, load, base, off, origin=None, delta=0, via=None):
         self.addr, self.name, self.width, self.signed, self.load, self.base, self.off = addr, name, width, signed, load, base, off
         self.origin, self.delta = origin, delta                # base register = parameter `origin` + `delta` bytes (Provenance.trace)
+        self.via = via                                         # base register = the word at parameter + offset (Provenance.via)
 
 
 SAVED = set(range(16, 24)) | {30}                        # $s0-$s7, $fp/$s8: kept across calls
@@ -203,7 +215,7 @@ class Provenance:
     (it executes before control reaches the callee, so it still reads the caller's $aK), keeps its provenance; the saved register
     itself survives later calls."""
 
-    def __init__(self, words):
+    def __init__(self, words, addr=0, mem=None):
         self.words = words
         self.first_branch = next((j for j, w in enumerate(words) if is_branch(w)), len(words))
         self.calls = [j for j, w in enumerate(words) if is_call(w)]
@@ -213,6 +225,7 @@ class Provenance:
             if r is not None:
                 self.writes.setdefault(r, []).append(j)
         self.cache = {}
+        self.targets, self.unknown_targets = branch_targets(words, addr, mem)
 
     def arg_live(self, m, k):
         """$aK at instruction `m` still holds the caller's argument: not written before `m`, and no call returned before `m` (a call
@@ -250,13 +263,115 @@ class Provenance:
                 return None if t is None else (t[0], t[1] + imm)
         return None
 
+    def via(self, i, reg):
+        """(parameter, offset) when the base register `reg` of instruction `i` holds the WORD loaded from the parameter plus `offset`
+        (m7-subreclint4, PC rule C1 `PS1_P(T, rec->cb)->f`: `lw $v0, cb($a0)` then `lw $v1, f($v0)`), else None. The register's
+        last write before `i` must be `lw reg, K(src)` with `src` tracing to (parameter, d) at that point (`trace`; a parameter
+        register only while it still holds the caller's argument): offset = d + K. A saved register ($s0-$s7, $fp) needs `trace`'s
+        rule (that `lw` its ONE write before `i`, in the entry block, later writes only restores); any other register needs a
+        straight line from the `lw` to `i`: no branch target in between (a join may bring another value), no call returning in
+        between (it clobbers the register), and no register jump in the function (a jump table's targets are unknown)."""
+        if self.unknown_targets or reg in (0, SP, GP) or 4 <= reg <= 7:
+            return None
+        ws = self.writes.get(reg, [])
+        before = [j for j in ws if j < i]
+        if not before:
+            return None
+        m = before[-1]
+        if reg in SAVED:
+            if len(before) != 1 or m > self.first_branch + 1:
+                return None
+            if any(j > i and not (self.words[j] >> 26 == 0x23 and (self.words[j] >> 21) & 31 == SP) for j in ws):
+                return None
+        else:
+            if any(m < t <= i for t in self.targets):
+                return None
+            if any(m <= c + 1 < i for c in self.calls):
+                return None
+        w = self.words[m]
+        if w >> 26 != 0x23 or (w >> 16) & 31 != reg:
+            return None
+        src, imm = (w >> 21) & 31, w & 0xFFFF
+        imm = imm - 0x10000 if imm & 0x8000 else imm
+        if src in (0, SP, GP) or src == reg:
+            return None
+        if 4 <= src <= 7 and not self.arg_live(m, src):
+            return None
+        t = self.trace(m, src)
+        return None if t is None else (t[0], t[1] + imm)
 
-def decode_ops(code, addr):
+
+def jump_table(words, j, addr, mem):
+    """The instruction indexes a `jr $rX` at index `j` may land on, read from its jump table (m7-subreclint4), else None. The
+    compiler's form: `lui $rB, %hi(T)` ... `lw $rX, %lo(T)($rB)` (with `addu $rB, $rB, $index` between) just before the `jr`; the
+    table's words are read from the linked image (`mem`) while they are code addresses inside this function. Reading past the
+    table's end only adds targets (stricter, never looser); anything not in this form is None (targets unknown)."""
+    if mem is None:
+        return None
+    rx, lo, rb = (words[j] >> 21) & 31, None, None
+    for k in range(j - 1, max(j - 4, -1), -1):
+        w = words[k]
+        if w >> 26 == 0x23 and (w >> 16) & 31 == rx:
+            lo, rb = w & 0xFFFF, (w >> 21) & 31
+            lo = lo - 0x10000 if lo & 0x8000 else lo
+            break
+        if gpr_written(w) == rx or is_branch(w) or is_call(w):
+            return None
+    if lo is None or rb in (0, SP, GP):
+        return None
+    hi = None
+    for w in reversed(words[max(k - 6, 0):k]):
+        if w >> 26 == 0x0F and (w >> 16) & 31 == rb:
+            hi = (w & 0xFFFF) << 16
+            break
+        if is_branch(w) or is_call(w):
+            return None
+        if gpr_written(w) == rb and not (w >> 26 == 0 and w & 63 == 0x21 and rb in ((w >> 21) & 31, (w >> 16) & 31)):
+            return None                                          # only `addu $rB, $rB, $index` may sit between
+    if hi is None:
+        return None
+    table, out, end = (hi + lo) & 0xFFFFFFFF, set(), addr + 4 * len(words)
+    for i in range(4096):                                        # the entry index, not len(out): cases may share a label
+        v = mem(table + 4 * i)
+        if v is None or not (addr <= v < end) or v & 3:
+            break
+        out.add((v - addr) // 4)
+    else:
+        return None                                              # no end found: targets unknown (stricter)
+    return out or None
+
+
+def branch_targets(words, addr, mem=None):
+    """({instruction index a branch or jump of the function lands on}, True when a register jump other than `jr $ra` makes the
+    targets unknown). Calls (`jal`, `jalr`, `bltzal`/`bgezal`) return after their delay slot and are no join here. A `switch`'s
+    `jr` through a jump table adds the table's targets when `mem` reads it (`jump_table`), else the targets are unknown."""
+    targets, unknown = set(), False
+    n = len(words)
+    for j, w in enumerate(words):
+        opc, rs, fn = w >> 26, (w >> 21) & 31, w & 63
+        imm = w & 0xFFFF
+        imm = imm - 0x10000 if imm & 0x8000 else imm
+        if opc in (4, 5, 6, 7) or 0x14 <= opc <= 0x17 or opc == 1 or (0x10 <= opc <= 0x13 and rs == 8):
+            targets.add(j + 1 + imm)
+        elif opc == 2:
+            t = (((addr + 4 * j + 4) & 0xF0000000) | ((w & 0x3FFFFFF) << 2)) - addr
+            if 0 <= t < 4 * n:
+                targets.add(t // 4)
+        elif opc == 0 and fn == 0x08 and rs != 31:
+            jt = jump_table(words, j, addr, mem)
+            if jt is None:
+                unknown = True
+            else:
+                targets |= jt
+    return targets, unknown
+
+
+def decode_ops(code, addr, mem=None):
     """The record loads and stores of a function's code (not $sp/$gp based); `lwl` normalised to the word's first byte; each op's
     `origin` is the parameter register its base holds (`Provenance`), else None."""
     out = []
     words = [struct.unpack_from("<I", code, i)[0] for i in range(0, len(code) - 3, 4)]
-    prov = Provenance(words)
+    prov = Provenance(words, addr, mem)
     org = lambda n, r: prov.trace(n, r) or (None, 0)          # noqa: E731
     for n, w in enumerate(words):
         i = 4 * n
@@ -267,7 +382,8 @@ def decode_ops(code, addr):
             continue
         if opc in LOADS:
             nm, wd, sg = LOADS[opc]
-            out.append(Op(addr + i, nm, wd, sg, True, rs, imm - 3 if nm == "lwl" else imm, *org(n, rs)))
+            t = org(n, rs)
+            out.append(Op(addr + i, nm, wd, sg, True, rs, imm - 3 if nm == "lwl" else imm, *t, via=None if t[0] is not None else prov.via(n, rs)))
         elif opc in STORES:
             nm, wd = STORES[opc]
             out.append(Op(addr + i, nm, wd, None, False, rs, imm - 3 if nm == "swl" else imm, *org(n, rs)))
@@ -298,14 +414,20 @@ class Objects:
             import tablecheck
             e = tablecheck.Elf(elf)
             syms = sorted((v, s, n) for n, v, s, t, b, sh in e.symbols if t == tablecheck.STT_FUNC and v)
-            table = {}
+            table, data = {}, [(x[1], x[2], x[4]) for x in e.sections if x[4] is not None and x[1]]
+
+            def mem(a):
+                for base, size, blob in data:
+                    if base <= a and a + 4 <= base + min(size, len(blob)):
+                        return struct.unpack_from("<I", blob, a - base)[0]
+                return None
             for k, (v, s, n) in enumerate(syms):
                 sec = next((x for x in e.sections if x[4] is not None and x[1] <= v < x[1] + x[2] and x[3] & 4), None)
                 if sec is None:
                     continue
                 end = v + s if s else (syms[k + 1][0] if k + 1 < len(syms) else sec[1] + sec[2])
                 end = min(end, sec[1] + sec[2])
-                table[n] = decode_ops(sec[4][v - sec[1]: end - sec[1]], v)
+                table[n] = decode_ops(sec[4][v - sec[1]: end - sec[1]], v, mem)
             self.cache[elf] = table
         return self.cache[elf]
 
@@ -538,6 +660,9 @@ def macro_args(line, open_):
 CAST_BASE = re.compile(r"\(\s*\(\s*(\w+)\s*\*\s*\)\s*([A-Za-z_]\w*)\s*\)")
 CHAIN = r"((?:\s*(?:->|\.)\s*[A-Za-z_]\w*(?:\s*\[[^\[\]]*\])*)+)"
 TYPED = re.compile(r"(?:" + CAST_BASE.pattern + r"|(?<![\w.>])([A-Za-z_]\w*))" + CHAIN)
+PS1P = re.compile(r"(?<![\w.>])PS1_P\s*\(")              # PC rule C1: `PS1_P(T, v)` is `((T *)(v))` on the PS1 side
+CHAIN_AT = re.compile(CHAIN)
+LEAD_INDEX = re.compile(r"\s*\[\s*(" + NUM + r")\s*\]")
 STEP = re.compile(r"\s*(->|\.)\s*([A-Za-z_]\w*)((?:\s*\[[^\[\]]*\])*)")
 RAW = [  # (pattern, groups: type, var, offset) of the byte-offset views
     re.compile(r"\*\s*\(\s*(\w+)\s*\*\s*\)\s*\(\s*\(\s*[us]8\s*\*\s*\)\s*([A-Za-z_]\w*)\s*\+\s*(" + NUM + r")\s*\)"),
@@ -604,13 +729,47 @@ def view_init(init):
     return None
 
 
+def ps1p_init(init):
+    """(T, inner expression) of a `PS1_P(T, inner)` initialiser, else None."""
+    init = init.strip()
+    m = re.match(r"PS1_P\s*\(", init)
+    if not m:
+        return None
+    args = macro_args(init, m.end() - 1)
+    if extentlint.match_close(init, m.end() - 1) != len(init) - 1 or len(args) != 2:
+        return None
+    tname = init[args[0][0]:args[0][1]].strip()
+    return (tname, init[args[1][0]:args[1][1]].strip()) if re.fullmatch(r"[A-Za-z_]\w*", tname) else None
+
+
+def ps1p_assigned(text, types, inits):
+    """{v: `PS1_P(T, inner)`} for a local `T *v;` declared without an initialiser whose ONE write in the body is the statement
+    `v = PS1_P(T, inner);` (m7-subreclint4: St04_step_scene_script_table's `entry`); it then reads like an initialised one."""
+    body, out = strip(text), {}
+    for v, ty in types.items():
+        if v in inits or reassigned(text, v):
+            continue
+        ms = list(re.finditer(r"(?<![\w.>])" + re.escape(v) + r"\s*=(?!=)\s*(?=PS1_P\s*\()", body))
+        if len(ms) != 1:
+            continue
+        o = body.index("(", ms[0].end())
+        c = extentlint.match_close(body, o)
+        if c < 0 or not re.match(r"\s*;", body[c + 1:]):
+            continue
+        init = body[ms[0].end():c + 1]
+        pm = ps1p_init(init)
+        if pm and pm[0] == ty:
+            out[v] = init
+    return out
+
+
 def num(s):
     return int(re.sub(r"[uUlL]+$", "", s), 0)
 
 
 class Access:
     __slots__ = ("key", "path", "tname", "member", "off", "width", "signed", "aggregate", "size", "cast", "macro", "view", "line", "why",
-                 "raw", "owner", "store", "base", "offs", "rmw", "register", "abs_off")
+                 "raw", "owner", "store", "base", "offs", "rmw", "register", "abs_off", "via")
 
     def __init__(self, **kw):
         for k in self.__slots__:
@@ -634,8 +793,13 @@ class Func:
             m = re.search(r"\b(\w+)\s*(?:\[[^]]*\])?\s*$", param)
             if m:
                 self.registers[m.group(1)] = 4 + i
-        self.views, self.scalar_views = {}, {}
+        self.views, self.scalar_views, self.ps1p_views = {}, {}, {}
+        inits = {**ps1p_assigned(text, local_types, inits), **inits}
         for v, init in inits.items():
+            pm = ps1p_init(init)
+            if pm and pm[0] == self.types.get(v) and not reassigned(text, v):
+                self.ps1p_views[v] = pm[1]                # `T *e = PS1_P(T, rec->cb);`: e->f reads like PS1_P(T, rec->cb)->f
+                continue
             m = view_init(init)
             if m and m[0] == self.types.get(v):
                 if m[0] in SCALAR and m[0] != "ptr":
@@ -687,6 +851,49 @@ class Func:
                 path += f"[{i}]"
         return ty, cnt, off, size, last, path, owner
 
+    def ps1p_matches(self, line):
+        """The `PS1_P(T, <expr>)` member accesses of a line (m7-subreclint4), as TYPED match tuples (start, end, type, base text, None,
+        chain, inner expression, leading index offset): `PS1_P(T, x)->a.b[K]`, or `PS1_P(T, x)[K].f` (element K of T: offset
+        K * sizeof(T); `lead` None marks the `->` form). The inner expression is matched balanced (nested casts, calls and `->`).
+        A `PS1_P` used as a whole value (no member after it) or of a scalar/void type is no record access."""
+        out = []
+        for m in PS1P.finditer(line):
+            args = macro_args(line, m.end() - 1)
+            close = extentlint.match_close(line, m.end() - 1)
+            if close < 0 or len(args) != 2:
+                continue
+            tname = line[args[0][0]:args[0][1]].strip()
+            inner = line[args[1][0]:args[1][1]].strip()
+            if not re.fullmatch(r"[A-Za-z_]\w*", tname) or tname in SCALAR or tname == "void":
+                continue
+            pos, lead = close + 1, None
+            li = LEAD_INDEX.match(line, pos)
+            if li:
+                rec = self.db.t.get(tname)
+                if rec is None or rec.get("bad"):
+                    continue
+                lead, pos = num(li.group(1)) * rec["size"], li.end()
+            c = CHAIN_AT.match(line, pos)
+            if not c or (lead is None) != c.group(1).lstrip().startswith("->"):
+                continue
+            base = inner if re.fullmatch(r"[A-Za-z_]\w*", inner) else "PS1_P(" + tname + "," + re.sub(r"\s+", "", inner) + ")"
+            out.append((m.start(), c.end(), tname, base, None, c.group(1), inner, lead))
+        return out
+
+    def ps1p_base(self, line_no, inner):
+        """(register, via) of a `PS1_P(T, inner)` base: a bare parameter is its own register (the address arrived in $aK); a typed
+        u32 field of a record parameter (`((H *)p)->cb`, `h->cb`, a view local's member) is via (its parameter, its offset): the
+        reader's load base must hold the word loaded from there (`Provenance.via`). Anything else (a local, a call, a nested
+        PS1_P, arithmetic) is (None, None): an unproven reader, never a proven one."""
+        if re.fullmatch(r"[A-Za-z_]\w*", inner):
+            return self.registers.get(inner), None
+        if not TYPED.fullmatch(inner):
+            return None, None
+        acc = [a for a in self.accesses(line_no, inner, with_raw=False)]
+        if len(acc) != 1 or acc[0].why or acc[0].aggregate or acc[0].width != 4 or acc[0].register is None or acc[0].via:
+            return None, None
+        return None, (acc[0].register, acc[0].abs_off)
+
     def accesses(self, line_no, line, with_raw=True):
         """The typed (and raw) accesses of one stripped line."""
         out = []
@@ -702,9 +909,11 @@ class Func:
                 dests = SET_DESTS[m.group(2)]
                 roles = [(a, b, "dest" if k in dests else "value") for k, (a, b) in enumerate(args)]
             macro_spans.append((m.end(), args[-1][1], roles))
-        for m in TYPED.finditer(line):
-            ctype, cvar, var, chain = m.group(1), m.group(2), m.group(3), m.group(4)
-            start = m.start()
+        matches = [(m.start(), m.end(), m.group(1), m.group(2), m.group(3), m.group(4), None, None) for m in TYPED.finditer(line)]
+        matches += self.ps1p_matches(line)
+        for start, end, ctype, cvar, var, chain, inner, lead in matches:
+            if inner is None and var in self.ps1p_views:
+                inner = self.ps1p_views[var]                     # a local initialised from PS1_P(T, inner)
             before = line[:start].rstrip()
             if before.endswith("&") and not before.endswith("&&"):
                 continue                                         # an address, not an access
@@ -723,7 +932,9 @@ class Func:
             macro_why = role if role not in (None, "get", "dest", "value") else None
             if not ctype and tname in SCALAR:
                 continue
-            r = self.chain(tname, chain, True)
+            r = self.chain(tname, chain, lead is None)          # `PS1_P(T, x)[K].f`: element K, then `.`
+            if lead and not isinstance(r, str):
+                r = (*r[:2], r[2] + lead, *r[3:])
             if macro_why and not isinstance(r, str):
                 r = macro_why
             if isinstance(r, str):
@@ -738,7 +949,7 @@ class Func:
             else:
                 agg, (w, sg) = False, SCALAR[ty]
             view = self.views.get(base) if not ctype else None
-            after, pre = line[m.end():], before
+            after, pre = line[end:], before
             rmw = bool(re.match(r"\s*(?:\+\+|--|(?:<<|>>|[+*/%&|^\-])=)", after)
                        or re.search(r"(?:\+\+|--)\s*$", pre))
             store = re.match(r"\s*=(?!=)", after) is not None and not re.search(r"(\+\+|--)\s*$", pre)
@@ -746,9 +957,12 @@ class Func:
                 store = role == "dest"                           # a SET macro's destination argument; a GET argument is a read
             vbase = base if view is None else f"{self.raw_base(base)}"
             voff = off if view is None else view + off
+            register, via = self.registers.get(base if view is None else self.raw_base(base)), None
+            if inner is not None:
+                register, via = self.ps1p_base(line_no, inner)
             out.append(Access(key=f"{vbase}:{voff:#x}:{w}:{sg}:{cast}:{'rw' if rmw else 's' if store else 'l'}", store=store, base=base, path=path, tname=tname, member=member, off=off, width=w, signed=sg,
                               aggregate=agg, size=size, cast=cast, macro=in_macro, view=view, line=line_no, raw=False, owner=owner,
-                              rmw=rmw, register=self.registers.get(base if view is None else self.raw_base(base)), abs_off=voff))
+                              rmw=rmw, register=register, abs_off=voff, via=via))
         if with_raw:
             for pat in RAW:
                 for m in pat.finditer(line):
@@ -1160,7 +1374,7 @@ def m33_readers(git, tip, tname, mname, moff, msz, sg, aggregate, path, objects,
                         tied = eff == x.abs_off
                     if not ok:
                         continue
-                    if x.register is not None and o.origin == x.register and tied:
+                    if tied and ((x.register is not None and o.origin == x.register) or (x.via is not None and o.via == x.via)):
                         readers.add(rid)
                         break
                     if not x.raw:
@@ -1384,8 +1598,31 @@ def _selftest_subreclint3(db, done):
         if len(r) != want:
             bad.append(f"{name}: want {want} proven reader(s), got {reader_names(r)}")
     done.update(n for n, *_ in m33)
+    bad += _selftest_ps1p(done)
     done.update(("accept_filelocal", "neg_filelocal_conflict", "accept_cast_effective", "neg_cast_effective_field_type",
                  "accept_filelocal_same", "neg_filelocal_unreadable"))
+    return bad
+
+
+def _selftest_ps1p(done):
+    """The m7-subreclint4 `PS1_P(T, x)->f` reader paths and their near misses (synthetic text and opcodes only)."""
+    bad = []
+    head = ("typedef struct { s16 cnt; s16 val; } NewRec;\ntypedef struct { s16 cnt; s16 val; } Oth;\n"
+            "typedef struct { u8 pad0[8]; u32 cb; } H;\n")
+    a = "void a(u8 *p) {\n    g(PS1_P(NewRec, ((H *)p)->cb)->val);\n}\n"
+    a_local = "void a(u8 *p) {\n    NewRec *e = PS1_P(NewRec, ((H *)p)->cb);\n    g(e->val);\n}\n"
+    b = "void b(u32 q) {\n    g(PS1_P(%s, q)->val);\n}\n"
+    obj = {"src/ovl/zz/n.c": {"a": _enc("lw", 2, 4, 8) + NOP + _enc("lh", 3, 2, 2), "b": _enc("lh", 2, 4, 2)}}
+    cases = [("accept_m33_ps1p", head + a + b % "NewRec", 2),
+             ("neg_m33_ps1p_other_type", head + a + b % "Oth", 1),
+             ("accept_m33_ps1p_local", head + a_local + b % "NewRec", 2),
+             ("neg_m33_ps1p_whole_value", head + a + "void b(u32 q) {\n    use(PS1_P(NewRec, q));\n}\n", 1)]
+    for name, text, want in cases:
+        r, _, _ = m33_readers(_SelfGit({"src/ovl/zz/n.c": text}), "TIP", "NewRec", "val", 2, 2, True, False, "include/n.h",
+                              _SelfObjects(obj), {})
+        if len(r) != want:
+            bad.append(f"{name}: want {want} proven reader(s), got {reader_names(r)}")
+    done.update(n for n, *_ in cases)
     return bad
 
 

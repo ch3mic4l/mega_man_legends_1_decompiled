@@ -69,8 +69,9 @@ def closure(monkeypatch, tmp_path):
     src = tmp_path / "toolsrc"
     src.mkdir()
     (src / "ninja").write_bytes(b"n" * 100)
-    monkeypatch.setattr(portable_code, "tool_sources", lambda root: {"bin/ninja": src / "ninja"})
-    monkeypatch.setattr(portable_code, "close_libraries", lambda files: (2, 17))
+    # m7-lane3land1: the closure is the four tool layers (tools/mjs/layers.py), each faked as one small file
+    monkeypatch.setattr(portable_code.layers, "sources", lambda layer, root: {f"bin/{layer}": src / "ninja"})
+    monkeypatch.setattr(portable_code.layers, "close_libraries", lambda files, provided=(): (2, 17))
     monkeypatch.setattr(portable_code, "check_layout", lambda shas, root: None)
 
 
@@ -101,7 +102,7 @@ def test_thin_bundle_and_base_reproduce_rev_and_every_tip(repo, tmp_path, closur
     r, c = repo
     cache = tmp_path / "key1"
     cache.mkdir()
-    staged, digest, _tools, _sha = stage(r, c["l2"], cache, c["i2"], refs=[c["o1"], c["i1"]])
+    staged, digest, _layers = stage(r, c["l2"], cache, c["i2"], refs=[c["o1"], c["i1"]])
     manifest = json.loads((staged / "manifest.json").read_text())
     based = cache / manifest["base"]["folder"]
     assert manifest["base"] == {"folder": based.name, "commit": c["i2"],
@@ -207,16 +208,17 @@ def test_a_complete_content_named_folder_is_never_rewritten(repo, tmp_path, clos
     r, c = repo
     cache = tmp_path / "key1"
     cache.mkdir()
-    staged, digest, tools, _ = stage(r, c["l2"], cache, c["i2"])
+    staged, digest, tools = stage(r, c["l2"], cache, c["i2"])
     state = {str(p): (p.stat().st_ino, p.stat().st_mtime_ns) for p in cache.rglob("*")}
     again = stage(r, c["l2"], cache, c["i2"])                        # the same submission (a rerun of the same key)
     assert again[:2] == (staged, digest)
     assert {str(p): (p.stat().st_ino, p.stat().st_mtime_ns) for p in cache.rglob("*")} == state
-    # the closure is linked to an identical one of another key folder BEFORE it gets its name
+    # each tool layer is linked from an identical one of another key folder (layers.cached), never rebuilt or renamed
     key2 = tmp_path / "key2"
     key2.mkdir()
-    _staged2, _d2, tools2, _ = stage(r, c["l2"], key2, c["i2"], share=tmp_path)
-    assert tools2.name == tools.name and (tools2 / "tools.tar").stat().st_ino == (tools / "tools.tar").stat().st_ino
+    _staged2, _d2, tools2 = stage(r, c["l2"], key2, c["i2"], share=tmp_path)
+    assert [t.name for t in tools2] == [t.name for t in tools] and len(tools) == 4
+    assert all((a / "layer.tar").stat().st_ino == (b / "layer.tar").stat().st_ino for a, b in zip(tools, tools2))
     assert {str(p): (p.stat().st_ino, p.stat().st_mtime_ns) for p in cache.rglob("*")} == state
 
 
@@ -286,7 +288,8 @@ def test_submission_adds_the_base_folder_as_an_input(tmp_path, monkeypatch):
     (based / "base.json").write_bytes(b"{}")
     (subbed / "SHA256SUMS").write_bytes(subsums)
     (out / "record.json").write_text(json.dumps({
-        "format": portable_code.PREP_FORMAT, "key": key, "rev": R, "refs": [], "command": command, "snapshot": SPLIT,
+        # m7-thinbundle1's format 3 (one code-tools closure): a revision before the tool layers, still collected
+        "format": 3, "key": key, "rev": R, "refs": [], "command": command, "snapshot": SPLIT,
         "staged": staged.name, "digest": staged.name[5:], "tools": tools.name, "tools_sha256": "f" * 64, "tools_size": 10,
         "staged_size": 2, "base": based.name, "base_commit": B, "base_size": 9, "subs": subbed.name,
         "subs_size": len(subsums)}))

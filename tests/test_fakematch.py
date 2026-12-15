@@ -1499,6 +1499,20 @@ def test_column_view_is_scoped_to_moji_build_window_prims():
     assert fakematch.accepted_rules(["column-view"]) == set()
 
 
+def test_split_sign_extend_is_scoped_to_st05_gate():
+    path = "src/ovl/st05/text_8012B314.c"
+    code = ("/* FAKEMATCH(split-sign-extend): separate shifts and the signed X sample keep the original scheduling */\n"
+            "u8 St05_test_gate_crossed(StgRec *trial) {\n    return 0;\n}\n")
+    assert fakematch.marked(code) == {"St05_test_gate_crossed": ["split-sign-extend"]}
+    assert fakematch.marker_problems(code, path) == []
+    assert fakematch.accepted_rules(["split-sign-extend"]) == set()
+    for other in ("src/ovl/st06/text_8012B314.c", "src/ovl/st05/text.c", "src/main/game.c", None):
+        probs = fakematch.marker_problems(code, other)
+        assert len(probs) == 1 and f"covers St05_test_gate_crossed only in {path}" in probs[0][1], probs
+    probs = fakematch.marker_problems(code.replace("St05_test_gate_crossed", "Other"), path)
+    assert len(probs) == 1 and "covers only St05_test_gate_crossed, not Other" in probs[0][1], probs
+
+
 SELF_ASSIGN_FILES = ("src/ovl/st0a/text_80108794.c", "src/ovl/st0c/text_80105868.c", "src/ovl/st10/text_8010558C.c",
                      "src/ovl/st11/text_801041A4.c")
 # The same function name in a file the ruling does not name: another overlay, main, a sibling file of an authorized overlay.

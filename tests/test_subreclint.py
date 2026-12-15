@@ -922,3 +922,179 @@ def test_T9_selftest_names_the_fix_round_cases(capsys):
     assert "fail" in out and " 0 fail" in out
     names = {c for _, a, b in subreclint.ACCEPTED for c in (a, b)}
     assert {"accept_filelocal_same", "neg_filelocal_unreadable", "accept_m33_saved_delay_slot", "neg_m33_saved_after_call"} <= names
+
+
+# --- m7-subreclint4: `PS1_P(T, x)->F` readers (subrec188 review P3 #3) ---------------------------------------------------------------
+# PC rule C1: a u32 PS1 address followed as a typed pointer. On the PS1 side `PS1_P(T, v)` is `((T *)(v))`, so the reader's load is
+# `lw $v0, cb($a0)` (the u32 field) then `lw $v1, handler($v0)`: the typed load's base register holds the word loaded from the record
+# parameter at the field's offset.
+P_HDR = "typedef struct {\n    u8 pad0[8];\n    u32 cb;\n} Hdr;\nPS1_LAYOUT(Hdr, 0xC);\n"
+P_CUE = ("typedef struct {\n    u8 flag;\n    u8 pad1[3];\n    u32 handler;\n} Cue;\nPS1_LAYOUT(Cue, 8);\n"
+         "typedef struct {\n    u8 flag;\n    u8 pad1[3];\n    u32 handler;\n} Other;\nPS1_LAYOUT(Other, 8);\n")
+P_BASE = ('#include "hdr.h"\n'
+          "void ra(u8 *p) {\n    g(*(u32 *)(*(u32 *)((u8 *)p + 8) + 4)); /* PS1-layout */\n}\n"
+          "void rb(u32 cue) {\n    g(*(u32 *)(cue + 4)); /* PS1-layout */\n}\n")
+P_TIP = ('#include "hdr.h"\n' + P_CUE +
+         "void ra(u8 *p) {\n    g(PS1_P(Cue, ((Hdr *)p)->cb)->handler);\n}\n"
+         "void rb(u32 cue) {\n    g(PS1_P(Cue, cue)->handler);\n}\n")
+LW_V0_CB = ("lw", 8, 4)                                  # lw $v0, 8($a0): the u32 field Hdr.cb
+P_OBJ = {"src/ovl/zz/p.c": {"ra": code(LW_V0_CB, NOP, ("lw", 4, 2)), "rb": code(("lw", 4, 4))}}
+
+
+def _p_repo(tmp_path, tip_c=P_TIP):
+    return mkrepo(tmp_path, {"include/hdr.h": P_HDR, "src/ovl/zz/p.c": P_BASE}, {"src/ovl/zz/p.c": tip_c})
+
+
+def _handler_lines(out):
+    return [x for x in out if "Cue.handler" in x]
+
+
+def test_ps1p_readers_count_for_m33(tmp_path):
+    repo, base, tip = _p_repo(tmp_path)
+    out = run(repo, base, tip, P_OBJ)
+    assert _handler_lines(out) == [], out                # two readers: ra (via Hdr.cb) and rb (the parameter itself)
+
+
+def test_ps1p_inner_with_a_named_local_record_variable(tmp_path):
+    tip_c = P_TIP.replace("void ra(u8 *p) {\n    g(PS1_P(Cue, ((Hdr *)p)->cb)->handler);",
+                          "void ra(Hdr *h) {\n    g(PS1_P(Cue, h->cb)->handler);")
+    repo, base, tip = _p_repo(tmp_path, tip_c)
+    assert _handler_lines(run(repo, base, tip, P_OBJ)) == []
+
+
+def test_ps1p_local_initialised_from_ps1p_is_a_reader(tmp_path):
+    tip_c = P_TIP.replace("void ra(u8 *p) {\n    g(PS1_P(Cue, ((Hdr *)p)->cb)->handler);",
+                          "void ra(u8 *p) {\n    Cue *e = PS1_P(Cue, ((Hdr *)p)->cb);\n    g(e->handler);")
+    repo, base, tip = _p_repo(tmp_path, tip_c)
+    assert _handler_lines(run(repo, base, tip, P_OBJ)) == []
+
+
+def test_ps1p_chain_and_leading_index_resolve():
+    hdr = ("typedef struct {\n    s16 b[2];\n} Sub;\n"
+           "typedef struct {\n    u32 w0;\n    Sub a;\n} Cue2;\nPS1_LAYOUT(Cue2, 8);\n")
+    db = subreclint.typedb([hdr], "")
+    text = "void f(u32 x) {\n    g(PS1_P(Cue2, x)->a.b[1]);\n    g(PS1_P(Cue2, x)[2].w0);\n    g(PS1_P(Cue2, x)[1].a.b[0]);\n}\n"
+    acc = [a for a in subreclint.Func("f", text, 1, db).all_accesses() if not a.raw]
+    got = sorted((a.owner, a.member, a.off, a.width, a.signed, a.register) for a in acc)
+    assert got == [("Cue2", "w0", 0x10, 4, False, 4), ("Sub", "b", 6, 2, True, 4), ("Sub", "b", 0xC, 2, True, 4)], got
+
+
+def test_ps1p_whole_value_is_no_field_reader(tmp_path):
+    tip_c = (P_TIP.replace("g(PS1_P(Cue, ((Hdr *)p)->cb)->handler);", "use(PS1_P(Cue, ((Hdr *)p)->cb));")
+             .replace("g(PS1_P(Cue, cue)->handler);", "use(PS1_P(Cue, cue));"))
+    repo, base, tip = _p_repo(tmp_path, tip_c)
+    out = _handler_lines(run(repo, base, tip, P_OBJ))
+    assert len(out) == 1 and "Cue.handler +0x4 lw M33: 0 reading function(s) (none)" in out[0], out
+
+
+def test_ps1p_of_another_type_does_not_count(tmp_path):
+    repo, base, tip = _p_repo(tmp_path, P_TIP.replace("g(PS1_P(Cue, cue)->handler);", "g(PS1_P(Other, cue)->handler);"))
+    out = _handler_lines(run(repo, base, tip, P_OBJ))
+    assert len(out) == 1 and "Cue.handler +0x4 lw M33: 1 reading function(s) (ra)" in out[0], out
+
+
+def test_ps1p_width_and_sign_mismatches_are_still_findings(tmp_path):
+    tip_c = P_TIP.replace("g(PS1_P(Cue, cue)->handler);", "g(PS1_P(Cue, cue)->handler, PS1_P(Cue, cue)->flag);")
+    repo, base, tip = _p_repo(tmp_path, tip_c)
+    obj = {"src/ovl/zz/p.c": {"ra": P_OBJ["src/ovl/zz/p.c"]["ra"], "rb": code(("lw", 4, 4), ("lb", 0, 4))}}
+    out = run(repo, base, tip, obj)
+    assert any("Cue.flag" in x and " lb sign: declared u8" in x for x in out), out
+    obj["src/ovl/zz/p.c"]["rb"] = code(("lhu", 4, 4), ("lbu", 0, 4))
+    out = run(repo, base, tip, obj)
+    assert any("Cue.handler" in x and " width: " in x for x in out), out
+
+
+@pytest.mark.parametrize("ra", [
+    code(("lw", 0xC, 4), NOP, ("lw", 4, 2)),           # the pointer word comes from another offset of the record
+    code(("lw", 8, 5), NOP, ("lw", 4, 2)),             # ... or from another parameter
+    code(LW_V0_CB, _word(4, rs=3, imm=0), ("lw", 4, 2)),  # a branch lands between the pointer load and the typed load (a join)
+    code(LW_V0_CB, JAL, NOP, ("lw", 4, 2)),            # a call returns in between ($v0 clobbered)
+    code(LW_V0_CB, _word(9, rs=2, rt=2, imm=4), ("lw", 4, 2)),  # $v0 rewritten in between
+])
+def test_ps1p_pointer_load_near_misses_stay_unproven(tmp_path, ra):
+    repo, base, tip = _p_repo(tmp_path)
+    out = _handler_lines(run(repo, base, tip, {"src/ovl/zz/p.c": {"ra": ra, "rb": code(("lw", 4, 4))}}))
+    assert len(out) == 1 and "Cue.handler +0x4 - unproven: 1 proven reading function(s) (rb); 1 reader(s)" in out[0], out
+
+
+def test_ps1p_selftest_cases_are_named(capsys):
+    assert subreclint.selftest() == 0
+    names = {c for _, a, b in subreclint.ACCEPTED for c in (a, b)}
+    assert {"accept_m33_ps1p", "neg_m33_ps1p_other_type", "accept_m33_ps1p_local", "neg_m33_ps1p_whole_value"} <= names
+
+
+# --- m7-subreclint4 r1 (resume): the real C1 readers sit in switch functions and use `T *e; ... e = PS1_P(T, ...);` ---------------
+# Stg_step_intro_scene_phase / Stg_step_title_controller_scene (st05) dispatch through a jump table: a `jr $v0` made every
+# straight-line proof fail. The table is now read from the linked image; St04_step_scene_script_table assigns its `entry` once.
+LUI_AT = _word(0xF, rt=1, imm=0x8010)                    # lui $at, 0x8010
+ADDU_AT_V0 = _word(0, rs=1, rt=2, rd=1, fn=0x21)         # addu $at, $at, $v0
+LW_V0_JT = _word(0x23, rs=1, rt=2, imm=0x20)             # lw $v0, 0x20($at): the table at 0x80100020
+JR_V0 = _word(0, rs=2, fn=8)                             # jr $v0
+
+
+def _jt_mem(table):
+    return lambda a: table.get(a)
+
+
+def test_jump_table_targets_are_read_from_the_image():
+    words = [struct.unpack("<I", w)[0] for w in (LUI_AT, ADDU_AT_V0, LW_V0_JT, NOP, JR_V0, NOP, NOP, NOP, NOP)]
+    mem = _jt_mem({0x80100020: 0x1018, 0x80100024: 0x1020, 0x80100028: 0x2000})  # two in the function, then the table ends
+    assert subreclint.branch_targets(words, 0x1000, mem) == ({6, 8}, False)
+    assert subreclint.branch_targets(words, 0x1000)[1] is True               # no image: targets unknown
+    assert subreclint.branch_targets(words, 0x1000, _jt_mem({}))[1] is True  # an empty table: unknown
+    bad = list(words)
+    bad[1] = struct.unpack("<I", _word(9, rs=1, rt=1, imm=4))[0]             # addiu $at, $at, 4: not the table form
+    assert subreclint.branch_targets(bad, 0x1000, mem)[1] is True
+
+
+def test_jump_table_with_a_repeated_target_ends():
+    """Two cases landing on one label (a repeated table word) must not stop the table read from advancing: the 2026-12-13
+    validation run hung on such a table (the read index was the size of the target set)."""
+    words = [struct.unpack("<I", w)[0] for w in (LUI_AT, ADDU_AT_V0, LW_V0_JT, NOP, JR_V0, NOP, NOP, NOP, NOP)]
+    table, reads = {0x80100020: 0x1018, 0x80100024: 0x1018, 0x80100028: 0x1020, 0x8010002C: 0x2000}, []
+
+    def mem(a):
+        reads.append(a)
+        assert len(reads) < 100, "the table read does not advance"
+        return table.get(a)
+    assert subreclint.branch_targets(words, 0x1000, mem) == ({6, 8}, False)
+
+
+def _jt_ops(target_index):
+    """ra: a jump table, then the pointer load and the typed load (indexes 6..8); the table's one target is `target_index`."""
+    c = code(LUI_AT, ADDU_AT_V0, LW_V0_JT, NOP, JR_V0, NOP, LW_V0_CB, NOP, ("lw", 4, 2))
+    return subreclint.decode_ops(c, 0x1000, _jt_mem({0x80100020: 0x1000 + 4 * target_index}))
+
+
+@pytest.mark.parametrize("target,proven", [(6, True), (8, False), (7, False)])
+def test_ps1p_proof_in_a_switch_function(tmp_path, target, proven):
+    repo, base, tip = _p_repo(tmp_path)
+    objs = PathObjects({"src/ovl/zz/p.c": {"rb": code(("lw", 4, 4))}})
+    objs.table["src/ovl/zz/p.c"]["ra"] = _jt_ops(target)
+    out = []
+    subreclint.range_findings(subreclint.Git(str(repo)), base, tip, objs, out)
+    out = _handler_lines(out)
+    if proven:
+        assert out == [], out                           # the case lands on the pointer load: a straight line to the typed load
+    else:
+        assert len(out) == 1 and "unproven: 1 proven reading function(s) (rb)" in out[0], out  # a case lands in between: a join
+
+
+def test_ps1p_local_assigned_once_is_a_reader(tmp_path):
+    tip_c = P_TIP.replace("void ra(u8 *p) {\n    g(PS1_P(Cue, ((Hdr *)p)->cb)->handler);",
+                          "void ra(u8 *p) {\n    Cue *e;\n\n    e = PS1_P(Cue, ((Hdr *)p)->cb);\n    g(e->handler);")
+    repo, base, tip = _p_repo(tmp_path, tip_c)
+    assert _handler_lines(run(repo, base, tip, P_OBJ)) == []
+
+
+@pytest.mark.parametrize("body", [
+    "Cue *e;\n\n    e = PS1_P(Cue, ((Hdr *)p)->cb);\n    e = PS1_P(Cue, ((Hdr *)p)->cb);\n    g(e->handler);",  # written twice
+    "Cue *e;\n\n    e = PS1_P(Cue, ((Hdr *)p)->cb) + 1;\n    g(e->handler);",                                   # not the whole value
+    "Cue *e;\n\n    e = PS1_P(Other, ((Hdr *)p)->cb);\n    g(e->handler);",                                   # another type
+])
+def test_ps1p_local_assigned_near_misses_stay_unproven(tmp_path, body):
+    tip_c = P_TIP.replace("void ra(u8 *p) {\n    g(PS1_P(Cue, ((Hdr *)p)->cb)->handler);", "void ra(u8 *p) {\n    " + body)
+    repo, base, tip = _p_repo(tmp_path, tip_c)
+    out = _handler_lines(run(repo, base, tip, P_OBJ))
+    assert len(out) == 1 and ("unproven: 1 proven reading function(s) (rb)" in out[0]
+                              or "M33: 1 reading function(s) (rb)" in out[0]), out  # ra is never a proven reader
