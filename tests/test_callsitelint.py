@@ -128,6 +128,56 @@ def test_opaque_dollar_at_skips_required_check_but_catches_unknown_flag(tmp_path
     assert "--nope" in findings[0].message
 
 
+def test_opaque_args_still_validate_literal_option_values_and_arity(tmp_path: Path) -> None:
+    root = _setup_repo(tmp_path)
+    sh = root / "tools" / "opaque_vals.sh"
+    sh.write_text(
+        '#!/bin/sh\n'
+        'python3 tools/sample.py --base HEAD --count 3 --mode full "$@"\n'
+        'python3 tools/sample.py --count "$@"\n'
+        'python3 tools/sample.py --base HEAD --count notanint "$@"\n'
+        'python3 tools/sample.py --base HEAD --mode slow "$@"\n'
+        'python3 tools/sample.py --base HEAD --count=notanint "$@"\n'
+        'python3 tools/sample.py --base HEAD --mode=slow "$@"\n'
+        'python3 tools/sample.py --base HEAD --flag=yes "$@"\n'
+        'python3 tools/sample.py --base HEAD --count --flag "$@"\n'
+        'python3 tools/sample.py "$@" --count\n',
+        encoding="utf-8",
+    )
+
+    findings, checked, _, _ = callsitelint.lint_files(root, ["tools/opaque_vals.sh"])
+    assert checked == 9
+    assert [f.line for f in findings] == [4, 5, 6, 7, 8, 9, 10]
+    assert "int" in findings[0].message
+    assert "choice" in findings[1].message
+    assert "int" in findings[2].message
+    assert "choice" in findings[3].message
+    assert "ignored explicit argument" in findings[4].message
+    assert "expected one argument" in findings[5].message
+    assert "expected one argument" in findings[6].message
+
+
+def test_makefile_conditional_validates_literal_option_values(tmp_path: Path) -> None:
+    root = _setup_repo(tmp_path)
+    mk = root / "Makefile"
+    mk.write_text(
+        'PYTHON = .venv/bin/python\n'
+        'ok:\n'
+        '\t$(PYTHON) tools/sample.py --base $(BASE) $(if $(FLAG),--count 5 --mode full)\n'
+        'bad_int:\n'
+        '\t$(PYTHON) tools/sample.py --base $(BASE) $(if $(FLAG),--count notanint)\n'
+        'bad_choice:\n'
+        '\t$(PYTHON) tools/sample.py --base $(BASE) $(if $(FLAG),--mode=slow)\n',
+        encoding="utf-8",
+    )
+
+    findings, checked, _, _ = callsitelint.lint_files(root, ["Makefile"])
+    assert checked == 3
+    assert [f.line for f in findings] == [5, 7]
+    assert "int" in findings[0].message
+    assert "choice" in findings[1].message
+
+
 def test_bad_choice_and_bad_int_fail(tmp_path: Path) -> None:
     root = _setup_repo(tmp_path)
     sh = root / "tools" / "badvals.sh"
