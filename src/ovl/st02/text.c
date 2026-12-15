@@ -1672,14 +1672,13 @@ void Stg_start_sequence_b(StgRec *rec, s32 sequence_index) {
     Model_rows_copy_with_delta(rec->f88, 0x130012, Math_pack_divmod_scaled(*PS1_P(u8, St02_sequence_b_cursor), 0x2A, 0x33, 6));
 }
 
-/* Scene trigger tick advances two effect sequences, following nonpositive tick backsteps and
- * starting the next effect at each duration.
- */
-/* Two sequence players: each steps its cursor entry by one tick and, on the entry's tick count, moves to the next entry and starts its effect; an
- * entry with ticks <= 0 jumps back by -ticks entries and restarts its count. A cursor of 0 reads low RAM (PS1_P_LOW); a step adds to the stored address, keeping its alias. Same code as
- * st00 Stg_step_sequences_ab. */
 typedef struct { u8 id; u8 pad; s16 ticks; } StgSeqEnt; /* PS1-layout, 4 bytes (byte 4 is the next entry's id) */
 PS1_LAYOUT(StgSeqEnt, 4);
+
+/* After the scene trigger checks, tick A then B, reading low RAM for a cursor still at zero.
+ * For ticks <= 0, reset the count and jump back by -ticks entries just once.
+ * When the count reaches the duration, advance the cursor and pass the next id through
+ * Math_pack_divmod_scaled to Model_rows_copy_with_delta for rec->f88. */
 /* FAKEMATCH(F1, edited body): separate one-statement loops for the cursor address and tick reset
  * keep each backstep's scale in the branch delay slot (ruling 2026-11-18). */
 void Stg_step_sequences_ab(StgRec *rec) {
