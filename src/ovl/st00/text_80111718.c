@@ -3245,7 +3245,7 @@ void Stg_particle_fade_step(StgRec *rec) {
     c = rec->f0D;
     ((StgFx *)rec)->f18 = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000;
     /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
-    *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F; /* PS1-layout: read with `lhu`, StgFx f24 is s16 */
+    ((StgRecPosHalves *)rec)->f24_lo += (s8)rec->f0F; /* PS1-layout: read with `lhu`, StgFx f24 is s16 */
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout: read with `lhu`, StgFx f1E is s16 */
 }
 

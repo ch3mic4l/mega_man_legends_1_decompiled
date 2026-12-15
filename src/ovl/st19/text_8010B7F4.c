@@ -2013,7 +2013,7 @@ void Stg_particle_fade_step(StgRec *r) {
     c = r->f0D;
     ((StgFx *)r)->f18 = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000;
     /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
-    *(u16 *)((u8 *)r + 0x24) += (s8)r->f0F;
+    ((StgRecPosHalves *)r)->f24_lo += (s8)r->f0F; /* PS1-layout */
     *(u16 *)((u8 *)r + 0x1E) += r->f28;
 }
 

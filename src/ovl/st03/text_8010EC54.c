@@ -753,7 +753,7 @@ void Stg_particle_fade_step(StgRec *rec) {
     c = rec->f0D;
     ((StgFx *)rec)->f18 = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000;
     /* (s8) kept: without it 5 differing lines, 140 -> 132 B */
-    *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F; /* PS1-layout */
+    ((StgRecPosHalves *)rec)->f24_lo += (s8)rec->f0F; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout */
 }
 
