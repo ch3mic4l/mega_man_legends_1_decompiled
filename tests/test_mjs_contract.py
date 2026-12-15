@@ -1,7 +1,8 @@
 """m7-mjscontract1 (retro 2026-12-13 proposal 1): one fake-MJS contract test for the farm preparation route.
 
 Each case drives the real `tools/mjs/run.py` host side (MJS faked: `mjs run` returns one job per --key, `mjs wait` its exit),
-the real `tools/mjs/portable_code.py` preparation (stage, tool closure, record, collect) on a tiny invented repository, and the
+the real `tools/mjs/portable_code.py` preparation (stage, the content-addressed tool layers of `tools/mjs/layers.py`, record,
+collect) on a tiny invented repository, and the
 real `tools/mjs/runprune.py` reservation, through the shared state two preparation jobs can meet: two keys at once for one
 base commit, a folder another key made, an executable-bit-only change, a preparation folder without `record.json`, a recipe
 (key input) change and a checkout moved after the verdicts were staged; and the thin bundle's REPOSITORY BASE (m7-thinbundle1,
@@ -42,18 +43,35 @@ def git(repo, *args):
     return subprocess.check_output(["git", "-c", "core.hooksPath=/dev/null", *args], cwd=repo, env=GIT_ENV, text=True).strip()
 
 
+LAYER_FILES = {"binutils": {"bin/ninja": "ninja", "bin/make": "make"}, "python": {"py/bin/python3": "python3"},
+               "venv": {"py/lib/site/x.py": "x.py"}, "psxcc": {"psx/gcc-2.8.1/cc1": "cc1"}}
+
+
 @pytest.fixture
 def closure(tmp_path, monkeypatch):
-    """The tool closure's sources faked as two small files (real write_tar, fingerprint, index and cache); no ldd/objdump scan
-    and no hygiene run (check_layout) on the invented repository. Returns the sources folder."""
+    """The four tool layers' sources (m7-toollayers1: layers.sources, portable_code's former tool_sources split by layer)
+    faked as small files (real write_tar, fingerprint, index, cache and cross-key linking); no ldd/objdump scan and no hygiene
+    run (check_layout) on the invented repository. Returns the sources folder (`ninja` is in the binutils layer)."""
     src = tmp_path / "toolsrc"
     src.mkdir()
-    (src / "ninja").write_bytes(b"n" * 100)
-    (src / "make").write_bytes(b"m" * 50)
-    monkeypatch.setattr(portable_code, "tool_sources", lambda root: {"bin/ninja": src / "ninja", "bin/make": src / "make"})
-    monkeypatch.setattr(portable_code, "close_libraries", lambda files: (2, 17))
+    for files in LAYER_FILES.values():
+        for name in files.values():
+            (src / name).write_bytes(name.encode() * 20)
+    monkeypatch.setattr(portable_code.layers, "sources",
+                        lambda layer, root: {arc: src / name for arc, name in LAYER_FILES[layer].items()})
+    monkeypatch.setattr(portable_code.layers, "close_libraries", lambda files, provided=(): (2, 17))
     monkeypatch.setattr(portable_code, "check_layout", lambda shas, root: None)
     return src
+
+
+def layers_whole(folders, rec, out):
+    """Every collected layer folder lies in OUT (the key's own folder), is the one the record lists, in layers.CODE_LAYERS
+    order, and its layer.tar hashes to its name (layers.verify: the content address the job checks)."""
+    assert [f.name for f in folders] == [x["name"] for x in rec["layers"]]
+    assert [x["name"].split("-")[1] for x in rec["layers"]] == list(portable_code.layers.CODE_LAYERS)
+    for folder in folders:
+        assert folder.parent == out
+        portable_code.layers.verify(folder)
 
 
 def repo_at(tmp_path):
@@ -85,21 +103,24 @@ def tar_modes(tar):
 
 # --- 1. two preparation keys submitted at once for one base commit --------------------------------------------------------
 def test_two_prep_keys_for_one_base_commit_prepare_at_once(tmp_path, monkeypatch, closure):
-    """Two commands at one revision are two keys; their preparations overlap (both inside the closure build at the same
+    """Two commands at one revision are two keys; their preparations overlap (both inside a tool layer build at the same
     time, then staging against the same repository: git's temporary bundle refs) and each still ends with its own complete,
-    collectable folder, and no temporary ref is left behind."""
+    collectable folder (its own layer folders, each matching its content name), and no temporary ref is left behind."""
     repo, sha = repo_at(tmp_path)
     base = tmp_path / "prep-base"
     # The host reserves the two keys one after the other (one submitting process); only the two jobs overlap. A reservation
     # inside the threads made this case time-dependent on an NFS tmp dir (farm run 261213-091002-918159: a blocked flock
     # outlasted the barrier). The generous timeout only bounds a hang.
     barrier = threading.Barrier(2, timeout=300)
-    real_write_tar = portable_code.write_tar
+    real_write_tar = portable_code.layers.write_tar
+    met = set()
 
-    def overlapping(*a, **k):
-        barrier.wait()
+    def overlapping(*a, **k):                                        # each job's first layer build waits for the other's
+        if threading.get_ident() not in met:
+            met.add(threading.get_ident())
+            barrier.wait()
         return real_write_tar(*a, **k)
-    monkeypatch.setattr(portable_code, "write_tar", overlapping)
+    monkeypatch.setattr(portable_code.layers, "write_tar", overlapping)
     commands = (["ninja"], ["make", "check"])
     keys = {tuple(c): reserve(sha, c, base) for c in commands}
     results, errors = {}, []
@@ -118,13 +139,13 @@ def test_two_prep_keys_for_one_base_commit_prepare_at_once(tmp_path, monkeypatch
     (key_a, rec_a), (key_b, rec_b) = results[("ninja",)], results[("make", "check")]
     assert key_a != key_b and rec_a["staged"] != rec_b["staged"]
     for key, rec, command in ((key_a, rec_a, ["ninja"]), (key_b, rec_b, ["make", "check"])):
-        staged, _digest, tools, got = portable_code.collect(key, sha, [], command, SPLIT, base)
-        assert got == rec and staged.parent == base / key and tools.parent == base / key
+        staged, _digest, folders, got = portable_code.collect(key, sha, [], command, SPLIT, base)
+        assert got == rec and staged.parent == base / key
+        layers_whole(folders, rec, base / key)
         assert json.loads((staged / "manifest.json").read_text())["command"] == command
-        assert portable_code.sha256_file(tools / "tools.tar") == rec["tools_sha256"]
         assert subprocess.run(["git", "bundle", "verify", "-q", str(staged / "repo.bundle")], cwd=repo,
                               capture_output=True).returncode == 0
-    assert rec_a["tools_sha256"] == rec_b["tools_sha256"]          # one closure content, each key its own copy or link
+    assert rec_a["layers"] == rec_b["layers"]                      # one content (name) per layer, each key its own copy or link
     assert git(repo, "for-each-ref", "refs/mjs-portable") == ""
 
 
@@ -154,15 +175,17 @@ def test_two_host_submissions_at_once_get_their_own_folders(tmp_path, monkeypatc
 
 # --- 2. a folder made by ANOTHER key ------------------------------------------------------------------------------------
 def test_folder_made_by_another_key_is_shared_safely_and_never_taken_as_own(tmp_path, monkeypatch, closure):
-    """Key B's preparation may hard-link the identical closure key A left (share_tools), but B's record names only B's folder;
-    pruning A afterwards leaves B whole; and a key whose own preparation has not run never borrows A's record. (Tool-closure
-    sharing on one host only: the repository base another key made is case 7.)"""
+    """Key B's preparation may hard-link the identical tool layers key A left (layers.cached, a sibling key folder's index),
+    but B's record names only B's folders; pruning A afterwards leaves B whole; and a key whose own preparation has not run
+    never borrows A's record. (Tool-layer sharing on one host only: the repository base another key made is case 7.)"""
     repo, sha = repo_at(tmp_path)
     base = tmp_path / "prep-base"
     key_a, rec_a = real_prep(repo, sha, ["ninja"], base)
     key_b, rec_b = real_prep(repo, sha, ["make"], base)
-    tar_a, tar_b = base / key_a / rec_a["tools"] / "tools.tar", base / key_b / rec_b["tools"] / "tools.tar"
-    assert tar_a.stat().st_ino == tar_b.stat().st_ino               # extra check: the closure A made, linked into B's folder
+    assert rec_a["layers"] == rec_b["layers"]
+    for x in rec_a["layers"]:                                        # extra check: the layers A made, linked into B's folder
+        tar_a, tar_b = base / key_a / x["name"] / "layer.tar", base / key_b / x["name"] / "layer.tar"
+        assert tar_a.stat().st_ino == tar_b.stat().st_ino
     # A record never points outside its own key folder
     assert (base / key_b / rec_b["staged"]).is_dir() and not (base / key_a / rec_b["staged"]).exists()
     # an empty reservation for a third key (its preparation not run): a gap, never A's or B's inputs
@@ -171,7 +194,7 @@ def test_folder_made_by_another_key_is_shared_safely_and_never_taken_as_own(tmp_
         portable_code.collect(key_c, sha, [], ["ninja", "-n"], SPLIT, base)
     with pytest.raises(portable_code.PrepGap, match="for another submission"):
         portable_code.collect(key_a, sha, [], ["make"], SPLIT, base)  # A's record under B's command
-    # runprune deletes A (old, not a tip, not active); B keeps a complete closure through its own link
+    # runprune deletes A (old, not a tip, not active); B keeps complete layers through its own links
     pm = tmp_path / "permute"
     pm.mkdir()
     old = time.time() - 4 * runprune.DAY
@@ -180,8 +203,9 @@ def test_folder_made_by_another_key_is_shared_safely_and_never_taken_as_own(tmp_
     os.utime(base / key_b / "record.json", None)
     runprune.prune(base, pm, [], ["b" * 40], time.time(), days=2, apply=True)
     assert not (base / key_a).exists() and (base / key_b).is_dir()
-    staged, _digest, tools, rec = portable_code.collect(key_b, sha, [], ["make"], SPLIT, base)
-    assert rec == rec_b and portable_code.sha256_file(tools / "tools.tar") == rec_b["tools_sha256"]
+    staged, _digest, folders, rec = portable_code.collect(key_b, sha, [], ["make"], SPLIT, base)
+    assert rec == rec_b
+    layers_whole(folders, rec, base / key_b)
 
 
 # --- 3. a change that flips only an executable bit ----------------------------------------------------------------------
@@ -204,31 +228,33 @@ def test_executable_bit_only_commit_is_a_new_key_and_a_new_staging(tmp_path, mon
     assert manifest["rev"] == sha_755
 
 
-@pytest.mark.xfail(strict=True, raises=AssertionError, reason=(
-    "BUG (current code): portable_code.fingerprint() keys the cached tool closure on path, size and mtime only, while "
-    "write_tar() archives the mode from os.access(X_OK); chmod changes neither size nor mtime, so a warm tool_closure() in "
-    "the same cache returns the old tools.tar (wrong member mode, a different content hash than a cold build). Same fault "
-    "as toollayers1 review :3. Exposure today: a rerun in the same key folder (--rerun-failed) whose sources changed mode "
-    "only. Fix: a follow-up row (put the X_OK decision into fingerprint())."))
 def test_executable_bit_only_tool_change_rebuilds_the_cached_closure(tmp_path, closure):
+    """A tool source whose mode alone changes (chmod: same size, same mtime) is a new layer, never the cached one: the warm
+    cache gives the same layer (name = content hash, archived mode 0755) a cold cache builds. mjscontract1 found this a bug
+    of portable_code.fingerprint() (xfail); toollayers1's layers.fingerprint()/still_same() key on the executable bit, so
+    the case now passes as a plain assertion (m7-mjscontract2)."""
     repo, _sha = repo_at(tmp_path)
     cache = tmp_path / "cache"
+
+    def binutils(cache):
+        folder, rec = dict((r["layer"], (f, r)) for f, r in portable_code.layers.code_layers(repo, cache))["binutils"]
+        return folder, rec["name"]
     (closure / "ninja").chmod(0o644)
-    _folder, cold_644, _ = portable_code.tool_closure(repo, cache)
+    _folder, cold_644 = binutils(cache)
     stamp = (closure / "ninja").stat().st_mtime_ns
     (closure / "ninja").chmod(0o755)
     assert (closure / "ninja").stat().st_mtime_ns == stamp           # chmod alone: same size, same mtime
-    warm, warm_sha, _ = portable_code.tool_closure(repo, cache)
-    _cold, cold_755, _ = portable_code.tool_closure(repo, tmp_path / "fresh-cache")
-    assert cold_755 != cold_644                                       # the mode is part of the closure's content
-    assert tar_modes(warm / "tools.tar")["bin/ninja"] == 0o755
-    assert warm_sha == cold_755
+    warm, warm_name = binutils(cache)
+    _cold, cold_755 = binutils(tmp_path / "fresh-cache")
+    assert cold_755 != cold_644                                       # the mode is part of the layer's content
+    assert tar_modes(warm / "layer.tar")["bin/ninja"] == 0o755
+    assert warm_name == cold_755
 
 
 # --- 4. a preparation folder with no record.json -------------------------------------------------------------------------
 def test_prep_folder_without_record_fails_closed_then_a_rerun_completes_it(tmp_path, monkeypatch, closure):
     """A preparation killed before its record leaves its key folder without record.json, with the temporaries of the
-    killed steps (a staging and a closure temporary, share_tools' link half-way): the host submits nothing from it (the
+    killed steps (a staging and a layer tar temporary, layers.link_folder's link half-way): the host submits nothing from it (the
     finished-but-empty host case is test_gate_portable's), runprune keeps it while fresh, the same key is reserved again (no
     rename), and a rerun in that folder (--rerun-failed) writes a complete record the host can collect."""
     repo, sha = repo_at(tmp_path)
@@ -238,8 +264,10 @@ def test_prep_folder_without_record_fails_closed_then_a_rerun_completes_it(tmp_p
     (out / "record.json").unlink()                                   # killed before its record ...
     (out / ".code-killed").mkdir()                                   # ... a staging temporary (mkdtemp, never renamed)
     (out / ".code-killed" / "repo.bundle").write_bytes(b"partial")
-    (out / ".code-tools-killed").mkdir()                             # ... a closure temporary
-    os.link(out / rec["tools"] / "tools.tar", out / rec["tools"] / ".tools.tar-link")   # ... share_tools between link and replace
+    (out / ".binutils-killed.tar").write_bytes(b"partial")           # ... a layer tar temporary (build_layer's mkstemp)
+    first = rec["layers"][0]["name"]                                 # ... link_folder between its link and its rename
+    (out / ("." + first[:40] + "-killed")).mkdir()
+    os.link(out / first / "layer.tar", out / ("." + first[:40] + "-killed") / "layer.tar")
     with pytest.raises(portable_code.PrepGap, match="record.json is missing"):
         portable_code.collect(key, sha, [], ["ninja"], SPLIT, base)
     pm = tmp_path / "permute"
@@ -248,9 +276,9 @@ def test_prep_folder_without_record_fails_closed_then_a_rerun_completes_it(tmp_p
     assert runprune.reserve(base, key) == key
     again = portable_code.prepare(key, sha, [], ["ninja"], "/x/" + SPLIT, "d" * 64, "split", out, root=repo)
     assert again == rec
-    staged, _digest, tools, got = portable_code.collect(key, sha, [], ["ninja"], SPLIT, base)
+    staged, _digest, folders, got = portable_code.collect(key, sha, [], ["ninja"], SPLIT, base)
     assert got == rec and (staged / "repo.bundle").is_file()
-    assert portable_code.sha256_file(tools / "tools.tar") == rec["tools_sha256"]
+    layers_whole(folders, rec, out)
 
 
 # --- 5. a recipe-key change -----------------------------------------------------------------------------------------------
