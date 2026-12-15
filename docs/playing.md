@@ -1,7 +1,8 @@
 # Playing on Linux
 
-For macOS paths, disc selection, command-line overrides and backups, see
-[Playing on macOS](playing-macos.md). The launcher, config keys and controls below apply to both.
+For macOS building, prerequisites, the metadata snapshot and release packaging, see
+[Building and playing on macOS](building-macos.md); for macOS paths, disc selection, command-line overrides and
+backups, see [Playing on macOS](playing-macos.md). The launcher, config keys and controls below apply to both.
 
 Build from your own NTSC-U Mega Man Legends disc (SLUS-00603), following
 [Build and run from your own disc](building-from-your-disc.md#first-build). That guide covers CHD
