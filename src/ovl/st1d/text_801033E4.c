@@ -1084,18 +1084,18 @@ s32 Stg_obj_links_check_hit(StgRec *rec) {
     s32 tick;
 
     tick = rec->f33C & PSX_TAG_ADDR_MASK;
-    *(u32 *)((u8 *)rec + 0x374) = tick; /* PS1-layout */
+    ((StgRecWords *)rec)->w374 = tick; /* PS1-layout */
     if (tick != 0) {
         if (rec->f33C & 0x38000000) {
             rec->fB2 = rec->f6E;
-            rec->f6E -= *(u32 *)((u8 *)rec + 0x374); /* PS1-layout */
+            rec->f6E -= ((StgRecWords *)rec)->w374; /* PS1-layout */
             if (rec->f6E <= 0) {
                 /* rereads group->f00 from the record: a local holding it differs by 20 lines */
                 group->f00 = (group->f00 & 0xFFFD) | 0x820;
-                *(u32 *)((u8 *)rec + 0x374) = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout */
+                ((StgRecWords *)rec)->w374 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]; /* PS1-layout */
             }
             if (group->f00 & 0x20) {
-                rec->f332 += *(u32 *)((u8 *)rec + 0x374); /* PS1-layout */
+                rec->f332 += ((StgRecWords *)rec)->w374; /* PS1-layout */
                 if ((rec->f33C & 0x20000000) || !(rec->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
                     func_8001A050(0xA2, &rec->pos);
                     if (group->f22 & 1) {
