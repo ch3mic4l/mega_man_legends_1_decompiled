@@ -3364,7 +3364,7 @@ void Player_hit_react(u8 *rec) {
             dmg = 1;
         }
     }
-    quad = *(s8 *)(rec + 0x71); /* PS1-layout */
+    quad = ((PL_WORK *)rec)->f71;
     if (quad <= 0) {
         if (quad == 0) {
             if (*(s16 *)(src + 6) != 0) { /* PS1-layout */
@@ -3396,18 +3396,18 @@ void Player_hit_react(u8 *rec) {
         Hud_hold_life_gauge_open();
     }
     if (Hud_check_or_open_life_gauge(0) != 0 || Hud_test_inhibit_after_cooldown() != 0) {
-        life = *(s16 *)(rec + 0x6E); /* PS1-layout */
+        life = ((StgRec *)rec)->f6E;
         if (life > 0) {
-            *(s16 *)(rec + 0x6E) = life - dmg; /* PS1-layout */
-            if (*(s16 *)(rec + 0x6E) <= 0) { /* PS1-layout */
-                *(s16 *)(rec + 0x6E) = 0;
+            ((StgRec *)rec)->f6E = life - dmg;
+            if (((StgRec *)rec)->f6E <= 0) {
+                ((StgRec *)rec)->f6E = 0;
                 Hud_hold_life_gauge_open();
             }
         } else {
-            *(s16 *)(rec + 0x6E) = life - dmg; /* PS1-layout */
+            ((StgRec *)rec)->f6E = life - dmg;
         }
-        count = rec[0x73] + dmg; /* PS1-layout */
-        rec[0x73] = count; /* PS1-layout */
+        count = ((StgRec *)rec)->f73 + dmg;
+        ((StgRec *)rec)->f73 = count;
         if ((s8)count > ((*(s8 *)(rec + 0x16A) + 1) << 4)) { /* PS1-layout */
             rec[9] = 0xC;
             rec[0xA] = 1;
@@ -3415,7 +3415,7 @@ void Player_hit_react(u8 *rec) {
             Actor_hit_reaction_start(rec, flags);
         }
     } else {
-        if (*(s16 *)(rec + 0x6E) > 0) {
+        if (((StgRec *)rec)->f6E > 0) {
             Hud_check_or_open_life_gauge(dmg);
         } else {
             Hud_hold_life_gauge_open();
@@ -3432,10 +3432,10 @@ void Player_hit_react(u8 *rec) {
     return;
 small:
     if ((u8)(rec[9] - 0xB) >= 2) {
-        count = rec[0x73] - 4; /* PS1-layout */
-        rec[0x73] = count; /* PS1-layout */
+        count = ((StgRec *)rec)->f73 - 4;
+        ((StgRec *)rec)->f73 = count;
         if ((s8)count < 0) {
-            rec[0x73] = 0;
+            ((StgRec *)rec)->f73 = 0;
         }
     }
 }
@@ -3809,16 +3809,16 @@ void func_80042314(u8 *actor) {
 
 /* Resets the actor's action flags and saves its current animation and phase for later action checks. */
 void Actor_action_flags_reset(u8 *rec) {
-    rec[0x174] = 0; /* PS1-layout */
-    rec[0x177] = 0; /* PS1-layout */
-    rec[0x175] &= 0xFE; /* PS1-layout */
-    rec[0x104] = rec[0xAC]; /* PS1-layout */
-    rec[0x100] = rec[0xA4]; /* PS1-layout */
+    ((ActReset *)rec)->f174 = 0;
+    ((ActReset *)rec)->f177 = 0;
+    ((ActReset *)rec)->f175 &= 0xFE;
+    ((ActRec *)rec)->f104 = ((ActRec *)rec)->fAC;
+    ((ActRec *)rec)->f100 = ((ActRec *)rec)->fA4;
 }
 
 /* Sets bit 0 (mask 0x01) of the actor's byte +0x175, the flag Actor_action_flags_reset clears. */
 void Actor_action_set_flag0(u8 *rec) {
-    rec[0x175] |= 1; /* PS1-layout */
+    ((ActReset *)rec)->f175 |= 1;
 }
 
 /* Choose the normal attack animation. Movement and jump actions use
