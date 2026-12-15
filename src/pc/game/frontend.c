@@ -8,6 +8,8 @@
 #include "gpucap.h"
 #include "gpu_soft.h"
 #include "flicker.h"
+#include "temporal.h"
+#include "gte_state.h"
 #include "hooks.h"
 #include "loading.h"
 #include "runtime.h"
@@ -15,6 +17,7 @@
 
 #ifdef __APPLE__
 #include "../gpu/metal/metal_gpu.h"
+#include "../gpu/metal/metal_presenter.h"
 #endif
 
 #include <stdio.h>
@@ -33,6 +36,9 @@ struct PcFrontend {
 #else
     void *gpu;
 #endif
+    PcTemporalState *temporal; /* P6 MetalFX Temporal state, NULL unless temporal upscaling is active */
+    u32 last_cd;
+    int temporal_layout_logged;
     FILE *perf;
     u32 perf_rows;
     PcAudioOut *audio;
@@ -204,6 +210,7 @@ int pc_frontend_set_gpu_scale(PcFrontendOptions *o, const char *n, char *err, si
 #ifdef __APPLE__
 static void gpu_backend_reset(void *user) {
     pc_metal_gpu_reset((PcMetalGpu *)user);
+    pc_temporal_note_reset(PC_TEMPORAL_RESET_LOAD);
 }
 
 static void gpu_backend_gp0(const u32 *words, u32 count, void *user) {
@@ -223,6 +230,10 @@ static const GpuFrontBackend gpu_backend = {gpu_backend_reset, gpu_backend_gp0, 
 
 static void close_gpu(PcFrontend *f) {
     pc_flicker_set_active(PC_FLICKER_OFF);
+    if (f != NULL && f->temporal != NULL) {
+        free(f->temporal);
+        f->temporal = NULL;
+    }
 #ifdef __APPLE__
     if (f != NULL && f->gpu != NULL) {
         gpu_front_set_backend(NULL, NULL);
@@ -238,7 +249,7 @@ int pc_frontend_set_upscaler(PcFrontendOptions *o, const char *text, char *err, 
     PcUpscaler upscaler;
 
     if (pc_upscaler_parse(text, &upscaler) != 0) {
-        set_err(err, err_size, "--upscaler is not off, fsr1 or metalfx-spatial");
+        set_err(err, err_size, "--upscaler is not off, fsr1, metalfx-spatial or metalfx-temporal");
         return -1;
     }
     snprintf(o->upscaler, sizeof(o->upscaler), "%s", pc_upscaler_name(upscaler));
@@ -486,6 +497,28 @@ static void on_pass(const PcPassEvent *ev) {
     char err[256];
     int i;
 
+    if (f->temporal != NULL) {
+        PcTemporalCamera cam;
+        PcTemporalFrame frame;
+        PcDisplayArea tarea;
+
+        pc_temporal_capture_camera_matrix(&cam, (const u32 *)MEMMAP_PTR(SCRATCHPAD(8)), pc_gte.ctrl);
+        if (f->gpu != NULL) pc_metal_gpu_display_area(f->gpu, &tarea);
+        else pc_display_area(&tarea);
+        if (f->last_cd != ev->cd) {
+            pc_temporal_state_request_reset(f->temporal, PC_TEMPORAL_RESET_LOAD);
+            f->last_cd = ev->cd;
+        }
+        pc_temporal_state_begin_frame(f->temporal, &cam, tarea.x, tarea.y, tarea.w, tarea.h, (int)Game_stage);
+        pc_temporal_object_begin_frame();
+        pc_temporal_state_snapshot(f->temporal, &frame);
+        pc_video_set_temporal_frame(f->video, &frame);
+        if (f->gpu != NULL) {
+            double ps1x = 0.0, ps1y = 0.0;
+            pc_video_temporal_jitter_ps1(f->video, &tarea, frame.jitter_x, frame.jitter_y, &ps1x, &ps1y);
+            pc_metal_gpu_set_jitter(f->gpu, (float)ps1x, (float)ps1y);
+        }
+    }
     for (i = 0; i < f->o.ndumps; i++) {
         if (f->o.dump_gpu[i]) {
             on_pass_gpu(f, i, ev);
@@ -560,8 +593,25 @@ static void on_vblank(u32 vblank) {
                 ps1_fatal("the window: %s", err);
             }
             draw_begin = f->perf ? stamp(CLOCK_MONOTONIC) - begin : 0;
-            if (pc_video_present_metal_gpu(f->video, pc_metal_gpu_color_texture(f->gpu),
-                                           pc_metal_gpu_raw_texture(f->gpu), &area, err, sizeof(err)) != 0) {
+            if (f->temporal != NULL) {
+                if (pc_video_present_metal_gpu_ex(f->video, pc_metal_gpu_color_texture(f->gpu),
+                                                  pc_metal_gpu_raw_texture(f->gpu), pc_metal_gpu_depth_texture(f->gpu),
+                                                  pc_metal_gpu_aux_texture(f->gpu), &area,
+                                                  pc_metal_gpu_frame_serial(f->gpu), err, sizeof(err)) != 0) {
+                    ps1_fatal("the window: %s", err);
+                }
+                if (!f->temporal_layout_logged) {
+                    u32 iw = 0, ih = 0, ow = 0, oh = 0;
+                    if (pc_video_temporal_layout(f->video, &area, &iw, &ih, &ow, &oh) == 0) {
+                        fprintf(stderr, "pc_game: upscaler=metalfx-temporal quality=%s internal=%ux%u output=%ux%u "
+                                        "reactive_mask=%d\n",
+                                pc_upscaler_quality_name(pc_video_upscaler_quality(f->video)), iw, ih, ow, oh,
+                                pc_video_temporal_reactive_mask(f->video));
+                        f->temporal_layout_logged = 1;
+                    }
+                }
+            } else if (pc_video_present_metal_gpu(f->video, pc_metal_gpu_color_texture(f->gpu),
+                                                  pc_metal_gpu_raw_texture(f->gpu), &area, err, sizeof(err)) != 0) {
                 ps1_fatal("the window: %s", err);
             }
         } else
@@ -710,6 +760,54 @@ PcFrontend *pc_frontend_start(const PcFrontendOptions *o, const char *root, cons
             }
         }
 #endif
+        if (pc_video_upscaler(f->video) == PC_UPSCALER_METALFX_TEMPORAL) {
+            int ok = 0;
+#ifdef __APPLE__
+            if (f->gpu == NULL) {
+                fprintf(stderr, "pc_game: upscaler=metalfx-temporal needs the Metal R1 GPU renderer with R2 precise "
+                                "vertices; upscaling disabled\n");
+            } else if (!pc_metal_gpu_get_precise_vertices(f->gpu)) {
+                fprintf(stderr, "pc_game: upscaler=metalfx-temporal needs R2 precise vertices; upscaling disabled\n");
+            } else {
+                PcMetalGpuInfo info;
+                pc_metal_gpu_set_temporal_inputs(f->gpu, 1);
+                if (!pc_metal_gpu_get_temporal_inputs(f->gpu)) {
+                    fprintf(stderr, "pc_game: upscaler=metalfx-temporal: cannot allocate the auxiliary temporal texture; "
+                                    "upscaling disabled\n");
+                } else {
+                    f->temporal = (PcTemporalState *)calloc(1, sizeof(*f->temporal));
+                    if (f->temporal == NULL) {
+                        fprintf(stderr, "pc_game: upscaler=metalfx-temporal: out of memory; upscaling disabled\n");
+                    } else {
+                        PcUpscalerCaps tcaps;
+                        int trm = 0;
+                        pc_metal_gpu_info(f->gpu, &info);
+                        pc_temporal_state_init(f->temporal);
+                        pc_temporal_state_request_reset(f->temporal, PC_TEMPORAL_RESET_FIRST);
+                        pc_temporal_object_reset();
+                        pc_metal_query_upscaler_caps(&tcaps, PC_UPSCALER_METALFX_TEMPORAL,
+                                                     pc_video_upscaler_quality(f->video));
+                        trm = tcaps.metalfx_temporal_reactive;
+                        fprintf(stderr, "pc_game: upscaler=metalfx-temporal temporal=1 reactive_mask=%d gpu_scale=%d\n",
+                                trm, info.scale);
+                        ok = 1;
+                    }
+                }
+            }
+#else
+            fprintf(stderr, "pc_game: upscaler=metalfx-temporal needs the Metal GPU renderer (not available on this "
+                            "platform); upscaling disabled\n");
+#endif
+            if (!ok) {
+                char uerr[256];
+#ifdef __APPLE__
+                if (f->gpu != NULL) pc_metal_gpu_set_temporal_inputs(f->gpu, 0);
+#endif
+                if (pc_video_set_upscaler(f->video, PC_UPSCALER_OFF, uerr, sizeof(uerr)) != 0) {
+                    fprintf(stderr, "pc_game: %s\n", uerr);
+                }
+            }
+        }
         if (flicker_mode != PC_FLICKER_OFF) {
 #ifdef __APPLE__
             if (f->gpu == NULL) {

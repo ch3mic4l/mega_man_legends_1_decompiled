@@ -96,6 +96,7 @@ extern "C" {
 #include "display.h"
 #include "metal_gpu.h"
 #include "gte_state.h"
+#include "temporal.h"
 }
 #include <stdint.h>
 #include <stdio.h>
@@ -710,6 +711,88 @@ static int flicker_checks(PcMetalGpu *g, int scale) {
     return rc;
 }
 
+static int temporal_checks(PcMetalGpu *g, int scale) {
+    u32 dw = (u32)gpu_front_scale_w(scale), dh = (u32)gpu_front_scale_h(scale);
+    size_t n = (size_t)dw * dh * 4u;
+    float *aux = (float *)malloc(n * sizeof(float));
+    char err[256] = "";
+    int rc = 0;
+    u32 qa[5], qb[5], missw[4] = {0x20FFFFFFu, pack_xy(120, 10), pack_xy(150, 10), pack_xy(120, 40)};
+    u32 rect[3] = {0x78FFFFFFu, pack_xy(80, 10), (16u << 16) | 16u};
+    static int obj_record, src_a[8];
+
+    if (aux == NULL) return 1;
+    pc_metal_gpu_set_temporal_inputs(g, 1);
+    if (!pc_metal_gpu_get_temporal_inputs(g) || pc_metal_gpu_aux_texture(g) == NULL ||
+        pc_metal_gpu_depth_texture(g) == NULL) {
+        fprintf(stderr, "temporal inputs not enabled\n");
+        free(aux);
+        return 1;
+    }
+    reset(g); flicker_display(g, 0x000000u);
+    pc_metal_gpu_set_precise_vertices(g, 1);
+    pc_metal_gpu_set_fix_flicker(g, PC_FLICKER_OFF);
+    make_flat_quad(qa, 0x0000FFu, 10, 10, 40, 40);
+    if (!record_quad(g, qa, 0x4000 / 65535.0)) rc = 1;
+    emit(g, qa, 5);
+    emit(g, rect, 3);
+    emit(g, missw, 4);
+    if (pc_metal_gpu_capture_aux(g, aux, n, err, sizeof(err)) != 0) {
+        fprintf(stderr, "temporal aux capture: %s\n", err);
+        free(aux);
+        return 1;
+    }
+    {
+        size_t i_hit = (((size_t)((10 + 15) * scale + scale / 2)) * dw + ((10 + 15) * scale + scale / 2)) * 4u;
+        size_t i_rect = (((size_t)(10 + 5) * scale + scale / 2) * dw + ((80 + 5) * scale + scale / 2)) * 4u;
+        size_t i_miss = (((size_t)(10 + 15) * scale + scale / 2) * dw + ((120 + 15) * scale + scale / 2)) * 4u;
+        if (fabsf(aux[i_hit + 0]) > 0.02f) { fprintf(stderr, "temporal hit reactive %.3f\n", aux[i_hit]); rc = 1; }
+        if (aux[i_rect + 0] < 0.9f) { fprintf(stderr, "temporal 2D rect reactive %.3f\n", aux[i_rect]); rc = 1; }
+        if (aux[i_miss + 0] < 0.9f) { fprintf(stderr, "temporal R2 miss reactive %.3f\n", aux[i_miss]); rc = 1; }
+    }
+
+    /* Moving-object keyed motion: two passes of the same (object, vertex source) keys, shifted +5 PS1 pixels. */
+    pc_temporal_object_reset();
+    pc_temporal_object_begin_frame();
+    reset(g); flicker_display(g, 0x000000u);
+    pc_metal_gpu_set_precise_vertices(g, 1);
+    pc_metal_gpu_set_fix_flicker(g, PC_FLICKER_OFF);
+    make_flat_quad(qa, 0x00FF00u, 10, 10, 40, 40);
+    if (!record_quad(g, qa, 0x4000 / 65535.0)) rc = 1;
+    for (int i = 0; i < 4; i++) pc_gte_vertex_set_motion_key(&qa[1 + i], &obj_record, &src_a[i]);
+    emit(g, qa, 5);
+    if (pc_metal_gpu_capture_aux(g, aux, n, err, sizeof(err)) != 0) rc = 1;
+    {
+        size_t i_hit = (((size_t)(10 + 15) * scale + scale / 2) * dw + ((10 + 15) * scale + scale / 2)) * 4u;
+        if (aux[i_hit + 0] < 0.9f) { fprintf(stderr, "temporal object first pass not reactive %.3f\n", aux[i_hit]); rc = 1; }
+        if (fabsf(aux[i_hit + 3]) > 0.02f) { fprintf(stderr, "temporal object first pass has motion %.3f\n", aux[i_hit + 3]); rc = 1; }
+    }
+    pc_temporal_object_begin_frame();
+    reset(g); flicker_display(g, 0x000000u);
+    pc_metal_gpu_set_precise_vertices(g, 1);
+    pc_metal_gpu_set_fix_flicker(g, PC_FLICKER_OFF);
+    make_flat_quad(qb, 0x00FF00u, 15, 10, 45, 40);
+    if (!record_quad(g, qb, 0x4000 / 65535.0)) rc = 1;
+    for (int i = 0; i < 4; i++) pc_gte_vertex_set_motion_key(&qb[1 + i], &obj_record, &src_a[i]);
+    emit(g, qb, 5);
+    if (pc_metal_gpu_capture_aux(g, aux, n, err, sizeof(err)) != 0) rc = 1;
+    {
+        size_t i_hit = (((size_t)(10 + 15) * scale + scale / 2) * dw + ((15 + 15) * scale + scale / 2)) * 4u;
+        if (fabsf(aux[i_hit + 0]) > 0.02f) { fprintf(stderr, "temporal object hit reactive %.3f\n", aux[i_hit]); rc = 1; }
+        if (fabsf(aux[i_hit + 1] + 5.0f) > 0.05f || fabsf(aux[i_hit + 2]) > 0.05f) {
+            fprintf(stderr, "temporal object motion %.3f,%.3f want -5,0\n", aux[i_hit + 1], aux[i_hit + 2]); rc = 1;
+        }
+        if (aux[i_hit + 3] < 0.9f) { fprintf(stderr, "temporal object has_motion %.3f\n", aux[i_hit + 3]); rc = 1; }
+    }
+    pc_temporal_object_reset();
+    pc_metal_gpu_set_temporal_inputs(g, 0);
+    if (pc_metal_gpu_get_temporal_inputs(g) || pc_metal_gpu_aux_texture(g) != NULL) {
+        fprintf(stderr, "temporal inputs not released\n"); rc = 1;
+    }
+    free(aux);
+    return rc;
+}
+
 typedef void (*SceneFn)(PcMetalGpu *);
 
 int main(int argc, char **argv) {
@@ -755,6 +838,7 @@ int main(int argc, char **argv) {
         }
         rc |= r2_checks(g, scale);
         rc |= flicker_checks(g, scale);
+        rc |= temporal_checks(g, scale);
         pc_metal_gpu_close(g);
         if (rc == 0) printf("pc-metal-gpu: PASS\n");
         return rc;
@@ -776,7 +860,8 @@ def probe_exe(tmp_path_factory):
     objs = []
     for name, rel in (("front", "src/pc/gpu/gpu_front.c"), ("soft", "src/pc/gpu/gpu_soft.c"),
                       ("classic", "src/pc/gpu/gpu_classic.c"), ("display", "src/pc/gpu/display.c"),
-                      ("flicker", "src/pc/gpu/flicker.c"), ("gte", "src/pc/gte/gte.c")):
+                      ("flicker", "src/pc/gpu/flicker.c"), ("temporal", "src/pc/gpu/temporal.c"),
+                      ("gte", "src/pc/gte/gte.c")):
         obj = work / f"{name}.o"
         r = run([CLANG, *cflags(), "-c", str(ROOT / rel), "-o", str(obj)])
         assert r.returncode == 0, r.stderr

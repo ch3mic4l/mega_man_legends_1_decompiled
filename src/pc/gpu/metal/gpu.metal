@@ -16,12 +16,17 @@ struct GpuVertex {
     float4 color;   /* 0..255 per channel (already 0..255 floats) */
     float4 pos;     /* xy NDC position, z NDC depth [0,1] (Metal: 0 near, 1 far; fallback 1), w 1 */
     float2 uv;      /* 0..255 texture coordinates */
+    float2 motion;  /* P6 object motion delta in PS1 screen pixels (previous minus current), 0 when not keyed */
+    float has_motion; /* 1 when motion is keyed object motion, 0 to use camera reprojection */
+    float pad0;
 };
 
 struct GpuVaryings {
     float4 position [[position]];
     float4 color;
     float2 uv;
+    float2 motion;
+    float has_motion;
 };
 
 struct GpuUniforms {
@@ -37,6 +42,13 @@ struct GpuUniforms {
     uint abr;
     uint mask_set;
     uint mask_check;
+    float reactive;   /* P6 reactive-mask value for this primitive (0 opaque 3D hit, 0.5 semi, 1 2D/miss) */
+    float aux_pad;
+};
+
+struct GpuFragmentOut {
+    float4 color [[color(0)]];
+    float4 aux [[color(1)]];   /* R reactive, G/B object motion (PS1 pixels), A has_motion */
 };
 
 struct FillParams {
@@ -58,6 +70,8 @@ vertex GpuVaryings pc_gpu_vertex(uint vid [[vertex_id]],
     out.position = v.pos;
     out.color = v.color;
     out.uv = v.uv;
+    out.motion = v.motion;
+    out.has_motion = v.has_motion;
     return out;
 }
 
@@ -107,10 +121,7 @@ static uint dst5_chan(float v) {
     return uint(round(v * 255.0)) >> 3;
 }
 
-fragment float4 pc_gpu_fragment(GpuVaryings in [[stage_in]],
-                                float4 dst [[color(0)]],
-                                constant GpuUniforms &u [[buffer(1)]],
-                                texture2d<float> vram [[texture(0)]]) {
+static float4 pc_gpu_shade(GpuVaryings in, float4 dst, constant GpuUniforms &u, texture2d<float> vram) {
     int2 orig = int2(floor(in.position.xy / float(u.scale)));
     uint dst_mask = dst.a > 0.5 ? 1u : 0u;
     if (u.mask_check != 0u && dst_mask != 0u) return dst;
@@ -203,6 +214,24 @@ fragment float4 pc_gpu_fragment(GpuVaryings in [[stage_in]],
     }
 }
 
+fragment float4 pc_gpu_fragment(GpuVaryings in [[stage_in]],
+                                float4 dst [[color(0)]],
+                                constant GpuUniforms &u [[buffer(1)]],
+                                texture2d<float> vram [[texture(0)]]) {
+    return pc_gpu_shade(in, dst, u, vram);
+}
+
+fragment GpuFragmentOut pc_gpu_fragment_aux(GpuVaryings in [[stage_in]],
+                                            float4 dst [[color(0)]],
+                                            constant GpuUniforms &u [[buffer(1)]],
+                                            texture2d<float> vram [[texture(0)]]) {
+    GpuFragmentOut out;
+    float has = in.has_motion > 0.5 ? 1.0 : 0.0;
+    out.color = pc_gpu_shade(in, dst, u, vram);
+    out.aux = float4(clamp(u.reactive, 0.0, 1.0), in.motion.x * has, in.motion.y * has, has);
+    return out;
+}
+
 kernel void pc_gpu_fill(texture2d<float, access::write> color [[texture(0)]],
                         texture2d<float, access::write> raw [[texture(1)]],
                         constant FillParams &p [[buffer(0)]],
@@ -241,6 +270,26 @@ kernel void pc_gpu_clear(texture2d<float, access::write> color [[texture(0)]],
     float4 c = float4(0.0, 0.0, 0.0, 0.0);
     color.write(c, gid);
     raw.write(float4(0.0, 0.0, 0.0, 1.0), gid);
+}
+
+/* P6 auxiliary temporal texture (RGBA16Float, N x N VRAM layout): R = reactive mask, G/B = object motion delta
+ * in PS1 screen pixels, A = 1 when the object motion is keyed. VRAM fill/upload writes are conservatively reactive
+ * (2D/background content); clear resets the auxiliary state. */
+kernel void pc_gpu_aux_fill(texture2d<float, access::write> aux [[texture(0)]],
+                            constant FillParams &p [[buffer(0)]],
+                            uint2 gid [[thread_position_in_grid]]) {
+    if (gid.x >= p.w * p.scale || gid.y >= p.h * p.scale) return;
+    uint i = gid.x / p.scale, j = gid.y / p.scale;
+    uint sx = gid.x % p.scale, sy = gid.y % p.scale;
+    uint vx = (p.x + i) & 1023u, vy = (p.y + j) & 511u;
+    aux.write(float4(1.0, 0.0, 0.0, 0.0), uint2(vx * p.scale + sx, vy * p.scale + sy));
+}
+
+kernel void pc_gpu_aux_clear(texture2d<float, access::write> aux [[texture(0)]],
+                             constant ClearParams &p [[buffer(0)]],
+                             uint2 gid [[thread_position_in_grid]]) {
+    if (gid.x >= p.w * p.scale || gid.y >= p.h * p.scale) return;
+    aux.write(float4(0.0, 0.0, 0.0, 0.0), gid);
 }
 
 /* Offscreen display capture (tests): stretch the display area of the scaled VRAM into an out_w x out_h target. */

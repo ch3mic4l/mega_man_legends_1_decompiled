@@ -327,6 +327,18 @@ void *pc_hook_steer_scratch(void) {
     return PS1_P(u8, PS1_KSEG0_BASE + STEER_SBSS_OFF);
 }
 
+static const void *temporal_object_record;
+
+void pc_hook_temporal_object(const void *object_record) {
+    temporal_object_record = object_record;
+}
+
+void pc_hook_temporal_vertex_key(void *addr, const void *vertex_source) {
+    if (temporal_object_record != NULL && addr != NULL) {
+        (void)pc_gte_vertex_set_motion_key(addr, temporal_object_record, vertex_source);
+    }
+}
+
 void pc_hook_vertex_copy(void *dst, const void *src) {
     (void)pc_gte_vertex_copy(dst, src);
 }

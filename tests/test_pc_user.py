@@ -518,7 +518,7 @@ int main(void) {
     assert flags.returncode == 0, flags.stderr
     program = tmp_path / "sdl_probe"
     c_sources = [source, "src/pc/sdl/video.c", "src/pc/sdl/pad_sdl.c", "src/pc/sdl/app_identity.c",
-                 "src/pc/gpu/presenter.c"]
+                 "src/pc/gpu/presenter.c", "src/pc/gpu/temporal.c"]
     common = ["-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude",
               "-Isrc/pc/runtime", "-Isrc/pc/sdl", f"-I{install}/include"]
     if sys.platform == "darwin":

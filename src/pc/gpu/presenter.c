@@ -60,6 +60,10 @@ int pc_upscaler_parse(const char *text, PcUpscaler *out) {
         if (out != NULL) *out = PC_UPSCALER_METALFX_SPATIAL;
         return 0;
     }
+    if (strcmp(text, "metalfx-temporal") == 0) {
+        if (out != NULL) *out = PC_UPSCALER_METALFX_TEMPORAL;
+        return 0;
+    }
     return -1;
 }
 
@@ -68,6 +72,7 @@ const char *pc_upscaler_name(PcUpscaler upscaler) {
         case PC_UPSCALER_OFF: return "off";
         case PC_UPSCALER_FSR1: return "fsr1";
         case PC_UPSCALER_METALFX_SPATIAL: return "metalfx-spatial";
+        case PC_UPSCALER_METALFX_TEMPORAL: return "metalfx-temporal";
     }
     return "off";
 }
@@ -77,6 +82,7 @@ const char *pc_upscaler_label(PcUpscaler upscaler) {
         case PC_UPSCALER_OFF: return "Off";
         case PC_UPSCALER_FSR1: return "FSR 1";
         case PC_UPSCALER_METALFX_SPATIAL: return "MetalFX Spatial";
+        case PC_UPSCALER_METALFX_TEMPORAL: return "MetalFX Temporal";
     }
     return "Off";
 }
@@ -194,15 +200,24 @@ static void caps_entry(PcUpscalerCaps *out, int option, const char *id, const ch
     snprintf(e->reason, sizeof(e->reason), "%s", reason != NULL ? reason : "");
 }
 
+int pc_upscaler_needs_gpu_renderer(PcUpscaler upscaler) {
+    return upscaler == PC_UPSCALER_METALFX_TEMPORAL;
+}
+
 void pc_upscaler_caps_init(PcUpscalerCaps *out, PcUpscaler selected, PcUpscalerQuality quality) {
     if (out == NULL) return;
     memset(out, 0, sizeof(*out));
     out->selected = selected;
     out->quality = quality;
     out->quality_scale = pc_upscaler_quality_scale(quality);
-    out->quality_fixed = 1;
-    snprintf(out->quality_reason, sizeof(out->quality_reason),
-             "the picture path has a fixed internal resolution; quality-based render scaling is a future options item");
+    out->quality_fixed = selected == PC_UPSCALER_METALFX_TEMPORAL ? 0 : 1;
+    if (out->quality_fixed) {
+        snprintf(out->quality_reason, sizeof(out->quality_reason),
+                 "the picture path has a fixed internal resolution; quality-based render scaling is a future options item");
+    } else {
+        snprintf(out->quality_reason, sizeof(out->quality_reason),
+                 "quality selects the temporal internal render resolution against the output size");
+    }
     caps_entry(out, PC_UPSCALER_OFF, "off", "Off", 1, 1, "");
 #ifdef __APPLE__
     caps_entry(out, PC_UPSCALER_FSR1, "fsr1", "FSR 1", 1, 1, "");
@@ -215,8 +230,8 @@ void pc_upscaler_caps_init(PcUpscalerCaps *out, PcUpscaler selected, PcUpscalerQ
                "requires the Vulkan renderer (AMD FSR has no Metal/macOS backend; not in this build)");
     caps_entry(out, PC_UPSCALER_METALFX_SPATIAL, "metalfx-spatial", "MetalFX Spatial", 1, 0,
                "needs the Metal presenter and macOS 13 or later");
-    caps_entry(out, -1, "metalfx-temporal", "MetalFX Temporal", 0, 0,
-               "needs the GPU renderer and precise depth (not in this build)");
+    caps_entry(out, PC_UPSCALER_METALFX_TEMPORAL, "metalfx-temporal", "MetalFX Temporal", 1, 0,
+               "needs the Metal GPU renderer with R1/R2 and macOS 13 or later");
     caps_entry(out, -1, "dlss", "DLSS", 0, 0,
                "needs an NVIDIA RTX graphics card (not available on macOS)");
 }

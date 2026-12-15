@@ -56,6 +56,16 @@ int pc_metal_gpu_flush(PcMetalGpu *g, int wait_completed, char *err, size_t err_
 /* For the presenter's GPU display pass: the scaled colour (RGBA8) and raw (RGBA8 halfword encoding) MTLTextures. */
 void *pc_metal_gpu_color_texture(PcMetalGpu *g);
 void *pc_metal_gpu_raw_texture(PcMetalGpu *g);
+/* P6 temporal inputs (MetalFX Temporal): the R2 depth texture (Depth32Float, N x N VRAM) and the auxiliary
+ * temporal texture (RGBA16Float, N x N VRAM: R reactive mask, G/B object-motion PS1-pixel delta, A has_motion).
+ * The auxiliary texture is allocated only when temporal inputs are enabled (option-off keeps today's allocations). */
+void *pc_metal_gpu_depth_texture(PcMetalGpu *g);
+void *pc_metal_gpu_aux_texture(PcMetalGpu *g);
+void pc_metal_gpu_set_temporal_inputs(PcMetalGpu *g, int enabled);
+int pc_metal_gpu_get_temporal_inputs(const PcMetalGpu *g);
+/* Increments each time a flush submitted queued commands (one new game-pass picture), so the presenter can avoid
+ * advancing a temporal scaler twice for the 60 Hz presentation of one 30 Hz game pass. */
+uint64_t pc_metal_gpu_frame_serial(const PcMetalGpu *g);
 /* The current GP1 display area in 1x VRAM coordinates (same rules as pc_display_area). */
 void pc_metal_gpu_display_area(const PcMetalGpu *g, PcDisplayArea *out);
 
@@ -102,6 +112,9 @@ int pc_metal_gpu_capture_depth(PcMetalGpu *g, float *out, size_t out_count, char
  * read it back and convert to RGB24. `rgb` holds out_w*out_h*3 bytes. 0, or -1 with a message. */
 int pc_metal_gpu_capture_display(PcMetalGpu *g, u32 out_w, u32 out_h, int filter_linear, u8 *rgb, size_t rgb_size,
                                  char *err, size_t err_size);
+/* Offscreen auxiliary temporal texture capture (tests): flush/wait, copy the N x N auxiliary texture (RGBA16Float,
+ * decode half to float) into out, out_count must be at least width*height*4. 0, or -1 with a message. */
+int pc_metal_gpu_capture_aux(PcMetalGpu *g, float *out, size_t out_count, char *err, size_t err_size);
 
 #ifdef __cplusplus
 }

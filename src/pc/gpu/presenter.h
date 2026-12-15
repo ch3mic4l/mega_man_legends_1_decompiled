@@ -34,7 +34,8 @@ typedef enum {
 typedef enum {
     PC_UPSCALER_OFF = 0,
     PC_UPSCALER_FSR1 = 1,               /* FSR 1 EASU + RCAS full-screen pass (Metal presenter) */
-    PC_UPSCALER_METALFX_SPATIAL = 2     /* macOS 13+ MTLFXSpatialScaler (Metal presenter) */
+    PC_UPSCALER_METALFX_SPATIAL = 2,    /* macOS 13+ MTLFXSpatialScaler (Metal presenter) */
+    PC_UPSCALER_METALFX_TEMPORAL = 3    /* macOS 13+ MTLFXTemporalScaler (Metal R1/R2 path, reactive mask 14.4+) */
 } PcUpscaler;
 
 typedef enum {
@@ -86,8 +87,8 @@ void pc_presenter_drawable_size(u32 window_w, u32 window_h, float scale, u32 *dr
  * destination is too small. */
 size_t pc_presenter_pack_rgba(const u8 *rgb, u32 w, u32 h, u8 *rgba, size_t size);
 
-/* Upscaler selection (CLI/config, provisional issue #19). Off is the default and keeps the existing path unchanged.
- * "off", "fsr1" or "metalfx-spatial"; 0, or -1 for an unknown name. NULL is invalid. */
+/* Upscaler selection (CLI/config, provisional issue #19/#23). Off is the default and keeps the existing path unchanged.
+ * "off", "fsr1", "metalfx-spatial" or "metalfx-temporal"; 0, or -1 for an unknown name. NULL is invalid. */
 int pc_upscaler_parse(const char *text, PcUpscaler *out);
 const char *pc_upscaler_name(PcUpscaler upscaler);
 const char *pc_upscaler_label(PcUpscaler upscaler);
@@ -126,8 +127,11 @@ typedef struct {
     float quality_scale;                /* selected quality's scale */
     int quality_fixed;                  /* 1: current picture path has a fixed internal resolution */
     char quality_reason[PC_UPSCALER_REASON_MAX];
+    int metalfx_temporal_reactive;      /* host probe: MetalFX Temporal reactive mask available (macOS 14.4+) */
 } PcUpscalerCaps;
 
+/* 1 when the upscaler needs the R1 Metal GPU renderer with R2 depth/motion inputs (MetalFX Temporal). */
+int pc_upscaler_needs_gpu_renderer(PcUpscaler upscaler);
 void pc_upscaler_caps_init(PcUpscalerCaps *out, PcUpscaler selected, PcUpscalerQuality quality);
 /* Entry for a selectable option, or NULL when it is not in the list (caps may be NULL). */
 PcUpscalerMenuEntry *pc_upscaler_caps_entry(PcUpscalerCaps *caps, PcUpscaler option);

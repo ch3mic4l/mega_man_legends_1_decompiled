@@ -40,6 +40,8 @@ typedef struct {
     uint32_t sz;
     double hx, hy, hz;
     int hw_valid;
+    const void *motion_object;
+    const void *motion_source;
     uint32_t gen;
     uint8_t valid;
 } PcGteVertexSlot;
@@ -85,7 +87,7 @@ static PcGteVertexSlot *vertex_find(uintptr_t addr)
 }
 
 static void vertex_insert(uintptr_t addr, double x, double y, double depth, uint32_t sz, double hx, double hy, double hz,
-                          int hw_valid)
+                          int hw_valid, const void *motion_object, const void *motion_source)
 {
     PcGteVertexSlot *slots = &vertex_table[vertex_bucket(addr) * PC_GTE_VERTEX_WAYS];
     PcGteVertexSlot *dst = NULL;
@@ -122,6 +124,8 @@ static void vertex_insert(uintptr_t addr, double x, double y, double depth, uint
     dst->hy = hy;
     dst->hz = hz;
     dst->hw_valid = hw_valid != 0;
+    dst->motion_object = motion_object;
+    dst->motion_source = motion_source;
     dst->gen = vertex_gen;
     dst->valid = 1;
 }
@@ -133,7 +137,7 @@ static void vertex_store_projected(void *addr, double x, double y, uint32_t sz, 
         return;
     if (sz > 0xFFFFu)
         sz = 0xFFFFu;
-    vertex_insert((uintptr_t)addr, x, y, (double)sz / 65535.0, sz, hx, hy, hz, hw_valid);
+    vertex_insert((uintptr_t)addr, x, y, (double)sz / 65535.0, sz, hx, hy, hz, hw_valid, NULL, NULL);
     vertex_stats.records++;
 }
 
@@ -232,6 +236,8 @@ static int vertex_lookup_common(const void *addr, PcGteVertexPos *out, int apply
         out->hy = slot->hy;
         out->hz = slot->hz;
         out->hw_valid = slot->hw_valid;
+        out->motion_object = slot->motion_object;
+        out->motion_source = slot->motion_source;
     }
     if (count_stats)
         vertex_stats.hits++;
@@ -854,6 +860,20 @@ int pc_gte_vertex_record(void *addr, double x, double y, uint32_t sz)
     return 1;
 }
 
+int pc_gte_vertex_set_motion_key(void *addr, const void *object_record, const void *vertex_source)
+{
+    PcGteVertexSlot *slot;
+
+    if (!vertex_enabled || addr == NULL)
+        return 0;
+    slot = vertex_find((uintptr_t)addr);
+    if (slot == NULL)
+        return 0;
+    slot->motion_object = object_record;
+    slot->motion_source = vertex_source;
+    return 1;
+}
+
 int pc_gte_vertex_copy(void *dst, const void *src)
 {
     PcGteVertexSlot *slot;
@@ -864,7 +884,8 @@ int pc_gte_vertex_copy(void *dst, const void *src)
     slot = vertex_find((uintptr_t)src);
     if (slot == NULL)
         return 0;
-    vertex_insert((uintptr_t)dst, slot->x, slot->y, slot->depth, slot->sz, slot->hx, slot->hy, slot->hz, slot->hw_valid);
+    vertex_insert((uintptr_t)dst, slot->x, slot->y, slot->depth, slot->sz, slot->hx, slot->hy, slot->hz, slot->hw_valid,
+                  slot->motion_object, slot->motion_source);
     vertex_stats.copy_hits++;
     return 1;
 }
@@ -889,7 +910,8 @@ int pc_gte_vertex_derive2(void *dst, const void *a, double ca, const void *b, do
         double hy = hw ? ca * sa->hy + cb * sb->hy : 0.0;
         double hz = hw ? sd->hz : 0.0;
 
-        vertex_insert((uintptr_t)dst, ca * sa->x + cb * sb->x, ca * sa->y + cb * sb->y, sd->depth, sd->sz, hx, hy, hz, hw);
+        vertex_insert((uintptr_t)dst, ca * sa->x + cb * sb->x, ca * sa->y + cb * sb->y, sd->depth, sd->sz, hx, hy, hz, hw,
+                      sa->motion_object, sa->motion_source);
     }
     vertex_stats.derive_hits++;
     return 1;

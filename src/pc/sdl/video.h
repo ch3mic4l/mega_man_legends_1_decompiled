@@ -6,6 +6,7 @@
 #include "../game/user_config.h"
 #include "../gpu/presenter.h"
 #include "../gpu/display.h"
+#include "../gpu/temporal.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -70,6 +71,21 @@ void *pc_video_metal_device(PcVideo *v);
 void *pc_video_metal_queue(PcVideo *v);
 int pc_video_present_metal_gpu(PcVideo *v, void *color_texture, void *raw_texture, const PcDisplayArea *area,
                                char *err, size_t err_size);
+/* P6 MetalFX Temporal present: the R1 GPU display plus the R2 depth and R1 auxiliary temporal textures, and the
+ * frame serial (one new game-pass picture per flush; unchanged serial reuses the upscaled output). */
+int pc_video_present_metal_gpu_ex(PcVideo *v, void *color_texture, void *raw_texture, void *depth_texture,
+                                  void *aux_texture, const PcDisplayArea *area, uint64_t frame_serial, char *err,
+                                  size_t err_size);
+/* The selected upscaler and the P6 temporal helpers (frame snapshot, layout, jitter in PS1 pixels, reactive flag);
+ * set_upscaler changes it at run time (safe history invalidation) and returns 0 or -1. */
+PcUpscaler pc_video_upscaler(const PcVideo *v);
+PcUpscalerQuality pc_video_upscaler_quality(const PcVideo *v);
+int pc_video_set_upscaler(PcVideo *v, PcUpscaler upscaler, char *err, size_t err_size);
+void pc_video_set_temporal_frame(PcVideo *v, const PcTemporalFrame *frame);
+int pc_video_temporal_layout(const PcVideo *v, const PcDisplayArea *area, u32 *in_w, u32 *in_h, u32 *out_w, u32 *out_h);
+void pc_video_temporal_jitter_ps1(const PcVideo *v, const PcDisplayArea *area, double jx, double jy, double *ps1_x,
+                                  double *ps1_y);
+int pc_video_temporal_reactive_mask(const PcVideo *v);
 
 /* D9 S17's measured-run hook (pc_game --test-late): delays the next present by ns, then re-anchors the 60 Hz schedule
  * after it (counted in reanchors); the delay is not paid back. No effect when the window is not paced. */

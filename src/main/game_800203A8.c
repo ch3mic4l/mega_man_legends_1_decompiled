@@ -3955,6 +3955,7 @@ PS1_LAYOUT(JointOfs, 0x1E8);
  * joint's own colour is mixed with IR0 set to the scratchpad address 0x1F8000EC itself (its low half, 0xEC), not to the word stored there (the
  * position's IR0 from RTPS): most likely a value-taking IR0 load handed the address. */
 void Model_draw_jointed_st17(u8 *obj) {
+    PC_HOOK(temporal_object, obj);
     s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] are never used, as in Model_draw_jointed */
     u16 sxy[2];  /* the screen xy of the position */
     s32 z;       /* its depth, then the joint count */
@@ -4069,6 +4070,9 @@ void Model_draw_block_bounded(ModelHead *head) {
         sz[i + 1] = z[1];
         sz[i + 2] = z[2];
     }
+#ifdef VERSION_PC
+    for (i = 0; i < nvert; i++) PC_HOOK(temporal_vertex_key, &sxy[i], &vtx[i]);
+#endif
     len = 7u << PSX_TAG_LEN_SHIFT;
     n = head->ntri;
     rgbc = PS1_GET_SCRATCH_WORD(0xE4) | 0x24000000; /* the colour word and the POLY_FT3 code */
@@ -4222,6 +4226,7 @@ void Model_draw_jointed_pools(void) {
  * and for each joint turns its matrix and offset through the scratchpad matrix (+0x08) into the scratchpad matrix at 0xC0 (the translation words
  * 0xD4..0xDC) and hands the block to Model_draw_jointed_block. The depth-fade word 0xE0 comes from D_800C0DC0. */
 void Model_draw_jointed(u8 *obj) {
+    PC_HOOK(temporal_object, obj);
     s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] are never used: the frame's empty slot between tv and sxy,
                   * which the sibling drawers Model_draw_jointed_st17 and Model_draw_jointed_unflagged have too (a dead local of the original source, docs/compiler.md
                   * section 7) */
@@ -4340,6 +4345,9 @@ void Model_draw_jointed_block(ModelHead *head) {
         sz[i + 1] = z[1];
         sz[i + 2] = z[2];
     }
+#ifdef VERSION_PC
+    for (i = 0; i < nvert; i++) PC_HOOK(temporal_vertex_key, &sxy[i], &vtx[i]);
+#endif
     len = 7u << PSX_TAG_LEN_SHIFT;
     n = head->ntri;
     rgbc = PS1_GET_SCRATCH_WORD(0xE4) | 0x24000000; /* the colour word and the POLY_FT3 code */
@@ -4698,6 +4706,7 @@ void Mesh_draw_textured(MeshList *mesh, s32 colour, s32 flags);
  * translation moved by the position into 0xD4, and these loaded as the GTE rotation and translation for the draw. flags bit 5 steps the mesh on by 20 bytes
  * per the index. */
 void Model_draw_placed(u8 *rec, s32 flags) {
+    PC_HOOK(temporal_object, rec);
     extern u8 D_800C0DC0[];
     s32 turned[3];
     SVECTOR pos;

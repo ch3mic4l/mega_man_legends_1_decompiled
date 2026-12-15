@@ -10,6 +10,7 @@
 
 #include "metal_presenter.h"
 
+#include <math.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -353,7 +354,99 @@ static const char kMetalUpscalerShaderSource[] =
     "    float rcp_l = fsr_safe_rcp(4.0f * lobe_scalar + 1.0f);\n"
     "    float3 pix = (lobe_scalar * (b + d + h + f) + e) * rcp_l;\n"
     "    return float4(pix, 1.0f);\n"
-    "}\n";
+    "}\n"
+    "\n"
+    "/* P6 temporal inputs (docs/design-2.0/renderer-macos.md): builds the MetalFX Temporal scaler's color, depth,\n"
+    " * motion-vector and reactive-mask textures for one game pass. The motion vector is per-pixel camera reprojection\n"
+    " * from the R2 depth and the current/previous GTE camera matrices, overridden by the R1 aux texture where a model\n"
+    " * vertex carried a moving-object key (previous screen pixel minus current, in PS1 screen pixels). The layout of\n"
+    " * TemporalInParams matches PcTemporalUniforms (src/pc/gpu/temporal.h). */\n"
+    "struct TemporalInParams {\n"
+    "    float cur_rot[9];\n"
+    "    float cur_tr[3];\n"
+    "    float cur_proj[3];\n"
+    "    float prev_rot[9];\n"
+    "    float prev_tr[3];\n"
+    "    float prev_proj[3];\n"
+    "    float area_x, area_y, area_w, area_h;\n"
+    "    float vram_w, vram_h;\n"
+    "    float in_w, in_h;\n"
+    "    float jitter_x, jitter_y;\n"
+    "    uint reset;\n"
+    "    uint flags;\n"
+    "    float pad0, pad1;\n"
+    "};\n"
+    "\n"
+    "struct TemporalInOut {\n"
+    "    float4 color [[color(0)]];\n"
+    "    float4 motion [[color(1)]];\n"
+    "    float4 reactive [[color(2)]];\n"
+    "    float depth [[depth(any)]];\n"
+    "};\n"
+    "\n"
+    "fragment TemporalInOut pc_temporal_input_fragment(UpscalerVertex in [[stage_in]],\n"
+    "                                                  constant TemporalInParams &p [[buffer(0)]],\n"
+    "                                                  texture2d<float> color_src [[texture(0)]],\n"
+    "                                                  depth2d<float> depth_src [[texture(1)]],\n"
+    "                                                  texture2d<float> aux_src [[texture(2)]],\n"
+    "                                                  sampler color_sampler [[sampler(0)]],\n"
+    "                                                  sampler point_sampler [[sampler(1)]]) {\n"
+    "    TemporalInOut out;\n"
+    "    float2 inv = float2(1.0) / max(float2(p.in_w, p.in_h), float2(1.0));\n"
+    "    float2 uv = in.position.xy * inv;\n"
+    "    float3 c = color_src.sample(color_sampler, uv).rgb;\n"
+    "    float2 vram_uv = (float2(p.area_x, p.area_y) + uv * float2(p.area_w, p.area_h)) /\n"
+    "                     max(float2(p.vram_w, p.vram_h), float2(1.0));\n"
+    "    float depth01 = clamp(depth_src.sample(point_sampler, vram_uv), 0.0, 1.0);\n"
+    "    float4 aux = aux_src.sample(point_sampler, vram_uv);\n"
+    "    float reactive = clamp(aux.r, 0.0, 1.0);\n"
+    "    float2 motion_px = float2(0.0);\n"
+    "    float sx = p.area_x + uv.x * p.area_w;\n"
+    "    float sy = p.area_y + uv.y * p.area_h;\n"
+    "    /* The R1 geometry was jittered by p.jitter_x/y input pixels; motion vectors are in the unjittered reference\n"
+    "     * frame and the scaler receives jitterOffsetX/Y separately. */\n"
+    "    float cxs = sx - p.jitter_x * p.area_w / max(p.in_w, 1.0);\n"
+    "    float cys = sy - p.jitter_y * p.area_h / max(p.in_h, 1.0);\n"
+    "\n"
+    "    if (aux.a > 0.5 && (p.flags & 2u) != 0u) {\n"
+    "        motion_px.x = aux.g * p.in_w / max(p.area_w, 1.0);\n"
+    "        motion_px.y = aux.b * p.in_h / max(p.area_h, 1.0);\n"
+    "    } else if (depth01 > 0.0 && depth01 < 0.9995 && p.cur_proj[0] > 0.0 && p.prev_proj[0] > 0.0) {\n"
+    "        float z = depth01 * 65535.0;\n"
+    "        float cx = (cxs - p.cur_proj[1]) / p.cur_proj[0] * z;\n"
+    "        float cy = (cys - p.cur_proj[2]) / p.cur_proj[0] * z;\n"
+    "        float dx = cx - p.cur_tr[0];\n"
+    "        float dy = cy - p.cur_tr[1];\n"
+    "        float dz = z - p.cur_tr[2];\n"
+    "        float wx = p.cur_rot[0] * dx + p.cur_rot[3] * dy + p.cur_rot[6] * dz;\n"
+    "        float wy = p.cur_rot[1] * dx + p.cur_rot[4] * dy + p.cur_rot[7] * dz;\n"
+    "        float wz = p.cur_rot[2] * dx + p.cur_rot[5] * dy + p.cur_rot[8] * dz;\n"
+    "        float px = p.prev_rot[0] * wx + p.prev_rot[1] * wy + p.prev_rot[2] * wz + p.prev_tr[0];\n"
+    "        float py = p.prev_rot[3] * wx + p.prev_rot[4] * wy + p.prev_rot[5] * wz + p.prev_tr[1];\n"
+    "        float pz = p.prev_rot[6] * wx + p.prev_rot[7] * wy + p.prev_rot[8] * wz + p.prev_tr[2];\n"
+    "        if (pz > 0.5) {\n"
+    "            float psx = p.prev_proj[1] + p.prev_proj[0] * px / pz;\n"
+    "            float psy = p.prev_proj[2] + p.prev_proj[0] * py / pz;\n"
+    "            if (psx < p.area_x - p.area_w || psx > p.area_x + 2.0 * p.area_w ||\n"
+    "                psy < p.area_y - p.area_h || psy > p.area_y + 2.0 * p.area_h) {\n"
+    "                reactive = 1.0;\n"
+    "            } else {\n"
+    "                motion_px.x = (psx - cxs) * p.in_w / max(p.area_w, 1.0);\n"
+    "                motion_px.y = (psy - cys) * p.in_h / max(p.area_h, 1.0);\n"
+    "            }\n"
+    "        } else {\n"
+    "            reactive = 1.0;\n"
+    "        }\n"
+    "    } else {\n"
+    "        reactive = 1.0;\n"
+    "    }\n"
+    "    out.color = float4(c, 1.0);\n"
+    "    out.motion = float4(motion_px, 0.0, 0.0);\n"
+    "    out.reactive = float4(reactive, 0.0, 0.0, 0.0);\n"
+    "    out.depth = depth01;\n"
+    "    return out;\n"
+    "}\n"
+;
 
 struct PcMetalPresenter;
 
@@ -387,6 +480,20 @@ struct PcMetalPresenter {
     id mfx_scaler;
     id<MTLTexture> mfx_tex;
     u32 mfx_in_w, mfx_in_h, mfx_out_w, mfx_out_h;
+    /* MetalFX Temporal (P6, only when config.upscaler == PC_UPSCALER_METALFX_TEMPORAL) */
+    id mfx_temporal_scaler;
+    id<MTLTexture> mfx_temporal_tex;
+    id<MTLTexture> temporal_color_tex, temporal_depth_tex, temporal_motion_tex, temporal_reactive_tex;
+    u32 t_col_w, t_col_h, t_depth_w, t_depth_h, t_motion_w, t_motion_h, t_reactive_w, t_reactive_h;
+    id<MTLRenderPipelineState> temporal_input_pipeline;
+    id<MTLSamplerState> clamp_linear_sampler;
+    PcTemporalFrame temporal_frame;
+    int temporal_have_frame;
+    int temporal_pending_reset;
+    int temporal_reactive_mask;
+    int temporal_fallback_logged;
+    uint64_t temporal_last_serial;
+    u32 temporal_last_draw_w, temporal_last_draw_h, temporal_last_out_w, temporal_last_out_h;
 };
 
 struct PcMetalRect {
@@ -406,6 +513,9 @@ struct PcMetalUpscalerParams {
 };
 
 _Static_assert(sizeof(struct PcMetalUpscalerParams) == 24, "MSL UpscalerParams layout");
+_Static_assert(sizeof(PcTemporalUniforms) == 176, "MSL TemporalInParams layout");
+
+static void drain_metal_queue(PcMetalPresenter *p);
 
 static void set_err(char *err, size_t n, const char *fmt, ...) {
     va_list ap;
@@ -434,6 +544,8 @@ static void sync_drawable_size(PcMetalPresenter *p) {
             p->drawable_w = (u32)w;
             p->drawable_h = (u32)h;
             p->layer.drawableSize = CGSizeMake((CGFloat)w, (CGFloat)h);
+            p->temporal_pending_reset = 1;
+            p->temporal_last_serial = 0;
         }
     }
 }
@@ -483,6 +595,10 @@ void pc_metal_query_caps(PcMetalCaps *out) {
         if (@available(macOS 13.0, *)) {
             out->metal_fx_spatial = [MTLFXSpatialScalerDescriptor supportsDevice:device] ? 1 : 0;
             out->metal_fx_temporal = [MTLFXTemporalScalerDescriptor supportsDevice:device] ? 1 : 0;
+            out->metal_fx_temporal_reactive = 0;
+            if (@available(macOS 14.4, *)) {
+                if (out->metal_fx_temporal) out->metal_fx_temporal_reactive = 1;
+            }
             if (!out->metal_fx_spatial || !out->metal_fx_temporal) {
                 snprintf(out->reason, sizeof(out->reason), "MetalFX is not supported by this device");
             }
@@ -500,6 +616,7 @@ void pc_metal_query_upscaler_caps(PcUpscalerCaps *out, PcUpscaler selected, PcUp
         id<MTLDevice> device = MTLCreateSystemDefaultDevice();
         PcUpscalerMenuEntry *fsr = pc_upscaler_caps_entry(out, PC_UPSCALER_FSR1);
         PcUpscalerMenuEntry *spatial = pc_upscaler_caps_entry(out, PC_UPSCALER_METALFX_SPATIAL);
+        PcUpscalerMenuEntry *temporal = pc_upscaler_caps_entry(out, PC_UPSCALER_METALFX_TEMPORAL);
 
         if (device == nil) {
             if (fsr != NULL) {
@@ -509,6 +626,10 @@ void pc_metal_query_upscaler_caps(PcUpscalerCaps *out, PcUpscaler selected, PcUp
             if (spatial != NULL) {
                 spatial->available = 0;
                 snprintf(spatial->reason, sizeof(spatial->reason), "no Metal device");
+            }
+            if (temporal != NULL) {
+                temporal->available = 0;
+                snprintf(temporal->reason, sizeof(temporal->reason), "no Metal device");
             }
             return;
         }
@@ -528,6 +649,21 @@ void pc_metal_query_upscaler_caps(PcUpscalerCaps *out, PcUpscaler selected, PcUp
             } else {
                 spatial->available = 0;
                 snprintf(spatial->reason, sizeof(spatial->reason), "needs macOS 13 or later");
+            }
+        }
+        if (temporal != NULL) {
+            if (@available(macOS 13.0, *)) {
+                if ([MTLFXTemporalScalerDescriptor supportsDevice:device]) {
+                    temporal->available = 1;
+                    temporal->reason[0] = 0;
+                    if (@available(macOS 14.4, *)) out->metalfx_temporal_reactive = 1;
+                } else {
+                    temporal->available = 0;
+                    snprintf(temporal->reason, sizeof(temporal->reason), "graphics device does not support MetalFX");
+                }
+            } else {
+                temporal->available = 0;
+                snprintf(temporal->reason, sizeof(temporal->reason), "needs macOS 13 or later");
             }
         }
         [device release];
@@ -615,6 +751,38 @@ static id<MTLRenderPipelineState> make_pipeline(PcMetalPresenter *p, id<MTLLibra
     return pipeline;
 }
 
+static id<MTLRenderPipelineState> make_temporal_pipeline(PcMetalPresenter *p, id<MTLLibrary> library, char *err,
+                                                        size_t err_size) {
+    id<MTLFunction> vs = [library newFunctionWithName:@"pc_upscaler_vertex"];
+    id<MTLFunction> fs = [library newFunctionWithName:@"pc_temporal_input_fragment"];
+    id<MTLRenderPipelineState> pipeline = nil;
+    NSError *pe = nil;
+    char why[256];
+
+    if (vs == nil || fs == nil) {
+        set_err(err, err_size, "the Metal upscaler shader has no temporal input entry points");
+        if (vs != nil) [vs release];
+        if (fs != nil) [fs release];
+        return nil;
+    }
+    MTLRenderPipelineDescriptor *pd = [[MTLRenderPipelineDescriptor alloc] init];
+    pd.vertexFunction = vs;
+    pd.fragmentFunction = fs;
+    pd.colorAttachments[0].pixelFormat = MTLPixelFormatRGBA8Unorm;
+    pd.colorAttachments[1].pixelFormat = MTLPixelFormatRGBA16Float;
+    pd.colorAttachments[2].pixelFormat = MTLPixelFormatR8Unorm;
+    pd.depthAttachmentPixelFormat = MTLPixelFormatDepth32Float;
+    pipeline = [p->device newRenderPipelineStateWithDescriptor:pd error:&pe];
+    [pd release];
+    [vs release];
+    [fs release];
+    if (pipeline == nil) {
+        set_err(err, err_size, "cannot create the Metal temporal input pipeline: %s",
+                ns_error(pe, why, sizeof(why)));
+    }
+    return pipeline;
+}
+
 PcMetalPresenter *pc_metal_presenter_create(void *sdl_window, const PcPresenterConfig *config, char *err, size_t err_size) {
     PcMetalPresenter *p = (PcMetalPresenter *)calloc(1, sizeof(*p));
 
@@ -640,7 +808,8 @@ PcMetalPresenter *pc_metal_presenter_create(void *sdl_window, const PcPresenterC
         if (p->config.upscaler != PC_UPSCALER_OFF) {
             PcUpscalerCaps caps;
             PcUpscalerMenuEntry *entry;
-            if (p->config.upscaler != PC_UPSCALER_FSR1 && p->config.upscaler != PC_UPSCALER_METALFX_SPATIAL) {
+            if (p->config.upscaler != PC_UPSCALER_FSR1 && p->config.upscaler != PC_UPSCALER_METALFX_SPATIAL &&
+                p->config.upscaler != PC_UPSCALER_METALFX_TEMPORAL) {
                 set_err(err, err_size, "unknown Metal upscaler option %d", (int)p->config.upscaler);
                 [p->device release];
                 free(p);
@@ -689,7 +858,7 @@ PcMetalPresenter *pc_metal_presenter_create(void *sdl_window, const PcPresenterC
             [library release];
             if (p->pipeline == nil || p->gpu_pipeline == nil) goto fail;
         }
-        if (p->config.upscaler == PC_UPSCALER_FSR1) {
+        if (p->config.upscaler == PC_UPSCALER_FSR1 || p->config.upscaler == PC_UPSCALER_METALFX_TEMPORAL) {
             id<MTLLibrary> library;
             MTLSamplerDescriptor *sd = [[MTLSamplerDescriptor alloc] init];
             sd.minFilter = MTLSamplerMinMagFilterNearest;
@@ -698,20 +867,38 @@ PcMetalPresenter *pc_metal_presenter_create(void *sdl_window, const PcPresenterC
             sd.sAddressMode = MTLSamplerAddressModeClampToEdge;
             sd.tAddressMode = MTLSamplerAddressModeClampToEdge;
             p->clamp_sampler = [p->device newSamplerStateWithDescriptor:sd];
+            if (p->config.upscaler == PC_UPSCALER_METALFX_TEMPORAL) {
+                sd.minFilter = MTLSamplerMinMagFilterLinear;
+                sd.magFilter = MTLSamplerMinMagFilterLinear;
+                p->clamp_linear_sampler = [p->device newSamplerStateWithDescriptor:sd];
+            }
             [sd release];
-            if (p->clamp_sampler == nil) {
+            if (p->clamp_sampler == nil || (p->config.upscaler == PC_UPSCALER_METALFX_TEMPORAL &&
+                                            p->clamp_linear_sampler == nil)) {
                 set_err(err, err_size, "cannot create the Metal clamp sampler state");
                 goto fail;
             }
             library = make_upscaler_library(p, err, err_size);
             if (library == nil) goto fail;
-            p->fsr_easu_pipeline = make_pipeline(p, library, "pc_upscaler_vertex", "pc_fsr_easu_fragment",
-                                                 MTLPixelFormatRGBA8Unorm, err, err_size);
-            p->fsr_rcas_pipeline = make_pipeline(p, library, "pc_upscaler_vertex", "pc_fsr_rcas_fragment",
-                                                 MTLPixelFormatRGBA8Unorm, err, err_size);
+            if (p->config.upscaler == PC_UPSCALER_FSR1) {
+                p->fsr_easu_pipeline = make_pipeline(p, library, "pc_upscaler_vertex", "pc_fsr_easu_fragment",
+                                                     MTLPixelFormatRGBA8Unorm, err, err_size);
+                p->fsr_rcas_pipeline = make_pipeline(p, library, "pc_upscaler_vertex", "pc_fsr_rcas_fragment",
+                                                     MTLPixelFormatRGBA8Unorm, err, err_size);
+                if (p->fsr_easu_pipeline == nil || p->fsr_rcas_pipeline == nil) {
+                    [library release];
+                    goto fail;
+                }
+            } else {
+                p->temporal_input_pipeline = make_temporal_pipeline(p, library, err, err_size);
+                if (p->temporal_input_pipeline == nil) {
+                    [library release];
+                    goto fail;
+                }
+            }
             [library release];
-            if (p->fsr_easu_pipeline == nil || p->fsr_rcas_pipeline == nil) goto fail;
         }
+        if (p->config.upscaler == PC_UPSCALER_METALFX_TEMPORAL) p->temporal_pending_reset = 1;
         {
             MTLSamplerDescriptor *sd = [[MTLSamplerDescriptor alloc] init];
             BOOL linear = p->config.filter == PC_PRESENTER_FILTER_LINEAR;
@@ -743,6 +930,17 @@ fail:
         p->pending_drawable = nil;
         if (p->mfx_scaler != nil) [(id)p->mfx_scaler release];
         if (p->mfx_tex != nil) [p->mfx_tex release];
+        /* MetalFX Temporal's MPSGraph-backed V4 scaler aborts in its destructor when deallocated from an atexit
+         * handler (Apple ANEHelper mutex); leave the process-lifetime scaler to process teardown. Resizes and
+         * option changes still release it normally in release_mfx_temporal_scaler. */
+        if (p->mfx_temporal_scaler != nil) p->mfx_temporal_scaler = nil;
+        if (p->mfx_temporal_tex != nil) [p->mfx_temporal_tex release];
+        if (p->temporal_color_tex != nil) [p->temporal_color_tex release];
+        if (p->temporal_depth_tex != nil) [p->temporal_depth_tex release];
+        if (p->temporal_motion_tex != nil) [p->temporal_motion_tex release];
+        if (p->temporal_reactive_tex != nil) [p->temporal_reactive_tex release];
+        if (p->temporal_input_pipeline != nil) [p->temporal_input_pipeline release];
+        if (p->clamp_linear_sampler != nil) [p->clamp_linear_sampler release];
         if (p->easu_tex != nil) [p->easu_tex release];
         if (p->rcas_tex != nil) [p->rcas_tex release];
         if (p->gpu_src_tex != nil) [p->gpu_src_tex release];
@@ -774,6 +972,8 @@ int pc_metal_presenter_resize(PcMetalPresenter *p, u32 width, u32 height, char *
     p->drawable_w = width;
     p->drawable_h = height;
     p->layer.drawableSize = CGSizeMake((CGFloat)width, (CGFloat)height);
+    p->temporal_pending_reset = 1;    /* safe invalidation of temporal history on resize */
+    p->temporal_last_serial = 0;
     return 0;
 }
 
@@ -890,6 +1090,241 @@ static int ensure_mfx_scaler(PcMetalPresenter *p, u32 in_w, u32 in_h, u32 out_w,
         p->mfx_in_h = in_h;
         p->mfx_out_w = out_w;
         p->mfx_out_h = out_h;
+        return 0;
+    }
+    set_err(err, err_size, "MetalFX needs macOS 13 or later");
+    return -1;
+}
+
+static int ensure_tex_generic(PcMetalPresenter *p, id<MTLTexture> *tex, u32 *tw, u32 *th, u32 w, u32 h,
+                              MTLPixelFormat fmt, MTLTextureUsage usage, char *err, size_t err_size) {
+    MTLTextureDescriptor *td;
+
+    if (*tex != nil && *tw == w && *th == h) return 0;
+    if (*tex != nil) {
+        [*tex release];
+        *tex = nil;
+    }
+    *tw = *th = 0;
+    td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:fmt width:w height:h mipmapped:NO];
+    td.usage = usage;
+    td.storageMode = MTLStorageModePrivate;
+    *tex = [p->device newTextureWithDescriptor:td];
+    if (*tex == nil) {
+        set_err(err, err_size, "cannot create the %ux%u Metal temporal target", w, h);
+        return -1;
+    }
+    *tw = w;
+    *th = h;
+    return 0;
+}
+
+static void drain_metal_queue(PcMetalPresenter *p) {
+    id<MTLCommandBuffer> drain;
+
+    if (p == NULL || p->queue == nil) return;
+    drain = [p->queue commandBuffer];
+    if (drain == nil) return;
+    [drain commit];
+    [drain waitUntilCompleted];
+}
+
+static void release_mfx_temporal_scaler(PcMetalPresenter *p) {
+    if (p->mfx_temporal_scaler != nil) drain_metal_queue(p);
+    if (p->mfx_temporal_scaler != nil) {
+        [(id)p->mfx_temporal_scaler release];
+        p->mfx_temporal_scaler = nil;
+    }
+    if (p->mfx_temporal_tex != nil) {
+        [p->mfx_temporal_tex release];
+        p->mfx_temporal_tex = nil;
+    }
+    p->mfx_out_w = p->mfx_in_w = p->mfx_in_h = p->mfx_out_h = 0;
+    if (p->temporal_color_tex != nil) { [p->temporal_color_tex release]; p->temporal_color_tex = nil; }
+    if (p->temporal_depth_tex != nil) { [p->temporal_depth_tex release]; p->temporal_depth_tex = nil; }
+    if (p->temporal_motion_tex != nil) { [p->temporal_motion_tex release]; p->temporal_motion_tex = nil; }
+    if (p->temporal_reactive_tex != nil) { [p->temporal_reactive_tex release]; p->temporal_reactive_tex = nil; }
+    p->t_col_w = p->t_col_h = p->t_depth_w = p->t_depth_h = 0;
+    p->t_motion_w = p->t_motion_h = p->t_reactive_w = p->t_reactive_h = 0;
+}
+
+static int ensure_mfx_temporal_scaler(PcMetalPresenter *p, u32 in_w, u32 in_h, u32 out_w, u32 out_h,
+                                      char *err, size_t err_size) {
+    if (p->mfx_temporal_scaler != nil && p->mfx_temporal_tex != nil && p->mfx_in_w == in_w &&
+        p->mfx_in_h == in_h && p->mfx_out_w == out_w && p->mfx_out_h == out_h) {
+        return 0;
+    }
+    release_mfx_temporal_scaler(p);
+    if (@available(macOS 13.0, *)) {
+        if (![MTLFXTemporalScalerDescriptor supportsDevice:p->device]) {
+            set_err(err, err_size, "graphics device does not support MetalFX temporal scaling");
+            return -1;
+        }
+        {
+            int attempt;
+            id<MTLFXTemporalScaler> scaler = nil;
+            int reactive_ok = 0;
+
+            for (attempt = 0; attempt < 2 && scaler == nil; attempt++) {
+                MTLFXTemporalScalerDescriptor *d = [[MTLFXTemporalScalerDescriptor alloc] init];
+                BOOL try_reactive = attempt == 0;
+                d.colorTextureFormat = MTLPixelFormatRGBA8Unorm;
+                d.outputTextureFormat = MTLPixelFormatRGBA8Unorm;
+                d.depthTextureFormat = MTLPixelFormatDepth32Float;
+                d.motionTextureFormat = MTLPixelFormatRGBA16Float;
+                d.inputWidth = in_w;
+                d.inputHeight = in_h;
+                d.outputWidth = out_w;
+                d.outputHeight = out_h;
+                d.autoExposureEnabled = NO;
+                if (@available(macOS 14.4, *)) {
+                    if (try_reactive) {
+                        d.reactiveMaskTextureEnabled = YES;
+                        d.reactiveMaskTextureFormat = MTLPixelFormatR8Unorm;
+                    }
+                } else {
+                    try_reactive = NO;
+                }
+                scaler = [d newTemporalScalerWithDevice:p->device];
+                [d release];
+                if (scaler != nil) reactive_ok = try_reactive ? 1 : 0;
+            }
+            if (scaler == nil) {
+                set_err(err, err_size, "cannot create the %ux%u -> %ux%u MetalFX temporal scaler", in_w, in_h, out_w,
+                        out_h);
+                return -1;
+            }
+            p->temporal_reactive_mask = reactive_ok;
+            {
+                MTLTextureDescriptor *td = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm
+                                                                                             width:out_w
+                                                                                            height:out_h
+                                                                                         mipmapped:NO];
+                td.usage = (MTLTextureUsage)scaler.outputTextureUsage | MTLTextureUsageShaderRead;
+                td.storageMode = MTLStorageModePrivate;
+                p->mfx_temporal_tex = [p->device newTextureWithDescriptor:td];
+                if (p->mfx_temporal_tex == nil) {
+                    [scaler release];
+                    set_err(err, err_size, "cannot create the %ux%u MetalFX temporal output texture", out_w, out_h);
+                    return -1;
+                }
+            }
+            p->mfx_temporal_scaler = scaler;
+            p->mfx_in_w = in_w;
+            p->mfx_in_h = in_h;
+            p->mfx_out_w = out_w;
+            p->mfx_out_h = out_h;
+            p->temporal_pending_reset = 1;
+            return 0;
+        }
+    }
+    set_err(err, err_size, "MetalFX needs macOS 13 or later");
+    return -1;
+}
+
+static int encode_temporal_inputs(PcMetalPresenter *p, id<MTLCommandBuffer> cmd, const PcDisplayArea *area,
+                                  void *depth_texture, void *aux_texture, id<MTLTexture> color_src, u32 src_w, u32 src_h,
+                                  u32 in_w, u32 in_h, int reset, int reactive_mask, char *err, size_t err_size) {
+    PcTemporalUniforms u;
+    PcTemporalState state;
+    MTLRenderPassDescriptor *pass;
+    id<MTLRenderCommandEncoder> enc;
+    MTLTextureUsage rt_read = MTLTextureUsageRenderTarget | MTLTextureUsageShaderRead;
+
+    if (ensure_tex_generic(p, &p->temporal_color_tex, &p->t_col_w, &p->t_col_h, in_w, in_h, MTLPixelFormatRGBA8Unorm,
+                           rt_read, err, err_size) != 0) return -1;
+    if (ensure_tex_generic(p, &p->temporal_depth_tex, &p->t_depth_w, &p->t_depth_h, in_w, in_h,
+                           MTLPixelFormatDepth32Float, rt_read, err, err_size) != 0) return -1;
+    if (ensure_tex_generic(p, &p->temporal_motion_tex, &p->t_motion_w, &p->t_motion_h, in_w, in_h,
+                           MTLPixelFormatRGBA16Float, rt_read, err, err_size) != 0) return -1;
+    if (ensure_tex_generic(p, &p->temporal_reactive_tex, &p->t_reactive_w, &p->t_reactive_h, in_w, in_h,
+                           MTLPixelFormatR8Unorm, rt_read, err, err_size) != 0) return -1;
+
+    memset(&state, 0, sizeof(state));
+    if (p->temporal_have_frame) {
+        state.current = p->temporal_frame.current;
+        state.previous = p->temporal_frame.previous;
+        state.jitter_x = p->temporal_frame.jitter_x;
+        state.jitter_y = p->temporal_frame.jitter_y;
+    }
+    pc_temporal_fill_uniforms(&u, p->temporal_have_frame ? &state : NULL, reset, area->x, area->y, area->w, area->h,
+                              in_w, in_h, reactive_mask);
+    pass = [MTLRenderPassDescriptor renderPassDescriptor];
+    pass.colorAttachments[0].texture = p->temporal_color_tex;
+    pass.colorAttachments[0].loadAction = MTLLoadActionDontCare;
+    pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+    pass.colorAttachments[1].texture = p->temporal_motion_tex;
+    pass.colorAttachments[1].loadAction = MTLLoadActionDontCare;
+    pass.colorAttachments[1].storeAction = MTLStoreActionStore;
+    pass.colorAttachments[2].texture = p->temporal_reactive_tex;
+    pass.colorAttachments[2].loadAction = MTLLoadActionDontCare;
+    pass.colorAttachments[2].storeAction = MTLStoreActionStore;
+    pass.depthAttachment.texture = p->temporal_depth_tex;
+    pass.depthAttachment.loadAction = MTLLoadActionClear;
+    pass.depthAttachment.clearDepth = 1.0;
+    pass.depthAttachment.storeAction = MTLStoreActionStore;
+    enc = [cmd renderCommandEncoderWithDescriptor:pass];
+    if (enc == nil) {
+        set_err(err, err_size, "cannot encode the Metal temporal input pass");
+        return -1;
+    }
+    [enc setRenderPipelineState:p->temporal_input_pipeline];
+    [enc setFragmentBytes:&u length:sizeof(u) atIndex:0];
+    [enc setFragmentTexture:color_src atIndex:0];
+    [enc setFragmentTexture:(id<MTLTexture>)depth_texture atIndex:1];
+    [enc setFragmentTexture:(id<MTLTexture>)aux_texture atIndex:2];
+    [enc setFragmentSamplerState:((p->config.filter == PC_PRESENTER_FILTER_LINEAR || src_w != in_w || src_h != in_h) ?
+                                  p->clamp_linear_sampler : p->clamp_sampler) atIndex:0];
+    [enc setFragmentSamplerState:p->clamp_sampler atIndex:1];
+    [enc drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+    [enc endEncoding];
+    return 0;
+}
+
+static int encode_mfx_temporal(PcMetalPresenter *p, id<MTLCommandBuffer> cmd, const PcDisplayArea *area,
+                               void *depth_texture, void *aux_texture, id<MTLTexture> color_src, u32 src_w, u32 src_h,
+                               PcPresenterRect r, id<MTLTexture> *out_tex, char *err, size_t err_size) {
+    u32 in_w = 0, in_h = 0;
+    int reset;
+
+    if (r.w <= 0 || r.h <= 0) {
+        set_err(err, err_size, "an empty MetalFX temporal picture");
+        return -1;
+    }
+    pc_upscaler_quality_internal_size((u32)r.w, (u32)r.h, p->config.upscaler_quality, &in_w, &in_h);
+    if (in_w == 0 || in_h == 0) {
+        set_err(err, err_size, "an empty MetalFX temporal input size");
+        return -1;
+    }
+    if (ensure_mfx_temporal_scaler(p, in_w, in_h, (u32)r.w, (u32)r.h, err, err_size) != 0) return -1;
+    reset = p->temporal_pending_reset || !p->temporal_have_frame ||
+            (p->temporal_have_frame && p->temporal_frame.reset);
+    if (encode_temporal_inputs(p, cmd, area, depth_texture, aux_texture, color_src, src_w, src_h, in_w, in_h, reset,
+                               p->temporal_reactive_mask, err, err_size) != 0) {
+        return -1;
+    }
+    if (@available(macOS 13.0, *)) {
+        id<MTLFXTemporalScaler> scaler = (id<MTLFXTemporalScaler>)p->mfx_temporal_scaler;
+        scaler.colorTexture = p->temporal_color_tex;
+        scaler.depthTexture = p->temporal_depth_tex;
+        scaler.motionTexture = p->temporal_motion_tex;
+        if (@available(macOS 14.4, *)) {
+            if (p->temporal_reactive_mask) scaler.reactiveMaskTexture = p->temporal_reactive_tex;
+        }
+        scaler.inputContentWidth = in_w;
+        scaler.inputContentHeight = in_h;
+        scaler.outputTexture = p->mfx_temporal_tex;
+        scaler.jitterOffsetX = (float)(p->temporal_have_frame ? p->temporal_frame.jitter_x : 0.0);
+        scaler.jitterOffsetY = (float)(p->temporal_have_frame ? p->temporal_frame.jitter_y : 0.0);
+        scaler.motionVectorScaleX = 1.0f;
+        scaler.motionVectorScaleY = 1.0f;
+        scaler.preExposure = 1.0f;
+        scaler.depthReversed = NO;
+        scaler.reset = reset ? YES : NO;
+        [scaler encodeToCommandBuffer:cmd];
+        *out_tex = p->mfx_temporal_tex;
+        p->temporal_pending_reset = 0;
+        p->temporal_frame.reset = 0;
         return 0;
     }
     set_err(err, err_size, "MetalFX needs macOS 13 or later");
@@ -1087,7 +1522,9 @@ int pc_metal_presenter_render(PcMetalPresenter *p, const u8 *rgb, u32 w, u32 h, 
 
         if (p->config.upscaler == PC_UPSCALER_FSR1 && r.w > 0 && r.h > 0) {
             if (encode_fsr1(p, cmd, p->texture, p->tex_w, p->tex_h, r, &present_tex, err, err_size) != 0) return -1;
-        } else if (p->config.upscaler == PC_UPSCALER_METALFX_SPATIAL && r.w > 0 && r.h > 0) {
+        } else if ((p->config.upscaler == PC_UPSCALER_METALFX_SPATIAL ||
+                    p->config.upscaler == PC_UPSCALER_METALFX_TEMPORAL) && r.w > 0 && r.h > 0) {
+            /* MetalFX Temporal needs the R1 GPU renderer; on the software picture path fall back to spatial. */
             if (encode_mfx(p, cmd, p->texture, p->tex_w, p->tex_h, r, &present_tex, err, err_size) != 0) return -1;
         }
         {
@@ -1116,8 +1553,16 @@ int pc_metal_presenter_render(PcMetalPresenter *p, const u8 *rgb, u32 w, u32 h, 
     }
 }
 
-int pc_metal_presenter_render_gpu(PcMetalPresenter *p, void *color_texture, void *raw_texture, const PcDisplayArea *area,
-                                  char *err, size_t err_size) {
+static int mfx_spatial_supported(PcMetalPresenter *p) {
+    if (@available(macOS 13.0, *)) {
+        return [MTLFXSpatialScalerDescriptor supportsDevice:p->device] ? 1 : 0;
+    }
+    return 0;
+}
+
+int pc_metal_presenter_render_gpu_ex(PcMetalPresenter *p, void *color_texture, void *raw_texture, void *depth_texture,
+                                     void *aux_texture, const PcDisplayArea *area, uint64_t frame_serial,
+                                     char *err, size_t err_size) {
     if (p == NULL) {
         set_err(err, err_size, "no Metal presenter");
         return -1;
@@ -1127,7 +1572,23 @@ int pc_metal_presenter_render_gpu(PcMetalPresenter *p, void *color_texture, void
         return -1;
     }
     @autoreleasepool {
+        PcUpscaler upscaler = p->config.upscaler;
+        PcPresenterRect r;
+        id<MTLTexture> present_tex = nil;
+        u32 draw_w, draw_h;
+        int temporal_ready = upscaler == PC_UPSCALER_METALFX_TEMPORAL;
+
         sync_drawable_size(p);
+        if (temporal_ready && (depth_texture == NULL || aux_texture == NULL || p->temporal_input_pipeline == nil)) {
+            if (!p->temporal_fallback_logged) {
+                fprintf(stderr, "pc_game: upscaler=metalfx-temporal needs the R1 GPU renderer with R2 depth/motion; "
+                                "falling back to %s\n",
+                        mfx_spatial_supported(p) ? "MetalFX Spatial" : "plain presentation");
+                p->temporal_fallback_logged = 1;
+            }
+            upscaler = mfx_spatial_supported(p) ? PC_UPSCALER_METALFX_SPATIAL : PC_UPSCALER_OFF;
+            temporal_ready = 0;
+        }
         if (p->pending != nil) {
             if (p->pending_drawable != nil) {
                 [p->pending_drawable release];
@@ -1143,9 +1604,10 @@ int pc_metal_presenter_render_gpu(PcMetalPresenter *p, void *color_texture, void
             set_err(err, err_size, "cannot create a Metal command buffer");
             return -1;
         }
-        PcPresenterRect r = pc_presenter_fit_rect(area->w, area->h, (u32)drawable.texture.width,
-                                                  (u32)drawable.texture.height, p->config.fit);
-        float dw = (float)drawable.texture.width, dh = (float)drawable.texture.height;
+        draw_w = (u32)drawable.texture.width;
+        draw_h = (u32)drawable.texture.height;
+        r = pc_presenter_fit_rect(area->w, area->h, draw_w, draw_h, p->config.fit);
+        float dw = (float)draw_w, dh = (float)draw_h;
         PcMetalRect u;
         PcMetalGpuDisplayParams info;
         u.x0 = -1.0f + 2.0f * (float)r.x / dw;
@@ -1163,41 +1625,80 @@ int pc_metal_presenter_render_gpu(PcMetalPresenter *p, void *color_texture, void
         info.blank = area->blank ? 1u : 0u;
         info.depth24 = area->depth24 ? 1u : 0u;
 
-        if ((p->config.upscaler == PC_UPSCALER_FSR1 || p->config.upscaler == PC_UPSCALER_METALFX_SPATIAL) &&
+        if (temporal_ready && r.w > 0 && r.h > 0) {
+            int force_reset = p->temporal_pending_reset || !p->temporal_have_frame ||
+                              (p->temporal_have_frame && p->temporal_frame.reset);
+            int reused = 0;
+
+            if (frame_serial != 0 && frame_serial == p->temporal_last_serial && p->mfx_temporal_tex != nil &&
+                p->temporal_last_draw_w == draw_w && p->temporal_last_draw_h == draw_h &&
+                p->temporal_last_out_w == (u32)r.w && p->temporal_last_out_h == (u32)r.h && !force_reset) {
+                present_tex = p->mfx_temporal_tex;
+                reused = 1;
+            } else {
+                u32 scale = (u32)((id<MTLTexture>)color_texture).width / 1024u;
+                u32 src_w = 0, src_h = 0;
+                char terr[256] = "";
+                id<MTLTexture> tout = nil;
+
+                if (scale < 1) scale = 1;
+                if (encode_gpu_source(p, cmd, color_texture, raw_texture, area, scale, &src_w, &src_h, err,
+                                      err_size) != 0) {
+                    return -1;
+                }
+                if (encode_mfx_temporal(p, cmd, area, depth_texture, aux_texture, p->gpu_src_tex, src_w, src_h, r,
+                                        &tout, terr, sizeof(terr)) == 0) {
+                    present_tex = tout;
+                    p->temporal_last_serial = frame_serial;
+                    p->temporal_last_draw_w = draw_w;
+                    p->temporal_last_draw_h = draw_h;
+                    p->temporal_last_out_w = (u32)r.w;
+                    p->temporal_last_out_h = (u32)r.h;
+                } else {
+                    fprintf(stderr, "pc_game: MetalFX Temporal unavailable: %s; falling back\n",
+                            terr[0] ? terr : "encode failed");
+                    p->temporal_fallback_logged = 1;
+                    upscaler = mfx_spatial_supported(p) ? PC_UPSCALER_METALFX_SPATIAL : PC_UPSCALER_OFF;
+                    temporal_ready = 0;
+                }
+            }
+            (void)reused;
+        }
+        if (present_tex == nil && (upscaler == PC_UPSCALER_FSR1 || upscaler == PC_UPSCALER_METALFX_SPATIAL) &&
             r.w > 0 && r.h > 0) {
             u32 scale = (u32)((id<MTLTexture>)color_texture).width / 1024u;
             u32 src_w = 0, src_h = 0;
-            id<MTLTexture> present_tex = nil;
 
             if (scale < 1) scale = 1;
             if (encode_gpu_source(p, cmd, color_texture, raw_texture, area, scale, &src_w, &src_h, err, err_size) != 0) {
                 return -1;
             }
-            if (p->config.upscaler == PC_UPSCALER_FSR1) {
+            if (upscaler == PC_UPSCALER_FSR1) {
                 if (encode_fsr1(p, cmd, p->gpu_src_tex, src_w, src_h, r, &present_tex, err, err_size) != 0) return -1;
             } else {
                 if (encode_mfx(p, cmd, p->gpu_src_tex, src_w, src_h, r, &present_tex, err, err_size) != 0) return -1;
             }
-            {
-                MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
-                id<MTLRenderCommandEncoder> encoder;
+            p->temporal_last_serial = 0;
+        }
+        if (present_tex != nil) {
+            MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
+            id<MTLRenderCommandEncoder> encoder;
 
-                pass.colorAttachments[0].texture = drawable.texture;
-                pass.colorAttachments[0].loadAction = MTLLoadActionClear;
-                pass.colorAttachments[0].storeAction = MTLStoreActionStore;
-                pass.colorAttachments[0].clearColor = MTLClearColorMake(0.0, 0.0, 0.0, 1.0);
-                encoder = [cmd renderCommandEncoderWithDescriptor:pass];
-                if (encoder == nil) {
-                    set_err(err, err_size, "cannot encode the Metal GPU upscaled present pass");
-                    return -1;
-                }
-                [encoder setRenderPipelineState:p->pipeline];
-                [encoder setFragmentBytes:&u length:sizeof(u) atIndex:1];
-                [encoder setFragmentTexture:present_tex atIndex:0];
-                [encoder setFragmentSamplerState:p->sampler atIndex:0];
-                [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
-                [encoder endEncoding];
+            pass.colorAttachments[0].texture = drawable.texture;
+            pass.colorAttachments[0].loadAction = MTLLoadActionClear;
+            pass.colorAttachments[0].storeAction = MTLStoreActionStore;
+            pass.colorAttachments[0].clearColor = MTLClearColorMake(0.0, 0.0, 0.0, 1.0);
+            encoder = [cmd renderCommandEncoderWithDescriptor:pass];
+            if (encoder == nil) {
+                set_err(err, err_size, "cannot encode the Metal GPU upscaled present pass");
+                return -1;
             }
+            [encoder setRenderPipelineState:p->pipeline];
+            [encoder setFragmentBytes:&u length:sizeof(u) atIndex:1];
+            [encoder setFragmentTexture:present_tex atIndex:0];
+            [encoder setFragmentSamplerState:p->sampler atIndex:0];
+            [encoder drawPrimitives:MTLPrimitiveTypeTriangle vertexStart:0 vertexCount:3];
+            [encoder endEncoding];
         } else {
             MTLRenderPassDescriptor *pass = [MTLRenderPassDescriptor renderPassDescriptor];
             pass.colorAttachments[0].texture = drawable.texture;
@@ -1224,6 +1725,100 @@ int pc_metal_presenter_render_gpu(PcMetalPresenter *p, void *color_texture, void
         [drawable retain];
         return 0;
     }
+}
+
+int pc_metal_presenter_render_gpu(PcMetalPresenter *p, void *color_texture, void *raw_texture, const PcDisplayArea *area,
+                                  char *err, size_t err_size) {
+    return pc_metal_presenter_render_gpu_ex(p, color_texture, raw_texture, NULL, NULL, area, 0, err, err_size);
+}
+
+void pc_metal_presenter_set_temporal_frame(PcMetalPresenter *p, const PcTemporalFrame *frame) {
+    if (p == NULL) return;
+    if (frame == NULL) {
+        p->temporal_have_frame = 0;
+        return;
+    }
+    p->temporal_frame = *frame;
+    p->temporal_have_frame = 1;
+}
+
+int pc_metal_presenter_set_upscaler(PcMetalPresenter *p, PcUpscaler upscaler, char *err, size_t err_size) {
+    if (p == NULL) {
+        set_err(err, err_size, "no Metal presenter");
+        return -1;
+    }
+    if (upscaler != PC_UPSCALER_OFF && upscaler != PC_UPSCALER_FSR1 && upscaler != PC_UPSCALER_METALFX_SPATIAL &&
+        upscaler != PC_UPSCALER_METALFX_TEMPORAL) {
+        set_err(err, err_size, "unknown Metal upscaler option %d", (int)upscaler);
+        return -1;
+    }
+    if (upscaler == PC_UPSCALER_METALFX_TEMPORAL && p->temporal_input_pipeline == nil) {
+        id<MTLLibrary> library = make_upscaler_library(p, err, err_size);
+        if (library == nil) return -1;
+        p->temporal_input_pipeline = make_temporal_pipeline(p, library, err, err_size);
+        [library release];
+        if (p->temporal_input_pipeline == nil) return -1;
+        if (p->clamp_sampler == nil || p->clamp_linear_sampler == nil) {
+            MTLSamplerDescriptor *sd = [[MTLSamplerDescriptor alloc] init];
+            sd.minFilter = MTLSamplerMinMagFilterNearest;
+            sd.magFilter = MTLSamplerMinMagFilterNearest;
+            sd.mipFilter = MTLSamplerMipFilterNotMipmapped;
+            sd.sAddressMode = MTLSamplerAddressModeClampToEdge;
+            sd.tAddressMode = MTLSamplerAddressModeClampToEdge;
+            if (p->clamp_sampler == nil) p->clamp_sampler = [p->device newSamplerStateWithDescriptor:sd];
+            sd.minFilter = MTLSamplerMinMagFilterLinear;
+            sd.magFilter = MTLSamplerMinMagFilterLinear;
+            if (p->clamp_linear_sampler == nil) p->clamp_linear_sampler = [p->device newSamplerStateWithDescriptor:sd];
+            [sd release];
+            if (p->clamp_sampler == nil || p->clamp_linear_sampler == nil) {
+                set_err(err, err_size, "cannot create the Metal clamp sampler state");
+                return -1;
+            }
+        }
+    }
+    if (p->config.upscaler != upscaler) p->temporal_pending_reset = 1;
+    p->config.upscaler = upscaler;
+    p->temporal_last_serial = 0;
+    p->temporal_fallback_logged = 0;
+    return 0;
+}
+
+int pc_metal_presenter_temporal_layout(const PcMetalPresenter *p, const PcDisplayArea *area, u32 *in_w, u32 *in_h,
+                                       u32 *out_w, u32 *out_h) {
+    PcPresenterRect r;
+    u32 dw, dh, iw = 0, ih = 0;
+
+    if (in_w != NULL) *in_w = 0;
+    if (in_h != NULL) *in_h = 0;
+    if (out_w != NULL) *out_w = 0;
+    if (out_h != NULL) *out_h = 0;
+    if (p == NULL || area == NULL || area->w == 0 || area->h == 0) return -1;
+    dw = p->drawable_w ? p->drawable_w : 640u;
+    dh = p->drawable_h ? p->drawable_h : 480u;
+    r = pc_presenter_fit_rect(area->w, area->h, dw, dh, p->config.fit);
+    if (r.w <= 0 || r.h <= 0) return -1;
+    pc_upscaler_quality_internal_size((u32)r.w, (u32)r.h, p->config.upscaler_quality, &iw, &ih);
+    if (in_w != NULL) *in_w = iw;
+    if (in_h != NULL) *in_h = ih;
+    if (out_w != NULL) *out_w = (u32)r.w;
+    if (out_h != NULL) *out_h = (u32)r.h;
+    return 0;
+}
+
+void pc_metal_presenter_temporal_jitter_ps1(const PcMetalPresenter *p, const PcDisplayArea *area, double jx,
+                                            double jy, double *ps1_x, double *ps1_y) {
+    u32 in_w = 0, in_h = 0;
+
+    if (ps1_x != NULL) *ps1_x = 0.0;
+    if (ps1_y != NULL) *ps1_y = 0.0;
+    if (p == NULL || area == NULL || area->w == 0 || area->h == 0) return;
+    if (pc_metal_presenter_temporal_layout(p, area, &in_w, &in_h, NULL, NULL) != 0 || in_w == 0 || in_h == 0) return;
+    if (ps1_x != NULL) *ps1_x = jx * (double)area->w / (double)in_w;
+    if (ps1_y != NULL) *ps1_y = jy * (double)area->h / (double)in_h;
+}
+
+int pc_metal_presenter_temporal_reactive_mask(const PcMetalPresenter *p) {
+    return p != NULL ? p->temporal_reactive_mask : 0;
 }
 
 int pc_metal_presenter_present(PcMetalPresenter *p, char *err, size_t err_size) {
@@ -1278,6 +1873,17 @@ void pc_metal_presenter_close(PcMetalPresenter *p) {
         }
         if (p->mfx_scaler != nil) [(id)p->mfx_scaler release];
         if (p->mfx_tex != nil) [p->mfx_tex release];
+        /* MetalFX Temporal's MPSGraph-backed V4 scaler aborts in its destructor when deallocated from an atexit
+         * handler (Apple ANEHelper mutex); leave the process-lifetime scaler to process teardown. Resizes and
+         * option changes still release it normally in release_mfx_temporal_scaler. */
+        if (p->mfx_temporal_scaler != nil) p->mfx_temporal_scaler = nil;
+        if (p->mfx_temporal_tex != nil) [p->mfx_temporal_tex release];
+        if (p->temporal_color_tex != nil) [p->temporal_color_tex release];
+        if (p->temporal_depth_tex != nil) [p->temporal_depth_tex release];
+        if (p->temporal_motion_tex != nil) [p->temporal_motion_tex release];
+        if (p->temporal_reactive_tex != nil) [p->temporal_reactive_tex release];
+        if (p->temporal_input_pipeline != nil) [p->temporal_input_pipeline release];
+        if (p->clamp_linear_sampler != nil) [p->clamp_linear_sampler release];
         if (p->easu_tex != nil) [p->easu_tex release];
         if (p->rcas_tex != nil) [p->rcas_tex release];
         if (p->gpu_src_tex != nil) [p->gpu_src_tex release];

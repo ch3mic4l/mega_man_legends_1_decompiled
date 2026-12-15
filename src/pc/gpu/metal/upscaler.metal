@@ -244,3 +244,94 @@ fragment float4 pc_fsr_rcas_fragment(UpscalerVertex in [[stage_in]],
     float3 pix = (lobe_scalar * (b + d + h + f) + e) * rcp_l;
     return float4(pix, 1.0f);
 }
+
+/* P6 temporal inputs (docs/design-2.0/renderer-macos.md): builds the MetalFX Temporal scaler's color, depth,
+ * motion-vector and reactive-mask textures for one game pass. The motion vector is per-pixel camera reprojection
+ * from the R2 depth and the current/previous GTE camera matrices, overridden by the R1 aux texture where a model
+ * vertex carried a moving-object key (previous screen pixel minus current, in PS1 screen pixels). The layout of
+ * TemporalInParams matches PcTemporalUniforms (src/pc/gpu/temporal.h). */
+struct TemporalInParams {
+    float cur_rot[9];
+    float cur_tr[3];
+    float cur_proj[3];
+    float prev_rot[9];
+    float prev_tr[3];
+    float prev_proj[3];
+    float area_x, area_y, area_w, area_h;
+    float vram_w, vram_h;
+    float in_w, in_h;
+    float jitter_x, jitter_y;
+    uint reset;
+    uint flags;
+    float pad0, pad1;
+};
+
+struct TemporalInOut {
+    float4 color [[color(0)]];
+    float4 motion [[color(1)]];
+    float4 reactive [[color(2)]];
+    float depth [[depth(any)]];
+};
+
+fragment TemporalInOut pc_temporal_input_fragment(UpscalerVertex in [[stage_in]],
+                                                  constant TemporalInParams &p [[buffer(0)]],
+                                                  texture2d<float> color_src [[texture(0)]],
+                                                  depth2d<float> depth_src [[texture(1)]],
+                                                  texture2d<float> aux_src [[texture(2)]],
+                                                  sampler color_sampler [[sampler(0)]],
+                                                  sampler point_sampler [[sampler(1)]]) {
+    TemporalInOut out;
+    float2 inv = float2(1.0) / max(float2(p.in_w, p.in_h), float2(1.0));
+    float2 uv = in.position.xy * inv;
+    float3 c = color_src.sample(color_sampler, uv).rgb;
+    float2 vram_uv = (float2(p.area_x, p.area_y) + uv * float2(p.area_w, p.area_h)) /
+                     max(float2(p.vram_w, p.vram_h), float2(1.0));
+    float depth01 = clamp(depth_src.sample(point_sampler, vram_uv), 0.0, 1.0);
+    float4 aux = aux_src.sample(point_sampler, vram_uv);
+    float reactive = clamp(aux.r, 0.0, 1.0);
+    float2 motion_px = float2(0.0);
+    float sx = p.area_x + uv.x * p.area_w;
+    float sy = p.area_y + uv.y * p.area_h;
+    /* The R1 geometry was jittered by p.jitter_x/y input pixels; motion vectors are in the unjittered reference
+     * frame and the scaler receives jitterOffsetX/Y separately. */
+    float cxs = sx - p.jitter_x * p.area_w / max(p.in_w, 1.0);
+    float cys = sy - p.jitter_y * p.area_h / max(p.in_h, 1.0);
+
+    if (aux.a > 0.5 && (p.flags & 2u) != 0u) {
+        motion_px.x = aux.g * p.in_w / max(p.area_w, 1.0);
+        motion_px.y = aux.b * p.in_h / max(p.area_h, 1.0);
+    } else if (depth01 > 0.0 && depth01 < 0.9995 && p.cur_proj[0] > 0.0 && p.prev_proj[0] > 0.0) {
+        float z = depth01 * 65535.0;
+        float cx = (cxs - p.cur_proj[1]) / p.cur_proj[0] * z;
+        float cy = (cys - p.cur_proj[2]) / p.cur_proj[0] * z;
+        float dx = cx - p.cur_tr[0];
+        float dy = cy - p.cur_tr[1];
+        float dz = z - p.cur_tr[2];
+        float wx = p.cur_rot[0] * dx + p.cur_rot[3] * dy + p.cur_rot[6] * dz;
+        float wy = p.cur_rot[1] * dx + p.cur_rot[4] * dy + p.cur_rot[7] * dz;
+        float wz = p.cur_rot[2] * dx + p.cur_rot[5] * dy + p.cur_rot[8] * dz;
+        float px = p.prev_rot[0] * wx + p.prev_rot[1] * wy + p.prev_rot[2] * wz + p.prev_tr[0];
+        float py = p.prev_rot[3] * wx + p.prev_rot[4] * wy + p.prev_rot[5] * wz + p.prev_tr[1];
+        float pz = p.prev_rot[6] * wx + p.prev_rot[7] * wy + p.prev_rot[8] * wz + p.prev_tr[2];
+        if (pz > 0.5) {
+            float psx = p.prev_proj[1] + p.prev_proj[0] * px / pz;
+            float psy = p.prev_proj[2] + p.prev_proj[0] * py / pz;
+            if (psx < p.area_x - p.area_w || psx > p.area_x + 2.0 * p.area_w ||
+                psy < p.area_y - p.area_h || psy > p.area_y + 2.0 * p.area_h) {
+                reactive = 1.0;
+            } else {
+                motion_px.x = (psx - cxs) * p.in_w / max(p.area_w, 1.0);
+                motion_px.y = (psy - cys) * p.in_h / max(p.area_h, 1.0);
+            }
+        } else {
+            reactive = 1.0;
+        }
+    } else {
+        reactive = 1.0;
+    }
+    out.color = float4(c, 1.0);
+    out.motion = float4(motion_px, 0.0, 0.0);
+    out.reactive = float4(reactive, 0.0, 0.0, 0.0);
+    out.depth = depth01;
+    return out;
+}

@@ -133,4 +133,10 @@ void pc_hook_flicker_model_quad(const void *prim, unsigned flags, unsigned col0,
 void pc_hook_flicker_billboard_reject(const void *rec, unsigned flags, int mx, int my, int mz, int size,
                                       unsigned near_limit);
 
+/* P6 moving-object motion keys (src/pc/gpu/temporal.c): the model draw hooks tag the current object record and
+ * each projected vertex's screen-word address with (object record, model vertex source address). Read-only to
+ * game memory; attaches metadata to the R2 vertex table outside ps1ram. */
+void pc_hook_temporal_object(const void *object_record);
+void pc_hook_temporal_vertex_key(void *addr, const void *vertex_source);
+
 #endif /* PC_HOOKS_H */

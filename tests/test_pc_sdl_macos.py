@@ -958,7 +958,7 @@ int main(void) {
 '''
 
 SDL_SOURCES = ["src/pc/sdl/video.c", "src/pc/sdl/pad_sdl.c", "src/pc/sdl/app_identity.c",
-               "src/pc/gpu/presenter.c", "src/pc/gpu/metal/metal_presenter.mm"]
+               "src/pc/gpu/presenter.c", "src/pc/gpu/temporal.c", "src/pc/gpu/metal/metal_presenter.mm"]
 
 
 def test_darwin_video_object_has_no_x11_fork_probe_or_egl_hint(tmp_path):
@@ -1035,7 +1035,8 @@ PcPadSource pc_pad_set_source(PcPadSource source) { (void)source; return NULL; }
                "-DSDL_RenderPresent=__wrap_SDL_RenderPresent"]
     sources = [str(ROOT / "tests/pc_pacing.c"), str(ROOT / "src/pc/sdl/video.c"), str(ROOT / "src/pc/sdl/pad_sdl.c"),
                str(ROOT / "src/pc/sdl/app_identity.c"), str(ROOT / "src/pc/gpu/presenter.c"),
-               str(ROOT / "src/pc/gpu/metal/metal_presenter.mm"), str(forwarder), str(stub)]
+               str(ROOT / "src/pc/gpu/temporal.c"), str(ROOT / "src/pc/gpu/metal/metal_presenter.mm"),
+               str(forwarder), str(stub)]
     base_flags = [f for f in DARWIN_FLAGS if not f.startswith("-std=")]
     objects = []
     for i, path in enumerate(sources):

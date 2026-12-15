@@ -137,7 +137,7 @@ pixels. No CPU-GPU readback happens during play.
 Startup logs the selected device and MetalFX capability probe:
 
 ```
-pc_game: video=cocoa presenter=metal device=Apple M1 Max family=metal4 metal_fx_spatial=1 metal_fx_temporal=1
+pc_game: video=cocoa presenter=metal device=Apple M1 Max family=metal4 metal_fx_spatial=1 metal_fx_temporal=1 metal_fx_temporal_reactive=1
 ```
 
 If Metal or the window/pipeline cannot start, `pc_game` prints a warning and falls back to the
@@ -157,7 +157,7 @@ default so the existing SDL/software path and Metal output are unchanged when it
 build/pc/pc_game --play --cue /path/to/MML.cue --presenter metal --upscaler fsr1
 build/pc/pc_game --play --cue /path/to/MML.cue --upscaler metalfx-spatial \
   --upscale-quality performance
-# or in config.ini under [display]: upscaler=off|fsr1|metalfx-spatial,
+# or in config.ini under [display]: upscaler=off|fsr1|metalfx-spatial|metalfx-temporal,
 # upscale_quality=native|quality|balanced|performance|ultra-performance
 ```
 
@@ -186,8 +186,9 @@ Performance 3.0x. With the current software picture and the R1 GPU renderer the 
 is the display area at the chosen R1 scale N (320x240 or the game's display area at N x N), so
 the quality choice is accepted/logged while the capability query reports it fixed; wiring the
 quality choice to a render-resolution policy is a follow-up. `pc_metal_query_upscaler_caps`
-and `pc_upscaler_caps_init` expose every entry (including greyed FSR 2.3/3.1, MetalFX Temporal
-and DLSS reasons) for that menu.
+and `pc_upscaler_caps_init` expose every entry (including greyed FSR 2.3/3.1 and DLSS reasons, and
+MetalFX Temporal with its OS/device/reactive-mask capability) for that menu. MetalFX Temporal is
+described in the P6 section below.
 
 ## Provisional scaled GPU renderer: R1 (issue #20)
 
@@ -280,6 +281,68 @@ f2=...` when active.
   command list. `tests/test_pc_flicker.py` covers option defaults, rejection/classification and CPU
   clipping; `tests/test_pc_gpu_metal.py` adds offscreen F2 painter/depth/semi/2D and F1 clipped
   geometry checks; `tests/test_pc_gte_vertices.py` checks R2 homogeneous vertices and CPU projection.
+
+### P6 MetalFX Temporal with motion vectors, jitter, and reactive mask (issue #23)
+
+MetalFX Temporal is opt-in and off by default alongside FSR 1 and MetalFX Spatial; it requires the
+R1 Metal GPU renderer with R2 precise vertices/depth (the software picture path, the software GPU
+and the 1.0 options-off path are unchanged):
+
+```sh
+build/pc/pc_game --play --cue /path/to/MML.cue --window --gpu-renderer metal --gpu-scale 4 \
+  --upscaler metalfx-temporal --upscale-quality quality
+# or in config.ini under [display]:
+#   gpu_renderer=metal, upscaler=metalfx-temporal, upscale_quality=quality
+```
+
+`upscaler=metalfx-temporal` is accepted by `--upscaler` and `[display]` alongside `off`, `fsr1`
+and `metalfx-spatial`. It is macOS 13+ (`MTLFXTemporalScaler`, weak-linked and created only after
+`@available(macOS 13.0, *)` plus `supportsDevice:`); on macOS 11/12 or a device without MetalFX the
+capability entry is greyed with its reason, the option is disabled with a logged reason, and the
+presenter stays on the safe path. The reactive mask is enabled only on macOS 14.4+ when the scaler
+accepts it (`MTLFXTemporalScalerDescriptor.reactiveMaskTextureEnabled`, R8Unorm); on older systems
+the scaler runs without the mask and the 2D/HUD pixels are kept on a zero-motion fallback. If the
+R1 GPU renderer/R2 are not active (for example `gpu_renderer=soft`), startup logs that MetalFX
+Temporal needs the Metal R1 renderer with R2 and disables upscaling; an encode failure falls back to
+MetalFX Spatial (or plain presentation) with a logged message.
+
+`upscale_quality` selects the temporal internal render resolution against the output fit rectangle
+with the shared quality scales (Native/AA 1.0x, Quality 1.5x, Balanced 1.7x, Performance 2.0x,
+Ultra Performance 3.0x: `pc_upscaler_quality_internal_size`), and startup/the first presented frame
+log the internal and output sizes. The shared R2/R1 temporal inputs are:
+
+- **Motion vectors:** a Metal input pass derives per-pixel camera motion by inverting each pixel's
+  R2 depth with the current GTE camera matrix and projecting it with the previous pass's camera
+  (the game's scratchpad camera matrix at 0x08 plus H/OFX/OFY), matching
+  `pc_temporal_camera_motion`. Moving objects are keyed by `(object record, model vertex source)`
+  in a bounded PC-side table (`pc_temporal_object_motion`; model draw hooks tag the R2 screen words);
+  keyed hits override the camera vector per pixel, and history misses become reactive.
+- **Jitter:** a Halton(2,3) sub-pixel offset (`pc_temporal_jitter_offset`) is applied only in the
+  R1 Metal renderer vertex path via `pc_metal_gpu_set_jitter` (and passed as the scaler's
+  `jitterOffsetX/Y`); GTE registers, game memory and game outputs are never changed. Option-off
+  leaves jitter at zero.
+- **Reactive mask / 2D:** the R1 render pass writes an auxiliary RGBA16Float texture alongside
+  colour/depth: R2 misses, 2D rectangles/sprites/lines and moving-object history misses are reactive
+  1.0, semi-transparent primitives 0.5, opaque R2 hits 0.0. On macOS 14.4+ this feeds MetalFX's
+  reactive mask so text/HUD and missed motion do not smear; on older systems the HUD/2D auxiliary
+  state is kept out of the motion override as far as the API allows (unverified visually).
+- **History reset:** first frame, display-area change, scene/stage change, camera cut
+  (`pc_temporal_camera_discontinuity`), CD/load checkpoints, renderer resets, window resize and
+  upscaler option changes all invalidate history (`pc_temporal_state_begin_frame` /
+  `temporal_pending_reset`). F1/F2 flicker options keep working because temporal only reads the
+  same R1 colour/depth/aux textures.
+- **Pacing:** the R1 renderer exposes a frame serial per flushed game pass
+  (`pc_metal_gpu_frame_serial`); the second 60 Hz presentation of one 30 Hz game pass reuses the
+  temporal output instead of advancing the scaler twice.
+- **Diagnostics and tests:** startup logs `upscaler=metalfx-temporal temporal=1 reactive_mask=...`
+  and the first presented frame logs `internal=WxH output=WxH reactive_mask=...`.
+  `tests/test_pc_temporal.py` covers camera reprojection, jitter, resets, reactive classification
+  and object keys; `tests/test_pc_presenter.py` covers option/quality/capability entries;
+  `tests/test_pc_metal_macos.py` checks weak-linked temporal capability and an offscreen temporal
+  encode/readback (colour, depth, motion, reactive mask on 14.4+); `tests/test_pc_gpu_metal.py`
+  checks the R1 auxiliary texture (hit/2D/miss reactive values and keyed moving-object motion).
+  Ghosting/reset quality in live scenes was not visually verified on the local disc smoke; judge it
+  in windowed play and report specific cuts/text boxes if adjusting thresholds.
 
 ## Disc selection and CLI overrides
 

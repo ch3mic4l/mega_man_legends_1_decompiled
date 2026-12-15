@@ -3,6 +3,7 @@
 
 #include "../presenter.h"
 #include "../display.h"
+#include "../temporal.h"
 
 #include <stddef.h>
 
@@ -23,6 +24,7 @@ typedef struct {
     char family[64];                /* highest reported GPU family, e.g. "apple9", "metal3", "mac2" */
     int metal_fx_spatial;           /* MTLFXSpatialScalerDescriptor supportsDevice: */
     int metal_fx_temporal;          /* MTLFXTemporalScalerDescriptor supportsDevice: */
+    int metal_fx_temporal_reactive; /* MetalFX Temporal reactive mask (macOS 14.4+; weak availability check) */
     char reason[256];               /* why unavailable, or why MetalFX is off */
 } PcMetalCaps;
 
@@ -52,6 +54,24 @@ int pc_metal_presenter_render(PcMetalPresenter *p, const u8 *rgb, u32 w, u32 h, 
  * id<MTLTexture> handles from metal_gpu.h. 0, or -1 with a message. */
 int pc_metal_presenter_render_gpu(PcMetalPresenter *p, void *color_texture, void *raw_texture, const PcDisplayArea *area,
                                   char *err, size_t err_size);
+/* P6 GPU display path with the R2 depth and R1 temporal auxiliary textures for MetalFX Temporal. frame_serial is
+ * pc_metal_gpu_frame_serial(): an unchanged serial reuses the previous temporal output for the second 60 Hz
+ * presentation of one game pass. Missing depth/aux or unavailability of MetalFX Temporal falls back safely. */
+int pc_metal_presenter_render_gpu_ex(PcMetalPresenter *p, void *color_texture, void *raw_texture, void *depth_texture,
+                                     void *aux_texture, const PcDisplayArea *area, uint64_t frame_serial,
+                                     char *err, size_t err_size);
+/* P6 temporal state: the latest game-pass camera/jitter/reset snapshot, and changes of the selected upscaler
+ * (safe invalidation of history). set_upscaler returns 0, or -1 with a message. */
+void pc_metal_presenter_set_temporal_frame(PcMetalPresenter *p, const PcTemporalFrame *frame);
+int pc_metal_presenter_set_upscaler(PcMetalPresenter *p, PcUpscaler upscaler, char *err, size_t err_size);
+/* P6 quality/resize policy: compute the internal temporal render size for a display area and the current drawable,
+ * and convert a normalized input-pixel jitter offset to PS1 screen pixels for pc_metal_gpu_set_jitter. */
+int pc_metal_presenter_temporal_layout(const PcMetalPresenter *p, const PcDisplayArea *area, u32 *in_w, u32 *in_h,
+                                        u32 *out_w, u32 *out_h);
+void pc_metal_presenter_temporal_jitter_ps1(const PcMetalPresenter *p, const PcDisplayArea *area, double jx,
+                                            double jy, double *ps1_x, double *ps1_y);
+/* P6 diagnostics: whether the created temporal scaler could enable the reactive mask (macOS 14.4+). */
+int pc_metal_presenter_temporal_reactive_mask(const PcMetalPresenter *p);
 /* Commits the command buffer encoded by render and presents its drawable; waits only until scheduled. 0 or -1. */
 int pc_metal_presenter_present(PcMetalPresenter *p, char *err, size_t err_size);
 const char *pc_metal_presenter_device(const PcMetalPresenter *p);

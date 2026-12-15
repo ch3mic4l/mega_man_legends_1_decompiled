@@ -96,6 +96,10 @@ typedef struct {
      * records/copies that have only screen x/y/depth. */
     double hx, hy, hz;
     int hw_valid;
+    /* P6 moving-object key attached to the screen-word address (object record + model vertex source); NULL/NULL
+     * when the vertex was not tagged by a model draw hook. The renderer uses it for per-vertex motion history. */
+    const void *motion_object;
+    const void *motion_source;
 } PcGteVertexPos;
 
 /* Table capacity (entries; fixed, outside ps1ram). */
@@ -169,5 +173,8 @@ int pc_gte_vertex_copy(void *dst, const void *src);
 int pc_gte_vertex_derive2(void *dst, const void *a, double ca, const void *b, double cb, const void *depth_src);
 /* Manual insert at a known screen-word address: x/y in PS1 screen pixels, sz per-vertex SZ3 (0..65535). */
 int pc_gte_vertex_record(void *addr, double x, double y, uint32_t sz);
+/* P6: attach a moving-object key (object record and model vertex source address) to a live screen-word record;
+ * copy/derive propagate it. Returns 1 when a live entry was tagged, 0 on a miss or NULL. */
+int pc_gte_vertex_set_motion_key(void *addr, const void *object_record, const void *vertex_source);
 
 #endif /* PC_GTE_STATE_H */

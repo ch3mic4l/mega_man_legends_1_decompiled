@@ -80,7 +80,7 @@ static const char *const filters[] = {"nearest", "linear"};
 static const char *const fits[] = {"4:3", "integer", "stretch"};
 static const char *const presenters[] = {"auto", "sdl", "metal"};
 static const char *const gpu_renderers[] = {"soft", "metal", "auto"};
-static const char *const upscalers[] = {"off", "fsr1", "metalfx-spatial"};
+static const char *const upscalers[] = {"off", "fsr1", "metalfx-spatial", "metalfx-temporal"};
 static const char *const upscale_qualities[] = {"native", "quality", "balanced", "performance", "ultra-performance"};
 static const char *const flicker_modes[] = {"off", "on", "f1", "f2"};
 

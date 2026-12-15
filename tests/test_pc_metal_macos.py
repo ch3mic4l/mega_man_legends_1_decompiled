@@ -112,7 +112,7 @@ def test_metal_upscaler_shader_precompiles_or_falls_back(tmp_path):
         pytest.skip("Metal command-line toolchain unavailable; runtime shader source fallback is used")
     assert out.read_bytes()[:4] == b"MTLB"
     source = UPSCALER_SHADER.read_text()
-    for name in ("pc_upscaler_vertex", "pc_fsr_easu_fragment", "pc_fsr_rcas_fragment"):
+    for name in ("pc_upscaler_vertex", "pc_fsr_easu_fragment", "pc_fsr_rcas_fragment", "pc_temporal_input_fragment"):
         assert name in source
         assert name in PRESENTER_MM.read_text()
     assert "Advanced Micro Devices" in source and "Permission is hereby granted" in source
@@ -161,17 +161,20 @@ def test_metal_capabilities_and_metalfx_probe(tmp_path):
 int main(void) {
     PcMetalCaps c;
     PcUpscalerCaps u;
-    PcUpscalerMenuEntry *fsr, *spatial;
+    PcUpscalerMenuEntry *fsr, *spatial, *temporal;
     pc_metal_query_caps(&c);
-    printf("pc-metal-caps: available=%d device=%s family=%s spatial=%d temporal=%d reason=%s\n",
-           c.available, c.device_name, c.family, c.metal_fx_spatial, c.metal_fx_temporal, c.reason);
+    printf("pc-metal-caps: available=%d device=%s family=%s spatial=%d temporal=%d temporal_reactive=%d reason=%s\n",
+           c.available, c.device_name, c.family, c.metal_fx_spatial, c.metal_fx_temporal,
+           c.metal_fx_temporal_reactive, c.reason);
     printf("pc-metal-available=%d\n", pc_metal_available());
-    pc_metal_query_upscaler_caps(&u, PC_UPSCALER_METALFX_SPATIAL, PC_UPSCALER_QUALITY_BALANCED);
+    pc_metal_query_upscaler_caps(&u, PC_UPSCALER_METALFX_TEMPORAL, PC_UPSCALER_QUALITY_BALANCED);
     fsr = pc_upscaler_caps_entry(&u, PC_UPSCALER_FSR1);
     spatial = pc_upscaler_caps_entry(&u, PC_UPSCALER_METALFX_SPATIAL);
-    printf("pc-metal-upscalers: count=%d fsr1=%d metalfx_spatial=%d spatial_reason=%s quality_fixed=%d\n",
+    temporal = pc_upscaler_caps_entry(&u, PC_UPSCALER_METALFX_TEMPORAL);
+    printf("pc-metal-upscalers: count=%d fsr1=%d metalfx_spatial=%d spatial_reason=%s metalfx_temporal=%d temporal_reason=%s temporal_reactive=%d quality_fixed=%d\n",
            u.count, fsr ? fsr->available : -1, spatial ? spatial->available : -1,
-           spatial ? spatial->reason : "?", u.quality_fixed);
+           spatial ? spatial->reason : "?", temporal ? temporal->available : -1,
+           temporal ? temporal->reason : "?", u.metalfx_temporal_reactive, u.quality_fixed);
     for (int i = 0; i < u.count; i++) {
         printf("pc-metal-upscaler-entry: %s selectable=%d available=%d reason=%s\n",
                u.entries[i].id, u.entries[i].selectable, u.entries[i].available, u.entries[i].reason);
@@ -181,12 +184,16 @@ int main(void) {
 ''')
     obj_c = tmp_path / "caps.o"
     obj_p = tmp_path / "presenter.o"
+    obj_t = tmp_path / "temporal.o"
+    obj_g = tmp_path / "gte.o"
     obj_m = tmp_path / "metal_presenter.o"
     compile_c(probe, obj_c, [f"-I{sdl_include()}"])
     compile_c(PRESENTER_C, obj_p)
+    compile_c(METAL.parent / "temporal.c", obj_t)
+    compile_c(ROOT / "src/pc/gte/gte.c", obj_g)
     compile_mm(PRESENTER_MM, obj_m)
     exe = tmp_path / "caps"
-    r = run([CLANGXX, str(obj_c), str(obj_p), str(obj_m), *libs, *METAL_LIBS, "-lm", "-o", str(exe)])
+    r = run([CLANGXX, str(obj_c), str(obj_p), str(obj_t), str(obj_g), str(obj_m), *libs, *METAL_LIBS, "-lm", "-o", str(exe)])
     assert r.returncode == 0, r.stderr
     p = run([str(exe)])
     if p.returncode == 77:
@@ -199,15 +206,25 @@ int main(void) {
     caps_line = [l for l in p.stdout.splitlines() if l.startswith("pc-metal-caps:")][0]
     up_line = [l for l in p.stdout.splitlines() if l.startswith("pc-metal-upscalers:")][0]
     spatial_cap = int(caps_line.split("spatial=")[1].split()[0])
+    temporal_cap = int(caps_line.split("temporal=")[1].split()[0])
+    reactive_cap = int(caps_line.split("temporal_reactive=")[1].split()[0])
     spatial_up = int(up_line.split("metalfx_spatial=")[1].split()[0])
+    temporal_up = int(up_line.split("metalfx_temporal=")[1].split()[0])
+    reactive_up = int(up_line.split("temporal_reactive=")[1].split()[0])
     assert spatial_up == spatial_cap
-    assert "fsr1=1" in up_line and "quality_fixed=1" in up_line
+    assert temporal_up == temporal_cap
+    assert reactive_up == reactive_cap
+    if temporal_cap:
+        assert "quality_fixed=0" in up_line
+    assert "fsr1=1" in up_line
     entries = {l.split("pc-metal-upscaler-entry: ")[1].split()[0]: l for l in p.stdout.splitlines()
                if l.startswith("pc-metal-upscaler-entry: ")}
     assert "fsr2.3" in entries and "fsr3.1" in entries and "dlss" in entries and "metalfx-temporal" in entries
     assert "available=0" in entries["fsr2.3"] and "Vulkan" in entries["fsr2.3"]
     assert "available=0" in entries["fsr3.1"] and "Vulkan" in entries["fsr3.1"]
     assert "available=0" in entries["dlss"] and "NVIDIA" in entries["dlss"]
+    if temporal_cap == 0:
+        assert "available=0" in entries["metalfx-temporal"] and "macOS 13" in entries["metalfx-temporal"]
 
 
 OFFSCREEN_PROBE = r'''
@@ -562,3 +579,147 @@ def test_metalfx_spatial_capability_and_offscreen_encode(tmp_path):
         pytest.skip("no Metal device available on this host")
     assert p.returncode == 0, p.stdout + p.stderr
     assert "pc-metal-metalfx: PASS" in p.stdout or "pc-metal-metalfx: unavailable" in p.stdout
+
+
+METALFX_TEMPORAL_PROBE = r"""
+#import <Foundation/Foundation.h>
+#import <Metal/Metal.h>
+#import <MetalFX/MetalFX.h>
+#include <stdint.h>
+#include <stdio.h>
+#include <string.h>
+
+int main(void) {
+    @autoreleasepool {
+        id<MTLDevice> dev = MTLCreateSystemDefaultDevice();
+        if (dev == nil) { puts("pc-metal-mfxt: no device"); return 77; }
+        if (@available(macOS 13.0, *)) {
+            if (![MTLFXTemporalScalerDescriptor supportsDevice:dev]) {
+                puts("pc-metal-mfxt: unavailable");
+                [dev release];
+                return 0;
+            }
+            MTLFXTemporalScalerDescriptor *d = [[MTLFXTemporalScalerDescriptor alloc] init];
+            d.colorTextureFormat = MTLPixelFormatRGBA8Unorm;
+            d.outputTextureFormat = MTLPixelFormatRGBA8Unorm;
+            d.depthTextureFormat = MTLPixelFormatDepth32Float;
+            d.motionTextureFormat = MTLPixelFormatRGBA16Float;
+            d.inputWidth = 16; d.inputHeight = 12;
+            d.outputWidth = 32; d.outputHeight = 24;
+            d.autoExposureEnabled = NO;
+            if (@available(macOS 14.4, *)) {
+                d.reactiveMaskTextureEnabled = YES;
+                d.reactiveMaskTextureFormat = MTLPixelFormatR8Unorm;
+            }
+            id<MTLFXTemporalScaler> scaler = [d newTemporalScalerWithDevice:dev];
+            [d release];
+            if (scaler == nil) { fprintf(stderr, "no temporal scaler\n"); [dev release]; return 1; }
+
+            MTLTextureDescriptor *ctd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:16 height:12 mipmapped:NO];
+            ctd.usage = MTLTextureUsageShaderRead | scaler.colorTextureUsage; ctd.storageMode = MTLStorageModeShared;
+            id<MTLTexture> color = [dev newTextureWithDescriptor:ctd];
+            uint8_t cbuf[16 * 12 * 4];
+            for (int i = 0; i < 16 * 12; i++) { cbuf[i*4] = 200; cbuf[i*4+1] = 100; cbuf[i*4+2] = 50; cbuf[i*4+3] = 255; }
+            [color replaceRegion:MTLRegionMake2D(0,0,16,12) mipmapLevel:0 withBytes:cbuf bytesPerRow:64];
+
+            MTLTextureDescriptor *dtd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatDepth32Float width:16 height:12 mipmapped:NO];
+            dtd.usage = MTLTextureUsageShaderRead | scaler.depthTextureUsage; dtd.storageMode = MTLStorageModeShared;
+            id<MTLTexture> depth = [dev newTextureWithDescriptor:dtd];
+            float dbuf[16 * 12]; for (int i = 0; i < 16 * 12; i++) dbuf[i] = 0.5f;
+            [depth replaceRegion:MTLRegionMake2D(0,0,16,12) mipmapLevel:0 withBytes:dbuf bytesPerRow:64];
+
+            MTLTextureDescriptor *mtd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA16Float width:16 height:12 mipmapped:NO];
+            mtd.usage = MTLTextureUsageShaderRead | scaler.motionTextureUsage; mtd.storageMode = MTLStorageModeShared;
+            id<MTLTexture> motion = [dev newTextureWithDescriptor:mtd];
+            uint16_t mbuf[16 * 12 * 4]; memset(mbuf, 0, sizeof(mbuf));
+            [motion replaceRegion:MTLRegionMake2D(0,0,16,12) mipmapLevel:0 withBytes:mbuf bytesPerRow:16 * 8];
+
+            id<MTLTexture> reactive = nil;
+            if (@available(macOS 14.4, *)) {
+                MTLTextureDescriptor *rtd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatR8Unorm width:16 height:12 mipmapped:NO];
+                rtd.usage = MTLTextureUsageShaderRead; rtd.storageMode = MTLStorageModeShared;
+                reactive = [dev newTextureWithDescriptor:rtd];
+                uint8_t rbuf[16 * 12]; memset(rbuf, 0, sizeof(rbuf));
+                [reactive replaceRegion:MTLRegionMake2D(0,0,16,12) mipmapLevel:0 withBytes:rbuf bytesPerRow:16];
+            }
+            MTLTextureDescriptor *otd = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:32 height:24 mipmapped:NO];
+            otd.usage = scaler.outputTextureUsage | MTLTextureUsageShaderRead; otd.storageMode = MTLStorageModePrivate;
+            id<MTLTexture> out = [dev newTextureWithDescriptor:otd];
+            id<MTLCommandQueue> q = [dev newCommandQueue];
+            if (color == nil || depth == nil || motion == nil || out == nil) { fprintf(stderr, "texture setup failed\n"); return 1; }
+            for (int frame = 0; frame < 2; frame++) {
+                id<MTLCommandBuffer> cmd = [q commandBuffer];
+                scaler.colorTexture = color;
+                scaler.depthTexture = depth;
+                scaler.motionTexture = motion;
+                if (@available(macOS 14.4, *)) {
+                    if (reactive != nil) scaler.reactiveMaskTexture = reactive;
+                }
+                scaler.inputContentWidth = 16;
+                scaler.inputContentHeight = 12;
+                scaler.outputTexture = out;
+                scaler.motionVectorScaleX = 1.0f;
+                scaler.motionVectorScaleY = 1.0f;
+                scaler.jitterOffsetX = 0.0f;
+                scaler.jitterOffsetY = 0.0f;
+                scaler.reset = frame == 0 ? YES : NO;
+                [scaler encodeToCommandBuffer:cmd];
+                [cmd commit];
+                [cmd waitUntilCompleted];
+                if ([cmd status] != MTLCommandBufferStatusCompleted) {
+                    fprintf(stderr, "temporal frame %d failed: %s\n", frame,
+                            [cmd error] ? [[[cmd error] localizedDescription] UTF8String] : "unknown");
+                    return 1;
+                }
+            }
+            id<MTLCommandBuffer> rbcmd = [q commandBuffer];
+            MTLTextureDescriptor *rtd2 = [MTLTextureDescriptor texture2DDescriptorWithPixelFormat:MTLPixelFormatRGBA8Unorm width:32 height:24 mipmapped:NO];
+            rtd2.usage = MTLTextureUsageShaderRead; rtd2.storageMode = MTLStorageModeShared;
+            id<MTLTexture> rb = [dev newTextureWithDescriptor:rtd2];
+            id<MTLBlitCommandEncoder> blit = [rbcmd blitCommandEncoder];
+            [blit copyFromTexture:out sourceSlice:0 sourceLevel:0 sourceOrigin:MTLOriginMake(0,0,0)
+                        sourceSize:MTLSizeMake(32,24,1) toTexture:rb destinationSlice:0 destinationLevel:0
+                  destinationOrigin:MTLOriginMake(0,0,0)];
+            [blit endEncoding];
+            [rbcmd commit];
+            [rbcmd waitUntilCompleted];
+            uint8_t got[32 * 24 * 4];
+            [rb getBytes:got bytesPerRow:32 * 4 fromRegion:MTLRegionMake2D(0,0,32,24) mipmapLevel:0];
+            const uint8_t *c = &got[(12 * 32 + 16) * 4];
+            if (c[3] != 255 || c[0] < 150 || c[1] < 60 || c[2] < 20) {
+                fprintf(stderr, "temporal pixel = %u,%u,%u,%u\n", c[0], c[1], c[2], c[3]);
+                return 1;
+            }
+            puts("pc-metal-mfxt: PASS");
+            [color release]; [depth release]; [motion release];
+            if (reactive != nil) [reactive release];
+            [out release]; [rb release]; [q release]; [scaler release];
+            [dev release];
+            return 0;
+        }
+        puts("pc-metal-mfxt: unavailable");
+        [dev release];
+    }
+    return 0;
+}
+"""
+
+
+def test_metalfx_temporal_capability_and_offscreen_encode(tmp_path):
+    """Weak-linked MetalFX Temporal probe: on macOS 13+ with supportsDevice create a 16x12 -> 32x24 temporal scaler
+    with depth/motion (and reactive mask on 14.4+), encode two frames offscreen and read back the colour; on older or
+    unsupported systems it exits cleanly."""
+    if CLANGXX is None:
+        pytest.skip("no clang++")
+    src = tmp_path / "mfxt_probe.mm"
+    src.write_text(METALFX_TEMPORAL_PROBE)
+    exe = tmp_path / "mfxt_probe"
+    r = run([CLANGXX, "-std=gnu++17", "-O2", "-Wall", "-Wextra", "-Werror", "-fno-objc-arc",
+             "-mmacosx-version-min=11.0", str(src), "-framework", "Metal", "-framework", "MetalFX",
+             "-framework", "Foundation", "-Wl,-weak_framework,MetalFX", "-o", str(exe)])
+    assert r.returncode == 0, r.stderr
+    p = run([str(exe)])
+    if p.returncode == 77:
+        pytest.skip("no Metal device available on this host")
+    assert p.returncode == 0, p.stdout + p.stderr
+    assert "pc-metal-mfxt: PASS" in p.stdout or "pc-metal-mfxt: unavailable" in p.stdout

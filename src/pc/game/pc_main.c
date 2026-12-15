@@ -1,7 +1,7 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
  *     pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
- *             [--window [--scale N] [--fullscreen] [--presenter auto|sdl|metal] [--gpu-renderer soft|metal] [--gpu-scale N] [--upscaler off|fsr1|metalfx-spatial] [--upscale-quality native|quality|balanced|performance|ultra-performance] [--fix-flicker off|on|f1|f2] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
+ *             [--window [--scale N] [--fullscreen] [--presenter auto|sdl|metal] [--gpu-renderer soft|metal] [--gpu-scale N] [--upscaler off|fsr1|metalfx-spatial|metalfx-temporal] [--upscale-quality native|quality|balanced|performance|ultra-performance] [--fix-flicker off|on|f1|f2] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
@@ -286,7 +286,7 @@ static int usage(const char *why) {
     fprintf(stderr, "usage: pc_game --install-desktop | --uninstall-desktop (alone: the Linux app menu entry)\n");
 #endif
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
-                    "                [--window [--scale N] [--fullscreen] [--presenter auto|sdl|metal] [--gpu-renderer soft|metal] [--gpu-scale N] [--upscaler off|fsr1|metalfx-spatial] [--upscale-quality native|quality|balanced|performance|ultra-performance] [--fix-flicker off|on|f1|f2] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
+                    "                [--window [--scale N] [--fullscreen] [--presenter auto|sdl|metal] [--gpu-renderer soft|metal] [--gpu-scale N] [--upscaler off|fsr1|metalfx-spatial|metalfx-temporal] [--upscale-quality native|quality|balanced|performance|ultra-performance] [--fix-flicker off|on|f1|f2] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"

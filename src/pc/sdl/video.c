@@ -301,9 +301,10 @@ PcVideo *pc_video_open_player_with_options(int scale, int pace, const PcUserConf
                     SDL_ShowWindow(v->window);
                     SDL_SyncWindow(v->window);
                     pc_metal_query_caps(&caps);
-                    fprintf(stderr, "pc_game: video=%s presenter=metal device=%s family=%s metal_fx_spatial=%d metal_fx_temporal=%d\n",
+                    fprintf(stderr, "pc_game: video=%s presenter=metal device=%s family=%s metal_fx_spatial=%d metal_fx_temporal=%d metal_fx_temporal_reactive=%d\n",
                             SDL_GetCurrentVideoDriver(), caps.device_name[0] ? caps.device_name : pc_metal_presenter_device(metal),
-                            caps.family[0] ? caps.family : "unknown", caps.metal_fx_spatial, caps.metal_fx_temporal);
+                            caps.family[0] ? caps.family : "unknown", caps.metal_fx_spatial, caps.metal_fx_temporal,
+                            caps.metal_fx_temporal_reactive);
                     if (v->presenter.upscaler != PC_UPSCALER_OFF) {
                         PcUpscalerCaps ucaps;
                         pc_metal_query_upscaler_caps(&ucaps, v->presenter.upscaler, v->presenter.upscaler_quality);
@@ -455,6 +456,119 @@ int pc_video_present_metal_gpu(PcVideo *v, void *color_texture, void *raw_textur
     set_err(err, err_size, "the Metal GPU renderer is not available on this platform");
     return -1;
 #endif
+}
+
+int pc_video_present_metal_gpu_ex(PcVideo *v, void *color_texture, void *raw_texture, void *depth_texture,
+                                  void *aux_texture, const PcDisplayArea *area, uint64_t frame_serial, char *err,
+                                  size_t err_size) {
+#ifdef __APPLE__
+    Uint64 begin = v->pacer.measure ? SDL_GetTicksNS() : 0, waited = 0;
+    Uint64 present_start = 0;
+    int failed = 0;
+
+    if (v == NULL || v->metal == NULL) {
+        set_err(err, err_size, "the window is not on the Metal presenter");
+        return -1;
+    }
+    if (area == NULL || area->w == 0 || area->h == 0) {
+        set_err(err, err_size, "an empty picture");
+        return -1;
+    }
+    if (pc_metal_presenter_render_gpu_ex(v->metal, color_texture, raw_texture, depth_texture, aux_texture, area,
+                                         frame_serial, err, err_size) != 0) {
+        return -1;
+    }
+    if (v->pacer.paced) {
+        Uint64 now = SDL_GetTicksNS();
+        uint64_t delay = pc_presenter_pacer_delay_ns(&v->pacer, now);
+
+        if (delay != 0) SDL_DelayNS(delay);
+        if (v->pacer.late_ns != 0) SDL_DelayNS(v->pacer.late_ns);
+        present_start = SDL_GetTicksNS();
+        if (v->pacer.measure) waited = present_start - now;
+    }
+    failed = pc_metal_presenter_present(v->metal, err, err_size) != 0;
+    if (failed) return -1;
+    {
+        Uint64 last_ns = SDL_GetTicksNS();
+        pc_presenter_pacer_finish(&v->pacer, present_start, last_ns);
+        if (v->pacer.measure) {
+            v->timing.present_ns = last_ns;
+            v->timing.draw_ns = v->timing.present_ns - begin - waited;
+            v->timing.wait_ns = waited;
+            v->timing.reanchors = v->pacer.reanchors;
+        }
+    }
+    return 0;
+#else
+    (void)v; (void)color_texture; (void)raw_texture; (void)depth_texture; (void)aux_texture; (void)area;
+    (void)frame_serial;
+    set_err(err, err_size, "the Metal GPU renderer is not available on this platform");
+    return -1;
+#endif
+}
+
+PcUpscaler pc_video_upscaler(const PcVideo *v) {
+    return v != NULL ? v->presenter.upscaler : PC_UPSCALER_OFF;
+}
+
+PcUpscalerQuality pc_video_upscaler_quality(const PcVideo *v) {
+    return v != NULL ? v->presenter.upscaler_quality : PC_UPSCALER_DEFAULT_QUALITY;
+}
+
+int pc_video_set_upscaler(PcVideo *v, PcUpscaler upscaler, char *err, size_t err_size) {
+    if (v == NULL) {
+        set_err(err, err_size, "no video");
+        return -1;
+    }
+#ifdef __APPLE__
+    if (v->metal != NULL) {
+        if (pc_metal_presenter_set_upscaler(v->metal, upscaler, err, err_size) != 0) return -1;
+    }
+#endif
+    v->presenter.upscaler = upscaler;
+    return 0;
+}
+
+void pc_video_set_temporal_frame(PcVideo *v, const PcTemporalFrame *frame) {
+#ifdef __APPLE__
+    if (v != NULL && v->metal != NULL) pc_metal_presenter_set_temporal_frame(v->metal, frame);
+#else
+    (void)v; (void)frame;
+#endif
+}
+
+int pc_video_temporal_layout(const PcVideo *v, const PcDisplayArea *area, u32 *in_w, u32 *in_h, u32 *out_w, u32 *out_h) {
+#ifdef __APPLE__
+    if (v != NULL && v->metal != NULL) return pc_metal_presenter_temporal_layout(v->metal, area, in_w, in_h, out_w, out_h);
+#endif
+    if (in_w != NULL) *in_w = 0;
+    if (in_h != NULL) *in_h = 0;
+    if (out_w != NULL) *out_w = 0;
+    if (out_h != NULL) *out_h = 0;
+    (void)v; (void)area;
+    return -1;
+}
+
+void pc_video_temporal_jitter_ps1(const PcVideo *v, const PcDisplayArea *area, double jx, double jy, double *ps1_x,
+                                  double *ps1_y) {
+#ifdef __APPLE__
+    if (v != NULL && v->metal != NULL) {
+        pc_metal_presenter_temporal_jitter_ps1(v->metal, area, jx, jy, ps1_x, ps1_y);
+        return;
+    }
+#endif
+    if (ps1_x != NULL) *ps1_x = 0.0;
+    if (ps1_y != NULL) *ps1_y = 0.0;
+    (void)v; (void)area; (void)jx; (void)jy;
+}
+
+int pc_video_temporal_reactive_mask(const PcVideo *v) {
+#ifdef __APPLE__
+    if (v != NULL && v->metal != NULL) return pc_metal_presenter_temporal_reactive_mask(v->metal);
+#endif
+    (void)v;
+    return 0;
 }
 
 int pc_video_set_fullscreen(PcVideo *v, int fullscreen, char *err, size_t err_size) {

@@ -90,8 +90,8 @@ int pc_frontend_set_presenter(PcFrontendOptions *o, const char *text, char *err,
 int pc_frontend_set_gpu_renderer(PcFrontendOptions *o, const char *text, char *err, size_t err_size);
 /* "--gpu-scale N", 1..8 (the R1 N; device limits/memory may lower it). */
 int pc_frontend_set_gpu_scale(PcFrontendOptions *o, const char *n, char *err, size_t err_size);
-/* "--upscaler off|fsr1|metalfx-spatial" and "--upscale-quality native|quality|balanced|performance|ultra-performance"
- * (provisional, issue #19): default off; an upscaler needs the Metal presenter. */
+/* "--upscaler off|fsr1|metalfx-spatial|metalfx-temporal" and "--upscale-quality native|quality|balanced|performance|ultra-performance"
+ * (provisional, issue #19/#23): default off; an upscaler needs the Metal presenter, and metalfx-temporal the R1 GPU renderer. */
 int pc_frontend_set_upscaler(PcFrontendOptions *o, const char *text, char *err, size_t err_size);
 int pc_frontend_set_upscale_quality(PcFrontendOptions *o, const char *text, char *err, size_t err_size);
 /* P5 "--fix-flicker off|on|f1|f2": off by default; requires the R1 Metal renderer with R2 precise vertices

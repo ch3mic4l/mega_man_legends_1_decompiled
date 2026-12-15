@@ -79,6 +79,7 @@ static void test_upscaler(void) {
     CHECK(pc_upscaler_parse("off", &u) == 0 && u == PC_UPSCALER_OFF);
     CHECK(pc_upscaler_parse("fsr1", &u) == 0 && u == PC_UPSCALER_FSR1);
     CHECK(pc_upscaler_parse("metalfx-spatial", &u) == 0 && u == PC_UPSCALER_METALFX_SPATIAL);
+    CHECK(pc_upscaler_parse("metalfx-temporal", &u) == 0 && u == PC_UPSCALER_METALFX_TEMPORAL);
     CHECK(pc_upscaler_parse("", &u) != 0);
     CHECK(pc_upscaler_parse("fsr2.3", &u) != 0);
     CHECK(pc_upscaler_parse("vulkan", &u) != 0);
@@ -86,9 +87,14 @@ static void test_upscaler(void) {
     CHECK(strcmp(pc_upscaler_name(PC_UPSCALER_OFF), "off") == 0);
     CHECK(strcmp(pc_upscaler_name(PC_UPSCALER_FSR1), "fsr1") == 0);
     CHECK(strcmp(pc_upscaler_name(PC_UPSCALER_METALFX_SPATIAL), "metalfx-spatial") == 0);
+    CHECK(strcmp(pc_upscaler_name(PC_UPSCALER_METALFX_TEMPORAL), "metalfx-temporal") == 0);
     CHECK(strcmp(pc_upscaler_label(PC_UPSCALER_OFF), "Off") == 0);
     CHECK(strcmp(pc_upscaler_label(PC_UPSCALER_FSR1), "FSR 1") == 0);
     CHECK(strcmp(pc_upscaler_label(PC_UPSCALER_METALFX_SPATIAL), "MetalFX Spatial") == 0);
+    CHECK(strcmp(pc_upscaler_label(PC_UPSCALER_METALFX_TEMPORAL), "MetalFX Temporal") == 0);
+    CHECK(!pc_upscaler_needs_gpu_renderer(PC_UPSCALER_OFF) && !pc_upscaler_needs_gpu_renderer(PC_UPSCALER_FSR1) &&
+          !pc_upscaler_needs_gpu_renderer(PC_UPSCALER_METALFX_SPATIAL) &&
+          pc_upscaler_needs_gpu_renderer(PC_UPSCALER_METALFX_TEMPORAL));
 
     CHECK(pc_upscaler_quality_parse("native", &q) == 0 && q == PC_UPSCALER_QUALITY_NATIVE);
     CHECK(pc_upscaler_quality_parse("quality", &q) == 0 && q == PC_UPSCALER_QUALITY_QUALITY);
@@ -108,6 +114,8 @@ static void test_upscaler(void) {
     CHECK(pc_upscaler_select("off", NULL) == PC_UPSCALER_OFF);
     CHECK(pc_upscaler_select("fsr1", NULL) == PC_UPSCALER_FSR1);
     CHECK(pc_upscaler_select("metalfx-spatial", NULL) == PC_UPSCALER_METALFX_SPATIAL);
+    CHECK(pc_upscaler_select("metalfx-temporal", NULL) == PC_UPSCALER_METALFX_TEMPORAL);
+    CHECK(pc_upscaler_select("metalfx-spatial", "metalfx-temporal") == PC_UPSCALER_METALFX_TEMPORAL);
     CHECK(pc_upscaler_select("fsr1", "off") == PC_UPSCALER_OFF);
     CHECK(pc_upscaler_select("off", "fsr1") == PC_UPSCALER_FSR1);
     CHECK(pc_upscaler_select("fsr1", "bogus") == PC_UPSCALER_OFF);
@@ -154,7 +162,12 @@ static void test_upscaler(void) {
 #endif
     ce = pc_upscaler_caps_entry_const(&caps, PC_UPSCALER_METALFX_SPATIAL);
     CHECK(ce != NULL && ce->selectable && !ce->available && strstr(ce->reason, "macOS 13") != NULL);
+    ce = pc_upscaler_caps_entry_const(&caps, PC_UPSCALER_METALFX_TEMPORAL);
+    CHECK(ce != NULL && ce->selectable && !ce->available && strstr(ce->reason, "macOS 13") != NULL);
     CHECK(strstr(pc_upscaler_caps_entry_const(&caps, PC_UPSCALER_OFF)->label, "Off") != NULL);
+    pc_upscaler_caps_init(&caps, PC_UPSCALER_METALFX_TEMPORAL, PC_UPSCALER_QUALITY_PERFORMANCE);
+    CHECK(caps.selected == PC_UPSCALER_METALFX_TEMPORAL && caps.quality_fixed == 0 && caps.quality_reason[0] != 0);
+    CHECK(fabsf(caps.quality_scale - 2.0f) < 0.0001f);
     CHECK(caps.entries[caps.count - 1].option == -1);
     {
         int saw_dlss = 0, saw_fsr2 = 0, saw_fsr3 = 0, saw_temporal = 0;
@@ -163,7 +176,7 @@ static void test_upscaler(void) {
             if (strcmp(e->id, "dlss") == 0) { saw_dlss = 1; CHECK(!e->selectable && !e->available && strstr(e->reason, "NVIDIA") != NULL); }
             if (strcmp(e->id, "fsr2.3") == 0) { saw_fsr2 = 1; CHECK(!e->selectable && !e->available && strstr(e->reason, "Vulkan") != NULL); }
             if (strcmp(e->id, "fsr3.1") == 0) { saw_fsr3 = 1; CHECK(!e->selectable && !e->available && strstr(e->reason, "Vulkan") != NULL); }
-            if (strcmp(e->id, "metalfx-temporal") == 0) { saw_temporal = 1; CHECK(!e->selectable && !e->available && e->reason[0] != 0); }
+            if (strcmp(e->id, "metalfx-temporal") == 0) { saw_temporal = 1; CHECK(e->selectable && !e->available && e->reason[0] != 0); }
         }
         CHECK(saw_dlss && saw_fsr2 && saw_fsr3 && saw_temporal);
     }
@@ -330,6 +343,10 @@ int main(void) {
     fputs("[display]\nupscaler=fsr1\nupscale_quality=ultra-performance\n", f); rewind(f);
     if (pc_user_config_parse(f, NULL, &c) != 0 || strcmp(c.upscaler, "fsr1") != 0 ||
         strcmp(c.upscale_quality, "ultra-performance") != 0) return 5;
+    fclose(f);
+    f = tmpfile();
+    fputs("[display]\nupscaler=metalfx-temporal\n", f); rewind(f);
+    if (pc_user_config_parse(f, NULL, &c) != 0 || strcmp(c.upscaler, "metalfx-temporal") != 0) return 7;
     fclose(f);
     f = tmpfile();
     fputs("[display]\nupscaler=bogus\nupscale_quality=ultra\n", f); rewind(f);
