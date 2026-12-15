@@ -299,7 +299,8 @@ def staged_verdicts(tmp_path, monkeypatch):
     tag = runner.image_tag()
     monkeypatch.setattr(runner, "image_tag", lambda: tag)
     monkeypatch.setattr(runner, "ROOT", repo)
-    pending = dict(sha=sha, opts=[], command=["bash", "-c", "ninja"], refs=[], folder=str(snap), kind="split", key=key,
+    command = list(runner.pipeline_command(["bash", "-c", "ninja"]))     # the worker argv run.py records (pipefail)
+    pending = dict(sha=sha, opts=[], command=command, refs=[], folder=str(snap), kind="split", key=key,
                    job="prep")
     assert runner.code_portable_finish(pending) == 0
     args = calls[-1]
