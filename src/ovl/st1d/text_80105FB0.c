@@ -796,7 +796,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
         if (rec->f00 & 1) {
             if (!(rec->f0F & 0x40)) {
                 if (!(rec->f0F & 2)) {
-                    Stg_obj_links_update(PS1_P(ObjHdr, *(u32 *)((u8 *)rec + 0x374) /* PS1-layout */));
+                    Stg_obj_links_update(PS1_P(ObjHdr, ((StgRecWords *)rec)->w374 /* PS1-layout */));
                 }
                 if (rec->f0F & 1) {
                     if (!(rec->f0F & 4)) {
