@@ -29,7 +29,20 @@ def fm(tmp_path, monkeypatch):
     monkeypatch.delenv('MML_CODE_ONLY', raising=False)
     monkeypatch.delenv('MML_PORTABLE_JOB', raising=False)
     monkeypatch.delenv('MML_DISC', raising=False)
+    # m7-dualpath1: the code-prep build route is an explicit opt-in now; the route-chain tests below opt in
+    monkeypatch.setenv('MML_CODE_PREP', '1')
     return module
+
+
+@pytest.mark.parametrize('san', [False, True])
+def test_default_build_route_is_plain_without_code_prep(fm, monkeypatch, capsys, san):
+    # m7-dualpath1 (user 2026-12-13): the plain --game-data job first, then home; no snapshot lookup, no code prep
+    monkeypatch.delenv('MML_CODE_PREP')
+    monkeypatch.setattr(fm.codesnap, 'code_only_available',
+                        lambda *a: (_ for _ in ()).throw(AssertionError('no snapshot lookup by default')))
+    assert fm.build_routes('a' * 40, san=san) == ['--game-data', '--home-only']
+    out = capsys.readouterr().out
+    assert '(plain route; fallback --home-only)' in out and 'MJS GAP' not in out
 
 
 @pytest.fixture
@@ -153,7 +166,7 @@ def fake_routes(fm, monkeypatch, outcomes, san=False):
         route = route_of(args)
         if outcomes[route] == 'submit':
             return subprocess.CompletedProcess(args, 2, 'MJS GAP: portable code preparation job x failed; nothing submitted\n')
-        if route in ('--code-portable', '--game-data') and outcomes[route] == 'ok':
+        if route != '--code-only' and outcomes[route] == 'ok':
             portable_outputs(fm, ROUTE_JOB[route], san=san)
         return subprocess.CompletedProcess(args, 0, ROUTE_JOB[route] + '\n')
     monkeypatch.setattr(fm.mjs_submit, 'submit', submit)
@@ -170,8 +183,8 @@ def fake_routes(fm, monkeypatch, outcomes, san=False):
     monkeypatch.setattr(fm.subprocess, 'run', run)
     real_digest = fm.binary_digest
     def digest(binary, rev):
-        # the code-only and home routes write directly into the run folder (build_worker); stand in for that here
-        if route_of(submits[-1]) in ('--code-only', '--home-only') and not binary.exists():
+        # Only the code-only route writes directly into the run folder.
+        if route_of(submits[-1]) == '--code-only' and not binary.exists():
             binary.write_bytes(b'invented house binary')
             fm.build_rev.sidecar(binary).write_text(json.dumps(dict(rev=rev, dirty=False,
                 sha256=fm.build_rev.sha256_file(binary))))
@@ -269,22 +282,45 @@ def test_portable_outputs_are_checked_before_use(fm, monkeypatch, capsys, fault)
     assert len(gaps) == 1 and JOB_P in gaps[0]
 
 
-def test_missing_game_inputs_does_not_retry_home_twice(fm, monkeypatch):
-    calls = fake_routes(fm, monkeypatch, {'--game-data': 'failed'})
+@pytest.mark.parametrize('outcome', ['failed', 'outputs', 'ok'])
+def test_missing_game_inputs_does_not_retry_home_twice(fm, monkeypatch, outcome):
+    calls = fake_routes(fm, monkeypatch, {'--game-data': outcome}, san=True)
     monkeypatch.setattr(fm.codesnap, 'resolve', lambda *args: None)
     submit = fm.mjs_submit.submit
     def missing(args, key):
         result = submit(args, key)
-        result.stdout = ('MJS GAP: game inputs missing (key x); fell back to --home-only /opt/mml/entry.sh\n'
+        result.stdout = ('MJS GAP: game inputs missing (key x); fell back to --home-only (staged game entry, pinned names)\n'
                          + result.stdout)
         return result
     monkeypatch.setattr(fm.mjs_submit, 'submit', missing)
-    with pytest.raises(ValueError, match='binary build failed'):
-        fm.build_binary(REV, san=True, timeout=30)
+    if outcome == 'ok':
+        binary = fm.build_binary(REV, san=True, timeout=30)
+        assert fm.prepared_names(binary, REV, san=True) == ['Alpha']
+    else:
+        with pytest.raises(ValueError, match='binary build failed|copied back no'):
+            fm.build_binary(REV, san=True, timeout=30)
     assert [route_of(a) for a in calls] == ['--game-data']
 
 
-@pytest.mark.parametrize('private', [False, True])
+def game_entry_env(monkeypatch, job, layout):
+    """Synthetic game/entry.sh environment after independent input resolution."""
+    job.mkdir(exist_ok=True)
+    disc, tools, expected = 'disc-' + 'a' * 64, 'tools-bin-' + 'c' * 64, 'expected-' + 'b' * 64
+    disks = job / disc if layout == 'staged' else Path('/mjs/data/mml/disks')
+    bin_dir = job / tools if layout != 'share' else Path('/mjs/data/mml/bin')
+    master = job / expected if layout == 'staged' else Path('/mjs/data/mml/expected')
+    monkeypatch.setenv('GAME_WORK', str(job))
+    monkeypatch.setenv('MML_DISC', disc)
+    monkeypatch.setenv('MML_EXPECTED', expected)
+    monkeypatch.setenv('MML_EXPECTED_MASTER', str(master))
+    monkeypatch.delenv('MML_TOOLS_BIN', raising=False)
+    monkeypatch.setenv('MML_TOOLS_BIN_SUM' if layout == 'share' else 'MML_TOOLS_BIN', tools)
+    monkeypatch.setenv('MML_GAME_DISKS', str(disks))
+    monkeypatch.setenv('MML_GAME_BIN', str(bin_dir))
+    return disks, bin_dir
+
+
+@pytest.mark.parametrize('private', [False, 'share', 'staged', 'mixed'])
 def test_build_worker_portable_writes_into_the_job_folder(fm, tmp_path, monkeypatch, private):
     """--build-portable (in a portable code job: cwd code-work/repo) writes the three outputs into the job's own folder's
     functest-build/, which MJS copies back; nothing under /mjs/runs."""
@@ -307,10 +343,15 @@ def test_build_worker_portable_writes_into_the_job_folder(fm, tmp_path, monkeypa
     out = job / 'functest-build'
     if private:
         monkeypatch.delenv('MML_PORTABLE_CODE')
-        monkeypatch.setenv('MML_DISC', 'disc-' + 'a' * 64)
-        monkeypatch.setenv('MML_EXPECTED_MASTER', str(job / ('expected-' + 'b' * 64)))
-        out.mkdir()
+        game_entry_env(monkeypatch, job, private)
         shared = fm.RUNS / ('build-' + 'a' * 24)
+        with pytest.raises(ValueError, match='missing private build output'):
+            fm.build_worker(shared, REV, True)
+        out.symlink_to(tmp_path, target_is_directory=True)
+        with pytest.raises(ValueError, match='missing private build output'):
+            fm.build_worker(shared, REV, True)
+        out.unlink()
+        out.mkdir()
         assert fm.build_worker(shared, REV, True) == 0
         assert not shared.exists()
     else:
@@ -401,6 +442,7 @@ def test_build_timeout_counts_runtime_and_cancels_abandoned_job(
     monkeypatch.setattr(fm, 'binary_digest', lambda *a: 'b' * 64)
     monkeypatch.setattr(fm, 'prepared_names', lambda *a, **kw: ['Alpha'])
     if passes:
+        portable_outputs(fm, job)
         fm.build_binary(REV, san=False, timeout=10)
         assert 'functest-build: PASS' in capsys.readouterr().out
         assert not cancelled
@@ -773,7 +815,8 @@ def test_inventory_must_match_the_prepared_binary(fm, binary, monkeypatch, tmp_p
 
 @pytest.mark.parametrize('private,fault', [
     (False, None), (False, 'extra'), (False, 'wrong-link'),
-    (True, None), (True, 'disks'), (True, 'extract'), (True, 'extra')])
+    ('share', None), ('mixed', None), ('staged', None), ('staged', 'disks'),
+    ('mixed', 'bin'), ('share', 'extract'), ('share', 'extra')])
 def test_prepared_checkout_ignores_only_verified_mjs_links(fm, tmp_path, monkeypatch, private, fault):
     root = tmp_path / 'repo'
     root.mkdir()
@@ -784,11 +827,9 @@ def test_prepared_checkout_ignores_only_verified_mjs_links(fm, tmp_path, monkeyp
     monkeypatch.delenv('MML_DISC', raising=False)
     if private:
         inputs = tmp_path / 'inputs'
-        disc = 'disc-' + 'a' * 64
-        monkeypatch.setenv('MML_DISC', disc)
-        monkeypatch.setenv('MML_EXPECTED_MASTER', str(inputs / ('expected-' + 'b' * 64)))
-        targets.update(disks=inputs / disc, extract=tmp_path / 'extract')
-        if fault in ('disks', 'extract'):
+        disks, bin_dir = game_entry_env(monkeypatch, inputs, private)
+        targets.update(disks=disks, bin=bin_dir, extract=tmp_path / 'extract')
+        if fault in ('disks', 'extract', 'bin'):
             targets[fault] = tmp_path / 'wrong' / targets[fault].name
     for name, target in targets.items():
         (root / name).symlink_to(target)

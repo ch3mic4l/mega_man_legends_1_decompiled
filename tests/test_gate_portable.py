@@ -115,7 +115,11 @@ def test_submission_is_portable_with_only_staged_inputs(tmp_path, monkeypatch):
     args, staged, tools, snap, seen = submit(tmp_path, monkeypatch, refs=["1" * 40])
     for image in (seen["prep"], args):
         assert "--image" in image
-        assert not any("tools-bin-" in arg or "MML_TOOLS_BIN" in arg for arg in image)
+        inputs = [image[i + 1] for i, a in enumerate(image) if a == "--input"]
+        assert not any("tools-bin-" in arg for arg in inputs)
+    # m7-dualpath1fix1: the preparation (code entry) names the pinned tools so it verifies the bin it links; the portable job none
+    assert [a for a in seen["prep"] if "MML_TOOLS_BIN" in a] == ["MML_TOOLS_BIN_SUM=" + runner.game_data.pinned()[2]]
+    assert not any("MML_TOOLS_BIN" in a for a in args)
     assert args[:3] == ["mjs", "run", "--portable"]
     assert "--game-data" in args and "--image" in args
     sep = args.index("--")
@@ -537,7 +541,8 @@ def test_submit_issues_the_preparation_job_before_the_code_job(tmp_path, monkeyp
     # 1: the preparation job, on the code-only route (REV's checkout in the image, no disc), keyed, sized, never --portable
     assert prep[:4] == ["mjs", "run", "--image", runner.image_tag()]
     head, entry = prep[:prep.index("--")], prep[prep.index("--") + 1:]
-    assert head[4:] == ["--game-data", "-d", "-c", "2", "-m", "4G", "-t", "30m", "--priority", "40", "-n", "mml-codeprep-" + R[:12],
+    assert head[4:] == ["--game-data", "-d", "-c", "2", "-m", "4G", "-t", "30m",
+                        "-e", "MML_TOOLS_BIN_SUM=" + runner.game_data.pinned()[2], "--priority", "40", "-n", "mml-codeprep-" + R[:12],
                         "--key", seen["key"], "--rerun-failed"]
     assert "--portable" not in head and "--home-only" not in head and "--input" not in head
     assert entry[:2] == ["python3", "-c"] and "tools/mjs/code_entry.py" in entry[2]

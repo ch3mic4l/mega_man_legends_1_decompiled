@@ -2,50 +2,35 @@
 """The farm-first check of a home MJS submit (m7-mjsfarmfirst1; user FARMFIRST-1211, 2026-12-11 20:5x).
 
 "Before submitting any job to MJS we need to see what it would be possible to get it on the farm with any tweaks at all."
-`tools/mjs/run.py` asks `classify(command)` before a nonportable (home) run: a command matching a HOME_NEEDED row goes home
-(`mjs-submit: home: <row>`); one matching none, at a revision with a code-only snapshot, is refused with the `--code-portable`
-line to use instead, unless the caller gives `--home-reason TEXT` (a disc need this table misses). docs/mjs.md, "Farm-first
-check". The table is the ONE place: add a row here, with its reason, never a special case in a caller.
+`tools/mjs/run.py` asks `classify(command)` before an explicit `--home-only` run: a command matching a row goes home
+(`mjs-submit: home: <row>`); one matching none, while the published game inputs exist, is refused with the plain-route line
+to use instead (`--home-only` dropped), unless the caller gives `--home-reason TEXT` (a home need this table misses).
+docs/mjs.md, "Farm-first check". The table is the ONE place: add a row here, with its reason, never a special case in a caller.
 
-FARM DATA RULE (user 2026-12-02 15:3x): only the disc image, its audio and graphics (and what reads them) must stay home. Each
-row says which step reads them, or which route gap keeps the command home for now (a `gap` row is a follow-up, not a disc need).
+m7-dualpath1 (user 2026-12-13): the disc and the tools are on the farm too, so needing them is no reason to stay home any
+more: the plain --game-data route (run.py's default) may run such a job anywhere. Only rows with another reason are kept.
 """
 import re
 import shlex
 
 import codesnap
 
-# `make` targets that read the disc image, its audio or graphics (Makefile recipes; docs/mjs.md "Gate routing" tables).
-HOME_TARGETS = (
-    ('make check', ('check', 'disc', 'smoke'),
-     'disc: the archive byte-compare, LOGO SLUS_006.03 and tools/disc/verify.py read the disc build'),
-    ('make extract', ('extract', 'verify'), 'disc: reads the CHD / disks/us (tools/disc/verify.py, dumpsxiso)'),
-    ('make hygiene', ('hygiene',), "disc: tools/pc/untested_functional.py --check reads LOGO's build/us/logo.ld"),
-    ('make pc-test', ('pc-test', 'pc-test-quick', 'pc-test-farm', 'pc-test-quick-farm'),
-     'disc (as a whole): PC_RUNTIME_TESTS and pc_cardtest run in the suite; the suite is not split yet (docs/mjs.md table)'),
-    ('make pc-san-test', ('pc-san-test', 'pc-san-test-farm'),
-     "disc: san_test.py's wrappers and game runs (sanparts.py disc) read extract/ and the CHD"),
-    ('make mergetests-range', ('mergetests-range',), 'disc: runs any selected pytest file, local (disc) ones included'),
-    ('make pc-game', ('pc-game', 'pc-ramhash', 'pc-frame', 'pc-cd', 'pc-xa', 'pc-data', 'pc-gtelib', 'pc-libsnd',
-                      'pc-sndcensus', 'pc-card-image', 'release-check', 'dist-linux', 'dist-windows'),
-     'disc: runs the game or reads extracted files / the disc image (Makefile comments of these targets)'),
-)
+# m7-dualpath1 (user 2026-12-13: "There is a copy of the disc on the farm so it shouldn't matter, just update the jobs to check
+# both paths for the disc and tools"): the rows that kept a job home only because the disc image, its extract or the tools were
+# home-only are DROPPED (make check, make extract, make hygiene, make pc-test, make pc-san-test, make mergetests-range, make
+# pc-game, the disc path, codesnap produce, the integration checks, the disc scripts and LOGO): the plain --game-data route
+# runs them anywhere, the job finding its inputs on the home share or the farm's copy (docs/mjs.md, "Data paths"). Only rows
+# with another reason stay. `make` targets that must stay home for a reason other than the data's place: none today.
+HOME_TARGETS = ()
 
 # Paths and scripts (regular expressions over the command text) with the reason each must stay home.
 HOME_PATTERNS = (
-    ('disc path', r'(?<![\w.-])(?:\./)?(?:disks|extract|assets)/|\.chd\b|/mjs/data/mml/disks',
-     'disc: names disks/, extract/, assets/ or the CHD'),
-    ('codesnap produce', r'\btools/mjs/codesnap\.py\s+produce', 'disc: a snapshot is produced from a full home build'),
-    ('integration checks', r'\btools/orch/(?:mjs_checks\.sh|mergetests\.py)\b',
-     'disc: integration merge/gate checks (make check, mergetests)'),
-    ('disc scripts', r'\btools/(?:disc/|extract_ovl\.py|smoke\.py|ci_local\.sh|mjs/sanparts\.py\s+disc|pc/(?:san_test|game_run|ramhash_run|frame_run|'
-     r'release_check|cd_check|xa_check|data_check|untested_functional)\.py)',
-     'disc: the script reads the disc image, extract/ or LOGO link metadata'),
     ('caller-routed worker', r'\btools/(?:permute_farm\.py\s+--mjs-worker|pc/functest_mjs\.py\s+--build|'
      r'pc/pc_farm_build\.py\s+--mjs-worker)\b',
-     'gap: the helper picked the home route itself (LOGO unit or no code-only snapshot; pc_farm_build: follow-up)'),
+     'gap: the helper picked the home route itself after its plain route failed (pc_farm_build: follow-up)'),
 )
 
+# The LOGO row is dropped too (m7-dualpath1): its pictures are game data, which a --game-data job may take to the private farm.
 LOGO_ROW = ('LOGO', "disc: LOGO's data assembly and objects hold the title pictures (codesnap.needs_home)")
 
 # Leading words of a simple command that only wrap the real one (skipped when the split hint judges each part).
@@ -131,14 +116,19 @@ def classify(command, root=None):
     for name, pattern, reason in HOME_PATTERNS:
         if re.search(pattern, text) and (name, reason) not in rows:
             rows.append((name, reason))
-    if needs_logo(text, root):
-        rows.append(LOGO_ROW)
     return rows, movable
 
 
 # The options a --code-portable submit accepts (tools/mjs/portable_code.py options(): -d, -c, -m, -t, -n, --key, --priority).
 PORTABLE_FLAGS = {'-d', '--detach'}
 PORTABLE_PAIRS = {'-c', '--cpus', '-m', '--mem', '-t', '--timeout', '-n', '--name', '--key', '--priority'}
+
+
+def plain_line(rev, options, command, snapshot=False):
+    """The run.py line of the plain route (m7-dualpath1): OPTIONS without --home-only (its abbreviations too), the rest kept."""
+    kept = [v for v in options if v.partition('=')[0] not in ('--home-only', '--home-o', '--home')]
+    extra = ['--servbot-snapshot'] if snapshot else []
+    return shlex.join(['.venv/bin/python', 'tools/mjs/run.py', rev, *kept, *extra, '--', *command])
 
 
 def code_portable_line(rev, options, command):

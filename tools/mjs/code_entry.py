@@ -47,6 +47,23 @@ def submodules(root, prefix=''):
         submodules(root / path, full + '/')
 
 
+def tools_dir(environ, log=print):
+    """m7-dualpath1fix1: the verified bin to link, or None after one `MJS GAP: ...` line (the caller exits 2, never a PASS).
+    The name is the staged copy's (MML_TOOLS_BIN) or the published one (MML_TOOLS_BIN_SUM, run.py's pin); the folder is its
+    first candidate that verifies (game_data.resolve: the home share, or its farm mirror, then the staged copy). No name, a
+    bad name or no verified candidate is the GAP: there is no unverified default any more."""
+    import game_data
+    name = environ.get('MML_TOOLS_BIN') or environ.get('MML_TOOLS_BIN_SUM', '')
+    if not re.fullmatch('tools-bin-[0-9a-f]{64}', name):
+        log('MJS GAP: no verified tools-bin: wrong or missing input name (MML_TOOLS_BIN_SUM)')
+        return None
+    try:
+        return game_data.resolve(name, environ.get('MJS_INPUTS') or os.getcwd(), game_data.MASTERS, log=log)
+    except (LookupError, ValueError) as error:
+        log(str(error) if str(error).startswith('MJS GAP') else f'MJS GAP: {error}')
+        return None
+
+
 def main(argv):
     if len(argv) < 4 or not re.fullmatch('[0-9a-f]{40}', argv[0]):
         raise ValueError('code-entry: SHA SNAPSHOT DIGEST CMD required')
@@ -85,14 +102,9 @@ def main(argv):
     submodules(root)
     (root / '.venv').symlink_to('/opt/venv')
     sys.path.insert(0, str(root / 'tools/mjs'))
-    tools = Path('/mjs/data/mml/bin')
-    if 'MML_TOOLS_BIN' in os.environ:
-        import game_data
-        name = os.environ['MML_TOOLS_BIN']
-        if not re.fullmatch('tools-bin-[0-9a-f]{64}', name):
-            raise ValueError('invalid compiler folder')
-        tools = Path(os.environ['MJS_INPUTS']) / name
-        game_data.verify(tools, name)
+    tools = tools_dir(os.environ, log=lambda line: print(line, flush=True))
+    if tools is None:
+        return 2
     (root / 'bin').symlink_to(tools)
     # These two verified tool links are not source changes. There is no disks link.
     with (root / '.git/info/exclude').open('a') as exclude:

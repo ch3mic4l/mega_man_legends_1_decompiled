@@ -455,26 +455,17 @@ def test_only_one_sentence_dot_dropped(body, token, tmp_path, monkeypatch, capsy
     assert 'UNRESOLVED' in capsys.readouterr().out
 
 
-# m7-mjsfarmfirst1fix1 (review m7-mjsfarmfirst1 r1 #1): a disc-free evidence check leaves home when a code-only snapshot
-# resolves; a check with a disc need (a tools/mjs/farmfirst.py row) uses private inputs; no snapshot -> private inputs with the
-# stated reason. evidenceonly never synthesizes --home-reason (that override is for a real disc need the table misses).
-SNAP = (Path('/mjs/runs/mml-codesnap/split-' + 'c' * 64), 'd' * 64, 'split')
-
-
-def _submit_one(monkeypatch, name, found):
+# m7-dualpath1 (user 2026-12-13; before: m7-mjsfarmfirst1fix1): every evidence check is one plain --game-data job, which MJS may
+# place on the farm (the job finds the disc and tools on home or farm paths); the code-prep route is never chosen here and no
+# snapshot is looked up. evidenceonly never synthesizes --home-reason (that override is for a real need the table misses).
+def _submit_one(monkeypatch, name):
     calls = []
 
     def fake_run(argv, **kwargs):
         calls.append(argv)
-        return subprocess.CompletedProcess(argv, 0, '261212-130000-abcdef\n', 'mjs-submit: prep 261212-120000-000aaa\n')
-
-    def fake_resolve(rev, root=None):
-        if isinstance(found, Exception):
-            raise found
-        return found
+        return subprocess.CompletedProcess(argv, 0, '261212-130000-abcdef\n', 'mjs-submit: rev x\n')
 
     monkeypatch.setattr(ev, 'SUBMIT', fake_run)
-    monkeypatch.setattr(ev.codesnap, 'resolve', fake_resolve)
     row = next(c for c in ev.CHECKS if c[0] == name)
     job = (name, 'a' * 40, row[3], row[4], row[5], row[6])
     result = ev.submit(job, 'demo-r1-review', False)
@@ -482,28 +473,20 @@ def _submit_one(monkeypatch, name, found):
     return calls[0], result
 
 
-def test_pc_check_with_snapshot_goes_code_portable(monkeypatch):
-    argv, (job_id, detail) = _submit_one(monkeypatch, 'make pc-check', SNAP)
-    assert '--code-portable' in argv and '--home-only' not in argv and '--home-reason' not in argv
-    # same resources, key and command as the home route had
+@pytest.mark.parametrize('name', ['make pc-check', 'make check'])
+def test_every_check_takes_the_plain_route(monkeypatch, name):
+    argv, (job_id, detail) = _submit_one(monkeypatch, name)
+    assert '--game-data' in argv and '--code-portable' not in argv and '--home-only' not in argv
+    assert '--home-reason' not in argv and '-d' in argv
+    assert job_id == '261212-130000-abcdef' and 'game-data' in detail
+    assert not hasattr(ev, 'codesnap')  # no snapshot lookup
+
+
+def test_pc_check_keeps_its_size_and_key(monkeypatch):
+    argv, _result = _submit_one(monkeypatch, 'make pc-check')
     assert argv[argv.index('-c') + 1] == '8' and argv[argv.index('-m') + 1] == '12G' and argv[argv.index('-t') + 1] == '1h'
     assert argv[argv.index('--key') + 1] == 'mml-evonly-demo-r1-review-make-pc-check-' + 'a' * 10
-    assert '-d' in argv and argv[-3:] == ['bash', '-ec', 'set -o pipefail; make pc-check']
-    assert job_id == '261212-130000-abcdef'  # the child job on stdout, never the preparation job on stderr
-    assert 'code-portable' in detail
-
-
-def test_disc_check_keeps_private_route(monkeypatch):
-    argv, (job_id, detail) = _submit_one(monkeypatch, 'make check', SNAP)
-    assert '--game-data' in argv and '--code-portable' not in argv and '--home-reason' not in argv
-    assert 'game-data' in detail and 'make check' in detail
-
-
-@pytest.mark.parametrize('found', [None, OSError('snapshot store unreadable')])
-def test_no_snapshot_goes_private_with_stated_reason(monkeypatch, found):
-    argv, (job_id, detail) = _submit_one(monkeypatch, 'make pc-check', found)
-    assert '--game-data' in argv and '--code-portable' not in argv and '--home-reason' not in argv
-    assert 'no code-only snapshot' in detail if found is None else 'lookup failed' in detail
+    assert argv[-3:] == ['bash', '-ec', 'set -o pipefail; make pc-check']
 
 
 def test_no_synthesized_home_reason():
