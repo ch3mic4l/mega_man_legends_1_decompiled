@@ -348,6 +348,9 @@ def main(argv):
         return 2
     split = argv.index('--')
     rev, options, command = argv[0], argv[1:split], argv[split + 1:]
+    tip_submit = '--tip-submit' in options
+    if tip_submit:
+        options.remove('--tip-submit')
     kind = None
     if '--kind' in options:
         index = options.index('--kind')
@@ -516,6 +519,11 @@ def main(argv):
     args = ['mjs', mode, '--image', image_tag(), *env, *snap_env, *options, '--', *entry]
     print('mjs-submit: rev=' + sha + ' ref=' + ref + ' image=' + image_tag(), flush=True)
     submit_dir = Path.cwd() if private else ROOT
+    # MJS compares the client's cwd even outside the share. Servbot creates
+    # a different checkout per test. Both tip routes use absolute inputs
+    # and run in MJS scratch, so only the final CLI needs a stable cwd.
+    if tip_submit:
+        submit_dir = Path('/')
     if mode != 'run':
         return subprocess.run(args, cwd=submit_dir).returncode
     is_detached = detached(options)

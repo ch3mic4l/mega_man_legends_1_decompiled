@@ -259,6 +259,69 @@ def tip_host(tmp_path, monkeypatch):
     return mjs
 
 
+def test_tip_retest_checkout_independent_plan(tmp_path, monkeypatch):
+    plans = []
+    for root in (tmp_path / "first", tmp_path / "second"):
+        monkeypatch.setattr(tip, "ROOT", root)
+        monkeypatch.setattr(sys, "executable", str(root / tip.PY))
+        plans.append(tip.plan(R, TIP_STEPS, 0, SNAP))
+    assert plans[0] == plans[1]
+
+
+def test_tip_retest_mjs_identity_includes_cwd(tmp_path, monkeypatch):
+    generic_host(monkeypatch)
+    monkeypatch.setattr(runner.codesnap, "resolve", lambda *a: SNAP)
+    monkeypatch.setattr(runner, "game_options", lambda sha: ["--portable", "--game-data"])
+    monkeypatch.setattr(runner, "tools_env", lambda: ["-e", "MML_TOOLS_BIN_SUM=tools-bin-" + "b" * 64])
+    submissions = []
+
+    def capture(args, detached, *, cwd):
+        submissions.append((args, cwd))
+        return 0, "261211-000000-aaaaaa\n", False
+
+    monkeypatch.setattr(runner, "timed_submit", capture)
+    for root in (tmp_path / "first", tmp_path / "second"):
+        root.mkdir()
+        # Match the blob returned by generic_host for run.py's dependency check.
+        (root / "requirements.txt").write_bytes((ROOT / "requirements.txt").read_bytes())
+        monkeypatch.chdir(root)
+        monkeypatch.setattr(runner, "ROOT", root)
+        monkeypatch.setattr(tip, "ROOT", root)
+        for _, _, argv in tip.plan(R, TIP_STEPS, 0, SNAP)[1]:
+            assert runner.main(argv[2:]) == 0
+    assert len(submissions) == 4 and submissions[:2] == submissions[2:]
+
+
+@pytest.mark.parametrize("name,state,rc,log,retry", [
+    ("home", "failed", 124, "", True),
+    ("code", "lost", None, "", True),
+    ("home", "failed", 1, "gate: make check: FAIL (exit 1)\ngate: 0/1 passed", False),
+    ("code", "failed", 124, "gate: code build: FAIL (exit 1)", False),
+])
+def test_tip_retest_relaunch(tmp_path, monkeypatch, name, state, rc, log, retry):
+    mjs = tip_host(tmp_path / "first", monkeypatch)
+    tip.launch_split(R, TIP_STEPS, 1, 0, SNAP)
+    first = gateplan.load(next((tmp_path / "first").rglob("*.json")))
+    half = next(h for h in first["halves"] if h["half"] == name)
+    key, old = half["key"], half["job"]
+    mjs.jobs[key][-1] = old, state
+    if log:
+        log = gateplan.header(first["plan"], "tip-test", "tip-test", R, name) + "\n" + log
+    record = dict(id=old, key=key, state=state, exit=rc)
+    monkeypatch.setattr(tip, "status", lambda job: record if job == old else dict(id=job, state="queued"))
+    monkeypatch.setattr(tip, "_plan_log", lambda job: log, raising=False)
+    root = tmp_path / "second"
+    monkeypatch.setattr(tip, "ROOT", root)
+    tip.launch_split(R, TIP_STEPS, 1, 0, SNAP)
+    second = gateplan.load(next(root.rglob("*.json")))
+    assert second["complete"] and second["plan"] == first["plan"]
+    assert len(mjs.seen) == 4 + retry
+    for h in second["halves"]:
+        jobs = mjs.jobs[h["key"]]
+        assert len(jobs) == 1 + (retry and h["half"] == name)
+        assert h["job"] == jobs[-1][0]
+
+
 def test_tip_split_rerun_replaces_a_failed_half_under_its_key_and_reuses_live_ones(tmp_path, monkeypatch):
     mjs = tip_host(tmp_path, monkeypatch)
     assert tip.launch_split(R, TIP_STEPS, 1, 0, SNAP) == 0

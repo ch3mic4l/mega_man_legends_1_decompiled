@@ -573,6 +573,9 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-promoshl1 r1: src/ovl/shl_0d/text.c, docs/naming/shl_0d.md (Shl_append_beam_segments only), local test: lane tip (orchestrator) | live |
 | lane9 | m7-promoshl1 r1: src/ovl/shl_0d/text.c, docs/naming/shl_0d.md (Shl_append_beam_segments only), local test: lane tip (orchestrator) | released |
 | lane9 | m7-codexsubmit2 r1: Servbot m7-codexsubmit2: servbot/dispatch.py, tests/test_dispatch.py, README.md (external repo) | released |
+| lane8 | m7-subrec237 r1: src/main/game_8003BE40.c (MATCHING bodies from Actor_action_hold_saved_pose through Actor_try_ledge_step), docs/naming/main-80010000.md (m7-subrec237 section) | released |
+| lane8 | m7-gatepy1 r1: tools/mjs/gate.py, tests/test_mjs_gate.py (local test: lane tip (orchestrator)) | released |
+| lane8 | m7-tipretest1 r1: tools/mjs/tip_test.py, tools/mjs/run.py, tests/test_mjs_rerunfail.py, tests/test_tipsplit.py (same-revision tip retest, local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
 
