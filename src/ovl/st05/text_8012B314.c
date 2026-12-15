@@ -981,7 +981,10 @@ void St05_set_trial_player_start_pose(StgRec *trial) {
 /* St05_step_timed_trial tests the player's step against the gates of course f0F. The midpoint of the step
  * at D_800B51B0 must lie within the gate's band on one axis. On the other axis the step from pos2 to
  * trial->pos must start on the line or cross it. Return 0 for no hit and 1 for a gate out of order.
- * Hitting the expected gate advances f0C and returns 2 for the last gate or 3 if more follow. */
+ * Hitting the expected gate advances f0C and returns 2 for the last gate or 3 if more follow.
+ * Only flat != 0 uses previousX for the X midpoint. When flat == 0, the midpoint uses Z and
+ * previousX is used only to compute the previous X distance from the gate. */
+/* FAKEMATCH(split-sign-extend): the two 16-bit sign extensions written as two shift statements on an s32 local, and the in-loop s16 copy of player->pos2.x, keep the original's scheduling (HARDHAND1-Q1 (a), user 2026-12-14) */
 u8 St05_test_gate_crossed(StgRec *trial) {
     /* The Ent6 entry as this function walks it: the original keeps a second cursor on the three members after x. */
     typedef struct { s16 z; u8 sub, flat; } GateDetails;
