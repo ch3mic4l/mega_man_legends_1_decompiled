@@ -38,6 +38,9 @@ BIN_RE = re.compile(r'^pc_functest-(plain|san)-([0-9a-f]{64})$')
 SENT_RE = re.compile(r'^pc_functest-(plain|san)-xz-([0-9a-f]{64})$')
 # a stack frame in the stripped binary as a sanitizer prints it without line info: `(MODULE+0xOFFSET)`
 FRAME_RE = re.compile(r'\((?P<module>[^()\s]*?(?P<name>pc_functest-(?:plain|san)-[0-9a-f]{64}))\+0x(?P<off>[0-9a-f]+)\)')
+# the local binutils the shrink and the home symbolization run (objcopy, readelf, addr2line): bound once so a test that
+# stands in for `mjs map` by patching subprocess.run never receives them as submissions (m7-shrinkbin1 r2)
+run_tool = subprocess.run
 RUNS = Path('/mjs/runs/mml-functest')
 # A --code-portable build job writes into its own folder; MJS copies that folder back to JOBS/<id>/work/ (the skill's
 # `--portable`: "what it writes there comes back to /mjs/jobs/<id>/work/").
@@ -189,7 +192,7 @@ def debug_path(staged):
 
 
 def elf_build_id(path):
-    p = subprocess.run(['readelf', '-n', str(path)], capture_output=True, text=True, timeout=60)
+    p = run_tool(['readelf', '-n', str(path)], capture_output=True, text=True, timeout=60)
     found = re.search(r'Build ID: ([0-9a-f]+)', p.stdout)
     return found[1] if p.returncode == 0 and found else None
 
@@ -211,7 +214,7 @@ def shrink_staged(staged):
     try:
         for args in (['objcopy', '--only-keep-debug', str(staged), str(debug)],
                      ['objcopy', '--strip-debug', '--add-gnu-debuglink=' + str(debug), str(staged), str(stripped)]):
-            p = subprocess.run(args, capture_output=True, text=True, timeout=600)
+            p = run_tool(args, capture_output=True, text=True, timeout=600)
             if p.returncode:
                 raise ValueError(f'{args[0]} {args[1]} failed: {p.stderr.strip()[-300:]}')
         data = stripped.read_bytes()
@@ -267,7 +270,7 @@ def symbolize(text, directory):
     for name, (debug, offsets) in wanted.items():
         offsets = sorted(offsets)
         try:
-            p = subprocess.run(['addr2line', '-e', str(debug), '-f', '-i', '-a', *(hex(o) for o in offsets)],
+            p = run_tool(['addr2line', '-e', str(debug), '-f', '-i', '-a', *(hex(o) for o in offsets)],
                                capture_output=True, text=True, timeout=120, check=True)
         except (OSError, subprocess.SubprocessError) as error:
             print(f'functest_mjs: symbolize: addr2line failed on {debug.name}: {error}', flush=True)

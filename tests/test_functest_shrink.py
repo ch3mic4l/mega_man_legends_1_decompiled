@@ -86,13 +86,20 @@ def payload(san=False):
     return base64.urlsafe_b64encode(json.dumps(spec).encode()).decode()
 
 
+def worker_env(**extra):
+    """The environment of a bare worker `python3`: an MJS code job sets PYTHONHOME to its bundled stdlib for the venv's
+    Python, which a different system python3 cannot start with (m7-shrinkbin1 r2: 'No module named encodings')."""
+    env = {k: v for k, v in os.environ.items() if k not in ('MML_TMPDIR', 'MJS_SCRATCH', 'PYTHONHOME', 'PYTHONPATH')}
+    env.update(extra)
+    return env
+
+
 def run_worker(fm, sent, unpack, tmp_path, *, san=False, env=None):
     command = [payload(san) if x == '{}' else x for x in fm.portable_command(sent, unpack)]
     work, scratch = tmp_path / 'job', tmp_path / 'mjs-scratch'
     work.mkdir(exist_ok=True)
     scratch.mkdir(exist_ok=True)
-    full = {k: v for k, v in os.environ.items() if k not in ('MML_TMPDIR', 'MJS_SCRATCH')}
-    full.update(MJS_INPUTS=str(sent.parent), MJS_SCRATCH=str(scratch), MML_LOCAL_SLOTS='0', **(env or {}))
+    full = worker_env(MJS_INPUTS=str(sent.parent), MJS_SCRATCH=str(scratch), MML_LOCAL_SLOTS='0', **(env or {}))
     return subprocess.run(command, cwd=work, capture_output=True, text=True, timeout=120, env=full)
 
 
@@ -174,7 +181,7 @@ def test_worker_refuses_a_wrong_input_before_running_it(fm, tmp_path, fault):
     command[-2:] = [sent.name] + ([] if fault == 'no-record' else [record])
     work = tmp_path / 'job'
     work.mkdir()
-    env = {**os.environ, 'MJS_INPUTS': str(sent.parent), 'MML_LOCAL_SLOTS': '0'}
+    env = worker_env(MJS_INPUTS=str(sent.parent), MML_LOCAL_SLOTS='0')
     p = subprocess.run(command, cwd=work, capture_output=True, text=True, timeout=60, env=env)
     assert p.returncode == 2 and 'NO VERDICT' in p.stderr, p.stdout + p.stderr
     assert 'EXECUTED' not in p.stdout and 'PASS' not in p.stdout

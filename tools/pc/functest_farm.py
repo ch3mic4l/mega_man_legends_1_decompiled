@@ -1726,7 +1726,8 @@ def main(argv=None):
                 spec.update(mem_gb=0, asan_options=env['ASAN_OPTIONS'], ubsan_options=env['UBSAN_OPTIONS'])
             payloads.append(base64.urlsafe_b64encode(json.dumps(spec).encode()).decode())
         command = ['.venv/bin/python', 'tools/pc/functest_farm.py', '--mjs-worker', '{}']
-        staged = mjs_binary.stage_binary(binary, rev, san=a.san, shrink=not a.send_raw)
+        # only a portable batch uploads the binary: house batches read the staged copy at home (m7-shrinkbin1 r2)
+        staged = mjs_binary.stage_binary(binary, rev, san=a.san, shrink=portable and not a.send_raw)
         if a.san and portable:
             print('functest_mjs: portable sanitizer batches use the build runtime image', flush=True)
         token = secrets.token_hex(8)
