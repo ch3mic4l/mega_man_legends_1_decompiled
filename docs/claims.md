@@ -654,6 +654,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-subrec235b r1: m7-subrec235b r1 (mml-m7-subrec235b-r1): `docs/claims.md` (own row), `src/main/game_800485E4.c` (MATCHING bodies only), `docs/naming/main-80040000.md` (one new `m7-subrec235` section at end); BASE `089f77132c`; local test: lane tip (orchestrator) | live |
 | lane4 | m7-nearobj1 r1: `src/main/game_8003450C.c` (`Nearobj_pick_screen_centre` only), `docs/hard/hard-m7-nearobj1.md` (new) | live |
 | lane8 | m7-plwsweep1 r1: docs/claims.md (own row), docs/hard/hard-m7-plwsweep1.md (new, HARDHAND5-Q1 survey) | released |
+| decomp | m7-camhand2 r1: src/main/game_8001DDE4.c (Camera_build_eye, its prototype), src/main/game_80037534.c (Camera_aim_scene_at_point), src/pc/functest/Camera_build_eye.c, src/pc/functest/wraps.c, src/pc/functest/wraps.h, docs/hard/hard-m7-camhand1.md, docs/naming/main-80010000.md, docs/naming/main-80040000.md, docs/naming-log/main-80010000.md, docs/naming-log/main-80040000.md, docs/claims.md (own row); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
