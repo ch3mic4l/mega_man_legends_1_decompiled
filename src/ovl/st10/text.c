@@ -1099,9 +1099,9 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
     StgFx *fx;
     s32 turn;
 
-    amount = *(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & ((1u << 24) - 1);
+    amount = ((StgTail348 *)((u8 *)obj + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & ((1u << 24) - 1);
     if (amount != 0) {
-        if (*(u32 *)((u8 *)obj + 0x35C) /* PS1-layout */ & 0x38000000) {
+        if (((StgTail348 *)((u8 *)obj + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 0x38000000) {
             /* NEEDED (formlint plain variants): reread obj->f6E x2 cached in a new local of the
              * field's own type: 13 differing lines, size 600 -> 604 B.
              */

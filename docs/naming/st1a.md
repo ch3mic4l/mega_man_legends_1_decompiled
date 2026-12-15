@@ -1544,3 +1544,15 @@ views; the type and comment lines; and the FAKEMATCH body.
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1a 0x8012C1C0` | `Stg_player_in_box` (kept) | func (FAKEMATCH(narrow-latch, edited body)) | m7-trynow2 r1 naming pass: name and behaviour as in the m7-stgfn1 row; the in-expression `(s8)` casts of the player's cell became the register-only `s8` locals `cell_x` and `cell_z` (the player's x and z >> 9, range -64..63; P-Q1). Parameters `rec` (unused) and `rect` (low corner `b[0]`/`b[1]` signed, extent `b[2]`/`b[3]`) kept; comment kept (still true) plus the marker and a note on `cell_z`; `D_800B51C4`/`D_800B51C8` (Player_work position words) stay unnamed here: a main-data rename is its own task. Functest `st1a_Stg_player_in_box` retained. |
+
+## m7-wordview2 (StgRecPosHalves, 2026-12-13; written by m7-wordview3, the claim was another lane's then)
+
+- `text_8011C870.c`: the 12 `u16` reads of StgRec's position high halves (+0x1E / +0x22 / +0x26, the integer parts of the 16.16 words `f1C` / `f20` / `f24`) read `((StgRecPosHalves *)rec)->f1C_hi` / `f20_hi` / `f24_hi`, a view cast over the owner record, tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Stg_enemy_shot_init`, `MainGate_place_along_owner_matrix`, `MainGate_step_velocity_trail_until_probe`, `Stg_spark_emitter_init`.
+- Kept raw: `Stg_boss_step_leap_attack`'s three `lh` reads (553-555: an `s16` read is a sign mismatch against the `u16` view).
+- No names changed.
+
+## m7-wordview3 (hit word +0x35C, mask word +0xC8, 2026-12-14)
+
+- `text_8010C530.c`: the `u32` reads of StgRec's hit word +0x35C (the word over `f35C`/`f35E`: low 24 bits the damage taken, bits 25 and 29 the hit modes) now read `((StgTail348 *)((u8 *)r + 0x348))->hit_flags`, the shared tail view's member (`lw`, as subrec233 did in st0c/st11), still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Stg_actor_walk_step`, `Stg_actor_chase_until_dash_range`, `Stg_actor_dash_until_blocked`, `Stg_actor_back_off_facing_player`, `Stg_actor_hop_wall_stop`.
+- Kept raw (tagged as before): `text_8010C530.c` 1116 (the same word read as `StgHitTail` +0x14, a different view type: not in this row's scope); `text_8011C870.c` 2613 and 2641 (`Stg_init_scaled_motion`, a FUNCTIONAL body).
+- No names changed.
