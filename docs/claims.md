@@ -616,6 +616,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-sphquads1 r1: src/ovl/st17/text_8010C36C.c, docs/hard/hard-m7-sphquads1.md, docs/claims.md (own row and wordview2 residual release) (local test: lane tip (orchestrator)) | live |
 | lane9 | m7-actorfix1 r1: src/ovl/st1a/text_8010C530.c, src/pc/functest/st14_Stg_actor_init.c, src/pc/functest/st09_Stg_actor_init.c, docs/naming/shl_0d.md (shared actor view and carried documentation fixes), local test: lane tip (orchestrator) | released |
 | lane8 | m7-subrec227fix1b r1: src/main/game_8003B8B0.c Stage_apply_record_level IDX node typing only | live |
+| lane8 | m7-subrec227fix1b r1: src/main/game_8003B8B0.c Stage_apply_record_level IDX node typing only | released |
 
 ## Coordination point: `game_80037534.c`
 
