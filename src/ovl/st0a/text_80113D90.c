@@ -416,7 +416,7 @@ void Stg_sprite_fx_fade_grow(StgRec *r) {
         return;
     }
     ((StgFx *)r)->f18 += 0xFFDFDFE0;
-    *(u16 *)((u8 *)r + 0x24) += 8; /* PS1-layout */
+    ((StgRecPosHalves *)r)->f24_lo += 8; /* PS1-layout */
 }
 
 /* Effect update. State f09 = 0: f09 = 1 and, by the signed byte at f0C (0, 1 or 2), the word at +0x18 = 0x2E000080, 0x2E008000 or 0x2E008080 with the halfword at +0x26 = 8, 0x800 or 0x808; then (also in state 1) when the halfword f24 is 0x20 or more: f09 = 2, f24 = 0; else f24 += 6 and the word at +0x18 += the halfword at +0x26. States 2 and above do nothing.
@@ -479,7 +479,7 @@ void Stg_sprite_fx_fade_spread(StgRec *r) {
         return;
     }
     ((StgFx *)r)->f18 += 0xFFF5F5F6;
-    *(u16 *)((u8 *)r + 0x24) += r->f0C; /* PS1-layout */
+    ((StgRecPosHalves *)r)->f24_lo += r->f0C; /* PS1-layout */
     r->f09--;
 }
 

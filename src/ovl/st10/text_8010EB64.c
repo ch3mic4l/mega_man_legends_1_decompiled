@@ -289,7 +289,7 @@ void Stg_sprite_fx_fade_grow(StgRec *obj) {
         return;
     }
     ((StgFx *)obj)->f18 += 0xFFDFDFE0;
-    *(u16 *)((u8 *)obj + 0x24) += 8; /* PS1-layout */
+    ((StgRecPosHalves *)obj)->f24_lo += 8; /* PS1-layout */
 }
 
 /* Returns at once when f09 is not 0 or 1 (f09 is a byte, never negative). When f09 is 0: f09 = 1, then on the byte at f0C: 0 gives f18 = 0x2E000080 and f26 = 8; 1 gives f18 = 0x2E008000 and f26 = 0x800; 2 gives f18 = 0x2E008080 and f26 = 0x808.
@@ -353,6 +353,6 @@ void Stg_sprite_fx_fade_spread(StgRec *obj) {
         return;
     }
     ((StgFx *)obj)->f18 += 0xFFF5F5F6;
-    *(u16 *)((u8 *)obj + 0x24) += obj->f0C; /* PS1-layout */
+    ((StgRecPosHalves *)obj)->f24_lo += obj->f0C; /* PS1-layout */
     obj->f09--;
 }

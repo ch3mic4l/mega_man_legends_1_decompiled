@@ -254,7 +254,7 @@ void Stg_sprite_fx_fade_grow(StgRec *r) {
         return;
     }
     ((StgFx *)r)->f18 += 0xFFDFDFE0;
-    *(u16 *)((u8 *)r + 0x24) += 8; /* PS1-layout */
+    ((StgRecPosHalves *)r)->f24_lo += 8; /* PS1-layout */
 }
 
 /* f09 0: f09 = 1 and (s8)f0C selects f18 and f26 (0 -> 0x2E000080, 8; 1 -> 0x2E008000, 0x800; 2 -> 0x2E008080, 0x808); then the step below. f09 1: the step. f09 2 or more: nothing. Step: with t = (s16)f24, when t >= 0x20, f09 = 2 and f24 = 0; otherwise f24 = t + 6 and f18 += f26.
@@ -317,7 +317,7 @@ void Stg_sprite_fx_fade_spread(StgRec *r) {
         return;
     }
     ((StgFx *)r)->f18 += 0xFFF5F5F6;
-    *(u16 *)((u8 *)r + 0x24) += r->f0C; /* PS1-layout */
+    ((StgRecPosHalves *)r)->f24_lo += r->f0C; /* PS1-layout */
     r->f09--;
 }
 
