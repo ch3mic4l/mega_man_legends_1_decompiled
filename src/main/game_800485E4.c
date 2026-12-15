@@ -3869,7 +3869,7 @@ void Contact_run_queue(void) {
                 } while (hit_rec != PS1_P(HitRec, Hit_test_queue_tail[0]));
             }
             if (hit != 0) {
-                *(s16 *)(PS1_P(u8, *target_ptr) + 0x7C) = hit;
+                PS1_P(StgRec, *target_ptr)->f7C = hit;
                 retry_count++;
                 if (retry_count < 9) {
                     continue;
@@ -4248,31 +4248,31 @@ s32 Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32
     SPAD16(0x116) = 0;
 retry: /* a pass over the boxes; after a hit the corrections move on and the next pass starts */
     {
-        u8 *ent; /* PS1-layout: sixteen-byte entries */
+        MapBox *ent;
 
-        ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(PS1_P(u8, obj) + 0x88)));
+        ent = PS1_P(MapBox, *(u32 *)PS1_P(u8, *(u32 *)(PS1_P(u8, obj) + 0x88)));
         SPAD16(0xD0) = SPAD16(0xC0) - SPAD16(0xC8);
         SPAD16(0xD2) = SPAD16(0xC2) - SPAD16(0xCA);
         SPAD16(0xD4) = SPAD16(0xC4) - SPAD16(0xCC);
-        if (*(u32 *)(ent + 8) != 0) {
+        if (ent->parts != 0) {
             do {
                 MapPart *part;
                 u32 type;
                 s32 res, cnt;
 
-                box[0] = SPAD16(0xE0) + *(u16 *)(ent + 0);
-                box[1] = SPAD16(0xE0) + *(u16 *)(ent + 2);
-                box[2] = SPAD16(0xE4) + *(u16 *)(ent + 4);
-                box[3] = SPAD16(0xE4) + *(u16 *)(ent + 6);
-                part = PS1_P(MapPart, *(u32 *)(ent + 8)); /* PS1-layout */
+                box[0] = SPAD16(0xE0) + ent->x0;
+                box[1] = SPAD16(0xE0) + ent->x1;
+                box[2] = SPAD16(0xE4) + ent->z0;
+                box[3] = SPAD16(0xE4) + ent->z1;
+                part = PS1_P(MapPart, ent->parts);
                 type = part->type;
                 res = PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type);
                 if (res == 0) {
                     hit = 0;
-                    ent += 0x10;
+                    ent++;
                     continue;
                 }
-                cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
+                cnt = ent->count;
                 do {
                     if (!((part->flags & (mode ^ 0x8000)) & 0x8000)) {
                         box[4] = SPAD16(0xE2) + part->y0;
@@ -4284,8 +4284,8 @@ retry: /* a pass over the boxes; after a hit the corrections move on and the nex
                     }
                     part++;
                 } while (--cnt != 0);
-                ent += 0x10; /* PS1-layout: the sixteen-byte box entries are walked by byte stride */
-            } while (*(u32 *)(ent + 8) != 0);
+                ent++;
+            } while (ent->parts != 0);
         }
     }
     if (hit != 0) {
@@ -4474,17 +4474,15 @@ void Contact_carry_position(u32 object, u32 target, s32 *object_pos, s32 *object
  * using word wraparound as in the original subu and addu. */
 void Contact_read_part_positions(u32 object_addr, s32 *current_pos, s32 *previous_pos, s32 part_index) {
     u8 *object = PS1_P(u8, object_addr);
-    u8 *part_base;
 
     if (part_index < 0) {
         *(Words4 *)current_pos = *(Words4 *)(object + 0x1C); /* PS1-layout */
         *(Words4 *)previous_pos = *(Words4 *)(object + 0x34); /* PS1-layout */
         return;
     }
-    part_base = object + part_index * 8;
-    current_pos[0] = (u32)*(s16 *)(part_base + 0x180) << 16; /* PS1-layout */
-    current_pos[1] = (u32)*(s16 *)(part_base + 0x182) << 16; /* PS1-layout */
-    current_pos[2] = (u32)*(s16 *)(part_base + 0x184) << 16; /* PS1-layout */
+    current_pos[0] = (u32)((StgRec *)object)->f180[part_index].vx << 16;
+    current_pos[1] = (u32)((StgRec *)object)->f180[part_index].vy << 16;
+    current_pos[2] = (u32)((StgRec *)object)->f180[part_index].vz << 16;
     previous_pos[0] = *(u32 *)(object + 0x34) + ((u32)current_pos[0] - *(u32 *)(object + 0x1C)); /* PS1-layout */
     previous_pos[1] = *(u32 *)(object + 0x38) + ((u32)current_pos[1] - *(u32 *)(object + 0x20)); /* PS1-layout */
     previous_pos[2] = *(u32 *)(object + 0x3C) + ((u32)current_pos[2] - *(u32 *)(object + 0x24)); /* PS1-layout */
