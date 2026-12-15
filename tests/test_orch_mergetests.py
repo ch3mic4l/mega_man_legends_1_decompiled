@@ -310,11 +310,13 @@ def mergetip(r, fake, tmp, tip, **env):
 
 def test_a_failing_selected_test_aborts_the_merge(repo):
     """review m7-mergetests1 #1 and #4: a fake pytest records its arguments and fails one id; the merge is aborted (HEAD, index and
-    tree as before), the id in the log and on the wake line."""
+    tree as before), the id in the log and on the wake line. m7-mergebase1: the gate compares with BASE, so the fake fails only in
+    the tree with the lane's change (VALUE 2) and passes in the BASE worktree: a failure the tip adds."""
     r, fake, tmp = repo
     args = tmp / "pytest.args"
     fp = tmp / "fakepytest"
-    fp.write_text(f'#!/bin/sh\nprintf "%s\\n" "$@" > {args}\n'
+    fp.write_text('#!/bin/sh\ngrep -q "VALUE 2" include/value.h || { echo "1 passed in 0.01s"; exit 0; }\n'
+                  f'printf "%s\\n" "$@" > {args}\n'
                   'echo "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
     fp.chmod(0o755)
     head = git(r, "rev-parse", "HEAD")
@@ -327,7 +329,21 @@ def test_a_failing_selected_test_aborts_the_merge(repo):
     assert git(r, "status", "--porcelain") == "" and (r / "include/value.h").read_text() == "#define VALUE 1\n"
     log = (r / ".team/orch/mergetip.log").read_text()
     assert "mergetests: selected tests/test_value.py (names include/value.h)" in log
-    assert "mergetests: FAILED tests/test_value.py::test_value" in log and last in log
+    assert "mergetests: FAILED vs BASE " in log and ": 1 new: tests/test_value.py::test_value; 0 shared" in log and last in log
+
+
+def test_a_failure_base_shares_merges(repo):
+    """m7-mergebase1 (user ruling 2026-12-14): a selected test that fails at BASE as well (same job, same host) is no failure of
+    the tip: the merge commits and the log names it as shared."""
+    r, fake, tmp = repo
+    fp = tmp / "fakepytest"
+    fp.write_text('#!/bin/sh\necho "FAILED tests/test_value.py::test_value - assert 0"\necho "1 failed in 0.01s"\nexit 1\n')
+    fp.chmod(0o755)
+    res = mergetip(r, fake, tmp, lane(r, "include/value.h", "#define VALUE 2\n"), MERGETESTS_PYTEST=str(fp))
+    assert res.returncode == 0, res.stdout + res.stderr
+    assert git(r, "log", "-1", "--format=%s").startswith("Merge lane at ")
+    log = (r / ".team/orch/mergetip.log").read_text()
+    assert "passed vs BASE " in log and ": 0 new; 1 shared: tests/test_value.py::test_value" in log
 
 
 def test_a_passing_selected_test_commits(repo):

@@ -188,6 +188,17 @@ under a parallel mergetests run (job 261202-053842-3caaf1) but passed 5 of 5
 alone in a job (261202-063117-1712cd; the job shell is in process group 1,
 which the test does not rely on): a flake under load, nothing changed.
 
+BASE compare in the gates (m7-mergebase1, user ruling 2026-12-14): `make mergetests-range` (in a `tip` gate) and the
+merge gate's mergetests step (`tools/orch/mjs_checks.sh`) pass when the tip adds no failure over BASE. When the tip
+has a failure, `tools/orch/mergetests.py --base-compare` reruns the same selection at BASE in the same job, so on the
+same host with the same workers and memory cap, in a temporary `git worktree` of BASE that links the job's builds
+(farm-host causes such as a scratch-cleanup `Errno 39` or a missing build then fail both sides and are shared, not
+new). The verdict line names the new, shared and BASE-only failures with their counts; exit 3 is NO VERDICT (the BASE
+run could not start or stopped short): report it as an MJS GAP, never as a pass. Shared failures are logged as
+`mergetests: KNOWN ...` lines; after a merge `tools/orch/mergetip.sh` appends the job's lines to the tracked list
+`docs/mergetests-known-failures.md` (information only, never a skip list). Size `-t` for up to two runs of the
+selection (each capped at `MERGETESTS_CAP`). Detail: `docs/commands/pc.md`, `make mergetests-range`.
+
 ## Data paths
 
 (m7-dualpath1; user 2026-12-13: "There is a copy of the disc on the farm so it shouldn't matter, just update the jobs to
