@@ -1,7 +1,8 @@
 """m7-gatefarm2: a gate's code half (tip/final and the commit gate's code-only job) is a real `--portable` MJS job.
 
-Its submission carries `--portable` and its staged inputs (the staged folder, tool closure, verified snapshot and any reviewer
-verdicts); the job's argv names only those inputs by base name (no /mjs path, no image, no --home-only). The commit gate's
+Its submission carries `--portable` and only its staged `--input`s (the staged folder, one per content-addressed layer
+(m7-toollayers1), the verified snapshot and any reviewer verdicts); the job's argv names only those inputs by base name (no
+/mjs path, no image, no --home-only). The commit gate's
 portable job is still recognised as commit-check evidence, a split plan's verdict is unchanged, and a standard tool the job's
 host lacks fails as `MJS GAP: ... needs standard X` (exit 2), never a PASS. Invented trees; no MJS job, no git bundle."""
 import json
@@ -28,9 +29,13 @@ FARM = {"tests/test_farm_a.py"}
 NINJA_JOB = ("bash", "-c", "set -o pipefail\nninja")
 
 
+# the four tool layers (m7-toollayers1); the submodules travel in a code-subs-<sha> folder (m7-thinbundle1, m7-lane3land1)
+LAYER_NAMES = [f"tools-{n}-{c * 64}" for n, c in (("python", "1"), ("venv", "2"), ("binutils", "3"), ("psxcc", "4"))]
+
+
 def prepared(base, sha=R, refs=(), command=("bash", "-c", "ninja"), snap=SPLIT, digest="d" * 64):
     """What a finished preparation job leaves under BASE (portable_code.prepare's outputs, invented bytes): (key, staged,
-    tools, record). The key uses the real image tag, as run.py does."""
+    [layer folders], record). The key uses the real image tag, as run.py does."""
     # Callers supply the original argv. The staged record holds the worker command.
     command = runner.pipeline_command(command)
     key = portable_code.prep_key(sha, refs, command, snap, digest, runner.image_tag())
@@ -38,18 +43,21 @@ def prepared(base, sha=R, refs=(), command=("bash", "-c", "ninja"), snap=SPLIT, 
     stage_digest = portable_code.sha256(sums)
     out = base / key                                    # m7-prepfarm1: everything in the job's own per-key folder
     staged = out / ("code-" + stage_digest)
-    tools = out / ("code-tools-" + "f" * 64)
     staged.mkdir(parents=True)
-    tools.mkdir()
     (staged / "SHA256SUMS").write_bytes(sums)
     for name in ("manifest.json", "repo.bundle", "entry.sh", "entry.py"):
         (staged / name).write_bytes(b"x")
-    (tools / "tools.tar").write_bytes(b"t" * 10)
+    (staged / "layers.txt").write_text("".join(n + "\n" for n in LAYER_NAMES))
+    folders = []
+    for name in LAYER_NAMES:                            # m7-toollayers1: one plain folder per layer, only layer.tar
+        (out / name).mkdir()
+        (out / name / "layer.tar").write_bytes(b"t" * 10)
+        folders.append(out / name)
     rec = {"format": portable_code.PREP_FORMAT, "key": key, "rev": sha, "refs": portable_code.norm_refs(sha, refs),
-           "command": list(command), "snapshot": snap, "staged": staged.name, "digest": stage_digest, "tools": tools.name,
-           "tools_sha256": "f" * 64, "tools_size": 10, "staged_size": 5}
+           "command": list(command), "snapshot": snap, "staged": staged.name, "digest": stage_digest,
+           "layers": [{"name": n, "size": 10} for n in LAYER_NAMES], "layers_size": 40, "staged_size": 5}
     (out / "record.json").write_text(json.dumps(rec))
-    return key, staged, tools, rec
+    return key, staged, folders, rec
 
 
 def fake_host(tmp_path, monkeypatch, wait_rc=0, keys=None):
@@ -65,8 +73,10 @@ def fake_host(tmp_path, monkeypatch, wait_rc=0, keys=None):
     monkeypatch.setattr(runner, "publish_all", lambda items, ref, audit=True: 0)
     monkeypatch.setattr(runner, "submodules", lambda *a: iter(()))
     monkeypatch.setattr(runner, "record_submission", lambda *a: None)
-    for name in ("stage", "tool_closure", "check_layout", "close_libraries", "write_tar"):
+    for name in ("stage", "check_layout"):
         monkeypatch.setattr(portable_code, name, lambda *a, _n=name, **k: pytest.fail(f"host ran portable_code.{_n}"))
+    for name in ("code_layers", "build_layer", "close_libraries", "write_tar", "sub_layer", "sha256_file"):
+        monkeypatch.setattr(portable_code.layers, name, lambda *a, _n=name, **k: pytest.fail(f"host ran layers.{_n}"))
     keys = {} if keys is None else keys
     calls = []
     real_run = subprocess.run
@@ -112,7 +122,8 @@ def test_code_half_argv_is_code_portable_for_tip_and_commit():
 def test_submission_is_portable_with_only_staged_inputs(tmp_path, monkeypatch):
     monkeypatch.setattr(runner.game_data, "STORE", tmp_path)
     monkeypatch.setattr(runner.game_data, "recipe", lambda sha: pytest.fail("unexpected index lookup"))
-    args, staged, tools, snap, seen = submit(tmp_path, monkeypatch, refs=["1" * 40])
+    args, staged, folders, snap, seen = submit(tmp_path, monkeypatch, refs=["1" * 40])
+    set_id = portable_code.layers.layer_set(LAYER_NAMES)[1]
     for image in (seen["prep"], args):
         assert "--image" in image
         inputs = [image[i + 1] for i, a in enumerate(image) if a == "--input"]
@@ -125,14 +136,14 @@ def test_submission_is_portable_with_only_staged_inputs(tmp_path, monkeypatch):
     sep = args.index("--")
     head, job = args[:sep], args[sep + 1:]
     inputs = [head[i + 1] for i, a in enumerate(head) if a == "--input"]
-    assert inputs == [str(staged), str(tools), str(snap)]
+    assert inputs == [str(staged), *map(str, folders), str(snap)]          # m7-toollayers1: one --input per layer
     for banned in ("--home-only", "-e", "--env", "--dir", "--host", "--when", "--post"):
         assert banned not in head
     # the job names only its own inputs, by base name: no /mjs path, no image entry, no absolute path at all
-    assert job[:6] == ["sh", staged.name + "/entry.sh", staged.name, staged.name[5:], tools.name, snap.name]
+    assert job[:6] == ["sh", staged.name + "/entry.sh", staged.name, staged.name[5:], set_id, snap.name]
     assert job[6:] == list(NINJA_JOB)
     assert not any("/mjs" in w or "/opt/mml" in w or w.startswith("/") or "disks" in w for w in job)
-    assert portable_code.parse_argv(job) == (staged.name, staged.name[5:], tools.name, snap.name, list(NINJA_JOB))
+    assert portable_code.parse_argv(job) == (staged.name, staged.name[5:], set_id, snap.name, list(NINJA_JOB))
     prep = seen["prep"]
     assert prep[prep.index("--ref") + 1] == "1" * 40 and prep[prep.index("--rev") + 1] == R
 
@@ -235,7 +246,7 @@ def test_submitted_verdict_manifest_reaches_the_command_with_the_checkout_in_scr
     command = ["sh", "-c", 'test -f "$MML_VERDICTS" || exit 4; exec "$0" "$1"', sys.executable, str(probe)]
     (staged / "manifest.json").write_text(json.dumps({
         "rev": sha, "command": command, "snapshot": {"folder": SPLIT, "kind": "split", "digest": "d" * 64},
-        "tools": {"glibc": [2, 0]}, "refs": [], "submodules": []}))
+        "glibc": [2, 0], "refs": [], "submodules": []}))
     work = (tmp_path / "scratch" / "code-work") if scratch else (job / "code-work")
     (work / "tools" / "py" / "bin").mkdir(parents=True)
     (work / "tools" / "py" / "bin" / "python3").symlink_to(sys.executable)
@@ -250,6 +261,7 @@ def test_submitted_verdict_manifest_reaches_the_command_with_the_checkout_in_scr
     ran = []
     monkeypatch.setattr(portable_code_entry, "run", lambda a, cwd=None, **kw: ran.append(a))
     monkeypatch.setattr(portable_code_entry, "base_bundle", lambda *a: None)
+    monkeypatch.setattr(portable_code_entry, "check_layers", lambda *a: None)  # entry.sh checked the tool layers
     monkeypatch.setattr(portable_code_entry, "subs_dir", lambda staged, manifest: staged)
     monkeypatch.setattr(portable_code_entry, "submodules", lambda *a: None)
     monkeypatch.setattr(portable_code_entry, "clone", lambda root, *a: (root / ".git").mkdir(parents=True))
@@ -327,9 +339,13 @@ def test_split_plan_and_verdict_unchanged():
 def manifest_dir(tmp_path, command, glibc=(2, 1)):
     staged = tmp_path / ("code-" + "e" * 64)
     staged.mkdir()
+    names = LAYER_NAMES[:4]
+    for name in names:
+        (tmp_path / name).mkdir()
+        (tmp_path / name / "layer.tar").write_bytes(b"")
+    (staged / "layers.txt").write_text("".join(n + "\n" for n in names))
     (staged / "manifest.json").write_text(json.dumps({
-        "rev": R, "refs": [], "command": command, "submodules": [],
-        "tools": {"sha256": "f" * 64, "glibc": list(glibc)},
+        "rev": R, "refs": [], "command": command, "submodules": [], "layers": names, "glibc": list(glibc),
         "snapshot": {"folder": SPLIT, "digest": "d" * 64, "kind": "split"}}))
     return staged
 
@@ -373,24 +389,29 @@ def preflight_tools():
 
 
 def bootstrap_job(tmp_path, present, fake_python=b'#!/bin/sh\necho "handover $*"\n'):
-    """A job folder with a valid staged folder, tool closure and snapshot; entry.sh's PATH line points at a folder holding
-    links to exactly PRESENT. Returns (argv, job folder, staged name)."""
+    """A job folder with a valid staged folder, its tool layers (m7-toollayers1; the python one holds FAKE_PYTHON) and
+    snapshot; entry.sh's PATH line points at a folder holding links to exactly PRESENT. Returns (argv, job folder, staged
+    name)."""
     import hashlib
     import io
     import tarfile
     job = tmp_path / "job"
     job.mkdir()
-    buf = io.BytesIO()
-    with tarfile.open(fileobj=buf, mode="w") as t:
-        info = tarfile.TarInfo("py/bin/python3")
-        info.size, info.mode = len(fake_python), 0o755
-        t.addfile(info, io.BytesIO(fake_python))
-    tar = buf.getvalue()
-    tools_sha = hashlib.sha256(tar).hexdigest()
-    tools = job / ("code-tools-" + tools_sha)
-    tools.mkdir()
-    (tools / "tools.tar").write_bytes(tar)
-    small = {"manifest.json": ('{\n "tools": {\n  "sha256": "%s"\n }\n}\n' % tools_sha).encode(), "entry.py": b"# fake\n"}
+    names = []
+    for layer in ("python", "venv", "binutils", "psxcc"):
+        buf = io.BytesIO()
+        with tarfile.open(fileobj=buf, mode="w") as t:
+            body = fake_python if layer == "python" else layer.encode()
+            info = tarfile.TarInfo("py/bin/python3" if layer == "python" else f"{layer}.txt")
+            info.size, info.mode = len(body), 0o755
+            t.addfile(info, io.BytesIO(body))
+        tar = buf.getvalue()
+        folder = job / f"tools-{layer}-{hashlib.sha256(tar).hexdigest()}"
+        folder.mkdir()
+        (folder / "layer.tar").write_bytes(tar)
+        names.append(folder.name)
+    listing, set_id = portable_code.layers.layer_set(names)
+    small = {"manifest.json": b"{}\n", "entry.py": b"# fake\n", "layers.txt": listing}
     sums = "".join(f"{hashlib.sha256(b).hexdigest()}  {n}\n" for n, b in sorted(small.items())).encode()
     digest = hashlib.sha256(sums).hexdigest()
     staged = job / ("code-" + digest)
@@ -408,7 +429,7 @@ def bootstrap_job(tmp_path, present, fake_python=b'#!/bin/sh\necho "handover $*"
     text = ENTRY_SH.read_text()
     assert "\nPATH=/usr/bin:/bin\n" in text
     (staged / "entry.sh").write_text(text.replace("\nPATH=/usr/bin:/bin\n", f"\nPATH={bindir}\n"))
-    argv = ["/bin/sh", f"{staged.name}/entry.sh", staged.name, digest, tools.name, SPLIT, "make", "pc-check"]
+    argv = ["/bin/sh", f"{staged.name}/entry.sh", staged.name, digest, set_id, SPLIT, "make", "pc-check"]
     return argv, job, staged.name
 
 
@@ -455,8 +476,8 @@ def test_copyback_verdict(tmp_path, capsys, rc, reason, notice):
 
 
 def test_preflight_names_every_tool_the_bootstrap_runs():
-    # the reviewer's three (lines 27/30: cut, 34: rm, 35: mkdir) and the rest of the unconditional ones
-    assert {"sha256sum", "cut", "sed", "head", "realpath", "rm", "mkdir", "tar"} <= set(preflight_tools())
+    # the reviewer's three (cut, rm, mkdir) and the rest of the unconditional ones (find and wc: the layer check, m7-toollayers1)
+    assert {"sha256sum", "cut", "sed", "head", "realpath", "rm", "mkdir", "tar", "find", "wc"} <= set(preflight_tools())
 
 
 NO_SCRATCH = "portable-code: no MJS_SCRATCH (older MJS or a local run): work tree in the job folder\n"
@@ -513,7 +534,7 @@ def test_bootstrap_falls_back_on_an_unusable_scratch(tmp_path, where):
     assert not (job / "code-work").exists()         # the job-folder work tree, deleted on exit (the exit trap)
 
 
-@pytest.mark.parametrize("missing", ["cut", "rm", "mkdir", "sha256sum", "tar", "realpath"])
+@pytest.mark.parametrize("missing", ["cut", "rm", "mkdir", "sha256sum", "tar", "realpath", "find", "wc"])
 def test_bootstrap_without_a_standard_tool_is_an_mjs_gap(tmp_path, missing):
     argv, job, _staged = bootstrap_job(tmp_path, [t for t in preflight_tools() if t != missing])
     r = subprocess.run(argv, cwd=job, capture_output=True, text=True, env={"HOME": str(tmp_path)})
@@ -552,7 +573,7 @@ def test_submit_issues_the_preparation_job_before_the_code_job(tmp_path, monkeyp
                            "--out", str(tmp_path / "prep-base" / seen["key"]), "--rev"]
     # 2: one blocking wait on exactly that job; 3: the portable job with the prepared inputs
     assert wait == ["mjs", "wait", "261210-000000-prep00", "--timeout", "3600"]
-    assert args[:3] == ["mjs", "run", "--portable"] and str(staged) in args and str(tools) in args
+    assert args[:3] == ["mjs", "run", "--portable"] and str(staged) in args and all(str(f) in args for f in tools)
 
 
 def test_same_submission_reuses_the_finished_preparation_job_by_key(tmp_path, monkeypatch, capsys):
@@ -593,8 +614,12 @@ def break_record(base, key, staged, tools, how):
         rec = json.loads(record.read_text())
         rec["rev"] = B
         record.write_text(json.dumps(rec))
-    elif how == "no tools.tar":
-        (tools / "tools.tar").unlink()
+    elif how == "no layer.tar":
+        (tools[1] / "layer.tar").unlink()
+    elif how == "layer not plain":
+        (tools[1] / "x").symlink_to(tools[1] / "layer.tar")
+    elif how == "layers.txt differs":
+        (staged / "layers.txt").write_text(LAYER_NAMES[0] + "\n")
     elif how == "staged changed":
         (staged / "SHA256SUMS").write_bytes(b"1" * 64 + b"  manifest.json\n")
     elif how == "no bundle":
@@ -604,9 +629,11 @@ def break_record(base, key, staged, tools, how):
 GAPS = {"no record": "its record {base}/{key}/record.json is missing (the preparation job wrote none); nothing submitted",
         "not json": "its record {base}/{key}/record.json is not JSON; nothing submitted",
         "other revision": "its record is for another submission (revision, tips, command or snapshot); nothing submitted",
-        "no tools.tar": "tool closure {tools}/tools.tar is missing or not the size the job recorded; nothing submitted",
+        "no layer.tar": "layer {tools[1]} is missing, not plain or not the size the job recorded; nothing submitted",
+        "layer not plain": "layer {tools[1]} is missing, not plain or not the size the job recorded; nothing submitted",
+        "layers.txt differs": "staged folder {staged}: layers.txt differs from the record's layer list; nothing submitted",
         "staged changed": "staged folder {staged} is missing or does not match its DIGEST; nothing submitted",
-        "no bundle": "staged folder {staged} lacks repo.bundle or manifest.json; nothing submitted"}
+        "no bundle": "staged folder {staged} lacks repo.bundle, manifest.json or layers.txt; nothing submitted"}
 
 
 @pytest.mark.parametrize("how", sorted(GAPS))
@@ -642,29 +669,33 @@ def test_prepare_runs_the_staging_in_the_job_and_writes_the_record(tmp_path, mon
     key = portable_code.prep_key(R, ["1" * 40], ["ninja"], SPLIT, "d" * 64, "img")
     out = base / key
     staged = out / ("code-" + "e" * 64)
-    tools = out / ("code-tools-" + "f" * 64)
     staged.mkdir(parents=True)
-    tools.mkdir()
     (staged / "repo.bundle").write_bytes(b"bb")
     (staged / "manifest.json").write_text("{}")          # stage() always writes one; no base, no submodule folder
-    (tools / "tools.tar").write_bytes(b"ttt")
+    folders = []
+    for name in LAYER_NAMES[:2]:
+        (out / name).mkdir()
+        (out / name / "layer.tar").write_bytes(b"ttt")
+        folders.append(out / name)
     seen, fetched = [], []
-    monkeypatch.setattr(portable_code, "stage", lambda *a, **k: seen.append((a, k)) or (staged, "e" * 64, tools, "f" * 64))
+    monkeypatch.setattr(portable_code, "stage", lambda *a, **k: seen.append((a, k)) or (staged, "e" * 64, folders))
     monkeypatch.setattr(portable_code.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 1))  # tip not local
     monkeypatch.setattr(portable_code, "git", lambda *a, **k: fetched.append(a) or b"")
     rc = portable_code.main(["prepare", "--key", key, "--out", str(out), "--rev", R, "--ref", "1" * 40, "--snapshot", "/x/" + SPLIT,
                              "--snap-digest", "d" * 64, "--snap-kind", "split", "--", "ninja"])
     assert rc == 0
     assert fetched == [("fetch", "-q", "origin", "1" * 40)]
+    # the layers land in OUT; earlier preparations' key folders (OUT's parent) are shared: a built layer, base or
+    # submodule folder is linked from there
     assert seen == [((R, ["ninja"], "/x/" + SPLIT, "d" * 64, "split", ["1" * 40], portable_code.ROOT, out),
                      {"base": None, "share": base, "base_from": None})]
     rec = json.loads((out / "record.json").read_text())
-    assert rec == {"format": 3, "key": key, "rev": R, "refs": ["1" * 40], "command": ["ninja"], "snapshot": SPLIT,
-                   "staged": staged.name, "digest": "e" * 64, "tools": tools.name, "tools_sha256": "f" * 64,
-                   "tools_size": 3, "staged_size": 4, "base": None, "base_commit": None, "base_size": 0, "subs": None,
-                   "subs_size": 0}
-    assert capsys.readouterr().out == (f"portable-code-prep: key={key} staged={staged.name} tools={tools.name} base=None "
-                                       f"subs=None bytes=7 uncached=4\n")
+    assert rec == {"format": 4, "key": key, "rev": R, "refs": ["1" * 40], "command": ["ninja"], "snapshot": SPLIT,
+                   "staged": staged.name, "digest": "e" * 64,
+                   "layers": [{"name": n, "size": 3} for n in LAYER_NAMES[:2]], "layers_size": 6, "staged_size": 4,
+                   "base": None, "base_commit": None, "base_size": 0, "subs": None, "subs_size": 0}
+    assert capsys.readouterr().out == (f"portable-code-prep: key={key} staged={staged.name} "
+                                       f"layers={' '.join(LAYER_NAMES[:2])} base=None subs=None bytes=10 uncached=4\n")
     with pytest.raises(ValueError, match="invalid preparation key"):
         portable_code.prepare("k1", R, [], ["ninja"], SPLIT, "d" * 64, "split", base / "k1")
     with pytest.raises(ValueError, match="invalid preparation key or output folder"):   # OUT is not the key's own folder
@@ -714,17 +745,20 @@ def tree_state(base, skip):
 
 
 def test_prepare_writes_only_inside_its_output_folder(tmp_path, monkeypatch):
-    """Real stage(), tool_closure() and share_tools() (closure sources faked as two small files): with the prep base read-only
-    except the key folder, everything (record, staged folder, closure, temporaries) lands in BASE/<key>; nothing else changes."""
+    """Real stage() and layers (layer sources faked as small files): with the prep base read-only except the key folder,
+    everything (record, staged folder, layers, index, temporaries) lands in BASE/<key>; nothing else changes. A second key
+    links the layers the first one built (same names, same inodes) instead of rebuilding them (m7-toollayers1)."""
     repo = tmp_path / "repo"
     repo.mkdir()
     sha = tiny_repo(repo)
     src = tmp_path / "toolsrc"
     src.mkdir()
-    (src / "ninja").write_bytes(b"n" * 100)
-    (src / "make").write_bytes(b"m" * 50)
-    monkeypatch.setattr(portable_code, "tool_sources", lambda root: {"bin/ninja": src / "ninja", "bin/make": src / "make"})
-    monkeypatch.setattr(portable_code, "close_libraries", lambda files: (2, 17))
+    table = {}
+    for layer in portable_code.layers.CODE_LAYERS:
+        (src / layer).write_bytes(layer.encode() * 20)
+        table[layer] = {f"{layer}/x": src / layer}
+    monkeypatch.setattr(portable_code.layers, "sources", lambda layer, root: dict(table[layer]))
+    monkeypatch.setattr(portable_code.layers, "close_libraries", lambda files, provided=(): (2, 17))
     monkeypatch.setattr(portable_code, "check_layout", lambda shas, root: None)
     base = tmp_path / "prep-base"
     key = portable_code.prep_key(sha, (), ["ninja"], SPLIT, "d" * 64, "img")
@@ -743,45 +777,33 @@ def test_prepare_writes_only_inside_its_output_folder(tmp_path, monkeypatch):
         base.chmod(0o755)
     assert tree_state(base, out) == before
     assert (out / "record.json").is_file() and json.loads((out / "record.json").read_text()) == rec
-    assert (out / rec["staged"] / "repo.bundle").is_file() and (out / rec["tools"] / "tools.tar").is_file()
+    assert (out / rec["staged"] / "repo.bundle").is_file()
+    assert [x["name"].split("-")[1] for x in rec["layers"]] == list(portable_code.layers.CODE_LAYERS)
     assert not [p for p in out.iterdir() if p.name.startswith(".")]        # no temporaries left
     got = portable_code.collect(key, sha, [], ["ninja"], SPLIT, base)
-    assert got[0] == out / rec["staged"] and got[2] == out / rec["tools"] and got[3] == rec
-
-
-def test_share_tools_links_an_identical_closure_and_never_a_different_one(tmp_path):
-    """Home disk only: an identical closure another key folder holds is hard-linked; a wrong one (size or hash) is not."""
-    body = b"closure"
-    sha = portable_code.sha256(body)
-    mine = tmp_path / ("k2/code-tools-" + sha)
-    other = tmp_path / ("k1/code-tools-" + sha)
-    for folder in (mine, other):
-        folder.mkdir(parents=True)
-        (folder / "tools.tar").write_bytes(body)
-    assert portable_code.share_tools(mine, sha, tmp_path) == other / "tools.tar"
-    assert (mine / "tools.tar").stat().st_ino == (other / "tools.tar").stat().st_ino
-    assert (mine / "tools.tar").read_bytes() == body and not (mine / ".tools.tar-link").exists()
-    fake = tmp_path / ("k3/code-tools-" + "a" * 64)    # same name pattern, bytes that are not that hash
-    alone = tmp_path / ("k4/code-tools-" + "a" * 64)
-    for folder in (fake, alone):
-        folder.mkdir(parents=True)
-    (fake / "tools.tar").write_bytes(b"x" * 7)
-    (alone / "tools.tar").write_bytes(b"y" * 7)
-    assert portable_code.share_tools(alone, "a" * 64, tmp_path) is None
-    assert (alone / "tools.tar").read_bytes() == b"y" * 7
+    assert got[0] == out / rec["staged"] and got[2] == [out / x["name"] for x in rec["layers"]] and got[3] == rec
+    key2 = portable_code.prep_key(sha, (), ["make"], SPLIT, "d" * 64, "img")
+    out2 = portable_code.out_dir(key2, base)
+    out2.mkdir()
+    monkeypatch.setattr(portable_code.layers, "write_tar", lambda *a, **k: pytest.fail("rebuilt a layer another key holds"))
+    rec2 = portable_code.prepare(key2, sha, [], ["make"], "/x/" + SPLIT, "d" * 64, "split", out2, root=repo)
+    assert rec2["layers"] == rec["layers"]
+    for x in rec["layers"]:
+        assert (out2 / x["name"] / "layer.tar").stat().st_ino == (out / x["name"] / "layer.tar").stat().st_ino
 
 
 def test_old_layout_record_is_never_read(tmp_path):
-    """A format-1 record (BASE/prep/<key>.json with shared folders) is a key miss, never misread; format 3 is a new key."""
+    """A format-1 record (BASE/prep/<key>.json with shared folders) is a key miss, never misread; format 4 is a new key."""
     key, staged, tools, rec = prepared(tmp_path / "new")
     old = tmp_path / "old"
     (old / "prep").mkdir(parents=True)
     shutil.copytree(staged, old / staged.name)
-    shutil.copytree(tools, old / tools.name)
+    for folder in tools:
+        shutil.copytree(folder, old / folder.name)
     (old / "prep" / (key + ".json")).write_text(json.dumps({**rec, "format": 1}))
     with pytest.raises(portable_code.PrepGap, match="record.json is missing"):
         portable_code.collect(key, R, [], list(NINJA_JOB), SPLIT, old)
-    assert portable_code.PREP_FORMAT == 3
+    assert portable_code.PREP_FORMAT == 4
 
 
 # --- m7-gittmpl1: git's template folder is its own empty folder, never TMPDIR (farm git init exit 128 in test_reportlint) -----
@@ -825,6 +847,30 @@ def test_git_init_in_a_pytest_tmp_path_under_tmpdir_succeeds(tmp_path, monkeypat
                        env=git_env, capture_output=True, text=True, timeout=60)
     assert (r.returncode, r.stderr) == (0, "")
     assert sorted(p.name for p in (target / ".git").iterdir() if p.name.startswith("pytest")) == []
+
+
+def test_a_format_2_record_of_an_older_revision_is_submitted_in_its_own_form(tmp_path, monkeypatch):
+    """m7-toollayers1: REV's committed `prepare` runs in the job, so a gate of a revision before the layers writes a format-2
+    record (one code-tools-<SHA>); the host submits it with that folder as before instead of an MJS GAP (found gating this
+    task's BASE 7b2269f2d8: MJS 261212-021206-2ce214)."""
+    calls, snap = fake_host(tmp_path, monkeypatch)
+    key, staged, _folders, rec = prepared(tmp_path / "prep-base")
+    out = tmp_path / "prep-base" / key
+    tools = out / ("code-tools-" + "f" * 64)
+    tools.mkdir()
+    (tools / "tools.tar").write_bytes(b"t" * 10)
+    old = {k: v for k, v in rec.items() if k not in ("layers", "layers_size")}
+    old.update(format=2, tools=tools.name, tools_sha256="f" * 64, tools_size=10)
+    (out / "record.json").write_text(json.dumps(old))
+    assert runner.main(CODE_ARGV) == 0
+    args = calls[-1]
+    head, job = args[:args.index("--")], args[args.index("--") + 1:]
+    assert [head[i + 1] for i, a in enumerate(head) if a == "--input"] == [str(staged), str(tools), str(snap)]
+    assert job[4] == tools.name and portable_code.parse_argv(job)[2] == tools.name
+    old["tools_size"] = 11
+    (out / "record.json").write_text(json.dumps(old))
+    with pytest.raises(portable_code.PrepGap, match="tool closure .* not the size"):
+        portable_code.collect(key, R, [], list(NINJA_JOB), SPLIT, tmp_path / "prep-base")
 
 
 # m7-sanbuildfarm1fix1: the functest build runs as a portable code job too; its sanitizer binary needs the runtimes `ldd` lists
