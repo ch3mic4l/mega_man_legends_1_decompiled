@@ -648,6 +648,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-camhand1 r1: src/main/game_8001DDE4.c, src/main/game_80037534.c, src/pc/functest/Camera_build_eye.c, src/pc/functest/wraps.c, src/pc/functest/wraps.h, docs/hard/hard-m7-camhand1.md, docs/naming/main-80010000.md, docs/naming-log/main-80010000.md | released |
 | decomp | m7-mergecap1 r1: docs/claims.md (own row), tests/test_reportlint.py, tools/reportlint.py, tools/reportaudit.py, tests/conftest.py, tools/orch/mergetests.py, tests/test_orch_mergetests.py, docs/hard/hard-m7-mergecap1.md (only if 900 s is out of reach) | released |
 | lane8 | m7-plwsweep1 r1: docs/claims.md (own row), docs/hard/hard-m7-plwsweep1.md (new, HARDHAND5-Q1 survey) | live |
+| lane8 | m7-plwsweep1 r1: docs/claims.md (own row), docs/hard/hard-m7-plwsweep1.md (new, HARDHAND5-Q1 survey) | released |
 
 ## Coordination point: `game_80037534.c`
 
