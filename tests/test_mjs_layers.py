@@ -335,7 +335,8 @@ def test_entry_py_refuses_a_manifest_mismatch(tmp_path):
     staged = job / staged
     manifest = {"layers": listed, "submodules": [{"path": "tools/thing"}]}
     portable_code_entry.check_layers(staged, manifest)                      # the matching manifest passes
-    for bad, msg in [({**manifest, "layers": listed[:4]}, "differ from layers.txt"),
+    # the merged layout has the four tool layers only (the submodules ride in code-subs-<sha>): drop one to mismatch
+    for bad, msg in [({**manifest, "layers": listed[:3]}, "differ from layers.txt"),
                      ({**manifest, "layers": listed[:3] + ["sub-tools--thing-" + "5" * 64]}, "differ from layers.txt"),
                      ({**manifest, "layers": listed[:1] * 2 + listed[2:]}, "differ from layers.txt")]:
         with pytest.raises(ValueError, match=msg):
