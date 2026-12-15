@@ -2806,3 +2806,39 @@ def test_an_entry_alias_line_is_not_a_device():
     """Neither a whole file with the lines nor a change that adds them is a finding: the line is a declaration, not a body."""
     assert lint(ENTRY_ALIAS_SRC) == []
     assert lint(ENTRY_ALIAS_SRC, ENTRY_ALIAS_SRC.split("/* the second")[0]) == []
+
+
+def test_d17_unset_scan_keeps_to_the_locals_scope():
+    # m7-promo1hits1fix1 (review m7-promo1hits1 r1 item 1): a member of a typedef above the local, spelled like it, is no use of the
+    # local (Map_probe_trigger_part's `Part.type` and its local `type`)
+    body = ("    typedef struct {u16 y0, y1, type, flags;} Part;\n    Part *part = (Part *)a;\n\n"
+            "    {\n        u32 type;\n\n        type = part->type;\n"
+            "        a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + type;\n    }")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert not any("never set" in h[3] for h in hits), hits
+    # inside the scope the rule still holds: the same read before the store is a finding
+    body = ("    typedef struct {u16 y0, y1, type, flags;} Part;\n    Part *part = (Part *)a;\n\n"
+            "    {\n        u32 type;\n\n        a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + type;\n"
+            "        type = part->type;\n        a->f08 = type;\n    }")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads the local `type`, which is never set" in h[3] for h in hits), hits
+
+
+def test_d17_initialization_evidence_keeps_to_its_declaration():
+    # m7-promo1hits1fix2 (review m7-promo1hits1fix1 r1 finding 1): an outer local's split-macro initializer is no set of a
+    # shadowing inner local of the same spelling; the inner read stays unset
+    body = ("    s32 x;\n\n    PS1_RESIDUE(x);\n    {\n        s32 x;\n\n"
+            "        a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + x;\n    }\n    a->f08 = x;")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads the local `x`, which is never set" in h[3] for h in hits), hits
+    # an initializer in the same declaration's scope still sets it
+    body = ("    s32 x;\n\n    PS1_RESIDUE(x);\n    {\n        s32 x;\n\n        PS1_RESIDUE(x);\n"
+            "        a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + x;\n    }\n    a->f08 = x;")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert not any("never set" in h[3] for h in hits), hits
+    # and the other way: the inner local's initializer is no set of the outer local read after its block
+    body = ("    s32 x;\n\n    {\n        s32 x;\n\n        PS1_RESIDUE(x);\n"
+            "        a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + x;\n    }\n    a->f08 = x;")
+    hits = [h for h in lint(marked("ps1-split, edited body", body)) if h[2] == "D17"]
+    assert any("reads the local `x`, which is never set" in h[3] for h in hits), hits
+    assert len([h for h in hits if "never set" in h[3]]) == 1, hits
