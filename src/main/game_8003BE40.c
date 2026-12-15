@@ -3787,45 +3787,45 @@ done:
 void func_80042314(u8 *actor) {
     Actor_texture_select_cells((s32)PS1_A(actor), 0, 0);
     actor[0x449] = 0; /* PS1-layout */
-    actor[0x111] = 0; /* PS1-layout */
-    actor[0x71] = 0; /* PS1-layout */
-    actor[0x73] = 0; /* PS1-layout */
-    *(s32 *)(actor + 0x188) = 0; /* PS1-layout */
-    *(s32 *)(actor + 0x18C) = 0; /* PS1-layout */
-    *(s32 *)(actor + 0x190) = 0; /* PS1-layout */
-    *(s32 *)(actor + 0x194) = 0; /* PS1-layout */
-    actor[0x168] = 0; /* PS1-layout */
-    actor[0x169] = 0; /* PS1-layout */
-    if (actor[0] & 1) { /* PS1-layout */
-        actor[0] = 3; /* PS1-layout */
-        actor[6] = 3; /* PS1-layout */
-        if (actor[8] == 3) { /* PS1-layout */
-            actor[9] = 3; /* PS1-layout */
+    ((PL_WORK *)actor)->f111 = 0;
+    ((ActReset *)actor)->f71 = 0;
+    ((ActReset *)actor)->f73 = 0;
+    ((ActReset *)actor)->f188 = 0;
+    ((ActReset *)actor)->f18C = 0;
+    ((ActReset *)actor)->f190 = 0;
+    ((ActReset *)actor)->f194 = 0;
+    ((ActReset *)actor)->f168 = 0;
+    ((ActReset *)actor)->f169 = 0;
+    if (((StgRec *)actor)->f00 & 1) {
+        ((StgRec *)actor)->f00 = 3;
+        ((StgRec *)actor)->f06 = 3;
+        if (((StgRec *)actor)->f08 == 3) {
+            ((StgRec *)actor)->f09 = 3;
             return;
         }
     }
-    actor[0xBD] = 8; /* PS1-layout */
+    ((PL_WORK *)actor)->fBD = 8;
 }
 
 /* Resets the actor's action flags and saves its current animation and phase for later action checks. */
 void Actor_action_flags_reset(u8 *rec) {
-    rec[0x174] = 0; /* PS1-layout */
-    rec[0x177] = 0; /* PS1-layout */
-    rec[0x175] &= 0xFE; /* PS1-layout */
-    rec[0x104] = rec[0xAC]; /* PS1-layout */
-    rec[0x100] = rec[0xA4]; /* PS1-layout */
+    ((ActReset *)rec)->f174 = 0;
+    ((ActReset *)rec)->f177 = 0;
+    ((ActReset *)rec)->f175 &= 0xFE;
+    ((ActRec *)rec)->f104 = ((ActRec *)rec)->fAC;
+    ((ActRec *)rec)->f100 = ((ActRec *)rec)->fA4;
 }
 
 /* Sets bit 0 (mask 0x01) of the actor's byte +0x175, the flag Actor_action_flags_reset clears. */
 void Actor_action_set_flag0(u8 *rec) {
-    rec[0x175] |= 1; /* PS1-layout */
+    ((ActReset *)rec)->f175 |= 1;
 }
 
 /* Choose the normal attack animation. Movement and jump actions use
  * the forward, left or right variant selected by the direction byte.
  * The base animation serves the other actions and directions. */
 s32 Weapon_select_normal_attack_animation(u8 *actor) {
-    switch (actor[9]) { /* PS1-layout */
+    switch (((StgRec *)actor)->f09) {
     case 0:
     case 1:
     case 3:
@@ -3854,7 +3854,7 @@ s32 Weapon_select_normal_attack_animation(u8 *actor) {
 /* Choose the special attack animation. The movement and jump variants
  * follow the normal attack direction mapping, starting at animation 0x40. */
 s32 Weapon_select_special_attack_animation(u8 *actor) {
-    switch (actor[9]) { /* PS1-layout */
+    switch (((StgRec *)actor)->f09) {
     case 0:
     case 1:
     case 3:
