@@ -269,47 +269,21 @@ wins, and a keyed resubmit still reattaches (MJS leaves the priority out of its 
 
 (m7-mjsfarmfirst1; user FARMFIRST-1211, 2026-12-11 20:5x: "Before submitting any job to MJS we need to see what it would be
 possible to get it on the farm with any tweaks at all.") Under FARMDATA-1211 the default is a private game-data job.
-Only explicit `--home-only` runs use the guard in `tools/mjs/farmfirst.py` before publication or submission, including dry runs.
+Before publication or submission, including dry runs, `tools/mjs/run.py` checks the command against
+`tools/mjs/farmfirst.py`. The disc and tools are available on the farm ("Data paths"). A job needs a separate
+reason to run at home.
 
-**Since m7-dualpath1 (user 2026-12-13) the disc and tools are on the farm too ("Data paths"), so needing them is no reason to
-stay home.** The table keeps only rows with another reason: today `caller-routed worker` (gap). Every disc row below is
-DROPPED (kept here as the record of what each read): an explicit `--home-only` run that matches no kept row, without
-`--home-reason`, while the published game inputs exist (`run.py game_paths`), is refused, exit 2, nothing published or
-submitted, with the plain-route line to use instead (`--home-only` dropped, every other option kept, `--servbot-snapshot`
-too). Without published game inputs (or when their lookup fails) it stays home with a `mjs-submit: home:` line. The list
-below and the `--code-portable` refusal line describe the guard before m7-dualpath1.
+| Command | Routing |
+|---|---|
+| `tools/mjs/codesnap.py produce` or `produce-split` | Use `--home-only` without an override. Both publish under `/mjs/runs`, which is read-only on farm hosts. The default route and explicit `--game-data` refuse these commands with exit 2 before submission. Verification does not publish. |
+| Caller-routed workers (`permute_farm.py --mjs-worker`, `functest_mjs.py --build`, `pc_farm_build.py --mjs-worker`) | The caller may request a home fallback. Its farm-capable submissions remain eligible for `--game-data`. |
 
-| row | matches | why it stays home |
-|---|---|---|
-| `make check` | `make check`, `disc`, `smoke` | the archive byte-compare, LOGO's SLUS_006.03, `tools/disc/verify.py` read the disc build |
-| `make extract` | `make extract`, `verify` | the CHD / `disks/us` |
-| `make hygiene` | `make hygiene` | `tools/pc/untested_functional.py --check` reads LOGO's `build/us/logo.ld` |
-| `make pc-test` | `pc-test`, `pc-test-quick` (and the `-farm` forms) | the suite as a whole (not split yet; "Gate routing" tables) |
-| `make pc-san-test` | `pc-san-test` (and `-farm`) | `san_test.py`'s wrappers and game runs (`sanparts.py disc`) |
-| `make mergetests-range` | `make mergetests-range` | runs any selected pytest file, local (disc) ones included |
-| `make pc-game` | `pc-game`, `pc-ramhash`, `pc-frame`, `pc-cd`, `pc-xa`, `pc-data`, `pc-gtelib`, `pc-libsnd`, `pc-sndcensus`, `pc-card-image`, `release-check`, `dist-*` | run the game or read extracted files / the image |
-| disc path | `disks/`, `extract/`, `assets/`, `*.chd`, `/mjs/data/mml/disks` | names the disc data |
-| codesnap produce | `tools/mjs/codesnap.py produce...` | a snapshot is made from a full home build |
-| integration checks | `tools/orch/mjs_checks.sh`, `tools/orch/mergetests.py` | merge/gate checks (`make check`, mergetests) |
-| disc scripts | `tools/disc/`, `extract_ovl.py`, `smoke.py`, `ci_local.sh`, `tools/mjs/sanparts.py disc`, `tools/pc/{san_test,game_run,ramhash_run,frame_run,release_check,cd_check,xa_check,data_check,untested_functional}.py` | read the image, `extract/` or LOGO link metadata |
-| caller-routed worker (gap) | `permute_farm.py --mjs-worker`, `functest_mjs.py --build`, `pc_farm_build.py --mjs-worker` | the helper can use home after private inputs or the private build fail; `pc_farm_build.py` always home: follow-up |
-| LOGO | `codesnap.needs_home` on the command text | LOGO's data assembly and objects hold the title pictures |
+An explicit `--home-only` match prints `mjs-submit: home:` with the reason. A mixed command also gets a split hint.
+Submit the movable part separately on the plain route. Without a match, a run with published game inputs is refused
+(exit 2) and prints the command to use with `--home-only` removed. Missing inputs or a failed lookup keep the job home.
+For a home requirement the table misses, give `--home-reason TEXT`. The reason is visible in MJS listings as
+`MML_HOME_REASON`. Use `--code-portable` for code checks with a usable snapshot and `--game-data` for disc checks.
 
-- A match prints `mjs-submit: home: <row> (<reason>)` and goes home as before. A command that also does other work prints
-  `mjs-submit: split: the part after <row> could run code-portable: <parts>`; it is never split automatically (gate.py's
-  routed gates already split their checks: "Gate routing").
-- No match, and `codesnap.resolve(REV)` finds a code-only snapshot (the revision's or its split digest's): **refused**, exit 2,
-  nothing published or submitted, with the line to use instead, keeping `-d`, `-c`, `-m`, `-t`, `-n`, `--key` and
-  `--priority` (options the portable route refuses, such as `-e`, are named as dropped):
-  `.venv/bin/python tools/mjs/run.py REV --code-portable -d -c 4 -m 8G -t 1h -n NAME --key KEY -- CMD`.
-- No match and no snapshot: home, with `mjs-submit: home: no code-only snapshot for <sha12>`. A lookup that fails with an error
-  also keeps the submit home (`... lookup for <sha12> failed (<error>); kept home (farm-first fails safe)`): the guard never
-  blocks a submit it cannot judge. `--servbot-snapshot` stays home
-  (the code-portable route carries none).
-- `--home-reason TEXT` (home route only): a disc need the table misses. It is printed (`mjs-submit: home: --home-reason TEXT`)
-  and kept with the job as the MJS environment value `MML_HOME_REASON=TEXT` (`mjs` listings show `-e` values); put the step
-  that reads the disc in it. Gate disc checks and evidence checks that require the disc or lack a snapshot use `--game-data`.
-  Evidence checks with a usable snapshot and no disc need use `--code-portable`.
 
 ## Gate jobs
 
@@ -533,7 +507,7 @@ manifest and hash checks run. `run.py --code-only` uses REV's own snapshot first
 per digest, in a home job (about the cost of `make expected`):
 
 ```sh
-.venv/bin/python tools/mjs/run.py REV --game-data -d -c 4 -m 12G -t 1h --key mml-codesnap-split-REV -- \
+.venv/bin/python tools/mjs/run.py REV --home-only -d -c 4 -m 12G -t 1h --key mml-codesnap-split-REV -- \
   .venv/bin/python tools/mjs/codesnap.py produce-split --rev REV
 ```
 
@@ -578,10 +552,10 @@ and never runs extraction. A missing or damaged snapshot refuses the explicit
 route; there is no implicit extract fallback. This is a plain container job
 with the MML image, with `--game-data`.
 
-Produce a snapshot once at REV in an ordinary **private game-data** job:
+Produce a snapshot once at REV in a **home-only** job:
 
 ```sh
-.venv/bin/python tools/mjs/run.py REV --game-data -d -c 4 -m 12G -t 30m \
+.venv/bin/python tools/mjs/run.py REV --home-only -d -c 4 -m 12G -t 30m \
   --key mml-codesnap-REV -- .venv/bin/python tools/mjs/codesnap.py produce --rev REV
 ```
 
