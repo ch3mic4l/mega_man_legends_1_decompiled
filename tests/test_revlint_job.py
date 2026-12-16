@@ -471,7 +471,7 @@ class KeyedMJS(FakeMJS):
             key = argv[argv.index("--key") + 1]
             if key not in self.by_key:
                 b, h = plan_of(argv)
-                job = f"261216-0000{len(self.jobs):02d}-fake"
+                job = f"261216-0000{len(self.jobs):02d}-fa{len(self.jobs):04x}"   # matches rj.ID_RE
                 self.jobs[job] = log_for([(n, 0, [f"{n}: 0 findings in {b}..{h}"]) for n, _ in rj.LINTS]).replace(
                     "revlint: plan base=b head=h ", f"revlint: plan base={b} head={h} ")
                 self.by_key[key] = job
