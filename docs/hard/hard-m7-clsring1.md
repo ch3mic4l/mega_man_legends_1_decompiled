@@ -65,6 +65,9 @@ sub-state 1 the counter's address, which cc1 keeps in a register for the load an
 
 The committed form reaches the counter through `Fade_ctl.b4`, the same byte as `D_80098A6C` (the `FadeCtl` comment
 says so; both are PS1-layout, ps1ram-backed), so the PC behaviour is unchanged; the functest checks it.
+The plain `Fade_ctl.b4` spelling failed the tip's `make pc-check` (extern-bounds, decl-vs-decl alias
+`D_80098A6C+Fade_ctl`; tip gate MJS `261216-071142-11b424`): `9b9e11d9e3` reaches it through
+`PS1_RAM_REF(FadeCtl, Fade_ctl).b4`, as `Load_screen_expand_ring` does; on PS1 the macro is its argument (same object code).
 
 ## Permuter (on `cf28207619`)
 
