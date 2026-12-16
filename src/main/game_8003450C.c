@@ -218,8 +218,9 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_pair_collide);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/Nearobj_pick_screen_centre.c. 40 differing lines, score 390, 1,444 B (the exact size; 167 lines,
- * score 7,361, 1,420 B before m7-nearobjshape1, the hard log's best rule-clean form 04_w2_pad_idxA_ps1ops: docs/hard/hard-m7-nearobj1.md). The
+/* FUNCTIONAL; equivalence test: src/pc/functest/Nearobj_pick_screen_centre.c. 56 differing lines, score 470, 1,444 B (the exact size) in a full
+ * build (40, score 390 with only the expected object built; before m7-nearobjshape1 173 / 167 lines at 1,420 B), the hard log's best rule-clean
+ * form 04_w2_pad_idxA_ps1ops: docs/hard/hard-m7-nearobj1.md, recipes in docs/hard/hard-m7-nearobjshape1.md. The
  * player record is walked as the asm does, a byte offset from 0 on D_800B51B0 beside a flag-byte pointer (flp) that ends the loop after one record.
  * Still off (4 real lines): cc1 sets s1/s0 before s6/s7/s3 in the record's set-up. Style devices kept only for the shape (this body is PC-only):
  * pad_after (8 frame bytes) and the one-use flags pointer fp (D7); the 0-real-diff form needs a refused __asm__ alias extern (hard-m7-nearobjshape1). */
