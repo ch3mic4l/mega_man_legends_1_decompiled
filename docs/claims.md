@@ -6,11 +6,11 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 
 | lane | scope | state |
 |---|---|---|
-| lane9 | m7-gname6 r1: A spawn, near, camera and model names in src/ovl/st12/*.c, config/symbols.us.ovl.st12.txt, docs/naming/st12.md | live |
-| lane9 | m7-gname6 r1: B actor and scale names in src/ovl/st12/*.c, config/symbols.us.ovl.st12.txt, docs/naming/st12.md | live |
-| lane9 | m7-gname6 r1: C spawn and effect point names in src/ovl/st11/*.c, config/symbols.us.ovl.st11.txt, docs/naming/st11.md | live |
-| lane9 | m7-gname6 r1: D sprite and actor names in src/ovl/st11/*.c, config/symbols.us.ovl.st11.txt, docs/naming/st11.md, docs/naming-log/st11.md | live |
-| lane9 | m7-gname6 r1: E actor and shot names in src/ovl/st10/*.c, config/symbols.us.ovl.st10.txt, docs/naming/st10.md | live |
+| lane9 | m7-gname6 r1: A spawn, near, camera and model names in src/ovl/st12/*.c, config/symbols.us.ovl.st12.txt, docs/naming/st12.md | released, local test: lane tip (orchestrator) |
+| lane9 | m7-gname6 r1: B actor and scale names in src/ovl/st12/*.c, config/symbols.us.ovl.st12.txt, docs/naming/st12.md | released, local test: lane tip (orchestrator) |
+| lane9 | m7-gname6 r1: C spawn and effect point names in src/ovl/st11/*.c, config/symbols.us.ovl.st11.txt, docs/naming/st11.md | released, local test: lane tip (orchestrator) |
+| lane9 | m7-gname6 r1: D sprite and actor names in src/ovl/st11/*.c, config/symbols.us.ovl.st11.txt, docs/naming/st11.md, docs/naming-log/st11.md | released, local test: lane tip (orchestrator) |
+| lane9 | m7-gname6 r1: E actor and shot names in src/ovl/st10/*.c, config/symbols.us.ovl.st10.txt, docs/naming/st10.md | released, local test: lane tip (orchestrator) |
 | lane3 | m7-subreclint4 r1 (mml-m7-subreclint4-r1, 2026-12-13, BASE `f09cf09fd8`): `docs/claims.md` (own row), `tools/subreclint.py`, `tests/test_subreclint.py`, `docs/lints.md` (subreclint row only; the row lives in `docs/commands/lints.md`), `docs/commands/lints.md` (subreclint row only); local test: lane tip (orchestrator) | released |
 | lane4 | m7-subrec55 r1 (mml-m7-subrec55-r1, 2026-12-08, BASE `c198b1ba58`, formlint comment repair): `docs/claims.md` (own row), `src/ovl/st0b/text_80101270.c` (`St0b_step_child_spawn_bursts` NEEDED comment only); local test: lane tip (orchestrator) | released 2026-12-08: NEEDED comment added for `sub->sequence` reread (`4c8ab21e4f`); local test: lane tip (orchestrator) |
 | lane4 | m7-subrec55 r1 (mml-m7-subrec55-r1, 2026-12-08, BASE `c198b1ba58`): `docs/claims.md` (own row), `src/ovl/st0b/text_80101270.c` (MATCHING bodies only), `docs/naming/st0b.md` (one new section at its end for new types/fields); local test: lane tip (orchestrator) | released 2026-12-08: `src/ovl/st0b/text_80101270.c` `PS1-layout` 230 -> 193 (-37) across 10 MATCHING functions (10 code commits, byte-identical by `make check` at every commit; existing `StgSub380`, `StgMultipartTail`, `StgMultipartActor`, `StgRec`, `PL_WORK` reused; no new types); `docs/naming/st0b.md` section appended; local test: lane tip (orchestrator) |
