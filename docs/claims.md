@@ -759,6 +759,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-retrotool32fix2 r1: m7-retrotool32fix2 r1 (mml-m7-retrotool32fix2-r1, 2026-12-16, BASE `e94314a85f`): `docs/claims.md` (own row), `tools/reportlint.py` (H11 quoted-result context), `tests/test_reportlint_redcheck.py` (new cases); local test: lane tip (orchestrator) | released |
 | lane8 | m7-gnamefam1 r1: Seven family data names and their references only in src/ovl/st10/text.c src/ovl/st10/text_8010C1E8.c src/ovl/st11/text.c src/ovl/st12/text_801018E8.c src/ovl/st12/text_801046B8.c src/ovl/st12/text_80105994.c src/ovl/st12/text_801070D0.c config/symbols.us.ovl.st10.txt config/symbols.us.ovl.st11.txt config/symbols.us.ovl.st12.txt docs/naming/st10.md docs/naming/st11.md docs/naming/st12.md docs/naming-log/st10.md docs/naming-log/st11.md docs/naming-log/st12.md | released |
 | lane8 | m7-mojib8a3 r1: docs/claims.md (own row), src/main/game_800485E4.c (Moji_cmd_B8_answer_list_build only, F086), docs/naming/main-80040000.md (0x80056D10 row only), docs/hard/hard-m7-mojib8a2.md (P3 first gauge read), BASE 66eedd2fbd, own pc-san-test | released |
+| lane8 | m7-st0eburstshape1 r1: BASE 52f420974c: src/ovl/st0e/text_80109094.c (Stg_fx_spawn_radial_burst only), docs/naming/st0e.md and docs/naming-log/st0e.md (own sections), docs/hard/hard-m7-st0eburstshape1.md, docs/claims.md (own row) | live |
 
 ## Coordination point: `game_80037534.c`
 
