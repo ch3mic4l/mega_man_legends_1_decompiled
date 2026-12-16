@@ -432,12 +432,12 @@ extern s32 D_80132DE4[];
 extern u32 D_80132DF0[];
 extern u32 St1a_kind_16_actor_states[];
 extern s8 D_80132F3C[28];
-/* Two tables of 6 byte pairs (PS1-layout: D_80133061 and D_8013306D are the second column of D_80133060 and D_8013306C, named apart because
+/* Two tables of 6 byte pairs (PS1-layout: St1a_sprite_drop_v and St1a_sprite_drop_alt_v are the second column of St1a_sprite_drop_u and St1a_sprite_drop_alt_u, named apart because
  * the original code addresses them as separate symbols; the index idx * 2 <= 10 stays inside the real 12-byte table). */
-extern u8 D_80133060[12];
-extern u8 D_80133061[11];
-extern u8 D_8013306C[12];
-extern u8 D_8013306D[11];
+extern u8 St1a_sprite_drop_u[12];
+extern u8 St1a_sprite_drop_v[11];
+extern u8 St1a_sprite_drop_alt_u[12];
+extern u8 St1a_sprite_drop_alt_v[11];
 extern u32 St1a_sprite_drop_states[];
 extern u32 St1a_spark_emitter_handlers[];
 extern u32 St1a_enemy_shot_handlers[];

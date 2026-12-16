@@ -1573,3 +1573,18 @@ views; the type and comment lines; and the FAKEMATCH body.
 | `st1a 0x801336A8` | `St1a_intro_swap_tile_points` (was `D_801336A8`) | data | Behaviour at `text_80127AE4.c:90-91,155-156` (BASE). The intro uses both points to select map cells for node swaps. |
 | `st1a 0x80138CDC` | `St1a_spark_frame_first` (was `D_80138CDC`) | data | Behaviour at `text_80127AE4.c:704,772` (BASE). Supplies the first byte of each spark frame pair to f22. |
 | `st1a 0x80138CDD` | `St1a_spark_frame_second` (was `D_80138CDD`) | data | Behaviour at `text_80127AE4.c:705,773` (BASE). Supplies the adjacent spark frame byte to f23. |
+
+### m7-gname2 r1 batch D
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x80132F90` | `St1a_kind_16_joint_points` (was `D_80132F90`) | data | Behaviour at `text_8011C870.c:1213-1218` (BASE). Transforms each offset by its joint and queues the point with its size. |
+| `st1a 0x80133020` | `St1a_joint_point_colours_a` (was `D_80133020`) | data | Behaviour at `text_8011C870.c:1218` (BASE). Supplies the indexed colour for the first joint point loop. |
+| `st1a 0x80133040` | `St1a_joint_point_colours_b` (was `D_80133040`) | data | Behaviour at `text_8011C870.c:1226` (BASE). Supplies the indexed colour for the second joint point loop. |
+| `st1a 0x80133060` | `St1a_sprite_drop_u` (was `D_80133060`) | data | Behaviour at `text_8011C870.c:1621-1622` (BASE). With mask 0x08 clear, reads shape_u at twice the frame index. |
+| `st1a 0x80133061` | `St1a_sprite_drop_v` (was `D_80133061`) | data | Behaviour at `text_8011C870.c:1621-1623` (BASE). With mask 0x08 clear, reads shape_v from the adjacent byte. |
+| `st1a 0x8013306C` | `St1a_sprite_drop_alt_u` (was `D_8013306C`) | data | Behaviour at `text_8011C870.c:1621-1625` (BASE). With mask 0x08 set, reads the alternate shape_u at twice the frame index. |
+| `st1a 0x8013306D` | `St1a_sprite_drop_alt_v` (was `D_8013306D`) | data | Behaviour at `text_8011C870.c:1621-1626` (BASE). With mask 0x08 set, reads the adjacent alternate shape_v. |
+| `st1a 0x80133128` | `St1a_carried_shot_initial_speed` (was `D_80133128`) | data | Behaviour at `text_8011C870.c:2979-2983` (BASE). Seeds f6E and scales the direction into the shot's velocity. |
+| `st1a 0x8013312C` | `St1a_shot_speed_step` (was `D_8013312C`) | data | Behaviour at `text_8011C870.c:2984,3110` (BASE). Scales the second vector and adds to homing shot speed each step. |
+| `st1a 0x80133130` | `St1a_homing_speed_limit` (was `D_80133130`) | data | Behaviour at `text_8011C870.c:3111-3112` (BASE). Caps the updated homing speed stored in f6E. |
