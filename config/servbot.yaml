@@ -195,6 +195,10 @@ review_rangelint:
   command: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/revlint_job.py", "{report}", "--tree", "{worktree}", "--out", "{out}", "--review", "{review}"]
   timeout: 5400
   job: 'revlint-job: MJS job (\S+)'
+  # Reuse identity (m7-revlintbatch1fix2, review P2): before Servbot reuses an earlier run of this review it runs this command and keys
+  # reuse by its output, `revlint-range: BASE_SHA HEAD_SHA` (the same review_range() the batch uses), so a named end of the report's range
+  # that moved (`B..candidate`, a symbolic BASE) starts a new run; a failed resolve never reuses.
+  identity: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/revlint_job.py", "{report}", "--tree", "{worktree}", "--resolve"]
 # Job verdict (m7-slmjs2 part 1b, the slmjs1 report's entry 4a; Servbot branch m7-slmjs2 4556cd2, inert until Servbot has it: it keeps unknown
 # keys): a parked task's MJS waiter (`servbot job launch --kind local -- python3 .../mjswake.py ID`) prints `ID done ...`; the watcher reads that
 # job's log and the resume prompt's result line becomes its gate verdict (`gate: N/M passed`) instead of `exit 0`.

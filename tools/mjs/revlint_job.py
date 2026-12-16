@@ -2,6 +2,7 @@
 """The reviewer range-lint batch as ONE MJS job, run and COLLECTED for the reviewer (m7-revlintbatch1, RETRO1216-Q1 (a), user 2026-12-16).
 
     revlint_job.py REPORT --tree TREE --out FILE [--review ID] [--base REV --head REV] [--wait S] [--route auto|code|plain] [--dry-run]
+    revlint_job.py REPORT --tree TREE --resolve [--base REV --head REV]
 
 Servbot runs this at review dispatch (`config/servbot.yaml` `review_rangelint`, a detached run beside the report lint's `review_lint`: the
 dispatch pass never waits on it), with `{out}` = `<Servbot data dir>/reviewlint/<review>.rangelint.txt`. The reviewer reads that file and
@@ -21,6 +22,10 @@ runs no lint of its own except where the file shows an `MJS GAP:` line for it (d
 4. Never silent: a range that cannot be read, a failed submit, a job that ended failed/lost/cancelled, a wait that timed out, a lint
    missing from the log, a lint that exited without a verdict (not its findings exit, or a crash: FINDINGS_EXIT, FATAL_MARKERS), or a
    build-dependent lint (NEEDS_BUILD) after a planned code build that failed or left no result is an `MJS GAP: ...` line in FILE.
+5. `--resolve` (m7-revlintbatch1fix2, review P2): print only `revlint-range: BASE_SHA HEAD_SHA`, the range step 1 resolves now (the
+   same review_range(), no second resolver), and exit 0; an unresolvable range prints its `MJS GAP:` line and exits 3. Servbot runs it
+   (`review_rangelint.identity`) before it reuses an earlier run, so a named end that moved (`B..candidate`, a symbolic BASE) starts a
+   new run even when the report's bytes and the checkout's HEAD did not change; no reuse when it fails.
 Exit: 0 collected (every lint section read; findings are a result, not a failure), 3 not collected (an `MJS GAP:` for the whole batch),
 2 usage. Servbot records the job id (`revlint-job: MJS job ID`) only on exit 0, so a later dispatch collects again (same key, same job).
 """
@@ -299,14 +304,26 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("report", nargs="?")
     ap.add_argument("--tree", default=".")
-    ap.add_argument("--out", required=True, help="the collected file (Servbot: {out})")
+    ap.add_argument("--out", help="the collected file (Servbot: {out}); required except with --resolve")
     ap.add_argument("--review", help="the review's id (Servbot: {review}); default the report's stem")
     ap.add_argument("--base")
     ap.add_argument("--head")
     ap.add_argument("--wait", type=int, default=WAIT, help=f"seconds to wait for the job (default {WAIT})")
     ap.add_argument("--route", choices=("auto", "code", "plain"), default="auto")
     ap.add_argument("--dry-run", action="store_true", help="print the range, key and job script; submit nothing")
+    ap.add_argument("--resolve", action="store_true", help="print `revlint-range: BASE HEAD` (full SHAs, resolved now) and exit: Servbot's "
+                    "reuse identity (review_rangelint.identity); exit 3 with an MJS GAP line when the range cannot be resolved")
     a = ap.parse_args(argv)
+    if a.resolve:
+        try:
+            b, h = review_range(Path(a.tree).resolve(), a.report, a.base, a.head)
+        except Gap as e:
+            print(f"MJS GAP: the range-lint batch: {e}")
+            return 3
+        print(f"revlint-range: {b} {h}")
+        return 0
+    if not a.out:
+        ap.error("--out is required (except with --resolve)")
     review = a.review or (Path(a.report).name.removesuffix("-report.md") if a.report else "range")
     out = Path(a.out)
     tree = Path(a.tree).resolve()

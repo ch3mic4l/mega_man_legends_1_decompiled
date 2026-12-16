@@ -394,3 +394,53 @@ def test_item7_the_batch_is_a_review_entry_only():
     import yaml
     cfg = yaml.safe_load((ROOT / "config/servbot.yaml").read_text())
     assert "revlint_job" not in json.dumps(cfg.get("pre_review"))      # the coder-side gate does not run it
+
+
+# --- fix2 (m7-revlintbatch1fix2, review P2): `--resolve` gives Servbot's reuse identity: both range ends resolved now ---------------------
+
+def resolve(tree, *args):
+    p = subprocess.run([sys.executable, str(ROOT / "tools/mjs/revlint_job.py"), *map(str, args), "--tree", str(tree), "--resolve"],
+                       capture_output=True, text=True, cwd=tree)
+    return p.returncode, p.stdout.strip()
+
+
+def test_fix3_resolve_prints_both_ends_as_full_shas_and_needs_no_out(tree, tmp_path):
+    t, base, tip, _fix = tree
+    r = report(tmp_path, f"Review range: `{base[:10]}..{tip[:10]}`\n")
+    assert resolve(t, r) == (0, f"revlint-range: {base} {tip}")
+
+
+def test_fix3_resolve_follows_a_moved_head_ref_with_the_same_report_and_checkout(tree, tmp_path):
+    t, base, tip, fix = tree
+    git(t, "branch", "candidate", tip)
+    r = report(tmp_path, f"Review range: {base[:10]}..candidate\n")
+    before = git(t, "rev-parse", "HEAD")
+    assert resolve(t, r) == (0, f"revlint-range: {base} {tip}")
+    git(t, "branch", "-f", "candidate", fix)              # H1 -> H2: report bytes and the checkout's HEAD unchanged
+    assert git(t, "rev-parse", "HEAD") == before
+    assert resolve(t, r) == (0, f"revlint-range: {base} {fix}")
+
+
+def test_fix3_resolve_follows_a_moved_symbolic_base(tree, tmp_path):
+    t, base, tip, fix = tree
+    git(t, "branch", "integ", base)
+    r = report(tmp_path, f"Review range: integ..{fix[:10]}\n")
+    assert resolve(t, r) == (0, f"revlint-range: {base} {fix}")
+    git(t, "branch", "-f", "integ", tip)
+    assert resolve(t, r) == (0, f"revlint-range: {tip} {fix}")
+
+
+def test_fix3_resolve_fails_loud_when_an_end_cannot_be_resolved(tree, tmp_path):
+    t, base, _tip, _fix = tree
+    rc, out = resolve(t, report(tmp_path, f"Review range: {base[:10]}..gone\n"))
+    assert rc == 3 and out.startswith("MJS GAP:") and "gone" in out
+    rc, out = resolve(t, report(tmp_path, "no range here\n"))
+    assert rc == 3 and out.startswith("MJS GAP:")
+
+
+def test_fix3_servbot_identity_is_the_resolve_mode_of_the_same_script():
+    import yaml
+    rl = yaml.safe_load((ROOT / "config/servbot.yaml").read_text())["review_rangelint"]
+    ident = rl["identity"]
+    assert ident[:2] == rl["command"][:2] and "--resolve" in ident      # the same resolver (review_range), not a third one
+    assert "{report}" in ident and "{worktree}" in ident and "{out}" not in ident
