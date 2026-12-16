@@ -2,11 +2,17 @@
 """m7-tippick1: build a tip by cherry-picking ONE task's commits onto the integration branch, with the claims and append-only rules.
 
   tippick.py TASK --lane BRANCH [--range A..B] [--base mml1-1.0] [--omit SHA...] [--commits SHA... | --all-commits]
-             [--allow-diff PATH...] --branch NAME [--worktree DIR] [--keep-worktree] [--repo DIR]
+             [--chain] [--by-claims] [--allow-diff PATH...] --branch NAME [--worktree DIR] [--keep-worktree] [--repo DIR]
 
 Orchestrator only. Steps (each printed):
   a. Commits: the range's first-parent no-merge commits (`git rev-list --first-parent --no-merges A..B`; default
-     A = merge-base(BASE, LANE), B = LANE) whose subject names TASK (`m7-NAME` or `NAME`, whole word), less --omit;
+     A = merge-base(BASE, LANE), B = LANE) whose subject names TASK, less --omit. A name is the complete identity
+     (m7-tippick1bfix1): `m7-NAME` (also after a prefix such as `mml-` or `hard-`) or a bare `NAME`, not followed by more
+     name (`m7-NAME-bar`, `m7-NAMEfix1` are other tasks); TASK's attempt, when given (`m7-NAME r2`, `mml-m7-NAME-r2`), must be
+     the token's (a token without an attempt counts). --chain takes the fix rounds too (`m7-NAMEfix1`, `m7-NAMEfix1fix2`, any
+     attempt unless TASK names one), for the tip of a fix chain; --by-claims also takes a commit whose subject names no task
+     when every file it changes is in a LIVE claim row of the task at its parent (`[main] x: ...` commits of a coder who
+     left the name out);
      --all-commits takes every commit of the range less --omit (a range whose subjects name the task in another way);
      --commits takes exactly the commits given. The list (pick / omit / not naming TASK) is printed before any pick.
      The picks run in a new worktree (default ~/.cache/mml-tmp/tippick-NAME) on a new branch NAME at BASE.
@@ -81,16 +87,34 @@ def task_key(arg):
     return m.group(1), m.group(2)
 
 
-def names_task(subject, name):
-    return re.search(rf"(?<![A-Za-z0-9_])(?:m7-)?{re.escape(name)}(?![A-Za-z0-9_])", subject) is not None
+# m7-tippick1bfix1 (review of m7-tippick1b, P2): a task token is the COMPLETE identity. `m7-NAME` may follow a hyphenated prefix
+# (`mml-m7-x-r2`, `hard-m7-x`); a bare NAME follows no word character or hyphen. After NAME comes either an attempt (` rN` or `-rN`,
+# then no word character) or nothing that continues a name (no word character, no `-` plus one): `m7-foo` is not `m7-foo-bar` nor
+# `m7-foofix1`. With CHAIN, NAME may carry fix-round suffixes (`m7-foofix1`, `m7-foofix1fix2`): the tip of a fix chain.
+def token_re(name, chain=False):
+    stem = re.escape(name) + (r"(?:fix\d+)*" if chain else "")
+    return re.compile(rf"(?:(?<![A-Za-z0-9_])m7-|(?<![A-Za-z0-9_-]))({stem})"
+                      rf"(?:[ -]r(\d+)(?![A-Za-z0-9_])|(?![A-Za-z0-9_]|-[A-Za-z0-9_]))")
 
 
-def row_is_task(cells, name, attempt):
+def task_tokens(subject, name, chain=False):
+    """[(NAME as written, attempt or None)] for each token of SUBJECT naming the task (or, with CHAIN, one of its fix rounds)."""
+    return [(m.group(1), m.group(2)) for m in token_re(name, chain).finditer(subject)]
+
+
+def names_task(subject, name, attempt=None, chain=False):
+    """SUBJECT names the task: a token of it whose attempt is ATTEMPT, or that names no attempt (`(m7-x)`); with ATTEMPT None any
+    attempt. A token of another attempt (`m7-x r1` when r2 is asked) does not count."""
+    return any(a is None or attempt is None or a == attempt for _, a in task_tokens(subject, name, chain))
+
+
+def row_is_task(cells, name, attempt, chain=False):
     t = cl.own_task(cells)
     if not t:
         return False
     tname, tatt = t.rsplit(" r", 1)
-    return tname == f"m7-{name}" and (attempt is None or tatt == attempt)
+    stem = re.escape(name) + (r"(?:fix\d+)*" if chain else "")
+    return re.fullmatch(rf"m7-{stem}", tname) is not None and (attempt is None or tatt == attempt)
 
 
 def inserts(base, new):
@@ -147,12 +171,12 @@ def append_merge(text):
     return "".join(res) if blocks else None
 
 
-def claims_for_tip(base_text, tip_text, name, attempt):
+def claims_for_tip(base_text, tip_text, name, attempt, chain=False):
     """BASE's docs/claims.md with the task's rows replaced, per (lane, task), by the lane tip's rows; (text, notes)."""
     groups, order = {}, []
     for _, line in cl.table_rows(tip_text):
         cells = cl.split_cells(line)
-        if cells and len(cells) == 3 and row_is_task(cells, name, attempt):
+        if cells and len(cells) == 3 and row_is_task(cells, name, attempt, chain):
             key = (cells[0], cl.own_task(cells))
             if key not in groups:
                 groups[key] = []
@@ -164,7 +188,7 @@ def claims_for_tip(base_text, tip_text, name, attempt):
     for n, line in enumerate(lines, 1):
         if n in rows:
             cells = cl.split_cells(line)
-            if cells and len(cells) == 3 and row_is_task(cells, name, attempt):
+            if cells and len(cells) == 3 and row_is_task(cells, name, attempt, chain):
                 key = (cells[0], cl.own_task(cells))
                 if key in groups:
                     if key not in done:
@@ -207,7 +231,7 @@ def show(cwd, revision, path):
     return r.stdout if r.returncode == 0 else None
 
 
-def select(repo, args, name):
+def select(repo, args, name, attempt=None):
     base = rev(repo, args.base, "--base")
     lane = rev(repo, args.lane, "--lane")
     if args.range:
@@ -223,17 +247,41 @@ def select(repo, args, name):
     for o in omit - set(pool):
         raise Stop(2, f"--omit {o[:10]} is not among the commits")
     chosen, lines = [], []
+    ident = f"m7-{name}{'(fixN)*' if args.chain else ''}{' r' + attempt if attempt else ''}"
     for c in pool:
         subject = out("log", "-1", "--format=%s", c, cwd=repo)
         if c in omit:
             why = "omit"
-        elif args.commits or args.all_commits or names_task(subject, name):
+        elif args.commits or args.all_commits or names_task(subject, name, attempt, args.chain):
             why = "pick"
             chosen.append(c)
+        elif args.by_claims and claimed_by_task(repo, c, subject, name, attempt, args.chain):
+            why = "pick (names no task; every file is in the task's live claim row at its parent: --by-claims)"
+            chosen.append(c)
         else:
-            why = f"skip (subject does not name {name})"
+            why = f"skip (subject does not name {ident})"
         lines.append(f"  {why}: {c[:10]} {subject[:110]}")
     return base, tip, a, chosen, lines
+
+
+def claimed_by_task(repo, c, subject, name, attempt, chain):
+    """--by-claims: commit C names no task (`m7-x` anywhere in SUBJECT) and every file it changes but docs/claims.md is covered by
+    a LIVE row of the task (claimslint's patterns) in docs/claims.md at C's parent: an edit whose subject forgot the task name."""
+    if cl.mentioned(subject):
+        return False
+    paths = [x for x in out("diff-tree", "--no-commit-id", "-r", "--no-renames", "--name-only", "--root", c, cwd=repo).split("\n")
+             if x and x != CLAIMS]
+    parent = show(repo, f"{c}^", CLAIMS) if run("rev-parse", "-q", "--verify", f"{c}^", cwd=repo, check=False).returncode == 0 \
+        else None
+    if not paths or parent is None:
+        return False
+    rows = []
+    for _, line in cl.table_rows(parent):
+        cells = cl.split_cells(line)
+        if cells and len(cells) == 3 and row_is_task(cells, name, attempt, chain):
+            rows.append((cells, cl.is_live(cells[2])))
+    pats, spans = cl.live_patterns(rows)
+    return bool(pats or spans) and all(cl.covers(pats, spans, x) for x in paths)
 
 
 def pick_all(wt, chosen, env):
@@ -306,6 +354,10 @@ def main(argv=None):
     sel = p.add_mutually_exclusive_group()
     sel.add_argument("--commits", nargs="+", default=[], metavar="SHA", help="pick exactly these, in this order")
     sel.add_argument("--all-commits", action="store_true", help="every first-parent no-merge commit of the range")
+    p.add_argument("--chain", action="store_true",
+                   help="also the task's fix rounds (m7-NAMEfix1, m7-NAMEfix1fix1, ...): the tip of a fix chain")
+    p.add_argument("--by-claims", action="store_true",
+                   help="also a commit naming no task whose every file is in the task's live claim row at its parent")
     p.add_argument("--allow-diff", nargs="+", default=[], metavar="PATH")
     p.add_argument("--branch", required=True)
     p.add_argument("--worktree", help="default ~/.cache/mml-tmp/tippick-NAME")
@@ -320,8 +372,8 @@ def main(argv=None):
         name, attempt = task_key(args.task)
         if run("check-ref-format", "--branch", args.branch, cwd=repo, check=False).returncode:
             raise Stop(2, f"--branch {args.branch!r} is not a branch name")
-        base, tip, a, chosen, lines = select(repo, args, name)
-        say(f"task m7-{name}{' r' + attempt if attempt else ''}; base {base[:10]}; lane tip {tip[:10]}; range {a[:10]}..{tip[:10]}")
+        base, tip, a, chosen, lines = select(repo, args, name, attempt)
+        say(f"task m7-{name}{' r' + attempt if attempt else ''}{' (chain: with its fix rounds)' if args.chain else ''}; base {base[:10]}; lane tip {tip[:10]}; range {a[:10]}..{tip[:10]}")
         print("\n".join(lines), flush=True)
         if not chosen:
             raise Stop(2, "nothing to pick")
@@ -337,14 +389,14 @@ def main(argv=None):
 
         base_claims, tip_claims = show(repo, base, CLAIMS), show(repo, tip, CLAIMS)
         if base_claims is not None and tip_claims is not None:
-            new, notes = claims_for_tip(base_claims, tip_claims, name, attempt)
+            new, notes = claims_for_tip(base_claims, tip_claims, name, attempt, args.chain)
             for n in notes:
                 say(f"claims: {n}")
             cur = (wt / CLAIMS).read_text(encoding="utf-8")
             if new != cur:
                 (wt / CLAIMS).write_text(new, encoding="utf-8")
                 run("add", "--", CLAIMS, cwd=wt)
-                run("commit", "-q", "-m", f"[docs] claims: the tip's {CLAIMS} is the base's ({base[:10]}) with the m7-{name} "
+                run("commit", "-q", "-m", f"[docs] claims: the tip's {CLAIMS} is the base's ({base[:10]}) with the m7-{name}{' chain' if args.chain else ''} "
                     f"rows at the lane tip's ({tip[:10]}) final state (tools/orch/tippick.py)", cwd=wt, env=env)
                 say(f"claims: committed {CLAIMS} = base's with the task's rows from the lane tip")
             else:

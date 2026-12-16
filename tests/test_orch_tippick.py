@@ -1,5 +1,6 @@
 """tools/orch/tippick.py (m7-tippick1): build a tip by picking one task's commits onto the base. Tmp git repos only: a clean
-pick, an empty pick, a docs/claims.md conflict, a both-sides append, a real conflict (no branch left) and a file mismatch."""
+pick, an empty pick, a docs/claims.md conflict, a both-sides append, a real conflict (no branch left) and a file mismatch;
+m7-tippick1bfix1: the complete task identity (foo is not foo-bar nor foofix1, r2 is not r1), --chain and --by-claims."""
 import subprocess
 import sys
 from pathlib import Path
@@ -57,9 +58,9 @@ def lane_task(r, extra=None):
     git(r, "checkout", "-q", "mml1-1.0")
 
 
-def pick(r, tmp_path, capsys, *more, branch="tip-foo"):
+def pick(r, tmp_path, capsys, *more, branch="tip-foo", task="m7-foo"):
     wt = tmp_path / f"wt-{branch}"
-    code = tippick.main(["m7-foo", "--lane", "lane9", "--branch", branch, "--worktree", str(wt), "--repo", str(r), *more])
+    code = tippick.main([task, "--lane", "lane9", "--branch", branch, "--worktree", str(wt), "--repo", str(r), *more])
     return code, capsys.readouterr().out, wt
 
 
@@ -75,7 +76,7 @@ def test_clean_pick(repo, tmp_path, capsys):
     lane_task(repo)
     code, out, wt = pick(repo, tmp_path, capsys)
     assert code == 0, out
-    assert "skip (subject does not name foo)" in out and "m7-bar r1" in out
+    assert "skip (subject does not name m7-foo)" in out and "m7-bar r1" in out
     assert out.index("pick:") < out.index("tippick: picked")              # the list is printed before any pick
     assert show(repo, "tip-foo", "src/a.c") == "short a;\n"
     assert subprocess.run(["git", "cat-file", "-e", "tip-foo:tools/bar.py"], cwd=repo).returncode != 0
@@ -178,3 +179,88 @@ def test_omit_all_commits_and_usage(repo, tmp_path, capsys):
     assert code == 2 and "already exists" in out and branch_exists(repo, "tip-foo")
     code, out, _ = pick(repo, tmp_path, capsys, "--omit", "mml1-1.0", branch="tip-2")
     assert code == 2 and "is not among the commits" in out
+
+
+# m7-tippick1bfix1 (review of m7-tippick1b, P2): the selection matches the COMPLETE task identity: name and attempt.
+def test_names_task_complete_identity():
+    nt = tippick.names_task
+    assert nt("[tools] m7-foo r1: x", "foo")
+    assert not nt("[tools] m7-foo-bar r1: x", "foo")                    # a hyphenated name is another task
+    assert not nt("[tools] m7-foo-bar: x", "foo") and not nt("[docs] foo-bar: x", "foo")
+    assert not nt("[docs] bar-foo: x", "foo")
+    assert nt("[tools] m7-foo-bar r1: x", "foo-bar") and not nt("[tools] m7-foo r1: x", "foo-bar")
+    assert nt("[docs] claims: mml-m7-foo-r2 row", "foo", "2")            # a prefixed task token
+    assert not nt("[docs] claims: mml-m7-foo-r2 row", "foo", "1")
+    assert nt("[docs] hard-m7-foo: notes", "foo") and nt("[docs] see .team/m7-foo-r1-report.md", "foo", "1")
+    assert not nt("[tools] m7-foo r1: x", "foo", "2")                    # r2 asked: an r1 commit is not it
+    assert nt("[tools] m7-foo r2: x", "foo", "2") and nt("[tools] x (m7-foo)", "foo", "2")   # no attempt named: counts
+    assert not nt("[tools] m7-foofix1 r1: x", "foo")                      # a fix round only with --chain
+    assert nt("[tools] m7-foofix1 r1: x", "foo", chain=True) and nt("[tools] m7-foofix1fix2 r1: x", "foo", chain=True)
+    assert not nt("[tools] m7-foofixed r1: x", "foo", chain=True) and not nt("[tools] m7-foo-barfix1 r1: x", "foo", chain=True)
+    assert tippick.task_key("mml-m7-foo-bar-r2") == ("foo-bar", "2") and tippick.task_key("m7-foo-bar") == ("foo-bar", None)
+    row = tippick.cl.split_cells
+    assert tippick.row_is_task(row("| lane9 | m7-foofix1 r1: `x` | live |"), "foo", None, True)
+    assert not tippick.row_is_task(row("| lane9 | m7-foofix1 r1: `x` | live |"), "foo", None, False)
+    assert not tippick.row_is_task(row("| lane9 | m7-foo-bar r1: `x` | live |"), "foo", None, True)
+
+
+def test_hyphenated_other_task_not_picked(repo, tmp_path, capsys):
+    lane_task(repo, extra=lambda: commit(repo, "[tools] m7-foo-bar r1: another task", {"tools/foobar.py": "y = 2\n"}))
+    code, out, _ = pick(repo, tmp_path, capsys)
+    assert code == 0, out
+    assert any(x.startswith("  skip (subject does not name m7-foo): ") and "m7-foo-bar r1" in x for x in out.splitlines()), out
+    assert subprocess.run(["git", "cat-file", "-e", "tip-foo:tools/foobar.py"], cwd=repo).returncode != 0
+
+
+def test_requested_attempt_only(repo, tmp_path, capsys):
+    row2 = "| lane9 | m7-foo r2: `src/c.c` | {} |\n"
+
+    def r2():
+        commit(repo, "[docs] m7-foo r2: claim", {"docs/claims.md": HEAD + OLD + ROW.format("released") + row2.format("live")})
+        commit(repo, "[main] m7-foo r2: c", {"src/c.c": "int c;\n"})
+        commit(repo, "[docs] m7-foo r2: release", {"docs/claims.md": HEAD + OLD + ROW.format("released") + row2.format("released")})
+    lane_task(repo)
+    git(repo, "checkout", "-q", "lane9")
+    r2()
+    git(repo, "checkout", "-q", "mml1-1.0")
+    code, out, _ = pick(repo, tmp_path, capsys, task="mml-m7-foo-r2")
+    assert code == 0, out
+    assert "pick: " in out and "skip (subject does not name m7-foo r2): " in out
+    picked = [x for x in out.splitlines() if x.startswith("  pick")]
+    assert len(picked) == 3 and all("m7-foo r2" in x for x in picked), picked
+    assert show(repo, "tip-foo", "src/a.c") == "int a;\n" and show(repo, "tip-foo", "src/c.c") == "int c;\n"
+    claims = show(repo, "tip-foo", "docs/claims.md")
+    assert row2.format("released") in claims and "m7-foo r1" not in claims    # only the requested attempt's rows
+
+
+def test_chain_takes_fix_rounds(repo, tmp_path, capsys):
+    fix = "| lane9 | m7-foofix1 r1: `src/d.c` | {} |\n"
+
+    def fix1():
+        git(repo, "checkout", "-q", "lane9")
+        commit(repo, "[docs] m7-foofix1 r1: claim", {"docs/claims.md": HEAD + OLD + ROW.format("released") + fix.format("live")})
+        commit(repo, "[main] m7-foofix1 r1: d", {"src/d.c": "int d;\n"})
+        commit(repo, "[docs] m7-foofix1 r1: release", {"docs/claims.md": HEAD + OLD + ROW.format("released") + fix.format("released")})
+        git(repo, "checkout", "-q", "mml1-1.0")
+    lane_task(repo)
+    fix1()
+    code, out, _ = pick(repo, tmp_path, capsys)
+    assert code == 0, out
+    assert subprocess.run(["git", "cat-file", "-e", "tip-foo:src/d.c"], cwd=repo).returncode != 0   # no chain: not picked
+    code, out, _ = pick(repo, tmp_path, capsys, "--chain", branch="tip-chain")
+    assert code == 0, out
+    assert "(chain: with its fix rounds)" in out and show(repo, "tip-chain", "src/d.c") == "int d;\n"
+    claims = show(repo, "tip-chain", "docs/claims.md")
+    assert fix.format("released") in claims and ROW.format("released") in claims
+
+
+def test_by_claims_takes_unnamed_commit_of_claimed_files(repo, tmp_path, capsys):
+    lane_task(repo, extra=lambda: (commit(repo, "[main] a_function: shape", {"src/a.c": "short a; /* shaped */\n"}),
+                                   commit(repo, "[main] z_function: other file", {"src/z.c": "int z;\n"})))
+    code, out, _ = pick(repo, tmp_path, capsys)
+    assert code == 1 and "DIFF src/a.c" in out                          # without it the tip misses the unnamed edit
+    code, out, _ = pick(repo, tmp_path, capsys, "--by-claims", branch="tip-claims")
+    assert code == 0, out
+    assert "--by-claims)" in out and "skip (subject does not name m7-foo): " in out   # src/z.c is not claimed: skipped
+    assert show(repo, "tip-claims", "src/a.c") == "short a; /* shaped */\n"
+    assert subprocess.run(["git", "cat-file", "-e", "tip-claims:src/z.c"], cwd=repo).returncode != 0
