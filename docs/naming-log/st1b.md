@@ -112,3 +112,10 @@ Identifier-only data names; types, access forms and codegen comments retained. E
 - `D_8010CD7C` -> `St1b_entry_scratchpad50_words`: Entry-indexed word copied to scratchpad 0x50; no stronger interpretation claimed. Existing pointer forms are retained.
 - `D_8010C7B8` -> `St1b_pool_60_handlers`: Installed at scratchpad 0x60; main game_800155A4.c pool dispatch consumes this table.
 - `D_8010C884` -> `St1b_pool_E0_handlers`: Installed at scratchpad 0x6C; main game_800155A4.c pool dispatch consumes this table.
+
+## m7-p3sweep1 r1
+
+Aligned four [Flutter spawn lists](../naming/st1b.md) with their scene and area
+handlers. Scenes 4 and 11 share the same area 0 handler. The three
+[st09 trigger bytes](../naming/st09.md) now identify the destination field
+that the trigger scan reads.
