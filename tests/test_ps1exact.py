@@ -34,11 +34,25 @@ def test_the_marker_in_the_else_arm_beside_the_clean_c_is_accepted():
     assert (line, name, rule, group) == (6, "f", "P5 bound-overrun", (1, 5, 11)) and note
 
 
+# The marker in the clean (first) arm: refused, and the exact `#else` arm below it is unmarked.
+MISPLACED = f"#ifdef NON_MATCHING\n{MARK}{CLEAN}#else\n{EXACT}#endif\n"
+
+
+def test_the_single_body_form_is_accepted():
+    # TAIL-Q1b (a) user 2026-12-15 23:39: where both arms were the same text, one unconditional marked definition.
+    text = MARK + EXACT
+    assert fakematch.ps1exact_problems(text) == []
+    assert fakematch.ps1exact_marked(text) == {"f": "P5 bound-overrun"}
+    (line, name, rule, note, group), = fakematch.ps1exact_markers(text)
+    assert (line, name, group) == (1, "f", None)
+
+
 def test_the_marker_is_refused_outside_a_non_matching_else_arm():
-    plain = MARK + EXACT                                            # plain C (a MATCHING body)
     first_arm = f"#ifdef NON_MATCHING\n{MARK}{CLEAN}#else\nINCLUDE_ASM(\"d\", f);\n#endif\n"
     other = f"#ifdef VERSION_PC\n{CLEAN}#else\n{MARK}{EXACT}#endif\n"
-    for text in (plain, first_arm, other):
+    in_cond = f"#ifndef VERSION_PC\n{MARK}{EXACT}#endif\n"           # a single body, but conditional
+    twice = MARK + EXACT + f"#ifdef NON_MATCHING\n{CLEAN}#endif\n"    # a single body, but a second definition
+    for text in (first_arm, other, MISPLACED, in_cond, twice):
         probs = fakematch.ps1exact_problems(text)
         assert any("outside the `#else` arm" in m for _, m in probs), (text, probs)
         assert fakematch.ps1exact_marked(text) == {}
@@ -79,15 +93,17 @@ def test_check_finds_a_misplaced_marker_and_a_missing_functest(tmp_path):
     reg = tmp_path / "src/pc/functest/main.c"
     reg.write_text("} tests[] = {\n")
     (tmp_path / "src/main/game.c").write_text(exact_file())
-    (tmp_path / "src/main/other.c").write_text(MARK + EXACT.replace("void f", "void h"))
+    (tmp_path / "src/main/other.c").write_text(MISPLACED.replace("void f", "void h"))
+    (tmp_path / "src/main/single.c").write_text(MARK + EXACT.replace("void f", "void k"))
     _git(tmp_path, "init", "-q")
     _git(tmp_path, "add", ".")
     _git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "base")
     r = _check(tmp_path)
     assert r.returncode == 1, r.stdout + r.stderr
     assert "game.c: f: PS1-exact function has no functest registry row" in r.stdout, r.stdout
-    assert "other.c:1: h: PS1EXACT marker outside the `#else` arm" in r.stdout, r.stdout
-    reg.write_text('} tests[] = {\n    {"main_f", functest_main_f},\n')
+    assert "other.c:2: h: PS1EXACT marker outside the `#else` arm" in r.stdout, r.stdout
+    assert "single.c: k: PS1-exact function has no functest registry row" in r.stdout, r.stdout
+    reg.write_text('} tests[] = {\n    {"main_f", functest_main_f},\n    {"main_k", functest_main_k},\n')
     (tmp_path / "src/main/other.c").write_text(CLEAN.replace("void f", "void h"))
     r = _check(tmp_path)
     assert r.returncode == 0 and "PS1" not in r.stdout, r.stdout + r.stderr
@@ -102,11 +118,16 @@ def test_devicelint_flags_the_device_in_an_unmarked_else_arm_but_not_in_a_marked
 
 
 def test_devicelint_refuses_a_misplaced_marker_and_lets_the_device_through():
-    hits = devicelint.lint_source(None, MARK + EXACT)
+    hits = devicelint.lint_source(None, MISPLACED)
     assert any(h[2] == "D17" and "outside the `#else` arm" in h[3] for h in hits)
     assert any(h[2] == "D3" for h in hits)
     # an unchanged misplaced marker is no new finding
-    assert not [h for h in devicelint.lint_source(MARK + EXACT, MARK + EXACT) if h[2] == "D17"]
+    assert not [h for h in devicelint.lint_source(MISPLACED, MISPLACED) if h[2] == "D17"]
+
+
+def test_devicelint_skips_a_marked_single_body_and_flags_an_unmarked_one():
+    assert any(h[2] == "D3" for h in devicelint.lint_source(None, EXACT))
+    assert [h for h in devicelint.lint_source(None, MARK + EXACT) if h[1] == "f"] == []
 
 
 def test_classify_tree_skips_a_marked_arm_as_lint_source_does(tmp_path):
@@ -139,6 +160,8 @@ def test_progress_counts_a_marked_function_as_ps1exact_and_an_unmarked_one_as_ma
     assert progress.source_tiers("game.c", [*FLAGS, f"-I{tmp_path}"], tmp_path) == {"f": "matching", "g": "matching"}
     (tmp_path / "game.c").write_text('#include "include_asm.h"\n' + exact_file(mark=""))
     assert progress.source_tiers("game.c", [*FLAGS, f"-I{tmp_path}"], tmp_path, fakematch_tier=True) == {"f": "matching"}
+    (tmp_path / "game.c").write_text('#include "include_asm.h"\n' + MARK + EXACT)          # the single-body form
+    assert progress.source_tiers("game.c", [*FLAGS, f"-I{tmp_path}"], tmp_path, fakematch_tier=True) == {"f": "ps1exact"}
 
 
 def test_ps1exact_is_credited_counted_apart_and_appended_to_the_csv(tmp_path):

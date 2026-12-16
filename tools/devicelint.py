@@ -3964,7 +3964,8 @@ def lint_source(old, new, include_dir=None, only=None, *, range_mode=False, path
     by_func = {name: (ln, classes) for ln, name, classes, _ in fakematch.markers(new) if name}
     old_marks = fakematch.marked(old) if old else {}
     # PS1-exact ([P21], user TAIL-Q1 (a) 2026-12-15): the `#else` arm of a marked `#ifdef NON_MATCHING` group is the refused exact C,
-    # compiled for the PS1 only; its UB form is the point of the tier, so it is not linted as MATCHING. A marker anywhere else is D17.
+    # compiled for the PS1 only; its UB form is the point of the tier, so it is not linted as MATCHING (nor is a marked single body,
+    # TAIL-Q1b (a): the text the PC build already compiled as FUNCTIONAL). A marker anywhere else is D17.
     exact = fakematch.ps1exact_marked(new) if fakematch.PS1EXACT in new else {}
     if fakematch.PS1EXACT in new:
         old_problems = collections.Counter(msg for _, msg in fakematch.ps1exact_problems(old)) if old else collections.Counter()

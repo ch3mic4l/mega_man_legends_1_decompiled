@@ -19,7 +19,8 @@ findings of the named classes in it and still flags everything else; an excluded
 PS1-exact (docs/lane-rules-promotion.md [P21], user TAIL-Q1 (a) 2026-12-15, pilot): a FUNCTIONAL function keeps its clean C under
 `#ifdef NON_MATCHING` and holds the refused exact C (an excluded UB form or another refused rule) in that group's `#else` arm, with
 `/* PS1EXACT(<rule>): <text> */` directly above it (`ps1exact_problems`: anywhere else the marker is a finding; the function keeps
-its functest). `tools/progress.py` counts it as PS1EXACT; `tools/devicelint.py` does not lint the marked arm as MATCHING.
+its functest). Single-body form (user TAIL-Q1b (a) 2026-12-15): where both arms were the same C text, one unconditional
+definition with the marker above it. `tools/progress.py` counts it as PS1EXACT; `tools/devicelint.py` does not lint the marked arm as MATCHING.
 
 `--list` prints one line per marker (file:line, function, classes). `--check` checks every marker of the files (default
 src/main, src/ovl, src/logo): a known class, no excluded class, a definition right below it, and a one-line text. It also checks
@@ -271,6 +272,8 @@ def marked(text):
 # PS1-exact (docs/lane-rules-promotion.md [P21], user TAIL-Q1 (a) 2026-12-15, pilot m7-ps1exact1): a FUNCTIONAL function keeps its
 # clean C under `#ifdef NON_MATCHING` and gets the refused exact C in that group's `#else` arm (no INCLUDE_ASM), with one line
 # `/* PS1EXACT(<rule>): <note> */` directly above the exact definition. The arm is compiled for the PS1 only.
+# Single-body form (user TAIL-Q1b (a) 2026-12-15 23:39): where the two arms were the same C text (the PC build already compiled the
+# exact text), the function is one body outside any preprocessor conditional with the marker directly above it, defined once.
 PS1EXACT = "PS1EXACT"
 PS1EXACT_RE = re.compile(r"^[ \t]*/\*[ \t]*PS1EXACT\(([^)\n]*)\)[ \t]*:(.*?)\*/[ \t]*$", re.M)
 PS1EXACT_LOOSE_RE = re.compile(r"\bPS1EXACT\b")
@@ -293,6 +296,21 @@ def _nm_groups(text):
             start, els, nm = stack.pop()
             if nm:
                 out.append((start, els, i))
+    return out
+
+
+def _cond_spans(text):
+    """[(if line, endif line)] of every preprocessor conditional group of a C file's text (1-based lines)."""
+    out, stack = [], []
+    for i, raw in enumerate(text.split("\n"), 1):
+        s = raw.strip()
+        if not s.startswith("#"):
+            continue
+        word = re.match(r"#\s*(\w*)", s).group(1)
+        if word in ("if", "ifdef", "ifndef"):
+            stack.append(i)
+        elif word == "endif" and stack:
+            out.append((stack.pop(), i))
     return out
 
 
@@ -335,8 +353,13 @@ def ps1exact_problems(text):
             out.append((line, "PS1EXACT marker with no function definition directly below it"))
             continue
         if group is None:
-            out.append((line, f"{name}: PS1EXACT marker outside the `#else` arm of an `#ifdef NON_MATCHING` group: the exact C is "
-                              "compiled for the PS1 only, beside the clean FUNCTIONAL C"))
+            # The single-body form (TAIL-Q1b (a)): outside every conditional, the function's only definition in the file.
+            if any(s < line < e for s, e in _cond_spans(text)) or len(defs.get(name, [])) != 1:
+                out.append((line, f"{name}: PS1EXACT marker outside the `#else` arm of an `#ifdef NON_MATCHING` group: the exact C "
+                                  "is compiled for the PS1 only, beside the clean FUNCTIONAL C (or, single-body form, one "
+                                  "unconditional definition)"))
+            elif name in fm:
+                out.append((line, f"{name}: PS1EXACT and FAKEMATCH markers on one function"))
             continue
         start, els, end = group
         if not any(start < row[1] < els for row in defs.get(name, [])):
@@ -355,9 +378,10 @@ def ps1exact_problems(text):
 
 
 def ps1exact_marked(text):
-    """{function: rule} of the PS1EXACT markers that stand where [P21] puts them (no ps1exact_problems finding on their line)."""
+    """{function: rule} of the PS1EXACT markers that stand where [P21] puts them (no ps1exact_problems finding on their line):
+    the `#else` arm form and the single-body form."""
     bad = {line for line, _ in ps1exact_problems(text)}
-    return {name: rule for line, name, rule, _, group in ps1exact_markers(text) if name and group and line not in bad}
+    return {name: rule for line, name, rule, _, group in ps1exact_markers(text) if name and line not in bad}
 
 
 def accepted_rules(classes):

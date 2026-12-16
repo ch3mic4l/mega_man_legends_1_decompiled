@@ -275,7 +275,8 @@ def classify_source(path, cpp_flags, cwd=".", aliases=None):
 def source_tiers(source, cpp_flags, cwd=".", fakematch_tier=False):
     """{function: tier} for one unit's C file `source` (relative to `cwd`, the tree it is read from): `classify_source`, and with
     `fakematch_tier` a MATCHING function with a FAKEMATCH marker (tools/fakematch.py) in that file's text is `fakematch`, and one
-    with a PS1EXACT marker in its place ([P21], `fakematch.ps1exact_marked`: C in both arms of `#ifdef NON_MATCHING`) is `ps1exact`.
+    with a PS1EXACT marker in its place ([P21], `fakematch.ps1exact_marked`: C in both arms of `#ifdef NON_MATCHING`, or the
+    single-body form) is `ps1exact`.
     Shared by `measure_unit` and tools/demotecheck.py (which reads two revisions' trees)."""
     aliases = {}
     tiers = classify_source(source, cpp_flags, cwd, aliases)
