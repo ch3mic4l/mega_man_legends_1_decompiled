@@ -574,7 +574,7 @@ The verifier rejects links, unlisted files, hash changes, non-MIPS objects,
 binary text files and assembly `.incbin` references. Individual files are capped
 at 64 MiB and the snapshot at 3 GiB. Raw EXEs/overlay BINs, rebuilt archives/discs,
 `disks/`, `extract/`, `assets/`, RAM dumps and captures are excluded. Expected objects can include data sections.
-Both revision and split snapshots require `--game-data`, including preparation and execution.
+Jobs that use a revision or split snapshot (preparation and execution) run with `--game-data`; the producers run `--home-only` (above).
 
 LOGO is excluded from all four prefixes, including `build/us/logo*`: its data
 assembly and ELF objects embed pictures. The code-only graph omits LOGO, and
