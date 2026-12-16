@@ -176,6 +176,8 @@ def test_item2_the_job_builds_only_when_the_range_changes_code(tree, tmp_path, m
     assert "revlint: >>> code build" not in rj.job_body(base, tip, False)
     body = rj.job_body(tip, fix, True)
     assert "ninja" in body and body.index("code build") < body.index("tablecheck")
+    # the plain route has no build.ninja: configure.py writes it first (live proof 261216-091105-875766)
+    assert "[ -f build.ninja ] || .venv/bin/python configure.py --version us" in body and body.index("configure.py") < body.index("ninja -j")
 
 
 def test_item2_the_job_script_runs_exactly_the_lean_review_lints_and_every_one_runs(tree):
@@ -260,7 +262,7 @@ def test_item4_a_lint_missing_from_the_log_or_without_a_verdict_is_its_own_gap(t
     rc, text = gap_case(tree, tmp_path, monkeypatch, FakeMJS(log=log))
     assert rc == 0                                   # collected: what the job gave is in the file, each missing lint named
     assert "MJS GAP: xdeclcheck: exit 2, no verdict" in text and "MJS GAP: devicelint: no result in the job log" in text
-    assert "MJS GAP: git diff --check: no result" in text and "extentlint: exit 0 (clean)" in text and "(4 lint gap(s))" in text
+    assert "MJS GAP: git diff --check: no result" in text and "extentlint: exit 0 (clean)" in text and "(5 lint gap(s))" in text
 
 
 def test_item4_a_report_without_a_range_is_an_mjs_gap(tree, tmp_path, monkeypatch):

@@ -48,8 +48,11 @@ LINTS = (
     ("routelint", PY + " tools/routelint.py --range {base} {head}"),
     ("git diff --check", "git diff --check {base} {head}"),
 )
-# The code build tablecheck reads (its ELFs); only when the range changes code (a docs/tools range needs none).
-BUILD = 'ninja -j"$(( ${MJS_CPUS:-2} < 16 ? ${MJS_CPUS:-2} : 16 ))" 2>&1 | tail -n 20'
+# The code build tablecheck reads (its ELFs); only when the range changes code (a docs/tools range needs none). A code-only snapshot
+# installs build.ninja; the plain route's checkout has none until configure.py writes it (`make`'s own first step; live proof MJS
+# 261216-091105-875766: `ninja: error: loading 'build.ninja'`).
+BUILD = ('{ [ -f build.ninja ] || ' + PY + ' configure.py --version us; } 2>&1 | tail -n 20 && '
+         'ninja -j"$(( ${MJS_CPUS:-2} < 16 ? ${MJS_CPUS:-2} : 16 ))" 2>&1 | tail -n 20')
 BUILD_PATHS = ("src", "include", "config")
 TAIL = 60
 # -c/-m/-t: lints only (single-threaded Python), or with the code build (gate.py CODE_SIZES: a portable code build takes up to ~25 min)
