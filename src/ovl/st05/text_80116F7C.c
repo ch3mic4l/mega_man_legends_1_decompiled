@@ -57,8 +57,8 @@ void St05_idle_title_message_cue_1(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
-extern s8 D_8012E45C;
-extern s8 D_8012E45D;
+extern s8 St05_title_glyph_pair_first;
+extern s8 St05_title_glyph_pair_second;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void St05_idle_shared_title_cue(TitleCtl *arg0);
@@ -88,12 +88,12 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void St05_set_stage_5_entry_request(s32);
 void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
-extern s8 D_80137DC4;
-extern s8 D_80137DC5;
-extern s8 D_80137DC6;
-extern s8 D_80137DD4;
-extern s8 D_80137DD5;
-extern s8 D_80137DD6;
+extern s8 St05_loader_tile_0_channel_0;
+extern s8 St05_loader_tile_0_channel_1;
+extern s8 St05_loader_tile_0_channel_2;
+extern s8 St05_loader_tile_1_channel_0;
+extern s8 St05_loader_tile_1_channel_1;
+extern s8 St05_loader_tile_1_channel_2;
 void Title_cue_three_actors_state_2(TitleCtl *h);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
@@ -115,7 +115,7 @@ extern s8 D_800B5319;
 void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
 void Title_step_actor_mode_5_and_fade(TitleCtl *handler);
 extern s8 D_800B5224[];
-extern s16 D_80137DA8;
+extern s16 St05_loader_player_y_step;
 void Title_step_scene_player_arc(TitleCtl *h);
 void Title_finish_scene_player_arc(TitleCtl *h);
 void Title_cue_bump_actor_then_release_at_122(TitleCtl *h);
@@ -300,7 +300,7 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St05_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_801311D4[][16];
+extern u8 St05_near_mode1_delay_rows[][16];
 extern u8 D_80131194[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_801311F4[];
@@ -319,7 +319,7 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St05_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_80131230[][16];
+extern u8 St05_near_mode2_delay_rows[][16];
 extern u8 D_80131220[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
@@ -811,7 +811,7 @@ void St05_step_downtown_contact_actor(ObjHdr *header) {
 extern u8 St05_paprika_reach_box[12];
 extern u8 St05_paprika_collision_bounds[];
 extern u32 St05_paprika_record;
-extern s32 D_80131894[];
+extern s32 St05_paprika_pose_ticks[];
 
 /* Places Paprika on the ground and initializes its model, heading, motion and first idle
  * animation. Publishes the object for the interaction sequence. */
@@ -840,8 +840,8 @@ void St05_init_paprika(StgRec *obj) {
     obj->f1C = (s32)((u32)(s32)obj->pos.x << 16);
     obj->f20 = (u32)(s32)obj->pos.y << 16;
     obj->f24 = (u32)(s32)obj->pos.z << 16;
-    obj->f0E = D_80131894[0];
-    func_800322A8((u8 *)obj, *PS1_P(s32, PS1_A(D_80131894) + (obj->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
+    obj->f0E = St05_paprika_pose_ticks[0];
+    func_800322A8((u8 *)obj, *PS1_P(s32, PS1_A(St05_paprika_pose_ticks) + (obj->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
     St05_paprika_record = PS1_A(obj);
     obj->f08 = obj->f08 + 1;
 }
@@ -859,7 +859,7 @@ void St05_step_paprika_idle(StgRec *obj) {
 
     obj->f0E = tick + 1;
     /* NEEDED (formlint): cast `(s8)` removed (expression): 20 differing lines, size 548 -> 540 B. */
-    if ((s8)tick == D_80131894[idle_pose * 2]) {
+    if ((s8)tick == St05_paprika_pose_ticks[idle_pose * 2]) {
         switch (idle_pose) {
         case 0:
             if ((rand() & 3) == 0) {
@@ -871,7 +871,7 @@ void St05_step_paprika_idle(StgRec *obj) {
             if ((rand() & 3) == 0) {
                 obj->f0D = 4;
                 obj->f08 = 2;
-                func_800322A8((u8 *)obj, D_80131894[obj->f0D * 2 - 1], 0);
+                func_800322A8((u8 *)obj, St05_paprika_pose_ticks[obj->f0D * 2 - 1], 0);
                 obj->f0E = 0;
                 break;
             }
@@ -885,7 +885,7 @@ void St05_step_paprika_idle(StgRec *obj) {
             if ((rand() & 1) == 0) {
                 obj->f0D = 3;
             }
-            func_800322A8((u8 *)obj, D_80131894[obj->f0D * 2 - 1], 0);
+            func_800322A8((u8 *)obj, St05_paprika_pose_ticks[obj->f0D * 2 - 1], 0);
             obj->f0E = 0;
             break;
         case 3:
@@ -935,10 +935,10 @@ void St05_step_actor_hop_with_sound(StgRec *actor) {
         func_8001A050(0x171, &actor->pos);
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 5 differing lines, size 256 -> 252 B. */
-    if ((s8)actor->f0E == D_80131894[actor->f0D * 2]) {
+    if ((s8)actor->f0E == St05_paprika_pose_ticks[actor->f0D * 2]) {
         actor->f0D = 0;
         actor->f0E = 0;
-        func_800322A8((u8 *)actor, *PS1_P(s32, PS1_A(D_80131894) + (actor->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
+        func_800322A8((u8 *)actor, *PS1_P(s32, PS1_A(St05_paprika_pose_ticks) + (actor->f0D * 2 - 1) * 4) /* PS1-layout: f0D is 0 here, so this is the word before the table */, 0);
         actor->f08 = actor->f08 - 1;
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 11 differing lines, size 256 -> 264 B. */
@@ -1005,7 +1005,7 @@ void St05_step_message_0B_camera(StgRec *obj) {
             D_800B526D &= 0xDF;
             player->f00 |= 2;
             obj->f08 = 1;
-            obj->f0E = D_80131894[obj->f0D * 2];
+            obj->f0E = St05_paprika_pose_ticks[obj->f0D * 2];
             PS1_RAM_REF(u8, Scene_mode) = 0;
             PS1_RAM_REF(u8, D_800C4C48[0]) = 0;
         }
@@ -1207,13 +1207,13 @@ void St05_step_paprika_scene_flag(StgRec *obj) {
     }
 }
 
-/* When func_8003A13C() is 0: D_800B526D &= 0xDF, f08 = 1, f0E = D_80131894[f0D * 2], Scene_mode
+/* When func_8003A13C() is 0: D_800B526D &= 0xDF, f08 = 1, f0E = St05_paprika_pose_ticks[f0D * 2], Scene_mode
  * = 0, D_800C4C48[0] = 0. */
 void St05_finish_paprika_scene(StgRec *obj) {
     if (func_8003A13C() == 0) {
         D_800B526D &= 0xDF;
         obj->f08 = 1;
-        obj->f0E = (u8) D_80131894[obj->f0D * 2];
+        obj->f0E = (u8) St05_paprika_pose_ticks[obj->f0D * 2];
         Scene_mode = 0;
         D_800C4C48[0] = 0;
     }
