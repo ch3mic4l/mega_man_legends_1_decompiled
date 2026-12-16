@@ -257,7 +257,7 @@ void Nearobj_pick_screen_centre(void) {
     } else {
         mode = 0;
     }
-    flp = (s8 *)&((PL_WORK *)D_800B51B0)[0].f174;
+    flp = (s8 *)&((PL_WORK *)D_800B51B0)->f174;
     off = 0;
     do {
         if (((PL_WORK *)(D_800B51B0 + off))->f00 & 1) { /* PS1-layout: Player_work's record at byte offset off */
@@ -267,7 +267,7 @@ void Nearobj_pick_screen_centre(void) {
             idxA = -1;
             gte_ctc2_rt(SPAD(0x08));
             gte_ctc2_tr(SPAD(0x08));
-            if (flp != (s8 *)&((PL_WORK *)D_800B51B0)[0].f174) {
+            if (flp != (s8 *)&((PL_WORK *)D_800B51B0)->f174) {
                 cls = Nearobj_class_mask_mode1;
             } else {
                 cls = Nearobj_class_mask_mode0;
@@ -281,7 +281,7 @@ void Nearobj_pick_screen_centre(void) {
             if (n != 0) {
                 do {
                     u16 *fp = &Nearobj_table[j].flags; /* D7: the asm holds &flags in a register; the halfword is unsigned */
-                    if (((cls << (*fp >> 13)) & 0x80) != 0) {
+                    if ((((u32)cls << (*fp >> 13)) & 0x80) != 0) {
                         if ((Nearobj_table[j].flags & 0x600) != 0) {
                             cur.vx = (Nearobj_table[j].x + Nearobj_table[j + 1].x) >> 1;
                             cur.vy = (Nearobj_table[j].y + Nearobj_table[j + 1].y) >> 1;
@@ -318,22 +318,22 @@ void Nearobj_pick_screen_centre(void) {
             if (idxA >= 0) {
                 s32 pad_after[2]; /* frame-pad: 8 unused bytes, only for the original's frame */
                 if (*flp & 0x20) {
-                    Player_start_hit_effect(&cur, 1, (D_800B51B0 + off), idxA, 0);
+                    Player_start_hit_effect(&cur, 1, D_800B51B0 + off /* PS1-layout */, idxA, 0);
                 }
             } else if (*flp & 0x20) {
-                Player_start_hit_effect(&cur, 0, (D_800B51B0 + off), -1, 0);
+                Player_start_hit_effect(&cur, 0, D_800B51B0 + off /* PS1-layout */, -1, 0);
             }
             if (idxB >= 0) {
                 if (*flp & 0x10) {
-                    Player_start_hit_effect(&cur, 1, (D_800B51B0 + off), idxB, 1);
+                    Player_start_hit_effect(&cur, 1, D_800B51B0 + off /* PS1-layout */, idxB, 1);
                 }
             } else if (*flp & 0x10) {
-                Player_start_hit_effect(&cur, 0, (D_800B51B0 + off), -1, 1);
+                Player_start_hit_effect(&cur, 0, D_800B51B0 + off /* PS1-layout */, -1, 1);
             }
         }
         flp += sizeof(PL_WORK);
         off += sizeof(PL_WORK);
-    } while (flp == (s8 *)&((PL_WORK *)D_800B51B0)[0].f174);
+    } while (flp == (s8 *)&((PL_WORK *)D_800B51B0)->f174);
 }
 
 #undef SPAD
