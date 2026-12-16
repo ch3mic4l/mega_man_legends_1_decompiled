@@ -58,6 +58,37 @@ def test_the_marker_is_refused_outside_a_non_matching_else_arm():
         assert fakematch.ps1exact_marked(text) == {}
 
 
+# ps1exact1 review P2 (m7-ps1exact1fix1): the whole NON_MATCHING condition, not a prefix, and a plain `#else`. The PC build
+# defines NON_MATCHING and VERSION_PC, so `&& !defined(VERSION_PC)` would compile the refused exact arm there.
+PC_EXCLUDED = exact_file().replace("#ifdef NON_MATCHING", "#if defined(NON_MATCHING) && !defined(VERSION_PC)")
+ELIF = exact_file().replace("#else", "#elif !defined(VERSION_PC)")
+ELIF_ELSE = exact_file(tail="#else\nvoid z(void) {}\n").replace("#else\n" + MARK, "#elif 1\n" + MARK, 1)
+NOT_WHOLE = (PC_EXCLUDED, ELIF, ELIF_ELSE,
+             exact_file().replace("#ifdef NON_MATCHING", "#if defined(NON_MATCHING) || 1"),
+             exact_file().replace("#ifdef NON_MATCHING", "#ifdef NON_MATCHING_X"))
+
+
+def test_only_the_complete_ifdef_non_matching_condition_and_a_plain_else_are_accepted():
+    for text in NOT_WHOLE:
+        probs = fakematch.ps1exact_problems(text)
+        assert any("outside the `#else` arm" in m and "never `#elif`" in m for _, m in probs), (text, probs)
+        assert fakematch.ps1exact_marked(text) == {}, text
+        assert fakematch.ps1exact_markers(text)[0][4] is None, text
+    commented = exact_file().replace("#ifdef NON_MATCHING", "#ifdef NON_MATCHING /* PC build */")
+    assert fakematch.ps1exact_problems(commented) == []
+    assert fakematch.ps1exact_marked(commented) == {"f": "P5 bound-overrun"}
+
+
+def test_devicelint_still_reports_the_device_under_an_incomplete_condition_or_an_elif():
+    # Every such marker is D17 and exempts nothing. The device itself is reported where devicelint's PS1 reading compiles the
+    # exact arm (an `#elif` arm, a misspelt macro); it takes a condition it cannot read (`&&`, `||`) as true, the clean arm.
+    for text in NOT_WHOLE:
+        hits = [h for h in devicelint.lint_source(None, text) if h[1] == "f"]
+        assert any(h[2] == "D17" and "outside the `#else` arm" in h[3] for h in hits), (text, hits)
+    for text in (ELIF, ELIF_ELSE, NOT_WHOLE[4]):
+        assert any(h[2] == "D3" for h in devicelint.lint_source(None, text) if h[1] == "f"), text
+
+
 def test_the_marker_needs_the_clean_c_no_include_asm_a_rule_a_text_and_a_definition():
     no_clean = "#ifdef NON_MATCHING\nvoid g(void) {}\n#else\n" + MARK + EXACT + "#endif\n"
     assert any("defines no f" in m for _, m in fakematch.ps1exact_problems(no_clean))

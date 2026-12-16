@@ -277,11 +277,15 @@ def marked(text):
 PS1EXACT = "PS1EXACT"
 PS1EXACT_RE = re.compile(r"^[ \t]*/\*[ \t]*PS1EXACT\(([^)\n]*)\)[ \t]*:(.*?)\*/[ \t]*$", re.M)
 PS1EXACT_LOOSE_RE = re.compile(r"\bPS1EXACT\b")
-_NM_IFDEF_RE = re.compile(r"#\s*(?:ifdef\s+NON_MATCHING\b|if\s+defined\s*\(?\s*NON_MATCHING\b)")
+# The whole directive line, not a prefix (m7-ps1exact1fix1, ps1exact1 review P2): `#if defined(NON_MATCHING) && !defined(VERSION_PC)`
+# is false in the PC build, which then compiles the refused exact arm. The only form the tree uses is `#ifdef NON_MATCHING` (an
+# optional trailing comment allowed); any other condition is no NON_MATCHING group here.
+_NM_IFDEF_RE = re.compile(r"#\s*ifdef\s+NON_MATCHING\s*(?:/\*.*?\*/\s*|//.*)?$")
 
 
 def _nm_groups(text):
-    """[(ifdef line, else line or None, endif line)] of the `#ifdef NON_MATCHING` groups of a C file's text (1-based lines)."""
+    """[(ifdef line, else line or None, endif line)] of the `#ifdef NON_MATCHING` groups of a C file's text (1-based lines).
+    A group with an `#elif` is none: the exact arm must be the plain `#else` of the clean arm (ps1exact1 review P2)."""
     out, stack = [], []
     for i, raw in enumerate(text.split("\n"), 1):
         s = raw.strip()
@@ -290,7 +294,9 @@ def _nm_groups(text):
         word = re.match(r"#\s*(\w*)", s).group(1)
         if word in ("if", "ifdef", "ifndef"):
             stack.append([i, None, bool(_NM_IFDEF_RE.match(s))])
-        elif word in ("else", "elif") and stack and stack[-1][1] is None:
+        elif word == "elif" and stack:
+            stack[-1][2] = False
+        elif word == "else" and stack and stack[-1][1] is None:
             stack[-1][1] = i
         elif word == "endif" and stack:
             start, els, nm = stack.pop()
@@ -357,7 +363,8 @@ def ps1exact_problems(text):
             if any(s < line < e for s, e in _cond_spans(text)) or len(defs.get(name, [])) != 1:
                 out.append((line, f"{name}: PS1EXACT marker outside the `#else` arm of an `#ifdef NON_MATCHING` group: the exact C "
                                   "is compiled for the PS1 only, beside the clean FUNCTIONAL C (or, single-body form, one "
-                                  "unconditional definition)"))
+                                  "unconditional definition; the group opens with exactly `#ifdef NON_MATCHING` and splits "
+                                  "with `#else`, never `#elif`)"))
             elif name in fm:
                 out.append((line, f"{name}: PS1EXACT and FAKEMATCH markers on one function"))
             continue
