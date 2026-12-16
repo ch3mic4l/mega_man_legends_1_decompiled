@@ -686,14 +686,14 @@ void Stg_route_actor_run(StgFx *h) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-extern u8 D_801094A4[];
-extern u8 D_801094B0[];
+extern u8 St12_route_and_facing_f78_data[];
+extern u8 St12_route_and_facing_f10_data[];
 void Stg_route_actor_step(StgRec *);
 /* Initialises the record: copies pos to +0xAC; zeroes f54, f56, f58, the words at +0x44, +0x48,
  * +0x64, f70 and +0x74; sets f4C to 2, calls func_8002F9C4(obj, NULL), sets the byte +0xEC to 1
  * and the halfword +0xEA to 0x140. Builds the matrix at +0x8C with RotMatrixYXZ from the vector at
  * +0x54 and scales it by (0x200, 0x200, 0x200). Sets f6E to 0x400, f78 to the address of
- * D_801094A4, f10 to the address of D_801094B0, f08 to 1, f09 to 0, fB4 to 0x808080, the byte +0xEE
+ * St12_route_and_facing_f78_data, f10 to the address of St12_route_and_facing_f10_data, f08 to 1, f09 to 0, fB4 to 0x808080, the byte +0xEE
  * to 0xF and the bytes +0xEF to +0xF2 to 0, then calls Stg_route_actor_step(obj).
  * Slot 0 of the route actor's four-entry f08 table St12_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *obj) {
@@ -719,8 +719,8 @@ void Stg_route_actor_init(StgRec *obj) {
     scale[2] = 0x200;
     ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)scale); /* PS1-layout */
     obj->f6E = 0x400;
-    obj->f78 = (s32)PS1_A(D_801094A4);
-    obj->f10 = (s32)PS1_A(D_801094B0);
+    obj->f78 = (s32)PS1_A(St12_route_and_facing_f78_data);
+    obj->f10 = (s32)PS1_A(St12_route_and_facing_f10_data);
     obj->f08 = 1;
     obj->f09 = 0;
     obj->fB4 = 0x808080;
