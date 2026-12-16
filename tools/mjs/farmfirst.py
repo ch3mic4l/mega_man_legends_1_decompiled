@@ -18,13 +18,19 @@ import codesnap
 # m7-dualpath1 (user 2026-12-13: "There is a copy of the disc on the farm so it shouldn't matter, just update the jobs to check
 # both paths for the disc and tools"): the rows that kept a job home only because the disc image, its extract or the tools were
 # home-only are DROPPED (make check, make extract, make hygiene, make pc-test, make pc-san-test, make mergetests-range, make
-# pc-game, the disc path, codesnap produce, the integration checks, the disc scripts and LOGO): the plain --game-data route
+# pc-game, the disc path, the integration checks, the disc scripts and LOGO): the plain --game-data route
 # runs them anywhere, the job finding its inputs on the home share or the farm's copy (docs/mjs.md, "Data paths"). Only rows
 # with another reason stay. `make` targets that must stay home for a reason other than the data's place: none today.
 HOME_TARGETS = ()
 
 # Paths and scripts (regular expressions over the command text) with the reason each must stay home.
 HOME_PATTERNS = (
+    ('codesnap produce', r'\btools/mjs/codesnap\.py\s+(?:--rev(?:=|\s+)\S+\s+)?produce(?:-split)?(?=\s|$)',
+     'gap: publishes to /mjs/runs, read-only on farm hosts'),
+)
+
+# These helpers can request a home fallback, but also submit farm-capable workers.
+FALLBACK_PATTERNS = (
     ('caller-routed worker', r'\btools/(?:permute_farm\.py\s+--mjs-worker|pc/functest_mjs\.py\s+--build|'
      r'pc/pc_farm_build\.py\s+--mjs-worker)\b',
      'gap: the helper picked the home route itself after its plain route failed (pc_farm_build: follow-up)'),
@@ -78,7 +84,7 @@ def make_targets(words):
     return targets or ['all']
 
 
-def part_rows(words):
+def part_rows(words, patterns):
     """The HOME_NEEDED rows (name, reason) one simple command WORDS matches."""
     rows = []
     targets = make_targets(words)
@@ -86,7 +92,7 @@ def part_rows(words):
         if any(t in names for t in targets):
             rows.append((name, reason))
     text = ' '.join(words)
-    for name, pattern, reason in HOME_PATTERNS:
+    for name, pattern, reason in patterns:
         if re.search(pattern, text):
             rows.append((name, reason))
     return rows
@@ -99,21 +105,21 @@ def needs_logo(text, root=None):
         return True  # cannot read src/logo: keep it home rather than guess
 
 
-def classify(command, root=None):
+def classify(command, root=None, *, include_fallbacks=True):
     """(rows, movable) for COMMAND (an argv list or a string): ROWS the HOME_NEEDED rows it matches, in order, each once
     (name, reason); MOVABLE the simple commands that match no row and do real work (the split hint)."""
     text = command if isinstance(command, str) else ' '.join(command)
+    patterns = HOME_PATTERNS + FALLBACK_PATTERNS if include_fallbacks else HOME_PATTERNS
     rows, movable = [], []
     for words in parts(text):
-        found = part_rows(words)
+        found = part_rows(words, patterns)
         for row in found:
             if row not in rows:
                 rows.append(row)
         if not found and words[0] not in TRIVIAL and not re.fullmatch(r'[A-Za-z_]\w*=.*', words[0]):
             movable.append(' '.join(words))
-    # a pattern spanning a segment boundary (e.g. a path in a quoted script) still counts on the whole text; LOGO is judged
-    # once on the whole text (codesnap.needs_home reads every src/logo file)
-    for name, pattern, reason in HOME_PATTERNS:
+    # A pattern spanning a segment boundary still counts on the whole text.
+    for name, pattern, reason in patterns:
         if re.search(pattern, text) and (name, reason) not in rows:
             rows.append((name, reason))
     return rows, movable
