@@ -274,6 +274,22 @@ def test_earlier_done_unnamed_edits(tmp_path, stacked):
         assert f"{displayed}: other task (m7-sub r1); unique parent claim" in out, out
 
 
+def test_released_task_does_not_hide_next_live_owner(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    w.claim("`tools/a.py`", state="released")
+    other(w, "`docs/b.md`")
+    sha = w.commit("[docs] record survey", {"docs/b.md": "survey"})
+    other(w, "`docs/b.md`", state="released")
+
+    rc, out, err = w.lint()
+    assert rc == 0, out + err
+    assert f"{g(w.r, 'rev-parse', sha)[:10]}: other task (m7-sub r1); unique parent claim" in out
+    rc, out, err = w.lint(task="mml-m7-sub-r1")
+    assert rc == 0 and not _attributed(out, sha), out + err
+    assert "3 own commit(s)" in out, out
+
+
 def test_unnamed_after_release_cannot_use_dead_claim(tmp_path):
     w = Range(tmp_path)
     other(w, "`tools/b.py`", state="released")
