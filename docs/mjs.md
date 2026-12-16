@@ -1425,6 +1425,21 @@ attachments, retained runs, the lane's other reports and briefs), so the helper 
 is a retained run like a `run` record, so reportlint's [U1]/[K3]/[K4] accept its PASS and `exit 0` (m7-checksumjob1 r1). The
 record lives in `.team/`, so this helper stages it like any other retained run.
 
+
+**Reviewer range-lint batch (m7-revlintbatch1, RETRO1216-Q1 (a), user 2026-12-16).** Servbot's `review_rangelint` entry runs
+`tools/mjs/revlint_job.py REPORT --tree WT --out OUT --review ID` in the same detached way as `review_lint` (the dispatch pass never waits).
+It reads the review range from the report (`Review range:` field, else the first "review range" line, as reportlint reads it; a fix
+round's report names its own range), resolves both ends in the coder's tree at dispatch, and submits ONE job through `tools/mjs/run.py
+HEAD --code-portable` (farm-first: the lints read tracked files, git history, the venv and, for tablecheck, the code build; no disc),
+falling back to the plain `--game-data` route when HEAD has no code-only snapshot; `-c 2 -m 6G -t 45m --priority 60`, key
+`mml-revlint-<review>-<HEAD sha>` (a re-dispatch with the same HEAD gets the same job). The job runs `ninja` only when the range changes
+`src/`, `include/` or `config/`, then extentlint, xdeclcheck, devicelint, tablecheck, routelint and `git diff --check` between
+`revlint: >>> NAME` / `revlint: <<< NAME exit=N` lines, and exits 0. The script writes PENDING with the job id into OUT, waits once
+(`mjs wait --timeout 3600`), reads `mjs logs`, and writes OUT whole: per lint its exit code and verdict (0 clean, 1 findings; any other
+exit is an `MJS GAP:` for that lint) and its last 60 lines with an `N lines cut` note. A range it cannot read, a failed submit, a job
+that ended failed/lost/cancelled or a wait timeout is one `MJS GAP:` line for the batch and exit 3, so Servbot records no job id and a
+later dispatch collects again (same key). Tests: `tests/test_revlint_job.py`, Servbot `tests/test_prereview.py` (`range_lint` tests).
+
 ## Name preflight in MJS
 
 `.venv/bin/python tools/mjs/namepreflight_job.py BASE..TIP [--tree DIR] [--master REV] [--lane NAME] [--task ID] [--rule 23|base]
