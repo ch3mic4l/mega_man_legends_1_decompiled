@@ -2596,61 +2596,86 @@ void St1a_dispatch_velocity_trail(ObjHdr *hdr) {
     PS1_FN(StgFn, St1a_velocity_trail_states[obj->f08])(obj);
 }
 
-#ifdef NON_MATCHING
 extern u8 D_801330E4[], D_80133108[];
 extern s16 D_801330F0[], D_801330F4[], D_801330F8[];
+typedef struct {
+    u8 pad0[0x88];
+    St1aSpinDraw draw;
+} St1aScaledDrawRec;
+PS1_LAYOUT(St1aScaledDrawRec, 0xB8);
+STATIC_ASSERT(STG_OFF(St1aScaledDrawRec, draw) == 0x88, st1ascaled_draw);
 /* Initializes motion from the kind and position, clearing saved velocities.
  * Sets up the normal asset or its alternate launch velocity and scale.
  * Randomizes rotation, then builds the matrix for the initial frame.
  * Runs when the scaled-motion state begins. */
+/* FAKEMATCH(ps1-split, D12, edited body): PS1_SET_MATRIX_ROT_WORDS writes the rotation pairs and padding (R1, 2026-11-19). Identical if/else arms keep draw and mat separate across the matrix stores (F2, 2026-11-18). */
 void Stg_init_scaled_motion(StgRec *record) {
-    StgMove *motion=(StgMove *)record;
+    StgMove *motion = (StgMove *)record;
     VECTOR scale;
     if (record->f03 < 2) {
-        record->f78=PS1_A(D_801330E4);
-        *(u32 *)((u8 *)record+0xBC)=0; /* PS1-layout: two adjacent halfwords. */
-        record->fC0=0; record->fC4=0;
-        *(u32 *)((u8 *)record+0xC8)=0; /* PS1-layout: includes the following byte fields. */
-        record->f02=0x30; record->f00|=6;
-        func_8002F9C4((u8 *)record,D_80133108);
-        record->f02=0x32;
-        record->f6E=0; record->vel_x=0;
-        record->vel_y=*PS1_P(u16,PS1_A(D_801330F0)+record->f03*2);
-        record->vel_z=0; record->accel_x=0;
-        record->accel_y=*PS1_P(u16,PS1_A(D_801330F8)+record->f03*2);
-        motion->fix.x=(u32)(s32)motion->pos.x<<16;
-        *(s16 *)((u8 *)record+0xAC)=motion->pos.x; /* PS1-layout: saved x halfword. */
-        record->f50=0; record->fAE=motion->pos.y; record->fB0=motion->pos.z;
-        motion->fix.y=(u32)(s32)motion->pos.y<<16;
-        motion->fix.z=(u32)(s32)motion->pos.z<<16;
-        motion->fix2=motion->fix; motion->pos2=motion->pos;
-        record->fB4=0x02808080; record->f08++;
-        record->f09=rand()&15;
-        record->f8C=0x200; record->f90=0; record->f94=0x200; record->f98=0; record->f9C=0x200;
-        RotMatrixY((u32)record->f09<<8,(MATRIX *)((u8 *)record+0x8C)); /* PS1-layout */
-        scale.vx=scale.vy=scale.vz=record->f6E;
-        ScaleMatrix((MATRIX *)((u8 *)record+0x8C),&scale); /* PS1-layout */
+        St1aSpinDraw *draw;
+        MATRIX *mat;
+        record->f78 = PS1_A(D_801330E4);
+        PS1_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
+        record->fC0 = 0;
+        record->fC4 = 0;
+        PS1_SET_HALF_BYTE_BYTE(record->fC8, record->fCA, record->fCB, 0, 0, 0);
+        record->f02 = 0x30;
+        record->f00 |= 6;
+        func_8002F9C4((u8 *)record, D_80133108);
+        record->f02 = 0x32;
+        record->f6E = 0;
+        record->vel_x = 0;
+        record->vel_y = D_801330F0[record->f03];
+        record->vel_z = 0;
+        record->accel_x = 0;
+        record->accel_y = D_801330F8[record->f03];
+        record->f50 = 0;
+        ((StgChaseShot *)record)->fAC.x = motion->pos.x;
+        ((StgChaseShot *)record)->fAC.y = motion->pos.y;
+        ((StgChaseShot *)record)->fAC.z = motion->pos.z;
+        motion->fix.x = motion->pos.x * 65536;
+        motion->fix.y = motion->pos.y * 65536;
+        motion->fix.z = motion->pos.z * 65536;
+        motion->fix2 = motion->fix;
+        motion->pos2 = motion->pos;
+        record->fB4 = 0x02808080;
+        record->f08++;
+        record->f09 = rand() & 15;
+        draw = &((St1aScaledDrawRec *)record)->draw;
+        if (record->f03 != 0) {
+            PS1_SET_MATRIX_ROT_WORDS(draw->transform.matrix, 0x200, 0, 0x200, 0, 0x200);
+        } else {
+            PS1_SET_MATRIX_ROT_WORDS(draw->transform.matrix, 0x200, 0, 0x200, 0, 0x200);
+        }
+        mat = &draw->transform.matrix;
+        RotMatrixY((u32)record->f09 << 8, mat);
+        scale.vx = scale.vy = scale.vz = record->f6E;
+        ScaleMatrix(mat, &scale);
         MainGate_queue_scaled_motion_near_object(record);
     } else {
-        record->vel_y=0;
-        record->vel_x=(s32)((u32)(s32)record->vel_x*(u32)(s32)D_801330F4[0])>>8;
-        record->f78=PS1_A(D_801330E4);
-        motion->fix.x=(u32)(s32)motion->pos.x<<16;
-        record->accel_x=0; record->accel_y=0; record->f50=0;
-        *(u32 *)((u8 *)record+0xBC)=0; /* PS1-layout */
-        record->fC0=0; record->fC4=0; *(u32 *)((u8 *)record+0xC8)=0; /* PS1-layout */
-        record->fAE=motion->pos.y; record->fB0=motion->pos.z;
-        *(s16 *)((u8 *)record+0xAC)=motion->pos.x; /* PS1-layout */
-        motion->fix.y=(u32)(s32)motion->pos.y<<16;
-        motion->fix.z=(u32)(s32)motion->pos.z<<16;
-        record->vel_z=(s32)((u32)(s32)record->vel_z*(u32)(s32)D_801330F4[0])>>8;
-        motion->fix2=motion->fix; motion->pos2=motion->pos;
-        record->f08=3;
+        record->vel_x = (record->vel_x * D_801330F4[0]) >> 8;
+        record->vel_y = 0;
+        record->vel_z = (record->vel_z * D_801330F4[0]) >> 8;
+        record->f78 = PS1_A(D_801330E4);
+        record->accel_x = 0;
+        record->accel_y = 0;
+        record->f50 = 0;
+        PS1_SET_HALF_PAIR(record->fBC, record->fBE, 0, 0);
+        record->fC0 = 0;
+        record->fC4 = 0;
+        PS1_SET_HALF_BYTE_BYTE(record->fC8, record->fCA, record->fCB, 0, 0, 0);
+        ((StgChaseShot *)record)->fAC.x = motion->pos.x;
+        ((StgChaseShot *)record)->fAC.y = motion->pos.y;
+        ((StgChaseShot *)record)->fAC.z = motion->pos.z;
+        motion->fix.x = motion->pos.x * 65536;
+        motion->fix.y = motion->pos.y * 65536;
+        motion->fix.z = motion->pos.z * 65536;
+        motion->fix2 = motion->fix;
+        motion->pos2 = motion->pos;
+        record->f08 = 3;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_init_scaled_motion);
-#endif
 
 #ifdef NON_MATCHING
 extern s16 D_80133100[];
