@@ -1438,7 +1438,10 @@ falling back to the plain `--game-data` route when HEAD has no code-only snapsho
 (`mjs wait --timeout 3600`), reads `mjs logs`, and writes OUT whole: per lint its exit code and verdict (0 clean, 1 findings; any other
 exit is an `MJS GAP:` for that lint) and its last 60 lines with an `N lines cut` note. A range it cannot read, a failed submit, a job
 that ended failed/lost/cancelled or a wait timeout is one `MJS GAP:` line for the batch and exit 3, so Servbot records no job id and a
-later dispatch collects again (same key). Tests: `tests/test_revlint_job.py`, Servbot `tests/test_prereview.py` (`range_lint` tests).
+later dispatch collects again (same key). Reuse across re-dispatches of one review (m7-revlintbatch1fix2): Servbot reuses an earlier run only
+when the checkout's HEAD, the report's bytes and the range resolved NOW (`review_rangelint.identity`: `revlint_job.py REPORT --tree WT
+--resolve`, the same `review_range()`) all match, so a named end that moved (`B..candidate`, a symbolic BASE) starts a new run; a failed
+resolve never reuses. Tests: `tests/test_revlint_job.py`, Servbot `tests/test_prereview.py` (`range_lint` tests).
 
 ## Name preflight in MJS
 
