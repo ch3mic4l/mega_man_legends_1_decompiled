@@ -662,6 +662,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-retrotool31fix2 r1: tools/callsitelint.py, tests/test_callsitelint.py; local test: lane tip (orchestrator) | released |
 | lane7 | m7-tailtriage3 r1: docs/claims.md (own row), docs/hard/hard-m7-tailtriage3.md (ranked tasks), /home/chris/MML1/.team/m7-tailtriage3-r1-report.md (report only, untracked), local test: lane tip (orchestrator) | released |
 | lane8 | m7-tailtool1 r1: docs/hard/hard-m7-tailtool1.md and .team/m7-tailtool1-r1-report.md (measurement only) | released |
+| lane8 | m7-bootg0a1 r1: src/main/game.c (Boot_start_title_task and D_80098AAC, D_80098AB0 declarations), include/taskrec.h (TaskRec and D_80098AA8), docs/hard/hard-m7-bootg0a1.md, docs/naming/main-80010000.md and docs/naming-log/main.md (bootg0a1 sections) | released |
 
 ## Coordination point: `game_80037534.c`
 
