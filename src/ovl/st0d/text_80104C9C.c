@@ -55,7 +55,7 @@ extern s32 St0d_flag_606_spawn_list;
 extern u32 D_80098A58;
 void St0d_step_entry_flag_606_transition(StgRec *arg0);
 void St0d_step_first_visit_flag_11_transition(StgRec *arg0);
-extern u32 D_8010C788[2]; /* a scene descriptor: the count word, the PS1 address word */
+extern u32 St0d_flag_605_spawn_list[2]; /* a scene descriptor: the count word, the PS1 address word */
 void St0d_step_entry_flag_605_transition(StgRec *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
@@ -1886,7 +1886,7 @@ void St0d_run_camera_scene_actor(ObjHdr *h) {
 extern u8 St0d_camera_scene_actor_reach_box[];
 extern u32 St0d_camera_scene_messages[];
 extern u32 St0d_camera_scene_release_flags[];
-extern u32 D_8010E468[];
+extern u32 St0d_camera_scene_camera_entries[];
 extern u32 St0d_camera_scene_condition_flags[];
 
 /* Registers the actor, places it on the floor and loads the five
@@ -1918,7 +1918,7 @@ void St0d_init_camera_scene_actor(StgRec *rec, void *sub) {
     words[1] = St0d_camera_scene_release_flags[rec->f0D];
     words[2] = St0d_camera_scene_condition_flags[rec->f0D];
     words[3] = 1;
-    words[4] = D_8010E468[rec->f0D];
+    words[4] = St0d_camera_scene_camera_entries[rec->f0D];
     rec->f09 = 0;
     rec->f08 = rec->f08 + 1;
 }

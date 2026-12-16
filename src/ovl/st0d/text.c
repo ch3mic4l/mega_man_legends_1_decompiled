@@ -233,14 +233,14 @@ void St0d_step_first_visit_flag_11_transition(StgRec *area) {
     }
 }
 
-extern u32 D_8010C788[2]; /* a scene descriptor: the count word, the PS1 address word */
+extern u32 St0d_flag_605_spawn_list[2]; /* a scene descriptor: the count word, the PS1 address word */
 
-/* Area 0 handler of the Boat Shop area table St0d_area5_entry_handlers. Step 0 spawns list D_8010C788 (Scene_spawn_list) and sets up entry
+/* Area 0 handler of the Boat Shop area table St0d_area5_entry_handlers. Step 0 spawns list St0d_flag_605_spawn_list (Scene_spawn_list) and sets up entry
  * mode 2 (Stg_configure_boat_shop_tile); step 1 waits for scene flag 0x605, then starts transition 0x22 and marks the step 0xFF (done). */
 void St0d_step_entry_flag_605_transition(StgRec *area) {
     switch (area->f04) {
     case 0:
-        Scene_spawn_list(D_8010C788);
+        Scene_spawn_list(St0d_flag_605_spawn_list);
         Stg_configure_boat_shop_tile(2);
         area->f04 = 1;
         return;
@@ -253,13 +253,13 @@ void St0d_step_entry_flag_605_transition(StgRec *area) {
     }
 }
 
-extern u8 D_8010C790[];
-/* When f05 is 0 - Scene_spawn_list(&D_8010C790); then, as two independent tests, func_8001DA8C(0x7E1)
+extern u8 St0d_area5_flags_7E1_7E3_spawn_list[];
+/* When f05 is 0 - Scene_spawn_list(&St0d_area5_flags_7E1_7E3_spawn_list); then, as two independent tests, func_8001DA8C(0x7E1)
  * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
 void St0d_spawn_list_and_set_flags_7E1_7E3_C354(StgRec *rec) {
     if (rec->f05 == 0) {
-        Scene_spawn_list(&D_8010C790);
+        Scene_spawn_list(&St0d_area5_flags_7E1_7E3_spawn_list);
         if (Sce_flag_test(0x31U) == 0) {
             func_8001DA8C(0x7E1U);
         }
@@ -281,12 +281,12 @@ void St0d_spawn_list_and_tile_mode_3_C36C(StgRec *rec) {
     }
 }
 
-extern u8 D_8010C7A0[];
+extern u8 St0d_area6_area7_once_spawn_list[];
 
-/* When f05 is 0 - Scene_spawn_list(D_8010C7A0), f05 += 1. */
+/* When f05 is 0 - Scene_spawn_list(St0d_area6_area7_once_spawn_list), f05 += 1. */
 void St0d_spawn_list_once_C36C(StgRec *rec) {
     if (rec->f05 == 0) {
-        Scene_spawn_list(D_8010C7A0);
+        Scene_spawn_list(St0d_area6_area7_once_spawn_list);
         rec->f05++;
     }
 }
@@ -300,67 +300,67 @@ void St0d_spawn_list_and_tile_mode_3_C384(StgRec *rec) {
     }
 }
 
-/* When f05 is 0 - Scene_spawn_list(D_8010C7A0), f05 += 1. */
+/* When f05 is 0 - Scene_spawn_list(St0d_area6_area7_once_spawn_list), f05 += 1. */
 void St0d_spawn_list_once_C384(StgRec *rec) {
     if (rec->f05 == 0) {
-        Scene_spawn_list(D_8010C7A0);
+        Scene_spawn_list(St0d_area6_area7_once_spawn_list);
         rec->f05++;
     }
 }
 
-extern u8 D_8010C7A8[];
-/* When f04 is 0 - Scene_spawn_list(D_8010C7A8), Stg_configure_boat_shop_tile(3), f04 += 1. */
+extern u8 St0d_area8_tile_mode_3_spawn_list[];
+/* When f04 is 0 - Scene_spawn_list(St0d_area8_tile_mode_3_spawn_list), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void St0d_spawn_list_and_tile_mode_3_C39C(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_8010C7A8);
+        Scene_spawn_list(St0d_area8_tile_mode_3_spawn_list);
         Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
 
-extern u8 D_8010C7B0[];
-/* When f05 is 0 - Scene_spawn_list(D_8010C7B0), f05 += 1. */
+extern u8 St0d_area8_once_spawn_list[];
+/* When f05 is 0 - Scene_spawn_list(St0d_area8_once_spawn_list), f05 += 1. */
 void St0d_spawn_list_once_C39C(StgRec *rec) {
     if (rec->f05 == 0) {
-        Scene_spawn_list(D_8010C7B0);
+        Scene_spawn_list(St0d_area8_once_spawn_list);
         rec->f05++;
     }
 }
 
-extern u8 D_8010C7B8[];
-/* When f04 is 0 - Scene_spawn_list(D_8010C7B8), Stg_configure_boat_shop_tile(3), f04 += 1. */
+extern u8 St0d_area9_tile_mode_3_spawn_list[];
+/* When f04 is 0 - Scene_spawn_list(St0d_area9_tile_mode_3_spawn_list), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void St0d_spawn_list_and_tile_mode_3_C3B4(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_8010C7B8);
+        Scene_spawn_list(St0d_area9_tile_mode_3_spawn_list);
         Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
 
-extern u8 D_8010C7C0[];
-/* When f05 is 0 - Scene_spawn_list(D_8010C7C0), f05 += 1. */
+extern u8 St0d_area9_once_spawn_list[];
+/* When f05 is 0 - Scene_spawn_list(St0d_area9_once_spawn_list), f05 += 1. */
 void St0d_spawn_list_once_C3B4(StgRec *rec) {
     if (rec->f05 == 0) {
-        Scene_spawn_list(D_8010C7C0);
+        Scene_spawn_list(St0d_area9_once_spawn_list);
         rec->f05++;
     }
 }
 
-extern u8 D_8010C7C8[];
-/* When f04 is 0 - Scene_spawn_list(D_8010C7C8), Stg_configure_boat_shop_tile(3), f04 += 1. */
+extern u8 St0d_area10_tile_mode_3_spawn_list[];
+/* When f04 is 0 - Scene_spawn_list(St0d_area10_tile_mode_3_spawn_list), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void St0d_spawn_list_and_tile_mode_3_C3CC(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_8010C7C8);
+        Scene_spawn_list(St0d_area10_tile_mode_3_spawn_list);
         Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
 
-extern u8 D_8010C7D0[];
-/* When f05 is 0 - Scene_spawn_list(D_8010C7D0), f05 += 1. */
+extern u8 St0d_area10_once_spawn_list[];
+/* When f05 is 0 - Scene_spawn_list(St0d_area10_once_spawn_list), f05 += 1. */
 void St0d_spawn_list_once_C3CC(StgRec *rec) {
     if (rec->f05 == 0) {
-        Scene_spawn_list(D_8010C7D0);
+        Scene_spawn_list(St0d_area10_once_spawn_list);
         rec->f05++;
     }
 }
