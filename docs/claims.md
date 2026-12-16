@@ -750,6 +750,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-snaproute1 r1: tools/mjs/farmfirst.py, tools/mjs/run.py, tests/test_mjs_farmfirst.py, docs/mjs.md (Farm-first check and codesnap recipes), docs/commands.md and docs/commands/mjs.md (codesnap row only), local test: lane tip (orchestrator) | released |
 | lane8 | m7-modelblkshape1 r1: src/main/game_8002E3D0.c (Model_block_draw only), docs/hard/hard-m7-modelblkshape1.md, local test: lane tip (orchestrator) | live |
 | decomp | m7-clsring1 r1: m7-clsring1 r1 (mml-m7-clsring1-r1, 2026-12-16, BASE `3c8546c565`): `docs/claims.md` (own row), `src/main/game_80017618.c` (Load_screen_close_ring only), `src/pc/functest/Load_screen_close_ring.c` (its functest, if promoted), `docs/naming/main-80010000.md` (its row), `docs/hard/hard-m7-clsring1.md` (new; forms, counts, MJS IDs), local test: lane tip (orchestrator) | released |
+| lane8 | m7-namefam1fix1 r1: tools/namepreflight.py, tests/test_namepreflight.py, docs/naming.md (F1 sibling consensus, BASE 594b8d1c92, local test: lane tip (orchestrator)) | live |
 
 ## Coordination point: `game_80037534.c`
 
