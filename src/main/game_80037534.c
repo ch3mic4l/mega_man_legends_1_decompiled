@@ -456,9 +456,10 @@ void Camera_aim_at_target(s32 *eye, s32 *target) {
 }
 
 /* Save the scripted eye vector and aim the scene camera at its target.
- * The caller also passes the object's Z offset and pointer, which this
- * helper leaves unused. The eye and target each occupy four words. */
-void Camera_aim_scene_at_point(s32 *eye, s32 *target, s32 unused_c, void *unused_obj) {
+ * The eye and target each occupy four words. Two parameters (CAMHAND1-Q1 (a),
+ * user 2026-12-15): the body never reads a2/a3, and the one caller's a2/a3 at
+ * the jal are leftovers of its target sum (docs/hard/hard-m7-camhand1.md). */
+void Camera_aim_scene_at_point(s32 *eye, s32 *target) {
     memcpy(D_800A39A0, eye, 16);
     Camera_aim_at_target(eye, target);
 }
