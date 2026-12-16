@@ -521,3 +521,10 @@ at route +0x10 and +0x14. Neither reads them. Only the event reads the
 ## m7-wordview4 (StgRec words +0x44, +0xBC, +0x374 through StgRecWords, 2026-12-15)
 
 - `Stg_sprite_drop_step` tests the mask word +0xBC as `((StgRecWords *)rec)->wBC` (`lw`); still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). No names changed.
+
+### m7-gname5 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0c 0x8010C47E` | `St0c_entry_scene_code` (was `D_8010C47E`) | data | behaviour: text.c:408,410 entry stores 3 or 0x1B by scene |
+| `st0c 0x8010D854` | `St0c_hold_marker_f10_data` (was `D_8010D854`) | data | behaviour: text_80109B1C.c:1098 hold marker init f10 |
