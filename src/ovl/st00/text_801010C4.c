@@ -52,7 +52,7 @@ s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
 extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses */
-extern u8 St00_texture_frame_u[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
+extern u8 St00_texture_frame_u[], St00_texture_frame_v[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
@@ -75,7 +75,7 @@ extern u8 D_80122424;
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pool_id; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
-extern u8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
+extern u8 St00_title_overlay_enabled, St00_title_overlay_red, St00_title_overlay_green, St00_title_overlay_blue, St00_title_overlay_blend_mode;
 extern u32 St00_sequence_a_triggers[], St00_sequence_b_triggers[];
 extern u32 St00_sequence_a_trigger_cursor, St00_sequence_b_trigger_cursor; /* stored addresses (u32 slots) */
 void Stg_step_sequence_triggers_ab(StgRec *);
@@ -163,7 +163,7 @@ void St00_step_cue_callback_with_scroll_sway(TitleCtl *c);
  * scene record D_800C4C48. docs/emulator.md's flag watch shows it running there: state 7 clears 0x604 (ra 801012E0) and then
  * the scene's done flag 0x381 (0x380 + mode) is set, logged at the tutorial's end. A controller for CD request 3, states 0..7.
  * State 7 hands the game over: it sets the work bytes of main's D_800C3560 block, clears scene flag 0x604 and queues a CD request. In
- * states 6 and 7 the full-screen tile Stg_draw_color_overlay is drawn while D_80122428 is set. */
+ * states 6 and 7 the full-screen tile Stg_draw_color_overlay is drawn while St00_title_overlay_enabled is set. */
 void St00_step_scene_01(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
@@ -234,8 +234,8 @@ void St00_step_scene_01(TitleCtl *ctl) {
     default:
         return;
     }
-    if (D_80122428 != 0) {
-        Stg_draw_color_overlay(D_8012242C, D_80122430, D_80122434, D_80122438);
+    if (St00_title_overlay_enabled != 0) {
+        Stg_draw_color_overlay(St00_title_overlay_red, St00_title_overlay_green, St00_title_overlay_blue, St00_title_overlay_blend_mode);
     }
 }
 
@@ -662,11 +662,11 @@ void St00_cue_set_actor_mode_1(TitleCtl *c) {
 }
 
 u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
-extern u32 D_8012243C; /* address of an object (a StgRec) */
-extern u32 D_80122440; /* address of an object (a StgRec) */
-extern u32 D_80122444; /* address of an object (a StgRec) */
-extern u32 D_80122448; /* address of an object (a StgRec) */
-extern u32 D_8012244C; /* address of an object (a StgRec) */
+extern u32 St00_ruin_target_emitter_E6; /* address of an object (a StgRec) */
+extern u32 St00_ruin_target_emitter_F0; /* address of an object (a StgRec) */
+extern u32 St00_ruin_target_emitter_F5; /* address of an object (a StgRec) */
+extern u32 St00_ruin_target_emitter_104; /* address of an object (a StgRec) */
+extern u32 St00_ruin_fixed_emitter; /* address of an object (a StgRec) */
 
 /* Resets the target's scene state at frame 0, then spawns five effects at frames
  * 0xE6, 0xF0, 0xF5 and 0x104. Four follow offsets from the target's position and
@@ -689,29 +689,29 @@ void Stg_ruin_scene_spawn_effects(TitleCtl *ctl) {
         spawn_pos[0] = base_x - 0x40;
         spawn_pos[1] = base_y - 0x174;
         spawn_pos[2] = base_z + 0x58;
-        D_8012243C = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
+        St00_ruin_target_emitter_E6 = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
         spawn_pos[0] = -0x15E;
         spawn_pos[1] = -0x226;
         spawn_pos[2] = -0x384;
-        D_8012244C = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
+        St00_ruin_fixed_emitter = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0xF0) {
         spawn_pos[0] = base_x + 0x7E;
         spawn_pos[1] = base_y - 0x180;
         spawn_pos[2] = base_z + 0x28;
-        D_80122440 = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
+        St00_ruin_target_emitter_F0 = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0xF5) {
         spawn_pos[0] = base_x + 0x38;
         spawn_pos[1] = base_y - 0xE8;
         spawn_pos[2] = base_z + 0x78;
-        D_80122444 = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
+        St00_ruin_target_emitter_F5 = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
     if (ctl->f10 == 0x104) {
         spawn_pos[0] = base_x - 0x28;
         spawn_pos[1] = base_y - 0x128;
         spawn_pos[2] = base_z + 0xC4;
-        D_80122448 = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
+        St00_ruin_target_emitter_104 = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)spawn_pos, 1, 1, 0, -2, 0));
     }
 }
 
@@ -756,11 +756,11 @@ void Stg_ruin_scene_replace_effects(TitleCtl *ctl) {
         /* NEEDED: the original also reloads ctl->obj. Caching the field shrinks 268 -> 260 B (formlint). */
         PS1_P(StgRec, ctl->obj)->f09 = 0;
         PS1_P(StgRec, ctl->obj)->state = 0;
-        func_80031988(PS1_P(u8, D_8012243C));
-        func_80031988(PS1_P(u8, D_80122440));
-        func_80031988(PS1_P(u8, D_80122444));
-        func_80031988(PS1_P(u8, D_80122448));
-        func_80031988(PS1_P(u8, D_8012244C));
+        func_80031988(PS1_P(u8, St00_ruin_target_emitter_E6));
+        func_80031988(PS1_P(u8, St00_ruin_target_emitter_F0));
+        func_80031988(PS1_P(u8, St00_ruin_target_emitter_F5));
+        func_80031988(PS1_P(u8, St00_ruin_target_emitter_104));
+        func_80031988(PS1_P(u8, St00_ruin_fixed_emitter));
     }
     if (ctl->f10 == 0x3C) {
         fx = (StgFx *)func_80031618();
