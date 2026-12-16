@@ -853,26 +853,17 @@ void Boot_init_task(TaskStateRec *rec) {
     rec->state++;
 }
 
-/* D_80098AA8 is the TaskRec of include/taskrec.h (one 12-byte record) */
-extern s32 D_80098AAC, D_80098AB0; /* the record's other two words */
 void Title_run_task(void);
 
-/* Clears the three title task record words, then requests a thread reopen at
- * the title task entry. This is state 1 of the boot task. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending. */
-/* m7-mainfix1: 9 differing lines, 52/64 B; independent assembly model
- * and mutant checks in src/pc/functest/main_task_controls.c. */
-/* Matching needs the D1 file-boundary decision for the Z tail after the cut window (docs/hard.md, Boot_start_title_task). */
+/* Boot state 1 ignores the boot record and clears the entire title record,
+ * so Title_run_task starts in state 0 at substep 0.
+ * Thread_request_reopen restarts the calling slot at Title_run_task. */
 void Boot_start_title_task(TaskStateRec *unused) {
-    *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
-    D_80098AAC = 0;
-    D_80098AB0 = 0;
+    PS1_SET_BYTE_QUAD(D_80098AA8.b.state, D_80098AA8.b.sub, D_80098AA8.b.f02, D_80098AA8.b.f03, 0, 0, 0, 0);
+    D_80098AA8.b.f04 = 0;
+    D_80098AA8.b.f08 = 0;
     Thread_request_reopen(Title_run_task);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game", Boot_start_title_task);
-#endif
 
 /* Leaves boot task state 2 idle until the dispatcher yields. */
 void Boot_idle_task_state(TaskStateRec *unused) {

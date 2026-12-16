@@ -201,6 +201,10 @@ Shifts, asm and compiler settings:
 - [M8] [M13] [M19] [M36] [M37] [M38] Per-function or per-symbol compiler settings (gate D1: `-fno-schedule-insns`, no gcse,
   `absolute_externs`, `extern volatile`) only for the functions named there, measure first, kept only on an exact MATCH with `make
   check` green and no neighbour changed; report the figures.
+- BOOTG-Q1 (a) (user 2026-12-15) reverses F-Q1 (2026-11-28) only for `Boot_start_title_task` in `src/main/game.c`.
+  Allow `absolute_externs` for `D_80098AA8` with `PS1_SET_BYTE_QUAD` and the two TaskRec field stores at +4 and +8.
+  No first-word cast, word array or alias externs. Require a linked MATCH and green `make check` at promotion,
+  a 12-byte PC TaskRec, the `main_task_controls.c` functest and `make pc-san-test`.
 
 ## FAKEMATCH and pads
 

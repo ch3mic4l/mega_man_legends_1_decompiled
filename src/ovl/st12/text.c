@@ -20,10 +20,10 @@
 
 void Stg_leash_obj_hover(StgRec *);
 
-extern u8 D_801087A0[];
+extern u8 St12_transition_33_spawn_list[];
 
 void Scene_spawn_list(void *);
-extern u8 D_80108798[];
+extern u8 St12_scene_spawn_list_a[];
 
 s16 Stg_near_move_speed(StgRec *, s32);
 
@@ -120,18 +120,18 @@ void Stg_area_handler_run(void) {
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_80108798); f04++. */
+/* When f04 is 0: Scene_spawn_list(St12_scene_spawn_list_a); f04++. */
 void St12_spawn_list_8798_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80108798);
+        Scene_spawn_list(St12_scene_spawn_list_a);
         obj->f04++;
     }
 }
 
-/* When f04 is 0: Scene_spawn_list(D_801087A0); f04++. */
+/* When f04 is 0: Scene_spawn_list(St12_transition_33_spawn_list); f04++. */
 void St12_spawn_list_87A0_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801087A0);
+        Scene_spawn_list(St12_transition_33_spawn_list);
         obj->f04++;
     }
 }
@@ -152,7 +152,7 @@ void St12_step_transition_33(StgRec *scene) {
         if (step != 0) {
             return;
         }
-        Scene_spawn_list(D_801087A0);
+        Scene_spawn_list(St12_transition_33_spawn_list);
         scene->f04++;
         return;
     }

@@ -882,12 +882,12 @@ void St10_spawn_kind5_effect_at_pos_A3A0(StgRec *obj) {
     Stg_fx_spawn_kind5_at_pos(obj);
 }
 
-extern u8 D_80114767[];
-extern u8 D_80114769[];
+extern u8 St10_homing_shot_near_arg2[];
+extern u8 St10_homing_shot_near_arg7_low[];
 
-/* func_800341BC(obj + 0x14, D_80114767[f03 * 0x2C], 0, 0x8000, f01, obj + 0xC4, D_80114769[f03 * 0x2C] | 0x040A0000, 0, 0x80); then the word at 0xC4 = 0. */
+/* func_800341BC(obj + 0x14, St10_homing_shot_near_arg2[f03 * 0x2C], 0, 0x8000, f01, obj + 0xC4, St10_homing_shot_near_arg7_low[f03 * 0x2C] | 0x040A0000, 0, 0x80); then the word at 0xC4 = 0. */
 void Stg_homing_shot_add_near_entry(StgRec *obj) {
-    func_800341BC((u8 *)obj + 0x14 /* PS1-layout: position */, D_80114767[obj->f03 * 0x2C], 0, 0x8000, obj->f01, (u8 *)obj + 0xC4, D_80114769[obj->f03 * 0x2C] | 0x040A0000, 0, 0x80); /* PS1-layout */
+    func_800341BC((u8 *)obj + 0x14 /* PS1-layout: position */, St10_homing_shot_near_arg2[obj->f03 * 0x2C], 0, 0x8000, obj->f01, (u8 *)obj + 0xC4, St10_homing_shot_near_arg7_low[obj->f03 * 0x2C] | 0x040A0000, 0, 0x80); /* PS1-layout */
     obj->fC4 = 0;
 }
 
@@ -1784,9 +1784,9 @@ typedef struct {
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
-extern u8 D_80114930[];
+extern u8 St10_event_object_f10_data[];
 void Pool_defer_classE0_free(u8 *arg0);
-/* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, m); f40 = 0x808080; f10 = the address of D_80114930; f48, f4C = 0; f09, f0A, f0C = 0; f0F = 0x28; f08++.
+/* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, m); f40 = 0x808080; f10 = the address of St10_event_object_f10_data; f48, f4C = 0; f09, f0A, f0C = 0; f0F = 0x28; f08++.
  * When Game_stage and D_800C1B61, read as one halfword, are 0x105 (stage 5, entry 1), with t = f0D << 2: if Sce_flag_test(t + 0x681) is nonzero, Pool_defer_classE0_free(o) and return; if Sce_flag_test(t + 0x682) is nonzero, f0C |= 2, f03 += 4, func_8002F9C4(o, o + 3) and return; if Sce_flag_test(t + 0x683) is nonzero, f0C |= 1. */
 void Stg_event_object_init(StgRec *rec) {
     /* unused frame slot shared with the sibling function Stg_tile_cube_flatten (in this file; frame 0x30, registers saved at sp+40/44, unused local area sp+16..39, which covers this function's unused sp+16..31 at the same offsets; this function saves registers at sp+32/36/40/44) */
@@ -1805,7 +1805,7 @@ void Stg_event_object_init(StgRec *rec) {
     ORB->m[7] = 0;
     RotMatrixY((ORB->f03 & 3) << 10, (MATRIX *)ORB->m);
     ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(D_80114930);
+    ORB->f10 = PS1_A(St10_event_object_f10_data);
     ORB->f48 = 0;
     ORB->f4C = 0;
     ORB->f09 = 0;

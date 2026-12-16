@@ -10,7 +10,12 @@ typedef union {
     struct {
         s8 state; /* 0x00 */
         s8 sub;   /* 0x01 */
-        u8 pad2[10];
+        /* Boot_start_title_task clears these bytes with state and sub,
+         * then clears the two following words individually. */
+        u8 f02;
+        u8 f03;
+        s32 f04;
+        s32 f08;
     } b;
     s16 state_sub; /* 0x00..0x01 together */
 } TaskRec;
