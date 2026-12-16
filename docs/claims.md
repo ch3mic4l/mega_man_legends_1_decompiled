@@ -716,7 +716,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-retrotool32fix2 r1: m7-retrotool32fix2 r1 (mml-m7-retrotool32fix2-r1, 2026-12-16, BASE `e94314a85f`): `docs/claims.md` (own row), `tools/reportlint.py` (H11 quoted-result context), `tests/test_reportlint_redcheck.py` (new cases); local test: lane tip (orchestrator) | released |
 | lane8 | m7-mojib8a3 r1: docs/claims.md (own row), src/main/game_800485E4.c (Moji_cmd_B8_answer_list_build only, F086), docs/naming/main-80040000.md (0x80056D10 row only), docs/hard/hard-m7-mojib8a2.md (P3 first gauge read), BASE 66eedd2fbd, own pc-san-test | released |
 | lane9 | m7-st0bburstshape1 r1: src/ovl/st0b/text_8010A110.c (Stg_fx_spawn_radial_burst only), docs/hard/hard-m7-st0bburstshape1.md, docs/naming/st0b.md (own section), docs/naming-log/st0b.md (own section), docs/claims.md (own row) | released |
-| lane4 | m7-snaproute1fix1 r1: tools/mjs/run.py (codesnap refusal check only), tests/test_mjs_farmfirst.py, docs/mjs.md (codesnap snapshot sentence only); local test: lane tip (orchestrator) | live |
 | lane4 | m7-snaproute1fix1 r1: tools/mjs/run.py (codesnap refusal check only), tests/test_mjs_farmfirst.py, docs/mjs.md (codesnap snapshot sentence only); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
