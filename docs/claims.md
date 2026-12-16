@@ -660,6 +660,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-retrotool31fix1 r1: tools/callsitelint.py, tests/test_callsitelint.py; local test: lane tip (orchestrator) | released |
 | lane4 | m7-retrotool31fix2 r1: tools/callsitelint.py, tests/test_callsitelint.py; local test: lane tip (orchestrator) | released |
 | lane8 | m7-tailtool1 r1: docs/hard/hard-m7-tailtool1.md and .team/m7-tailtool1-r1-report.md (measurement only) | live |
+| lane8 | m7-tailtool1 r1: docs/hard/hard-m7-tailtool1.md and .team/m7-tailtool1-r1-report.md (measurement only) | released |
 
 ## Coordination point: `game_80037534.c`
 
