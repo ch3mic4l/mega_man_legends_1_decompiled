@@ -323,8 +323,8 @@ void St0a_dispatch_sprite_fx(ObjHdr *arg0);
 typedef struct {
     s8 b[3];
 } Bytes3;
-extern Bytes3 D_801002B8;
-extern Bytes3 D_801002BC;
+extern Bytes3 St0a_kind3_sizes;
+extern Bytes3 St0a_kind3_next_f0C;
 /* The same function as st09's Stg_sprite_fx_init (identical asm: tools/families.py).
  * Slot 0 of the sprite effect's state table (by f08) St0a_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *h) {
@@ -386,8 +386,8 @@ void Stg_sprite_fx_init(StgRec *h) {
         STG_SET_BYTE_PAIR(obj->f0A, obj->f0B, 0, 0);
         obj->f18 = 0x2E808080;
         obj->f26 = 0;
-        sizes = D_801002B8;
-        next_values = D_801002BC;
+        sizes = St0a_kind3_sizes;
+        next_values = St0a_kind3_next_f0C;
         obj->f24 = *((u8 *)&sizes + (s8)obj->f0C);
         obj->f0C = *((u8 *)&next_values + (s8)obj->f0C);
         obj->kind |= 0x20;

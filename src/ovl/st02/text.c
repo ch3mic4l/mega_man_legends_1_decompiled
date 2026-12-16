@@ -35,22 +35,22 @@ void func_80031988(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-extern u8 D_801067A4[];
-extern u8 D_80106844[];
-extern u8 D_80106864[];
-extern u8 D_80106868[];
-extern u8 D_8010688C[];
-extern u8 D_801068A8[];
-/* Stores the addresses of D_801067A4, D_80106844, D_80106864, D_80106868, D_8010688C and
- * D_801068A8 in the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
+extern u8 St02_scratchpad58_data[];
+extern u8 St02_scratchpad5C_data[];
+extern u8 St02_scratchpad60_data[];
+extern u8 St02_scratchpad64_data[];
+extern u8 St02_scratchpad68_data[];
+extern u8 St02_scratchpad6C_data[];
+/* Stores the addresses of St02_scratchpad58_data, St02_scratchpad5C_data, St02_scratchpad60_data, St02_scratchpad64_data, St02_scratchpad68_data and
+ * St02_scratchpad6C_data in the scratchpad words at 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C. */
 /* Proposed: Stg_load_scratchpad_tables. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_801067A4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_80106844);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_80106864);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_80106868);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8010688C);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_801068A8);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St02_scratchpad58_data);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St02_scratchpad5C_data);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St02_scratchpad60_data);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St02_scratchpad64_data);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St02_scratchpad68_data);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St02_scratchpad6C_data);
 }
 
 extern u32 St02_entry_backdrop_lists[], St02_entry_spawn_lists[], St02_entry_scratchpad50_words[], St02_entry_environment_indices[];
