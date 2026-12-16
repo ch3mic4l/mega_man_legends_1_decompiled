@@ -2449,8 +2449,8 @@ void St0b_defer_record_3C0_free_E34C(StgRec *rec, s32 *unused) {
 extern u32 St0b_lake_sway_phase_handlers[];
 typedef struct {
     u16 v[5];
-} StgBaseY5; /* the five base heights of the table D_80100278 (10 bytes, PS1-layout) */
-extern StgBaseY5 D_80100278;
+} StgBaseY5; /* the five base heights of the table St0b_lake_sway_base_heights (10 bytes, PS1-layout) */
+extern StgBaseY5 St0b_lake_sway_base_heights;
 void Stg_init_lake_scene_sway(StgRec *arg0);
 
 /* Runs the phase callback and applies its Y/Z offsets. For the active
@@ -2461,7 +2461,7 @@ void Stg_step_lake_scene_sway(ObjHdr *header) {
     s32 height;
     s32 sway;
 
-    base_heights = D_80100278;
+    base_heights = St0b_lake_sway_base_heights;
     if (actor->f09 == 0) {
         Stg_init_lake_scene_sway(actor);
     }
@@ -3998,16 +3998,16 @@ void Stg_variant_dispatch(ObjHdr *h) {
 }
 
 extern u32 St0b_bob_accelerate_state_handlers[];
-extern s32 D_80100284[4];
+extern s32 St0b_shared_actor_scale[4];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
-/* Loads scale from D_80100284; pos2, fix2, rot2 = pos, fix, rot; calls St0b_bob_accelerate_state_handlers[f08](rec,
+/* Loads scale from St0b_shared_actor_scale; pos2, fix2, rot2 = pos, fix, rot; calls St0b_bob_accelerate_state_handlers[f08](rec,
  * sub); RotMatrixYXZ(rot at +0x54 -> matrix at +0x8C); ScaleMatrix(matrix, scale); pos copied to
  * +0xAC; func_80051B68(rec, 1, -1, 0). */
 void Stg_bob_accelerate_frame_update(StgRec *rec, s32 *sub) {
     StgPos32 scale;
 
-    scale = *(StgPos32 *)D_80100284;
+    scale = *(StgPos32 *)St0b_shared_actor_scale;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -4106,14 +4106,14 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_actor_queue_near_pair(StgRec *, s32 *);
 extern u32 St0b_aim_state_handlers[];
 
-/* Loads scale from D_80100284; pos2, fix2, rot2 = pos, fix, rot; calls St0b_aim_state_handlers[f08](rec, rec +
+/* Loads scale from St0b_shared_actor_scale; pos2, fix2, rot2 = pos, fix, rot; calls St0b_aim_state_handlers[f08](rec, rec +
  * 0xCC); RotMatrixYXZ(rot at +0x54 -> matrix at +0x8C); ScaleMatrix(matrix, scale); pos copied to
  * +0xAC; func_80051B68(rec, 1, -1, 0); Stg_actor_queue_near_pair(rec, rec + 0xCC); the word at +0xBC = 0,
  * fC4 = 0. sub_arg is unused. */
 void Stg_aim_frame_update(StgRec *rec, s32 *sub_arg) {
     StgPos32 scale;
 
-    scale = *(StgPos32 *)D_80100284;
+    scale = *(StgPos32 *)St0b_shared_actor_scale;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -4221,7 +4221,7 @@ extern s16 D_800C1B6C;
 extern u16 D_800C1B6E;
 extern u32 D_800C1C84[]; /* read as a halfword below */
 extern StgAimSrc St0b_aim_second_path[];
-extern u16 D_8011BB50;
+extern u16 St0b_aim_second_path_initial_f04;
 extern u8 St0b_aim_second_path_trigger_pos[];
 s32 Math_horizontal_distance(s16 *, s16 *);
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
@@ -4293,7 +4293,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *state_data) {
         first = St0b_aim_second_path;
         aim->f2C = PS1_A(first);
         if (first->f00 != 0) {
-            aim->f04 = D_8011BB50;
+            aim->f04 = St0b_aim_second_path_initial_f04;
         } else {
             Stg_aim_load_path_step(rec, aim);
         }
@@ -4367,7 +4367,7 @@ typedef void StgFnS16(StgRec *, s16 *);
 extern u32 St0b_hover_bob_state_handlers[];
 
 /* Per-frame step of the hovering object (slot 3 of the variant table St0b_bob_variant_frame_updates, run on f03): it bobs
- * by up to 5 units around its base height over 64 frames. Loads scale from D_80100284; pos2, fix2,
+ * by up to 5 units around its base height over 64 frames. Loads scale from St0b_shared_actor_scale; pos2, fix2,
  * rot2 = pos, fix, rot; calls St0b_hover_bob_state_handlers[f08](rec, bob). Then with bob's halfwords h[0] (counter) and
  * h[1] (base y): pos.y = h[1] +
  * ((D_800BBCF8[h[0] & 0x3F] * 5) >> 12), h[0]++, fix.x, fix.y, fix.z = pos.x, pos.y, pos.z <<
@@ -4376,7 +4376,7 @@ extern u32 St0b_hover_bob_state_handlers[];
 void Stg_hover_bob_frame_update(StgRec *rec, s32 *bob) {
     StgPos32 scale;
 
-    scale = *(StgPos32 *)D_80100284;
+    scale = *(StgPos32 *)St0b_shared_actor_scale;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
@@ -4393,10 +4393,10 @@ void Stg_hover_bob_frame_update(StgRec *rec, s32 *bob) {
     func_80051B68((u8 *)rec, 1, -1, 0);
 }
 
-extern u8 D_8011BBC0[];
+extern u8 St0b_hover_bob_f10_data[];
 
 /* f00 |= 6; Table_lookup_entry_alt(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP, else func_8002F9C4(rec, NULL); fB4
- * = 0x808080; f10 = the address of D_8011BBC0; f0C = 0, f0E = 1; state_data[0] = 0, state_data[1] = pos.y;
+ * = 0x808080; f10 = the address of St0b_hover_bob_f10_data; f0C = 0, f0E = 1; state_data[0] = 0, state_data[1] = pos.y;
  * f44, f46, f48 = 0; f09 = 0; f08++. */
 void Stg_hover_bob_init(StgRec *rec, s16 *state_data) {
     rec->f00 |= 6;
@@ -4406,7 +4406,7 @@ void Stg_hover_bob_init(StgRec *rec, s16 *state_data) {
         func_8002F9C4((u8 *)rec, NULL);
     }
     rec->fB4 = 0x808080;
-    rec->f10 = (s32)PS1_A(&D_8011BBC0);
+    rec->f10 = (s32)PS1_A(&St0b_hover_bob_f10_data);
     rec->f0C = 0;
     rec->f0E = 1;
     state_data[0] = 0;
@@ -4418,9 +4418,9 @@ void Stg_hover_bob_init(StgRec *rec, s16 *state_data) {
     rec->f08++;
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_80100278);
+INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", St0b_lake_sway_base_heights);
 
-INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_80100284);
+INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", St0b_shared_actor_scale);
 
 void Contact_clear_carry_links(s32 arg0);
 void func_8001DA8C(u32);
@@ -4553,7 +4553,7 @@ void Stg_bob_frame_update_no_hit(StgRec *rec, s32 *handler_data) {
     VECTOR scale;
     MATRIX *rotation;
 
-    scale = *(VECTOR *)D_80100284; /* the unit declares the constant as s32[4] */
+    scale = *(VECTOR *)St0b_shared_actor_scale; /* the unit declares the constant as s32[4] */
     *(Bytes8 *)&motion->pos2 = *(Bytes8 *)&motion->pos;
     motion->fix2 = motion->fix;
     *(Bytes8 *)&motion->rot2 = *(Bytes8 *)&motion->rot;
@@ -5278,19 +5278,19 @@ void St0b_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St0b_sprite_fx_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_801002AC);
+INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", St0b_variant3_f24_by_f0C);
 
-INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", D_801002B0);
+INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", St0b_variant3_next_f0C);
 
-extern u8 D_801002AC[4];
-extern u8 D_801002B0[4];
+extern u8 St0b_variant3_f24_by_f0C[4];
+extern u8 St0b_variant3_next_f0C[4];
 typedef struct {
     u8 b[3];
 } StgTri;
 
 /* The set-up of an effect record (StgFx), variant fx->f3 (0..4): it fills the colour word f18 (0x2E = a textured, semi-transparent quad command), the
  * size/texture bytes f22/f23, the step f24 and the handler index f08 that the dispatcher St0b_dispatch_sprite_fx uses on the following frames (St0b_sprite_fx_handlers). Variant
- * 1 picks the colour by fx->f0C (0..2); variant 3 reads two 3-byte tables (D_801002AC, D_801002B0) with fx->f0C and stores the results in f24 and f0C.
+ * 1 picks the colour by fx->f0C (0..2); variant 3 reads two 3-byte tables (St0b_variant3_f24_by_f0C, St0b_variant3_next_f0C) with fx->f0C and stores the results in f24 and f0C.
  * What the effect is is not known.
  * Slot 0 of the sprite effect's state table (by f08) St0b_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *rec) {
@@ -5353,8 +5353,8 @@ void Stg_sprite_fx_init(StgRec *rec) {
         STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f18 = 0x2E808080;
         fx->f26 = 0;
-        lut_a = *(StgTri *)D_801002AC;
-        lut_b = *(StgTri *)D_801002B0;
+        lut_a = *(StgTri *)St0b_variant3_f24_by_f0C;
+        lut_b = *(StgTri *)St0b_variant3_next_f0C;
         fx->f24 = lut_a.b[(s8)fx->f0C];
         fx->f0C = lut_b.b[(s8)fx->f0C];
         fx->kind |= 0x20;
