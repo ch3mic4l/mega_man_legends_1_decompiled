@@ -352,7 +352,7 @@ def zero_totals():
 def test_csv_header_and_row_agree_and_cover_every_category_and_tier():
     header = progress.csv_header()
     row = progress.csv_row(zero_totals(), "2026-09-28", "abc1234")
-    assert list(row) == header and len(header) == 2 + 6 * 2 * 4
+    assert list(row) == header and len(header) == 2 + 6 * 2 * 5     # three old tiers, then fakematch, then ps1exact
     assert "ovl-sup_bytes_functional" in header and "total_funcs_matching" in header
     # the fakematch columns come after every old column (old rows keep their meaning)
     assert header[:2 + 6 * 2 * 3] == progress.old_csv_header()

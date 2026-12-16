@@ -5,7 +5,7 @@ unless a brief of the tip's tasks names that function.
   .venv/bin/python tools/demotecheck.py TIP [--against master | --base REV] [--brief PATH]... [--task ID]... [--tip-id tNNN]
                                             [--find-tip] [--allow NAME]... [--queue mml] [--json] [--repo DIR]
 
-Compares every game function's tier (ASM < FUNCTIONAL < FAKEMATCH < MATCHING, `tools/progress.py`'s classifier: `progress.source_tiers`,
+Compares every game function's tier (ASM < FUNCTIONAL < PS1EXACT < FAKEMATCH < MATCHING, `tools/progress.py`'s classifier: `progress.source_tiers`,
 the build's cpp with each unit's flags, once as the matching build and once with `-DNON_MATCHING`, FAKEMATCH markers from
 `tools/fakematch.py`) at TIP with the merge base of TIP and `--against` (default `master`; `--base REV` names the base itself). Only the
 unit C files the range affects are read: a unit whose own `.c` changed, and every unit that includes, directly or through other files, a
@@ -62,8 +62,10 @@ YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 VERSION = "us"
 JOBS = min(16, int(os.environ.get("MJS_CPUS", 16)))                                                # CLAUDE.md: at most 16 jobs
 
-RANK = {"asm": 0, "functional": 1, "fakematch": 2, "matching": 3}
-LABEL = {"asm": "ASM", "functional": "FUNCTIONAL", "fakematch": "FAKEMATCH", "matching": "MATCHING", None: "MISSING"}
+# PS1EXACT ([P21], 2026-12-15) sits between FUNCTIONAL and FAKEMATCH: its PC build is still the FUNCTIONAL C.
+RANK = {"asm": 0, "functional": 1, "ps1exact": 2, "fakematch": 3, "matching": 4}
+LABEL = {"asm": "ASM", "functional": "FUNCTIONAL", "ps1exact": "PS1EXACT", "fakematch": "FAKEMATCH", "matching": "MATCHING",
+         None: "MISSING"}
 DEMOTE_LINE_RE = re.compile(r"^[\s>*\-+]*(?:\d+[.)]\s*)?\**Demote(?:s|d)?\b")
 NAME_RE = re.compile(r"\b(?:([A-Za-z_]\w*):)?([A-Za-z_]\w*)\b")
 DEFAULT_RE = re.compile(r"^func_([0-9A-Fa-f]{8})$")

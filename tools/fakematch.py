@@ -16,6 +16,11 @@ The ruling also admits F1 one-statement `do { S; } while (0);` and F2 D12 identi
 `tools/progress.py` counts it as FAKEMATCH (apart from MATCHING); `tools/devicelint.py` accepts the
 findings of the named classes in it and still flags everything else; an excluded (UB) class is never accepted.
 
+PS1-exact (docs/lane-rules-promotion.md [P21], user TAIL-Q1 (a) 2026-12-15, pilot): a FUNCTIONAL function keeps its clean C under
+`#ifdef NON_MATCHING` and holds the refused exact C (an excluded UB form or another refused rule) in that group's `#else` arm, with
+`/* PS1EXACT(<rule>): <text> */` directly above it (`ps1exact_problems`: anywhere else the marker is a finding; the function keeps
+its functest). `tools/progress.py` counts it as PS1EXACT; `tools/devicelint.py` does not lint the marked arm as MATCHING.
+
 `--list` prints one line per marker (file:line, function, classes). `--check` checks every marker of the files (default
 src/main, src/ovl, src/logo): a known class, no excluded class, a definition right below it, and a one-line text. It also checks
 that the marked function's body holds no excluded UB-class form (a cast word read or store over narrower fields: D14's +0x15C casts, D16's

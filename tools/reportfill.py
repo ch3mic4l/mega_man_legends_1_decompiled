@@ -204,7 +204,7 @@ def progress_lines(tree, tip, moves, sizes, cats):
 
         def pct(d, i):
             whole = sum(d[k][i] for k in progress.TIERS)
-            return progress.pct(d["matching"][i] + d["fakematch"][i], whole)
+            return progress.pct(sum(d[k][i] for k in progress.DONE_TIERS), whole)
         cells += [f"{pct(b, 0):.2f} -> {pct(t, 0):.2f}", f"{pct(b, 1):.2f} -> {pct(t, 1):.2f}"]
         out.append(f"| {cat} | " + " | ".join(cells) + " |")
     return out + [""]

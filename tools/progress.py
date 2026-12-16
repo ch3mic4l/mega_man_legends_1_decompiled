@@ -8,6 +8,9 @@ Tiers, from how the function appears in the unit's C source:
   FAKEMATCH   plain C with a `/* FAKEMATCH(<class>): ... */` marker directly above it (tools/fakematch.py): byte-identical
               through a marked style device (user ruling 2026-11-16); credited in the % like MATCHING, counted apart
   MATCHING    plain C: the matching build compiles it (whether it is byte-identical is `make check`'s job)
+  PS1EXACT    the FUNCTIONAL `#ifdef NON_MATCHING` C kept, the refused exact C in the `#else` arm (no INCLUDE_ASM) under a
+              `/* PS1EXACT(<rule>): ... */` marker (docs/lane-rules-promotion.md [P21], user TAIL-Q1 (a) 2026-12-15, pilot):
+              byte-identical on the PS1 only; credited in the % like MATCHING, counted apart (column `ps1exact`)
 
 The function set is not read from the C: it is every function symbol of the unit's expected object
 (`make expected`, tools/expected.py), so a function that is neither in the C nor an `INCLUDE_ASM` is an
@@ -46,9 +49,10 @@ sys.path.insert(0, str(ROOT))
 import configure  # noqa: E402  (puts tools/ on the path)
 import fakematch  # noqa: E402
 CSV_PATH = ROOT / "docs" / "progress.csv"
-TIERS = ("asm", "functional", "matching", "fakematch")
+TIERS = ("asm", "functional", "matching", "fakematch", "ps1exact")
 OLD_TIERS = ("asm", "functional", "matching")      # the CSV's first columns; the fakematch columns follow them all (2026-11-16)
-DONE_TIERS = ("matching", "fakematch")             # byte-identical C: what the % credits and objdiff counts as matched
+DONE_TIERS = ("matching", "fakematch", "ps1exact")  # byte-identical C on the PS1: what the % credits and objdiff counts as matched
+LATER_TIERS = ("fakematch", "ps1exact")             # columns added after the old ones, in this order (2026-11-16, 2026-12-15)
 CATEGORIES = ("main", "logo", "ovl-stage", "ovl-shl", "ovl-sup")
 LINEMARKER_RE = re.compile(r'# \d+ "([^"]*)"')
 ADJACENT_STRINGS_RE = re.compile(r'"\s+"')
@@ -270,14 +274,19 @@ def classify_source(path, cpp_flags, cwd=".", aliases=None):
 
 def source_tiers(source, cpp_flags, cwd=".", fakematch_tier=False):
     """{function: tier} for one unit's C file `source` (relative to `cwd`, the tree it is read from): `classify_source`, and with
-    `fakematch_tier` a MATCHING function with a FAKEMATCH marker (tools/fakematch.py) in that file's text is `fakematch`. Shared by
-    `measure_unit` and tools/demotecheck.py (which reads two revisions' trees)."""
+    `fakematch_tier` a MATCHING function with a FAKEMATCH marker (tools/fakematch.py) in that file's text is `fakematch`, and one
+    with a PS1EXACT marker in its place ([P21], `fakematch.ps1exact_marked`: C in both arms of `#ifdef NON_MATCHING`) is `ps1exact`.
+    Shared by `measure_unit` and tools/demotecheck.py (which reads two revisions' trees)."""
     aliases = {}
     tiers = classify_source(source, cpp_flags, cwd, aliases)
     if fakematch_tier:
-        for name in fakematch.marked((Path(cwd) / source).read_text(errors="replace")):
+        text = (Path(cwd) / source).read_text(errors="replace")
+        for name in fakematch.marked(text):
             if tiers.get(name) == "matching" and name not in aliases:
                 tiers[name] = "fakematch"
+        for name in fakematch.ps1exact_marked(text) if fakematch.PS1EXACT in text else ():
+            if tiers.get(name) == "matching" and name not in aliases:
+                tiers[name] = "ps1exact"
         for name, counts_with in aliases.items():        # an alias has no marker of its own: its owner's (or target's) tier
             tiers[name] = tiers[counts_with]
     return tiers
@@ -358,32 +367,41 @@ def pct(part, whole):
 
 
 def format_table(t):
-    """The table: functions and bytes per tier; the % credits MATCHING and FAKEMATCH (both byte-identical)."""
-    head = f"{'':10} {'asm':>7} {'functional':>10} {'matching':>8} {'fakematch':>9} {'total':>7} {'%':>6}  |" \
-           f" {'asm B':>9} {'functional B':>12} {'matching B':>10} {'fakematch B':>11} {'total B':>9} {'%':>6}"
+    """The table: functions and bytes per tier; the % credits MATCHING, FAKEMATCH and PS1EXACT (all byte-identical on the PS1)."""
+    head = f"{'':10} {'asm':>7} {'functional':>10} {'matching':>8} {'fakematch':>9} {'ps1exact':>8} {'total':>7} {'%':>6}  |" \
+           f" {'asm B':>9} {'functional B':>12} {'matching B':>10} {'fakematch B':>11} {'ps1exact B':>10} {'total B':>9} {'%':>6}"
     lines = [head]
     for cat in (*CATEGORIES, "total"):
         f = [t[cat][k][0] for k in TIERS]
         b = [t[cat][k][1] for k in TIERS]
-        lines.append(f"{cat:10} {f[0]:7d} {f[1]:10d} {f[2]:8d} {f[3]:9d} {sum(f):7d} {pct(f[2] + f[3], sum(f)):6.2f}  |"
-                     f" {b[0]:9d} {b[1]:12d} {b[2]:10d} {b[3]:11d} {sum(b):9d} {pct(b[2] + b[3], sum(b)):6.2f}")
+        df = sum(t[cat][k][0] for k in DONE_TIERS)
+        db = sum(t[cat][k][1] for k in DONE_TIERS)
+        lines.append(f"{cat:10} {f[0]:7d} {f[1]:10d} {f[2]:8d} {f[3]:9d} {f[4]:8d} {sum(f):7d} {pct(df, sum(f)):6.2f}  |"
+                     f" {b[0]:9d} {b[1]:12d} {b[2]:10d} {b[3]:11d} {b[4]:10d} {sum(b):9d} {pct(db, sum(b)):6.2f}")
     return "\n".join(lines)
 
 
 def csv_header():
     """The columns: date, commit, then per category funcs/bytes of the three old tiers, then (added 2026-11-16, at the end so
-    that the old rows stay as they are) per category `<cat>_funcs_fakematch`, `<cat>_bytes_fakematch`."""
+    that the old rows stay as they are) per category `<cat>_funcs_fakematch`, `<cat>_bytes_fakematch`, then (added 2026-12-15, the
+    same way) `<cat>_funcs_ps1exact`, `<cat>_bytes_ps1exact`."""
     cols = ["date", "commit"]
     for cat in ("total", *CATEGORIES):
         cols += [f"{cat}_{unit}_{tier}" for unit in ("funcs", "bytes") for tier in OLD_TIERS]
-    for cat in ("total", *CATEGORIES):
-        cols += [f"{cat}_{unit}_fakematch" for unit in ("funcs", "bytes")]
+    for tier in LATER_TIERS:
+        for cat in ("total", *CATEGORIES):
+            cols += [f"{cat}_{unit}_{tier}" for unit in ("funcs", "bytes")]
     return cols
 
 
 def old_csv_header():
     """The header before the fakematch columns (rows written under it read those columns as 0)."""
-    return [c for c in csv_header() if not c.endswith("_fakematch")]
+    return [c for c in csv_header() if not c.endswith(tuple(f"_{t}" for t in LATER_TIERS))]
+
+
+def old_csv_headers():
+    """Every earlier header: before the fakematch columns, and before the ps1exact columns (each a prefix of the current one)."""
+    return [old_csv_header(), [c for c in csv_header() if not c.endswith("_ps1exact")]]
 
 
 def read_rows(path):
@@ -403,13 +421,13 @@ def csv_row(t, date, commit):
 
 def append_row(path, row):
     """Append `row` to the CSV at `path` (created with a header); returns False if the numbers are those of the last row.
-    A file with the old header (no fakematch columns) gets the new header line; its old rows are not rewritten."""
+    A file with an old header (no fakematch or no ps1exact columns) gets the new header line; its old rows are not rewritten."""
     path = Path(path)
     header = csv_header()
     rows = []
     if path.exists() and path.read_text().strip():
         fields, rows = read_rows(path)
-        if fields == old_csv_header():
+        if fields in old_csv_headers():
             text = path.read_text()
             path.write_text(",".join(header) + text[text.index("\n"):])
         elif fields != header:
@@ -453,7 +471,7 @@ def check_objdiff(per_unit, report):
         if total != len(ours[name]):
             problems.append(f"{name}: objdiff counts {total} functions, we count {len(ours[name])}")
         if matched != mine:
-            problems.append(f"{name}: objdiff matched {matched} functions, we count {mine} MATCHING + FAKEMATCH")
+            problems.append(f"{name}: objdiff matched {matched} functions, we count {mine} MATCHING + FAKEMATCH + PS1EXACT")
     problems += [f"{n}: missing from the report" for n in ours if n not in seen]
     return problems
 
@@ -487,7 +505,7 @@ def main(argv=None):
         for unit, funcs in per_unit:
             counts = [sum(1 for tier, _ in funcs.values() if tier == k) for k in TIERS]
             print(f"{unit['name']:24} {unit['category']:10} asm {counts[0]:5d}  functional {counts[1]:4d}  "
-                  f"matching {counts[2]:4d}  fakematch {counts[3]:3d}")
+                  f"matching {counts[2]:4d}  fakematch {counts[3]:3d}  ps1exact {counts[4]:3d}")
     rc = 0
     if args.objdiff_report:
         problems = check_objdiff(per_unit, json.loads(Path(args.objdiff_report).read_text()))
