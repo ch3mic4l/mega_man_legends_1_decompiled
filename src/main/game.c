@@ -855,8 +855,9 @@ void Boot_init_task(TaskStateRec *rec) {
 
 void Title_run_task(void);
 
-/* Clears the three title task record words, then requests a thread reopen at
- * the title task entry. This is state 1 of the boot task. */
+/* Boot state 1 ignores the boot record and clears the entire title record,
+ * so Title_run_task starts in state 0 at substep 0.
+ * Thread_request_reopen restarts the calling slot at Title_run_task. */
 void Boot_start_title_task(TaskStateRec *unused) {
     PS1_SET_BYTE_QUAD(D_80098AA8.b.state, D_80098AA8.b.sub, D_80098AA8.b.f02, D_80098AA8.b.f03, 0, 0, 0, 0);
     D_80098AA8.b.f04 = 0;
