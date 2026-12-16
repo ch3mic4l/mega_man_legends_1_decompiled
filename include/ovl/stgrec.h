@@ -1045,23 +1045,30 @@ PS1_LAYOUT(StgWords35C, 8);
 /* StgRec's 16.16 position words f1C, f20 and f24 (record bytes 28..39) seen as six halfwords, as the stage code reads the integer
  * part of each with one lhu at record byte 30, 34 or 38 (WORDVIEW-Q2 (a), m7-wordview2): reach them as
  * ((StgRecPosHalves *)r)->f1C_hi, a view cast over the owner record r (never over a member), tagged PS1-layout. _hi is the
- * integer part; the low halves (the fractions) are padding here, as no stage function reads one through the view (subreclint
- * M33). The PC build is little-endian like the PS1, so the halves sit where they do on the PS1.
- * Offsets are decimal: this header is at the hygiene hex-literal cap. */
+ * integer part, _lo the low half (the fraction; the effect records keep a u16 size or counter there: lhu, m7-wordview5).
+ * Byte 230 is the high half of StgRec's fE4 word, an s16 the hoverer and cell-sequence code read with lh (m7-wordview5);
+ * a halfword access of another width or sign stays raw. The PC build is little-endian like the PS1, so the halves sit
+ * where they do on the PS1. Offsets are decimal: this header is at the hygiene hex-literal cap. */
 typedef struct {
     u8 pad00[28];   /* StgRec bytes 0..27, not viewed here */
-    u16 pad28;      /* byte 28 (StgRec f1C, low half: the fraction) */
+    u16 f1C_lo;     /* byte 28 (StgRec f1C, low half) */
     u16 f1C_hi;     /* byte 30 (StgRec f1C, high half) */
-    u16 pad32;      /* byte 32 (StgRec f20, low half: the fraction) */
+    u16 f20_lo;     /* byte 32 (StgRec f20, low half) */
     u16 f20_hi;     /* byte 34 (StgRec f20, high half) */
-    u16 pad36;      /* byte 36 (StgRec f24, low half: the fraction) */
+    u16 f24_lo;     /* byte 36 (StgRec f24, low half) */
     u16 f24_hi;     /* byte 38 (StgRec f24, high half) */
+    u8 pad40[190];  /* StgRec bytes 40..229, not viewed here */
+    s16 fE4_hi;     /* byte 230 (StgRec fE4, high half) */
 } StgRecPosHalves;
-PS1_LAYOUT(StgRecPosHalves, 40);
-#ifndef VERSION_PC /* each high half sits 2 bytes into its StgRec word (the PS1 build checks it, as above) */
+PS1_LAYOUT(StgRecPosHalves, 232);
+#ifndef VERSION_PC /* each low half starts its StgRec word, each high half sits 2 bytes into it (the PS1 build checks it, as above) */
 STATIC_ASSERT(STG_OFF(StgRecPosHalves, f1C_hi) == STG_OFF(StgRec, f1C) + 2, stgrecposhalves_f1C);
 STATIC_ASSERT(STG_OFF(StgRecPosHalves, f20_hi) == STG_OFF(StgRec, f20) + 2, stgrecposhalves_f20);
 STATIC_ASSERT(STG_OFF(StgRecPosHalves, f24_hi) == STG_OFF(StgRec, f24) + 2, stgrecposhalves_f24);
+STATIC_ASSERT(STG_OFF(StgRecPosHalves, f1C_lo) == STG_OFF(StgRec, f1C), stgrecposhalves_f1C_lo);
+STATIC_ASSERT(STG_OFF(StgRecPosHalves, f20_lo) == STG_OFF(StgRec, f20), stgrecposhalves_f20_lo);
+STATIC_ASSERT(STG_OFF(StgRecPosHalves, f24_lo) == STG_OFF(StgRec, f24), stgrecposhalves_f24_lo);
+STATIC_ASSERT(STG_OFF(StgRecPosHalves, fE4_hi) == STG_OFF(StgRec, fE4) + 2, stgrecposhalves_fE4);
 #endif
 
 /* Three StgRec words that stage code moves whole, with one lw or sw over a pair of halfword members (m7-wordview4, census3 (c)

@@ -404,10 +404,10 @@ void Stg_particle_emitter_step(StgRec *emitter) {
             ((StgFx *)child)->f06 = emitter->f06;
             ((StgFx *)child)->f0C = 0;
             ((StgFx *)child)->f0D = (rand() & 7) * 2 + 0x40;
-            *(u16 *)(child + 0x1C) = *(u16 *)((u8 *)emitter + 0x1C) + (rand() & 0xF); /* PS1-layout: effect record field */
+            *(u16 *)(child + 0x1C) = ((StgRecPosHalves *)emitter)->f1C_lo + (rand() & 0xF); /* PS1-layout: effect record field */
             *(u16 *)(child + 0x1E) = *(u16 *)((u8 *)emitter + 0x1E); /* PS1-layout: effect record field */
             spread_z = rand() & 0xF;
-            *(u16 *)(child + 0x20) = *(u16 *)((u8 *)emitter + 0x20) + spread_z; /* PS1-layout: effect record field */
+            *(u16 *)(child + 0x20) = ((StgRecPosHalves *)emitter)->f20_lo + spread_z; /* PS1-layout: effect record field */
             ((StgFx *)child)->f14 = 0x3D48004E;
             ((StgFx *)child)->f22 = (rand() & 3) * 0x20 + 0x20;
             ((StgFx *)child)->f23 = 0;

@@ -657,13 +657,19 @@ reader functions in this file.
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st1b 0x8010D938` | `Flutter_scene_04_11_area_00_spawns` (was `D_8010D938`) | data | behaviour: St1b_spawn_list_D938_once passes this list to Scene_spawn_list before incrementing f04. (`src/ovl/st1b/text.c:347`) |
+| `st1b 0x8010D938` | `Flutter_scene_04_0B_area_00_spawns` (was `D_8010D938`; originally spelled `Flutter_scene_04_11_area_00_spawns`, fixed in `m7-p3sweep2 r1`) | data | behaviour: St1b_spawn_list_D938_once passes this list to Scene_spawn_list before incrementing f04. (`src/ovl/st1b/text.c:347`) |
 | `st1b 0x8010D8C0` | `Flutter_scene_07_area_00_spawns` (was `D_8010D8C0`) | data | behaviour: St1b_spawn_list_set_FF_D12C_0 spawns this list on first entry. (`src/ovl/st1b/text.c:430`) |
 | `st1b 0x8010D8E0` | `Flutter_scene_07_area_01_spawns` (was `D_8010D8E0`) | data | behaviour: St1b_spawn_list_set_FF_D12C_1 spawns this list on first entry. (`src/ovl/st1b/text.c:438`) |
 | `st1b 0x8010D8F0` | `Flutter_scene_09_area_01_spawns` (was `D_8010D8F0`) | data | behaviour: St1b_spawn_list_set_FF_D174_1 spawns this list on first entry. (`src/ovl/st1b/text.c:516`) |
 
 The four spawn list names from batch E follow the scene and area indices
-used by `Stg_run_area_scene_handler`. Rows 4 and 11 of
+used by `Stg_run_area_scene_handler`. Rows 4 and 0xB of
 `Flutter_area_handler_rows` both select 0x8010D1BC, whose area 0 handler
 spawns the list at 0x8010D938. Row 7 selects 0x8010D12C (areas 0 and 1)
 and row 9 selects 0x8010D174 (area 1).
+
+### m7-p3sweep2 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010D938` | `Flutter_scene_04_0B_area_00_spawns` (was `Flutter_scene_04_11_area_00_spawns`) | data | behaviour: hex row index `0B` matching siblings `0A`; rows 4 and 0xB of `Flutter_area_handler_rows` both select `0x8010D1BC`, whose area 0 handler `St1b_spawn_list_D938_once` passes this list to `Scene_spawn_list`. (`src/ovl/st1b/text.c:347`) |

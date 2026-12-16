@@ -926,7 +926,7 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
         return;
     }
     ((StgFx *)rec)->f18 += 0xFFDFDFE0;
-    *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout */
+    ((StgRecPosHalves *)rec)->f24_lo += 8; /* PS1-layout */
 }
 
 /* Switch on f09 (signed). 2 and above return. 0: f09 = 1 and, by the signed byte f0C, (f18, f26) = 0: (0x2E000080, 8), 1: (0x2E008000, 0x800), 2: (0x2E008080, 0x808); then continues as 1. 1: with temp = the halfword f24, at or above 0x20 it sets f09 = 2, f24 = 0 and returns; otherwise f24 = temp + 6 and f18 += f26.
@@ -989,7 +989,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
         return;
     }
     ((StgFx *)rec)->f18 += 0xFFF5F5F6;
-    *(u16 *)((u8 *)rec + 0x24) += rec->f0C; /* PS1-layout */
+    ((StgRecPosHalves *)rec)->f24_lo += rec->f0C; /* PS1-layout */
     rec->f09--;
 }
 

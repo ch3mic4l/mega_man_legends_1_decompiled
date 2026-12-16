@@ -3245,7 +3245,7 @@ void Stg_particle_fade_step(StgRec *rec) {
     c = rec->f0D;
     ((StgFx *)rec)->f18 = c + ((u32)c << 8) + ((u32)c << 16) + 0x2E000000;
     /* (s8) kept: without it 5 differing lines (140 -> 132 B) (formlint) */
-    *(u16 *)((u8 *)rec + 0x24) += (s8)rec->f0F; /* PS1-layout: read with `lhu`, StgFx f24 is s16 */
+    ((StgRecPosHalves *)rec)->f24_lo += (s8)rec->f0F; /* PS1-layout: read with `lhu`, StgFx f24 is s16 */
     *(u16 *)((u8 *)rec + 0x1E) += rec->f28; /* PS1-layout: read with `lhu`, StgFx f1E is s16 */
 }
 
@@ -3287,10 +3287,10 @@ void Stg_particle_emitter_step(StgRec *rec) {
             ((StgFx *)p)->f06 = rec->f06;
             ((StgFx *)p)->f0C = 0;
             ((StgFx *)p)->f0D = (rand() & 7) * 2 + 0x40;
-            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)rec + 0x1C) + (rand() & 0xF); /* PS1-layout */
+            *(u16 *)(p + 0x1C) = ((StgRecPosHalves *)rec)->f1C_lo + (rand() & 0xF); /* PS1-layout */
             *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)rec + 0x1E); /* PS1-layout */
             r = rand() & 0xF;
-            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)rec + 0x20) + r; /* PS1-layout */
+            *(u16 *)(p + 0x20) = ((StgRecPosHalves *)rec)->f20_lo + r; /* PS1-layout */
             ((StgFx *)p)->f14 = 0x3D48004E;
             ((StgFx *)p)->f22 = (rand() & 3) * 0x20 + 0x20;
             ((StgFx *)p)->f23 = 0;
@@ -4229,7 +4229,7 @@ void St00_step_drifting_effect_piece(StgRec *obj) {
         func_80031988((u8 *)obj);
         return;
     }
-    age = *(u16 *)((u8 *)obj + 0x24) + 1; /* PS1-layout: read with `lhu`, StgFx f24 is s16 */
+    age = ((StgRecPosHalves *)obj)->f24_lo + 1; /* PS1-layout: read with `lhu`, StgFx f24 is s16 */
     colour = ((StgFx *)obj)->f18 + 0xFFFEFEFF;
     ((StgFx *)obj)->f18 = colour;
     ((StgFx *)obj)->f24 = age;

@@ -729,7 +729,7 @@ void Stg_sprite_fx_fade_grow(StgRec *rec) {
         return;
     }
     ((StgFx *)rec)->f18 += 0xFFDFDFE0;
-    *(u16 *)((u8 *)rec + 0x24) += 8; /* PS1-layout: a u16 add (lhu), StgFx.f24 is s16 */
+    ((StgRecPosHalves *)rec)->f24_lo += 8; /* PS1-layout: a u16 add (lhu), StgFx.f24 is s16 */
 }
 
 /* The same function as st09's Stg_sprite_fx_brighten (identical asm: tools/families.py). */
@@ -796,7 +796,7 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
         return;
     }
     ((StgFx *)rec)->f18 += 0xFFF5F5F6;
-    *(u16 *)((u8 *)rec + 0x24) += rec->f0C; /* PS1-layout: a u16 add (lhu), StgFx.f24 is s16 */
+    ((StgRecPosHalves *)rec)->f24_lo += rec->f0C; /* PS1-layout: a u16 add (lhu), StgFx.f24 is s16 */
     rec->f09--;
 }
 

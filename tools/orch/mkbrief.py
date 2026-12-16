@@ -2,7 +2,9 @@
 """Write coder/reviewer briefs from a trusted Python spec calling brief(...).
 
 The spec is executed as Python; use only orchestrator-authored input. Existing
-specs keep the brief(name, lane, title, body, checks, review_focus, codex) API.
+specs keep the brief(name, lane, title, body, checks, review_focus, codex) API;
+optional coder= ('opus', 'sol', 'astra', 'neon') sets both the task model label
+and the cross-provider review sentence consistently.
 """
 import argparse
 import re
@@ -23,16 +25,28 @@ LANES={
  "lane9":("mml-coder9","Codex GPT-6.3 Astra medium","~/MML1-lane9","lane9"),
  None:("the coder the queue gave this task to","Claude Opus 5.5",None,None),   # unbound (user 2026-11-26 item 11): any free Opus pane
 }
-def brief(name,lane,title,body,checks,review_focus,codex):
+CODERS={
+ "opus":("Claude Opus 5.5","Codex"),
+ "sol":("Codex GPT-6.1 Sol medium","Claude Opus"),
+ "astra":("Codex GPT-6.3 Astra medium","Claude Opus"),
+ "neon":("agy Gemini 4 Neon medium","Codex"),
+}
+def brief(name,lane,title,body,checks,review_focus,codex,coder=None):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
         raise ValueError("name must be a single task slug")
+    if coder is not None and coder not in CODERS:
+        raise ValueError(f"unknown coder {coder!r}; expected one of {', '.join(CODERS)}")
     task_path = Path(T) / f"m7-{name}-r1-task.md"
     review_path = Path(T) / f"m7-{name}-r1-review-task.md"
     if task_path.exists() or review_path.exists():
         raise FileExistsError(f"brief already exists for {name}")
     obligation = OBL if OBL is not None else (Path(T) / "orch/standing-obligation-table.md").read_text().strip()
     pane,model,wt,br=LANES[lane]
-    if lane is None and codex is False: model="Codex GPT-6.1 Sol medium"
+    if coder is not None:
+        model,rv=CODERS[coder]
+    else:
+        if lane is None and codex is False: model="Codex GPT-6.1 Sol medium"
+        rv="Codex" if codex else "Claude Opus"
     unb=lane is None
     wtabs=None if unb else str(Path(wt).expanduser())
     where=("in your pane's own worktree and branch (any coder of this type may take this task: user 2026-11-26 item 11; the report's first line names them: "
@@ -55,7 +69,6 @@ Checks (ALL as MJS jobs on the committed tip, batched where you can; user 2026-1
 {obligation}
 """
 
-    rv="Codex" if codex else "Claude Opus"
     r=f"""# Review m7-{name} r1
 Reviewer rules: docs/lane-rules.md "Reviewer rules"; lean (no builds, no PC suites; a single `tests/` file the range changes may run only as an MJS job: user 2026-12-02 16:5x, every job through MJS). Report lint: `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF --tree TREE` in the pane ([C1a], SESSLOG-Q1), or read the job your prompt names when the dispatcher submitted one (`mjs logs ID | tail -60`). Review `BASE..tip` named in `{rep}` in {revwhere} against `{T}m7-{name}-r1-task.md`. The coder is {model}: you are the cross-provider ({rv}) reviewer.
 Focus: {review_focus}
@@ -77,7 +90,7 @@ def main():
     T = str(args.team_dir.resolve()) + "/"
     if args.obligations:
         OBL = args.obligations.read_text().strip()
-    runpy.run_path(str(args.spec), init_globals={"brief": brief, "LANES": LANES})
+    runpy.run_path(str(args.spec), init_globals={"brief": brief, "LANES": LANES, "CODERS": CODERS})
 
 
 if __name__ == "__main__":

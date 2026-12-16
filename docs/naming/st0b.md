@@ -1028,3 +1028,14 @@ survey does not establish that broader cross-file typing work is exhausted.
 | `st0b 0x8011BB50` | `St0b_aim_second_path_initial_f04` (was `D_8011BB50`) | data | behaviour: text_8010A110.c:4296 second path initial f04 when first f00 nonzero |
 | `st0b 0x8011ABFC` | `St0b_actor_mode3_rowtab_data` (was `D_8011ABFC`) | data | behaviour: text_80101270.c:3324 rowtab mode 3 first argument word |
 | `st0b 0x8011B164` | `St0b_near_actor_reach_box` (was `D_8011B164`) | data | `Stg_near_actor_init` stores this address in f10 (`text_80101270.c:3397`), as in `St05_near_actor_reach_box` and `St06_near_actor_reach_box`. `Actor_seek_target` passes that word to `Actor_probe_reach_box` (`src/main/game_8003BE40.c:3193`). |
+
+### m7-st0bburstshape1 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st0b 0x80115068` | `Stg_fx_spawn_radial_burst` | func | Retain the m7-stgfn1 name for the full ring. The caller passes eight sparks at the actor position. A random start and a full turn divided by count distinguish it from the arc spawner. Parameter `row_index` selects the 16-byte kind-zero or 20-byte nonzero-kind row. |
+## m7-wordview5 (StgRec low halves +0x1C/+0x20/+0x24 and the +0xE6 halfword through StgRecPosHalves, 2026-12-15)
+
+- `text_8010A110.c` `Stg_particle_emitter_step`: the emitter's `u16` low halves at +0x1C and +0x20 (`lhu`) go through `f1C_lo`/`f20_lo`; `St0b_init_matrix_effect`: the two `u16` clears at +0x20 (`sh`) go through `f20_lo`; still tagged `/* PS1-layout */`; byte-identical (MATCHING kept).
+- Kept raw (tagged as before): `Stg_slot_emitter_spiral_step` (+0x1C/+0x20): a FAKEMATCH body. `St0b_step_vertical_toward_limit` (`StgSub308` block), `St0b_step_fading_matrix_effect` (`StgFx`), `St0b_init_actor_chase_group` (an `s16` store into the group record): bases that are not `StgRec`. `Stg_particle_emitter_step`'s stores into the child record (`u8 *` from the pool, not a `StgRec`-typed base); the `p` stores in `Stg_particle_emitter_spawn_warmed`.
+- Members: the view members `f1C_lo`/`f20_lo`/`f24_lo` (`u16`) and `fE4_hi` (`s16`, byte 230) of `StgRecPosHalves` in `include/ovl/stgrec.h`. No names changed.
