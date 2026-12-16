@@ -240,6 +240,12 @@ Read `CLAUDE.md` and `docs/legal.md` first, then the brief. The brief gives the 
   result where given: cite them and do not rerun them.
 - For a finding that needs evidence, run that one test (`build/pc/pc_functest --only NAME`) and nothing more.
 - In the review tree you may run `make expected` and `make pc` for one probe. No source mutants: say what one would show.
+- **Range lints, collected** (m7-revlintbatch1, RETRO1216-Q1 (a), user 2026-12-16): at dispatch Servbot runs the batch below over the report's
+  review range (a fix round: its own range) as ONE MJS job and collects it into `<Servbot data dir>/reviewlint/<review>.rangelint.txt`
+  (normally `~/.local/share/servbot/reviewlint/`; your prompt and brief name it). Read that file: per lint its exit code, verdict and
+  last lines (PENDING with the job id while the job runs: wait once as your prompt says, never a polling loop). Run a lint yourself only
+  when the file shows an `MJS GAP:` line for it or for the whole batch; that run is then your evidence as before. The batch is the range lints of the next two bullets (extentlint, xdeclcheck,
+  devicelint, tablecheck, `git diff --check`, routelint); the report lint keeps its own job.
 - Lints: `.venv/bin/python tools/extentlint.py --range BASE HEAD`, `tools/xdeclcheck.py --base BASE --head HEAD`, `tools/devicelint.py --range BASE HEAD` and `git diff --check` over the range, plus `tools/tablecheck.py --range BASE HEAD`. A new `LINT`, `XDECL` or devicelint `[Dn ...]` line is a finding; xdeclcheck lines labeled `inherited` retain their BASE declaration shapes through namepreflight's rename mapping and do not fail ([C31]/[P20]).
 - Route and report lints (2026-11-15): `.venv/bin/python tools/routelint.py --range BASE HEAD` (MJS) and `.venv/bin/python tools/reportlint.py
   REPORT --brief BRIEF --tree TREE` (the coder's tree; in the pane, [C1a]); when your prompt names a report-lint job the dispatcher
