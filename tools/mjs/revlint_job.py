@@ -19,7 +19,8 @@ runs no lint of its own except where the file shows an `MJS GAP:` line for it (d
 3. While the job runs FILE says `state: PENDING: MJS job ID ...`. One `mjs wait ID --timeout S` (no polling loop), then `mjs logs ID`:
    FILE gets, per lint, its exit code and verdict word and its last TAIL lines (with an `N lines cut` note), written whole.
 4. Never silent: a range that cannot be read, a failed submit, a job that ended failed/lost/cancelled, a wait that timed out, a lint
-   missing from the log, or a lint that exited without a verdict (not 0/1) is an `MJS GAP: ...` line in FILE.
+   missing from the log, a lint that exited without a verdict (not its findings exit, or a crash: FINDINGS_EXIT, FATAL_MARKERS), or a
+   build-dependent lint (NEEDS_BUILD) after a planned code build that failed or left no result is an `MJS GAP: ...` line in FILE.
 Exit: 0 collected (every lint section read; findings are a result, not a failure), 3 not collected (an `MJS GAP:` for the whole batch),
 2 usage. Servbot records the job id (`revlint-job: MJS job ID`) only on exit 0, so a later dispatch collects again (same key, same job).
 """
@@ -61,6 +62,15 @@ WAIT = 3600
 ID_RE = re.compile(r"^\d{6}-\d{6}-[0-9a-f]{6}$")
 SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
 NO_SNAPSHOT = "code-only snapshot missing"
+# The exit that means "ran and found something": `git diff --check` exits 2 on whitespace errors (128 fatal, 129 usage); the Python lints
+# exit 1 on findings (2 usage). Any other nonzero exit is a gap.
+FINDINGS_EXIT = {"git diff --check": 2}
+# A findings-exit run that is really a crash: Python exits 1 on an uncaught exception, and routelint ends a failed git call with
+# `SystemExit("routelint: git ...")` (exit 1, the same code as its findings).
+FATAL_MARKERS = (re.compile(r"^Traceback \(most recent call last\):"), re.compile(r"^routelint: git "), re.compile(r"^fatal: "))
+# The lints that read the code build (tablecheck: build/us/main.elf and the overlay ELFs, tools/tablecheck.py ~:1557 derives its overlay
+# set from them, so a missing ELF is a clean early return). A planned build that failed or left no result makes them a gap.
+NEEDS_BUILD = ("tablecheck",)
 
 
 class Gap(Exception):
@@ -195,9 +205,12 @@ def logs(job):
 
 
 def verdict(name, rc, lines):
+    """Verdict: "clean" (exit 0), "findings" (the lint's own findings exit, FINDINGS_EXIT, with no FATAL_MARKERS line), else None: a fatal,
+    usage or signal exit (git 128/129, a Python traceback, routelint's `SystemExit("routelint: git ...")`) is a gap, never findings
+    (m7-revlintbatch1fix1: `git diff --check` exit 128 `fatal: bad object` was read as findings by its output alone)."""
     if rc == 0:
         return "clean"
-    if rc == 1 or (name == "git diff --check" and lines):
+    if rc == FINDINGS_EXIT.get(name, 1) and not any(m.search(x) for x in lines for m in FATAL_MARKERS):
         return "findings"
     return None
 
@@ -224,12 +237,26 @@ def parse(log):
     return found, end
 
 
+def planned_build(log):
+    """True/False from the job's `revlint: plan ... build=yes|no` line; None when the log has none."""
+    m = re.search(r"^revlint: plan .*\bbuild=(yes|no)\b", log, re.M)
+    return None if m is None else m.group(1) == "yes"
+
+
 def collect(log, tail=TAIL):
     """(text, gaps): one summary line per lint, then each lint's last TAIL lines. A lint without a section or without a verdict is a gap."""
     found, _end = parse(log)
     summary, body, gaps = [], [], []
+    planned = planned_build(log)
+    build_bad = None
     if "code build" in found and found["code build"][0] != 0:
-        summary.append(f"code build: exit {found['code build'][0]} (tablecheck reads the built ELFs: its result may be a setup error)")
+        build_bad = f"exit {found['code build'][0]}"
+    elif planned and "code build" not in found:
+        build_bad = "no result in the job log"
+    elif planned is None and "code build" not in found:
+        build_bad = "the job log has no plan line (cannot tell whether the build ran)"
+    if build_bad:
+        summary.append(f"code build: {build_bad} (the build-dependent lints {', '.join(NEEDS_BUILD)} are gaps)")
     for name, _cmd in LINTS:
         if name not in found:
             g = f"MJS GAP: {name}: no result in the job log (the job ended before it ran): run it yourself"
@@ -238,8 +265,12 @@ def collect(log, tail=TAIL):
             continue
         rc, lines = found[name]
         v = verdict(name, rc, lines)
-        if v is None:
-            g = f"MJS GAP: {name}: exit {rc}, no verdict (a usage or setup error in the job): run it yourself"
+        if build_bad and name in NEEDS_BUILD:
+            g = f"MJS GAP: {name}: prerequisite build failed (code build: {build_bad}; exit {rc} not trusted): run it yourself"
+            summary.append(g)
+            gaps.append(g)
+        elif v is None:
+            g = f"MJS GAP: {name}: exit {rc}, no verdict (a fatal, usage, signal or setup error in the job): run it yourself"
             summary.append(g)
             gaps.append(g)
         else:

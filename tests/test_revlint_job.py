@@ -44,8 +44,8 @@ def tree(tmp_path):
     return t, base, tip, fix
 
 
-def log_for(sections, end=True):
-    out = ["mjs header noise"]
+def log_for(sections, end=True, build="no"):
+    out = ["mjs header noise"] + ([f"revlint: plan base=b head=h build={build}"] if build else [])
     for name, rc, lines in sections:
         out += [f"revlint: >>> {name}", *lines, f"revlint: <<< {name} exit={rc}"]
     return "\n".join(out + (["revlint: end"] if end else [])) + "\n"
@@ -225,6 +225,81 @@ def test_item3_git_diff_check_output_is_findings(tree):
     text, gaps = rj.collect(log_for([("git diff --check", 2, ["docs/a.md:1: trailing whitespace."])] +
                                     [x for x in ALL_CLEAN if x[0] != "git diff --check"]))
     assert "git diff --check: exit 2 (findings)" in text and not gaps
+
+
+# --- fix1 (m7-revlintbatch1fix1, review P2 2): only a lint's own findings exit is findings; fatal/usage/signal/crash exits are gaps -------
+
+def others(name):
+    return [x for x in ALL_CLEAN if x[0] != name]
+
+
+def test_fix1_git_diff_check_exit_128_fatal_is_an_mjs_gap_not_findings():
+    text, gaps = rj.collect(log_for([("git diff --check", 128, ["fatal: bad object 0123456789abcdef0123456789abcdef01234567"])]
+                                    + others("git diff --check")))
+    assert "git diff --check: exit 128 (findings)" not in text
+    assert gaps == ["MJS GAP: git diff --check: exit 128, no verdict (a fatal, usage, signal or setup error in the job): run it yourself"]
+
+
+@pytest.mark.parametrize("rc", [1, 129, -9, 137])
+def test_fix1_git_diff_check_only_exit_2_is_findings(rc):
+    text, gaps = rj.collect(log_for([("git diff --check", rc, ["docs/a.md:1: trailing whitespace."])] + others("git diff --check")))
+    assert "(findings)" not in text and len(gaps) == 1 and gaps[0].startswith(f"MJS GAP: git diff --check: exit {rc}, no verdict")
+
+
+@pytest.mark.parametrize("name,lines", [
+    ("routelint", ["routelint: git log --format=%H a..b: fatal: bad revision 'a..b'"]),     # its SystemExit: exit 1 like its findings
+    ("devicelint", ["Traceback (most recent call last):", '  File "tools/devicelint.py", line 1', "KeyError: 'x'"]),
+    ("extentlint", ["fatal: bad object deadbeef"]),
+])
+def test_fix1_a_python_lint_exit_1_that_is_a_crash_is_a_gap_not_findings(name, lines):
+    text, gaps = rj.collect(log_for([(name, 1, lines)] + others(name)))
+    assert f"{name}: exit 1 (findings)" not in text and len(gaps) == 1 and gaps[0].startswith(f"MJS GAP: {name}: exit 1, no verdict")
+
+
+def test_fix1_a_python_lint_exit_1_with_findings_is_still_findings():
+    text, gaps = rj.collect(log_for([("routelint", 1, ["docs/route.md:3: ROUTE-R2 stale entry"])] + others("routelint")))
+    assert "routelint: exit 1 (findings)" in text and not gaps
+
+
+# --- fix2 (review P2 3): a failed or missing prerequisite build makes the build-dependent lints (tablecheck) gaps; the rest still count ---
+
+def test_fix2_failed_build_then_tablecheck_exit_0_is_an_mjs_gap():
+    log = log_for([("code build", 1, ["ninja: build stopped: subcommand failed."])] + ALL_CLEAN, build="yes")
+    text, gaps = rj.collect(log)
+    assert "tablecheck: exit 0 (clean)" not in text
+    assert gaps == ["MJS GAP: tablecheck: prerequisite build failed (code build: exit 1; exit 0 not trusted): run it yourself"]
+    for n in ("extentlint", "xdeclcheck", "devicelint", "routelint", "git diff --check"):   # independent lints keep their verdicts
+        assert f"{n}: exit 0 (clean)" in text
+    assert "code build: exit 1 (the build-dependent lints tablecheck are gaps)" in text
+
+
+def test_fix2_a_planned_build_without_a_result_is_a_gap_too():
+    text, gaps = rj.collect(log_for(ALL_CLEAN, build="yes"))
+    assert gaps == ["MJS GAP: tablecheck: prerequisite build failed (code build: no result in the job log; exit 0 not trusted): run it yourself"]
+
+
+def test_fix2_a_log_without_its_plan_line_cannot_vouch_for_the_build():
+    text, gaps = rj.collect(log_for(ALL_CLEAN, build=None))
+    assert len(gaps) == 1 and gaps[0].startswith("MJS GAP: tablecheck: prerequisite build failed (code build: the job log has no plan line")
+
+
+def test_fix2_a_good_build_or_no_planned_build_leaves_tablecheck_clean():
+    good = log_for([("code build", 0, ["ninja: no work to do."])] + ALL_CLEAN, build="yes")
+    for log in (good, log_for(ALL_CLEAN, build="no")):
+        text, gaps = rj.collect(log)
+        assert "tablecheck: exit 0 (clean)" in text and not gaps
+
+
+def test_fix2_the_job_script_still_runs_every_lint_after_a_failed_build(tree, monkeypatch):
+    t, base, _tip, fix = tree
+    monkeypatch.setattr(rj, "BUILD", "echo 'ninja: build stopped'; exit 1")
+    body = rj.job_body(base, fix, True).replace(".venv/bin/python tools/", "echo ")
+    done = subprocess.run(["bash", "-c", body], cwd=t, capture_output=True, text=True)
+    found, end = rj.parse(done.stdout)
+    assert end and done.returncode == 0 and rj.planned_build(done.stdout) is True
+    assert found["code build"][0] == 1 and set(found) == {"code build"} | {n for n, _ in rj.LINTS}
+    _text, gaps = rj.collect(done.stdout)
+    assert [g.split(":")[1].strip() for g in gaps] == ["tablecheck"]
 
 
 # --- item 4: failure paths are MJS GAP lines, never silent --------------------------------------------------------------------------------
