@@ -438,5 +438,5 @@ St0a_woods_scene_height = 0x8011B5FC;
 St0a_woods_scene_height_step = 0x8011B600;
 St0a_woods_scene_fade_frame = 0x8011B604;
 St0a_model_matrix_scale = 0x80100304;
-St0a_kind3_sizes = 0x801002B8;
-St0a_kind3_next_f0C = 0x801002BC;
+St0a_sprite_fx_case3_f24_bytes = 0x801002B8;
+St0a_sprite_fx_case3_f0C_bytes = 0x801002BC;
