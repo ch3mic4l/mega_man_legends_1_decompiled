@@ -1028,3 +1028,9 @@ survey does not establish that broader cross-file typing work is exhausted.
 | `st0b 0x8011BB50` | `St0b_aim_second_path_initial_f04` (was `D_8011BB50`) | data | behaviour: text_8010A110.c:4296 second path initial f04 when first f00 nonzero |
 | `st0b 0x8011ABFC` | `St0b_actor_mode3_rowtab_data` (was `D_8011ABFC`) | data | behaviour: text_80101270.c:3324 rowtab mode 3 first argument word |
 | `st0b 0x8011B164` | `St0b_near_actor_reach_box` (was `D_8011B164`) | data | `Stg_near_actor_init` stores this address in f10 (`text_80101270.c:3397`), as in `St05_near_actor_reach_box` and `St06_near_actor_reach_box`. `Actor_seek_target` passes that word to `Actor_probe_reach_box` (`src/main/game_8003BE40.c:3193`). |
+
+### m7-st0bburstshape1 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st0b 0x80115068` | `Stg_fx_spawn_radial_burst` | func | Retain the m7-stgfn1 name for the full ring. The caller passes eight sparks at the actor position. A random start and a full turn divided by count distinguish it from the arc spawner. Parameter `row_index` selects the 16-byte kind-zero or 20-byte nonzero-kind row. |
