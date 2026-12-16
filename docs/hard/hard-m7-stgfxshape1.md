@@ -65,4 +65,5 @@ Commit gate of `a21f5c5af4`: MJS `261216-095110-8942ae`, make check PASS.
 ## Step 3: permuter
 
 Preparation MJS `261216-095126-cf3a20` (at `a21f5c5af4`): start score 235 (7 lines), single-function and full-unit linked alike.
-Search: see the report of this task for its MJS ID and result.
+Search MJS `261216-101253-df0cd4` (portable, 1,800 s, exit 0): nothing scored better than the start (235); no output.
+The function stays FUNCTIONAL at the s7 form.
