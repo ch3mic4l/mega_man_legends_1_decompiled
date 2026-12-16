@@ -151,22 +151,22 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
 void St0d_init_boat_shop_actor_scripts(StgRec *arg0, s32 arg1, StgInitA *arg2);
-extern u32 D_8010D570[];
-extern u32 D_8010D5A8[];
+extern u32 St0d_first_script_cursor_scripts[];
+extern u32 St0d_second_script_cursor_scripts[];
 void Stg_step_model_row_script_pair_3F(StgRec *, StgInitA *);
 extern u32 St0d_boat_shop_actor_kind_handlers[];
 typedef void StgFn3(StgRec *, s32 *, StgInitA *);
 void St0d_run_boat_shop_script_actor(ObjHdr *h);
 extern u32 St0d_boat_shop_actor_state_handlers[];
 void St0d_dispatch_boat_shop_actor_state(StgRec *arg0, s32 *arg1, StgInitA *arg2);
-extern u32 D_8010D714[];
+extern u32 St0d_first_script_cursor_scripts_b[];
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8010D748[];
+extern u32 St0d_second_script_cursor_scripts_b[];
 void Stg_start_second_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_step_scene_animation(StgRec *, s32, StgInitA *);
 void St0d_step_model_row_script_7E(StgRec *, StgInitA *);
 void St0d_run_scene_animation_actor(ObjHdr *h);
-extern u32 D_8010D7B8[];
+extern u32 St0d_first_script_cursor_scripts_c[];
 void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
 void Model_rows_copy_with_delta(u32 arg0, u32 arg1, s32 arg2);
 s32 Math_pack_divmod_scaled(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
@@ -1883,11 +1883,11 @@ void St0d_run_camera_scene_actor(ObjHdr *h) {
     func_80032488(rec);
 }
 
-extern u8 D_8010E41C[];
-extern u32 D_8010E428[];
-extern u32 D_8010E43C[];
+extern u8 St0d_camera_scene_actor_reach_box[];
+extern u32 St0d_camera_scene_messages[];
+extern u32 St0d_camera_scene_release_flags[];
 extern u32 D_8010E468[];
-extern u32 D_8010E47C[];
+extern u32 St0d_camera_scene_condition_flags[];
 
 /* Registers the actor, places it on the floor and loads the five
  * camera scene arguments for its variant. Advances to the stage that
@@ -1907,16 +1907,16 @@ void St0d_init_camera_scene_actor(StgRec *rec, void *sub) {
     rec->f78 = 0;
     ((StgMove *)rec)->pos.y = func_80048E6C((u8 *)rec);
     rec->f20 = (u32)(s32)((StgMove *)rec)->pos.y << 16;
-    rec->f10 = PS1_A(D_8010E41C);
+    rec->f10 = PS1_A(St0d_camera_scene_actor_reach_box);
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
     rec->anim_id = 0;
     rec->prev_anim_id = 0xFF;
     /* matching form: `rec->f0D` read 4 times (cached in a local: 24 differing lines, 328 -> 292 B) */
-    words[0] = D_8010E428[rec->f0D];
-    words[1] = D_8010E43C[rec->f0D];
-    words[2] = D_8010E47C[rec->f0D];
+    words[0] = St0d_camera_scene_messages[rec->f0D];
+    words[1] = St0d_camera_scene_release_flags[rec->f0D];
+    words[2] = St0d_camera_scene_condition_flags[rec->f0D];
     words[3] = 1;
     words[4] = D_8010E468[rec->f0D];
     rec->f09 = 0;
@@ -3688,11 +3688,11 @@ typedef struct SpiralRec {
     u8 pad0E[0xE];
     u16 x, y, z;
 } SpiralRec;
-extern s32 D_801124B0[];
+extern s32 St0d_spiral_emitter_packet_word_6_bases[];
 /* The Stg_draw_slot_pair_spiral family (same asm, tools/families.py --extent; m7-extfam1 r1): also st0b. */
 /* Spawns two effect packets (Effect_take_sprite_primitive) on a circle around the record's position: the radius and the angle grow
  * with step, the second point lies at another angle on the same circle, and the first rises in an arc while step < 0x11.
- * Word 6 of each packet is the D_801124B0 entry for f0D less step * 2. */
+ * Word 6 of each packet is the St0d_spiral_emitter_packet_word_6_bases entry for f0D less step * 2. */
 /* FAKEMATCH(ps1-split, parked-const, narrow-latch, edited body): the point is copied into each packet as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19); the colour bytes r, g, b and the texture corner u, v are constants parked in locals (declared `const` or written in place, cc1 folds them: 67 differing lines, 560 B against 620; 2026-11-18 ruling); `radius2` is a register-only s16 copy of `radius` for the second point, never loaded or stored at halfword width, and its source is 15 times the signed byte step, -1920..1905 (narrow-latch, P-Q1 2026-11-29). Functest st0d_Stg_draw_slot_pair_spiral (steps -128 and 127, both signs). */
 void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     SpiralRec *rec = record;
@@ -3735,7 +3735,7 @@ void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
     packet[2] = PS1_GET_HALF_PAIR_WORD(pos.vx, pos.vy);
     packet[4] = PS1_GET_HALF_PAIR_WORD(pos.vz, pos.pad);
-    packet[6] = D_801124B0[rec->f0D] - step * 2;
+    packet[6] = St0d_spiral_emitter_packet_word_6_bases[rec->f0D] - step * 2;
     packet[8] = 0;
     second = first - 0x800;
     second = (second - step * 32) & 0xFFF;
@@ -3749,7 +3749,7 @@ void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
     packet[2] = PS1_GET_HALF_PAIR_WORD(pos.vx, pos.vy);
     packet[4] = PS1_GET_HALF_PAIR_WORD(pos.vz, pos.pad);
-    packet[6] = D_801124B0[rec->f0D] - step * 2;
+    packet[6] = St0d_spiral_emitter_packet_word_6_bases[rec->f0D] - step * 2;
     packet[8] = 0;
 }
 
