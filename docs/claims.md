@@ -734,6 +734,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-p3sweep3 r1: docs/hard/hard-m7-hasm1.md, src/pc/functest/Moji_cmd_B8_answer_list_build.c; BASE 91f5e8c813; local test: lane tip (orchestrator) | released |
 | lane8 | m7-gnamefam1 r1: Seven family data names and their references only in src/ovl/st10/text.c src/ovl/st10/text_8010C1E8.c src/ovl/st11/text.c src/ovl/st12/text_801018E8.c src/ovl/st12/text_801046B8.c src/ovl/st12/text_80105994.c src/ovl/st12/text_801070D0.c config/symbols.us.ovl.st10.txt config/symbols.us.ovl.st11.txt config/symbols.us.ovl.st12.txt docs/naming/st10.md docs/naming/st11.md docs/naming/st12.md docs/naming-log/st10.md docs/naming-log/st11.md docs/naming-log/st12.md | released |
 | decomp | m7-revlintbatch1 r1: m7-revlintbatch1 r1 (reviewer range-lint batch collected at review dispatch): tools/mjs/revlint_job.py (new), tests/test_revlint_job.py (new), config/servbot.yaml (review_rangelint block), config/gate_pytest.tsv, tools/orch/mkbrief.py (review brief names the file), docs/lane-rules.md (Lean reviews), docs/mjs.md, docs/team.md, docs/commands.md, docs/commands/reports.md; Servbot branch m7-revlintbatch1 (scratch worktree); local test: lane tip (orchestrator) | released |
+| lane8 | m7-st0eburstshape1 r1: BASE 52f420974c: src/ovl/st0e/text_80109094.c (Stg_fx_spawn_radial_burst only), docs/naming/st0e.md and docs/naming-log/st0e.md (own sections), docs/hard/hard-m7-st0eburstshape1.md, docs/claims.md (own row) | released |
 
 ## Coordination point: `game_80037534.c`
 
