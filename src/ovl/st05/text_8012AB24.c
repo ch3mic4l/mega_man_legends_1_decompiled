@@ -50,15 +50,15 @@ s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
-extern u32 D_80137DA0;
+extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void St05_idle_title_message_cue_1(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
-extern s8 D_8012E45C;
-extern s8 D_8012E45D;
+extern s8 St05_title_glyph_pair_first;
+extern s8 St05_title_glyph_pair_second;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void St05_idle_shared_title_cue(TitleCtl *arg0);
@@ -70,8 +70,8 @@ extern u8 D_800A395A;
 extern u8 D_800A395B;
 extern s32 St05_title_camera_commands[0x1D];
 extern s32 St05_title_scene_cues[4];
-extern s8 D_80137DF8;
-extern s8 D_80137DBC;
+extern s8 St05_loader_eye_offset_mode;
+extern s8 St05_loader_bg_enabled;
 extern u32 D_800BC7F0;
 void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
@@ -88,12 +88,12 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void St05_set_stage_5_entry_request(s32);
 void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
-extern s8 D_80137DC4;
-extern s8 D_80137DC5;
-extern s8 D_80137DC6;
-extern s8 D_80137DD4;
-extern s8 D_80137DD5;
-extern s8 D_80137DD6;
+extern s8 St05_loader_tile_0_channel_0;
+extern s8 St05_loader_tile_0_channel_1;
+extern s8 St05_loader_tile_0_channel_2;
+extern s8 St05_loader_tile_1_channel_0;
+extern s8 St05_loader_tile_1_channel_1;
+extern s8 St05_loader_tile_1_channel_2;
 void Title_cue_three_actors_state_2(TitleCtl *h);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
@@ -115,7 +115,7 @@ extern s8 D_800B5319;
 void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
 void Title_step_actor_mode_5_and_fade(TitleCtl *handler);
 extern s8 D_800B5224[];
-extern s16 D_80137DA8;
+extern s16 St05_loader_player_y_step;
 void Title_step_scene_player_arc(TitleCtl *h);
 void Title_finish_scene_player_arc(TitleCtl *h);
 void Title_cue_bump_actor_then_release_at_122(TitleCtl *h);
@@ -132,7 +132,7 @@ extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
 void St05_draw_title_loader_background_tile(void);
-extern u32 D_8012EF08[];
+extern u32 St05_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 void St05_idle_intro_cue_0(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
@@ -150,19 +150,19 @@ void St05_idle_intro_cue_5(TitleCtl *arg0);
 void St05_idle_intro_cue_6(TitleCtl *arg0);
 typedef struct {
     u16 cur;        /* 0x00 */
-    u16 prev;       /* 0x02, also the global D_80137E02 */
-    s16 idx;        /* 0x04, also the global D_80137E04 */
+    u16 prev;       /* 0x02, also the global St05_cue_cursor_a_previous */
+    s16 idx;        /* 0x04, also the global St05_cue_cursor_a_index */
     u16 f06;        /* 0x06 */
     u16 f08;        /* 0x08 */
     s16 idx2;       /* 0x0A */
-    u32 tab;        /* 0x0C PS1 address of a s16 table, also the global D_80137E0C */
+    u32 tab;        /* 0x0C PS1 address of a s16 table, also the global St05_cue_cursor_a_table */
     u32 tab2;       /* 0x10 PS1 address of a u16 table */
 } StgCursor;
 PS1_LAYOUT(StgCursor, 0x14);
-extern StgCursor D_80137E00;
-extern u16 D_80137E02;
-extern s16 D_80137E04;
-extern u32 D_80137E0C;
+extern StgCursor St05_cue_cursors;
+extern u16 St05_cue_cursor_a_previous;
+extern s16 St05_cue_cursor_a_index;
+extern u32 St05_cue_cursor_a_table;
 typedef struct {
     u8 flags;
     u8 pad1[3];
@@ -171,10 +171,10 @@ typedef struct {
 } ObjSlot;
 PS1_LAYOUT(ObjSlot, 12);
 typedef void SlotFn(ObjSlot *);
-extern ObjSlot D_80137E18[8];
+extern ObjSlot St05_scene_slots[8];
 extern u32 St05_scene_0C_0E_state_handlers[];
 void Sce_flag_clear(u32 n);
-/* The title screen's per-frame step: the handler of the controller's state St05_scene_0C_0E_state_handlers[c->state], then the code of every live slot of D_80137E18 (called with the
+/* The title screen's per-frame step: the handler of the controller's state St05_scene_0C_0E_state_handlers[c->state], then the code of every live slot of St05_scene_slots (called with the
  * slot), then Sce_flag_clear on the four flags 0x619..0x61C. */
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
@@ -197,8 +197,8 @@ void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
 void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
 s32 Pool_class_of_id(u32 arg0);
-extern u32 D_8012F454;
-extern u32 D_80138038[];
+extern u32 St05_pending_slot_mask;
+extern u32 St05_spawned_slot_actors[];
 extern u32 St05_scene_slot_handlers[];
 void func_80106514(void);
 void func_8010651C(void);
@@ -300,7 +300,7 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St05_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_801311D4[][16];
+extern u8 St05_near_mode1_delay_rows[][16];
 extern u8 D_80131194[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_801311F4[];
@@ -443,7 +443,7 @@ void St05_step_paprika_scene_flag(StgRec *arg0);
 extern u8 D_800B526D;
 extern u8 D_800C4C48[];
 extern u8 Scene_mode;
-extern s32 D_80131894[];
+extern s32 St05_paprika_pose_ticks[];
 void St05_finish_paprika_scene(StgRec *arg0);
 extern u32 St05_paprika_scene_mode_handlers[];
 void St05_run_paprika_scene(StgRec *arg0);
@@ -731,8 +731,8 @@ void St05_dispatch_hit_kind_7_model(ObjHdr *arg0);
 void St05_step_queue_hit_kind_7(StgRec *arg0);
 extern u32 St05_scaled_model_handlers[];
 void St05_dispatch_scaled_model_on_signal(ObjHdr *arg0);
-extern u8 D_80137FA0[];
-extern u16 D_80137FB0;
+extern u8 St05_model_scale_vector[];
+extern u16 St05_model_rotation_x;
 void func_80127AD0(StgRec *arg0);
 void St05_defer_classE0_free_7C28(StgRec *arg0);
 /* The effect record Stg_step_and_queue_near_entry starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word

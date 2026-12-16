@@ -1186,7 +1186,7 @@ s32 MainGate_pos_in_circle_900_at_z_400(s16 *pos) {
     return (dx * dx + dy * dy) <= 0xC5C0F;
 }
 
-/* A point of the joint table D_80132F90: an offset vector in the joint's frame, a size byte and the joint index (PS1-layout: offsets in the comments). */
+/* A point of the joint table St1a_kind_16_joint_points: an offset vector in the joint's frame, a size byte and the joint index (PS1-layout: offsets in the comments). */
 typedef struct {
     s16 x;           /* 0x0 */
     s16 y;           /* 0x2 */
@@ -1196,13 +1196,13 @@ typedef struct {
 } StgJointPt;
 PS1_LAYOUT(StgJointPt, 8);
 
-extern StgJointPt D_80132F90[18];
-extern u32 D_80133020[][4];
-extern u32 D_80133040[][4];
+extern StgJointPt St1a_kind_16_joint_points[18];
+extern u32 St1a_joint_point_colours_a[][4];
+extern u32 St1a_joint_point_colours_b[][4];
 
-/* Fires func_800341BC for the 18 points of D_80132F90: each point's offset is rotated by its joint's matrix (record 0x240 + joint * 32), moved
- * to the joint's position (0x180 + joint * 8) and passed with the point's size and the slot 0x448 + i * 8; the colour word comes from D_80133020
- * (points 0..7) or D_80133040 (points 8..17, last argument 0x80), row = the word at 0x520, column color_index. */
+/* Fires func_800341BC for the 18 points of St1a_kind_16_joint_points: each point's offset is rotated by its joint's matrix (record 0x240 + joint * 32), moved
+ * to the joint's position (0x180 + joint * 8) and passed with the point's size and the slot 0x448 + i * 8; the colour word comes from St1a_joint_point_colours_a
+ * (points 0..7) or St1a_joint_point_colours_b (points 8..17, last argument 0x80), row = the word at 0x520, column color_index. */
 void MainGate_queue_kind_16_joint_near_objects(StgRec *record, s32 color_index) {
     SVECTOR v;
     s32 i;
@@ -1210,20 +1210,20 @@ void MainGate_queue_kind_16_joint_near_objects(StgRec *record, s32 color_index) 
 
     PS1_RESIDUE(v.pad); /* the pad halfword is stack residue on the PS1; func_800341BC copies all 8 bytes */
     for (i = 0; i < 8; i++) {
-        ApplyMatrixSV(&((StgJointRec *)record)->mat[D_80132F90[i].joint], (SVECTOR *)&D_80132F90[i], &v); /* PS1-layout: the point's x, y, z as an SVECTOR (its pad is the size and joint bytes) */
-        v.vx += ((StgJointRec *)record)->pos[D_80132F90[i].joint].vx; /* PS1-layout */
-        v.vy += ((StgJointRec *)record)->pos[D_80132F90[i].joint].vy; /* PS1-layout */
-        v.vz += ((StgJointRec *)record)->pos[D_80132F90[i].joint].vz; /* PS1-layout */
+        ApplyMatrixSV(&((StgJointRec *)record)->mat[St1a_kind_16_joint_points[i].joint], (SVECTOR *)&St1a_kind_16_joint_points[i], &v); /* PS1-layout: the point's x, y, z as an SVECTOR (its pad is the size and joint bytes) */
+        v.vx += ((StgJointRec *)record)->pos[St1a_kind_16_joint_points[i].joint].vx; /* PS1-layout */
+        v.vy += ((StgJointRec *)record)->pos[St1a_kind_16_joint_points[i].joint].vy; /* PS1-layout */
+        v.vz += ((StgJointRec *)record)->pos[St1a_kind_16_joint_points[i].joint].vz; /* PS1-layout */
         /* PS1-layout: s + 8 + i * 8 is the slot at record 0x448 + i * 8, s + 0xE0 the word at record 0x520 */
-        func_800341BC((u8 *)&v, D_80132F90[i].size, 0, 0x8000, record->f01, s + 8 + i * 8, D_80133020[*(s32 *)(s + 0xE0)][color_index], 0, 0);
+        func_800341BC((u8 *)&v, St1a_kind_16_joint_points[i].size, 0, 0x8000, record->f01, s + 8 + i * 8, St1a_joint_point_colours_a[*(s32 *)(s + 0xE0)][color_index], 0, 0);
     }
     for (i = 8; i < 18; i++) {
-        ApplyMatrixSV(&((StgJointRec *)record)->mat[D_80132F90[i].joint], (SVECTOR *)&D_80132F90[i], &v); /* PS1-layout: the point's x, y, z as an SVECTOR (its pad is the size and joint bytes) */
-        v.vx += ((StgJointRec *)record)->pos[D_80132F90[i].joint].vx; /* PS1-layout */
-        v.vy += ((StgJointRec *)record)->pos[D_80132F90[i].joint].vy; /* PS1-layout */
-        v.vz += ((StgJointRec *)record)->pos[D_80132F90[i].joint].vz; /* PS1-layout */
+        ApplyMatrixSV(&((StgJointRec *)record)->mat[St1a_kind_16_joint_points[i].joint], (SVECTOR *)&St1a_kind_16_joint_points[i], &v); /* PS1-layout: the point's x, y, z as an SVECTOR (its pad is the size and joint bytes) */
+        v.vx += ((StgJointRec *)record)->pos[St1a_kind_16_joint_points[i].joint].vx; /* PS1-layout */
+        v.vy += ((StgJointRec *)record)->pos[St1a_kind_16_joint_points[i].joint].vy; /* PS1-layout */
+        v.vz += ((StgJointRec *)record)->pos[St1a_kind_16_joint_points[i].joint].vz; /* PS1-layout */
         /* PS1-layout: s + 8 + i * 8 is the slot at record 0x448 + i * 8, s + 0xE0 the word at record 0x520 */
-        func_800341BC((u8 *)&v, D_80132F90[i].size, 0, 0x8000, record->f01, s + 8 + i * 8, D_80133040[*(s32 *)(s + 0xE0)][color_index], 0, 0x80);
+        func_800341BC((u8 *)&v, St1a_kind_16_joint_points[i].size, 0, 0x8000, record->f01, s + 8 + i * 8, St1a_joint_point_colours_b[*(s32 *)(s + 0xE0)][color_index], 0, 0x80);
     }
 }
 
@@ -1530,7 +1530,7 @@ typedef struct {
 PS1_LAYOUT(St1aSpriteFxRec, 0x9C);
 
 /* Sets up the effect record that st05's func_801204C4 steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
- * texture bytes: 0x40 / 0x80, or the first pair of D_80133060 (flag 8 clear) / D_8013306C with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
+ * texture bytes: 0x40 / 0x80, or the first pair of St1a_sprite_drop_u (flag 8 clear) / St1a_sprite_drop_alt_u with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) St1a_sprite_drop_states. */
@@ -1552,11 +1552,11 @@ void Stg_sprite_drop_init(StgRec *record) {
         record->f88 = 0x3D08000E;
     } else {
         if (!(flags & 8)) {
-            ((StgEffectMotionRec *)record)->shape_u = D_80133060[0];
-            ((StgEffectMotionRec *)record)->shape_v = D_80133061[0];
+            ((StgEffectMotionRec *)record)->shape_u = St1a_sprite_drop_u[0];
+            ((StgEffectMotionRec *)record)->shape_v = St1a_sprite_drop_v[0];
         } else {
-            ((StgEffectMotionRec *)record)->shape_u = D_8013306C[0];
-            ((StgEffectMotionRec *)record)->shape_v = D_8013306D[0];
+            ((StgEffectMotionRec *)record)->shape_u = St1a_sprite_drop_alt_u[0];
+            ((StgEffectMotionRec *)record)->shape_v = St1a_sprite_drop_alt_v[0];
         }
         record->f8C = 0x2C808080;
         record->f88 = 0x3D48000E;
@@ -1594,7 +1594,7 @@ void Stg_sprite_drop_init(StgRec *record) {
 
 /* Per frame: decrements f0B. With mask 0x01 of f0F clear it advances the halfword at record
  * offset 0x9A by 8 (masked 0x3F); otherwise it sets the bytes at 0x96 and 0x97 from the
- * D_80133060 table (D_8013306C when mask 0x08 of f0F is set) at index ((0xF0 - f0B) % 6) * 2,
+ * St1a_sprite_drop_u table (St1a_sprite_drop_alt_u when mask 0x08 of f0F is set) at index ((0xF0 - f0B) % 6) * 2,
  * sets f8C and calls Shadow_queue_at_ground(&pos, 0x30, 0x200, 0). While f0B is nonzero and pos.y is
  * negative it adds f4C, f4E, f50 to f44, f46, f48, adds those shifted left by 8 to f1C, f20,
  * f24, calls func_80030150 and copies pos to the halfwords at 0x90 to 0x94; otherwise it clears
@@ -1619,11 +1619,11 @@ void Stg_sprite_drop_step(StgRec *record) {
     } else {
         idx = (0xF0 - cnt) % 6;
         if (!(flags & 8)) {
-            ((StgEffectMotionRec *)record)->shape_u = D_80133060[idx * 2];
-            ((StgEffectMotionRec *)record)->shape_v = D_80133061[idx * 2];
+            ((StgEffectMotionRec *)record)->shape_u = St1a_sprite_drop_u[idx * 2];
+            ((StgEffectMotionRec *)record)->shape_v = St1a_sprite_drop_v[idx * 2];
         } else {
-            ((StgEffectMotionRec *)record)->shape_u = D_8013306C[idx * 2];
-            ((StgEffectMotionRec *)record)->shape_v = D_8013306D[idx * 2];
+            ((StgEffectMotionRec *)record)->shape_u = St1a_sprite_drop_alt_u[idx * 2];
+            ((StgEffectMotionRec *)record)->shape_v = St1a_sprite_drop_alt_v[idx * 2];
         }
         record->f8C = 0x2C808080;
         Shadow_queue_at_ground(&record->pos, 0x30, 0x200, 0);
@@ -2959,22 +2959,22 @@ void St1a_init_carrier_attachment(StgRec *rec) {
     }
 }
 
-extern u16 D_80133128;
+extern u16 St1a_carried_shot_initial_speed;
 /* The dlabel is 4 bytes (two halfwords); element 0 is read. Declared as one s16, cc1 moves its read above the f48 store
  * (6 differing lines). */
-extern s16 D_8013312C[2];
+extern s16 St1a_shot_speed_step[2];
 
 /* The step of an object that rides on the record at fD4: saves the motion block (fix2 = fix, pos2 = pos), counts `state` (fB2 grows by 0x10
  * while it is below 0x1E) and f0B up, takes its position from the carrier's point at +0x1F8 (also to fAC..fB0 and, as 16.16, to fix).
  * When f0C is set it lets go: sound 0x1F5, f08 = 5, and a launch along the unit vector towards the player's point at +0x3A8 (kept at
- * 0x44 and copied to 0xCC): velocity f44..f48 = unit * D_80133128 >> 4, f4C..f50 = unit * D_8013312C >> 4. Then MainGate_set_matrix_from_velocity. */
+ * 0x44 and copied to 0xCC): velocity f44..f48 = unit * St1a_carried_shot_initial_speed >> 4, f4C..f50 = unit * St1a_shot_speed_step >> 4. Then MainGate_set_matrix_from_velocity. */
 void St1a_step_carried_shot(StgRec *record) {
     StgMove *m = (StgMove *)record;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos *target;
     VECTOR dir;
     SVECTOR unit;
-    s32 speed; /* one variable for both speeds: a second variable for D_8013312C changes 36 lines */
+    s32 speed; /* one variable for both speeds: a second variable for St1a_shot_speed_step changes 36 lines */
 
     m->fix2 = m->fix;
     m->pos2 = m->pos;
@@ -3001,12 +3001,12 @@ void St1a_step_carried_shot(StgRec *record) {
         VectorNormalS(&dir, (SVECTOR *)((u8 *)record + 0x44)); /* PS1-layout */
         ((St1aCarriedShot *)record)->saved_direction = ((St1aCarriedShot *)record)->direction;
         unit = *(SVECTOR *)((u8 *)record + 0xCC); /* PS1-layout */
-        record->f6E = D_80133128;
-        speed = (s16)D_80133128; /* kept as written: cast `(s16)` removed changes 19 lines (608 -> 604 B) */
+        record->f6E = St1a_carried_shot_initial_speed;
+        speed = (s16)St1a_carried_shot_initial_speed; /* kept as written: cast `(s16)` removed changes 19 lines (608 -> 604 B) */
         record->vel_x = (unit.vx * speed) >> 4; /* kept as written: reread `unit.vx` x2 cached in a local changes 3 lines (608 -> 604 B) */
         record->vel_y = (unit.vy * speed) >> 4; /* kept as written: reread `unit.vy` x2 cached in a local: 18 differing lines */
         record->vel_z = (unit.vz * speed) >> 4; /* kept as written: reread `unit.vz` x2 cached in a local: 23 differing lines */
-        speed = D_8013312C[0];
+        speed = St1a_shot_speed_step[0];
         record->accel_x = (unit.vx * speed) >> 4;
         record->accel_y = (unit.vy * speed) >> 4;
         record->f50 = (unit.vz * speed) >> 4;
@@ -3031,7 +3031,7 @@ void Stg_advance_record_state_b(StgRec *h) {
 void Stg_advance_record_state_c(StgRec *h) {
     h->f08++;
 }
-extern s16 D_80133130;
+extern s16 St1a_homing_speed_limit;
 void MainGate_queue_homing_trail_near_object(StgRec *arg0);
 
 /* The homing shot's view of its stage record (form 2): the motion block (the 16.16 position at 0x1C, saved each tick with the
@@ -3132,9 +3132,9 @@ void Stg_homing_trail_step(StgRec *shot) {
         shot->vel_x = (turned.vx * speed) >> 4;
         shot->vel_y = (turned.vy * speed) >> 4;
         shot->vel_z = (turned.vz * speed) >> 4;
-        speed = shot->f6E + D_8013312C[0];
-        if (speed >= D_80133130) {
-            shot->f6E = D_80133130;
+        speed = shot->f6E + St1a_shot_speed_step[0];
+        if (speed >= St1a_homing_speed_limit) {
+            shot->f6E = St1a_homing_speed_limit;
         } else {
             shot->f6E = speed;
         }

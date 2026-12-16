@@ -56,15 +56,15 @@ s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
-extern u32 D_80137DA0;
+extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void St05_idle_title_message_cue_1(TitleCtl *arg0);
 void Title_open_message_0E_and_cue_paprika(TitleCtl *h);
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
-extern s8 D_8012E45C;
-extern s8 D_8012E45D;
+extern s8 St05_title_glyph_pair_first;
+extern s8 St05_title_glyph_pair_second;
 void Title_open_message_08_and_apply_model_cues(TitleCtl *h);
 void Stg_run_row_handler(StgHdlRec *arg0);
 void St05_idle_shared_title_cue(TitleCtl *arg0);
@@ -76,8 +76,8 @@ extern u8 D_800A395A;
 extern u8 D_800A395B;
 extern s32 St05_title_camera_commands[0x1D];
 extern s32 St05_title_scene_cues[4];
-extern s8 D_80137DF8;
-extern s8 D_80137DBC;
+extern s8 St05_loader_eye_offset_mode;
+extern s8 St05_loader_bg_enabled;
 extern u32 D_800BC7F0;
 void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
@@ -94,12 +94,12 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgHalfA) == 0xC, stghalfa_size);
 void St05_set_stage_5_entry_request(s32);
 void Title_cue_request_entry_3_actor_mode_0(TitleCtl *h);
-extern s8 D_80137DC4;
-extern s8 D_80137DC5;
-extern s8 D_80137DC6;
-extern s8 D_80137DD4;
-extern s8 D_80137DD5;
-extern s8 D_80137DD6;
+extern s8 St05_loader_tile_0_channel_0;
+extern s8 St05_loader_tile_0_channel_1;
+extern s8 St05_loader_tile_0_channel_2;
+extern s8 St05_loader_tile_1_channel_0;
+extern s8 St05_loader_tile_1_channel_1;
+extern s8 St05_loader_tile_1_channel_2;
 void Title_cue_three_actors_state_2(TitleCtl *h);
 void Title_cue_request_entry_3_actors_f08_2(TitleCtl *h);
 void Title_cue_actor_mode_0_state_2(TitleCtl *h);
@@ -121,7 +121,7 @@ extern s8 D_800B5319;
 void St05_step_title_scene_channel_ramp(TitleCtl *arg0);
 void Title_step_actor_mode_5_and_fade(TitleCtl *handler);
 extern s8 D_800B5224[];
-extern s16 D_80137DA8;
+extern s16 St05_loader_player_y_step;
 void Title_step_scene_player_arc(TitleCtl *h);
 void Title_finish_scene_player_arc(TitleCtl *h);
 void Title_cue_bump_actor_then_release_at_122(TitleCtl *h);
@@ -138,7 +138,7 @@ extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
 void St05_draw_title_loader_background_tile(void);
-extern u32 D_8012EF08[];
+extern u32 St05_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 void St05_idle_intro_cue_0(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
@@ -156,19 +156,19 @@ void St05_idle_intro_cue_5(TitleCtl *arg0);
 void St05_idle_intro_cue_6(TitleCtl *arg0);
 typedef struct {
     u16 cur;        /* 0x00 */
-    u16 prev;       /* 0x02, also the global D_80137E02 */
-    s16 idx;        /* 0x04, also the global D_80137E04 */
+    u16 prev;       /* 0x02, also the global St05_cue_cursor_a_previous */
+    s16 idx;        /* 0x04, also the global St05_cue_cursor_a_index */
     u16 f06;        /* 0x06 */
     u16 f08;        /* 0x08 */
     s16 idx2;       /* 0x0A */
-    u32 tab;        /* 0x0C PS1 address of a s16 table, also the global D_80137E0C */
+    u32 tab;        /* 0x0C PS1 address of a s16 table, also the global St05_cue_cursor_a_table */
     u32 tab2;       /* 0x10 PS1 address of a u16 table */
 } StgCursor;
 PS1_LAYOUT(StgCursor, 0x14);
-extern StgCursor D_80137E00;
-extern u16 D_80137E02;
-extern s16 D_80137E04;
-extern u32 D_80137E0C;
+extern StgCursor St05_cue_cursors;
+extern u16 St05_cue_cursor_a_previous;
+extern s16 St05_cue_cursor_a_index;
+extern u32 St05_cue_cursor_a_table;
 typedef struct {
     u8 flags;
     u8 pad1[3];
@@ -177,10 +177,10 @@ typedef struct {
 } ObjSlot;
 PS1_LAYOUT(ObjSlot, 12);
 typedef void SlotFn(ObjSlot *);
-extern ObjSlot D_80137E18[8];
+extern ObjSlot St05_scene_slots[8];
 extern u32 St05_scene_0C_0E_state_handlers[];
 void Sce_flag_clear(u32 n);
-/* The title screen's per-frame step: the handler of the controller's state St05_scene_0C_0E_state_handlers[c->state], then the code of every live slot of D_80137E18 (called with the
+/* The title screen's per-frame step: the handler of the controller's state St05_scene_0C_0E_state_handlers[c->state], then the code of every live slot of St05_scene_slots (called with the
  * slot), then Sce_flag_clear on the four flags 0x619..0x61C. */
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
@@ -203,8 +203,8 @@ void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
 void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
 s32 Pool_class_of_id(u32 arg0);
-extern u32 D_8012F454;
-extern u32 D_80138038[];
+extern u32 St05_pending_slot_mask;
+extern u32 St05_spawned_slot_actors[];
 extern u32 St05_scene_slot_handlers[];
 void func_80106514(void);
 void func_8010651C(void);
@@ -307,7 +307,7 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St05_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_801311D4[][16];
+extern u8 St05_near_mode1_delay_rows[][16];
 extern u8 D_80131194[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_801311F4[];
@@ -450,7 +450,7 @@ void St05_step_paprika_scene_flag(StgRec *arg0);
 extern u8 D_800B526D;
 extern u8 D_800C4C48[];
 extern u8 Scene_mode;
-extern s32 D_80131894[];
+extern s32 St05_paprika_pose_ticks[];
 void St05_finish_paprika_scene(StgRec *arg0);
 extern u32 St05_paprika_scene_mode_handlers[];
 void St05_run_paprika_scene(StgRec *arg0);
@@ -7861,14 +7861,14 @@ void St05_dispatch_scaled_model_on_signal(ObjHdr *hdr) {
     PS1_FN(StgFn, St05_scaled_model_handlers[obj->f08])(obj);
 }
 
-extern u8 D_80137FA0[];
-extern u16 D_80137FB0;
+extern u8 St05_model_scale_vector[];
+extern u16 St05_model_rotation_x;
 extern s32 St05_model_scale_vector_y;
 extern s32 St05_model_scale_vector_z;
 
 /* Mode 0 of St05_scaled_model_handlers: waits for the signal byte f0F, then sets the model up at quarter scale (0x400) and goes on to mode 1.
- * Waits for f0F (signed) to be not 0. Then sets the matrix at +0x18 to identity, sets the mask 6 in f00, stores 0x400 in D_80137FA0, St05_model_scale_vector_y and St05_model_scale_vector_z
- * and scales the matrix by them, calls func_8002F9C4(rec, NULL), clears D_80137FB0, sets the colour word f40 to 0x808080, f0E to 0x10, f0F and f09 to 0, and adds 1 to f08. */
+ * Waits for f0F (signed) to be not 0. Then sets the matrix at +0x18 to identity, sets the mask 6 in f00, stores 0x400 in St05_model_scale_vector, St05_model_scale_vector_y and St05_model_scale_vector_z
+ * and scales the matrix by them, calls func_8002F9C4(rec, NULL), clears St05_model_rotation_x, sets the colour word f40 to 0x808080, f0E to 0x10, f0F and f09 to 0, and adds 1 to f08. */
 void St05_init_scaled_model_on_signal(StgRec *obj) {
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
     if ((s8)obj->f0F != 0) {
@@ -7884,10 +7884,10 @@ void St05_init_scaled_model_on_signal(StgRec *obj) {
         /* matching form: the scale is stored z, y, x (forward order changes four lines) */
         PS1_RAM_REF(s32, St05_model_scale_vector_z) = 0x400;
         PS1_RAM_REF(s32, St05_model_scale_vector_y) = 0x400;
-        *(s32 *)D_80137FA0 = 0x400;
-        ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), (VECTOR *)D_80137FA0); /* PS1-layout */
+        *(s32 *)St05_model_scale_vector = 0x400;
+        ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), (VECTOR *)St05_model_scale_vector); /* PS1-layout */
         func_8002F9C4((u8 *)obj, NULL);
-        D_80137FB0 = 0;
+        St05_model_rotation_x = 0;
         obj->f40 = 0x808080;
         obj->f0E = 0x10;
         obj->f0F = 0;
@@ -7896,9 +7896,9 @@ void St05_init_scaled_model_on_signal(StgRec *obj) {
     }
 }
 
-/* Switch on f09. 0: while f0E (signed) is not 0 counts it down and takes 0x40 off D_80137FB0, then sets f09 to 1. 1: when f0F is not 0 sets f09 to 2, f0E to 8 and
- * f0F to 0. 2: while f0E is not 0 counts it down and adds 0x80 to D_80137FB0, then adds 1 to f08. After the switch it rebuilds the matrix at +0x18 as identity,
- * turns it about X by (s16)D_80137FB0 (RotMatrixX) and scales it by the vector at D_80137FA0. */
+/* Switch on f09. 0: while f0E (signed) is not 0 counts it down and takes 0x40 off St05_model_rotation_x, then sets f09 to 1. 1: when f0F is not 0 sets f09 to 2, f0E to 8 and
+ * f0F to 0. 2: while f0E is not 0 counts it down and adds 0x80 to St05_model_rotation_x, then adds 1 to f08. After the switch it rebuilds the matrix at +0x18 as identity,
+ * turns it about X by (s16)St05_model_rotation_x (RotMatrixX) and scales it by the vector at St05_model_scale_vector. */
 void func_80127AD0(StgRec *obj) {
     MATRIX *matrix;
     /* NEEDED (formlint): local `first_countdown`: s8 -> s32: 17 differing lines, size 344 -> 340 B. */
@@ -7914,7 +7914,7 @@ void func_80127AD0(StgRec *obj) {
         first_countdown = (s8)obj->f0E;
         if (first_countdown != 0) {
             obj->f0E = (u8)(first_countdown - 1);
-            D_80137FB0 -= 0x40;
+            St05_model_rotation_x -= 0x40;
         } else {
             obj->f09 = 1;
         }
@@ -7931,7 +7931,7 @@ void func_80127AD0(StgRec *obj) {
         second_countdown = (s8)obj->f0E;
         if (second_countdown != 0) {
             obj->f0E = (u8)(second_countdown - 1);
-            D_80137FB0 += 0x80;
+            St05_model_rotation_x += 0x80;
         } else {
             obj->f08 = (u8)(obj->f08 + 1);
         }
@@ -7947,8 +7947,8 @@ void func_80127AD0(StgRec *obj) {
     obj->f2C = 0;
     obj->f30 = 0;
     obj->f34 = 0;
-    RotMatrixX((s32)(s16)D_80137FB0, matrix);
-    ScaleMatrix(matrix, (VECTOR *)D_80137FA0);
+    RotMatrixX((s32)(s16)St05_model_rotation_x, matrix);
+    ScaleMatrix(matrix, (VECTOR *)St05_model_scale_vector);
 }
 
 /* Hands the record `rec` back to the 0x50-byte actor pool at Pool_classE0_records: one call of Pool_defer_classE0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

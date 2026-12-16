@@ -28,7 +28,7 @@ u32 *Effect_take_sprite_primitive(void);
  * Case 2: when func_80042238(pl) != 0: pl->kind = 3, pl->f09 = 0, f09++. Case 3: pl->f09++, f09++.
  * Case 4: D_800C0F96[0] = 0, pl->fBD |= 0x20, f09++. Case 5: when (s8)f0E == 0x20:
  * Sound_queue_command(0x105, 0, 0); then f0E -= 1 (stored as s8) and, when it is 0: Sound_queue_command(0x185,
- * 0, 0), Stage_idx_swap_node(Map_cell_tile(D_801336A8), 0x10060400), the same with D_801336A8 + 8 and
+ * 0, 0), Stage_idx_swap_node(Map_cell_tile(St1a_intro_swap_tile_points), 0x10060400), the same with St1a_intro_swap_tile_points + 8 and
  * 0x10060500, f0F = 0, and f09 = 6 when the s16 pl->rot.y < 0x800, 8 when it is 0x800, else 7.
  * Case 6: with ang = (u16)pl->rot.y: when (ang & 0xFFF) >= 0x801: D_800C0F96[0] = 0, pl->fBD |=
  * 0x10, pl->savedPos = pl->pos, pl->savedFix = pl->fix, pl->savedRot = (0, 0x800, 0) for x, y, z,
@@ -36,7 +36,7 @@ u32 *Effect_take_sprite_primitive(void);
  * 0xFFF) < 0x800, and the otherwise arm uses pl->f128. Case 8: Sound_request_mix_fade(0x10), f09++, then
  * falls into case 9: D_800C0F96[0] = pl->f124; when the s16 pl->pos.z >= 0x301: D_800C0F96[0] = 0,
  * f09++. Case 10: D_800C0F96[0] = 0; f0F++; when (s8)f0F == 0xF: f0E = 0x20,
- * Stage_idx_swap_node(Map_cell_tile(D_801336A8), 0x60400), the same with D_801336A8 + 8 and 0x60500,
+ * Stage_idx_swap_node(Map_cell_tile(St1a_intro_swap_tile_points), 0x60400), the same with St1a_intro_swap_tile_points + 8 and 0x60500,
  * f09++. Case 11: when D_80098788 == 0: func_8001DA8C(0x57), f09 = 0xFF. */
 /* Wait for the first Main Gate entry and take control of the player.
  * Open the gate, turn the player and walk them through before closing it.
@@ -87,8 +87,8 @@ void Stg_step_maingate_intro(StgFx *entry_effect) {
         scene->f0E = countdown;
         if (countdown == 0) {
             Sound_queue_command(0x185, 0, 0);
-            Stage_idx_swap_node(Map_cell_tile((s16 *)D_801336A8), 0x10060400);
-            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_801336A8 + 8)), 0x10060500);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)St1a_intro_swap_tile_points), 0x10060400);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(St1a_intro_swap_tile_points + 8)), 0x10060500);
             scene->f0F = 0;
             /* `player->rot.y` is read 4 times: cached in a local it gives 97 differing lines (960 -> 952 B) (formlint) */
             if (player->rot.y < 0x800) {
@@ -152,8 +152,8 @@ void Stg_step_maingate_intro(StgFx *entry_effect) {
         scene->f0F = scene->f0F + 1;
         if ((s8)scene->f0F == 0xF) {
             scene->f0E = 0x20;
-            Stage_idx_swap_node(Map_cell_tile((s16 *)D_801336A8), 0x60400);
-            Stage_idx_swap_node(Map_cell_tile((s16 *)(D_801336A8 + 8)), 0x60500);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)St1a_intro_swap_tile_points), 0x60400);
+            Stage_idx_swap_node(Map_cell_tile((s16 *)(St1a_intro_swap_tile_points + 8)), 0x60500);
             scene->f09 = scene->f09 + 1;
             return;
         }
@@ -676,7 +676,7 @@ typedef struct {
 } StgFxSparkInit;
 PS1_LAYOUT(StgFxSparkInit, 0x48);
 /* Effect handler: resets a freshly made spark record (state 1, shade 0x80, random f41 0..3 picking the f22/f23
- * pair from the D_80138CDC table, f24 = 0x20), copies f1C/f1E/f20 to f38/f3A/f3C, and starts the 0x20-frame
+ * pair from the St1a_spark_frame_first table, f24 = 0x20), copies f1C/f1E/f20 to f38/f3A/f3C, and starts the 0x20-frame
  * motion via func_800341BC. Same asm as st13's Stg_fx_spark_init (tools/families.py). */
 void Stg_fx_spark_init(StgRec *h) {
     StgFxSparkInit *fx = (StgFxSparkInit *)h;
@@ -701,8 +701,8 @@ void Stg_fx_spark_init(StgRec *h) {
     fx->f14 = 0x3D08002E;
     fx->f18 = 0x2E000000 | ((u32)shade << 16) | ((u32)shade << 8) | shade;
     /* f41 is read again for f23 (not cached in a local): caching it changes 8 lines and shrinks the function from 308 to 300 bytes */
-    fx->f22 = D_80138CDC[fx->f41 * 2];
-    fx->f23 = D_80138CDD[fx->f41 * 2];
+    fx->f22 = St1a_spark_frame_first[fx->f41 * 2];
+    fx->f23 = St1a_spark_frame_second[fx->f41 * 2];
     fx->f24 = 0x20;
     func_800341BC((u8 *)fx + 0x1C /* PS1-layout */, 0x20, 0, 0xA000, fx->f01, (u8 *)fx + 0x30 /* PS1-layout */, 0x68000010, 0, 0x80);
 }
@@ -769,8 +769,8 @@ void Stg_spark_wander_step(StgRec *h) {
         if (tail->f19 >= 7) {
             tail->f19 = 0;
         }
-        effect_record->f22 = D_80138CDC[tail->f19 * 2];
-        effect_record->f23 = D_80138CDD[tail->f19 * 2];
+        effect_record->f22 = St1a_spark_frame_first[tail->f19 * 2];
+        effect_record->f23 = St1a_spark_frame_second[tail->f19 * 2];
         effect_record->f24 = effect_record->f24 + 2;
         tail->f1A = tail->f1A + 1;
         heading = (tail->f0 + ((s32)((u32)rsin((u32)(tail->f1A & 0x3F) << 6) << 8) >> 12)) & 0xFFF;
@@ -943,8 +943,8 @@ void MainGate_init_offset_sprite(StgRec *record) {
     sprite->f1C = owner->f38.x + D_80138D24[*(s8 *)&sprite->f0D * 3];
     sprite->f1E = owner->f38.y + D_80138D26[*(s8 *)&sprite->f0D * 3];
     sprite->f20 = owner->f38.z + D_80138D28[*(s8 *)&sprite->f0D * 3];
-    sprite->f22 = D_80138D5C[sprite->f0F * 2];
-    sprite->f23 = D_80138D5D[sprite->f0F * 2]; /* stored before the constants: store order kept for the match */
+    sprite->f22 = St1a_offset_sprite_frame_first[sprite->f0F * 2];
+    sprite->f23 = St1a_offset_sprite_frame_second[sprite->f0F * 2]; /* stored before the constants: store order kept for the match */
     sprite->f18 = 0x2E808080; /* matching form: f18 is stored before f14 (swapping them changes six lines) */
     sprite->f14 = 0x3D080029;
     sprite->f24 = 0x10;
@@ -954,8 +954,8 @@ void MainGate_init_offset_sprite(StgRec *record) {
  * then advances to the release state. */
 void MainGate_step_offset_sprite_frames(StgRec *record) {
     StgFx *sprite = (StgFx *)record;
-    sprite->f22 = D_80138D5C[sprite->f0F * 2];
-    sprite->f23 = D_80138D5D[sprite->f0F * 2];
+    sprite->f22 = St1a_offset_sprite_frame_first[sprite->f0F * 2];
+    sprite->f23 = St1a_offset_sprite_frame_second[sprite->f0F * 2];
     sprite->f0F++;
     if (sprite->f0F >= 8) {
         sprite->f08 = 2;
@@ -1099,8 +1099,8 @@ void MainGate_init_owner_sprite(StgRec *record) {
     sprite->f1C = owner->pos.x + D_80138D48[*(s8 *)&sprite->f0D * 3];
     sprite->f1E = owner->pos.y + D_80138D4A[*(s8 *)&sprite->f0D * 3];
     sprite->f20 = owner->pos.z + D_80138D4C[*(s8 *)&sprite->f0D * 3];
-    sprite->f22 = D_80138D5C[sprite->f0F * 2];
-    sprite->f23 = D_80138D5D[sprite->f0F * 2];
+    sprite->f22 = St1a_offset_sprite_frame_first[sprite->f0F * 2];
+    sprite->f23 = St1a_offset_sprite_frame_second[sprite->f0F * 2];
     sprite->f18 = 0x2E808080; /* matching form: f18 is stored before f14 (swapping them changes six lines) */
     sprite->f14 = 0x3DC00029;
     sprite->f24 = D_80138D54[*(s8 *)&sprite->f0D * 2];
@@ -1109,8 +1109,8 @@ void MainGate_init_owner_sprite(StgRec *record) {
 /* Cycles the owner sprite's eight texture frames.
  * When the scene cue changes, advances to the release state. */
 void MainGate_loop_owner_sprite_frames(StgRec *record) {
-    ((StgFx *)record)->f22 = D_80138D5C[((StgFx *)record)->f0F * 2];
-    ((StgFx *)record)->f23 = D_80138D5D[((StgFx *)record)->f0F * 2];
+    ((StgFx *)record)->f22 = St1a_offset_sprite_frame_first[((StgFx *)record)->f0F * 2];
+    ((StgFx *)record)->f23 = St1a_offset_sprite_frame_second[((StgFx *)record)->f0F * 2];
     ((StgFx *)record)->f0F++;
     if (((StgFx *)record)->f0F >= 8) {
         ((StgFx *)record)->f0F = 0;
@@ -1203,8 +1203,8 @@ void MainGate_place_camera_offset_sprite(void *record) {
     axis_offset = rcos(angle);
     sprite->f20 += (s32)((u32)axis_offset * 60) >> 12;
     /* f0F is read once per table byte: the original loads it twice (two lb). */
-    sprite->f22 = *PS1_P(u8, PS1_A(D_80138D5C) + sprite->f0F * 2);
-    sprite->f23 = *PS1_P(u8, PS1_A(D_80138D5D) + sprite->f0F * 2);
+    sprite->f22 = *PS1_P(u8, PS1_A(St1a_offset_sprite_frame_first) + sprite->f0F * 2);
+    sprite->f23 = *PS1_P(u8, PS1_A(St1a_offset_sprite_frame_second) + sprite->f0F * 2);
     color = sprite->f0B << 3;
     sprite->f18 = 0x2E000000 | (color << 16) | (color << 8) | color;
 }
@@ -1771,15 +1771,15 @@ void MainGate_step_particle_emitter(StgFx *emitter) {
     }
 }
 
-/* One texture rectangle of the table D_801393C0 (index: the effect record's byte 0x0C): top-left u, v and the width and height. */
+/* One texture rectangle of the table St1a_spinning_sprite_rects (index: the effect record's byte 0x0C): top-left u, v and the width and height. */
 typedef struct {
     u8 u, v, w, h;
 } StgUvRect;
 PS1_LAYOUT(StgUvRect, 4);
-extern StgUvRect D_801393C0[];
+extern StgUvRect St1a_spinning_sprite_rects[];
 
 /* Mode 2 of MainGate_dispatch_particle_variant: a spinning textured sprite. Case 0 moves it (f1C += f28, f1E by the
- * f2C fall that f30 speeds up), turns it (f26 += 0x80) and builds a POLY_FT4 from the D_801393C0 rectangle at (s8)f0C
+ * f2C fall that f30 speeds up), turns it (f26 += 0x80) and builds a POLY_FT4 from the St1a_spinning_sprite_rects rectangle at (s8)f0C
  * into the D_80098934 ordering table; once f1E >= 0x111 or f1C >= 0x161 it has left the screen and f08 advances with no
  * primitive. Case 1 frees it (func_80031988). */
 void Stg_step_spinning_sprite(StgFx *fx) {
@@ -1801,22 +1801,22 @@ void Stg_step_spinning_sprite(StgFx *fx) {
         }
         setlen(p, 9);
         setcode(p, 0x2C);
-        p->x0 = fx->f1C + ((rcos(fx->f26) * D_801393C0[(s8)fx->f0C].w) >> 0xD);
-        p->y0 = fx->f1E + ((rsin(fx->f26) * D_801393C0[(s8)fx->f0C].h) >> 0xD);
-        p->x1 = fx->f1C + ((rcos(fx->f26 + 0x400) * D_801393C0[(s8)fx->f0C].w) >> 0xD);
-        p->y1 = fx->f1E + ((rsin(fx->f26 + 0x400) * D_801393C0[(s8)fx->f0C].h) >> 0xD);
-        p->x2 = fx->f1C + ((rcos(fx->f26 + 0xC00) * D_801393C0[(s8)fx->f0C].w) >> 0xD);
-        p->y2 = fx->f1E + ((rsin(fx->f26 + 0xC00) * D_801393C0[(s8)fx->f0C].h) >> 0xD);
-        p->x3 = fx->f1C + ((rcos(fx->f26 + 0x800) * D_801393C0[(s8)fx->f0C].w) >> 0xD);
-        p->y3 = fx->f1E + ((rsin(fx->f26 + 0x800) * D_801393C0[(s8)fx->f0C].h) >> 0xD);
-        p->u0 = D_801393C0[(s8)fx->f0C].u;
-        p->v0 = D_801393C0[(s8)fx->f0C].v;
-        p->u1 = p->u0 + D_801393C0[(s8)fx->f0C].w; /* u0 read back from the primitive (setUVWH order): caching it changes 43 lines, 1060 -> 1052 B */
+        p->x0 = fx->f1C + ((rcos(fx->f26) * St1a_spinning_sprite_rects[(s8)fx->f0C].w) >> 0xD);
+        p->y0 = fx->f1E + ((rsin(fx->f26) * St1a_spinning_sprite_rects[(s8)fx->f0C].h) >> 0xD);
+        p->x1 = fx->f1C + ((rcos(fx->f26 + 0x400) * St1a_spinning_sprite_rects[(s8)fx->f0C].w) >> 0xD);
+        p->y1 = fx->f1E + ((rsin(fx->f26 + 0x400) * St1a_spinning_sprite_rects[(s8)fx->f0C].h) >> 0xD);
+        p->x2 = fx->f1C + ((rcos(fx->f26 + 0xC00) * St1a_spinning_sprite_rects[(s8)fx->f0C].w) >> 0xD);
+        p->y2 = fx->f1E + ((rsin(fx->f26 + 0xC00) * St1a_spinning_sprite_rects[(s8)fx->f0C].h) >> 0xD);
+        p->x3 = fx->f1C + ((rcos(fx->f26 + 0x800) * St1a_spinning_sprite_rects[(s8)fx->f0C].w) >> 0xD);
+        p->y3 = fx->f1E + ((rsin(fx->f26 + 0x800) * St1a_spinning_sprite_rects[(s8)fx->f0C].h) >> 0xD);
+        p->u0 = St1a_spinning_sprite_rects[(s8)fx->f0C].u;
+        p->v0 = St1a_spinning_sprite_rects[(s8)fx->f0C].v;
+        p->u1 = p->u0 + St1a_spinning_sprite_rects[(s8)fx->f0C].w; /* u0 read back from the primitive (setUVWH order): caching it changes 43 lines, 1060 -> 1052 B */
         p->v1 = p->v0; /* v0 read back too: caching it changes 33 lines, 1060 -> 1056 B */
         p->u2 = p->u0;
-        p->v2 = p->v0 + D_801393C0[(s8)fx->f0C].h;
-        p->u3 = p->u0 + D_801393C0[(s8)fx->f0C].w;
-        p->v3 = p->v0 + D_801393C0[(s8)fx->f0C].h;
+        p->v2 = p->v0 + St1a_spinning_sprite_rects[(s8)fx->f0C].h;
+        p->u3 = p->u0 + St1a_spinning_sprite_rects[(s8)fx->f0C].w;
+        p->v3 = p->v0 + St1a_spinning_sprite_rects[(s8)fx->f0C].h;
         p->clut = 0x3E40;
         p->tpage = 7;
         p->r0 = 0x80;
