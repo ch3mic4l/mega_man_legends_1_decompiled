@@ -381,11 +381,11 @@ void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St05_step_raid_actor_animation_13(StgRec *arg0);
 /* Turn toward the player during two timed animation phases, advancing the
  * state when each countdown expires. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: cancelling pointer steps remain; plain decrement form is 12
+/* PS1-exact ([P21], single-body form, TAIL-Q1b; was FUNCTIONAL): cancelling pointer steps remain; plain decrement form is 12
  * lines / 300 B versus 304 B. Independent fixture covers all states and timer
  * wrap. Cast the countdown to u32 before shifting to keep top-bit values
  * defined; this preserves the 0-line / 304 B NON_MATCHING result. */
+/* PS1EXACT(M1/D2): the measured exact C: the cancelling countdown++/-- pair and the empty fifth case */
 void Stg_run_turn_countdown(StgRec *rec) {
     u8 *countdown = (u8 *)rec + 0x368; /* PS1-layout: the countdown-record; its halfword at +4 is the step's countdown, at +0xA the wander angle */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -425,9 +425,6 @@ void Stg_run_turn_countdown(StgRec *rec) {
         break; /* empty, for matching only: without the case the switch compiles to another dispatch (measured: 312 bytes against 304) */
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80110214", Stg_run_turn_countdown);
-#endif
 
 /* Switch on state. Case 0 sets state to 1 and fAC (+0xAC) to 0, then falls into case 1. Case 1
  * (also reached from 0) returns after setting fAC to 8 and incrementing state when D_80098A58 &

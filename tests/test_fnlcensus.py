@@ -90,7 +90,7 @@ CENSUS_DOC = """\
 |---|---|---:|---|---:|---|
 | F001 | `main/game_80012345:Real_after_helper` | 64 | S | 9 | x |
 | F002 | `main/game_80012345:Flipped` | 64 | R; N | 2 | x |
-| F003 | `main/game_80017618:Hand_asm` | 32 | S | 4 | x |
+| F003 | `main/game_80017618:Memory_range_zero` | 32 | S | 4 | x |
 | F004 | `st0c/text_80105868:Stg_copy_like` | 32 | S \\| N | 4 | x |
 | F005 | `st10/text_8010558C:Stg_copy_like` | 32 | S | 4 | x |
 
@@ -198,9 +198,9 @@ INCLUDE_ASM("asm/us/st/nonmatchings/text", Stg_copy_like);
 
 HAND = """\
 #ifdef NON_MATCHING
-void Hand_asm(void) {}
+void Memory_range_zero(void) {}
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Hand_asm);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_zero);
 #endif
 #ifdef NON_MATCHING
 void New_since_census(void) {}
@@ -253,10 +253,12 @@ def test_synthetic_census_counts_and_passes(repo):
     sha, rows, helpers, notes = fnlcensus.census("master", root=repo)
     by = {r["key"]: r for r in rows}
     assert set(by) == {"main/game_80012345:Real_after_helper", "main/game_80012345:Flipped", "main/game_80012345:Two_a",
-                       "main/game_80012345:Two_b", "main/game_80017618:Hand_asm", "main/game_80017618:New_since_census",
+                       "main/game_80012345:Two_b", "main/game_80017618:Memory_range_zero", "main/game_80017618:New_since_census",
                        "st0c/text_80105868:Stg_copy_like", "st10/text_8010558C:Stg_copy_like"}
     assert by["main/game_80012345:Flipped"]["excluded"] == "R"
-    assert by["main/game_80017618:Hand_asm"]["excluded"] == "R4"
+    assert by["main/game_80017618:Memory_range_zero"]["excluded"] == "R4"
+    # only the nine of tools/handasm.py: another function of the unit is not R4 (TAIL-Q2b, m7-hasmtier1)
+    assert by["main/game_80017618:New_since_census"]["excluded"] == "" and not by["main/game_80017618:New_since_census"]["r4"]
     # newest pass: the ledger row with no figure is not a pass; the older doc's row stands
     assert by["main/game_80012345:Real_after_helper"]["newest"] == "hard-m7-old.md:3 30 -> 20"
     assert by["st10/text_8010558C:Stg_copy_like"]["newest"] == "hard-m7-new.md:4 7"
@@ -305,7 +307,7 @@ def test_cli_summary_and_md(repo, monkeypatch, capsys):
 def test_pinned_counts_at_ca63dca0a1():
     sha, rows, helpers, _ = fnlcensus.census(PIN)
     assert fnlcensus.summary(sha, rows, helpers, False).startswith(
-        "fnlcensus: REV ca63dca0a1: 219 census rows / 75 excluded (R 58, R4 17) / 144 open; 0 uncensused; 33 helpers skipped; 0 open exhausted;")
+        "fnlcensus: REV ca63dca0a1: 219 census rows / 67 excluded (R 58, R4 9) / 152 open; 0 uncensused; 33 helpers skipped; 0 open exhausted;")
     keys = {r["key"]: r["id"] for r in rows}
     # the 10 rows m7-backlogplan2's hand census lost behind a helper (first definition per block): all present
     for key, fid in [("main/actor_anim:Actor_anim_decode_frames", "F055"), ("main/game_8002D004:func_8002EA50", "F111"),
@@ -478,8 +480,11 @@ def test_file_cut_ambiguity_and_existing_keys():
     assert origins == {'main/new:Fa': 'main/old'} and not reasons
     for excluded in ('R; N', 'R'):
         assert fnlcensus.carry_census({'main/new:Fa': ()}, {'main/old:Fa': ('F001', excluded)})[0]['main/new:Fa'] == ('F001', excluded)
-    assert 'main/new:Fa' not in fnlcensus.carry_census({'main/new:Fa': ()}, {fnlcensus.R4_UNIT + ':Fa': ('F001', 'S')})[0]
-    assert fnlcensus.R4_UNIT + ':Fa' not in fnlcensus.carry_census({fnlcensus.R4_UNIT + ':Fa': ()}, {'main/old:Fa': ('F001', 'S')})[0]
+    hand = fnlcensus.R4_UNIT + ':Memory_range_zero'
+    assert 'main/new:Memory_range_zero' not in fnlcensus.carry_census({'main/new:Memory_range_zero': ()}, {hand: ('F001', 'S')})[0]
+    assert hand not in fnlcensus.carry_census({hand: ()}, {'main/old:Memory_range_zero': ('F001', 'S')})[0]
+    # another function of the unit carries like any other (only the nine are R4; TAIL-Q2b, m7-hasmtier1)
+    assert fnlcensus.carry_census({fnlcensus.R4_UNIT + ':Fa': ()}, {'main/old:Fa': ('F001', 'S')})[0][fnlcensus.R4_UNIT + ':Fa'] == ('F001', 'S')
 
 
 @pytest.mark.parametrize('scope', ['main', 'st0c'])

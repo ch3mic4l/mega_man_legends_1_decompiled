@@ -3858,10 +3858,13 @@ def promotion_forms(old, new, include_dir, only=None):
     if prev:
         prev.include_dir = include_dir
     old_marks = fakematch.marked(old) if prev else {}
+    exact = fakematch.ps1exact_marked(new) if fakematch.PS1EXACT in new else {}
     out = []
     for name, (_, _, lo, hi, _) in src.funcs.items():
         if only is not None and name not in only:
             continue
+        if name in exact:
+            continue    # a PS1-exact arm ([P21]): the refused exact C, PS1 only; not a promotion to MATCHING
         marker_line, classes = (None, marks[name]) if name in marks else multiline_marker(src, name)
         if marker_line:
             out.append((marker_line, name, "D17", "FAKEMATCH marker must be on one line"))
@@ -3960,8 +3963,23 @@ def lint_source(old, new, include_dir=None, only=None, *, range_mode=False, path
     out, checked = promotion_forms(old, new, include_dir or DEFAULT_INCLUDE, only), []
     by_func = {name: (ln, classes) for ln, name, classes, _ in fakematch.markers(new) if name}
     old_marks = fakematch.marked(old) if old else {}
+    # PS1-exact ([P21], user TAIL-Q1 (a) 2026-12-15): the `#else` arm of a marked `#ifdef NON_MATCHING` group is the refused exact C,
+    # compiled for the PS1 only; its UB form is the point of the tier, so it is not linted as MATCHING (nor is a marked single body,
+    # TAIL-Q1b (a): the text the PC build already compiled as FUNCTIONAL). A marker anywhere else is D17.
+    exact = fakematch.ps1exact_marked(new) if fakematch.PS1EXACT in new else {}
+    if fakematch.PS1EXACT in new:
+        old_problems = collections.Counter(msg for _, msg in fakematch.ps1exact_problems(old)) if old else collections.Counter()
+        for ln, msg in fakematch.ps1exact_problems(new):
+            if old_problems[msg]:
+                old_problems[msg] -= 1
+                continue
+            name = next((n for l, n, _, _, _ in fakematch.ps1exact_markers(new) if l == ln and n), "(file)")
+            if only is None or name in only or name == "(file)":
+                out.append((ln, name, "D17", msg))
     for name in src.funcs:
         if only is not None and name not in only:
+            continue
+        if name in exact:
             continue
         if (old_src is not None and old_src.definition(name) == src.definition(name)
                 and old_marks.get(name) == (by_func[name][1] if name in by_func else None)):
@@ -4603,10 +4621,16 @@ def classify_tree(dirs, include_dir):
                 path = os.path.join(dp, name)
                 if not name.endswith(".c") or not ps1_source(path):
                     continue
-                src = Src(read_text(path))
+                text = read_text(path)
+                src = Src(text)
                 src.include_dir = include_dir
                 comments = src.comment_lines()
+                # A PS1-exact arm ([P21]) is the refused exact C, PS1 only: lint_source does not lint it, so it is no D16 site and
+                # no MATCHING read either.
+                exact = fakematch.ps1exact_marked(text) if fakematch.PS1EXACT in text else {}
                 for func in src.funcs:
+                    if func in exact:
+                        continue
                     fn = Fn(src, func, comments)
                     rows += _d16_rows(path, fn)
                     _count_wide_reads(fn, reads)

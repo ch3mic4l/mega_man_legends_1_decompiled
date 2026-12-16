@@ -1133,7 +1133,7 @@ def held_tips(orch):
 
 def progress_rows(repo, n=2, branch=None):
     """[{date, commit, done}] of the last `n` rows of the integration branch's docs/progress.csv (`git show`, so a dirty tree is not read); done = total
-    MATCHING + FAKEMATCH functions (a row from before the FAKEMATCH columns reads them as 0, as tools/progress.py does)."""
+    MATCHING + FAKEMATCH + PS1EXACT functions (a row from before the FAKEMATCH or PS1EXACT columns reads them as 0, as tools/progress.py does)."""
     rc, out = _git(repo, "show", f"{branch or integration_branch()}:docs/progress.csv")
     if rc != 0 or not out.strip():
         return []
@@ -1141,7 +1141,8 @@ def progress_rows(repo, n=2, branch=None):
     for r in csv.DictReader(io.StringIO(out), restval="0"):
         try:
             rows.append({"date": r["date"], "commit": r["commit"],
-                         "done": int(r.get("total_funcs_matching") or 0) + int(r.get("total_funcs_fakematch") or 0)})
+                         "done": int(r.get("total_funcs_matching") or 0) + int(r.get("total_funcs_fakematch") or 0)
+                         + int(r.get("total_funcs_ps1exact") or 0)})
         except (KeyError, ValueError):
             continue
     return rows[-n:]

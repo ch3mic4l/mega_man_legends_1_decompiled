@@ -953,9 +953,9 @@ void func_80042314(u8 *);
  * and 2, when (s32)D_80098A58 >= 0: sets D_800A395C = 1, f00 = 0 and calls func_80042314(pl). After the switch,
  * when f06 != 0, calls the handler address stored at +4 of the entry at fA4, unless that entry's first byte is
  * 0xFF. */
-/* FUNCTIONAL: D16 cast-wide stores at +0x0C; naming must not retain the refused device as MATCHING.
- * Original matching C retained verbatim; the PS1 build uses the original assembly. */
-#ifdef NON_MATCHING
+/* PS1-exact ([P21], single-body form, TAIL-Q1b): D16 cast-wide stores at +0x0C; naming must not retain the refused device as
+ * MATCHING. Original matching C retained verbatim; both builds compile this one body (it was the FUNCTIONAL C too). */
+/* PS1EXACT(P5/M11/M34): the original matching C: cast-wide s32 accesses at +0x0C over the byte fields (D16) */
 void St04_step_player_message_scene(StgRec *rec) {
     u8 *entry;
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* kept in a register for the three calls; the address written out each time reloads it (a0 = lui/addiu) */
@@ -1016,9 +1016,6 @@ void St04_step_player_message_scene(StgRec *rec) {
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st04/nonmatchings/text", St04_step_player_message_scene);
-#endif
 
 /* Calls Camera_step_scene_script(), then Scene_step_script_record(). */
 void Stg_step_camera_and_scene_scripts(void) {
