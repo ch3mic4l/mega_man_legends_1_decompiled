@@ -15,9 +15,9 @@
 #include "stage_id.h"
 #include "ovl/st12_route.h"
 void Stg_leash_obj_hover(StgRec *);
-extern u8 D_801087A0[];
+extern u8 St12_transition_33_spawn_list[];
 void Scene_spawn_list(void *);
-extern u8 D_80108798[];
+extern u8 St12_scene_spawn_list_a[];
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -62,10 +62,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St12_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_8010922C[][16];
-extern u8 D_801091EC[];
+extern u8 St12_near_mode1_delay_rows[][16];
+extern u8 St12_near_mode1_actions[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010924C[];
+extern u8 St12_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);

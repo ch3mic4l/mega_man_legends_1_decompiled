@@ -20,9 +20,9 @@
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 void Stg_leash_obj_hover(StgRec *);
-extern u8 D_801087A0[];
+extern u8 St12_transition_33_spawn_list[];
 void Scene_spawn_list(void *);
-extern u8 D_80108798[];
+extern u8 St12_scene_spawn_list_a[];
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -67,10 +67,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St12_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_8010922C[][16];
-extern u8 D_801091EC[];
+extern u8 St12_near_mode1_delay_rows[][16];
+extern u8 St12_near_mode1_actions[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010924C[];
+extern u8 St12_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -528,10 +528,10 @@ void Stg_walker_pick_turn_rate(StgRec *obj, u32 hit_flags) {
     obj->f66 = velocity;
 }
 
-extern s32 D_8010E56C[4];
+extern s32 St12_scene_hold_target[4];
 /* When the player's f184 equals the address of obj: clears mask 0x02 of the player's f00, sets
  * mask 0x40 of its fBD, zeroes f184, copies the halfwords at +0x180, +0x182 (minus 0x20) and +0x184
- * of the object it held into D_8010E56C[0..2], calls Camera_move_start_scene_hold(D_8010E56C,
+ * of the object it held into St12_scene_hold_target[0..2], calls Camera_move_start_scene_hold(St12_scene_hold_target,
  * 0x100, Bearing_between_svec(player pos, that object's pos) + 0x800, D_800A396C) and returns 1. Otherwise
  * returns 0. */
 s32 Stg_walker_wait_select(StgRec *obj) {
@@ -544,10 +544,10 @@ s32 Stg_walker_wait_select(StgRec *obj) {
         pl->fBD |= 0x40;
         ((PL_WORK *)D_800B51B0)->f184 = 0;
         /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to the player's f184 as in the original */
-        D_8010E56C[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
-        D_8010E56C[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
-        D_8010E56C[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        Camera_move_start_scene_hold(D_8010E56C, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        St12_scene_hold_target[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
+        St12_scene_hold_target[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
+        St12_scene_hold_target[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
+        Camera_move_start_scene_hold(St12_scene_hold_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
