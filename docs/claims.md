@@ -739,7 +739,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-gname7 r1: src/ovl/st09/text.c, src/ovl/st09/text_801178B4.c, config/symbols.us.ovl.st09.txt, docs/naming/st09.md, docs/claims.md (own rows), batch B data names only | released |
 | lane8 | m7-gname5fix1 r1: docs/claims.md (own row), src/ovl/st02/text.c, src/ovl/st02/text_80103D8C.c, src/ovl/st0a/text_8010F1F0.c, src/ovl/st0a/text_80113D90.c, src/ovl/st0b/text_80101270.c, src/ovl/st0b/text_8010A110.c, src/ovl/st0c/text.c, src/ovl/st0c/text_80109B1C.c, config/symbols.us.ovl.st02.txt, config/symbols.us.ovl.st0a.txt, config/symbols.us.ovl.st0b.txt, config/symbols.us.ovl.st0c.txt, docs/naming/st02.md, docs/naming/st0a.md, docs/naming/st0b.md, docs/naming/st0c.md, docs/naming-log/st0b.md (gname5 reviewed data names only) | released |
 | lane8 | m7-snaproute1 r1: tools/mjs/farmfirst.py, tools/mjs/run.py, tests/test_mjs_farmfirst.py, docs/mjs.md (Farm-first check and codesnap recipes), docs/commands.md and docs/commands/mjs.md (codesnap row only), local test: lane tip (orchestrator) | released |
-| lane8 | m7-mojib8a3 r1: docs/claims.md (own row), src/main/game_800485E4.c (Moji_cmd_B8_answer_list_build only, F086), docs/naming/main-80040000.md (0x80056D10 row only), docs/hard/hard-m7-mojib8a2.md (P3 first gauge read), BASE 66eedd2fbd, own pc-san-test | live |
+| lane8 | m7-mojib8a3 r1: docs/claims.md (own row), src/main/game_800485E4.c (Moji_cmd_B8_answer_list_build only, F086), docs/naming/main-80040000.md (0x80056D10 row only), docs/hard/hard-m7-mojib8a2.md (P3 first gauge read), BASE 66eedd2fbd, own pc-san-test | released |
 
 ## Coordination point: `game_80037534.c`
 
