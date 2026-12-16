@@ -13,9 +13,9 @@
 #include "scene.h"
 #include "actorhelpers.h"
 void Stg_leash_obj_hover(StgRec *);
-extern u8 D_801087A0[];
+extern u8 St12_transition_33_spawn_list[];
 void Scene_spawn_list(void *);
-extern u8 D_80108798[];
+extern u8 St12_scene_spawn_list_a[];
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -60,10 +60,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St12_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_8010922C[][16];
-extern u8 D_801091EC[];
+extern u8 St12_near_mode1_delay_rows[][16];
+extern u8 St12_near_mode1_actions[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010924C[];
+extern u8 St12_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -735,13 +735,13 @@ void Stg_walker_run(ObjHdr *h) {
     tail->fC = 0;
 }
 
-extern u16 D_801093EC[];
-extern u8 D_801093E0[];
-extern u8 D_801093D4[];
+extern u16 St12_walker_scales[];
+extern u8 St12_walker_f78_data[];
+extern u8 St12_walker_f10_data[];
 
 /* Sets a stage object of this overlay up (`rec` is its record; the setup half of the step functions above, caller not traced): clears the three motion words
  * f54..f58 and the heading f56, the word f64 = 0x40, flag 2, the shape set-up func_8002F9C4, colour 0x4210, the size halfwords f158..f15C from the table
- * D_801093EC indexed by the signed byte +0xE, the table addresses D_801093D4 (f10) and D_801093E0 (f78), the height from the ground (func_80048E6C), the
+ * St12_walker_scales indexed by the signed byte +0xE, the table addresses St12_walker_f10_data (f10) and St12_walker_f78_data (f78), the height from the ground (func_80048E6C), the
  * position copy at +0x36C and clears the motion and state bytes; then by the kind byte +3 (0 or any other value, 1, 2) it starts the animation 1, 3 or 2 and
  * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded.
  * Slot 0 of the walking object's two-entry handler table St12_walker_handlers. */
@@ -754,16 +754,16 @@ void Stg_walker_init(StgRec *rec) {
     rec->f64 = 0x40;
     rec->f00 |= 2;
     func_8002F9C4((u8 *)rec, NULL);
-    size = D_801093EC[*(s8 *)&rec->f0E];
+    size = St12_walker_scales[*(s8 *)&rec->f0E];
     rec->f15E = 0x4210;
-    rec->f78 = PS1_A(D_801093E0);
+    rec->f78 = PS1_A(St12_walker_f78_data);
     rec->f15C = size;
     *(u16 *)((u8 *)rec + 0x15A) = size; /* PS1-layout */
     *(u16 *)&rec->scale_xy = size;
     rec->pos.y = func_80048E6C((u8 *)rec);
     rec->f20 = (u32)(s32)rec->pos.y << 0x10;
     *(StgPos *)((u8 *)rec + 0x36C) = rec->pos; /* PS1-layout */
-    rec->f10 = PS1_A(D_801093D4);
+    rec->f10 = PS1_A(St12_walker_f10_data);
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;

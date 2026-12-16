@@ -22,12 +22,12 @@ extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 extern s32 St11_scene_lock_slot_ids;
 extern StgEnt8 St11_area_lock_flag_rows[];
-extern u8 D_80109BAC[];
-extern u8 D_80109BA4[];
-extern u8 D_80109B9C[];
-extern u8 D_80109B94[];
+extern u8 St11_scene_spawn_list_e[];
+extern u8 St11_scene_spawn_list_d[];
+extern u8 St11_scene_spawn_list_c[];
+extern u8 St11_clozer_pair_release_spawn_list[];
 void Scene_spawn_list(void *);
-extern u8 D_80109B8C[];
+extern u8 St11_scene_spawn_list_a[];
 void func_80031988(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
@@ -639,7 +639,7 @@ void Table_lookup_entry_alt(u8 *, u8 *);
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
-extern u8 D_8010A410[];
+extern u8 St11_turning_actor_f78_data[];
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 /* The same function as st0c's Stg_turning_actor_init (identical asm: tools/families.py).
@@ -691,7 +691,7 @@ void Stg_turning_actor_init(StgRec *hdr) {
     obj->prev_anim_id = 0;
     obj->f09 = 0;
     obj->f74 = 0;
-    obj->f78 = (s32)PS1_A(D_8010A410);
+    obj->f78 = (s32)PS1_A(St11_turning_actor_f78_data);
     height = height * 0x10;
     obj->f6E = height;
     obj->fB0 = height;
@@ -1770,12 +1770,12 @@ typedef struct {
     u32 hit;        /* 0xBC: the area word func_800341BC fills; mask 0x02000000 ends the drop */
 } St11SpriteRec;
 PS1_LAYOUT(St11SpriteRec, 0xC0);
-extern u8 D_8010A460[12];
-extern u8 D_8010A461[11];
-extern u8 D_8010A46C[12];
-extern u8 D_8010A46D[11];
+extern u8 St11_drop_sprite_u[12];
+extern u8 St11_drop_sprite_v[11];
+extern u8 St11_drop_sprite_flag8_u[12];
+extern u8 St11_drop_sprite_flag8_v[11];
 /* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
- * texture bytes: 0x40 / 0x80, or the first pair of D_8010A460 (flag 8 clear) / D_8010A46C with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
+ * texture bytes: 0x40 / 0x80, or the first pair of St11_drop_sprite_u (flag 8 clear) / St11_drop_sprite_flag8_u with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
  * Slot 0 of the sprite drop's state table (by f08) St11_sprite_drop_states. */
@@ -1797,11 +1797,11 @@ void Stg_sprite_drop_init(StgRec *obj) {
         obj->f88 = 0x3D08000E;
     } else {
         if (!(flags & 8)) {
-            ((St11SpriteRec *)obj)->draw.u = D_8010A460[0];
-            ((St11SpriteRec *)obj)->draw.v = D_8010A461[0];
+            ((St11SpriteRec *)obj)->draw.u = St11_drop_sprite_u[0];
+            ((St11SpriteRec *)obj)->draw.v = St11_drop_sprite_v[0];
         } else {
-            ((St11SpriteRec *)obj)->draw.u = D_8010A46C[0];
-            ((St11SpriteRec *)obj)->draw.v = D_8010A46D[0];
+            ((St11SpriteRec *)obj)->draw.u = St11_drop_sprite_flag8_u[0];
+            ((St11SpriteRec *)obj)->draw.v = St11_drop_sprite_flag8_v[0];
         }
         obj->f8C = 0x2C808080;
         obj->f88 = 0x3D48000E;
@@ -1841,11 +1841,11 @@ void Shadow_queue_at_ground(void *, s32, s32, s32);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 Contact_probe_actor(u8 *);
 void func_800318D8(u8 *arg0);
-extern u8 D_8010A461[11]; /* PS1-layout: elements 1, 3, .. 11 of the 12-byte pair table D_8010A460 */
-extern u8 D_8010A46D[11]; /* PS1-layout: the same for the table D_8010A46C */
+extern u8 St11_drop_sprite_v[11]; /* PS1-layout: elements 1, 3, .. 11 of the 12-byte pair table St11_drop_sprite_u */
+extern u8 St11_drop_sprite_flag8_v[11]; /* PS1-layout: the same for the table St11_drop_sprite_flag8_u */
 
 /* Counts f0B down and updates the look that f0F selects (the halfword +0x9A, or the bytes +0x96/+0x97 from
- * D_8010A460/D_8010A46C with Shadow_queue_at_ground). While f0B runs and pos.y < 0 it moves the record; otherwise it
+ * St11_drop_sprite_u/St11_drop_sprite_flag8_u with Shadow_queue_at_ground). While f0B runs and pos.y < 0 it moves the record; otherwise it
  * clears f00 (func_800318D8). Unless word +0xBC mask 0x02000000 ends the pass early, it submits the position
  * (func_800341BC) and processes the record Contact_probe_actor returns (Stage_idx_damage_hit_mask); f08 advances.
  * Slot 1 of the sprite drop's state table (by f08) St11_sprite_drop_states. */
@@ -1863,11 +1863,11 @@ void Stg_sprite_drop_step(StgRec *obj) {
     } else {
         idx = (0xF0 - (cnt & 0xFF)) % 6;
         if (!(flags & 8)) {
-            ((St11SpriteRec *)obj)->draw.u = D_8010A460[idx * 2];
-            ((St11SpriteRec *)obj)->draw.v = D_8010A461[idx * 2];
+            ((St11SpriteRec *)obj)->draw.u = St11_drop_sprite_u[idx * 2];
+            ((St11SpriteRec *)obj)->draw.v = St11_drop_sprite_v[idx * 2];
         } else {
-            ((St11SpriteRec *)obj)->draw.u = D_8010A46C[idx * 2];
-            ((St11SpriteRec *)obj)->draw.v = D_8010A46D[idx * 2];
+            ((St11SpriteRec *)obj)->draw.u = St11_drop_sprite_flag8_u[idx * 2];
+            ((St11SpriteRec *)obj)->draw.v = St11_drop_sprite_flag8_v[idx * 2];
         }
         obj->f8C = 0x2C808080;
         Shadow_queue_at_ground(&obj->pos, 0x30, 0x200, 0);
@@ -2186,6 +2186,6 @@ void St11_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St11_sprite_fx_handlers[obj->f08])(obj);
 }
 
-INCLUDE_RODATA("asm/us/ovl/st11/nonmatchings/text_801041A4", D_8010006C);
+INCLUDE_RODATA("asm/us/ovl/st11/nonmatchings/text_801041A4", St11_sprite_fx_kind3_f24_values);
 
-INCLUDE_RODATA("asm/us/ovl/st11/nonmatchings/text_801041A4", D_80100070);
+INCLUDE_RODATA("asm/us/ovl/st11/nonmatchings/text_801041A4", St11_sprite_fx_kind3_f0c_values);
