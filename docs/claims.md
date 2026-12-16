@@ -653,7 +653,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-retrotool31 r1: m7-retrotool31 r1 (mml-m7-retrotool31-r1, BASE 56522b43cf): docs/claims.md (own row), tools/callsitelint.py (new), tests/test_callsitelint.py (new), .githooks/pre-commit, Makefile (hygiene target), docs/commands.md, docs/commands/lints.md (callsitelint row); local test: lane tip (orchestrator) | live |
 | lane4 | m7-subrec235b r1: m7-subrec235b r1 (mml-m7-subrec235b-r1): `docs/claims.md` (own row), `src/main/game_800485E4.c` (MATCHING bodies only), `docs/naming/main-80040000.md` (one new `m7-subrec235` section at end); BASE `089f77132c`; local test: lane tip (orchestrator) | live |
 | lane4 | m7-nearobj1 r1: `src/main/game_8003450C.c` (`Nearobj_pick_screen_centre` only), `docs/hard/hard-m7-nearobj1.md` (new) | live |
-| lane8 | m7-gatesize2 r1: m7-gatesize2 r1 BASE 8c171b3e0d: `tools/mjs/code_entry.py`, `tools/dataclash.py`, `tools/pc/nullslot.py`, `tests/test_gatesize2.py`, `docs/mjs.md` (code preparation only); local test: lane tip (orchestrator) | live |
 | lane8 | m7-gatesize2 r1: m7-gatesize2 r1 BASE 8c171b3e0d: `tools/mjs/code_entry.py`, `tools/dataclash.py`, `tools/pc/nullslot.py`, `tests/test_gatesize2.py`, `docs/mjs.md` (code preparation only); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
