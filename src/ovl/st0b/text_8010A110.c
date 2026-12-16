@@ -5863,17 +5863,12 @@ PS1_LAYOUT(StgSparkRow, 0x14);
 extern StgSparkRowA St0b_spark_burst_kind_0_rows[];
 extern StgSparkRowB St0b_spark_burst_rows[];
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0b_Stg_fx_spawn_radial_burst.c). The ring of sparks of Stg_fx_spawn_arc_burst with the first angle drawn (rand() & 0xFFF) and
- * the step 0x1000 / count, the same function as st0e's Stg_fx_spawn_radial_burst; see Stg_fx_spawn_arc_burst below for what each spark takes from the rows. The first rand() is drawn also when count <= 0;
- * count 0 divides by zero (the asm traps). The typed-row C is 72 differing lines, 540 B against 520 (frame 0x50 against 0x48), docs/hard/hard-m7-stageasm2.md. */
-#ifdef NON_MATCHING
 void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, StgPos *pos) {
-    s16 *origin = (s16 *)pos;
     s32 angle = rand() & 0xFFF;
     s32 step = 0x1000 / count;
     s32 i;
     StgFx *fx;
-    s16 *speed_row;
+    StgSparkHead *row;
 
     for (i = 0; i < count; i++) {
         fx = (StgFx *)func_80031618();
@@ -5883,36 +5878,29 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, StgPos *pos) {
             fx->f3 = kind;
             fx->f0C = idx;
             fx->f18 = 0x2E808080;
-            fx->f1C = origin[0];
-            fx->f1E = origin[1];
-            fx->f20 = origin[2];
+            fx->f1C = pos->x;
+            fx->f1E = pos->y;
+            fx->f20 = pos->z;
             if (kind != 0) {
-                StgSparkRowB *b = &St0b_spark_burst_rows[idx];
-
-                fx->f34 = b->f8;
-                *(u32 *)((u8 *)fx + 0x38) /* PS1-layout */ = b->fC;
-                *(u32 *)((u8 *)fx + 0x3C) /* PS1-layout */ = b->f10;
-                speed_row = (s16 *)b;
+                row = (StgSparkHead *)&St0b_spark_burst_rows[idx];
+                fx->f34 = row->f8;
+                STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgSparkRowB *)row)->fC);
+                STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, ((StgSparkRowB *)row)->f10);
             } else {
-                StgSparkRowA *a = &St0b_spark_burst_kind_0_rows[idx];
-
-                fx->f14 = a->f8;
-                fx->f22 = a->fC;
-                fx->f23 = a->fD;
-                speed_row = (s16 *)a;
+                row = (StgSparkHead *)&St0b_spark_burst_kind_0_rows[idx];
+                fx->f14 = row->f8;
+                fx->f22 = ((StgSparkRowA *)row)->fC;
+                fx->f23 = ((StgSparkRowA *)row)->fD;
             }
-            *(s16 *)((u8 *)fx + 0x28) /* PS1-layout */ = (rsin(angle) * speed_row[0]) >> 12;
-            *(s16 *)((u8 *)fx + 0x2C) /* PS1-layout */ = (rcos(angle) * speed_row[0]) >> 12;
-            *(u16 *)((u8 *)fx + 0x2A) /* PS1-layout */ = speed_row[1];
-            *(u16 *)((u8 *)fx + 0x2E) /* PS1-layout */ = speed_row[2];
-            fx->f24 = speed_row[3];
+            ((St0bRiseFx *)fx)->vel_x = (rsin(angle) * row->speed) >> 12;
+            ((St0bRiseFx *)fx)->vel_z = (rcos(angle) * row->speed) >> 12;
+            ((St0bRiseFx *)fx)->vel_y = row->f2;
+            ((St0bRiseFx *)fx)->accel_y = row->f4;
+            fx->f24 = row->f6;
         }
         angle += step + (rand() & 0x3F);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_fx_spawn_radial_burst);
-#endif
 
 /* An arc of `count` sparks (the partial-ring sibling of Stg_fx_spawn_radial_burst; nothing in st0b or st0e calls it, no jal and no
  * table word) around the position `pos` (three halfwords), the angle running from `start` by (end - start) / count plus rand() & 0x3F per spark (drawn after a missing record too); the same
