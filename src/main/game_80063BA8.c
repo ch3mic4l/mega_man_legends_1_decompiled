@@ -57,8 +57,9 @@ void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL (m7-ubfree2fix r1): this body builds byte-identical with the D1 amendment (tools/diff.py MATCH, 704 B), but the original
  * indexes Player_request_hold_bits (a 16-byte symbol, four words; Screen_fx_handlers after it is the effect dispatch table of game_80064060.c) with the
- * request's unchecked u8 arg_a, and no caller invariant bounding arg_a is proven (func_80063BC8 has 292 C call sites). So the PS1 build
- * keeps INCLUDE_ASM, and this PC body reads the hold-off word the original reads, at the table's address + 4 * arg_a in the RAM image
+ * request's unchecked u8 arg_a, and no caller invariant bounding arg_a is proven (func_80063BC8 has 292 C call sites). So that indexed
+ * form builds for the PS1 only (the PS1EXACT arm below, [P21]), and this PC body reads the hold-off word the original reads, at the
+ * table's address + 4 * arg_a in the RAM image
  * (inside main RAM for every u8: defined C). Equivalence test: src/pc/functest/Player_step_request.c. */
 extern u32 Player_request_hold_bits[]; /* per request: the D_80098A58 bits that hold it off */
 /* PS1-layout: the word at Player_request_hold_bits + 4 * i through the RAM image, for any u8 i (the extent past the 16-byte symbol is unproven). */
@@ -137,7 +138,74 @@ void Player_step_request(void) {
 }
 #undef REQ_HOLD_BITS
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80063BA8", Player_step_request);
+extern u32 Player_request_hold_bits[];
+extern s32 D_80098A58[];
+/* PS1EXACT(P5 bound-overrun): indexes the four-word Player_request_hold_bits by the unchecked u8 arg_a, as the original */
+void Player_step_request(void) {
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    ReqRec *req = D_800987B0;
+
+    if ((s8)req->active == 0) {
+        return;
+    }
+    switch ((s8)req->phase) {
+    case 0:
+        pl->f09 = 0x10;
+        pl->f0A = 0;
+        pl->f184 = 0;
+        pl->f44D = 0;
+        req->phase++;
+        func_80053A08(req->arg_a, req->arg_b);
+        if ((req->flags & 0x10) != 0) {
+            pl->f449 = 1;
+        }
+        break;
+    case 1:
+        if ((req->flags & 1) != 0) {
+            pl->f00 &= 0xFD;
+        } else {
+            pl->f00 |= 2;
+        }
+        if ((u8)(pl->f09 - 0xB) < 2) {
+            Moji_work_stop_all();
+        }
+        if ((D_80098A58[0] & Player_request_hold_bits[req->arg_a]) != 0) {
+            break;
+        }
+        if ((req->flags & 4) == 0) {
+            pl->f00 |= 2;
+        }
+        if ((req->flags & 8) == 0 && pl->f09 == 0x10) {
+            pl->f0A++;
+        }
+        if ((req->flags & 0x10) != 0) {
+            pl->f449 = 0;
+        }
+        req->active = 0;
+        break;
+    case 2:
+        pl->f184 = 0;
+        pl->f44D = 0;
+        req->phase++;
+        func_80053A08(req->arg_a, req->arg_b);
+        break;
+    case 3:
+        if ((req->flags & 1) != 0) {
+            pl->f00 &= 0xFD;
+        } else {
+            pl->f00 |= 2;
+        }
+        if ((u8)(pl->f09 - 0xB) < 2) {
+            Moji_work_stop_all();
+        }
+        if ((D_80098A58[0] & Player_request_hold_bits[req->arg_a]) != 0) {
+            break;
+        }
+        pl->f00 |= 2;
+        req->active = 0;
+        break;
+    }
+}
 #endif
 
 extern EffectRec Screen_fx_slot[]; /* extent unknown; incomplete array preserves absolute addressing */
