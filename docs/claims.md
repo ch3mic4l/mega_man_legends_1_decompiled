@@ -729,6 +729,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-revlintbatch1fix1 r1: m7-revlintbatch1fix1 r1 (revlintbatch1 review P2 x3): tools/mjs/revlint_job.py, tests/test_revlint_job.py, docs/claims.md (own row); Servbot branch m7-revlintbatch1 (scratch worktree); BASE b59f3108ea; local test: lane tip (orchestrator) | released |
 | decomp | m7-revlintbatch1fix2 r1: `docs/claims.md` (own row), `tools/mjs/revlint_job.py` (--resolve), `tests/test_revlint_job.py`, `config/servbot.yaml` (review_rangelint identity), `docs/commands.md`, `docs/commands/reports.md`, `docs/mjs.md` (revlint_job rows); Servbot branch m7-revlintbatch1 (scratch worktree), local test: lane tip (orchestrator) | live |
 | decomp | m7-revlintbatch1fix2 r1: `docs/claims.md` (own row), `tools/mjs/revlint_job.py` (--resolve), `tests/test_revlint_job.py`, `config/servbot.yaml` (review_rangelint identity), `docs/commands.md`, `docs/commands/reports.md`, `docs/mjs.md` (revlint_job rows); Servbot branch m7-revlintbatch1 (scratch worktree), local test: lane tip (orchestrator) | released |
+| decomp | m7-revlintbatch1fix3 r1: `docs/claims.md` (own row), `tools/mjs/revlint_job.py` (MJS key + collect range check), `tests/test_revlint_job.py`, `docs/commands.md`, `docs/commands/reports.md`, `docs/mjs.md` (revlint_job rows); Servbot branch m7-revlintbatch1 untouched unless needed, local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
