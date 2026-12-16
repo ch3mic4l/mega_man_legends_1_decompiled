@@ -715,6 +715,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-retrotool32fix1 r1: m7-retrotool32fix1 r1 (mml-m7-retrotool32fix1-r1, 2026-12-15, BASE `4a939fd2a4`): `docs/claims.md` (own row), `tools/reportlint.py` ([H11] backticked results, [H12] carried into a later task), `tests/test_reportlint_redcheck.py`, `tools/keepname.py` (signedness half), `tests/test_keepname.py`, `.githooks/commit-msg`, `docs/commands.md`, `docs/commands/reports.md`, `docs/commands/lints.md`; local test: lane tip (orchestrator) | released |
 | lane6 | m7-retrotool32fix2 r1: m7-retrotool32fix2 r1 (mml-m7-retrotool32fix2-r1, 2026-12-16, BASE `e94314a85f`): `docs/claims.md` (own row), `tools/reportlint.py` (H11 quoted-result context), `tests/test_reportlint_redcheck.py` (new cases); local test: lane tip (orchestrator) | released |
 | lane8 | m7-mojib8a3 r1: docs/claims.md (own row), src/main/game_800485E4.c (Moji_cmd_B8_answer_list_build only, F086), docs/naming/main-80040000.md (0x80056D10 row only), docs/hard/hard-m7-mojib8a2.md (P3 first gauge read), BASE 66eedd2fbd, own pc-san-test | released |
+| lane4 | m7-mkbriefcoder1 r1: tools/orch/mkbrief.py, tests/test_mkbrief.py, docs/commands.md, docs/commands/orch.md (mkbrief rows); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
