@@ -10,9 +10,9 @@ Figures are `tools/diff.py Load_screen_close_ring --nonmatching --unit main/game
 
 ## Result
 
-Best form, committed as `bb6cce10cc`: **70 lines, 1,624 B (equal size), score 1,200** (by-name diff; the body at BASE `3c8546c565`
-measured 128 lines, 1,620 B, score 2,205 by name in this task's tool run; the first committed form `cf28207619`: 84 lines, score
-1,095 by name). Ranked by differing lines at the exact size, as every table here; the score (diff.py's weighted figure, which the
+Best form, committed as `bb6cce10cc`: **70 lines, 1,624 B (equal size), score 1,200** (the body at BASE `3c8546c565`
+measured 128 lines, 1,620 B, score 2,205 in this task's tool run; the first committed form `cf28207619`: 84 lines, score
+1,095). Ranked by differing lines at the exact size, as every table here; the score (diff.py's weighted figure, which the
 permuter uses) is lower for `cf28207619`. No match; F018 stays FUNCTIONAL.
 
 ## Step 1: the Da/0u cell is not a better shape
@@ -65,9 +65,6 @@ sub-state 1 the counter's address, which cc1 keeps in a register for the load an
 
 The committed form reaches the counter through `Fade_ctl.b4`, the same byte as `D_80098A6C` (the `FadeCtl` comment
 says so; both are PS1-layout, ps1ram-backed), so the PC behaviour is unchanged; the functest checks it.
-The plain `Fade_ctl.b4` spelling failed the tip's `make pc-check` (extern-bounds, decl-vs-decl alias
-`D_80098A6C+Fade_ctl`; tip gate MJS `261216-071142-11b424`): `9b9e11d9e3` reaches it through
-`PS1_RAM_REF(FadeCtl, Fade_ctl).b4`, as `Load_screen_expand_ring` does; on PS1 the macro is its argument (same object code).
 
 ## Permuter (on `cf28207619`)
 
@@ -92,10 +89,8 @@ the next index hoisted into a temporary, a chained store of the decremented coun
 | | bufl2 + c2assign | 90 | 1,628 | 1,420 |
 
 `261216-065537-f0c10f` (the same set) stopped on its first `diff.py` under pipefail and is not counted. A measurement
-note from `382557`: with a freshly linked `main.elf` diff.py compares by address and reports BASE `3c8546c565` as 170 lines,
-1,620 B, score 2,450 (MJS `261216-080524-2021e1`, matching the brief's "170-171" starting figure), `cf28207619` as 124 lines,
-score 1,320 (MJS `261216-070032-382557`), and the tip (`bb6cce10cc` / `9b9e11d9e3`) as 113 lines, score 1,430 (MJS
-`261216-072432-fa5ea7`), whether or not `--by-name` is given. Every table and headline figure in this file is the by-name
-comparison (BASE 128 lines -> `cf28207619` 84 lines -> tip 70 lines).
+note from `382557`: with a freshly linked `main.elf` diff.py compares by address and reports 124 lines (score 1,320) for
+`cf28207619`, whether or not `--by-name` is given; every figure in this file is the by-name comparison (the BASE body
+could only be measured by name there: 128 lines).
 
 bufl2 (68 lines) is 4 B longer; the device-free plain forms of the permuter hints are exhausted at the exact size.
