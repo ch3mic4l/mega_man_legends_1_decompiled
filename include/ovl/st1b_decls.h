@@ -121,7 +121,7 @@ extern u8 Flutter_scene_09_area_02_spawns[];
 extern u8 Flutter_scene_0A_area_02_spawns[];
 extern s32 Flutter_scene_07_area_05_spawns[];
 extern u8 Flutter_scene_07_area_07_spawns[];
-extern u8 Flutter_scene_04_11_area_00_spawns[];
+extern u8 Flutter_scene_04_0B_area_00_spawns[];
 extern s32 Flutter_story_area_1_spawns[];
 extern s32 Flutter_story_area_2_spawns[];
 extern u32 Flutter_area_scene_handlers[];
