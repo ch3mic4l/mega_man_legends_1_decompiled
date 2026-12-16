@@ -206,10 +206,10 @@ extern u8 St06_city_hall_intro_after_load_camera_commands[];
 extern u8 St06_city_hall_intro_after_load_scene_cues[];
 extern u32 St06_city_hall_scene_phases[];
 extern u8 St06_intro_camera_commands[], St06_intro_scene_cues[];
-extern u32 D_801239E8[];
+extern u32 St06_dispatch_f04_c_handlers[];
 extern u8 St06_actor_mode_1_spawn_record[];
 extern u8 St06_entries_1_to_4_spawn_record;
-extern u8 D_80123EF6[6]; /* byte, halfword at +2, halfword at +4 */
+extern u8 St06_entries_1_to_4_defaults[6]; /* byte, halfword at +2, halfword at +4 */
 extern u8 St06_cutscene_spawn_records[];
 extern s32 St06_flag_629_clear_camera_commands;
 extern s32 St06_flag_629_set_camera_commands;

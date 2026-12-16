@@ -405,9 +405,9 @@ void Stg_walker_pick_turn_rate(StgRec *obj, u32 hit_flags) {
     obj->f66 = velocity;
 }
 
-extern s32 D_80113E84[4];
+extern s32 St1b_selection_camera_hold_point[4];
 
-/* If D_800B5334 == rec address (sel = the record it points to): player f00 &= 0xFD, player fBD |= 0x40, D_800B5334 = 0; D_80113E84 = { halfword at sel +0x180, halfword at sel +0x182 - 0x20, halfword at sel +0x184 }; Camera_move_start_scene_hold(D_80113E84, 0x100, Bearing_between_svec(player pos, sel pos) + 0x800, D_800A396C); returns 1. Otherwise returns 0. */
+/* If D_800B5334 == rec address (sel = the record it points to): player f00 &= 0xFD, player fBD |= 0x40, D_800B5334 = 0; St1b_selection_camera_hold_point = { halfword at sel +0x180, halfword at sel +0x182 - 0x20, halfword at sel +0x184 }; Camera_move_start_scene_hold(St1b_selection_camera_hold_point, 0x100, Bearing_between_svec(player pos, sel pos) + 0x800, D_800A396C); returns 1. Otherwise returns 0. */
 s32 Stg_walker_wait_select(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
@@ -418,10 +418,10 @@ s32 Stg_walker_wait_select(StgRec *obj) {
         pl->fBD |= 0x40;
         D_800B5334 = 0;
         /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to D_800B5334 as in the original */
-        D_80113E84[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
-        D_80113E84[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
-        D_80113E84[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        Camera_move_start_scene_hold(D_80113E84, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        St1b_selection_camera_hold_point[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
+        St1b_selection_camera_hold_point[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
+        St1b_selection_camera_hold_point[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
+        Camera_move_start_scene_hold(St1b_selection_camera_hold_point, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;

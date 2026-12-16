@@ -922,3 +922,5 @@ St06_homing_shot_turn_side_components = 0x8012B0E0;
 St06_homing_shot_turn_dot_limits = 0x8012B0E4;
 St06_homing_shot_near_radii = 0x8012B0F7;
 St06_homing_shot_near_entry_bits = 0x8012B0F9;
+St06_dispatch_f04_c_handlers = 0x801239E8;
+St06_entries_1_to_4_defaults = 0x80123EF6;
