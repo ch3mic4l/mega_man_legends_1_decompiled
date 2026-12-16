@@ -528,10 +528,11 @@ def test_every_function_of_the_built_tree_is_in_a_tier():
 
 
 def test_the_committed_csv_has_this_scripts_header():
-    # the current header, or the one before the ps1exact columns (2026-12-15): the next `--write` upgrades that one in place
+    # the current header, or one of the earlier ones it extends (before the ps1exact columns, 2026-12-15, or the handasm
+    # columns, 2026-12-16; not the pre-fakematch one): the next `--write` upgrades it in place
     path = ROOT / "docs" / "progress.csv"
     header = path.read_text().splitlines()[0].split(",")
-    assert header == progress.csv_header() or header == progress.old_csv_headers()[-1]
+    assert header == progress.csv_header() or header in progress.old_csv_headers()[1:]
 
 
 def test_an_old_style_definition_with_a_function_pointer_parameter_is_seen(tmp_path):
