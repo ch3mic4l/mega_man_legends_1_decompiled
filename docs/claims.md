@@ -778,7 +778,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-mkbriefcoder1 r1: tools/orch/mkbrief.py, tests/test_mkbrief.py, docs/commands.md, docs/commands/orch.md (mkbrief rows); local test: lane tip (orchestrator) | released |
 | lane4 | m7-p3sweep3 r1: docs/hard/hard-m7-hasm1.md, src/pc/functest/Moji_cmd_B8_answer_list_build.c; BASE 91f5e8c813; local test: lane tip (orchestrator) | released |
 | lane9 | m7-st0bburstshape1 r1: src/ovl/st0b/text_8010A110.c (Stg_fx_spawn_radial_burst only), docs/hard/hard-m7-st0bburstshape1.md, docs/naming/st0b.md (own section), docs/naming-log/st0b.md (own section), docs/claims.md (own row) | released |
-| lane4 | m7-gname9 r1: st0d data names only: docs/claims.md (own row), config/symbols.us.ovl.st0d.txt, docs/naming/st0d.md (own section), docs/naming-log/st0d.md (own section), src/ovl/st0d/text.c, src/ovl/st0d/text_80104C9C.c, src/pc/functest/st0d_Stg_draw_slot_pair_spiral.c, src/pc/functest/stg_slot_emitter_spiral_step.c; local test: lane tip (orchestrator) | live |
+| lane4 | m7-gname9 r1: st0d data names only: docs/claims.md (own row), config/symbols.us.ovl.st0d.txt, docs/naming/st0d.md (own section), docs/naming-log/st0d.md (own section), src/ovl/st0d/text.c, src/ovl/st0d/text_80104C9C.c, src/pc/functest/st0d_Stg_draw_slot_pair_spiral.c, src/pc/functest/stg_slot_emitter_spiral_step.c; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
