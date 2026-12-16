@@ -954,7 +954,7 @@ void func_80042314(u8 *);
  * when f06 != 0, calls the handler address stored at +4 of the entry at fA4, unless that entry's first byte is
  * 0xFF. */
 /* FUNCTIONAL: D16 cast-wide stores at +0x0C; naming must not retain the refused device as MATCHING.
- * Original matching C retained verbatim; the PS1 build compiles it under its PS1EXACT marker ([P21]). */
+ * Original matching C retained verbatim; the PS1 build compiles it as its PS1-exact arm ([P21]). */
 #ifdef NON_MATCHING
 void St04_step_player_message_scene(StgRec *rec) {
     u8 *entry;
