@@ -676,7 +676,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-camhand2 r1: src/main/game_8001DDE4.c (Camera_build_eye, its prototype), src/main/game_80037534.c (Camera_aim_scene_at_point), src/pc/functest/Camera_build_eye.c, src/pc/functest/wraps.c, src/pc/functest/wraps.h, docs/hard/hard-m7-camhand1.md, docs/naming/main-80010000.md, docs/naming/main-80040000.md, docs/naming-log/main-80010000.md, docs/naming-log/main-80040000.md, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | decomp | m7-camhand2 r1 fix (mml-m7-camhand2-r1, 2026-12-15, final-gate finding): `docs/claims.md` (own row), `src/main/game_8001DDE4.c` (`Camera_build_eye` FAKEMATCH marker joined onto one line, devicelint D17); local test: lane tip (orchestrator) | released 2026-12-15: 58ce38c9d2 (marker on one line; no token change); local test: lane tip (orchestrator) |
 | lane8 | m7-claimattr2 r1: tools/claimslint.py, tests/test_claimslint_range.py (released task attribution, local test: lane tip (orchestrator)) | released |
-| lane8 | m7-tailtool1 r1: docs/hard/hard-m7-tailtool1.md and .team/m7-tailtool1-r1-report.md (measurement only) | live |
+| lane8 | m7-tailtool1 r1: docs/hard/hard-m7-tailtool1.md and .team/m7-tailtool1-r1-report.md (measurement only) | released |
 
 ## Coordination point: `game_80037534.c`
 
