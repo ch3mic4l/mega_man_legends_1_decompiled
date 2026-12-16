@@ -662,7 +662,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-retrotool31fix2 r1: tools/callsitelint.py, tests/test_callsitelint.py; local test: lane tip (orchestrator) | released |
 | lane7 | m7-tailtriage3 r1: docs/claims.md (own row), docs/hard/hard-m7-tailtriage3.md (ranked tasks), /home/chris/MML1/.team/m7-tailtriage3-r1-report.md (report only, untracked), local test: lane tip (orchestrator) | released |
 | lane8 | m7-tailtool1 r1: docs/hard/hard-m7-tailtool1.md and .team/m7-tailtool1-r1-report.md (measurement only) | released |
-| lane4 | m7-scaledmo1 r1: m7-scaledmo1 r1 (mml-m7-scaledmo1-r1, 2026-12-15, BASE `b91aaa6106`): `docs/claims.md` (own row), `src/ovl/st1a/text_8011C870.c` (`Stg_init_scaled_motion` only), `src/pc/functest/st1a_Stg_init_scaled_motion.c`, `docs/naming/st1a.md` (own row only), `docs/naming-log/st1a.md` (own row only), `docs/hard/hard-m7-scaledmo1.md`; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
