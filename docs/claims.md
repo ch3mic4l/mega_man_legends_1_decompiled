@@ -655,6 +655,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-nearobj1 r1: `src/main/game_8003450C.c` (`Nearobj_pick_screen_centre` only), `docs/hard/hard-m7-nearobj1.md` (new) | live |
 | lane8 | m7-plwsweep1 r1: docs/claims.md (own row), docs/hard/hard-m7-plwsweep1.md (new, HARDHAND5-Q1 survey) | released |
 | lane8 | m7-gatesize2 r1: m7-gatesize2 r1 BASE 8c171b3e0d: `tools/mjs/code_entry.py`, `tools/dataclash.py`, `tools/pc/nullslot.py`, `tests/test_gatesize2.py`, `docs/mjs.md` (code preparation only); local test: lane tip (orchestrator) | released |
+| decomp | m7-camhand2 r1: src/main/game_8001DDE4.c (Camera_build_eye, its prototype), src/main/game_80037534.c (Camera_aim_scene_at_point), src/pc/functest/Camera_build_eye.c, src/pc/functest/wraps.c, src/pc/functest/wraps.h, docs/hard/hard-m7-camhand1.md, docs/naming/main-80010000.md, docs/naming/main-80040000.md, docs/naming-log/main-80010000.md, docs/naming-log/main-80040000.md, docs/claims.md (own row); local test: lane tip (orchestrator) | released |
+| decomp | m7-camhand2 r1 fix (mml-m7-camhand2-r1, 2026-12-15, final-gate finding): `docs/claims.md` (own row), `src/main/game_8001DDE4.c` (`Camera_build_eye` FAKEMATCH marker joined onto one line, devicelint D17); local test: lane tip (orchestrator) | released 2026-12-15: 58ce38c9d2 (marker on one line; no token change); local test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 

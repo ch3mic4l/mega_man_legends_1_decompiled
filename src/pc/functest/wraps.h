@@ -943,7 +943,7 @@ extern FtHudTake *ft_hook_Hud_row_take;
 
 /* Camera_build_eye.c: its two camera calls (FUNCTEST_FIXED_WRAPS, game_80037534.c) */
 typedef void FtCamOrbit(s32 *vec, s32 dist, s32 yaw, s32 pitch);
-typedef void FtCamLook(s32 *eye, s32 *target, s32 unused_c, void *unused_obj);
+typedef void FtCamLook(s32 *eye, s32 *target);
 extern FtCamOrbit *ft_hook_Camera_set_orbit_view;
 extern FtCamLook *ft_hook_Camera_aim_scene_at_point;
 

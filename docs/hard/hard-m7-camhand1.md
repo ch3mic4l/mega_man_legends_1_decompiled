@@ -60,3 +60,6 @@ registers. The brief says to keep the call interface, so this task does not chan
 | 7 | real body (9f5c0ea286): `D_800BC740[]`, 4-arg call | 372 B; make check FAIL at the EXE; reverted 931f627a8e | gate 261215-095812-9430f8, ELF 261215-102044-595f66 |
 | 8 | tail: reload, `target_z_offset` local, inline local, 2-arg | 6 / 7 / 7 lines / MATCH | 261215-104041-d514b4 |
 | 9 | permuter, seed = attempt 7 with the `target_z_offset` local (4-arg) | no gain: 285 after 45,747 iterations | prep 261215-104509-8bbcb8, search 261215-105456-8f8853 |
+| 10 | m7-camhand2: callee made two-parameter (60a9e6dd33, CAMHAND1-Q1 (a)), attempt 7's body with the 2-arg call (b5e9293e59) | byte-identical: FAKEMATCH(ps1-split, edited body); make check PASS at both | gates 261215-151313-c1f866 (A), 261215-151416-dff52a (B) |
+
+Resolved by m7-camhand2 (user CAMHAND1-Q1 (a), 2026-12-15): `Camera_build_eye` is FAKEMATCH, its functest kept.
