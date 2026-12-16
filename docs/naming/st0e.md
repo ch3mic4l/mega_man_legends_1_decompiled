@@ -786,3 +786,9 @@ word `f0` is stored with `sw` and the flag byte `f4.b.flags` (+6, StgRec fCA) is
 Kept raw: the leaper fields at +0xCC..+0xD2, +0x108 and +0x10A (each read by one function only: [M33]), signed
 colour and byte views, word views of byte or halfword members (+0x15A, +0x358, +0x36C, +0xA4, +0xFC, +0x100, the
 low half of +0xD0), owner and callee extents, `D_80098844` descriptor bytes, and every FAKEMATCH body.
+
+### m7-st0eburstshape1 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st0e 0x8010D9F8` | `Stg_fx_spawn_radial_burst` | func | Retained for the random start and full turn divided by count. Stg_spawn_burst_square_and_finish passes kind zero with row indices 4 through 6. The nonzero table has a 20-byte stride instead of 16. |

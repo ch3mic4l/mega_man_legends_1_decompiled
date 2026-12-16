@@ -2496,16 +2496,16 @@ PS1_LAYOUT(StgSparkRow, 0x14);
 extern StgSparkRowA St0e_spark_burst_kind_0_rows[];
 extern StgSparkRowB St0e_spark_burst_nonzero_kind_rows[];
 
-/* Spawns `count` effect records (func_80031618) at the position `pos`, from a random start angle advanced by 0x1000 / count plus a small random
- * amount per record; the angle and the first halfword of a table row (idx) give two halfwords of the record through rsin/rcos. Kind 0 reads the
- * row from one table (St0e_spark_burst_kind_0_rows), any other kind from a second one (St0e_spark_burst_nonzero_kind_rows). */
-void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, void *pos) {
+/* Spawn a ring of sparks at pos, starting at a random angle. Kind zero selects a 16-byte row,
+ * other kinds a 20-byte row. The shared speed sets horizontal velocity through rsin and rcos.
+ * Even when func_80031618 has no free slot, advance by a full turn divided by count plus jitter. */
+void Stg_fx_spawn_radial_burst(s32 kind, s32 row_index, s32 count, void *pos) {
     s16 *origin = pos;
     s32 angle = rand() & 0xFFF;
     s32 step;
     s32 i;
     StgFx *fx;
-    StgSparkHead *head;
+    StgSparkHead *row;
 
     /* count 0: the asm's `div` traps (`break 7`) after the first draw; the PC build stops there (ps1_fatal), never dividing by zero */
     if (count == 0) {
@@ -2518,28 +2518,28 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, void *pos) {
             fx->kind = 1;
             fx->f2 = 0x11;
             fx->f3 = kind;
-            fx->f0C = idx;
+            fx->f0C = row_index;
             fx->f18 = 0x2E808080;
             fx->f1C = origin[0];
             fx->f1E = origin[1];
             fx->f20 = origin[2];
             if (kind != 0) {
-                head = (StgSparkHead *)&St0e_spark_burst_nonzero_kind_rows[idx];
-                /* Each arm reads head->f8 once. Caching it in a u32 gives 15 differing lines, 520 -> 512 B. */
-                fx->f34 = head->f8;
-                STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgSparkRowB *)head)->fC);
-                STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, ((StgSparkRowB *)head)->f10);
+                row = (StgSparkHead *)&St0e_spark_burst_nonzero_kind_rows[row_index];
+                /* Each arm reads row->f8 once. Caching it in a u32 gives 15 differing lines, 520 -> 512 B. */
+                fx->f34 = row->f8;
+                STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgSparkRowB *)row)->fC);
+                STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, ((StgSparkRowB *)row)->f10);
             } else {
-                head = (StgSparkHead *)&St0e_spark_burst_kind_0_rows[idx];
-                fx->f14 = head->f8;
-                fx->f22 = ((StgSparkRowA *)head)->fC;
-                fx->f23 = ((StgSparkRowA *)head)->fD;
+                row = (StgSparkHead *)&St0e_spark_burst_kind_0_rows[row_index];
+                fx->f14 = row->f8;
+                fx->f22 = ((StgSparkRowA *)row)->fC;
+                fx->f23 = ((StgSparkRowA *)row)->fD;
             }
-            ((St0eRiseFx *)fx)->vel_x = (rsin(angle) * head->speed) >> 12;
-            ((St0eRiseFx *)fx)->vel_z = (rcos(angle) * head->speed) >> 12;
-            ((St0eRiseFx *)fx)->vel_y = head->f2;
-            ((St0eRiseFx *)fx)->accel_y = head->f4;
-            fx->f24 = head->f6;
+            ((St0eRiseFx *)fx)->vel_x = (rsin(angle) * row->speed) >> 12;
+            ((St0eRiseFx *)fx)->vel_z = (rcos(angle) * row->speed) >> 12;
+            ((St0eRiseFx *)fx)->vel_y = row->f2;
+            ((St0eRiseFx *)fx)->accel_y = row->f4;
+            fx->f24 = row->f6;
         }
         angle += step + (rand() & 0x3F);
     }
