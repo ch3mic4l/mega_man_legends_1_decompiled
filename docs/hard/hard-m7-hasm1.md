@@ -11,7 +11,7 @@ setting was tried.
 
 | Function | Before | Best now | Result |
 |---|---|---|---|
-| `Memory_range_is_clear` | 3 lines, 40 / 40 B | MATCH | MATCHING (commit `61b03e7edf`, red; repaired in `62312afa6d`) |
+| `Memory_range_is_clear` | 3 lines, 40 / 40 B | MATCH (refused by devicelint D4) | FUNCTIONAL (MATCHING `61b03e7edf`, red; repaired `62312afa6d`; tip gate red, back to FUNCTIONAL under TAIL-Q2b) |
 | `Memory_range_zero` | 2 lines, 24 / 20 B | 2 lines, 24 / 20 B | FUNCTIONAL |
 | `Memory_range_clear` | 4 lines, 28 / 24 B | 2 lines, 28 / 24 B | FUNCTIONAL |
 | `Memory_clear_mask_bits` | 7 lines, 52 / 52 B | 7 lines (permuter score 65 to 55) | FUNCTIONAL |
@@ -31,6 +31,11 @@ setting was tried.
   The MATCHING commit `61b03e7edf` wrote the local as `const s32 cleared = -1`: cc1 then folds -1 into each use and
   the register choice swaps (3 lines, its commit gate MJS 261215-225650-e740ea red). The repair `62312afa6d` makes it a
   plain local again, the bisect's form (commit gate MJS 261215-233559-13d471).
+  That commit gate was green (make check byte-identical), but the tip gate (MJS 261215-233659-12900c) was red:
+  devicelint D4 (const-local) refuses a -1 local read in two statements, and its two clearing forms (`const`, or the
+  constant at each use) both lose the match. TAIL-Q2b (user 2026-12-15 23:39) said a red repair gate puts the function back
+  to FUNCTIONAL, so it is FUNCTIONAL again (the earlier body, 3 lines). A `FAKEMATCH(parked-const)` marker on the
+  matching body would clear D4; that is left to the orchestrator (see the report's QUESTION).
 
 - `Memory_range_zero`, `Memory_range_clear` (one word store per step, the pointer bumped in the loop branch's delay slot,
   the test on the old pointer). Eight loop shapes for the zero fill and eight for the -1 fill (do-while on a post-increment
