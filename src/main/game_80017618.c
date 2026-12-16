@@ -22,9 +22,9 @@
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/Stack_switch_high.c. The original saves the
- * stack pointer in D_80098B68 and moves the stack to 0x80280800, copying the live stack around it there with func_800176DC (the whole
+ * stack pointer in Stack_high_saved_sp and moves the stack to 0x80280800, copying the live stack around it there with func_800176DC (the whole
  * scratchpad when the stack is on it, else 0x1000 bytes around the old $sp); its partner Stack_restore_high reloads $sp. C cannot move $sp, so the
- * native build stays on its own stack: both are empty here (no other code reads D_80098B68, and neither has a caller). */
+ * native build stays on its own stack: both are empty here (no other code reads Stack_high_saved_sp, and neither has a caller). */
 void Stack_switch_high(void) {
 }
 #else
@@ -32,7 +32,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Stack_switch_high);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by hand and by src/pc/functest/Stack_switch_high.c. The original reloads $sp from D_80098B68 (no copy back);
+/* FUNCTIONAL: equivalence checked by hand and by src/pc/functest/Stack_switch_high.c. The original reloads $sp from Stack_high_saved_sp (no copy back);
  * see Stack_switch_high: the stack switch is not done natively. */
 void Stack_restore_high(void) {
 }
@@ -2233,7 +2233,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_stop_used_slots);
 typedef struct CdRequest {
     s32 kind; /* +0: index into the state-handler table Cd_request_state_handlers */
     s32 file; /* +4: file table index (kinds 1, 4, 6) */
-    s32 arg8; /* +8: kind 1 destination buffer, 2 index into D_80087670, 4 start offset (low 24 bits) and 5-bit filter (top byte, +0xB), 7 sector number */
+    s32 arg8; /* +8: kind 1 destination buffer, 2 index into Cd_dispatch_routines, 4 start offset (low 24 bits) and 5-bit filter (top byte, +0xB), 7 sector number */
     s32 argC; /* +C: kind 4 end offset (low 24 bits; bit 30, 0x40 in byte +0xF, is the flag Cd_enqueue_4_id ORs in), 2 extra word */
 } CdRequest;
 
@@ -2357,7 +2357,7 @@ c3:
     }
 }
 
-/* Routine 0 of D_80087670, which Cd_state_dispatch runs for a kind-2 request with argument 0: does nothing. */
+/* Routine 0 of Cd_dispatch_routines, which Cd_state_dispatch runs for a kind-2 request with argument 0: does nothing. */
 void Cd_dispatch_nop(void) {
 }
 
@@ -2439,11 +2439,11 @@ void Cd_toggle_saved_audio_level(void) {
 }
 
 typedef void CdStateFn(void);
-extern u32 D_80087670[]; /* code addresses (C1) */
+extern u32 Cd_dispatch_routines[]; /* code addresses (C1) */
 
-/* State handler of a kind-2 request: runs the routine D_80087670[arg8] its argument selects. */
+/* State handler of a kind-2 request: runs the routine Cd_dispatch_routines[arg8] its argument selects. */
 void Cd_state_dispatch(void) {
-    PS1_FN(CdStateFn, D_80087670[CD_CUR()->arg8])();
+    PS1_FN(CdStateFn, Cd_dispatch_routines[CD_CUR()->arg8])();
 }
 
 

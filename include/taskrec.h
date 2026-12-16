@@ -17,7 +17,7 @@ typedef union {
 PS1_LAYOUT(TaskRec, 12);
 extern TaskRec D_80098AA8;
 
-/* Task 0's two-byte record D_80098B1C (PS1-layout): the state byte (+0, the index into the handler table Boot_task_handlers in src/main/game.c)
+/* Task 0's two-byte record Boot_task_state (PS1-layout): the state byte (+0, the index into the handler table Boot_task_handlers in src/main/game.c)
  * and its sub-step (+1). Boot_run_task passes it to the handler (Boot_init_task, Boot_start_title_task, Boot_idle_task_state). */
 typedef struct {
     s8 state; /* 0x00 */

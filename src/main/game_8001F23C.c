@@ -261,7 +261,7 @@ typedef struct {
     u32 dst;   /* PS1 address */
 } StageCopy;
 PS1_LAYOUT(StageCopy, 12);
-extern StageCopy D_80089248[]; /* per stage */
+extern StageCopy Stage_halfword_copies[]; /* per stage */
 
 /* Copy the stage's list of halfwords from its source to its destination. */
 void Stage_copy_halfwords(s32 stage) {
@@ -269,9 +269,9 @@ void Stage_copy_halfwords(s32 stage) {
 
     /* as the asm, the source and destination words are loaded again for every element, before the halfword is read and stored, the count after
      * (through a StageCopy pointer cc1 keeps the record's address in a register: 24 lines) */
-    for (i = 0; i < D_80089248[stage].count; i++) {
-        u16 *src = PS1_P(u16, D_80089248[stage].src);
-        u16 *dst = PS1_P(u16, D_80089248[stage].dst);
+    for (i = 0; i < Stage_halfword_copies[stage].count; i++) {
+        u16 *src = PS1_P(u16, Stage_halfword_copies[stage].src);
+        u16 *dst = PS1_P(u16, Stage_halfword_copies[stage].dst);
 
         dst[i] = src[i];
     }

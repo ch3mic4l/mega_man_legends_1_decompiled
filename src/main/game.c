@@ -786,18 +786,18 @@ void Thread_clear_slot_tail(void) {
 }
 
 /* The body of task 0, installed by Game_run_frame_loop before its frame loop: clears the two-byte record
- * D_80098B1C (TaskStateRec, include/taskrec.h: state +0, sub-step +1), then each frame calls the handler
+ * Boot_task_state (TaskStateRec, include/taskrec.h: state +0, sub-step +1), then each frame calls the handler
  * that the state byte selects from Boot_task_handlers (Boot_init_task, Boot_start_title_task (title), Boot_idle_task_state),
  * passing it the record, and yields (Thread_yield_with_value(1)). It never returns; the handlers step `state` and `sub` themselves. */
 typedef void TaskStateFn(TaskStateRec *rec);
-extern TaskStateRec D_80098B1C[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
+extern TaskStateRec Boot_task_state[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
 extern u32 Boot_task_handlers[]; /* per state: PS1 code address of its handler */
 
 void Boot_run_task(void) {
-    D_80098B1C[0].state = 0;
-    D_80098B1C[0].sub = 0;
+    Boot_task_state[0].state = 0;
+    Boot_task_state[0].sub = 0;
     for (;;) {
-        PS1_FN(TaskStateFn, Boot_task_handlers[D_80098B1C[0].state])(D_80098B1C);
+        PS1_FN(TaskStateFn, Boot_task_handlers[Boot_task_state[0].state])(Boot_task_state);
         Thread_yield_with_value(1);
     }
 }

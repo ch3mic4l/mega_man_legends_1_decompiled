@@ -498,8 +498,8 @@ void Camera_build_eye_matrix(s32 *eye, s32 pitch, s32 yaw) {
     D_800A39F0[2] = (s16)z; /* codegen: the cast is needed: without it 4 differing lines, 344 -> 336 B */
 }
 
-extern s32 D_80098668, D_8009866C, D_80098694;
-extern s32 Camera_turn_rate, Camera_follow_distance, D_80097D48;
+extern s32 Camera_follow_frames, D_8009866C, Camera_player_speed;
+extern s32 Camera_turn_rate, Camera_follow_distance, Camera_distance_hold;
 void Camera_replace_queued_command(s32 command_address);
 extern s32 Camera_held_scene_byte, Camera_held_scene_mode, D_8009867C, D_80098680, D_80098698;
 extern s32 D_80097D30, D_80097D34, D_80097D38, D_80097D3C, D_80097D40, D_80097D44;
@@ -560,7 +560,7 @@ void Camera_scene_reset(void) {
     cam->f07 = 0;
     cam->f04 = 1;
     cam->ticks = -1;
-    D_80098668 = 0;
+    Camera_follow_frames = 0;
     D_8009866C = 0;
     Camera_held_scene_byte = 0;
     Camera_held_scene_mode = 0;
@@ -570,7 +570,7 @@ void Camera_scene_reset(void) {
     Camera_orbit_pitch = 0;
     Camera_orbit_yaw = 0;
     Camera_orbit_distance = 0;
-    D_80098694 = 0;
+    Camera_player_speed = 0;
     Camera_turn_rate = 0;
     for (i = 0; i < 16; i++) {
         D_8009A55C[i] = 0;
@@ -583,7 +583,7 @@ void Camera_scene_reset(void) {
     D_80097D3C = 0xA;
     D_80097D40 = 0x14;
     D_80097D44 = 3;
-    D_80097D48 = 0x3C;
+    Camera_distance_hold = 0x3C;
     Camera_distance_blend_active = 1;
     Camera_distance_blend_frames = 1;
     Camera_distance_blend_target = 0x4B0;
@@ -645,10 +645,10 @@ void Camera_scene_step(void) {
     Camera_run_queued_command();
     if (Camera_work.f04 != 1) {
         Camera_build_eye();
-        D_80098668 = 0;
+        Camera_follow_frames = 0;
         return;
     }
-    D_80098668++;
+    Camera_follow_frames++;
     if (Camera_work.lock != 0) {
         Camera_step_behind_player();
         D_8009866C = Camera_work.lock;
@@ -705,11 +705,11 @@ void Camera_scene_step(void) {
                 cam->heading = D_800B5206[0] + 0x800;
             } else {
                 CAM_FOLLOW_PLAYER();
-                if (D_80098668 == 1) {
+                if (Camera_follow_frames == 1) {
                     cam->heading = D_800B5206[0] + 0x800;
                 } else {
                     speed = D_800B5264[0] >= 0 ? D_800B5264[0] : -D_800B5264[0];
-                    D_80098694 = speed;
+                    Camera_player_speed = speed;
                     if (speed != 0) {
                         if (speed >= 0x48) {
                             Camera_turn_rate += 6;
@@ -735,17 +735,17 @@ void Camera_scene_step(void) {
                 if (D_800B55FD[0] == 1) {
                     PS1_SET_CAMERA_PROBE(D_80098660, D_80098662, D_80098664, cam->f98, cam->f9C, cam->fA0);
                     if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
-                        D_80097D48 = 0x3C;
+                        Camera_distance_hold = 0x3C;
                         Camera_follow_distance += 0xA;
-                    } else if (D_80097D48 == 0) {
+                    } else if (Camera_distance_hold == 0) {
                         Camera_follow_distance -= 0xA;
                     } else {
-                        D_80097D48--;
+                        Camera_distance_hold--;
                     }
-                } else if (D_80097D48 == 0) {
+                } else if (Camera_distance_hold == 0) {
                     Camera_follow_distance -= 0xA;
                 } else {
-                    D_80097D48--;
+                    Camera_distance_hold--;
                 }
                 if (Camera_follow_distance >= 0x301) {
                     Camera_follow_distance = 0x300;

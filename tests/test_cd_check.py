@@ -36,8 +36,8 @@ def test_expected_sha1_needs_a_forty_digit_hash():
 
 
 def test_parse_nm_takes_the_wanted_symbols_and_names_a_missing_one():
-    out = "80082cd0 D Cd_file_table\n80087670 d D_80087670\n80010000 T other\nnot a line\n"
-    assert cd_check.parse_nm(out, ("Cd_file_table", "D_80087670")) == {"Cd_file_table": 0x80082CD0, "D_80087670": 0x80087670}
+    out = "80082cd0 D Cd_file_table\n80087670 d Cd_dispatch_routines\n80010000 T other\nnot a line\n"
+    assert cd_check.parse_nm(out, ("Cd_file_table", "Cd_dispatch_routines")) == {"Cd_file_table": 0x80082CD0, "Cd_dispatch_routines": 0x80087670}
     with pytest.raises(cd_check.SetupError, match="Missing_sym"):
         cd_check.parse_nm(out, ("Cd_file_table", "Missing_sym"))
 
@@ -134,7 +134,7 @@ class FakeTree:
     def run(self, cmd, **kw):
         self.calls.append(cmd)
         if cmd[0] == "mipsel-linux-gnu-nm":
-            return subprocess.CompletedProcess(cmd, 0, "80010000 D Cd_file_table\n80010010 d D_80087670\n", "")
+            return subprocess.CompletedProcess(cmd, 0, "80010000 D Cd_file_table\n80010010 d Cd_dispatch_routines\n", "")
         if "ninja" in cmd:
             self.build()
             return subprocess.CompletedProcess(cmd, 0)

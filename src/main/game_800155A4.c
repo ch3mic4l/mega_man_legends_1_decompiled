@@ -1198,7 +1198,7 @@ void Actor_step_pool_E0(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
- * original saves the stack pointer in D_80098B44 and switches to the scratchpad stack (0x1F800400); C cannot say that, so the native build
+ * original saves the stack pointer in Stack_scratchpad_saved_sp and switches to the scratchpad stack (0x1F800400); C cannot say that, so the native build
  * stays on its own stack. Its partner Stack_restore_scratchpad restores it; both are empty here. */
 void Stack_switch_scratchpad(void) {
 }

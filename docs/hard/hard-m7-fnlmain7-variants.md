@@ -2572,7 +2572,7 @@ Linked comparison: 6/235, 588/588. Normal ELF: 124/147 words, 588/588 B, differs
 --- BASE/src/main/game_80037534.c
 +++ ascending-address/src/main/game_80037534.c
 @@ -58,6 +58,6 @@
-     D_80098694 = 0;
+     Camera_player_speed = 0;
      Camera_turn_rate = 0;
 -    for (i = 0; i < 16; i++) {
 -        (&PS1_RAM_REF(s32, D_8009A598[0]) - 15)[i] = 0;
@@ -2592,7 +2592,7 @@ Linked comparison: 9/250, 588/588. Normal ELF: 122/147 words, 588/588 B, differs
 --- BASE/src/main/game_80037534.c
 +++ descending-address/src/main/game_80037534.c
 @@ -58,6 +58,6 @@
-     D_80098694 = 0;
+     Camera_player_speed = 0;
      Camera_turn_rate = 0;
 -    for (i = 0; i < 16; i++) {
 -        (&PS1_RAM_REF(s32, D_8009A598[0]) - 15)[i] = 0;
@@ -2612,7 +2612,7 @@ Linked comparison: 6/235, 588/588. Normal ELF: 124/147 words, 588/588 B, differs
 --- BASE/src/main/game_80037534.c
 +++ reverse-clear/src/main/game_80037534.c
 @@ -58,6 +58,6 @@
-     D_80098694 = 0;
+     Camera_player_speed = 0;
      Camera_turn_rate = 0;
 -    for (i = 0; i < 16; i++) {
 -        (&PS1_RAM_REF(s32, D_8009A598[0]) - 15)[i] = 0;
@@ -2632,7 +2632,7 @@ Linked comparison: 6/235, 588/588. Normal ELF: 124/147 words, 588/588 B, differs
 --- BASE/src/main/game_80037534.c
 +++ table-base/src/main/game_80037534.c
 @@ -58,6 +58,7 @@
-     D_80098694 = 0;
+     Camera_player_speed = 0;
      Camera_turn_rate = 0;
 -    for (i = 0; i < 16; i++) {
 -        (&PS1_RAM_REF(s32, D_8009A598[0]) - 15)[i] = 0;
@@ -2748,7 +2748,7 @@ Linked comparison: 114/3007, 2680/2616. Normal ELF: link failed (undefined D_800
 -                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
 +                    memcpy(probe, PS1_P(u8, PS1_A(&D_80098660)), sizeof(probe));
 +                    if (func_80049C54((u8 *)probe, (u8 *)probe, D_80097D60, 0xFFFF) == 0) {
-                         D_80097D48 = 0x3C;
+                         Camera_distance_hold = 0x3C;
                          Camera_follow_distance += 0xA;
 ```
 
@@ -2771,7 +2771,7 @@ Linked comparison: 76/1697, 2652/2616. Normal ELF: 264/663 words, 2652/2616 B, d
 -                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
 +                    memcpy(probe, PS1_P(u8, PS1_A(&D_80098660)), sizeof(probe));
 +                    if (func_80049C54((u8 *)probe, (u8 *)probe, D_80097D60, 0xFFFF) == 0) {
-                         D_80097D48 = 0x3C;
+                         Camera_distance_hold = 0x3C;
                          Camera_follow_distance += 0xA;
 ```
 

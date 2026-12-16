@@ -4706,7 +4706,7 @@ Linked figure: 50/450, 2624/2616 B.
 +                    D_80098660.vy = cam->f9C;
 +                    D_80098660.vz = cam->fA0;
 +                    if (func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, D_80097D60, 0xFFFF) == 0) {
-                         D_80097D48 = 0x3C;
+                         Camera_distance_hold = 0x3C;
 @@ -878,3 +878,3 @@
          vec[2] = pz;
 -        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack (the camera consumer reads D_80098678[3]) */
@@ -4741,7 +4741,7 @@ Linked figure: 50/450, 2624/2616 B.
 +                    D_80098660[1] = cam->f9C;
 +                    D_80098660[2] = cam->fA0;
 +                    if (func_80049C54((u8 *)D_80098660, (u8 *)D_80098660, D_80097D60, 0xFFFF) == 0) {
-                         D_80097D48 = 0x3C;
+                         Camera_distance_hold = 0x3C;
 @@ -878,3 +878,3 @@
          vec[2] = pz;
 -        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack (the camera consumer reads D_80098678[3]) */
