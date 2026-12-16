@@ -896,8 +896,8 @@ void Load_screen_expand_ring(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Load_screen_close_ring.c (pc_functest). Not matched: 84
- * differing lines (score 1,095), register choice (the buffer byte and the db pointer swapped, the masks one register off) and, in sub-state
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Load_screen_close_ring.c (pc_functest). Not matched: 70
+ * differing lines (score 1,200), register choice (the buffer byte and the db pointer swapped, the masks one register off) and, in sub-state
  * 1, the counter's address, which cc1 keeps in a register for its load and store (the asm loads it twice; docs/hard/hard-m7-clsring1.md). */
 
 /* Stage-load step (a ModeFn; entry 4 of Load_screen_step_handlers, step 1 of phase 2 in Load_screen_phase_steps): a ring of 32 quads around the screen centre (0xA0,
@@ -909,7 +909,7 @@ void Load_screen_expand_ring(void) {
  * (Fade_overlay_enable = 1, Fade_overlay_colour = 0xFF), clears the mode Fade_ctl and the sub-state and advances the step D_80098A6A. */
 void Load_screen_close_ring(void) {
     s32 i;
-    s32 buf;
+    s32 buf; /* sub-state 2: first a copy of the counter, then the buffer byte */
     s32 k; /* the buffer counter of sub-state 0, then the inner radius */
     s32 outer;
     s32 left;
@@ -966,15 +966,16 @@ void Load_screen_close_ring(void) {
         left = (u8)D_80098A6C - 1;
         *(u8 *)&D_80098A6C = left;
         left = (s8)left;
-        k = left * 4;
-        if (left == 0) {
+        buf = left;
+        k = buf * 4;
+        if (buf == 0) {
             Fade_overlay_enable[0] = 1;
             Fade_ctl.kind = 0;
             D_80098A6B = 0;
             Fade_overlay_colour = 0xFF;
             D_80098A6A = (u8)D_80098A6A + 1;
         }
-        outer = left * 16 + 0x10;
+        outer = buf * 16 + 0x10;
         db = PS1_P(ShadeDB, D_80098934[0]);
         for (i = 0; i < 32; i++) {
             buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
