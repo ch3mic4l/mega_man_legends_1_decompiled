@@ -791,15 +791,15 @@ s32 Stg_flag_1FF_set(TitleCtl *h) {
 extern u32 St03_landing_effect_handles[];
 
 extern u16 St03_landing_effect_position_0[], St03_landing_effect_position_1[];
-extern u8 D_80115150, D_80115151;
-extern s16 D_80115152;
-extern u32 D_80115154;
-extern u8 D_80115160, D_80115161;
-extern s16 D_80115162;
-extern u32 D_80115164;
-extern u8 D_80115170, D_80115171;
-extern s16 D_80115172;
-extern u32 D_80115174;
+extern u8 St03_landing_0_0_byte_0E, St03_landing_0_0_byte_0F;
+extern s16 St03_landing_0_0_warmup_steps;
+extern u32 St03_landing_0_0_word_28;
+extern u8 St03_landing_0_1_byte_0E, St03_landing_0_1_byte_0F;
+extern s16 St03_landing_0_1_warmup_steps;
+extern u32 St03_landing_0_1_word_28;
+extern u8 St03_landing_0_2_byte_0E, St03_landing_0_2_byte_0F;
+extern s16 St03_landing_0_2_warmup_steps;
+extern u32 St03_landing_0_2_word_28;
 extern u8 D_80115180, D_80115181;
 extern s16 D_80115182;
 extern u32 D_80115184;
@@ -825,11 +825,11 @@ void Stg_spawn_forest_landing_effects(s32 variant) {
     switch (variant) {
     case 0:
         spawn_entry = St03_landing_effect_position_0;
-        St03_landing_effect_handles[0] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, D_80115150, D_80115151, D_80115152, D_80115154, 0));
+        St03_landing_effect_handles[0] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, St03_landing_0_0_byte_0E, St03_landing_0_0_byte_0F, St03_landing_0_0_warmup_steps, St03_landing_0_0_word_28, 0));
         spawn_entry += 8;
-        St03_landing_effect_handles[1] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, D_80115160, D_80115161, D_80115162, D_80115164, 0));
+        St03_landing_effect_handles[1] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, St03_landing_0_1_byte_0E, St03_landing_0_1_byte_0F, St03_landing_0_1_warmup_steps, St03_landing_0_1_word_28, 0));
         spawn_entry += 8;
-        St03_landing_effect_handles[2] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, D_80115170, D_80115171, D_80115172, D_80115174, 0));
+        St03_landing_effect_handles[2] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, St03_landing_0_2_byte_0E, St03_landing_0_2_byte_0F, St03_landing_0_2_warmup_steps, St03_landing_0_2_word_28, 0));
         spawn_entry += 8;
         St03_landing_effect_handles[3] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, D_80115180, D_80115181, D_80115182, D_80115184, 0));
         break;
