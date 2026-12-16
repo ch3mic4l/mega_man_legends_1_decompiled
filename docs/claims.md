@@ -663,6 +663,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane7 | m7-tailtriage3 r1: docs/claims.md (own row), docs/hard/hard-m7-tailtriage3.md (ranked tasks), /home/chris/MML1/.team/m7-tailtriage3-r1-report.md (report only, untracked), local test: lane tip (orchestrator) | released |
 | lane8 | m7-tailtool1 r1: docs/hard/hard-m7-tailtool1.md and .team/m7-tailtool1-r1-report.md (measurement only) | released |
 | lane9 | m7-sphquads2 r1: src/ovl/st17/text_8010C36C.c (St17_draw_sphere_quads only, F215 B7), docs/hard/hard-m7-sphquads2.md | live |
+| lane9 | m7-sphquads2 r1: src/ovl/st17/text_8010C36C.c (St17_draw_sphere_quads only, F215 B7), docs/hard/hard-m7-sphquads2.md | released |
 
 ## Coordination point: `game_80037534.c`
 
