@@ -621,7 +621,7 @@ s32 Card_write_sector_zero(s32 slot) {
 extern u8 Save_header_title[];  /* the title of the save */
 extern u8 Play_time_glyphs[];  /* the glyphs of the display digits */
 extern u8 Game_stage[];
-extern u8 D_800B5EB0[];  /* one byte of the save image's source area */
+extern u8 Save_image_header_stage[];  /* one byte of the save image's source area */
 extern u8 D_800C1B10[]; /* Game_work (Game_reset_start_work views it as a ResetWork) */
 extern u8 Sce_flag[], Stage_choice_words[], Map_visit_words[];
 typedef struct {
@@ -647,7 +647,7 @@ void Save_image_build(void) {
 
     Save_encode_title_glyphs();
     Save_header_build(image, Save_header_title);
-    D_800B5EB0[0] = Game_stage[0];
+    Save_image_header_stage[0] = Game_stage[0];
     for (glyph = 0; glyph < 8; glyph++) {
         (image + glyph)[0x101] = Play_time_glyphs[glyph];
     }
@@ -787,7 +787,7 @@ void Save_image_seal(void) {
  * then gives each access its own lui, as the asm has it. With the symbols D_800C1B74 / D_800C1B76 / D_800C1B77 throughout cc1 keeps each
  * address in a register (58 differing lines); with the halfword also through D_800C1B10 + 0x64, 7. */
 extern u32 Game_play_frames[]; /* the frame counter (30 per second) */
-extern s32 D_800B5ED8[], D_800B5EDC[], D_800B5F30[], D_800B5F34[], D_800B5F38[], D_800B5F3C[], D_800B5F40[], D_800B5F90[], D_800B7AB0[];
+extern s32 D_800B5ED8[], D_800B5EDC[], Save_image_play_frames[], Save_image_zenny[], Save_image_zenny_spent_0[], Save_image_zenny_spent_1[], Save_image_life_lost_total[], D_800B5F90[], D_800B7AB0[];
 extern s32 D_800B7AB4[], D_800B7AB8[], D_800B7ABC[], D_800B7AC0[], D_800B7AC4[], D_800C1B20[], D_800C1B24[], Game_zenny[];
 extern s32 Game_zenny_spent_0[], Game_zenny_spent_1[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], Game_life_lost_total[];
 extern u8 D_800B5F70[], D_800C3560[]; /* eight bytes each, copied unaligned */
@@ -795,7 +795,7 @@ extern u8 D_800C3570[];
 extern u16 D_800B5EE0[], D_800B5EE2[], D_800B5F78[], D_800B5F80[], D_800B5F82[], D_800B7AC8[], D_800B7ACA[], D_800B7ACC[], D_800B7ACE[];
 extern u16 D_800B7AD0[], D_800B7AD2[], D_800C1B28[], D_800C1B2A[], D_800C1B50[], D_800C1B52[], D_800C1B54[], D_800C1B56[], D_800C1B58[];
 extern u16 D_800C1B5A[], D_800C1B70[], D_800C1B72[], D_800C356A[];
-extern u8 D_800B5F44[], D_800B5F45[], D_800B5F46[], D_800B5F47[], D_800B5F48[], D_800B5F49[], D_800B5F4A[], D_800B5F4C[], D_800B5F4D[];
+extern u8 Save_image_stage[], Save_image_entry[], D_800B5F46[], Save_image_pending_chapter[], D_800B5F48[], Save_image_aim_pitch_button_select[], D_800B5F4A[], D_800B5F4C[], D_800B5F4D[];
 extern u8 D_800B5F4E[], D_800B5F4F[], D_800B5FB0[], D_800B5FB1[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[];
 extern u8 D_800C1B62[], Game_pending_chapter[], Game_aim_pitch_button_select[], Game_manual_aim_forced[], Game_sound_mono[], Game_map_marker_hidden[], Game_scene_skip_allowed[];
 extern u8 D_800C1B88[];
@@ -810,10 +810,10 @@ void Game_restore_saved_work(void) {
     D_800C1B24[0] = D_800B5EDC[0];
     D_800C1B28[0] = D_800B5EE0[0];
     D_800C1B2A[0] = D_800B5EE2[0];
-    Game_play_frames[0] = D_800B5F30[0];
-    Game_zenny[0] = D_800B5F34[0];
-    Game_zenny_spent_0[0] = D_800B5F38[0];
-    Game_zenny_spent_1[0] = D_800B5F3C[0];
+    Game_play_frames[0] = Save_image_play_frames[0];
+    Game_zenny[0] = Save_image_zenny[0];
+    Game_zenny_spent_0[0] = Save_image_zenny_spent_0[0];
+    Game_zenny_spent_1[0] = Save_image_zenny_spent_1[0];
     D_800C1B38[0] = D_800B7AB0[0];
     D_800C1B3C[0] = D_800B7AB4[0];
     D_800C1B40[0] = D_800B7AB8[0];
@@ -826,11 +826,11 @@ void Game_restore_saved_work(void) {
     D_800C1B56[0] = D_800B7ACE[0];
     D_800C1B58[0] = D_800B7AD0[0];
     D_800C1B5A[0] = D_800B7AD2[0];
-    Game_life_lost_total[0] = D_800B5F40[0];
-    Game_stage[0] = Stage_request_stage[0] = D_800B5F44[0];
-    D_800C1B61[0] = Stage_request_entry[0] = D_800B5F45[0];
+    Game_life_lost_total[0] = Save_image_life_lost_total[0];
+    Game_stage[0] = Stage_request_stage[0] = Save_image_stage[0];
+    D_800C1B61[0] = Stage_request_entry[0] = Save_image_entry[0];
     D_800C1B62[0] = D_800B5F46[0];
-    Game_pending_chapter[0] = D_800B5F47[0];
+    Game_pending_chapter[0] = Save_image_pending_chapter[0];
     D_800C1B70[0] = D_800B5F80[0];
     D_800C1B88[0] = D_800B5FB4[0];
     D_800C1B89[0] = D_800B5FB5[0];
@@ -851,7 +851,7 @@ void Game_restore_saved_work(void) {
     D_800C3570[0] = 2;
     D_800C356D[0] = 0;
     D_800C1B64[0] = D_800B5F48[0];
-    Game_aim_pitch_button_select[0] = D_800B5F49[0];
+    Game_aim_pitch_button_select[0] = Save_image_aim_pitch_button_select[0];
     Game_manual_aim_forced[0] = D_800B5F4A[0];
     Game_sound_mono[0] = D_800B5F4C[0];
     Game_map_marker_hidden[0] = D_800B5F4D[0];
