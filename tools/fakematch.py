@@ -263,6 +263,98 @@ def marked(text):
     return {name: classes for _, name, classes, _ in markers(text) if name}
 
 
+# PS1-exact (docs/lane-rules-promotion.md [P21], user TAIL-Q1 (a) 2026-12-15, pilot m7-ps1exact1): a FUNCTIONAL function keeps its
+# clean C under `#ifdef NON_MATCHING` and gets the refused exact C in that group's `#else` arm (no INCLUDE_ASM), with one line
+# `/* PS1EXACT(<rule>): <note> */` directly above the exact definition. The arm is compiled for the PS1 only.
+PS1EXACT = "PS1EXACT"
+PS1EXACT_RE = re.compile(r"^[ \t]*/\*[ \t]*PS1EXACT\(([^)\n]*)\)[ \t]*:(.*?)\*/[ \t]*$", re.M)
+PS1EXACT_LOOSE_RE = re.compile(r"\bPS1EXACT\b")
+_NM_IFDEF_RE = re.compile(r"#\s*(?:ifdef\s+NON_MATCHING\b|if\s+defined\s*\(?\s*NON_MATCHING\b)")
+
+
+def _nm_groups(text):
+    """[(ifdef line, else line or None, endif line)] of the `#ifdef NON_MATCHING` groups of a C file's text (1-based lines)."""
+    out, stack = [], []
+    for i, raw in enumerate(text.split("\n"), 1):
+        s = raw.strip()
+        if not s.startswith("#"):
+            continue
+        word = re.match(r"#\s*(\w*)", s).group(1)
+        if word in ("if", "ifdef", "ifndef"):
+            stack.append([i, None, bool(_NM_IFDEF_RE.match(s))])
+        elif word in ("else", "elif") and stack and stack[-1][1] is None:
+            stack[-1][1] = i
+        elif word == "endif" and stack:
+            start, els, nm = stack.pop()
+            if nm:
+                out.append((start, els, i))
+    return out
+
+
+def ps1exact_markers(text):
+    """[(line, function or None, rule, note, group)] of the PS1EXACT markers of a C file's text: the function defined directly
+    below the marker, and the innermost `#ifdef NON_MATCHING` group (ifdef, else, endif lines) whose `#else` arm holds it."""
+    out = []
+    groups = _nm_groups(text)
+    for m in PS1EXACT_RE.finditer(text):
+        line = text.count("\n", 0, m.start()) + 1
+        stripped = text[m.end():].lstrip()
+        brace, semi = stripped.find("{"), stripped.find(";")
+        name = None
+        if brace >= 0 and (semi < 0 or brace < semi) and not stripped.startswith(("/*", "#")):
+            h = HEADER_NAME_RE.search(stripped[:brace])
+            if h:
+                name = h.group(1)
+        inner = [g for g in groups if g[1] is not None and g[1] < line < g[2]]
+        group = max(inner, key=lambda g: g[0]) if inner else None
+        out.append((line, name, m.group(1).strip(), m.group(2).strip(), group))
+    return out
+
+
+def ps1exact_problems(text):
+    """[(line, message)] for the PS1EXACT markers of a file's text: a marker needs a rule and a note, a definition directly below
+    it inside the `#else` arm of an `#ifdef NON_MATCHING` group whose first arm defines the same function (the clean FUNCTIONAL C),
+    no INCLUDE_ASM of it in that arm, and no FAKEMATCH marker on the same function. A PS1EXACT comment not in the marker form is a
+    finding too (the marker is refused everywhere else)."""
+    out, spans = [], set()
+    defs = definitions(text) if PS1EXACT_LOOSE_RE.search(text) else {}
+    fm = marked(text)
+    lines = text.split("\n")
+    for line, name, rule, note, group in ps1exact_markers(text):
+        spans.add(line)
+        if not rule:
+            out.append((line, "PS1EXACT marker names no refused rule"))
+        if not note:
+            out.append((line, "PS1EXACT marker has no text (say what the exact form does)"))
+        if name is None:
+            out.append((line, "PS1EXACT marker with no function definition directly below it"))
+            continue
+        if group is None:
+            out.append((line, f"{name}: PS1EXACT marker outside the `#else` arm of an `#ifdef NON_MATCHING` group: the exact C is "
+                              "compiled for the PS1 only, beside the clean FUNCTIONAL C"))
+            continue
+        start, els, end = group
+        if not any(start < row[1] < els for row in defs.get(name, [])):
+            out.append((line, f"{name}: PS1EXACT marker but the `#ifdef NON_MATCHING` arm defines no {name} (the clean FUNCTIONAL "
+                              "C stays beside the exact arm)"))
+        if any(re.search(rf"\bINCLUDE_ASM\s*\([^;]*\b{re.escape(name)}\s*\)", lines[k]) for k in range(els, end - 1)):
+            out.append((line, f"{name}: PS1EXACT arm also holds INCLUDE_ASM of {name}"))
+        if name in fm:
+            out.append((line, f"{name}: PS1EXACT and FAKEMATCH markers on one function"))
+    for m in PS1EXACT_LOOSE_RE.finditer(text):
+        line = text.count("\n", 0, m.start()) + 1
+        if line not in spans:
+            out.append((line, "PS1EXACT comment not in the marker form `/* PS1EXACT(<rule>): <text> */` directly above the exact "
+                              "definition"))
+    return out
+
+
+def ps1exact_marked(text):
+    """{function: rule} of the PS1EXACT markers that stand where [P21] puts them (no ps1exact_problems finding on their line)."""
+    bad = {line for line, _ in ps1exact_problems(text)}
+    return {name: rule for line, name, rule, _, group in ps1exact_markers(text) if name and group and line not in bad}
+
+
 def accepted_rules(classes):
     """The devicelint rule ids a marker with these classes accepts (excluded rules never)."""
     ids = set()
@@ -4227,7 +4319,7 @@ def main(argv=None):
             return 2
         head = heads[0]
         old, new = registry_names(git_show(base, reg) or ""), registry_names(git_show(head, reg) or "")
-        names = subprocess.run(["git", "grep", "-l", "FAKEMATCH", head, "--", *SOURCE_DIRS],
+        names = subprocess.run(["git", "grep", "-l", "-e", "FAKEMATCH", "-e", PS1EXACT, head, "--", *SOURCE_DIRS],
                                capture_output=True, text=True).stdout.split()
         changed = git_lines("diff", "--no-renames", "--name-only", "--diff-filter=AM", base, head, "--", *SOURCE_DIRS)
         files = sorted({n.split(":", 1)[1] for n in names if n.endswith(".c")} | {p for p in changed if p.endswith(".c")})
@@ -4294,6 +4386,15 @@ def main(argv=None):
                 total += 1
         for finding in forms:
             if not devicelint.report(p, finding, text, accepted, baseline, head):
+                total += 1
+        # PS1-exact ([P21], TAIL-Q1 (a) 2026-12-15): the marker only above the exact C in an `#ifdef NON_MATCHING` group's `#else`
+        # arm beside the clean FUNCTIONAL C, and the function keeps its functest.
+        for line, msg in ps1exact_problems(text):
+            print(f"{p}:{line}: {msg}")
+            total += 1
+        for func in sorted(ps1exact_marked(text)):
+            if not has_row(new, p, func):
+                print(f"{p}: {func}: PS1-exact function has no functest registry row (it must keep its functest)")
                 total += 1
         funcs = marked(text)
         split = {f for f, cls in funcs.items() if SPLIT in cls}
