@@ -79,7 +79,7 @@ def test_other_options_are_kept(submitted, capsys):
 @pytest.mark.parametrize('command', [
     'nice make check', 'make -j8 disc', 'make extract', 'make hygiene', 'make pc-test-quick', 'nice -n 19 make pc-san-test',
     'set -o pipefail; make mergetests-range BASE=abc', 'make pc-data', 'ls disks/us', 'cat extract/disc.xml',
-    '.venv/bin/python tools/mjs/codesnap.py produce-split --rev X', 'bash tools/orch/mjs_checks.sh gate X',
+    '.venv/bin/python tools/mjs/codesnap.py verify-split --rev X', 'bash tools/orch/mjs_checks.sh gate X',
     '.venv/bin/python tools/pc/untested_functional.py --check', '.venv/bin/python tools/mjs/sanparts.py disc',
 ])
 def test_disc_rows_are_dropped(submitted, capsys, command):
@@ -99,6 +99,33 @@ def test_kept_row_goes_home(submitted, capsys, command):
     assert 'mjs-submit: home: caller-routed worker (' in capsys.readouterr().err
 
 
+@pytest.mark.parametrize('action', ['produce', 'produce-split'])
+def test_snapshot_home(submitted, capsys, action):
+    assert run('--home-only', *OPTS, '--', '.venv/bin/python', 'tools/mjs/codesnap.py', action, '--rev', SHA) == 0
+    assert len(submitted) == 1 and submitted[0].count('--home-only') == 1
+    assert '--game-data' not in submitted[0]
+    assert 'home: codesnap produce (gap: publishes to /mjs/runs' in capsys.readouterr().err
+
+
+@pytest.mark.parametrize('action', ['produce', 'produce-split'])
+@pytest.mark.parametrize('route', [[], ['--game-data']])
+def test_snapshot_refused(submitted, capsys, action, route):
+    command = f'make expected && .venv/bin/python tools/mjs/codesnap.py {action} --rev {SHA}'
+    assert run(*route, *OPTS, '--', 'bash', '-ec', command) == 2
+    assert submitted == []
+    err = capsys.readouterr().err
+    assert '--game-data refused' in err and 'Use --home-only' in err
+
+
+def test_snapshot_dry_run_with_revision_first(submitted):
+    assert run('--game-data', '--dry-run', *OPTS, '--', 'tools/mjs/codesnap.py', '--rev', SHA, 'produce') == 2
+
+
+def test_worker_can_still_request_game_data(submitted, capsys):
+    assert run('--game-data', '--dry-run', *OPTS, '--', 'tools/permute_farm.py', '--mjs-worker', '/r') == 0
+    assert 'home-only=no game-data=yes' in capsys.readouterr().out
+
+
 def test_logo_row_is_dropped(submitted, capsys, tmp_path):
     (tmp_path / 'src/logo').mkdir(parents=True)
     (tmp_path / 'src/logo/logo.c').write_text('void func_80012345(void) {}\n')
@@ -108,7 +135,7 @@ def test_logo_row_is_dropped(submitted, capsys, tmp_path):
 
 def test_every_row_has_a_reason():
     import farmfirst
-    rows = [r[0::2] for r in farmfirst.HOME_TARGETS] + [r[0::2] for r in farmfirst.HOME_PATTERNS]
+    rows = [r[0::2] for r in farmfirst.HOME_TARGETS + farmfirst.HOME_PATTERNS + farmfirst.FALLBACK_PATTERNS]
     assert rows and all(reason.startswith('gap') for _name, reason in rows)  # no row is kept for the data's place
     assert len({name for name, _r in rows}) == len(rows)
 
