@@ -1362,45 +1362,8 @@ void St06_wait_music_10_then_set_flag_628(StgRec *r) {
  * Records the slot in St06_city_hall_linked_slot_actors and its live mask St06_linked_slot_mask, copying the
  * owner position and facing. Called by Stg_step_city_hall_linked_slots for indices 3..6;
  * the remaining record fields have no established names. */
-#ifdef NON_MATCHING
-/* The slot-table address round trip is a refused scheduling device (P13);
- * retain this measured body for PC and the existing equivalence fixture. */
-void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
-{
-    StgRec *slot;
-    s16 index; /* NEEDED: widening to s32 changes 38 lines (256/276 B). */
-    u8 kind; /* NEEDED: either word type changes 4 lines (276 B). The caller passes 0 or 1. */
-    u32 mask;
-
-    index = slot_index;
-    kind = slot_kind;
-    slot = (StgRec *)Pool_take_class20_actor();
-    if (slot != NULL) {
-        *PS1_P(u32, PS1_A(St06_city_hall_linked_slot_actors) + index * sizeof(u32)) = PS1_A(slot);
-        mask = St06_linked_slot_mask;
-        STG_SET_HALF_PAIR_WORD(slot->f328, slot->f32A, PS1_A(owner));
-        St06_linked_slot_mask = mask | PS1_SLLV(1u, index);
-        slot->f00 = 1;
-        slot->f02 = 0x20;
-        slot->f04 = 0;
-        slot->f03 = kind;
-        slot->f0C = 2;
-        slot->f0D = index - 3;
-        slot->f0E = 0;
-        slot->f0F = 1;
-        STG_SET_HALF_PAIR_WORD(owner->f328, owner->f32A, PS1_A(slot));
-        slot->pos.x = owner->pos.x;
-        slot->pos.y = owner->pos.y;
-        slot->pos.z = owner->pos.z;
-        slot->f1C = owner->f1C;
-        slot->f20 = owner->f20;
-        slot->f24 = owner->f24;
-        slot->f56 = owner->f56;
-        slot->rot_z = 0;
-        slot->rot_x = 0;
-    }
-}
-#else
+/* The slot-table address round trip is a refused scheduling device (P13): PS1-exact ([P21], single-body form, TAIL-Q1b),
+ * one measured body for both builds, covered by the existing equivalence fixture. */
 /* PS1EXACT(P13/M27): the measured exact C: the slot-table address round trip and the cast-word pair stores */
 void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
 {
@@ -1437,7 +1400,6 @@ void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
         slot->rot_x = 0;
     }
 }
-#endif
 
 /* Builds the linked-slot selection in controller f0F from the occupied slots' flags and f80 values.
  * Updates the shared slot state through Hud_life_gauge_blink_hold or Hud_life_gauge_blink_clear and returns whether St06_linked_slot_kind_20_count has reached 0x12. */
