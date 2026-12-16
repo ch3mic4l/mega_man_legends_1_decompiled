@@ -354,6 +354,9 @@ def automerge_shell(root, run, tip):
         def push_config(self):
             return False, "origin"
 
+        def batch_config(self):                     # m7-batchmerge1: one ready tip, so the one-tip path either way
+            return False, am.BATCH_CAP
+
     return am, Shell()
 
 

@@ -14,38 +14,72 @@ if [[ -n ${MML_PYTEST_TIMES:-} ]]; then
   printf '%s' "$MML_PYTEST_TIMES" | base64 -d > .team/orch/pytest-times.tsv
 fi
 if [[ $mode == merge ]]; then
-  base=$1 lane_tip=$2 release=$3 lookup=$4
+  # LANE_TIPS is one tip, or a batch's tips oldest first, comma-separated (m7-batchmerge1): HEAD is then a chain of merge commits
+  # along the first parent, one per tip (its second parent), ending on $base; each step is checked as its own merge was
+  base=$1 lane_tips=$2 release=$3 lookup=$4
   shift 4
-  [[ $(git rev-parse HEAD^1) == "$base" && $(git rev-parse HEAD^2) == "$lane_tip" ]] || fail "MJS: wrong merge parents"
+  IFS=, read -ra tips <<< "$lane_tips"
+  (( ${#tips[@]} )) || fail "MJS: no lane tip"
+  # Demotion permissions per tip (m7-batchmerge1fix1): `--tip-allow K:NAME` holds for tip K only (its own brief names it), any other
+  # argument (a manual `--allow NAME`) for every tip; LOOKUP is one brief-lookup result, or one per tip, comma-separated.
+  IFS=, read -ra lookups <<< "$lookup"
+  common=() tip_allow=()
+  while (( $# )); do
+    if [[ $1 == --tip-allow && $# -ge 2 && $2 == *:* ]]; then
+      k=${2%%:*}
+      [[ $k =~ ^[0-9]+$ ]] && (( k < ${#tips[@]} )) || fail "MJS: --tip-allow $2 names no tip"
+      tip_allow[k]+=${2#*:}$'\n'
+      shift 2
+    else
+      common+=("$1"); shift
+    fi
+  done
+  steps=() parents=()
+  c=$(git rev-parse HEAD)
+  for (( i = ${#tips[@]} - 1; i >= 0; i-- )); do
+    [[ $(git rev-parse -q --verify "$c^2" 2>/dev/null) == "${tips[i]}" ]] || fail "MJS: wrong merge parents"
+    steps[i]=$c
+    c=$(git rev-parse "$c^1")
+    parents[i]=$c
+  done
+  [[ $c == "$base" ]] || fail "MJS: wrong merge parents"
   conflicts=()
   if ! git diff --quiet "$base" HEAD -- docs/claims.md; then
     .venv/bin/python tools/claimslint.py || conflicts+=(docs/claims.md)
   fi
-  ancestor=$(git merge-base "$base" "$lane_tip")
-  for f in src/pc/functest/functest.h src/pc/functest/main.c; do
-    if git diff --quiet "$ancestor" "$base" -- "$f" && git diff --quiet "$ancestor" "$lane_tip" -- "$f" &&
-       git diff --quiet "$base" HEAD -- "$f"; then continue; fi
-    if ! { git show "$ancestor:$f" > "$tmp/base" && git show "$base:$f" > "$tmp/ours" &&
-           git show "$lane_tip:$f" > "$tmp/theirs" && git show "HEAD:$f" > "$tmp/merged" &&
-           .venv/bin/python tools/orch/regcheck.py "$tmp/base" "$tmp/ours" "$tmp/theirs" "$tmp/merged"; }; then
-      conflicts+=("$f")
-    fi
+  for i in "${!tips[@]}"; do
+    ours=${parents[i]} lane_tip=${tips[i]} merged=${steps[i]}
+    ancestor=$(git merge-base "$ours" "$lane_tip")
+    for f in src/pc/functest/functest.h src/pc/functest/main.c; do
+      if git diff --quiet "$ancestor" "$ours" -- "$f" && git diff --quiet "$ancestor" "$lane_tip" -- "$f" &&
+         git diff --quiet "$ours" "$merged" -- "$f"; then continue; fi
+      if ! { git show "$ancestor:$f" > "$tmp/base" && git show "$ours:$f" > "$tmp/ours" &&
+             git show "$lane_tip:$f" > "$tmp/theirs" && git show "$merged:$f" > "$tmp/merged" &&
+             .venv/bin/python tools/orch/regcheck.py "$tmp/base" "$tmp/ours" "$tmp/theirs" "$tmp/merged"; }; then
+        [[ " ${conflicts[*]} " == *" $f "* ]] || conflicts+=("$f")
+      fi
+    done
   done
   if (( ${#conflicts[@]} )); then
     printf 'orch-mjs %s CONFLICT %s\n' "$rev" "${conflicts[*]}"
     exit 1
   fi
   if [[ -f tools/demotecheck.py ]]; then
-    rc=0
-    .venv/bin/python tools/demotecheck.py "$lane_tip" --against "$base" "$@" > "$tmp/demote" 2>&1 || rc=$?
-    cat "$tmp/demote"
-    if [[ $rc == 1 && $lookup == ok ]]; then
-      names=$(sed -n 's/^demotecheck: .* read): //p' "$tmp/demote")
-      fail "demotions no brief names: ${names:-see log}"
-    elif [[ $rc != 0 ]]; then
-      echo "orch-mjs $rev ERROR tools/demotecheck.py failed (exit $rc; brief lookup $lookup)"
-      exit 2
-    fi
+    for i in "${!tips[@]}"; do                       # each tip against the tree it was merged onto (one tip: $base, as before)
+      rc=0
+      own=("${common[@]}")
+      while IFS= read -r n; do [[ -z $n ]] || own+=(--allow "$n"); done <<< "${tip_allow[i]:-}"
+      tip_lookup=${lookups[i]:-${lookups[0]:-ok}}
+      .venv/bin/python tools/demotecheck.py "${tips[i]}" --against "${parents[i]}" "${own[@]}" > "$tmp/demote" 2>&1 || rc=$?
+      cat "$tmp/demote"
+      if [[ $rc == 1 && $tip_lookup == ok ]]; then
+        names=$(sed -n 's/^demotecheck: .* read): //p' "$tmp/demote")
+        fail "demotions no brief names: ${names:-see log}"
+      elif [[ $rc != 0 ]]; then
+        echo "orch-mjs $rev ERROR tools/demotecheck.py failed (exit $rc; brief lookup $tip_lookup)"
+        exit 2
+      fi
+    done
   fi
 elif [[ $mode != gate ]]; then
   fail "unknown job $mode"
