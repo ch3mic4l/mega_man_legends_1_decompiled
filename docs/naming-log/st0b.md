@@ -705,4 +705,14 @@ Named eight st0b globals for actor scale, lake motion, path selection, actor set
 
 Left names shared with PC fixtures or external declarations alone. The byte at D_8011B4DB in st0b has a known stride but no clear role.
 
-Withdrew two names after review. D_8011AB24 also labels slot 2 of St0b_part_destroyed_handlers, so the waypoint use alone cannot identify the data. D_8011AAF0 stays unnamed because changing its use in Stg_init_lake_multipart_actor exposed two D17 casts and a FAKEMATCH history finding.
+Withdrew two names after the tip gate. D_8011AB24 also labels slot 2 of St0b_part_destroyed_handlers, so the waypoint use alone cannot identify the data. D_8011AAF0 stays unnamed because changing its use in Stg_init_lake_multipart_actor exposed two D17 casts and a FAKEMATCH history finding.
+
+## m7-gname5fix1 r1
+
+Aligned the six st02 handler tables with the st0c family and the st0a and st0b sprite case 3 lookups with the bytes they set.
+The st0c entry setup selects the destination stage of entry 0's first trigger.
+
+Named the st0b near actor’s reach box after its st05 and st06 counterparts.
+The other two f10 stores also supply reach boxes. Pool 0x60 kind 0x12 selects the st0b hover bob through variant 3,
+and pool 0xE0 kind 0x28 dispatches the st0c hold marker. For eligible records in those pools, `Actor_seek_target`
+passes the word at +0x10 to `Actor_probe_reach_box` (src/main/game_8003BE40.c, lines 3213 and 3233).
