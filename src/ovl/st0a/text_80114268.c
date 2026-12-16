@@ -442,14 +442,14 @@ void Stg_step_woods_return_to_stage7(StgFx *fx) {
     }
 }
 
-extern VECTOR D_80100304;
+extern VECTOR St0a_model_matrix_scale;
 
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Effect step: on the first call (f08 0) it ORs 6 into f00, calls Table_lookup_entry_alt for the object, sets f40 to 0x808080 and goes
- * to state 1. Every call it writes an identity matrix into +0x18..+0x34, scales it by the vector D_80100304 and, when f03 is
+ * to state 1. Every call it writes an identity matrix into +0x18..+0x34, scales it by the vector St0a_model_matrix_scale and, when f03 is
  * 0, calls Shadow_queue_at_ground for +0x38 with 0x140 and 0x200. */
 void St0a_update_scaled_model(ObjHdr *h) {
-    VECTOR scale = D_80100304;
+    VECTOR scale = St0a_model_matrix_scale;
 
     if (((StgRec *)h)->f08 == 0) {
         ((StgRec *)h)->f00 |= 6;
@@ -472,4 +472,4 @@ void St0a_update_scaled_model(ObjHdr *h) {
     }
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0a/nonmatchings/text_80114268", D_80100304);
+INCLUDE_RODATA("asm/us/ovl/st0a/nonmatchings/text_80114268", St0a_model_matrix_scale);

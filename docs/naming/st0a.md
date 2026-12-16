@@ -692,3 +692,11 @@ the sites go through shared views whose width and sign match each access.
 ## m7-wordview4 (StgRec words +0x44, +0xBC, +0x374 through StgRecWords, 2026-12-15)
 
 - `Stg_sprite_drop_step` tests the mask word +0xBC as `((StgRecWords *)r)->wBC` (`lw`); still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). No names changed.
+
+### m7-gname5 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0a 0x80100304` | `St0a_model_matrix_scale` (was `D_80100304`) | data | behaviour: text_80114268.c:452 model matrix scale vector |
+| `st0a 0x801002B8` | `St0a_sprite_fx_case3_f24_bytes` (was `D_801002B8`) | data | `Stg_sprite_fx_init` case 3 uses f0C to index this byte table and sets f24 from the result (`text_80113D90.c:391`), as in `St0c_sprite_fx_case3_f24_bytes`. |
+| `st0a 0x801002BC` | `St0a_sprite_fx_case3_f0C_bytes` (was `D_801002BC`) | data | `Stg_sprite_fx_init` case 3 uses f0C to index this byte table and sets f0C from the result (`text_80113D90.c:392`), as in `St0c_sprite_fx_case3_f0C_bytes`. |

@@ -333,7 +333,7 @@ void St0b_dispatch_slot0_follower(ObjHdr *arg0);
 extern u32 St0b_bob_variant_frame_updates[];
 void Stg_variant_dispatch(ObjHdr *h);
 extern u32 St0b_bob_accelerate_state_handlers[];
-extern s32 D_80100284[4];
+extern s32 St0b_shared_actor_scale[4];
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 void Stg_bob_accelerate_frame_update(StgRec *arg0, s32 *arg1);
 void Stg_actor_queue_near_pair(StgRec *, s32 *);
