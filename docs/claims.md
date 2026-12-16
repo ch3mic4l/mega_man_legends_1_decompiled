@@ -667,6 +667,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-bootg0a1 r1: src/main/game.c (Boot_start_title_task and D_80098AAC, D_80098AB0 declarations), include/taskrec.h (TaskRec and D_80098AA8), docs/hard/hard-m7-bootg0a1.md, docs/naming/main-80010000.md and docs/naming-log/main.md (bootg0a1 sections) | released |
 | lane9 | m7-sphquads2 r1: src/ovl/st17/text_8010C36C.c (St17_draw_sphere_quads only, F215 B7), docs/hard/hard-m7-sphquads2.md | released |
 | lane7 | m7-mojib8a2 r1: docs/claims.md (own row), src/main/game_800485E4.c (Moji_cmd_B8_answer_list_build only, F086 B5 body, no renames), docs/hard/hard-m7-mojib8a2.md (miss only), BASE 5e04f8ad1b, local test: lane tip (orchestrator) | live |
+| lane7 | m7-mojib8a2 r1: docs/claims.md (own row), src/main/game_800485E4.c (Moji_cmd_B8_answer_list_build only, F086 B5 body, no renames), docs/hard/hard-m7-mojib8a2.md (miss only), BASE 5e04f8ad1b, local test: lane tip (orchestrator); docs/naming/main-80040000.md (existing 0x80056D10 function row only, MATCHING status and rationale, no renames) | live |
 
 ## Coordination point: `game_80037534.c`
 
