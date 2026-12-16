@@ -559,3 +559,52 @@ def test_servbot_snapshot_object_proves_tips(tmp_path, monkeypatch):
     monkeypatch.setattr(namepreflight, "servbot_tasks", lambda: pytest.fail("live tasks read"))
     tasks, err, tips, terr = namepreflight.claim_state(SimpleNamespace(servbot_state=str(snapshot)))
     assert tasks == [{"id": "a", "state": "done"}] and err is None and tips == [{"id": "t", "state": "merged"}] and terr is None
+
+
+@pytest.mark.parametrize("mode", ["gname5", "reuse", "reason", "wrong-row", "different-slot", "asm", "different-code"])
+def test_family_data_stems(tmp_path, capsys, mode):
+    """Synthetic installers. The six names and slot order reproduce gname5."""
+    repo, base = make_repo(tmp_path)
+    stems = ["pool_20_handler_rows", "pool_40_handler_rows", "pool_60_handlers",
+             "effect_kind_handlers", "pool_C0_handlers", "pool_E0_handlers"]
+    for unit in ("st02", "st0a", "st0c"):
+        target = unit == "st02"
+        names = [unit.capitalize() + "_" + stem for stem in stems]
+        if target and mode != "reuse":
+            names = [f"St02_scratchpad{88 + 4*i:02X}_data" for i in range(6)]
+        func = "Other" if mode == "asm" and not target else "Install"
+        write(repo, f"config/symbols.us.ovl.{unit}.txt",
+              "".join(f"{name} = 0x{0x801067A4 + 4*i:X};\n" for i, name in enumerate(names)))
+        start = 0 if target or mode != "different-slot" else 1
+        write(repo, f"src/ovl/{unit}/text.c", f"void {func}(void) {{\n" +
+              "".join(f"    slots[{start+i}] = {name};\n" for i, name in enumerate(names)) + "}\n")
+        if mode in ("asm", "different-code"):
+            # Invented MIPS instruction pairs with different relocation values.
+            lines = []
+            for i, name in enumerate(names):
+                words = [(0x3C020000 + int(unit[2:], 16), f"lui $v0, %hi({name})"),
+                         (0x24420000 + i, f"addiu $v0, $v0, %lo({name})")]
+                if mode == "different-code" and not target:
+                    words.append((0, "nop"))
+                for word, op in words:
+                    offset = 4 * len(lines)
+                    lines.append(f"/* {offset:X} {0x80100000+offset:X} {word.to_bytes(4, 'little').hex()} */ {op}\n")
+            write(repo, f"expected/split/{unit}/asm/text.s",
+                  f"nonmatching {func}, 0x{4*len(lines):X}\nglabel {func}\n" + "".join(lines) + f"endlabel {func}\n")
+    if mode in ("reason", "wrong-row"):
+        addr = 0x801067A4 if mode == "reason" else 0x80100000
+        write(repo, "docs/naming/st02.md", "".join(
+            f"| `st02 0x{addr+4*i:X}` | `St02_scratchpad{88+4*i:02X}_data` | data | "
+            "Family exception: this stage stores offsets instead of pointers. |\n" for i in range(6)))
+    run(repo, "add", "config", "src", "docs")
+    run(repo, "commit", "-qm", "[sym] name data")
+    code, out, _ = check(repo, base, capsys, "--master", "master")
+    findings = [line for line in out.splitlines() if line.startswith("namepreflight: [F1]")]
+    if mode in ("gname5", "wrong-row", "asm"):
+        assert len(findings) == 6, out
+        for i, stem in enumerate(stems):
+            assert any(f"St02_scratchpad{88+4*i:02X}_data" in line and f"St0c_{stem}" in line
+                       and f"St0a_{stem}" in line for line in findings)
+        assert code == 1
+    else:
+        assert not findings and code == 0, out
