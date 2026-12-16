@@ -1432,12 +1432,12 @@ It reads the review range from the report (`Review range:` field, else the first
 round's report names its own range), resolves both ends in the coder's tree at dispatch, and submits ONE job through `tools/mjs/run.py
 HEAD --code-portable` (farm-first: the lints read tracked files, git history, the venv and, for tablecheck, the code build; no disc),
 falling back to the plain `--game-data` route when HEAD has no code-only snapshot; `-c 2 -m 4G -t 30m` (`-c 4 -m 8G -t 45m` with the code build), `--priority 60`, key
-`mml-revlint-<review>-<HEAD sha>` (a re-dispatch with the same HEAD gets the same job). The job runs `ninja` only when the range changes
+`mml-revlint-<review>-<BASE sha>-<HEAD sha>` (a re-dispatch of the same resolved range gets the same job; a moved BASE or HEAD a new one, m7-revlintbatch1fix3). The job runs `ninja` only when the range changes
 `src/`, `include/` or `config/`, then extentlint, xdeclcheck, devicelint, tablecheck, routelint and `git diff --check` between
 `revlint: >>> NAME` / `revlint: <<< NAME exit=N` lines, and exits 0. The script writes PENDING with the job id into OUT, waits once
 (`mjs wait --timeout 3600`), reads `mjs logs`, and writes OUT whole: per lint its exit code and verdict (0 clean, 1 findings; any other
 exit is an `MJS GAP:` for that lint) and its last 60 lines with an `N lines cut` note. A range it cannot read, a failed submit, a job
-that ended failed/lost/cancelled or a wait timeout is one `MJS GAP:` line for the batch and exit 3, so Servbot records no job id and a
+that ended failed/lost/cancelled, a wait timeout or a job log whose `revlint: plan base=... head=...` line names another range (or none) is one `MJS GAP:` line for the batch and exit 3, so Servbot records no job id and a
 later dispatch collects again (same key). Reuse across re-dispatches of one review (m7-revlintbatch1fix2): Servbot reuses an earlier run only
 when the checkout's HEAD, the report's bytes and the range resolved NOW (`review_rangelint.identity`: `revlint_job.py REPORT --tree WT
 --resolve`, the same `review_range()`) all match, so a named end that moved (`B..candidate`, a symbolic BASE) starts a new run; a failed
