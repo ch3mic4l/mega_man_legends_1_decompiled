@@ -692,6 +692,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-sphquads2 r1: src/ovl/st17/text_8010C36C.c (St17_draw_sphere_quads only, F215 B7), docs/hard/hard-m7-sphquads2.md | released |
 | lane8 | m7-gname5 r1: src/ovl/st0b/text_80101270.c, src/ovl/st0b/text_8010A110.c, src/ovl/st0b/text_80116A88.c, src/ovl/st0b/text_80118D40.c, config/symbols.us.ovl.st0b.txt, docs/naming/st0b.md, docs/naming-log/st0b.md, docs/claims.md (own rows), batch A data names only | released |
 | lane8 | m7-gname5 r1: src/ovl/st02/text.c, src/ovl/st02/text_80103D8C.c, src/ovl/st0a/text_8010F1F0.c, src/ovl/st0a/text_80113D90.c, src/ovl/st0a/text_80114268.c, src/ovl/st0c/text.c, src/ovl/st0c/text_80109B1C.c, config/symbols.us.ovl.st02.txt, config/symbols.us.ovl.st0a.txt, config/symbols.us.ovl.st0c.txt, docs/naming/st02.md, docs/naming/st0a.md, docs/naming/st0c.md, docs/claims.md (own rows), batch B data names only | released |
+| lane8 | m7-gname5fix1 r1: docs/claims.md (own row), src/ovl/st02/text.c, src/ovl/st02/text_80103D8C.c, src/ovl/st0a/text_8010F1F0.c, src/ovl/st0a/text_80113D90.c, src/ovl/st0b/text_80101270.c, src/ovl/st0b/text_8010A110.c, src/ovl/st0c/text.c, src/ovl/st0c/text_80109B1C.c, config/symbols.us.ovl.st02.txt, config/symbols.us.ovl.st0a.txt, config/symbols.us.ovl.st0b.txt, config/symbols.us.ovl.st0c.txt, docs/naming/st02.md, docs/naming/st0a.md, docs/naming/st0b.md, docs/naming/st0c.md, docs/naming-log/st0b.md (gname5 reviewed data names only) | live |
 
 ## Coordination point: `game_80037534.c`
 
