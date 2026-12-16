@@ -1057,7 +1057,6 @@ void St05_end_message_step(StgRec *obj) {
     obj->f0E = obj->f0F + 1;
 }
 
-#ifdef NON_MATCHING
 /* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
 typedef struct {
     u32 count;
@@ -1065,7 +1064,6 @@ typedef struct {
 } StgCountRec;
 PS1_LAYOUT(StgCountRec, 0x30);
 extern StgCountRec D_800C1BA0[];
-#endif
 
 void Moji_set_price(s32 value);
 
@@ -1074,7 +1072,7 @@ void Moji_set_price(s32 value);
  * (St05_step_message_35 and its siblings) before they start their message.
  * FUNCTIONAL: this C was MATCHING through the extern D_800C1BA0, which starts 8 bytes into a Row16 element of D_800C1B98 (D8, refused);
  * the honest read D_800C1B94[index * 3].zero matched but indexes past Rec16[15] for the bytes the asm accepts (UBSan, functest indices
- * -128..127). Kept as the PC body; the PS1 build compiles the same C under its PS1EXACT marker ([P21]); the functest
+ * -128..127). Kept as the PC body; the PS1 build compiles the same C as its PS1-exact arm ([P21]); the functest
  * st05_St05_set_message_value_by_count is the equivalence proof. */
 #ifdef NON_MATCHING
 void St05_set_message_value_by_count(StgRec *rec) {
