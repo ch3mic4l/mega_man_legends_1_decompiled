@@ -109,6 +109,21 @@ def test_devicelint_refuses_a_misplaced_marker_and_lets_the_device_through():
     assert not [h for h in devicelint.lint_source(MARK + EXACT, MARK + EXACT) if h[2] == "D17"]
 
 
+def test_classify_tree_skips_a_marked_arm_as_lint_source_does(tmp_path):
+    # The D16 census (--classify) and the lint agree on the real tree (test_devicelint); a marked arm is in neither.
+    rec = "typedef struct { u16 lo; u16 hi; } Rec;\n"
+    wide = "void f(Rec *a) {\n    *(u32 *)&a->lo = 0;\n}\n"
+    clean = "void f(Rec *a) {\n    a->lo = 0;\n    a->hi = 0;\n}\n"
+    d = tmp_path / "src/ovl/st00"
+    d.mkdir(parents=True)
+    for mark, want in (("", 1), (MARK, 0)):
+        text = rec + exact_file(mark=mark, clean=clean, exact=wide)
+        (d / "text.c").write_text(text)
+        lint = [h for h in devicelint.lint_source(None, text, str(tmp_path)) if h[2] == "D16"]
+        assert len(lint) == want, (mark, lint)
+        assert len(devicelint.classify_tree([str(tmp_path / "src")], str(tmp_path))) == want, mark
+
+
 # --- tools/progress.py and its readers ------------------------------------------------------------------------------
 
 needs_cpp = pytest.mark.skipif(shutil.which(progress.configure.CPP) is None, reason="needs the build cpp (configure.CPP)")

@@ -4620,10 +4620,16 @@ def classify_tree(dirs, include_dir):
                 path = os.path.join(dp, name)
                 if not name.endswith(".c") or not ps1_source(path):
                     continue
-                src = Src(read_text(path))
+                text = read_text(path)
+                src = Src(text)
                 src.include_dir = include_dir
                 comments = src.comment_lines()
+                # A PS1-exact arm ([P21]) is the refused exact C, PS1 only: lint_source does not lint it, so it is no D16 site and
+                # no MATCHING read either.
+                exact = fakematch.ps1exact_marked(text) if fakematch.PS1EXACT in text else {}
                 for func in src.funcs:
+                    if func in exact:
+                        continue
                     fn = Fn(src, func, comments)
                     rows += _d16_rows(path, fn)
                     _count_wide_reads(fn, reads)
