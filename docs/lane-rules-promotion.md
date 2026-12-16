@@ -354,9 +354,14 @@ Shifts, asm and compiler settings:
   FUNCTIONAL function whose byte-identical C was refused ([P5] UB forms, an M-rule) keeps its clean FUNCTIONAL C unchanged under
   `#ifdef NON_MATCHING` and gets the exact C in the `#else` arm instead of `INCLUDE_ASM`. Directly above the exact definition one
   line names the refused rule: `/* PS1EXACT(<rule>): <what the exact form does> */` (e.g. `PS1EXACT(P5 bound-overrun)`). The
-  functest stays. The exact arm is compiled only for the PS1 (the PC build defines `NON_MATCHING`); the UB form never reaches the
-  PC build. `tools/progress.py` counts the tier apart (done for the PS1 bytes); `tools/fakematch.py --check` refuses the marker
-  anywhere but there; devicelint treats the marked arm as PS1-only. Pilot: 5 functions (m7-ps1exact1); no rollout without the user.
+  functest stays. The exact arm is compiled only for the PS1 (the PC build defines `NON_MATCHING`), so in the two-arm form the
+  exact form never reaches the PC build. Single-body form (user TAIL-Q1b (a), 2026-12-15 23:39): where the two arms are the same
+  C text, i.e. the PC build already compiles that exact text as the FUNCTIONAL C, the function is one unconditional body with the
+  marker directly above it, not a duplicated arm; the PC build then compiles the marked text, exactly as it did before, and the
+  functest covers it. Keep two arms wherever the exact form is unsafe natively (e.g. a table overrun: Player_step_request).
+  `tools/progress.py` counts the tier apart (done for the PS1 bytes); `tools/fakematch.py --check` refuses the marker anywhere
+  but these two places; devicelint treats the marked arm or body as PS1-exact. Pilot: 5 functions (m7-ps1exact1); no rollout
+  without the user.
 - [P9] A declared pad byte or halfword in a game record becomes a named field where a word clear or store proves its lane; untouched
   lanes stay padding.
 - [P10] Allowed in MATCHING: a local aggregate passed by address to a callee that copies it as a block, with one member never written,
