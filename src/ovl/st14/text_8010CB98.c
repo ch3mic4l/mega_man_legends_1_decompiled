@@ -2868,7 +2868,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     PS1_FN(StgFn, St14_hoverer_handlers[r->f08])(r);
     *(StgPos *)((u8 *)r + 0xAC) /* PS1-layout */ = m->pos;
     mat = &((St14MatrixRec *)r)->matrix;
-    v = *(s16 *)((u8 *)r + 0xE6) /* PS1-layout */;
+    v = ((StgRecPosHalves *)r)->fE4_hi /* PS1-layout */;
     /* matching form: the matrix is initialized word by word (ordinary typed halfword stores change the codegen) */
     *(s32 *)((u8 *)r + 0x8C) /* PS1-layout */ = 0x1000;
     *(s32 *)((u8 *)r + 0x90) /* PS1-layout */ = 0;

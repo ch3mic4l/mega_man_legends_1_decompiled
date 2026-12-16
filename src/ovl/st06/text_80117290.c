@@ -2899,11 +2899,11 @@ void Stg_cell_select_next(StgRec *rec) {
     if (entry[4] == 6) { /* PS1-layout: type byte of the 8-byte entry */
         /* NEEDED: caching f09 differs in 38 lines (420 -> 416 B). */
         if (rec->f09 == 0) {
-            *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ = entry[5]; /* PS1-layout */
+            ((StgRecPosHalves *)rec)->fE4_hi /* PS1-layout */ = entry[5]; /* PS1-layout */
         }
-        rec->fDA = PS1_P(u8, rec->fD4)[*(s16 *)((u8 *)rec + 0xE6)]; /* PS1-layout */
-        *(s16 *)((u8 *)rec + 0xE6) /* PS1-layout */ =
-            (*(s16 *)((u8 *)rec + 0xE6) + 1) % St06_track_cell_sequence_lengths[rec->f0C][0]; /* PS1-layout */
+        rec->fDA = PS1_P(u8, rec->fD4)[((StgRecPosHalves *)rec)->fE4_hi]; /* PS1-layout */
+        ((StgRecPosHalves *)rec)->fE4_hi /* PS1-layout */ =
+            (((StgRecPosHalves *)rec)->fE4_hi + 1) % St06_track_cell_sequence_lengths[rec->f0C][0]; /* PS1-layout */
         return;
     }
     for (choice = 0; choice < 4; choice++) {

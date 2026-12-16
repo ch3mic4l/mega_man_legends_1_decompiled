@@ -2368,7 +2368,7 @@ void Stg_object_step_then_fill_packet(ObjHdr *h) {
         zw = (u32)((StgMove *)rec)->fix2.z;
         *(s32 *)(out + 0x1C) = (s32)(zw & 0xFFFF); /* PS1-layout: +0x1C of the u8 * that Effect_take_sprite_primitive returns: no record type */
         *(u32 *)(out + 0x24) = zw >> 0x10; /* PS1-layout: +0x24 of the u8 * that Effect_take_sprite_primitive returns: no record type */
-        *(s32 *)(out + 0x18) = *(u16 *)((u8 *)rec + 0x24); /* PS1-layout: f24 as u16 */
+        *(s32 *)(out + 0x18) = ((StgRecPosHalves *)rec)->f24_lo; /* PS1-layout: f24 as u16 */
     }
 }
 

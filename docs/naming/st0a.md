@@ -700,3 +700,9 @@ the sites go through shared views whose width and sign match each access.
 | `st0a 0x80100304` | `St0a_model_matrix_scale` (was `D_80100304`) | data | behaviour: text_80114268.c:452 model matrix scale vector |
 | `st0a 0x801002B8` | `St0a_sprite_fx_case3_f24_bytes` (was `D_801002B8`) | data | `Stg_sprite_fx_init` case 3 uses f0C to index this byte table and sets f24 from the result (`text_80113D90.c:391`), as in `St0c_sprite_fx_case3_f24_bytes`. |
 | `st0a 0x801002BC` | `St0a_sprite_fx_case3_f0C_bytes` (was `D_801002BC`) | data | `Stg_sprite_fx_init` case 3 uses f0C to index this byte table and sets f0C from the result (`text_80113D90.c:392`), as in `St0c_sprite_fx_case3_f0C_bytes`. |
+
+## m7-wordview5 (StgRec low halves +0x1C/+0x20/+0x24 and the +0xE6 halfword through StgRecPosHalves, 2026-12-15)
+
+- `text_80113D90.c` `Stg_sprite_fx_fade_grow` and `Stg_sprite_fx_fade_spread`: the `u16` size add at +0x24 (`lhu`/`sh`) now reads `((StgRecPosHalves *)r)->f24_lo`; still tagged `/* PS1-layout */`; byte-identical (MATCHING kept).
+- Kept raw (tagged as before): `text.c` `Stg_hopper_bounce_drop`: the base is an `StgFx`, not a `StgRec`.
+- Members: the view members `f1C_lo`/`f20_lo`/`f24_lo` (`u16`) and `fE4_hi` (`s16`, byte 230) of `StgRecPosHalves` in `include/ovl/stgrec.h`. No names changed.

@@ -383,7 +383,7 @@ void Stg_sprite_fx_fade_grow(StgRec *r) {
         return;
     }
     ((StgFx *)r)->f18 += 0xFFDFDFE0;
-    *(u16 *)((u8 *)r + 0x24) += 8; /* PS1-layout */
+    ((StgRecPosHalves *)r)->f24_lo += 8; /* PS1-layout */
 }
 
 /* Switch on f09: above 1 it returns. At 0 it sets f09 = 1 and, by f0C (0, 1 or 2), sets f18 to 0x2E000080, 0x2E008000 or 0x2E008080 and
@@ -449,7 +449,7 @@ void Stg_sprite_fx_fade_spread(StgRec *r) {
         return;
     }
     ((StgFx *)r)->f18 += 0xFFF5F5F6;
-    *(u16 *)((u8 *)r + 0x24) += r->f0C; /* PS1-layout */
+    ((StgRecPosHalves *)r)->f24_lo += r->f0C; /* PS1-layout */
     r->f09--;
 }
 

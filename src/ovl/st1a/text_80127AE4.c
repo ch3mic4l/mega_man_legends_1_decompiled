@@ -559,7 +559,7 @@ void Stg_sprite_fx_fade_grow(StgRec *record) {
         return;
     }
     ((StgFx *)record)->f18 += 0xFFDFDFE0;
-    *(u16 *)((u8 *)record + 0x24) += 8; /* PS1-layout */
+    ((StgRecPosHalves *)record)->f24_lo += 8; /* PS1-layout */
 }
 
 /* Switch on f09. When 0: f09 = 1 and, on (s8)f0C, 0 gives f18 = 0x2E000080 and f26 = 8, 1 gives
@@ -626,7 +626,7 @@ void Stg_sprite_fx_fade_spread(StgRec *record) {
         return;
     }
     ((StgFx *)record)->f18 += 0xFFF5F5F6;
-    *(u16 *)((u8 *)record + 0x24) += record->f0C; /* PS1-layout */
+    ((StgRecPosHalves *)record)->f24_lo += record->f0C; /* PS1-layout */
     record->f09--;
 }
 
