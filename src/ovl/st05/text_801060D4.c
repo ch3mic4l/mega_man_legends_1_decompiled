@@ -51,7 +51,7 @@ s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
 s32 func_8001A050(s32 arg0, StgPos *arg1);
-extern u32 D_80137DA0;
+extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
 void St05_idle_title_message_cue_1(TitleCtl *arg0);
@@ -71,8 +71,8 @@ extern u8 D_800A395A;
 extern u8 D_800A395B;
 extern s32 St05_title_camera_commands[0x1D];
 extern s32 St05_title_scene_cues[4];
-extern s8 D_80137DF8;
-extern s8 D_80137DBC;
+extern s8 St05_loader_eye_offset_mode;
+extern s8 St05_loader_bg_enabled;
 extern u32 D_800BC7F0;
 void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *arg0);
@@ -126,7 +126,7 @@ extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
 void St05_draw_title_loader_background_tile(void);
-extern u32 D_8012EF08[];
+extern u32 St05_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 void St05_idle_intro_cue_0(TitleCtl *arg0);
 void St05_select_cursor_cue_scripts(s32);
@@ -144,19 +144,19 @@ void St05_idle_intro_cue_5(TitleCtl *arg0);
 void St05_idle_intro_cue_6(TitleCtl *arg0);
 typedef struct {
     u16 cur;        /* 0x00 */
-    u16 prev;       /* 0x02, also the global D_80137E02 */
-    s16 idx;        /* 0x04, also the global D_80137E04 */
+    u16 prev;       /* 0x02, also the global St05_cue_cursor_a_previous */
+    s16 idx;        /* 0x04, also the global St05_cue_cursor_a_index */
     u16 f06;        /* 0x06 */
     u16 f08;        /* 0x08 */
     s16 idx2;       /* 0x0A */
-    u32 tab;        /* 0x0C PS1 address of a s16 table, also the global D_80137E0C */
+    u32 tab;        /* 0x0C PS1 address of a s16 table, also the global St05_cue_cursor_a_table */
     u32 tab2;       /* 0x10 PS1 address of a u16 table */
 } StgCursor;
 PS1_LAYOUT(StgCursor, 0x14);
-extern StgCursor D_80137E00;
-extern u16 D_80137E02;
-extern s16 D_80137E04;
-extern u32 D_80137E0C;
+extern StgCursor St05_cue_cursors;
+extern u16 St05_cue_cursor_a_previous;
+extern s16 St05_cue_cursor_a_index;
+extern u32 St05_cue_cursor_a_table;
 typedef struct {
     u8 flags;
     u8 pad1[3];
@@ -165,10 +165,10 @@ typedef struct {
 } ObjSlot;
 PS1_LAYOUT(ObjSlot, 12);
 typedef void SlotFn(ObjSlot *);
-extern ObjSlot D_80137E18[8];
+extern ObjSlot St05_scene_slots[8];
 extern u32 St05_scene_0C_0E_state_handlers[];
 void Sce_flag_clear(u32 n);
-/* The title screen's per-frame step: the handler of the controller's state St05_scene_0C_0E_state_handlers[c->state], then the code of every live slot of D_80137E18 (called with the
+/* The title screen's per-frame step: the handler of the controller's state St05_scene_0C_0E_state_handlers[c->state], then the code of every live slot of St05_scene_slots (called with the
  * slot), then Sce_flag_clear on the four flags 0x619..0x61C. */
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
@@ -191,8 +191,8 @@ void Stg_step_title_continue(TitleCtl *c);
 void St05_run_scene_0C_with_slots(TitleCtl *c);
 void Stg_step_camera_and_scene_scripts(TitleCtl *arg0);
 s32 Pool_class_of_id(u32 arg0);
-extern u32 D_8012F454;
-extern u32 D_80138038[];
+extern u32 St05_pending_slot_mask;
+extern u32 St05_spawned_slot_actors[];
 extern u32 St05_scene_slot_handlers[];
 extern u8 Stage_request_stage;
 extern u8 Stage_request_entry;
