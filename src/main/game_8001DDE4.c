@@ -320,8 +320,7 @@ PS1_LAYOUT(CameraEyeObj, 0xAC);
  * selected actor slot and saves the offset position. The camera's mode byte
  * selects between the stored orbit angles and aiming at target + offset; the
  * aim call takes two arguments (CAMHAND1-Q1 (a), user 2026-12-15). */
-/* FAKEMATCH(ps1-split, edited body): the upper halves of the three orbit words through PS1_GET_WORD_HI_S16 (R1, user 2026-11-19), and the
- * eye's fourth word left unset as in the original (PS1_RESIDUE: R2, user 2026-11-19). Functest src/pc/functest/Camera_build_eye.c. */
+/* FAKEMATCH(ps1-split, edited body): the upper halves of the three orbit words through PS1_GET_WORD_HI_S16 (R1, user 2026-11-19), and the eye's fourth word left unset as in the original (PS1_RESIDUE: R2, user 2026-11-19). Functest src/pc/functest/Camera_build_eye.c. */
 void Camera_build_eye(void) {
     s32 eye[4]; /* VECTOR: the callees copy/read four words (Camera_set_orbit_view, Camera_build_orbit_matrix's vec[3]) */
     s32 target[3];
