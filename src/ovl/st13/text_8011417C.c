@@ -83,7 +83,7 @@ void St13_defer_record_10C_free_45F8(StgRec *arg0);
 extern u32 St13_sprite_fx_handlers[];
 void St13_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
-extern u32 D_80117660[];
+extern u32 St13_fx_subtype_handlers[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 St13_wandering_spark_handlers[];
 void St13_dispatch_wandering_spark(StgFx *arg0);
@@ -662,9 +662,9 @@ void St13_start_boss_intro_at_upper_height(StgRec *controller) {
 }
 
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-extern s32 D_80118C74;
-extern s32 D_80118C78;
-extern s32 D_80118C7C;
+extern s32 St13_boss_trio_actor_0_hud_w10;
+extern s32 St13_boss_trio_actor_1_hud_w10;
+extern s32 St13_boss_trio_actor_2_hud_w10;
 
 /* Releases player control after the intro and activates the three boss actors.
  * Assigns their HUD rows at Y positions 0, 0x14 and 0x28. */
@@ -675,9 +675,9 @@ void St13_activate_boss_actor_trio(StgRec *controller) {
         PS1_P(StgRec, St13_boss_trio_actors[0])->f0D = 1;
         PS1_P(StgRec, St13_boss_trio_actor_1)->f0D = 1;
         PS1_P(StgRec, St13_boss_trio_actor_2)->f0D = 1;
-        Hud_row_take(PS1_P(u8, St13_boss_trio_actors[0]), 0, 0, 0x51, D_80118C74);
-        Hud_row_take(PS1_P(u8, St13_boss_trio_actor_1), 0, 0x14, 0x51, D_80118C78);
-        Hud_row_take(PS1_P(u8, St13_boss_trio_actor_2), 0, 0x28, 0x51, D_80118C7C);
+        Hud_row_take(PS1_P(u8, St13_boss_trio_actors[0]), 0, 0, 0x51, St13_boss_trio_actor_0_hud_w10);
+        Hud_row_take(PS1_P(u8, St13_boss_trio_actor_1), 0, 0x14, 0x51, St13_boss_trio_actor_1_hud_w10);
+        Hud_row_take(PS1_P(u8, St13_boss_trio_actor_2), 0, 0x28, 0x51, St13_boss_trio_actor_2_hud_w10);
         controller->f09++;
     }
 }
