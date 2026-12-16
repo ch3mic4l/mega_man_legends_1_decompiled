@@ -692,6 +692,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-gname4 r1: D orbit and spread, src/ovl/st17/text_80109334.c, config/symbols.us.ovl.st17.txt, docs/naming/st17.md, docs/claims.md (own rows) | live |
 | lane8 | m7-gname4 r1: E scene and spawn, src/ovl/st06/text_80103438.c, src/ovl/st1b/text.c, src/ovl/st1b/text_801079C0.c, src/ovl/st1b/text_80106F04.c, include/ovl/st06_decls.h, include/ovl/st1b_decls.h, config/symbols.us.ovl.st06.txt, config/symbols.us.ovl.st1b.txt, docs/naming/st06.md, docs/naming/st1b.md, docs/claims.md (own rows) | live |
 | lane8 | m7-bootg0a1 r1: src/main/game.c (Boot_start_title_task and D_80098AAC, D_80098AB0 declarations), include/taskrec.h (TaskRec and D_80098AA8), docs/hard/hard-m7-bootg0a1.md, docs/naming/main-80010000.md and docs/naming-log/main.md (bootg0a1 sections) | released |
+| lane8 | m7-bootg0a2 r1: src/main/game.c (Boot_start_title_task, D_80098AAC and D_80098AB0 declarations, adjacent Title_run_task comment), include/taskrec.h (TaskRec for D_80098AA8), config/compilers.yaml (game.c), tests/test_compilers_config.py (game.c), docs/lane-rules-promotion.md (BOOTG-Q1), docs/naming/main-80010000.md and docs/naming-log/main.md (bootg0a2 sections), docs/claims.md (own row) | live |
 
 ## Coordination point: `game_80037534.c`
 
