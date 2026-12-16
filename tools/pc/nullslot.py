@@ -38,6 +38,7 @@ import argparse
 import re
 import sys
 from collections import Counter
+from multiprocessing import get_context
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -303,7 +304,9 @@ def scan(root, sources, flags_of, jobs):
     with ThreadPoolExecutor(max(1, min(jobs, 16))) as ex:
         texts = list(ex.map(lambda rel: pc_check.preprocess(root, rel, flags_of(root, rel))[0], sources))
     if jobs > 1 and len(sources) > 1:
-        with ProcessPoolExecutor(max_workers=max(1, min(jobs, 16, len(sources)))) as pool:
+        # Avoid a forkserver listener in pymp-* during interpreter teardown.
+        workers = max(1, min(jobs, 16, len(sources)))
+        with ProcessPoolExecutor(max_workers=workers, mp_context=get_context("spawn")) as pool:
             found = list(pool.map(unit_sites, [root] * len(sources), sources, texts))
     else:
         found = [unit_sites(root, rel, t) for rel, t in zip(sources, texts)]
