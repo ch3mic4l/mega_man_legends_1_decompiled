@@ -236,23 +236,23 @@ void St19_spawn_list_set_FF_6BD0_3(StgRec *obj) {
     }
 }
 
-extern u8 D_801171B8[];
+extern u8 St19_spawn_list_flag_52_clear[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171B8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St19_spawn_list_flag_52_clear with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St19_spawn_list_set_FF_6BE0_2(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801171B8);
+        Scene_spawn_list(St19_spawn_list_flag_52_clear);
         obj->f04 = 0xFF;
     }
 }
 
 void Scene_release_spawned_actor(s32 arg0);
-extern u8 D_80117198[];
+extern u8 St19_actor_release_spawn_list[];
 
-/* When f04 is 0: Scene_spawn_list(&D_80117198), Scene_release_spawned_actor(0xA), Scene_release_spawned_actor(0xB), f04 = 0xFF. */
+/* When f04 is 0: Scene_spawn_list(&St19_actor_release_spawn_list), Scene_release_spawned_actor(0xA), Scene_release_spawned_actor(0xB), f04 = 0xFF. */
 void St19_spawn_scene_actors_release_0A_0B(StgRec *r) {
     if (r->f04 == 0) {
-        Scene_spawn_list(&D_80117198);
+        Scene_spawn_list(&St19_actor_release_spawn_list);
         Scene_release_spawned_actor(0xA);
         Scene_release_spawned_actor(0xB);
         r->f04 = 0xFF;
@@ -314,25 +314,25 @@ void St19_set_flag_34_transition_41(StgRec *r) {
     }
 }
 
-extern u8 D_801171C0[];
+extern u8 St19_spawn_list_flag_52_set[];
 
-/* When f04 is 0: calls Scene_spawn_list with D_801171C0 when Sce_flag_test(0x52) is nonzero, else
- * with D_801171B8; then f04 = 0xFF. */
+/* When f04 is 0: calls Scene_spawn_list with St19_spawn_list_flag_52_set when Sce_flag_test(0x52) is nonzero, else
+ * with St19_spawn_list_flag_52_clear; then f04 = 0xFF. */
 void St19_spawn_scene_actors_by_flag_52(StgRec *r) {
     if (r->f04 == 0) {
-        Scene_spawn_list(Sce_flag_test(0x52) != 0 ? D_801171C0 : D_801171B8);
+        Scene_spawn_list(Sce_flag_test(0x52) != 0 ? St19_spawn_list_flag_52_set : St19_spawn_list_flag_52_clear);
         r->f04 = 0xFF;
     }
 }
 
 
-/* Sets up D_80117198 and releases the tracked actor slots selected by scene flag 0x52.
+/* Sets up St19_actor_release_spawn_list and releases the tracked actor slots selected by scene flag 0x52.
  * Sets f04 to 0xFF after the one-shot release. */
 void St19_release_scene_actors_by_flag_52(StgRec *scene) {
     s32 lastSlot;
 
     if (scene->f04 == 0) {
-        Scene_spawn_list(D_80117198);
+        Scene_spawn_list(St19_actor_release_spawn_list);
         if (Sce_flag_test(0x52) != 0) {
             Scene_release_spawned_actor(0);
             Scene_release_spawned_actor(1);
@@ -595,20 +595,20 @@ void Stg_near_mode1_begin(StgRec *r) {
     r->state++;
 }
 
-extern u8 D_80117880[][16];
-extern u8 D_80117840[];
+extern u8 St19_near_mode1_countdowns[][16];
+extern u8 St19_near_mode1_actions[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_801178A0[];
+extern u8 St19_near_mode1_turn_countdowns[];
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
- * s = D_80117840[(f0D & 0x30) + (rand() & 0xF)]; switch s. Case 0: fAC = Stg_near_walk_anim(f02), f44 =
- * Stg_near_move_speed(r, 1), row table D_80117880[0]. Case 1: fAC = Stg_near_stand_anim(f02), row table
- * D_80117880[1]. Any other s: when f35E == (s16)f366 s = 0xFF; otherwise fAC = Stg_near_walk_anim(f02),
- * f64 = f352 when f35C is nonzero else (f352 + 0x800) & 0xFFF, row table D_801178A0. Then always
+ * s = St19_near_mode1_actions[(f0D & 0x30) + (rand() & 0xF)]; switch s. Case 0: fAC = Stg_near_walk_anim(f02), f44 =
+ * Stg_near_move_speed(r, 1), row table St19_near_mode1_countdowns[0]. Case 1: fAC = Stg_near_stand_anim(f02), row table
+ * St19_near_mode1_countdowns[1]. Any other s: when f35E == (s16)f366 s = 0xFF; otherwise fAC = Stg_near_walk_anim(f02),
+ * f64 = f352 when f35C is nonzero else (f352 + 0x800) & 0xFFF, row table St19_near_mode1_turn_countdowns. Then always
  * f350 = row[rand() & 0xF]; when s is not 0xFF state = state + 1 + s. */
 void Stg_near_mode1_pick(StgRec *r) {
     StgSubTail *t;
-    u8 *row = D_80117880[0];
-    u8 *idx = D_80117840 + ((u8)r->f0D & 0x30);
+    u8 *row = St19_near_mode1_countdowns[0];
+    u8 *idx = St19_near_mode1_actions + ((u8)r->f0D & 0x30);
     /* NEEDED (formlint): local `s`: u8 -> u32: 14 differing lines, size 356 -> 352 B; local `s`: u8 -> s32: 14 differing lines, size 356 -> 352 B. */
     u8 s;
 
@@ -621,7 +621,7 @@ void Stg_near_mode1_pick(StgRec *r) {
         break;
     case 1:
         r->anim_id = Stg_near_stand_anim(r->f02);
-        row = D_80117880[1];
+        row = St19_near_mode1_countdowns[1];
         break;
     default:
         if (t->f16 == (s16)t->f1E) {
@@ -631,7 +631,7 @@ void Stg_near_mode1_pick(StgRec *r) {
         r->anim_id = Stg_near_walk_anim(r->f02);
         /* NEEDED (formlint): reread `t->fA` x2 cached in a new local of the field's own type: 19 differing lines, size 356 -> 340 B. */
         r->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
-        row = D_801178A0;
+        row = St19_near_mode1_turn_countdowns;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -2240,9 +2240,9 @@ void St19_countdown_then_wait_player_not_below(St19Rec344 *r) {
 }
 
 
-typedef struct { s16 x, y, z; u16 ang; } StgSideRow; /* the table at D_80117A14: an offset and a heading per row */
+typedef struct { s16 x, y, z; u16 ang; } StgSideRow; /* the table at St19_side_shot_rows: an offset and a heading per row */
 PS1_LAYOUT(StgSideRow, 8);
-extern StgSideRow D_80117A14[];
+extern StgSideRow St19_side_shot_rows[];
 
 /* st19's sub-record at 0x2C8 (PS1-layout: offsets from 0x2C8 in the comments) */
 typedef struct {
@@ -2302,9 +2302,9 @@ void St19_step_paired_shot_volley(St19Rec344 *obj) {
                     shot->f04 = 0;
                     shot->f0F = 4;
                     if (side == 0) {
-                        angle = D_80117A14[row].ang;
+                        angle = St19_side_shot_rows[row].ang;
                     } else {
-                        angle = (0xFFF - D_80117A14[row].ang) & 0xFFF;
+                        angle = (0xFFF - St19_side_shot_rows[row].ang) & 0xFFF;
                     }
                     shot->f64 = (rec->f56 + angle) & 0xFFF;
                     point = 3;
@@ -2319,9 +2319,9 @@ void St19_step_paired_shot_volley(St19Rec344 *obj) {
                     ((StgMove *)shot)->fix.y = (u32)(s32)shot->pos.y << 16;
                     ((StgMove *)shot)->fix.z = (u32)(s32)shot->pos.z << 16;
                     if (side == 0) { /* the call is repeated in both arms: the last argument is negated in one */
-                        Position_add_rotated_offset((s16 *)&shot->pos, (s32 *)&((StgMove *)shot)->fix, rec->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, D_80117A14[row].z);
+                        Position_add_rotated_offset((s16 *)&shot->pos, (s32 *)&((StgMove *)shot)->fix, rec->f56 & 0xFFF, St19_side_shot_rows[row].x, St19_side_shot_rows[row].y, St19_side_shot_rows[row].z);
                     } else {
-                        Position_add_rotated_offset((s16 *)&shot->pos, (s32 *)&((StgMove *)shot)->fix, rec->f56 & 0xFFF, D_80117A14[row].x, D_80117A14[row].y, -D_80117A14[row].z);
+                        Position_add_rotated_offset((s16 *)&shot->pos, (s32 *)&((StgMove *)shot)->fix, rec->f56 & 0xFFF, St19_side_shot_rows[row].x, St19_side_shot_rows[row].y, -St19_side_shot_rows[row].z);
                     }
                     Offset_rotate_y((s32 *)&offset, shot->f64, 0x600, 0, 0);
                     work->vec = offset;
@@ -3164,7 +3164,7 @@ PS1_LAYOUT(St19DirKindRec, 0x36C);
 STATIC_ASSERT(STG_OFF(St19DirKindRec, probe) == 0xC4, st19dirkindrec_off_probe);
 STATIC_ASSERT(STG_OFF(St19DirKindRec, dir) == 0x2E8, st19dirkindrec_off_dir);
 #endif
-extern u8 D_80117B04[];
+extern u8 St19_direction_choices[];
 
 /* Chooses the next st19 direction when the work flags contain mask 0x04. A bearing to the player
  * selects a row entry. A closed entry runs the direction probe. If entry[hit & 1] is closed,
@@ -3195,7 +3195,7 @@ void St19_choose_direction(StgRec *rec) {
         direction = (angle & 0xFFF) | 0x30000;
     else if (((yaw + 0x600) & 0xFFF) < 0x400)
         direction = (yaw + 0x400) & 0xFFF;
-    first = D_80117B04[work->direction * 4 + (direction >> 16)];
+    first = St19_direction_choices[work->direction * 4 + (direction >> 16)];
     if (first == 0xFF) {
         work->bounds.vx = 2;
         work->bounds.vy = 9;
@@ -3203,8 +3203,8 @@ void St19_choose_direction(StgRec *rec) {
         ((St19DirKindRec *)rec)->probe = rec->pos;
         pl->fC4 = pl->pos;
         hit = Actor_probe_player_direction((u8 *)rec, (u8 *)pl, &work->bounds, &work->motion, 0x800);
-        if (D_80117B04[work->direction * 4 + (hit & 1)] == 0xFF)
-            selected_direction = D_80117B04[work->direction * 4 + 2 + (((u32)hit & 0x10) >> 4)];
+        if (St19_direction_choices[work->direction * 4 + (hit & 1)] == 0xFF)
+            selected_direction = St19_direction_choices[work->direction * 4 + 2 + (((u32)hit & 0x10) >> 4)];
         else
             selected_direction = 0xFF;
     } else {
@@ -3217,7 +3217,7 @@ void St19_choose_direction(StgRec *rec) {
         /* NEEDED: a hit ends the search by setting the reused selector to 4 (12 lines, 616/616 B). */
         direction = 0;
         do {
-            selected_direction = D_80117B04[work->direction * 4 + direction];
+            selected_direction = St19_direction_choices[work->direction * 4 + direction];
             direction++;
             if (selected_direction != 0xFF)
                 direction = 4;
@@ -3289,11 +3289,11 @@ void St19_spawn_breakaway_pieces(StgRec *obj) {
     }
 }
 
-extern u8 D_80117AD8[];
-extern u8 D_80117ADA[];
+extern u8 St19_waypoint_x[];
+extern u8 St19_waypoint_z[];
 
 /* Only when mask 0x02 of the byte at +0x363 is set: func_8002FEA4(rec, f44, 0, 0), f30C and f310
- * from D_80117AD8 and D_80117ADA at index (byte 0x367) * 4, f30E = pos.y; when mask 0x08 of byte
+ * from St19_waypoint_x and St19_waypoint_z at index (byte 0x367) * 4, f30E = pos.y; when mask 0x08 of byte
  * 0x363 is set f344 = func_800302E4(&+0x14, &+0x30C) and the mask is cleared; saves f344 in the
  * word at +0x348, recomputes f344 with func_800302E4, and when the old value minus the new is
  * negative sets pos.x and pos.z from the table entries and f09 += 1. */
@@ -3306,8 +3306,8 @@ void St19_walk_and_snap_to_waypoint(StgRec *r) {
 
     if (((St19MuzzleRec *)r)->muzzle.flags & 2) {
         func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
-        r->f30C = *(u16 *)(D_80117AD8 + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
-        tz = *(u16 *)(D_80117ADA + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
+        r->f30C = *(u16 *)(St19_waypoint_x + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
+        tz = *(u16 *)(St19_waypoint_z + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
         r->f30E = ((StgMove *)r)->pos.y;
         r->f310 = tz;
         if (((St19MuzzleRec *)r)->muzzle.flags & 8) {
@@ -3318,10 +3318,10 @@ void St19_walk_and_snap_to_waypoint(StgRec *r) {
         val = func_800302E4((u8 *)&r->pos, (u8 *)&((St19MuzzleRec *)r)->muzzle.bounds);
         r->f344 = val;
         if ((*(s32 *)((u8 *)r + 0x348) - val) < 0) { /* PS1-layout: word +0x348 */
-            tx = *(u16 *)(D_80117AD8 + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
+            tx = *(u16 *)(St19_waypoint_x + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
             ((StgMove *)r)->pos.x = tx;
             n = r->f09;
-            tw = *(u16 *)(D_80117ADA + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
+            tw = *(u16 *)(St19_waypoint_z + (((St19MuzzleRec *)r)->muzzle.f7F << 2));
             r->f09 = n + 1;
             ((StgMove *)r)->pos.z = tw;
         }
@@ -3343,7 +3343,7 @@ void St19_start_clip_05_or_04_on_fA6_bits(StgRec *r) {
     }
 }
 
-/* Only when mask 0x04 of the byte at +0x363 is set: f30C, f310 from D_80117AD8 and D_80117ADA at
+/* Only when mask 0x04 of the byte at +0x363 is set: f30C, f310 from St19_waypoint_x and St19_waypoint_z at
  * index (byte 0x367) * 4, f30E = pos.y, turn = func_80031BEC(&pos, &+0x30C, f56, byte 0x368), f56
  * = (f56 + turn) & 0xFFF unless mask 0x10 of byte 0x363; when the s16 turn is nonzero and fAC !=
  * fAD sets both to 2 (turn > 0) or 3 and calls Actor_anim_select_no_yaw_pose(rec, fAC, 0); sets byte 0xD of
@@ -3361,8 +3361,8 @@ void St19_step_turn_to_waypoint(StgRec *r) {
     u32 tz; /* the 0x310 value is read before the 0x30E store (needed for the match) */
 
     if (((St19MuzzleRec *)r)->muzzle.flags & 4) {
-        r->f30C = *(u16 *)(D_80117AD8 + ((u32)((St19MuzzleRec *)r)->muzzle.f7F << 2));
-        tz = *(u16 *)(D_80117ADA + ((u32)((St19MuzzleRec *)r)->muzzle.f7F << 2));
+        r->f30C = *(u16 *)(St19_waypoint_x + ((u32)((St19MuzzleRec *)r)->muzzle.f7F << 2));
+        tz = *(u16 *)(St19_waypoint_z + ((u32)((St19MuzzleRec *)r)->muzzle.f7F << 2));
         r->f30E = ((StgMove *)r)->pos.y;
         r->f310 = tz;
         turn = func_80031BEC((SVECTOR *)&r->pos, &((St19MuzzleRec *)r)->muzzle.bounds, r->f56, ((St19MuzzleRec *)r)->muzzle.direction);
