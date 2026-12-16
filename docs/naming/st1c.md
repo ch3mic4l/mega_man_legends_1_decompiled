@@ -168,3 +168,15 @@ copy from tail +0xC (`StgSubTail.fC` is a `u32`; `r->f354` is another base regis
 `Stg_near_mode2_wait` and `Stg_wander_wait` (`lhu` on the halfword +0x350 while `StgRec.f350` is `s16`, as m7-subrec127 found in st0c);
 `Stg_player_in_front_box`'s `VECTOR` halfword reads (comment line); `Museum_step_relic_display`'s `MATRIX` at +0x18 (an owner extent
 handed to `RotMatrixYXZ` and `ScaleMatrix`, over `pos.z` and `f1C`..`f34` of `StgRec`). The FAKEMATCH bodies (2) are untouched.
+
+### m7-gname8 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1c 0x80103C3C` | `St1c_entry_gallery_score_band_spawn_lists` (was `D_80103C3C`) | data | `Museum_setup_entry_gallery` passes the base plus eight times the score band to `Scene_spawn_list` (`text.c:115`). |
+| `st1c 0x80103C5C` | `St1c_upper_gallery_score_band_spawn_lists` (was `D_80103C5C`) | data | `Museum_setup_upper_gallery` selects the spawn list at eight times the score band before the relic loop (`text.c:134`). |
+| `st1c 0x8010421C` | `St1c_near_actor_reach_box` (was `D_8010421C`) | data | `Stg_near_actor_init` stores this address at +0x10 for the reach test (`text.c:245`), as in st06 and st13. |
+| `st1c 0x80104460` | `St1c_receptionist_reach_box` (was `D_80104460`) | data | `Museum_init_receptionist` sets the +0x10 reach address before advancing f08 (`text.c:1675`). |
+| `st1c 0x801044CC` | `St1c_relic_display_reach_box` (was `D_801044CC`) | data | `Museum_setup_upper_gallery` allocates E0 displays (`text.c:138`). `Museum_step_relic_display` sets flag bits 1 and 2 and the +0x10 reach address (`text.c:1876,1884`). |
+
+In `src/main/game_8003BE40.c`, `Actor_seek_target` passes the +0x10 owner word (lines 3135 and 3150) to `Actor_probe_reach_box` for actors (3193, 3203, 3213) and E0 slots (3233). The probe treats it as a `ReachBox` address at line 3264.

@@ -86,3 +86,7 @@ City Hall entries 0 through 3 each have one initial spawn. Their trigger lists c
 Twelve class-0x20 actor kinds share a single subtype entry for `Stg_near_actor_run`. Kinds 0x13 and 0x26 also dispatch other subtypes. The class-0x20 row for kind 0x1D and the class-0x40 row for kind 0x06 each contain one null pointer.
 
 The player-turn state table has one target. The three NPC kind handlers cover the talk request, facing the player and setting flag 0x204, and City Hall message 0x21.
+
+## m7-gname8 r1
+
+Named five City Hall and five museum globals. The stage effect loop indexes the table at scratchpad +0x64 by kind. Six actor or display initializers set the +0x10 address that the target search passes to the reach probe. The entry transition supplies one spawn record, while each museum gallery selects a spawn list by score band. See the st0f and st1c naming tables for the writers and readers.
