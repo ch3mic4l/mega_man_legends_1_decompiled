@@ -157,6 +157,70 @@ def test_opaque_args_still_validate_literal_option_values_and_arity(tmp_path: Pa
     assert "expected one argument" in findings[6].message
 
 
+def test_opaque_short_option_equals_and_attached_values(tmp_path: Path) -> None:
+    root = tmp_path
+    (root / "tools").mkdir()
+    (root / "tools" / "short.py").write_text(
+        '''import argparse
+def main(argv=None):
+    ap = argparse.ArgumentParser()
+    ap.add_argument("-j", "--jobs", type=int)
+    ap.add_argument("-m", "--mode", choices=("fast", "full"))
+    ap.add_argument("-v", action="store_true")
+    ap.add_argument("-q", action="store_true")
+    return ap.parse_args(argv)
+''',
+        encoding="utf-8",
+    )
+    ok_sh = root / "tools" / "short_ok.sh"
+    ok_sh.write_text(
+        '#!/bin/sh\n'
+        'python3 tools/short.py -j=4 "$@"\n'
+        'python3 tools/short.py -j4 "$@"\n'
+        'python3 tools/short.py -j 4 "$@"\n'
+        'python3 tools/short.py -j=-4 "$@"\n'
+        'python3 tools/short.py -j-4 "$@"\n'
+        'python3 tools/short.py -vj=4 "$@"\n'
+        'python3 tools/short.py -vj4 "$@"\n'
+        'python3 tools/short.py -m=fast "$@"\n'
+        'python3 tools/short.py -mfast "$@"\n'
+        'python3 tools/short.py -m fast "$@"\n'
+        'python3 tools/short.py -vm=full "$@"\n'
+        'python3 tools/short.py -vmfull "$@"\n',
+        encoding="utf-8",
+    )
+    findings_ok, checked_ok, _, _ = callsitelint.lint_files(root, ["tools/short_ok.sh"])
+    assert checked_ok == 12
+    assert findings_ok == [], [f.format() for f in findings_ok]
+
+    bad_sh = root / "tools" / "short_bad.sh"
+    bad_sh.write_text(
+        '#!/bin/sh\n'
+        'python3 tools/short.py -j=x "$@"\n'
+        'python3 tools/short.py -jx "$@"\n'
+        'python3 tools/short.py -j= "$@"\n'
+        'python3 tools/short.py -j==4 "$@"\n'
+        'python3 tools/short.py -vj=x "$@"\n'
+        'python3 tools/short.py -m=slow "$@"\n'
+        'python3 tools/short.py -mslow "$@"\n'
+        'python3 tools/short.py -v=1 "$@"\n'
+        'python3 tools/short.py -vq=1 "$@"\n',
+        encoding="utf-8",
+    )
+    findings_bad, checked_bad, _, _ = callsitelint.lint_files(root, ["tools/short_bad.sh"])
+    assert checked_bad == 9
+    assert [f.line for f in findings_bad] == [2, 3, 4, 5, 6, 7, 8, 9, 10]
+    assert "int" in findings_bad[0].message
+    assert "int" in findings_bad[1].message
+    assert "int" in findings_bad[2].message
+    assert "int" in findings_bad[3].message
+    assert "int" in findings_bad[4].message
+    assert "choice" in findings_bad[5].message
+    assert "choice" in findings_bad[6].message
+    assert "ignored explicit argument" in findings_bad[7].message
+    assert "ignored explicit argument" in findings_bad[8].message
+
+
 def test_makefile_conditional_validates_literal_option_values(tmp_path: Path) -> None:
     root = _setup_repo(tmp_path)
     mk = root / "Makefile"
