@@ -6176,18 +6176,19 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
     u32 first = Moji_list_first_flags[Moji_list_index];
     u32 seen;  /* PS1 addresses: a first flag below 0x80 puts the "known" bits before Sce_flag */
     u32 known;
-    s16 h;
-    u8 c;
+    s32 h;
+    u32 c;
     s32 i;
     s32 old;
     s32 cnt;
-    u8 entry;
+    u8 entry; /* Widening to u32 or s32 changes 32 lines and shrinks the function from 928 to 916 B. */
     s32 text_base, text_pos;
 
     Moji_list_count = 0;
     Moji_list_scroll = Moji_list_saved_scroll;
     seen = PS1_A(Sce_flag) + (first >> 3);
     known = PS1_A(Sce_flag) + ((s32)(first - 0x80) >> 3);
+    /* Both gauge reads are signed. Dropping either s16 cast changes one line. */
     h = (s16)D_800B5260[0];
     if (h >= 0xA0) {
         Moji_price_table[0x23] = Moji_price_table[0x84];
@@ -6243,6 +6244,7 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
             if (entry == 0xFF) {
                 slot->w6C += 7;
             } else {
+                /* Caching w44 across cases changes 35 lines and grows the function from 928 to 932 B. */
                 text_base = slot->w44;
                 slot->sC2 = entry;
                 if (text_base != 0) {
