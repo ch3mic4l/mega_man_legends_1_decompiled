@@ -698,3 +698,9 @@ homing-shot fields, `D_8011BB50` inside `aim_second_path`), rodata (`INCLUDE_ROD
   homing-shot rows and the homing-trail UVs, mentioned only in comments and a lint baseline); `D_80137AB0` (another overlay's, comment); `D_8011AAF0` (stored in sub fE0, no reader yet); `D_8011ABFC`
   (a row-table argument whose rows are not identified); `D_8011AB24` (its label covers three handler pointers, while the C
   uses it as a biased waypoint base: not resolved).
+
+## m7-gname5 r1
+
+Named ten st0b globals for actor scale, lake motion, path selection, actor setup and sprite lookups. The st02 names record the six scratchpad slots that receive addresses. The st0a names cover model scale and two sprite lookups. The st0c names record a scene-dependent value and the hold marker's f10 source. Each unit's naming table cites the C use. No type or access changed.
+
+Left names shared with PC fixtures or external declarations alone. The byte at D_8011B4DB in st0b has a known stride but no clear role.
