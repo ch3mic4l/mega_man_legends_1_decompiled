@@ -195,14 +195,16 @@ Shifts, asm and compiler settings:
 - [M44] Allowed (user F090-Q1 (b), 2026-12-03; m7-mojicmd1fix1): a byte value tested for zero through a left shift to the top byte
   (`(u32)x << 24`) when the target shows `lbu` + `sll 24` with no `sra`; the comment cites the asm.
 - [M29] Allowed only for main `func_80017820` and `func_80017860`: a named PS1 asm macro in `include/ps1ops.h` (inline asm under
-  `!VERSION_PC && !PERMUTER && !M2CTX`, native C on PC); inline asm stays forbidden elsewhere. TAIL-Q2 (user 2026-12-15) extends it
-  to main `Stack_switch_high` and `Stack_restore_high`: one named macro for the `$sp` move only (same guards, native C on PC), the
-  rest of each body C; the function is MATCHING only on a byte-identical build. [M38] `PS1_BREAK(1, 0)` for
+  `!VERSION_PC && !PERMUTER && !M2CTX`, native C on PC); inline asm stays forbidden elsewhere (TAIL-Q2's extension to
+  `Stack_switch_high`/`Stack_restore_high` is withdrawn: TAIL-Q2b, user 2026-12-15). [M38] `PS1_BREAK(1, 0)` for
   `func_80011C90`'s `break 1,0`.
-- FM8-R R4 lifted (TAIL-Q2, user 2026-12-15): the game_80017618 block (0x80017618-0x8001785C; Stack_switch_high, Stack_restore_high,
-  Memory_copy_blocks16, func_800176DC, Cd_flush_marked_image_pages, Memory_range_zero, Memory_range_clear, Memory_range_is_clear,
-  Memory_clear_mask_bits) is no longer "hand-written assembly, FUNCTIONAL for good": its functions follow the usual tiers and pools
-  (the 2026-11-30 FM8-R ruling's wording stays in `docs/lane-rules-history.md`).
+- FM8-R R4, "hand-written assembly" tier (TAIL-Q2 (a) and TAIL-Q2b, user 2026-12-15; R4 of FM8-R, user 2026-11-30, restored):
+  the game_80017618 block (0x80017618-0x8001785C) is hand-written assembly. Its nine functions, Stack_switch_high,
+  Stack_restore_high, Memory_copy_blocks16, func_800176DC, Cd_flush_marked_image_pages, Memory_range_zero, Memory_range_clear,
+  Memory_range_is_clear (its m7-hasm1 MATCH was refused by devicelint D4 and went back, so no MATCHING exception) and
+  Memory_clear_mask_bits, form their own tier: the PS1 build keeps the original instructions (`INCLUDE_ASM` in the `#else`, as
+  now), the PC C under `#ifdef NON_MATCHING` and the functests stay. Outside every promotion pool and trial (functriage,
+  fnlcensus); `make progress` counts them on their own `handasm` line, not as FUNCTIONAL. The list is `tools/handasm.py`.
 - [M8] [M13] [M19] [M36] [M37] [M38] Per-function or per-symbol compiler settings (gate D1: `-fno-schedule-insns`, no gcse,
   `absolute_externs`, `extern volatile`) only for the functions named there, measure first, kept only on an exact MATCH with `make
   check` green and no neighbour changed; report the figures.
