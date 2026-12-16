@@ -953,70 +953,8 @@ void func_80042314(u8 *);
  * and 2, when (s32)D_80098A58 >= 0: sets D_800A395C = 1, f00 = 0 and calls func_80042314(pl). After the switch,
  * when f06 != 0, calls the handler address stored at +4 of the entry at fA4, unless that entry's first byte is
  * 0xFF. */
-/* FUNCTIONAL: D16 cast-wide stores at +0x0C; naming must not retain the refused device as MATCHING.
- * Original matching C retained verbatim; the PS1 build compiles it as its PS1-exact arm ([P21]). */
-#ifdef NON_MATCHING
-void St04_step_player_message_scene(StgRec *rec) {
-    u8 *entry;
-    PL_WORK *pl = (PL_WORK *)D_800B51B0; /* kept in a register for the three calls; the address written out each time reloads it (a0 = lui/addiu) */
-
-    switch (rec->f06) {
-    case 0:
-        if (func_80042238((u8 *)pl) != 0) {
-            Scene_reset_script_counters();
-            Camera_init_scene_motion(0, 0, 0);
-            D_800BC7F0 = PS1_A(St04_player_message_camera_commands);
-            ((StgHdlRec *)rec)->fA4 = PS1_A(St04_player_message_scene_cues);
-            pl->kind = 3;
-            pl->f09 = 1;
-            pl->savedFix.x = 0xFFE00000;
-            pl->savedFix.y = 0xFFFF0000;
-            pl->savedFix.z = 0x01300000;
-            pl->fBD |= 0x10;
-            func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
-            pl->savedRot.x = 0;
-            pl->savedRot.y = 0;
-            pl->savedRot.z = 0;
-            pl->f448 = 0x30;
-            STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0xa, 0, 0, 0);
-            rec->f06 += 1;
-            func_80053A08(1, 0);
-        }
-        break;
-    case 1:
-        *(s32 *)((u8 *)rec + 0xC) -= 1; /* PS1-layout */
-        if (*(s32 *)((u8 *)rec + 0xC) < 0) { /* PS1-layout */
-            pl->f448 = 0x32;
-            rec->f06 += 1;
-        }
-        /* the same release test ends states 1 and 2; written in both arms (the original shares one tail, which cc1 merges) */
-        if ((s32)D_80098A58 >= 0) {
-            D_800A395C = 1;
-            rec->f00 = 0;
-            func_80042314((u8 *)pl);
-        }
-        break;
-    case 2:
-        if (pl->fA7 < 0) {
-            *(s32 *)((u8 *)rec + 0xC) = (rand() & 0x1F) + 0x10; /* PS1-layout */
-            rec->f06 -= 1;
-        }
-        if ((s32)D_80098A58 >= 0) {
-            D_800A395C = 1;
-            rec->f00 = 0;
-            func_80042314((u8 *)pl);
-        }
-        break;
-    }
-    if (rec->f06 != 0) {
-        entry = PS1_P(u8, ((StgHdlRec *)rec)->fA4);
-        /* PS1-layout: a table entry is 8 bytes, its kind byte at 0 (0xFF ends the table) and the handler address at 4 */
-        if (entry[0] != 0xFF) {
-            PS1_FN(StgHdlFn, *(u32 *)(entry + 4))((StgHdlRec *)rec); /* PS1-layout */
-        }
-    }
-}
-#else
+/* PS1-exact ([P21], single-body form, TAIL-Q1b): D16 cast-wide stores at +0x0C; naming must not retain the refused device as
+ * MATCHING. Original matching C retained verbatim; both builds compile this one body (it was the FUNCTIONAL C too). */
 /* PS1EXACT(P5/M11/M34): the original matching C: cast-wide s32 accesses at +0x0C over the byte fields (D16) */
 void St04_step_player_message_scene(StgRec *rec) {
     u8 *entry;
@@ -1078,7 +1016,6 @@ void St04_step_player_message_scene(StgRec *rec) {
         }
     }
 }
-#endif
 
 /* Calls Camera_step_scene_script(), then Scene_step_script_record(). */
 void Stg_step_camera_and_scene_scripts(void) {
