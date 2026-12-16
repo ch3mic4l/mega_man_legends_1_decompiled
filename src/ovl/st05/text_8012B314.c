@@ -1057,7 +1057,6 @@ void St05_end_message_step(StgRec *obj) {
     obj->f0E = obj->f0F + 1;
 }
 
-#ifdef NON_MATCHING
 /* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
 typedef struct {
     u32 count;
@@ -1065,7 +1064,6 @@ typedef struct {
 } StgCountRec;
 PS1_LAYOUT(StgCountRec, 0x30);
 extern StgCountRec D_800C1BA0[];
-#endif
 
 void Moji_set_price(s32 value);
 
@@ -1074,8 +1072,9 @@ void Moji_set_price(s32 value);
  * (St05_step_message_35 and its siblings) before they start their message.
  * FUNCTIONAL: this C was MATCHING through the extern D_800C1BA0, which starts 8 bytes into a Row16 element of D_800C1B98 (D8, refused);
  * the honest read D_800C1B94[index * 3].zero matched but indexes past Rec16[15] for the bytes the asm accepts (UBSan, functest indices
- * -128..127). Kept as the PC body, the PS1 build is INCLUDE_ASM; the functest st05_St05_set_message_value_by_count is the equivalence proof. */
-#ifdef NON_MATCHING
+ * -128..127). PS1-exact ([P21], single-body form, TAIL-Q1b): one body for both builds (it was the PC body too); the functest
+ * st05_St05_set_message_value_by_count is the equivalence proof. */
+/* PS1EXACT(P5/M26/M31): the measured exact C: counts through the mid-record extern D_800C1BA0, the unused frame pad, unchecked index */
 void St05_set_message_value_by_count(StgRec *rec) {
     /* NEEDED: original unused sp+0x10..0x17, shared in the original asm of
      * sibling st03 Stg_step_forest_actor_bounce (0x20 frame, ra at 0x18). Without it: four frame
@@ -1092,9 +1091,6 @@ void St05_set_message_value_by_count(StgRec *rec) {
         Moji_set_price(St05_timed_trial_courses[index].prices[count]);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012B314", St05_set_message_value_by_count);
-#endif
 
 /* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */
 typedef struct {

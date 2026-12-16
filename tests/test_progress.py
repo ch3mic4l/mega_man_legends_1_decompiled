@@ -329,8 +329,10 @@ def test_totals_add_functions_and_bytes_per_category_and_tier():
     t = progress.totals(units)
     assert t["main"]["asm"] == [1, 8] and t["main"]["matching"] == [1, 4]
     assert t["logo"]["functional"] == [1, 16] and t["logo"]["asm"] == [1, 4]
-    assert t["total"] == {"asm": [2, 12], "functional": [1, 16], "matching": [1, 4], "fakematch": [0, 0]}
-    assert t["ovl-sup"] == {"asm": [0, 0], "functional": [0, 0], "matching": [0, 0], "fakematch": [0, 0]}
+    assert t["total"] == {"asm": [2, 12], "functional": [1, 16], "matching": [1, 4], "fakematch": [0, 0], "ps1exact": [0, 0],
+                          "handasm": [0, 0]}
+    assert t["ovl-sup"] == {"asm": [0, 0], "functional": [0, 0], "matching": [0, 0], "fakematch": [0, 0], "ps1exact": [0, 0],
+                            "handasm": [0, 0]}
     table = progress.format_table(t)
     assert "total" in table.splitlines()[-1] and "25.00" in table
 
@@ -352,7 +354,7 @@ def zero_totals():
 def test_csv_header_and_row_agree_and_cover_every_category_and_tier():
     header = progress.csv_header()
     row = progress.csv_row(zero_totals(), "2026-09-28", "abc1234")
-    assert list(row) == header and len(header) == 2 + 6 * 2 * 4
+    assert list(row) == header and len(header) == 2 + 6 * 2 * 6     # three old tiers, then fakematch, ps1exact, handasm
     assert "ovl-sup_bytes_functional" in header and "total_funcs_matching" in header
     # the fakematch columns come after every old column (old rows keep their meaning)
     assert header[:2 + 6 * 2 * 3] == progress.old_csv_header()
@@ -526,8 +528,11 @@ def test_every_function_of_the_built_tree_is_in_a_tier():
 
 
 def test_the_committed_csv_has_this_scripts_header():
+    # the current header, or one of the earlier ones it extends (before the ps1exact columns, 2026-12-15, or the handasm
+    # columns, 2026-12-16; not the pre-fakematch one): the next `--write` upgrades it in place
     path = ROOT / "docs" / "progress.csv"
-    assert path.read_text().splitlines()[0].split(",") == progress.csv_header()
+    header = path.read_text().splitlines()[0].split(",")
+    assert header == progress.csv_header() or header in progress.old_csv_headers()[1:]
 
 
 def test_an_old_style_definition_with_a_function_pointer_parameter_is_seen(tmp_path):
