@@ -66,4 +66,9 @@ Commit gate of `a21f5c5af4`: MJS `261216-095110-8942ae`, make check PASS.
 
 Preparation MJS `261216-095126-cf3a20` (at `a21f5c5af4`): start score 235 (7 lines), single-function and full-unit linked alike.
 Search MJS `261216-101253-df0cd4` (portable, 1,800 s, exit 0): nothing scored better than the start (235); no output.
+Second search (m7-stgfxshape1fix1, review P2: the brief's step 2 asked for two): preparation MJS `261216-134627-c51f2f`
+(at `4949083dbf`, the same s7 body): start score 235, compiler output identical to the first preparation. Search MJS
+`261216-143503-a1c9cb` (portable, 1,800 s, 8 cores, exit 0): 93,910 iterations, lowest score 235 (the start; next 240),
+no output. Its seeds are independent of the first search's: `src/perm/eval.py` draws them from the unseeded `random`
+module (OS entropy per run) and neither run passed `--seed`.
 The function stays FUNCTIONAL at the s7 form.
