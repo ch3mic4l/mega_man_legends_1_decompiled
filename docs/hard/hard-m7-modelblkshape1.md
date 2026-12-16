@@ -38,3 +38,27 @@ UVs and CLUT still follow packet stores. The existing fixture uses separate
 packet and scratch storage and reads colour per face. It cannot establish
 that distinction under aliasing. Vertex prefetch must still read all six
 words before writing projected coordinates.
+
+## Colour, transfer slots and searches
+
+At d83f1e6ad7 (same unit), MJS 261216-110143-edff9b tried 896
+combinations. These varied the per-list colour read around face pointer
+setup versus the existing per-face read, screen pointer order, grouped
+depth macros versus separate loads, vertex and packet transfers, count
+decrement and AVSZ waits. NCLIP waits stayed in place. Filling the three
+vertex depth read slots with the screen increment, counter increment and
+first input transfer, and using grouped depth macros with AVSZ waits,
+gave 185 lines at 992 bytes (score 8717). This kept per-face colour.
+The best 984-byte case still had 189 lines (10868). No exact-size case
+retained the AVSZ waits. No improvement over F109 by line count.
+
+Both four-core 1800-second searches used the second sweep's 185-line
+seed, base permuter score 35734. Preparation and search IDs below.
+
+| Mode | Preparation | Search | Last iteration | Best | Rejection |
+| --- | --- | --- | ---: | ---: | --- |
+| Plain | 261216-104238-7e0933 | 261216-105219-32e13f | 22782 | 29771 | Resets the vertex counter inside the loop and tests i != i for triangles |
+| Type passes | 261216-104240-ddb4d9 | 261216-105244-f9b193 | 22764 | 31279 | Tests nvert < nvert and overwrites the ordering-table link before reading it |
+
+Keep FUNCTIONAL unchanged. A future trial should model colour lifetime
+with a packet overlapping the scratch colour word before moving that read.
