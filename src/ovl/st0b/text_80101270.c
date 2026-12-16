@@ -1879,7 +1879,7 @@ void Chase_init(u8 *, u8, u32);
 void Stg_update_multi_part_actor(StgRec *);
 extern u32 D_8009884C;
 u8 *Pool_take_class20_actor(void);
-extern u8 D_8011AAF0[];
+extern u8 St0b_lake_multipart_sub_fE0_table[];
 extern u8 St0b_lake_multipart_actor_collision_bounds[];
 
 /* The spawn sequence at +0xBC of the sub-record (record +0x43C), run by Stg_step_lake_child_spawn: the state byte, a byte its first state clears and the
@@ -2000,7 +2000,7 @@ void Stg_init_lake_multipart_actor(StgRec *actor) {
     sub->f9C = 0;
     old_b0 = actor->fB0;
     sub->fx_timer = 0;
-    sub->fE0 = PS1_A(D_8011AAF0);
+    sub->fE0 = PS1_A(St0b_lake_multipart_sub_fE0_table);
     sub->fA2 = old_b0;
     sub->fA0 = old_b0;
     i = 0;
@@ -2509,7 +2509,7 @@ void St0b_step_timed_player_chase(StgRec *rec) {
  * waypoints, adjusts its speed near the player, and retires component groups.
  * Reads the waypoint/count tables, updates the actor and calls turn/move/effect
  * helpers. The caller and the component identities are not yet established. */
-extern StgPos D_8011AB24[];
+extern StgPos St0b_entry_waypoints[];
 extern s16 St0b_waypoint_component_start_pose[];
 typedef struct {
     u16 count;
@@ -2603,7 +2603,7 @@ void Stg_waypoint_component_step(StgRec *obj) {
         actor->parts[8].status = -1; /* PS1-layout: component status byte */
         /* fall through */
     case 1:
-        target = &D_8011AB24[D_800C1B61[0] * 4] + (s16)tail->f384;
+        target = &St0b_entry_waypoints[D_800C1B61[0] * 4] + (s16)tail->f384;
         tail->end.waypoint = PS1_A(target);
         turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)target, actor->rot.y, 0x40);
         actor->rot.y = (actor->rot.y + turn) & 0xFFF;
@@ -3297,11 +3297,11 @@ void St0b_step_drift_x_and_up(StgRec *rec, s32 *unused) {
     }
 }
 
-extern u8 D_8011ABFC[];
+extern u8 St0b_actor_mode3_rowtab_data[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 
 /* Init of a stage object: scale 0x200 and colour 0x4210, mask 0x02 of f00, func_8002F9C4 and animation 0 (func_800322A8), the slot flags
- * 3..8 set to -1, f09 = 3, state 0 and f0D += 1; then Stg_rowtab_create(rec, 3, D_8011ABFC) makes its three-row table, whose address goes
+ * 3..8 set to -1, f09 = 3, state 0 and f0D += 1; then Stg_rowtab_create(rec, 3, St0b_actor_mode3_rowtab_data) makes its three-row table, whose address goes
  * to *table_out and whose byte 0xC is set to 7. */
 void St0b_init_actor_rowtab_mode_3(StgRec *rec, s32 *table_out) {
     s32 rowtab_args[3]; /* frame R2 (user 2026-11-11): the asm stores the third argument to sp+0x10 (`sw a2,0x10(sp)` in the
@@ -3321,7 +3321,7 @@ void St0b_init_actor_rowtab_mode_3(StgRec *rec, s32 *table_out) {
     rec->f09 = 3;
     rec->state = 0;
     rec->f0D++;
-    rowtab_args[0] = (s32)PS1_A(D_8011ABFC);
+    rowtab_args[0] = (s32)PS1_A(St0b_actor_mode3_rowtab_data);
     table = Stg_rowtab_create(rec, 3, rowtab_args[0]);
     *table_out = (s32)PS1_A(table);
     PS1_LOW_IF_NULL(u8, table)[0xC] = 7; /* PS1-layout: byte 0xC of the row table; the asm writes it unchecked, so a NULL table writes RAM byte 0xC */
@@ -3351,7 +3351,7 @@ typedef struct {
     u16 f20;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
-extern u8 D_8011B164[];
+extern u8 St0b_near_actor_f10_data[];
 void Stg_near_actor_step(StgRec *);
 /* Set-up of a "near actor", a stage object stepped, drawn and collision-tested only while the player is near (each such overlay has a copy; tools/families.py).
  * Registers the record (func_8002F9C4), sets the size words f158/f15C from the kind f02 and the tint f15E, fills the StgSub348 block at 0x348 (near-box
@@ -3394,7 +3394,7 @@ void Stg_near_actor_init(StgRec *actor) {
     }
     sub->pos = actor->pos;
     sub->fA = actor->f56;
-    actor->f10 = PS1_A(D_8011B164);
+    actor->f10 = PS1_A(St0b_near_actor_f10_data);
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->vel_x = 0;

@@ -1015,3 +1015,18 @@ survey does not establish that broader cross-file typing work is exhausted.
 
 - `Stg_sprite_drop_step` tests the mask word +0xBC as `((StgRecWords *)rec)->wBC` (`lw`); still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). No names changed.
 - Kept raw: `text_8010A110.c` `Stg_aim_state_start` (+0xBC clear): a FUNCTIONAL body.
+
+### m7-gname5 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0b 0x80100284` | `St0b_shared_actor_scale` (was `D_80100284`) | data | behaviour: text_8010A110.c:4010,4116,4379,4556 shared scale loads |
+| `st0b 0x80100278` | `St0b_lake_sway_base_heights` (was `D_80100278`) | data | behaviour: text_8010A110.c:2464 lake sway copies five base heights |
+| `st0b 0x801002AC` | `St0b_variant3_f24_by_f0C` (was `D_801002AC`) | data | behaviour: text_8010A110.c:5356,5358 variant 3 indexes f24 by f0C |
+| `st0b 0x801002B0` | `St0b_variant3_next_f0C` (was `D_801002B0`) | data | behaviour: text_8010A110.c:5357,5359 variant 3 replaces f0C by lookup |
+| `st0b 0x8011BBC0` | `St0b_hover_bob_f10_data` (was `D_8011BBC0`) | data | behaviour: text_8010A110.c:4409 hover bob init sets f10 |
+| `st0b 0x8011BB50` | `St0b_aim_second_path_initial_f04` (was `D_8011BB50`) | data | behaviour: text_8010A110.c:4296 second path initial f04 when first f00 nonzero |
+| `st0b 0x8011AB24` | `St0b_entry_waypoints` (was `D_8011AB24`) | data | behaviour: text_80101270.c:2606 target indexed by entry * 4 plus waypoint |
+| `st0b 0x8011ABFC` | `St0b_actor_mode3_rowtab_data` (was `D_8011ABFC`) | data | behaviour: text_80101270.c:3324 rowtab mode 3 first argument word |
+| `st0b 0x8011AAF0` | `St0b_lake_multipart_sub_fE0_table` (was `D_8011AAF0`) | data | behaviour: text_80101270.c:2003 lake multipart subrecord fE0 table address |
+| `st0b 0x8011B164` | `St0b_near_actor_f10_data` (was `D_8011B164`) | data | behaviour: text_80101270.c:3397 near actor init f10 |
