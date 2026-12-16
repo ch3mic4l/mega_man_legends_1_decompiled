@@ -1436,26 +1436,26 @@ void St0d_step_boat_shop_actor_scene_cues(StgRec *rec, s32 scene, StgInitA *init
     }
 }
 
-extern u32 D_8010D570[];
+extern u32 St0d_first_script_cursor_scripts[];
 /* Starts a script on the first cursor of init by setting fE and fC to 0, fD to -1 and the word f04
- * to D_8010D570[index]. The first parameter is unused. */
+ * to St0d_first_script_cursor_scripts[index]. The first parameter is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor(void *unused, StgInitA *init, s32 index) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
-    init->f04 = D_8010D570[index];
+    init->f04 = St0d_first_script_cursor_scripts[index];
 }
 
-extern u32 D_8010D5A8[];
+extern u32 St0d_second_script_cursor_scripts[];
 /* Starts a script on the second cursor of init by setting f11 and fF to 0, f10 to -1 and the word
- * f08 to D_8010D5A8[index]. The first parameter is unused. */
+ * f08 to St0d_second_script_cursor_scripts[index]. The first parameter is unused. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor(void *unused, StgInitB *init, s32 index) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
-    init->f08 = D_8010D5A8[index];
+    init->f08 = St0d_second_script_cursor_scripts[index];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
@@ -1929,26 +1929,26 @@ void St0d_step_boat_shop_timed_actor(StgRec *rec, s32 *scene, StgInitA *init) {
     }
 }
 
-extern u32 D_8010D714[];
+extern u32 St0d_first_script_cursor_scripts_b[];
 /* Starts a script on the first cursor of init by setting fE and fC to 0, fD to -1 and the word f04
- * to D_8010D714[index]. The first parameter is unused. */
+ * to St0d_first_script_cursor_scripts_b[index]. The first parameter is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_b(void *unused, StgInitA *init, s32 index) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
-    init->f04 = D_8010D714[index];
+    init->f04 = St0d_first_script_cursor_scripts_b[index];
 }
 
-extern u32 D_8010D748[];
+extern u32 St0d_second_script_cursor_scripts_b[];
 /* Starts a script on the second cursor of init by setting f11 and fF to 0, f10 to -1 and the word
- * f08 to D_8010D748[index]. The first parameter is unused. */
+ * f08 to St0d_second_script_cursor_scripts_b[index]. The first parameter is unused. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_b(void *unused, StgInitA *init, s32 index) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
-    init->f08 = D_8010D748[index];
+    init->f08 = St0d_second_script_cursor_scripts_b[index];
 }
 
 
@@ -2146,15 +2146,15 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
     }
 }
 
-extern u32 D_8010D7B8[];
+extern u32 St0d_first_script_cursor_scripts_c[];
 /* Starts a script on init by setting fE and fC to 0, fD to -1 and the word f04 to
- * D_8010D7B8[index]. The first parameter is unused. */
+ * St0d_first_script_cursor_scripts_c[index]. The first parameter is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_c(void *unused, StgInitA *init, s32 index) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
-    init->f04 = D_8010D7B8[index];
+    init->f04 = St0d_first_script_cursor_scripts_c[index];
 }
 
 
