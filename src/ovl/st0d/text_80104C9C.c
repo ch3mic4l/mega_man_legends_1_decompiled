@@ -51,7 +51,7 @@ void Sce_flag_clear(u32 arg0);
 void Scene_spawn_list(void *);
 void Stg_configure_boat_shop_tile(s32);
 void St0d_set_stage_entry_request(s8, s8);
-extern s32 D_8010C780;
+extern s32 St0d_flag_606_spawn_list;
 extern u32 D_80098A58;
 void St0d_step_entry_flag_606_transition(StgRec *arg0);
 void St0d_step_first_visit_flag_11_transition(StgRec *arg0);
@@ -76,8 +76,8 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
 extern u32 D_800BC7F0;
-extern u8 D_8010C84C[0x28]; /* two 0x14-byte scene records */
-extern s32 D_8010C8B0[0x13]; /* the script words */
+extern u8 St0d_boat_repair_spawn_pair[0x28]; /* two 0x14-byte scene records */
+extern s32 St0d_boat_repair_camera_script[0x13]; /* the script words */
 extern u32 D_8010C8FC[4]; /* the handler table */
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
@@ -109,7 +109,7 @@ void St0d_place_boat_shop_entry_actors(StgRec *arg0);
 void St0d_cue_clear_flag_2_and_turn_actor(StgRec *arg0);
 void St0d_cue_swap_actor_flag_2(StgRec *arg0);
 void St0d_cue_clear_flag_2_and_set_entry(StgRec *arg0);
-extern u32 D_8010CF54[];
+extern u32 St0d_boat_shop_opening_states[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 void St0d_step_boat_shop_first_visit_cue_00_idle(StgRec *arg0);
 extern s32 D_8010CF74;
@@ -154,10 +154,10 @@ void St0d_init_boat_shop_actor_scripts(StgRec *arg0, s32 arg1, StgInitA *arg2);
 extern u32 D_8010D570[];
 extern u32 D_8010D5A8[];
 void Stg_step_model_row_script_pair_3F(StgRec *, StgInitA *);
-extern u32 D_8010D5D8[];
+extern u32 St0d_boat_shop_actor_kind_handlers[];
 typedef void StgFn3(StgRec *, s32 *, StgInitA *);
 void St0d_run_boat_shop_script_actor(ObjHdr *h);
-extern u32 D_8010D5E0[];
+extern u32 St0d_boat_shop_actor_state_handlers[];
 void St0d_dispatch_boat_shop_actor_state(StgRec *arg0, s32 *arg1, StgInitA *arg2);
 extern u32 D_8010D714[];
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
