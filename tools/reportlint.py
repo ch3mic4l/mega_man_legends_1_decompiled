@@ -1801,10 +1801,14 @@ def _required_kinds(brief, paths):
 
 H11_QUOTE_RE = re.compile(r"`(?:[^`\s]+|(?:\.venv/bin/python\s+|python3?\s+|nice\s+)?(?:make|git|tools/|tests/|pytest)\b[^`\n]*)`")
 # what makes a backticked one-word span the cited job's RESULT (m7-retrotool32fix1, review #1: ``MJS X ended `FAIL` (exit 2)``): a result
-# verb, a `:` / `=` / arrow, an MJS job id or a closing parenthesis right before it, or an exit code / `after N s` right after it
+# verb, a `:` / `=` / arrow, a dash after the check's words (em/en dash, ` - `, ` -- `), an MJS job id or a closing parenthesis right
+# before it, or an exit code / `after N s` / the cited MJS job (`(MJS 261214-160456-16a18d)`, `(job ...)`) right after it
+# (m7-retrotool32fix2, review m7-retrotool32fix1 #1: ``- make mergetests-range — `FAIL` (MJS X)``)
 H11_RESULT_BEFORE_RE = re.compile(r"(?:\b(?:ended|ends|ending|finished|result(?:ed|s)?|returned|returns|exit(?:ed)?|state|status|verdict|"
-                                  r"was|is|stays?|gave|came\s+back|with)|[:=]|->|\u2192|(?<![\w-])\d{6}-\d{6}-[0-9a-f]{6}|\))\s*\(?\s*$", re.I)
-H11_RESULT_AFTER_RE = re.compile(r"^\s*\(?\s*(?:exit|rc\b|after\s+\d|at\s+(?:the\s+)?tip\b|in\s+MJS\b|,\s*exit)", re.I)
+                                  r"was|is|stays?|gave|came\s+back|with)|[:=]|->|\u2192|(?<=\S)\s*[\u2013\u2014]|(?<=\S)\s+-{1,2}|"
+                                  r"(?<![\w-])\d{6}-\d{6}-[0-9a-f]{6}|\))\s*\(?\s*$", re.I)
+H11_RESULT_AFTER_RE = re.compile(r"^\s*\(?\s*(?:exit|rc\b|after\s+\d|at\s+(?:the\s+)?tip\b|in\s+MJS\b|,\s*exit|"
+                                 r"(?:MJS|job)\b(?:\s+(?:job\s+)?(?:id\s+)?(?<![\w-])\d{6}-\d{6}-[0-9a-f]{6})?\s*[),;]?)", re.I)
 # ... unless it is a mention of the word: a list of quoted words (`FAIL` / `timeout`), `rows`, `word`, `says`, `like`, `such as`
 H11_MENTION_BEFORE_RE = re.compile(r"(?:\b(?:says?|said|word|words|term|terms|like|such\s+as|e\.g\.|prints?|marks?|treats?|counts?|"
                                    r"flags?|calls?)|`\s*(?:/|,|and|or)|/)\s*\(?\s*$", re.I)
@@ -1813,9 +1817,10 @@ H11_MENTION_AFTER_RE = re.compile(r"^\s*(?:/|,\s*`|and\s+`|or\s+`|rows?\b|words?
 
 
 def _quoted_result(x, m):
-    """True when the backticked one-word span M of X is a red result word stated as the cited job's result, not a mention of it."""
+    """True when the backticked one-word span M of X is a red or green result word (FAIL, timeout, PASS) stated as the cited job's
+    result, not a mention of it (a kept `PASS` lets `_rerun_passed` see ``rerun Y — `PASS` ``; m7-retrotool32fix2)."""
     word = m.group(0)[1:-1]
-    if not re.fullmatch(H11_RED_RE.pattern, word, re.I):
+    if not (re.fullmatch(H11_RED_RE.pattern, word, re.I) or re.fullmatch(r"PASS(?:ED)?", word)):
         return False
     before, after = x[:m.start()], x[m.end():]
     if H11_MENTION_BEFORE_RE.search(before) or H11_MENTION_AFTER_RE.match(after):

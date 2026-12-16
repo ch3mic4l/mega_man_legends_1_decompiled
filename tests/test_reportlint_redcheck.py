@@ -135,6 +135,40 @@ def test_backticked_mention_is_no_h11(tree, line):
     assert [r for r, _m in lint(tree, line) if r == "H11"] == [], line
 
 
+# m7-retrotool32fix2 (review m7-retrotool32fix1 #1): a backticked result after a dash, with the cited job after it
+@pytest.mark.parametrize("line", [
+    f"- make mergetests-range \u2014 `FAIL` (MJS {JOB})",
+    f"- make mergetests-range \u2014 `INCONCLUSIVE` (MJS {JOB})",
+    f"- make mergetests-range \u2014 `timeout` (MJS {JOB})",
+    f"- make mergetests-range \u2013 `FAIL` (MJS {JOB})",
+    f"- make mergetests-range - `FAIL` (MJS {JOB})",
+    f"- make mergetests-range -- `INCONCLUSIVE` (MJS {JOB})",
+    f"- make mergetests-range `timeout` (MJS {JOB})",
+    f"- make mergetests-range \u2014 `FAIL`, MJS job {JOB}",
+])
+def test_backticked_result_after_a_dash_is_h11(tree, line):
+    found = lint(tree, line)
+    assert [r for r, _m in found if r == "H11"], (line, found)
+
+
+@pytest.mark.parametrize("line", [
+    # a backticked PASS stated as the rerun's result clears the first job's red one
+    f"- make mergetests-range: first job {JOB} timed out (MJS GAP: stuck job); rerun 261214-170000-aaaaaa \u2014 `PASS`",
+    f"- make mergetests-range: first job {JOB} timed out (MJS GAP: stuck job); rerun \u2014 `PASS` (MJS 261214-170000-aaaaaa)",
+    # terminology after a dash stays a mention
+    f"- make mergetests-range PASS (MJS {JOB}) \u2014 `FAIL` / `timeout` rows are red",
+    f"- make mergetests-range PASS (MJS {JOB}) - a result word like `FAIL` is red",
+])
+def test_backticked_pass_or_mention_after_a_dash_is_no_h11(tree, line):
+    assert [r for r, _m in lint(tree, line) if r == "H11"] == [], line
+
+
+def test_blank_quotes_keeps_a_dashed_result():
+    assert "FAIL" in rp._blank_quotes(f"- make mergetests-range \u2014 `FAIL` (MJS {JOB})")
+    assert "PASS" in rp._blank_quotes(f"- make mergetests-range \u2014 `PASS` (MJS {JOB})")
+    assert "FAIL" not in rp._blank_quotes("- `FAIL` / `timeout` rows are red")     # a leading bullet dash is no result dash
+
+
 def test_blank_quotes_keeps_a_stated_result_only():
     assert "FAIL" in rp._blank_quotes(f"MJS {JOB} ended `FAIL` (exit 2)")
     assert "FAIL" not in rp._blank_quotes("the lint treats `FAIL` / `timeout` rows as red")
