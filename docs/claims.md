@@ -729,6 +729,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-namefam1fix1 r1: tools/namepreflight.py, tests/test_namepreflight.py, docs/naming.md (F1 sibling consensus, BASE 594b8d1c92, local test: lane tip (orchestrator)) | released |
 | decomp | m7-stgfxshape1 r1: `docs/claims.md` (own row), `src/main/game_80043F34.c` (function StgFx_step_effect only, FUNCTIONAL body), `src/pc/functest/StgFx_step_effect.c` (if needed), `docs/hard/hard-m7-stgfxshape1.md` (new); BASE 617e4507e5; local test: lane tip (orchestrator) | live |
 | decomp | m7-stgfxshape1fix1 r1: `docs/claims.md` (own row), `docs/hard/hard-m7-stgfxshape1.md` (second permuter search), `src/main/game_80043F34.c` (function StgFx_step_effect only, only if the permuter improves it); BASE 4480424cd1; local test: lane tip (orchestrator) | live |
+| decomp | m7-stgfxshape1fix1 r1: `docs/claims.md` (own row), `docs/hard/hard-m7-stgfxshape1.md` (second permuter search), `src/main/game_80043F34.c` (function StgFx_step_effect only, only if the permuter improves it); BASE 4480424cd1; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
