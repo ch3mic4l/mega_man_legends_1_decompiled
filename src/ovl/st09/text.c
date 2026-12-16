@@ -61,9 +61,9 @@ void Stg_install_kind_handlers(void) {
 extern s8 D_800C1B61[];
 extern s8 D_800C1B62[];
 extern s8 D_800C356D;
-extern u8 St09_entry_0_scene_byte;
-extern u8 St09_entry_1_scene_byte;
-extern u8 St09_entry_2_flag_byte;
+extern u8 St09_entry_0_trigger_0_dest_stage;
+extern u8 St09_entry_1_trigger_0_dest_stage;
+extern u8 St09_entry_2_trigger_0_dest_entry;
 extern u32 St09_entry_spawn_lists[];
 extern u32 St09_entry_scratchpad50_words[];
 extern u8 St09_entry_environment_records[];
@@ -75,8 +75,8 @@ void St09_entry_setup_set_flag_16(void);
 /* The set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step, St09_entry_setup_set_flag_16): the entry's row of the
  * rectangle table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50,
  * then the spawn list (func_8002EA50, with the place D_800C356D), the block and record (Scene_apply_environment) and Map_overlay_select_stage_row with the entry's word.
- * Entry-specific: entries 0 and 1 set a byte (St09_entry_0_scene_byte, St09_entry_1_scene_byte) to 0x1B when the scene D_800C1B62 is 7 or later, else 3; entry 2 sets
- * St09_entry_2_flag_byte to 1 when scene flag 6 is set and flag 0x2C is not (Sce_flag_test), else 0; the player's f44E becomes 1. This copy does not
+ * Entry-specific: entries 0 and 1 set a byte (St09_entry_0_trigger_0_dest_stage, St09_entry_1_trigger_0_dest_stage) to 0x1B when the scene D_800C1B62 is 7 or later, else 3; entry 2 sets
+ * St09_entry_2_trigger_0_dest_entry to 1 when scene flag 6 is set and flag 0x2C is not (Sce_flag_test), else 0; the player's f44E becomes 1. This copy does not
  * call Backdrop_load_layers first, unlike most of the family. */
 void Stg_entry_setup(void) {
     s32 rect_off;
@@ -103,23 +103,23 @@ void Stg_entry_setup(void) {
     switch (entry) {
     case 0:
         if (D_800C1B62[0] >= 7) {
-            St09_entry_0_scene_byte = 0x1B;
+            St09_entry_0_trigger_0_dest_stage = 0x1B;
         } else {
-            St09_entry_0_scene_byte = 3;
+            St09_entry_0_trigger_0_dest_stage = 3;
         }
         break;
     case 1:
         if (D_800C1B62[0] >= 7) {
-            St09_entry_1_scene_byte = 0x1B;
+            St09_entry_1_trigger_0_dest_stage = 0x1B;
         } else {
-            St09_entry_1_scene_byte = 3;
+            St09_entry_1_trigger_0_dest_stage = 3;
         }
         break;
     case 2:
         if (Sce_flag_test(6) != 0 && Sce_flag_test(0x2C) == 0) {
-            St09_entry_2_flag_byte = 1;
+            St09_entry_2_trigger_0_dest_entry = 1;
         } else {
-            St09_entry_2_flag_byte = 0;
+            St09_entry_2_trigger_0_dest_entry = 0;
         }
         break;
     }

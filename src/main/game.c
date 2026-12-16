@@ -893,8 +893,7 @@ typedef void TaskFn(u8 *r);
  * Run one Title_state_handlers entry per frame and yield. A confirm press
  * in state 2 opens the menu, with its initial step selected by the fade.
  * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and Fade_overlay_enable as incomplete arrays (8 differing lines as
- * scalars, the two gp-relative accesses; every main file declares Fade_overlay_enable so since m7-swfix21) and TaskRec moved out
- * of Boot_start_title_task's NON_MATCHING block. */
+ * scalars, the two gp-relative accesses; every main file declares Fade_overlay_enable so since m7-swfix21). */
 void Title_run_task(void) {
     TaskRec *task = &D_80098AA8;
 

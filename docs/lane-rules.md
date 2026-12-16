@@ -93,6 +93,8 @@ your released row stays there until the orchestrator's sweep (`tools/claimslint.
 - [C7] A range touching `config/` or `tests/`: `make mergetests-range BASE=<BASE>` before STATUS; its last line in the report.
   reportlint checks it at the tip ([H7]), and a code range's tip `make check` ([H8]; no ack); a make-check gap note or a
   `make check | tail` without pipefail set before it ([H9]) and a check run in the pane without an `MJS GAP:` line ([H10]; not the two [C1a] exceptions) fail too (m7-retrotool22).
+  A required check whose cited MJS job ended red, INCONCLUSIVE/timed out or is unfinished is an error, never a carried row ([H11]; no ack),
+  and a brief step or required check marked carried / NOT THIS TASK needs an orchestrator ruling cited on its line ([H12]; m7-retrotool32).
 - [C8] List-scoped retries: the brief's `## Retry pool` (one `- unit:function` per row, `Allowed exclusions:`, `Retry evidence:
   required`) gets a `Retry dispositions` table with result, evidence, counts and expected bytes per disposition, pending and excluded too.
 - [C9] A merge task or any stated state comparison: `.venv/bin/python tools/mergepreflight.py REPORT --brief BRIEF` (0 findings or each
