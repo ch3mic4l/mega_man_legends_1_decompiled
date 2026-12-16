@@ -23,20 +23,20 @@ extern u32 D_80098934[]; /* address of the display buffer; extent unknown, incom
 #include "dbgmenu.h"
 #include "cornerrec.h"
 
-extern IslandMap D_800987F0;
+extern IslandMap Island_map_work;
 extern s8 D_800C1B62[]; /* inside Game_work (+0x52); unsized so it is not addressed through $gp */
 
-/* Resets the island map screen (main state 8, step 1; proposed name Island_map_reset): clears the two words of its state D_800987F0 (the step, the page cursor, the spare bytes) and sets the mode to 0 when the game byte
+/* Resets the island map screen (main state 8, step 1; proposed name Island_map_reset): clears the two words of its state Island_map_work (the step, the page cursor, the spare bytes) and sets the mode to 0 when the game byte
  * b52 (D_800C1B62, signed) is below 9, else 1 (the mode with three pages instead of two). The two words are cleared one by one, the first through PS1_SET_BYTE_QUAD (one word store on the PS1, four byte stores on the PC; cc1 addresses the struct's first word gp-relative and
  * the word at +4 by an absolute lui, as the asm has it; one struct assignment shares an address register: 56 B against 64 B) and the mode is stored in each arm of the test (one store
  * of a conditional value: 13 differing lines, 48 B; the stage byte in a local: 10 lines, 72 B). Tested with src/pc/functest/Island_map_step.c. */
 void Island_map_reset(void) {
-    PS1_SET_BYTE_QUAD(D_800987F0.step, D_800987F0.spare1, D_800987F0.spare2, D_800987F0.spare3, 0, 0, 0, 0); /* the step and its three spare bytes: one word store */
-    PS1_SET_BYTE_QUAD(D_800987F0.mode, D_800987F0.cursor, D_800987F0.spare6, D_800987F0.spare7, 0, 0, 0, 0); /* mode, cursor and both spare bytes: one word store */
+    PS1_SET_BYTE_QUAD(Island_map_work.step, Island_map_work.spare1, Island_map_work.spare2, Island_map_work.spare3, 0, 0, 0, 0); /* the step and its three spare bytes: one word store */
+    PS1_SET_BYTE_QUAD(Island_map_work.mode, Island_map_work.cursor, Island_map_work.spare6, Island_map_work.spare7, 0, 0, 0, 0); /* mode, cursor and both spare bytes: one word store */
     if (D_800C1B62[0] < 9) {
-        D_800987F0.mode = 0;
+        Island_map_work.mode = 0;
     } else {
-        D_800987F0.mode = 1;
+        Island_map_work.mode = 1;
     }
 }
 
@@ -49,11 +49,11 @@ extern s16 Island_map_page_files[]; /* the same for the three-page mode */
  * wrapping to page 0 after the last (3 pages when the mode is above 0, else 2), L1 or LEFT (0x480, none of 0x4828) to the previous one, wrapping to the last when it goes below 0, both with sound 0x82 and on to
  * step 1; both groups together or neither do nothing. Step 1 queues the CD file of the new page (Island_map_page_files_mode0 for mode 0, Island_map_page_files otherwise) and goes to step 2, which waits for the CD to be idle and clears the
  * step (the page picture is redrawn by step 0). Any other step returns 0 and does nothing.
- * Through a pointer to the state, as the asm keeps &D_800987F0 in s1 (cc1 still reaches the step at +0 gp-relative and the mode and cursor by an absolute lui, see Island_map_reset;
+ * Through a pointer to the state, as the asm keeps &Island_map_work in s1 (cc1 still reaches the step at +0 gp-relative and the mode and cursor by an absolute lui, see Island_map_reset;
  * the global named at every access: 47 differing lines, 500 against 508 B). One Cd_enqueue_6 call per mode (cc1 cross-jumps the `jal`), the wrap of the turned-back page as one
  * store of a conditional value, and the turned-forward page in an s32 (the asm sign-extends it once, before the mode test). Tested with src/pc/functest/Island_map_step.c. */
 s32 Island_map_step(void) {
-    IslandMap *map = &D_800987F0;
+    IslandMap *map = &Island_map_work;
     s32 pad = D_800C0C2A[0];
 
     switch (map->step) {

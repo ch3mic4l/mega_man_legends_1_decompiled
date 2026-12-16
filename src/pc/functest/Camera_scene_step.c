@@ -11,10 +11,10 @@
  *        +0xA nonzero: +0xA += the step byte +9 (sb), 0 when the byte is now negative; t = +0xA (lb), u = 0x40 - t; +0xC, +0x14, +0x4C, +0x10 (or the yaw + 0x800 when +8 is 3), +0x48,
  *        +0x50 = (A * t + B * u) >> 6 of the pairs (+0x24, +0x3C), (+0x2C, +0x44), (+0x6C, +0x8C), (+0x28, +0x40), (+0x68, +0x88), (+0x70, +0x90), 32-bit products.
  *        The follow (+0xA negative): only when +1 is 0; +8 == 3: +0x10 = yaw + 0x800. Else +0x48 / +0x4C / +0x50 = the player (y less +0x5C); then +0x10 = yaw + 0x800 when D_80098668 is 1,
- *        else d = |the speed halfword D_800B5264| (stored in D_80098694): d >= 0x48: D_80097D28 += 6, at most 0x48; 0 < d < 0x48: D_80097D28 = d * 7 / 8; d == 0: t = Camera_yaw_distance(yaw
- *        + 0x800) (the asm also passes +0x10 in a1), D_80097D28 = 0x80 when t >= 0x200, else t / 4, at least 0x18; then +0x10 = Camera_yaw_limit(yaw + 0x800, D_80097D28, 0x200).
+ *        else d = |the speed halfword D_800B5264| (stored in D_80098694): d >= 0x48: Camera_turn_rate += 6, at most 0x48; 0 < d < 0x48: Camera_turn_rate = d * 7 / 8; d == 0: t = Camera_yaw_distance(yaw
+ *        + 0x800) (the asm also passes +0x10 in a1), Camera_turn_rate = 0x80 when t >= 0x200, else t / 4, at least 0x18; then +0x10 = Camera_yaw_limit(yaw + 0x800, Camera_turn_rate, 0x200).
  *        Then, with the byte D_800B55FD == 1, the halfwords D_80098660/62/64 = the words +0x98/+0x9C/+0xA0 and func_80049C54(&D_80098660, &D_80098660, D_80097D60, 0xFFFF): 0 gives
- *        D_80097D48 = 0x3C and D_80097D2C += 10; otherwise (and without the byte) D_80097D48 counts down, or at 0 D_80097D2C -= 10. D_80097D2C is held to 0x200..0x300 and +0xC = it.
+ *        D_80097D48 = 0x3C and Camera_follow_distance += 10; otherwise (and without the byte) D_80097D48 counts down, or at 0 Camera_follow_distance -= 10. Camera_follow_distance is held to 0x200..0x300 and +0xC = it.
  *     1: the button bit 0x400 of D_800C0D92 (lhu) sets +5 = 2.   2: the bit sets +5 = 3; with +0xE0 nonzero, +0x48 / +0x4C / +0x50 = the object's halfwords +0x14, +0x16 - +0x5C, +0x18 and
  *        +0x10 = its +0x56 + 0x800.   3: the bit sets +5 = 5 and goes to the player follow of 5; else, with +0xE0 nonzero, the same three without +0x10.
  *     4: a = +0x10 & 0xFFF, t = (yaw + 0x800) & 0xFFF; t - a (a < t) or a - t (a > t) over 0x60: +0x10 += 0x60 or -0x60 by the short way round; else (and a == t) +0x10 = t and

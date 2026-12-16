@@ -11,7 +11,7 @@
   rule: "LINT"
   file: "src/main/game_8006259C.c"
   function: "Island_map_step"
-  text: "Island_map_step: `extern IslandMap D_800987F0;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_800987F0[];`, or the record type's array) and pass the array"
+  text: "Island_map_step: `extern IslandMap Island_map_work;` is one scalar but its address is used: declare the real storage as an array (`extern u8 Island_map_work[];`, or the record type's array) and pass the array"
   body_sha256: "68316154fdc58febf837fd1e614cc8f4b7e00e6249fb798e6b668e284c0f7f4f"
   base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

@@ -76,7 +76,7 @@ cited) was read against the in-place figure and no new lever was found; "attempt
 | `func_800176DC` | `src/main/game_80017618.c` | 88 | 28 lines -> in place 28 lines (build failed) | codegen | kept FUNCTIONAL (not reached) |  |
 | `Cd_read_buffer_start` | `src/main/game_80017618.c` | 228 | 30 lines -> in place 23 lines (build failed) | codegen | kept FUNCTIONAL (not reached) |  |
 | `Mesh_draw_gouraud_quads` | `src/main/game_800203A8.c` | 484 | 31 lines -> in place 31 lines (build failed) | codegen | kept FUNCTIONAL (not reached) |  |
-| `Actor_draw_all` | `src/main/game_800203A8.c` | 500 | 32 lines -> in place 2 lines | codegen | kept FUNCTIONAL (screened) | the in-place 2 lines are a numeric `lui`/`ori` address of D_800D9BE4: the fixed-address substitution for a game extern is refused (11-04) |
+| `Actor_draw_all` | `src/main/game_800203A8.c` | 500 | 32 lines -> in place 2 lines | codegen | kept FUNCTIONAL (screened) | the in-place 2 lines are a numeric `lui`/`ori` address of Draw_timer_last: the fixed-address substitution for a game extern is refused (11-04) |
 | `Stage_pickup_spray` | `src/main/game_80043F34.c` | 1028 | 32 lines -> in place 21 lines | codegen | kept FUNCTIONAL (not reached) |  |
 | `Moji_cmd_E4_answer_swap` | `src/main/game_800485E4.c` | 636 | 33 lines -> in place 22 lines | codegen | kept FUNCTIONAL (not reached) |  |
 | `Cd_supervise` | `src/main/game_80017618.c` | 336 | 37 lines -> in place 19 lines (build failed) | refused-form:one-use-pointer(D7) | kept FUNCTIONAL (not reached) |  |

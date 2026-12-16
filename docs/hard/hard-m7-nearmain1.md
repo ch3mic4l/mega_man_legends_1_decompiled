@@ -512,7 +512,7 @@ Triage only. The target lacks the explicit SVECTOR.pad store and reverses one ad
 
 ## func_80027678
 
-Triage only. The two isolated lines are the address load of the real game object D_800D9BE4. Substituting a fixed numeric address for that extern was refused November 4. The earlier timer-halfword form tied and removing the gap or splitting the masks regressed. See docs/hard/hard-m7-mainfresh1.md:27.
+Triage only. The two isolated lines are the address load of the real game object Draw_timer_last. Substituting a fixed numeric address for that extern was refused November 4. The earlier timer-halfword form tied and removing the gap or splitting the masks regressed. See docs/hard/hard-m7-mainfresh1.md:27.
 
 | Form | Linked result |
 | --- | --- |

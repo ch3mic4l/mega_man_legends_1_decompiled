@@ -2,9 +2,9 @@
 /* Equivalence test of `Island_map_reset` and `Island_map_step` (both MATCHING since m7-swfix23; src/main/game_8006259C.c): the SELECT menu's reset and step machine (main state 8, include/islandmap.h). The expectation
  * comes from the original asm (Island_map_reset.s, Island_map_step.s of the matching build's split), read instruction by instruction:
  *
- *   - Island_map_reset (64 B): lb D_800C1B62 (the game byte b52); a word 0 to D_800987F0; a word 0 to D_800987F4; then a byte to D_800987F4: 0 when the byte is below 9 (slti, signed), else 1.
- *     So the eight bytes D_800987F0..F7 are 0 except byte +4, the mode. Nothing is called.
- *   - Island_map_step (508 B): lb the step D_800987F0 and lhu the pad D_800C0C2A, both at entry. Step 1 -> the step-1 arm; a step below 2 that is not 0 (negative) -> returns 0; step 2 -> the step-2 arm;
+ *   - Island_map_reset (64 B): lb D_800C1B62 (the game byte b52); a word 0 to Island_map_work; a word 0 to D_800987F4; then a byte to D_800987F4: 0 when the byte is below 9 (slti, signed), else 1.
+ *     So the eight bytes Island_map_work..F7 are 0 except byte +4, the mode. Nothing is called.
+ *   - Island_map_step (508 B): lb the step Island_map_work and lhu the pad D_800C0C2A, both at entry. Step 1 -> the step-1 arm; a step below 2 that is not 0 (negative) -> returns 0; step 2 -> the step-2 arm;
  *     every other step (3 .. 0x7F) returns 0. Nothing is stored for those.
  *       step 0: Island_map_marker_draw(); Island_map_draw(); then pad & 0x1009 (the pad of the ENTRY): Sound_queue_command(0x83, 1, 0), returns 1 (the step stays). Else with a = (pad & 0x4828) == 0 and
  *       b = (pad & 0x480) == 0: a == b returns 0 at once (no sound, no store); b set (a clear): the cursor D_800987F5 (lbu) + 1 stored; the mode D_800987F4 (lb) above 0: the sign-extended
@@ -42,7 +42,7 @@ _Static_assert(FT_SAME_TYPE(Island_map_step, s32 (void)), "Island_map_step takes
 _Static_assert(FT_SAME_TYPE(Island_map_marker_draw, void (void)), "Island_map_marker_draw (include/islandmap.h)");
 _Static_assert(FT_SAME_TYPE(Island_map_draw, void (void)), "Island_map_draw (include/islandmap.h)");
 
-#define MENU 0x000987F0u /* D_800987F0: +0 the step, +4 the mode, +5 the cursor */
+#define MENU 0x000987F0u /* Island_map_work: +0 the step, +4 the mode, +5 the cursor */
 #define PADA 0x000C0C2Au /* D_800C0C2A */
 #define STG 0x000C1B62u  /* D_800C1B62: the game byte b52 */
 #define T28 0x0008DB28u  /* Island_map_page_files_mode0: the halfwords of the mode-0 list */

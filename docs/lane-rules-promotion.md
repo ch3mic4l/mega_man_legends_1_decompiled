@@ -156,9 +156,9 @@ Calls, prototypes, externs:
   FM8-R R3: a named fault address holding no game variable is outside M27; the PC arm traps or logs (user 2026-11-30 FM8-R).
   TG1-Q1 (b) (user 2026-12-03): exception for `src/main/model_jointed_unflagged.c` only, three addresses: `JOINTREC_A_END` and
   `JOINTREC_B_END` (Model_draw_jointed_pools_unflagged), `FOG_FACTOR_TABLE` (Model_draw_jointed_unflagged).
-  [M27] exception (FP6S-Q1, user 2026-12-03): the draw timer's last reading `D_800D9BE4` may be reached through the registered
+  [M27] exception (FP6S-Q1, user 2026-12-03): the draw timer's last reading `Draw_timer_last` may be reached through the registered
   ps1-split macro `PS1_DRAW_TIMER_LAST()` alone: PS1 arm the word at its fixed address through a `memmap.h` constant, as the original
-  addresses it; PC arm the extern `D_800D9BE4[0]`. Any other game variable through a fixed address stays refused.
+  addresses it; PC arm the extern `Draw_timer_last[0]`. Any other game variable through a fixed address stays refused.
 - [M45] Allowed (user SBSS-Q1 (a), 2026-12-06; m7-sbsscut1): unread file statics that hold an original `.sbss` layout (plain `D_<addr>`
   file statics in address order, each with the comment "no reader in this build; holds the original .sbss layout"); first use main
   `Math_steer_direction` (`docs/hard/hard-m7-sbss857c.md`).

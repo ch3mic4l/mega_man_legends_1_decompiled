@@ -24,7 +24,7 @@ st14 bodies above are FUNCTIONAL again). B1: 2 MATCHING (248 B: `Stage_choice_in
 
 | function | file | in place | tried | left |
 |---|---|---|---|---|
-| `func_80039E50` | `main/game_80037534.c` | 8 lines (140) | `CAMW(0x3C) = D_80097D2C = 0x200;` (8 / 140) and `D_80097D2C = CAMW(0x3C) = 0x200;` (8 / 335) | the `D_800A3964` load is scheduled above the two 0x200 stores (card-t9zy, solsw96 tried the rest) |
+| `func_80039E50` | `main/game_80037534.c` | 8 lines (140) | `CAMW(0x3C) = Camera_follow_distance = 0x200;` (8 / 140) and `Camera_follow_distance = CAMW(0x3C) = 0x200;` (8 / 335) | the `D_800A3964` load is scheduled above the two 0x200 stores (card-t9zy, solsw96 tried the rest) |
 | `func_80012A5C` | `main/game.c` | 2 lines (10) | none: the two lines are the `.rodata` literal order (`D_80010040` against `D_80010000`) | becomes C only with `func_8001246C`'s `INCLUDE_RODATA` blob (retry32a row 113) |
 | `func_8003EEC0`, `func_80110630`, `func_80117B0C`, `func_80046008` | | 1 line each (225 / 200 / 5 / 260) | measured only (6, 2, 3 and 4 rows since 2026-11-10 already, permuter runs included) | delay-slot or copy-propagation choices with no plain form found yet |
 | `func_800137D4` | `main/game.c` | 8 lines (250) | measured only | blocker class refused-form:frame-sibling (regperm1) |

@@ -4148,7 +4148,7 @@ Linked figure: 1/200, 712/712 B.
 
 ## Camera_scene_reset (remeasured)
 
-The 24 orders of the four tail stores (digits: 0 = D_80098698, 1 = D_80097D2C, 2 = D_80097D34, 3 = Camera_distance_blend_target; order-0123 is BASE), the parked rate in three places and the chained 0x200 stores.
+The 24 orders of the four tail stores (digits: 0 = D_80098698, 1 = Camera_follow_distance, 2 = D_80097D34, 3 = Camera_distance_blend_target; order-0123 is BASE), the parked rate in three places and the chained 0x200 stores.
 
 ### csr-order-0123
 
@@ -4168,7 +4168,7 @@ Linked figure: 21/875, 588/588 B.
 --- BASE/src/main/game_80037534.c
 +++ csr-order-0132/src/main/game_80037534.c
 @@ -608,4 +608,4 @@
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 +    Camera_distance_blend_target = 0x4B0;
      D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
@@ -4185,7 +4185,7 @@ Linked figure: 8/240, 588/588 B.
 @@ -607,4 +607,4 @@
      D_80098698 = 0;
 +    D_80097D34 = 0x200;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
      Camera_distance_blend_target = 0x4B0;
 ```
@@ -4199,10 +4199,10 @@ Linked figure: 22/880, 588/588 B.
 +++ csr-order-0231/src/main/game_80037534.c
 @@ -607,5 +607,5 @@
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
      Camera_distance_blend_target = 0x4B0;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
 ```
 
@@ -4216,7 +4216,7 @@ Linked figure: 8/245, 588/588 B.
 @@ -607,5 +607,5 @@
      D_80098698 = 0;
 +    Camera_distance_blend_target = 0x4B0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4233,7 +4233,7 @@ Linked figure: 8/240, 588/588 B.
      D_80098698 = 0;
 +    Camera_distance_blend_target = 0x4B0;
 +    D_80097D34 = 0x200;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4248,9 +4248,9 @@ Linked figure: 8/245, 588/588 B.
 +++ csr-order-1023/src/main/game_80037534.c
 @@ -606,4 +606,4 @@
      Camera_distance_blend_frames = 1;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
 ```
 
@@ -4263,9 +4263,9 @@ Linked figure: 23/895, 588/588 B.
 +++ csr-order-1032/src/main/game_80037534.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 +    Camera_distance_blend_target = 0x4B0;
      D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
@@ -4282,7 +4282,7 @@ Linked figure: 8/245, 588/588 B.
 @@ -606,5 +606,5 @@
      Camera_distance_blend_frames = 1;
 -    D_80098698 = 0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
 +    D_80098698 = 0;
      Camera_distance_blend_target = 0x4B0;
@@ -4298,7 +4298,7 @@ Linked figure: 9/255, 588/588 B.
 @@ -606,3 +606,2 @@
      Camera_distance_blend_frames = 1;
 -    D_80098698 = 0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 @@ -610,2 +609,3 @@
      Camera_distance_blend_target = 0x4B0;
 +    D_80098698 = 0;
@@ -4314,10 +4314,10 @@ Linked figure: 23/895, 588/588 B.
 +++ csr-order-1302/src/main/game_80037534.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
 +    Camera_distance_blend_target = 0x4B0;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4332,11 +4332,11 @@ Linked figure: 22/885, 588/588 B.
 +++ csr-order-1320/src/main/game_80037534.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
 +    Camera_distance_blend_target = 0x4B0;
 +    D_80097D34 = 0x200;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4353,7 +4353,7 @@ Linked figure: 8/240, 588/588 B.
      Camera_distance_blend_frames = 1;
 +    D_80097D34 = 0x200;
      D_80098698 = 0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
      Camera_distance_blend_target = 0x4B0;
 ```
@@ -4370,7 +4370,7 @@ Linked figure: 23/895, 588/588 B.
 +    D_80097D34 = 0x200;
      D_80098698 = 0;
 +    Camera_distance_blend_target = 0x4B0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4386,9 +4386,9 @@ Linked figure: 8/240, 588/588 B.
 @@ -606,5 +606,5 @@
      Camera_distance_blend_frames = 1;
 +    D_80097D34 = 0x200;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
      Camera_distance_blend_target = 0x4B0;
 ```
@@ -4403,10 +4403,10 @@ Linked figure: 9/250, 588/588 B.
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 +    D_80097D34 = 0x200;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
 +    Camera_distance_blend_target = 0x4B0;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4424,7 +4424,7 @@ Linked figure: 23/895, 588/588 B.
 +    D_80097D34 = 0x200;
 +    Camera_distance_blend_target = 0x4B0;
      D_80098698 = 0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4440,10 +4440,10 @@ Linked figure: 23/890, 588/588 B.
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 -    D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
      Camera_distance_blend_target = 0x4B0;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
 +    D_80098698 = 0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
 ```
@@ -4477,7 +4477,7 @@ Linked figure: 8/240, 588/588 B.
 +    Camera_distance_blend_target = 0x4B0;
      D_80098698 = 0;
 +    D_80097D34 = 0x200;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4493,9 +4493,9 @@ Linked figure: 8/240, 588/588 B.
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 +    Camera_distance_blend_target = 0x4B0;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4512,7 +4512,7 @@ Linked figure: 8/240, 588/588 B.
      Camera_distance_blend_frames = 1;
 -    D_80098698 = 0;
 +    Camera_distance_blend_target = 0x4B0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
 +    D_80098698 = 0;
@@ -4531,7 +4531,7 @@ Linked figure: 8/245, 588/588 B.
 +    Camera_distance_blend_target = 0x4B0;
 +    D_80097D34 = 0x200;
      D_80098698 = 0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4548,9 +4548,9 @@ Linked figure: 8/250, 588/588 B.
      Camera_distance_blend_frames = 1;
 +    Camera_distance_blend_target = 0x4B0;
 +    D_80097D34 = 0x200;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4573,9 +4573,9 @@ Linked figure: 8/245, 588/588 B.
      D_80097D30 = 0x30;
 @@ -607,4 +609,4 @@
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
-+    D_80097D2C = rate;
++    Camera_follow_distance = rate;
 +    D_80097D34 = rate;
      Camera_distance_blend_target = 0x4B0;
 ```
@@ -4592,14 +4592,14 @@ Linked figure: 14/265, 588/588 B.
 +    s32 rate;
 
 @@ -595,2 +596,3 @@
-     D_80097D28 = 0;
+     Camera_turn_rate = 0;
 +    rate = 0x200;
      for (i = 0; i < 16; i++) {
 @@ -607,4 +609,4 @@
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
-+    D_80097D2C = rate;
++    Camera_follow_distance = rate;
 +    D_80097D34 = rate;
      Camera_distance_blend_target = 0x4B0;
 ```
@@ -4620,9 +4620,9 @@ Linked figure: 36/774, 592/588 B.
      Memory_range_zero(b, b + 0xE0);
 @@ -607,4 +609,4 @@
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
-+    D_80097D2C = rate;
++    Camera_follow_distance = rate;
 +    D_80097D34 = rate;
      Camera_distance_blend_target = 0x4B0;
 ```
@@ -4636,9 +4636,9 @@ Linked figure: 8/240, 588/588 B.
 +++ csr-chained-200/src/main/game_80037534.c
 @@ -607,4 +607,3 @@
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
-+    D_80097D2C = D_80097D34 = 0x200;
++    Camera_follow_distance = D_80097D34 = 0x200;
      Camera_distance_blend_target = 0x4B0;
 ```
 

@@ -110,7 +110,7 @@ extern volatile s32 Frame_vsync_count;
 /* The objects below lie outside the gp window or are read as full addresses by the original; unsized arrays keep that
  * addressing, no layout claim. */
 extern s32 D_800D9BCC[], D_800D9BD0[];   /* both set from VSync(1) each frame */
-extern volatile s32 D_80098A90; /* the last DrawSync(1) result; volatile only to order its store in Game_run_frame_loop (see the marker there) */
+extern volatile s32 Draw_sync_last; /* the last DrawSync(1) result; volatile only to order its store in Game_run_frame_loop (see the marker there) */
 extern s32 Frame_skip_draw_otag[];                 /* nonzero: skip DrawOTag */
 extern s32 D_80098864[];                 /* the scene number */
 extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 bytes, two words each */
@@ -135,7 +135,7 @@ void Pads_update(void);
  * Submits the previous ordering table, samples the pads, clears the next buffer
  * and runs the thread tasks, sound, CD, text and screen effects in that order.
  * Then waits for the GPU and runs the fade and image updates. */
-/* FAKEMATCH(volatile): D_80098A90 is declared volatile only to order its DrawSync(1) store after the move of a0 (it is written only here and never read; refused 2026-11-11 11:25 Q-F3) */
+/* FAKEMATCH(volatile): Draw_sync_last is declared volatile only to order its DrawSync(1) store after the move of a0 (it is written only here and never read; refused 2026-11-11 11:25 Q-F3) */
 void Game_run_frame_loop(void) {
     GameDB *db;
     u32 *row;
@@ -161,7 +161,7 @@ void Game_run_frame_loop(void) {
         } while (Frame_vsync_count < lim);
         Frame_vsync_count = 0;
         D_800D9BCC[0] = D_800D9BD0[0] = VSync(1);
-        D_80098A90 = DrawSync(1);
+        Draw_sync_last = DrawSync(1);
         DrawSync(0);
         ResetGraph(1);
         if (D_80098A8C == 0) {

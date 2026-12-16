@@ -21,7 +21,7 @@ extern s32 Nearobj_count[]; /* [] for the NON_MATCHING link (outside the gp wind
  * Initial keep slots retain the explicit zero policy described below. */
 extern s32 Nearobj_target;
 extern u8 D_800A2F4E[], D_80097D00[]; /* D_800A2F4E: the 12-byte records of the pairing below (PS1-layout) */
-extern s32 D_800D9BE4[], D_800D9BF4[], D_800D9BF8[];
+extern s32 Draw_timer_last[], D_800D9BF4[], D_800D9BF8[];
 void Nearobj_pick_screen_centre(void);
 u32 Nearobj_pick_nearest(u8 *arg0); /* the PS1 address of an object, 0 for none */
 void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep); /* keep: the 4 halfwords of Nearobj_pair_collide's stack slots +8..+0xE, see there */
@@ -37,7 +37,7 @@ void Nearobj_collide_pairs(void) {
     u32 n;
     s16 keep[4];
 
-    D_800D9BE4[0] = VSync(1);
+    Draw_timer_last[0] = VSync(1);
     Nearobj_pick_screen_centre();
     Nearobj_target = Nearobj_pick_nearest(D_800B51B0);
     n = Nearobj_count[0];
@@ -45,7 +45,7 @@ void Nearobj_collide_pairs(void) {
     if (n < 2) {
         return;
     }
-    D_800D9BF4[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BF4[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
     keep[0] = keep[1] = keep[2] = keep[3] = 0;
     for (i = 0; i < n - 1; i++) {
         for (j = i + 1; j < n; j++) {
@@ -61,7 +61,7 @@ void Nearobj_collide_pairs(void) {
             Nearobj_pair_collide(&i, &j, keep);
         }
     }
-    D_800D9BF8[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BF8[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_collide_pairs);

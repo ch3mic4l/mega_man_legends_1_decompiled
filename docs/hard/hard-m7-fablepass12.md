@@ -115,10 +115,10 @@ def f116_forms(body):
 
     # The frame differences use 16 bits. Subtract modulo 2^32 explicitly,
     # still reading the first timestamp after each opaque VSync call.
-    timer = "(VSync(1) - D_800D9BE4[0])"
+    timer = "(VSync(1) - Draw_timer_last[0])"
     if positive.count(timer) != 2:
         raise ValueError("timestamp sites changed")
-    yield "unsigned-tick-difference", pair_indices(positive.replace(timer, "((u32)VSync(1) - (u32)D_800D9BE4[0])"))
+    yield "unsigned-tick-difference", pair_indices(positive.replace(timer, "((u32)VSync(1) - (u32)Draw_timer_last[0])"))
 
     # Give the four halfwords one initializer after the guard. The inner and
     # outer loops share that one array throughout the pass.
@@ -158,13 +158,13 @@ def f116_walks(body):
             declarations.append("    unsigned k;")
 
         lines = [head.rstrip(), *declarations, "",
-                 "    D_800D9BE4[0] = VSync(1);",
+                 "    Draw_timer_last[0] = VSync(1);",
                  "    Nearobj_pick_screen_centre();",
                  "    Nearobj_target = Nearobj_pick_nearest(D_800B51B0);",
                  "    n = Nearobj_count[0];", "    Nearobj_count[0] = 0;",
                  "    if (n < 2) {", "        return;", "    }",
                  "    sample = VSync(1);",
-                 "    D_800D9BF4[0] = (u16)((u32)sample - (u32)D_800D9BE4[0]);"]
+                 "    D_800D9BF4[0] = (u16)((u32)sample - (u32)Draw_timer_last[0]);"]
         clear = f"{saved}[0] = {saved}[1] = {saved}[2] = {saved}[3] = 0;"
         if history == "chain":
             lines.append("    " + clear)
@@ -214,7 +214,7 @@ def f116_walks(body):
         else:
             lines.extend([f"        ++{first};", f"    }} while ({first} < n - 1);"])
         lines.extend(["    sample = VSync(1);",
-                      "    D_800D9BF8[0] = (u16)((u32)sample - (u32)D_800D9BE4[0]);", "}"])
+                      "    D_800D9BF8[0] = (u16)((u32)sample - (u32)Draw_timer_last[0]);", "}"])
         yield "/".join((state, visit, flags, links, history)), "\n".join(lines)
 ```
 
@@ -1588,7 +1588,7 @@ def f116_history(body):
     right = "Nearobj_table[pair[1]].link"
     different = "((" + left + " ^ " + right + ") & 0xff000000u) != 0"
     compatible = "((D_80097D00[ci] << cj) & 0x80) != 0"
-    elapsed = "(VSync(1) - D_800D9BE4[0]) & 0xFFFF"
+    elapsed = "(VSync(1) - Draw_timer_last[0]) & 0xFFFF"
     for history, objects, classes, timer in product(
         ("pass", "first-call", "axis-pairs"), ("xor", "separate-ids", "high-bits", "byte-members"),
         ("shift-row", "mask-class", "test-bit"), ("modular", "sample"),
@@ -1619,12 +1619,12 @@ def f116_history(body):
         elif classes == "test-bit":
             s = replace_one(s, compatible, "((D_80097D00[ci] >> (7u - cj)) & 1u) != 0")
         if timer == "modular":
-            s = s.replace(elapsed, "(u16)((u32)VSync(1) - (u32)D_800D9BE4[0])")
+            s = s.replace(elapsed, "(u16)((u32)VSync(1) - (u32)Draw_timer_last[0])")
         else:
             s = replace_one(s, "    u32 n;", "    u32 n, frame;")
             for stamp in ("D_800D9BF4", "D_800D9BF8"):
                 s = replace_one(s, "    " + stamp + "[0] = " + elapsed + ";",
-                    "    frame = VSync(1);\n    " + stamp + "[0] = (u16)(frame - (u32)D_800D9BE4[0]);")
+                    "    frame = VSync(1);\n    " + stamp + "[0] = (u16)(frame - (u32)Draw_timer_last[0]);")
         yield "/".join((history, objects, classes, timer)), s
 ```
 

@@ -36,8 +36,8 @@ extern s32 Frame_skip_scene_draw[];
 extern u32 D_80098934[];
 extern s32 D_80098A58[];
 extern s8 D_800987DC;
-extern u32 D_8009893C;
-extern s8 D_800BEAD8[]; /* debug text buffer, outside the gp window */
+extern u32 Debug_text_queue_end;
+extern s8 Debug_text_queue[]; /* debug text buffer, outside the gp window */
 extern u16 D_800C0D8E[], D_800C0D92[]; /* pad state inside Game_work, outside the gp window */
 extern s8 Debug_text_repeat_delay, Debug_text_colour_cycle, Debug_text_glyph_colour_index;
 extern u8 Debug_text_palette_ticks, Debug_text_palette_phase;
@@ -94,7 +94,7 @@ void Debug_draw_text(void) {
             D_800987DC = 0x1E;
         }
     }
-    if (D_8009893C == PS1_A(D_800BEAD8)) {
+    if (Debug_text_queue_end == PS1_A(Debug_text_queue)) {
         return;
     }
     /* Removing either signed counter cast changes 53 linked lines (1,104 -> 1,100 B). */
@@ -106,8 +106,8 @@ void Debug_draw_text(void) {
             Debug_text_palette_phase = 0;
         }
     }
-    text = (u8 *)D_800BEAD8;
-    while (text < PS1_P(u8, D_8009893C)) {
+    text = (u8 *)Debug_text_queue;
+    while (text < PS1_P(u8, Debug_text_queue_end)) {
         u32 x_high = *text++;
         x = *text++ | (x_high << 8);
         line_x = x;
@@ -184,7 +184,7 @@ void Debug_draw_text(void) {
     SetDrawMode(draw_mode, 0, 0, 0x1F, NULL);
     order_entry = &PS1_P(TextDB, D_80098934[0])->ot0;
     addPrim(order_entry, draw_mode);
-    D_8009893C = PS1_A(D_800BEAD8);
+    Debug_text_queue_end = PS1_A(Debug_text_queue);
 }
 
 /* Format a value for the debug text writer. Collect digits and an optional
@@ -1641,7 +1641,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
 extern s32 D_80098A08, D_800989AC;
 extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
 extern u8 D_80097C90[], Fog_depth_factors[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
-extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[];
+extern s32 Draw_timer_last[], D_800D9BE8[], D_800D9BEC[];
 void Map_window_draw(void);
 void Map_draw_tiles(void);
 void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h);
@@ -1654,7 +1654,7 @@ void Map_draw_visible_models(void);
  * its depth is positive, calls Effect_draw_radial_mesh with the screen x, y and the slot's bytes +0xA and +0xB doubled. Then it rotates the vector at
  * D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
  * the record D_800C4C48 is running), copies a block of Fog_depth_factors to scratchpad 0x100 and of D_80097C90 to 0x120 and runs Map_draw_visible_models, timing it
- * into D_800D9BEC. D_800D9BE4 holds the last reading. */
+ * into D_800D9BEC. Draw_timer_last holds the last reading. */
 /* FAKEMATCH(ps1-split, edited body): scratchpad words and the slot's vector through split macros (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); the pad unset (R2, user 2026-11-19); the third timing's word through PS1_DRAW_TIMER_LAST ([M27] exception FP6S-Q1 (a), user 2026-12-03). Functest Scene_draw_step. */
 void Scene_draw_step(void) {
     u8 *mode;
@@ -1674,14 +1674,14 @@ void Scene_draw_step(void) {
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 1);
-    D_800D9BE4[0] = VSync(1);
+    Draw_timer_last[0] = VSync(1);
     if (*mode == 1) {
         Map_window_draw();
     } else {
         Map_draw_tiles();
     }
     /* SUBU elapsed time wraps modulo 2^32 before the low-half mask. */
-    D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BE8[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
     for (i = 0, off = 0; i < 0x20; i++, off += 0x10C) {
@@ -3579,7 +3579,7 @@ void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
  * holds its address in $s0 as a numeric constant (`lui` / `ori`) for all ten accesses (docs/hard/hard-m7-fablepass3.md, row F043). */
 extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, two buffers of 0x800 bytes each */
-extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
+extern s32 Draw_timer_last[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
 s32 Player_draw_prepare(void *player, u32 *ot);
 void Shadow_draw_queue(void);
 void Effect_draw_queued_sprites(void);
@@ -3591,7 +3591,7 @@ void Actor_draw_pool_50(void);
  * Player_draw_prepare with the record and the ordering table of the current buffer (scratchpad byte 0 selects the 0x800-byte half of Player0_ordering_tables /
  * Player1_ordering_tables) and, when it returns nonzero, Player_draw_mesh_parts with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
  * Actor_draw_pool_50, Shadow_draw_queue and Effect_draw_queued_sprites, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
- * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
+ * BF8, BEC and BE8; Draw_timer_last holds the last reading. */
 /* FAKEMATCH(ps1-split, frame-pad, edited body): the timer word through PS1_DRAW_TIMER_LAST in all ten accesses ([M27] exception FP6S-Q1 (a), user 2026-12-03; refused by hand 2026-11-04); the unused pad[8] gives the original's 40 B frame (sp+16..23 unused; no C function of this file has that slot; refused 2026-11-04, 2026-11-07: same-file sibling only). Functest Actor_draw_all. */
 void Actor_draw_all(void) {
     PL_WORK *pl;
@@ -4111,12 +4111,12 @@ void Model_draw_block_bounded(ModelHead *head) {
  * original's: a count and a byte offset both stepped down, the flag byte +0 read signed (`lb`) in each stage arm (docs/hard/hard-m7-astrapass9.md, F048). */
 extern s8 Game_stage[];
 extern u8 D_800C3580[], D_8009F108[]; /* pools of 4 records of 0x5A4 bytes and of 16 of 0x3C0 (PS1-layout) */
-extern s32 D_800D9BE4[], D_800D9BFC[], D_800D9C00[];
+extern s32 Draw_timer_last[], D_800D9BFC[], D_800D9C00[];
 void Model_draw_jointed_st17(u8 *obj);
 
 /* Steps the two record pools (the 4 of D_800C3580 from the last down, then the 16 of D_8009F108) unless Frame_skip_scene_draw is set: each record whose
  * byte +0 and +6 share bit 1 gets Model_draw_jointed_st17 (stage 0x17) or Model_draw_jointed; the frame counts the two passes took (VSync(1) differences,
- * low 16 bits) go to D_800D9BFC and D_800D9C00, D_800D9BE4 holds the last reading. */
+ * low 16 bits) go to D_800D9BFC and D_800D9C00, Draw_timer_last holds the last reading. */
 /* FAKEMATCH(ps1-split, edited body): the timer word through PS1_DRAW_TIMER_LAST for the first timing's read and the second store ([M27] exception FP6S-Q1 (a), user 2026-12-03). Functest Model_draw_jointed_pools. */
 void Model_draw_jointed_pools(void) {
     s32 count;
@@ -4127,7 +4127,7 @@ void Model_draw_jointed_pools(void) {
     if (Frame_skip_scene_draw[0] != 0) {
         return;
     }
-    D_800D9BE4[0] = VSync(1);
+    Draw_timer_last[0] = VSync(1);
     count = 4;
     first_offset = 4 * 0x5A4;
     do {
@@ -4158,7 +4158,7 @@ void Model_draw_jointed_pools(void) {
             Model_draw_jointed(obj);
         }
     } while (count != 0);
-    D_800D9C00[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF; /* mask needed: 4 lines, 432 -> 428 B */
+    D_800D9C00[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF; /* mask needed: 4 lines, 432 -> 428 B */
 }
 
 /* Draws one jointed model record (PS1-layout, 0x5A4 or 0x3C0 bytes; byte +0 bit 6 = always draw, +1 = kind, +6 bit 7 = on screen, +0x14 the

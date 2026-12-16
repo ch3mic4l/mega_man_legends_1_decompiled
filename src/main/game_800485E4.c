@@ -8519,7 +8519,7 @@ typedef union {
 PS1_LAYOUT(Hud, 0xD8);
 extern Hud Hud_work[]; /* one block; an incomplete array keeps the absolute addressing and passes it as an address */
 extern u8 Hud_row1_flags[]; /* extent unknown; an incomplete array preserves absolute addressing */
-extern s32 D_80098AF0, Hud_slide_step, Hud_slide_scene_byte, Hud_slide_positions_set;
+extern s32 Hud_rows_taken, Hud_slide_step, Hud_slide_scene_byte, Hud_slide_positions_set;
 
 /* Resets the six HUD records when the title task starts and enables its first
  * two records. Sets the HUD step to 5 and clears the other counters and the
@@ -8528,7 +8528,7 @@ void Hud_reset_work(void) {
     Memory_range_zero((u8 *)Hud_work, (u8 *)Hud_work + 0xD4); /* PS1-layout: a 0xD8-byte state block */
     Hud_work[0].rec[0].flags = 3;
     Hud_row1_flags[0] = 3;
-    D_80098AF0 = 0;
+    Hud_rows_taken = 0;
     Hud_slide_step = 5;
     D_800C4C48[0] = 0;
     Hud_slide_scene_byte = 0;
@@ -9176,7 +9176,7 @@ void Hud_life_gauge_close(void) {
 void Hud_row_take_keep_word(u8 *object, s32 h18, s32 h1A, s32 bC) {
     u32 row_index;
 
-    if ((u32)D_80098AF0 >= 3) {
+    if ((u32)Hud_rows_taken >= 3) {
         return;
     }
     for (row_index = 0; row_index < 3; row_index++) {
@@ -9189,7 +9189,7 @@ found:
     Hud_work[0].row[row_index + 2].h18 = h18;
     Hud_work[0].row[row_index + 2].h1A = h1A;
     Hud_work[0].row[row_index + 2].obj = PS1_A(object);
-    D_80098AF0 += 1;
+    Hud_rows_taken += 1;
     Hud_work[0].row[row_index + 2].mode = 3;
     Hud_work[0].row[row_index + 2].bC = bC;
     Hud_work[0].row[row_index + 2].bD = 1;
@@ -9197,8 +9197,8 @@ found:
 
 extern s32 D_800BBDC0[]; /* the words of rows 2..4 (Hud_rows_clear clears them) */
 
-/* Takes a free row of rows 2..4 of the HUD block Hud_work (a row is free while its mode byte is 0; nothing happens when D_80098AF0, the count of rows
- * taken, is 3 or more, or when no row is free): counts it (D_80098AF0 + 1), sets the row's mode to 3, its bytes +0xD to 1 and +0xC to bC, its halfwords
+/* Takes a free row of rows 2..4 of the HUD block Hud_work (a row is free while its mode byte is 0; nothing happens when Hud_rows_taken, the count of rows
+ * taken, is 3 or more, or when no row is free): counts it (Hud_rows_taken + 1), sets the row's mode to 3, its bytes +0xD to 1 and +0xC to bC, its halfwords
  * +0x18 / +0x1A to h18 / h1A, its word +0x10 to w10 and its word +0x20 to the address of obj (an object; the callers are the stage overlays' spawn
  * code). Hud_rows_clear clears the table; what the rows are in the game is not known. The word +0x10 is stored through the rows' word view D_800BBDC0, as
  * Hud_rows_clear writes it: as Hud_work[0].row[i + 2].w10, cc1 addresses it from the loop's row offset like the other fields (25 differing lines, 184
@@ -9206,7 +9206,7 @@ extern s32 D_800BBDC0[]; /* the words of rows 2..4 (Hud_rows_clear clears them) 
 void Hud_row_take(u8 *obj, s32 h18, s32 h1A, s32 bC, s32 w10) {
     u32 i;
 
-    if ((u32)D_80098AF0 >= 3) {
+    if ((u32)Hud_rows_taken >= 3) {
         return;
     }
     for (i = 0; i < 3; i++) {
@@ -9218,7 +9218,7 @@ void Hud_row_take(u8 *obj, s32 h18, s32 h1A, s32 bC, s32 w10) {
 found:
     Hud_work[0].row[i + 2].h18 = h18;
     Hud_work[0].row[i + 2].h1A = h1A;
-    D_80098AF0 += 1;
+    Hud_rows_taken += 1;
     Hud_work[0].row[i + 2].mode = 3;
     Hud_work[0].row[i + 2].bD = 1;
     Hud_work[0].row[i + 2].bC = bC;
@@ -9242,7 +9242,7 @@ void Hud_row_remove_object(void *object) {
     return;
 found:
     {
-        D_80098AF0 = (s32)((u32)D_80098AF0 - 1);
+        Hud_rows_taken = (s32)((u32)Hud_rows_taken - 1);
         PS1_SET_BYTE_QUAD_WORD(Hud_work[0].row[row_index].mode, Hud_work[0].row[row_index].pad1[0], Hud_work[0].row[row_index].pad1[1], Hud_work[0].row[row_index].pad1[2], 0);
         PS1_SET_BYTE_QUAD_WORD(Hud_work[0].row[row_index].pad1[3], Hud_work[0].row[row_index].pad1[4], Hud_work[0].row[row_index].pad1[5], Hud_work[0].row[row_index].pad1[6], 0);
         PS1_SET_BYTE_QUAD_WORD(Hud_work[0].row[row_index].pad1[7], Hud_work[0].row[row_index].pad1[8], Hud_work[0].row[row_index].pad1[9], Hud_work[0].row[row_index].pad1[10], 0);
@@ -9262,7 +9262,7 @@ extern s32 D_800BBDC0[];
 void Hud_rows_clear(void) {
     u32 row_index;
 
-    D_80098AF0 = 0;
+    Hud_rows_taken = 0;
     for (row_index = 0; row_index < 3; row_index++) {
         D_800BBDC0[row_index * 9 + 0] = 0;
         D_800BBDC0[row_index * 9 + 1] = 0;

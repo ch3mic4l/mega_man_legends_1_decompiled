@@ -12,12 +12,12 @@
 extern s32 D_80098A58[];
 extern s32 Frame_skip_scene_draw[];
 extern s8 D_800987D4, D_800987DC;
-extern u32 D_8009893C;
+extern u32 Debug_text_queue_end;
 extern s8 Debug_text_buffer_end[]; /* the end of the buffer: an incomplete array, only its address is used */
 s32 Debug_text_format_number(u32 flags, u32 value, u32 buf, s32 width);
 
 /* append a byte at the cursor (the cursor is stored before the byte) */
-#define DBG_PUT(v) (*PS1_P(u8, D_8009893C++) = (v))
+#define DBG_PUT(v) (*PS1_P(u8, Debug_text_queue_end++) = (v))
 
 /* FAKEMATCH(ps1-varargs, edited body): PS1-only variadic start from the format argument's home slot (user 2026-11-19). */
 void Debug_text_append(u32 header, const u8 *format, ...) {
@@ -33,7 +33,7 @@ void Debug_text_append(u32 header, const u8 *format, ...) {
     if (D_800987D4 != 0 && D_800987D4 != D_800987DC) {
         return;
     }
-    if (D_8009893C >= PS1_A(Debug_text_buffer_end)) {
+    if (Debug_text_queue_end >= PS1_A(Debug_text_buffer_end)) {
         return;
     }
     DBG_PUT((header & 0x100) >> 8);
@@ -126,7 +126,7 @@ void Debug_text_append(u32 header, const u8 *format, ...) {
                 value = (flags & 0x10000000) ? VA_LONG(ap) : VA_S32(ap);
                 number_flags = flags | 1;
             number:
-                D_8009893C += Debug_text_format_number(number_flags, value, D_8009893C, width);
+                Debug_text_queue_end += Debug_text_format_number(number_flags, value, Debug_text_queue_end, width);
                 break;
             case 'c':
                 DBG_PUT(VA_U8(ap));
@@ -139,7 +139,7 @@ void Debug_text_append(u32 header, const u8 *format, ...) {
                         break;
                     }
                 }
-                D_8009893C--;
+                Debug_text_queue_end--;
                 while (width-- > 0) {
                     DBG_PUT(' ');
                 }

@@ -63,8 +63,8 @@ Nothing in `src/` changed. Each site still has to be judged: convert it to a mac
 | src/main/game_800485E4.c:10217 | `Map_backdrop_draw` | `*(u32 *)&quad->r1` |
 | src/main/game_800485E4.c:10218 | `Map_backdrop_draw` | `*(u32 *)&quad->r2` |
 | src/main/game_800485E4.c:10225 | `Map_backdrop_draw` | `*(u32 *)&quad->r3` |
-| src/main/game_8006259C.c:32 | `Island_map_reset` | `*(s32 *)&D_800987F0.step` |
-| src/main/game_8006259C.c:33 | `Island_map_reset` | `*(s32 *)&D_800987F0.mode` |
+| src/main/game_8006259C.c:32 | `Island_map_reset` | `*(s32 *)&Island_map_work.step` |
+| src/main/game_8006259C.c:33 | `Island_map_reset` | `*(s32 *)&Island_map_work.mode` |
 | src/main/game_80064060.c:1029 | `func_80066664` | `*(s16 *)((u8 *)w + 6)` |
 | src/main/game_80064060.c:1035 | `func_80066664` | `*(s16 *)((u8 *)w + 6)` |
 | src/main/game_80064060.c:1096 | `Card_choose_card` | `*(s16 *)((u8 *)w + 6)` |

@@ -702,11 +702,11 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -606,5 +606,9 @@
      Camera_distance_blend_frames = 1;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 +    if (i) {
-+        D_80097D2C = 0x200;
++        Camera_follow_distance = 0x200;
 +    } else {
-+        D_80097D2C = 0x200;
++        Camera_follow_distance = 0x200;
 +    }
      D_80097D34 = 0x200;
      Camera_distance_blend_target = 0x4B0;
@@ -721,7 +721,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80037534.c
 @@ -607,5 +607,9 @@
      D_80098698 = 0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 +    if (i) {
 +        D_80097D34 = 0x200;
@@ -748,7 +748,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    } else {
 +        D_80098698 = 0;
 +    }
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
 ```
 
@@ -4053,7 +4053,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_8003450C.c
 @@ -47,5 +47,5 @@
      }
-     D_800D9BF4[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+     D_800D9BF4[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
 -    keep[0] = keep[1] = keep[2] = keep[3] = 0;
 +    memset(keep, 0, sizeof(keep));
      for (i = 0; i < n - 1; i++) {

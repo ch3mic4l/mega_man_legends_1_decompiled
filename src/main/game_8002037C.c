@@ -26,13 +26,13 @@
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
 extern s8 D_800987D4, D_800987DC;
-extern s8 D_800BEAD8[]; /* the debug text queue (Debug_draw_text); beyond the gp window, so an array */
-extern u32 D_8009893C;  /* the queue's end: the address of D_800BEAD8 (PS1-layout word) */
+extern s8 Debug_text_queue[]; /* the debug text queue (Debug_draw_text); beyond the gp window, so an array */
+extern u32 Debug_text_queue_end;  /* the queue's end: the address of Debug_text_queue (PS1-layout word) */
 
 /* Empties the debug text queue (Debug_draw_text draws it): clears its first byte, sets the end to its start, and clears the two bytes D_800987D4 and D_800987DC. */
 void Debug_clear_text_queue(void) {
-    D_800BEAD8[0] = 0;
-    D_8009893C = PS1_A(D_800BEAD8);
+    Debug_text_queue[0] = 0;
+    Debug_text_queue_end = PS1_A(Debug_text_queue);
     D_800987D4 = 0;
     D_800987DC = 0;
 }
