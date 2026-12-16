@@ -778,7 +778,7 @@ void MainGate_step_kind_13_sub_2_actor(ObjHdr *h) {
     sub->f18 = 0;
 }
 
-extern s32 D_80139738[5];
+extern s32 St1a_foe_combat_thresholds[5];
 
 /* The sub-record at 0x440 of the record as Stg_foe_init_combat_actor initialises it (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
@@ -838,7 +838,7 @@ static inline void Foe_set_tint(StgRec *rec, u16 c) {
 
 /* Set-up of a foe record: f00 mask 0x02, the model (func_8002F9C4) and scale, the grey tint 0x4210 on the 16 vectors from 0x180, and
  * clears of the record and its block at +0x440. Takes four effect objects (func_80031518) into the block, hit points from byte 8 of
- * D_8009884C[f02] (<< 7) into f6E/fB0/fB2 and their 90/60/40/10 % thresholds into D_80139738 (block f74); sets f08 = 1, then calls
+ * D_8009884C[f02] (<< 7) into f6E/fB0/fB2 and their 90/60/40/10 % thresholds into St1a_foe_combat_thresholds (block f74); sets f08 = 1, then calls
  * func_800322A8, Hud_row_take and Stg_foe_step_combat_actor. The caller is not in C yet and the foe kind is unknown. */
 /* Initialize the foe's model and tint, allocate its four effects,
  * set its HP thresholds, and register the HUD row before its first update. */
@@ -928,12 +928,12 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
     foe->fB0 = hit_points;
     foe->fB2 = hit_points;
     /* foe->f6E read again for each threshold: cached in a local, 75 differing lines (1012 -> 884 B) */
-    D_80139738[0] = foe->f6E / 10 * 9;
-    D_80139738[1] = foe->f6E / 10 * 6;
-    D_80139738[2] = foe->f6E / 10 * 4;
-    D_80139738[3] = foe->f6E / 10;
-    D_80139738[4] = -1;
-    combat->f74 = PS1_A(D_80139738);
+    St1a_foe_combat_thresholds[0] = foe->f6E / 10 * 9;
+    St1a_foe_combat_thresholds[1] = foe->f6E / 10 * 6;
+    St1a_foe_combat_thresholds[2] = foe->f6E / 10 * 4;
+    St1a_foe_combat_thresholds[3] = foe->f6E / 10;
+    St1a_foe_combat_thresholds[4] = -1;
+    combat->f74 = PS1_A(St1a_foe_combat_thresholds);
     foe->f08 = 1;
     foe->f09 = 0;
     STG_SET_BYTE_PAIR(foe->state, foe->f0B, 0, 0);
@@ -2169,7 +2169,7 @@ s32 Stg_foe_take_kind_30_effect(StgRec *rec, s32 index) {
 /* PS1-layout: the 24 radial-emission bands, eight bytes each. */
 typedef struct { s16 start, radius, angle, height; } StgRingBand;
 PS1_LAYOUT(StgRingBand, 8);
-extern StgRingBand D_80132DFC[];
+extern StgRingBand St1a_radial_band_params[];
 /* The block from 0x440 as the band drawer reads it (PS1-layout: offsets from 0x440 in the comments): the address of the table of
  * 0x10C-byte entries (0x4A0, StgRecSlots.f4A0) and the two signed band ages (0x4B2, 0x4B3: StgTail440C.f72 and f73, which
  * Stg_foe_step_sequential_rings counts and reads signed). */
@@ -2219,12 +2219,12 @@ void Stg_draw_radial_bands(StgRec *record, s32 index) {
 
     for (band = 0; band < 24; band++) {
         age = work->age[slot];
-        if (D_80132DFC[band].start < age && age < D_80132DFC[band].start + 16) {
+        if (St1a_radial_band_params[band].start < age && age < St1a_radial_band_params[band].start + 16) {
             packet = Effect_take_sprite_primitive();
-            age = work->age[slot] - D_80132DFC[band].start;
-            angle = (D_80132DFC[band].angle + age * 24) & 0xFFF;
-            height = D_80132DFC[band].height - age * (D_80132DFC[band].height / 16);
-            radius = D_80132DFC[band].radius - age * (D_80132DFC[band].radius / 16);
+            age = work->age[slot] - St1a_radial_band_params[band].start;
+            angle = (St1a_radial_band_params[band].angle + age * 24) & 0xFFF;
+            height = St1a_radial_band_params[band].height - age * (St1a_radial_band_params[band].height / 16);
+            radius = St1a_radial_band_params[band].radius - age * (St1a_radial_band_params[band].radius / 16);
             if (age < 16) {
                 red = (age + 1) * 8;
                 green = red;

@@ -1556,3 +1556,20 @@ views; the type and comment lines; and the FAKEMATCH body.
 - `text_8010C530.c`: the `u32` reads of StgRec's hit word +0x35C (the word over `f35C`/`f35E`: low 24 bits the damage taken, bits 25 and 29 the hit modes) now read `((StgTail348 *)((u8 *)r + 0x348))->hit_flags`, the shared tail view's member (`lw`, as subrec233 did in st0c/st11), still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Stg_actor_walk_step`, `Stg_actor_chase_until_dash_range`, `Stg_actor_dash_until_blocked`, `Stg_actor_back_off_facing_player`, `Stg_actor_hop_wall_stop`.
 - Kept raw (tagged as before): `text_8010C530.c` 1116 (the same word read as `StgHitTail` +0x14, a different view type: not in this row's scope); `text_8011C870.c` 2613 and 2641 (`Stg_init_scaled_motion`, a FUNCTIONAL body).
 - No names changed.
+
+### m7-gname2 r1 batch C
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x801393C0` | `St1a_spinning_sprite_rects` (was `D_801393C0`) | data | Behaviour at `text_80127AE4.c:1804-1816` (BASE). Selects the spinning quad's dimensions and UV coordinates by frame. |
+| `st1a 0x80132DFC` | `St1a_radial_band_params` (was `D_80132DFC`) | data | Behaviour at `text_80117BCC.c:2222-2227` (BASE). Each band supplies its start age, angle, height and radius. |
+| `st1a 0x80139738` | `St1a_foe_combat_thresholds` (was `D_80139738`) | data | Behaviour at `text_80117BCC.c:931-936` (BASE). Stores four descending fractions of f6E and a minus-one sentinel for the combat record. |
+| `st1a 0x80139750` | `St1a_watch_previous_pool_20` (was `D_80139750`) | data | Behaviour at `text_80124060.c:116,229` (BASE). Saves the watched 987E8 word for falling-bit detection. |
+| `st1a 0x8013974C` | `St1a_watch_previous_pool_40` (was `D_8013974C`) | data | Behaviour at `text_80124060.c:131,230` (BASE). Saves the watched 98B20 word for falling-bit detection. |
+| `st1a 0x80139754` | `St1a_watch_previous_pool_60` (was `D_80139754`) | data | Behaviour at `text_80124060.c:146,231` (BASE). Saves the watched 987CC word for falling-bit detection. |
+| `st1a 0x80139758` | `St1a_watch_previous_pool_e0` (was `D_80139758`) | data | Behaviour at `text_80124060.c:161,232` (BASE). Saves the watched 989CC word for falling-bit detection. |
+| `st1a 0x80138D5C` | `St1a_offset_sprite_frame_first` (was `D_80138D5C`) | data | Behaviour at `text_80127AE4.c:946,957` (BASE). Supplies the first byte of each frame pair to the offset sprite's f22. |
+| `st1a 0x80138D5D` | `St1a_offset_sprite_frame_second` (was `D_80138D5D`) | data | Behaviour at `text_80127AE4.c:947,958` (BASE). Supplies the adjacent frame byte to the offset sprite's f23. |
+| `st1a 0x801336A8` | `St1a_intro_swap_tile_points` (was `D_801336A8`) | data | Behaviour at `text_80127AE4.c:90-91,155-156` (BASE). The intro uses both points to select map cells for node swaps. |
+| `st1a 0x80138CDC` | `St1a_spark_frame_first` (was `D_80138CDC`) | data | Behaviour at `text_80127AE4.c:704,772` (BASE). Supplies the first byte of each spark frame pair to f22. |
+| `st1a 0x80138CDD` | `St1a_spark_frame_second` (was `D_80138CDD`) | data | Behaviour at `text_80127AE4.c:705,773` (BASE). Supplies the adjacent spark frame byte to f23. |
