@@ -731,6 +731,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-snaproute1fix1 r1: tools/mjs/run.py (codesnap refusal check only), tests/test_mjs_farmfirst.py, docs/mjs.md (codesnap snapshot sentence only); local test: lane tip (orchestrator) | released |
 | lane6 | m7-retrotool32 r1: docs/claims.md (own row), tools/reportlint.py, tests/test_reportlint_redcheck.py (new), tools/keepname.py (new), tests/test_keepname.py (new), .githooks/commit-msg (new), tools/orch/retro_queue.py, tests/test_retro_queue.py, docs/commands.md (retro_queue, reportlint, keepname rows only), docs/commands/orch.md (retro_queue row only), docs/commands/reports.md (reportlint and keepname rows only), docs/lane-rules.md ([C7] line only); local test: lane tip (orchestrator) | live |
 | lane6 | m7-batchmerge1 r1: tools/orch_automerge.py, tools/orch/mergetip.sh, tools/orch/mjs_checks.sh, config/orch.yaml, tests/test_orch_batchmerge.py, tests/test_orch_automerge.py, docs/commands.md, docs/commands/orch.md, docs/team.md (automerge batches ready tips into one merge check, red falls back to one at a time; local test: lane tip (orchestrator)); tests/test_orch_mjs.py, tests/test_orch_gate_rev.py | released |
+| lane4 | m7-p3sweep3 r1: docs/hard/hard-m7-hasm1.md, src/pc/functest/Moji_cmd_B8_answer_list_build.c; BASE 91f5e8c813; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
