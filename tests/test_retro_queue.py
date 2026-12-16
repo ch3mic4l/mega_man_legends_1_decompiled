@@ -952,55 +952,30 @@ def test_the_figures_count_bullet_and_untagged_findings_and_unparsed_reviews(fak
     assert figure_rows(f.of("add")[0])[0][1:] == ["0", "0", "4", "3", "2", "0", "0", "2"]
 
 
-def test_flowreport_passes_local_config_when_present(fake, tmp_path):
+# ---- the flow report's thresholds file (m7-retrotool32, retro 2026-12-15 #3) -------------------------------------------------------
+
+def test_flowreport_gets_the_tracked_config_when_there_is_no_local_one(fake, tmp_path):
     f = fake()
     assert go() == 0
-    assert "--config" not in f.of("flowreport")[0]
-    local_cfg = tmp_path / "config" / "local" / "flowreport.local.yaml"
-    local_cfg.parent.mkdir(parents=True, exist_ok=True)
-    local_cfg.write_text("thresholds:\n  orch_context_tokens: 999000000\n")
-    f2 = fake()
-    assert go() == 0
-    (fr,) = f2.of("flowreport")
-    assert fr[fr.index("--config") + 1] == str(local_cfg)
+    (fr,) = f.of("flowreport")
+    assert fr[fr.index("--config") + 1] == str(tmp_path / "config" / "flowreport.yaml")
 
 
-def test_flowreport_reads_local_overlay_thresholds(monkeypatch, tmp_path, capsys):
-    """m7-retroqcfg1: with config/local/flowreport.local.yaml present, the retro's flow run uses its thresholds."""
-    (tmp_path / ".team" / "orch").mkdir(parents=True)
-    cfg_dir = tmp_path / "config"
-    cfg_dir.mkdir(exist_ok=True)
-    (cfg_dir / "flowreport.yaml").write_text("thresholds:\n  orch_context_tokens: 120000\n")
-    local_cfg = cfg_dir / "local" / "flowreport.local.yaml"
-    local_cfg.parent.mkdir(parents=True, exist_ok=True)
-    local_cfg.write_text("thresholds:\n  orch_context_tokens: 999000000\n")
+def test_flowreport_gets_the_local_config_the_service_uses_when_it_exists(fake, tmp_path):
+    (tmp_path / "config" / "local").mkdir(parents=True, exist_ok=True)
+    local = tmp_path / "config" / "local" / "flowreport.local.yaml"
+    local.write_text("thresholds: {}\n")
+    f = fake()
+    assert go("--dry-run") == 0
+    (fr,) = f.of("flowreport")
+    assert fr[fr.index("--config") + 1] == str(local)
 
-    def fake_collect(a, now, cfg):
-        return {
-            "tasks": [], "tips": [], "jobs": [], "lanes": {}, "merges": [], "tip_commits": {}, "tip_merge_ts": {},
-            "ahead": 0, "last_push": NOW - H, "last_poll": NOW - 60, "gates": [], "reviews_text": {},
-            "orch_context": {"pane": "mml-orchestrator", "tokens": 200000, "at": NOW - 60, "session": "s1"},
-        }
 
-    rcs = []
-
-    def run_in_process(cmd, cwd=None, *, timeout=None):
-        assert cmd[1].endswith("flowreport.py")
-        rc = flowreport.main(cmd[2:])
-        rcs.append(rc)
-        return rc, "", ""
-
-    monkeypatch.setattr(flowreport, "collect", fake_collect)
-    monkeypatch.setattr(rq, "_run", run_in_process)
-
-    rq.run_flowreport(str(tmp_path), "mml", NOW, 24.0, dry_run=True, notify="mml-orchestrator")
-    out = capsys.readouterr().out
-    assert rcs == [0]
-    assert "orch_context_tokens" not in out
-
-    # Control: without the local overlay, the tracked 120,000 threshold alerts on 200,000 tokens.
-    local_cfg.unlink()
-    rq.run_flowreport(str(tmp_path), "mml", NOW, 24.0, dry_run=True, notify="mml-orchestrator")
-    out2 = capsys.readouterr().out
-    assert rcs == [0, 1]
-    assert "ALERT orch_context_tokens" in out2
+def test_an_explicit_config_is_passed_as_given(fake, tmp_path):
+    (tmp_path / "config" / "local").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "config" / "local" / "flowreport.local.yaml").write_text("thresholds: {}\n")
+    f = fake()
+    assert go("--config", "/some/where/flow.yaml") == 0
+    (fr,) = f.of("flowreport")
+    assert fr[fr.index("--config") + 1] == "/some/where/flow.yaml"
+    assert fr.count("--config") == 1

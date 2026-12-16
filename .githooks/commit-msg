@@ -1,0 +1,3 @@
+#!/bin/sh
+# Keep the existing names of locals and parameters outside a [sym] commit (tools/keepname.py; retro 2026-12-14 #3, m7-retrotool32).
+exec python3 "$(git rev-parse --show-toplevel)/tools/keepname.py" --staged --msg "$1"

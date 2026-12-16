@@ -6168,28 +6168,27 @@ extern u16 Moji_list_first_flags[]; /* per list (Moji_list_index): the scene fla
 extern u8 Moji_list_lengths[];  /* per list: the number of entries */
 extern u16 Moji_price_table[]; /* per index: a price */
 
-/* A MojiCmdFn (opcodes 0xB8, 0xBE): lists the entries of list Moji_list_index into Moji_list_items (count Moji_list_count) by their scene-flag
- * "seen"/"known" bits (both set when flag 0x2EE is set, else seen and not known), plus list 1's extra entries; then steps the parse
- * position by the count as Moji_cmd_B5_jump_2cond does. Returns 1.
- * FUNCTIONAL: test src/pc/functest/Moji_cmd_B8_answer_list_build.c (m7-mojicmd1: 71 -> 58 differing lines, by name 64 -> 49, docs/hard/hard-m7-mojicmd1.md). */
-#ifdef NON_MATCHING
+/* Message commands 0xB8 and 0xBE restore the scroll and update two prices.
+ * They list seen items in Moji_list_items, requiring the known bit to agree
+ * with Sce_flag_test(0x2EE), with exceptions for list 1. The count determines
+ * whether to switch texts or advance the script by seven bytes. Returns 1. */
 s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
     u32 first = Moji_list_first_flags[Moji_list_index];
     u32 seen;  /* PS1 addresses: a first flag below 0x80 puts the "known" bits before Sce_flag */
     u32 known;
-    s16 h;
-    u8 c;
+    s32 h;
+    u32 c;
     s32 i;
     s32 old;
     s32 cnt;
-    u8 entry;
+    u8 entry; /* Widening to u32 or s32 changes 32 lines and shrinks the function from 928 to 916 B. */
     s32 text_base, text_pos;
-    s32 pos;
 
     Moji_list_count = 0;
     Moji_list_scroll = Moji_list_saved_scroll;
     seen = PS1_A(Sce_flag) + (first >> 3);
     known = PS1_A(Sce_flag) + ((s32)(first - 0x80) >> 3);
+    /* Both gauge reads are signed. Dropping either s16 cast changes one line. */
     h = (s16)Player_life_max[0];
     if (h >= 0xA0) {
         Moji_price_table[0x23] = Moji_price_table[0x84];
@@ -6205,84 +6204,93 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
     }
     for (i = 0; i < Moji_list_lengths[Moji_list_index]; i++) {
         if (Sce_flag_test(0x2EE) == 0) {
-            if (((*PS1_P(u8, known + (i >> 3)) | ~*PS1_P(u8, seen + (i >> 3))) & (0x80 >> (i & 7))) != 0) { /* PS1-layout */
-                if (Moji_list_index != 1) {
-                    continue;
-                }
+            if (((*PS1_P(u8, known + (i >> 3)) | ~*PS1_P(u8, seen + (i >> 3))) & (0x80 >> (i & 7))) == 0) { /* PS1-layout */
+                Moji_list_items[Moji_list_count] = i;
+                Moji_list_count++;
+            } else if (Moji_list_index == 1) {
                 if (i == 3) {
                     if ((s16)Player_life_max[0] == 0xA0) {
                         continue;
                     }
-                } else if (i != 5 || D_800C1B8D[0] == 0 || D_800C1B8D[0] >= 0x63) {
-                    continue;
+                    Moji_list_items[Moji_list_count] = i;
+                    Moji_list_count++;
+                } else if (i == 5 && D_800C1B8D[0] != 0 && D_800C1B8D[0] < 0x63) {
+                    Moji_list_items[Moji_list_count] = i;
+                    Moji_list_count++;
                 }
             }
-        } else {
-            if ((*PS1_P(u8, known + (i >> 3)) & *PS1_P(u8, seen + (i >> 3)) & (0x80 >> (i & 7))) == 0) { /* PS1-layout */
-                continue;
-            }
-            if (Moji_list_index >= 1 && Moji_list_index <= 1) { /* == 1, written so that cc1 does not keep the 1 in a register for the loop */
+        } else if ((*PS1_P(u8, known + (i >> 3)) & *PS1_P(u8, seen + (i >> 3)) & (0x80 >> (i & 7))) != 0) { /* PS1-layout */
+            if (Moji_list_index == 1) {
                 Moji_list_items[Moji_list_count] = i;
+                /* Rejected items still overwrite the next free slot. */
                 old = Moji_list_count;
                 Moji_list_count = old + 1;
                 if (i < 0x20 || (u32)(i - 0x24) < 0x14 || (u32)(i - 0x4C) < 5) {
                     Moji_list_count = old;
                 }
-                continue;
+            } else {
+                Moji_list_items[Moji_list_count] = i;
+                Moji_list_count++;
             }
         }
-        Moji_list_items[Moji_list_count] = i;
-        Moji_list_count++;
     }
     cnt = Moji_list_count;
-    if (cnt != 0) {
+    /* Join at the byte clears. Sharing the pointer writes in C merges the two halfword loads,
+     * while copying the clears into each arm leaves extra stores. */
+    switch (cnt) {
+    default:
         if ((u32)cnt < 5) {
-            pos = slot->w6C;
-            entry = PS1_P(u8, pos - cnt)[7];
+            entry = PS1_P(u8, slot->w6C - cnt)[7];
             if (entry == 0xFF) {
-                slot->w6C = pos + 7;
+                slot->w6C += 7;
             } else {
+                /* Caching w44 across cases changes 35 lines and grows the function from 928 to 932 B. */
                 text_base = slot->w44;
                 slot->sC2 = entry;
                 if (text_base != 0) {
                     text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+                    slot->w48 = text_pos;
+                    slot->w6C = text_pos;
+                    goto clear_text;
                 } else {
                     text_pos = D_8008CACC[entry];
+                    slot->w48 = text_pos;
+                    slot->w6C = text_pos;
+                    goto clear_text;
                 }
-                slot->w48 = text_pos;
-                slot->w6C = text_pos;
-                slot->color = 0;
-                slot->colorSet = 0;
-                slot->b72 = 0;
             }
+            break;
         } else {
             slot->w6C += 7;
+            break;
         }
-    } else {
-        pos = slot->w6C;
-        entry = PS1_P(u8, pos)[2];
+    case 0:
+        entry = PS1_P(u8, slot->w6C)[2];
         if (entry == 0xFF) {
-            slot->w6C = pos + 7;
+            slot->w6C += 7;
+            break;
         } else {
             text_base = slot->w44;
             slot->sC2 = entry;
             if (text_base != 0) {
                 text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
+                slot->w48 = text_pos;
+                slot->w6C = text_pos;
+                goto clear_text;
             } else {
                 text_pos = D_8008CACC[entry];
+                slot->w48 = text_pos;
+                slot->w6C = text_pos;
             }
-            slot->w48 = text_pos;
-            slot->w6C = text_pos;
-            slot->color = 0;
-            slot->colorSet = 0;
-            slot->b72 = 0;
         }
+clear_text:
+        slot->color = 0;
+        slot->colorSet = 0;
+        slot->b72 = 0;
+        break;
     }
     return 1;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_B8_answer_list_build);
-#endif
 
 /* Parser opcode 0xB9 requests text when the window's answer equals the
  * command's choice byte. Takes the destination and message index from the
