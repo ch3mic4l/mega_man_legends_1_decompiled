@@ -1756,7 +1756,8 @@ def family_findings(repo, tip, entries):
                     symbol = other["syms"][slot]
                     if symbol.startswith(other["unit"].capitalize() + "_"):
                         siblings.add(symbol)
-                if siblings and name not in {unit.capitalize() + s[4:] for s in siblings}:
+                stems = {s[4:] for s in siblings}
+                if len(stems) == 1 and name[4:] not in stems:
                     issues.add(("F1", f"{unit} 0x{renamed[unit, name]['addr']} {name} in {m['name']} "
                                       f"matches the slot of {', '.join(sorted(siblings))}"))
     return sorted(issues)

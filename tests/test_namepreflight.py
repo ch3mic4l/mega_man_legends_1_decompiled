@@ -561,16 +561,21 @@ def test_servbot_snapshot_object_proves_tips(tmp_path, monkeypatch):
     assert tasks == [{"id": "a", "state": "done"}] and err is None and tips == [{"id": "t", "state": "merged"}] and terr is None
 
 
-@pytest.mark.parametrize("mode", ["gname5", "reuse", "reason", "wrong-row", "different-slot", "asm", "different-code"])
+@pytest.mark.parametrize("mode", ["gname5", "reuse", "reason", "wrong-row", "different-slot", "asm", "different-code",
+                                  "mixed", "mixed-match"])
 def test_family_data_stems(tmp_path, capsys, mode):
     """Synthetic installers. The six names and slot order reproduce gname5."""
     repo, base = make_repo(tmp_path)
     stems = ["pool_20_handler_rows", "pool_40_handler_rows", "pool_60_handlers",
              "effect_kind_handlers", "pool_C0_handlers", "pool_E0_handlers"]
-    for unit in ("st02", "st0a", "st0c"):
+    units = ("st02", "st0a", "st0c", "st13") if mode.startswith("mixed") else ("st02", "st0a", "st0c")
+    for unit in units:
         target = unit == "st02"
         names = [unit.capitalize() + "_" + stem for stem in stems]
-        if target and mode != "reuse":
+        if mode.startswith("mixed") and unit in ("st0c", "st13"):
+            role = "shop" if unit == "st0c" else "title"
+            names = [f"{unit.capitalize()}_{role}_{stem}" for stem in stems]
+        if target and mode not in ("reuse", "mixed-match"):
             names = [f"St02_scratchpad{88 + 4*i:02X}_data" for i in range(6)]
         func = "Other" if mode == "asm" and not target else "Install"
         write(repo, f"config/symbols.us.ovl.{unit}.txt",
