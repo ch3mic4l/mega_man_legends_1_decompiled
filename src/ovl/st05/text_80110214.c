@@ -381,51 +381,10 @@ void Stg_advance_from_state_0_clear_fAC(StgRec *arg0);
 void St05_step_raid_actor_animation_13(StgRec *arg0);
 /* Turn toward the player during two timed animation phases, advancing the
  * state when each countdown expires. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: cancelling pointer steps remain; plain decrement form is 12
+/* PS1-exact ([P21], single-body form, TAIL-Q1b; was FUNCTIONAL): cancelling pointer steps remain; plain decrement form is 12
  * lines / 300 B versus 304 B. Independent fixture covers all states and timer
  * wrap. Cast the countdown to u32 before shifting to keep top-bit values
  * defined; this preserves the 0-line / 304 B NON_MATCHING result. */
-void Stg_run_turn_countdown(StgRec *rec) {
-    u8 *countdown = (u8 *)rec + 0x368; /* PS1-layout: the countdown-record; its halfword at +4 is the step's countdown, at +0xA the wander angle */
-    PL_WORK *player = (PL_WORK *)D_800B51B0;
-    char state = rec->state;
-    u16 frames_left;
-    int angle; /* sum of the two signed halfword angles */
-
-    switch (state) {
-    case 0:
-        rec->anim_id = 1;
-        rec->state = rec->state + 1;
-        rec->f64 = 0x20;
-        *(s16 *)(countdown + 4) /* PS1-layout */ = 0x28;
-        /* fallthrough */
-    case 1:
-        rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, rec->f56, rec->f64)) & 0xFFF;
-        frames_left = *(u16 *)(countdown + 4) /* PS1-layout */ - 1;
-        goto count;
-    case 2:
-        rec->anim_id = 0;
-        rec->state = rec->state + 1;
-        *(s16 *)(countdown + 4) /* PS1-layout */ = 0x14;
-        break;
-    case 3:
-        angle = rec->f56 + *(s16 *)(countdown + 0xA) /* PS1-layout */;
-        *(u16 *)(countdown + 0xA) /* PS1-layout */ = (*(u16 *)(countdown + 0xA) /* PS1-layout */ + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&player->pos, angle & 0xFFF, rec->f64)) & 0xFFF;
-        countdown++; /* the no-op pair is what the permuter found to give the original's schedule (the load of the countdown after the store) */
-        countdown--;
-        frames_left = *(u16 *)(countdown + 4) /* PS1-layout */ - 1;
-    count:
-        *(u16 *)(countdown + 4) /* PS1-layout */ = frames_left;
-        if (((u32)frames_left << 16) == 0) {
-            rec->state = rec->state + 1;
-        }
-        break;
-    case 4:
-        break; /* empty, for matching only: without the case the switch compiles to another dispatch (measured: 312 bytes against 304) */
-    }
-}
-#else
 /* PS1EXACT(M1/D2): the measured exact C: the cancelling countdown++/-- pair and the empty fifth case */
 void Stg_run_turn_countdown(StgRec *rec) {
     u8 *countdown = (u8 *)rec + 0x368; /* PS1-layout: the countdown-record; its halfword at +4 is the step's countdown, at +0xA the wander angle */
@@ -466,7 +425,6 @@ void Stg_run_turn_countdown(StgRec *rec) {
         break; /* empty, for matching only: without the case the switch compiles to another dispatch (measured: 312 bytes against 304) */
     }
 }
-#endif
 
 /* Switch on state. Case 0 sets state to 1 and fAC (+0xAC) to 0, then falls into case 1. Case 1
  * (also reached from 0) returns after setting fAC to 8 and incrementing state when D_80098A58 &
