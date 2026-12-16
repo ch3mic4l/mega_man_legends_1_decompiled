@@ -397,21 +397,21 @@ void Stg_near_mode1_begin(StgRec *obj) {
     obj->state++;
 }
 
-extern u8 St12_near_mode1_delay_rows[][16];
-extern u8 St12_near_mode1_actions[];
+extern u8 St12_near_mode1_delays[][16];
+extern u8 St12_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
 extern u8 St12_near_mode1_turn_delays[];
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
- * With s = St12_near_mode1_actions[(f0D & 0x30) + (rand() & 0xF)] (a byte), switches on s. Case 0: fAC =
- * Stg_near_walk_anim(f02), f44 = Stg_near_move_speed(rec, 1), row St12_near_mode1_delay_rows[0]. Case 1: fAC =
- * Stg_near_stand_anim(f02), row St12_near_mode1_delay_rows[1]. Otherwise: when f35E equals (s16)f366 it sets s to 0xFF
- * and leaves row at St12_near_mode1_delay_rows[0]; else fAC = Stg_near_walk_anim(f02), f64 = f352 (if f35C != 0) or
+ * With s = St12_near_mode1_action_choices[(f0D & 0x30) + (rand() & 0xF)] (a byte), switches on s. Case 0: fAC =
+ * Stg_near_walk_anim(f02), f44 = Stg_near_move_speed(rec, 1), row St12_near_mode1_delays[0]. Case 1: fAC =
+ * Stg_near_stand_anim(f02), row St12_near_mode1_delays[1]. Otherwise: when f35E equals (s16)f366 it sets s to 0xFF
+ * and leaves row at St12_near_mode1_delays[0]; else fAC = Stg_near_walk_anim(f02), f64 = f352 (if f35C != 0) or
  * (f352 + 0x800) & 0xFFF, row St12_near_mode1_turn_delays. Then f350 = row[rand() & 0xF]; unless s is 0xFF, state +=
  * s + 1. */
 void Stg_near_mode1_pick(StgRec *rec) {
     StgSubTail *t;
-    u8 *row = St12_near_mode1_delay_rows[0];
-    u8 *idx = St12_near_mode1_actions + ((u8)rec->f0D & 0x30);
+    u8 *row = St12_near_mode1_delays[0];
+    u8 *idx = St12_near_mode1_action_choices + ((u8)rec->f0D & 0x30);
     /* NEEDED (formlint): local `s`: u8 -> u32: 14 differing lines, size 356 -> 352 B; local `s`: u8 -> s32: 14 differing lines, size 356 -> 352 B. */
     u8 s;
 
@@ -424,7 +424,7 @@ void Stg_near_mode1_pick(StgRec *rec) {
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        row = St12_near_mode1_delay_rows[1];
+        row = St12_near_mode1_delays[1];
         break;
     default:
         if (t->f16 == (s16)t->f1E) {
@@ -1632,9 +1632,9 @@ void Stg_actor_slot_run(ObjHdr *obj) {
     }
 }
 
-extern u8 St12_talk_npc_f78_data[];
+extern u8 St12_talk_npc_collision_bounds[];
 /* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
- * f78 = St12_talk_npc_f78_data, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * f78 = St12_talk_npc_collision_bounds, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
  * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c Stg_talk_npc_setup.
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
 void Stg_talk_npc_setup(u8 *rec) {
@@ -1649,7 +1649,7 @@ void Stg_talk_npc_setup(u8 *rec) {
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
-    obj->f78 = PS1_A(St12_talk_npc_f78_data);
+    obj->f78 = PS1_A(St12_talk_npc_collision_bounds);
     height = func_80048E6C((u8 *)obj);
     obj->pos.y = height;
     obj->f20 = (u32)(s32)(s16)height << 0x10;
