@@ -1,6 +1,6 @@
 # Boot_start_title_task at the main unit's -G32
 
-The 64-byte function stays FUNCTIONAL. At 8d1bfb9498 the isolated
+At the end of m7-bootg0a1 the 64-byte function remained FUNCTIONAL. At 8d1bfb9498 the isolated
 compiler_matrix comparison (2.7.2-psx, aspsx 2.56, unsigned char) found a
 size mismatch at -G32 and zero differing masked words at -G0. The linked
 diff.py --nonmatching comparison scored 340 (52 bytes) and 45 (64 bytes)
@@ -31,7 +31,7 @@ address and the PC observer reads its state. None establishes a sequence
 of records or two arrays starting inside it. The controls confer no
 layout evidence.
 
-## D1 decision pending
+## D1 decision
 
 MJS 261215-212013-abcdc5 tried two private linked builds at -G32. Both
 named byte lanes +2 and +3, used the quad and declared s32 fields at
@@ -42,6 +42,6 @@ Each linked diff matched and each make check reproduced all 251 files,
 including the other users in main. These were scratch checks only.
 
 The single-symbol form avoids the first-word cast and the overlapping
-word view discussed in hard-m7-fnlmain5.md (F-Q1). It still needs a new
-D1 exception. Leave the declarations and settings unchanged pending
-BOOTG-Q1. A future promotion needs PC validation of the changed record.
+word view discussed in hard-m7-fnlmain5.md (F-Q1). On 2026-12-15 the user
+approved BOOTG-Q1 (a) for this form. Boot_start_title_task is MATCHING
+as of m7-bootg0a2.
