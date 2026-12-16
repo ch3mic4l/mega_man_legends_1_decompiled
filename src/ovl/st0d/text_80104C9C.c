@@ -67,7 +67,7 @@ extern u8 Stage_request_stage;
 extern u8 Stage_request_entry;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-extern u32 D_8010C840[];
+extern u32 St0d_boat_repair_state_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void Sound_request_mix_fade(u8);
@@ -78,7 +78,7 @@ s32 func_80042238(u8 *);
 extern u32 D_800BC7F0;
 extern u8 St0d_boat_repair_spawn_pair[0x28]; /* two 0x14-byte scene records */
 extern s32 St0d_boat_repair_camera_script[0x13]; /* the script words */
-extern u32 D_8010C8FC[4]; /* the handler table */
+extern u32 St0d_boat_repair_cue_table[4]; /* the handler table */
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 u8 *Scene_spawn_record(u8 *arg0);
@@ -96,13 +96,13 @@ void St0d_set_boat_shop_entry_request(s32, s32);
 void St0d_cue_place_pair_and_set_entry(StgRec *arg0);
 void St0d_step_boat_shop_entry_cue_02_idle(StgRec *arg0);
 void St0d_step_boat_shop_entry_cue_03_idle(StgRec *arg0);
-extern u8 D_8010C874;
-extern u8 D_8010C89C;
+extern u8 St0d_boat_shop_actor_cue_0_spawn_record;
+extern u8 St0d_boat_shop_actor_cue_5A_spawn_record;
 void St0d_cue_place_boat_shop_actor(StgRec *arg0);
 void St0d_step_cue_free_actor(StgRec *arg0);
 void St0d_step_boat_shop_cue_fade(StgRec *arg0);
 extern s16 Fade_timer;
-extern s32 D_8010C888;
+extern s32 St0d_boat_shop_spawn_cue_record;
 void St0d_step_boat_shop_spawn_cue(StgRec *arg0);
 void func_800318D8(u8 *rec);
 void St0d_place_boat_shop_entry_actors(StgRec *arg0);
