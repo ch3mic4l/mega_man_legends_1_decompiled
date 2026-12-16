@@ -5863,7 +5863,11 @@ PS1_LAYOUT(StgSparkRow, 0x14);
 extern StgSparkRowA St0b_spark_burst_kind_0_rows[];
 extern StgSparkRowB St0b_spark_burst_rows[];
 
-void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, StgPos *pos) {
+/* Spawn a ring of sparks around pos. The first rand() sets the start angle even for a negative count.
+ * Count must be nonzero (the original traps on zero). Each successful allocation takes the kind-specific
+ * tail and the shared motion fields from the selected row. Even a missed allocation advances the angle
+ * by one step plus a fresh random offset. */
+void Stg_fx_spawn_radial_burst(s32 kind, s32 row_index, s32 count, StgPos *pos) {
     s32 angle = rand() & 0xFFF;
     s32 step = 0x1000 / count;
     s32 i;
@@ -5876,18 +5880,18 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, StgPos *pos) {
             fx->kind = 1;
             fx->f2 = 0x11;
             fx->f3 = kind;
-            fx->f0C = idx;
+            fx->f0C = row_index;
             fx->f18 = 0x2E808080;
             fx->f1C = pos->x;
             fx->f1E = pos->y;
             fx->f20 = pos->z;
             if (kind != 0) {
-                row = (StgSparkHead *)&St0b_spark_burst_rows[idx];
+                row = (StgSparkHead *)&St0b_spark_burst_rows[row_index];
                 fx->f34 = row->f8;
                 STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgSparkRowB *)row)->fC);
                 STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, ((StgSparkRowB *)row)->f10);
             } else {
-                row = (StgSparkHead *)&St0b_spark_burst_kind_0_rows[idx];
+                row = (StgSparkHead *)&St0b_spark_burst_kind_0_rows[row_index];
                 fx->f14 = row->f8;
                 fx->f22 = ((StgSparkRowA *)row)->fC;
                 fx->f23 = ((StgSparkRowA *)row)->fD;

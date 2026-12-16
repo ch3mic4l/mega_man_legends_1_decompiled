@@ -716,3 +716,8 @@ Named the st0b near actor’s reach box after its st05 and st06 counterparts.
 The other two f10 stores also supply reach boxes. Pool 0x60 kind 0x12 selects the st0b hover bob through variant 3,
 and pool 0xE0 kind 0x28 dispatches the st0c hold marker. For eligible records in those pools, `Actor_seek_target`
 passes the word at +0x10 to `Actor_probe_reach_box` (src/main/game_8003BE40.c, lines 3213 and 3233).
+
+## m7-st0bburstshape1 r1
+
+Kept Stg_fx_spawn_radial_burst and the existing table names. Renamed idx to row_index
+in the st0b definition and documented the random draws on skipped allocations.
