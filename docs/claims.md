@@ -768,7 +768,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-snaproute1fix1 r1: tools/mjs/run.py (codesnap refusal check only), tests/test_mjs_farmfirst.py, docs/mjs.md (codesnap snapshot sentence only); local test: lane tip (orchestrator) | released |
 | decomp | m7-clsring1 r1: m7-clsring1 r1 (mml-m7-clsring1-r1, 2026-12-16, BASE `3c8546c565`): `docs/claims.md` (own row), `src/main/game_80017618.c` (Load_screen_close_ring only), `src/pc/functest/Load_screen_close_ring.c` (its functest, if promoted), `docs/naming/main-80010000.md` (its row), `docs/hard/hard-m7-clsring1.md` (new; forms, counts, MJS IDs), local test: lane tip (orchestrator) | released |
 | lane9 | m7-p3sweep1 r1: config/symbols.us.ovl.st1b.txt include/ovl/st1b_decls.h src/ovl/st1b/text.c docs/naming/st1b.md docs/naming-log/st1b.md docs/naming-log/st03.md docs/naming/st08.md docs/hard/hard-m7-hasm1.md docs/compiler.md docs/hard/hard-m7-bootg0a1.md src/main/game.c docs/naming-log/st11.md docs/naming-log/st12.md docs/naming-log/st10.md docs/naming/st09.md config/symbols.us.ovl.st09.txt src/ovl/st09/text.c config/pc_play_attack.press | released |
-| lane4 | m7-p3sweep2 r1: src/ovl/st1b/text.c, include/ovl/st1b_decls.h, config/symbols.us.ovl.st1b.txt, docs/naming/st1b.md, docs/naming-log/st1b.md, docs/hard/hard-m7-clsring1.md, docs/claims.md (own row) | live |
+| lane4 | m7-p3sweep2 r1: src/ovl/st1b/text.c, include/ovl/st1b_decls.h, config/symbols.us.ovl.st1b.txt, docs/naming/st1b.md, docs/naming-log/st1b.md, docs/hard/hard-m7-clsring1.md, docs/claims.md (own row) | released |
 
 ## Coordination point: `game_80037534.c`
 
