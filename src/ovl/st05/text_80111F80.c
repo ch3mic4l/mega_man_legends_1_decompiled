@@ -323,7 +323,7 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St05_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 St05_near_mode2_delay_rows[][16];
+extern u8 D_80131230[][16];
 extern u8 D_80131220[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);

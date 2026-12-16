@@ -1020,6 +1020,5 @@ St05_loader_tile_1_channel_1 = 0x80137DD5;
 St05_loader_tile_1_channel_2 = 0x80137DD6;
 St05_paprika_pose_ticks = 0x80131894;
 St05_near_mode1_delay_rows = 0x801311D4;
-St05_near_mode2_delay_rows = 0x80131230;
 St05_model_scale_vector = 0x80137FA0;
 St05_model_rotation_x = 0x80137FB0;
