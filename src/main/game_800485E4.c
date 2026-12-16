@@ -6168,9 +6168,10 @@ extern u16 Moji_list_first_flags[]; /* per list (Moji_list_index): the scene fla
 extern u8 Moji_list_lengths[];  /* per list: the number of entries */
 extern u16 Moji_price_table[]; /* per index: a price */
 
-/* A MojiCmdFn (opcodes 0xB8, 0xBE): lists the entries of list Moji_list_index into Moji_list_items (count Moji_list_count) by their scene-flag
- * "seen"/"known" bits (both set when flag 0x2EE is set, else seen and not known), plus list 1's extra entries; then steps the parse
- * position by the count as Moji_cmd_B5_jump_2cond does. Returns 1. */
+/* Message commands 0xB8 and 0xBE restore the scroll and update two prices.
+ * They list seen items in Moji_list_items, requiring the known bit to agree
+ * with Sce_flag_test(0x2EE), with exceptions for list 1. The count determines
+ * whether to switch texts or advance the script by seven bytes. Returns 1. */
 s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
     u32 first = Moji_list_first_flags[Moji_list_index];
     u32 seen;  /* PS1 addresses: a first flag below 0x80 puts the "known" bits before Sce_flag */
