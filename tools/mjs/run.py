@@ -403,6 +403,14 @@ def main(argv):
         raise ValueError('--code-portable requires run, without --code-only, --kind, --home-only or --servbot-snapshot')
     if home_reason is not None and (code_portable or code_only or kind is not None):
         raise ValueError('--home-reason is for the home route only (not --code-portable, --code-only or --kind)')
+    home_only = bool(home_options)
+    if not home_only:
+        rows, _ = farmfirst.classify(command, ROOT, include_fallbacks=False)
+        if rows:
+            name, reason = rows[0]
+            print(f'mjs-submit: --game-data refused, nothing submitted: {name} ({reason}). Use --home-only.',
+                  file=sys.stderr)
+            return 2
     if code_portable:
         if codesnap.needs_home(' '.join(command)):
             raise ValueError('LOGO contains pictures; use normal preparation with --game-data, without --code-portable')
@@ -431,15 +439,7 @@ def main(argv):
             # Keep MJS's abbreviation guard on the generic route. Audited kinds
             # use an even smaller exact-spelling option set, with no raw inputs.
             options = portable.options(options)
-    home_only = bool(home_options)
     private = not (wants_portable or code_only or home_only)
-    if private:
-        rows, _ = farmfirst.classify(command, ROOT, include_fallbacks=False)
-        if rows:
-            name, reason = rows[0]
-            print(f'mjs-submit: --game-data refused, nothing submitted: {name} ({reason}). Use --home-only.',
-                  file=sys.stderr)
-            return 2
     if home_only:
         # Normalize caller spellings as well as repeats: the disc-reading entry
         # always declares its data requirement exactly once, for run and map.
