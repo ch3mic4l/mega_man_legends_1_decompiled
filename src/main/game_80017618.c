@@ -957,7 +957,7 @@ void Load_screen_close_ring(void) {
         }
         db = PS1_P(ShadeDB, D_80098934[0]);
         addPrim(&db->ot2, &Load_screen_draw_modes[buf]);
-        if (--*(s8 *)&Fade_ctl.b4 == 0) {
+        if (--*(s8 *)&PS1_RAM_REF(FadeCtl, Fade_ctl).b4 == 0) {
             D_80098A6C = 5;
             D_80098A6B++;
         }
