@@ -218,12 +218,13 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_pair_collide);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/Nearobj_pick_screen_centre.c. 167 differing lines, score 7,361, 1,420 B against 1,444 B (241 lines, score 12,763,
- * 1,352 B before m7-lane6big13: the frame's slots in the asm's order, the screen point as two halfwords, the two window tests as two separate ifs, the
- * player's record read by index). Still off: cc1 derives the record pointer from the flag walker (the original keeps a byte offset from 0 on
- * D_800B51B0), the mode table's row offset is hoisted and spilled (the original recomputes it per record), and the table's flags are read through
- * Nearobj_table + 6 where the original holds &flags and &Nearobj_table in registers. */
-extern s16 Nearobj_pick_windows[];     /* per mode (6 halfwords): depth limit, then x min / max and y min / max of the window */
+/* FUNCTIONAL; equivalence test: src/pc/functest/Nearobj_pick_screen_centre.c. 40 differing lines, score 390, 1,444 B (the exact size; 167 lines,
+ * score 7,361, 1,420 B before m7-nearobjshape1, the hard log's best rule-clean form 04_w2_pad_idxA_ps1ops: docs/hard/hard-m7-nearobj1.md). The
+ * player record is walked as the asm does, a byte offset from 0 on D_800B51B0 beside a flag-byte pointer (flp) that ends the loop after one record.
+ * Still off (4 real lines): cc1 sets s1/s0 before s6/s7/s3 in the record's set-up. Style devices kept only for the shape (this body is PC-only):
+ * pad_after (8 frame bytes) and the one-use flags pointer fp (D7); the 0-real-diff form needs a refused __asm__ alias extern (hard-m7-nearobjshape1). */
+typedef struct { s16 zmax, xmin, xmax, ymin, ymax, pad; } NearobjWindow; /* per mode: depth limit, then x min / max and y min / max of the window */
+extern NearobjWindow Nearobj_pick_windows[];
 extern s8 D_800B5320[], D_800B56E8[]; /* [] for the NON_MATCHING link (outside the gp window) */
 extern u8 Nearobj_class_mask_mode0, Nearobj_class_mask_mode1;
 void Nearobj_project_and_clear_vertices(void);
@@ -238,12 +239,13 @@ void Nearobj_project_and_clear_vertices(void);
  * player plus 0x32 and not skipped by their link record's bit 7, and the class bit from Nearobj_class_mask_mode0 / Nearobj_class_mask_mode1. Then Player_start_hit_effect is told
  * about each choice (or none) under the record's flag bits 5 and 4. The call gets the last tested point, not the kept one (as in the original). */
 void Nearobj_pick_screen_centre(void) {
-    u32 i = 0;
-    PL_WORK *fl = (PL_WORK *)D_800B51B0; /* the record whose flag byte f174 is read: the loop's second walker, as in the asm */
+    u32 i;  /* byte offset of the player record in D_800B51B0 (0 for the one record) */
+    s8 *fl;  /* that record's flag byte f174: the loop's second walker, as in the asm */
     u32 n;
-    s32 mode = 0;
+    s32 mode;
     s32 zbase, zcur, bestA, bestB, idxA, idxB;
-    u32 j, cls;
+    u32 j;
+    u8 cls;
     SVECTOR unused[4]; /* never read or written: the original's frame has these 0x20 bytes below sxy */
     s16 sxy[2];
     SVECTOR keepA, keepB, cur;
@@ -252,21 +254,25 @@ void Nearobj_pick_screen_centre(void) {
     n = Nearobj_count[0]; /* after the call, as the asm: it zeroes the two words at +0xBC / +0xC0 of the marked objects (the counter can be one) */
     if (D_800B5320[0] == 8) {
         mode = D_800B56E8[0];
+    } else {
+        mode = 0;
     }
+    fl = (s8 *)&((PL_WORK *)D_800B51B0)[0].f174;
+    i = 0;
     do {
-        if (((PL_WORK *)D_800B51B0)[i].f00 & 1) { /* PS1-layout: Player_work's record i (i is 0) */
-            bestA = 0x7FFFFFFF;
+        if (((PL_WORK *)(D_800B51B0 + i))->f00 & 1) { /* PS1-layout: Player_work's record at byte offset i */
             bestB = 0x7FFFFFFF;
+            bestA = 0x7FFFFFFF;
             idxB = -1;
             idxA = -1;
             gte_ctc2_rt(SPAD(0x08));
             gte_ctc2_tr(SPAD(0x08));
-            if (fl != (PL_WORK *)D_800B51B0) {
+            if (fl != (s8 *)&((PL_WORK *)D_800B51B0)[0].f174) {
                 cls = Nearobj_class_mask_mode1;
             } else {
                 cls = Nearobj_class_mask_mode0;
             }
-            gte_ldv0(&((PL_WORK *)D_800B51B0)[i].pos); /* PS1-layout: Player_work's record i (i is 0) */
+            gte_ldv0(&((PL_WORK *)(D_800B51B0 + i))->pos); /* PS1-layout: as above */
             gte_ld_wait();
             gte_rtps();
             gte_mfc2_sz3q(&zbase);
@@ -274,7 +280,8 @@ void Nearobj_pick_screen_centre(void) {
             j = 0;
             if (n != 0) {
                 do {
-                    if (((cls << (Nearobj_table[j].flags >> 13)) & 0x80) != 0) { /* the flag halfword is unsigned */
+                    u16 *fp = &Nearobj_table[j].flags; /* D7: the asm holds &flags in a register; the halfword is unsigned */
+                    if (((cls << (*fp >> 13)) & 0x80) != 0) {
                         if ((Nearobj_table[j].flags & 0x600) != 0) {
                             cur.vx = (Nearobj_table[j].x + Nearobj_table[j + 1].x) >> 1;
                             cur.vy = (Nearobj_table[j].y + Nearobj_table[j + 1].y) >> 1;
@@ -283,22 +290,21 @@ void Nearobj_pick_screen_centre(void) {
                         } else {
                             cur = *(SVECTOR *)&Nearobj_table[j];
                         }
-                        if ((*(u32 *)(PS1_KUSEG_P(u8, Nearobj_table[j].link & 0x7FFFFF) + 4) & 0x80) == 0) { /* PS1-layout */
+                        if (((PS1_KUSEG_P(u32, Nearobj_table[j].link & 0x7FFFFF)[1]) & 0x80) == 0) { /* PS1-layout: the link record's word +4 */
                             gte_ldv0(&cur);
                             gte_ld_wait();
                             gte_rtps();
                             gte_mfc2_sz3q(&zcur);
                             gte_swc2(14, sxy, 0);
-                            if (zbase < zcur && zcur < 0x500 && (u32)((u16)sxy[0] - 0x83) < 0x3B && (u32)((u16)sxy[1] - 1) < 0xEF) {
-                                if (ABS(0xA0 - sxy[0]) < ABS(0xA0 - bestA)) {
+                            if (zcur > zbase && zcur < 0x500 && (u32)((u16)sxy[0] - 0x83) < 0x3B && (u32)((u16)sxy[1] - 1) < 0xEF) {
+                                if (ABS(0xA0 - bestA) > ABS(0xA0 - sxy[0])) {
                                     idxA = j;
                                     bestA = sxy[0];
                                     keepA = cur;
                                 }
                             }
-                            if (zbase < zcur && zcur < Nearobj_pick_windows[mode * 6] && Nearobj_pick_windows[mode * 6 + 1] < sxy[0] && sxy[0] < Nearobj_pick_windows[mode * 6 + 2]
-                                && Nearobj_pick_windows[mode * 6 + 3] < sxy[1] && sxy[1] < Nearobj_pick_windows[mode * 6 + 4]) {
-                                if (ABS(0xA0 - sxy[0]) < ABS(0xA0 - bestB)) {
+                            if (zcur > zbase && zcur < Nearobj_pick_windows[mode].zmax && sxy[0] > Nearobj_pick_windows[mode].xmin && sxy[0] < Nearobj_pick_windows[mode].xmax && sxy[1] > Nearobj_pick_windows[mode].ymin && sxy[1] < Nearobj_pick_windows[mode].ymax) {
+                                if (ABS(0xA0 - bestB) > ABS(0xA0 - sxy[0])) {
                                     idxB = j;
                                     bestB = sxy[0];
                                     keepB = cur;
@@ -310,23 +316,24 @@ void Nearobj_pick_screen_centre(void) {
                 } while (j < n);
             }
             if (idxA >= 0) {
-                if (fl->f174 & 0x20) {
-                    Player_start_hit_effect(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], idxA, 0); /* PS1-layout: Player_work's record i (i is 0) */
+                s32 pad_after[2]; /* frame-pad: 8 unused bytes, only for the original's frame */
+                if (*fl & 0x20) {
+                    Player_start_hit_effect(&cur, 1, (D_800B51B0 + i), idxA, 0);
                 }
-            } else if (fl->f174 & 0x20) {
-                Player_start_hit_effect(&cur, 0, (u8 *)&((PL_WORK *)D_800B51B0)[i], -1, 0); /* PS1-layout: Player_work's record i (i is 0) */
+            } else if (*fl & 0x20) {
+                Player_start_hit_effect(&cur, 0, (D_800B51B0 + i), -1, 0);
             }
             if (idxB >= 0) {
-                if (fl->f174 & 0x10) {
-                    Player_start_hit_effect(&cur, 1, (u8 *)&((PL_WORK *)D_800B51B0)[i], idxB, 1); /* PS1-layout: Player_work's record i (i is 0) */
+                if (*fl & 0x10) {
+                    Player_start_hit_effect(&cur, 1, (D_800B51B0 + i), idxB, 1);
                 }
-            } else if (fl->f174 & 0x10) {
-                Player_start_hit_effect(&cur, 0, (u8 *)&((PL_WORK *)D_800B51B0)[i], -1, 1); /* PS1-layout: Player_work's record i (i is 0) */
+            } else if (*fl & 0x10) {
+                Player_start_hit_effect(&cur, 0, (D_800B51B0 + i), -1, 1);
             }
         }
-        i++;
-        fl++;
-    } while (fl == (PL_WORK *)D_800B51B0);
+        fl += sizeof(PL_WORK);
+        i += sizeof(PL_WORK);
+    } while (fl == (s8 *)&((PL_WORK *)D_800B51B0)[0].f174);
 }
 
 #undef SPAD
