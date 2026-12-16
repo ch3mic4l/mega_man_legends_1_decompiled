@@ -11,7 +11,7 @@ setting was tried.
 
 | Function | Before | Best now | Result |
 |---|---|---|---|
-| `Memory_range_is_clear` | 3 lines, 40 / 40 B | MATCH | MATCHING (commit `61b03e7edf`) |
+| `Memory_range_is_clear` | 3 lines, 40 / 40 B | MATCH | MATCHING (commit `61b03e7edf`, red; repaired in `62312afa6d`) |
 | `Memory_range_zero` | 2 lines, 24 / 20 B | 2 lines, 24 / 20 B | FUNCTIONAL |
 | `Memory_range_clear` | 4 lines, 28 / 24 B | 2 lines, 28 / 24 B | FUNCTIONAL |
 | `Memory_clear_mask_bits` | 7 lines, 52 / 52 B | 7 lines (permuter score 65 to 55) | FUNCTIONAL |
@@ -28,6 +28,9 @@ setting was tried.
   (MJS 261215-224925-584805, eight forms) kept only what matters: a named -1 local ([M10]) and one local that holds the
   word read and then the result ([M14]). Without the shared local (the plain returns) it is 3 to 4 lines; the shared
   local with a separate read statement is 1 line.
+  The MATCHING commit `61b03e7edf` wrote the local as `const s32 cleared = -1`: cc1 then folds -1 into each use and
+  the register choice swaps (3 lines, its commit gate MJS 261215-225650-e740ea red). The repair `62312afa6d` makes it a
+  plain local again, the bisect's form (commit gate MJS 261215-233559-13d471).
 
 - `Memory_range_zero`, `Memory_range_clear` (one word store per step, the pointer bumped in the loop branch's delay slot,
   the test on the old pointer). Eight loop shapes for the zero fill and eight for the -1 fill (do-while on a post-increment
