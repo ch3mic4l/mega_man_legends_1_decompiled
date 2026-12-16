@@ -84,7 +84,7 @@ void St13_defer_record_10C_free_45F8(StgRec *arg0);
 extern u32 St13_sprite_fx_handlers[];
 void St13_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
-extern u32 D_80117660[];
+extern u32 St13_fx_subtype_handlers[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 St13_wandering_spark_handlers[];
 void St13_dispatch_wandering_spark(StgFx *arg0);

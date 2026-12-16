@@ -2470,14 +2470,14 @@ typedef struct {
 } Tab3;
 PS1_LAYOUT(Tab3, 3);
 
-extern Tab3 D_80100004;
-extern Tab3 D_80100008;
+extern Tab3 St13_sprite_fx_case3_f24_bytes;
+extern Tab3 St13_sprite_fx_case3_f0C_bytes;
 
 /* The Stg_sprite_fx_init family (same asm, tools/families.py --extent; m7-extfam1 r1): also st00, st09, st0a, st0b, st0c, st10, st11, st14, st19, st1a, st1d. */
 /* Sets kind |= 2 on the StgFx and switches on f3; every case also sets f14, f22, f23 and f18 to constants. Case 0:
  * f08 = 1, f24 = 0x30, f0B = 3. Case 1: f08 = 2, f09 = 1, f24 = 1, the +0xA halfword = 0, and f18/f26 chosen by
  * (s8)f0C of 0, 1, 2. Case 2: f08 = 3, f09 = f3, f26 = 0x10, f24 = 0x28, +0xA = 0. Case 3: f08 = 4, f09 = 0xC, f26
- * = 0, +0xA = 0, f24 and f0C from the Tab3 tables D_80100004 and D_80100008 at (s8)f0C, kind |= 0x20. Case 4: f08
+ * = 0, +0xA = 0, f24 and f0C from the Tab3 tables St13_sprite_fx_case3_f24_bytes and St13_sprite_fx_case3_f0C_bytes at (s8)f0C, kind |= 0x20. Case 4: f08
  * = 3, f09 = 0, f26 = 0, f24 = 0x28, +0xA = 0, kind |= 0x20. */
 void Stg_sprite_fx_init(StgRec *rec) {
     StgFx *h = (StgFx *)rec;
@@ -2544,8 +2544,8 @@ void Stg_sprite_fx_init(StgRec *rec) {
         h->f26 = 0;
         {
             /* the two lookup tables are copied from .data at this point of the case, after the stores above */
-            Tab3 a = D_80100004;
-            Tab3 b = D_80100008;
+            Tab3 a = St13_sprite_fx_case3_f24_bytes;
+            Tab3 b = St13_sprite_fx_case3_f0C_bytes;
 
             h->f24 = a.v[*(s8 *)&h->f0C];
             h->f0C = b.v[*(s8 *)&h->f0C];
@@ -2647,11 +2647,11 @@ void Stg_sprite_fx_fade_spread(StgRec *rec) {
     rec->f09--;
 }
 
-extern u32 D_80117660[];
+extern u32 St13_fx_subtype_handlers[];
 
-/* Calls D_80117660[f3](h) through a PS1_FN(StgFxFn) table. */
+/* Calls St13_fx_subtype_handlers[f3](h) through a PS1_FN(StgFxFn) table. */
 void Stg_dispatch_subtype(ObjHdr *h) {
-    PS1_FN(StgFxFn, D_80117660[((StgFx *)h)->f3])(((StgFx *)h));
+    PS1_FN(StgFxFn, St13_fx_subtype_handlers[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
 extern u32 St13_wandering_spark_handlers[];

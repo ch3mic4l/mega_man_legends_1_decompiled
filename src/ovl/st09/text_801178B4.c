@@ -880,10 +880,10 @@ void Stg_shootable_object_init(StgRec *r) {
 
 s32 Stg_shootable_object_take_hit(StgRec *);
 extern u32 St09_shootable_object_mode_handlers[];
-extern s32 D_8011E4EC[];
-extern s32 D_8011E4F4[];
+extern s32 St09_shootable_nearobj_entry_values[];
+extern s32 St09_shootable_nearobj_shape_flags[];
 
-/* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand() (after the first test). Mask 8 of the flags resets f40 to 0x808080 (before the rand); mask 2 calls Stg_shootable_object_take_hit. Dispatches St09_shootable_object_mode_handlers[f09]. If f00 mask 0x01 is still set: calls func_80051B68(record, 5, -1, 0) unless f09 is 1, and when f00 mask 0x01 is still set after that and mask 4 of the flags is set calls func_800341BC at f38 with y lowered by 0x80 (restored afterwards), using D_8011E4F4 and D_8011E4EC indexed by f03 >> 4. */
+/* Per-frame: halfword +0x2C holds flags, halfword +0x2E gets rand() (after the first test). Mask 8 of the flags resets f40 to 0x808080 (before the rand); mask 2 calls Stg_shootable_object_take_hit. Dispatches St09_shootable_object_mode_handlers[f09]. If f00 mask 0x01 is still set: calls func_80051B68(record, 5, -1, 0) unless f09 is 1, and when f00 mask 0x01 is still set after that and mask 4 of the flags is set calls func_800341BC at f38 with y lowered by 0x80 (restored afterwards), using St09_shootable_nearobj_shape_flags and St09_shootable_nearobj_entry_values indexed by f03 >> 4. */
 void Stg_shootable_object_frame_update(StgRec *r) {
     u16 *flags = (u16 *)((u8 *)r + 0x2C); /* PS1-layout: the halfwords at 0x2C and 0x2E */
     if (flags[0] & 8) {
@@ -902,7 +902,7 @@ void Stg_shootable_object_frame_update(StgRec *r) {
         if ((r->f00 & 1) && (flags[0] & 4)) {
             r->f38.y = r->f38.y - 0x80;
             /* f03 is read for each table index (a cached local changes 17 lines and shrinks the function from 348 to 336 bytes) */
-            func_800341BC((u8 *)r + 0x38 /* PS1-layout */, 0xA0, 0, D_8011E4F4[r->f03 >> 4], r->f01, (u8 *)r + 0x30 /* PS1-layout */, D_8011E4EC[r->f03 >> 4], 0, 0x80);
+            func_800341BC((u8 *)r + 0x38 /* PS1-layout */, 0xA0, 0, St09_shootable_nearobj_shape_flags[r->f03 >> 4], r->f01, (u8 *)r + 0x30 /* PS1-layout */, St09_shootable_nearobj_entry_values[r->f03 >> 4], 0, 0x80);
             r->f38.y = r->f38.y + 0x80;
         }
     }

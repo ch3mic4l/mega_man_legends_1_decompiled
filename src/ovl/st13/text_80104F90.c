@@ -99,7 +99,7 @@ void St13_defer_record_10C_free_45F8(StgRec *arg0);
 extern u32 St13_sprite_fx_handlers[];
 void St13_dispatch_sprite_fx(ObjHdr *arg0);
 void Stg_sprite_fx_fade_shrink(StgRec *arg0);
-extern u32 D_80117660[];
+extern u32 St13_fx_subtype_handlers[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 extern u32 St13_wandering_spark_handlers[];
 void St13_dispatch_wandering_spark(StgFx *arg0);
@@ -161,7 +161,7 @@ void Stg_watch_init(StgRec *rec) {
 /* MATCHING since m7-fableswarm1 (FUNCTIONAL before); its functest is kept (src/pc/functest/st00_Stg_watch_update.c, its second unit). */
 extern u32 D_800987E8, D_800987CC, D_800989CC;
 extern u32 D_80098B20[]; /* declared again below */
-extern u32 D_80118C8C, D_80118C90, D_80118C94, D_80118C98;
+extern u32 St13_watch_prev_class40_mask, St13_watch_prev_class20_mask, St13_watch_prev_class60_mask, St13_watch_prev_classE0_mask;
 void func_8001DA8C(u32);
 
 /* The same function as st00's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (StgWatchArea `list`, the word +0x14; entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St13_watch_spawn_pairs
@@ -197,7 +197,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x20: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800987E8 ^ D_80118C90) & D_80118C90;
+                                work_b = (D_800987E8 ^ St13_watch_prev_class20_mask) & St13_watch_prev_class20_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -212,7 +212,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x40: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_80098B20[0] ^ D_80118C8C) & D_80118C8C;
+                                work_b = (D_80098B20[0] ^ St13_watch_prev_class40_mask) & St13_watch_prev_class40_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -227,7 +227,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x60: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800987CC ^ D_80118C94) & D_80118C94;
+                                work_b = (D_800987CC ^ St13_watch_prev_class60_mask) & St13_watch_prev_class60_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -242,7 +242,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0xE0: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800989CC ^ D_80118C98) & D_80118C98;
+                                work_b = (D_800989CC ^ St13_watch_prev_classE0_mask) & St13_watch_prev_classE0_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -269,7 +269,7 @@ void Stg_watch_update(StgRec *rec) {
                 do {
                     switch (Pool_class_of_id(*code)) {
                     case 0x20:
-                        work_b = (D_800987E8 ^ D_80118C90) & D_80118C90;
+                        work_b = (D_800987E8 ^ St13_watch_prev_class20_mask) & St13_watch_prev_class20_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -277,7 +277,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0x40:
-                        work_b = (D_80098B20[0] ^ D_80118C8C) & D_80118C8C;
+                        work_b = (D_80098B20[0] ^ St13_watch_prev_class40_mask) & St13_watch_prev_class40_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -285,7 +285,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0x60:
-                        work_b = (D_800987CC ^ D_80118C94) & D_80118C94;
+                        work_b = (D_800987CC ^ St13_watch_prev_class60_mask) & St13_watch_prev_class60_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -293,7 +293,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0xE0:
-                        work_b = (D_800989CC ^ D_80118C98) & D_80118C98;
+                        work_b = (D_800989CC ^ St13_watch_prev_classE0_mask) & St13_watch_prev_classE0_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -310,10 +310,10 @@ void Stg_watch_update(StgRec *rec) {
             entry_addr += sizeof(StgWatch);
         } while (PS1_P(StgWatch, entry_addr)->end != -1);
     }
-    D_80118C90 = D_800987E8;
-    D_80118C8C = D_80098B20[0];
-    D_80118C94 = D_800987CC;
-    D_80118C98 = D_800989CC;
+    St13_watch_prev_class20_mask = D_800987E8;
+    St13_watch_prev_class40_mask = D_80098B20[0];
+    St13_watch_prev_class60_mask = D_800987CC;
+    St13_watch_prev_classE0_mask = D_800989CC;
 }
 
 /* A 0x18-byte entry of the stage's spawn list (PS1-layout); the list ends at a first byte of -1. */
