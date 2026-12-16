@@ -765,6 +765,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-ps1exact1fix1 r1: m7-ps1exact1fix1 r1: `docs/claims.md` (own row), `tools/fakematch.py` (PS1EXACT placement check), `tests/test_ps1exact.py`, `tools/devicelint.py` (only if needed); BASE `739a7b53a2`; local test: lane tip (orchestrator) | released |
 | lane8 | m7-gname8 r1: src/ovl/st0f/text.c, src/ovl/st0f/text_80103F60.c, src/ovl/st1c/text.c, config/symbols.us.ovl.st0f.txt, config/symbols.us.ovl.st1c.txt, src/pc/functest/st0f_St0f_init_talk_npc.c, src/pc/functest/st0f_Stg_near_actor_init.c, docs/naming/st0f.md, docs/naming/st1c.md, docs/naming-log/st0f.md (ten overlay data names), docs/claims.md (own row) | released |
 | lane8 | m7-snaproute1 r1: tools/mjs/farmfirst.py, tools/mjs/run.py, tests/test_mjs_farmfirst.py, docs/mjs.md (Farm-first check and codesnap recipes), docs/commands.md and docs/commands/mjs.md (codesnap row only), local test: lane tip (orchestrator) | released |
+| lane4 | m7-snaproute1fix1 r1: tools/mjs/run.py (codesnap refusal check only), tests/test_mjs_farmfirst.py, docs/mjs.md (codesnap snapshot sentence only); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
