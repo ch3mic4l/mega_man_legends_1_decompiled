@@ -128,16 +128,16 @@ void Scene_apply_area_lock_rows(u8 *, u8 *);
 s32 Sce_flag_test(u32 arg0);
 extern s32 D_800989FC;
 extern s32 D_80113128;
-extern StgEnt8 D_80113130[];
+extern StgEnt8 St08_scene_lock_rows[];
 
 /* The end of Stg_entry_setup, like st03's Stg_setup_area_locks: clears the spawned-actor tracking and scene flags 0x604/0x605, applies
- * the scene's lock row D_80113130[D_800C1B62] (Scene_apply_area_lock_rows) and, once flag 0x37 is set, unlocks slot 4, the museum door
+ * the scene's lock row St08_scene_lock_rows[D_800C1B62] (Scene_apply_area_lock_rows) and, once flag 0x37 is set, unlocks slot 4, the museum door
  * (Scene_update_paired_slot_flags(4, 0, 0); docs in config/pc_play_museum_open.press). Clears D_800989FC. */
 void St08_setup_area_locks(void) {
     Scene_clear_spawned_actor_tracking();
     Sce_flag_clear(0x604);
     Sce_flag_clear(0x605);
-    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_80113128), (u8 *)&D_80113130[D_800C1B62[0]]);
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, D_80113128), (u8 *)&St08_scene_lock_rows[D_800C1B62[0]]);
     if (Sce_flag_test(0x37U) != 0) {
         Scene_update_paired_slot_flags(4, 0, 0);
     }
@@ -146,15 +146,15 @@ void St08_setup_area_locks(void) {
 
 extern u8 D_800989F8[];
 extern u32 St08_area_handler_rows[];
-extern u32 D_80113110[];
+extern u32 St08_area_handlers_flag_1FF_clear[];
 
-/* The handlers of D_80113110 return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
+/* The handlers of St08_area_handlers_flag_1FF_clear return 0 (the dispatcher drops it), so the table is called through a value-returning type. */
 typedef s32 StgFnR(StgRec *);
 
-/* Tests scene flag 0x1FF twice, in two separate ifs (so both handlers can run if the first one sets it). Scene flag 0x1FF clear: calls the handler D_80113110[D_800C1B61[0]] with D_800989F8. Scene flag 0x1FF set: calls St08_area_handler_rows[D_800C1B62[0]][D_800C1B61[0]] with D_800989F8. */
+/* Tests scene flag 0x1FF twice, in two separate ifs (so both handlers can run if the first one sets it). Scene flag 0x1FF clear: calls the handler St08_area_handlers_flag_1FF_clear[D_800C1B61[0]] with D_800989F8. Scene flag 0x1FF set: calls St08_area_handler_rows[D_800C1B62[0]][D_800C1B61[0]] with D_800989F8. */
 void Stg_area_handler_run(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
-        PS1_FN(StgFnR, D_80113110[D_800C1B61[0]])((StgRec *)D_800989F8);
+        PS1_FN(StgFnR, St08_area_handlers_flag_1FF_clear[D_800C1B61[0]])((StgRec *)D_800989F8);
     }
     if (Sce_flag_test(0x1FFU) != 0) {
         PS1_FN(StgFn, PS1_P(u32, St08_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])((StgRec *)D_800989F8);
@@ -252,9 +252,9 @@ void Stg_step_area_entry_requests(StgRec *controller) {
     }
 }
 
-extern u8 D_8011297C[];
+extern u8 St08_entry_transition_rows[];
 
-/* Area 3 of the st08 area tables from D_80112FC8 on. Walks the request rows of D_8011297C (flag halfword, transition byte; 0xFFFF
+/* Area 3 of the st08 area tables from D_80112FC8 on. Walks the request rows of St08_entry_transition_rows (flag halfword, transition byte; 0xFFFF
  * ends) and starts the transition of the first row whose scene flag is set (Scene_start_transition). With none set it starts transition 0x51
  * once (record byte 4). The twin St08_step_entry_requests_or_spawn_kind_33 spawns a kind-0x33 object instead. */
 void St08_step_entry_requests_or_transition_51(StgRec *r) {
@@ -262,7 +262,7 @@ void St08_step_entry_requests_or_transition_51(StgRec *r) {
     u8 *e; /* PS1-layout: request-row provenance remains unproven by subreclint. */
     u16 id; /* narrow: widening it to u32/s32 changes 3 lines and shrinks the function from 172 to 168 bytes */
 
-    e = D_8011297C;
+    e = St08_entry_transition_rows;
     id = *(u16 *)e;
     if (id != 0xFFFF) {
         do {
@@ -291,7 +291,7 @@ void St08_step_entry_requests_or_spawn_kind_33(StgRec *entry) {
     u16 flag_id; /* narrow, as in St08_step_entry_requests_or_transition_51 */
     StgRec *actor;
 
-    row = D_8011297C;
+    row = St08_entry_transition_rows;
     flag_id = *(u16 *)row;
     if (flag_id != 0xFFFF) {
         do {
@@ -324,13 +324,13 @@ void St08_spawn_list_set_FF_2FC8_5(StgRec *obj) {
 }
 
 void Scene_release_spawned_actor(s32 arg0);
-extern u8 D_80112F80[];
+extern u8 St08_slot_4_unlock_spawn_list[];
 
-/* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
+/* State byte f04. 0: Scene_spawn_list(St08_slot_4_unlock_spawn_list); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
 void St08_spawn_list_and_clear_slot_4_flags_2FE0(StgRec *r) {
     switch (r->f04) {
     case 0:
-        Scene_spawn_list(D_80112F80);
+        Scene_spawn_list(St08_slot_4_unlock_spawn_list);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(2);
             Scene_release_spawned_actor(3);
@@ -346,21 +346,21 @@ void St08_spawn_list_and_clear_slot_4_flags_2FE0(StgRec *r) {
     }
 }
 
-extern u8 D_80112F70[];
+extern u8 St08_area_1_spawn_list[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80112F70 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St08_area_1_spawn_list with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St08_spawn_list_set_FF_2FE0_1(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80112F70);
+        Scene_spawn_list(St08_area_1_spawn_list);
         obj->f04 = 0xFF;
     }
 }
 
-/* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
+/* State byte f04. 0: Scene_spawn_list(St08_slot_4_unlock_spawn_list); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
 void St08_spawn_list_and_clear_slot_4_flags_2FF8(StgRec *r) {
     switch (r->f04) {
     case 0:
-        Scene_spawn_list(D_80112F80);
+        Scene_spawn_list(St08_slot_4_unlock_spawn_list);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(2);
             Scene_release_spawned_actor(3);
@@ -376,19 +376,19 @@ void St08_spawn_list_and_clear_slot_4_flags_2FF8(StgRec *r) {
     }
 }
 
-/* When f04 is 0 it calls Scene_spawn_list(D_80112F70) and sets f04 = 0xFF. */
+/* When f04 is 0 it calls Scene_spawn_list(St08_area_1_spawn_list) and sets f04 = 0xFF. */
 void St08_spawn_list_set_FF_2FF8_1(StgRec *r) {
     if (r->f04 == 0) {
-        Scene_spawn_list(D_80112F70);
+        Scene_spawn_list(St08_area_1_spawn_list);
         r->f04 = 0xFF;
     }
 }
 
-/* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
+/* State byte f04. 0: Scene_spawn_list(St08_slot_4_unlock_spawn_list); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
 void St08_spawn_list_and_clear_slot_4_flags_3010(StgRec *r) {
     switch (r->f04) {
     case 0:
-        Scene_spawn_list(D_80112F80);
+        Scene_spawn_list(St08_slot_4_unlock_spawn_list);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(2);
             Scene_release_spawned_actor(3);
@@ -404,19 +404,19 @@ void St08_spawn_list_and_clear_slot_4_flags_3010(StgRec *r) {
     }
 }
 
-/* When f04 is 0 it calls Scene_spawn_list(D_80112F70) and sets f04 = 0xFF. */
+/* When f04 is 0 it calls Scene_spawn_list(St08_area_1_spawn_list) and sets f04 = 0xFF. */
 void St08_spawn_list_set_FF_3010_1(StgRec *r) {
     if (r->f04 == 0) {
-        Scene_spawn_list(D_80112F70);
+        Scene_spawn_list(St08_area_1_spawn_list);
         r->f04 = 0xFF;
     }
 }
 
-/* State byte f04. 0: Scene_spawn_list(D_80112F80); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
+/* State byte f04. 0: Scene_spawn_list(St08_slot_4_unlock_spawn_list); when scene flag 0x37 is set it calls Scene_release_spawned_actor(2) and Scene_release_spawned_actor(3); f04 = 1. 1: when scene flag 0x225 or 0x37 is set it calls Scene_update_paired_slot_flags(4, 0, 0) and sets f04 = 0xFF. */
 void St08_spawn_list_and_clear_slot_4_flags_3028(StgRec *r) {
     switch (r->f04) {
     case 0:
-        Scene_spawn_list(D_80112F80);
+        Scene_spawn_list(St08_slot_4_unlock_spawn_list);
         if (Sce_flag_test(0x37U) != 0) {
             Scene_release_spawned_actor(2);
             Scene_release_spawned_actor(3);
@@ -432,10 +432,10 @@ void St08_spawn_list_and_clear_slot_4_flags_3028(StgRec *r) {
     }
 }
 
-/* When f04 is 0 it calls Scene_spawn_list(D_80112F70) and sets f04 = 0xFF. */
+/* When f04 is 0 it calls Scene_spawn_list(St08_area_1_spawn_list) and sets f04 = 0xFF. */
 void St08_spawn_list_set_FF_3028_1(StgRec *r) {
     if (r->f04 == 0) {
-        Scene_spawn_list(D_80112F70);
+        Scene_spawn_list(St08_area_1_spawn_list);
         r->f04 = 0xFF;
     }
 }
@@ -587,7 +587,7 @@ void St08_area_spawn_then_unlock_museum_door_b(StgRec *r) {
 }
 
 
-/* Area 0 of the flag table D_80113110 (Stg_area_handler_run), the Stg_flag_1FF_set variant of this area: on its first step,
+/* Area 0 of the flag table St08_area_handlers_flag_1FF_clear (Stg_area_handler_run), the Stg_flag_1FF_set variant of this area: on its first step,
  * with scene flag 0x22E set and 0x22F clear, it sets 0x22F. It always sets 0x1FF and returns 0. */
 s32 St08_flag_1FF_set_with_flag_22F(StgRec *r) {
     if ((r->f04 == 0) && (Sce_flag_test(0x22E) != 0) && (Sce_flag_test(0x22F) == 0)) {
@@ -601,7 +601,7 @@ extern u8 D_80113190;
 extern u8 D_801131A4;
 u8 *Scene_spawn_preserving_slot(u8 *);
 
-/* Area 1 of the flag table D_80113110, a Stg_flag_1FF_set variant. On its first step: before scene 8 it clears flag 0x22D; with
+/* Area 1 of the flag table St08_area_handlers_flag_1FF_clear, a Stg_flag_1FF_set variant. On its first step: before scene 8 it clears flag 0x22D; with
  * 0x22D set and 0x22E clear it starts transition 0x55; it spawns D_80113190 (0x22E and 0x22F set) and D_801131A4 (0x55 set,
  * 0x233 clear) through Scene_spawn_preserving_slot, and sets flag 0x7E6. It always sets 0x1FF and returns 0. */
 s32 St08_flag_1FF_set_with_flag_7E6(StgRec *r) {
@@ -627,11 +627,11 @@ s32 St08_flag_1FF_set_with_flag_7E6(StgRec *r) {
 void Scene_add_fade_step(s32);
 extern u8 D_801131B8[];
 extern u8 D_801131CC[];
-extern u8 D_801131E0[];
+extern u8 St08_area_5_spawn_pair[];
 
-/* Area 5 of the flag table D_80113110, a Stg_flag_1FF_set variant: on its first step with scene flag 0x233 set it spawns
+/* Area 5 of the flag table St08_area_handlers_flag_1FF_clear, a Stg_flag_1FF_set variant: on its first step with scene flag 0x233 set it spawns
  * D_801131B8 and calls Scene_add_fade_step(0xB) (flag 0x234 clear) or spawns D_801131CC (0x234 set), then the two records at
- * D_801131E0 (Scene_spawn_preserving_slot). It always sets 0x1FF and returns 0. */
+ * St08_area_5_spawn_pair (Scene_spawn_preserving_slot). It always sets 0x1FF and returns 0. */
 s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *r) {
     if ((r->f04 == 0) && (Sce_flag_test(0x233U) != 0)) {
         if (Sce_flag_test(0x234U) == 0) {
@@ -640,8 +640,8 @@ s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *r) {
         } else {
             Scene_spawn_preserving_slot(D_801131CC);
         }
-        Scene_spawn_preserving_slot(D_801131E0);
-        Scene_spawn_preserving_slot(D_801131E0 + 0x14);
+        Scene_spawn_preserving_slot(St08_area_5_spawn_pair);
+        Scene_spawn_preserving_slot(St08_area_5_spawn_pair + 0x14);
     }
     func_8001DA8C(0x1FFU);
     return 0;
@@ -843,24 +843,24 @@ void Stg_spawn_score_scene_objects(void) {
 void Moji_set_price(s32 value);
 extern s32 D_800C1C30;
 extern u8 D_800C4C52[];
-extern s32 D_80113208[];
-extern s32 D_80113220;
-extern u8 D_80113224;
+extern s32 St08_round_prices[];
+extern s32 St08_score_price_base;
+extern u8 St08_score_price_reference;
 
 /* Sets the number the next score-scene message prints (Moji_set_price -> D_80098AF4), like st05's St05_set_message_value_by_count:
- * by the round counter D_800C1C30, from the table D_80113208, or once it reaches 3 D_80113220 plus twice the square of the
- * score D_800C4C52 above D_80113224. Called from Stg_update_score_scene state 7, which passes its record (not read here). */
+ * by the round counter D_800C1C30, from the table St08_round_prices, or once it reaches 3 St08_score_price_base plus twice the square of the
+ * score D_800C4C52 above St08_score_price_reference. Called from Stg_update_score_scene state 7, which passes its record (not read here). */
 void St08_set_message_value_by_count(StgRec *controller) {
     s32 excess;
     s32 value;
 
     if (D_800C1C30 == 3) {
         s32 excess_sq;
-        excess = D_800C4C52[0] - D_80113224;
+        excess = D_800C4C52[0] - St08_score_price_reference;
         excess_sq = excess * excess;
-        Moji_set_price(D_80113220 + excess_sq * 2);
+        Moji_set_price(St08_score_price_base + excess_sq * 2);
     } else {
-        value = D_80113208[D_800C1C30 * 2];
+        value = St08_round_prices[D_800C1C30 * 2];
         Moji_set_price(value);
     }
 }
