@@ -1431,7 +1431,7 @@ record lives in `.team/`, so this helper stages it like any other retained run.
 It reads the review range from the report (`Review range:` field, else the first "review range" line, as reportlint reads it; a fix
 round's report names its own range), resolves both ends in the coder's tree at dispatch, and submits ONE job through `tools/mjs/run.py
 HEAD --code-portable` (farm-first: the lints read tracked files, git history, the venv and, for tablecheck, the code build; no disc),
-falling back to the plain `--game-data` route when HEAD has no code-only snapshot; `-c 2 -m 6G -t 45m --priority 60`, key
+falling back to the plain `--game-data` route when HEAD has no code-only snapshot; `-c 2 -m 4G -t 30m` (`-c 4 -m 8G -t 45m` with the code build), `--priority 60`, key
 `mml-revlint-<review>-<HEAD sha>` (a re-dispatch with the same HEAD gets the same job). The job runs `ninja` only when the range changes
 `src/`, `include/` or `config/`, then extentlint, xdeclcheck, devicelint, tablecheck, routelint and `git diff --check` between
 `revlint: >>> NAME` / `revlint: <<< NAME exit=N` lines, and exits 0. The script writes PENDING with the job id into OUT, waits once

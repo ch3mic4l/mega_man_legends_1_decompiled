@@ -52,7 +52,8 @@ LINTS = (
 BUILD = 'ninja -j"$(( ${MJS_CPUS:-2} < 16 ? ${MJS_CPUS:-2} : 16 ))" 2>&1 | tail -n 20'
 BUILD_PATHS = ("src", "include", "config")
 TAIL = 60
-SIZE = ("2", "6G", "45m")
+# -c/-m/-t: lints only (single-threaded Python), or with the code build (gate.py CODE_SIZES: a portable code build takes up to ~25 min)
+SIZE = {False: ("2", "4G", "30m"), True: ("4", "8G", "45m")}
 WAIT = 3600
 ID_RE = re.compile(r"^\d{6}-\d{6}-[0-9a-f]{6}$")
 SHA_RE = re.compile(r"^[0-9a-f]{7,40}$")
@@ -131,8 +132,8 @@ def job_body(base, head, build):
     return "\n".join(lines)
 
 
-def submit_argv(head, key, name, body, route):
-    c, m, t = SIZE
+def submit_argv(head, key, name, body, route, build=True):
+    c, m, t = SIZE[build]
     argv = [sys.executable, str(HERE / "run.py"), head]
     argv += ["--code-portable"] if route == "code" else []
     return argv + ["-d", "-c", c, "-m", m, "-t", t, "--priority", str(mjs_priority.REPORT_LINT), "-n", name, "--key", key,
@@ -150,12 +151,12 @@ def run_cmd(argv, timeout=None):
         return 124, "", f"timed out after {timeout} s"
 
 
-def submit(head, key, name, body, route="auto"):
+def submit(head, key, name, body, route="auto", build=True):
     """(job id, route used). The code-portable route first (farm-first); the plain route when HEAD has no code-only snapshot."""
     routes = ["code", "plain"] if route == "auto" else [route]
     why = ""
     for r in routes:
-        rc, out, err = run_cmd(submit_argv(head, key, name, body, r))
+        rc, out, err = run_cmd(submit_argv(head, key, name, body, r, build))
         ids = [x.strip() for x in out.splitlines() if ID_RE.match(x.strip())]
         if rc == 0 and ids:
             return ids[-1], ("code-portable" if r == "code" else "plain (--game-data)") + (f" after: {why}" if why else "")
@@ -289,13 +290,14 @@ def main(argv=None):
     except Gap as e:
         return gap(str(e))
     key = key_for(review, head)
-    body = job_body(base, head, needs_build(tree, base, head))
+    build = needs_build(tree, base, head)
+    body = job_body(base, head, build)
     if a.dry_run:
         print(f"revlint-job: dry run range={base}..{head} key={key}\n{body}")
         return 0
     write_whole(out, header(review, a.report, base, head) + f"state: PENDING: submitting the MJS job (key {key}) since {now()}\n")
     try:
-        job, route = submit(head, key, ("mml-revlint-" + review)[:60], body, a.route)
+        job, route = submit(head, key, ("mml-revlint-" + review)[:60], body, a.route, build)
     except Gap as e:
         return gap(str(e))
     print(f"revlint-job: MJS job {job} key={key} route={route}", flush=True)

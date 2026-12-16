@@ -135,7 +135,8 @@ def test_item2_one_submit_keyed_by_review_and_head_on_the_code_portable_route(tr
     [argv] = fake.submits()
     assert argv[2] == tip and "--code-portable" in argv and "--home-only" not in argv and "--portable" not in argv
     assert argv[argv.index("--key") + 1] == f"mml-revlint-mml-m7-x-r1-review-{tip}"
-    assert argv[argv.index("-c") + 1] == "2" and argv[argv.index("--priority") + 1] == "60"
+    assert argv[argv.index("-c") + 1] == "2" and argv[argv.index("-t") + 1] == "30m"     # docs-only range: lints only, no build
+    assert argv[argv.index("--priority") + 1] == "60"
     assert f"route code-portable" in out.read_text()
 
 
@@ -165,8 +166,12 @@ def test_item2_no_snapshot_falls_back_to_the_plain_route_with_the_same_key(tree,
     assert "route plain (--game-data) after: no code-only snapshot" in out.read_text()
 
 
-def test_item2_the_job_builds_only_when_the_range_changes_code(tree):
+def test_item2_the_job_builds_only_when_the_range_changes_code(tree, tmp_path, monkeypatch):
     t, base, tip, fix = tree
+    fake = FakeMJS()
+    run(monkeypatch, tmp_path, fake, "--tree", str(t), "--base", tip, "--head", fix)
+    argv = fake.submits()[0]
+    assert argv[argv.index("-c") + 1] == "4" and argv[argv.index("-m") + 1] == "8G"     # a code range: sized for the build
     assert not rj.needs_build(t, base, tip) and rj.needs_build(t, tip, fix)
     assert "revlint: >>> code build" not in rj.job_body(base, tip, False)
     body = rj.job_body(tip, fix, True)
