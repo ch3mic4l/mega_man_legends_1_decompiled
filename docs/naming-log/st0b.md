@@ -701,6 +701,8 @@ homing-shot fields, `D_8011BB50` inside `aim_second_path`), rodata (`INCLUDE_ROD
 
 ## m7-gname5 r1
 
-Named ten st0b globals for actor scale, lake motion, path selection, actor setup and sprite lookups. The st02 names record the six scratchpad slots that receive addresses. The st0a names cover model scale and two sprite lookups. The st0c names record a scene-dependent value and the hold marker's f10 source. Each unit's naming table cites the C use. No type or access changed.
+Named eight st0b globals for actor scale, lake motion, path selection, actor setup and sprite lookups. The st02 names record the six scratchpad slots that receive addresses. The st0a names cover model scale and two sprite lookups. The st0c names record a scene-dependent value and the hold marker's f10 source. Each unit's naming table cites the C use. No type or access changed.
 
 Left names shared with PC fixtures or external declarations alone. The byte at D_8011B4DB in st0b has a known stride but no clear role.
+
+Withdrew two names after review. D_8011AB24 also labels slot 2 of St0b_part_destroyed_handlers, so the waypoint use alone cannot identify the data. D_8011AAF0 stays unnamed because changing its use in Stg_init_lake_multipart_actor exposed two D17 casts and a FAKEMATCH history finding.

@@ -1879,7 +1879,7 @@ void Chase_init(u8 *, u8, u32);
 void Stg_update_multi_part_actor(StgRec *);
 extern u32 D_8009884C;
 u8 *Pool_take_class20_actor(void);
-extern u8 St0b_lake_multipart_sub_fE0_table[];
+extern u8 D_8011AAF0[];
 extern u8 St0b_lake_multipart_actor_collision_bounds[];
 
 /* The spawn sequence at +0xBC of the sub-record (record +0x43C), run by Stg_step_lake_child_spawn: the state byte, a byte its first state clears and the
@@ -2000,7 +2000,7 @@ void Stg_init_lake_multipart_actor(StgRec *actor) {
     sub->f9C = 0;
     old_b0 = actor->fB0;
     sub->fx_timer = 0;
-    sub->fE0 = PS1_A(St0b_lake_multipart_sub_fE0_table);
+    sub->fE0 = PS1_A(D_8011AAF0);
     sub->fA2 = old_b0;
     sub->fA0 = old_b0;
     i = 0;
@@ -2509,7 +2509,7 @@ void St0b_step_timed_player_chase(StgRec *rec) {
  * waypoints, adjusts its speed near the player, and retires component groups.
  * Reads the waypoint/count tables, updates the actor and calls turn/move/effect
  * helpers. The caller and the component identities are not yet established. */
-extern StgPos St0b_entry_waypoints[];
+extern StgPos D_8011AB24[];
 extern s16 St0b_waypoint_component_start_pose[];
 typedef struct {
     u16 count;
@@ -2603,7 +2603,7 @@ void Stg_waypoint_component_step(StgRec *obj) {
         actor->parts[8].status = -1; /* PS1-layout: component status byte */
         /* fall through */
     case 1:
-        target = &St0b_entry_waypoints[D_800C1B61[0] * 4] + (s16)tail->f384;
+        target = &D_8011AB24[D_800C1B61[0] * 4] + (s16)tail->f384;
         tail->end.waypoint = PS1_A(target);
         turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)target, actor->rot.y, 0x40);
         actor->rot.y = (actor->rot.y + turn) & 0xFFF;

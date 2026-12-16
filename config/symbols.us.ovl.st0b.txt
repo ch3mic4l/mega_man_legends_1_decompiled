@@ -665,7 +665,5 @@ St0b_variant3_f24_by_f0C = 0x801002AC;
 St0b_variant3_next_f0C = 0x801002B0;
 St0b_hover_bob_f10_data = 0x8011BBC0;
 St0b_aim_second_path_initial_f04 = 0x8011BB50;
-St0b_entry_waypoints = 0x8011AB24;
 St0b_actor_mode3_rowtab_data = 0x8011ABFC;
-St0b_lake_multipart_sub_fE0_table = 0x8011AAF0;
 St0b_near_actor_f10_data = 0x8011B164;
