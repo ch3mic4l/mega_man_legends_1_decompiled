@@ -5,5 +5,7 @@ python3 "$(git rev-parse --show-toplevel)/tools/claimslint.py" --staged || exit 
 python3 "$(git rev-parse --show-toplevel)/tools/claimslint.py" --staged-coverage || exit 1
 # On a lane branch, refuse a code commit while the previous code commit has no MJS make check submitted ([C1]; retro 2026-12-07 #2).
 python3 "$(git rev-parse --show-toplevel)/tools/commitorder.py" --staged || exit 1
+# Static call-site contract lint for tools/*.py calls in Makefile, .githooks/* and tools/**/*.sh (m7-retrotool31; retro 2026-12-15 #2).
+python3 "$(git rev-parse --show-toplevel)/tools/callsitelint.py" --staged || exit 1
 # Refuse to commit anything that looks like game data (see docs/legal.md).
 exec python3 "$(git rev-parse --show-toplevel)/tools/check_hygiene.py" --staged
