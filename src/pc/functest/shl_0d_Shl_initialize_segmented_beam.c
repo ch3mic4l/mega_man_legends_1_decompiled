@@ -13,7 +13,7 @@
 void shl_0d__Shl_initialize_segmented_beam(StgRec *rec);
 #define REC 0x140000u
 #define SIZE 0x400u
-#define ENTRY 0x141000u      /* the slot-0xD entry table Weapon_get_slot_hit_value reads (D_80089EAC[0xD] points here) */
+#define ENTRY 0x141000u      /* the slot-0xD entry table Weapon_get_slot_hit_value reads (Weapon_slot_stat_tables[0xD] points here) */
 #define PL 0xB51B0u          /* Player_work */
 #define ROW (PL + 0x550u)    /* the player's bytes around slot row 0xD (+0x55C..+0x563) */
 #define ROWSIZE 0x20u

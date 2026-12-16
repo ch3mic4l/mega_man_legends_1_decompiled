@@ -35,7 +35,7 @@ extern s32 Frame_skip_scene_draw[];
 
 extern u32 D_80098934[];
 extern s32 D_80098A58[];
-extern s8 D_800987DC;
+extern s8 Debug_text_page_shown;
 extern u32 Debug_text_queue_end;
 extern s8 Debug_text_queue[]; /* debug text buffer, outside the gp window */
 extern u16 D_800C0D8E[], D_800C0D92[]; /* pad state inside Game_work, outside the gp window */
@@ -70,28 +70,28 @@ void Debug_draw_text(void) {
         press = D_800C0D92[0];
         if (press & 0x10) {
             Debug_text_repeat_delay = 0;
-            D_800987DC++;
+            Debug_text_page_shown++;
         } else if (held & 0x10) {
             if (Debug_text_repeat_delay >= 0x10) {
-                D_800987DC++;
+                Debug_text_page_shown++;
             } else {
                 Debug_text_repeat_delay++;
             }
         } else if (press & 0x40) {
             Debug_text_repeat_delay = 0;
-            D_800987DC--;
+            Debug_text_page_shown--;
         } else if (held & 0x40) {
             if (Debug_text_repeat_delay >= 0x10) {
-                D_800987DC--;
+                Debug_text_page_shown--;
             } else {
                 Debug_text_repeat_delay++;
             }
         }
-        if (D_800987DC >= 0x1F) {
-            D_800987DC = 0;
+        if (Debug_text_page_shown >= 0x1F) {
+            Debug_text_page_shown = 0;
         }
-        if (D_800987DC < 0) {
-            D_800987DC = 0x1E;
+        if (Debug_text_page_shown < 0) {
+            Debug_text_page_shown = 0x1E;
         }
     }
     if (Debug_text_queue_end == PS1_A(Debug_text_queue)) {
@@ -313,15 +313,15 @@ void Map_window_draw(void) {
 
 /* Byte-identical since m7-fablepass7 (118 differing lines before, docs/hard/hard-m7-mainbig5.md): the sine and cosine variables reused for
  * the window centre and the skip half-width, the term variable for the tile, a table-word store in each branch, and the second yaw read as
- * D_800A3A10[1]. That last read is the symbol-view device (one halfword through two extern declarations, chosen for the code it gives),
+ * Camera_view_angles[1]. That last read is the symbol-view device (one halfword through two extern declarations, chosen for the code it gives),
  * promoted by m7-fp7symview1 on the user's ruling FP7-Q1 (b), docs/hard/hard-m7-fablepass7.md. Functest src/pc/functest/Map_draw_tiles.c.
  * The original leaves the stack vector's vy unset. Map_cell_cull writes it on both tile-sign paths before either lwc2 reads the vector. */
 extern u32 Map_tile_queue_count; /* the point count Map_draw_queued_tiles drains; a scalar addressed by lui in every function of the unit (absolute_externs) */
 extern s32 D_800A39A0[], D_800A39A8[];
 extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the second starts three entries in) */
-/* The camera angles: D_800A3A10 is the SVECTOR that game_80037534.c's Camera_build_orbit_matrix and Camera_build_eye_matrix fill (vx, vy,
- * vz) and pass to RotMatrixYXZ, here as its halfwords: [0] the pitch, [1] the yaw, the halfword that has its own symbol D_800A3A12. */
-extern s16 D_800A3A10[], D_800A3A12[];
+/* The camera angles: Camera_view_angles is the SVECTOR that game_80037534.c's Camera_build_orbit_matrix and Camera_build_eye_matrix fill (vx, vy,
+ * vz) and pass to RotMatrixYXZ, here as its halfwords: [0] the pitch, [1] the yaw, the halfword that has its own symbol Camera_view_yaw. */
+extern s16 Camera_view_angles[], Camera_view_yaw[];
 void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1);
 void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
 
@@ -333,14 +333,14 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
 
 /* The tile map's draw step, the sibling of Map_scan_rows (a handwritten function in the original): clears Map_tile_queue_count, loads the GTE
  * translation from the scratchpad words 0x30..0x38, copies the mode-table word for the scratchpad byte 0x74 (the second table while its flag
- * 0x78 bit 2 is set and the byte is below 3) to the halfword 0x76, and from the camera angles D_800A3A12 (yaw) and D_800A3A10 (pitch) works
+ * 0x78 bit 2 is set and the byte is below 3) to the halfword 0x76, and from the camera angles Camera_view_yaw (yaw) and Camera_view_angles (pitch) works
  * out the visible window of the map: the centre from the view (+0x28, +0x2C) shifted by the yaw's sine and cosine scaled by the pitch's cosine,
  * a half-width from the same cosine, both clamped to the map's origin and extent bytes +0x40..+0x43 (scratchpad 0x100..0x106 get the skip window
  * from D_800A39A0 / D_800A39A8 and the pitch's sine over 352). The per-row steps (0x108, 0x10A) are the ratios of the yaw -/+ 0x100 sines
- * and cosines, and Map_scan_columns (yaw bit 10 of D_800A3A12 - 0x200 clear) or Map_scan_rows draws the map with them. Then every nonzero tile of
+ * and cosines, and Map_scan_columns (yaw bit 10 of Camera_view_yaw - 0x200 clear) or Map_scan_rows draws the map with them. Then every nonzero tile of
  * the skip window's rows and columns goes to Map_cell_cull with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
  * cleared (Memory_clear_mask_bits) and Map_draw_queued_tiles runs. */
-/* FAKEMATCH(symbol-view): D_800A3A12 read as D_800A3A10[1] beside its own symbol (ruling FP7-Q1 2026-12-02) */
+/* FAKEMATCH(symbol-view): Camera_view_yaw read as Camera_view_angles[1] beside its own symbol (ruling FP7-Q1 2026-12-02) */
 void Map_draw_tiles(void) {
     /* NEEDED (the asm keeps each in one register): col is the yaw's sine, then the window centre's column, then the skip window's half-width;
      * row is the yaw's cosine, then the centre's row; term is the pitch scale, the half-width, a skip window base, then the tile. */
@@ -355,8 +355,8 @@ void Map_draw_tiles(void) {
     } else {
         SP_S16(0x76) = D_80097C78[SP_U8(0x74)];
     }
-    col = rsin(D_800A3A12[0]);
-    row = rcos(D_800A3A12[0]);
+    col = rsin(Camera_view_yaw[0]);
+    row = rcos(Camera_view_yaw[0]);
     if (col == 0x1000) {
         col = 0xFFF;
     } else if (col == -0x1000) {
@@ -367,10 +367,10 @@ void Map_draw_tiles(void) {
     } else if (row == -0x1000) {
         row = -0xFFF;
     }
-    term = ABS(rcos(D_800A3A10[0])) * 2;
+    term = ABS(rcos(Camera_view_angles[0])) * 2;
     col = (SP_S16(0x28) + (col * term) / 4096) / 512 + 0x40;
     row = (SP_S16(0x2C) + (row * term) / 4096) / 512 + 0x40;
-    term = ABS(rcos(D_800A3A10[0])) / 256;
+    term = ABS(rcos(Camera_view_angles[0])) / 256;
     x_lo = col - term;
     if (x_lo < SP_U8(0x40)) {
         x_lo = SP_U8(0x40);
@@ -387,7 +387,7 @@ void Map_draw_tiles(void) {
     if (SP_U8(0x43) < z_hi) {
         z_hi = SP_U8(0x43);
     }
-    col = ABS(rsin(D_800A3A10[0]) / 352);
+    col = ABS(rsin(Camera_view_angles[0]) / 352);
     term = (D_800A39A0[0] + 0x100) / 512;
     SP_S16(0x100) = term - col + 0x3D;
     if (SP_S16(0x100) < SP_U8(0x40)) {
@@ -406,13 +406,13 @@ void Map_draw_tiles(void) {
     if (SP_U8(0x43) < SP_S16(0x106)) {
         SP_S16(0x106) = SP_U8(0x43);
     }
-    yaw = D_800A3A12[0];
+    yaw = Camera_view_yaw[0];
     yaw_minus = (yaw - 0x100) & 0xFFF;
     yaw_plus = (yaw + 0x100) & 0xFFF;
     {
         s32 sin_minus = rsin(yaw_minus) + 1, sin_plus = rsin(yaw_plus) + 1, cos_minus = rcos(yaw_minus) + 1, cos_plus = rcos(yaw_plus) + 1;
 
-        if (!((D_800A3A10[1] - 0x200) & 0x400)) { /* the yaw again, as the angle record's second halfword: the asm takes this address apart from the one above */
+        if (!((Camera_view_angles[1] - 0x200) & 0x400)) { /* the yaw again, as the angle record's second halfword: the asm takes this address apart from the one above */
             SP_S16(0x108) = (cos_minus * 0x1000) / -sin_minus;
             SP_S16(0x10A) = (cos_plus * 0x1000) / -sin_plus;
             Map_scan_columns(x_lo, x_hi, z_lo, z_hi);
@@ -447,7 +447,7 @@ void Map_draw_tiles(void) {
 #undef SP_U32
 #undef ABS
 
-extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
+extern s16 Camera_view_yaw[]; /* one halfword (outside the gp window) */
 
 #define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -462,7 +462,7 @@ void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1) {
     s32 step_hi, step_lo, dx, view_row, x, y, acc_lo, acc_hi, lo, hi, column_in_skip_window, cell, row;
     SVECTOR world_pos;
 
-    if ((D_800A3A12[0] - 0x200) & 0x800) {
+    if ((Camera_view_yaw[0] - 0x200) & 0x800) {
         step_lo = SP_S16(0x108);
         step_hi = SP_S16(0x10A);
         dx = (SP_S16(0x28) + 0x100) / 512 - x0 + 0x41;
@@ -525,7 +525,7 @@ void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1) {
 #undef SP_U8
 #undef SP_U32
 
-extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
+extern s16 Camera_view_yaw[]; /* one halfword (outside the gp window) */
 
 #define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -542,7 +542,7 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1) {
     s32 row, tile;
     SVECTOR world_pos;
 
-    if ((((s32)D_800A3A12[0] - 0x200) & 0x800) != 0) {
+    if ((((s32)Camera_view_yaw[0] - 0x200) & 0x800) != 0) {
         step_lo = SP_S16(0x108);
         step_hi = SP_S16(0x10A);
         row_distance = (SP_S16(0x2C) + 0x100) / 512 - y0 + 0x3E;
@@ -1443,7 +1443,7 @@ void Title_wrap_background_scroll(u8 *bg);
  * with Title_wrap_background_scroll; with bit 1 set it draws the 32x32 tiles covering the 320x240 screen (a DR_MODE and one SPRT per tile, 0x14 bytes each, the tile
  * index from the table at +0x34, rows of h24 columns, the first column and row from the scroll halfwords at +0xC/+0xE) and links the chain into
  * the display buffer's ordering-table slot given by the byte at +0x2F. */
-/* the camera block's fields, all reached from D_800A39F0 as the asm does (PS1-layout: +0x22 is D_800A3A12, +0x20 the halfword before it,
+/* the camera block's fields, all reached from D_800A39F0 as the asm does (PS1-layout: +0x22 is Camera_view_yaw, +0x20 the halfword before it,
  * -0x4C the word 0x800A39A4) */
 #define CAM_S16(o) (*(s16 *)((u8 *)&PS1_RAM_REF(s32, D_800A39F0[0]) + (o))) /* PS1-layout: a halfword of the camera block, -0x4C .. +0x22 */
 #define CAM_S32(o) (*(s32 *)((u8 *)&PS1_RAM_REF(s32, D_800A39F0[0]) + (o))) /* PS1-layout: a word of the camera block */

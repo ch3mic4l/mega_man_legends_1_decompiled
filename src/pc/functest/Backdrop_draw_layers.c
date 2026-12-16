@@ -4,11 +4,11 @@
  *
  *   - with the word Frame_skip_scene_draw non-zero it returns at once: nothing is touched, not even the scratchpad word at 0x70 (the buffer cursor);
  *   - otherwise D_800D9BD8 = VSync(1); dx and dz are the differences of the words 0 and 2 of D_800A39F0 and D_800A3A00; dist = SquareRoot0(dx*dx + dz*dz),
- *     then (sq / dist + dist) >> 1 when it is not 0; D_80098970 += 1; D_80098A78 -= dist * rsin(D_800A3A12 - ratan2(dx, dz)) / 24 (the product
+ *     then (sq / dist + dist) >> 1 when it is not 0; D_80098970 += 1; D_80098A78 -= dist * rsin(Camera_view_yaw - ratan2(dx, dz)) / 24 (the product
  *     kept to 32 bits, the division truncating: the asm's multiply by 0x2AAAAAAB);
  *   - per record (pointer walk, eleven of them), bit 0 of the byte at +0: the words +4/+8 copied to +0x10/+0x14 and the word +0xC to +0x18 (an
  *     unaligned copy, lwl/lwr); the byte at +1 set: +4 += h20 << 8, +8 += h22 << 8; clear: +4 from the scroll formula (the halfwords +0x1C,
- *     +0x20, +0x24, D_800A3A12, D_80098970, D_80098A78) and +8 = (h1E << 16) - ((D_800A3A10 * 0xF0 / 13 - D_800A39A4) << 11), D_800A3A10 taken
+ *     +0x20, +0x24, Camera_view_yaw, D_80098970, D_80098A78) and +8 = (h1E << 16) - ((Camera_view_angles * 0xF0 / 13 - D_800A39A4) << 11), Camera_view_angles taken
  *     as a signed angle below 0x800 and minus 0x1000 from there; then Title_wrap_background_scroll wraps them (into [0, h24 << 21) when the byte at +1 is set,
  *     into [0, h26 << 21) always) and copies their high halves to +0xC/+0xE;
  *   - bit 1 of the byte at +0 (read again): at the cursor a DR_MODE (tag len 2, the word h2A | byte +0x31 << 5 | 0xE1000000, a zero word; 0x14 bytes
@@ -51,8 +51,8 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin reads it, and 
 #define OFF_39A4 0x000A39A4u /* D_800A39A4 */
 #define OFF_39F0 0x000A39F0u /* D_800A39F0: words 0 and 2 */
 #define OFF_3A00 0x000A3A00u /* D_800A3A00: words 0 and 2 */
-#define OFF_3A10 0x000A3A10u /* the halfword before D_800A3A12 */
-#define OFF_3A12 0x000A3A12u /* D_800A3A12 */
+#define OFF_3A10 0x000A3A10u /* the halfword before Camera_view_yaw */
+#define OFF_3A12 0x000A3A12u /* Camera_view_yaw */
 #define OFF_9BD8 0x000D9BD8u /* D_800D9BD8: the VSync(1) value */
 #define OFF_RECS 0x000BBA90u /* D_800BBA90: 11 records of 0x38 bytes */
 #define REC_SIZE 0x38u
@@ -498,7 +498,7 @@ void functest_Backdrop_draw_layers(void) {
         c.bz = c.az + (i == 2 ? -77 : 0);
         run_case(&c, tag++);
     }
-    /* D_800A3A10 at the 0x800 edge, both sides, and negative */
+    /* Camera_view_angles at the 0x800 edge, both sides, and negative */
     {
         static const s16 E[] = {0x7FF, 0x800, 0x801, -1, -0x800, 0x1FFF, -0x2000, 0};
         for (i = 0; i < sizeof(E) / sizeof(E[0]); i++) {

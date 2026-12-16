@@ -197,7 +197,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 import test_redux_frame_probe as tp  # noqa: E402
 
 pytestmark_lua = pytest.mark.skipif(not tp.lua_available(), reason="libluajit-5.1 is not installed")
-TRACE_SYMS = tp.SYMS.replace("Frame_buf = 0x80098934 }", """Frame_buf = 0x80098934, Cd_state = 0x80098800, D_80098828 = 0x80098828,
+TRACE_SYMS = tp.SYMS.replace("Frame_buf = 0x80098934 }", """Frame_buf = 0x80098934, Cd_state = 0x80098800, Cd_state_ticks = 0x80098828,
     Cd_result = 0x80098A98, D_80098AB8 = 0x80098AB8, VSync = 0x80012400, DrawSync = 0x80012410, PutDispEnv = 0x80012420, DrawOTag = 0x80012430,
     CdControl = 0x80012440, CdControlB = 0x80012450, Cd_ready_cb_ring = 0x80012460, Cd_ready_cb_buffer = 0x80012470, Cd_sync_cb = 0x80012480,
     Cd_state_read_chunks = 0x80012490 }""")

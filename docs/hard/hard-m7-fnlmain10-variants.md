@@ -4691,7 +4691,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +        Cd_control_b_retry(0xD, args.filter, Cd_result);
 +        Cd_control_b_retry(2, args.pos, Cd_result);
          Cd_control_b_retry(0x1B, NULL, Cd_result);
-         D_80098828 = 0;
+         Cd_state_ticks = 0;
 ```
 
 ### mask-both-offsets
@@ -4759,15 +4759,15 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      Cd_state += 1;
 -c2:
 +    case 2:
-     if (D_80098828 != 0) {
-         D_80098828 -= 1;
+     if (Cd_state_ticks != 0) {
+         Cd_state_ticks -= 1;
 @@ -2511,5 +2500,5 @@
      }
      Cd_state += 1;
 -c3:
 +    case 3:
      if (!(D_80098AB8[0] & 0x20)) {
-         D_80098828 += 1;
+         Cd_state_ticks += 1;
 @@ -2525,4 +2514,5 @@
      D_800AD142[0] &= 0x7FFF;
      Cd_request_finish();
@@ -6420,7 +6420,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      D_800C0C48[0].draw.clip.y = 0;
 @@ -434,5 +436,5 @@
          Debug_draw_text();
-         D_800987D4[0] = 0;
+         Debug_text_page[0] = 0;
 -        Debug_text_append(CRASH_POS(header_rows[0]), PS1_P(u8, header_rows[0].str), (s32)names[code]);
 +        Debug_text_append(CRASH_POS(header_rows[0]), PS1_P(u8, header_rows[0].str), (s32)snap.names[code]);
          pad = D_800C0D92[0];

@@ -1796,7 +1796,7 @@ inputs; the crystal and the X Buster are late.)
 
 Census of everything that adds damage before the Main Gate boss (st1a arena, area 15; life 16,384), and a bench of each on decomp's
 phase-2 best leg (`rh3/s5win23_w35_m2_m3_w6`, the `seg_ch9_chained_phase1` preamble from decomp's stage-8 card). Levels are
-(attack, energy, range, rapid). Damage per shot is the slot table's column 0 at the attack level (`D_80089EAC`, read by
+(attack, energy, range, rapid). Damage per shot is the slot table's column 0 at the attack level (`Weapon_slot_stat_tables`, read by
 `Weapon_get_slot_hit_value` .. `func_80037664` in `src/main/game_80037534.c`); the fire cycle is `Weapon_attack_start_frames` (12-byte rows, byte +1 plus the
 rapid value the repeat threshold, byte +3 auto-repeat; `game_800426F8.c` case 2). Passes per shot are measured in Main Gate area 9
 (1,200 passes of fire, `B53_WEN` scratch logger of the armed slot's energy; not committed). A pass is about 1/29 s (a PC run of

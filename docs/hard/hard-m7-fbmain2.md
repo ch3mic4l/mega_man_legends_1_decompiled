@@ -106,7 +106,7 @@ Base B0 = frameslot1's 43-line form (`(s16)x` at every call but the last, no `x2
 What the forms show:
 - B0u matches everything but the lookup block: the target loads the table address into `$a2` and 0x7FFF into `$a3` right after the
   first call, before `lb $a0,0x170($s0)`, and indexes the table with `addu $v1,$v1,$a2`; every form here folds the address into
-  `%lo(D_80089EAC)($at)` and loads 0x7FFF at the compare.
+  `%lo(Weapon_slot_stat_tables)($at)` and loads 0x7FFF at the compare.
 - L1: a real loop around the table read hoists `li 0x7FFF` to exactly the target's place (L1c: `li a2,0x7fff` then `lb a0,0x170`),
   but also moves the slot and table loads out of the loop with it, and never puts the table address in a register. The target's
   slot read stays after the constants, which fits a loop whose body also holds a call (memory loads cannot move past it) better
@@ -125,7 +125,7 @@ Landed (`332f563db7`): FUNCTIONAL B0u, 41 lines, score 905, 516 B in its batch (
 
 From the landed bodies at `f4b59413dd`, `tools/permute.sh FUNC --unit main/game_800485E4 --time 30m --cores 8` (MJS, portable search):
 - F094: preparation 261208-061645-a98035, search 261208-063326-f6376b; permuter base 782, best 387 with `extern volatile` on
-  `D_80089EAC` plus a one-use local `u32 *new_var = D_80089EAC` set before the `rec[0xD]` test (refused: `volatile` for the scheduler
+  `Weapon_slot_stat_tables` plus a one-use local `u32 *new_var = Weapon_slot_stat_tables` set before the `rec[0xD]` test (refused: `volatile` for the scheduler
   and an address held across a call, [P13]); 713 with the same local alone (refused, the same reason; frameslot1's function-top
   `tbls` form). The other hits (717-757) rewrite the lookup in ways no better. Nothing committable.
 - F091: preparation 261208-061648-26bc88, search 261208-063335-3f6cef; permuter base 386, no output better than the start.

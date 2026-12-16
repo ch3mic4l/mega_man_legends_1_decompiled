@@ -508,7 +508,7 @@ m7-promo4 r1's 61 `branch-changed` rows re-tested per file).
 | `shl_09:Shl09_update_attachment_matrix` | 732 | FUNCTIONAL | linked MATCH with the Shl09MatrixRec kind type (overlap gone); held: the +0x53C table index range (question) |
 | `main:Tile_draw_by_depth` | 424 | FUNCTIONAL | PS1_RESIDUE(v.pad) 19 lines (was 18); register choices |
 | `main:Stage_idx_break_cell_step` | 648 | FUNCTIONAL | not edited: hand casts over the IDX records and the scratchpad window |
-| `main:Player_step_request` | 704 | FUNCTIONAL | not edited: unbounded u8 index into D_8008DD54 (R3) |
+| `main:Player_step_request` | 704 | FUNCTIONAL | not edited: unbounded u8 index into Player_request_hold_bits (R3) |
 | `st0e:Stg_init_entry_object` | 1084 | FUNCTIONAL | not edited: narrow copy w2, D7 raw pointer (as st14) |
 | `st14:Stg_init_entry_object` | 1084 | FUNCTIONAL | not edited: as st0e |
 | `st0e:Stg_row_spawn_walk` | 700 | FUNCTIONAL | not edited: the s8 latch without width evidence |

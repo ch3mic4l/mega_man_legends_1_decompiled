@@ -457,13 +457,13 @@ void Player_place_at_spawn(PL_WORK *player, Stg_req *spawn, s32 clear_flags) {
 void Game_request_flutter_takeoff(s32 support_result);
 extern u16 Game_stage;
 extern s32 Frame_skip_draw_otag;
-extern s32 D_80098864; /* the scene number (game.c); a scalar in this -G0 file */
+extern s32 Frame_prim_bank; /* the primitive-area row (game.c); a scalar in this -G0 file */
 
 /* Runs the START menu (main state 4, Game_main_state_handlers[4]). Opens the menu, delegates each frame to Start_step_menu_screen, then returns to play.
  * A five-step handler on the state record, step in the signed byte +1. 0 waits for the
- * scratchpad byte 0 (the display buffer in use) to be non-zero, sets Frame_skip_draw_otag and the scene word D_80098864 to 1, runs Moji_work_stop_all and Screen_fx_clear_slots, keys off the voices 0x10, 0x16 and 0x17 (Sound_key_off_voice),
+ * scratchpad byte 0 (the display buffer in use) to be non-zero, sets Frame_skip_draw_otag and the primitive-area row Frame_prim_bank to 1, runs Moji_work_stop_all and Screen_fx_clear_slots, keys off the voices 0x10, 0x16 and 0x17 (Sound_key_off_voice),
  * starts the fade 0 and steps on; 1 clears Frame_skip_draw_otag, runs Start_init_menu_state, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds Start_step_menu_screen's answer to the step; 3 sets Frame_skip_draw_otag to 1,
- * clears D_80098864, runs Stage_sync_player_sounds and steps on; 4 waits for the CD, clears Frame_skip_draw_otag, runs Player_resume_sounds on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
+ * clears Frame_prim_bank, runs Stage_sync_player_sounds and steps on; 4 waits for the CD, clears Frame_skip_draw_otag, runs Player_resume_sounds on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
  * fade (Moji_work_stop_all, Screen_fx_stop(-1)) and returns to state 3, step 1. MATCHING at -G0 (the globals are reached by lui/sw). */
 void Start_menu_state(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -472,7 +472,7 @@ void Start_menu_state(GameRec *rec) {
     case 0:
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) != 0) {
             Frame_skip_draw_otag = 1;
-            D_80098864 = 1;
+            Frame_prim_bank = 1;
             Moji_work_stop_all();
             Screen_fx_clear_slots();
             Sound_key_off_voice(0x10);
@@ -493,7 +493,7 @@ void Start_menu_state(GameRec *rec) {
         break;
     case 3:
         Frame_skip_draw_otag = 1;
-        D_80098864 = 0;
+        Frame_prim_bank = 0;
         Stage_sync_player_sounds();
         rec->sub = rec->sub + 1;
         break;

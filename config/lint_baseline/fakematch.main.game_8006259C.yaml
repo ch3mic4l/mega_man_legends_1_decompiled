@@ -10,7 +10,7 @@
   rule: "fakematch history"
   file: "src/main/game_8006259C.c"
   function: "Dbg_menu_step_special_weapon"
-  text: "Dbg_menu_step_special_weapon: FAKEMATCH body differs from the FUNCTIONAL body it replaced (src/main/game_8006259C.c at 1bb1a4744b37^, then named func_80062CF0; promoted in 1bb1a4744b37): `++ ) { D_800987D4 [ 0 ]` -> `++ ) { u32 flags = D_8008DBF4`; only the wrapper, the marker and comments may change"
+  text: "Dbg_menu_step_special_weapon: FAKEMATCH body differs from the FUNCTIONAL body it replaced (src/main/game_8006259C.c at 1bb1a4744b37^, then named func_80062CF0; promoted in 1bb1a4744b37): `++ ) { Debug_text_page [ 0 ]` -> `++ ) { u32 flags = D_8008DBF4`; only the wrapper, the marker and comments may change"
   body_sha256: "8b116f6cd7aea90dce93f430106a2632414ad4f4ab69ec09cace623ed547e16e"
   base: "ab4aa9f2a61752c5413df670814e6172367d6a20"
   ruling: "user 2026-11-26 Baseline them"

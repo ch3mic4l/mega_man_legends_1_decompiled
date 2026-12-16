@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic file entries, destinations, positions and result bytes.
  * Model: main/game_80017618/Cd_read_buffer_start.s (228 bytes, no branch). With e = Cd_file_table[file]: Cd_callback_status = 1, D_80098B42 = 7, Cd_error_flags = 0,
- * D_80098828 = 0 (word), Cd_drive_paused = 0, Cd_read_next_lba = e.lba; CdIntToPos(e.lba, Cd_read_loc); Cd_read_dest = the PS1 address of dest, Cd_read_bytes_left = e.size
+ * Cd_state_ticks = 0 (word), Cd_drive_paused = 0, Cd_read_next_lba = e.lba; CdIntToPos(e.lba, Cd_read_loc); Cd_read_dest = the PS1 address of dest, Cd_read_bytes_left = e.size
  * (read after that call); CdReadyCallback(Cd_ready_cb_buffer); Cd_control_b_retry(2, Cd_read_loc, Cd_result); Cd_control_b_retry(6, NULL, Cd_result).
  * Each call's kind and arguments are checked in order, with the whole RAM at that moment; the callees' writes (the position, the result bytes) are
  * simulated in both images, and the whole RAM must equal the model's after the return. Model-only controls (each must differ from the asm model on at

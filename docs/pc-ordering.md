@@ -123,7 +123,7 @@ slots 5 to 7 -> small OT. Which subsystem owns which slot is open; the reverse O
 
 ### Primitive buffers
 
-Frame buffers (bump allocator). **Bases** come from `Buf_table` (`D_800806EC`, 3 rows x 2 words, `Buf_mode` = `D_80098864` picks the
+Frame buffers (bump allocator). **Bases** come from `Buf_table` (`Frame_prim_starts`, 3 rows x 2 words, `Buf_mode` = `Frame_prim_bank` picks the
 row, the scratch byte `0x1F800000` the column) and are [M] data. A **capacity** is an **[A]** unless said otherwise: the table holds
 only bases, and no bounds check was found [S] (no comparison against any `0x801Cxxxx`..`0x801Fxxxx` limit in main). The endpoints
 below are the next base in the same row, or base + `0x20000` for the last column (the assumption: the table's spans are the

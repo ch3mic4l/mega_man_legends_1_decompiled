@@ -9124,8 +9124,8 @@ Individual link 26 / 838 / 516 of 520 B.
 @@ -9133,12 +9134,12 @@
      i = pl->f170;
      p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
--    v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
-+    v = PS1_P(s16, *PS1_P(u32, PS1_A(D_80089EAC) + (u32)i * 4))[(s8)p[0x4F5] * 4 + 1];
+-    v = PS1_P(s16, Weapon_slot_stat_tables[i])[(s8)p[0x4F5] * 4 + 1];
++    v = PS1_P(s16, *PS1_P(u32, PS1_A(Weapon_slot_stat_tables) + (u32)i * 4))[(s8)p[0x4F5] * 4 + 1];
      sh = D_80089A8C[i * 12];
      t = *(s16 *)(p + 0x4FA) - 1;
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
@@ -9152,8 +9152,8 @@ Individual link 48 / 1268 / 504 of 520 B.
 @@ -9133,12 +9133,12 @@
      i = pl->f170;
      p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
--    v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
-+    v = PS1_P(s16, *PS1_P(u32, PS1_A(D_80089EAC) + (u32)i * 4))[(s8)p[0x4F5] * 4 + 1];
+-    v = PS1_P(s16, Weapon_slot_stat_tables[i])[(s8)p[0x4F5] * 4 + 1];
++    v = PS1_P(s16, *PS1_P(u32, PS1_A(Weapon_slot_stat_tables) + (u32)i * 4))[(s8)p[0x4F5] * 4 + 1];
      sh = D_80089A8C[i * 12];
      t = *(s16 *)(p + 0x4FA) - 1;
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
@@ -10387,7 +10387,7 @@ Individual link 127 / 3442 / 1688 of 1700 B.
 -    }
 +    k = ((SP_U8(0x78) & 4) && SP_U8(0x74) < 3 ? D_80097C84 : D_80097C78)[SP_U8(0x74)];
      SP_S16(0x76) = k;
-     yaw_sin = rsin(D_800A3A12[0]);
+     yaw_sin = rsin(Camera_view_yaw[0]);
 ```
 
 ## Player_draw_prepare

@@ -738,7 +738,7 @@ Linked comparison: 50/2333, 768/704. Normal ELF: 60/192 words, 768/704 B, differ
              Moji_work_stop_all();
          }
 -        if ((D_80098A58[0] & REQ_HOLD_BITS(req->arg_a)) != 0) {
-+        memcpy(&hold, PS1_P(u8, PS1_A(D_8008DD54) + (u32)req->arg_a * 4), sizeof(hold));
++        memcpy(&hold, PS1_P(u8, PS1_A(Player_request_hold_bits) + (u32)req->arg_a * 4), sizeof(hold));
 +        if ((D_80098A58[0] & hold) != 0) {
              break;
          }
@@ -746,7 +746,7 @@ Linked comparison: 50/2333, 768/704. Normal ELF: 60/192 words, 768/704 B, differ
              Moji_work_stop_all();
          }
 -        if ((D_80098A58[0] & REQ_HOLD_BITS(req->arg_a)) != 0) {
-+        memcpy(&hold, PS1_P(u8, PS1_A(D_8008DD54) + (u32)req->arg_a * 4), sizeof(hold));
++        memcpy(&hold, PS1_P(u8, PS1_A(Player_request_hold_bits) + (u32)req->arg_a * 4), sizeof(hold));
 +        if ((D_80098A58[0] & hold) != 0) {
              break;
          }
@@ -772,9 +772,9 @@ Linked comparison: 70/3673, 824/704. Normal ELF: 56/206 words, 824/704 B, differ
          }
 -        if ((D_80098A58[0] & REQ_HOLD_BITS(req->arg_a)) != 0) {
 +        if (req->arg_a < 4) {
-+            hold = D_8008DD54[req->arg_a];
++            hold = Player_request_hold_bits[req->arg_a];
 +        } else {
-+            memcpy(&hold, PS1_P(u8, PS1_A(D_8008DD54) + (u32)req->arg_a * 4), sizeof(hold));
++            memcpy(&hold, PS1_P(u8, PS1_A(Player_request_hold_bits) + (u32)req->arg_a * 4), sizeof(hold));
 +        }
 +        if ((D_80098A58[0] & hold) != 0) {
              break;
@@ -784,9 +784,9 @@ Linked comparison: 70/3673, 824/704. Normal ELF: 56/206 words, 824/704 B, differ
          }
 -        if ((D_80098A58[0] & REQ_HOLD_BITS(req->arg_a)) != 0) {
 +        if (req->arg_a < 4) {
-+            hold = D_8008DD54[req->arg_a];
++            hold = Player_request_hold_bits[req->arg_a];
 +        } else {
-+            memcpy(&hold, PS1_P(u8, PS1_A(D_8008DD54) + (u32)req->arg_a * 4), sizeof(hold));
++            memcpy(&hold, PS1_P(u8, PS1_A(Player_request_hold_bits) + (u32)req->arg_a * 4), sizeof(hold));
 +        }
 +        if ((D_80098A58[0] & hold) != 0) {
              break;
@@ -806,14 +806,14 @@ Linked comparison: 12/80, 704/704. Normal ELF: 164/176 words, 704/704 B, differs
              Moji_work_stop_all();
          }
 -        if ((D_80098A58[0] & REQ_HOLD_BITS(req->arg_a)) != 0) {
-+        if ((D_80098A58[0] & (req->arg_a < 4 ? D_8008DD54[req->arg_a] : REQ_HOLD_BITS(req->arg_a))) != 0) {
++        if ((D_80098A58[0] & (req->arg_a < 4 ? Player_request_hold_bits[req->arg_a] : REQ_HOLD_BITS(req->arg_a))) != 0) {
              break;
          }
 @@ -56,5 +56,5 @@
              Moji_work_stop_all();
          }
 -        if ((D_80098A58[0] & REQ_HOLD_BITS(req->arg_a)) != 0) {
-+        if ((D_80098A58[0] & (req->arg_a < 4 ? D_8008DD54[req->arg_a] : REQ_HOLD_BITS(req->arg_a))) != 0) {
++        if ((D_80098A58[0] & (req->arg_a < 4 ? Player_request_hold_bits[req->arg_a] : REQ_HOLD_BITS(req->arg_a))) != 0) {
              break;
          }
 ```
@@ -5937,7 +5937,7 @@ Linked comparison: 40/1050, 880/880. Normal ELF: 169/220 words, 880/880 B, diffe
 
 -    *(VECTOR *)D_80098678 = *(VECTOR *)vec;
 +    memcpy(D_80098678, vec, 16);
-     D_800A3A10[0].vx = (0u - (u32)pitch) & 0xFFF;
+     Camera_view_angles[0].vx = (0u - (u32)pitch) & 0xFFF;
      D_80098688 = cam_dist;
 @@ -25,5 +25,5 @@
      p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
@@ -5962,7 +5962,7 @@ Linked comparison: 74/2523, 892/880. Normal ELF: 96/223 words, 892/880 B, differ
 
 -    *(VECTOR *)D_80098678 = *(VECTOR *)vec;
 +    memcpy(D_80098678, vec, 16);
-     D_800A3A10[0].vx = (0u - (u32)pitch) & 0xFFF;
+     Camera_view_angles[0].vx = (0u - (u32)pitch) & 0xFFF;
      D_80098688 = cam_dist;
 @@ -25,5 +25,16 @@
      p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
@@ -7123,7 +7123,7 @@ Linked comparison: 35/1030, 680/688. Normal ELF: 77/172 words, 680/688 B, differ
 +        Cd_control_b_retry(0xD, filter, output);
 +        Cd_control_b_retry(2, pos, output);
 +        Cd_control_b_retry(0x1B, NULL, output);
-         D_80098828 = 0;
+         Cd_state_ticks = 0;
 -        D_80098AB8[0] = Cd_result[0];
 +        D_80098AB8[0] = *output;
      }
@@ -7159,7 +7159,7 @@ Linked comparison: 56/2200, 660/688. Normal ELF: 46/172 words, 660/688 B, differ
 +        Cd_control_b_retry(0xD, filter, output);
 +        Cd_control_b_retry(2, pos, output);
 +        Cd_control_b_retry(0x1B, NULL, output);
-         D_80098828 = 0;
+         Cd_state_ticks = 0;
 -        D_80098AB8[0] = Cd_result[0];
 +        D_80098AB8[0] = *output;
      }

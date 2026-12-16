@@ -5469,12 +5469,12 @@ s32 Moji_cmd_A2_clear_bit29(MojiSlot *slot) {
     return 1;
 }
 
-extern s8 D_800987D4[]; /* unsized: absolute addressing */
+extern s8 Debug_text_page[]; /* unsized: absolute addressing */
 extern u8 Moji_wait_button_prompt[]; /* unsized: its address is an argument */
 
 /* A MojiCmdFn, the "wait for a button" command: on the first entry (flag 0x1000000) the counter (+4) is 10; flag 0x10000000 is set; the counter runs down by 1 a call;
  * when spent, with flag 0x40000 or a button of the mask 0xF000 in the pad word at +0xB8: D_80098A58 gets 0x80000, the flag 0x1000000 is cleared and the parse position steps by 1;
- * otherwise, if the low nibble of Moji_frame_counter is under 8, D_800987D4 is cleared and Debug_text_append gets the window's origin (x and y less 4, 12-pixel cells
+ * otherwise, if the low nibble of Moji_frame_counter is under 8, Debug_text_page is cleared and Debug_text_append gets the window's origin (x and y less 4, 12-pixel cells
  * added) packed as x | (y << 9) and Moji_wait_button_prompt. Returns 0. */
 s32 Moji_cmd_9F_wait_button(MojiSlot *slot) {
     if (!(slot->flags & 0x1000000)) {
@@ -5485,7 +5485,7 @@ s32 Moji_cmd_9F_wait_button(MojiSlot *slot) {
     if (slot->cnt <= 0) {
         if (!(slot->flags & 0x40000) && !(slot->pad.h.hB8 & 0xF000)) {
             if ((Moji_frame_counter & 0xF) < 8U) {
-                D_800987D4[0] = 0;
+                Debug_text_page[0] = 0;
                 Debug_text_append(((s16)slot->x + slot->wcells * 0xC - 4) | (((s16)slot->y + slot->hcells * 0xC - 4) << 9), Moji_wait_button_prompt);
             }
         } else {
@@ -8878,15 +8878,15 @@ void Hud_draw_life_gauge(u8 *obj) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production Hud_draw_sprite). Matching: 39 differing lines (score 895, `tools/diff.py --nonmatching` at f4b59413dd) at 516 vs 520 bytes with the original 0x38 frame (m7-fbmain2, docs/hard/hard-m7-fbmain2.md; the body before it: 62 lines, score 1338). Everything outside the table lookup matches; the target loads the table address into $a2 and 0x7FFF into $a3 right after the first call, ahead of the slot read, where this C folds the address into the load (`%lo(D_80089EAC)($at)`) and loads 0x7FFF at the compare. */
-extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown */
+/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Hud_draw_weapon_gauge.c (pc_functest, through the production Hud_draw_sprite). Matching: 39 differing lines (score 895, `tools/diff.py --nonmatching` at f4b59413dd) at 516 vs 520 bytes with the original 0x38 frame (m7-fbmain2, docs/hard/hard-m7-fbmain2.md; the body before it: 62 lines, score 1338). Everything outside the table lookup matches; the target loads the table address into $a2 and 0x7FFF into $a3 right after the first call, ahead of the slot read, where this C folds the address into the load (`%lo(Weapon_slot_stat_tables)($at)`) and loads 0x7FFF at the compare. */
+extern u32 Weapon_slot_stat_tables[]; /* table of addresses of s16 arrays (C1); extent unknown */
 extern u8 Weapon_gauge_shifts[]; /* 12-byte records, the shift at +0 */
 extern u8 Hud_weapon_gauge_base_sprite[], Hud_weapon_gauge_top_sprite[], Hud_weapon_gauge_fill_sprites[], Hud_weapon_gauge_capacity_sprite[], Hud_weapon_gauge_unlimited_sprite[]; /* sprite records (PS1-layout, 0x14 bytes each) */
 extern u16 D_8008D640[], D_8008D668[];
 
 /* The twin of Hud_draw_life_gauge for a second gauge of the HUD record `rec` (+0xE set: the position is at +0x14, +0x16, else (0x118, 0xBE); +0xD set: +0x1A is
  * added to y): sets bit 1 of Hud_drawn_gauges, draws Hud_weapon_gauge_base_sprite, then, from Player_work (+0x170 selects the record,
- * its byte +0x4F5 the entry of D_80089EAC's table, its halfword +0x4FA the second quantity) the filled part of the bar: Hud_weapon_gauge_fill_sprites and its successor for the
+ * its byte +0x4F5 the entry of Weapon_slot_stat_tables's table, its halfword +0x4FA the second quantity) the filled part of the bar: Hud_weapon_gauge_fill_sprites and its successor for the
  * remainder, Hud_weapon_gauge_capacity_sprite for the value, Hud_weapon_gauge_unlimited_sprite when the entry is 0x7FFF; and Hud_weapon_gauge_top_sprite at the end. */
 void Hud_draw_weapon_gauge(u8 *rec) {
     s32 unused[2]; /* Original sibling: Start_weapon_charge_draw (same file, the same 0x38 frame) leaves exactly sp+0x10..0x17 unused,
@@ -8913,7 +8913,7 @@ void Hud_draw_weapon_gauge(u8 *rec) {
     Hud_draw_sprite(Hud_weapon_gauge_base_sprite, (s16)x, y, 0);
     i = pl->f170;
     p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
-    v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
+    v = PS1_P(s16, Weapon_slot_stat_tables[i])[(s8)p[0x4F5] * 4 + 1];
     sh = Weapon_gauge_shifts[i * 12];
     t = *(s16 *)(p + 0x4FA) - 1;
     r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
@@ -10043,12 +10043,12 @@ s32 Player_get_camouflage_timer(void) {
 }
 
 extern u8 Start_menu_snapshot[];
-extern u32 D_800A38F0[];
+extern u32 Start_menu_step[];
 
 /* Called as the START menu opens. Reset the menu's step and snapshot
  * the three scenario-list bytes and the mode byte in its work area. */
 void Start_init_menu_state(void) {
-    D_800A38F0[0] = 0;
+    Start_menu_step[0] = 0;
     Start_menu_snapshot[0] = Moji_scenario_short_list[0];
     Start_menu_snapshot[1] = Moji_scenario_short_list[1];
     Start_menu_snapshot[2] = Moji_scenario_short_list[2];
@@ -10062,7 +10062,7 @@ extern u32 Start_menu_step_handlers[]; /* per step number 0..8: PS1 code address
  * Start_menu_state adds the callback's result to its outer substep. */
 s32 Start_step_menu_screen(void) {
     Menu_draw_backdrop();
-    return PS1_FN(StateStepFn, Start_menu_step_handlers[*(s8 *)D_800A38F0])(D_800A38F0); /* PS1-layout: the first byte of the word */
+    return PS1_FN(StateStepFn, Start_menu_step_handlers[*(s8 *)Start_menu_step])(Start_menu_step); /* PS1-layout: the first byte of the word */
 }
 
 extern u32 Start_menu_text[]; /* PS1 address of the text the START screen shows (read whole) */

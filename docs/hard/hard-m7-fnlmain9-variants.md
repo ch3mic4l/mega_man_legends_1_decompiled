@@ -36,7 +36,7 @@ Apply each zero-context C patch with `git apply --unidiff-zero` on BASE in task 
 `main/game_800203A8`:
 
 ```sh
-cpp-12 -undef -nostdinc -Iinclude -DVERSION_US -DMASPSX_INCLUDE_ASM_HACK CANDIDATE.c | bin/gcc-2.7.2-psx/cc1 -O2 -G32 -funsigned-char -quiet -mcpu=3000 -fpeephole -ffunction-cse -fpcc-struct-return -fcommon -fverbose-asm -fgnu-linker -mgas -msoft-float -gcoff | .venv/bin/python tools/extern_absolute.py --symbol D_800987DC --symbol Debug_text_queue_end -- .venv/bin/python tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div -G32 | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 -Iinclude -o CANDIDATE.o
+cpp-12 -undef -nostdinc -Iinclude -DVERSION_US -DMASPSX_INCLUDE_ASM_HACK CANDIDATE.c | bin/gcc-2.7.2-psx/cc1 -O2 -G32 -funsigned-char -quiet -mcpu=3000 -fpeephole -ffunction-cse -fpcc-struct-return -fcommon -fverbose-asm -fgnu-linker -mgas -msoft-float -gcoff | .venv/bin/python tools/extern_absolute.py --symbol Debug_text_page_shown --symbol Debug_text_queue_end -- .venv/bin/python tools/maspsx/maspsx.py --aspsx-version=2.56 --expand-div -G32 | mipsel-linux-gnu-as -march=r3000 -mtune=r3000 -no-pad-sections -O1 -G0 -Iinclude -o CANDIDATE.o
 ```
 
 `main/game_800485E4`:

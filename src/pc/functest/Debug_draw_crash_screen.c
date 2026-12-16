@@ -3,7 +3,7 @@
  * 0x108, then its first word) to the frame, takes cause (+0x98) and epc (+0x88), calls ExitCriticalSection, makes the 12 display-buffer stores, clears
  * Frame_skip_scene_draw, calls func_80020A40, then loops: VSync(0); PutDispEnv/PutDrawEnv/DrawOTag of the current GameDB (D_80098934 reloaded each call);
  * Pads_update; the buffer flip (scratch +0 toggled, D_80098934, +0x3C); ClearOTagR of the db's 8 entries, then of the 0x1000-entry table chosen by the
- * scratch byte read again; scratch +0x70 = 0x801B8000 + (byte << 17); Debug_draw_text; D_800987D4 = 0; the title row with the name of the cause's code;
+ * scratch byte read again; scratch +0x70 = 0x801B8000 + (byte << 17); Debug_draw_text; Debug_text_page = 0; the title row with the name of the cause's code;
  * pad bit 1 pages ((page + 1) & 3), bit 0x1000 toggles the cursor; a page other than 0 steps and dumps the cursor (Debug_move_memory_cursor, Debug_mem_view_draw(page - 1))
  * and loops; page 0 prints the break code's row (0x1800 / 0x1C00, else the code at 0x3010) when the code is 9, epc, the 37 labels, r0..r31 in two
  * columns (split at 20) and the 5 rows of epc/hi/lo/sr/cause. The model makes the same calls itself, through the same real Debug_text_append, Debug_move_memory_cursor,
@@ -12,7 +12,7 @@
  * first VSync (the copies must be the start's), the instruction at epc changes after frame 3 (it is read each frame), D_80098934 moves at each GPU call
  * (reloaded each call), the scratch byte flips inside ClearOTagR (read again after it), and the pads walk pages 0,1,2,3,3,0 with the toggle set in frames
  * 2-3. Six frames run per case; PC_HOOK(frame) ends the loop. Model-only controls (each must differ on at least one case): toggle ignored, split at 16,
- * break rows swapped, the 0x1000 clear and +0x70 from the flipped value, page mask 1, live names, live registers, no clear of D_800987D4, PutDrawEnv
+ * break rows swapped, the 0x1000 clear and +0x70 from the flipped value, page mask 1, live names, live registers, no clear of Debug_text_page, PutDrawEnv
  * first, 36 labels, the last rows at 0x100E0, no loop after a dump, isbg not stored, D_80098934 read once, the instruction read once. */
 #include "functest.h"
 #include "wraps.h"

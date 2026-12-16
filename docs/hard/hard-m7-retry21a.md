@@ -15,7 +15,7 @@ The 2026-11-09 ruling covers a store whose right-hand side is a load. Rows from 
 
 | Function | Figures | Why the ruling does not reach it |
 | --- | --- | --- |
-| `func_80062CF0` (`game_8006259C.c`, 872 B) | 5 lines / 265 | The target loads the call argument `D_8008DBF4[i][0]`, then stores a constant 0 to `D_800987D4`, then calls `func_8001FE38`. The store's right-hand side is a constant and the load feeds a call, so it is not a load-then-store pair; only the refused carry temp (11-02) reproduces it. |
+| `func_80062CF0` (`game_8006259C.c`, 872 B) | 5 lines / 265 | The target loads the call argument `D_8008DBF4[i][0]`, then stores a constant 0 to `Debug_text_page`, then calls `func_8001FE38`. The store's right-hand side is a constant and the load feeds a call, so it is not a load-then-store pair; only the refused carry temp (11-02) reproduces it. |
 | `func_8002DDA0` (`game_8002D004.c`, 100 B) | matches only with the carry temp; plain three stores 7 lines / 435, 12-byte struct assignment 8 lines / 283 (`docs/hard/hard-m7-retry19c.md`) | Reaching the target from the plain stores needs them reordered (`t.b`, `t.c`, `t.a`), and independent stores still may not be reordered to match. |
 | `func_80042094` (`game_8003BE40.c`) | 29 lines / 762, 184 vs 192 B | The target has one more saved register and frame; the miss is not only an order. |
 | `func_80038648`, `func_8004F150` (`docs/hard/hard-m7-lane6gap1.md`) | 395 by hand; 2590 by hand (1555 permuter) | Argument and constant setup against global stores, and a head load order plus an extra `move`: neither is a store fed by a load. |

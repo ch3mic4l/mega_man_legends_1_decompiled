@@ -128,7 +128,7 @@ class Top(gdb.Breakpoint):
         n = num("frame_calls") + 1
         emit("T %d cd=%d since=%d vbl=%d buf=%d counter=%d cdstate=%d wait=%d res=%d st=%d\n" % (
             n, num("cd_finishes"), num("tops_since_finish") + 1, vbl(), num("*(unsigned char*)g_scratch"),
-            num("*(unsigned short*)((char*)g_scratch+2)"), num("*(int*)&Cd_state"), num("*(int*)&D_80098828"),
+            num("*(unsigned short*)((char*)g_scratch+2)"), num("*(int*)&Cd_state"), num("*(int*)&Cd_state_ticks"),
             num("*(unsigned char*)&Cd_result"), num("*(unsigned char*)&D_80098AB8")), "T", n)
         return False
 

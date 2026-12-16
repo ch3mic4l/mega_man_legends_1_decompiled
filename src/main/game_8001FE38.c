@@ -11,7 +11,7 @@
  * and maps the dollar escapes to debug glyphs. */
 extern s32 D_80098A58[];
 extern s32 Frame_skip_scene_draw[];
-extern s8 D_800987D4, D_800987DC;
+extern s8 Debug_text_page, Debug_text_page_shown;
 extern u32 Debug_text_queue_end;
 extern s8 Debug_text_buffer_end[]; /* the end of the buffer: an incomplete array, only its address is used */
 s32 Debug_text_format_number(u32 flags, u32 value, u32 buf, s32 width);
@@ -30,7 +30,7 @@ void Debug_text_append(u32 header, const u8 *format, ...) {
     if ((D_80098A58[0] & 0x400000) != 0 || Frame_skip_scene_draw[0] != 0) {
         return;
     }
-    if (D_800987D4 != 0 && D_800987D4 != D_800987DC) {
+    if (Debug_text_page != 0 && Debug_text_page != Debug_text_page_shown) {
         return;
     }
     if (Debug_text_queue_end >= PS1_A(Debug_text_buffer_end)) {

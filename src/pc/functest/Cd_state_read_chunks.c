@@ -3,8 +3,8 @@
  * build's split, transcribed below in its own order, not taken from the C):
  *
  *   - Cd_state (`sltiu 5`: 5 and above do nothing) 0..2 fall through: 0 pauses the drive when Cd_drive_paused is 0 and counts on; 1 returns while it is 0, else
- *     Cd_set_mode(0xA0) and counts on; 2 counts the delay D_80098828 down (returns) or opens the request's file (the word +4 of the record Cd_cur_request points at),
- *     clears D_800988D0, Cd_ring_read_slot and D_80098828 and counts on; 3 counts D_80098828 up (0x96: error bit 2, return) and consumes the ring while the slot's flag is
+ *     Cd_set_mode(0xA0) and counts on; 2 counts the delay Cd_state_ticks down (returns) or opens the request's file (the word +4 of the record Cd_cur_request points at),
+ *     clears D_800988D0, Cd_ring_read_slot and Cd_state_ticks and counts on; 3 counts Cd_state_ticks up (0x96: error bit 2, return) and consumes the ring while the slot's flag is
  *     1; 4 finishes the request;
  *   - the consumer: the sub-state Cd_chunk_substate (`sltiu 10`, others only step the ring) 0 reads the record header (type -1: Cd_state 4 and return, the flag left
  *     set), stores the type, the byte and sector counts and per type the parameters, sets the sub-state to type + 1 (types 4, 9, 10: the image goes out at once,
@@ -33,7 +33,7 @@ void Memory_copy_blocks16(void *src, void *dst, s32 count);
 void func_800176DC(void *src, void *dst, s32 blocks);
 
 #define D7A8 0x0987A8u   /* Cd_ring_read_slot: the ring slot being consumed */
-#define D828 0x098828u   /* D_80098828: the delay / timeout counter */
+#define D828 0x098828u   /* Cd_state_ticks: the delay / timeout counter */
 #define D868 0x098868u   /* Cd_image_marked_pages: the image pages marked */
 #define D8D0 0x0988D0u
 #define D958 0x098958u

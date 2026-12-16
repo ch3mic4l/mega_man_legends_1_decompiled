@@ -20,7 +20,7 @@ typedef struct {
     P_TAG ot;
 } DispBuf;
 
-/* The START screen's step routines of src/main/game_8005ECE0.c and the helpers they call (all take the state word, the word D_800A38F0 points to; all four are C).
+/* The START screen's step routines of src/main/game_8005ECE0.c and the helpers they call (all take the state word, the word Start_menu_step points to; all four are C).
  * Shared by their definitions, their callers and the functest wrappers (src/pc/functest/wraps.c). */
 void Start_buster_bars_begin_blend(u32 *state_word);
 void Start_buster_bars_blend(u32 *state_word, s32 arg1);

@@ -383,13 +383,13 @@ s32 Debug_menu_close(ChannelBlock *rec) {
 extern u32 Debug_menu_special_row_flags[][4]; /* extent: 14 rows; flags of row i at [i][0] (mask 0x40000: confirmed) */
 extern u8 Debug_menu_special_row_text[][16];   /* extent: 14 rows; format string of row i; [i][0] is the cursor mark */
 extern u32 Debug_menu_special_repeat_count;
-extern s8 D_800987D4[];
+extern s8 Debug_text_page[];
 
 /* Panel 1 of the debug menu displays 14 special-weapon rows. It
  * highlights the cursor and tracks the confirmed row, then writes that
  * choice to both player halfwords at +0x170 and +0x172 on close.
  * Weapon_dispatch_special uses +0x170. */
-/* FAKEMATCH(carry-temp, edited body): each row's flag word is read into `flags` before the unrelated D_800987D4 store and passed after it; the two are distinct objects, so carry Q2 does not apply (refused 2026-11-02) */
+/* FAKEMATCH(carry-temp, edited body): each row's flag word is read into `flags` before the unrelated Debug_text_page store and passed after it; the two are distinct objects, so carry Q2 does not apply (refused 2026-11-02) */
 s32 Dbg_menu_step_special_weapon(ModeMenuRec *rec) {
     s32 i;
     s8 sel; /* the field's type; s32 gives 35 differing lines, 872 -> 868 B */
@@ -454,7 +454,7 @@ s32 Dbg_menu_step_special_weapon(ModeMenuRec *rec) {
         for (i = 0; i < 14; i++) {
             u32 flags = Debug_menu_special_row_flags[i][0];
 
-            D_800987D4[0] = 0;
+            Debug_text_page[0] = 0;
             Debug_text_append(flags, Debug_menu_special_row_text[i]);
         }
         return 0;

@@ -1691,8 +1691,8 @@ Private native fixture. pc-functest: PASS (101464 checks, 1 function(s))
 +    {
 +    const s16 x2 = x;
 @@ -9140 +9141 @@
--    v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
-+    v = PS1_P(s16, *PS1_P(u32, PS1_A(D_80089EAC) + 4u * (u32)i))[(s8)p[0x4F5] * 4 + 1];
+-    v = PS1_P(s16, Weapon_slot_stat_tables[i])[(s8)p[0x4F5] * 4 + 1];
++    v = PS1_P(s16, *PS1_P(u32, PS1_A(Weapon_slot_stat_tables) + 4u * (u32)i))[(s8)p[0x4F5] * 4 + 1];
 @@ -9143 +9144 @@
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + PS1_SRAV((s32)PS1_SLLV(1u, sh), 16)) << 16), sh);
@@ -1724,8 +1724,8 @@ Private native fixture. pc-functest: PASS (101464 checks, 1 function(s))
 +    {
 +    const s16 x2 = x;
 @@ -9140 +9142 @@
--    v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
-+    v = PS1_P(GaugeRow, D_80089EAC[i] + (u32)((s8)p[0x4F5] * 8))->words[1];
+-    v = PS1_P(s16, Weapon_slot_stat_tables[i])[(s8)p[0x4F5] * 4 + 1];
++    v = PS1_P(GaugeRow, Weapon_slot_stat_tables[i] + (u32)((s8)p[0x4F5] * 8))->words[1];
 @@ -9143 +9145 @@
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + PS1_SRAV((s32)PS1_SLLV(1u, sh), 16)) << 16), sh);

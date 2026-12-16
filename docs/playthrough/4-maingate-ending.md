@@ -2035,7 +2035,7 @@ the laser is the only way to win, nor what other tactics, survival times or heal
 
 **The buster's levels** (read at run time from the user's own executable; nothing stored). `Buster_levels_rebuild` adds bytes +4..+7 of each
 equipped part's row of the parts table (0x8008FE60, row = part flag - 0x500) and caps each level at 7. The buster's slot table
-(slot 1 of `D_80089EAC`, row = level) turns each level into a value:
+(slot 1 of `Weapon_slot_stat_tables`, row = level) turns each level into a value:
 
 | Level | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|---|

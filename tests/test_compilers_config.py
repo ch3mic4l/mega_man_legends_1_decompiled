@@ -116,7 +116,7 @@ def test_the_g0_files_are_the_only_overrides_and_only_set_g():
                                                   TABLEREC: {"absolute_externs": ["D_80098844"]},
                                                   QUEUECNT: {"absolute_externs": ["D_800988FC"]},
                                                   STREAM: {"absolute_externs": ["D_80098B60"]},
-                                                  TEXTDRAW: {"absolute_externs": ["D_800987DC", "Debug_text_queue_end", "Map_tile_queue_count"]},
+                                                  TEXTDRAW: {"absolute_externs": ["Debug_text_page_shown", "Debug_text_queue_end", "Map_tile_queue_count"]},
                                                   REQREC: {"absolute_externs": ["D_800987B0"]},
                                                   MOJIFLASH: {"absolute_externs": ["D_80098934"]},
                                                   SPAWNBIT: {"absolute_externs": ["D_8009888C"]}, OLDASPSX: {"aspsx": "2.34"}}

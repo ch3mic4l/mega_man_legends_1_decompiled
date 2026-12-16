@@ -309,9 +309,9 @@ Shifts, asm and compiler settings:
   functest is kept. The class accepts no devicelint rule (D8 passes the admitted form, so a D8 finding in a marked function is
   another device) and never stands with an excluded form ([P5]). `tools/fakematch.py --check` holds each marker to (i)-(iv).
   One exception to (iii), for the ruling's other function alone: main `Map_draw_tiles` (`game_800203A8.c`) reads the yaw
-  `D_800A3A12` three times by its own symbol and once as `D_800A3A10[1]`, because the original forms that address twice in one
+  `Camera_view_yaw` three times by its own symbol and once as `Camera_view_angles[1]`, because the original forms that address twice in one
   block and only two expressions for the one halfword give it (all four reads through the view grow the frame by 8 bytes). Its
-  marker says so, `D_800A3A12 read as D_800A3A10[1] beside its own symbol`; on any other function the mix, or those words, is
+  marker says so, `Camera_view_yaw read as Camera_view_angles[1] beside its own symbol`; on any other function the mix, or those words, is
   a finding (`SYMBOL_VIEW_BESIDE` in the tool), and a second function needs its own ruling.
 - [P6] Lints: devicelint accepts in a marked function only its classes' rules (D17 flags an excluded or unknown class); formlint still
   runs; `tools/fakematch.py --check` checks markers and functests (`--check --range BASE`, and `make hygiene`); the body comparison runs

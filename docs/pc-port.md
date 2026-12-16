@@ -2477,7 +2477,7 @@ whose own window word is that loaded chunk id; each side tests its own word), `c
   The two breakpoint controls (the stage window word's watch fired, and the small-OT watch saw DMA writes) keep the visibility honest; the watches cost nothing measurable (two runs 1 m 40.5 s with and without).
 - `hle-state`: the Psy-Q library's own variables, which the PC never writes (no library code runs) or the HLE keeps differently (`Cd_result` and the generated set below).
 - `documented-deviation`: a difference of an HLE that this document documents (the eight ordering-table first words `ClearOTag(R)` writes: "libgpu HLE").
-- `timing`: a loop-pass word that hides a real, known one-pass difference of the PC's CD timing (`D_80098828`, `D_80098934`, `Moji_frame_counter`, `D_800C0CC4`, `D_800C0D54`; "Attribution", Timing). These
+- `timing`: a loop-pass word that hides a real, known one-pass difference of the PC's CD timing (`Cd_state_ticks`, `D_80098934`, `Moji_frame_counter`, `D_800C0CC4`, `D_800C0D54`; "Attribution", Timing). These
   hide a real difference until the timing question is settled; each reason says so.
 
 **psyq-only generator.** `generate: psyq-only` is resolved by `tools/pc/ramhash_mask.py` by **address and span**, not by symbol name: the game's roots are the targets of the game objects' relocations,
@@ -2712,7 +2712,7 @@ checkpoints 0 and 1 are all explained by these causes (counts are lines, 64 byte
   `0x8014B000-0x8014B83F` and `0x8014F840-0x8015007F`: word 2 of every 16-byte record of the table, 128 words, and word 3 of 18 of them: Redux holds small counters `0, 1, 2, 3...` where the head
   has `0xFFFFFFFF`; the PC's stub leaves the head untouched, "libsnd/libspu stubs").
 - **Host values**: `D_800D9BCC`/`D_800D9BD0`, `VSync(1)` (the scanline counter: the game stores it every frame; PC `0xDEF0`, Redux `0xBB03` at cp1).
-- **Timing** (m7-timing r1; scratch tracer, nothing kept; every figure below is a Redux (BIOS not recorded, probably SCPH-7001), `-interpreter` measurement): from cp2 on the loop-pass counters and the buffer parity differ: `D_80098828` (the CD-ready callback's counter),
+- **Timing** (m7-timing r1; scratch tracer, nothing kept; every figure below is a Redux (BIOS not recorded, probably SCPH-7001), `-interpreter` measurement): from cp2 on the loop-pass counters and the buffer parity differ: `Cd_state_ticks` (the CD-ready callback's counter),
   `D_80098934`/`D_800C0CC4`/`D_800C0D54` (the double-buffer base and the two list heads), `Moji_frame_counter` (`0x1C` against `0x1B`: one pass), because the PC reaches each
   `Cd_request_finish` one loop pass later than Redux (cp2: Redux pass 42, PC 43; cp3 131/132; cp4 174/175; cp5 185/186; cp6 194/195; cp1 is pass 14 on both). Common time base:
   Redux CPU cycles / 3763.2 = model ticks, Redux vblanks counted from `main`'s entry, the pass counted at the loop top (`0x80011ce8`, the `PC_HOOK(frame)` point) against
@@ -3340,7 +3340,7 @@ that `libgpu.h` defines and no row uses fails the coverage test. A new `PS1_P`/`
 is a `Pair` in `P_PAIRS`. The snippets are synthetic C; they live under `tests/`, outside the literal lint of `make pc-check`.
 
 Real code converted so far (M6 task 4): the loader's two EXE address tables (`Cd_enqueue_4_id`, `Cd_enqueue_7_id`; `Cd_chunk_file_tables`,
-`Cd_chunk_record_tables`) and the `D_80089EAC` table (`Weapon_get_slot_max_charge`) are `u32` tables followed with `PS1_P`: C1, because they are
+`Cd_chunk_record_tables`) and the `Weapon_slot_stat_tables` table (`Weapon_get_slot_max_charge`) are `u32` tables followed with `PS1_P`: C1, because they are
 initialised data in the EXE that is only read. `Map_draw_marker_frame` is the first function that builds an ordering-table link
 (`addPrim`). Not converted, on purpose: pointers the game creates and moves at run time stay pointers (C2/C8, acknowledged in
 `config/pc_lint_acknowledged.yaml`): the record-stack cursor `Actor_pose_stack_top`, the slot `Sound_reverb_preset_address` that holds a computed

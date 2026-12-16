@@ -32,7 +32,7 @@ Figures are `tools/diff.py FUNC --nonmatching`.
 - `func_80039B80` (`game_80037534.c`): 7 new plain forms (`v = 0; if (flag) v = word`, a `u8 flag` local, the
   `?:` form, an early `return 0`, `return v` with `v = 0`, if/else into `v`, an early `return word`). All stay 3 lines
   off (the flag lands in `v0`; the target uses `v1`). Only the refused parked constant matches.
-- `func_80062CF0` (`game_8006259C.c`): the print loop as `for` and as `do`/`while`, the `D_800987D4[0] = 0` store folded
+- `func_80062CF0` (`game_8006259C.c`): the print loop as `for` and as `do`/`while`, the `Debug_text_page[0] = 0` store folded
   into the call by a comma expression, the row read as `*D_8008DBF4[i]` and as `D_8008DBF4[i][0]`. All stay at the
   5-line baseline.
 - `Stage_choice_increment`, `Stage_choice_set`: the remaining lines are cc1's operand order in `addu a2,v1,v0` (row first; the target

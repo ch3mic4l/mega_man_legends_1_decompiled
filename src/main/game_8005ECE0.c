@@ -693,7 +693,7 @@ void Start_choice_show_if_unlocked(u32 *state_word) {
 }
 
 void Start_buster_bars_draw(void);
-extern u32 D_800A38F0[];
+extern u32 Start_menu_step[];
 void Start_buster_bars_sum(u32 *state_word);
 
 /* A message step of the START screen (a step routine through Start_menu_step_handlers, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, Screen_fx_stop(-1),
@@ -828,10 +828,10 @@ void Start_buster_bars_blend(u32 *state_word, s32 mode) {
     }
 }
 
-/* A START-screen helper: calls Start_buster_bars_sum and then Start_buster_bars_blend(.., 0) with the state word D_800A38F0 (the word the step routines of Start_menu_step_handlers get). Start_buster_bars_sum clears eight bytes of the state word and feeds each player's entry byte to Start_buster_bars_add_equipped / Start_buster_bars_add_preview; Start_buster_bars_blend blends the five cell pairs of the record toward their targets and draws them (the screen is not identified). */
+/* A START-screen helper: calls Start_buster_bars_sum and then Start_buster_bars_blend(.., 0) with the state word Start_menu_step (the word the step routines of Start_menu_step_handlers get). Start_buster_bars_sum clears eight bytes of the state word and feeds each player's entry byte to Start_buster_bars_add_equipped / Start_buster_bars_add_preview; Start_buster_bars_blend blends the five cell pairs of the record toward their targets and draws them (the screen is not identified). */
 void Start_buster_bars_draw(void) {
-    Start_buster_bars_sum(D_800A38F0);
-    Start_buster_bars_blend(D_800A38F0, 0);
+    Start_buster_bars_sum(Start_menu_step);
+    Start_buster_bars_blend(Start_menu_step, 0);
 }
 
 /* The START screen's step for the D-pad down press (the START-DOWN variant; a step routine through Start_menu_step_handlers, state word `state_word`, sub-step in byte 1, jump table jtbl_8001134C): 0 prepares

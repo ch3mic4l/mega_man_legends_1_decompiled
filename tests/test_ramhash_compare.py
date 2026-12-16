@@ -390,10 +390,10 @@ def fake_symbols(monkeypatch, tmp_path, main, ovl=None):
 
 def test_symbols_name_what_a_range_overlaps(tmp_path, monkeypatch):
     sy = fake_symbols(monkeypatch, tmp_path,
-                      [("D_80098828", 0x80098828, 4, "obj"), ("D_80098830", 0x80098830, 0x20, "obj"), ("Huge", 0x80098000, 0x1000, "obj"),
+                      [("Cd_state_ticks", 0x80098828, 4, "obj"), ("D_80098830", 0x80098830, 0x20, "obj"), ("Huge", 0x80098000, 0x1000, "obj"),
                        ("Twin.NON_MATCHING", 0x80098828, 4, "obj"), ("Unsized", 0x80098900, 0, "obj"), ("Outside", 0x80070000, 4, "obj")],
                       {"st01": [("S_8014B000", 0x8014B000, 0x40, "obj")], "st00": [("S_other", 0x8014B000, 0x40, "obj")]})
-    assert sy.names(0x80098800, 0x8009883F, 0) == ["Huge+0x800", "D_80098828", "D_80098830"]      # starts-inside = bare name, else +OFF
+    assert sy.names(0x80098800, 0x8009883F, 0) == ["Huge+0x800", "Cd_state_ticks", "D_80098830"]      # starts-inside = bare name, else +OFF
     assert sy.names(0x80098840, 0x8009887F, 0) == ["Huge+0x840", "D_80098830+0x10"] or sy.names(0x80098840, 0x8009887F, 0)[0] == "Huge+0x840"
     assert sy.names(0x80098900, 0x8009893F, 0) == ["Huge+0x900"]                                     # unsized and NON_MATCHING twins are no names
     assert sy.names(0x8014B000, 0x8014B03F, 0x14) == ["S_8014B000"]                                   # the window's table by its word

@@ -7,7 +7,7 @@ Five least-tried main functions, smallest first, MATCHING only, no devices. Matc
 Best device-free form: 13 differing lines, score 695, 872 B against the expected 872 B. Not committed (kept `INCLUDE_ASM`; over the 8-line near-miss bar, so no permuter run). The draft is a `switch` on the record's state byte: 0 (clear the selected bit of the 14 row flags, `prev` = `PL_WORK` +0x170, mark it), 2 (copy the row, clamp to 13), 1 (blank the 14 marks backwards, then pad edges move the cursor with an auto-repeat counter `D_80098700`, clamp 13/0, mark the row `0x3E`), then the 14-row print loop; 3 (mode byte `D_800B5320` and `D_800B5322` from `prev`, flag `D_800B55FF` when non-zero, `func_8001F5E4`, `Cd_wait_idle`).
 What made progress: `D_800B5320` as `s8` (`startscr.h`; the unsigned form gave `andi 0xff` where the target has `sll 24`: 20 -> 14 lines); `sub->prev = (s8)sub->cur` before the counter reset (32 -> 15); the chain `D_800B5320[0] = D_800B5322[0] = sub->prev` in that order (the target stores 0x5322 first; 14 -> 13).
 What still differs:
-1. Print loop: the target loads the row flags (`lui/addu/lw a0`) before `sb zero` to `D_800987D4`; cc1 puts the `sb` first (5 lines).
+1. Print loop: the target loads the row flags (`lui/addu/lw a0`) before `sb zero` to `Debug_text_page`; cc1 puts the `sb` first (5 lines).
 2. Case 3: cc1 CSEs the address of `D_800B5320` into `a1` (read, then store); the target uses a separate `lui` for each (8 lines). A swapped compare, testing `sub->prev` instead of reloading the byte, and a split chain all gave 14-20 lines.
 The draft is saved outside the repo; a `-G0` cut would be a D1 decision (this function is in the -G32 file, outside the approved block), and nothing says it would gain.
 

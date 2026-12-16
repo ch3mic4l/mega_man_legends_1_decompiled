@@ -17,7 +17,7 @@
 #include "camerawork.h"
 
 /* One of the player's 16 eight-byte weapon slots at +0x4F4.
- * charge_level selects an eight-byte row of D_80089EAC[slot].
+ * charge_level selects an eight-byte row of Weapon_slot_stat_tables[slot].
  * charge holds the current amount, initialized from halfword 1 of that row. */
 typedef struct {
     s8 f0;
@@ -30,7 +30,7 @@ typedef struct {
 } PlayerSlot;
 PS1_LAYOUT(PlayerSlot, 8);
 
-extern u32 D_80089EAC[]; /* table of addresses of s16 arrays (C1); extent unknown; incomplete array preserves absolute addressing */
+extern u32 Weapon_slot_stat_tables[]; /* table of addresses of s16 arrays (C1); extent unknown; incomplete array preserves absolute addressing */
 
 /* Initialize the 16 weapon slots for Actor_stage_reset. Clear the five
  * leading bytes and fill each slot to its level-zero charge limit. */
@@ -45,7 +45,7 @@ void Player_reset_weapon_slots(u8 *player) {
         slot->f2 = 0;
         slot->f3 = 0;
         slot->f4 = 0;
-        slot->charge = PS1_P(s16, D_80089EAC[slot_index])[slot->charge_level * 4 + 1];
+        slot->charge = PS1_P(s16, Weapon_slot_stat_tables[slot_index])[slot->charge_level * 4 + 1];
     }
 }
 
@@ -60,32 +60,32 @@ void Player_refill_selected_weapon(void) {
 
     slot_index = D_800B5322[0];
     slot_record = D_800B51B0 + (s32)((u32)slot_index << 3); /* PS1-layout: 8-byte weapon slot stride from Player_work */
-    *(s16 *)(slot_record + 0x4FA) = PS1_P(s16, D_80089EAC[slot_index])[*(s8 *)(slot_record + 0x4F5) * 4 + 1]; /* PS1-layout: slot charge and charge level */
+    *(s16 *)(slot_record + 0x4FA) = PS1_P(s16, Weapon_slot_stat_tables[slot_index])[*(s8 *)(slot_record + 0x4F5) * 4 + 1]; /* PS1-layout: slot charge and charge level */
 }
 
 /* Read halfword 0 of the slot's weapon table, indexed by its byte 0.
  * The kick phase and shell overlays use it to set the hit value. */
 s32 Weapon_get_slot_hit_value(u8 *player, s32 slot_index) {
-    return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F4) * 4];
+    return PS1_P(s16, Weapon_slot_stat_tables[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F4) * 4];
 }
 
 /* Read the maximum charge from halfword 1, indexed by the slot's charge level.
  * The equip menu compares it against the current charge at slot +6. */
 s32 Weapon_get_slot_max_charge(u8 *player, s32 slot_index) {
-    return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F5) * 4 + 1];
+    return PS1_P(s16, Weapon_slot_stat_tables[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F5) * 4 + 1];
 }
 
 /* Read halfword 2, indexed by the slot's byte 2.
  * Shell handlers use it for lifetime, velocity or radius, depending on the weapon. */
 s32 Weapon_get_slot_range(u8 *player, s32 slot_index) {
-    return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F6) * 4 + 2];
+    return PS1_P(s16, Weapon_slot_stat_tables[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F6) * 4 + 2];
 }
 
 /* Reads the signed frame offset from halfword 3 of the selected weapon row.
  * The signed byte at player +0x4F7, plus eight bytes per slot, selects the row.
  * Both weapon attack handlers add this value to their phase-2 frame. */
 s32 Weapon_get_attack_frame_offset(u8 *player, s32 slot_index) {
-    return PS1_P(s16, D_80089EAC[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F7) * 4 + 3];
+    return PS1_P(s16, Weapon_slot_stat_tables[slot_index])[*((s8 *)player + (s32)((u32)slot_index << 3) + 0x4F7) * 4 + 3];
 }
 
 void Stage_idx_damage(u16 rec_no, s32 damage);
@@ -362,7 +362,7 @@ void Stage_idx_drain_break_cells(void) {
     }
 }
 
-extern SVECTOR D_800A3A10[]; /* the camera angles, passed to RotMatrixYXZ */
+extern SVECTOR Camera_view_angles[]; /* the camera angles, passed to RotMatrixYXZ */
 extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
 
 extern s32 Camera_orbit_vector[4]; /* the vector (16 bytes, .sbss) the last Camera_build_orbit_matrix call was given */
@@ -388,13 +388,13 @@ void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     s16 *neg = MEMMAP_PTR(SCRATCHPAD(0x28));
 
     *(VECTOR *)Camera_orbit_vector = *(VECTOR *)vec;
-    D_800A3A10[0].vx = (0u - (u32)pitch) & 0xFFF;
+    Camera_view_angles[0].vx = (0u - (u32)pitch) & 0xFFF;
     Camera_orbit_distance = cam_dist;
     Camera_orbit_yaw = yaw;
     Camera_orbit_pitch = pitch;
-    D_800A3A10[0].vy = yaw & 0xFFF;
-    D_800A3A10[0].vz = 0;
-    RotMatrixYXZ(&D_800A3A10[0], rot);
+    Camera_view_angles[0].vy = yaw & 0xFFF;
+    Camera_view_angles[0].vz = 0;
+    RotMatrixYXZ(&Camera_view_angles[0], rot);
     TransposeMatrix(rot, inv);
     dist = PS1_SLLV((u32)cam_dist, *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
     p.vx = PS1_SLLV(-(u32)vec[0], *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74))) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
@@ -468,7 +468,7 @@ typedef struct {
     u32 w[8];
 } Words32;
 
-/* Builds a camera rotation and its transpose from pitch and negated yaw in D_800A3A10.
+/* Builds a camera rotation and its transpose from pitch and negated yaw in Camera_view_angles.
  * Applies the transpose to the negated eye vector, storing the result at scratchpad +0xF4.
  * The original eye coordinates are narrowed into scratchpad +0x28 and D_800A39F0.
  * Copies the scratchpad matrix at +0xE0 to +0x08 after writing the translation. Camera_build_orbit_matrix's
@@ -477,10 +477,10 @@ void Camera_build_eye_matrix(s32 *eye, s32 pitch, s32 yaw) {
     VECTOR pos;
     s32 x, y, z;
 
-    D_800A3A10[0].vx = -yaw & 0xFFF;
-    D_800A3A10[0].vy = pitch & 0xFFF;
-    D_800A3A10[0].vz = 0;
-    RotMatrixYXZ(&D_800A3A10[0], (MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)));
+    Camera_view_angles[0].vx = -yaw & 0xFFF;
+    Camera_view_angles[0].vy = pitch & 0xFFF;
+    Camera_view_angles[0].vz = 0;
+    RotMatrixYXZ(&Camera_view_angles[0], (MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)));
     TransposeMatrix((MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xC0)), (MATRIX *)MEMMAP_PTR(SCRATCHPAD(0xE0)));
     pos.vx = -eye[0];
     pos.vy = -eye[1];
