@@ -667,6 +667,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-bootg0a1 r1: src/main/game.c (Boot_start_title_task and D_80098AAC, D_80098AB0 declarations), include/taskrec.h (TaskRec and D_80098AA8), docs/hard/hard-m7-bootg0a1.md, docs/naming/main-80010000.md and docs/naming-log/main.md (bootg0a1 sections) | released |
 | lane9 | m7-sphquads2 r1: src/ovl/st17/text_8010C36C.c (St17_draw_sphere_quads only, F215 B7), docs/hard/hard-m7-sphquads2.md | released |
 | lane8 | m7-bootg0a2 r1: src/main/game.c (Boot_start_title_task, D_80098AAC and D_80098AB0 declarations, adjacent Title_run_task comment), include/taskrec.h (TaskRec for D_80098AA8), config/compilers.yaml (game.c), tests/test_compilers_config.py (game.c), docs/lane-rules-promotion.md (BOOTG-Q1), docs/naming/main-80010000.md and docs/naming-log/main.md (bootg0a2 sections), docs/claims.md (own row) | live |
+| lane8 | m7-bootg0a2 r1: src/main/game.c (Boot_start_title_task, D_80098AAC and D_80098AB0 declarations, adjacent Title_run_task comment), include/taskrec.h (TaskRec for D_80098AA8), config/compilers.yaml (game.c), tests/test_compilers_config.py (game.c), docs/lane-rules-promotion.md (BOOTG-Q1), docs/naming/main-80010000.md and docs/naming-log/main-80010000.md (bootg0a2 sections), docs/claims.md (own row) | live |
 
 ## Coordination point: `game_80037534.c`
 
