@@ -347,7 +347,7 @@ def test_prose_names_are_unparsed_never_holds(repo, tmp_path):
     assert not any(r["holds"] for r in rows)
     assert by["F001"]["unparsed"] == by["F002"]["unparsed"] == ["unparsed:task:x5-r1"]
     assert by["F001"]["why"] == ["x5-task.md:6"] and fnlcensus.state_of(by["F001"]) == "unparsed"
-    assert "/ 3 open / 0 held / 1 unparsed / 2 open not held;" in fnlcensus.summary(sha, rows, helpers, True)
+    assert "/ 4 open / 0 held / 1 unparsed / 3 open not held;" in fnlcensus.summary(sha, rows, helpers, True)
 
 
 def test_a_rows_item_hides_no_prose_mention(repo, tmp_path):
@@ -361,7 +361,7 @@ def test_a_rows_item_hides_no_prose_mention(repo, tmp_path):
     assert by["F001"]["holds"] == ["task:x6-r1"] and by["F001"]["unparsed"] == []
     assert by["F002"]["unparsed"] == by["F004"]["unparsed"] == ["unparsed:task:x6-r1"]
     assert fnlcensus.state_of(by["F004"]) == "unparsed" and by["F004"]["why"] == ["x6-task.md:7"]
-    assert "/ 3 open / 1 held / 1 unparsed / 1 open not held;" in fnlcensus.summary(sha, rows, helpers, True)
+    assert "/ 4 open / 1 held / 1 unparsed / 2 open not held;" in fnlcensus.summary(sha, rows, helpers, True)
 
 
 def test_synthetic_effort_and_exhausted(repo):
