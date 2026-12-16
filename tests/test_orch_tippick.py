@@ -1,6 +1,7 @@
 """tools/orch/tippick.py (m7-tippick1): build a tip by picking one task's commits onto the base. Tmp git repos only: a clean
 pick, an empty pick, a docs/claims.md conflict, a both-sides append, a real conflict (no branch left) and a file mismatch;
 m7-tippick1bfix1: the complete task identity (foo is not foo-bar nor foofix1, r2 is not r1), --chain and --by-claims."""
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -264,3 +265,60 @@ def test_by_claims_takes_unnamed_commit_of_claimed_files(repo, tmp_path, capsys)
     assert "--by-claims)" in out and "skip (subject does not name m7-foo): " in out   # src/z.c is not claimed: skipped
     assert show(repo, "tip-claims", "src/a.c") == "short a; /* shaped */\n"
     assert subprocess.run(["git", "cat-file", "-e", "tip-claims:src/z.c"], cwd=repo).returncode != 0
+
+
+# m7-tippick1bfix2 (review of m7-tippick1bfix1, P2): a mention is read with task_key's own grammar. An attempt suffix is no end
+# of the name when more name follows: `m7-foo-r2-bar r1` is task foo-r2-bar r1, not foo r2.
+def test_attempt_suffix_followed_by_more_name():
+    nt = tippick.names_task
+    assert tippick.task_key("m7-foo-r2-bar r1") == ("foo-r2-bar", "1")
+    assert not nt("[tools] m7-foo-r2-bar r1: change", "foo", "2")
+    assert not nt("[tools] m7-foo-r2-bar r1: change", "foo") and not nt("[tools] mml-m7-foo-r2-bar: x", "foo")
+    assert nt("[tools] m7-foo-r2-bar r1: change", "foo-r2-bar", "1")
+    assert nt("[docs] see .team/m7-foo-r2-review.md", "foo", "2") and not nt("[docs] see .team/m7-foo-r2-review.md", "foo", "1")
+
+
+# Every form the fix1 and fix2 tests use: (subject, the task mentions in it as a reader writes them down). For each target,
+# names_task agrees with task_key on those mentions (same name, or a fix round with chain; same attempt or either none).
+FORMS = [
+    ("[tools] m7-foo r1: x", ["m7-foo r1"]),
+    ("[tools] m7-foo-bar r1: x", ["m7-foo-bar r1"]),
+    ("[tools] m7-foo-bar: x", ["m7-foo-bar"]),
+    ("[docs] foo-bar: x", ["foo-bar"]),
+    ("[docs] bar-foo: x", ["bar-foo"]),
+    ("[docs] claims: mml-m7-foo-r2 row", ["mml-m7-foo-r2"]),
+    ("[docs] hard-m7-foo: notes", ["m7-foo"]),
+    ("[docs] see .team/m7-foo-r1-report.md", ["m7-foo-r1"]),
+    ("[docs] see .team/m7-foo-r2-review.md", ["m7-foo-r2"]),
+    ("[tools] m7-foo r2: x", ["m7-foo r2"]),
+    ("[tools] x (m7-foo)", ["m7-foo"]),
+    ("[tools] m7-foofix1 r1: x", ["m7-foofix1 r1"]),
+    ("[tools] m7-foofix1fix2 r1: x", ["m7-foofix1fix2 r1"]),
+    ("[tools] m7-foofixed r1: x", ["m7-foofixed r1"]),
+    ("[tools] m7-foo-barfix1 r1: x", ["m7-foo-barfix1 r1"]),
+    ("[tools] m7-foo-r2-bar r1: change", ["m7-foo-r2-bar r1"]),
+    ("[main] x (m7-subrec230b r1)", ["m7-subrec230b r1"]),
+    ("[main] m7-subrec230bfix1 r1: x", ["m7-subrec230bfix1 r1"]),
+    ("[tools] m7-bar r1: unrelated", ["m7-bar r1"]),
+]
+TARGETS = [(n, a) for n in ("foo", "foo-bar", "foo-r2-bar", "foofix1", "subrec230b", "bar") for a in (None, "1", "2")]
+
+
+def test_names_task_agrees_with_task_key_on_every_form():
+    def want(ms, n, a, chain):
+        stem = re.escape(n) + (r"(?:fix\d+)*" if chain else "")
+        return any(re.fullmatch(stem, kn) and (ka is None or a is None or ka == a)
+                   for kn, ka in map(tippick.task_key, ms))
+    for subject, ms in FORMS:
+        for n, a in TARGETS:
+            for chain in (False, True):
+                assert tippick.names_task(subject, n, a, chain) == bool(want(ms, n, a, chain)), (subject, n, a, chain)
+
+
+def test_attempt_suffixed_other_task_not_picked(repo, tmp_path, capsys):
+    lane_task(repo, extra=lambda: commit(repo, "[tools] m7-foo-r1-bar r1: another task", {"tools/foor1bar.py": "z = 3\n"}))
+    code, out, _ = pick(repo, tmp_path, capsys, task="mml-m7-foo-r1")
+    assert code == 0, out
+    assert any(x.startswith("  skip (subject does not name m7-foo r1): ") and "m7-foo-r1-bar r1" in x for x in out.splitlines()), out
+    assert subprocess.run(["git", "cat-file", "-e", "tip-foo:tools/foor1bar.py"], cwd=repo).returncode != 0
+    assert show(repo, "tip-foo", "src/a.c") == "short a;\n"

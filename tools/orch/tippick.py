@@ -6,10 +6,10 @@
 
 Orchestrator only. Steps (each printed):
   a. Commits: the range's first-parent no-merge commits (`git rev-list --first-parent --no-merges A..B`; default
-     A = merge-base(BASE, LANE), B = LANE) whose subject names TASK, less --omit. A name is the complete identity
-     (m7-tippick1bfix1): `m7-NAME` (also after a prefix such as `mml-` or `hard-`) or a bare `NAME`, not followed by more
-     name (`m7-NAME-bar`, `m7-NAMEfix1` are other tasks); TASK's attempt, when given (`m7-NAME r2`, `mml-m7-NAME-r2`), must be
-     the token's (a token without an attempt counts). --chain takes the fix rounds too (`m7-NAMEfix1`, `m7-NAMEfix1fix2`, any
+     A = merge-base(BASE, LANE), B = LANE) whose subject names TASK, less --omit. A mention is the complete identity, read
+     with task_key's grammar (m7-tippick1bfix1, m7-tippick1bfix2): `m7-NAME` (also after a prefix such as `mml-` or `hard-`)
+     or a bare `NAME`, the whole hyphenated name (`m7-NAME-bar`, `m7-NAMEfix1`, `m7-NAME-r2-bar r1` are other tasks); TASK's
+     attempt, when given (`m7-NAME r2`, `mml-m7-NAME-r2`), must be the mention's (a mention without an attempt counts). --chain takes the fix rounds too (`m7-NAMEfix1`, `m7-NAMEfix1fix2`, any
      attempt unless TASK names one), for the tip of a fix chain; --by-claims also takes a commit whose subject names no task
      when every file it changes is in a LIVE claim row of the task at its parent (`[main] x: ...` commits of a coder who
      left the name out);
@@ -87,19 +87,35 @@ def task_key(arg):
     return m.group(1), m.group(2)
 
 
-# m7-tippick1bfix1 (review of m7-tippick1b, P2): a task token is the COMPLETE identity. `m7-NAME` may follow a hyphenated prefix
-# (`mml-m7-x-r2`, `hard-m7-x`); a bare NAME follows no word character or hyphen. After NAME comes either an attempt (` rN` or `-rN`,
-# then no word character) or nothing that continues a name (no word character, no `-` plus one): `m7-foo` is not `m7-foo-bar` nor
-# `m7-foofix1`. With CHAIN, NAME may carry fix-round suffixes (`m7-foofix1`, `m7-foofix1fix2`): the tip of a fix chain.
-def token_re(name, chain=False):
-    stem = re.escape(name) + (r"(?:fix\d+)*" if chain else "")
-    return re.compile(rf"(?:(?<![A-Za-z0-9_])m7-|(?<![A-Za-z0-9_-]))({stem})"
-                      rf"(?:[ -]r(\d+)(?![A-Za-z0-9_])|(?![A-Za-z0-9_]|-[A-Za-z0-9_]))")
+# m7-tippick1bfix1 (review of m7-tippick1b, P2) and m7-tippick1bfix2 (its review, P2): a task mention is the COMPLETE identity,
+# read with task_key's own grammar, never a second one. A mention starts at `m7-` after no word character (so also inside
+# `mml-m7-x-r2`, `hard-m7-x`) or at a word that follows no word character or hyphen; it runs over the whole hyphenated name
+# (`foo-r2-bar` is one name) plus a spaced attempt (` rN`, then no word character). A report-path role suffix right before `.md`
+# (`.team/m7-x-r1-report.md`, `-task.md`, `-review.md`) is not part of the name. task_key() then gives (NAME, attempt):
+# `m7-foo-r2-bar r1` is task foo-r2-bar r1, not foo r2; `m7-foo-bar`, `m7-foofix1` are other tasks than foo.
+MENTION = re.compile(r"(?=((?:(?<![A-Za-z0-9_])m7-|(?<![A-Za-z0-9_-]))[A-Za-z0-9_]+(?:-[A-Za-z0-9_]+)*)"
+                     r"((?: r\d+(?![A-Za-z0-9_]))?))")
+ROLE = re.compile(r"-(?:report|task|review)$")
+
+
+def mentions(subject):
+    """Every task mention of SUBJECT as task_key reads it, overlapping starts included: [(NAME, attempt or None)]."""
+    res = []
+    for m in MENTION.finditer(subject):
+        text = m.group(1)
+        if subject.startswith(".md", m.start() + len(text)) and not m.group(2):
+            text = ROLE.sub("", text)
+        try:
+            res.append(task_key(text + m.group(2)))
+        except Stop:
+            pass
+    return res
 
 
 def task_tokens(subject, name, chain=False):
-    """[(NAME as written, attempt or None)] for each token of SUBJECT naming the task (or, with CHAIN, one of its fix rounds)."""
-    return [(m.group(1), m.group(2)) for m in token_re(name, chain).finditer(subject)]
+    """[(NAME as written, attempt or None)] for each mention of SUBJECT naming the task (or, with CHAIN, one of its fix rounds)."""
+    stem = re.compile(re.escape(name) + (r"(?:fix\d+)*" if chain else ""))
+    return [(n, a) for n, a in mentions(subject) if stem.fullmatch(n)]
 
 
 def names_task(subject, name, attempt=None, chain=False):
