@@ -1170,7 +1170,7 @@ void St17_step_orbit_descent_countdown(StgRec *actor) {
     ((St17CursorRec *)actor)->cursor.f02 -= 1;
 }
 
-extern s8 D_8011BD38[];
+extern s8 St17_orbit_height_offsets[];
 void St17_step_point_5_spawn_pair(StgRec *arg0);
 
 /* Steps the alternate orbit path's height offset and the point-5 spawn pair.
@@ -1193,7 +1193,7 @@ void St17_step_orbit_height_and_spawn_pair(StgRec *actor) {
         actor->state += 1;
         return;
     }
-    height = actor->pos.y + D_8011BD38[timer & 0xF];
+    height = actor->pos.y + St17_orbit_height_offsets[timer & 0xF];
     actor->pos.y = height;
     actor->f20 = (u32) height << 0x10;
     St17_step_point_5_spawn_pair(actor);
@@ -1355,14 +1355,14 @@ void St17_cursor_effect_start(StgRec *obj) {
 #else
 INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_80109334", St17_cursor_effect_start);
 #endif
-extern u8 D_8011BD48[8];
-extern u8 D_8011BD50[16];
+extern u8 St17_cursor_effect_delays[8];
+extern u8 St17_cursor_effect_point_indices[16];
 u8 *func_80031618(void);
 
 
 /* Per-frame step of a cursor effect group: calls func_8002FEA4 with f44/f46/f48; when the countdown f04 of the block at +0x4E0 is 0 it is
- * reloaded from D_8011BD48[rand & 7] and up to three records are made with func_80031618 (kind 5, f3 = 2, f0D = 2) with a position taken
- * from the point table by D_8011BD50[rand & 0xF], otherwise f04 is decremented. Then sets the position (f1C/f1E/f20) of the four records
+ * reloaded from St17_cursor_effect_delays[rand & 7] and up to three records are made with func_80031618 (kind 5, f3 = 2, f0D = 2) with a position taken
+ * from the point table by St17_cursor_effect_point_indices[rand & 0xF], otherwise f04 is decremented. Then sets the position (f1C/f1E/f20) of the four records
  * whose addresses are held at +0x504.. from the point D_8011BCC8[i].point, with y lowered by D_8011BCC8[i].drop. */
 void St17_step_cursor_effect_group(u8 *record_bytes) {
     StgRec *rec = (StgRec *)record_bytes;
@@ -1373,9 +1373,9 @@ void St17_step_cursor_effect_group(u8 *record_bytes) {
     func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
     if (cursor->f04 == 0) {
         /* the table byte is sign-extended into the halfword: without the (s8) it is zero-extended, which shrinks the function from 452 to 444 bytes */
-        cursor->f04 = (s8)D_8011BD48[rand() & 7];
+        cursor->f04 = (s8)St17_cursor_effect_delays[rand() & 7];
         for (i = 0; i < 3; i++) {
-            u32 point = D_8011BD50[rand() & 0xF];
+            u32 point = St17_cursor_effect_point_indices[rand() & 0xF];
             StgFx *fx = (StgFx *)func_80031618();
             if (fx != NULL) {
                 fx->kind = 5;
@@ -1432,11 +1432,11 @@ void St17_step_kind_01_spread_spawns(StgRec *actor) {
 }
 
 u8 *func_80031518(void);
-extern u8 D_8011BD60[4];
-extern s16 D_8011BD64[4];
-/* The two (x, z) halfword pairs at 0x8011BD6C (8 bytes) that the data split cuts into D_8011BD6C and D_8011BD6E (the z of pair v is read through the second symbol): v is 0 or 1. */
-extern s16 D_8011BD6C[4];
-extern s16 D_8011BD6E[3];
+extern u8 St17_spread_joint_indices[4];
+extern s16 St17_spread_yaw_offsets[4];
+/* The two (forward, side) halfword pairs at 0x8011BD6C (8 bytes) that the data split cuts into St17_spread_forward_offsets and St17_spread_side_offsets (the side of pair v is read through the second symbol): v is 0 or 1. */
+extern s16 St17_spread_forward_offsets[4];
+extern s16 St17_spread_side_offsets[3];
 
 /* Spawns a moving kind-01 record from the selected actor attachment.
  * Its initial heading offsets left or right by the selected spread. */
@@ -1447,9 +1447,9 @@ void St17_spawn_kind_01_spread_record(StgRec *actor, s32 slot, s32 spread) {
 
     /* the call is written in each arm: a shared angle local compiles to a shorter sequence */
     if (slot == 0) {
-        Offset_rotate_y(offset.values, (actor->f56 - D_8011BD64[spread]) & 0xFFF, 0x400, 0, 0);
+        Offset_rotate_y(offset.values, (actor->f56 - St17_spread_yaw_offsets[spread]) & 0xFFF, 0x400, 0, 0);
     } else {
-        Offset_rotate_y(offset.values, (actor->f56 + D_8011BD64[spread]) & 0xFFF, 0x400, 0, 0);
+        Offset_rotate_y(offset.values, (actor->f56 + St17_spread_yaw_offsets[spread]) & 0xFFF, 0x400, 0, 0);
     }
     func_80030150(offset.values, velocity.values);
     spawned = (StgRec *)func_80031518();
@@ -1458,13 +1458,13 @@ void St17_spawn_kind_01_spread_record(StgRec *actor, s32 slot, s32 spread) {
         spawned->f02 = 1;
         spawned->f04 = 0;
         spawned->f0F = 4;
-        spawned->pos.x = actor->f180[D_8011BD60[slot]].vx;
-        spawned->pos.y = actor->f180[D_8011BD60[slot]].vy - 8;
-        spawned->pos.z = actor->f180[D_8011BD60[slot]].vz;
+        spawned->pos.x = actor->f180[St17_spread_joint_indices[slot]].vx;
+        spawned->pos.y = actor->f180[St17_spread_joint_indices[slot]].vy - 8;
+        spawned->pos.z = actor->f180[St17_spread_joint_indices[slot]].vz;
         spawned->f1C = (u32)(s32)spawned->pos.x << 0x10;
         spawned->f20 = (u32)(s32)spawned->pos.y << 0x10;
         spawned->f24 = (u32)(s32)spawned->pos.z << 0x10;
-        Position_add_rotated_offset(((StgMotionArr *)spawned)->pos.values, ((StgMotionArr *)spawned)->fix.values, actor->f56, D_8011BD6C[slot * 2], 0, D_8011BD6E[slot * 2]);
+        Position_add_rotated_offset(((StgMotionArr *)spawned)->pos.values, ((StgMotionArr *)spawned)->fix.values, actor->f56, St17_spread_forward_offsets[slot * 2], 0, St17_spread_side_offsets[slot * 2]);
         spawned->vel_x = (u32)(s32)velocity.point.x << 8;
         spawned->vel_y = 0x3000;
         spawned->vel_z = (u32)(s32)velocity.point.z << 8;
@@ -1492,13 +1492,13 @@ void St17_step_point_5_spawn_pair(StgRec *actor) {
     cursor->f04 -= 1;
 }
 
-/* One table of eight (x, y) halfword pairs at 0x8011BD74 (32 bytes) that the data split cuts into D_8011BD74 (the first halfword) and D_8011BD76
- * (the other 15; the original addresses the y of pair v through the second symbol): v is 0..7, so both reads stay inside the table. */
-extern s16 D_8011BD74[16];
-extern s16 D_8011BD76[15];
-extern u16 D_8011BD94[4];
-extern s16 D_8011BD9C[8];
-extern u16 D_8011BDAC[8];
+/* One table of eight (forward, side) halfword pairs at 0x8011BD74 (32 bytes) that the data split cuts into St17_point_5_forward_offsets (the first halfword) and St17_point_5_side_offsets
+ * (the other 15; the original addresses the side of pair v through the second symbol): v is 0..7, so both reads stay inside the table. */
+extern s16 St17_point_5_forward_offsets[16];
+extern s16 St17_point_5_side_offsets[15];
+extern u16 St17_point_5_y_subtractions[4];
+extern s16 St17_point_5_yaw_offsets[8];
+extern u16 St17_point_5_vertical_velocities[8];
 
 /* Spawns a moving record at actor point 5. The placement index selects
  * the offset and the height. The actor heading and a random spread
@@ -1508,7 +1508,7 @@ void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement) {
     StgPosArr velocity;
     StgRec *spawned;
 
-    Offset_rotate_y(offset.values, (actor->f56 + D_8011BD9C[rand() & 7]) & 0xFFF, 0x400, 0, 0);
+    Offset_rotate_y(offset.values, (actor->f56 + St17_point_5_yaw_offsets[rand() & 7]) & 0xFFF, 0x400, 0, 0);
     func_80030150(offset.values, velocity.values);
     spawned = (StgRec *)func_80031518();
     if (spawned != NULL) {
@@ -1517,14 +1517,14 @@ void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement) {
         spawned->f04 = 0;
         spawned->f0F = 4;
         spawned->pos.x = actor->f180[5].vx;
-        spawned->pos.y = actor->f180[5].vy - D_8011BD94[placement & 3];
+        spawned->pos.y = actor->f180[5].vy - St17_point_5_y_subtractions[placement & 3];
         spawned->pos.z = actor->f180[5].vz;
         spawned->f1C = (u32)(s32)spawned->pos.x << 0x10;
         spawned->f20 = (u32)(s32)spawned->pos.y << 0x10;
         spawned->f24 = (u32)(s32)spawned->pos.z << 0x10;
-        Position_add_rotated_offset(((StgMotionArr *)spawned)->pos.values, ((StgMotionArr *)spawned)->fix.values, actor->f56, D_8011BD74[placement * 2], 0, D_8011BD76[placement * 2]);
+        Position_add_rotated_offset(((StgMotionArr *)spawned)->pos.values, ((StgMotionArr *)spawned)->fix.values, actor->f56, St17_point_5_forward_offsets[placement * 2], 0, St17_point_5_side_offsets[placement * 2]);
         spawned->vel_x = (u32)(u16)velocity.point.x << 8;
-        spawned->vel_y = D_8011BDAC[rand() & 7];
+        spawned->vel_y = St17_point_5_vertical_velocities[rand() & 7];
         spawned->vel_z = (u32)(u16)velocity.point.z << 8;
         spawned->accel_x = 0;
         spawned->accel_y = 0;
