@@ -1354,7 +1354,8 @@ def run(a):
     short = lambda c: c[:10]  # noqa: E731
 
     events = []  # (commit, path, base path, old, new)
-    for c in own_commits(a.repo, base, tip):
+    commits = own_commits(a.repo, base, tip)
+    for c in commits:
         per_file, moved = commit_renames(a.repo, c, {(e[3], e[4]) for e in events})
         for path in sorted(per_file):
             for old, new in sorted(per_file[path]):
@@ -1475,12 +1476,17 @@ def run(a):
             print(f"- `{f}`: " + ("; ".join(owners) if owners else f"no open claim on {a.master}"))
     print()
     nfiles = len(seen_files)
+    problems = family_findings(a.repo, tip, manifest_renames(a.repo, base, tip, commits))
+    for tag, msg in problems:
+        print(f"namepreflight: [{tag}] {msg}{to_clear(tag)}")
     if getattr(a, "evidence", False):
         counts = ", ".join(f"{n} {v}" for v, n in sorted(live[1].items())) or "no claim rows"
         if live[0]:
             print("To clear a LIVE row: revert the renames in its files and list them under the report's deferrals (rerun with "
                   "--skipped REPORT) until that task is merged; ruling 23 decides what is live.")
             print(f"namepreflight: LIVE {live[0]} claim row(s) over renamed files ({nfiles} file(s); {counts})")
+            return 1
+        if problems:
             return 1
         print(f"namepreflight: OK evidence ({len(events)} rename(s) in {nfiles} file(s); {counts})")
         return 0
@@ -1489,6 +1495,8 @@ def run(a):
               "under the report's deferrals (rerun with --skipped REPORT); ruling 23 (only a live claim blocks): --evidence.")
         print(f"namepreflight: UNRELEASED {counted} claim row(s) over renamed files ({nfiles} file(s);"
               f" {revcount} of them reverted)")
+        return 1
+    if problems:
         return 1
     print(f"namepreflight: OK ({len(events)} rename(s) in {nfiles} file(s))")
     return 0
@@ -1553,6 +1561,7 @@ ROW_ADDR = re.compile(r"(?<![0-9A-Za-z_])(?:0x|func_)?(8[0-9A-Fa-f]{7})(?![0-9A-
 REGISTRY = ("src/pc/functest/main.c", "src/pc/functest/functest.h", "src/pc/functest/wraps.c")
 ACK = re.compile(r"^\s*[-*]\s+namepreflight ack \[([A-Z]\d)\]\s+(?:`([^`]{8,})`|\"([^\"]{8,})\")\s*:\s*(.+)$")
 MANIFEST_TAGS = {
+    "F1": "overlay data stem differs from its family",
     "T1": "edit before claim", "T2": "claim lapsed before a later edit", "T3": "renamed path not claimed",
     "T4": "address missing from a section-level claim", "B1": "BASE lint finding (ineligible)",
     "B2": "a lint did not measure at BASE or tip (eligibility UNRESOLVED, exit 3)",
@@ -1563,6 +1572,7 @@ MANIFEST_TAGS = {
 # message alone is what an ack's quoted subject is matched against. ACK_FORM is the report line that accounts for a finding instead.
 ACK_FORM = "- namepreflight ack [TAG] `<8+ chars of the message>`: <why, 3+ words>"
 MANIFEST_FIX = {
+    "F1": "reuse the sibling stem or cite Family exception: <reason> in this symbol's naming row",
     "T1": "a claim row must precede the first edit; for a commit already made, write the ack line in the report: " + ACK_FORM,
     "T2": "commit a claim row that covers the file again before the next edit; for the edit already made, write the ack line",
     "T3": "add the renamed destination path to your open claim row in docs/claims.md (a new commit), or write the ack line",
@@ -1634,6 +1644,123 @@ def manifest_renames(repo, base, tip, commits):
         out.append({"unit": SYMFILE_UNIT.match(path).group(1), "addr": addr, "old": old, "new": new, "kind": kind,
                     "symfile": path, "commits": list(dict.fromkeys(cs))})
     return out
+
+
+def asm_families(root, targets):
+    """Use families' extent hashes and relocation order without loading disc payloads.
+    Only decode sizes that contain a requested symbol in the target overlay."""
+    import dupes
+    import families
+
+    sizes, funcs, names, sources, bodies, measured = set(), [], {}, {}, {}, set()
+    paths = (root / "expected/split").glob("st??/asm/*.s")
+    for path in sorted(paths, key=lambda p: (p.parents[1].name not in targets, p)):
+        unit = path.parents[1].name
+        text = path.read_text()
+        headers = list(families.HEADER.finditer(text))
+        for i, header in enumerate(headers):
+            name, size = header[1], int(header[2], 16)
+            body = text[header.start():headers[i+1].start() if i+1 < len(headers) else None]
+            if unit in targets and targets[unit].intersection(families.symbol_sequence(body)):
+                sizes.add(size)
+            if size and size % 4 == 0 and (unit in targets or size in sizes):
+                bodies[unit, name] = (size, body)
+    for (unit, name), (size, body) in bodies.items():
+        if size not in sizes:
+            continue
+        words = re.findall(r"/\*\s*\w+\s+([\da-fA-F]{8})\s+([\da-fA-F]{8})\s*\*/", body)
+        if len(words) * 4 != size:
+            continue
+        start = int(words[0][0], 16)
+        if unit in targets:
+            measured.update((unit, s) for s in families.symbol_sequence(body) if s in targets[unit])
+        code = bytes.fromhex("".join(word for _, word in words))
+        digest = dupes.hash_words(dupes.mask_function(dupes.decode_function(code, start)))
+        funcs.append(dupes.Func(unit, "stage", start, start + size, digest, ""))
+        names[unit, start] = name
+        sources[unit, name] = dict(state="ASM", file=None, asmdir=None)
+    return families.build_families(funcs, sources, root, names=names,
+                                   asm_of=lambda _, u, n, d: bodies[u, n][1]), measured
+
+
+def source_families(repo, tip, targets, cache):
+    """The evidence clone has no expected/. Require the same function name and
+    identical matching C tokens apart from the overlay data slots."""
+    import families
+
+    callers = set()
+    for unit, symbols in targets.items():
+        for symbol in symbols:
+            for path in grep_files(repo, tip, symbol, [unit_dir(unit)]):
+                for name, (_, _, body, _, _) in c_functions(file_at(repo, tip, path, cache)).items():
+                    if symbol in TOKEN.findall(body):
+                        callers.add(name)
+    groups = {}
+    for name in sorted(callers):
+        for path in grep_files(repo, tip, name, ["src/ovl/st??/*.c"]):
+            unit = path.split("/")[2]
+            fn = c_functions(file_at(repo, tip, path, cache)).get(name)
+            if not fn:
+                continue
+            data = {s for s, rest in symfile_names(repo, tip, f"config/symbols.us.ovl.{unit}.txt", cache).values()
+                    if "type:func" not in rest}
+            tokens = TOKEN.findall(fn[2])
+            seq = [s for s in tokens if s in data or DEFAULT_NAME.fullmatch(s) and s.startswith("D_")]
+            key = name, tuple(None if t in seq else t for t in tokens), families.shape(seq)
+            groups.setdefault(key, []).append(dict(unit=unit, name=name, syms=seq))
+    return [{"members": members} for members in groups.values() if len(members) > 1]
+
+
+def family_exception(row_text, entry):
+    for line in row_text.splitlines():
+        cells = [s.strip().replace("`", "") for s in line.split("|")]
+        if (len(cells) >= 6 and cells[1].lower() == f"{entry['unit']} 0x{entry['addr']}".lower()
+                and cells[2].split()[:1] == [entry["new"]] and cells[3] == "data"
+                and re.search(r"\bfamily exception:\s*\w", cells[4], re.I)):
+            return True
+    return False
+
+
+def family_findings(repo, tip, entries):
+    import families
+
+    cache, targets, renamed = {}, {}, {}
+    for e in entries:
+        unit, name = e["unit"], e["new"]
+        if e["kind"] != "data" or not re.fullmatch("st[0-9a-f]{2}", unit) or DEFAULT_NAME.fullmatch(name):
+            continue
+        if family_exception(file_at(repo, tip, f"docs/naming/{unit}.md", cache), e):
+            continue
+        targets.setdefault(unit, set()).add(name)
+        renamed[unit, name] = e
+    if not targets:
+        return []
+    root = Path(repo)
+    found = []
+    covered = set()
+    if git(repo, "rev-parse", tip).strip() == git(repo, "rev-parse", "HEAD").strip():
+        if (root / "expected/split").is_dir():
+            found, covered = asm_families(root, targets)
+    missing = {u: names - {s for unit, s in covered if unit == u} for u, names in targets.items()}
+    found.extend(source_families(repo, tip, missing, cache))
+    issues = set()
+    for family in found:
+        for m in family["members"]:
+            unit, seq = m["unit"], m["syms"]
+            for name in targets.get(unit, set()).intersection(seq):
+                slot = seq.index(name)
+                siblings = set()
+                for other in family["members"]:
+                    if other["unit"] == unit or families.shape(other["syms"]) != families.shape(seq):
+                        continue
+                    symbol = other["syms"][slot]
+                    if symbol.startswith(other["unit"].capitalize() + "_"):
+                        siblings.add(symbol)
+                stems = {s[4:] for s in siblings}
+                if len(stems) == 1 and name[4:] not in stems:
+                    issues.add(("F1", f"{unit} 0x{renamed[unit, name]['addr']} {name} in {m['name']} "
+                                      f"matches the slot of {', '.join(sorted(siblings))}"))
+    return sorted(issues)
 
 
 def grep_files(repo, rev, word, paths, whole=True):
@@ -2554,7 +2681,7 @@ def run_manifest(a, base, tip, own, r):
     entries = manifest_renames(a.repo, base, tip, commits)
     for e in entries:
         manifest_entry_details(a.repo, base, tip, e, cache)
-    findings = []  # (tag, message)
+    findings = family_findings(a.repo, tip, entries)
     print(f"## Rename manifest ({base[:10]}..{tip[:10]}, lane {own}, {len(commits)} own commit(s))\n")
     print("| unit | address | old -> new | commits | definition (BASE / TIP) | callers at TIP | fixture (BASE -> TIP) | registry |")
     print("|---|---|---|---|---|---|---|---|")
