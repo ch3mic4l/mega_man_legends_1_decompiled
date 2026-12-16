@@ -5887,6 +5887,7 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 row_index, s32 count, StgPos *pos) 
             fx->f20 = pos->z;
             if (kind != 0) {
                 row = (StgSparkHead *)&St0b_spark_burst_rows[row_index];
+                /* formlint: each kind reads row->f8 once. Caching both sites in one u32 gives 15 differing lines, 520 -> 512 B. */
                 fx->f34 = row->f8;
                 STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgSparkRowB *)row)->fC);
                 STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, ((StgSparkRowB *)row)->f10);
