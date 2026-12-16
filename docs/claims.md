@@ -713,6 +713,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-batchmerge1 r1: tools/orch_automerge.py, tools/orch/mergetip.sh, tools/orch/mjs_checks.sh, config/orch.yaml, tests/test_orch_batchmerge.py, tests/test_orch_automerge.py, docs/commands.md, docs/commands/orch.md, docs/team.md (automerge batches ready tips into one merge check, red falls back to one at a time; local test: lane tip (orchestrator)); tests/test_orch_mjs.py, tests/test_orch_gate_rev.py | live |
 | lane6 | m7-retrotool32fix1 r1: m7-retrotool32fix1 r1 (mml-m7-retrotool32fix1-r1, 2026-12-15, BASE `4a939fd2a4`): `docs/claims.md` (own row), `tools/reportlint.py` ([H11] backticked results, [H12] carried into a later task), `tests/test_reportlint_redcheck.py`, `tools/keepname.py` (signedness half), `tests/test_keepname.py`, `.githooks/commit-msg`, `docs/commands.md`, `docs/commands/reports.md`, `docs/commands/lints.md`; local test: lane tip (orchestrator) | released |
 | lane6 | m7-retrotool32fix2 r1: m7-retrotool32fix2 r1 (mml-m7-retrotool32fix2-r1, 2026-12-16, BASE `e94314a85f`): `docs/claims.md` (own row), `tools/reportlint.py` (H11 quoted-result context), `tests/test_reportlint_redcheck.py` (new cases); local test: lane tip (orchestrator) | released |
+| lane9 | m7-st0bburstshape1 r1: src/ovl/st0b/text_8010A110.c (Stg_fx_spawn_radial_burst only), docs/hard/hard-m7-st0bburstshape1.md, docs/claims.md (own row) | live |
 
 ## Coordination point: `game_80037534.c`
 
