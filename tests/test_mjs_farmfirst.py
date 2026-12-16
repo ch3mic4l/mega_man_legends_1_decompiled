@@ -108,7 +108,7 @@ def test_snapshot_home(submitted, capsys, action):
 
 
 @pytest.mark.parametrize('action', ['produce', 'produce-split'])
-@pytest.mark.parametrize('route', [[], ['--game-data']])
+@pytest.mark.parametrize('route', [[], ['--game-data'], ['--code-portable'], ['--code-only']])
 def test_snapshot_refused(submitted, capsys, action, route):
     command = f'make expected && .venv/bin/python tools/mjs/codesnap.py {action} --rev {SHA}'
     assert run(*route, *OPTS, '--', 'bash', '-ec', command) == 2
