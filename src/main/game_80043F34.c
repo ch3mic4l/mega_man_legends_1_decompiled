@@ -173,7 +173,9 @@ extern u8 D_800986C0[];  /* the area func_800341BC links the new near-object rec
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: native test src/pc/functest/StgFx_step_effect.c.
- * The kind switch's compare order, the D_800B5338 addressing and the distance registers still differ (m7-cgen1a: 37 lines, 576 / 592 B, score 1300). */
+ * The record is read through a cast at each use (a typed copy of `rec` costs a second register), the x and y differences go through `px`, the radius is halved
+ * and squared in place. Still differing: the first D_800B5338 update (the target reads and writes it by symbol, which this file's -G32 gives only a scalar:
+ * FP5-Q4) and one register of the halving (m7-stgfxshape1: 7 lines at the exact 592 B, score 235; was 37 lines, 576 B). */
 /* The per-step handler of the stage effect record (the one StgFx_init_effect sets up): runs the record's own handler StgFx_state_handlers[+9], then, by the kind +0xE and
  * the flags +3 (read after the handler), starts a near-object effect at the record's position +0x38 with func_800341BC (the half of the halfword +0x3E as
  * its radius argument, the byte +1, the area D_800986C0, the colour word from the byte table D_80097DDC[+0xD]: the shape 0xA000 for flag 0x40, 0x4000 for kind
@@ -181,46 +183,55 @@ extern u8 D_800986C0[];  /* the area func_800341BC links the new near-object rec
  * nonzero, only when the player (D_800B51C4..C8) is within half the halfword +0x3E of the position (the squared distance, unsigned) and D_800B5224 is zero: sets
  * bit 28 of D_800B5338 (the bits it had in the top byte stay), adds 0x20 (0x30 for +0xF == 2, 0x40 for 3) to its low 24 bits and ORs bit 24 in. */
 void StgFx_step_effect(u8 *rec) {
-    StgInitRec *fx = (StgInitRec *)rec;
-    s32 color_or_increment;
-    s32 dx, dy, dz, radius;
+    s32 color_or_increment; /* the colour byte from the table, then the count's increment */
+    s32 dx, dy, dz, radius, px;
+    u32 sum; /* the squared distance */
 
-    PS1_FN(ObjFn, StgFx_state_handlers[fx->f09])(rec);
-    color_or_increment = D_80097DDC[fx->f0D];
-    switch (fx->f0E) {
+    PS1_FN(ObjFn, StgFx_state_handlers[((StgInitRec *)rec)->f09])(rec);
+    color_or_increment = D_80097DDC[((StgInitRec *)rec)->f0D];
+    switch (((StgInitRec *)rec)->f0E) {
     case 0:
-        if (fx->f03 & 0x40) {
-            func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xA000, fx->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
-        } else if (fx->f03 == 6) {
-            if (fx->f0F != 0) {
-                dx = D_800B51C4[0] - fx->f38.x;
-                dy = D_800B51C6[0] - fx->f38.y;
-                dz = D_800B51C8[0] - fx->f38.z;
-                radius = fx->f38.w / 2;
-                if ((u32)(radius * radius) >= ((u32)dx * dx + (u32)dy * dy + (u32)dz * dz) && D_800B5224[0] == 0) {
+        if (((StgInitRec *)rec)->f03 & 0x40) {
+            func_800341BC(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0xA000, ((StgInitRec *)rec)->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
+        } else if (((StgInitRec *)rec)->f03 == 6) {
+            if (((StgInitRec *)rec)->f0F != 0) {
+                px = D_800B51C4[0];
+                dx = ((StgInitRec *)rec)->f38.x;
+                dx = px - dx;
+                px = D_800B51C6[0];
+                px = px - ((StgInitRec *)rec)->f38.y;
+                dy = px;
+                dz = D_800B51C8[0] - ((StgInitRec *)rec)->f38.z;
+                sum = dx * dx + dy * dy + dz * dz;
+                radius = ((StgInitRec *)rec)->f38.w;
+                radius /= 2;
+                radius *= radius;
+                if ((u32)radius >= sum && D_800B5224[0] == 0) {
                     D_800B5338[0] |= 0x10000000;
-                    switch (fx->f0F) {
-                    case 2:
-                        color_or_increment = 0x30;
+                    switch (((StgInitRec *)rec)->f0F) {
+                    case 1:
+                    default:
+                        color_or_increment = 0x20;
                         break;
                     case 3:
                         color_or_increment = 0x40;
                         break;
-                    default:
-                        color_or_increment = 0x20;
-                        break;
+                    case 2:
+                        color_or_increment = 0x30;
                     }
                     D_800B5338[0] = (D_800B5338[0] & ~0x00FFFFFFu) | ((D_800B5338[0] & 0x00FFFFFFu) + color_or_increment) | 0x01000000;
                 }
             } else {
-                func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xC000, fx->f01, D_800986C0, 0x31000000, 0, 0x80);
+                func_800341BC(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0xC000, ((StgInitRec *)rec)->f01, D_800986C0, 0x31000000, 0, 0x80);
             }
         } else {
-            func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0xC000, fx->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
+            func_800341BC(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0xC000, ((StgInitRec *)rec)->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
         }
         break;
     case 1:
-        func_800341BC((u8 *)fx + 0x38 /* PS1-layout: position within the effect record */, fx->f38.w / 2, 0, 0x4000, fx->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
+        func_800341BC(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0x4000, ((StgInitRec *)rec)->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
+        break;
+    case 2:
         break;
     }
 }
