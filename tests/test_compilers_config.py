@@ -319,9 +319,9 @@ def test_absolute_externs_wrap_maspsx_and_change_nothing_else():
     cpp, cc1, maspsx, asm = configure.cc_stages(task, task["g"])
     pcpp, pcc1, pmaspsx, pasm = configure.cc_stages(main, main["g"])
     assert (cpp, cc1, asm) == (pcpp, pcc1, pasm)
-    assert maspsx[:9] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "D_80098934", "--symbol", "Boot_task_state", "--symbol", "Frame_vsync_count", "--"]
+    assert maspsx[:9] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "Boot_task_state", "--symbol", "D_80098934", "--symbol", "Frame_vsync_count", "--"]
     assert maspsx[9:] == pmaspsx
-    assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), TASKREC) == "cc_main_abs_d_80098934_d_80098b1c_frame_vsync_count"
+    assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), TASKREC) == "cc_main_abs_boot_task_state_d_80098934_frame_vsync_count"
     queue = configure.unit_compiler(CONFIG, "main", QUEUECNT)
     assert queue["absolute_externs"] == ["D_800988FC"] and queue["g"] == 32
     assert configure.cc_stages(queue, queue["g"])[2][:5] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "D_800988FC", "--"]
