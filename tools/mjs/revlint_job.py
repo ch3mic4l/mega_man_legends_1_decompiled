@@ -11,9 +11,10 @@ runs no lint of its own except where the file shows an `MJS GAP:` line for it (d
 1. Range: --base/--head, else the report's review range (its `Review range:` field, else the first line that says "review range" and holds
    `A..B`: the same range the review brief names; a fix round's report names the fix round's range). Both ends resolve to full SHAs in
    TREE now: HEAD is the coder's tip at dispatch.
-2. ONE MJS job (`tools/mjs/run.py HEAD ... --key mml-revlint-<review>-<HEAD sha>`: a re-dispatch with the same HEAD returns the same job,
-   never a second copy). Route (farm-first): `--code-portable` (the lints read only tracked files, git history, the venv and, for
-   tablecheck, the code build: no disc), so MJS may place it on the farm; when HEAD has no code-only snapshot yet, the plain route
+2. ONE MJS job (`tools/mjs/run.py HEAD ... --key mml-revlint-<review>-<BASE sha>-<HEAD sha>`: a re-dispatch of the same
+   resolved range returns the same job, never a second copy; a moved BASE or HEAD is a new key, m7-revlintbatch1fix3).
+   Route (farm-first): `--code-portable` (the lints read only tracked files, git history, the venv and, for tablecheck, the code
+   build: no disc), so MJS may place it on the farm; when HEAD has no code-only snapshot yet, the plain route
    (`--game-data`, run.py's default; it may run anywhere too). The job builds the code graph (`ninja`) only when the range changes
    src/, include/ or config/ (tablecheck reads the built ELFs), then runs each lint of LINTS between `revlint: >>> NAME` and
    `revlint: <<< NAME exit=N` lines.
@@ -21,7 +22,8 @@ runs no lint of its own except where the file shows an `MJS GAP:` line for it (d
    FILE gets, per lint, its exit code and verdict word and its last TAIL lines (with an `N lines cut` note), written whole.
 4. Never silent: a range that cannot be read, a failed submit, a job that ended failed/lost/cancelled, a wait that timed out, a lint
    missing from the log, a lint that exited without a verdict (not its findings exit, or a crash: FINDINGS_EXIT, FATAL_MARKERS), or a
-   build-dependent lint (NEEDS_BUILD) after a planned code build that failed or left no result is an `MJS GAP: ...` line in FILE.
+   build-dependent lint (NEEDS_BUILD) after a planned code build that failed or left no result is an `MJS GAP: ...` line in FILE;
+   so is a job log whose `revlint: plan base=... head=...` line names another range than the one requested (or has none).
 5. `--resolve` (m7-revlintbatch1fix2, review P2): print only `revlint-range: BASE_SHA HEAD_SHA`, the range step 1 resolves now (the
    same review_range(), no second resolver), and exit 0; an unresolvable range prints its `MJS GAP:` line and exits 3. Servbot runs it
    (`review_rangelint.identity`) before it reuses an earlier run, so a named end that moved (`B..candidate`, a symbolic BASE) starts a
@@ -128,8 +130,10 @@ def review_range(tree, report=None, base=None, head=None):
     return b, h
 
 
-def key_for(review, head):
-    return f"mml-revlint-{review}-{head}"
+def key_for(review, base, head):
+    """Both resolved ends: moving only BASE (same HEAD, same report bytes) is a new range and must not get the old keyed job back
+    (m7-revlintbatch1fix3)."""
+    return f"mml-revlint-{review}-{base}-{head}"
 
 
 def needs_build(tree, base, head):
@@ -248,8 +252,23 @@ def planned_build(log):
     return None if m is None else m.group(1) == "yes"
 
 
-def collect(log, tail=TAIL):
-    """(text, gaps): one summary line per lint, then each lint's last TAIL lines. A lint without a section or without a verdict is a gap."""
+def planned_range(log):
+    """(base, head) from the job's `revlint: plan base=... head=...` line; None when the log has none."""
+    m = re.search(r"^revlint: plan base=(\S+) head=(\S+)", log, re.M)
+    return None if m is None else (m.group(1), m.group(2))
+
+
+def collect(log, tail=TAIL, base=None, head=None):
+    """(text, gaps): one summary line per lint, then each lint's last TAIL lines. A lint without a section or without a verdict is a gap.
+    With base and head: a log whose plan line names another range (or none) raises Gap; its results are not this range's
+    (m7-revlintbatch1fix3)."""
+    if base or head:
+        got = planned_range(log)
+        if got is None:
+            raise Gap(f"the job log has no plan line: cannot tell which range it linted (requested {base}..{head})")
+        if got != (base, head):
+            raise Gap(f"the job log is for {got[0]}..{got[1]}, not the requested {base}..{head} (a reused job of another range): "
+                      "its results are not this range's")
     found, _end = parse(log)
     summary, body, gaps = [], [], []
     planned = planned_build(log)
@@ -340,7 +359,7 @@ def main(argv=None):
         base, head = review_range(tree, a.report, a.base, a.head)
     except Gap as e:
         return gap(str(e))
-    key = key_for(review, head)
+    key = key_for(review, base, head)
     build = needs_build(tree, base, head)
     body = job_body(base, head, build)
     if a.dry_run:
@@ -361,7 +380,7 @@ def main(argv=None):
     if st != "done":
         return gap(f"MJS job {job} ended {st}" + (f" ({reason})" if reason else "") + f" (mjs wait exit {w})")
     try:
-        text, gaps = collect(logs(job))
+        text, gaps = collect(logs(job), base=base, head=head)
     except Gap as e:
         return gap(str(e))
     full = (header(review, a.report, base, head, job, key, route) + f"state: COLLECTED at {now()} ({len(gaps)} lint gap(s))\n\n" + text)

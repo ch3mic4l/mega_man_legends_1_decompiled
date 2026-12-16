@@ -3,6 +3,7 @@
 Fake git trees in tmp dirs and a fake `run_cmd` (no MJS, no run.py): every contract item of the task's brief has a test here (MML side)
 or in Servbot's tests/test_prereview.py (dispatch side)."""
 import json
+import re
 from pathlib import Path
 import subprocess
 import sys
@@ -54,8 +55,14 @@ def log_for(sections, end=True, build="no"):
 ALL_CLEAN = [(n, 0, [f"{n}: 0 findings"]) for n, _ in rj.LINTS]
 
 
+def plan_of(argv):
+    """(base, head) of the job script a run.py argv submits (its `revlint: plan` line)."""
+    return re.search(r"revlint: plan base=(\S+) head=(\S+)", argv[-1]).groups()
+
+
 class FakeMJS:
-    """run_cmd stand-in: records every argv; run.py prints a job id; mjs wait/status/logs answer as set."""
+    """run_cmd stand-in: records every argv; run.py prints a job id; mjs wait/status/logs answer as set. The log's placeholder plan
+    (`base=b head=h`, log_for) becomes the submitted job's own plan, as a real job's log would print it."""
 
     def __init__(self, wait_rc=0, state="done", log=None, submit=None):
         self.calls, self.wait_rc, self.state, self.log = [], wait_rc, state, log if log is not None else log_for(ALL_CLEAN)
@@ -65,6 +72,8 @@ class FakeMJS:
     def __call__(self, argv, timeout=None):
         self.calls.append(list(argv))
         if argv[1:2] and argv[1].endswith("run.py"):
+            b, h = plan_of(argv)
+            self.log = self.log.replace("revlint: plan base=b head=h ", f"revlint: plan base={b} head={h} ")
             return self.submit(argv)
         if argv[:2] == ["mjs", "wait"]:
             self.out_at_wait = self.out.read_text() if self.out else None
@@ -134,7 +143,7 @@ def test_item2_one_submit_keyed_by_review_and_head_on_the_code_portable_route(tr
     assert rc == 0
     [argv] = fake.submits()
     assert argv[2] == tip and "--code-portable" in argv and "--home-only" not in argv and "--portable" not in argv
-    assert argv[argv.index("--key") + 1] == f"mml-revlint-mml-m7-x-r1-review-{tip}"
+    assert argv[argv.index("--key") + 1] == f"mml-revlint-mml-m7-x-r1-review-{base}-{tip}"
     assert argv[argv.index("-c") + 1] == "2" and argv[argv.index("-t") + 1] == "30m"     # docs-only range: lints only, no build
     assert argv[argv.index("--priority") + 1] == "60"
     assert f"route code-portable" in out.read_text()
@@ -444,3 +453,74 @@ def test_fix3_servbot_identity_is_the_resolve_mode_of_the_same_script():
     ident = rl["identity"]
     assert ident[:2] == rl["command"][:2] and "--resolve" in ident      # the same resolver (review_range), not a third one
     assert "{report}" in ident and "{worktree}" in ident and "{out}" not in ident
+
+
+# --- fix 4 (m7-revlintbatch1fix3, review P2): the MJS key holds BOTH resolved ends; collect() refuses a log of another range ----------
+
+class KeyedMJS(FakeMJS):
+    """FakeMJS with MJS's keyed reuse across invocations: a submit whose --key is already known returns that key's job (and that job's
+    log, printing the range it ran with), never a new one. Each job's lint lines name the range it linted."""
+
+    def __init__(self):
+        super().__init__()
+        self.jobs, self.by_key, self.cur = {}, {}, None
+
+    def __call__(self, argv, timeout=None):
+        if argv[1:2] and argv[1].endswith("run.py"):
+            self.calls.append(list(argv))
+            key = argv[argv.index("--key") + 1]
+            if key not in self.by_key:
+                b, h = plan_of(argv)
+                job = f"261216-0000{len(self.jobs):02d}-fake"
+                self.jobs[job] = log_for([(n, 0, [f"{n}: 0 findings in {b}..{h}"]) for n, _ in rj.LINTS]).replace(
+                    "revlint: plan base=b head=h ", f"revlint: plan base={b} head={h} ")
+                self.by_key[key] = job
+            self.cur = self.by_key[key]
+            return 0, f"mjs-submit: rev=x\n{self.cur}\n", ""
+        if argv[:2] == ["mjs", "logs"]:
+            self.calls.append(list(argv))
+            assert argv[2] == self.cur
+            return 0, self.jobs[self.cur], ""
+        return super().__call__(argv, timeout)
+
+
+def test_fix4_moving_only_base_is_a_new_keyed_job_and_the_second_collection_is_the_new_range(tree, tmp_path, monkeypatch):
+    t, base, tip, fix = tree
+    git(t, "branch", "integ", base)                                 # B1
+    r = report(tmp_path, f"Review range: integ..{fix[:10]}\n")
+    mjs = KeyedMJS()
+    rc, out = run(monkeypatch, tmp_path, mjs, str(r), "--tree", str(t))
+    first = out.read_text()
+    assert rc == 0 and f"range: {base}..{fix}" in first and f"0 findings in {base}..{fix}" in first
+    git(t, "branch", "-f", "integ", tip)                            # B1 -> B2: same HEAD, same report bytes
+    rc, out = run(monkeypatch, tmp_path, mjs, str(r), "--tree", str(t))
+    second = out.read_text()
+    k1, k2 = (a[a.index("--key") + 1] for a in mjs.submits())
+    assert k1 == f"mml-revlint-mml-m7-x-r1-review-{base}-{fix}" and k2 == f"mml-revlint-mml-m7-x-r1-review-{tip}-{fix}"
+    assert len(mjs.jobs) == 2                                       # MJS computed B2..H, not the B1..H job again
+    assert rc == 0 and "state: COLLECTED" in second and f"range: {tip}..{fix}" in second and "MJS GAP" not in second
+    assert f"0 findings in {tip}..{fix}" in second and f"0 findings in {base}..{fix}" not in second
+    rc, out = run(monkeypatch, tmp_path, mjs, str(r), "--tree", str(t))   # the same resolved range again: the same keyed job
+    assert rc == 0 and len(mjs.jobs) == 2 and f"0 findings in {tip}..{fix}" in out.read_text()
+
+
+def test_fix4_a_reused_job_of_another_range_is_an_mjs_gap_not_this_ranges_results(tree, tmp_path, monkeypatch):
+    t, base, tip, fix = tree
+    mjs = KeyedMJS()
+    run(monkeypatch, tmp_path, mjs, "--tree", str(t), "--base", base, "--head", fix)
+    monkeypatch.setattr(rj, "key_for", lambda review, b, h: f"mml-revlint-{review}-{h}")   # the pre-fix key: BASE left out
+    mjs.by_key[f"mml-revlint-mml-m7-x-r1-review-{fix}"] = next(iter(mjs.jobs))          # MJS hands back the B1..H job
+    rc, out = run(monkeypatch, tmp_path, mjs, "--tree", str(t), "--base", tip, "--head", fix)
+    text = out.read_text()
+    assert rc == 3 and "state: NOT COLLECTED" in text and "MJS GAP" in text
+    assert f"the job log is for {base}..{fix}, not the requested {tip}..{fix}" in text and "0 findings in" not in text
+
+
+def test_fix4_collect_checks_the_plan_line_against_the_requested_range():
+    log = log_for(ALL_CLEAN).replace("base=b head=h ", "base=B1 head=H ")
+    assert rj.collect(log, base="B1", head="H")[1] == []
+    for b, h in (("B2", "H"), ("B1", "H2")):
+        with pytest.raises(rj.Gap, match=f"not the requested {b}..{h}"):
+            rj.collect(log, base=b, head=h)
+    with pytest.raises(rj.Gap, match="no plan line"):
+        rj.collect(log_for(ALL_CLEAN, build=None), base="B1", head="H")
