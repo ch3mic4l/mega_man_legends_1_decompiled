@@ -391,6 +391,9 @@ def retro_task_families(store, d0):
 
 def run_flowreport(repo, queue, now_arg, window_hours, dry_run, notify):
     cmd = [sys.executable, str(TOOLS / "flowreport.py"), "--repo", repo, "--queue", queue, "--window-hours", f"{window_hours:g}"]
+    local_cfg = Path(repo) / "config" / "local" / "flowreport.local.yaml"
+    if local_cfg.exists():
+        cmd += ["--config", str(local_cfg)]
     if now_arg is not None:
         cmd += ["--now", repr(now_arg)]
     if dry_run:
