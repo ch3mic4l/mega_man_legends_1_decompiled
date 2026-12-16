@@ -7,10 +7,13 @@ common model among those panes enabled for code in the effective Servbot config,
 Use `--model` to bypass automatic selection for a hand run.
 It never prompts an agent itself. Idempotent: a task `QUEUE-retro-DATE` in any state is left alone.
 
-    .venv/bin/python tools/orch/retro_queue.py [--queue mml] [--date YYYY-MM-DD] [--window-hours 24] [--model MODEL] [--dry-run]
+    .venv/bin/python tools/orch/retro_queue.py [--queue mml] [--date YYYY-MM-DD] [--window-hours 24] [--model MODEL] [--config PATH] [--dry-run]
 
 --dry-run runs the flow report with its own --dry-run (nothing written or sent), prints the `servbot add` command and adds nothing.
 --now EPOCH replaces the clock (the window's end), --repo / --notify-agent are as in flowreport.py.
+--config PATH is passed to flowreport.py; without it the flow report gets REPO/config/local/flowreport.local.yaml when that file exists
+(the file mml-flowreport.service passes), else the tracked REPO/config/flowreport.yaml (retro 2026-12-15 #3: the tracked thresholds raised a
+false orch_context_tokens alert every morning).
 The six days before the date: the table `classes_7d` (the seven-day recurrence rule) is built from the retro report FILES of those days, in a real
 run and in a dry run alike; a real run also stores each valid CLASSES line in ORCH/flow.db (insert or replace by date; a missing or malformed
 line stores nothing, and a row stored earlier for a file that is gone or malformed now stays, unrendered, as history). The `applied` rows of
@@ -389,8 +392,23 @@ def retro_task_families(store, d0):
         "SELECT task FROM retro_log WHERE kind = 'applied' AND task != '' AND retro_date <= ?", (d0.isoformat(),)).fetchall())
 
 
-def run_flowreport(repo, queue, now_arg, window_hours, dry_run, notify):
-    cmd = [sys.executable, str(TOOLS / "flowreport.py"), "--repo", repo, "--queue", queue, "--window-hours", f"{window_hours:g}"]
+LOCAL_FLOW_CONFIG = Path("config") / "local" / "flowreport.local.yaml"
+TRACKED_FLOW_CONFIG = Path("config") / "flowreport.yaml"
+
+
+def flow_config(repo, config):
+    """The flow report's thresholds file: CONFIG when given (as passed), else REPO/config/local/flowreport.local.yaml when it exists
+    (the file mml-flowreport.service passes, so the retro's flow report alerts on the same thresholds as the service; retro
+    2026-12-15 #3), else the tracked REPO/config/flowreport.yaml."""
+    if config:
+        return str(config)
+    local = Path(repo) / LOCAL_FLOW_CONFIG
+    return str(local if local.is_file() else Path(repo) / TRACKED_FLOW_CONFIG)
+
+
+def run_flowreport(repo, queue, now_arg, window_hours, dry_run, notify, config=None):
+    cmd = [sys.executable, str(TOOLS / "flowreport.py"), "--repo", repo, "--queue", queue, "--window-hours", f"{window_hours:g}",
+           "--config", flow_config(repo, config)]
     if now_arg is not None:
         cmd += ["--now", repr(now_arg)]
     if dry_run:
@@ -480,6 +498,9 @@ def parse_args(argv):
     ap.add_argument("--now", type=finite, help="epoch that replaces the clock (the window's end)")
     ap.add_argument("--notify-agent", default="mml-orchestrator", metavar="NAME",
                     help="herdr agent flowreport.py prompts with a new alert (default mml-orchestrator; '' sends nothing)")
+    ap.add_argument("--config", metavar="PATH",
+                    help="flowreport.py's thresholds file (default REPO/config/local/flowreport.local.yaml when it exists, as "
+                         "mml-flowreport.service passes, else REPO/config/flowreport.yaml)")
     ap.add_argument("--dry-run", action="store_true", help="print the servbot add command, add nothing")
     return ap.parse_args(argv)
 
@@ -510,7 +531,7 @@ def _main(argv):
             print(f"retro_queue: {tid} exists already; nothing added")
             return 0
         team = Path(repo) / ".team"
-        run_flowreport(repo, a.queue, a.now, a.window_hours, a.dry_run, a.notify_agent)
+        run_flowreport(repo, a.queue, a.now, a.window_hours, a.dry_run, a.notify_agent, a.config)
         reviews = changes_reviews(tasks, now, a.window_hours)
         prev = previous_retro(team, date)
         classes, applied, retro_tasks = classes_and_applied(team, day, a.dry_run)
