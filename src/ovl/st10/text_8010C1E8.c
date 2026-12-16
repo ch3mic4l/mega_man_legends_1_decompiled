@@ -658,8 +658,8 @@ void Stg_award_a_run(ObjHdr *hdr) {
 }
 
 #define ORB ((St05Orb *)rec)
-extern u8 D_80114970[];
-/* Init: f00 |= 6; when f03 is 0: f44 = f3E, f3E = 0. func_8002F9C4(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f0F << 6, m); f40 = 0x808080; f10 = the address of D_80114970; f48, f4C = 0; f08++. */
+extern u8 St10_award_a_f10_data[];
+/* Init: f00 |= 6; when f03 is 0: f44 = f3E, f3E = 0. func_8002F9C4(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f0F << 6, m); f40 = 0x808080; f10 = the address of St10_award_a_f10_data; f48, f4C = 0; f08++. */
 void Stg_award_a_init(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
@@ -682,7 +682,7 @@ void Stg_award_a_init(StgRec *rec) {
     ORB->m[7] = 0;
     RotMatrixY((s32)((u32)(s32)ORB->f0F << 6), (MATRIX *)ORB->m);
     ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(D_80114970);
+    ORB->f10 = PS1_A(St10_award_a_f10_data);
     ORB->f48 = 0;
     ORB->f4C = 0;
     ORB->f08 = ORB->f08 + 1;
@@ -1064,8 +1064,8 @@ void Stg_award_b_update(ObjHdr *h) {
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
 }
 
-extern u8 D_8011499C[];
-/* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at D_8011499C and advances f08.
+extern u8 St10_award_b_f10_data[];
+/* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at St10_award_b_f10_data and advances f08.
  * The same function as st04's Stg_award_b_init (identical asm: tools/families.py). */
 void Stg_award_b_init(StgRec *obj) {
     s32 saved;
@@ -1088,7 +1088,7 @@ void Stg_award_b_init(StgRec *obj) {
     ((St05Orb *)obj)->m[7] = 0;
     RotMatrixY((u32)(s32)(s8)obj->f0F << 0xA, (MATRIX *)((St05Orb *)obj)->m);
     obj->f40 = 0x808080;
-    obj->f10 = (s32)PS1_A(D_8011499C);
+    obj->f10 = (s32)PS1_A(St10_award_b_f10_data);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
     obj->f08++;
@@ -1202,7 +1202,7 @@ void Stg_run_state_clear_f48(ObjHdr *h) {
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
-extern u8 D_801149B4[];
+extern u8 St10_hold_marker_f10_data[];
 
 /* A row of the table at St10_hold_marker_stage_rows (8 bytes, ended by a negative stage byte; PS1-layout). */
 typedef struct {
@@ -1219,7 +1219,7 @@ extern u8 St10_hold_marker_size_rows[][4];
 
 /* Init: f00 |= 2. When f03 is 0: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; ScaleMatrix(the matrix at 0x18, (0x300, 0x300, 0x300)); RotMatrixX(0x400, the matrix at 0x18); f40 = 0x808080.
  * Otherwise: idx = the first entry of St10_hold_marker_stage_rows whose stage byte equals the low byte of Game_stage; when an entry with a negative stage comes first, Pool_defer_classE0_free(o) and return. Then f00 |= 0x28; bytes 0x22, 0x23 and halfwords 0x24, 0x26 = St10_hold_marker_size_rows[f03][0..3]; the word at 0x18 = 0x808080; halfwords 0x1C, 0x1E, 0x20 = f38.x, y, z; the word at 0x14 = a combination of the fields f1, f2, f3 (and for f03 other than 3, also f4 / 16 and f6) of that St10_hold_marker_stage_rows entry (for f03 = 3 it ORs 0x3EC00000 and subtracts the halfword at 0x24 from the halfword at 0x1E).
- * In both cases (unless the early return above was taken): f10 = the address of D_801149B4; the words at 0x48, 0x4C = 0; f08++. */
+ * In both cases (unless the early return above was taken): f10 = the address of St10_hold_marker_f10_data; the words at 0x48, 0x4C = 0; f08++. */
 void Stg_hold_marker_init(StgRec *obj) {
     VECTOR sc;
     u32 flags;
@@ -1274,7 +1274,7 @@ void Stg_hold_marker_init(StgRec *obj) {
             *(u16 *)((u8 *)obj + 0x1E) = *(u16 *)((u8 *)obj + 0x1E) - *(u16 *)((u8 *)obj + 0x24); /* PS1-layout: two lhu reads, the StgFx fields f1E/f24 are s16 */
         }
     }
-    obj->f10 = (s32)PS1_A(D_801149B4);
+    obj->f10 = (s32)PS1_A(St10_hold_marker_f10_data);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
     obj->f08++;

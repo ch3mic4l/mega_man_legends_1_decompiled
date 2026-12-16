@@ -15,9 +15,9 @@
 #include "stage_id.h"
 #include "ovl/st12_route.h"
 void Stg_leash_obj_hover(StgRec *);
-extern u8 D_801087A0[];
+extern u8 St12_transition_33_spawn_list[];
 void Scene_spawn_list(void *);
-extern u8 D_80108798[];
+extern u8 St12_scene_spawn_list_a[];
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -62,10 +62,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St12_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_8010922C[][16];
-extern u8 D_801091EC[];
+extern u8 St12_near_mode1_delay_rows[][16];
+extern u8 St12_near_mode1_actions[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010924C[];
+extern u8 St12_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -407,8 +407,8 @@ void Stg_facing_actor_run(StgFx *obj) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-extern u8 D_801094A4[];
-extern u8 D_801094B0[];
+extern u8 St12_route_and_facing_f78_data[];
+extern u8 St12_route_and_facing_f10_data[];
 /* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py).
  * Slot 0 of the facing actor's f08 table St12_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
 void Stg_facing_actor_init(StgRec *obj) {
@@ -423,8 +423,8 @@ void Stg_facing_actor_init(StgRec *obj) {
     STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, NULL);
-    obj->f78 = (s32)PS1_A(D_801094A4);
-    obj->f10 = (s32)PS1_A(D_801094B0);
+    obj->f78 = (s32)PS1_A(St12_route_and_facing_f78_data);
+    obj->f10 = (s32)PS1_A(St12_route_and_facing_f10_data);
     if (obj->f0D != 0) {
         obj->f08 = 3;
     } else {
@@ -513,7 +513,7 @@ void St12_defer_record_10C_free_7B24(StgRec *rec) {
 }
 
 void Table_lookup_entry_alt(u8 *, u8 *);
-extern VECTOR D_801001C4;
+extern VECTOR St12_circle_scale;
 
 /* The circling state at 0xCC of the record: centre, turn speed, current angle and radius (PS1-layout: StgRec's fCC..fD4 are words there). */
 typedef struct {
@@ -536,7 +536,7 @@ void Stg_circle_around_start_point(ObjHdr *h) {
     VECTOR scale;
     MATRIX *matrix;
 
-    scale = D_801001C4;
+    scale = St12_circle_scale;
     if (((StgRec *)m)->f08 == 0) {
         o->ang = 0x800;
         m->rot.x = 0;
@@ -587,4 +587,4 @@ void Stg_circle_around_start_point(ObjHdr *h) {
     *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
 }
 
-INCLUDE_RODATA("asm/us/ovl/st12/nonmatchings/text_801070D0", D_801001C4);
+INCLUDE_RODATA("asm/us/ovl/st12/nonmatchings/text_801070D0", St12_circle_scale);
