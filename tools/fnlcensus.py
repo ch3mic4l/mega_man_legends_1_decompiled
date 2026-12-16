@@ -16,8 +16,8 @@ One row per FUNCTIONAL function at REV (default HEAD), read from git objects onl
   Multiple old keys or new candidates remain uncensused with a reason; `Census origin / reason` prints the old unit.
 - Census ID and disposition: `docs/hard/hard-m7-fnlcensus1.md` "Full inventory coverage" at REV. A row with no census ID is
   counted as `uncensused` (FUNCTIONAL since the census), never dropped.
-- Excluded: disposition `R` (`R`, `R; N`: an exact refused form, FC-Q1). The `main/game_80017618` rows (R4, user 2026-11-30 FM8-R)
-  are no longer excluded: TAIL-Q2 (user 2026-12-15) lifted R4; the summary keeps its `R4 0` field for its readers.
+- Excluded: disposition `R` (`R`, `R; N`: an exact refused form, FC-Q1) or a row of the nine hand-written assembly functions of
+  `main/game_80017618` (`tools/handasm.py`; R4, user 2026-11-30 FM8-R, restored by TAIL-Q2b 2026-12-15; the rest of the unit is open).
 - Newest form pass: the newest table row in `docs/hard/hard-m7-*.md` at REV (the census itself left out) naming the row, by F-id
   (any `F\\d{3}` in the row's first cell) or else by name (the function name as a word in the first two cells; a name that several
   rows share also needs the row's unit or file stem in those cells). Cells split on unescaped `|` only (`\\|` stays in the cell).
@@ -62,9 +62,12 @@ import subprocess
 import sys
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import handasm  # noqa: E402
+
 ROOT = Path(__file__).resolve().parent.parent
 CENSUS = "docs/hard/hard-m7-fnlcensus1.md"
-R4_UNIT = None          # FM8-R R4 lifted (TAIL-Q2, user 2026-12-15): no unit is excluded
+R4_UNIT = handasm.UNIT     # the unit of the nine; only handasm.census_key rows are excluded
 DEFAULT_LANES = ("farmhits", "decomp", "lane3", "lane4", "lane6", "lane7", "lane8", "swfix")
 LIVE_STATES = ("queued", "ready", "running", "parked")
 FID = re.compile(r"\bF\d{3}\b")
@@ -247,10 +250,10 @@ def carry_census(rows, table, present=()):
     joined, origins, reasons = dict(table), {}, {}
     old, new = {}, {}
     for k in table:
-        if k not in rows and k not in present and k.split(":")[0] != R4_UNIT:
+        if k not in rows and k not in present and not handasm.census_key(k):
             old.setdefault((k.split("/", 1)[0], k.split(":", 1)[1]), []).append(k)
     for k in rows:
-        if k not in table and k.split(":")[0] != R4_UNIT:
+        if k not in table and not handasm.census_key(k):
             new.setdefault((k.split("/", 1)[0], k.split(":", 1)[1]), []).append(k)
     for (scope, name), candidates in new.items():
         previous = old.get((scope, name), [])
@@ -684,8 +687,8 @@ def census(rev, holds=False, lanes=None, root=ROOT, tasks=None, tasks_file=None)
     out = []
     for k in sorted(rows, key=lambda k: (ids.get(k, "F999"), k)):
         fid, disp = table.get(k, ("-", "-"))
-        excl = ("R" if disp.startswith("R") else "") + (";R4" if k.split(":")[0] == R4_UNIT else "")
-        out.append({"key": k, "id": fid, "disp": disp, "r4": k.split(":")[0] == R4_UNIT,
+        excl = ("R" if disp.startswith("R") else "") + (";R4" if handasm.census_key(k) else "")
+        out.append({"key": k, "id": fid, "disp": disp, "r4": handasm.census_key(k),
                     "excluded": excl.lstrip(";"), "newest": passes.get(k, "-"), "holds": [], "unparsed": [],
                     "why": [], "origin": origins.get(k, reasons.get(k, "-"))})
     notes, why, lane_list = [f"fnlcensus: {k}: {v}" for k, v in sorted(reasons.items())], {}, []

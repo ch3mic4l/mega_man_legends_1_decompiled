@@ -62,10 +62,11 @@ YAML_LOADER = getattr(yaml, "CSafeLoader", yaml.SafeLoader)
 VERSION = "us"
 JOBS = min(16, int(os.environ.get("MJS_CPUS", 16)))                                                # CLAUDE.md: at most 16 jobs
 
-# PS1EXACT ([P21], 2026-12-15) sits between FUNCTIONAL and FAKEMATCH: its PC build is still the FUNCTIONAL C.
-RANK = {"asm": 0, "functional": 1, "ps1exact": 2, "fakematch": 3, "matching": 4}
-LABEL = {"asm": "ASM", "functional": "FUNCTIONAL", "ps1exact": "PS1EXACT", "fakematch": "FAKEMATCH", "matching": "MATCHING",
-         None: "MISSING"}
+# PS1EXACT ([P21], 2026-12-15) sits between FUNCTIONAL and FAKEMATCH: its PC build is still the FUNCTIONAL C. HANDASM (the
+# hand-written assembly tier, tools/handasm.py; TAIL-Q2b 2026-12-16) ranks with FUNCTIONAL: the same source form, only counted apart.
+RANK = {"asm": 0, "functional": 1, "handasm": 1, "ps1exact": 2, "fakematch": 3, "matching": 4}
+LABEL = {"asm": "ASM", "functional": "FUNCTIONAL", "handasm": "HANDASM", "ps1exact": "PS1EXACT", "fakematch": "FAKEMATCH",
+         "matching": "MATCHING", None: "MISSING"}
 DEMOTE_LINE_RE = re.compile(r"^[\s>*\-+]*(?:\d+[.)]\s*)?\**Demote(?:s|d)?\b")
 NAME_RE = re.compile(r"\b(?:([A-Za-z_]\w*):)?([A-Za-z_]\w*)\b")
 DEFAULT_RE = re.compile(r"^func_([0-9A-Fa-f]{8})$")

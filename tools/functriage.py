@@ -43,9 +43,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-# User 2026-11-30 FM8-R R4 kept the game_80017618 block (nine main functions) out of every trial; TAIL-Q2 (user 2026-12-15)
-# lifted it, so no function is permanent assembly now: the set stays (empty) for the `excluded FM8-R R4` path.
-HAND_ASM = frozenset()
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import handasm  # noqa: E402
+
+# FM8-R R4, the "hand-written assembly" tier (user 2026-11-30; restored by TAIL-Q2b, user 2026-12-15): retain census rows, never
+# compile promotion trials. The list is tools/handasm.py.
+HAND_ASM = handasm.NAMES
 
 
 def permanent_assembly(unit, name):

@@ -329,8 +329,10 @@ def test_totals_add_functions_and_bytes_per_category_and_tier():
     t = progress.totals(units)
     assert t["main"]["asm"] == [1, 8] and t["main"]["matching"] == [1, 4]
     assert t["logo"]["functional"] == [1, 16] and t["logo"]["asm"] == [1, 4]
-    assert t["total"] == {"asm": [2, 12], "functional": [1, 16], "matching": [1, 4], "fakematch": [0, 0], "ps1exact": [0, 0]}
-    assert t["ovl-sup"] == {"asm": [0, 0], "functional": [0, 0], "matching": [0, 0], "fakematch": [0, 0], "ps1exact": [0, 0]}
+    assert t["total"] == {"asm": [2, 12], "functional": [1, 16], "matching": [1, 4], "fakematch": [0, 0], "ps1exact": [0, 0],
+                          "handasm": [0, 0]}
+    assert t["ovl-sup"] == {"asm": [0, 0], "functional": [0, 0], "matching": [0, 0], "fakematch": [0, 0], "ps1exact": [0, 0],
+                            "handasm": [0, 0]}
     table = progress.format_table(t)
     assert "total" in table.splitlines()[-1] and "25.00" in table
 
@@ -352,7 +354,7 @@ def zero_totals():
 def test_csv_header_and_row_agree_and_cover_every_category_and_tier():
     header = progress.csv_header()
     row = progress.csv_row(zero_totals(), "2026-09-28", "abc1234")
-    assert list(row) == header and len(header) == 2 + 6 * 2 * 5     # three old tiers, then fakematch, then ps1exact
+    assert list(row) == header and len(header) == 2 + 6 * 2 * 6     # three old tiers, then fakematch, ps1exact, handasm
     assert "ovl-sup_bytes_functional" in header and "total_funcs_matching" in header
     # the fakematch columns come after every old column (old rows keep their meaning)
     assert header[:2 + 6 * 2 * 3] == progress.old_csv_header()

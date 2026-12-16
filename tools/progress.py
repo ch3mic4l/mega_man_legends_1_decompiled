@@ -11,6 +11,9 @@ Tiers, from how the function appears in the unit's C source:
   PS1EXACT    the FUNCTIONAL `#ifdef NON_MATCHING` C kept, the refused exact C in the `#else` arm (no INCLUDE_ASM) under a
               `/* PS1EXACT(<rule>): ... */` marker (docs/lane-rules-promotion.md [P21], user TAIL-Q1 (a) 2026-12-15, pilot):
               byte-identical on the PS1 only; credited in the % like MATCHING, counted apart (column `ps1exact`)
+  HANDASM     hand-written assembly (FM8-R R4; TAIL-Q2 (a) and TAIL-Q2b, user 2026-12-15): a FUNCTIONAL-form function of the
+              fixed list in tools/handasm.py (the nine of the game_80017618 block); the PS1 keeps the original instructions, the
+              PC C and functest stay; not credited in the %, counted on its own line (column `handasm`), never as FUNCTIONAL
 
 The function set is not read from the C: it is every function symbol of the unit's expected object
 (`make expected`, tools/expected.py), so a function that is neither in the C nor an `INCLUDE_ASM` is an
@@ -48,11 +51,12 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import configure  # noqa: E402  (puts tools/ on the path)
 import fakematch  # noqa: E402
+import handasm  # noqa: E402
 CSV_PATH = ROOT / "docs" / "progress.csv"
-TIERS = ("asm", "functional", "matching", "fakematch", "ps1exact")
+TIERS = ("asm", "functional", "matching", "fakematch", "ps1exact", "handasm")
 OLD_TIERS = ("asm", "functional", "matching")      # the CSV's first columns; the fakematch columns follow them all (2026-11-16)
 DONE_TIERS = ("matching", "fakematch", "ps1exact")  # byte-identical C on the PS1: what the % credits and objdiff counts as matched
-LATER_TIERS = ("fakematch", "ps1exact")             # columns added after the old ones, in this order (2026-11-16, 2026-12-15)
+LATER_TIERS = ("fakematch", "ps1exact", "handasm")  # columns added after the old ones, in this order (2026-11-16, 2026-12-15 x2)
 CATEGORIES = ("main", "logo", "ovl-stage", "ovl-shl", "ovl-sup")
 LINEMARKER_RE = re.compile(r'# \d+ "([^"]*)"')
 ADJACENT_STRINGS_RE = re.compile(r'"\s+"')
@@ -276,7 +280,8 @@ def source_tiers(source, cpp_flags, cwd=".", fakematch_tier=False):
     """{function: tier} for one unit's C file `source` (relative to `cwd`, the tree it is read from): `classify_source`, and with
     `fakematch_tier` a MATCHING function with a FAKEMATCH marker (tools/fakematch.py) in that file's text is `fakematch`, and one
     with a PS1EXACT marker in its place ([P21], `fakematch.ps1exact_marked`: C in both arms of `#ifdef NON_MATCHING`, or the
-    single-body form) is `ps1exact`.
+    single-body form) is `ps1exact`, and a FUNCTIONAL function of tools/handasm.py's list (the hand-written assembly tier) is
+    `handasm`.
     Shared by `measure_unit` and tools/demotecheck.py (which reads two revisions' trees)."""
     aliases = {}
     tiers = classify_source(source, cpp_flags, cwd, aliases)
@@ -288,6 +293,10 @@ def source_tiers(source, cpp_flags, cwd=".", fakematch_tier=False):
         for name in fakematch.ps1exact_marked(text) if fakematch.PS1EXACT in text else ():
             if tiers.get(name) == "matching" and name not in aliases:
                 tiers[name] = "ps1exact"
+        if handasm.is_source(source):
+            for name in handasm.NAMES:
+                if tiers.get(name) == "functional" and name not in aliases:
+                    tiers[name] = "handasm"
         for name, counts_with in aliases.items():        # an alias has no marker of its own: its owner's (or target's) tier
             tiers[name] = tiers[counts_with]
     return tiers
@@ -369,23 +378,25 @@ def pct(part, whole):
 
 def format_table(t):
     """The table: functions and bytes per tier; the % credits MATCHING, FAKEMATCH and PS1EXACT (all byte-identical on the PS1)."""
-    head = f"{'':10} {'asm':>7} {'functional':>10} {'matching':>8} {'fakematch':>9} {'ps1exact':>8} {'total':>7} {'%':>6}  |" \
-           f" {'asm B':>9} {'functional B':>12} {'matching B':>10} {'fakematch B':>11} {'ps1exact B':>10} {'total B':>9} {'%':>6}"
+    head = f"{'':10} {'asm':>7} {'functional':>10} {'matching':>8} {'fakematch':>9} {'ps1exact':>8} {'handasm':>7} {'total':>7}" \
+           f" {'%':>6}  | {'asm B':>9} {'functional B':>12} {'matching B':>10} {'fakematch B':>11} {'ps1exact B':>10}" \
+           f" {'handasm B':>9} {'total B':>9} {'%':>6}"
     lines = [head]
     for cat in (*CATEGORIES, "total"):
         f = [t[cat][k][0] for k in TIERS]
         b = [t[cat][k][1] for k in TIERS]
         df = sum(t[cat][k][0] for k in DONE_TIERS)
         db = sum(t[cat][k][1] for k in DONE_TIERS)
-        lines.append(f"{cat:10} {f[0]:7d} {f[1]:10d} {f[2]:8d} {f[3]:9d} {f[4]:8d} {sum(f):7d} {pct(df, sum(f)):6.2f}  |"
-                     f" {b[0]:9d} {b[1]:12d} {b[2]:10d} {b[3]:11d} {b[4]:10d} {sum(b):9d} {pct(db, sum(b)):6.2f}")
+        lines.append(f"{cat:10} {f[0]:7d} {f[1]:10d} {f[2]:8d} {f[3]:9d} {f[4]:8d} {f[5]:7d} {sum(f):7d} {pct(df, sum(f)):6.2f}  |"
+                     f" {b[0]:9d} {b[1]:12d} {b[2]:10d} {b[3]:11d} {b[4]:10d} {b[5]:9d} {sum(b):9d} {pct(db, sum(b)):6.2f}")
     return "\n".join(lines)
 
 
 def csv_header():
     """The columns: date, commit, then per category funcs/bytes of the three old tiers, then (added 2026-11-16, at the end so
     that the old rows stay as they are) per category `<cat>_funcs_fakematch`, `<cat>_bytes_fakematch`, then (added 2026-12-15, the
-    same way) `<cat>_funcs_ps1exact`, `<cat>_bytes_ps1exact`."""
+    same way) `<cat>_funcs_ps1exact`, `<cat>_bytes_ps1exact`, then (added 2026-12-16, m7-hasmtier1) `<cat>_funcs_handasm`,
+    `<cat>_bytes_handasm`."""
     cols = ["date", "commit"]
     for cat in ("total", *CATEGORIES):
         cols += [f"{cat}_{unit}_{tier}" for unit in ("funcs", "bytes") for tier in OLD_TIERS]
@@ -401,8 +412,9 @@ def old_csv_header():
 
 
 def old_csv_headers():
-    """Every earlier header: before the fakematch columns, and before the ps1exact columns (each a prefix of the current one)."""
-    return [old_csv_header(), [c for c in csv_header() if not c.endswith("_ps1exact")]]
+    """Every earlier header: before the fakematch, the ps1exact and the handasm columns (each a prefix of the current one)."""
+    return [old_csv_header(), [c for c in csv_header() if not c.endswith(("_ps1exact", "_handasm"))],
+            [c for c in csv_header() if not c.endswith("_handasm")]]
 
 
 def read_rows(path):
@@ -422,7 +434,7 @@ def csv_row(t, date, commit):
 
 def append_row(path, row):
     """Append `row` to the CSV at `path` (created with a header); returns False if the numbers are those of the last row.
-    A file with an old header (no fakematch or no ps1exact columns) gets the new header line; its old rows are not rewritten."""
+    A file with an old header (no fakematch, ps1exact or handasm columns) gets the new header line; its old rows are not rewritten."""
     path = Path(path)
     header = csv_header()
     rows = []
@@ -506,7 +518,7 @@ def main(argv=None):
         for unit, funcs in per_unit:
             counts = [sum(1 for tier, _ in funcs.values() if tier == k) for k in TIERS]
             print(f"{unit['name']:24} {unit['category']:10} asm {counts[0]:5d}  functional {counts[1]:4d}  "
-                  f"matching {counts[2]:4d}  fakematch {counts[3]:3d}  ps1exact {counts[4]:3d}")
+                  f"matching {counts[2]:4d}  fakematch {counts[3]:3d}  ps1exact {counts[4]:3d}  handasm {counts[5]:3d}")
     rc = 0
     if args.objdiff_report:
         problems = check_objdiff(per_unit, json.loads(Path(args.objdiff_report).read_text()))

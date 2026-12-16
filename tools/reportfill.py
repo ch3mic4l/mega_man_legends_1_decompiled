@@ -42,7 +42,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 
-LABEL = {"asm": "ASM", "functional": "FUNCTIONAL", "fakematch": "FAKEMATCH", "matching": "MATCHING", None: "MISSING"}
+LABEL = {"asm": "ASM", "functional": "FUNCTIONAL", "handasm": "HANDASM", "ps1exact": "PS1EXACT", "fakematch": "FAKEMATCH",
+         "matching": "MATCHING", None: "MISSING"}
 LIST_MAX = 60           # functions listed under the tier table; more are counted, not listed
 
 
@@ -173,7 +174,8 @@ def tier_section(tree, base, tip, want_progress=True):
     return lines
 
 
-RANK = {"asm": 0, "functional": 1, "fakematch": 2, "matching": 3}
+# tools/demotecheck.py's order: HANDASM (tools/handasm.py) ranks with FUNCTIONAL, PS1EXACT between FUNCTIONAL and FAKEMATCH.
+RANK = {"asm": 0, "functional": 1, "handasm": 1, "ps1exact": 2, "fakematch": 3, "matching": 4}
 
 
 def progress_lines(tree, tip, moves, sizes, cats):

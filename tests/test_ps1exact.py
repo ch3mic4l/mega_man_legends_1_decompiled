@@ -171,9 +171,9 @@ def test_ps1exact_is_credited_counted_apart_and_appended_to_the_csv(tmp_path):
     line = [ln for ln in progress.format_table(t).splitlines() if ln.startswith("main")][0]
     assert " 50.00" in line and "40.00" in line                    # (ps1exact + fakematch) of 4 functions, 8 of 20 bytes
     header = progress.csv_header()
-    assert header[-12:] == [f"{c}_{u}_ps1exact" for c in ("total", *progress.CATEGORIES) for u in ("funcs", "bytes")]
-    # a file written before the ps1exact columns gets the new header; its rows read the new columns as 0
-    before = [c for c in header if not c.endswith("_ps1exact")]
+    assert header[-24:-12] == [f"{c}_{u}_ps1exact" for c in ("total", *progress.CATEGORIES) for u in ("funcs", "bytes")]
+    # a file written before the ps1exact columns (so before the later handasm ones) gets the new header; its rows read them as 0
+    before = [c for c in header if not c.endswith(("_ps1exact", "_handasm"))]
     path = tmp_path / "progress.csv"
     old_row = ",".join(["2026-12-14", "a"] + ["0"] * (len(before) - 2))
     path.write_text(",".join(before) + "\n" + old_row + "\n")
