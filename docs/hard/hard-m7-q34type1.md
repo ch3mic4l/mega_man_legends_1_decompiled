@@ -19,7 +19,7 @@ The ruling makes the two request bytes separate u8 objects. Declared form, measu
 | scalars in the G0 unit, `[]` in the G32 units | MATCH | MATCH |
 
 So `scene.h` no longer declares them. Each unit declares them as its `-G` needs, and the pair is in
-`config/xdecl_exceptions.yaml`, as for `D_80098824` and `D_80098934`. A per-symbol `absolute_externs` for `game_80064060.c` would
+`config/xdecl_exceptions.yaml`, as for `Frame_skip_scene_draw` and `D_80098934`. A per-symbol `absolute_externs` for `game_80064060.c` would
 let one scalar declaration serve every unit, but it is a D1 amendment and was not measured (question in the report).
 
 ## func_8003AD14 (stays FUNCTIONAL)

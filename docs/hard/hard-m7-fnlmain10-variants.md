@@ -3670,7 +3670,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -    D_8009881C = Cd_file_table[file].size;
 +    D_8009881C = entry->size;
      CdReadyCallback(Cd_ready_cb_buffer);
-     Cd_control_b_retry(2, D_80098814, D_80098A98);
+     Cd_control_b_retry(2, D_80098814, Cd_result);
 ```
 
 ## Cd_supervise
@@ -3688,12 +3688,12 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -    if (D_800988D0 == 2) {
 +    if (D_800988D0 != 2) goto dispatch;
 +    {
-         Cd_control_b_retry(1, NULL, D_80098A98);
-         D_80098AB8[0] = D_80098A98[0];
--        if (D_80098A98[0] & 0x20) {
-+        if (!(D_80098A98[0] & 0x20)) goto dispatch;
+         Cd_control_b_retry(1, NULL, Cd_result);
+         D_80098AB8[0] = Cd_result[0];
+-        if (Cd_result[0] & 0x20) {
++        if (!(Cd_result[0] & 0x20)) goto dispatch;
 +        {
-             Cd_control_b_retry(0x11, NULL, D_80098A98);
+             Cd_control_b_retry(0x11, NULL, Cd_result);
              D_800989D8 = CdPosToInt(D_80098A9D);
 @@ -2986,4 +2988,5 @@
          }
@@ -3712,14 +3712,14 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80017618.c
 @@ -2973,6 +2973,8 @@
      if (D_800988D0 == 2) {
-         Cd_control_b_retry(1, NULL, D_80098A98);
--        D_80098AB8[0] = D_80098A98[0];
--        if (D_80098A98[0] & 0x20) {
+         Cd_control_b_retry(1, NULL, Cd_result);
+-        D_80098AB8[0] = Cd_result[0];
+-        if (Cd_result[0] & 0x20) {
 +        {
-+            u8 status = D_80098A98[0];
++            u8 status = Cd_result[0];
 +            D_80098AB8[0] = status;
 +            if (status & 0x20) {
-             Cd_control_b_retry(0x11, NULL, D_80098A98);
+             Cd_control_b_retry(0x11, NULL, Cd_result);
              D_800989D8 = CdPosToInt(D_80098A9D);
 @@ -2985,4 +2987,5 @@
              }
@@ -3737,11 +3737,11 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -2974,5 +2974,5 @@
-         Cd_control_b_retry(1, NULL, D_80098A98);
-         D_80098AB8[0] = D_80098A98[0];
--        if (D_80098A98[0] & 0x20) {
+         Cd_control_b_retry(1, NULL, Cd_result);
+         D_80098AB8[0] = Cd_result[0];
+-        if (Cd_result[0] & 0x20) {
 +        if (D_80098AB8[0] & 0x20) {
-             Cd_control_b_retry(0x11, NULL, D_80098A98);
+             Cd_control_b_retry(0x11, NULL, Cd_result);
              D_800989D8 = CdPosToInt(D_80098A9D);
 ```
 
@@ -4685,12 +4685,12 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
          /* the offsets are the low 24 bits of +8 and +C: masked, so never negative */
          D_800989B0 = Cd_file_table[req->file].lba + (req->argC & 0xFFFFFF);
 -        CdIntToPos(Cd_file_table[req->file].lba + (req->arg8 & 0xFFFFFF), pos);
--        Cd_control_b_retry(0xD, filter, D_80098A98);
--        Cd_control_b_retry(2, pos, D_80098A98);
+-        Cd_control_b_retry(0xD, filter, Cd_result);
+-        Cd_control_b_retry(2, pos, Cd_result);
 +        CdIntToPos(Cd_file_table[req->file].lba + (req->arg8 & 0xFFFFFF), args.pos);
-+        Cd_control_b_retry(0xD, args.filter, D_80098A98);
-+        Cd_control_b_retry(2, args.pos, D_80098A98);
-         Cd_control_b_retry(0x1B, NULL, D_80098A98);
++        Cd_control_b_retry(0xD, args.filter, Cd_result);
++        Cd_control_b_retry(2, args.pos, Cd_result);
+         Cd_control_b_retry(0x1B, NULL, Cd_result);
          D_80098828 = 0;
 ```
 
@@ -4714,8 +4714,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -        CdIntToPos(Cd_file_table[req->file].lba + (req->arg8 & 0xFFFFFF), pos);
 +        D_800989B0 = Cd_file_table[req->file].lba + end_offset;
 +        CdIntToPos(Cd_file_table[req->file].lba + start_offset, pos);
-         Cd_control_b_retry(0xD, filter, D_80098A98);
-         Cd_control_b_retry(2, pos, D_80098A98);
+         Cd_control_b_retry(0xD, filter, Cd_result);
+         Cd_control_b_retry(2, pos, Cd_result);
 ```
 
 ### state-fallthrough-switch

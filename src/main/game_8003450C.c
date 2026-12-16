@@ -19,14 +19,14 @@ extern s32 Nearobj_count[]; /* [] for the NON_MATCHING link (outside the gp wind
  * pair filtering, mutable indices, timer wrap and the real three-argument call.
  * Guard continues reduced 51 to 45 differing lines, 416/416 B (m7-mainfix1).
  * Initial keep slots retain the explicit zero policy described below. */
-extern s32 D_80097D08;
+extern s32 Nearobj_target;
 extern u8 D_800A2F4E[], D_80097D00[]; /* D_800A2F4E: the 12-byte records of the pairing below (PS1-layout) */
 extern s32 D_800D9BE4[], D_800D9BF4[], D_800D9BF8[];
 void Nearobj_pick_screen_centre(void);
 u32 Nearobj_pick_nearest(u8 *arg0); /* the PS1 address of an object, 0 for none */
 void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep); /* keep: the 4 halfwords of Nearobj_pair_collide's stack slots +8..+0xE, see there */
 
-/* Runs Nearobj_pick_screen_centre and Nearobj_pick_nearest (its result goes to D_80097D08), then, when Nearobj_count (the record count, cleared here) is 2 or more,
+/* Runs Nearobj_pick_screen_centre and Nearobj_pick_nearest (its result goes to Nearobj_target), then, when Nearobj_count (the record count, cleared here) is 2 or more,
  * pairs every record i with every later j: when the table D_80097D00 lets the class (halfword +0 >> 13) of i, shifted by the class of j,
  * set bit 7 and the high bytes of the words at +2 differ, calls Nearobj_pair_collide with the two indices (it may move them). The frame counts
  * of the two passes (VSync(1) differences) go to D_800D9BF4 and D_800D9BF8. The loop calls Nearobj_pair_collide at one stack depth with no other call in between, so
@@ -39,7 +39,7 @@ void Nearobj_collide_pairs(void) {
 
     D_800D9BE4[0] = VSync(1);
     Nearobj_pick_screen_centre();
-    D_80097D08 = Nearobj_pick_nearest(D_800B51B0);
+    Nearobj_target = Nearobj_pick_nearest(D_800B51B0);
     n = Nearobj_count[0];
     Nearobj_count[0] = 0;
     if (n < 2) {

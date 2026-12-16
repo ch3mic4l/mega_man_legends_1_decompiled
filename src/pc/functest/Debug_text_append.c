@@ -3,7 +3,7 @@
  * split, 1,348 bytes): the debug-text formatter, a variadic function that appends a record to the buffer at D_800BEAD8 through the cursor D_8009893C (m7-card-t8h).
  * The expectation is the asm read instruction by instruction, written as `model()` below with its registers (v0, v1, a0..a3, s0 = the variadic walk, s1 = 0x10000000, the
  * stack slot 0x24(sp) = the format pointer) and its labels over a shadow image of the windows, in the asm's load/store order:
- *   - gates: D_80098A58 & 0x400000, D_80098824 != 0, D_800987D4 (signed byte) != 0 and != D_800987DC, the cursor not below 0x800BEF88 (unsigned): nothing is written;
+ *   - gates: D_80098A58 & 0x400000, Frame_skip_scene_draw != 0, D_800987D4 (signed byte) != 0 and != D_800987DC, the cursor not below 0x800BEF88 (unsigned): nothing is written;
  *   - the cursor is stored BEFORE each byte is (the cursor may point at itself); four header bytes: (arg0 & 0x100) >> 8, arg0, arg0 >> 9, (arg0 >> 17) & 7; the first format
  *     byte is read AFTER them (the format may lie over the buffer); a 0 byte ends the record;
  *   - `%`: flag one of - + space 0 (one at most: 0x80000000, 0x2B0, 0x200, 0x40000000), `%%` writes a `%`; width: digits (value), `*` (the next argument), else -1 and
@@ -28,7 +28,7 @@
 #include <stdlib.h>
 
 #define A_FLAGS SF_FLAGS         /* D_80098A58 */
-#define A_BLOCK SF_BLOCK         /* D_80098824 */
+#define A_BLOCK SF_BLOCK         /* Frame_skip_scene_draw */
 #define A_87D4 0x000987D4u       /* D_800987D4 */
 #define A_87DC 0x000987DCu       /* D_800987DC */
 #define A_CUR 0x0009893Cu        /* D_8009893C */

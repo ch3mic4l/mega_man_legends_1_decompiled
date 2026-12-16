@@ -83,7 +83,7 @@ without a disc cannot go on, so this is not a state to emulate; the game's `whil
   **From inside a callback** [R] (Q12) they work the same way: the first response (INT3) arrives while the callback is still running (a `CdControl(Pause)` in a ready callback returns 1 after about 1 tick), a sync
   callback that response completes runs nested, inside the call, and the command's later responses (Pause's INT2 and its sync callback) come after the outer callback has returned; no INT1 follows a Pause.
   **The `result` pointer** [R] (Q13): only the command's **first** response is written through it (the bytes of a Pause's or SeekP's INT2 go to the sync callback and to `CdSync`'s buffer, not to it), and the library has
-  stored it by the time the call returns, so a caller's buffer need only outlive the call (an automatic array is safe, as is the loader's static `D_80098A98`). The model does the same (`cmd_result` is cleared once written).
+  stored it by the time the call returns, so a caller's buffer need only outlive the call (an automatic array is safe, as is the loader's static `Cd_result`). The model does the same (`cmd_result` is cleared once written).
 * **`CdSync(1)`** returns 0 while a command is in flight (one poll quantum later), else [R] 2 (CdlComplete) for a command that ended well, also when none was ever sent, 5 after an error, with the result
   bytes copied out; `CdSync(0)` advances the model until the command completes (bounded: 30 s of model time, then a loud failure) and returns the same. Both work inside a callback ([R] Q12: `CdSync(1)` there returns 2 when the drive is idle).
 * **Busy polls.** The game spins on `CdSync(1)` until it succeeds (`Cd_control_retry`). With no thread to move the model, a `CdSync(1)` that finds the drive busy

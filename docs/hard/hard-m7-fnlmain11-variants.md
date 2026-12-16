@@ -939,8 +939,8 @@ Private native fixture. pc-functest: PASS (515 checks, 1 function(s))
 -    v.pad = 0;
 +    PS1_RESIDUE(v.pad);
 @@ -706 +706 @@
--    fog[2] = D_800C0DC0[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
-+    fog[2] = D_800C0DC0[(depth / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
+-    fog[2] = Fog_depth_factors[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
++    fog[2] = Fog_depth_factors[(depth / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
 ```
 
 ## Moji_frame_step

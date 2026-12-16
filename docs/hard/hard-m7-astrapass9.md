@@ -33,7 +33,7 @@ Apply this diff to the FUNCTIONAL body at `12647b6583`. A normal main link with 
      u8 *obj;
 -
 +
-     if (D_80098824[0] != 0) {
+     if (Frame_skip_scene_draw[0] != 0) {
          return;
      }
      D_800D9BE4[0] = VSync(1);

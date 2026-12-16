@@ -20,7 +20,7 @@
  *             count        number of parts (walked with a do-while: 0 would not stop)
  *   MapPart   y0, y1       the part's heights relative to the cell origin: box[4..5] for Map_part_slope_height,
  *                          Map_part_collide and the probes' height tests
- *             type         the part shape: high nibble picks the D_8008AA24 box test, the low byte
+ *             type         the part shape: high nibble picks the Map_box_tests box test, the low byte
  *                          Map_part_slope_height's / Map_part_collide's case. The collision walkers
  *                          func_80048EA4, Map_probe_ceiling and Map_collide_move box-test only parts below
  *                          0x100 and skip the rest (Map_wall_probe and Contact_push_out do not filter on it);
@@ -59,7 +59,7 @@ typedef struct {
 } MapPart;
 PS1_LAYOUT(MapPart, 8);
 
-/* The scratchpad view the corner-cutting box tests (D_8008AA24 entries Map_clip_diamond, type nibble 6, and
+/* The scratchpad view the corner-cutting box tests (Map_box_tests entries Map_clip_diamond, type nibble 6, and
  * Map_clip_octagon, nibble 7) share, 0xC0..0x12B: the probe point (px, py: halfwords 0xC0, 0xC4), the cut box they
  * write (xl 0xF0, yt 0xF4, xr 0xF8, yb 0xFC) and the probe vector's x/z extents (0x124..0x12A) they move the box by.
  * The reserved gaps are other fields of the collision workspace these two tests neither read nor write. */

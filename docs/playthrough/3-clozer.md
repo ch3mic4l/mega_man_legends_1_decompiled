@@ -633,7 +633,7 @@ need their `hp` facts raised by 16 when this card reaches them (79 -> 95, 69 -> 
 #### PS1 and PC agree in areas 6-8; the false panel and the ledge grab (m7-pcplay41)
 
 **PS1 vs PC from the same cards.** On the boss join card (Redux `--watch`, PC gdb dumps of the same ranges) I compared the contents of
-the six actor pools `D_8009F108`, `D_800C3580`, `D_800BFB20`, `D_8009CF88`, `Pool_class80_records` and `Pool_classE0_records` at 5400 (area 8's walk) and
+the six actor pools `D_8009F108`, `D_800C3580`, `Pool_child_effect_records`, `D_8009CF88`, `Pool_class80_records` and `Pool_classE0_records` at 5400 (area 8's walk) and
 5600 (area 7's ground). That watch did not keep their in-use words, so on this card only the pool contents are compared. On a
 diagnostic card forged at area 6's entry 6, the state lines are SAME through 5700 (106 lines), and there the in-use words
 (`D_800987E8`, `D_80098B20`, `Pool_child_effect_in_use`, `D_800987CC`, `Pool_class80_in_use`, `D_800989CC`) are equal at 5400 and 5600 too. Every byte that

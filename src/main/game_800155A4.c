@@ -74,7 +74,7 @@ void Game_check_soft_reset(void);
 extern s16 Fade_timer[];
 extern u8 D_80098788;
 extern u32 Actor_pool_20_cursor, Actor_pool_40_cursor, Actor_pool_slot_cursor, Actor_pool_C0_cursor, Actor_pool_E0_cursor, Effect_pool_cursor;
-extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], Pool_classC0_records[], Pool_classE0_records[], D_8009CF88[], Pool_class80_records[];
+extern u8 D_8009F108[], D_800C3580[], Pool_child_effect_records[], Pool_classC0_records[], Pool_classE0_records[], D_8009CF88[], Pool_class80_records[];
 extern u32 Actor_kind_handlers[], Effect_kind_handlers[];
 extern u32 Game_play_frames[];
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
@@ -1098,8 +1098,8 @@ void Actor_step_pool_40(void) {
  * Updates slots with bit 0 in both flags and mask. Actor_kind_handlers selects
  * the handler by kind. */
 void Actor_step_pool_10(void) {
-    /* PS1-layout: D_800BFB20 is 16 slots of 0x10C bytes, an ObjHdr at +0; the cursor Actor_pool_slot_cursor holds a slot's address */
-    for (Actor_pool_slot_cursor = PS1_A(D_800BFB20); Actor_pool_slot_cursor < PS1_A(D_800BFB20) + 0x10C0; Actor_pool_slot_cursor += 0x10C) {
+    /* PS1-layout: Pool_child_effect_records is 16 slots of 0x10C bytes, an ObjHdr at +0; the cursor Actor_pool_slot_cursor holds a slot's address */
+    for (Actor_pool_slot_cursor = PS1_A(Pool_child_effect_records); Actor_pool_slot_cursor < PS1_A(Pool_child_effect_records) + 0x10C0; Actor_pool_slot_cursor += 0x10C) {
         ObjHdr *slot = PS1_P(ObjHdr, Actor_pool_slot_cursor);
 
         if (slot->flag & slot->mask & 1) {

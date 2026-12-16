@@ -10,7 +10,7 @@
  * then the formatted bytes and a zero terminator. Uses Debug_text_format_number for numbers
  * and maps the dollar escapes to debug glyphs. */
 extern s32 D_80098A58[];
-extern s32 D_80098824[];
+extern s32 Frame_skip_scene_draw[];
 extern s8 D_800987D4, D_800987DC;
 extern u32 D_8009893C;
 extern s8 Debug_text_buffer_end[]; /* the end of the buffer: an incomplete array, only its address is used */
@@ -27,7 +27,7 @@ void Debug_text_append(u32 header, const u8 *format, ...) {
     const u8 *width_cursor, *digit;
     u8 *string;
 
-    if ((D_80098A58[0] & 0x400000) != 0 || D_80098824[0] != 0) {
+    if ((D_80098A58[0] & 0x400000) != 0 || Frame_skip_scene_draw[0] != 0) {
         return;
     }
     if (D_800987D4 != 0 && D_800987D4 != D_800987DC) {

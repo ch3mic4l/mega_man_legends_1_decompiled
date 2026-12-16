@@ -43,7 +43,7 @@
  * identified: the sweeps overlap the 0x5A4-byte pool at 0x800C3580 and the 0x3C0-byte pool at 0x8009F108 with another stride, docs/hard/hard-m7-lane4g.md) */
 #define JOINTREC_A_END 0x800C4B00
 #define JOINTREC_B_END 0x800A4708
-/* the 32-byte fog-factor table (D_800C0DC0) as a numeric address, for Model_draw_jointed_unflagged only ([M27] exception, user 2026-12-03 TG1-Q1 (b)) */
+/* the 32-byte fog-factor table (Fog_depth_factors) as a numeric address, for Model_draw_jointed_unflagged only ([M27] exception, user 2026-12-03 TG1-Q1 (b)) */
 #define FOG_FACTOR_TABLE 0x800C0DC0
 /* the word that holds the draw timers' last VSync(1) reading (the symbol D_800D9BE4) as a numeric address, for the split macro PS1_DRAW_TIMER_LAST
  * (include/ps1ops.h) only: the original holds this address in a saved register as a lui/ori constant ([M27] exception, user 2026-12-03 FP6S-Q1 (a)) */

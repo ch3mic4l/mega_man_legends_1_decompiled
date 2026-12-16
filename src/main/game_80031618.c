@@ -21,7 +21,7 @@
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], D_8009CF88[], Pool_class80_records[], Pool_classE0_records[]; /* the pools, as bytes */
+extern u8 D_8009F108[], D_800C3580[], Pool_child_effect_records[], D_8009CF88[], Pool_class80_records[], Pool_classE0_records[]; /* the pools, as bytes */
 extern u32 D_800987E8, D_80098B20, Pool_child_effect_in_use, D_800987CC, D_800989CC; /* each pool's in-use bits (bit 31 - n: slot n) */
 extern u32 Pool_child_effect_pending, Pool_class40_pending, Pool_class60_pending; /* pending bits */
 extern s32 Pool_class80_in_use[]; /* the 64-record pool's two in-use words */
@@ -181,7 +181,7 @@ void func_800318D8(u8 *rec) {
  * Records its pending bit only while its in-use bit is set. The pool sweep clears the
  * in-use bit later. Native test: src/pc/functest/Pool_defer_child_effect_free.c. */
 void Pool_defer_child_effect_free(u8 *slot) {
-    u32 slot_index = (u32)(slot - D_800BFB20) / 0x10C;
+    u32 slot_index = (u32)(slot - Pool_child_effect_records) / 0x10C;
 
     Pool_child_effect_pending |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
     Pool_child_effect_pending &= Pool_child_effect_in_use;

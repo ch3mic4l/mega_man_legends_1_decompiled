@@ -4,7 +4,7 @@
  *
  *   - a0 = the word Nearobj_slot_mask (read once); when it is >= 0xFFFFFF00 (unsigned) the function returns -1 at once, nothing written;
  *   - v1 = 0, a2 = 0x80000000; while (a0 & a2): v1 = v1 + 1, ending with -1 (nothing written) when v1 reaches 0x18, else a2 >>= 1;
- *   - found (v0 = v1): v1 = the word at addr + 4 (read here, before every store), a0 |= a2, Nearobj_slot_mask = a0, v1 |= a2, the word at addr + 4 = v1, D_800BE478[v0] = fx (the PS1 address),
+ *   - found (v0 = v1): v1 = the word at addr + 4 (read here, before every store), a0 |= a2, Nearobj_slot_mask = a0, v1 |= a2, the word at addr + 4 = v1, Nearobj_slot_records[v0] = fx (the PS1 address),
  *     return v0 (0..23).
  *
  * The word at addr + 4 is read before the first store and written after the mask store and before the table store: a row word over the chosen table entry ends as the record address, over the
@@ -28,7 +28,7 @@ _Static_assert(FT_SAME_TYPE(FtFxLookup, Nearobj_slot_take), "the lookup hook typ
 
 #define HI (1u << 31) /* the top bit: slot 0, and the KSEG0 base of a PS1 address */
 #define MASK_OFF 0x00098798u /* Nearobj_slot_mask */
-#define TAB_OFF 0x000BE478u  /* D_800BE478, 24 words */
+#define TAB_OFF 0x000BE478u  /* Nearobj_slot_records, 24 words */
 #define FX_OFF 0x00130000u
 
 enum {
@@ -283,7 +283,7 @@ void functest_Nearobj_slot_take(void) {
 
     fm_save(&saved);
     fm_pattern();
-    FT_CHECK((u8 *)&D_800BE478[0] == ps1ram + TAB_OFF);
+    FT_CHECK((u8 *)&Nearobj_slot_records[0] == ps1ram + TAB_OFF);
     for (i = 0; i < nrows; i++)
         row_run(&rows[i]);
     FT_CHECK(nrow_fail == 0);

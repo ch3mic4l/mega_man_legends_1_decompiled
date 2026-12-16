@@ -3552,7 +3552,7 @@ Individual link 11 / 63 / 476 of 476 B.
      s32 entry_byte;
 +    u32 cd_mask;
 
-     if ((D_80098A58 & 0x400000) || D_80098824[0] != 0) {
+     if ((D_80098A58 & 0x400000) || Frame_skip_scene_draw[0] != 0) {
 @@ -4720,9 +4721,10 @@
      }
      record = &Moji_work[slot];
@@ -3590,7 +3590,7 @@ Individual link 40 / 810 / 476 of 476 B.
      s32 entry_byte;
 +    u32 cd_mask;
 
-     if ((D_80098A58 & 0x400000) || D_80098824[0] != 0) {
+     if ((D_80098A58 & 0x400000) || Frame_skip_scene_draw[0] != 0) {
 @@ -4720,9 +4721,10 @@
      }
      record = &Moji_work[slot];
@@ -3622,7 +3622,7 @@ Individual link 28 / 1068 / 468 of 476 B.
      s32 entry_byte;
 +    u32 cd_mask;
 
-     if ((D_80098A58 & 0x400000) || D_80098824[0] != 0) {
+     if ((D_80098A58 & 0x400000) || Frame_skip_scene_draw[0] != 0) {
          return 0;
      }
 +    entry_byte = entry & 0xFF;
@@ -3667,7 +3667,7 @@ Individual link 0 / 0 / 476 of 476 B. Function and image both identical.
      s32 entry_byte;
 +    u32 cd_mask;
 
-     if ((D_80098A58 & 0x400000) || D_80098824[0] != 0) {
+     if ((D_80098A58 & 0x400000) || Frame_skip_scene_draw[0] != 0) {
 @@ -4720,13 +4721,17 @@
      }
      record = &Moji_work[slot];
@@ -3715,7 +3715,7 @@ Individual link 0 / 0 / 476 of 476 B. Function and image both identical.
      s32 entry_byte;
 +    u32 cd_mask;
 
-     if ((D_80098A58 & 0x400000) || D_80098824[0] != 0) {
+     if ((D_80098A58 & 0x400000) || Frame_skip_scene_draw[0] != 0) {
 @@ -4720,13 +4721,19 @@
      }
      record = &Moji_work[slot];
@@ -3764,7 +3764,7 @@ Individual link 11 / 63 / 476 of 476 B.
      s32 entry_byte;
 +    u32 cd_mask;
 
-     if ((D_80098A58 & 0x400000) || D_80098824[0] != 0) {
+     if ((D_80098A58 & 0x400000) || Frame_skip_scene_draw[0] != 0) {
 @@ -4720,13 +4721,15 @@
      }
      record = &Moji_work[slot];
@@ -3809,7 +3809,7 @@ Individual link 33 / 1573 / 516 of 476 B.
      s32 entry_byte;
 +    u32 cd_mask;
 
-     if ((D_80098A58 & 0x400000) || D_80098824[0] != 0) {
+     if ((D_80098A58 & 0x400000) || Frame_skip_scene_draw[0] != 0) {
 @@ -4720,9 +4721,14 @@
      }
      record = &Moji_work[slot];
@@ -3854,7 +3854,7 @@ Individual link 11 / 63 / 476 of 476 B.
      s32 entry_byte;
 +    u32 cd_mask;
 
-     if ((D_80098A58 & 0x400000) || D_80098824[0] != 0) {
+     if ((D_80098A58 & 0x400000) || Frame_skip_scene_draw[0] != 0) {
 @@ -4720,11 +4721,12 @@
      }
      record = &Moji_work[slot];
@@ -3896,7 +3896,7 @@ Individual link 11 / 63 / 476 of 476 B.
      s32 entry_byte;
 +    u32 cd_mask;
 
-     if ((D_80098A58 & 0x400000) || D_80098824[0] != 0) {
+     if ((D_80098A58 & 0x400000) || Frame_skip_scene_draw[0] != 0) {
 @@ -4720,11 +4721,12 @@
      }
      record = &Moji_work[slot];
@@ -3938,7 +3938,7 @@ Individual link 11 / 63 / 476 of 476 B.
      s32 entry_byte;
 +    u32 cd_mask;
 
-     if ((D_80098A58 & 0x400000) || D_80098824[0] != 0) {
+     if ((D_80098A58 & 0x400000) || Frame_skip_scene_draw[0] != 0) {
 @@ -4720,9 +4721,11 @@
      }
      record = &Moji_work[slot];
@@ -3984,7 +3984,7 @@ Individual link 0 / 0 / 476 of 476 B. Function and image both identical.
      s32 entry_byte;
 +    const u32 cd_mask = 1u << 18;
 
-     if ((D_80098A58 & 0x400000) || D_80098824[0] != 0) {
+     if ((D_80098A58 & 0x400000) || Frame_skip_scene_draw[0] != 0) {
 @@ -4720,13 +4721,16 @@
      }
      record = &Moji_work[slot];
@@ -5992,7 +5992,7 @@ Individual link 14 / 525 / 424 of 424 B.
              D_8009886C[0] = n + 1;
          }
 @@ -706,5 +707,5 @@
-     fog[2] = D_800C0DC0[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
+     fog[2] = Fog_depth_factors[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
      gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
 -    Tile_draw(PS1_P(u8, p) + 8, &v, tile & 0xFFFF);
 +    Tile_draw(PS1_P(u8, p) + 8, &v, drawTile & 0xFFFF);
@@ -6041,7 +6041,7 @@ Individual link 22 / 1245 / 420 of 424 B.
              D_8009886C[0] = n + 1;
          }
 @@ -706,5 +707,5 @@
-     fog[2] = D_800C0DC0[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
+     fog[2] = Fog_depth_factors[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
      gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
 -    Tile_draw(PS1_P(u8, p) + 8, &v, tile & 0xFFFF);
 +    Tile_draw(PS1_P(u8, p) + 8, &v, drawTile & 0xFFFF);
@@ -6090,7 +6090,7 @@ Individual link 15 / 970 / 424 of 424 B.
              D_8009886C[0] = n + 1;
          }
 @@ -706,5 +707,5 @@
-     fog[2] = D_800C0DC0[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
+     fog[2] = Fog_depth_factors[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
      gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
 -    Tile_draw(PS1_P(u8, p) + 8, &v, tile & 0xFFFF);
 +    Tile_draw(PS1_P(u8, p) + 8, &v, drawTile & 0xFFFF);
@@ -6126,7 +6126,7 @@ Individual link 26 / 780 / 424 of 424 B.
      } else if (depth < 0x401) {
          u32 n = D_8009886C[0];
 @@ -706,5 +707,5 @@
-     fog[2] = D_800C0DC0[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
+     fog[2] = Fog_depth_factors[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
      gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
 -    Tile_draw(PS1_P(u8, p) + 8, &v, tile & 0xFFFF);
 +    Tile_draw(PS1_P(u8, p) + 8, &v, drawTile & 0xFFFF);
@@ -6168,7 +6168,7 @@ Individual link 18 / 785 / 420 of 424 B.
              D_8009886C[0] = n + 1;
          }
 @@ -706,5 +707,5 @@
-     fog[2] = D_800C0DC0[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
+     fog[2] = Fog_depth_factors[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
      gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
 -    Tile_draw(PS1_P(u8, p) + 8, &v, tile & 0xFFFF);
 +    Tile_draw(PS1_P(u8, p) + 8, &v, drawTile & 0xFFFF);
@@ -6945,13 +6945,13 @@ Individual link 39 / 2310 / 488 of 484 B.
 -                    p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
 +                    *PS1_P(u32, colour_addr + 8) = (*PS1_P(u32, colour_addr + 8) & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
                      gte_swc2(7, &t[1], 0);
-                     p->tag = tag_len | ot[t[1] - D_80098550];
-                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
--                    ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
+                     p->tag = tag_len | ot[t[1] - Draw_ot_bias];
+                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on Draw_ot_bias in ps1ram, the host compiler must not reuse the first load */
+-                    ot[t[1] - Draw_ot_bias] = PS1_A(p) & addr_mask;
 -                    p->rgb0 = col;
 +                    {
 +                        s32 bias;
-+                        memcpy(&bias, &D_80098550, sizeof(bias));
++                        memcpy(&bias, &Draw_ot_bias, sizeof(bias));
 +                        ot[t[1] - bias] = PS1_A(p) & addr_mask;
 +                    }
 +                    *PS1_P(u32, colour_addr) = col;
@@ -6986,9 +6986,9 @@ Individual link 31 / 875 / 480 of 484 B.
 -                    p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
 +                    *PS1_P(u32, colour_addr + 8) = (*PS1_P(u32, colour_addr + 8) & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
                      gte_swc2(7, &t[1], 0);
-                     p->tag = tag_len | ot[t[1] - D_80098550];
-                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
-                     ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
+                     p->tag = tag_len | ot[t[1] - Draw_ot_bias];
+                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on Draw_ot_bias in ps1ram, the host compiler must not reuse the first load */
+                     ot[t[1] - Draw_ot_bias] = PS1_A(p) & addr_mask;
 -                    p->rgb0 = col;
 +                    *PS1_P(u32, colour_addr) = col;
                  }
@@ -7031,9 +7031,9 @@ Individual link 36 / 2100 / 488 of 484 B.
 -                    p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
 +                    *PS1_P(u32, colour_addr + 8) = (*PS1_P(u32, colour_addr + 8) & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
                      gte_swc2(7, &t[1], 0);
-                     p->tag = tag_len | ot[t[1] - D_80098550];
-                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
-                     ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
+                     p->tag = tag_len | ot[t[1] - Draw_ot_bias];
+                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on Draw_ot_bias in ps1ram, the host compiler must not reuse the first load */
+                     ot[t[1] - Draw_ot_bias] = PS1_A(p) & addr_mask;
 -                    p->rgb0 = col;
 +                    *PS1_P(u32, colour_addr) = col;
                  }
@@ -7067,13 +7067,13 @@ Individual link 34 / 1085 / 480 of 484 B.
 -                    p->rgb1 = (p->rgb1 & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
 +                    *PS1_P(u32, colour_addr + 8) = (*PS1_P(u32, colour_addr + 8) & 0xFFF8FFFF) | *(u32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
                      gte_swc2(7, &t[1], 0);
-                     p->tag = tag_len | ot[t[1] - D_80098550];
-                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
--                    ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
+                     p->tag = tag_len | ot[t[1] - Draw_ot_bias];
+                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on Draw_ot_bias in ps1ram, the host compiler must not reuse the first load */
+-                    ot[t[1] - Draw_ot_bias] = PS1_A(p) & addr_mask;
 -                    p->rgb0 = col;
 +                    {
 +                        s32 bias;
-+                        memcpy(&bias, &D_80098550, sizeof(bias));
++                        memcpy(&bias, &Draw_ot_bias, sizeof(bias));
 +                        ot[t[1] - bias] = PS1_A(p) & addr_mask;
 +                    }
 +                    *PS1_P(u32, colour_addr) = col;
@@ -7363,7 +7363,7 @@ Individual link 55 / 2270 / 1100 of 1140 B.
 -                }
 +                SVECTOR *point = (*(u16 *)(part + 6) & 0x8000) ? &mov : &pos; /* PS1-layout */
 +                *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *point;
-                 if (PS1_FN(BoxTestFn, D_8008AA24[(*(u16 *)(part + 4) & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) != 0) { /* PS1-layout */
+                 if (PS1_FN(BoxTestFn, Map_box_tests[(*(u16 *)(part + 4) & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) != 0) { /* PS1-layout */
                      cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
 ```
 
@@ -7388,7 +7388,7 @@ Individual link 55 / 1255 / 1128 of 1140 B.
 -                    *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = pos;
 +                    *probe = pos;
                  }
-                 if (PS1_FN(BoxTestFn, D_8008AA24[(*(u16 *)(part + 4) & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) != 0) { /* PS1-layout */
+                 if (PS1_FN(BoxTestFn, Map_box_tests[(*(u16 *)(part + 4) & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) != 0) { /* PS1-layout */
 ```
 
 ### trigger36-entry
@@ -7425,7 +7425,7 @@ Individual link 78 / 1606 / 1156 of 1140 B.
                  if (*(u16 *)(part + 6) & 0x8000) { /* PS1-layout */
 @@ -3729,5 +3730,5 @@
                  }
-                 if (PS1_FN(BoxTestFn, D_8008AA24[(*(u16 *)(part + 4) & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) != 0) { /* PS1-layout */
+                 if (PS1_FN(BoxTestFn, Map_box_tests[(*(u16 *)(part + 4) & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) != 0) { /* PS1-layout */
 -                    cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
 +                    cnt = *(s32 *)(entry_part + 4); /* PS1-layout */
                      q = part + 4; /* PS1-layout */
@@ -7479,7 +7479,7 @@ Individual link 93 / 2996 / 1112 of 1140 B.
 -                }
 +                SVECTOR *point = (*(u16 *)(part + 6) & 0x8000) ? &mov : &pos; /* PS1-layout */
 +                *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *point;
-                 if (PS1_FN(BoxTestFn, D_8008AA24[(*(u16 *)(part + 4) & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) != 0) { /* PS1-layout */
+                 if (PS1_FN(BoxTestFn, Map_box_tests[(*(u16 *)(part + 4) & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) != 0) { /* PS1-layout */
 -                    cnt = *(s32 *)(ent + 0xC); /* PS1-layout */
 +                    cnt = *(s32 *)(entry_part + 4); /* PS1-layout */
                      q = part + 4; /* PS1-layout */
@@ -7838,13 +7838,13 @@ Individual link 49 / 2225 / 456 of 436 B.
 -                    p->rgb1 = (p->rgb1 & fog_mask) | *fog;
 +                    *PS1_P(u32, colour_addr + 8) = (*PS1_P(u32, colour_addr + 8) & fog_mask) | *fog;
                      gte_swc2(7, &t[1], 0);
-                     p->tag = tag_len | ot[t[1] - D_80098550];
-                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
--                    ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
+                     p->tag = tag_len | ot[t[1] - Draw_ot_bias];
+                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on Draw_ot_bias in ps1ram, the host compiler must not reuse the first load */
+-                    ot[t[1] - Draw_ot_bias] = PS1_A(p) & addr_mask;
 -                    p->rgb0 = col;
 +                    {
 +                        s32 bias;
-+                        memcpy(&bias, &D_80098550, sizeof(bias));
++                        memcpy(&bias, &Draw_ot_bias, sizeof(bias));
 +                        ot[t[1] - bias] = PS1_A(p) & addr_mask;
 +                    }
 +                    *PS1_P(u32, colour_addr) = col;
@@ -7891,9 +7891,9 @@ Individual link 53 / 2425 / 464 of 436 B.
 -                    p->rgb1 = (p->rgb1 & fog_mask) | *fog;
 +                    *PS1_P(u32, colour_addr + 8) = (*PS1_P(u32, colour_addr + 8) & fog_mask) | *fog;
                      gte_swc2(7, &t[1], 0);
-                     p->tag = tag_len | ot[t[1] - D_80098550];
-                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
-                     ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
+                     p->tag = tag_len | ot[t[1] - Draw_ot_bias];
+                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on Draw_ot_bias in ps1ram, the host compiler must not reuse the first load */
+                     ot[t[1] - Draw_ot_bias] = PS1_A(p) & addr_mask;
 -                    p->rgb0 = col;
 +                    *PS1_P(u32, colour_addr) = col;
                  }
@@ -7927,9 +7927,9 @@ Individual link 43 / 1415 / 440 of 436 B.
 -                    p->rgb1 = (p->rgb1 & fog_mask) | *fog;
 +                    *PS1_P(u32, colour_addr + 8) = (*PS1_P(u32, colour_addr + 8) & fog_mask) | *fog;
                      gte_swc2(7, &t[1], 0);
-                     p->tag = tag_len | ot[t[1] - D_80098550];
-                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
-                     ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
+                     p->tag = tag_len | ot[t[1] - Draw_ot_bias];
+                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on Draw_ot_bias in ps1ram, the host compiler must not reuse the first load */
+                     ot[t[1] - Draw_ot_bias] = PS1_A(p) & addr_mask;
 -                    p->rgb0 = col;
 +                    *PS1_P(u32, colour_addr) = col;
                  }
@@ -7960,13 +7960,13 @@ Individual link 49 / 2175 / 448 of 436 B.
 -                    p->rgb1 = (p->rgb1 & fog_mask) | *fog;
 +                    *PS1_P(u32, colour_addr + 8) = (*PS1_P(u32, colour_addr + 8) & fog_mask) | *fog;
                      gte_swc2(7, &t[1], 0);
-                     p->tag = tag_len | ot[t[1] - D_80098550];
-                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
--                    ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
+                     p->tag = tag_len | ot[t[1] - Draw_ot_bias];
+                     PS1_ORDER(); /* the asm loads the bias again after the tag store: p can lie on Draw_ot_bias in ps1ram, the host compiler must not reuse the first load */
+-                    ot[t[1] - Draw_ot_bias] = PS1_A(p) & addr_mask;
 -                    p->rgb0 = col;
 +                    {
 +                        s32 bias;
-+                        memcpy(&bias, &D_80098550, sizeof(bias));
++                        memcpy(&bias, &Draw_ot_bias, sizeof(bias));
 +                        ot[t[1] - bias] = PS1_A(p) & addr_mask;
 +                    }
 +                    *PS1_P(u32, colour_addr) = col;
@@ -8898,7 +8898,7 @@ Individual link 76 / 3718 / 588 of 572 B.
 +            box[1] = origin_x + entry->x1;
 +            box[2] = origin_z + entry->z0;
 +            box[3] = origin_z + entry->z1;
-             if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
+             if (PS1_FN(BoxTestFn, Map_box_tests[(type & 0xF0) >> 4])(box, type) != 0) {
 
                  cnt = entry->count;
                  do {
@@ -8966,7 +8966,7 @@ Individual link 74 / 3308 / 580 of 572 B.
 +            box[1] = origin_x + entry->x1;
 +            box[2] = origin_z + entry->z0;
 +            box[3] = origin_z + entry->z1;
-             if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
+             if (PS1_FN(BoxTestFn, Map_box_tests[(type & 0xF0) >> 4])(box, type) != 0) {
 
                  cnt = entry->count;
                  do {
@@ -8996,7 +8996,7 @@ Individual link 61 / 2602 / 596 of 572 B.
 
              box[0] = org[0] + entry->x0;
 @@ -568,5 +568,5 @@
-             if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
+             if (PS1_FN(BoxTestFn, Map_box_tests[(type & 0xF0) >> 4])(box, type) != 0) {
 
 -                cnt = entry->count;
 +                end = part + entry->count;
@@ -9056,7 +9056,7 @@ Individual link 79 / 4198 / 592 of 572 B.
 +            box[1] = origin_x + entry->x1;
 +            box[2] = origin_z + entry->z0;
 +            box[3] = origin_z + entry->z1;
-             if (PS1_FN(BoxTestFn, D_8008AA24[(type & 0xF0) >> 4])(box, type) != 0) {
+             if (PS1_FN(BoxTestFn, Map_box_tests[(type & 0xF0) >> 4])(box, type) != 0) {
 
 -                cnt = entry->count;
 +                end = part + entry->count;
@@ -9648,7 +9648,7 @@ Individual link 123 / 5392 / 1912 of 1980 B.
      u8 cmd;
 +    s32 index;
 
-     if ((D_80098A58 & 0x400000) != 0 || D_80098824[0] != 0) {
+     if ((D_80098A58 & 0x400000) != 0 || Frame_skip_scene_draw[0] != 0) {
 @@ -4855,8 +4856,8 @@
      D_80098A58 &= 0x3043FFFF;
      D_80098B2C = 0;
@@ -10429,7 +10429,7 @@ Individual link 114 / 5565 / 856 of 932 B.
 +    t1 = (t0 & ~1) + 2;
 +    t2 = (z + 0xFF) & ~1;
      t6 = t2 + 2;
-     D_80098550 = t0;
+     Draw_ot_bias = t0;
 ```
 
 ## Map_wall_probe

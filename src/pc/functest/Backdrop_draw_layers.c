@@ -2,7 +2,7 @@
  * scroll step and the eleven 0x38-byte records of D_800BBA90 (their scroll words, and the DR_MODE and the 32x32 SPRT tiles they draw).
  * The expectation comes from the original asm, read instruction by instruction (Backdrop_draw_layers.s of the matching build's split):
  *
- *   - with the word D_80098824 non-zero it returns at once: nothing is touched, not even the scratchpad word at 0x70 (the buffer cursor);
+ *   - with the word Frame_skip_scene_draw non-zero it returns at once: nothing is touched, not even the scratchpad word at 0x70 (the buffer cursor);
  *   - otherwise D_800D9BD8 = VSync(1); dx and dz are the differences of the words 0 and 2 of D_800A39F0 and D_800A3A00; dist = SquareRoot0(dx*dx + dz*dz),
  *     then (sq / dist + dist) >> 1 when it is not 0; D_80098970 += 1; D_80098A78 -= dist * rsin(D_800A3A12 - ratan2(dx, dz)) / 24 (the product
  *     kept to 32 bits, the division truncating: the asm's multiply by 0x2AAAAAAB);
@@ -44,7 +44,7 @@ s32 ratan2(s32 y, s32 x);
 s32 rsin(s32 a);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin reads it, and it is zero in the test's RAM until filled */
 
-#define OFF_8824 0x00098824u /* D_80098824: the switch */
+#define OFF_8824 0x00098824u /* Frame_skip_scene_draw: the switch */
 #define OFF_8934 0x00098934u /* D_80098934: the display buffer (a TextDB, its ordering table at +0x70) */
 #define OFF_8970 0x00098970u /* D_80098970: the frame counter */
 #define OFF_8A78 0x00098A78u /* D_80098A78: the scroll */

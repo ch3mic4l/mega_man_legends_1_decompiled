@@ -137,7 +137,7 @@ words:
   - symbol: D_80091EEC
     class: hle-state
     reason: "two words of the library's CD block (pointers into the library text), referenced by data only"
-  - symbol: D_80098A98
+  - symbol: Cd_result
     words: 1
     class: hle-state
     reason: "the result bytes of the last CdControl/CdControlB (a Pause): Redux's INT3 status is 0x02, the PC's 0x22 (psx-spx: Pause's first response still shows Read; docs/pc-port.md, CD model)"

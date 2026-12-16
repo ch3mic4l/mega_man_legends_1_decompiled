@@ -160,7 +160,7 @@ def f116_walks(body):
         lines = [head.rstrip(), *declarations, "",
                  "    D_800D9BE4[0] = VSync(1);",
                  "    Nearobj_pick_screen_centre();",
-                 "    D_80097D08 = Nearobj_pick_nearest(D_800B51B0);",
+                 "    Nearobj_target = Nearobj_pick_nearest(D_800B51B0);",
                  "    n = Nearobj_count[0];", "    Nearobj_count[0] = 0;",
                  "    if (n < 2) {", "        return;", "    }",
                  "    sample = VSync(1);",

@@ -124,7 +124,7 @@ and checked with `tools/fakematch.py --check`:
 | Row | Size | Word sites replaced | Still refused |
 |---|---|---|---|
 | `src/main/game_800203A8.c:Player_draw_prepare` | 932 B | 4 (linked MATCH kept) | 13 findings: three scratchpad halfword reads (`*(u16 *)MEMMAP_PTR`), the three vertex reads `*(u16 *)(pl + 0x3A8..0x3AC)` (a byte-offset view: a typed member is asked, C7 / P-Q2), and the PC side of `gte_mfc2_sz3q` (`include/gte.h`) |
-| `src/main/game_8002D004.c:Effect_draw_queued_squares` | 740 B | 3 (not linked here: outside the guard the file gives the PS1 build no declaration of `D_800C0DC0`) | 3 findings: one scratchpad halfword read, and `addPrimLen` twice (the cast inside `PSX_TAG_WORD`, `include/psyq/libgpu.h`) |
+| `src/main/game_8002D004.c:Effect_draw_queued_squares` | 740 B | 3 (not linked here: outside the guard the file gives the PS1 build no declaration of `Fog_depth_factors`) | 3 findings: one scratchpad halfword read, and `addPrimLen` twice (the cast inside `PSX_TAG_WORD`, `include/psyq/libgpu.h`) |
 
 So the new macros admit neither row alone. Both need a halfword twin of the scratchpad read (`PS1_GET_SCRATCH_HALF`, the same
 shape and ruling); `Effect_draw_queued_squares` also needs `addPrimLen` accepted in a split body, `Player_draw_prepare` a typed

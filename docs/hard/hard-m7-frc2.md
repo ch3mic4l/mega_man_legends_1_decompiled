@@ -39,7 +39,7 @@ function alone (`ninja`, `tools/diff.py`: MATCH, then `make check`).
 - st0d `Stg_rowtab_create`: the `+0x8A` store last 15 / 605; after the `+6` store: MATCH.
 - main `func_8001E4C4`: `i++` before `tab_b++` 8 / 58; `for` loop 6 / 38; `for` with all three increments 9 / 68; indexed
   `tab_a[i]` 13 / 639. The counter stays in s2 (the original has it in s1).
-- main `func_8003EEC0`: `!tgt || ... || func(...)`, `(D & 2) == 0`, `D_80097D08[0]` in place of `tgt`, an assignment in the
+- main `func_8003EEC0`: `!tgt || ... || func(...)`, `(D & 2) == 0`, `Nearobj_target[0]` in place of `tgt`, an assignment in the
   call test: all 1 real line (the original fills the `func_8003F224` delay slot with `move a0,s0`).
 - F670: `s16`/`s8` locals for the timer, `f44` and the direction (frstudy1): no change.
 

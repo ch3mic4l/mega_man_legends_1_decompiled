@@ -20,13 +20,13 @@ and `docs/hard/hard-m7-farmhits26.md:36` lists `func_80037CD8` as "already MATCH
 
 ## `func_8001C95C` (`src/main/game_80017618.c`): a MATCH through a device; lead for a ruling
 
-**2026-10-28 (r2 of m7-d1lane1):** the single-function block (D1 amendment, seventeenth) was measured, not adopted: it matched only with a scalar extern for the array object `D_80098A98` (UB, refused). `Cd_supervise` (was `func_8001C95C`) stays FUNCTIONAL-NM in `game_80017618.c`; figures in `docs/hard/hard-m7-d1lane1.md`.
+**2026-10-28 (r2 of m7-d1lane1):** the single-function block (D1 amendment, seventeenth) was measured, not adopted: it matched only with a scalar extern for the array object `Cd_result` (UB, refused). `Cd_supervise` (was `func_8001C95C`) stays FUNCTIONAL-NM in `game_80017618.c`; figures in `docs/hard/hard-m7-d1lane1.md`.
 Baseline 18 lines, 340 vs 336 B. The HEAD form also matches with `-fno-expensive-optimizations` (`docs/hard.md:275-330`,
 `docs/hard/hard-m7-swfix19.md:97`), which is a compiler-flag question. **Lead:** two externs for one object through `__asm__` labels,
 
 ```c
-extern u8 D_80098A98x[8] __asm__("D_80098A98");
-extern u8 D_80098A98y[8] __asm__("D_80098A98");
+extern u8 D_80098A98x[8] __asm__("Cd_result");
+extern u8 D_80098A98y[8] __asm__("Cd_result");
 ...
 Cd_control_b_retry(1, NULL, D_80098A98x);
 Cd_control_b_retry(0x11, NULL, D_80098A98y);

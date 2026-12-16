@@ -65,7 +65,7 @@ index 1f4fa97ba8..ec9ca43115 100644
 @@ -1403,8 +1403,8 @@ void Map_set_probe_vector(Vec3i *vec) {
  s32 Map_collide_move(SVECTOR *pos, SVECTOR *dst, s32 mode, u32 flag);
 
- extern s32 D_80098AC4[]; /* the probe's height: the +4 word of the vector D_80098AC0, declared where Contact_probe_floor uses it */
+ extern s32 Contact_probe_height[]; /* the probe's height: the +4 word of the vector Contact_probe_point, declared where Contact_probe_floor uses it */
 -#ifdef NON_MATCHING
 -/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/func_8004B414.c (pc_functest: literal truth-table rows, each also run through a model of the asm on the same input, and random records, on the production callee chain Map_set_probe_vector, Pool_class_of_id, Map_collide_move, Map_part_collide and the box tests: the result bits 0x300, 0xC00 and 0x3000 alone and combined); a match attempt (the near-match of docs/hard.md: the second read of each scratchpad halfword only reloads through a volatile first read, 18 differing lines at best here, then the permuter in an earlier session: score 200) stays open. */
 +/* Equivalence test: src/pc/functest/func_8004B414.c; the production collision
@@ -73,7 +73,7 @@ index 1f4fa97ba8..ec9ca43115 100644
  /* The position update of an actor record after its collision move: Map_collide_move moves the working position of the record's (x, y, z) at +0x14
   * towards the saved one at +0x2C (the mode byte +0x74; `flag` 0x8000 for the record class zero, byte +1 below 0x10; the vector at the PS1 address in +0x78, or none,
   * gives the offsets Map_set_probe_vector puts in the scratchpad). A positive result r says which axes moved (0x300 x, 0xC00 z, 0x3000 y): each one
-@@ -1417,59 +1417,65 @@ extern s32 D_80098AC4[]; /* the probe's height: the +4 word of the vector D_8009
+@@ -1417,59 +1417,65 @@ extern s32 Contact_probe_height[]; /* the probe's height: the +4 word of the vector D_8009
  #define SPAD16S(off) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(off)))
  #define SPAD8(off) (*(u8 *)MEMMAP_PTR(SCRATCHPAD(off)))
 
@@ -1891,12 +1891,12 @@ Individual link: 31 / 1360 / 464:484. Physical linked words different: 119.
 +                if (result.clip > 0) {
 @@ -3671,2 +3671,2 @@
 -                    gte_swc2(7, &t[1], 0);
--                    p->tag = tag_len | ot[t[1] - D_80098550];
+-                    p->tag = tag_len | ot[t[1] - Draw_ot_bias];
 +                    gte_swc2(7, &result.depth, 0);
-+                    p->tag = tag_len | ot[result.depth - D_80098550];
++                    p->tag = tag_len | ot[result.depth - Draw_ot_bias];
 @@ -3674 +3674 @@
--                    ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
-+                    ot[result.depth - D_80098550] = PS1_A(p) & addr_mask;
+-                    ot[t[1] - Draw_ot_bias] = PS1_A(p) & addr_mask;
++                    ot[result.depth - Draw_ot_bias] = PS1_A(p) & addr_mask;
 ```
 
 ## Moji_cmd_E4_answer_swap
@@ -2512,12 +2512,12 @@ Individual link: 49 / 1440 / 416:436. Physical linked words different: 107.
 +                if (result.clip > 0) {
 @@ -3597,2 +3597,2 @@
 -                    gte_swc2(7, &t[1], 0);
--                    p->tag = tag_len | ot[t[1] - D_80098550];
+-                    p->tag = tag_len | ot[t[1] - Draw_ot_bias];
 +                    gte_swc2(7, &result.depth, 0);
-+                    p->tag = tag_len | ot[result.depth - D_80098550];
++                    p->tag = tag_len | ot[result.depth - Draw_ot_bias];
 @@ -3600 +3600 @@
--                    ot[t[1] - D_80098550] = PS1_A(p) & addr_mask;
-+                    ot[result.depth - D_80098550] = PS1_A(p) & addr_mask;
+-                    ot[t[1] - Draw_ot_bias] = PS1_A(p) & addr_mask;
++                    ot[result.depth - Draw_ot_bias] = PS1_A(p) & addr_mask;
 ```
 
 ## Moji_build_window_prims

@@ -205,7 +205,7 @@ void Game_run_frame_loop(void) {
 
 extern u8 D_800C0FC0[]; /* the third pad-sized block (cleared with the two pad states) */
 extern u32 D_800C0C34[], D_800C0D9C[]; /* a pad state's word at +0x34 */
-extern s32 D_800D9B00[], D_80098824[], D_80098864[];
+extern s32 D_800D9B00[], Frame_skip_scene_draw[], D_80098864[];
 extern s16 Math_cos_table[]; /* the 64-entry cosine table (D_800BBCF8 the sine table), filled below */
 void Cd_loader_init(void);
 void Card_init(void);
@@ -245,7 +245,7 @@ void Game_system_init(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     VSyncCallback(Frame_vsync_cb);
-    D_80098824[0] = 0;
+    Frame_skip_scene_draw[0] = 0;
     D_80098864[0] = 0;
     do {
         Math_cos_table[angle >> 6] = rcos(angle);
@@ -429,7 +429,7 @@ s32 Debug_draw_crash_screen(void) {
     Display_buffers[1].draw.isbg = 1;
     Display_buffers[1].draw.dtd = 0;
     Display_buffers[1].draw.dfe = 1;
-    D_80098824[0] = 0;
+    Frame_skip_scene_draw[0] = 0;
     func_80020A40();
     for (;;) {
         PC_HOOK(frame);

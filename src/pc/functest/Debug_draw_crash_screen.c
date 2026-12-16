@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic kernel words, TCB, exception names, label rows, format strings and frame state of our own.
  * Oracle: main/game/Debug_draw_crash_screen.s (1228 bytes), the crash screen. It copies the 16 name words at Debug_exception_name_table and the 48 words of the TCB (the PCB word at
  * 0x108, then its first word) to the frame, takes cause (+0x98) and epc (+0x88), calls ExitCriticalSection, makes the 12 display-buffer stores, clears
- * D_80098824, calls func_80020A40, then loops: VSync(0); PutDispEnv/PutDrawEnv/DrawOTag of the current GameDB (D_80098934 reloaded each call);
+ * Frame_skip_scene_draw, calls func_80020A40, then loops: VSync(0); PutDispEnv/PutDrawEnv/DrawOTag of the current GameDB (D_80098934 reloaded each call);
  * Pads_update; the buffer flip (scratch +0 toggled, D_80098934, +0x3C); ClearOTagR of the db's 8 entries, then of the 0x1000-entry table chosen by the
  * scratch byte read again; scratch +0x70 = 0x801B8000 + (byte << 17); Debug_draw_text; D_800987D4 = 0; the title row with the name of the cause's code;
  * pad bit 1 pages ((page + 1) & 3), bit 0x1000 toggles the cursor; a page other than 0 steps and dumps the cursor (Debug_move_memory_cursor, Debug_mem_view_draw(page - 1))

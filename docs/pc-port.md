@@ -2475,7 +2475,7 @@ whose own window word is that loaded chunk id; each side tests its own word), `c
   and Redux's must equal its checkpoint-0 values; a word that violates this is counted (`guard_violations`) and makes the checkpoint a DIFF. So a load that restores the checkpoint-0 bytes, or one the PC
   misses, cannot hide behind a value check: the word is owned, compared, and differs when the PC lacks the copy; and an incorrect PC zero copy where Redux's load owned the range is a DIFF too.
   The two breakpoint controls (the stage window word's watch fired, and the small-OT watch saw DMA writes) keep the visibility honest; the watches cost nothing measurable (two runs 1 m 40.5 s with and without).
-- `hle-state`: the Psy-Q library's own variables, which the PC never writes (no library code runs) or the HLE keeps differently (`D_80098A98` and the generated set below).
+- `hle-state`: the Psy-Q library's own variables, which the PC never writes (no library code runs) or the HLE keeps differently (`Cd_result` and the generated set below).
 - `documented-deviation`: a difference of an HLE that this document documents (the eight ordering-table first words `ClearOTag(R)` writes: "libgpu HLE").
 - `timing`: a loop-pass word that hides a real, known one-pass difference of the PC's CD timing (`D_80098828`, `D_80098934`, `Moji_frame_counter`, `D_800C0CC4`, `D_800C0D54`; "Attribution", Timing). These
   hide a real difference until the timing question is settled; each reason says so.

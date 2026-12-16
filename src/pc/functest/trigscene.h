@@ -2,7 +2,7 @@
  * (scratchpad 0x40/0x41 the origin bytes, 0x44/0x46 the size halfwords, 0x48 the tile table address, 0x4C the cell record table address), the 16 x 16
  * tile table, the 12-byte cell records (position, flags, the word at +8 whose low 24 bits address a chain block, the chain block's words at +4 and +8
  * addressing the two box lists), the 0x10-byte box entries (x0 x1 z0 z1 relative to the record's position, the part list address at +8, the count at
- * +0xC; a zero at +8 ends a list) and the 8-byte parts (y0 y1 type param), and the box-test table D_8008AA24 (PS1 code addresses). The layout is the
+ * +0xC; a zero at +8 ends a list) and the 8-byte parts (y0 y1 type param), and the box-test table Map_box_tests (PS1 code addresses). The layout is the
  * one the asm of Map_trigger_lookup reads (Map_trigger_lookup.s of the matching build's split); only the walks of the two tests read it back. */
 #ifndef TRIGSCENE_H
 #define TRIGSCENE_H
@@ -56,10 +56,10 @@ typedef struct {
     u8 orgx, orgz;
     s16 tile[TS_W * TS_H];
     TsRec rec[TS_MAXREC + 1]; /* [0] unused */
-    u32 table[8];             /* D_8008AA24: the box tests by (type & 0xF0) >> 4 */
+    u32 table[8];             /* Map_box_tests: the box tests by (type & 0xF0) >> 4 */
 } TsScene;
 
-extern u32 D_8008AA24[8];
+extern u32 Map_box_tests[8];
 
 static void ts_put32(u32 off, u32 v) {
     memcpy(ps1ram + off, &v, 4);
@@ -132,7 +132,7 @@ static void ts_write(const TsScene *s) {
         memcpy(g_scratch + 0x4C, &c, 4);
     }
     for (i = 0; i < 8; i++)
-        D_8008AA24[i] = s->table[i];
+        Map_box_tests[i] = s->table[i];
 }
 
 #endif

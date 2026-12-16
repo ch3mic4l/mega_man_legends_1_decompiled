@@ -21,7 +21,7 @@
 extern u8 Stage_request_stage[], Stage_request_entry[]; /* the request bytes (include/stgreq_ids.h declares them as u8 scalars): unsized here, a scalar goes gp-relative under -G32 and the bytes lie out of the gp window */
 
 
-extern s32 D_80098824[]; /* one word; incomplete array keeps absolute addressing */
+extern s32 Frame_skip_scene_draw[]; /* one word; incomplete array keeps absolute addressing */
 extern EffectRec Screen_fx_slot[];
 extern u32 Screen_fx_handlers[]; /* per kind: PS1 code address of the handler */
 
@@ -32,7 +32,7 @@ void Screen_fx_step(void) {
     EffectRec *effect;
     s32 slot_index;
 
-    if (D_80098824[0] == 0) {
+    if (Frame_skip_scene_draw[0] == 0) {
         effect = Screen_fx_slot;
         slot_index = 0;
         do {
