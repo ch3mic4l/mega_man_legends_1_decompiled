@@ -672,6 +672,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane7 | m7-mojib8a2 r1: docs/claims.md (own row), src/main/game_800485E4.c (Moji_cmd_B8_answer_list_build only, F086 B5 body, no renames), docs/hard/hard-m7-mojib8a2.md (miss only), BASE 5e04f8ad1b, local test: lane tip (orchestrator); docs/naming/main-80040000.md (existing 0x80056D10 function row only, MATCHING status and rationale, no renames) | live |
 | lane7 | m7-mojib8a2 r1: docs/claims.md (own row), src/main/game_800485E4.c (Moji_cmd_B8_answer_list_build only, F086 B5 body, no renames), docs/hard/hard-m7-mojib8a2.md (miss only), BASE 5e04f8ad1b, local test: lane tip (orchestrator); docs/naming/main-80040000.md (existing 0x80056D10 function row only, MATCHING status and rationale, no renames) | released |
 | lane7 | m7-mojib8a2 r1: docs/claims.md (own row), src/main/game_800485E4.c (Moji_cmd_B8_answer_list_build only, F086 B5 body, no renames), docs/hard/hard-m7-mojib8a2.md (miss only), BASE 5e04f8ad1b, local test: lane tip (orchestrator); docs/naming/main-80040000.md (existing 0x80056D10 function row only, MATCHING status and rationale, no renames) | live |
+| lane7 | m7-mojib8a2 r1: docs/claims.md (own row), src/main/game_800485E4.c (Moji_cmd_B8_answer_list_build only, F086 B5 body, no renames), docs/hard/hard-m7-mojib8a2.md (miss only), BASE 5e04f8ad1b, local test: lane tip (orchestrator); docs/naming/main-80040000.md (existing 0x80056D10 function row only, MATCHING status and rationale, no renames) | released |
 
 ## Coordination point: `game_80037534.c`
 
