@@ -1401,7 +1401,42 @@ void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st06/nonmatchings/text_80117290", Stg_linked_slot_create);
+/* PS1EXACT(P13/M27): the measured exact C: the slot-table address round trip and the cast-word pair stores */
+void Stg_linked_slot_create(StgRec *owner, s32 slot_index, s32 slot_kind)
+{
+    StgRec *slot;
+    s16 index; /* NEEDED: widening to s32 changes 38 lines (256/276 B). */
+    u8 kind; /* NEEDED: either word type changes 4 lines (276 B). The caller passes 0 or 1. */
+    u32 mask;
+
+    index = slot_index;
+    kind = slot_kind;
+    slot = (StgRec *)Pool_take_class20_actor();
+    if (slot != NULL) {
+        *PS1_P(u32, PS1_A(St06_city_hall_linked_slot_actors) + index * sizeof(u32)) = PS1_A(slot);
+        mask = St06_linked_slot_mask;
+        STG_SET_HALF_PAIR_WORD(slot->f328, slot->f32A, PS1_A(owner));
+        St06_linked_slot_mask = mask | PS1_SLLV(1u, index);
+        slot->f00 = 1;
+        slot->f02 = 0x20;
+        slot->f04 = 0;
+        slot->f03 = kind;
+        slot->f0C = 2;
+        slot->f0D = index - 3;
+        slot->f0E = 0;
+        slot->f0F = 1;
+        STG_SET_HALF_PAIR_WORD(owner->f328, owner->f32A, PS1_A(slot));
+        slot->pos.x = owner->pos.x;
+        slot->pos.y = owner->pos.y;
+        slot->pos.z = owner->pos.z;
+        slot->f1C = owner->f1C;
+        slot->f20 = owner->f20;
+        slot->f24 = owner->f24;
+        slot->f56 = owner->f56;
+        slot->rot_z = 0;
+        slot->rot_x = 0;
+    }
+}
 #endif
 
 /* Builds the linked-slot selection in controller f0F from the occupied slots' flags and f80 values.
