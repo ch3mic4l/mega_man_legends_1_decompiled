@@ -116,6 +116,11 @@ Identifier-only data names; types, access forms and codegen comments retained. E
 ## m7-p3sweep1 r1
 
 Aligned four [Flutter spawn lists](../naming/st1b.md) with their scene and area
-handlers. Scenes 4 and 11 share the same area 0 handler. The three
+handlers. Scenes 4 and 0xB share the same area 0 handler (the `04_11` decimal
+spelling was fixed to `04_0B` in `m7-p3sweep2 r1`). The three
 [st09 trigger bytes](../naming/st09.md) now identify the destination field
 that the trigger scan reads.
+
+## m7-p3sweep2 r1
+
+- `Flutter_scene_04_11_area_00_spawns` -> `Flutter_scene_04_0B_area_00_spawns` (`st1b 0x8010D938`; identifier-only rename via `tools/rename.py data`). Uses two hex digits (`0B`) to match sibling scene spawn list names (`0A`). Rows 4 and 0xB of `Flutter_area_handler_rows` both hold `0x8010D1BC`, whose area 0 handler `St1b_spawn_list_D938_once` passes this list to `Scene_spawn_list`. Evidence: [docs/naming/st1b.md](../naming/st1b.md#m7-p3sweep2-r1).

@@ -341,10 +341,10 @@ void Stg_run_area_scene_handler(void) {
     }
 }
 
-/* If f04 == 0: Scene_spawn_list(Flutter_scene_04_11_area_00_spawns), f04++. */
+/* If f04 == 0: Scene_spawn_list(Flutter_scene_04_0B_area_00_spawns), f04++. */
 void St1b_spawn_list_D938_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(Flutter_scene_04_11_area_00_spawns);
+        Scene_spawn_list(Flutter_scene_04_0B_area_00_spawns);
         obj->f04++;
     }
 }
