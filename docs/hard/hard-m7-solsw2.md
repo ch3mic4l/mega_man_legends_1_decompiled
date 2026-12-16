@@ -62,7 +62,7 @@ Prior: docs/hard/hard-m7-lane6.md; docs/hard/hard-m7-mainfifth1.md; docs/hard/ha
 
 ### main/game_8003B5B4: Stage_choice_setup
 
-A compatible block-scope extern s32 D_800C1B74[1] gives the same 13 lines / score 710 / 764 B. The canonical array type is preserved; refused scalar byte externs are not retried. Source retained.
+A compatible block-scope extern s32 Stage_downtown_setup_request[1] gives the same 13 lines / score 710 / 764 B. The canonical array type is preserved; refused scalar byte externs are not retried. Source retained.
 
 Prior: docs/hard/hard-m7-retry10a.md.
 

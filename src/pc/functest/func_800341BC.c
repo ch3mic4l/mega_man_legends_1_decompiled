@@ -9,7 +9,7 @@
  *   - a3 = the word at f + 4 (loaded AFTER those stores), mask = Nearobj_slot_mask, the count is loaded again and stored n + 1, bits = a3 & mask, when bit 7 of bits is
  *     set the low byte is cleared; the word at f + 4 is stored bits | i (after the count store), the delay slot of the branch on bits == 0: it is stored in both
  *     cases; bits == 0: return 1;
- *   - otherwise for k = 0..23 (bits shifted left by one after each): when bits > 0x7FFFFFFF the pointer D_800BE478[k] is loaded, then the 8 bytes at A are
+ *   - otherwise for k = 0..23 (bits shifted left by one after each): when bits > 0x7FFFFFFF the pointer Nearobj_slot_records[k] is loaded, then the 8 bytes at A are
  *     loaded AGAIN (a store of an earlier iteration, or the stores above, may have changed them) and stored at pointer + 0xBC; return 1.
  *
  * What the memory is: the test works on one image of six windows of `ps1ram` (the count and mask words with 0x10 bytes before and 0x20 after them, the table, the
@@ -51,7 +51,7 @@ typedef unsigned long long U64;
 #define MASK_P 0x00098798u  /* Nearobj_slot_mask */
 #define TAB_P 0x000A2F48u   /* Nearobj_table: 64 entries of 12 bytes */
 #define GT_P 0x000A32E0u    /* Nearobj_entry_value: 64 words */
-#define PTRS_P 0x000BE478u  /* D_800BE478: 24 object addresses */
+#define PTRS_P 0x000BE478u  /* Nearobj_slot_records: 24 object addresses */
 #define AREA_P 0x00150000u
 #define SRC_P 0x00150100u
 #define F_P 0x00150200u

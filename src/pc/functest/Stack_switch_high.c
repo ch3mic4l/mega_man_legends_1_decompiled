@@ -1,17 +1,17 @@
 /* Equivalence test of the FUNCTIONAL pair `Stack_switch_high` / `Stack_restore_high` (src/main/game_80017618.c): the stack switch to 0x80280800.
  * The original asm (Stack_switch_high.s, Stack_restore_high.s of the matching build's split):
  *
- *   - Stack_switch_high: `sw $sp, D_80098B68`; when $sp is on the scratchpad (`$sp >> 16 == 0x1F80`), `$sp = 0x80280800` and a tail call
+ *   - Stack_switch_high: `sw $sp, Stack_high_saved_sp`; when $sp is on the scratchpad (`$sp >> 16 == 0x1F80`), `$sp = 0x80280800` and a tail call
  *     `func_800176DC(0x1F800000, 0x80280800 - ($sp & 0xFFFF), 0x20)` (the whole scratchpad, placed so that the old $sp lands on the new
  *     one); else `$sp = 0x80280800` and a tail call `func_800176DC(old $sp - 0x800, 0x80280000, 0x80)` (0x1000 bytes around the old $sp);
  *     it returns through func_800176DC's `jr $ra`;
- *   - Stack_restore_high: `lw $sp, D_80098B68`; return (nothing is copied back).
+ *   - Stack_restore_high: `lw $sp, Stack_high_saved_sp`; return (nothing is copied back).
  *
- * No other code reads or writes D_80098B68 and no code calls either function (asm/us/main holds no other reference), so the saved word is
+ * No other code reads or writes Stack_high_saved_sp and no code calls either function (asm/us/main holds no other reference), so the saved word is
  * private to the pair and the copy only duplicates the caller's own stack. The native build keeps its own stack (C cannot move $sp; the
  * comment in game_80017618.c, an acknowledged deviation): what is left to prove is that both calls return, keep the caller's frame (a
  * canary in the caller's locals, also across a nested pair) and leave every byte of ps1ram and of the scratchpad as it was (no stray store,
- * in particular none into D_80098B68, the copy target 0x80280000..0x80281000 (its 2 MB mirror 0x80080000..0x80081000) or the scratchpad).
+ * in particular none into Stack_high_saved_sp, the copy target 0x80280000..0x80281000 (its 2 MB mirror 0x80080000..0x80081000) or the scratchpad).
  * Negative control: a perturbed snapshot must compare different. */
 #include "functest.h"
 

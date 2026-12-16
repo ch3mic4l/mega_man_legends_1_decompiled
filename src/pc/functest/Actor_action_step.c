@@ -88,7 +88,7 @@ extern u32 Hit_target_queue_tail[1];
 #define T_ROWS 0x00089A88u /* Weapon_attack_rows in ps1ram: the 12-byte rows Actor_try_weapon_request reads (first byte) by the signed bytes R+0x170 / R+0x171 */
 #define T_GATE 0x000899E0u /* D_800899E0 (first byte): Actor_test_pool_room's limit for the mode 0 */
 #define T_CNT 0x0009856Cu  /* D_8009856C in ps1ram: the 16 per-class counters Actor_test_pool_room zeroes and counts into */
-#define T_POOL 0x000BFB20u /* D_800BFB20: the 16-slot actor pool (0x10C bytes a slot; flag byte +0 bit 0 = live, class byte +2 minus 0x80) */
+#define T_POOL 0x000BFB20u /* Pool_child_effect_records: the 16-slot actor pool (0x10C bytes a slot; flag byte +0 bit 0 = live, class byte +2 minus 0x80) */
 #define T_MODE 0x000B5320u /* D_800B5320: the current mode (signed byte) */
 #define T_SEL 0x000B56A7u  /* D_800B56A7: the selector bytes, mode * 8 (D_800B56D8 for the mode 6) */
 #define CNT_LO (T_CNT - 0x20u) /* the counter window of the snapshots: the 16 counters and 0x20 bytes either side (a negative class writes in front of them) */

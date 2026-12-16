@@ -6,7 +6,7 @@
 
 Kept: nothing. The seventeenth D1 amendment (`-G0` + `-fno-expensive-optimizations` for a one-function file
 `game_8001C95C.c`) was **measured, not adopted** (r2, 2026-10-28): its only gain, `func_8001C95C`, needed a scalar `extern u8
-D_80098A98;` for an 8-byte array object (UB, refused by the 2026-10-28 ruling), and no device-free array form matches. The loader
+Cd_result;` for an 8-byte array object (UB, refused by the 2026-10-28 ruling), and no device-free array form matches. The loader
 cut was undone in `398f65c05` (everything back in `game_80017618.c` at its previous settings).
 
 ## -fno-expensive-optimizations over `game_80017618.c` (func_80018534, func_8001B89C and the loader's other candidates)
@@ -29,11 +29,11 @@ version's equal size is measurable.
 `func_8001CC7C` and `Cd_ring_read_start` have no C body in the tree: the r1 NM figures came from scratch drafts, and the r2 sizes are those
 of the ASM, equal to the expected size because nothing is compiled.)
 
-`Cd_supervise` (336 B target, `Cd_control_b_retry(1, NULL, D_80098A98)` with `D_80098A98` an 8-byte CD result buffer): with the flag
-and `-G0`, the **scalar** `extern u8 D_80098A98;` matches (0 lines), but a scalar extern for an array object is UB (ruling
-2026-10-28), so it is refused. With the **array** form (`extern u8 D_80098A98[8]`, as the other loader files declare it) the best
+`Cd_supervise` (336 B target, `Cd_control_b_retry(1, NULL, Cd_result)` with `Cd_result` an 8-byte CD result buffer): with the flag
+and `-G0`, the **scalar** `extern u8 Cd_result;` matches (0 lines), but a scalar extern for an array object is UB (ruling
+2026-10-28), so it is refused. With the **array** form (`extern u8 Cd_result[8]`, as the other loader files declare it) the best
 device-free body is 6 lines off in r1's convention (10 by `diff.py`, 332 / 336 B, score 180). A permuter run reached score 0 only with
-a parked constant (`unsigned char new_var; new_var = 0; ... Cd_control_b_retry(0x11, (void *) new_var, D_80098A98)`), a scheduling
+a parked constant (`unsigned char new_var; new_var = 0; ... Cd_control_b_retry(0x11, (void *) new_var, Cd_result)`), a scheduling
 device, so not MATCHING. Result: the cut file gains nothing, and the cut was undone. `Cd_supervise` stays at its base tier
 (FUNCTIONAL-NM behind `#ifdef NON_MATCHING` with the array extern, `INCLUDE_ASM` in the plain build); it has no dedicated functest
 at base or now, so it is not claimed as a tested FUNCTIONAL (the PC build uses the C body as it did before). The `[sym]` rename

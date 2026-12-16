@@ -22,9 +22,9 @@
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/Stack_switch_high.c. The original saves the
- * stack pointer in D_80098B68 and moves the stack to 0x80280800, copying the live stack around it there with func_800176DC (the whole
+ * stack pointer in Stack_high_saved_sp and moves the stack to 0x80280800, copying the live stack around it there with func_800176DC (the whole
  * scratchpad when the stack is on it, else 0x1000 bytes around the old $sp); its partner Stack_restore_high reloads $sp. C cannot move $sp, so the
- * native build stays on its own stack: both are empty here (no other code reads D_80098B68, and neither has a caller). */
+ * native build stays on its own stack: both are empty here (no other code reads Stack_high_saved_sp, and neither has a caller). */
 void Stack_switch_high(void) {
 }
 #else
@@ -32,7 +32,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Stack_switch_high);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked by hand and by src/pc/functest/Stack_switch_high.c. The original reloads $sp from D_80098B68 (no copy back);
+/* FUNCTIONAL: equivalence checked by hand and by src/pc/functest/Stack_switch_high.c. The original reloads $sp from Stack_high_saved_sp (no copy back);
  * see Stack_switch_high: the stack switch is not done natively. */
 void Stack_restore_high(void) {
 }
@@ -577,7 +577,7 @@ void Load_screen_task(void) {
 }
 
 /* the stage-load steps Load_screen_begin_step0 and Load_screen_begin_step (declared outside the NON_MATCHING block: Load_screen_begin_step is plain C) */
-extern s32 Frame_skip_draw_otag, D_80098824, D_80098864; /* D_80098824 a scalar here, [] elsewhere in main: the [] form builds its address once (lui/addiu, then lw/sw) where this file reloads it per access */
+extern s32 Frame_skip_draw_otag, Frame_skip_scene_draw, Frame_prim_bank; /* Frame_skip_scene_draw a scalar here, [] elsewhere in main: the [] form builds its address once (lui/addiu, then lw/sw) where this file reloads it per access */
 extern s16 D_800C0C4A, D_800C0C5E, D_800C0C66, D_800C0CDA, D_800C0CEE, D_800C0CF6;
 extern s8 D_800C0C72, D_800C0C73, D_800C0C74, D_800C0D02, D_800C0D03, D_800C0D04;
 void Load_screen_quads_init(void);
@@ -588,7 +588,7 @@ void Load_screen_quads_init(void);
 
 /* Entry 0 of the loading task's step table Load_screen_step_handlers, the same code as entry 7, Load_screen_begin_step (hence the name).
  * Stage-load step 0 of the phase: once the frame's buffer byte (scratchpad 0) is nonzero it zeroes the two display buffers' drawing offsets
- * and flags, calls Moji_work_stop_all, sets the three flags Frame_skip_draw_otag / D_80098824 / D_80098864, builds the loading-screen primitives with
+ * and flags, calls Moji_work_stop_all, sets the three flags Frame_skip_draw_otag / Frame_skip_scene_draw / Frame_prim_bank, builds the loading-screen primitives with
  * Load_screen_quads_init and goes to sub-step 1; sub-step 1 returns to 0 and advances the step D_80098A6A. */
 void Load_screen_begin_step0(void) {
     switch (D_80098A6B) {
@@ -606,8 +606,8 @@ void Load_screen_begin_step0(void) {
             D_800C0D03 = 0;
             Moji_work_stop_all();
             Frame_skip_draw_otag = 1;
-            D_80098824 = 1;
-            D_80098864 = 1;
+            Frame_skip_scene_draw = 1;
+            Frame_prim_bank = 1;
             D_80098A6B = D_80098A6B + 1;
             Load_screen_quads_init();
         }
@@ -621,7 +621,7 @@ void Load_screen_begin_step0(void) {
 
 /* Loading-screen step (entry 7 of the step table Load_screen_step_handlers, which the loading task Load_screen_task runs once per frame): waits until the frame's buffer byte (scratchpad 0) is
  * non-zero, then clears the drawing offsets and clip flags of the two display records, calls Moji_work_stop_all (closes the message windows), sets the three busy flags Frame_skip_draw_otag,
- * D_80098824 and D_80098864, builds the loading screen's primitives (Load_screen_quads_init) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
+ * Frame_skip_scene_draw and Frame_prim_bank, builds the loading screen's primitives (Load_screen_quads_init) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
  * No arguments, no result. The same code as entry 0, Load_screen_begin_step0 (named for it when it matched, m7-swfix18; the compiler makes a jump table for that copy only). The names of the
  * step, sub-step and phase bytes (D_80098A6A, D_80098A6B, D_80098A69) are not given: the same bytes are the state of the fade effect (Fade_start_task) and the writers of Fade_ctl
  * are not all traced.
@@ -642,8 +642,8 @@ void Load_screen_begin_step(void) {
             D_800C0D03 = 0;
             Moji_work_stop_all();
             Frame_skip_draw_otag = 1;
-            D_80098824 = 1;
-            D_80098864 = 1;
+            Frame_skip_scene_draw = 1;
+            Frame_prim_bank = 1;
             D_80098A6B = D_80098A6B + 1;
             Load_screen_quads_init();
         }
@@ -657,20 +657,20 @@ void Load_screen_begin_step(void) {
 
 /* MATCHING (m7-swfix19; was FUNCTIONAL): the sub-step advance written `D_80098A6B++` (found by a 15-min farm permuter run, reduced by hand);
  * the switch compiles to branches, so the recorded jump-table blocker (docs/rodata.md) never applied (`make check` byte-identical). */
-/* Stage-load step: waits for the buffer byte (scratchpad 0) to be 0 and the flags D_80098824 / D_80098864 to clear, then, with the byte
- * nonzero and D_80098824 clear, sets the two display buffers' drawing offsets (0x100) and flags, clears Frame_skip_draw_otag and goes to sub-step 1;
+/* Stage-load step: waits for the buffer byte (scratchpad 0) to be 0 and the flags Frame_skip_scene_draw / Frame_prim_bank to clear, then, with the byte
+ * nonzero and Frame_skip_scene_draw clear, sets the two display buffers' drawing offsets (0x100) and flags, clears Frame_skip_draw_otag and goes to sub-step 1;
  * sub-step 1 clears Frame_skip_draw_otag and Fade_timer and calls Thread_exit (ends the fade task).
  * Name source: behaviour, and its slot: entry 1 of the step table Load_screen_step_handlers, a near twin of entry 8 (Load_screen_end_step, proposed
- * Load_screen_end_step) that also clears D_80098864 (m7-swfix19; the suffix as Load_screen_begin_step0's). */
+ * Load_screen_end_step) that also clears Frame_prim_bank (m7-swfix19; the suffix as Load_screen_begin_step0's). */
 void Load_screen_end_step1(void) {
     switch (D_80098A6B) {
     case 0:
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) == 0) {
-            if (D_80098824 != 0) {
-                D_80098824 = 0;
-                D_80098864 = 0;
+            if (Frame_skip_scene_draw != 0) {
+                Frame_skip_scene_draw = 0;
+                Frame_prim_bank = 0;
             }
-        } else if (D_80098824 == 0) {
+        } else if (Frame_skip_scene_draw == 0) {
             D_800C0C66 = 0;
             D_800C0C5E = 0;
             D_800C0C4A = 0x100;
@@ -684,8 +684,8 @@ void Load_screen_end_step1(void) {
             D_800C0D02 = 0;
             D_800C0D03 = 1;
             Frame_skip_draw_otag = 0;
-            D_80098824 = 0;
-            D_80098864 = 0;
+            Frame_skip_scene_draw = 0;
+            Frame_prim_bank = 0;
             D_80098A6B++; /* codegen: with `+= 1` the add is scheduled after the 0x100 stores, which then come first: 22 differing lines, score 820 */
         }
         break;
@@ -700,10 +700,10 @@ void Load_screen_end_step1(void) {
 /* Loading-screen step (entry 8 of the step table Load_screen_step_handlers), the last one: it waits until the frame's buffer byte (scratchpad 0) is non-zero, resets the drawing offsets and
  * clip flags of the two display records (D_800C0C4A... and D_800C0CDA..., 0x100 wide, flags 1) and the busy flags, then (sub-state 1) clears the busy flag Frame_skip_draw_otag and the
  * fade's busy flag Fade_timer and ends the loading task through Thread_exit (the thread's end; it does not return to this step). No arguments, no result. Runs once per
- * frame while the loading task is in this step. The meaning of the flag D_80098824 is not traced (a flag the earlier steps set and this one waits to see clear).
+ * frame while the loading task is in this step. The meaning of the flag Frame_skip_scene_draw is not traced (a flag the earlier steps set and this one waits to see clear).
  * Named `Load_screen_end_step` in m7-swfix21 (behaviour: resets the display records and ends the loading task). */
-/* Sub-state 0 waits for the frame's buffer byte (scratchpad 0) to turn nonzero, with D_80098824 cleared on the way (a
- * flag the earlier steps set), then resets the two display buffers' drawing offsets and clip rectangles (0x100 wide, flags 1), clears Frame_skip_draw_otag and D_80098824 and goes on;
+/* Sub-state 0 waits for the frame's buffer byte (scratchpad 0) to turn nonzero, with Frame_skip_scene_draw cleared on the way (a
+ * flag the earlier steps set), then resets the two display buffers' drawing offsets and clip rectangles (0x100 wide, flags 1), clears Frame_skip_draw_otag and Frame_skip_scene_draw and goes on;
  * sub-state 1 clears Frame_skip_draw_otag and the fade busy flag Fade_timer and ends the task (Thread_exit). */
 /* MATCHING (m7-swfix21; was FUNCTIONAL, 16 differing lines): the sub-state step is the block's last statement and written `++` (cc1 still adds early, from the
  * switch's load, and stores last; `+= 1` there is 22 lines). Native test src/pc/functest/Load_screen_end_step.c (kept). */
@@ -711,12 +711,12 @@ void Load_screen_end_step(void) {
     switch (D_80098A6B) {
     case 0:
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) == 0) {
-            if (D_80098824 != 0) {
-                D_80098824 = 0;
+            if (Frame_skip_scene_draw != 0) {
+                Frame_skip_scene_draw = 0;
             }
             break;
         }
-        if (D_80098824 == 0) {
+        if (Frame_skip_scene_draw == 0) {
             D_800C0C66 = 0;
             D_800C0C5E = 0;
             D_800C0C4A = 0x100;
@@ -730,7 +730,7 @@ void Load_screen_end_step(void) {
             D_800C0D02 = 0;
             D_800C0D03 = 1;
             Frame_skip_draw_otag = 0;
-            D_80098824 = 0;
+            Frame_skip_scene_draw = 0;
             D_80098A6B++;
         }
         break;
@@ -2233,7 +2233,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_stop_used_slots);
 typedef struct CdRequest {
     s32 kind; /* +0: index into the state-handler table Cd_request_state_handlers */
     s32 file; /* +4: file table index (kinds 1, 4, 6) */
-    s32 arg8; /* +8: kind 1 destination buffer, 2 index into D_80087670, 4 start offset (low 24 bits) and 5-bit filter (top byte, +0xB), 7 sector number */
+    s32 arg8; /* +8: kind 1 destination buffer, 2 index into Cd_dispatch_routines, 4 start offset (low 24 bits) and 5-bit filter (top byte, +0xB), 7 sector number */
     s32 argC; /* +C: kind 4 end offset (low 24 bits; bit 30, 0x40 in byte +0xF, is the flag Cd_enqueue_4_id ORs in), 2 extra word */
 } CdRequest;
 
@@ -2257,14 +2257,14 @@ extern u32 Cd_cur_request; /* the PS1 addresses of two records of Cd_request_que
 extern u32 Cd_request_tail;
 #define CD_CUR() PS1_P(CdRequest, Cd_cur_request)
 #define CD_TAIL() PS1_P(CdRequest, Cd_request_tail)
-extern s32 D_80098828;
+extern s32 Cd_state_ticks;
 extern u32 Cd_read_end_sector; /* the sector the current ranged read ends at */
 extern s32 D_80098968;
 extern s32 Cd_chunk_substate;
 extern s32 Cd_state;
 extern u8 D_800988D0;
 extern u8 Cd_error_flags;
-extern u8 D_80098A98[8]; /* the 8-byte result buffer every CdControl / CdSync of the loader fills; byte 0 is the status */
+extern u8 Cd_result[8]; /* the 8-byte result buffer every CdControl / CdSync of the loader fills; byte 0 is the status */
 extern u8 D_80098AB8[];
 extern CdFileEntry Cd_file_table[];
 extern u8 Cd_ring_flags[10]; /* 1 = slot filled, indexed like Cd_sector_ring */
@@ -2291,14 +2291,14 @@ void Cd_loader_init(void) {
     Cd_mode = 0;
     D_80098AA0 = 0;
     Cd_audio_level_saved = 0;
-    Cd_control_b_retry(0xE, &Cd_mode, D_80098A98);
+    Cd_control_b_retry(0xE, &Cd_mode, Cd_result);
     Cd_drive_paused = 1;
     for (i = 0xF; i >= 0; i--) {
         Cd_request_queue[i].kind = 0;
     }
     Cd_cur_request = PS1_A(Cd_request_queue);
     Cd_request_tail = PS1_A(Cd_request_queue);
-    D_80098828 = 0;
+    Cd_state_ticks = 0;
     D_80098968 = 0;
     Cd_chunk_substate = 0;
     Cd_state = 0;
@@ -2311,7 +2311,7 @@ void Cd_state_nop(void) {
 
 
 
-/* State handler of a read-into-buffer request (kind 1: file `file` to the buffer `arg8`): 0 pauses the drive unless it is idle, 1 sets mode 0xA0, 2 waits out D_80098828 ticks, then starts the read (Cd_read_buffer_start), 3 counts polls and ends the request once the ready callback has finished (0x96 polls raise error flag 2). The states fall through into the next one. */
+/* State handler of a read-into-buffer request (kind 1: file `file` to the buffer `arg8`): 0 pauses the drive unless it is idle, 1 sets mode 0xA0, 2 waits out Cd_state_ticks ticks, then starts the read (Cd_read_buffer_start), 3 counts polls and ends the request once the ready callback has finished (0x96 polls raise error flag 2). The states fall through into the next one. */
 void Cd_state_read_buffer(void) {
     s32 state = Cd_state;
 
@@ -2340,24 +2340,24 @@ c1:
     Cd_set_mode(0xA0);
     Cd_state += 1;
 c2:
-    if (D_80098828 != 0) {
-        D_80098828 -= 1;
+    if (Cd_state_ticks != 0) {
+        Cd_state_ticks -= 1;
         return;
     }
     Cd_read_buffer_start(CD_CUR()->file, PS1_P(u8, CD_CUR()->arg8));
     D_800988D0 = 0;
-    D_80098828 = 0;
+    Cd_state_ticks = 0;
     Cd_state += 1;
 c3:
-    D_80098828 += 1;
-    if (D_80098828 == 0x96) {
+    Cd_state_ticks += 1;
+    if (Cd_state_ticks == 0x96) {
         Cd_error_flags |= 2;
     } else if (Cd_callback_status == 0) {
         Cd_request_finish();
     }
 }
 
-/* Routine 0 of D_80087670, which Cd_state_dispatch runs for a kind-2 request with argument 0: does nothing. */
+/* Routine 0 of Cd_dispatch_routines, which Cd_state_dispatch runs for a kind-2 request with argument 0: does nothing. */
 void Cd_dispatch_nop(void) {
 }
 
@@ -2439,18 +2439,18 @@ void Cd_toggle_saved_audio_level(void) {
 }
 
 typedef void CdStateFn(void);
-extern u32 D_80087670[]; /* code addresses (C1) */
+extern u32 Cd_dispatch_routines[]; /* code addresses (C1) */
 
-/* State handler of a kind-2 request: runs the routine D_80087670[arg8] its argument selects. */
+/* State handler of a kind-2 request: runs the routine Cd_dispatch_routines[arg8] its argument selects. */
 void Cd_state_dispatch(void) {
-    PS1_FN(CdStateFn, D_80087670[CD_CUR()->arg8])();
+    PS1_FN(CdStateFn, Cd_dispatch_routines[CD_CUR()->arg8])();
 }
 
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
  * Matching attempts: docs/hard.md. The state handler of a kind-4 request (a ranged read of a file by sector offset): 0 pauses the drive
- * unless it is idle, 1 sets the mode, 2 waits out D_80098828 ticks, then issues Setfilter (file 1, channel from the top byte of +8),
+ * unless it is idle, 1 sets the mode, 2 waits out Cd_state_ticks ticks, then issues Setfilter (file 1, channel from the top byte of +8),
  * Setloc and ReadS, 3 waits for the drive's "reading" status bit and then ends the request; the states fall through into the next one. A
  * drive that does not report reading within 0x96 polls sets error flag 0x10. Cd_callback_status is the flag the CD callbacks set (volatile). */
 void Cd_state_read_range(void) {
@@ -2486,8 +2486,8 @@ c1:
     Cd_set_mode(0xC8);
     Cd_state += 1;
 c2:
-    if (D_80098828 != 0) {
-        D_80098828 -= 1;
+    if (Cd_state_ticks != 0) {
+        Cd_state_ticks -= 1;
         return;
     }
     Cd_callback_status = 0;
@@ -2501,17 +2501,17 @@ c2:
         /* the offsets are the low 24 bits of +8 and +C: masked, so never negative */
         Cd_read_end_sector = Cd_file_table[req->file].lba + (req->argC & 0xFFFFFF);
         CdIntToPos(Cd_file_table[req->file].lba + (req->arg8 & 0xFFFFFF), pos);
-        Cd_control_b_retry(0xD, filter, D_80098A98);
-        Cd_control_b_retry(2, pos, D_80098A98);
-        Cd_control_b_retry(0x1B, NULL, D_80098A98);
-        D_80098828 = 0;
-        D_80098AB8[0] = D_80098A98[0];
+        Cd_control_b_retry(0xD, filter, Cd_result);
+        Cd_control_b_retry(2, pos, Cd_result);
+        Cd_control_b_retry(0x1B, NULL, Cd_result);
+        Cd_state_ticks = 0;
+        D_80098AB8[0] = Cd_result[0];
     }
     Cd_state += 1;
 c3:
     if (!(D_80098AB8[0] & 0x20)) {
-        D_80098828 += 1;
-        if ((u32)D_80098828 >= 0x96) {
+        Cd_state_ticks += 1;
+        if ((u32)Cd_state_ticks >= 0x96) {
             Cd_error_flags |= 0x10;
         }
         return;
@@ -2532,16 +2532,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_state_read_range);
  * Matching attempts: docs/hard.md (88 differing lines at best, in a byte-offset form kept outside the repository). m7-lane6big14 put that form's
  * order on the typed names: 470 differing lines, score 21,803, 2,840 B to 252 lines, 3,640, 3,232 B against 3,236 (tools/diff.py --nonmatching):
  * the work block through pointers made at the top of the loop body (w, its parameters q = w + 2, the bank words r = w + 7) and, where the asm uses
- * the absolute address, through D_800C5604 itself; the sector address as `(Cd_ring_read_slot << 11) + ring`; the texture-page row written out twice; the
+ * the absolute address, through Cd_chunk_work itself; the sector address as `(Cd_ring_read_slot << 11) + ring`; the texture-page row written out twice; the
  * sequence table through its own symbols (Sound_sequence_slot_data, D_80098AD1). m7-bigcodegen3b: the scoped sequence offsets take the linked comparison
  * from 237 to 228 differing lines (score 3890 to 2480), at 3232 B against 3236 B. Left: the record pointer and x in each other's registers, the shared 0x20
  * of type 1 and the sequence table's index reloads. The loader's chunk dispatcher: Cd_state 0..2 start the read (as
  * Cd_state_read_buffer does), state 3 consumes the sectors the ring holds, one by one: sub-state Cd_chunk_substate 0 reads a record header (type,
- * size, count and up to eight parameters, as words) into the work block D_800C5604 and acts on the type; sub-states 1..9 (type + 1) then
+ * size, count and up to eight parameters, as words) into the work block Cd_chunk_work and acts on the type; sub-states 1..9 (type + 1) then
  * take the data sectors: copies to RAM, image uploads in chunks through LoadImage, sound-bank (VAB) and sequence data. State 4 ends the
  * request. Work block words: [0] bytes left, [1] sectors left, [2..9] the record's parameters, [12] and [13] chunk counters. */
 extern RECT Cd_image_rect; /* the rectangle LoadImage is given */
-extern s32 D_800C5604[];
+extern s32 Cd_chunk_work[];
 extern s32 Cd_ring_read_slot; /* the ring slot being consumed */
 extern u32 Cd_chunk_type; /* the current record's type */
 void Cd_ring_read_start(s32 file);
@@ -2574,23 +2574,23 @@ void Cd_state_read_chunks(void) {
         Cd_set_mode(0xA0);
         Cd_state += 1;
     case 2:
-        if (D_80098828 != 0) {
-            D_80098828 -= 1;
+        if (Cd_state_ticks != 0) {
+            Cd_state_ticks -= 1;
             return;
         }
         Cd_ring_read_start(CD_CUR()->file);
         D_800988D0 = 0;
         Cd_ring_read_slot = 0;
-        D_80098828 = 0;
+        Cd_state_ticks = 0;
         Cd_state += 1;
     case 3:
-        D_80098828 += 1;
-        if (D_80098828 == 0x96) {
+        Cd_state_ticks += 1;
+        if (Cd_state_ticks == 0x96) {
             Cd_error_flags |= 2;
             return;
         }
         while (Cd_ring_flags[Cd_ring_read_slot] == 1) {
-            w = D_800C5604;
+            w = Cd_chunk_work;
             q = w + 2;
             r = w + 7;
             switch (Cd_chunk_substate) {
@@ -2646,7 +2646,7 @@ void Cd_state_read_chunks(void) {
                     }
                     rect->w = 0x20;
                     rect->h = 0x20;
-                    cnt = &D_800C5604[1];
+                    cnt = &Cd_chunk_work[1];
                     *cnt -= 1;
                     break;
                 case 3:
@@ -2706,35 +2706,35 @@ void Cd_state_read_chunks(void) {
                             *(u8 *)&q[5] = 1;
                         }
                     }
-                    if (*(u8 *)&D_800C5604[7] == 1) {
+                    if (*(u8 *)&Cd_chunk_work[7] == 1) {
                         Sound_bank_slots[rec[3]].id = rec[4];
                         Sound_bank_slots[rec[3]].w4 = rec[5];
                         if (Sound_bank_slots[rec[3]].v != -1) {
                             SsVabClose(Sound_bank_slots[rec[3]].v);
                         }
                     }
-                    cnt = &D_800C5604[1];
+                    cnt = &Cd_chunk_work[1];
                     *cnt -= 1;
                     break;
                 case 7: {
-                    D_800C5604[4] = *(u32 *)(Sound_sequence_slot_data + rec[3] * 8) = rec[5] + SEQ_AREA;
-                    *(u8 *)&D_800C5604[5] = 0;
+                    Cd_chunk_work[4] = *(u32 *)(Sound_sequence_slot_data + rec[3] * 8) = rec[5] + SEQ_AREA;
+                    *(u8 *)&Cd_chunk_work[5] = 0;
                     if (Sound_sequence_slots[rec[3]].id != rec[4]) {
                         Sound_sequence_slots[rec[3]].id = rec[4];
-                        *(u8 *)&D_800C5604[5] = 1;
+                        *(u8 *)&Cd_chunk_work[5] = 1;
                     }
                     break;
                 }
                 case 8: {
                     u32 offset;
 
-                    D_800C5604[5] = *(u32 *)(Sound_sequence_slot_data + rec[3] * 8) = rec[6] + SEQ_AREA;
-                    *(u8 *)&D_800C5604[6] = 0;
+                    Cd_chunk_work[5] = *(u32 *)(Sound_sequence_slot_data + rec[3] * 8) = rec[6] + SEQ_AREA;
+                    *(u8 *)&Cd_chunk_work[6] = 0;
                     offset = rec[3] * 8;
                     if (((u8 *)&Sound_sequence_slots)[offset] != rec[4]) { /* PS1-layout */
                         ((u8 *)&Sound_sequence_slots)[offset] = rec[4]; /* PS1-layout */
                         D_80098AD1[offset] = rec[5];
-                        *(u8 *)&D_800C5604[6] = 1;
+                        *(u8 *)&Cd_chunk_work[6] = 1;
                     }
                     break;
                 }
@@ -2758,7 +2758,7 @@ void Cd_state_read_chunks(void) {
                         } while (w[0] != 0);
                     }
                 }
-                cnt = &D_800C5604[1];
+                cnt = &Cd_chunk_work[1];
                 *cnt -= 1;
                 if (*cnt == 0) {
                     Cd_chunk_substate = 0;
@@ -2766,14 +2766,14 @@ void Cd_state_read_chunks(void) {
                 break;
             case 2: /* an image of 32x32 blocks, one block per sector: origin w[6], w[7], w[8] x w[9] pixels */
                 rect = &Cd_image_rect;
-                rect->x = D_800C5604[6] + ((u32)D_800C5604[12] << 5);
-                Cd_image_rect.y = D_800C5604[7] + ((u32)D_800C5604[13] << 5);
+                rect->x = Cd_chunk_work[6] + ((u32)Cd_chunk_work[12] << 5);
+                Cd_image_rect.y = Cd_chunk_work[7] + ((u32)Cd_chunk_work[13] << 5);
                 LoadImage(rect, Cd_sector_ring.sectors[Cd_ring_read_slot].data);
-                D_800C5604[12] += 1;
-                if (D_800C5604[12] == (s32)((u32)D_800C5604[8] >> 5)) {
-                    D_800C5604[12] = 0;
-                    D_800C5604[13] += 1;
-                    if (D_800C5604[13] == (s32)((u32)D_800C5604[9] >> 5)) {
+                Cd_chunk_work[12] += 1;
+                if (Cd_chunk_work[12] == (s32)((u32)Cd_chunk_work[8] >> 5)) {
+                    Cd_chunk_work[12] = 0;
+                    Cd_chunk_work[13] += 1;
+                    if (Cd_chunk_work[13] == (s32)((u32)Cd_chunk_work[9] >> 5)) {
                         Cd_chunk_substate = 0;
                     }
                 }
@@ -2919,12 +2919,12 @@ c1:
     D_800988D0 = 0;
     CdSyncCallback((CdlCB)Cd_sync_cb_advance);
     CdIntToPos(CD_CUR()->arg8, pos);
-    Cd_control_retry(0x16, pos, D_80098A98);
-    D_80098828 = 0;
+    Cd_control_retry(0x16, pos, Cd_result);
+    Cd_state_ticks = 0;
     Cd_state += 1;
 c2:
-    D_80098828 += 1;
-    if (D_80098828 == 0x96) {
+    Cd_state_ticks += 1;
+    if (Cd_state_ticks == 0x96) {
         Cd_error_flags |= 2;
     }
     return;
@@ -2969,10 +2969,10 @@ void Cd_supervise(void) {
         }
     }
     if (D_800988D0 == 2) {
-        Cd_control_b_retry(1, NULL, D_80098A98);
-        D_80098AB8[0] = D_80098A98[0];
-        if (D_80098A98[0] & 0x20) {
-            Cd_control_b_retry(0x11, NULL, D_80098A98);
+        Cd_control_b_retry(1, NULL, Cd_result);
+        D_80098AB8[0] = Cd_result[0];
+        if (Cd_result[0] & 0x20) {
+            Cd_control_b_retry(0x11, NULL, Cd_result);
             Cd_play_sector = CdPosToInt(D_80098A9D);
             if (Cd_play_sector >= Cd_read_end_sector) {
                 if (D_800989B8.end & 0x40000000) {
@@ -3018,7 +3018,7 @@ void Cd_pause_plain(void) {
     Cd_error_flags = 0;
     CdReadyCallback(NULL);
     CdSyncCallback(Cd_sync_cb);
-    Cd_control_retry(9, NULL, D_80098A98);
+    Cd_control_retry(9, NULL, Cd_result);
 }
 
 
@@ -3034,7 +3034,7 @@ void Cd_pause_drive(void) {
     Sound_mixer_flags[0] |= 0x8000;
     CdReadyCallback(NULL);
     CdSyncCallback(Cd_sync_cb);
-    Cd_control_retry(9, NULL, D_80098A98);
+    Cd_control_retry(9, NULL, Cd_result);
     D_800988D0 = 0;
     D_80098AB8[0] = 0;
 }
@@ -3059,7 +3059,7 @@ extern u8 Cd_read_loc[]; /* the read position (CdlLOC) */
 #ifdef NON_MATCHING
 /* Starts the sector-by-sector read of file `file` into `dest`: resets the state bytes, sets the read position from the file's LBA, the destination
  * and the remaining size, installs Cd_ready_cb_buffer and issues the seek (2) and read (6) commands.
- * FUNCTIONAL; equivalence test: src/pc/functest/Cd_read_buffer_start.c. The original rebuilds the addresses of Cd_read_loc and D_80098A98 before each call
+ * FUNCTIONAL; equivalence test: src/pc/functest/Cd_read_buffer_start.c. The original rebuilds the addresses of Cd_read_loc and Cd_result before each call
  * where cc1 keeps them in saved registers (docs/hard.md, "Cd_read_buffer_start"), the only difference. */
 void Cd_ready_cb_buffer(u8 intr, u8 *result);
 
@@ -3070,15 +3070,15 @@ void Cd_read_buffer_start(s32 file, u8 *dest) {
     Cd_callback_status = 1;
     D_80098B42 = 7;
     Cd_error_flags = 0;
-    D_80098828 = 0;
+    Cd_state_ticks = 0;
     Cd_drive_paused = 0;
     Cd_read_next_lba = lba;
     CdIntToPos(lba, Cd_read_loc);
     Cd_read_dest = PS1_A(dest);
     Cd_read_bytes_left = Cd_file_table[file].size;
     CdReadyCallback(Cd_ready_cb_buffer);
-    Cd_control_b_retry(2, Cd_read_loc, D_80098A98);
-    Cd_control_b_retry(6, NULL, D_80098A98);
+    Cd_control_b_retry(2, Cd_read_loc, Cd_result);
+    Cd_control_b_retry(6, NULL, Cd_result);
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_read_buffer_start);
@@ -3092,7 +3092,7 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
     u8 *src;
     u32 flags;
 
-    D_80098828 = 0;
+    Cd_state_ticks = 0;
     if (intr == 1) {
         CdGetSector(Cd_sector_ring.sectors[0].data, 3);
         pos = CdPosToInt(Cd_sector_ring.sectors[0].data);
@@ -3114,7 +3114,7 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
             if (Cd_read_bytes_left == 0) {
                 CdReadyCallback(NULL);
                 CdSyncCallback(Cd_sync_cb);
-                Cd_control_retry(9, NULL, D_80098A98);
+                Cd_control_retry(9, NULL, Cd_result);
             } else {
                 Cd_read_dest += 0x800;
             }
@@ -3126,7 +3126,7 @@ void Cd_ready_cb_buffer(u8 intr, u8 *result) {
                 Cd_read_dest += 1;
             }
             CdSyncCallback(Cd_sync_cb);
-            Cd_control_retry(9, NULL, D_80098A98);
+            Cd_control_retry(9, NULL, Cd_result);
             goto ready;
         }
     } else {
@@ -3160,14 +3160,14 @@ void Cd_ring_read_start(s32 file_index) {
     Cd_callback_status = 1;
     D_80098B42 = 7;
     Cd_error_flags = 0;
-    D_80098828 = 0;
+    Cd_state_ticks = 0;
     Cd_drive_paused = 0;
     Cd_ring_write_idx = 0;
     Cd_read_next_lba = lba;
     CdIntToPos(lba, read_position);
     Cd_read_bytes_left = Cd_file_table[file_index].size;
     CdReadyCallback(Cd_ready_cb_ring);
-    Cd_control_b_retry(6, Cd_read_loc, D_80098A98);
+    Cd_control_b_retry(6, Cd_read_loc, Cd_result);
 }
 
 /* CdReady callback of the ring reader: stores each data-ready sector (checked against the expected position, error 0x40) in the next slot of Cd_sector_ring and marks it in Cd_ring_flags (a slot still full is error 1, another interrupt error 4); when the remaining size Cd_read_bytes_left is used up, or on an error, it removes the callbacks and pauses the drive. */
@@ -3175,7 +3175,7 @@ void Cd_ready_cb_ring(u8 intr, u8 *result) {
     s32 pos;
     u32 flags;
 
-    D_80098828 = 0;
+    Cd_state_ticks = 0;
     if (intr == 1) {
         if (Cd_ring_flags[Cd_ring_write_idx] == 0) {
             CdGetSector(Cd_sector_ring.sectors[Cd_ring_write_idx].data, 3);
@@ -3194,7 +3194,7 @@ void Cd_ready_cb_ring(u8 intr, u8 *result) {
             Cd_read_bytes_left -= 0x800;
             if (Cd_read_bytes_left <= 0) {
                 CdReadyCallback(NULL);
-                Cd_control_retry(9, NULL, D_80098A98);
+                Cd_control_retry(9, NULL, Cd_result);
                 CdSyncCallback(Cd_sync_cb);
             }
         } else {
@@ -3210,7 +3210,7 @@ void Cd_ready_cb_ring(u8 intr, u8 *result) {
     done:
         CdReadyCallback(NULL);
         CdSyncCallback(Cd_sync_cb);
-        Cd_control_retry(9, NULL, D_80098A98);
+        Cd_control_retry(9, NULL, Cd_result);
     }
 }
 
@@ -3230,15 +3230,15 @@ void Cd_control_b_retry(u8 cmd, u8 *param, u8 *result) {
     }
 }
 
-/* Sends Setmode (command 0xE) with `mode` when it differs from Cd_mode; D_80098828 becomes 2 (a 2-tick wait) when the double-speed bit 0x80 changes, else 0. */
+/* Sends Setmode (command 0xE) with `mode` when it differs from Cd_mode; Cd_state_ticks becomes 2 (a 2-tick wait) when the double-speed bit 0x80 changes, else 0. */
 void Cd_set_mode(u8 mode) {
-    D_80098828 = 0;
+    Cd_state_ticks = 0;
     if (Cd_mode != mode) {
         if ((Cd_mode & 0x80) != (mode & 0x80)) {
-            D_80098828 = 2;
+            Cd_state_ticks = 2;
         }
         Cd_mode = mode;
-        Cd_control_b_retry(0xE, &Cd_mode, D_80098A98);
+        Cd_control_b_retry(0xE, &Cd_mode, Cd_result);
     }
 }
 

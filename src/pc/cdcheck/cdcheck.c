@@ -26,14 +26,14 @@
 /* two data symbols of the main EXE, placed in ps1ram by build/pc/syms.ld (tools/pc/gen_syms.py): the file table and a table of
  * function pointers, both initialised data, so both are in the EXE's text segment */
 extern u8 Cd_file_table[];
-extern u8 D_80087670[];
+extern u8 Cd_dispatch_routines[];
 
 static const struct {
     const char *name;
     const u8 *p;
 } known_syms[] = {
     {"Cd_file_table", Cd_file_table},
-    {"D_80087670", D_80087670},
+    {"Cd_dispatch_routines", Cd_dispatch_routines},
 };
 
 #define MAX_SYMS 8

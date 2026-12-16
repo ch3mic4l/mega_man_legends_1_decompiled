@@ -67,7 +67,7 @@ and column. D9 copies bit 27 into bit 17 and E2 ORs `0x28000`
 (`game_800485E4.c:7283–7305,7640–7674`). The ordinary active messages
 checked above exclude those competing writes along the decoded path. The
 remaining edge to check is which earlier or background text can still run
-when a start is refused (start returns 0 on bit 22 or `D_80098824[0]`)
+when a start is refused (start returns 0 on bit 22 or `Frame_skip_scene_draw[0]`)
 or a co-active window branches. This is an ownership gap, with no demonstrated
 buy at a zero-price level.
 

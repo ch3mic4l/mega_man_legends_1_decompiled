@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, table indices and expected values derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL `Actor_test_pool_room` (src/main/game_800358F0.c): "is there room for another actor of the mode": counts the live slots of the
- * 16-slot pool D_800BFB20 per class and compares the count of the current mode against the table. The asm is read from Actor_test_pool_room.s of the matching build's split:
+ * 16-slot pool Pool_child_effect_records per class and compares the count of the current mode against the table. The asm is read from Actor_test_pool_room.s of the matching build's split:
  *
  *   - the 16 bytes D_8009856C.. are zeroed (four word stores);
  *   - for each of the 16 slots (0x10C bytes apart): when the flag byte +0 has bit 0 set and id = (the byte +2) - 0x80 (a signed int) is below 0x10 (a signed
@@ -23,12 +23,12 @@
 #include <stdlib.h>
 #include <string.h>
 
-extern u8 D_800BFB20[], D_8009856C[], D_800899E0[], D_800B56A7[];
+extern u8 Pool_child_effect_records[], D_8009856C[], D_800899E0[], D_800B56A7[];
 extern s8 D_800B5320[], D_800B56D8[];
 
 /* the symbols' addresses, hidden from the compiler's bounds analysis: the counters are reached with negative ids (the game's C does it) and the windows below them */
 #define LAUNDER(sym) ({ u8 *p_ = (u8 *)(sym); __asm__("" : "+r"(p_)); p_; })
-#define P_800BFB20 ((u8 *)LAUNDER(D_800BFB20))
+#define P_800BFB20 ((u8 *)LAUNDER(Pool_child_effect_records))
 #define P_8009856C ((u8 *)LAUNDER(D_8009856C))
 #define P_800899E0 ((u8 *)LAUNDER(D_800899E0))
 #define P_800B56A7 ((u8 *)LAUNDER(D_800B56A7))

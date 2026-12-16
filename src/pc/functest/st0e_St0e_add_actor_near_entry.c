@@ -8,7 +8,7 @@
  *     it returns before any store; otherwise entry n of Nearobj_table gets the 8 source bytes, its halfword +6 = 0x10 | 0x8000, its word +8 =
  *     (lbu 1 << 24) | ((rec + 0x368) & 0x7FFFFF), Nearobj_entry_value[n] = the word 0x370 | 0x04000000, the count n + 1, then bits = the owner's second word
  *     (record +0x36C) & Nearobj_slot_mask, its low byte cleared when bit 7 is set, is stored back to record +0x36C, and for each set bit from the top
- *     (k = 0..23) the 8 source bytes go to D_800BE478[k] + 0xBC.
+ *     (k = 0..23) the 8 source bytes go to Nearobj_slot_records[k] + 0xBC.
  * Expectations. (1) `model()` applies the above to a copy of ps1ram; after the real call the whole of ps1ram must equal it (so every byte around the
  * eight-byte owner block, the record and the table is untouched). (2) By construction, from the initial bytes and independent of the model: the word
  * 0x368 is 0, the position copy, the bytes 0x358..0x35F and 0x370..0x37F unchanged; on a non-full table the entry's link word names record +0x368
@@ -39,7 +39,7 @@ extern s32 Nearobj_count, Nearobj_slot_mask;
 #define MASK_P 0x00098798u  /* Nearobj_slot_mask */
 #define TAB_P 0x000A2F48u   /* Nearobj_table: 64 entries of 12 bytes */
 #define GT_P 0x000A32E0u    /* Nearobj_entry_value: 64 words */
-#define PTRS_P 0x000BE478u  /* D_800BE478: 24 object addresses */
+#define PTRS_P 0x000BE478u  /* Nearobj_slot_records: 24 object addresses */
 #define NCASE 600
 
 static u32 rd32(const u8 *p) { u32 v; memcpy(&v, p, 4); return v; }
@@ -168,7 +168,7 @@ void functest_st0e_St0e_add_actor_near_entry(void) {
     FT_CHECK((u8 *)&Nearobj_slot_mask == ps1ram + MASK_P);
     FT_CHECK((u8 *)Nearobj_table == ps1ram + TAB_P);
     FT_CHECK((u8 *)Nearobj_entry_value == ps1ram + GT_P);
-    FT_CHECK((u8 *)D_800BE478 == ps1ram + PTRS_P);
+    FT_CHECK((u8 *)Nearobj_slot_records == ps1ram + PTRS_P);
     memcpy(old_ram, ps1ram, PS1_RAM_SIZE);
     ft_gen_hook = NULL;
     ft_hook_func_800341BC = NULL;

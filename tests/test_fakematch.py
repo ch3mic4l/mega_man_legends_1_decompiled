@@ -1450,7 +1450,7 @@ def test_ps1_split_is_an_allowed_class_and_an_excluded_form_points_to_it():
 def test_incompatible_call_is_one_call_of_map_trigger_lookup():
     # MC-Q2 (user 2026-12-04): FAKEMATCH(incompatible-call) on Map_trigger_lookup, with exactly one PS1_CALL_STALE_ARG in its body
     mark = "/* FAKEMATCH(incompatible-call, edited body): one-argument box test (MC-Q2 2026-12-04) */\n"
-    call = "    if (PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[0], box, SCRATCHPAD(0xC0)) == 0) { return 0; }\n"
+    call = "    if (PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, Map_box_tests[0], box, SCRATCHPAD(0xC0)) == 0) { return 0; }\n"
     body = "s32 Map_trigger_lookup(u8 *rec, u32 vec, Stg_hit *out) {{\n    s16 box[6];\n{calls}    return 1;\n}}\n"
     assert fakematch.marker_problems(mark + body.format(calls=call)) == []
     for calls, got in (("", 0), (call + call, 2)):
@@ -1466,7 +1466,7 @@ def test_incompatible_call_is_one_extra_arg_call_of_stg_init_sequence_actor_cd()
     mark = "/* FAKEMATCH(incompatible-call, edited body): a2 = 0 added (PROMO-F138-Q1 2026-12-12) */\n"
     call = ("    PS1_CALL_EXTRA_ARG(RegisterFn3, PS1_FN_ADDR(func_8002F9C4), (u8 *)h, NULL, 0, "
             "PC_HOOK(stage_entry_register, h));\n")
-    stale = "    PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[0], box, SCRATCHPAD(0xC0));\n"
+    stale = "    PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, Map_box_tests[0], box, SCRATCHPAD(0xC0));\n"
     body = "void Stg_init_sequence_actor_cd(StgRec *h) {{\n{calls}    h->f08 += 1;\n}}\n"
     assert fakematch.marker_problems(mark + body.format(calls=call)) == []
     for calls, got in (("", 0), (call + call, 2), (stale, 0)):
@@ -1559,7 +1559,7 @@ def test_mapcoll_split_macros_are_scoped():
     hits = fakematch.scoped_split_problems(texts={"src/main/game_80047318.c": fx.format(name="Effect_scale_spray_init"),
                                                   path: fx.format(name="Effect_scale_start")})
     assert len(hits) == 2 and all("uses PS1_COPY_OVERLAP, which the ruling allows only in" in h for h in hits), hits
-    st = "s32 {name}(s16 *box) {{\n    return PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, D_8008AA24[0], box, SCRATCHPAD(0xC0));\n}}\n"
+    st = "s32 {name}(s16 *box) {{\n    return PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, Map_box_tests[0], box, SCRATCHPAD(0xC0));\n}}\n"
     assert fakematch.scoped_split_problems(texts={path: st.format(name="Map_trigger_lookup")}) == []
     hits = fakematch.scoped_split_problems(texts={path: st.format(name="Map_collide_move")})
     assert len(hits) == 1 and "Map_collide_move: uses PS1_CALL_STALE_ARG" in hits[0], hits

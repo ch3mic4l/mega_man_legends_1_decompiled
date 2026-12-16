@@ -11,9 +11,9 @@
  *   - the colour word S+0xE4 = 0x24808080; then, only when the byte D_800C4C48 is zero, r0 = Player_get_invulnerability_timer(), r1 = Player_get_camouflage_timer(): unless (r0 < 0x5A and r1 < 0x5A
  *     and the halfword S+2 has bit 0 set): when r0 is nonzero c = ((signed halfword at D_800BBCF8 + 4 * (S+2 & 0x1F)) >> 6) + 0xBF and S+0xE4 = 0x24000000 | c | c << 8 | c << 16;
  *     when r1 is nonzero S+0xE4 |= 0x02000000 (on what is there);
- *   - DPCS on S+0xE4 (loaded into data register 6), the result (data register 22) stored back to S+0xE4; the word S+0xE0 = (the byte D_800C0DC0[(z / 128) & 0x1F]) << 16
+ *   - DPCS on S+0xE4 (loaded into data register 6), the result (data register 22) stored back to S+0xE4; the word S+0xE0 = (the byte Fog_depth_factors[(z / 128) & 0x1F]) << 16
  *     (z / 128 truncated toward zero); when the halfword S+6 is below z (signed compare) the result is 0 and nothing else changes;
- *   - else t0 = z - 0x100, t1 = ((t0 >> 1) << 1) + 2, t2 = ((z + 0xFF) >> 1) << 1, t6 = t2 + 2; the word D_80098550 = t0;
+ *   - else t0 = z - 0x100, t1 = ((t0 >> 1) << 1) + 2, t2 = ((z + 0xFF) >> 1) << 1, t6 = t2 + 2; the word Draw_ot_bias = t0;
  *     when t1 >= 0: ot[0]'s link = the link of B[t1/2]; B[t1/2]'s link = &ot[t1 - t0 - 1]; then for every even j from t1 below t2 with j >= 0: ot[j - t0]'s
  *     link = the link of B[j/2]; B[j/2]'s link = &ot[j - t0 + 1]; then when t6 >= 0: ot[t2 - t0]'s link = the link of B[t6/2]; B[t6/2]'s link = &ot[0x1FF]
  *     (the end of ot). Only the low 24 bits of a word are written (the top byte, a length, stays). The result is 1.
@@ -44,11 +44,11 @@ s32 Player_draw_prepare(void *player, u32 *ot);
 #define OT_LEN 0x800u
 #define BIG 0x000A4D40u   /* D_800A4D40: two buffers of 0x1000 words */
 #define BIG_LEN 0x8010u
-#define V550 0x00098550u  /* D_80098550 */
+#define V550 0x00098550u  /* Draw_ot_bias */
 #define V554 0x00098554u  /* D_80098554 */
 #define TAB_SIN 0x000BBCF8u /* D_800BBCF8 */
 #define TAB_SIN_LEN 0x80u
-#define TAB_FOG 0x000C0DC0u /* D_800C0DC0 */
+#define TAB_FOG 0x000C0DC0u /* Fog_depth_factors */
 #define TAB_FOG_LEN 0x20u
 #define R_BD94 0x000BBD94u /* Player_invulnerability_timer, Player_camouflage_timer */
 #define FLAG 0x000C4C48u   /* D_800C4C48 */
@@ -247,7 +247,7 @@ static const char *diff_img(const Img *a, const Img *b) {
     if ((d = diff_bytes("ot", a->ot, b->ot, OT_LEN)) != NULL) return d;
     if ((d = diff_bytes("big", a->big, b->big, BIG_LEN)) != NULL) return d;
     if ((d = diff_bytes("scratchpad", a->sc, b->sc, SP_LEN)) != NULL) return d;
-    if ((d = diff_bytes("D_80098550", a->v550, b->v550, 4)) != NULL) return d;
+    if ((d = diff_bytes("Draw_ot_bias", a->v550, b->v550, 4)) != NULL) return d;
     if ((d = diff_bytes("D_80098554", a->v554, b->v554, 4)) != NULL) return d;
     if ((d = diff_bytes("sine table", a->sin_tab, b->sin_tab, TAB_SIN_LEN)) != NULL) return d;
     if ((d = diff_bytes("fog table", a->fog_tab, b->fog_tab, TAB_FOG_LEN)) != NULL) return d;
@@ -274,7 +274,7 @@ typedef struct {
     u8 buf, flag;
     s16 r0, r1;
     s16 sin_val;   /* the table entry read: D_800BBCF8 + 4 * (s2 & 0x1F) */
-    u8 fog_idx_val;/* D_800C0DC0[(z / 128) & 0x1F] */
+    u8 fog_idx_val;/* Fog_depth_factors[(z / 128) & 0x1F] */
     s32 ret;
     s32 z, t0, t1, t2, t6; /* the ordering-table arithmetic, as numbers (unused when ret is 0) */
     u32 colour;    /* S+0xE4 after */
@@ -372,11 +372,11 @@ static void check_row(const Fx *x, const Img *before, const Img *after, const ch
         ok = 0;
     }
     if (ok && x->ret == 1 && rd32(after->v550) != (u32)x->t0) {
-        snprintf(why, sizeof(why), "D_80098550 0x%X want 0x%X", rd32(after->v550), (u32)x->t0);
+        snprintf(why, sizeof(why), "Draw_ot_bias 0x%X want 0x%X", rd32(after->v550), (u32)x->t0);
         ok = 0;
     }
     if (ok && x->ret == 0 && rd32(after->v550) != rd32(before->v550)) {
-        snprintf(why, sizeof(why), "D_80098550 written on the early exit");
+        snprintf(why, sizeof(why), "Draw_ot_bias written on the early exit");
         ok = 0;
     }
     if (ok && x->ret == 0 && (memcmp(after->ot, before->ot, OT_LEN) != 0 || memcmp(after->big, before->big, BIG_LEN) != 0)) {

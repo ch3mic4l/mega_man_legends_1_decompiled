@@ -53,10 +53,10 @@ extern u8 D_8009F108[];           /* the pool of 16 records of 0x3C0 (the spawn 
 extern u32 D_800987E8;            /* its in-use bits (bit 31 - n: record n), as main declares it */
 extern u8 D_800C3580[];           /* the big-actor pool, 4 records of 0x5A4 (src/main/pool_alloc.c), as main declares it */
 extern u8 D_8009CF88[];           /* m7-segroute62: the pool of 32 records of 0x10C (func_80031518; the arena boss's kind-0x30 shots) */
-extern u8 D_800BFB20[];           /* m7-segroute62: the pool of 16 records of 0x10C (Pool_take_child_effect_slot) */
+extern u8 Pool_child_effect_records[];           /* m7-segroute62: the pool of 16 records of 0x10C (Pool_take_child_effect_slot) */
 extern u32 D_800987CC, Pool_child_effect_in_use; /* their in-use bits (bit 31 - n: record n) */
 extern u32 D_80098B20;            /* its in-use bits, as main declares it */
-extern s32 D_80097D08[];          /* the PS1 address of the R2 lock target record (0 for none), as main declares it */
+extern s32 Nearobj_target[];          /* the PS1 address of the R2 lock target record (0 for none), as main declares it */
 
 /* m7-pcplay44: the summed life of the live records of the set in a pool (the same tests as jev_foe_pick_in in jev_foe.h) */
 static int jev_foe_life_sum(const u8 *pool, int records, int stride, u32 inuse, const u32 *sel) {
@@ -203,7 +203,7 @@ static void log_line(const char *line) {
     fflush(j.log);
 }
 
-/* --jev-recs (m7-segroute60): ` lk=<f|b><index>` (the lock target D_80097D08 as a record of the pool D_8009F108 or the big-actor pool
+/* --jev-recs (m7-segroute60): ` lk=<f|b><index>` (the lock target Nearobj_target as a record of the pool D_8009F108 or the big-actor pool
  * D_800C3580; `lk=-` for none, `lk=?` for another address) and ` recs=` with every in-use record of both pools (jev_foe.h, jev_recs_text;
  * `f` items for D_8009F108, `b` for D_800C3580; `recs=-` when both are empty). */
 static int pool_index(u32 addr, const u8 *pool, int records, int stride) {
@@ -228,7 +228,7 @@ static int pieces_ok(void) {
 }
 
 static void append_recs(char *buf, size_t size) {
-    u32 tgt = (u32)D_80097D08[0];
+    u32 tgt = (u32)Nearobj_target[0];
     size_t used = strlen(buf);
     int k;
 
@@ -247,12 +247,12 @@ static void append_recs(char *buf, size_t size) {
             jev_recs_text(buf, size, 'b', D_800C3580, JEV_FOE_POOL3_RECORDS, JEV_FOE_POOL3_STRIDE, D_80098B20) == 0) {
         used = strlen(buf);
         snprintf(buf + used, size - used, "-");
-    }    /* m7-segroute62: ` shots=` with every in-use record of the two 0x10C pools (`s` items for D_8009CF88, `t` for D_800BFB20;
+    }    /* m7-segroute62: ` shots=` with every in-use record of the two 0x10C pools (`s` items for D_8009CF88, `t` for Pool_child_effect_records;
      * the same item fields, read through the same record head; `shots=-` when both are empty) */
     used = strlen(buf);
     snprintf(buf + used, size - used, " shots=");
     if (jev_recs_text(buf, size, 's', D_8009CF88, JEV_SHOT_POOL_RECORDS, JEV_SHOT_POOL_STRIDE, D_800987CC) +
-            jev_recs_text(buf, size, 't', D_800BFB20, JEV_SHOT_POOL2_RECORDS, JEV_SHOT_POOL_STRIDE, Pool_child_effect_in_use) == 0) {
+            jev_recs_text(buf, size, 't', Pool_child_effect_records, JEV_SHOT_POOL2_RECORDS, JEV_SHOT_POOL_STRIDE, Pool_child_effect_in_use) == 0) {
         used = strlen(buf);
         snprintf(buf + used, size - used, "-");
     }

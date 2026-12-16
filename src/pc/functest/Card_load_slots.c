@@ -1,6 +1,6 @@
 /* DATA-OK: test fixture, not game data (formula bytes, synthetic card images, offsets only). */
 /* Equivalence test of the FUNCTIONAL `Card_load_slots` (src/main/game_80064060.c): the card screens' sub-state 1, loading the five save slots from the card
- * (Group C of the card design). A step function on the work block at D_80098910 (state s8 +4, sub s8 +5, step s8 +6, flag byte +7, timer s32 +0xC). Its callees
+ * (Group C of the card design). A step function on the work block at Card_screen_work (state s8 +4, sub s8 +5, step s8 +6, flag byte +7, timer s32 +0xC). Its callees
  * run for real: the text helpers Moji_work_stop_all / func_8005382C and Save_slots_init (which sets the five records up) and the card layer's load, Card_file_read,
  * on the real HLE (libcard.c over card_model.c) with a formula image per case, as in T7 (cardfix.h).
  *

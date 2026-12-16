@@ -46,7 +46,7 @@ as marked-only classes. The 2026-11-29 RB1 ruling added `narrow-latch` for regis
 | 4 | `func_800433FC` | main/game_800426F8.c | frame-pad | 244 | changed | `s32 frame_gap[6]` added | 99fcba484 | m7-retry33a |
 | 5 | `func_8004E750` | main/game_800485E4.c | D7 | 704 | changed | one-use pointer `point_x` to scratchpad 0xC0 added before the left-edge clamp; `xl`/`yt` renamed `edge_x`/`edge_y` and reused for the second test | 6cae71d50 | m7-retry33b |
 | 6 | `func_8004ECD0` | main/game_800485E4.c | D7 | 704 | changed | as `func_8004E750` (`point_x` added; `xl`/`yb` → `edge_x`/`edge_y`, reused) | 4ed8f95d8 | m7-retry33b |
-| 7 | `Dbg_menu_step_special_weapon` | main/game_8006259C.c | carry-temp | 872 | changed | carry temp `u32 flags` added (the row's flag word read before the `D_800987D4` store); functest registry key renamed | 1bb1a4744 | m7-retry33a |
+| 7 | `Dbg_menu_step_special_weapon` | main/game_8006259C.c | carry-temp | 872 | changed | carry temp `u32 flags` added (the row's flag word read before the `Debug_text_page` store); functest registry key renamed | 1bb1a4744 | m7-retry33a |
 | 8 | `func_800D8AE4` | ovl/shl_04/text.c | frame-pad | 352 | changed | `u8 pad[24]` added | 318daacc1 | m7-retry33a |
 | 9 | `func_800D8988` | ovl/shl_0d/text.c | D7 | 228 | changed | pointer `u8 *pair = (u8 *)rec + 0xBC` added; the three +0xBD byte accesses go through `pair[1]` (later: PS1-layout tags, 575e2cc61) | 268a788b0 | m7-retry33b |
 | 10 | `func_8010469C` | ovl/st02/text_80103D8C.c | carry-temp | 468 | changed | the `ot` read moved before the `clut` store (statement order changed) | 6944dd5a3 | m7-retry33a |

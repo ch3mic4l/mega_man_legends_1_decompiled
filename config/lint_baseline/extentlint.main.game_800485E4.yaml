@@ -21,7 +21,7 @@
   rule: "LINT"
   file: "src/main/game_800485E4.c"
   function: "Contact_probe_floor"
-  text: "Contact_probe_floor: `extern VECTOR D_80098AC0;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_80098AC0[];`, or the record type's array) and pass the array"
+  text: "Contact_probe_floor: `extern VECTOR Contact_probe_point;` is one scalar but its address is used: declare the real storage as an array (`extern u8 Contact_probe_point[];`, or the record type's array) and pass the array"
   body_sha256: "9e113bf06b36a03913f9308310f51587aed51c50502bc541f8b2b95d6c80a0b3"
   base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

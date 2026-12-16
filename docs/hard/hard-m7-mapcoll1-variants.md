@@ -87,8 +87,8 @@ Measured: 7 differing lines.
              } else {
                  *(SVECTOR *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = pos;
              }
--            if (PS1_FN(BoxTestFn, D_8008AA24[(part->type & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) == 0) {
-+            if (((s32 (*)(s16 *))D_8008AA24[(part->type & 0xF0) >> 4])(box) == 0) {
+-            if (PS1_FN(BoxTestFn, Map_box_tests[(part->type & 0xF0) >> 4])(box, SCRATCHPAD(0xC0)) == 0) {
++            if (((s32 (*)(s16 *))Map_box_tests[(part->type & 0xF0) >> 4])(box) == 0) {
                  ent++;
                  continue;
              }

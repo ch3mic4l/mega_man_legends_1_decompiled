@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are pool placements, in-use words and expected values derived by hand from the asm. */
 /* Equivalence test of `Pool_take_child_effect_slot` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays; 128 bytes, the play path's stop after Player_start_hit_effect, m7-userpath23): takes the first free slot of the
- * 16-slot pool D_800BFB20 (slots of 0x10C bytes), in-use word Pool_child_effect_in_use (bit 31 - n: slot n): the first slot whose bit is clear is marked in use and its header fields are cleared,
+ * 16-slot pool Pool_child_effect_records (slots of 0x10C bytes), in-use word Pool_child_effect_in_use (bit 31 - n: slot n): the first slot whose bit is clear is marked in use and its header fields are cleared,
  * its address is returned; 0 when all 16 are in use. A sibling of func_80031518 (32 slots, D_8009CF88, D_800987CC), whose test it follows.
  * The expectation comes from the original asm, read instruction by instruction (Pool_take_child_effect_slot.s of the matching build's split):
  *
- *   - the in-use word is loaded once before the loop; the index i runs 0..15, the slot cursor starts at D_800BFB20 and advances 0x10C per index (in the delay slot of the loop branch);
+ *   - the in-use word is loaded once before the loop; the index i runs 0..15, the slot cursor starts at Pool_child_effect_records and advances 0x10C per index (in the delay slot of the loop branch);
  *   - slot i is free when the loaded word shifted left by i (variable shift) is not negative (signed branch on the sign): bit 31 - i clear; the low 16 bits of the word are never looked at;
  *   - on a free slot: the in-use word is loaded again, 0x80000000 >> i is shifted out, the words at +0x10 and +0x78 are zeroed, the in-use word or'ed with the bit is stored, then the
  *     halfword at +2, the words at +4, +0xC and +8 are zeroed, the byte at +6 gets 3 and the word at +0x74 is zeroed (in the delay slot of the jump to the return); the slot's address is
@@ -24,7 +24,7 @@
 
 #define NSLOT 16
 #define STRIDE 0x10Cu
-#define POOL_OFF 0x000BFB20u  /* D_800BFB20: 16 slots of 0x10C bytes */
+#define POOL_OFF 0x000BFB20u  /* Pool_child_effect_records: 16 slots of 0x10C bytes */
 #define POOL_LEN (NSLOT * STRIDE)
 #define INUSE_OFF 0x000989F0u /* Pool_child_effect_in_use */
 #define AREA_LO (INUSE_OFF & ~0xFFu) /* the words around the in-use word */

@@ -230,10 +230,10 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  * PS1_GET_SCRATCH_HALF(off): the halfword twin of the read (one `lhu`), under the same ruling. PC: the two bytes in the same order;
  * `off` a halfword-aligned constant.
  *
- * PS1_DRAW_TIMER_LAST(): the word that holds the draw timers' last VSync(1) reading, the game variable D_800D9BE4, as an lvalue where
+ * PS1_DRAW_TIMER_LAST(): the word that holds the draw timers' last VSync(1) reading, the game variable Draw_timer_last, as an lvalue where
  * the original reaches it through its numeric address held in a saved register (`lui` / `ori`, which cc1 emits for a number and never
  * for a symbol): the one [M27] exception (FP6S-Q1 (a), user 2026-12-03; docs/lane-rules-promotion.md), this word only. PS1: the word at
- * the memmap.h constant DRAW_TIMER_LAST. PC: the extern's element D_800D9BE4[0], the same object. Reads and stores share the shape.
+ * the memmap.h constant DRAW_TIMER_LAST. PC: the extern's element Draw_timer_last[0], the same object. Reads and stores share the shape.
  *
  * PS1_GET_BYTES_SVECTOR(p): the SVECTOR the original copies (lwl/lwr, the struct's 2-byte alignment) out of eight bytes of a
  * declared byte array (FP6-Q1 (a), user 2026-12-02; the "incompatible-view" form, R1: `*(SVECTOR *)&pool[off + 0xAC]`, a slot of
@@ -387,10 +387,10 @@ static inline u16 ps1_get_bytes_half_(const u8 *p) { return (u16)(p[0] | p[1] <<
 #define PS1_GET_SCRATCH_HALF(off) \
     ((u16)(ps1_get_bytes_half_(MEMMAP_PTR(SCRATCHPAD(off))) + 0 * sizeof(char[1 - 2 * (((off) & 1) != 0)])))
 /* ps1-split macros: PS1_DRAW_TIMER_LAST ([M27] exception FP6S-Q1 (a), user 2026-12-03). The extern is spelled with the builtin type
- * behind s32 (common.h: `typedef signed int sint32`), the same type as the units' own `extern s32 D_800D9BE4[]`, so this header still
+ * behind s32 (common.h: `typedef signed int sint32`), the same type as the units' own `extern s32 Draw_timer_last[]`, so this header still
  * needs only u8, u16 and u32 from its includer (tests/test_pc_check.py, test_extern_bounds_exclusions_pass). */
-extern signed int D_800D9BE4[];
-#define PS1_DRAW_TIMER_LAST() (D_800D9BE4[0])
+extern signed int Draw_timer_last[];
+#define PS1_DRAW_TIMER_LAST() (Draw_timer_last[0])
 /* the typed helper ps1_get_bytes_svector_ is in include/psyq/libgte.h, beside the SVECTOR layout it reads into */
 #define PS1_GET_BYTES_SVECTOR(p) ps1_get_bytes_svector_(p)
 /* the typed helper ps1_set_bytes_matrix_ is in include/psyq/libgte.h, beside ps1_matrix_set_words_ */

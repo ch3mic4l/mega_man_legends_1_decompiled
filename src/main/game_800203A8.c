@@ -31,13 +31,13 @@
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-extern s32 D_80098824[];
+extern s32 Frame_skip_scene_draw[];
 
 extern u32 D_80098934[];
 extern s32 D_80098A58[];
-extern s8 D_800987DC;
-extern u32 D_8009893C;
-extern s8 D_800BEAD8[]; /* debug text buffer, outside the gp window */
+extern s8 Debug_text_page_shown;
+extern u32 Debug_text_queue_end;
+extern s8 Debug_text_queue[]; /* debug text buffer, outside the gp window */
 extern u16 D_800C0D8E[], D_800C0D92[]; /* pad state inside Game_work, outside the gp window */
 extern s8 Debug_text_repeat_delay, Debug_text_colour_cycle, Debug_text_glyph_colour_index;
 extern u8 Debug_text_palette_ticks, Debug_text_palette_phase;
@@ -62,7 +62,7 @@ void Debug_draw_text(void) {
     DR_MODE *draw_mode;
     u32 *order_entry;
 
-    if ((D_80098A58[0] & 0x400000) != 0 || D_80098824[0] != 0) {
+    if ((D_80098A58[0] & 0x400000) != 0 || Frame_skip_scene_draw[0] != 0) {
         return;
     }
     held = D_800C0D8E[0];
@@ -70,31 +70,31 @@ void Debug_draw_text(void) {
         press = D_800C0D92[0];
         if (press & 0x10) {
             Debug_text_repeat_delay = 0;
-            D_800987DC++;
+            Debug_text_page_shown++;
         } else if (held & 0x10) {
             if (Debug_text_repeat_delay >= 0x10) {
-                D_800987DC++;
+                Debug_text_page_shown++;
             } else {
                 Debug_text_repeat_delay++;
             }
         } else if (press & 0x40) {
             Debug_text_repeat_delay = 0;
-            D_800987DC--;
+            Debug_text_page_shown--;
         } else if (held & 0x40) {
             if (Debug_text_repeat_delay >= 0x10) {
-                D_800987DC--;
+                Debug_text_page_shown--;
             } else {
                 Debug_text_repeat_delay++;
             }
         }
-        if (D_800987DC >= 0x1F) {
-            D_800987DC = 0;
+        if (Debug_text_page_shown >= 0x1F) {
+            Debug_text_page_shown = 0;
         }
-        if (D_800987DC < 0) {
-            D_800987DC = 0x1E;
+        if (Debug_text_page_shown < 0) {
+            Debug_text_page_shown = 0x1E;
         }
     }
-    if (D_8009893C == PS1_A(D_800BEAD8)) {
+    if (Debug_text_queue_end == PS1_A(Debug_text_queue)) {
         return;
     }
     /* Removing either signed counter cast changes 53 linked lines (1,104 -> 1,100 B). */
@@ -106,8 +106,8 @@ void Debug_draw_text(void) {
             Debug_text_palette_phase = 0;
         }
     }
-    text = (u8 *)D_800BEAD8;
-    while (text < PS1_P(u8, D_8009893C)) {
+    text = (u8 *)Debug_text_queue;
+    while (text < PS1_P(u8, Debug_text_queue_end)) {
         u32 x_high = *text++;
         x = *text++ | (x_high << 8);
         line_x = x;
@@ -184,7 +184,7 @@ void Debug_draw_text(void) {
     SetDrawMode(draw_mode, 0, 0, 0x1F, NULL);
     order_entry = &PS1_P(TextDB, D_80098934[0])->ot0;
     addPrim(order_entry, draw_mode);
-    D_8009893C = PS1_A(D_800BEAD8);
+    Debug_text_queue_end = PS1_A(Debug_text_queue);
 }
 
 /* Format a value for the debug text writer. Collect digits and an optional
@@ -313,15 +313,15 @@ void Map_window_draw(void) {
 
 /* Byte-identical since m7-fablepass7 (118 differing lines before, docs/hard/hard-m7-mainbig5.md): the sine and cosine variables reused for
  * the window centre and the skip half-width, the term variable for the tile, a table-word store in each branch, and the second yaw read as
- * D_800A3A10[1]. That last read is the symbol-view device (one halfword through two extern declarations, chosen for the code it gives),
+ * Camera_view_angles[1]. That last read is the symbol-view device (one halfword through two extern declarations, chosen for the code it gives),
  * promoted by m7-fp7symview1 on the user's ruling FP7-Q1 (b), docs/hard/hard-m7-fablepass7.md. Functest src/pc/functest/Map_draw_tiles.c.
  * The original leaves the stack vector's vy unset. Map_cell_cull writes it on both tile-sign paths before either lwc2 reads the vector. */
 extern u32 Map_tile_queue_count; /* the point count Map_draw_queued_tiles drains; a scalar addressed by lui in every function of the unit (absolute_externs) */
 extern s32 D_800A39A0[], D_800A39A8[];
 extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the second starts three entries in) */
-/* The camera angles: D_800A3A10 is the SVECTOR that game_80037534.c's Camera_build_orbit_matrix and Camera_build_eye_matrix fill (vx, vy,
- * vz) and pass to RotMatrixYXZ, here as its halfwords: [0] the pitch, [1] the yaw, the halfword that has its own symbol D_800A3A12. */
-extern s16 D_800A3A10[], D_800A3A12[];
+/* The camera angles: Camera_view_angles is the SVECTOR that game_80037534.c's Camera_build_orbit_matrix and Camera_build_eye_matrix fill (vx, vy,
+ * vz) and pass to RotMatrixYXZ, here as its halfwords: [0] the pitch, [1] the yaw, the halfword that has its own symbol Camera_view_yaw. */
+extern s16 Camera_view_angles[], Camera_view_yaw[];
 void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1);
 void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
 
@@ -333,14 +333,14 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
 
 /* The tile map's draw step, the sibling of Map_scan_rows (a handwritten function in the original): clears Map_tile_queue_count, loads the GTE
  * translation from the scratchpad words 0x30..0x38, copies the mode-table word for the scratchpad byte 0x74 (the second table while its flag
- * 0x78 bit 2 is set and the byte is below 3) to the halfword 0x76, and from the camera angles D_800A3A12 (yaw) and D_800A3A10 (pitch) works
+ * 0x78 bit 2 is set and the byte is below 3) to the halfword 0x76, and from the camera angles Camera_view_yaw (yaw) and Camera_view_angles (pitch) works
  * out the visible window of the map: the centre from the view (+0x28, +0x2C) shifted by the yaw's sine and cosine scaled by the pitch's cosine,
  * a half-width from the same cosine, both clamped to the map's origin and extent bytes +0x40..+0x43 (scratchpad 0x100..0x106 get the skip window
  * from D_800A39A0 / D_800A39A8 and the pitch's sine over 352). The per-row steps (0x108, 0x10A) are the ratios of the yaw -/+ 0x100 sines
- * and cosines, and Map_scan_columns (yaw bit 10 of D_800A3A12 - 0x200 clear) or Map_scan_rows draws the map with them. Then every nonzero tile of
+ * and cosines, and Map_scan_columns (yaw bit 10 of Camera_view_yaw - 0x200 clear) or Map_scan_rows draws the map with them. Then every nonzero tile of
  * the skip window's rows and columns goes to Map_cell_cull with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
  * cleared (Memory_clear_mask_bits) and Map_draw_queued_tiles runs. */
-/* FAKEMATCH(symbol-view): D_800A3A12 read as D_800A3A10[1] beside its own symbol (ruling FP7-Q1 2026-12-02) */
+/* FAKEMATCH(symbol-view): Camera_view_yaw read as Camera_view_angles[1] beside its own symbol (ruling FP7-Q1 2026-12-02) */
 void Map_draw_tiles(void) {
     /* NEEDED (the asm keeps each in one register): col is the yaw's sine, then the window centre's column, then the skip window's half-width;
      * row is the yaw's cosine, then the centre's row; term is the pitch scale, the half-width, a skip window base, then the tile. */
@@ -355,8 +355,8 @@ void Map_draw_tiles(void) {
     } else {
         SP_S16(0x76) = D_80097C78[SP_U8(0x74)];
     }
-    col = rsin(D_800A3A12[0]);
-    row = rcos(D_800A3A12[0]);
+    col = rsin(Camera_view_yaw[0]);
+    row = rcos(Camera_view_yaw[0]);
     if (col == 0x1000) {
         col = 0xFFF;
     } else if (col == -0x1000) {
@@ -367,10 +367,10 @@ void Map_draw_tiles(void) {
     } else if (row == -0x1000) {
         row = -0xFFF;
     }
-    term = ABS(rcos(D_800A3A10[0])) * 2;
+    term = ABS(rcos(Camera_view_angles[0])) * 2;
     col = (SP_S16(0x28) + (col * term) / 4096) / 512 + 0x40;
     row = (SP_S16(0x2C) + (row * term) / 4096) / 512 + 0x40;
-    term = ABS(rcos(D_800A3A10[0])) / 256;
+    term = ABS(rcos(Camera_view_angles[0])) / 256;
     x_lo = col - term;
     if (x_lo < SP_U8(0x40)) {
         x_lo = SP_U8(0x40);
@@ -387,7 +387,7 @@ void Map_draw_tiles(void) {
     if (SP_U8(0x43) < z_hi) {
         z_hi = SP_U8(0x43);
     }
-    col = ABS(rsin(D_800A3A10[0]) / 352);
+    col = ABS(rsin(Camera_view_angles[0]) / 352);
     term = (D_800A39A0[0] + 0x100) / 512;
     SP_S16(0x100) = term - col + 0x3D;
     if (SP_S16(0x100) < SP_U8(0x40)) {
@@ -406,13 +406,13 @@ void Map_draw_tiles(void) {
     if (SP_U8(0x43) < SP_S16(0x106)) {
         SP_S16(0x106) = SP_U8(0x43);
     }
-    yaw = D_800A3A12[0];
+    yaw = Camera_view_yaw[0];
     yaw_minus = (yaw - 0x100) & 0xFFF;
     yaw_plus = (yaw + 0x100) & 0xFFF;
     {
         s32 sin_minus = rsin(yaw_minus) + 1, sin_plus = rsin(yaw_plus) + 1, cos_minus = rcos(yaw_minus) + 1, cos_plus = rcos(yaw_plus) + 1;
 
-        if (!((D_800A3A10[1] - 0x200) & 0x400)) { /* the yaw again, as the angle record's second halfword: the asm takes this address apart from the one above */
+        if (!((Camera_view_angles[1] - 0x200) & 0x400)) { /* the yaw again, as the angle record's second halfword: the asm takes this address apart from the one above */
             SP_S16(0x108) = (cos_minus * 0x1000) / -sin_minus;
             SP_S16(0x10A) = (cos_plus * 0x1000) / -sin_plus;
             Map_scan_columns(x_lo, x_hi, z_lo, z_hi);
@@ -447,7 +447,7 @@ void Map_draw_tiles(void) {
 #undef SP_U32
 #undef ABS
 
-extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
+extern s16 Camera_view_yaw[]; /* one halfword (outside the gp window) */
 
 #define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -462,7 +462,7 @@ void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1) {
     s32 step_hi, step_lo, dx, view_row, x, y, acc_lo, acc_hi, lo, hi, column_in_skip_window, cell, row;
     SVECTOR world_pos;
 
-    if ((D_800A3A12[0] - 0x200) & 0x800) {
+    if ((Camera_view_yaw[0] - 0x200) & 0x800) {
         step_lo = SP_S16(0x108);
         step_hi = SP_S16(0x10A);
         dx = (SP_S16(0x28) + 0x100) / 512 - x0 + 0x41;
@@ -525,7 +525,7 @@ void Map_scan_columns(s32 x0, s32 x1, s32 y0, s32 y1) {
 #undef SP_U8
 #undef SP_U32
 
-extern s16 D_800A3A12[]; /* one halfword (outside the gp window) */
+extern s16 Camera_view_yaw[]; /* one halfword (outside the gp window) */
 
 #define SP_S16(o) (*(s16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
@@ -542,7 +542,7 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1) {
     s32 row, tile;
     SVECTOR world_pos;
 
-    if ((((s32)D_800A3A12[0] - 0x200) & 0x800) != 0) {
+    if ((((s32)Camera_view_yaw[0] - 0x200) & 0x800) != 0) {
         step_lo = SP_S16(0x108);
         step_hi = SP_S16(0x10A);
         row_distance = (SP_S16(0x2C) + 0x100) / 512 - y0 + 0x3E;
@@ -604,7 +604,7 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1) {
 #undef SP_U8
 
 extern u32 Map_tile_queue_count, Map_tile_queue[]; /* the queue of packed points Map_draw_queued_tiles drains */
-extern u8 D_800C0DC0[];
+extern u8 Fog_depth_factors[];
 void Tile_draw_by_depth(s32 x, s32 y, s32 tile);
 void Tile_draw(u8 *src, SVECTOR *pos, u32 flags);
 
@@ -660,7 +660,7 @@ void Map_cell_cull(s32 x, s32 y, s32 tile, SVECTOR *pos) {
 /* A tile at the grid cell (x, y) with height tile bits 8..12 (a negative tile): its point is rotated, and by depth it is queued (under 0x401: the
  * packed word x << 24 | y << 16 | tile into Map_tile_queue, up to 0x80 of them, for Map_draw_queued_tiles), or drawn now with Tile_draw on the
  * record at the pointer +0x18 (0x401..0xAF0, the tile unmasked), +0x1C (0xAF1..0x1C20) or +0x20 (beyond), of the record table (bit 7 of the tile
- * selects the node of the HD2 chunk's record (tile >> 2) & 0x1F, else the STG chunk), with the fog word at scratchpad 0x138 from the byte table D_800C0DC0
+ * selects the node of the HD2 chunk's record (tile >> 2) & 0x1F, else the STG chunk), with the fog word at scratchpad 0x138 from the byte table Fog_depth_factors
  * and the translation of scratchpad 0x1C set (0x30 put back after). */
 /* FAKEMATCH(ps1-split, edited body): the vector's pad halfword is never written, as in the original (PS1_RESIDUE: R2, user 2026-11-19; FP8-Q2 (a), user 2026-12-02); the bit-7 test is the original's shift on its copy of the tile (FP8F-Q2, user 2026-12-04). Functest src/pc/functest/Tile_draw_by_depth.c. */
 void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
@@ -707,7 +707,7 @@ void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
         }
         p = node->sub[0];
     }
-    fog[2] = D_800C0DC0[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
+    fog[2] = Fog_depth_factors[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
     gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
     Tile_draw(PS1_P(u8, p) + 8, &v, t);
     gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
@@ -921,13 +921,13 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
  * the HD2 chunk's 8-byte records at the chunk's fixed address, which gives the original's `addu $at, idx, $at`, and the vector loaded by gte_ldv0, one
  * statement (with two gte_lwc2 statements cc1 keeps the vector's address in a saved register across the loop, 388 B). */
 extern u32 Map_tile_queue_count, Map_tile_queue[];
-extern u8 D_800C0DC0[];
+extern u8 Fog_depth_factors[];
 void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags);
 
 /* For each of the Map_tile_queue_count packed words w of Map_tile_queue (x = bits 31..24, z = bits 23..16, y = bits 12..8, i.e. a point in the
  * stage's grid): rotates the point with the GTE matrix and its translation, picks a record (the node of the HD2 chunk's record (w >> 2) & 0x1F when bit 7 is set, else the
  * STG chunk), takes the pointer at its +0x18 and calls Tile_draw_subdivided on the record behind it (+8) and the point, with the
- * translation of scratchpad 0x1C set and the depth-scaled word at scratchpad 0x138 stored (the byte table D_800C0DC0 by depth / 0x200). The translation
+ * translation of scratchpad 0x1C set and the depth-scaled word at scratchpad 0x138 stored (the byte table Fog_depth_factors by depth / 0x200). The translation
  * of scratchpad 0x30 is put back after each call. */
 /* FAKEMATCH(ps1-split, edited body): the vector's pad halfword is never written, as in the original (PS1_RESIDUE: R2, user 2026-11-19; FP8F-Q3, user 2026-12-04). Functest src/pc/functest/Map_draw_queued_tiles.c. */
 void Map_draw_queued_tiles(void) {
@@ -961,7 +961,7 @@ void Map_draw_queued_tiles(void) {
         p = node->sub[0];
         gte_swc2_mac(out);
         z = out[2];
-        fog[2] = (u32)D_800C0DC0[(z / 0x200) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
+        fog[2] = (u32)Fog_depth_factors[(z / 0x200) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
         gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
         Tile_draw_subdivided(PS1_P(u8, p) + 8, &v, tile);
         gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x30)));
@@ -1356,7 +1356,7 @@ u32 Tile_split_quad(void) {
    record); a record whose byte at +1 is set also gets its two copies of the x / y pair. Native test: src/pc/functest/Backdrop_load_layers.c. */
 extern s8 D_800C356C[]; /* beyond the gp window: these are incomplete arrays so each is reached through lui, not $gp */
 extern u8 D_800C4C48[], D_800BBA90[];
-extern s32 D_80098970[], D_80098A78[];
+extern s32 Backdrop_frame_count[], Backdrop_parallax_drift[];
 
 /* One of the eleven 0x38-byte records at D_800BBA90 (PS1-layout). */
 typedef struct {
@@ -1385,8 +1385,8 @@ void Backdrop_load_layers(u32 *tables) {
             return;
         }
     } else {
-        D_80098970[0] = 0;
-        D_80098A78[0] = 0;
+        Backdrop_frame_count[0] = 0;
+        Backdrop_parallax_drift[0] = 0;
     }
     layer = (TitleRec *)D_800BBA90;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)) = PS1_A(tables);
@@ -1436,14 +1436,14 @@ s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
 void Title_wrap_background_scroll(u8 *bg);
 
-/* The scrolling backdrop layers (Game_step_frame calls it each frame), unless D_80098824 is set: times the frame (D_800D9BD8 = VSync(1)) and moves D_80098A78 by the speed
+/* The scrolling backdrop layers (Game_step_frame calls it each frame), unless Frame_skip_scene_draw is set: times the frame (D_800D9BD8 = VSync(1)) and moves Backdrop_parallax_drift by the speed
  * between the two position blocks (their x/z difference, its length by the library's square root plus one Newton step, times the sine of the
  * heading difference, over 24). Then, for each of the eleven 0x38-byte records of D_800BBA90: with bit 0 set it advances the scroll words at +4/+8
- * (from the record's own steps at +0x20/+0x22 when the byte at +1 is set, else from D_80098A78, D_80098970 and the camera halfwords) and wraps them
+ * (from the record's own steps at +0x20/+0x22 when the byte at +1 is set, else from Backdrop_parallax_drift, Backdrop_frame_count and the camera halfwords) and wraps them
  * with Title_wrap_background_scroll; with bit 1 set it draws the 32x32 tiles covering the 320x240 screen (a DR_MODE and one SPRT per tile, 0x14 bytes each, the tile
  * index from the table at +0x34, rows of h24 columns, the first column and row from the scroll halfwords at +0xC/+0xE) and links the chain into
  * the display buffer's ordering-table slot given by the byte at +0x2F. */
-/* the camera block's fields, all reached from D_800A39F0 as the asm does (PS1-layout: +0x22 is D_800A3A12, +0x20 the halfword before it,
+/* the camera block's fields, all reached from D_800A39F0 as the asm does (PS1-layout: +0x22 is Camera_view_yaw, +0x20 the halfword before it,
  * -0x4C the word 0x800A39A4) */
 #define CAM_S16(o) (*(s16 *)((u8 *)&PS1_RAM_REF(s32, D_800A39F0[0]) + (o))) /* PS1-layout: a halfword of the camera block, -0x4C .. +0x22 */
 #define CAM_S32(o) (*(s32 *)((u8 *)&PS1_RAM_REF(s32, D_800A39F0[0]) + (o))) /* PS1-layout: a word of the camera block */
@@ -1456,7 +1456,7 @@ void Backdrop_draw_layers(void) {
     u8 *pp, *chain;
     s32 dx, dz, sq, dist;
 
-    if (D_80098824[0] != 0) {
+    if (Frame_skip_scene_draw[0] != 0) {
         return;
     }
     D_800D9BD8[0] = VSync(1);
@@ -1469,8 +1469,8 @@ void Backdrop_draw_layers(void) {
     if (dist != 0) {
         dist = (sq / dist + dist) >> 1;
     }
-    D_80098970[0]++;
-    D_80098A78[0] -= (dist * rsin(CAM_S16(0x22) - ratan2(dx, dz))) / 24;
+    Backdrop_frame_count[0]++;
+    Backdrop_parallax_drift[0] -= (dist * rsin(CAM_S16(0x22) - ratan2(dx, dz))) / 24;
     for (rec = (TitleRec *)D_800BBA90; rec < (TitleRec *)D_800BBA90 + 11; rec++) {
         if (REC_U8(0) & 1) { /* PS1-layout: the flag byte */
             s32 t;
@@ -1480,8 +1480,8 @@ void Backdrop_draw_layers(void) {
             *(TitleXY *)&rec->h18 = *(TitleXY *)&rec->wC; /* PS1-layout: the halfwords +0xC/+0xE to +0x18/+0x1A */
             t = REC_S16(0x24);
             if (REC_U8(1) == 0) { /* PS1-layout: the byte at +1 */
-                s32 q = D_80098A78[0] / (t * t);
-                u32 step_total = REC_S16(0x20) * D_80098970[0];
+                s32 q = Backdrop_parallax_drift[0] / (t * t);
+                u32 step_total = REC_S16(0x20) * Backdrop_frame_count[0];
                 s32 cam_h20, w;
                 u32 h = (u32)REC_S16(0x1E) << 16;
 
@@ -1586,20 +1586,20 @@ void Title_wrap_background_scroll(u8 *bg) {
 }
 
 extern u16 D_800C0DE6[];
-extern u8 D_80097C90[], D_800C0DC0[], D_800C4C48[];
+extern u8 D_80097C90[], Fog_depth_factors[], D_800C4C48[];
 
 #define SP_U16(o) (*(u16 *)MEMMAP_PTR(SCRATCHPAD(o)))
 #define SP_U32(o) (*(u32 *)MEMMAP_PTR(SCRATCHPAD(o)))
 
 /* Draws the scene from a camera focus point, distance, yaw and pitch: aims the camera (Camera_build_orbit_matrix),
  * loads the GTE rotation/translation from scratchpad, copies the view blocks and runs the model block.
- * Does nothing while D_80098824 is set. The SUPPORT screen runs it every frame (func_801D8524). The first
+ * Does nothing while Frame_skip_scene_draw is set. The SUPPORT screen runs it every frame (func_801D8524). The first
  * part is Scene_draw_step's, without its timing. */
 void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
     u32 *block = MEMMAP_PTR(SCRATCHPAD(0x100));
     SVECTOR pos;
 
-    if (D_80098824[0] != 0) {
+    if (Frame_skip_scene_draw[0] != 0) {
         return;
     }
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) = D_800C0DE6[0];
@@ -1623,7 +1623,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
         SP_U32(0x7C) = 0x2000000;
     }
     SP_U32(0x1BC) = SP_U32(0x1C0) + 0x172;
-    func_800176DC(D_800C0DC0, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
+    func_800176DC(Fog_depth_factors, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
     SP_U16(4) = 0;
     block[0x40 / 4] = 0;
@@ -1640,21 +1640,21 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
  * two timings use the symbol (docs/hard/hard-m7-fablepass6.md, row F033; with the extern the third timing is 8 lines off). */
 extern s32 D_80098A08, D_800989AC;
 extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
-extern u8 D_80097C90[], D_800C0DC0[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
-extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[];
+extern u8 D_80097C90[], Fog_depth_factors[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
+extern s32 Draw_timer_last[], D_800D9BE8[], D_800D9BEC[];
 void Map_window_draw(void);
 void Map_draw_tiles(void);
 void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h);
 void Map_draw_visible_models(void);
 
-/* The frame's scene draw step, unless D_80098824 is set: loads the GTE rotation matrix and translation from the eight scratchpad words at 0x08..0x24
+/* The frame's scene draw step, unless Frame_skip_scene_draw is set: loads the GTE rotation matrix and translation from the eight scratchpad words at 0x08..0x24
  * (a handwritten function in the original), clears D_80098A08 and D_800989AC, copies the byte D_800C0DE6 to scratchpad 0x75 (the mode), copies one
  * block of D_80097C90 to scratchpad 0x1D0 and runs Map_window_draw (mode 1) or Map_draw_tiles, timing it into D_800D9BE8. It then reloads the matrix,
  * projects the position at slot +0xAC of every live slot of the 32-slot pool D_8009CF88 (flag bit 0, byte +2 = 0x33, byte +3 = 0xFE) with RTPS and, when
  * its depth is positive, calls Effect_draw_radial_mesh with the screen x, y and the slot's bytes +0xA and +0xB doubled. Then it rotates the vector at
  * D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
- * the record D_800C4C48 is running), copies a block of D_800C0DC0 to scratchpad 0x100 and of D_80097C90 to 0x120 and runs Map_draw_visible_models, timing it
- * into D_800D9BEC. D_800D9BE4 holds the last reading. */
+ * the record D_800C4C48 is running), copies a block of Fog_depth_factors to scratchpad 0x100 and of D_80097C90 to 0x120 and runs Map_draw_visible_models, timing it
+ * into D_800D9BEC. Draw_timer_last holds the last reading. */
 /* FAKEMATCH(ps1-split, edited body): scratchpad words and the slot's vector through split macros (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); the pad unset (R2, user 2026-11-19); the third timing's word through PS1_DRAW_TIMER_LAST ([M27] exception FP6S-Q1 (a), user 2026-12-03). Functest Scene_draw_step. */
 void Scene_draw_step(void) {
     u8 *mode;
@@ -1664,7 +1664,7 @@ void Scene_draw_step(void) {
     SVECTOR screen;
     s32 sz;
 
-    if (D_80098824[0] != 0) {
+    if (Frame_skip_scene_draw[0] != 0) {
         return;
     }
     mode = MEMMAP_PTR(SCRATCHPAD(0x75));
@@ -1674,14 +1674,14 @@ void Scene_draw_step(void) {
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 1);
-    D_800D9BE4[0] = VSync(1);
+    Draw_timer_last[0] = VSync(1);
     if (*mode == 1) {
         Map_window_draw();
     } else {
         Map_draw_tiles();
     }
     /* SUBU elapsed time wraps modulo 2^32 before the low-half mask. */
-    D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
+    D_800D9BE8[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
     for (i = 0, off = 0; i < 0x20; i++, off += 0x10C) {
@@ -1711,7 +1711,7 @@ void Scene_draw_step(void) {
         PS1_SET_SCRATCH_WORD(0x7C, 0x2000000);
     }
     PS1_SET_SCRATCH_WORD(0x1BC, PS1_GET_SCRATCH_WORD(0x1C0) + 0x172);
-    func_800176DC(D_800C0DC0, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
+    func_800176DC(Fog_depth_factors, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
     func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
     PS1_DRAW_TIMER_LAST() = VSync(1);
     Map_draw_visible_models();
@@ -3579,7 +3579,7 @@ void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
  * holds its address in $s0 as a numeric constant (`lui` / `ori`) for all ten accesses (docs/hard/hard-m7-fablepass3.md, row F043). */
 extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, two buffers of 0x800 bytes each */
-extern s32 D_800D9BE4[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
+extern s32 Draw_timer_last[], D_800D9BE8[], D_800D9BEC[], D_800D9BF0[], D_800D9BF4[], D_800D9BF8[];
 s32 Player_draw_prepare(void *player, u32 *ot);
 void Shadow_draw_queue(void);
 void Effect_draw_queued_sprites(void);
@@ -3587,11 +3587,11 @@ void Actor_draw_pools_10C(void);
 void Actor_draw_pool_48(void);
 void Actor_draw_pool_50(void);
 
-/* Unless D_80098824 is set: for each of the two players' records whose flag byte (+0) and mask byte (+6) both have bit 1 set, calls
+/* Unless Frame_skip_scene_draw is set: for each of the two players' records whose flag byte (+0) and mask byte (+6) both have bit 1 set, calls
  * Player_draw_prepare with the record and the ordering table of the current buffer (scratchpad byte 0 selects the 0x800-byte half of Player0_ordering_tables /
  * Player1_ordering_tables) and, when it returns nonzero, Player_draw_mesh_parts with the record and the freshly selected ordering table. Then runs the five step routines Actor_draw_pools_10C, Actor_draw_pool_48,
  * Actor_draw_pool_50, Shadow_draw_queue and Effect_draw_queued_sprites, storing the frame counts each took (VSync(1) differences, low 16 bits) in D_800D9BF0, BF4,
- * BF8, BEC and BE8; D_800D9BE4 holds the last reading. */
+ * BF8, BEC and BE8; Draw_timer_last holds the last reading. */
 /* FAKEMATCH(ps1-split, frame-pad, edited body): the timer word through PS1_DRAW_TIMER_LAST in all ten accesses ([M27] exception FP6S-Q1 (a), user 2026-12-03; refused by hand 2026-11-04); the unused pad[8] gives the original's 40 B frame (sp+16..23 unused; no C function of this file has that slot; refused 2026-11-04, 2026-11-07: same-file sibling only). Functest Actor_draw_all. */
 void Actor_draw_all(void) {
     PL_WORK *pl;
@@ -3599,7 +3599,7 @@ void Actor_draw_all(void) {
      * unused local area sp+16..23 */
     u8 pad[8];
 
-    if (D_80098824[0] != 0) {
+    if (Frame_skip_scene_draw[0] != 0) {
         return;
     }
     pl = PS1_P(PL_WORK, PS1_A(D_800B51B0));
@@ -3632,7 +3632,7 @@ void Actor_draw_all(void) {
     D_800D9BE8[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
 }
 
-extern s32 D_80098550; /* the ordering-table index bias (Player_draw_prepare sets it) */
+extern s32 Draw_ot_bias; /* the ordering-table index bias (Player_draw_prepare sets it) */
 #ifdef NON_MATCHING
 /* Shared by the mesh drawing functions Mesh_draw_gouraud_tris and Mesh_draw_gouraud_quads and their caller Player_draw_mesh_parts (below). */
 PS1_LAYOUT(SVECTOR, 8);
@@ -3708,7 +3708,7 @@ void Player_draw_mesh_parts(u8 *pl, u32 *ot) {
 /* Projects and queues the mesh's Gouraud triangles for the current buffer: the vertex table is the word at *verts (an address of 0 reads low RAM on the
  * console, as the first record's RTPT does for an empty list: `PS1_KUSEG_P` translates that address on the PC). Every record's three vertices go through
  * RTPT (the first record's before the count is looked at); a triangle whose NCLIP result is positive gets its three screen points stored, its second colour
- * word's bits 16 to 18 replaced by the fog word (scratchpad 0xE0), the average depth (AVSZ3) minus D_80098550 as the index into `ot`, the length 7 and the
+ * word's bits 16 to 18 replaced by the fog word (scratchpad 0xE0), the average depth (AVSZ3) minus Draw_ot_bias as the index into `ot`, the length 7 and the
  * old entry's word in the tag, becomes the entry, and its first colour word is the colour word at scratchpad 0xE4. */
 /* FAKEMATCH(ps1-split, edited body): the scratchpad's colour and fog words through PS1_GET_SCRATCH_WORD (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); the mesh's header and its triangle list are walked as words, the cursor form of Tile_draw (fsw1-W5). Functest src/pc/functest/Mesh_draw_gouraud_tris.c. */
 void Mesh_draw_gouraud_tris(void *mesh, u32 *ot, u32 *verts) {
@@ -3745,10 +3745,10 @@ void Mesh_draw_gouraud_tris(void *mesh, u32 *ot, u32 *verts) {
             gte_avsz3_wait();
             p[MESH_TRI_RGB1_WORD] = (p[MESH_TRI_RGB1_WORD] & 0xFFF8FFFF) | PS1_GET_SCRATCH_WORD(0xE0);
             gte_swc2(7, &otz, 0);
-            p[MESH_TRI_TAG_WORD] = len | ot[otz - D_80098550];
-            PS1_ORDER(); /* the bias is loaded again: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
+            p[MESH_TRI_TAG_WORD] = len | ot[otz - Draw_ot_bias];
+            PS1_ORDER(); /* the bias is loaded again: p can lie on Draw_ot_bias in ps1ram, the host compiler must not reuse the first load */
             addr = PS1_A(p); /* the packet's address */
-            ot[otz - D_80098550] = addr & addr_mask;
+            ot[otz - Draw_ot_bias] = addr & addr_mask;
             p[MESH_TRI_RGB0_WORD] = rgb0;
         }
         corner_word += MESH_TRI_REC_WORDS;
@@ -3808,10 +3808,10 @@ void Mesh_draw_gouraud_quads(void *mesh, u32 *ot, u32 *verts) {
             gte_avsz4_wait();
             p[MESH_QUAD_RGB1_WORD] = (p[MESH_QUAD_RGB1_WORD] & 0xFFF8FFFF) | PS1_GET_SCRATCH_WORD(0xE0);
             gte_swc2(7, &otz, 0);
-            p[MESH_QUAD_TAG_WORD] = len | ot[otz - D_80098550];
-            PS1_ORDER(); /* the bias is loaded again: p can lie on D_80098550 in ps1ram, the host compiler must not reuse the first load */
+            p[MESH_QUAD_TAG_WORD] = len | ot[otz - Draw_ot_bias];
+            PS1_ORDER(); /* the bias is loaded again: p can lie on Draw_ot_bias in ps1ram, the host compiler must not reuse the first load */
             addr = PS1_A(p); /* the packet's address */
-            ot[otz - D_80098550] = addr & addr_mask;
+            ot[otz - Draw_ot_bias] = addr & addr_mask;
             p[MESH_QUAD_RGB0_WORD] = rgb0;
         }
         corner_word += MESH_QUAD_REC_WORDS;
@@ -3819,7 +3819,7 @@ void Mesh_draw_gouraud_quads(void *mesh, u32 *ot, u32 *verts) {
     }
 }
 
-extern s32 D_80098550, D_80098554;
+extern s32 Draw_ot_bias, D_80098554;
 extern s16 D_800BBCF8[]; /* the 64-entry sine table (game.c) */
 extern u32 D_800A4D40[][0x1000]; /* the big ordering tables, 0x1000 words each (two buffers) */
 s32 Player_get_invulnerability_timer(void);
@@ -3827,11 +3827,11 @@ s32 Player_get_invulnerability_timer(void);
 /* Projects the record's vertex (halfwords +0x3A8, +0x3AA, +0x3AC) with the rotation and translation words at scratchpad 0x08..0x24 (RTPS), takes z =
  * SZ3 / 4, sets the colour word at scratchpad 0xE4 (0x24808080; unless the byte D_800C4C48 is set, the two getters Player_get_invulnerability_timer / Player_get_camouflage_timer may
  * replace it: not when both are below 0x5A and the scratchpad halfword +2 is odd, else a grey from the sine table by the halfword +2 & 0x1F when the
- * first is nonzero, the 0x02000000 bit when the second is) and runs it through DPCS; the fog word at 0xE0 is D_800C0DC0[(z / 128) & 0x1F] << 16.
+ * first is nonzero, the 0x02000000 bit when the second is) and runs it through DPCS; the fog word at 0xE0 is Fog_depth_factors[(z / 128) & 0x1F] << 16.
  * When the scratchpad halfword +6 is below z the result is 0. Else hooks the small ordering table `ot` (0x200 words, linked ot[i] -> ot[i - 1]) into
  * the current buffer of the big table (scratchpad byte 0): for every second big slot from t1 = ((z - 0x100) & ~1) + 2 up to t2 = ((z + 0xFF) & ~1)
  * and one past it, ot[j - t0] takes the slot's link and the slot links to ot[j - t0 + 1] (the first slot to ot[t1 - t0 - 1], the last to the end of
- * `ot`), t0 = z - 0x100 stored in D_80098550; D_80098554 is cleared; the result is 1. */
+ * `ot`), t0 = z - 0x100 stored in Draw_ot_bias; D_80098554 is cleared; the result is 1. */
 /* FAKEMATCH(ps1-split, edited body): scratchpad accesses through split macros (R1, user 2026-11-19; FP6-Q1 (a), user 2026-12-02); the vertex's pad unset (R2, user 2026-11-19). Functest Player_draw_prepare. */
 s32 Player_draw_prepare(void *player, u32 *ot) {
     PL_WORK *pl = player;
@@ -3870,7 +3870,7 @@ s32 Player_draw_prepare(void *player, u32 *ot) {
     gte_ld_wait();
     gte_dpcs();
     gte_swc2(22, MEMMAP_PTR(SCRATCHPAD(0xE4)), 0);
-    PS1_SET_SCRATCH_WORD(0xE0, (u32)D_800C0DC0[(depth / 128) & 0x1F] << 16);
+    PS1_SET_SCRATCH_WORD(0xE0, (u32)Fog_depth_factors[(depth / 128) & 0x1F] << 16);
     if (PS1_GET_SCRATCH_HALF(6) < depth) {
         return 0;
     }
@@ -3878,7 +3878,7 @@ s32 Player_draw_prepare(void *player, u32 *ot) {
     last = ((depth + 0xFF) >> 1) * 2;
     end = last + 2;
     depth -= 0x100;
-    D_80098550 = depth;
+    Draw_ot_bias = depth;
     if (first >= 0) {
         setaddr(ot, getaddr(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][first >> 1]));
         catPrim(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][first >> 1], ot + first - depth - 1);
@@ -3896,7 +3896,7 @@ s32 Player_draw_prepare(void *player, u32 *ot) {
     return 1;
 }
 
-extern u8 D_800C0DC0[]; /* a 32-entry byte table (outside the gp window) */
+extern u8 Fog_depth_factors[]; /* a 32-entry byte table (outside the gp window) */
 void Model_draw_block_bounded(ModelHead *head);
 void Model_draw_jointed_block(ModelHead *head);
 
@@ -3946,7 +3946,7 @@ void Model_draw_jointed_st17(u8 *obj) {
         }
     }
     ((ObjHdr *)obj)->mask |= 0x80;
-    *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+    *(u32 *)SPAD(0xE0) = Fog_depth_factors[(z / 128) & 0x1F] << 16;
     /* PS1-layout: obj + 0x88 the address of the model's head, its words +0x70 / +0x74 / +0x78 the near / middle / far block lists */
     if (z >= 0x709) {
         *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14; /* PS1-layout */
@@ -4111,12 +4111,12 @@ void Model_draw_block_bounded(ModelHead *head) {
  * original's: a count and a byte offset both stepped down, the flag byte +0 read signed (`lb`) in each stage arm (docs/hard/hard-m7-astrapass9.md, F048). */
 extern s8 Game_stage[];
 extern u8 D_800C3580[], D_8009F108[]; /* pools of 4 records of 0x5A4 bytes and of 16 of 0x3C0 (PS1-layout) */
-extern s32 D_800D9BE4[], D_800D9BFC[], D_800D9C00[];
+extern s32 Draw_timer_last[], D_800D9BFC[], D_800D9C00[];
 void Model_draw_jointed_st17(u8 *obj);
 
-/* Steps the two record pools (the 4 of D_800C3580 from the last down, then the 16 of D_8009F108) unless D_80098824 is set: each record whose
+/* Steps the two record pools (the 4 of D_800C3580 from the last down, then the 16 of D_8009F108) unless Frame_skip_scene_draw is set: each record whose
  * byte +0 and +6 share bit 1 gets Model_draw_jointed_st17 (stage 0x17) or Model_draw_jointed; the frame counts the two passes took (VSync(1) differences,
- * low 16 bits) go to D_800D9BFC and D_800D9C00, D_800D9BE4 holds the last reading. */
+ * low 16 bits) go to D_800D9BFC and D_800D9C00, Draw_timer_last holds the last reading. */
 /* FAKEMATCH(ps1-split, edited body): the timer word through PS1_DRAW_TIMER_LAST for the first timing's read and the second store ([M27] exception FP6S-Q1 (a), user 2026-12-03). Functest Model_draw_jointed_pools. */
 void Model_draw_jointed_pools(void) {
     s32 count;
@@ -4124,10 +4124,10 @@ void Model_draw_jointed_pools(void) {
     s32 second_offset;
     u8 *obj;
 
-    if (D_80098824[0] != 0) {
+    if (Frame_skip_scene_draw[0] != 0) {
         return;
     }
-    D_800D9BE4[0] = VSync(1);
+    Draw_timer_last[0] = VSync(1);
     count = 4;
     first_offset = 4 * 0x5A4;
     do {
@@ -4158,7 +4158,7 @@ void Model_draw_jointed_pools(void) {
             Model_draw_jointed(obj);
         }
     } while (count != 0);
-    D_800D9C00[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF; /* mask needed: 4 lines, 432 -> 428 B */
+    D_800D9C00[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF; /* mask needed: 4 lines, 432 -> 428 B */
 }
 
 /* Draws one jointed model record (PS1-layout, 0x5A4 or 0x3C0 bytes; byte +0 bit 6 = always draw, +1 = kind, +6 bit 7 = on screen, +0x14 the
@@ -4168,7 +4168,7 @@ void Model_draw_jointed_pools(void) {
  * position (RTPS), sets bit 7 of byte +6 if its depth (SZ3 / 4) is inside the scratchpad's limit (halfword +6, 0x30 >> byte +0x74 near) and its
  * screen xy inside the window, picks the model block by depth (0x2BD, 0x709; the scratchpad flag +0x78 bit 3 lifts the middle one to far),
  * and for each joint turns its matrix and offset through the scratchpad matrix (+0x08) into the scratchpad matrix at 0xC0 (the translation words
- * 0xD4..0xDC) and hands the block to Model_draw_jointed_block. The depth-fade word 0xE0 comes from D_800C0DC0. */
+ * 0xD4..0xDC) and hands the block to Model_draw_jointed_block. The depth-fade word 0xE0 comes from Fog_depth_factors. */
 void Model_draw_jointed(u8 *obj) {
     s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] are never used: the frame's empty slot between tv and sxy,
                   * which the sibling drawers Model_draw_jointed_st17 and Model_draw_jointed_unflagged have too (a dead local of the original source, docs/compiler.md
@@ -4204,7 +4204,7 @@ void Model_draw_jointed(u8 *obj) {
         }
     }
     ((ObjHdr *)obj)->mask |= 0x80;
-    *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+    *(u32 *)SPAD(0xE0) = Fog_depth_factors[(z / 128) & 0x1F] << 16;
     /* PS1-layout: obj + 0x88 the address of the model's head, its words +0x70 / +0x74 / +0x78 the near / middle / far block lists */
     if (z >= 0x709) {
         *(u32 *)SPAD(0xE8) = *(u32 *)(PS1_P(u8, *(u32 *)(obj + 0x88)) + 0x78) + 0x14; /* PS1-layout */
@@ -4360,7 +4360,7 @@ void Model_draw_jointed_block(ModelHead *head) {
 
 typedef void SlotFn(u8 *pos, s32 flags);
 extern u32 Model_slot_draw_handlers[];      /* handler addresses, selected by bits 2..4 of the slot's flag byte */
-extern u8 D_800BFB20[], D_8009CF88[]; /* two pools of 0x10C-byte slots (16 and 32), as bytes */
+extern u8 Pool_child_effect_records[], D_8009CF88[]; /* two pools of 0x10C-byte slots (16 and 32), as bytes */
 
 /* MATCHING (m7-swfix20; was FUNCTIONAL, 37 differing lines): the slot address computed from the index at each pass, as Actor_draw_pool_48 has
  * it (cc1 makes it its own induction variable); a walked slot pointer made cc1 strength-reduce the position block (slot + 0x88) into a
@@ -4372,7 +4372,7 @@ void Actor_draw_pools_10C(void) {
     u32 slot_index;
 
     for (slot_index = 0; slot_index < 0x10; slot_index++) {
-        u8 *slot = D_800BFB20 + slot_index * 0x10C; /* PS1-layout */
+        u8 *slot = Pool_child_effect_records + slot_index * 0x10C; /* PS1-layout */
         s32 flag = (s8)slot[0]; /* codegen: the flag byte read signed (lb), as the original; unsigned: 1 differing line */
 
         if (flag & slot[6] & 2) {
@@ -4433,7 +4433,7 @@ void Actor_draw_pool_50(void) {
 }
 
 extern s16 Math_cos_table[], D_800BBCF8[]; /* the 64-entry cosine and sine tables (game.c) */
-extern u8 D_800C0DC0[];                /* a 32-entry byte table (outside the gp window) */
+extern u8 Fog_depth_factors[];                /* a 32-entry byte table (outside the gp window) */
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
@@ -4443,7 +4443,7 @@ extern u8 D_800C0DC0[];                /* a 32-entry byte table (outside the gp 
  * scale (the translation then comes from 0x1C), the depth limit becomes 0xC0 >> scale and a negative scaled depth drops it too; the size at +0x10
  * is scaled likewise. The corners are the rotated point -+ the size (the second and third rotated by the angle index at +0x12 & 0x3F when flags
  * has bit 5), projected with an identity matrix. flags bit 3 links the primitive with the colour word at +4, else the colour is depth-cued through
- * DPCS and the byte table D_800C0DC0 gives the fog word at scratchpad 0xE0 (stored, not put in the primitive). Linked at depth / 8; the fourth
+ * DPCS and the byte table Fog_depth_factors gives the fog word at scratchpad 0xE0 (stored, not put in the primitive). Linked at depth / 8; the fourth
  * and third corners come from the first three by 2C - B and 2C - A. The word at +0 holds the texture page (low half) and the CLUT (high half),
  * the halfword at +0xE (the local clut) the UV origin of the 32 x 32 texel square; view is the rotated point, corner the three corners,
  * screen their screen positions. Handler of Model_slot_draw_handlers (two of its entries). */
@@ -4550,7 +4550,7 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
         u32 cued;
 
         /* PS1-layout: the record's colour word at +4 and its texture word at +0. */
-        PS1_SET_SCRATCH_WORD(0xE0, (u32)D_800C0DC0[(depth / 0x200) & 0x1F] << 16);
+        PS1_SET_SCRATCH_WORD(0xE0, (u32)Fog_depth_factors[(depth / 0x200) & 0x1F] << 16);
         gte_lwc2(6, rec + 4, 0);
         gte_ld_wait();
         gte_dpcs();
@@ -4586,12 +4586,12 @@ void Mesh_draw_textured(MeshList *mesh, s32 colour, s32 flags);
  * Mesh_draw_textured. The position is rotated into view (RTPS; its depth / 4 and screen xy decide): it is dropped when deeper than the halfword at scratchpad 6 or
  * nearer than 0x30 >> (the scale byte at 0x74), or when its screen x / y is more than 0x400 outside the -0x160 / -0x88 origin; flags bit 6 draws it
  * unchecked while it is nearer than the limit. The matrix and position are shifted up by the scale byte, the mesh chosen by depth (the head's words +0x70 /
- * +0x74 / +0x78 under 0x2BD / under 0x709 / beyond, plus 0x14, in scratchpad 0xE8), the fog word of scratchpad 0xE0 made from the table at D_800C0DC0 (none with
+ * +0x74 / +0x78 under 0x2BD / under 0x709 / beyond, plus 0x14, in scratchpad 0xE8), the fog word of scratchpad 0xE0 made from the table at Fog_depth_factors (none with
  * flags bit 3; bit 7 moves the table value's bits 2.. up four places), the camera matrix multiplied by the model's into scratchpad 0xC0 and the camera's
  * translation moved by the position into 0xD4, and these loaded as the GTE rotation and translation for the draw. flags bit 5 steps the mesh on by 20 bytes
  * per the index. */
 void Model_draw_placed(u8 *rec, s32 flags) {
-    extern u8 D_800C0DC0[];
+    extern u8 Fog_depth_factors[];
     s32 turned[3];
     SVECTOR pos;
     MATRIX mat;
@@ -4648,9 +4648,9 @@ void Model_draw_placed(u8 *rec, s32 flags) {
     if (flags & 8) {
         SW(0xE0) = 0;
     } else if (flags & 0x80) {
-        SW(0xE0) = (((D_800C0DC0[(depth / 128) & 0x1F] >> 2) << 6) + (D_800C0DC0[(depth / 128) & 0x1F] & 3)) << 16;
+        SW(0xE0) = (((Fog_depth_factors[(depth / 128) & 0x1F] >> 2) << 6) + (Fog_depth_factors[(depth / 128) & 0x1F] & 3)) << 16;
     } else {
-        SW(0xE0) = (u32)D_800C0DC0[(depth / 128) & 0x1F] << 16;
+        SW(0xE0) = (u32)Fog_depth_factors[(depth / 128) & 0x1F] << 16;
     }
     gte_ctc2_rt(SPAD(0x08));
     gte_mtc2_ircol(&mat.m[0][0]);
@@ -4842,7 +4842,7 @@ void Stg_model_draw_colour_attributes(StgModelRec *rec, s32 flags) {
     } else {
         *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x70 / 4] + 0x14;
     }
-    *(u32 *)SPAD(0xE0) = D_800C0DC0[(depth / 128) & 0x1F] << 16;
+    *(u32 *)SPAD(0xE0) = Fog_depth_factors[(depth / 128) & 0x1F] << 16;
     gte_ctc2_rt(SPAD(0x08));
     gte_mtc2_ircol(&rec->rot.m[0][0]);
     gte_ld_wait();
@@ -5009,7 +5009,7 @@ void Stg_model_draw_indexed_colours(StgModelRec *rec, s32 flags) {
     } else {
         *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x70 / 4] + 0x14;
     }
-    *(u32 *)SPAD(0xE0) = D_800C0DC0[(depth / 128) & 0x1F] << 16;
+    *(u32 *)SPAD(0xE0) = Fog_depth_factors[(depth / 128) & 0x1F] << 16;
     gte_ctc2_rt(SPAD(0x08));
     gte_mtc2_ircol(&rec->rot.m[0][0]);
     gte_ld_wait();
@@ -5194,7 +5194,7 @@ void Stg_model_draw_sequential_colours(StgModelRec *rec, s32 flags) {
     } else {
         *(u32 *)SPAD(0xE8) = PS1_P(u32, rec->lists)[0x70 / 4] + 0x14;
     }
-    *(u32 *)SPAD(0xE0) = D_800C0DC0[(depth / 128) & 0x1F] << 16;
+    *(u32 *)SPAD(0xE0) = Fog_depth_factors[(depth / 128) & 0x1F] << 16;
     gte_ctc2_rt(SPAD(0x08));
     gte_mtc2_ircol(&rec->rot.m[0][0]);
     gte_ld_wait();

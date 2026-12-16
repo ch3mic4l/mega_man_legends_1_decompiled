@@ -18,14 +18,14 @@ an `s16` too the score is 270: the angle is re-narrowed after `+= 0x800`). It ne
 `D_800BB9C8` and `D_800BBA8A` are slot 4's flags word and its halfword `+0xC2` (`0x800BB6B8 + 4 * 0xC4`): written as
 `Moji_work[4].flags` / `Moji_work[4].sC2` the C reloads the flags word with `lui`/`lw` at each use, as the original does (the old note's
 obstacle), and the frame is the original's 0x28. With the entry byte written `(u8)entry` at each use (no `entry_byte` local: the original
-masks it twice), `text + PS1_P(u16, text)[(u8)entry]` in that operand order, and `D_80098824` declared `extern s32 D_80098824[]` (the
+masks it twice), `text + PS1_P(u16, text)[(u8)entry]` in that operand order, and `Frame_skip_scene_draw` declared `extern s32 Frame_skip_scene_draw[]` (the
 original reads it absolutely; the file's other reader, the FUNCTIONAL `func_80053B40`, reads it absolutely too, and `game.c` /
 `game_80064060.c` already declare it `[]`) it is **11 differing lines** (size equal): only `slot` and the constant 0x40000 have their
 saved registers swapped (`s3` / `s2` in the original). Not fixed by the record taken before the early return (37), the first test through
 the array (68), `4 != slot`, the slot-4 resets through a `win` pointer, or the slot test split in two (11 each). A 15-min farm permuter
 run from the 11-line form reached permuter score 30 by writing the two slot-4 stores twice, in both arms of a dead `if (record)`: not a
 source form. Left FUNCTIONAL; the 11-line form is `build/swfix20-notes/382c-11lines.patch` (local; it also touches `func_80053B40`'s
-`D_80098824` line).
+`Frame_skip_scene_draw` line).
 
 ### `func_80012BC4` (`game.c`, 188 B): 32 differing lines in place at best
 
@@ -46,9 +46,9 @@ shift count 5 and the sound RAM base in variables): not a source form. Left FUNC
 
 ### `func_80039E50` (`game_80037534.c`): 8 differing lines in place, the order of one load
 
-The original reads the camera word `+0xC` (`CAMW(0xC)`) after it stores 0x200 in `D_80097D2C`; cc1 moves the load above the store,
-because `D_80097D2C` is a scalar and the camera block a byte view (the gcc 2.7 alias rule that `StgFx_init_sprite` met, where the array form
-fixed it). Here the array form (`D_80097D2C[1]`, read and written as `[0]`) is worse: **45 differing lines** (352 vs 348 B). A 15-min
+The original reads the camera word `+0xC` (`CAMW(0xC)`) after it stores 0x200 in `Camera_follow_distance`; cc1 moves the load above the store,
+because `Camera_follow_distance` is a scalar and the camera block a byte view (the gcc 2.7 alias rule that `StgFx_init_sprite` met, where the array form
+fixed it). Here the array form (`Camera_follow_distance[1]`, read and written as `[0]`) is worse: **45 differing lines** (352 vs 348 B). A 15-min
 farm permuter run (121,042 iterations) got to 200 with a `new_var = 0x3C` temporary: not a source form.
 
 ### `func_8002C8CC` (`game_8002C794.c`, `-G0`, 324 B): 24 differing lines with the scalar count
@@ -59,7 +59,7 @@ With the count read as the scalar `Shadow_queue_count` (no `_view`), **24 differ
 
 ### `Stage_choice_setup` (`game_8003B5B4.c`, `-G0`): 43 differing lines in place, three separate causes
 
-The original addresses the two request bytes `D_800C1B74` / `+1` with `lui` at the read and again at the store (the C keeps the
+The original addresses the two request bytes `Stage_downtown_setup_request` / `+1` with `lui` at the read and again at the store (the C keeps the
 address in a register), its case tree tests `ans < 2` first (the C `ans <= 0`), and its loop counter `i` is set before the
 `stage_byte` pointer, with the registers of `stage_byte`, the unit count and the record offset in a different order. The records
 indexed as `[i]` of 12-byte rows instead of the kept `record_offset`: 55 lines (756 vs 764 B). The cases in the order 1, 2/3,
@@ -88,8 +88,8 @@ best 1340), `func_8004AC8C` (31 lines, 500 vs 508 B; 97,065 iterations, best 108
 
 Two forms matched this round where earlier notes had stopped, and may apply to other blocks:
 
-- **A global written through a neighbour's symbol.** `Contact_probe_floor`'s `D_80098AC4` is the `+4` word of the vector
-  `D_80098AC0`, and `func_8005382C`'s `D_800BB9C8` / `D_800BBA8A` are fields of `Moji_work[4]`: written as fields of the containing
+- **A global written through a neighbour's symbol.** `Contact_probe_floor`'s `Contact_probe_height` is the `+4` word of the vector
+  `Contact_probe_point`, and `func_8005382C`'s `D_800BB9C8` / `D_800BBA8A` are fields of `Moji_work[4]`: written as fields of the containing
   object, cc1 addresses them as the original does (`lui` at each use, or one address register with a `-4` for the other). Splat names
   every address the asm reads, so a symbol a few bytes past another may be a field of it.
 - **Hand-kept offsets that are an index.** `Load_screen_quads_init`'s FUNCTIONAL C stepped two offsets (0x28, 0x190) by hand; the

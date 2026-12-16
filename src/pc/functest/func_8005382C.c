@@ -5,7 +5,7 @@
  * the same function, and two calls in a row leave one record).
  * The expectation comes from the original asm, read instruction by instruction (func_8005382C.s of the matching build's split), slot s, text t, entry n:
  *
- *   - D_80098A58 (lw, gp) is ANDed with 0x400000 and D_80098824 is loaded: either nonzero returns 0 with nothing else touched;
+ *   - D_80098A58 (lw, gp) is ANDed with 0x400000 and Frame_skip_scene_draw is loaded: either nonzero returns 0 with nothing else touched;
  *   - the record is R = Moji_work + s*0xC4 (s*3 << 4, + s, << 2); if the word at R has 0x40000 Cd_enqueue_2(0, 1, 0) runs; then for s != 4 the word at
  *     D_800BB9C8 (slot 4's record) is loaded after that and, with 0x40000, Cd_enqueue_2(0, 1, 0) runs again; D_800BB9C8 := 0 and the halfword D_800BBA8A := 0xFF
  *     (slot 4's +0xC2); the word to store at R is 0x80000000 either way;
@@ -19,7 +19,7 @@
  * derived values (the text address and the table lookup), the queue records by a count; (2) `asm_model()`, the asm's loads and stores in the asm's order on
  * a shadow image, the colour and the word at +0x6C read back from the image where the asm reads them back. Neither calls the C. Two literal rows give a
  * complete expected record (every byte, from a base pattern) for hand-checked cases. Synthetic data in `ps1ram`: the five records with a margin, random,
- * with the flag words chosen per case, the text table window (random halfwords), the queue window and tail word, the words D_80098A58 and D_80098824 with
+ * with the flag words chosen per case, the text table window (random halfwords), the queue window and tail word, the words D_80098A58 and Frame_skip_scene_draw with
  * their neighbours; every byte of every window is compared. Cases: every slot x every blocking combination x the flag words x entries 0, 1, 0x7F, 0xFE, 0xFF,
  * 0x100, 0x1FF, -1 and every one of the 256 low bytes, plus a seeded sweep; path counters; flawed-model controls (each defect must be seen).
  * Not covered: a slot above 4 (no caller passes one; the record would lie past the five), Cd_enqueue_2's removal scan on a queue that holds such records from before (kept out of the queue by construction,
@@ -50,7 +50,7 @@
 #define F_OFF 0x00098A40u /* the window of D_80098A58 */
 #define F_LEN 0x30u
 #define F_58 0x00098A58u
-#define B_OFF 0x00098810u /* the window of D_80098824 */
+#define B_OFF 0x00098810u /* the window of Frame_skip_scene_draw */
 #define B_LEN 0x30u
 #define B_24 0x00098824u
 #define T_OFF 0x000C5000u /* the text table window */

@@ -7,7 +7,7 @@ User ruling FP6S-Q1 = (a) (2026-12-03 09:3x; the question is in `hard-m7-fablepa
 
 | Macro | PS1 arm (also PERMUTER, M2CTX) | PC arm |
 |---|---|---|
-| `PS1_DRAW_TIMER_LAST()` (`include/ps1ops.h`, registered in its own `ps1-split macros:` comment) | `(*(s32 *)MEMMAP_PTR(DRAW_TIMER_LAST))`, `DRAW_TIMER_LAST` = the word's address in `include/memmap.h` | `(D_800D9BE4[0])`, the extern (declared in the header's PC arm) |
+| `PS1_DRAW_TIMER_LAST()` (`include/ps1ops.h`, registered in its own `ps1-split macros:` comment) | `(*(s32 *)MEMMAP_PTR(DRAW_TIMER_LAST))`, `DRAW_TIMER_LAST` = the word's address in `include/memmap.h` | `(Draw_timer_last[0])`, the extern (declared in the header's PC arm) |
 
 One lvalue shape serves reads and stores: no second macro was needed. No lint needed an allow-list entry: `tools/fakematch.py` takes
 the name from the registration comment and proves the two arms differ; [M27] itself is a review rule, no tool enforces it.

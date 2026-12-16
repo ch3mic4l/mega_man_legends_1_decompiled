@@ -9,7 +9,7 @@
  *    (x, y, depth); dropped (next record) when the halfword at scratchpad 6 times 4 is below the depth (signed) or the depth is below 0xC0; RTPS, SXY2 off the window (sx + 0x160 or
  *    sy + 0x88 over 0x400 as a halfword) drops it too; otherwise the identity matrix and a zero translation are loaded from scratchpad 0x100, the radius r (the word at +0x18) gives
  *    the corners (x - r, y - r, depth), (x + r, y + r, depth), (x, y, depth) on the stack, RTPT; the slot is scratchpad 0x3C + (depth >> 3) * 4; with bit 3 of the word at +0x20 the link
- *    (`lw v0, [slot]; or v0, v0, 0x09000000; sw v0, 0(rec); and v0, rec, 0xFFFFFF; sw v0, 0(slot)`), else the fog word (the byte of D_800C0DC0 selected by (depth / 512) & 0x1F, shifted
+ *    (`lw v0, [slot]; or v0, v0, 0x09000000; sw v0, 0(rec); and v0, rec, 0xFFFFFF; sw v0, 0(slot)`), else the fog word (the byte of Fog_depth_factors selected by (depth / 512) & 0x1F, shifted
  *    left by 16, stored at scratchpad 0xE0), DPCS of the colour word at +4, the link, the DPCS result to +4, the fog word or-ed into the word at +0xC; then SXY0 to +8, SXY1 to +0x20,
  *    +0x10 = SXY0.y << 16 | SXY1.x, +0x18 = SXY1.y << 16 | SXY0.x, and the camera back into the control registers;
  *  - any other record is a line: the words at +8, +0x10 and +0 (and the high half of +0x10 as the second point's z) are V0, V1 and V2, RTPT; `rec & 0xFFFFFF | 2 << 24` is stored at
@@ -32,7 +32,7 @@ void Effect_draw_queued_sprites(void);
 
 #define COUNT 0x000988FCu /* D_800988FC */
 #define LIST 0x000BE6D8u  /* D_800BE6D8 */
-#define FOG 0x000C0DC0u   /* D_800C0DC0 */
+#define FOG 0x000C0DC0u   /* Fog_depth_factors */
 #define RECN(i) (LT_PRIM + 0x40u * (i)) /* the i-th record, inside the window's buffer region (64 bytes apart) */
 #define MAXREC 8
 #define SPAD_LEN 0x400u

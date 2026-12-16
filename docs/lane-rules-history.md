@@ -859,8 +859,8 @@ still apply.
     - Refused (user): a game variable reached through a `memmap.h` fixed-address constant instead of its extern. `memmap.h` is for
       hardware and system addresses. main `func_80027678` stays FUNCTIONAL.
       Exception FP6S-Q1 (user 2026-12-03 09:3x, option (a), "go with A"; m7-fp6sa1): one word only, the draw timer's last reading
-      `D_800D9BE4`, through the registered ps1-split macro `PS1_DRAW_TIMER_LAST()` alone (PS1 arm the fixed address through the
-      `memmap.h` constant `DRAW_TIMER_LAST`, PC arm the extern `D_800D9BE4[0]`). Raised for main `Scene_draw_step`, `Actor_draw_all`
+      `Draw_timer_last`, through the registered ps1-split macro `PS1_DRAW_TIMER_LAST()` alone (PS1 arm the fixed address through the
+      `memmap.h` constant `DRAW_TIMER_LAST`, PC arm the extern `Draw_timer_last[0]`). Raised for main `Scene_draw_step`, `Actor_draw_all`
       (the `func_80027678` of this ruling) and `Model_draw_jointed_pools`, whose targets hold that address as a numeric `lui`/`ori`
       constant in a saved register; the question and the measurements are in `docs/hard/hard-m7-fablepass6.md` (FP6S-Q1). Any other
       game variable through a fixed address stays refused.
@@ -1019,9 +1019,9 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
         The 0x108/0x10A halfwords, the 0xE0 and 0xFC/0x100 words and the slot area as an array wait for the per-kind types.
       - `SVECTOR.pad` is a real field for the pair macros (an `SVECTOR` member, not padding; `StgRec.f320.pad` holds data).
         `MATRIX` padding stays refused.
-      - `D_800C1B74` and `D_800C1B75` are two `u8` objects (splat's separate bss labels), not a word array.
+      - `Stage_downtown_setup_request` and `Stage_city_hall_setup_request` are two `u8` objects (splat's separate bss labels), not a word array.
       - D1 (measure first, kept only on a MATCH with every neighbour): per-symbol `absolute_externs` for `game_800203A8.c`
-        [`D_800987DC`, `D_8009893C`], `game_8002D004.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `game_8001DD88.c`
+        [`Debug_text_page_shown`, `Debug_text_queue_end`], `game_8002D004.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `game_8001DD88.c`
         [`D_80098B60`] and `game_800485E4.c` [`D_80098934`].
 
 ### M37: User 2026-11-11 (D7 R1/R2, carry Q1/Q2, frame R1-R3, small Q1-Q5)
@@ -1049,7 +1049,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
       (st0b `func_801071D0`); only when the asm has the store (a value, not a gap); a comment cites the store. No pad words.
     - Frame R3, refused: an in-loop scheduling temp (main `Stage_idx_break_cell_step`'s `int roff = rec * 12`); it stays FUNCTIONAL.
     - Small Q1 (D1 amendment): `Frame_vsync_count` is `extern volatile s32` (a scalar: the vsync interrupt counter) and joins game.c's
-      `absolute_externs` (with `D_80098B1C`); `Frame_vsync_cb` MATCHING.
+      `absolute_externs` (with `Boot_task_state`); `Frame_vsync_cb` MATCHING.
     - Small Q2 (Q35 covers it, measure first, kept on a MATCH with every neighbour): `D_800988FC` as `extern s32` +
       `game_8002D004.c` `absolute_externs: [D_800988FC]` (8002D4B8, 8002D464).
     - Small Q3, allowed narrowly: an if/else whose arms are the same statement when the asm keeps the test (a real branch with each
@@ -1068,7 +1068,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
       `func_8010E94C`, st03 `func_8010AA28`/`func_8010AB8C`, st1a `func_8010EB74`, st0e `func_8010B6D0`, st14 `func_80103810`.
     - Frame loop `func_80011C90` (m7-frloop1): Q-F1 allowed (D1 amendment: game.c `absolute_externs` + scalar `D_80098934`,
       measured byte-identical); Q-F2 allowed (`PS1_BREAK(1, 0)` for its `break 1,0`). The last delay-slot choice has no honest form
-      (a volatile `D_80098A90` is refused, written only here, never read), so it stays FUNCTIONAL.
+      (a volatile `Draw_sync_last` is refused, written only here, never read), so it stays FUNCTIONAL.
 
 ### R4: PC timing and route stability (2026-11-11)
 

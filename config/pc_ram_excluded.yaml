@@ -137,7 +137,7 @@ words:
   - symbol: D_80091EEC
     class: hle-state
     reason: "two words of the library's CD block (pointers into the library text), referenced by data only"
-  - symbol: D_80098A98
+  - symbol: Cd_result
     words: 1
     class: hle-state
     reason: "the result bytes of the last CdControl/CdControlB (a Pause): Redux's INT3 status is 0x02, the PC's 0x22 (psx-spx: Pause's first response still shows Read; docs/pc-port.md, CD model)"
@@ -199,9 +199,9 @@ words:
     class: sound-staging
     reason: "the VAB head at 0x8014F860: SsVabOpenHeadSticky rewrites words 2 and 3 of the records of its table in place (counters and computed fields), the PC's stub leaves the head as loaded (docs/pc-port.md, libsnd/libspu stubs)"
   # --- timing (hides a real, known difference: the PC reaches each Cd_request_finish one loop pass after Redux from request 2 on; docs/pc-port.md, Timing)
-  - symbol: D_80098828
+  - symbol: Cd_state_ticks
     class: timing
-    reason: "D_80098828: the CD-ready callback's counter; it carries the loop pass (or its parity), so it differs while the PC is one pass later than Redux (a real, known difference, hidden here by the user's decision of 2026-10-05)"
+    reason: "Cd_state_ticks: the CD-ready callback's counter; it carries the loop pass (or its parity), so it differs while the PC is one pass later than Redux (a real, known difference, hidden here by the user's decision of 2026-10-05)"
   - symbol: D_80098934
     class: timing
     reason: "D_80098934: the double-buffer base; it carries the loop pass (or its parity), so it differs while the PC is one pass later than Redux (a real, known difference, hidden here by the user's decision of 2026-10-05)"

@@ -20,7 +20,7 @@ the buster's four levels rebuilt as Buster_levels_rebuild does from the parts ta
 user's own ROCK_NEO.EXE (never stored here), the life-gauge item (shop item 0x23: +16 to the
 maximum, Moji_cmd_BD_apply_shop_price) and the damage-cut setting (flags 0x53A..0x53C, START-screen choice 4,
 Start_choice_toggle_setting) and a special weapon (flag 0x4C0 + slot, its levels and full energy from the slot
-tables D_80089EAC in the same executable, chosen, armed and allowed). The lake preset also
+tables Weapon_slot_stat_tables in the same executable, chosen, armed and allowed). The lake preset also
 owns and enables Jump Booster (flag 0x521, Player_work +0x16B bit 0); the jump-springs preset owns
 and enables only that (saved at image +0x1D5), preserving the other settings, and needs no executable
 table. The result is a forged card: it does not show that a live route has the loadout.

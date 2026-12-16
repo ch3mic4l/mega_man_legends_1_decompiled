@@ -5,7 +5,7 @@ One farm run each (`tools/permute_farm.py FUNC --time 45m --cores 8`, 2,700 s). 
 
 | Function | Base (from plain C) | Iterations | Best permuter score | Verdict |
 |---|---|---|---|---|
-| `func_80028DE0` | 27 lines, permuter base 400 (down-counting `do { i--; ... } while (i != 0)` loops, signed `(s8)obj[0]`) | 415,919 | 325 | no hit. The best output only wraps the draw loops in `do { ... } while (0)` (a device). The remaining diff is the `lui/ori` load of `D_800D9BE4` (a literal integer pointer, C5 forbids it). The committed `for` form stays: it scores better by `tools/diff.py` (10 lines) than the do/while rewrite (27 lines). |
+| `func_80028DE0` | 27 lines, permuter base 400 (down-counting `do { i--; ... } while (i != 0)` loops, signed `(s8)obj[0]`) | 415,919 | 325 | no hit. The best output only wraps the draw loops in `do { ... } while (0)` (a device). The remaining diff is the `lui/ori` load of `Draw_timer_last` (a literal integer pointer, C5 forbids it). The committed `for` form stays: it scores better by `tools/diff.py` (10 lines) than the do/while rewrite (27 lines). |
 | `func_80024BAC` | 22 lines, permuter base 3580 (body of `func_800267AC` copied in, instead of the forwarding form) | 295,404 | 3010 | no hit. The best is far from 0 (the `func_800267AC` figure is the same 22 lines: saved registers swapped in the record walk, packed word in a0 instead of v1). The forwarding form stays. |
 | `func_80038648` | 83 lines, permuter base 3580 (committed plain C, 628 vs 588 B) | 107,041 | 1710 | no hit. The 19-line / 592 B form in `docs/hard/hard-m7-mainuntried1.md` needs an `__asm__("D_80098678")` scalar alias (a device), so it is not a base. |
 

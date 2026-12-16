@@ -16,7 +16,7 @@
  *       0    D_800B51B0 (players)    2   0x5F4   D_8009888C     the word is loaded again, bit 0x80000000 >> s2 cleared and stored, record byte 0 = 0
  *       1    D_8009F108              16  0x3C0   D_800987E8     Contact_clear_carry_links(rec), func_80031824(rec)
  *       2    D_800C3580              4   0x5A4   D_80098B20     Contact_clear_carry_links(rec), Pool_defer_class40_free(rec)
- *       3    D_800BFB20              16  0x10C   Pool_child_effect_in_use     Contact_clear_carry_links(rec), Pool_defer_child_effect_free(rec)
+ *       3    Pool_child_effect_records              16  0x10C   Pool_child_effect_in_use     Contact_clear_carry_links(rec), Pool_defer_child_effect_free(rec)
  *       7    Pool_classC0_records              16  0x24    Pool_classC0_in_use     func_800319F4(rec)
  *       8    Pool_classE0_records              32  0x50    D_800989CC     Contact_clear_carry_links(rec), Pool_defer_classE0_free(rec)
  *
@@ -38,7 +38,7 @@
  * 31 - k; the expected image is the initial image plus exactly those changes, so every other byte of the six windows below, GTE-free, must stay as it was),
  * `model()` (the asm's control flow on a shadow copy of the windows, with its own implementation of the callees' effects) and the C. model == literal == C is
  * required of each row (windows: the in-use and pending words' page, the contiguous region D_8009CF88 .. D_800A4D40 (pools 4, 1, 7 and the 64 records), the
- * players, the title records, Pool_classE0_records with D_800BFB20, and D_800C3580, each with 0x40 margin bytes). The seeded random sweeps compare model and C over
+ * players, the title records, Pool_classE0_records with Pool_child_effect_records, and D_800C3580, each with 0x40 margin bytes). The seeded random sweeps compare model and C over
  * all windows and assert that every path of the asm was taken (counters in the model). Controls: a stray store applied to both results must be rejected by
  * the literal image (collateral); each of six flawed models must fail at least one literal row; the title-record rows put a record beyond the 11th
  * and a dead record in. Fills: every byte of a window has its bit 7 set and its low two bits clear unless a row sets it (so byte 0 & 3 is 0, byte +2 is 0x80 or
@@ -634,7 +634,7 @@ static const Row rows[] = {
     {"p2 bits 0x0FFFFFFF: no slot live", 4, 0x80,
      {L(W2, 0x0FFFFFFFu), B(P2(0), 0xFF), B(P2(3), 0xFF), END},
      {END}},
-    /* ---- bit 3, D_800BFB20 ---- */
+    /* ---- bit 3, Pool_child_effect_records ---- */
     {"p3 kill slot 15, holder in pool 4", 8, 0x80,
      {L(W3, 0x00018001u), L(PE3, 0x00000101u), L(W4, 0x00000001u), B(P3(15), 0xFF), B(P3(0), 0xFF),
       B(P4(31) + 0x76, 1), L(P4(31) + 0xC0, A(P3(15))), END},

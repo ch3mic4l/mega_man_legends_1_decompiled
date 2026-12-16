@@ -11,9 +11,9 @@ ELF). Every trial was reverted then. The approved follow-up and the existing bou
 | Body before Q-F1/Q-F2 (vsync amendment in place) | 45 / 1,262, 612 vs 628 B | FUNCTIONAL |
 | `D_80098934` as `extern u32` (previously `u32[]`) plus `src/main/game.c: {absolute_externs: [..., D_80098934]}`: the two `PutDispEnv`/`PutDrawEnv` reads become one `lui`/`lw` each, as in the original (the `[]` extern keeps `&D_80098934` in `s0` across the call, which adds `s3` and grows the frame from 0x20 to 0x28 B) | 20 / 725, 604 vs 628 B. `make check` stayed byte-identical (251 files): no other game.c function changes | Q-F1 allowed: game.c D1 amendment |
 | plus `PS1_BREAK(1, 0)` (`include/ps1ops.h`) at the `if (D_80097864 != 0)` debug site, which the original fills with `break 1,0` | 9 / 195 (by name), 624 vs 628 B; includes scratch section-offset references | Q-F2 allowed for this debug trap |
-| plus `extern volatile s32 D_80098A90` | 5 / 25 (by name): only the scratch-offset `jal` lines, so a full MATCH | No: refused. `D_80098A90` is written only here and never read (main and overlay asm), so `volatile` would only steer the scheduler |
+| plus `extern volatile s32 Draw_sync_last` | 5 / 25 (by name): only the scratch-offset `jal` lines, so a full MATCH | No: refused. `Draw_sync_last` is written only here and never read (main and overlay asm), so `volatile` would only steer the scheduler |
 
-The last residue: after `D_80098A90 = DrawSync(1);` the original orders `move a0,zero` before `sw v0,%gp_rel(D_80098A90)`.
+The last residue: after `Draw_sync_last = DrawSync(1);` the original orders `move a0,zero` before `sw v0,%gp_rel(Draw_sync_last)`.
 The store then sits next to the `jal DrawSync`, which leaves a `nop` in the call's delay slot (a store never fills a call's slot).
 cc1 keeps the source order (store, then `a0 = 0`) and puts the move in the slot. A one-use temp, `DrawSync(NULL)`, and `+ 0` do not
 change it. The farm permuter ran on the body with the first two trial steps applied (job `bweqd4fg`, white-box, 8 cores, 1,500 s, 460 s
@@ -26,7 +26,7 @@ invented guard (580).
 BASE `a6059838706ad7cb9fb5e7b719de9471441b73ee` (master merge after the relgate1 review fix). The 11:25 user ruling
 resolved Q-F1 and Q-F2 in favour of both changes, and explicitly kept Q-F3 FUNCTIONAL. The scalar declaration and all four
 game.c users now use `D_80098934`; only this symbol joins the existing `absolute_externs` list. `PS1_BREAK(1, 0)` now
-implements the debug trap. `D_80098A90` remains non-volatile. No further scheduling trial or promotion was made.
+implements the debug trap. `Draw_sync_last` remains non-volatile. No further scheduling trial or promotion was made.
 
 Fresh `tools/diff.py func_80011C90 --nonmatching` measurements on the current linked tree:
 
@@ -37,7 +37,7 @@ Fresh `tools/diff.py func_80011C90 --nonmatching` measurements on the current li
 | After Q-F1/Q-F2, forced by-name diagnostic | 9 | 195 | 624 / 628 B |
 
 The six extra address-resolved lines are numeric low halves versus equivalent `%lo(symbol)` operands for `D_80098810`,
-`Display_buffers`, `D_80098934`, `Player0_ordering_tables`, `Player1_ordering_tables` and `D_80098864`. The by-name diagnostic reproduces the study's
+`Display_buffers`, `D_80098934`, `Player0_ordering_tables`, `Player1_ordering_tables` and `Frame_prim_bank`. The by-name diagnostic reproduces the study's
 9-line figure; neither result is a MATCH. The remaining instruction-order difference is still the DrawSync store/move delay
 slot described above. The other by-name differences are seven references into the scratch object's shifted `.text`.
 For the diagnostic, `tools.diff.diff_elf` was supplied `(None, None, True)` before calling its normal CLI entry point with

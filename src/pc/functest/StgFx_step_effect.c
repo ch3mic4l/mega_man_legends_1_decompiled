@@ -16,7 +16,7 @@
  * The callees are **recording doubles** (wraps.h: func_800341BC's own `ft_hook_func_800341BC`; the three handlers through a private R4 table, pc_r4_install). A double logs one
  * record at its entry: its arguments (a pointer as the RAM offset it points to) and a snapshot of **every byte of memory the production callee reads**. func_800341BC (its asm in
  * func_800341BC.s) reads the count Nearobj_count (from 0x40 on it returns at once), the 8 bytes at `a` (copied twice), the word at `f + 4`, the mask Nearobj_slot_mask and, for every set bit of
- * (word & mask), one of the 24 object pointers D_800BE478[]: the snapshot is `src[8]`, `flink`, `cnt`, `mask` and `tab[24]`; a handler gets the record, whose 0x48 bytes it may read
+ * (word & mask), one of the 24 object pointers Nearobj_slot_records[]: the snapshot is `src[8]`, `flink`, `cnt`, `mask` and `tab[24]`; a handler gets the record, whose 0x48 bytes it may read
  * (the snapshot `rec`). The fixtures seed valid values for all of them (a count below 0x40, a word whose masked bits include the sign bit, 24 word-aligned RAM pointers with room through object + 0xC3), so the conditional
  * reads are real ones. A handler may also store one scripted byte into the image (a handler that changes the record is how the order "handler first, record fields read afterwards" is
  * observed). At every baseline entry of the effect double (not the deliberate change-then-restore controls, whose byte flips may invalidate an input on purpose) the test asserts the
@@ -60,7 +60,7 @@ void StgFx_step_effect(u8 *arg0);
 #define AREA 0x986C0u /* D_800986C0 */
 #define CNT 0x988E0u  /* Nearobj_count: func_800341BC's effect count */
 #define MASK 0x98798u /* Nearobj_slot_mask: its mask */
-#define TABP 0xBE478u /* D_800BE478: its 24 object pointers */
+#define TABP 0xBE478u /* Nearobj_slot_records: its 24 object pointers */
 #define NTAB 24
 #define RECLEN 0x48
 #define H_A (PS1_KSEG0_BASE | 0x12340U)
@@ -81,7 +81,7 @@ typedef struct {
     long long v[9];
     u8 src[8];  /* K_FX: the 8 bytes at a */
     u32 flink;  /* K_FX: the word at f + 4 */
-    u32 cnt, mask, tab[NTAB]; /* K_FX: Nearobj_count, Nearobj_slot_mask, D_800BE478[] */
+    u32 cnt, mask, tab[NTAB]; /* K_FX: Nearobj_count, Nearobj_slot_mask, Nearobj_slot_records[] */
     u8 rec[RECLEN]; /* K_H0 + i: the record the handler gets */
 } Call;
 typedef struct {
@@ -196,7 +196,7 @@ static void pert_out(int handler) {
 static int obj_ptr_ok(u32 p) {
     return (p & 3u) == 0 && (p & ~(u32)PS1_RAM_MASK) == PS1_KSEG0_BASE && (p & PS1_RAM_MASK) + OBJ_EXT <= PS1_RAM_SIZE;
 }
-/* the pointers D_800BE478[0..23] the callee follows: bit 31 - k of (link word & mask), the low byte dropped when bit 7 is set; none from a count of 0x40 on (it returns at once) */
+/* the pointers Nearobj_slot_records[0..23] the callee follows: bit 31 - k of (link word & mask), the low byte dropped when bit 7 is set; none from a count of 0x40 on (it returns at once) */
 static u32 fx_selected(u32 cnt, u32 mask, u32 flink) {
     u32 bits;
 

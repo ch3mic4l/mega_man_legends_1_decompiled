@@ -651,7 +651,7 @@ Result (exit 1): `diff: Map_draw_queued_tiles (main/game_800203A8): 6 differing 
              rec = MEMMAP_PTR(STAGE_STG);
 @@ -975,6 +976,7 @@
          z = out[2];
-         fog[2] = (u32)D_800C0DC0[(z / 0x200) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
+         fog[2] = (u32)Fog_depth_factors[(z / 0x200) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
          gte_ctc2_tv(MEMMAP_PTR(SCRATCHPAD(0x1C)));
 +        tile = tile_word;
          Tile_draw_subdivided(PS1_P(u8, p) + 8, &v, tile);
