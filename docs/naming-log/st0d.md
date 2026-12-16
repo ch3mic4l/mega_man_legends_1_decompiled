@@ -341,3 +341,7 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 ## m7-lane8carry3 r1
 
 Named the spark group's handler table, the aged spark's texture U table and the award actor's roll angles from their indexed readers.
+
+## m7-gname9 r1
+
+Renamed all 49 code-referenced overlay-own `D_801` globals in `src/ovl/st0d/` (`text.c` and `text_80104C9C.c`) across 5 `[sym]` commits (10, 10, 10, 8, 11 globals) via `tools/rename.py data`, reusing sibling overlay stems (`st0b`, `st04`, `st12`, `st1a`) for all shared-family data tables and reach boxes. Four comment-only `D_801` mentions (`D_8010BC90`, `D_8010BC94`, and `st05`-copied `D_80137674`/`D_801376B4`) were left untouched.
