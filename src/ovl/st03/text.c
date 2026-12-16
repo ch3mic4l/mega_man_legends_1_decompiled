@@ -809,12 +809,12 @@ extern u32 St03_landing_1_0_word_28;
 extern u8 St03_landing_1_1_byte_0E, St03_landing_1_1_byte_0F;
 extern s16 St03_landing_1_1_warmup_steps;
 extern u32 St03_landing_1_1_word_28;
-extern u8 D_801151B0, D_801151B1;
-extern s16 D_801151B2;
-extern u32 D_801151B4;
-extern u8 D_801151C0, D_801151C1;
-extern s16 D_801151C2;
-extern u32 D_801151C4;
+extern u8 St03_landing_1_2_byte_0E, St03_landing_1_2_byte_0F;
+extern s16 St03_landing_1_2_warmup_steps;
+extern u32 St03_landing_1_2_word_28;
+extern u8 St03_landing_1_3_byte_0E, St03_landing_1_3_byte_0F;
+extern s16 St03_landing_1_3_warmup_steps;
+extern u32 St03_landing_1_3_word_28;
 u8 *Stg_particle_emitter_spawn_warmed(u16 *, u8, u8, s16, u32, u8);
 
 /* Spawn four effects from the landing area's selected layout.
@@ -839,9 +839,9 @@ void Stg_spawn_forest_landing_effects(s32 variant) {
         spawn_entry += 8;
         St03_landing_effect_handles[1] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, St03_landing_1_1_byte_0E, St03_landing_1_1_byte_0F, St03_landing_1_1_warmup_steps, St03_landing_1_1_word_28, 0));
         spawn_entry += 8;
-        St03_landing_effect_handles[2] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, D_801151B0, D_801151B1, D_801151B2, D_801151B4, 0));
+        St03_landing_effect_handles[2] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, St03_landing_1_2_byte_0E, St03_landing_1_2_byte_0F, St03_landing_1_2_warmup_steps, St03_landing_1_2_word_28, 0));
         spawn_entry += 8;
-        St03_landing_effect_handles[3] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, D_801151C0, D_801151C1, D_801151C2, D_801151C4, 0));
+        St03_landing_effect_handles[3] = PS1_A(Stg_particle_emitter_spawn_warmed(spawn_entry, St03_landing_1_3_byte_0E, St03_landing_1_3_byte_0F, St03_landing_1_3_warmup_steps, St03_landing_1_3_word_28, 0));
     }
 }
 
