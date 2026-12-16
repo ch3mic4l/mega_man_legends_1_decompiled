@@ -1356,7 +1356,7 @@ u32 Tile_split_quad(void) {
    record); a record whose byte at +1 is set also gets its two copies of the x / y pair. Native test: src/pc/functest/Backdrop_load_layers.c. */
 extern s8 D_800C356C[]; /* beyond the gp window: these are incomplete arrays so each is reached through lui, not $gp */
 extern u8 D_800C4C48[], D_800BBA90[];
-extern s32 D_80098970[], D_80098A78[];
+extern s32 Backdrop_frame_count[], Backdrop_parallax_drift[];
 
 /* One of the eleven 0x38-byte records at D_800BBA90 (PS1-layout). */
 typedef struct {
@@ -1385,8 +1385,8 @@ void Backdrop_load_layers(u32 *tables) {
             return;
         }
     } else {
-        D_80098970[0] = 0;
-        D_80098A78[0] = 0;
+        Backdrop_frame_count[0] = 0;
+        Backdrop_parallax_drift[0] = 0;
     }
     layer = (TitleRec *)D_800BBA90;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x54)) = PS1_A(tables);
@@ -1436,10 +1436,10 @@ s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
 void Title_wrap_background_scroll(u8 *bg);
 
-/* The scrolling backdrop layers (Game_step_frame calls it each frame), unless Frame_skip_scene_draw is set: times the frame (D_800D9BD8 = VSync(1)) and moves D_80098A78 by the speed
+/* The scrolling backdrop layers (Game_step_frame calls it each frame), unless Frame_skip_scene_draw is set: times the frame (D_800D9BD8 = VSync(1)) and moves Backdrop_parallax_drift by the speed
  * between the two position blocks (their x/z difference, its length by the library's square root plus one Newton step, times the sine of the
  * heading difference, over 24). Then, for each of the eleven 0x38-byte records of D_800BBA90: with bit 0 set it advances the scroll words at +4/+8
- * (from the record's own steps at +0x20/+0x22 when the byte at +1 is set, else from D_80098A78, D_80098970 and the camera halfwords) and wraps them
+ * (from the record's own steps at +0x20/+0x22 when the byte at +1 is set, else from Backdrop_parallax_drift, Backdrop_frame_count and the camera halfwords) and wraps them
  * with Title_wrap_background_scroll; with bit 1 set it draws the 32x32 tiles covering the 320x240 screen (a DR_MODE and one SPRT per tile, 0x14 bytes each, the tile
  * index from the table at +0x34, rows of h24 columns, the first column and row from the scroll halfwords at +0xC/+0xE) and links the chain into
  * the display buffer's ordering-table slot given by the byte at +0x2F. */
@@ -1469,8 +1469,8 @@ void Backdrop_draw_layers(void) {
     if (dist != 0) {
         dist = (sq / dist + dist) >> 1;
     }
-    D_80098970[0]++;
-    D_80098A78[0] -= (dist * rsin(CAM_S16(0x22) - ratan2(dx, dz))) / 24;
+    Backdrop_frame_count[0]++;
+    Backdrop_parallax_drift[0] -= (dist * rsin(CAM_S16(0x22) - ratan2(dx, dz))) / 24;
     for (rec = (TitleRec *)D_800BBA90; rec < (TitleRec *)D_800BBA90 + 11; rec++) {
         if (REC_U8(0) & 1) { /* PS1-layout: the flag byte */
             s32 t;
@@ -1480,8 +1480,8 @@ void Backdrop_draw_layers(void) {
             *(TitleXY *)&rec->h18 = *(TitleXY *)&rec->wC; /* PS1-layout: the halfwords +0xC/+0xE to +0x18/+0x1A */
             t = REC_S16(0x24);
             if (REC_U8(1) == 0) { /* PS1-layout: the byte at +1 */
-                s32 q = D_80098A78[0] / (t * t);
-                u32 step_total = REC_S16(0x20) * D_80098970[0];
+                s32 q = Backdrop_parallax_drift[0] / (t * t);
+                u32 step_total = REC_S16(0x20) * Backdrop_frame_count[0];
                 s32 cam_h20, w;
                 u32 h = (u32)REC_S16(0x1E) << 16;
 

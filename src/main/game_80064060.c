@@ -93,7 +93,7 @@ void Fx_strip_draw(EffectRec *rec) {
             break;
         case 3: {
             /* NEEDED: (s16) is the asm's lh; without it 1 line differs */
-            s32 gauge = (s16)D_800B5260[0];
+            s32 gauge = (s16)Player_life_max[0];
 
             if (gauge > 0x50) {
                 gauge = ((gauge - 0x41) >> 4) * 5;
@@ -781,10 +781,10 @@ void Save_image_seal(void) {
 
 /* The load's unpacker, the inverse of Save_image_build: copies the loaded image's fields (the ring's copy in Player_work's and the save's areas) back into
  * Game_work and the stage and mode bytes, in the order of the original (its loads are grouped by the compiler, not by the source); the request bytes
- * D_800C1B74 / D_800C1B75 are cleared after the word is stored, the two counters at +0x1B76 and +0x1B77 are zeroed when out of range (0x18, 6), the eight bytes at
+ * Stage_downtown_setup_request / Stage_city_hall_setup_request are cleared after the word is stored, the two counters at +0x1B76 and +0x1B77 are zeroed when out of range (0x18, 6), the eight bytes at
  * D_800C3560 come from D_800B5F70 unaligned, D_800C3570 is set to 2.
- * The word at +0x64 and the two counters are reached as Game_work fields (D_800C1B10 + offset), the request bytes through D_800C1B74 / D_800C1B75: cc1
- * then gives each access its own lui, as the asm has it. With the symbols D_800C1B74 / D_800C1B76 / D_800C1B77 throughout cc1 keeps each
+ * The word at +0x64 and the two counters are reached as Game_work fields (D_800C1B10 + offset), the request bytes through Stage_downtown_setup_request / Stage_city_hall_setup_request: cc1
+ * then gives each access its own lui, as the asm has it. With the symbols Stage_downtown_setup_request / D_800C1B76 / D_800C1B77 throughout cc1 keeps each
  * address in a register (58 differing lines); with the halfword also through D_800C1B10 + 0x64, 7. */
 extern u32 Game_play_frames[]; /* the frame counter (30 per second) */
 extern s32 D_800B5ED8[], D_800B5EDC[], Save_image_play_frames[], Save_image_zenny[], Save_image_zenny_spent_0[], Save_image_zenny_spent_1[], Save_image_life_lost_total[], D_800B5F90[], D_800B7AB0[];
@@ -799,7 +799,7 @@ extern u8 Save_image_stage[], Save_image_entry[], D_800B5F46[], Save_image_pendi
 extern u8 D_800B5F4E[], D_800B5F4F[], D_800B5FB0[], D_800B5FB1[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[];
 extern u8 D_800C1B62[], Game_pending_chapter[], Game_aim_pitch_button_select[], Game_manual_aim_forced[], Game_sound_mono[], Game_map_marker_hidden[], Game_scene_skip_allowed[];
 extern u8 D_800C1B88[];
-extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
+extern u8 Stage_downtown_setup_request[], Stage_city_hall_setup_request[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 extern s8 D_800C356D[];
 
 /* Restores Game_work and related globals from the save buffers when Game_init_state sees mask 0x01
@@ -840,7 +840,7 @@ void Game_restore_saved_work(void) {
     D_800C1B8D[0] = D_800B5FB1[0];
     D_800C1B72[0] = D_800B5F82[0];
     *(s32 *)(&PS1_RAM_REF(u8, D_800C1B10[0]) + 0x64) = D_800B5F90[0]; /* PS1-layout: Game_work +0x64 */
-    PS1_SET_BYTE_PAIR(D_800C1B74[0], D_800C1B75[0], 0, 0); /* the two named request bytes (the low halfword just stored through opaque Game_work); the enclosing view is opaque, so these may alias it. One PS1 halfword store. */
+    PS1_SET_BYTE_PAIR(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0], 0, 0); /* the two named request bytes (the low halfword just stored through opaque Game_work); the enclosing view is opaque, so these may alias it. One PS1 halfword store. */
     if (PS1_RAM_REF(u8, D_800C1B10[0x66]) >= 0x18) { /* PS1-layout: the counters at +0x66 and +0x67 */
         PS1_RAM_REF(u8, D_800C1B10[0x66]) = 0;
     }
@@ -980,14 +980,14 @@ void Game_reset_start_work(void) {
     rec->b15 = 1;
 }
 
-extern s16 D_80098910;
+extern s16 Card_screen_work;
 extern s32 Card_screen_state[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Boot and both paths back to the title clear the card screen's
  * active halfword and the word containing its state, substate, step
  * and flag bytes. Card_screen_step uses the state to select a handler. */
 void Card_clear_screen_work(void) {
-    D_80098910 = 0;
+    Card_screen_work = 0;
     Card_screen_state[0] = 0;
 }
 
@@ -1036,7 +1036,7 @@ s32 Card_screen_step(s32 mode) {
     PS1_RAM_REF(s16, Card_screen_mode[0]) = mode;
     PS1_RAM_REF(u16, Card_screen_pad_edge[0]) = edge;
     PS1_RAM_REF(u16, Card_screen_pad_state[0]) = pad;
-    return PS1_FN(ScreenFn, Card_screen_state_handlers[state])((ScreenWork *)&PS1_RAM_REF(s16, D_80098910));
+    return PS1_FN(ScreenFn, Card_screen_state_handlers[state])((ScreenWork *)&PS1_RAM_REF(s16, Card_screen_work));
 }
 
 void Save_slots_init(void);

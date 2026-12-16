@@ -1,5 +1,5 @@
 /* Equivalence test of `Card_choose_card` (MATCHING since m7-swfix25; src/main/game_80064060.c): the card screens' sub-state 0, the card choice (the title's Continue shows it
- * first). Group C of the card design. It is a step function on the work block at D_80098910 (active u16 +0, mode u16 +2, state s8 +4, sub s8 +5, step s8 +6,
+ * first). Group C of the card design. It is a step function on the work block at Card_screen_work (active u16 +0, mode u16 +2, state s8 +4, sub s8 +5, step s8 +6,
  * flag byte +7, pad edge u16 +8, pad u16 +0xA, timer s32 +0xC, wait s32 +0x10). Its callees run for real: Moji_work_stop_all and func_8005382C (the text slots;
  * 5382C's own test is func_8005382C.c) and, through them, Cd_enqueue_2; the models of those (screenfix.h) only predict what they leave behind.
  * The expectation comes from the original asm, read instruction by instruction (Card_choose_card.s of the matching build's split):
@@ -24,7 +24,7 @@
  * and their returns and complete images must equal the literal image before the C runs; each flawed `asm_model` is run on the same rows and every one of the nine
  * must fail at least one literal image.
  * Cases: step in {0, 1, 2, 3, 127, -1, -128} x state in {1, 0, 2, 3, 4, -1} x the 256 choices x bit 30 set/clear x Frame_skip_scene_draw zero/nonzero x running texts, then a
- * seeded sweep; path counters; flawed-model controls. Bounds of the fixtures: a work block address other than D_80098910 is not tested (the screens always get
+ * seeded sweep; path counters; flawed-model controls. Bounds of the fixtures: a work block address other than Card_screen_work is not tested (the screens always get
  * that one); the state takes the six listed values and the step the seven listed, not every byte; the full 256-choice sweep runs with bit 30 set and the other
  * flag-word bits clear (the seeded sweep varies the other bits); only choices 0 and 1 select a card here (the byte Card_selected_port), so the selected-record and
  * card-operation paths of the chosen card belong to Card_load_slots's test; the queue starts empty (running texts are set per case, the queue is not varied).

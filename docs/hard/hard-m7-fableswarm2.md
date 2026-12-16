@@ -40,7 +40,7 @@ is not claimed.
 ## F032 main `Backdrop_draw_layers` (1320 B), worker w2: stays FUNCTIONAL
 
 174 -> 0 (byte-exact, `make check` green in a job-local tree) only with three more `absolute_externs` for `game_800203A8.c`
-(`D_80098934`, `D_80098970`, `D_80098A78`); 38 (1,316 B) without them (fablepass9's best: 35 at 1,324 B / 38 at 1,320 B). 50 valid
+(`D_80098934`, `Backdrop_frame_count`, `Backdrop_parallax_drift`); 38 (1,316 B) without them (fablepass9's best: 35 at 1,324 B / 38 at 1,320 B). 50 valid
 forms, 80 active minutes. New levers: the row/column origin as `(s16)(py / 32)` and `-(s16)(py % 32)` (closes fablepass9's row-start
 residue); the three globals as scalars addressed absolutely (with `[]` the `++`/`-=` share an address register and the tail reloads
 the buffer pointer: exactly the 38 lines). The form still has 3 devicelint D16 cast-wide-store word stores into the SPRT and the camera
@@ -148,7 +148,7 @@ worker's harness regex, no forms run), 261207-091909-0198ed (dumps), 261207-0928
 
 ## F032 lever (absolute_externs)
 
-Carried for a ruling: `absolute_externs: [D_80098934, D_80098970, D_80098A78]` for `src/main/game_800203A8.c` makes F032 byte-exact
+Carried for a ruling: `absolute_externs: [D_80098934, Backdrop_frame_count, Backdrop_parallax_drift]` for `src/main/game_800203A8.c` makes F032 byte-exact
 (evidence 261207-091607-352b1a); F032-Q1 (b) refused it for now, and the form still needs its D16 stores and byte-offset reads typed.
 
 ## Swarm-wide notes

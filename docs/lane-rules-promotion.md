@@ -188,7 +188,7 @@ Word stores, pairs and views (no hand cast; the named macro holds the cast on PS
   per-kind record types: a whole `StgPos` copy to +0x364 through a view; a st19 byte view over a sub-record.
 - Field layout facts: [M34] `StgRec` +0x370 is one `u32 f370`. [M35] A byte only ever written by a word clear is a real named field in
   the game's own record (`StgRec` +0x70..+0x77 bytes, `f74` `u8`); `StgRec` +0x36E and [M36] +0x36A are two byte fields; [M36] the
-  m7-padstudy1 H1 majority-layout fields; `SVECTOR.pad` is a real field; `D_800C1B74` and `D_800C1B75` are two `u8` objects.
+  m7-padstudy1 H1 majority-layout fields; `SVECTOR.pad` is a real field; `Stage_downtown_setup_request` and `Stage_city_hall_setup_request` are two `u8` objects.
 
 Shifts, asm and compiler settings:
 - [M7] Allowed: a scaled table value `table[i] * K >> S`; `PS1_SLLV(x, n)`; [M9] `PS1_SRAV(x, n)` (`include/ps1ops.h`).

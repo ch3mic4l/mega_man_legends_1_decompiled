@@ -20,7 +20,7 @@
 #include <time.h>
 
 extern s8 Game_stage;
-extern u16 D_80098910;
+extern u16 Card_screen_work;
 enum { CORE, FRONTEND, CD_READ, IO_READ, IO_WRITE, PRESENT, CONTROL, PHASES };
 static const char *names[] = {"core", "frontend", "cd_read", "read", "write", "present", "control"};
 static uint64_t wall[PHASES], cpu_time[PHASES], stamp, cpu_stamp, runqueue0;
@@ -141,7 +141,7 @@ void __wrap_pc_jev_top(const PcPassEvent *ev) {
         char state[1024], packet[1280];
         pc_jev_state_text(state, sizeof(state));
         int n = snprintf(packet, sizeof(packet), "pass=%u cd=%u since=%u main=%d step=%d screen=%u %s",
-            ev->pass, ev->cd, ev->since, D_800C1B10[0], D_800C1B10[1], D_80098910, state);
+            ev->pass, ev->cd, ev->since, D_800C1B10[0], D_800C1B10[1], Card_screen_work, state);
         queue_input(fd, packet, n, ev);
         enter(old);
     }

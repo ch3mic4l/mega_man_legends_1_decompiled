@@ -2532,16 +2532,16 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_state_read_range);
  * Matching attempts: docs/hard.md (88 differing lines at best, in a byte-offset form kept outside the repository). m7-lane6big14 put that form's
  * order on the typed names: 470 differing lines, score 21,803, 2,840 B to 252 lines, 3,640, 3,232 B against 3,236 (tools/diff.py --nonmatching):
  * the work block through pointers made at the top of the loop body (w, its parameters q = w + 2, the bank words r = w + 7) and, where the asm uses
- * the absolute address, through D_800C5604 itself; the sector address as `(Cd_ring_read_slot << 11) + ring`; the texture-page row written out twice; the
+ * the absolute address, through Cd_chunk_work itself; the sector address as `(Cd_ring_read_slot << 11) + ring`; the texture-page row written out twice; the
  * sequence table through its own symbols (Sound_sequence_slot_data, D_80098AD1). m7-bigcodegen3b: the scoped sequence offsets take the linked comparison
  * from 237 to 228 differing lines (score 3890 to 2480), at 3232 B against 3236 B. Left: the record pointer and x in each other's registers, the shared 0x20
  * of type 1 and the sequence table's index reloads. The loader's chunk dispatcher: Cd_state 0..2 start the read (as
  * Cd_state_read_buffer does), state 3 consumes the sectors the ring holds, one by one: sub-state Cd_chunk_substate 0 reads a record header (type,
- * size, count and up to eight parameters, as words) into the work block D_800C5604 and acts on the type; sub-states 1..9 (type + 1) then
+ * size, count and up to eight parameters, as words) into the work block Cd_chunk_work and acts on the type; sub-states 1..9 (type + 1) then
  * take the data sectors: copies to RAM, image uploads in chunks through LoadImage, sound-bank (VAB) and sequence data. State 4 ends the
  * request. Work block words: [0] bytes left, [1] sectors left, [2..9] the record's parameters, [12] and [13] chunk counters. */
 extern RECT Cd_image_rect; /* the rectangle LoadImage is given */
-extern s32 D_800C5604[];
+extern s32 Cd_chunk_work[];
 extern s32 Cd_ring_read_slot; /* the ring slot being consumed */
 extern u32 Cd_chunk_type; /* the current record's type */
 void Cd_ring_read_start(s32 file);
@@ -2590,7 +2590,7 @@ void Cd_state_read_chunks(void) {
             return;
         }
         while (Cd_ring_flags[Cd_ring_read_slot] == 1) {
-            w = D_800C5604;
+            w = Cd_chunk_work;
             q = w + 2;
             r = w + 7;
             switch (Cd_chunk_substate) {
@@ -2646,7 +2646,7 @@ void Cd_state_read_chunks(void) {
                     }
                     rect->w = 0x20;
                     rect->h = 0x20;
-                    cnt = &D_800C5604[1];
+                    cnt = &Cd_chunk_work[1];
                     *cnt -= 1;
                     break;
                 case 3:
@@ -2706,35 +2706,35 @@ void Cd_state_read_chunks(void) {
                             *(u8 *)&q[5] = 1;
                         }
                     }
-                    if (*(u8 *)&D_800C5604[7] == 1) {
+                    if (*(u8 *)&Cd_chunk_work[7] == 1) {
                         Sound_bank_slots[rec[3]].id = rec[4];
                         Sound_bank_slots[rec[3]].w4 = rec[5];
                         if (Sound_bank_slots[rec[3]].v != -1) {
                             SsVabClose(Sound_bank_slots[rec[3]].v);
                         }
                     }
-                    cnt = &D_800C5604[1];
+                    cnt = &Cd_chunk_work[1];
                     *cnt -= 1;
                     break;
                 case 7: {
-                    D_800C5604[4] = *(u32 *)(Sound_sequence_slot_data + rec[3] * 8) = rec[5] + SEQ_AREA;
-                    *(u8 *)&D_800C5604[5] = 0;
+                    Cd_chunk_work[4] = *(u32 *)(Sound_sequence_slot_data + rec[3] * 8) = rec[5] + SEQ_AREA;
+                    *(u8 *)&Cd_chunk_work[5] = 0;
                     if (Sound_sequence_slots[rec[3]].id != rec[4]) {
                         Sound_sequence_slots[rec[3]].id = rec[4];
-                        *(u8 *)&D_800C5604[5] = 1;
+                        *(u8 *)&Cd_chunk_work[5] = 1;
                     }
                     break;
                 }
                 case 8: {
                     u32 offset;
 
-                    D_800C5604[5] = *(u32 *)(Sound_sequence_slot_data + rec[3] * 8) = rec[6] + SEQ_AREA;
-                    *(u8 *)&D_800C5604[6] = 0;
+                    Cd_chunk_work[5] = *(u32 *)(Sound_sequence_slot_data + rec[3] * 8) = rec[6] + SEQ_AREA;
+                    *(u8 *)&Cd_chunk_work[6] = 0;
                     offset = rec[3] * 8;
                     if (((u8 *)&Sound_sequence_slots)[offset] != rec[4]) { /* PS1-layout */
                         ((u8 *)&Sound_sequence_slots)[offset] = rec[4]; /* PS1-layout */
                         D_80098AD1[offset] = rec[5];
-                        *(u8 *)&D_800C5604[6] = 1;
+                        *(u8 *)&Cd_chunk_work[6] = 1;
                     }
                     break;
                 }
@@ -2758,7 +2758,7 @@ void Cd_state_read_chunks(void) {
                         } while (w[0] != 0);
                     }
                 }
-                cnt = &D_800C5604[1];
+                cnt = &Cd_chunk_work[1];
                 *cnt -= 1;
                 if (*cnt == 0) {
                     Cd_chunk_substate = 0;
@@ -2766,14 +2766,14 @@ void Cd_state_read_chunks(void) {
                 break;
             case 2: /* an image of 32x32 blocks, one block per sector: origin w[6], w[7], w[8] x w[9] pixels */
                 rect = &Cd_image_rect;
-                rect->x = D_800C5604[6] + ((u32)D_800C5604[12] << 5);
-                Cd_image_rect.y = D_800C5604[7] + ((u32)D_800C5604[13] << 5);
+                rect->x = Cd_chunk_work[6] + ((u32)Cd_chunk_work[12] << 5);
+                Cd_image_rect.y = Cd_chunk_work[7] + ((u32)Cd_chunk_work[13] << 5);
                 LoadImage(rect, Cd_sector_ring.sectors[Cd_ring_read_slot].data);
-                D_800C5604[12] += 1;
-                if (D_800C5604[12] == (s32)((u32)D_800C5604[8] >> 5)) {
-                    D_800C5604[12] = 0;
-                    D_800C5604[13] += 1;
-                    if (D_800C5604[13] == (s32)((u32)D_800C5604[9] >> 5)) {
+                Cd_chunk_work[12] += 1;
+                if (Cd_chunk_work[12] == (s32)((u32)Cd_chunk_work[8] >> 5)) {
+                    Cd_chunk_work[12] = 0;
+                    Cd_chunk_work[13] += 1;
+                    if (Cd_chunk_work[13] == (s32)((u32)Cd_chunk_work[9] >> 5)) {
                         Cd_chunk_substate = 0;
                     }
                 }

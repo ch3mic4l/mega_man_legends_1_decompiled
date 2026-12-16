@@ -116,7 +116,7 @@
  *
  * --state-at MOMENT STATE SUB (once; src/pc/runtime/state_at.h; docs/pc-card-t9.md, "T9l") is the harness that reaches a game screen no press reaches:
  * at the moment (pass:P / cd:N+K) it writes the state byte and the sub byte of the game record D_800C1B10 (STATE, SUB digits, 0..255) and, for STATE 6
- * (the card screens), zeroes the 0x14-byte screen record D_80098910; nothing else is touched, the run goes on (a `--press` then walks the screen)
+ * (the card screens), zeroes the 0x14-byte screen record Card_screen_work; nothing else is touched, the run goes on (a `--press` then walks the screen)
  * and a `pc_game: state-at ...` line says what was written.
  *
  * --support-at MOMENT (once; src/pc/runtime/support_at.h; docs/pc-card-t9.md, "T9q") is the narrow harness for the SUPPORT screen: at the moment it writes the
@@ -367,7 +367,7 @@ static int have_jev;
 static PcStateAt state_at;
 static int have_state_at, state_at_done;
 extern u8 D_800C1B10[];                  /* Game_work: byte 0 the state, byte 1 the sub-state */
-extern u8 D_80098910[];                  /* the card screens' record */
+extern u8 Card_screen_work[];                  /* the card screens' record */
 
 /* --save-at: the game's save code, on the state of the moment. Up to PC_SAVE_MAX saves, each its own --save-at (the card then holds
  * several files), done in the order given: the next moment is looked at once the one before it has been saved. */
@@ -489,7 +489,7 @@ static void save_now(const PcPassEvent *ev) {
 }
 
 static void state_at_now(const PcPassEvent *ev) {
-    int zeroed = pc_state_at_apply(&state_at, D_800C1B10, D_80098910);
+    int zeroed = pc_state_at_apply(&state_at, D_800C1B10, Card_screen_work);
 
     state_at_done = 1;
     printf("pc_game: state-at state %u sub %u%s at pass=%u cd=%u since=%u vblank=%u stage=%d window=0x%08x\n", (unsigned)state_at.state,

@@ -151,7 +151,7 @@ exceptions:
       2.7.2's scheduler, so each lhu stays behind the store before it); text_80107898.c follows. text_80112D00.c keeps its
       scalar declarations because the farmhits branch changes that file; its constant stores match either way. Drop this entry
       when that file moves to the array form after farmhits merges.
-  - globals: [D_800C1B74, D_800C1B75]
+  - globals: [Stage_downtown_setup_request, Stage_city_hall_setup_request]
     files:
       - src/main/game_8003B5B4.c
       - src/main/game_80064060.c

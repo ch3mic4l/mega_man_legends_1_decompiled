@@ -1019,7 +1019,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
         The 0x108/0x10A halfwords, the 0xE0 and 0xFC/0x100 words and the slot area as an array wait for the per-kind types.
       - `SVECTOR.pad` is a real field for the pair macros (an `SVECTOR` member, not padding; `StgRec.f320.pad` holds data).
         `MATRIX` padding stays refused.
-      - `D_800C1B74` and `D_800C1B75` are two `u8` objects (splat's separate bss labels), not a word array.
+      - `Stage_downtown_setup_request` and `Stage_city_hall_setup_request` are two `u8` objects (splat's separate bss labels), not a word array.
       - D1 (measure first, kept only on a MATCH with every neighbour): per-symbol `absolute_externs` for `game_800203A8.c`
         [`Debug_text_page_shown`, `Debug_text_queue_end`], `game_8002D004.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `game_8001DD88.c`
         [`D_80098B60`] and `game_800485E4.c` [`D_80098934`].

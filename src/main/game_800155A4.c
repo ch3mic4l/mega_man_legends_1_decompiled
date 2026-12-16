@@ -60,7 +60,7 @@ void Player_place_at_spawn(PL_WORK *, Stg_req *, s32);
 void Sound_wait_for_fade_and_key_off(void);
 void Camera_scene_reset(void);
 extern GameRec D_800C1B10;
-extern u16 Game_soft_reset_hold_frames, D_800C0C26, D_80098910;
+extern u16 Game_soft_reset_hold_frames, D_800C0C26, Card_screen_work;
 extern s16 Fade_overlay_enable[];
 void Player_clear_request(void);
 void Card_clear_screen_work(void);
@@ -897,7 +897,7 @@ void Game_update_play_time(void) {
 void Game_check_soft_reset(void) {
     s32 state = D_800C1B10.state;
 
-    if (state >= 3 && state != 6 && D_80098910 == 0) {
+    if (state >= 3 && state != 6 && Card_screen_work == 0) {
         if ((D_800C0C26 & 9) == 9) {
             /* the count compared as a halfword: as an s32 local, 10 differing lines, size 280 -> 272 B (formlint) */
             s16 held_frames = Game_soft_reset_hold_frames;

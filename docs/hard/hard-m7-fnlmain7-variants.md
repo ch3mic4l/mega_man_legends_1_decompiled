@@ -6612,8 +6612,8 @@ Linked comparison: 42/237, 1068/1068. Normal ELF: 251/267 words, 1068/1068 B, di
 @@ -5,5 +5,5 @@
      s32 *base;
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
      }
 ```
@@ -6630,8 +6630,8 @@ Linked comparison: 109/4012, 1048/1068. Normal ELF: 110/267 words, 1048/1068 B, 
 @@ -5,5 +5,5 @@
      s32 *base;
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
      }
 @@ -46,5 +46,6 @@
@@ -6694,8 +6694,8 @@ Linked comparison: 82/2402, 1084/1068. Normal ELF: 95/271 words, 1084/1068 B, di
 @@ -5,5 +5,5 @@
      s32 *base;
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
      }
 @@ -52,8 +52,8 @@
@@ -10095,7 +10095,7 @@ Linked comparison: 350/3520, 3208/3236. Normal ELF: 24/809 words, 3208/3236 B, d
 +++ both-indices/src/main/game_80017618.c
 @@ -44,6 +44,6 @@
          while (Cd_ring_flags[D_800987A8] == 1) {
-             w = D_800C5604;
+             w = Cd_chunk_work;
 -            q = w + 2;
 -            r = w + 7;
 +
@@ -10242,7 +10242,7 @@ Linked comparison: 330/3344, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
 --- BASE/src/main/game_80017618.c
 +++ indexed-bank/src/main/game_80017618.c
 @@ -45,5 +45,5 @@
-             w = D_800C5604;
+             w = Cd_chunk_work;
              q = w + 2;
 -            r = w + 7;
 +
@@ -10294,7 +10294,7 @@ Linked comparison: 330/3264, 3220/3236. Normal ELF: 14/809 words, 3220/3236 B, d
 +++ indexed-params/src/main/game_80017618.c
 @@ -44,5 +44,5 @@
          while (Cd_ring_flags[D_800987A8] == 1) {
-             w = D_800C5604;
+             w = Cd_chunk_work;
 -            q = w + 2;
 +
              r = w + 7;

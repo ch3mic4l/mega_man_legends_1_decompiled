@@ -82,7 +82,7 @@ The unchanged functions received no additional permuter sweeps.
 | `Load_screen_spin_step` | At 0xf24–0xf30 the original loads the phase byte into a2 and allocates a 0x40 frame against scratch 0x38. At 0x1014–0x101c the mask registers are s5/s8 versus scratch s4/s6. Scratch also starts index multiplication earlier. | Carry the frame and packet arithmetic scheduling differences. |
 | `Load_screen_close_ring` | At 0x1670–0x1674 the original puts the computed corner address in v0 and increments its index. Scratch computes into a2 and advances a stride accumulator first. Packet-tag temporaries differ at 0x1924 and 0x1bbc–0x1bc8. | Carry the ring-cursor and packet-tag allocation. Shifted jump offsets add to the linked count. |
 | `Model_block_draw` | At 0x13cc–0x13e0 the original uses a 0x38 frame versus scratch 0x18 and a scratchpad base in t7 versus t5. At 0x1590 the original uses a saved ordering-table base and scratch reads it again at 0x3c(t8). | Carry the frame, cursor and ordering-table base differences. |
-| `Cd_state_read_chunks` | At 0x46b4–0x46bc the original uses independent s5/s3 bank bases. Scratch derives s2 from D_800C5604+8 via s3. The rolling remainder uses v0 versus scratch a1 at 0x499c–0x49a4, and shift/store order differs at 0x4c5c–0x4c68. | Carry the bank-address and remainder allocation differences. |
+| `Cd_state_read_chunks` | At 0x46b4–0x46bc the original uses independent s5/s3 bank bases. Scratch derives s2 from Cd_chunk_work+8 via s3. The rolling remainder uses v0 versus scratch a1 at 0x499c–0x49a4, and shift/store order differs at 0x4c5c–0x4c68. | Carry the bank-address and remainder allocation differences. |
 
 ## Ruling evidence
 

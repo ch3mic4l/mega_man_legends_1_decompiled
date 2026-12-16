@@ -49,7 +49,7 @@ void func_800176DC(void *src, void *dst, s32 blocks);
 #define IMG 0x0AD168u    /* D_800AD168 */
 #define RING 0x0B5DB0u   /* Cd_sector_ring */
 #define SND 0x0C1CC8u    /* the five 8-byte bank slots */
-#define W 0x0C5604u      /* the work block D_800C5604 */
+#define W 0x0C5604u      /* the work block Cd_chunk_work */
 #define SEQA 0x13B000u   /* SEQ_AREA */
 #define VABA 0x14B000u   /* VAB_AREA */
 #define DST 0x1A0000u    /* the plain copies' target window */

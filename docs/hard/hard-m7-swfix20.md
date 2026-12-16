@@ -59,7 +59,7 @@ With the count read as the scalar `Shadow_queue_count` (no `_view`), **24 differ
 
 ### `Stage_choice_setup` (`game_8003B5B4.c`, `-G0`): 43 differing lines in place, three separate causes
 
-The original addresses the two request bytes `D_800C1B74` / `+1` with `lui` at the read and again at the store (the C keeps the
+The original addresses the two request bytes `Stage_downtown_setup_request` / `+1` with `lui` at the read and again at the store (the C keeps the
 address in a register), its case tree tests `ans < 2` first (the C `ans <= 0`), and its loop counter `i` is set before the
 `stage_byte` pointer, with the registers of `stage_byte`, the unit count and the record offset in a different order. The records
 indexed as `[i]` of 12-byte rows instead of the kept `record_offset`: 55 lines (756 vs 764 B). The cases in the order 1, 2/3,

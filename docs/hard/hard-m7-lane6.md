@@ -372,7 +372,7 @@ Item 2 (the next FUNCTIONALs by score) was not started.
 ## m7-lane6big14 r1 (2026-10-25): functests first for the last two big ones, then the inline-GTE closers
 
 Base: the merge 2c5e10c8e. Figures are `tools/diff.py --nonmatching` after a fresh `ninja` (an out-of-date `main.elf` makes the tool compare
-by symbol name, which counts `D_800C5604+4` against `D_800C5608` as different).
+by symbol name, which counts `Cd_chunk_work+4` against `D_800C5608` as different).
 
 **func_8002466C.** Its own functest first (`src/pc/functest/func_8002466C.c`: a transcription of the asm as a model, four literal rows, 3,000
 random scenes comparing memory, all 64 GTE registers and the return value; three hand mutants of the C fail it). Then 227 differing lines,

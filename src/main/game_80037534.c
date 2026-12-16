@@ -1843,7 +1843,7 @@ extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the 
 s32 func_8003AC24(s32 key);
 s32 Stage_choice_get_for_stage(s32 stage, s32 rec);
 void Stage_choice_setup(void);
-extern u8 D_800C1B74[], D_800C1B75[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
+extern u8 Stage_downtown_setup_request[], Stage_city_hall_setup_request[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
 
 /* Picks, for each of the 0x800 records of D_8015C008 (see Stage_idx_hed_init; it stops at the first record whose address word is 0), one of four
  * table entries: a 2-bit choice from the stage's choice words (0: the record's halfword +6 to 0; 3: nothing; 1 and 2: the halfword to 0x64 / 0xC8 and the word
@@ -1857,7 +1857,7 @@ void Stage_idx_apply_choices(void) {
     u32 bits;
     s32 *base;
 
-    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
         Stage_choice_setup();
     }
     stage = Game_stage[0];

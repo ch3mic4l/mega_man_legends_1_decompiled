@@ -25,7 +25,7 @@ extern u32 D_80098934[]; /* address of the display buffer; extent unknown, incom
 
 /* The START screen's gauge and count, each read in place at every use through a view of the object that holds it (the player's record D_800B51B0, Game_work D_800C1B10): the
  * original (this unit is -G0) loads the address of each with its own `lui` at every access, which a struct member of a global gives and an element of an array of its own
- * (D_800B5260 and the like) does not (cc1 keeps the array's address in a register). The asm names the three D_800B521E, D_800B5260 and D_800C1B8C. */
+ * (Player_life_max and the like) does not (cc1 keeps the array's address in a register). The asm names the three D_800B521E, Player_life_max and D_800C1B8C. */
 typedef struct {
     u8 pad00[0x7C];
     u8 start_count; /* 0x7C, the count shown on the START screen (D_800C1B8C) */

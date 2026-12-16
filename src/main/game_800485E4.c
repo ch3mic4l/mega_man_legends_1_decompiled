@@ -6190,7 +6190,7 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
     Moji_list_scroll = Moji_list_saved_scroll;
     seen = PS1_A(Sce_flag) + (first >> 3);
     known = PS1_A(Sce_flag) + ((s32)(first - 0x80) >> 3);
-    h = (s16)D_800B5260[0];
+    h = (s16)Player_life_max[0];
     if (h >= 0xA0) {
         Moji_price_table[0x23] = Moji_price_table[0x84];
     } else {
@@ -6210,7 +6210,7 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
                     continue;
                 }
                 if (i == 3) {
-                    if ((s16)D_800B5260[0] == 0xA0) {
+                    if ((s16)Player_life_max[0] == 0xA0) {
                         continue;
                     }
                 } else if (i != 5 || D_800C1B8D[0] == 0 || D_800C1B8D[0] >= 0x63) {
@@ -6377,8 +6377,8 @@ s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
     } else {
         Game_zenny_add(-Moji_price_table[Moji_price_item], 0, 0);
         if (Moji_price_item == 0x23) {
-            life_max = PS1_RAM_REF(u16, D_800B5260[0]) + 0x10;
-            (PS1_P(PL_WORK, PS1_A(D_800B51B0)))->fB0 = life_max; /* codegen: the store through the record is an absolute address as in the original; PS1_RAM_REF(u16, D_800B5260[0]) here keeps the array's address in a register (5 differing lines) */
+            life_max = PS1_RAM_REF(u16, Player_life_max[0]) + 0x10;
+            (PS1_P(PL_WORK, PS1_A(D_800B51B0)))->fB0 = life_max; /* codegen: the store through the record is an absolute address as in the original; PS1_RAM_REF(u16, Player_life_max[0]) here keeps the array's address in a register (5 differing lines) */
             PS1_RAM_REF(s16, D_800B521E[0]) = life_max;
             Player_life_charge(1);
         } else if (Moji_price_item == 0x24) {
@@ -8858,7 +8858,7 @@ void Hud_draw_life_gauge(u8 *obj) {
         }
         break;
     }
-    gauge_height = ((s16)D_800B5260[0] >> 4) * 5 - 10;
+    gauge_height = ((s16)Player_life_max[0] >> 4) * 5 - 10;
     gauge_top_y = (s16)(y - gauge_height); /* NEEDED: the asm sign-extends the difference (without the cast: 42 differing lines, 824 -> 816 B) */
     Hud_draw_sprite((u8 *)&Hud_life_gauge_sprite_sets[sprite_set].spr[0], (s16)x, gauge_top_y, 0);
     Hud_draw_sprite((u8 *)&Hud_life_gauge_sprite_sets[sprite_set].spr[2], (s16)x, (s16)y, 0);

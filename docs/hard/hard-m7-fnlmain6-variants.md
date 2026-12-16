@@ -9688,7 +9688,7 @@ Individual link 73 / 3060 / 912 of 928 B.
 -    known = PS1_A(Sce_flag) + ((s32)(first - 0x80) >> 3);
 +    seen = first >> 3;
 +    known = (s32)(first - 0x80) >> 3;
-     h = (s16)D_800B5260[0];
+     h = (s16)Player_life_max[0];
      if (h >= 0xA0) {
 @@ -6384,5 +6384,5 @@
      for (i = 0; i < D_80097F68[D_80098850]; i++) {

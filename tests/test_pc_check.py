@@ -605,14 +605,14 @@ def test_extern_bounds_decl_vs_decl_unsized_arrays_overlap_fails(tmp_path, capsy
     # Pure mechanism 2 (decl-vs-decl): two distinct unsized externs overlapping at 0x800B5260
     text = (
         "extern unsigned char D_800B51B0[];\n"
-        "extern unsigned char D_800B5260[];\n"
+        "extern unsigned char Player_life_max[];\n"
         "int f(void) {\n"
         "    D_800B51B0[0xB0] = 1;\n"
-        "    return D_800B5260[0];\n"
+        "    return Player_life_max[0];\n"
         "}\n"
     )
     code, keys = check_bounds(tmp_path, capsys, text)
-    assert code == 1 and keys == ["D_800B51B0+D_800B5260"]
+    assert code == 1 and keys == ["D_800B51B0+Player_life_max"]
 
 
 def test_extern_bounds_disjoint_adjacent_externs_pass(tmp_path, capsys):
