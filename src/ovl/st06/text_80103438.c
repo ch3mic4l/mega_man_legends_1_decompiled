@@ -96,9 +96,9 @@ void St06_step_intro(StgRec *rec) {
     }
 }
 
-/* Runs the handler of a stage record: calls the function that the table D_801239E8 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St06_dispatch_f04_c_handlers holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 void Stg_dispatch_f04_c(StgRec *obj) {
-    PS1_FN(StgFn, D_801239E8[obj->f04])(obj);
+    PS1_FN(StgFn, St06_dispatch_f04_c_handlers[obj->f04])(obj);
 }
 
 void Cd_enqueue_6(s32);
@@ -306,7 +306,7 @@ void St06_step_scene_actor_modes_6_and_7(StgHdlRec *h) {
 
 /* At f10 (+0x10) == 0: Scene_spawn_record(St06_entries_1_to_4_spawn_record); sets f09 = 8 and state = 0 on the record at f28 (+0x28); then for the
  * four 0x38-byte entries 1..4 of D_800BBA90 copies a byte and two halfwords (at +0x20 and +0x22, from D_800BBAB0 and
- * D_800BBAB2) from the 6-byte table D_80123EF6. */
+ * D_800BBAB2) from the 6-byte table St06_entries_1_to_4_defaults. */
 void St06_cue_spawn_and_set_entries_1_to_4(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     s32 idx;
@@ -317,7 +317,7 @@ void St06_cue_spawn_and_set_entries_1_to_4(StgHdlRec *h) {
     if (stg->f10 == 0) {
         Scene_spawn_record(&PS1_RAM_REF(u8, St06_entries_1_to_4_spawn_record));
         n = 1;
-        src = D_80123EF6;
+        src = St06_entries_1_to_4_defaults;
         idx = 0x38;
         obj = PS1_P(StgRec, stg->f28);
         obj->f09 = 8;

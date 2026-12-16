@@ -341,10 +341,10 @@ void Stg_run_area_scene_handler(void) {
     }
 }
 
-/* If f04 == 0: Scene_spawn_list(D_8010D938), f04++. */
+/* If f04 == 0: Scene_spawn_list(St1b_once_spawn_list_D938), f04++. */
 void St1b_spawn_list_D938_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D938);
+        Scene_spawn_list(St1b_once_spawn_list_D938);
         obj->f04++;
     }
 }
@@ -424,18 +424,18 @@ void Flutter_step_story_area_07_idle(StgRec *unused) {}
  * D_8010D1BC word 8. */
 void Flutter_step_story_area_08_idle(StgRec *unused) {}
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8C0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St1b_D12C_slot_0_spawn_list with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D12C_0(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D8C0);
+        Scene_spawn_list(St1b_D12C_slot_0_spawn_list);
         obj->f04 = 0xFF;
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8E0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St1b_D12C_slot_1_spawn_list with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D12C_1(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D8E0);
+        Scene_spawn_list(St1b_D12C_slot_1_spawn_list);
         obj->f04 = 0xFF;
     }
 }
@@ -510,10 +510,10 @@ void St1b_spawn_list_set_FF_D174_0(StgRec *obj) {
     }
 }
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_8010D8F0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St1b_D174_slot_1_spawn_list with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St1b_spawn_list_set_FF_D174_1(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_8010D8F0);
+        Scene_spawn_list(St1b_D174_slot_1_spawn_list);
         obj->f04 = 0xFF;
     }
 }
