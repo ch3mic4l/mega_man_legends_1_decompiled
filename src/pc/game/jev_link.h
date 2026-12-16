@@ -35,7 +35,7 @@
  * `<log>.<pass>.ram` at every state step (--jev-from/--jev-step) on a listed pass,
  * before the state line (the same loop top as redux/route_state.lua's samples): the PC half of a RAM bisection against Redux. Game output
  * under build/, never committed.
- * --jev-recs (m7-segroute60) adds ` lk=<f|b><index>|-|?` (the R2 lock target D_80097D08 as a pool record) and ` recs=<items>|-`: every in-use
+ * --jev-recs (m7-segroute60) adds ` lk=<f|b><index>|-|?` (the R2 lock target Nearobj_target as a pool record) and ` recs=<items>|-`: every in-use
  * record of D_8009F108 (`f`) and D_800C3580 (`b`), `<tag><index>:<selector>:<life>:<x>:<y>:<z>:<mode>:<sub>:<run>` comma-separated (jev_foe.h).
  * m7-segroute114: it also ends with ` pieces=p<R>:<x>:<z>:<d>,...|-`, the stage pieces the save would clear once worn down (jev_link.c,
  * append_pieces; tools/pc/livewalk.py's "keep").

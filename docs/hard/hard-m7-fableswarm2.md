@@ -26,7 +26,7 @@ as three locals in asm order (`CrashNames names`, a 0x40 record block-copied fro
 regs`, the whole 0xC0 kernel TCB, block-copied by `regs = *tcb`); scratchpad byte 0 read in place each time (no pointer local; cse
 makes the one hoisted `s6`); `(cause >> 2) & 0xF` at each use (no pre-loop `code`: 78 -> 9); `db = &Display_buffers[buf]` as in
 `Game_run_frame_loop`; the break code dispatched by `switch` in the reused column variable `num` ([M14]; if/else 16, own variable 26);
-`page = region = 0;` and `for (i = 0, num = 0; ...)` (9 -> 4); last, the `name` temp read before the `D_800987D4[0] = 0` store plus
+`page = region = 0;` and `for (i = 0, num = 0; ...)` (9 -> 4); last, the `name` temp read before the `Debug_text_page[0] = 0` store plus
 the `pos` temp of the title row's position (4 -> 0). Plain forms stop at 4 lines. Outcome: FAKEMATCH(carry-temp, edited body)
 ab1633055c, functest kept. MJS: 261207-084010-8f7579 (runner fault), 261207-084634-e31d3b, 261207-090058-88909e,
 261207-091730-8cbc25, 261207-092358-1a3f2c, finish 261207-094413-d7db0a, 261207-105923-99688e.
@@ -40,7 +40,7 @@ is not claimed.
 ## F032 main `Backdrop_draw_layers` (1320 B), worker w2: stays FUNCTIONAL
 
 174 -> 0 (byte-exact, `make check` green in a job-local tree) only with three more `absolute_externs` for `game_800203A8.c`
-(`D_80098934`, `D_80098970`, `D_80098A78`); 38 (1,316 B) without them (fablepass9's best: 35 at 1,324 B / 38 at 1,320 B). 50 valid
+(`D_80098934`, `Backdrop_frame_count`, `Backdrop_parallax_drift`); 38 (1,316 B) without them (fablepass9's best: 35 at 1,324 B / 38 at 1,320 B). 50 valid
 forms, 80 active minutes. New levers: the row/column origin as `(s16)(py / 32)` and `-(s16)(py % 32)` (closes fablepass9's row-start
 residue); the three globals as scalars addressed absolutely (with `[]` the `++`/`-=` share an address register and the tail reloads
 the buffer pointer: exactly the 38 lines). The form still has 3 devicelint D16 cast-wide-store word stores into the SPRT and the camera
@@ -148,7 +148,7 @@ worker's harness regex, no forms run), 261207-091909-0198ed (dumps), 261207-0928
 
 ## F032 lever (absolute_externs)
 
-Carried for a ruling: `absolute_externs: [D_80098934, D_80098970, D_80098A78]` for `src/main/game_800203A8.c` makes F032 byte-exact
+Carried for a ruling: `absolute_externs: [D_80098934, Backdrop_frame_count, Backdrop_parallax_drift]` for `src/main/game_800203A8.c` makes F032 byte-exact
 (evidence 261207-091607-352b1a); F032-Q1 (b) refused it for now, and the form still needs its D16 stores and byte-offset reads typed.
 
 ## Swarm-wide notes

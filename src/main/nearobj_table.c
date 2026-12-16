@@ -42,7 +42,7 @@ s32 func_800341BC(u8 *src, s32 radius, s32 common_flags, s32 shape_flags, s32 li
     }
     for (owner_word_or_slot = 0; owner_word_or_slot < 0x18; slot_bits <<= 1, owner_word_or_slot++) {
         if (slot_bits > 0x7FFFFFFF) {
-            *(NearSrc8 *)(PS1_P(u8, D_800BE478[owner_word_or_slot]) + 0xBC) = *(NearSrc8 *)src;
+            *(NearSrc8 *)(PS1_P(u8, Nearobj_slot_records[owner_word_or_slot]) + 0xBC) = *(NearSrc8 *)src;
             PS1_ORDER();
         }
     }
@@ -98,7 +98,7 @@ s32 Nearobj_append_pair(u8 *first_src, s32 first_radius, u8 *second_src, s32 sec
             midpoint[0] = (((s16 *)first_src)[0] + ((s16 *)second_src)[0]) >> 1;
             midpoint[1] = (((s16 *)first_src)[1] + ((s16 *)second_src)[1]) >> 1;
             midpoint[2] = (((s16 *)first_src)[2] + ((s16 *)second_src)[2]) >> 1;
-            *(NearSrc8 *)(PS1_P(u8, D_800BE478[owner_word_or_slot]) + 0xBC) = *(NearSrc8 *)midpoint;
+            *(NearSrc8 *)(PS1_P(u8, Nearobj_slot_records[owner_word_or_slot]) + 0xBC) = *(NearSrc8 *)midpoint;
             PS1_ORDER();
         }
     }

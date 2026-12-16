@@ -60,7 +60,7 @@ void Player_place_at_spawn(PL_WORK *, Stg_req *, s32);
 void Sound_wait_for_fade_and_key_off(void);
 void Camera_scene_reset(void);
 extern GameRec D_800C1B10;
-extern u16 Game_soft_reset_hold_frames, D_800C0C26, D_80098910;
+extern u16 Game_soft_reset_hold_frames, D_800C0C26, Card_screen_work;
 extern s16 Fade_overlay_enable[];
 void Player_clear_request(void);
 void Card_clear_screen_work(void);
@@ -74,7 +74,7 @@ void Game_check_soft_reset(void);
 extern s16 Fade_timer[];
 extern u8 D_80098788;
 extern u32 Actor_pool_20_cursor, Actor_pool_40_cursor, Actor_pool_slot_cursor, Actor_pool_C0_cursor, Actor_pool_E0_cursor, Effect_pool_cursor;
-extern u8 D_8009F108[], D_800C3580[], D_800BFB20[], Pool_classC0_records[], Pool_classE0_records[], D_8009CF88[], Pool_class80_records[];
+extern u8 D_8009F108[], D_800C3580[], Pool_child_effect_records[], Pool_classC0_records[], Pool_classE0_records[], D_8009CF88[], Pool_class80_records[];
 extern u32 Actor_kind_handlers[], Effect_kind_handlers[];
 extern u32 Game_play_frames[];
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
@@ -457,13 +457,13 @@ void Player_place_at_spawn(PL_WORK *player, Stg_req *spawn, s32 clear_flags) {
 void Game_request_flutter_takeoff(s32 support_result);
 extern u16 Game_stage;
 extern s32 Frame_skip_draw_otag;
-extern s32 D_80098864; /* the scene number (game.c); a scalar in this -G0 file */
+extern s32 Frame_prim_bank; /* the primitive-area row (game.c); a scalar in this -G0 file */
 
 /* Runs the START menu (main state 4, Game_main_state_handlers[4]). Opens the menu, delegates each frame to Start_step_menu_screen, then returns to play.
  * A five-step handler on the state record, step in the signed byte +1. 0 waits for the
- * scratchpad byte 0 (the display buffer in use) to be non-zero, sets Frame_skip_draw_otag and the scene word D_80098864 to 1, runs Moji_work_stop_all and Screen_fx_clear_slots, keys off the voices 0x10, 0x16 and 0x17 (Sound_key_off_voice),
+ * scratchpad byte 0 (the display buffer in use) to be non-zero, sets Frame_skip_draw_otag and the primitive-area row Frame_prim_bank to 1, runs Moji_work_stop_all and Screen_fx_clear_slots, keys off the voices 0x10, 0x16 and 0x17 (Sound_key_off_voice),
  * starts the fade 0 and steps on; 1 clears Frame_skip_draw_otag, runs Start_init_menu_state, queues Cd_enqueue_2(0, 1, 0) and steps on; 2 adds Start_step_menu_screen's answer to the step; 3 sets Frame_skip_draw_otag to 1,
- * clears D_80098864, runs Stage_sync_player_sounds and steps on; 4 waits for the CD, clears Frame_skip_draw_otag, runs Player_resume_sounds on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
+ * clears Frame_prim_bank, runs Stage_sync_player_sounds and steps on; 4 waits for the CD, clears Frame_skip_draw_otag, runs Player_resume_sounds on the player, clears bit 0x40 of the player's flag byte +0xBD, restarts the
  * fade (Moji_work_stop_all, Screen_fx_stop(-1)) and returns to state 3, step 1. MATCHING at -G0 (the globals are reached by lui/sw). */
 void Start_menu_state(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -472,7 +472,7 @@ void Start_menu_state(GameRec *rec) {
     case 0:
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) != 0) {
             Frame_skip_draw_otag = 1;
-            D_80098864 = 1;
+            Frame_prim_bank = 1;
             Moji_work_stop_all();
             Screen_fx_clear_slots();
             Sound_key_off_voice(0x10);
@@ -493,7 +493,7 @@ void Start_menu_state(GameRec *rec) {
         break;
     case 3:
         Frame_skip_draw_otag = 1;
-        D_80098864 = 0;
+        Frame_prim_bank = 0;
         Stage_sync_player_sounds();
         rec->sub = rec->sub + 1;
         break;
@@ -897,7 +897,7 @@ void Game_update_play_time(void) {
 void Game_check_soft_reset(void) {
     s32 state = D_800C1B10.state;
 
-    if (state >= 3 && state != 6 && D_80098910 == 0) {
+    if (state >= 3 && state != 6 && Card_screen_work == 0) {
         if ((D_800C0C26 & 9) == 9) {
             /* the count compared as a halfword: as an s32 local, 10 differing lines, size 280 -> 272 B (formlint) */
             s16 held_frames = Game_soft_reset_hold_frames;
@@ -1098,8 +1098,8 @@ void Actor_step_pool_40(void) {
  * Updates slots with bit 0 in both flags and mask. Actor_kind_handlers selects
  * the handler by kind. */
 void Actor_step_pool_10(void) {
-    /* PS1-layout: D_800BFB20 is 16 slots of 0x10C bytes, an ObjHdr at +0; the cursor Actor_pool_slot_cursor holds a slot's address */
-    for (Actor_pool_slot_cursor = PS1_A(D_800BFB20); Actor_pool_slot_cursor < PS1_A(D_800BFB20) + 0x10C0; Actor_pool_slot_cursor += 0x10C) {
+    /* PS1-layout: Pool_child_effect_records is 16 slots of 0x10C bytes, an ObjHdr at +0; the cursor Actor_pool_slot_cursor holds a slot's address */
+    for (Actor_pool_slot_cursor = PS1_A(Pool_child_effect_records); Actor_pool_slot_cursor < PS1_A(Pool_child_effect_records) + 0x10C0; Actor_pool_slot_cursor += 0x10C) {
         ObjHdr *slot = PS1_P(ObjHdr, Actor_pool_slot_cursor);
 
         if (slot->flag & slot->mask & 1) {
@@ -1198,7 +1198,7 @@ void Actor_step_pool_E0(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending. The
- * original saves the stack pointer in D_80098B44 and switches to the scratchpad stack (0x1F800400); C cannot say that, so the native build
+ * original saves the stack pointer in Stack_scratchpad_saved_sp and switches to the scratchpad stack (0x1F800400); C cannot say that, so the native build
  * stays on its own stack. Its partner Stack_restore_scratchpad restores it; both are empty here. */
 void Stack_switch_scratchpad(void) {
 }

@@ -35,7 +35,7 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
 +++ atp-E1-swap/src/main/game_800358F0.c
 @@ -5,11 +5,11 @@
      s32 mode;
--    u8 *slot = D_800BFB20;
+-    u8 *slot = Pool_child_effect_records;
 
 +    PS1_SET_BYTE_QUAD_WORD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0);
 +    PS1_SET_BYTE_QUAD_WORD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0);
@@ -49,8 +49,8 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
 -        if (slot[0] & 1) {
 -            id = slot[2] - 0x80;
-+        if (((RoomSlot *)D_800BFB20)[i].flags & 1) {
-+            id = ((RoomSlot *)D_800BFB20)[i].kind - 0x80;
++        if (((RoomSlot *)Pool_child_effect_records)[i].flags & 1) {
++            id = ((RoomSlot *)Pool_child_effect_records)[i].kind - 0x80;
              if (id < 0x10) {
 @@ -27,2 +27,2 @@
      }
@@ -69,7 +69,7 @@ Prerequisite: `atp-pre-slot-alias` ([prerequisite edits](#prerequisite-edits-for
 +++ atp-E2-slotalias/src/main/game_800358F0.c
 @@ -5,11 +5,11 @@
      s32 mode;
--    u8 *slot = D_800BFB20;
+-    u8 *slot = Pool_child_effect_records;
 
 +    PS1_SET_BYTE_QUAD_WORD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0);
 +    PS1_SET_BYTE_QUAD_WORD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0);
@@ -83,8 +83,8 @@ Prerequisite: `atp-pre-slot-alias` ([prerequisite edits](#prerequisite-edits-for
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
 -        if (slot[0] & 1) {
 -            id = slot[2] - 0x80;
-+        if (D_800BFB20_slots[i].flags & 1) {
-+            id = D_800BFB20_slots[i].kind - 0x80;
++        if (Pool_child_effect_records_slots[i].flags & 1) {
++            id = Pool_child_effect_records_slots[i].kind - 0x80;
              if (id < 0x10) {
 @@ -27,2 +27,2 @@
      }
@@ -103,7 +103,7 @@ Prerequisite: `atp-pre-word-alias` ([prerequisite edits](#prerequisite-edits-for
 +++ atp-E3-wordalias/src/main/game_800358F0.c
 @@ -5,11 +5,11 @@
      s32 mode;
--    u8 *slot = D_800BFB20;
+-    u8 *slot = Pool_child_effect_records;
 
 +    D_8009856C_w0 = 0;
 +    D_80098570 = 0;
@@ -117,8 +117,8 @@ Prerequisite: `atp-pre-word-alias` ([prerequisite edits](#prerequisite-edits-for
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
 -        if (slot[0] & 1) {
 -            id = slot[2] - 0x80;
-+        if (D_800BFB20_slots[i].flags & 1) {
-+            id = D_800BFB20_slots[i].kind - 0x80;
++        if (Pool_child_effect_records_slots[i].flags & 1) {
++            id = Pool_child_effect_records_slots[i].kind - 0x80;
              if (id < 0x10) {
 @@ -27,2 +27,2 @@
      }
@@ -137,7 +137,7 @@ Prerequisite: `atp-pre-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)
 +++ atp-m-raw-2d/src/main/game_800358F0.c
 @@ -5,11 +5,11 @@
      s32 mode;
--    u8 *slot = D_800BFB20;
+-    u8 *slot = Pool_child_effect_records;
 
 +    mode = D_800B5320[0];
 +    PS1_SET_BYTE_QUAD_WORD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0);
@@ -151,8 +151,8 @@ Prerequisite: `atp-pre-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
 -        if (slot[0] & 1) {
 -            id = slot[2] - 0x80;
-+        if (D_800BFB20[i * 0x10C] & 1) {
-+            id = D_800BFB20[i * 0x10C + 2] - 0x80;
++        if (Pool_child_effect_records[i * 0x10C] & 1) {
++            id = Pool_child_effect_records[i * 0x10C + 2] - 0x80;
              if (id < 0x10) {
 @@ -27,2 +27,2 @@
      }
@@ -171,7 +171,7 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
 +++ atp-m-view-2d/src/main/game_800358F0.c
 @@ -5,11 +5,11 @@
      s32 mode;
--    u8 *slot = D_800BFB20;
+-    u8 *slot = Pool_child_effect_records;
 
 +    mode = D_800B5320[0];
 +    PS1_SET_BYTE_QUAD_WORD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0);
@@ -185,8 +185,8 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
 -        if (slot[0] & 1) {
 -            id = slot[2] - 0x80;
-+        if (((RoomSlot *)D_800BFB20)[i].flags & 1) {
-+            id = ((RoomSlot *)D_800BFB20)[i].kind - 0x80;
++        if (((RoomSlot *)Pool_child_effect_records)[i].flags & 1) {
++            id = ((RoomSlot *)Pool_child_effect_records)[i].kind - 0x80;
              if (id < 0x10) {
 @@ -27,2 +27,2 @@
      }
@@ -230,7 +230,7 @@ Prerequisite: `atp-pre-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)
 +++ atp-z-raw-2d/src/main/game_800358F0.c
 @@ -5,11 +5,11 @@
      s32 mode;
--    u8 *slot = D_800BFB20;
+-    u8 *slot = Pool_child_effect_records;
 
 +    PS1_SET_BYTE_QUAD_WORD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0);
 +    PS1_SET_BYTE_QUAD_WORD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0);
@@ -244,8 +244,8 @@ Prerequisite: `atp-pre-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
 -        if (slot[0] & 1) {
 -            id = slot[2] - 0x80;
-+        if (D_800BFB20[i * 0x10C] & 1) {
-+            id = D_800BFB20[i * 0x10C + 2] - 0x80;
++        if (Pool_child_effect_records[i * 0x10C] & 1) {
++            id = Pool_child_effect_records[i * 0x10C + 2] - 0x80;
              if (id < 0x10) {
 @@ -27,2 +27,2 @@
      }
@@ -264,7 +264,7 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
 +++ atp-z-view-2d/src/main/game_800358F0.c
 @@ -5,11 +5,11 @@
      s32 mode;
--    u8 *slot = D_800BFB20;
+-    u8 *slot = Pool_child_effect_records;
 
 +    PS1_SET_BYTE_QUAD_WORD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0);
 +    PS1_SET_BYTE_QUAD_WORD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0);
@@ -278,8 +278,8 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
 -        if (slot[0] & 1) {
 -            id = slot[2] - 0x80;
-+        if (((RoomSlot *)D_800BFB20)[i].flags & 1) {
-+            id = ((RoomSlot *)D_800BFB20)[i].kind - 0x80;
++        if (((RoomSlot *)Pool_child_effect_records)[i].flags & 1) {
++            id = ((RoomSlot *)Pool_child_effect_records)[i].kind - 0x80;
              if (id < 0x10) {
 @@ -27,2 +27,2 @@
      }
@@ -1336,13 +1336,13 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
          }
      }
 +    tag = 0x10;
-     Memory_range_zero(D_800BFB20, D_800BFB20 + 0x10BC);
+     Memory_range_zero(Pool_child_effect_records, Pool_child_effect_records + 0x10BC);
      Pool_child_effect_in_use[0] = 0;
 -    D_80098A60 = 0;
 +    D_80098A60[0] = 0;
      for (i = 0; i < 0x10; i++) {
--        ((PoolSlot10C *)D_800BFB20)[i].slot = 0x10 | i;
-+        ((PoolSlot10C *)D_800BFB20)[i].slot = tag | i;
+-        ((PoolSlot10C *)Pool_child_effect_records)[i].slot = 0x10 | i;
++        ((PoolSlot10C *)Pool_child_effect_records)[i].slot = tag | i;
      }
 +    tag = 0x20;
      Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
@@ -1426,13 +1426,13 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
          }
      }
 +    tag = 0x10;
-     Memory_range_zero(D_800BFB20, D_800BFB20 + 0x10BC);
+     Memory_range_zero(Pool_child_effect_records, Pool_child_effect_records + 0x10BC);
      Pool_child_effect_in_use[0] = 0;
 -    D_80098A60 = 0;
 +    D_80098A60[0] = 0;
      for (i = 0; i < 0x10; i++) {
--        ((PoolSlot10C *)D_800BFB20)[i].slot = 0x10 | i;
-+        ((PoolSlot10C *)D_800BFB20)[i].slot = tag | i;
+-        ((PoolSlot10C *)Pool_child_effect_records)[i].slot = 0x10 | i;
++        ((PoolSlot10C *)Pool_child_effect_records)[i].slot = tag | i;
      }
 +    tag = 0x20;
      Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
@@ -1516,13 +1516,13 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
          }
      }
 +    tag = 0x10;
-     Memory_range_zero(D_800BFB20, D_800BFB20 + 0x10BC);
+     Memory_range_zero(Pool_child_effect_records, Pool_child_effect_records + 0x10BC);
      Pool_child_effect_in_use[0] = 0;
 -    D_80098A60 = 0;
 +    D_80098A60[0] = 0;
      for (i = 0; i < 0x10; i++) {
--        ((PoolSlot10C *)D_800BFB20)[i].slot = 0x10 | i;
-+        ((PoolSlot10C *)D_800BFB20)[i].slot = tag | i;
+-        ((PoolSlot10C *)Pool_child_effect_records)[i].slot = 0x10 | i;
++        ((PoolSlot10C *)Pool_child_effect_records)[i].slot = tag | i;
      }
 +    tag = 0x20;
      Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
@@ -1604,11 +1604,11 @@ Linked figure: 122/4824, 592/680 B.
          }
      }
 +    tag = 0x10;
-     Memory_range_zero(D_800BFB20, D_800BFB20 + 0x10BC);
+     Memory_range_zero(Pool_child_effect_records, Pool_child_effect_records + 0x10BC);
 @@ -14,4 +17,5 @@
      for (i = 0; i < 0x10; i++) {
--        ((PoolSlot10C *)D_800BFB20)[i].slot = 0x10 | i;
-+        ((PoolSlot10C *)D_800BFB20)[i].slot = tag | i;
+-        ((PoolSlot10C *)Pool_child_effect_records)[i].slot = 0x10 | i;
++        ((PoolSlot10C *)Pool_child_effect_records)[i].slot = tag | i;
      }
 +    tag = 0x20;
      Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
@@ -3779,8 +3779,8 @@ is the one commit 95387a62ac committed.
  }
 
  #ifdef NON_MATCHING
--extern u8 D_800BFB20[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
-+extern u8 D_800BFB20[], D_8009856C[16];
+-extern u8 Pool_child_effect_records[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 Pool_child_effect_records[], D_8009856C[16];
 +extern u8 D_800899E0[][16];
  extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
@@ -3804,14 +3804,14 @@ is the one commit 95387a62ac committed.
  }
 
  #ifdef NON_MATCHING
--extern u8 D_800BFB20[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
-+extern u8 D_800BFB20[], D_8009856C[16];
+-extern u8 Pool_child_effect_records[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 Pool_child_effect_records[], D_8009856C[16];
 +extern u8 D_800899E0[][16];
  extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
  /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
 @@ -762,6 +764,8 @@
-  * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at D_800BFB20 per class (byte
+  * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at Pool_child_effect_records per class (byte
   * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of D_8009856C, which is zeroed first), picks limit_row = the signed byte D_800B56D8 for mode 6 else the
   * signed byte D_800B56A7[mode * 8], at most 3, and answers whether the count of the mode is below the byte D_800899E0[limit_row * 16 + mode]. */
 +typedef struct { u8 flags; u8 pad1; u8 kind; u8 rest[0x109]; } RoomSlot; /* one 0x10C-byte pool slot */
@@ -3838,19 +3838,19 @@ is the one commit 95387a62ac committed.
  }
 
  #ifdef NON_MATCHING
--extern u8 D_800BFB20[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
-+extern u8 D_800BFB20[], D_8009856C[16];
+-extern u8 Pool_child_effect_records[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 Pool_child_effect_records[], D_8009856C[16];
 +extern u8 D_800899E0[][16];
  extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
  /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
 @@ -762,6 +764,9 @@
-  * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at D_800BFB20 per class (byte
+  * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at Pool_child_effect_records per class (byte
   * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of D_8009856C, which is zeroed first), picks limit_row = the signed byte D_800B56D8 for mode 6 else the
   * signed byte D_800B56A7[mode * 8], at most 3, and answers whether the count of the mode is below the byte D_800899E0[limit_row * 16 + mode]. */
 +typedef struct { u8 flags; u8 pad1; u8 kind; u8 rest[0x109]; } RoomSlot; /* one 0x10C-byte pool slot */
 +PS1_LAYOUT(RoomSlot, 0x10C);
-+extern RoomSlot D_800BFB20_slots[] __asm__("D_800BFB20");
++extern RoomSlot Pool_child_effect_records_slots[] __asm__("Pool_child_effect_records");
  s32 Actor_test_pool_room(void) {
      s32 i;
      s32 id;
@@ -3873,19 +3873,19 @@ is the one commit 95387a62ac committed.
  }
 
  #ifdef NON_MATCHING
--extern u8 D_800BFB20[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
-+extern u8 D_800BFB20[], D_8009856C[16];
+-extern u8 Pool_child_effect_records[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 Pool_child_effect_records[], D_8009856C[16];
 +extern u8 D_800899E0[][16];
  extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
  /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
 @@ -762,6 +764,11 @@
-  * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at D_800BFB20 per class (byte
+  * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at Pool_child_effect_records per class (byte
   * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of D_8009856C, which is zeroed first), picks limit_row = the signed byte D_800B56D8 for mode 6 else the
   * signed byte D_800B56A7[mode * 8], at most 3, and answers whether the count of the mode is below the byte D_800899E0[limit_row * 16 + mode]. */
 +typedef struct { u8 flags; u8 pad1; u8 kind; u8 rest[0x109]; } RoomSlot; /* one 0x10C-byte pool slot */
 +PS1_LAYOUT(RoomSlot, 0x10C);
-+extern RoomSlot D_800BFB20_slots[] __asm__("D_800BFB20");
++extern RoomSlot Pool_child_effect_records_slots[] __asm__("Pool_child_effect_records");
 +extern u32 D_8009856C_w0 __asm__("D_8009856C");
 +extern u32 D_80098570, D_80098574, D_80098578;
  s32 Actor_test_pool_room(void) {
@@ -3910,8 +3910,8 @@ is the one commit 95387a62ac committed.
  }
 
  #ifdef NON_MATCHING
--extern u8 D_800BFB20[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
-+extern u8 D_800BFB20[], D_8009856C[16], D_800899E0[];
+-extern u8 Pool_child_effect_records[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 Pool_child_effect_records[], D_8009856C[16], D_800899E0[];
  extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
  /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
@@ -3984,7 +3984,7 @@ Linked figure: 1/200, 712/712 B.
 --- BASE/src/main/game_8003BE40.c
 +++ aat2-two-arg/src/main/game_8003BE40.c
 @@ -1880,3 +1880,3 @@
-     tgt = D_80097D08[0];
+     tgt = Nearobj_target[0];
 -    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
 +    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
@@ -4016,7 +4016,7 @@ Linked figure: 1/200, 712/712 B.
 +    u8 *actor = rec; /* s16 NEEDED: as s32, cur2 gives 29 and step 32 differing lines, 712 -> 708 B (formlint) */
 
 @@ -1880,3 +1881,3 @@
-     tgt = D_80097D08[0];
+     tgt = Nearobj_target[0];
 -    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
 +    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(actor, 2) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
@@ -4048,7 +4048,7 @@ Linked figure: 1/200, 712/712 B.
 +    s32 mode = 2; /* s16 NEEDED: as s32, cur2 gives 29 and step 32 differing lines, 712 -> 708 B (formlint) */
 
 @@ -1880,3 +1881,3 @@
-     tgt = D_80097D08[0];
+     tgt = Nearobj_target[0];
 -    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
 +    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, mode) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
@@ -4080,7 +4080,7 @@ Linked figure: 1/200, 712/712 B.
 +    s32 mode = 2; /* s16 NEEDED: as s32, cur2 gives 29 and step 32 differing lines, 712 -> 708 B (formlint) */
 
 @@ -1880,4 +1881,4 @@
-     tgt = D_80097D08[0];
+     tgt = Nearobj_target[0];
 -    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
 -        Actor_aim_pitch_from_input(rec, 2, 0x40);
 +    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, mode) != 0) {
@@ -4109,9 +4109,9 @@ Linked figure: 1/200, 712/712 B.
 +++ aat2-nested-assign/src/main/game_8003BE40.c
 @@ -1879,4 +1879,3 @@
      }
--    tgt = D_80097D08[0];
+-    tgt = Nearobj_target[0];
 -    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
-+    if ((tgt = D_80097D08[0]) == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
++    if ((tgt = Nearobj_target[0]) == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
 @@ -1983,3 +1982,3 @@
   * requests it. In mode 1, it stays active unless +0x140 is held. */
@@ -4135,9 +4135,9 @@ Linked figure: 1/200, 712/712 B.
 --- BASE/src/main/game_8003BE40.c
 +++ aat2-target-in-condition/src/main/game_8003BE40.c
 @@ -1880,3 +1880,3 @@
-     tgt = D_80097D08[0];
+     tgt = Nearobj_target[0];
 -    if (tgt == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec) != 0) {
-+    if (D_80097D08[0] == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
++    if (Nearobj_target[0] == 0 || !(D_80098B18[0] & 2) || Actor_manual_aim_requested(rec, 2) != 0) {
          Actor_aim_pitch_from_input(rec, 2, 0x40);
 @@ -1983,3 +1983,3 @@
   * requests it. In mode 1, it stays active unless +0x140 is held. */
@@ -4148,7 +4148,7 @@ Linked figure: 1/200, 712/712 B.
 
 ## Camera_scene_reset (remeasured)
 
-The 24 orders of the four tail stores (digits: 0 = D_80098698, 1 = D_80097D2C, 2 = D_80097D34, 3 = Camera_distance_blend_target; order-0123 is BASE), the parked rate in three places and the chained 0x200 stores.
+The 24 orders of the four tail stores (digits: 0 = D_80098698, 1 = Camera_follow_distance, 2 = D_80097D34, 3 = Camera_distance_blend_target; order-0123 is BASE), the parked rate in three places and the chained 0x200 stores.
 
 ### csr-order-0123
 
@@ -4168,7 +4168,7 @@ Linked figure: 21/875, 588/588 B.
 --- BASE/src/main/game_80037534.c
 +++ csr-order-0132/src/main/game_80037534.c
 @@ -608,4 +608,4 @@
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 +    Camera_distance_blend_target = 0x4B0;
      D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
@@ -4185,7 +4185,7 @@ Linked figure: 8/240, 588/588 B.
 @@ -607,4 +607,4 @@
      D_80098698 = 0;
 +    D_80097D34 = 0x200;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
      Camera_distance_blend_target = 0x4B0;
 ```
@@ -4199,10 +4199,10 @@ Linked figure: 22/880, 588/588 B.
 +++ csr-order-0231/src/main/game_80037534.c
 @@ -607,5 +607,5 @@
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
      Camera_distance_blend_target = 0x4B0;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
 ```
 
@@ -4216,7 +4216,7 @@ Linked figure: 8/245, 588/588 B.
 @@ -607,5 +607,5 @@
      D_80098698 = 0;
 +    Camera_distance_blend_target = 0x4B0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4233,7 +4233,7 @@ Linked figure: 8/240, 588/588 B.
      D_80098698 = 0;
 +    Camera_distance_blend_target = 0x4B0;
 +    D_80097D34 = 0x200;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4248,9 +4248,9 @@ Linked figure: 8/245, 588/588 B.
 +++ csr-order-1023/src/main/game_80037534.c
 @@ -606,4 +606,4 @@
      Camera_distance_blend_frames = 1;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
 ```
 
@@ -4263,9 +4263,9 @@ Linked figure: 23/895, 588/588 B.
 +++ csr-order-1032/src/main/game_80037534.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 +    Camera_distance_blend_target = 0x4B0;
      D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
@@ -4282,7 +4282,7 @@ Linked figure: 8/245, 588/588 B.
 @@ -606,5 +606,5 @@
      Camera_distance_blend_frames = 1;
 -    D_80098698 = 0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
 +    D_80098698 = 0;
      Camera_distance_blend_target = 0x4B0;
@@ -4298,7 +4298,7 @@ Linked figure: 9/255, 588/588 B.
 @@ -606,3 +606,2 @@
      Camera_distance_blend_frames = 1;
 -    D_80098698 = 0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 @@ -610,2 +609,3 @@
      Camera_distance_blend_target = 0x4B0;
 +    D_80098698 = 0;
@@ -4314,10 +4314,10 @@ Linked figure: 23/895, 588/588 B.
 +++ csr-order-1302/src/main/game_80037534.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
 +    Camera_distance_blend_target = 0x4B0;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4332,11 +4332,11 @@ Linked figure: 22/885, 588/588 B.
 +++ csr-order-1320/src/main/game_80037534.c
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
 +    Camera_distance_blend_target = 0x4B0;
 +    D_80097D34 = 0x200;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4353,7 +4353,7 @@ Linked figure: 8/240, 588/588 B.
      Camera_distance_blend_frames = 1;
 +    D_80097D34 = 0x200;
      D_80098698 = 0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
      Camera_distance_blend_target = 0x4B0;
 ```
@@ -4370,7 +4370,7 @@ Linked figure: 23/895, 588/588 B.
 +    D_80097D34 = 0x200;
      D_80098698 = 0;
 +    Camera_distance_blend_target = 0x4B0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4386,9 +4386,9 @@ Linked figure: 8/240, 588/588 B.
 @@ -606,5 +606,5 @@
      Camera_distance_blend_frames = 1;
 +    D_80097D34 = 0x200;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
      Camera_distance_blend_target = 0x4B0;
 ```
@@ -4403,10 +4403,10 @@ Linked figure: 9/250, 588/588 B.
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 +    D_80097D34 = 0x200;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
 +    Camera_distance_blend_target = 0x4B0;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4424,7 +4424,7 @@ Linked figure: 23/895, 588/588 B.
 +    D_80097D34 = 0x200;
 +    Camera_distance_blend_target = 0x4B0;
      D_80098698 = 0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4440,10 +4440,10 @@ Linked figure: 23/890, 588/588 B.
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 -    D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
      Camera_distance_blend_target = 0x4B0;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
 +    D_80098698 = 0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
 ```
@@ -4477,7 +4477,7 @@ Linked figure: 8/240, 588/588 B.
 +    Camera_distance_blend_target = 0x4B0;
      D_80098698 = 0;
 +    D_80097D34 = 0x200;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4493,9 +4493,9 @@ Linked figure: 8/240, 588/588 B.
 @@ -606,6 +606,6 @@
      Camera_distance_blend_frames = 1;
 +    Camera_distance_blend_target = 0x4B0;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4512,7 +4512,7 @@ Linked figure: 8/240, 588/588 B.
      Camera_distance_blend_frames = 1;
 -    D_80098698 = 0;
 +    Camera_distance_blend_target = 0x4B0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
 +    D_80098698 = 0;
@@ -4531,7 +4531,7 @@ Linked figure: 8/245, 588/588 B.
 +    Camera_distance_blend_target = 0x4B0;
 +    D_80097D34 = 0x200;
      D_80098698 = 0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4548,9 +4548,9 @@ Linked figure: 8/250, 588/588 B.
      Camera_distance_blend_frames = 1;
 +    Camera_distance_blend_target = 0x4B0;
 +    D_80097D34 = 0x200;
-+    D_80097D2C = 0x200;
++    Camera_follow_distance = 0x200;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 -    Camera_distance_blend_target = 0x4B0;
      Camera_build_orbit_matrix(cam->home.w, cam->followDistance, cam->heading, cam->cameraDistance);
@@ -4573,9 +4573,9 @@ Linked figure: 8/245, 588/588 B.
      D_80097D30 = 0x30;
 @@ -607,4 +609,4 @@
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
-+    D_80097D2C = rate;
++    Camera_follow_distance = rate;
 +    D_80097D34 = rate;
      Camera_distance_blend_target = 0x4B0;
 ```
@@ -4592,14 +4592,14 @@ Linked figure: 14/265, 588/588 B.
 +    s32 rate;
 
 @@ -595,2 +596,3 @@
-     D_80097D28 = 0;
+     Camera_turn_rate = 0;
 +    rate = 0x200;
      for (i = 0; i < 16; i++) {
 @@ -607,4 +609,4 @@
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
-+    D_80097D2C = rate;
++    Camera_follow_distance = rate;
 +    D_80097D34 = rate;
      Camera_distance_blend_target = 0x4B0;
 ```
@@ -4620,9 +4620,9 @@ Linked figure: 36/774, 592/588 B.
      Memory_range_zero(b, b + 0xE0);
 @@ -607,4 +609,4 @@
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
-+    D_80097D2C = rate;
++    Camera_follow_distance = rate;
 +    D_80097D34 = rate;
      Camera_distance_blend_target = 0x4B0;
 ```
@@ -4636,9 +4636,9 @@ Linked figure: 8/240, 588/588 B.
 +++ csr-chained-200/src/main/game_80037534.c
 @@ -607,4 +607,3 @@
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
-+    D_80097D2C = D_80097D34 = 0x200;
++    Camera_follow_distance = D_80097D34 = 0x200;
      Camera_distance_blend_target = 0x4B0;
 ```
 
@@ -4706,7 +4706,7 @@ Linked figure: 50/450, 2624/2616 B.
 +                    D_80098660.vy = cam->f9C;
 +                    D_80098660.vz = cam->fA0;
 +                    if (func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, D_80097D60, 0xFFFF) == 0) {
-                         D_80097D48 = 0x3C;
+                         Camera_distance_hold = 0x3C;
 @@ -878,3 +878,3 @@
          vec[2] = pz;
 -        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack (the camera consumer reads D_80098678[3]) */
@@ -4741,7 +4741,7 @@ Linked figure: 50/450, 2624/2616 B.
 +                    D_80098660[1] = cam->f9C;
 +                    D_80098660[2] = cam->fA0;
 +                    if (func_80049C54((u8 *)D_80098660, (u8 *)D_80098660, D_80097D60, 0xFFFF) == 0) {
-                         D_80097D48 = 0x3C;
+                         Camera_distance_hold = 0x3C;
 @@ -878,3 +878,3 @@
          vec[2] = pz;
 -        vec[3] = 0; /* the PS1 leaves it unwritten; 0 here so the native build reads no stray stack (the camera consumer reads D_80098678[3]) */
@@ -6730,14 +6730,14 @@ Linked figure: 22/565, 228/228 B.
 @@ -2276,2 +2276,4 @@
  void Cd_sync_cb(u8 intr, u8 *result);
 +extern u8 D_80098814_s __asm__("D_80098814");
-+extern u8 D_80098A98_s __asm__("D_80098A98");
++extern u8 Cd_result_s __asm__("Cd_result");
  void Cd_read_buffer_start(s32 arg0, u8 *arg1);
 @@ -3081,4 +3083,4 @@
      CdReadyCallback(Cd_ready_cb_buffer);
--    Cd_control_b_retry(2, D_80098814, D_80098A98);
--    Cd_control_b_retry(6, NULL, D_80098A98);
-+    Cd_control_b_retry(2, &D_80098814_s, &D_80098A98_s);
-+    Cd_control_b_retry(6, NULL, &D_80098A98_s);
+-    Cd_control_b_retry(2, D_80098814, Cd_result);
+-    Cd_control_b_retry(6, NULL, Cd_result);
++    Cd_control_b_retry(2, &D_80098814_s, &Cd_result_s);
++    Cd_control_b_retry(6, NULL, &Cd_result_s);
  }
 ```
 
@@ -6754,15 +6754,15 @@ Linked figure: 35/765, 344/336 B.
 +++ cds-read/src/main/game_80017618.c
 @@ -2960,2 +2960,3 @@
 
-+extern u8 D_80098A98_r[] __asm__("D_80098A98");
++extern u8 Cd_result_r[] __asm__("Cd_result");
  void Cd_supervise(void) {
 @@ -2974,4 +2975,4 @@
-         Cd_control_b_retry(1, NULL, D_80098A98);
--        D_80098AB8[0] = D_80098A98[0];
--        if (D_80098A98[0] & 0x20) {
-+        D_80098AB8[0] = D_80098A98_r[0];
-+        if (D_80098A98_r[0] & 0x20) {
-             Cd_control_b_retry(0x11, NULL, D_80098A98);
+         Cd_control_b_retry(1, NULL, Cd_result);
+-        D_80098AB8[0] = Cd_result[0];
+-        if (Cd_result[0] & 0x20) {
++        D_80098AB8[0] = Cd_result_r[0];
++        if (Cd_result_r[0] & 0x20) {
+             Cd_control_b_retry(0x11, NULL, Cd_result);
 ```
 
 ### cds-first-call
@@ -6774,13 +6774,13 @@ Linked figure: 31/305, 332/336 B.
 +++ cds-first-call/src/main/game_80017618.c
 @@ -2960,2 +2960,3 @@
 
-+extern u8 D_80098A98_r[] __asm__("D_80098A98");
++extern u8 Cd_result_r[] __asm__("Cd_result");
  void Cd_supervise(void) {
 @@ -2973,3 +2974,3 @@
      if (D_800988D0 == 2) {
--        Cd_control_b_retry(1, NULL, D_80098A98);
-+        Cd_control_b_retry(1, NULL, D_80098A98_r);
-         D_80098AB8[0] = D_80098A98[0];
+-        Cd_control_b_retry(1, NULL, Cd_result);
++        Cd_control_b_retry(1, NULL, Cd_result_r);
+         D_80098AB8[0] = Cd_result[0];
 ```
 
 ### cds-second-call
@@ -6792,12 +6792,12 @@ Linked figure: 34/565, 344/336 B.
 +++ cds-second-call/src/main/game_80017618.c
 @@ -2960,2 +2960,3 @@
 
-+extern u8 D_80098A98_s[] __asm__("D_80098A98");
++extern u8 Cd_result_s[] __asm__("Cd_result");
  void Cd_supervise(void) {
 @@ -2976,3 +2977,3 @@
-         if (D_80098A98[0] & 0x20) {
--            Cd_control_b_retry(0x11, NULL, D_80098A98);
-+            Cd_control_b_retry(0x11, NULL, D_80098A98_s);
+         if (Cd_result[0] & 0x20) {
+-            Cd_control_b_retry(0x11, NULL, Cd_result);
++            Cd_control_b_retry(0x11, NULL, Cd_result_s);
              D_800989D8 = CdPosToInt(D_80098A9D);
 ```
 
@@ -6810,17 +6810,17 @@ Linked figure: 22/110, 336/336 B.
 +++ cds-first+second-two-aliases/src/main/game_80017618.c
 @@ -2960,2 +2960,4 @@
 
-+extern u8 D_80098A98_r[] __asm__("D_80098A98");
-+extern u8 D_80098A98_s[] __asm__("D_80098A98");
++extern u8 Cd_result_r[] __asm__("Cd_result");
++extern u8 Cd_result_s[] __asm__("Cd_result");
  void Cd_supervise(void) {
 @@ -2973,6 +2975,6 @@
      if (D_800988D0 == 2) {
--        Cd_control_b_retry(1, NULL, D_80098A98);
-+        Cd_control_b_retry(1, NULL, D_80098A98_r);
-         D_80098AB8[0] = D_80098A98[0];
-         if (D_80098A98[0] & 0x20) {
--            Cd_control_b_retry(0x11, NULL, D_80098A98);
-+            Cd_control_b_retry(0x11, NULL, D_80098A98_s);
+-        Cd_control_b_retry(1, NULL, Cd_result);
++        Cd_control_b_retry(1, NULL, Cd_result_r);
+         D_80098AB8[0] = Cd_result[0];
+         if (Cd_result[0] & 0x20) {
+-            Cd_control_b_retry(0x11, NULL, Cd_result);
++            Cd_control_b_retry(0x11, NULL, Cd_result_s);
              D_800989D8 = CdPosToInt(D_80098A9D);
 ```
 
@@ -6833,18 +6833,18 @@ Linked figure: 22/110, 336/336 B.
 +++ cds-first+read/src/main/game_80017618.c
 @@ -2960,2 +2960,4 @@
 
-+extern u8 D_80098A98_r[] __asm__("D_80098A98");
-+extern u8 D_80098A98_s[] __asm__("D_80098A98");
++extern u8 Cd_result_r[] __asm__("Cd_result");
++extern u8 Cd_result_s[] __asm__("Cd_result");
  void Cd_supervise(void) {
 @@ -2973,5 +2975,5 @@
      if (D_800988D0 == 2) {
--        Cd_control_b_retry(1, NULL, D_80098A98);
--        D_80098AB8[0] = D_80098A98[0];
--        if (D_80098A98[0] & 0x20) {
-+        Cd_control_b_retry(1, NULL, D_80098A98_r);
-+        D_80098AB8[0] = D_80098A98_s[0];
-+        if (D_80098A98_s[0] & 0x20) {
-             Cd_control_b_retry(0x11, NULL, D_80098A98);
+-        Cd_control_b_retry(1, NULL, Cd_result);
+-        D_80098AB8[0] = Cd_result[0];
+-        if (Cd_result[0] & 0x20) {
++        Cd_control_b_retry(1, NULL, Cd_result_r);
++        D_80098AB8[0] = Cd_result_s[0];
++        if (Cd_result_s[0] & 0x20) {
+             Cd_control_b_retry(0x11, NULL, Cd_result);
 ```
 
 ### cds-second+read
@@ -6856,17 +6856,17 @@ Linked figure: 22/110, 336/336 B.
 +++ cds-second+read/src/main/game_80017618.c
 @@ -2960,2 +2960,4 @@
 
-+extern u8 D_80098A98_r[] __asm__("D_80098A98");
-+extern u8 D_80098A98_s[] __asm__("D_80098A98");
++extern u8 Cd_result_r[] __asm__("Cd_result");
++extern u8 Cd_result_s[] __asm__("Cd_result");
  void Cd_supervise(void) {
 @@ -2974,5 +2976,5 @@
-         Cd_control_b_retry(1, NULL, D_80098A98);
--        D_80098AB8[0] = D_80098A98[0];
--        if (D_80098A98[0] & 0x20) {
--            Cd_control_b_retry(0x11, NULL, D_80098A98);
-+        D_80098AB8[0] = D_80098A98_r[0];
-+        if (D_80098A98_r[0] & 0x20) {
-+            Cd_control_b_retry(0x11, NULL, D_80098A98_s);
+         Cd_control_b_retry(1, NULL, Cd_result);
+-        D_80098AB8[0] = Cd_result[0];
+-        if (Cd_result[0] & 0x20) {
+-            Cd_control_b_retry(0x11, NULL, Cd_result);
++        D_80098AB8[0] = Cd_result_r[0];
++        if (Cd_result_r[0] & 0x20) {
++            Cd_control_b_retry(0x11, NULL, Cd_result_s);
              D_800989D8 = CdPosToInt(D_80098A9D);
 ```
 
@@ -6879,18 +6879,18 @@ Linked figure: 37/875, 340/336 B.
 +++ cds-one-alias-all/src/main/game_80017618.c
 @@ -2960,2 +2960,3 @@
 
-+extern u8 D_80098A98_r[] __asm__("D_80098A98");
++extern u8 Cd_result_r[] __asm__("Cd_result");
  void Cd_supervise(void) {
 @@ -2973,6 +2974,6 @@
      if (D_800988D0 == 2) {
--        Cd_control_b_retry(1, NULL, D_80098A98);
--        D_80098AB8[0] = D_80098A98[0];
--        if (D_80098A98[0] & 0x20) {
--            Cd_control_b_retry(0x11, NULL, D_80098A98);
-+        Cd_control_b_retry(1, NULL, D_80098A98_r);
-+        D_80098AB8[0] = D_80098A98_r[0];
-+        if (D_80098A98_r[0] & 0x20) {
-+            Cd_control_b_retry(0x11, NULL, D_80098A98_r);
+-        Cd_control_b_retry(1, NULL, Cd_result);
+-        D_80098AB8[0] = Cd_result[0];
+-        if (Cd_result[0] & 0x20) {
+-            Cd_control_b_retry(0x11, NULL, Cd_result);
++        Cd_control_b_retry(1, NULL, Cd_result_r);
++        D_80098AB8[0] = Cd_result_r[0];
++        if (Cd_result_r[0] & 0x20) {
++            Cd_control_b_retry(0x11, NULL, Cd_result_r);
              D_800989D8 = CdPosToInt(D_80098A9D);
 ```
 
@@ -7470,8 +7470,8 @@ Linked figure: 42/237, 1068/1068 B.
 +++ sia-pair-tijk-wij/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 ```
 
@@ -7484,8 +7484,8 @@ Linked figure: 46/262, 1068/1068 B.
 +++ sia-pair-tijk-wik/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -7548,8 +7548,8 @@ Linked figure: 49/292, 1068/1068 B.
 +++ sia-pair-tijk-wji/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -7613,8 +7613,8 @@ Linked figure: 51/302, 1068/1068 B.
 +++ sia-pair-tijk-wjk/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -7678,8 +7678,8 @@ Linked figure: 53/317, 1068/1068 B.
 +++ sia-pair-tijk-wki/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -7743,8 +7743,8 @@ Linked figure: 54/322, 1068/1068 B.
 +++ sia-pair-tijk-wkj/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1915,21 +1915,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -7806,8 +7806,8 @@ Linked figure: 46/262, 1068/1068 B.
 +++ sia-pair-tikj-wij/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1887,5 +1887,5 @@
      for (i = 0; i < 2; i++) {
@@ -7829,8 +7829,8 @@ Linked figure: 42/237, 1068/1068 B.
 +++ sia-pair-tikj-wik/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1887,5 +1887,5 @@
      for (i = 0; i < 2; i++) {
@@ -7902,8 +7902,8 @@ Linked figure: 53/317, 1068/1068 B.
 +++ sia-pair-tikj-wji/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1887,5 +1887,5 @@
      for (i = 0; i < 2; i++) {
@@ -7976,8 +7976,8 @@ Linked figure: 54/322, 1068/1068 B.
 +++ sia-pair-tikj-wjk/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1887,5 +1887,5 @@
      for (i = 0; i < 2; i++) {
@@ -8050,8 +8050,8 @@ Linked figure: 49/292, 1068/1068 B.
 +++ sia-pair-tikj-wki/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1887,5 +1887,5 @@
      for (i = 0; i < 2; i++) {
@@ -8124,8 +8124,8 @@ Linked figure: 51/302, 1068/1068 B.
 +++ sia-pair-tikj-wkj/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1887,5 +1887,5 @@
      for (i = 0; i < 2; i++) {
@@ -8196,8 +8196,8 @@ Linked figure: 49/292, 1068/1068 B.
 +++ sia-pair-tjik-wij/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -8220,8 +8220,8 @@ Linked figure: 51/302, 1068/1068 B.
 +++ sia-pair-tjik-wik/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -8294,8 +8294,8 @@ Linked figure: 42/237, 1068/1068 B.
 +++ sia-pair-tjik-wji/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -8369,8 +8369,8 @@ Linked figure: 46/262, 1068/1068 B.
 +++ sia-pair-tjik-wjk/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -8444,8 +8444,8 @@ Linked figure: 54/322, 1068/1068 B.
 +++ sia-pair-tjik-wki/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -8519,8 +8519,8 @@ Linked figure: 53/317, 1068/1068 B.
 +++ sia-pair-tjik-wkj/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -8592,8 +8592,8 @@ Linked figure: 53/317, 1068/1068 B.
 +++ sia-pair-tjki-wij/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -8617,8 +8617,8 @@ Linked figure: 54/322, 1068/1068 B.
 +++ sia-pair-tjki-wik/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -8692,8 +8692,8 @@ Linked figure: 46/262, 1068/1068 B.
 +++ sia-pair-tjki-wji/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -8768,8 +8768,8 @@ Linked figure: 42/237, 1068/1068 B.
 +++ sia-pair-tjki-wjk/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -8844,8 +8844,8 @@ Linked figure: 51/302, 1068/1068 B.
 +++ sia-pair-tjki-wki/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -8920,8 +8920,8 @@ Linked figure: 49/292, 1068/1068 B.
 +++ sia-pair-tjki-wkj/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -8994,8 +8994,8 @@ Linked figure: 51/302, 1068/1068 B.
 +++ sia-pair-tkij-wij/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -9019,8 +9019,8 @@ Linked figure: 49/292, 1068/1068 B.
 +++ sia-pair-tkij-wik/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -9094,8 +9094,8 @@ Linked figure: 54/322, 1068/1068 B.
 +++ sia-pair-tkij-wji/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -9170,8 +9170,8 @@ Linked figure: 53/317, 1068/1068 B.
 +++ sia-pair-tkij-wjk/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -9246,8 +9246,8 @@ Linked figure: 42/237, 1068/1068 B.
 +++ sia-pair-tkij-wki/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -9322,8 +9322,8 @@ Linked figure: 46/262, 1068/1068 B.
 +++ sia-pair-tkij-wkj/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -9396,8 +9396,8 @@ Linked figure: 54/322, 1068/1068 B.
 +++ sia-pair-tkji-wij/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -9420,8 +9420,8 @@ Linked figure: 53/317, 1068/1068 B.
 +++ sia-pair-tkji-wik/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -9494,8 +9494,8 @@ Linked figure: 51/302, 1068/1068 B.
 +++ sia-pair-tkji-wji/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -9569,8 +9569,8 @@ Linked figure: 49/292, 1068/1068 B.
 +++ sia-pair-tkji-wjk/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -9644,8 +9644,8 @@ Linked figure: 46/262, 1068/1068 B.
 +++ sia-pair-tkji-wki/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -9719,8 +9719,8 @@ Linked figure: 42/237, 1068/1068 B.
 +++ sia-pair-tkji-wkj/src/main/game_80037534.c
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1886,6 +1886,6 @@
      ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
@@ -9793,10 +9793,10 @@ Linked figure: 76/472, 1068/1068 B.
 @@ -1876,4 +1876,5 @@
      s32 *base;
 -
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
 +    s32 blk, n;
 +
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 @@ -1915,21 +1916,21 @@
      /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
@@ -9865,8 +9865,8 @@ Linked figure: 42/237, 1068/1068 B.
      u32 bits;
 @@ -1877,3 +1877,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 ```
 
@@ -9887,9 +9887,9 @@ Linked figure: 42/237, 1068/1068 B.
 -    u32 bits;
 -    s32 *base;
 -
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
 +
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 ```
 
@@ -9911,8 +9911,8 @@ Linked figure: 42/237, 1068/1068 B.
      u32 bits;
 @@ -1877,3 +1881,3 @@
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
 ```
 
@@ -11844,7 +11844,7 @@ Linked figure: 6/130, 1248/1252 B.
 +++ mdju1-literal-address/src/main/game_8002D004.c
 @@ -621,3 +621,3 @@
      }
--    *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 128) & 0x1F] << 16;
+-    *(u32 *)SPAD(0xE0) = Fog_depth_factors[(z / 128) & 0x1F] << 16;
 +    *(u32 *)SPAD(0xE0) = ((u8 *)0x800C0DC0)[(z / 128) & 0x1F] << 16;
      /* PS1-layout: obj + 0x80 the address of the model's head, its words +0x70 / +0x74 / +0x78 the near / middle / far block lists */
 ```

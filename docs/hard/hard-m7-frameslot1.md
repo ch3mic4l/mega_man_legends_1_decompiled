@@ -34,8 +34,8 @@ s0 = the player block (across the first call), later `top`, s1 = the fill sprite
 | **`(s16)x` at every call but the last, no x2** (the twin Hud_draw_life_gauge's style) | **43** | **516** | 0x30 | best honest form, same code as the copy |
 | + `s16 *tbl` row local / entry index local / `half`, `cnt` locals / `s8` slot / `u8 sh` | 41-43 | 512-516 | 0x30 | |
 | + `s16 v` / `s16 t` | 42 / 45 | 532 / 524 | 0x30 | |
-| + `u32 *tbls = D_80089EAC` at the top | 35 | 520 | 0x30 | keeps the table address in s1 across the first call (refused: an address held across a call); the target loads it into a2 after the call |
-| + the same local set after the call (block or statement) | 43 | 516 | 0x30 | cse folds it back to `%lo(D_80089EAC)(at)` |
+| + `u32 *tbls = Weapon_slot_stat_tables` at the top | 35 | 520 | 0x30 | keeps the table address in s1 across the first call (refused: an address held across a call); the target loads it into a2 after the call |
+| + the same local set after the call (block or statement) | 43 | 516 | 0x30 | cse folds it back to `%lo(Weapon_slot_stat_tables)(at)` |
 | `x2 = x` declared first; x2 set in both arms; x2 set after the h test; `by = y + h` | 49-72 | 480-516 | 0x30 | |
 
 20 forms, about 70 minutes. The forms with the target's register count reach 43 lines. The 8 lines left are the frame slot (0x10)

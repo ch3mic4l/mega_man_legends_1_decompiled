@@ -19,7 +19,7 @@ extern s32 Nearobj_slot_mask; /* -G0 file: reached by lui/lw per access, not $gp
  *
  * Takes one slot of the near-object table for the record `effect` (Player_start_hit_effect passes the effect record it just made): finds the first clear bit among the top 24 of Nearobj_slot_mask (bit 31 is
  * slot 0), sets it there, sets the same bit in the word at row address + 4 (`row_addr`, a KUSEG address with its top bits masked: the row of D_800A2F50, whose word +4 is a mask of the slots
- * its objects use), stores the record's PS1 address in D_800BE478[slot] and returns the slot. When the top 24 bits are all set it returns -1 without a store. The row word is read
+ * its objects use), stores the record's PS1 address in Nearobj_slot_records[slot] and returns the slot. When the top 24 bits are all set it returns -1 without a store. The row word is read
  * before the mask store and written after it, the table entry last (a row over the entry loses its mask bit to the record address).
  * Counterpart of Nearobj_mask_clear, which releases a slot. */
 s32 Nearobj_slot_take(u8 *effect, s32 row_addr) {
@@ -40,7 +40,7 @@ s32 Nearobj_slot_take(u8 *effect, s32 row_addr) {
             in_use |= bit;
             Nearobj_slot_mask = in_use;
             *PS1_KUSEG_P(u32, row_addr + 4) = row_mask | bit;
-            D_800BE478[slot_index] = PS1_A(effect);
+            Nearobj_slot_records[slot_index] = PS1_A(effect);
             return slot_index;
         }
     }
@@ -58,7 +58,7 @@ void Nearobj_mask_clear(s8 id) {
 /* Loads the GTE rotation matrix and control registers 0-7 from the eight scratchpad words at 0x08..0x24, then for each of the
  * 24 objects whose bit (31 - n of Nearobj_slot_mask, low byte ignored) is set transforms the vertex at object+0xBC with RTPS and clears the
  * two words at +0xBC and +0xC0. The original also leaves SZ3 / 4 and SXY2 in two stack slots no one reads (z, sxy); the object's
- * address is read from D_800BE478 again after each store, as the asm does. */
+ * address is read from Nearobj_slot_records again after each store, as the asm does. */
 /* FAKEMATCH(frame-pad): the unused pad word sxy[1] gives the empty frame word between SXY2 (sp+0) and the depth (sp+8); no same-file sibling frame covers it (unused pad locals, refused 2026-11-03 / 11-07) */
 void Nearobj_project_and_clear_vertices(void) {
     s32 sxy[2]; /* sxy[1] is never used: the frame pad the marker names */
@@ -74,11 +74,11 @@ void Nearobj_project_and_clear_vertices(void) {
     }
     for (i = 0; i < 0x18; bits <<= 1, i++) {
         if (bits > 0x7FFFFFFF) {
-            gte_ldv0(PS1_P(u8, D_800BE478[i]) + 0xBC);
+            gte_ldv0(PS1_P(u8, Nearobj_slot_records[i]) + 0xBC);
             gte_ld_wait();
             gte_rtps();
-            *(s32 *)(PS1_P(u8, D_800BE478[i]) + 0xBC) = 0; /* PS1-layout */
-            *(s32 *)(PS1_P(u8, D_800BE478[i]) + 0xC0) = 0; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, Nearobj_slot_records[i]) + 0xBC) = 0; /* PS1-layout */
+            *(s32 *)(PS1_P(u8, Nearobj_slot_records[i]) + 0xC0) = 0; /* PS1-layout */
             gte_mfc2_sz3q(&z);
             gte_swc2(14, &sxy, 0);
         }

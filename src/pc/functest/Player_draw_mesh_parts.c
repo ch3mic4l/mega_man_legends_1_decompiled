@@ -16,7 +16,7 @@
  *
  * Expectations: (1) the literal rows (identity matrices and translations by construction; one non-commutative product by hand: Z90 times X90 = [[0,0,1],[1,0,0],[0,1,0]];
  * the screen words as in the mesh functions' tests), each against the complete image the rows determine: the last part's matrix and translation words, the word 0xE8, the
- * lists and the ordering table, every other byte of the record, the tables, the buffers, the vertex table, the scratchpad, low RAM and D_80098550 as it was, and all 64 GTE
+ * lists and the ordering table, every other byte of the record, the tables, the buffers, the vertex table, the scratchpad, low RAM and Draw_ot_bias as it was, and all 64 GTE
  * registers from the closed form chained over the parts (`sx_spec_gte`: per part M = P * A and t = the parent's + P * vector, from the initial memory, as RT and TR, then the
  * two mesh functions' commands by `mt_sp_mesh` of meshtest.h; cross-checked against the rows' literal matrix, translation, screen words and depths); (2) the asm's sequence
  * written out in `sx_model` over `ps1ram` and the GTE with the real callees, run on a snapshot, then everything restored and the C run on the same input, memory and all 64
@@ -78,7 +78,7 @@ static const char *sx_diff(const SImg *a, const SImg *b, int mem_only_lists) {
     if ((d = mt_diff_bytes("ordering table", a->otr, b->otr, MT_OTR_LEN)) != NULL) return d;
     if ((d = mt_diff_bytes("scratchpad", a->sc, b->sc, MT_SC_LEN)) != NULL) return d;
     if ((d = mt_diff_bytes("low RAM", a->low, b->low, 0x100)) != NULL) return d;
-    if ((d = mt_diff_bytes("D_80098550", a->v550, b->v550, 4)) != NULL) return d;
+    if ((d = mt_diff_bytes("Draw_ot_bias", a->v550, b->v550, 4)) != NULL) return d;
     if (mem_only_lists)
         return NULL;
     for (k = 0; k < 64; k++)

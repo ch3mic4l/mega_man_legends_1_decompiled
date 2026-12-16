@@ -261,7 +261,7 @@ void Actor_pools_update_distances(void) {
     }
 }
 
-extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BFB20[];
+extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], Pool_child_effect_records[];
 
 /* Resolve a near-object ID for the target search and stage handlers. Pool_class_of_id
  * chooses the pool, and the low bits choose a slot at that pool's record stride.
@@ -273,7 +273,7 @@ u8 *func_80036294(s32 object_id) {
     case 0:
         return D_800B51B0 + (id & 0xF) * 0x5F4; /* PS1-layout: the linked player records use the PL_WORK stride. */
     case 0x10:
-        return D_800BFB20 + (id & 0xF) * 0x10C;
+        return Pool_child_effect_records + (id & 0xF) * 0x10C;
     case 0x20:
         return D_8009F108 + (id & 0x1F) * 0x3C0;
     case 0x40:
@@ -734,7 +734,7 @@ s32 Chase_step_toward_object(u8 *chase) {
 #undef BX
 #undef OBJ_POS
 
-extern u8 D_800BADB0[], Fog_stage_record[], Fog_active_record[], D_800C0DC0[]; /* destinations (PS1-layout) */
+extern u8 D_800BADB0[], Fog_stage_record[], Fog_active_record[], Fog_depth_factors[]; /* destinations (PS1-layout) */
 
 typedef struct {
     u8 b[0x28];
@@ -752,18 +752,18 @@ void Scene_apply_environment(u8 *tile_texture_rows, u8 *fog_record) {
     *(Blk28 *)Fog_active_record = *(Blk28 *)Fog_stage_record;
     SetFarColor(fog_record[0x20], fog_record[0x21], fog_record[0x22]);
     SetFogNear(*(u16 *)(fog_record + 0x24), 0x180); /* PS1-layout */
-    *(Blk28 *)D_800C0DC0 = *(Blk28 *)fog_record;
+    *(Blk28 *)Fog_depth_factors = *(Blk28 *)fog_record;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x78)) = fog_record[0x23];
 }
 
 #ifdef NON_MATCHING
-extern u8 D_800BFB20[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
+extern u8 Pool_child_effect_records[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
 extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
  * bytes) needs the bytes D_8009856C.. declared both as four gp-relative words (the zeroing) and as a byte array (the counting), which one declaration cannot say; the permuter
  * did not close the rest (the `limit_row` in a0 and the table base kept in a register).
- * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at D_800BFB20 per class (byte
+ * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at Pool_child_effect_records per class (byte
  * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of D_8009856C, which is zeroed first), picks limit_row = the signed byte D_800B56D8 for mode 6 else the
  * signed byte D_800B56A7[mode * 8], at most 3, and answers whether the count of the mode is below the byte D_800899E0[limit_row * 16 + mode]. */
 s32 Actor_test_pool_room(void) {
@@ -771,7 +771,7 @@ s32 Actor_test_pool_room(void) {
     s32 id;
     s32 limit_row;
     s32 mode;
-    u8 *slot = D_800BFB20;
+    u8 *slot = Pool_child_effect_records;
 
     for (i = 0; i < 16; i++) {
         D_8009856C[i] = 0;

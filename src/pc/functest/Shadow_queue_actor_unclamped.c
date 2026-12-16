@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `Shadow_queue_actor_unclamped` (src/main/game_8002C794.c): queues one 12-byte record at Shadow_queue[n] (n = the word Shadow_queue_count, below 0x40)
  * for the drawing pass, from an actor record. Stage rung of `build/pc/fncov/default.json` (the stop after func_8004B414). The whole callee chain runs for real:
  * func_80048E6C (the height probe's wrapper) with func_80048EA4, Map_set_probe_vector, Pool_class_of_id, Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
- * Map_clip_box/E490/E750 through the table D_8008AA24 and Map_part_slope_height (all C; no asm function is reached). The expectation comes from the original asm, read
+ * Map_clip_box/E490/E750 through the table Map_box_tests and Map_part_slope_height (all C; no asm function is reached). The expectation comes from the original asm, read
  * instruction by instruction (Shadow_queue_actor_unclamped.s of the matching build's split), A the actor record (a byte pointer), n the word at Shadow_queue_count, Q = Shadow_queue + n * 12:
  *
  *   - n >= 0x40 (unsigned): nothing is touched (no store, not the count, not the scratchpad);
@@ -52,7 +52,7 @@ static const Ps1FnEntry r4_e[] = {
 static const char *const r4_n[] = {"Map_clip_box", "Map_clip_wall_right_top", "Map_clip_wall_left_top"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
 
-/* D_8008AA24 as the game has it: E304 twice, E490, E750, then the asm box tests (types 0x40..0x7F; not registered, so a scene that reached one would abort) */
+/* Map_box_tests as the game has it: E304 twice, E490, E750, then the asm box tests (types 0x40..0x7F; not registered, so a scene that reached one would abort) */
 static void set_table(TsScene *s) {
     s->table[0] = PS1_FN_ADDR(Map_clip_box);
     s->table[1] = PS1_FN_ADDR(Map_clip_box);

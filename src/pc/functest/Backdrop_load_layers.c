@@ -4,7 +4,7 @@
  *
  *   - the signed byte at D_800C356C is compared with -1: when it is -1 the byte at D_800C4C48 decides: non-zero returns at once (nothing, not even
  *     the scratchpad word, is touched), zero goes on WITHOUT clearing anything; any other value (0, 1, 0x7F, 0x80, 0xFE, ...) first stores zero in the
- *     words D_80098970 and D_80098A78 and goes on whatever D_800C4C48 holds;
+ *     words Backdrop_frame_count and Backdrop_parallax_drift and goes on whatever D_800C4C48 holds;
  *   - the argument is stored in the scratchpad word at 0x54; for each of the eleven records (0x38 bytes from D_800BBA90) the table word i is read from
  *     the address that scratchpad word holds, i.e. re-read every pass, and a zero word skips the record, leaving its 0x38 bytes alone;
  *   - otherwise the halfwords s0..s10 of the source are loaded in order, each followed by its store: s0 to +0x00, s1 to +0x24, s2 to +0x26, s3 to
@@ -36,8 +36,8 @@ void Backdrop_load_layers(u32 *arg0);
 
 #define OFF_356C 0x000C356Cu /* D_800C356C: s8 */
 #define OFF_4C48 0x000C4C48u /* D_800C4C48: u8 */
-#define OFF_8970 0x00098970u /* D_80098970: s32 */
-#define OFF_8A78 0x00098A78u /* D_80098A78: s32 */
+#define OFF_8970 0x00098970u /* Backdrop_frame_count: s32 */
+#define OFF_8A78 0x00098A78u /* Backdrop_parallax_drift: s32 */
 #define OFF_RECS 0x000BBA90u /* D_800BBA90: 11 records of 0x38 bytes */
 #define REC_SIZE 0x38u
 #define NREC 11u
@@ -50,8 +50,8 @@ enum { NWIN = 7 };
 static const struct {
     u32 lo, len;
 } win[NWIN] = {
-    {0x00098960u, 0x20u},  /* around D_80098970 */
-    {0x00098A68u, 0x20u},  /* around D_80098A78 */
+    {0x00098960u, 0x20u},  /* around Backdrop_frame_count */
+    {0x00098A68u, 0x20u},  /* around Backdrop_parallax_drift */
     {0x000BBA00u, 0x380u}, /* the records and margins */
     {0x000C3560u, 0x20u},  /* around D_800C356C */
     {0x000C4C40u, 0x20u},  /* around D_800C4C48 */

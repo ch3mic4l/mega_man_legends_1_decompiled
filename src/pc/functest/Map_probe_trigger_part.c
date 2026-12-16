@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Map_probe_trigger_part` (src/main/game_800485E4.c): the collision probe of a point (stage rung of `build/pc/fncov/default.json`,
  * the callee of Actor_action_step). The callee chain is the production one, nothing is replaced: Map_cells_around_point, Map_tile_by_index, Map_cell_index, the box tests
- * through the table D_8008AA24 as the game has it (the indices 0 and 1 Map_clip_box, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top, all C; 4..7 the asm functions, not
+ * through the table Map_box_tests as the game has it (the indices 0 and 1 Map_clip_box, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top, all C; 4..7 the asm functions, not
  * registered: the scenes use only the types 0x00..0x3F, so a call to one would abort) and Map_part_slope_height (C). The asm is read from Map_probe_trigger_part.s of the matching
  * build's split. S is the scratchpad, R the record table at S+0x4C:
  *
@@ -12,7 +12,7 @@
  *   - a tile > 0 selects the 12-byte record R + tile * 12 (position halfwords +0, +2, +4, flags +6, the word at +8): its low 24 bits address a chain block
  *     whose word +4 (when the flags' low 12 bits are nonzero) or +8 addresses the box list; boxes are 0x10 bytes (halfwords x0 x1 z0 z1, the part list address at
  *     +8, the count at +0xC) and the list ends at a box whose +8 is zero (a list with none is skipped). Per box: box[0..1] = record +0 plus x0, x1, box[2..3] =
- *     record +4 plus z0, z1, the type a1 = the first part's halfword +4; the test word D_8008AA24 + ((a1 & 0xF0) >> 2) is called with (box, a1); a zero answer goes on
+ *     record +4 plus z0, z1, the type a1 = the first part's halfword +4; the test word Map_box_tests + ((a1 & 0xF0) >> 2) is called with (box, a1); a zero answer goes on
  *     to the next box; else per part (8 bytes: halfwords y0 y1 type param): box[4] = record +2 plus y0, box[5] = record +2 plus y1, Map_part_slope_height(box, the part's
  *     type) (a do-while over the box's count), then when the part's param has 0x4000 and the byte D_800B5224 is 0 and the byte S+0xFE is not 0 the result is
  *     that byte (signed); else on;
@@ -75,7 +75,7 @@ static const Ps1FnEntry r4_e[] = {
 static const char *const r4_n[] = {"Map_clip_box", "Map_clip_wall_right_top", "Map_clip_wall_left_top"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 3, NULL, 0};
 
-/* D_8008AA24 as the game has it: the asm box tests of the indices 4..7 are not registered, a scene that reached one would abort */
+/* Map_box_tests as the game has it: the asm box tests of the indices 4..7 are not registered, a scene that reached one would abort */
 static void set_table(TsScene *s) {
     s->table[0] = PS1_FN_ADDR(Map_clip_box);
     s->table[1] = PS1_FN_ADDR(Map_clip_box);
@@ -199,7 +199,7 @@ static s32 model(const u8 *src, Stat *st) {
                 for (;;) {
                     u32 s2 = rd32(at(s1p));
                     u32 a1t = rd16u(at(s2) + 4);
-                    u32 fn = D_8008AA24[(a1t & 0xF0u) >> 4];
+                    u32 fn = Map_box_tests[(a1t & 0xF0u) >> 4];
 
                     sp10[0] = (s16)(sp20[0] + rd16u(at(s4) + 0));
                     sp10[1] = (s16)(sp20[0] + rd16u(at(s1p - 6)));
@@ -658,7 +658,7 @@ void functest_Map_probe_trigger_part(void) {
     u8 old_sc[SP_LEN], old_area[TS_AREA_LEN], old_args[16], old_f;
 
     pc_r4_install(&r4_t);
-    memcpy(old_table, D_8008AA24, sizeof(old_table));
+    memcpy(old_table, Map_box_tests, sizeof(old_table));
     memcpy(old_sc, g_scratch + SP_LO, SP_LEN);
     memcpy(old_area, ps1ram + TS_AREA, TS_AREA_LEN);
     memcpy(old_args, ps1ram + ARGS, 16);
@@ -673,7 +673,7 @@ void functest_Map_probe_trigger_part(void) {
     FT_CHECK(ct.n_boxes_taken > 500 && ct.n_boxes_far > 300 && ct.n_parts2 > 200);
     FT_CHECK(ct.n_blocked_b5224 > 20 && ct.n_blocked_marker > 20 && ct.n_marker > 500);
     FT_CHECK(ct.n_hi_edge > 1000 && ct.n_src[1] > 200 && ct.n_src[2] > 200);
-    memcpy(D_8008AA24, old_table, sizeof(old_table));
+    memcpy(Map_box_tests, old_table, sizeof(old_table));
     memcpy(g_scratch + SP_LO, old_sc, SP_LEN);
     memcpy(ps1ram + TS_AREA, old_area, TS_AREA_LEN);
     memcpy(ps1ram + ARGS, old_args, 16);

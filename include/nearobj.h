@@ -14,7 +14,7 @@ typedef struct {
 PS1_LAYOUT(NearRec, 12);
 extern NearRec Nearobj_table[]; /* the table Nearobj_collide_pairs pairs up (D_800A2F4E is its first flags halfword) */
 extern u32 Nearobj_entry_value[];     /* per record: the word the caller passes as its seventh argument */
-extern u32 D_800BE478[];     /* 24 stored addresses of objects (C1) */
+extern u32 Nearobj_slot_records[];     /* 24 stored addresses of objects (C1) */
 extern s32 Nearobj_list_count, Nearobj_selected_id, Nearobj_switch_cooldown; /* three words that Nearobj_state_clear clears with the near-object state */
 extern u8 Nearobj_list_id0[], Nearobj_list_id1[], Nearobj_list_id2[], Nearobj_list_id3[]; /* the first bytes of four 0x14-byte entries */
 

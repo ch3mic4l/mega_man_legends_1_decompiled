@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of the FUNCTIONAL `Map_collide_move` (src/main/game_800485E4.c): the collision move of an actor. Stage rung of `build/pc/fncov/default.json`
  * (the stop at pass 7339 after func_8004B414's callers). Its callees Map_cells_around_point, Map_tile_by_index, Map_cell_index and Map_part_collide (with its own callees) run for real;
- * the box tests of the table D_8008AA24 are the real Map_clip_box behind recording wrappers (indices 0 and 1). The expectation comes from the original asm, read instruction by
+ * the box tests of the table Map_box_tests are the real Map_clip_box behind recording wrappers (indices 0 and 1). The expectation comes from the original asm, read instruction by
  * instruction (Map_collide_move.s of the matching build's split); S is the scratchpad:
  *
  *   - S+0xFF = 0; the 8 bytes at `dst` go to S+0xC8, the 8 bytes at `pos` to S+0xC0 (halfwords x y z pad: the working position), S+0xF6 = low byte of `mode`; the
@@ -17,7 +17,7 @@
  *       KSEG0 base addresses a chain block whose word at +4 (selector & 0xFFF nonzero) or +8 is the box list). A list whose first entry has zero at +8 is empty
  *       (moved is left as it is). A box entry (0x10 bytes: x0 x1 z0 z1, the part list at +8, the sub-part count at +0xC) is tested with the FIRST part's halfword
  *       type at +4: type >= 0x100 sets moved = 0 and goes on; else the box (org x + x0, org x + x1, org z + z0, org z + z1, 16-bit) and the type go to the code
- *       address D_8008AA24[(type & 0xF0) >> 4]; a zero result sets moved = 0; else each of the `cnt` sub-parts (8-byte parts from that one on): skipped when
+ *       address Map_box_tests[(type & 0xF0) >> 4]; a zero result sets moved = 0; else each of the `cnt` sub-parts (8-byte parts from that one on): skipped when
  *       bit 15 of its parameter (the halfword at +6) is set and bit 15 of `flag` is clear (the test is (param & (flag ^ 0x8000)) & 0x8000); else
  *       Map_part_collide(box with box[4] = org y + y0, box[5] = org y + y1, the sub-part's type halfword, the test's result), nonzero ends the pass AND the cell
  *       walk and goes to the adjustment. The list continues at the next entry (+0x10) until one has zero at +8;
@@ -1189,7 +1189,7 @@ void functest_Map_collide_move(void) {
 
     signal(SIGFPE, on_fpe);
     pc_r4_install(&r4_t);
-    memcpy(old_table, D_8008AA24, sizeof(old_table));
+    memcpy(old_table, Map_box_tests, sizeof(old_table));
     memcpy(old_sc, g_scratch + SP_LO, SP_LEN);
     memcpy(old_area, ps1ram + TS_AREA, TS_AREA_LEN);
     memcpy(old_args, ps1ram + ARGS, 16);
@@ -1216,7 +1216,7 @@ void functest_Map_collide_move(void) {
     FT_CHECK(n_e304_in > 100 && n_e304_out > 100);
     FT_CHECK(n_big > 100 && n_empty > 10 && n_mism > 50 && n_masked > 100 && n_zero > 100);
     FT_CHECK(n_dropped < n_cases);
-    memcpy(D_8008AA24, old_table, sizeof(old_table));
+    memcpy(Map_box_tests, old_table, sizeof(old_table));
     memcpy(g_scratch + SP_LO, old_sc, SP_LEN);
     memcpy(ps1ram + TS_AREA, old_area, TS_AREA_LEN);
     memcpy(ps1ram + ARGS, old_args, 16);

@@ -40,7 +40,7 @@ with the same shape (`s32 i = 0x80;`, the mask's constant in the loop counter), 
 
 ### `func_8005382C` (`game_800485E4.c`, 476 B): the swfix20 form, unchanged
 
-swfix20's 11-line form needed `D_80098824` declared `[]` in this file, which master now has. Applied in scratch: 19 lines (score 103).
+swfix20's 11-line form needed `Frame_skip_scene_draw` declared `[]` in this file, which master now has. Applied in scratch: 19 lines (score 103).
 What is left is only `slot` against the hoisted `0x40000`, which sit in `s2` and `s3` swapped against the original. Each tried in
 scratch:
 - `Moji_work + slot` for the record: 19.

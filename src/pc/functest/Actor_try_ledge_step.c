@@ -476,7 +476,7 @@ static int quiet;
             functest_check(rk_ok_, #c, __FILE__, __LINE__);                                                                                                   \
     } while (0)
 
-/* the R4 table: the seven box tests of D_8008AA24 (the production C), the game's own addresses */
+/* the R4 table: the seven box tests of Map_box_tests (the production C), the game's own addresses */
 static const Ps1FnEntry r4_e[] = {{PS1_KSEG0_BASE + 0x4E304u, (void (*)(void))Map_clip_box}, {PS1_KSEG0_BASE + 0x4E490u, (void (*)(void))Map_clip_wall_right_top},
                                   {PS1_KSEG0_BASE + 0x4E750u, (void (*)(void))Map_clip_wall_left_top}, {PS1_KSEG0_BASE + 0x4EA10u, (void (*)(void))Map_clip_wall_right_bottom},
                                   {PS1_KSEG0_BASE + 0x4ECD0u, (void (*)(void))Map_clip_wall_left_bottom}, {PS1_KSEG0_BASE + 0x4EF90u, (void (*)(void))Map_clip_diamond},
@@ -986,7 +986,7 @@ void functest_Actor_try_ledge_step(void) {
     {
         u32 tbl[8];
 
-        memcpy(tbl, D_8008AA24, sizeof(tbl));
+        memcpy(tbl, Map_box_tests, sizeof(tbl));
         for (i = 0; i < (int)(sizeof(fixtures) / sizeof(fixtures[0])); i++)
             fx_run(&fixtures[i]);
         FT_CHECK(sizeof(sc_lit) / sizeof(sc_lit[0]) == sizeof(fixtures) / sizeof(fixtures[0]));
@@ -1002,7 +1002,7 @@ void functest_Actor_try_ledge_step(void) {
         FT_CHECK(ct.n_ok > 400 && ct.n_flag > 200 && ct.n_hp > 200 && ct.n_ceil > 300 && ct.n_dist > 1000 && ct.n_floors > 20 && ct.n_hi > 80 && ct.n_lo > 50);
         FT_CHECK(ct.n_odd > 1000 && ct.n_even > 200 && ct.n_d2 > 200 && ct.n_mism > 200 && ct.n_class0 > 1000 && ct.n_class1 > 1000 && ct.n_h > 1000);
         FT_CHECK(ct.n_wild > 1000 && ct.n_des > 1000);
-        memcpy(D_8008AA24, tbl, sizeof(tbl));
+        memcpy(Map_box_tests, tbl, sizeof(tbl));
     }
     pc_r4_install(NULL);
     memcpy(ps1ram + TS_AREA, old_area, TS_AREA_LEN);

@@ -58,7 +58,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   over the symbol, a probe): 32 lines (score 1,450); the first store is `$gp`-relative, the other three `lui` / `%lo`: maspsx gives
   `%gp_rel` to symbol + offset only for a symbol defined in the unit (as for `Card_free_blocks`'s `.sdata`). **Lead:** `D_8009856C`
   defined in `game_800358F0.c`, which needs main's `.sbss` / `.bss` split per unit (a structural cut, like the `.sdata` one, for the
-  orchestrator to rule on). The table walk is also off (the asm indexes `D_800BFB20` by the byte offset, `lui` per access).
+  orchestrator to rule on). The table walk is also off (the asm indexes `Pool_child_effect_records` by the byte offset, `lui` per access).
 
 Not tried, with the reason:
 - `Stage_effect_pickup_test`: its committed form holds a codegen local assigned inside a call argument (a device under the rulings); the honest

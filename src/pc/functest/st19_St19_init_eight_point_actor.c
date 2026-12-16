@@ -24,7 +24,7 @@ void st19__St19_init_eight_point_actor(u8 *);
 #define DW 0x98844u       /* D_80098844 */
 #define DATA_7ACC 0x117ACCu /* D_80117ACC (masked) */
 #define HUD 0xBBDC0u      /* Hud rows 2..4 (0x24 bytes each) */
-#define CNT 0x98AF0u      /* D_80098AF0, the count of rows taken */
+#define CNT 0x98AF0u      /* Hud_rows_taken, the count of rows taken */
 static u8 expected[sizeof(StgRec)], expected_child[0x60], expected_hud[3 * 0x24];
 static unsigned calls;
 static u8 late_idx, late_363, late_01, child_01;

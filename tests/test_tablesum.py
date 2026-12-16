@@ -167,11 +167,11 @@ RETRY33A = """# m7-retry33a r1 report (lane4)
 | Function | Class | Form |
 |---|---|---|
 | st1d `func_80101DFC` | D7 | `fx->f5A` replaces `((u8 *)rec)[0x43A]` |
-| main `Dbg_menu_step_special_weapon` | carry-temp | read before the `D_800987D4` store |
+| main `Dbg_menu_step_special_weapon` | carry-temp | read before the `Debug_text_page` store |
 | st11 `func_8010011C` | F354 | as in st1e `Stg_entry_setup` |
 | main `func_8001A6DC` | reload-block | restored |
 | main `func_800433FC` | frame-pad | restored |
-| main `Game_run_frame_loop` | volatile | `extern volatile s32 D_80098A90` |
+| main `Game_run_frame_loop` | volatile | `extern volatile s32 Draw_sync_last` |
 | st02 `func_8010469C` | carry-temp | clut first |
 | st12 `func_801019EC` | frame-pad, carry-temp | `u8 pad[16]` |
 | shl_04 `func_800D8AE4` | frame-pad | `u8 pad[24]` |

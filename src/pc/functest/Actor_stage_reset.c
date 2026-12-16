@@ -35,7 +35,7 @@ void Actor_stage_reset(void *actor, s32 arg1);
 #define OFF_C1B92 0x000C1B92u     /* D_800C1B92 */
 #define OFF_C1B64 0x000C1B64u     /* D_800C1B64 */
 #define OFF_ROWS 0x0008A04Cu      /* Actor_pad_mask_rows: rows of 16 halfwords */
-#define OFF_TAB 0x00089EACu       /* D_80089EAC: 16 addresses */
+#define OFF_TAB 0x00089EACu       /* Weapon_slot_stat_tables: 16 addresses */
 #define OFF_ARR 0x00192000u       /* the 16 s16 arrays the table points at, 16 bytes apart */
 #define ROW 1u
 

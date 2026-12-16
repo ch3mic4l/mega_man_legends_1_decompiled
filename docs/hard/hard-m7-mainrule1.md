@@ -269,7 +269,7 @@ none of the others was within 8 lines with an honest form not searched before.
   pad[4] 26, variants 22-51. Stays excluded.
 - `func_8005CCF4` (520 B), in (Q4: the 0x38 frame of `func_8001BB4C`, `func_80033F04`, `func_80062118`): 61 lines without a pad
   (504 vs 520, frame 0x30); with the pad (4 forms) 50 lines (score 1708), frame 0x38 matches, still 504 vs 520. The original keeps x
-  in s6 and a copy in s3 for every call but the last (ours merges both in s2) and loads the D_80089EAC table and 0x7FFF earlier.
+  in s6 and a copy in s3 for every call but the last (ours merges both in s2) and loads the Weapon_slot_stat_tables table and 0x7FFF earlier.
   Searched by the permuter before. Stays FUNCTIONAL.
 - `func_8005D6E8` (216 B), in (Q4: 8 B frames of `func_80012988`, `Sce_flag_test`, `Stage_copy_halfwords`, `func_8002DD68`,
   `func_8005D39C`): 48 lines, 124 vs 216 B. Q4 explains only the frame; the byte-offset induction (0x48, step 0x24, copied to v1),

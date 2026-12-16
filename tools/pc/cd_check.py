@@ -37,7 +37,7 @@ import jobs  # noqa: E402  (the one job cap, tools/pc/jobs.py)
 import psxexe  # noqa: E402
 
 EXE_NAME = "ROCK_NEO.EXE"
-SYMBOLS = ("Cd_file_table", "D_80087670")      # initialised data of the main EXE's text segment (no names of anything else)
+SYMBOLS = ("Cd_file_table", "Cd_dispatch_routines")      # initialised data of the main EXE's text segment (no names of anything else)
 SYM_BYTES = 32
 NM = "mipsel-linux-gnu-nm"
 CONFIG = "config/disc.us.yaml"

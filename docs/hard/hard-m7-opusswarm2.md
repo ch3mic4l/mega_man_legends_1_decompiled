@@ -107,7 +107,7 @@ MJS: shared with F120's t1-t3 jobs (261205-154853-1a8199, 261205-161438-86c747, 
 
 51 (score 2893, `--nonmatching`, BASE) -> MATCH in a plain link (guard removed, `tools/diff.py Nearobj_collide_pairs`: MATCH;
 the job's `make check` printed no failure, exit status not captured) with four changes the rules do not admit. 23 forms, 40 min.
-Steps: (1) the PS1 call with the two index pointers only (no `keep`): 51 -> 32; (2) the VSync stamp `D_800D9BE4` stored and
+Steps: (1) the PS1 call with the two index pointers only (no `keep`): 51 -> 32; (2) the VSync stamp `Draw_timer_last` stored and
 first read through its numeric address (the target forms it by `lui/ori`, which only a constant gives): 24-26; (3)
 `absolute_externs: [Nearobj_count]` for game_8003450C.c with a scalar `extern s32 Nearobj_count` (as D_8009888C, OF6-Q1): 18;
 (4) the word read typed `Nearobj_table[i].link`, the halfword read as the raw `*(u16 *)(D_800A2F4E + i * 12)`: 19 (score 578);
@@ -189,7 +189,7 @@ MJS: 261205-154815-807ab7, 261205-161432-4eed55, 261205-165409-115f0f, 261205-17
 ## F060 main `Stage_idx_apply_choices` (1068 B), worker w6
 
 50 (1088 B) -> 24 (1068 B, score 160) with a pair read; 50 without. 14 forms, ~45 min. Levers: `PS1_GET_BYTE_PAIR_HALF` over
-D_800C1B74/75; an honest `IdxRecord .d` store (76, against the refused byte-offset cast store); register and declaration
+Stage_downtown_setup_request/75; an honest `IdxRecord .d` store (76, against the refused byte-offset cast store); register and declaration
 orders; j/k swap; row/destination cursors; an idx pointer; a running record index.
 **Cause:** the one `lhu` of the two request bytes comes only from a pair read over the two `u8` objects (Q34 / [M36] facts); no
 separate-object form gives it; after that, a k/j/i register rotation. The committed body's byte-offset cast store is refused

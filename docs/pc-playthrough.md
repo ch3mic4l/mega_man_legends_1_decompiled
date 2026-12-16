@@ -1080,7 +1080,7 @@ reach its kind row's byte 0x29) its hit reaction `Stg_step_servbot_hit_reaction`
 0x08000040 into the first Servbot's hit word at vbl 15627) confirms it: deliver at 15641, handler 5 at 15913, life 1536 → 1281 at
 15985; about 7 such hits empty it. Buster shots carry 0x08000000 (`Projectile_queue_homing_contact`), so a buster hit on a Servbot counts, but on the
 routes tried no shot reached one: they spawn at y about -740, 200 units from the boss's centre, and buster shots home vertically only
-on the lock target (`func_80043A8C`), the nearest near-object within 2000 (`Nearobj_pick_nearest`, `D_80097D08`), which in these runs was
+on the lock target (`func_80043A8C`), the nearest near-object within 2000 (`Nearobj_pick_nearest`, `Nearobj_target`), which in these runs was
 never a Servbot. **Open:** a leg that locks on to (or stands under) a bomb-carrying Servbot within about 30 frames of its spawn
 (15625, 16610, 17308, ... on the mine leg), then flags 0x604, 0x10, City Hall and scene 0x1A.
 
@@ -1101,7 +1101,7 @@ After the break, standing still or circling, the boss's mortars (sub 4) drain th
 `+0x328` 0x2E → 0x3E; bit 0x20 clears at the throw, about 28 frames after the spawn (`func_801043F8`: rise 11, turn, wait 15, throw).
 They spawn 75..100 units from the parked boss's centre (bm 259), at y -740, usually on the far side from the player (boss→Servbot vs
 boss→player about 180°). A Servbot is a lock target only while its near record's object word (+0x340) has bit 0, set only when its
-projection is in the screen's centre window (`func_80034EB8`: x 0x83..0xBD, depth below 0x500); the lock (`D_80097D08`) came 10..18
+projection is in the screen's centre window (`func_80034EB8`: x 0x83..0xBD, depth below 0x500); the lock (`Nearobj_target`) came 10..18
 frames after the spawn. A buster press (R2+SQUARE) sets fire 2 frames later and the shot appears about 9 frames after that at y
 about -105, climbing about 80 a frame and living about 9 frames (reach about 900). In every timing tried (lock-then-fire offsets 2..8,
 continuous fire, stances 400..750 from the boss, running to the far side when the boss parks), the shot was created 1..5 frames
@@ -1112,7 +1112,7 @@ spawn (a jump, or the camera turned to the boss's far side); then flags 0x604, 0
 ### The woods boss's second phase: the loop, and why a ground shot never reaches a bomb carrier (P22, m7-pcplay23)
 
 Live trials from `route-woods_boss_mines`'s end (pass 7700, same card), a scratch driver and a scratch probe (boss handler and
-state, f0F, f440, the part words, the Servbot records of `D_8009F108`, the player's shots in `D_800BFB20`, the aim pitch +0x108
+state, f0F, f440, the part words, the Servbot records of `D_8009F108`, the player's shots in `Pool_child_effect_records`, the aim pitch +0x108
 and camera mode `D_800A3960`; none committed). Evidence under `build/pc/p23/` (a1, r300/r400, sd0/sd1, v620..v780, w500..w700,
 x800..x900, f1/f2, t1/t2).
 
@@ -1211,7 +1211,7 @@ flags 0x604, 0x10, City Hall and scene 0x1A. Mine explosion reach and homing or 
 
 **The target words, PC and Redux.** The lock is the near-object table (`src/main/nearobj_table.c`, `game_8003545C.c`). A shot
 fired with a lock row takes a slot (`Player_start_hit_effect` -> `Nearobj_slot_take`): bit 31-k of `Nearobj_slot_mask`, the shot's PS1 address in
-`D_800BE478[k]`, the same bit in the target's mask word (the Servbot's +0x340, the word after its hit word +0x33C), byte +3 =
+`Nearobj_slot_records[k]`, the same bit in the target's mask word (the Servbot's +0x340, the word after its hit word +0x33C), byte +3 =
 0x80. Every frame the Servbot registers its hit sphere (`func_800341BC` at the end of `text_80103168.c`'s frame) and, for each
 slot bit in its mask, copies that sphere's centre into the slot's shot at +0xBC (x, y) / +0xC0 (z). The shot's step
 (`func_80043A8C`) steers toward it while byte +0xB is below 9, and `Nearobj_project_and_clear_vertices` zeroes both words later in the frame.
@@ -1219,9 +1219,9 @@ So the words are 0 at every pass boundary on both backends. Measured the same wa
 - PC (gdb breakpoints on `func_80043A8C`, `Nearobj_project_and_clear_vertices`, `Nearobj_slot_take`; a cut of pcplay23's r300 presses, card
   `card-road-stage10`): slot 0 taken at 8169 by the shot at 0x800BFB20 for the row 0x9F444 (the hit word +0x33C of the Servbot at 0x8009F108);
   at the shot's steps 8171 and 8172 +0xBC/+0xC0 = 0xFCF5E320 / 0x00001E2B, the carrier's sphere (-7392, -779, 7723).
-- Redux (`jev_play.py replay --wwatch` on `Nearobj_slot_mask`, `D_800BE478`, the shot slots' +0, +0xBC..+0xC3, the same card, a
+- Redux (`jev_play.py replay --wwatch` on `Nearobj_slot_mask`, `Nearobj_slot_records`, the shot slots' +0, +0xBC..+0xC3, the same card, a
   hold-R2 file firing every 24 passes): at 8571 `Nearobj_slot_take` sets `Nearobj_slot_mask` 0x000000FF -> 0x800000FF and
-  `D_800BE478[0]` = 0x800BFB20 (pc 0x80035490, 0x800354A8), byte +3 = 0x80 (pc 0x8003579C). From 8572, every pass:
+  `Nearobj_slot_records[0]` = 0x800BFB20 (pc 0x80035490, 0x800354A8), byte +3 = 0x80 (pc 0x8003579C). From 8572, every pass:
   `func_800341BC` (pc 0x800342DC / 0x800342E4, ra 0x801043A0 in the Servbot frame) writes 0xFCF5E0C9 / 0x000019B3, then
   `Nearobj_project_and_clear_vertices` (pc 0x800355AC / 0x800355B8) writes 0 / 0.
 The two runs are not one game state (by 8100 the PC is at (-6993, 7867) and Redux at (-7555, 6078): the r300 presses come from
@@ -1796,7 +1796,7 @@ inputs; the crystal and the X Buster are late.)
 
 Census of everything that adds damage before the Main Gate boss (st1a arena, area 15; life 16,384), and a bench of each on decomp's
 phase-2 best leg (`rh3/s5win23_w35_m2_m3_w6`, the `seg_ch9_chained_phase1` preamble from decomp's stage-8 card). Levels are
-(attack, energy, range, rapid). Damage per shot is the slot table's column 0 at the attack level (`D_80089EAC`, read by
+(attack, energy, range, rapid). Damage per shot is the slot table's column 0 at the attack level (`Weapon_slot_stat_tables`, read by
 `Weapon_get_slot_hit_value` .. `func_80037664` in `src/main/game_80037534.c`); the fire cycle is `Weapon_attack_start_frames` (12-byte rows, byte +1 plus the
 rapid value the repeat threshold, byte +3 auto-repeat; `game_800426F8.c` case 2). Passes per shot are measured in Main Gate area 9
 (1,200 passes of fire, `B53_WEN` scratch logger of the armed slot's energy; not committed). A pass is about 1/29 s (a PC run of

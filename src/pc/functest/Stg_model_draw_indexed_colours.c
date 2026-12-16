@@ -7,7 +7,7 @@
  *     depth = SZ3 >> 2 (an arithmetic shift of the word);
  *   - return when the UNSIGNED halfword sp(6) is below depth (signed compare of the two words) or depth is below 0x30: the GTE state is what RTPS left, nothing is stored;
  *   - else the list pointer is the word at the table (the word at rec+0) + 0x78 (depth >= 0x709), + 0x74 (depth >= 0x2BD) or + 0x70, plus 0x14: stored at sp(0xE8); the fog word sp(0xE0) =
- *     the byte D_800C0DC0[(depth / 128) & 0x1F] << 16;
+ *     the byte Fog_depth_factors[(depth / 128) & 0x1F] << 16;
  *   - control 0..4 are loaded again from sp(8..0x18); then three times (column i = 0, 1, 2): data registers 9, 10, 11 (IR1..IR3) = the UNSIGNED halfwords at rec+4+2i, +4+2i+6, +4+2i+12
  *     (the column i of the 3x3 matrix at rec+4, stored by rows), MVMVA(sf 1, mx 0, v 3, cv 3, lm 0) (MAC_r = (RT_r1 * IR1 + RT_r2 * IR2 + RT_r3 * IR3) >> 12, IR saturated, no translation), and the
  *     halfwords sp(0xC0 + 2i), sp(0xC6 + 2i), sp(0xCC + 2i) = IR1, IR2, IR3 (the low halves);
@@ -31,7 +31,7 @@
 
 #define OFF_REC 0x00130000u /* the record in ps1ram */
 #define OFF_TAB 0x00140000u /* the first of the four places of the list table */
-#define OFF_FOG 0x000C0DC0u /* D_800C0DC0 */
+#define OFF_FOG 0x000C0DC0u /* Fog_depth_factors */
 
 enum {
     F_NONE,

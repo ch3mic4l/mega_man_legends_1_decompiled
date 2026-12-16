@@ -4,8 +4,8 @@
 #include "common.h"
 #include "ps1ptr.h"
 
-/* The island map screen's state (main state 8, Island_map_screen_state; the screen shows the island's map with a blinking marker and turns between its pages): the two words at D_800987F0 and D_800987F4, which the
- * original reaches as the gp scalar D_800987F0 and the absolute D_800987F4 / D_800987F5: cc1 does the same with this struct (a field at +0 gp-relative, one at +4 or +5 by an absolute lui),
+/* The island map screen's state (main state 8, Island_map_screen_state; the screen shows the island's map with a blinking marker and turns between its pages): the two words at Island_map_work and D_800987F4, which the
+ * original reaches as the gp scalar Island_map_work and the absolute D_800987F4 / D_800987F5: cc1 does the same with this struct (a field at +0 gp-relative, one at +4 or +5 by an absolute lui),
  * as Island_map_reset's match shows. Island_map_reset clears both words and sets `mode`. */
 typedef struct {
     s8 step;       /* the step machine of Island_map_step: 0 shows the page and reads the pad, 1 queues the CD file of the new page, 2 waits for the CD */

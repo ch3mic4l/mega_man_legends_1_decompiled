@@ -59,8 +59,8 @@ PROBE_SYMBOLS = {
     "PutDispEnv": "PutDispEnv",
     "Game_stage": "Game_stage",
     "Db_ptr": "D_80098934",
-    "Buf_mode": "D_80098864",
-    "Buf_table": "D_800806EC",
+    "Buf_mode": "Frame_prim_bank",
+    "Buf_table": "Frame_prim_starts",
 }
 
 

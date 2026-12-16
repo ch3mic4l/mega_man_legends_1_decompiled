@@ -10408,8 +10408,8 @@ Patch from working source.
      ft_hook_ScaleMatrix = old_scale; ft_hook_MulMatrix2 = old_mul; ft_hook_ApplyMatrix = old_apply; ft_hook_Nearobj_append_pair = old_near;
      memcpy(Shl09_attachment_offsets, offs, sizeof offs); memcpy(Shl09_attachment_radii, radii, sizeof radii);
      memcpy(Shl09_attachment_scales, scales, sizeof scales);
--    memcpy(ps1ram, saved, PS1_RAM_SIZE); D_80089EAC[9] = slot9; free(saved); free(initial);
-+    memcpy(ps1ram, saved, PS1_RAM_SIZE); D_80089EAC[9] = slot9; FT_CHECK(memcmp(ps1ram, saved, PS1_RAM_SIZE) == 0); free(saved); free(initial);
+-    memcpy(ps1ram, saved, PS1_RAM_SIZE); Weapon_slot_stat_tables[9] = slot9; free(saved); free(initial);
++    memcpy(ps1ram, saved, PS1_RAM_SIZE); Weapon_slot_stat_tables[9] = slot9; FT_CHECK(memcmp(ps1ram, saved, PS1_RAM_SIZE) == 0); free(saved); free(initial);
  }
 ```
 

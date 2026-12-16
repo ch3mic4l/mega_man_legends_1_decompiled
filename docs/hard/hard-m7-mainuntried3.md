@@ -35,7 +35,7 @@ absolute `lui at; sw`, and the placement of `negu v1`. A `-G0` cut or an address
 The original's inline sequences are the fixed macros `gte_ctc2_rt(m)`, `gte_ctc2_tr(m)`, `gte_ldv0(v)`, `gte_ld_wait()` and
 `gte_mfc2_sz3q(&z)`; the eight single `gte_ctc2(n, m[n])` calls and the `gte_mfc2(19)` produced nop-padded code. With them the head matches
 (frame, matrix loads, RTPS, the `sw` of z at `sp+0x18`): 118 lines, 864 B, score 5205. Left: the target spills `t0` to `sp+0x18` and reloads it
-in the loop; it stores `D_80098550` before the first `bltz`; it recomputes the big-table address (`lbu` of scratchpad byte 0, `sll 14`) per access
+in the loop; it stores `Draw_ot_bias` before the first `bltz`; it recomputes the big-table address (`lbu` of scratchpad byte 0, `sll 14`) per access
 with `lui a3,0xff` / `ori 0xffff` constants; the colour word's registers are swapped. A `s32` return type for `func_8005EBC4` gives `move s0,v0`
 like the target (116 lines) but contradicts the definition (`s16`) and fails the functest; not applied. Writing `t2` before `z -= 0x100`: 120.
 

@@ -110,10 +110,10 @@ extern volatile s32 Frame_vsync_count;
 /* The objects below lie outside the gp window or are read as full addresses by the original; unsized arrays keep that
  * addressing, no layout claim. */
 extern s32 D_800D9BCC[], D_800D9BD0[];   /* both set from VSync(1) each frame */
-extern volatile s32 D_80098A90; /* the last DrawSync(1) result; volatile only to order its store in Game_run_frame_loop (see the marker there) */
+extern volatile s32 Draw_sync_last; /* the last DrawSync(1) result; volatile only to order its store in Game_run_frame_loop (see the marker there) */
 extern s32 Frame_skip_draw_otag[];                 /* nonzero: skip DrawOTag */
-extern s32 D_80098864[];                 /* the scene number */
-extern u32 D_800806EC[];                 /* per-scene word table, rows of 8 bytes, two words each */
+extern s32 Frame_prim_bank[];                 /* the row of Frame_prim_starts the frame takes (1 while a loading screen runs) */
+extern u32 Frame_prim_starts[];                 /* rows of 8 bytes, two words each: the primitive area start per display buffer */
 extern u32 D_800A4D40[], Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, ClearOTagR'd (two buffers each) */
 void __main(void);
 void Debug_install_crash_handler(void);
@@ -135,7 +135,7 @@ void Pads_update(void);
  * Submits the previous ordering table, samples the pads, clears the next buffer
  * and runs the thread tasks, sound, CD, text and screen effects in that order.
  * Then waits for the GPU and runs the fade and image updates. */
-/* FAKEMATCH(volatile): D_80098A90 is declared volatile only to order its DrawSync(1) store after the move of a0 (it is written only here and never read; refused 2026-11-11 11:25 Q-F3) */
+/* FAKEMATCH(volatile): Draw_sync_last is declared volatile only to order its DrawSync(1) store after the move of a0 (it is written only here and never read; refused 2026-11-11 11:25 Q-F3) */
 void Game_run_frame_loop(void) {
     GameDB *db;
     u32 *row;
@@ -161,7 +161,7 @@ void Game_run_frame_loop(void) {
         } while (Frame_vsync_count < lim);
         Frame_vsync_count = 0;
         D_800D9BCC[0] = D_800D9BD0[0] = VSync(1);
-        D_80098A90 = DrawSync(1);
+        Draw_sync_last = DrawSync(1);
         DrawSync(0);
         ResetGraph(1);
         if (D_80098A8C == 0) {
@@ -183,7 +183,7 @@ void Game_run_frame_loop(void) {
         ClearOTagR(D_800A4D40 + (*cur_buf << 12), 0x1000);
         ClearOTagR(Player0_ordering_tables + (*cur_buf << 9), 0x200);
         ClearOTagR(Player1_ordering_tables + (*cur_buf << 9), 0x200);
-        row = D_800806EC + D_80098864[0] * 2;
+        row = Frame_prim_starts + Frame_prim_bank[0] * 2;
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = row[*cur_buf];
         Thread_slots_run();
         PC_HOOK(cpu_threads);
@@ -205,7 +205,7 @@ void Game_run_frame_loop(void) {
 
 extern u8 D_800C0FC0[]; /* the third pad-sized block (cleared with the two pad states) */
 extern u32 D_800C0C34[], D_800C0D9C[]; /* a pad state's word at +0x34 */
-extern s32 D_800D9B00[], D_80098824[], D_80098864[];
+extern s32 D_800D9B00[], Frame_skip_scene_draw[], Frame_prim_bank[];
 extern s16 Math_cos_table[]; /* the 64-entry cosine table (D_800BBCF8 the sine table), filled below */
 void Cd_loader_init(void);
 void Card_init(void);
@@ -245,8 +245,8 @@ void Game_system_init(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = 0;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     VSyncCallback(Frame_vsync_cb);
-    D_80098824[0] = 0;
-    D_80098864[0] = 0;
+    Frame_skip_scene_draw[0] = 0;
+    Frame_prim_bank[0] = 0;
     do {
         Math_cos_table[angle >> 6] = rcos(angle);
         D_800BBCF8[angle >> 6] = rsin(angle);
@@ -385,7 +385,7 @@ extern CrashRow Debug_crash_register_labels[]; /* the 37 fixed labels of the reg
 extern CrashRow Debug_crash_header_rows[]; /* the title row, then the two break-code messages (0x1C00, 0x1800) */
 extern u8 Debug_crash_hex_format[]; /* "%08x" */
 extern u16 D_800C0D92[];      /* pad bits of the second PadState record (Pad_state_port2 + 0x2A): bit 0 pages, bit 0x1000 toggles */
-extern s8 D_800987D4[];
+extern s8 Debug_text_page[];
 extern CrashNames Debug_exception_name_table[];      /* one record: the 16 PS1 addresses of the exception-code names */
 void func_80020A40(void);
 void Debug_move_memory_cursor(u32 *cursor);
@@ -398,7 +398,7 @@ void Debug_mem_view_draw(u32 addr, u32 mode);
  * buffers, then loops forever drawing the register page (cause, EPC, registers) or, on pages 1-3, a memory dump; pad bit 0 turns the
  * page, bit 0x1000 switches the dump between RAM and scratchpad. Test src/pc/functest/Debug_draw_crash_screen.c; PC_HOOK(frame) at the
  * loop top is the PC build's bounded exit (empty on PS1); the TCB and frame buffers are reached as PS1 addresses (C1). */
-/* FAKEMATCH(carry-temp, edited body): the title row's position is computed into `pos` and the exception name read into `name` before the unrelated D_800987D4 store and both are passed after it; `pos` only orders the loop's hoisted addresses (the asm reads the row's bytes after the store), so carry Q2 does not cover it (refused 2026-11-02, [M15]; fableswarm2 W3) */
+/* FAKEMATCH(carry-temp, edited body): the title row's position is computed into `pos` and the exception name read into `name` before the unrelated Debug_text_page store and both are passed after it; `pos` only orders the loop's hoisted addresses (the asm reads the row's bytes after the store), so carry Q2 does not cover it (refused 2026-11-02, [M15]; fableswarm2 W3) */
 s32 Debug_draw_crash_screen(void) {
     CrashNames names = Debug_exception_name_table[0];
     u32 cursors[2];
@@ -429,7 +429,7 @@ s32 Debug_draw_crash_screen(void) {
     Display_buffers[1].draw.isbg = 1;
     Display_buffers[1].draw.dtd = 0;
     Display_buffers[1].draw.dfe = 1;
-    D_80098824[0] = 0;
+    Frame_skip_scene_draw[0] = 0;
     func_80020A40();
     for (;;) {
         PC_HOOK(frame);
@@ -450,7 +450,7 @@ s32 Debug_draw_crash_screen(void) {
         Debug_draw_text();
         pos = CRASH_POS(Debug_crash_header_rows[0]);
         name = names.name[CRASH_EXC_CODE(cause)];
-        D_800987D4[0] = 0;
+        Debug_text_page[0] = 0;
         Debug_text_append(pos, PS1_P(u8, Debug_crash_header_rows[0].str), (s32)name);
         pad = D_800C0D92[0];
         if (pad & 1) {
@@ -528,17 +528,17 @@ void Debug_move_memory_cursor(u32 *cursor) {
     *cursor = saved_address;
 }
 
-extern s8 D_800987D4[]; /* unsized, as in game_800485E4.c and game_8006259C.c */
+extern s8 Debug_text_page[]; /* unsized, as in game_800485E4.c and game_8006259C.c */
 extern u8 Debug_memory_word_row_format[]; /* unsized: its address is an argument (the word-row format) */
 extern u8 Debug_memory_halfword_row_format[]; /* the halfword-row format */
 
-/* Memory-viewer dump: clears D_800987D4, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
+/* Memory-viewer dump: clears Debug_text_page, then prints 16 rows of 8 bytes from the PS1 address addr at positions 0x5010, 0x6010, ...
  * (one text line per row): mode 0 as two words, mode 1 as four halfwords, mode 2 as eight bytes; any
  * other mode prints nothing. Only Debug_draw_crash_screen (the 0xF0000010 event handler, byte-identical since m7-fableswarm2) calls it. */
 void Debug_mem_view_draw(u32 addr, u32 mode) {
     u32 row;
 
-    D_800987D4[0] = 0;
+    Debug_text_page[0] = 0;
     switch (mode) {
     case 0:
         for (row = 0; row < 16; row++) {
@@ -786,18 +786,18 @@ void Thread_clear_slot_tail(void) {
 }
 
 /* The body of task 0, installed by Game_run_frame_loop before its frame loop: clears the two-byte record
- * D_80098B1C (TaskStateRec, include/taskrec.h: state +0, sub-step +1), then each frame calls the handler
+ * Boot_task_state (TaskStateRec, include/taskrec.h: state +0, sub-step +1), then each frame calls the handler
  * that the state byte selects from Boot_task_handlers (Boot_init_task, Boot_start_title_task (title), Boot_idle_task_state),
  * passing it the record, and yields (Thread_yield_with_value(1)). It never returns; the handlers step `state` and `sub` themselves. */
 typedef void TaskStateFn(TaskStateRec *rec);
-extern TaskStateRec D_80098B1C[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
+extern TaskStateRec Boot_task_state[1]; /* addressed by lui/%lo, not $gp: `absolute_externs` in config/compilers.yaml (D1) */
 extern u32 Boot_task_handlers[]; /* per state: PS1 code address of its handler */
 
 void Boot_run_task(void) {
-    D_80098B1C[0].state = 0;
-    D_80098B1C[0].sub = 0;
+    Boot_task_state[0].state = 0;
+    Boot_task_state[0].sub = 0;
     for (;;) {
-        PS1_FN(TaskStateFn, Boot_task_handlers[D_80098B1C[0].state])(D_80098B1C);
+        PS1_FN(TaskStateFn, Boot_task_handlers[Boot_task_state[0].state])(Boot_task_state);
         Thread_yield_with_value(1);
     }
 }
@@ -961,7 +961,7 @@ void Title_start_scene(u8 *task) {
     case 0:
         if (Fade_timer[0] == 0) {
             Frame_skip_draw_otag[0] = 1;
-            D_80098864[0] = 0;
+            Frame_prim_bank[0] = 0;
             Pool_reset_actor_pools(1);
             Fog_first_setup();
             Stage_reset_low_work();

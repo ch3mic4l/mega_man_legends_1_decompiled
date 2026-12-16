@@ -68,8 +68,8 @@ Isolated original: 8 / 140, 348/348 B. Fresh independent initialization grouping
 
 | Form | Lines / score | Bytes |
 | --- | ---: | ---: |
-| `D_80097D2C = CAMW(0x3C) = 0x200` | 8 / 335 | 348/348 |
-| `CAMW(0x3C) = D_80097D2C = 0x200` | 8 / 140 | 348/348 |
+| `Camera_follow_distance = CAMW(0x3C) = 0x200` | 8 / 335 | 348/348 |
+| `CAMW(0x3C) = Camera_follow_distance = 0x200` | 8 / 140 | 348/348 |
 | Distance store before time store | 8 / 335 | 348/348 |
 | Follow-distance assignment after transition initialization | 8 / 140 | 348/348 |
 | Follow-distance assignment after yaw assignment | 18 / 665 | 348/348 |

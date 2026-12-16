@@ -25,7 +25,7 @@
 --
 -- Pass trace (optional, MML_FRAME_TRACE = a file; diagnostic, `tools/pc/redux_frametrace.py`): one line per event, for the buffer-phase
 -- comparison with the PC (docs/pc-port.md, "Buffer phase"): `T <pass> cd=<N> since=<K> frame=<smoke frame> buf=<scratchpad 0> counter=<u16
--- at 2> stage=<Game_stage> window=0x<word> cdstate=<Cd_state> wait=<D_80098828> res=<D_80098A98> st=<D_80098AB8 byte 0>` at every loop top, `C frame=..` at an entry of Cd_request_finish, `V a0=<mode> frame=..` /
+-- at 2> stage=<Game_stage> window=0x<word> cdstate=<Cd_state> wait=<Cd_state_ticks> res=<Cd_result> st=<D_80098AB8 byte 0>` at every loop top, `C frame=..` at an entry of Cd_request_finish, `V a0=<mode> frame=..` /
 -- `D a0=<mode> frame=..` / `P frame=..` / `O frame=..` at an entry of VSync / DrawSync / PutDispEnv / DrawOTag and `<name> a0=<n> frame=..` at an
 -- entry of the libcd calls and the CD loader's functions (TRACE_CALLS below; addresses by those names in MML_FRAME_SYMS, required when the trace is on) while
 -- ROCK_NEO's gp is in use and `main` has been entered. The file is appended to at every dump and closed by the final one; the moments,
@@ -323,7 +323,7 @@ local function on_top()
         if gs >= 128 then gs = gs - 256 end
         trace(string.format("T %d cd=%d since=%d frame=%d buf=%d counter=%d stage=%d window=0x%08x cdstate=%d wait=%d res=%d st=%d", P.pass,
                             P.cd, P.since, SMOKE.frame, scratch[0], scratch[2] + 256 * scratch[3], gs, u32(WINDOW_ADDR),
-                            bit.tobit(u32(SYMS.Cd_state)), bit.tobit(u32(SYMS.D_80098828)), mem[bit.band(SYMS.D_80098A98, 0x1FFFFF)],
+                            bit.tobit(u32(SYMS.Cd_state)), bit.tobit(u32(SYMS.Cd_state_ticks)), mem[bit.band(SYMS.Cd_result, 0x1FFFFF)],
                             mem[bit.band(SYMS.D_80098AB8, 0x1FFFFF)]))
     end
     press_tops()
@@ -373,7 +373,7 @@ if not route_state then
     BREAKPOINTS[#BREAKPOINTS + 1] = { 0x1F801814, on_gp1, "Write" }
 end
 if TRACE_FILE and not route_state then
-    for _, name in ipairs({ "Cd_state", "D_80098828", "D_80098A98", "D_80098AB8" }) do
+    for _, name in ipairs({ "Cd_state", "Cd_state_ticks", "Cd_result", "D_80098AB8" }) do
         assert(SYMS[name], "MML_FRAME_SYMS has no " .. name .. " (MML_FRAME_TRACE is on)")
     end
     -- { symbol, tag, whether the line carries a0 }; the PC's trace (tools/pc/frametrace_gdb.py) uses the same tags

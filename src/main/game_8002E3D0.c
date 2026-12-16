@@ -162,7 +162,7 @@ void Model_block_draw(ModelHead *blk) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002E3D0", Model_block_draw);
 #endif
 
-extern u8 D_800BFB20[], D_8009F108[], D_800C3580[], D_8009CF88[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BBA90[];
+extern u8 Pool_child_effect_records[], D_8009F108[], D_800C3580[], D_8009CF88[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BBA90[];
 extern u32 Pool_child_effect_in_use[], D_800987E8[], D_80098B20[], D_800987CC[], Pool_classC0_in_use[], D_800989CC[]; /* [] externs: the original reads them by lui/lw (this file has no $gp access) */
 extern s32 Pool_class80_in_use[]; /* the 64-record pool's two in-use words */
 /* Native fixture: src/pc/functest/Pool_reset_actor_pools.c. */
@@ -186,10 +186,10 @@ void Pool_reset_actor_pools(s32 with_players) {
         POOL_NUMBER_SLOTS(D_800B51B0, 2, 0x5F4);
     }
     kind = 0x10;
-    Memory_range_zero(D_800BFB20, D_800BFB20 + 0x10BC);
+    Memory_range_zero(Pool_child_effect_records, Pool_child_effect_records + 0x10BC);
     Pool_child_effect_in_use[0] = 0;
     Pool_child_effect_pending[0] = 0;
-    POOL_NUMBER_SLOTS(D_800BFB20, 0x10, 0x10C);
+    POOL_NUMBER_SLOTS(Pool_child_effect_records, 0x10, 0x10C);
     kind = 0x20;
     Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
     D_800987E8[0] = 0;
@@ -468,7 +468,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
         }
     }
     if (pool_mask & 8) {
-        child = D_800BFB20;
+        child = Pool_child_effect_records;
         occupied = Pool_child_effect_in_use[0];
         for (i = 0; i < 0x10; i++, child += 0x10C) {
             if ((s32)(occupied << i) < 0) {
@@ -608,7 +608,7 @@ void Pool_shift_selected_position(u8 *slot, s16 *offset);
 void Pool_shift_short_position(u8 *slot, s16 *offset);
 void func_800319F4(u8 *rec);
 
-/* Frees or shifts the live slots of the pools set in `pools` (0x2 D_8009F108, 0x4 D_800C3580, 0x8 D_800BFB20, 0x10 D_8009CF88, 0x20 / 0x40
+/* Frees or shifts the live slots of the pools set in `pools` (0x2 D_8009F108, 0x4 D_800C3580, 0x8 Pool_child_effect_records, 0x10 D_8009CF88, 0x20 / 0x40
  * the 64 records of Pool_class80_records with byte +2 >= 0x80 / below it, 0x80 Pool_classC0_records, 0x100 Pool_classE0_records): a slot with mask 0x20 of byte +6 goes to
  * the pool's shift handler with `offset` (skipped when NULL), any other to the pool's free function. Game_play_state calls it with the camera
  * move or NULL. MATCHING (m7-regperm1): one record pointer per pool, the bank word read as `Pool_class80_in_use[i]` on each outer pass. */
@@ -655,7 +655,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
         }
     }
     if (pools & 8) {
-        rec08 = D_800BFB20;
+        rec08 = Pool_child_effect_records;
         bits = Pool_child_effect_in_use[0];
         for (i = 0; i < 0x10; i++, rec08 += 0x10C) {
             if ((s32)(bits << i) < 0) {
@@ -879,7 +879,7 @@ void func_80031824(u8 *rec);
 void Pool_defer_child_effect_free(u8 *rec);
 
 /* Frees the live records of the actor pools whose pointer word (+0x88 in the four big pools, +0x14 in the two small ones) does not lie in the entry area
- * (above ENTRY_AREA_BELOW): the pools D_8009F108, D_800C3580, D_800BFB20, D_8009CF88 and Pool_classE0_records first call Contact_clear_carry_links with the record's address, then
+ * (above ENTRY_AREA_BELOW): the pools D_8009F108, D_800C3580, Pool_child_effect_records, D_8009CF88 and Pool_classE0_records first call Contact_clear_carry_links with the record's address, then
  * every one calls its pool's release function; the 64 records of Pool_class80_records (two banks of 32, the bank's in-use word Pool_class80_in_use[bank]) are only released.
  * Each in-use word is read once, before its loop. Equivalence test (kept from the FUNCTIONAL stage): src/pc/functest/Pool_free_below_entry_area.c. */
 void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05 passes the player's record, which is ignored */
@@ -905,7 +905,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
             Pool_defer_class40_free(rec);
         }
     }
-    rec = D_800BFB20;
+    rec = Pool_child_effect_records;
     bits = Pool_child_effect_in_use[0];
     for (i = 0; i < 0x10; i++, rec += 0x10C) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */

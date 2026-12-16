@@ -939,8 +939,8 @@ Private native fixture. pc-functest: PASS (515 checks, 1 function(s))
 -    v.pad = 0;
 +    PS1_RESIDUE(v.pad);
 @@ -706 +706 @@
--    fog[2] = D_800C0DC0[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
-+    fog[2] = D_800C0DC0[(depth / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
+-    fog[2] = Fog_depth_factors[(mac[2] / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
++    fog[2] = Fog_depth_factors[(depth / 512) & 0x1F] << 16; /* the fog word, scratchpad 0x138 */
 ```
 
 ## Moji_frame_step
@@ -1020,31 +1020,31 @@ Private native fixture. pc-functest: PASS (21701 checks, 1 function(s))
 @@ -3394,0 +3395 @@
 +    volatile s32 *last_tick;
 @@ -3414 +3415,2 @@
--    D_800D9BE4[0] = VSync(1);
-+    last_tick = D_800D9BE4;
+-    Draw_timer_last[0] = VSync(1);
++    last_tick = Draw_timer_last;
 +    *last_tick = VSync(1);
 @@ -3416,2 +3418,2 @@
--    D_800D9BF0[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
--    D_800D9BE4[0] = VSync(1);
+-    D_800D9BF0[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_timer_last[0] = VSync(1);
 +    D_800D9BF0[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3419,2 +3421,2 @@
--    D_800D9BF4[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
--    D_800D9BE4[0] = VSync(1);
+-    D_800D9BF4[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_timer_last[0] = VSync(1);
 +    D_800D9BF4[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3422,2 +3424,2 @@
--    D_800D9BF8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
--    D_800D9BE4[0] = VSync(1);
+-    D_800D9BF8[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_timer_last[0] = VSync(1);
 +    D_800D9BF8[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3425,2 +3427,2 @@
--    D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
--    D_800D9BE4[0] = VSync(1);
+-    D_800D9BEC[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_timer_last[0] = VSync(1);
 +    D_800D9BEC[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3428 +3430 @@
--    D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
+-    D_800D9BE8[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
 +    D_800D9BE8[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 ```
 
@@ -1062,31 +1062,31 @@ Private native fixture. pc-functest: PASS (21701 checks, 1 function(s))
 @@ -3394,0 +3395 @@
 +    s32 *last_tick;
 @@ -3414 +3415,2 @@
--    D_800D9BE4[0] = VSync(1);
-+    last_tick = D_800D9BE4;
+-    Draw_timer_last[0] = VSync(1);
++    last_tick = Draw_timer_last;
 +    *last_tick = VSync(1);
 @@ -3416,2 +3418,2 @@
--    D_800D9BF0[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
--    D_800D9BE4[0] = VSync(1);
+-    D_800D9BF0[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_timer_last[0] = VSync(1);
 +    D_800D9BF0[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3419,2 +3421,2 @@
--    D_800D9BF4[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
--    D_800D9BE4[0] = VSync(1);
+-    D_800D9BF4[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_timer_last[0] = VSync(1);
 +    D_800D9BF4[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3422,2 +3424,2 @@
--    D_800D9BF8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
--    D_800D9BE4[0] = VSync(1);
+-    D_800D9BF8[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_timer_last[0] = VSync(1);
 +    D_800D9BF8[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3425,2 +3427,2 @@
--    D_800D9BEC[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
--    D_800D9BE4[0] = VSync(1);
+-    D_800D9BEC[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_timer_last[0] = VSync(1);
 +    D_800D9BEC[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3428 +3430 @@
--    D_800D9BE8[0] = ((u32)VSync(1) - (u32)D_800D9BE4[0]) & 0xFFFF;
+-    D_800D9BE8[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
 +    D_800D9BE8[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 ```
 
@@ -1691,8 +1691,8 @@ Private native fixture. pc-functest: PASS (101464 checks, 1 function(s))
 +    {
 +    const s16 x2 = x;
 @@ -9140 +9141 @@
--    v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
-+    v = PS1_P(s16, *PS1_P(u32, PS1_A(D_80089EAC) + 4u * (u32)i))[(s8)p[0x4F5] * 4 + 1];
+-    v = PS1_P(s16, Weapon_slot_stat_tables[i])[(s8)p[0x4F5] * 4 + 1];
++    v = PS1_P(s16, *PS1_P(u32, PS1_A(Weapon_slot_stat_tables) + 4u * (u32)i))[(s8)p[0x4F5] * 4 + 1];
 @@ -9143 +9144 @@
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + PS1_SRAV((s32)PS1_SLLV(1u, sh), 16)) << 16), sh);
@@ -1724,8 +1724,8 @@ Private native fixture. pc-functest: PASS (101464 checks, 1 function(s))
 +    {
 +    const s16 x2 = x;
 @@ -9140 +9142 @@
--    v = PS1_P(s16, D_80089EAC[i])[(s8)p[0x4F5] * 4 + 1];
-+    v = PS1_P(GaugeRow, D_80089EAC[i] + (u32)((s8)p[0x4F5] * 8))->words[1];
+-    v = PS1_P(s16, Weapon_slot_stat_tables[i])[(s8)p[0x4F5] * 4 + 1];
++    v = PS1_P(GaugeRow, Weapon_slot_stat_tables[i] + (u32)((s8)p[0x4F5] * 8))->words[1];
 @@ -9143 +9145 @@
 -    r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
 +    r = PS1_SRAV((s32)((u32)(t + PS1_SRAV((s32)PS1_SLLV(1u, sh), 16)) << 16), sh);

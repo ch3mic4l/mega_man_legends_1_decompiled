@@ -25,9 +25,9 @@ but nothing else closes. `tools/diff.py func_80037440 --nonmatching` on the unit
 | Form (symbol defined) | Lines | Size |
 |---|---|---|
 | committed body (`u8 *p` walk) | 43 | 240 |
-| byte offset `D_800BFB20[off]`, `off += 0x10C` (i/off either declaration order) | 41 | 252 |
+| byte offset `Pool_child_effect_records[off]`, `off += 0x10C` (i/off either declaration order) | 41 | 252 |
 | same + `lim = D_800899E0[..]; return cnt < lim` | 40 | 252 |
-| `p = D_800BFB20 + i * 0x10C` per iteration + `lim` | 42 | 240 |
+| `p = Pool_child_effect_records + i * 0x10C` per iteration + `lim` | 42 | 240 |
 
 Remaining differences in every form: `i` and `off` land in a0/a1 swapped against the target; `a` sits in v1 where the target keeps it in a0; the target builds the `D_800899E0` base with `lui`+`addiu` first and loads the
 counter after the limit (`sltu v0,v0,v1`), ours the reverse; the counting accesses use `D_8009856C.sbss` `%hi/%lo`. Best is 40 lines, far above the 8-line bar for a farm permuter run, so none was started.

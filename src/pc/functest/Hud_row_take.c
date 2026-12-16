@@ -2,9 +2,9 @@
 /* Equivalence test of `Hud_row_take` (MATCHING since m7-swfix24) (src/main/game_800485E4.c; m7-card-t9zn): takes a free row of the table of three 0x24-byte rows at Hud_work + 0x48 (the rows
  * 2..4 of the HUD records). The expectation comes from the original asm (Hud_row_take.s of the matching build's split), read instruction by instruction:
  *
- *   - if D_80098AF0 (a word) is not below 3 as an unsigned number (so also a negative one), nothing happens;
+ *   - if Hud_rows_taken (a word) is not below 3 as an unsigned number (so also a negative one), nothing happens;
  *   - otherwise the rows are scanned in order (offset 0x48, then + 0x24, up to three): the first whose state byte (lb at Hud_work + offset) is zero is taken; no zero state: nothing happens;
- *   - the row R (offset o = 0x48 + 0x24 * i) is filled: halfword at D_800BBD90 + o = a1 and at D_800BBD92 + o = a2 (the low 16 bits of the 32-bit arguments), D_80098AF0 + 1 (the word is
+ *   - the row R (offset o = 0x48 + 0x24 * i) is filled: halfword at D_800BBD90 + o = a1 and at D_800BBD92 + o = a2 (the low 16 bits of the 32-bit arguments), Hud_rows_taken + 1 (the word is
  *     read again after the scan), the state byte at Hud_work + o = 3, the byte at Hud_life_gauge_state + o = 1, the byte at Hud_life_gauge_blink + o = a3 (low 8 bits), the word at D_800BBDD0 + 0x24 * i = the 5th
  *     argument (the stack word 0x10(sp)), the word at D_800BBD98 + o = a0 (the object address). Nothing else is written.
  *
@@ -24,7 +24,7 @@
 void Hud_row_take(u8 *arg0, s32 arg1, s32 arg2, s32 arg3, s32 arg4);
 
 #define ROW0 0x000BBDC0u /* Hud_work + 0x48: the first row of the table */
-#define CNT 0x00098AF0u  /* D_80098AF0 */
+#define CNT 0x00098AF0u  /* Hud_rows_taken */
 #define OBJ 0x00190000u  /* the object whose address a row keeps */
 #define RSZ 0x24u
 
@@ -45,7 +45,7 @@ static void put16(u8 *p, u32 v) {
 
 typedef enum {
     F_NONE,
-    F_NO_COUNT,     /* D_80098AF0 not stepped */
+    F_NO_COUNT,     /* Hud_rows_taken not stepped */
     F_SIGNED_CMP,   /* the counter compared as a signed number */
     F_LIMIT4,       /* limit 4 instead of 3 */
     F_SCAN_FROM_1,  /* the scan starts at the second row */

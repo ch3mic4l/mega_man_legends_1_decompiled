@@ -10,7 +10,7 @@ Improved and kept FUNCTIONAL: `Light_fixed_models` (34 -> 23 lines).
 | Function | Unit | Size | Best form | Lines | Score |
 |---|---|---|---|---|---|
 | `func_8005AB78` | game_800485E4.c | 304 | committed FUNCTIONAL | 46 | 1515 |
-| `func_80027678` | game_800203A8.c | 500 | OT expressions inlined, `D_800D9BE4` read at each use | 41 | 229 |
+| `func_80027678` | game_800203A8.c | 500 | OT expressions inlined, `Draw_timer_last` read at each use | 41 | 229 |
 | `func_8004AC8C` | game_800485E4.c | 508 | committed FUNCTIONAL | 31 | 1645 |
 | `Light_stage_models` | game_80037534.c | 524 | `+ 4 +` item address first (needs a literal address) | 21 | 240 |
 | `Light_fixed_models` | game_80037534.c | 468 | `+ 4 +` item address, declaration-initialised counter | 23 | 256 |

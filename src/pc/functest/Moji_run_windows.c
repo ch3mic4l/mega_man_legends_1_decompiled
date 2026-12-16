@@ -3,7 +3,7 @@
  * (include/mojislot.h). The expectation comes from the original asm (Moji_run_windows.s of the matching build's split), read instruction by instruction; R is a slot, P the word
  * at scratchpad 0x70 (the next free primitive), B the scratchpad byte 0 (the display buffer), DB the display buffer whose address is the word D_80098934, ot[n] its word +0x70 + 4n:
  *
- *   - D_80098A58 & 0x400000, then the word D_80098824: either nonzero returns with nothing touched. D_80098A58 &= 0x3043FFFF; Moji_window_answers := 0.
+ *   - D_80098A58 & 0x400000, then the word Frame_skip_scene_draw: either nonzero returns with nothing touched. D_80098A58 &= 0x3043FFFF; Moji_window_answers := 0.
  *   - For each slot i = 0..4 (R = Moji_work + i * 0xC4):
  *       flags (lw) >= 0: D_80098A58 &= ~(0x10000 >> (lh R+6)).
  *       else: v = D_80098A58 | 0x80000000 | (0x8000000 >> i), stored; v & 0x40000 clear and v & (0x10000 >> (lh R+6)) clear: hB8 := D_800C0C26, hBA := D_800C0C2A, else both 0.
@@ -59,7 +59,7 @@ _Static_assert(FT_SAME_TYPE(Moji_run_windows, void (void)), "Moji_run_windows ta
 #define RSZ 0xC4u
 #define R(i) (REC + (u32)(i) * RSZ)
 #define A58 0x00098A58u   /* D_80098A58 */
-#define A824 0x00098824u  /* D_80098824 */
+#define A824 0x00098824u  /* Frame_skip_scene_draw */
 #define B2C 0x00098B2Cu   /* Moji_window_answers */
 #define W960 0x00098960u  /* Moji_frame_counter */
 #define DBP 0x00098934u   /* D_80098934: the display buffer's address */
@@ -1034,7 +1034,7 @@ static void w_zero(u8 *img, u8 *scr) {
 
 static const Row rows[] = {
     {"D_80098A58 & 0x400000: nothing", in_block1, w_none, 0, {{0}}},
-    {"D_80098824 nonzero: nothing", in_block2, w_none, 0, {{0}}},
+    {"Frame_skip_scene_draw nonzero: nothing", in_block2, w_none, 0, {{0}}},
     {"five inactive slots", in_quiet, w_quiet, 0, {{0}}},
     {"slot 2: two glyphs and STOP at speed 0, buffer 1", in_two, w_two, 3, {{FTG_A008, 0x84, -1}, {EV_CMD, 1, 2}, {EV_DRAW, 1, 2}}},
     {"slot 4: the read stop, speed halved, end handler 2", in_four, w_four, 3, {{FTG_ENQ2, 0, -1}, {FTG_A008, 0x84, -1}, {EV_END, 2, 4}}},
