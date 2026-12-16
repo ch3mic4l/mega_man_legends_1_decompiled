@@ -718,8 +718,7 @@ def covering_task(cwd, sha, own, paths, tip_lanes):
         return None
     parent = _show(cwd, f"{sha}^:{CLAIMS}")
     rows = own_rows(parent, own)
-    if rows and not any(live for _, live in rows):
-        return None
+    # A released row still identifies the lane for a subsequent task's edit.
     lanes = {c[0] for c, _ in rows} or tip_lanes()
     pats, spans = live_patterns(rows)
     if len(lanes) != 1 or any(covers(pats, spans, p) for p in paths):
