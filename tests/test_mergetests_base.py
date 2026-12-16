@@ -322,3 +322,31 @@ def test_the_merge_gate_runs_the_base_compare_and_records_the_list():
     assert 'mergetests.py --base "$base" --base-compare --known docs/mergetests-known-failures.md' in checks
     tip = (ROOT / "tools/orch/mergetip.sh").read_text()
     assert "--record-known" in tip and "\n  record_known\n" in tip
+
+
+def test_the_base_run_gets_the_local_temp_folder_too(repo, capsys, monkeypatch, tmp_path):
+    """m7-mergecap1land1: the local-temp move (m7-mergecap1) covers the --base-compare BASE run as well as the TIP selection: both
+    see the same local MML_TMPDIR, each in its own tree, and the folder is gone when the run ends."""
+    root, local, log = tmp_path / "nfsroot", tmp_path / "local", tmp_path / "seen.log"
+    root.mkdir()
+    local.mkdir()
+    monkeypatch.setenv("MML_TMPDIR", str(root))
+    monkeypatch.setenv("MERGETESTS_FSTYPES", f"{root}=nfs {local}=ext2/ext3")
+    monkeypatch.setenv("MERGETESTS_LOCAL_MIN_KB", "1")
+    monkeypatch.delenv("MERGETESTS_LOCAL_TMP", raising=False)
+    monkeypatch.setattr(mt, "LOCAL_CANDIDATES", (str(local),))
+    seen = ("import os\n\ndef test_seen():\n"
+            f"    with open({str(log)!r}, 'a') as f:\n"
+            "        f.write(os.getcwd() + ' ' + os.environ.get('MML_TMPDIR', '-') + '\\n')\n"
+            "    assert False\n")
+    two_commits(repo, {"tests/test_a.py": seen}, {"tests/test_a.py": "# tip\n" + seen})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 0, out
+    assert "0 new; 1 shared: tests/test_a.py::test_seen" in out.rstrip().splitlines()[-1], out
+    lines = [ln.split(" ") for ln in log.read_text().splitlines()]
+    assert len(lines) == 2, lines                           # the TIP run, then the BASE run
+    (tip_cwd, tip_tmp), (base_cwd, base_tmp) = lines
+    assert Path(tip_cwd).resolve() == repo.resolve() and Path(base_cwd).resolve() != repo.resolve()
+    assert tip_tmp == base_tmp and Path(tip_tmp).parent == local, lines
+    assert f"in local {tip_tmp} " in out
+    assert list(local.iterdir()) == []                      # removed when the run ends
