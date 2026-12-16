@@ -1,6 +1,6 @@
 # m7-pcplay9 (docs/pc-playthrough.md, row 33, P18): from the Flutter's field (config/pc_play_flutter2.press, pass 93220) through stage 3 area
 # 2 door 1 to the city (stage 4) and north through the north gate, a press script for pc_game --press-file. With story flag 6 set and flag
-# 0x2C clear, st04's area set-up writes 1 to D_8010AABB (area 0 door 1's destination area; st09's D_8011D67B does the same for stage 9 area
+# 0x2C clear, st04's area set-up writes 1 to St04_entry_0_trigger_1_dest_entry (area 0 door 1's destination area; st09's St09_entry_2_trigger_0_dest_entry does the same for stage 9 area
 # 2's door to stage 5), so the gate leads to stage 5 area 1 (pass 95104), not area 0: the attack. Its scene runs on arrival (messages; the
 # game walks the player to (1016, -1, 7587)), then MISSION START and the first Servbot robot. Made with tools/pc/doorroute.py walk
 # (m7-pcplay6's gate1 legs, then hall1's toward area 1 door 3, which the scene interrupts), cut before the walker's fight. End: pass 99390,

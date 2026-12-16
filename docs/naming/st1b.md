@@ -446,10 +446,10 @@ Part of `docs/naming.md` (split by tools/namingsplit.py, m7-namesplit1): the nam
 | D_80113EA4 | Flutter_slot5_pair_10_cue_cursor | Stg_trigger_slot5_vertex_scripts at src/ovl/st1b/text_801079C0.c:583. same address spelling in st10 (cross-overlay proposal). |
 | D_80113EB0 | Flutter_slot6_pair_10_elapsed_ticks | Stg_step_slot6_vertex_scripts at src/ovl/st1b/text_801079C0.c:931. same address spelling in st10 (cross-overlay proposal). |
 | D_80113EB4 | Flutter_slot6_pair_12_script_cursor | Stg_step_slot6_vertex_scripts at src/ovl/st1b/text_801079C0.c:941. same address spelling in st10 (cross-overlay proposal). |
-| D_80113E84 | Flutter_walker_talk_camera_target | Stg_walker_wait_select at src/ovl/st1b/text_801079C0.c:421. same address spelling in st10 (cross-overlay proposal). |
-| D_8010D8C0 | Flutter_scene_07_area_00_spawns | St1b_spawn_list_set_FF_D12C_0 at src/ovl/st1b/text.c:430. same address spelling in st0c (cross-overlay proposal). |
-| D_8010D8E0 | Flutter_scene_07_area_01_spawns | St1b_spawn_list_set_FF_D12C_1 at src/ovl/st1b/text.c:438. same address spelling in st0c (cross-overlay proposal). |
-| D_8010D8F0 | Flutter_scene_09_area_01_spawns | St1b_spawn_list_set_FF_D174_1 at src/ovl/st1b/text.c:516. same address spelling in st0c (cross-overlay proposal). |
+| D_80113E84 | St1b_selection_camera_hold_point | Stg_walker_wait_select at src/ovl/st1b/text_801079C0.c:421. Done in m7-gname4 as St1b_selection_camera_hold_point. |
+| D_8010D8C0 | Flutter_scene_07_area_00_spawns | St1b_spawn_list_set_FF_D12C_0 at src/ovl/st1b/text.c:430. Done in m7-p3sweep1. |
+| D_8010D8E0 | Flutter_scene_07_area_01_spawns | St1b_spawn_list_set_FF_D12C_1 at src/ovl/st1b/text.c:438. Done in m7-p3sweep1. |
+| D_8010D8F0 | Flutter_scene_09_area_01_spawns | St1b_spawn_list_set_FF_D174_1 at src/ovl/st1b/text.c:516. Done in m7-p3sweep1. |
 
 ### m7-namepass15 r1
 
@@ -676,8 +676,19 @@ reader functions in this file.
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1b 0x80113E84` | `St1b_selection_camera_hold_point` (was `D_80113E84`) | data | behaviour: Copies the selected record’s coordinates with Y reduced by 32 for Camera_move_start_scene_hold. (`src/ovl/st1b/text_801079C0.c:421`) |
-| `st1b 0x8010D938` | `St1b_once_spawn_list_D938` (was `D_8010D938`) | data | behaviour: St1b_spawn_list_D938_once passes this list to Scene_spawn_list before incrementing f04. (`src/ovl/st1b/text.c:347`) |
-| `st1b 0x8010D8C0` | `St1b_D12C_slot_0_spawn_list` (was `D_8010D8C0`) | data | behaviour: St1b_spawn_list_set_FF_D12C_0 spawns this list on first entry. (`src/ovl/st1b/text.c:430`) |
-| `st1b 0x8010D8E0` | `St1b_D12C_slot_1_spawn_list` (was `D_8010D8E0`) | data | behaviour: St1b_spawn_list_set_FF_D12C_1 spawns this list on first entry. (`src/ovl/st1b/text.c:438`) |
-| `st1b 0x8010D8F0` | `St1b_D174_slot_1_spawn_list` (was `D_8010D8F0`) | data | behaviour: St1b_spawn_list_set_FF_D174_1 spawns this list on first entry. (`src/ovl/st1b/text.c:516`) |
 | `st1b 0x8010E818` | `St1b_scale_by_f0E` (was `D_8010E818`) | data | behaviour: Stg_walker_init uses signed f0E to select the halfword copied to all three scale components. (`src/ovl/st1b/text_80106F04.c:309`) |
+
+### m7-p3sweep1 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x8010D938` | `Flutter_scene_04_11_area_00_spawns` (was `D_8010D938`) | data | behaviour: St1b_spawn_list_D938_once passes this list to Scene_spawn_list before incrementing f04. (`src/ovl/st1b/text.c:347`) |
+| `st1b 0x8010D8C0` | `Flutter_scene_07_area_00_spawns` (was `D_8010D8C0`) | data | behaviour: St1b_spawn_list_set_FF_D12C_0 spawns this list on first entry. (`src/ovl/st1b/text.c:430`) |
+| `st1b 0x8010D8E0` | `Flutter_scene_07_area_01_spawns` (was `D_8010D8E0`) | data | behaviour: St1b_spawn_list_set_FF_D12C_1 spawns this list on first entry. (`src/ovl/st1b/text.c:438`) |
+| `st1b 0x8010D8F0` | `Flutter_scene_09_area_01_spawns` (was `D_8010D8F0`) | data | behaviour: St1b_spawn_list_set_FF_D174_1 spawns this list on first entry. (`src/ovl/st1b/text.c:516`) |
+
+The four spawn list names from batch E follow the scene and area indices
+used by `Stg_run_area_scene_handler`. Rows 4 and 11 of
+`Flutter_area_handler_rows` both select 0x8010D1BC, whose area 0 handler
+spawns the list at 0x8010D938. Row 7 selects 0x8010D12C (areas 0 and 1)
+and row 9 selects 0x8010D174 (area 1).
