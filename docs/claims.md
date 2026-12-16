@@ -726,6 +726,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-mkbriefcoder1 r1: tools/orch/mkbrief.py, tests/test_mkbrief.py, docs/commands.md, docs/commands/orch.md (mkbrief rows); local test: lane tip (orchestrator) | released |
 | lane8 | m7-namefam1 r1: tools/namepreflight.py, tests/test_namepreflight.py, docs/naming.md (family data stems, BASE 9aaf900b5b, local test: lane tip (orchestrator)) | released |
 | lane8 | m7-namefam1fix1 r1: tools/namepreflight.py, tests/test_namepreflight.py, docs/naming.md (F1 sibling consensus, BASE 594b8d1c92, local test: lane tip (orchestrator)) | released |
+| decomp | m7-stgfxshape1 r1: `docs/claims.md` (own row), `src/main/game_80043F34.c` (function StgFx_step_effect only, FUNCTIONAL body), `src/pc/functest/StgFx_step_effect.c` (if needed), `docs/hard/hard-m7-stgfxshape1.md` (new); BASE 617e4507e5; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
