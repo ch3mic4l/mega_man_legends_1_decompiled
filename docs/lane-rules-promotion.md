@@ -342,6 +342,16 @@ Shifts, asm and compiler settings:
   `tools/fakematch.py --check` proves it (the PS1 and PC preprocessed definitions follow the map at every token, macro-expanded
   references included; a unit that does not preprocess refuses it, m7-fmloc1fix1) and `make check` is green at that commit.
 - [P8] `make progress` counts the tier apart and credits it in the %.
+
+## PS1-exact (pilot)
+
+- [P21] PS1-exact (user TAIL-Q1 (a), 2026-12-15; reverses FC-Q1 for this tier only; FAKEMATCH and MATCHING rules unchanged): a
+  FUNCTIONAL function whose byte-identical C was refused ([P5] UB forms, an M-rule) keeps its clean FUNCTIONAL C unchanged under
+  `#ifdef NON_MATCHING` and gets the exact C in the `#else` arm instead of `INCLUDE_ASM`. Directly above the exact definition one
+  line names the refused rule: `/* PS1EXACT(<rule>): <what the exact form does> */` (e.g. `PS1EXACT(P5 bound-overrun)`). The
+  functest stays. The exact arm is compiled only for the PS1 (the PC build defines `NON_MATCHING`); the UB form never reaches the
+  PC build. `tools/progress.py` counts the tier apart (done for the PS1 bytes); `tools/fakematch.py --check` refuses the marker
+  anywhere but there; devicelint treats the marked arm as PS1-only. Pilot: 5 functions (m7-ps1exact1); no rollout without the user.
 - [P9] A declared pad byte or halfword in a game record becomes a named field where a word clear or store proves its lane; untouched
   lanes stay padding.
 - [P10] Allowed in MATCHING: a local aggregate passed by address to a callee that copies it as a block, with one member never written,

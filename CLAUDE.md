@@ -54,6 +54,7 @@ submodules · `redux/` PCSX-Redux Lua scripts · `tests/` · gitignored: `disks/
   sources in `docs/naming/<unit>.md` (rules: `docs/naming.md`; per-task notes: `docs/naming-log/<unit>.md`). A file of one understood subsystem gets a descriptive name; mixed files keep `game_XXXXXXXX.c`.
 - **Function tiers:** ASM (`INCLUDE_ASM`) → FUNCTIONAL (`#ifdef NON_MATCHING`, PC build only, needs an equivalence test) → FAKEMATCH
   (byte-identical C with a marked style device, keeps its functest; `docs/lane-rules-promotion.md`, user 2026-11-16) → MATCHING (plain C).
+  Pilot PS1-exact ([P21], TAIL-Q1 (a)): FUNCTIONAL C kept, the refused exact C in its `#else` (PS1 only, `PS1EXACT(rule)` marker).
 - **Portability:** GTE only via `include/gte.h`; scratchpad only via `SCRATCHPAD(off)`; fixed addresses only via `include/memmap.h`;
   ordering tables/primitives only via the libgpu macros; `VERSION_PC` code only in `src/pc/` or at `PC_HOOK()` sites.
 - **PC rules C1–C8** (the PC build is x86-64 with real pointers; full text `docs/PLAN.md` §2.7): **C1** an address read from disc/EXE is a
