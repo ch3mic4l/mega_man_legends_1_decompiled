@@ -149,8 +149,8 @@ void St11_dispatch_sprite_fx(ObjHdr *arg0);
 typedef struct {
     s8 b[3];
 } Bytes3;
-extern Bytes3 D_8010006C;
-extern Bytes3 D_80100070;
+extern Bytes3 St11_sprite_fx_kind3_f24_values;
+extern Bytes3 St11_sprite_fx_kind3_f0c_values;
 /* The same function as st09's Stg_sprite_fx_init (identical asm: tools/families.py).
  * Slot 0 of the sprite effect's state table (by f08) St11_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *h) {
@@ -212,8 +212,8 @@ void Stg_sprite_fx_init(StgRec *h) {
         STG_SET_BYTE_PAIR(obj->f0A, obj->f0B, 0, 0);
         obj->f18 = 0x2E808080;
         obj->f26 = 0;
-        f24_values = D_8010006C;
-        f0c_values = D_80100070;
+        f24_values = St11_sprite_fx_kind3_f24_values;
+        f0c_values = St11_sprite_fx_kind3_f0c_values;
         obj->f24 = *((u8 *)&f24_values + (s8)obj->f0C);
         obj->f0C = *((u8 *)&f0c_values + (s8)obj->f0C);
         obj->kind |= 0x20;
@@ -522,7 +522,7 @@ void Stg_run_state_clear_f48(ObjHdr *hdr) {
 }
 
 void Pool_defer_classE0_free(u8 *arg0);
-extern u8 D_8010E184[];
+extern u8 St11_hold_marker_f10_data[];
 extern s8 Game_stage[];
 
 /* A row of the table at St11_hold_marker_stage_rows (8 bytes, ended by a negative stage byte; PS1-layout). */
@@ -540,7 +540,7 @@ extern u8 St11_hold_marker_kind_params[][4];
 
 /* Init: f00 |= 2. When f03 is 0: f00 |= 6; func_8002F9C4(o, o + 3); the words at 0x18, 0x20, 0x28 = 0x1000 and at 0x1C, 0x24, 0x2C, 0x30, 0x34 = 0; ScaleMatrix(the matrix at 0x18, (0x300, 0x300, 0x300)); RotMatrixX(0x400, the matrix at 0x18); f40 = 0x808080.
  * Otherwise: idx = the first entry of St11_hold_marker_stage_rows whose stage byte equals the low byte of Game_stage; when an entry with a negative stage comes first, Pool_defer_classE0_free(o) and return. Then f00 |= 0x28; bytes 0x22, 0x23 and halfwords 0x24, 0x26 = St11_hold_marker_kind_params[f03][0..3]; the word at 0x18 = 0x808080; halfwords 0x1C, 0x1E, 0x20 = f38.x, y, z; the word at 0x14 = a combination of the fields f1, f2, f3 (and for f03 other than 3, also f4 / 16 and f6) of that St11_hold_marker_stage_rows entry (for f03 = 3 it ORs 0x3EC00000 and subtracts the halfword at 0x24 from the halfword at 0x1E).
- * In both cases (unless it returned above): f10 = the address of D_8010E184; the words at 0x48, 0x4C = 0; f08++. */
+ * In both cases (unless it returned above): f10 = the address of St11_hold_marker_f10_data; the words at 0x48, 0x4C = 0; f08++. */
 void Stg_hold_marker_init(StgRec *obj) {
     VECTOR sc;
     u32 flags;
@@ -594,7 +594,7 @@ void Stg_hold_marker_init(StgRec *obj) {
             *(u16 *)((u8 *)obj + 0x1E) = *(u16 *)((u8 *)obj + 0x1E) - *(u16 *)((u8 *)obj + 0x24); /* PS1-layout */
         }
     }
-    obj->f10 = (s32)PS1_A(D_8010E184);
+    obj->f10 = (s32)PS1_A(St11_hold_marker_f10_data);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
     obj->f08++;
