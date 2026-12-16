@@ -365,20 +365,22 @@ def test_inplace_restores_on_error_and_rebuilds_once(tmp_path):
     assert path.read_text() == SRC
 
 
-def test_fm8_r4_never_measures_hand_assembly(tmp_path, monkeypatch):
+def test_fm8_r4_lifted_measures_the_block(tmp_path, monkeypatch):
+    """TAIL-Q2 (user 2026-12-15) lifted FM8-R R4: the nine game_80017618 functions are measured like any other."""
+    names = ['Stack_switch_high', 'Stack_restore_high', 'Memory_copy_blocks16', 'func_800176DC', 'Cd_flush_marked_image_pages',
+             'Memory_range_zero', 'Memory_range_clear', 'Memory_range_is_clear', 'Memory_clear_mask_bits']
     monkeypatch.setattr(functriage, 'functional', lambda root: [
-        ('src/main/game_80017618.c', 'unused', name, '') for name in sorted(functriage.HAND_ASM)])
+        ('src/main/game_80017618.c', 'unused', name, '') for name in names])
     monkeypatch.setattr(functriage, 'func_names', lambda root: set())
     monkeypatch.setattr(functriage, 'hard_rows', lambda root: [])
     monkeypatch.setattr(functriage, 'asm_size', lambda *a: 0)
-    def forbidden(*args):
-        pytest.fail('permanent assembly was measured')
-    monkeypatch.setattr(functriage, 'measure', forbidden)
-    monkeypatch.setattr(functriage, 'measure_inplace', forbidden)
-    def build(*args, **kwargs):
-        return subprocess.CompletedProcess(args, 0, '', '')
-    rows = functriage.census(tmp_path, do_measure=True, do_inplace=True, run=build)
-    assert len(rows) == 9
-    assert all(r['blocker_class'] == 'never-touch' and r['measured'] == r['inplace'] == 'excluded FM8-R R4' for r in rows)
-    assert not functriage.permanent_assembly('st00', 'Memory_range_zero')
-    assert not functriage.permanent_assembly('main', 'Sound_init')
+    measured = []
+    def measure(root, file, func, *rest):
+        measured.append(func)
+        return ('diff: x: 2 lines', '')
+    monkeypatch.setattr(functriage, 'measure', measure)
+    rows = functriage.census(tmp_path, do_measure=True)
+    assert sorted(measured) == sorted(names) and len(rows) == 9
+    assert all(r['blocker_class'] != 'never-touch' and r['measured'] == 'diff: x: 2 lines' for r in rows)
+    assert not functriage.HAND_ASM
+    assert not any(functriage.permanent_assembly('main', name) for name in names)

@@ -43,12 +43,9 @@ import sys
 import tempfile
 from pathlib import Path
 
-# User 2026-11-30 FM8-R R4: retain census rows, never compile promotion trials.
-HAND_ASM = frozenset({
-    'Stack_switch_high', 'Stack_restore_high', 'Memory_copy_blocks16', 'func_800176DC',
-    'Cd_flush_marked_image_pages', 'Memory_range_zero', 'Memory_range_clear',
-    'Memory_range_is_clear', 'Memory_clear_mask_bits',
-})
+# User 2026-11-30 FM8-R R4 kept the game_80017618 block (nine main functions) out of every trial; TAIL-Q2 (user 2026-12-15)
+# lifted it, so no function is permanent assembly now: the set stays (empty) for the `excluded FM8-R R4` path.
+HAND_ASM = frozenset()
 
 
 def permanent_assembly(unit, name):

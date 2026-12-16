@@ -256,14 +256,14 @@ def test_synthetic_census_counts_and_passes(repo):
                        "main/game_80012345:Two_b", "main/game_80017618:Hand_asm", "main/game_80017618:New_since_census",
                        "st0c/text_80105868:Stg_copy_like", "st10/text_8010558C:Stg_copy_like"}
     assert by["main/game_80012345:Flipped"]["excluded"] == "R"
-    assert by["main/game_80017618:Hand_asm"]["excluded"] == "R4"
+    assert by["main/game_80017618:Hand_asm"]["excluded"] == ""      # R4 lifted (TAIL-Q2): an open row
     # newest pass: the ledger row with no figure is not a pass; the older doc's row stands
     assert by["main/game_80012345:Real_after_helper"]["newest"] == "hard-m7-old.md:3 30 -> 20"
     assert by["st10/text_8010558C:Stg_copy_like"]["newest"] == "hard-m7-new.md:4 7"
     assert by["main/game_80012345:Flipped"]["newest"] == "hard-m7-new.md:8 5"
     s = fnlcensus.summary(sha, rows, helpers, False)
-    # 5 census rows (Two_a/Two_b and New_since_census have no ID), F002 R, F003 R4; helpers: 3 in SRC, 1 per stage file
-    assert s.endswith(": 5 census rows / 2 excluded (R 1, R4 1) / 3 open; 3 uncensused; 5 helpers skipped; 0 open exhausted"
+    # 5 census rows (Two_a/Two_b and New_since_census have no ID), F002 R, F003 open (R4 lifted); helpers: 3 in SRC, 1 per stage file
+    assert s.endswith(": 5 census rows / 1 excluded (R 1, R4 0) / 4 open; 3 uncensused; 5 helpers skipped; 0 open exhausted"
                       "; unparsed: 0 newest figures, 0 pass efforts, 0 exhausted flags"), s
 
 
@@ -282,10 +282,10 @@ def test_synthetic_holds(repo, tmp_path):
     # a title (x3) and `## Do` text beside a `## Rows` item (x2) name it: no hold
     assert by["F004"] == (["promoted:laneB"], ["unparsed:task:x2-r1", "unparsed:task:x3-r1"], "held")
     assert by["F005"] == (["claim:laneB"], ["unparsed:task:x3-r1"], "held")
-    assert by["F003"] == ([], ["unparsed:task:x3-r1"], "excluded R4")
+    assert by["F003"] == ([], ["unparsed:task:x3-r1"], "unparsed")      # R4 lifted (TAIL-Q2)
     assert notes == []                      # a task's queue lane that names no ref is skipped silently (censustool2)
     s = fnlcensus.summary(sha, rows, helpers, True)
-    assert "/ 3 open / 3 held / 0 unparsed / 0 open not held;" in s, s
+    assert "/ 4 open / 3 held / 1 unparsed / 0 open not held;" in s, s
 
 
 def test_cli_summary_and_md(repo, monkeypatch, capsys):
@@ -304,8 +304,9 @@ def test_cli_summary_and_md(repo, monkeypatch, capsys):
 @pytest.mark.skipif(not has_commit(PIN), reason=f"needs this repo's commit {PIN}")
 def test_pinned_counts_at_ca63dca0a1():
     sha, rows, helpers, _ = fnlcensus.census(PIN)
-    assert fnlcensus.summary(sha, rows, helpers, False).startswith(
-        "fnlcensus: REV ca63dca0a1: 219 census rows / 75 excluded (R 58, R4 17) / 144 open; 0 uncensused; 33 helpers skipped; 0 open exhausted;")
+    s = fnlcensus.summary(sha, rows, helpers, False)
+    # 17 game_80017618 rows were excluded as R4 until TAIL-Q2 (user 2026-12-15) lifted it: now open
+    assert s.startswith("fnlcensus: REV ca63dca0a1: 219 census rows / 58 excluded (R 58, R4 0) / 161 open; 0 uncensused; 33 helpers skipped;"), s
     keys = {r["key"]: r["id"] for r in rows}
     # the 10 rows m7-backlogplan2's hand census lost behind a helper (first definition per block): all present
     for key, fid in [("main/actor_anim:Actor_anim_decode_frames", "F055"), ("main/game_8002D004:func_8002EA50", "F111"),
@@ -478,8 +479,9 @@ def test_file_cut_ambiguity_and_existing_keys():
     assert origins == {'main/new:Fa': 'main/old'} and not reasons
     for excluded in ('R; N', 'R'):
         assert fnlcensus.carry_census({'main/new:Fa': ()}, {'main/old:Fa': ('F001', excluded)})[0]['main/new:Fa'] == ('F001', excluded)
-    assert 'main/new:Fa' not in fnlcensus.carry_census({'main/new:Fa': ()}, {fnlcensus.R4_UNIT + ':Fa': ('F001', 'S')})[0]
-    assert fnlcensus.R4_UNIT + ':Fa' not in fnlcensus.carry_census({fnlcensus.R4_UNIT + ':Fa': ()}, {'main/old:Fa': ('F001', 'S')})[0]
+    # R4 lifted (TAIL-Q2): a game_80017618 key joins like any other
+    assert fnlcensus.carry_census({'main/new:Fa': ()}, {'main/game_80017618:Fa': ('F001', 'S')})[0]['main/new:Fa'] == ('F001', 'S')
+    assert fnlcensus.carry_census({'main/game_80017618:Fa': ()}, {'main/old:Fa': ('F001', 'S')})[0]['main/game_80017618:Fa'] == ('F001', 'S')
 
 
 @pytest.mark.parametrize('scope', ['main', 'st0c'])
