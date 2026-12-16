@@ -1718,18 +1718,32 @@ def _validate_tokens_against_single_parser(
                 op_in_rem = True
             continue
 
-        # Short option(s): -x, -j4, -vq, -vj4
-        if len(t) == 2:
-            act = cur_opts.get(t)
-            if act is None:
-                if not uses_parse_known_args and not has_dynamic_options:
-                    return f"unrecognized option: {t}", dynamic_skipped
-                continue
+        # Short / single-dash option(s): -x, -x=val, -j4, -vq, -vj4, -vj=4
+        if t in cur_opts:
+            act = cur_opts[t]
             op_pending, op_pending_name, op_pending_needed, op_pending_optional, entered_rem = (
                 _start_pending_option(act, t)
             )
             if entered_rem:
                 op_in_rem = True
+            continue
+
+        if "=" in t:
+            opt_key, explicit_val = t.split("=", 1)
+            act = cur_opts.get(opt_key)
+            if act is not None:
+                if not _action_takes_value(act):
+                    return f"argument {opt_key}: ignored explicit argument '{explicit_val}'", dynamic_skipped
+                if isinstance(act.nargs, int) and act.nargs > 1:
+                    return f"argument {opt_key}: expected {act.nargs} arguments", dynamic_skipped
+                val_err = _validate_action_value(cur_p, act, explicit_val)
+                if val_err is not None:
+                    return val_err, dynamic_skipped
+                continue
+
+        if len(t) == 2:
+            if not uses_parse_known_args and not has_dynamic_options:
+                return f"unrecognized option: {t}", dynamic_skipped
             continue
 
         for idx in range(1, len(t)):
@@ -1739,12 +1753,13 @@ def _validate_tokens_against_single_parser(
                 if not uses_parse_known_args and not has_dynamic_options:
                     return f"unrecognized option: {t}", dynamic_skipped
                 break
+            rest = t[idx + 1:]
             if _action_takes_value(act):
-                rest = t[idx + 1:]
                 if rest:
+                    explicit_val = rest[1:] if rest.startswith("=") else rest
                     if isinstance(act.nargs, int) and act.nargs > 1:
                         return f"argument {ch_opt}: expected {act.nargs} arguments", dynamic_skipped
-                    val_err = _validate_action_value(cur_p, act, rest)
+                    val_err = _validate_action_value(cur_p, act, explicit_val)
                     if val_err is not None:
                         return val_err, dynamic_skipped
                 else:
@@ -1754,6 +1769,8 @@ def _validate_tokens_against_single_parser(
                     if entered_rem:
                         op_in_rem = True
                 break
+            if rest.startswith("="):
+                return f"argument {ch_opt}: ignored explicit argument '{rest[1:]}'", dynamic_skipped
 
     if op_pending is not None and op_pending_needed > 0:
         return _missing_arg_error(op_pending_name, op_pending), dynamic_skipped
