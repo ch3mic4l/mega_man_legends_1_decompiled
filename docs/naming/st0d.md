@@ -444,3 +444,18 @@ The six FAKEMATCH bodies, codegen-warned lines and callee owner extents are kept
 | `st0d 0x8010CF88` | `St0d_boat_shop_opening_spawn_pair` (was `D_8010CF88`) | data | behaviour: `text.c:900` The opening spawns this record and the next at +0x14. |
 | `st0d 0x8010D5D8` | `St0d_boat_shop_actor_kind_handlers` (was `D_8010D5D8`) | data | behaviour: `text.c:1537` The script actor selects a three-argument handler by f03. |
 | `st0d 0x8010D5E0` | `St0d_boat_shop_actor_state_handlers` (was `D_8010D5E0`) | data | behaviour: `text.c:1550` St0d_dispatch_boat_shop_actor_state calls the handler selected by f08. |
+
+### m7-gname9 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x801000F0` | `St0d_shared_actor_scale` (was `D_801000F0`) | data | behaviour: `src/ovl/st0d/text.c:2212,2325,2589` and `text_80104C9C.c:307` copy this rodata VECTOR as the `ScaleMatrix` scale in `Stg_bob_accelerate_frame_update`, `Stg_aim_frame_update`, `Stg_hover_bob_frame_update`, and `Stg_bob_frame_update_no_hit`; sibling stem `St0b_shared_actor_scale`. |
+| `st0d 0x80100118` | `St0d_circle_scale` (was `D_80100118`) | data | behaviour: `src/ovl/st0d/text_80104C9C.c:358` copies this rodata VECTOR as the `ScaleMatrix` scale in `Stg_circle_around_start_point`; sibling stem `St12_circle_scale`. |
+| `st0d 0x8010DB98` | `St0d_aim_second_path_initial_f04` (was `D_8010DB98`) | data | behaviour: `src/ovl/st0d/text.c:2505` loads this u16 into `aim->f04` when `Stg_aim_state_follow_path` switches onto `St0d_aim_second_path` with `first->f00` nonzero; sibling stem `St0b_aim_second_path_initial_f04`. |
+| `st0d 0x8010DC08` | `St0d_hover_bob_reach_box` (was `D_8010DC08`) | data | behaviour: `src/ovl/st0d/text.c:2620` stores the PS1 address of this data into `rec->f10` in `Stg_hover_bob_init`; sibling stem `St0b_hover_bob_reach_box`. |
+| `st0d 0x8010E1D8` | `St0d_near_actor_reach_box` (was `D_8010E1D8`) | data | behaviour: `src/ovl/st0d/text_80104C9C.c:482` stores the PS1 address of this data into `actor->f10` in `Stg_near_actor_init`; sibling stem `St04_near_actor_reach_box`. |
+| `st0d 0x80112470` | `St0d_award_a_reach_box` (was `D_80112470`) | data | behaviour: `src/ovl/st0d/text_80104C9C.c:3040` stores the PS1 address of this data into `ORB->f10` in `Stg_award_a_init`; sibling stem `St04_award_a_reach_box`. |
+| `st0d 0x8011249C` | `St0d_award_b_reach_box` (was `D_8011249C`) | data | behaviour: `src/ovl/st0d/text_80104C9C.c:3459` stores the PS1 address of this data into `rec->f10` in `Stg_award_b_init`; sibling stem `St04_award_b_reach_box`. |
+| `st0d 0x801124C0` | `St0d_emitter_variant_handlers` (was `D_801124C0`) | data | behaviour: `src/ovl/st0d/text_80104C9C.c:3575` indexes this handler table by `f03` in `Stg_slot_emitter_run_variant`; sibling stem `St0b_emitter_variant_handlers`. |
+| `st0d 0x801124A8` | `St0d_spiral_emitter_distances` (was `D_801124A8`) | data | behaviour: `src/ovl/st0d/text_80104C9C.c:3657` indexes this s32 distance table by `rec->f0D` in `Stg_slot_emitter_spiral_step`; sibling stem `St0b_spiral_emitter_distances`. |
+| `st0d 0x801124B8` | `St0d_spiral_emitter_heights` (was `D_801124B8`) | data | behaviour: `src/ovl/st0d/text_80104C9C.c:3661` subtracts `St0d_spiral_emitter_heights[rec->f0D]` from the emitter Y coordinate in `Stg_slot_emitter_spiral_step`; sibling stem `St0b_spiral_emitter_heights`. |

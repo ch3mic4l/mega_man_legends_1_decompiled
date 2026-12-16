@@ -2197,19 +2197,19 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 
-extern VECTOR D_801000F0;
+extern VECTOR St0d_shared_actor_scale;
 extern u32 St0d_bob_accelerate_state_handlers[];
 
 /* Saves pos, fix and rot into pos2, fix2 and rot2, calls the handler St0d_bob_accelerate_state_handlers[f08](rec, sub),
  * builds the matrix at +0x8C with RotMatrixYXZ from rot and scales it with ScaleMatrix by the
- * vector copied from D_801000F0, copies 8 bytes from +0x14 to +0xAC and calls func_80051B68(rec,
+ * vector copied from St0d_shared_actor_scale, copies 8 bytes from +0x14 to +0xAC and calls func_80051B68(rec,
  * 1, -1, 0). */
 void Stg_bob_accelerate_frame_update(StgRec *rec, s32 *sub) {
     StgMove *m = (StgMove *)rec;
     VECTOR scale;
     MATRIX *mtx;
 
-    scale = D_801000F0;
+    scale = St0d_shared_actor_scale;
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
@@ -2313,7 +2313,7 @@ extern u32 St0d_aim_state_handlers[];
 
 /* Saves pos, fix and rot into pos2, fix2 and rot2, calls the handler St0d_aim_state_handlers[f08](rec, the
  * sub-record at +0xCC), builds the matrix at +0x8C with RotMatrixYXZ from rot and scales it with
- * ScaleMatrix by the vector copied from D_801000F0, copies 8 bytes from +0x14 to +0xAC and calls
+ * ScaleMatrix by the vector copied from St0d_shared_actor_scale, copies 8 bytes from +0x14 to +0xAC and calls
  * func_80051B68(rec, 1, -1, 0). It then calls Stg_actor_queue_near_pair(rec, the sub-record) and sets the word
  * at fBC and the field fC4 to 0. */
 void Stg_aim_frame_update(StgRec *rec, s32 *unused) {
@@ -2322,7 +2322,7 @@ void Stg_aim_frame_update(StgRec *rec, s32 *unused) {
     MATRIX *mtx;
     s32 *sub;
 
-    scale = D_801000F0;
+    scale = St0d_shared_actor_scale;
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
@@ -2430,7 +2430,7 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", Stg_aim_state_start);
 
 extern u8 St0d_aim_second_path_trigger_pos[];
 s32 Math_horizontal_distance(s16 *, s16 *);
-extern u16 D_8010DB98;
+extern u16 St0d_aim_second_path_initial_f04;
 extern u16 D_800C1C84;
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 extern s16 D_800C1B6C;
@@ -2502,7 +2502,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
         first = St0d_aim_second_path;
         aim->f2C = PS1_A(first);
         if (first->f00 != 0) {
-            aim->f04 = D_8010DB98;
+            aim->f04 = St0d_aim_second_path_initial_f04;
         } else {
             Stg_aim_load_path_step(rec, aim);
         }
@@ -2578,7 +2578,7 @@ extern u32 St0d_hover_bob_state_handlers[];
 /* Per-frame step of a hovering stage object (slot 3 of the variant table St0d_bob_variant_frame_updates; the st0b copy's code): saves the previous position, fixed-point position and rotation,
  * runs the state handler St0d_hover_bob_state_handlers[f08] with the block bob, then sets the y position to bob's second halfword plus a sway
  * taken from D_800BBCF8 indexed by the 6-bit counter in bob's first halfword (times 5, shifted right 12), counts that counter
- * up, rebuilds the fixed-point position, builds the matrix at +0x8C from the rotation scaled by D_801000F0, copies 8 bytes
+ * up, rebuilds the fixed-point position, builds the matrix at +0x8C from the rotation scaled by St0d_shared_actor_scale, copies 8 bytes
  * from +0x14 to +0xAC and calls func_80051B68 (1, -1, 0), which queues a hit test only when bit 0 or 1 of the
  * object's first byte is set. */
 void Stg_hover_bob_frame_update(StgRec *obj, s32 *bob) {
@@ -2586,7 +2586,7 @@ void Stg_hover_bob_frame_update(StgRec *obj, s32 *bob) {
     VECTOR scale;
     MATRIX *mat;
 
-    scale = D_801000F0;
+    scale = St0d_shared_actor_scale;
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
@@ -2603,9 +2603,9 @@ void Stg_hover_bob_frame_update(StgRec *obj, s32 *bob) {
     func_80051B68((u8 *)obj, 1, -1, 0U);
 }
 
-extern u8 D_8010DC08[];
+extern u8 St0d_hover_bob_reach_box[];
 /* Sets mask 0x06 in f00, then calls Table_lookup_entry_alt(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP and
- * func_8002F9C4(rec, 0) otherwise. Sets fB4 = 0x808080, f10 to the PS1 address of D_8010DC08, f0C
+ * func_8002F9C4(rec, 0) otherwise. Sets fB4 = 0x808080, f10 to the PS1 address of St0d_hover_bob_reach_box, f0C
  * = 0 and f0E = 1, the halfwords h[0] = 0 and h[1] = pos.y, f44, f46 and f48 = 0 and f09 = 0, and
  * does f08 += 1. */
 void Stg_hover_bob_init(StgRec *rec, s32 *h) {
@@ -2617,7 +2617,7 @@ void Stg_hover_bob_init(StgRec *rec, s32 *h) {
         func_8002F9C4((u8 *)rec, NULL);
     }
     rec->fB4 = 0x808080;
-    rec->f10 = (s32)PS1_A(&D_8010DC08);
+    rec->f10 = (s32)PS1_A(&St0d_hover_bob_reach_box);
     rec->f0C = 0;
     rec->f0E = 1;
     halves[0] = 0;
@@ -2629,4 +2629,4 @@ void Stg_hover_bob_init(StgRec *rec, s32 *h) {
     rec->f08++;
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text", D_801000F0);
+INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text", St0d_shared_actor_scale);
