@@ -1182,7 +1182,7 @@ typedef struct {
     u16 f20;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
-extern u8 D_80114418[];
+extern u8 St10_near_actor_f10_data[];
 void Stg_near_actor_step(StgRec *);
 /* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such
  * objects carries a copy of this function and of Stg_near_actor_step; identical asm: tools/families.py). Sets bit 1 of the flag byte f00 and registers the record
@@ -1229,7 +1229,7 @@ void Stg_near_actor_init(StgRec *actor) {
     }
     sub->pos = actor->pos;
     sub->fA = actor->f56;
-    actor->f10 = PS1_A(D_80114418);
+    actor->f10 = PS1_A(St10_near_actor_f10_data);
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->vel_x = 0;
@@ -2627,10 +2627,10 @@ void St10_dispatch_watcher(ObjHdr *hdr) {
     PS1_FN(StgFn, St10_watcher_handlers[obj->f08])(obj);
 }
 
-extern u8 D_80114670[];
+extern u8 St10_watcher_f10_data[];
 void Stg_watcher_frame_update(StgRec *arg0);
 /* Set-up of the watcher kind (slot 0 of its kind table St10_watcher_handlers): mask 0x02 of f00, the model (func_8002F9C4), scale and colour
- * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (Position_add_rotated_offset); f10 = D_80114670, mode 1, the
+ * 0x4210, sub-record flags 2 and the home point at +0x354 set 0x100 ahead along f56 (Position_add_rotated_offset); f10 = St10_watcher_f10_data, mode 1, the
  * work fields cleared; then animation 0 and the first frame (Stg_watcher_frame_update, slot 1). Same family as st04's Stg_watcher_init
  * (relocation-masked match). */
 void Stg_watcher_init(StgRec *obj) {
@@ -2655,7 +2655,7 @@ void Stg_watcher_init(StgRec *obj) {
     obj->f6E = 0x80;
     obj->fB0 = 0x80;
     obj->fB2 = 0x80;
-    obj->f10 = PS1_A(D_80114670);
+    obj->f10 = PS1_A(St10_watcher_f10_data);
     obj->f78 = 0;
     obj->vel_x = 0;
     obj->vel_y = 0;

@@ -432,12 +432,12 @@ extern s32 D_80132DE4[];
 extern u32 D_80132DF0[];
 extern u32 St1a_kind_16_actor_states[];
 extern s8 D_80132F3C[28];
-/* Two tables of 6 byte pairs (PS1-layout: D_80133061 and D_8013306D are the second column of D_80133060 and D_8013306C, named apart because
+/* Two tables of 6 byte pairs (PS1-layout: St1a_sprite_drop_v and St1a_sprite_drop_alt_v are the second column of St1a_sprite_drop_u and St1a_sprite_drop_alt_u, named apart because
  * the original code addresses them as separate symbols; the index idx * 2 <= 10 stays inside the real 12-byte table). */
-extern u8 D_80133060[12];
-extern u8 D_80133061[11];
-extern u8 D_8013306C[12];
-extern u8 D_8013306D[11];
+extern u8 St1a_sprite_drop_u[12];
+extern u8 St1a_sprite_drop_v[11];
+extern u8 St1a_sprite_drop_alt_u[12];
+extern u8 St1a_sprite_drop_alt_v[11];
 extern u32 St1a_sprite_drop_states[];
 extern u32 St1a_spark_emitter_handlers[];
 extern u32 St1a_enemy_shot_handlers[];
@@ -464,7 +464,7 @@ extern u8 St1a_south_shutter_tile_point[];
 extern u32 St1a_kind_37_contact_states[];
 extern u32 St1a_kind_37_init_subtypes[];
 extern u32 St1a_kind_37_step_subtypes[];
-extern u8 D_801336A8[];
+extern u8 St1a_intro_swap_tile_points[];
 extern u32 St1a_kind_3B_vertical_actor_states[];
 extern u32 St1a_kind_3B_vertical_phases[];
 extern u32 St1a_sprite_fx_handlers[];
@@ -482,8 +482,8 @@ extern u16 D_80138D4A[];
 extern u16 D_80138D4C[];
 extern u16 D_80138D54[];
 extern u8 D_80138D56[];
-extern u8 D_80138D5C[];
-extern u8 D_80138D5D[];
+extern u8 St1a_offset_sprite_frame_first[];
+extern u8 St1a_offset_sprite_frame_second[];
 extern u32 St1a_sprite_effect_subtypes[];
 extern u32 St1a_offset_sprite_states[];
 extern u32 St1a_timed_panel_effect_states[];
@@ -1048,8 +1048,8 @@ extern u8 St1a_wander_fast_walk_choices[];
 extern u8 St1a_wander_delays[];
 extern s32 D_80138CEC[3];
 s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
-extern u8 D_80138CDC[0x10];
-extern u8 D_80138CDD[];
+extern u8 St1a_spark_frame_first[0x10];
+extern u8 St1a_spark_frame_second[];
 extern u8 St1a_backward_hop_steps[];
 extern u8 St1a_back_hop_vertical_steps[]; /* the asm reaches the second byte of the table through its own symbol */
 extern u32 St1a_near_actor_draw_parameters[][3];

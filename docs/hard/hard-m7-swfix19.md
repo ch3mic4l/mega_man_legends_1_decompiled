@@ -16,7 +16,7 @@ committed form unless it says so.
 
 ### `func_800175D8` / `func_800175FC` (`game_800155A4.c`, 32 B / 24 B): not C
 
-The two stack switches: `func_800175D8` saves `$sp` in `D_80098B44` and moves the stack to the scratchpad (`0x1F800400`),
+The two stack switches: `func_800175D8` saves `$sp` in `Stack_scratchpad_saved_sp` and moves the stack to the scratchpad (`0x1F800400`),
 `func_800175FC` loads it back. Both are hand-written assembly (they write `$sp` directly, and the `lui`/`ori` pair of a full address
 is not what cc1 emits for a global); no C form produces them. Plain C, in place: 6 lines, 8 vs 32 B and 4 lines, 8 vs 24 B (the FUNCTIONAL
 bodies are no-ops on the PC side). They stay FUNCTIONAL; a MATCHING form would need inline assembly, which the project does not use.

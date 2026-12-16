@@ -2,7 +2,7 @@
 /* Equivalence test of the FAKEMATCH `func_8004B414` (src/main/game_800485E4.c): the position update of an actor record after its collision move. Stage rung of
  * `build/pc/fncov/default.json` (the stop at pass 7339). The callee chain is the production one, nothing is replaced: Map_set_probe_vector, Pool_class_of_id, Map_collide_move
  * (C, its own test Map_collide_move.c) with Map_cells_around_point, Map_tile_by_index, Map_cell_index, Map_part_collide (C, its own test Map_part_collide.c, with its callees Map_edge_move,
- * F8BC, FBE8, FF14 and 501E8) and the box tests through the table D_8008AA24 as the game has it: indices 0 and 1 Map_clip_box, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top (all C),
+ * F8BC, FBE8, FF14 and 501E8) and the box tests through the table Map_box_tests as the game has it: indices 0 and 1 Map_clip_box, 2 Map_clip_wall_right_top, 3 Map_clip_wall_left_top (all C),
  * 4..7 the FUNCTIONAL callees Map_clip_wall_right_bottom, ECD0, EF90, F150 (448 to 764 bytes, each with its own test; the scenes use only the first-part types 0x00..0x3F and >= 0x100, so
  * they do not exercise indices 4..7). Map_collide_move hands a sub-part with a nonzero box test and no skip to Map_part_collide, so the scenes reach it: its corrections
  * of the working position give the result bits 0x300 (x), 0xC00 (z) and 0x3000 (y) of func_8004B414's branches, alone and combined (rows below and the sweeps).
@@ -78,7 +78,7 @@ static const Ps1FnEntry r4_e[] = {
 static const char *const r4_n[] = {"Map_clip_box", "Map_clip_wall_right_top", "Map_clip_wall_left_top", "bt_raise"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 4, NULL, 0};
 
-/* D_8008AA24 as the game has it: the box tests of the indices 4..7 (Map_clip_wall_right_bottom/ECD0/EF90/F150, FUNCTIONAL callees with their own tests) are not in this test's private table, a scene that reached one would abort */
+/* Map_box_tests as the game has it: the box tests of the indices 4..7 (Map_clip_wall_right_bottom/ECD0/EF90/F150, FUNCTIONAL callees with their own tests) are not in this test's private table, a scene that reached one would abort */
 static void set_table(TsScene *s) {
     s->table[0] = ctl_raise != 0 ? PS1_FN_ADDR(bt_raise) : PS1_FN_ADDR(Map_clip_box);
     s->table[1] = PS1_FN_ADDR(Map_clip_box);
@@ -659,7 +659,7 @@ void functest_func_8004B414(void) {
 
     signal(SIGFPE, on_fpe);
     pc_r4_install(&r4_t);
-    memcpy(old_table, D_8008AA24, sizeof(old_table));
+    memcpy(old_table, Map_box_tests, sizeof(old_table));
     memcpy(old_sc, g_scratch + SP_LO, SP_LEN);
     memcpy(old_area, ps1ram + TS_AREA, TS_AREA_LEN);
     memcpy(old_rec, ps1ram + REC, REC_LEN);
@@ -676,7 +676,7 @@ void functest_func_8004B414(void) {
     FT_CHECK(ct.n_x > 30 && ct.n_z > 30 && ct.n_xz > 3); /* the x and z branches, alone and in one result */
     FT_CHECK(ct.n_keep > 30 && ct.n_set > 100);
     FT_CHECK(ct.n_reset > 20 && ct.n_reset74 > 5 && ct.n_copy > 5 && ct.n_f8000 > 5 && ct.n_f0 > 5 && ct.n_vec > 500);
-    memcpy(D_8008AA24, old_table, sizeof(old_table));
+    memcpy(Map_box_tests, old_table, sizeof(old_table));
     memcpy(g_scratch + SP_LO, old_sc, SP_LEN);
     memcpy(ps1ram + TS_AREA, old_area, TS_AREA_LEN);
     memcpy(ps1ram + REC, old_rec, REC_LEN);

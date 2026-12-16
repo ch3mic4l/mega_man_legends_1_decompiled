@@ -21,12 +21,12 @@ where the asm's `negu` leaves it negative, so `Actor_turn_heading`'s test now ke
 
 ### `func_80039E50` (`game_80037534.c`, 300 B): 8 differing lines, unchanged
 
-The original loads `CAMW(0xC)` after the two `0x200` stores (`D_80097D2C` and `CAMW(0x3C)`); cc1's scheduler moves the load ahead of
+The original loads `CAMW(0xC)` after the two `0x200` stores (`Camera_follow_distance` and `CAMW(0x3C)`); cc1's scheduler moves the load ahead of
 both, which also moves the register of the constant. Tried, each still 8 lines or worse: the `0x3C` store as `Camera_move_destination_distance[0]` (its own
 symbol); the load as `D_800A3964[0]` or `Camera_move_start_distance[0]`; the `CAMW(0x24) = CAMW(0xC)` statement at every position of the block; the
-chained `D_80097D2C = CAMW(0x3C) = 0x200` (335); the two `0x200` stores swapped (335). Also no change (8 lines, 140): the `0x3C`
+chained `Camera_follow_distance = CAMW(0x3C) = 0x200` (335); the two `0x200` stores swapped (335). Also no change (8 lines, 140): the `0x3C`
 store, the `0x24` / `0xC` copy, or both, as indexes of the `u32` array (`Camera_work[0x3C / 4]`); `Camera_move_destination_distance[0]` and `D_800A3964[0]`
-together (block-scope externs); `CAMW(0x3C) = D_80097D2C = 0x200`; and even a `volatile` load of `0xC`. The load always moves above
+together (block-scope externs); `CAMW(0x3C) = Camera_follow_distance = 0x200`; and even a `volatile` load of `0xC`. The load always moves above
 both stores.
 
 ### `func_8005B5D8` (`game_800485E4.c`): 3 differing lines (score 305), unchanged
@@ -114,7 +114,7 @@ Farm job `meme3hyv`: queued and not run.
 
 In place it is 1 line (its comment's figure): the delay slot of the call to `func_8003F224`, where the original has `move a0,s0`
 and this C `li a1,2`, so the original sets the second argument first. `(Hud_drawn_gauges[0] & 2) == 0`, `!tgt`, the call without
-`!= 0`, or `D_80097D08[0]` read in the test: 1 line each; the test inverted with the branches swapped: 74. Farm job `mep00tzx`:
+`!= 0`, or `Nearobj_target[0]` read in the test: 1 line each; the test inverted with the branches swapped: 74. Farm job `mep00tzx`:
 queued and not run.
 
 ### Not tried
@@ -122,6 +122,6 @@ queued and not run.
 - `func_800133D8`: its stores need non-$gp addressing, which waits for D1's file-boundary decision (its comment).
 - `Moji_draw_E5_short_list_text_request`, `Actor_seek_target`, `Stage_effect_pickup_test`: register-allocation gaps that earlier tasks have already worked through with the permuter
   (their comments); nothing new to try.
-- `func_8005382C`: its 11-line form needs `D_80098824` declared `[]`, which lane 4 is doing (m7-lane4f).
+- `func_8005382C`: its 11-line form needs `Frame_skip_scene_draw` declared `[]`, which lane 4 is doing (m7-lane4f).
 - The `game_80031618.c` functions: the file's `-G0` question is not settled.
 - `func_8002D464` / `func_8002D4B8`: lane 4's.

@@ -698,3 +698,21 @@ homing-shot fields, `D_8011BB50` inside `aim_second_path`), rodata (`INCLUDE_ROD
   homing-shot rows and the homing-trail UVs, mentioned only in comments and a lint baseline); `D_80137AB0` (another overlay's, comment); `D_8011AAF0` (stored in sub fE0, no reader yet); `D_8011ABFC`
   (a row-table argument whose rows are not identified); `D_8011AB24` (its label covers three handler pointers, while the C
   uses it as a biased waypoint base: not resolved).
+
+## m7-gname5 r1
+
+Named eight st0b globals for actor scale, lake motion, path selection, actor setup and sprite lookups. The st02 names record the six scratchpad slots that receive addresses. The st0a names cover model scale and two sprite lookups. The st0c names record a scene-dependent value and the hold marker's f10 source. Each unit's naming table cites the C use. No type or access changed.
+
+Left names shared with PC fixtures or external declarations alone. The byte at D_8011B4DB in st0b has a known stride but no clear role.
+
+Withdrew two names after the tip gate. D_8011AB24 also labels slot 2 of St0b_part_destroyed_handlers, so the waypoint use alone cannot identify the data. D_8011AAF0 stays unnamed because changing its use in Stg_init_lake_multipart_actor exposed two D17 casts and a FAKEMATCH history finding.
+
+## m7-gname5fix1 r1
+
+Aligned the six st02 handler tables with the st0c family and the st0a and st0b sprite case 3 lookups with the bytes they set.
+The st0c entry setup selects the destination stage of entry 0's first trigger.
+
+Named the st0b near actor’s reach box after its st05 and st06 counterparts.
+The other two f10 stores also supply reach boxes. Pool 0x60 kind 0x12 selects the st0b hover bob through variant 3,
+and pool 0xE0 kind 0x28 dispatches the st0c hold marker. For eligible records in those pools, `Actor_seek_target`
+passes the word at +0x10 to `Actor_probe_reach_box` (src/main/game_8003BE40.c, lines 3213 and 3233).

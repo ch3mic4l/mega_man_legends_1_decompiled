@@ -1,5 +1,5 @@
 /* Equivalence test of `Card_choose_card` (MATCHING since m7-swfix25; src/main/game_80064060.c): the card screens' sub-state 0, the card choice (the title's Continue shows it
- * first). Group C of the card design. It is a step function on the work block at D_80098910 (active u16 +0, mode u16 +2, state s8 +4, sub s8 +5, step s8 +6,
+ * first). Group C of the card design. It is a step function on the work block at Card_screen_work (active u16 +0, mode u16 +2, state s8 +4, sub s8 +5, step s8 +6,
  * flag byte +7, pad edge u16 +8, pad u16 +0xA, timer s32 +0xC, wait s32 +0x10). Its callees run for real: Moji_work_stop_all and func_8005382C (the text slots;
  * 5382C's own test is func_8005382C.c) and, through them, Cd_enqueue_2; the models of those (screenfix.h) only predict what they leave behind.
  * The expectation comes from the original asm, read instruction by instruction (Card_choose_card.s of the matching build's split):
@@ -15,7 +15,7 @@
  * Two independent expectations per case: (1) by construction: "step 0 starts the screen's three texts after clearing the slots and moves on; step 1 (or 0
  * after starting) reads the choice: 0 or 1 selects that card (sub-state 1, step and flag cleared, choice remembered), 2 sets state 3"; (2) `asm_model()`, the
  * asm's loads and stores in the asm's order on a shadow image (Moji_work_stop_all and func_8005382C by screenfix.h's models, which follow their asm). Neither calls
- * the C. Windows: the work block with margins, the text slots, queue, tail word, D_80098A58/Card_selected_port, D_80098824, the six text words; every byte of every
+ * the C. Windows: the work block with margins, the text slots, queue, tail word, D_80098A58/Card_selected_port, Frame_skip_scene_draw, the six text words; every byte of every
  * window is compared after the call, and ALL of ps1ram and ALL of the scratchpad against the pre-image plus the expected changes (screenfix.h `sf_diff`, whose stray-store controls at 0x1EFFFF and in the
  * scratchpad go through the detection function and must return the injected byte's exact offset, on every case). The eight literal rows also compare the scratchpad
  * (a known pattern) against a pre-image taken immediately before each production call (`lit_call`), with three scratchpad stray-byte controls per row through the same
@@ -23,8 +23,8 @@
  * row's pre-image BOTH models run first (`lit_models`: windows loaded from the row, the full RAM result rebuilt as the pre-image with the window bytes laid over it),
  * and their returns and complete images must equal the literal image before the C runs; each flawed `asm_model` is run on the same rows and every one of the nine
  * must fail at least one literal image.
- * Cases: step in {0, 1, 2, 3, 127, -1, -128} x state in {1, 0, 2, 3, 4, -1} x the 256 choices x bit 30 set/clear x D_80098824 zero/nonzero x running texts, then a
- * seeded sweep; path counters; flawed-model controls. Bounds of the fixtures: a work block address other than D_80098910 is not tested (the screens always get
+ * Cases: step in {0, 1, 2, 3, 127, -1, -128} x state in {1, 0, 2, 3, 4, -1} x the 256 choices x bit 30 set/clear x Frame_skip_scene_draw zero/nonzero x running texts, then a
+ * seeded sweep; path counters; flawed-model controls. Bounds of the fixtures: a work block address other than Card_screen_work is not tested (the screens always get
  * that one); the state takes the six listed values and the step the seven listed, not every byte; the full 256-choice sweep runs with bit 30 set and the other
  * flag-word bits clear (the seeded sweep varies the other bits); only choices 0 and 1 select a card here (the byte Card_selected_port), so the selected-record and
  * card-operation paths of the chosen card belong to Card_load_slots's test; the queue starts empty (running texts are set per case, the queue is not varied).
@@ -220,7 +220,7 @@ static void run_case(s32 step, s32 state, u32 flags, u32 blockword, u32 recflags
 
 /* LITERAL IMAGES of all 2 MiB of ps1ram (ramimg.h): the prepattern is 0xA5 in every byte, the named setup below, and the expectation is that image plus explicit
  * deltas written from the asm; nothing in the expectation is computed by the C or by the models. Rows 1-2: the choice (step 1, bit 30, choice 1 and 2); row 3 and 4:
- * step 0 starts the three texts (state 1: the load set; state 0: the other set) with the slots cleared first; row 5: step 0 with D_80098824 nonzero (no text is
+ * step 0 starts the three texts (state 1: the load set; state 0: the other set) with the slots cleared first; row 5: step 0 with Frame_skip_scene_draw nonzero (no text is
  * started, the slots are still cleared); row 6: step 0 with running texts in slots 1 and 3 (one Cd_enqueue_2 record, then the start). */
 static const u8 IN1[0x14] = {0x11, 0x11, 0x22, 0x22, 0x01, 0x07, 0x01, 0x55, 0x33, 0x33, 0x44, 0x44, 0x66, 0x66, 0x66, 0x66, 0x77, 0x77, 0x77, 0x77};
 

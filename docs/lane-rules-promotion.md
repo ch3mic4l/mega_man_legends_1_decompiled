@@ -156,9 +156,9 @@ Calls, prototypes, externs:
   FM8-R R3: a named fault address holding no game variable is outside M27; the PC arm traps or logs (user 2026-11-30 FM8-R).
   TG1-Q1 (b) (user 2026-12-03): exception for `src/main/model_jointed_unflagged.c` only, three addresses: `JOINTREC_A_END` and
   `JOINTREC_B_END` (Model_draw_jointed_pools_unflagged), `FOG_FACTOR_TABLE` (Model_draw_jointed_unflagged).
-  [M27] exception (FP6S-Q1, user 2026-12-03): the draw timer's last reading `D_800D9BE4` may be reached through the registered
+  [M27] exception (FP6S-Q1, user 2026-12-03): the draw timer's last reading `Draw_timer_last` may be reached through the registered
   ps1-split macro `PS1_DRAW_TIMER_LAST()` alone: PS1 arm the word at its fixed address through a `memmap.h` constant, as the original
-  addresses it; PC arm the extern `D_800D9BE4[0]`. Any other game variable through a fixed address stays refused.
+  addresses it; PC arm the extern `Draw_timer_last[0]`. Any other game variable through a fixed address stays refused.
 - [M45] Allowed (user SBSS-Q1 (a), 2026-12-06; m7-sbsscut1): unread file statics that hold an original `.sbss` layout (plain `D_<addr>`
   file statics in address order, each with the comment "no reader in this build; holds the original .sbss layout"); first use main
   `Math_steer_direction` (`docs/hard/hard-m7-sbss857c.md`).
@@ -188,7 +188,7 @@ Word stores, pairs and views (no hand cast; the named macro holds the cast on PS
   per-kind record types: a whole `StgPos` copy to +0x364 through a view; a st19 byte view over a sub-record.
 - Field layout facts: [M34] `StgRec` +0x370 is one `u32 f370`. [M35] A byte only ever written by a word clear is a real named field in
   the game's own record (`StgRec` +0x70..+0x77 bytes, `f74` `u8`); `StgRec` +0x36E and [M36] +0x36A are two byte fields; [M36] the
-  m7-padstudy1 H1 majority-layout fields; `SVECTOR.pad` is a real field; `D_800C1B74` and `D_800C1B75` are two `u8` objects.
+  m7-padstudy1 H1 majority-layout fields; `SVECTOR.pad` is a real field; `Stage_downtown_setup_request` and `Stage_city_hall_setup_request` are two `u8` objects.
 
 Shifts, asm and compiler settings:
 - [M7] Allowed: a scaled table value `table[i] * K >> S`; `PS1_SLLV(x, n)`; [M9] `PS1_SRAV(x, n)` (`include/ps1ops.h`).
@@ -201,6 +201,10 @@ Shifts, asm and compiler settings:
 - [M8] [M13] [M19] [M36] [M37] [M38] Per-function or per-symbol compiler settings (gate D1: `-fno-schedule-insns`, no gcse,
   `absolute_externs`, `extern volatile`) only for the functions named there, measure first, kept only on an exact MATCH with `make
   check` green and no neighbour changed; report the figures.
+- BOOTG-Q1 (a) (user 2026-12-15) reverses F-Q1 (2026-11-28) only for `Boot_start_title_task` in `src/main/game.c`.
+  Allow `absolute_externs` for `D_80098AA8` with `PS1_SET_BYTE_QUAD` and the two TaskRec field stores at +4 and +8.
+  No first-word cast, word array or alias externs. Require a linked MATCH and green `make check` at promotion,
+  a 12-byte PC TaskRec, the `main_task_controls.c` functest and `make pc-san-test`.
 
 ## FAKEMATCH and pads
 
@@ -309,9 +313,9 @@ Shifts, asm and compiler settings:
   functest is kept. The class accepts no devicelint rule (D8 passes the admitted form, so a D8 finding in a marked function is
   another device) and never stands with an excluded form ([P5]). `tools/fakematch.py --check` holds each marker to (i)-(iv).
   One exception to (iii), for the ruling's other function alone: main `Map_draw_tiles` (`game_800203A8.c`) reads the yaw
-  `D_800A3A12` three times by its own symbol and once as `D_800A3A10[1]`, because the original forms that address twice in one
+  `Camera_view_yaw` three times by its own symbol and once as `Camera_view_angles[1]`, because the original forms that address twice in one
   block and only two expressions for the one halfword give it (all four reads through the view grow the frame by 8 bytes). Its
-  marker says so, `D_800A3A12 read as D_800A3A10[1] beside its own symbol`; on any other function the mix, or those words, is
+  marker says so, `Camera_view_yaw read as Camera_view_angles[1] beside its own symbol`; on any other function the mix, or those words, is
   a finding (`SYMBOL_VIEW_BESIDE` in the tool), and a second function needs its own ruling.
 - [P6] Lints: devicelint accepts in a marked function only its classes' rules (D17 flags an excluded or unknown class); formlint still
   runs; `tools/fakematch.py --check` checks markers and functests (`--check --range BASE`, and `make hygiene`); the body comparison runs

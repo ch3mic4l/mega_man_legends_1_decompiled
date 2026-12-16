@@ -7,7 +7,7 @@
  *   - func_80030150(object_pos, S+0xE0), func_80030150(sav, S+0xC8), func_80030150(cur, S+0xC0); the 8 bytes at S+0xC0 are kept (the start point, loc); S+0x100..0x116 (twelve halfwords) are cleared;
  *   - a pass: S+0xD0 = S+0xC0 - S+0xC8, S+0xD4 = S+0xC4 - S+0xCC, S+0xD2 = S+0xC2 - S+0xCA (16-bit); the list is the table whose address is the word at **(o+0x88): ent = **(o+0x88); an entry
  *     whose word +8 is zero ends the list (also the first); each entry (0x10 bytes: halfwords x0 x1 z0 z1, word +8 the part list, word +0xC the part count): box = {S+0xE0 + x0, S+0xE0 + x1,
- *     S+0xE4 + z0, S+0xE4 + z1}; the first part's halfword type (+4) picks the test D_8008AA24[(type & 0xF0) >> 4], called as test(box, type); a zero result sets the hit to 0 and skips the entry;
+ *     S+0xE4 + z0, S+0xE4 + z1}; the first part's halfword type (+4) picks the test Map_box_tests[(type & 0xF0) >> 4], called as test(box, type); a zero result sets the hit to 0 and skips the entry;
  *     else for each of the cnt parts (8 bytes: halfwords y0 y1 type param) whose halfword +6 AND (mode ^ 0x8000) AND 0x8000 is zero: box[4] = S+0xE2 + y0, box[5] = S+0xE2 + y1, hit =
  *     Map_part_collide(box, that part's type, the box test's result); a nonzero hit leaves both loops (the hit is not reset by a pass, only by a box test or a call);
  *   - with a hit: the corrections move on (S+0xC0 += 0x106, S+0xC4 += 0x10A, S+0xC2 += 0x108; 0x106.. = old 0x100.., 0x112.. = old 0x10C..; 0x100.., 0x10C.. = 0), n = n + 1, and the pass
@@ -16,7 +16,7 @@
  *     |dy| < |dz| ? z : y; positive x 1, negative 2, z 3 / 4, y 5 / 6) and for each axis that differs cur.x = (S+0xC0 -/+ 2) << 16 (moving back towards loc), cur.z from S+0xC4, cur.y from
  *     S+0xC2, and 0x100/0x200, 0x400/0x800, 0x1000/0x2000 into the result; flag 0: the rotation halfwords are negated again, RotMatrixYXZ(rot, m), Math_rotate_point_about_pivot(m, cur, object_pos).
  *
- * Every callee is a **recording double** (wraps.h: own hooks for RotMatrix, RotMatrixYXZ, Math_rotate_point_about_pivot and Map_part_collide, the generic hook for func_80030150, the table D_8008AA24 filled with
+ * Every callee is a **recording double** (wraps.h: own hooks for RotMatrix, RotMatrixYXZ, Math_rotate_point_about_pivot and Map_part_collide, the generic hook for func_80030150, the table Map_box_tests filled with
  * eight recording box tests; test doubles of pc_functest only). A double logs its arguments (a vector as a role number, the box and matrix by role, a RAM or scratchpad pointer as its
  * offset), the halfwords of the box, the matrix, the scratchpad window 0xC0..0x117 and the three vectors at entry, then applies the case's scripted effect (the halfwords func_80030150 stores,
  * the vector Math_rotate_point_about_pivot writes, the scratchpad corrections Map_part_collide stores) and returns the case's scripted value.
@@ -46,7 +46,7 @@
 #define CELL0 0x00158000u
 #define ENT0 0x00160000u
 #define PARTS0 0x00161000u
-#define TAB 0x0008AA24u /* D_8008AA24 */
+#define TAB 0x0008AA24u /* Map_box_tests */
 #define SPW 0xC0u
 #define SPN 0x58u /* the scratchpad window 0xC0..0x117 */
 #define NOPOS 0xFFFFFFFFu

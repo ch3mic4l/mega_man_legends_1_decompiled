@@ -208,7 +208,7 @@ u32 *Effect_take_line_primitive(void) {
     return PS1_P(u32, primitive_address);
 }
 
-extern u8 D_800C0DC0[]; /* a 32-entry byte table: the fog factor by depth */
+extern u8 Fog_depth_factors[]; /* a 32-entry byte table: the fog factor by depth */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: the line's RTPT consumes a third vertex left over on the original stack.
  * Supply a defined third vertex. Equivalence test: src/pc/functest/Effect_draw_queued_sprites.c. */
@@ -299,7 +299,7 @@ void Effect_draw_queued_sprites(void) {
             if (*(u32 *)(rec + 0x20) & 8) { /* PS1-layout */
                 addPrimLen(slot, rec, 9);
             } else {
-                *(u32 *)SPAD(0xE0) = D_800C0DC0[(z / 0x200) & 0x1F] << 16;
+                *(u32 *)SPAD(0xE0) = Fog_depth_factors[(z / 0x200) & 0x1F] << 16;
                 gte_lwc2(6, rec + 4, 0); /* PS1-layout */
                 gte_ld_wait();
                 gte_dpcs();
@@ -426,7 +426,7 @@ void Effect_draw_queued_squares(void) {
         if (PS1_P(EffectSquare, D_800BE6D8[i])->flags & 8) {
             PS1_ADD_PRIM_LEN(slot, rec, 9);
         } else {
-            PS1_SET_SCRATCH_WORD(0xE0, (u32)D_800C0DC0[(depth / 512) & 31] << 16);
+            PS1_SET_SCRATCH_WORD(0xE0, (u32)Fog_depth_factors[(depth / 512) & 31] << 16);
             gte_lwc2(6, &PS1_P(EffectSquare, D_800BE6D8[i])->colour, 0);
             gte_ld_wait();
             gte_dpcs();

@@ -6,7 +6,7 @@
  *     sp(0xEC) = IR0 (swc2 8); the screen word SXY2 goes to the stack (swc2 14); the depth z = SZ3 >> 2 (mfc2 19, sra, a stack word);
  *   - o[6] &= 0x7F. When o[0] bit 6 is set and z < the UNSIGNED halfword sp(6) (signed compare of the words) the window tests are skipped; else return when sp(6) < z, when
  *     z < 0x30 >> the byte sp(0x74) (srav: the low five bits), when the low half of SXY2 + 0x160 (16 bits) is above 0x400, when the high half + 0x88 (16 bits) is above 0x400;
- *   - o[6] |= 0x80; sp(0xE0) = the byte D_800C0DC0[(z / 128) & 0x1F] << 16 (a signed division); sp(0xE8) = 0x14 + the word +0x78 (z >= 0x709), +0x78 or +0x74 (z >= 0x2BD: the
+ *   - o[6] |= 0x80; sp(0xE0) = the byte Fog_depth_factors[(z / 128) & 0x1F] << 16 (a signed division); sp(0xE8) = 0x14 + the word +0x78 (z >= 0x709), +0x78 or +0x74 (z >= 0x2BD: the
  *     byte sp(0x78) bit 3 picks +0x78) or +0x70 of the table at the word o+0x88;
  *   - c = the SIGNED halfword o+0x15E, n = the SIGNED byte o+0xF9; sp(0xE4) = ((c & 0x1F) << 3) | ((c & 0x3E0) << 6) | ((c & 0x7C00) << 9) | ((c & 0x8000) << 10); RGBC = sp(0xE4)
  *     (lwc2 6); DPCS; sp(0xE4) = RGB2 (swc2 22);
@@ -41,7 +41,7 @@ void Model_draw_jointed(u8 *obj);
 #define OFF_REC 0x00130000u /* the record in ps1ram (0x400 bytes) */
 #define OFF_TAB 0x00140000u /* the table of the three model block addresses (+0x70, +0x74, +0x78) */
 #define OFF_BLK 0x00150000u /* where the block addresses point (the double does not read them) */
-#define OFF_FOG 0x000C0DC0u /* D_800C0DC0 */
+#define OFF_FOG 0x000C0DC0u /* Fog_depth_factors */
 #define REC_LEN 0x400u
 #define MAXCALL 16
 

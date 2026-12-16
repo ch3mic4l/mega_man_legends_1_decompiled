@@ -72,7 +72,7 @@ code stays the same. Four more weighted references for `k`, placed where nothing
 | `y-l-ti2-u16c` | pair macro | `status[(k + j) * 6]`, `u16 *const status` | the same | MATCH |
 
 The smallest, `y-ll-fld`, differs from the committed body in: the request test
-`if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0)`; `s32 grp, stage, i, j, k;` (`grp` first: the two spill
+`if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0)`; `s32 grp, stage, i, j, k;` (`grp` first: the two spill
 slots); the walk on `k` (blocks) and `j` (slots) with the record number `k + j`; the three halfword stores as above; and the
 walk's outer loop written
 

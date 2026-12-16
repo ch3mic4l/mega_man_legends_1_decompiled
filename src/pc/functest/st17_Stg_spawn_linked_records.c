@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, pool and window addresses and the stored words read off the asm; the pool states and noise are made up. */
 /* Equivalence test of the FUNCTIONAL `Stg_spawn_linked_records` of the st17 overlay (src/ovl/st17/text_8011552C.c; the C symbol of the PC build is st17__Stg_spawn_linked_records).
  * The model follows the asm and works on byte images of everything the function and its callees touch (the pool of 0x3C0-byte slots, the pool of 0x5A4-byte
- * records, the Hud rows 2..5, the in-use words, the count D_80098AF0, the globals D_800C1B6C/6E and D_80122B48/4C/50). The callees run for real in the PC
+ * records, the Hud rows 2..5, the in-use words, the count Hud_rows_taken, the globals D_800C1B6C/6E and D_80122B48/4C/50). The callees run for real in the PC
  * build, so the model also does their work: the two pool takers (the first slot whose bit 31 - n of the in-use word is clear: bit set, header words +0x10 +0x78
  * +4 +8 +0xC +0x74 and halfword +2 cleared, byte +6 = 3), Hud_row5_setup (row 5: byte +0 = 3, +0xC = the third argument, +0xD = 1, halfwords +0x18 +0x1A = 0) and
  * Hud_row_take (nothing at a count of 3 or more or with no free row among rows 2..4, else the first free row: halfwords +0x18 +0x1A = 0, count + 1, byte +0 = 3,

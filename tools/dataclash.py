@@ -10,6 +10,7 @@ import argparse
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from itertools import repeat
+from multiprocessing import get_context
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -24,7 +25,8 @@ def check(root, elf):
     named = gen_syms.named_data(root)
     locations = {}
     # Bound the symbol-only scan to four workers; no compilation or PC objects.
-    with ProcessPoolExecutor(max_workers=4) as pool:
+    # Avoid a forkserver listener in pymp-* during interpreter teardown.
+    with ProcessPoolExecutor(max_workers=4, mp_context=get_context("spawn")) as pool:
         tables = pool.map(gen_syms.data_symbols, (root / path for path in paths), repeat(named), chunksize=4)
         for path, (data, _) in zip(paths, tables):
             unit = Path(path).stem

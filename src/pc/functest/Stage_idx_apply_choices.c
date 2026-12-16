@@ -2,7 +2,7 @@
 /* Equivalence test of the FUNCTIONAL `Stage_idx_apply_choices` (src/main/game_80037534.c): the stage's walk that gives each of the 0x800 twelve-byte IDX records at D_8015C006/D_8015C008
  * its weight and table entry from the stage's 2-bit choices. The asm is Stage_idx_apply_choices.s of the matching build's split. In words:
  *
- *   - the halfword D_800C1B74 (the two request bytes D_800C1B74 / D_800C1B75) not 0: Stage_choice_setup() first;
+ *   - the halfword Stage_downtown_setup_request (the two request bytes Stage_downtown_setup_request / Stage_city_hall_setup_request) not 0: Stage_choice_setup() first;
  *   - stage = the signed byte Game_stage (read after that call), grp = the signed byte Stage_choice_group_by_stage[stage]; negative: nothing more happens (the first record's word is not written);
  *   - the first record's address word D_8015C008 = 1, then the 16 table entries tbl[i] = func_8003AC24(Stage_choice_node_keys[i]), i = 0..15 in order (the asm's three nested loops, 2 x 2 x 4);
  *   - Game_stage read again equal to 6: Stage_choice_get_for_stage(6, 0x1C7) - 1 below 2 (unsigned: the answer 1 or 2) sets the halfwords D_8015D554/56/58 (record 0x1C7's +0/+2/+4) to -0x1200, -0x300,
@@ -40,7 +40,7 @@ extern u8 D_8015C008[];
 #define K(x) (SGN + (x))
 
 #define STAGE 0x000C1B60u  /* Game_stage */
-#define REQ 0x000C1B74u    /* D_800C1B74: the request halfword */
+#define REQ 0x000C1B74u    /* Stage_downtown_setup_request: the request halfword */
 #define TABLE 0x00089F04u  /* Stage_choice_group_by_stage: the group byte of each stage */
 #define NTAB 0x20u
 #define KEYS 0x00089F24u   /* Stage_choice_node_keys: 16 keys */

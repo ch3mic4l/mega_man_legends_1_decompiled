@@ -11,7 +11,7 @@
  *     Contact_carry_position(o, t, object_pos, object_prev, cur, sav); r = Contact_push_out(o, object_pos, cur, sav, flag, flip); r > 0: when one axis passes (d == 0 or d and e differ in sign, and |d| < |e - d| - 0x80000),
  *     a class-zero target (t[1] == 0) whose scratchpad byte 0xF7 is 0 gets +0x188 += val & 0xFF | val & ~0xFF and +0x71 = 0x80 | ((((o.ang - t.ang + t+0x116) & 0xFFF) + 0x200 >> 10 & 3) + 1);
  *     then a scratchpad byte 0xF6 of 0 with 0xF7 nonzero sets t[0x74] = 0, +0xC0 = obj2, t[0x76] = scratchpad 0xF7; r < 0 returns 0; then +0x1C and +0x24 take cur[0] and cur[2], and the
- *     probe runs again: nonzero: if D_80098AC4 - 0x40000 < t+0x20 < D_80098AC4 + 0x200000 and t[0x74] == 0: +0x20 = D_80098AC4, +0x76 = 1, +0xC0 = obj2, else +0x20 = cur[1];
+ *     probe runs again: nonzero: if Contact_probe_height - 0x40000 < t+0x20 < Contact_probe_height + 0x200000 and t[0x74] == 0: +0x20 = Contact_probe_height, +0x76 = 1, +0xC0 = obj2, else +0x20 = cur[1];
  *     zero: +0x20 = cur[1] and, with +0x76 nonzero, +0x74 = fp, +0x76 = 0, +0xC0 = 0; func_80030150(t+0x1C, t+0x14); returns r.
  *
  * Every callee that is asm or in another unit is a **recording double** (wraps.h: own hooks for Contact_probe_floor, Contact_carry_position, Contact_push_out, RotMatrixYXZ and
@@ -46,7 +46,7 @@
 #define T0 0x00140000u   /* the target record */
 #define O0 0x00150000u   /* the object record */
 #define VEC_OFF 0x001C0000u /* the vector Map_set_probe_vector reads */
-#define G_OFF 0x00098AC4u   /* D_80098AC4 */
+#define G_OFF 0x00098AC4u   /* Contact_probe_height */
 #define NOPOS 0xFFFFFFFFu
 #define TSN 0x200u
 #define OSN 0x100u
@@ -105,7 +105,7 @@ typedef struct {
     int vw;            /* 1: Contact_carry_position overwrites object_pos, 2: it overwrites object_prev, 4: Contact_push_out overwrites object_pos */
     s32 vwv[4];
     s32 out[3];        /* Math_rotate_point_about_pivot's moved vector */
-    s32 g;             /* D_80098AC4 */
+    s32 g;             /* Contact_probe_height */
     Mut mut[MAXMUT];
     u32 nmut;
 } Case;
@@ -702,7 +702,7 @@ static void apply_st(u8 *ram, u8 *scr, const Case *cs, const St *x) {
     }
 }
 /* the fixture is a valid list: +0x88 leads to it, each entry's part table lies inside it and holds cnt parts, every part's type selector (type & 0xF0) >> 4 is inside the eight-entry
- * D_8008AA24 table (0..7), and the walk ends at the entry with a zero part table within LISTN bytes */
+ * Map_box_tests table (0..7), and the walk ends at the entry with a zero part table within LISTN bytes */
 static void list_valid(const Case *cs) {
     u32 ent = rd32(rd32(cs->o + 0x88) & 0x1FFFFFFFu) & 0x1FFFFFFFu, k, n = 0;
 
@@ -1210,7 +1210,7 @@ static void literal_rows(void) {
     check_case(&l, 1);
 
     /* F: contact, the move returns 2; no axis passes (the gaps and the relative vector have the same sign); a hold: scratchpad 0xF6 = t[0x74] = 0 and 0xF7 = t[0x76] = 5:
-     * +0x74 = 0, +0xC0 = 0x1234, +0x76 = 5; then +0x1C/+0x24 = cur[0]/cur[2]; the second probe is nonzero and +0x20 = 0x2FFFFF is inside (D_80098AC4 0x300000 - 0x40000 .. + 0x200000)
+     * +0x74 = 0, +0xC0 = 0x1234, +0x76 = 5; then +0x1C/+0x24 = cur[0]/cur[2]; the second probe is nonzero and +0x20 = 0x2FFFFF is inside (Contact_probe_height 0x300000 - 0x40000 .. + 0x200000)
      * with the mode byte 0: +0x20 = 0x300000, +0x76 = 1, +0xC0 = 0x1234 */
     lit_start(&l, "F contact, hold, height window", 1);
     l.cs.pr[0] = 1;
@@ -1452,7 +1452,7 @@ static void sweep(u32 n) {
             pre(&l, 0x1C + 4 * k, 4, (u32)sav[k] + (u32)a[k], 1);
         }
         {
-            /* the height: around the window's edges, relative to D_80098AC4 */
+            /* the height: around the window's edges, relative to Contact_probe_height */
             static const s32 H[] = {-0x40001, -0x40000, -0x3FFFF, 0, 0x1FFFFF, 0x200000, 0x200001, 1, -1, 0x7FFFFFFF, S32_MIN};
 
             if (((r3 >> 14) & 3u) != 0) {

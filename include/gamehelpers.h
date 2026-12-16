@@ -111,7 +111,7 @@ u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags);
 /* The frame's display work (src/main/game_800485E4.c): draws the 7 x 5 sprite grid into the display buffer's ordering table; Title_continue_step and Start_step_menu_screen call it */
 void Menu_draw_backdrop(void);
 
-/* The type of the START screen's step routines (the table Start_menu_step_handlers, called by Start_step_menu_screen through PS1_FN with the address of the state word D_800A38F0; the answer is added to the step number) */
+/* The type of the START screen's step routines (the table Start_menu_step_handlers, called by Start_step_menu_screen through PS1_FN with the address of the state word Start_menu_step; the answer is added to the step number) */
 typedef s32 StateStepFn(u32 *state_word);
 
 /* The START screen's second step (entry 1 of Start_menu_step_handlers; src/main/game_8005ECE0.c, MATCHING; its test is src/pc/functest/Start_select_main_step.c, which asserts the type): draws the status strip, then

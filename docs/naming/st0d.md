@@ -429,3 +429,18 @@ The declaration moved before the initializer; no type, field or existing name wa
 added or renamed. The owner-relative +0x28 base and its PS1-layout tag remain.
 The signed `Stg115570Slot.step` view is not used for these unsigned stores.
 The six FAKEMATCH bodies, codegen-warned lines and callee owner extents are kept.
+
+### m7-gname3 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d 0x8010C778` | `St0d_flags_7E1_7E3_spawn_list` (was `D_8010C778`) | data | behaviour: `text.c:148` The handlers at 148, 174 and 215 spawn this list before testing 0x31 and 0x32 to set 0x7E1 and 0x7E3. |
+| `st0d 0x8010C770` | `St0d_boat_shop_mode_0_spawn_list` (was `D_8010C770`) | data | behaviour: `text.c:135` Both calls at 135 and 163 precede boat shop tile mode 0. |
+| `st0d 0x8010C798` | `St0d_boat_shop_mode_3_spawn_list` (was `D_8010C798`) | data | behaviour: `text.c:278` Both calls at 278 and 297 precede boat shop tile mode 3. |
+| `st0d 0x8010C780` | `St0d_flag_606_spawn_list` (was `D_8010C780`) | data | behaviour: `text.c:196` St0d_step_entry_flag_606_transition passes this list to Scene_spawn_list. |
+| `st0d 0x8010C84C` | `St0d_boat_repair_spawn_pair` (was `D_8010C84C`) | data | behaviour: `text.c:498` Boat repair starts by spawning records at this address and +0x14. |
+| `st0d 0x8010C8B0` | `St0d_boat_repair_camera_script` (was `D_8010C8B0`) | data | behaviour: `text.c:495` Boat repair installs these words after Camera_init_scene_motion and steps the camera script. |
+| `st0d 0x8010CF54` | `St0d_boat_shop_opening_states` (was `D_8010CF54`) | data | behaviour: `text.c:826` Stg_dispatch_f04_b indexes by f04, with the shop opening in row zero. |
+| `st0d 0x8010CF88` | `St0d_boat_shop_opening_spawn_pair` (was `D_8010CF88`) | data | behaviour: `text.c:900` The opening spawns this record and the next at +0x14. |
+| `st0d 0x8010D5D8` | `St0d_boat_shop_actor_kind_handlers` (was `D_8010D5D8`) | data | behaviour: `text.c:1537` The script actor selects a three-argument handler by f03. |
+| `st0d 0x8010D5E0` | `St0d_boat_shop_actor_state_handlers` (was `D_8010D5E0`) | data | behaviour: `text.c:1550` St0d_dispatch_boat_shop_actor_state calls the handler selected by f08. |

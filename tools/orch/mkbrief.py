@@ -19,6 +19,7 @@ LANES={
  "lane6":("mml-coder6","Claude Opus 5.5","~/MML1-lane6","lane6"),
  "swfix":("mml-coder5","Claude Fable 5.2 medium","~/MML1-swfix","swfix"),   # user 11-30 20:3x: coder5 Fable, 10 batches
  "lane7":("mml-coder7","Codex GPT-6.2 Astra medium","~/MML1-lane7","lane7"),
+ "lane8":("mml-coder8","Codex GPT-6.3 Astra medium","~/MML1-lane8","lane8"),
  "lane9":("mml-coder9","Codex GPT-6.3 Astra medium","~/MML1-lane9","lane9"),
  None:("the coder the queue gave this task to","Claude Opus 5.5",None,None),   # unbound (user 2026-11-26 item 11): any free Opus pane
 }

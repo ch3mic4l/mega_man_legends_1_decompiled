@@ -294,7 +294,7 @@ void Stg_walker_run(ObjHdr *h) {
     t->fC = 0;
 }
 
-/* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; func_8002F9C4(rec, NULL); v = D_8010E818[f0E]; f15E = 0x4210; f78 = D_8010E80C; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = func_80048E6C(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = D_8010E800; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; the words at f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
+/* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; func_8002F9C4(rec, NULL); v = St1b_scale_by_f0E[f0E]; f15E = 0x4210; f78 = D_8010E80C; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = func_80048E6C(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = D_8010E800; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; the words at f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
  Then switch on f03. 1: func_800322A8(rec, 3, 0), f08 = 3. 2: func_800322A8(rec, 2, 0), f08 = 7, f00 &= 0xFD. Otherwise (0 and default): func_800322A8(rec, 1, 0), f08 = 1.
  * Slot 0 of the walking object's two-entry handler table St1b_walker_handlers. */
 void Stg_walker_init(StgRec *obj) {
@@ -306,7 +306,7 @@ void Stg_walker_init(StgRec *obj) {
     obj->f64 = 0x40;
     obj->f00 |= 2;
     func_8002F9C4((u8 *)obj, NULL);
-    packed_value = D_8010E818[*(s8 *)&obj->f0E];
+    packed_value = St1b_scale_by_f0E[*(s8 *)&obj->f0E];
     /* matching form: f15E, f78, then f15C/0x15A/0x158 descending (normalizing this block changes six lines) */
     obj->f15E = 0x4210;
     obj->f78 = PS1_A(D_8010E80C);

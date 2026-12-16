@@ -10,14 +10,19 @@ typedef union {
     struct {
         s8 state; /* 0x00 */
         s8 sub;   /* 0x01 */
-        u8 pad2[10];
+        /* Boot_start_title_task clears these bytes with state and sub,
+         * then clears the two following words individually. */
+        u8 f02;
+        u8 f03;
+        s32 f04;
+        s32 f08;
     } b;
     s16 state_sub; /* 0x00..0x01 together */
 } TaskRec;
 PS1_LAYOUT(TaskRec, 12);
 extern TaskRec D_80098AA8;
 
-/* Task 0's two-byte record D_80098B1C (PS1-layout): the state byte (+0, the index into the handler table Boot_task_handlers in src/main/game.c)
+/* Task 0's two-byte record Boot_task_state (PS1-layout): the state byte (+0, the index into the handler table Boot_task_handlers in src/main/game.c)
  * and its sub-step (+1). Boot_run_task passes it to the handler (Boot_init_task, Boot_start_title_task, Boot_idle_task_state). */
 typedef struct {
     s8 state; /* 0x00 */

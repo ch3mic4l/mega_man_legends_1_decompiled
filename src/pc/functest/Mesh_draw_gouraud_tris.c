@@ -9,12 +9,12 @@
  *   - before the count is looked at, the first record's three vertices go through RTPT (also for a count of 0: the list address 0 reads low RAM on the console);
  *   - per record, in order: RTPT of its vertices, NCLIP; a result not above 0 skips the record; else the three screen words (SXY0..2) are stored at the primitive's
  *     +8, +0x10, +0x18, AVSZ3 gives the depth z; the primitive's +0xC loses its bits 16 to 18 and takes the fog word (scratchpad 0xE0); the ordering-table index
- *     is z - D_80098550; the primitive's tag word becomes the old entry's whole word | 0x07000000, the entry becomes the primitive's address (low 24 bits, the
+ *     is z - Draw_ot_bias; the primitive's tag word becomes the old entry's whole word | 0x07000000, the entry becomes the primitive's address (low 24 bits, the
  *     top byte cleared), and the primitive's +4 is the colour word (scratchpad 0xE4).
  *
  * Two independent expectations: (1) the literal rows below (identity rotation, translation 0, H = 0x400, so a vertex at depth 0x400 has its screen position equal to
  * its x, y, and ZSF3 = 0x400 makes the depth (sum of three) / 4; NCLIP signs by hand from the coordinates), each checked against the complete expected image: the
- * initial image (lists, ordering table, scratchpad, low RAM, mesh header, vertex table, D_80098550 and all 64 GTE registers) plus the words each queued record
+ * initial image (lists, ordering table, scratchpad, low RAM, mesh header, vertex table, Draw_ot_bias and all 64 GTE registers) plus the words each queued record
  * changes, and the GTE registers from the closed-form specification in meshtest.h (`mt_spec_gte`: V, IR, MAC, SXY, SZ, OTZ, the mirrors, FLAG, from the row's own vertices
  * by the documented formulas, cross-checked against the row's literal screen words and depths); every byte a row does not list stays as it was; (2) `mt_model`
  * (src/pc/functest/meshtest.h), the asm's instruction sequence over the same memory and the GTE, run on a snapshot, then everything restored and the C run on the same

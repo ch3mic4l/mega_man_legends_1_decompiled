@@ -7,7 +7,7 @@
  *
  *   - CAMW(0x88..0x90) = the target's three words, CAMW(0x94) = 0 (the residue word, zero on the host: on the old code it is whatever the host stack held, normally not zero);
  *   - CAMW(0x3C) = the distance, CAMW(0x40) / CAMW(0x28) = the goal yaw and the current yaw after the short-way-round rule, CAMW(0x44) = the pitch;
- *   - the defaults the helper loads (byte +1 = 1, +0xA = 0x40, +9 = 0xFC, D_80097D2C = 0x200, +0x24 = +0xC, +0x2C = +0x14) and the copy of +0x48..+0x57 to +0x68..+0x77;
+ *   - the defaults the helper loads (byte +1 = 1, +0xA = 0x40, +9 = 0xFC, Camera_follow_distance = 0x200, +0x24 = +0xC, +0x2C = +0x14) and the copy of +0x48..+0x57 to +0x68..+0x77;
  *   - the caller's own effects (the script's flags, the position step and the byte stored at D_800987B0 + 1 for Moji_cmd_A5_aim_camera; the player flags and the state step for func_8010263C).
  * The values are literal (hand-derived); the bearing Bearing_between_svec is checked only through the straight-ahead cases (dx = 0: 0x800 for a player ahead in z), where it is exact.
  * The third caller is st0d's `func_8010757C` (the stage object's look at the player; t9zz2 review P1 of m7-card-t9zz): it kept a `s32 v[3]` until the same change (bdb3f6f6),
@@ -40,7 +40,7 @@ void st05__St05_step_paprika_camera_hold(StgRec *obj);
 void st08__St08_step_painter_talk_camera_on_kind_50(StgRec *rec);
 
 #define CAM 0x000A3958u    /* Camera_work, the camera block; CAMW(off) = the word at CAM + off */
-#define G2C 0x00097D2Cu    /* D_80097D2C */
+#define G2C 0x00097D2Cu    /* Camera_follow_distance */
 #define Q 0x000987B0u      /* D_800987B0, the request record */
 #define PTR_B8 0x000987B8u /* D_800987B8, the pointer to the script's target */
 #define SCENE 0x000C4C48u  /* D_800C4C48 (scene flag byte) */

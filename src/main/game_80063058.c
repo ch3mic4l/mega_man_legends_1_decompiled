@@ -25,7 +25,7 @@
 /* The cursor-menu steps of the debug menu; built at -G0 like the original (scalar externs get their own lui, not $gp). */
 extern u32 Debug_menu_normal_weapon_row_flags[][4]; /* extent: two rows; flags of row i at [i][0] (bit 0x40000: selected); [] keeps lui addressing */
 extern u8 Debug_menu_normal_weapon_row_texts[][16]; /* extent: two rows; format string of row i; [i][0] is the cursor mark */
-extern s8 D_800987D4;
+extern s8 Debug_text_page;
 extern s8 D_800B5321;
 extern s8 D_800B5323;
 
@@ -81,7 +81,7 @@ s32 Dbg_menu_step_normal_weapon(DbgMenuRec *rec) {
             Debug_menu_normal_weapon_row_texts[(s8)cursor->cur][0] = 0x3E;
         }
         for (row = 0; row < 2; row++) {
-            D_800987D4 = 0;
+            Debug_text_page = 0;
             Debug_text_append(Debug_menu_normal_weapon_row_flags[row][0], Debug_menu_normal_weapon_row_texts[row]);
         }
         return 0;
@@ -154,7 +154,7 @@ s32 Dbg_menu_step_headgear(DbgMenuRec *menu) {
             Debug_menu_headgear_row_texts[(s8)cursor->cur][0] = 0x3E;
         }
         for (row = 0; row < 2; row++) {
-            D_800987D4 = 0;
+            Debug_text_page = 0;
             Debug_text_append(Debug_menu_headgear_row_flags[row][0], Debug_menu_headgear_row_texts[row]);
         }
         return 0;
@@ -225,7 +225,7 @@ s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec) {
             Debug_menu_pad_layout_row_texts[(s8)cursor->cur][0] = 0x3E;
         }
         for (row = 0; row < 2; row++) {
-            D_800987D4 = 0;
+            Debug_text_page = 0;
             Debug_text_append(Debug_menu_pad_layout_row_flags[row][0], Debug_menu_pad_layout_row_texts[row]);
         }
         return 0;
@@ -298,7 +298,7 @@ s32 Dbg_menu_step_size_choice(DbgMenuRec *rec) {
             Debug_menu_size_choice_row_texts[(s8)cursor->cur][0] = 0x3E;
         }
         for (row = 0; row < 2; row++) {
-            D_800987D4 = 0;
+            Debug_text_page = 0;
             Debug_text_append(Debug_menu_size_choice_row_flags[row][0], Debug_menu_size_choice_row_texts[row]);
         }
         return 0;

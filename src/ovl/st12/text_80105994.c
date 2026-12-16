@@ -20,9 +20,9 @@
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 void Stg_leash_obj_hover(StgRec *);
-extern u8 D_801087A0[];
+extern u8 St12_transition_33_spawn_list[];
 void Scene_spawn_list(void *);
-extern u8 D_80108798[];
+extern u8 St12_scene_spawn_list_a[];
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
@@ -67,10 +67,10 @@ void Stg_idle_anim_wait(StgRec *arg0);
 extern u32 St12_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
-extern u8 D_8010922C[][16];
-extern u8 D_801091EC[];
+extern u8 St12_near_mode1_delay_rows[][16];
+extern u8 St12_near_mode1_actions[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_8010924C[];
+extern u8 St12_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -528,10 +528,10 @@ void Stg_walker_pick_turn_rate(StgRec *obj, u32 hit_flags) {
     obj->f66 = velocity;
 }
 
-extern s32 D_8010E56C[4];
+extern s32 St12_scene_hold_target[4];
 /* When the player's f184 equals the address of obj: clears mask 0x02 of the player's f00, sets
  * mask 0x40 of its fBD, zeroes f184, copies the halfwords at +0x180, +0x182 (minus 0x20) and +0x184
- * of the object it held into D_8010E56C[0..2], calls Camera_move_start_scene_hold(D_8010E56C,
+ * of the object it held into St12_scene_hold_target[0..2], calls Camera_move_start_scene_hold(St12_scene_hold_target,
  * 0x100, Bearing_between_svec(player pos, that object's pos) + 0x800, D_800A396C) and returns 1. Otherwise
  * returns 0. */
 s32 Stg_walker_wait_select(StgRec *obj) {
@@ -544,10 +544,10 @@ s32 Stg_walker_wait_select(StgRec *obj) {
         pl->fBD |= 0x40;
         ((PL_WORK *)D_800B51B0)->f184 = 0;
         /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to the player's f184 as in the original */
-        D_8010E56C[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
-        D_8010E56C[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
-        D_8010E56C[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        Camera_move_start_scene_hold(D_8010E56C, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        St12_scene_hold_target[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
+        St12_scene_hold_target[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
+        St12_scene_hold_target[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
+        Camera_move_start_scene_hold(St12_scene_hold_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
@@ -686,14 +686,14 @@ void Stg_route_actor_run(StgFx *h) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-extern u8 D_801094A4[];
-extern u8 D_801094B0[];
+extern u8 St12_route_and_facing_f78_data[];
+extern u8 St12_route_and_facing_f10_data[];
 void Stg_route_actor_step(StgRec *);
 /* Initialises the record: copies pos to +0xAC; zeroes f54, f56, f58, the words at +0x44, +0x48,
  * +0x64, f70 and +0x74; sets f4C to 2, calls func_8002F9C4(obj, NULL), sets the byte +0xEC to 1
  * and the halfword +0xEA to 0x140. Builds the matrix at +0x8C with RotMatrixYXZ from the vector at
  * +0x54 and scales it by (0x200, 0x200, 0x200). Sets f6E to 0x400, f78 to the address of
- * D_801094A4, f10 to the address of D_801094B0, f08 to 1, f09 to 0, fB4 to 0x808080, the byte +0xEE
+ * St12_route_and_facing_f78_data, f10 to the address of St12_route_and_facing_f10_data, f08 to 1, f09 to 0, fB4 to 0x808080, the byte +0xEE
  * to 0xF and the bytes +0xEF to +0xF2 to 0, then calls Stg_route_actor_step(obj).
  * Slot 0 of the route actor's four-entry f08 table St12_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *obj) {
@@ -719,8 +719,8 @@ void Stg_route_actor_init(StgRec *obj) {
     scale[2] = 0x200;
     ScaleMatrix((MATRIX *)((u8 *)obj + 0x8C), (VECTOR *)scale); /* PS1-layout */
     obj->f6E = 0x400;
-    obj->f78 = (s32)PS1_A(D_801094A4);
-    obj->f10 = (s32)PS1_A(D_801094B0);
+    obj->f78 = (s32)PS1_A(St12_route_and_facing_f78_data);
+    obj->f10 = (s32)PS1_A(St12_route_and_facing_f10_data);
     obj->f08 = 1;
     obj->f09 = 0;
     obj->fB4 = 0x808080;

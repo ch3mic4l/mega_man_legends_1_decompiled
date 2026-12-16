@@ -3297,11 +3297,11 @@ void St0b_step_drift_x_and_up(StgRec *rec, s32 *unused) {
     }
 }
 
-extern u8 D_8011ABFC[];
+extern u8 St0b_actor_mode3_rowtab_data[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 
 /* Init of a stage object: scale 0x200 and colour 0x4210, mask 0x02 of f00, func_8002F9C4 and animation 0 (func_800322A8), the slot flags
- * 3..8 set to -1, f09 = 3, state 0 and f0D += 1; then Stg_rowtab_create(rec, 3, D_8011ABFC) makes its three-row table, whose address goes
+ * 3..8 set to -1, f09 = 3, state 0 and f0D += 1; then Stg_rowtab_create(rec, 3, St0b_actor_mode3_rowtab_data) makes its three-row table, whose address goes
  * to *table_out and whose byte 0xC is set to 7. */
 void St0b_init_actor_rowtab_mode_3(StgRec *rec, s32 *table_out) {
     s32 rowtab_args[3]; /* frame R2 (user 2026-11-11): the asm stores the third argument to sp+0x10 (`sw a2,0x10(sp)` in the
@@ -3321,7 +3321,7 @@ void St0b_init_actor_rowtab_mode_3(StgRec *rec, s32 *table_out) {
     rec->f09 = 3;
     rec->state = 0;
     rec->f0D++;
-    rowtab_args[0] = (s32)PS1_A(D_8011ABFC);
+    rowtab_args[0] = (s32)PS1_A(St0b_actor_mode3_rowtab_data);
     table = Stg_rowtab_create(rec, 3, rowtab_args[0]);
     *table_out = (s32)PS1_A(table);
     PS1_LOW_IF_NULL(u8, table)[0xC] = 7; /* PS1-layout: byte 0xC of the row table; the asm writes it unchecked, so a NULL table writes RAM byte 0xC */
@@ -3351,7 +3351,7 @@ typedef struct {
     u16 f20;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
-extern u8 D_8011B164[];
+extern u8 St0b_near_actor_reach_box[];
 void Stg_near_actor_step(StgRec *);
 /* Set-up of a "near actor", a stage object stepped, drawn and collision-tested only while the player is near (each such overlay has a copy; tools/families.py).
  * Registers the record (func_8002F9C4), sets the size words f158/f15C from the kind f02 and the tint f15E, fills the StgSub348 block at 0x348 (near-box
@@ -3394,7 +3394,7 @@ void Stg_near_actor_init(StgRec *actor) {
     }
     sub->pos = actor->pos;
     sub->fA = actor->f56;
-    actor->f10 = PS1_A(D_8011B164);
+    actor->f10 = PS1_A(St0b_near_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->vel_x = 0;

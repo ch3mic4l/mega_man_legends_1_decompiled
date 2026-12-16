@@ -32,7 +32,7 @@
 
 #include "memmap.h"
 
-extern u8 Weapon_attack_rows[], D_800BFB20[], D_8009856C[], D_800899E0[], D_800B56A7[], D_800C1B93[], D_800C4C48[];
+extern u8 Weapon_attack_rows[], Pool_child_effect_records[], D_8009856C[], D_800899E0[], D_800B56A7[], D_800C1B93[], D_800C4C48[];
 extern s8 D_800B5320[], D_800B56D8[];
 
 void Actor_action_choose_by_facing(u8 *rec);
@@ -47,7 +47,7 @@ s32 Actor_try_jump_with_recovery(u8 *rec);
 
 #define LAUNDER(sym) ({ u8 *p_ = (u8 *)(sym); __asm__("" : "+r"(p_)); p_; })
 #define P_TAB ((u8 *)LAUNDER(Weapon_attack_rows))
-#define P_POOL ((u8 *)LAUNDER(D_800BFB20))
+#define P_POOL ((u8 *)LAUNDER(Pool_child_effect_records))
 #define P_CNT ((u8 *)LAUNDER(D_8009856C))
 #define P_T37 ((u8 *)LAUNDER(D_800899E0))
 #define P_SEL ((u8 *)LAUNDER(D_800B56A7))

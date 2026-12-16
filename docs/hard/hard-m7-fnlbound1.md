@@ -121,11 +121,11 @@ index remains within those 31 records; it does not certify an arbitrary injected
 | Byte | Reader | Index use |
 |---|---|---|
 | +0x51E | `Shl05_initialize_shot`, `shl_05/text.c:109-111` | signed index into eight `D_80089C6C` rows; scale used on all three velocity axes |
-| +0x51E | `Weapon_get_slot_range`, `game_80037534.c:78` | slot 5: signed level selects halfword 2 of eight-byte rows in `D_80089EAC[5]`; Shl05 calls this helper too |
+| +0x51E | `Weapon_get_slot_range`, `game_80037534.c:78` | slot 5: signed level selects halfword 2 of eight-byte rows in `Weapon_slot_stat_tables[5]`; Shl05 calls this helper too |
 | +0x53C | `Shl09_update_attachment_matrix`, `shl_09/text.c:345` | signed index into eight attachment offset, scale and radius rows |
 | +0x53C | `Shl09_register_forward_span`, `shl_09/text.c:417` | signed index into `Shl09_forward_radii`; also calls hit-value helper with slot 9 |
 | +0x53C | `Shl09_register_flying_collision`, `shl_09/text.c:441-443` | unsigned load explicitly reinterpreted as s8 for `Shl09_flying_contact_values` |
-| +0x53C | `Weapon_get_slot_hit_value`, `game_80037534.c:66` | slot 9: signed level selects halfword 0 of eight-byte rows in `D_80089EAC[9]` |
+| +0x53C | `Weapon_get_slot_hit_value`, `game_80037534.c:66` | slot 9: signed level selects halfword 0 of eight-byte rows in `Weapon_slot_stat_tables[9]` |
 | both | `Start_load_bar_targets`, `game_8005ECE0.c:1420-1444` | selected slot's byte 2/0 indexes four-entry gauge columns |
 | both | `Support_draw_weapon_list`, `support/text.c:1115,1163` | current and next-level gauge columns, signed current read / unsigned preview read |
 | both | `Support_roll_enhance_choice`, `support/text.c:900-901` | unsigned current byte selects price halfword |

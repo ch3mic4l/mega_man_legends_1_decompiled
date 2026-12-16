@@ -237,7 +237,10 @@ Every other entry goes through the same resolver (m7-dualpath1fix1):
   `code_entry.tools_dir`: `MML_TOOLS_BIN` (a staged copy) or the pinned `MML_TOOLS_BIN_SUM` that `run.py` passes, resolved
   and verified by `game_data.resolve`; no name or no verified candidate prints `MJS GAP: no verified tools-bin ...` and exits
   2 (there is no unverified `/mjs/data/mml/bin` default). The entry is loaded from the gated revision, so this holds from
-  this change on.
+  this change on. For `tools/mjs/portable_code.py prepare`, the entry packages the pinned Git trees and verified tools
+  without installing the snapshot, patching maspsx or configuring a build. The portable child verifies and installs
+  the pinned snapshot before running the command. Direct code-only jobs still do all three steps in this entry.
+  The `code-entry:` phase line breaks bootstrap into checkout, submodules, tools and graph (skipped during preparation).
 - **Refreshing the share** (a new disc file, tools or expected) is a deliberate step: on the submitting host,
   `.venv/bin/python tools/mjs/game_data.py --names` prints the share folders' names (it hashes them, as
   `sync_data.sh --check` reads them), then a reviewed commit updates `tools/mjs/game_pins.json`, then `--prepare` publishes.

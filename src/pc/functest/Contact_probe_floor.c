@@ -1,18 +1,18 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets, scratchpad offsets, halfword values and expected stores derived by hand from the asm. */
 /* Equivalence test of `Contact_probe_floor` (MATCHING since m7-swfix20; src/main/game_800485E4.c, include/actorhit.h): the ground probe of the contact test Contact_test_object. The expectation comes
- * from the original asm, read instruction by instruction (Contact_probe_floor.s of the matching build's split); S is the scratchpad, AC the three words D_80098AC0.. (RAM 0x98AC0):
+ * from the original asm, read instruction by instruction (Contact_probe_floor.s of the matching build's split); S is the scratchpad, AC the three words Contact_probe_point.. (RAM 0x98AC0):
  *
  *   - s5 = 0x7FFF is the best (lowest) floor; the fourth argument is the flag, the fifth (the flip) is not read;
  *   - flag 0: AC+0 = word t+0x1C, AC+4 = word t+0x20, AC+8 = word t+0x24; rot = {-lhu(o+0x54), -lhu(o+0x56), -lhu(o+0x58)} (halfwords); RotMatrix(rot, m); Math_rotate_point_about_pivot(m, AC, vec);
  *     func_80030150(AC, S+0xC0); flag 1: the 8 bytes at t+0x14 go to S+0xC0 (unaligned copy);
  *   - func_80030150(vec, S+0xE0); the list is the table whose address is the word at *(o+0x88): ent = **(o+0x88); an entry whose word +8 is zero ends the list (also the first);
  *   - each entry (0x10 bytes: halfwords x0 x1 z0 z1, word +8 the part list, word +0xC the part count): box = {S+0xE0 + x0, S+0xE0 + x1, S+0xE4 + z0, S+0xE4 + z1} (16-bit); the first part's
- *     halfword type (+4) picks the test D_8008AA24[(type & 0xF0) >> 4], called as test(box, type); a zero result skips the entry; else for each of the cnt parts (8 bytes: halfwords y0 y1
+ *     halfword type (+4) picks the test Map_box_tests[(type & 0xF0) >> 4], called as test(box, type); a zero result skips the entry; else for each of the cnt parts (8 bytes: halfwords y0 y1
  *     type param): box[4] = S+0xE2 + y0, box[5] = S+0xE2 + y1, Map_part_slope_height(box, that part's type); when the signed box[4] < s5 and not (signed box[5] < signed S+0xC2): s5 = box[4];
  *   - s5 == 0x7FFF or signed S+0xC2 < s5 - 0x20 returns 0; else AC+4 = s5 << 16 and, for flag 0, rot is negated again (halfwords), RotMatrixYXZ(rot, m), Math_rotate_point_about_pivot(m, AC, vec);
  *     returns 1.
  *
- * Every callee is a **recording double** (wraps.h: own hooks for RotMatrix, RotMatrixYXZ, Math_rotate_point_about_pivot and Map_part_slope_height, the generic hook for func_80030150, the table D_8008AA24
+ * Every callee is a **recording double** (wraps.h: own hooks for RotMatrix, RotMatrixYXZ, Math_rotate_point_about_pivot and Map_part_slope_height, the generic hook for func_80030150, the table Map_box_tests
  * filled with eight recording box tests; test doubles of pc_functest only). A double logs its arguments (a stack array as a role number, a RAM or scratchpad pointer as its offset), the
  * halfwords of the box, the matrix, the 16 bytes at AC, the scratchpad window 0xC0..0xEF and the vector at entry, then applies the case's scripted effect (the new box heights, the moved
  * vector, the scratchpad halfwords the rounding writes) and returns the case's scripted value.
@@ -44,7 +44,7 @@
 #define ENT0 0x00160000u
 #define PARTS0 0x00161000u
 #define AC 0x00098AC0u
-#define TAB 0x0008AA24u /* D_8008AA24 */
+#define TAB 0x0008AA24u /* Map_box_tests */
 #define SPW 0xC0u
 #define SPN 0x30u /* the scratchpad window 0xC0..0xEF */
 #define NOPOS 0xFFFFFFFFu

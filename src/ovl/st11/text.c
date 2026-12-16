@@ -22,16 +22,16 @@ extern s8 D_800C1B62[];
 extern s32 St11_scene_lock_slot_ids;
 extern StgEnt8 St11_area_lock_flag_rows[];
 
-extern u8 D_80109BAC[];
+extern u8 St11_scene_spawn_list_e[];
 
-extern u8 D_80109BA4[];
+extern u8 St11_scene_spawn_list_d[];
 
-extern u8 D_80109B9C[];
+extern u8 St11_scene_spawn_list_c[];
 
-extern u8 D_80109B94[];
+extern u8 St11_clozer_pair_release_spawn_list[];
 
 void Scene_spawn_list(void *);
-extern u8 D_80109B8C[];
+extern u8 St11_scene_spawn_list_a[];
 
 void func_80031988(u8 *arg0);
 
@@ -127,11 +127,11 @@ void Stg_area_handler_run(void) {
     }
 }
 
-/* When obj->f04 is 0, calls Scene_spawn_list(D_80109B8C) and does f04 += 1, so the call is made
+/* When obj->f04 is 0, calls Scene_spawn_list(St11_scene_spawn_list_a) and does f04 += 1, so the call is made
  * once. */
 void St11_spawn_list_9B8C_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80109B8C);
+        Scene_spawn_list(St11_scene_spawn_list_a);
         obj->f04++;
     }
 }
@@ -142,58 +142,58 @@ void Scene_release_spawned_actor(s32);
  * Releases tracked actor slots 0 and 1, then advances the controller. */
 void Stg_setup_clozer_entry_and_release_pair(StgRec *controller) {
     if (controller->f04 == 0) {
-        Scene_spawn_list(D_80109B94);
+        Scene_spawn_list(St11_clozer_pair_release_spawn_list);
         Scene_release_spawned_actor(0);
         Scene_release_spawned_actor(1);
         controller->f04++;
     }
 }
 
-/* When obj->f04 is 0, calls Scene_spawn_list(D_80109B94) and does f04 += 1. */
+/* When obj->f04 is 0, calls Scene_spawn_list(St11_clozer_pair_release_spawn_list) and does f04 += 1. */
 void St11_spawn_list_9B94_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80109B94);
+        Scene_spawn_list(St11_clozer_pair_release_spawn_list);
         obj->f04++;
     }
 }
 
-/* When obj->f04 is 0, calls Scene_spawn_list(D_80109B9C) and does f04 += 1. */
+/* When obj->f04 is 0, calls Scene_spawn_list(St11_scene_spawn_list_c) and does f04 += 1. */
 void St11_spawn_list_9B9C_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80109B9C);
+        Scene_spawn_list(St11_scene_spawn_list_c);
         obj->f04++;
     }
 }
 
-/* When obj->f04 is 0, calls Scene_spawn_list(D_80109BA4) and does f04 += 1. */
+/* When obj->f04 is 0, calls Scene_spawn_list(St11_scene_spawn_list_d) and does f04 += 1. */
 void St11_spawn_list_9BA4_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80109BA4);
+        Scene_spawn_list(St11_scene_spawn_list_d);
         obj->f04++;
     }
 }
 
-/* When obj->f04 is 0, calls Scene_spawn_list(D_80109BAC) and does f04 += 1. */
+/* When obj->f04 is 0, calls Scene_spawn_list(St11_scene_spawn_list_e) and does f04 += 1. */
 void St11_spawn_list_9BAC_once(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80109BAC);
+        Scene_spawn_list(St11_scene_spawn_list_e);
         obj->f04++;
     }
 }
 
 u8 *Scene_spawn_preserving_slot(u8 *);
-extern u8 D_8010E1B8[];
-extern u8 D_8010E1CC[];
+extern u8 St11_entry_spawn_21b_without_22b[];
+extern u8 St11_entry_spawn_without_23c[];
 
 /* During the initial Clozer Woods entry, checks scene flags to select
  * up to two spawn records. Always records the entry with flag 0x1FF. */
 s32 Stg_spawn_clozer_entry_flag_records(StgRec *unused) {
     if (*(u8 *)&D_800989FC == 0) {
         if ((Sce_flag_test(0x21BU) != 0) && (Sce_flag_test(0x22BU) == 0)) {
-            Scene_spawn_preserving_slot(D_8010E1B8);
+            Scene_spawn_preserving_slot(St11_entry_spawn_21b_without_22b);
         }
         if (Sce_flag_test(0x23CU) == 0) {
-            Scene_spawn_preserving_slot(D_8010E1CC);
+            Scene_spawn_preserving_slot(St11_entry_spawn_without_23c);
         }
     }
     func_8001DA8C(0x1FFU);
@@ -214,7 +214,7 @@ void Stg_run_state_clear_f35C(ObjHdr *h) {
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
-extern u8 D_80109C3C[]; /* data whose address goes to +0x78 */
+extern u8 St11_hopper_f78_data[]; /* data whose address goes to +0x78 */
 void func_800322A8(u8 *, s32, s32);
 void Stg_actor_shadow_step(u8 *obj);
 /* Entry 0 of the mode table St11_hopper_handlers: set-up of the stage object the throw makes (st05 Stg_step_companion_throw). Sets mask 0x02 of f00, the draw
@@ -247,7 +247,7 @@ void Stg_hopper_init(u8 *h) {
     obj->f37E = 0x12C;
     {
         s32 entry18 = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
-        obj->f78 = PS1_A(D_80109C3C);
+        obj->f78 = PS1_A(St11_hopper_f78_data);
         obj->f6E = entry18;
         obj->fB0 = entry18;
         obj->fB2 = entry18;
@@ -520,8 +520,8 @@ void Stg_hopper_hop_back(StgRec *obj) {
 
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 s32 func_8001A050(s32 id, StgPos *pos);
-extern u8 D_80109C48[4];
-extern u8 D_80109C4C[][4];
+extern u8 St11_hopper_drop_triggers[4];
+extern u8 St11_hopper_drop_point_indices[][4];
 
 /* The group at 0x348 as this handler sees it (PS1-layout: offsets from 0x348 in the comments; the same bytes as StgRec's sub, f34C and f35C). */
 typedef struct {
@@ -537,8 +537,8 @@ typedef struct {
 } StgSubHit;
 PS1_LAYOUT(StgSubHit, 0x38);
 
-/* State handler (switch on the state byte, PS1-layout group at 0x348): state 4 spawns four effects at the vectors the table D_80109C4C row names whenever
- * the counter reaches D_80109C48[f0B], or, when the group's word 0x14 has bit 0x20000000, turns toward the bearing from func_80031F84 and falls into state 0
+/* State handler (switch on the state byte, PS1-layout group at 0x348): state 4 spawns four effects at the vectors the table St11_hopper_drop_point_indices row names whenever
+ * the counter reaches St11_hopper_drop_triggers[f0B], or, when the group's word 0x14 has bit 0x20000000, turns toward the bearing from func_80031F84 and falls into state 0
  * (launch: animation 4, speed words, sound 0xA2); states 1 and 2 move, test the hit (func_8004B414) and on bit 0x1000 start the next state; state 3 waits for
  * the byte 0xA4 to clear. Sets the colour 0x190C.
  * Mode 3 of the hopping actor's mode table St11_shadow_actor_mode_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
@@ -552,7 +552,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
     switch (obj->state) {
     case 4:
         if (!(s->f14 & 0x20000000)) {
-            if (s->f4 == D_80109C48[obj->f0B]) {
+            if (s->f4 == St11_hopper_drop_triggers[obj->f0B]) {
                 if (s->f34 < 3) {
                     i = 0;
                     do {
@@ -563,9 +563,9 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                         fx->kind = 3;
                         fx->f2 = 0x83;
                         fx->f3 = 0;
-                        fx->f1C = obj->f180[D_80109C4C[obj->f0B][i]].vx;
-                        fx->f1E = (u16)obj->f180[D_80109C4C[obj->f0B][i]].vy - i * 0xC;
-                        fx->f20 = obj->f180[D_80109C4C[obj->f0B][i]].vz;
+                        fx->f1C = obj->f180[St11_hopper_drop_point_indices[obj->f0B][i]].vx;
+                        fx->f1E = (u16)obj->f180[St11_hopper_drop_point_indices[obj->f0B][i]].vy - i * 0xC;
+                        fx->f20 = obj->f180[St11_hopper_drop_point_indices[obj->f0B][i]].vz;
                         i++;
                     } while (i < 4);
                     obj->f0B = (obj->f0B + 1) & 3;
@@ -693,7 +693,7 @@ turn: /* shared: snap back to the saved position and half-turn */
     }
 }
 
-extern u8 D_80109C5C[4];
+extern u8 St11_hit_effect_point_indices[4];
 
 /* Damage handler of the shadow actor, called by its per-frame step when the sub flags have both bits of mask 0x104;
  * always returns 1. The damage is the low 24 bits of the word at +0x35C. With word mask 0x38000000 it moves f6E to fB2,
@@ -732,9 +732,9 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                     fx->kind = 1;
                     fx->f2 = 0x83;
                     fx->f3 = 3;
-                    fx->f1C = obj->f180[D_80109C5C[i]].vx;
-                    fx->f1E = (u16)obj->f180[D_80109C5C[i]].vy - i * 0xC;
-                    fx->f20 = obj->f180[D_80109C5C[i]].vz;
+                    fx->f1C = obj->f180[St11_hit_effect_point_indices[i]].vx;
+                    fx->f1E = (u16)obj->f180[St11_hit_effect_point_indices[i]].vy - i * 0xC;
+                    fx->f20 = obj->f180[St11_hit_effect_point_indices[i]].vz;
                     i++;
                 } while (i < 4);
                 obj->f09 = 3;
@@ -2280,9 +2280,9 @@ void Stg_actor_slot_run(ObjHdr *h) {
     }
 }
 
-extern u8 D_8010A404[];
+extern u8 St11_talk_npc_f78_data[];
 /* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
- * f78 = D_8010A404, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
+ * f78 = St11_talk_npc_f78_data, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
  * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c Stg_talk_npc_setup.
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
 void Stg_talk_npc_setup(StgRec *obj) {
@@ -2296,7 +2296,7 @@ void Stg_talk_npc_setup(StgRec *obj) {
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
-    obj->f78 = PS1_A(D_8010A404);
+    obj->f78 = PS1_A(St11_talk_npc_f78_data);
     height = func_80048E6C((u8 *)obj);
     obj->pos.y = height;
     obj->f20 = (u32)(s32)(s16)height << 0x10;

@@ -57,7 +57,7 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
 
 extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses */
-extern u8 St00_texture_frame_u[], D_8011CA95[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
+extern u8 St00_texture_frame_u[], St00_texture_frame_v[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
 void func_800319F4(u8 *arg0);
@@ -80,7 +80,7 @@ extern u8 D_80122424;
 u8 *Pool_take_classC0_object(void); /* main: the next free slot of the 16-slot pool of 0x24 bytes */
 typedef struct { u8 kind; u8 pool_id; u8 f2; u8 f3; u8 f4; u8 f5; } StgPoolSlot; /* PS1-layout, partial: the pool slot's first bytes */
 PS1_LAYOUT(StgPoolSlot, 6); /* the view's extent, not the allocator's 0x24-byte stride */
-extern s8 D_80122428, D_8012242C, D_80122430, D_80122434, D_80122438;
+extern s8 St00_title_overlay_enabled, St00_title_overlay_red, St00_title_overlay_green, St00_title_overlay_blue, St00_title_overlay_blend_mode;
 extern u32 St00_sequence_a_triggers[], St00_sequence_b_triggers[];
 extern u32 St00_sequence_a_trigger_cursor, St00_sequence_b_trigger_cursor; /* stored addresses (u32 slots) */
 void Stg_step_sequence_triggers_ab(StgRec *);
@@ -262,17 +262,17 @@ void Stg_draw_color_overlay(u8 r, u8 g, u8 b, u16 t) {
     addPrim(ot, dm);
 }
 
-/* Title controller, by its counter f10: at 0 it sets D_80122428 = 1, D_8012242C, D_80122430 and D_80122434 = 0x40, D_80122438 = 2, the
+/* Title controller, by its counter f10: at 0 it sets St00_title_overlay_enabled = 1, St00_title_overlay_red, St00_title_overlay_green and St00_title_overlay_blue = 0x40, St00_title_overlay_blend_mode = 2, the
  * object's f15E = 0x4210 and the second object's f40 = 0x808080; at 0x1A9 the object takes f09 = 6, state 0; at 0x1D1 the second object
  * takes f09 = 2, state 0. */
 void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c) {
     if (c->f10 == 0) {
-        D_80122428 = 1;
-        D_80122434 = 0x40;
-        D_80122430 = 0x40;
-        D_8012242C = 0x40;
+        St00_title_overlay_enabled = 1;
+        St00_title_overlay_blue = 0x40;
+        St00_title_overlay_green = 0x40;
+        St00_title_overlay_red = 0x40;
         PS1_P(StgRec, c->obj)->f15E = 0x4210; /* formlint: reread `c->obj` x3 cached in a new local of the field's own type would give 12 differing lines, 184 -> 168 B */
-        D_80122438 = 2;
+        St00_title_overlay_blend_mode = 2;
         PS1_P(StgRec, c->obj2)->f40 = 0x808080; /* formlint: reread `c->obj2` x3 cached in a new local of the field's own type would give 15 differing lines, 184 -> 164 B */
     }
     if (c->f10 == 0x1A9) {
@@ -285,11 +285,11 @@ void Title_step_intro_cue_00_overlay_and_actor_modes(TitleCtl *c) {
     }
 }
 
-/* Title controller, at its counter f10 == 0: clears D_80122428, sets the object's fix.x = 0, f56 = 0x800, f09 = 1, state 0, and the second
+/* Title controller, at its counter f10 == 0: clears St00_title_overlay_enabled, sets the object's fix.x = 0, f56 = 0x800, f09 = 1, state 0, and the second
  * object's f09 = 0, state 0, f38.x = 0, f40 = 0x808080. */
 void St00_step_title_cue_01_reset_actors(TitleCtl *c) {
     if (c->f10 == 0) {
-        D_80122428 = 0;
+        St00_title_overlay_enabled = 0;
         ((StgMove *)PS1_P(StgRec, c->obj))->fix.x = 0; /* formlint: reread `c->obj` x4 cached in a new local of the field's own type would give 11 differing lines, 124 -> 104 B */
         PS1_P(StgRec, c->obj)->f56 = 0x800;
         PS1_P(StgRec, c->obj)->f09 = 1;
@@ -598,7 +598,7 @@ void St00_init_title_scene_records(TitleCtl *c) {
     fx->f1C = 0;
     fx->f20 = 0xE00;
     c->f64 = PS1_A(fx);
-    D_80122428 = 0;
+    St00_title_overlay_enabled = 0;
     c->cb = PS1_A(St00_title_scene_cues);
 }
 

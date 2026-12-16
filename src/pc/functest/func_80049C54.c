@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived grid cells, tile bits, record offsets, scratchpad offsets and expected values of the truth table. */
 /* Equivalence test of `func_80049C54`, FAKEMATCH(ps1-split) since m7-fableswarm2, FUNCTIONAL before (src/main/game_800485E4.c): the move probe, "is the step from the point `pos` to the point `pos2` blocked?" (the callee of
  * Chase_step_toward_object and Player_reset_weapon_slots). The asm is read from func_80049C54.s of the matching build's split (0x40C bytes). The callees are the production ones, nothing is replaced:
- * Map_cell_tile, Map_cells_around_point, Map_set_probe_vector, Pool_class_of_id, Map_tile_by_index, Map_cell_index, Map_part_slope_height and the box tests through the table D_8008AA24 (E304 at the indices 0 and 1,
+ * Map_cell_tile, Map_cells_around_point, Map_set_probe_vector, Pool_class_of_id, Map_tile_by_index, Map_cell_index, Map_part_slope_height and the box tests through the table Map_box_tests (E304 at the indices 0 and 1,
  * E490, E750, EA10, ECD0, EF90, F150 at 2..7, all C). The indices 8..15 of the table (the 16-entry window the type byte can reach: (type & 0xF0) >> 4) hold three recording test
  * callbacks of this test (accept with 1, reject with 0, accept with -1; they are the table's data, not a replacement of a game function; they write nothing but their own
  * counters). S is the scratchpad, R the record table at S+0x4C:
@@ -19,7 +19,7 @@
  *   - a positive tile selects the 12-byte record R + tile * 12 (position halfwords +0, +2, +4, flags +6, the word at +8: its low 24 bits address a chain block whose word +4 (when
  *     the flags' low 12 bits are non-zero) or +8 addresses the box list); boxes are 0x10 bytes (halfwords x0 x1 z0 z1, the part list address at +8, the count at +0xC), the list
  *     ends at a box whose +8 is zero (a list with none is skipped). Per box: box[0..3] = the record's x + x0, x + x1, z + z0, z + z1 (halfwords, the sums wrap); the first part's type
- *     halfword a1 (+4): a1 >= 0x100 skips the box; else the word D_8008AA24 + ((a1 & 0xF0) >> 2) is called with (box, a1) and a zero answer skips the box; else per part (8 bytes:
+ *     halfword a1 (+4): a1 >= 0x100 skips the box; else the word Map_box_tests + ((a1 & 0xF0) >> 2) is called with (box, a1) and a zero answer skips the box; else per part (8 bytes:
  *     y0 y1 type param; a do-while over the box's count): skipped when the param has a bit of (flip ^ 0x8000); else box[4] = record height (+2) + y0, box[5] = height + y1,
  *     Map_part_slope_height(box, the part's type), and when box[4] < [S+0xC2] < box[5] (strict, signed) the result is (tile & 0xFFFF) | ((param & 0xF) << 16);
  *   - after the first cell: result 0.
@@ -73,7 +73,7 @@ typedef s32 BoxFn(s16 *box, s32 type);
 #define SP_LEN 0x110u
 #define ARGS 0x00123000u
 #define ARGS_LEN 0x40u
-#define TAB_LEN 0x40u /* D_8008AA24: 16 words */
+#define TAB_LEN 0x40u /* Map_box_tests: 16 words */
 #define OFF_AREA SP_LEN
 #define OFF_ARGS (OFF_AREA + TS_AREA_LEN)
 #define OFF_TAB (OFF_ARGS + ARGS_LEN)
@@ -87,7 +87,7 @@ typedef struct {
 } Img;
 
 #define LAUNDER(sym) ({ u8 *p_ = (u8 *)(sym); __asm__("" : "+r"(p_)); p_; })
-#define P_TAB ((u8 *)LAUNDER(D_8008AA24))
+#define P_TAB ((u8 *)LAUNDER(Map_box_tests))
 
 /* the recording test callbacks of the table's indices 8..15 */
 static unsigned sb_calls;

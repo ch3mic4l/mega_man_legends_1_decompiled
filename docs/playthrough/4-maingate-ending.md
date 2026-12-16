@@ -779,7 +779,7 @@ edge, so a shot from the ground must clear the roof edge and still pass within a
 At levels 3/3/3/0 the beam has radius 0x48 (`Shl0d_beam_contact_radii`) and reaches 64 steps of 59 (`Shl0d_beam_step_factors`).
 
 **The aim pitch.** R2 held puts the player in the aim state `Actor_action_aim_target` (camera mode byte `D_800A3960` = 3). With a lock target
-(`D_80097D08`), the pitch +0x108 follows the elevation to it (clamped to +-0x1C0) and the player turns to it. Without one,
+(`Nearobj_target`), the pitch +0x108 follows the elevation to it (clamped to +-0x1C0) and the player turns to it. Without one,
 `func_80041EF4` / `Actor_aim_pitch_step` change the pitch by the d-pad pair: measured, R2+DOWN held 6 passes gives -42 (2 + 4 + ... + 12, up),
 held at that value while R2 stays down, up to 0x200; releasing R2 and pressing it again starts at 0. Holding TRIANGLE with DOWN does
 not move the pitch. The beam takes the pitch through `D_800A396C` (`Camera_get_shot_pitch`). Near A and B the lock target is a kind-2 record
@@ -810,7 +810,7 @@ sweep at B after killing its parts.
 their three kind-0x02 parts die, both pools empty, `func_801118E0` opens the key-room door and the player walks into area 3,
 segroute18's key room 1. Made live with a `doorroute.Walker` subclass (`build/pc/segroute28/live3.py`: an aim-at-point leg turning
 with L1 / R1 to a yaw error, and a hunt leg that aims at one pool record and fires until it is gone; a local probe printed the
-pitch, the lock target `D_80097D08` and the 0x0E/0x02 records), stage by stage, then each pass moment rewritten as `cd:N+K`.
+pitch, the lock target `Nearobj_target` and the 0x0E/0x02 records), stage by stage, then each pass moment rewritten as `cd:N+K`.
 
 | Step | Pass | How |
 | --- | --- | --- |
@@ -1792,7 +1792,7 @@ stage 7 / stage 1 loop at 47500 and never stage 27. A no-hit second visit needs 
 ## P-S62 — the heal chain's last losses walked live: Main Gate, the second visit, the arena (m7-segroute62-r1)
 
 **Tools.** `pc_game --jev-recs` now also lists the shot pools after ` shots=` (`D_8009CF88`, 32 x 0x10C, pool `s`;
-`D_800BFB20`, 16 x 0x10C, pool `t`; the same items as `recs=`). `tools/pc/livewalk.py` gained a DODGE leg (a boss's attack
+`Pool_child_effect_records`, 16 x 0x10C, pool `t`; the same items as `recs=`). `tools/pc/livewalk.py` gained a DODGE leg (a boss's attack
 sub-modes: fire, run across its line while it jumps or charges, jump as a hop comes down, per-sub-mode windows), a `dodge` on
 HUNT and on walking legs (step across an incoming shot's line, away from it, the other way when a wall stops the step), and
 HUNT `spot` (fire only from near a point) and `back` (keep a contact foe beyond a distance).
@@ -2035,7 +2035,7 @@ the laser is the only way to win, nor what other tactics, survival times or heal
 
 **The buster's levels** (read at run time from the user's own executable; nothing stored). `Buster_levels_rebuild` adds bytes +4..+7 of each
 equipped part's row of the parts table (0x8008FE60, row = part flag - 0x500) and caps each level at 7. The buster's slot table
-(slot 1 of `D_80089EAC`, row = level) turns each level into a value:
+(slot 1 of `Weapon_slot_stat_tables`, row = level) turns each level into a value:
 
 | Level | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 |
 |---|---|---|---|---|---|---|---|---|

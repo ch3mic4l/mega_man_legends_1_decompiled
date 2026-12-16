@@ -702,11 +702,11 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -606,5 +606,9 @@
      Camera_distance_blend_frames = 1;
      D_80098698 = 0;
--    D_80097D2C = 0x200;
+-    Camera_follow_distance = 0x200;
 +    if (i) {
-+        D_80097D2C = 0x200;
++        Camera_follow_distance = 0x200;
 +    } else {
-+        D_80097D2C = 0x200;
++        Camera_follow_distance = 0x200;
 +    }
      D_80097D34 = 0x200;
      Camera_distance_blend_target = 0x4B0;
@@ -721,7 +721,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80037534.c
 @@ -607,5 +607,9 @@
      D_80098698 = 0;
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
 -    D_80097D34 = 0x200;
 +    if (i) {
 +        D_80097D34 = 0x200;
@@ -748,7 +748,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    } else {
 +        D_80098698 = 0;
 +    }
-     D_80097D2C = 0x200;
+     Camera_follow_distance = 0x200;
      D_80097D34 = 0x200;
 ```
 
@@ -3670,7 +3670,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -    D_8009881C = Cd_file_table[file].size;
 +    D_8009881C = entry->size;
      CdReadyCallback(Cd_ready_cb_buffer);
-     Cd_control_b_retry(2, D_80098814, D_80098A98);
+     Cd_control_b_retry(2, D_80098814, Cd_result);
 ```
 
 ## Cd_supervise
@@ -3688,12 +3688,12 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -    if (D_800988D0 == 2) {
 +    if (D_800988D0 != 2) goto dispatch;
 +    {
-         Cd_control_b_retry(1, NULL, D_80098A98);
-         D_80098AB8[0] = D_80098A98[0];
--        if (D_80098A98[0] & 0x20) {
-+        if (!(D_80098A98[0] & 0x20)) goto dispatch;
+         Cd_control_b_retry(1, NULL, Cd_result);
+         D_80098AB8[0] = Cd_result[0];
+-        if (Cd_result[0] & 0x20) {
++        if (!(Cd_result[0] & 0x20)) goto dispatch;
 +        {
-             Cd_control_b_retry(0x11, NULL, D_80098A98);
+             Cd_control_b_retry(0x11, NULL, Cd_result);
              D_800989D8 = CdPosToInt(D_80098A9D);
 @@ -2986,4 +2988,5 @@
          }
@@ -3712,14 +3712,14 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80017618.c
 @@ -2973,6 +2973,8 @@
      if (D_800988D0 == 2) {
-         Cd_control_b_retry(1, NULL, D_80098A98);
--        D_80098AB8[0] = D_80098A98[0];
--        if (D_80098A98[0] & 0x20) {
+         Cd_control_b_retry(1, NULL, Cd_result);
+-        D_80098AB8[0] = Cd_result[0];
+-        if (Cd_result[0] & 0x20) {
 +        {
-+            u8 status = D_80098A98[0];
++            u8 status = Cd_result[0];
 +            D_80098AB8[0] = status;
 +            if (status & 0x20) {
-             Cd_control_b_retry(0x11, NULL, D_80098A98);
+             Cd_control_b_retry(0x11, NULL, Cd_result);
              D_800989D8 = CdPosToInt(D_80098A9D);
 @@ -2985,4 +2987,5 @@
              }
@@ -3737,11 +3737,11 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -2974,5 +2974,5 @@
-         Cd_control_b_retry(1, NULL, D_80098A98);
-         D_80098AB8[0] = D_80098A98[0];
--        if (D_80098A98[0] & 0x20) {
+         Cd_control_b_retry(1, NULL, Cd_result);
+         D_80098AB8[0] = Cd_result[0];
+-        if (Cd_result[0] & 0x20) {
 +        if (D_80098AB8[0] & 0x20) {
-             Cd_control_b_retry(0x11, NULL, D_80098A98);
+             Cd_control_b_retry(0x11, NULL, Cd_result);
              D_800989D8 = CdPosToInt(D_80098A9D);
 ```
 
@@ -4053,7 +4053,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_8003450C.c
 @@ -47,5 +47,5 @@
      }
-     D_800D9BF4[0] = (VSync(1) - D_800D9BE4[0]) & 0xFFFF;
+     D_800D9BF4[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
 -    keep[0] = keep[1] = keep[2] = keep[3] = 0;
 +    memset(keep, 0, sizeof(keep));
      for (i = 0; i < n - 1; i++) {
@@ -4089,10 +4089,10 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      u32 bits;
      s32 *base;
 -
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
 +    IdxRecord *row;
 +
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
      }
 @@ -1916,6 +1917,6 @@
@@ -4154,8 +4154,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -1876,5 +1876,5 @@
      s32 *base;
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
      }
 @@ -1916,15 +1916,15 @@
@@ -4197,8 +4197,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -1876,5 +1876,5 @@
      s32 *base;
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
      }
 @@ -1917,5 +1917,6 @@
@@ -4259,8 +4259,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -1876,5 +1876,5 @@
      s32 *base;
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
      }
 @@ -1917,4 +1917,5 @@
@@ -4299,8 +4299,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -1876,5 +1876,5 @@
      s32 *base;
 
--    if (D_800C1B74[0] != 0 || D_800C1B75[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
-+    if (PS1_GET_BYTE_PAIR_HALF(D_800C1B74[0], D_800C1B75[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
++    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
          Stage_choice_setup();
      }
 @@ -1923,8 +1923,8 @@
@@ -4685,13 +4685,13 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
          /* the offsets are the low 24 bits of +8 and +C: masked, so never negative */
          D_800989B0 = Cd_file_table[req->file].lba + (req->argC & 0xFFFFFF);
 -        CdIntToPos(Cd_file_table[req->file].lba + (req->arg8 & 0xFFFFFF), pos);
--        Cd_control_b_retry(0xD, filter, D_80098A98);
--        Cd_control_b_retry(2, pos, D_80098A98);
+-        Cd_control_b_retry(0xD, filter, Cd_result);
+-        Cd_control_b_retry(2, pos, Cd_result);
 +        CdIntToPos(Cd_file_table[req->file].lba + (req->arg8 & 0xFFFFFF), args.pos);
-+        Cd_control_b_retry(0xD, args.filter, D_80098A98);
-+        Cd_control_b_retry(2, args.pos, D_80098A98);
-         Cd_control_b_retry(0x1B, NULL, D_80098A98);
-         D_80098828 = 0;
++        Cd_control_b_retry(0xD, args.filter, Cd_result);
++        Cd_control_b_retry(2, args.pos, Cd_result);
+         Cd_control_b_retry(0x1B, NULL, Cd_result);
+         Cd_state_ticks = 0;
 ```
 
 ### mask-both-offsets
@@ -4714,8 +4714,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -        CdIntToPos(Cd_file_table[req->file].lba + (req->arg8 & 0xFFFFFF), pos);
 +        D_800989B0 = Cd_file_table[req->file].lba + end_offset;
 +        CdIntToPos(Cd_file_table[req->file].lba + start_offset, pos);
-         Cd_control_b_retry(0xD, filter, D_80098A98);
-         Cd_control_b_retry(2, pos, D_80098A98);
+         Cd_control_b_retry(0xD, filter, Cd_result);
+         Cd_control_b_retry(2, pos, Cd_result);
 ```
 
 ### state-fallthrough-switch
@@ -4759,15 +4759,15 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      Cd_state += 1;
 -c2:
 +    case 2:
-     if (D_80098828 != 0) {
-         D_80098828 -= 1;
+     if (Cd_state_ticks != 0) {
+         Cd_state_ticks -= 1;
 @@ -2511,5 +2500,5 @@
      }
      Cd_state += 1;
 -c3:
 +    case 3:
      if (!(D_80098AB8[0] & 0x20)) {
-         D_80098828 += 1;
+         Cd_state_ticks += 1;
 @@ -2525,4 +2514,5 @@
      D_800AD142[0] &= 0x7FFF;
      Cd_request_finish();
@@ -6420,7 +6420,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      D_800C0C48[0].draw.clip.y = 0;
 @@ -434,5 +436,5 @@
          Debug_draw_text();
-         D_800987D4[0] = 0;
+         Debug_text_page[0] = 0;
 -        Debug_text_append(CRASH_POS(header_rows[0]), PS1_P(u8, header_rows[0].str), (s32)names[code]);
 +        Debug_text_append(CRASH_POS(header_rows[0]), PS1_P(u8, header_rows[0].str), (s32)snap.names[code]);
          pad = D_800C0D92[0];
@@ -6615,7 +6615,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -2595,5 +2595,4 @@
-             w = D_800C5604;
+             w = Cd_chunk_work;
              q = w + 2;
 -            r = w + 7;
              switch (D_800989C8) {
@@ -6636,7 +6636,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -2595,5 +2595,4 @@
-             w = D_800C5604;
+             w = Cd_chunk_work;
              q = w + 2;
 -            r = w + 7;
              switch (D_800989C8) {
@@ -6644,7 +6644,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -2796,4 +2795,5 @@
                  break;
              case 6: /* a sound bank: header copy, then the body through the SPU */
-+                r = &D_800C5604[7];
++                r = &Cd_chunk_work[7];
                  if (*(u8 *)r == 0) {
                      r[-6] -= 1;
 ```
@@ -6657,7 +6657,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -2595,5 +2595,4 @@
-             w = D_800C5604;
+             w = Cd_chunk_work;
              q = w + 2;
 -            r = w + 7;
              switch (D_800989C8) {
@@ -6665,31 +6665,31 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -2797,18 +2796,29 @@
              case 6: /* a sound bank: header copy, then the body through the SPU */
                  if (*(u8 *)r == 0) {
-+                    r = &D_800C5604[7];
++                    r = &Cd_chunk_work[7];
                      r[-6] -= 1;
-+                    r = &D_800C5604[7];
++                    r = &Cd_chunk_work[7];
                      if (r[-6] == 0) {
                          D_800989C8 = 0;
                      }
-+                r = &D_800C5604[7];
++                r = &Cd_chunk_work[7];
                  } else if (r[-2] >= 0x800) {
-+                    r = &D_800C5604[7];
++                    r = &Cd_chunk_work[7];
                      func_800176DC(Cd_sector_ring.sectors[D_800987A8].data, PS1_P(u8, r[-1]), 0x40);
                      PC_HOOK(cpu_sector_copy);
-+                    r = &D_800C5604[7];
++                    r = &Cd_chunk_work[7];
                      r[-1] += 0x800;
-+                    r = &D_800C5604[7];
++                    r = &Cd_chunk_work[7];
                      r[-2] -= 0x800;
-+                r = &D_800C5604[7];
++                r = &Cd_chunk_work[7];
                  } else if (r[-2] != 0) {
-+                    r = &D_800C5604[7];
++                    r = &Cd_chunk_work[7];
                      Memory_copy_words((s32 *)(Cd_sector_ring.sectors[D_800987A8].data), PS1_P(s32, r[-1]), r[-2] / 4);
-+                    r = &D_800C5604[7];
++                    r = &Cd_chunk_work[7];
                      r[-2] = 0;
-+                    r = &D_800C5604[7];
++                    r = &Cd_chunk_work[7];
                      D_800C1CC8[r[-5]].v = SsVabOpenHeadSticky(PS1_P(u8, r[-5] * 0x1820 + VAB_AREA), r[-5], r[-3]);
                  } else {
-+                    r = &D_800C5604[7];
++                    r = &Cd_chunk_work[7];
                      if (SsVabTransBodyPartly(Cd_sector_ring.sectors[D_800987A8].data, 0x800, D_800C1CC8[r[-5]].v) == D_800C1CC8[r[-5]].v) {
                          D_800989C8 = 0;
 ```
@@ -6702,7 +6702,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -2595,5 +2595,4 @@
-             w = D_800C5604;
+             w = Cd_chunk_work;
              q = w + 2;
 -            r = w + 7;
              switch (D_800989C8) {
@@ -6790,7 +6790,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80017618.c
 @@ -2594,5 +2594,6 @@
          while (Cd_ring_flags[D_800987A8] == 1) {
-             w = D_800C5604;
+             w = Cd_chunk_work;
 -            q = w + 2;
 +            cnt = &w[1];
 +            q = cnt + 1;
@@ -6806,7 +6806,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -2649,6 +2650,5 @@
                      rect->w = 0x20;
                      rect->h = 0x20;
--                    cnt = &D_800C5604[1];
+-                    cnt = &Cd_chunk_work[1];
 -                    *cnt -= 1;
 +                        *cnt -= 1;
                      break;
@@ -6814,7 +6814,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -2716,6 +2716,5 @@
                          }
                      }
--                    cnt = &D_800C5604[1];
+-                    cnt = &Cd_chunk_work[1];
 -                    *cnt -= 1;
 +                        *cnt -= 1;
                      break;
@@ -6822,7 +6822,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -2761,5 +2760,4 @@
                      }
                  }
--                cnt = &D_800C5604[1];
+-                cnt = &Cd_chunk_work[1];
                  *cnt -= 1;
                  if (*cnt == 0) {
 ```

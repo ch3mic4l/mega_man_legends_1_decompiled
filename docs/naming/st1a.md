@@ -1575,3 +1575,35 @@ views; the type and comment lines; and the FAKEMATCH body.
 - `text_8010C530.c`: the `u32` reads of StgRec's hit word +0x35C (the word over `f35C`/`f35E`: low 24 bits the damage taken, bits 25 and 29 the hit modes) now read `((StgTail348 *)((u8 *)r + 0x348))->hit_flags`, the shared tail view's member (`lw`, as subrec233 did in st0c/st11), still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). Functions: `Stg_actor_walk_step`, `Stg_actor_chase_until_dash_range`, `Stg_actor_dash_until_blocked`, `Stg_actor_back_off_facing_player`, `Stg_actor_hop_wall_stop`.
 - Kept raw (tagged as before): `text_8010C530.c` 1116 (the same word read as `StgHitTail` +0x14, a different view type: not in this row's scope); `text_8011C870.c` 2613 and 2641 (`Stg_init_scaled_motion`, a FUNCTIONAL body).
 - No names changed.
+
+### m7-gname2 r1 batch C
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x801393C0` | `St1a_spinning_sprite_rects` (was `D_801393C0`) | data | Behaviour at `text_80127AE4.c:1804-1816` (BASE). Selects the spinning quad's dimensions and UV coordinates by frame. |
+| `st1a 0x80132DFC` | `St1a_radial_band_params` (was `D_80132DFC`) | data | Behaviour at `text_80117BCC.c:2222-2227` (BASE). Each band supplies its start age, angle, height and radius. |
+| `st1a 0x80139738` | `St1a_foe_combat_thresholds` (was `D_80139738`) | data | Behaviour at `text_80117BCC.c:931-936` (BASE). Stores four descending fractions of f6E and a minus-one sentinel for the combat record. |
+| `st1a 0x80139750` | `St1a_watch_previous_pool_20` (was `D_80139750`) | data | Behaviour at `text_80124060.c:116,229` (BASE). Saves the watched 987E8 word for falling-bit detection. |
+| `st1a 0x8013974C` | `St1a_watch_previous_pool_40` (was `D_8013974C`) | data | Behaviour at `text_80124060.c:131,230` (BASE). Saves the watched 98B20 word for falling-bit detection. |
+| `st1a 0x80139754` | `St1a_watch_previous_pool_60` (was `D_80139754`) | data | Behaviour at `text_80124060.c:146,231` (BASE). Saves the watched 987CC word for falling-bit detection. |
+| `st1a 0x80139758` | `St1a_watch_previous_pool_e0` (was `D_80139758`) | data | Behaviour at `text_80124060.c:161,232` (BASE). Saves the watched 989CC word for falling-bit detection. |
+| `st1a 0x80138D5C` | `St1a_offset_sprite_frame_first` (was `D_80138D5C`) | data | Behaviour at `text_80127AE4.c:946,957` (BASE). Supplies the first byte of each frame pair to the offset sprite's f22. |
+| `st1a 0x80138D5D` | `St1a_offset_sprite_frame_second` (was `D_80138D5D`) | data | Behaviour at `text_80127AE4.c:947,958` (BASE). Supplies the adjacent frame byte to the offset sprite's f23. |
+| `st1a 0x801336A8` | `St1a_intro_swap_tile_points` (was `D_801336A8`) | data | Behaviour at `text_80127AE4.c:90-91,155-156` (BASE). The intro uses both points to select map cells for node swaps. |
+| `st1a 0x80138CDC` | `St1a_spark_frame_first` (was `D_80138CDC`) | data | Behaviour at `text_80127AE4.c:704,772` (BASE). Supplies the first byte of each spark frame pair to f22. |
+| `st1a 0x80138CDD` | `St1a_spark_frame_second` (was `D_80138CDD`) | data | Behaviour at `text_80127AE4.c:705,773` (BASE). Supplies the adjacent spark frame byte to f23. |
+
+### m7-gname2 r1 batch D
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x80132F90` | `St1a_kind_16_joint_points` (was `D_80132F90`) | data | Behaviour at `text_8011C870.c:1213-1218` (BASE). Transforms each offset by its joint and queues the point with its size. |
+| `st1a 0x80133020` | `St1a_joint_point_colours_a` (was `D_80133020`) | data | Behaviour at `text_8011C870.c:1218` (BASE). Supplies the indexed colour for the first joint point loop. |
+| `st1a 0x80133040` | `St1a_joint_point_colours_b` (was `D_80133040`) | data | Behaviour at `text_8011C870.c:1226` (BASE). Supplies the indexed colour for the second joint point loop. |
+| `st1a 0x80133060` | `St1a_sprite_drop_u` (was `D_80133060`) | data | Behaviour at `text_8011C870.c:1621-1622` (BASE). With mask 0x08 clear, reads shape_u at twice the frame index. |
+| `st1a 0x80133061` | `St1a_sprite_drop_v` (was `D_80133061`) | data | Behaviour at `text_8011C870.c:1621-1623` (BASE). With mask 0x08 clear, reads shape_v from the adjacent byte. |
+| `st1a 0x8013306C` | `St1a_sprite_drop_alt_u` (was `D_8013306C`) | data | Behaviour at `text_8011C870.c:1621-1625` (BASE). With mask 0x08 set, reads the alternate shape_u at twice the frame index. |
+| `st1a 0x8013306D` | `St1a_sprite_drop_alt_v` (was `D_8013306D`) | data | Behaviour at `text_8011C870.c:1621-1626` (BASE). With mask 0x08 set, reads the adjacent alternate shape_v. |
+| `st1a 0x80133128` | `St1a_carried_shot_initial_speed` (was `D_80133128`) | data | Behaviour at `text_8011C870.c:2979-2983` (BASE). Seeds f6E and scales the direction into the shot's velocity. |
+| `st1a 0x8013312C` | `St1a_shot_speed_step` (was `D_8013312C`) | data | Behaviour at `text_8011C870.c:2984,3110` (BASE). Scales the second vector and adds to homing shot speed each step. |
+| `st1a 0x80133130` | `St1a_homing_speed_limit` (was `D_80133130`) | data | Behaviour at `text_8011C870.c:3111-3112` (BASE). Caps the updated homing speed stored in f6E. |

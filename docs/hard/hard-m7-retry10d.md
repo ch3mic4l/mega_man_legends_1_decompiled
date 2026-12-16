@@ -8,7 +8,7 @@ m7-retry10d r1 (decomp lane) rechecked the main FUNCTIONALs that `docs/hard/hard
 
 ## User rulings, 2026-11-04
 
-- `func_80027678`: a `memmap.h` constant for `D_800D9BE4`: refused.
+- `func_80027678`: a `memmap.h` constant for `Draw_timer_last`: refused.
 - `func_80031F84`: a narrower `u16` parameter (callers pass a word): refused.
 - `func_80027BE0` / `func_80027D94`: the tag as a cast word store: refused.
 - `func_80025900`: keeping the closer form is fine, subject to C6 (the r1fix review); with `PSX_LINK` restored it is back to the
@@ -18,7 +18,7 @@ m7-retry10d r1 (decomp lane) rechecked the main FUNCTIONALs that `docs/hard/hard
 
 - `func_80031F84` (13 → 12 lines): the two call arms duplicated (11-02 ruling). The rest is the prologue: a `u16 flag` parameter
   matches, but the callers pass a word: refused (user, 2026-11-04: narrow param vs word callers).
-- `func_80027678` (43 → 33 lines): frame slot shared with `func_80024E94`. A `memmap.h` constant for `D_800D9BE4` gives a full
+- `func_80027678` (43 → 33 lines): frame slot shared with `func_80024E94`. A `memmap.h` constant for `Draw_timer_last` gives a full
   match: refused (user, 2026-11-04: memmap constant for a game variable).
 - `func_80027BE0` (70 → 49 lines, 416 / 436 B) and `func_80027D94` (65 → 31 lines, 464 / 484 B): named mask locals (11-01 named
   const local), record iteration (`rec++`, `&rec->prim[buf]` and `rec->idx` from the current record each pass). The record cursors

@@ -135,8 +135,8 @@ def test_probe_syms_maps_aliases_and_reports_a_missing_symbol():
     symbols = [(e, 0x80090000 + 4 * i, 4, "data") for i, e in enumerate(ro.PROBE_SYMBOLS.values())]
     out = ro.probe_syms(symbols)
     assert set(out) == set(ro.PROBE_SYMBOLS) and out["Db_ptr"] == dict((n, a) for n, a, _, _ in symbols)["D_80098934"]
-    with pytest.raises(ro.SetupError, match="D_800806EC"):
-        ro.probe_syms([s for s in symbols if s[0] != "D_800806EC"])
+    with pytest.raises(ro.SetupError, match="Frame_prim_starts"):
+        ro.probe_syms([s for s in symbols if s[0] != "Frame_prim_starts"])
 
 
 def test_the_outputs_stay_under_build(tmp_path, monkeypatch):

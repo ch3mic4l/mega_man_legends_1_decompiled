@@ -364,12 +364,13 @@ void Stg_install_kind_handlers(void) {
 
 extern u32 St0c_entry_backdrop_lists[], St0c_entry_spawn_lists[], St0c_entry_scratchpad50_words[], St0c_entry_environment_indices[];
 extern u8 St0c_entry_environment_records[], St0c_environment_blocks[];
-extern s8 D_8010C47E;
+extern s8 St0c_entry_0_trigger_0_dest_stage;
 extern s8 D_800B55FE[];
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0c's copy of the family in the st0b..st1e overlays): the list Backdrop_load_layers gets from St0c_entry_backdrop_lists, the entry's rectangle
  * (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50. In scene D_800C1B62 = 0 D_800B55FE becomes 1 when
- * flag 0x1A is set, else 0; in any other scene D_8010C47E becomes 3 (below scene 7) or 0x1B and the player's byte f44E 1. Then the spawn list (func_8002EA50), the block and record
+ * flag 0x1A is set, else 0. In other scenes, entry 0's first trigger sends the player to st03 below scene 7 or st1b otherwise,
+ * and the player's byte f44E becomes 1. Then the spawn list (func_8002EA50), the block and record
  * (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_entry_finish_tracking_and_flags. The player pointer is formed after the 0x48 store, before the scene branch (v1),
  * and used only in the nonzero-scene arm, which never calls Sce_flag_test (device class D7, see the marker below). */
 /* FAKEMATCH(frame-pad, D7): `entry` is an unused local (frame-pad, refused 2026-11-02), and the player pointer pl is formed early, after the 0x48 store and before the scene branch, for its one use in the nonzero-scene arm (D7, refused 2026-10-26 / 11-02) */
@@ -405,9 +406,9 @@ void Stg_entry_setup(void) {
         }
     } else {
         if (D_800C1B62[0] < 7) {
-            D_8010C47E = 3;
+            St0c_entry_0_trigger_0_dest_stage = 3;
         } else {
-            D_8010C47E = 0x1B;
+            St0c_entry_0_trigger_0_dest_stage = 0x1B;
         }
         pl->f44E = 1;
     }

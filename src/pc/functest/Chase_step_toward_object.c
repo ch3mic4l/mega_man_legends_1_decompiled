@@ -186,7 +186,7 @@ void functest_Chase_step_toward_object(void) {
     memcpy(sp_save, g_scratch, sizeof(sp_save));
     memcpy(area_save, ps1ram + TS_AREA, sizeof(area_save));
     memcpy(tab_save, ps1ram + TAB_OFF, sizeof(tab_save));
-    memcpy(hi_save, D_8008AA24, sizeof(hi_save));
+    memcpy(hi_save, Map_box_tests, sizeof(hi_save));
     ft_hook_Math_steer_direction = stand_in_33F04;
     run_case(0, 7);
     run_case(0, 1);
@@ -199,6 +199,6 @@ void functest_Chase_step_toward_object(void) {
     memcpy(g_scratch, sp_save, sizeof(sp_save));
     memcpy(ps1ram + TS_AREA, area_save, sizeof(area_save));
     memcpy(ps1ram + TAB_OFF, tab_save, sizeof(tab_save));
-    memcpy(D_8008AA24, hi_save, sizeof(hi_save));
+    memcpy(Map_box_tests, hi_save, sizeof(hi_save));
     ft_hook_Math_steer_direction = NULL;
 }
