@@ -104,7 +104,7 @@ void Stg_area_row_handler_run(void) {
 void Scene_spawn_list(void *);
 void Scene_release_spawned_actor(s32);
 s32 St1c_scene_flag_score_band(void);
-extern u8 D_80103C3C[];
+extern u8 St1c_entry_gallery_score_band_spawn_lists[];
 
 /* Chooses the entry gallery spawn list by donation score and runs
  * the chapter-gated entry call once. */
@@ -112,7 +112,7 @@ void Museum_setup_entry_gallery(StgRec *ctl) {
     s32 score_band = St1c_scene_flag_score_band() & 0xFF;
 
     if (ctl->f04 == 0) {
-        Scene_spawn_list(D_80103C3C + score_band * 8);
+        Scene_spawn_list(St1c_entry_gallery_score_band_spawn_lists + score_band * 8);
         if (D_800C1B62[0] < 8) {
             Scene_release_spawned_actor(0);
         }
@@ -121,7 +121,7 @@ void Museum_setup_entry_gallery(StgRec *ctl) {
 }
 
 u8 *Pool_take_classE0_object(void);
-extern u8 D_80103C5C[];
+extern u8 St1c_upper_gallery_score_band_spawn_lists[];
 
 /* Selects the upper gallery spawn list by donation score and spawns
  * each relic display from its flag at 0x38+i. Runs once per entry. */
@@ -131,7 +131,7 @@ void Museum_setup_upper_gallery(StgRec *ctl) {
     s32 relic_index;
 
     if (ctl->f04 == 0) {
-        Scene_spawn_list(D_80103C5C + score_band * 8);
+        Scene_spawn_list(St1c_upper_gallery_score_band_spawn_lists + score_band * 8);
         relic_index = 0;
         do {
             if (Sce_flag_test(relic_index + 0x38) != 0) {
@@ -194,7 +194,7 @@ typedef struct {
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
 void func_8002F9C4(u8 *, u8 *);
-extern u8 D_8010421C[];
+extern u8 St1c_near_actor_reach_box[];
 void func_800322A8(u8 *, s32, s32);
 void Stg_near_actor_step(StgRec *);
 /* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such
@@ -242,7 +242,7 @@ void Stg_near_actor_init(StgRec *actor) {
     }
     sub->pos = actor->pos;
     sub->fA = actor->f56;
-    actor->f10 = PS1_A(D_8010421C);
+    actor->f10 = PS1_A(St1c_near_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->vel_x = 0;
@@ -1619,7 +1619,7 @@ s32 St1c_first_set_flag_index_54B(void) {
     return 0xFF;
 }
 
-extern u8 D_80104460[];
+extern u8 St1c_receptionist_reach_box[];
 
 typedef struct {
     StgPos pos;
@@ -1672,7 +1672,7 @@ void Museum_init_receptionist(StgRec *actor) {
     motion->fix.y = motion->fix2.y = (u32)(s32)motion->pos.y << 0x10;
     func_800322A8((u8 *)actor, 0, 0);
     actor->f78 = 0;
-    actor->f10 = PS1_A(D_80104460);
+    actor->f10 = PS1_A(St1c_receptionist_reach_box);
     actor->f08 += 1;
 }
 
@@ -1858,7 +1858,7 @@ extern u16 Museum_relic_display_y[];
 extern u16 Museum_relic_display_z[];
 extern u16 Museum_relic_display_yaw[];
 extern u8 Museum_relic_display_keys[];
-extern u8 D_801044CC[];
+extern u8 St1c_relic_display_reach_box[];
 
 /* Positions and orients the displayed relic for its donation index.
  * When the player is bound to the display, opens message 0x3C plus
@@ -1881,7 +1881,7 @@ void Museum_step_relic_display(ObjHdr *hdr) {
         display->f38.x = Museum_relic_display_x[display->f0C * 4];
         display->f38.y = Museum_relic_display_y[display->f0C * 4];
         display->f38.z = Museum_relic_display_z[display->f0C * 4];
-        display->f10 = PS1_A(D_801044CC);
+        display->f10 = PS1_A(St1c_relic_display_reach_box);
         display->f08++;
         /* fallthrough */
     case 1:
