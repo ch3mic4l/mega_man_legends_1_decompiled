@@ -37,6 +37,37 @@ from `objdump` of each form's object.
 - As the paragraph says, I did not extend the lever to the other diagonals. I did not run the permuter: the best form is still
   `D5-LO` / `all16-1`, both fableswarm1's, with 778-830 differing lines of mostly register-only differences. That is not a
   near-match (CLAUDE.md: permuter for near-matches only), and the lever had no form that improved on it.
+  m7-partcoll1fix1 ran it afterwards, as the brief required (section "Permuter (m7-partcoll1fix1)").
+
+## Permuter (m7-partcoll1fix1)
+
+The m7-partcoll1 review ([P2] class=rule) asked for the permuter run that this task's brief had required. Two portable MJS
+permuter jobs (`tools/permute_farm.py`, 8 CPUs, search capped at 1800 s, job timeout 1920 s with set-up) ran at the same
+time, one per form, each seeded from a scratch commit of the form (not merged). The permuter score is its own metric. Each
+best output was then rebuilt in the tree and measured with `tools/diff.py Map_part_collide --nonmatching` in MJS, the same
+measure as the table above.
+
+| Form | Seed rev | Search job | Base score | Best score | Outputs | Best change | diff.py lines (seed) | Size (B, target 9532) | Measure job |
+|---|---|---|---:|---:|---:|---|---:|---:|---|
+| `all16-1` | `2429721601` | `261216-031338-6c4ffb` (1871 s wall) | 14688 | 12004 | 198 | some `W_*->z` reads go through a one-line `inline s16` reader | 882 (778) | 9464 | `261216-040710-2ed77f` |
+| `D5-LO` | `e63f8119cd` | `261216-031345-156aa5` (1842 s wall) | 9719 | 7749 | 117 | dead `lo++; lo--;` in `case 0x35`'s last `if (n > 0)` | 654 (830) | 9456 | `261216-040713-e11b5a` |
+
+- `all16-1`: the permuter's best is worse by `tools/diff.py` (882 vs 778 lines). The score fell, but its weights differ from
+  diff.py's line count.
+- `D5-LO`: the best is 654 lines, 124 below the old best (778) and 176 below its seed. The only change is a dead
+  `lo++; lo--;`: it adds uses of `lo`, so register allocation changes across the whole function. This is a style device
+  (FAKEMATCH class at best, `docs/lane-rules-promotion.md`), not a hint at the original source. The function stays 76 B short
+  (9456 vs 9532) and far from a match: the old opens (type mask, callee-saved count, frame pad) are unchanged.
+- Hand try (brief step 2, reading only, well under the 30 min cap): I read the device and the variables around it to find a natural form with the same
+  effect on `lo`. `lo` is the box bottom. Every case already reads it in its `W_POS->y - lo < 0x20` test, so no plain use in
+  `case 0x35` stands in for the dead pair, and I measured no further form. **Result: no match, F075 stays FUNCTIONAL, source
+  unchanged.** If anyone retries, start from `D5-LO` + the pair (654) and do the `-da` dump of the first block (below) before
+  more permuter time.
+- Failed measure attempts (the trees lacked a build; set-up faults, no measurement lost): `261216-034858-71e60e` and
+  `261216-034900-17846b` (no `build.ninja`), `261216-035905-800728` and `261216-035908-c33b92` (exit 2: the build failed with its errors hidden, so the measure jobs above reran it with them shown). The first
+  prep pair `261216-025939-7b667e` and `261216-025954-608f2d` failed on a wrong `--unit`. The prep pair that worked was
+  `261216-030807-7383ea` and `261216-030812-25957e`. In the measure jobs, the `PT_LOAD segments are not contiguous` error is the
+  EXE link failing because the function size differs. diff.py still measures the object.
 
 ## Still open (unchanged from fableswarm1)
 
