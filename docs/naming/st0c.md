@@ -526,5 +526,5 @@ at route +0x10 and +0x14. Neither reads them. Only the event reads the
 
 | Address | Name | Kind | Source |
 |---|---|---|---|
-| `st0c 0x8010C47E` | `St0c_entry_scene_code` (was `D_8010C47E`) | data | behaviour: text.c:408,410 entry stores 3 or 0x1B by scene |
-| `st0c 0x8010D854` | `St0c_hold_marker_f10_data` (was `D_8010D854`) | data | behaviour: text_80109B1C.c:1098 hold marker init f10 |
+| `st0c 0x8010C47E` | `St0c_entry_0_trigger_0_dest_stage` (was `D_8010C47E`) | data | `St0c_entry_scratchpad50_words[0]` at 0x8010C4D8 points to 0x8010C478. As for `St04_entry_0_trigger_0_dest_stage`, trigger 0 byte +6 is the destination. `Stg_entry_setup` writes 3 or 0x1B (`text.c:409,411`). The scan copies b6 to `Stage_request[0].b16` (`Stage_request_stage`, `src/main/game_800485E4.c:3340`). |
+| `st0c 0x8010D854` | `St0c_hold_marker_reach_box` (was `D_8010D854`) | data | Pool E0 kind 0x28 calls `Stg_run_state_clear_f48`. Its first state `Stg_hold_marker_init` stores this address in f10 (`text_80109B1C.c:1098`). `Actor_seek_target` passes `SeekPoolSlot50.owner` at +0x10 to `Actor_probe_reach_box` (`src/main/game_8003BE40.c:3233`). |

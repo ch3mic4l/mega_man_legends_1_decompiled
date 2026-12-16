@@ -4393,10 +4393,10 @@ void Stg_hover_bob_frame_update(StgRec *rec, s32 *bob) {
     func_80051B68((u8 *)rec, 1, -1, 0);
 }
 
-extern u8 St0b_hover_bob_f10_data[];
+extern u8 St0b_hover_bob_reach_box[];
 
 /* f00 |= 6; Table_lookup_entry_alt(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP, else func_8002F9C4(rec, NULL); fB4
- * = 0x808080; f10 = the address of St0b_hover_bob_f10_data; f0C = 0, f0E = 1; state_data[0] = 0, state_data[1] = pos.y;
+ * = 0x808080; f10 = the address of St0b_hover_bob_reach_box; f0C = 0, f0E = 1; state_data[0] = 0, state_data[1] = pos.y;
  * f44, f46, f48 = 0; f09 = 0; f08++. */
 void Stg_hover_bob_init(StgRec *rec, s16 *state_data) {
     rec->f00 |= 6;
@@ -4406,7 +4406,7 @@ void Stg_hover_bob_init(StgRec *rec, s16 *state_data) {
         func_8002F9C4((u8 *)rec, NULL);
     }
     rec->fB4 = 0x808080;
-    rec->f10 = (s32)PS1_A(&St0b_hover_bob_f10_data);
+    rec->f10 = (s32)PS1_A(&St0b_hover_bob_reach_box);
     rec->f0C = 0;
     rec->f0E = 1;
     state_data[0] = 0;
@@ -5278,19 +5278,19 @@ void St0b_dispatch_sprite_fx(ObjHdr *hdr) {
     PS1_FN(StgFn, St0b_sprite_fx_handlers[((StgRec *)hdr)->f08])(((StgRec *)hdr));
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", St0b_variant3_f24_by_f0C);
+INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", St0b_sprite_fx_case3_f24_bytes);
 
-INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", St0b_variant3_next_f0C);
+INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", St0b_sprite_fx_case3_f0C_bytes);
 
-extern u8 St0b_variant3_f24_by_f0C[4];
-extern u8 St0b_variant3_next_f0C[4];
+extern u8 St0b_sprite_fx_case3_f24_bytes[4];
+extern u8 St0b_sprite_fx_case3_f0C_bytes[4];
 typedef struct {
     u8 b[3];
 } StgTri;
 
 /* The set-up of an effect record (StgFx), variant fx->f3 (0..4): it fills the colour word f18 (0x2E = a textured, semi-transparent quad command), the
  * size/texture bytes f22/f23, the step f24 and the handler index f08 that the dispatcher St0b_dispatch_sprite_fx uses on the following frames (St0b_sprite_fx_handlers). Variant
- * 1 picks the colour by fx->f0C (0..2); variant 3 reads two 3-byte tables (St0b_variant3_f24_by_f0C, St0b_variant3_next_f0C) with fx->f0C and stores the results in f24 and f0C.
+ * 1 picks the colour by fx->f0C (0..2). Variant 3 indexes both three-byte tables by f0C and writes f24 and f0C.
  * What the effect is is not known.
  * Slot 0 of the sprite effect's state table (by f08) St0b_sprite_fx_handlers. */
 void Stg_sprite_fx_init(StgRec *rec) {
@@ -5353,8 +5353,8 @@ void Stg_sprite_fx_init(StgRec *rec) {
         STG_SET_BYTE_PAIR(fx->f0A, fx->f0B, 0, 0);
         fx->f18 = 0x2E808080;
         fx->f26 = 0;
-        lut_a = *(StgTri *)St0b_variant3_f24_by_f0C;
-        lut_b = *(StgTri *)St0b_variant3_next_f0C;
+        lut_a = *(StgTri *)St0b_sprite_fx_case3_f24_bytes;
+        lut_b = *(StgTri *)St0b_sprite_fx_case3_f0C_bytes;
         fx->f24 = lut_a.b[(s8)fx->f0C];
         fx->f0C = lut_b.b[(s8)fx->f0C];
         fx->kind |= 0x20;

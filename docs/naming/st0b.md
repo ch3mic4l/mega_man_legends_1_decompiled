@@ -1022,9 +1022,9 @@ survey does not establish that broader cross-file typing work is exhausted.
 |---|---|---|---|
 | `st0b 0x80100284` | `St0b_shared_actor_scale` (was `D_80100284`) | data | behaviour: text_8010A110.c:4010,4116,4379,4556 shared scale loads |
 | `st0b 0x80100278` | `St0b_lake_sway_base_heights` (was `D_80100278`) | data | behaviour: text_8010A110.c:2464 lake sway copies five base heights |
-| `st0b 0x801002AC` | `St0b_variant3_f24_by_f0C` (was `D_801002AC`) | data | behaviour: text_8010A110.c:5356,5358 variant 3 indexes f24 by f0C |
-| `st0b 0x801002B0` | `St0b_variant3_next_f0C` (was `D_801002B0`) | data | behaviour: text_8010A110.c:5357,5359 variant 3 replaces f0C by lookup |
-| `st0b 0x8011BBC0` | `St0b_hover_bob_f10_data` (was `D_8011BBC0`) | data | behaviour: text_8010A110.c:4409 hover bob init sets f10 |
+| `st0b 0x801002AC` | `St0b_sprite_fx_case3_f24_bytes` (was `D_801002AC`) | data | `Stg_sprite_fx_init` case 3 uses f0C to index this byte table and sets f24 from the result (`text_8010A110.c:5358`), as in `St0c_sprite_fx_case3_f24_bytes`. |
+| `st0b 0x801002B0` | `St0b_sprite_fx_case3_f0C_bytes` (was `D_801002B0`) | data | `Stg_sprite_fx_init` case 3 uses f0C to index this byte table and sets f0C from the result (`text_8010A110.c:5359`), as in `St0c_sprite_fx_case3_f0C_bytes`. |
+| `st0b 0x8011BBC0` | `St0b_hover_bob_reach_box` (was `D_8011BBC0`) | data | Pool 60 kind 0x12 calls `Stg_variant_dispatch`. Variant 3 runs `Stg_hover_bob_frame_update`, whose first state sets f10 to this address (`text_8010A110.c:4409`). `Actor_seek_target` passes the pool record’s +0x10 word to `Actor_probe_reach_box` (`src/main/game_8003BE40.c:3213`). |
 | `st0b 0x8011BB50` | `St0b_aim_second_path_initial_f04` (was `D_8011BB50`) | data | behaviour: text_8010A110.c:4296 second path initial f04 when first f00 nonzero |
 | `st0b 0x8011ABFC` | `St0b_actor_mode3_rowtab_data` (was `D_8011ABFC`) | data | behaviour: text_80101270.c:3324 rowtab mode 3 first argument word |
-| `st0b 0x8011B164` | `St0b_near_actor_f10_data` (was `D_8011B164`) | data | behaviour: text_80101270.c:3397 near actor init f10 |
+| `st0b 0x8011B164` | `St0b_near_actor_reach_box` (was `D_8011B164`) | data | `Stg_near_actor_init` stores this address in f10 (`text_80101270.c:3397`), as in `St05_near_actor_reach_box` and `St06_near_actor_reach_box`. `Actor_seek_target` passes that word to `Actor_probe_reach_box` (`src/main/game_8003BE40.c:3193`). |
