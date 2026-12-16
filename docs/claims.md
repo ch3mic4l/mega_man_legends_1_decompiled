@@ -718,6 +718,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-tippick1b r1 (mml-m7-tippick1b-r1, 2026-12-15, BASE `e5da6ee024`; continues m7-tippick1 r1, picked from lane3 9d36d0f92b 03339e5ecc e2ee252c76): `docs/claims.md` (own row), `tools/orch/tippick.py` (new), `tests/test_orch_tippick.py` (new), `docs/commands.md` (row), `docs/commands/orch.md` (row), `docs/team.md` (orchestrator section line); local test: lane tip (orchestrator) | released |
 | lane6 | m7-tippick1bfix1 r1: (mml-m7-tippick1bfix1-r1, 2026-12-16, BASE `3bccb69f50`; fix round of m7-tippick1b r1, which continues m7-tippick1 r1): `docs/claims.md` (own row), `tools/orch/tippick.py`, `tests/test_orch_tippick.py`, `docs/commands.md` (row), `docs/commands/orch.md` (row); local test: lane tip (orchestrator) | live |
 | lane6 | m7-tippick1bfix1 r1: (mml-m7-tippick1bfix1-r1, 2026-12-16, BASE `3bccb69f50`; fix round of m7-tippick1b r1, which continues m7-tippick1 r1): `docs/claims.md` (own row), `tools/orch/tippick.py`, `tests/test_orch_tippick.py`, `docs/commands.md` (row), `docs/commands/orch.md` (row); local test: lane tip (orchestrator) | released |
+| lane6 | m7-tippick1bfix2 r1: (mml-m7-tippick1bfix2-r1, 2026-12-16, BASE `6327621b26`; fix round of m7-tippick1bfix1 r1): `docs/claims.md` (own row), `tools/orch/tippick.py`, `tests/test_orch_tippick.py`, `docs/commands.md` (row), `docs/commands/orch.md` (row); local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
