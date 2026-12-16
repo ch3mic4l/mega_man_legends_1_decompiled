@@ -888,6 +888,14 @@ still apply.
     - Allowed, for main `func_80017820` (`$sp` below a limit) and `func_80017860` (a `break` trap) only: a named PS1 asm macro in
       `include/ps1ops.h`, inline asm under `!VERSION_PC && !PERMUTER && !M2CTX` like `include/gte.h`, native C on PC. Both are
       architectural (a stack-pointer read, a trap); no C form exists. Inline asm stays forbidden everywhere else.
+  - User 2026-12-15 (TAIL-Q2, 20:12; m7-hasm1): FM8-R R4 (user 2026-11-30: the game_80017618 block 0x80017618-0x8001785C is
+    hand-written assembly, its nine functions FUNCTIONAL for good, outside every promotion pool) is lifted, so those nine may be
+    tried for a match again. [M29] extends to `Stack_switch_high` and `Stack_restore_high`, which move `$sp`: an M29-style named
+    macro for that one operation (PS1 inline asm under `!VERSION_PC && !PERMUTER && !M2CTX`, native C on PC), the rest of the body C.
+  - User 2026-12-15 (TAIL-Q2b, 23:39; m7-hasmtier1): TAIL-Q2's lift is undone. The block is hand-written assembly; only
+    `Memory_range_is_clear` reached a match under the lift and devicelint D4 refused it (m7-hasm1), so all nine stay out of
+    every pool as their own "hand-written assembly" tier (TAIL-Q2 (a)): INCLUDE_ASM on the PS1, the PC C and functests kept, R4
+    restored, the [M29] extension to `Stack_switch_high`/`Stack_restore_high` withdrawn.
 
 ### M30: User 2026-11-07, retry16d (STG_SET_SCALEZ_COLOUR)
 

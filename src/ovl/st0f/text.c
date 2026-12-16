@@ -34,18 +34,18 @@ extern s8 D_800B5320;
 extern s32 St0f_pool_20_handler_rows;
 extern s32 St0f_pool_40_handler_rows;
 extern s32 St0f_pool_60_handlers;
-extern s32 D_80104A24;
+extern s32 St0f_stage_effect_kind_handlers;
 extern s32 St0f_pool_C0_handlers;
 extern s32 St0f_pool_E0_handlers;
 
-/* Stores the addresses of St0f_pool_20_handler_rows, St0f_pool_40_handler_rows, St0f_pool_60_handlers, D_80104A24, St0f_pool_C0_handlers and
+/* Stores the addresses of St0f_pool_20_handler_rows, St0f_pool_40_handler_rows, St0f_pool_60_handlers, St0f_stage_effect_kind_handlers, St0f_pool_C0_handlers and
  * St0f_pool_E0_handlers as words at scratchpad offsets 0x58, 0x5C, 0x60, 0x64, 0x68 and 0x6C, then clears
  * the byte D_800B5320. */
 void St0f_install_scratchpad_tables(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(&St0f_pool_20_handler_rows);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(&St0f_pool_40_handler_rows);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(&St0f_pool_60_handlers);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&D_80104A24);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(&St0f_stage_effect_kind_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(&St0f_pool_C0_handlers);
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(&St0f_pool_E0_handlers);
     D_800B5320 = 0;
@@ -548,10 +548,10 @@ s32 St0f_flag_1FF_set_with_flags_27_207_spawn(s32 *h) {
     return 0;
 }
 
-extern u8 D_80106144[];
+extern u8 St0f_entry_transition_spawn_record[];
 extern u8 St0f_entry_transition_extra_spawn_record[];
 
-/* Step of the entry-transition handler with the state byte f04: state 1 does nothing (returns 1). State 0 with the byte D_800C1B62 >= 2 spawns the object of D_80106144 (Scene_spawn_preserving_slot),
+/* Step of the entry-transition handler with the state byte f04: state 1 does nothing (returns 1). State 0 with the byte D_800C1B62 >= 2 spawns the object of St0f_entry_transition_spawn_record (Scene_spawn_preserving_slot),
  * advances the state and, by scene flags 0x212/0x214, either sets the flag bit 0x40 of PL_WORK.fBD (Player_work + 0xBD) and the object's byte 3 to 2, or (flags 0x209, 0x211, 0x545) spawns
  * the object of St0f_entry_transition_extra_spawn_record; returns 1. Any other state, or D_800C1B62 < 2, resets the state, sets scene flag 0x1FF and returns 0. */
 s32 Stg_step_city_hall_entry_transition(s32 *h) {
@@ -564,7 +564,7 @@ s32 Stg_step_city_hall_entry_transition(s32 *h) {
         if (st >= 2 || st != 0 || D_800C1B62[0] < 2) {
             goto fail;
         }
-        obj = Scene_spawn_preserving_slot(D_80106144);
+        obj = Scene_spawn_preserving_slot(St0f_entry_transition_spawn_record);
         rec->f04++;
         if (Sce_flag_test(0x212) != 0 && Sce_flag_test(0x214) == 0) {
             flags = &((PL_WORK *)D_800B51B0)->fBD;
@@ -610,7 +610,7 @@ typedef struct {
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
 void func_8002F9C4(u8 *, u8 *);
-extern u8 D_80105EB0[];
+extern u8 St0f_near_actor_reach_box[];
 void func_800322A8(u8 *, s32, s32);
 void Stg_near_actor_step(StgRec *);
 /* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such
@@ -658,7 +658,7 @@ void Stg_near_actor_init(StgRec *actor) {
     }
     sub->pos = actor->pos;
     sub->fA = actor->f56;
-    actor->f10 = PS1_A(D_80105EB0);
+    actor->f10 = PS1_A(St0f_near_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->vel_x = 0;
@@ -2111,12 +2111,12 @@ void Stg_step_player_turn_sequence(StgRec *rec) {
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
-extern s32 D_801060F8;
+extern s32 St0f_turn_sequence_actor_reach_box;
 
 /* Sets f64 = 0x80, f58 = 0 and f54 = 0, sets the mask 0x02 in f00, sub.flags = (u16)f56, calls
  * func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210 and f78
  * = 0. Takes v = func_80048E6C(rec) into pos.y and f20 = v << 16, clears f6E, fB0 and fB2, sets
- * f10 to the address of D_801060F8, calls func_800322A8(rec, 0, 0) and sets state = 0. */
+ * f10 to the address of St0f_turn_sequence_actor_reach_box, calls func_800322A8(rec, 0, 0) and sets state = 0. */
 void St0f_init_turn_sequence_actor(StgRec *r) {
     s32 v;
 
@@ -2136,7 +2136,7 @@ void St0f_init_turn_sequence_actor(StgRec *r) {
     r->f6E = 0;
     r->fB0 = 0;
     r->fB2 = 0;
-    r->f10 = (s32)PS1_A(&D_801060F8);
+    r->f10 = (s32)PS1_A(&St0f_turn_sequence_actor_reach_box);
     func_800322A8((u8 *)r, 0, 0);
     r->state = 0;
 }

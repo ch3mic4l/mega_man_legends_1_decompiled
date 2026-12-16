@@ -195,9 +195,16 @@ Shifts, asm and compiler settings:
 - [M44] Allowed (user F090-Q1 (b), 2026-12-03; m7-mojicmd1fix1): a byte value tested for zero through a left shift to the top byte
   (`(u32)x << 24`) when the target shows `lbu` + `sll 24` with no `sra`; the comment cites the asm.
 - [M29] Allowed only for main `func_80017820` and `func_80017860`: a named PS1 asm macro in `include/ps1ops.h` (inline asm under
-  `!VERSION_PC && !PERMUTER && !M2CTX`, native C on PC); inline asm stays forbidden elsewhere. [M38] `PS1_BREAK(1, 0)` for
+  `!VERSION_PC && !PERMUTER && !M2CTX`, native C on PC); inline asm stays forbidden elsewhere (TAIL-Q2's extension to
+  `Stack_switch_high`/`Stack_restore_high` is withdrawn: TAIL-Q2b, user 2026-12-15). [M38] `PS1_BREAK(1, 0)` for
   `func_80011C90`'s `break 1,0`.
-- FM8-R R4: game_80017618 (0x80017618-0x8001785C) is hand-written assembly: Stack_switch_high, Stack_restore_high, Memory_copy_blocks16, func_800176DC, Cd_flush_marked_image_pages, Memory_range_zero, Memory_range_clear, Memory_range_is_clear and Memory_clear_mask_bits stay FUNCTIONAL for good, outside every promotion pool (user 2026-11-30 FM8-R).
+- FM8-R R4, "hand-written assembly" tier (TAIL-Q2 (a) and TAIL-Q2b, user 2026-12-15; R4 of FM8-R, user 2026-11-30, restored):
+  the game_80017618 block (0x80017618-0x8001785C) is hand-written assembly. Its nine functions, Stack_switch_high,
+  Stack_restore_high, Memory_copy_blocks16, func_800176DC, Cd_flush_marked_image_pages, Memory_range_zero, Memory_range_clear,
+  Memory_range_is_clear (its m7-hasm1 MATCH was refused by devicelint D4 and went back, so no MATCHING exception) and
+  Memory_clear_mask_bits, form their own tier: the PS1 build keeps the original instructions (`INCLUDE_ASM` in the `#else`, as
+  now), the PC C under `#ifdef NON_MATCHING` and the functests stay. Outside every promotion pool and trial (functriage,
+  fnlcensus); `make progress` counts them on their own `handasm` line, not as FUNCTIONAL. The list is `tools/handasm.py`.
 - [M8] [M13] [M19] [M36] [M37] [M38] Per-function or per-symbol compiler settings (gate D1: `-fno-schedule-insns`, no gcse,
   `absolute_externs`, `extern volatile`) only for the functions named there, measure first, kept only on an exact MATCH with `make
   check` green and no neighbour changed; report the figures.
@@ -342,6 +349,21 @@ Shifts, asm and compiler settings:
   `tools/fakematch.py --check` proves it (the PS1 and PC preprocessed definitions follow the map at every token, macro-expanded
   references included; a unit that does not preprocess refuses it, m7-fmloc1fix1) and `make check` is green at that commit.
 - [P8] `make progress` counts the tier apart and credits it in the %.
+
+## PS1-exact (pilot)
+
+- [P21] PS1-exact (user TAIL-Q1 (a), 2026-12-15; reverses FC-Q1 for this tier only; FAKEMATCH and MATCHING rules unchanged): a
+  FUNCTIONAL function whose byte-identical C was refused ([P5] UB forms, an M-rule) keeps its clean FUNCTIONAL C unchanged under
+  `#ifdef NON_MATCHING` and gets the exact C in the `#else` arm instead of `INCLUDE_ASM`. Directly above the exact definition one
+  line names the refused rule: `/* PS1EXACT(<rule>): <what the exact form does> */` (e.g. `PS1EXACT(P5 bound-overrun)`). The
+  functest stays. The exact arm is compiled only for the PS1 (the PC build defines `NON_MATCHING`), so in the two-arm form the
+  exact form never reaches the PC build. Single-body form (user TAIL-Q1b (a), 2026-12-15 23:39): where the two arms are the same
+  C text, i.e. the PC build already compiles that exact text as the FUNCTIONAL C, the function is one unconditional body with the
+  marker directly above it, not a duplicated arm; the PC build then compiles the marked text, exactly as it did before, and the
+  functest covers it. Keep two arms wherever the exact form is unsafe natively (e.g. a table overrun: Player_step_request).
+  `tools/progress.py` counts the tier apart (done for the PS1 bytes); `tools/fakematch.py --check` refuses the marker anywhere
+  but these two places; devicelint treats the marked arm or body as PS1-exact. Pilot: 5 functions (m7-ps1exact1); no rollout
+  without the user.
 - [P9] A declared pad byte or halfword in a game record becomes a named field where a word clear or store proves its lane; untouched
   lanes stay padding.
 - [P10] Allowed in MATCHING: a local aggregate passed by address to a callee that copies it as a block, with one member never written,

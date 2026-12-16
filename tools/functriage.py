@@ -43,12 +43,12 @@ import sys
 import tempfile
 from pathlib import Path
 
-# User 2026-11-30 FM8-R R4: retain census rows, never compile promotion trials.
-HAND_ASM = frozenset({
-    'Stack_switch_high', 'Stack_restore_high', 'Memory_copy_blocks16', 'func_800176DC',
-    'Cd_flush_marked_image_pages', 'Memory_range_zero', 'Memory_range_clear',
-    'Memory_range_is_clear', 'Memory_clear_mask_bits',
-})
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import handasm  # noqa: E402
+
+# FM8-R R4, the "hand-written assembly" tier (user 2026-11-30; restored by TAIL-Q2b, user 2026-12-15): retain census rows, never
+# compile promotion trials. The list is tools/handasm.py.
+HAND_ASM = handasm.NAMES
 
 
 def permanent_assembly(unit, name):

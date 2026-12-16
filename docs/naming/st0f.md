@@ -224,3 +224,15 @@ with `lbu`. No new fields require a reader claim. The raw countdown expressions
 stay: the helpers load +0x350 with `lhu`, while the shared `f350` field is `s16`.
 The three FAKEMATCH bodies, codegen-protected lines, owner extents and shared
 family tail carries stay unchanged.
+
+### m7-gname8 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0f 0x80104A24` | `St0f_stage_effect_kind_handlers` (was `D_80104A24`) | data | `text.c:48` installs this address at scratchpad +0x64. The effect loop calls the entry indexed by kind below 0x80 (`src/main/game_800155A4.c:1149`). |
+| `st0f 0x801060F8` | `St0f_turn_sequence_actor_reach_box` (was `D_801060F8`) | data | `St0f_init_turn_sequence_actor` sets flag bit 1 and stores this address at +0x10 (`text.c:2126,2139`). The actor search uses that word for the reach test described below. |
+| `st0f 0x80106138` | `St0f_talk_npc_reach_box` (was `D_80106138`) | data | `St0f_init_talk_npc` sets the reach test’s +0x10 address (`text_80103F60.c:339`) for the NPCs initialized at lines 177, 222 and 276. |
+| `st0f 0x80106144` | `St0f_entry_transition_spawn_record` (was `D_80106144`) | data | The entry transition passes this record to `Scene_spawn_preserving_slot` in state zero before the conditional extra spawn (`text.c:567`). |
+| `st0f 0x80105EB0` | `St0f_near_actor_reach_box` (was `D_80105EB0`) | data | `Stg_near_actor_init` writes the reach test’s +0x10 address (`text.c:661`), as in st06 and st13. |
+
+In `src/main/game_8003BE40.c:3135,3193,3203,3213`, `Actor_seek_target` passes the +0x10 owner word of eligible actors to `Actor_probe_reach_box`. The probe reads it as a `ReachBox` address at line 3264.

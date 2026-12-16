@@ -24,7 +24,7 @@ extern s8 D_800B5320;
 extern s32 St0f_pool_20_handler_rows;
 extern s32 St0f_pool_40_handler_rows;
 extern s32 St0f_pool_60_handlers;
-extern s32 D_80104A24;
+extern s32 St0f_stage_effect_kind_handlers;
 extern s32 St0f_pool_C0_handlers;
 extern s32 St0f_pool_E0_handlers;
 void St0f_install_scratchpad_tables(void);
@@ -156,7 +156,7 @@ void Stg_state_dispatch_frame_update(ObjHdr *h);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
 s32 func_80048E6C(u8 *rec);
-extern s32 D_801060F8;
+extern s32 St0f_turn_sequence_actor_reach_box;
 void St0f_init_turn_sequence_actor(StgRec *r);
 extern u32 St0f_talk_npc_kind_handlers[];
 void Stg_kind_dispatch_frame_update(ObjHdr *h);
@@ -264,7 +264,7 @@ void Moji_set_price(s32 value);
 extern s16 Fade_timer;
 extern s8 D_800C1B88;
 void Sce_flag_clear(u32 id);
-extern s32 D_80106138;
+extern s32 St0f_talk_npc_reach_box;
 
 /* Waits for the City Hall scene cue, requests message 0x21, then restores
  * the camera and player control. Sets the scene flags and queues the follow-up. */
@@ -313,7 +313,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
 }
 
 /* Init: f56 = 0xC00; f54 = 0; f58 = 0; f64 = 0x80; f48, f46 and f44 = 0; f00 |= 2; func_8002F9C4(r, 0); f158 = 0x1D701D7; the word at f15C = 0x1D7; f15E = 0x4210; f78 = 0;
- * v = func_80048E6C(r): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of D_80106138; Sce_flag_clear(0x223); func_800322A8(r, 0, 0); f09 = 0. */
+ * v = func_80048E6C(r): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of St0f_talk_npc_reach_box; Sce_flag_clear(0x223); func_800322A8(r, 0, 0); f09 = 0. */
 void St0f_init_talk_npc(StgRec *r) {
     s32 v;
 
@@ -336,7 +336,7 @@ void St0f_init_talk_npc(StgRec *r) {
     r->f6E = 0;
     r->fB0 = 0;
     r->fB2 = 0;
-    r->f10 = (s32)PS1_A(&D_80106138);
+    r->f10 = (s32)PS1_A(&St0f_talk_npc_reach_box);
     Sce_flag_clear(0x223);
     func_800322A8((u8 *)r, 0, 0);
     r->f09 = 0;

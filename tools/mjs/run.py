@@ -433,6 +433,13 @@ def main(argv):
             options = portable.options(options)
     home_only = bool(home_options)
     private = not (wants_portable or code_only or home_only)
+    if private:
+        rows, _ = farmfirst.classify(command, ROOT, include_fallbacks=False)
+        if rows:
+            name, reason = rows[0]
+            print(f'mjs-submit: --game-data refused, nothing submitted: {name} ({reason}). Use --home-only.',
+                  file=sys.stderr)
+            return 2
     if home_only:
         # Normalize caller spellings as well as repeats: the disc-reading entry
         # always declares its data requirement exactly once, for run and map.
@@ -491,7 +498,7 @@ def main(argv):
         found = codesnap.resolve(sha, ROOT)
         if found is None:
             raise ValueError(f'code-only snapshot missing for {sha} (no revision or split snapshot); produce one in a '
-                             '--game-data job first')
+                             '--home-only job first')
         folder, digest, kind_of = found
         print(f'mjs-submit: code-only {kind_of} snapshot {folder}', file=sys.stderr)
         options += ['--game-data', *tools_env()]
@@ -609,7 +616,7 @@ def code_portable_prepare(sha, opts, command, refs):
     found = codesnap.resolve(sha, ROOT)
     if found is None:
         raise ValueError(f'code-only snapshot missing for {sha} (no revision or split snapshot); produce one in a '
-                         '--game-data job first')
+                         '--home-only job first')
     folder, digest, kind_of = found
     # m7-thinbundle1: the thin bundle's base (a day-rounded integration commit; cheap git here, checked again in the job).
     # REV's own portable_code.py parses the preparation's options: one older than thinbundle1 has no --base, and its argparse
