@@ -655,7 +655,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-nearobj1 r1: `src/main/game_8003450C.c` (`Nearobj_pick_screen_centre` only), `docs/hard/hard-m7-nearobj1.md` (new) | live |
 | lane8 | m7-plwsweep1 r1: docs/claims.md (own row), docs/hard/hard-m7-plwsweep1.md (new, HARDHAND5-Q1 survey) | released |
 | lane8 | m7-gatesize2 r1: m7-gatesize2 r1 BASE 8c171b3e0d: `tools/mjs/code_entry.py`, `tools/dataclash.py`, `tools/pc/nullslot.py`, `tests/test_gatesize2.py`, `docs/mjs.md` (code preparation only); local test: lane tip (orchestrator) | released |
-| lane8 | m7-claimattr2 r1: tools/claimslint.py, tests/test_claimslint_range.py (released task attribution, local test: lane tip (orchestrator)) | live |
 | lane8 | m7-claimattr2 r1: tools/claimslint.py, tests/test_claimslint_range.py (released task attribution, local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
