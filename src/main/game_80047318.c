@@ -23,12 +23,11 @@ void Effect_88_dispatch(u8 *effect) {
 /* Initializes the effect record from its kind and mode bytes.
  * Sets motion, color, matrix and scale, with optional spray or child spawns;
  * advances state and emits the distance-gated sound when appropriate. */
-#ifdef NON_MATCHING
 #include "stgpos.h"
-/* FUNCTIONAL: initializes the scale effect or its special spray variant. Builds byte-identical (m7-fablepass13: every arm of
+/* PS1-exact ([P21], single-body form, TAIL-Q1b; ZERODIFF-Q1 (a), user 2026-12-16; was FUNCTIONAL): initializes the scale effect or its special spray variant. Builds byte-identical (m7-fablepass13: every arm of
  * the mode dispatch makes its own func_8002F9C4 call, and the child position is one eight-byte structure copy). The matrix
  * reset goes through PS1_SET_BYTES_MATRIX and PS1_SET_BYTES_HALF and the two child copies through PS1_COPY_OVERLAP (F066-Q1 (a),
- * user 2026-12-05), but it stays FUNCTIONAL: the body still holds about twenty other pointer casts over byte offsets of its
+ * user 2026-12-05), but it takes no promoted tier: the body still holds about twenty other pointer casts over byte offsets of its
  * `u8 *` record, which [P4] refuses in a ps1-split body (m7-f066fm1, docs/hard/hard-m7-f066fm1.md, question F066FM-Q1).
  * Equivalence test: src/pc/functest/Effect_scale_start.c. */
 void Effect_scale_spray_init(u8 *rec);
@@ -42,6 +41,7 @@ s32 func_8001A050(s32 id, StgPos *pos);
 extern s16 D_800B51C4[];
 /* PS1-layout: 0x48-byte effect records, state bytes +0..C, matrix +18,
  * position +38, scale +3E, colour +40 and velocity halfwords +44/+46. */
+/* PS1EXACT(P4/P5 cast-read): the measured exact C: about twenty pointer casts over byte offsets of the `u8 *` record beside the ps1-split macros */
 void Effect_scale_start(u8 *rec) {
     s32 entry;
     s16 *vel;
@@ -156,9 +156,6 @@ void Effect_scale_start(u8 *rec) {
     entry = Math_distance_3s16(pos, D_800B51C4); /* the distance lands in the mode word and is not read again */
     if (*(s8 *)(rec + 0xC /* PS1-layout */) != 0) func_8001A050(0xA1, (StgPos *)pos);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80047318", Effect_scale_start);
-#endif
 
 extern u32 Effect_scale_substate_handlers[]; /* per record byte, PS1 code address of its handler */
 extern u8 D_800986D8[];
