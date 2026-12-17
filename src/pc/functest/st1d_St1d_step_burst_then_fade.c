@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St1d_step_burst_then_fade` of the st1d overlay (src/ovl/st1d/text.c; the C symbol of the PC build is st1d__St1d_step_burst_then_fade): a five-state handler of a stage
+/* Equivalence test of the FAKEMATCH(narrow-latch) `St1d_step_burst_then_fade` of the st1d overlay (src/ovl/st1d/text.c; the C symbol of the PC build is st1d__St1d_step_burst_then_fade): a five-state handler of a stage
  * record `h` (a table-called state function). g = h + 0x3E0 is a sub-record; the asm (St1d_step_burst_then_fade.s of the matching build's split, 520 bytes), in order:
  *   - the switch is on the unsigned byte h[0x0A]; a state above 4 does nothing at all (no tail either);
  *   - state 0: v = signed halfword g[0x4C] (= h[0x42C]); when v == 0: h[0x0A] += 1. Else, when (v & 3) == 0:
@@ -301,6 +301,12 @@ static const Lit lits[] = {
     {0, 0x11, 0x22, 0xFF, 1, 2, 0, 0x8000, 0, 0, {0xF1, 0xF2, 0xF3, 0xF4, 0xF5, 0xF6, 0xF7, 0xF8}, {0x0000, 0x0001, 0x8000}, 0, 0x11, 0x22, 0x7FFF, 1, 3, {0xF2F1, 0xF4F4, 0x76F5}, "a"},
     /* state 0, count 0x0100: nonzero, so no state step; the pick runs; the count borrows across the byte: 0x00FF; entry 4, index 1 */
     {0, 0x11, 0x22, 0x04, 0, 0, 0, 0x0100, 0, 1, {0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x11, 0x22}, {0x1234, 0x5678, 0x9ABC}, 0, 0x11, 0x22, 0x00FF, 1, 0, {0xCDDE, 0x3444, 0x9AAA}, "a"},
+    /* the u8 row copy's extremes (P-Q1, m7-pointrow1): selector 0 from 0x08 (the bit above the mask set), point slot 10, the last of the eleven named f180 vectors */
+    {0, 0x11, 0x22, 0x08, 0, 1, 0, 0x0004, 0, 10, {0x01, 0x00, 0x02, 0x00, 0x03, 0x00, 0x00, 0x00}, {0x1000, 0x2000, 0x3000}, 0, 0x11, 0x22, 0x0003, 1, 0, {0x1001, 0x2002, 0x3003}, "a"},
+    /* selector 7 from 0x07, point slot 11 (past the named vectors) */
+    {0, 0x11, 0x22, 0x07, 1, 0, 0, 0x000C, 0, 11, {0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80}, {0x0101, 0x0202, 0x0303}, 0, 0x11, 0x22, 0x000B, 1, 3, {0x2111, 0x4232, 0x6353}, "a"},
+    /* selector 0 from 0xF8, point slot 255 (the full unsigned byte, h + 0x978): every sum wraps to 0 */
+    {0, 0x11, 0x22, 0xF8, 0, 2, 0, 0xFFFC, 0, 255, {0xFF, 0xFF, 0x01, 0x00, 0x00, 0x80, 0x00, 0x00}, {0x0001, 0xFFFF, 0x8000}, 0, 0x11, 0x22, 0xFFFB, 1, 0, {0x0000, 0x0000, 0x0000}, "a"},
     /* state 1: the HUD-row removal, Fade_start_task(0xE), then the state byte 2 */
     {1, 0x11, 0x22, 0, 0, 0, 0, 0x1234, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 2, 0x11, 0x22, 0x1234, 0, 0, {0, 0, 0}, "eE"},
     /* state 2, Fade_timer == 0: f00 clears bit 0x02, the state byte 3 */
