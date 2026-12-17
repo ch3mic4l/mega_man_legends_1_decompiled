@@ -6802,7 +6802,6 @@ fill:
     slot->draw += 3;
 }
 
-#ifdef NON_MATCHING
 extern u8 Moji_name_entry_glyphs[]; /* the 37 characters of the name entry ([]: lui addressing) */
 extern u8 Moji_name_entry_blink_colour;   /* the blinking colour of the current character (0x60..0x90) */
 extern u8 Moji_name_entry_blink_step;   /* its step (+2 or -2) */
@@ -6810,10 +6809,11 @@ extern u8 Moji_name_entry_blink_step;   /* its step (+2 or -2) */
 /* A MojiCmdFn (opcode 0xCE): the name entry. Byte +1 of the command is the name length; the characters are byte +2 of the 3-byte cells
  * before the parse position, cycled through Moji_name_entry_glyphs by the pad while the current one blinks (Moji_name_entry_blink_colour). Returns 0 while editing,
  * 1 once the name is committed to the halfwords from +4 of the record D_800C1B94[D_800989D4].
- * FUNCTIONAL: test src/pc/functest/Moji_cmd_CE_name_entry.c. This body builds byte-identical (m7-fableswarm1, 27 -> 0 differing lines), but only with
+ * PS1-exact ([P21], single-body form, TAIL-Q1b; ZERODIFF-Q1 (a), user 2026-12-16; was FUNCTIONAL): test src/pc/functest/Moji_cmd_CE_name_entry.c. This body builds byte-identical (m7-fableswarm1, 27 -> 0 differing lines), but only with
  * the `position` read below, whose value C never uses while the original's arms do use that load: a dummy read ([P13]), not the dead load [M3]
- * allows, so m7-fsw1wrap1 returned the row to this tier (question F088-Q1; without the read the best form is 36 lines). History:
+ * allows, so m7-fsw1wrap1 returned the row to FUNCTIONAL (question F088-Q1; without the read the best form is 36 lines). History:
  * docs/hard/hard-m7-mainfm2.md, docs/hard/hard-m7-mojicmd1.md, docs/hard/hard-m7-fableswarm1.md. */
+/* PS1EXACT(P13/M1 dummy read): the measured exact C: the `position` read whose value C never uses */
 s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     u32 buttons;
     u16 i; /* a 16-bit counter: the asm masks it with `andi ..., 0xffff` at each compare and index (narrow counter, [M3]) */
@@ -6915,9 +6915,6 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
     slot->flags |= 0x800000;
     return committed;
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_CE_name_entry);
-#endif
 
 extern u16 D_8008D8EC[];
 extern u8 D_8008D029[];
