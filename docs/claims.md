@@ -825,6 +825,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-sweepretry1 r1: tools/permute_sweep.py, tests/test_permute_sweep_retry.py, docs/commands/mjs.md, docs/commands.md; tests/test_permute_sweep.py | released |
 | lane4 | m7-snapchain3 r1: tools/mjs/run.py, tests/test_codesnap.py, docs/mjs.md, docs/commands.md (plain fallback builds expected/ before the command; local test: lane tip (orchestrator)) | live |
 | lane4 | m7-snapchain3 r1: tools/mjs/run.py, tests/test_codesnap.py, docs/mjs.md, docs/commands.md (plain fallback builds expected/ before the command; local test: lane tip (orchestrator)) | released |
+| lane4 | m7-snapchain3 r1: tools/mjs/run.py, tests/test_codesnap.py, docs/mjs.md, docs/commands.md (plain fallback builds expected/ before the command; local test: lane tip (orchestrator)) | live |
 
 ## Coordination point: `game_80037534.c`
 
