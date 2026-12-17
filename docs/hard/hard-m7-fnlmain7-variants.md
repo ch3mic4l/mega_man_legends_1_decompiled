@@ -7332,27 +7332,27 @@ Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 -    eye[3] = 0;
 +    PS1_RESIDUE(eye[3]);
 
-     if (D_800BC733 == 0) {
--        s32 x = D_800BC740 + D_800BC7D0;
+     if (Camera_follow_actor == 0) {
+-        s32 x = D_800BC740 + Camera_view_offset_x;
 -        s32 y = D_800BC744[0] + D_800BC7D4;
 -
 -        eye[0] = x >> 16;
 -        eye[1] = y >> 16;
-+        eye[0] = (s32)((u32)D_800BC740 + D_800BC7D0) >> 16;
++        eye[0] = (s32)((u32)D_800BC740 + Camera_view_offset_x) >> 16;
 +        eye[1] = (s32)((u32)D_800BC744[0] + D_800BC7D4) >> 16;
-         eye_z_fixed = D_800BC748 + D_800BC7D8;
+         eye_z_fixed = D_800BC748 + Camera_view_offset_z;
      } else {
--        u8 *t = PS1_P(u8, Scene_slot_actors[D_800BC739]);
-+        EyeActor *t = PS1_P(EyeActor, Scene_slot_actors[D_800BC739]);
+-        u8 *t = PS1_P(u8, Scene_slot_actors[Camera_follow_slot]);
++        EyeActor *t = PS1_P(EyeActor, Scene_slot_actors[Camera_follow_slot]);
 
--        D_800BC740 = *(s32 *)(t + 0x1C) + D_800BC7E0; /* PS1-layout */
--        D_800BC744[0] = *(s32 *)(t + 0x20) + D_800BC7E4;
-+        D_800BC740 = t->position[0] + D_800BC7E0; /* PS1-layout */
-+        D_800BC744[0] = t->position[1] + D_800BC7E4;
+-        D_800BC740 = *(s32 *)(t + 0x1C) + Camera_follow_offset_x; /* PS1-layout */
+-        D_800BC744[0] = *(s32 *)(t + 0x20) + Camera_follow_offset_y;
++        D_800BC740 = t->position[0] + Camera_follow_offset_x; /* PS1-layout */
++        D_800BC744[0] = t->position[1] + Camera_follow_offset_y;
          eye[0] = D_800BC740 >> 16;
          eye[1] = D_800BC744[0] >> 16;
--        eye_z_fixed = *(s32 *)(t + 0x24) + D_800BC7E8; /* PS1-layout */
-+        eye_z_fixed = t->position[2] + D_800BC7E8; /* PS1-layout */
+-        eye_z_fixed = *(s32 *)(t + 0x24) + Camera_follow_offset_z; /* PS1-layout */
++        eye_z_fixed = t->position[2] + Camera_follow_offset_z; /* PS1-layout */
          D_800BC748 = eye_z_fixed;
      }
      eye[2] = eye_z_fixed >> 16;
@@ -7390,7 +7390,7 @@ Linked comparison: 61/2373, 360/368. Normal ELF: 14/92 words, 360/368 B, differs
 -    eye[3] = 0;
 +    PS1_RESIDUE(eye[3]);
 
-     if (D_800BC733 == 0) {
+     if (Camera_follow_actor == 0) {
 ```
 
 ### typed-residue
@@ -7426,21 +7426,21 @@ Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 -    eye[3] = 0;
 +    PS1_RESIDUE(eye[3]);
 
-     if (D_800BC733 == 0) {
+     if (Camera_follow_actor == 0) {
 @@ -17,22 +30,22 @@
-         eye_z_fixed = D_800BC748 + D_800BC7D8;
+         eye_z_fixed = D_800BC748 + Camera_view_offset_z;
      } else {
--        u8 *t = PS1_P(u8, Scene_slot_actors[D_800BC739]);
-+        EyeActor *t = PS1_P(EyeActor, Scene_slot_actors[D_800BC739]);
+-        u8 *t = PS1_P(u8, Scene_slot_actors[Camera_follow_slot]);
++        EyeActor *t = PS1_P(EyeActor, Scene_slot_actors[Camera_follow_slot]);
 
--        D_800BC740 = *(s32 *)(t + 0x1C) + D_800BC7E0; /* PS1-layout */
--        D_800BC744[0] = *(s32 *)(t + 0x20) + D_800BC7E4;
-+        D_800BC740 = t->position[0] + D_800BC7E0; /* PS1-layout */
-+        D_800BC744[0] = t->position[1] + D_800BC7E4;
+-        D_800BC740 = *(s32 *)(t + 0x1C) + Camera_follow_offset_x; /* PS1-layout */
+-        D_800BC744[0] = *(s32 *)(t + 0x20) + Camera_follow_offset_y;
++        D_800BC740 = t->position[0] + Camera_follow_offset_x; /* PS1-layout */
++        D_800BC744[0] = t->position[1] + Camera_follow_offset_y;
          eye[0] = D_800BC740 >> 16;
          eye[1] = D_800BC744[0] >> 16;
--        eye_z_fixed = *(s32 *)(t + 0x24) + D_800BC7E8; /* PS1-layout */
-+        eye_z_fixed = t->position[2] + D_800BC7E8; /* PS1-layout */
+-        eye_z_fixed = *(s32 *)(t + 0x24) + Camera_follow_offset_z; /* PS1-layout */
++        eye_z_fixed = t->position[2] + Camera_follow_offset_z; /* PS1-layout */
          D_800BC748 = eye_z_fixed;
      }
      eye[2] = eye_z_fixed >> 16;

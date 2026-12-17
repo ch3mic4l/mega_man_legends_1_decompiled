@@ -4878,15 +4878,15 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_8001DDE4.c
 @@ -318,9 +318,6 @@
 
-     if (D_800BC733 == 0) {
--        s32 x = D_800BC740 + D_800BC7D0;
+     if (Camera_follow_actor == 0) {
+-        s32 x = D_800BC740 + Camera_view_offset_x;
 -        s32 y = D_800BC744[0] + D_800BC7D4;
 -
 -        eye[0] = x >> 16;
 -        eye[1] = y >> 16;
-+        eye[0] = (D_800BC740 + D_800BC7D0) >> 16;
++        eye[0] = (D_800BC740 + Camera_view_offset_x) >> 16;
 +        eye[1] = (D_800BC744[0] + D_800BC7D4) >> 16;
-         eye_z_fixed = D_800BC748 + D_800BC7D8;
+         eye_z_fixed = D_800BC748 + Camera_view_offset_z;
      } else {
 ```
 
@@ -4899,18 +4899,18 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_8001DDE4.c
 @@ -318,10 +318,7 @@
 
-     if (D_800BC733 == 0) {
--        s32 x = D_800BC740 + D_800BC7D0;
+     if (Camera_follow_actor == 0) {
+-        s32 x = D_800BC740 + Camera_view_offset_x;
 -        s32 y = D_800BC744[0] + D_800BC7D4;
 -
 -        eye[0] = x >> 16;
 -        eye[1] = y >> 16;
--        eye_z_fixed = D_800BC748 + D_800BC7D8;
-+        eye[0] = (D_800BC7D0 + D_800BC740) >> 16;
+-        eye_z_fixed = D_800BC748 + Camera_view_offset_z;
++        eye[0] = (Camera_view_offset_x + D_800BC740) >> 16;
 +        eye[1] = (D_800BC7D4 + D_800BC744[0]) >> 16;
-+        eye_z_fixed = D_800BC7D8 + D_800BC748;
++        eye_z_fixed = Camera_view_offset_z + D_800BC748;
      } else {
-         u8 *t = PS1_P(u8, Scene_slot_actors[D_800BC739]);
+         u8 *t = PS1_P(u8, Scene_slot_actors[Camera_follow_slot]);
 ```
 
 ### z-store-inside-branches
@@ -4922,20 +4922,20 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_8001DDE4.c
 @@ -318,10 +318,7 @@
 
-     if (D_800BC733 == 0) {
--        s32 x = D_800BC740 + D_800BC7D0;
+     if (Camera_follow_actor == 0) {
+-        s32 x = D_800BC740 + Camera_view_offset_x;
 -        s32 y = D_800BC744[0] + D_800BC7D4;
 -
 -        eye[0] = x >> 16;
 -        eye[1] = y >> 16;
--        eye_z_fixed = D_800BC748 + D_800BC7D8;
-+        eye[0] = (D_800BC740 + D_800BC7D0) >> 16;
+-        eye_z_fixed = D_800BC748 + Camera_view_offset_z;
++        eye[0] = (D_800BC740 + Camera_view_offset_x) >> 16;
 +        eye[1] = (D_800BC744[0] + D_800BC7D4) >> 16;
-+        eye[2] = (D_800BC748 + D_800BC7D8) >> 16;
++        eye[2] = (D_800BC748 + Camera_view_offset_z) >> 16;
      } else {
-         u8 *t = PS1_P(u8, Scene_slot_actors[D_800BC739]);
+         u8 *t = PS1_P(u8, Scene_slot_actors[Camera_follow_slot]);
 @@ -333,6 +330,6 @@
-         eye_z_fixed = *(s32 *)(t + 0x24) + D_800BC7E8; /* PS1-layout */
+         eye_z_fixed = *(s32 *)(t + 0x24) + Camera_follow_offset_z; /* PS1-layout */
          D_800BC748 = eye_z_fixed;
 -    }
 -    eye[2] = eye_z_fixed >> 16;
