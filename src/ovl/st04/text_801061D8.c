@@ -225,9 +225,9 @@ void Camera_init_scene_motion(s32, s32, s32);
 void Camera_reset_to_player(void);
 void Actor_work_clear(u8 *);
 extern s8 D_800A395C;
-extern u8 D_800BC730[]; /* an object record (PS1-layout) */
-/* A view of the camera object D_800BC730 (m7-subrec23): the eye words at 0x10..0x18.
- * Readers (lw): main Camera_build_eye (D_800BC740..48) and Camera_step_scene_script (its OW(0x10..0x18)).
+extern u8 Camera_eye_object[]; /* an object record (PS1-layout) */
+/* A view of the camera object Camera_eye_object (m7-subrec23): the eye words at 0x10..0x18.
+ * Readers (lw): main Camera_build_eye (Camera_motion_pos_x..48) and Camera_step_scene_script (its OW(0x10..0x18)).
  * The words at 0x40..0x48 stay padding (m7-subrec23fix1): only Camera_step_scene_script reads them as words;
  * Camera_build_eye reads halfwords at 0x42/0x46 and its target words at 0x70..0x78, so no second same-width reader. */
 typedef struct {
@@ -244,7 +244,7 @@ PS1_LAYOUT(St04CamObj, 0x4C);
  * Follow the dialogue and actor exit, or jump to release on cancel.
  * Restore the player and retire the scene actor. */
 void Stg_step_north_gate_camera(StgRec *actor) {
-    St04CamObj *camera = (St04CamObj *)D_800BC730;
+    St04CamObj *camera = (St04CamObj *)Camera_eye_object;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     SVECTOR *target_pos;
     s32 heading_delta;

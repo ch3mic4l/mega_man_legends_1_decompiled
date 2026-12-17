@@ -235,10 +235,10 @@ void St06_setup_city_hall_scene(StgRec *r) {
     }
 }
 
-extern u8 D_800BC730[]; /* an object record (PS1-layout) */
+extern u8 Camera_eye_object[]; /* an object record (PS1-layout) */
 void Camera_move_start(s32 *, s32, s32, s32);
 
-/* A view of the camera object D_800BC730: the eye words at 0x10..0x18 and the target words at 0x40..0x48. */
+/* A view of the camera object Camera_eye_object: the eye words at 0x10..0x18 and the target words at 0x40..0x48. */
 typedef struct {
     u8 pad00[0x10];
     s32 eye[3];   /* 0x10 */
@@ -256,7 +256,7 @@ PS1_LAYOUT(StgCamObj, 0x4C);
 void Stg_city_hall_step_scene(StgRec *scene) {
     StgRec *lead_actor = PS1_P(StgRec, scene->f24);
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    StgCamObj *camera = (StgCamObj *)D_800BC730; /* PS1-layout */
+    StgCamObj *camera = (StgCamObj *)Camera_eye_object; /* PS1-layout */
     StgMove *spawned_actor;
     StgRec *second_actor;
     s32 target[4]; /* the point Camera_move_start turns to; it copies four words (x, y, z and a pad word: Camera_work +0x88..+0x94) */

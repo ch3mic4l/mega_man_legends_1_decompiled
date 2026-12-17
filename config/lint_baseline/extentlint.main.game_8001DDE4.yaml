@@ -11,7 +11,7 @@
   rule: "LINT"
   file: "src/main/game_8001DDE4.c"
   function: "Camera_build_eye"
-  text: "line +21: `D_800BC744[0] = *(s32 *)(t + 0x20) + Camera_follow_offset_y;` offsets a byte view of a record (`t + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
+  text: "line +21: `Camera_motion_pos_y[0] = *(s32 *)(t + 0x20) + Camera_follow_offset_y;` offsets a byte view of a record (`t + CONST`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "7804975a1e260298efcdc980f0cd50d45e4ce774a999ab18898d4ad514681e18"
   base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

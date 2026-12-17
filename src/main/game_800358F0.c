@@ -601,7 +601,7 @@ void Nearobj_list_add(u32 id, u32 addr) {
     }
 }
 
-extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[], D_800B5206[]; /* D_800B5206: a halfword (the [] link) */
+extern s32 Camera_position_block[], Camera_position_block_y[], Camera_position_block_z[], D_800B5206[]; /* D_800B5206: a halfword (the [] link) */
 extern s32 Chase_object_probe_vector[3]; /* the same kind of vector as Chase_player_probe_vector, sized for the same reason */
 
 #define BX(i) (*(s16 *)(chase + (i)))
@@ -637,9 +637,9 @@ s32 Chase_step_toward_object(u8 *chase) {
         step.vz = 9;
         step.vy = 9;
         step.vx = 9;
-        dir.vx = D_800A39F0[0];
-        dir.vy = D_800A39F4[0];
-        dir.vz = D_800A39F8[0];
+        dir.vx = Camera_position_block[0];
+        dir.vy = Camera_position_block_y[0];
+        dir.vz = Camera_position_block_z[0];
         if ((Math_test_horizontal_view(&dir, (SVECTOR *)(obj + 0x14), &step, *(s16 *)D_800B5206) & 2) == 0) {
             return 0;
         }

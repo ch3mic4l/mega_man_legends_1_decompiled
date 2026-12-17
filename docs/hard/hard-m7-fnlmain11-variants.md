@@ -3140,11 +3140,11 @@ Private native fixture. pc-functest: PASS (2416 checks, 1 function(s))
 --- a/src/main/game_800203A8.c
 +++ b/src/main/game_800203A8.c
 @@ -1235,3 +1235,3 @@
--    dx = D_800A39F0[0] - D_800A3A00[0];
--    dz = D_800A39F0[2] - D_800A3A00[2];
+-    dx = Camera_position_block[0] - Camera_position_snapshot[0];
+-    dz = Camera_position_block[2] - Camera_position_snapshot[2];
 -    sq = dx * dx + dz * dz;
-+    dx = (u32)D_800A39F0[0] - D_800A3A00[0];
-+    dz = (u32)D_800A39F0[2] - D_800A3A00[2];
++    dx = (u32)Camera_position_block[0] - Camera_position_snapshot[0];
++    dz = (u32)Camera_position_block[2] - Camera_position_snapshot[2];
 +    sq = (u32)dx * dx + (u32)dz * dz;
 ```
 

@@ -73,7 +73,7 @@ leftovers): this alone gave the match. The camera object typed (`CameraEyeObj` t
 `PS1_GET_WORD_HI_S16`; `eye[3]` through `PS1_RESIDUE`; the actor as `StgMove` fields, `StgMotionArr fix.values[]`, an `s32 *`
 word index.
 **Cause:** it matches only with the actor read as `*(s32 *)(t + 0x1C/0x20/0x24)` through a `u8 *` (byte-offset cast reads).
-Every typed view of the actor lets cc1 move its loads above the stores to D_800BC740/D_800BC744, leaving 3 load-delay nops
+Every typed view of the actor lets cc1 move its loads above the stores to Camera_motion_pos_x/Camera_motion_pos_y, leaving 3 load-delay nops
 unfilled (356 B). **Rule:** [M39] (byte-offset cast read) and the time box.
 **Carried:** to land as FAKEMATCH(ps1-split) it needs a split macro for a word at a byte offset (PS1 arm the cast read, PC arm
 typed) or an [M39] exception; every other part of the typed form is proven (X2 at 99f80c0784, MJS 261205-174927-b741f6). The

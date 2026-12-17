@@ -124,7 +124,7 @@ void Camera_init_scene_motion(s32, s32, s32);
 void Camera_start_player(void);
 void Camera_move_start(s32 *, s32, s32, s32);
 void Moji_stop_slot(s32);
-extern u8 D_800BC730[]; /* an object record (PS1-layout) */
+extern u8 Camera_eye_object[]; /* an object record (PS1-layout) */
 extern u32 D_80098A58;
 u32 Camera_is_blending(void);
 
@@ -133,14 +133,14 @@ u32 Camera_is_blending(void);
  * cases 1 and 9 turn the f24 record's f56 toward the player's saved position; the other steps
  * count f10 down or wait for D_80098A58 mask 0x08000000 to clear, set the f24 record's f0D and
  * f0E and call func_80053A08; cases 4 and 10 reposition the f24 record and store constants into
- * the object at D_800BC730; cases 11 to 13 advance on position tests of the f24 record. After
+ * the object at Camera_eye_object; cases 11 to 13 advance on position tests of the f24 record. After
  * the switch, when Scene_check_skip_request() is nonzero and f04 == 1: calls Camera_start_player() if f05 < 5,
  * calls Moji_stop_slot(0), sets D_80118514 = 1, f05 = 0 and f04++. */
 /* Move the camera and stage the two actors for the painter dialogue.
  * Advance on the scene's timers and position checks, or take the skip path. */
 void Stg_step_painter_scene(StgRec *scene) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    u8 *scene_object = D_800BC730; /* PS1-layout */
+    u8 *scene_object = Camera_eye_object; /* PS1-layout */
     StgRec *lead_actor = PS1_P(StgRec, scene->f24);
     StgRec *other_actor = PS1_P(StgRec, scene->f28);
     s32 camera_target[4]; /* declared before actor_pos: the stack slots follow the declaration order; Camera_move_start reads four words */

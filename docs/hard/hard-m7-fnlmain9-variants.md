@@ -5024,11 +5024,11 @@ Individual link: 171 / 4654 / 1316:1320. Physical linked words different: 307.
 @@ -1226,0 +1227,4 @@
 +    typedef struct { s32 x, y, z, pad; } PositionBlock;
 +    PS1_LAYOUT(PositionBlock, 16);
-+    const PositionBlock *camera = (const PositionBlock *)D_800A39F0;
-+    const PositionBlock *previous = (const PositionBlock *)D_800A3A00;
++    const PositionBlock *camera = (const PositionBlock *)Camera_position_block;
++    const PositionBlock *previous = (const PositionBlock *)Camera_position_snapshot;
 @@ -1235,2 +1239,2 @@
--    dx = D_800A39F0[0] - D_800A3A00[0];
--    dz = D_800A39F0[2] - D_800A3A00[2];
+-    dx = Camera_position_block[0] - Camera_position_snapshot[0];
+-    dz = Camera_position_block[2] - Camera_position_snapshot[2];
 +    dx = camera->x - previous->x;
 +    dz = camera->z - previous->z;
 ```

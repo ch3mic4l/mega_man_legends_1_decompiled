@@ -511,7 +511,7 @@ void St00_init_fall_velocity(StgRec *rec);
 void St00_spawn_land_fx(StgRec *rec);
 void St00_spawn_fx_at_random_side(StgRec *rec);
 /* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: St00_spawn_land_fx, the scroll word
- * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
+ * Camera_motion_pos_y[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
 void St00_step_fall_to_y0_then_land_fx(StgRec *rec);
 void St00_scroll_back_16_and_advance_a(StgRec *rec);
 void St00_step_y_shake_countdown_b(StgRec *rec);
@@ -527,7 +527,7 @@ void St00_step_reset_counters(StgRec *rec);
  * read as signed (the record's f0E is u8: lb here, and the `<< 1` index keeps gcc from spilling the repeated address). */
 void St00_step_model_texture_frames(StgRec *rec);
 void St00_spawn_effect_beside_source(StgRec *rec);
-/* A tick of the state family after St00_step_model_texture_frames: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
+/* A tick of the state family after St00_step_model_texture_frames: every seventh call (fD) it clears fD, state++ and moves the scroll word Camera_motion_pos_y[0] by 0x100000;
  * f38.z goes down by 0x49 each call, and one call in four (rand() & 3) runs St00_spawn_effect_beside_source. */
 void St00_tick_scroll_and_spawn_side_effects(StgRec *rec);
 void St00_scroll_back_16_and_advance_b(StgRec *rec);

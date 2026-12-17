@@ -5888,8 +5888,8 @@ Linked comparison: 40/1050, 880/880. Normal ELF: 169/220 words, 880/880 B, diffe
 @@ -25,5 +25,5 @@
      p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
      p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
--    *(VECTOR *)D_800A3A00 = *(VECTOR *)D_800A39F0;
-+    memcpy(D_800A3A00, D_800A39F0, 16);
+-    *(VECTOR *)Camera_position_snapshot = *(VECTOR *)Camera_position_block;
++    memcpy(Camera_position_snapshot, Camera_position_block, 16);
      neg[0] = (0u - (u32)p.vx);
      neg[1] = (0u - (u32)p.vy);
 ```
@@ -5906,18 +5906,18 @@ Linked comparison: 74/2523, 892/880. Normal ELF: 96/223 words, 892/880 B, differ
 @@ -25,5 +25,16 @@
      p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
      p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
--    *(VECTOR *)D_800A3A00 = *(VECTOR *)D_800A39F0;
+-    *(VECTOR *)Camera_position_snapshot = *(VECTOR *)Camera_position_block;
 +    {
-+        s32 first = D_800A39F0[0];
-+        s32 second = D_800A39F0[1];
-+            D_800A3A00[0] = first;
-+        D_800A3A00[1] = second;
++        s32 first = Camera_position_block[0];
++        s32 second = Camera_position_block[1];
++            Camera_position_snapshot[0] = first;
++        Camera_position_snapshot[1] = second;
 +    }
 +    {
-+        s32 first = D_800A39F0[2];
-+        s32 second = D_800A39F0[3];
-+            D_800A3A00[2] = first;
-+        D_800A3A00[3] = second;
++        s32 first = Camera_position_block[2];
++        s32 second = Camera_position_block[3];
++            Camera_position_snapshot[2] = first;
++        Camera_position_snapshot[3] = second;
 +    }
      neg[0] = (0u - (u32)p.vx);
      neg[1] = (0u - (u32)p.vy);
@@ -5942,8 +5942,8 @@ Linked comparison: 40/1050, 880/880. Normal ELF: 169/220 words, 880/880 B, diffe
 @@ -25,5 +25,5 @@
      p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
      p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
--    *(VECTOR *)D_800A3A00 = *(VECTOR *)D_800A39F0;
-+    memcpy(D_800A3A00, D_800A39F0, 16);
+-    *(VECTOR *)Camera_position_snapshot = *(VECTOR *)Camera_position_block;
++    memcpy(Camera_position_snapshot, Camera_position_block, 16);
      neg[0] = (0u - (u32)p.vx);
      neg[1] = (0u - (u32)p.vy);
 ```
@@ -5967,18 +5967,18 @@ Linked comparison: 74/2523, 892/880. Normal ELF: 96/223 words, 892/880 B, differ
 @@ -25,5 +25,16 @@
      p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
      p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
--    *(VECTOR *)D_800A3A00 = *(VECTOR *)D_800A39F0;
+-    *(VECTOR *)Camera_position_snapshot = *(VECTOR *)Camera_position_block;
 +    {
-+        s32 first = D_800A39F0[0];
-+        s32 second = D_800A39F0[1];
-+            D_800A3A00[0] = first;
-+        D_800A3A00[1] = second;
++        s32 first = Camera_position_block[0];
++        s32 second = Camera_position_block[1];
++            Camera_position_snapshot[0] = first;
++        Camera_position_snapshot[1] = second;
 +    }
 +    {
-+        s32 first = D_800A39F0[2];
-+        s32 second = D_800A39F0[3];
-+            D_800A3A00[2] = first;
-+        D_800A3A00[3] = second;
++        s32 first = Camera_position_block[2];
++        s32 second = Camera_position_block[3];
++            Camera_position_snapshot[2] = first;
++        Camera_position_snapshot[3] = second;
 +    }
      neg[0] = (0u - (u32)p.vx);
      neg[1] = (0u - (u32)p.vy);
@@ -7311,7 +7311,7 @@ Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 @@ -3,36 +3,46 @@
      s32 target[3];
      s32 eye_z_fixed, target_z_offset;
--    u8 *obj = D_800BC730;
+-    u8 *obj = Camera_eye_object;
 +    typedef struct {
 +        u8 reserved00[8], aim;
 +        u8 reserved09[0x39];
@@ -7325,7 +7325,7 @@ Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 +        u8 header[0x1c];
 +        s32 position[3];
 +    } EyeActor;
-+    EyeCamera *obj = (EyeCamera *)D_800BC730;
++    EyeCamera *obj = (EyeCamera *)Camera_eye_object;
 
      /* The original leaves this fourth stack word uninitialised, so eye[3] reaches Camera_follow_position / D_80098678[3] with whatever the stack held;
       * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
@@ -7333,27 +7333,27 @@ Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 +    PS1_RESIDUE(eye[3]);
 
      if (Camera_follow_actor == 0) {
--        s32 x = D_800BC740 + Camera_view_offset_x;
--        s32 y = D_800BC744[0] + D_800BC7D4;
+-        s32 x = Camera_motion_pos_x + Camera_view_offset_x;
+-        s32 y = Camera_motion_pos_y[0] + D_800BC7D4;
 -
 -        eye[0] = x >> 16;
 -        eye[1] = y >> 16;
-+        eye[0] = (s32)((u32)D_800BC740 + Camera_view_offset_x) >> 16;
-+        eye[1] = (s32)((u32)D_800BC744[0] + D_800BC7D4) >> 16;
-         eye_z_fixed = D_800BC748 + Camera_view_offset_z;
++        eye[0] = (s32)((u32)Camera_motion_pos_x + Camera_view_offset_x) >> 16;
++        eye[1] = (s32)((u32)Camera_motion_pos_y[0] + D_800BC7D4) >> 16;
+         eye_z_fixed = Camera_motion_pos_z + Camera_view_offset_z;
      } else {
 -        u8 *t = PS1_P(u8, Scene_slot_actors[Camera_follow_slot]);
 +        EyeActor *t = PS1_P(EyeActor, Scene_slot_actors[Camera_follow_slot]);
 
--        D_800BC740 = *(s32 *)(t + 0x1C) + Camera_follow_offset_x; /* PS1-layout */
--        D_800BC744[0] = *(s32 *)(t + 0x20) + Camera_follow_offset_y;
-+        D_800BC740 = t->position[0] + Camera_follow_offset_x; /* PS1-layout */
-+        D_800BC744[0] = t->position[1] + Camera_follow_offset_y;
-         eye[0] = D_800BC740 >> 16;
-         eye[1] = D_800BC744[0] >> 16;
+-        Camera_motion_pos_x = *(s32 *)(t + 0x1C) + Camera_follow_offset_x; /* PS1-layout */
+-        Camera_motion_pos_y[0] = *(s32 *)(t + 0x20) + Camera_follow_offset_y;
++        Camera_motion_pos_x = t->position[0] + Camera_follow_offset_x; /* PS1-layout */
++        Camera_motion_pos_y[0] = t->position[1] + Camera_follow_offset_y;
+         eye[0] = Camera_motion_pos_x >> 16;
+         eye[1] = Camera_motion_pos_y[0] >> 16;
 -        eye_z_fixed = *(s32 *)(t + 0x24) + Camera_follow_offset_z; /* PS1-layout */
 +        eye_z_fixed = t->position[2] + Camera_follow_offset_z; /* PS1-layout */
-         D_800BC748 = eye_z_fixed;
+         Camera_motion_pos_z = eye_z_fixed;
      }
      eye[2] = eye_z_fixed >> 16;
 -    if (obj[8] == 0) {
@@ -7405,7 +7405,7 @@ Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 @@ -3,9 +3,22 @@
      s32 target[3];
      s32 eye_z_fixed, target_z_offset;
--    u8 *obj = D_800BC730;
+-    u8 *obj = Camera_eye_object;
 +    typedef struct {
 +        u8 reserved00[8], aim;
 +        u8 reserved09[0x39];
@@ -7419,7 +7419,7 @@ Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 +        u8 header[0x1c];
 +        s32 position[3];
 +    } EyeActor;
-+    EyeCamera *obj = (EyeCamera *)D_800BC730;
++    EyeCamera *obj = (EyeCamera *)Camera_eye_object;
 
      /* The original leaves this fourth stack word uninitialised, so eye[3] reaches Camera_follow_position / D_80098678[3] with whatever the stack held;
       * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
@@ -7428,20 +7428,20 @@ Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 
      if (Camera_follow_actor == 0) {
 @@ -17,22 +30,22 @@
-         eye_z_fixed = D_800BC748 + Camera_view_offset_z;
+         eye_z_fixed = Camera_motion_pos_z + Camera_view_offset_z;
      } else {
 -        u8 *t = PS1_P(u8, Scene_slot_actors[Camera_follow_slot]);
 +        EyeActor *t = PS1_P(EyeActor, Scene_slot_actors[Camera_follow_slot]);
 
--        D_800BC740 = *(s32 *)(t + 0x1C) + Camera_follow_offset_x; /* PS1-layout */
--        D_800BC744[0] = *(s32 *)(t + 0x20) + Camera_follow_offset_y;
-+        D_800BC740 = t->position[0] + Camera_follow_offset_x; /* PS1-layout */
-+        D_800BC744[0] = t->position[1] + Camera_follow_offset_y;
-         eye[0] = D_800BC740 >> 16;
-         eye[1] = D_800BC744[0] >> 16;
+-        Camera_motion_pos_x = *(s32 *)(t + 0x1C) + Camera_follow_offset_x; /* PS1-layout */
+-        Camera_motion_pos_y[0] = *(s32 *)(t + 0x20) + Camera_follow_offset_y;
++        Camera_motion_pos_x = t->position[0] + Camera_follow_offset_x; /* PS1-layout */
++        Camera_motion_pos_y[0] = t->position[1] + Camera_follow_offset_y;
+         eye[0] = Camera_motion_pos_x >> 16;
+         eye[1] = Camera_motion_pos_y[0] >> 16;
 -        eye_z_fixed = *(s32 *)(t + 0x24) + Camera_follow_offset_z; /* PS1-layout */
 +        eye_z_fixed = t->position[2] + Camera_follow_offset_z; /* PS1-layout */
-         D_800BC748 = eye_z_fixed;
+         Camera_motion_pos_z = eye_z_fixed;
      }
      eye[2] = eye_z_fixed >> 16;
 -    if (obj[8] == 0) {

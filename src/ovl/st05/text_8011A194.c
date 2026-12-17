@@ -7184,11 +7184,11 @@ void St05_step_player_pad_sequence(StgRec *actor) {
     }
 }
 
-extern s32 D_800BC740[];
-extern s32 D_800BC744[];
-extern s32 D_800BC748[];
-extern s32 D_800BC770[];
-extern s32 D_800BC774[];
+extern s32 Camera_motion_pos_x[];
+extern s32 Camera_motion_pos_y[];
+extern s32 Camera_motion_pos_z[];
+extern s32 Camera_motion_angle_x[];
+extern s32 Camera_motion_angle_y[];
 extern s32 D_800BC778[];
 
 /* Cut to the actor once its hit sequence reaches step 4.
@@ -7199,13 +7199,13 @@ void St05_step_actor_camera_cut(StgRec *actor) {
     s32 yaw;
     if (actor->f0B >= 4U) {
         Camera_init_scene_motion(0, 0, 0);
-        D_800BC740[0] = (u32)(s32)actor->pos.x << 0x10;
-        D_800BC744[0] = (u32)(s32)(actor->pos.y - 0x12C) << 0x10;
-        D_800BC748[0] = (u32)(s32)actor->pos.z << 0x10;
+        Camera_motion_pos_x[0] = (u32)(s32)actor->pos.x << 0x10;
+        Camera_motion_pos_y[0] = (u32)(s32)(actor->pos.y - 0x12C) << 0x10;
+        Camera_motion_pos_z[0] = (u32)(s32)actor->pos.z << 0x10;
         yaw = actor->f56 + 0x600; /* read before the two constant stores, as in the original */
-        D_800BC774[0] = 0x01000000;
+        Camera_motion_angle_y[0] = 0x01000000;
         D_800BC778[0] = 0x03000000;
-        D_800BC770[0] = (u32)yaw << 0x10;
+        Camera_motion_angle_x[0] = (u32)yaw << 0x10;
         *(u8 *)&actor->f0C += 1; /* f0C is s8 in StgRec, the original reads it unsigned (lbu) */
     }
 }

@@ -822,7 +822,7 @@ void St05_step_actor_flag_670_wait(StgRec *arg0);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 St05_finish_scene_from_flags(void);
 u8 *func_80031618(void);
-extern u8 D_800BC730[]; /* an object record (PS1-layout) */
+extern u8 Camera_eye_object[]; /* an object record (PS1-layout) */
 extern s16 St05_scene_670_tile_points[]; /* 8-byte entries */
 /* Three tables of 0x20 bytes of 8-byte entries (PS1-layout); the three halfwords of an entry are read through three symbols (St05_scene_670_camera_yaws/pitches/distances) as the original does: one array
  * indexed at +2 and +4 makes the compiler grow the frame by 16 bytes. */
@@ -831,7 +831,7 @@ extern u8 St05_scene_670_camera_yaws[], St05_scene_670_camera_pitches[], St05_sc
 /* Per frame: a switch on f09 (cases 0 to 20), advancing f09 by 1 as each step finishes. Case 0
  * waits for func_80042238(player) nonzero and Camera_is_blending() == 0; case 1 stores the record's
  * f38 position and a table entry (St05_scene_670_camera_yaws/pitches/distances, indexed by f0E and f03) as 16.16 values into
- * the object at D_800BC730; case 4 gets a record from func_80031618() and, when it is non-NULL, fills it as an effect;
+ * the object at Camera_eye_object; case 4 gets a record from func_80031618() and, when it is non-NULL, fills it as an effect;
  * the later cases wait on D_800987B0[0], player fA7 < 0 or D_80098A58 mask 0x08000000 and call
  * Player_post_request, St05_finish_scene_from_flags and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
  * Actor_work_clear(player), set mask 0x02 in the player's f00, then Pool_defer_classE0_free(rec) and
@@ -840,7 +840,7 @@ extern u8 St05_scene_670_camera_yaws[], St05_scene_670_camera_pitches[], St05_sc
  * Use the scene flags to select a branch and wait for its cue before restoring the player.
  * The scene's identity is still open. */
 void St05_step_scene_670(StgRec *record) {
-    u8 *obj = D_800BC730; /* PS1-layout */
+    u8 *obj = Camera_eye_object; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;
     s32 a3_2;

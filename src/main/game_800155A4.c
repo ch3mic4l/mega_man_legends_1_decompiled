@@ -215,8 +215,8 @@ void Game_spawn_state(GameRec *rec) {
 }
 
 typedef struct { s32 w[4]; } Blk16;
-extern Blk16 D_800A39F0, D_800A3A00; /* the camera block and its snapshot */
-extern s32 D_800A39F4, D_800A39F8; /* words 1 and 2 of D_800A39F0, written by their own names here */
+extern Blk16 Camera_position_block, Camera_position_snapshot; /* the camera block and its snapshot */
+extern s32 Camera_position_block_y, Camera_position_block_z; /* words 1 and 2 of Camera_position_block, written by their own names here */
 extern s32 Map_overlay_flags;
 extern s32 D_80098A58[];
 extern u8 D_800C0C24, D_800C4C48;
@@ -233,7 +233,7 @@ void Game_advance_stage_change_after_fade(u8 *task);
 
 /* Main state 3 (Game_main_state_handlers[3]), the play state, on the state record (the Game_work record: state byte +0, step byte +1, the map and spawn bytes at
  * +0x50..+0x53, the request byte +0x81, the pause lock +0x83): runs the shared per-frame calls, then by step: 0 waits for the fade, starts the spawn's first sound and
- * snapshots the camera block D_800A39F0 into D_800A3A00; 1 and 4 wait for the fade; 2 is play itself: while a spawn is pending (Stage_request
+ * snapshots the camera block Camera_position_block into Camera_position_snapshot; 1 and 4 wait for the fade; 2 is play itself: while a spawn is pending (Stage_request
  * byte +0x14) it moves the camera by the spawn's offset from the player (-1) or steps on, otherwise it reads the pad (Pad_state_port1_edge) for the menu
  * (state 4, or 7 / 8 with the pause lock clear), then maps the request byte +0x81 to state 5 or 6; 3 starts the spawn's second sound; 5 steps the
  * pending counter; 6 waits for it to reach 3 and returns to state 1 or 2; 7 goes to state 9. The state change writes the whole word at +0. */
@@ -256,7 +256,7 @@ void Game_play_state(GameRec *rec) {
             rec->sub += 1;
         }
         Game_step_frame();
-        D_800A3A00 = D_800A39F0;
+        Camera_position_snapshot = Camera_position_block;
         Music_start_area_sequence();
         break;
     case 1:
@@ -270,9 +270,9 @@ void Game_play_state(GameRec *rec) {
                     vec[1] = 0;
                     vec[0] = spawn->dst[0] - pl->pos.x;
                     vec[2] = spawn->dst[2] - pl->pos.z;
-                    D_800A39F0.w[0] += vec[0];
-                    D_800A39F4 += vec[1];
-                    D_800A39F8 += vec[2];
+                    Camera_position_block.w[0] += vec[0];
+                    Camera_position_block_y += vec[1];
+                    Camera_position_block_z += vec[2];
                     Camera_translate(vec);
                     func_8002EE90(0x200, 0x80);
                     Pool_free_or_shift(0x1FE, vec);

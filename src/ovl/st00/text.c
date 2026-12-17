@@ -598,14 +598,14 @@ void St00_init_title_scene_records(TitleCtl *c) {
     c->cb = PS1_A(St00_title_scene_cues);
 }
 
-/* If D_80122424 is 1, adds 0x20000 to D_800BC744 when bit 1 of the halfword at scratchpad 2 is set, else subtracts 0x20000; then, unless
+/* If D_80122424 is 1, adds 0x20000 to Camera_motion_pos_y when bit 1 of the halfword at scratchpad 2 is set, else subtracts 0x20000; then, unless
  * the controller's f08 is 0xFF, calls entry 1 of its callback record with the controller. */
 void St00_step_cue_callback_with_scroll_sway(TitleCtl *c) {
     if (D_80122424 == 1) {
         if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 2) {
-            D_800BC744[0] += 0x20000;
+            Camera_motion_pos_y[0] += 0x20000;
         } else {
-            D_800BC744[0] += 0xFFFE0000;
+            Camera_motion_pos_y[0] += 0xFFFE0000;
         }
     }
     if (c->f08 != 0xFF) {

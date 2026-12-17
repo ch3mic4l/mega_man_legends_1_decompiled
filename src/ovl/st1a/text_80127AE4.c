@@ -1179,7 +1179,7 @@ void MainGate_count_down_camera_offset_sprite(StgRec *record) {
     }
 }
 
-extern s32 D_800A39F0[];
+extern s32 Camera_position_block[];
 /* Places the sprite near its owner with a camera-facing offset and a fixed
  * drop. Selects its texture frame and packs its current grayscale shade. */
 void MainGate_place_camera_offset_sprite(void *record) {
@@ -1193,9 +1193,9 @@ void MainGate_place_camera_offset_sprite(void *record) {
     sprite->f1C = owner->f38.x;
     sprite->f1E = owner->f38.y;
     sprite->f20 = owner->f38.z;
-    camera.x = D_800A39F0[0];
-    camera.y = D_800A39F0[1]; /* Defined unused read: the original captures all three camera words before ratan2. */
-    camera.z = D_800A39F0[2];
+    camera.x = Camera_position_block[0];
+    camera.y = Camera_position_block[1]; /* Defined unused read: the original captures all three camera words before ratan2. */
+    camera.z = Camera_position_block[2];
     angle = ratan2(camera.x - sprite->f1C, camera.z - sprite->f20) & 0xFFF;
     axis_offset = rsin(angle);
     sprite->f1C += (s32)((u32)axis_offset * 60) >> 12;

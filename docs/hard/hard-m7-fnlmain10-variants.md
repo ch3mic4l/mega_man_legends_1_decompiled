@@ -4879,14 +4879,14 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -318,9 +318,6 @@
 
      if (Camera_follow_actor == 0) {
--        s32 x = D_800BC740 + Camera_view_offset_x;
--        s32 y = D_800BC744[0] + D_800BC7D4;
+-        s32 x = Camera_motion_pos_x + Camera_view_offset_x;
+-        s32 y = Camera_motion_pos_y[0] + D_800BC7D4;
 -
 -        eye[0] = x >> 16;
 -        eye[1] = y >> 16;
-+        eye[0] = (D_800BC740 + Camera_view_offset_x) >> 16;
-+        eye[1] = (D_800BC744[0] + D_800BC7D4) >> 16;
-         eye_z_fixed = D_800BC748 + Camera_view_offset_z;
++        eye[0] = (Camera_motion_pos_x + Camera_view_offset_x) >> 16;
++        eye[1] = (Camera_motion_pos_y[0] + D_800BC7D4) >> 16;
+         eye_z_fixed = Camera_motion_pos_z + Camera_view_offset_z;
      } else {
 ```
 
@@ -4900,15 +4900,15 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -318,10 +318,7 @@
 
      if (Camera_follow_actor == 0) {
--        s32 x = D_800BC740 + Camera_view_offset_x;
--        s32 y = D_800BC744[0] + D_800BC7D4;
+-        s32 x = Camera_motion_pos_x + Camera_view_offset_x;
+-        s32 y = Camera_motion_pos_y[0] + D_800BC7D4;
 -
 -        eye[0] = x >> 16;
 -        eye[1] = y >> 16;
--        eye_z_fixed = D_800BC748 + Camera_view_offset_z;
-+        eye[0] = (Camera_view_offset_x + D_800BC740) >> 16;
-+        eye[1] = (D_800BC7D4 + D_800BC744[0]) >> 16;
-+        eye_z_fixed = Camera_view_offset_z + D_800BC748;
+-        eye_z_fixed = Camera_motion_pos_z + Camera_view_offset_z;
++        eye[0] = (Camera_view_offset_x + Camera_motion_pos_x) >> 16;
++        eye[1] = (D_800BC7D4 + Camera_motion_pos_y[0]) >> 16;
++        eye_z_fixed = Camera_view_offset_z + Camera_motion_pos_z;
      } else {
          u8 *t = PS1_P(u8, Scene_slot_actors[Camera_follow_slot]);
 ```
@@ -4923,20 +4923,20 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -318,10 +318,7 @@
 
      if (Camera_follow_actor == 0) {
--        s32 x = D_800BC740 + Camera_view_offset_x;
--        s32 y = D_800BC744[0] + D_800BC7D4;
+-        s32 x = Camera_motion_pos_x + Camera_view_offset_x;
+-        s32 y = Camera_motion_pos_y[0] + D_800BC7D4;
 -
 -        eye[0] = x >> 16;
 -        eye[1] = y >> 16;
--        eye_z_fixed = D_800BC748 + Camera_view_offset_z;
-+        eye[0] = (D_800BC740 + Camera_view_offset_x) >> 16;
-+        eye[1] = (D_800BC744[0] + D_800BC7D4) >> 16;
-+        eye[2] = (D_800BC748 + Camera_view_offset_z) >> 16;
+-        eye_z_fixed = Camera_motion_pos_z + Camera_view_offset_z;
++        eye[0] = (Camera_motion_pos_x + Camera_view_offset_x) >> 16;
++        eye[1] = (Camera_motion_pos_y[0] + D_800BC7D4) >> 16;
++        eye[2] = (Camera_motion_pos_z + Camera_view_offset_z) >> 16;
      } else {
          u8 *t = PS1_P(u8, Scene_slot_actors[Camera_follow_slot]);
 @@ -333,6 +330,6 @@
          eye_z_fixed = *(s32 *)(t + 0x24) + Camera_follow_offset_z; /* PS1-layout */
-         D_800BC748 = eye_z_fixed;
+         Camera_motion_pos_z = eye_z_fixed;
 -    }
 -    eye[2] = eye_z_fixed >> 16;
 +        eye[2] = eye_z_fixed >> 16;

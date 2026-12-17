@@ -10945,8 +10945,8 @@ Individual link 165 / 4225 / 1316 of 1320 B.
 --- a/src/main/game_800203A8.c
 +++ b/src/main/game_800203A8.c
 @@ -1235,5 +1235,5 @@
-     dx = D_800A39F0[0] - D_800A3A00[0];
-     dz = D_800A39F0[2] - D_800A3A00[2];
+     dx = Camera_position_block[0] - Camera_position_snapshot[0];
+     dz = Camera_position_block[2] - Camera_position_snapshot[2];
 -    sq = dx * dx + dz * dz;
 +    sq = (u32)dx * (u32)dx + (u32)dz * (u32)dz;
      pp = PS1_P(u8, CURSOR);

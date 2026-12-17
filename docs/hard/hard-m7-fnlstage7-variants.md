@@ -4417,7 +4417,7 @@ Parent: reuse-player-at-calls. Stg_update_score_scene 112/5460, 1720/1720 B.
 +++ src/ovl/st08/text.c
 @@ -892,8 +892,9 @@
      StgRec *controller = (StgRec *)record;
-     St08SceneMotion *motion = (St08SceneMotion *)D_800BC730;
+     St08SceneMotion *motion = (St08SceneMotion *)Camera_eye_object;
 -    PL_WORK *player = (PL_WORK *)D_800B51B0;
 +    PL_WORK *player;
      int message, flag;
@@ -4462,13 +4462,13 @@ Parent: arm-player-lifetime. Stg_update_score_scene 112/5460, 1720/1720 B.
 @@ -891,8 +891,10 @@
  void Stg_update_score_scene(void *record) {
      StgRec *controller = (StgRec *)record;
--    St08SceneMotion *motion = (St08SceneMotion *)D_800BC730;
+-    St08SceneMotion *motion = (St08SceneMotion *)Camera_eye_object;
 +    St08SceneMotion *motion;
 +    u32 state = controller->f04;
      PL_WORK *player;
      int message, flag;
 -    switch (controller->f04) {
-+    motion = (St08SceneMotion *)D_800BC730;
++    motion = (St08SceneMotion *)Camera_eye_object;
 +    switch (state) {
      case 0:
          player = (PL_WORK *)D_800B51B0;

@@ -1574,7 +1574,7 @@ void St00_spawn_land_fx(StgRec *rec);
 void St00_spawn_fx_at_random_side(StgRec *rec);
 
 /* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: St00_spawn_land_fx, the scroll word
- * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
+ * Camera_motion_pos_y[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
 void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     s32 v = *(s32 *)&rec->vel_x; /* PS1-layout: the word at 0x44 */
     v += 0x14E80;
@@ -1582,7 +1582,7 @@ void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     rec->f38.y += v >> 16;
     if (rec->f38.y > 0) {
         St00_spawn_land_fx(rec);
-        D_800BC744[0] += 0x100000;
+        Camera_motion_pos_y[0] += 0x100000;
         rec->state++;
     } else {
         if ((rand() & 3) == 0) {
@@ -1591,10 +1591,10 @@ void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     }
 }
 
-/* State 2 of the state table St00_fall_land_state_handlers (after St00_step_fall_to_y0_then_land_fx): the scroll word D_800BC744 (16.16) loses 0x10; the same function as St00_scroll_back_16_and_advance_b. */
-/* Adds 0xFFF00000 to the word D_800BC744[0]; state++. */
+/* State 2 of the state table St00_fall_land_state_handlers (after St00_step_fall_to_y0_then_land_fx): the scroll word Camera_motion_pos_y (16.16) loses 0x10; the same function as St00_scroll_back_16_and_advance_b. */
+/* Adds 0xFFF00000 to the word Camera_motion_pos_y[0]; state++. */
 void St00_scroll_back_16_and_advance_a(StgRec *rec) {
-    D_800BC744[0] += 0xFFF00000;
+    Camera_motion_pos_y[0] += 0xFFF00000;
     rec->state++;
 }
 
@@ -1694,14 +1694,14 @@ void St00_step_model_texture_frames(StgRec *rec) {
 
 void St00_spawn_effect_beside_source(StgRec *rec);
 
-/* A tick of the state family after St00_step_model_texture_frames: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
+/* A tick of the state family after St00_step_model_texture_frames: every seventh call (fD) it clears fD, state++ and moves the scroll word Camera_motion_pos_y[0] by 0x100000;
  * f38.z goes down by 0x49 each call, and one call in four (rand() & 3) runs St00_spawn_effect_beside_source. */
 void St00_tick_scroll_and_spawn_side_effects(StgRec *rec) {
     rec->f0D++;
     if (rec->f0D == 7) {
         rec->f0D = 0;
         rec->state++;
-        D_800BC744[0] += 0x100000;
+        Camera_motion_pos_y[0] += 0x100000;
     }
     rec->f38.z -= 0x49;
     if ((rand() & 3) == 0) {
@@ -1709,10 +1709,10 @@ void St00_tick_scroll_and_spawn_side_effects(StgRec *rec) {
     }
 }
 
-/* State 3 of the state table St00_texture_scroll_state_handlers: the scroll word D_800BC744 (16.16) loses 0x10; the same function as St00_scroll_back_16_and_advance_a. */
-/* Adds 0xFFF00000 to the word D_800BC744[0]; state++. */
+/* State 3 of the state table St00_texture_scroll_state_handlers: the scroll word Camera_motion_pos_y (16.16) loses 0x10; the same function as St00_scroll_back_16_and_advance_a. */
+/* Adds 0xFFF00000 to the word Camera_motion_pos_y[0]; state++. */
 void St00_scroll_back_16_and_advance_b(StgRec *rec) {
-    D_800BC744[0] += 0xFFF00000;
+    Camera_motion_pos_y[0] += 0xFFF00000;
     rec->state++;
 }
 

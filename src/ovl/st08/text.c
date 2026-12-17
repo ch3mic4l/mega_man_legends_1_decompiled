@@ -871,7 +871,7 @@ void Actor_work_clear(u8 *arg0);
 s32 func_80042238(u8 *);
 extern s16 Fade_timer;
 extern u8 D_800A395C;
-extern u8 D_800BC730[], St08_round_score_thresholds[];
+extern u8 Camera_eye_object[], St08_round_score_thresholds[];
 /* The score ranking in Game_work (+0x114): three 0x10-byte rows. St08_insert_score_rank attests the layout: it moves each row's
  * score and four halfwords and leaves the row's last word. The first row's last word is the round counter, the word the file's
  * other functions reach as D_800C1C30. */
@@ -902,7 +902,7 @@ PS1_LAYOUT(St08SceneMotion, 0x4C);
 /* FAKEMATCH(symbol-view, addr-across-call): D_800C1C30 reached as D_800C1C24[0].round (ruling FP7-Q1 2026-12-02); the addresses of that word (`round`, state 7) and of the phase byte (`phase`, state 14) are held across calls (refused 2026-11-09) */
 void Stg_update_score_scene(void *record) {
     StgRec *controller = (StgRec *)record;
-    St08SceneMotion *motion = (St08SceneMotion *)D_800BC730;
+    St08SceneMotion *motion = (St08SceneMotion *)Camera_eye_object;
     switch (controller->f04) {
     case 0:
         if (func_80042238(D_800B51B0)) {

@@ -7308,14 +7308,14 @@ Linked figure: 5/175, 876/880 B.
 --- BASE/src/main/game_80037534.c
 +++ cbo-scalar-alias/src/main/game_80037534.c
 @@ -379,2 +379,3 @@
-  * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
-+extern s32 D_800A39F0_s __asm__("D_800A39F0");
+  * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, Camera_position_block..F8). */
++extern s32 Camera_position_block_s __asm__("Camera_position_block");
  void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
 @@ -408,3 +409,3 @@
      neg[1] = (0u - (u32)p.vy);
--    D_800A39F0[0] = (s16)(0u - (u32)p.vx);
-+    D_800A39F0_s = (s16)(0u - (u32)p.vx);
-     D_800A39F0[1] = (s16)(0u - (u32)p.vy);
+-    Camera_position_block[0] = (s16)(0u - (u32)p.vx);
++    Camera_position_block_s = (s16)(0u - (u32)p.vx);
+     Camera_position_block[1] = (s16)(0u - (u32)p.vy);
 ```
 
 ### cbo-array-alias
@@ -7326,14 +7326,14 @@ Linked figure: 2/60, 880/880 B.
 --- BASE/src/main/game_80037534.c
 +++ cbo-array-alias/src/main/game_80037534.c
 @@ -379,2 +379,3 @@
-  * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
-+extern s32 D_800A39F0_w[] __asm__("D_800A39F0");
+  * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, Camera_position_block..F8). */
++extern s32 Camera_position_block_w[] __asm__("Camera_position_block");
  void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
 @@ -408,3 +409,3 @@
      neg[1] = (0u - (u32)p.vy);
--    D_800A39F0[0] = (s16)(0u - (u32)p.vx);
-+    D_800A39F0_w[0] = (s16)(0u - (u32)p.vx);
-     D_800A39F0[1] = (s16)(0u - (u32)p.vy);
+-    Camera_position_block[0] = (s16)(0u - (u32)p.vx);
++    Camera_position_block_w[0] = (s16)(0u - (u32)p.vx);
+     Camera_position_block[1] = (s16)(0u - (u32)p.vy);
 ```
 
 ### cbo-array-alias+store-before-neg1
@@ -7344,15 +7344,15 @@ Linked figure: linked MATCH 880/880 B.
 --- BASE/src/main/game_80037534.c
 +++ cbo-array-alias+store-before-neg1/src/main/game_80037534.c
 @@ -379,2 +379,3 @@
-  * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
-+extern s32 D_800A39F0_w[] __asm__("D_800A39F0");
+  * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, Camera_position_block..F8). */
++extern s32 Camera_position_block_w[] __asm__("Camera_position_block");
  void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
 @@ -407,4 +408,4 @@
      neg[0] = (0u - (u32)p.vx);
-+    D_800A39F0_w[0] = (s16)(0u - (u32)p.vx);
++    Camera_position_block_w[0] = (s16)(0u - (u32)p.vx);
      neg[1] = (0u - (u32)p.vy);
--    D_800A39F0[0] = (s16)(0u - (u32)p.vx);
-     D_800A39F0[1] = (s16)(0u - (u32)p.vy);
+-    Camera_position_block[0] = (s16)(0u - (u32)p.vx);
+     Camera_position_block[1] = (s16)(0u - (u32)p.vy);
 ```
 
 ### cbo-array-alias+store-before-neg0
@@ -7363,16 +7363,16 @@ Linked figure: 34/705, 884/880 B.
 --- BASE/src/main/game_80037534.c
 +++ cbo-array-alias+store-before-neg0/src/main/game_80037534.c
 @@ -379,2 +379,3 @@
-  * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
-+extern s32 D_800A39F0_w[] __asm__("D_800A39F0");
+  * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, Camera_position_block..F8). */
++extern s32 Camera_position_block_w[] __asm__("Camera_position_block");
  void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
 @@ -406,5 +407,5 @@
-     *(VECTOR *)D_800A3A00 = *(VECTOR *)D_800A39F0;
-+    D_800A39F0_w[0] = (s16)(0u - (u32)p.vx);
+     *(VECTOR *)Camera_position_snapshot = *(VECTOR *)Camera_position_block;
++    Camera_position_block_w[0] = (s16)(0u - (u32)p.vx);
      neg[0] = (0u - (u32)p.vx);
      neg[1] = (0u - (u32)p.vy);
--    D_800A39F0[0] = (s16)(0u - (u32)p.vx);
-     D_800A39F0[1] = (s16)(0u - (u32)p.vy);
+-    Camera_position_block[0] = (s16)(0u - (u32)p.vx);
+     Camera_position_block[1] = (s16)(0u - (u32)p.vy);
 ```
 
 ## Pool_flush_pending_frees (remeasured)

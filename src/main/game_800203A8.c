@@ -1428,10 +1428,10 @@ void Backdrop_load_layers(u32 *tables) {
 /* FUNCTIONAL; equivalence test: src/pc/functest/Backdrop_draw_layers.c (an asm model over the whole RAM, literal cases; it found the step halfwords
  * +0x20/+0x22 zero-extended, m7-lane6big9: the asm loads them signed). m7-lane6big9 also took it from 282 differing lines, score 20,481,
  * 1,416 B to 180 lines, score 4,715, 1,316 of 1,320 B (tools/diff.py --nonmatching on a built tree): a pointer walk over the records, the camera fields all from
- * D_800A39F0, byte reads of the flags and the slot, the tag set as a word before its link (the mode's command word read in between), w and h
+ * Camera_position_block, byte reads of the flags and the slot, the tag set as a word before its link (the mode's command word read in between), w and h
  * as one word, the table pointer read once and the colour word once per tile. m7-retry10d (named const local ruling): the w/h word and the SPRT
  * command word as locals set once per tile row, 173 lines, score 4,300. The rest is register choice and where cc1 puts the loop constants. */
-extern s32 D_800A39F0[], D_800A3A00[], D_800D9BD8[]; /* D_800A39F0/D_800A3A00: two 16-byte blocks (words 0 and 2 used here) */
+extern s32 Camera_position_block[], Camera_position_snapshot[], D_800D9BD8[]; /* Camera_position_block/Camera_position_snapshot: two 16-byte blocks (words 0 and 2 used here) */
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
 void Title_wrap_background_scroll(u8 *bg);
@@ -1443,10 +1443,10 @@ void Title_wrap_background_scroll(u8 *bg);
  * with Title_wrap_background_scroll; with bit 1 set it draws the 32x32 tiles covering the 320x240 screen (a DR_MODE and one SPRT per tile, 0x14 bytes each, the tile
  * index from the table at +0x34, rows of h24 columns, the first column and row from the scroll halfwords at +0xC/+0xE) and links the chain into
  * the display buffer's ordering-table slot given by the byte at +0x2F. */
-/* the camera block's fields, all reached from D_800A39F0 as the asm does (PS1-layout: +0x22 is Camera_view_yaw, +0x20 the halfword before it,
+/* the camera block's fields, all reached from Camera_position_block as the asm does (PS1-layout: +0x22 is Camera_view_yaw, +0x20 the halfword before it,
  * -0x4C the word 0x800A39A4) */
-#define CAM_S16(o) (*(s16 *)((u8 *)&PS1_RAM_REF(s32, D_800A39F0[0]) + (o))) /* PS1-layout: a halfword of the camera block, -0x4C .. +0x22 */
-#define CAM_S32(o) (*(s32 *)((u8 *)&PS1_RAM_REF(s32, D_800A39F0[0]) + (o))) /* PS1-layout: a word of the camera block */
+#define CAM_S16(o) (*(s16 *)((u8 *)&PS1_RAM_REF(s32, Camera_position_block[0]) + (o))) /* PS1-layout: a halfword of the camera block, -0x4C .. +0x22 */
+#define CAM_S32(o) (*(s32 *)((u8 *)&PS1_RAM_REF(s32, Camera_position_block[0]) + (o))) /* PS1-layout: a word of the camera block */
 #define REC_U8(o) (((u8 *)rec)[o])
 #define REC_S16(o) (*(s16 *)((u8 *)rec + (o))) /* PS1-layout: a signed halfword of the 0x38-byte record */
 #define CURSOR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
@@ -1460,8 +1460,8 @@ void Backdrop_draw_layers(void) {
         return;
     }
     D_800D9BD8[0] = VSync(1);
-    dx = D_800A39F0[0] - D_800A3A00[0];
-    dz = D_800A39F0[2] - D_800A3A00[2];
+    dx = Camera_position_block[0] - Camera_position_snapshot[0];
+    dz = Camera_position_block[2] - Camera_position_snapshot[2];
     sq = dx * dx + dz * dz;
     pp = PS1_P(u8, CURSOR);
     chain = pp;

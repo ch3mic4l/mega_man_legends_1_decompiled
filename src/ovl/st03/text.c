@@ -2040,7 +2040,7 @@ void Stg_setup_forest_turn_scene(StgRec *rec) {
     }
 }
 
-extern u8 D_800BC730[]; /* an object record (PS1-layout) */
+extern u8 Camera_eye_object[]; /* an object record (PS1-layout) */
 void Moji_stop_slot(s32);
 
 /* Run the middle St03_dispatch_f04_b_handlers phase. Show 0x6D, turn the player
@@ -2048,7 +2048,7 @@ void Moji_stop_slot(s32);
  * The skip input instead sets St03_forest_turn_scene_skipped and advances to cleanup. */
 void Stg_step_forest_turn_scene(StgRec *rec) {
     TitleCtl *ctl = (TitleCtl *)rec;
-    u8 *scene_obj = D_800BC730; /* PS1-layout */
+    u8 *scene_obj = Camera_eye_object; /* PS1-layout */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgRec *actor;
 
@@ -2198,7 +2198,7 @@ typedef struct {
 PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 
 extern StgPoolSlot0 D_8009F108[];
-extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778;
+extern s32 Camera_motion_pos_x, Camera_motion_pos_y, Camera_motion_pos_z, Camera_motion_angle_x, Camera_motion_angle_y, D_800BC778;
 extern s8 St03_forest_north_scene_skipped;
 
 /* Set up Cardon Forest scene 0x1F. Find the live kind-9 actor,
@@ -2266,11 +2266,11 @@ void Stg_step_forest_north_scene(StgRec *rec) {
         player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->savedPos, (SVECTOR *)&PS1_P(StgRec, ctl->obj)->pos);
         player->savedRot.z = 0;
         Camera_init_scene_motion(0, 0, 0);
-        D_800BC740 = 0xF6400000;
-        D_800BC744 = 0xFF7C0000;
-        D_800BC748 = 0xAEB90000;
-        D_800BC770 = 0x08000000;
-        D_800BC774 = 0;
+        Camera_motion_pos_x = 0xF6400000;
+        Camera_motion_pos_y = 0xFF7C0000;
+        Camera_motion_pos_z = 0xAEB90000;
+        Camera_motion_angle_x = 0x08000000;
+        Camera_motion_angle_y = 0;
         D_800BC778 = 0;
         player->f00 &= 0xFD;
         ctl->sub++;

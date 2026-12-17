@@ -363,7 +363,7 @@ void Stage_idx_drain_break_cells(void) {
 }
 
 extern SVECTOR Camera_view_angles[]; /* the camera angles, passed to RotMatrixYXZ */
-extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
+extern s32 Camera_position_block[], Camera_position_snapshot[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
 
 extern s32 Camera_orbit_vector[4]; /* the vector (16 bytes, .sbss) the last Camera_build_orbit_matrix call was given */
 extern s32 Camera_orbit_distance, Camera_orbit_yaw, Camera_orbit_pitch;
@@ -378,7 +378,7 @@ s32 rcos(s32 a);
 
 /* Builds the view matrix for the camera at the vector vec (x, y, z, pad) looking along the angles `yaw` and `pitch` from the distance
  * `cam_dist`: stores the angles, the rotation (scratchpad 0xC0, its transpose at 0xE0, copied to 0x08), the camera's offset rotated into view
- * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
+ * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, Camera_position_block..F8). */
 void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     s32 dist;
     VECTOR p;
@@ -405,13 +405,13 @@ void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     p.vx = MUL12(MUL12(cam_dist, rsin(yaw)), rcos(pitch)) - (u32)vec[0];
     p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
     p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
-    *(VECTOR *)D_800A3A00 = *(VECTOR *)D_800A39F0;
+    *(VECTOR *)Camera_position_snapshot = *(VECTOR *)Camera_position_block;
     neg[0] = (0u - (u32)p.vx);
     neg[1] = (0u - (u32)p.vy);
-    D_800A39F0[0] = (s16)(0u - (u32)p.vx);
-    D_800A39F0[1] = (s16)(0u - (u32)p.vy);
+    Camera_position_block[0] = (s16)(0u - (u32)p.vx);
+    Camera_position_block[1] = (s16)(0u - (u32)p.vy);
     neg[2] = (0u - (u32)p.vz);
-    D_800A39F0[2] = (s16)(0u - (u32)p.vz);
+    Camera_position_block[2] = (s16)(0u - (u32)p.vz);
     ApplyMatrixLV(inv, &p, &p);
     sp[0] = p.vx;
     sp[1] = p.vy;
@@ -470,7 +470,7 @@ typedef struct {
 
 /* Builds a camera rotation and its transpose from pitch and negated yaw in Camera_view_angles.
  * Applies the transpose to the negated eye vector, storing the result at scratchpad +0xF4.
- * The original eye coordinates are narrowed into scratchpad +0x28 and D_800A39F0.
+ * The original eye coordinates are narrowed into scratchpad +0x28 and Camera_position_block.
  * Copies the scratchpad matrix at +0xE0 to +0x08 after writing the translation. Camera_build_orbit_matrix's
  * form with the eye given directly (no distance); nothing in main or the overlays calls it. */
 void Camera_build_eye_matrix(s32 *eye, s32 pitch, s32 yaw) {
@@ -493,9 +493,9 @@ void Camera_build_eye_matrix(s32 *eye, s32 pitch, s32 yaw) {
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) = y;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) = z;
     *(Words32 *)MEMMAP_PTR(SCRATCHPAD(8)) = *(Words32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
-    D_800A39F0[0] = (s16)x; /* codegen: the cast is needed: without it 15 differing lines, 344 -> 336 B */
-    D_800A39F0[1] = (s16)y; /* codegen: the cast is needed: without it 11 differing lines, 344 -> 336 B */
-    D_800A39F0[2] = (s16)z; /* codegen: the cast is needed: without it 4 differing lines, 344 -> 336 B */
+    Camera_position_block[0] = (s16)x; /* codegen: the cast is needed: without it 15 differing lines, 344 -> 336 B */
+    Camera_position_block[1] = (s16)y; /* codegen: the cast is needed: without it 11 differing lines, 344 -> 336 B */
+    Camera_position_block[2] = (s16)z; /* codegen: the cast is needed: without it 4 differing lines, 344 -> 336 B */
 }
 
 extern s32 Camera_follow_frames, Camera_held_lock, Camera_player_speed;

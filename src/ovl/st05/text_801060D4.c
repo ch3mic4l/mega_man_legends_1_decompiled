@@ -198,10 +198,10 @@ extern u8 Stage_request_stage;
 extern u8 Stage_request_entry;
 extern s16 Fade_timer;
 extern u32 D_80098A58;
-extern u8 D_800BC730[]; /* the camera object (PS1-layout) */
+extern u8 Camera_eye_object[]; /* the camera object (PS1-layout) */
 
-/* A view of the camera object D_800BC730 with its eye words at 0x10..0x18 (16.16 fixed point; m7-subrec38): read as words by main
- * Camera_build_eye (lw D_800BC740/D_800BC744/D_800BC748) and st1b Flutter_step_scene_dialogue (lw/sw +=), as st06's StgCamObj views them. The
+/* A view of the camera object Camera_eye_object with its eye words at 0x10..0x18 (16.16 fixed point; m7-subrec38): read as words by main
+ * Camera_build_eye (lw Camera_motion_pos_x/Camera_motion_pos_y/Camera_motion_pos_z) and st1b Flutter_step_scene_dialogue (lw/sw +=), as st06's StgCamObj views them. The
  * target words at 0x40..0x48 stay padding: no second word-width reader (Camera_build_eye reads their high halves with lh). */
 typedef struct {
     u8 pad00[0x10];
@@ -222,7 +222,7 @@ void Camera_reset_to_player(void);
  * Queue the three messages and submit the closing camera request.
  * Clear the scene lock and release the player once the request advances. */
 void Stg_step_downtown_camera_scene(StgRec *scene) {
-    St05CamObj *camera = (St05CamObj *)D_800BC730; /* PS1-layout */
+    St05CamObj *camera = (St05CamObj *)Camera_eye_object; /* PS1-layout */
     u16 camera_yaw; /* stays u16: widening it to s32 or u32 changes 61 lines and grows the function from 1088 to 1096 bytes (formlint) */
     s32 cos_yaw;
     s8 *request_mode;

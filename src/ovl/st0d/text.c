@@ -1138,11 +1138,11 @@ void St0d_set_preview_player_pose(void) {
 }
 
 u8 *Pool_take_class20_actor(void);
-extern s32 D_800BC740;
-extern s32 D_800BC744;
-extern s32 D_800BC748;
-extern s32 D_800BC770;
-extern s32 D_800BC774;
+extern s32 Camera_motion_pos_x;
+extern s32 Camera_motion_pos_y;
+extern s32 Camera_motion_pos_z;
+extern s32 Camera_motion_angle_x;
+extern s32 Camera_motion_angle_y;
 extern s32 D_800BC778;
 
 /* Waits for the player and camera cues, then allocates the kind 0x55
@@ -1167,11 +1167,11 @@ void St0d_animation_preview_setup(StgRec *ctl) {
             }
             St0d_set_preview_player_pose();
             Camera_init_scene_motion(0, 0, 0);
-            D_800BC740 = 0xFE610000;
-            D_800BC744 = 0xFEE90000;
-            D_800BC748 = 0xFF130000;
-            D_800BC770 = 0x0C000000;
-            D_800BC774 = 0x01500000;
+            Camera_motion_pos_x = 0xFE610000;
+            Camera_motion_pos_y = 0xFEE90000;
+            Camera_motion_pos_z = 0xFF130000;
+            Camera_motion_angle_x = 0x0C000000;
+            Camera_motion_angle_y = 0x01500000;
             D_800BC778 = 0x02000000;
             Fade_start_task(1U);
             ctl->f04 = ctl->f04 + 1;
