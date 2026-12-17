@@ -476,15 +476,23 @@ def test_fallback_and_snapshot_routes_never_share_a_key(monkeypatch, order):
 
 
 # Contract matrix (a): each input that decides the key or the route, changed alone.
-def test_identity_revision_keeps_the_caller_key(monkeypatch):
-    fake = fake_route(monkeypatch, [None])
+def test_identity_revision_alone_keeps_the_key(monkeypatch):
+    """Only the revision changes (same caller key, route, command, no snapshot): each revision, against its own MJS key state,
+    submits that revision under the unchanged key mml-x-check-plain. Against one shared key state the second revision meets
+    MJS's KeyConflict (same key, another command): the route adds no revision to the key, so callers must (snapchain2fix1)."""
     other = 'c' * 40
-    opts = OPTS[:-1]   # callers put the revision in their key (one key per command); the route adds only -plain
     for rev in (REV, other):
+        fake = fake_route(monkeypatch, [None])   # independent FakeKeys state per revision
         monkeypatch.setattr(runner, 'git', lambda *a, rev=rev: rev)
-        assert runner.main([rev, '--code-only', *opts, f'mml-x-check-{rev}', '--', 'ninja']) == 0
-    (k1, e1), (k2, e2) = fake.calls
-    assert (k1, k2) == (f'mml-x-check-{REV}-plain', f'mml-x-check-{other}-plain') and e1[1] == REV and e2[1] == other
+        assert runner.main([rev, '--code-only', *OPTS, '--', 'ninja']) == 0
+        (key, entry), = fake.calls
+        assert key == 'mml-x-check-plain' and entry[1] == rev
+    fake = fake_route(monkeypatch, [None])       # one shared key state: the expected refusal, stated
+    for rev, want in ((REV, 0), (other, 2)):
+        monkeypatch.setattr(runner, 'git', lambda *a, rev=rev: rev)
+        assert runner.main([rev, '--code-only', *OPTS, '--', 'ninja']) == want
+    assert [(k, e[1]) for k, e in fake.calls] == [('mml-x-check-plain', REV), ('mml-x-check-plain', other)]
+    assert len(fake.by_key) == 1 and fake.by_key['mml-x-check-plain'][1][1] == REV
 
 
 def test_identity_snapshot_presence_alone_changes_the_key(monkeypatch):
