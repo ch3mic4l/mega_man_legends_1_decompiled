@@ -89,3 +89,13 @@ being laid out as its own block after a test, i.e. the target's tail block order
 Register allocation: the target keeps `rec` in s2 then s3, `work` in s3/s1 by phase; ours keeps one assignment throughout. The
 release arm's store order (`delay = 10` before the `flags & 0xFE` read) differs. Next: a hand form that splits `rec`/`work` per
 phase (as m7-ringlife1 did for its locals), then the tail block order.
+
+## Tip gate fix: one player-position view (pc-check extern-bounds)
+
+The final gate at `cbe8cbcfd4` (MJS `261217-050944-3293f3`) failed `make pc-check` with one new `extern-bounds` site at
+`src/ovl/st19/text.c:2091`: the body read the player position through `pl->pos` (`D_800B51B0` + 0x14) and, in the c6 form,
+through `PLAYER_POS_SVECTOR()` (`D_800B51C4`), two extern names for the same eight bytes in one function (decl-vs-decl,
+`docs/pc-port.md`). `70e332bb7a` passes `PLAYER_POS_SVECTOR()` at the first call too; the remaining `pl` uses (`fix` at +0x1C,
+`rot.y` at +0x54) do not overlap it. The same site was the one new `make mergetests-range` failure
+(`tests/test_pc_check.py::test_real_tree_lint_matches_its_acknowledged_list`). Differing lines and size at the fix: see the
+report (tip gate `diff.py --nonmatching` step).
