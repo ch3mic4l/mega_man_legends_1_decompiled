@@ -1612,11 +1612,43 @@ extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp wind
  * mode byte D_800C1B6B (signed) times 8 leaves Pickup_amounts (four halfwords; mode 1 reads 0x8008A688) and the fixture's mode -2 reads
  * before Pickup_life_amounts; the entry f0A is not bounded (kind 1 entry 4 reads 0x80097EFC, inside the angle-step table Stage_pickup_spray_angle_steps). No linked
  * object covers those reads, so the flat tables are not an honest extent (m7-retry41m r1 review, finding 1).
- * The assembly-derived fixture is src/pc/functest/Stage_effect_pickup_test.c. */
+ * So that indexed form builds for the PS1 only (the PS1-exact arm below, [P21] two-arm form; ZERODIFF-Q1 (a), user 2026-12-16), and this PC body reads the halfwords the original
+ * reads, at each table's address + 2 * index in the RAM image (inside main RAM for every kind, entry and mode byte: defined C; not a clamp).
+ * The assembly-derived fixture is src/pc/functest/Stage_effect_pickup_test.c (rows -128 to 127, kinds and entries past the tables). */
 /* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of Pickup_reach for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
  * Then the state byte f08 is 5 and the kind 0 takes the amount Pickup_amounts[row D_800C1B6B * 8 + f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of Pickup_life_amounts
  * with Player_change_life. */
+/* PS1-layout: the halfword at table + 2 * i through the RAM image, for any index i (the extent past the linked tables is unproven). */
+#define PICKUP_HALF(table, i) (*PS1_P(u16, PS1_A(table) + (u32)((s32)(i) * 2)))
+void Stage_effect_pickup_test(u8 *rec) {
+    StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
+    s32 kind = rec[3]; /* PS1-layout: the kind byte f03; four halfwords a kind */
+    s32 entry = rec[0xA]; /* PS1-layout: the entry byte f0A */
+    s32 dx = D_800B51C4[0] - pos->x;
+    u32 reach = PICKUP_HALF(Pickup_reach, kind * 4 + entry);
+    u32 rise;
+
+    if ((u32)(dx + reach + 0x32) > (u32)(reach * 2 + 0x64)) {
+        return;
+    }
+    if ((u32)(reach * 2 + 0x64) < (u32)(D_800B51C8[0] - pos->z + reach + 0x32)) {
+        return;
+    }
+    rise = (u32)(D_800B51C6[0] - pos->y + reach);
+    if (reach * 2 + 0x96 < rise) {
+        return;
+    }
+    rec[8] = 5;
+    if (rec[3] == 0) {
+        Game_zenny_add(PICKUP_HALF(Pickup_amounts, D_800C1B6B[0] * 8 + entry), 0, 0);
+    } else {
+        Player_change_life(PICKUP_HALF(Pickup_life_amounts, D_800C1B6B[0] * 8 + entry), 0);
+    }
+}
+#undef PICKUP_HALF
+#else
+/* PS1EXACT(P5 bound-overrun): indexes Pickup_reach by the unbounded entry f0A and Pickup_amounts / Pickup_life_amounts by the signed mode byte D_800C1B6B, as the original */
 void Stage_effect_pickup_test(u8 *rec) {
     u16 *table = Pickup_reach;
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
@@ -1646,8 +1678,6 @@ void Stage_effect_pickup_test(u8 *rec) {
         Player_change_life(amounts[entry], 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_effect_pickup_test);
 #endif
 
 
