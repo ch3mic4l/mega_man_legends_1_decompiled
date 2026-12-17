@@ -116,6 +116,34 @@ def test_picked_claim_missing_on_base(repo, tmp_path, capsys):
     assert f"missing on base, skipped: {OLD}" in out
 
 
+def test_picked_claim_already_present(repo, tmp_path, capsys):
+    updated = OLD.replace("released", "released yesterday")
+    git(repo, "checkout", "-q", "lane9")
+    sha = commit(repo, "[docs] m7-foo r1: update", {"docs/claims.md": HEAD + updated + ROW.format("live")})
+    git(repo, "checkout", "-q", "mml1-1.0")
+    base = HEAD + updated.replace("| lane1 |", "|  lane1  |")
+    commit(repo, "manual update", {"docs/claims.md": base})
+    code, out, _ = pick(repo, tmp_path, capsys)
+    assert code == 0, out
+    assert show(repo, "tip-foo", "docs/claims.md") == base + ROW.format("live")
+    assert f"claims: {sha[:10]} already present: {updated}" in out
+    assert "missing on base" not in out
+
+
+def test_picked_claim_scope_and_state(repo, tmp_path, capsys):
+    updated = OLD.replace("src/b.c", "src/c.c").replace("released", "live")
+    git(repo, "checkout", "-q", "lane9")
+    sha = commit(repo, "[docs] m7-foo r1: update", {"docs/claims.md": HEAD + updated + ROW.format("live")})
+    git(repo, "checkout", "-q", "mml1-1.0")
+    following = OLD.replace("r1:", "r2:")
+    commit(repo, "another attempt", {"docs/claims.md": HEAD + OLD + following})
+    code, out, _ = pick(repo, tmp_path, capsys)
+    assert code == 0, out
+    assert show(repo, "tip-foo", "docs/claims.md") == HEAD + updated + following + ROW.format("live"), out
+    assert f"claims: {sha[:10]} changed: {updated}" in out
+    assert f"removed: {OLD}" not in out and f"added: {updated}" not in out
+
+
 def test_picked_claim_add_remove_and_release(repo, tmp_path, capsys):
     other = "| lane2 | m7-bar r1: x | live |\n"
     git(repo, "checkout", "-q", "lane9")
