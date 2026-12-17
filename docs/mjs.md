@@ -273,6 +273,13 @@ Before publication or submission, including dry runs, `tools/mjs/run.py` checks 
 `tools/mjs/farmfirst.py`. The disc and tools are available on the farm ("Data paths"). A job needs a separate
 reason to run at home.
 
+When neither the revision nor its split snapshot exists, `--code-portable` and `--code-only` print the reason and submit
+one plain job with the caller's key and resource limits. MJS has no dependency flag for a snapshot producer.
+The verified game entry uses `--game-data` where published inputs exist and falls back to `--home-only` when the index
+is missing. The job fetches any extra comparison commits and runs `configure.py --version us` before the original command.
+Allow time for a fresh split. A detached submit returns the job ID without waiting for a producer. It publishes no snapshot.
+Invalid snapshot metadata still fails submission and a failed payload verification still fails the job.
+
 | Command | Routing |
 |---|---|
 | `tools/mjs/codesnap.py produce` or `produce-split` | Use `--home-only` without an override. Both publish under `/mjs/runs`, which is read-only on farm hosts. The default route and explicit `--game-data` refuse these commands with exit 2 before submission. Verification does not publish. |
@@ -519,8 +526,8 @@ per digest, in a home job (about the cost of `make expected`):
 
 It publishes `/mjs/runs/mml-codesnap/split-<digest>/` (atomic, never replaced); `codesnap.py verify-split --rev REV` checks
 the one REV resolves to. Before the C scan joined the key, 3 of 1,372 integration commits (2026-12-06 to 12-09) changed a split
-input; every promotion or demotion (an `INCLUDE_ASM` added or removed) now changes it too, and a changed digest falls back home
-until someone produces its snapshot.
+input. Every promotion or demotion that adds or removes an `INCLUDE_ASM` changes it too. Until someone produces that
+snapshot, code jobs use the plain route described under "Farm-first check".
 
 The PC build needs the matching build's main ELF, so build/check PS1 first in
 the same job, as above. MJS chooses the host. For asynchronous
@@ -555,8 +562,8 @@ from REV. No image rebuild is needed. The entry clones the pinned source and
 submodules, links only `.venv` and `bin`, verifies the submitted SHA256SUMS digest
 and every manifest hash before installing outputs, and configures the default
 matching US graph with `--code-only`. It creates neither `disks/` nor `extract/`
-and never runs extraction. A missing or damaged snapshot refuses the explicit
-route; there is no implicit extract fallback. This is a plain container job
+and never runs extraction. This applies when a snapshot resolves. For a missing
+snapshot see "Farm-first check". A damaged snapshot fails closed. This is a plain container job
 with the MML image, with `--game-data`.
 
 Produce a snapshot once at REV in a **home-only** job:

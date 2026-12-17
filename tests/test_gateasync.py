@@ -76,6 +76,28 @@ def fake_gate(tmp_path, monkeypatch, kind='tip'):
     return args, calls, prepared, ready
 
 
+def test_snapshot_disappears_after_planning(tmp_path, monkeypatch):
+    prepare, finish = runner.code_portable_prepare, runner.code_portable_finish
+    args, calls, _, _ = fake_gate(tmp_path, monkeypatch)
+    monkeypatch.setattr(runner, 'code_portable_prepare', prepare)
+    monkeypatch.setattr(runner, 'code_portable_finish', finish)
+    monkeypatch.setattr(runner.codesnap, 'resolve', lambda *_: None)
+
+    def submit(sha, opts, command, **kw):
+        assert sha == R and kw['fallback'] and '-d' in opts
+        calls.append('plain')
+        print('plain-job')
+        return 0
+
+    monkeypatch.setattr(runner, 'submit_image', submit)
+    assert gate.main(args) == 0
+    path, = (tmp_path / '.team/gate-plans').glob('*.json')
+    plan = gateplan.load(path)
+    assert plan['complete'] and plan['halves'][1]['job'] == 'plain-job'
+    assert gate.main(['--finish', str(path)]) == 0
+    assert calls == ['home', 'plain']
+
+
 @pytest.mark.parametrize('kind', ['tip', 'final'])
 def test_no_wait_returns_before_prep_and_finish_is_idempotent(tmp_path, monkeypatch, capsys, kind):
     args, calls, prepared, ready = fake_gate(tmp_path, monkeypatch, kind)
