@@ -787,16 +787,16 @@ void Save_image_seal(void) {
  * then gives each access its own lui, as the asm has it. With the symbols Stage_downtown_setup_request / D_800C1B76 / D_800C1B77 throughout cc1 keeps each
  * address in a register (58 differing lines); with the halfword also through D_800C1B10 + 0x64, 7. */
 extern u32 Game_play_frames[]; /* the frame counter (30 per second) */
-extern s32 D_800B5ED8[], D_800B5EDC[], Save_image_play_frames[], Save_image_zenny[], Save_image_zenny_spent_0[], Save_image_zenny_spent_1[], Save_image_life_lost_total[], D_800B5F90[], D_800B7AB0[];
-extern s32 D_800B7AB4[], D_800B7AB8[], D_800B7ABC[], D_800B7AC0[], D_800B7AC4[], D_800C1B20[], D_800C1B24[], Game_zenny[];
+extern s32 D_800B5ED8[], Save_image_clear_frames[], Save_image_play_frames[], Save_image_zenny[], Save_image_zenny_spent_0[], Save_image_zenny_spent_1[], Save_image_life_lost_total[], D_800B5F90[], Save_image_project_total_0[];
+extern s32 Save_image_project_total_1[], Save_image_project_total_2[], Save_image_project_total_3[], Save_image_project_total_5[], Save_image_project_total_4[], D_800C1B20[], D_800C1B24[], Game_zenny[];
 extern s32 Game_zenny_spent_0[], Game_zenny_spent_1[], D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[], Game_life_lost_total[];
 extern u8 Save_image_player_position_block[], D_800C3560[]; /* eight bytes each, copied unaligned */
 extern u8 D_800C3570[];
-extern u16 D_800B5EE0[], D_800B5EE2[], Save_image_player_yaw[], Save_image_fade_level[], D_800B5F82[], D_800B7AC8[], D_800B7ACA[], D_800B7ACC[], D_800B7ACE[];
+extern u16 Save_image_clear_count[], Save_image_ending_flag[], Save_image_player_yaw[], Save_image_fade_level[], D_800B5F82[], D_800B7AC8[], D_800B7ACA[], D_800B7ACC[], D_800B7ACE[];
 extern u16 D_800B7AD0[], D_800B7AD2[], D_800C1B28[], D_800C1B2A[], D_800C1B50[], D_800C1B52[], D_800C1B54[], D_800C1B56[], D_800C1B58[];
 extern u16 D_800C1B5A[], D_800C1B70[], D_800C1B72[], D_800C356A[];
 extern u8 Save_image_stage[], Save_image_entry[], D_800B5F46[], Save_image_pending_chapter[], Save_image_pad_mask_selection[], Save_image_aim_pitch_button_select[], Save_image_manual_aim_forced[], Save_image_sound_mono[], Save_image_map_marker_hidden[];
-extern u8 Save_image_scene_skip_allowed[], Save_image_stage_mode[], D_800B5FB0[], D_800B5FB1[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[];
+extern u8 Save_image_scene_skip_allowed[], Save_image_stage_mode[], Save_image_start_count[], Save_image_start_count_limit[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[];
 extern u8 D_800C1B62[], Game_pending_chapter[], Game_aim_pitch_button_select[], Game_manual_aim_forced[], Game_sound_mono[], Game_map_marker_hidden[], Game_scene_skip_allowed[];
 extern u8 D_800C1B88[];
 extern u8 Stage_downtown_setup_request[], Stage_city_hall_setup_request[]; /* Game_work +0x64 / +0x65, the timer set-up request bytes (scene.h): unsized, absolute at -G32 */
@@ -807,19 +807,19 @@ extern s8 D_800C356D[];
  * +0x66/+0x67 when they are out of range. */
 void Game_restore_saved_work(void) {
     D_800C1B20[0] = D_800B5ED8[0];
-    D_800C1B24[0] = D_800B5EDC[0];
-    D_800C1B28[0] = D_800B5EE0[0];
-    D_800C1B2A[0] = D_800B5EE2[0];
+    D_800C1B24[0] = Save_image_clear_frames[0];
+    D_800C1B28[0] = Save_image_clear_count[0];
+    D_800C1B2A[0] = Save_image_ending_flag[0];
     Game_play_frames[0] = Save_image_play_frames[0];
     Game_zenny[0] = Save_image_zenny[0];
     Game_zenny_spent_0[0] = Save_image_zenny_spent_0[0];
     Game_zenny_spent_1[0] = Save_image_zenny_spent_1[0];
-    D_800C1B38[0] = D_800B7AB0[0];
-    D_800C1B3C[0] = D_800B7AB4[0];
-    D_800C1B40[0] = D_800B7AB8[0];
-    D_800C1B44[0] = D_800B7ABC[0];
-    D_800C1B48[0] = D_800B7AC0[0];
-    D_800C1B4C[0] = D_800B7AC4[0];
+    D_800C1B38[0] = Save_image_project_total_0[0];
+    D_800C1B3C[0] = Save_image_project_total_1[0];
+    D_800C1B40[0] = Save_image_project_total_2[0];
+    D_800C1B44[0] = Save_image_project_total_3[0];
+    D_800C1B48[0] = Save_image_project_total_5[0];
+    D_800C1B4C[0] = Save_image_project_total_4[0];
     D_800C1B50[0] = D_800B7AC8[0];
     D_800C1B52[0] = D_800B7ACA[0];
     D_800C1B54[0] = D_800B7ACC[0];
@@ -836,8 +836,8 @@ void Game_restore_saved_work(void) {
     D_800C1B89[0] = D_800B5FB5[0];
     D_800C1B8A[0] = D_800B5FB6[0];
     D_800C1B8B[0] = D_800B5FB7[0];
-    D_800C1B8C[0] = D_800B5FB0[0];
-    D_800C1B8D[0] = D_800B5FB1[0];
+    D_800C1B8C[0] = Save_image_start_count[0];
+    D_800C1B8D[0] = Save_image_start_count_limit[0];
     D_800C1B72[0] = D_800B5F82[0];
     *(s32 *)(&PS1_RAM_REF(u8, D_800C1B10[0]) + 0x64) = D_800B5F90[0]; /* PS1-layout: Game_work +0x64 */
     PS1_SET_BYTE_PAIR(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0], 0, 0); /* the two named request bytes (the low halfword just stored through opaque Game_work); the enclosing view is opaque, so these may alias it. One PS1 halfword store. */
