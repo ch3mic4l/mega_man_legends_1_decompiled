@@ -5,7 +5,7 @@
  *   - the halfword f35E != 0: when (f35E & 3) == 0 (the sign-extended halfword): i = (byte 0x360 & 7) * 10, slot = byte D_80117B84[i], the 8 bytes D_80117B86[i..i+7] are copied (unaligned) to
  *     rec + 0x30C, then fx = func_80031618() (the real pool allocator) and, when it is not 0: fx[0] = 5, fx[2] = 0x80, fx[3] = 0x40, fx[0xD] = byte 0x360 & 3 and the halfwords
  *     fx + 0x38/0x3A/0x3C = the halfwords rec + 0x180 + 8 * slot (+0, +2, +4) plus the halfwords rec + 0x30C/0x30E/0x310 (just copied); then f35E - 1 is stored (halfword).
- *   - f35E == 0: Player_disable_hits_if_alive() (the real one: the halfword D_800B521E >= 0 sets the byte D_800B55F9 = 1 and returns 1) != 0: func_8001DA8C(0x52), func_8001A050(0xA4, rec + 0x14), byte 9 + 1;
+ *   - f35E == 0: Player_disable_hits_if_alive() (the real one: the halfword Player_life >= 0 sets the byte D_800B55F9 = 1 and returns 1) != 0: func_8001DA8C(0x52), func_8001A050(0xA4, rec + 0x14), byte 9 + 1;
  *     else f35E = 0x78.
  *
  * Expectations. `model()` replays that on the synthetic image as a log of the three callees that are **recording doubles** (wraps.h: the per-function hook for func_8001A050 and the generic hook
@@ -36,7 +36,7 @@ void st19__St19_step_point_fx_then_flag(StgRec *arg0);
 #define TAB 0x00117B84u   /* D_80117B84 */
 #define POOLW 0x00098838u /* Pool_class80_in_use: the pool's two in-use words */
 #define POOL 0x000A3B40u  /* Pool_class80_records */
-#define GAUGE 0x000B521Eu /* D_800B521E */
+#define GAUGE 0x000B521Eu /* Player_life */
 #define FLAG 0x000B55F9u  /* D_800B55F9 */
 #define NFLAW 27
 #define MAXEV 4

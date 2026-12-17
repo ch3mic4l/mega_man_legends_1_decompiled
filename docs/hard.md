@@ -497,7 +497,7 @@ flag. None of these matches changes the lower bound `-G >= 32`, rules out 64, or
   code-address table in the first, a plain `u8 D_80098840` (no `[]` hack) in the second. Neither is a `-G32` workaround, and `func_8001AE6C` is
   not an unsized-extern case at all. `Sound_queue_tail` (the sound queue's write end) was once an `extern u8 *` (8 host bytes over a 4-byte PS1 slot, which corrupted the queue on the PC: m7-a110); it is now a `u32` PS1 address read with `PS1_P` and written with `PS1_A`, and no longer a lint site.
 - `Game_system_init` (keep, note): the pad/display objects, their interior aliases and the sine/cosine tables have aggregate/array evidence.
-  The function mixes gp-relative `D_80098A8C` with absolute objects (the earlier d1trial recorded this), so a whole-function `-G0` cannot
+  The function mixes gp-relative `Frame_skip_put_env` with absolute objects (the earlier d1trial recorded this), so a whole-function `-G0` cannot
   explain it. The models of `D_800D9B00`, `Frame_skip_scene_draw`, `Frame_prim_bank` and `D_80098934` (sizes, extents) are **provisional**, not established.
 - `func_80012E98` (keep, note): `D_801F8300` is the resident thread-slot address word, beyond the small-data window; its role is a fixed resident
   address, not a discovered array.
@@ -582,7 +582,7 @@ All `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence wa
 Not attempted for a match (time box): `func_80053B40` (the message windows, 0x7BC), `Debug_draw_text` (the debug text queue, 0x450), `func_8001AEF0`
 (the sound mixer step, 0x400), `func_8002E7A8` (the actor pool reset, 0x2A8), `Actor_stage_reset` (the actor record reset, 0x210),
 `func_80019DE0`, `func_80017734`. Two things worth knowing for a later match: `func_80053B40` calls code through three `u32` tables (`Moji_command_handlers`,
-`Moji_draw_handlers`, `D_8008AAE4`) and `func_8001C95C` through `D_80087680` (the CD request states), all written with `PS1_FN`, which on the PC aborts
+`Moji_draw_handlers`, `Moji_frame_draw_handlers_9`) and `func_8001C95C` through `D_80087680` (the CD request states), all written with `PS1_FN`, which on the PC aborts
 until the forward registration (`pc_ps1_fn`: a table mapping a PS1 code address to its native function) exists (R4); `func_8001AEF0` contains no
 indirect call. The inverse operation (`pc_ps1_fn_addr`, native function to PS1 address) is a separate prerequisite, for the `func_80012F78` store
 only (entry above). The first two tables of `func_80053B40` are indexed by the opcode itself from a base 0x84 entries before the table's first

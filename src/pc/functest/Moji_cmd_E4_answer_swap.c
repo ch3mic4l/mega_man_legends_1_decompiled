@@ -3,7 +3,7 @@
  * Moji_cmd_E4_answer_swap.s of the matching build's split, in the order of its accesses (b = the slot, MojiSlot of include/mojislot.h):
  *
  *   - if the flag 0x1000000 of the word +0 is clear: the word +0 = (it | 0x1000000) & 0xFFFF7FFF, the halfword +4 = 5, the byte +0x71 = the byte +0x79;
- *   - the word +0 &= 0xFFBFFFFF; L0 = Moji_scenario_short_list (3 bytes), L4 = Moji_scenario_list (32 bytes); the pad word D_80098B30 = L0[(s8)D_800BB7ED] (the byte of slot 1's +0x71) and then
+ *   - the word +0 &= 0xFFBFFFFF; L0 = Moji_scenario_short_list (3 bytes), L4 = Moji_scenario_list (32 bytes); the pad word Moji_choice_word = L0[(s8)D_800BB7ED] (the byte of slot 1's +0x71) and then
  *     that | L4[Moji_list_scroll + (s8)D_800BB8B1] << 8 (the byte of slot 2's +0x71); the halfword +4 (signed): if > 0 it becomes itself - 1 and the call returns 0;
  *   - else Screen_fx_stop(0), Screen_fx_stop(1), THEN the word +0xB8 is read:
  *       & 0x10080000 (the halfword +0xBA & 0x1008): Sound_queue_command(0x83, 1, 0) and the common tail;
@@ -38,7 +38,7 @@ _Static_assert(FT_SAME_TYPE(Moji_cmd_E4_answer_swap, MojiCmdFn), "Moji_cmd_E4_an
 #define O_X 0x0009899Cu     /* Moji_list_scroll */
 #define O_Y 0x000989D4u     /* D_800989D4 */
 #define O_K 0x00098B2Du     /* D_80098B2D */
-#define O_PAD 0x00098B30u   /* D_80098B30 */
+#define O_PAD 0x00098B30u   /* Moji_choice_word */
 #define O_A58 0x00098A58u   /* D_80098A58 */
 #define ROW_SLOT 0x00130000u
 #define ROW_CMD 0x00140000u

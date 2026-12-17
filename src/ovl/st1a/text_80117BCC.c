@@ -738,7 +738,7 @@ void St1a_step_model_row_script_pair_rows_0D_0F(StgRec *rec, void *cursors) {
 }
 
 extern u32 St1a_foe_states[];
-extern s16 D_800B521E;
+extern s16 Player_life;
 /* The head of the sub-record at 0x440 (PS1-layout): `flags.w` is the packed view of the flags halfword (+0x440) and the random
  * halfword (+0x442, `s->f02 = rand()` in Stg_foe_step_combat_actor), read whole; `flags.h` is the flags halfword written alone. Word +0x18. */
 typedef struct {
@@ -755,7 +755,7 @@ PS1_LAYOUT(StgFoeFlags, 0x7C);
 
 
 /* Per-frame handler of class-0x40 kind 0x13 sub 2 (St1a_pool_40_kind_13_handlers[2]): runs the state handler St1a_foe_states[f08], then, while the
- * halfword at +0x4BA is below 2, sets flag 0x200 of the sub-record if D_800B521E <= 0 (also arming +0x4BA/+0x4B8 and
+ * halfword at +0x4BA is below 2, sets flag 0x200 of the sub-record if Player_life <= 0 (also arming +0x4BA/+0x4B8 and
  * sound 0x1E9 when mask 0x10200 of the packed word is clear: flag 0x200 and the low bit of the random halfword), else clears
  * it. Always clears sub word +0x18. */
 void MainGate_step_kind_13_sub_2_actor(ObjHdr *h) {
@@ -764,7 +764,7 @@ void MainGate_step_kind_13_sub_2_actor(ObjHdr *h) {
     PS1_FN(StgFn, St1a_foe_states[((StgRec *)h)->f08])((StgRec *)h);
     sub = (StgFoeFlags *)((u8 *)h + 0x440); /* PS1-layout */
     if (sub->f7A < 2) {
-        if (D_800B521E <= 0) {
+        if (Player_life <= 0) {
             if (!(sub->flags.w & 0x10200)) {
                 sub->f7A = 2;
                 *(s16 *)((u8 *)h + 0x4B8) = 0x3C; /* PS1-layout */

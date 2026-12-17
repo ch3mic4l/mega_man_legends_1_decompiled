@@ -26,7 +26,7 @@ extern u32 St01_title_spawn_record[], St01_title_camera_commands[], St01_title_s
 extern s8 D_800C1B61[], D_800C356D[], D_800C1B92[];
 extern TitleCtl D_800989F8;
 extern s16 Fade_timer;
-extern u8 D_80098A8C, D_80098AA8[], D_80098AA9, D_800A395C;
+extern u8 Frame_skip_put_env, D_80098AA8[], D_80098AA9, D_800A395C;
 extern u8 D_800BBA90[]; /* the 0x264-byte record; its byte 0 and the halfword at +0xC are addressed through a register (array form) */
 extern s16 D_800BBA9C[]; /* separate symbols inside the 0x264-byte record at D_800BBA90 (+0xC, +0x58, +0x90): the original addresses each on its own */
 extern u16 D_800BBB20, D_800BBAE8;
@@ -120,7 +120,7 @@ void Stg_title_start_sound(TitleCtl *ctl) {
     }
     if (Fade_timer == 0) {
         Scene_start_transition(0x47);
-        D_80098A8C = 0;
+        Frame_skip_put_env = 0;
         ctl->state++;
     }
 }

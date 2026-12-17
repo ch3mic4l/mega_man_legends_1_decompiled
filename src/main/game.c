@@ -101,7 +101,7 @@ extern GameDB Display_buffers[]; /* the two display buffers */
 /* D1 amendment, user 2026-11-11 11:25 Q-F1: scalar display-buffer address,
  * reached absolutely through game.c absolute_externs. */
 extern u32 D_80098934; /* the address of the buffer being filled */
-extern u8 D_80098A8C;
+extern u8 Frame_skip_put_env;
 extern u32 D_80098158; /* a code address (the callback Thread_slots_run runs); PS1-layout, stored with PS1_FN_ADDR */
 /* vsyncs since the last frame ended: the VSync callback Frame_vsync_cb adds 1, the frame loop waits on it and clears it. volatile because an
  * interrupt writes it; reached by lui/%lo: `absolute_externs` in config/compilers.yaml (D1 amendment, user 2026-11-11 small Q1). */
@@ -164,7 +164,7 @@ void Game_run_frame_loop(void) {
         Draw_sync_last = DrawSync(1);
         DrawSync(0);
         ResetGraph(1);
-        if (D_80098A8C == 0) {
+        if (Frame_skip_put_env == 0) {
             PutDispEnv(PS1_P(GameDB, D_80098934));
             PutDrawEnv(&PS1_P(GameDB, D_80098934)->draw);
         }
@@ -222,7 +222,7 @@ void Game_system_init(void) {
     ResetCallback();
     Cd_loader_init();
     ResetGraph(3);
-    D_80098A8C = 1;
+    Frame_skip_put_env = 1;
     SetVideoMode(0);
     InitGeom();
     SetGeomOffset(0xA0, 0x78);
