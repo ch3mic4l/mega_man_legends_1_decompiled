@@ -22,6 +22,8 @@ At `55566cc2d5445ff4f6acd8d3444becdce9833084` (lane7 after merge and claim, 16 D
 
 Both C stubs are eight bytes. The missing work changes the machine stack itself. The cheapest shared action is to preserve the split and compare the scope of any proposed tier change with [M29 and TAIL-Q2b](../lane-rules-promotion.md#L197). The high-stack pair belongs to the named nine in another unit. Neither a C frame experiment nor borrowing that pair's disposition is justified.
 
+**Disposed (TAILPLAN-Q2c, user 2026-12-17; m7-hasmtier2):** both rows joined the hand-written assembly tier (`tools/handasm.py`, [FM8-R R4](../lane-rules-promotion.md)): INCLUDE_ASM on the PS1, the PC C and its functest kept, outside every pool; no attempt was made. See the [Final](../hard.md) table.
+
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
 | F004 | `main/game_800155A4` | `Stack_switch_scratchpad` | 32 | 6 | SP | [Save incoming SP and switch to scratchpad](hard-m7-fnlmain10.md#L19), six instructions missing. |
@@ -151,10 +153,10 @@ Read the compiler's loop notes, weighted reference count and live interval at th
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F035 | `main/game_800203A8` | `Map_walk_models_mode01` | 416 | 9 | SET | Mask materializes before 0x7fffffff. [FBM 12 fixes the order but swaps mask and end in s5/s6](hard-m7-fbmain1.md#L54). |
-| F036 | `main/game_800203A8` | `Map_walk_models_mode23` | 416 | 9 | SET | Same four register, three immediate and two displaced lines. [Same installed FBM 2](hard-m7-fbmain1.md#L66). |
+| F035 | `main/game_800203A8` | `Map_walk_models_mode01` | 416 | 9 | SET | Mask materializes before 0x7fffffff. [FBM 12 fixes the order but swaps mask and end in s5/s6](hard-m7-fbmain1.md#L54). **Done (m7-walkmask1, `0b651412da`): MATCHING in plain C, the mask set after the first word's clear and the group end after the word's clear ([log](hard-m7-walkmask1.md)).** |
+| F036 | `main/game_800203A8` | `Map_walk_models_mode23` | 416 | 9 | SET | Same four register, three immediate and two displaced lines. [Same installed FBM 2](hard-m7-fbmain1.md#L66). **Done (m7-walkmask1, `0b651412da`): MATCHING in plain C, the mask set after the first word's clear and the group end after the word's clear ([log](hard-m7-walkmask1.md)).** |
 | F020 | `main/game_80017618` | `Sound_init` | 436 | 40 | SET | [Three linked lines left at size](hard-m7-hardhand7.md#L172). Loads 127 before clearing two arguments and forming the queue address. F1 alone failed. |
-| F060 | `main/game_80037534` | `Stage_idx_apply_choices` | 1068 | 57 | SET | +20 B. Counter priorities rotate. [Six trial zeros](hard-m7-f060fm1.md#L59) depend on extra weighting and a halfword stride device [P5]. [Doubled F1](hard-m7-f060fm1.md#L100) is out. |
+| F060 | `main/game_80037534` | `Stage_idx_apply_choices` | 1068 | 57 | SET | +20 B. Counter priorities rotate. [Six trial zeros](hard-m7-f060fm1.md#L59) depend on extra weighting and a halfword stride device [P5]. [Doubled F1](hard-m7-f060fm1.md#L100) is out. [One hand round](hard-m7-handround3.md) (2026-12-17): legal best 56 lines by name at the exact size; a single wrapper is no loop level to flow; the exact form is the refused doubled one: a PS1-exact question. |
 | F134 | `st02/text` | `Stg_scene_phase_step` | 360 | 10 | SET | The two display steps must survive the angle update. [Two large screens](hard-m7-hardhand6.md#L51) prefer a 17-line subtraction form by score. Uninitialized pointer seed fails [P5]. [One hand round](hard-m7-handround1.md) (2026-12-17): 16 forms moving the accum load, best ties at 10 lines / 650; sched places the load freely, no match. |
 | F215 | `st17/text_8010C36C` | `St17_draw_sphere_quads` | 496 | 62 | SET | −24 B. [Color folds zero, then radius and spill placement drift](hard-m7-opusswarm2.md#L215). [Moving the combine either side of allocation](hard-m7-sphquads2.md#L13) failed to beat 25. |
 
@@ -171,7 +173,7 @@ Map each address to its real owner and trace its last use through the next call.
 | F062 | `main/game_80043F34` | `StgFx_step_effect` | 592 | 7 | ADDR | [First D_800B5338 base and one halving register](hard-m7-stgfxshape1.md#L13). Ea/32u worse. [Second alias refused](hard-m7-opusswarm2.md#L169). [One hand round](hard-m7-handround1.md) (2026-12-17): the by-symbol update needs a scalar declaration of the word (expand, `memory_address()`): a PS1-exact question; no new form. |
 | F094 | `main/game_800485E4` | `Hud_draw_weapon_gauge` | 520 | 38 | ADDR | −4 B. [Weapon_slot_stat_tables folded into the low half](hard-m7-fbmain2.md#L106), 0x7fff late. Actual loop hoists too much. Volatile lacks evidence. |
 | F139 | `st03/text` | `St03_step_area_2_scene_select` | 724 | 37 | ADDR | +4 B. [Scene_work.f24 keeps s2 saved](hard-m7-fbxarg1.md#L40). Scoped extra argument and symbol view still miss. One-line scalar extern route fails [P5]. |
-| F234 | `st1a/text_80127AE4` | `Stg_place_owner_orbit_sprite` | 536 | 59 | ADDR | −36 B. [SceneIdView spans two separate scene bytes](hard-m7-opusform8.md#L122) [M34]. Legal paired-byte helper still 25. |
+| F234 | `st1a/text_80127AE4` | `Stg_place_owner_orbit_sprite` | 536 | 59 | ADDR | −36 B. [SceneIdView spans two separate scene bytes](hard-m7-opusform8.md#L122) [M34]. Legal paired-byte helper still 25. [One hand round](hard-m7-handround3.md) (2026-12-17): ten legal spellings, best 16 lines by name at the exact size; only a `u16` member or index read gives the in-struct MEM (expand): a PS1-exact question. |
 
 ## Incoming register state (ABI)
 
@@ -192,8 +194,8 @@ Compare where a matching sibling first defines and last needs each cursor, scala
 |---|---|---|---:|---:|---|---|
 | F017 | `main/game_80017618` | `Load_screen_spin_step` | 796 | 151 | REG | +16 B. [Phase in a2, current 0x38 frame against 0x40](hard-m7-fnlmain10.md#L67). Check the values spanning calls before padding. |
 | F018 | `main/game_80017618` | `Load_screen_close_ring` | 1624 | 113 | REG | At size, 38 register and 65 immediate lines. [Buffer byte and db swapped, mask displaced, counter address held instead of re-formed](hard-m7-clsring1.md#L62). Plain Fade_ctl alias failed PC bounds. |
-| F021 | `main/game_80017618` | `Sound_mixer_step` | 1024 | 52 | REG | +4 B. [Saved word and access vs sequence cursors](hard-m7-hardhand2.md#L16). Eleven-line alternative uses an overlapping column [M1]. |
-| F117 | `main/game_8003450C` | `Nearobj_pick_screen_centre` | 1444 | 56 | REG | [Four early s1/s0 definitions ahead of s6/s7/s3](hard-m7-nearobjshape1.md#L13). Object-only 40, full link 56. Pad and D7 still need review. |
+| F021 | `main/game_80017618` | `Sound_mixer_step` | 1024 | 52 | REG | +4 B. [Saved word and access vs sequence cursors](hard-m7-hardhand2.md#L16). Eleven-line alternative uses an overlapping column [M1]. [One hand round](hard-m7-handround3.md) (2026-12-17): 14 slot-loop forms, legal best 23 lines at the exact size; loop.c reduces one address giv (mode) where the target combines two led by the sequence byte; no match. |
+| F117 | `main/game_8003450C` | `Nearobj_pick_screen_centre` | 1444 | 56 | REG | [Four early s1/s0 definitions ahead of s6/s7/s3](hard-m7-nearobjshape1.md#L13). Object-only 40, full link 56. Pad and D7 still need review. [One hand round](hard-m7-handround3.md) (2026-12-17): four one-pass wrappers around the set-up, ties at 40 or worse; only an eliminated counter moves the two sets behind the hoists; no match. |
 | F217 | `st19/text` | `St19_step_aim_release_child` | 912 | 140 | REG | −24 B, 105 register lines. [F1 fixes parent s2 alone](hard-m7-hardhand8.md#L166). Work pointer s3 and signed yaw call still wrong in the 50-line trial. |
 
 ## Scheduling and delay slots (SCHED)

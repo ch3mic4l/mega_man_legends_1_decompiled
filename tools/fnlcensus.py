@@ -16,8 +16,9 @@ One row per FUNCTIONAL function at REV (default HEAD), read from git objects onl
   Multiple old keys or new candidates remain uncensused with a reason; `Census origin / reason` prints the old unit.
 - Census ID and disposition: `docs/hard/hard-m7-fnlcensus1.md` "Full inventory coverage" at REV. A row with no census ID is
   counted as `uncensused` (FUNCTIONAL since the census), never dropped.
-- Excluded: disposition `R` (`R`, `R; N`: an exact refused form, FC-Q1) or a row of the nine hand-written assembly functions of
-  `main/game_80017618` (`tools/handasm.py`; R4, user 2026-11-30 FM8-R, restored by TAIL-Q2b 2026-12-15; the rest of the unit is open).
+- Excluded: disposition `R` (`R`, `R; N`: an exact refused form, FC-Q1) or a row of the hand-written assembly tier
+  (`tools/handasm.py`: the nine of `main/game_80017618`, R4, user 2026-11-30 FM8-R, restored by TAIL-Q2b 2026-12-15; the scratchpad
+  pair of `main/game_800155A4`, TAILPLAN-Q2c 2026-12-17; the rest of each unit is open).
 - Newest form pass: the newest table row in `docs/hard/hard-m7-*.md` at REV (the census itself left out) naming the row, by F-id
   (any `F\\d{3}` in the row's first cell) or else by name (the function name as a word in the first two cells; a name that several
   rows share also needs the row's unit or file stem in those cells). Cells split on unescaped `|` only (`\\|` stays in the cell).
@@ -67,7 +68,7 @@ import handasm  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 CENSUS = "docs/hard/hard-m7-fnlcensus1.md"
-R4_UNIT = handasm.UNIT     # the unit of the nine; only handasm.census_key rows are excluded
+R4_UNITS = tuple(handasm.UNITS)  # the units holding the tier's functions; only handasm.census_key rows are excluded
 DEFAULT_LANES = ("farmhits", "decomp", "lane3", "lane4", "lane6", "lane7", "lane8", "swfix")
 LIVE_STATES = ("queued", "ready", "running", "parked")
 FID = re.compile(r"\bF\d{3}\b")

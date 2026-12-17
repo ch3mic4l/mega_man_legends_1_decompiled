@@ -327,10 +327,79 @@ extern ShlScaleRow Shl09_attachment_scales[8];
  * Called at initialization and each attached-effect frame. */
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: MATCH as written (linked, m7-promo5 r1) with the ps1-split macros PS1_RESIDUE, PS1_GET_S8_SCALAR and PS1_SET_MATRIX_PAD_WORD and the matrix as
- * the Shl09MatrixRec kind type's declared field at 0x8C (form 2, no longer a view over f8C..fA8). Held on one question, as shl_05 Shl05_initialize_shot: the
- * signed player byte +0x53C indexes the three 8-row tables, and no write path proves it 0..7. The PS1 build is INCLUDE_ASM; functest
- * shl_09_Shl09_update_attachment_matrix. */
+/* FUNCTIONAL arm of a PS1-exact function ([P21] two-arm form; ZERODIFF-Q1 (a), user 2026-12-16): the text of the arm below is MATCH as written (linked,
+ * m7-promo5 r1) with the ps1-split macros PS1_RESIDUE, PS1_GET_S8_SCALAR and PS1_SET_MATRIX_PAD_WORD and the matrix as the Shl09MatrixRec kind type's declared
+ * field at 0x8C (form 2, no longer a view over f8C..fA8), but the signed player byte +0x53C indexes the three 8-row tables, and no write path proves it 0..7
+ * ([P5] bound-overrun, user ruling 2026-11-29; as shl_05 Shl05_initialize_shot). So that indexed form builds for the PS1 only, and this PC body reads the
+ * words the original reads, at each table's address + its row size * level in the RAM image (inside RAM for every signed byte: defined C; not a
+ * clamp). Functest shl_09_Shl09_update_attachment_matrix (levels -128, -1, 8 and 127 beside 0..7). */
+/* PS1-layout: the word at table + 4 * i through the RAM image, for any index i (the extent past the eight rows is unproven); the scale rows are two words, y then xz. */
+#define ATTACH_WORD(table, i) (*PS1_P(s32, PS1_A(table) + (u32)((s32)(i) * 4)))
+#define ATTACH_OFFSET(level) ATTACH_WORD(Shl09_attachment_offsets, level)
+#define ATTACH_RADIUS(level) ATTACH_WORD(Shl09_attachment_radii, level)
+#define ATTACH_SCALE_Y(level) ATTACH_WORD(Shl09_attachment_scales, (level) * 2)
+#define ATTACH_SCALE_XZ(level) ATTACH_WORD(Shl09_attachment_scales, (level) * 2 + 1)
+void Shl09_update_attachment_matrix(StgRec *rec) {
+    MATRIX player_matrix;
+    SVECTOR offset;
+    StgPos attachment_pos;
+    VECTOR vector;
+    MATRIX *effect_matrix;
+    s32 level;
+    s32 contact_value;
+
+    PS1_RESIDUE(offset.pad);
+    PS1_RESIDUE(vector.pad);
+    /* matching: the byte through an address formed from the symbol (a plain `pl->` field read would use the constant address and make the call
+     * below load the record address again instead of deriving it from the one in a register) */
+    level = PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.attachment_level); /* a scalar-view read, as the original: the field read reloads the record address for the call below */
+    contact_value = Weapon_get_slot_hit_value(D_800B51B0, 9);
+    player_matrix = ((PL_WORK *)D_800B51B0)->matrix;
+    attachment_pos = ((PL_WORK *)D_800B51B0)->f3C8;
+    effect_matrix = &((Shl09MatrixRec *)rec)->matrix;
+    /* matching: the identity matrix stored word-wise over the halfword pairs, as the original does; nine ordinary `effect_matrix->m[i][j]` halfword assignments plus the zero padding halfword at +0x12 change 41 lines and grow the function from 732 to 752 bytes */
+    STG_SET_HALF_PAIR(effect_matrix->m[0][0], effect_matrix->m[0][1], 0x1000, 0);
+    STG_SET_HALF_PAIR(effect_matrix->m[0][2], effect_matrix->m[1][0], 0, 0);
+    STG_SET_HALF_PAIR(effect_matrix->m[1][1], effect_matrix->m[1][2], 0x1000, 0);
+    STG_SET_HALF_PAIR(effect_matrix->m[2][0], effect_matrix->m[2][1], 0, 0);
+    /* device: word store over m[2][2] and the MATRIX padding (+0x12), refused 2026-11-10 */
+    PS1_SET_MATRIX_PAD_WORD(*effect_matrix, 0x1000);
+    effect_matrix->t[0] = 0;
+    effect_matrix->t[1] = 0;
+    effect_matrix->t[2] = 0;
+    vector.vz = 0x1000; /* stored z, y, x: the original's store order (x, y, z swaps two stack stores) */
+    vector.vy = 0x1000;
+    vector.vx = 0x1000;
+    ScaleMatrix(effect_matrix, &vector);
+    MulMatrix2(&player_matrix, effect_matrix);
+    offset.vx = 0;
+    offset.vy = 0x1000;
+    offset.vz = 0;
+    ApplyMatrix(effect_matrix, &offset, &vector);
+    offset.vx = (vector.vx * 0x50) >> 4;
+    offset.vy = (vector.vy * 0x50) >> 4;
+    offset.vz = (vector.vz * 0x50) >> 4;
+    vector.vx = (s32)((u32)attachment_pos.x << 16) + (s32)((u32)offset.vx << 8) * ATTACH_OFFSET(level);
+    vector.vy = (s32)((u32)attachment_pos.y << 16) + (s32)((u32)offset.vy << 8) * ATTACH_OFFSET(level);
+    vector.vz = (s32)((u32)attachment_pos.z << 16) + (s32)((u32)offset.vz << 8) * ATTACH_OFFSET(level);
+    offset.vx = vector.vx >> 16;
+    offset.vy = vector.vy >> 16;
+    offset.vz = vector.vz >> 16;
+    vector.vx = ATTACH_SCALE_XZ(level) + 0x1000;
+    vector.vz = ATTACH_SCALE_XZ(level) + 0x1000;
+    vector.vy = ATTACH_SCALE_Y(level) + 0x1000;
+    ScaleMatrix(effect_matrix, &vector);
+    Nearobj_append_pair((u8 *)&offset, ATTACH_RADIUS(level), (u8 *)&rec->pos, ATTACH_RADIUS(level), 0x200, 0x4000, rec->f01, (u8 *)&rec->fBC /* the callee writes its results from here (fBC..fC3) */, contact_value | 0x28000000, 0, 0x80);
+    STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
+    rec->fC0 = 0;
+}
+#undef ATTACH_SCALE_XZ
+#undef ATTACH_SCALE_Y
+#undef ATTACH_RADIUS
+#undef ATTACH_OFFSET
+#undef ATTACH_WORD
+#else
+/* PS1EXACT(P5 bound-overrun): indexes the 8-row Shl09_attachment_offsets, _scales and _radii by the unchecked signed player byte +0x53C, as the original */
 void Shl09_update_attachment_matrix(StgRec *rec) {
     MATRIX player_matrix;
     SVECTOR offset;
@@ -385,8 +454,6 @@ void Shl09_update_attachment_matrix(StgRec *rec) {
     STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
     rec->fC0 = 0;
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_09/nonmatchings/text", Shl09_update_attachment_matrix);
 #endif
 
 extern s32 Shl09_flying_contact_values[];

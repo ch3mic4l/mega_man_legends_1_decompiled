@@ -12,7 +12,8 @@ Tiers, from how the function appears in the unit's C source:
               `/* PS1EXACT(<rule>): ... */` marker (docs/lane-rules-promotion.md [P21], user TAIL-Q1 (a) 2026-12-15, pilot):
               byte-identical on the PS1 only; credited in the % like MATCHING, counted apart (column `ps1exact`)
   HANDASM     hand-written assembly (FM8-R R4; TAIL-Q2 (a) and TAIL-Q2b, user 2026-12-15): a FUNCTIONAL-form function of the
-              fixed list in tools/handasm.py (the nine of the game_80017618 block); the PS1 keeps the original instructions, the
+              fixed list in tools/handasm.py (the nine of the game_80017618 block, and game_800155A4's scratchpad pair since
+              TAILPLAN-Q2c, user 2026-12-17); the PS1 keeps the original instructions, the
               PC C and functest stay; not credited in the %, counted on its own line (column `handasm`), never as FUNCTIONAL
 
 The function set is not read from the C: it is every function symbol of the unit's expected object
@@ -294,7 +295,7 @@ def source_tiers(source, cpp_flags, cwd=".", fakematch_tier=False):
             if tiers.get(name) == "matching" and name not in aliases:
                 tiers[name] = "ps1exact"
         if handasm.is_source(source):
-            for name in handasm.NAMES:
+            for name in handasm.names_in(source):
                 if tiers.get(name) == "functional" and name not in aliases:
                     tiers[name] = "handasm"
         for name, counts_with in aliases.items():        # an alias has no marker of its own: its owner's (or target's) tier

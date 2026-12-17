@@ -2230,11 +2230,8 @@ u32 Model_split_quad(void) {
 extern u32 Model_draw_mode_handlers[];
 typedef void ModelFn(u8 *data, s32 depth);
 
-#ifdef NON_MATCHING
-/* The original has two byte-for-byte copies of the model walk, this one and Map_walk_models_mode23.
- * FUNCTIONAL: 9 differing lines, score 115, 416 / 416 B (12 lines, score 570 as m7-fbmain1 measured it, before the callback table's own
- * local; 22 lines before m7-fablepass8fix1). Left: 0x7FFFFFFF is loaded after the mask (see Map_walk_models_mode23, the same body).
- * Equivalence fixture: src/pc/functest/Map_walk_models_mode01.c. */
+/* The map model walk for the scratchpad modes 0 and 1. The original has two byte-for-byte copies of it, this one and
+ * Map_walk_models_mode23 (the same body; what it does is described there). Test: src/pc/functest/Map_walk_models_mode01.c. */
 void Map_walk_models_mode01(void *block, s32 mode) {
     typedef struct {u32 v1, model;} Tail;
     typedef struct {u32 v0; Tail tail;} Record;
@@ -2243,8 +2240,8 @@ void Map_walk_models_mode01(void *block, s32 mode) {
     u32 *spad = MEMMAP_PTR(SCRATCHPAD(0x100)); /* the vector at 0x140 (words 0x10, 0x11), its pad halfword 0x146 */
     u32 *bits = block;
     /* The 24 address bits of a packed word, in a register for the whole walk as in the original. Not const: a const local is compiled as
-     * the literal, and every measured form with the literal is 18 lines off or more. */
-    u32 address_mask = PSX_TAG_ADDR_MASK;
+     * the literal, and every measured form with the literal is 18 lines off or more ([M20]). Set once, below the first word's clear. */
+    u32 address_mask;
     /* The callback table, set once here as the original holds its address in its own register (lui/addiu v0 at 0x80024BD8) ahead of the
      * record pointer, up to the mode's row below (no call between; [M14]). */
     u32 *handlers = Model_draw_mode_handlers;
@@ -2253,15 +2250,17 @@ void Map_walk_models_mode01(void *block, s32 mode) {
     Record *end;
 
     bits[0] &= 0x7FFFFFFF;
+    address_mask = PSX_TAG_ADDR_MASK;
     fns = &handlers[mode * 4];
     end = rec + 2048;
     do {
         s32 word = bits[0];
 
         if (word != 0) {
-            Record *group_end = rec + 32;
+            Record *group_end;
 
             bits[0] = 0;
+            group_end = rec + 32;
             do {
                 if (word < 0) {
                     Tail *tail = &rec->tail;
@@ -2298,9 +2297,6 @@ void Map_walk_models_mode01(void *block, s32 mode) {
         bits++;
     } while (rec < end);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Map_walk_models_mode01);
-#endif
 
 void Model_draw_entry_mode1(u32 *pair);
 
@@ -3129,23 +3125,12 @@ u32 Model_split_quad_copy(void) {
 }
 #undef SPAD
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the title-rung RAM compare (M7) is pending.
- * 9 differing lines, score 115, 416 B as the original (12 lines, score 570 as m7-fbmain1 measured it, before the callback table's own
- * local; 22 lines, 823 before m7-fablepass8fix1: the 24-bit mask in a local set ahead of the
- * record pointer, the chosen word's address and the word itself in one variable, the bitmap's first word cleared between the record pointer
- * and the callback row; 95 lines, 5,751, 464 B before m7-lane6big14: the scratchpad through one pointer at 0x100, the vector loaded by
- * gte_ldv0 and stored by gte_swc2_mac, the depth scaled in place in the stack word the call reads back, the mode's callbacks through a
- * pointer). Left: the order of two constant loads in the prologue only (the original loads 0x7FFFFFFF ahead of the mask; with the
- * 0x7FFFFFFF read split from its store the order matches and the mask and the group end swap s5/s6 instead: docs/hard/hard-m7-fbmain1.md);
- * the registers and everything after the prologue are the original's. */
-/* The callback table: four code addresses per mode (the second pair is not reached by this function), chosen by bit 31 of the packed word. */
-
 /* Walks the 64 groups of 32 twelve-byte records at the pointer in scratchpad word 0x4C; block is the 64-word occupancy bitmap, one bit per record
  * (bit 31 of the first word is cleared first, each non-empty word is cleared as it is visited). For every set bit the record's two words are
  * copied to scratchpad 0x140, rotated by the GTE (no translation), the z result scaled down by the byte at scratchpad 0x74 and compared with
  * 0x1C21 / 0xAF1 to pick one of three packed words of the record the third word names (+0x20, +0x1C, +0x18; +0xC more while the halfword at
- * scratchpad 0x146 is zero). Its bit 31 selects the callback of the mode, which gets the 24-bit data address and the scaled depth. */
+ * scratchpad 0x146 is zero). Its bit 31 selects the callback of the mode (the table has four code addresses per mode; the second pair is
+ * not reached from here), which gets the 24-bit data address and the scaled depth. Test: src/pc/functest/Map_walk_models_mode23.c. */
 void Map_walk_models_mode23(void *block, s32 mode) {
     typedef struct {u32 v1, model;} Tail;
     typedef struct {u32 v0; Tail tail;} Record;
@@ -3154,8 +3139,8 @@ void Map_walk_models_mode23(void *block, s32 mode) {
     u32 *spad = MEMMAP_PTR(SCRATCHPAD(0x100)); /* the vector at 0x140 (words 0x10, 0x11), its pad halfword 0x146 */
     u32 *bits = block;
     /* The 24 address bits of a packed word, in a register for the whole walk as in the original. Not const: a const local is compiled as
-     * the literal, and every measured form with the literal is 18 lines off or more. */
-    u32 address_mask = PSX_TAG_ADDR_MASK;
+     * the literal, and every measured form with the literal is 18 lines off or more ([M20]). Set once, below the first word's clear. */
+    u32 address_mask;
     /* The callback table, set once here as the original holds its address in its own register (lui/addiu v0 at 0x800267D8) ahead of the
      * record pointer, up to the mode's row below (no call between; [M14]). */
     u32 *handlers = Model_draw_mode_handlers;
@@ -3164,15 +3149,17 @@ void Map_walk_models_mode23(void *block, s32 mode) {
     Record *end;
 
     bits[0] &= 0x7FFFFFFF;
+    address_mask = PSX_TAG_ADDR_MASK;
     fns = &handlers[mode * 4];
     end = rec + 2048;
     do {
         s32 word = bits[0];
 
         if (word != 0) {
-            Record *group_end = rec + 32;
+            Record *group_end;
 
             bits[0] = 0;
+            group_end = rec + 32;
             do {
                 if (word < 0) {
                     Tail *tail = &rec->tail;
@@ -3209,9 +3196,6 @@ void Map_walk_models_mode23(void *block, s32 mode) {
         bits++;
     } while (rec < end);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800203A8", Map_walk_models_mode23);
-#endif
 
 void Model_draw_entry_mode3(u8 *pair);
 

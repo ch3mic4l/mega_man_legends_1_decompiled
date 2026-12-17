@@ -25,11 +25,11 @@ extern s16 D_800B55EA;
  * of the pool at Pool_class80_records (func_80031618) and the owner f24 a 0x5A4-byte record
  * of the pool at D_800C3580 (Pool_defer_class40_free releases it in case 2), two distinct
  * arrays, so the source and destination never overlap (m7-ubmisc1) when the owner
- * is populated. FUNCTIONAL (m7-ubmisc1fix): f24 is the scene's actor slot 0
+ * is populated. As noted in m7-ubmisc1fix, f24 is the scene's actor slot 0
  * (Scene_slot_actors[0], set nonzero only by Scene_alloc_actor_for_slot for a spawned slot-0 actor, and
  * zeroed by Scene_start_transition's 16-word scene clear, +0x60 down through +0x24); a zero
  * f24 when this runs is not ruled out, and PS1_P rejects the low-RAM point it would read. */
-#ifdef NON_MATCHING
+/* PS1EXACT(P5/RB3): case 2 defers the free of slot zero without checking that it holds a live actor. */
 void Stg_transition_step(StgRec *record) {
     u16 frame;
     /* NEEDED (formlint): local `slot`: u8 -> u32 or s32: 6 differing lines. */
@@ -97,9 +97,6 @@ void Stg_transition_step(StgRec *record) {
         return;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80103CB8", Stg_transition_step);
-#endif
 
 /* The stage intro's step: initializes the saved player pose and
  * three linked effects, then advances the stage intro state. Frame events

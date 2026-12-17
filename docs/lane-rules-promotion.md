@@ -205,6 +205,9 @@ Shifts, asm and compiler settings:
   Memory_clear_mask_bits, form their own tier: the PS1 build keeps the original instructions (`INCLUDE_ASM` in the `#else`, as
   now), the PC C under `#ifdef NON_MATCHING` and the functests stay. Outside every promotion pool and trial (functriage,
   fnlcensus); `make progress` counts them on their own `handasm` line, not as FUNCTIONAL. The list is `tools/handasm.py`.
+  TAILPLAN-Q2c (user 2026-12-17; m7-hasmtier2) adds main `Stack_switch_scratchpad` and `Stack_restore_scratchpad`
+  (game_800155A4, census F004/F005, class SP): they save and load `$sp` to and from a fixed address with no compiler frame, which no
+  C compiler writes from a constant. Same tier and form, no attempt, no inline-asm macro: eleven functions in all.
 - [M8] [M13] [M19] [M36] [M37] [M38] Per-function or per-symbol compiler settings (gate D1: `-fno-schedule-insns`, no gcse,
   `absolute_externs`, `extern volatile`) only for the functions named there, measure first, kept only on an exact MATCH with `make
   check` green and no neighbour changed; report the figures.
