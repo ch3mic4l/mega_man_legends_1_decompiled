@@ -45,6 +45,9 @@ DECL_RE = re.compile(rf"^(?:{QUALIFIERS}\s+)*(?:(?:struct|union|enum)\s+\w+|(?P<
 DECLARATOR_RE = re.compile(r"^\s*\(?\s*\**\s*(?:const\s+|volatile\s+)*(\w+)\s*\)?\s*(?:\[[^\]]*\]\s*)*(?:\([^)]*\)\s*)?(?:=.*)?$", re.S)
 DEF_RE = re.compile(r"(\w+)\s*\(([^;{}()]*(?:\([^;{}()]*\)[^;{}()]*)*)\)\s*$")
 
+STRIP_RE = re.compile(r"""/\*.*?(?:\*/|\Z)|//[^\n]*|"(?:\\.|[^"\\\n])*(?:"|\\\Z)?|'(?:\\.|[^'\\\n])*(?:'|\\\Z)?""", re.S)
+BLANK_RE = re.compile(r"[^\n]")
+
 
 def git(*args, check=True):
     p = subprocess.run(["git", *args], capture_output=True, text=True)
@@ -55,33 +58,12 @@ def git(*args, check=True):
 
 def strip_c(text):
     """TEXT without comments, string and char literals and preprocessor lines (each replaced by blanks, newlines kept)."""
-    out, i, n = [], 0, len(text)
-    while i < n:
-        c = text[i]
-        if text.startswith("/*", i):
-            j = text.find("*/", i + 2)
-            j = n if j < 0 else j + 2
-            out.append(re.sub(r"[^\n]", " ", text[i:j]))
-            i = j
-        elif text.startswith("//", i):
-            j = text.find("\n", i)
-            j = n if j < 0 else j
-            out.append(" " * (j - i))
-            i = j
-        elif c in "\"'":
-            j = i + 1
-            while j < n and text[j] != c and text[j] != "\n":
-                j += 2 if text[j] == "\\" else 1
-            j = min(j, n)
-            if j < n and text[j] == c:
-                j += 1
-            out.append(re.sub(r"[^\n]", " ", text[i:j]))
-            i = j
-        else:
-            out.append(c)
-            i += 1
+    # m7-orchtools1: one regex pass (the character loop it replaces was the largest single cost left on a many-file commit); the
+    # alternatives are tried in the loop's order at the leftmost position, an unclosed comment runs to the end, a literal ends at its
+    # quote or before a bare newline, and a backslash takes the next character with it.
+    text = STRIP_RE.sub(lambda m: BLANK_RE.sub(" ", m.group()), text)
     lines, cont = [], False
-    for ln in "".join(out).split("\n"):
+    for ln in text.split("\n"):
         if cont or ln.lstrip().startswith("#"):
             cont = ln.rstrip().endswith("\\")
             lines.append("")

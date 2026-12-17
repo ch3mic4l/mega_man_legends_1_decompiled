@@ -315,3 +315,64 @@ def test_only_changed_functions_are_parsed(monkeypatch):
     edited = old.replace("    rec->f1 = 2;", "    rec->f1 = 5;")
     assert keepname.sign_changes(old, edited, HDR, HDR) == []
     assert len(built) == 40, built                        # no raw view on a removed line: the old text of each, no new-revision parse
+
+
+def _strip_c_loop(text):
+    """The character loop strip_c used before m7-orchtools1 (the reference its one-pass regex must equal)."""
+    import re
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append(re.sub(r"[^\n]", " ", text[i:j]))
+            i = j
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out.append(" " * (j - i))
+            i = j
+        elif c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c and text[j] != "\n":
+                j += 2 if text[j] == "\\" else 1
+            j = min(j, n)
+            if j < n and text[j] == c:
+                j += 1
+            out.append(re.sub(r"[^\n]", " ", text[i:j]))
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    lines, cont = [], False
+    for ln in "".join(out).split("\n"):
+        if cont or ln.lstrip().startswith("#"):
+            cont = ln.rstrip().endswith("\\")
+            lines.append("")
+        else:
+            lines.append(ln)
+    return "\n".join(lines)
+
+
+STRIP_CASES = [
+    "", "a /* b */ c", "a /*/ b */ c", "a /* open\nto the end", "x // line\ny", "x // last", 's = "a\\"b" + c;', "c = '\\'';", 'u = "open\nnext";',
+    'v = "esc\\\nnext" z;', 'w = "tail\\', "q = 'x", '"/* not a comment */" /* "not a string" */ k', "// /* line\n*/ m", "/* // */ n",
+    "#define A \"s\" \\\n  more\nint a;", "a / b; a /= 2; *p / *q", "'\"' \"'\" t", "\"\\\\\" u", "/**/v/***/w", "e = \"\"; f = '';\n# if 1\n", "/",
+    "\"", "'", "\\", "a\\\"b\"c",
+]
+
+
+def test_strip_c_equals_the_loop_it_replaced():
+    for text in STRIP_CASES:
+        assert keepname.strip_c(text) == _strip_c_loop(text), text
+    import random
+    rnd = random.Random(7)
+    for _ in range(3000):                                    # short random texts over the characters the scanner branches on
+        text = "".join(rnd.choice("/*\"'\\\n#a ;") for _ in range(rnd.randrange(1, 24)))
+        assert keepname.strip_c(text) == _strip_c_loop(text), repr(text)
+    files = sorted((ROOT / "src").rglob("*.c"))[:40] + sorted((ROOT / "tools").glob("*.py"))[:20]
+    assert files
+    for path in files:
+        text = path.read_text(errors="replace")
+        assert keepname.strip_c(text) == _strip_c_loop(text), str(path)
