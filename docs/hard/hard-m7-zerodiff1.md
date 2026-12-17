@@ -52,7 +52,8 @@ of the promotion gate (`make check`).
 **Rollout (ZERODIFF-Q1 (a), user 2026-12-16 21:34).** The 16 rows take the PS1-exact tier [P21]. m7-ps1exact2 r1 did rows 1, 2, 4, 5,
 18 and 19 (their "Holding rule" cells say `done:` with the commit; rows 1 and 4 share the commit `089b14d70e`, a staging slip: its
 subject names row 4 only). The three bound rows are two arms: the PS1 arm is the original's unchecked index, the PC arm reads the same
-address through the RAM image (`PS1_P(T, PS1_A(table) + offset)`), not a clamp. The other rows of the ruling belong to the sibling tasks.
+address through the RAM image (`PS1_P(T, PS1_A(table) + offset)`), not a clamp. A comments-only lint repair of rows 1 and 18 followed in
+`52507d1f41` (two `/* PS1-layout */` tags on row 1's PC arm, row 18's header comment reworded for the marker lint). The other rows of the ruling belong to the sibling tasks.
 
 ## Why nothing moves under the current rules
 
