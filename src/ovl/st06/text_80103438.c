@@ -15,7 +15,7 @@
 #include "plwork.h"
 #include "ovl/st06_decls.h"
 extern u8 St06_intro_spawn_records[];
-extern u8 D_8012391C[];
+extern u8 St06_intro_delayed_spawn_record[];
 void Hud_rows_clear(void);
 
 /* Steps the intro by rec->f04, setting up the player, running scene cues and requesting stage 6, entry 5.
@@ -53,7 +53,7 @@ void St06_step_intro(StgRec *rec) {
         if (((StgHdlRec *)rec)->countdown == 0x20) {
             rec->f04++;
             ((PL_WORK *)D_800B51B0)->f00 ^= 2;
-            Scene_spawn_record(D_8012391C);
+            Scene_spawn_record(St06_intro_delayed_spawn_record);
         }
         break;
     case 4:
@@ -108,9 +108,9 @@ extern u8 St06_cd_load_scene_camera_commands[];
 extern u8 St06_cd_load_scene_after_load_camera_commands[];
 extern u8 St06_cd_load_scene_cues[];
 extern u8 St06_cd_load_scene_after_load_cues[];
-extern u8 D_80123EF0[6]; /* byte, halfword at +2, halfword at +4 */
+extern u8 St06_cd_load_scene_layer0_init[6]; /* byte, halfword at +2, halfword at +4 */
 
-/* Four-step sequence on f05: step 0 initialises (Camera_init_scene_motion, Scene_spawn_record, the St06_cd_load_scene_camera_commands/St06_cd_load_scene_cues tables, D_80123EF0 copied
+/* Four-step sequence on f05: step 0 initialises (Camera_init_scene_motion, Scene_spawn_record, the St06_cd_load_scene_camera_commands/St06_cd_load_scene_cues tables, St06_cd_load_scene_layer0_init copied
  * to D_800BBA90/D_800BBAB0/D_800BBAB2); steps 1 and 2 queue CD requests (Cd_enqueue_6, then Cd_enqueue_4_id once Cd_is_busy and
  * Fade_timer are 0); step 3 waits for Cd_is_reading, switches to the St06_cd_load_scene_after_load_camera_commands/St06_cd_load_scene_after_load_cues tables and advances f04. Each call also
  * sets state mask 0x01 when Scene_check_skip_request is not 0 and calls Camera_step_scene_script and Scene_step_script_record. */
@@ -126,9 +126,9 @@ void St06_setup_scene_with_cd_loads(StgRec *r) {
         D_800BC7F0 = PS1_A(St06_cd_load_scene_camera_commands);
         h->fA4 = PS1_A(St06_cd_load_scene_cues);
         Scene_spawn_record(St06_cd_load_scene_spawn_record);
-        D_800BBA90[0] = D_80123EF0[0];
-        *(u16 *)D_800BBAB0 = *(u16 *)(D_80123EF0 + 2);
-        *(u16 *)D_800BBAB2 = *(u16 *)(D_80123EF0 + 4);
+        D_800BBA90[0] = St06_cd_load_scene_layer0_init[0];
+        *(u16 *)D_800BBAB0 = *(u16 *)(St06_cd_load_scene_layer0_init + 2);
+        *(u16 *)D_800BBAB2 = *(u16 *)(St06_cd_load_scene_layer0_init + 4);
         r->f05 = r->f05 + 1;
         break;
     case 1:

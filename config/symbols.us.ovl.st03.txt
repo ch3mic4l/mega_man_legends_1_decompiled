@@ -591,3 +591,7 @@ St03_landing_1_3_byte_0E = 0x801151C0;
 St03_landing_1_3_byte_0F = 0x801151C1;
 St03_landing_1_3_warmup_steps = 0x801151C2;
 St03_landing_1_3_word_28 = 0x801151C4;
+St03_dispatch_f04_handlers = 0x80115370;
+St03_dispatch_f04_b_handlers = 0x801166A8;
+St03_dispatch_f04_c_handlers = 0x801166B4;
+St03_forest_script_actor_start_fix = 0x8011CA98;

@@ -1167,7 +1167,7 @@ void Stg_run_state_clear_f35C(ObjHdr *h) {
 
 void St09_three_mode_actor_run(StgRec *);
 extern u8 St09_group_actor_collision_bounds[];
-extern u8 D_8011DF58[];
+extern u8 St09_group_actor_reach_box[];
 
 /* Initializes the model, group state and hit points. Selects the actor
  * tables, starts animation 0x14 and runs the first update. */
@@ -1197,7 +1197,7 @@ void St09_init_group_actor(StgRec *actor) {
     actor->fB0 = 0x80;
     actor->fB2 = 0x80;
     actor->f78 = (s32)PS1_A(St09_group_actor_collision_bounds);
-    actor->f10 = (s32)PS1_A(D_8011DF58);
+    actor->f10 = (s32)PS1_A(St09_group_actor_reach_box);
     actor->vel_x = 0;
     actor->vel_y = 0;
     actor->vel_z = 0;
@@ -2159,7 +2159,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
 }
 
 extern u8 St09_interactive_object_collision_bounds[];
-extern u8 D_8011DFD8[];
+extern u8 St09_interactive_object_reach_box[];
 void *Stg_turn_offset_by_heading(void *, s32, s16, s16, s32);
 /* Init of an actor slot: flag bits 1 and 2, size words 0x200, colour 0x4210, height from func_80048E6C, the animation rows, group flags 0 and word
  * 0x08880000, the box (-0x30, -0x48, 0, 0x48) and Chase_init on +0x328. The position copy at +0x310 is the box turned by the heading f56
@@ -2184,7 +2184,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->pos.y = height;
     rec->f20 = (u32)height << 0x10;
     rec->f78 = (s32)PS1_A(St09_interactive_object_collision_bounds);
-    rec->f10 = (s32)PS1_A(D_8011DFD8);
+    rec->f10 = (s32)PS1_A(St09_interactive_object_reach_box);
     rec->vel_x = 0xA;
     rec->vel_y = 0;
     rec->vel_z = 0;
