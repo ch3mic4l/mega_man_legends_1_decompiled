@@ -37,7 +37,7 @@ void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
 void Camera_init_scene_motion(s32, s32, s32);
 s32 func_80042238(void *);
-void func_80042314(void *);
+void Actor_work_clear(void *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_reading(void);
@@ -241,7 +241,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
         if (ctl->state == 10 && Fade_timer == 0) {
             func_8002EE90(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
             D_800C1B92[0] &= 0x7F;

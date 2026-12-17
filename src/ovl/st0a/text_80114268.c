@@ -77,7 +77,7 @@ void Sound_queue_command(u16, s32, s32);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void Camera_reset_behind_player(void);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 s32 Stg_spawn_woods_boss(void);
 void Pool_defer_class40_free(u8 *);
 extern u8 D_80098788;
@@ -216,7 +216,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St0a_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
 void Stg_near_mode4_face_track(StgRec *arg0);
@@ -386,7 +386,7 @@ void Stg_step_woods_boss_exit_cue(StgFx *fx) {
     }
 }
 
-/* Scripted step, state in f08. 0: while the player's pos.x is below -0x7CF: nothing (the step returns); at -0x7CF or more, Player_disable_hits_if_alive nonzero sets mask 0x40 in the player's fBD and advances, zero releases the record (Pool_defer_classC0_free). 1: when func_80042238 (player) is nonzero: the player's kind = 3, f09 = 0, advance. 2: func_80053A08 (0, 0xB), advance. 3: when mask 0x08000000 of D_80098A58 is clear: Fade_start_task (0xA), advance. 4: when Fade_timer is 0, advance. 5: func_80042314 (player); D_800C356C[0] = 2, Stage_request_stage = 7, Stage_request_entry = 5, the entries D_800C3560, 3562, 3564, 356A and 356D [0] = 0 and D_800C3571[0] = D_800C3570[0] = 0xFF; the record is released. */
+/* Scripted step, state in f08. 0: while the player's pos.x is below -0x7CF: nothing (the step returns); at -0x7CF or more, Player_disable_hits_if_alive nonzero sets mask 0x40 in the player's fBD and advances, zero releases the record (Pool_defer_classC0_free). 1: when func_80042238 (player) is nonzero: the player's kind = 3, f09 = 0, advance. 2: func_80053A08 (0, 0xB), advance. 3: when mask 0x08000000 of D_80098A58 is clear: Fade_start_task (0xA), advance. 4: when Fade_timer is 0, advance. 5: Actor_work_clear (player); D_800C356C[0] = 2, Stage_request_stage = 7, Stage_request_entry = 5, the entries D_800C3560, 3562, 3564, 356A and 356D [0] = 0 and D_800C3571[0] = D_800C3570[0] = 0xFF; the record is released. */
 void Stg_step_woods_return_to_stage7(StgFx *fx) {
     StgRec *rec = (StgRec *)fx;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -426,7 +426,7 @@ void Stg_step_woods_return_to_stage7(StgFx *fx) {
         }
         return;
     case 5:
-        func_80042314((u8 *)pl);
+        Actor_work_clear((u8 *)pl);
         D_800C356C[0] = 2;
         Stage_request_stage = 7;
         Stage_request_entry = 5;

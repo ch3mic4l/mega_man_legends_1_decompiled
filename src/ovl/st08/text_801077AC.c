@@ -177,7 +177,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St08_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -246,7 +246,7 @@ void St08_init_introduction_actor(StgRec *);
 void Sce_flag_select_in_group(u32);
 void Camera_init_scene_motion(s32, s32, s32);
 void Camera_reset_to_player(void);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern u8 D_800A395C;
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 
@@ -340,7 +340,7 @@ void Stg_step_actor_introduction(StgRec *r, u32 unused) {
         if (!(D_80098A58 & 0x08000000)) {
             D_800A395C = 1;
             Camera_reset_to_player();
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
             r->f04 = 0;
             r->f0C = 0x2C;
@@ -643,7 +643,7 @@ void Stg_step_painter_talk(StgRec *painter) {
 
     if (D_800B5334 == PS1_A(painter)) {
         if (Sce_flag_test(0x36U) != 0) {
-            func_80063BC8((s32)PS1_A(&((StgMove *)painter)->pos), 0, 0, 0x1A);
+            Player_post_request((s32)PS1_A(&((StgMove *)painter)->pos), 0, 0, 0x1A);
             return;
         }
         if (Sce_flag_test(0x549U) != 0) {
@@ -678,7 +678,7 @@ void Stg_step_painter_talk(StgRec *painter) {
 
 /* Slot 1 of the painter's sub-state table St08_painter_mode1_states (after Stg_step_painter_talk, which sets f09 1
  * for a plain talk): holds the camera on the kind-0x50 actor (St08_find_actor_kind_50) with player
- * control off (mask 0x02), posts player request 0x14 at its position (func_80063BC8) once the camera
+ * control off (mask 0x02), posts player request 0x14 at its position (Player_post_request) once the camera
  * is set, restores the camera and control when the request D_800987B0 is done, then restarts the
  * idle animation and goes back to slot 0. */
 void St08_step_painter_talk_camera_on_kind_50(StgRec *rec) {
@@ -703,7 +703,7 @@ void St08_step_painter_talk_camera_on_kind_50(StgRec *rec) {
         break;
     case 1:
         if (Camera_is_blending() == 0) {
-            func_80063BC8((s32)PS1_A(&rec->pos), 1, 0, 0x14);
+            Player_post_request((s32)PS1_A(&rec->pos), 1, 0, 0x14);
             rec->state++;
         }
         break;
@@ -1176,7 +1176,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
     }
 }
 
-/* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when Fade_timer is 0, func_80063BC8(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] is 0: func_80042314(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+/* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when Fade_timer is 0, Player_post_request(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] is 0: Actor_work_clear(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *rec) {
     PL_WORK *pl;
@@ -1202,7 +1202,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         /* fallthrough */
     case 2:
         if (Fade_timer == 0) {
-            func_80063BC8((s32)PS1_A(&rec->pos), 2, 0, 5);
+            Player_post_request((s32)PS1_A(&rec->pos), 2, 0, 5);
             rec->vel_x = 0x200;
             rec->f56 = 0xA8C;
             rec->f00 |= 2;
@@ -1228,7 +1228,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
         Stg_walker_fall_to_ground(rec, func_8004B414((u8 *)rec));
         if (D_800987B0[0] == 0) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
             func_8001DA8C(0x239U);
             rec->f08 = 1;
@@ -2094,7 +2094,7 @@ void St08_defer_record_10C_free_AD74(StgRec *rec) {
 
 /* The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
 /* Runs only while D_80098A58 mask 0x08000000 is clear: calls Fade_start_task(0xA), sets the D_800C356x camera globals and
- * D_800C1B89/D_800C1B8A, then, once D_800C356C is 2 and Fade_timer is 0, bumps D_800C356C and calls func_80042314 on the player. */
+ * D_800C1B89/D_800C1B8A, then, once D_800C356C is 2 and Fade_timer is 0, bumps D_800C356C and calls Actor_work_clear on the player. */
 void Stg_route_actor_request_stage_change(StgRec *r) {
     if (!(D_80098A58 & 0x08000000)) {
         if (r->f09 == 0) {
@@ -2120,7 +2120,7 @@ void Stg_route_actor_request_stage_change(StgRec *r) {
         }
         if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
         }
     }
 }

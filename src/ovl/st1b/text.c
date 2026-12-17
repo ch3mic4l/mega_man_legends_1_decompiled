@@ -226,12 +226,12 @@ void Flutter_step_scene_dialogue(StgRec *scene) {
 }
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 
 /* Clears the player's actor work, queues the CD command
  * and clears the scene record's flags to end the dialogue. */
 void Flutter_end_scene_dialogue(StgRec *scene) {
-    func_80042314(D_800B51B0);
+    Actor_work_clear(D_800B51B0);
     Cd_enqueue_2(0, 1, 0);
     scene->f00 = 0;
 }
@@ -1099,7 +1099,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
             Camera_reset_to_player();
             pl = (PL_WORK *)D_800B51B0;
             pl->f00 |= 2;
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->life = pl->fB0;
             Hud_life_gauge_release_hold();
             func_8002EE90(0x56, 0x80);

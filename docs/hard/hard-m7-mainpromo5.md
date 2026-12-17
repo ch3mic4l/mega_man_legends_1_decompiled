@@ -54,7 +54,7 @@ apply-proposals task.
 | `Stack_switch_high` | `src/main/game_80017618.c` | 80 | 20 differing lines, size 8 vs 80 bytes (score 2200) | refused-form:frame-sibling | kept FUNCTIONAL (not reached) | docs/hard/hard-m7-mainpromo4.md:27 |
 | `Sound_stop_used_slots` | `src/main/game_80017618.c` | 168 | 20 differing lines, size 152 vs 168 bytes (score 682) | unclassified | kept FUNCTIONAL (not reached) | no earlier row |
 | `Start_bar_draw` | `src/main/game_8005ECE0.c` | 548 | 20 differing lines (score 900) | codegen | kept FUNCTIONAL (not reached) | docs/hard/hard-m7-mainpromo1.md:21; earlier figure /s900 |
-| `func_8005382C` | `src/main/game_800485E4.c` | 476 | 21 differing lines (score 113) | refused-form:frame-sibling | kept FUNCTIONAL (not reached) | docs/hard/hard-m7-mainpromo3.md:19 |
+| `Moji_start_slot_message` | `src/main/game_800485E4.c` | 476 | 21 differing lines (score 113) | refused-form:frame-sibling | kept FUNCTIONAL (not reached) | docs/hard/hard-m7-mainpromo3.md:19 |
 | `Map_walk_models_mode01` | `src/main/game_800203A8.c` | 416 | 22 differing lines (score 823) | codegen | kept FUNCTIONAL (not reached) | docs/hard/hard-m7-promo5.md:62; earlier figure 20 |
 | `Map_walk_models_mode23` | `src/main/game_800203A8.c` | 416 | 22 differing lines (score 823) | refused-form:frame-sibling | kept FUNCTIONAL (not reached) | docs/hard/hard-m7-mainpromo4.md:3 |
 | `Map_edge_move_nearer` | `src/main/game_800485E4.c` | 1032 | 22 differing lines, size 1016 vs 1032 bytes (score 685) | codegen | kept FUNCTIONAL (not reached) | docs/hard/hard-m7-mainretry7.md:115 |

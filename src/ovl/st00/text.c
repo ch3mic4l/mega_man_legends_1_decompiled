@@ -140,7 +140,7 @@ extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern u8 D_800C3571[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_reading(void);

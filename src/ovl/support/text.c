@@ -113,7 +113,7 @@ void Support_main_menu_step(void) {
             goto end;
         }
         *step += 1;
-        func_8005382C(0, SUPPORT_TEXT, 1);
+        Moji_start_slot_message(0, SUPPORT_TEXT, 1);
     }
     if (D_80098A58 >= 0) {
         *(s32 *)Support_state_block = Support_menu_choice_states[D_80098A58 & 0xFF]; /* PS1-layout: the index and the step bytes as one word */
@@ -133,7 +133,7 @@ void Support_leave(void) {
 
     switch (current) {
     case 0:
-        func_8005382C(0, SUPPORT_TEXT, 0x1C);
+        Moji_start_slot_message(0, SUPPORT_TEXT, 0x1C);
         *step += 1;
         break;
     case 1:
@@ -355,7 +355,7 @@ void Support_roll_talk_step(void) {
         PS1_RAM_REF(u8, Support_step)++;
         break;
     case 2:
-        func_8005382C(0, SUPPORT_TEXT, 5);
+        Moji_start_slot_message(0, SUPPORT_TEXT, 5);
         Support_model_b_anim_request = 8;
         PS1_RAM_REF(u8, Support_step) += 1;
         break;
@@ -472,7 +472,7 @@ void Support_roll_menu_talk(void) {
 
     switch (current) {
     case 0:
-        func_8005382C(0, SUPPORT_TEXT, 10);
+        Moji_start_slot_message(0, SUPPORT_TEXT, 10);
         Support_model_b_anim_request = 8;
         *sub_step += 1;
         break;
@@ -495,8 +495,8 @@ void Support_roll_menu_talk(void) {
 void Support_roll_weapons_menu(void) {
     switch (PS1_RAM_REF(u8, Support_sub_step)) {
     case 0:
-        func_8005382C(0, SUPPORT_TEXT, 0xF);
-        func_8005382C(1, SUPPORT_TEXT, 0x10);
+        Moji_start_slot_message(0, SUPPORT_TEXT, 0xF);
+        Moji_start_slot_message(1, SUPPORT_TEXT, 0x10);
         Support_model_b_anim_request = 8;
         PS1_RAM_REF(u8, Support_sub_step) += 1;
         break;
@@ -583,7 +583,7 @@ void Support_roll_change_weapon(void) {
         Support_weapon_panel_x += 0xD;
         if (Support_weapon_panel_x >= 0) {
             PS1_RAM_REF(u8, Support_sub_step_2) += 1;
-            func_8005382C(0, SUPPORT_TEXT, 0x64);
+            Moji_start_slot_message(0, SUPPORT_TEXT, 0x64);
             Support_model_b_anim_request = 8;
             Support_list_answer = 0;
         }
@@ -759,7 +759,7 @@ void Support_roll_change_weapon_cursor(void) {
                 Support_view_or_scroll_frames[0] = PS1_RAM_REF(s16, Support_view_or_scroll_frames[0x44]) * 16;
                 PS1_RAM_REF(s16, Support_view_or_scroll_frames[0x44]) = 0;
                 Moji_stop_slot(0);
-                func_8005382C(0, SUPPORT_TEXT, (u8)Support_weapon_list_text_entries[Support_menu_selection]);
+                Moji_start_slot_message(0, SUPPORT_TEXT, (u8)Support_weapon_list_text_entries[Support_menu_selection]);
                 Support_selected_weapon_rot_z = 0;
                 Support_selected_weapon_rot_y = 0;
                 Support_selected_weapon_rot_x = 0;
@@ -770,7 +770,7 @@ void Support_roll_change_weapon_cursor(void) {
             }
             if (D_800C0C2A & 0x4008) {
                 Moji_stop_slot(0);
-                func_8005382C(0, SUPPORT_TEXT, 0x65);
+                Moji_start_slot_message(0, SUPPORT_TEXT, 0x65);
                 Sound_queue_command(0x88, 0, 0);
                 Support_model_b_anim_request = 8;
                 position = Support_menu_selection;
@@ -828,7 +828,7 @@ void Support_roll_enhance_weapon_cursor(void) {
                 Support_view_or_scroll_frames[0x44] = 0;
                 Moji_stop_slot(0);
                 Moji_set_text_param(*(s32 *)((u8 *)Support_view_or_scroll_frames + 0x56)); /* PS1-layout: the word at Support_menu_selection (0x56 on from Support_view_or_scroll_frames), passed whole */
-                func_8005382C(0, SUPPORT_TEXT, 0x83);
+                Moji_start_slot_message(0, SUPPORT_TEXT, 0x83);
                 Support_selected_weapon_rot_z = 0;
                 Support_selected_weapon_rot_y = 0;
                 Support_selected_weapon_rot_x = 0;
@@ -843,7 +843,7 @@ void Support_roll_enhance_weapon_cursor(void) {
                 Moji_stop_slot(0);
                 position = PS1_RAM_REF(u32, Support_menu_selection);
                 Moji_set_price(*PS1_P(u16, PS1_A(D_8008D8EC) + position * 40 + D_800B56A4[Support_weapon_list_weapon_ids[position] * 8] * 2) * 10); /* PS1-layout: the row of the table by position, the byte picked by the weapon, in halfwords */
-                func_8005382C(0, SUPPORT_TEXT, 0x99);
+                Moji_start_slot_message(0, SUPPORT_TEXT, 0x99);
                 Support_model_b_anim_request = 8;
                 Support_list_answer = 1;
             }
@@ -921,7 +921,7 @@ void Support_roll_enhance_choice(void) {
             break;
         }
         Moji_set_price(price);
-        func_8005382C(0, SUPPORT_TEXT, entry);
+        Moji_start_slot_message(0, SUPPORT_TEXT, entry);
     }
     pad_ptr = &D_800C0C2A;
     if (*pad_ptr & 0x1000) {
@@ -933,11 +933,11 @@ void Support_roll_enhance_choice(void) {
     if ((D_80098A58 & 0x20000) && (*pad_ptr & 0x4008)) {
         Moji_stop_slot(0);
         if (Game_zenny_cannot_pay(-price) != 0) {
-            func_8005382C(0, SUPPORT_TEXT, 0x85);
+            Moji_start_slot_message(0, SUPPORT_TEXT, 0x85);
             Support_list_answer = 1;
         } else {
             Support_enhance_purchase_price = price;
-            func_8005382C(0, SUPPORT_TEXT, 0x86);
+            Moji_start_slot_message(0, SUPPORT_TEXT, 0x86);
             Support_list_answer = 3;
         }
         Support_model_b_anim_request = 8;
@@ -1552,8 +1552,8 @@ void Support_roll_enhance_weapon(void) {
         if (Support_weapon_panel_x >= 0) {
             Support_sub_step_2 += 1;
             Moji_set_text_param(Support_menu_selection);
-            func_8005382C(0, SUPPORT_TEXT, 0x83);
-            func_8005382C(1, SUPPORT_TEXT, 0x82);
+            Moji_start_slot_message(0, SUPPORT_TEXT, 0x83);
+            Moji_start_slot_message(1, SUPPORT_TEXT, 0x82);
             Support_model_b_anim_request = 8;
             Support_list_answer = 0;
         }
@@ -1562,14 +1562,14 @@ void Support_roll_enhance_weapon(void) {
     case 4: {
         s16 *sel = &Support_list_answer;
 
-        func_8005382C(3, SUPPORT_TEXT, 2);
+        Moji_start_slot_message(3, SUPPORT_TEXT, 2);
         Support_roll_enhance_weapon_cursor();
         Support_weapon_list_frame_2();
         switch (*sel) {
         case 0:
             break;
         case 1:
-            func_8005382C(1, SUPPORT_TEXT, 0x84);
+            Moji_start_slot_message(1, SUPPORT_TEXT, 0x84);
             Support_sub_step_2 = 5;
             *sel = 0;
             Support_enhance_column = 0;
@@ -1596,8 +1596,8 @@ void Support_roll_enhance_weapon(void) {
             break;
         case 2:
             Moji_set_text_param(Support_menu_selection);
-            func_8005382C(0, SUPPORT_TEXT, 0x83);
-            func_8005382C(1, SUPPORT_TEXT, 0x82);
+            Moji_start_slot_message(0, SUPPORT_TEXT, 0x83);
+            Moji_start_slot_message(1, SUPPORT_TEXT, 0x82);
             Support_model_b_anim_request = 8;
             Support_list_answer = 0;
             Support_sub_step_2 = 4;
@@ -1624,7 +1624,7 @@ void Support_roll_enhance_weapon(void) {
         Game_zenny_add(-Support_enhance_purchase_price, 0, 0);
         Support_weapon_list_frame_2();
         Player_refill_selected_weapon();
-        func_8005382C(0, SUPPORT_TEXT, 0x87);
+        Moji_start_slot_message(0, SUPPORT_TEXT, 0x87);
         Sound_queue_command(0x89, 0, 0);
         Support_sub_step_2 += 1;
         break;
@@ -1635,7 +1635,7 @@ void Support_roll_enhance_weapon(void) {
             break;
         }
     start_text:
-        func_8005382C(1, SUPPORT_TEXT, 0x84);
+        Moji_start_slot_message(1, SUPPORT_TEXT, 0x84);
         Support_sub_step_2 = 5;
         Support_enhance_choice_first_frame = 1;
         break;
@@ -1683,7 +1683,7 @@ void Support_roll_item_menu(void) {
 
     switch (*sub_step) {
     case 0:
-        func_8005382C(0, SUPPORT_TEXT, 0x14);
+        Moji_start_slot_message(0, SUPPORT_TEXT, 0x14);
         Support_model_b_anim_request = 8;
         *sub_step += 1;
         break;
@@ -1739,9 +1739,9 @@ void Support_roll_item_ok(void) {
         break;
     case 5:
         if (Support_develop_result != 0) {
-            func_8005382C(0, SUPPORT_TEXT, 0x15);
+            Moji_start_slot_message(0, SUPPORT_TEXT, 0x15);
         } else {
-            func_8005382C(0, SUPPORT_TEXT, 0x17);
+            Moji_start_slot_message(0, SUPPORT_TEXT, 0x17);
         }
         Support_model_b_anim_request = 8;
         goto next;
@@ -1823,7 +1823,7 @@ void Support_roll_car_menu(void) {
         func_8001DA8C(0x319);
         func_8001DA8C(0x31A);
         Sce_flag_clear(Support_player_start_by_stage[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
-        func_8005382C(0, SUPPORT_TEXT, 0x19);
+        Moji_start_slot_message(0, SUPPORT_TEXT, 0x19);
         Support_model_b_anim_request = 8;
         *sub_step += 1;
         break;
@@ -1948,7 +1948,7 @@ void Support_data_talk_step(void) {
         PS1_RAM_REF(u8, Support_step)++;
         break;
     case 2:
-        func_8005382C(0, SUPPORT_TEXT, 0x8F);
+        Moji_start_slot_message(0, SUPPORT_TEXT, 0x8F);
         {
             u8 *step = &PS1_RAM_REF(u8, Support_step);
             *step += 1;
@@ -2107,7 +2107,7 @@ void Support_roll_splash_mine_step(void) {
 
     switch ((u8)cur) {
     case 0:
-        func_8005382C(0, SUPPORT_TEXT, 0x1E);
+        Moji_start_slot_message(0, SUPPORT_TEXT, 0x1E);
         (*step)++;
         break;
     case 1:

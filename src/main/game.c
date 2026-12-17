@@ -1244,7 +1244,7 @@ void Title_continue_step(u8 *task) {
 }
 
 extern s32 D_80098A58[]; /* the debug/option flag word (bit 0x40000000 ends the wait of step 2) */
-extern u32 Pad_layout_message[]; /* the text handed to func_8005382C */
+extern u32 Pad_layout_message[]; /* the text handed to Moji_start_slot_message */
 
 /* The object of a message screen: step 0 waits for the fade Fade_timer to be 0 (the fade step and the cursor of Title_menu_tabs_draw run while it is not), then closes the message windows and starts
  * the text Pad_layout_message in slot 0 (entry -1) with the hold timer (u16 at +4) at 0x384; step 2 ends the screen (step 0, object kind 4) when D_80098A58 bit 0x40000000 or a button bit 8 is set,
@@ -1262,7 +1262,7 @@ void Title_message_step(u8 *task) {
         /* fall through */
     case 1:
         Moji_work_stop_all();
-        func_8005382C(0, Pad_layout_message[0], -1);
+        Moji_start_slot_message(0, Pad_layout_message[0], -1);
         *(u16 *)(task + 4) = 0x384; /* PS1-layout */
         task[1]++; /* PS1-layout */
         Title_update_scene_frame();

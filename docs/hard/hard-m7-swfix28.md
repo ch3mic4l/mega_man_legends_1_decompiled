@@ -36,7 +36,7 @@ checks); hand mutant byte 2 for byte 1 at the second read: FAIL 438 of 3074, kil
 ## What is left: the s3/s0 slot (cause 2)
 
 The other 20 lines are one cause. In the shared tail (label `answered`), the target loads the data word `slot->w44` first
-(`lw s3, 0x44(s0)` at 0x80059A3C, before the flags word) and keeps it in s3 across both `func_8005382C` calls, so slot and text are
+(`lw s3, 0x44(s0)` at 0x80059A3C, before the flags word) and keeps it in s3 across both `Moji_start_slot_message` calls, so slot and text are
 both live and four saved registers are needed (frame 0x38). This C's load sinks below the slot's last use (`lw s0, 0x44(s0)` just
 before the first call), the text reuses s0 and the frame is 0x30 (628 B). Moving the C statement does not move it (first, after the
 flags, or `slot->w44` at both calls: 24, 24, 53 lines): at `-O2` cc1 2.7.2 runs sched1, which moves the load down because nothing in

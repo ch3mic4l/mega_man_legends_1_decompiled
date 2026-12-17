@@ -134,7 +134,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St19_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -1943,9 +1943,9 @@ extern u8 D_800C3571;
 extern s8 D_800C356C;
 extern s8 D_800C356D[];
 extern u8 D_800C3570;
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 /* Drives the sequence state D_800C356C (with Fade_start_task(0xA)) while mask 0x08000000 of D_80098A58 is
- * clear, and releases the player (func_80042314) when the sequence is done.
+ * clear, and releases the player (Actor_work_clear) when the sequence is done.
  * The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
 void Stg_route_actor_request_stage_change(u8 *h) {
     if (!(D_80098A58 & 0x08000000)) {
@@ -1972,7 +1972,7 @@ void Stg_route_actor_request_stage_change(u8 *h) {
         }
         if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
         }
     }
 }

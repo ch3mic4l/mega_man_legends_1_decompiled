@@ -92,7 +92,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St11_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -148,7 +148,7 @@ void Stg_idle_tile_cube_6(StgRec *arg0);
 extern u32 St11_hold_marker_set_flags[];
 extern u32 St11_hold_marker_message_ids[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Pool_defer_classE0_free(u8 *);
 #define W18(r, off) (*(u32 *)((u8 *)(r) + (off))) /* PS1-layout: the matrix words at 0x18..0x34 */
 /*
@@ -157,7 +157,7 @@ void Pool_defer_classE0_free(u8 *);
  * frames; 3 waits for the pose to end (fA7 < 0), plays a sound (Moji_start_row_message) and, for the main instance (f03 == 0), shows a
  * marker 0xC8 above the player; 4 spins the marker's matrix (scaled 0x400, yaw from the frame counter) while the button bit
  * 27 of D_80098A58 is held, then starts the player's pose 0x35; 5 waits for that pose to end; 10 plays a sound
- * (func_8001DA8C), gives the player back (func_80042314, f184 = 0) and frees the event. What the event is in the stage was not seen.
+ * (func_8001DA8C), gives the player back (Actor_work_clear, f184 = 0) and frees the event. What the event is in the stage was not seen.
  */
 void Stg_hold_marker_hold_player(StgRec *evt) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -237,7 +237,7 @@ void Stg_hold_marker_hold_player(StgRec *evt) {
         break;
     case 10:
         func_8001DA8C(St11_hold_marker_set_flags[evt->f03]);
-        func_80042314((u8 *)pl);
+        Actor_work_clear((u8 *)pl);
         pl->f184 = 0;
         pl->f00 |= 2;
         Pool_defer_classE0_free((u8 *)evt);

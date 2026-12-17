@@ -164,7 +164,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St04_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -240,7 +240,7 @@ extern s16 St04_award_a_roll_angles[8];
 /* Step handler (a state machine on the byte `state`, cases 0 to 3 fall through to the next) of a turning object: state 0 starts
  * the sound 0x13C at its position unless f0D is 1, and sets the target heading f0F to f0B + 0x10 (one eighth of a turn, 6 bits);
  * state 1 does nothing but step on; state 2 turns f0B a step at a time (rebuilding the matrix at 0x18 as Stg_award_a_part_pose does)
- * until it reaches f0F, then steps on after one more pass; state 3 posts f0E through func_80063BC8 when f0D is 1 and f0E is
+ * until it reaches f0F, then steps on after one more pass; state 3 posts f0E through Player_post_request when f0D is 1 and f0E is
  * not -1; state 4 waits for bit 27 of D_80098A58 to clear, then resets f09, the state and the word at 0x48. */
 void Stg_award_a_turn(StgRec *obj) {
     MATRIX *rot;
@@ -276,7 +276,7 @@ void Stg_award_a_turn(StgRec *obj) {
         break;
     case 3:
         if (obj->f0D == 1 && (s8)obj->f0E != -1) {
-            func_80063BC8((s32)PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
+            Player_post_request((s32)PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
         }
         obj->state = obj->state + 1;
         break;
@@ -518,14 +518,14 @@ void Stg_award_b_wait(StgRec *obj) {
 }
 
 s32 func_80042238(u8 *rec);
-void func_80042314(u8 *rec);
+void Actor_work_clear(u8 *rec);
 void Moji_start_row_message(s32 kind, u32 mode, u32 arg, s32 slot);
 s32 Stg_award_b_ready(StgRec *arg0);
 
 /* Pickup collection step (st05's Stg_award_b_give): step 0 waits for func_80042238 on the player, then puts the player in kind 3 (f448
  * 0x30, the word at 0xC cleared); step 1 opens the item message (Moji_start_row_message: a money amount when f0D has bit 7, else the item
- * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through func_80063BC8 when f0D is 0; step 2 waits for bit 27 of
- * D_80098A58 to clear, releases the player (func_80042314, f184 cleared, flag 2) and restarts the record at state 1. */
+ * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through Player_post_request when f0D is 0; step 2 waits for bit 27 of
+ * D_80098A58 to clear, releases the player (Actor_work_clear, f184 cleared, flag 2) and restarts the record at state 1. */
 void Stg_award_b_give(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     /* NEEDED (formlint): local `v`: s8 -> s32: 25 differing lines, size 492 -> 488 B. */
@@ -550,7 +550,7 @@ void Stg_award_b_give(StgRec *obj) {
             v = obj->f0D;
             if (v == 0) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-                func_80063BC8((s32)PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
+                Player_post_request((s32)PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
             } else if (v != 1) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
@@ -572,7 +572,7 @@ void Stg_award_b_give(StgRec *obj) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f184 = 0;
             pl->f00 |= 2;
             obj->f08 = 1;

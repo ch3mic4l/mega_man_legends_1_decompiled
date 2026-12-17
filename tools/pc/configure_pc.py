@@ -238,9 +238,9 @@ FUNCTEST_DOUBLES = [("src/main/game_800155A4.c", "Sound_wait_for_fade_and_key_of
                     ("src/main/game_800203A8.c", "Model_draw_block_mode1", "real"),
                     # Start_strip_digits_draw (the number drawer, FUNCTIONAL, with its own test), called by Start_status_strip_draw in its own unit (that test replaces it by a recording double: wraps.c, ft_hook_Start_strip_digits_draw)
                     ("src/main/game_8005ECE0.c", "Start_strip_digits_draw", "real"),
-                    # func_8005382C (the text starter, FUNCTIONAL, test func_8005382C.c), called by Moji_draw_D6_text_request in its own unit (that test records the call: wraps.c, FTG_5382C) and by the SUPPORT
+                    # Moji_start_slot_message (the text starter, FUNCTIONAL, test Moji_start_slot_message.c), called by Moji_draw_D6_text_request in its own unit (that test records the call: wraps.c, FTG_5382C) and by the SUPPORT
                     # overlay's step (support_Support_roll_talk_step.c, the same hook)
-                    ("src/main/game_800485E4.c", "func_8005382C", "real"),
+                    ("src/main/game_800485E4.c", "Moji_start_slot_message", "real"),
                     # Start_buster_bars_begin_blend, Start_choice_cycle, Start_load_bar_targets and Start_buster_bars_blend (MATCHING), called by Start_down_menu_step in its own unit (that test records the calls: wraps.c, FTG_60248, FTG_60EC0, FTG_61840, FTG_602A4)
                     ("src/main/game_8005ECE0.c", "Start_buster_bars_begin_blend", "real"),
                     ("src/main/game_8005ECE0.c", "Start_choice_cycle", "real"),
@@ -326,7 +326,7 @@ FUNCTEST_FIXED_WRAPS = ["Table_lookup_entry_support", "SsInit", "SsSetTableSize"
 # sends a call of each to __wrap_<name>, which calls the hook when a test sets it and else the production function (a cross-object call only: the callers are st05's object
 # and no main object defines them next to a caller)
 # The first three hand wrappers are gated on ft_st05_collision_wrap; the first also serves st1a's tone fixture.
-FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_rows_clear", "Stage_trigger_test", "Sound_request_mix_fade", "Scene_add_fade_step", "Contact_reflect_speed", "func_80042238", "func_80042314", "Scene_reset_script_counters", "Camera_init_scene_motion", "Sound_queue_command", "func_80030150", "Scene_check_skip_request", "Player_clear_request", "Actor_has_weapon_action", "Camera_scene_reset", "Stage_enter_selected_area", "Hud_life_gauge_blink_hold", "SetDefDrawEnv", "SetDefDispEnv", "SetFarColor", "SetFogNear", "Pool_take_class40_actor", "Scene_spawn_preserving_slot", "pc_ps1_fn_as", "Scene_update_paired_slot_flags", "Scene_spawn_list", "Scene_clear_spawned_actor_tracking", "Scene_start_transition", "Map_cell_tile_attr",
+FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_rows_clear", "Stage_trigger_test", "Sound_request_mix_fade", "Scene_add_fade_step", "Contact_reflect_speed", "func_80042238", "Actor_work_clear", "Scene_reset_script_counters", "Camera_init_scene_motion", "Sound_queue_command", "func_80030150", "Scene_check_skip_request", "Player_clear_request", "Actor_has_weapon_action", "Camera_scene_reset", "Stage_enter_selected_area", "Hud_life_gauge_blink_hold", "SetDefDrawEnv", "SetDefDispEnv", "SetFarColor", "SetFogNear", "Pool_take_class40_actor", "Scene_spawn_preserving_slot", "pc_ps1_fn_as", "Scene_update_paired_slot_flags", "Scene_spawn_list", "Scene_clear_spawned_actor_tracking", "Scene_start_transition", "Map_cell_tile_attr",
                       "Cd_enqueue_2", "Stage_idx_save_choices", "Sound_key_off_voices_15_to_23", "func_80053A08", "Moji_work_stop_all", "func_8001DA8C", "Sce_flag_clear", "func_8001F158",
                       "psyq_rand", "func_800322A8", "Actor_anim_select_no_yaw_pose", "func_80032488", "Actor_anim_step_pose", "Actor_pose_build_yaw", "func_8004B414", "func_80048E6C",
                       "func_800341BC", "Nearobj_append_pair", "Chase_init", "func_8002F9C4",
@@ -346,7 +346,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       "Cd_is_busy",
                       # Support_roll_enhance_weapon's test (src/pc/functest/support_Support_roll_enhance_weapon.c): two more asm routines of the overlay and four routines of main
                       "Moji_set_text_param", "Moji_stop_slot", "Game_zenny_add", "Player_refill_selected_weapon",
-                      # Scene_door_phase2's test (src/pc/functest/Scene_door_phase2.c): the camera set-up Camera_reset_to_player (func_80042314 and Sce_flag_clear are above)
+                      # Scene_door_phase2's test (src/pc/functest/Scene_door_phase2.c): the camera set-up Camera_reset_to_player (Actor_work_clear and Sce_flag_clear are above)
                       "Camera_reset_to_player",
                       # Support_roll_enhance_choice's test (src/pc/functest/support_Support_roll_enhance_choice.c): the price setter and the Zenny test of main (C), and Moji_stop_slot and the text starter from above
                       "Moji_set_price", "Game_zenny_cannot_pay",
@@ -382,7 +382,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       # and Sce_flag_test (FUNCTEST_FIXED_WRAPS, its own hook)
                       "Screen_fx_stop", "Cd_enqueue_7_file", "Screen_fx_start", "Moji_set_call_index",
                       # st00 Stg_interactive_object_state's test (src/pc/functest/st00_Stg_interactive_object_state.c): no asm routine of the overlay (func_80106974, Stg_interactive_object_available and Stg_interactive_object_facing_test are C since m7-userpath51/57: FUNCTEST_OVL_DOUBLES entries) and four routines of main
-                      "func_8002EE90", "Moji_start_row_message", "func_80063BC8", "func_80051B68",
+                      "func_8002EE90", "Moji_start_row_message", "Player_post_request", "func_80051B68",
                       # Stage_idx_damage's test (src/pc/functest/Stage_idx_damage.c): its two asm callees in its own unit (game_80037534.c)
                       # Stage_idx_debris's test (src/pc/functest/Stage_idx_debris.c): the pool allocator and the angle functions (Camera_set_shake_from_distance is a FUNCTEST_DOUBLES entry); rand is above
                       "func_80031618", "rcos", "rsin",
@@ -399,7 +399,7 @@ FUNCTEST_GEN_WRAPS = ["Actor_reset_24_joint_scales", "Memory_range_zero", "Hud_r
                       "Weapon_get_slot_max_charge",
                       # st08 Stg_update_bouncing_actor's test (src/pc/functest/st08_Stg_update_bouncing_actor.c): the stage record's collision step (main, cross-object); its other callees are above or FUNCTEST_OVL_DOUBLES
                       "Actor_anim_unpack_pose",
-                      # (func_8005382C, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of Moji_draw_D6_text_request (m7-userpath32) and of the SUPPORT test's callers)
+                      # (Moji_start_slot_message, the text starter, is a FUNCTEST_DOUBLES entry now: it is C in the unit of Moji_draw_D6_text_request (m7-userpath32) and of the SUPPORT test's callers)
                       # st0a Stg_launch_from_third_point's test (src/pc/functest/st0a_Stg_launch_from_third_point.c): the effect hand-over
                       "Stage_pickup_drop_first",
                       # st0a St0a_step_homing_object_fall's test (src/pc/functest/st0a_St0a_step_homing_object_fall.c): the list insert it ends in

@@ -78,7 +78,7 @@ void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 St09_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void St09_defer_record_3C0_free_8098(StgRec *h);
-void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
+void Player_post_request(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
 void Stg_step_husband_dialogue_cue(StgRec *arg0);
 void St09_defer_record_3C0_free_8C70(u8 *arg0);
@@ -88,14 +88,14 @@ extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Stg_interactive_object_setup(StgRec *);
 s32 Stg_interactive_object_available(StgRec *);
 s32 Stg_interactive_object_facing_test(StgRec *);
 
 /* Per-tick state machine of a stage object (f08 0..10): sets up its animation (Stg_interactive_object_setup, func_800322A8), waits until the player's f184 holds
  * this record and Stg_interactive_object_facing_test accepts, then (func_80042238 true) sets the player's kind to 3 and f448 to 48; state 7 acts on f0D / f0E
- * (func_80063BC8, Moji_start_row_message, func_8001DA8C(f0C + 0x400)); state 10 calls func_80042314 on the player, clears f184 and sets bit 1 of its f00.
+ * (Player_post_request, Moji_start_row_message, func_8001DA8C(f0C + 0x400)); state 10 calls Actor_work_clear on the player, clears f184 and sets bit 1 of its f00.
  * Ends with func_80051B68 and one func_800341BC call. What the object is is not known. */
 void Stg_interactive_object_state(StgRec *rec, s32 unused) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
@@ -154,9 +154,9 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
             s8 v = rec->f0D; /* a signed byte (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
 
             if (v == 0) {
-                func_80063BC8(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
+                Player_post_request(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
             } else if (v == 1) {
-                func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
+                Player_post_request(PS1_A(&rec->pos), 2, 0, 0);
             } else if (v & 0x80) {
                 s32 amount = (((v & 0x7F) << 8) | rec->f0E) * 10; /* multiplied by 10 here and divided back at the call, as the original does (ruling FP5-Q1 (a), user 2026-12-01) */
 
@@ -168,7 +168,7 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
                 s32 c = rec->f0C;
 
                 if (c == 0x40 || c == 0x42) {
-                    func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
+                    Player_post_request(PS1_A(&rec->pos), 2, 0, 0xC);
                 } else {
                     Moji_start_row_message(2, 0, rec->f0E, 0);
                 }
@@ -201,7 +201,7 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
-        func_80042314((u8 *)pl);
+        Actor_work_clear((u8 *)pl);
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
         grp->f308 &= 0xFFFD;
@@ -278,7 +278,7 @@ void Stg_interactive_object_talk(u8 *h) { /* u8 *: the handler table St09_intera
         rec->f09 = rec->f09 + 1;
         break;
     case 3:
-        func_8005382C(4, D_8008CE74, -1);
+        Moji_start_slot_message(4, D_8008CE74, -1);
         func_800322A8((u8 *)rec, 1, 0);
         func_8001A050(0x103, &rec->pos);
         rec->f09 += 1;

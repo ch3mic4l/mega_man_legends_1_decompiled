@@ -268,7 +268,7 @@ s32 func_8004B414(u8 *);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80053A08(s32, s32);
 void Moji_work_stop_all(void);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_install_object_tables(void);
 void Stg_entry_finish_tracking_and_flags(void);
 void Stg_run_area_scene_handler(void);
@@ -526,7 +526,7 @@ extern s8 D_800C356C;
 extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern s16 Fade_timer;
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 typedef struct {
     u8 frame;
     u8 time;

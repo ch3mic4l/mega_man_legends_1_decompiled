@@ -162,7 +162,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 -        if ((s32)D_80098A58 >= 0) {
 -            D_800A395C = 1;
 -            rec->f00 = 0;
--            func_80042314((u8 *)pl);
+-            Actor_work_clear((u8 *)pl);
 -        }
 @@ change 5 near line 1002 @@
 -            *(s32 *)((u8 *)rec + 0xC) = (rand() & 0x1F) + 0x10;
@@ -171,7 +171,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 -        if ((s32)D_80098A58 >= 0) {
 -            D_800A395C = 1;
 -            rec->f00 = 0;
--            func_80042314((u8 *)pl);
+-            Actor_work_clear((u8 *)pl);
 -        }
 -        break;
 +        break;
@@ -179,7 +179,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +    if ((phase == 1 || phase == 2) && (s32)D_80098A58 >= 0) {
 +        D_800A395C = 1;
 +        rec->f00 = 0;
-+        func_80042314((u8 *)pl);
++        Actor_work_clear((u8 *)pl);
 @@ change 7 near line 1013 @@
 -        entry = PS1_P(u8, ((StgHdlRec *)rec)->fA4);
 +        entry = PS1_P(StgCueEnt, ((StgHdlRec *)rec)->fA4);
@@ -211,7 +211,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 -        if ((s32)D_80098A58 >= 0) {
 -            D_800A395C = 1;
 -            rec->f00 = 0;
--            func_80042314((u8 *)pl);
+-            Actor_work_clear((u8 *)pl);
 -        }
 -        break;
 @@ change 12 near line 988 @@

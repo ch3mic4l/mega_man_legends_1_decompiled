@@ -13,7 +13,7 @@ ang += 0x800; }`, then the three shifts of the parameters) the function **matche
 an `s16` too the score is 270: the angle is re-narrowed after `+= 0x800`). It needs one line outside this task's bounds:
 `src/ovl/st04/text.c:1866` repeats the prototype and would conflict. Left FUNCTIONAL; the patch is `build/swfix20-notes/30058-match.patch` (local), for the orchestrator.
 
-### `func_8005382C` (`game_800485E4.c`, 476 B): 34 -> 11 differing lines in place, one register swap left
+### `Moji_start_slot_message` (`game_800485E4.c`, 476 B): 34 -> 11 differing lines in place, one register swap left
 
 `D_800BB9C8` and `D_800BBA8A` are slot 4's flags word and its halfword `+0xC2` (`0x800BB6B8 + 4 * 0xC4`): written as
 `Moji_work[4].flags` / `Moji_work[4].sC2` the C reloads the flags word with `lui`/`lw` at each use, as the original does (the old note's
@@ -89,7 +89,7 @@ best 1340), `func_8004AC8C` (31 lines, 500 vs 508 B; 97,065 iterations, best 108
 Two forms matched this round where earlier notes had stopped, and may apply to other blocks:
 
 - **A global written through a neighbour's symbol.** `Contact_probe_floor`'s `Contact_probe_height` is the `+4` word of the vector
-  `Contact_probe_point`, and `func_8005382C`'s `D_800BB9C8` / `D_800BBA8A` are fields of `Moji_work[4]`: written as fields of the containing
+  `Contact_probe_point`, and `Moji_start_slot_message`'s `D_800BB9C8` / `D_800BBA8A` are fields of `Moji_work[4]`: written as fields of the containing
   object, cc1 addresses them as the original does (`lui` at each use, or one address register with a `-4` for the other). Splat names
   every address the asm reads, so a symbol a few bytes past another may be a field of it.
 - **Hand-kept offsets that are an index.** `Load_screen_quads_init`'s FUNCTIONAL C stepped two offsets (0x28, 0x190) by hand; the

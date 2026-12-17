@@ -69,7 +69,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/game_800485E4` | `Contact_carry_position` | 0 lines, score 0, 464/464 B | Unchanged FUNCTIONAL: new named-constant probes above do not match; earlier device forms remain refused. |
 | `st00/text` | `func_8010038C` | 0 lines, score 0, 524/524 B | Unchanged FUNCTIONAL. Early table-word read carried over scratchpad +0x4C store remains; field-read reorder alone does not permit it. |
 | `main/game_80063058` | `Dbg_menu_step_headgear` | 4 lines, score 275, 720/720 B | Unchanged FUNCTIONAL: new named-constant probes above do not match; earlier device forms remain refused. |
-| `main/game_80063BA8` | `func_80063BC8` | 5 lines, score 125, 100/104 B | Unchanged FUNCTIONAL: negative subscript D_800987B1[-1] before array object; excluded: UB OOB indexing. |
+| `main/game_80063BA8` | `Player_post_request` | 5 lines, score 125, 100/104 B | Unchanged FUNCTIONAL: negative subscript D_800987B1[-1] before array object; excluded: UB OOB indexing. |
 | `main/game_800485E4` | `Contact_move_target` | 5 lines, score 25, 404/404 B | MATCHING, 404 B normal-link MATCH; single original sibling covers both full gaps. |
 | `main/game_8003BE40` | `Actor_stage_reset` | 5 lines, score 51, 528/528 B | Unchanged FUNCTIONAL: callee-saved store order in prologue; match needs dead new_var copy; excluded: device (dead copy steering regalloc, D5). |
 | `main/game_8003BE40` | `func_8003EEC0` | 6 lines, score 225, 712/712 B | Unchanged FUNCTIONAL: delay-slot fill and a1/a0 operand order at call; excluded: scheduling, no ruling covers it. |
@@ -86,7 +86,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `st03/text_8010A5D0` | `func_8010AB8C` | 18 lines, score 839, 364/368 B | Unchanged FUNCTIONAL. Explicitly refused one-use pointer across calls in the 2026-11-02 ruling. |
 | `main/game_800485E4` | `Moji_cmd_87_wait_color` | 20 lines, score 130, 204/204 B | Unchanged FUNCTIONAL: register numbering only; excluded: regalloc dead end. |
 | `st00/text_80106B10` | `func_80107060` | 21 lines, score 693, 344/352 B | Unchanged FUNCTIONAL. D7: early single-use +0x308 pointer; no new distinct-field use. |
-| `main/game_800485E4` | `func_8005382C` | 22 lines, score 118, 476/476 B | Unchanged FUNCTIONAL: new named-constant probes above do not match; earlier device forms remain refused. |
+| `main/game_800485E4` | `Moji_start_slot_message` | 22 lines, score 118, 476/476 B | Unchanged FUNCTIONAL: new named-constant probes above do not match; earlier device forms remain refused. |
 | `main/game_800485E4` | `func_80050400` | 22 lines, score 685, 1016/1032 B | Unchanged FUNCTIONAL: baseline best, no form helps; excluded: regalloc dead end. |
 | `main/game_800485E4` | `func_8005B85C` | 24 lines, score 2130, 296/304 B | Unchanged FUNCTIONAL: slot kept in a1; b7D/w6C read twice; excluded: same field twice, D7 still applies. |
 | `main/game_800485E4` | `func_8004B414` | 24 lines, score 1635, 408/440 B | Unchanged FUNCTIONAL: volatile first read steers order; excluded: device (volatile). |

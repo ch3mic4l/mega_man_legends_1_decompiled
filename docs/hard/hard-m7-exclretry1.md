@@ -15,7 +15,7 @@ there is no branch named `lane1`; `~/MML1-farmhits` is lane1's worktree). farmhi
 | main `func_8001DA8C` | `src/main/game_80017618.c` | not-functional: FAKEMATCH on BASE (`FAKEMATCH(parked-const, edited body)`) |
 | main `func_800137D4` | `src/main/game.c` | branch-changed: lane4 |
 | main `func_800177F8`, `func_800177E0` | `src/main/game_80017618.c` | branch-changed: decomp |
-| main `func_8005382C`, `func_80049C54` | `src/main/game_800485E4.c` | branch-changed: decomp, lane6 |
+| main `Moji_start_slot_message`, `func_80049C54` | `src/main/game_800485E4.c` | branch-changed: decomp, lane6 |
 | st00 `func_8010F9F4` | `src/ovl/st00/text_8010A9C8.c` | branch-changed: swfix |
 | st05 `func_8010B438` | `src/ovl/st05/text_8010AECC.c` | branch-changed: swfix |
 | st05 `func_8011B534`, `func_8012A16C`, `func_8012114C` | `src/ovl/st05/text_8011A194.c` | branch-changed: swfix |

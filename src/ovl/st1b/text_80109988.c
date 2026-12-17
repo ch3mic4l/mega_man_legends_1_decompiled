@@ -241,7 +241,7 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
         }
         if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
         }
     }
 }

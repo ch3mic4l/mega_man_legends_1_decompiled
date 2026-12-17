@@ -132,7 +132,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St19_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -393,7 +393,7 @@ void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_busy(void);
 void Scene_add_fade_step(s32);
 void Stage_queue_sound_entry(s16, s32, s32);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern u8 D_80098788[];
 extern s16 D_800C3560;
 extern s16 D_800C3562;
@@ -412,7 +412,7 @@ void func_80030150(s32 *fix, s16 *pos);
  * 0: when D_80098788[0] == 0 and func_80042238(player) != 0: player kind = 3, f09 = 1, savedFix = (0x02300000, 0xFFFF0000, 0x017C0000), fBD |= 0x10, func_80030150(&savedFix, &savedPos); f170 and f171 are kept in St19_saved_player_byte_170 and St19_saved_player_byte_171, then cleared; savedRot = (0, 0x400, 0); f448 = 0x30; Scene_add_fade_step(0xF), Camera_init_scene_motion(0, 0, 0), func_8002EE90(0x56, 0x80), Moji_work_stop_all(); state++.
  * 1: Stage_queue_sound_entry(0xB6, 1, 1), state++. 2: when Cd_is_busy() == 0: Cd_enqueue_4_id(0x20010014), state++. 3: when Cd_is_reading() != 0: f0C = 5, state++. 4: when --f0C == 0: state++.
  * 5: Fade_start_task(5), player f00 |= 2, state++, falls into 6: St19_setup_actor_cue_table(rec), state++, falls into 7: when Fade_timer == 0 and (the byte at cb == 0xFF or Scene_check_skip_request() != 0): Fade_start_task(0xB), state = 0xA. Falls into 10.
- * 10: Stg_run_row_handler(rec), Camera_step_scene_script(), Scene_step_script_record(). When state == 0xA and Fade_timer == 0: sets D_800C356C = 2, Stage_request_stage = 0x19, Stage_request_entry = 3, D_800C3560, D_800C3562, D_800C3564, D_800C356A, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; savedFix = (0x01040000, 0xFFFF0000, 0x017C0000); player f170 and f171 = St19_saved_player_byte_170 and St19_saved_player_byte_171; func_80030150(&savedFix, &savedPos); savedRot = 0; func_8002EE90(0x56, 0x80); Cd_enqueue_2(0, 1, 0); func_80042314(player). */
+ * 10: Stg_run_row_handler(rec), Camera_step_scene_script(), Scene_step_script_record(). When state == 0xA and Fade_timer == 0: sets D_800C356C = 2, Stage_request_stage = 0x19, Stage_request_entry = 3, D_800C3560, D_800C3562, D_800C3564, D_800C356A, D_800C356D[0] = 0, D_800C3571 = 0xFF, D_800C3570 = 2; f00 = 0; savedFix = (0x01040000, 0xFFFF0000, 0x017C0000); player f170 and f171 = St19_saved_player_byte_170 and St19_saved_player_byte_171; func_80030150(&savedFix, &savedPos); savedRot = 0; func_8002EE90(0x56, 0x80); Cd_enqueue_2(0, 1, 0); Actor_work_clear(player). */
 /* Set the player pose and queue CD commands as the scene advances.
  * Wait for the callback, queue the Old City request and restore the saved player fields. */
 void St19_step_cd_cued_scene(StgHdlRec *handler) {
@@ -511,7 +511,7 @@ void St19_step_cd_cued_scene(StgHdlRec *handler) {
             player->savedRot.y = 0;
             func_8002EE90(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
         }
         break;
     default:

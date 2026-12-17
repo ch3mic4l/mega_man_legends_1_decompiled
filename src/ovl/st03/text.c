@@ -931,7 +931,7 @@ extern u32 D_800BC7F0, D_80098A58, St03_spawned_slot_actors[];
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Camera_init_scene_motion(s32, s32, s32);
 void Sound_queue_command(u16, s32, s32);
@@ -1074,7 +1074,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         if (controller->f0C != 0) {
             break;
         }
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         controller->f00 = 0;
         D_800A395C = 1;
         func_8001DA8C(3);
@@ -1204,7 +1204,7 @@ void Stg_step_police_car_scene(StgRec *record) {
         break;
     case 7:
         controller->f00 = 0;
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         break;
     }
     if (controller->f06 == 4 && PS1_P(u8, controller->cb)[0] != 0xFF) {
@@ -1423,7 +1423,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         controller->f06++;
         break;
     case 11:
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         D_800A395C = 1;
         Camera_reset_to_player();
         Stg_run_queued_obj_slot(5);
@@ -1432,7 +1432,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         break;
     case 12:
         Camera_start_player();
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         controller->f00 = 0;
         func_8001DA8C(0);
         player->fBD &= 0xBF;
@@ -1693,7 +1693,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
             break;
         }
         Sce_flag_clear(0x607);
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         controller->f00 = 0;
         D_800A395C = 1;
         Camera_reset_to_player();
@@ -1708,7 +1708,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         }
         Sce_flag_clear(0x607);
         Camera_start_player();
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         controller->f00 = 0;
         Stg_run_queued_obj_handlers();
         func_8001DA8C(6);
@@ -1861,7 +1861,7 @@ void Stg_step_officer_scene(StgRec *record) {
         break;
     case 7:
         if ((controller->f0C == 0 || --controller->f0C == 0) && !(D_80098A58 & 0x08000000)) {
-            func_80042314((u8 *)player);
+            Actor_work_clear((u8 *)player);
             controller->f00 = 0;
             func_8001DA8C(0x17);
         }
@@ -2169,7 +2169,7 @@ void Stg_finish_forest_turn_scene(StgRec *rec) {
         ctl->sub++;
         break;
     case 1:
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         D_800A395C = 1;
         Camera_reset_to_player();
         ctl->f00 = 0;
@@ -2341,7 +2341,7 @@ void Stg_finish_forest_north_scene(StgRec *rec) {
         ctl->sub++;
         break;
     case 1:
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         Game_advance_pending_chapter();
         ctl->f00 = 0;
         break;

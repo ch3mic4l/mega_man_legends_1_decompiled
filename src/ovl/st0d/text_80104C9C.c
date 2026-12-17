@@ -88,7 +88,7 @@ void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern s8 D_800A395C;
 void Stg_finish_boat_shop_repair(StgRec *scene);
 void St0d_step_boat_shop_entry_cue_00_idle(StgRec *arg0);
@@ -1281,7 +1281,7 @@ void Stg_near_mode4_run(StgRec *obj) {
     PS1_FN(StgFn, St0d_near_mode4_step_handlers[obj->sub.cnt])(obj);
 }
 
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 /*
  * State 0 of near-actor mode 4 (the table of Stg_near_mode4_run): saves heading and animation, starts the turn to face the player.
  * Sub-state 0 of a stage object's "turn to face the player" routine: a handler picked by the object's sub-state counter
@@ -1291,7 +1291,7 @@ void func_80063BC8(s32, s32, s32, s32);
  *   - sets fAC to the animation the stage helper picks for the object's kind (f02);
  *   - sets the turn limit sub.f6 to an eighth of the absolute angle from the heading to the player's position
  *     (func_80031BEC with the limit 0x800, so the angle comes back unlimited);
- *   - calls func_80063BC8 with the object's position, 0, 0 and its byte f0C (what that starts is not read).
+ *   - calls Player_post_request with the object's position, 0, 0 and its byte f0C (what that starts is not read).
  * Reads D_800B51C4 (the player's position). Returns nothing.
  */
 void Stg_near_mode4_face_begin(StgRec *obj) {
@@ -1305,7 +1305,7 @@ void Stg_near_mode4_face_begin(StgRec *obj) {
     /* (s16) casts kept: removing one gives 4, 8 or 6 differing lines (236 -> 228 B) (formlint) */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
                                                               : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
-    func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
+    Player_post_request((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
 }
 
 extern u32 D_80098A58;
@@ -1429,7 +1429,7 @@ void Stg_near_mode5_run(StgRec *obj) {
  *   - sets fAC to the animation the stage helper picks for the object's kind (f02);
  *   - sets the turn limit sub.f6 to an eighth of the absolute angle from the heading to the player's position
  *     (func_80031BEC with the limit 0x800, so the angle comes back unlimited);
- *   - calls func_80063BC8 with the object's position, 0, 0 and its byte f0C (what that starts is not read).
+ *   - calls Player_post_request with the object's position, 0, 0 and its byte f0C (what that starts is not read).
  * Reads D_800B51C4 (the player's position). Returns nothing.
  */
 void Stg_near_mode5_face_begin(StgRec *obj) {
@@ -1443,7 +1443,7 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
     /* (s16) casts kept: removing one gives 4, 8 or 6 differing lines (236 -> 228 B) (formlint) */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
                                                               : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
-    func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
+    Player_post_request((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
 }
 
 /*
@@ -1506,7 +1506,7 @@ void Stg_near_mode6_run(StgRec *obj) {
  * Stg_near_stand_anim(f02), sub.f6 = turn >> 3 (-turn >> 3 for a negative turn) with turn =
  * (s16)func_80031BEC(&pos, player +0x14, f56, 0x800), sub.cnt++, k = (u8)f0C. Otherwise sub.f6
  * = 1 when (s16)func_80031BEC(&pos, player +0x14, f56, 0x20) > 0 else 0, fAC = 3 or 4 to
- * match, sub.cnt = 4, k = (u8)f0C + 1. Then func_80063BC8(&pos, 0, 0, (u8)k). */
+ * match, sub.cnt = 4, k = (u8)f0C + 1. Then Player_post_request(&pos, 0, 0, (u8)k). */
 void Stg_near_mode6_begin(StgRec *arg0) {
     StgSub *sub;
     u32 r;
@@ -1535,7 +1535,7 @@ void Stg_near_mode6_begin(StgRec *arg0) {
         sub->cnt = 4;
         k = (u8)arg0->f0C + 1;
     }
-    func_80063BC8((s32)PS1_A(&arg0->pos), 0, 0, (u8)k);
+    Player_post_request((s32)PS1_A(&arg0->pos), 0, 0, (u8)k);
 }
 
 extern s8 D_800987B0[];
@@ -1615,15 +1615,15 @@ void Stg_near_mode7_camera_begin(StgRec *rec) {
 }
 
 u32 Camera_is_blending(void);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 /* State 1 of near-actor mode 7: once Camera_is_blending is 0, posts request 0xD (f0C) and goes on; faces the player meanwhile.
- * When Camera_is_blending() == 0: func_80063BC8(&pos, 0xD, 0, (u8)f0C), sub.cnt++. Always f56 =
+ * When Camera_is_blending() == 0: Player_post_request(&pos, 0xD, 0, (u8)f0C), sub.cnt++. Always f56 =
  * (f56 + (s16)func_80031BEC(&pos, player +0x14, f56, sub.f6)) & 0xFFF. */
 void Stg_near_mode7_request_post(StgRec *arg0) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (Camera_is_blending() == 0) {
-        func_80063BC8((s32)PS1_A(&arg0->pos), 0xD, 0, (u8)arg0->f0C);
+        Player_post_request((s32)PS1_A(&arg0->pos), 0xD, 0, (u8)arg0->f0C);
         arg0->sub.cnt++;
     }
     arg0->f56 = (arg0->f56 +  func_80031BEC((SVECTOR *)&arg0->pos, (SVECTOR *)&pl->pos, arg0->f56, arg0->sub.f6)) & 0xFFF;
@@ -1691,7 +1691,7 @@ void Stg_near_mode8_run(StgRec *obj) {
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
  * Saves fAC, sets fAC = 8, sub.cnt++, sub.f4 = f56, sub.f2 = the saved fAC. sub.f6 = turn >> 3
  * (or -turn >> 3 as u32 when (s16)turn < 0) with turn = func_80031BEC(&pos, D_800B51C4, f56,
- * 0x800). Then func_80063BC8(&pos, 0, 0, (u8)f0C). */
+ * 0x800). Then Player_post_request(&pos, 0, 0, (u8)f0C). */
 void Stg_near_mode8_face_begin(StgRec *rec) {
     StgSub *sub;
     /* matching form: u8 `old` (as u32 or s32: 1 differing line, same size) */
@@ -1705,7 +1705,7 @@ void Stg_near_mode8_face_begin(StgRec *rec) {
     /* matching form: the three `(s16)` casts (without one: 3 to 7 differing lines, 232 -> 224 B) */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) >> 3)
                                                               : ((s16)func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x800) >> 3);
-    func_80063BC8((s32)PS1_A(&rec->pos), 0, 0, (u8)rec->f0C);
+    Player_post_request((s32)PS1_A(&rec->pos), 0, 0, (u8)rec->f0C);
 }
 
 /* State 1 of near-actor mode 8: faces the player until the posted request (D_800987B0) ends, then animation 9.
@@ -3120,9 +3120,9 @@ void Stg_award_a_wait(StgRec *rec) {
     }
 }
 
-/* Award object A, entry 1: holds the player (kind 3); when Stg_award_a_ready posts f0E through func_80063BC8 (f0D 0) or shows the item / Zenny
+/* Award object A, entry 1: holds the player (kind 3); when Stg_award_a_ready posts f0E through Player_post_request (f0D 0) or shows the item / Zenny
  * message (Moji_start_row_message modes 0 / 1) and sets scene flag 0x400 + f0C, else the empty message (mode 2); then waits for the message window
- * (D_80098A58 mask 0x08000000) and releases the player (func_80042314). The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
+ * (D_80098A58 mask 0x08000000) and releases the player (Actor_work_clear). The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
 void Stg_award_a_give(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s8 v; /* signed byte as the original loads it; an s32 changes 25 lines (4 bytes shorter) */
@@ -3144,7 +3144,7 @@ void Stg_award_a_give(StgRec *rec) {
         if (Stg_award_a_ready(rec) & 0xFF) {
             v = rec->f0D;
             if (v == 0) {
-                func_80063BC8(PS1_A(&rec->f38), 2, 0, (s8)rec->f0E);
+                Player_post_request(PS1_A(&rec->f38), 2, 0, (s8)rec->f0E);
             } else if (v != 1) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | rec->f0E;
@@ -3165,7 +3165,7 @@ void Stg_award_a_give(StgRec *rec) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f184 = 0;
             pl->f00 |= 2;
             rec->f09 = 0;
@@ -3181,7 +3181,7 @@ extern s16 St0d_award_a_roll_angles[];
  * 0x10) & 0x3F and state++, then falls through to case 1 (state++) and case 2. Case 2, when
  * (s8)f0F != f0B, builds a matrix at +0x18 with RotMatrixZ from St0d_award_a_roll_angles[f0B & 7] >> 2 and
  * RotMatrixY(f0B << 6), then f0B = (f0B + 1) & 0x3F and returns; otherwise when state == 2,
- * state++ and return. Case 3, when f0D == 1 and (s8)f0E != -1, calls func_80063BC8(&f38, 2, 0,
+ * state++ and return. Case 3, when f0D == 1 and (s8)f0E != -1, calls Player_post_request(&f38, 2, 0,
  * (s8)f0E); state++ either way. Case 4, when mask 0x08000000 of D_80098A58 is clear, sets f09
  * = 0, state = 0 and the word at +0x48 = 0. */
 void Stg_award_a_turn(StgRec *rec) {
@@ -3225,7 +3225,7 @@ void Stg_award_a_turn(StgRec *rec) {
     case 3:
         if (rec->f0D == 1) {
             if (*(s8 *)&rec->f0E != -1) {
-                func_80063BC8((s32)PS1_A(&rec->f38), 2, 0, *(s8 *)&rec->f0E);
+                Player_post_request((s32)PS1_A(&rec->f38), 2, 0, *(s8 *)&rec->f0E);
             }
         }
         rec->state = rec->state + 1;
@@ -3476,8 +3476,8 @@ void Stg_award_b_wait(StgRec *rec) {
 s32 Stg_award_b_ready(StgRec *arg0);
 /* Pickup collection step (st05's Stg_award_b_give): step 0 waits for func_80042238 on the player, then puts the player in kind 3 (f448
  * 0x30, the word at 0xC cleared); step 1 opens the item message (Moji_start_row_message: a money amount when f0D has bit 7, else the item
- * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through func_80063BC8 when f0D is 0; step 2 waits for bit 27 of
- * D_80098A58 to clear, releases the player (func_80042314, f184 cleared, flag 2) and restarts the record at state 1.
+ * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through Player_post_request when f0D is 0; step 2 waits for bit 27 of
+ * D_80098A58 to clear, releases the player (Actor_work_clear, f184 cleared, flag 2) and restarts the record at state 1.
  * The same function as st04's Stg_award_b_give (identical asm: tools/families.py). */
 void Stg_award_b_give(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -3500,7 +3500,7 @@ void Stg_award_b_give(StgRec *rec) {
         if (Stg_award_b_ready(rec) & 0xFF) {
             v = rec->f0D;
             if (v == 0) {
-                func_80063BC8((s32)PS1_A(&rec->f38), 2, 0, (s8)rec->f0E);
+                Player_post_request((s32)PS1_A(&rec->f38), 2, 0, (s8)rec->f0E);
             } else if (v != 1) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | rec->f0E;
@@ -3521,7 +3521,7 @@ void Stg_award_b_give(StgRec *rec) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f184 = 0;
             pl->f00 |= 2;
             rec->f08 = 1;

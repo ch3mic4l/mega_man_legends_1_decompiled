@@ -165,7 +165,7 @@ void Stg_wander_turn(StgRec *rec);
 void Stg_wander_turn_away(StgRec *rec);
 extern u32 St03_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *obj);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *obj);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -620,7 +620,7 @@ extern s16 D_800B5206[];
 extern s8 D_800C1B91;
 /* Stg_facing_check: handler of a stage record (obj) that is the player's current selection (D_800B5334 holds its address), reached through the overlay's handler
  * table. In stage 0x1B (Game_stage[0]): while the state byte is 0 and obj is the selection, the selection is cleared and, if the player's heading D_800B5206 is
- * within 0x180 of obj's heading f56 (the difference plus 0x180 below 0x300, modulo 0x1000) and D_80098A58 does not have mask 0x08000000 set, func_80063BC8 is called for
+ * within 0x180 of obj's heading f56 (the difference plus 0x180 below 0x300, modulo 0x1000) and D_80098A58 does not have mask 0x08000000 set, Player_post_request is called for
  * the player record (0, 0, 0xD2) and the state becomes 1. When the state is nonzero (whether or not obj is still the selection) and mask 0x08000000 of D_80098A58 is clear, the low byte of D_80098A58: 0 sets D_800C1B91 = 1 and state 0;
  * 1 just sets state 0 (no other value changes anything). In every other stage: if obj is the selection, the selection is cleared and the same heading test sets D_800C1B91 = 1. What
  * D_800B5334, D_80098A58 mask 0x08000000 and D_800C1B91 stand for is not known. */
@@ -633,7 +633,7 @@ void Stg_facing_check(StgRec *obj) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
                 if (((((((u16)D_800B5206[0] & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
-                    func_80063BC8((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    Player_post_request((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
                     obj->state = 1;
                 }
             }
@@ -661,7 +661,7 @@ void Stg_facing_check(StgRec *obj) {
 }
 
 /* With pl = the player record. State 0: state++, the words at +0x44 and +0x48 = 0, falls into state 1. State 1: when pl->f184 is this record's PS1 address,
- * func_80063BC8(pos address, 0, 0, f0C) and state++; returns. State 2: when D_800987B0[0] is 0, state = 1.
+ * Player_post_request(pos address, 0, 0, f0C) and state++; returns. State 2: when D_800987B0[0] is 0, state = 1.
  * Slot 3 of the facing actor's f08 table (the second entry of St03_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -677,7 +677,7 @@ void Stg_facing_actor_select_request(StgRec *rec) {
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(rec)) {
-            func_80063BC8((s32)PS1_A(&rec->pos), 0, 0, rec->f0C);
+            Player_post_request((s32)PS1_A(&rec->pos), 0, 0, rec->f0C);
             rec->state = rec->state + 1;
         }
         return;
@@ -784,7 +784,7 @@ void St03_defer_record_10C_free_2220(StgRec *rec) {
 }
 
 /* The three-state handler of an object that binds the player (the twin of Stg_facing_actor_select_request, which starts the same way): state 0 clears the halfword at +0xC0 and the words +0x44 and
- * +0x48 and falls into 1; 1 waits until the player is bound to this object (Player_work +0x184), then calls func_80063BC8 on its position with its f0C and moves to 2;
+ * +0x48 and falls into 1; 1 waits until the player is bound to this object (Player_work +0x184), then calls Player_post_request on its position with its f0C and moves to 2;
  * 2 goes back to 1 once D_800987B0 is zero. */
 void St03_post_player_request_when_bound(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -799,7 +799,7 @@ void St03_post_player_request_when_bound(StgRec *obj) {
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(obj)) {
-            func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, obj->f0C);
+            Player_post_request((s32)PS1_A(&obj->pos), 0, 0, obj->f0C);
             obj->state = obj->state + 1;
         }
         return;
@@ -1486,13 +1486,13 @@ void Stg_tile_script_wait_flag_60D(StgRec *rec) {
 }
 
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Stg_tile_script_step(StgRec *);
 void Stg_tile_event_post_request(void);
 
 /* With pl = the player record, switch on f09. Case 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, pl->f448 = 0x30, the word at pl+0xC = 0, f09++.
  * Case 2: Stg_tile_event_post_request(), f09++. Case 3: once D_80098A58 has no 0x08000000: f0C = 2, f0D = 0, f0E = the first byte of the script St03_tile_scripts[f0C], f09++.
- * Cases 1 and 4: Stg_tile_script_step(rec); when f0D is 4, f09++. Case 5: func_80042314(pl), pl->f00 |= 2, Sce_flag_clear(0x60D), f0C = 1, f0D = 0, f0E = the first byte
+ * Cases 1 and 4: Stg_tile_script_step(rec); when f0D is 4, f09++. Case 5: Actor_work_clear(pl), pl->f00 |= 2, Sce_flag_clear(0x60D), f0C = 1, f0D = 0, f0E = the first byte
  * of St03_tile_scripts[1]'s script, f08 = 1. */
 void Stg_tile_script_event_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1527,7 +1527,7 @@ void Stg_tile_script_event_run(StgRec *rec) {
         }
         break;
     case 5:
-        func_80042314((u8 *)pl);
+        Actor_work_clear((u8 *)pl);
         pl->f00 |= 2;
         Sce_flag_clear(0x60DU);
         rec->f0C = 1;
@@ -1585,13 +1585,13 @@ void Stg_tile_script_step(StgRec *rec) {
 s32 Stg_tile_event_choices_done(void);
 void func_8001DA8C(u32 n);
 extern s8 D_800C1B88;
-/* When Stg_tile_event_choices_done() is non-zero: if Sce_flag_test(0x235) is zero, func_80063BC8(0, 2, 0, 1), func_8001DA8C with 0x7E5, 0x7E6, 0x7E7, 0x235, 0x212, D_800C1B88 = 0
- * and return; otherwise func_80063BC8(0, 2, 0, 2). When it is zero: func_80063BC8(0, 2, 0, 0x22). */
+/* When Stg_tile_event_choices_done() is non-zero: if Sce_flag_test(0x235) is zero, Player_post_request(0, 2, 0, 1), func_8001DA8C with 0x7E5, 0x7E6, 0x7E7, 0x235, 0x212, D_800C1B88 = 0
+ * and return; otherwise Player_post_request(0, 2, 0, 2). When it is zero: Player_post_request(0, 2, 0, 0x22). */
 void Stg_tile_event_post_request(void) {
     /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
     if (Stg_tile_event_choices_done() & 0xFF) {
         if (Sce_flag_test(0x235U) == 0) {
-            func_80063BC8(0, 2, 0, 1);
+            Player_post_request(0, 2, 0, 1);
             func_8001DA8C(0x7E5U);
             func_8001DA8C(0x7E6U);
             func_8001DA8C(0x7E7U);
@@ -1600,9 +1600,9 @@ void Stg_tile_event_post_request(void) {
             D_800C1B88 = 0;
             return;
         }
-        func_80063BC8(0, 2, 0, 2);
+        Player_post_request(0, 2, 0, 2);
     } else {
-        func_80063BC8(0, 2, 0, 0x22);
+        Player_post_request(0, 2, 0, 0x22);
     }
 }
 
@@ -1754,7 +1754,7 @@ extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
 
 /* Mode 2 of the life-refill event (f08 table St03_life_refill_handlers): takes the player into a scripted state (kind 3), plays its animations
- * 0x30, 0x36 and 0x35 around two messages (func_8005382C, sound 0x13F) and refills its life to the maximum fB0
+ * 0x30, 0x36 and 0x35 around two messages (Moji_start_slot_message, sound 0x13F) and refills its life to the maximum fB0
  * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
 void Stg_life_refill_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1775,7 +1775,7 @@ void Stg_life_refill_run(StgRec *rec) {
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f448 = 0x36;
-            func_8005382C(0, D_8008CE04, -1);
+            Moji_start_slot_message(0, D_8008CE04, -1);
             Sound_queue_command(0x13F, 0, 0);
             rec->f09++;
         }
@@ -1788,7 +1788,7 @@ void Stg_life_refill_run(StgRec *rec) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005382C(0, D_8008CE3C, -1);
+            Moji_start_slot_message(0, D_8008CE3C, -1);
             pl->f448 = 0x35;
             rec->f09++;
         }
@@ -1800,7 +1800,7 @@ void Stg_life_refill_run(StgRec *rec) {
         break;
     case 6:
         if (Camera_is_blending() == 0) {
-            func_80042314((u8 *)D_800B51B0);
+            Actor_work_clear((u8 *)D_800B51B0);
             pl->f184 = 0;
             pl->f00 |= 2;
             rec->f08 = 1;

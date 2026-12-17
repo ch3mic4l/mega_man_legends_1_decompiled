@@ -3784,7 +3784,7 @@ done:
 /* Scene transitions reset the actor's texture-cell selection and work fields here.
  * For a live actor, sets bytes +0 and +6 to 3. If it is also in state 3,
  * sets action 3 and returns. All other paths write 0x08 to +0xBD. */
-void func_80042314(u8 *actor) {
+void Actor_work_clear(u8 *actor) {
     Actor_texture_select_cells((s32)PS1_A(actor), 0, 0);
     actor[0x449] = 0; /* PS1-layout */
     actor[0x111] = 0; /* PS1-layout */

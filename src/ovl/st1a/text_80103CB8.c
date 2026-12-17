@@ -686,7 +686,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         D_800C3570 = 0xFF;
         scene->fA0 = PS1_A(MainGate_spawn_kind_16_hud_actor());
         Sound_queue_command(0x2F, 1, 0);
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         scene->f00 = 0;
         break;
     }

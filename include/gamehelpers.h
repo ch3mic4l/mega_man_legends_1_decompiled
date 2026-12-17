@@ -47,7 +47,7 @@ void Player_resume_sounds(u8 *player);
 void Map_view_reset(void);
 void Map_view_update(void);
 
-/* The message-window helpers (src/main/game_800485E4.c, game_8005ECE0.c and game_8006259C.c; Moji_work_stop_all is C in the first, Start_status_strip_draw asm in the second, Screen_fx_start C in the third, func_8005382C asm in the first): Moji_work_stop_all closes the message windows, func_8005382C (declared where it is defined) starts the text
+/* The message-window helpers (src/main/game_800485E4.c, game_8005ECE0.c and game_8006259C.c; Moji_work_stop_all is C in the first, Start_status_strip_draw asm in the second, Screen_fx_start C in the third, Moji_start_slot_message asm in the first): Moji_work_stop_all closes the message windows, Moji_start_slot_message (declared where it is defined) starts the text
  * request `text` (a PS1 address of message data) in a slot, Screen_fx_start (slot, preset and mode) is called by the START screen's first step with (0, 0x20006), Start_status_strip_draw with nothing */
 void Moji_work_stop_all(void);
 void Screen_fx_start(s32 slot, s32 preset_mode);

@@ -181,7 +181,7 @@ extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
@@ -334,7 +334,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St05_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
 void Stg_near_mode4_face_track(StgRec *arg0);
@@ -689,7 +689,7 @@ void St05_step_hit_spin_slowdown(StgRec *arg0);
 void St05_wait_hit_and_set_spin_speed(StgRec *arg0);
 void Camera_reset_to_player(void);
 void St05_wait_burst_effect_free(StgRec *arg0);
-void func_80042314(u8 *arg0);
+void Actor_work_clear(u8 *arg0);
 void St05_finish_hit_spin_and_reset_player(StgRec *arg0);
 void Hit_queue_target(u8 *rec);
 extern u32 St05_aimed_shot_handlers[];
@@ -833,8 +833,8 @@ extern u8 St05_scene_670_camera_yaws[], St05_scene_670_camera_pitches[], St05_sc
  * f38 position and a table entry (St05_scene_670_camera_yaws/pitches/distances, indexed by f0E and f03) as 16.16 values into
  * the object at D_800BC730; case 4 gets a record from func_80031618() and, when it is non-NULL, fills it as an effect;
  * the later cases wait on D_800987B0[0], player fA7 < 0 or D_80098A58 mask 0x08000000 and call
- * func_80063BC8, St05_finish_scene_from_flags and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
- * func_80042314(player), set mask 0x02 in the player's f00, then Pool_defer_classE0_free(rec) and
+ * Player_post_request, St05_finish_scene_from_flags and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
+ * Actor_work_clear(player), set mask 0x02 in the player's f00, then Pool_defer_classE0_free(rec) and
  * Sce_flag_clear(0x670), but only once Camera_is_blending() == 0; cases 8, 9 and 16 to 20 do nothing. */
 /* Step the scene from St05_hold_marker_handlers row 2. Position the linked object and start the effect.
  * Use the scene flags to select a branch and wait for its cue before restoring the player.
@@ -907,7 +907,7 @@ void St05_step_scene_670(StgRec *record) {
     case 5:
         fx = PS1_P(StgFx, ((StgRecWords *)record)->w44 /* PS1-layout */);
         if (*(s8 *)&fx->kind == 0) {
-            func_80063BC8((s32)PS1_A(&record->f38), 2, 0, record->f03 != 0 ? 0x41 : 0x3E);
+            Player_post_request((s32)PS1_A(&record->f38), 2, 0, record->f03 != 0 ? 0x41 : 0x3E);
             record->f09 = record->f09 + 1;
         }
         break;
@@ -948,7 +948,7 @@ void St05_step_scene_670(StgRec *record) {
         } else {
             a3_2 = 0x3F;
         }
-        func_80063BC8((s32)PS1_A(&record->f38), 2, 0, a3_2);
+        Player_post_request((s32)PS1_A(&record->f38), 2, 0, a3_2);
         record->f09 = record->f09 + 1;
         break;
     case 14:
@@ -966,7 +966,7 @@ void St05_step_scene_670(StgRec *record) {
     case 7:
     case 15:
         if (Camera_is_blending() == 0) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f00 = pl->f00 | 2;
             Pool_defer_classE0_free((u8 *)record);
             Sce_flag_clear(0x670);

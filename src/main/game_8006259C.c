@@ -288,8 +288,8 @@ s32 Debug_menu_open(ChannelBlock *rec) {
         PS1_FN(InitFn, Debug_menu_panel_handlers[panel])(rec);
     }
     rec->w8.byte = 1;
-    func_8005382C(0, D_8008CACC[0], -1);
-    func_8005382C(1, D_8008CAD0[0], -1);
+    Moji_start_slot_message(0, D_8008CACC[0], -1);
+    Moji_start_slot_message(1, D_8008CAD0[0], -1);
     return 0;
 }
 

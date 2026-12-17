@@ -769,7 +769,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 
 /* Intro sequence of the title controller (a switch on the state byte): state 0 waits for func_80042238, clears the low two
  * bits of the player's f00 and starts the sound request 0x2000001D; state 1 waits for Cd_is_reading and arms a 30-frame
@@ -777,7 +777,7 @@ void func_80042314(u8 *);
  * 4 waits for Fade_timer to be zero and the callback's first byte to be 0xFF and plays Fade_start_task with 0xB; state 5 runs
  * Stg_run_row_handler, Camera_step_scene_script and Scene_step_script_record and, when the state is still 5 and Fade_timer is zero, hands over to the
  * next scene: it sets D_800C356C to 2 and Stage_request_stage to 0x15 (the requested stage), clears D_800C3560.. and the related scene bytes, resets f00,
- * queues Cd_enqueue_2 and calls func_80042314 for the player with its f00 bit 0 set. */
+ * queues Cd_enqueue_2 and calls Actor_work_clear for the player with its f00 bit 0 set. */
 void Stg_step_scene_controller(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
@@ -827,7 +827,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
             ctl->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
         }
         return;
     default:

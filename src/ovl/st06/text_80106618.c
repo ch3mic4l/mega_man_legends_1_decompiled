@@ -171,7 +171,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
         scene->pad0[4] += 1;
         break;
     case 11:
-        func_80042314(D_800B51B0);
+        Actor_work_clear(D_800B51B0);
         D_800A395C = 1;
         Camera_reset_behind_player();
         D_800989FD = 1;
@@ -534,7 +534,7 @@ void St06_step_scene_player_restore(StgRec *scene) {
                 Camera_start_player();
             }
             *transition = *transition + 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
             scene->f00 = 0;

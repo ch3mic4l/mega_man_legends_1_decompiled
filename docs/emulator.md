@@ -1341,7 +1341,7 @@ the gate `func_80051970` (player state byte `+9` 0, 1 or 4, `+0x184` zero, `+0x1
 angle within 0x200 of the entry's angle or of that plus 0x800 (`((a - ent.ang + 0x200) & 0x400) == 0`), and by the quarter of the player's angle the player on the right side
 of the door's point (for the quarter 0 the player's z not below the door's, 2 not above it, 1 and 3 the same in x); then the lock test `func_800519E4`: it passes (returns 0) only when
 flag **0x7E0** and flag `0x7E0 | (ent.flags & 0x1F)` are both clear (byte 0x800BE474, bit `0x80 >> (n & 7)`; otherwise it returns 1, and shows the entry's message
-`func_80063BC8(0, 0, 0, ent.h4)` unless a flag of the 0x7C0 bank is set); then **`ent.flags & 0x8000` clear: set event 0x7B1 and return, a local door; set: the transfer** (fills the request
+`Player_post_request(0, 0, 0, ent.h4)` unless a flag of the 0x7C0 bank is set); then **`ent.flags & 0x8000` clear: set event 0x7B1 and return, a local door; set: the transfer** (fills the request
 record `Stage_request`, sound `func_8002EE90(0x56, 5)`, sets 0x7B0, `func_8001F6C4`), which main state 3 (`D_80082114[3]` = `Game_play_state`) carries out: at state 3 / substate 2 a request byte of
 1 maps to state 5 (`Support_screen_state`) and 2 to state 6 (`func_800164B4`, back to 3 / 2); the spawn-stage comparison is that handler's **substate 6** (`spawn->clear14 == 3`, then `rec->b50 !=
 spawn->b16` sends the machine to state 1 / substate 1, the same stage to state 2 / substate 0). No st00 code writes 0x800C1B91.

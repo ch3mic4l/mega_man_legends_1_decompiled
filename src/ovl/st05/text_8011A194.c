@@ -187,7 +187,7 @@ extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
@@ -341,7 +341,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St05_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
 void Stg_near_mode4_face_track(StgRec *arg0);
@@ -5602,7 +5602,7 @@ extern s16 Fade_timer;
 
 /* With the mask 0x08000000 of D_80098A58 clear. f09 0 calls Fade_start_task(0xA) and moves to f09 1 (returns). f09 1 stores constants in
  * D_800C3560..D_800C3571 and D_800C1B89/8A and moves to f09 2 (returns). Otherwise, when D_800C356C is 2 and Fade_timer is 0, it adds 1
- * to D_800C356C and calls func_80042314 on the player's record. */
+ * to D_800C356C and calls Actor_work_clear on the player's record. */
 void Stg_route_actor_request_stage_change(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
         if (obj->f09 == 0) {
@@ -5628,7 +5628,7 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
         }
         if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
         }
     }
 }
@@ -6046,7 +6046,7 @@ void Stg_facing_actor_init(StgRec *obj) {
 extern s8 D_800C1B91;
 /* Stg_facing_check: handler of a stage record (obj) that is the player's current selection (D_800B5334 holds its address), reached through the overlay's handler
  * table. In stage 0x1B (Game_stage[0]): while the state byte is 0 and obj is the selection, the selection is cleared and, if the player's heading D_800B5206 is
- * within 0x180 of obj's heading f56 (the difference plus 0x180 below 0x300, modulo 0x1000) and D_80098A58 does not have bit 27 set, func_80063BC8 is called for
+ * within 0x180 of obj's heading f56 (the difference plus 0x180 below 0x300, modulo 0x1000) and D_80098A58 does not have bit 27 set, Player_post_request is called for
  * the player record (0, 0, 0xD2) and the state becomes 1. When the state is nonzero (whether or not obj is still the selection) and bit 27 of D_80098A58 is clear, the low byte of D_80098A58: 0 sets D_800C1B91 = 1 and state 0;
  * 1 just sets state 0 (no other value changes anything). In every other stage: if obj is the selection, the selection is cleared and the same heading test sets D_800C1B91 = 1. What
  * D_800B5334, D_80098A58 bit 27 and D_800C1B91 stand for is not known. */
@@ -6059,7 +6059,7 @@ void Stg_facing_check(StgRec *obj) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
                 if (((((((u16)D_800B5206[0] & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
-                    func_80063BC8((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    Player_post_request((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
                     obj->state = 1;
                 }
             }
@@ -6087,7 +6087,7 @@ void Stg_facing_check(StgRec *obj) {
 }
 
 /* By state. 0 adds 1 to the state, clears the words +0x44 and +0x48 and continues as state 1. 1 waits for the player's f184 to hold this
- * record's address, then calls func_80063BC8 with the position, 0, 0 and f0C and adds 1 to the state. 2 sets the state back to 1 when
+ * record's address, then calls Player_post_request with the position, 0, 0 and f0C and adds 1 to the state. 2 sets the state back to 1 when
  * D_800987B0[0] is 0.
  * Slot 3 of the facing actor's f08 table (the second entry of St05_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *obj) {
@@ -6104,7 +6104,7 @@ void Stg_facing_actor_select_request(StgRec *obj) {
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(obj)) {
-            func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, obj->f0C);
+            Player_post_request((s32)PS1_A(&obj->pos), 0, 0, obj->f0C);
             obj->state = obj->state + 1;
         }
         return;
@@ -7078,7 +7078,7 @@ void St05_wait_burst_effect_free(StgRec *obj) {
 }
 
 u32 Camera_is_blending(void);
-void func_80042314(u8 *arg0);
+void Actor_work_clear(u8 *arg0);
 
 /* Wait for the camera gate to clear. Reset player work,
  * enable the player flag, and advance the hit-spin actor to
@@ -7087,7 +7087,7 @@ void St05_finish_hit_spin_and_reset_player(StgRec *actor) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
 
     if (Camera_is_blending() == 0) {
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         player->f00 |= 2;
         actor->f08 = 3;
         actor->f09 = 0;
@@ -8101,7 +8101,7 @@ void Stg_event_object_run(StgRec *obj) {
 
 extern s32 D_8008CACC[];
 
-/* Switch on the state byte. 0: sets f09 of the player work to 0x10, clears its byte +0xA and advances. 1: func_8005382C(0, D_8008CACC[f0B], -1) and advances.
+/* Switch on the state byte. 0: sets f09 of the player work to 0x10, clears its byte +0xA and advances. 1: Moji_start_slot_message(0, D_8008CACC[f0B], -1) and advances.
  * 2: advances once the mask 0x08000000 of D_80098A58 is clear. 3: when Camera_is_blending() returns 0 clears the player's f184, f09 and byte +0xA, sets f08 to 1,
  * f09 to 0 and the state to 0. After the switch, if the player's f09 is 0xB or 0xC it calls Moji_work_stop_all, clears the player's f184 and sets f08 to 1, f09 to 0 and the state to 0. */
 void Stg_message_event_step(StgRec *obj) {
@@ -8114,7 +8114,7 @@ void Stg_message_event_step(StgRec *obj) {
         obj->state = obj->state + 1;
         break;
     case 1:
-        func_8005382C(0, D_8008CACC[obj->f0B], -1);
+        Moji_start_slot_message(0, D_8008CACC[obj->f0B], -1);
         obj->state = obj->state + 1;
         break;
     case 2:
@@ -8162,7 +8162,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         obj->state++;
         break;
     case 1:
-        func_8005382C(0, D_8008CACC[obj->f0B], -1);
+        Moji_start_slot_message(0, D_8008CACC[obj->f0B], -1);
         obj->state++;
         break;
     case 2:
@@ -8177,7 +8177,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         break;
     case 3:
         if (Game_zenny_cannot_pay(-0xA) < 0) {
-            func_8005382C(0, D_8008CE08, -1);
+            Moji_start_slot_message(0, D_8008CE08, -1);
             obj->state = 0x14;
         } else {
             Game_zenny_add(-0xA, 0, 0);
@@ -8209,7 +8209,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         if (*(s8 *)&obj->f0E != 0) {
             obj->f0E = *(s8 *)&obj->f0E - 1;
         } else {
-            func_8005382C(0, D_8008CE00, -1);
+            Moji_start_slot_message(0, D_8008CE00, -1);
             obj->state++;
         }
         break;
@@ -8217,7 +8217,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
             pl->f0A = 0;
-            func_8005382C(0, D_8008CE04, -1);
+            Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
             Player_change_life(pl->fB0, 0);
             obj->f0C |= 1;
@@ -8232,7 +8232,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         break;
     case 10:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005382C(0, D_8008CE3C, -1);
+            Moji_start_slot_message(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
             pl->f0A = 0;
             obj->state++;
@@ -8318,7 +8318,7 @@ void Stg_chance_event_step(StgRec *obj) {
         if ((s8)obj->f0E != 0) {
             obj->f0E--;
         } else {
-            func_8005382C(0, D_8008CE00, -1);
+            Moji_start_slot_message(0, D_8008CE00, -1);
             obj->state++;
         }
         break;
@@ -8326,7 +8326,7 @@ void Stg_chance_event_step(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
             pl->f0A = 0;
-            func_8005382C(0, D_8008CE04, -1);
+            Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
             Player_change_life(pl->fB0, 0);
             obj->state++;
@@ -8345,7 +8345,7 @@ void Stg_chance_event_step(StgRec *obj) {
         break;
     case 15:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005382C(0, D_8008CE3C, -1);
+            Moji_start_slot_message(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
             pl->f0A = 0;
             obj->state++;
@@ -8412,7 +8412,7 @@ void Stg_chance_event_step(StgRec *obj) {
         }
         break;
     case 23:
-        func_8005382C(0, D_8008CE0C, -1);
+        Moji_start_slot_message(0, D_8008CE0C, -1);
         obj->state++;
         break;
     case 24:
@@ -8656,10 +8656,10 @@ void Stg_award_a_wait(StgRec *obj) {
 }
 
 /* Switch on the state byte. 0: when func_80042238(player) is not 0, sets the player's kind to 3, f09 to 0, f448 to 0x30 and its word at +0xC to 0, and advances.
- * 1: if Stg_award_a_ready(rec) returns a nonzero low byte, acts on the signed f0D: 0 calls func_80063BC8(&f38, 2, 0, f0E); 1 does nothing; any other value with the mask
+ * 1: if Stg_award_a_ready(rec) returns a nonzero low byte, acts on the signed f0D: 0 calls Player_post_request(&f38, 2, 0, f0E); 1 does nothing; any other value with the mask
  * 0x80 calls Moji_start_row_message(0, 1, n * 10 / 10, 0) with n = ((f0D & 0x7F) << 8) | f0E and sets scene flag f0C + 0x400; otherwise, when f0E (signed) is not -1, calls
  * Moji_start_row_message(0, 0, f0E, 0) and sets the same flag, and when it is -1 calls Moji_start_row_message(0, 2, 0, 0). A zero return from Stg_award_a_ready also calls
- * Moji_start_row_message(0, 2, 0, 0). Then advances. 2: once the mask 0x08000000 of D_80098A58 is clear, calls func_80042314(player), clears its f184, sets the mask 2 in its
+ * Moji_start_row_message(0, 2, 0, 0). Then advances. 2: once the mask 0x08000000 of D_80098A58 is clear, calls Actor_work_clear(player), clears its f184, sets the mask 2 in its
  * f00, and sets f09 and the state to 0. */
 void Stg_award_a_give(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -8685,7 +8685,7 @@ void Stg_award_a_give(StgRec *obj) {
             v = obj->f0D;
             if (v == 0) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-                func_80063BC8(PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
+                Player_post_request(PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
             } else if (v != 1) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
@@ -8707,7 +8707,7 @@ void Stg_award_a_give(StgRec *obj) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f184 = 0;
             pl->f00 |= 2;
             obj->f09 = 0;
@@ -8760,7 +8760,7 @@ void Stg_award_a_turn(StgRec *rec) {
     case 3:
         /* NEEDED signed sentinel: comparison/call casts cost 12/18 lines, 420 -> 408/428 B. */
         if (rec->f0D == 1 && (s8)rec->f0E != -1) {
-            func_80063BC8((s32)PS1_A(&rec->f38), 2, 0, (s8)rec->f0E);
+            Player_post_request((s32)PS1_A(&rec->f38), 2, 0, (s8)rec->f0E);
         }
         rec->state = rec->state + 1;
         break;
@@ -9013,7 +9013,7 @@ void Stg_award_b_wait(StgRec *obj) {
 s32 Stg_award_b_ready(StgRec *arg0);
 
 /* Same steps as Stg_award_a_give, driven by f09 instead of the state byte and with Stg_award_b_ready as the check; the Moji_start_row_message calls take 1 as their first
- * argument, and the last step sets f08 to 1 and f09 to 0 once the mask 0x08000000 of D_80098A58 is clear (after func_80042314(player), the player's f184 cleared and
+ * argument, and the last step sets f08 to 1 and f09 to 0 once the mask 0x08000000 of D_80098A58 is clear (after Actor_work_clear(player), the player's f184 cleared and
  * the mask 2 set in its f00). */
 void Stg_award_b_give(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -9039,7 +9039,7 @@ void Stg_award_b_give(StgRec *obj) {
             v = obj->f0D;
             if (v == 0) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-                func_80063BC8(PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
+                Player_post_request(PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
             } else if (v != 1) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
@@ -9061,7 +9061,7 @@ void Stg_award_b_give(StgRec *obj) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f184 = 0;
             pl->f00 |= 2;
             obj->f08 = 1;

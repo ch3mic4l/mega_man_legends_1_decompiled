@@ -25,7 +25,7 @@
  * Fade_timer is 0, calls Sce_flag_clear with 0x243, 0x244 and 0x245, Fade_start_task(1), sets
  * D_800A395C to 1, calls Camera_reset_to_player(), f04++, func_80031824 on the address held at f24 + f06 *
  * 4, func_8002EE90(0x56, 0xA), St06_apply_scene_palette_fade_steps(r) and Camera_reset_to_player() again. Case 5: when
- * Fade_timer is 0, calls func_80042314 on the player and sets f00 to 0. */
+ * Fade_timer is 0, calls Actor_work_clear on the player and sets f00 to 0. */
 void St06_step_scene_selection_script(StgRec *r) {
     PL_WORK *pl;
     u32 st;
@@ -90,7 +90,7 @@ void St06_step_scene_selection_script(StgRec *r) {
         return;
     case 5:
         if (Fade_timer == 0) {
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             r->f00 = 0;
         }
         return;
@@ -233,7 +233,7 @@ void Stg_run_row_handler_e(StgHdlRec *h) {
  * Stg_cue_player_run_b(D_800B51B0), Camera_step_scene_script(), Scene_step_script_record(); when f04 is still 2, sets it to 0xB
  * and returns. Case 10: Moji_stop_slot(0), Cd_enqueue_2(0, 1, 0), Fog_first_setup, f04++,
  * func_80031824 on f24 then on f28, returns. Case 11: func_80031824 on f2C and f30,
- * func_80042314(D_800B51B0), D_800A395C = 1, Camera_reset_to_player(), f00 = 0, the byte D_800989FC = 0. */
+ * Actor_work_clear(D_800B51B0), D_800A395C = 1, Camera_reset_to_player(), f00 = 0, the byte D_800989FC = 0. */
 void St06_step_scene_actors_script(StgHdlRec *h) {
     switch (((StgRec *)h)->f04) {
     case 0:
@@ -273,7 +273,7 @@ void St06_step_scene_actors_script(StgHdlRec *h) {
     case 11:
         func_80031824(PS1_P(u8, ((StgRec *)h)->f2C));
         func_80031824(PS1_P(u8, ((StgRec *)h)->f30));
-        func_80042314(D_800B51B0);
+        Actor_work_clear(D_800B51B0);
         D_800A395C = 1;
         Camera_reset_to_player();
         ((StgRec *)h)->f00 = 0;
@@ -1654,7 +1654,7 @@ void Stg_near_mode4_run(StgRec *obj) {
  *   - sets fAC to the animation the stage helper picks for the object's kind (f02);
  *   - sets the turn limit sub.f6 to an eighth of the absolute angle from the heading to the player's position
  *     (func_80031BEC with the limit 0x800, so the angle comes back unlimited);
- *   - calls func_80063BC8 with the object's position, 0, 0 and its byte f0C (what that starts is not read).
+ *   - calls Player_post_request with the object's position, 0, 0 and its byte f0C (what that starts is not read).
  * Reads D_800B51C4 (the player's position). Returns nothing.
  */
 void Stg_near_mode4_face_begin(StgRec *obj) {
@@ -1668,7 +1668,7 @@ void Stg_near_mode4_face_begin(StgRec *obj) {
     /* (s16) casts kept: removing one gives 4, 8 or 6 differing lines (236 -> 228 B) (formlint) */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
                                                               : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
-    func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
+    Player_post_request((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
 }
 
 /*
@@ -1785,7 +1785,7 @@ void Stg_near_mode5_run(StgRec *obj) {
  *   - sets fAC to the animation the stage helper picks for the object's kind (f02);
  *   - sets the turn limit sub.f6 to an eighth of the absolute angle from the heading to the player's position
  *     (func_80031BEC with the limit 0x800, so the angle comes back unlimited);
- *   - calls func_80063BC8 with the object's position, 0, 0 and its byte f0C (what that starts is not read).
+ *   - calls Player_post_request with the object's position, 0, 0 and its byte f0C (what that starts is not read).
  * Reads D_800B51C4 (the player's position). Returns nothing.
  */
 void Stg_near_mode5_face_begin(StgRec *obj) {
@@ -1799,7 +1799,7 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
     /* (s16) casts kept: removing one gives 4, 8 or 6 differing lines (236 -> 228 B) (formlint) */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
                                                               : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
-    func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
+    Player_post_request((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
 }
 
 /*
@@ -1860,7 +1860,7 @@ void Stg_near_mode6_run(StgRec *obj) {
  * fAC = Stg_near_stand_anim(f02), sub f6 = an eighth of the absolute value of (s16)func_80031BEC(&pos,
  * player pos, f56, 0x800), sub cnt++, k = f0C. Otherwise: g = ((s16)func_80031BEC(&pos, player pos,
  * f56, 0x20) > 0), sub f6 = g, fAC = 3 when g else 4, sub cnt = 4, k = f0C + 1. Both paths end with
- * func_80063BC8(&pos, 0, 0, k). */
+ * Player_post_request(&pos, 0, 0, k). */
 void Stg_near_mode6_begin(StgRec *rec) {
     StgSub *sub;
     u32 r;
@@ -1889,7 +1889,7 @@ void Stg_near_mode6_begin(StgRec *rec) {
         sub->cnt = 4;
         k = (u8)rec->f0C + 1;
     }
-    func_80063BC8((s32)PS1_A(&rec->pos), 0, 0, (u8)k);
+    Player_post_request((s32)PS1_A(&rec->pos), 0, 0, (u8)k);
 }
 
 /* State 4 of near-actor mode 6 (the player was not in front): waits for the posted request (D_800987B0) to end, then animation 5 or 6 by the side.
@@ -1960,13 +1960,13 @@ void Stg_near_mode7_camera_begin(StgRec *r) {
 }
 
 /* State 1 of near-actor mode 7: once Camera_is_blending is 0, posts request 0xD (f0C) and goes on; faces the player meanwhile.
- * When Camera_is_blending() is 0: calls func_80063BC8(&pos, 0xD, 0, f0C) and increments sub cnt. In
+ * When Camera_is_blending() is 0: calls Player_post_request(&pos, 0xD, 0, f0C) and increments sub cnt. In
  * either case f56 = (f56 + (s16)func_80031BEC(&pos, player pos, f56, sub f6)) & 0xFFF. */
 void Stg_near_mode7_request_post(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (Camera_is_blending() == 0) {
-        func_80063BC8((s32)PS1_A(&r->pos), 0xD, 0, (u8)r->f0C);
+        Player_post_request((s32)PS1_A(&r->pos), 0xD, 0, (u8)r->f0C);
         r->sub.cnt++;
     }
     r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->sub.f6)) & 0xFFF;
@@ -2029,7 +2029,7 @@ void Stg_near_mode8_run(StgRec *obj) {
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
  * Saves fAC in sub f2, sets fAC = 8, increments sub cnt, sets sub f4 = f56 and sub f6 to an eighth
  * of the absolute value of (s16)func_80031BEC(&pos, D_800B51C4, f56, 0x800), then calls
- * func_80063BC8(&pos, 0, 0, f0C). */
+ * Player_post_request(&pos, 0, 0, f0C). */
 void Stg_near_mode8_face_begin(StgRec *r) {
     StgSub *sub;
     u8 old = r->anim_id;
@@ -2041,7 +2041,7 @@ void Stg_near_mode8_face_begin(StgRec *r) {
     sub = &r->sub;
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x800) >> 3)
                                                               : ((s16)func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, 0x800) >> 3);
-    func_80063BC8((s32)PS1_A(&r->pos), 0, 0, (u8)r->f0C);
+    Player_post_request((s32)PS1_A(&r->pos), 0, 0, (u8)r->f0C);
 }
 
 /* State 1 of near-actor mode 8: faces the player until the posted request (D_800987B0) ends, then animation 9.
@@ -2338,7 +2338,7 @@ void Stg_talker_init_keep_f09_513C(StgRec *rec) {
 
 /* Slot 2 of the talker step table St06_facing_talker_handlers_a (after Stg_talker_wait_select_5130, which stored the bearing to the player
  * in St06_talker_5130_player_bearing). Turns f56 toward it by Bearing_step_toward_angle(St06_talker_5130_player_bearing, f56, f64), masked 0xFFF; once the turn's
- * low halfword is 0 and Camera_is_blending() is 0, posts the request func_80063BC8(&pos, 3, 0, f0C), starts
+ * low halfword is 0 and Camera_is_blending() is 0, posts the request Player_post_request(&pos, 3, 0, f0C), starts
  * clip 8, f09 = 1 and f08++ (to Stg_talker_wait_request_done_513C); otherwise ticks the animation. Copies: _51A4, _53DC. */
 void Stg_talker_turn_to_player_request_513C(StgRec *rec) {
     s32 delta;
@@ -2346,7 +2346,7 @@ void Stg_talker_turn_to_player_request_513C(StgRec *rec) {
     delta = Bearing_step_toward_angle((s32)St06_talker_5130_player_bearing, (s32)rec->f56, (s32)rec->f64);
     rec->f56 = (rec->f56 + delta) & 0xFFF;
     if ((((u32)delta << 0x10) == 0) && (Camera_is_blending() == 0)) {
-        func_80063BC8((s32)PS1_A(&rec->pos), 3, 0, (s32)rec->f0C);
+        Player_post_request((s32)PS1_A(&rec->pos), 3, 0, (s32)rec->f0C);
         func_800322A8((u8 *)rec, 8, 0);
         rec->f09 = 1;
         rec->f08 = rec->f08 + 1;

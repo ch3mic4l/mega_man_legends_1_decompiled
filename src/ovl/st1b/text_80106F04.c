@@ -19,7 +19,7 @@
 s32 Stg_talk_npc_wait_select_b(StgRec *);
 
 /* The talk object's step, the only f08 state (Flutter_talk_object_states[0]); same family as st03 Stg_talk_object_step. On f09: the set-up,
- * the wait for the player's pick (Stg_talk_npc_wait_select_b), message f0C posted once the camera is idle (func_80063BC8), the camera
+ * the wait for the player's pick (Stg_talk_npc_wait_select_b), message f0C posted once the camera is idle (Player_post_request), the camera
  * restored, then the player released (flag 0x1FF cleared, or back to 0). Every pass func_80051B68(rec, 1, -1, 0) queues a hit
  * test when f00 bit 0 or 1 is set. */
 void Stg_talk_object_step(StgRec *obj) {
@@ -37,7 +37,7 @@ void Stg_talk_object_step(StgRec *obj) {
         break;
     case 2:
         if (Camera_is_blending() == 0) {
-            func_80063BC8((s32)PS1_A(&obj->pos), 5, 0, obj->f0C);
+            Player_post_request((s32)PS1_A(&obj->pos), 5, 0, obj->f0C);
             obj->f09++;
         }
         break;

@@ -191,7 +191,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `Contact_move_target` | `main/game_800485E4` | 5 | 404 / 404 | `hard-m7-devsweep2.md:86` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:86 |
 | `func_80052B04` | `main/game_800485E4` | 79 | 1620 / 1620 | `hard-m7-mainuntried3.md:17` | excluded: over 1,000 B |
 | `Contact_carry_position` | `main/game_800485E4` | 0 | 464 / 464 | `hard-m7-devsweep1.md:54` | excluded: recorded device: docs/hard/hard-m7-devsweep1.md:54 |
-| `func_8005382C` | `main/game_800485E4` | 22 | 476 / 476 | `hard-ptrorder.md:106` | excluded: recent retry: hard-m7-mainnear1.md:29 |
+| `Moji_start_slot_message` | `main/game_800485E4` | 22 | 476 / 476 | `hard-ptrorder.md:106` | excluded: recent retry: hard-m7-mainnear1.md:29 |
 | `func_80053B40` | `main/game_800485E4` | 110 | 1976 / 1980 | `hard-m7-mainfifteenth1.md:10` | excluded: over 1,000 B |
 | `Moji_cmd_87_wait_color` | `main/game_800485E4` | 20 | 204 / 204 | `hard-m7-mainnineteenth1.md:11` | excluded: recent retry: hard-m7-mainleast1.md:11 |
 | `Moji_cmd_A5_aim_camera` | `main/game_800485E4` | 24 | 528 / 528 | `hard-m7-devsweep2.md:316` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:316 |
@@ -224,7 +224,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_8006227C` | `main/game_8005ECE0` | 55 | 248 / 236 | `hard-m7-mainbig4.md:18` | eligible |
 | `Island_map_marker_draw` | `main/game_8006259C` | 52 | 352 / 352 | `hard-m7-mainfourth1.md:13` | eligible |
 | `Dbg_menu_step_headgear` | `main/game_80063058` | 4 | 720 / 720 | `hard-m7-statefam1.md:16` | excluded: device-bound: constant 2 assignment in hold comparison (docs/hard/hard-m7-statefam1.md:59-62) |
-| `func_80063BC8` | `main/game_80063BA8` | 5 | 100 / 104 | `hard-m7-mainseventh1.md:19` | excluded: UB: negative subscript before declared object (docs/hard/hard-m7-mainseventh1.md:18-19) |
+| `Player_post_request` | `main/game_80063BA8` | 5 | 100 / 104 | `hard-m7-mainseventh1.md:19` | excluded: UB: negative subscript before declared object (docs/hard/hard-m7-mainseventh1.md:18-19) |
 | `func_80063C30` | `main/game_80063BA8` | 31 | 704 / 704 | `hard-m7-mainseventh1.md:18` | excluded: UB: negative subscript before declared object (docs/hard/hard-m7-mainseventh1.md:18-19) |
 | `func_8006430C` | `main/game_80064060` | 120 | 1056 / 1040 | `hard-ptrorder.md:590` | excluded: over 1,000 B |
 | `Save_image_seal` | `main/game_80064060` | 19 | 1828 / 1828 | `hard-m7-mainuntried3.md:18` | excluded: over 1,000 B |

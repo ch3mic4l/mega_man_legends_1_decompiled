@@ -3535,7 +3535,7 @@ Individual link 17 / 305 / 1344 of 1344 B.
      gte_swc2(13, SPAD(0x180), 0);
 ```
 
-## func_8005382C
+## Moji_start_slot_message
 
 ### slot-mask-shift
 
@@ -7112,9 +7112,9 @@ Individual link 60 / 2210 / 632 of 636 B.
 -            slot->sC2 = b;
 +            next = *(Reply *)(PS1_P(u8, slot->w6C) + 3);
 +            slot->sC2 = next.arg;
-             func_8005382C(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
--            func_8005382C(a, text, b);
-+            func_8005382C(next.id, text, next.arg);
+             Moji_start_slot_message(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
+-            Moji_start_slot_message(a, text, b);
++            Moji_start_slot_message(next.id, text, next.arg);
              return 0;
          }
 ```
@@ -7144,7 +7144,7 @@ Individual link 22 / 502 / 628 of 636 B.
 +            b = cmd[4];
 +            a = cmd[3];
              slot->sC2 = b;
-             func_8005382C(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
+             Moji_start_slot_message(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
 ```
 
 ### answer21-shared-jump
@@ -7237,7 +7237,7 @@ Individual link 34 / 581 / 636 of 636 B.
 +            b = cmd[4];
 +            a = cmd[3];
              slot->sC2 = b;
-             func_8005382C(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
+             Moji_start_slot_message(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
 ```
 
 ### answer21-wide-reply

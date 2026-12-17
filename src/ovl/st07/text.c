@@ -878,14 +878,14 @@ void Stg_run_row_handler(StgHdlRec *h) {
 s32 Stage_choice_get_for_stage(s32, s32);
 s32 Scene_check_skip_request(void);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 
 /* Switch on c->state. 0: when func_80042238(pl) != 0, pl->kind = 3, f09 = 1, fBD |= 0x10, f00 &= 0xFC, Cd_enqueue_4_id(0x20000008), state++.
    1: when Cd_is_reading() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 Fade_start_task(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
    4: when Fade_timer == 0 and (the byte at c->cb is 0xFF or Scene_check_skip_request() != 0): Fade_start_task(0xA), state++; falls to 5.
    5: Stg_run_row_handler(c), Camera_step_scene_script(), Scene_step_script_record(); then, if state is 5 by then and Fade_timer == 0, the D_800C3560..D_800C3571 block is set
    (D_800C356C = 2, Stage_request_stage = 6, Stage_request_entry = 1 if Stage_choice_get_for_stage(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
-   c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x19). */
+   c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, Actor_work_clear(pl), func_8001DA8C(0x19). */
 /* Advances the title scene after requesting disc cue 0x20000008.
  * Restores player control and sets scene flag 0x19 on completion. */
 void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
@@ -950,7 +950,7 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
             scene->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             player->f00 |= 1;
-            func_80042314((u8 *)player);
+            Actor_work_clear((u8 *)player);
             func_8001DA8C(0x19);
         }
         break;
@@ -1269,7 +1269,7 @@ void Stg_run_row_handler_b(StgHdlRec *h) {
 
 /* Same state machine as Stg_step_scene_disc_cue_08 (states 0-5), calling Title_load_scene_records_alt and Stg_run_row_handler_b, with Cd_enqueue_4_id(0x20000011) in state 0. The final block (state 5, Fade_timer == 0)
    sets D_800C356C = 2, Stage_request_stage = 0xD, D_800C3560 = 0x708, D_800C3562 = -0x81, D_800C3564 = 0x50, D_800C356A = 0x800, Stage_request_entry = 0, D_800C3570 = 2, D_800C3571 = 0xFF;
-   then c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x54). */
+   then c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, Actor_work_clear(pl), func_8001DA8C(0x54). */
 /* Loads CD request 0x20000011, runs the scene callbacks, restores player control and sets scene flag 0x54. */
 void Title_step_scene_54_exit(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1328,7 +1328,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
             c->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             pl->f00 |= 1;
-            func_80042314((u8 *)D_800B51B0); /* reloaded, as above */
+            Actor_work_clear((u8 *)D_800B51B0); /* reloaded, as above */
             func_8001DA8C(0x54);
         }
         break;

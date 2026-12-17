@@ -26,7 +26,7 @@ block). `func_80037890` was skipped: lane 6 already made it MATCHING (`bc2d6b136
 
 | Function | Unit | Base score | Permuter best (45 min) | Iterations | Result |
 |---|---|---|---|---|---|
-| `func_8005382C` | game_800485E4 | 85 | 30 | 357,125 | unchanged, no hit |
+| `Moji_start_slot_message` | game_800485E4 | 85 | 30 | 357,125 | unchanged, no hit |
 | `Stage_effect_pickup_test` | game_80043F34 | 470 | 90 | 149,742 | unchanged, no hit |
 | `Bearing_step_toward_angle` | game_80031618 | 235 | 25 | 566,738 | unchanged: the result stays in a3 instead of v1 |
 | `func_80031DCC` | game_80031618 | 260 | 145 | 192,003 | unchanged, no hit (the twin of `func_80031E60`) |

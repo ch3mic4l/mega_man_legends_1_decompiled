@@ -161,7 +161,7 @@ void Stg_wander_turn(StgRec *rec);
 void Stg_wander_turn_away(StgRec *rec);
 extern u32 St03_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *obj);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *obj);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -254,7 +254,7 @@ void Stg_actor_init_on_floor(StgRec *rec);
 s32 Stg_talk_npc_wait_select_b(StgRec *);
 
 /* The talk object's step, the only f08 state (St03_talk_object_state_handlers[0]) of the object a class-0x20 kind-57 row runs. On f09: the set-up,
- * the wait for the player's pick (Stg_talk_npc_wait_select_b), message f0C posted once the camera is idle (func_80063BC8), the camera
+ * the wait for the player's pick (Stg_talk_npc_wait_select_b), message f0C posted once the camera is idle (Player_post_request), the camera
  * restored, then the player released (flag 0x1FF cleared, or back to 0). Every pass func_80051B68(rec, 1, -1, 0) queues a hit
  * test when f00 bit 0 or 1 is set. Twin: st1b Stg_talk_object_step. */
 void Stg_talk_object_step(StgRec *rec) {
@@ -272,7 +272,7 @@ void Stg_talk_object_step(StgRec *rec) {
         break;
     case 2:
         if (Camera_is_blending() == 0) {
-            func_80063BC8((s32)PS1_A(&rec->pos), 5, 0, (s32)rec->f0C);
+            Player_post_request((s32)PS1_A(&rec->pos), 5, 0, (s32)rec->f0C);
             rec->f09 = rec->f09 + 1;
         }
         break;

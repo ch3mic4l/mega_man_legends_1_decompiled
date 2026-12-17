@@ -570,7 +570,7 @@ void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern s8 D_800A395C;
 
 /* Start the Boat Shop repair exit. Once the stage request reaches phase 2, hand back player control,
@@ -590,7 +590,7 @@ void Stg_finish_boat_shop_repair(StgRec *scene) {
     case 1:
         phase_ptr = &D_800C356C;
         if (*phase_ptr == 2) {
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
             Game_advance_pending_chapter();
@@ -993,7 +993,7 @@ void St0d_step_boat_shop_lake_departure(StgRec *rec) {
         break;
     case 1:
         if (D_80098788 == 0 && Fade_timer == 0) {
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
             rec->f05 = rec->f05 + 1;

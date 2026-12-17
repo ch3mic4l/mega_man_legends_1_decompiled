@@ -5,13 +5,13 @@
  *
  *   0: St0f_init_turn_sequence_actor(rec); byte +9 = (read again) + 1.   1: Stg_talk_npc_wait_select(rec) != 0: byte +9 = (read again) + 1.
  *   2: v = func_80031BEC(rec + 0x14, P + 0x14, (s16) +0x56, (s16) +0x64); halfword +0x56 = ((read again, lhu) + v) & 0xFFF; (v << 16) == 0 and
- *      Camera_is_blending() == 0: d = Stg_select_city_hall_turn_dialogue(), func_80063BC8(PS1 address of rec + 0x14, 3, 0, d), func_800322A8(rec, 8, 0), byte +0xA =
+ *      Camera_is_blending() == 0: d = Stg_select_city_hall_turn_dialogue(), Player_post_request(PS1 address of rec + 0x14, 3, 0, d), func_800322A8(rec, 8, 0), byte +0xA =
  *      0, byte +9 = (read again) + 1.   3: (s8) D_800987B0[0] == 0: Camera_move_end_scene_restore(), byte +9 = (read again) + 1.
  *   4: v = Bearing_step_toward_angle((s16) halfword +0x348, (s16) +0x56, (s16) +0x64); +0x56 as in 2; (v << 16) == 0 and Camera_is_blending() == 0: byte P+0xBD &= 0xBF,
  *      byte P+0 |= 2, byte +9 = 1.   Then always func_80051B68(rec, 1, -1, 0).
  *
  * Every callee is a recording double (wraps.h: the overlay's three through FUNCTEST_OVL_DOUBLES, FTG_ST0F_3C28 / 3CD8 / 3E08; Bearing_step_toward_angle FTG_TURN1D5C,
- * func_800322A8 FTG_22A8, func_80063BC8 FTG_63BC8, func_80051B68 FTG_51B68 through the generic hook; func_80031BEC, Camera_is_blending and the camera through their
+ * func_800322A8 FTG_22A8, Player_post_request FTG_63BC8, func_80051B68 FTG_51B68 through the generic hook; func_80031BEC, Camera_is_blending and the camera through their
  * own hooks) logged with its arguments and a snapshot of the record's first 0x60 bytes and the player's first 0xC0; the scripted ones return scripted values
  * and each may rewrite byte +9 and halfword +0x56 (so both must be read again after a call). Two independent expectations: literal rows (by hand) and
  * `model()`, the asm in its order over an image of ps1ram, for a seeded sweep; model-only controls (`g_wrong` 1..16) must each be rejected. ps1ram and the

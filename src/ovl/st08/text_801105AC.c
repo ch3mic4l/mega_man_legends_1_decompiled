@@ -173,7 +173,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St08_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -333,7 +333,7 @@ extern s32 D_800C1C60[];
 extern s32 St08_trial_round_time_limits[]; /* the second word of the 8-byte entries of St08_trial_round_prices */
 extern u8 St08_trial_time_rank;
 void Cd_enqueue_4_id(u32);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Moji_set_timer_value(s32);
 u8 St08_insert_trial_time_rank(u32 *, u32);
 void St08_set_trial_message_value(StgRec *);
@@ -368,7 +368,7 @@ void Stg_step_timed_trial(StgRec *trial) {
     case 1:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             player = (PL_WORK *)D_800B51B0;
-            func_80042314((u8 *)player);
+            Actor_work_clear((u8 *)player);
             func_8001A050(0x16D, &player->pos);
             D_800AD146 = 0x50;
             Cd_enqueue_4_id(0x2001000E);
@@ -519,7 +519,7 @@ void St08_step_trial_exit_request(StgRec *obj) {
     case 2:
         if (D_800C356C == 2) {
             D_800C356C++;
-            func_80042314((u8 *)(PL_WORK *)D_800B51B0);
+            Actor_work_clear((u8 *)(PL_WORK *)D_800B51B0);
             D_800AD146 = 0x7F;
             Pool_defer_classE0_free((u8 *)obj);
         }

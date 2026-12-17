@@ -1114,8 +1114,8 @@ Private native fixture. pc-functest: PASS (3074 checks, 1 function(s))
 +            __builtin_memcpy(&reply, PS1_P(u8, slot->w6C) + 3, 2);
 +            slot->sC2 = reply.b;
 @@ -7727 +7725 @@
--            func_8005382C(a, text, b);
-+            func_8005382C(reply.a, text, reply.b);
+-            Moji_start_slot_message(a, text, b);
++            Moji_start_slot_message(reply.a, text, reply.b);
 ```
 
 ## Map_trigger_lookup

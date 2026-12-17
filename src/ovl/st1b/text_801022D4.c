@@ -22,7 +22,7 @@
 typedef void St1bGroupFn(StgRec *, u16 *);
 
 void Cd_enqueue_2(s32, s32, s32);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Cd_enqueue_4_id(u32);
 s32 Cd_is_reading(void);
 void Camera_step_scene_script(void);
@@ -45,7 +45,7 @@ extern u8 D_800C3571;
  * Steps 0 to 5 each add 1 to f04 when they act; 0 and 4 always do, and 4 and 5 fall into the next
  * step. 6: Stg_run_row_handler_c(record), Camera_step_scene_script(), Scene_step_script_record(); then, when f04 is 6 and
  * Fade_timer is 0, stores to the D_800C35xx bytes and halfwords, f00 = 0, Cd_enqueue_2(0, 1, 0),
- * sets mask 0x01 of pl->f00 and calls func_80042314(player).
+ * sets mask 0x01 of pl->f00 and calls Actor_work_clear(player).
  * Scene_step_transition passes D_800C4C48 through mode 0x49. The countdown
  * is the word D_800C4C54 cleared by Scene_start_transition at scene start. */
 void Flutter_step_ending_departure(StgRec *obj) {
@@ -105,7 +105,7 @@ void Flutter_step_ending_departure(StgRec *obj) {
             obj->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
         }
         break;
     }
@@ -970,7 +970,7 @@ void Stg_near_mode4_run(StgRec *obj) {
  *   - sets fAC to the animation the stage helper picks for the object's kind (f02);
  *   - sets the turn limit sub.f6 to an eighth of the absolute angle from the heading to the player's position
  *     (func_80031BEC with the limit 0x800, so the angle comes back unlimited);
- *   - calls func_80063BC8 with the object's position, 0, 0 and its byte f0C (what that starts is not read).
+ *   - calls Player_post_request with the object's position, 0, 0 and its byte f0C (what that starts is not read).
  * Reads D_800B51C4 (the player's position). Returns nothing.
  */
 void Stg_near_mode4_face_begin(StgRec *obj) {
@@ -984,7 +984,7 @@ void Stg_near_mode4_face_begin(StgRec *obj) {
     /* (s16) casts kept: removing one gives 4, 8 or 6 differing lines (236 -> 228 B) (formlint) */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
                                                               : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
-    func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
+    Player_post_request((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
 }
 
 /*
@@ -1104,7 +1104,7 @@ void Stg_near_mode5_run(StgRec *obj) {
  *   - sets fAC to the animation the stage helper picks for the object's kind (f02);
  *   - sets the turn limit sub.f6 to an eighth of the absolute angle from the heading to the player's position
  *     (func_80031BEC with the limit 0x800, so the angle comes back unlimited);
- *   - calls func_80063BC8 with the object's position, 0, 0 and its byte f0C (what that starts is not read).
+ *   - calls Player_post_request with the object's position, 0, 0 and its byte f0C (what that starts is not read).
  * Reads D_800B51C4 (the player's position). Returns nothing.
  */
 void Stg_near_mode5_face_begin(StgRec *obj) {
@@ -1118,7 +1118,7 @@ void Stg_near_mode5_face_begin(StgRec *obj) {
     /* (s16) casts kept: removing one gives 4, 8 or 6 differing lines (236 -> 228 B) (formlint) */
     sub->f6 = ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3)
                                                               : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
-    func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
+    Player_post_request((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
 }
 
 /*
@@ -1180,7 +1180,7 @@ void Stg_near_mode6_run(StgRec *obj) {
  * f56, 0x800) >> 3, sub.cnt is incremented and k = (u8)f0C. When r is 0: sub.f6 = 1 when
  * func_80031BEC(pos, player pos, f56, 0x20) is positive as an s16 and 0 otherwise, fAC = 3 when
  * that is 1 and 4 otherwise, sub.cnt = 4 and k = (u8)f0C + 1. Either way ends with
- * func_80063BC8(pos, 0, 0, (u8)k). */
+ * Player_post_request(pos, 0, 0, (u8)k). */
 void Stg_near_mode6_begin(StgRec *obj) {
     StgSub *sub;
     u32 r;
@@ -1216,7 +1216,7 @@ void Stg_near_mode6_begin(StgRec *obj) {
         sub->cnt = 4;
         k = (u8)obj->f0C + 1;
     }
-    func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)k);
+    Player_post_request((s32)PS1_A(&obj->pos), 0, 0, (u8)k);
 }
 
 /* State 4 of near-actor mode 6 (the player was not in front): waits for the posted request (D_800987B0) to end, then animation 5 or 6 by the side.
@@ -1287,13 +1287,13 @@ void Stg_near_mode7_camera_begin(StgRec *obj) {
 }
 
 /* State 1 of near-actor mode 7: once Camera_is_blending is 0, posts request 0xD (f0C) and goes on; faces the player meanwhile.
- * When Camera_is_blending() is 0: calls func_80063BC8(pos, 0xD, 0, (u8)f0C) and increments sub.cnt. In
+ * When Camera_is_blending() is 0: calls Player_post_request(pos, 0xD, 0, (u8)f0C) and increments sub.cnt. In
  * every case then f56 = (f56 + (s16)func_80031BEC(pos, player pos, f56, sub.f6)) & 0xFFF. */
 void Stg_near_mode7_request_post(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (Camera_is_blending() == 0) {
-        func_80063BC8((s32)PS1_A(&obj->pos), 0xD, 0, (u8)obj->f0C);
+        Player_post_request((s32)PS1_A(&obj->pos), 0xD, 0, (u8)obj->f0C);
         obj->sub.cnt++;
     }
     obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->sub.f6)) & 0xFFF;
@@ -1357,7 +1357,7 @@ void Stg_near_mode8_run(StgRec *obj) {
 /* State 0 of near-actor mode 8 (kind 0x49 when selected): animation 8, saves heading and animation, starts the turn to face the player (request f0C).
  * Saves fAC in sub.f2, then sets fAC = 8, increments sub.cnt, saves f56 in sub.f4 and sets sub.f6
  * = the absolute value of func_80031BEC(pos, D_800B51C4, f56, 0x800) >> 3. Ends with
- * func_80063BC8(pos, 0, 0, (u8)f0C). */
+ * Player_post_request(pos, 0, 0, (u8)f0C). */
 void Stg_near_mode8_face_begin(StgRec *obj) {
     StgSub *sub;
     /* NEEDED (formlint plain variants): local old: u8 -> u32: 1 differing lines. local old: u8 ->
@@ -1378,7 +1378,7 @@ void Stg_near_mode8_face_begin(StgRec *obj) {
                                                                * differing lines, size 232 -> 224 B.
                                                                */
                                                               : ((s16)func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x800) >> 3);
-    func_80063BC8((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
+    Player_post_request((s32)PS1_A(&obj->pos), 0, 0, (u8)obj->f0C);
 }
 
 /* State 1 of near-actor mode 8: faces the player until the posted request (D_800987B0) ends, then animation 9.

@@ -112,7 +112,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St10_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -192,12 +192,12 @@ extern s32 D_8008CE3C;
  * Game_zenny_cannot_pay(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
  * case 8 calls Player_change_life(pl->fB0, 0), which refills the life to the maximum fB0, and Stg_flag_681_set(f0D, 2).
  * Switch on state (pl = Player_work); state++ unless stated.
- * 0: pl->f09 = 0x10, pl byte 0xA = 0. 1: func_8005382C(0, D_8008CACC[f0B], -1). 2: when D_80098A58 has no mask 0x08000000: state++ if its low byte is 0, else state = 0x14.
- * 3: when Game_zenny_cannot_pay(-0xA) < 0: func_8005382C(0, D_8008CE08, -1), state = 0x14; otherwise Game_zenny_add(-0xA, 0, 0), f0E = 0x10, state++.
+ * 0: pl->f09 = 0x10, pl byte 0xA = 0. 1: Moji_start_slot_message(0, D_8008CACC[f0B], -1). 2: when D_80098A58 has no mask 0x08000000: state++ if its low byte is 0, else state = 0x14.
+ * 3: when Game_zenny_cannot_pay(-0xA) < 0: Moji_start_slot_message(0, D_8008CE08, -1), state = 0x14; otherwise Game_zenny_add(-0xA, 0, 0), f0E = 0x10, state++.
  * 4: pl->f09 = 0x11, pl byte 0xA = 0. 5: when pl->fA7 < 0: f0E = 0x10, state++. 6: when f0E is 0: func_8001A050(0x13E, &f38), f0E = 0x10, state++; else f0E--.
- * 7: when f0E is 0: func_8005382C(0, D_8008CE00, -1), state++; else f0E--.
- * 8: when D_80098A58 has no mask 0x08000000: pl->f09 = 0x14, pl byte 0xA = 0, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(pl->fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2), state++.
- * 9: when pl->fA7 < 0: state++. 10: when D_80098A58 has no mask 0x08000000: func_8005382C(0, D_8008CE3C, -1), pl->f09 = 0x13, pl byte 0xA = 0, state++.
+ * 7: when f0E is 0: Moji_start_slot_message(0, D_8008CE00, -1), state++; else f0E--.
+ * 8: when D_80098A58 has no mask 0x08000000: pl->f09 = 0x14, pl byte 0xA = 0, Moji_start_slot_message(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(pl->fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2), state++.
+ * 9: when pl->fA7 < 0: state++. 10: when D_80098A58 has no mask 0x08000000: Moji_start_slot_message(0, D_8008CE3C, -1), pl->f09 = 0x13, pl byte 0xA = 0, state++.
  * 11: when D_80098A58 has no mask 0x08000000 and pl->fA7 < 0: state = 0x14. 12 to 19: nothing. 20: when D_80098A58 has no mask 0x08000000: state++.
  * 21: when Camera_is_blending() is 0: pl->f09 = 0, pl byte 0xA = 0, pl->f184 = 0, f08 = 1, f09 = 0, state = 0.
  * After the switch, when pl->f09 is 0xB or 0xC: Moji_work_stop_all(), pl->f184 = 0, f08 = 1, f09 = 0, state = 0. */
@@ -211,7 +211,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         obj->state++;
         break;
     case 1:
-        func_8005382C(0, D_8008CACC[obj->f0B], -1);
+        Moji_start_slot_message(0, D_8008CACC[obj->f0B], -1);
         obj->state++;
         break;
     case 2:
@@ -225,7 +225,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         break;
     case 3:
         if (Game_zenny_cannot_pay(-0xA) < 0) {
-            func_8005382C(0, D_8008CE08, -1);
+            Moji_start_slot_message(0, D_8008CE08, -1);
             obj->state = 0x14;
         } else {
             Game_zenny_add(-0xA, 0, 0);
@@ -257,7 +257,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         if ((s8)obj->f0E != 0) {
             obj->f0E--;
         } else {
-            func_8005382C(0, D_8008CE00, -1);
+            Moji_start_slot_message(0, D_8008CE00, -1);
             obj->state++;
         }
         break;
@@ -265,7 +265,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
             pl->f0A = 0;
-            func_8005382C(0, D_8008CE04, -1);
+            Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
             Player_change_life(pl->fB0, 0);
             obj->f0C |= 1;
@@ -280,7 +280,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         break;
     case 10:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005382C(0, D_8008CE3C, -1);
+            Moji_start_slot_message(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
             pl->f0A = 0;
             obj->state++;
@@ -375,13 +375,13 @@ PS1_LAYOUT(St10OrbWords44, 0x4C);
 /* Switch on state (pl = Player_work); state++ unless stated.
  * 0: pl->fBD |= 0x40; when Actor_has_weapon_action(pl) is 0: pl->f09 = 0x10, pl byte 0xA = 0, state++.
  * 1: when f0C has mask 2: state = 0x1E; else when rand() & 1: Stg_flag_681_set(f0D, 1), state = 0x14, f0C |= 2; else f0E = 0x10, state = 0xA.
- * 10: when f0E is 0: func_8001A050(0x13E, &f38), f0E = 0x10, state++; else f0E--. 11: when f0E is 0: func_8005382C(0, D_8008CE00, -1), state++; else f0E--.
- * 12: when D_80098A58 has no mask 0x08000000: pl->f09 = 0x14, pl byte 0xA = 0, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(pl->fB0, 0), state++.
- * 13: when pl->fA7 < 0: state++. 14: when D_80098A58 has no mask 0x08000000: Scene_add_fade_step(0), state++. 15: when D_80098A58 has no mask 0x08000000: func_8005382C(0, D_8008CE3C, -1), pl->f09 = 0x13, pl byte 0xA = 0, state++.
+ * 10: when f0E is 0: func_8001A050(0x13E, &f38), f0E = 0x10, state++; else f0E--. 11: when f0E is 0: Moji_start_slot_message(0, D_8008CE00, -1), state++; else f0E--.
+ * 12: when D_80098A58 has no mask 0x08000000: pl->f09 = 0x14, pl byte 0xA = 0, Moji_start_slot_message(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(pl->fB0, 0), state++.
+ * 13: when pl->fA7 < 0: state++. 14: when D_80098A58 has no mask 0x08000000: Scene_add_fade_step(0), state++. 15: when D_80098A58 has no mask 0x08000000: Moji_start_slot_message(0, D_8008CE3C, -1), pl->f09 = 0x13, pl byte 0xA = 0, state++.
  * 16: when D_80098A58 has no mask 0x08000000 and pl->fA7 < 0: pl->f09 = 0x10, pl byte 0xA = 0, state++. 17: same test: state = 0x28.
  * 20: f03 += 4; func_8002F9C4(o, &f03); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, the matrix at 0x18); f0B = 0; state++; func_8001A050(0xA4, &f38).
  * 21: fx = func_80031618(); when non-null: fx->f00 = 1, f02 = 0xB, f03 = 3, f0E = 0x14, f0C = 0, f0D = 0, f0F = 8, the position at 0x1C = (f38.x + St10_chance_event_offsets[f03 & 3][0], f38.y - 0xC8, f38.z), fx->f09 = 4; obj's f0E = 2 and state++ are inside the same non-null test, so they too need the allocation to succeed (on failure obj stays in state 21 with f0E unchanged).
- * 22: when f0E is nonzero: f0E--; else when f0B < 8: state--, f0B++; else f0B = 0, state++. 23: func_8005382C(0, D_8008CE0C, -1), state++. 24: when D_80098A58 has no mask 0x08000000: state = 0x28.
+ * 22: when f0E is nonzero: f0E--; else when f0B < 8: state--, f0B++; else f0B = 0, state++. 23: Moji_start_slot_message(0, D_8008CE0C, -1), state++. 24: when D_80098A58 has no mask 0x08000000: state = 0x28.
  * 30: fx = func_80031618(); when non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = f38 with y - 0x64; the word at 0x44 = the address of fx; f00 &= 0xFD; when f0C has no mask 8: Stg_flags_220_advance(); then, whether or not that ran: Scene_add_fade_step(1); f0C |= 4; Stg_flag_681_set(f0D, 0); state++.
  * 31: when the f00 of the record at the word 0x44 is 0: state = 0x28.
  * 40: when Camera_is_blending() is 0: when f0C has no mask 8: pl->f09 = 0x10, pl byte 0xA = 2, pl->f184 = 0, pl->fBD &= 0xBF; then, whether or not f0C had mask 8: state++.
@@ -428,7 +428,7 @@ void Stg_chance_event_step(StgRec *obj) {
         if ((s8)obj->f0E != 0) {
             obj->f0E--;
         } else {
-            func_8005382C(0, D_8008CE00, -1);
+            Moji_start_slot_message(0, D_8008CE00, -1);
             obj->state++;
         }
         break;
@@ -436,7 +436,7 @@ void Stg_chance_event_step(StgRec *obj) {
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
             pl->f0A = 0;
-            func_8005382C(0, D_8008CE04, -1);
+            Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
             Player_change_life(pl->fB0, 0);
             obj->state++;
@@ -455,7 +455,7 @@ void Stg_chance_event_step(StgRec *obj) {
         break;
     case 15:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005382C(0, D_8008CE3C, -1);
+            Moji_start_slot_message(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
             pl->f0A = 0;
             obj->state++;
@@ -521,7 +521,7 @@ void Stg_chance_event_step(StgRec *obj) {
         }
         break;
     case 23:
-        func_8005382C(0, D_8008CE0C, -1);
+        Moji_start_slot_message(0, D_8008CE0C, -1);
         obj->state++;
         break;
     case 24:
@@ -762,10 +762,10 @@ void Stg_award_a_wait(StgRec *obj) {
 }
 
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 /* Controls the player for a scene: once the player's action ends (func_80042238), starts the scene chosen
- * by Stg_award_a_ready (func_80063BC8 or Moji_start_row_message, some values also func_8001DA8C), and releases the
- * player (func_80042314) and resets this object when it finishes (mask 0x08000000 of D_80098A58).
+ * by Stg_award_a_ready (Player_post_request or Moji_start_row_message, some values also func_8001DA8C), and releases the
+ * player (Actor_work_clear) and resets this object when it finishes (mask 0x08000000 of D_80098A58).
  * The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
 void Stg_award_a_give(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -788,7 +788,7 @@ void Stg_award_a_give(StgRec *obj) {
         if (Stg_award_a_ready(obj) & 0xFF) {
             v = obj->f0D;
             if (v == 0) {
-                func_80063BC8(PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
+                Player_post_request(PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
             } else if (v != 1) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
@@ -809,7 +809,7 @@ void Stg_award_a_give(StgRec *obj) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f184 = 0;
             pl->f00 |= 2;
             obj->f09 = 0;
@@ -823,7 +823,7 @@ extern u16 St10_award_a_roll_angles[];
 
 /* Switch on state. 0: when f0D is not 1: func_8001A050(0x13C, &f38); then, always, f0F = (f0B + 0x10) & 0x3F; state++ and fall through. 1: state++ and fall through.
  * 2: when f0F differs from f0B: the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixZ((St10_award_a_roll_angles[f0B & 7] as a halfword) >> 2, the matrix at 0x18); RotMatrixY(f0B << 6, the matrix at 0x18); f0B = (f0B + 1) & 0x3F; return. Otherwise when state is 2: state++.
- * 3: when f0D is 1 and f0E is not -1: func_80063BC8(&f38, 2, 0, f0E); then, always, state++. 4: when D_80098A58 has no mask 0x08000000: f09 = 0, state = 0, the word at 0x48 = 0. */
+ * 3: when f0D is 1 and f0E is not -1: Player_post_request(&f38, 2, 0, f0E); then, always, state++. 4: when D_80098A58 has no mask 0x08000000: f09 = 0, state = 0, the word at 0x48 = 0. */
 void Stg_award_a_turn(StgRec *rec) {
     switch (rec->state) {
     case 0:
@@ -860,7 +860,7 @@ void Stg_award_a_turn(StgRec *rec) {
             s8 a3 = rec->f0E; /* s8: an s32 local gives 1 differing line */
 
             if (a3 != -1) {
-                func_80063BC8((s32)PS1_A(&rec->f38), 2, 0, a3);
+                Player_post_request((s32)PS1_A(&rec->f38), 2, 0, a3);
             }
         }
         rec->state++;
@@ -1107,8 +1107,8 @@ void Stg_award_b_wait(StgRec *obj) {
 s32 Stg_award_b_ready(StgRec *arg0);
 /* Pickup collection step (st05's Stg_award_b_give): step 0 waits for func_80042238 on the player, then puts the player in kind 3 (f448
  * 0x30, the word at 0xC cleared); step 1 opens the item message (Moji_start_row_message: a money amount when f0D has bit 7, else the item
- * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through func_80063BC8 when f0D is 0; step 2 waits for bit 27 of
- * D_80098A58 to clear, releases the player (func_80042314, f184 cleared, flag 2) and restarts the record at state 1.
+ * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through Player_post_request when f0D is 0; step 2 waits for bit 27 of
+ * D_80098A58 to clear, releases the player (Actor_work_clear, f184 cleared, flag 2) and restarts the record at state 1.
  * The same function as st04's Stg_award_b_give (identical asm: tools/families.py). */
 void Stg_award_b_give(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1131,7 +1131,7 @@ void Stg_award_b_give(StgRec *obj) {
         if (Stg_award_b_ready(obj) & 0xFF) {
             v = obj->f0D;
             if (v == 0) {
-                func_80063BC8((s32)PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
+                Player_post_request((s32)PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
             } else if (v != 1) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
@@ -1152,7 +1152,7 @@ void Stg_award_b_give(StgRec *obj) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f184 = 0;
             pl->f00 |= 2;
             obj->f08 = 1;

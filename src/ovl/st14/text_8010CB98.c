@@ -2964,8 +2964,8 @@ void St14_actor_23_wait_select_then_set_flag_635(StgRec *rec) {
 s32 Camera_move_end_scene_restore(void);
 u32 Camera_is_blending(void);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
-void func_80063BC8(s32, s32, s32, s32);
+void Actor_work_clear(u8 *);
+void Player_post_request(s32, s32, s32, s32);
 extern s8 D_800987B0[];
 
 /* Starts the player scene when the player is ready, then waits for the
@@ -2979,7 +2979,7 @@ void St14_step_player_scene_and_restore_control(StgRec *actor) {
             player->kind = 3;
             player->f09 = 0;
             STG_SET_BYTE_QUAD(player->f0C, player->f0D, player->f0E, player->f0F, 0, 0, 0, 0);
-            func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0xA);
+            Player_post_request((s32)PS1_A(&actor->pos), 2, 0, 0xA);
             D_800B5334 = 0;
             actor->f09 = actor->f09 + 1;
             return;
@@ -2998,7 +2998,7 @@ void St14_step_player_scene_and_restore_control(StgRec *actor) {
         break;
     case 3:
         if (Camera_is_blending() == 0) {
-            func_80042314((u8 *)player);
+            Actor_work_clear((u8 *)player);
             player->f00 |= 2;
             actor->f08 = 1;
             actor->f09 = 0;

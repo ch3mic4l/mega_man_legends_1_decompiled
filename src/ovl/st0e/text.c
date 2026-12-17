@@ -318,7 +318,7 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
  * advances the pending chapter and ends the record.
  * When Fade_timer is 0, a state machine on f05:
  * case 0: Pool_defer_class40_free(the record at f24), f05++.
- * case 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); func_80042314(player); the player's f00 |= 3; f05++.
+ * case 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); Actor_work_clear(player); the player's f00 |= 3; f05++.
  * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2).
  * Then, whether or not Fade_timer was 0, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
 void St0e_finish_cutscene_and_advance_chapter(StgRec *rec) {
@@ -335,7 +335,7 @@ void St0e_finish_cutscene_and_advance_chapter(StgRec *rec) {
             Fog_first_setup();
             D_800A395C = 1;
             Camera_reset_to_player();
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             ((PL_WORK *)D_800B51B0)->f00 |= 3;
 advance_state:
             rec->f05++;

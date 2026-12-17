@@ -182,7 +182,7 @@ extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
@@ -335,7 +335,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St05_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
 void Stg_near_mode4_face_track(StgRec *arg0);
@@ -691,7 +691,7 @@ void St05_step_hit_spin_slowdown(StgRec *arg0);
 void St05_wait_hit_and_set_spin_speed(StgRec *arg0);
 void Camera_reset_to_player(void);
 void St05_wait_burst_effect_free(StgRec *arg0);
-void func_80042314(u8 *arg0);
+void Actor_work_clear(u8 *arg0);
 void St05_finish_hit_spin_and_reset_player(StgRec *arg0);
 void Hit_queue_target(u8 *rec);
 extern u32 St05_aimed_shot_handlers[];
@@ -926,7 +926,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         break;
     case 5:
         if (!(D_80098A58 & 0x08000000) && (D_80098788 == 0)) {
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             func_80053A08(2, 0x39);
             {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 7 differing lines, size 584 -> 588 B. */
@@ -1261,7 +1261,7 @@ extern u8 Stage_request_entry;
 
 /* Sequence step of an st05 record (state byte f09): state 0 requests message 0x38; state 1 waits for the message window (D_80098A58 bit 0x08000000), then
  * fills the request block D_800C3560..D_800C3571 (mode D_800C356C = 1); state 2, once that mode has reached 2, steps it to 3, sets D_800AD146 and the
- * flags 0x7E0 and 0x200, D_800C1B88 = 1, then calls func_80042314 on the player and Pool_defer_classE0_free on the record. */
+ * flags 0x7E0 and 0x200, D_800C1B88 = 1, then calls Actor_work_clear on the player and Pool_defer_classE0_free on the record. */
 void St05_step_message_38_exit_to_stage8(StgRec *obj) {
     switch (obj->f09) {
     case 0:
@@ -1290,7 +1290,7 @@ void St05_step_message_38_exit_to_stage8(StgRec *obj) {
             Sce_flag_clear(0x7E0);
             Sce_flag_clear(0x200);
             D_800C1B88 = 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             Pool_defer_classE0_free((u8 *)obj);
         }
         break;

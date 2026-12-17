@@ -68,7 +68,7 @@ a farm run already recorded, or over 1,000 B), **skip** (another lane holds its 
 | `func_80061C50` | 444 | game_8005ECE0.c | Last-packet construction and dispatch retain allocation and scheduling differences. | stays | farm run recorded: permsweep1 best 1680; 1845 |
 | `func_8004EF90` | 448 | game_800485E4.c | Scratchpad address hoisting and clip register allocation. | stays | farm run recorded: permsweep1 best 2715; 2800 |
 | `Player_start_hit_effect` | 452 | game_8003545C.c | Unused 16-byte frame gap lacks qualifying evidence. Distinct arm addresses survive through Z store. | stays | farm run recorded: permsweep1 best 360; 375 |
-| `func_8005382C` | 476 | game_800485E4.c | Prior branch-changed exclusion. No late-ruling blocker established. | stays | farm run recorded: permsweep1 best 30 |
+| `Moji_start_slot_message` | 476 | game_800485E4.c | Prior branch-changed exclusion. No late-ruling blocker established. | stays | farm run recorded: permsweep1 best 30 |
 | `Mesh_draw_gouraud_quads` | 484 | game_800203A8.c | Two streams and packet count timing. The closest candidate loses a potentially aliasing bias reload. | stays | farm run recorded: permsweep1 best 12155 |
 | `Actor_draw_all` | 500 | game_800203A8.c | The outstanding difference is an address load for a game extern. Fixed-address substitution is refused. | stays | refused fixed-address substitution for a game extern (11-04) |
 | `func_8004AC8C` | 508 | game_800485E4.c | Negate-arm register copy and epilogue scheduling. | stays | farm run recorded: permsweep1 best 460 |

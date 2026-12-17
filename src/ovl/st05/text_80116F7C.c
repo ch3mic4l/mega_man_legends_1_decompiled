@@ -181,7 +181,7 @@ extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
@@ -334,7 +334,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St05_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
 void Stg_near_mode4_face_track(StgRec *arg0);
@@ -437,7 +437,7 @@ s32 St05_select_talk_message(void);
 
 /* Switch on f08. Case 0: St05_init_talk_npc_on_ground(rec), f08++. Case 1: f08++ when Stg_talk_npc_wait_select_b(rec) is
  * nonzero. Case 2: turns f56 toward the player (f56 = (f56 + func_80031BEC(&pos, &pl->pos, f56,
- * f64)) & 0xFFF); when the turn is 0 as an s16 and Camera_is_blending() is 0: func_80063BC8(&pos, 3,
+ * f64)) & 0xFFF); when the turn is 0 as an s16 and Camera_is_blending() is 0: Player_post_request(&pos, 3,
  * 0, St05_select_talk_message()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
  * 0: Camera_move_end_scene_restore(); when D_800987B5 is 0x48 also Sce_flag_clear(0x546),
  * Sce_flag_clear(0x235), func_8001DA8C(0x213), f08 = 0xA; then f08++. Case 4: when
@@ -463,7 +463,7 @@ void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
         /* NEEDED (formlint): cast `(s16)` removed (expression): 12 differing lines, size 436 -> 432 B. */
         if ((s16)turn == 0) {
             if (Camera_is_blending() == 0) {
-                func_80063BC8((s32)PS1_A(&obj->pos), 3, 0, St05_select_talk_message());
+                Player_post_request((s32)PS1_A(&obj->pos), 3, 0, St05_select_talk_message());
                 func_800322A8((u8 *)obj, 8, 0);
                 obj->f09 = 0;
                 obj->f08 = obj->f08 + 1;
@@ -554,7 +554,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
     return 0;
 }
 
-/* Picks the talk message St05_step_talk_npc_turn_and_talk passes to func_80063BC8, by story flags.
+/* Picks the talk message St05_step_talk_npc_turn_and_talk passes to Player_post_request, by story flags.
  * Returns 0x4A when Sce_flag_test(0x679) is nonzero; otherwise 0x48 when Sce_flag_test(0x546) is
  * nonzero, else 0x46. */
 s32 St05_select_talk_message(void) {

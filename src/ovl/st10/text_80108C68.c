@@ -117,7 +117,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St10_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -457,7 +457,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
 }
 
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern s16 Fade_timer;
 
 /* The block at 0x348 of the record as this handler keeps its address in a register (PS1-layout: offsets from 0x348 in the comments; StgRec's sub.f4 and
@@ -473,9 +473,9 @@ PS1_LAYOUT(St10Tail348, 0x2C);
 /* pl is Player_work, t is the record at 0x348. Switch on f09.
  * Case 0: when func_80042238(pl) is nonzero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC = 0, f09++.
  * Case 1: pl->f448 = 0x30, f09++, then continues into case 2.
- * Case 2: when Fade_timer is 0: func_80063BC8(&pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; t->f4 = 0xB4; pos, pos2 and t->pos = pl->pos; fix, fix2 = pl->fix; pos.y -= 0x32; f09++.
+ * Case 2: when Fade_timer is 0: Player_post_request(&pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; t->f4 = 0xB4; pos, pos2 and t->pos = pl->pos; fix, fix2 = pl->fix; pos.y -= 0x32; f09++.
  * Case 3: t->f4--, and when it reaches 0 f09++; continues into case 4.
- * Case 4: func_8002FEA4(obj, f44, 0, 0); Stg_walker_fall_to_ground(obj, func_8004B414(obj)); when D_800987B0[0] is 0: func_80042314(pl), pl->f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+ * Case 4: func_8002FEA4(obj, f44, 0, 0); Stg_walker_fall_to_ground(obj, func_8004B414(obj)); when D_800987B0[0] is 0: Actor_work_clear(pl), pl->f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *obj) {
     St10Tail348 *t = (St10Tail348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -496,7 +496,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         /* fallthrough */
     case 2:
         if (Fade_timer == 0) {
-            func_80063BC8((s32)PS1_A(&((StgMove *)obj)->pos), 2, 0, 5);
+            Player_post_request((s32)PS1_A(&((StgMove *)obj)->pos), 2, 0, 5);
             obj->vel_x = 0x200;
             obj->f56 = 0xA8C;
             obj->f00 |= 2;
@@ -520,7 +520,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
         Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         if (D_800987B0[0] == 0) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
             func_8001DA8C(0x239);
             obj->f08 = 1;
@@ -1865,7 +1865,7 @@ void Stg_event_object_run(StgRec *obj) {
 }
 
 extern s32 D_8008CACC[];
-/* Starts the selected message D_8008CACC[f0B] (func_8005382C), controls the player's state until it
+/* Starts the selected message D_8008CACC[f0B] (Moji_start_slot_message), controls the player's state until it
  * finishes (mask 0x08000000 of D_80098A58, Camera_is_blending), and stops the messages (Moji_work_stop_all)
  * and resets the controller when the player cancels.
  * The same function as st05's Stg_message_event_step (identical asm: tools/families.py). */
@@ -1879,7 +1879,7 @@ void Stg_message_event_step(StgRec *obj) {
         obj->state = obj->state + 1;
         break;
     case 1:
-        func_8005382C(0, D_8008CACC[obj->f0B], -1);
+        Moji_start_slot_message(0, D_8008CACC[obj->f0B], -1);
         obj->state = obj->state + 1;
         break;
     case 2:

@@ -1192,7 +1192,7 @@ void Stg_run_row_handler(StgHdlRec *scene) {
 }
 
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
@@ -1284,7 +1284,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
             /* +0xC is not consumed for routine 1: Cd_state_dispatch -> Cd_fade_pause_for_reseek. */
             Cd_enqueue_2(0, 1, cd_extra);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
         }
         return;
     default:

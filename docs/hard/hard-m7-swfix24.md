@@ -69,7 +69,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 - `func_8003EEC0` (`game_8003BE40.c`): 1 line in place (score 200). The asm sets up `func_8003F224`'s arguments a1 = 2 before a0 = s0.
   Tried, all 1 line: no `!= 0`, an assignment in the condition, `1 + 1`, a function-pointer cast, a copy of `arg0`; a local `s16`
   prototype does not build.
-- `func_8005382C` (`game_800485E4.c`): 11 lines (score 63), the s2 / s3 swap of `slot` and the hoisted 0x40000 left by m7-swfix23.
+- `Moji_start_slot_message` (`game_800485E4.c`): 11 lines (score 63), the s2 / s3 swap of `slot` and the hoisted 0x40000 left by m7-swfix23.
   `D_80098A58 = D_80098A58 | ...`: 22 lines; `Moji_work + slot`: 11; the declarations swapped: 11.
 - `func_80042094` (`game_8003BE40.c`): 27 lines in place (score 752), 184 against 192 B, frame 0x20 against 0x28. The asm keeps the held
   buttons (+0x11C) in s1 across the calls. Two `if`s: 40 lines; a `turn` local: 27.

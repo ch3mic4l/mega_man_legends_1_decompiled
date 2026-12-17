@@ -801,7 +801,7 @@ void Game_advance_pending_chapter(void);
 void func_8001DA8C(u32);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern s8 D_800A395C;
 
 /* Queues a CD request and waits for the shared stage controller.
@@ -831,7 +831,7 @@ void St17_finish_scene_and_set_flag_2A(StgRec *scene) {
         if (D_800C356C[0] == 2) {
             Fog_first_setup();
             pl = (PL_WORK *)D_800B51B0;
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f168 = 0;
             pl->f169 = 0;
             D_800A395C = 1;

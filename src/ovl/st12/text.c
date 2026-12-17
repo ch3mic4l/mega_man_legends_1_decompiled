@@ -452,7 +452,7 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_80030150(s32 *, s16 *);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern s16 Fade_timer;
 extern s8 D_800C3570[];
 extern u8 D_800C3571[];
@@ -535,7 +535,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
             player->savedRot.y = 0x804;
             player->savedRot.z = 0;
             Cd_enqueue_2(0, 1, 0);
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
         }
         break;
     }

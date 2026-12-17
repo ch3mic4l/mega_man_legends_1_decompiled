@@ -183,7 +183,7 @@ extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
@@ -336,7 +336,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St05_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
 void Stg_near_mode4_face_track(StgRec *arg0);
@@ -691,7 +691,7 @@ void St05_step_hit_spin_slowdown(StgRec *arg0);
 void St05_wait_hit_and_set_spin_speed(StgRec *arg0);
 void Camera_reset_to_player(void);
 void St05_wait_burst_effect_free(StgRec *arg0);
-void func_80042314(u8 *arg0);
+void Actor_work_clear(u8 *arg0);
 void St05_finish_hit_spin_and_reset_player(StgRec *arg0);
 void Hit_queue_target(u8 *rec);
 extern u32 St05_aimed_shot_handlers[];
@@ -828,8 +828,8 @@ void St05_wait_object_interaction_target(StgRec *arg0);
  * kind = 3, pl f09 = 0, the word at pl+0xC = 0, state = 0, f09++. Case 1 sets pl f448 = 0x34,
  * state = 0, f09++. Case 2 counts state up; once it is >= 0x11 (unsigned) it clears state and
  * mask 0x02 of f00 and does f09++. Case 3, when pl's signed byte fA7 is negative, calls
- * func_80063BC8(&f38 (the position at +0x38), 2, 0, 0x45) and func_8001DA8C(0x546), then f09++. Case 4, when
- * D_80098A58 & 0x08000000 is clear, calls func_80042314(pl) and Pool_defer_classE0_free(rec). */
+ * Player_post_request(&f38 (the position at +0x38), 2, 0, 0x45) and func_8001DA8C(0x546), then f09++. Case 4, when
+ * D_80098A58 & 0x08000000 is clear, calls Actor_work_clear(pl) and Pool_defer_classE0_free(rec). */
 void St05_step_player_request_45_then_free(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -863,14 +863,14 @@ void St05_step_player_request_45_then_free(StgRec *obj) {
         break;
     case 3:
         if (pl->fA7 < 0) {
-            func_80063BC8((s32)PS1_A(&obj->f38), 2, 0, 0x45);
+            Player_post_request((s32)PS1_A(&obj->f38), 2, 0, 0x45);
             func_8001DA8C(0x546);
             obj->f09 = obj->f09 + 1;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             Pool_defer_classE0_free((u8 *)obj);
         }
         break;

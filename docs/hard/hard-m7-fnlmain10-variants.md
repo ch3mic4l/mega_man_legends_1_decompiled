@@ -2797,7 +2797,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -            } else if (Sce_flag_test(list_pos + 0x4C0) != 0) {
 +            } else if (Sce_flag_test(list_pos) != 0) {
                  Sound_queue_command(0x82, 1, 0);
-                 func_8005382C(0, START_TEXT, ST(4) + 0xE4);
+                 Moji_start_slot_message(0, START_TEXT, ST(4) + 0xE4);
 ```
 
 ### keep-original-scope-with-duplicate
@@ -3142,15 +3142,15 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
          Cd_enqueue_7_file(0x16);
 -        if (pl->f170 != 0) {
 +        if (*weapon != 0) {
-             func_8005382C(0, START_TEXT, 0x5C);
+             Moji_start_slot_message(0, START_TEXT, 0x5C);
          } else {
 @@ -903,9 +904,9 @@
-                     func_8005382C(0, START_TEXT, 0x5E);
+                     Moji_start_slot_message(0, START_TEXT, 0x5E);
                      pl->f44F = 1;
 -                    pl->f170 = pl->f172;
 +                    *weapon = pl->f172;
                  } else {
-                     func_8005382C(0, START_TEXT, 0x5F);
+                     Moji_start_slot_message(0, START_TEXT, 0x5F);
                      pl->f44F = 0;
 -                    pl->f170 = 0;
 +                    *weapon = 0;
@@ -3244,7 +3244,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -            } else if (Sce_flag_test(list_pos + 0x4C0) != 0) {
 +            } else if (Sce_flag_test(0x4C0 + list_pos) != 0) {
                  Sound_queue_command(0x82, 1, 0);
-                 func_8005382C(0, START_TEXT, ST(4) + 0xE4);
+                 Moji_start_slot_message(0, START_TEXT, ST(4) + 0xE4);
 ```
 
 ### shared-selected-slot

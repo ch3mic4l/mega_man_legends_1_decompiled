@@ -105,7 +105,7 @@ The other 31 rows of the tally are dropped as evidence for this mechanism:
   `func_801188C0`; st1a `func_80129EC4` (`new_var` copies, unset locals, pads or real loops);
 - measured without gain or without a figure (3): st17 `func_8010B7A4` (a `do/while` hand form, no gain,
   `hard-m7-retry9b.md:16`); st05 `func_8011B534` (the block changes the order but does not fix it, `hard.md:855`); main
-  `func_8005382C` (the block moves the constant load; no figure, `hard-ptrorder.md:294`);
+  `Moji_start_slot_message` (the block moves the constant load; no figure, `hard-ptrorder.md:294`);
 - identical copies whose figure was measured on another unit (2): st06 `func_8011CA58`, st08 `func_80109FBC` (792 B;
   the st05 `func_80121314` figure, `hard-m7-retry33b.md:24`).
 

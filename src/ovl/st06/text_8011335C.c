@@ -276,14 +276,14 @@ void St06_init_facing_talk_npc(StgRec *r) {
 }
 
 /* t = Bearing_step_toward_angle(St06_talker_5418_player_bearing, f56, f64); f56 = (f56 + t) & 0xFFF. Once t is 0 and Camera_is_blending() is 0:
- * func_80063BC8(record + 0x14, 1, 0, f0C), func_800322A8(record, 8, 0), f09 = 1, f08 += 1. Else func_80032488(record). */
+ * Player_post_request(record + 0x14, 1, 0, f0C), func_800322A8(record, 8, 0), f09 = 1, f08 += 1. Else func_80032488(record). */
 void St06_turn_to_player_then_post_request(StgRec *r) {
     s32 delta;
 
     delta = Bearing_step_toward_angle((s32) St06_talker_5418_player_bearing, (s32) r->f56, (s32) r->f64);
     r->f56 = ((u16) r->f56 + delta) & 0xFFF;
     if ((((u32)delta << 0x10) == 0) && (Camera_is_blending() == 0)) {
-        func_80063BC8((s32)PS1_A((u8 *)r + 0x14), 1, 0, (s32) r->f0C); /* PS1-layout: the address of pos (+0x14) passed to func_80063BC8 as a byte pointer */
+        Player_post_request((s32)PS1_A((u8 *)r + 0x14), 1, 0, (s32) r->f0C); /* PS1-layout: the address of pos (+0x14) passed to Player_post_request as a byte pointer */
         func_800322A8((u8 *)r, 8, 0);
         r->f09 = 1;
         r->f08 += 1;

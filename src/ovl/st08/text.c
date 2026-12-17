@@ -867,7 +867,7 @@ void St08_set_message_value_by_count(StgRec *controller) {
 
 void Camera_init_scene_motion(s32, s32, s32);
 void Camera_reset_to_player(void);
-void func_80042314(u8 *arg0);
+void Actor_work_clear(u8 *arg0);
 s32 func_80042238(u8 *);
 extern s16 Fade_timer;
 extern u8 D_800A395C;
@@ -944,7 +944,7 @@ void Stg_update_score_scene(void *record) {
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             func_8001A050(0x163, &((PL_WORK *)D_800B51B0)->pos); D_800AD146 = 0x1E;
             Cd_enqueue_4_id(0x2001000F); D_800C4C52[0] = 0;
-            D_800C4C58 = 0; D_800C4C54[0] = 0; func_80042314(D_800B51B0);
+            D_800C4C58 = 0; D_800C4C54[0] = 0; Actor_work_clear(D_800B51B0);
             func_80053A08(2, 0x1A); func_80053A08(1, 0x23);
             func_80053A08(3, (u32)D_800C1C24[0].round + 0x2D); controller->f04 = 5;
         }
@@ -1018,7 +1018,7 @@ void Stg_update_score_scene(void *record) {
         s8 *phase = &D_800C356C;
         if (*phase == 2) {
             Sound_request_mix_fade(0xA0); D_800C1B93 = 0; *phase = (u8)*phase + 1;
-            func_80042314(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
+            Actor_work_clear(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
             Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)D_800B51B0, D_800C1B64[0]);
             controller->f00 = 0;
         }
@@ -1129,7 +1129,7 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
     case 1:
         if (Fade_timer == 0) {
             Fog_first_setup();
-            func_80042314((u8 *)player);
+            Actor_work_clear((u8 *)player);
             D_800A395C = 1;
             Camera_reset_to_player();
             scene->f05 = scene->f05 + 1;

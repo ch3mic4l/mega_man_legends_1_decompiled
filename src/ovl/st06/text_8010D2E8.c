@@ -436,7 +436,7 @@ void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
 
 /* Slot 2 of the talker step table St06_facing_talker_handlers_b (after Stg_talker_wait_select_5198, which stored the bearing to the player
  * in St06_talker_5198_player_bearing). Turns f56 toward it by Bearing_step_toward_angle(St06_talker_5198_player_bearing, f56, f64), masked 0xFFF; once the turn's
- * low halfword is 0 and Camera_is_blending() is 0, posts the request func_80063BC8(&pos, 3, 0, f0C), starts
+ * low halfword is 0 and Camera_is_blending() is 0, posts the request Player_post_request(&pos, 3, 0, f0C), starts
  * clip 8, f09 = 1 and f08++ (to Stg_talker_wait_request_done_51A4); otherwise ticks the animation. Copies: _513C, _53DC. */
 void Stg_talker_turn_to_player_request_51A4(StgRec *rec) {
     s32 delta;
@@ -444,7 +444,7 @@ void Stg_talker_turn_to_player_request_51A4(StgRec *rec) {
     delta = Bearing_step_toward_angle((s32)St06_talker_5198_player_bearing, (s32)rec->f56, (s32)rec->f64);
     rec->f56 = (rec->f56 + delta) & 0xFFF;
     if ((((u32)delta << 0x10) == 0) && (Camera_is_blending() == 0)) {
-        func_80063BC8((s32)PS1_A(&rec->pos), 3, 0, (s32)rec->f0C);
+        Player_post_request((s32)PS1_A(&rec->pos), 3, 0, (s32)rec->f0C);
         func_800322A8((u8 *)rec, 8, 0);
         rec->f09 = 1;
         rec->f08 = rec->f08 + 1;

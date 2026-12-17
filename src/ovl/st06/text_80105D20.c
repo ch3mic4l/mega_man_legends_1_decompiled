@@ -175,7 +175,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             return;
         }
         ((PL_WORK *)D_800B51B0)->f00 |= 2; /* Matching form: the player record is addressed afresh here, not through the cached pl */
-        func_80042314(D_800B51B0);
+        Actor_work_clear(D_800B51B0);
         Fog_first_setup();
         D_800A395C = 1;
         Camera_reset_to_player();
@@ -274,7 +274,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
     case 15:
         if (Fade_timer == 0) {
             func_8001DA8C(0x2C);
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             func_80031824(PS1_P(u8, rec->f34));
             func_80031824(PS1_P(u8, ((St06CutsceneRec *)rec)->f38));
             func_80031824(PS1_P(u8, rec->f30));
@@ -315,7 +315,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         PS1_P(StgRec, rec->f30)->f56 = 0x800;
         PS1_P(StgRec, rec->f30)->vel_x = 0;
         func_8001DA8C(0x2C);
-        func_80042314(D_800B51B0);
+        Actor_work_clear(D_800B51B0);
         func_80031824(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));

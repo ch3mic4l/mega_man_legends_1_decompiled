@@ -121,7 +121,7 @@ extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern u8 D_800C3571[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_reading(void);
@@ -226,7 +226,7 @@ void St00_step_scene_01(TitleCtl *ctl) {
             D_800C3570[0] = 2;
             Sce_flag_clear(0x604);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             ctl->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
         }
@@ -582,7 +582,7 @@ void Stg_run_row_handler(TitleCtl *c) {
  * (Scene_check_skip_request() != 0 or f08 == 0xFF), calling Fade_start_task(10), and then falls into state 7,
  * which runs Stg_run_row_handler, Camera_step_scene_script and Scene_step_script_record; if the state is 7 by then and
  * Fade_timer == 0 it sets the D_800C3560 work block, calls Sce_flag_clear(0x605), clears f00,
- * queues Cd_enqueue_2(0, 1, 0) and calls func_80042314 on the player record. */
+ * queues Cd_enqueue_2(0, 1, 0) and calls Actor_work_clear on the player record. */
 void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
@@ -644,7 +644,7 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
             Sce_flag_clear(0x605);
             ctl->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
         }
         break;
     default:
@@ -855,7 +855,7 @@ void Player_refill_life(void);
  * Fade_start_task(10), and falls into state 6, which runs Stg_run_row_handler_b, Camera_step_scene_script and
  * Scene_step_script_record; if the state is 6 by then and Fade_timer == 0 it calls Player_refill_life, sets the
  * D_800C3560 work block, calls Sce_flag_clear(0x606), clears f00, queues Cd_enqueue_2(0, 1, 0),
- * sets mask 0x01 of the player's byte f00 and calls func_80042314 on the player record. */
+ * sets mask 0x01 of the player's byte f00 and calls Actor_work_clear on the player record. */
 void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
     switch (ctl->state) {
     case 0:
@@ -910,7 +910,7 @@ void St00_step_cd_scene_1_then_request_stage00_entry4(TitleCtl *ctl) {
             ctl->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
         }
         break;
     default:

@@ -273,7 +273,7 @@ void Actor_joint_pose_build(u8 *rec, MATRIX *m);
 void Chase_init(u8 *, u8, u32);
 s32 func_8003648C(void *, u8 *);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
-void func_80042314(u8 *arg0);
+void Actor_work_clear(u8 *arg0);
 void Stage_pickup_drop_first(void *, void *);
 s32 func_80048E6C(u8 *);
 s32 Contact_probe_actor(u8 *);

@@ -4388,8 +4388,8 @@ Parent: BASE. Stg_update_score_scene 143/5961, 1688/1720 B.
 @@ -935,5 +935,5 @@
              func_8001A050(0x163, &player->pos); D_800AD146 = 0x1E;
              Cd_enqueue_4_id(0x2001000F); D_800C4C52[0] = 0;
--            D_800C4C58 = 0; D_800C4C54[0] = 0; func_80042314(D_800B51B0);
-+            D_800C4C58 = 0; D_800C4C54[0] = 0; func_80042314((u8 *)player);
+-            D_800C4C58 = 0; D_800C4C54[0] = 0; Actor_work_clear(D_800B51B0);
++            D_800C4C58 = 0; D_800C4C54[0] = 0; Actor_work_clear((u8 *)player);
              func_80053A08(2, 0x1A); func_80053A08(1, 0x23);
              func_80053A08(3, (u32)D_800C1C30 + 0x2D); controller->f04 = 5;
 @@ -942,5 +942,5 @@
@@ -4402,8 +4402,8 @@ Parent: BASE. Stg_update_score_scene 143/5961, 1688/1720 B.
 @@ -996,5 +996,5 @@
          if (D_800C356C == 2) {
              Sound_request_mix_fade(0xA0); D_800C1B93 = 0; D_800C356C = (u8)D_800C356C + 1;
--            func_80042314(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
-+            func_80042314((u8 *)player); D_800A395C = 1; D_800B55FB = 0;
+-            Actor_work_clear(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
++            Actor_work_clear((u8 *)player); D_800A395C = 1; D_800B55FB = 0;
              Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)player, D_800C1B64[0]);
              controller->f00 = 0;
 ~~~
@@ -10589,7 +10589,7 @@ Parent: BASE. Stg_interactive_object_state 1/200, 1080/1080 B.
 --- src/ovl/st09/text_8010A13C.c
 +++ src/ovl/st09/text_8010A13C.c
 @@ -162,7 +162,7 @@
-                 func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
+                 Player_post_request(PS1_A(&rec->pos), 2, 0, 0);
              } else if (v & 0x80) {
 -                s32 n = ((v & 0x7F) << 8) | rec->f0E;
 -

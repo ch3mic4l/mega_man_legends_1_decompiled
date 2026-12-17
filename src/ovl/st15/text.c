@@ -378,7 +378,7 @@ void St15_cue_switch_actors_and_transition(StgRec *scene) {
 }
 
 void func_8002EE90(s32, s32);
-s32 func_8005382C(s32, u32, s32);
+s32 Moji_start_slot_message(s32, u32, s32);
 void Moji_work_stop_all(void);
 void Moji_format_clear_time(void);
 extern s16 Fade_timer;
@@ -421,7 +421,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
             scene->f0C = 0;
             scene->sub++;
             Moji_format_clear_time();
-            func_8005382C(0, D_8008CE90, -1);
+            Moji_start_slot_message(0, D_8008CE90, -1);
         }
         break;
     case 3:
@@ -478,7 +478,7 @@ void Stg_run_row_handler(StgHdlRec *h) {
 
 s32 Cd_is_reading(void);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 void Camera_reset_to_player(void);
@@ -532,7 +532,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
             Cd_enqueue_2(0, 1, 0);
             scene->f00 = 0;
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
             D_80098AA8 = 0;

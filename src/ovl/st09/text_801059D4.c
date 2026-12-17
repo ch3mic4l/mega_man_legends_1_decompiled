@@ -1356,7 +1356,7 @@ void Stg_step_husband_area_dialogue(StgRec *actor) {
     }
 }
 
-void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
+void Player_post_request(s32 a, s32 b, s32 c, s32 d);
 
 /* Waits for animation byte 0x0F or 0x23, then sets animation 0x15 and
  * posts the message request at f0C + 6. Signals completion once the message gate clears. */
@@ -1371,7 +1371,7 @@ void Stg_step_husband_dialogue_cue(StgRec *actor) {
         if ((anim_step == 0xF) || (anim_step == 0x23)) {
             actor->state = state + 1;
             actor->anim_id = 0x15;
-            func_80063BC8(PS1_A(&actor->pos), 2, 0, actor->f0C + 6);
+            Player_post_request(PS1_A(&actor->pos), 2, 0, actor->f0C + 6);
         }
         return;
     case 1:

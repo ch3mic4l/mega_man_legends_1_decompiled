@@ -124,7 +124,7 @@ void Stg_finish_city_hall_intro(StgRec *scene) {
     case 1:
         Cd_enqueue_2(0, 1, 0);
         func_80031824(PS1_P(u8, scene->f24));
-        func_80042314(D_800B51B0);
+        Actor_work_clear(D_800B51B0);
         if (scene->state != 0) {
             D_800A395C = 1;
             Camera_reset_to_player();
@@ -295,7 +295,7 @@ void St06_step_skippable_cutscene(StgRec *r) {
 void St06_finish_city_hall_initial_scene(StgRec *scene) {
     Cd_enqueue_2(0, 1, 0);
     Fog_first_setup();
-    func_80042314(D_800B51B0);
+    Actor_work_clear(D_800B51B0);
     D_800A395C = 1;
     Camera_reset_to_player();
     Sce_flag_clear(0x621);
@@ -387,7 +387,7 @@ void St06_finish_city_hall_scene(StgRec *scene) {
     } else {
         Camera_reset_behind_player();
     }
-    func_80042314(D_800B51B0);
+    Actor_work_clear(D_800B51B0);
     Sce_flag_clear(0x621U);
     St06_spawn_class_0D_at_actor(actor);
     Pool_defer_class40_free((u8 *)actor);

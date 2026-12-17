@@ -2028,11 +2028,11 @@ Individual link: 29 / 313 / 640:636. Physical linked words different: 150.
 -            b = PS1_P(u8, slot->w6C)[4];
 -            a = PS1_P(u8, slot->w6C)[3];
 -            slot->sC2 = b;
--            func_8005382C(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
+-            Moji_start_slot_message(PS1_P(u8, slot->w6C)[1], text, PS1_P(u8, slot->w6C)[2]);
 +            b = PS1_P(u8, record->w6C)[4];
 +            a = PS1_P(u8, record->w6C)[3];
 +            record->sC2 = b;
-+            func_8005382C(PS1_P(u8, record->w6C)[1], text, PS1_P(u8, record->w6C)[2]);
++            Moji_start_slot_message(PS1_P(u8, record->w6C)[1], text, PS1_P(u8, record->w6C)[2]);
 @@ -7743 +7744 @@
 -    slot->cnt--;
 +    record->cnt--;
@@ -2208,8 +2208,8 @@ Individual link: 55 / 1670 / 644:636. Physical linked words different: 157.
 +            reply.a = PS1_P(u8, slot->w6C)[3];
 +            slot->sC2 = reply.b;
 @@ -7724 +7723 @@
--            func_8005382C(a, text, b);
-+            func_8005382C(reply.a, text, reply.b);
+-            Moji_start_slot_message(a, text, b);
++            Moji_start_slot_message(reply.a, text, reply.b);
 ```
 
 ### ordered-events-arm-local-text

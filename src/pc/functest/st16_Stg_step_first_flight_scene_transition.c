@@ -11,7 +11,7 @@
  *      +4 += 1, then the code of state 6;
  *   6: if Fade_timer[0] == 0 and (the byte at the address in +0xA4 is 0xFF or Scene_check_skip_request() != 0): Fade_start_task(0xA); +4 = 0xA; func_8001DA8C(0x25); then the code of state 10;
  *  10: if byte +8 != 0xFF the handler at word 1 of the table at the address in +0xA4 is called with h; Camera_step_scene_script(); Scene_step_script_record(); if +4 == 0xA and Fade_timer[0] == 0:
- *      the block at 0x800C3560 (bytes 0xE, 0xF, 0x70, 0x71, 0x6C, 0x6D and halfwords 0, 2, 4, 0xA), byte +0 = 0, D_800C1B8B = 1, Cd_enqueue_2(0,1,0), func_80042314(&Player_work).
+ *      the block at 0x800C3560 (bytes 0xE, 0xF, 0x70, 0x71, 0x6C, 0x6D and halfwords 0, 2, 4, 0xA), byte +0 = 0, D_800C1B8B = 1, Cd_enqueue_2(0,1,0), Actor_work_clear(&Player_work).
  * The main-file callees are **recording doubles** (wraps.h: the generic hook `ft_gen_hook`, with `ft_st1a_wrap` set for the three it gates; test doubles of pc_functest only): each logs
  * (kind, arguments) and returns a scripted value. St16_start_camera_script_and_spawn_3_records and Stg_run_row_handler are local C and run for real; the handler is called through the R4 table (a private table with two
  * adapters of the table's exact type, `void(StgStepHdl *)`: the right handler and a decoy for the words 0 and 2 of the table). The expectation is `model()`, the asm in its order, on a copy

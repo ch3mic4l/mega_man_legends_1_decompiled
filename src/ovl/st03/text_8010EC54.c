@@ -166,7 +166,7 @@ void Stg_wander_turn(StgRec *rec);
 void Stg_wander_turn_away(StgRec *rec);
 extern u32 St03_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *obj);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *obj);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -548,13 +548,13 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
 }
 
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern s16 Fade_timer;
 
 /* Switch on f09 with pl = the player record. 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC (f0C, f0D, two pad bytes) cleared, f09++.
- * 1: pl->f448 = 0x30, f09++, falls into 2. 2: when Fade_timer == 0: func_80063BC8 on pos with (2, 0, 5), f44 = 0x200, f56 = 0xA8C, f00 |= 2, the steering countdown (StgSteerSub countdown, at +0x34C) = 0xB4,
+ * 1: pl->f448 = 0x30, f09++, falls into 2. 2: when Fade_timer == 0: Player_post_request on pos with (2, 0, 5), f44 = 0x200, f56 = 0xA8C, f00 |= 2, the steering countdown (StgSteerSub countdown, at +0x34C) = 0xB4,
  * pos/pos2/the steering target (at +0x36C) and fix/fix2 are set from the player's pos and fix, pos.y -= 0x32, f09++. 3: countdown--, f09++ when it reaches 0, falls into 4.
- * 4: func_8002FEA4(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] == 0: func_80042314(pl), pl->f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+ * 4: func_8002FEA4(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] == 0: Actor_work_clear(pl), pl->f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the countdown == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -575,7 +575,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         /* fallthrough */
     case 2:
         if (Fade_timer == 0) {
-            func_80063BC8(PS1_A(&rec->pos), 2, 0, 5);
+            Player_post_request(PS1_A(&rec->pos), 2, 0, 5);
             rec->vel_x = 0x200;
             rec->f56 = 0xA8C;
             rec->f00 |= 2;
@@ -599,7 +599,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
         Stg_walker_fall_to_ground(rec, func_8004B414((u8 *)rec));
         if (D_800987B0[0] == 0) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
             func_8001DA8C(0x239);
             rec->f08 = 1;
@@ -1493,7 +1493,7 @@ extern u8 D_800C3570;
 /* Slot 3 of the route actor's state table St03_route_actor_handlers (Stg_route_actor_step sets f08 = 3 when the player's f184 is this record). While mask
  * 0x08000000 of D_80098A58 is clear: f09 0 starts Fade_start_task(0xA); f09 1 fills the request record at Stage_request (D_800C356C = 1,
  * stage index Stage_request_stage = 3, entry Stage_request_entry = 1, the position words); then, when D_800C356C == 2 and Fade_timer == 0, it bumps
- * D_800C356C and calls func_80042314 on the player.
+ * D_800C356C and calls Actor_work_clear on the player.
  * The same function as st05's Stg_route_actor_request_stage_change (identical asm: tools/families.py). */
 void Stg_route_actor_request_stage_change(u8 *rec) { /* the table's type; the StgRec view is cast in place (a local StgRec * copy adds a move) */
     if (!(D_80098A58 & 0x08000000)) {
@@ -1520,7 +1520,7 @@ void Stg_route_actor_request_stage_change(u8 *rec) { /* the table's type; the St
         }
         if ((D_800C356C == 2) && (Fade_timer == 0)) {
             D_800C356C += 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
         }
     }
 }

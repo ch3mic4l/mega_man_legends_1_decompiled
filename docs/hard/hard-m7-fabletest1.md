@@ -47,7 +47,7 @@ compared with the original):
    writes (`:6780`, `:6783`, `:7419-7425`) rebuild the word from its old value and change only the low byte and bit 30.
 3. The three handlers are reached only through the command table `D_8008A91C` (the table names each once; nothing calls them
    directly), and one dispatch only uses the table: `Moji_run_windows` (`:4781`).
-4. **A text start refused under the load flag cannot leave bit 17 set.** `func_8005382C` refuses a start when the word has bit 22
+4. **A text start refused under the load flag cannot leave bit 17 set.** `Moji_start_slot_message` refuses a start when the word has bit 22
    or the load flag `Frame_skip_scene_draw` is nonzero (`:4599`). The flag is set at two places only (`src/main/game_80017618.c:616`, `:652`;
    cleared at `:677`, `:694`, `:722`, `:740` and `src/main/game.c:238`, `:414`; no overlay and no asm-only function names it). Both
    call `Moji_work_stop_all()` just before (`:614`, `:650`), which zeroes the word (`game_800485E4.c:4679`). `Moji_run_windows`

@@ -164,7 +164,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St13_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -507,11 +507,11 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
 
 s32 func_80042238(u8 *);
 extern s16 Fade_timer;
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 /* The same function as st08's Stg_walker_appear_at_player (identical asm: tools/families.py). */
 /* Runs a timed sequence that changes the player state and copies the
  * player's position into the actor. Steps the actor's movement, then calls
- * func_80042314 for the player and sets event flag 0x239.
+ * Actor_work_clear for the player and sets event flag 0x239.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the steering countdown (+0x34C) == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *rec) {
     PL_WORK *pl;
@@ -537,7 +537,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         /* fallthrough */
     case 2:
         if (Fade_timer == 0) {
-            func_80063BC8((s32)PS1_A((u8 *)rec + 0x14) /* PS1-layout */, 2, 0, 5);
+            Player_post_request((s32)PS1_A((u8 *)rec + 0x14) /* PS1-layout */, 2, 0, 5);
             rec->vel_x = 0x200;
             rec->f56 = 0xA8C;
             rec->f00 |= 2;
@@ -563,7 +563,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
         Stg_walker_fall_to_ground(rec, func_8004B414((u8 *)rec));
         if (D_800987B0[0] == 0) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
             func_8001DA8C(0x239U);
             rec->f08 = 1;

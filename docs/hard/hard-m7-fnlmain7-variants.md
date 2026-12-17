@@ -4173,11 +4173,11 @@ Linked comparison: 84/2224, 1288/1256. Normal ELF: 10/322 words, 1288/1256 B, di
          Cd_enqueue_7_file(0x16);
 -        if (pl->f170 != 0) {
 +        if (((PL_WORK *)D_800B51B0)->f170 != 0) {
-             func_8005382C(0, START_TEXT, 0x5C);
+             Moji_start_slot_message(0, START_TEXT, 0x5C);
          } else {
 @@ -25,5 +24,5 @@
          if ((D_80098A58 & 0x04000000) == 0) {
-             func_8005382C(1, START_TEXT, 0x2F);
+             Moji_start_slot_message(1, START_TEXT, 0x2F);
 -            if ((s8)pl->f172 == 0) {
 +            if ((s8)((PL_WORK *)D_800B51B0)->f172 == 0) {
                  Screen_fx_start(0, 0x2001C);
@@ -4189,20 +4189,20 @@ Linked comparison: 84/2224, 1288/1256. Normal ELF: 10/322 words, 1288/1256 B, di
 +                s32 slot = (s8)((PL_WORK *)D_800B51B0)->f172;
 
                  if (slot == 0) {
-                     func_8005382C(0, START_TEXT, 0x61);
+                     Moji_start_slot_message(0, START_TEXT, 0x61);
 -                } else if ((s8)pl->f44E <= 0) {
 +                } else if ((s8)((PL_WORK *)D_800B51B0)->f44E <= 0) {
-                     func_8005382C(0, START_TEXT, 0x60);
+                     Moji_start_slot_message(0, START_TEXT, 0x60);
 -                } else if (pl->f44F == 0) {
 +                } else if (((PL_WORK *)D_800B51B0)->f44F == 0) {
                      Moji_set_call_index(slot + 0x80);
-                     func_8005382C(0, START_TEXT, 0x5E);
+                     Moji_start_slot_message(0, START_TEXT, 0x5E);
 -                    pl->f44F = 1;
 -                    pl->f170 = pl->f172;
 +                    ((PL_WORK *)D_800B51B0)->f44F = 1;
 +                    ((PL_WORK *)D_800B51B0)->f170 = ((PL_WORK *)D_800B51B0)->f172;
                  } else {
-                     func_8005382C(0, START_TEXT, 0x5F);
+                     Moji_start_slot_message(0, START_TEXT, 0x5F);
 -                    pl->f44F = 0;
 -                    pl->f170 = 0;
 +                    ((PL_WORK *)D_800B51B0)->f44F = 0;

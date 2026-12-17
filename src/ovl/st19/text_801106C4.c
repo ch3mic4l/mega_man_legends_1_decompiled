@@ -130,7 +130,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St19_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -334,7 +334,7 @@ void St19_start_cd_scene(StgRec *arg0);
 void Sound_queue_command(u16, s32, s32);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern s8 D_800A395C;
 void St19_spawn_kind_41_actor(void);
 
@@ -369,7 +369,7 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
         }
         break;
     case 1:
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         player->f76 = 0;
         player->f00 |= 3;
         scene->f05++;

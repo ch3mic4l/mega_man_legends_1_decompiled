@@ -125,9 +125,9 @@ STATIC_ASSERT(STG_OFF(St0ePromptRec, sprite) == 0x90, st0e_prompt_rec_sprite);
  * flag 2; 2 waits until the player is bound to the record (PL_WORK f184) and lets Stg_interactive_object_facing_test end the wait (nonzero: next state; zero: the player is released);
  * 3 waits for func_80042238 on the player, then puts the player in state 3 with the animation 0x30, clears his word +0xC, calls func_8002EE90(0x3FE, 1) and marks the
  * record (flag bits 1); 4 goes on; 5 starts animation 1 and sound 0x103 until group flag 2 comes up; 7 (nonzero Stg_interactive_object_available) acts by the signed bytes +0xD, +0xE and
- * +0xC: kind 0 / 1 func_80063BC8, bit 0x80 Moji_start_row_message and scene flag 0x400 + byte +0xC, else Moji_start_row_message / func_80063BC8 (+0xC = 0x40 or 0x42) and scene flag
+ * +0xC: kind 0 / 1 Player_post_request, bit 0x80 Moji_start_row_message and scene flag 0x400 + byte +0xC, else Moji_start_row_message / Player_post_request (+0xC = 0x40 or 0x42) and scene flag
  * 0x400 + byte +0xC and the player's animation 0x35, zero: Moji_start_row_message(2, 2, 0, 0); 8 (unless D_80098A58 has bit 0x08000000) animation 2 and sound 0x104 until
- * group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10 releases the player (func_8002EE90(0x3FE, 2), func_80042314,
+ * group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10 releases the player (func_8002EE90(0x3FE, 2), Actor_work_clear,
  * f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the effect func_800341BC (0x28) with the group's word at
  * +0x320, cleared afterwards. Ported from st00's MATCHING C (the same locals: the group pointer first, the next state in a byte local, the kind an s8). */
 void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table St0e_actor_slot_handlers passes a second argument */ {
@@ -189,9 +189,9 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table St
             s8 kind = obj->f0D; /* s8: as an s32, 36 differing lines, 1072 B (tools/formlint.py) */
 
             if (kind == 0) {
-                func_80063BC8(PS1_A(&obj->pos), 2, 0, (s8)obj->f0E);
+                Player_post_request(PS1_A(&obj->pos), 2, 0, (s8)obj->f0E);
             } else if (kind == 1) {
-                func_80063BC8(PS1_A(&obj->pos), 2, 0, 0);
+                Player_post_request(PS1_A(&obj->pos), 2, 0, 0);
             } else if (kind & 0x80) {
                 s32 amount = ((kind & 0x7F) << 8) | obj->f0E;
 
@@ -204,7 +204,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table St
                 s32 flagIdx = obj->f0C;
 
                 if (flagIdx == 0x40 || flagIdx == 0x42) {
-                    func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);
+                    Player_post_request(PS1_A(&obj->pos), 2, 0, 0xC);
                 } else {
                     Moji_start_row_message(2, 0, obj->f0E, 0);
                 }
@@ -237,7 +237,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 unused) /* the state table St
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         player->f184 = 0;
         player->f00 = player->f00 | 2;
         grp->f308 &= 0xFFFD;
@@ -309,7 +309,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
         rec->f09 = rec->f09 + 1;
         break;
     case 3:
-        func_8005382C(4, D_8008CE74, -1);
+        Moji_start_slot_message(4, D_8008CE74, -1);
         func_800322A8((u8 *)rec, 1, 0);
         func_8001A050(0x103, &rec->pos);
         rec->f09 = rec->f09 + 1;

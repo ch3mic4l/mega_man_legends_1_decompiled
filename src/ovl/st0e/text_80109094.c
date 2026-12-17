@@ -820,7 +820,7 @@ void Stg_lift_slide_to_limit(StgRec *obj) {
 }
 
 /* A lift step: the object's y moves by f0E a frame toward the limit f2C, carrying the player (Player_work +0x43A, or
- * D_800B55EA in other stages); at the limit it frees the player (func_80042314), clears its state and plays sound 0x177.
+ * D_800B55EA in other stages); at the limit it frees the player (Actor_work_clear), clears its state and plays sound 0x177.
  * PS1-layout: Player_work +0x42C / +0x43A have no named fields, and the object's y is read and written as a plain halfword
  * at +0x3A (the named f38.y lets cc1 hoist the D_800B55EA load above the store; the halfword view keeps the original's order).
  * Also in st13, st14. */
@@ -833,7 +833,7 @@ void Stg_lift_carry_player(StgRec *rec) {
         rec->f38.y += (s8)rec->f0E; /* (s8) needed: the step is signed; without it 35 lines differ, 676 -> 668 B */
         *(s32 *)((u8 *)pl + 0x42C) = (u32)(*(u16 *)((u8 *)pl + 0x43A) = *(u16 *)((u8 *)pl + 0x43A) + (s8)rec->f0E) << 16; /* PS1-layout */
         if (*(s16 *)((u8 *)rec + 0x3A) >= (s32)*p2c) { /* PS1-layout */
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->fBD &= 0xBF;
             *(s16 *)((u8 *)rec + 0x3A) = *p2c; /* PS1-layout */
             rec->f09 = 0;
@@ -845,7 +845,7 @@ void Stg_lift_carry_player(StgRec *rec) {
         *(s16 *)((u8 *)rec + 0x3A) += (s8)rec->f0E; /* PS1-layout */
         PS1_RAM_REF(s32, D_800B55DC) = (u32)(PS1_RAM_REF(u16, D_800B55EA) += (s8)rec->f0E) << 16;
         if (*(s16 *)((u8 *)rec + 0x3A) >= (s32)*p2c) { /* PS1-layout */
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             rec->f09 = 0;
             PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
             rec->state = 0;
@@ -865,7 +865,7 @@ void Stg_lift_carry_player(StgRec *rec) {
         }
         d = *(s16 *)((u8 *)rec + 0x3A) - (s32)rec->f2C; /* PS1-layout */
         if ((d < 0 ? -d : d) >= 0x460) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             rec->f09 = 0;
             PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
             rec->state = 0;
@@ -918,11 +918,11 @@ void Stg_set_camera_by_stage(StgRec *rec) {
     rec->f09 = rec->f09 + 1;
 }
 
-/* When D_800C356C == 2 and Fade_timer == 0: D_800C356C += 1 and func_80042314(D_800B51B0). */
+/* When D_800C356C == 2 and Fade_timer == 0: D_800C356C += 1 and Actor_work_clear(D_800B51B0). */
 void Stg_entry_object_wait_camera_reset_player(StgRec *rec) {
     if (D_800C356C == 2 && Fade_timer == 0) {
         D_800C356C += 1;
-        func_80042314(D_800B51B0);
+        Actor_work_clear(D_800B51B0);
     }
 }
 

@@ -161,7 +161,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St13_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -236,12 +236,12 @@ s32 func_80042238(u8 *);
 void Stg_tile_event_post_request(void);
 extern u32 St13_tile_scripts[];
 void Stg_tile_script_step(StgRec *arg0);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 /* The same function as the st1b and st03 copies of Stg_tile_script_event_run: one masked instruction fingerprint (tools/families.py),
  * 344 bytes each; not byte-identical (the three raw hashes differ in their call and data addresses). */
 /* Runs the player and actor sequence through Stg_tile_script_step and waits
  * on D_80098A58 before picking a script from St13_tile_scripts. Calls
- * func_80042314 for the player and clears event flag 0x60D at the end. */
+ * Actor_work_clear for the player and clears event flag 0x60D at the end. */
 void Stg_tile_script_event_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -275,7 +275,7 @@ void Stg_tile_script_event_run(StgRec *rec) {
         }
         return;
     case 5:
-        func_80042314((u8 *)pl);
+        Actor_work_clear((u8 *)pl);
         pl->f00 |= 2;
         Sce_flag_clear(0x60DU);
         rec->f0C = 1;
@@ -336,14 +336,14 @@ s32 Stg_tile_event_choices_done(void);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32 n);
 extern s8 D_800C1B88;
-/* If Stg_tile_event_choices_done() (low byte) is nonzero: when Sce_flag_test(0x235) is 0, func_80063BC8(0, 2, 0,
+/* If Stg_tile_event_choices_done() (low byte) is nonzero: when Sce_flag_test(0x235) is 0, Player_post_request(0, 2, 0,
  * 1), func_8001DA8C with 0x7E5, 0x7E6, 0x7E7, 0x235 and 0x212, D_800C1B88 = 0 and return; when
- * that flag is set, func_80063BC8(0, 2, 0, 2). If it is zero, func_80063BC8(0, 2, 0, 0x22). */
+ * that flag is set, Player_post_request(0, 2, 0, 2). If it is zero, Player_post_request(0, 2, 0, 0x22). */
 void Stg_tile_event_post_request(void) {
     /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
     if (Stg_tile_event_choices_done() & 0xFF) {
         if (Sce_flag_test(0x235U) == 0) {
-            func_80063BC8(0, 2, 0, 1);
+            Player_post_request(0, 2, 0, 1);
             func_8001DA8C(0x7E5U);
             func_8001DA8C(0x7E6U);
             func_8001DA8C(0x7E7U);
@@ -352,9 +352,9 @@ void Stg_tile_event_post_request(void) {
             D_800C1B88 = 0;
             return;
         }
-        func_80063BC8(0, 2, 0, 2);
+        Player_post_request(0, 2, 0, 2);
     } else {
-        func_80063BC8(0, 2, 0, 0x22);
+        Player_post_request(0, 2, 0, 0x22);
     }
 }
 
@@ -498,12 +498,12 @@ void Stg_life_refill_wait_flag(StgRec *rec) {
 
 void Player_change_life(s32 arg0, s32 arg1);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
-s32 func_8005382C(s32 slot, u32 text, s32 entry);
+s32 Moji_start_slot_message(s32 slot, u32 text, s32 entry);
 extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
 
 /* Mode 2 of the life-refill event (f08 table St13_life_refill_handlers): takes the player into a scripted state (kind 3), plays its animations
- * 0x30, 0x36 and 0x35 around two messages (func_8005382C, sound 0x13F) and refills its life to the maximum fB0
+ * 0x30, 0x36 and 0x35 around two messages (Moji_start_slot_message, sound 0x13F) and refills its life to the maximum fB0
  * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
 void Stg_life_refill_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -524,7 +524,7 @@ void Stg_life_refill_run(StgRec *rec) {
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f448 = 0x36;
-            func_8005382C(0, D_8008CE04, -1);
+            Moji_start_slot_message(0, D_8008CE04, -1);
             Sound_queue_command(0x13F, 0, 0);
             rec->f09++;
         }
@@ -537,7 +537,7 @@ void Stg_life_refill_run(StgRec *rec) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005382C(0, D_8008CE3C, -1);
+            Moji_start_slot_message(0, D_8008CE3C, -1);
             pl->f448 = 0x35;
             rec->f09++;
         }
@@ -549,7 +549,7 @@ void Stg_life_refill_run(StgRec *rec) {
         break;
     case 6:
         if (Camera_is_blending() == 0) {
-            func_80042314((u8 *)D_800B51B0);
+            Actor_work_clear((u8 *)D_800B51B0);
             pl->f184 = 0;
             pl->f00 |= 2;
             rec->f08 = 1;
@@ -670,7 +670,7 @@ extern s32 St13_boss_trio_actor_2_hud_w10;
  * Assigns their HUD rows at Y positions 0, 0x14 and 0x28. */
 void St13_activate_boss_actor_trio(StgRec *controller) {
     if (!(D_80098A58 & 0x08000000)) {
-        func_80042314(D_800B51B0);
+        Actor_work_clear(D_800B51B0);
         ((PL_WORK *)D_800B51B0)->fBD &= 0xBF;
         PS1_P(StgRec, St13_boss_trio_actors[0])->f0D = 1;
         PS1_P(StgRec, St13_boss_trio_actor_1)->f0D = 1;
