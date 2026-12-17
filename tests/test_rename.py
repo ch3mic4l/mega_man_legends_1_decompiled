@@ -1000,10 +1000,16 @@ def test_field_refuses_before_writing(fields):
     assert "a->count" in read(fields, "src/pc/access.c")
 
 
-@pytest.mark.parametrize("wrapper", ["STG_OFF", "OTHER_OFFSET"])
-def test_field_ps1_offset_assert(fields, wrapper):
+@pytest.mark.parametrize("wrapper, call", [
+    ("STG_OFF", "STG_OFF(A, f10)"),
+    ("OTHER_OFFSET", "OTHER_OFFSET(A, f10)"),
+    ("IO", "IO(f10, 0)"),
+    ("STG_OFF", "STG_OFF(struct (A), f10)"),
+    ("WRAP3", "WRAP3(a, (b), f10)"),
+])
+def test_field_ps1_offset_assert(fields, wrapper, call):
     path = fields / "include/part.h"
-    check = f"STATIC_ASSERT({wrapper}(A, f10) == 0, a_f10);"
+    check = f"STATIC_ASSERT({call} == 0, a_f10);"
     path.write_text(path.read_text() + f"""#ifndef VERSION_PC
 #define {wrapper}(T, f) ((long)&((T *)0)->f)
 {check}

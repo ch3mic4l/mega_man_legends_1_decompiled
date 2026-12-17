@@ -802,6 +802,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-tailfinal1fix1 r1: `docs/claims.md` (own row), `docs/hard.md` (F100 moves from Final to the exact-form subsection, docs only); local test: lane tip (orchestrator) | released |
 | swfix | m7-tipsha1 r1: m7-tipsha1 r1 (mml-m7-tipsha1-r1, 2026-12-17, BASE `0e0f5a70bd`): `docs/claims.md` (own row); no other MML1 file. Servbot repo, branch `m7-tipsha1` (worktree `~/.cache/mml-tmp/servbot-tipsha1`, never `~/servbot`): `servbot/tips.py` (`tip add` / `tip edit --rev` store the full sha; `--remove-task` order), `servbot/lanegit.py` (rev resolver, if needed), `tests/test_tips.py`, `README.md`; local test: lane tip (orchestrator) | released |
 | decomp | m7-cdcall1 r1: m7-cdcall1 r1: docs/claims.md (own row), src/main/game_80017618.c (Cd_state_read_range, Cd_read_buffer_start, Cd_state_read_chunks only), src/pc/functest/Cd_state_read_range.c, src/pc/functest/Cd_read_buffer_start.c, src/pc/functest/Cd_state_read_chunks.c (their fixtures), docs/naming/main-80010000.md (own rows only), docs/hard/hard-m7-cdcall1.md (trials), docs/hard/hard-m7-ringlife1.md (carried P3 figures), local test: lane tip (orchestrator) | released |
+| lane4 | m7-fieldname1 r1: m7-fieldname1 r1 (mml-m7-fieldname1-r1, BASE d2e0bf62e801): docs/claims.md (own row), tools/rename_field.py, tests/test_rename.py, include/plwork.h, docs/naming/other.md, docs/naming-log/general.md; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
