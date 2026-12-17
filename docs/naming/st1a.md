@@ -1605,3 +1605,20 @@ views; the type and comment lines; and the FAKEMATCH body.
 | `st1a 0x80138F49` | `St1a_spark_quad_v` (was `D_80138F49`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1677,1689`. The selected byte supplies the high texture coordinate byte of packet words 3 and 5. |
 | `st1a 0x80138F4A` | `St1a_spark_quad_u_delta` (was `D_80138F4A`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1678,1689`. Adds to the first coordinate for packet words 5 and 9. |
 | `st1a 0x80138F4B` | `St1a_spark_quad_v_delta` (was `D_80138F4B`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1679,1690`. Adds to the second coordinate for packet words 7 and 9. |
+
+### m7-gname11 r1 batch C
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x80138CEC` | `St1a_spark_ground_probe_vector` (was `D_80138CEC`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:759,785`. The wandering spark passes this vector to the contact and ground queries as in st13. |
+| `st1a 0x80138D24` | `St1a_offset_sprite_x_offsets` (was `D_80138D24`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:943`. Adds the selected triplet’s first halfword to owner f38.x. |
+| `st1a 0x80138D26` | `St1a_offset_sprite_y_offsets` (was `D_80138D26`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:944`. Adds the selected triplet’s second halfword to owner f38.y. |
+| `st1a 0x80138D28` | `St1a_offset_sprite_z_offsets` (was `D_80138D28`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:945`. Adds the selected triplet’s third halfword to owner f38.z. |
+| `st1a 0x80138D48` | `St1a_owner_sprite_x_offsets` (was `D_80138D48`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1099`. Adds the selected triplet’s first halfword to owner pos.x. |
+| `st1a 0x80138D4A` | `St1a_owner_sprite_y_offsets` (was `D_80138D4A`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1100`. Adds the selected triplet’s second halfword to owner pos.y. |
+| `st1a 0x80138D4C` | `St1a_owner_sprite_z_offsets` (was `D_80138D4C`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1101`. Adds the selected triplet’s third halfword to owner pos.z. |
+| `st1a 0x80138D54` | `St1a_owner_sprite_initial_f24` (was `D_80138D54`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1106`. Selects the initial f24 halfword by signed f0D. |
+| `st1a 0x80138D56` | `St1a_owner_sprite_scene_cues` (was `D_80138D56`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1096,1119`. Loads f0E for comparison with the current scene cue. |
+| `st1a 0x80138E10` | `St1a_indexed_near_texture_f44` (was `D_80138E10`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1363`. Selects the f44 texture halfword by variant and f0D. |
+| `st1a 0x80138E12` | `St1a_indexed_near_texture_f46` (was `D_80138E12`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1364`. Selects the paired f46 texture halfword by variant and f0D. |
+| `st1a 0x80138EE0` | `St1a_indexed_near_colours` (was `D_80138EE0`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1417,1423`. Reads a colour byte by f0E and f0D before the optional brightness addition. |
