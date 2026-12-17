@@ -41,6 +41,9 @@ What the target does that neither compiler does with the BASE C:
 | 41stp1 | `u8 st = state + 1; f00 &= 0xFD; state = st;` | 8 | 520 | same |
 | 50s32temps, 52stv, 53u32st, 54neg, 55int | s32/u32 temporaries, `~0x2` | 12 each | 520 | 261216-173710-8fc10b |
 | 51flfirst | `u8 fl = f00 & 0xFD; state++; f00 = fl;` | 15 | 520 | same |
+| 60base, 61brk, 62not, 63alias, 68tlocal, 71ptrs, 72volfl | 01fm40; `break` early, `!Fade_timer`, an alias pointer, the timer in a local, pointers to both fields, both values in locals | 8 each | 520 | 261216-185049-5eb370 (rev 9e536563a4) |
+| 64assign, 65pluseq, 66both, 67stfirst, 70s32st, 73brkst | `x = x op y` spellings, `+= 1`, `state` read first, s32 state | 12 each | 520 | same |
+| 69dowhile | the `f00` store in a `do {} while (0)` | 19 | 512 | same |
 
 01fm40 is committed (b54d825ab9): FUNCTIONAL, 42 -> 8 lines, at the exact 520 B. The 8 left are one register swap in case
 2: the target loads `state` into v1 and `f00` into v0 and stores `f00` first with the `state` store in the jump's delay
