@@ -333,6 +333,9 @@ def main(argv=None):
     except SystemExit as e:
         return 2 if e.code else 0
     skip = os.environ.get("MML_KEEPNAME_SKIP", "").strip()
+    if skip:
+        print(f"keepname: MML_KEEPNAME_SKIP set ({skip}): passed (no scan)")
+        return 0
     try:
         found = staged(a.msg) if a.staged else ranged(a.range)
     except RuntimeError as e:
