@@ -11,3 +11,5 @@ is a new failure and fails the gate. A test that keeps showing up here is a test
 
 | date | MJS job | BASE | test (pytest node id) |
 | --- | --- | --- | --- |
+| 2026-12-17 | 261216-195625-677814 | c2fe9f2bd72b | `tests/test_lint_baseline.py::test_a_second_st06_row_cannot_use_the_rename_revision` |
+| 2026-12-17 | 261216-195625-677814 | c2fe9f2bd72b | `tests/test_lint_baseline.py::test_the_real_baseline_loads` |
