@@ -491,13 +491,13 @@ extern u32 St1a_owner_sprite_states[];
 extern u32 St1a_camera_offset_sprite_states[];
 extern u32 St1a_owner_orbit_sprite_states[];
 extern u32 St1a_indexed_near_effect_states[];
-/* PS1-layout: one table of 6-byte entries (halfword, halfword, ...) whose columns have their own symbols D_80138F00 / D_80138F02 and D_80138F18 / D_80138F1A */
-extern u16 D_80138F00[];
-extern u16 D_80138F02[];
-extern u8 D_80138F04[];
-extern u16 D_80138F18[];
-extern u16 D_80138F1A[];
-extern u8 D_80138F1C[];
+/* PS1-layout: one table of 6-byte entries (halfword, halfword, ...) whose columns have their own symbols St1a_texture_zero_frame_first / St1a_texture_zero_frame_second and St1a_texture_growing_frame_first / St1a_texture_growing_frame_second */
+extern u16 St1a_texture_zero_frame_first[];
+extern u16 St1a_texture_zero_frame_second[];
+extern u8 St1a_texture_zero_frame_ticks[];
+extern u16 St1a_texture_growing_frame_first[];
+extern u16 St1a_texture_growing_frame_second[];
+extern u8 St1a_texture_growing_frame_ticks[];
 extern u32 St1a_effect_texture_frame_states[];
 extern u32 St1a_anim_scripts[];
 extern u16 D_80139618[];

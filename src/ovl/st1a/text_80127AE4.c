@@ -1570,14 +1570,14 @@ void MainGate_init_effect_texture_frame(StgRec *record) {
     effect->f0D = 0;
     effect->kind |= 0x22;
     if (effect->f3 != 0) {
-        effect->f0E = D_80138F1C[0];
+        effect->f0E = St1a_texture_growing_frame_ticks[0];
         /* Caching f0D changes 59 listing lines. */
-        effect->f22 = D_80138F18[(s8)effect->f0D * 3];
-        effect->f23 = D_80138F1A[(s8)effect->f0D * 3];
+        effect->f22 = St1a_texture_growing_frame_first[(s8)effect->f0D * 3];
+        effect->f23 = St1a_texture_growing_frame_second[(s8)effect->f0D * 3];
     } else {
-        effect->f0E = D_80138F04[0];
-        effect->f22 = D_80138F00[(s8)effect->f0D * 3];
-        effect->f23 = D_80138F02[(s8)effect->f0D * 3];
+        effect->f0E = St1a_texture_zero_frame_ticks[0];
+        effect->f22 = St1a_texture_zero_frame_first[(s8)effect->f0D * 3];
+        effect->f23 = St1a_texture_zero_frame_second[(s8)effect->f0D * 3];
     }
     effect->f08 = 1;
     effect->f0B = 0;
@@ -1597,15 +1597,15 @@ void MainGate_advance_effect_texture_frame(StgRec *record) {
             effect->f24 += 8;
             frame = effect->f0D + 1;
             effect->f0D = frame;
-            effect->f0E = D_80138F1C[(s8)frame * 6];
-            effect->f22 = D_80138F18[(s8)effect->f0D * 3];
-            effect->f23 = D_80138F1A[(s8)effect->f0D * 3];
+            effect->f0E = St1a_texture_growing_frame_ticks[(s8)frame * 6];
+            effect->f22 = St1a_texture_growing_frame_first[(s8)effect->f0D * 3];
+            effect->f23 = St1a_texture_growing_frame_second[(s8)effect->f0D * 3];
         } else {
             frame = effect->f0D + 1;
             effect->f0D = frame;
-            effect->f0E = D_80138F04[(s8)frame * 6];
-            effect->f22 = D_80138F00[(s8)effect->f0D * 3];
-            effect->f23 = D_80138F02[(s8)effect->f0D * 3];
+            effect->f0E = St1a_texture_zero_frame_ticks[(s8)frame * 6];
+            effect->f22 = St1a_texture_zero_frame_first[(s8)effect->f0D * 3];
+            effect->f23 = St1a_texture_zero_frame_second[(s8)effect->f0D * 3];
         }
     }
     if (effect->f0E == 0x80) {
@@ -1619,7 +1619,7 @@ void St1a_defer_record_48_free_A964(StgRec *h) {
     func_80031988(record_bytes);
 }
 
-/* One spark of a burst: start values (4 halfwords), their per-step deltas (4), a colour index into D_80138F48 and a shade (PS1-layout, 0x14 bytes). */
+/* One spark of a burst: start values (4 halfwords), their per-step deltas (4), a colour index into St1a_spark_quad_u and a shade (PS1-layout, 0x14 bytes). */
 typedef struct {
     s16 p[4];
     s16 d[4];
@@ -1628,12 +1628,12 @@ typedef struct {
     u8 pad12[2];
 } St1aSpark;
 /* The burst table has two words per kind (PS1-layout): the address of the sparks, then their count. */
-extern u32 D_801393A0[];
-extern s32 D_801393A4[];
-extern u8 D_80138F48[];
-extern u8 D_80138F49[];
-extern u8 D_80138F4A[];
-extern u8 D_80138F4B[];
+extern u32 St1a_spark_quad_lists[];
+extern s32 St1a_spark_quad_counts[];
+extern u8 St1a_spark_quad_u[];
+extern u8 St1a_spark_quad_v[];
+extern u8 St1a_spark_quad_u_delta[];
+extern u8 St1a_spark_quad_v_delta[];
 
 /* Advances spark age and emits a shaded quad for each entry in the
  * effect's spark table. The position and size advance with age and
@@ -1666,17 +1666,17 @@ void MainGate_draw_spark_quads(ObjHdr *header) {
         /* fallthrough */
     case 1:
         fx->f28++;
-        spark = PS1_P(St1aSpark, D_801393A0[fx->f3 * 2]);
-        for (spark_index = 0; spark_index < D_801393A4[fx->f3 * 2]; spark_index++, spark++) { /* f3 is reread for each test: caching it in a local changes 26 lines and shrinks the function from 604 to 600 bytes */
+        spark = PS1_P(St1aSpark, St1a_spark_quad_lists[fx->f3 * 2]);
+        for (spark_index = 0; spark_index < St1a_spark_quad_counts[fx->f3 * 2]; spark_index++, spark++) { /* f3 is reread for each test: caching it in a local changes 26 lines and shrinks the function from 604 to 600 bytes */
             q.x = (u32)(spark->p[0] + spark->d[0] * fx->f28) >> 4; /* f28 is reread for each product: caching it changes 19 lines and shrinks the function from 604 to 592 bytes */
             q.y = (u32)(spark->p[1] + spark->d[1] * fx->f28) >> 4;
             q.z = (u32)(spark->p[2] + spark->d[2] * fx->f28) >> 4;
             q.w = (u32)(spark->p[3] + spark->d[3] * fx->f28) >> 4;
             palette_index = spark->col;
-            r = D_80138F48[palette_index * 4];
-            g = D_80138F49[palette_index * 4];
-            r2 = r + D_80138F4A[palette_index * 4];
-            g2 = g + D_80138F4B[palette_index * 4];
+            r = St1a_spark_quad_u[palette_index * 4];
+            g = St1a_spark_quad_v[palette_index * 4];
+            r2 = r + St1a_spark_quad_u_delta[palette_index * 4];
+            g2 = g + St1a_spark_quad_v_delta[palette_index * 4];
             packet = Effect_take_sprite_primitive();
             gs = (u32)g << 8;
             rm = r & 0xFF; /* the masks stay: the asm has an andi for each (removing this one changes 13 lines and shrinks the function from 604 to 600 bytes) */

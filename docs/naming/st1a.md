@@ -1588,3 +1588,20 @@ views; the type and comment lines; and the FAKEMATCH body.
 | `st1a 0x80133128` | `St1a_carried_shot_initial_speed` (was `D_80133128`) | data | Behaviour at `text_8011C870.c:2979-2983` (BASE). Seeds f6E and scales the direction into the shot's velocity. |
 | `st1a 0x8013312C` | `St1a_shot_speed_step` (was `D_8013312C`) | data | Behaviour at `text_8011C870.c:2984,3110` (BASE). Scales the second vector and adds to homing shot speed each step. |
 | `st1a 0x80133130` | `St1a_homing_speed_limit` (was `D_80133130`) | data | Behaviour at `text_8011C870.c:3111-3112` (BASE). Caps the updated homing speed stored in f6E. |
+
+### m7-gname11 r1 batch B
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x80138F00` | `St1a_texture_zero_frame_first` (was `D_80138F00`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1579,1607`. Variant zero reads f22 at offset 0 of each six-byte texture frame. |
+| `st1a 0x80138F02` | `St1a_texture_zero_frame_second` (was `D_80138F02`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1580,1608`. Variant zero reads f23 at offset 2 of each six-byte texture frame. |
+| `st1a 0x80138F04` | `St1a_texture_zero_frame_ticks` (was `D_80138F04`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1578,1606`. Variant zero reloads the f0E countdown from offset 4. |
+| `st1a 0x80138F18` | `St1a_texture_growing_frame_first` (was `D_80138F18`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1575,1601`. The growing variant reads f22 at offset 0 of each six-byte texture frame. |
+| `st1a 0x80138F1A` | `St1a_texture_growing_frame_second` (was `D_80138F1A`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1576,1602`. The growing variant reads f23 at offset 2 of each six-byte texture frame. |
+| `st1a 0x80138F1C` | `St1a_texture_growing_frame_ticks` (was `D_80138F1C`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1573,1600`. The growing variant reloads the f0E countdown from offset 4. |
+| `st1a 0x801393A0` | `St1a_spark_quad_lists` (was `D_801393A0`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1669`. The effect kind selects a PS1 address of St1aSpark records. |
+| `st1a 0x801393A4` | `St1a_spark_quad_counts` (was `D_801393A4`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1670`. The second word for each kind bounds the loop over spark records. |
+| `st1a 0x80138F48` | `St1a_spark_quad_u` (was `D_80138F48`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1676,1688`. The selected byte supplies the low texture coordinate byte of packet words 3 and 7. |
+| `st1a 0x80138F49` | `St1a_spark_quad_v` (was `D_80138F49`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1677,1689`. The selected byte supplies the high texture coordinate byte of packet words 3 and 5. |
+| `st1a 0x80138F4A` | `St1a_spark_quad_u_delta` (was `D_80138F4A`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1678,1689`. Adds to the first coordinate for packet words 5 and 9. |
+| `st1a 0x80138F4B` | `St1a_spark_quad_v_delta` (was `D_80138F4B`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1679,1690`. Adds to the second coordinate for packet words 7 and 9. |
