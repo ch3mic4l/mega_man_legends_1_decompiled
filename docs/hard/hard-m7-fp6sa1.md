@@ -42,6 +42,6 @@ FUNCTIONAL; a function already in C would fail `make check` if it differed).
 
 | Function | Size | Where | State |
 |---|---|---|---|
-| `main/game_8003450C:Nearobj_collide_pairs` | 416 B | `$s1` at the top: the first store and the first timing's read go through it; the last read uses the symbol | FUNCTIONAL, not touched here (not in this task's brief or claim). Its body also holds hand casts over the 12-byte records (`*(u16 *)(D_800A2F4E + i * 12)`), which a ps1-split body may not, and was 45 lines off at its last measure (m7-mainfix1); the macro would remove the address lines only. |
+| `main/game_8003450C:Nearobj_collide_pairs` | 416 B | `$s1` at the top: the first store and the first timing's read go through it; the last read uses the symbol | FUNCTIONAL, not touched here (not in this task's brief or claim). Its body also holds hand casts over the 12-byte records (`*(u16 *)(Nearobj_pair_records + i * 12)`), which a ps1-split body may not, and was 45 lines off at its last measure (m7-mainfix1); the macro would remove the address lines only. |
 
 No other function: the three promoted here were the only other hits.

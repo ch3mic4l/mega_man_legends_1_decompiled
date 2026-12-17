@@ -74,7 +74,7 @@ FUNCTIONAL form since m7-crashfn1 r1 (swfix): `#ifdef NON_MATCHING` C in `src/ma
 | `-G32`, best earlier draft (`docs/hard/hard-m7-lane4i.md` row 13) | 27 | 452 / 464 |
 | `-G0`, same body, scalar `D_800A3964` / `D_800A395E` | 67 | 464 / 464 |
 
-Not kept, and structurally so: the target is mixed. `D_800A395E`, `D_800A3964`, `D_800A39A0..A8`, `D_800A3960`, `Camera_yaw` are read
+Not kept, and structurally so: the target is mixed. `D_800A395E`, `D_800A3964`, `D_800A39A0..A8`, `Camera_shot_pitch_enabled`, `Camera_yaw` are read
 and written by `lui at` / `%lo`, but `D_80097D4C`, `D_80097D50` and `D_80097D54` by `%gp_rel` (`lw v0,%gp_rel(D_80097D4C)(gp)`, 11
 sites). At `-G0` every access is `lui`/`%lo`: the 11 gp-relative sites become 11 lui-pairs (the 67 lines are those, plus the
 `D_800A395E` switch shape: the target subtracts 1 and compares to `0` and `1`, the compile compares `v1` with `1` and `2`). All the

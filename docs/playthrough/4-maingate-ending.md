@@ -778,7 +778,7 @@ geometry. The record's sphere is registered each frame by `Stg_actor_with_childr
 edge, so a shot from the ground must clear the roof edge and still pass within about 80 + the shot's radius of the sphere.
 At levels 3/3/3/0 the beam has radius 0x48 (`Shl0d_beam_contact_radii`) and reaches 64 steps of 59 (`Shl0d_beam_step_factors`).
 
-**The aim pitch.** R2 held puts the player in the aim state `Actor_action_aim_target` (camera mode byte `D_800A3960` = 3). With a lock target
+**The aim pitch.** R2 held puts the player in the aim state `Actor_action_aim_target` (camera mode byte `Camera_shot_pitch_enabled` = 3). With a lock target
 (`Nearobj_target`), the pitch +0x108 follows the elevation to it (clamped to +-0x1C0) and the player turns to it. Without one,
 `func_80041EF4` / `Actor_aim_pitch_step` change the pitch by the d-pad pair: measured, R2+DOWN held 6 passes gives -42 (2 + 4 + ... + 12, up),
 held at that value while R2 stays down, up to 0x200; releasing R2 and pressing it again starts at 0. Holding TRIANGLE with DOWN does

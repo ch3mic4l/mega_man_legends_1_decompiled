@@ -667,7 +667,7 @@ void St05_init_mode_actor_anim_9(StgRec *obj) {
 
 /* First call (f0B == 0): f0B = 1, sub f4 = 0, then by state: 0 -> fAC = 9, f110 = 7, f44 = 0xC0, func_8002FEA4(rec, 0xC0, 0, 0); 1 -> fAC = 0, f110 = 6, f44 = 0; 2 -> fAC = 9, f110 = 7.
  * Later calls: sub f4++, then by state: 0 -> func_8002FEA4(rec, f44, 0, 0); 1 -> f110 = 7 when sub f4 is 5 or 0xF, f110 = 6 when it is 0xA or 0x14; 2 -> f56 = (f56 + 0x100) & 0xFFF. */
-void func_80110A00(StgRec *obj) {
+void St05_step_actor_walk_hold_turn(StgRec *obj) {
     StgSub *sub = &obj->sub;
     s16 signed_timer;
     /* NEEDED (formlint): local `timer`: u16 -> u32: 1 differing line. */

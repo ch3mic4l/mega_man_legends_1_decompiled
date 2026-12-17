@@ -4296,6 +4296,12 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
         rng = field[0]
     elif range_field(lines)[0] == "invalid":
         rng = None                         # m7-harden3 (m7-harden2 review P2 #1): an invalid field never falls back to prose
+    else:
+        for number, line in body:
+            if re.match(r"^\W*range\s*[*_]*\s*:", line, re.I):
+                infos.append(f"warning: line {number} uses `Range:`. Use `Review range: BASE..TIP` so the reviewer "
+                             "can collect range lints.")
+                break
     if tree and rng:
         rline = field[1] if field else next(i for i, x in enumerate(lines, 1)
                                             if re.search(r"review range", x, re.I) and RANGE_IN_RE.search(x.replace("`", " ")))

@@ -805,3 +805,9 @@ low half of +0xD0), owner and callee extents, `D_80098844` descriptor bytes, and
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `st0e 0x8010D9F8` | `Stg_fx_spawn_radial_burst` | func | Retained for the random start and full turn divided by count. Stg_spawn_burst_square_and_finish passes kind zero with row indices 4 through 6. The nonzero table has a 20-byte stride instead of 16. |
+
+### m7-fnname14 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0e 0x801021D4` | `St0e_step_cardon_scene_actor` (was `func_801021D4`) | func | Behaviour (`src/ovl/st0e/text_8010148C.c:606`): slot 1 of `St0e_cardon_scene_actor_handlers` (also called directly by slot 0 `St0e_init_scene_actor` at `:592`); steps the Cardon scene actor's gravity, triggers, ground probes, and player carry state machine. `RULED_EMPTY_PAREN` in `tools/extentlint.py` and `tests/test_extentlint.py` updated to match. |

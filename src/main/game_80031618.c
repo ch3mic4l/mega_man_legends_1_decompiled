@@ -239,7 +239,7 @@ void Pool_defer_classE0_free(u8 *rec) {
 /* Matching stopped at 94 differing lines: every access of the target is a full address pair, nothing shared (docs/hard.md). */
 /* Pool_class80_pending and Pool_class80_in_use are the first words of two bit-set arrays (declared above). */
 extern u32 Pool_child_effect_pending, Pool_class20_pending, Pool_class40_pending, Pool_class60_pending, Pool_class80_pending_high, Pool_classC0_pending, Pool_classE0_pending; /* pending bits */
-extern u32 Pool_child_effect_in_use, D_800987E8, D_80098B20, D_800987CC, D_8009883C, Pool_classC0_in_use, D_800989CC;  /* the words they are cleared from */
+extern u32 Pool_child_effect_in_use, D_800987E8, D_80098B20, D_800987CC, Pool_class80_in_use_high, Pool_classC0_in_use, D_800989CC;  /* the words they are cleared from */
 
 /* Flushes the deferred frees during stage frame housekeeping by taking and clearing all eight pending words, then clearing the corresponding in-use bits. */
 void Pool_flush_pending_frees(void) {
@@ -259,7 +259,7 @@ void Pool_flush_pending_frees(void) {
     D_80098B20 &= ~pending_5a4;
     D_800987CC &= ~pending_32x10c;
     Pool_class80_in_use[0] &= ~pending_48_bank0;
-    D_8009883C &= ~pending_48_bank1;
+    Pool_class80_in_use_high &= ~pending_48_bank1;
     Pool_classC0_in_use &= ~pending_24;
     D_800989CC &= ~pending_50;
 }

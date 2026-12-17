@@ -26,7 +26,7 @@ void Weapon_dispatch_normal(u8 *actor) {
     PS1_FN(ObjFn, Weapon_normal_handlers[((PL_WORK *)actor)->f171])(actor);
 }
 
-extern u8 Weapon_attack_start_frames[], D_80089A85[], D_80089A86[], D_80089A87[]; /* 12-byte rows by the record byte +0x170 / +0x171: the bytes +0..+3 */
+extern u8 Weapon_attack_start_frames[], Weapon_attack_base_frames[], Weapon_attack_end_frames[], Weapon_attack_charge_flags[]; /* 12-byte rows by the record byte +0x170 / +0x171: the bytes +0..+3 */
 extern u8 D_800C1B93[]; /* inside Game_work (+0x83): a flag byte (outside the gp window) */
 
 /* Advances a special attack using the equipped weapon's animation thresholds.
@@ -60,10 +60,10 @@ void Weapon_step_special_attack(u8 *actor) {
         break;
     case 2:
         actor[0x174] &= 0xCF; /* PS1-layout */
-        if (D_80089A87[weapon_row * 12] != 0 && *(s16 *)((slot_base = actor + 0x4FA) + weapon_row * 8) > 0) { /* PS1-layout */
+        if (Weapon_attack_charge_flags[weapon_row * 12] != 0 && *(s16 *)((slot_base = actor + 0x4FA) + weapon_row * 8) > 0) { /* PS1-layout */
             u32 frame = actor[0x100]; /* PS1-layout */
 
-            if (frame != D_80089A85[weapon_row * 12] + Weapon_get_attack_frame_offset(actor, weapon_row)) {
+            if (frame != Weapon_attack_base_frames[weapon_row * 12] + Weapon_get_attack_frame_offset(actor, weapon_row)) {
                 break;
             }
             actor[0x178] += 1; /* PS1-layout */
@@ -74,7 +74,7 @@ void Weapon_step_special_attack(u8 *actor) {
         break;
     case 3:
 case3:
-        if (actor[0x100] == D_80089A86[weapon_row * 12]) { /* PS1-layout */
+        if (actor[0x100] == Weapon_attack_end_frames[weapon_row * 12]) { /* PS1-layout */
             actor[0x178] += 1; /* PS1-layout */
         } else if ((((PL_WORK *)actor)->f13C & held_buttons) && (actor[0x175] & 3) == 3) { /* PS1-layout */
             actor[0x174] = 0; /* PS1-layout */
@@ -176,10 +176,10 @@ void Weapon_step_sustained_special(u8 *rec) {
 
         rec[0x174] &= 0xCF; /* PS1-layout */
         weapon_row_offset = row * 12;
-        if (rec[0x100] >= D_80089A86[weapon_row_offset]) { /* PS1-layout */
-            Actor_anim_start(rec, rec[0xAC], D_80089A85[weapon_row_offset]); /* PS1-layout */
+        if (rec[0x100] >= Weapon_attack_end_frames[weapon_row_offset]) { /* PS1-layout */
+            Actor_anim_start(rec, rec[0xAC], Weapon_attack_base_frames[weapon_row_offset]); /* PS1-layout */
             /* PS1-layout: the bytes +0x174 and +0x104 */
-            Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A85[weapon_row_offset]);
+            Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], Weapon_attack_base_frames[weapon_row_offset]);
         }
         if (!(held_buttons & ((PL_WORK *)rec)->f13C) || *(s16 *)(rec + ((u32)row << 3) + 0x4FA) <= 0) { /* PS1-layout */
             ((PL_WORK *)rec)->f110 = 0;
@@ -190,9 +190,9 @@ void Weapon_step_sustained_special(u8 *rec) {
     case 3: {
         s32 weapon_row_offset = row * 12;
 
-        Actor_anim_start(rec, rec[0xAC], D_80089A86[weapon_row_offset]); /* PS1-layout */
+        Actor_anim_start(rec, rec[0xAC], Weapon_attack_end_frames[weapon_row_offset]); /* PS1-layout */
         /* PS1-layout: the bytes +0x174 and +0x104 */
-        Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], D_80089A86[weapon_row_offset]);
+        Actor_anim_select(rec, rec[0x174] & 3, rec[0x104], Weapon_attack_end_frames[weapon_row_offset]);
         ((PL_WORK *)rec)->f110 = 0;
         rec[0x178] += 1; /* PS1-layout */
         break;
@@ -256,13 +256,13 @@ void Weapon_step_special_lunge(u8 *rec) {
         break;
     case 1:
         rec[0x174] &= 0xCF; /* PS1-layout */
-        if (rec[0x100] == D_80089A85[weapon_index * 12]) { /* PS1-layout */
+        if (rec[0x100] == Weapon_attack_base_frames[weapon_index * 12]) { /* PS1-layout */
             *(s16 *)&rec[0x44] = 0; /* PS1-layout */
             rec[0x178]++; /* PS1-layout */
         }
         break;
     case 2:
-        if (rec[0x100] >= D_80089A86[weapon_index * 12]) { /* PS1-layout */
+        if (rec[0x100] >= Weapon_attack_end_frames[weapon_index * 12]) { /* PS1-layout */
             if (D_800C1B93[0] == 1) {
                 *(s16 *)&rec[0x44] = 0; /* PS1-layout */
             } else {
@@ -313,10 +313,10 @@ void Weapon_step_normal_attack(u8 *actor) {
         break;
     case 2:
         actor[0x174] &= 0xCF; /* PS1-layout */
-        if (D_80089A87[weapon_row * 12] != 0 && *(s16 *)((slot_base = actor + 0x4FA) + weapon_row * 8) > 0 /* the assignment only steers the register choice */) { /* PS1-layout */
+        if (Weapon_attack_charge_flags[weapon_row * 12] != 0 && *(s16 *)((slot_base = actor + 0x4FA) + weapon_row * 8) > 0 /* the assignment only steers the register choice */) { /* PS1-layout */
             u32 frame = actor[0x100]; /* PS1-layout */
 
-            if (frame != D_80089A85[weapon_row * 12] + Weapon_get_attack_frame_offset(actor, weapon_row)) {
+            if (frame != Weapon_attack_base_frames[weapon_row * 12] + Weapon_get_attack_frame_offset(actor, weapon_row)) {
                 break;
             }
             actor[0x178] += 1; /* PS1-layout */
@@ -327,7 +327,7 @@ void Weapon_step_normal_attack(u8 *actor) {
         break;
     case 3:
 case3:
-        if (actor[0x100] == D_80089A86[weapon_row * 12]) { /* PS1-layout */
+        if (actor[0x100] == Weapon_attack_end_frames[weapon_row * 12]) { /* PS1-layout */
             actor[0x178] += 1; /* PS1-layout */
         } else if ((held_buttons & ((PL_WORK *)actor)->f13A) && (actor[0x175] & 5) == 5) { /* PS1-layout */
             actor[0x174] = 0; /* PS1-layout */
@@ -663,7 +663,7 @@ void Projectile_init_homing(u8 *projectile) {
     func_8001A050(0x9A, (StgPos *)(projectile + 0x14)); /* PS1-layout: launch position. */
 }
 
-extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
+extern s8 Player_homing_speed_index[]; /* not $gp in the asm: size over 32 or unsized */
 void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant);
 
 /* Homing phase 1. Retires on collision or when the frame limit expires.
@@ -717,7 +717,7 @@ void Projectile_step_homing(u8 *rec) {
                 /* PS1-layout: copy the full steering vector from Math_steer_direction to +0xA4.
                  * Its pad goes to +0xAA, which no steering, motion or collision consumer reads. */
                 *(SVECTOR *)(rec + 0xA4) = a;
-                k = Projectile_homing_speed_table[D_800B56AE[0]];
+                k = Projectile_homing_speed_table[Player_homing_speed_index[0]];
                 *(s16 *)(rec + 0x44) = (a.vx * k) >> 4;
                 *(s16 *)(rec + 0x46) = (a.vy * k) >> 4;
                 *(s16 *)(rec + 0x48) = (a.vz * k) >> 4;
