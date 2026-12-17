@@ -825,6 +825,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-sweepretry1 r1: tools/permute_sweep.py, tests/test_permute_sweep_retry.py, docs/commands/mjs.md, docs/commands.md; tests/test_permute_sweep.py | released |
 | swfix | m7-census238 r1: docs/hard/tail-census.md, docs/hard.md, src/pc/functest/st1d_St1d_step_burst_then_fade.c (census: F238 is FAKEMATCH, totals 54 -> 53 FUNCTIONAL, functest header; local test: lane tip (orchestrator)) | released |
 | swfix | m7-retrotool33 r1: tools/orch/mkbrief.py, tests/test_mkbrief.py, tools/reportlint.py, tests/test_reportlint.py, docs/commands.md, docs/commands/orch.md, docs/commands/reports.md, docs/command-card.md, docs/lane-rules.md (retro 12-17 #1+#2: mkbrief contract matrix for tool briefs; reportlint --pre-review requires a Review range field; local test: lane tip (orchestrator)) | live |
+| swfix | m7-retrotool33 r1: tools/orch/mkbrief.py, tests/test_mkbrief.py, tools/reportlint.py, tests/test_reportlint.py, docs/commands.md, docs/commands/orch.md, docs/commands/reports.md, docs/command-card.md, docs/lane-rules.md (retro 12-17 #1+#2: mkbrief contract matrix for tool briefs; reportlint --pre-review requires a Review range field; local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
 
