@@ -225,6 +225,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_pair_collide);
  * Still off (4 real lines): cc1 sets s1/s0 before s6/s7/s3 in the record's set-up. Style devices kept only for the shape (this body is PC-only):
  * pad_after (8 frame bytes) and the one-use flags pointer fp (D7); the 0-real-diff form needs a refused __asm__ alias extern (hard-m7-nearobjshape1). */
 typedef struct { s16 zmax, xmin, xmax, ymin, ymax, pad; } NearobjWindow; /* per mode: depth limit, then x min / max and y min / max of the window */
+PS1_LAYOUT(NearobjWindow, 12);
 extern NearobjWindow Nearobj_pick_windows[];
 extern s8 D_800B5320[], D_800B56E8[]; /* [] for the NON_MATCHING link (outside the gp window) */
 extern u8 Nearobj_class_mask_mode0, Nearobj_class_mask_mode1;
