@@ -12,7 +12,7 @@
  *     is 0: text 0x61; else the signed byte +0x44E at most 0: text 0x60; else the byte +0x44F zero: Moji_set_call_index(slot + 0x80) (the sum, not narrowed), text 0x5E, byte +0x44F = 1 and byte +0x170 =
  *     byte +0x172 (read again, after the calls); else text 0x5F, +0x44F = 0, +0x170 = 0; then byte +1 + 3; 2: Sound_queue_command(0x83, 1, 0), Moji_work_stop_all(), Screen_fx_stop(-1), Cd_enqueue_6(0x16), byte
  *     +1 + 4; any other low byte: nothing. In every case then Start_buster_bars_blend(state, 1).
- *   - 3: D_80098B2D (a byte) is stored in byte +4 and +5, and +5 is stored again as the value + 1 when it is not 0; with byte +4 below 0xD Sce_flag_test(byte +5 + 0x4C0) is asked, nonzero: the effect
+ *   - 3: Start_choice_index (a byte) is stored in byte +4 and +5, and +5 is stored again as the value + 1 when it is not 0; with byte +4 below 0xD Sce_flag_test(byte +5 + 0x4C0) is asked, nonzero: the effect
  *     Screen_fx_start(1, (byte +4 (read after the call) + 9) | 0x20000), then when the signed player byte +0x172 equals byte +5 Screen_fx_start(0, 0x2001C) else Screen_fx_stop(0), then Start_load_bar_targets(state,
  *     byte +5); zero (or +4 at least 0xD): byte +5 = 0, Screen_fx_start(1, 0x20016), Screen_fx_stop(0), Start_load_bar_targets(state, -1). Then Moji_choice_word (read after) bit 18: Start_buster_bars_begin_blend(state). Then D_80098A58
  *     (read after) bit 30: byte +4 equal to 0xD: Sound_queue_command(0x82, 1, 0), byte +1 + 2; else Sce_flag_test(byte +5 + 0x4C0): nonzero: Sound_queue_command(0x82, 1, 0), the text 0xE4 + byte +4 (read after the
@@ -36,7 +36,7 @@
  *   - Screen_fx_stop, Cd_enqueue_6, Cd_enqueue_7_file, Cd_is_busy, Sound_queue_command, Sce_flag_test, Moji_start_slot_message, Moji_work_stop_all, Screen_fx_start: the screen-effect table, the CD queue, the sound queue,
  *     the message windows: state this caller never writes. Moji_set_call_index: its argument only (it stores the byte Moji_call_index).
  * So the windows are the record through +0x37 (every byte the three asm routines and Start_buster_bars_begin_blend touch), the player bytes +0x170 .. +0x172 and +0x44E, +0x44F (the ones the caller reads and writes),
- * the flag words D_80098A58 / Moji_choice_word / D_80098B2D and the pad; and every call also sweeps all other RAM and the scratchpad against the entry image (out_find: a byte outside the windows that
+ * the flag words D_80098A58 / Moji_choice_word / Start_choice_index and the pad; and every call also sweeps all other RAM and the scratchpad against the entry image (out_find: a byte outside the windows that
  * differs at a call fails the run, g_out_bad), which closes the gap for the callees whose reads this list does not enumerate (the text engine, the effect table...).
  * Controls (transient_controls): for each double with an input in or outside the windows a byte is XORed for the length of that call only (the double does what a mutant caller would: change before,
  * restore after), and the run must show the right record (the call log's snapshot for a window byte; the sweep for a byte outside) while the final image stays equal to the model's.
@@ -70,7 +70,7 @@ _Static_assert(FT_SAME_TYPE(Start_down_menu_step, StateStepFn), "Start_down_menu
 #define P44F 0x000B55FFu
 #define A58 0x00098A58u   /* D_80098A58 */
 #define B30 0x00098B30u   /* Moji_choice_word */
-#define B2D 0x00098B2Du   /* D_80098B2D */
+#define B2D 0x00098B2Du   /* Start_choice_index */
 #define PAD 0x000C0C2Au   /* D_800C0C2A */
 #define TXT ((long long)(u32)START_TEXT) /* as Moji_start_slot_message receives it (a PS1 address, zero-extended by the hook) */
 

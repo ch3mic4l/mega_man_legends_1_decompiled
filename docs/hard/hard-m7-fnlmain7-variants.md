@@ -4116,8 +4116,8 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 @@ -80,9 +80,8 @@
      case 3:
          {
--            u8 choice = D_80098B2D;
-+            u32 choice = D_80098B2D;
+-            u8 choice = Start_choice_index;
++            u32 choice = Start_choice_index;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4138,7 +4138,7 @@ Linked comparison: 52/953, 1260/1256. Normal ELF: 138/315 words, 1260/1256 B, di
 +++ choice-in-each-arm/src/main/game_8005ECE0.c
 @@ -81,9 +81,10 @@
          {
-             u8 choice = D_80098B2D;
+             u8 choice = Start_choice_index;
 -
 -            ST(4) = choice;
 -            ST(5) = choice;
@@ -4212,8 +4212,8 @@ Linked comparison: 84/2224, 1288/1256. Normal ELF: 10/322 words, 1288/1256 B, di
 @@ -80,9 +79,8 @@
      case 3:
          {
--            u8 choice = D_80098B2D;
-+            u32 choice = D_80098B2D;
+-            u8 choice = Start_choice_index;
++            u32 choice = Start_choice_index;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4249,8 +4249,8 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 @@ -80,9 +80,8 @@
      case 3:
          {
--            u8 choice = D_80098B2D;
-+            u32 choice = D_80098B2D;
+-            u8 choice = Start_choice_index;
++            u32 choice = Start_choice_index;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4272,14 +4272,14 @@ Linked comparison: 50/363, 1252/1256. Normal ELF: 124/314 words, 1252/1256 B, di
 @@ -80,11 +80,8 @@
      case 3:
          {
--            u8 choice = D_80098B2D;
+-            u8 choice = Start_choice_index;
 -
 -            ST(4) = choice;
 -            ST(5) = choice;
 -            if (choice != 0) {
 -                ST(5) = choice + 1;
 -            }
-+            list_pos = D_80098B2D;
++            list_pos = Start_choice_index;
 +            ST(4) = list_pos;
 +            ST(5) = list_pos;
 +            if (ST(5) != 0) ST(5) = list_pos + 1;
@@ -4299,8 +4299,8 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 @@ -80,9 +80,8 @@
      case 3:
          {
--            u8 choice = D_80098B2D;
-+            s32 choice = D_80098B2D;
+-            u8 choice = Start_choice_index;
++            s32 choice = Start_choice_index;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4331,8 +4331,8 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = D_80098B2D;
-+            u32 choice = D_80098B2D;
+-            u8 choice = Start_choice_index;
++            u32 choice = Start_choice_index;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4369,8 +4369,8 @@ Linked comparison: 67/746, 1264/1256. Normal ELF: 3/316 words, 1264/1256 B, diff
 +    case 3: {
 +        u8 list_pos;
          {
--            u8 choice = D_80098B2D;
-+            u32 choice = D_80098B2D;
+-            u8 choice = Start_choice_index;
++            u32 choice = Start_choice_index;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4407,8 +4407,8 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 +    case 3: {
 +        s32 list_pos;
          {
--            u8 choice = D_80098B2D;
-+            u32 choice = D_80098B2D;
+-            u8 choice = Start_choice_index;
++            u32 choice = Start_choice_index;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4445,8 +4445,8 @@ Linked comparison: 48/353, 1252/1256. Normal ELF: 124/314 words, 1252/1256 B, di
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = D_80098B2D;
-+            u16 choice = D_80098B2D;
+-            u8 choice = Start_choice_index;
++            u16 choice = Start_choice_index;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4483,7 +4483,7 @@ Linked comparison: 28/240, 1252/1256. Normal ELF: 137/314 words, 1252/1256 B, di
 +    case 3: {
 +        u32 list_pos;
          {
-             u8 choice = D_80098B2D;
+             u8 choice = Start_choice_index;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4511,9 +4511,9 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 @@ -80,11 +80,8 @@
      case 3:
          {
--            u8 choice = D_80098B2D;
+-            u8 choice = Start_choice_index;
 -
-+            u32 choice = D_80098B2D;
++            u32 choice = Start_choice_index;
              ST(4) = choice;
 -            ST(5) = choice;
 -            if (choice != 0) {
@@ -4537,9 +4537,9 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 @@ -80,11 +80,7 @@
      case 3:
          {
--            u8 choice = D_80098B2D;
+-            u8 choice = Start_choice_index;
 -
-+            u32 choice = D_80098B2D;
++            u32 choice = Start_choice_index;
              ST(4) = choice;
 -            ST(5) = choice;
 -            if (choice != 0) {
@@ -4562,8 +4562,8 @@ Linked comparison: 48/353, 1252/1256. Normal ELF: 124/314 words, 1252/1256 B, di
 @@ -80,9 +80,8 @@
      case 3:
          {
--            u8 choice = D_80098B2D;
-+            u16 choice = D_80098B2D;
+-            u8 choice = Start_choice_index;
++            u16 choice = Start_choice_index;
 
              ST(4) = choice;
 -            ST(5) = choice;

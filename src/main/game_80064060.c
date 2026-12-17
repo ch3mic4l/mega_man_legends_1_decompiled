@@ -117,8 +117,8 @@ void Fx_strip_draw(EffectRec *rec) {
     }
 }
 
-extern s8 D_800B531A[]; /* mode 9's byte */
-extern u8 D_800B531B[]; /* modes 10 (bit 2) and 11 (bit 1) */
+extern s8 Player_headgear_setting[]; /* mode 9's byte */
+extern u8 Player_start_setting_flags[]; /* modes 10 (bit 2) and 11 (bit 1) */
 extern s8 D_800B531C[]; /* mode 12's byte */
 
 /* The screen-effect handler for the item grid (kind 1 of Screen_fx_handlers, the sibling of Fx_strip_draw; the record's word is a table of 16-byte FxItemEntry, a negative mode ends the table): draws one
@@ -127,8 +127,8 @@ extern s8 D_800B531C[]; /* mode 12's byte */
  * offsets (the position word is not masked, so a negative x fills the high half). The entry's scene flag f and the two after it (Sce_flag_test, three queries per entry) and the entry's mode choose
  * the texture word or drop the sprite (a dropped one is overwritten by the next): 0 and 13 the flag f (0: the fallback word 0x3C484080 without it, 13: dropped); 1 the three flags together (the
  * fallback when none), 2 dropped when none; 3 the entry's word plus 8 per flag set beyond the first (dropped when none); 4 plus 32 per flag set beyond the first (the fallback when none); 5 and 7
- * the tens of the count D_800C1B8C / D_800C1B8D (with flag f, from 10 up); 6 and 8 the units of that count (with flag f); 9 to 12 the entry's word when flag f and the byte D_800B531A, bit 2 or bit 1 of
- * D_800B531B, or D_800B531C is set; any other mode is dropped. The record's slot byte is read twice at the end (as in Fx_strip_draw). The original reads the cell and the mode as one halfword
+ * the tens of the count D_800C1B8C / D_800C1B8D (with flag f, from 10 up); 6 and 8 the units of that count (with flag f); 9 to 12 the entry's word when flag f and the byte Player_headgear_setting, bit 2 or bit 1 of
+ * Player_start_setting_flags, or D_800B531C is set; any other mode is dropped. The record's slot byte is read twice at the end (as in Fx_strip_draw). The original reads the cell and the mode as one halfword
  * (the mode its signed high byte, so the end test is the halfword's sign) and keeps the count from one entry to the next (a mode 9..12 that sets none would
  * test the one before; none does). */
 void Fx_grid_draw(EffectRec *rec) {
@@ -244,13 +244,13 @@ void Fx_grid_draw(EffectRec *rec) {
         case 12:
             switch (mode) {
             case 9:
-                count = D_800B531A[0];
+                count = Player_headgear_setting[0];
                 break;
             case 10:
-                count = D_800B531B[0] & 2;
+                count = Player_start_setting_flags[0] & 2;
                 break;
             case 11:
-                count = D_800B531B[0] & 1;
+                count = Player_start_setting_flags[0] & 1;
                 break;
             case 12:
                 count = D_800B531C[0];

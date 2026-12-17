@@ -73,7 +73,7 @@ s32 Start_select_main_step(u32 *state_word) {
 }
 
 extern u16 Start_bar_row_by_slot[];
-extern u8 D_8008D7EC[];
+extern u8 Start_bar_table_column_1[];
 s32 Start_cancel_check(void);
 
 #define ST(i) (((u8 *)state_word)[i]) /* PS1-layout: the bytes of the state word's record (+1 the step, +4 the choice) */
@@ -133,12 +133,12 @@ s32 Start_choice_list_step(u32 *state_word) {
         case 0x41: {
             /* (s8) kept: without it 44 differing lines (1140 -> 1144 B) (formlint) */
             s32 slot_index = (s8)((PL_WORK *)player)->f172;
-            s32 table_offset = Start_bar_row_by_slot[slot_index] * 20; /* PS1-layout: the byte offset of the slot's row of D_8008D7EC (20 bytes a row) */
+            s32 table_offset = Start_bar_row_by_slot[slot_index] * 20; /* PS1-layout: the byte offset of the slot's row of Start_bar_table_column_1 (20 bytes a row) */
             u8 *player_row;
             u8 *list_table;
 
             player_row = player + Player_row_offset(slot_index); /* PS1-layout: per-player words 8 bytes apart */
-            list_table = D_8008D7EC;
+            list_table = Start_bar_table_column_1;
             if ((list_table + table_offset)[(s8)player_row[0x4F5]] == 0xFF) {
                 Moji_start_slot_message(0, START_TEXT, 0x3B);
                 ST(1) += 2;
@@ -219,7 +219,7 @@ s32 Start_choice_list_step(u32 *state_word) {
     return 0;
 }
 
-extern u8 D_80098B2E; /* the byte at +2 of the START screen's answer halfword pair next to Moji_choice_word: the choice of this screen */
+extern u8 Start_screen_choice; /* the byte at +2 of the START screen's answer halfword pair next to Moji_choice_word: the choice of this screen */
 void Start_choice_refill_life(u32 *state_word);
 void Start_choice_toggle_setting(u32 *state_word);
 void Start_choice_show_message(u32 *state_word);
@@ -250,7 +250,7 @@ s32 Start_step_choice_menu(u32 *state_word) {
     case 2:
         if (D_80098A58 & 0x40000000) {
             ST(1) = (s8)ST(1) + 1;
-            ST(4) = D_80098B2E;
+            ST(4) = Start_screen_choice;
             goto choice;
         }
         if (Start_cancel_check() != 0) {
@@ -356,15 +356,15 @@ void Start_choice_refill_life(u32 *state_word) {
     }
 }
 
-extern s8 D_800B531A[]; /* mode 9's byte */
-extern u8 D_800B531B[]; /* modes 10 (mask 0x02) and 11 (mask 0x01) */
+extern s8 Player_headgear_setting[]; /* mode 9's byte */
+extern u8 Player_start_setting_flags[]; /* modes 10 (mask 0x02) and 11 (mask 0x01) */
 extern s8 D_800B531C[]; /* mode 12's byte */
 extern u8 Start_choice_flag_offsets[]; /* a byte table: the scene flag base (the flag is +0x520) of each choice */
 
 /* The choice handler of Start_step_choice_menu for the choices 1 to 4 (the four player settings; its own step in byte 2): 0 asks the scene flag 0x520 + Start_choice_flag_offsets[choice] (Sce_flag_test): clear sounds the
- * error cue 0x83 and goes on by 2; set opens the START_TEXT message that tells the setting (choice 1 D_800B531A: 0x32 off, 0x33 on; 2 bit 1 of D_800B531B: 0x38, 0x39; 3 bit 0 of D_800B531B: 0x34, 0x35;
- * 4 D_800B531C: 0x48, 0x49) and goes on by 1. Step 1, when a window has an answer (D_80098A58 bit 30; with the low byte zero) turns the setting round with a message (choice 1 toggles D_800B531A with
- * 0x3C / 0x3D, 2 bit 1 of D_800B531B with 0x3E / 0x3F, 3 bit 0 of D_800B531B with 0x36 / 0x37, 4 clears D_800B531C with 0x4B or sets it from the sum of the scene flags 0x53A..0x53C with 0x4A) and
+ * error cue 0x83 and goes on by 2; set opens the START_TEXT message that tells the setting (choice 1 Player_headgear_setting: 0x32 off, 0x33 on; 2 bit 1 of Player_start_setting_flags: 0x38, 0x39; 3 bit 0 of Player_start_setting_flags: 0x34, 0x35;
+ * 4 D_800B531C: 0x48, 0x49) and goes on by 1. Step 1, when a window has an answer (D_80098A58 bit 30; with the low byte zero) turns the setting round with a message (choice 1 toggles Player_headgear_setting with
+ * 0x3C / 0x3D, 2 bit 1 of Player_start_setting_flags with 0x3E / 0x3F, 3 bit 0 of Player_start_setting_flags with 0x36 / 0x37, 4 clears D_800B531C with 0x4B or sets it from the sum of the scene flags 0x53A..0x53C with 0x4A) and
  * goes on by 1. Step 2 waits until the window's answer bit 27 is gone and sends the screen back to its sub-step 2. Returns nothing. */
 void Start_choice_toggle_setting(u32 *state_word) {
     u8 *setting_byte; /* codegen: a pointer set after the message call (lui; addiu), as the original does */
@@ -375,21 +375,21 @@ void Start_choice_toggle_setting(u32 *state_word) {
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0) {
             switch (ST(4)) {
             case 1:
-                if (D_800B531A[0] != 0) {
+                if (Player_headgear_setting[0] != 0) {
                     Moji_start_slot_message(0, START_TEXT, 0x33);
                 } else {
                     Moji_start_slot_message(0, START_TEXT, 0x32);
                 }
                 break;
             case 2:
-                if ((D_800B531B[0] & 2)) {
+                if ((Player_start_setting_flags[0] & 2)) {
                     Moji_start_slot_message(0, START_TEXT, 0x39);
                 } else {
                     Moji_start_slot_message(0, START_TEXT, 0x38);
                 }
                 break;
             case 3:
-                if ((D_800B531B[0] & 1)) {
+                if ((Player_start_setting_flags[0] & 1)) {
                     Moji_start_slot_message(0, START_TEXT, 0x35);
                 } else {
                     Moji_start_slot_message(0, START_TEXT, 0x34);
@@ -414,30 +414,30 @@ void Start_choice_toggle_setting(u32 *state_word) {
             if ((D_80098A58 & 0xFF) == 0) {
                 switch (ST(4)) {
                 case 1:
-                    if (D_800B531A[0] != 0) {
+                    if (Player_headgear_setting[0] != 0) {
                         Moji_start_slot_message(0, START_TEXT, 0x3D);
                     } else {
                         Moji_start_slot_message(0, START_TEXT, 0x3C);
                     }
-                    setting_byte = (u8 *)D_800B531A;
+                    setting_byte = (u8 *)Player_headgear_setting;
                     *setting_byte ^= 1;
                     break;
                 case 2:
-                    if ((D_800B531B[0] & 2)) {
+                    if ((Player_start_setting_flags[0] & 2)) {
                         Moji_start_slot_message(0, START_TEXT, 0x3F);
                     } else {
                         Moji_start_slot_message(0, START_TEXT, 0x3E);
                     }
-                    setting_byte = D_800B531B;
+                    setting_byte = Player_start_setting_flags;
                     *setting_byte ^= 2;
                     break;
                 case 3:
-                    if ((D_800B531B[0] & 1)) {
+                    if ((Player_start_setting_flags[0] & 1)) {
                         Moji_start_slot_message(0, START_TEXT, 0x37);
                     } else {
                         Moji_start_slot_message(0, START_TEXT, 0x36);
                     }
-                    setting_byte = D_800B531B;
+                    setting_byte = Player_start_setting_flags;
                     *setting_byte ^= 1;
                     break;
                 case 4:
@@ -471,12 +471,12 @@ void Start_choice_toggle_mode10(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0) {
-            if ((D_800B531B[0] & 2)) {
+            if ((Player_start_setting_flags[0] & 2)) {
                 Moji_start_slot_message(0, START_TEXT, 0x3F);
             } else {
                 Moji_start_slot_message(0, START_TEXT, 0x3E);
             }
-            D_800B531B[0] ^= 2;
+            Player_start_setting_flags[0] ^= 2;
         } else {
             Sound_queue_command(0x83, 1, 0);
         }
@@ -838,10 +838,10 @@ void Start_buster_bars_draw(void) {
  * (closes the windows, stops the screen effects, queues the CD read 0xCD); 1 waits for the CD, queues file 0x16, opens the first message (0x5C or 0x5D by player byte +0x170), and unless a window
  * is up (D_80098A58 bit 26) the second (0x2F), starts the four screen effects (0x2001C only when player byte +0x172 is 0, 0x20009, 0x20017, 0x20008) and draws (Start_load_bar_targets); 2 reads the
  * window's answer (D_80098A58 bit 30, low byte): 0 and 2 sound and go on (2 also re-queues the CD read 0x16), 1 starts the message of the player's slot (0x61, 0x60, 0x5E or 0x5F, toggling
- * player bytes +0x44F and +0x170), no answer runs Start_choice_cycle; 3 is the choice list (D_80098B2D picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
+ * player bytes +0x44F and +0x170), no answer runs Start_choice_cycle; 3 is the choice list (Start_choice_index picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
  * are its cursor, Moji_choice_word bit 18 runs Start_buster_bars_begin_blend, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
  * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. Tested by src/pc/functest/Start_down_menu_step.c. */
-extern u8 D_80098B2D;
+extern u8 Start_choice_index;
 
 /* FAKEMATCH(D12, narrow-latch, edited body): identical effect calls keep pl in s1 (F2, 2026-11-18); the register-only u16 position copies a u8, range 0..255 (P-Q1, 2026-11-29). */
 s32 Start_down_menu_step(u32 *state_word) {
@@ -925,7 +925,7 @@ s32 Start_down_menu_step(u32 *state_word) {
         break;
     case 3:
         {
-            s32 choice = D_80098B2D;
+            s32 choice = Start_choice_index;
             u16 pos = choice; /* Register copy of the unsigned choice byte. As u32 or s32: 27 differing lines, 1256 -> 1252 B. */
 
             ST(4) = choice;
@@ -1306,7 +1306,7 @@ void Buster_levels_rebuild(void) {
     }
 }
 
-extern u8 D_80098B2D, D_80098B31;
+extern u8 Start_choice_index, Start_preview_part;
 
 /* Build the two sets of buster bar targets from the equipped and selected parts.
  * Flag 0x526 adds the third slot. The window and pad state determine whether the preview
@@ -1339,7 +1339,7 @@ void Start_buster_bars_sum(u32 *state_word) {
             if (part != 0) {
                 Start_buster_bars_add_equipped(state_word, part - 1);
             }
-            if (part_slot != D_80098B2D && part != 0) {
+            if (part_slot != Start_choice_index && part != 0) {
                 Start_buster_bars_add_preview(state_word, part - 1);
             }
         }
@@ -1349,8 +1349,8 @@ void Start_buster_bars_sum(u32 *state_word) {
             if (part != 0) {
                 Start_buster_bars_add_equipped(state_word, part - 1);
             }
-            if (part_slot == D_80098B2D) {
-                part = D_80098B31;
+            if (part_slot == Start_choice_index) {
+                part = Start_preview_part;
             }
             if (part != 0) {
                 Start_buster_bars_add_preview(state_word, part - 1);
@@ -1409,7 +1409,7 @@ static inline u8 *Table_add(s32 offset, u8 *base) {
     return offset + base;
 }
 
-extern u8 D_8008D7E8[]; /* the table D_8008D7EC starts at +4 of: rows of 20 bytes (five 4-byte columns), indexed by Start_bar_row_by_slot[slot] and a signed byte of the player record */
+extern u8 D_8008D7E8[]; /* the table Start_bar_table_column_1 starts at +4 of: rows of 20 bytes (five 4-byte columns), indexed by Start_bar_row_by_slot[slot] and a signed byte of the player record */
 
 /* Loads the selected slot's five target widths for the START-DOWN bars.
  * A table value of 0xFF marks that bar empty and uses width 0x58.
@@ -1691,7 +1691,7 @@ u32 Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_strip_digits_draw);
 #endif
 
-extern s16 D_800B56AA[];
+extern s16 Player_weapon_charge[];
 
 /* Draw the selected special weapon's current charge and charge limit on START.
  * A limit of 0x7FFF or higher suppresses the display.
@@ -1702,7 +1702,7 @@ void Start_weapon_charge_draw(s32 slot_index) {
     u32 *prim_slot = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 *p = PS1_P(u32, *prim_slot);
     u32 *head = p;
-    s32 charge = D_800B56AA[slot_index * 4];
+    s32 charge = Player_weapon_charge[slot_index * 4];
     s32 charge_limit = Weapon_get_slot_max_charge(D_800B51B0, slot_index);
     u32 *digits;
     u32 *disp_slot;
