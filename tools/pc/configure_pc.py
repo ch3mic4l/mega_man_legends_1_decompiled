@@ -550,7 +550,7 @@ FUNCTEST_OVL_DOUBLES = [("st08", ["St08_trial_round_over", "St08_set_trial_messa
                                     "Stg_start_second_script_cursor_f",
                         ]),
                         # the 772 B family of st03 (src/pc/functest/st03_Stg_hoverer_chase_player.c): the moved-check callee of each copy
-                        ("st0e", ["Stg_step_model_row_sequence_pair", "Stg_turn_offset_by_heading", "Stg_leaper_pick_action", "St0e_test_pos_in_zone_box", "Stg_hoverer_chase_step_zero", "func_801021D4", "St0e_apply_child_hit_damage", "St0e_update_move_contact_flags", "St0e_add_actor_near_entry", "Stg_actor_variant_step", "Stg_init_script_pair_cursor", "Stg_scene_flag_wait_and_shrink", "Stg_interactive_object_setup", "Stg_interactive_object_facing_test", "Stg_interactive_object_available"]),
+                        ("st0e", ["Stg_step_model_row_sequence_pair", "Stg_turn_offset_by_heading", "Stg_leaper_pick_action", "St0e_test_pos_in_zone_box", "Stg_hoverer_chase_step_zero", "St0e_step_cardon_scene_actor", "St0e_apply_child_hit_damage", "St0e_update_move_contact_flags", "St0e_add_actor_near_entry", "Stg_actor_variant_step", "Stg_init_script_pair_cursor", "Stg_scene_flag_wait_and_shrink", "Stg_interactive_object_setup", "Stg_interactive_object_facing_test", "Stg_interactive_object_available"]),
                         # the 372 B family (src/pc/functest/st0d_Stg_aim_state_start.c): the table loader and the row-table maker it calls, in its own overlay (st0d and st0b)
                         ("st0d", ["Stg_configure_boat_shop_tile", "St0d_set_stage_entry_request", "St0d_load_boat_shop_stage_request", "Stg_aim_load_path_step", "Stg_rowtab_create",
                                   "Stg_start_first_script_cursor",

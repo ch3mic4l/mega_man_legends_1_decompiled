@@ -560,9 +560,9 @@ void St0e_run_cardon_scene_actor(ObjHdr *h) {
     PS1_FN(StgFn3, St0e_cardon_scene_actor_handlers[idx])(rec, saved_z, saved_word);
 }
 
-/* Declared without a prototype: St0e_init_scene_actor passes only the record, as the asm does (a1/a2 are left as they are), and func_801021D4
+/* Declared without a prototype: St0e_init_scene_actor passes only the record, as the asm does (a1/a2 are left as they are), and St0e_step_cardon_scene_actor
  * never reads arg1 or arg2 (user ruling 2026-11-01). */
-void func_801021D4();
+void St0e_step_cardon_scene_actor();
 /* Slot 0 of St0e_cardon_scene_actor_handlers sets up the Cardon scene actor. Clear motion, seed hit points from the actor's kind record,
  * set the initial tint and trigger pointers, start animation 0, and run the first scene step. */
 void St0e_init_scene_actor(StgRec *actor, s32 unused1, s32 unused2) {
@@ -589,7 +589,7 @@ void St0e_init_scene_actor(StgRec *actor, s32 unused1, s32 unused2) {
     actor->vel_x = 0;
     actor->vel_z = 0;
     actor->accel_y = 0x30;
-    func_801021D4(actor);
+    St0e_step_cardon_scene_actor(actor);
 }
 
 /* Per-frame handler. When pos.x is above 0: a record from func_80031618() gets flag = 5, kind = 0x80, f3 = 0x40 and the 8 bytes at f180[1]; Stg_fx_spawn_radial_burst(0, 1, 2, f180 + 1), (0, 2, 2, ...) and (0, 3, 4, ...);
@@ -603,7 +603,7 @@ void St0e_init_scene_actor(StgRec *actor, s32 unused1, s32 unused2) {
  * 1: when func_80042238(pl) is non-zero: pl kind = 3, pl f09 = 0, state++.
  * 2: when D_80098A58 does not have mask 0x08000000: func_80053A08(0, 0x1A), state = 3.
  * 3: when D_80098A58 does not have mask 0x08000000: pl f184 = 0, state = 0. */
-void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {
+void St0e_step_cardon_scene_actor(StgRec *rec, s32 unused1, s32 unused2) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 ground;
     StgFx *fx;
