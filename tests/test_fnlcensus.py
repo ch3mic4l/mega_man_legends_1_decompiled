@@ -480,11 +480,16 @@ def test_file_cut_ambiguity_and_existing_keys():
     assert origins == {'main/new:Fa': 'main/old'} and not reasons
     for excluded in ('R; N', 'R'):
         assert fnlcensus.carry_census({'main/new:Fa': ()}, {'main/old:Fa': ('F001', excluded)})[0]['main/new:Fa'] == ('F001', excluded)
-    hand = fnlcensus.R4_UNIT + ':Memory_range_zero'
+    hand = 'main/game_80017618:Memory_range_zero'
+    assert fnlcensus.R4_UNITS == ('main/game_80017618', 'main/game_800155A4')
     assert 'main/new:Memory_range_zero' not in fnlcensus.carry_census({'main/new:Memory_range_zero': ()}, {hand: ('F001', 'S')})[0]
     assert hand not in fnlcensus.carry_census({hand: ()}, {'main/old:Memory_range_zero': ('F001', 'S')})[0]
     # another function of the unit carries like any other (only the nine are R4; TAIL-Q2b, m7-hasmtier1)
-    assert fnlcensus.carry_census({fnlcensus.R4_UNIT + ':Fa': ()}, {'main/old:Fa': ('F001', 'S')})[0][fnlcensus.R4_UNIT + ':Fa'] == ('F001', 'S')
+    for unit in fnlcensus.R4_UNITS:
+        assert fnlcensus.carry_census({unit + ':Fa': ()}, {'main/old:Fa': ('F001', 'S')})[0][unit + ':Fa'] == ('F001', 'S')
+    # the scratchpad pair (TAILPLAN-Q2c, m7-hasmtier2) is a tier row in its own unit
+    pair = 'main/game_800155A4:Stack_switch_scratchpad'
+    assert pair not in fnlcensus.carry_census({pair: ()}, {'main/old:Stack_switch_scratchpad': ('F004', 'S')})[0]
 
 
 @pytest.mark.parametrize('scope', ['main', 'st0c'])
