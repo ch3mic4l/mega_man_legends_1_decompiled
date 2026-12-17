@@ -2,14 +2,15 @@
 
 At `55566cc2d5445ff4f6acd8d3444becdce9833084` (lane7 after merge and claim, 16 December), 79 functions account for **67,808 expected bytes**. Seventeen already have zero differing lines. For them the next useful work is usually a proof of what an access means or what a caller guarantees. For the rest, start with a family whose *first* difference repeats. [Five proposed tasks](#five-proposed-tasks) follow the inventory.
 
-**Queue the two model walks first for plain MATCHING.** Their 104-word targets share the entire masked register pattern and their current nine lines differ in the same way. For FAKEMATCH, the best lead is a previously reverted 520-byte point effect. The [sibling comparisons](#what-a-sibling-can-actually-supply) explain why a 97% opcode similarity elsewhere is weaker evidence.
+**Queue the two model walks first for plain MATCHING.** Their 104-word targets share the entire masked register pattern and their current nine lines differ in the same way. For FAKEMATCH, the best lead was a previously reverted 520-byte point effect (F238): it is FAKEMATCH(narrow-latch) since m7-reapply238 (`7734df2fbd`) and has left the pool. The [sibling comparisons](#what-a-sibling-can-actually-supply) explain why a 97% opcode similarity elsewhere is weaker evidence.
 
 | What to investigate first | Classes (row counts) | Rows | Already zero |
 |---|---|---:|---:|
 | Ownership, widths and bounds | EXT 11, MAT 7, RECT 3, COPY 3, BOUNDS 1 | 25 | 11 |
 | Call, state and reachability proofs | CALL 5, ABI 3, ARG 3, LIVE 3 | 14 | 3 |
 | Previously refused operations | RED 5, SEQ 6 | 11 | 3 |
-| Instruction selection, allocation and scheduling | SET 6, ADDR 8, REG 5, SCHED 3, ROW 2 | 24 | 0 |
+| Instruction selection, allocation and scheduling | SET 6, ADDR 8, REG 5, SCHED 3, ROW 1 | 23 | 0 |
+| Left the pool since the census (F238, was ROW; m7-reapply238) | FAKEMATCH 1 | 1 | 0 |
 | Frame and block reconstruction or special machine state | FRAME 3, SP 2 | 5 | 0 |
 
 ## Current disposition of the 79 rows (m7-taildocs1, 2026-12-17)
@@ -22,17 +23,16 @@ with a decision live in the [Final and exact-form tables](../hard.md) of `docs/h
 | Disposition | Count | Rows |
 |---|---:|---|
 | MATCHING (plain C) | 2 | F035, F036 (m7-walkmask1) |
-| FAKEMATCH, merging | 1 | F216 `Stg_spawn_linked_records` (st17): FAKEMATCH(F1, parked-const, edited body) by m7-handround2 (lane7, tip t1188, APPROVE 07:14); still FUNCTIONAL at this BASE |
+| FAKEMATCH | 2 | F216 `Stg_spawn_linked_records` (st17): FAKEMATCH(F1, parked-const, edited body) by m7-handround2 (lane7, tip t1188, merged); F238 `St1d_step_burst_then_fade` (st1d): FAKEMATCH(narrow-latch) by [m7-reapply238](hard-m7-reapply238.md) and reapply238b (`7734df2fbd`, tip t1197, merged; P-Q1 bounded selector, first matched by [nearretry3](hard-m7-nearretry3.md#L13) and reverted then only for a branch clash [C4]) |
 | PS1-exact, landed ([P21], `PS1EXACT(rule)` arm) | 20 | F019, F063, F065, F066, F088, F123, F132, F150, F155, F157, F192, F200, F203, F207, F220, F236, F239, F243, F244, F245 |
 | Hand-written assembly tier (TAILPLAN-Q2c) | 2 | F004, F005 |
 | Final (FUNCTIONAL, finished) | 16 | F075, F118, F227, F247 (m7-tailfinal1); F017, F018 (ringlife1); F020, F139 (handround2; perm-hard 2 done, best 130 / 329); F021 (handround3; perm-hard 2 done, best 110); F022, F023, F024 (cdcall1: only the refused `absolute_externs` route, F032-Q1 (b)); F194, F208, F232 (sparkabi1); F217 (hardhand8; perm-hard 2 done, best 3803) |
 | Exact form exists (refused): ZERODIFF-Q1 (b) candidates | 30 | F001, F006, F025, F097, F098, F100, F104, F114, F116, F135, F152, F161, F165, F174 (m7-tailfinal1); F057, F121 (FM8-R R1 asm-label aliases, fnlmain8); F087, F213, F229, F230 (closerows2: a call that disagrees with its callee); F131, F177, F210 (closerows1 zeros: M26 reorder, ignored fourth argument, non-void callee); F146, F182, F189 (closerows3: direct overlap copy, duplicate stack stores); F060 (doubled F1, F060-Q1 (b)); F117 (`__asm__` alias array, nearobj1); F218 (byte view over the +0x360 halfword, fnlstage11 P146); F234 (`SceneIdView`, OF8-Q1 (c)) |
 | Permuter sweep pending (perm-hard round 2), FUNCTIONAL | 7 | F032 (6 seeds running), F062 (6 running; handround1 done), F094 (3 running; handround2 done), F109 (6 pending), F134 (2 running; handround1 done), F215 (6 running), F241 (6 pending; handround1 done) |
-| Open lead, orchestrator check | 1 | F238 `St1d_step_burst_then_fade` (st1d): [nearretry3](hard-m7-nearretry3.md#L13) matched all 520 B (`40f723eac9`, P-Q1 narrow selector) and reverted it only for a branch clash [C4] ("reapply only after the conflict clears"); no later log reapplies it or rules it out |
 | **Total** | **79** | |
 
-Totals: **FUNCTIONAL left 54** once t1188 merges (16 final + 30 exact-form candidates + 7 sweep pending + 1 open lead; 55 at
-this BASE with F216). Final 16; PS1-exact 20 landed and 30 candidates; hand-written tier 2 of these rows (11 functions in the
+Totals: **FUNCTIONAL left 53** (16 final + 30 exact-form candidates + 7 sweep pending; m7-census238, 2026-12-17: F216 and F238
+are FAKEMATCH and merged, the open lead is closed). Final 16; PS1-exact 20 landed and 30 candidates; hand-written tier 2 of these rows (11 functions in the
 tier with the nine game_80017618 block functions); permuter sweep pending 7. F060 also has perm-hard 2 seeds 3 to 6 running and
 F216 seeds 2 to 6 running or pending; a hit on either is new evidence only, not a reopening.
 
@@ -281,7 +281,7 @@ Ranked by likely **new plain MATCHING functions per active hour**. The estimates
 | Rank | Experiment | Pool | Hours | Plain return worth planning for | Reason for order |
 |---:|---|---|---:|---|---|
 | 1 | Model walk allocation | F035, F036 | 2 | 0 or 2 | One pivot, full-length duplicate, right order already observed. |
-| 2 | Point row and owner | F218, F238 | 2 | 0–1 | Long matching control for st19. Strongest separate FAKEMATCH prospect is st1d, subject to revalidation. |
+| 2 | Point row and owner | F218 (F238 done: FAKEMATCH, m7-reapply238) | 2 | 0–1 | Long matching control for st19. The separate st1d FAKEMATCH prospect was taken (F238); only the st19 row is left. |
 | 3 | Packet pointer lifetimes | F018, F017 | 3 | 0–1 | Real same-file control, one candidate at size. Frame gap lowers the second chance. |
 | 4 | CD call boundaries | F023, F022, F024 | 3 | 0–1 | Good small control, weaker transfer to the long dispatcher, some work already assigned. |
 | 5 | Spark argument lowering | F194, F208, F232 | 4 | Plan for 0, upside 3 | Exact duplication, but both sides of the call must survive. Cheap early rejection. |
@@ -294,7 +294,7 @@ Claim `Map_walk_models_mode01` and `Map_walk_models_mode23`. On mode01 compare F
 
 ### 2. Recover two row calculations without narrowing the slot
 
-After `st1dburstshape1` and any overlapping `st19shape1` work, compare `St19_step_point_fx_then_flag` with the [st19 sibling](../../src/ovl/st19/text.c#L2558). Keep the actual halfword owner, extract only the low byte at each read, and test the sibling's signed timer lifetime with two independent masked row selections. Check the high byte survives and the later selector read observes any intervening write. For `St1d_step_burst_then_fade` independently audit [the C4 revert](hard-m7-nearretry3.md#L13), commit `40f723eac9`, against the current typed row, translated point access and flag-before-state order. Try the wide form first. A register-only 0..7 copy qualifies at most for [P-Q1](../lane-rules-promotion.md#L230) with proof and retained extremes. Audit the enclosing work area and all copy widths too. Exercise selectors 0 and 7, slots 0, 10, 11 and 255, a failed allocation and the transition. Stop at an unsupported subrecord or a native out-of-bounds access.
+After `st1dburstshape1` and any overlapping `st19shape1` work, compare `St19_step_point_fx_then_flag` with the [st19 sibling](../../src/ovl/st19/text.c#L2558). Keep the actual halfword owner, extract only the low byte at each read, and test the sibling's signed timer lifetime with two independent masked row selections. Check the high byte survives and the later selector read observes any intervening write. **F238 is done** (FAKEMATCH(narrow-latch), [m7-reapply238](hard-m7-reapply238.md), `7734df2fbd`); the rest of this paragraph is the plan it followed, kept for the record. For `St1d_step_burst_then_fade` independently audit [the C4 revert](hard-m7-nearretry3.md#L13), commit `40f723eac9`, against the current typed row, translated point access and flag-before-state order. Try the wide form first. A register-only 0..7 copy qualifies at most for [P-Q1](../lane-rules-promotion.md#L230) with proof and retained extremes. Audit the enclosing work area and all copy widths too. Exercise selectors 0 and 7, slots 0, 10, 11 and 255, a failed allocation and the transition. Stop at an unsupported subrecord or a native out-of-bounds access.
 
 ### 3. Borrow the packet-linking lifetime from the expanding ring
 
