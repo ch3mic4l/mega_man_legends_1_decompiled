@@ -20,6 +20,10 @@ same bodies).
 | 4 | 261216-163008-d08b00 | SRI v1-v5 (base-pointer forms), SCD u16[] gap, SPD g1/g2 (goto loop) |
 | 5 | 261216-164823-270c22 | SPD d1-d7 (loop forms), SCD extern-shape forms |
 | perm | 261216-164829-6d4357 | permuter preparation, Score_records_init (committed asg body) |
+| 7 | 261216-172906-362444 | SRI p1-p4 (permuter run 1 reduced), SCD x1-x4 (gap reads split / volatile / indexed) |
+| perm | 261216-172920-5471a8 | SRI permuter run 2 (search, seed: run 1's output-80) |
+| perm | 261216-172932-333d86 | SPD permuter run 1 (search, seed: g3) |
+| perm | 261216-175202-75efa5 / 261216-181309-5953e7 | SCD permuter run 1 (preparation / search, committed x4 body) |
 
 ## Score_records_init (src/main/game_80064060.c): 72 -> 22 lines, exact size (landed)
 
@@ -44,7 +48,12 @@ the old names `pair`/`tail` for the keepname hook, renamed in the naming pass if
 
 Permuter run 1 (preparation `261216-164829-6d4357`, search `261216-165456-b090fb`, 30 min, 4 cores, committed asg body):
 base score 395 -> 80 (`output-80-1`): `pc` declared before `pair`, `tail` dropped (record 12 + i's `c` stored directly),
-`D_800C1B94[i].zero = 0 ^ 0`. Reduced to plain C in batch 7 below.
+`D_800C1B94[i].zero = 0 ^ 0`. Reduced to plain C in batch 7: p1 (only the declaration order) 22, p2 (`tail` dropped too) 62, p3 / p4 (p2 with the old
+declaration order / with `0 ^ 0`) 62. The permuter's 80 needs `tail` dropped together with its other edits; none of the plain
+reductions beats the committed 22.
+
+Permuter run 2 (search `261216-172920-5471a8`, 30 min, seeded with run 1's output-80): best 80 again (`output-80-1`,
+`output-80-2`), nothing past run 1. The committed asg body (22 lines) stays.
 
 ## Screen_curtain_draw (src/main/game_800155A4.c): 74 -> 36 lines, exact size (landed)
 
@@ -59,6 +68,9 @@ base score 395 -> 80 (`output-80-1`): `pc` declared before `pair`, `tail` droppe
 | vols / vola (gap `volatile`) | 48 / 72 | - | 324 / 332 |
 | **w1**: gap as `((u16 *)&D_800C1B10)[4]` (Game_work's halfword 4), scalar `D_80098934` | **36** | - | **324** |
 | w2 / w3 (gap through `D_800C1B10.w8` / a byte offset) | 66 / 66 | - | 308 |
+| x1 / x2 (w1 for one bar, the plain `u16` global for the other) | 33 / 40 | - | 312 |
+| x3 (w1 with the halfword `volatile`) | 36 | - | 324 |
+| **x4**: w1 with the index a local, `s32 gap_index = 4`, `((u16 *)&D_800C1B10)[gap_index]` | **8** | - | **324** |
 
 The Ca/0u cell is worse once the body has the right shape. The scalar `D_80098934` is what brings the exact size: with the
 `[]` extern the compiler keeps the buffer address in a register across the first AddPrim. w1 landed (no new symbol, no new
@@ -66,6 +78,9 @@ absolute extern: the file is -G0). Its 36 lines: the compiler keeps the gap's ad
 saved register, where the original reloads it by `lui/lhu` before each of its four uses; the rest is the register shift that
 follows (s5 for s4, a 0x30 frame for 0x28). The plain `u16` global avoids the address register but lets the compiler reuse the
 loaded value (300 bytes, four loads fewer).
+
+x4 (batch 7) landed next: with the index a local the address is no longer a constant cse can keep in a register, so each
+of the four reads is rebuilt as the original's `lui/lhu` and the saved-register shift goes (36 -> 8 lines, exact size).
 
 ## Start_pair_digits_draw (src/main/game_8005ECE0.c): 53 -> 38 lines, not at the exact size (not landed)
 
@@ -82,3 +97,9 @@ The Ca/0u cell is no closer for any form. g3's remaining 8 bytes: the original k
 `t5` from before the loop (loop-invariant motion) and starts the next `rest / 10` in the delay slot of the `blank_zero`
 test; the goto loop is not a loop to cc1's loop pass, so the constant is rebuilt (lui/ori) at each of its three uses, and
 each structured loop that would hoist it costs more elsewhere (64+).
+
+Permuter run 1 (search `261216-172932-333d86`, 30 min, 4 cores, seeded with g3): base score 1351 -> 1107. None of its
+outputs is usable: 1107 and 1132 delete `i`'s initialisation (the loop reads an uninitialised `i`), 1206 stores
+`packet[1]` before `packet` is set, 1219 wraps the draw in `do { } while (0)` (a style device, and no closer once
+reduced). g3 stays the best plain form at 244 of 236 bytes, so nothing lands: the function keeps its committed body
+(`docs/hard.md`-class stop: the loop-invariant 0x66666667 hoist needs a structured loop that costs 64+ lines elsewhere).
