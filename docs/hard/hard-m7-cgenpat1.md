@@ -9,7 +9,7 @@ Nothing in this task became byte-identical through an allowed form: no game C ch
 
 | cluster | rows | bytes | examples (smallest first) |
 |---|---|---|---|
-| register allocation (saved-register roles, a0/a1, v0/v1, t-register choice) | 37 | 24,636 | main `func_8001782C` 52 (t0/t1/a3 against v0/v1), main `Bearing_step_toward_angle` 112, main `func_800137D4` 188 (a0/a1) |
+| register allocation (saved-register roles, a0/a1, v0/v1, t-register choice) | 37 | 24,636 | main `func_8001782C` 52 (t0/t1/a3 against v0/v1), main `func_80031D5C` 112, main `func_800137D4` 188 (a0/a1) |
 | scheduling / load-store order | 21 | 12,440 | main `func_800176DC` 88 (8-word copy), st1a `func_8012C1C0` 104, st19 `func_80111458` 268 |
 | an address kept in a register where the original rebuilds it (or copy-propagated, or held early) | 22 | 12,176 | st1a `func_80117B0C` 76, main `func_8003B540` 116, main `func_8001CC7C` 228 |
 | a constant held in a register (parked, hoisted, `li` order) | 17 | 12,004 | main `func_800177F8` 40, st02 `func_80100694` 148, main `func_80062028` 240 |
@@ -89,7 +89,7 @@ measurements; only st14 reaches MATCH through the boundary alone.
 
 The other 31 rows of the tally are dropped as evidence for this mechanism:
 - the zero or best needs other devices as well, so the boundary's own share is not measured (9): main `Moji_cmd_EC_swap_answers`
-  (`new_var` sum + block), `func_8002C8CC` (block + scalar probe seed), `Bearing_step_toward_angle` (block + `short r`),
+  (`new_var` sum + block), `func_8002C8CC` (block + scalar probe seed), `func_80031D5C` (block + `short r`),
   `func_8001CC7C` (a zero temp + `do {} while (new_var)`), `func_80038894` (block + dead copy); st1a `func_80118270`
   (`new_var` copy, parked constant, block), `func_80122DEC` (changed callee return type + block), `func_801066A0`
   (`new_var` copies + block); st13 `func_8010D928` (the cited row is its caller `func_8010DEF4`, block + statement
@@ -105,7 +105,7 @@ The other 31 rows of the tally are dropped as evidence for this mechanism:
   `func_801188C0`; st1a `func_80129EC4` (`new_var` copies, unset locals, pads or real loops);
 - measured without gain or without a figure (3): st17 `func_8010B7A4` (a `do/while` hand form, no gain,
   `hard-m7-retry9b.md:16`); st05 `func_8011B534` (the block changes the order but does not fix it, `hard.md:855`); main
-  `Moji_start_slot_message` (the block moves the constant load; no figure, `hard-ptrorder.md:294`);
+  `func_8005382C` (the block moves the constant load; no figure, `hard-ptrorder.md:294`);
 - identical copies whose figure was measured on another unit (2): st06 `func_8011CA58`, st08 `func_80109FBC` (792 B;
   the st05 `func_80121314` figure, `hard-m7-retry33b.md:24`).
 

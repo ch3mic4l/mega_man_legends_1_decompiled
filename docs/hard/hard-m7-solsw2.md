@@ -36,11 +36,11 @@ Typed shadow pointer and u16/u32 y temporaries: 7 lines, score 285, 640/644 B (u
 
 Prior: docs/hard/hard-m7-stagerule1.md (F193, r2/r3); docs/hard/hard-m7-retry2a.md.
 
-### main/game_80031618: Bearing_step_toward_angle
+### main/game_80031618: func_80031D5C
 
 Defined unsigned subtraction/addition/negation gives 8 lines, score 105, 112/112 B, versus baseline 9 / 110. An unsigned result is the same. Reusing the result local first as the backward limit, in either branch order, gives 18 / 300, 104/112 B. No MATCH; original FUNCTIONAL body retained.
 
-Prior: docs/hard-ptrorder.md (Bearing_step_toward_angle); docs/hard/hard-m7-mainold1.md; docs/hard/hard-m7-mainsmall1.md.
+Prior: docs/hard-ptrorder.md (func_80031D5C); docs/hard/hard-m7-mainold1.md; docs/hard/hard-m7-mainsmall1.md.
 
 ### main/game_80031618: func_800316BC
 
@@ -89,7 +89,7 @@ A zero in this entry table can still be a refused device; it is not a promotion.
 | `main/game_80037534` | `Stage_choice_set` | Stage_choice_set (main/game_80037534) (nonmatching): 10 differing lines (score 60) |
 | `main/game_80037534` | `Light_stage_models` | Light_stage_models (main/game_80037534) (nonmatching): 18 differing lines (score 90) |
 | `main/game_80031618` | `func_80031F84` | func_80031F84 (main/game_80031618) (nonmatching): 13 differing lines (score 96) |
-| `main/game_80031618` | `Bearing_step_toward_angle` | Bearing_step_toward_angle (main/game_80031618) (nonmatching): 9 differing lines (score 110) |
+| `main/game_80031618` | `func_80031D5C` | func_80031D5C (main/game_80031618) (nonmatching): 9 differing lines (score 110) |
 | `st09/text_801059D4` | `func_801088B0` | func_801088B0 (st09/text_801059D4) (nonmatching): 6 differing lines (score 130) |
 | `st1d/text_8010A570` | `func_8010CF78` | func_8010CF78 (st1d/text_8010A570) (nonmatching): 9 differing lines, size 260 vs 268 bytes (score 247) |
 | `main/game_80037534` | `Light_fixed_models` | Light_fixed_models (main/game_80037534) (nonmatching): 25 differing lines, size 464 vs 468 bytes (score 266) |

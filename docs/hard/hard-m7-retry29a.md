@@ -30,7 +30,7 @@ Score distribution of the 128 rows (score from `diff.py`; 0 = MATCH as written):
 | `func_800177CC` | main/game_80017618 | 2 (105), 24/20 B | 2 (105) | `for (;;)` with break, test-then-`p++`, `end + 1` bound, `*p++` with `>=` | the target compares the old pointer with the increment in the delay slot; every C form copies `p` first (28 B) |
 | `func_800177F8` | main/game_80017618 | 3 (210) | 3 (210) | named `const` -1 returned, `do`/`while (last != first++)` | register swap stays; the `do` forms grow 4 B |
 | `func_8001782C` | main/game_80017618 | 7 (65) | 7 (65) | `&= (s & d) ^ -1` forms, index loop, counted-down loop, a third temp | the target allocates t0/t1/a3 and keeps v1 free; every form gives v0/v1 or grows |
-| `Bearing_step_toward_angle` | main/game_80031618 | 9 (110) | 9 (110) | one difference local, three locals, without the `lim` local | 19-22 lines; the committed form stays closest (566k permuter iterations on record, farmhits26) |
+| `func_80031D5C` | main/game_80031618 | 9 (110) | 9 (110) | one difference local, three locals, without the `lim` local | 19-22 lines; the committed form stays closest (566k permuter iterations on record, farmhits26) |
 | `func_801D8490` | support/text | 8 (250) | 8 (250) | index forms of the OT addresses, and `Main_ordering_tables` as `u32 [][0x1000]` | cse gives the same order for all; the 2-D type moves the registers but not the `+ 0x3FFC` |
 
 The `mflo` shape (st14 `func_8010CDB0`, st1a `func_80122FA0`): a weighted sum `a * x + b * y` whose second product the target takes

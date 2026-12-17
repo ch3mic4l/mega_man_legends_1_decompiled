@@ -32,7 +32,7 @@ Figures are `tools/diff.py --nonmatching` differing lines and score at BASE (the
 | main `Memory_clear_mask_bits` | 52 | 7 lines / 65 -> 7 / 65 (kept) | Register choice only: the asm keeps the -1 in v0 and the loads in t0/t1. The literal `^ -1` folds to `nor` (44 B), so the -1 was a variable. Measured: `*dst &= (*src & *dst) ^ -1` 7 / 625 (44 B); swapped increments with `src != end` 8 / 635; post-increment loads 7 / 625; one `b` local 7 / 625; `m` temp with `src++` between 7 / 65; indexed `for` 11 / 1240; `for` counters with `ones` (pointer, indexed, count-down) 11-12 lines, 56-60 B; one-statement do-while with `ones` 7 / 65. |
 | main `Table_lookup_entry` | 444 | 7 lines `--nonmatching` (all `j` targets; MATCH in place, its header) (not edited) | Its two forms stay refused (the store through `MEMMAP_PTR(ENTRY_NOT_FOUND_TRAP)`, 11-09; mainretry7). |
 | main `Boot_start_title_task` | 64 | 9 lines (not edited) | The asm addresses the task record's words absolutely, cc1 through `$gp`: the D1 file-boundary question (docs/hard.md). |
-| main `Bearing_step_toward_angle` | 112 | 8 lines / 105 (not edited) | Angle result register choice; farm `stz1dxn4` best 30 (mainretry7). |
+| main `func_80031D5C` | 112 | 8 lines / 105 (not edited) | Angle result register choice; farm `stz1dxn4` best 30 (mainretry7). |
 | main `func_80031F84` | 308 | 5 lines / 25 (not edited) | The matching `u16 flag` parameter is refused (callers pass a word, retry10d); the score-0 farm hit reads an unset local. |
 
 ## MATCH as written, refused form unchanged (screened, not edited)

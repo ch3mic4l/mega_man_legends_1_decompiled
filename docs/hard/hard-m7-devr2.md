@@ -137,10 +137,10 @@ conservatively bounded by the tool, not claimed as exact runtime path counts.
 | --- | --- | --- | --- |
 | lane3 | `src/ovl/st0e/text_80109094.c:1242` | `func_8010B6D0` | `Sce_flag_test`, `func_8001A050`, `func_8001DA8C`; up to three in an arm |
 | lane3 | `src/ovl/st14/text_801011D4.c:1349` | `func_80103810` | Same three calls as the st0e sibling |
-| swfix | `src/ovl/st09/text_8010A13C.c:2504` | `func_8010E94C` | `Math_distance_3s16_rec`, `func_8010F8E8`; also a goto/label prevents proving a one-call bound |
+| swfix | `src/ovl/st09/text_8010A13C.c:2504` | `func_8010E94C` | `func_800302E4`, `func_8010F8E8`; also a goto/label prevents proving a one-call bound |
 | lane6 | `src/ovl/st03/text_8010A5D0.c:376` | `func_8010AA28` | `Sce_flag_test`, `func_8001DCD0`; switch conservatively counted |
 | lane6 | `src/ovl/st03/text_8010A5D0.c:436` | `func_8010AB8C` | `Sce_flag_test`, `func_8001DCD0`; switch conservatively counted |
-| lane6 | `src/ovl/st1a/text_8010C530.c:1364` | `func_8010EB74` | `Math_distance_3s16_rec`, `func_8010FB10` |
+| lane6 | `src/ovl/st1a/text_8010C530.c:1364` | `func_8010EB74` | `func_800302E4`, `func_8010FB10` |
 
 Two further sites named in the r2 brief also retain multi-call R2 annotations,
 but **do not give D7 after the requested guard restoration**. The r1 report's

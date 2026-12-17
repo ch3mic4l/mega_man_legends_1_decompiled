@@ -68,11 +68,11 @@ The pool and sizes come from lane1's `functriage4.tsv`. The retry figures and re
 | `main:func_800137D4` | 188 | excluded | `src/main/game.c`, decomp `9fb77d837` and lane4 `28cc1cc1a` |
 | `st13:Stg_actor_reaction_begin` | 180 | FUNCTIONAL | [Reaction timer and tint](hard-m7-censusnear3.md) |
 | `support:Support_draw_frame` | 148 | excluded | `src/ovl/support/text.c`, lane4 `a32318fd0` |
-| `main:Bearing_step_toward_angle` | 112 | excluded | `src/main/game_80031618.c`, decomp `4f5b3de8b` |
+| `main:func_80031D5C` | 112 | excluded | `src/main/game_80031618.c`, decomp `4f5b3de8b` |
 | `st17:func_8010B68C` | 280 | FUNCTIONAL | [Cursor effect group](hard-m7-censusnear3.md) |
 | `st1a:func_80122DEC` | 436 | FUNCTIONAL | [Fade family](hard-m7-censusnear3.md) |
 | `st02:func_80100524` | 360 | excluded | `src/ovl/st02/text.c`, lane6 `f77317a18` and lane1 (`farmhits`) `b3a4eb23f` |
-| `main:Moji_start_slot_message` | 476 | excluded | `src/main/game_800485E4.c`, decomp `2e15f6b59` and lane6 `3e6fb9dbc` |
+| `main:func_8005382C` | 476 | excluded | `src/main/game_800485E4.c`, decomp `2e15f6b59` and lane6 `3e6fb9dbc` |
 | `st00:func_8011085C` | 836 | FUNCTIONAL | [Player backup and restore](hard-m7-censusnear3.md) |
 | `st05:func_801188C0` | 784 | FUNCTIONAL | [Motion and bounce](hard-m7-censusnear3.md) |
 | `shl_06:func_800D8854` | 536 | FUNCTIONAL | [Spread scheduling](hard-m7-censusnear3.md) |
@@ -88,7 +88,7 @@ The pool is the brief's nine census rows of ruled UB classes; the figures and th
 |---|---:|---|---|
 | `st13:St13_dispatch_player_area_trigger` | 96 | FAKEMATCH | [D12 state-byte arms](hard-m7-ubfree1.md) |
 | `logo:func_80011DA8` | 480 | FUNCTIONAL | [Independent byte stores](hard-m7-ubfree1.md) |
-| `main:Player_post_request` | 104 | FUNCTIONAL | [Active byte needs absolute_externs](hard-m7-ubfree1.md) |
+| `main:func_80063BC8` | 104 | FUNCTIONAL | [Active byte needs absolute_externs](hard-m7-ubfree1.md) |
 | `main:func_80031F84` | 308 | FUNCTIONAL | [No caller width](hard-m7-ubfree1.md) |
 | `st1d:func_80111C1C` | 304 | FUNCTIONAL | [Typed reads reschedule stores](hard-m7-ubfree1.md) |
 | `main:func_800221E0` | 380 | FUNCTIONAL | [Pad store](hard-m7-ubfree1.md) |
@@ -205,7 +205,7 @@ Branch tips checked: `decomp:5d973f6687518a2f29df586534426e3ba2ef457b`, `lane3:b
 | `main:func_80048EA4` | 872 | `src/main/game_800485E4.c` | [`hard-m7-retry33b.md:36`](hard-m7-retry33b.md#L36) | `lane6:3e6fb9dbc34e` |
 | `main:func_80049C54` | 1,036 | `src/main/game_800485E4.c` | [`hard-m7-cgenpat1.md:83`](hard-m7-cgenpat1.md#L83) | `lane6:3e6fb9dbc34e` |
 | `main:func_8004B414` | 440 | `src/main/game_800485E4.c` | [`hard-m7-retry34f.md:17`](hard-m7-retry34f.md#L17) | `lane6:3e6fb9dbc34e` |
-| `main:Moji_start_slot_message` | 476 | `src/main/game_800485E4.c` | [`hard-m7-cgenpat1.md:108`](hard-m7-cgenpat1.md#L108) | `lane6:3e6fb9dbc34e` |
+| `main:func_8005382C` | 476 | `src/main/game_800485E4.c` | [`hard-m7-cgenpat1.md:108`](hard-m7-cgenpat1.md#L108) | `lane6:3e6fb9dbc34e` |
 | `main:func_8005B5D8` | 644 | `src/main/game_800485E4.c` | [`hard-m7-retry35b.md:18`](hard-m7-retry35b.md#L18) | `lane6:3e6fb9dbc34e` |
 | `main:func_8005B85C` | 304 | `src/main/game_800485E4.c` | [`hard-m7-retry34d.md:51`](hard-m7-retry34d.md#L51) | `lane6:3e6fb9dbc34e` |
 | `st00:func_8010F9F4` | 660 | `src/ovl/st00/text_8010A9C8.c` | [`hard-m7-fakematch3.md:16`](hard-m7-fakematch3.md#L16) | `swfix:35b9c7583b77` |
@@ -344,7 +344,7 @@ The pool and the figures are in [the promo1 log](hard-m7-promo1.md) (BASE `8b9c6
 | `main:Memory_clear_mask_bits` | 52 | FUNCTIONAL | 7 lines; register choice, 12 forms no better |
 | `main:Table_lookup_entry` | 444 | FUNCTIONAL | MATCH as written; refused trap store (11-09) |
 | `main:Boot_start_title_task` | 64 | FUNCTIONAL | 9 lines; gp addressing (D1 gate) |
-| `main:Bearing_step_toward_angle` | 112 | FUNCTIONAL | 8 lines; register choice (farm best 30) |
+| `main:func_80031D5C` | 112 | FUNCTIONAL | 8 lines; register choice (farm best 30) |
 | `main:func_80031F84` | 308 | FUNCTIONAL | 5 lines; refused narrow parameter |
 
 MATCH as written, refused form unchanged (FUNCTIONAL, screened): `main:Table_copy_row8`, `main:Stage_idx_break_cell_step`, `main:Player_step_request`, `shl_05:Shl05_initialize_shot`, `shl_09:Shl09_update_attachment_matrix`, `shl_09:Shl09_spawn_forward_effect`, `shl_0a:Shl_update_ballistic_shell`, `st00:Stg_breakable_tip_over`, `st06:St06_cutscene_stage_step`, `st0e:Stg_row_spawn_walk`, `st14:Stg_row_spawn_walk`, `st0e:Stg_title_controller_init`, `st0e:Stg_init_entry_object`, `st14:Stg_init_entry_object`, `st1a:Stg_transition_step`, `st00:Stg_slot_hit_reaction`, `st00:St00_place_at_actor_point`, `st1a:St1a_actor_init_with_owner`.
@@ -353,7 +353,7 @@ Skipped by the brief: `st00:Stg_scaling_object_init` (decomp m7-neonmatch1).
 
 Excluded, `branch-changed` (80 rows, 39,604 B): `st00:Stg_entry_setup`, `st02:St02_step_tumbling_arc_fx`, `st05:Stg_run_turn_countdown`, `st05:St05_init_landing_actor`, `st05:St05_set_message_value_by_count`, `st05:St05_step_message_35`, `st06:Stg_path_mover_step`, `st06:Stg_linked_slot_create`, `st09:Stg_init_actor_with_children`, `st0b:St0b_step_cued_jitter`, `st13:Stg_init_entry_object`, `st13:Stg_row_spawn_walk`, `st19:St19_init_part_record`, `st19:Stg_select_script_pair`, `st1d:St1d_init_actor_and_child`, `st1d:Stg_init_actor_with_children`, `st03:St03_step_idle`, `st05:St05_step_ground_wave`, `st09:Stg_slot_hit_reaction`, `st1d:Stg_init_object_with_children`, `st02:Stg_init_sequence_actor_cd`, `st14:Stg_title_controller_init`, `st08:Stg_update_bouncing_actor`, `st09:Stg_jump_toward_player_step`, `st09:Stg_enemy_hit_step`, `st0a:Stg_woods_boss_step_circle`, `st13:Stg_enemy_hit_step`, `st14:St14_step_walk_and_turn`, `st1a:Stg_enemy_hit_step`, `st05:Stg_spawn_player_orbit_shot`, `st13:Stg_ground_obj_run`, `st1a:Stg_init_actor_record`, `st1d:Stg_init_actor_record`, `st06:Stg_route_check_entry`, `st06:St06_step_damage_and_death_fx`, `st08:Stg_route_check_entry`, `st0a:Stg_launch_from_third_point`, `st0b:Stg_update_multi_part_actor`, `st11:Stg_launch_from_third_point`, `main:Stage_effect_pickup_test`, `st0b:Stg_lake_trigger_row_reached`, `st0c:Stg_launch_from_third_point`, `st10:Stg_launch_from_third_point`, `st19:St19_init_eight_point_actor`, `st1a:Stg_colour_fade_step`, `st1a:Stg_colour_fade_step_alt`, `st17:St17_cursor_effect_start`, `st02:Stg_scene_phase_step`, `st05:Stg_route_check_entry`, `st1a:St1a_step_table_object`, `st05:St05_step_tossed_bounce`, `st14:func_8010D9F8`, `st19:St19_choose_direction`, `st1a:St1a_init_carrier_attachment`, `st00:Stg_jump_toward_player_step`, `st13:func_8010D9F8`, `st03:Stg_face_near_obj_step`, `st0a:Stg_track_player_pitch`, `st0c:Stg_track_player_pitch`, `st10:Stg_track_player_pitch`, `st05:Stg_landing_sequence_step`, `st13:Stg_chase_player_timed`, `st1a:St1a_step_spinning_fade`, `st05:Stg_track_place_record`, `st08:Stg_track_place_record`, `st0b:St0b_step_turret_sweep_fire`, `main:StgFx_spray`, `st03:Stg_route_turn_advance`, `st0c:Stg_route_turn_advance`, `st12:Stg_route_turn_advance`, `st14:Stg_actor_init`, `st09:Stg_actor_init`, `st0b:Stg_aim_state_start`, `st19:Stg_route_turn_advance`, `st1a:Stg_actor_init`, `st09:Stg_tile_trigger_wait`, `st05:St05_step_dash_to_point_face_player`, `st0b:Stg_waypoint_component_step`, `st14:St14_spawn_crossing_fx`, `st05:Stg_init_support_choice_actor`.
 
-Not reached in the time box (41 rows, 20,308 B; census lines in brackets): `main:Memory_range_is_clear` (3), `st17:Stg_select_script_pair` (3), `main:Stack_restore_scratchpad` (4), `main:Stack_restore_high` (4), `main:Memory_range_clear` (4), `shl_0d:Shl_append_beam_segments` (4), `main:Stack_switch_scratchpad` (6), `main:Model_draw_jointed_unflagged` (6), `main:Moji_sub_0A_frame_flash` (7), `st07:Stg_entry_setup` (9), `main:Map_draw_queued_tiles` (11), `main:Moji_cmd_call_selected` (11), `main:Model_draw_jointed_pools_unflagged` (12), `main:Map_wall_resolve_diagonal` (14), `main:Model_split_quad` (15), `main:Model_split_quad_copy` (17), `main:Player_start_hit_effect` (17), `main:func_8004AC8C` (17), `st1a:Stg_player_in_box` (17), `main:Memory_copy_blocks16` (18), `st1d:Subcity_request_area_reentry` (19), `main:Stack_switch_high` (20), `main:func_8001B33C` (20), `main:Thread_init_slots` (22), `main:Map_walk_models_mode01` (22), `main:Map_walk_models_mode23` (22), `main:Map_edge_move_nearer` (22), `st0d:Stg_aim_state_start` (22), `main:Moji_start_slot_message` (23), `main:Fade_draw_overlay` (24), `main:Tile_draw_by_depth` (24), `main:func_8004B414` (24), `main:Moji_frame_step` (24), `st1b:Stg_route_turn_advance` (24), `st17:Stg_spawn_linked_records` (25), `st1d:Stg_spawn_pass_nodes` (25), `st00:Stg_tile_trigger_wait` (26), `st00:St00_palette_anim_step` (26), `main:Moji_draw_window_background` (27), `main:func_800176DC` (28), `main:Start_down_menu_step` (28).
+Not reached in the time box (41 rows, 20,308 B; census lines in brackets): `main:Memory_range_is_clear` (3), `st17:Stg_select_script_pair` (3), `main:Stack_restore_scratchpad` (4), `main:Stack_restore_high` (4), `main:Memory_range_clear` (4), `shl_0d:Shl_append_beam_segments` (4), `main:Stack_switch_scratchpad` (6), `main:Model_draw_jointed_unflagged` (6), `main:Moji_sub_0A_frame_flash` (7), `st07:Stg_entry_setup` (9), `main:Map_draw_queued_tiles` (11), `main:Moji_cmd_call_selected` (11), `main:Model_draw_jointed_pools_unflagged` (12), `main:Map_wall_resolve_diagonal` (14), `main:Model_split_quad` (15), `main:Model_split_quad_copy` (17), `main:Player_start_hit_effect` (17), `main:func_8004AC8C` (17), `st1a:Stg_player_in_box` (17), `main:Memory_copy_blocks16` (18), `st1d:Subcity_request_area_reentry` (19), `main:Stack_switch_high` (20), `main:func_8001B33C` (20), `main:Thread_init_slots` (22), `main:Map_walk_models_mode01` (22), `main:Map_walk_models_mode23` (22), `main:Map_edge_move_nearer` (22), `st0d:Stg_aim_state_start` (22), `main:func_8005382C` (23), `main:Fade_draw_overlay` (24), `main:Tile_draw_by_depth` (24), `main:func_8004B414` (24), `main:Moji_frame_step` (24), `st1b:Stg_route_turn_advance` (24), `st17:Stg_spawn_linked_records` (25), `st1d:Stg_spawn_pass_nodes` (25), `st00:Stg_tile_trigger_wait` (26), `st00:St00_palette_anim_step` (26), `main:Moji_draw_window_background` (27), `main:func_800176DC` (28), `main:Start_down_menu_step` (28).
 
 ## m7-stgfamsw4 r1
 
@@ -416,7 +416,7 @@ The pool and the figures are in [the promo2 log](hard-m7-promo2.md) (BASE `edc6c
 | `st1a:Stg_init_actor_record` | 356 | FUNCTIONAL | MATCH in place; the +0x1D8 pointer before the call (D7 R2 question) and the +0x348 view |
 | `st0a:Stg_launch_from_third_point` | 260 | FUNCTIONAL | not edited: 6 lines; farm rrz67tm8 nothing better |
 | `st0b:Stg_update_multi_part_actor` | 2076 | FUNCTIONAL | 4 lines in place (score 30), not edited; farm smyjt63d no hit |
-| `main:Moji_start_slot_message` | 476 | FUNCTIONAL | 11 lines in place (one s2/s3 swap); a parked 0x40000 local 25 lines; permsweep1 best 30 |
+| `main:func_8005382C` | 476 | FUNCTIONAL | 11 lines in place (one s2/s3 swap); a parked 0x40000 local 25 lines; permsweep1 best 30 |
 | `main:Moji_sub_0A_frame_flash` | 644 | FUNCTIONAL | not edited: 3 lines; OT order, permsweep1 best 235 |
 | `main:Stage_effect_pickup_test` | 296 | skipped | `branch-changed` after the census: decomp `1feb0301eb` in `game_80043F34.c` |
 | `st17:St17_cursor_effect_start` | 280 | FUNCTIONAL | not edited: 9 lines; unset callee argument |

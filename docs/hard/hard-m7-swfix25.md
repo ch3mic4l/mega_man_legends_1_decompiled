@@ -51,7 +51,7 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
 - `func_8003EEC0` (`game_8003BE40.c`): 1 line. cc1's own output (before the assembler) has `li a1,2` in the `beq`'s delay slot and a
   second `li a1,2` in the `jal`'s; the asm has `move a0,s0` in the `jal`'s slot, so the arguments were set up a0-last before reorg in
   the original. No source order tried changes it.
-- `Moji_start_slot_message` (`game_800485E4.c`): 11 lines, the s2 / s3 swap of `slot` and the hoisted 0x40000 (m7-swfix23 / -24); the permuter's best
+- `func_8005382C` (`game_800485E4.c`): 11 lines, the s2 / s3 swap of `slot` and the hoisted 0x40000 (m7-swfix23 / -24); the permuter's best
   (below) is a device.
 - `func_80037440` (`game_800358F0.c`, 244 B): 38 lines in place. The asm zeroes the 16 counters at `Actor_effect_counts_by_class` with four `$gp`-relative
   word stores (`%gp_rel(Actor_effect_counts_by_class)`, `+4`, `+8`, `+0xC`) and counts through the bytes. A union view (`extern union { u32 w[4]; u8 b[16]; }`
@@ -69,7 +69,7 @@ Not tried, with the reason:
 
 - `Card_choose_card`: `tools/permute_farm.py`, job `n19ushwf` (8 cores, on big-box) from the 7-line switch form: **score 0** after 1,902
   iterations (20 s). The one change: `s32 choice` -> `short choice`. A type choice, no device: committed as `s16`.
-- `Moji_start_slot_message`: job `n1a8ascg` (20 min, 8 cores, on white-box, 168,453 iterations) from the 11-line form: best score 30, only through a
+- `func_8005382C`: job `n1a8ascg` (20 min, 8 cores, on white-box, 168,453 iterations) from the 11-line form: best score 30, only through a
   device (`if (record) { Cd_enqueue_2(0, 1, 0); } else { Cd_enqueue_2(0, 1, 0); }`, the same call in both arms). Not applied.
 - `func_8001E968`: job `n2lyceng` from the 20-line form: still queued on the farm at the tool's 3,000 s deadline, cancelled, no result
   (not resubmitted: the task's time was up). The next attempt starts from the committed form.

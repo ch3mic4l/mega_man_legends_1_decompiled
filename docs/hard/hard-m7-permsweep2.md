@@ -103,7 +103,7 @@ The two November 30 st14 `St14_step_walk_and_turn` hits (46unbfqp and 46x4pswp) 
 | F108 | main/game_8002D004:Model_draw_jointed_unflagged | 1252 | hard-m7-fnlmain8-variants.md ### mdju1-literal-address (6 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F015 | main/game_80017618:Memory_clear_mask_bits | 52 | FM8-R R4 |  |  |  | Excluded |
 | F196 | st10/text_8010558C:Stg_launch_from_third_point | 260 | hard-m7-fnlstage11-variants.md ### coordinate-halfword-sequence (7 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
-| F115 | main/game_80031618:Bearing_step_toward_angle | 112 | hard-m7-fnlmain10-variants.md ### negate-limit-in-place (8 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
+| F115 | main/game_80031618:func_80031D5C | 112 | hard-m7-fnlmain10-variants.md ### negate-limit-in-place (8 recorded lines) (candidate awaiting verification) |  |  |  | Deferred at orchestrator closeout |
 | F229 | st1a/text_8011C870:Stg_colour_fade_step | 436 | permhits1 decision |  |  |  | Excluded |
 | F230 | st1a/text_8011C870:Stg_colour_fade_step_alt | 436 | permhits1 decision |  |  |  | Excluded |
 | F058 | main/game_80037534:Camera_scene_reset | 588 | BASE NON_MATCHING |  |  |  | Deferred at orchestrator closeout |

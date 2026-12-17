@@ -113,8 +113,8 @@ took about six minutes; focused trial times above exclude that common work.
 | main func_80035C90 | 226 / 18654; 584 / 988 | Expanded target/frame gap remains; no invented local or unrelated frame donor. `hard-m7-mainrule1.md`, `hard-m7-retry10c.md`, prior solsw10/17/30. |
 | main func_8003606C | 78 / 3795; 452 / 552 | Typed cursor and two-cursor do/while variants already logged; no replay. `hard-m7-mainretry4.md`, `hard-m7-solsw30.md`. |
 | main func_80037440 | 44 / 2560; 240 / 244 | Mixed byte/word small-data ownership and failed structural cut remain; no D1 setting change. `hard-m7-retry10c.md`, prior solsw10/17/30. |
-| main Player_post_request | 5 / 125; 100 / 104 | Independent absolute active-byte store differs; exact negative subscript is UB. `hard-m7-mainseventh1.md`, `hard-m7-retry11b.md`, prior solsw4/21. |
-| main func_80063C30 | 31 / 823; 704 / 704 | Active-byte load/base sharing and frame/register allocation remain; no negative subscript. Same prior logs as Player_post_request. |
+| main func_80063BC8 | 5 / 125; 100 / 104 | Independent absolute active-byte store differs; exact negative subscript is UB. `hard-m7-mainseventh1.md`, `hard-m7-retry11b.md`, prior solsw4/21. |
+| main func_80063C30 | 31 / 823; 704 / 704 | Active-byte load/base sharing and frame/register allocation remain; no negative subscript. Same prior logs as func_80063BC8. |
 | st06 func_80112C9C | MATCH; 284 / 284 | Overlapping word +0x15C / halfword +0x15E stores are not independent fields. `hard-m7-devsweep2.md`, prior solsw2/17; no comment-only promotion. |
 | st06 func_80112F34 | MATCH; 280 / 280 | Same overlapping-store issue, F367. `hard-m7-stagefam6.md`, `hard-m7-stagerule1.md`, prior solsw2/22. |
 | st09 func_801088B0 | 6 / 130; 476 / 476 | Real array declaration retained; 24 zero-store orders already failed. `hard-m7-stagerule1.md` F730/r2, `hard-m7-retry2a.md`, prior solsw2/21. |

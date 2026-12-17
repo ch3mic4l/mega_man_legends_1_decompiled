@@ -4388,8 +4388,8 @@ Parent: BASE. Stg_update_score_scene 143/5961, 1688/1720 B.
 @@ -935,5 +935,5 @@
              func_8001A050(0x163, &player->pos); D_800AD146 = 0x1E;
              Cd_enqueue_4_id(0x2001000F); D_800C4C52[0] = 0;
--            D_800C4C58 = 0; D_800C4C54[0] = 0; Actor_work_clear(D_800B51B0);
-+            D_800C4C58 = 0; D_800C4C54[0] = 0; Actor_work_clear((u8 *)player);
+-            D_800C4C58 = 0; D_800C4C54[0] = 0; func_80042314(D_800B51B0);
++            D_800C4C58 = 0; D_800C4C54[0] = 0; func_80042314((u8 *)player);
              func_80053A08(2, 0x1A); func_80053A08(1, 0x23);
              func_80053A08(3, (u32)D_800C1C30 + 0x2D); controller->f04 = 5;
 @@ -942,5 +942,5 @@
@@ -4402,8 +4402,8 @@ Parent: BASE. Stg_update_score_scene 143/5961, 1688/1720 B.
 @@ -996,5 +996,5 @@
          if (D_800C356C == 2) {
              Sound_request_mix_fade(0xA0); D_800C1B93 = 0; D_800C356C = (u8)D_800C356C + 1;
--            Actor_work_clear(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
-+            Actor_work_clear((u8 *)player); D_800A395C = 1; D_800B55FB = 0;
+-            func_80042314(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
++            func_80042314((u8 *)player); D_800A395C = 1; D_800B55FB = 0;
              Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)player, Game_pad_mask_selection[0]);
              controller->f00 = 0;
 ~~~
@@ -5192,7 +5192,7 @@ Parent: BASE. Stg_camera_scene_step 172/8231, 940/1064 B.
      switch (rec->f09) {
 @@ -1986,5 +1979,5 @@
          rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xfff;
-         if ((s16)turn == 0 && Camera_is_blending() == 0) {
+         if ((s16)turn == 0 && func_8003A13C() == 0) {
 -            u32 message = St0d_scene_arg(args, 0);
 +            u32 message = scene->message;
              if (message != 0x7fffffff) {
@@ -8437,7 +8437,7 @@ Parent: five-scene-words. Stg_camera_scene_step 127/6723, 972/1064 B.
 -        turn = St0d_scene_turn(rec, player, rec->f64);
 +        turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
          rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xfff;
-         if ((s16)turn == 0 && Camera_is_blending() == 0) {
+         if ((s16)turn == 0 && func_8003A13C() == 0) {
 ~~~
 
 ## st0d/text_80104C9C / Stg_camera_scene_step / bearing-arguments
@@ -8477,7 +8477,7 @@ Parent: turn-arguments. Stg_camera_scene_step 155/7070, 904/1064 B.
 -        turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
 +        turn = St0d_scene_turn(rec, player, rec->f64);
          rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xfff;
-         if ((s16)turn == 0 && Camera_is_blending() == 0) {
+         if ((s16)turn == 0 && func_8003A13C() == 0) {
 ~~~
 
 ## st0d/text_80104C9C / Stg_camera_scene_step / both-position-calls
@@ -8507,7 +8507,7 @@ Parent: bearing-arguments. Stg_camera_scene_step 106/5671, 936/1064 B.
 -        turn = St0d_scene_turn(rec, player, rec->f64);
 +        turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
          rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xfff;
-         if ((s16)turn == 0 && Camera_is_blending() == 0) {
+         if ((s16)turn == 0 && func_8003A13C() == 0) {
 ~~~
 
 ## st0d/text_80104C9C / Stg_camera_scene_step / separate-message-dispatch
@@ -8909,7 +8909,7 @@ Parent: live-condition-first. Stg_camera_scene_step 102/4669, 1072/1064 B.
          break;
      case 4:
 +        player = (PL_WORK *)D_800B51B0;
-         if (Camera_is_blending() == 0) {
+         if (func_8003A13C() == 0) {
              player->fBD &= 0x7f;
 ~~~
 
@@ -10589,7 +10589,7 @@ Parent: BASE. Stg_interactive_object_state 1/200, 1080/1080 B.
 --- src/ovl/st09/text_8010A13C.c
 +++ src/ovl/st09/text_8010A13C.c
 @@ -162,7 +162,7 @@
-                 Player_post_request(PS1_A(&rec->pos), 2, 0, 0);
+                 func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
              } else if (v & 0x80) {
 -                s32 n = ((v & 0x7F) << 8) | rec->f0E;
 -

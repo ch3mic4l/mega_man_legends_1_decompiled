@@ -47,8 +47,8 @@ Figures are in-place measurements unless marked otherwise. In place means the `#
   `default: return 0`; the slot table stored from `p` (before or after `act = p`). The class 0xE0 copy folded into the shared fill is
   57 lines. The only score-0 form stays the m7-swfix26 permuter's nested `do { } while (0)`.
 - `func_800598C8` (`game_800485E4.c`, 636 B), 32 lines. Two causes, both measured in its diff: (1) the original reads
-  `Start_choice_index` (a byte of the answer word, inside the gp window) with `lui`/`lbu` per access, while the unsized `[]` (needed at `-G32`)
-  keeps its address in a register (`addiu a1, %lo(Start_choice_index)`); (2) the data word +0x44 lives in s3 in the original, the slot in s0
+  `D_80098B2D` (a byte of the answer word, inside the gp window) with `lui`/`lbu` per access, while the unsized `[]` (needed at `-G32`)
+  keeps its address in a register (`addiu a1, %lo(D_80098B2D)`); (2) the data word +0x44 lives in s3 in the original, the slot in s0
   here. (1) is the `-G` question again (a scalar is `$gp`-relative at `-G32`), a decision gate, not this lane's. Tried this task: the
   shared answer tail as an inlined helper (duplicated, 700 / 724 B), the answers as `if / else if / else` with the screen-effect code
   goto-free (87 / 89 lines, the block order changes), the goto-free screen-effect code alone (36).

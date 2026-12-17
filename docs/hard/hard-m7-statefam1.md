@@ -7,7 +7,7 @@
 `Dbg_menu_step_normal_weapon`, `Dbg_menu_step_headgear`, `Dbg_menu_step_pad_layout`, `func_800638D8` (720-732 B each) are one pattern: a record with a state byte, a cursor, a
 selected-row copy and two format-string rows. All four were FUNCTIONAL in r1 (three MATCHING since r2; `Dbg_menu_step_headgear` FUNCTIONAL again since r3, see below) with one shared functest (`src/pc/functest/Dbg_menu_step.c`).
 
-Why not MATCHING: the original was built with `-G0`. At the main unit's `-G32` the scalar externs (`Debug_text_page`, `Player_headgear_setting/B`, `D_800B5321/3`)
+Why not MATCHING: the original was built with `-G0`. At the main unit's `-G32` the scalar externs (`Debug_text_page`, `D_800B531A/B`, `D_800B5321/3`)
 become `$gp`-relative, which does not link and does not match. Declaring them `[]` keeps `lui` addressing but leaves residue.
 
 | Function | `-G32` plain (lines) | `-G0` via `tools/diff.py FUNC -G 0` | State |
@@ -39,7 +39,7 @@ Figures (`tools/diff.py FUNC --nonmatching`, differing lines), same C in all col
 | `func_800638D8` | 22 | 35 |
 
 With `[]` externs the cut gains nothing (the `-G0` compiler keeps one address register across the accesses). With the originals' scalar
-spellings in the `-G0` file (`Debug_text_page`, `Player_headgear_setting/B`, `D_800B5321/3`: each access gets its own `lui`, as in the original) it does:
+spellings in the `-G0` file (`Debug_text_page`, `D_800B531A/B`, `D_800B5321/3`: each access gets its own `lui`, as in the original) it does:
 
 | Function | `-G0`, scalar externs | State |
 |---|---|---|
@@ -49,7 +49,7 @@ spellings in the `-G0` file (`Debug_text_page`, `Player_headgear_setting/B`, `D_
 | `func_800638D8` | MATCH | MATCHING |
 
 Declaration reconciliation (xdeclcheck `--range 7b85ab302 HEAD` clean): `Game_pad_mask_selection` is one `extern s8 Game_pad_mask_selection[];` in `include/scene.h`
-(local copies removed, `make check` byte-identical). `Debug_text_page` and `Player_headgear_setting/B`, `D_800B5321` stay scalar in the `-G0` files only
+(local copies removed, `make check` byte-identical). `Debug_text_page` and `D_800B531A/B`, `D_800B5321` stay scalar in the `-G0` files only
 (measured 18/45/29/35 lines with `[]`); `config/xdecl_exceptions.yaml` records each pair with that reason.
 
 Farm permuter (`tools/permute_farm.py`, one run for the near-miss):

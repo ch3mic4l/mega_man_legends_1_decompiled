@@ -74,7 +74,7 @@ Both fresh forms regress. Unchanged FUNCTIONAL; shared `Mode_menu_step`
 fixture retained. About 2 focused minutes including history and original
 assembly; common setup excluded.
 
-## Fresh miss: Player_post_request
+## Fresh miss: func_80063BC8
 
 Prior: `hard-m7-mainseventh1.md`, `hard-m7-retry11b.md` and
 `hard-m7-solsw21.md`, `hard-m7-solsw34.md`, `hard-m7-solsw48.md`,
@@ -112,7 +112,7 @@ resolved whole-unit NON_MATCHING lines / score / built:original bytes.
 | `Actor_bone_pose_build` | 0 / 0 / 512:512 | MATCHING: the resumed original-sibling audit below proves the whole sp+0x30..0x37 gap with func_800329D4. Earlier narrower pose audits missed that decoder; `hard-m7-mainsecond2.md`, `hard-m7-solsw33.md`, `hard-m7-retry12b.md`. |
 | `func_80035508` | 0 / 0 / 232:232 | Untried: unused `sxy[1]` frame word; replacing it with a vector is the same padding device. `hard-m7-retry12b.md`, `hard-m7-solsw53.md`, `hard-m7-solsw59.md`. |
 | `Dbg_menu_step_headgear` | 4 / 275 / 720:720 | MATCHING in the resumed pass below: ascending independent row-colour stores retain the hold immediate naturally; no parked constant. |
-| `Player_post_request` | 5 / 125 / 100:104 | Fresh miss above. No negative subscript or new extern alias. |
+| `func_80063BC8` | 5 / 125 / 100:104 | Fresh miss above. No negative subscript or new extern alias. |
 | `func_80062CF0` | 5 / 265 / 872:872 | Fresh misses above. Early row read across a clear is not an opaque-call load. |
 | `func_8001E4C4` | 6 / 38 / 140:140 | Fresh miss in the resumed pass below: second cursor/counter saved registers still swap. Earlier sentinel, loop, counter width, cursor, goto and complete update arms are logged in `hard-m7-retry12c.md`, `hard-m7-solsw29.md`, `hard-m7-solsw50.md`. |
 | `Stage_choice_setup` | 13 / 710 / 764:764 | Fresh resumed miss below: real multi-field Game_work views avoid the scalar alias; complete clean views still miss. The exact request-only diagnostic retains the old backward/raw accesses and is not eligible. `hard-m7-retry10a.md`, `hard-m7-solsw27.md`, `hard-m7-solsw65.md`. No D1 or game-variable memmap workaround. |

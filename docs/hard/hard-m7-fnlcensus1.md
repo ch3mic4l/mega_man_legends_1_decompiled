@@ -326,7 +326,7 @@ The alias audit added F124/F168/F221 via their historical func_ addresses (stage
 | F112 | `main/game_8002D004:func_8002EE90` | 1304 | S | 152 | [hard-m7-fnlmain8.md:76](hard-m7-fnlmain8.md#L76) |
 | F113 | `main/game_8002D004:Table_lookup_entry` | 444 | R; N | 0 | [hard-m7-fnlmain8.md:27](hard-m7-fnlmain8.md#L27) |
 | F114 | `main/game_80031618:Pool_flush_pending_frees` | 328 | R; N | 0 | [hard-m7-fnlmain8.md:51](hard-m7-fnlmain8.md#L51) |
-| F115 | `main/game_80031618:Bearing_step_toward_angle` | 112 | S | 8 | [hard-m7-fnlmain8.md:30](hard-m7-fnlmain8.md#L30) |
+| F115 | `main/game_80031618:func_80031D5C` | 112 | S | 8 | [hard-m7-fnlmain8.md:30](hard-m7-fnlmain8.md#L30) |
 | F116 | `main/game_8003450C:Nearobj_collide_pairs` | 416 | S | 51 | [hard-m7-fnlmain8.md:55](hard-m7-fnlmain8.md#L55) |
 | F117 | `main/game_8003450C:Nearobj_pick_screen_centre` | 1444 | S | 173 | [hard-m7-fnlmain8.md:78](hard-m7-fnlmain8.md#L78) |
 | F118 | `main/game_8003450C:Nearobj_pair_collide` | 2060 | S | 363 | [hard-m7-fnlmain8.md:82](hard-m7-fnlmain8.md#L82) |

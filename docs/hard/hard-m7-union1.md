@@ -134,7 +134,7 @@ m7-union1 asked to extend ruling (d) to "StgRec per-kind word reads" (st05 +0x48
 | `func_8003AD14` | 1,068 | halfword stores into the STAGE_IDX scratchpad table | 50 lines | register allocation (regperm3); not the cast. |
 | `func_800477A0` | 1,064 | word stores over a MATRIX at rec+0x18, padding included | 72 lines | MATRIX padding (refused 11-10). |
 | `func_80061C50` | 444 | POLY_FT4 packet words (tag, rgb+code) | 94 lines | the packet pointer kept in a register advanced by 0x28 (its FUNCTIONAL note); not the cast. |
-| `Player_post_request` | 104 | word store at rec+8, byte store at +0 | 5 lines | the byte store's own `lui` (CSE, cgen1b); not the cast. |
+| `func_80063BC8` | 104 | word store at rec+8, byte store at +0 | 5 lines | the byte store's own `lui` (CSE, cgen1b); not the cast. |
 | logo `func_80011DA8` | 480 | word stores over the logo state record's byte fields | 59 lines | the miss. |
 
 No main record is read as a word over a halfword pair in these functions, so no main retype.

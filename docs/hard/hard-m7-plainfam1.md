@@ -32,10 +32,10 @@ first. It reads more naturally than the marked body but is the same refused devi
 
 | Form | Device-free | Lines |
 |---|---|---:|
-| no turn: `f56 &= 0xFFF`, `Camera_is_blending() == 0` | yes | 20 |
+| no turn: `f56 &= 0xFFF`, `func_8003A13C() == 0` | yes | 20 |
 | heading read into a local first | yes | 20 |
 | busy test as an early `break` | yes | 20 |
-| `s16` local holding the `Camera_is_blending` result | yes | 21 |
+| `s16` local holding the `func_8003A13C` result | yes | 21 |
 | `switch (rec->f09)` with no mode local | yes | 20 |
 | heading masked with `% 0x1000` | yes | 20 |
 | heading masked after the busy test | yes (changes the behaviour) | 28 |

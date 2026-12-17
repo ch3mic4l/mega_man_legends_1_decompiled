@@ -27,7 +27,7 @@ a farm run already recorded, or over 1,000 B), **skip** (another lane holds its 
 | `Table_copy_row8` | 76 | game_8002D004.c | Bytes8 can split, but the match independently needs the refused two-local word copy. | stays | R3/refused: the match needs the refused two-local word copy (11-02) |
 | `Stack_switch_high` | 80 | game_80017618.c | Captures the live stack pointer, changes stacks and jumps with the old bounds. | stays | architectural: live $sp capture and stack switch (permsweep1 rows failed before the run); no C form outside the 11-07 asm-macro ruling |
 | `func_800176DC` | 88 | game_80017618.c | Block-copy loop scheduling. The latest farm run found no hit. | stays | farm run recorded: permsweep1 best 320; 350 |
-| `Bearing_step_toward_angle` | 112 | game_80031618.c | Angle result register allocation. Early narrowing fails. | run | codegen; no farm permuter run recorded for its form; farm `stz1dxn4` (started 2026-11-22 21:33), best 30: no hit, stays FUNCTIONAL |
+| `func_80031D5C` | 112 | game_80031618.c | Angle result register allocation. Early narrowing fails. | run | codegen; no farm permuter run recorded for its form; farm `stz1dxn4` (started 2026-11-22 21:33), best 30: no hit, stays FUNCTIONAL |
 | `Moji_cmd_call_selected` | 112 | game_800485E4.c | Selection table result register and load-delay return. Retain selector and table reloads across the opaque call. | run | codegen; no farm permuter run recorded for its form; farm `stz2ly6v` (started 2026-11-22 21:33), best 0: hit refused (see "Hits" below) |
 | `Pool_take_classC0_object` | 120 | game_80031618.c | Bitmap probe and word clear scheduling in a raw pool slot. No proved named pad field. | stays | farm run recorded: permsweep1 best 60 |
 | `Pool_take_classE0_object` | 120 | game_80031618.c | Bitmap load and mask precede an overlapping word clear. No proved named pad field. | run | codegen; no farm permuter run recorded for its form; farm `stz1kksy` (started 2026-11-22 21:33), best 5: no hit, stays FUNCTIONAL |
@@ -68,7 +68,7 @@ a farm run already recorded, or over 1,000 B), **skip** (another lane holds its 
 | `func_80061C50` | 444 | game_8005ECE0.c | Last-packet construction and dispatch retain allocation and scheduling differences. | stays | farm run recorded: permsweep1 best 1680; 1845 |
 | `func_8004EF90` | 448 | game_800485E4.c | Scratchpad address hoisting and clip register allocation. | stays | farm run recorded: permsweep1 best 2715; 2800 |
 | `Player_start_hit_effect` | 452 | game_8003545C.c | Unused 16-byte frame gap lacks qualifying evidence. Distinct arm addresses survive through Z store. | stays | farm run recorded: permsweep1 best 360; 375 |
-| `Moji_start_slot_message` | 476 | game_800485E4.c | Prior branch-changed exclusion. No late-ruling blocker established. | stays | farm run recorded: permsweep1 best 30 |
+| `func_8005382C` | 476 | game_800485E4.c | Prior branch-changed exclusion. No late-ruling blocker established. | stays | farm run recorded: permsweep1 best 30 |
 | `Mesh_draw_gouraud_quads` | 484 | game_800203A8.c | Two streams and packet count timing. The closest candidate loses a potentially aliasing bias reload. | stays | farm run recorded: permsweep1 best 12155 |
 | `Actor_draw_all` | 500 | game_800203A8.c | The outstanding difference is an address load for a game extern. Fixed-address substitution is refused. | stays | refused fixed-address substitution for a game extern (11-04) |
 | `func_8004AC8C` | 508 | game_800485E4.c | Negate-arm register copy and epilogue scheduling. | stays | farm run recorded: permsweep1 best 460 |

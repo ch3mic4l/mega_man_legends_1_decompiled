@@ -146,7 +146,7 @@ refused PS1_A/PS1_P operand-order round trip was replayed.
 | resume-group-to-choice | 1 / 10 | 132 / 132 |
 | resume-stage-to-choice | 15 / 475 | 140 / 132 |
 
-### Bearing_step_toward_angle
+### func_80031D5C
 
 Prior ptrorder, retry3a/11b, mainold1, mainseventeenth1 and solsw2.
 Tried defined modular arithmetic with consumed target/current/difference
@@ -443,7 +443,7 @@ They are not isolated-trial gains; a zero containing devices is not promotion.
 | `Camera_move_start_scene_hold` | 6 / 30 | 80 / 80 | unchanged FUNCTIONAL; fresh miss |
 | `Stage_choice_increment` | 6 / 35 | 132 / 132 | unchanged FUNCTIONAL; fresh miss |
 | `func_800175D8` | 6 / 600 | 8 / 32 | unchanged FUNCTIONAL; excluded, untried |
-| `Bearing_step_toward_angle` | 9 / 110 | 112 / 112 | unchanged FUNCTIONAL; fresh miss |
+| `func_80031D5C` | 9 / 110 | 112 / 112 | unchanged FUNCTIONAL; fresh miss |
 | `Stage_choice_set` | 10 / 60 | 116 / 116 | unchanged FUNCTIONAL; fresh miss |
 | `func_80031F84` | 12 / 60 | 308 / 308 | unchanged FUNCTIONAL; fresh miss |
 | `func_80015DB4` | 18 / 300 | 308 / 308 | unchanged FUNCTIONAL; fresh miss |

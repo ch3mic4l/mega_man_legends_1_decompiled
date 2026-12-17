@@ -40,10 +40,10 @@ amendment in `docs/compiler.md` already says the functions after the four alloca
 | `func_8003187C` | 8 lines, 76 vs 92 B | **MATCH** |
 | `func_800318D8` | 9 lines, 76 vs 88 B | 1 line, 92 vs 88 B |
 | `func_80031930` | 9 lines, 76 vs 88 B | 1 line, 92 vs 88 B |
-| `Pool_defer_classC0_free` | 8 lines, 72 vs 88 B | **MATCH** |
+| `func_800319F4` | 8 lines, 72 vs 88 B | **MATCH** |
 | `func_80031A4C` | 8 lines, 72 vs 88 B | **MATCH** |
 | `func_80031AA4` | 67 lines, 216 vs 328 B | 38 lines |
-| `Bearing_step_toward_angle` | 9 lines | 9 lines |
+| `func_80031D5C` | 9 lines | 9 lines |
 | `func_80031DCC` / `func_80031EF0` | 10 lines each | 10 lines each |
 
 With only the `config/compilers.yaml` line (no C change), `make check` stays green: all 251 files byte-identical, the shift census
@@ -103,6 +103,6 @@ test of `x`, that the source really had).
 ### For the next round
 
 In-place gaps (bulk, every block of a file dropped at once) of the pool's next functions: `Contact_probe_floor` 30 lines (score 785),
-`func_8004AC8C` 31 (1645), `func_8002CB18` 33, `Player_hit_react` 33, `Moji_start_slot_message` 34,
+`func_8004AC8C` 31 (1645), `func_8002CB18` 33, `Player_hit_react` 33, `func_8005382C` 34,
 `func_800598C8` 34, `Weapon_refill_normal_row_one` 35, `func_8001A968` 36, `Light_fixed_models` 36, `Actor_try_weapon_request` 36 (score 336). `game_800203A8.c` and
 `game_80064060.c` did not build with every block dropped at once, so their blocks were not measured this way.

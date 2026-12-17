@@ -45,7 +45,7 @@ needed: each miss below is a form question or a known regalloc residual, not a n
   stores cc1 moves the `Cd_current_chunk_range` store after the node stores, merges `sel` into `srl 26 & 0xc` and reorders the
   `cur` loads; the word view remains the recorded device (`docs/hard/hard-m7-devsweep2.md`, `docs/hard/hard-m7-mainrule1.md`).
   Miss.
-- **`Bearing_step_toward_angle`**: committed form **9 lines, score 110** (result in `a3` against `v1`; permuter best 25,
+- **`func_80031D5C`**: committed form **9 lines, score 110** (result in `a3` against `v1`; permuter best 25,
   `docs/hard.md`, `docs/hard/hard-m7-farmperm4.md`). Retried the else branch: `r = (s16)arg2` before the test 18 lines
   (score 300, 104 B vs 112 B), the plain ternary arms 22 (1100), early returns 23 (875). Miss.
 - Checked, not tried: `func_80031F84` (only a never-assigned local read matches: UB, `docs/hard/hard-m7-functd7.md`),

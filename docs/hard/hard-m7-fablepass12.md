@@ -95,7 +95,7 @@ def f116_forms(body):
     loop_a = "    for (i = 0; i < n - 1; i++) {\n"
     loop_b = "        for (j = i + 1; j < n; j++) {\n"
     inner_start = positive.index(loop_a + loop_b)
-    inner_end = positive.index("        }\n    }\n    Draw_elapsed_pool50_or_nearobj_total", inner_start)
+    inner_end = positive.index("        }\n    }\n    D_800D9BF8", inner_start)
     inner = positive[inner_start + len(loop_a + loop_b):inner_end]
     while_loops = ("    i = 0;\n    while (i < n - 1) {\n"
                    "        j = i + 1;\n        while (j < n) {\n" + inner +
@@ -125,7 +125,7 @@ def f116_forms(body):
     keep_init = "    keep[0] = keep[1] = keep[2] = keep[3] = 0;\n"
     scoped = replace_one(positive, "    s16 keep[4];\n", "")
     start = scoped.index(keep_init)
-    end = scoped.index("    Draw_elapsed_pool50_or_nearobj_total", start)
+    end = scoped.index("    D_800D9BF8", start)
     loops = scoped[start + len(keep_init):end]
     scoped = (scoped[:start] + "    {\n        s16 keep[4] = {0, 0, 0, 0};\n" +
               indent(loops, "    ") + "    }\n" + scoped[end:])
@@ -164,7 +164,7 @@ def f116_walks(body):
                  "    n = Nearobj_count[0];", "    Nearobj_count[0] = 0;",
                  "    if (n < 2) {", "        return;", "    }",
                  "    sample = VSync(1);",
-                 "    Draw_elapsed_pool48_or_nearobj_pick[0] = (u16)((u32)sample - (u32)Draw_timer_last[0]);"]
+                 "    D_800D9BF4[0] = (u16)((u32)sample - (u32)Draw_timer_last[0]);"]
         clear = f"{saved}[0] = {saved}[1] = {saved}[2] = {saved}[3] = 0;"
         if history == "chain":
             lines.append("    " + clear)
@@ -214,7 +214,7 @@ def f116_walks(body):
         else:
             lines.extend([f"        ++{first};", f"    }} while ({first} < n - 1);"])
         lines.extend(["    sample = VSync(1);",
-                      "    Draw_elapsed_pool50_or_nearobj_total[0] = (u16)((u32)sample - (u32)Draw_timer_last[0]);", "}"])
+                      "    D_800D9BF8[0] = (u16)((u32)sample - (u32)Draw_timer_last[0]);", "}"])
         yield "/".join((state, visit, flags, links, history)), "\n".join(lines)
 ```
 
@@ -236,7 +236,7 @@ def f116_followup(body):
     names = ("pair[0]", "pair[1]")
     call = "Nearobj_pair_collide(&pair[0], &pair[1], keep);"
     preloop = base[:base.index("    for (")]
-    tail = base[base.index("    Draw_elapsed_pool50_or_nearobj_total"):]
+    tail = base[base.index("    D_800D9BF8"):]
     clear = "keep[0] = keep[1] = keep[2] = keep[3] = 0;"
     field = [f"Nearobj_table[{index}].flags" for index in names]
     link = [f"Nearobj_table[{index}].link" for index in names]
@@ -1622,7 +1622,7 @@ def f116_history(body):
             s = s.replace(elapsed, "(u16)((u32)VSync(1) - (u32)Draw_timer_last[0])")
         else:
             s = replace_one(s, "    u32 n;", "    u32 n, frame;")
-            for stamp in ("Draw_elapsed_pool48_or_nearobj_pick", "Draw_elapsed_pool50_or_nearobj_total"):
+            for stamp in ("D_800D9BF4", "D_800D9BF8"):
                 s = replace_one(s, "    " + stamp + "[0] = " + elapsed + ";",
                     "    frame = VSync(1);\n    " + stamp + "[0] = (u16)(frame - (u32)Draw_timer_last[0]);")
         yield "/".join((history, objects, classes, timer)), s

@@ -2255,7 +2255,7 @@ Linked comparison: 8/635, 44/52. Normal ELF: 1/13 words, 44/52 B, differs.
  }
 ```
 
-## Bearing_step_toward_angle
+## func_80031D5C
 
 ### backward-delta
 
@@ -2267,7 +2267,7 @@ Linked comparison: 21/790, 108/112. Normal ELF: 0/28 words, 108/112 B, differs.
 --- BASE/src/main/game_80031618.c
 +++ backward-delta/src/main/game_80031618.c
 @@ -1,23 +1,20 @@
- s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
+ s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    u32 delta = (u32)target - (u32)current;
 +    u32 step = limit;
@@ -2315,7 +2315,7 @@ Linked comparison: 8/105, 112/112. Normal ELF: 21/28 words, 112/112 B, differs.
 --- BASE/src/main/game_80031618.c
 +++ direction-step/src/main/game_80031618.c
 @@ -1,21 +1,21 @@
- s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
+ s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    u32 step = (u32)limit;
 
@@ -2355,7 +2355,7 @@ Linked comparison: 8/105, 112/112. Normal ELF: 21/28 words, 112/112 B, differs.
 --- BASE/src/main/game_80031618.c
 +++ limit-result/src/main/game_80031618.c
 @@ -1,23 +1,23 @@
- s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
+ s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    s32 default_step = limit;
 
@@ -2397,7 +2397,7 @@ Linked comparison: 24/2365, 116/112. Normal ELF: 0/29 words, 116/112 B, differs.
 --- BASE/src/main/game_80031618.c
 +++ reverse-exit/src/main/game_80031618.c
 @@ -1,23 +1,19 @@
- s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
+ s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    u32 delta = (u32)target - (u32)current;
 +    u32 step = limit;
@@ -2444,7 +2444,7 @@ Linked comparison: 22/1195, 108/112. Normal ELF: 0/28 words, 108/112 B, differs.
 --- BASE/src/main/game_80031618.c
 +++ sign-after-clamp/src/main/game_80031618.c
 @@ -1,23 +1,19 @@
- s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
+ s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    u32 delta = (u32)target - (u32)current;
 +    u32 step = limit;
@@ -2491,7 +2491,7 @@ Linked comparison: 24/1880, 108/112. Normal ELF: 0/28 words, 108/112 B, differs.
 --- BASE/src/main/game_80031618.c
 +++ signed-distance/src/main/game_80031618.c
 @@ -1,23 +1,19 @@
- s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
+ s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    u32 delta = (u32)target - (u32)current;
 +    u32 step = limit;
@@ -2538,7 +2538,7 @@ Linked comparison: 14/370, 108/112. Normal ELF: 0/28 words, 108/112 B, differs.
 --- BASE/src/main/game_80031618.c
 +++ wrapped-residual/src/main/game_80031618.c
 @@ -1,9 +1,9 @@
- s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
+ s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 +    s32 residual = (u32)target - (u32)current;
      s32 step = limit;
 
@@ -4116,8 +4116,8 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 @@ -80,9 +80,8 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            u32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            u32 choice = D_80098B2D;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4138,7 +4138,7 @@ Linked comparison: 52/953, 1260/1256. Normal ELF: 138/315 words, 1260/1256 B, di
 +++ choice-in-each-arm/src/main/game_8005ECE0.c
 @@ -81,9 +81,10 @@
          {
-             u8 choice = Start_choice_index;
+             u8 choice = D_80098B2D;
 -
 -            ST(4) = choice;
 -            ST(5) = choice;
@@ -4173,11 +4173,11 @@ Linked comparison: 84/2224, 1288/1256. Normal ELF: 10/322 words, 1288/1256 B, di
          Cd_enqueue_7_file(0x16);
 -        if (pl->f170 != 0) {
 +        if (((PL_WORK *)D_800B51B0)->f170 != 0) {
-             Moji_start_slot_message(0, START_TEXT, 0x5C);
+             func_8005382C(0, START_TEXT, 0x5C);
          } else {
 @@ -25,5 +24,5 @@
          if ((D_80098A58 & 0x04000000) == 0) {
-             Moji_start_slot_message(1, START_TEXT, 0x2F);
+             func_8005382C(1, START_TEXT, 0x2F);
 -            if ((s8)pl->f172 == 0) {
 +            if ((s8)((PL_WORK *)D_800B51B0)->f172 == 0) {
                  Screen_fx_start(0, 0x2001C);
@@ -4189,20 +4189,20 @@ Linked comparison: 84/2224, 1288/1256. Normal ELF: 10/322 words, 1288/1256 B, di
 +                s32 slot = (s8)((PL_WORK *)D_800B51B0)->f172;
 
                  if (slot == 0) {
-                     Moji_start_slot_message(0, START_TEXT, 0x61);
+                     func_8005382C(0, START_TEXT, 0x61);
 -                } else if ((s8)pl->f44E <= 0) {
 +                } else if ((s8)((PL_WORK *)D_800B51B0)->f44E <= 0) {
-                     Moji_start_slot_message(0, START_TEXT, 0x60);
+                     func_8005382C(0, START_TEXT, 0x60);
 -                } else if (pl->f44F == 0) {
 +                } else if (((PL_WORK *)D_800B51B0)->f44F == 0) {
                      Moji_set_call_index(slot + 0x80);
-                     Moji_start_slot_message(0, START_TEXT, 0x5E);
+                     func_8005382C(0, START_TEXT, 0x5E);
 -                    pl->f44F = 1;
 -                    pl->f170 = pl->f172;
 +                    ((PL_WORK *)D_800B51B0)->f44F = 1;
 +                    ((PL_WORK *)D_800B51B0)->f170 = ((PL_WORK *)D_800B51B0)->f172;
                  } else {
-                     Moji_start_slot_message(0, START_TEXT, 0x5F);
+                     func_8005382C(0, START_TEXT, 0x5F);
 -                    pl->f44F = 0;
 -                    pl->f170 = 0;
 +                    ((PL_WORK *)D_800B51B0)->f44F = 0;
@@ -4212,8 +4212,8 @@ Linked comparison: 84/2224, 1288/1256. Normal ELF: 10/322 words, 1288/1256 B, di
 @@ -80,9 +79,8 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            u32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            u32 choice = D_80098B2D;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4249,8 +4249,8 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 @@ -80,9 +80,8 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            u32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            u32 choice = D_80098B2D;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4272,14 +4272,14 @@ Linked comparison: 50/363, 1252/1256. Normal ELF: 124/314 words, 1252/1256 B, di
 @@ -80,11 +80,8 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
 -
 -            ST(4) = choice;
 -            ST(5) = choice;
 -            if (choice != 0) {
 -                ST(5) = choice + 1;
 -            }
-+            list_pos = Start_choice_index;
++            list_pos = D_80098B2D;
 +            ST(4) = list_pos;
 +            ST(5) = list_pos;
 +            if (ST(5) != 0) ST(5) = list_pos + 1;
@@ -4299,8 +4299,8 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 @@ -80,9 +80,8 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4331,8 +4331,8 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            u32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            u32 choice = D_80098B2D;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4369,8 +4369,8 @@ Linked comparison: 67/746, 1264/1256. Normal ELF: 3/316 words, 1264/1256 B, diff
 +    case 3: {
 +        u8 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            u32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            u32 choice = D_80098B2D;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4407,8 +4407,8 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 +    case 3: {
 +        s32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            u32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            u32 choice = D_80098B2D;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4445,8 +4445,8 @@ Linked comparison: 48/353, 1252/1256. Normal ELF: 124/314 words, 1252/1256 B, di
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            u16 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            u16 choice = D_80098B2D;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4483,7 +4483,7 @@ Linked comparison: 28/240, 1252/1256. Normal ELF: 137/314 words, 1252/1256 B, di
 +    case 3: {
 +        u32 list_pos;
          {
-             u8 choice = Start_choice_index;
+             u8 choice = D_80098B2D;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -4511,9 +4511,9 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 @@ -80,11 +80,8 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
 -
-+            u32 choice = Start_choice_index;
++            u32 choice = D_80098B2D;
              ST(4) = choice;
 -            ST(5) = choice;
 -            if (choice != 0) {
@@ -4537,9 +4537,9 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 @@ -80,11 +80,7 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
 -
-+            u32 choice = Start_choice_index;
++            u32 choice = D_80098B2D;
              ST(4) = choice;
 -            ST(5) = choice;
 -            if (choice != 0) {
@@ -4562,8 +4562,8 @@ Linked comparison: 48/353, 1252/1256. Normal ELF: 124/314 words, 1252/1256 B, di
 @@ -80,9 +80,8 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            u16 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            u16 choice = D_80098B2D;
 
              ST(4) = choice;
 -            ST(5) = choice;
@@ -7327,7 +7327,7 @@ Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 +    } EyeActor;
 +    EyeCamera *obj = (EyeCamera *)Camera_eye_object;
 
-     /* The original leaves this fourth stack word uninitialised, so eye[3] reaches Camera_follow_position / D_80098678[3] with whatever the stack held;
+     /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / D_80098678[3] with whatever the stack held;
       * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
 -    eye[3] = 0;
 +    PS1_RESIDUE(eye[3]);
@@ -7385,7 +7385,7 @@ Linked comparison: 61/2373, 360/368. Normal ELF: 14/92 words, 360/368 B, differs
 --- BASE/src/main/game_8001DDE4.c
 +++ residue-control/src/main/game_8001DDE4.c
 @@ -7,5 +7,5 @@
-     /* The original leaves this fourth stack word uninitialised, so eye[3] reaches Camera_follow_position / D_80098678[3] with whatever the stack held;
+     /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / D_80098678[3] with whatever the stack held;
       * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
 -    eye[3] = 0;
 +    PS1_RESIDUE(eye[3]);
@@ -7421,7 +7421,7 @@ Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 +    } EyeActor;
 +    EyeCamera *obj = (EyeCamera *)Camera_eye_object;
 
-     /* The original leaves this fourth stack word uninitialised, so eye[3] reaches Camera_follow_position / D_80098678[3] with whatever the stack held;
+     /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / D_80098678[3] with whatever the stack held;
       * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
 -    eye[3] = 0;
 +    PS1_RESIDUE(eye[3]);

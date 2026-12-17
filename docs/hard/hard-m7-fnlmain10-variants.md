@@ -576,7 +576,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  #else
 ```
 
-## Bearing_step_toward_angle
+## func_80031D5C
 
 ### backward-result-first
 
@@ -676,7 +676,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80031618.c
 @@ -311,5 +311,5 @@
   * from a halfword, which callers can store directly. */
- s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
+ s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    u32 step = (u32)limit;
 
@@ -2335,8 +2335,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -927,13 +927,14 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -2375,8 +2375,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +        s32 slot;
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -2422,8 +2422,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -2472,8 +2472,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -927,16 +927,17 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -2514,8 +2514,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -2576,8 +2576,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -2638,8 +2638,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -2677,8 +2677,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -2723,8 +2723,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -2764,8 +2764,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -927,21 +927,22 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -2797,7 +2797,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -            } else if (Sce_flag_test(list_pos + 0x4C0) != 0) {
 +            } else if (Sce_flag_test(list_pos) != 0) {
                  Sound_queue_command(0x82, 1, 0);
-                 Moji_start_slot_message(0, START_TEXT, ST(4) + 0xE4);
+                 func_8005382C(0, START_TEXT, ST(4) + 0xE4);
 ```
 
 ### keep-original-scope-with-duplicate
@@ -2810,8 +2810,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -927,9 +927,10 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -2844,8 +2844,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -927,9 +927,10 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u8 pos = choice;
 
              ST(4) = choice;
@@ -2878,8 +2878,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -927,9 +927,10 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -2912,8 +2912,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -927,9 +927,10 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u32 pos = choice;
 
              ST(4) = choice;
@@ -2966,8 +2966,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -927,5 +927,5 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            u32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            u32 choice = D_80098B2D;
 
              ST(4) = choice;
 @@ -939,5 +939,9 @@
@@ -3012,8 +3012,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -927,9 +929,10 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -3061,8 +3061,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -927,12 +929,14 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -3098,8 +3098,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -3142,15 +3142,15 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
          Cd_enqueue_7_file(0x16);
 -        if (pl->f170 != 0) {
 +        if (*weapon != 0) {
-             Moji_start_slot_message(0, START_TEXT, 0x5C);
+             func_8005382C(0, START_TEXT, 0x5C);
          } else {
 @@ -903,9 +904,9 @@
-                     Moji_start_slot_message(0, START_TEXT, 0x5E);
+                     func_8005382C(0, START_TEXT, 0x5E);
                      pl->f44F = 1;
 -                    pl->f170 = pl->f172;
 +                    *weapon = pl->f172;
                  } else {
-                     Moji_start_slot_message(0, START_TEXT, 0x5F);
+                     func_8005382C(0, START_TEXT, 0x5F);
                      pl->f44F = 0;
 -                    pl->f170 = 0;
 +                    *weapon = 0;
@@ -3159,8 +3159,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -927,9 +928,10 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -3192,8 +3192,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -3221,8 +3221,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -927,14 +927,15 @@
      case 3:
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -3244,7 +3244,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -            } else if (Sce_flag_test(list_pos + 0x4C0) != 0) {
 +            } else if (Sce_flag_test(0x4C0 + list_pos) != 0) {
                  Sound_queue_command(0x82, 1, 0);
-                 Moji_start_slot_message(0, START_TEXT, ST(4) + 0xE4);
+                 func_8005382C(0, START_TEXT, ST(4) + 0xE4);
 ```
 
 ### shared-selected-slot
@@ -3267,8 +3267,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -3327,8 +3327,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -3380,8 +3380,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -3426,8 +3426,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    case 3: {
 +        u32 list_pos;
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -4053,7 +4053,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_8003450C.c
 @@ -47,5 +47,5 @@
      }
-     Draw_elapsed_pool48_or_nearobj_pick[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
+     D_800D9BF4[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
 -    keep[0] = keep[1] = keep[2] = keep[3] = 0;
 +    memset(keep, 0, sizeof(keep));
      for (i = 0; i < n - 1; i++) {

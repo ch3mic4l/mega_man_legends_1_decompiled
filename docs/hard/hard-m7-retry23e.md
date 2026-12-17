@@ -26,7 +26,7 @@ Triaged, no new form (the blocker is a refused form, a user ruling, or one that 
 | `func_80039B80` | 36 B | MATCH with a parked `1` | 11-04: a const local needs a loop |
 | `func_80045FE4`, `func_80046008` | 36 B | 2 / 260 | the redundant branch that matches stays refused (mainrule1, retry11c) |
 | `func_8002D464`, `func_8002D4B8` | 84 B | 5 / 225 | never-false test (device) / array-extern base sharing (D1, scalar form UB) |
-| `Player_post_request` | 104 B | 3 / 115 | the first three stores need their own `lui` while a pointer to the same record is live; only `D_800987B1[-1]` (UB) matched |
+| `func_80063BC8` | 104 B | 3 / 115 | the first three stores need their own `lui` while a pointer to the same record is live; only `D_800987B1[-1]` (UB) matched |
 | `Stage_choice_increment`, `Stage_choice_set` | 132 / 116 B | 2 / 15, 6 / 40 | the negated index or `PS1_A` operand order (devices) |
 | `func_80017B24` | 268 B | 18 / 280 | a 0x18 frame in a leaf with no sibling on record (frame-gap rule, 11-07) |
 | `func_80042094` | 192 B | 29 / 762 | the target keeps `held` in `s1` across calls that never read it again, with a 0x28 frame |

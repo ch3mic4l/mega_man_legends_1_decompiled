@@ -30,7 +30,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_800316BC` | `game_80031618.c` | 120 | 2 lines | mainold1,mainretry1,swfix19 | sw zero placement; extra pointer temp and dummy label | - | y | excluded: scheduling devices, D1 -G boundary |
 | `func_80039B80` | `game_80037534.c` | 36 | 3 (devsweep1) | devsweep1,mainsecond1 | parked constant new_var, temp in v0 vs v1, no loop | - | n | excluded: parked constant outside R7 (no loop) |
 | `func_800177F8` | `game_80017618.c` | 40 | 3-4 (mainretry3) | mainretry3 | constant/load registers; parked -1 | - | y | excluded: parked constant device |
-| `Player_post_request` | `game_80063BA8.c` | 104 | 3 lines | mainseventh1,mainretry3 | negative subscript D_800987B1[-1] before array object | - | n | excluded: UB OOB indexing |
+| `func_80063BC8` | `game_80063BA8.c` | 104 | 3 lines | mainseventh1,mainretry3 | negative subscript D_800987B1[-1] before array object | - | n | excluded: UB OOB indexing |
 | `Moji_cmd_EC_swap_answers` | `game_800485E4.c` | 548 | 3 mainnear1 | mainnear1,nearmiss1,farmhits26 | needs do{}while(0)/new_var wrapper | - | y | excluded: device: do-while(0) wrapper |
 | `func_800177E0` | `game_80017618.c` | 24 | 4 (mainretry3) | mainretry3 | post-inc copy plus parked -1 hoist | - | y | excluded: parked constant device |
 | `func_80057A24` | `game_800485E4.c` | 112 | 4 mainbig4 | mainbig4,maintenth1,maintwentieth1 | parked constant and single-use pointer | - | y | excluded: device: parked constant, not a loop const |
@@ -58,10 +58,10 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_80039E50` | `game_80037534.c` | 348 | 8 (card-t9zy) | mainold1,mainretry3,mainninth1,mainnear1,card-t9zy | cc1 hoists CAMW(0xC) load above the 0x200 stores | - | y | excluded: scheduling, reorder already tried, not R10 |
 | `Map_window_draw` | `game_800203A8.c` | 360 | 8 (mainfourth1) | mainretry3,mainfourth1,lane6 | stack-local store order and move s2,v0 | - | n | excluded: no ruling covers it |
 | `func_80037FB4` | `game_80037534.c` | 880 | 8 not linkable (mainuntried3) | mainretry5,mainretry4,mainuntried3 | frame and vector/trig registers; 8-line form needs scalar extern for array | - | n | excluded: scalar extern for array (UB), regalloc |
-| `Bearing_step_toward_angle` | `game_80031618.c` | 112 | 9 lines | mainold1,mainseventeenth1,mainsmall1 | result in v1 vs a2/a3 regalloc | - | y | excluded: regalloc |
+| `func_80031D5C` | `game_80031618.c` | 112 | 9 lines | mainold1,mainseventeenth1,mainsmall1 | result in v1 vs a2/a3 regalloc | - | y | excluded: regalloc |
 | `func_80028DE0` | `game_800203A8.c` | 432 | 10 (mainuntried1) | mainretry3,mainuntried1,farmhits26 | do-while(0) wrapper and literal pointer, instruction order | - | n | excluded: device (do-while(0), C5) |
 | `Contact_carry_position` | `game_800485E4.c` | 464 | 11 devsweep1 | devsweep1,mainthird1 | s32 i=0 parked constant, not loop constant | - | y | excluded: device: parked constant outside R7 |
-| `Moji_start_slot_message` | `game_800485E4.c` | 476 | 11 swfix25 | swfix25,mainold1 | saved-register assignment s2/s3 | - | y | excluded: regalloc dead end |
+| `func_8005382C` | `game_800485E4.c` | 476 | 11 swfix25 | swfix25,mainold1 | saved-register assignment s2/s3 | - | y | excluded: regalloc dead end |
 | `func_80036C50` | `game_800358F0.c` | 240 | 12 (measured) | mainretry2,mainsmall1 | constant 1 parked in own register t1 before the loop; plain literal form 4 lines off | R7 named const local | y | in: **MATCH** (`26ecdfd93`), now `Nearobj_list_add` |
 | `func_8002FA38` | `game_8002D004.c` | 444 | 12 lines | maineighth1,farmperm4 | prologue save order, dead alias pad local | - | y | excluded: scheduling device (alias pad) |
 | `func_80012BC4` | `game.c` | 188 | 13 (mainretry3) | mainretry3 | gp/TCB register choice; cursor form tried | - | n | excluded: regalloc dead end; cursor tried |

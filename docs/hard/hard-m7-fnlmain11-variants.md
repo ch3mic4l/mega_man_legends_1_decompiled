@@ -1029,14 +1029,14 @@ Private native fixture. pc-functest: PASS (21701 checks, 1 function(s))
 +    Draw_elapsed_pools_10C[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3419,2 +3421,2 @@
--    Draw_elapsed_pool48_or_nearobj_pick[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    D_800D9BF4[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
 -    Draw_timer_last[0] = VSync(1);
-+    Draw_elapsed_pool48_or_nearobj_pick[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
++    D_800D9BF4[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3422,2 +3424,2 @@
--    Draw_elapsed_pool50_or_nearobj_total[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    D_800D9BF8[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
 -    Draw_timer_last[0] = VSync(1);
-+    Draw_elapsed_pool50_or_nearobj_total[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
++    D_800D9BF8[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3425,2 +3427,2 @@
 -    Draw_elapsed_models_or_shadows[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
@@ -1071,14 +1071,14 @@ Private native fixture. pc-functest: PASS (21701 checks, 1 function(s))
 +    Draw_elapsed_pools_10C[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3419,2 +3421,2 @@
--    Draw_elapsed_pool48_or_nearobj_pick[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    D_800D9BF4[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
 -    Draw_timer_last[0] = VSync(1);
-+    Draw_elapsed_pool48_or_nearobj_pick[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
++    D_800D9BF4[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3422,2 +3424,2 @@
--    Draw_elapsed_pool50_or_nearobj_total[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    D_800D9BF8[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
 -    Draw_timer_last[0] = VSync(1);
-+    Draw_elapsed_pool50_or_nearobj_total[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
++    D_800D9BF8[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3425,2 +3427,2 @@
 -    Draw_elapsed_models_or_shadows[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
@@ -1114,8 +1114,8 @@ Private native fixture. pc-functest: PASS (3074 checks, 1 function(s))
 +            __builtin_memcpy(&reply, PS1_P(u8, slot->w6C) + 3, 2);
 +            slot->sC2 = reply.b;
 @@ -7727 +7725 @@
--            Moji_start_slot_message(a, text, b);
-+            Moji_start_slot_message(reply.a, text, reply.b);
+-            func_8005382C(a, text, b);
++            func_8005382C(reply.a, text, reply.b);
 ```
 
 ## Map_trigger_lookup

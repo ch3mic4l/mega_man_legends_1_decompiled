@@ -38,7 +38,7 @@ The match parks a constant in a local, which `docs/hard/hard-m7-lane6.md` (`func
 `docs/hard/hard-m7-lane4b.md` count as devices. So the function stays FUNCTIONAL until that is ruled. m7-swfix21's `func_8001DCD0` matched
 with the same shape (`s32 i = 0x80;`, the mask's constant in the loop counter), so the ruling decides both.
 
-### `Moji_start_slot_message` (`game_800485E4.c`, 476 B): the swfix20 form, unchanged
+### `func_8005382C` (`game_800485E4.c`, 476 B): the swfix20 form, unchanged
 
 swfix20's 11-line form needed `Frame_skip_scene_draw` declared `[]` in this file, which master now has. Applied in scratch: 19 lines (score 103).
 What is left is only `slot` against the hoisted `0x40000`, which sit in `s2` and `s3` swapped against the original. Each tried in

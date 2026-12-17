@@ -9,7 +9,7 @@ compiled through the unit's own pipeline and compared with that function's targe
 | F149 `St05_step_dash_to_point_face_player` (st05) | 4 | FAKEMATCH(ps1-split) | The turn is masked with `& 0xFFF` in each arm and divided once after the join. The byte-offset casts became `St05RouteState` / `St05LandingRec` fields. |
 | F095 `Start_bar_draw` (main) | 4 (f1 form) | MATCHING | The first quad's `uv0`, `uv1`, `uv2` stores come after the `clut` store. They share `$v0`, so sched2 floats them up. Earlier sweeps moved only `uv2`. |
 | F108 `Model_draw_jointed_unflagged` (main) | 6 | Not done: lane6's claim m7-oldaspsx1 held it at the start; lane6 promoted it to FAKEMATCH(frame-pad) at aspsx 2.34 (`afc4945cf3`) | |
-| F115 `Bearing_step_toward_angle` (main) | 7 | **FAKEMATCH(narrow-latch)** since m7-of4latch1 (OF4-Q2 (a), below) | `s16` locals for the delta and the step (`s32` parameters), and the last test written `(s16)limit > 0x1000 - delta`. About 170 + 150 forms with a full-width `step`: best 7 (the result takes `a2` and `limit` moves to `a3`). |
+| F115 `func_80031D5C` (main) | 7 | **FAKEMATCH(narrow-latch)** since m7-of4latch1 (OF4-Q2 (a), below) | `s16` locals for the delta and the step (`s32` parameters), and the last test written `(s16)limit > 0x1000 - delta`. About 170 + 150 forms with a full-width `step`: best 7 (the result takes `a2` and `limit` moves to `a3`). |
 | F175/F187/F195 `Stg_track_player_pitch` (st0a, st0c, st10) | 17 | FUNCTIONAL again (m7-opusform4fix1: the promoted form used a one-field view of +0x348, refused by [M34]) | `s16` angles tested as `0 <= a && a < 0x800`, and `second` read before `first` in the first branch. The +0x308 pointer is held across the step calls, as in st11. |
 
 ## Launch family: forms tried (st0a copy, all at 260 B unless noted)
@@ -22,7 +22,7 @@ compiled through the unit's own pipeline and compared with that function's targe
 
 ## OF4-Q2 (answered: (a), see "Rulings")
 
-May `Bearing_step_toward_angle` (112 B) keep `s16 step = limit;`? The return value is a halfword in the original (`sll`/`sra` 16 on the result) and every
+May `func_80031D5C` (112 B) keep `s16 step = limit;`? The return value is a halfword in the original (`sll`/`sra` 16 on the result) and every
 use of `limit` is sign-extended from 16 bits. Against it: [M14] and [P13] refuse narrow copies, and `limit` is a full-width parameter, so
 narrow-latch's "provably fits" (P-Q1) does not hold. devicelint D20 does not look at parameters, so its silence is no clearance.
 If yes: which class? The FUNCTIONAL body held the form when this was asked.
@@ -40,10 +40,10 @@ The FUNCTIONAL bodies already hold the form, so a yes is a one-line change in ea
 - **OF4-Q1 (a):** `Stg_launch_from_third_point` (4 copies) stays FUNCTIONAL; a bare `rot = rot;` stays refused (D2, [M32]).
   Superseded for this family by **RULES-Q1 (a)** (user 2026-12-13): the four copies were promoted to FAKEMATCH(self-assign), body
   unchanged (m7-selfassign1); a self-assignment anywhere else stays refused.
-- **OF4-Q2 (a):** `Bearing_step_toward_angle` may be FAKEMATCH(narrow-latch) only if every caller provably passes a `limit` that fits s16. All do
+- **OF4-Q2 (a):** `func_80031D5C` may be FAKEMATCH(narrow-latch) only if every caller provably passes a `limit` that fits s16. All do
   (table), so it was promoted with its body unchanged.
 
-### Callers of Bearing_step_toward_angle
+### Callers of func_80031D5C
 
 A scan of the 46 ELFs `make check` proves byte-identical (main, logo, 44 overlays; MJS 261204-145531-9867dd at `5543502d18`) found 209 `jal`s to it,
 all in the stage overlays. For each it took the last write to `a2` before the call takes effect (delay slot included). No direct branch target or

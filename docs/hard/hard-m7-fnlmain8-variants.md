@@ -287,7 +287,7 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
 +    return D_8009856C[mode] < D_800899E0[limit_row][mode];
 ```
 
-## Bearing_step_toward_angle
+## func_80031D5C
 
 ### d5c1
 
@@ -297,7 +297,7 @@ Linked figure: 14/185, 108/112 B.
 --- BASE/src/main/game_80031618.c
 +++ d5c1/src/main/game_80031618.c
 @@ -1,13 +1,14 @@
- s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
+ s32 func_80031D5C(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    s32 delta;
 +    s32 step;
@@ -6309,7 +6309,7 @@ Linked figure: 28/240, 1252/1256 B.
 --- BASE/src/main/game_8005ECE0.c
 +++ sdm-copy-u8/src/main/game_8005ECE0.c
 @@ -929,6 +929,7 @@
-             u8 choice = Start_choice_index;
+             u8 choice = D_80098B2D;
 +            u8 pos = choice;
 
              ST(4) = choice;
@@ -6328,7 +6328,7 @@ Linked figure: 28/240, 1252/1256 B.
 --- BASE/src/main/game_8005ECE0.c
 +++ sdm-copy-u8-assigned/src/main/game_8005ECE0.c
 @@ -929,6 +929,8 @@
-             u8 choice = Start_choice_index;
+             u8 choice = D_80098B2D;
 -
 +            u8 pos;
 +
@@ -6349,7 +6349,7 @@ Linked figure: 22/318, 1256/1256 B.
 --- BASE/src/main/game_8005ECE0.c
 +++ sdm-u8-choice-u16-pos/src/main/game_8005ECE0.c
 @@ -929,6 +929,7 @@
-             u8 choice = Start_choice_index;
+             u8 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -6368,7 +6368,7 @@ Linked figure: 22/318, 1256/1256 B.
 --- BASE/src/main/game_8005ECE0.c
 +++ sdm-u8-choice-u32-pos/src/main/game_8005ECE0.c
 @@ -929,6 +929,7 @@
-             u8 choice = Start_choice_index;
+             u8 choice = D_80098B2D;
 +            u32 pos = choice;
 
              ST(4) = choice;
@@ -6387,7 +6387,7 @@ Linked figure: 22/318, 1256/1256 B.
 --- BASE/src/main/game_8005ECE0.c
 +++ sdm-u8-choice-s32-pos/src/main/game_8005ECE0.c
 @@ -929,6 +929,7 @@
-             u8 choice = Start_choice_index;
+             u8 choice = D_80098B2D;
 +            s32 pos = choice;
 
              ST(4) = choice;
@@ -6407,8 +6407,8 @@ Linked figure: 21/118, 1256/1256 B.
 +++ sdm-s32-choice-u16-pos/src/main/game_8005ECE0.c
 @@ -928,7 +928,8 @@
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -6428,8 +6428,8 @@ Linked figure: 21/118, 1256/1256 B.
 +++ sdm-u32-choice-u16-pos/src/main/game_8005ECE0.c
 @@ -928,7 +928,8 @@
          {
--            u8 choice = Start_choice_index;
-+            u32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            u32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -6454,8 +6454,8 @@ Linked figure: 21/118, 1256/1256 B.
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
 @@ -928,7 +928,8 @@
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -6480,8 +6480,8 @@ Linked figure: 67/746, 1264/1256 B.
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
 @@ -928,7 +928,8 @@
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -6506,8 +6506,8 @@ Linked figure: 67/746, 1264/1256 B.
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
 @@ -928,7 +928,8 @@
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -6532,8 +6532,8 @@ Linked figure: 67/746, 1264/1256 B.
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
 @@ -928,7 +928,8 @@
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -6559,8 +6559,8 @@ Linked figure: 21/118, 1256/1256 B.
      u16 pad = Pad_state_port1_edge[0];
 @@ -928,7 +928,8 @@
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -6587,8 +6587,8 @@ Linked figure: 21/118, 1256/1256 B.
      s32 flags;
 @@ -928,7 +928,8 @@
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -6616,8 +6616,8 @@ Linked figure: 21/118, 1256/1256 B.
 
 @@ -928,7 +928,8 @@
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -6644,8 +6644,8 @@ Linked figure: 21/118, 1256/1256 B.
      s32 flags;
 @@ -928,7 +928,8 @@
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -6673,8 +6673,8 @@ Linked figure: 21/118, 1256/1256 B.
 
 @@ -928,7 +928,8 @@
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
@@ -6704,8 +6704,8 @@ Linked figure: 21/118, 1256/1256 B.
 
 @@ -928,7 +928,8 @@
          {
--            u8 choice = Start_choice_index;
-+            s32 choice = Start_choice_index;
+-            u8 choice = D_80098B2D;
++            s32 choice = D_80098B2D;
 +            u16 pos = choice;
 
              ST(4) = choice;
