@@ -25,6 +25,8 @@ same bodies).
 | perm | 261216-172932-333d86 | SPD permuter run 1 (search, seed: g3) |
 | perm | 261216-175202-75efa5 / 261216-181309-5953e7 | SCD permuter run 1 (preparation / search, committed x4 body) |
 | diff | 261216-181358-2c1d92 | committed x4 body at 8dfd9b8bac: `tools/diff.py Screen_curtain_draw --nonmatching --by-name`: MATCH |
+| tip | 261216-185512-ce889b / 261216-192214-93a14d | tip gate at d218de0af5 (red: extentlint on the scalar `D_80098934`; functest-san abort in Screen_curtain_draw) |
+| commit | 261216-205955-d20322 | commit gate of 612c3b3612 (Screen_curtain_draw back to BASE's body) |
 
 ## Score_records_init (src/main/game_80064060.c): 72 -> 22 lines, exact size (landed)
 
@@ -56,7 +58,7 @@ reductions beats the committed 22.
 Permuter run 2 (search `261216-172920-5471a8`, 30 min, seeded with run 1's output-80): best 80 again (`output-80-1`,
 `output-80-2`), nothing past run 1. The committed asg body (22 lines) stays.
 
-## Screen_curtain_draw (src/main/game_800155A4.c): 74 -> byte-identical (landed FUNCTIONAL; refused form, [P5])
+## Screen_curtain_draw (src/main/game_800155A4.c): 74 -> byte-identical form found; not landed (refused view [P5], tip gate red)
 
 | Form | Project | Ca/0u | Size |
 |---|---|---|---|
@@ -90,8 +92,47 @@ bytes): `tools/diff.py` on the committed body (MJS 261216-181358-2c1d92, rev 8df
 Not promoted: the body is byte-identical only through `((u16 *)&D_800C1B10)[gap_index]`, a hand cast view of Game_work (`GameRec`
 holds a `u32 w8` there), which [P4]/[P5] keep FUNCTIONAL (an `incompatible-view` written by hand), and `gap_index` is a
 parked constant that only steers cse. No registered ps1-split macro covers a halfword read of Game_work, and the PS1-exact tier
-([P21]) is a five-function pilot with no rollout without the user, so the function stays FUNCTIONAL with this body (question in the
-task report).
+([P21]) is a five-function pilot with no rollout without the user, so the function stays FUNCTIONAL (question in the task report).
+
+### Taken back out (resumed r1, tip gate)
+
+The tip gate at d218de0af5 (MJS 261216-185512-ce889b; functest half 261216-192214-93a14d) failed on this body twice:
+the sanitizer pc_functest aborted (`ps1_from_host: host pointer ... is not inside ps1ram`: the final `PS1_A(bar)` is one past
+the second packet, which the fixture places at the end of RAM; the base body advanced the PS1 address as a `u32`), and
+extentlint flagged `Game_over_draw`'s `&D_80098934` once the file's declaration became a scalar. Since the form stays
+FUNCTIONAL in any case ([P5] hand cast view), the base body and the `[]` declaration came back (commit 612c3b3612); the x4
+form is kept here for a PS1-exact decision (see the task report's QUESTION). It would need, to land: the final store as
+`prim_addr + 0x50` on a kept `u32` (to check: same bytes), and an extentlint/xdecl exception for the scalar `D_80098934` in this
+-G0 file (the -G0 files game_80013FB8.c and game_80014394.c have one in xdeclcheck already).
+
+x4, byte-identical under the project compiler (`tools/diff.py Screen_curtain_draw --nonmatching`: MATCH, MJS
+261216-181358-2c1d92), with the file's `extern u32 D_80098934;` scalar (and `D_80098934` for `D_80098934[0]` in its two other users):
+
+```c
+#define CURTAIN_GAP (((u16 *)&D_800C1B10)[gap_index]) /* PS1-layout */
+typedef union { POLY_F4 f4; u8 size[0x28]; } CurtainBar; /* a flat quad in a 0x28-byte packet slot */
+PS1_LAYOUT(CurtainBar, 0x28);
+
+void Screen_curtain_draw(void) {
+    CurtainBar *bar;
+    s32 gap_index = 4;
+
+    bar = PS1_P(CurtainBar, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    setPolyF4(&bar->f4);
+    setXY4(&bar->f4, 0, 0, 0x140, 0, 0, 0x78 - CURTAIN_GAP, 0x140, 0x78 - CURTAIN_GAP);
+    setRGB0(&bar->f4, 0, 0, 0);
+    setSemiTrans(&bar->f4, 0);
+    AddPrim(&PS1_P(BarDB, D_80098934)->ot1, bar++);
+    setPolyF4(&bar->f4);
+    setXY4(&bar->f4, 0, CURTAIN_GAP + 0x77, 0x140, CURTAIN_GAP + 0x77, 0, 0xF0, 0x140, 0xF0);
+    setRGB0(&bar->f4, 0, 0, 0);
+    setSemiTrans(&bar->f4, 0);
+    AddPrim(&PS1_P(BarDB, D_80098934)->ot1, bar++);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(bar);
+}
+#undef CURTAIN_GAP
+```
+
 
 ## Start_pair_digits_draw (src/main/game_8005ECE0.c): 53 -> 38 lines, not at the exact size (not landed)
 
