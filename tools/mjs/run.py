@@ -23,6 +23,7 @@ import mjs_priority
 import portable_code
 import game_data
 import farmfirst
+import gateplan
 import runprune
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -173,6 +174,32 @@ def rerun_failed(options):
         raise ValueError('--rerun-failed needs --key: it reruns the failed, cancelled or lost newest job under that key '
                          '(MJS F75); without a key every submit is a new job anyway')
     return ['--rerun-failed' if v == found[0] else v for v in options]
+
+
+# m7-snapchain2: the plain fallback of --code-only / --code-portable (no code-only snapshot) submits another command (the game
+# entry + configure wrapper) than a snapshot hit does, and MJS refuses a known key with another command: the fallback route
+# always runs under gateplan.plain_key(KEY) (KEY + '-plain'), so the two routes never share a key in either order.
+def with_plain_key(options):
+    """OPTIONS with every `--key` value (any spelling MJS resolves to --key, `--key K` or `--key=K`) suffixed by
+    gateplan.PLAIN_SUFFIX, and the new key (None when there is no key)."""
+    out, key, i = [], None, 0
+    while i < len(options):
+        v = options[i]
+        spelling, eq, value = v.partition('=')
+        if mjs_option(spelling) == '--key':
+            if eq:
+                key = gateplan.plain_key(value)
+                out.append(spelling + '=' + key)
+            elif i + 1 < len(options):
+                key = gateplan.plain_key(options[i + 1])
+                out += [v, key]
+                i += 1
+            else:
+                out.append(v)
+        else:
+            out.append(v)
+        i += 1
+    return out, key
 
 
 # m7-evidsnap1: `--servbot-snapshot` captures these read-only lists on the host at submit time (no Servbot in a job), publishes
@@ -451,6 +478,14 @@ def main(argv):
     if home_only and home_reason is not None:
         options = [*options, '-e', 'MML_HOME_REASON=' + home_reason]
     if dry_run:
+        if code_only:
+            found, gap = dry_snapshot(sha)
+            if gap:
+                print(gap, file=sys.stderr)
+                return 2
+            if found is None:
+                print(dry_fallback(sha, mode, options))
+                return 0
         if private and game_paths(sha) is None:
             private = False
             home_only = True
@@ -459,7 +494,7 @@ def main(argv):
               + (' game-data=yes' if private or code_only else '') + (' servbot-snapshot=yes' if snapshot else '')
               + (' rerun-failed=yes' if '--rerun-failed' in options else '')
               + (' source-only git archive; standard cc; no shared inputs' if wants_portable
-                 else ' code-only verified snapshot; /mjs/repos; bin; no game resources' if code_only
+                 else f' code-only verified {found[2]} snapshot; /mjs/repos; bin; no game resources' if code_only
                  else ' private image; verified disc and extract inputs' if private
                  else ' home route; staged game entry; pinned disc, extract, expected and bin verified on the share'))
         return 0
@@ -488,13 +523,39 @@ def main(argv):
                         tip_submit=tip_submit, found=found, fallback=code_only and found is None)
 
 
+def dry_snapshot(sha):
+    """(snapshot or None, None) as the real --code-only / --code-portable submit resolves it, or (None, `MJS GAP:` line) when
+    the lookup itself fails (m7-snapchain2: fail closed, a dry run never prints a clean route it could not resolve)."""
+    try:
+        return codesnap.resolve(sha, ROOT), None
+    except Exception as error:  # noqa: BLE001 -- any lookup failure is a gap; the real submit raises it
+        return None, (f'MJS GAP: code-only snapshot lookup failed for {sha[:12]} ({type(error).__name__}: {error}); '
+                      'the real submit would stop there; no route predicted')
+
+
+def dry_fallback(sha, mode, options, refs=()):
+    """The dry-run line of the plain fallback route submit_image(fallback=True) takes when SHA has no code-only snapshot
+    (m7-snapchain2): its own key (gateplan.plain_key), the game entry + configure wrapper, private inputs or home."""
+    _, key = with_plain_key(options)
+    private = game_paths(sha) is not None
+    return ('mjs-dry-run: rev=' + sha + ' mode=' + mode + ' kind=None home-only=' + ('no' if private else 'yes')
+            + (' game-data=yes' if private else '') + ' route=plain fallback (no code-only snapshot)'
+            + (' key=' + key if key else '')
+            + (' rerun-failed=yes' if '--rerun-failed' in options else '')
+            + ' game entry + configure wrapper' + (f' + {len(portable_code.norm_refs(sha, refs))} tip fetch(es)' if refs else '')
+            + ('; private image; verified disc and extract inputs' if private
+               else '; home route; staged game entry; pinned disc, extract, expected and bin verified on the share'))
+
+
 def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env=(), tip_submit=False,
                  found=None, fallback=False, refs=()):
     options = list(options)
     private = not home_only and found is None
     if fallback:
         # The game entry supplies extract but no graph. Keep caller argv separate from shell text.
-        print(f'mjs-submit: no code-only snapshot for {sha}; MJS has no job dependency, using plain route',
+        options, key = with_plain_key(options)
+        print(f'mjs-submit: no code-only snapshot for {sha}; MJS has no job dependency, using plain route'
+              + (f' under key {key} (m7-snapchain2: never the snapshot route\'s key)' if key else ''),
               file=sys.stderr)
         if any(not re.fullmatch('[0-9a-f]{40}', r) for r in refs):
             raise ValueError('expected full commit IDs for code refs')
@@ -612,11 +673,20 @@ def code_portable_submit(rev, options, command, refs, dry_run):
     sha = git('rev-parse', '--verify', rev + '^{commit}')
     refs = [git('rev-parse', '--verify', r + '^{commit}') for r in refs]
     if dry_run:
+        if codesnap.needs_home(' '.join(pipeline_command(command))):    # as code_portable_prepare refuses it
+            raise ValueError('LOGO contains pictures; cannot prepare a portable code job')
+        found, gap = dry_snapshot(sha)
+        if gap:
+            print(gap, file=sys.stderr)
+            return 2
+        if found is None:
+            print(dry_fallback(sha, 'run', opts, refs))
+            return 0
         print('mjs-dry-run: rev=' + sha + ' mode=run kind=None home-only=no game-data=yes code-portable=yes'
               + ' preparation job (code-only route, keyed) stages own-folder inputs (git bundle of REV'
               + (f' and {len(refs)} tip(s)' if refs else '')
               + ', thin over the day-rounded integration base when there is one; submodule archives, native tool closure)'
-              + ' + verified snapshot; --portable; no /mjs path in the job'
+              + f' + verified {found[2]} snapshot; --portable; no /mjs path in the job'
               + ('; rerun-failed=yes (preparation and job)' if '--rerun-failed' in opts else ''))
         return 0
     pending = code_portable_prepare(sha, opts, command, refs)

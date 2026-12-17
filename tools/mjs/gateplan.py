@@ -90,13 +90,29 @@ def job_lines(log):
     return heads, checks, sums
 
 
+# m7-snapchain2: run.py's plain fallback (--code-only / --code-portable with no code-only snapshot at submit time) runs another
+# command than the snapshot route, so it submits under KEY + PLAIN_SUFFIX (MJS refuses one key with two commands). A plan names
+# the snapshot route's key; an MJS record under either form is the plan's job.
+PLAIN_SUFFIX = "-plain"
+
+
+def plain_key(key):
+    """The MJS key of the plain fallback route for caller key KEY."""
+    return key + PLAIN_SUFFIX
+
+
+def key_matches(recorded, planned):
+    """True when an MJS job's RECORDED key is the PLANNED key or its plain-fallback form."""
+    return recorded is not None and planned is not None and recorded in (planned, plain_key(planned))
+
+
 def judge_job(rec, h, record, log):
     """(state, line) for one MJS half: state PASS, FAIL or WAIT (no verdict)."""
     job, want = h["job"], header(rec["plan"], rec["task"], rec["kind"], rec["rev"], h["half"])
     label = f"gate: {h['half']} half {job}"
     if not isinstance(record, dict) or record.get("id") != job:
         return "WAIT", f"{label}: no MJS record (no verdict)"
-    if record.get("key") != h["key"]:
+    if not key_matches(record.get("key"), h["key"]):
         return "WAIT", f"{label}: key {record.get('key')!r} is not the plan's {h['key']!r} (no verdict)"
     state, rc = record.get("state"), record.get("exit")
     if state in RUNNING or record.get("active"):
