@@ -292,3 +292,26 @@ def test_global_types_gives_each_caller_its_own_dict():
     assert first == {"D_orchtools_a": "s32"} or "D_orchtools_a" in first
     first["local_only"] = "u8"
     assert "local_only" not in subreclint.global_types(text)
+
+
+def test_only_changed_functions_are_parsed(monkeypatch):
+    import subreclint
+    built = []
+    real = subreclint.Func
+
+    class Counting(real):
+        def __init__(self, name, *args, **kw):
+            built.append(name)
+            super().__init__(name, *args, **kw)
+    monkeypatch.setattr(subreclint, "Func", Counting)
+    old = big_file(91, "Old_callee_name", functions=40)
+    one = "void Stg_rec_step_91_0007(Rec *rec) {"
+    at = old.index(one)
+    new = old[:at] + old[at:].replace("*(s32 *)((u8 *)rec + 0xC) = Old_callee_name(i); /* PS1-layout */", "rec->wC = New_callee_name(i);", 1)
+    found = keepname.sign_changes(old, new, HDR, HDR)
+    assert [f for f, _m in found] == ["Stg_rec_step_91_0007"], found
+    assert built == ["Stg_rec_step_91_0007"] * 2, built   # its old and its new text; the 39 unchanged functions are not parsed
+    built.clear()
+    renamed = old.replace("g(*(s16 *)((u8 *)rec + 2));", "h(*(s16 *)((u8 *)rec + 2));")
+    assert keepname.sign_changes(old, renamed, HDR, HDR) == []
+    assert len(built) == 40, built                        # a rename over raw-view lines: the old text of each, no new-revision parse
