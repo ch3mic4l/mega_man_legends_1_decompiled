@@ -41,10 +41,10 @@ void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
+extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_60_handlers[], St05_effect_kind_handlers[], St05_pool_C0_handlers[], St05_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
-extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
-extern u32 D_8012E208[], D_8012E2D0[]; /* 40-byte and 8-byte records, passed on by address */
+extern u32 St05_entry_backdrop_lists[], St05_entry_spawn_lists[], St05_entry_scratchpad50_words[], St05_entry_environment_indices[];
+extern u32 St05_entry_environment_records[], St05_environment_blocks[]; /* 40-byte and 8-byte records, passed on by address */
 extern s16 D_8012E44C[];
 extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
@@ -5180,7 +5180,7 @@ void Stg_fill_position_effect_19(StgRec *obj, StgFx *fx) {
 
 extern u32 St05_eighth_scale_actor_frame_handlers[];
 
-/* Per-frame step of a stage object the Leave choice runs (an entry of the dispatch table D_8012DB2C, an ObjCall; the object that
+/* Per-frame step of a stage object the Leave choice runs (an entry of the dispatch table St05_pool_60_handlers, an ObjCall; the object that
  * Stg_eighth_scale_actor_init sets up). Argument: the object slot. It first keeps last frame's values (the position at +0x14, the fixed-point
  * position at +0x1C..+0x28 and the rotation at +0x54 are copied to +0x2C, +0x34 and +0x5C), draws a random halfword into +0xBE,
  * and runs the sub-handler St05_eighth_scale_actor_frame_handlers[f08] (Stg_eighth_scale_actor_init is entry 0). Then it rebuilds the object's rotation matrix at +0x8C from
@@ -6623,7 +6623,7 @@ void St05_dispatch_player_following_actor(StgRec *obj) {
 
 extern u32 St05_f0C_handlers_a[];
 
-/* ObjCallR handler (objhdr.h; word 0x1F of D_8012DB2C), no result: runs the handler that the table St05_f0C_handlers_a holds at f0C. */
+/* ObjCallR handler (objhdr.h; word 0x1F of St05_pool_60_handlers), no result: runs the handler that the table St05_f0C_handlers_a holds at f0C. */
 void St05_dispatch_f0C_handler_a(ObjHdr *h) {
     PS1_FN(StgFn, St05_f0C_handlers_a[((StgRec *)h)->f0C])((StgRec *)h);
 }
@@ -6631,7 +6631,7 @@ void St05_dispatch_f0C_handler_a(ObjHdr *h) {
 extern u32 St05_hit_spin_actor_handlers[];
 typedef void StgFnA(StgRec *, u32);
 
-/* Slot 34 of the object call table D_8012DB2C: the per-frame update of the hit-spin actor (Stg_hit_spin_step is mode 1 of its table).
+/* Slot 34 of the object call table St05_pool_60_handlers: the per-frame update of the hit-spin actor (Stg_hit_spin_step is mode 1 of its table).
  * Copies the fixed-point position to fix2, f28 to f40, and saves pos2 and rot2, runs the handler St05_hit_spin_actor_handlers[f08] and clears
  * the word +0xBC. */
 void St05_update_hit_spin_actor(ObjHdr *h) {

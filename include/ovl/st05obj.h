@@ -98,7 +98,7 @@ void St05_turn_to_point_ahead_of_linked_object_2264(StgRec *obj);
 void St05_turn_to_point_ahead_of_linked_object(StgRec *obj);
 /* The per-frame wrapper of the stage objects with the sub-record at +0x328 (src/ovl/st05/text_80110D38.c): the entry of the dispatch table St05_pool_20_kind_1A_subhandlers, so ObjCall (same assert). */
 void Stg_update_actor_and_companion(ObjHdr *h);
-/* The per-frame step of the class-0x60 objects with the motion block copied and the matrix rebuilt (src/ovl/st05/text_8011A194.c): an entry of the dispatch table D_8012DB2C, so ObjCall (same assert). */
+/* The per-frame step of the class-0x60 objects with the motion block copied and the matrix rebuilt (src/ovl/st05/text_8011A194.c): an entry of the dispatch table St05_pool_60_handlers, so ObjCall (same assert). */
 void Stg_eighth_scale_actor_frame_update(ObjHdr *h);
 
 /* One row of the st05 stage-entry table St05_timed_trial_courses (three rows, 0x34 bytes each, ending at St05_message_state_handlers; the index is the object's signed byte f0F).
