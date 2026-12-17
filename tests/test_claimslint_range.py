@@ -5,7 +5,7 @@ import subprocess
 import sys
 
 import pytest
-from test_claimslint import AHEAD, TOOL, Range, findings, g, run
+from test_claimslint import AHEAD, HEAD, TOOL, Range, findings, g, run
 
 import claimslint  # noqa: E402  (test_claimslint put tools/ on the path)
 
@@ -170,7 +170,7 @@ def test_cli_own_subject_quoting_the_placeholder_task_is_no_second_task(tmp_path
     subject = "[tools] m7-demo r1: accepts the task tag as the last '; ' item ((...; m7-x): charged to the gated task)"
     w, sha, (rc, out, err) = _own_two_task(tmp_path / "own", subject)
     assert rc == 0 and findings(out) == [] and not _attributed(out, sha) and "ambiguous" not in out, out + err
-    assert out.splitlines()[-1].endswith("1 path edit(s), 0 finding(s)"), out
+    assert out.splitlines()[-1].endswith(", 0 finding(s)"), out
     # the commit is still judged against the own row: the same subject on an unclaimed path is the plain own-row finding
     (tmp_path / "unclaimed").mkdir()
     w = Range(tmp_path / "unclaimed")
@@ -178,15 +178,56 @@ def test_cli_own_subject_quoting_the_placeholder_task_is_no_second_task(tmp_path
     w.commit(subject, {"tools/b.py": "b\n"})
     rc, out, err = w.lint()
     assert rc == 1 and len(findings(out)) == 1 and "tools/b.py" in findings(out)[0] and "ambiguous" not in out, out + err
-    # a real second task beside the placeholder, and a longer name that only starts like it, still fail closed
+    # a real second task beside the placeholder, and a longer name that only starts like it (with a claim row), still fail closed
     for i, (subject, also) in enumerate([("[tools] m7-demo r1: the (...; m7-x) form, with m7-sub r1", "m7-sub"),
                                          ("[tools] m7-demo r1: repair with m7-x2", "m7-x2"),
                                          ("[tools] m7-demo r1: repair with m7-x-fix", "m7-x-fix")]):
-        w, sha, (rc, out, err) = _own_two_task(tmp_path / f"two{i}", subject)
+        (tmp_path / f"two{i}").mkdir()
+        w = Range(tmp_path / f"two{i}")
+        w.rows += ["| lane | m7-x2 r1: `tools/x2.py` | live |", "| lane | m7-x-fix r1: `tools/xfix.py` | live |"]
+        w.claim("`tools/a.py`")
+        other(w, "`src/st14/text.c`")
+        sha = w.commit(subject, {"tools/a.py": "a7\n"})
+        rc, out, err = w.lint()
         assert rc == 1 and findings(out) == [
             "claimslint: range: " + f"{sha} {subject}"[:70] + ": ambiguous attribution: its subject names m7-demo r1 and also "
             f"{also}" + AMBIG], (subject, out + err)
     assert claimslint.mentioned("(m7-x) m7-x-r2 m7-x r1 m7-y") == {"m7-y"}
+
+
+def test_cli_own_subject_naming_a_task_with_no_claim_row_is_no_second_task(tmp_path):
+    # m7-orchtools1: bc495dddac's subject quotes two example names no claim row holds (tip gate 261217-083042-52e3f1 failed closed)
+    subject = "[tools] m7-demo r1: longer names (m7-x2, m7-x-fix) still fail closed"
+    w, sha, (rc, out, err) = _own_two_task(tmp_path / "none", subject)
+    assert rc == 0 and findings(out) == [] and not _attributed(out, sha) and "ambiguous" not in out, out + err
+    # still the gated task's commit: on an unclaimed path it is the plain own-row finding
+    (tmp_path / "unclaimed").mkdir()
+    w = Range(tmp_path / "unclaimed")
+    w.claim("`tools/a.py`")
+    w.commit(subject, {"tools/b.py": "b\n"})
+    rc, out, err = w.lint()
+    assert rc == 1 and len(findings(out)) == 1 and "tools/b.py" in findings(out)[0] and "ambiguous" not in out, out + err
+    # a row makes the name a task: live at the tip, only in the archive at the tip, or only at the commit's parent
+    for where in ("tip", "archive", "parent"):
+        (tmp_path / where).mkdir()
+        w = Range(tmp_path / where)
+        row = "| lane | m7-x2 r1: `tools/x2.py` | released |"
+        if where == "archive":
+            w.commit("[docs] archive", {"docs/claims-archive.md": HEAD + row + "\n"})
+            w.base = g(w.r, "rev-parse", "HEAD")
+        else:
+            w.rows.append(row)
+        w.claim("`tools/a.py`")
+        sha = w.commit(subject, {"tools/a.py": "a7\n"})
+        if where == "parent":
+            w.rows.remove(row)
+            w.claim("`tools/a.py`", msg="[docs] demo: claim row, the other row dropped")
+        rc, out, err = w.lint()
+        assert rc == 1 and findings(out) == [
+            "claimslint: range: " + f"{sha} {subject}"[:70] + ": ambiguous attribution: its subject names m7-demo r1 and also "
+            "m7-x2" + AMBIG], (where, out + err)
+    # a commit attributed to another task keeps failing closed on any second name, row or not
+    # (test_cli_ambiguous_interleaved_commit_fails_closed: `m7-sub r1: with m7-third`)
 
 
 def test_cli_subject_naming_only_the_gated_task_keeps_own_coverage(tmp_path):

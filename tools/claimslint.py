@@ -754,13 +754,15 @@ def attributed_findings(base, tip, tid, cwd=None, exempt=False):
     Fail closed, one finding with the reason: its subject names a second task (`m7-` names other than the one it is attributed
     to, the gated task's included), or it touches a path the gated task's own LIVE row claims at its parent. A subject attributed
     to the gated task itself that names a second task fails closed the same way (m7-retrotool29fix1); one naming only the gated
-    task is judged against the gated task's rows as before. Otherwise it is
+    task is judged against the gated task's rows as before; so is one whose other names have no claim row anywhere (has_row:
+    a subject that quotes an example name, m7-orchtools1: a task that never claimed a file owns no commit, and the gated task's
+    own row is the strict reading; a commit attributed to ANOTHER task keeps failing closed on any second name). Otherwise it is
     judged by range_findings over SHA^..SHA against ITS rows (no EXEMPT), as before. reportlint's [X1] and the CLI both run it."""
     own = task_key(tid)
     if own is None:
         raise ValueError(f"--task {tid}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'")
     others, ambiguous, order = [], [], []
-    lanes = None
+    lanes = rowed = None
 
     def tip_lanes():
         nonlocal lanes
@@ -769,6 +771,18 @@ def attributed_findings(base, tip, tid, cwd=None, exempt=False):
             if not lanes:
                 lanes = {c[0] for c, _ in own_rows(_show(cwd, f"{tip}:{ARCHIVE}"), own)}
         return lanes
+
+    def has_row(name, sha):
+        """Whether a claim row of task NAME (any attempt) exists: docs/claims.md at SHA's parent or at the tip, or the archive
+        at the tip. No readable claims table at the tip: yes (fail closed)."""
+        nonlocal rowed
+        if rowed is None:
+            live = table_rows(_show(cwd, f"{tip}:{CLAIMS}"))
+            if not live:
+                return True
+            rowed = {t.split(" ")[0] for _, x in live + table_rows(_show(cwd, f"{tip}:{ARCHIVE}"))
+                     if (c := split_cells(x)) and len(c) == 3 and (t := own_task(c))}
+        return name in rowed or any(t and t.split(" ")[0] == name for t in _row_tasks(cwd, sha))
 
     def skip(sha, message):
         order.append(sha)
@@ -787,6 +801,8 @@ def attributed_findings(base, tip, tid, cwd=None, exempt=False):
         # m7-retrotool29fix1: two distinct task names fail closed before the own-task return (a subject that selects OWN and
         # names another task too is not plainly the gated task's); a subject naming only OWN keeps ordinary own coverage
         extra = sorted(mentioned(subject) - {task.split(" ")[0]})
+        if task == own:
+            extra = [x for x in extra if has_row(x, sha)]
         if task == own and not extra:
             return False
         if extra:
