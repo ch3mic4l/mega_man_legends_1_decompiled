@@ -202,6 +202,8 @@ def submit(head, key, name, body, route="auto", build=True):
         rc, out, err = run_cmd(submit_argv(head, key, name, body, r, build))
         ids = [x.strip() for x in out.splitlines() if ID_RE.match(x.strip())]
         if rc == 0 and ids:
+            if r == "code" and "mjs-submit: no code-only snapshot for " in err:
+                return ids[-1], f"plain after: no code-only snapshot for {head[:10]}"
             return ids[-1], ("code-portable" if r == "code" else "plain (--game-data)") + (f" after: {why}" if why else "")
         last = (err.strip() or out.strip() or f"exit {rc}").splitlines()[-1][:300]
         if r == "code" and NO_SNAPSHOT in err + out and len(routes) > 1:
