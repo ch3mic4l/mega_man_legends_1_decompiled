@@ -5436,12 +5436,12 @@ void Stg_floater_collect(StgRec *obj) {
     }
 }
 
-extern u32 D_801321B4[];
+extern u32 St05_route_and_facing_actor_kinds[];
 
-/* Runs the function that the table D_801321B4 holds at the effect record's f3, with the record. */
+/* Runs the function that the table St05_route_and_facing_actor_kinds holds at the effect record's f3, with the record. */
 void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *effect = (StgFx *)h;
-    PS1_FN(StgFxFn, D_801321B4[effect->f3])(effect);
+    PS1_FN(StgFxFn, St05_route_and_facing_actor_kinds[effect->f3])(effect);
 }
 
 extern u32 St05_route_actor_handlers[];
@@ -5474,7 +5474,7 @@ PS1_LAYOUT(St05RouteActorRec, 0xF0);
 
 /* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler St05_route_actor_handlers[f08], rebuilds the
  * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
- * Kind 0 of the two-entry kind table D_801321B4 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+ * Kind 0 of the two-entry kind table St05_route_and_facing_actor_kinds (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *h) {
     MATRIX *orient;
     s32 scale_xyz[3];
@@ -5993,7 +5993,7 @@ extern u32 St05_facing_actor_handlers[];
 /* Per-frame step of a stage effect: saves the previous position, rotation and fixed-point position, runs the handler St05_facing_actor_handlers[f08],
  * rebuilds the matrix at +0x8C from the angles at +0x54 scaled to 0x200 on every axis and copies the position to +0xAC. Mask 1 of f00
  * calls func_80051B68 (1, -1, 0x20000008), mask 2 calls func_8002C8CC (0x104, 0x200, 1).
- * Kind 1 of the two-entry kind table D_801321B4 (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+ * Kind 1 of the two-entry kind table St05_route_and_facing_actor_kinds (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *obj) {
     s32 scale_words[3];
     StgMove *m = (StgMove *)obj;
@@ -6647,13 +6647,13 @@ void St05_update_hit_spin_actor(ObjHdr *h) {
     ((StgRecWords *)obj)->wBC = 0; /* PS1-layout: fBC and fBE */
 }
 
-extern u16 D_8013231C[];
-extern u16 D_8013231E[];
-extern u16 D_80132320[];
+extern u16 St05_placed_model_x_positions[];
+extern u16 St05_placed_model_y_positions[];
+extern u16 St05_placed_model_z_positions[];
 
-/* St05_init_placed_model_actor, entry 0 of St05_hit_spin_actor_handlers: places a model object at its table position (entry f03 of D_8013231C)
+/* St05_init_placed_model_actor, entry 0 of St05_hit_spin_actor_handlers: places a model object at its table position (entry f03 of St05_placed_model_x_positions)
  * on the ground, builds its scaled model matrix and hands it to the next mode (f08 = 1). */
-/* Set-up of a stage record from the table entry f03 (8 bytes an entry) of the halfwords D_8013231C, D_8013231E and D_80132320: they give pos.x,
+/* Set-up of a stage record from the table entry f03 (8 bytes an entry) of the halfwords St05_placed_model_x_positions, St05_placed_model_y_positions and St05_placed_model_z_positions: they give pos.x,
  * pos.y and pos.z; f1C, f20 and f24 are those shifted left by 16 (the y word from the table's y), then pos.y is replaced by Map_ground_height. It sets
  * the mask 6 in f00, f4C to 0x10, f64 to 0x40, clears f44-f4E, f50, f54, f58, fCC and f78, copies pos to +0xAC, builds the matrix at +0x8C (RotMatrix
  * of the angles at +0x54, scaled by 0x200), sets fB4 to 0x808080, calls func_8002F9C4, sets f08 to 1 and f09, state and f0B to 0. */
@@ -6665,9 +6665,9 @@ void St05_init_placed_model_actor(StgRec *obj) {
     obj->f00 |= 6;
     /* NEEDED (formlint): reread `obj->f03` x3 cached in a new local of the field's own type: 10 differing lines,
      * size 348 -> 340 B. */
-    obj->pos.x = D_8013231C[obj->f03 * 4];
-    obj->pos.y = D_8013231E[obj->f03 * 4];
-    initial_z = D_80132320[obj->f03 * 4];
+    obj->pos.x = St05_placed_model_x_positions[obj->f03 * 4];
+    obj->pos.y = St05_placed_model_y_positions[obj->f03 * 4];
+    initial_z = St05_placed_model_z_positions[obj->f03 * 4];
     obj->f1C = (s32)((u32)obj->pos.x << 0x10);
     obj->accel_x = 0x10;
     obj->f64 = 0x40;
@@ -6875,9 +6875,9 @@ void St05_set_mode_waypoint_approach(StgRec *obj) {
 }
 
 s32 Stg_route_point_reached(StgRec *);
-extern u8 D_801322CC[];
-extern u8 D_801322CD[];
-extern u8 D_801322E4[];
+extern u8 St05_waypoint_x_coords[];
+extern u8 St05_waypoint_z_coords[];
+extern u8 St05_waypoint_route_entries[];
 
 /* Accelerates and steers toward the current route point. The
  * reach test advances the action to the next phase. */
@@ -6889,9 +6889,9 @@ void St05_step_actor_waypoint_approach(StgRec *actor) {
     if (actor->vel_x > 0x300) {
         actor->vel_x = 0x300;
     }
-    route_entry = D_801322E4 + actor->state * 4;
-    target.vx = (u32)D_801322CC[*route_entry * 2] << 8;
-    target.vz = (u32)D_801322CD[*route_entry * 2] << 8;
+    route_entry = St05_waypoint_route_entries + actor->state * 4;
+    target.vx = (u32)St05_waypoint_x_coords[*route_entry * 2] << 8;
+    target.vz = (u32)St05_waypoint_z_coords[*route_entry * 2] << 8;
     target.vy = actor->pos.y;
     actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, actor->f64)) & 0xFFF;
     /* The asm tests the result's low 16 bits (sll 16); without the cast, 2 differing lines (240 -> 236 B). */
@@ -6900,7 +6900,7 @@ void St05_step_actor_waypoint_approach(StgRec *actor) {
     }
 }
 
-/* Same turn toward a target as St05_step_actor_waypoint_approach, but the target comes from the entry's fourth byte (D_801322E4[state] byte 3). When func_80031BEC
+/* Same turn toward a target as St05_step_actor_waypoint_approach, but the target comes from the entry's fourth byte (St05_waypoint_route_entries[state] byte 3). When func_80031BEC
  * returns 0 the state goes up by 1 (back to 0 once it reaches 0xE) and f09 becomes 1. */
 void St05_step_actor_turn_to_next_waypoint(StgRec *obj) {
     SVECTOR sp;
@@ -6908,9 +6908,9 @@ void St05_step_actor_turn_to_next_waypoint(StgRec *obj) {
     s32 turn_step;
     u32 next_state;
 
-    route_entry = D_801322E4 + obj->state * 4;
-    sp.vx = D_801322CC[route_entry[3] * 2] << 8;
-    sp.vz = D_801322CD[route_entry[3] * 2] << 8;
+    route_entry = St05_waypoint_route_entries + obj->state * 4;
+    sp.vx = St05_waypoint_x_coords[route_entry[3] * 2] << 8;
+    sp.vz = St05_waypoint_z_coords[route_entry[3] * 2] << 8;
     sp.vy = *(u16 *)&obj->pos.y; /* PS1-layout */
     turn_step = func_80031BEC((SVECTOR *)&obj->pos, &sp, obj->f56, obj->f64);
     *(u16 *)&obj->f56 = (*(u16 *)&obj->f56 + turn_step) & 0xFFF; /* PS1-layout */
@@ -6925,8 +6925,8 @@ void St05_step_actor_turn_to_next_waypoint(StgRec *obj) {
 }
 
 /* Returns 1 when the object is within 0x200 of its route point on both x and z:
- * the point is the D_801322CC/D_801322CD byte pair (times 256) picked by the first
- * byte of entry D_801322E4[state]. St05_step_actor_waypoint_approach then sets f09 to 2. */
+ * the point is the St05_waypoint_x_coords/St05_waypoint_z_coords byte pair (times 256) picked by the first
+ * byte of entry St05_waypoint_route_entries[state]. St05_step_actor_waypoint_approach then sets f09 to 2. */
 s32 Stg_route_point_reached(StgRec *obj) {
     u8 *entry;
     s32 x;
@@ -6936,12 +6936,12 @@ s32 Stg_route_point_reached(StgRec *obj) {
     s32 px;
     s32 pz;
 
-    entry = D_801322E4 + obj->state * 4;
+    entry = St05_waypoint_route_entries + obj->state * 4;
     /* The coordinates are signed 16-bit: the asm sign-extends each shifted
      * byte (sll 24, sra 16); without the z cast 2 differing lines (136 -> 132 B),
      * without the x cast 13. */
-    z = (s16)(D_801322CD[*entry * 2] << 8);
-    x = (s16)(D_801322CC[*entry * 2] << 8);
+    z = (s16)(St05_waypoint_z_coords[*entry * 2] << 8);
+    x = (s16)(St05_waypoint_x_coords[*entry * 2] << 8);
     px = obj->pos.x;
     pz = obj->pos.z;
     dx = x - px;
@@ -6954,11 +6954,11 @@ s32 Stg_route_point_reached(StgRec *obj) {
     return 0;
 }
 
-extern u32 D_801323CC[];
+extern u32 St05_hit_spin_sub_handlers[];
 
-/* Runs the handler that the table D_801323CC holds at f0B. */
+/* Runs the handler that the table St05_hit_spin_sub_handlers holds at f0B. */
 void Stg_dispatch_f0B_handler(StgRec *obj) {
-    PS1_FN(StgFn, D_801323CC[obj->f0B])(obj);
+    PS1_FN(StgFn, St05_hit_spin_sub_handlers[obj->f0B])(obj);
 }
 
 extern u32 St05_f0C_handlers_b[];
@@ -6968,7 +6968,7 @@ void St05_dispatch_f0C_handler_b(StgRec *obj) {
     PS1_FN(StgFn, St05_f0C_handlers_b[obj->f0C])(obj);
 }
 
-/* Slot 0 of the hit spin table D_801323CC returns without updating the record. */
+/* Slot 0 of the hit spin table St05_hit_spin_sub_handlers returns without updating the record. */
 void St05_idle_hit_spin_0(StgRec *obj) {}
 
 /* Decelerate the Downtown actor after the hit-spin cue.
@@ -8000,7 +8000,7 @@ typedef struct {
     s8 f0D;
     u8 pad0E;
     s8 f0F;
-    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
+    u32 f10;      /* 0x10, the PS1 address of St05_event_object_reach_box / St05_award_a_reach_box */
     u8 pad14[4];
     u32 m[8];     /* 0x18 */
     u8 pad38[6];
@@ -8012,7 +8012,7 @@ typedef struct {
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
 
-extern u8 D_80137674[];
+extern u8 St05_event_object_reach_box[];
 
 /* The two set-ups view their StgRec parameter as the orb record through a macro, not a local (a pointer local is the other spelling). */
 #define ORB ((St05Orb *)obj)
@@ -8037,7 +8037,7 @@ void Stg_event_object_init(StgRec *obj) {
     ORB->m[7] = 0;
     RotMatrixY((ORB->f03 & 3) << 10, (MATRIX *)ORB->m);
     ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(D_80137674);
+    ORB->f10 = PS1_A(St05_event_object_reach_box);
     ORB->f48 = 0;
     ORB->f4C = 0;
     ORB->f09 = 0;
@@ -8549,7 +8549,7 @@ void Stg_award_a_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St05_award_a_handlers[obj->f08])(obj);
 }
 
-extern u8 D_801376B4[];
+extern u8 St05_award_a_reach_box[];
 
 /* Sets up the record like Stg_event_object_init (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
@@ -8575,7 +8575,7 @@ void Stg_award_a_init(StgRec *obj) {
     ORB->m[7] = 0;
     RotMatrixY((s32)((u32)(s32)ORB->f0F << 6), (MATRIX *)ORB->m);
     ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(D_801376B4);
+    ORB->f10 = PS1_A(St05_award_a_reach_box);
     ORB->f48 = 0;
     ORB->f4C = 0;
     ORB->f08 = ORB->f08 + 1;
@@ -9543,18 +9543,18 @@ void Stg_route_member_check_stop(StgRec *obj) {
     }
 }
 
-extern u32 D_80137754[];
+extern u32 St05_hold_marker_handlers[];
 
-/* Calls the handler that D_80137754 holds at f08 with the record, then clears the word at f48. */
+/* Calls the handler that St05_hold_marker_handlers holds at f08 with the record, then clears the word at f48. */
 void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    PS1_FN(StgFn, D_80137754[rec->f08])(rec);
+    PS1_FN(StgFn, St05_hold_marker_handlers[rec->f08])(rec);
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
 extern u8 St05_scaled_model_on_ground_reach_box[];
 
-/* Mode 0 of D_80137754: sets the model up at quarter scale and places it 0xA above the ground height under it (negative Y is up),
+/* Mode 0 of St05_hold_marker_handlers: sets the model up at quarter scale and places it 0xA above the ground height under it (negative Y is up),
  * then goes on to mode 1. Sets the mask 6 in f00, calls func_8002F9C4(rec, NULL) and builds the matrix at +0x18 (entries 0x1000 at +0x18, f20 and f28, zeros in f1C, f24, f2C, f30 and f34)
  * scaled by 0x400 on each axis (ScaleMatrix). Sets f38.y to func_80048EA4(&f38, NULL, 0, f01) - 0xA, f40 to 0x808080 and f10 to the address of St05_scaled_model_on_ground_reach_box, clears the words
  * +0x48 and +0x4C and f09, and adds 1 to f08. */
