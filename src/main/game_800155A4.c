@@ -1019,17 +1019,18 @@ extern u16 Screen_curtain_gap; /* Game_work + 8: half the gap between the bars (
  * named by D_80098934, ahead of what that entry held. Called each frame from step 1 of Game_over_state's record handler (the step
  * that also counts its timer +8 down by 2), after Game_step_frame.
  *
- * FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/Screen_curtain_draw.c) against the asm. Not matched: 36 differing
- * lines at the exact size (m7-mainshape1, docs/hard/hard-m7-mainshape1.md): the compiler keeps the gap's address in a sixth saved
- * register where the original reloads it by lui/lhu before each use; the rest is the register shift that follows. */
+ * FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/Screen_curtain_draw.c) against the asm. Not matched: 8 differing
+ * lines at the exact size (m7-mainshape1, docs/hard/hard-m7-mainshape1.md); the gap is indexed through a local so the compiler
+ * reloads it before each use, as the original does, instead of keeping its address in a saved register. */
 #ifdef NON_MATCHING
-/* the gap halfword read as Game_work's halfword 4 (= Screen_curtain_gap): the original reloads it by lui/lhu before each use */
-#define CURTAIN_GAP (((u16 *)&D_800C1B10)[4]) /* PS1-layout */
+/* the gap halfword read as Game_work's halfword gap_index (4, = Screen_curtain_gap) */
+#define CURTAIN_GAP (((u16 *)&D_800C1B10)[gap_index]) /* PS1-layout */
 typedef union { POLY_F4 f4; u8 size[0x28]; } CurtainBar; /* a flat quad in a 0x28-byte packet slot */
 PS1_LAYOUT(CurtainBar, 0x28);
 
 void Screen_curtain_draw(void) {
     CurtainBar *bar;
+    s32 gap_index = 4;
 
     bar = PS1_P(CurtainBar, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
     setPolyF4(&bar->f4);
