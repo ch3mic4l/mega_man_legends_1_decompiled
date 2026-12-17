@@ -5,7 +5,9 @@ import subprocess
 import sys
 
 import pytest
-from test_claimslint import AHEAD, TOOL, Range, findings, g, run
+from test_claimslint import AHEAD, HEAD, TOOL, Range, findings, g, run
+
+import claimslint  # noqa: E402  (test_claimslint put tools/ on the path)
 
 
 def other(w, scope, state="live", msg="[docs] claims: m7-sub r1 row"):
@@ -161,6 +163,71 @@ def test_cli_own_attempt_mentioned_later_naming_a_second_task_fails_closed(tmp_p
     assert rc == 1 and findings(out) == [
         f"claimslint: range: {sha} {subject}: ambiguous attribution: its subject names m7-demo r1 and also m7-sub" + AMBIG], out + err
     assert not _attributed(out, sha) and out.splitlines()[-1].endswith(", 1 finding(s)"), out
+
+
+def test_cli_own_subject_quoting_the_placeholder_task_is_no_second_task(tmp_path):
+    # m7-orchtools1: b81b4d61e9's subject describes the `(...; m7-x)` tag form; `m7-x` is the placeholder, not a second task
+    subject = "[tools] m7-demo r1: accepts the task tag as the last '; ' item ((...; m7-x): charged to the gated task)"
+    w, sha, (rc, out, err) = _own_two_task(tmp_path / "own", subject)
+    assert rc == 0 and findings(out) == [] and not _attributed(out, sha) and "ambiguous" not in out, out + err
+    assert out.splitlines()[-1].endswith(", 0 finding(s)"), out
+    # the commit is still judged against the own row: the same subject on an unclaimed path is the plain own-row finding
+    (tmp_path / "unclaimed").mkdir()
+    w = Range(tmp_path / "unclaimed")
+    w.claim("`tools/a.py`")
+    w.commit(subject, {"tools/b.py": "b7\n"})
+    rc, out, err = w.lint()
+    assert rc == 1 and len(findings(out)) == 1 and "tools/b.py" in findings(out)[0] and "ambiguous" not in out, out + err
+    # a real second task beside the placeholder, and a longer name that only starts like it (with a claim row), still fail closed
+    for i, (subject, also) in enumerate([("[tools] m7-demo r1: the (...; m7-x) form, with m7-sub r1", "m7-sub"),
+                                         ("[tools] m7-demo r1: repair with m7-x2", "m7-x2"),
+                                         ("[tools] m7-demo r1: repair with m7-x-fix", "m7-x-fix")]):
+        (tmp_path / f"two{i}").mkdir()
+        w = Range(tmp_path / f"two{i}")
+        w.rows += ["| lane | m7-x2 r1: `tools/x2.py` | live |", "| lane | m7-x-fix r1: `tools/xfix.py` | live |"]
+        w.claim("`tools/a.py`")
+        other(w, "`src/st14/text.c`")
+        sha = w.commit(subject, {"tools/a.py": "a7\n"})
+        rc, out, err = w.lint()
+        assert rc == 1 and findings(out) == [
+            "claimslint: range: " + f"{sha} {subject}"[:70] + ": ambiguous attribution: its subject names m7-demo r1 and also "
+            f"{also}" + AMBIG], (subject, out + err)
+    assert claimslint.mentioned("(m7-x) m7-x-r2 m7-x r1 m7-y") == {"m7-y"}
+
+
+def test_cli_own_subject_naming_a_task_with_no_claim_row_is_no_second_task(tmp_path):
+    # m7-orchtools1: bc495dddac's subject quotes two example names no claim row holds (tip gate 261217-083042-52e3f1 failed closed)
+    subject = "[tools] m7-demo r1: longer names (m7-x2, m7-x-fix) still fail closed"
+    w, sha, (rc, out, err) = _own_two_task(tmp_path / "none", subject)
+    assert rc == 0 and findings(out) == [] and not _attributed(out, sha) and "ambiguous" not in out, out + err
+    # still the gated task's commit: on an unclaimed path it is the plain own-row finding
+    (tmp_path / "unclaimed").mkdir()
+    w = Range(tmp_path / "unclaimed")
+    w.claim("`tools/a.py`")
+    w.commit(subject, {"tools/b.py": "b7\n"})
+    rc, out, err = w.lint()
+    assert rc == 1 and len(findings(out)) == 1 and "tools/b.py" in findings(out)[0] and "ambiguous" not in out, out + err
+    # a row makes the name a task: live at the tip, only in the archive at the tip, or only at the commit's parent
+    for where in ("tip", "archive", "parent"):
+        (tmp_path / where).mkdir()
+        w = Range(tmp_path / where)
+        row = "| lane | m7-x2 r1: `tools/x2.py` | released |"
+        if where == "archive":
+            w.commit("[docs] archive", {"docs/claims-archive.md": HEAD + row + "\n"})
+            w.base = g(w.r, "rev-parse", "HEAD")
+        else:
+            w.rows.append(row)
+        w.claim("`tools/a.py`")
+        sha = w.commit(subject, {"tools/a.py": "a7\n"})
+        if where == "parent":
+            w.rows.remove(row)
+            w.claim("`tools/a.py`", msg="[docs] demo: claim row, the other row dropped")
+        rc, out, err = w.lint()
+        assert rc == 1 and findings(out) == [
+            "claimslint: range: " + f"{sha} {subject}"[:70] + ": ambiguous attribution: its subject names m7-demo r1 and also "
+            "m7-x2" + AMBIG], (where, out + err)
+    # a commit attributed to another task keeps failing closed on any second name, row or not
+    # (test_cli_ambiguous_interleaved_commit_fails_closed: `m7-sub r1: with m7-third`)
 
 
 def test_cli_subject_naming_only_the_gated_task_keeps_own_coverage(tmp_path):
@@ -358,6 +425,44 @@ def test_cli_trailing_task_tag_attributes_the_commit(tmp_path):
     assert rc == 0 and findings(out) == [], out + err
     assert "2 commit(s) of other tasks" in out and f"{sha}" in out, out
     assert out.splitlines()[-1].endswith("1 own commit(s), 0 merge(s) skipped, 1 path edit(s), 0 finding(s)"), out
+
+
+# m7-orchtools1 (mainshape1 report 2026-12-17; b54d825ab9, bfc2e5b799): the tag as the last `; ` item of the closing parenthesis
+@pytest.mark.parametrize("subject,task", [
+    ("[main] game_80043F34: PS1-layout tags follow their views (m7-sub)", "m7-sub"),
+    ("[st1d] St1d_step_burst_then_fade: FUNCTIONAL body 42 -> 8 differing lines at the exact 520 B (spawn index read before the row "
+     "byte, point offset scaled first; m7-sub)", "m7-sub"),
+    ("[st1d] St1d_step: parenthesise sizeof(SVECTOR) so the import parses (no codegen change; m7-sub)", "m7-sub"),
+    ("[st1d] St1d_step: one form (the f00 mask (first) moved; m7-sub)  ", "m7-sub"),
+    ("[st1d] St1d_step: one form (see m7-sub)", None),
+    ("[st1d] St1d_step: one form (m7-sub; no codegen change)", None),
+    ("[st1d] St1d_step: one form (no codegen change, m7-sub)", None),
+    ("[st1d] St1d_step: one form (no codegen change; m7-sub) and more", None),
+    ("[st1d] St1d_step: one form (no codegen change; m7-SUB)", None),
+])
+def test_trailing_task_re_forms(subject, task):
+    m = claimslint.TRAILING_TASK_RE.search(subject)
+    assert (m.group(1) if m else None) == task
+
+
+def test_cli_trailing_task_tag_after_a_semicolon_attributes_the_commit(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    other(w, "`src/main/game.c`")
+    sha = w.commit("[main] game_80043F34: parenthesise sizeof(SVECTOR) (no codegen change; m7-sub)", {"src/main/game.c": "x\n"})
+    rc, out, err = w.lint()
+    assert rc == 0 and findings(out) == [], out + err
+    assert "2 commit(s) of other tasks" in out and f"{sha}" in out, out
+
+
+def test_cli_a_task_named_in_a_closing_parenthesis_but_not_as_its_tag_stays_the_gated_tasks(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    other(w, "`src/main/game.c`")
+    w.commit("[main] game_80043F34: one form (see m7-sub)", {"src/main/game.c": "x\n"})
+    rc, out, err = w.lint()
+    f = findings(out)
+    assert rc == 1 and len(f) == 1 and "src/main/game.c: not in m7-demo r1's LIVE row" in f[0], out + err
 
 
 def test_cli_a_placeholder_in_capitals_names_no_task(tmp_path):

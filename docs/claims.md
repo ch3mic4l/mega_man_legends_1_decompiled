@@ -814,6 +814,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-mergedep1fix2 r1: docs/claims.md (claim row only); Servbot worktree ~/.cache/mml-tmp/servbot-mergedep1 (branch m7-mergedep1): servbot/core.py, README.md, tests/test_after_merged.py; local test: lane tip (orchestrator) | released |
 | decomp | m7-fieldtool2 r1: tools/rename_field.py, tools/pc/configure_pc.py (one shared include-list constant), tests/test_rename.py, docs/commands.md (rename row), docs/naming.md (field paragraph), docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | decomp | m7-fieldtool2fix1 r1: m7-fieldtool2fix1 r1: docs/claims.md (own row), tools/rename_field.py, tests/test_rename.py, local test: lane tip (orchestrator) | released |
+| swfix | m7-orchtools1 r1: `docs/claims.md` (own row), `tools/claimslint.py` (`TRAILING_TASK_RE`; `mentioned()`: the `m7-x` placeholder; `attributed_findings()`: a name with no claim row is no second task of an own commit), `tests/test_claimslint_range.py`, `tools/keepname.py` (scan cost), `tools/subreclint.py` (only a cache the keepname scan needs), `tests/test_keepname.py`, `tools/flowreport.py` (`coder_idle_minutes`), `tests/test_flowreport.py`, `docs/commands.md` and `docs/commands/reports.md` (the keepname row, only if its text changes) | released |
 
 ## Coordination point: `game_80037534.c`
 

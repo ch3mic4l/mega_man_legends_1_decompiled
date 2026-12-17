@@ -45,6 +45,9 @@ DECL_RE = re.compile(rf"^(?:{QUALIFIERS}\s+)*(?:(?:struct|union|enum)\s+\w+|(?P<
 DECLARATOR_RE = re.compile(r"^\s*\(?\s*\**\s*(?:const\s+|volatile\s+)*(\w+)\s*\)?\s*(?:\[[^\]]*\]\s*)*(?:\([^)]*\)\s*)?(?:=.*)?$", re.S)
 DEF_RE = re.compile(r"(\w+)\s*\(([^;{}()]*(?:\([^;{}()]*\)[^;{}()]*)*)\)\s*$")
 
+STRIP_RE = re.compile(r"""/\*.*?(?:\*/|\Z)|//[^\n]*|"(?:\\.|[^"\\\n])*(?:"|\\\Z)?|'(?:\\.|[^'\\\n])*(?:'|\\\Z)?""", re.S)
+BLANK_RE = re.compile(r"[^\n]")
+
 
 def git(*args, check=True):
     p = subprocess.run(["git", *args], capture_output=True, text=True)
@@ -55,33 +58,12 @@ def git(*args, check=True):
 
 def strip_c(text):
     """TEXT without comments, string and char literals and preprocessor lines (each replaced by blanks, newlines kept)."""
-    out, i, n = [], 0, len(text)
-    while i < n:
-        c = text[i]
-        if text.startswith("/*", i):
-            j = text.find("*/", i + 2)
-            j = n if j < 0 else j + 2
-            out.append(re.sub(r"[^\n]", " ", text[i:j]))
-            i = j
-        elif text.startswith("//", i):
-            j = text.find("\n", i)
-            j = n if j < 0 else j
-            out.append(" " * (j - i))
-            i = j
-        elif c in "\"'":
-            j = i + 1
-            while j < n and text[j] != c and text[j] != "\n":
-                j += 2 if text[j] == "\\" else 1
-            j = min(j, n)
-            if j < n and text[j] == c:
-                j += 1
-            out.append(re.sub(r"[^\n]", " ", text[i:j]))
-            i = j
-        else:
-            out.append(c)
-            i += 1
+    # m7-orchtools1: one regex pass (the character loop it replaces was the largest single cost left on a many-file commit); the
+    # alternatives are tried in the loop's order at the leftmost position, an unclosed comment runs to the end, a literal ends at its
+    # quote or before a bare newline, and a backslash takes the next character with it.
+    text = STRIP_RE.sub(lambda m: BLANK_RE.sub(" ", m.group()), text)
     lines, cont = [], False
-    for ln in "".join(out).split("\n"):
+    for ln in text.split("\n"):
         if cont or ln.lstrip().startswith("#"):
             cont = ln.rstrip().endswith("\\")
             lines.append("")
@@ -228,19 +210,44 @@ def sign_changes(old_text, new_text, old_headers, new_headers):
     same offset and width with the other signedness (loads and stores; `subreclint.replaced_view_sign`). OLD_/NEW_HEADERS: the header
     texts (`include/*.h`) of each revision."""
     import subreclint
+    import tablecheck
+
+    def spans(text):                                         # what subreclint.functions reads, without building a Func per function
+        lines = text.split("\n")
+        found = list(tablecheck._function_spans(lines))
+        rest = list(lines)
+        for _, i, k in found:
+            rest[i:k + 1] = [""] * (k + 1 - i)
+        texts = {}
+        for name, i, k in found:
+            texts.setdefault(name, ("\n".join(lines[i:k + 1]) + "\n", i + 1))
+        return texts, "\n".join(rest)
+
+    old_spans, old_globals = spans(old_text)
+    new_spans, new_globals = spans(new_text)
+    # m7-orchtools1: only a function whose text changed is parsed (a Func per function of both revisions was most of the scan's cost
+    # on a many-file commit), and the new revision's layouts only once a changed function removed a raw view.
+    changed = [n for n, (text, _) in new_spans.items() if n in old_spans and old_spans[n][0] != text
+               and subreclint.strip(old_spans[n][0]) != subreclint.strip(text)]
+    if not changed:
+        return []
     old_db = subreclint.typedb(list(old_headers.values()), old_text)
-    new_db = subreclint.typedb(list(new_headers.values()), new_text)
-    old_fs = subreclint.functions_with_headers(old_text, old_db, old_headers)
-    new_fs = subreclint.functions_with_headers(new_text, new_db, new_headers)
+    old_types = subreclint.global_types("\n".join(old_headers.values()))
+    new_db = new_types = None
     out = []
-    for name, f in new_fs.items():
-        b = old_fs.get(name)
-        if b is None or subreclint.strip(b.text) == subreclint.strip(f.text):
-            continue
-        rem, add = subreclint.removed_added(subreclint.strip(b.text), subreclint.strip(f.text))
+    for name in changed:
+        b = subreclint.Func(name, old_spans[name][0], old_spans[name][1], old_db, old_globals)
+        b.types = {**old_types, **b.types}
+        new_fn_text, new_first = new_spans[name]
+        rem, add = subreclint.removed_added(subreclint.strip(b.text), subreclint.strip(new_fn_text))
         base_raw = [x for i, ln in enumerate(b.lines) if i in rem for x in b.accesses(i, ln) if x.raw]
         if not base_raw:
             continue
+        if new_db is None:
+            new_db = subreclint.typedb(list(new_headers.values()), new_text)
+            new_types = subreclint.global_types("\n".join(new_headers.values()))
+        f = subreclint.Func(name, new_fn_text, new_first, new_db, new_globals)
+        f.types = {**new_types, **f.types}
         extra = [x for i, ln in enumerate(f.lines) for x in offset_cast_accesses(subreclint, f, f.first + i, ln)]
         for x in f.all_accesses() + extra:
             if x.raw or x.why or x.aggregate or x.signed is None or (x.line - f.first) not in add:
@@ -280,7 +287,8 @@ def check_change(old_rev, new_rev, paths, subject, names=True):
             out += [f"keepname: {p}: {fn}: {msg} (commit `{subject[:80]}`)" for fn, msg in renames(a, b)]
         if not sign_in_scope(p):
             continue
-        rem = [ln for ln in strip_c(a).split("\n") if ln not in set(strip_c(b).split("\n"))]
+        kept = set(strip_c(b).split("\n"))                 # built once (m7-orchtools1: it was rebuilt, and B stripped, per line of A)
+        rem = [ln for ln in strip_c(a).split("\n") if ln not in kept]
         if not any(RAW_CAST_RE.search(ln) or re.search(r"\w\s*\[", ln) for ln in rem):
             continue                                         # no removed line could hold a raw view: nothing to compare
         try:
