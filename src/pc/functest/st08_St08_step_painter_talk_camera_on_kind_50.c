@@ -6,7 +6,8 @@
  *      byte +0 &= 0xFD; byte +0xA += 1 (read again after the call).
  *   1: if func_8003A13C() == 0: func_80063BC8(rec + 0x14, 1, 0, 0x14); byte +0xA += 1.
  *   2: if (s8)D_800987B0[0] == 0: Camera_move_end_scene_restore(); byte s1[0] |= 2; byte +0 |= 2; byte +0xA += 1.
- *   3: if func_8003A13C() == 0: D_800B526D &= 0xBF; byte +0x35A = 0; byte +0x358 = D_80113B1C[0]; byte +0x359 = D_80113B1D[2 * byte +0x35A]; func_800322A8(rec, byte +0x358, 0)
+ *   3: if func_8003A13C() == 0: D_800B526D &= 0xBF; byte +0x35A = 0;
+ *      byte +0x358 = St08_painter_animation_ids[0]; byte +0x359 = St08_painter_animation_counts[2 * byte +0x35A]; func_800322A8(rec, byte +0x358, 0)
  *      (the byte +0x359 is stored in the delay slot, before the callee runs); byte +0xA = 0; byte +9 -= 1.
  *   every other state: nothing.
  *
@@ -41,8 +42,8 @@ void st08__St08_step_painter_talk_camera_on_kind_50(StgRec *arg0);
 #define A_3962 0x000A3962u /* Camera_blend_ticks: func_8003A13C's byte */
 #define A_87B0 0x000987B0u /* D_800987B0 */
 #define A_526D 0x000B526Du /* D_800B526D */
-#define A_3B1C 0x00113B1Cu /* D_80113B1C */
-#define A_3B1D 0x00113B1Du /* D_80113B1D */
+#define A_3B1C 0x00113B1Cu /* St08_painter_animation_ids */
+#define A_3B1D 0x00113B1Du /* St08_painter_animation_counts */
 #define POOL 0x0009F108u /* D_8009F108 */
 #define SLOT 0x3C0u
 #define NSLOT 16u

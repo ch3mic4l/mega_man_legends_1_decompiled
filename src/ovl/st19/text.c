@@ -196,42 +196,42 @@ void St19_step_flag_34_transition_41(StgRec *r) {
 void St19_step_area_02_idle(StgRec *unused) {}
 
 void Scene_spawn_list(void *);
-extern u8 D_801171A8[];
+extern u8 St19_spawn_list_6BC0_2[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171A8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St19_spawn_list_6BC0_2 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St19_spawn_list_set_FF_6BC0_2(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801171A8);
+        Scene_spawn_list(St19_spawn_list_6BC0_2);
         obj->f04 = 0xFF;
     }
 }
 
-extern u8 D_80117188[];
+extern u8 St19_spawn_list_6BC0_3[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80117188 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St19_spawn_list_6BC0_3 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St19_spawn_list_set_FF_6BC0_3(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80117188);
+        Scene_spawn_list(St19_spawn_list_6BC0_3);
         obj->f04 = 0xFF;
     }
 }
 
-extern u8 D_801171B0[];
+extern u8 St19_spawn_list_6BD0_2[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171B0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St19_spawn_list_6BD0_2 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St19_spawn_list_set_FF_6BD0_2(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801171B0);
+        Scene_spawn_list(St19_spawn_list_6BD0_2);
         obj->f04 = 0xFF;
     }
 }
 
-extern u8 D_80117190[];
+extern u8 St19_spawn_list_6BD0_3[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80117190 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St19_spawn_list_6BD0_3 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St19_spawn_list_set_FF_6BD0_3(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80117190);
+        Scene_spawn_list(St19_spawn_list_6BD0_3);
         obj->f04 = 0xFF;
     }
 }
@@ -350,22 +350,22 @@ void St19_release_scene_actors_by_flag_52(StgRec *scene) {
     }
 }
 
-extern u8 D_801171C8[];
+extern u8 St19_spawn_list_6C00_2[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171C8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St19_spawn_list_6C00_2 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St19_spawn_list_set_FF_6C00_2(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801171C8);
+        Scene_spawn_list(St19_spawn_list_6C00_2);
         obj->f04 = 0xFF;
     }
 }
 
-extern u8 D_801171A0[];
+extern u8 St19_spawn_list_6C00_3[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171A0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St19_spawn_list_6C00_3 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St19_spawn_list_set_FF_6C00_3(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801171A0);
+        Scene_spawn_list(St19_spawn_list_6C00_3);
         obj->f04 = 0xFF;
     }
 }
@@ -392,7 +392,7 @@ typedef struct {
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
 void func_8002F9C4(u8 *, u8 *);
-extern u8 D_80117788[];
+extern u8 St19_near_actor_reach_box[];
 void Stg_near_actor_step(StgRec *);
 /* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such
  * objects carries a copy of this function and of Stg_near_actor_step; identical asm: tools/families.py). Sets bit 1 of the flag byte f00 and registers the record
@@ -439,7 +439,7 @@ void Stg_near_actor_init(StgRec *actor) {
     }
     sub->pos = actor->pos;
     sub->fA = actor->f56;
-    actor->f10 = PS1_A(D_80117788);
+    actor->f10 = PS1_A(St19_near_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->vel_x = 0;
@@ -460,14 +460,14 @@ void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *arg0);
-extern u32 D_80117238[];
+extern u32 St19_near_actor_draw_parameters[];
 extern u32 St19_near_actor_mode_handlers[];
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St19_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row D_80117238[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St19_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -475,7 +475,7 @@ void Stg_near_actor_step(StgRec *actor) {
     u32 *shape;
     StgSub *sub = &actor->sub;
 
-    shape = D_80117238 + actor->f02 * 3;
+    shape = St19_near_actor_draw_parameters + actor->f02 * 3;
     if (Stg_player_in_front_box(actor, 0, actor->f368)) {
         actor->prev_anim_id = actor->anim_id;
         ((StgMove *)actor)->pos2 = ((StgMove *)actor)->pos;
@@ -2403,10 +2403,10 @@ void St19_step_linked_actor_turn(StgRec *r) {
     }
 }
 
-extern u8 D_80117A5C;
-extern u8 D_80117A5D;
-extern s16 D_80117A5E;
-extern u32 D_80117A60;
+extern u8 St19_part_emitter_f0E;
+extern u8 St19_part_emitter_f0F;
+extern s16 St19_part_emitter_warmup_steps;
+extern u32 St19_part_emitter_word_28;
 u8 *func_80031618(void);
 u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag);
 
@@ -2442,7 +2442,7 @@ void St19_step_part_damage(StgRec *rec) {
         }
         if (sub->hp[part_index - 1] < 0) {
             if (sub->slot[part_index - 1] == 0) {
-                sub->slot[part_index - 1] = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)&sub->pos[part_index - 1], D_80117A5C, D_80117A5D, D_80117A5E, D_80117A60, 0));
+                sub->slot[part_index - 1] = PS1_A(Stg_particle_emitter_spawn_warmed((u16 *)&sub->pos[part_index - 1], St19_part_emitter_f0E, St19_part_emitter_f0F, St19_part_emitter_warmup_steps, St19_part_emitter_word_28, 0));
                 pool_obj = (StgFx *)func_80031618();
                 if (pool_obj != NULL) {
                     pool_obj->kind = 5;
@@ -3492,10 +3492,10 @@ void St19_respawn_breakaway_pieces(StgRec *r) {
     }
 }
 
-extern u8 D_80117B30;
-extern u8 D_80117B31;
-extern s16 D_80117B32;
-extern u32 D_80117B34;
+extern u8 St19_marker_emitter_f0E;
+extern u8 St19_marker_emitter_f0F;
+extern s16 St19_marker_emitter_warmup_steps;
+extern u32 St19_marker_emitter_word_28;
 /* Stg_particle_emitter_spawn_warmed has six parameters (text_8010B7F4.c), but St19_apply_body_and_part_damage passes five: the sixth, `flag`, is the unwritten outgoing-argument word at the caller's sp+0x14, old stack content
  * with no constant value. The PS1 build calls it through a five-parameter type to get that code; the PC build makes the typed six-argument call with flag 0 (PC_HOOK(marker_make),
  * the native residue policy: not a proven PS1 value). */
@@ -3557,9 +3557,9 @@ body:
         }
         if (sub->obj == 0) { /* NEEDED: `sub->obj` is read again at each of its 4 uses, as the original does: a local for it changes 10 differing lines, size 844 -> 840 B */
 #ifdef VERSION_PC
-            sub->obj = PS1_A(PC_HOOK(marker_make, &r->f180[0], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+            sub->obj = PS1_A(PC_HOOK(marker_make, &r->f180[0], St19_marker_emitter_f0E, St19_marker_emitter_f0F, St19_marker_emitter_warmup_steps, St19_marker_emitter_word_28));
 #else
-            sub->obj = PS1_A(((MakeMarkerFn5 *)Stg_particle_emitter_spawn_warmed)((u16 *)&r->f180[0], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+            sub->obj = PS1_A(((MakeMarkerFn5 *)Stg_particle_emitter_spawn_warmed)((u16 *)&r->f180[0], St19_marker_emitter_f0E, St19_marker_emitter_f0F, St19_marker_emitter_warmup_steps, St19_marker_emitter_word_28));
 #endif
         } else {
             fx = PS1_P(StgFx, sub->obj);
@@ -3581,9 +3581,9 @@ body:
             if (sub->slot[row] == 0) {
                 base = row * 3;
 #ifdef VERSION_PC
-                sub->slot[row] = PS1_A(PC_HOOK(marker_make, &r->f180[base + 4], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+                sub->slot[row] = PS1_A(PC_HOOK(marker_make, &r->f180[base + 4], St19_marker_emitter_f0E, St19_marker_emitter_f0F, St19_marker_emitter_warmup_steps, St19_marker_emitter_word_28));
 #else
-                sub->slot[row] = PS1_A(((MakeMarkerFn5 *)Stg_particle_emitter_spawn_warmed)((u16 *)&r->f180[base + 4], D_80117B30, D_80117B31, D_80117B32, D_80117B34));
+                sub->slot[row] = PS1_A(((MakeMarkerFn5 *)Stg_particle_emitter_spawn_warmed)((u16 *)&r->f180[base + 4], St19_marker_emitter_f0E, St19_marker_emitter_f0F, St19_marker_emitter_warmup_steps, St19_marker_emitter_word_28));
 #endif
                 slot = base + 4;
                 *((s8 *)r - (-(slot * 4)) + 0xFB) = -1; /* PS1-layout: byte +0xF of the 12-byte entry j + 1 at 0xFC; the negated index gives the operand order of the addu (permuter) */
@@ -3844,7 +3844,7 @@ void St19_dispatch_proximity_actor(ObjHdr *h) {
 
 void St19_update_proximity_actor(StgRec *);
 extern u8 D_80117BF6[];
-extern u8 D_80117C94[];
+extern u8 St19_proximity_script_rows[];
 extern u8 D_80117EB0[];
 extern u8 D_8011F494;
 
@@ -3861,7 +3861,7 @@ typedef struct {
     StgPos spawnPos; /* 0x00, the record's pos at init */
     s16 f8;         /* 0x08 (StgRec f350) */
     u16 fA;         /* 0x0A */
-    u32 fC;         /* 0x0C (StgRec f354), address of an entry of D_80117C94 */
+    u32 fC;         /* 0x0C (StgRec f354), address of an entry of St19_proximity_script_rows */
     u32 f10;        /* 0x10 (StgRec 0x358), address of D_80117BF6 */
     u8 f14;         /* 0x14 (StgRec f35C) */
     u8 f15;         /* 0x15 */
@@ -3895,7 +3895,7 @@ void St19_init_proximity_actor(StgRec *rec) {
     sub->f40 = 0;
     sub->f44 = 0;
     sub->f10 = PS1_A(D_80117BF6);
-    sub->fC = PS1_A(D_80117C94 + rec->f03 * 0x38);
+    sub->fC = PS1_A(St19_proximity_script_rows + rec->f03 * 0x38);
     if (D_800C1B88.active != 0 && (D_800C1B88.word & 0xFFFF00) == 0x31900) {
         D_8011F494 = 1;
     }

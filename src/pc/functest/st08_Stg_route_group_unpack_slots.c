@@ -1,6 +1,7 @@
 /* DATA-OK: synthetic RAM only. The 176-byte asm reads the signed count at
- * D_801141BC + f03*8, loads a little-endian word at record+0x14 every four
- * iterations, then stores its four bytes low-first at D_80118588. No calls.
+ * St08_route_group_counts + f03*8, loads a little-endian word at record+0x14
+ * every four iterations, then stores its four bytes low-first at
+ * St08_route_group_pool_indices. No calls.
  * The independent expectation copies individual source bytes, never shifts
  * a word. Counts cover both loop edges and every arm through the 16-byte
  * destination's real extent; table indices cover all eleven 8-byte rows. */
