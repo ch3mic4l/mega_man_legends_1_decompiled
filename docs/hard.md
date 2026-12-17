@@ -15,9 +15,31 @@ FUNCTIONAL with independent equivalence tests; figures and remaining gaps:
 User rulings TAILPLAN-Q1 (2026-12-16 22:01, the stopping rule) and TAILPLAN-Q2 (a) with adjustment 1 (2026-12-17 00:43): a
 [tail-census](hard/tail-census.md) row with no lever left that nobody has tried is **final**. It stays FUNCTIONAL (INCLUDE_ASM on
 the PS1, its tested C on the PC, functest kept), is finished, and is no longer worked: no further rounds, sweeps or retries unless
-new evidence about the object, the call or the exact access appears, or the user rules otherwise. Rows still in a round
-(closerows1/2/3, sparkabi1, the PS1-exact rollouts ps1exact2/3/4/5, and the 24 of TAILPLAN-Q1) join this table when
-their round reports. Recorded by m7-tailfinal1.
+new evidence about the object, the call or the exact access appears, or the user rules otherwise. Recorded by m7-tailfinal1;
+the rounds that reported since (closerows1/2/3, sparkabi1, ringlife1, cdcall1, handround1/2/3, hardhand8, ps1exact2 to 5,
+hasmtier2) were folded in by m7-taildocs1 (2026-12-17), which also gives every census row its
+[current disposition](hard/tail-census.md#current-disposition-of-the-79-rows-m7-taildocs1-2026-12-17).
+
+**Totals of the 79 census rows (m7-taildocs1, lane6 BASE `e268ee3c5d`, perm-hard 2 ledger read 07:1x):**
+
+| Disposition | Rows |
+| --- | ---: |
+| FUNCTIONAL left (once m7-handround2, tip t1188, merges; 55 at this BASE) | 54 |
+| PS1-exact, landed ([P21]) | 20 |
+| Hand-written assembly tier (F004, F005; 11 functions in the tier with the nine block functions) | 2 |
+| FAKEMATCH (F216, m7-handround2, merging) | 1 |
+| MATCHING (F035, F036, m7-walkmask1) | 2 |
+| **Total** | **79** |
+
+The 54 FUNCTIONAL rows split as:
+
+| FUNCTIONAL row state | Rows |
+| --- | ---: |
+| final (this table) | 16 |
+| exact form refused, ZERODIFF-Q1 (b) candidates (next table) | 30 |
+| permuter sweep pending (perm-hard round 2: F032, F062, F094, F109, F134, F215, F241) | 7 |
+| open lead for an orchestrator check (F238: a 520 B match reverted only under [C4], nearretry3) | 1 |
+| **Total** | **54** |
 
 | ID | Function | Unit | Class | Why final | Cites |
 | --- | --- | --- | --- | --- | --- |
@@ -27,6 +49,18 @@ their round reports. Recorded by m7-tailfinal1.
 | F227 | `Stg_step_scaled_motion` | st1a/text_8011C870 | FRAME | The 0x40 frame comes only from a dead local (refused); with the frame closed the draw pointer, X/Z reads and the double pos.y store still differ; astramax2's direct access, typed record and stack objects all failed. | [hardhand5](hard/hard-m7-hardhand5.md#L43) |
 | F004 | `Stack_switch_scratchpad` | main/game_800155A4 | SP | HAND-WRITTEN TIER (TAILPLAN-Q2c, m7-hasmtier2): saves `$sp` and loads the scratchpad stack top, which no C compiler writes from a constant; INCLUDE_ASM on the PS1, the empty PC C and its functest kept (`tools/handasm.py`). | [tail-census](hard/tail-census.md#L27) |
 | F005 | `Stack_restore_scratchpad` | main/game_800155A4 | SP | HAND-WRITTEN TIER (TAILPLAN-Q2c, m7-hasmtier2): reloads `$sp` from the saved word, as F004. | [tail-census](hard/tail-census.md#L28) |
+| F017 | `Load_screen_spin_step` | main/game_80017618 | REG | One round (ringlife1): the spin step's db placement found no size match; no untried lever. | [ringlife1](hard/hard-m7-ringlife1.md) |
+| F018 | `Load_screen_close_ring` | main/game_80017618 | REG | One round (clsring1 + ringlife1): the better FUNCTIONAL body (70 -> 34 differing lines at the exact 1,624 B) landed; no match, no untried lever. | [ringlife1](hard/hard-m7-ringlife1.md), [clsring1](hard/hard-m7-clsring1.md) |
+| F020 | `Sound_init` | main/game_80017618 | SET | Three linked lines left at size (hardhand7); one hand round (handround2, 29 new forms) no match; perm-hard 2 seeds 1 to 6 done, best 130. | [hardhand7](hard/hard-m7-hardhand7.md#L172), `hard-m7-handround2.md` (lane7, tip t1188) |
+| F021 | `Sound_mixer_step` | main/game_80017618 | REG | One hand round (handround3) no legal match (best 23 lines at size); the 11-line form needs an overlapping column [M1]; perm-hard 2 seeds 1 to 6 done, best 110. | [handround3](hard/hard-m7-handround3.md), [hardhand2](hard/hard-m7-hardhand2.md#L16) |
+| F022 | `Cd_read_buffer_start` | main/game_80017618 | ADDR | One round (cdcall1, census lever 4): no match; the per-call rebuild of `&Cd_result` is reachable only through the refused `absolute_externs` route (F032-Q1 (b)). | [cdcall1](hard/hard-m7-cdcall1.md) |
+| F023 | `Cd_state_read_range` | main/game_80017618 | ADDR | As F022 (cdcall1). | [cdcall1](hard/hard-m7-cdcall1.md) |
+| F024 | `Cd_state_read_chunks` | main/game_80017618 | ADDR | As F022 (cdcall1). | [cdcall1](hard/hard-m7-cdcall1.md) |
+| F139 | `St03_step_area_2_scene_select` | st03/text | ADDR | One hand round (handround2, 22 new forms) no match, the word save and restore kept; perm-hard 2 seeds 1 to 6 done, best 329. | `hard-m7-handround2.md` (lane7, tip t1188), [fbxarg1](hard/hard-m7-fbxarg1.md#L40) |
+| F194 | `Stg_fx_sparks_update` | st0e/text_80109094 | ARG | One round (sparkabi1): two-byte endpoint alignment recovered the eight halfword loads but added stores and broke the MATCHING line helper; no untried lever. | [sparkabi1](hard/hard-m7-sparkabi1.md) |
+| F208 | `Stg_fx_sparks_update` | st14/text_801011D4 | ARG | As F194 (sparkabi1). | [sparkabi1](hard/hard-m7-sparkabi1.md) |
+| F232 | `Stg_fx_sparks_update` | st1a/text_80127AE4 | ARG | As F194 (sparkabi1). | [sparkabi1](hard/hard-m7-sparkabi1.md) |
+| F217 | `St19_step_aim_release_child` | st19/text | REG | One hand round (hardhand8, 609 trials, best 50 lines at size); perm-hard 2 seeds 1 to 6 done, best 3803. | [hardhand8](hard/hard-m7-hardhand8.md) |
 
 ### Exact form exists (refused): ZERODIFF-Q1 (b) candidates, not final
 
@@ -51,6 +85,22 @@ The fifth column names the refused construct of the exact form and the rule that
 | F152 | `Stg_hit_spin_step` | st05/text_8011A194 | SEQ | 23 -> 0 only with an unruled device: the comma plus parked zero (lacks a P5 ruling); cancelling arithmetic, the other route to the zero updates, is refused by D2; best admitted form 2 lines. Added after the closerows1 review (P3, orchestrator 2026-12-17 02:0x). | [fableswarm2](hard/hard-m7-fableswarm2.md#L128), [tail-census](hard/tail-census.md#L107) |
 | F165 | `St09_init_ground_offset_actor` | st09/text_80103E80 | COPY | Word aliases restore the clear schedule; the negative slot comes only from signed PS1 address arithmetic, which establishes no containing allocation or field owner [P5/M34] (no ruling); caching the slot leaves 6 lines. Added after the closerows1 review (P3, orchestrator 2026-12-17 02:0x). | [fnlstage7](hard/hard-m7-fnlstage7.md#L66), [stgpromo5](hard/hard-m7-stgpromo5.md#L43), [tail-census](hard/tail-census.md#L118) |
 | F100 | `Score_records_init` | main/game_80064060 | EXT | Form (e) of cgen1b: `a` and `zero` typed, `b` and `c` through a flat word index over the `Rec16` records (`((u32 *)D_800C1B94)[i * 4 + 1]` / `[i * 4 + 2]`), loop 2 in the target's store order: MATCH, `make check` green, whole-build byte identity; refused as a cast word view across typed records ([M34], the 11-03/11-04 cast-word rulings). Best admitted typed form 34 lines (seven more 42, permuter `4qt5e47i` no hit). Moved from Final after the tailfinal1 review (P2, m7-tailfinal1fix1). | [cgen1b](hard/hard-m7-cgen1b.md#L19), [cgen1b ruling](hard/hard-m7-cgen1b.md#L53), [fablepass3](hard/hard-m7-fablepass3.md#L21), [fnlcensus1](hard/hard-m7-fnlcensus1.md#L26) |
+| F057 | `Camera_build_orbit_matrix` | main/game_80037534 | EXT | Private linked MATCH 880/880 B with an asm-label alias of `D_800A39F0` and the `[0]` store reordered; asm-label aliases refused (FM8-R R1, user 2026-11-30); closerows3's round (two F1 forms) no match. | [fnlmain8](hard/hard-m7-fnlmain8.md#L50), [fnlmain8 FM8-R](hard/hard-m7-fnlmain8.md#L101), [closerows3](hard/hard-m7-closerows3.md#L24) |
+| F121 | `Actor_test_pool_room` | main/game_800358F0 | EXT | Private linked MATCH 244 B with four word aliases over the count bytes and a typed pool alias (FM8-R R1, refused); closerows3's `wordsyms-offset` 42 lines. | [fnlmain8](hard/hard-m7-fnlmain8.md#L53), [closerows3](hard/hard-m7-closerows3.md#L23) |
+| F087 | `Moji_cmd_call_selected` | main/game_800485E4 | CALL | Byte-identical only with `func_8001DA8C` declared with a result; the callee is `void` and none of 591 calls reads one ([M11]/[P5]). | [closerows2](hard/hard-m7-closerows2.md) |
+| F213 | `St17_cursor_effect_start` | st17/text_80109334 | CALL | Byte-identical only with a five-argument call of a callee that reads six (outside [M43]). | [closerows2](hard/hard-m7-closerows2.md), [fablepass13](hard/hard-m7-fablepass13.md#L53) |
+| F229 | `Stg_colour_fade_step` | st1a/text_8011C870 | CALL | Byte-identical only with a `void` callee declared to return a value ([M11]/[P5]). | [closerows2](hard/hard-m7-closerows2.md) |
+| F230 | `Stg_colour_fade_step_alt` | st1a/text_8011C870 | CALL | As F229 (identical asm). | [closerows2](hard/hard-m7-closerows2.md) |
+| F131 | `Stg_scaling_object_init` | st00/text_80111718 | SEQ | Moving the f08 read above independent stores reached zero; the retention ruling refuses that reorder [M26]. closerows1 recorded it as "final: no untried lever". | [closerows1](hard/hard-m7-closerows1.md), [neonmatch1](hard/hard-m7-neonmatch1.md#L7) |
+| F177 | `Stg_woods_boss_step_circle` | st0a/text_80108794 | COPY | `u32-all-calls` 0/0 at 1092 B: the fourth coordinate passed as an ignored word argument (a private view with no shared layout contract, [P5]). closerows1 recorded it as "final: no untried lever". | [fnlstage7](hard/hard-m7-fnlstage7.md#L22), [closerows1](hard/hard-m7-closerows1.md) |
+| F210 | `St14_step_walk_and_turn` | st14/text_8010CB98 | CALL | An int-returning private alias of `func_8002FEA4` differs only in the `jal` symbol names; the callee returns nothing (f210ret1), so [M11]/[P5] refuse it (W4 ruling, user 2026-12-05). closerows1 recorded it as "final: no untried lever". | [opusswarm2](hard/hard-m7-opusswarm2.md#L200), [f210ret1](hard/hard-m7-f210ret1.md#L9) |
+| F146 | `Stg_init_support_choice_actor` | st05/text_80113E6C | COPY | Byte-identical with the direct struct assignment and no snapshot local: the overlap-safe snapshot dropped ([P5]); closerows3 fix round: no untried lever. | [closerows3](hard/hard-m7-closerows3.md#L32) |
+| F182 | `Stg_aim_state_start` | st0b/text_8010A110 | RED | Byte-identical only with the duplicate position saves (`rowtab-two-position-words`, [M37 R2]); closerows3 fix round: no untried lever. | [closerows3](hard/hard-m7-closerows3.md#L26) |
+| F189 | `Stg_aim_state_start` | st0d/text | RED | As F182. | [closerows3](hard/hard-m7-closerows3.md#L26) |
+| F060 | `Stage_idx_apply_choices` | main/game_80037534 | SET | The doubled `do { } while (0)` around `k += 16` gives the exact form, refused under F060-Q1 (b); one hand round (handround3) best legal 56 lines at size. | [f060fm1](hard/hard-m7-f060fm1.md#L59), [handround3](hard/hard-m7-handround3.md) |
+| F117 | `Nearobj_pick_screen_centre` | main/game_8003450C | REG | `16_for_u32_plarr`: 0 real differences at 1,444 B, but only with the refused `__asm__` alias extern over `D_800B51B0` (or a shared retype); one hand round (handround3) ties at 40 lines; perm-hard 2 done. | [nearobj1](hard/hard-m7-nearobj1.md#L8), [handround3](hard/hard-m7-handround3.md) |
+| F218 | `St19_step_point_fx_then_flag` | st19/text | ROW | P146: a private 0/0 match whose kind-owned view declares the owner's `s16` +0x360 store as a `u8` selector ([M33/M34/M35]). | [fnlstage11](hard/hard-m7-fnlstage11.md#L81) |
+| F234 | `Stg_place_owner_orbit_sprite` | st1a/text_80127AE4 | ADDR | The `SceneIdView` `u16` member over two scene bytes ([M34], OF8-Q1 (c)): 12 lines, names only; one hand round (handround3) best legal 16 lines at size; perm-hard 2 done. | [opusform8](hard/hard-m7-opusform8.md#L122), [handround3](hard/hard-m7-handround3.md) |
 
 ## LOGO
 

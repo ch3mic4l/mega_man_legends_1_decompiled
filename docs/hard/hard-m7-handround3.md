@@ -17,7 +17,7 @@ legal form came within the 4 lines the brief sets for a polish run, and perm-har
 | Row | Function | Body at BASE | Best legal trial of this round | First differing decision |
 |---|---|---|---|---|
 | F021 | `Sound_mixer_step` | 26 lines, 1028 / 1024 B, score 270 | 23 lines, 1024 / 1024 B, score 160 (saved reverb word) | loop: one reduced address giv (the mode byte) where the target has two combined ones led by the sequence byte |
-| F117 | `Nearobj_pick_screen_centre` | 40 lines, 1444 / 1444 B, score 390 | ties at 40 / 390 (three wrappers) | loop: the flag pointer and the offset are plain user registers, set after the hoisted invariants; in the target they are reduced givs of an eliminated counter |
+| F117 | `Nearobj_pick_screen_centre` | 40 lines, 1444 / 1444 B, score 390 | ties at 40 / 390 (three wrappers) | loop: the flag pointer and the offset are plain user variables, set in the first block ahead of the three hoisted invariants; in the target they are set after the hoists, as reduced givs of an eliminated counter |
 | F060 | `Stage_idx_apply_choices` | 64 lines, 1088 / 1068 B, score 1072 | 56 lines, 1068 / 1068 B, score 320 | flow: the loop-depth weight of `k` (register priority in global alloc) |
 | F234 | `Stg_place_owner_orbit_sprite` | 50 lines, 500 / 536 B, score 3918 | 16 lines, 536 / 536 B, score 655 (pair macro) | expand: the scene id read is a plain scalar MEM, not a MEM marked in-struct |
 

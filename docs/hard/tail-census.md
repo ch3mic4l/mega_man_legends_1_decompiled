@@ -12,6 +12,30 @@ At `55566cc2d5445ff4f6acd8d3444becdce9833084` (lane7 after merge and claim, 16 D
 | Instruction selection, allocation and scheduling | SET 6, ADDR 8, REG 5, SCHED 3, ROW 2 | 24 | 0 |
 | Frame and block reconstruction or special machine state | FRAME 3, SP 2 | 5 | 0 |
 
+## Current disposition of the 79 rows (m7-taildocs1, 2026-12-17)
+
+Every row below appears exactly once. Read from the source at the lane6 BASE `e268ee3c5d` (mml1-1.0 `cda756a6bb` merged; the
+guard and marker in front of each function), the round logs, and the perm-hard round 2 ledger as read at 07:1x
+(`~/.cache/mml-tmp/permhard2/ledger.tsv`, the orchestrator's; seeds done / running / pending; no seed has scored 0). The rows
+with a decision live in the [Final and exact-form tables](../hard.md) of `docs/hard.md`.
+
+| Disposition | Count | Rows |
+|---|---:|---|
+| MATCHING (plain C) | 2 | F035, F036 (m7-walkmask1) |
+| FAKEMATCH, merging | 1 | F216 `Stg_spawn_linked_records` (st17): FAKEMATCH(F1, parked-const, edited body) by m7-handround2 (lane7, tip t1188, APPROVE 07:14); still FUNCTIONAL at this BASE |
+| PS1-exact, landed ([P21], `PS1EXACT(rule)` arm) | 20 | F019, F063, F065, F066, F088, F123, F132, F150, F155, F157, F192, F200, F203, F207, F220, F236, F239, F243, F244, F245 |
+| Hand-written assembly tier (TAILPLAN-Q2c) | 2 | F004, F005 |
+| Final (FUNCTIONAL, finished) | 16 | F075, F118, F227, F247 (m7-tailfinal1); F017, F018 (ringlife1); F020, F139 (handround2; perm-hard 2 done, best 130 / 329); F021 (handround3; perm-hard 2 done, best 110); F022, F023, F024 (cdcall1: only the refused `absolute_externs` route, F032-Q1 (b)); F194, F208, F232 (sparkabi1); F217 (hardhand8; perm-hard 2 done, best 3803) |
+| Exact form exists (refused): ZERODIFF-Q1 (b) candidates | 30 | F001, F006, F025, F097, F098, F100, F104, F114, F116, F135, F152, F161, F165, F174 (m7-tailfinal1); F057, F121 (FM8-R R1 asm-label aliases, fnlmain8); F087, F213, F229, F230 (closerows2: a call that disagrees with its callee); F131, F177, F210 (closerows1 zeros: M26 reorder, ignored fourth argument, non-void callee); F146, F182, F189 (closerows3: direct overlap copy, duplicate stack stores); F060 (doubled F1, F060-Q1 (b)); F117 (`__asm__` alias array, nearobj1); F218 (byte view over the +0x360 halfword, fnlstage11 P146); F234 (`SceneIdView`, OF8-Q1 (c)) |
+| Permuter sweep pending (perm-hard round 2), FUNCTIONAL | 7 | F032 (6 seeds running), F062 (6 running; handround1 done), F094 (3 running; handround2 done), F109 (6 pending), F134 (2 running; handround1 done), F215 (6 running), F241 (6 pending; handround1 done) |
+| Open lead, orchestrator check | 1 | F238 `St1d_step_burst_then_fade` (st1d): [nearretry3](hard-m7-nearretry3.md#L13) matched all 520 B (`40f723eac9`, P-Q1 narrow selector) and reverted it only for a branch clash [C4] ("reapply only after the conflict clears"); no later log reapplies it or rules it out |
+| **Total** | **79** | |
+
+Totals: **FUNCTIONAL left 54** once t1188 merges (16 final + 30 exact-form candidates + 7 sweep pending + 1 open lead; 55 at
+this BASE with F216). Final 16; PS1-exact 20 landed and 30 candidates; hand-written tier 2 of these rows (11 functions in the
+tier with the nine game_80017618 block functions); permuter sweep pending 7. F060 also has perm-hard 2 seeds 3 to 6 running and
+F216 seeds 2 to 6 running or pending; a hit on either is new evidence only, not a reopening.
+
 ## How to read the inventory
 
 * MJS `261216-181857-ba4cf1` ran `make check`, `make expected`, the `tools/progress.py` unit measurement with separate FAKEMATCH counting and, for **each** `functional` key, `.venv/bin/python tools/diff.py FUNCTION --unit UNIT --nonmatching --full --width 160`. B is the expected symbol size. Lines is the tool's current summary (5,629 in all), including operand, address and jump-table differences. Zero means scratch MATCH. Neither zero nor equal length certifies a legal C body or replaces a normal linked comparison. Trial figures in the notes below belong to the linked logs, sometimes to older bodies or by-name probes.
@@ -155,7 +179,7 @@ Read the compiler's loop notes, weighted reference count and live interval at th
 |---|---|---|---:|---:|---|---|
 | F035 | `main/game_800203A8` | `Map_walk_models_mode01` | 416 | 9 | SET | Mask materializes before 0x7fffffff. [FBM 12 fixes the order but swaps mask and end in s5/s6](hard-m7-fbmain1.md#L54). **Done (m7-walkmask1, `0b651412da`): MATCHING in plain C, the mask set after the first word's clear and the group end after the word's clear ([log](hard-m7-walkmask1.md)).** |
 | F036 | `main/game_800203A8` | `Map_walk_models_mode23` | 416 | 9 | SET | Same four register, three immediate and two displaced lines. [Same installed FBM 2](hard-m7-fbmain1.md#L66). **Done (m7-walkmask1, `0b651412da`): MATCHING in plain C, the mask set after the first word's clear and the group end after the word's clear ([log](hard-m7-walkmask1.md)).** |
-| F020 | `main/game_80017618` | `Sound_init` | 436 | 40 | SET | [Three linked lines left at size](hard-m7-hardhand7.md#L172). Loads 127 before clearing two arguments and forming the queue address. F1 alone failed. |
+| F020 | `main/game_80017618` | `Sound_init` | 436 | 40 | SET | [Three linked lines left at size](hard-m7-hardhand7.md#L172). Loads 127 before clearing two arguments and forming the queue address. F1 alone failed. One hand round (m7-handround2, 29 new forms, `hard-m7-handround2.md` on lane7): no match, stays FUNCTIONAL; final. |
 | F060 | `main/game_80037534` | `Stage_idx_apply_choices` | 1068 | 57 | SET | +20 B. Counter priorities rotate. [Six trial zeros](hard-m7-f060fm1.md#L59) depend on extra weighting and a halfword stride device [P5]. [Doubled F1](hard-m7-f060fm1.md#L100) is out. [One hand round](hard-m7-handround3.md) (2026-12-17): legal best 56 lines by name at the exact size; a single wrapper is no loop level to flow; the exact form is the refused doubled one: a PS1-exact question. |
 | F134 | `st02/text` | `Stg_scene_phase_step` | 360 | 10 | SET | The two display steps must survive the angle update. [Two large screens](hard-m7-hardhand6.md#L51) prefer a 17-line subtraction form by score. Uninitialized pointer seed fails [P5]. [One hand round](hard-m7-handround1.md) (2026-12-17): 16 forms moving the accum load, best ties at 10 lines / 650; sched places the load freely, no match. |
 | F215 | `st17/text_8010C36C` | `St17_draw_sphere_quads` | 496 | 62 | SET | −24 B. [Color folds zero, then radius and spill placement drift](hard-m7-opusswarm2.md#L215). [Moving the combine either side of allocation](hard-m7-sphquads2.md#L13) failed to beat 25. |
@@ -171,9 +195,9 @@ Map each address to its real owner and trace its last use through the next call.
 | F024 | `main/game_80017618` | `Cd_state_read_chunks` | 3236 | 233 | ADDR | −4 B. [Two bank bases in s5/s3](hard-m7-fnlmain10.md#L72). Count includes 26 jump-table lines downstream. |
 | F032 | `main/game_800203A8` | `Backdrop_draw_layers` | 1320 | 164 | ADDR | [Address materialization changes the saved set](hard-m7-bdlayers1.md#L12), 125 register lines. Da32u failed. [Three absolute externs refused](hard-m7-fableswarm2.md#L40) (F032-Q1). |
 | F062 | `main/game_80043F34` | `StgFx_step_effect` | 592 | 7 | ADDR | [First D_800B5338 base and one halving register](hard-m7-stgfxshape1.md#L13). Ea/32u worse. [Second alias refused](hard-m7-opusswarm2.md#L169). [One hand round](hard-m7-handround1.md) (2026-12-17): the by-symbol update needs a scalar declaration of the word (expand, `memory_address()`): a PS1-exact question; no new form. |
-| F094 | `main/game_800485E4` | `Hud_draw_weapon_gauge` | 520 | 38 | ADDR | −4 B. [Weapon_slot_stat_tables folded into the low half](hard-m7-fbmain2.md#L106), 0x7fff late. Actual loop hoists too much. Volatile lacks evidence. |
-| F139 | `st03/text` | `St03_step_area_2_scene_select` | 724 | 37 | ADDR | +4 B. [Scene_work.f24 keeps s2 saved](hard-m7-fbxarg1.md#L40). Scoped extra argument and symbol view still miss. One-line scalar extern route fails [P5]. |
-| F234 | `st1a/text_80127AE4` | `Stg_place_owner_orbit_sprite` | 536 | 59 | ADDR | −36 B. [SceneIdView spans two separate scene bytes](hard-m7-opusform8.md#L122) [M34]. Legal paired-byte helper still 25. [One hand round](hard-m7-handround3.md) (2026-12-17): ten legal spellings, best 16 lines by name at the exact size; only a `u16` member or index read gives the in-struct MEM (expand): a PS1-exact question. |
+| F094 | `main/game_800485E4` | `Hud_draw_weapon_gauge` | 520 | 38 | ADDR | −4 B. [Weapon_slot_stat_tables folded into the low half](hard-m7-fbmain2.md#L106), 0x7fff late. Actual loop hoists too much. Volatile lacks evidence. One hand round (m7-handround2, 18 new forms, `hard-m7-handround2.md` on lane7): no match, stays FUNCTIONAL; perm-hard 2 seeds still running. |
+| F139 | `st03/text` | `St03_step_area_2_scene_select` | 724 | 37 | ADDR | +4 B. [Scene_work.f24 keeps s2 saved](hard-m7-fbxarg1.md#L40). Scoped extra argument and symbol view still miss. One-line scalar extern route fails [P5]. One hand round (m7-handround2, 22 new forms, `hard-m7-handround2.md` on lane7): no match, stays FUNCTIONAL; final. |
+| F234 | `st1a/text_80127AE4` | `Stg_place_owner_orbit_sprite` | 536 | 59 | ADDR | −36 B. [SceneIdView spans two separate scene bytes](hard-m7-opusform8.md#L122) [M34]. Legal paired-byte helper still 25. [One hand round](hard-m7-handround3.md) (2026-12-17): eight legal spellings (forms 2, 3, 5 to 10), best 16 lines at the exact size (form 2, score 655); two refused controls apart from them (forms 1 and 4, a `u16` member or index read over the two scene bytes, OF8-Q1 (c) class: 12 lines, score 60, names only). Only those give the in-struct MEM (expand): a PS1-exact question. |
 
 ## Incoming register state (ABI)
 
@@ -204,7 +228,7 @@ Compare the last pre-reorganization instruction stream with the scheduled one. O
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F216 | `st17/text_8011552C` | `Stg_spawn_linked_records` | 1096 | 25 | SCHED | −4 B. [Eight-line candidate](hard-m7-hardhand4.md#L36) still shares header 1 with the animation clamp, loses the separate delay-slot load and reloads X late. Duplicate arms rejoin. |
+| F216 | `st17/text_8011552C` | `Stg_spawn_linked_records` | 1096 | 25 | SCHED | −4 B. [Eight-line candidate](hard-m7-hardhand4.md#L36) still shares header 1 with the animation clamp, loses the separate delay-slot load and reloads X late. Duplicate arms rejoin. **Done (m7-handround2, lane7, merging as tip t1188): FAKEMATCH(F1, parked-const, edited body)**, 1096 / 1096 B; see `hard-m7-handround2.md` (lane7 / mml1-1.0 once merged). |
 | F241 | `st1d/text_801108AC` | `Stg_spawn_pass_nodes` | 1248 | 5 | SCHED | +4 B. [Group-one initialization misses the head compare slot](hard-m7-hardhand4.md#L65) even with the REG_DEAD issue removed. [Column change](hard-m7-spawnpass1.md#L18) regresses. [One hand round](hard-m7-handround1.md) (2026-12-17): `i = 1` before the head compare and row-pointer forms, 31 to 103 lines, none better; reorg cannot steal the set (s3 live on the fall-through). |
 | F109 | `main/game_8002E3D0` | `Model_block_draw` | 984 | 214 | SCHED | +8 B. [GTE transfer waits and depth slots](hard-m7-modelblkshape1.md#L42). 896 combinations still 185 at 992 B. A size hit alone leaves the AVSZ waits unresolved. |
 
