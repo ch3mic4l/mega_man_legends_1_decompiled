@@ -581,12 +581,23 @@ def fallback_script(entry):
 @pytest.mark.parametrize('route', ['--code-only', '--code-portable'])
 @pytest.mark.parametrize('snapshot', [True, False])
 @pytest.mark.parametrize('command', [['ninja'], ['.venv/bin/python', 'tools/progress.py'], ['bash', '-ec', 'tools/x.sh']])
-def test_matrix_expected_step_per_route_input(monkeypatch, route, snapshot, command):
-    """Snapshot present: the snapshot entry (its graph builds expected/ objects from the snapshot's split; no wrapper). Missing:
-    the plain wrapper with the expected/ build, for either route spelling and whatever the command (one that reads expected/,
-    one that does not, one whose need cannot be told: all build it)."""
+def test_matrix_expected_step_per_route_input(tmp_path, monkeypatch, route, snapshot, command):
+    """Snapshot present: the snapshot route (--code-only: the snapshot entry, whose graph builds expected/ objects from the
+    snapshot's split; --code-portable: the preparation job of that snapshot; no wrapper either way). Missing: the plain wrapper
+    with the expected/ build, for either route spelling and whatever the command (one that reads expected/, one that does not,
+    one whose need cannot be told: all build it). The preparation is stubbed at its submit (no /mjs path: farm-safe)."""
     fake = fake_route(monkeypatch, [SNAP if snapshot else None])
+    monkeypatch.setenv('MML_CODEPREP_DIR', str(tmp_path / 'codeprep'))
+    preps = []
+    monkeypatch.setattr(runner, 'prep_submit', lambda sha, refs, cmd, found, *a, **kw: preps.append(found) or 'prep-1')
+    finish = runner.code_portable_finish
+    monkeypatch.setattr(runner, 'code_portable_finish',
+                        lambda pending: finish(pending) if pending.get('plain') else (preps.append(pending['job']) or 0))
     assert runner.main([REV, route, *OPTS, '--', *command]) == 0
+    if snapshot and route == '--code-portable':
+        assert fake.calls == [] and preps == [SNAP, 'prep-1']
+        return
+    assert preps == []
     (_key, entry), = fake.calls
     script = fallback_script(entry)
     if snapshot:
