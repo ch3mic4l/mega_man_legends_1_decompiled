@@ -444,7 +444,7 @@ def test_makefile_and_docs_name_dist_macos():
     assert "tools/pc/dist.py --platform macos" in make
     assert "dist-macos: macOS-only" in make
     assert "make dist-macos" in make
-    commands = (ROOT / "docs/commands.md").read_text()
+    commands = (ROOT / "docs/commands.md").read_text() + "\n" + "\n".join(p.read_text() for p in sorted((ROOT / "docs/commands").glob("*.md")))
     assert "make dist-macos" in commands
     assert "Mach-O" in commands and "notariz" in commands
     audit = (ROOT / "docs/release-audit-1.0.md").read_text()
@@ -579,7 +579,7 @@ def test_makefile_and_docs_name_universal_macos():
     assert "dist.py --platform macos --arch $(mac_arch)" in make
     assert "MAC_ARCH" in make and "MAC_ARCHS" in make
     assert "universal" in make
-    commands = (ROOT / "docs/commands.md").read_text()
+    commands = (ROOT / "docs/commands.md").read_text() + "\n" + "\n".join(p.read_text() for p in sorted((ROOT / "docs/commands").glob("*.md")))
     assert "mac-universal" in commands and "macos-universal" in commands
     building = (ROOT / "docs/building-macos.md").read_text()
     assert "make mac-universal" in building and "universal" in building.lower()

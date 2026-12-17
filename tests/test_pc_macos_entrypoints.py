@@ -276,7 +276,7 @@ def test_group_members_falls_back_to_ps_without_proc(monkeypatch):
 # --- docs ------------------------------------------------------------------------------------------------------------
 
 def test_docs_document_new_targets_and_the_macos_linux_split():
-    commands = (ROOT / "docs/commands.md").read_text()
+    commands = (ROOT / "docs/commands.md").read_text() + "\n" + "\n".join(p.read_text() for p in sorted((ROOT / "docs/commands").glob("*.md")))
     for text in ("make mac-test", "make mac-smoke", "## macOS support", "make check", "pc_functest", "Redux oracle",
                  "pc-san", "ps1_metadata.py", "tools/mjs/Containerfile", "Linux x86-64"):
         assert text in commands, text
