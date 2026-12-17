@@ -152,7 +152,7 @@ void Moji_set_text_param(s32 value);
 /* Sets the byte Moji_call_index from the low byte of a word (src/main/game_800485E4.c, C): Start_down_menu_step passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
 void Moji_set_call_index(s32 value);
 void Moji_stop_slot(s32 slot);
-/* Sets the word D_80098AF4 (src/main/game_800485E4.c, C): the SUPPORT screen's weapon steps hand it the price (ten times a table halfword) of the part the cursor is on, and the stage text calls it too */
+/* Sets the word Moji_current_price (src/main/game_800485E4.c, C): the SUPPORT screen's weapon steps hand it the price (ten times a table halfword) of the part the cursor is on, and the stage text calls it too */
 void Moji_set_price(s32 value);
 /* Clears the byte +7 of the 8-byte block it is given (src/main/game_800358F0.c, C): the stage overlays call it on the block of an object's sub-record before the object starts (st05's Stg_turn_shoot_substate) */
 void Chase_reset(u8 *chase);

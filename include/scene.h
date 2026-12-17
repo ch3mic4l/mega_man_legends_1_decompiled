@@ -49,7 +49,7 @@ extern s32 Game_project_total_5[], Game_project_total_4[];
 /* A typed view of Game_work (D_800C1B10, 0x210 bytes, the block the save copies) for code that reaches several of its fields from one base, as
  * Stage_choice_setup's asm does (every access below is an offset of one register): f28..f3C the six stage 5 / stage 6 counters (st06 reads them as
  * Game_project_total_0..Game_project_total_4; f28..f34 go to Stage_apply_record_level / Stage_apply_city_hall_level as their u32 records, f38 / f3C are Game_project_total_5 / Game_project_total_4), stage the
- * stage index (Game_stage), f66 / f67 the stage 5 / stage 6 unit counts (D_800C1B76 / D_800C1B77). The other units keep their own declarations of
+ * stage index (Game_stage), f66 / f67 the stage 5 / stage 6 unit counts (Game_downtown_unit_count / Game_city_hall_unit_count). The other units keep their own declarations of
  * D_800C1B10 (config/xdecl_exceptions.yaml); the request bytes at +0x64 / +0x65 stay their own objects (Stage_downtown_setup_request / Stage_city_hall_setup_request, question 34). */
 typedef struct {
     u8 pad00[0x28];
@@ -69,7 +69,7 @@ typedef struct {
 PS1_LAYOUT(GameWork, 0x210);
 
 /* Game_work +0x64 / +0x65 (Stage_downtown_setup_request, Stage_city_hall_setup_request): the stage 5 and stage 6 timer set-up request bytes, two u8 objects as splat's bss labels have them
- * (user ruling 2026-11-10, question 34), not a word; the bytes at +0x66 / +0x67 follow as D_800C1B76 / D_800C1B77. Not declared here: each unit declares
+ * (user ruling 2026-11-10, question 34), not a word; the bytes at +0x66 / +0x67 follow as Game_downtown_unit_count / Game_city_hall_unit_count. Not declared here: each unit declares
  * them as its -G needs (config/xdecl_exceptions.yaml): the -G0 unit game_8003B5B4.c as the plain u8 scalars, the -G32 units game_80064060.c and
  * game_80037534.c unsized (`[]`, absolute addressing; a scalar is $gp-relative there). */
 

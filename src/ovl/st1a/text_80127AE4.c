@@ -1407,14 +1407,14 @@ extern u32 St1a_indexed_near_effect_phases[];
 extern u8 D_801397DC[];
 
 /* Per-frame step of an effect object (kind not shown): runs the state handler St1a_indexed_near_effect_phases[f09], reads the colour from the byte
- * table St1a_indexed_near_colours (row f0E, column f0D; plus 0x20 when D_800C1B6B is below 2) and fires func_800341BC from the position f38
+ * table St1a_indexed_near_colours (row f0E, column f0D; plus 0x20 when Game_stage_mode is below 2) and fires func_800341BC from the position f38
  * (radius f38.w / 2, 0xA000, colour | 0x10000000). */
 void MainGate_step_indexed_near_effect(StgRec *effect) {
     u32 color;
     u8 *color_table;
 
     PS1_FN(StgFn, St1a_indexed_near_effect_phases[effect->f09])(effect);
-    if (D_800C1B6B[0] >= 2) {
+    if (Game_stage_mode[0] >= 2) {
         color_table = St1a_indexed_near_colours;
         color = (color_table + (s8)effect->f0E * 4)[effect->f0D]; /* f0E and f0D are read in both arms: cached in locals they give 7 and 11 differing lines (size 260 -> 252 and 264 B) */
     } else {

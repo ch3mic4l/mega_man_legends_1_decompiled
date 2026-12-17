@@ -331,7 +331,7 @@
   rule: "LINT"
   file: "src/main/game_800485E4.c"
   function: "Moji_draw_AD_choice_toggle_cursor"
-  text: "line +73: `text = D_8008CACC[d[*PS1_P(u8, Moji_variable_addresses[d[3]]) + 5]];` offsets a byte view of a record (`d[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
+  text: "line +73: `text = Moji_script_table[d[*PS1_P(u8, Moji_variable_addresses[d[3]]) + 5]];` offsets a byte view of a record (`d[CONST]`) without the `/* PS1-layout */` tag: add it to the line (or a `/* PS1-layout: ... */` comment above that names the offsets of the whole run of statements), unless the pointer is a table, a string or a buffer"
   body_sha256: "2dc951dbfebba34001e907285b06cbcba04d4e086694d70b71191a951b06d552"
   base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

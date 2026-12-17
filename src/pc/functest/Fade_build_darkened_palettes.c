@@ -1,7 +1,7 @@
 /* Equivalence test of `Fade_build_darkened_palettes` (MATCHING since m7-swfix23) (src/main/game_80017618.c): writes the darkened copy of two 128-colour runs of the palette image
  * Fade_palette_image. The expectation comes from the original asm, read instruction by instruction (Fade_build_darkened_palettes.s of the matching build's split):
  *
- *   - the fade level is a signed halfword (lh) at D_800C1B70; the two thresholds are unsigned compares (sltiu) against 0x41 and 0x21 of that
+ *   - the fade level is a signed halfword (lh) at Game_fade_level; the two thresholds are unsigned compares (sltiu) against 0x41 and 0x21 of that
  *     sign-extended value, so a negative level is a huge unsigned one: the colours are copied unchanged, as for every level above 0x40;
  *   - the palette base is t4 = Fade_palette_image and the destination base t5 = t4 + 0x4000 bytes (0x2000 colours on); two runs (t2 = 0, 1) of 128
  *     colours (a3 = 0..0x7F); the run's table entry is at Fade_palette_runs + 4 * run: a halfword x there and a halfword y at D_80097A3A + 4 * run
@@ -29,7 +29,7 @@
 
 void Fade_build_darkened_palettes(void);
 
-#define LEVEL_OFF 0x000C1B70u /* D_800C1B70, s16 */
+#define LEVEL_OFF 0x000C1B70u /* Game_fade_level, s16 */
 #define ENTRY_OFF 0x00097A38u /* Fade_palette_runs: {x0, y0, x1, y1} halfwords (D_80097A3A is +2) */
 #define PAL_OFF 0x0008F168u   /* Fade_palette_image */
 #define AREA 0x8800u          /* up to colour 0x4400: ends before ENTRY_OFF */

@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic clear counts, play times and modes. */
 /* Behaviour test of st1b `Flutter_begin_ending_departure` (src/ovl/st1b/text.c), the ending's start (review m7-mainname13 r1, P2 #2):
  * the clear count Game_clear_count[0] (u16) goes up by one below 0xFFFF and stays at 0xFFFF; Game_clear_frames takes the play time Game_play_frames; the
- * ending flag Game_ending_flag is set to 1 when the time is at most 0x4F19F or the mode D_800C1B6B is 2, else left as it was. The calls:
+ * ending flag Game_ending_flag is set to 1 when the time is at most 0x4F19F or the mode Game_stage_mode is 2, else left as it was. The calls:
  * Camera_init_scene_motion(0, 0, 0) once, then Scene_spawn_record on the six 0x14-byte entries from Flutter_ending_departure_spawn_records in order (both through the generic hook);
  * Scene_release_spawned_actors runs for real with no spawned actor, and Scene_start_script installs Flutter_ending_departure_script and Flutter_ending_departure_stop_word. */
 #include "functest.h"
@@ -16,7 +16,7 @@ void st1b__Flutter_begin_ending_departure(StgRec *);
 extern u16 Game_clear_count[];
 extern u32 Game_play_frames, Game_clear_frames;
 extern s16 Game_ending_flag;
-extern s8 D_800C1B6B;
+extern s8 Game_stage_mode;
 extern u32 Scene_spawned_actor_mask;
 extern u32 D_800BC7F0[];
 extern u32 Scene_script_record_address;
@@ -59,7 +59,7 @@ void functest_st1b_Flutter_begin_ending_departure(void) {
                 Game_play_frames = times[ti];
                 Game_clear_frames = 0x13579BDFu;
                 Game_ending_flag = 0x7777;
-                D_800C1B6B = modes[mi];
+                Game_stage_mode = modes[mi];
                 D_800BC7F0[0] = 0;
                 Scene_script_record_address = 0;
                 ncall = 0;

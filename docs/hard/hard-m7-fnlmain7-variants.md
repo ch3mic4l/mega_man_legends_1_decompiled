@@ -1946,14 +1946,14 @@ Linked comparison: 27/800, 300/296. Normal ELF: 3/75 words, 300/296 B, differs.
 @@ -21,9 +20,9 @@
      rec[8] = 5;
      if (rec[3] == 0) {
--        amounts = Pickup_amounts + D_800C1B6B[0] * 8;
+-        amounts = Pickup_amounts + Game_stage_mode[0] * 8;
 -        Game_zenny_add(amounts[entry], 0, 0);
-+        amounts = PS1_A(Pickup_amounts) + D_800C1B6B[0] * 16;
++        amounts = PS1_A(Pickup_amounts) + Game_stage_mode[0] * 16;
 +        Game_zenny_add(*PS1_P(u16, amounts + entry), 0, 0);
      } else {
--        amounts = D_8008A680 + D_800C1B6B[0] * 8;
+-        amounts = D_8008A680 + Game_stage_mode[0] * 8;
 -        Player_change_life(amounts[entry], 0);
-+        amounts = PS1_A(D_8008A680) + D_800C1B6B[0] * 16;
++        amounts = PS1_A(D_8008A680) + Game_stage_mode[0] * 16;
 +        Player_change_life(*PS1_P(u16, amounts + entry), 0);
      }
  }
@@ -1985,14 +1985,14 @@ Linked comparison: 33/1135, 300/296. Normal ELF: 10/75 words, 300/296 B, differs
 @@ -21,9 +20,9 @@
      rec[8] = 5;
      if (rec[3] == 0) {
--        amounts = Pickup_amounts + D_800C1B6B[0] * 8;
+-        amounts = Pickup_amounts + Game_stage_mode[0] * 8;
 -        Game_zenny_add(amounts[entry], 0, 0);
-+        amounts = PS1_A(Pickup_amounts) + D_800C1B6B[0] * 16;
++        amounts = PS1_A(Pickup_amounts) + Game_stage_mode[0] * 16;
 +        Game_zenny_add(*PS1_P(u16, amounts + entry * 2), 0, 0);
      } else {
--        amounts = D_8008A680 + D_800C1B6B[0] * 8;
+-        amounts = D_8008A680 + Game_stage_mode[0] * 8;
 -        Player_change_life(amounts[entry], 0);
-+        amounts = PS1_A(D_8008A680) + D_800C1B6B[0] * 16;
++        amounts = PS1_A(D_8008A680) + Game_stage_mode[0] * 16;
 +        Player_change_life(*PS1_P(u16, amounts + entry * 2), 0);
      }
  }
@@ -2026,14 +2026,14 @@ Linked comparison: 4/230, 296/296. Normal ELF: 70/74 words, 296/296 B, differs.
 @@ -21,9 +21,9 @@
      rec[8] = 5;
      if (rec[3] == 0) {
--        amounts = Pickup_amounts + D_800C1B6B[0] * 8;
+-        amounts = Pickup_amounts + Game_stage_mode[0] * 8;
 -        Game_zenny_add(amounts[entry], 0, 0);
-+        amounts = PS1_A(Pickup_amounts) + D_800C1B6B[0] * 16;
++        amounts = PS1_A(Pickup_amounts) + Game_stage_mode[0] * 16;
 +        Game_zenny_add(*PS1_P(u16, amounts + entry), 0, 0);
      } else {
--        amounts = D_8008A680 + D_800C1B6B[0] * 8;
+-        amounts = D_8008A680 + Game_stage_mode[0] * 8;
 -        Player_change_life(amounts[entry], 0);
-+        amounts = PS1_A(D_8008A680) + D_800C1B6B[0] * 16;
++        amounts = PS1_A(D_8008A680) + Game_stage_mode[0] * 16;
 +        Player_change_life(*PS1_P(u16, amounts + entry), 0);
      }
  }
@@ -2066,14 +2066,14 @@ Linked comparison: 0/0, 296/296. Normal ELF: 74/74 words, 296/296 B, whole MATCH
 @@ -21,9 +21,9 @@
      rec[8] = 5;
      if (rec[3] == 0) {
--        amounts = Pickup_amounts + D_800C1B6B[0] * 8;
+-        amounts = Pickup_amounts + Game_stage_mode[0] * 8;
 -        Game_zenny_add(amounts[entry], 0, 0);
-+        amounts = PS1_A(Pickup_amounts) + D_800C1B6B[0] * 16;
++        amounts = PS1_A(Pickup_amounts) + Game_stage_mode[0] * 16;
 +        Game_zenny_add(*PS1_P(u16, amounts + entry * 2), 0, 0);
      } else {
--        amounts = D_8008A680 + D_800C1B6B[0] * 8;
+-        amounts = D_8008A680 + Game_stage_mode[0] * 8;
 -        Player_change_life(amounts[entry], 0);
-+        amounts = PS1_A(D_8008A680) + D_800C1B6B[0] * 16;
++        amounts = PS1_A(D_8008A680) + Game_stage_mode[0] * 16;
 +        Player_change_life(*PS1_P(u16, amounts + entry * 2), 0);
      }
  }
@@ -8367,12 +8367,12 @@ Linked comparison: 91/6215, 304/396. Normal ELF: 2/99 words, 304/396 B, differs.
 
      if (restore == 0) {
 -        for (i = 0; i < 9; i++) {
--            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
--            D_800C1B94[i].a = D_8008FF64[i];
+-            Pair *pair = (Pair *)((u8 *)&Score_records[i] + 4);
+-            Score_records[i].a = D_8008FF64[i];
 -            pair->b = D_8008D034[i * 2];
 -            pair->c = D_8008D034[i * 2 + 1];
--            D_800C1B94[i].zero = 0;
-+        record = &D_800C1B94[0];
+-            Score_records[i].zero = 0;
++        record = &Score_records[0];
 +        values = D_8008FF64;
 +        pairs = D_8008D034;
 +        for (i = 0; i < 9; ++i) {
@@ -8384,18 +8384,18 @@ Linked comparison: 91/6215, 304/396. Normal ELF: 2/99 words, 304/396 B, differs.
 +            ++record;
          }
 -        for (i = 0; i < 3; i++) {
--            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
--            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
--            D_800C1B94[9 + i].a = D_8009813C[i];
+-            Pair *pair = (Pair *)((u8 *)&Score_records[9 + i] + 4);
+-            Pair *tail = (Pair *)((u8 *)&Score_records[12 + i] + 4);
+-            Score_records[9 + i].a = D_8009813C[i];
 -            pair->b = D_8008D07C[i * 2];
 -            pair->c = D_8008D07C[i * 2 + 1];
--            D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = D_80098148[i];
+-            Score_records[9 + i].zero = 0;
+-            Score_records[12 + i].a = D_80098148[i];
 -            tail->b = D_8008D07C[i * 2 + 6];
 -            tail->c = D_8008D07C[i * 2 + 7];
--            D_800C1B94[12 + i].zero = 0;
-+        record = &D_800C1B94[9];
-+        tail = &D_800C1B94[12];
+-            Score_records[12 + i].zero = 0;
++        record = &Score_records[9];
++        tail = &Score_records[12];
 +        values = D_8009813C;
 +        pairs = D_8008D07C;
 +        for (i = 0; i < 3; ++i) {
@@ -8435,42 +8435,42 @@ Linked comparison: 91/6030, 348/396. Normal ELF: 2/99 words, 348/396 B, differs.
 
      if (restore == 0) {
 -        for (i = 0; i < 9; i++) {
--            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
--            D_800C1B94[i].a = D_8008FF64[i];
+-            Pair *pair = (Pair *)((u8 *)&Score_records[i] + 4);
+-            Score_records[i].a = D_8008FF64[i];
 -            pair->b = D_8008D034[i * 2];
 -            pair->c = D_8008D034[i * 2 + 1];
--            D_800C1B94[i].zero = 0;
+-            Score_records[i].zero = 0;
 +        values = D_8008FF64;
 +        pairs = D_8008D034;
 +        for (i = 0; i < 9; ++i) {
-+            D_800C1B94[i + 0].a = *values++;
-+            D_800C1B94[i + 0].b = pairs[0];
-+            D_800C1B94[i + 0].c = pairs[1];
-+            D_800C1B94[i + 0].zero = 0;
++            Score_records[i + 0].a = *values++;
++            Score_records[i + 0].b = pairs[0];
++            Score_records[i + 0].c = pairs[1];
++            Score_records[i + 0].zero = 0;
 +            pairs += 2;
          }
 -        for (i = 0; i < 3; i++) {
--            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
--            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
--            D_800C1B94[9 + i].a = D_8009813C[i];
+-            Pair *pair = (Pair *)((u8 *)&Score_records[9 + i] + 4);
+-            Pair *tail = (Pair *)((u8 *)&Score_records[12 + i] + 4);
+-            Score_records[9 + i].a = D_8009813C[i];
 -            pair->b = D_8008D07C[i * 2];
 -            pair->c = D_8008D07C[i * 2 + 1];
--            D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = D_80098148[i];
+-            Score_records[9 + i].zero = 0;
+-            Score_records[12 + i].a = D_80098148[i];
 -            tail->b = D_8008D07C[i * 2 + 6];
 -            tail->c = D_8008D07C[i * 2 + 7];
--            D_800C1B94[12 + i].zero = 0;
+-            Score_records[12 + i].zero = 0;
 +        values = D_8009813C;
 +        pairs = D_8008D07C;
 +        for (i = 0; i < 3; ++i) {
-+            D_800C1B94[i + 9].a = *values++;
-+            D_800C1B94[i + 9].b = pairs[0];
-+            D_800C1B94[i + 9].c = pairs[1];
-+            D_800C1B94[i + 9].zero = 0;
-+            D_800C1B94[i + 12].a = D_80098148[i];
-+            D_800C1B94[i + 12].b = pairs[6];
-+            D_800C1B94[i + 12].c = pairs[7];
-+            D_800C1B94[i + 12].zero = 0;
++            Score_records[i + 9].a = *values++;
++            Score_records[i + 9].b = pairs[0];
++            Score_records[i + 9].c = pairs[1];
++            Score_records[i + 9].zero = 0;
++            Score_records[i + 12].a = D_80098148[i];
++            Score_records[i + 12].b = pairs[6];
++            Score_records[i + 12].c = pairs[7];
++            Score_records[i + 12].zero = 0;
 +            pairs += 2;
          }
      } else {
@@ -8497,12 +8497,12 @@ Linked comparison: 87/4995, 336/396. Normal ELF: 2/99 words, 336/396 B, differs.
 
      if (restore == 0) {
 -        for (i = 0; i < 9; i++) {
--            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
--            D_800C1B94[i].a = D_8008FF64[i];
+-            Pair *pair = (Pair *)((u8 *)&Score_records[i] + 4);
+-            Score_records[i].a = D_8008FF64[i];
 -            pair->b = D_8008D034[i * 2];
 -            pair->c = D_8008D034[i * 2 + 1];
--            D_800C1B94[i].zero = 0;
-+        record = &D_800C1B94[0];
+-            Score_records[i].zero = 0;
++        record = &Score_records[0];
 +        for (i = 0; i < 9; ++i) {
 +            record->a = D_8008FF64[i];
 +            record->b = D_8008D034[i * 2 + 0];
@@ -8511,15 +8511,15 @@ Linked comparison: 87/4995, 336/396. Normal ELF: 2/99 words, 336/396 B, differs.
 +            ++record;
          }
 -        for (i = 0; i < 3; i++) {
--            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
--            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
--            D_800C1B94[9 + i].a = D_8009813C[i];
+-            Pair *pair = (Pair *)((u8 *)&Score_records[9 + i] + 4);
+-            Pair *tail = (Pair *)((u8 *)&Score_records[12 + i] + 4);
+-            Score_records[9 + i].a = D_8009813C[i];
 -            pair->b = D_8008D07C[i * 2];
 -            pair->c = D_8008D07C[i * 2 + 1];
--            D_800C1B94[9 + i].zero = 0;
--            D_800C1B94[12 + i].a = D_80098148[i];
-+        record = &D_800C1B94[9];
-+        tail = &D_800C1B94[12];
+-            Score_records[9 + i].zero = 0;
+-            Score_records[12 + i].a = D_80098148[i];
++        record = &Score_records[9];
++        tail = &Score_records[12];
 +        for (i = 0; i < 3; ++i) {
 +            record->a = D_8009813C[i];
 +            record->b = D_8008D07C[i * 2 + 0];
@@ -8528,7 +8528,7 @@ Linked comparison: 87/4995, 336/396. Normal ELF: 2/99 words, 336/396 B, differs.
 +            tail->a = D_80098148[i];
              tail->b = D_8008D07C[i * 2 + 6];
              tail->c = D_8008D07C[i * 2 + 7];
--            D_800C1B94[12 + i].zero = 0;
+-            Score_records[12 + i].zero = 0;
 +            tail->zero = 0;
 +            ++record;
 +            ++tail;

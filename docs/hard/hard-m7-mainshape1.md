@@ -40,9 +40,9 @@ same bodies).
 | v2 / v4 / v5 | 62 / 49 / 50 | - | 392 |
 
 The Da/32u cell is no closer once the body has the right shape (23 vs 22). asg's 22 lines: about half are only relocation
-names (`D_800C1B98` vs `D_800C1B94+4`, same bytes). The real difference is one store: the original keeps
-`&D_800C1B94[9].b` (0x800C1C28) in `t6` across the second loop (the start of the three stepped pointers) and writes record
-12 + i's `b` word to `t6 + 0x30 + i * 16`; the project compiler writes it as `%lo(D_800C1B94 + 0xC4)(at)` like the other
+names (`D_800C1B98` vs `Score_records+4`, same bytes). The real difference is one store: the original keeps
+`&Score_records[9].b` (0x800C1C28) in `t6` across the second loop (the start of the three stepped pointers) and writes record
+12 + i's `b` word to `t6 + 0x30 + i * 16`; the project compiler writes it as `%lo(Score_records + 0xC4)(at)` like the other
 indexed stores, so `t6` becomes `v0`. Every form that names that base (v1-v5, s1-s6) lets loop.c reduce the store to a
 fourth stepped pointer instead (47+).
 
@@ -51,7 +51,7 @@ the old names `pair`/`tail` for the keepname hook, renamed in the naming pass if
 
 Permuter run 1 (preparation `261216-164829-6d4357`, search `261216-165456-b090fb`, 30 min, 4 cores, committed asg body):
 base score 395 -> 80 (`output-80-1`): `pc` declared before `pair`, `tail` dropped (record 12 + i's `c` stored directly),
-`D_800C1B94[i].zero = 0 ^ 0`. Reduced to plain C in batch 7: p1 (only the declaration order) 22, p2 (`tail` dropped too) 62, p3 / p4 (p2 with the old
+`Score_records[i].zero = 0 ^ 0`. Reduced to plain C in batch 7: p1 (only the declaration order) 22, p2 (`tail` dropped too) 62, p3 / p4 (p2 with the old
 declaration order / with `0 ^ 0`) 62. The permuter's 80 needs `tail` dropped together with its other edits; none of the plain
 reductions beats the committed 22.
 

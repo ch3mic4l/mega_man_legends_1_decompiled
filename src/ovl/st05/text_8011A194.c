@@ -8093,9 +8093,9 @@ void Stg_event_object_run(StgRec *obj) {
     PS1_FN(StgFn, St05_event_object_mode_handlers[obj->f09])(obj);
 }
 
-extern s32 D_8008CACC[];
+extern s32 Moji_script_table[];
 
-/* Switch on the state byte. 0: sets f09 of the player work to 0x10, clears its byte +0xA and advances. 1: Moji_start_slot_message(0, D_8008CACC[f0B], -1) and advances.
+/* Switch on the state byte. 0: sets f09 of the player work to 0x10, clears its byte +0xA and advances. 1: Moji_start_slot_message(0, Moji_script_table[f0B], -1) and advances.
  * 2: advances once the mask 0x08000000 of D_80098A58 is clear. 3: when Camera_is_blending() returns 0 clears the player's f184, f09 and byte +0xA, sets f08 to 1,
  * f09 to 0 and the state to 0. After the switch, if the player's f09 is 0xB or 0xC it calls Moji_work_stop_all, clears the player's f184 and sets f08 to 1, f09 to 0 and the state to 0. */
 void Stg_message_event_step(StgRec *obj) {
@@ -8108,7 +8108,7 @@ void Stg_message_event_step(StgRec *obj) {
         obj->state = obj->state + 1;
         break;
     case 1:
-        Moji_start_slot_message(0, D_8008CACC[obj->f0B], -1);
+        Moji_start_slot_message(0, Moji_script_table[obj->f0B], -1);
         obj->state = obj->state + 1;
         break;
     case 2:
@@ -8142,7 +8142,7 @@ extern u32 D_8008CE04;
 void Player_change_life(s32, s32);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_8008CE3C;
-/* The paid heal event: shows the message D_8008CACC[f0B]; when the low byte of D_80098A58 (the choice) is 0,
+/* The paid heal event: shows the message Moji_script_table[f0B]; when the low byte of D_80098A58 (the choice) is 0,
  * Game_zenny_cannot_pay(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
  * case 8 calls Player_change_life(pl->fB0, 0), which refills the life to the maximum fB0, and Stg_flag_681_set(f0D, 2).
  * The same function as st08's Stg_paid_heal_event_step (identical asm: tools/families.py). */
@@ -8156,7 +8156,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         obj->state++;
         break;
     case 1:
-        Moji_start_slot_message(0, D_8008CACC[obj->f0B], -1);
+        Moji_start_slot_message(0, Moji_script_table[obj->f0B], -1);
         obj->state++;
         break;
     case 2:

@@ -50,7 +50,7 @@ void Title_draw_lower_quads(void) {
     *prim_cursor = PS1_A(quad);
 }
 
-extern s8 D_800C1B6B[];
+extern s8 Game_stage_mode[];
 
 /* The corners of a tab's quad: the rectangle (xl, yt)-(xr, yb) showing the texture rectangle (ul, vt)-(ur, vb). */
 #define MENU_TAB_RECT(p, xl, yt, xr, yb, ul, vt, ur, vb) \
@@ -82,7 +82,7 @@ extern s8 D_800C1B6B[];
 
 /* Draws the title menu's tab strip (tab = the highlighted tab, 0..3): three tabs (rows at y 0x94, 0xA4 and 0xB4, the clut x 0x20 for the
  * highlighted one and 0x10 for the others), a fourth tab only while Game_clear_count is set (its picture and clut follow the signed byte
- * D_800C1B6B, 0..2; any other value leaves the packet unfilled but still links it) and a semi-transparent black plate behind them. The callers
+ * Game_stage_mode, 0..2; any other value leaves the packet unfilled but still links it) and a semi-transparent black plate behind them. The callers
  * pass a signed byte; the original compares the whole register, so the parameter is a word. The title screen objects in game.c call it
  * every frame of their menu steps. */
 void Title_menu_tabs_draw(s32 tab) {
@@ -102,12 +102,12 @@ void Title_menu_tabs_draw(s32 tab) {
         setlen(p, 9);
         setcode(p, 0x2C);
         p->tpage = GetTPage(0, 0, 0x140, 0x100);
-        row = (D_800C1B6B[0] + 1) * 2;
+        row = (Game_stage_mode[0] + 1) * 2;
         lit_row = row + 1; /* the highlighted tab's palette row; NEEDED: inline `row + 1` keeps the old branch shape (25 lines, 1360 / 1364 B) */
         p->clut = GetClut((tab == 3 ? lit_row : row + 2) * 0x10, 0x1F1);
         setRGB0(p, 0x80, 0x80, 0x80);
         setSemiTrans(p, 0);
-        switch (D_800C1B6B[0]) {
+        switch (Game_stage_mode[0]) {
         case 0:
             MENU_TAB_RECT(p, 0x84, 0xC4, 0xBC, 0xD4, 0x50, 0xD8, 0x88, 0xE8);
             break;

@@ -285,7 +285,7 @@ void Title_copy_image_blocks(void) {
     func_800176DC(D_800AD168 + 0x1300, D_80098B70 + 0x200, 8);
 }
 
-extern u16 D_800C1B70[];     /* the fade level, a signed halfword (read as s16); extent unknown, an incomplete array keeps absolute addressing */
+extern u16 Game_fade_level[];     /* the fade level, a signed halfword (read as s16); extent unknown, an incomplete array keeps absolute addressing */
 extern u16 Fade_palette_image[];     /* 16-bit (5-5-5, bit 15 the mask) colours, 256 per row; the darkened copy is 0x2000 colours further */
 typedef struct {
     u16 x; /* of a 128-colour run in Fade_palette_image */
@@ -301,7 +301,7 @@ extern PalRun Fade_palette_runs[]; /* two runs */
  * every 5-bit channel loses 8, and at 0..0x20 it loses 0x12 (never below 0). Other levels copy the colours unchanged.
  * Bit 15 is preserved. */
 void Fade_build_darkened_palettes(void) {
-    s32 fade_level = (s16)D_800C1B70[0];
+    s32 fade_level = (s16)Game_fade_level[0];
     u32 run_index;
     u32 colour_index;
     u16 *palette = Fade_palette_image;

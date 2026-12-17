@@ -127,7 +127,7 @@ extern s8 D_800B531C[]; /* mode 12's byte */
  * offsets (the position word is not masked, so a negative x fills the high half). The entry's scene flag f and the two after it (Sce_flag_test, three queries per entry) and the entry's mode choose
  * the texture word or drop the sprite (a dropped one is overwritten by the next): 0 and 13 the flag f (0: the fallback word 0x3C484080 without it, 13: dropped); 1 the three flags together (the
  * fallback when none), 2 dropped when none; 3 the entry's word plus 8 per flag set beyond the first (dropped when none); 4 plus 32 per flag set beyond the first (the fallback when none); 5 and 7
- * the tens of the count D_800C1B8C / D_800C1B8D (with flag f, from 10 up); 6 and 8 the units of that count (with flag f); 9 to 12 the entry's word when flag f and the byte Player_headgear_setting, bit 2 or bit 1 of
+ * the tens of the count Game_start_count / Game_start_count_limit (with flag f, from 10 up); 6 and 8 the units of that count (with flag f); 9 to 12 the entry's word when flag f and the byte Player_headgear_setting, bit 2 or bit 1 of
  * Player_start_setting_flags, or D_800B531C is set; any other mode is dropped. The record's slot byte is read twice at the end (as in Fx_strip_draw). The original reads the cell and the mode as one halfword
  * (the mode its signed high byte, so the end test is the halfword's sign) and keeps the count from one entry to the next (a mode 9..12 that sets none would
  * test the one before; none does). */
@@ -217,9 +217,9 @@ void Fx_grid_draw(EffectRec *rec) {
         case 5:
         case 7:
             if (mode == 5) {
-                count = D_800C1B8C[0];
+                count = Game_start_count[0];
             } else {
-                count = D_800C1B8D[0];
+                count = Game_start_count_limit[0];
             }
             if (first != 0 && count >= 10) {
                 prim[3] = ent->tex + count / 10 * 8;
@@ -229,9 +229,9 @@ void Fx_grid_draw(EffectRec *rec) {
         case 6:
         case 8:
             if (mode == 6) {
-                count = D_800C1B8C[0];
+                count = Game_start_count[0];
             } else {
-                count = D_800C1B8D[0];
+                count = Game_start_count_limit[0];
             }
             if (first != 0) {
                 prim[3] = ent->tex + count % 10 * 8;
@@ -281,13 +281,13 @@ extern u32 D_8009884C[1];
 extern u32 D_80098928[1];
 extern u32 Stage_class_E0_kind_table[1];
 extern u8 Stage_class_20_kinds_normal[], Stage_class_40_kinds_normal[], Stage_class_60_kinds_normal[], Stage_class_E0_kinds_normal[], Stage_class_20_kinds_mode2[], Stage_class_40_kinds_mode2[], Stage_class_60_kinds_mode2[], Stage_class_E0_kinds_mode2[];
-extern s8 D_800C1B6B[]; /* one byte; incomplete array keeps absolute addressing */
+extern s8 Game_stage_mode[]; /* one byte; incomplete array keeps absolute addressing */
 
 /* Selects the four tables of stage row lists, one per record class.
  * The scene's mode byte selects the alternate tables for mode 2.
  * Stage_pickup_drop_first and Stage_pickup_drop_row use the lists to dispatch row words. */
 void Stage_select_kind_tables(void) {
-    if (D_800C1B6B[0] == 2) {
+    if (Game_stage_mode[0] == 2) {
         D_80098844 = PS1_A(Stage_class_20_kinds_mode2);
         D_8009884C[0] = PS1_A(Stage_class_40_kinds_mode2);
         D_80098928[0] = PS1_A(Stage_class_60_kinds_mode2);
@@ -784,7 +784,7 @@ void Save_image_seal(void) {
  * Stage_downtown_setup_request / Stage_city_hall_setup_request are cleared after the word is stored, the two counters at +0x1B76 and +0x1B77 are zeroed when out of range (0x18, 6), the eight bytes at
  * D_800C3560 come from Save_image_player_position_block unaligned, D_800C3570 is set to 2.
  * The word at +0x64 and the two counters are reached as Game_work fields (D_800C1B10 + offset), the request bytes through Stage_downtown_setup_request / Stage_city_hall_setup_request: cc1
- * then gives each access its own lui, as the asm has it. With the symbols Stage_downtown_setup_request / D_800C1B76 / D_800C1B77 throughout cc1 keeps each
+ * then gives each access its own lui, as the asm has it. With the symbols Stage_downtown_setup_request / Game_downtown_unit_count / Game_city_hall_unit_count throughout cc1 keeps each
  * address in a register (58 differing lines); with the halfword also through D_800C1B10 + 0x64, 7. */
 extern u32 Game_play_frames[]; /* the frame counter (30 per second) */
 extern s32 D_800B5ED8[], Save_image_clear_frames[], Save_image_play_frames[], Save_image_zenny[], Save_image_zenny_spent_0[], Save_image_zenny_spent_1[], Save_image_life_lost_total[], D_800B5F90[], Save_image_project_total_0[];
@@ -794,7 +794,7 @@ extern u8 Save_image_player_position_block[], D_800C3560[]; /* eight bytes each,
 extern u8 D_800C3570[];
 extern u16 Save_image_clear_count[], Save_image_ending_flag[], Save_image_player_yaw[], Save_image_fade_level[], D_800B5F82[], D_800B7AC8[], D_800B7ACA[], D_800B7ACC[], D_800B7ACE[];
 extern u16 D_800B7AD0[], D_800B7AD2[], Game_clear_count[], Game_ending_flag[], D_800C1B50[], D_800C1B52[], D_800C1B54[], D_800C1B56[], D_800C1B58[];
-extern u16 D_800C1B5A[], D_800C1B70[], D_800C1B72[], D_800C356A[];
+extern u16 D_800C1B5A[], Game_fade_level[], D_800C1B72[], D_800C356A[];
 extern u8 Save_image_stage[], Save_image_entry[], D_800B5F46[], Save_image_pending_chapter[], Save_image_pad_mask_selection[], Save_image_aim_pitch_button_select[], Save_image_manual_aim_forced[], Save_image_sound_mono[], Save_image_map_marker_hidden[];
 extern u8 Save_image_scene_skip_allowed[], Save_image_stage_mode[], Save_image_start_count[], Save_image_start_count_limit[], D_800B5FB4[], D_800B5FB5[], D_800B5FB6[], D_800B5FB7[];
 extern u8 D_800C1B62[], Game_pending_chapter[], Game_aim_pitch_button_select[], Game_manual_aim_forced[], Game_sound_mono[], Game_map_marker_hidden[], Game_scene_skip_allowed[];
@@ -831,13 +831,13 @@ void Game_restore_saved_work(void) {
     D_800C1B61[0] = Stage_request_entry[0] = Save_image_entry[0];
     D_800C1B62[0] = D_800B5F46[0];
     Game_pending_chapter[0] = Save_image_pending_chapter[0];
-    D_800C1B70[0] = Save_image_fade_level[0];
+    Game_fade_level[0] = Save_image_fade_level[0];
     D_800C1B88[0] = D_800B5FB4[0];
     D_800C1B89[0] = D_800B5FB5[0];
     D_800C1B8A[0] = D_800B5FB6[0];
     D_800C1B8B[0] = D_800B5FB7[0];
-    D_800C1B8C[0] = Save_image_start_count[0];
-    D_800C1B8D[0] = Save_image_start_count_limit[0];
+    Game_start_count[0] = Save_image_start_count[0];
+    Game_start_count_limit[0] = Save_image_start_count_limit[0];
     D_800C1B72[0] = D_800B5F82[0];
     *(s32 *)(&PS1_RAM_REF(u8, D_800C1B10[0]) + 0x64) = D_800B5F90[0]; /* PS1-layout: Game_work +0x64 */
     PS1_SET_BYTE_PAIR(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0], 0, 0); /* the two named request bytes (the low halfword just stored through opaque Game_work); the enclosing view is opaque, so these may alias it. One PS1 halfword store. */
@@ -856,7 +856,7 @@ void Game_restore_saved_work(void) {
     Game_sound_mono[0] = Save_image_sound_mono[0];
     Game_map_marker_hidden[0] = Save_image_map_marker_hidden[0];
     Game_scene_skip_allowed[0] = Save_image_scene_skip_allowed[0];
-    D_800C1B6B[0] = Save_image_stage_mode[0];
+    Game_stage_mode[0] = Save_image_stage_mode[0];
     D_800C356A[0] = Save_image_player_yaw[0];
 }
 
@@ -1723,7 +1723,7 @@ void Sce_flag_enable_initial_weapon(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Score_records_init.c (pc_functest: the fill of the fifteen records from the tables, every nonzero argument taking the restore path); the boot-rung RAM compare (M7) is pending. */
-/* Matching stopped at 22 differing lines (exact size): the original keeps &D_800C1B94[9].b in a register and stores record 12 + i's pair word through it
+/* Matching stopped at 22 differing lines (exact size): the original keeps &Score_records[9].b in a register and stores record 12 + i's pair word through it
  * (docs/hard/hard-m7-mainshape1.md). */
 extern u32 Score_default_values_0[]; /* nine words */
 extern u32 Score_default_names_0[]; /* nine pairs */
@@ -1734,7 +1734,7 @@ extern u8 Save_image_score_records[];  /* the saved copy of the fifteen records 
 void Memory_copy_blocks16(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
 /* mainshape1: FUNCTIONAL, 22 differing lines, 396 bytes (the exact size; mainretry4 had 75 lines, 372 bytes); see docs/hard/hard-m7-mainshape1.md.
- * With restore 0, fills the fifteen 16-byte records D_800C1B94 (word, pair, zero) from the tables above; otherwise copies the fifteen records back
+ * With restore 0, fills the fifteen 16-byte records Score_records (word, pair, zero) from the tables above; otherwise copies the fifteen records back
  * from the saved copy Save_image_score_records. Game_init_state calls it with its restore mode, after Sce_flag_init and Map_visit_init. The records are
  * score records: word +0 is the value Moji_draw_CD_write_number_glyphs prints through Timer_write_glyphs, and the halfwords from +4 hold the
  * name Moji_cmd_CE_name_entry commits (Moji_cmd_CC_copy_name_glyphs copies it). */
@@ -1744,28 +1744,28 @@ void Score_records_init(s32 restore) {
 
     if (restore == 0) {
         for (i = 0; i < 9; i++) {
-            pair = &D_800C1B94[i].b;
-            pc = &D_800C1B94[i].c;
-            D_800C1B94[i].a = Score_default_values_0[i];
+            pair = &Score_records[i].b;
+            pc = &Score_records[i].c;
+            Score_records[i].a = Score_default_values_0[i];
             *pair = Score_default_names_0[i * 2];
             *pc = Score_default_names_0[i * 2 + 1];
-            D_800C1B94[i].zero = 0;
+            Score_records[i].zero = 0;
         }
         for (i = 0; i < 3; i++) {
-            D_800C1B94[9 + i].a = Score_default_values_9[i];
-            D_800C1B94[12 + i].a = Score_default_values_12[i];
-            pair = &D_800C1B94[9 + i].b;
-            pc = &D_800C1B94[9 + i].c;
-            tail = &D_800C1B94[12 + i].c;
+            Score_records[9 + i].a = Score_default_values_9[i];
+            Score_records[12 + i].a = Score_default_values_12[i];
+            pair = &Score_records[9 + i].b;
+            pc = &Score_records[9 + i].c;
+            tail = &Score_records[12 + i].c;
             *pair = Score_default_names_9[i * 2];
             *pc = Score_default_names_9[i * 2 + 1];
-            D_800C1B94[12 + i].b = Score_default_names_9[i * 2 + 6];
+            Score_records[12 + i].b = Score_default_names_9[i * 2 + 6];
             *tail = Score_default_names_9[i * 2 + 7];
-            D_800C1B94[9 + i].zero = 0;
-            D_800C1B94[12 + i].zero = 0;
+            Score_records[9 + i].zero = 0;
+            Score_records[12 + i].zero = 0;
         }
     } else {
-        Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+        Memory_copy_blocks16(Save_image_score_records, Score_records, 0xF);
     }
 }
 

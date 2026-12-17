@@ -971,7 +971,7 @@ The private link used the BASE C body.
 +++ b/src/ovl/st05/text_8012B314.c
 @@ -1064 +1064 @@
 -    u32 count = D_800C1BA0[index].count;
-+    u32 count = *PS1_P(u32, PS1_A(D_800C1B94) + STG_OFF(Rec16, zero) + index * 0x30);
++    u32 count = *PS1_P(u32, PS1_A(Score_records) + STG_OFF(Rec16, zero) + index * 0x30);
 @@ -1067,2 +1067,2 @@
 -        distance = ((u32)D_801379E4[index].limit[3] - (*(u32 *)((u8 *)rec + 0x48) /* PS1-layout */ & ~3)) / 15;
 -        Moji_set_price(D_801379E4[index].f18[3] + distance * distance);
@@ -1023,10 +1023,10 @@ The private link used the BASE C body.
 +++ b/src/ovl/st05/text_8012BD2C.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            count = D_800C1B94[(s8)rec->f0F * 3].zero;
++            count = Score_records[(s8)rec->f0F * 3].zero;
 @@ -1079 +1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
-+                D_800C1B94[(s8)rec->f0F * 3].zero = count + 1;
++                Score_records[(s8)rec->f0F * 3].zero = count + 1;
 ```
 
 ### ram address count
@@ -1038,10 +1038,10 @@ The private link used the BASE C body.
 +++ b/src/ovl/st05/text_8012BD2C.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            count = *PS1_P(u32, PS1_A(D_800C1B94) + STG_OFF(Rec16, zero) + (s8)rec->f0F * 0x30);
++            count = *PS1_P(u32, PS1_A(Score_records) + STG_OFF(Rec16, zero) + (s8)rec->f0F * 0x30);
 @@ -1079 +1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
-+                *PS1_P(u32, PS1_A(D_800C1B94) + STG_OFF(Rec16, zero) + (s8)rec->f0F * 0x30) = count + 1;
++                *PS1_P(u32, PS1_A(Score_records) + STG_OFF(Rec16, zero) + (s8)rec->f0F * 0x30) = count + 1;
 ```
 
 ### Private normal link, typed owner with signed table index
@@ -1053,10 +1053,10 @@ The private link used the BASE C body.
 +++ b/src/ovl/st05/text_8012BD2C.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            count = D_800C1B94[(s8)rec->f0F * 3].zero;
++            count = Score_records[(s8)rec->f0F * 3].zero;
 @@ -1079 +1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
-+                D_800C1B94[(s8)rec->f0F * 3].zero = count + 1;
++                Score_records[(s8)rec->f0F * 3].zero = count + 1;
 ```
 
 ## P044 `St06_spawn_actor_pair_from_sources`

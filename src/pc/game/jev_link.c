@@ -126,7 +126,7 @@ static void note_error(const char *what, const char *why) {
 }
 
 /* m7-segroute113: Game_work +0x66 / +0x67, the stage 5 / stage 6 unit counts (scene.h; each unit declares them itself) */
-extern u8 D_800C1B76[], D_800C1B77[];
+extern u8 Game_downtown_unit_count[], Game_city_hall_unit_count[];
 
 /* jev_wrcut_count's flag test: an observer only, so a stage index that is not (or no longer) loaded must not reach ps1_to_host's fatal
  * range check */
@@ -186,8 +186,8 @@ static void append_route_facts(char *buf, size_t size) {
              Sce_flag_test(0x537) != 0, Sce_flag_test(0x538) != 0, Sce_flag_test(0x539) != 0,   /* m7-pcplay60: the three keys */
              sp_energy,
              Sce_flag_test(0x68) != 0, Sce_flag_test(0x618) != 0,   /* m7-pcplay63: sub-city 1's street 3 cleared (st1d Subcity_step_key_door) */
-             (unsigned)D_800C1B8C[0], (unsigned)D_800C1B8D[0],   /* m7-pcplay64: the Energy Canteen's units and size (Game_work +0x7C/+0x7D) */
-             (unsigned)D_800C1B76[0], (unsigned)D_800C1B77[0],   /* m7-segroute113: the stage 5 / 6 unit counts (Game_work +0x66/+0x67, saved) */
+             (unsigned)Game_start_count[0], (unsigned)Game_start_count_limit[0],   /* m7-pcplay64: the Energy Canteen's units and size (Game_work +0x7C/+0x7D) */
+             (unsigned)Game_downtown_unit_count[0], (unsigned)Game_city_hall_unit_count[0],   /* m7-segroute113: the stage 5 / 6 unit counts (Game_work +0x66/+0x67, saved) */
              wrcut);
 }
 

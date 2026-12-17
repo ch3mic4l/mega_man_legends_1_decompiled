@@ -269,7 +269,7 @@ void Debug_menu_step(void) {
 extern u32 Debug_menu_panel_handlers[5]; /* code addresses of the five panel handlers (Dbg_menu_step_*), run in order at open (PS1_FN) */
 typedef s32 InitFn(ChannelBlock *);
 
-extern s32 D_8008CACC[], D_8008CAD0[]; /* stage text addresses; [] keeps lui addressing */
+extern s32 Moji_script_table[], D_8008CAD0[]; /* stage text addresses; [] keeps lui addressing */
 
 /* Opens the debug menu at dispatch step 0. Resets the five panels
  * and runs their handlers, then starts the two menu text slots. */
@@ -288,7 +288,7 @@ s32 Debug_menu_open(ChannelBlock *rec) {
         PS1_FN(InitFn, Debug_menu_panel_handlers[panel])(rec);
     }
     rec->w8.byte = 1;
-    Moji_start_slot_message(0, D_8008CACC[0], -1);
+    Moji_start_slot_message(0, Moji_script_table[0], -1);
     Moji_start_slot_message(1, D_8008CAD0[0], -1);
     return 0;
 }

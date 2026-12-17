@@ -26,7 +26,7 @@ void st05__St05_step_timed_trial(StgRec *);
 
 enum { K_SND = FTG_N, K_FLAG };
 
-static const u8 ixs[] = {0, 1, 2}; /* the game's entry indexes (St05_timed_trial_courses has three rows; the counts are D_800C1B94[f0F * 3], Rec16[15]) */
+static const u8 ixs[] = {0, 1, 2}; /* the game's entry indexes (St05_timed_trial_courses has three rows; the counts are Score_records[f0F * 3], Rec16[15]) */
 static u32 lim0;          /* the case's base limit */
 static unsigned seed;     /* varies the effects per case */
 static u32 r788, rba14, rflag;

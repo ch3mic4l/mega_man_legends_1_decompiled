@@ -2429,7 +2429,7 @@ typedef struct {
 PS1_LAYOUT(St1aRecTail, 0x524);
 
 /* Init of a stage record: f00 mask 0x42, func_8002F9C4, Actor_reset_24_joint_scales, zeroes 0x440..0x520 (Memory_range_zero); then scale/colour,
- * flags 0, row 1 when D_800C1B6B >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
+ * flags 0, row 1 when Game_stage_mode >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
  * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Mode 0 of St1a_kind_16_actor_states (MainGate_step_kind_16_actor). */
 void MainGate_kind_16_mode_0_init(StgRec *record) {
     StgSub440 *sub = &((St1aRecTail *)record)->sub;
@@ -2441,7 +2441,7 @@ void MainGate_kind_16_mode_0_init(StgRec *record) {
     record->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
     ((St1aRecTail *)record)->flags = 0;
-    if (D_800C1B6B[0] >= 2) {
+    if (Game_stage_mode[0] >= 2) {
         ((St1aRecTail *)record)->row = 1;
     } else {
         ((St1aRecTail *)record)->row = 0;

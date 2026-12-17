@@ -94,7 +94,7 @@ extern u32 Game_clear_frames;
 extern u16 Game_clear_count[];
 extern s16 Game_ending_flag;
 extern s8 D_800C1B62[];
-extern s8 D_800C1B6B;
+extern s8 Game_stage_mode;
 extern u16 D_800C1B72[];
 extern s8 D_800C1B88;
 extern s8 D_800C1B91;

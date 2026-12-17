@@ -3,7 +3,7 @@
  * position (+0x14) points at the 3-byte command [code, slot number, entry]. The asm is Moji_draw_D6_text_request.s of the matching build's split, in the order of its accesses (b = the slot):
  *
  *   - if the word +0x44 is nonzero: pos = the word +0x14; the byte +0x71 (unsigned); entry = (pos[2] + that) & 0xFF; num = pos[1]; text = the word +0x44;
- *     else: pos = the word +0x14; the byte +0x71 as a SIGNED byte; num = pos[1]; text = the word D_8008CACC[pos[2] + that] (a 32-bit word table, the index may be negative or above 255); entry = 0xFF;
+ *     else: pos = the word +0x14; the byte +0x71 as a SIGNED byte; num = pos[1]; text = the word Moji_script_table[pos[2] + that] (a 32-bit word table, the index may be negative or above 255); entry = 0xFF;
  *   - Moji_start_slot_message(num, text, entry), the text starter: num the unsigned byte, text and entry as computed;
  *   - then the word +0x14 is read AGAIN (the call may have moved it) and stored + 3.
  *
@@ -25,7 +25,7 @@
 /* the function is the handler at D_8008AE1C of the draw table: the one handler type MojiDrawFn */
 _Static_assert(FT_SAME_TYPE(Moji_draw_D6_text_request, MojiDrawFn), "Moji_draw_D6_text_request vs MojiDrawFn");
 
-#define OFF_CACC 0x0008CACCu /* D_8008CACC */
+#define OFF_CACC 0x0008CACCu /* Moji_script_table */
 #define ROW_SLOT 0x00130000u
 #define ROW_CMD 0x00140000u
 

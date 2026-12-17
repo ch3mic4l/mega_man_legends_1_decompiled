@@ -25,7 +25,7 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 @@ -1063,2 +1063 @@
 -    /* device: mid-record extern view (D8), refused */
 -    u32 count = D_800C1BA0[index].count;
-+    u32 count = PS1_P(Rec16, (index * 3) * sizeof(Rec16) + PS1_A(D_800C1B94))->zero;
++    u32 count = PS1_P(Rec16, (index * 3) * sizeof(Rec16) + PS1_A(Score_records))->zero;
 @@ -1065,0 +1065,4 @@
 +    u32 row_offset = (u32)index * sizeof(St05Row);
 +    u32 price;
@@ -97,10 +97,10 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 +++ src/ovl/st05/text_8012BD2C.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            count = *PS1_P(volatile u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
++            count = *PS1_P(volatile u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
 @@ -1079 +1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
-+                *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)) = count + 1;
++                *PS1_P(u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)) = count + 1;
 ```
 
 ### P001-961a0a95-scratch-half-first
@@ -1978,10 +1978,10 @@ Translate the actual Rec16 count word. Separate its load or guarded update to re
 +++ src/ovl/st05/text_8012BD2C.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            count = *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
++            count = *PS1_P(u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
 @@ -1079 +1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
-+                *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + (*(volatile s8 *)&rec->f0F * 3) * sizeof(Rec16)) = count + 1;
++                *PS1_P(u32, PS1_A(&Score_records[0].zero) + (*(volatile s8 *)&rec->f0F * 3) * sizeof(Rec16)) = count + 1;
 ```
 
 ### saturate-skip
@@ -1994,9 +1994,9 @@ Prerequisites: `P043-961a0a95-volatile-count`
 --- src/ovl/st05/text_8012BD2C.c
 +++ src/ovl/st05/text_8012BD2C.c
 @@ -1076,2 +1076,4 @@
--            count = *PS1_P(volatile u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
+-            count = *PS1_P(volatile u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
 -            if (count < 3) {
-+            count = *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
++            count = *PS1_P(u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
 +            if (count >= 3) {
 +                goto advanced;
 +            } else {
@@ -2014,8 +2014,8 @@ Prerequisites: `P043-961a0a95-volatile-count`
 --- src/ovl/st05/text_8012BD2C.c
 +++ src/ovl/st05/text_8012BD2C.c
 @@ -1076 +1076 @@
--            count = *PS1_P(volatile u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
-+            do { count = *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)); } while (0);
+-            count = *PS1_P(volatile u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
++            do { count = *PS1_P(u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)); } while (0);
 ```
 
 ### separate-write
@@ -2027,10 +2027,10 @@ Translate the actual Rec16 count word. Separate its load or guarded update to re
 +++ src/ovl/st05/text_8012BD2C.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            count = *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
++            count = *PS1_P(u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
 @@ -1079 +1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
-+                do { *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)) = count + 1; } while (0);
++                do { *PS1_P(u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)) = count + 1; } while (0);
 ```
 
 ### volatile-count

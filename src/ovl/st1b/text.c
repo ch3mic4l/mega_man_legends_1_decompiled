@@ -1283,7 +1283,7 @@ void Flutter_begin_ending_departure(StgRec *unused) {
         *counter += 1;
     }
     Game_clear_frames = Game_play_frames;
-    if (((u32) Game_play_frames <= 0x4F19FU) || (D_800C1B6B == 2)) {
+    if (((u32) Game_play_frames <= 0x4F19FU) || (Game_stage_mode == 2)) {
         Game_ending_flag = 1;
     }
 }

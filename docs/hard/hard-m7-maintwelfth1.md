@@ -19,5 +19,5 @@ Remaining diff: the fourth tab's clut choice (the target reaches `t + 1` for `ar
 right-x stores (after the colour bytes in the target), and the delay slots of the fourth tab's default and of the plate's branch.
 
 Variants this round (lines, score; base 25 lines, 1115): `(arg0 == 3 ? (t+1) * 0x10 : (t+2) * 0x10)` 25, 1115 · `if`/`else` with a `GetClut` in each arm
-24, 1300 (1,368 B: two calls) · `<< 4` instead of `* 0x10` 25, 1115 (rejected: undefined behaviour, a left shift of a negative value, since `t` is negative for a negative `D_800C1B6B` byte, e.g. byte -3 gives t == -4; the defined form keeps the multiplication) · `arg0 != 3 ? t+2 : t+1` 25, 1115 · `arg0 - 3 ? t+2 : t+1` 25, 1115 ·
+24, 1300 (1,368 B: two calls) · `<< 4` instead of `* 0x10` 25, 1115 (rejected: undefined behaviour, a left shift of a negative value, since `t` is negative for a negative `Game_stage_mode` byte, e.g. byte -3 gives t == -4; the defined form keeps the multiplication) · `arg0 != 3 ? t+2 : t+1` 25, 1115 · `arg0 - 3 ? t+2 : t+1` 25, 1115 ·
 `arg0 == 3 ? (t | 1) : t + 2` 25, 1310. None moves the branch sense or the per-arm shift; the earlier eight forms are in the function's comment.

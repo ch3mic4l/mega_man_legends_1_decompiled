@@ -9731,7 +9731,7 @@ Individual link 90 / 3763 / 860 of 928 B.
 -                if (text_base != 0) {
 -                    text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
 -                } else {
--                    text_pos = D_8008CACC[entry];
+-                    text_pos = Moji_script_table[entry];
 -                }
 -                slot->w48 = text_pos;
 -                slot->w6C = text_pos;
@@ -9755,7 +9755,7 @@ Individual link 90 / 3763 / 860 of 928 B.
 -            if (text_base != 0) {
 -                text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
 -            } else {
--                text_pos = D_8008CACC[entry];
+-                text_pos = Moji_script_table[entry];
 -            }
 -            slot->w48 = text_pos;
 -            slot->w6C = text_pos;
@@ -9779,7 +9779,7 @@ Individual link 90 / 3763 / 860 of 928 B.
 +    if (text_base != 0) {
 +        text_pos = (u32)text_base + *PS1_P(u16, (u32)text_base + entry * 2);
 +    } else {
-+        text_pos = D_8008CACC[entry];
++        text_pos = Moji_script_table[entry];
 +    }
 +    slot->w48 = text_pos;
 +    slot->w6C = text_pos;

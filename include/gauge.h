@@ -9,7 +9,7 @@
  * read of the maximum takes an (s16) cast. */
 extern u16 Player_life_max[]; /* the gauge maximum, a signed halfword (PL_WORK fB0) */
 extern s16 Player_life[]; /* the gauge value, the player's life (PL_WORK life) */
-extern u8 D_800C1B8C[];  /* the count shown on the START screen and by modes 5 and 6 of the screen effects */
-extern u8 D_800C1B8D[];  /* the count shown by modes 7 and 8 */
+extern u8 Game_start_count[];  /* the count shown on the START screen and by modes 5 and 6 of the screen effects */
+extern u8 Game_start_count_limit[];  /* the count shown by modes 7 and 8 */
 
 #endif

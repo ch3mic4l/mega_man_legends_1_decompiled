@@ -1067,11 +1067,11 @@ extern StgCountRec D_800C1BA0[];
 
 void Moji_set_price(s32 value);
 
-/* Sets the number a message prints (Moji_set_price -> D_80098AF4) for entry f0F: St05_timed_trial_courses[f0F].f18[count] with count =
+/* Sets the number a message prints (Moji_set_price -> Moji_current_price) for entry f0F: St05_timed_trial_courses[f0F].f18[count] with count =
  * D_800C1BA0[f0F].count, or at count 3 f18[3] plus a squared term of the time left. Called by the message steps
  * (St05_step_message_35 and its siblings) before they start their message.
  * FUNCTIONAL: this C was MATCHING through the extern D_800C1BA0, which starts 8 bytes into a Row16 element of D_800C1B98 (D8, refused);
- * the honest read D_800C1B94[index * 3].zero matched but indexes past Rec16[15] for the bytes the asm accepts (UBSan, functest indices
+ * the honest read Score_records[index * 3].zero matched but indexes past Rec16[15] for the bytes the asm accepts (UBSan, functest indices
  * -128..127). PS1-exact ([P21], single-body form, TAIL-Q1b): one body for both builds (it was the PC body too); the functest
  * st05_St05_set_message_value_by_count is the equivalence proof. */
 /* PS1EXACT(P5/M26/M31): the measured exact C: counts through the mid-record extern D_800C1BA0, the unused frame pad, unchecked index */
@@ -1092,7 +1092,7 @@ void St05_set_message_value_by_count(StgRec *rec) {
     }
 }
 
-/* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */
+/* The same 15 sixteen-byte records as Rec16 (Score_records), seen from the halfwords at +4 (D_800C1B98 = Score_records + 4): the original keeps this second symbol in a register. */
 typedef struct {
     u16 h[8];
 } Row16;
@@ -1109,16 +1109,16 @@ s32 St05_insert_trial_time(StgRec *trial) {
 
     for (rank = 0; rank < 3; rank++) {
         /* trial->f48 is read at each use: caching it in a local changes 9 lines and grows the function from 296 to 316 bytes */
-        if (*(u32 *)((u8 *)trial + 0x48) /* PS1-layout */ <= D_800C1B94[*(s8 *)&trial->f0F * 3 + rank].a) {
+        if (*(u32 *)((u8 *)trial + 0x48) /* PS1-layout */ <= Score_records[*(s8 *)&trial->f0F * 3 + rank].a) {
             for (slot = 2; rank < slot; slot--) {
                 index = *(s8 *)&trial->f0F * 3 + slot;
-                D_800C1B94[index].a = D_800C1B94[index - 1].a;
+                Score_records[index].a = Score_records[index - 1].a;
                 for (field = 0; field < 4; field++) {
                     /* the record index is rebuilt here (not kept in index): the halfword store makes the original reload the byte at 0xF each time; the Row16 subscripts keep (slot - 1) from folding into the base */
                     D_800C1B98[*(s8 *)&trial->f0F * 3 + slot].h[field] = D_800C1B98[*(s8 *)&trial->f0F * 3 + slot - 1].h[field];
                 }
             }
-            D_800C1B94[*(s8 *)&trial->f0F * 3 + rank].a = *(u32 *)((u8 *)trial + 0x48) /* PS1-layout */;
+            Score_records[*(s8 *)&trial->f0F * 3 + rank].a = *(u32 *)((u8 *)trial + 0x48) /* PS1-layout */;
             return rank & 0xFF; /* the original masks the slot to a byte; without the mask 3 lines differ */
         }
     }

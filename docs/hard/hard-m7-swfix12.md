@@ -21,9 +21,9 @@ What made the matches:
 - **extentlint false positive:** `return Hud_life_gauge_close_inhibit[0];` elsewhere in `game_800485E4.c` is read as a declaration of extent 0 (`^\s*...D_x[0]\s*;`), so any converted function that writes `Hud_life_gauge_close_inhibit[0]`
   hits; `*Hud_life_gauge_close_inhibit = 0;` (the same code) avoids it. The lint is in `.team/swarm/extentlint.py`, not fixed here.
 
-- **`func_80057DF4`** (three halfwords of the 16-byte record `D_800C1B94[D_800989D4]` +4 to the bytes after the command): by hand the best was 3 differing lines (gcc folds the `+4` into the hoisted symbol, `D_800C1B98`); the
-  permuter (8 min, 96 iterations) found the form: the base pointer `rows = (Rec16Halves *)D_800C1B94` assigned *inside* the loop, read as `rows[D_800989D4].h[i]`. A halfword *cast* of `&rows[n].b` instead of the `h[]` member gives 6 lines. `Rec16`
-  moved to `include/rec16.h` (the one declaration of `D_800C1B94`), the halfword view is local.
+- **`func_80057DF4`** (three halfwords of the 16-byte record `Score_records[D_800989D4]` +4 to the bytes after the command): by hand the best was 3 differing lines (gcc folds the `+4` into the hoisted symbol, `D_800C1B98`); the
+  permuter (8 min, 96 iterations) found the form: the base pointer `rows = (Rec16Halves *)Score_records` assigned *inside* the loop, read as `rows[D_800989D4].h[i]`. A halfword *cast* of `&rows[n].b` instead of the `h[]` member gives 6 lines. `Rec16`
+  moved to `include/rec16.h` (the one declaration of `Score_records`), the halfword view is local.
 
 - **`func_80057DB8`** (dropped in the merge: master has it as `Moji_cmd_CB_answer_via_list`, a different form with `high`/`mapped` locals and no `int one`; the finding below stays as a note) (the low byte of the window flags `D_80098A58` replaced by `Moji_list_items[old low byte]`, the parse position stepped): by hand the best was 6 differing lines, 64 B against 60 (the original loads the parse
   position early, steps it after the table byte is loaded and stores it before the final `or`). The permuter (49 iterations, 10 min box) found it: the constant 1 in an `int one` local used for both the step and the result,

@@ -847,7 +847,7 @@ extern s32 St08_round_prices[];
 extern s32 St08_score_price_base;
 extern u8 St08_score_price_reference;
 
-/* Sets the number the next score-scene message prints (Moji_set_price -> D_80098AF4), like st05's St05_set_message_value_by_count:
+/* Sets the number the next score-scene message prints (Moji_set_price -> Moji_current_price), like st05's St05_set_message_value_by_count:
  * by the round counter D_800C1C30, from the table St08_round_prices, or once it reaches 3 St08_score_price_base plus twice the square of the
  * score D_800C4C52 above St08_score_price_reference. Called from Stg_update_score_scene state 7, which passes its record (not read here). */
 void St08_set_message_value_by_count(StgRec *controller) {

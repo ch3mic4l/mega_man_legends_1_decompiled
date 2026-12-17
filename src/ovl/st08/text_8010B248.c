@@ -1398,9 +1398,9 @@ void Stg_event_object_run(StgRec *obj) {
     PS1_FN(StgFn, St08_event_object_mode_handlers[obj->f09])(obj);
 }
 
-extern s32 D_8008CACC[];
+extern s32 Moji_script_table[];
 /* The same function as st05's Stg_message_event_step (identical asm: tools/families.py). */
-/* Holds the player (f09 0x10) and calls Moji_start_slot_message with D_8008CACC[f0B]; once D_80098A58 mask 0x08000000 is clear and
+/* Holds the player (f09 0x10) and calls Moji_start_slot_message with Moji_script_table[f0B]; once D_80098A58 mask 0x08000000 is clear and
  * Camera_is_blending() is 0, releases the player and sets f08 1. Player f09 0xB or 0xC aborts it (Moji_work_stop_all). */
 void Stg_message_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1412,7 +1412,7 @@ void Stg_message_event_step(StgRec *r) {
         r->state = r->state + 1;
         break;
     case 1:
-        Moji_start_slot_message(0, D_8008CACC[r->f0B], -1);
+        Moji_start_slot_message(0, Moji_script_table[r->f0B], -1);
         r->state = r->state + 1;
         break;
     case 2:
@@ -1448,10 +1448,10 @@ extern u32 D_8008CE04;
 extern u32 D_8008CE08;
 extern u32 D_8008CE3C;
 
-/* The paid heal event: shows the message D_8008CACC[f0B]; when the low byte of D_80098A58 (the choice) is 0,
+/* The paid heal event: shows the message Moji_script_table[f0B]; when the low byte of D_80098A58 (the choice) is 0,
  * Game_zenny_cannot_pay(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
  * case 8 calls Player_change_life(pl->fB0, 0), which refills the life to the maximum fB0, and Stg_flag_681_set(f0D, 2).
- * State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: Moji_start_slot_message(0, D_8008CACC[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: Game_zenny_cannot_pay(-0xA) < 0 -> Moji_start_slot_message(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then func_8001A050(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then Moji_start_slot_message(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, Moji_start_slot_message(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: Moji_start_slot_message(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when Camera_is_blending() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
+ * State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: Moji_start_slot_message(0, Moji_script_table[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: Game_zenny_cannot_pay(-0xA) < 0 -> Moji_start_slot_message(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then func_8001A050(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then Moji_start_slot_message(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, Moji_start_slot_message(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: Moji_start_slot_message(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when Camera_is_blending() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
 void Stg_paid_heal_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1462,7 +1462,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         r->state++;
         break;
     case 1:
-        Moji_start_slot_message(0, D_8008CACC[r->f0B], -1);
+        Moji_start_slot_message(0, Moji_script_table[r->f0B], -1);
         r->state++;
         break;
     case 2:

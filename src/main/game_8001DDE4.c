@@ -234,19 +234,19 @@ void Sce_flag_select_in_group(u32 selected_flag) {
 }
 
 extern u16 Scene_fade_level_steps[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern u16 D_800C1B70[]; /* the fade level; extent unknown, an incomplete array keeps absolute addressing */
+extern u16 Game_fade_level[]; /* the fade level; extent unknown, an incomplete array keeps absolute addressing */
 void Fade_build_darkened_palettes(void);
 
 /* Adds the signed table step selected by step_index to the fade level.
  * Clamps the new level to 0..255 and redraws the darkened palette. */
 void Scene_add_fade_step(s32 step_index) {
-    s32 level = D_800C1B70[0] + Scene_fade_level_steps[(s16)step_index];
+    s32 level = Game_fade_level[0] + Scene_fade_level_steps[(s16)step_index];
 
-    D_800C1B70[0] = level;
+    Game_fade_level[0] = level;
     if ((s16)level < 0) {
-        D_800C1B70[0] = 0;
+        Game_fade_level[0] = 0;
     } else if ((s16)level >= 0x100) {
-        D_800C1B70[0] = 0xFF;
+        Game_fade_level[0] = 0xFF;
     }
     Fade_build_darkened_palettes();
 }

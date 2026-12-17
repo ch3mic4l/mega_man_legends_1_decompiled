@@ -14,9 +14,9 @@
 #include "playerpos.h"
 #include "plwork.h"
 #include "ovl/st06_decls.h"
-extern u8 D_800C1B76;
-extern u8 D_800C1B77;
-extern s32 D_800987E0;
+extern u8 Game_downtown_unit_count;
+extern u8 Game_city_hall_unit_count;
+extern s32 Moji_entered_number;
 extern s32 Game_project_total_0[], Game_project_total_1[], Game_project_total_2[], Game_project_total_3[];
 s32 Game_zenny_add(s32 amount, s32 mode, s32 which);
 s32 Game_zenny_cannot_pay(s32 cost);
@@ -29,7 +29,7 @@ void Moji_set_price(s32 value);
  * and f09 = 9. Case 1 - choices 0-5 call Moji_set_price with a constant (for 4 and 5 a byte global
  * times 0xB4 / 0x96) minus one of the counters Game_project_total_0, 3C, 40, 44, 4C, 48; choice 6 sets f09 =
  * 0xFF and returns; otherwise message choice + 0x6C and f09 += 1 + D_80098A58. Cases 2-7 - when
- * D_800987E0 is nonzero, add it to one of those six counters, Game_zenny_add(-amt, 0, 1) and
+ * Moji_entered_number is nonzero, add it to one of those six counters, Game_zenny_add(-amt, 0, 1) and
  * message 0x73; then f09 = 0xFF, f0E = 8, f0D = 1 regardless. Case 8 - choice 0 message 0x62, 1
  * message 0x63 (both f09 = 0xFF), 2 as case 0 choice 2. Case 9 - a nonzero choice gives message
  * 0x6A and f09 = 0xFF; else 0x68 and f09 = 0xFF when Game_zenny_cannot_pay(-0x5DC) is -1, else message
@@ -89,10 +89,10 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
                 Moji_set_price(0xC8 - Game_project_total_3[0]);
                 break;
             case 4:
-                Moji_set_price(D_800C1B77 * 0xB4 - Game_project_total_4[0]);
+                Moji_set_price(Game_city_hall_unit_count * 0xB4 - Game_project_total_4[0]);
                 break;
             case 5:
-                Moji_set_price(D_800C1B76 * 0x96 - Game_project_total_5[0]);
+                Moji_set_price(Game_downtown_unit_count * 0x96 - Game_project_total_5[0]);
                 break;
             case 6:
                 actor->f09 = 0xFF;
@@ -106,7 +106,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
         break;
     case 2:
         if ((s32)D_80098A58 >= 0) {
-            amount = D_800987E0;
+            amount = Moji_entered_number;
             if (amount != 0) {
                 project_total = Game_project_total_0[0];
                 project_total += amount;
@@ -121,7 +121,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
         break;
     case 3:
         if ((s32)D_80098A58 >= 0) {
-            amount = D_800987E0;
+            amount = Moji_entered_number;
             if (amount != 0) {
                 project_total = Game_project_total_1[0];
                 project_total += amount;
@@ -136,7 +136,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
         break;
     case 4:
         if ((s32)D_80098A58 >= 0) {
-            amount = D_800987E0;
+            amount = Moji_entered_number;
             if (amount != 0) {
                 project_total = Game_project_total_2[0];
                 project_total += amount;
@@ -151,7 +151,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
         break;
     case 5:
         if ((s32)D_80098A58 >= 0) {
-            amount = D_800987E0;
+            amount = Moji_entered_number;
             if (amount != 0) {
                 project_total = Game_project_total_3[0];
                 project_total += amount;
@@ -166,7 +166,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
         break;
     case 6:
         if ((s32)D_80098A58 >= 0) {
-            amount = D_800987E0;
+            amount = Moji_entered_number;
             if (amount != 0) {
                 project_total = Game_project_total_4[0];
                 project_total += amount;
@@ -181,7 +181,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
         break;
     case 7:
         if ((s32)D_80098A58 >= 0) {
-            amount = D_800987E0;
+            amount = Moji_entered_number;
             if (amount != 0) {
                 project_total = Game_project_total_5[0];
                 project_total += amount;
@@ -317,7 +317,7 @@ s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
 /* Returns 1 when any of six checks fails, else 0. Each check that fails calls func_8001DA8C with its id: Stage_choice_get_for_stage(6, 0x205)
  * != 3 and Game_project_total_0[0] != 0x1F4 (0x23D); Stage_choice_get_for_stage(6, 0xFC) != 3 and Game_project_total_1[0] != 0xC8 (0x23E);
  * Stage_choice_get_for_stage(6, 0x120) != 3 and Game_project_total_2[0] != 0xFA (0x23F); Stage_choice_get_for_stage(5, 0x26) != 3 and Game_project_total_3[0] != 0xC8
- * (0x240); Game_project_total_4[0] != D_800C1B77 * 0xB4 (0x241); Game_project_total_5[0] != D_800C1B76 * 0x96 (0x242). */
+ * (0x240); Game_project_total_4[0] != Game_city_hall_unit_count * 0xB4 (0x241); Game_project_total_5[0] != Game_downtown_unit_count * 0x96 (0x242). */
 /* Flag projects still available for contributions.
  * Return 1 if a project can accept a contribution. */
 s32 Stg_city_hall_flag_contribution_options(void) {
@@ -345,11 +345,11 @@ s32 Stg_city_hall_flag_contribution_options(void) {
         has_option = 1;
         func_8001DA8C(0x240U);
     }
-    if (Game_project_total_4[0] != (D_800C1B77 * 0xB4)) {
+    if (Game_project_total_4[0] != (Game_city_hall_unit_count * 0xB4)) {
         has_option = 1;
         func_8001DA8C(0x241U);
     }
-    if (Game_project_total_5[0] != (D_800C1B76 * 0x96)) {
+    if (Game_project_total_5[0] != (Game_downtown_unit_count * 0x96)) {
         has_option = 1;
         func_8001DA8C(0x242U);
     }

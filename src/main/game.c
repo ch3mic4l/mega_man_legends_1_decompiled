@@ -809,7 +809,7 @@ extern s32 D_800C1B20[], Game_clear_frames[];
 extern u16 Game_clear_count[];
 extern s16 Game_ending_flag[], Game_sound_last_headwear[], Game_sound_last_mode[], Game_sound_last_slot[], D_800C1B86[];
 extern u8 Game_aim_pitch_button_select[], Game_sound_mono[], Game_map_marker_hidden[];
-extern s8 D_800C1B6B[]; /* Game_work's mode byte (signed, as in the other main files) */
+extern s8 Game_stage_mode[]; /* Game_work's mode byte (signed, as in the other main files) */
 void Moji_work_reset(void);
 void Card_clear_screen_work(void);
 void Cd_enqueue_6(s32 file);
@@ -836,7 +836,7 @@ void Boot_init_task(TaskStateRec *rec) {
     Moji_work_reset();
     Card_clear_screen_work();
     Cd_enqueue_6(0x1D);
-    D_800C1B6B[0] = 1;
+    Game_stage_mode[0] = 1;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
     D_800C1B20[0] = 0;
     Game_clear_frames[0] = 0;

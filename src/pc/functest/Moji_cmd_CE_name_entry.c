@@ -5,7 +5,7 @@
  *
  *   1. if !(flags & 0x1000000): flags |= 0x1000000, hBC = 0, h = 0, the bytes +0x73 and +0x71 = 0, n = W[1], E0 = 0x60, E4 = 2, then cell k [2] = T[0] for k < n.
  *   2. c = the byte s+0x71; b = hB8 | hBA << 16; flags |= 0x10000000. The first applicable of:
- *      right (b & 0x40200000): c + 1 stored; if (s8)(c + 1) >= n: flags &= ~0x1000000, the halfword D_800C1B94[D_800989D4] + 4 + 2k = cell k [2] for k < n, ret 1; else h = search(cell c+1 [2]).
+ *      right (b & 0x40200000): c + 1 stored; if (s8)(c + 1) >= n: flags &= ~0x1000000, the halfword Score_records[D_800989D4] + 4 + 2k = cell k [2] for k < n, ret 1; else h = search(cell c+1 [2]).
  *         Then sound(0x82, 1, 0).
  *      left (b & 0x10800000): c - 1 stored when c != 0; sound(0x83, 1, 0); then h = search(cell [2] at the stored cursor).
  *      up edge (hBA & 0x10): hBC = 0, h + 1, sound(0x81). Up held ((b & 0x100010) == 0x10): if hBC >= 13 (unsigned): hBC = 12, h + 1, sound(0x81); else hBC + 1.

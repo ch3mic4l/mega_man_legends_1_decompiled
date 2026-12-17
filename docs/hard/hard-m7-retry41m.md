@@ -51,7 +51,7 @@ Baseline `d9e280fa106c9add1e3bba2cc721043772752c70`. Forms measured with `tools/
 farm permuter runs `tools/permute_farm.py --where nfs --cores 8 --time 25m`, one at a time.
 
 - `Stage_effect_pickup_test` (296 B) is **FUNCTIONAL again** (88994f5c7): it builds byte-identical, but its indexes leave the linked
-  objects (mode byte D_800C1B6B 1 reads `Pickup_amounts + 8` = 0x8008A688, the fixture's mode -2 reads before `Pickup_life_amounts`, kind 1
+  objects (mode byte Game_stage_mode 1 reads `Pickup_amounts + 8` = 0x8008A688, the fixture's mode -2 reads before `Pickup_life_amounts`, kind 1
   entry 4 reads 0x80097EFC inside `Stage_pickup_spray_angle_steps`). No linked object covers those extents, so the flat tables are a bound overrun, not an
   honest representation. Body, fixture and names kept.
 

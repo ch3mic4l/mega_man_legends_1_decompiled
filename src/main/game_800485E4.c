@@ -5037,7 +5037,7 @@ s32 Moji_cmd_8F_cd_load(MojiSlot *slot) {
     return 0;
 }
 
-extern u32 D_8008CACC[];
+extern u32 Moji_script_table[];
 
 /* Saves the parse return address and calls a script by index.
  * The script index selects a slot-relative offset when the slot has a
@@ -5052,7 +5052,7 @@ s32 Moji_cmd_90_call(MojiSlot *slot) {
     if (text_base != 0) {
         target = text_base + *PS1_P(u16, text_base + PS1_P(u8, slot->w6C)[1] * 2); /* PS1-layout */
     } else {
-        target = D_8008CACC[PS1_P(u8, slot->w6C)[1]]; /* PS1-layout */
+        target = Moji_script_table[PS1_P(u8, slot->w6C)[1]]; /* PS1-layout */
     }
     slot->w6C = target;
     return 1;
@@ -5070,7 +5070,7 @@ void Moji_draw_90_call(MojiSlot *slot) {
     if (text_base != 0) {
         target = text_base + *PS1_P(u16, text_base + PS1_P(u8, slot->draw)[1] * 2); /* PS1-layout */
     } else {
-        target = D_8008CACC[PS1_P(u8, slot->draw)[1]]; /* PS1-layout */
+        target = Moji_script_table[PS1_P(u8, slot->draw)[1]]; /* PS1-layout */
     }
     slot->draw = target;
 }
@@ -5215,7 +5215,7 @@ extern u8 Moji_list_saved_scroll;
  * choice otherwise plays sound 0x82; no such press returns 0, as does window flag 0x4000 with the cursor off the last entry and no triangle.
  * A choice puts the cursor (for 0xE8, its byte in Moji_list_items) in D_80098A58's low byte with bit 30; for 0xEA the cursors 1..4 call
  * Buster_sort_parts_by_stat1 through Buster_sort_parts_by_stat4 and return 0. Otherwise it remembers the cursor (in the slots the list flags name), writes 0xED at
- * +0x74's address, sets the parse position to the entry's target script (an offset through the table at +0x44, else the D_8008CACC entry;
+ * +0x74's address, sets the parse position to the entry's target script (an offset through the table at +0x44, else the Moji_script_table entry;
  * past the list when the target byte is 0xFF) and returns 1. Equivalence test (kept from the FUNCTIONAL stage):
  * src/pc/functest/Moji_cmd_97_choice_select.c. */
 s32 Moji_cmd_97_choice_select(MojiSlot *slot) {
@@ -5328,7 +5328,7 @@ s32 Moji_cmd_97_choice_select(MojiSlot *slot) {
         if (table != 0) {
             target = table + *PS1_P(u16, table + entry * 2);
         } else {
-            target = D_8008CACC[entry];
+            target = Moji_script_table[entry];
         }
         slot->w48 = target;
         slot->w6C = target;
@@ -5359,7 +5359,7 @@ s32 Moji_cmd_98_clear_bit27(MojiSlot *slot) {
 }
 
 /* A MojiCmdFn: the text request command [cmd, slot_no, entry]. Starts the message in slot_no (a signed byte) with Moji_start_slot_message: with the window's text
- * start (+0x44) set, that text and the entry byte; else the entry-th text of the table D_8008CACC and entry 0xFF (the text itself). The parse position
+ * start (+0x44) set, that text and the entry byte; else the entry-th text of the table Moji_script_table and entry 0xFF (the text itself). The parse position
  * steps by 3. */
 s32 Moji_cmd_99_text_request(MojiSlot *slot) {
     s32 pos = slot->w6C;
@@ -5371,7 +5371,7 @@ s32 Moji_cmd_99_text_request(MojiSlot *slot) {
     if (text != 0) {
         Moji_start_slot_message((s8)slot_no, text, entry);
     } else {
-        Moji_start_slot_message((s8)slot_no, D_8008CACC[entry], 0xFF);
+        Moji_start_slot_message((s8)slot_no, Moji_script_table[entry], 0xFF);
     }
     return 1;
 }
@@ -5663,7 +5663,7 @@ s32 Moji_cmd_AD_choice_toggle(MojiSlot *slot) {
  * counter +0xBC move the cursor byte +0x71 by the targets in the bytes at +2 of the script at the draw position +0x14). The pad edge bits 0x80 and 0x20 (not held, and not on the last entry +0x72 - 1) also set the
  * game variable whose address is entry (byte +3) of Moji_variable_addresses to 0 or to 1, with the cue 0x82 when it changes; 0x4000 toggles it (cue 0x82, and clears the edge bit, unless on the last entry).
  * Then it starts the text of the entry through Moji_start_slot_message: the byte +4 is the window, the text address the slot's +0x44 (with the entry in the byte at variable + 5 as the index) or, without it, the entry
- * D_8008CACC[that byte]; sets the draw byte +7 (0xED, then 0x60), flag bit 0x800000, the cue 0x81 when the cursor moved, and ends with the draw position stepping by 7. */
+ * Moji_script_table[that byte]; sets the draw byte +7 (0xED, then 0x60), flag bit 0x800000, the cue 0x81 when the cursor moved, and ends with the draw position stepping by 7. */
 void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
     s16 old;
     s32 cur;
@@ -5737,7 +5737,7 @@ void Moji_draw_AD_choice_toggle_cursor(MojiSlot *slot) {
         } else {
             u8 *d = PS1_P(u8, slot->draw);
 
-            text = D_8008CACC[d[*PS1_P(u8, Moji_variable_addresses[d[3]]) + 5]];
+            text = Moji_script_table[d[*PS1_P(u8, Moji_variable_addresses[d[3]]) + 5]];
             /* PS1-layout: draw (the slot's draw record: +3 the variable, +4 the window, +5 the entries) */
             Moji_start_slot_message(d[4], text, code);
         }
@@ -5859,7 +5859,7 @@ s32 Moji_cmd_B5_jump_2cond(MojiSlot *slot) {
         if (text_base != 0) {
             text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
         } else {
-            text_pos = D_8008CACC[entry];
+            text_pos = Moji_script_table[entry];
         }
         slot->w48 = text_pos;
         slot->w6C = text_pos;
@@ -5888,14 +5888,14 @@ void Moji_draw_B6_select_list_entry(MojiSlot *slot) {
         if (text != 0) {
             Moji_start_slot_message(PS1_P(u8, slot->draw)[1], text, (PS1_P(u8, slot->draw)[2] + Moji_list_items[Moji_list_scroll + slot->b71]) & 0xFF);
         } else {
-            Moji_start_slot_message(PS1_P(u8, slot->draw)[1], D_8008CACC[PS1_P(u8, slot->draw)[2] + Moji_list_items[Moji_list_scroll + slot->b71]], 0xFF);
+            Moji_start_slot_message(PS1_P(u8, slot->draw)[1], Moji_script_table[PS1_P(u8, slot->draw)[2] + Moji_list_items[Moji_list_scroll + slot->b71]], 0xFF);
         }
     }
     slot->draw += 3;
 }
 
 /* A MojiDrawFn of opcode 0xD6 (draw table slot 0x8008AE1C, (slot - 0x8008AAC4) / 4), a text-script command (3 bytes: the command, a slot, an entry): starts the text of the slot named by the byte at +1
- * (Moji_start_slot_message): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the byte +0x71, as a byte); else the text D_8008CACC[the byte at +2 plus +0x71 as a
+ * (Moji_start_slot_message): when the slot's message data word (+0x44) is set, that data with the entry (the byte at +2 plus the byte +0x71, as a byte); else the text Moji_script_table[the byte at +2 plus +0x71 as a
  * signed byte] with no entry (0xFF). Steps the draw position by 3. The plain twin of Moji_draw_DE_list_text_request and Moji_draw_E3_scenario_text_request (no list entry added). */
 void Moji_draw_D6_text_request(MojiSlot *slot) {
     u8 *cmd;
@@ -5913,13 +5913,13 @@ void Moji_draw_D6_text_request(MojiSlot *slot) {
         Moji_start_slot_message(num, text, entry);
     } else {
         /* one call per branch (cc1 merges the two), the draw word read again for each byte: a cached pointer takes other registers */
-        Moji_start_slot_message(PS1_P(u8, slot->draw)[1], D_8008CACC[PS1_P(u8, slot->draw)[2] + slot->b71], 0xFF); /* PS1-layout */
+        Moji_start_slot_message(PS1_P(u8, slot->draw)[1], Moji_script_table[PS1_P(u8, slot->draw)[2] + slot->b71], 0xFF); /* PS1-layout */
     }
     slot->draw += 3;
 }
 
 /* A MojiDrawFn of opcode 0xDE (draw table slot 0x8008AE3C), a text-script command (3 bytes: the command, a slot, an index), the answer-list twin of Moji_draw_D6_text_request (START-CROSS path): starts the text of the slot named by the byte at +1 (Moji_start_slot_message) with the
- * index (the byte at +2) plus the answer Moji_list_items[b71 + Moji_list_scroll]: when the slot's message data word (+0x44) is set, that data with the sum as the entry (a byte); else the text D_8008CACC[the sum, the
+ * index (the byte at +2) plus the answer Moji_list_items[b71 + Moji_list_scroll]: when the slot's message data word (+0x44) is set, that data with the sum as the entry (a byte); else the text Moji_script_table[the sum, the
  * answer as a signed byte] with no entry (0xFF). Steps the draw position by 3. */
 void Moji_draw_DE_list_text_request(MojiSlot *slot) {
     u8 *cmd;
@@ -5939,7 +5939,7 @@ void Moji_draw_DE_list_text_request(MojiSlot *slot) {
         /* one call per branch (cc1 merges the two): with one shared call the 0xFF load is scheduled ahead of the table load */
         cmd = PS1_P(u8, slot->draw);
         num = cmd[1];
-        Moji_start_slot_message(num, D_8008CACC[cmd[2] + ((s8 *)Moji_list_items)[slot->b71 + Moji_list_scroll]], 0xFF); /* PS1-layout */
+        Moji_start_slot_message(num, Moji_script_table[cmd[2] + ((s8 *)Moji_list_items)[slot->b71 + Moji_list_scroll]], 0xFF); /* PS1-layout */
     }
     slot->draw += 3;
 }
@@ -6026,7 +6026,7 @@ extern u8 Moji_scroll_choice_entry[]; /* lui addressing */
  * cursor byte +0x71 by the targets in the script bytes at the draw position), for lists longer than the window: when Moji_list_count is 6 or more, a move of the up / down bits that leaves the cursor
  * where it was steps the offset Moji_list_scroll down / up (cue 0x81) within Moji_list_count - 5, and the arrows are kept up to date with Screen_fx_stop and Screen_fx_start (0x20003 / 0x20004). The triangle
  * bit 0x1000 (cue 0x83, clears +0xB8 and +0xBA) chooses at once and then starts the text of the entry with Moji_start_slot_message (the window Moji_scroll_choice_window, the text at the slot's +0x44 with the entry
- * Moji_scroll_choice_entry, else the D_8008CACC entry and 0xFF). Also sets Moji_call_index = Moji_list_items[Moji_list_scroll + the index +0x73] (plus 0x20 with Moji_list_index), the script byte +5 and the draw byte +3
+ * Moji_scroll_choice_entry, else the Moji_script_table entry and 0xFF). Also sets Moji_call_index = Moji_list_items[Moji_list_scroll + the index +0x73] (plus 0x20 with Moji_list_index), the script byte +5 and the draw byte +3
  * (0xED, then 0x60), and steps the draw position by 3. Form notes: `previous_cursor = (s8)cursor` (`previous_cursor = cursor` folds the cursor compares onto the unextended register: 20 differing lines); the tail's
  * goto is the shape of the two arrow tests. */
 void Moji_draw_B7_scroll_choice_cursor(MojiSlot *slot) {
@@ -6158,7 +6158,7 @@ none_left:
         if (slot->w44 != 0) {
             Moji_start_slot_message(Moji_scroll_choice_window, slot->w44, Moji_scroll_choice_entry[0]);
         } else {
-            Moji_start_slot_message(Moji_scroll_choice_window, D_8008CACC[Moji_scroll_choice_entry[0]], 0xFF);
+            Moji_start_slot_message(Moji_scroll_choice_window, Moji_script_table[Moji_scroll_choice_entry[0]], 0xFF);
         }
     }
 }
@@ -6196,7 +6196,7 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
         /* PS1-layout: a gauge maximum far below 0xA0 indexes below the table (h = -32768: entry -1925) */
         Moji_price_table[0x23] = *PS1_P(u16, PS1_A(Moji_price_table) + (u32)(0x85 - (0xA0 - h) / 16) * 2);
     }
-    c = D_800C1B8D[0];
+    c = Game_start_count_limit[0];
     if (c >= 0x12) {
         Moji_price_table[0x25] = Moji_price_table[0x93];
     } else {
@@ -6214,7 +6214,7 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
                     }
                     Moji_list_items[Moji_list_count] = i;
                     Moji_list_count++;
-                } else if (i == 5 && D_800C1B8D[0] != 0 && D_800C1B8D[0] < 0x63) {
+                } else if (i == 5 && Game_start_count_limit[0] != 0 && Game_start_count_limit[0] < 0x63) {
                     Moji_list_items[Moji_list_count] = i;
                     Moji_list_count++;
                 }
@@ -6253,7 +6253,7 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
                     slot->w6C = text_pos;
                     goto clear_text;
                 } else {
-                    text_pos = D_8008CACC[entry];
+                    text_pos = Moji_script_table[entry];
                     slot->w48 = text_pos;
                     slot->w6C = text_pos;
                     goto clear_text;
@@ -6278,7 +6278,7 @@ s32 Moji_cmd_B8_answer_list_build(MojiSlot *slot) {
                 slot->w6C = text_pos;
                 goto clear_text;
             } else {
-                text_pos = D_8008CACC[entry];
+                text_pos = Moji_script_table[entry];
                 slot->w48 = text_pos;
                 slot->w6C = text_pos;
             }
@@ -6308,7 +6308,7 @@ s32 Moji_cmd_B9_request_text_if_choice(MojiSlot *slot) {
         if (text != 0) {
             Moji_start_slot_message((s8)slot_no, text, entry);
         } else {
-            Moji_start_slot_message((s8)slot_no, D_8008CACC[entry], 0xFF);
+            Moji_start_slot_message((s8)slot_no, Moji_script_table[entry], 0xFF);
         }
     }
     return 1;
@@ -6350,7 +6350,7 @@ s32 Moji_cmd_BB_request_text_if_var(MojiSlot *slot) {
         if (text != 0) {
             Moji_start_slot_message((s8)slot_no, text, entry);
         } else {
-            Moji_start_slot_message((s8)slot_no, D_8008CACC[entry], 0xFF);
+            Moji_start_slot_message((s8)slot_no, Moji_script_table[entry], 0xFF);
         }
     }
     return 1;
@@ -6373,7 +6373,7 @@ s32 Moji_cmd_BC_try_pay_list_price(MojiSlot *slot) {
 }
 
 /* Moji command 0xBD applies the shop price for the item Moji_price_item: with the flag 0x2EE the price is paid back a quarter (Zenny added) and sound and Buster_levels_rebuild follow; otherwise the price is taken and the item takes
- * effect: 0x23 raises the life gauge maximum by 0x10 and charges it, 0x24 sets the counts D_800C1B8C/8D to 3, 0x25 raises both by one; then sound 0x500 | item. Steps the parse position. Returns 1. */
+ * effect: 0x23 raises the life gauge maximum by 0x10 and charges it, 0x24 sets the counts Game_start_count/8D to 3, 0x25 raises both by one; then sound 0x500 | item. Steps the parse position. Returns 1. */
 s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
     s32 life_max;
     s32 new_count;
@@ -6390,12 +6390,12 @@ s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
             PS1_RAM_REF(s16, Player_life[0]) = life_max;
             Player_life_charge(1);
         } else if (Moji_price_item == 0x24) {
-            D_800C1B8C[0] = 3;
-            D_800C1B8D[0] = 3;
+            Game_start_count[0] = 3;
+            Game_start_count_limit[0] = 3;
         } else if (Moji_price_item == 0x25) {
-            new_count = D_800C1B8D[0] + 1;
-            D_800C1B8D[0] = new_count;
-            D_800C1B8C[0] = new_count;
+            new_count = Game_start_count_limit[0] + 1;
+            Game_start_count_limit[0] = new_count;
+            Game_start_count[0] = new_count;
         }
         func_8001DA8C(Moji_price_item | 0x500);
     }
@@ -6405,7 +6405,7 @@ s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
 
 /* A MojiCmdFn, the jump: [cmd, ..., entry] (the entry byte is at +2; 0xFF = none). With the command byte 0xD5 the entry is chosen at random: [0xD5, n, entry 0 .. n - 1] (the
  * entry at +2 + rand() % n) and a missing entry steps the parse position (+0x6C) past the n + 2 bytes; else it steps by 3. A chosen entry is stored in the halfword +0xC2 and selects the
- * entry-th offset of the halfword table at the window's text start (+0x44), or, without a text start, the entry-th text of the table D_8008CACC; that address becomes the text start (+0x48)
+ * entry-th offset of the halfword table at the window's text start (+0x44), or, without a text start, the entry-th text of the table Moji_script_table; that address becomes the text start (+0x48)
  * and the parse position, and the colour set (+0x3C), the colour (+0x3E) and the byte +0x72 are cleared. Returns 1. */
 s32 Moji_cmd_BF_jump(MojiSlot *slot) {
     u8 *script = PS1_P(u8, slot->w6C);
@@ -6434,7 +6434,7 @@ s32 Moji_cmd_BF_jump(MojiSlot *slot) {
         if (text_base != 0) {
             text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
         } else {
-            text_pos = D_8008CACC[entry];
+            text_pos = Moji_script_table[entry];
         }
         slot->w48 = text_pos;
         slot->w6C = text_pos;
@@ -6503,7 +6503,7 @@ s32 Moji_cmd_C2_branch_on_counts(MojiSlot *slot) {
     u32 text;
     u8 entry; /* codegen: a u8 (as a u32 the function is 176 B, 16 differing lines) */
 
-    if (D_800C1B8D[0] == D_800C1B8C[0]) {
+    if (Game_start_count_limit[0] == Game_start_count[0]) {
         entry = PS1_P(u8, slot->w6C)[1]; /* codegen: w6C is read again at each use (cached in a local: 168 B, 11 differing lines) */
     } else {
         entry = PS1_P(u8, slot->w6C)[2]; /* codegen: likewise */
@@ -6516,7 +6516,7 @@ s32 Moji_cmd_C2_branch_on_counts(MojiSlot *slot) {
         if (text != 0) {
             target = text + *PS1_P(u16, text + entry * 2);
         } else {
-            target = D_8008CACC[entry];
+            target = Moji_script_table[entry];
         }
         slot->w48 = target;
         slot->w6C = target;
@@ -6527,18 +6527,18 @@ s32 Moji_cmd_C2_branch_on_counts(MojiSlot *slot) {
     return 1;
 }
 
-extern u16 D_800C1B70[]; /* the fade level, a signed halfword (read as s16), declared u16 as in the other main files; extent unknown, [] keeps absolute addressing */
+extern u16 Game_fade_level[]; /* the fade level, a signed halfword (read as s16), declared u16 as in the other main files; extent unknown, [] keeps absolute addressing */
 
-/* Moji command 0xC3 chooses a text entry [cmd, a, b, c] on two tests of Game_zenny_cannot_pay (the Zenny check): with the count difference D_800C1B8D - D_800C1B8C (times 10, negated) passing (result 0) the entry is
- * a; else c when the fade level D_800C1B70 is at least 0x80 and Game_zenny_cannot_pay(-1) passes, else b. Entry 0xFF skips the command (4 bytes); any other entry is stored in the halfword +0xC2 and the
- * parse position jumps to that message text (the slot's table +0x44 or D_8008CACC), resetting the colours. Returns 1. */
+/* Moji command 0xC3 chooses a text entry [cmd, a, b, c] on two tests of Game_zenny_cannot_pay (the Zenny check): with the count difference Game_start_count_limit - Game_start_count (times 10, negated) passing (result 0) the entry is
+ * a; else c when the fade level Game_fade_level is at least 0x80 and Game_zenny_cannot_pay(-1) passes, else b. Entry 0xFF skips the command (4 bytes); any other entry is stored in the halfword +0xC2 and the
+ * parse position jumps to that message text (the slot's table +0x44 or Moji_script_table), resetting the colours. Returns 1. */
 s32 Moji_cmd_C3_branch_on_funds(MojiSlot *slot) {
     u8 entry; /* codegen: as a u32 or s32 local the byte mask goes (20 differing lines, 296 -> 288 B) */
     s32 text_base, text_pos;
 
-    if (Game_zenny_cannot_pay(-((D_800C1B8D[0] - D_800C1B8C[0]) * 10)) == 0) {
+    if (Game_zenny_cannot_pay(-((Game_start_count_limit[0] - Game_start_count[0]) * 10)) == 0) {
         entry = PS1_P(u8, slot->w6C)[1]; /* PS1-layout: the command's parameter bytes (+1..+3) */
-    } else if ((s16)D_800C1B70[0] >= 0x80 && Game_zenny_cannot_pay(-1) == 0) {
+    } else if ((s16)Game_fade_level[0] >= 0x80 && Game_zenny_cannot_pay(-1) == 0) {
         entry = PS1_P(u8, slot->w6C)[3];
     } else {
         entry = PS1_P(u8, slot->w6C)[2];
@@ -6551,7 +6551,7 @@ s32 Moji_cmd_C3_branch_on_funds(MojiSlot *slot) {
         if (text_base != 0) {
             text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
         } else {
-            text_pos = D_8008CACC[entry];
+            text_pos = Moji_script_table[entry];
         }
         slot->w48 = text_pos;
         slot->w6C = text_pos;
@@ -6569,13 +6569,13 @@ s32 Moji_cmd_C4_charge_count_fee(MojiSlot *slot) {
     u32 updated_count;
 
     if (PS1_P(u8, slot->w6C)[1] == 0) {
-        Game_zenny_add(-((D_800C1B8D[0] - D_800C1B8C[0]) * 10), 0, 0);
-        updated_count = D_800C1B8D[0];
+        Game_zenny_add(-((Game_start_count_limit[0] - Game_start_count[0]) * 10), 0, 0);
+        updated_count = Game_start_count_limit[0];
     } else {
         Game_zenny_add(-Game_zenny[0], 0, 0);
-        updated_count = D_800C1B8D[0];
+        updated_count = Game_start_count_limit[0];
     }
-    D_800C1B8C[0] = updated_count;
+    Game_start_count[0] = updated_count;
     slot->w6C += 2;
     return 1;
 }
@@ -6583,7 +6583,7 @@ s32 Moji_cmd_C4_charge_count_fee(MojiSlot *slot) {
 /* Draw opcode 0xC5 writes the number of Zenny charged for the count
  * difference. Advances past the opcode to the number field. */
 void Moji_draw_C5_write_count_fee(MojiSlot *slot) {
-    Moji_write_number(1, (D_800C1B8D[0] - D_800C1B8C[0]) * 10, ++slot->draw); /* codegen: the step and the argument in one expression; a statement before the call loads the position first (12 lines, 80 B) */
+    Moji_write_number(1, (Game_start_count_limit[0] - Game_start_count[0]) * 10, ++slot->draw); /* codegen: the step and the argument in one expression; a statement before the call loads the position first (12 lines, 80 B) */
 }
 
 /* Pushes the next message selector onto the slot stack and sets its flag.
@@ -6624,29 +6624,29 @@ void Moji_draw_D0_call(MojiSlot *slot) {
     slot->draw = Moji_call_texts[PS1_P(u8, slot->draw)[1]];
 }
 
-extern s32 D_80098AF4;
+extern s32 Moji_current_price;
 
-/* A MojiCmdFn (the command table Moji_command_handlers holds it at the opcode 0xC8: (0x8008AC3C - 0x8008A91C) / 4): adds the word D_80098AF4 (the price the SUPPORT screen's weapon steps hand to Moji_set_price) to the
+/* A MojiCmdFn (the command table Moji_command_handlers holds it at the opcode 0xC8: (0x8008AC3C - 0x8008A91C) / 4): adds the word Moji_current_price (the price the SUPPORT screen's weapon steps hand to Moji_set_price) to the
  * Zenny through Game_zenny_add (mode and selector 0), steps the parse position by 1 and returns 1. */
 s32 Moji_cmd_C8_add_price_zenny(MojiSlot *slot) {
-    Game_zenny_add(D_80098AF4, 0, 0);
+    Game_zenny_add(Moji_current_price, 0, 0);
     slot->w6C++;
     return 1;
 }
 
-/* A MojiCmdFn (opcode 0xD2: (0x8008AC64 - 0x8008A91C) / 4), the opposite of Moji_cmd_C8_add_price_zenny: takes the word D_80098AF4 off the Zenny (Game_zenny_add with the negated word), steps the parse position by 1 and returns 1. */
+/* A MojiCmdFn (opcode 0xD2: (0x8008AC64 - 0x8008A91C) / 4), the opposite of Moji_cmd_C8_add_price_zenny: takes the word Moji_current_price off the Zenny (Game_zenny_add with the negated word), steps the parse position by 1 and returns 1. */
 s32 Moji_cmd_D2_pay_price_zenny(MojiSlot *slot) {
-    Game_zenny_add(-D_80098AF4, 0, 0);
+    Game_zenny_add(-Moji_current_price, 0, 0);
     slot->w6C++;
     return 1;
 }
 
 /* A MojiDrawFn (the draw table Moji_draw_handlers holds it at the opcodes 0xC8, 0xD2 and 0xD3: (0x8008ADE4 - 0x8008AAC4) / 4 = 0xC8): the text carries a six-digit number field after the opcode, as for
- * Moji_draw_BA_copy_game_word, and this one fills it with the word D_80098AF4 (the price the SUPPORT screen's weapon steps hand to Moji_set_price) in mode 1 (the glyph of 0 follows the six digits: the word 340 shows as 3400, the Zenny count being in tens). The draw position steps by 1
+ * Moji_draw_BA_copy_game_word, and this one fills it with the word Moji_current_price (the price the SUPPORT screen's weapon steps hand to Moji_set_price) in mode 1 (the glyph of 0 follows the six digits: the word 340 shows as 3400, the Zenny count being in tens). The draw position steps by 1
  * (past the opcode) first; no result. */
 void Moji_draw_price_number(MojiSlot *slot) {
     slot->draw++;
-    Moji_write_number(1, D_80098AF4, slot->draw);
+    Moji_write_number(1, Moji_current_price, slot->draw);
 }
 
 extern u8 Moji_flag_count_jump_bits[];
@@ -6654,7 +6654,7 @@ extern u8 Moji_flag_count_jump_bits[];
 /* A MojiCmdFn (opcode 0xCA, index 0x46 of the command table): the jump by the number of set flags of the byte Moji_flag_count_jump_bits (the scene flags 0x318..0x31F, bit 0x80 first: the SUPPORT screen's Support Car
  * destinations). It writes the numbers of the set flags into the list Moji_list_items followed by 8 (the list of the cursor menu, whose answer Moji_list_items[b71] the menu command reads), then takes the entry byte at
  * the parse position + the count (index 0 is the opcode itself when no flag is set; the command is 9 bytes long): 0xFF steps past the 9 bytes, else the entry-th text (through the text start +0x44 or the
- * table D_8008CACC, as Moji_cmd_B5_jump_2cond does) becomes the new text start and parse position, the colour and its set and the byte at +0x72 are cleared and the entry is kept in +0xC2. Returns 1.
+ * table Moji_script_table, as Moji_cmd_B5_jump_2cond does) becomes the new text start and parse position, the colour and its set and the byte at +0x72 are cleared and the entry is kept in +0xC2. Returns 1.
  * Name source: behaviour (docs/naming.md, m7-card-t9u). */
 s32 Moji_cmd_CA_flag_count_jump(MojiSlot *slot) {
     u8 *flags = Moji_flag_count_jump_bits;
@@ -6683,7 +6683,7 @@ s32 Moji_cmd_CA_flag_count_jump(MojiSlot *slot) {
         if (text_base != 0) {
             text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
         } else {
-            text_pos = D_8008CACC[entry];
+            text_pos = Moji_script_table[entry];
         }
         slot->w48 = text_pos;
         slot->w6C = text_pos;
@@ -6728,7 +6728,7 @@ s32 Moji_cmd_CB_answer_via_list(MojiSlot *slot) {
 
 extern u8 D_800989D4;
 
-/* The 16-byte records of D_800C1B94 (Rec16, rec16.h) with their halfwords from +4 as an array: the view Moji_cmd_CC_copy_name_glyphs reads them through. */
+/* The 16-byte records of Score_records (Rec16, rec16.h) with their halfwords from +4 as an array: the view Moji_cmd_CC_copy_name_glyphs reads them through. */
 typedef struct {
     u32 a;
     u16 h[6];
@@ -6743,7 +6743,7 @@ s32 Moji_cmd_CC_copy_name_glyphs(MojiSlot *slot) {
     u32 glyph_index;
 
     for (glyph_index = 0; glyph_index < 3; glyph_index++) {
-        name_rows = (Rec16Halves *)D_800C1B94; /* codegen: the base pointer is set inside the loop (found by the permuter); without it the +4 folds into the symbol (3 differing lines) */
+        name_rows = (Rec16Halves *)Score_records; /* codegen: the base pointer is set inside the loop (found by the permuter); without it the +4 folds into the symbol (3 differing lines) */
         PS1_P(u8, slot->w6C)[glyph_index + 1] = name_rows[D_800989D4].h[glyph_index];
     }
     slot->w6C += 1;
@@ -6773,10 +6773,10 @@ void Moji_draw_CD_write_number_glyphs(MojiSlot *slot) {
         Timer_write_glyphs(Moji_timer_value, command + 3);
     } else if (number_kind == 1) {
         /* PS1-layout: as number_kind 0, the record index at +2 */
-        Timer_write_glyphs(D_800C1B94[command[2]].a, command + 3);
+        Timer_write_glyphs(Score_records[command[2]].a, command + 3);
     } else if (number_kind == 2) {
         /* PS1-layout: the record index at +2 */
-        value = D_800C1B94[command[2]].a;
+        value = Score_records[command[2]].a;
         goto fill;
     } else if (number_kind == 3) {
         value = Moji_number_value[0];
@@ -6808,7 +6808,7 @@ extern u8 Moji_name_entry_blink_step;   /* its step (+2 or -2) */
 
 /* A MojiCmdFn (opcode 0xCE): the name entry. Byte +1 of the command is the name length; the characters are byte +2 of the 3-byte cells
  * before the parse position, cycled through Moji_name_entry_glyphs by the pad while the current one blinks (Moji_name_entry_blink_colour). Returns 0 while editing,
- * 1 once the name is committed to the halfwords from +4 of the record D_800C1B94[D_800989D4].
+ * 1 once the name is committed to the halfwords from +4 of the record Score_records[D_800989D4].
  * PS1-exact ([P21], single-body form, TAIL-Q1b; ZERODIFF-Q1 (a), user 2026-12-16; was FUNCTIONAL): test src/pc/functest/Moji_cmd_CE_name_entry.c. This body builds byte-identical (m7-fableswarm1, 27 -> 0 differing lines), but only with
  * the `position` read below, whose value C never uses while the original's arms do use that load: a dummy read ([P13]), not the dead load [M3]
  * allows, so m7-fsw1wrap1 returned the row to FUNCTIONAL (question F088-Q1; without the read the best form is 36 lines). History:
@@ -6847,7 +6847,7 @@ s32 Moji_cmd_CE_name_entry(MojiSlot *slot) {
             u32 name_rec;
 
             slot->flags &= 0xFEFFFFFF;
-            name_rec = PS1_A(D_800C1B94) + D_800989D4 * 16;
+            name_rec = PS1_A(Score_records) + D_800989D4 * 16;
             for (i = 0; i < (s8)slot->b72; i++)
                 *PS1_P(u16, name_rec + i * 2 + 4) = MOJI_ENTRY_CELL(slot, i)->glyph; /* PS1-layout: a name of 7+ runs on into the next records */
             committed = 1;
@@ -7579,7 +7579,7 @@ s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
 }
 
 extern s32 Game_project_total_0[], Game_project_total_1[], Game_project_total_2[], Game_project_total_3[];
-extern u8 D_800C1B76[], D_800C1B77[];
+extern u8 Game_downtown_unit_count[], Game_city_hall_unit_count[];
 
 /* Moji command E6 builds a menu of stock counters whose stock differs from the refill target.
  * Adds the eligible entries to Moji_list_items followed by the final entry 6, clears
@@ -7606,11 +7606,11 @@ s32 Moji_cmd_E6_build_stock_choices(u8 *menu) {
         Moji_list_items[count] = 3;
         count++;
     }
-    if (D_800C1B76[0] * 0x96 != Game_project_total_5[0]) {
+    if (Game_downtown_unit_count[0] * 0x96 != Game_project_total_5[0]) {
         Moji_list_items[count] = 5;
         count++;
     }
-    if (D_800C1B77[0] * 0xB4 != Game_project_total_4[0]) {
+    if (Game_city_hall_unit_count[0] * 0xB4 != Game_project_total_4[0]) {
         Moji_list_items[count] = 4;
         count++;
     }
@@ -7663,10 +7663,10 @@ void Moji_draw_E7_call_stock_choice(MojiSlot *slot) {
 extern u8 Moji_digit_glyphs[]; /* the digit characters '0'..'9' of the number entry ([]: lui addressing) */
 extern u8 Moji_number_entry_blink_colour;   /* the blinking colour of the current digit (0x60..0x90) */
 extern u8 Moji_number_entry_blink_step;   /* its step (+2 or -2) */
-extern s32 D_800987E0;  /* the number entered (the st06 shop reads it) */
+extern s32 Moji_entered_number;  /* the number entered (the st06 shop reads it) */
 
 /* A MojiCmdFn (opcode 0xE9): the number entry. Byte +1 of the command is the cell count; the digits are byte +2 of the 3-byte cells
- * before the parse position. The pad cycles a digit or moves the cursor; the sum goes to D_800987E0, capped at D_80098AF4 (or the Zenny
+ * before the parse position. The pad cycles a digit or moves the cursor; the sum goes to Moji_entered_number, capped at Moji_current_price (or the Zenny
  * Game_zenny when Game_zenny_cannot_pay refuses that price). Returns 1 on confirm (mask 0x4000, value not 0) or cancel (mask 0x1000), else 0.
  * Test: src/pc/functest/Moji_cmd_E9_number_entry.c. */
 s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
@@ -7697,7 +7697,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
     slot->flags |= 0x10000000;
     if (slot->cnt <= 0) {
         if (slot->pad.h.hBA & 0x4000) {
-            if (D_800987E0 != 0) {
+            if (Moji_entered_number != 0) {
                 Sound_queue_command(0x82, 1, 0);
                 slot->flags &= 0xFEFFFFFF;
                 ret = 1;
@@ -7706,7 +7706,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
             }
         } else if (slot->pad.h.hBA & 0x1000) {
             Sound_queue_command(0x83, 1, 0);
-            D_800987E0 = 0;
+            Moji_entered_number = 0;
             slot->flags &= 0xFEFFFFFF;
             ret = 1;
         } else if (slot->pad.h.hBA & 0x20) {
@@ -7766,21 +7766,21 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
         Moji_number_entry_blink_colour += Moji_number_entry_blink_step;
         if (Moji_number_entry_blink_colour == 0x90 || Moji_number_entry_blink_colour == 0x60)
             Moji_number_entry_blink_step = -Moji_number_entry_blink_step;
-        D_800987E0 = 0;
+        Moji_entered_number = 0;
         for (i = 0; i < (s8)slot->b72 - 1; i++) {
-            D_800987E0 *= 10;
-            D_800987E0 += MOJI_ENTRY_CELL(slot, i)->glyph - Moji_digit_glyphs[0];
+            Moji_entered_number *= 10;
+            Moji_entered_number += MOJI_ENTRY_CELL(slot, i)->glyph - Moji_digit_glyphs[0];
         }
-        lim = Game_zenny_cannot_pay(-D_80098AF4) != 0 ? Game_zenny[0] : D_80098AF4;
-        if ((u32)lim < (u32)D_800987E0) {
+        lim = Game_zenny_cannot_pay(-Moji_current_price) != 0 ? Game_zenny[0] : Moji_current_price;
+        if ((u32)lim < (u32)Moji_entered_number) {
             Moji_write_number(2, lim, PS1_A(Moji_list_items));
             for (i = 0; i < (s8)slot->b72 - 1; i++)
                 MOJI_ENTRY_CELL(slot, i)->glyph = Moji_list_items[1 + i];
-            D_800987E0 = lim;
+            Moji_entered_number = lim;
             slot->h86 = MOJI_ENTRY_CELL(slot, (s8)slot->b71)->glyph - Moji_digit_glyphs[0];
         }
     } else {
-        Moji_write_number(2, D_800987E0, PS1_A(Moji_list_items));
+        Moji_write_number(2, Moji_entered_number, PS1_A(Moji_list_items));
         for (i = 0; i < (s8)slot->b72 - 1; i++)
             MOJI_ENTRY_CELL(slot, i)->glyph = Moji_list_items[1 + i];
         for (i = 0; i < (s8)slot->b72; i++)
@@ -7796,7 +7796,7 @@ s32 Moji_cmd_E9_number_entry(MojiSlot *slot) {
  * reset the parse and current text positions to its start. */
 s32 Moji_cmd_EB_jump_by_fade_level(MojiSlot *slot) {
     MojiScriptCmd *script = PS1_P(MojiScriptCmd, slot->w6C);
-    s32 fade_level = (s16)D_800C1B70[0];
+    s32 fade_level = (s16)Game_fade_level[0];
     u8 entry; /* codegen: as a u32 or s32 local the byte mask goes (11 differing lines, 156 -> 152 B) */
     s32 text_base, text_pos;
 
@@ -8441,14 +8441,14 @@ void Moji_start_row_message(s32 text_row, u32 mode, u32 value, s32 window) {
     switch (mode) {
     case 0:
         Moji_call_index = value;
-        Moji_start_slot_message(window, D_8008CACC[Moji_message_row_bases[text_row] + 1], 0xFF);
+        Moji_start_slot_message(window, Moji_script_table[Moji_message_row_bases[text_row] + 1], 0xFF);
         break;
     case 1:
-        D_80098AF4 = value;
-        Moji_start_slot_message(window, D_8008CACC[Moji_message_row_bases[text_row] + 2], 0xFF);
+        Moji_current_price = value;
+        Moji_start_slot_message(window, Moji_script_table[Moji_message_row_bases[text_row] + 2], 0xFF);
         break;
     case 2:
-        Moji_start_slot_message(window, D_8008CACC[Moji_message_row_bases[text_row]], 0xFF);
+        Moji_start_slot_message(window, Moji_script_table[Moji_message_row_bases[text_row]], 0xFF);
         break;
     }
 }
@@ -8460,10 +8460,10 @@ void Moji_set_call_index(s32 value) {
 }
 
 
-/* Sets the price word D_80098AF4 for the message text: opcodes C8 / D2 add it to or take it off the Zenny, and the
+/* Sets the price word Moji_current_price for the message text: opcodes C8 / D2 add it to or take it off the Zenny, and the
  * number draw shows it. The SUPPORT screen's weapon steps and the stage shops (st05, st06) set it. */
 void Moji_set_price(s32 value) {
-    D_80098AF4 = value;
+    Moji_current_price = value;
 }
 
 /* Sets the word Moji_timer_value that Moji_draw_CD_write_number_glyphs writes as a timer for number kind 0 (Timer_write_glyphs).

@@ -991,8 +991,8 @@ void Stg_event_object_run(StgRec *obj) {
     PS1_FN(StgFn, St19_event_object_mode_handlers[obj->f09])(obj);
 }
 
-extern s32 D_8008CACC[];
-/* Starts the selected message D_8008CACC[f0B] (Moji_start_slot_message), controls the player's state until it
+extern s32 Moji_script_table[];
+/* Starts the selected message Moji_script_table[f0B] (Moji_start_slot_message), controls the player's state until it
  * finishes (mask 0x08000000 of D_80098A58, Camera_is_blending), and stops the messages (Moji_work_stop_all)
  * and resets the controller when the player cancels.
  * The same function as st05's Stg_message_event_step (identical asm: tools/families.py). */
@@ -1006,7 +1006,7 @@ void Stg_message_event_step(StgRec *r) {
         r->state = r->state + 1;
         break;
     case 1:
-        Moji_start_slot_message(0, D_8008CACC[r->f0B], -1);
+        Moji_start_slot_message(0, Moji_script_table[r->f0B], -1);
         r->state = r->state + 1;
         break;
     case 2:
@@ -1040,11 +1040,11 @@ extern s32 D_8008CE04;
 extern s32 D_8008CE08;
 extern s32 D_8008CE3C;
 
-/* The paid heal event: shows the message D_8008CACC[f0B]; when the low byte of D_80098A58 (the choice) is 0,
+/* The paid heal event: shows the message Moji_script_table[f0B]; when the low byte of D_80098A58 (the choice) is 0,
  * Game_zenny_cannot_pay(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
  * case 8 calls Player_change_life(pl->fB0, 0), which refills the life to the maximum fB0, and Stg_flag_681_set(f0D, 2).
  * Switch on state, with pl the player record and W = D_80098A58 & 0x08000000; f0E counts down as a signed byte.
- * 0: pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: Moji_start_slot_message(0, D_8008CACC[f0B], -1), state++. 2: if !W: if
+ * 0: pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: Moji_start_slot_message(0, Moji_script_table[f0B], -1), state++. 2: if !W: if
  * (D_80098A58 & 0xFF) == 0, state++, else state = 0x14. 3: if Game_zenny_cannot_pay(-0xA) < 0, Moji_start_slot_message(0,
  * D_8008CE08, -1), state = 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10, state++. 4: pl f09 = 0x11, pl byte
  * 0x0A = 0, state++. 5: if pl fA7 < 0, f0E = 0x10, state++. 6: if f0E == 0, func_8001A050(0x13E, &f38),
@@ -1065,7 +1065,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         r->state++;
         break;
     case 1:
-        Moji_start_slot_message(0, D_8008CACC[r->f0B], -1);
+        Moji_start_slot_message(0, Moji_script_table[r->f0B], -1);
         r->state++;
         break;
     case 2:

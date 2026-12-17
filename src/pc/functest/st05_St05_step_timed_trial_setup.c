@@ -66,7 +66,7 @@ static void run(unsigned state,unsigned index,unsigned gate,unsigned entry) {
     unsigned i,o; u32 w=window[gate%5]; u16 h=(u16)(gate<5?0:gate==5?1:gate==6?0x8000:0xFFFF);
     for(i=0;i<WIN;i++) expected[i]=(u8)(i*43+state+index*13+gate);
     expected[10]=(u8)state; expected[14]=(u8)index;
-    /* States 4 and 5 read the count of entry f0F (D_800C1B94[f0F * 3], Rec16[15]): only the game's entries 0..2 there. */
+    /* States 4 and 5 read the count of entry f0F (Score_records[f0F * 3], Rec16[15]): only the game's entries 0..2 there. */
     expected[15]=(u8)(state==4||state==5 ? index%3 : index);
     memcpy(ps1ram+0x98A58,&w,4); memcpy(ps1ram+0x98A72,&h,2); ps1ram[0x98788]=(u8)(gate%4==1?0x80:0);
     o=0x1378BD+(s8)(u8)index*5+(w&255); ps1ram[o]=(u8)entry;

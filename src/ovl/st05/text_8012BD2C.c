@@ -862,7 +862,7 @@ STATIC_ASSERT(STG_OFF(St05TrialRec, timer) == 0x48, st05trialrec_off_timer);
 /* Reads the message selection for the trial row and sets the course entry.
  * Starts the course, clears the timer and pre-start countdown, then queues
  * the course messages. The attempt count is the first word of the
- * three-Rec16 group at D_800C1B94[f0F * 3]. */
+ * three-Rec16 group at Score_records[f0F * 3]. */
 void St05_step_timed_trial_setup(StgRec *obj) {
     switch (obj->state) {
     case 0:
@@ -913,7 +913,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         if ((Fade_timer == 0) && (D_80098788 == 0)) {
             {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 17 differing lines, size 584 -> 588 B. */
-                u32 msg = D_800C1B94[(s8)obj->f0F * 3].zero + 0x4E; /* summed first: in one expression the compiler adds index * 4 + 0x4E before the count */
+                u32 msg = Score_records[(s8)obj->f0F * 3].zero + 0x4E; /* summed first: in one expression the compiler adds index * 4 + 0x4E before the count */
 
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 21 differing lines, size 584 -> 588 B. */
                 func_80053A08(0, (s8)obj->f0F * 4 + msg);
@@ -928,7 +928,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
             func_80053A08(2, 0x39);
             {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 7 differing lines, size 584 -> 588 B. */
-                u32 msg = D_800C1B94[(s8)obj->f0F * 3].zero + 0x64; /* same split as in state 4 */
+                u32 msg = Score_records[(s8)obj->f0F * 3].zero + 0x64; /* same split as in state 4 */
 
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 11 differing lines, size 584 -> 588 B. */
                 func_80053A08(3, (s8)obj->f0F * 4 + msg);
@@ -974,7 +974,7 @@ void St05_step_timed_trial(StgRec *obj) {
         if (St05_trial_time_rank != 0) {
             /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
             entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-            if (D_800C1B94[entry * 3].zero == 3 && Sce_flag_test(entry + 0x201) == 0) {
+            if (Score_records[entry * 3].zero == 3 && Sce_flag_test(entry + 0x201) == 0) {
                 obj->state = 3;
             } else {
                 obj->state = 2;
@@ -982,7 +982,7 @@ void St05_step_timed_trial(StgRec *obj) {
         } else {
             /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
             entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-            if (D_800C1B94[entry * 3].zero == 3 && Sce_flag_test(entry + 0x201) == 0) {
+            if (Score_records[entry * 3].zero == 3 && Sce_flag_test(entry + 0x201) == 0) {
                 obj->state = 5;
             } else {
                 obj->state = 4;
@@ -995,7 +995,7 @@ void St05_step_timed_trial(StgRec *obj) {
     case 0:
         /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
         entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-        if (((St05TrialRec *)obj)->timer >= St05_timed_trial_courses[entry].limit[D_800C1B94[entry * 3].zero]) {
+        if (((St05TrialRec *)obj)->timer >= St05_timed_trial_courses[entry].limit[Score_records[entry * 3].zero]) {
             obj->state = 1;
             obj->f09 += 1;
         }
@@ -1160,10 +1160,10 @@ void St05_step_message_37(StgRec *obj) {
             Scene_add_fade_step(7);
             func_80053A08(0, 0x37);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 23 differing lines, size 400 -> 420 B. */
-            count = D_800C1B94[(s8)obj->f0F * 3].zero;
+            count = Score_records[(s8)obj->f0F * 3].zero;
             if (count < 3) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 25 differing lines, size 400 -> 416 B. */
-                D_800C1B94[(s8)obj->f0F * 3].zero = count + 1;
+                Score_records[(s8)obj->f0F * 3].zero = count + 1;
             }
             obj->f0B += 1;
         }

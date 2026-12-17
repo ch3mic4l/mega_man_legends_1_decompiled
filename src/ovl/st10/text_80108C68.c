@@ -1864,8 +1864,8 @@ void Stg_event_object_run(StgRec *obj) {
     PS1_FN(StgFn, St10_event_object_mode_handlers[obj->f09])(obj);
 }
 
-extern s32 D_8008CACC[];
-/* Starts the selected message D_8008CACC[f0B] (Moji_start_slot_message), controls the player's state until it
+extern s32 Moji_script_table[];
+/* Starts the selected message Moji_script_table[f0B] (Moji_start_slot_message), controls the player's state until it
  * finishes (mask 0x08000000 of D_80098A58, Camera_is_blending), and stops the messages (Moji_work_stop_all)
  * and resets the controller when the player cancels.
  * The same function as st05's Stg_message_event_step (identical asm: tools/families.py). */
@@ -1879,7 +1879,7 @@ void Stg_message_event_step(StgRec *obj) {
         obj->state = obj->state + 1;
         break;
     case 1:
-        Moji_start_slot_message(0, D_8008CACC[obj->f0B], -1);
+        Moji_start_slot_message(0, Moji_script_table[obj->f0B], -1);
         obj->state = obj->state + 1;
         break;
     case 2:

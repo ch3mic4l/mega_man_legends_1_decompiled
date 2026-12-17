@@ -580,8 +580,8 @@ def f227_forms(body):
             for old, axis in ((saved_x, "x"), ("record->fAE", "y"), ("record->fB0", "z")):
                 source = source.replace(old + "=", f"((StgChaseShot *)record)->fAC.{axis}=")
         if limit_form == "ordered":
-            source = replace_one(source, "follow_limit=D_800C1B6B[0]>=2 ? 0x900u:0x800u;",
-                                 "follow_limit = 0x800;\n        if (D_800C1B6B[0] >= 2) follow_limit = 0x900;")
+            source = replace_one(source, "follow_limit=Game_stage_mode[0]>=2 ? 0x900u:0x800u;",
+                                 "follow_limit = 0x800;\n        if (Game_stage_mode[0] >= 2) follow_limit = 0x900;")
         if magnitude == "after-rotate":
             source = replace_one(source, "scale.vx=scale.vy=scale.vz=record->f6E;",
                                  "{ s32 magnitude = record->f6E; scale.vy=magnitude; scale.vz=magnitude; scale.vx=magnitude; }")

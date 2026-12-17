@@ -39,7 +39,7 @@ reads, as it has no new body.
 ## F090 Moji_cmd_E9_number_entry (151 → 32)
 
 Seeded from astrafar6's prose (its 36-line control shifted a byte by 24 to test it for zero; not used here; the fix round below rebuilt it). In order of gain:
-- The sum in two statements (`D_800987E0 *= 10; D_800987E0 += glyph - '0'`): 150 → 67. The biggest step.
+- The sum in two statements (`Moji_entered_number *= 10; Moji_entered_number += glyph - '0'`): 150 → 67. The biggest step.
 - The pad tests under one `if (slot->cnt <= 0) { ... } else { slot->cnt--; }`, `ret = 0` just before the cursor load, the blink step
   without a `step` local, the set-up's count through a local `n`, the 0x4000 and 0x1000 arms' order (sound, flag clear, `ret = 1`): 67 → 41.
 - The cursor load in `do { cur = slot->b71; } while (0)` (marked in the source as a scheduling device, as the opuspass4 F088 seed does): 41 → 32.
@@ -67,7 +67,7 @@ against the matching build; functest = `make pc` + `build/pc/pc_functest --only 
 The two forms differ only in the cursor: the 38-line form loads `s8 cur` with a `u8 raw` copy and tests it through a one-case
 `switch (cur)`, decrementing `raw`; the 36-line form loads `u8 cur`, keeps `old = (u32)cur << 24` and tests `if (old != 0)`, decrementing
 `cur`. Both share the rest: the set-up writes `hBC`, `h86`, `b72` (from the script byte +1), `b71`, `cnt`, `b73`; `ret = 0` before the cursor
-load; the delay through a `delay` local; the sum as `(u32)D_800987E0 * 10u` plus the digit. The 38-line form's four edits are the set-up's
+load; the delay through a `delay` local; the sum as `(u32)Moji_entered_number * 10u` plus the digit. The 38-line form's four edits are the set-up's
 `lw 0x6C` before the flags `or` (target: `or`, `lw`, `sw`) and the cursor pair (target `sll a2,a1,24` kept for the zero test and
 `addiu v0,a1,-1` from the raw byte). The 36-line form leaves only the set-up swap.
 
@@ -87,7 +87,7 @@ four batches plus one permuter search:
 - b03 (`261203-092347-36e995`): `b73` first alone gives the linked MATCH (0 edits, 1,828 B), with or without `u32 ret`. The other two
   orders of `b71`/`cnt`/`b73` keep 2 or 4 edits. On that base the device-free cursor tests stay off: `(u8)cur` / `(s8)cur` 1,824 B
   (45 edits), the `switch` 1 line (`andi` for `sll`).
-- b04 (`261203-101906-caf4ca`): astrafar6's leftover casts back to the committed spellings (the sum `*= 10; +=`, `-D_80098AF4`,
+- b04 (`261203-101906-caf4ca`): astrafar6's leftover casts back to the committed spellings (the sum `*= 10; +=`, `-Moji_current_price`,
   `w6C += 2`, the delay without a local, `cur = slot->b71`): each and all together keep the MATCH. A `s32` cursor with a `(s8)` test: 1,824 B.
 
 Committed first as the FUNCTIONAL body (782bf1d396): that last form. Its one open point was the cursor shift, `cur_hi = (u32)cur << 24`
