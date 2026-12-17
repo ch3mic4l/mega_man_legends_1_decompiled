@@ -346,7 +346,44 @@ void Stg_scroll_sprite_list(StgRec *obj) {
         obj->f08 = 2;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1e/nonmatchings/text_80102AFC", Stg_scroll_sprite_list);
+/* PS1EXACT(P5 bound-overrun): reads the dead list[row - 1][3] also at row 0 (list[-1], a byte of the sprite table before it), as the original */
+void Stg_scroll_sprite_list(StgRec *obj) {
+    St1eScroll *scroll = (St1eScroll *)((u8 *)obj + 0x28); /* PS1-layout */
+    s16 row = scroll->row;
+    u16 line_in_row = scroll->h;
+    s32 y = 0x102 - scroll->frame % 18;
+
+    if (row >= 0) {
+        do {
+            s32 row_y;
+
+            if ((s16)y < -17)
+                break;
+            row_y = y - (s16)line_in_row * 18;
+            Stg_draw_scroll_sprite(0, St1e_scroll_sprite_data.list[row][0], row_y);
+            Stg_draw_scroll_sprite(1, St1e_scroll_sprite_data.list[row][1], row_y);
+            Stg_draw_scroll_sprite(2, St1e_scroll_sprite_data.list[row][2], row_y);
+            line_in_row = St1e_scroll_sprite_data.list[row - 1][3];
+            row--;
+            y = row_y - 18;
+        } while (row >= 0);
+    }
+    scroll->frame += 1;
+    if (scroll->frame % 18 == 0) {
+        if (St1e_scroll_sprite_data.list[scroll->row][3] == 0) {
+            scroll->row = scroll->row + 1;
+            scroll->h = 0;
+        } else {
+            scroll->h++;
+            if ((s16)scroll->h == St1e_scroll_sprite_data.list[(s16)scroll->row][3] + 1) {
+                scroll->row++;
+                scroll->h = 0;
+            }
+        }
+    }
+    if (scroll->row >= 0xA5)
+        obj->f08 = 2;
+}
 #endif
 
 void func_80031988(u8 *arg0);

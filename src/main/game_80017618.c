@@ -2224,7 +2224,26 @@ void Sound_stop_used_slots(void) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Sound_stop_used_slots);
+/* PS1EXACT(P5 bound-overrun/M1 D1): walks the sequence pointer past the 32-byte slot table to +0x24 and reads it at -2; the empty do-while */
+void Sound_stop_used_slots(void) {
+    s32 i;
+    s32 mode;
+    s16 *voice = &Sound_player_slots[0].acc;
+    u8 *seq = Sound_player_slot_sequence;
+
+    for (i = 0; i < 4; seq += 8, i++, voice += 4) { /* PS1-layout: 8 bytes per slot */
+        u8 *cur = seq;
+
+        if (*voice != -1 && (mode = (s8)cur[-2]) != -1) {
+            if (mode == 0) {
+                func_80070114(*voice);
+            } else {
+                do { } while (0);
+                _SsSndPlay_8007013c(*voice, *cur);
+            }
+        }
+    }
+}
 #endif
 
 /* One 16-byte record of the CD request queue; a zero kind ends the list. */
