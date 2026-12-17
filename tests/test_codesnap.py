@@ -384,14 +384,48 @@ def test_code_only_available_does_not_hide_invalid_metadata(monkeypatch):
         cs.code_only_available(REV)
 
 
-def test_code_only_missing_or_corrupt_snapshot_never_falls_back(tmp_path, monkeypatch):
+@pytest.mark.parametrize('route', ['--code-only', '--code-portable'])
+@pytest.mark.parametrize('published', [True, False])
+def test_missing_snapshot_submits_one_configured_job(monkeypatch, capsys, route, published):
+    other = 'b' * 40
+    monkeypatch.setattr(runner, 'git', lambda *a: other if a[-1].startswith('tip^') else REV)
+    monkeypatch.setattr(cs, 'resolve', lambda *_: None)
+    monkeypatch.setattr(runner, 'game_options', lambda sha: ['--portable', '--game-data'] if published else None)
+    monkeypatch.setattr(runner, 'home_inputs', lambda: ['--portable'])
+    monkeypatch.setattr(runner, 'submodules', lambda *a: [])
+    pins, calls = [], []
+    monkeypatch.setattr(runner, 'publish_all', lambda items, ref: pins.extend(item[2] for item in items))
+    monkeypatch.setattr(runner.verdicts, 'publish_rev', lambda *a: (None, []))
+    monkeypatch.setattr(runner.subprocess, 'check_output', lambda *a, **kw: (ROOT / 'requirements.txt').read_bytes())
+    monkeypatch.setattr(runner.subprocess, 'run', lambda args, **kw: pytest.fail(str(args)))
+    monkeypatch.setattr(runner, 'timed_submit', lambda args, detached, cwd: calls.append(args) or (0, 'job-1\n', False))
+    monkeypatch.setattr(runner, 'record_submission', lambda *a: None)
+    opts = ['-d', '-c', '2', '-m', '4G', '-t', '30m', '--key', 'invented', '--rerun-failed']
+    refs = ['--code-ref', 'tip'] if route == '--code-portable' else []
+    cmd = ['bash', '-ec', 'ninja | cat', 'arg with spaces']
+    assert runner.main([REV, route, *refs, *opts, '--', *cmd]) == 0
+    args, = calls
+    assert args[:2] == ['mjs', 'run'] and args[args.index('--key') + 1] == 'invented'
+    assert '--rerun-failed' in args and '-d' in args and '--portable' in args
+    assert ('--game-data' in args) == published and ('--home-only' in args) != published
+    entry = args[args.index('--') + 1:]
+    assert entry[:4] == ['./game/entry.sh', REV, 'bash', '-ec']
+    assert 'configure.py --version us' in entry[4] and entry[4].endswith('exec "$@"')
+    assert pins == ([REV, other] if refs else [REV])
+    assert ('git fetch origin ' + other in entry[4]) == bool(refs)
+    assert entry[-4:] == ['bash', '-ec', 'set -o pipefail\nninja | cat', 'arg with spaces']
+    out, err = capsys.readouterr()
+    assert out.splitlines()[-1] == 'job-1' and 'MJS has no job dependency' in err
+
+
+def test_corrupt_snapshot_never_falls_back(tmp_path, monkeypatch):
     monkeypatch.setattr(cs, 'SNAPSHOTS', tmp_path)
     monkeypatch.setattr(runner, 'git', lambda *a, **kw: REV)
-    with pytest.raises(ValueError, match='snapshot missing'):
-        runner.main([REV, '--code-only', '--', 'ninja'])
     (tmp_path / REV).mkdir()
     with pytest.raises(ValueError, match='incomplete'):
         runner.main([REV, '--code-only', '--', 'ninja'])
+    with pytest.raises(ValueError, match='incomplete'):
+        runner.main([REV, '--code-portable', '-c', '1', '-m', '2G', '-t', '15m', '--key', 'bad', '--', 'ninja'])
     with pytest.raises(ValueError, match='without --kind or --home-only'):
         runner.main([REV, '--code-only', '--home-only', '--', 'ninja'])
 

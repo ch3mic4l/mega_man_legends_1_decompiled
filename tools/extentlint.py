@@ -2313,6 +2313,8 @@ def lint_range(args):
                 git_out("rev-parse", "--verify", "--quiet", c + "^{commit}")
             import xdeclcheck
             steps, origins = xdeclcheck.rename_steps(a, b)
+            from rangebase import comparison_base
+            a = comparison_base(".", a, b)
             names = git_out("diff", "--no-renames", "--name-only", "--diff-filter=AM", a, b, "--", "src").stdout.split()
             tar = subprocess.run(["git", "archive", b, "include"], capture_output=True)
             if tar.returncode:

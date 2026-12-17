@@ -1845,6 +1845,8 @@ def main(argv=None):
             raise ToolError(f"the checkout's HEAD {head[:10]} is not TIP {tip[:10]}: build TIP and run there (the object must be TIP's)")
         objects = Objects(a.build_dir or os.path.join(a.root, "build", "us"))
         out, notes = [], []
+        from rangebase import comparison_base
+        base = comparison_base(git.root, base, tip)
         range_findings(git, base, tip, objects, out, notes)
     except ToolError as e:
         print(f"subreclint: error: {e}", file=sys.stderr)

@@ -1157,6 +1157,8 @@ def functions_changed(root, base, head):
     """[(source path, function)] of the MATCHING functions of the C files changed between `base` and `head` (None: the
     working tree) whose definition is new or differs from the one at `base`, or whose `INCLUDE_ASM` at `base` is gone (a promotion
     with the body unchanged)."""
+    from rangebase import comparison_base
+    base = comparison_base(root, base, head or "HEAD")
     names = git(root, "diff", "--name-only", base, *( [head] if head else [] ), "--", "src").split()
     units = {u["source"]: u for u in diff.load_units(root) if u["source"]}
     found = []

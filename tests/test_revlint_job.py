@@ -175,6 +175,14 @@ def test_item2_no_snapshot_falls_back_to_the_plain_route_with_the_same_key(tree,
     assert "route plain (--game-data) after: no code-only snapshot" in out.read_text()
 
 
+def test_inline_snapshot_fallback_reports_actual_route_once(tree, tmp_path, monkeypatch):
+    t, base, tip, _fix = tree
+    fake = FakeMJS(submit=lambda argv: (0, JOB + "\n", f"mjs-submit: no code-only snapshot for {tip}"))
+    rc, out = run(monkeypatch, tmp_path, fake, "--tree", str(t), "--base", base, "--head", tip)
+    assert rc == 0 and len(fake.submits()) == 1
+    assert "route plain after: no code-only snapshot" in out.read_text()
+
+
 def test_item2_the_job_builds_only_when_the_range_changes_code(tree, tmp_path, monkeypatch):
     t, base, tip, fix = tree
     fake = FakeMJS()

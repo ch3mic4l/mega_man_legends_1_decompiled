@@ -13,8 +13,8 @@ and flags (gate D1), no settings changed.
 ## Result
 
 No match. `Load_screen_close_ring` gets a better FUNCTIONAL body at the exact size (committed, `df811e11b4`): 70 -> 34 differing
-lines, score 1,200 -> 990, 1,624 bytes as the target. `Load_screen_spin_step` keeps its body: every trial stays 16 bytes over
-(812 against 796) with a frame of 0x38 against 0x40.
+lines, score 1,200 -> 990, 1,624 bytes as the target. `Load_screen_spin_step` keeps its body: no trial reaches the size (the base is
+812 against 796; the best placements 800, 804 or 812 B, table below) and the frame stays 0x38 against 0x40.
 
 ## Close-ring: what the donor does and the split
 
@@ -48,16 +48,20 @@ the next step would duplicate a counter load or only replay the inlined second `
 The census asks to test only the shared packet-linking part: a `db` local for `PS1_P(ShadeDB, D_80098934[0])`, the `addPrim`
 through it, and the load placed at each point of the body (`s_db_<anchor>`: before the named statement).
 
-| MJS job | Form | Score |
-|---|---|---|
-| `261217-002857-bc331e` / `261217-005147-8a507e` | base | 6,403 (140 lines, 812 / 796 B) |
-| (same) | db at loop top (`setlen`) | 6,575 |
-| | before `x0` / `x2` / `y2` / `x3` | 6,168 / 6,063 / 5,988 / 6,108 |
-| | before the `addPrim` | 6,343 |
-| | before the loop | 6,295 |
-| | before the page/colour choice (`if (pic == 1)`) | 5,835 (125 lines) |
+| MJS job | Form | Score | Differing lines | Size (B, target 796) |
+|---|---|---|---|---|
+| `261217-002857-bc331e` / `261217-005147-8a507e` | base | 6,403 | 140 | 812 |
+| (same) | db at loop top (`setlen`) | 6,575 | 134 | 812 |
+| | before `x0` (`s_db_clut`) | 6,168 | 138 | 800 |
+| | before `x2` (`s_db_x2`) | 6,063 | 137 | 800 |
+| | before `y2` (`s_db_y2`) | 5,988 | 134 | 800 |
+| | before `x3` (`s_db_x3`) | 6,108 | 137 | 800 |
+| | before the `addPrim` (`s_db_end`) | 6,343 | 138 | 804 |
+| | before the loop | 6,295 | 140 | 812 |
+| | before the page/colour choice (`if (pic == 1)`) | 5,835 | 125 | 812 |
 
-All 812 bytes. The best placement moves the `D_80098934` load to `s6` before the loop, but the frame stays 0x38 (the target's
+Sizes (MJS `261217-005147-8a507e`; corrected by m7-cdcall1 after the m7-ringlife1 review): the four placements before a
+corner coordinate are 800 B, the one before the `addPrim` 804 B, the other three 812 B like the base; none reaches 796 B. The best placement moves the `D_80098934` load to `s6` before the loop, but the frame stays 0x38 (the target's
 0x40 holds the phase in a stack slot, `hard-m7-fnlmain10.md`), the step byte is loaded into `t0` instead of `a2`, and the
 `Fade_ctl_substep` load comes before the quads base instead of after it. Mask placement against the four corner pointers is unchanged by
 any placement. The census stop rule (grows nothing, but no trial reaches the size) ends it: no committed change.
