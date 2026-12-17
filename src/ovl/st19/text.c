@@ -2101,8 +2101,13 @@ void St19_step_aim_release_child(u8 *raw) {
         }
         if (!(work->flags & 1)) return;
         /* The child can overlap this record, so stores and calls can change its address. */
-        child = PS1_P(StgRec, work->child);
-        child->pos.x = side == 2 ? -0x400 : 0x400;
+        if (side == 2) {
+            child = PS1_P(StgRec, work->child);
+            child->pos.x = -0x400;
+        } else {
+            child = PS1_P(StgRec, work->child);
+            child->pos.x = 0x400;
+        }
         child = PS1_P(StgRec, work->child);
         child->pos.y = 0x11E0;
         child = PS1_P(StgRec, work->child);
@@ -2121,40 +2126,41 @@ void St19_step_aim_release_child(u8 *raw) {
         child->f20 = (u32)(s32)child->pos.y << 16;
         child = PS1_P(StgRec, work->child);
         child->f24 = (u32)(s32)child->pos.z << 16;
-        if (!work->active) {
-            work->active = 1;
-            return;
-        }
-        joint = &rec->f180[side];
-        child = PS1_P(StgRec, work->child);
-        turn = Bearing_between_svec(joint, (SVECTOR *)&child->pos);
-        /* The real callee takes s16 here, even though the original caller passes a word. */
-        turn = func_80031BEC(joint, (SVECTOR *)&pl->pos, turn, 0x20);
-        rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
-        turn = Bearing_step_pitch(joint, (SVECTOR *)&pl->pos, work->pitch[side / 2], 0x20);
-        if (work->pitch[side / 2] == 0 || work->pitch[side / 2] > 0xC00)
-            work->pitch[side / 2] = ((u16)work->pitch[side / 2] + (u32)turn) & 0xFFF;
-        child = PS1_P(StgRec, work->child);
-        if (!child->f0C) return;
-        if (work->delay) {
-            work->delay--;
-            return;
-        }
-        turn = Bearing_between_svec(joint, (SVECTOR *)&child->pos);
-        child = PS1_P(StgRec, work->child);
-        child->f64 = turn;
-        child = PS1_P(StgRec, work->child);
-        child->f0C = (u8)child->f0C - 0x80;
-        work->active = 0;
-        if (rec->f0B) {
-            work->timer = 0x12C;
-            work->phase = 1;
-            rec->f0B = 0;
+        if (work->active) {
+            joint = &rec->f180[side];
+            child = PS1_P(StgRec, work->child);
+            turn = Bearing_between_svec(joint, (SVECTOR *)&child->pos);
+            /* The real callee takes s16 here, even though the original caller passes a word. */
+            turn = func_80031BEC(joint, PLAYER_POS_SVECTOR(), turn, 0x20);
+            rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
+            turn = Bearing_step_pitch(joint, PLAYER_POS_SVECTOR(), work->pitch[side / 2], 0x20);
+            if (work->pitch[side / 2] == 0 || work->pitch[side / 2] > 0xC00)
+                work->pitch[side / 2] = ((u16)work->pitch[side / 2] + (u32)turn) & 0xFFF;
+            child = PS1_P(StgRec, work->child);
+            if (!child->f0C) return;
+            if (work->delay == 0) {
+                turn = Bearing_between_svec(&rec->f180[side], (SVECTOR *)&child->pos);
+                child = PS1_P(StgRec, work->child);
+                child->f64 = turn;
+                child = PS1_P(StgRec, work->child);
+                child->f0C = child->f0C - 0x80;
+                work->active = 0;
+                if (rec->f0B) {
+                    work->timer = 0x12C;
+                    work->phase = 1;
+                    work->active = 0; /* stored again: the original writes the flag a second time on this path */
+                    rec->f0B = 0;
+                } else {
+                    rec->f0B = 1;
+                    work->delay = 10;
+                }
+                work->flags &= 0xFE;
+            } else {
+                work->delay--;
+            }
         } else {
-            rec->f0B = 1;
-            work->delay = 10;
+            work->active = 1;
         }
-        work->flags &= 0xFE;
     } else {
         rec->f334--;
     }
