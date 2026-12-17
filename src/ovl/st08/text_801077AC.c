@@ -1261,8 +1261,8 @@ void Stg_walker_pick_turn_rate(StgRec *record, u32 hit_flags) {
     record->f66 = rate;
 }
 
-extern s32 St08_selection_camera_target[4];
-/* Returns 1 when D_800B5334 is this record, else 0. In the 1 case: clears mask 2 of player f00, ORs mask 0x40 into player fBD, clears D_800B5334, copies the halfwords at +0x180, +0x182 (minus 0x20) and +0x184 into St08_selection_camera_target and calls Camera_move_start_scene_hold(St08_selection_camera_target, 0x100, Bearing_between_svec(player pos, rec pos) + 0x800, D_800A396C). */
+extern s32 St08_walker_selection_camera_target[4];
+/* Returns 1 when D_800B5334 is this record, else 0. In the 1 case: clears mask 2 of player f00, ORs mask 0x40 into player fBD, clears D_800B5334, copies the halfwords at +0x180, +0x182 (minus 0x20) and +0x184 into St08_walker_selection_camera_target and calls Camera_move_start_scene_hold(St08_walker_selection_camera_target, 0x100, Bearing_between_svec(player pos, rec pos) + 0x800, D_800A396C). */
 s32 Stg_walker_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
@@ -1273,10 +1273,10 @@ s32 Stg_walker_wait_select(StgRec *r) {
         pl->fBD |= 0x40;
         D_800B5334 = 0;
         /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to D_800B5334 as in the original */
-        St08_selection_camera_target[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
-        St08_selection_camera_target[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
-        St08_selection_camera_target[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        Camera_move_start_scene_hold(St08_selection_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        St08_walker_selection_camera_target[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
+        St08_walker_selection_camera_target[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
+        St08_walker_selection_camera_target[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
+        Camera_move_start_scene_hold(St08_walker_selection_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
