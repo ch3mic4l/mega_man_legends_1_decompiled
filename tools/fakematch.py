@@ -4354,10 +4354,12 @@ def main(argv=None):
             print(f"fakematch: invalid range head: {args.head}", file=sys.stderr)
             return 2
         head = heads[0]
-        old, new = registry_names(git_show(base, reg) or ""), registry_names(git_show(head, reg) or "")
+        from rangebase import comparison_base
+        diff_base = comparison_base(".", base, head)
+        old, new = registry_names(git_show(diff_base, reg) or ""), registry_names(git_show(head, reg) or "")
         names = subprocess.run(["git", "grep", "-l", "-e", "FAKEMATCH", "-e", PS1EXACT, head, "--", *SOURCE_DIRS],
                                capture_output=True, text=True).stdout.split()
-        changed = git_lines("diff", "--no-renames", "--name-only", "--diff-filter=AM", base, head, "--", *SOURCE_DIRS)
+        changed = git_lines("diff", "--no-renames", "--name-only", "--diff-filter=AM", diff_base, head, "--", *SOURCE_DIRS)
         files = sorted({n.split(":", 1)[1] for n in names if n.endswith(".c")} | {p for p in changed if p.endswith(".c")})
         read = lambda p: git_show(head, p) or ""
     else:
@@ -4394,7 +4396,7 @@ def main(argv=None):
     if args.range:
         # m7-fmrange1: the body check judges only the marked functions the range adds or changes (body_changed); a range that
         # changes a rule file says so in one line (not a finding: --all-bodies re-judges every body under the new rules).
-        rules = [p for p in git_lines("diff", "--no-renames", "--name-only", base, head, "--", *RULE_FILES)]
+        rules = [p for p in git_lines("diff", "--no-renames", "--name-only", diff_base, head, "--", *RULE_FILES)]
         if rules and not args.all_bodies:
             print(f"fakematch: note: the range changes rule file(s) {', '.join(rules)}; unchanged FAKEMATCH bodies are not "
                   f"re-judged in range mode (`--all-bodies` runs the body check on every marked function under the new rules)")
@@ -4413,7 +4415,7 @@ def main(argv=None):
         text = read(p)
         # Inspect markers in the requested revision, including malformed
         # markers that the normal tier parser cannot attach to a definition.
-        previous = git_show(base, p) if args.range and ("FAKEMATCH" in text or devicelint.SCALAR_WALK.search(text)) else None
+        previous = git_show(diff_base, p) if args.range and ("FAKEMATCH" in text or devicelint.SCALAR_WALK.search(text)) else None
         forms = devicelint.promotion_forms(previous, text, inc or devicelint.DEFAULT_INCLUDE)
         split_lines = {line for line, _, _, msg in forms if msg == "FAKEMATCH marker must be on one line"}
         for line, msg in marker_problems(text, p):
@@ -4472,7 +4474,7 @@ def main(argv=None):
             # The promoted body is the FUNCTIONAL body it replaced (the history of HEAD; range mode only, orchestrator 2026-11-17).
             # Only a body the range adds or changes, unless --all-bodies (m7-fmrange1: no findings on bodies a range left alone).
             in_scope += 1
-            if not args.all_bodies and not body_changed(func, text, previous if previous is not None else git_show(base, p)):
+            if not args.all_bodies and not body_changed(func, text, previous if previous is not None else git_show(diff_base, p)):
                 continue
             judged += 1
             notices, trace = [], {}

@@ -4095,6 +4095,8 @@ def lint_range(args):
     try:
         for c in (base, head):
             git_out("rev-parse", "--verify", "--quiet", c + "^{commit}")
+        from rangebase import comparison_base
+        base = comparison_base(".", base, head)
         names = git_out("diff", "--no-renames", "--name-only", "--diff-filter=AM", base, head, "--", "src").split("\n")
         tar = subprocess.run(["git", "archive", head, "include"], capture_output=True)
         if tar.returncode == 0:
