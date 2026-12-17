@@ -300,7 +300,7 @@ void Stg_facing_actor_init(StgRec *rec) {
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
     rec->f78 = (s32)PS1_A(St0c_route_and_facing_collision_bounds);
-    rec->f10 = (s32)PS1_A(D_8010D7B8);
+    rec->f10 = (s32)PS1_A(St0c_route_and_facing_reach_box);
     if (rec->f0D != 0) {
         rec->f08 = 3;
     } else {

@@ -11,7 +11,7 @@
 #include <string.h>
 
 void st12__Stg_near_actor_init(StgRec *);
-extern u8 D_80109134[];
+extern u8 St12_near_actor_reach_box[];
 #define WIN 0x600
 static u8 *active, expected[WIN];
 static struct { int kind; long long b; u8 image[WIN]; } calls[3];
@@ -64,7 +64,7 @@ void functest_st12_Stg_near_actor_init(void) {
             put16(expected + 0x348, 2); put16(expected + 0x350, 0);
             put16(expected + 0x368, expected[0xD] & 16 ? 10000 : 5000);
             memcpy(expected + 0x354, expected + 0x14, 8); memcpy(expected + 0x352, expected + 0x56, 2);
-            put32(expected + 0x10, PS1_A(D_80109134));
+            put32(expected + 0x10, PS1_A(St12_near_actor_reach_box));
             put16(expected + 0x54, 0); put16(expected + 0x58, 0); put16(expected + 0x44, 0); put16(expected + 0x48, 0);
             put16(expected + 0x6E, 0); put16(expected + 0xB0, 0); put16(expected + 0xB2, 0); put32(expected + 0x78, 0);
             expected[8] = 1; expected[0xA] = 0; expected[0xB] = 0; expected[9] = expected[0xD] & 7;

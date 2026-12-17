@@ -3849,7 +3849,7 @@ void St06_update_bobbing_actor_matrix(StgRec *actor) {
     VECTOR scale;
     MATRIX *matrix;
 
-    scale = D_80100474;
+    scale = St06_bobbing_actor_scale;
     if (actor->state != 0) {
         actor->rot_z = St06_bobbing_roll_angles[(u8)((u8)actor->f0D % 36)];
         actor->f0D = (u8)actor->f0D + 1;
@@ -4207,4 +4207,4 @@ void Stg_route_turn_advance(StgRec *rec) {
                                           (SVECTOR *)(St06_route_points + route->point * 8)) & 0xFFF;
 }
 
-INCLUDE_RODATA("asm/us/ovl/st06/nonmatchings/text_80117290", D_80100474);
+INCLUDE_RODATA("asm/us/ovl/st06/nonmatchings/text_80117290", St06_bobbing_actor_scale);

@@ -1250,16 +1250,16 @@ void Stg_near_mode2_begin(StgRec *r) {
 }
 
 /* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
- * Picks sel = D_80125030[rand() & 0xF] and row = D_80125040[0]. Case 0: state += 1 when f35E is 0,
+ * Picks sel = St06_near_mode2_action_choices[rand() & 0xF] and row = St06_near_mode2_delays[0]. Case 0: state += 1 when f35E is 0,
  * else 2; when the mask 0x08 of f0D is set, f44 = Stg_near_move_speed(r, 2) and fAC = 2, else f44 =
  * Stg_near_move_speed(r, 1) and fAC = Stg_near_walk_anim(f02). Case 1: fAC = Stg_near_stand_anim(f02), row =
- * D_80125040[1], state += 3. Case 2: fAC = Stg_near_walk_anim(f02), row = D_80125040[2], f364 = (f56 +
+ * St06_near_mode2_delays[1], state += 3. Case 2: fAC = Stg_near_walk_anim(f02), row = St06_near_mode2_delays[2], f364 = (f56 +
  * 0x800) & 0xFFF, state += 4. Other values of sel change nothing. Then tail f8 = row[rand() & 0xF]. */
 /* FAKEMATCH(countdown-row): the countdowns row pointer is formed before rand() and read once after it (refused 2026-11-07) */
 void Stg_near_mode2_pick(StgRec *r) {
     StgSubTail *t;
-    u8 *row = D_80125040[0];
-    s32 sel = D_80125030[rand() & 0xF];
+    u8 *row = St06_near_mode2_delays[0];
+    s32 sel = St06_near_mode2_action_choices[rand() & 0xF];
 
     t = (StgSubTail *)((u8 *)r + 0x348); /* PS1-layout: the tail of the record from +0x348 */
     switch (sel) {
@@ -1276,16 +1276,16 @@ void Stg_near_mode2_pick(StgRec *r) {
             r->vel_x = Stg_near_move_speed(r, 1);
             r->anim_id = Stg_near_walk_anim(r->f02);
         }
-        row = D_80125040[0];
+        row = St06_near_mode2_delays[0];
         break;
     case 1:
         r->anim_id = Stg_near_stand_anim(r->f02);
-        row = D_80125040[1];
+        row = St06_near_mode2_delays[1];
         r->state += 3;
         break;
     case 2:
         r->anim_id = Stg_near_walk_anim(r->f02);
-        row = D_80125040[2];
+        row = St06_near_mode2_delays[2];
         r->f364 = (r->f56 + 0x800) & 0xFFF;
         r->state += 4;
         break;

@@ -127,7 +127,7 @@ extern u8 St0c_hopper_puff_points[][4];
 extern u8 St0c_hopper_burst_points[4];
 extern s32 St0c_near_actor_draw_parameters[][3];
 extern u8 St0c_near_walk_speeds[];
-extern u8 D_8010D408[];
+extern u8 St0c_near_actor_reach_box[];
 extern u32 St0c_near_actor_handlers[];
 extern u32 St0c_near_actor_mode_handlers[];
 extern u32 St0c_idle_state_handlers[];
@@ -165,7 +165,7 @@ extern u8 St0c_route_points[];
 extern u8 St0c_route_segment_targets[];
 extern u8 St0c_route_actor_message_ids[];
 extern u8 St0c_route_and_facing_collision_bounds[];
-extern u8 D_8010D7B8[];
+extern u8 St0c_route_and_facing_reach_box[];
 extern u32 St0c_aimed_shot_handlers[];
 /* Stg_near_obj_register: registers the stage record (obj) in the near-object table with Nearobj_append_pair. The first position is the record's own (+0x14) doubled
  * minus its copy at +0x2C (a vector on the stack, the second is the position +0x14), both with extent 0x20; the flag is 0xA000 with the constant tag

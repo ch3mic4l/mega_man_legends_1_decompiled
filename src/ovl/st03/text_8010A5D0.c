@@ -73,12 +73,12 @@ void St03_spawn_actor_list_24_509C_2(TitleCtl *h);
 s32 Stg_flag_1FF_set(TitleCtl *h);
 extern u32 St03_landing_effect_handles[];
 void St03_set_forest_landing_effects_state_2(void);
-extern u32 D_80115370[];
+extern u32 St03_dispatch_f04_handlers[];
 void Stg_dispatch_f04(StgRec *obj);
 void Stg_step_camera_and_scene_scripts(StgHdlRec *scene);
-extern u32 D_801166A8[];
+extern u32 St03_dispatch_f04_b_handlers[];
 void Stg_dispatch_f04_b(StgRec *obj);
-extern u32 D_801166B4[];
+extern u32 St03_dispatch_f04_c_handlers[];
 void Stg_dispatch_f04_c(StgRec *obj);
 void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
 extern u32 St03_cue_player_handlers[];
@@ -195,7 +195,7 @@ void Stg_near_selected_mode_set(StgRec *rec);
 extern u8 St03_near_walk_speeds[];
 extern u32 St03_forest_script_actor_handlers[];
 void St03_dispatch_forest_script_actor(ObjHdr *h);
-extern StgPos32 D_8011CA98[]; /* the 16.16 position Stg_init_forest_script_actor saves and hands Position_add_rotated_offset */
+extern StgPos32 St03_forest_script_actor_start_fix[]; /* the 16.16 position Stg_init_forest_script_actor saves and hands Position_add_rotated_offset */
 extern u8 St03_forest_script_actor_collision_bounds[];
 extern u8 St03_forest_script_actor_reach_box[];
 void func_8002F9C4(u8 *, u8 *);
@@ -211,9 +211,9 @@ void Stg_init_forest_script_actor(StgRec *rec) {
     rec->f15E = 0x4210;
     rec->sub.flags = 0;
     STG_SET_HALF_PAIR(rec->sub.f4, rec->sub.f6, 0, 0);
-    D_8011CA98[0] = ((StgMove *)rec)->fix;
+    St03_forest_script_actor_start_fix[0] = ((StgMove *)rec)->fix;
     rec->f354 = rec->pos;
-    Position_add_rotated_offset((s16 *)((u8 *)rec + 0x354), &D_8011CA98[0].x, rec->f56, 0x100, 0, 0); /* PS1-layout */
+    Position_add_rotated_offset((s16 *)((u8 *)rec + 0x354), &St03_forest_script_actor_start_fix[0].x, rec->f56, 0x100, 0, 0); /* PS1-layout */
     rec->f6E = 0x80;
     rec->fB0 = 0x80;
     rec->fB2 = 0x80;

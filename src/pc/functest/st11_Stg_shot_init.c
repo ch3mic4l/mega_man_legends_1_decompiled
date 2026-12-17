@@ -9,7 +9,7 @@
 #include "runtime.h"
 #include <string.h>
 void st11__Stg_shot_init(StgRec *);
-extern u8 D_8010A484[];
+extern u8 St11_aimed_shot_collision_bounds[];
 extern s8 D_800B56B7, D_800B56B8;
 #define REC 0x140000u
 #define SIZE 0x400u
@@ -114,7 +114,7 @@ void functest_st11_Stg_shot_init(void) {
         }
         expected[0] |= 6; expected[6] |= 0x20;
         w32(expected + 0xc4, 0); w32(expected + 0xc8, 0);
-        w32(expected + 0x78, PS1_A(D_8010A484));
+        w32(expected + 0x78, PS1_A(St11_aimed_shot_collision_bounds));
         w16(expected + 0x4c, 0); w16(expected + 0x4e, 0);
         w16(expected + 0x50, 0); w16(expected + 0x7c, 0);
         memcpy(expected + 0x2c, expected + 0x14, 24);

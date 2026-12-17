@@ -11,7 +11,7 @@
 #include <stdint.h>
 #include <string.h>
 void st11__Stg_near_actor_init(StgRec *);
-extern u8 D_8010A1B0[];
+extern u8 St11_near_actor_reach_box[];
 #define REC 0x140000u
 #define WIN 0x600u
 static u8 expected[WIN], saved[WIN], *mem;
@@ -54,7 +54,7 @@ static void model(void) {
     else {sw(0x158,0x02000200); sw(0x15C,0x200);}
     sh(0x15E,0x4210); sh(0x348,2); sh(0x350,0); sh(0x368,(mem[13]&16)?10000:5000);
     memcpy(mem+0x354,mem+0x14,8); sh(0x352,rh(0x56));
-    sw(0x10,PS1_A(D_8010A1B0)); sh(0x54,0); sh(0x58,0); sh(0x44,0); sh(0x48,0);
+    sw(0x10,PS1_A(St11_near_actor_reach_box)); sh(0x54,0); sh(0x58,0); sh(0x44,0); sh(0x48,0);
     sh(0x6E,0); sh(0xB0,0); sh(0xB2,0); sw(0x78,0); mem[8]=1; mem[10]=0; mem[11]=0; mem[9]=mem[13]&7;
     event(FTG_22A8,ptr(0),0,0); event(FTG_ST11_NEAR_STEP,ptr(0),0,0);
 }
