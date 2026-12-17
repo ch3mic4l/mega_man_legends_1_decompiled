@@ -10,7 +10,10 @@ then compared each object with `tools/diff.py`'s `diff_function` against the exp
 
 MJS jobs: `261217-003920-1ca702` (code snapshot for 5b81537d40, exit 0); `261217-010130-02fed4` (trial 1 at 0ef2d7b382: every row
 stopped at "expected object missing" because the code-portable job had not run `ninja expected`; no figures); `261217-011952-3b0ae4`
-(trial 2 at 0b973844e8, with `ninja expected`: the figures below, exit 0).
+(trial 2 at 0b973844e8, with `ninja expected`: the figures below, exit 0). A third job, `261217-013540-6a3bfb` (at d219a81807),
+tried two more `Actor_test_pool_room` word-symbol forms (`wordsyms-offset-inc`, `wordsyms-slotptr-inc`); both stopped at COMPILE-FAIL
+(the scratch file included `include/ps1ops.h` before the integer typedefs: parse errors at lines 289 and 415), so no figures. Both
+still need the word alias symbols (fnlmain8 R1, refused), so they were not rerun.
 
 | Row | Control (lines / score / size) | Form tried | Result | First differing decision | Outcome |
 |---|---|---|---|---|---|
