@@ -431,7 +431,6 @@ St08_area_5_spawn_pair = 0x801131E0;
 St08_route_group_counts = 0x801141BC;
 St08_route_group_actors = 0x80118548;
 St08_route_group_pool_indices = 0x80118588;
-St08_track_cell_sequence_lengths = 0x80113B8C;
 St08_track_cell_tables = 0x80113F40;
 St08_track_entry_tables = 0x80113F6C;
 St08_track_cell_sequences = 0x80113F98;
