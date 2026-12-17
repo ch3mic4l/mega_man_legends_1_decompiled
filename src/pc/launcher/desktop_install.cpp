@@ -1,4 +1,47 @@
 #include "desktop_install.h"
+
+#if defined(__APPLE__)
+
+/* macOS has no XDG desktop entry, gio metadata::custom-icon or /proc/self/exe; tools/pc/macos_app.py's .app bundle
+ * replaces this install path (issue #14). Keep stub definitions so a translation unit still compiles and links if included. */
+#include <cstdio>
+
+int pc_desktop_write(const char *root, const char *program, char *err, size_t size)
+{
+    (void)root;
+    (void)program;
+    if (err && size)
+        std::snprintf(err, size, "desktop entries are Linux-only");
+    return -1;
+}
+
+int pc_desktop_install(char *err, size_t size)
+{
+    if (err && size)
+        std::snprintf(err, size, "desktop entries are Linux-only");
+    return -1;
+}
+
+int pc_desktop_uninstall(char *err, size_t size)
+{
+    if (err && size)
+        std::snprintf(err, size, "desktop entries are Linux-only");
+    return -1;
+}
+
+int pc_desktop_file_icon_at(const char *root, const char *program)
+{
+    (void)root;
+    (void)program;
+    return 0;
+}
+
+void pc_desktop_file_icon(void)
+{
+}
+
+#else
+
 #include "../sdl/app_identity.h"
 
 #include <SDL3/SDL.h>
@@ -456,3 +499,5 @@ void pc_desktop_file_icon(void)
         return;
     pc_desktop_file_icon_at(root.c_str(), program.c_str());
 }
+
+#endif

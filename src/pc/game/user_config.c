@@ -33,7 +33,7 @@ static const char *const section_comments[SECTION_COUNT] = {
     "Speaker output", "Memory cards", "Launcher settings and recent discs"
 };
 
-typedef enum { NUMBER, FULLSCREEN, DISC, BINDING, FILTER, FIT, RENDERER, PATH } ValueKind;
+typedef enum { NUMBER, FULLSCREEN, DISC, BINDING, FILTER, FIT, RENDERER, PRESENTER, GPU_RENDERER, UPSCALER, UPSCALE_QUALITY, FLICKER, PATH } ValueKind;
 
 typedef struct {
     Section section;
@@ -56,6 +56,12 @@ static const Field fields[] = {
     FIELD(DISPLAY, filter, FILTER),
     FIELD(DISPLAY, fit, FIT),
     FIELD(DISPLAY, renderer, RENDERER),
+    FIELD(DISPLAY, presenter, PRESENTER),
+    FIELD(DISPLAY, gpu_renderer, GPU_RENDERER),
+    INTEGER(DISPLAY, gpu_scale, 0, 8, 0),
+    FIELD(DISPLAY, upscaler, UPSCALER),
+    FIELD(DISPLAY, upscale_quality, UPSCALE_QUALITY),
+    FIELD(DISPLAY, fix_flicker, FLICKER),
     INTEGER(AUDIO, volume, 0, 100, 100),
     INTEGER(AUDIO, mute, 0, 1, 0),
     FIELD(CARDS, card1, PATH),
@@ -72,6 +78,11 @@ enum {
 
 static const char *const filters[] = {"nearest", "linear"};
 static const char *const fits[] = {"4:3", "integer", "stretch"};
+static const char *const presenters[] = {"auto", "sdl", "metal"};
+static const char *const gpu_renderers[] = {"soft", "metal", "auto"};
+static const char *const upscalers[] = {"off", "fsr1", "metalfx-spatial", "metalfx-temporal"};
+static const char *const upscale_qualities[] = {"native", "quality", "balanced", "performance", "ultra-performance"};
+static const char *const flicker_modes[] = {"off", "on", "f1", "f2"};
 
 const char *pc_user_button_name(int index) {
     return index >= 0 && index < PC_USER_BUTTONS ? buttons[index] : "";
@@ -82,6 +93,12 @@ void pc_user_config_init(PcUserConfig *config) {
     config->scale = 2;
     config->volume = 100;
     strcpy(config->renderer, "auto");
+    strcpy(config->presenter, "auto");
+    strcpy(config->gpu_renderer, "soft");
+    config->gpu_scale = 0;
+    strcpy(config->upscaler, "off");
+    strcpy(config->upscale_quality, "quality");
+    strcpy(config->fix_flicker, "off");
 }
 
 static Field field_at(int index) {
@@ -192,6 +209,26 @@ static int apply_value(PcUserConfig *config, Field field, const char *path, cons
             i = strlen(value) < PC_USER_RENDERER_MAX && pc_user_renderer_available(value);
             strcpy(out, i ? value : "auto");
             return i;
+        case PRESENTER:
+            i = choice(value, presenters, sizeof(presenters) / sizeof(*presenters));
+            strcpy(out, i < 0 ? "auto" : value);
+            return i >= 0;
+        case GPU_RENDERER:
+            i = choice(value, gpu_renderers, sizeof(gpu_renderers) / sizeof(*gpu_renderers));
+            strcpy(out, i < 0 ? "soft" : value);
+            return i >= 0;
+        case UPSCALER:
+            i = choice(value, upscalers, sizeof(upscalers) / sizeof(*upscalers));
+            strcpy(out, i < 0 ? "off" : value);
+            return i >= 0;
+        case UPSCALE_QUALITY:
+            i = choice(value, upscale_qualities, sizeof(upscale_qualities) / sizeof(*upscale_qualities));
+            strcpy(out, i < 0 ? "quality" : value);
+            return i >= 0;
+        case FLICKER:
+            i = choice(value, flicker_modes, sizeof(flicker_modes) / sizeof(*flicker_modes));
+            strcpy(out, i < 0 ? "off" : value);
+            return i >= 0;
         case DISC:
             return parse_path(path, value, out, quoted_disc, quoted_disc && *value == '"');
         case PATH:
@@ -327,7 +364,7 @@ static const char config_template[] =
     "[game]\n# disc=/absolute/path/to/your/disc.chd\n"
     "scale=2\nfullscreen=false\n# audio_latency=67\n\n"
     "[keyboard]\n# cross=Z\n\n[gamepad]\n# cross=south\n\n"
-    "[display]\n# monitor=0\n# filter=nearest\n# fit=4:3\n# renderer=auto\n\n"
+    "[display]\n# monitor=0\n# filter=nearest\n# fit=4:3\n# renderer=auto\n# presenter=auto\n# gpu_renderer=soft\n# gpu_scale=0\n# upscaler=off\n# upscale_quality=quality\n# fix_flicker=off\n\n"
     "[audio]\n# volume=100\n# mute=0\n\n"
     "[cards]\n# card1=\n# card2=0\n# card2_path=\n\n"
     "[launcher]\n# skip=0\n# recent1=\n# recent2=\n# recent3=\n# recent4=\n"
@@ -438,6 +475,21 @@ static int value_text(const PcUserConfig *config, Field field, char out[INI_LINE
         case RENDERER:
             capacity = PC_USER_RENDERER_MAX;
             break;
+        case PRESENTER:
+            capacity = PC_USER_PRESENTER_MAX;
+            break;
+        case GPU_RENDERER:
+            capacity = PC_USER_GPU_RENDERER_MAX;
+            break;
+        case UPSCALER:
+            capacity = PC_USER_UPSCALER_MAX;
+            break;
+        case UPSCALE_QUALITY:
+            capacity = PC_USER_UPSCALE_QUALITY_MAX;
+            break;
+        case FLICKER:
+            capacity = PC_USER_FLICKER_MAX;
+            break;
         case BINDING:
             capacity = PC_USER_BINDING_MAX;
             break;
@@ -447,6 +499,11 @@ static int value_text(const PcUserConfig *config, Field field, char out[INI_LINE
     }
     if (memchr(value, 0, capacity) == NULL) return -1;
     if (field.kind == RENDERER && !pc_user_renderer_available(value)) return -1;
+    if (field.kind == PRESENTER && choice(value, presenters, sizeof(presenters) / sizeof(*presenters)) < 0) return -1;
+    if (field.kind == GPU_RENDERER && choice(value, gpu_renderers, sizeof(gpu_renderers) / sizeof(*gpu_renderers)) < 0) return -1;
+    if (field.kind == UPSCALER && choice(value, upscalers, sizeof(upscalers) / sizeof(*upscalers)) < 0) return -1;
+    if (field.kind == UPSCALE_QUALITY && choice(value, upscale_qualities, sizeof(upscale_qualities) / sizeof(*upscale_qualities)) < 0) return -1;
+    if (field.kind == FLICKER && choice(value, flicker_modes, sizeof(flicker_modes) / sizeof(*flicker_modes)) < 0) return -1;
     if (field.kind == BINDING && path_needs_quotes(value)) return -1;
     strcpy(out, field.kind == BINDING && !*value ? "default" : value);
     return 0;

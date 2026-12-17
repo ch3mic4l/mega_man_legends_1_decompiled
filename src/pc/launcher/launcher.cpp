@@ -1041,6 +1041,13 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
         session.renderer = SDL_CreateRenderer(session.window, "software");
     if (!session.renderer)
         return fail("Create launcher renderer", SDL_GetError());
+    {
+        int ww = 0, wh = 0, pw = 0, ph = 0;
+        SDL_GetWindowSize(session.window, &ww, &wh);
+        SDL_GetWindowSizeInPixels(session.window, &pw, &ph);
+        if (ww > 0 && wh > 0)
+            SDL_SetRenderScale(session.renderer, static_cast<float>(pw) / ww, static_cast<float>(ph) / wh);
+    }
     const bool vsync = !script.active() && SDL_SetRenderVSync(session.renderer, 1);
     int banner_width = 0, banner_height = 0;
     session.banner = load_banner(session.renderer, banner_width, banner_height);
@@ -1086,6 +1093,17 @@ int pc_launcher_run(PcUserConfig *config, const char *config_path, char *err, si
         if (std::abs(new_scale - scale) > 0.01f) {
             scale = new_scale;
             style_for_scale(scale);
+        }
+        {
+            int ww = 0, wh = 0, pw = 0, ph = 0;
+            float rsx = 1.0f, rsy = 1.0f;
+            if (SDL_GetWindowSize(session.window, &ww, &wh) && ww > 0 && wh > 0 &&
+                SDL_GetWindowSizeInPixels(session.window, &pw, &ph) &&
+                SDL_GetRenderScale(session.renderer, &rsx, &rsy)) {
+                const float rx = static_cast<float>(pw) / ww, ry = static_cast<float>(ph) / wh;
+                if (std::abs(rsx - rx) > 0.001f || std::abs(rsy - ry) > 0.001f)
+                    SDL_SetRenderScale(session.renderer, rx, ry);
+            }
         }
 
         ImGui_ImplSDLRenderer3_NewFrame();

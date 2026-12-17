@@ -1,3 +1,6 @@
+#if defined(__APPLE__) && !defined(_DARWIN_C_SOURCE)
+#define _DARWIN_C_SOURCE 1
+#endif
 /* The output confinement shared by the PC programs that write derived data (docs/pc-port.md, "Output confinement"). */
 #include "outpath.h"
 

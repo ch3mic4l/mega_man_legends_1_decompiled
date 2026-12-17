@@ -13,6 +13,7 @@
 #include <fstream>
 #include <string>
 #include <sys/stat.h>
+#include <unistd.h>
 
 namespace {
 namespace fs = std::filesystem;
@@ -134,6 +135,8 @@ bool test_desktop_icon()
     return true;
 }
 
+// Linux/XDG only: macOS has no gio custom-icon metadata or .desktop file (the app bundle is a later port issue).
+#if !defined(__APPLE__)
 bool write_script(const fs::path &path, const std::string &text)
 {
     if (!(std::ofstream(path, std::ios::binary | std::ios::trunc) << text))
@@ -267,6 +270,7 @@ bool test_file_icon(const fs::path &smoke_directory)
     return set_environment("PATH", old_path.c_str()) &&
            set_environment("XDG_DATA_HOME", (smoke_directory / "data").c_str()) && ok;
 }
+#endif
 
 bool test_identity()
 {
@@ -341,7 +345,11 @@ int run_smoke(const fs::path &directory)
     const auto bad = directory / "wrong.txt";
     const auto config_path = directory / "settings.ini";
     if (!std::ofstream(disc).put('x') || !std::ofstream(bad) || !test_entry() || !test_labels() || !test_icon() ||
-        !test_desktop_icon() || !test_file_icon(directory))
+        !test_desktop_icon()
+#if !defined(__APPLE__)
+        || !test_file_icon(directory)
+#endif
+        )
         return 1;
 
     struct Case {
@@ -427,7 +435,11 @@ int run_smoke(const fs::path &directory)
             }
         }
     }
+#if defined(__APPLE__)
+    std::puts("pc-launcher-demo: PASS (pages, config, disc gating, picker, entry, capture, binding labels, icon, desktop icon, app name, banner, keyboard, gamepad and Quit)");
+#else
     std::puts("pc-launcher-demo: PASS (pages, config, disc gating, picker, entry, capture, binding labels, icon, desktop icon, file icon, app name, banner, keyboard, gamepad and Quit)");
+#endif
     return 0;
 }
 

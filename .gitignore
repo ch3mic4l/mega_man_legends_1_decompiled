@@ -35,8 +35,8 @@
 *.dump
 
 # Downloaded tools and Python environment
-/bin/
-/.venv/
+/bin
+/.venv
 __pycache__/
 *.pyc
 
@@ -64,3 +64,6 @@ HANDOFF-*.md
 
 # IDE project settings (JetBrains), local to each checkout
 .idea/
+
+# OS metadata files
+.DS_Store

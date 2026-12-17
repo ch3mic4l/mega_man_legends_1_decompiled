@@ -3,6 +3,15 @@
  * mechanism: a fiber backend for Windows replaces that section (pc_be_prepare, pc_be_swap, the main context) and nothing above it.
  * Windows (MinGW-w64, docs/pc-windows.md) has its own backend section and stack mapping (pc_be_map/pc_be_unmap): a hand-written switch
  * on the same guarded stack, not Windows fibers, which own their stacks (no guard page or stack bounds of ours to check). */
+#if defined(__APPLE__)
+/* Darwin hides <ucontext.h> behind _XOPEN_SOURCE; keep the BSD/Darwin mmap names (MAP_ANON, MAP_ANONYMOUS) as well. */
+#ifndef _XOPEN_SOURCE
+#define _XOPEN_SOURCE 700
+#endif
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE 1
+#endif
+#endif
 #include "coro.h"
 
 #include "runtime.h"
@@ -16,6 +25,12 @@
 #include <sys/mman.h>
 #include <ucontext.h>
 #include <unistd.h>
+#ifndef MAP_ANONYMOUS
+#define MAP_ANONYMOUS MAP_ANON
+#endif
+#ifndef MAP_STACK
+#define MAP_STACK 0       /* Darwin has MAP_ANON only; the guard page is mprotect'ed separately */
+#endif
 #endif
 
 #if defined(__SANITIZE_ADDRESS__)
@@ -262,6 +277,12 @@ static void pc_be_unmap(u8 *map, size_t size) {
 }
 #else
 /* ---- ucontext backend ---- */
+/* Darwin deprecates the ucontext calls; they are still the backend here (docs/pc-port.md, "Kernel and events"). Suppress the warning
+ * only around this backend, so the rest of the file keeps warning on deprecations. */
+#if defined(__APPLE__) && defined(__clang__)
+#pragma clang diagnostic push
+#pragma clang diagnostic ignored "-Wdeprecated-declarations"
+#endif
 
 static void pc_be_trampoline(void) {
     PcCoro *self = current;
@@ -306,6 +327,9 @@ static u8 *pc_be_map(size_t size, size_t page) {
 static void pc_be_unmap(u8 *map, size_t size) {
     munmap(map, size);
 }
+#if defined(__APPLE__) && defined(__clang__)
+#pragma clang diagnostic pop
+#endif
 #endif
 
 /* ---- bookkeeping ---- */

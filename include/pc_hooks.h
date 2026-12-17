@@ -101,4 +101,42 @@ void pc_hook_stale_tail_entry(const char *file, const char *name) __attribute__(
  * Returns the host address of the window's first byte (the matrix, PS1 0x8009857C); the function places the objects at their PS1 offsets from it. */
 void *pc_hook_steer_scratch(void);
 
+/* R2 precise vertex table copy/derive hooks (src/pc/gte/gte.c; docs/design-2.0/renderer-macos.md, P4/R2): the game's
+ * manual screen-word copies from scratchpad arrays into primitive packets and its billboard extrapolation propagate
+ * the precise projection recorded by the GTE hook. They never write game memory or change any GTE result. */
+void pc_hook_vertex_copy(void *dst, const void *src);
+int pc_hook_vertex_derive2(void *dst, const void *a, double ca, const void *b, double cb, const void *depth_src);
+
+/* P5 F1 tile winding/subdivision capture (src/pc/gpu/flicker.c): called at Tile_draw/Tile_draw_subdivided's
+ * one-sided culled face with the scratchpad TileWork, the face's flags/UV list/cell and the GTE's current projected
+ * corners. It only reads game memory and appends a PC-side capture when the fix-flicker option is active; never
+ * modifies ordering tables or game state. */
+void pc_hook_flicker_tile_culled(const void *work, unsigned face_flags, const void *uv, int flags, unsigned tile_cell, unsigned n);
+
+/* P5 F1 shadow near test (Shadow_draw_queued_quad, depth < 0x30): reconstructs the queued quad's four corners and
+ * projects them with the GTE's current camera matrix on the CPU (pc_gte_vertex_project), then appends a PC-side
+ * capture; reads only (rec, scratchpad, GTE registers) and never writes game memory or ordering tables. */
+void pc_hook_flicker_shadow_reject(const void *rec, int radius, int spread, int angle, int fade_level);
+
+/* P5 F1 effect near tests (Effect_draw_queued_sprites / Effect_draw_queued_squares, depth < 0xC0): projects the
+ * camera-space quad corners with the current projection registers and appends a PC-side capture. Read-only. */
+void pc_hook_flicker_effect_sprite_reject(const void *rec, int mx, int my, int mz);
+void pc_hook_flicker_effect_square_reject(const void *rec, int mx, int my, int mz);
+
+/* P5 F1 model-face near reject (Model_draw_entry_mode0..3, far < 0xC1): looks up the R2 raw projections already
+ * keyed by the four screen words the game stored in the primitive buffer and appends a PC-side capture. Read-only. */
+void pc_hook_flicker_model_quad(const void *prim, unsigned flags, unsigned col0, unsigned col1, unsigned code,
+                                unsigned clut, unsigned tpage, unsigned fog);
+
+/* P5 F1 model billboard near reject (Model_draw_billboard, depth < 0xC0 or 0xC0 >> scale): reconstructs the
+ * camera-space rotated/axis-aligned quad and appends a PC-side capture. Read-only. */
+void pc_hook_flicker_billboard_reject(const void *rec, unsigned flags, int mx, int my, int mz, int size,
+                                      unsigned near_limit);
+
+/* P6 moving-object motion keys (src/pc/gpu/temporal.c): the model draw hooks tag the current object record and
+ * each projected vertex's screen-word address with (object record, model vertex source address). Read-only to
+ * game memory; attaches metadata to the R2 vertex table outside ps1ram. */
+void pc_hook_temporal_object(const void *object_record);
+void pc_hook_temporal_vertex_key(void *addr, const void *vertex_source);
+
 #endif /* PC_HOOKS_H */

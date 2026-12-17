@@ -193,6 +193,9 @@ void Shadow_draw_queued_quad(QueueRec *rec, s32 radius, s32 spread, s32 angle, s
         return;
     }
     if (depth < 0x30) {
+#ifdef VERSION_PC
+        PC_HOOK(flicker_shadow_reject, rec, radius, spread, angle, fade_level);
+#endif
         return;
     }
     *(u32 *)SPAD(0x70) = (packet_addr = *(u32 *)SPAD(0x70)) + 0x28;

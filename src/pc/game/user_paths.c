@@ -13,6 +13,14 @@
 #include <unistd.h>
 #endif
 
+/* PC_APP_NAME without SDL: app_identity.h's pixel-only mode declares no SDL types. */
+#define PC_APP_ICON_PIXELS_ONLY
+#include "../sdl/app_identity.h"
+
+/* The native macOS application-support folder under ~/Library/Application Support. The " PC" suffix
+ * keeps the player data distinct from other applications with the game's name. */
+#define PC_USER_MACOS_DIR PC_APP_NAME " PC"
+
 static int absolute(const char path[]) {
     if (path == NULL) {
         return 0;
@@ -27,12 +35,28 @@ static int absolute(const char path[]) {
 #endif
 }
 
-static int path_for(const char *variable, const char *fallback, const char *suffix, char *out, size_t size) {
+static PcUserPlatform native_platform(void) {
+#if defined(__APPLE__) && !defined(_WIN32)
+    return PC_USER_PLATFORM_MACOS;
+#else
+    return PC_USER_PLATFORM_XDG;
+#endif
+}
+
+static int path_for(PcUserPlatform platform, const char *variable, const char *fallback, const char *suffix,
+                    char *out, size_t size) {
     const char *base = getenv(variable);
     int n;
 
+    /* An absolute XDG root is an explicit override on every platform, including macOS. */
     if (absolute(base)) {
         n = snprintf(out, size, "%s/mml-pc%s", base, suffix);
+    } else if (platform == PC_USER_PLATFORM_MACOS) {
+        base = getenv("HOME");
+        if (!absolute(base)) {
+            return -1;
+        }
+        n = snprintf(out, size, "%s/Library/Application Support/%s%s", base, PC_USER_MACOS_DIR, suffix);
     } else {
         base = getenv("HOME");
         if (!absolute(base)) {
@@ -50,11 +74,22 @@ static int path_for(const char *variable, const char *fallback, const char *suff
     return n < 0 || (size_t)n >= size ? -1 : 0;
 }
 
-int pc_user_paths(PcUserPaths *paths, char *err, size_t size) {
-    if (path_for("XDG_CONFIG_HOME", ".config", "/config.ini", paths->config, sizeof(paths->config)) != 0 ||
-        path_for("XDG_DATA_HOME", ".local/share", "", paths->data, sizeof(paths->data)) != 0) {
-        snprintf(err, size, "player paths need absolute HOME or XDG_CONFIG_HOME/XDG_DATA_HOME, and paths shorter than %d bytes",
-                 PC_USER_PATH_MAX);
+int pc_user_paths_for(PcUserPlatform platform, PcUserPaths *paths, char *err, size_t size) {
+    if (platform == PC_USER_PLATFORM_NATIVE) {
+        platform = native_platform();
+    }
+    if (path_for(platform, "XDG_CONFIG_HOME", ".config", "/config.ini", paths->config, sizeof(paths->config)) != 0 ||
+        path_for(platform, "XDG_DATA_HOME", ".local/share", "", paths->data, sizeof(paths->data)) != 0) {
+        if (platform == PC_USER_PLATFORM_MACOS) {
+            snprintf(err, size,
+                     "player paths need absolute HOME (for ~/Library/Application Support/%s) or absolute "
+                     "XDG_CONFIG_HOME/XDG_DATA_HOME, and paths shorter than %d bytes",
+                     PC_USER_MACOS_DIR, PC_USER_PATH_MAX);
+        } else {
+            snprintf(err, size,
+                     "player paths need absolute HOME or XDG_CONFIG_HOME/XDG_DATA_HOME, and paths shorter than %d bytes",
+                     PC_USER_PATH_MAX);
+        }
         return -1;
     }
     if (snprintf(paths->card1, sizeof(paths->card1), "%s/card1.mcd", paths->data) >= (int)sizeof(paths->card1) ||
@@ -63,6 +98,10 @@ int pc_user_paths(PcUserPaths *paths, char *err, size_t size) {
         return -1;
     }
     return 0;
+}
+
+int pc_user_paths(PcUserPaths *paths, char *err, size_t size) {
+    return pc_user_paths_for(PC_USER_PLATFORM_NATIVE, paths, err, size);
 }
 
 int pc_user_ensure_parent(const char *file, char *err, size_t size) {

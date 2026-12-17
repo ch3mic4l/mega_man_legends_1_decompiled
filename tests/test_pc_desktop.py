@@ -203,6 +203,7 @@ def fake_build(tmp_path):
     return build
 
 
+@pytest.mark.skipif(sys.platform == "darwin", reason="install_desktop.py is Linux-only")
 def test_install_is_idempotent_and_uninstall_removes_only_ours(tmp_path, capsys):
     build = fake_build(tmp_path)
     home = tmp_path / "home"
@@ -221,6 +222,7 @@ def test_install_is_idempotent_and_uninstall_removes_only_ours(tmp_path, capsys)
     assert not list(data.rglob(f"{APP_ID}*")) and other.read_text() == "keep"
 
 
+@pytest.mark.skipif(sys.platform == "darwin", reason="install_desktop.py is Linux-only")
 def test_xdg_data_home_wins_when_absolute(tmp_path):
     build = fake_build(tmp_path)
     env = {"HOME": str(tmp_path / "home"), "XDG_DATA_HOME": str(tmp_path / "xdg")}
@@ -231,7 +233,17 @@ def test_xdg_data_home_wins_when_absolute(tmp_path):
     assert install_desktop.data_home(env) == tmp_path / "home/.local/share"
 
 
+@pytest.mark.skipif(sys.platform == "darwin", reason="install_desktop.py is Linux-only")
 def test_missing_build_or_home(tmp_path):
     assert install_desktop.main(["--build-dir", str(tmp_path / "none")], {"HOME": str(tmp_path)}) == 1
     assert install_desktop.main([], {"HOME": "relative"}) == 2
     assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.skipif(sys.platform != "darwin", reason="the Linux installer rejects macOS")
+def test_install_desktop_refuses_macos(tmp_path, capsys):
+    env = {"HOME": str(tmp_path), "XDG_DATA_HOME": str(tmp_path / "data")}
+    assert install_desktop.main(["--build-dir", str(tmp_path / "none")], env) == 2
+    err = capsys.readouterr().err
+    assert "Linux-only" in err and "macOS" in err
+    assert not (tmp_path / "data").exists()

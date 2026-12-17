@@ -263,6 +263,9 @@ void Effect_draw_queued_sprites(void) {
             gte_mvmva(1, 0, 0, 0, 0);
             gte_swc2_mac(mac);
             if ((s32)(*(u16 *)SPAD(6) << 2) < mac[2] || mac[2] < 0xC0) {
+#ifdef VERSION_PC
+                PC_HOOK(flicker_effect_sprite_reject, rec, (int)mac[0], (int)mac[1], (int)mac[2]);
+#endif
                 continue;
             }
             gte_ld_wait();
@@ -404,6 +407,10 @@ void Effect_draw_queued_squares(void) {
         gte_swc2_mac(&centre);
         depth = centre.vz;
         if (PS1_GET_SCRATCH_HALF(6) * 4 < depth || depth < 0xC0) {
+#ifdef VERSION_PC
+            PC_HOOK(flicker_effect_square_reject, PS1_P(EffectSquare, D_800BE6D8[i]), (int)centre.vx, (int)centre.vy,
+                    (int)centre.vz);
+#endif
             continue;
         }
         gte_ctc2_rt(Effect_square_matrix);

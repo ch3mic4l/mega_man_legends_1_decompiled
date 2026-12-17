@@ -25,6 +25,23 @@ make pc-san-test # make pc-san, then tools/pc/san_test.py: negative controls, ev
 make pc-check   # the separate host-compile + lint check of the game sources (docs/PLAN.md §2.7)
 ```
 
+On macOS (Darwin) `make mac` (or `make pc`, which detects `sys.platform`) runs the same generator in its Darwin branch:
+Apple `clang`/`clang++` (honouring `CC`/`CXX`), no `-m64`/`-fno-pie`/`-no-pie` or GCC-only `-fno-ipa-*`, `-Wl,-dead_strip`
+instead of `--gc-sections`, `-Wl,-S` instead of `--strip-debug`, no GNU `-T` linker scripts or archive groups, and no
+`pc_functest`, `pc_desktop_entry`/XDG desktop install (`src/pc/launcher/desktop_install.cpp` and
+`src/pc/launcher/desktop_entry.cpp` are omitted) or `functest_mjs.py --prepare-checkout`. The Dear ImGui launcher and its
+SDL3/SDL_Renderer3 backends compile with Apple `clang++` and link against system `libc++` and SDL3's pkg-config frameworks
+(issue #9); macOS has no `.desktop`/gio desktop install or file icon, and `--install-desktop` is rejected with a Linux-only
+message. `make mac-app` (`tools/pc/macos_app.py`, issue #14) wraps the built program (`build/pc/release/pc_game` when
+present, else `build/pc/pc_game`) in `build/pc/Mega Man Legends.app` with `Info.plist`, the project-drawn
+`AppIcon.icns` and ad-hoc `codesign` when available; [Playing on macOS](playing-macos.md) covers launching the bundle
+and Developer ID signing/notarization. `configure_pc.py --platform linux|darwin` overrides the detected host; Linux and Windows output is unchanged. The
+Mach-O arena and generated data symbols are ported (issue #3, "The arena"): programs without data symbols link
+`arena_macho.o` from `tools/pc/arena_macho.S` first, and programs with data symbols link `syms.o`, assembled from
+gen_syms's `--format macho` `syms.s` (whose text includes the same arena provider before its weak symbol assignments); a
+post-link `tools/pc/macho_arena.py` check replaces GNU ld's ASSERTs. The overlay, closure and `pc_functest` Mach-O ports
+are still follow-up issues (#4/#6).
+
 None of `pc`, `pc-test`, `pc-san`, `pc-san-test` or the SDL3 build runs from `make`, `make check`, `make tools` or the default
 `tools/ci_local.sh` (`make tools` only downloads and unpacks the source tarball). **Reproducibility run:** `tools/ci_local.sh --pc`
 (opt-in; the default stays the matching build's proof) adds, in the fresh worktree after `make hygiene` and before the clean-tree
@@ -95,7 +112,8 @@ build/pc/pc_padinput --interactive [--timeout SECONDS]                          
 | `obj/<src path>.o` | one object per PC-built `src/**/*.c` (LOGO's is not built) |
 | `libgame.a` | the game objects (`src/main`, `src/ovl`): an archive, so an object enters a link only when something references it |
 | `libpcrt.a` | the runtime, `src/pc/**` except the test programs' directories: `runtime/ps1ram.c`, `runtime/clock.c`, `runtime/pad.c`, `gpu/`, `gte/`, `cd/` (image reader, drive model, ISO 9660 walk, SHA-1, XA), `data/` (the chunk loader and the data walks), `psyq/libgpu.c`, `psyq/libcd.c`, `psyq/libetc.c`, `psyq/libapi.c`, `psyq/libkernel.c`, `psyq/libgte.c`, `psyq/libsys.c`, `card/` (the image core and the operation model), `psyq/libcard.c` (the memory-card BIOS calls) |
-| `syms.ld` | `tools/pc/gen_syms.py`'s output: the data symbols (below); names and addresses only, never committed |
+| `syms.ld` | `tools/pc/gen_syms.py`'s output: the data symbols (below); names and addresses only, never committed (`syms.s` / `syms.o` on Darwin, weak Mach-O definitions with the arena provider) |
+| `arena_macho.o` | Darwin only: `tools/pc/arena_macho.S`, the Mach-O arena provider (`PRIM_BUF` buffers and programs without data symbols) |
 | `sdl3/` | SDL3's CMake build tree; `sdl3/install/` has the headers, `lib/libSDL3.a`, `lib/pkgconfig/sdl3.pc` |
 | `pc_selftest` | the self-test program (`src/pc/selftest/`) |
 | `pc_gputest` | the GPU test program (`src/pc/gputest/`): `libpcrt.a` and `arena.ld` only, no SDL3, no game code |
@@ -168,14 +186,19 @@ on Start before returning control to the game. See [Launcher](playing.md#launche
 entry rules, pages and controls.
 
 The normal and ASan/UBSan builds share the static SDL3 install. In each tree,
-`libimgui.a` contains the ImGui core and SDL3 backends. `pc_game` and
-`pc_launcher_demo` link the C++ runtime statically. The demo uses a dedicated test
-build of the launcher to drive input and supply an invented disc fixture. The
-production game uses the real fingerprint check for every selected image.
+`libimgui.a` contains the ImGui core and SDL3 backends. On Linux `pc_game` and
+`pc_launcher_demo` link the C++ runtime statically; on macOS they use Apple
+`clang++` with system `libc++` and the SDL3 pkg-config frameworks (issue #9).
+The demo uses a dedicated test build of the launcher to drive input and supply an
+invented disc fixture. The production game uses the real fingerprint check for
+every selected image.
 
 `make pc-launcher-test` checks both builds under dummy video. The test covers
-settings round trips, invalid disc gating, picker fallback, key and button capture,
-keyboard and gamepad navigation, and Quit. The release check also compares
+settings round trips, invalid disc gating, picker fallback (including
+`SDL_ShowOpenFileDialog` when available), key and button capture, keyboard and
+gamepad navigation, and Quit. On macOS the Linux-only XDG desktop/file-icon
+checks are compiled out, and `pc_launcher_demo --test` runs the rest on SDL's
+dummy video/software renderer. The release check also compares
 `build/pc/LICENSE.imgui.txt` with the upstream MIT notice.
 
 ## Data symbols
@@ -217,6 +240,17 @@ end right at `ps1ram`, or a pointer one past it would be `ps1ram[0]` and `ps1_fr
 (GNU ld 2.46 placed `g_scratch` there, 2026-11-01). Both sections are NOBITS (`@nobits` from the compiler on), so
 the 2 MiB take no file space. `PS1_ARENA_OFF(p)` (`ps1_arena_off`) is a pointer's offset, fatal outside the arena.
 `PRIM_BUF` is defined on the PC side only.
+
+On Darwin (Mach-O, Apple ld) `tools/pc/arena_macho.S` is the equivalent provider, linked first (either as
+`arena_macho.o` or as the head of the generated `syms.s`): S_ZEROFILL sections in the custom `__ARENA` segment, which Apple ld
+places after the standard `__DATA` segment (so `.bss`/common symbols, `g_scratch` included, stay before the arena), in the
+order `__ps1guard` (4096 bytes), `__ps1ram` (2 MiB), `__psxprim` (the `PRIM_BUF` buffers, and an empty section when a program
+defines none). `g_arena = _ps1ram` and `g_arena_end = section$end$__ARENA$__psxprim`; `_g_scratch` is a zerofill section in
+`__DATA`, and `ps1ram.c` declares `ps1ram`/`g_scratch` extern (the provider's assembly defines their storage and placements).
+The generated `syms.s` uses weak definitions (`_Name = _ps1ram + offset`, `_Name = _g_scratch + offset`, `_Name = _Target` for
+aliases), the Mach-O stand-in for PROVIDE, and weak definitions lose to C definitions. `tools/pc/macho_arena.py` runs after
+every Darwin link and checks the section order, guard page, `g_arena == ps1ram` and the 16 MiB bound that GNU ld's ASSERTs
+enforce on Linux/Windows.
 
 ## Address translation
 

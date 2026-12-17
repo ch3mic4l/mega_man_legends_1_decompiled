@@ -15,6 +15,28 @@ SHIFT_DIR ?= build/$(VERSION)-shift
 SHIFT_DEFAULT_SEED := 1
 # non-matching build (docs/shift.md, "Non-matching build"): its own tree; SEED / PADS are optional and add pads on top
 NONMATCHING_DIR ?= build/$(VERSION)-nonmatching
+# host OS: Darwin selects the macOS PC build path (clang, Mach-O flags, no Linux-only functest/desktop steps)
+HOST_OS := $(shell uname -s)
+# macOS architecture (issue #24): arm64 (default), x86_64 or universal (arm64 + x86_64). MAC_ARCHS accepts the list spelling
+# (`arm64 x86_64`, `arm64;x86_64` or `universal`). Each architecture uses its own build tree so slices never mix objects.
+MAC_ARCH ?= arm64
+MAC_ARCHS ?= $(MAC_ARCH)
+MAC_SPEC := $(strip $(subst ;, ,$(MAC_ARCHS)))
+ifeq ($(MAC_SPEC),arm64)
+mac_arch := arm64
+MAC_BUILD_DIR ?= build/pc
+else ifeq ($(MAC_SPEC),x86_64)
+mac_arch := x86_64
+MAC_BUILD_DIR ?= build/pc-x86_64
+else ifeq ($(MAC_SPEC),universal)
+mac_arch := universal
+MAC_BUILD_DIR ?= build/pc-universal
+else ifneq ($(filter $(MAC_SPEC),arm64 x86_64 x86_64 arm64),)
+mac_arch := universal
+MAC_BUILD_DIR ?= build/pc-universal
+else
+$(error MAC_ARCH/MAC_ARCHS must be arm64, x86_64 or universal (got '$(MAC_ARCHS)'))
+endif
 
 .DEFAULT_GOAL := all
 
@@ -24,7 +46,7 @@ ifneq ($(shell $(PYTHON) tools/farm_gate.py >/dev/null; echo $$?),0)
 $(error farm target refused (MML_FARM=1 is required))
 endif
 endif
-.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools tools-census extract verify hygiene mergetests-range redux smoke release-check pc-check pc pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
+.PHONY: all configure disc check expected report progress progress-record clean help setup maspsx-patch tools tools-census extract verify hygiene mergetests-range redux smoke release-check pc-check pc mac mac-universal mac-app mac-test mac-smoke pc-game pc-ramhash pc-frame pc-test pc-test-quick pc-test-farm pc-test-quick-farm pc-vram pc-gte pc-cd pc-xa pc-data pc-gtelib pc-libsnd pc-sndcensus pc-libcard pc-card-image pc-gtemat pc-san pc-san-test pc-san-test-farm shift shift-check nonmatching nonmatching-check
 
 help:
 	@echo "make           configure.py (extracts overlay payloads, unpacks the archives, runs splat if needed, writes"
@@ -69,8 +91,26 @@ help:
 	@echo "make pc        the native PC build in build/pc/ (needs make and make tools first): configure_pc.py writes build/pc/build.ninja, then ninja"
 	@echo "               under nice -j$(PC_JOBS) builds SDL3 (static, first time only; minutes), the PC objects and archives, the data-symbol"
 	@echo "               linker input and the test programs build/pc/pc_selftest, build/pc/pc_gputest, build/pc/pc_gpusoft, build/pc/pc_gtetest, build/pc/pc_cdtest, build/pc/pc_xatest and build/pc/pc_xaplay, and the game program build/pc/pc_game (links the closure: stubs for the asm functions); not part of make, make check, make tools or ci_local.sh"
+	@echo "make mac       the macOS (Darwin) PC build: configure_pc.py selects Apple clang/clang++ and Mach-O flags, then ninja (no Linux-only"
+	@echo "               functest_mjs.py --prepare-checkout, pc_functest or XDG desktop entry; Linux/Windows output is unchanged)"
+	@echo "               MAC_ARCH=arm64 (default) | x86_64 | universal (MAC_ARCHS='arm64 x86_64' is the same as universal); build trees"
+	@echo "               build/pc (arm64), build/pc-x86_64, build/pc-universal (per-slice arm64/x86_64 sub-trees lipo'd together)"
+	@echo "make mac-universal  the universal arm64+x86_64 macOS build (build/pc-universal/pc_game, release/pc_game and signed .app bundle)"
+	@echo "make mac-app   the macOS .app bundle (build/pc/Mega Man Legends.app; MAC_ARCH=universal -> build/pc-universal/Mega Man Legends.app):"
+	@echo "               tools/pc/macos_app.py copies the release pc_game when present else pc_game, writes Info.plist and AppIcon.icns from"
+	@echo "               the project's icon generator, validates the requested slice architecture, and ad-hoc signs it when codesign is"
+	@echo "               available (MAC_APP_VERSION, MAC_APP_ARGS pass --version/options; macOS only)"
+	@echo "make mac-test  the macOS runtime/unit test group: pytest over the Darwin build/runtime/unit suites (Mach-O arena, ucontext"
+	@echo "               runtime, POSIX services and pc_cardtest, SDL3 runtime, launcher, metadata, app bundle/dist, runner); no disc or"
+	@echo "               PS1 artifacts; tests needing optional tools skip; MAC_TEST_ARGS='...' passes pytest options; macOS only)"
+	@echo "make mac-smoke  headless boot smoke on macOS with a built build/pc/pc_game and your own disc via tools/pc/mac_smoke.py -> game_run.py:"
+	@echo "               DISC=PATH (CUE/BIN or CHD; also MML_DISC), PRESS=\"MOMENT BUTTON[,HOLD]\", PRESS_FILE=FILE, FRAMES=N, TIMEOUT=S, TRACE=1,"
+	@echo "               DUMP=\"...\", LOG=FILE, MAC_SMOKE_ARGS='...'; outputs under build/; needs make mac first; macOS only)"
 	@echo "make dist-windows   the Windows release zip (DIST_VERSION=... overrides)"
 	@echo "make dist-linux     the Linux release archive build/dist/mml-pc-<version>-linux-x86_64.tar.gz (DIST_VERSION=... overrides)"
+	@echo "make dist-macos     the macOS release zip build/dist/mml-pc-<version>-macos-arm64.zip (MAC_ARCH=universal ->"
+	@echo "               -macos-universal.zip; macOS only; DIST_VERSION=... and DIST_MACOS_ARGS='--sign-identity ID'/'--no-sign' override)"
+	@echo "make dist-macos-universal  make dist-macos MAC_ARCH=universal (universal arm64+x86_64 zip)"
 	@echo "make release-check replay documented release milestones headless (RELEASE_ARGS='--farm' for one farm job)"
 	@echo "make pc-game   build build/pc/pc_game and run it under a timeout on the disc image (tools/pc/game_run.py: it loads ROCK_NEO.EXE from disks/us/MML.cue);"
 	@echo "               prints where it stopped (a pc_missing_func/pc_missing_lib stub; any other end is a failure; no image: skipped, exit 2);"
@@ -79,7 +119,7 @@ help:
 	@echo "               needs make, make tools and make extract first; not part of make, make check or ci_local.sh"
 	@echo "make pc-frame     pc_game --dump-at moments compared with Redux's display area at the same game moment (tools/pc/redux_frame.py, needs make redux)"
 	@echo "make pc-launcher-demo  build the SDL3/ImGui launcher demo; make pc-launcher-test runs its headless smoke test"
-	@echo "make install-desktop   install the launcher's desktop entry and icon in ~/.local/share (make uninstall-desktop removes them)"
+	@echo "make install-desktop   install the launcher's desktop entry and icon in ~/.local/share (Linux only; make uninstall-desktop removes them)"
 	@echo "make pc-ramhash  pc_game --ramhash build/pc/ramhash/pc.json compared with build/pc/ramhash/redux.json (tools/pc/redux_ramhash.py, needs make redux)"
 	@echo "               over the checkpoints both reached (tools/pc/ramhash_run.py); not part of make, make check or ci_local.sh"
 	@echo "make pc-test-farm / pc-san-test-farm / pc-test-quick-farm: RETIRED; use *-mjs for committed HEAD or local targets"
@@ -318,10 +358,76 @@ else
 override PC_JOBS := $(PC_JOBS_MAX)
 endif
 export PC_JOBS
+# The MJS checkout preparation is Linux-only; on Darwin `make pc` and `make mac` only configure (Darwin branch) and build.
+ifeq ($(HOST_OS),Darwin)
+PC_PREPARE =
+else
+PC_PREPARE = $(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+endif
 pc:
-	$(PYTHON) tools/pc/functest_mjs.py --prepare-checkout
+ifneq ($(strip $(PC_PREPARE)),)
+	$(PC_PREPARE)
+endif
 	$(PYTHON) tools/pc/configure_pc.py
 	nice -n 19 ninja -f build/pc/build.ninja -j$(PC_JOBS)
+
+# macOS PC build: use the committed metadata snapshot when present (no Linux matching tree needed), otherwise fall back to
+# configure_pc.py's default matching-tree ELF path.
+MAC_METADATA ?= config/ps1_metadata.us.json
+mac:
+	$(PYTHON) tools/pc/configure_pc.py --arch $(mac_arch) --build-dir $(MAC_BUILD_DIR) $(if $(wildcard $(MAC_METADATA)),--metadata $(MAC_METADATA))
+	nice -n 19 ninja -f $(MAC_BUILD_DIR)/build.ninja -j$(PC_JOBS)
+
+.PHONY: dist-macos
+# The macOS .app bundle (issue #14): Contents/MacOS/pc_game, Contents/Info.plist, Contents/Resources/AppIcon.icns,
+# Contents/PkgInfo under build/pc/Mega Man Legends.app. The tool prefers the release program when present, uses the project's
+# own desktop icon drawing, and ad-hoc signs the bundle when codesign is installed; no game data here. Release packaging,
+# third-party notices and the README are `make dist-macos` (tools/pc/dist.py --platform macos, issue #15).
+# The macOS runtime/unit test group (issue #13): Darwin build/runtime unit tests plus direct clang fixtures and pc_cardtest,
+# none needing a disc, PS1 build artifacts or game data; optional tools (SDL3 pkg-config, clang++) skip inside the tests.
+MAC_TEST_TESTS ?= tests/test_pc_build_macos.py tests/test_pc_macho_arena.py tests/test_pc_runtime_macos.py \
+	 tests/test_pc_posix_macos.py tests/test_pc_sdl_macos.py tests/test_pc_launcher_macos.py \
+	 tests/test_pc_macos_app.py tests/test_pc_macos_dist.py tests/test_pc_metadata.py tests/test_pc_metadata_wiring.py \
+	 tests/test_configure_pc.py tests/test_chd_input.py tests/test_pc_macos_entrypoints.py \
+	 tests/test_pc_presenter.py tests/test_pc_metal_macos.py \
+	 tests/test_pc_gpu_front.py tests/test_pc_gpu_metal.py tests/test_pc_gte_vertices.py \
+	 tests/test_pc_temporal.py tests/test_pc_flicker.py tests/test_pc_cap_policy.py
+ifeq ($(HOST_OS),Darwin)
+mac-app: mac
+	$(PYTHON) tools/pc/macos_app.py --arch $(mac_arch) --build-dir $(MAC_BUILD_DIR) --out $(MAC_BUILD_DIR) $(if $(MAC_APP_VERSION),--version '$(MAC_APP_VERSION)') $(MAC_APP_ARGS)
+# Universal arm64+x86_64 build: an isolated per-architecture slice build then lipo; also builds and signs the universal .app.
+mac-universal:
+	$(PYTHON) tools/pc/configure_pc.py --arch universal --build-dir build/pc-universal $(if $(wildcard $(MAC_METADATA)),--metadata $(MAC_METADATA))
+	nice -n 19 ninja -f build/pc-universal/build.ninja -j$(PC_JOBS)
+	$(PYTHON) tools/pc/macos_app.py --arch universal --build-dir build/pc-universal --out build/pc-universal $(if $(MAC_APP_VERSION),--version '$(MAC_APP_VERSION)') $(MAC_APP_ARGS)
+# The macOS release zip (issue #15): build the release program, the .app bundle via tools/pc/macos_app.py, third-party
+# notices from the Mach-O link map (tools/pc/notices.py --platform macos), LICENSE and README-FIRST.txt, all checked and packed
+# deterministically by tools/pc/dist.py. Developer ID signing/notarization is the release owner's; no keys here.
+dist-macos: mac
+	$(PYTHON) tools/pc/dist.py --platform macos --arch $(mac_arch) $(if $(DIST_VERSION),--version $(DIST_VERSION)) $(DIST_MACOS_ARGS)
+# Convenience alias: the universal arm64+x86_64 macOS release zip (make dist-macos MAC_ARCH=universal).
+dist-macos-universal: mac-universal
+	$(PYTHON) tools/pc/dist.py --platform macos --arch universal $(if $(DIST_VERSION),--version $(DIST_VERSION)) $(DIST_MACOS_ARGS)
+# macOS test and smoke entry points (issue #13): see docs/commands.md, "macOS support".
+mac-test:
+	$(PYTHON) -m pytest -q $(MAC_TEST_TESTS) $(MAC_TEST_ARGS)
+# Headless boot smoke: preflight the user's CUE/BIN/CHD and the built pc_game, then run game_run.py; no build, no game data.
+mac-smoke:
+	$(PYTHON) tools/pc/mac_smoke.py $(if $(filter-out build/pc,$(MAC_BUILD_DIR)),--program '$(MAC_BUILD_DIR)/pc_game') $(if $(DISC),--disc '$(DISC)') $(if $(PRESS),--press $(PRESS)) $(if $(PRESS_FILE),--press-file '$(PRESS_FILE)') $(if $(FRAMES),--frames $(FRAMES)) $(if $(TIMEOUT),--timeout $(TIMEOUT)) $(if $(LOG),--log '$(LOG)') $(if $(TRACE),--trace-state) $(if $(DUMP),--dump $(DUMP)) $(MAC_SMOKE_ARGS)
+else
+mac-app:
+	@echo "mac-app: macOS-only (builds Mega Man Legends.app)" >&2; exit 2
+mac-universal:
+	@echo "mac-universal: macOS-only (builds the universal arm64+x86_64 Mega Man Legends.app)" >&2; exit 2
+dist-macos:
+	@echo "dist-macos: macOS-only (packages Mega Man Legends.app)" >&2; exit 2
+dist-macos-universal:
+	@echo "dist-macos-universal: macOS-only (packages the universal Mega Man Legends.app)" >&2; exit 2
+mac-test:
+	@echo "mac-test: macOS-only (runs the Darwin runtime/unit test group; use make pc-test on Linux)" >&2; exit 2
+mac-smoke:
+	@echo "mac-smoke: macOS-only (headless boot smoke with a built pc_game on macOS)" >&2; exit 2
+endif
 
 # The Windows build from Linux (m7-wincfg1; docs/pc-windows.md, "Building"): MinGW-w64, standalone (no `make pc` needed; `make` and
 # `make tools` are). WIN_DIR: the folder on the Windows PC (default C:\MML1\mml): `make win` builds for it (PC_REPO_ROOT),
@@ -337,11 +443,16 @@ win-run: win
 # The desktop entry and icons (GNOME's dock name and icon for the launcher) into the user's own
 # ~/.local/share (XDG_DATA_HOME): the user runs it once; the build itself installs nothing.
 .PHONY: install-desktop uninstall-desktop
+ifeq ($(HOST_OS),Darwin)
+install-desktop uninstall-desktop:
+	@echo "install-desktop: Linux-only (macOS has no XDG desktop entry)" >&2; exit 2
+else
 install-desktop: pc
 	$(PYTHON) tools/pc/install_desktop.py
 
 uninstall-desktop:
 	$(PYTHON) tools/pc/install_desktop.py --uninstall
+endif
 
 .PHONY: pc-launcher-demo pc-launcher-test
 pc-launcher-demo:

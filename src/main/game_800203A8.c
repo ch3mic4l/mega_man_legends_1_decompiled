@@ -813,6 +813,9 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
         gte_swc2(24, &nclip, 0);
         if (nclip <= 0) {
             if (!TILE_FACE_TWO_SIDED(face_flags)) {
+#ifdef VERSION_PC
+                PC_HOOK(flicker_tile_culled, work, face_flags, uv, flags, tile_cell, n);
+#endif
                 goto culled;
             }
             nclip = -nclip;
@@ -1067,6 +1070,9 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
         gte_swc2(24, &nclip, 0);
         if (nclip <= 0) {
             if (!TILE_FACE_TWO_SIDED(face_flags)) {
+#ifdef VERSION_PC
+                PC_HOOK(flicker_tile_culled, work, face_flags, uv, flags, tile_cell, n);
+#endif
                 if (TILE_FACE_TRI(face_flags)) {
                     goto culled;
                 }
@@ -1312,6 +1318,12 @@ u32 Tile_split_quad(void) {
         prim[4] = work->sxy[index0];
         prim[6] = work->sxy[index1];
         prim[8] = work->sxy[index2];
+#ifdef VERSION_PC
+        PC_HOOK(vertex_copy, &prim[2], &work->sxy[corner0]);
+        PC_HOOK(vertex_copy, &prim[4], &work->sxy[index0]);
+        PC_HOOK(vertex_copy, &prim[6], &work->sxy[index1]);
+        PC_HOOK(vertex_copy, &prim[8], &work->sxy[index2]);
+#endif
         prim[1] = work->code;
         prim[3] = work->uv[corner0] | clut_fog;
         prim[5] = work->uv[index0] | work->tpage;
@@ -1340,6 +1352,11 @@ u32 Tile_split_quad(void) {
             prim[2] = work->sxy[index0];
             prim[4] = work->sxy[index1];
             prim[6] = work->sxy[index2];
+#ifdef VERSION_PC
+            PC_HOOK(vertex_copy, &prim[2], &work->sxy[index0]);
+            PC_HOOK(vertex_copy, &prim[4], &work->sxy[index1]);
+            PC_HOOK(vertex_copy, &prim[6], &work->sxy[index2]);
+#endif
             prim[1] = work->code3;
             prim[3] = work->uv[index0] | clut_fog;
             prim[5] = work->uv[index1] | work->tpage;
@@ -1985,6 +2002,9 @@ void Model_draw_entry_mode0(u8 *pair) {
             }
         } else {
             if (far < 0xC1) {
+#ifdef VERSION_PC
+                PC_HOOK(flicker_model_quad, p, (unsigned)fl, col[0], col[1], wk->code, wk->clut, wk->tpage, wk->fog);
+#endif
                 goto cull;
             }
             if FL_BIT(fl, 27) {
@@ -2185,6 +2205,12 @@ u32 Model_split_quad(void) {
         prim[4] = work->sxy[index0];
         prim[6] = work->sxy[index1];
         prim[8] = work->sxy[index2];
+#ifdef VERSION_PC
+        PC_HOOK(vertex_copy, &prim[2], &work->sxy[corner0]);
+        PC_HOOK(vertex_copy, &prim[4], &work->sxy[index0]);
+        PC_HOOK(vertex_copy, &prim[6], &work->sxy[index1]);
+        PC_HOOK(vertex_copy, &prim[8], &work->sxy[index2]);
+#endif
         prim[1] = work->code;
         prim[3] = work->uv[corner0] | clut_fog;
         prim[5] = work->uv[index0] | work->tpage;
@@ -2213,6 +2239,11 @@ u32 Model_split_quad(void) {
             prim[2] = work->sxy[index0];
             prim[4] = work->sxy[index1];
             prim[6] = work->sxy[index2];
+#ifdef VERSION_PC
+            PC_HOOK(vertex_copy, &prim[2], &work->sxy[index0]);
+            PC_HOOK(vertex_copy, &prim[4], &work->sxy[index1]);
+            PC_HOOK(vertex_copy, &prim[6], &work->sxy[index2]);
+#endif
             prim[1] = work->code3;
             prim[3] = work->uv[index0] | clut_fog;
             prim[5] = work->uv[index1] | work->tpage;
@@ -2492,6 +2523,9 @@ void Model_draw_entry_mode1(u32 *pair) {
             }
         } else {
             if (far < 0xC1) {
+#ifdef VERSION_PC
+                PC_HOOK(flicker_model_quad, p, (unsigned)fl, col[0], col[1], wk->code, wk->clut, wk->tpage, wk->fog);
+#endif
                 goto cull;
             }
             if FL_BIT(fl, 27) {
@@ -2832,6 +2866,9 @@ void Model_draw_entry_mode2(u8 *pair) {
             }
         } else {
             if (far < 0xC1) {
+#ifdef VERSION_PC
+                PC_HOOK(flicker_model_quad, p, (unsigned)fl, col[0], col[1], wk->code, wk->clut, wk->tpage, wk->fog);
+#endif
                 goto cull;
             }
             if FL_BIT(fl, 27) {
@@ -3085,6 +3122,12 @@ u32 Model_split_quad_copy(void) {
         prim[4] = work->sxy[index0];
         prim[6] = work->sxy[index1];
         prim[8] = work->sxy[index2];
+#ifdef VERSION_PC
+        PC_HOOK(vertex_copy, &prim[2], &work->sxy[corner0]);
+        PC_HOOK(vertex_copy, &prim[4], &work->sxy[index0]);
+        PC_HOOK(vertex_copy, &prim[6], &work->sxy[index1]);
+        PC_HOOK(vertex_copy, &prim[8], &work->sxy[index2]);
+#endif
         prim[1] = work->code;
         prim[3] = work->uv[corner0] | clut_fog;
         prim[5] = work->uv[index0] | work->tpage;
@@ -3113,6 +3156,11 @@ u32 Model_split_quad_copy(void) {
             prim[2] = work->sxy[index0];
             prim[4] = work->sxy[index1];
             prim[6] = work->sxy[index2];
+#ifdef VERSION_PC
+            PC_HOOK(vertex_copy, &prim[2], &work->sxy[index0]);
+            PC_HOOK(vertex_copy, &prim[4], &work->sxy[index1]);
+            PC_HOOK(vertex_copy, &prim[6], &work->sxy[index2]);
+#endif
             prim[1] = work->code3;
             prim[3] = work->uv[index0] | clut_fog;
             prim[5] = work->uv[index1] | work->tpage;
@@ -3380,6 +3428,10 @@ void Model_draw_entry_mode3(u8 *pair) {
             }
         } else {
             if (far_depth < 0xC1) {
+#ifdef VERSION_PC
+                PC_HOOK(flicker_model_quad, prim, (unsigned)flags, uv_words[0], uv_words[1], work->code, work->clut,
+                        work->tpage, work->fog);
+#endif
                 goto cull;
             }
             if FL_BIT(flags, 27) {
@@ -3898,6 +3950,7 @@ PS1_LAYOUT(JointOfs, 0x1E8);
  * joint's own colour is mixed with IR0 set to the scratchpad address 0x1F8000EC itself (its low half, 0xEC), not to the word stored there (the
  * position's IR0 from RTPS): most likely a value-taking IR0 load handed the address. */
 void Model_draw_jointed_st17(u8 *obj) {
+    PC_HOOK(temporal_object, obj);
     s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] are never used, as in Model_draw_jointed */
     u16 sxy[2];  /* the screen xy of the position */
     s32 z;       /* its depth, then the joint count */
@@ -4012,6 +4065,9 @@ void Model_draw_block_bounded(ModelHead *head) {
         sz[i + 1] = z[1];
         sz[i + 2] = z[2];
     }
+#ifdef VERSION_PC
+    for (i = 0; i < nvert; i++) PC_HOOK(temporal_vertex_key, &sxy[i], &vtx[i]);
+#endif
     len = 7u << PSX_TAG_LEN_SHIFT;
     n = head->ntri;
     rgbc = PS1_GET_SCRATCH_WORD(0xE4) | 0x24000000; /* the colour word and the POLY_FT3 code */
@@ -4031,6 +4087,11 @@ void Model_draw_block_bounded(ModelHead *head) {
             tri = PS1_P(POLY_FT3, PS1_GET_SCRATCH_WORD(0x70));
             PS1_SET_SCRATCH_WORD(0x70, PS1_A(tri + 1));
             gte_swc2_sxy3_at(tri, 8, 0x10, 0x18);
+#ifdef VERSION_PC
+            PC_HOOK(vertex_copy, (u8 *)tri + 8, &sxy[va]);
+            PC_HOOK(vertex_copy, (u8 *)tri + 0x10, &sxy[vb]);
+            PC_HOOK(vertex_copy, (u8 *)tri + 0x18, &sxy[vc]);
+#endif
             gte_mtc2_sz3(sz[va], sz[vb], sz[vc]);
             gte_avsz3_wait();
             gte_swc2(7, &otz, 0);
@@ -4069,6 +4130,12 @@ void Model_draw_block_bounded(ModelHead *head) {
             quad = PS1_P(POLY_FT4, PS1_GET_SCRATCH_WORD(0x70));
             PS1_SET_SCRATCH_WORD(0x70, PS1_A(quad + 1));
             gte_swc2_sxy3_at(quad, 8, 0x10, 0x18);
+#ifdef VERSION_PC
+            PC_HOOK(vertex_copy, (u8 *)quad + 8, &sxy[va]);
+            PC_HOOK(vertex_copy, (u8 *)quad + 0x10, &sxy[vb]);
+            PC_HOOK(vertex_copy, (u8 *)quad + 0x18, &sxy[vc]);
+            PC_HOOK(vertex_copy, (u8 *)quad + 0x20, &sxy[vd]);
+#endif
             PS1_SET_HALF_PAIR_WORD(quad->x3, quad->y3, sxy[vd]);
             gte_mtc2_sz4(sz[va], sz[vb], sz[vc], sz[vd]);
             gte_ld_wait();
@@ -4154,6 +4221,7 @@ void Model_draw_jointed_pools(void) {
  * and for each joint turns its matrix and offset through the scratchpad matrix (+0x08) into the scratchpad matrix at 0xC0 (the translation words
  * 0xD4..0xDC) and hands the block to Model_draw_jointed_block. The depth-fade word 0xE0 comes from Fog_depth_factors. */
 void Model_draw_jointed(u8 *obj) {
+    PC_HOOK(temporal_object, obj);
     s32 tv[6];   /* the joint offset turned by the world rotation (MAC1..3); tv[3..5] are never used: the frame's empty slot between tv and sxy,
                   * which the sibling drawers Model_draw_jointed_st17 and Model_draw_jointed_unflagged have too (a dead local of the original source, docs/compiler.md
                   * section 7) */
@@ -4272,6 +4340,9 @@ void Model_draw_jointed_block(ModelHead *head) {
         sz[i + 1] = z[1];
         sz[i + 2] = z[2];
     }
+#ifdef VERSION_PC
+    for (i = 0; i < nvert; i++) PC_HOOK(temporal_vertex_key, &sxy[i], &vtx[i]);
+#endif
     len = 7u << PSX_TAG_LEN_SHIFT;
     n = head->ntri;
     rgbc = PS1_GET_SCRATCH_WORD(0xE4) | 0x24000000; /* the colour word and the POLY_FT3 code */
@@ -4291,6 +4362,11 @@ void Model_draw_jointed_block(ModelHead *head) {
             tri = PS1_P(POLY_FT3, PS1_GET_SCRATCH_WORD(0x70));
             PS1_SET_SCRATCH_WORD(0x70, PS1_A(tri + 1));
             gte_swc2_sxy3_at(tri, 8, 0x10, 0x18);
+#ifdef VERSION_PC
+            PC_HOOK(vertex_copy, (u8 *)tri + 8, &sxy[va]);
+            PC_HOOK(vertex_copy, (u8 *)tri + 0x10, &sxy[vb]);
+            PC_HOOK(vertex_copy, (u8 *)tri + 0x18, &sxy[vc]);
+#endif
             gte_mtc2_sz3(sz[va], sz[vb], sz[vc]);
             gte_avsz3_wait();
             gte_swc2(7, &otz, 0);
@@ -4324,6 +4400,12 @@ void Model_draw_jointed_block(ModelHead *head) {
             quad = PS1_P(POLY_FT4, PS1_GET_SCRATCH_WORD(0x70));
             PS1_SET_SCRATCH_WORD(0x70, PS1_A(quad + 1));
             gte_swc2_sxy3_at(quad, 8, 0x10, 0x18);
+#ifdef VERSION_PC
+            PC_HOOK(vertex_copy, (u8 *)quad + 8, &sxy[va]);
+            PC_HOOK(vertex_copy, (u8 *)quad + 0x10, &sxy[vb]);
+            PC_HOOK(vertex_copy, (u8 *)quad + 0x18, &sxy[vc]);
+            PC_HOOK(vertex_copy, (u8 *)quad + 0x20, &sxy[vd]);
+#endif
             PS1_SET_HALF_PAIR_WORD(quad->x3, quad->y3, sxy[vd]);
             gte_mtc2_sz4(sz[va], sz[vb], sz[vc], sz[vd]);
             gte_ld_wait();
@@ -4452,6 +4534,10 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
         gte_mvmva(1, 0, 0, 0, 0);
         gte_swc2_mac(view);
         if ((s32)(PS1_GET_SCRATCH_HALF(6) << 2) < view[2] || view[2] < 0xC0) {
+#ifdef VERSION_PC
+            PC_HOOK(flicker_billboard_reject, rec, (unsigned)flags, (int)view[0], (int)view[1], (int)view[2],
+                    (int)PS1_GET_BYTES_HALF(rec + 0x10), 0xC0u);
+#endif
             return;
         }
         size = PS1_GET_BYTES_HALF(rec + 0x10); /* PS1-layout */
@@ -4463,10 +4549,18 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
         gte_mvmva(1, 0, 0, 0, 0);
         gte_swc2_mac(view);
         if ((s32)(PS1_GET_SCRATCH_HALF(6) << 2) < view[2]) {
+#ifdef VERSION_PC
+            PC_HOOK(flicker_billboard_reject, rec, (unsigned)flags, (int)view[0], (int)view[1], (int)view[2],
+                    (int)((u32)PS1_GET_BYTES_HALF(rec + 0x10) << *(u8 *)SPAD(0x74)), (unsigned)(0xC0 >> *(u8 *)SPAD(0x74)));
+#endif
             return;
         }
         scale = *(u8 *)SPAD(0x74);
         if (view[2] < PS1_SRAV(0xC0, scale)) {
+#ifdef VERSION_PC
+            PC_HOOK(flicker_billboard_reject, rec, (unsigned)flags, (int)view[0], (int)view[1], (int)view[2],
+                    (int)((u32)PS1_GET_BYTES_HALF(rec + 0x10) << scale), (unsigned)(0xC0 >> scale));
+#endif
             return;
         }
         gte_ctc2_tr(SPAD(8));
@@ -4552,8 +4646,16 @@ void Model_draw_billboard(u8 *rec, s32 flags) {
     gte_swc2_sxy3_at(screen, 0, 4, 8);
     gte_swc2(12, &prim->x0, 0);
     gte_swc2(13, &prim->x1, 0);
+#ifdef VERSION_PC
+    PC_HOOK(vertex_copy, &prim->x0, &screen[0]);
+    PC_HOOK(vertex_copy, &prim->x1, &screen[1]);
+#endif
     PS1_SET_HALF_PAIR_WORD(prim->x2, prim->y2, ((u32)(screen[2].y * 2 - screen[1].y) << 16) | (u16)(screen[2].x * 2 - screen[1].x));
     PS1_SET_HALF_PAIR_WORD(prim->x3, prim->y3, ((u32)(screen[2].y * 2 - screen[0].y) << 16) | (u16)(screen[2].x * 2 - screen[0].x));
+#ifdef VERSION_PC
+    PC_HOOK(vertex_derive2, &prim->x2, &screen[2], 2.0, &screen[1], -1.0, &screen[2]);
+    PC_HOOK(vertex_derive2, &prim->x3, &screen[2], 2.0, &screen[0], -1.0, &screen[2]);
+#endif
 }
 #undef SPAD
 
@@ -4575,7 +4677,7 @@ void Mesh_draw_textured(MeshList *mesh, s32 colour, s32 flags);
  * translation moved by the position into 0xD4, and these loaded as the GTE rotation and translation for the draw. flags bit 5 steps the mesh on by 20 bytes
  * per the index. */
 void Model_draw_placed(u8 *rec, s32 flags) {
-    extern u8 Fog_depth_factors[];
+    PC_HOOK(temporal_object, rec);
     s32 turned[3];
     SVECTOR pos;
     MATRIX mat;

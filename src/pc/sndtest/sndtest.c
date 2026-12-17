@@ -2090,8 +2090,8 @@ static void test_census_synthetic(void) {
         "seq 0 0 ok eot/eot first 0/0 end 4/4 events 3/3 notes 1/1 untoned 0 layers 1 key_ons 1 syn.sep\n",
         "seq 0 1 ok loop/loop first 4/4 end 8/8 events 9/9 notes 3/3 untoned 0 layers 3 key_ons 3 syn.sep\n",
         "seq 0 2 ok eot/eot first 0/0 end 4/4 events 5/5 notes 1/1 untoned 1 layers 0 key_ons 0 syn.sep\n",
-        "census vabs 1 accepted 1 rejected 0 tones 1 vags 1 seps 1 accepted 1 game_opens 1 sequences 3 eot 2 loop 1 events 17 "
-        "notes 5 untoned 1 layers 4 key_ons 4 hooks 16 mismatches 0\n"};
+        ("census vabs 1 accepted 1 rejected 0 tones 1 vags 1 seps 1 accepted 1 game_opens 1 sequences 3 eot 2 loop 1 events 17 "
+         "notes 5 untoned 1 layers 4 key_ons 4 hooks 16 mismatches 0\n")};
     char dir[512], join[1024], out[1024], text[4096], bad[1024];
     u8 *vh = arc, *t = arc + 0x820, *sep = arc + 0x1800, *r;
     size_t i;

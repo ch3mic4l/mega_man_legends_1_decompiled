@@ -197,7 +197,7 @@ static void test_errors(void) {
         PS1_KSEG1_BASE - 1,
     };
     unsigned i;
-    u8 local;
+    u8 local = 0;
 
     for (i = 0; i < sizeof(bad) / sizeof(bad[0]); i++) {
         char want[16];

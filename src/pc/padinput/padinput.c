@@ -549,7 +549,7 @@ static int interactive(int argc, char **argv) {
         SDL_Quit();
         return 2;
     }
-    printf("pc_padinput --interactive: video driver %s, %d gamepad(s) open, %d s timeout. Escape or closing the window quits.\n",
+    printf("pc_padinput --interactive: video driver %s, %d gamepad(s) open at startup, %d s timeout. Escape or closing the window quits.\n",
            SDL_GetCurrentVideoDriver(), pc_pad_sdl_gamepad_count(), timeout);
     printf("keys: arrows = D-pad, Z X A S = CROSS CIRCLE SQUARE TRIANGLE, Q W = L1 R1, 1 2 = L2 R2, Enter = START, Right Shift = SELECT\n");
     printf("port 1 bytes (00 41 b2 b3; 0 = pressed) are printed whenever they change\n");
@@ -563,7 +563,21 @@ static int interactive(int argc, char **argv) {
             if (ev.type == SDL_EVENT_QUIT || (ev.type == SDL_EVENT_KEY_DOWN && ev.key.key == SDLK_ESCAPE)) {
                 running = 0;
             }
-            pc_pad_sdl_handle_event(&ev);
+            if (ev.type == SDL_EVENT_GAMEPAD_ADDED) {
+                const char *name = SDL_GetJoystickNameForID(ev.gdevice.which);
+                pc_pad_sdl_handle_event(&ev);
+                printf("gamepad added: %s (%u), %d gamepad(s) open\n", name ? name : "unknown",
+                       (unsigned)ev.gdevice.which, pc_pad_sdl_gamepad_count());
+                fflush(stdout);
+            } else if (ev.type == SDL_EVENT_GAMEPAD_REMOVED) {
+                const char *name = SDL_GetJoystickNameForID(ev.gdevice.which);
+                pc_pad_sdl_handle_event(&ev);
+                printf("gamepad removed: %s (%u), %d gamepad(s) open\n", name ? name : "unknown",
+                       (unsigned)ev.gdevice.which, pc_pad_sdl_gamepad_count());
+                fflush(stdout);
+            } else {
+                pc_pad_sdl_handle_event(&ev);
+            }
         }
         pc_clock_advance(pc_clock_ticks_to_vblank());
         live_names(names, sizeof(names));

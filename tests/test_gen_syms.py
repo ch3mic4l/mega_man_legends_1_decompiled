@@ -15,18 +15,22 @@ pytestmark = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the h
 
 
 def asm_object(tmp_path, name, text):
-    """Assemble `text` (host assembler) into tmp_path/name and return its path."""
+    """Assemble `text` (host assembler) into tmp_path/name and return its path. On macOS Apple clang also assembles the
+    fixture as an ELF object with -target, so the ELF-reader tests run there too."""
     src = tmp_path / (name + ".s")
     src.write_text(text)
     obj = tmp_path / name
-    subprocess.run(["gcc", "-c", str(src), "-o", str(obj)], check=True)
+    cmd = ["gcc", "-c", str(src), "-o", str(obj)]
+    if sys.platform == "darwin":
+        cmd[1:1] = ["-target", "x86_64-unknown-linux-gnu"]
+    subprocess.run(cmd, check=True)
     return obj
 
 
 def abs_sym(name, value, kind="object", glob=True):
     """Assembler text of an absolute symbol: kind object / func / none."""
     lines = []
-    if glob:
+    if glob and not (sys.platform == "darwin" and name.startswith(".")):
         lines.append(f".globl {name}")
     if kind != "none":
         lines.append(f".type {name}, @{'object' if kind == 'object' else 'function'}")
@@ -289,3 +293,50 @@ def test_cli_nm_writes_what_the_elf_reader_writes(tmp_path):
     assert gen_syms.main(["--elf", str(elf), "--out", str(a), str(obj)]) == 0
     assert gen_syms.main(["--elf", str(elf), "--out", str(b), "--nm", "nm", str(obj)]) == 0
     assert a.read_text() == b.read_text() and "D_800C3560 =" not in a.read_text()
+
+
+# --- the Mach-O assembly output (--format macho) -----------------------------------------------------------------------------------
+
+def test_macho_render_has_the_arena_provider_weak_assignments_and_bss(tmp_path):
+    syms = {
+        "D_800C3560": (0x800C3560, "ps1ram + 0xC3560"),
+        "D_1F800048": (0x1F800048, "g_scratch + 0x48"),
+        "Scene_like": (0x800C3560, "ps1ram + 0xC3560"),
+        "Scene_work": (0x800C4C48, "D_800C4C48"),
+    }
+    text = gen_syms.render_macho(syms, "fixture", (0x80098158, 0x800C5688))
+    lines = text.splitlines()
+    # the Mach-O arena provider (guard, ps1ram, empty psxprim section, g_scratch, g_arena/g_arena_end)
+    for want in (".section __ARENA,__ps1guard,zerofill", ".section __ARENA,__ps1ram,zerofill",
+                 ".section __ARENA,__psxprim,zerofill", ".section __DATA,__ps1scratch,zerofill",
+                 ".globl _ps1ram", ".globl _g_scratch", "_g_arena = _ps1ram",
+                 "_g_arena_end = section$end$__ARENA$__psxprim"):
+        assert want in lines, want
+    # weak definitions, sorted by address then name; scratchpad, alias and C-target alias
+    assert ".weak_definition _D_800C3560" in lines and "_D_800C3560 = _ps1ram + 0xC3560" in lines
+    assert ".weak_definition _D_1F800048" in lines and "_D_1F800048 = _g_scratch + 0x48" in lines
+    assert "_Scene_like = _ps1ram + 0xC3560" in lines
+    assert "_Scene_work = _D_800C4C48" in lines
+    assert "_pc_main_bss_start = _ps1ram + 0x98158" in lines and "_pc_main_bss_end = _ps1ram + 0xC5688" in lines
+    assert not any(ln.startswith("PROVIDE") for ln in lines)
+    # sorted order in the symbol part: scratchpad (0x1F...) before RAM (0x80...)
+    i_scratch = lines.index(".globl _D_1F800048")
+    i_ram = lines.index(".globl _D_800C3560")
+    assert i_scratch < i_ram
+
+
+def test_macho_cli_aliases_and_determinism(tmp_path, capsys):
+    elf = main_elf(tmp_path)
+    aliases = tmp_path / "aliases.txt"
+    aliases.write_text("Scene_like = D_800C3560;\n")
+    a, b = tmp_path / "a.s", tmp_path / "b.s"
+    assert gen_syms.main(["--elf", str(elf), "--aliases", str(aliases), "--format", "macho", "--out", str(a)]) == 0
+    assert gen_syms.main(["--elf", str(elf), "--aliases", str(aliases), "--format", "macho", "--out", str(b)]) == 0
+    assert a.read_text() == b.read_text()
+    text = a.read_text()
+    assert ".weak_definition _Scene_like" in text and "_Scene_like = _ps1ram + 0xC3560" in text
+    assert "_D_1F800048 = _g_scratch + 0x48" in text
+    # the default (ld) output is untouched by --format macho
+    ld = tmp_path / "syms.ld"
+    assert gen_syms.main(["--elf", str(elf), "--out", str(ld)]) == 0
+    assert ld.read_text().splitlines()[2].startswith("PROVIDE(")
