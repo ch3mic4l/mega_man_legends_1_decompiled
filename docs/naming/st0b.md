@@ -1039,3 +1039,14 @@ survey does not establish that broader cross-file typing work is exhausted.
 - `text_8010A110.c` `Stg_particle_emitter_step`: the emitter's `u16` low halves at +0x1C and +0x20 (`lhu`) go through `f1C_lo`/`f20_lo`; `St0b_init_matrix_effect`: the two `u16` clears at +0x20 (`sh`) go through `f20_lo`; still tagged `/* PS1-layout */`; byte-identical (MATCHING kept).
 - Kept raw (tagged as before): `Stg_slot_emitter_spiral_step` (+0x1C/+0x20): a FAKEMATCH body. `St0b_step_vertical_toward_limit` (`StgSub308` block), `St0b_step_fading_matrix_effect` (`StgFx`), `St0b_init_actor_chase_group` (an `s16` store into the group record): bases that are not `StgRec`. `Stg_particle_emitter_step`'s stores into the child record (`u8 *` from the pool, not a `StgRec`-typed base); the `p` stores in `Stg_particle_emitter_spawn_warmed`.
 - Members: the view members `f1C_lo`/`f20_lo`/`f24_lo` (`u16`) and `fE4_hi` (`s16`, byte 230) of `StgRecPosHalves` in `include/ovl/stgrec.h`. No names changed.
+
+### m7-gname13 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st0b 0x8011A420` | `St0b_variant_script_actor_mode_handlers` (was `D_8011A420`) | data | behaviour: handler pointer table indexed by `f09` in `St0b_variant_script_actor_update` (`src/ovl/st0b/text_80101270.c:920`). |
+| `st0b 0x8011A570` | `St0b_script_actor_A570_mode_handlers` (was `D_8011A570`) | data | behaviour: handler pointer table indexed by `f09` in `St0b_script_actor_A570_update` (`src/ovl/st0b/text_80101270.c:1132`). |
+| `st0b 0x8011A75C` | `St0b_lake_cued_actor_mode_handlers` (was `D_8011A75C`) | data | behaviour: handler pointer table indexed by `f09` in `St0b_lake_cued_actor_update` (`src/ovl/st0b/text_80101270.c:1337`). |
+| `st0b 0x8011AAF0` | `St0b_child_spawn_burst_sequence` (was `D_8011AAF0`) | data | behaviour: `{count, interval}` byte-pair burst sequence table stored in `sub->fE0` (`sub->sequence`) and read by `St0b_step_child_spawn_bursts` (`src/ovl/st0b/text_80101270.c:2003,2796-2798`). |
+| `st0b 0x8011AB24` | `St0b_waypoint_component_routes` (was `D_8011AB24`) | data | behaviour: 4-waypoint-per-variant route table indexed by `D_800C1B61[0] * 4 + f384` in `Stg_waypoint_component_step` (`src/ovl/st0b/text_80101270.c:2606`). |
+| `st0b 0x8011B4DB` | `St0b_homing_shot_near_radii` (was `D_8011B4DB`) | data | behaviour: near-entry radius byte table indexed by `rec->f03 * 0x2C` in `Stg_homing_shot_add_near_entry` (`src/ovl/st0b/text_8010A110.c:2823`; family stem `_homing_shot_near_radii`). |

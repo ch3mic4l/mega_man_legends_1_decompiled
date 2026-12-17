@@ -124,7 +124,7 @@ void Stg_scene_run_until_fade_done(StgRec *h);
 void St0b_advance_scene_script_record_26E4(StgHdlRec *arg0);
 void func_80032488(void *rec);
 void Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
-extern u32 D_8011A420[];
+extern u32 St0b_variant_script_actor_mode_handlers[];
 void St0b_variant_script_actor_update(ObjHdr *h);
 void St0b_init_variant_script_actor(StgRec *arg0);
 extern s32 D_800C4C58;
@@ -136,7 +136,7 @@ void St0b_step_animation_0b_variant_script_cues(StgRec *actor);
 extern u32 St0b_first_model_row_sequences[];
 extern u32 St0b_second_model_row_sequences[];
 void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *, void *);
-extern u32 D_8011A570[];
+extern u32 St0b_script_actor_A570_mode_handlers[];
 void St0b_script_actor_A570_update(ObjHdr *h);
 void St0b_step_animation_1_script_rows_1_0(StgRec *arg0);
 void St0b_start_mode_3_anim_2_script_row_B(StgRec *arg0);
@@ -145,7 +145,7 @@ void St0b_step_animation_3_script_cues(StgRec *arg0);
 extern u32 St0b_first_model_row_sequences_b[];
 extern u32 St0b_second_model_row_sequences_b[];
 void Stg_step_model_row_halfword_script_pair_2A_40_a(void *, void *);
-extern u32 D_8011A75C[];
+extern u32 St0b_lake_cued_actor_mode_handlers[];
 void St0b_lake_cued_actor_update(ObjHdr *h);
 void St0b_step_animation_8_script_rows_1_0(StgRec *arg0);
 void St0b_start_animation_A_script_row_3(StgRec *arg0);
@@ -2814,13 +2814,13 @@ void St0b_spawn_kind5_effect_at_pos_F1D4(StgRec *rec) {
     Stg_fx_spawn_kind5_at_pos(rec);
 }
 
-extern u8 D_8011B4DB[];
+extern u8 St0b_homing_shot_near_radii[];
 extern u8 St0b_homing_shot_near_entry_bits[];
 
-/* func_800341BC(rec + 0x14, D_8011B4DB[f03 * 0x2C], 0, 0x8000, f01, rec + 0xC4, St0b_homing_shot_near_entry_bits[f03 *
+/* func_800341BC(rec + 0x14, St0b_homing_shot_near_radii[f03 * 0x2C], 0, 0x8000, f01, rec + 0xC4, St0b_homing_shot_near_entry_bits[f03 *
  * 0x2C] | 0x040A0000, 0, 0x80); then fC4 = 0. */
 void Stg_homing_shot_add_near_entry(StgRec *rec) {
-    func_800341BC((u8 *)rec + 0x14, D_8011B4DB[rec->f03 * 0x2C], 0, 0x8000, rec->f01, (u8 *)rec + 0xC4,
+    func_800341BC((u8 *)rec + 0x14, St0b_homing_shot_near_radii[rec->f03 * 0x2C], 0, 0x8000, rec->f01, (u8 *)rec + 0xC4,
                   St0b_homing_shot_near_entry_bits[rec->f03 * 0x2C] | 0x040A0000, 0, 0x80);
     rec->fC4 = 0;
 }

@@ -534,3 +534,10 @@ at route +0x10 and +0x14. Neither reads them. Only the event reads the
 - `text_80109B1C.c` `Stg_sprite_fx_fade_grow` and `Stg_sprite_fx_fade_spread`: the `u16` size add at +0x24 (`lhu`/`sh`) now reads `((StgRecPosHalves *)r)->f24_lo`; still tagged `/* PS1-layout */`; byte-identical (MATCHING kept).
 - Kept raw (tagged as before): `text_80109B1C.c` `Stg_hold_marker_init`'s whole line (the +0x24 `u16` read and the +0x1E halfword it shares a line with) stays as at BASE: the +0x24 read through `f24_lo` drew a devicelint D22 finding on the raw +0x1E cast in the same changed line (tip gate 261215-084440-7e7621), so the tip fix put the BASE spelling back.
 - Members: the view members `f1C_lo`/`f20_lo`/`f24_lo` (`u16`) and `fE4_hi` (`s16`, byte 230) of `StgRecPosHalves` in `include/ovl/stgrec.h`. No names changed.
+
+### m7-gname13 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st0c 0x8010D408` | `St0c_near_actor_reach_box` (was `D_8010D408`) | data | behaviour: reach-box table address stored in `actor->f10` in `Stg_near_actor_init` (`src/ovl/st0c/text.c:1503`; family stem `_near_actor_reach_box`). |
+| `st0c 0x8010D7B8` | `St0c_route_and_facing_reach_box` (was `D_8010D7B8`) | data | behaviour: reach-box table address stored in `rec->f10` in `Stg_route_actor_init` and `Stg_facing_actor_init` (`src/ovl/st0c/text_80105868.c:2040`, `src/ovl/st0c/text_80109B1C.c:303`; family stem `_route_and_facing_reach_box`). |

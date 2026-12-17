@@ -706,3 +706,9 @@ the sites go through shared views whose width and sign match each access.
 - `text_80113D90.c` `Stg_sprite_fx_fade_grow` and `Stg_sprite_fx_fade_spread`: the `u16` size add at +0x24 (`lhu`/`sh`) now reads `((StgRecPosHalves *)r)->f24_lo`; still tagged `/* PS1-layout */`; byte-identical (MATCHING kept).
 - Kept raw (tagged as before): `text.c` `Stg_hopper_bounce_drop`: the base is an `StgFx`, not a `StgRec`.
 - Members: the view members `f1C_lo`/`f20_lo`/`f24_lo` (`u16`) and `fE4_hi` (`s16`, byte 230) of `StgRecPosHalves` in `include/ovl/stgrec.h`. No names changed.
+
+### m7-gname13 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st0a 0x80115EE4` | `St0a_near_actor_reach_box` (was `D_80115EE4`) | data | behaviour: reach-box table address stored in `actor->f10` in `Stg_near_actor_init` (`src/ovl/st0a/text_80103168.c:1117`; family stem `_near_actor_reach_box`). |
