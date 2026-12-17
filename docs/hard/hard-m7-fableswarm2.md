@@ -96,7 +96,7 @@ real difference is 5 lines in the first tail copy. 36 forms, about 80 active min
 `Moji_list_items[Moji_list_count] = i; Moji_list_count++;` per accepting branch gives (5 adds, 109 insns; with plain
 `Moji_list_index == 1`): loop and prologue match (48 -> 35). Tail forms that did not move it: early returns with one shared store block
 (48), `count--` (41), arms flipped or `?:` (35), the stores inside each arm (44 to 59). Outcome: FUNCTIONAL, body untouched (near-match).
-**Carried lever (jump.c cross-jump):** the original keeps both identical "text base non-zero" arms and shares only the `Moji_script_table`
+**Carried lever (jump.c cross-jump):** the original keeps both identical "text base non-zero" arms and shares only the `D_8008CACC`
 arm and the five stores; ours shares the non-zero arm. In jump.c's cross-jump pass that needs the join label before the stores to be
 one the pass made itself (jumps to a new label are not in `jump_chain`). Not tried: a `-dj`/`-dJ` dump of jump2, the tail reached from
 both copies by another control shape (a `switch` on the count), `entry` held in two variables. The best body is in the worker report

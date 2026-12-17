@@ -2366,7 +2366,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
 @@ -925,11 +924,14 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -2414,7 +2414,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -2506,7 +2506,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -2556,7 +2556,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
 +    s32 mask;
      s32 flags;
 
@@ -2618,7 +2618,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
 +    s32 mask;
      s32 flags;
 
@@ -2669,7 +2669,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -2715,7 +2715,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -2995,7 +2995,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      u32 list_pos;
 -    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 +    PL_WORK *pl;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
      s32 flags;
 @@ -861,4 +861,5 @@
          break;
@@ -3044,7 +3044,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      u32 list_pos;
 -    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 +    PL_WORK *pl;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
      s32 flags;
 @@ -861,4 +861,5 @@
          break;
@@ -3090,7 +3090,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -3135,7 +3135,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
 +    s8 *weapon = &pl->f170;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
      s32 flags;
 @@ -865,5 +866,5 @@
          }
@@ -3184,7 +3184,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -3259,7 +3259,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -3319,7 +3319,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -3372,7 +3372,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -3418,7 +3418,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = Pad_state_port1_edge[0];
+     u16 pad = D_800C0C2A[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -3689,7 +3689,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    if (D_800988D0 != 2) goto dispatch;
 +    {
          Cd_control_b_retry(1, NULL, Cd_result);
-         Cd_last_status[0] = Cd_result[0];
+         D_80098AB8[0] = Cd_result[0];
 -        if (Cd_result[0] & 0x20) {
 +        if (!(Cd_result[0] & 0x20)) goto dispatch;
 +        {
@@ -3713,11 +3713,11 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -2973,6 +2973,8 @@
      if (D_800988D0 == 2) {
          Cd_control_b_retry(1, NULL, Cd_result);
--        Cd_last_status[0] = Cd_result[0];
+-        D_80098AB8[0] = Cd_result[0];
 -        if (Cd_result[0] & 0x20) {
 +        {
 +            u8 status = Cd_result[0];
-+            Cd_last_status[0] = status;
++            D_80098AB8[0] = status;
 +            if (status & 0x20) {
              Cd_control_b_retry(0x11, NULL, Cd_result);
              D_800989D8 = CdPosToInt(D_80098A9D);
@@ -3738,9 +3738,9 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80017618.c
 @@ -2974,5 +2974,5 @@
          Cd_control_b_retry(1, NULL, Cd_result);
-         Cd_last_status[0] = Cd_result[0];
+         D_80098AB8[0] = Cd_result[0];
 -        if (Cd_result[0] & 0x20) {
-+        if (Cd_last_status[0] & 0x20) {
++        if (D_80098AB8[0] & 0x20) {
              Cd_control_b_retry(0x11, NULL, Cd_result);
              D_800989D8 = CdPosToInt(D_80098A9D);
 ```
@@ -4766,7 +4766,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      Cd_state += 1;
 -c3:
 +    case 3:
-     if (!(Cd_last_status[0] & 0x20)) {
+     if (!(D_80098AB8[0] & 0x20)) {
          Cd_state_ticks += 1;
 @@ -2525,4 +2514,5 @@
      D_800AD142[0] &= 0x7FFF;
@@ -4879,14 +4879,14 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -318,9 +318,6 @@
 
      if (Camera_follow_actor == 0) {
--        s32 x = Camera_motion_pos_x + Camera_view_offset_x;
--        s32 y = Camera_motion_pos_y[0] + D_800BC7D4;
+-        s32 x = D_800BC740 + Camera_view_offset_x;
+-        s32 y = D_800BC744[0] + D_800BC7D4;
 -
 -        eye[0] = x >> 16;
 -        eye[1] = y >> 16;
-+        eye[0] = (Camera_motion_pos_x + Camera_view_offset_x) >> 16;
-+        eye[1] = (Camera_motion_pos_y[0] + D_800BC7D4) >> 16;
-         eye_z_fixed = Camera_motion_pos_z + Camera_view_offset_z;
++        eye[0] = (D_800BC740 + Camera_view_offset_x) >> 16;
++        eye[1] = (D_800BC744[0] + D_800BC7D4) >> 16;
+         eye_z_fixed = D_800BC748 + Camera_view_offset_z;
      } else {
 ```
 
@@ -4900,15 +4900,15 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -318,10 +318,7 @@
 
      if (Camera_follow_actor == 0) {
--        s32 x = Camera_motion_pos_x + Camera_view_offset_x;
--        s32 y = Camera_motion_pos_y[0] + D_800BC7D4;
+-        s32 x = D_800BC740 + Camera_view_offset_x;
+-        s32 y = D_800BC744[0] + D_800BC7D4;
 -
 -        eye[0] = x >> 16;
 -        eye[1] = y >> 16;
--        eye_z_fixed = Camera_motion_pos_z + Camera_view_offset_z;
-+        eye[0] = (Camera_view_offset_x + Camera_motion_pos_x) >> 16;
-+        eye[1] = (D_800BC7D4 + Camera_motion_pos_y[0]) >> 16;
-+        eye_z_fixed = Camera_view_offset_z + Camera_motion_pos_z;
+-        eye_z_fixed = D_800BC748 + Camera_view_offset_z;
++        eye[0] = (Camera_view_offset_x + D_800BC740) >> 16;
++        eye[1] = (D_800BC7D4 + D_800BC744[0]) >> 16;
++        eye_z_fixed = Camera_view_offset_z + D_800BC748;
      } else {
          u8 *t = PS1_P(u8, Scene_slot_actors[Camera_follow_slot]);
 ```
@@ -4923,20 +4923,20 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -318,10 +318,7 @@
 
      if (Camera_follow_actor == 0) {
--        s32 x = Camera_motion_pos_x + Camera_view_offset_x;
--        s32 y = Camera_motion_pos_y[0] + D_800BC7D4;
+-        s32 x = D_800BC740 + Camera_view_offset_x;
+-        s32 y = D_800BC744[0] + D_800BC7D4;
 -
 -        eye[0] = x >> 16;
 -        eye[1] = y >> 16;
--        eye_z_fixed = Camera_motion_pos_z + Camera_view_offset_z;
-+        eye[0] = (Camera_motion_pos_x + Camera_view_offset_x) >> 16;
-+        eye[1] = (Camera_motion_pos_y[0] + D_800BC7D4) >> 16;
-+        eye[2] = (Camera_motion_pos_z + Camera_view_offset_z) >> 16;
+-        eye_z_fixed = D_800BC748 + Camera_view_offset_z;
++        eye[0] = (D_800BC740 + Camera_view_offset_x) >> 16;
++        eye[1] = (D_800BC744[0] + D_800BC7D4) >> 16;
++        eye[2] = (D_800BC748 + Camera_view_offset_z) >> 16;
      } else {
          u8 *t = PS1_P(u8, Scene_slot_actors[Camera_follow_slot]);
 @@ -333,6 +330,6 @@
          eye_z_fixed = *(s32 *)(t + 0x24) + Camera_follow_offset_z; /* PS1-layout */
-         Camera_motion_pos_z = eye_z_fixed;
+         D_800BC748 = eye_z_fixed;
 -    }
 -    eye[2] = eye_z_fixed >> 16;
 +        eye[2] = eye_z_fixed >> 16;
@@ -5053,7 +5053,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_8002D004.c
 @@ -956,8 +956,5 @@
              if (place != 0) {
-                 Pool_player_in_use[0] |= (1u << 31) >> r->h2.b[1];
+                 D_8009888C[0] |= (1u << 31) >> r->h2.b[1];
 -                pl = D_800B51B0 + 0x5F4; /* PS1-layout: the second player record */
 -                if (r->h2.b[1] == 0) {
 -                    pl -= 0x5F4;
@@ -5081,7 +5081,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
          case 0x00:
              if (place != 0) {
 +                u8 *pl, *q;
-                 Pool_player_in_use[0] |= (1u << 31) >> r->h2.b[1];
+                 D_8009888C[0] |= (1u << 31) >> r->h2.b[1];
                  pl = D_800B51B0 + 0x5F4; /* PS1-layout: the second player record */
 ```
 
@@ -5371,37 +5371,37 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 
      if (restore == 0) {
          for (i = 0; i < 9; i++) {
--            Pair *pair = (Pair *)((u8 *)&Score_records[i] + 4);
-+            pb = &Score_records[i].b;
-+            pc = &Score_records[i].c;
-             Score_records[i].a = D_8008FF64[i];
+-            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
++            pb = &D_800C1B94[i].b;
++            pc = &D_800C1B94[i].c;
+             D_800C1B94[i].a = D_8008FF64[i];
 -            pair->b = D_8008D034[i * 2];
 -            pair->c = D_8008D034[i * 2 + 1];
 +            *pb = D_8008D034[i * 2];
 +            *pc = D_8008D034[i * 2 + 1];
-             Score_records[i].zero = 0;
+             D_800C1B94[i].zero = 0;
          }
          for (i = 0; i < 3; i++) {
--            Pair *pair = (Pair *)((u8 *)&Score_records[9 + i] + 4);
--            Pair *tail = (Pair *)((u8 *)&Score_records[12 + i] + 4);
-+            unsigned char *arena = (unsigned char *)&Score_records;
+-            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
+-            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
++            unsigned char *arena = (unsigned char *)&D_800C1B94;
 +            Rec16 *record = (Rec16 *)(arena + (9 + i) * sizeof(Rec16));
-             Score_records[9 + i].a = D_8009813C[i];
+             D_800C1B94[9 + i].a = D_8009813C[i];
 -            pair->b = D_8008D07C[i * 2];
 -            pair->c = D_8008D07C[i * 2 + 1];
-+            Score_records[12 + i].a = D_80098148[i];
++            D_800C1B94[12 + i].a = D_80098148[i];
 +            pb = &record->b;
-+            pc = &Score_records[9 + i].c;
-+            qc = &Score_records[12 + i].c;
++            pc = &D_800C1B94[9 + i].c;
++            qc = &D_800C1B94[12 + i].c;
 +            *pb = D_8008D07C[i * 2];
 +            *pc = D_8008D07C[i * 2 + 1];
 +            record[3].b = D_8008D07C[i * 2 + 6];
 +            *qc = D_8008D07C[i * 2 + 7];
-             Score_records[9 + i].zero = 0;
--            Score_records[12 + i].a = D_80098148[i];
+             D_800C1B94[9 + i].zero = 0;
+-            D_800C1B94[12 + i].a = D_80098148[i];
 -            tail->b = D_8008D07C[i * 2 + 6];
 -            tail->c = D_8008D07C[i * 2 + 7];
-             Score_records[12 + i].zero = 0;
+             D_800C1B94[12 + i].zero = 0;
          }
 ```
 
@@ -5424,39 +5424,39 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 
      if (restore == 0) {
          for (i = 0; i < 9; i++) {
--            Pair *pair = (Pair *)((u8 *)&Score_records[i] + 4);
-+            pb = &Score_records[i].b;
-+            pc = &Score_records[i].c;
-             Score_records[i].a = D_8008FF64[i];
+-            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
++            pb = &D_800C1B94[i].b;
++            pc = &D_800C1B94[i].c;
+             D_800C1B94[i].a = D_8008FF64[i];
 -            pair->b = D_8008D034[i * 2];
 -            pair->c = D_8008D034[i * 2 + 1];
 +            *pb = D_8008D034[i * 2];
 +            *pc = D_8008D034[i * 2 + 1];
-             Score_records[i].zero = 0;
+             D_800C1B94[i].zero = 0;
          }
          for (i = 0; i < 3; i++) {
--            Pair *pair = (Pair *)((u8 *)&Score_records[9 + i] + 4);
--            Pair *tail = (Pair *)((u8 *)&Score_records[12 + i] + 4);
--            Score_records[9 + i].a = D_8009813C[i];
+-            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
+-            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
+-            D_800C1B94[9 + i].a = D_8009813C[i];
 -            pair->b = D_8008D07C[i * 2];
 -            pair->c = D_8008D07C[i * 2 + 1];
--            Score_records[9 + i].zero = 0;
--            Score_records[12 + i].a = D_80098148[i];
+-            D_800C1B94[9 + i].zero = 0;
+-            D_800C1B94[12 + i].a = D_80098148[i];
 -            tail->b = D_8008D07C[i * 2 + 6];
 -            tail->c = D_8008D07C[i * 2 + 7];
--            Score_records[12 + i].zero = 0;
+-            D_800C1B94[12 + i].zero = 0;
 +            s32 first_index = 9 + i;
-+            Score_records[first_index].a = D_8009813C[i];
-+            Score_records[first_index + 3].a = D_80098148[i];
-+            pb = &Score_records[first_index].b;
-+            pc = &Score_records[first_index].c;
-+            qc = &Score_records[first_index + 3].c;
++            D_800C1B94[first_index].a = D_8009813C[i];
++            D_800C1B94[first_index + 3].a = D_80098148[i];
++            pb = &D_800C1B94[first_index].b;
++            pc = &D_800C1B94[first_index].c;
++            qc = &D_800C1B94[first_index + 3].c;
 +            *pb = D_8008D07C[i * 2];
 +            *pc = D_8008D07C[i * 2 + 1];
-+            Score_records[first_index + 3].b = D_8008D07C[i * 2 + 6];
++            D_800C1B94[first_index + 3].b = D_8008D07C[i * 2 + 6];
 +            *qc = D_8008D07C[i * 2 + 7];
-+            Score_records[first_index].zero = 0;
-+            Score_records[first_index + 3].zero = 0;
++            D_800C1B94[first_index].zero = 0;
++            D_800C1B94[first_index + 3].zero = 0;
          }
      } else {
 ```
@@ -5481,28 +5481,28 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 
      if (restore == 0) {
          for (i = 0; i < 9; i++) {
--            Pair *pair = (Pair *)((u8 *)&Score_records[i] + 4);
-+            pb = &Score_records[i].b;
-+            pc = &Score_records[i].c;
-             Score_records[i].a = D_8008FF64[i];
+-            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
++            pb = &D_800C1B94[i].b;
++            pc = &D_800C1B94[i].c;
+             D_800C1B94[i].a = D_8008FF64[i];
 -            pair->b = D_8008D034[i * 2];
 -            pair->c = D_8008D034[i * 2 + 1];
 +            *pb = D_8008D034[i * 2];
 +            *pc = D_8008D034[i * 2 + 1];
-             Score_records[i].zero = 0;
+             D_800C1B94[i].zero = 0;
          }
 -        for (i = 0; i < 3; i++) {
--            Pair *pair = (Pair *)((u8 *)&Score_records[9 + i] + 4);
--            Pair *tail = (Pair *)((u8 *)&Score_records[12 + i] + 4);
--            Score_records[9 + i].a = D_8009813C[i];
+-            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
+-            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
+-            D_800C1B94[9 + i].a = D_8009813C[i];
 -            pair->b = D_8008D07C[i * 2];
 -            pair->c = D_8008D07C[i * 2 + 1];
--            Score_records[9 + i].zero = 0;
--            Score_records[12 + i].a = D_80098148[i];
+-            D_800C1B94[9 + i].zero = 0;
+-            D_800C1B94[12 + i].a = D_80098148[i];
 -            tail->b = D_8008D07C[i * 2 + 6];
 -            tail->c = D_8008D07C[i * 2 + 7];
--            Score_records[12 + i].zero = 0;
-+        for (i = 0, record = Score_records + 9; i < 3; i++, record++) {
+-            D_800C1B94[12 + i].zero = 0;
++        for (i = 0, record = D_800C1B94 + 9; i < 3; i++, record++) {
 +            record[0].a = D_8009813C[i];
 +            record[3].a = D_80098148[i];
 +            pb = &record[0].b;
@@ -5530,7 +5530,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  void Score_records_init(s32 restore) {
 -    typedef struct {u32 b, c;} Pair;
 -    PS1_LAYOUT(Pair, 8);
-+    Rec16 *pair_base = Score_records + 3;
++    Rec16 *pair_base = D_800C1B94 + 3;
      s32 i;
 -
 -    /* PS1-layout: each 16-byte record contains the b/c sub-record at +4. */
@@ -5538,35 +5538,35 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 
      if (restore == 0) {
          for (i = 0; i < 9; i++) {
--            Pair *pair = (Pair *)((u8 *)&Score_records[i] + 4);
-+            pb = &Score_records[i].b;
-+            pc = &Score_records[i].c;
-             Score_records[i].a = D_8008FF64[i];
+-            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
++            pb = &D_800C1B94[i].b;
++            pc = &D_800C1B94[i].c;
+             D_800C1B94[i].a = D_8008FF64[i];
 -            pair->b = D_8008D034[i * 2];
 -            pair->c = D_8008D034[i * 2 + 1];
 +            *pb = D_8008D034[i * 2];
 +            *pc = D_8008D034[i * 2 + 1];
-             Score_records[i].zero = 0;
+             D_800C1B94[i].zero = 0;
          }
          for (i = 0; i < 3; i++) {
--            Pair *pair = (Pair *)((u8 *)&Score_records[9 + i] + 4);
--            Pair *tail = (Pair *)((u8 *)&Score_records[12 + i] + 4);
-             Score_records[9 + i].a = D_8009813C[i];
+-            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
+-            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
+             D_800C1B94[9 + i].a = D_8009813C[i];
 -            pair->b = D_8008D07C[i * 2];
 -            pair->c = D_8008D07C[i * 2 + 1];
-+            Score_records[12 + i].a = D_80098148[i];
-+            pb = &Score_records[9 + i].b;
-+            pc = &Score_records[9 + i].c;
++            D_800C1B94[12 + i].a = D_80098148[i];
++            pb = &D_800C1B94[9 + i].b;
++            pc = &D_800C1B94[9 + i].c;
 +            qc = &pair_base[9 + i].c;
 +            *pb = D_8008D07C[i * 2];
 +            *pc = D_8008D07C[i * 2 + 1];
 +            pair_base[9 + i].b = D_8008D07C[i * 2 + 6];
 +            *qc = D_8008D07C[i * 2 + 7];
-             Score_records[9 + i].zero = 0;
--            Score_records[12 + i].a = D_80098148[i];
+             D_800C1B94[9 + i].zero = 0;
+-            D_800C1B94[12 + i].a = D_80098148[i];
 -            tail->b = D_8008D07C[i * 2 + 6];
 -            tail->c = D_8008D07C[i * 2 + 7];
-             Score_records[12 + i].zero = 0;
+             D_800C1B94[12 + i].zero = 0;
          }
 ```
 
@@ -5589,36 +5589,36 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 
      if (restore == 0) {
          for (i = 0; i < 9; i++) {
--            Pair *pair = (Pair *)((u8 *)&Score_records[i] + 4);
-+            pb = &Score_records[i].b;
-+            pc = &Score_records[i].c;
-             Score_records[i].a = D_8008FF64[i];
+-            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
++            pb = &D_800C1B94[i].b;
++            pc = &D_800C1B94[i].c;
+             D_800C1B94[i].a = D_8008FF64[i];
 -            pair->b = D_8008D034[i * 2];
 -            pair->c = D_8008D034[i * 2 + 1];
 +            *pb = D_8008D034[i * 2];
 +            *pc = D_8008D034[i * 2 + 1];
-             Score_records[i].zero = 0;
+             D_800C1B94[i].zero = 0;
          }
          for (i = 0; i < 3; i++) {
--            Pair *pair = (Pair *)((u8 *)&Score_records[9 + i] + 4);
--            Pair *tail = (Pair *)((u8 *)&Score_records[12 + i] + 4);
-+            Rec16 *record = &Score_records[9 + i];
-             Score_records[9 + i].a = D_8009813C[i];
+-            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
+-            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
++            Rec16 *record = &D_800C1B94[9 + i];
+             D_800C1B94[9 + i].a = D_8009813C[i];
 -            pair->b = D_8008D07C[i * 2];
 -            pair->c = D_8008D07C[i * 2 + 1];
-+            Score_records[12 + i].a = D_80098148[i];
-+            pb = &Score_records[9 + i].b;
-+            pc = &Score_records[9 + i].c;
-+            qc = &Score_records[12 + i].c;
++            D_800C1B94[12 + i].a = D_80098148[i];
++            pb = &D_800C1B94[9 + i].b;
++            pc = &D_800C1B94[9 + i].c;
++            qc = &D_800C1B94[12 + i].c;
 +            *pb = D_8008D07C[i * 2];
 +            *pc = D_8008D07C[i * 2 + 1];
 +            record[3].b = D_8008D07C[i * 2 + 6];
 +            *qc = D_8008D07C[i * 2 + 7];
-             Score_records[9 + i].zero = 0;
--            Score_records[12 + i].a = D_80098148[i];
+             D_800C1B94[9 + i].zero = 0;
+-            D_800C1B94[12 + i].a = D_80098148[i];
 -            tail->b = D_8008D07C[i * 2 + 6];
 -            tail->c = D_8008D07C[i * 2 + 7];
-             Score_records[12 + i].zero = 0;
+             D_800C1B94[12 + i].zero = 0;
          }
 ```
 
@@ -5642,36 +5642,36 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 
      if (restore == 0) {
          for (i = 0; i < 9; i++) {
--            Pair *pair = (Pair *)((u8 *)&Score_records[i] + 4);
-+            pb = &Score_records[i].b;
-+            pc = &Score_records[i].c;
-             Score_records[i].a = D_8008FF64[i];
+-            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
++            pb = &D_800C1B94[i].b;
++            pc = &D_800C1B94[i].c;
+             D_800C1B94[i].a = D_8008FF64[i];
 -            pair->b = D_8008D034[i * 2];
 -            pair->c = D_8008D034[i * 2 + 1];
 +            *pb = D_8008D034[i * 2];
 +            *pc = D_8008D034[i * 2 + 1];
-             Score_records[i].zero = 0;
+             D_800C1B94[i].zero = 0;
          }
 -        for (i = 0; i < 3; i++) {
--            Pair *pair = (Pair *)((u8 *)&Score_records[9 + i] + 4);
--            Pair *tail = (Pair *)((u8 *)&Score_records[12 + i] + 4);
-+        for (i = 0, last = Score_records + 12; i < 3; i++, last++) {
-             Score_records[9 + i].a = D_8009813C[i];
+-            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
+-            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
++        for (i = 0, last = D_800C1B94 + 12; i < 3; i++, last++) {
+             D_800C1B94[9 + i].a = D_8009813C[i];
 -            pair->b = D_8008D07C[i * 2];
 -            pair->c = D_8008D07C[i * 2 + 1];
-+            Score_records[12 + i].a = D_80098148[i];
-+            pb = &Score_records[9 + i].b;
-+            pc = &Score_records[9 + i].c;
-+            qc = &Score_records[12 + i].c;
++            D_800C1B94[12 + i].a = D_80098148[i];
++            pb = &D_800C1B94[9 + i].b;
++            pc = &D_800C1B94[9 + i].c;
++            qc = &D_800C1B94[12 + i].c;
 +            *pb = D_8008D07C[i * 2];
 +            *pc = D_8008D07C[i * 2 + 1];
 +            last->b = D_8008D07C[i * 2 + 6];
 +            *qc = D_8008D07C[i * 2 + 7];
-             Score_records[9 + i].zero = 0;
--            Score_records[12 + i].a = D_80098148[i];
+             D_800C1B94[9 + i].zero = 0;
+-            D_800C1B94[12 + i].a = D_80098148[i];
 -            tail->b = D_8008D07C[i * 2 + 6];
 -            tail->c = D_8008D07C[i * 2 + 7];
-             Score_records[12 + i].zero = 0;
+             D_800C1B94[12 + i].zero = 0;
          }
 ```
 
@@ -5971,9 +5971,9 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_8002D004.c
 @@ -362,4 +362,5 @@
  void Effect_draw_queued_squares(void) {
-     u32 count = (u32)Effect_sprite_queue_count, i;
+     u32 count = (u32)D_800988FC, i;
 +    SVECTOR corners[3];
-     Effect_sprite_queue_count = 0;
+     D_800988FC = 0;
      for (i = 0; i < count; i++) {
 @@ -368,5 +369,4 @@
          u32 radius, sxy0, sxy1, fog;
@@ -6113,7 +6113,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80017618.c
 @@ -787,9 +787,5 @@
      quad = D_80098E70[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
-     pic = Fade_ctl_substep;
+     pic = D_80098A6B;
 -    if ((step & 3) == 0) {
 -        col = D_80097A60[pic][0];
 -    } else {
@@ -6171,7 +6171,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -950,6 +950,5 @@
-         k = *(s8 *)&Fade_ctl_counter * 4;
+         k = *(s8 *)&D_80098A6C * 4;
          D_80098810 = 0;
 -        for (i = 0; i < 32; i++) {
 -            j = i + 1;
@@ -6423,7 +6423,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
          Debug_text_page[0] = 0;
 -        Debug_text_append(CRASH_POS(header_rows[0]), PS1_P(u8, header_rows[0].str), (s32)names[code]);
 +        Debug_text_append(CRASH_POS(header_rows[0]), PS1_P(u8, header_rows[0].str), (s32)snap.names[code]);
-         pad = Pad_state_port2_edge[0];
+         pad = D_800C0D92[0];
          if (pad & 1) {
 @@ -443,6 +445,6 @@
          }

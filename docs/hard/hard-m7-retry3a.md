@@ -42,7 +42,7 @@ needed: each miss below is a form question or a known regalloc residual, not a n
   hold the zero in a register). Miss.
 - **`Cd_enqueue_4_id`**: field forms over `typedef struct CdRange { u32 start; u32 end; } CdRange;`: best **30
   lines, 180 B vs 188 B, score 1320** (a flag local, `id &= 0xFFFF`, `ranges[id]`), the others 39. With struct
-  stores cc1 moves the `Cd_current_chunk_range` store after the node stores, merges `sel` into `srl 26 & 0xc` and reorders the
+  stores cc1 moves the `D_800989B8` store after the node stores, merges `sel` into `srl 26 & 0xc` and reorders the
   `cur` loads; the word view remains the recorded device (`docs/hard/hard-m7-devsweep2.md`, `docs/hard/hard-m7-mainrule1.md`).
   Miss.
 - **`func_80031D5C`**: committed form **9 lines, score 110** (result in `a3` against `v1`; permuter best 25,

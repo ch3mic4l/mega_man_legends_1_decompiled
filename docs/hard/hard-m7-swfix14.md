@@ -15,8 +15,8 @@ wrote first).
 The door object's state 1 (the record's notes are at the definition and in `docs/hard-ptrorder.md`). Steps from the FUNCTIONAL C:
 
 - `PS1_RESIDUE(v[3])` in place of `v[3] = 0` (the original never writes the upper half of the second stack word): same size, the same lines.
-- **The count `Effect_sprite_queue_count` read and written as a scalar** through a second declaration, `extern s32 Effect_sprite_queue_count_n __asm__("Effect_sprite_queue_count");`
-  (`stgmodel.h` declares it `s32 Effect_sprite_queue_count[]`, and through the array cc1 keeps the base address in a register): with it the function's head (both state tests,
+- **The count `D_800988FC` read and written as a scalar** through a second declaration, `extern s32 D_800988FC_n __asm__("D_800988FC");`
+  (`stgmodel.h` declares it `s32 D_800988FC[]`, and through the array cc1 keeps the base address in a register): with it the function's head (both state tests,
   the list store) can match; r1 measured 22 -> 15 lines for this step alone.
 - **One variable `x` for three values** (the m7-swfix13 lesson: the original carries the table byte ORed with 0x2E000000 and both stack
   words in the same register `v1`): `x = D_8011C918[t]; ... x |= 0x2E000000; p->w4 = x;`, then `x = *(u32 *)&v[0]; p->w8 = x;` and
@@ -45,11 +45,11 @@ The door object's state 1 (the record's notes are at the definition and in `docs
   puts the `sw` first. `v[2]` before `p->w8 = x` is 14 lines; after `p->w1C` 17, after `p->wC` 12, later still 20 or more. (r2 note: the
   first attempt's variant file was lost with the scratchpad at the shutdown; this one was rebuilt in r2 and measured with
   `tools/diff.py func_80112568 --nonmatching`, which gives the same 2 lines.)
-- Without the scalar view (the same C with `Effect_sprite_queue_count[0]`) it is 15 lines (score 530): the array base held in a register changes the head.
+- Without the scalar view (the same C with `D_800988FC[0]`) it is 15 lines (score 530): the array base held in a register changes the head.
 
 **Question (answered by the orchestrator, 2026-10-22): may MATCHING C use an asm-label scalar view of a global (`extern s32 X_view
-__asm__("Effect_sprite_queue_count");`) when the shared header declares the global as an array?** No, not for now: the one precedent (`Shadow_queue_count_view`,
-`src/main/game_8002C794.c`) is PC-side, and a second name for `Effect_sprite_queue_count` with another type is an aliasing hazard the PC build would carry
+__asm__("D_800988FC");`) when the shared header declares the global as an array?** No, not for now: the one precedent (`Shadow_queue_count_view`,
+`src/main/game_8002C794.c`) is PC-side, and a second name for `D_800988FC` with another type is an aliasing hazard the PC build would carry
 (the host compiler may assume the two names never alias). The function stays FUNCTIONAL; a later decision (for example `stgmodel.h`
 declaring the count as a scalar for all its users) would reopen it.
 

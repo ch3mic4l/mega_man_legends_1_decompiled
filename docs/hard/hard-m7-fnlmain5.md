@@ -88,16 +88,16 @@ promotion. The already refused forms were screened under their existing rulings.
 unrelated to fnltriage2 class D1. Two private builds of the normal
 `src/main/game.c` translation unit enabled only `Boot_start_title_task`:
 
-1. The single-symbol form required both `absolute_externs: [Title_task_rec]` for
+1. The single-symbol form required both `absolute_externs: [D_80098AA8]` for
    this unit and a `TaskRec` union view declaring `u32 words[3]` over its
    s8/s16 fields. Boot cleared the three words through that member. This
    cross-field word view is close to the refused [M28]/D14 and [M37 Q4] forms.
    With only the object path changed in the normal link, Boot at `0x800133d8`
    matched 64/64 B. After `mipsel-linux-gnu-objcopy -O binary`, `cmp -s`
    against the BASE main binary returned 0, including all linked neighbors.
-2. Making the three existing symbols (`Title_task_rec`, `D_80098AAC` and
+2. Making the three existing symbols (`D_80098AA8`, `D_80098AAC` and
    `D_80098AB0`) absolute also matched the full main binary (`cmp -s` exit 0).
-   This variant kept the refused first-word cast `*(s32 *)&Title_task_rec`.
+   This variant kept the refused first-word cast `*(s32 *)&D_80098AA8`.
 
 The typed zero-initializer-and-copy control referenced discarded `.sdata` and
 failed to link. The private union view had no PC layout or runtime fixture

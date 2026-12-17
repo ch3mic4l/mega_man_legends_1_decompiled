@@ -170,7 +170,7 @@ Raw 2 MiB `ps1ram` dumps were taken at the same loop top on both sides. j1496 ra
 `--jev-ramdump` code later committed as 915637667. The PC used `pc_game --jev-ramdump LIST`, and Redux used a scratch
 `route_state.lua` that writes `PCSX.getMemPtr()` at the same loop top. **The dumps were taken at these passes only:** every 500
 from 500, split − 50, and split − 5 … split + 2. **The regions compared were only these:** `Player_work` (0x5F4), `Game_work`
-(0x210), `Sce_flag`, `Scene_work`, `Frame_vsync_count`, the pool `D_8009F108` (16 × 0x3C0), the big-actor pool `Pool_class40_records`
+(0x210), `Sce_flag`, `Scene_work`, `Frame_vsync_count`, the pool `D_8009F108` (16 × 0x3C0), the big-actor pool `D_800C3580`
 (4 × 0x5A4), its in-use word and the lock target. At those passes, in those regions, the bytes were equal on all three legs up to
 and including the split pass's loop top, except for the residues below. Nothing was compared between the dumped passes or outside
 those regions. The dumps and their comparator were deleted at the end of m7-replaydiv1, so this claim rests on that task's run

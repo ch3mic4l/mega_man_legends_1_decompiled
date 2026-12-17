@@ -13,9 +13,9 @@ What made the matches: the setters want a `switch` (a range-test chain with a ne
 
 The ones that stay `INCLUDE_ASM`:
 
-- **`func_8001DD88`** (`game_8001DD88.c`, `-G32`, 56 B: the next two bytes of the byte stream whose PS1 address `Load_stream_cursor` holds go to `Load_halfword_buf_lo` (low byte) and `Load_halfword_buf_hi`, the stream address moves on by 2, the halfword is returned): best **6 differing lines, score 475**.
-  The target loads the stream address with `lui v0; lw v0,%lo(Load_stream_cursor)(v0)` and stores it back with `lui at; sw v0,%lo(at)`, two separate `%hi` computations; every spelling (unsized array, a 9-word array, a struct, `volatile`, the statements reordered, `*stream++`) keeps one `lui` in `a0` for the load and
-  the store. A 12-minute permuter run (about 700 iterations) found 65 only with `Load_stream_cursor[1] = ...` for the store (a different address, `+4`): the hint that the original reaches the store through another symbol expression than the load.
+- **`func_8001DD88`** (`game_8001DD88.c`, `-G32`, 56 B: the next two bytes of the byte stream whose PS1 address `D_80098B60` holds go to `D_80098198` (low byte) and `D_80098199`, the stream address moves on by 2, the halfword is returned): best **6 differing lines, score 475**.
+  The target loads the stream address with `lui v0; lw v0,%lo(D_80098B60)(v0)` and stores it back with `lui at; sw v0,%lo(at)`, two separate `%hi` computations; every spelling (unsized array, a 9-word array, a struct, `volatile`, the statements reordered, `*stream++`) keeps one `lui` in `a0` for the load and
+  the store. A 12-minute permuter run (about 700 iterations) found 65 only with `D_80098B60[1] = ...` for the store (a different address, `+4`): the hint that the original reaches the store through another symbol expression than the load.
   Not found without changing the address.
 - **`func_8003354C`** (`actor_anim.c`, 76 B, clears the 13-entry colour table at +0x388 of an actor record): matched at the first try with a typed record (`func_80033500`'s twin) and **not converted**: it is declared `void func_8003354C(void)` in `include/ovl/st1d_decls.h` and in six overlay sources
   (st0e, st1d, st09, st13, st14, ...), whose callers pass whatever `a0` holds; a definition with a record parameter would make those calls read an undefined argument in the PC build. A shared prototype change (all of them, in overlays that are the swarm's or other lanes') is not this lane's.

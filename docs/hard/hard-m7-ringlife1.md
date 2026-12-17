@@ -37,7 +37,7 @@ through one shared pointer. The counter load sites and the PC-safe counter alias
 | | BscDEx | 1,130 | |
 
 First differing decisions left in BscDE: (1) sub-state 1's counter decrement holds the counter's address (`Fade_ctl` + 4) in a
-register for the load and the store, where the target forms `%hi/%lo(Fade_ctl_counter)` at each; this is the PC-safe alias the census
+register for the load and the store, where the target forms `%hi/%lo(D_80098A6C)` at each; this is the PC-safe alias the census
 says to keep fixed, and the plain spellings are refuted in `hard-m7-clsring1.md` (PC bounds, or worse lines). (2) Sub-state 2's
 `(s8)` sign extension of the counter is scheduled before the branch target's block instead of after it (`sll/sra` early, into `a0`),
 and (3) the loop counter's `move s1,zero` lands after the `D_80098934` load instead of before it. The census stop rule applies:
@@ -63,7 +63,7 @@ through it, and the load placed at each point of the body (`s_db_<anchor>`: befo
 Sizes (MJS `261217-005147-8a507e`; corrected by m7-cdcall1 after the m7-ringlife1 review): the four placements before a
 corner coordinate are 800 B, the one before the `addPrim` 804 B, the other three 812 B like the base; none reaches 796 B. The best placement moves the `D_80098934` load to `s6` before the loop, but the frame stays 0x38 (the target's
 0x40 holds the phase in a stack slot, `hard-m7-fnlmain10.md`), the step byte is loaded into `t0` instead of `a2`, and the
-`Fade_ctl_substep` load comes before the quads base instead of after it. Mask placement against the four corner pointers is unchanged by
+`D_80098A6B` load comes before the quads base instead of after it. Mask placement against the four corner pointers is unchanged by
 any placement. The census stop rule (grows nothing, but no trial reaches the size) ends it: no committed change.
 
 ## Jobs

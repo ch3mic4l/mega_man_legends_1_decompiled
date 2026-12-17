@@ -85,7 +85,7 @@ the form needs:
 - With the eight counters also declared `[]`: **MATCH**.
 
 The honest version needs two things:
-1. **Struct work:** retype the pools `Pool_child_effect_records`, `D_8009F108`, `Pool_class40_records`, `Pool_class60_records`, `Pool_class80_records`, `Pool_classC0_records` and `Pool_classE0_records`
+1. **Struct work:** retype the pools `Pool_child_effect_records`, `D_8009F108`, `D_800C3580`, `D_8009CF88`, `Pool_class80_records`, `Pool_classC0_records` and `Pool_classE0_records`
    as record arrays across about 8 main files (about 280 uses).
 2. **A ruling:** declare the counters `Pool_child_effect_pending`, `Pool_class20_pending`, `Pool_class40_pending`, `Pool_class60_pending`, `Pool_class80_pending_high`, `Pool_classC0_pending`, `Pool_classE0_pending`
    and `Pool_class80_in_use_high` as `[]`. `game_80031618.c` declares them as scalars, so this needs an extension of `config/xdecl_exceptions.yaml`.

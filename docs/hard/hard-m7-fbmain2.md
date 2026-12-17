@@ -16,10 +16,10 @@ Forms are named flat part (F) + gradient columns (G) + opening (P) + loop pointe
   `Moji_window_colours`, `D_80097F6D`..`D_80097F71` indexed by it (L4); F2 typed `MojiWindowColour { u8 rgb0[3], rgb1[3]; }`
   (L4's one-symbol alternative); F3 six symbols indexed by `colour * 6` without the local; F4 `entry` with one symbol.
 - G0 the committed `Gradient *gradient = Moji_window_colours + 12`; G1 column 0 `Moji_window_colours[12 + i * 4]`, columns 1-3
-  `Moji_window_gradients_col1/7A/7B[i * 4]`; G2 one symbol `u8 D_80097F78[][4]`, `[i][0..3]` (L3 one base); G6 the same as typed
-  `MojiGradient { u8 a, b, c, d; }` records; G3 L3 mixed: `D_80097F78[i][0]`, `Moji_window_gradients_col1[i * 4]`, `Moji_window_gradients_col2[i * 4]`,
-  `D_80097F78[i][3]`; G5 four flat `u8[]` symbols `[i * 4]`; G7 L3 mixed with row types: `D_80097F78[i][0]`, `Moji_window_gradients_col1[i][0]`,
-  `Moji_window_gradients_col2[i][0]`, `D_80097F78[i][3]` (all three `u8 [][4]`); G8 G7 with G6's typed records for columns 0/3; G9 four row symbols
+  `D_80097F79/7A/7B[i * 4]`; G2 one symbol `u8 D_80097F78[][4]`, `[i][0..3]` (L3 one base); G6 the same as typed
+  `MojiGradient { u8 a, b, c, d; }` records; G3 L3 mixed: `D_80097F78[i][0]`, `D_80097F79[i * 4]`, `D_80097F7A[i * 4]`,
+  `D_80097F78[i][3]`; G5 four flat `u8[]` symbols `[i * 4]`; G7 L3 mixed with row types: `D_80097F78[i][0]`, `D_80097F79[i][0]`,
+  `D_80097F7A[i][0]`, `D_80097F78[i][3]` (all three `u8 [][4]`); G8 G7 with G6's typed records for columns 0/3; G9 four row symbols
   `D_80097F78..7B[i][0]`.
 - P0 the committed opening; P1 `q = p + 0x18` kept for `prim[1]`, `p += 0x30`; P2 `p += 0x30`, `prim[1] = p - 0x18`; P5 `q` with
   `*ptr = q + 0x18`; P6 P1 with the roles of the two names swapped.
@@ -44,7 +44,7 @@ Forms are named flat part (F) + gradient columns (G) + opening (P) + loop pointe
 | F1G7P2L / F1G9P0L / F1G9P1L | 26 / 25 / 25 | 290 / 265 / 265 | 560 | D |
 | F1G6P0L, F2G2P0L, F2G6P0L, F2G6P1L, F3G6P0L (one base) | 29 | 385 | 548 | E |
 
-The 15 lines of the G7+L forms are all relocation-spelling lines (`i` in the listing: the scratch object names `%hi(Moji_window_gradients_col1)`,
+The 15 lines of the G7+L forms are all relocation-spelling lines (`i` in the listing: the scratch object names `%hi(D_80097F79)`,
 the expected object the raw address). **Linked proof (job E):** F2G7P0L written as plain C (the `#ifdef` removed), the symbol
 `D_80097F78` added to the job's symbols file, `ninja`, then `tools/diff.py Moji_build_window_prims`: **MATCH**, and `make check`
 green in the same job (exit 0). Not committed: it is L3's mixed form (see the question below).
@@ -56,8 +56,8 @@ What the forms show:
   across the whole function, which shifts every loop register by one (G7 700 -> 75). The target uses `$v0` for the opening's
   pointer and `$v1` for the loop's.
 - The columns: cc1 derives a giv from another only when both share a base symbol. With one base (G2/G6) it forms column 3 and
-  derives the other three from it (-1, -2, -3): 548 B. The target forms column 3 (`D_80097F7B`), column 2 (`Moji_window_gradients_col2`) and column 1
-  (`Moji_window_gradients_col1`) each from its own `lui/addiu`, and derives only column 0 from column 3 (`addiu a2,t0,-3`). That takes column 0 and
+  derives the other three from it (-1, -2, -3): 548 B. The target forms column 3 (`D_80097F7B`), column 2 (`D_80097F7A`) and column 1
+  (`D_80097F79`) each from its own `lui/addiu`, and derives only column 0 from column 3 (`addiu a2,t0,-3`). That takes column 0 and
   column 3 through one base and columns 1 and 2 through two other bases, each strength-reduced as a row of 4 (G7). Flat `u8[]`
   bases with `[i * 4]` are not strength-reduced (G3, G5: 572-584 B). L1 (a negative index off `D_80097F7B`) was not tried (out of
   scope).
@@ -68,7 +68,7 @@ score 385, 548 B (from 50 lines, 2965). The PS1 build keeps `INCLUDE_ASM`, so th
 `make check` decides that it moves no byte.
 
 **Question F091-Q1 (ruling needed).** The only byte-identical form found reads columns 1 and 2 of the 4x4 gradient table through
-`Moji_window_gradients_col1` and `Moji_window_gradients_col2` declared as `u8 [][4]` (rows of 4 that start one and two bytes into the table), and columns 0 and 3
+`D_80097F79` and `D_80097F7A` declared as `u8 [][4]` (rows of 4 that start one and two bytes into the table), and columns 0 and 3
 through the table's own symbol at 0x80097F78. Those two symbols are the original's own relocation targets (the target's
 `lui/addiu` name them), but the row view of them is an overlapping view of the one table, which [M1] lists as a device ("an
 overlapping or fake record view used only for its address"). Options: (a) admit it as MATCHING ([M3]: unsized `[]` externs at

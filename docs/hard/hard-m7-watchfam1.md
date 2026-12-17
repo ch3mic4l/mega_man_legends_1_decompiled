@@ -37,7 +37,7 @@ Four changes to the FUNCTIONAL body at BASE, each measured on its own first:
        return ((cur ^ prev) & prev) & (mask >> (code & 0x1F));
    }
    ```
-   used for all five tests (`Watch_edge(Pool_class20_in_use, D_80118C90, ...)` and so on, and `Watch_edge(cur, prev, code[0])` in the
+   used for all five tests (`Watch_edge(D_800987E8, D_80118C90, ...)` and so on, and `Watch_edge(cur, prev, code[0])` in the
    second loop). The helper's argument evaluation loads cur, prev and the code byte before the `xor`, as the target does; the
    local mask gives the mask register `$s3` (with the constant written in place, cur/prev/code as before but `$s3`/`$s4` swapped
    and the size 1212 B).

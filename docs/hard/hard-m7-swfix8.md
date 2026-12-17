@@ -17,8 +17,8 @@ Converted (MATCHING, 12 functions): `func_8001F20C`, `func_80040B34`, the family
   lines, size 44 B against 40, score 315** (`res = -1` as a variable that is also the result, `for (;;)` with the equality test: the loop has an extra
   `move`; the `do { if (res != *p) return res; } while (last != p++)` form gives 325, the plain `return -1` form 220 with `v0`/`v1` swapped and the
   `li` in the branch delay slot instead of before the loop). 15-minute permuter run, 43,000 iterations: best score 115, but that form returns the loaded word (`res = *p`) instead of -1, which is not the same function; nothing equivalent below 315
-- **`func_8001DDC0`** (`game_80017618.c`, 36 B, two bytes copied from `arg0` to `Load_halfword_buf_lo` / `Load_halfword_buf_hi`, then `return Load_halfword_buf_lo` as a halfword): the C
-  `s16 func_8001DDC0(u8 *arg0) { *(u8 *)&Load_halfword_buf_lo = arg0[0]; Load_halfword_buf_hi = arg0[1]; return Load_halfword_buf_lo; }` (`Load_halfword_buf_lo` an `s16`, `Load_halfword_buf_hi` a `u8`)
+- **`func_8001DDC0`** (`game_80017618.c`, 36 B, two bytes copied from `arg0` to `D_80098198` / `D_80098199`, then `return D_80098198` as a halfword): the C
+  `s16 func_8001DDC0(u8 *arg0) { *(u8 *)&D_80098198 = arg0[0]; D_80098199 = arg0[1]; return D_80098198; }` (`D_80098198` an `s16`, `D_80098199` a `u8`)
   **matches at -G32 and -G64** (`tools/diff.py func_8001DDC0 -G 32`: MATCH; the globals are addressed through `$gp`), but `game_80017618.c` is a `-G0`
   file, so in it the function cannot match. It needs a cut-out file or block at -G32 (decision gate D1): a **question for the user**, not done.
 - **`func_80017668`** (24 B): loads `$sp` from the word at 0x80098B68 (`lw $sp,0($a0)`). Not attempted: m7-lane4m2 left it as the "sp load" and C has no way to write the stack pointer.

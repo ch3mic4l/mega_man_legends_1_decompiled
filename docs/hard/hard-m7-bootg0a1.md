@@ -6,7 +6,7 @@ size mismatch at -G32 and zero differing masked words at -G0. The linked
 diff.py --nonmatching comparison scored 340 (52 bytes) and 45 (64 bytes)
 respectively. The masked result alone cannot establish a linked match.
 
-Each of the clears at Title_task_rec, D_80098AAC and D_80098AB0 uses absolute
+Each of the clears at D_80098AA8, D_80098AAC and D_80098AB0 uses absolute
 addressing in the target. At -G32 the 12-byte TaskRec and two scalar
 aliases get gp-relative stores instead. The Title_run_task callback and
 Thread_request_reopen call need no declaration change.
@@ -36,7 +36,7 @@ layout evidence.
 MJS 261215-212013-abcdc5 tried two private linked builds at -G32. Both
 named byte lanes +2 and +3, used the quad and declared s32 fields at
 +4 and +8. With three absolute_externs additions the latter stores still
-used the two aliases. With only Title_task_rec added for src/main/game.c,
+used the two aliases. With only D_80098AA8 added for src/main/game.c,
 the stores used the fields directly and the aliases were removed.
 Each linked diff matched and each make check reproduced all 251 files,
 including the other users in main. These were scratch checks only.

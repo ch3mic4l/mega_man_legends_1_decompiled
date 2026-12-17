@@ -62,18 +62,18 @@ Trial `wrapped-fields-explicit-call-z`: 6 differing lines, 372/368 B, score 125.
 +    /* The fourth copied word carries stack residue on PS1. */
 +    PS1_RESIDUE(eye[3]);
 @@ -320,2 +319,2 @@
--        s32 x = Camera_motion_pos_x + Camera_view_offset_x;
--        s32 y = Camera_motion_pos_y[0] + D_800BC7D4;
-+        s32 x = (s32)((u32)Camera_motion_pos_x + (u32)Camera_view_offset_x);
-+        s32 y = (s32)((u32)Camera_motion_pos_y[0] + (u32)D_800BC7D4);
+-        s32 x = D_800BC740 + Camera_view_offset_x;
+-        s32 y = D_800BC744[0] + D_800BC7D4;
++        s32 x = (s32)((u32)D_800BC740 + (u32)Camera_view_offset_x);
++        s32 y = (s32)((u32)D_800BC744[0] + (u32)D_800BC7D4);
 @@ -325 +324 @@
--        eye_z_fixed = Camera_motion_pos_z + Camera_view_offset_z;
-+        eye[2] = ((s32)((u32)Camera_motion_pos_z + (u32)Camera_view_offset_z)) >> 16;
+-        eye_z_fixed = D_800BC748 + Camera_view_offset_z;
++        eye[2] = ((s32)((u32)D_800BC748 + (u32)Camera_view_offset_z)) >> 16;
 @@ -329,2 +328,3 @@
--        Camera_motion_pos_x = *(s32 *)(t + 0x1C) + Camera_follow_offset_x; /* PS1-layout */
--        Camera_motion_pos_y[0] = *(s32 *)(t + 0x20) + Camera_follow_offset_y;
-+        Camera_motion_pos_x = (s32)((u32)*(s32 *)(t + 0x1C) + (u32)Camera_follow_offset_x); /* PS1-layout */
-+        Camera_motion_pos_y[0] = (s32)((u32)*(s32 *)(t + 0x20) + (u32)Camera_follow_offset_y);
+-        D_800BC740 = *(s32 *)(t + 0x1C) + Camera_follow_offset_x; /* PS1-layout */
+-        D_800BC744[0] = *(s32 *)(t + 0x20) + Camera_follow_offset_y;
++        D_800BC740 = (s32)((u32)*(s32 *)(t + 0x1C) + (u32)Camera_follow_offset_x); /* PS1-layout */
++        D_800BC744[0] = (s32)((u32)*(s32 *)(t + 0x20) + (u32)Camera_follow_offset_y);
 +        eye_z_fixed = (s32)((u32)*(s32 *)(t + 0x24) + (u32)Camera_follow_offset_z); /* PS1-layout */
 @@ -333 +332,0 @@
 -        eye_z_fixed = *(s32 *)(t + 0x24) + Camera_follow_offset_z; /* PS1-layout */

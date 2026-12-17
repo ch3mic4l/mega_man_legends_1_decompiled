@@ -7928,9 +7928,9 @@ Patch from entry-state.
 +                            switch (Pool_class_of_id(pair->code)) {
                              case 0x20:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(Pool_class20_in_use, D_80139750, code[0]) != 0) {
+-                                if (STG_EDGE(D_800987E8, D_80139750, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(pair->code);
-+                                if (STG_EDGE(Pool_class20_in_use, D_80139750, pair->code) != 0) {
++                                if (STG_EDGE(D_800987E8, D_80139750, pair->code) != 0) {
                                      goto notify;
 @@ -120,7 +121,7 @@
                                  PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[object->kind])[object->sub])(object);
@@ -7939,9 +7939,9 @@ Patch from entry-state.
                                  break;
                              case 0x40:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(Pool_class40_in_use[0], D_8013974C, code[0]) != 0) {
+-                                if (STG_EDGE(D_80098B20[0], D_8013974C, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(pair->code);
-+                                if (STG_EDGE(Pool_class40_in_use[0], D_8013974C, pair->code) != 0) {
++                                if (STG_EDGE(D_80098B20[0], D_8013974C, pair->code) != 0) {
                                      goto notify;
 @@ -129,7 +130,7 @@
                                  PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[object->kind])[object->sub])(object);
@@ -7950,9 +7950,9 @@ Patch from entry-state.
                                  break;
                              case 0x60:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(Pool_class60_in_use, D_80139754, code[0]) != 0) {
+-                                if (STG_EDGE(D_800987CC, D_80139754, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(pair->code);
-+                                if (STG_EDGE(Pool_class60_in_use, D_80139754, pair->code) != 0) {
++                                if (STG_EDGE(D_800987CC, D_80139754, pair->code) != 0) {
                                      goto notify;
 @@ -138,10 +139,10 @@
                                  PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[object->kind])(object);
@@ -7961,9 +7961,9 @@ Patch from entry-state.
                                  break;
                              case 0xE0:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(Pool_classE0_in_use, D_80139758, code[0]) != 0) {
+-                                if (STG_EDGE(D_800989CC, D_80139758, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(pair->code);
-+                                if (STG_EDGE(Pool_classE0_in_use, D_80139758, pair->code) != 0) {
++                                if (STG_EDGE(D_800989CC, D_80139758, pair->code) != 0) {
                                  notify:
 -                                    code += 2;
 -                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
@@ -9510,9 +9510,9 @@ Patch from entry-state.
 +                            switch (Pool_class_of_id(pair->code)) {
                              case 0x20:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(Pool_class20_in_use, D_8011A6CC, code[0]) != 0) {
+-                                if (STG_EDGE(D_800987E8, D_8011A6CC, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(pair->code);
-+                                if (STG_EDGE(Pool_class20_in_use, D_8011A6CC, pair->code) != 0) {
++                                if (STG_EDGE(D_800987E8, D_8011A6CC, pair->code) != 0) {
                                      goto notify;
 @@ -111,7 +112,7 @@
                                  PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[object->kind])[object->sub])(object);
@@ -9521,9 +9521,9 @@ Patch from entry-state.
                                  break;
                              case 0x40:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(Pool_class40_in_use[0], D_8011A6C8, code[0]) != 0) {
+-                                if (STG_EDGE(D_80098B20[0], D_8011A6C8, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(pair->code);
-+                                if (STG_EDGE(Pool_class40_in_use[0], D_8011A6C8, pair->code) != 0) {
++                                if (STG_EDGE(D_80098B20[0], D_8011A6C8, pair->code) != 0) {
                                      goto notify;
 @@ -120,7 +121,7 @@
                                  PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)))[object->kind])[object->sub])(object);
@@ -9532,9 +9532,9 @@ Patch from entry-state.
                                  break;
                              case 0x60:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(Pool_class60_in_use, D_8011A6D0, code[0]) != 0) {
+-                                if (STG_EDGE(D_800987CC, D_8011A6D0, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(pair->code);
-+                                if (STG_EDGE(Pool_class60_in_use, D_8011A6D0, pair->code) != 0) {
++                                if (STG_EDGE(D_800987CC, D_8011A6D0, pair->code) != 0) {
                                      goto notify;
 @@ -129,10 +130,10 @@
                                  PS1_FN(ObjCall, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)))[object->kind])(object);
@@ -9543,9 +9543,9 @@ Patch from entry-state.
                                  break;
                              case 0xE0:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(Pool_classE0_in_use, D_8011A6D4, code[0]) != 0) {
+-                                if (STG_EDGE(D_800989CC, D_8011A6D4, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(pair->code);
-+                                if (STG_EDGE(Pool_classE0_in_use, D_8011A6D4, pair->code) != 0) {
++                                if (STG_EDGE(D_800989CC, D_8011A6D4, pair->code) != 0) {
                                  notify:
 -                                    code += 2;
 -                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));

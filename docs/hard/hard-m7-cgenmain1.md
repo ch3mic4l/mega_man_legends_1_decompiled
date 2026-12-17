@@ -21,7 +21,7 @@ No shared form converts more than one pool row.
 | `func_80022A94` | 284 / 17999, 1500/1344 | none new (hand-scheduled GTE, 156 B over) | FUNCTIONAL |
 | `func_80029C18` | 282 / 19601, 1480/1344 | Without the pad zeroing: 270 / 18971, 1456/1344 | FUNCTIONAL |
 | `func_80023144` | 172 / 4295, 1316/1320 | diff survey only: 109 register lines, 25 structural | FUNCTIONAL |
-| `func_8002EE90` | 148 / 1383, 1304/1304 | `Pool_player_in_use` added to `absolute_externs` was not measurable without `make expected` (reverted); lane6gap1's -G0 figure (~120 lines) stands | FUNCTIONAL |
+| `func_8002EE90` | 148 / 1383, 1304/1304 | `D_8009888C` added to `absolute_externs` was not measurable without `make expected` (reverted); lane6gap1's -G0 figure (~120 lines) stands | FUNCTIONAL |
 | `func_8002DEEC` | 6 / 125, 1248/1252 | none: the gap is the assembler's `ori $at` / `ori` small-constant expansions (standing decision) | FUNCTIONAL |
 | `func_8001246C` | 196 / 11892, 1164/1228 | none | FUNCTIONAL |
 | `func_8002D50C` | 75 / 1298, 1176/1172 | none new (unwritten vector halves + absolute-word gap, hard-m7-mainthirteenth1) | FUNCTIONAL |

@@ -39,9 +39,9 @@ The permuter (12 min, `-j 8`) went from 280 to 240 only by moving the `-= 0x28` 
 ### support `func_801D8490` (148 B): 8 differing lines
 
 `tools/diff.py func_801D8490 --nonmatching`: 8 differing lines, same size (score 250). The `addPrims` call's two ends are built with a0 and a1
-swapped (the original puts `Main_ordering_tables` in a0, the scratchpad byte in a1, and adds them as `a1 + a0`). Every way of writing the two sums
-(`Main_ordering_tables + 0xFFF + i`, `&Main_ordering_tables[i] + 0xFFF`, `&Main_ordering_tables[i + 0x1000] - 1`, byte arithmetic, operands swapped; seven forms) gives
-the same 8 lines; the start in a local (`u32 *ot = Main_ordering_tables + i;` before or after the `db` load) gives 29 lines, 144 vs 148 B (in place).
+swapped (the original puts `D_800A4D40` in a0, the scratchpad byte in a1, and adds them as `a1 + a0`). Every way of writing the two sums
+(`D_800A4D40 + 0xFFF + i`, `&D_800A4D40[i] + 0xFFF`, `&D_800A4D40[i + 0x1000] - 1`, byte arithmetic, operands swapped; seven forms) gives
+the same 8 lines; the start in a local (`u32 *ot = D_800A4D40 + i;` before or after the `db` load) gives 29 lines, 144 vs 148 B (in place).
 `docs/hard/hard-m7-swfix13.md` records the same 8 lines; the idea new here (locals for the ends) is worse.
 
 ### support `func_801DA7DC` (892 B): FUNCTIONAL 213 differing lines; best natural C 129 lines

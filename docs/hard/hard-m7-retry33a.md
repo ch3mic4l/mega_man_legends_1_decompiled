@@ -29,7 +29,7 @@ stay FUNCTIONAL.
 | `func_800221E0` | main/game_800203A8 | 2 lines: the original never writes the vector's `pad` before `lwc2` (the excluded `unset-local` class) |
 | `func_80027678` | main/game_800203A8 | 2 lines: a fixed game-variable address by `lui`/`ori` (a `MEMMAP_PTR` constant, refused 2026-11-04; no allowed class) |
 | `func_8010DD20` | st0a/text_80108794 | 4 lines: the original passes `w3` as the unused second argument of `func_8010E95C(StgRec *, u8 *)`; matching it needs an int-to-pointer argument or a prototype change (`narrow-param` / `unprototyped-args` territory) |
-| `func_8001DD88` | main/game_8001DD88 | 15 lines: the halfword `Load_halfword_buf_lo` is read back over its two byte stores (`cast-read`) and its addressing is a D1 question |
+| `func_8001DD88` | main/game_8001DD88 | 15 lines: the halfword `D_80098198` is read back over its two byte stores (`cast-read`) and its addressing is a D1 question |
 | `func_80102E3C` | st1c/text | 19 lines: one `sw` each over halfword pairs (cast word stores, refused 2026-11-04; D16) |
 | `func_8010CF78` | st1d/text_8010A570 | size: the original stores two call results to stack words never read (write-only locals, no allowed class) |
 | `func_80057A24` | main/game_800485E4 | 11 lines: the match needs `func_8001DA8C` to return a value, a prototype change over 53 files (an open question to the user) |

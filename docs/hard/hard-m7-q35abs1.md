@@ -17,7 +17,7 @@ with all three settings in place: all 251 files byte-identical, the -G tripwire 
 | Function | File | Setting | Before | With the setting | Neighbours | Permuter | Result |
 |---|---|---|---|---|---|---|---|
 | `Debug_draw_text` | game_800203A8.c | abs [`Debug_text_page_shown`, `Debug_text_queue_end`] | 131 / 3830, 1048 vs 1104 B | 104 / 2305, 1100 vs 1104 B (by name: 87 / 2220) | object identical | not run (farm gap) | reverted |
-| `func_8001DD88` | game_8001DD88.c | abs [`Load_stream_cursor`] | 15 / 1275, 56 B | 16 / 1075, 64 vs 56 B | object identical; `func_8001DDC0` MATCH | not run (farm gap) | reverted |
+| `func_8001DD88` | game_8001DD88.c | abs [`D_80098B60`] | 15 / 1275, 56 B | 16 / 1075, 64 vs 56 B | object identical; `func_8001DDC0` MATCH | not run (farm gap) | reverted |
 | `func_8005ACA8` | game_800485E4.c | abs [`D_80098934`], scalar extern in this file | 78 / 1635 | 64 / 785 (by name: 64 / 645) | object code and relocations identical | not run (farm gap) | reverted |
 | `func_800598C8` | game_800485E4.c | none (register-only residual, study item 3) | 28 / 532, 628 vs 636 B | unchanged by the D_80098934 setting (28 / 532) | n/a | farm job bnd35mv7 (big-box, 8 cores, 1,500 s, timed out): base 460 → best 175, no 0 | stays FUNCTIONAL |
 
@@ -28,17 +28,17 @@ size goes from 1048 to 1100 B (the original is 1104). The study measured the sam
 shape over the whole 1,100 B. The 61 neighbours of the file (the study's count) are unchanged: the built object with the setting is
 byte-identical to the one without it.
 
-## func_8001DD88 (a halfword from the stream at Load_stream_cursor)
+## func_8001DD88 (a halfword from the stream at D_80098B60)
 
-With `Load_stream_cursor` absolute, the stream pointer's load and store agree (lui/lw, lui/sw). The original ends with one `lh` of the pair
-`Load_halfword_buf_lo`/`Load_halfword_buf_hi` after storing both bytes; the FUNCTIONAL C builds the halfword from the two bytes (two loads, shift, or), 64 B
-against 56. Measured only, not adopted: the cast read `return *(s16 *)Load_halfword_buf_lo;` (refused, 11-03 / 11-04 cast word read) gives
-2 lines / 60, and those 2 lines are cc1 moving the halfword load above the `Load_halfword_buf_hi` store: it does not see that the two names
+With `D_80098B60` absolute, the stream pointer's load and store agree (lui/lw, lui/sw). The original ends with one `lh` of the pair
+`D_80098198`/`D_80098199` after storing both bytes; the FUNCTIONAL C builds the halfword from the two bytes (two loads, shift, or), 64 B
+against 56. Measured only, not adopted: the cast read `return *(s16 *)D_80098198;` (refused, 11-03 / 11-04 cast word read) gives
+2 lines / 60, and those 2 lines are cc1 moving the halfword load above the `D_80098199` store: it does not see that the two names
 overlap, so that form would also read the old high byte. The named read macro of the 11-10 evening ruling (`PS1_GET_BYTE_PAIR_HALF`,
 one `u16` load on the PS1) is only on the lane6 branch so far, and its PS1 expansion is the same load, so it would give the same
 2 lines. No honest form reaches 0 here.
 
-Found while measuring: the sibling `func_8001DDC0` in the same file is MATCHING with the same cast read (`return *(s16 *)Load_halfword_buf_lo;`).
+Found while measuring: the sibling `func_8001DDC0` in the same file is MATCHING with the same cast read (`return *(s16 *)D_80098198;`).
 There cc1 keeps the load after both stores, so it matches, but the form is the one the 11-03 / 11-04 rulings refuse. It is the orchestrator's call whether it moves to the byte-pair read macro once that is merged.
 
 ## func_8005ACA8 (a message window's background)

@@ -46,8 +46,8 @@ eight bytes at +0x54 (`rot_x`, `f56`, `rot_z`, `f5A`) still goes through the loc
                  accumulated = (u32)fx->f434 + (u32)damage;
                  fx->f434 = accumulated;
 -                sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
-+                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
++                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
 +                if ((u16)accumulated >= threshold) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;

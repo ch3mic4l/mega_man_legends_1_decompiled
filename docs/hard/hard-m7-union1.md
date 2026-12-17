@@ -128,7 +128,7 @@ m7-union1 asked to extend ruling (d) to "StgRec per-kind word reads" (st05 +0x48
 
 | function | B | access | linked in place | why it stays FUNCTIONAL |
 | --- | ---: | --- | --- | --- |
-| `func_800133D8` | 64 | word store 0 over `TaskRec` +0 (state, sub, two pad bytes) | 8 lines, 52/64 B | D1 per-symbol `absolute_externs` for `Title_task_rec` (user question, retry25c); a constant word over four fields. No read, no union. |
+| `func_800133D8` | 64 | word store 0 over `TaskRec` +0 (state, sub, two pad bytes) | 8 lines, 52/64 B | D1 per-symbol `absolute_externs` for `D_80098AA8` (user question, retry25c); a constant word over four fields. No read, no union. |
 | `func_80027BE0` | 436 | scratchpad 0xE0/0xE4 word reads, the cursor steps | 49 lines | the three record cursors and the bias reload (retry26a); not the cast. |
 | `func_80035508` | 232 | two word stores 0 at near-object +0xBC/+0xC0 (the SVECTOR `gte_ldv0` reads) | MATCH | the frame pad `sxy[1]` (no same-file sibling, 10-25 rule). The objects are foreign records reached by raw offset. |
 | `func_8003AD14` | 1,068 | halfword stores into the STAGE_IDX scratchpad table | 50 lines | register allocation (regperm3); not the cast. |

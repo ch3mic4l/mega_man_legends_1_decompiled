@@ -2270,11 +2270,11 @@ Individual link: 22 / 502 / 628:636. Physical linked words different: 157.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7698 +7698 @@
--    pad_low = D_800B5600[Moji_slot1_cursor_index[0]];
-+    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(Moji_slot1_cursor_index[0])));
+-    pad_low = D_800B5600[D_800BB7ED[0]];
++    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
 @@ -7700 +7700 @@
--    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + Moji_slot2_cursor_index[0]] << 8);
-+    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + Moji_slot2_cursor_index[0]))) << 8);
+-    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + D_800BB8B1[0]] << 8);
++    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + D_800BB8B1[0]))) << 8);
 @@ -7710 +7710 @@
 -            entry = &D_800B5604[slot->b71 + D_8009899C];
 +            entry = PS1_P(u8, PS1_A(D_800B5604) + (u32)(slot->b71 + D_8009899C));
@@ -2295,11 +2295,11 @@ Individual link: 34 / 209 / 636:636. Physical linked words different: 34.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7698 +7698 @@
--    pad_low = D_800B5600[Moji_slot1_cursor_index[0]];
-+    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(Moji_slot1_cursor_index[0])));
+-    pad_low = D_800B5600[D_800BB7ED[0]];
++    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
 @@ -7700 +7700 @@
--    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + Moji_slot2_cursor_index[0]] << 8);
-+    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + Moji_slot2_cursor_index[0]))) << 8);
+-    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + D_800BB8B1[0]] << 8);
++    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + D_800BB8B1[0]))) << 8);
 @@ -7710 +7710 @@
 -            entry = &D_800B5604[slot->b71 + D_8009899C];
 +            entry = PS1_P(u8, PS1_A(D_800B5604) + (u32)(slot->b71 + D_8009899C));
@@ -2326,11 +2326,11 @@ Individual link: 35 / 419 / 636:636. Physical linked words different: 34.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7698 +7698 @@
--    pad_low = D_800B5600[Moji_slot1_cursor_index[0]];
-+    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(Moji_slot1_cursor_index[0])));
+-    pad_low = D_800B5600[D_800BB7ED[0]];
++    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
 @@ -7700 +7700 @@
--    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + Moji_slot2_cursor_index[0]] << 8);
-+    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + Moji_slot2_cursor_index[0]))) << 8);
+-    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + D_800BB8B1[0]] << 8);
++    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + D_800BB8B1[0]))) << 8);
 @@ -7710 +7710 @@
 -            entry = &D_800B5604[slot->b71 + D_8009899C];
 +            entry = PS1_P(u8, PS1_A(D_800B5604) + (u32)(slot->b71 + D_8009899C));
@@ -2357,11 +2357,11 @@ Individual link: 49 / 1169 / 640:636. Physical linked words different: 102.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7698 +7698 @@
--    pad_low = D_800B5600[Moji_slot1_cursor_index[0]];
-+    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(Moji_slot1_cursor_index[0])));
+-    pad_low = D_800B5600[D_800BB7ED[0]];
++    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
 @@ -7700 +7700 @@
--    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + Moji_slot2_cursor_index[0]] << 8);
-+    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + Moji_slot2_cursor_index[0]))) << 8);
+-    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + D_800BB8B1[0]] << 8);
++    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + D_800BB8B1[0]))) << 8);
 @@ -7710 +7710 @@
 -            entry = &D_800B5604[slot->b71 + D_8009899C];
 +            entry = PS1_P(u8, PS1_A(D_800B5604) + (u32)(slot->b71 + D_8009899C));
@@ -5024,11 +5024,11 @@ Individual link: 171 / 4654 / 1316:1320. Physical linked words different: 307.
 @@ -1226,0 +1227,4 @@
 +    typedef struct { s32 x, y, z, pad; } PositionBlock;
 +    PS1_LAYOUT(PositionBlock, 16);
-+    const PositionBlock *camera = (const PositionBlock *)Camera_position_block;
-+    const PositionBlock *previous = (const PositionBlock *)Camera_position_snapshot;
++    const PositionBlock *camera = (const PositionBlock *)D_800A39F0;
++    const PositionBlock *previous = (const PositionBlock *)D_800A3A00;
 @@ -1235,2 +1239,2 @@
--    dx = Camera_position_block[0] - Camera_position_snapshot[0];
--    dz = Camera_position_block[2] - Camera_position_snapshot[2];
+-    dx = D_800A39F0[0] - D_800A3A00[0];
+-    dz = D_800A39F0[2] - D_800A3A00[2];
 +    dx = camera->x - previous->x;
 +    dz = camera->z - previous->z;
 ```
@@ -5712,7 +5712,7 @@ Individual link: 425 / 36954 / 1360:1740. Physical linked words different: 432.
 @@ -923 +923,180 @@
 -    Tile_faces(src, pos, flags, 0);
 +    const s32 sub = 0;
-+    extern u32 Tile_cell_table[];
++    extern u32 D_800BADB0[];
 +    TileHeader *tile = (TileHeader *)(src - 4);
 +    u32 w0 = tile->uvList;
 +    u32 w1 = tile->faceList;
@@ -5732,9 +5732,9 @@ Individual link: 425 / 36954 / 1360:1740. Physical linked words different: 432.
 +    } else {
 +        u32 k = ((flags << 1) & 0xF8) >> 2;
 +
-+        uv_cell = Tile_cell_table[k] & 0xFF;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (Tile_cell_table[k] & 0xFFFF0000) | 0x1D;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = Tile_cell_table[k + 1];
++        uv_cell = D_800BADB0[k] & 0xFF;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = D_800BADB0[k + 1];
 +    }
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C0))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) & 0xFFFF0000;
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C4))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) << 16;
@@ -5907,7 +5907,7 @@ Individual link: 431 / 41777 / 1476:1848. Physical linked words different: 458.
 @@ -993 +993,180 @@
 -    Tile_faces(src, pos, flags, 1);
 +    const s32 sub = 1;
-+    extern u32 Tile_cell_table[];
++    extern u32 D_800BADB0[];
 +    TileHeader *tile = (TileHeader *)(src - 4);
 +    u32 w0 = tile->uvList;
 +    u32 w1 = tile->faceList;
@@ -5927,9 +5927,9 @@ Individual link: 431 / 41777 / 1476:1848. Physical linked words different: 458.
 +    } else {
 +        u32 k = ((flags << 1) & 0xF8) >> 2;
 +
-+        uv_cell = Tile_cell_table[k] & 0xFF;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (Tile_cell_table[k] & 0xFFFF0000) | 0x1D;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = Tile_cell_table[k + 1];
++        uv_cell = D_800BADB0[k] & 0xFF;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = D_800BADB0[k + 1];
 +    }
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C0))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) & 0xFFFF0000;
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C4))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) << 16;

@@ -34,10 +34,10 @@ Forms tried (all `func_8002D464`, line counts against the 84 B target):
 - the early return `if ((u32)n >= 0x100) return 0;` then the body: **5 lines (score 225)**, the best. The block layout is right (the zero return out of line at the end); what is left is the count's address: gcc
   keeps one `lui; addiu` base for the load and the store where the original has `lui; lw` and, later, a second `lui; sw`. The device matched because the extra join made cse treat the store's `lui` as new.
 - the result in a variable (`ret = 0; if (...) ret = prim;`): 17 lines, 80 B (the return merged); the then-arm with the else-return after it (the old plain form): 11 lines.
-- the count as `Effect_sprite_queue[Effect_sprite_queue_count[0]++]` (+ test on `Effect_sprite_queue_count[0]`), a re-read in the test and again for the index, `Effect_sprite_queue_count[0]++` with `n` kept, `++n`, the count store after the list store, the cursor store first, the cursor
+- the count as `D_800BE6D8[D_800988FC[0]++]` (+ test on `D_800988FC[0]`), a re-read in the test and again for the index, `D_800988FC[0]++` with `n` kept, `++n`, the count store after the list store, the cursor store first, the cursor
   pointer set before the count read: 5 to 18 lines, none under 5.
 - the permuter, 12 minutes (80,000 iterations) from the early-return form: the only results under 225 are a never-set local tested (`if (new_var)` with identical arms, score 115), an identity `inline` wrapped round the count read
-  (score 200) and `Effect_sprite_queue_count[new_var]` with a local set to 0x100 and later to 0 (score 5: not even the same address); all are devices or wrong.
+  (score 200) and `D_800988FC[new_var]` with a local set to 0x100 and later to 0 (score 5: not even the same address); all are devices or wrong.
 `docs/hard-ptrorder.md` listed `func_8002D464` as MATCHING (userpath44); that row now reads FUNCTIONAL (the START-TRIANGLE variant still reaches it, through the test's contract and the unchanged PC build).
 
 ## r2: one signature per helper (review P2, the declarations)

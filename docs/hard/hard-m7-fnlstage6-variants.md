@@ -425,9 +425,9 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +        sub->rows[i].payload = 0;
 @@ change 6 near line 984 @@
 -    Chase_init(sub + 0xA0, 0xA, -0x1F4);
--    hp = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[8] << 6;
+-    hp = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[8] << 6;
 +    Chase_init(sub->chase, 0xA, -0x1F4);
-+    hp = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * sizeof(u32)))[8] << 6;
++    hp = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * sizeof(u32)))[8] << 6;
 @@ change 7 near line 1010 @@
 -        *(u16 *)((u8 *)obj + ((u32)(s32)i << 3) + 0x186) = 0x4210;
 +        ((LandingActor *)obj)->segments[i].pad = 0x4210;
@@ -579,9 +579,9 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +    sub->step = sub->sum = 0;
 @@ change 25 near line 984 @@
 -    Chase_init(sub + 0xA0, 0xA, -0x1F4);
--    hp = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[8] << 6;
+-    hp = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[8] << 6;
 +    Chase_init(sub->chase, 0xA, -0x1F4);
-+    hp = *PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * sizeof(u32)) + 8) << 6;
++    hp = *PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * sizeof(u32)) + 8) << 6;
 @@ change 26 near line 980 @@
 -        *(u32 *)(sub + ((u32)(s32)i << 4) + 0x10) = 0;
 -        *(u32 *)(sub + ((u32)(s32)i << 4) + 0x14) = 0;
@@ -718,7 +718,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 ```diff
 @@ change 1 near line 1064 @@
 -    u32 count = D_800C1BA0[index].count;
-+    u32 count = PS1_P(Rec16, (index * 3) * sizeof(Rec16) + PS1_A(Score_records))->zero;
++    u32 count = PS1_P(Rec16, (index * 3) * sizeof(Rec16) + PS1_A(D_800C1B94))->zero;
 @@ change 2 near line 1067 @@
 -        distance = ((u32)D_801379E4[index].limit[3] - (*(u32 *)((u8 *)rec + 0x48)  & ~3)) / 15;
 -        Moji_set_price(D_801379E4[index].f18[3] + distance * distance);
@@ -753,7 +753,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +        Moji_set_price(*PS1_P(u32, PS1_A(D_801379E4[0].f18) + (index * sizeof(St05Row) + count * 4)));
 @@ change 11 near line 1064 @@
 -    u32 count = D_800C1BA0[index].count;
-+    u32 count = *PS1_P(u32, PS1_A(&Score_records[0].zero) + (index * 3) * sizeof(Rec16));
++    u32 count = *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + (index * 3) * sizeof(Rec16));
 @@ change 12 near line 1067 @@
 -        distance = ((u32)D_801379E4[index].limit[3] - (*(u32 *)((u8 *)rec + 0x48)  & ~3)) / 15;
 -        Moji_set_price(D_801379E4[index].f18[3] + distance * distance);
@@ -766,7 +766,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 -    s32 unused[2];
 @@ change 15 near line 1064 @@
 -    u32 count = D_800C1BA0[index].count;
-+    u32 count = *PS1_P(u32, PS1_A(&Score_records[0].zero) + (index * 3) * sizeof(Rec16));
++    u32 count = *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + (index * 3) * sizeof(Rec16));
 +    u32 row = PS1_A(D_801379E4) + index * sizeof(St05Row);
 @@ change 16 near line 1067 @@
 -        distance = ((u32)D_801379E4[index].limit[3] - (*(u32 *)((u8 *)rec + 0x48)  & ~3)) / 15;
@@ -808,16 +808,16 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +        Moji_set_price(*PS1_P(u32, PS1_A(PS1_P(St05Row, index * sizeof(St05Row) + PS1_A(D_801379E4))->f18) + count * sizeof(u32)));
 @@ change 27 near line 1064 @@
 -    u32 count = D_800C1BA0[index].count;
-+    u32 count = PS1_P(Rec16, PS1_A(Score_records) + (index * 0x30))->zero;
++    u32 count = PS1_P(Rec16, PS1_A(D_800C1B94) + (index * 0x30))->zero;
 @@ change 28 near line 1070 @@
 -        Moji_set_price(D_801379E4[index].f18[count]);
 +        Moji_set_price(*PS1_P(u32, count * sizeof(u32) + PS1_A(PS1_P(St05Row, index * sizeof(St05Row) + PS1_A(D_801379E4))->f18)));
 @@ change 29 near line 1064 @@
 -    u32 count = D_800C1BA0[index].count;
-+    u32 count = PS1_P(Rec16, PS1_A(Score_records) + (index * 3) * sizeof(Rec16))->zero;
++    u32 count = PS1_P(Rec16, PS1_A(D_800C1B94) + (index * 3) * sizeof(Rec16))->zero;
 @@ change 30 near line 1064 @@
 -    u32 count = D_800C1BA0[index].count;
-+    u32 count = *PS1_P(u32, (index * 3) * sizeof(Rec16) + PS1_A(&Score_records[0].zero));
++    u32 count = *PS1_P(u32, (index * 3) * sizeof(Rec16) + PS1_A(&D_800C1B94[0].zero));
 @@ change 31 near line 1070 @@
 -        Moji_set_price(D_801379E4[index].f18[count]);
 +        Moji_set_price(PS1_P(u32, index * sizeof(St05Row) + PS1_A(D_801379E4[0].f18))[count]);
@@ -855,7 +855,7 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +    u32 *course_count;
 @@ change 2 near line 1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            course_count = &(*PS1_P(u32, ((s8)rec->f0F * 3) * sizeof(Rec16) + PS1_A(&Score_records[0].zero)));
++            course_count = &(*PS1_P(u32, ((s8)rec->f0F * 3) * sizeof(Rec16) + PS1_A(&D_800C1B94[0].zero)));
 +            count = *course_count;
 @@ change 3 near line 1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
@@ -865,34 +865,34 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +#if 1
 @@ change 5 near line 1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            count = *PS1_P(u32, ((s8)rec->f0F * 3) * sizeof(Rec16) + PS1_A(&Score_records[0].zero));
++            count = *PS1_P(u32, ((s8)rec->f0F * 3) * sizeof(Rec16) + PS1_A(&D_800C1B94[0].zero));
 @@ change 6 near line 1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
-+                PS1_P(Rec16, ((s8)rec->f0F * 3) * sizeof(Rec16) + PS1_A(Score_records))->zero = count + 1;
++                PS1_P(Rec16, ((s8)rec->f0F * 3) * sizeof(Rec16) + PS1_A(D_800C1B94))->zero = count + 1;
 @@ change 7 near line 1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            count = PS1_P(Rec16, ((s8)rec->f0F * 3) * sizeof(Rec16) + PS1_A(Score_records))->zero;
++            count = PS1_P(Rec16, ((s8)rec->f0F * 3) * sizeof(Rec16) + PS1_A(D_800C1B94))->zero;
 @@ change 8 near line 1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
-+                *PS1_P(u32, ((s8)rec->f0F * 3) * sizeof(Rec16) + PS1_A(&Score_records[0].zero)) = count + 1;
++                *PS1_P(u32, ((s8)rec->f0F * 3) * sizeof(Rec16) + PS1_A(&D_800C1B94[0].zero)) = count + 1;
 @@ change 9 near line 1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            count = PS1_P(Rec16, PS1_A(Score_records) + ((s8)rec->f0F * 0x30))->zero;
++            count = PS1_P(Rec16, PS1_A(D_800C1B94) + ((s8)rec->f0F * 0x30))->zero;
 @@ change 10 near line 1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
-+                PS1_P(Rec16, PS1_A(Score_records) + ((s8)rec->f0F * 0x30))->zero = count + 1;
++                PS1_P(Rec16, PS1_A(D_800C1B94) + ((s8)rec->f0F * 0x30))->zero = count + 1;
 @@ change 11 near line 1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            count = *PS1_P(u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
++            count = *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
 @@ change 12 near line 1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
-+                *PS1_P(u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)) = count + 1;
++                *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)) = count + 1;
 @@ change 13 near line 1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            count = PS1_P(Rec16, PS1_A(Score_records) + ((s8)rec->f0F * 3) * sizeof(Rec16))->zero;
++            count = PS1_P(Rec16, PS1_A(D_800C1B94) + ((s8)rec->f0F * 3) * sizeof(Rec16))->zero;
 @@ change 14 near line 1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
-+                PS1_P(Rec16, PS1_A(Score_records) + ((s8)rec->f0F * 3) * sizeof(Rec16))->zero = count + 1;
++                PS1_P(Rec16, PS1_A(D_800C1B94) + ((s8)rec->f0F * 3) * sizeof(Rec16))->zero = count + 1;
 ```
 
 ## P047 Stg_path_mover_step
@@ -5197,11 +5197,11 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 -        if (((s32 *)rec)[17] == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
 +        if ((s32)PS1_GET_HALF_PAIR_WORD(rec->f44, rec->f46) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
 @@ change 3 near line 910 @@
--        Effect_sprite_queue[n] = a;
-+        *PS1_P(u32, PS1_A(Effect_sprite_queue) + (u32)n * sizeof(u32)) = a;
+-        D_800BE6D8[n] = a;
++        *PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32)) = a;
 @@ change 4 near line 912 @@
--        Effect_sprite_queue_count = n + 1;
-+        Effect_sprite_queue_count = (u32)n + 1;
+-        D_800988FC = n + 1;
++        D_800988FC = (u32)n + 1;
 @@ change 5 near line 915 @@
 -        x = D_8011C918[t];
 +        x = *PS1_P(u8, PS1_A(D_8011C918) + t);
@@ -8455,30 +8455,30 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +                            switch (Pool_class_of_id(slot->id)) {
 @@ change 10 near line 466 @@
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(Pool_class20_in_use, D_801224E0, code[0]) != 0) {
+-                                if (STG_EDGE(D_800987E8, D_801224E0, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot->id);
-+                                if (STG_EDGE(Pool_class20_in_use, D_801224E0, slot->id) != 0) {
++                                if (STG_EDGE(D_800987E8, D_801224E0, slot->id) != 0) {
 @@ change 11 near line 472 @@
 -                                code += 2;
 @@ change 12 near line 475 @@
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(Pool_class40_in_use, D_801224DC, code[0]) != 0) {
+-                                if (STG_EDGE(D_80098B20, D_801224DC, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot->id);
-+                                if (STG_EDGE(Pool_class40_in_use, D_801224DC, slot->id) != 0) {
++                                if (STG_EDGE(D_80098B20, D_801224DC, slot->id) != 0) {
 @@ change 13 near line 481 @@
 -                                code += 2;
 @@ change 14 near line 484 @@
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(Pool_class60_in_use, D_801224E4, code[0]) != 0) {
+-                                if (STG_EDGE(D_800987CC, D_801224E4, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot->id);
-+                                if (STG_EDGE(Pool_class60_in_use, D_801224E4, slot->id) != 0) {
++                                if (STG_EDGE(D_800987CC, D_801224E4, slot->id) != 0) {
 @@ change 15 near line 490 @@
 -                                code += 2;
 @@ change 16 near line 493 @@
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(Pool_classE0_in_use, D_801224E8, code[0]) != 0) {
+-                                if (STG_EDGE(D_800989CC, D_801224E8, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot->id);
-+                                if (STG_EDGE(Pool_classE0_in_use, D_801224E8, slot->id) != 0) {
++                                if (STG_EDGE(D_800989CC, D_801224E8, slot->id) != 0) {
 @@ change 17 near line 496 @@
 -                                    code += 2;
 -                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));

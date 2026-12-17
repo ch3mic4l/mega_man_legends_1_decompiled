@@ -74,7 +74,7 @@ Not converted:
 Tried, not matched (stays FUNCTIONAL):
 
 - **support `func_801D8490`** (148 B, 8 differing lines): the support screen's draw step, ending in `addPrims` of the current big ordering
-  table (`Main_ordering_tables` + the scratchpad byte 0 << 14) behind slot 4 of the display buffer. The original computes the table's end as
+  table (`D_800A4D40` + the scratchpad byte 0 << 14) behind slot 4 of the display buffer. The original computes the table's end as
   `(base + off) + 0x3FFC`, separately from the start `off + base` (two `addu` with the operands swapped, base in `a0`); cc1 folds the
   constant first (`base + 0x3FFC`, then `+ off`) and swaps `a0`/`a1`. Twenty forms gave 8 lines or worse: the index forms
   (`&D[(b << 12) + 0xFFF]`, `&(D + i)[0xFFF]`, an `s32` index local), a two-dimensional view (`u32 (*)[0x1000]`, 8 lines through a cast,

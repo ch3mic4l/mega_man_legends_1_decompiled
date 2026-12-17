@@ -24,16 +24,16 @@ A first variant job (261215-084105-e41228, 19 hand forms) built the X2 view with
 which this file did not include on PS1 (no `ps1ops.h`), so the three halves became calls (408-440 B) and its scores are void.
 Rerun with the tail as BASE's byte reads (261215-094329-ef052a, rev 627e2c1f24, X2's two-argument
 `Camera_aim_scene_at_point`): **four forms MATCH**: the actor read through `u8 *` + `s32` casts (`x2-cast-no`, `x2-cast-arr`),
-or through `s32 *actor_words` / `pos = actor + 7` **with `Camera_motion_pos_x` declared `[]`** like its neighbour `Camera_motion_pos_y[]`
-(`x2-words-arr`, `x2-pos-arr`). The same `s32 *` read with `Camera_motion_pos_x` scalar is 27 lines off. All matches use X2's statement
+or through `s32 *actor_words` / `pos = actor + 7` **with `D_800BC740` declared `[]`** like its neighbour `D_800BC744[]`
+(`x2-words-arr`, `x2-pos-arr`). The same `s32 *` read with `D_800BC740` scalar is 27 lines off. All matches use X2's statement
 order (the three sums before the shifts); BASE's order stays 22-60 lines off.
 
-The permuter, seeded from the typed X2 view (Camera_motion_pos_x scalar), found a score-0 form in 1,061 iterations
+The permuter, seeded from the typed X2 view (D_800BC740 scalar), found a score-0 form in 1,061 iterations
 (261215-093732-67b6b2): the y word through a pointer taken first (`s32 *y = &actor_words[8]`), an address-only device ([M1]).
 
 ## 3. The call interface stops it
 
-The real C body (committed as 9f5c0ea286: `s32 *actor_words`, `Camera_motion_pos_x[]` file-wide, X2 order, tail through the
+The real C body (committed as 9f5c0ea286: `s32 *actor_words`, `D_800BC740[]` file-wide, X2 order, tail through the
 `ps1-split` macro `PS1_GET_WORD_HI_S16`, `PS1_RESIDUE(eye[3])`) keeps the four-argument `Camera_aim_scene_at_point(eye,
 target, offset_z, obj)` of BASE. It builds 372 B, not 368 (`.text` of the object +4; ELF job 261215-102044-595f66), and `make
 check` fails at the EXE packer (gate 261215-095812-9430f8: `PT_LOAD segments are not contiguous at 0x800d8800`). Reverted in
@@ -57,7 +57,7 @@ registers. The brief says to keep the call interface, so this task does not chan
 | 4 | permuter, typed X2 seed (2-arg, byte-cast tail) | score 0 at 1,061 iterations (`&actor_words[8]` pointer) | prep 261215-091508-b056f9, search 261215-093732-67b6b2 |
 | 5 | permuter, X2 seed with one local per word (2-arg) | best 115 (from 951), no match | prep 261215-091535-b85b67, search 261215-093739-f737d5 |
 | 6 | 4-arg call + macro tail: pointer form, typed `StgMove` forms | 6 / 32-34 lines | 261215-095706-b9b642 |
-| 7 | real body (9f5c0ea286): `Camera_motion_pos_x[]`, 4-arg call | 372 B; make check FAIL at the EXE; reverted 931f627a8e | gate 261215-095812-9430f8, ELF 261215-102044-595f66 |
+| 7 | real body (9f5c0ea286): `D_800BC740[]`, 4-arg call | 372 B; make check FAIL at the EXE; reverted 931f627a8e | gate 261215-095812-9430f8, ELF 261215-102044-595f66 |
 | 8 | tail: reload, `target_z_offset` local, inline local, 2-arg | 6 / 7 / 7 lines / MATCH | 261215-104041-d514b4 |
 | 9 | permuter, seed = attempt 7 with the `target_z_offset` local (4-arg) | no gain: 285 after 45,747 iterations | prep 261215-104509-8bbcb8, search 261215-105456-8f8853 |
 | 10 | m7-camhand2: callee made two-parameter (60a9e6dd33, CAMHAND1-Q1 (a)), attempt 7's body with the 2-arg call (b5e9293e59) | byte-identical: FAKEMATCH(ps1-split, edited body); make check PASS at both | gates 261215-151313-c1f866 (A), 261215-151416-dff52a (B) |

@@ -25,7 +25,7 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 @@ -1063,2 +1063 @@
 -    /* device: mid-record extern view (D8), refused */
 -    u32 count = D_800C1BA0[index].count;
-+    u32 count = PS1_P(Rec16, (index * 3) * sizeof(Rec16) + PS1_A(Score_records))->zero;
++    u32 count = PS1_P(Rec16, (index * 3) * sizeof(Rec16) + PS1_A(D_800C1B94))->zero;
 @@ -1065,0 +1065,4 @@
 +    u32 row_offset = (u32)index * sizeof(St05Row);
 +    u32 price;
@@ -97,10 +97,10 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 +++ src/ovl/st05/text_8012BD2C.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            count = *PS1_P(volatile u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
++            count = *PS1_P(volatile u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
 @@ -1079 +1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
-+                *PS1_P(u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)) = count + 1;
++                *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)) = count + 1;
 ```
 
 ### P001-961a0a95-scratch-half-first
@@ -945,11 +945,11 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 -        if (((s32 *)rec)[17] == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
 +        if (state->tile == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
 @@ -910 +912 @@
--        Effect_sprite_queue[n] = a;
-+        *PS1_P(u32, PS1_A(Effect_sprite_queue) + (u32)n * sizeof(u32)) = a;
+-        D_800BE6D8[n] = a;
++        *PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32)) = a;
 @@ -912 +914 @@
--        Effect_sprite_queue_count = n + 1;
-+        Effect_sprite_queue_count = (u32)n + 1;
+-        D_800988FC = n + 1;
++        D_800988FC = (u32)n + 1;
 @@ -918,5 +920,5 @@
 -        v[0] = 0x4F80;
 -        v[1] = -0x216;
@@ -981,11 +981,11 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 -        if (((s32 *)rec)[17] == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
 +        if (state->tile == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
 @@ -683 +685 @@
--        Effect_sprite_queue[n] = a;
-+        *PS1_P(u32, PS1_A(Effect_sprite_queue) + (u32)n * sizeof(u32)) = a;
+-        D_800BE6D8[n] = a;
++        *PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32)) = a;
 @@ -685 +687 @@
--        Effect_sprite_queue_count = n + 1;
-+        Effect_sprite_queue_count = (u32)n + 1;
+-        D_800988FC = n + 1;
++        D_800988FC = (u32)n + 1;
 @@ -691,5 +693,5 @@
 -        v[0] = 0x4F80;
 -        v[1] = -0x216;
@@ -1978,10 +1978,10 @@ Translate the actual Rec16 count word. Separate its load or guarded update to re
 +++ src/ovl/st05/text_8012BD2C.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            count = *PS1_P(u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
++            count = *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
 @@ -1079 +1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
-+                *PS1_P(u32, PS1_A(&Score_records[0].zero) + (*(volatile s8 *)&rec->f0F * 3) * sizeof(Rec16)) = count + 1;
++                *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + (*(volatile s8 *)&rec->f0F * 3) * sizeof(Rec16)) = count + 1;
 ```
 
 ### saturate-skip
@@ -1994,9 +1994,9 @@ Prerequisites: `P043-961a0a95-volatile-count`
 --- src/ovl/st05/text_8012BD2C.c
 +++ src/ovl/st05/text_8012BD2C.c
 @@ -1076,2 +1076,4 @@
--            count = *PS1_P(volatile u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
+-            count = *PS1_P(volatile u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
 -            if (count < 3) {
-+            count = *PS1_P(u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
++            count = *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
 +            if (count >= 3) {
 +                goto advanced;
 +            } else {
@@ -2014,8 +2014,8 @@ Prerequisites: `P043-961a0a95-volatile-count`
 --- src/ovl/st05/text_8012BD2C.c
 +++ src/ovl/st05/text_8012BD2C.c
 @@ -1076 +1076 @@
--            count = *PS1_P(volatile u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
-+            do { count = *PS1_P(u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)); } while (0);
+-            count = *PS1_P(volatile u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
++            do { count = *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)); } while (0);
 ```
 
 ### separate-write
@@ -2027,10 +2027,10 @@ Translate the actual Rec16 count word. Separate its load or guarded update to re
 +++ src/ovl/st05/text_8012BD2C.c
 @@ -1076 +1076 @@
 -            count = D_800C1BA0[(s8)rec->f0F].count;
-+            count = *PS1_P(u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
++            count = *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16));
 @@ -1079 +1079 @@
 -                D_800C1BA0[(s8)rec->f0F].count = count + 1;
-+                do { *PS1_P(u32, PS1_A(&Score_records[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)) = count + 1; } while (0);
++                do { *PS1_P(u32, PS1_A(&D_800C1B94[0].zero) + ((s8)rec->f0F * 3) * sizeof(Rec16)) = count + 1; } while (0);
 ```
 
 ### volatile-count
@@ -4721,9 +4721,9 @@ Prerequisites: `P009-961a0a95-typed-queue`
 --- src/ovl/st00/text_80111718.c
 +++ src/ovl/st00/text_80111718.c
 @@ -909,0 +910 @@
-+        u32 *queue_word = PS1_P(u32, PS1_A(Effect_sprite_queue) + (u32)n * sizeof(u32));
++        u32 *queue_word = PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32));
 @@ -912 +913 @@
--        *PS1_P(u32, PS1_A(Effect_sprite_queue) + (u32)n * sizeof(u32)) = a;
+-        *PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32)) = a;
 +        *queue_word = a;
 ```
 
@@ -4780,9 +4780,9 @@ Prerequisites: `P067-961a0a95-typed-queue`
 --- src/ovl/st09/text_801178B4.c
 +++ src/ovl/st09/text_801178B4.c
 @@ -682,0 +683 @@
-+        u32 *queue_word = PS1_P(u32, PS1_A(Effect_sprite_queue) + (u32)n * sizeof(u32));
++        u32 *queue_word = PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32));
 @@ -685 +686 @@
--        *PS1_P(u32, PS1_A(Effect_sprite_queue) + (u32)n * sizeof(u32)) = a;
+-        *PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32)) = a;
 +        *queue_word = a;
 ```
 

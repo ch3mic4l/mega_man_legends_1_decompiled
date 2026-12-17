@@ -73,7 +73,7 @@ leftovers): this alone gave the match. The camera object typed (`CameraEyeObj` t
 `PS1_GET_WORD_HI_S16`; `eye[3]` through `PS1_RESIDUE`; the actor as `StgMove` fields, `StgMotionArr fix.values[]`, an `s32 *`
 word index.
 **Cause:** it matches only with the actor read as `*(s32 *)(t + 0x1C/0x20/0x24)` through a `u8 *` (byte-offset cast reads).
-Every typed view of the actor lets cc1 move its loads above the stores to Camera_motion_pos_x/Camera_motion_pos_y, leaving 3 load-delay nops
+Every typed view of the actor lets cc1 move its loads above the stores to D_800BC740/D_800BC744, leaving 3 load-delay nops
 unfilled (356 B). **Rule:** [M39] (byte-offset cast read) and the time box.
 **Carried:** to land as FAKEMATCH(ps1-split) it needs a split macro for a word at a byte offset (PS1 arm the cast read, PC arm
 typed) or an [M39] exception; every other part of the typed form is proven (X2 at 99f80c0784, MJS 261205-174927-b741f6). The
@@ -109,7 +109,7 @@ MJS: shared with F120's t1-t3 jobs (261205-154853-1a8199, 261205-161438-86c747, 
 the job's `make check` printed no failure, exit status not captured) with four changes the rules do not admit. 23 forms, 40 min.
 Steps: (1) the PS1 call with the two index pointers only (no `keep`): 51 -> 32; (2) the VSync stamp `Draw_timer_last` stored and
 first read through its numeric address (the target forms it by `lui/ori`, which only a constant gives): 24-26; (3)
-`absolute_externs: [Nearobj_count]` for game_8003450C.c with a scalar `extern s32 Nearobj_count` (as Pool_player_in_use, OF6-Q1): 18;
+`absolute_externs: [Nearobj_count]` for game_8003450C.c with a scalar `extern s32 Nearobj_count` (as D_8009888C, OF6-Q1): 18;
 (4) the word read typed `Nearobj_table[i].link`, the halfword read as the raw `*(u16 *)(Nearobj_pair_records + i * 12)`: 19 (score 578);
 (5) the id mask as a named non-const local `u32 id_mask = 0xFF000000;` (s2 ahead of the loop, [M10]): MATCH. A `const` mask stays
 at 19 (folds); the typed halfword `Nearobj_table[i].flags` gives 9.

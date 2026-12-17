@@ -665,8 +665,8 @@ Reproduces fnlstage11 byte-threshold-local without claiming a new lever.
                  accumulated = (u32)fx->f434 + (u32)damage;
                  fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
-+                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
++                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
 +                if ((u16)accumulated >= threshold) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
@@ -777,8 +777,8 @@ Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
                  accumulated = (u32)fx->f434 + (u32)damage;
                  fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
-+                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
++                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
 +                if ((u16)accumulated >= threshold) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
@@ -892,8 +892,8 @@ Result: 10/200, 1308/1304 B; DIFFERENT, compiler/link exit 0.
 +                accumulated = ((u32)fx->f434 + (u32)damage) & 0xFFFF;
                  fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
-+                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
++                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
 +                if ((u16)accumulated >= threshold) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
@@ -1003,8 +1003,8 @@ Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
                  accumulated = (u32)fx->f434 + (u32)damage;
                  fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
-+                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
++                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
 +                if (fx->f434 >= threshold) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
@@ -1116,11 +1116,11 @@ WITHDRAWN: this experiment moves the threshold load above an independent store. 
                  rec->state = 0;
                  fx->f42C = 0x3C;
              } else {
-+                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
++                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
                  accumulated = (u32)fx->f434 + (u32)damage;
                  fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
 +                if ((u16)accumulated >= threshold) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
@@ -1234,8 +1234,8 @@ Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
                  accumulated = (u32)fx->f434 + (u32)damage;
                  fx->f434 = accumulated;
 -                sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
-+                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
++                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
 +                if ((u16)accumulated >= threshold) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
@@ -1348,8 +1348,8 @@ Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 +                sound_id = 0xA0;
                  fx->f434 = accumulated;
 -                sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
-+                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
++                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
 +                if ((u16)accumulated >= threshold) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
@@ -1463,8 +1463,8 @@ Result: 3/130, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 +                accumulated = (u32)damage + (u32)fx->f434;
                  fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
-+                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
++                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
 +                if ((u16)accumulated >= threshold) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
@@ -1579,8 +1579,8 @@ Result: 2/120, 1304/1304 B; DIFFERENT, compiler/link exit 0.
 +                bounded = accumulated;
 +                fx->f434 = bounded;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
-+                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
++                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
 +                if (bounded >= threshold) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
@@ -1805,7 +1805,7 @@ variants={
  'halfword-accumulator':lambda s:s.replace('s32 accumulated;','u16 accumulated;'),
  'explicit-accumulator-mask':lambda s:s.replace('accumulated = (u32)fx->f434 + (u32)damage;','accumulated = ((u32)fx->f434 + (u32)damage) & 0xFFFF;'),
  'reload-stored-accumulator':lambda s:s.replace('if ((u16)accumulated >= threshold)','if (fx->f434 >= threshold)'),
- 'threshold-before-add':lambda s:s.replace('                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];\n','').replace('                accumulated =','                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];\n                accumulated ='),
+ 'threshold-before-add':lambda s:s.replace('                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];\n','').replace('                accumulated =','                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];\n                accumulated ='),
  'sound-before-add':lambda s:s.replace('                sound_id = 0xA0;\n','').replace('                accumulated =','                sound_id = 0xA0;\n                accumulated ='),
  'store-after-sound-default':lambda s:s.replace('                fx->f434 = accumulated;\n                sound_id = 0xA0;','                sound_id = 0xA0;\n                fx->f434 = accumulated;'),
  'sum-operands-commuted':lambda s:s.replace('(u32)fx->f434 + (u32)damage','(u32)damage + (u32)fx->f434'),

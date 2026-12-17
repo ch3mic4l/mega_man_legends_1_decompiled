@@ -11,6 +11,6 @@ candidates: `func_8003D6DC` (small Q3) went MATCHING; `Cd_enqueue_4_id` did not 
 
 The original stores `D_800989BC` before it loads `+0xC`, so its read could not move above that store: either the reads were not
 struct references (the committed FUNCTIONAL body's `*(u32 *)((u8 *)CD_CUR() + 12)`, a cast read with a D10 comment), or the three
-globals `Cd_current_chunk_range` / `D_800989BC` / `D_800989C0` were one struct (an id and a range; both sides would then be struct references).
+globals `D_800989B8` / `D_800989BC` / `D_800989C0` were one struct (an id and a range; both sides would then be struct references).
 Neither is the carry Q1/Q2 form: carry Q2 needs a may-alias read, and a struct-of-globals type is struct work for a task of its own.
 The body is unchanged and stays FUNCTIONAL.

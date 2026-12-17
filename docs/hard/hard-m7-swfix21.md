@@ -107,7 +107,7 @@ the queue.
 
 The sibling of `Load_screen_end_step`. `y2`, `x3`, `y3` of the lower band stored in that order (no chained store): 15 lines (score
 90). Left: `shade_db` in `a1`, where this C puts it in `a2` and the band's row offset in `a1`. Not changed by `shade_db` declared at any
-of the six positions, or loaded after the display buffer; the `++` steps change nothing, and `Fade_ctl_counter--` is 80 lines.
+of the six positions, or loaded after the display buffer; the `++` steps change nothing, and `D_80098A6C--` is 80 lines.
 Farm job `meme3hyv`: queued and not run.
 
 ### `func_8003EEC0` (`game_8003BE40.c`): 1 differing line, unchanged

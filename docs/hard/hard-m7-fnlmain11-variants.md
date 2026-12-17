@@ -2166,14 +2166,14 @@ Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 +    u32 offset;
 @@ -3994,4 +3995,8 @@
 -    for (i = 3; i >= 0; i--) {
--        obj = Pool_class40_records + i * 0x5A4;
+-        obj = D_800C3580 + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +    remaining = 4;
 +    offset = 4 * 0x5A4;
 +    do {
 +        offset -= 0x5A4;
-+        obj = Pool_class40_records + offset;
++        obj = D_800C3580 + offset;
 +        remaining--;
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +            if (((s8)obj[0] & obj[6] & 2) != 0) {
@@ -2232,14 +2232,14 @@ Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 +    u32 offset;
 @@ -3994,4 +3996,8 @@
 -    for (i = 3; i >= 0; i--) {
--        obj = Pool_class40_records + i * 0x5A4;
+-        obj = D_800C3580 + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +    remaining = 4;
 +    offset = 4 * 0x5A4;
 +    do {
 +        offset -= 0x5A4;
-+        obj = Pool_class40_records + offset;
++        obj = D_800C3580 + offset;
 +        remaining--;
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +            if (((s8)obj[0] & obj[6] & 2) != 0) {
@@ -2297,14 +2297,14 @@ Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 +    u32 offset, second_offset;
 @@ -3994,4 +3995,8 @@
 -    for (i = 3; i >= 0; i--) {
--        obj = Pool_class40_records + i * 0x5A4;
+-        obj = D_800C3580 + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +    remaining = 4;
 +    offset = 4 * 0x5A4;
 +    do {
 +        offset -= 0x5A4;
-+        obj = Pool_class40_records + offset;
++        obj = D_800C3580 + offset;
 +        remaining--;
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +            if (((s8)obj[0] & obj[6] & 2) != 0) {
@@ -2362,14 +2362,14 @@ Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 +    u32 offset;
 @@ -3994,4 +3995,8 @@
 -    for (i = 3; i >= 0; i--) {
--        obj = Pool_class40_records + i * 0x5A4;
+-        obj = D_800C3580 + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +    remaining = 4;
 +    offset = 4 * 0x5A4;
 +    do {
 +        offset -= 0x5A4;
-+        obj = Pool_class40_records + offset;
++        obj = D_800C3580 + offset;
 +        remaining--;
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +            if (((s8)obj[0] & obj[6] & 2) != 0) {
@@ -2427,14 +2427,14 @@ Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 +    u32 offset;
 @@ -3994,4 +3995,8 @@
 -    for (i = 3; i >= 0; i--) {
--        obj = Pool_class40_records + i * 0x5A4;
+-        obj = D_800C3580 + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +    remaining = 4;
 +    offset = 4 * 0x5A4;
 +    do {
 +        offset -= 0x5A4;
-+        obj = Pool_class40_records + offset;
++        obj = D_800C3580 + offset;
 +        remaining--;
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +            if (((s8)obj[0] & obj[6] & 2) != 0) {
@@ -2626,9 +2626,9 @@ Private native fixture. pc-functest: PASS (1396 checks, 1 function(s))
 +    typedef struct { u8 bytes[0x10C]; } EffectSlot;
 +    EffectSlot *entry;
 @@ -1461,2 +1463,3 @@
--    p = Pool_class60_records;
+-    p = D_8009CF88;
 -    for (i = 0; i < 0x20; i++, p += 0x10C) { /* PS1-layout */
-+    entry = (EffectSlot *)Pool_class60_records;
++    entry = (EffectSlot *)D_8009CF88;
 +    for (i = 0x20; i != 0; --i, ++entry) { /* PS1-layout */
 +        p = entry->bytes;
 ```
@@ -3140,11 +3140,11 @@ Private native fixture. pc-functest: PASS (2416 checks, 1 function(s))
 --- a/src/main/game_800203A8.c
 +++ b/src/main/game_800203A8.c
 @@ -1235,3 +1235,3 @@
--    dx = Camera_position_block[0] - Camera_position_snapshot[0];
--    dz = Camera_position_block[2] - Camera_position_snapshot[2];
+-    dx = D_800A39F0[0] - D_800A3A00[0];
+-    dz = D_800A39F0[2] - D_800A3A00[2];
 -    sq = dx * dx + dz * dz;
-+    dx = (u32)Camera_position_block[0] - Camera_position_snapshot[0];
-+    dz = (u32)Camera_position_block[2] - Camera_position_snapshot[2];
++    dx = (u32)D_800A39F0[0] - D_800A3A00[0];
++    dz = (u32)D_800A39F0[2] - D_800A3A00[2];
 +    sq = (u32)dx * dx + (u32)dz * dz;
 ```
 
@@ -3483,7 +3483,7 @@ Private native fixture. pc-functest: PASS (17704 checks, 1 function(s))
 -    Tile_faces(src, pos, flags, 0);
 -}
 +    enum { sub = 0 };
-+    extern u32 Tile_cell_table[];
++    extern u32 D_800BADB0[];
 +    TileHeader *tile = (TileHeader *)(src - 4);
 +    u32 w0 = tile->uvList;
 +    u32 w1 = tile->faceList;
@@ -3503,9 +3503,9 @@ Private native fixture. pc-functest: PASS (17704 checks, 1 function(s))
 +    } else {
 +        u32 k = ((flags << 1) & 0xF8) >> 2;
 +
-+        uv_cell = Tile_cell_table[k] & 0xFF;
-+        SW(0x13C) = (Tile_cell_table[k] & 0xFFFF0000) | 0x1D;
-+        SW(0x180) = Tile_cell_table[k + 1];
++        uv_cell = D_800BADB0[k] & 0xFF;
++        SW(0x13C) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
++        SW(0x180) = D_800BADB0[k + 1];
 +    }
 +    SW(0x1C0) = SW(0x13C) & 0xFFFF0000;
 +    SW(0x1C4) = SW(0x13C) << 16;
@@ -3689,7 +3689,7 @@ Private native fixture. pc-functest: PASS (17704 checks, 1 function(s))
 -    Tile_faces(src, pos, flags, 1);
 -}
 +    enum { sub = 1 };
-+    extern u32 Tile_cell_table[];
++    extern u32 D_800BADB0[];
 +    TileHeader *tile = (TileHeader *)(src - 4);
 +    u32 w0 = tile->uvList;
 +    u32 w1 = tile->faceList;
@@ -3709,9 +3709,9 @@ Private native fixture. pc-functest: PASS (17704 checks, 1 function(s))
 +    } else {
 +        u32 k = ((flags << 1) & 0xF8) >> 2;
 +
-+        uv_cell = Tile_cell_table[k] & 0xFF;
-+        SW(0x13C) = (Tile_cell_table[k] & 0xFFFF0000) | 0x1D;
-+        SW(0x180) = Tile_cell_table[k + 1];
++        uv_cell = D_800BADB0[k] & 0xFF;
++        SW(0x13C) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
++        SW(0x180) = D_800BADB0[k + 1];
 +    }
 +    SW(0x1C0) = SW(0x13C) & 0xFFFF0000;
 +    SW(0x1C4) = SW(0x13C) << 16;

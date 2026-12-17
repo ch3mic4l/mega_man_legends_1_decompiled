@@ -27,7 +27,7 @@ score 1115 (1360 B against 1364), against 51 lines, score 2550 at `-G32`; a `[]`
 ## `func_80037FB4` (`game_80037534.c`, 880 B): 148 -> 40 lines linkable, 8 lines not linkable, not applied
 
 The non-gp `CamBlk` form is 40 lines. A scalar `Blk16` form is 8 lines (score 190, 876 B against 880) but fails to link (`R_MIPS_GPREL16`
-truncation: the extern sits outside the `$gp` window). The remaining 8 lines are a gp-relative `Camera_position_block.w[0]` store where the target has the
+truncation: the extern sits outside the `$gp` window). The remaining 8 lines are a gp-relative `D_800A39F0.w[0]` store where the target has the
 absolute `lui at; sw`, and the placement of `negu v1`. A `-G0` cut or an address change in the linker script would unblock it; neither is mine to decide.
 
 ## `func_80027F78` (`game_800203A8.c`, 932 B): 176 -> 118 lines, kept FUNCTIONAL

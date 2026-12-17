@@ -44,7 +44,7 @@ an artifact of its equal-offset metric (equal length lets more lines align), not
 | | dec_ctl_idx | 128 | 1,632 | 2,300 |
 | | inline + init_ipp + dec_b4_s8cast | 94 | 1,624 | 1,630 |
 | `261216-054759-757170` | dec_u8left / dec_u8assign | 97 / 100 | 1,620 | 2,310 / 2,250 |
-| (all on inline_next) | dec_u8pre (`(s8)--*(u8 *)&Fade_ctl_counter`) | 95 | 1,624 | 1,830 |
+| (all on inline_next) | dec_u8pre (`(s8)--*(u8 *)&D_80098A6C`) | 95 | 1,624 | 1,830 |
 | | db2_inline (second `db` load inline in the `addPrim`) | 84 | 1,640 | 2,170 |
 | | db_all_inline | 136 | 1,664 | 4,260 |
 | | c2_storefirst / c2_s8assign / c2_u8tmp (sub-state 2 counter) | 100 / 100 / 99 | 1,620 / 1,620 / 1,624 | 2,060 / 2,250 / 2,210 |
@@ -63,10 +63,10 @@ The forms that inline the second `db` load cut lines but add 16-28 bytes; the co
 exact size. What is left: the buffer byte and the `db` pointer in swapped registers, the mask registers one off, and in
 sub-state 1 the counter's address, which cc1 keeps in a register for the load and the store (the original loads it twice).
 
-The committed form reaches the counter through `Fade_ctl.b4`, the same byte as `Fade_ctl_counter` (the `FadeCtl` comment
+The committed form reaches the counter through `Fade_ctl.b4`, the same byte as `D_80098A6C` (the `FadeCtl` comment
 says so; both are PS1-layout, ps1ram-backed), so the PC behaviour is unchanged; the functest checks it.
 The plain `Fade_ctl.b4` spelling failed the tip's `make pc-check` (extern-bounds, decl-vs-decl alias
-`Fade_ctl_counter+Fade_ctl`; tip gate MJS `261216-071142-11b424`): `9b9e11d9e3` reaches it through
+`D_80098A6C+Fade_ctl`; tip gate MJS `261216-071142-11b424`): `9b9e11d9e3` reaches it through
 `PS1_RAM_REF(FadeCtl, Fade_ctl).b4`, as `Load_screen_expand_ring` does; on PS1 the macro is its argument (same object code).
 
 ## Permuter (on `cf28207619`)

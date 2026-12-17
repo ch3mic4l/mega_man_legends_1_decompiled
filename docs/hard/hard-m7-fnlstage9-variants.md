@@ -3069,8 +3069,8 @@ Normal linked: 2/120, 1304/1304 B.
                  accumulated = (u32)fx->f434 + (u32)damage;
                  fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
-+                threshold = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
++                threshold = PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
 +                if ((u16)accumulated >= (u32)threshold) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
@@ -3179,8 +3179,8 @@ Normal linked: 2/120, 1304/1304 B.
                  accumulated = (u32)fx->f434 + (u32)damage;
                  fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
-+                threshold = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
++                threshold = PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
 +                if ((u16)accumulated >= (u32)threshold) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
@@ -3285,8 +3285,8 @@ Normal linked: 2/120, 1304/1304 B.
                  accumulated = (u32)fx->f434 + (u32)damage;
                  fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
-+                if ((u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9] <= (u16)accumulated) {
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
++                if ((u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9] <= (u16)accumulated) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
                      fx->f434 = 0;
@@ -3390,8 +3390,8 @@ Normal linked: 2/120, 1304/1304 B.
                  accumulated = (u32)fx->f434 + (u32)damage;
                  fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
-+                if ((accumulated & 0xFFFFu) >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
++                if ((accumulated & 0xFFFFu) >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
                      fx->f434 = 0;
@@ -3495,8 +3495,8 @@ Normal linked: 2/120, 1304/1304 B.
                  accumulated = (u32)fx->f434 + (u32)damage;
                  fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
-+                if (fx->f434 >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
++                if (fx->f434 >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
                      fx->f434 = 0;
@@ -3650,7 +3650,7 @@ Normal linked: 111/4216, 1216/1216 B.
                  u32 dx = (D_800B51C4[0] >> 9) - ent->x;
                  u32 dz = (D_800B51C8[0] >> 9) - ent->z;
 @@ -133,7 +134,7 @@
-                                 if (STG_EDGE(Pool_classE0_in_use, D_8011A6D4, code[0]) != 0) {
+                                 if (STG_EDGE(D_800989CC, D_8011A6D4, code[0]) != 0) {
                                  notify:
                                      code += 2;
 -                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
@@ -3705,7 +3705,7 @@ Normal linked: 112/4366, 1216/1216 B.
                          do {
                              ObjHdr *object;
 @@ -133,7 +135,7 @@
-                                 if (STG_EDGE(Pool_classE0_in_use, D_8011A6D4, code[0]) != 0) {
+                                 if (STG_EDGE(D_800989CC, D_8011A6D4, code[0]) != 0) {
                                  notify:
                                      code += 2;
 -                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));

@@ -9630,7 +9630,7 @@ Individual link 45 / 2165 / 1976 of 1980 B.
 -            D_80098A58 |= 0x8000000 >> (r - Moji_work);
 +            D_80098A58 |= 0x80000000u | (u32)PS1_SRAV(0x08000000u, r - Moji_work);
              if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
-                 r->pad.h.hB8 = Pad_state_port1_now[0];
+                 r->pad.h.hB8 = D_800C0C26[0];
 ```
 
 ### windows-independent-index
@@ -9659,7 +9659,7 @@ Individual link 123 / 5392 / 1912 of 1980 B.
 -            D_80098A58 |= 0x8000000 >> (r - Moji_work);
 +            D_80098A58 |= 0x8000000 >> index;
              if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
-                 r->pad.h.hB8 = Pad_state_port1_now[0];
+                 r->pad.h.hB8 = D_800C0C26[0];
 @@ -4957,5 +4958,5 @@
          }
          if (r != &Moji_work[4]) {
@@ -9731,7 +9731,7 @@ Individual link 90 / 3763 / 860 of 928 B.
 -                if (text_base != 0) {
 -                    text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
 -                } else {
--                    text_pos = Moji_script_table[entry];
+-                    text_pos = D_8008CACC[entry];
 -                }
 -                slot->w48 = text_pos;
 -                slot->w6C = text_pos;
@@ -9755,7 +9755,7 @@ Individual link 90 / 3763 / 860 of 928 B.
 -            if (text_base != 0) {
 -                text_pos = text_base + *PS1_P(u16, text_base + entry * 2);
 -            } else {
--                text_pos = Moji_script_table[entry];
+-                text_pos = D_8008CACC[entry];
 -            }
 -            slot->w48 = text_pos;
 -            slot->w6C = text_pos;
@@ -9779,7 +9779,7 @@ Individual link 90 / 3763 / 860 of 928 B.
 +    if (text_base != 0) {
 +        text_pos = (u32)text_base + *PS1_P(u16, (u32)text_base + entry * 2);
 +    } else {
-+        text_pos = Moji_script_table[entry];
++        text_pos = D_8008CACC[entry];
 +    }
 +    slot->w48 = text_pos;
 +    slot->w6C = text_pos;
@@ -9934,8 +9934,8 @@ Individual link 78 / 6547 / 384 of 432 B.
      }
      Draw_timer_last[0] = VSync(1);
 -    for (i = 3; i >= 0; i--) {
--        obj = Pool_class40_records + i * 0x5A4;
-+    obj = Pool_class40_records + 4 * 0x5A4;
+-        obj = D_800C3580 + i * 0x5A4;
++    obj = D_800C3580 + 4 * 0x5A4;
 +    for (i = 4; i != 0; --i) {
 +        obj -= 0x5A4;
          if ((obj[0] & obj[6] & 2) != 0) {
@@ -9972,9 +9972,9 @@ Individual link 62 / 6395 / 384 of 432 B.
      }
      Draw_timer_last[0] = VSync(1);
 -    for (i = 3; i >= 0; i--) {
--        obj = Pool_class40_records + i * 0x5A4;
-+    obj = Pool_class40_records + 4 * 0x5A4;
-+    while (obj != Pool_class40_records) {
+-        obj = D_800C3580 + i * 0x5A4;
++    obj = D_800C3580 + 4 * 0x5A4;
++    while (obj != D_800C3580) {
 +        obj -= 0x5A4;
          if ((obj[0] & obj[6] & 2) != 0) {
              if (Game_stage[0] == STAGE_AIR_BATTLE) {
@@ -10002,7 +10002,7 @@ Individual link 34 / 2720 / 436 of 432 B.
 +++ b/src/main/game_800203A8.c
 @@ -3994,10 +3994,10 @@
      for (i = 3; i >= 0; i--) {
-         obj = Pool_class40_records + i * 0x5A4;
+         obj = D_800C3580 + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
@@ -10050,7 +10050,7 @@ Individual link 35 / 1970 / 436 of 432 B.
 -    for (i = 3; i >= 0; i--) {
 +    i = 4;
 +    while (i-- != 0) {
-         obj = Pool_class40_records + i * 0x5A4;
+         obj = D_800C3580 + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
@@ -10106,14 +10106,14 @@ Individual link 31 / 2410 / 436 of 432 B.
      }
      Draw_timer_last[0] = VSync(1);
 -    for (i = 3; i >= 0; i--) {
--        obj = Pool_class40_records + i * 0x5A4;
+-        obj = D_800C3580 + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +    i = 4;
 +    offset = 4 * 0x5A4;
 +    while (i-- != 0) {
 +        offset -= 0x5A4;
-+        obj = Pool_class40_records + offset;
++        obj = D_800C3580 + offset;
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +            if (((s8)obj[0] & obj[6] & 2) != 0) {
                  Model_draw_jointed_st17(obj);
@@ -10945,8 +10945,8 @@ Individual link 165 / 4225 / 1316 of 1320 B.
 --- a/src/main/game_800203A8.c
 +++ b/src/main/game_800203A8.c
 @@ -1235,5 +1235,5 @@
-     dx = Camera_position_block[0] - Camera_position_snapshot[0];
-     dz = Camera_position_block[2] - Camera_position_snapshot[2];
+     dx = D_800A39F0[0] - D_800A3A00[0];
+     dz = D_800A39F0[2] - D_800A3A00[2];
 -    sq = dx * dx + dz * dz;
 +    sq = (u32)dx * (u32)dx + (u32)dz * (u32)dz;
      pp = PS1_P(u8, CURSOR);
@@ -11499,7 +11499,7 @@ Individual link 429 / 39086 / 1420 of 1740 B.
  /* Draws the tile at src at pos with Tile_faces, without the subdivision variant (Tile_draw_subdivided is the one with it). */
  void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
 -    Tile_faces(src, pos, flags, 0);
-+    extern u32 Tile_cell_table[];
++    extern u32 D_800BADB0[];
 +    TileHeader *tile = (TileHeader *)(src - 4);
 +    u32 w0 = tile->uvList;
 +    u32 w1 = tile->faceList;
@@ -11519,9 +11519,9 @@ Individual link 429 / 39086 / 1420 of 1740 B.
 +    } else {
 +        u32 k = ((flags << 1) & 0xF8) >> 2;
 +
-+        uv_cell = Tile_cell_table[k] & 0xFF;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (Tile_cell_table[k] & 0xFFFF0000) | 0x1D;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = Tile_cell_table[k + 1];
++        uv_cell = D_800BADB0[k] & 0xFF;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = D_800BADB0[k + 1];
 +    }
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C0))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) & 0xFFFF0000;
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C4))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) << 16;
@@ -11700,7 +11700,7 @@ Individual link 424 / 39265 / 1464 of 1740 B.
  /* Draws the tile at src at pos with Tile_faces, without the subdivision variant (Tile_draw_subdivided is the one with it). */
  void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
 -    Tile_faces(src, pos, flags, 0);
-+    extern u32 Tile_cell_table[];
++    extern u32 D_800BADB0[];
 +    TileHeader *tile = (TileHeader *)(src - 4);
 +    u32 w0 = tile->uvList;
 +    u32 w1 = tile->faceList;
@@ -11720,9 +11720,9 @@ Individual link 424 / 39265 / 1464 of 1740 B.
 +    } else {
 +        u32 k = ((flags << 1) & 0xF8) >> 2;
 +
-+        uv_cell = Tile_cell_table[k] & 0xFF;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (Tile_cell_table[k] & 0xFFFF0000) | 0x1D;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = Tile_cell_table[k + 1];
++        uv_cell = D_800BADB0[k] & 0xFF;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = D_800BADB0[k + 1];
 +    }
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C0))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) & 0xFFFF0000;
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C4))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) << 16;
@@ -11905,7 +11905,7 @@ Individual link 433 / 43977 / 1524 of 1848 B.
   * its primitives and moves the write pointer itself and returns the one that heads the chain. (Called from Map_draw_queued_tiles with the tile word as flags.) */
  void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
 -    Tile_faces(src, pos, flags, 1);
-+    extern u32 Tile_cell_table[];
++    extern u32 D_800BADB0[];
 +    TileHeader *tile = (TileHeader *)(src - 4);
 +    u32 w0 = tile->uvList;
 +    u32 w1 = tile->faceList;
@@ -11925,9 +11925,9 @@ Individual link 433 / 43977 / 1524 of 1848 B.
 +    } else {
 +        u32 k = ((flags << 1) & 0xF8) >> 2;
 +
-+        uv_cell = Tile_cell_table[k] & 0xFF;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (Tile_cell_table[k] & 0xFFFF0000) | 0x1D;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = Tile_cell_table[k + 1];
++        uv_cell = D_800BADB0[k] & 0xFF;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = D_800BADB0[k + 1];
 +    }
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C0))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) & 0xFFFF0000;
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C4))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) << 16;
@@ -12106,7 +12106,7 @@ Individual link 445 / 44434 / 1600 of 1848 B.
   * its primitives and moves the write pointer itself and returns the one that heads the chain. (Called from Map_draw_queued_tiles with the tile word as flags.) */
  void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
 -    Tile_faces(src, pos, flags, 1);
-+    extern u32 Tile_cell_table[];
++    extern u32 D_800BADB0[];
 +    TileHeader *tile = (TileHeader *)(src - 4);
 +    u32 w0 = tile->uvList;
 +    u32 w1 = tile->faceList;
@@ -12126,9 +12126,9 @@ Individual link 445 / 44434 / 1600 of 1848 B.
 +    } else {
 +        u32 k = ((flags << 1) & 0xF8) >> 2;
 +
-+        uv_cell = Tile_cell_table[k] & 0xFF;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (Tile_cell_table[k] & 0xFFFF0000) | 0x1D;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = Tile_cell_table[k + 1];
++        uv_cell = D_800BADB0[k] & 0xFF;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = D_800BADB0[k + 1];
 +    }
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C0))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) & 0xFFFF0000;
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C4))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) << 16;
