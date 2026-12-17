@@ -918,12 +918,12 @@ void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
     }
 }
 
-extern u32 D_80115370[];
+extern u32 St03_dispatch_f04_handlers[];
 
-/* Runs the handler of a stage record: calls the function that the table D_80115370 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St03_dispatch_f04_handlers holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04(StgRec *obj) {
-    PS1_FN(StgFn, D_80115370[obj->f04])(obj);
+    PS1_FN(StgFn, St03_dispatch_f04_handlers[obj->f04])(obj);
 }
 
 extern u8 St03_forest_arrival_cues_a[], St03_forest_arrival_a_camera_commands[], St03_forest_arrival_cues_b[], St03_forest_arrival_b_camera_commands[];
@@ -942,7 +942,7 @@ void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_key_off_voices_15_to_23(void);
 
-/* The title controller's state handler (D_80115370): state f06 counts up through the switch (cases 0 to 11, most fall into the next); the callback record at
+/* The title controller's state handler (St03_dispatch_f04_handlers): state f06 counts up through the switch (cases 0 to 11, most fall into the next); the callback record at
  * cb (byte 0 = 0xFF: none, byte 1 = its answer, the word at 4 its per-frame code) runs after it in states 2 and up, and in states 3 to 10 a finished CD read
  * (Scene_check_skip_request) restarts the sequence at state 11 with the player record's draw vector set again. */
 /* Place the player and the actors for the area 1 arrival scene.
@@ -2006,7 +2006,7 @@ extern s16 D_800C0F9A;
 extern u16 D_800C0F96[];
 extern s8 St03_forest_turn_scene_skipped;
 
-/* Start the first D_801166A8 phase once the player record is free.
+/* Start the first St03_dispatch_f04_b_handlers phase once the player record is free.
  * Spawn the scene actor and clear its turn input and skip flag. */
 void Stg_setup_forest_turn_scene(StgRec *rec) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -2043,7 +2043,7 @@ void Stg_setup_forest_turn_scene(StgRec *rec) {
 extern u8 D_800BC730[]; /* an object record (PS1-layout) */
 void Moji_stop_slot(s32);
 
-/* Run the middle D_801166A8 phase. Show 0x6D, turn the player
+/* Run the middle St03_dispatch_f04_b_handlers phase. Show 0x6D, turn the player
  * and move the actor, then save the new pose and show 0x68.
  * The skip input instead sets St03_forest_turn_scene_skipped and advances to cleanup. */
 void Stg_step_forest_turn_scene(StgRec *rec) {
@@ -2136,7 +2136,7 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
 }
 
 
-/* Finish the D_801166A8 scene. Restore the saved pose on a skip,
+/* Finish the St03_dispatch_f04_b_handlers scene. Restore the saved pose on a skip,
  * clear the actor mode and turn input, then reset the player. */
 void Stg_finish_forest_turn_scene(StgRec *rec) {
     TitleCtl *ctl = (TitleCtl *)rec;
@@ -2177,12 +2177,12 @@ void Stg_finish_forest_turn_scene(StgRec *rec) {
     }
 }
 
-extern u32 D_801166A8[];
+extern u32 St03_dispatch_f04_b_handlers[];
 
-/* Runs the handler of a stage record: calls the function that the table D_801166A8 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St03_dispatch_f04_b_handlers holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04_b(StgRec *obj) {
-    PS1_FN(StgFn, D_801166A8[obj->f04])(obj);
+    PS1_FN(StgFn, St03_dispatch_f04_b_handlers[obj->f04])(obj);
 }
 
 /* One 0x3C0-byte slot of the 16-slot object pool at D_8009F108 (PS1-layout): the signed byte at 0 (zero when the slot is free), the
@@ -2348,12 +2348,12 @@ void Stg_finish_forest_north_scene(StgRec *rec) {
     }
 }
 
-extern u32 D_801166B4[];
+extern u32 St03_dispatch_f04_c_handlers[];
 
-/* Runs the handler of a stage record: calls the function that the table D_801166B4 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St03_dispatch_f04_c_handlers holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04_c(StgRec *obj) {
-    PS1_FN(StgFn, D_801166B4[obj->f04])(obj);
+    PS1_FN(StgFn, St03_dispatch_f04_c_handlers[obj->f04])(obj);
 }
 
 /* St03_step_skippable_scene_end_flag_45 installs St03_flag_45_scene_cues through its scene initializer. Its four cue rows share this empty callback. */

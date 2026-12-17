@@ -4,8 +4,8 @@
  *   state = 0; f05++; falls into step 1: func_80042238(player) (0 here: the player is not touched); Camera_step_scene_script(),
  *   Scene_step_script_record().
  * - st06 St06_setup_scene_with_cd_loads, f05 0: Camera_init_scene_motion(0, 0, 0); state = 0x80; the clear; D_800BC7F0[0] = &St06_cd_load_scene_camera_commands, +0xA4 =
- *   &St06_cd_load_scene_cues; Scene_spawn_record(St06_cd_load_scene_spawn_record); D_800BBA90[0] = D_80123EF0[0], the halfwords D_800BBAB0/D_800BBAB2 =
- *   D_80123EF0 +2/+4; f05++; Scene_check_skip_request() (0 here), Camera_step_scene_script(), Scene_step_script_record().
+ *   &St06_cd_load_scene_cues; Scene_spawn_record(St06_cd_load_scene_spawn_record); D_800BBA90[0] = St06_cd_load_scene_layer0_init[0], the halfwords D_800BBAB0/D_800BBAB2 =
+ *   St06_cd_load_scene_layer0_init +2/+4; f05++; Scene_check_skip_request() (0 here), Camera_step_scene_script(), Scene_step_script_record().
  * - st0e St0e_setup_cutscene, f05 1 with D_80098788 0: the player's byte 0 &= 0xFC; func_8002EE90(0x56, 5),
  *   func_8002EE90(0x28, 0x80), Camera_init_scene_motion(0, 0, 0); state = 2; the clear; D_800BC7F0[0] = &St0e_cutscene_camera_commands, +0xA4 =
  *   &St0e_cutscene_handler_rows; Scene_spawn_record(St0e_cutscene_spawn_records), Scene_spawn_record(St0e_cutscene_spawn_records + 0x14); Camera_step_scene_script(), Scene_step_script_record(); f05++;
@@ -36,7 +36,7 @@ extern u8 St06_city_hall_intro_scene_cues[];
 extern u8 St06_cd_load_scene_spawn_record[];
 extern u8 St06_cd_load_scene_camera_commands[];
 extern u8 St06_cd_load_scene_cues[];
-extern u8 D_80123EF0[];
+extern u8 St06_cd_load_scene_layer0_init[];
 extern u8 St0e_cutscene_spawn_records[];
 extern u8 St0e_cutscene_camera_commands[];
 extern u32 St0e_cutscene_handler_rows[];
@@ -143,7 +143,7 @@ void functest_st06_St06_setup_scene_with_cd_loads(void) {
         FT_CHECK(w_arg[0][0] == 0 && w_arg[0][1] == 0 && w_arg[0][2] == 0);
         FT_CHECK((u8 *)(intptr_t)w_arg[1][0] == St06_cd_load_scene_spawn_record);
         FT_CHECK(D_800BC7F0[0] == PS1_A(St06_cd_load_scene_camera_commands));
-        FT_CHECK(D_800BBA90[0] == D_80123EF0[0] && memcmp(D_800BBAB0, D_80123EF0 + 2, 2) == 0 && memcmp(D_800BBAB2, D_80123EF0 + 4, 2) == 0);
+        FT_CHECK(D_800BBA90[0] == St06_cd_load_scene_layer0_init[0] && memcmp(D_800BBAB0, St06_cd_load_scene_layer0_init + 2, 2) == 0 && memcmp(D_800BBAB2, St06_cd_load_scene_layer0_init + 4, 2) == 0);
         FT_CHECK(memcmp(ps1ram + W_PL, plb, W_PLWIN) == 0);
         w_image(before, &lo, &spill);
     }
