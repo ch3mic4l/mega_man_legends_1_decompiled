@@ -1622,3 +1622,21 @@ views; the type and comment lines; and the FAKEMATCH body.
 | `st1a 0x80138E10` | `St1a_indexed_near_texture_f44` (was `D_80138E10`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1363`. Selects the f44 texture halfword by variant and f0D. |
 | `st1a 0x80138E12` | `St1a_indexed_near_texture_f46` (was `D_80138E12`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1364`. Selects the paired f46 texture halfword by variant and f0D. |
 | `st1a 0x80138EE0` | `St1a_indexed_near_colours` (was `D_80138EE0`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1417,1423`. Reads a colour byte by f0E and f0D before the optional brightness addition. |
+
+### m7-gname11 r1 batch D
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x80138DEA` | `St1a_orbit_sprite_radii` (was `D_80138DEA`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1288,1292`. Scales both sine and cosine before applying horizontal displacement. |
+| `st1a 0x80138DEC` | `St1a_orbit_sprite_y_offsets` (was `D_80138DEC`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1290`. Subtracts the selected halfword from the owner-relative Y coordinate. |
+| `st1a 0x80138DE8` | `St1a_orbit_sprite_f24` (was `D_80138DE8`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1296`. Loads f24 from the first halfword of the row selected by f0E. |
+| `st1a 0x80138D6C` | `St1a_orbit_sprite_frame_first` (was `D_80138D6C`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1294`. Reads f22 from the first byte of the frame pair indexed by f0F. |
+| `st1a 0x80138D6D` | `St1a_orbit_sprite_frame_second` (was `D_80138D6D`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1295`. Reads f23 from the second byte of the frame pair indexed by f0F. |
+| `st1a 0x80138DC8` | `St1a_orbit_sprite_default_f26` (was `D_80138DC8`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1300`. Loads f26 by signed f0D before the scene override. |
+| `st1a 0x80138DD8` | `St1a_orbit_sprite_scene_f26` (was `D_80138DD8`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1303`. Replaces f26 for scene words 0x1B00 and 0x1C00. |
+| `st1a 0x80138E80` | `St1a_scaled_fade_stop_sizes` (was `D_80138E80`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1452`. In the default mode a shrinking size below this limit ends the phase. |
+| `st1a 0x80138E82` | `St1a_scaled_fade_size_steps` (was `D_80138E82`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1459`. Replaces the size velocity when it becomes nonpositive in the default mode. |
+| `st1a 0x80138E84` | `St1a_scaled_fade_brightness_limits` (was `D_80138E84`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1460`. Selects size-based brightness at or below this size in the default mode. |
+| `st1a 0x80138EA0` | `St1a_scaled_fade_mode1_limits` (was `D_80138EA0`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1482`. Mode 1 uses this size as both brightness threshold and divisor. |
+| `st1a 0x80138EC0` | `St1a_scaled_fade_mode2_limits` (was `D_80138EC0`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1504`. Mode 2 accumulates fade above this size. |
+| `st1a 0x80138EC2` | `St1a_scaled_fade_mode2_steps` (was `D_80138EC2`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1505`. Mode 2 adds this byte to the cumulative fade. |

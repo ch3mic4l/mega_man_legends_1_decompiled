@@ -743,6 +743,10 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-gname11 r1: B texture frames and spark quads, src/ovl/st1a/text_80127AE4.c, include/ovl/st1a_decls.h, config/symbols.us.ovl.st1a.txt, docs/naming/st1a.md, docs/claims.md (own rows) | LIVE |
 | lane9 | m7-gname11 r1: C sprite offsets and spark probe, src/ovl/st1a/text_80127AE4.c, include/ovl/st1a_decls.h, config/symbols.us.ovl.st1a.txt, docs/naming/st1a.md, docs/claims.md (own rows) | LIVE |
 | lane9 | m7-gname11 r1: D orbit and fade data, src/ovl/st1a/text_80127AE4.c, config/symbols.us.ovl.st1a.txt, docs/naming/st1a.md, docs/naming-log/st1a.md, docs/claims.md (own rows) | LIVE |
+| lane9 | m7-gname11 r1: A ruin and shootable data, src/ovl/st00/text_80111718.c, config/symbols.us.ovl.st00.txt, docs/naming/st00.md, docs/claims.md (own rows) | released, local test: lane tip (orchestrator) |
+| lane9 | m7-gname11 r1: B texture frames and spark quads, src/ovl/st1a/text_80127AE4.c, include/ovl/st1a_decls.h, config/symbols.us.ovl.st1a.txt, docs/naming/st1a.md, docs/claims.md (own rows) | released, local test: lane tip (orchestrator) |
+| lane9 | m7-gname11 r1: C sprite offsets and spark probe, src/ovl/st1a/text_80127AE4.c, include/ovl/st1a_decls.h, config/symbols.us.ovl.st1a.txt, docs/naming/st1a.md, docs/claims.md (own rows) | released, local test: lane tip (orchestrator) |
+| lane9 | m7-gname11 r1: D orbit and fade data, src/ovl/st1a/text_80127AE4.c, config/symbols.us.ovl.st1a.txt, docs/naming/st1a.md, docs/naming-log/st1a.md, docs/claims.md (own rows) | released, local test: lane tip (orchestrator) |
 
 ## Coordination point: `game_80037534.c`
 

@@ -1262,10 +1262,10 @@ void MainGate_count_down_owner_orbit_sprite(StgRec *record) {
 
 #ifdef NON_MATCHING
 PS1_LAYOUT(StgFx, 0x48);
-extern u8 D_80138D6C[], D_80138D6D[];
+extern u8 St1a_orbit_sprite_frame_first[], St1a_orbit_sprite_frame_second[];
 extern u32 Scene_slot_actors[];
-extern u32 D_80138DC8[], D_80138DD8[];
-extern s16 D_80138DE8[], D_80138DEA[], D_80138DEC[];
+extern u32 St1a_orbit_sprite_default_f26[], St1a_orbit_sprite_scene_f26[];
+extern s16 St1a_orbit_sprite_f24[], St1a_orbit_sprite_radii[], St1a_orbit_sprite_y_offsets[];
 /* Places an orbit sprite relative to its owner and the active player.
  * Reads signed table selectors and sequences trig calls before table reloads.
  * Writes position, texture and shade, with scene-specific texture selection.
@@ -1285,22 +1285,22 @@ void Stg_place_owner_orbit_sprite(u8 *record) {
     sprite->f20 = owner->f38.z;
     angle = ratan2(player->pos.x - sprite->f1C, player->pos.z - sprite->f20) & 0xFFF;
     offset = rsin(angle);
-    offset = (s32)((u32)offset * (u32)(s32)*PS1_P(s16, PS1_A(D_80138DEA) + (s8)sprite->f0E * 8)) >> 12;
+    offset = (s32)((u32)offset * (u32)(s32)*PS1_P(s16, PS1_A(St1a_orbit_sprite_radii) + (s8)sprite->f0E * 8)) >> 12;
     sprite->f1C += offset;
-    sprite->f1E -= *PS1_P(u16, PS1_A(D_80138DEC) + (s8)sprite->f0E * 8);
+    sprite->f1E -= *PS1_P(u16, PS1_A(St1a_orbit_sprite_y_offsets) + (s8)sprite->f0E * 8);
     offset = rcos(angle);
-    offset = (s32)((u32)offset * (u32)(s32)*PS1_P(s16, PS1_A(D_80138DEA) + (s8)sprite->f0E * 8)) >> 12;
+    offset = (s32)((u32)offset * (u32)(s32)*PS1_P(s16, PS1_A(St1a_orbit_sprite_radii) + (s8)sprite->f0E * 8)) >> 12;
     sprite->f20 += offset;
-    sprite->f22 = *PS1_P(u8, PS1_A(D_80138D6C) + sprite->f0F * 2);
-    sprite->f23 = *PS1_P(u8, PS1_A(D_80138D6D) + sprite->f0F * 2);
-    sprite->f24 = *PS1_P(s16, PS1_A(D_80138DE8) + (s8)sprite->f0E * 8);
+    sprite->f22 = *PS1_P(u8, PS1_A(St1a_orbit_sprite_frame_first) + sprite->f0F * 2);
+    sprite->f23 = *PS1_P(u8, PS1_A(St1a_orbit_sprite_frame_second) + sprite->f0F * 2);
+    sprite->f24 = *PS1_P(s16, PS1_A(St1a_orbit_sprite_f24) + (s8)sprite->f0E * 8);
     shade = sprite->f0B * 6u;
     sprite->f18 = 0x2E000000u | shade | (shade << 8) | (shade << 16);
     sprite->f14 = 0x3DC0002E;
-    sprite->f26 = *PS1_P(u32, PS1_A(D_80138DC8) + (s8)sprite->f0D * 4);
+    sprite->f26 = *PS1_P(u32, PS1_A(St1a_orbit_sprite_default_f26) + (s8)sprite->f0D * 4);
     scene = *(u16 *)(D_800C4C48 + 8); /* PS1-layout: complete scene record halfword. */
     if ((u16)(scene - 0x1B00) <= 0x100 && (scene & 255) == 0) {
-        sprite->f26 = *PS1_P(u32, PS1_A(D_80138DD8) + (s8)sprite->f0D * 4);
+        sprite->f26 = *PS1_P(u32, PS1_A(St1a_orbit_sprite_scene_f26) + (s8)sprite->f0D * 4);
     }
 }
 #else
@@ -1423,15 +1423,15 @@ void MainGate_step_indexed_near_effect(StgRec *effect) {
     func_800341BC((u8 *)effect + 0x38 /* PS1-layout */, effect->f38.w / 2, 0, 0xA000, effect->f01, D_801397DC, color | 0x10000000, 0, 0x80);
 }
 
-extern s16 D_80138E80[];
-extern u16 D_80138E82[];
-extern s16 D_80138E84[];
-extern s16 D_80138EA0[];
-extern s16 D_80138EC0[];
-extern u8 D_80138EC2[];
+extern s16 St1a_scaled_fade_stop_sizes[];
+extern u16 St1a_scaled_fade_size_steps[];
+extern s16 St1a_scaled_fade_brightness_limits[];
+extern s16 St1a_scaled_fade_mode1_limits[];
+extern s16 St1a_scaled_fade_mode2_limits[];
+extern u8 St1a_scaled_fade_mode2_steps[];
 
 /* Scales and fades a record by its phase (f03 & 0xF): the size f3E grows by the speed f44 (itself sped by f46) against the limits of row f0D in
- * D_80138E80/D_80138EA0/D_80138EC0; the brightness lands in the colour word f40, then the matrix at 0x18 becomes a scale by f3E turned by
+ * St1a_scaled_fade_stop_sizes/St1a_scaled_fade_mode1_limits/St1a_scaled_fade_mode2_limits; the brightness lands in the colour word f40, then the matrix at 0x18 becomes a scale by f3E turned by
  * the spin byte f0B. A size or phase that runs out clears f3E and moves the record to its next step (f08). */
 /* Update the effect's scale and brightness from its phase and parameter row.
  * Rebuild the scaled matrix and spin it about Y on each active frame.
@@ -1449,15 +1449,15 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
         effect->vel_x += effect->vel_y;
         effect->f38.w += effect->vel_x;
         if (effect->vel_x <= 0) {
-            size_limit = D_80138E80[effect->f0D * 4]; /* f0D read per use: caching it changes 80 lines (848 -> 804 B) */
+            size_limit = St1a_scaled_fade_stop_sizes[effect->f0D * 4]; /* f0D read per use: caching it changes 80 lines (848 -> 804 B) */
             if (effect->f38.w < size_limit) {
                 effect->f38.w = 0;
                 effect->f08++;
                 return;
             }
             effect->vel_y = 0;
-            effect->vel_x = D_80138E82[effect->f0D * 4];
-            if (effect->f38.w <= D_80138E84[effect->f0D * 4]) {
+            effect->vel_x = St1a_scaled_fade_size_steps[effect->f0D * 4];
+            if (effect->f38.w <= St1a_scaled_fade_brightness_limits[effect->f0D * 4]) {
                 brightness = (s32)((u32)(effect->f38.w - size_limit) << 7) / effect->f38.w;
             } else {
                 brightness = 0x80;
@@ -1479,7 +1479,7 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
             effect->f08++;
             return;
         }
-        size_limit = D_80138EA0[effect->f0D * 4];
+        size_limit = St1a_scaled_fade_mode1_limits[effect->f0D * 4];
         if (effect->vel_x <= 0 && size_limit >= size) {
             brightness = 0x60 - (s32)((u32)(size_limit - size) << 7) / size_limit;
         } else {
@@ -1501,8 +1501,8 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
             effect->f08++;
             return;
         }
-        if (D_80138EC0[effect->f0D * 4] < effect->f38.w) {
-            fade_step = effect->state += D_80138EC2[effect->f0D * 8];
+        if (St1a_scaled_fade_mode2_limits[effect->f0D * 4] < effect->f38.w) {
+            fade_step = effect->state += St1a_scaled_fade_mode2_steps[effect->f0D * 8];
             if (fade_step <= 0x80) {
                 brightness = 0x80 - fade_step;
             } else {
