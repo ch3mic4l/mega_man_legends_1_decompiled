@@ -825,7 +825,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-baselinered1 r1: docs/claims.md (own row), tests/test_lint_baseline.py, config/lint_baseline/devicelint.ovl.st00.yaml (Stg_shootable_object_die comment only), tools/orch/mergetests.py, tests/test_orch_mergetests.py, docs/mergetests-known-failures.md (the two test_lint_baseline rows); BASE `fff26c2bd0`; local test: lane tip (orchestrator) | live |
 | lane8 | m7-ps1exact3 r1: BASE b72e4667f5, docs/claims.md (own row), docs/hard/hard-m7-zerodiff1.md (next cells 6,8,10,12-17,20), src/ovl/st00/text_80111718.c (Stg_breakable_tip_over), src/ovl/st05/text_8011A194.c (Stg_spawn_player_orbit_shot), src/ovl/st05/text_8012BD2C.c (St05_step_message_35), src/ovl/st0e/text_80109094.c (Stg_init_entry_object), src/ovl/st13/text_80104F90.c (Stg_init_entry_object), src/ovl/st14/text_801011D4.c (Stg_init_entry_object), src/ovl/st13/text_80104F90.c (Stg_actor_variant_step), src/ovl/st1d/text.c (Stg_entry_setup), src/ovl/st1d/text_8010A570.c (Stg_init_object_with_children), src/ovl/st06/text_8011146C.c (Stg_path_mover_step), src/pc/functest/st05_St05_step_message_37.c (row 10 tier comment), local test: lane tip (orchestrator) | released |
 | lane8 | m7-fieldtool1fix1 r1: tools/rename_field.py, tests/test_rename.py, docs/commands.md (rename.py row), docs/claims.md (own row); local test: lane tip (orchestrator) | released |
-| lane8 | m7-aftermergedfix2 r1: Servbot m7-aftermergedfix2 (external servbot/tips.py, tests/test_after_merged.py, tests/test_core.py, README.md) | live |
+| lane8 | m7-aftermergedfix2 r1: Servbot m7-aftermergedfix2 (external servbot/tips.py, tests/test_after_merged.py, tests/test_core.py, README.md) | released |
 
 ## Coordination point: `game_80037534.c`
 
