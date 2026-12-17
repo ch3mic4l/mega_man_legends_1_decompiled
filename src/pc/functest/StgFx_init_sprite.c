@@ -2,9 +2,9 @@
  * f3 and three data bytes. The expectation comes from the original asm, read instruction by instruction (StgFx_init_sprite.s of the matching build's split):
  *
  *   - word 0x18 = 0x2E404040, byte 0x22 = 0x20, word 0x14 = 0x3D48002E, byte 0x23 = 0, byte 6 |= 0x20, byte 0 |= 2 (lbu, ori, sb: the other bits keep);
- *   - the byte at 3 (lbu, compared as an int, so 0..255) picks: 1 -> halfword 0x24 = 0x20, byte 3 = 1, byte 0xB = D_80097DE8;
- *     0 (the slti against 2) -> 0x24 = 0xD, byte 3 = 0, byte 0xB = D_80097DE4; 2 -> 0x24 = 0x40, byte 3 = 2, byte 0xB = D_80097DEC;
- *     3 -> 0x24 = 0x80, byte 3 = 0, byte 0xB = D_80097DE4; every other value (4..255) -> 0x24 = 0xD, byte 3 = 0, byte 0xB = D_80097DE4;
+ *   - the byte at 3 (lbu, compared as an int, so 0..255) picks: 1 -> halfword 0x24 = 0x20, byte 3 = 1, byte 0xB = StgFx_sprite_phase_holds_1;
+ *     0 (the slti against 2) -> 0x24 = 0xD, byte 3 = 0, byte 0xB = StgFx_sprite_phase_holds; 2 -> 0x24 = 0x40, byte 3 = 2, byte 0xB = StgFx_sprite_phase_holds_2;
+ *     3 -> 0x24 = 0x80, byte 3 = 0, byte 0xB = StgFx_sprite_phase_holds; every other value (4..255) -> 0x24 = 0xD, byte 3 = 0, byte 0xB = StgFx_sprite_phase_holds;
  *     the halfword store is 16 bits: byte 0x25 becomes 0;
  *   - then byte 8 is read, byte 0xA = 0 and byte 8 is stored back plus one (a byte: 0xFF wraps to 0);
  *   - nothing else is written: the other bytes of the record and the three data bytes keep their value.
@@ -14,8 +14,8 @@
  * record at an arbitrary offset with guard bytes around it, the three data bytes at their symbols' offsets, distinct and different per case).
  *
  * Alignment invariant (no aliasing case, deliberately): the function stores whole words at rec+0x18 and rec+0x14, so a record is word-aligned (StgFx;
- * the PS1 would fault otherwise). D_80097DE4/E8/EC are word-aligned globals, so an aligned record's +3 byte (or +7, +0xB) cannot lie on any of them: no
- * valid input distinguishes "read D_80097DE4 before the store of f3" from the other order. The order in the C (the read first, pinned by PS1_ORDER()) is
+ * the PS1 would fault otherwise). StgFx_sprite_phase_holds/E8/EC are word-aligned globals, so an aligned record's +3 byte (or +7, +0xB) cannot lie on any of them: no
+ * valid input distinguishes "read StgFx_sprite_phase_holds before the store of f3" from the other order. The order in the C (the read first, pinned by PS1_ORDER()) is
  * therefore a guarantee of the asm's sequence, not a repair a test can show; the mutation control of this fix is absent for that reason. */
 #include "functest.h"
 
@@ -33,7 +33,7 @@ void StgFx_init_sprite(StgFx *rec);
 #define REC_OFF 0x000C0000u /* an arbitrary 0x40-byte record */
 #define SZ 0x40u
 #define GUARD 0x20u
-#define DATA_E4 0x00097DE4u /* the data symbols D_80097DE4, D_80097DE8, D_80097DEC (bytes) */
+#define DATA_E4 0x00097DE4u /* the data symbols StgFx_sprite_phase_holds, StgFx_sprite_phase_holds_1, StgFx_sprite_phase_holds_2 (bytes) */
 #define DATA_E8 0x00097DE8u
 #define DATA_EC 0x00097DECu
 

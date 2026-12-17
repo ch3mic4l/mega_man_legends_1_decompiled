@@ -1188,19 +1188,19 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -        t = odds_v >> 24;
 +        t = high;
          if (pick < t) {
-             *(u32 *)(rec + 0x44) = PS1_A(D_8009A5A0); /* PS1-layout */
+             *(u32 *)(rec + 0x44) = PS1_A(StgFx_spray_variant_entry_0); /* PS1-layout */
              rec[9] = 0; /* PS1-layout */
 -        } else if (pick < (t += (odds_v >> 16) & 0xFF)) {
 +        } else if (pick < (t += mid)) {
-             *(u32 *)(rec + 0x44) = PS1_A(D_8009A5D0); /* PS1-layout */
+             *(u32 *)(rec + 0x44) = PS1_A(StgFx_spray_variant_entry_1); /* PS1-layout */
              rec[9] = 1; /* PS1-layout */
 -        } else if (pick < (t += (odds_v >> 8) & 0xFF)) {
 +        } else if (pick < (t += low)) {
-             *(u32 *)(rec + 0x44) = PS1_A(D_8009A600); /* PS1-layout */
+             *(u32 *)(rec + 0x44) = PS1_A(StgFx_spray_variant_entry_2); /* PS1-layout */
              rec[9] = 2; /* PS1-layout */
 -        } else if (pick < (t += odds_v & 0xFF)) {
 +        } else if (pick < (t += last)) {
-             *(u32 *)(rec + 0x44) = PS1_A(D_8009A630); /* PS1-layout */
+             *(u32 *)(rec + 0x44) = PS1_A(StgFx_spray_variant_entry_3); /* PS1-layout */
              rec[9] = 3; /* PS1-layout */
 ```
 
@@ -1223,7 +1223,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -        t = odds_v >> 24;
 +        t = high;
          if (pick < t) {
-             *(u32 *)(rec + 0x44) = PS1_A(D_8009A5A0); /* PS1-layout */
+             *(u32 *)(rec + 0x44) = PS1_A(StgFx_spray_variant_entry_0); /* PS1-layout */
 ```
 
 ### remaining-count

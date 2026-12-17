@@ -577,8 +577,8 @@ void StgFx_dispatch_sprite(ObjHdr *slot) {
  * shared tails), f14 before f18, kind before f06. Equivalence test src/pc/functest/StgFx_init_sprite.c (kept).
  * Sets up a sprite for the billboard renderer. Fills the texture and color words, sets mask 0x02 in kind
  * and mask 0x20 in f06, and sets the texture origin to (0x20, 0). Variant f3 selects a radius, a normalized
- * variant, and the f0B countdown from D_80097DE4/E8/EC (E8 for 1, EC for 2, E4 otherwise). Clears f0A and advances f08. */
-extern u8 D_80097DE4[4], D_80097DE8[4], D_80097DEC[4]; /* rows of four bytes, read at [0] */
+ * variant, and the f0B countdown from StgFx_sprite_phase_holds/E8/EC (E8 for 1, EC for 2, E4 otherwise). Clears f0A and advances f08. */
+extern u8 StgFx_sprite_phase_holds[4], StgFx_sprite_phase_holds_1[4], StgFx_sprite_phase_holds_2[4]; /* rows of four bytes, read at [0] */
 
 void StgFx_init_sprite(StgFx *fx) {
     fx->f14 = 0x3D48002E;
@@ -591,25 +591,25 @@ void StgFx_init_sprite(StgFx *fx) {
     case 0:
     default:
         fx->f24 = 0xD;
-        fx->f0B = D_80097DE4[0];
+        fx->f0B = StgFx_sprite_phase_holds[0];
         PS1_ORDER(); /* the PC build keeps the original's order: the byte read before the store of f3 */
         fx->f3 = 0;
         break;
     case 1:
         fx->f24 = 0x20;
-        fx->f0B = D_80097DE8[0];
+        fx->f0B = StgFx_sprite_phase_holds_1[0];
         PS1_ORDER();
         fx->f3 = 1;
         break;
     case 2:
         fx->f24 = 0x40;
-        fx->f0B = D_80097DEC[0];
+        fx->f0B = StgFx_sprite_phase_holds_2[0];
         PS1_ORDER();
         fx->f3 = 2;
         break;
     case 3:
         fx->f24 = 0x80;
-        fx->f0B = D_80097DE4[0];
+        fx->f0B = StgFx_sprite_phase_holds[0];
         PS1_ORDER();
         fx->f3 = 0;
         break;
@@ -623,7 +623,7 @@ extern u8 StgFx_phase1_timer_reloads[]; /* f0B reload per f3, a byte every 4 */
 /* Phase 1 of the effect set up by StgFx_init_sprite, state 1 of the dispatcher StgFx_dispatch_sprite (`fx` is the effect record, f3 its variant 0, 1 or 2).
  * Each frame the packed color word f18 has 0x40404 subtracted (added for variant 2) and the halfwords f1E and f24
  * move (f1E -1 and f24 +1 for variant 0, f24 -1 for 1, f1E -5 and f24 +6 for 2). The countdown byte f0B (set by StgFx_init_sprite from
- * D_80097DE4/E8/EC) runs out in f0B frames; then f0B is reloaded from StgFx_phase1_timer_reloads[4 * f3], the state f08 goes up by 1 and f22 becomes 0x40.
+ * StgFx_sprite_phase_holds/E8/EC) runs out in f0B frames; then f0B is reloaded from StgFx_phase1_timer_reloads[4 * f3], the state f08 goes up by 1 and f22 becomes 0x40.
  * The billboard renderer `Model_draw_billboard` receives the record at +0x14 and reads f1E as Y, f24 as radius and f18 as the primitive color. */
 void StgFx_step_sprite_phase_1(StgFx *fx) {
     switch (fx->f3) {
@@ -1021,14 +1021,14 @@ typedef struct {
     u16 accel[3];   /* 0x32 */
     StgFxSprayAt at; /* 0x38 */
     u32 colour;     /* 0x40 */
-    u32 entry;      /* 0x44: PS1 address of D_8009A5A0 .. D_8009A660 */
+    u32 entry;      /* 0x44: PS1 address of StgFx_spray_variant_entry_0 .. StgFx_spray_variant_entry_4 */
 } StgFxSpray;
 PS1_LAYOUT(StgFxSpray, 0x48);
 
-extern u8 D_8008A310[]; /* not $gp in the asm: size over 32 or unsized */
+extern u8 StgFx_spray_contact_bounds[]; /* not $gp in the asm: size over 32 or unsized */
 
 /* The move step of a stage effect record (the twin of Stage_pickup_move, handler 1 of the dispatcher above): the acceleration halfwords (+0x32, +0x34, +0x36) are added to the speeds (+0x2C, +0x2E, +0x30), which are added to the
- * position (+0x38, +0x3A, +0x3C); StgFx_spray_tumble runs, and Contact_move_effect moves the old position to the new one against the stage (the table D_8008A310, 0xC bytes per entry of the kind in +0xA). On a hit the
+ * position (+0x38, +0x3A, +0x3C); StgFx_spray_tumble runs, and Contact_move_effect moves the old position to the new one against the stage (the table StgFx_spray_contact_bounds, 0xC bytes per entry of the kind in +0xA). On a hit the
  * position is the answer of the collision; on mask 0x1000 it halves the scale and vertical speed. When half the vertical speed is below 2, it sets countdown 1, resets the matrix and advances state; Contact_reflect_speed turns the speed by the answer;
  * StgFx_spray_test_reach closes. */
 void StgFx_spray_move(u8 *rec) {
@@ -1044,7 +1044,7 @@ void StgFx_spray_move(u8 *rec) {
     *(u16 *)(rec + 0x3C) += (spray->vel[2] += spray->accel[2]); /* PS1-layout: an unsigned update of the s16 at.z */
     next_pos = *(StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 (StgPos), a whole copy */
     StgFx_spray_tumble(rec);
-    collision = Contact_move_effect(&next_pos, &previous_pos, 1, spray->type * 0xC + D_8008A310); /* PS1-layout: D_8008A310 holds 0xC-byte rows */
+    collision = Contact_move_effect(&next_pos, &previous_pos, 1, spray->type * 0xC + StgFx_spray_contact_bounds); /* PS1-layout: StgFx_spray_contact_bounds holds 0xC-byte rows */
     if (collision != 0) {
         *(u16 *)(rec + 0x38) = next_pos.x; /* PS1-layout: an unsigned store to the s16 at.x */
         *(u16 *)(rec + 0x3A) = next_pos.y; /* PS1-layout: an unsigned store to the s16 at.y */
@@ -1199,15 +1199,15 @@ extern u16 StgFx_spray_angle_steps[]; /* angle step per count (4096 / count) */
 extern u8 StgFx_spray_type_rows[][16]; /* rows of 16 bytes: record types picked by rand() & 0xF */
 extern s16 StgFx_spray_horizontal_speeds[]; /* per type: the horizontal speed */
 extern u16 StgFx_spray_vertical_speeds[]; /* per type: the vertical speed */
-extern u32 D_8009A5A0[]; /* the five entries picked by the odds bytes */
-extern u32 D_8009A5D0[];
-extern u32 D_8009A600[];
-extern u32 D_8009A630[];
-extern u32 D_8009A660[];
+extern u32 StgFx_spray_variant_entry_0[]; /* the five entries picked by the odds bytes */
+extern u32 StgFx_spray_variant_entry_1[];
+extern u32 StgFx_spray_variant_entry_2[];
+extern u32 StgFx_spray_variant_entry_3[];
+extern u32 StgFx_spray_variant_entry_4[];
 
 /* Sprays `count` (max 16) StgFx records from the pool (func_80031618) round `pos`: angle steps from StgFx_spray_angle_steps, the type from row `row`
  * (max 5) of StgFx_spray_type_rows, speeds from rcos/rsin times StgFx_spray_horizontal_speeds[type], a random colour. Each odds byte (top first) is the chance of one of
- * the five entries D_8009A5A0..D_8009A660 at +0x44. Effect_scale_start calls it with count 3, odds 0x40404040, row 1.
+ * the five entries StgFx_spray_variant_entry_0..StgFx_spray_variant_entry_4 at +0x44. Effect_scale_start calls it with count 3, odds 0x40404040, row 1.
  * Test: src/pc/functest/StgFx_spray.c. */
 /* FAKEMATCH(param-copy, edited body): full-width parameter copies set the prologue save order; refused in MATCHING by [M14], admitted by user 2026-12-03 OF5-Q1 (b) */
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
@@ -1241,20 +1241,20 @@ void StgFx_spray(void *pos, u32 count, u32 odds, u32 row) {
         pick = rand() & 0xFF; /* a roll out of 256, against the odds bytes' running sum */
         odds_sum = odds >> 24;
         if (pick < odds_sum) {
-            rec->entry = PS1_A(D_8009A5A0);
+            rec->entry = PS1_A(StgFx_spray_variant_entry_0);
             rec->variant = 0;
         } else if (pick < (odds_sum += (odds >> 16) & 0xFF)) {
-            rec->entry = PS1_A(D_8009A5D0);
+            rec->entry = PS1_A(StgFx_spray_variant_entry_1);
             rec->variant = 1;
         } else if (pick < (odds_sum += (odds >> 8) & 0xFF)) {
-            rec->entry = PS1_A(D_8009A600);
+            rec->entry = PS1_A(StgFx_spray_variant_entry_2);
             rec->variant = 2;
         } else if (pick < (odds_sum += odds & 0xFF)) {
-            rec->entry = PS1_A(D_8009A630);
+            rec->entry = PS1_A(StgFx_spray_variant_entry_3);
             rec->variant = 3;
         } else {
             rec->f03 = 1;
-            rec->entry = PS1_A(D_8009A660);
+            rec->entry = PS1_A(StgFx_spray_variant_entry_4);
             rec->variant = 4;
         }
         memcpy(&rec->at, from, 8);
@@ -1511,11 +1511,11 @@ void Stage_pickup_take_hop(u8 *rec) {
     ((StgFx *)rec)->f08++;
 }
 
-extern u16 D_80097EE0[]; /* per type: the halfword +0x3E */
+extern u16 Stage_pickup_base_scales[]; /* per type: the halfword +0x3E */
 
 /* The rising phase of a hopping effect record (the state after Stage_pickup_take_hop, which set the vertical speed +0x2E = -0x28 and the gravity +0x34 = 5): the
  * record's matrix at +0x18 is rebuilt each frame, scaled by the size halfword +0x3E (half of it on two axes, all of it on the third) and turned 0x180 about
- * Y; the height +0x3A moves by the speed, the speed grows by the gravity, the size shrinks by D_80097EE0[type] / 8 (type = byte +0xA); once the speed is
+ * Y; the height +0x3A moves by the speed, the speed grows by the gravity, the size shrinks by Stage_pickup_base_scales[type] / 8 (type = byte +0xA); once the speed is
  * no longer negative (the top of the arc) the state byte +8 goes up. Which effect it is is not known. Reached by the variant START-SQUP-HOLD. */
 void Stage_pickup_take_rise(u8 *rec) {
     StgFxSpray *spray = (StgFxSpray *)rec;
@@ -1537,7 +1537,7 @@ void Stage_pickup_take_rise(u8 *rec) {
     vspeed = spray->vel[1] + spray->accel[1];
     *(s16 *)(rec + 0x2E) = vspeed;
     *(u16 *)(rec + 0x3A) = *(u16 *)(rec + 0x3A) + vspeed;
-    spray->at.scale = spray->at.scale - (D_80097EE0[spray->type] >> 3);
+    spray->at.scale = spray->at.scale - (Stage_pickup_base_scales[spray->type] >> 3);
     if (*(s16 *)(rec + 0x2E) >= 0) {
         spray->state++;
     }
@@ -1706,7 +1706,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
         }
         rec[0xA] = type;
         *(u32 *)(rec + 0x44) = PS1_A(Stage_pickup_spray_entries + type * 5); /* PS1-layout: the entries of Stage_pickup_spray_entries are 0x14 bytes (five words) apart */
-        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
+        *(u16 *)(rec + 0x3E) = Stage_pickup_base_scales[type];
         /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
         *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
         *(u16 *)(rec + 0xE) = type_roll >> 4;
@@ -1751,7 +1751,7 @@ void Stage_pickup_spray(void *pos, u32 spec) {
             continue;
         }
         rec[0xA] = type;
-        *(u16 *)(rec + 0x3E) = D_80097EE0[type];
+        *(u16 *)(rec + 0x3E) = Stage_pickup_base_scales[type];
         /* PS1-layout: rotation halfwords at +0xC and +0xE, velocity at +0x2C and +0x2E. */
         *(u16 *)(rec + 0xC) = type_roll & 0xFFF;
         *(u16 *)(rec + 0xE) = type_roll >> 4;
