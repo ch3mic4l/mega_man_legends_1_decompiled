@@ -817,7 +817,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane7 | m7-tailcensus1 r1: docs/hard/tail-census.md (new research census only), docs/claims.md (own row), local test: lane tip (orchestrator) | released |
 | lane9 | m7-tippickmsg1 r1: tools/orch/tippick.py, tests/test_orch_tippick.py | released |
 | lane8 | m7-fnname15 r1: docs/claims.md (own row), docs/naming-log/main-80010000.md (own section only, proposal audit for src/main/game_8002C794.c 8002C8CC, pool_alloc.c 80031518, nearobj_table.c 800341BC, game_80063BA8.c 80063BC8, game_8003545C.c 800358E8 and game_8003B8B0.c 8003BE38, no source edits), local test: lane tip (orchestrator) | released |
-| lane8 | m7-aftermergedfix1 r1: Servbot m7-aftermergedfix1 (external servbot/core.py, tests/test_after_merged.py, README.md); local test: lane tip (orchestrator) | live |
+| lane8 | m7-aftermergedfix1 r1: Servbot m7-aftermergedfix1 (external servbot/core.py, tests/test_after_merged.py, README.md); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
