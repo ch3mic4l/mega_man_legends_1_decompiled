@@ -644,7 +644,7 @@ void Stg_throwable_set_break_fx(StgRec *arg0, StgFx *arg1);
 void Stg_fill_position_effect_19(StgRec *arg0, StgFx *arg1);
 extern u32 St05_floater_mode_handlers[];
 void Stg_floater_clear_flag_02(StgRec *arg0);
-extern u32 D_801321B4[];
+extern u32 St05_route_and_facing_actor_kinds[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 void St05_defer_record_10C_free_354C(StgRec *arg0);
 void St05_defer_record_10C_free_4474(StgRec *arg0);
@@ -669,18 +669,18 @@ extern u32 St05_f0C_handlers_a[];
 void St05_dispatch_f0C_handler_a(ObjHdr *h);
 extern u32 St05_hit_spin_actor_handlers[];
 typedef void StgFnA(StgRec *, u32);
-extern u16 D_8013231C[];
-extern u16 D_8013231E[];
-extern u16 D_80132320[];
+extern u16 St05_placed_model_x_positions[];
+extern u16 St05_placed_model_y_positions[];
+extern u16 St05_placed_model_z_positions[];
 void St05_init_placed_model_actor(StgRec *arg0);
 void St05_clear_carry_links_and_free(StgRec *);
 void St05_idle_placed_hit_spin_actor_2(StgRec *);
 void St05_set_mode_waypoint_approach(StgRec *arg0);
-extern u8 D_801322CC[];
-extern u8 D_801322CD[];
-extern u8 D_801322E4[];
+extern u8 St05_waypoint_x_coords[];
+extern u8 St05_waypoint_z_coords[];
+extern u8 St05_waypoint_route_entries[];
 void St05_step_actor_turn_to_next_waypoint(StgRec *arg0);
-extern u32 D_801323CC[];
+extern u32 St05_hit_spin_sub_handlers[];
 void Stg_dispatch_f0B_handler(StgRec *arg0);
 extern u32 St05_f0C_handlers_b[];
 void St05_dispatch_f0C_handler_b(StgRec *arg0);
@@ -766,7 +766,7 @@ typedef struct {
     s8 f0D;
     u8 pad0E;
     s8 f0F;
-    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
+    u32 f10;      /* 0x10, the PS1 address of St05_event_object_reach_box / St05_award_a_reach_box */
     u8 pad14[4];
     u32 m[8];     /* 0x18 */
     u8 pad38[6];
@@ -777,7 +777,7 @@ typedef struct {
     u32 f4C;      /* 0x4C */
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
-extern u8 D_80137674[];
+extern u8 St05_event_object_reach_box[];
 /* The two set-ups view their StgRec parameter as the orb record through a macro, not a local (a pointer local is the other spelling). */
 #define ORB ((St05Orb *)arg0)
 /* Sets up the record: bit 1 and 2 of its first byte, the bank wrapper on +3, an identity matrix turned about Y by the low two bits of +3, the colour 0x808080 at +0x40, the
@@ -795,7 +795,7 @@ void Stg_event_object_run(StgRec *arg0);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 St05_award_a_handlers[];
 void Stg_award_a_run(ObjHdr *arg0);
-extern u8 D_801376B4[];
+extern u8 St05_award_a_reach_box[];
 /* Sets up the record like Stg_event_object_init (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
 void Stg_award_a_init(StgRec *arg0);
@@ -816,7 +816,7 @@ void Stg_award_b_end(StgRec *arg0);
 extern u32 St05_route_group_handlers[];
 void Stg_stage_slots_run(ObjHdr *arg0);
 void Stg_idle_route_group_3(StgRec *arg0);
-extern u32 D_80137754[];
+extern u32 St05_hold_marker_handlers[];
 void Stg_run_state_clear_f48(ObjHdr *h);
 void St05_step_actor_flag_670_wait(StgRec *arg0);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
@@ -836,7 +836,7 @@ extern u8 St05_scene_670_camera_yaws[], St05_scene_670_camera_pitches[], St05_sc
  * func_80063BC8, St05_finish_scene_from_flags and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
  * func_80042314(player), set mask 0x02 in the player's f00, then Pool_defer_classE0_free(rec) and
  * Sce_flag_clear(0x670), but only once func_8003A13C() == 0; cases 8, 9 and 16 to 20 do nothing. */
-/* Step the scene from D_80137754 row 2. Position the linked object and start the effect.
+/* Step the scene from St05_hold_marker_handlers row 2. Position the linked object and start the effect.
  * Use the scene flags to select a branch and wait for its cue before restoring the player.
  * The scene's identity is still open. */
 void St05_step_scene_670(StgRec *record) {
