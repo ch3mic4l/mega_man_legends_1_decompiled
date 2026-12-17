@@ -760,6 +760,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane7 | m7-tailcensus1 r1: docs/hard/tail-census.md (new research census only), docs/claims.md (own row), local test: lane tip (orchestrator) | live |
 | lane7 | m7-tailcensus1 r1: docs/hard/tail-census.md (new research census only), docs/claims.md (own row), local test: lane tip (orchestrator) | released |
 | lane7 | m7-tailcensus1 r1: docs/hard/tail-census.md (new research census only), docs/claims.md (own row), local test: lane tip (orchestrator) | live |
+| lane7 | m7-tailcensus1 r1: docs/hard/tail-census.md (new research census only), docs/claims.md (own row), local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 

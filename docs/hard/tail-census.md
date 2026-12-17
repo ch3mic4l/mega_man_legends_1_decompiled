@@ -75,7 +75,7 @@ Use one offset diagram per record kind, showing *complete* input and output widt
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F063 | `main/game_80043F34` | `Stage_fade_step` | 1296 | 0 | MAT | [ObjFn takes a byte pointer](../lane-rules-promotion.md#L291). A typed handler breaks the call and a hand conversion fails D17 despite the [matrix work](hard-m7-fablepass7.md#L21). |
+| F063 | `main/game_80043F34` | `Stage_fade_step` | 1296 | 0 | MAT | [ObjFn takes a byte pointer](../lane-rules-promotion.md#L295). A typed handler breaks the call and a hand conversion fails D17 despite the [matrix work](hard-m7-fablepass7.md#L21). |
 | F066 | `main/game_80047318` | `Effect_scale_start` | 848 | 0 | MAT | [Other byte-offset casts survive both macros](hard-m7-f066fm1.md#L20) [P4/D17]. |
 | F132 | `st00/text_80111718` | `Stg_breakable_tip_over` | 432 | 0 | MAT | [Rotation-only view overlaps live translation storage](hard-m7-fnlstage6.md#L10) [P5]. |
 | F192 | `st0e/text_80109094` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Rotation-only MATRIX plus narrow copy and frame dependency](hard-m7-fnlstage11.md#L14) [P5/M31]. |
@@ -137,7 +137,7 @@ Trace all writers to the point of consumption. An observed in-range sample is in
 
 ## By-value spark endpoints (ARG)
 
-All three are +40 B with 38 register and 21 stack differences each. Compare the **caller and callee together** using the actual [two-word endpoint](../../include/ovl/stgsparkline.h#L6). The callee wants a word member. The caller wants eight halfword reloads where [nine initialized constructions produced four words](hard-m7-astrapass10.md#L36). A change of argument alignment is only useful if both sides keep their real ABI. [P10](../lane-rules-promotion.md#L371) covers a by-address block copy. [Pad omission by value, explicit pad stores and member-only residue](hard-m7-ovlpromo2.md#L88) all failed the two-copy review or diff. Do not assume a third-copy exception.
+All three are +40 B with 38 register and 21 stack differences each. Compare the **caller and callee together** using the actual [two-word endpoint](../../include/ovl/stgsparkline.h#L6). The callee wants a word member. The caller wants eight halfword reloads where [nine initialized constructions produced four words](hard-m7-astrapass10.md#L36). A change of argument alignment is only useful if both sides keep their real ABI. [P10](../lane-rules-promotion.md#L369) covers a by-address block copy. [Pad omission by value, explicit pad stores and member-only residue](hard-m7-ovlpromo2.md#L88) all failed the two-copy review or diff. Do not assume a third-copy exception.
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
@@ -147,12 +147,12 @@ All three are +40 B with 38 register and 21 stack differences each. Compare the 
 
 ## Constant placement and allocation priority (SET)
 
-Read the compiler's loop notes, weighted reference count and live interval at the first competing definitions, as [demonstrated on the three counters](hard-m7-f060fm1.md#L13). Test on one walker first. A useful form has to move a definition or a *real* use without extending an unrelated live range. [Eleven scope and order changes](hard-m7-fbmain1.md#L57) and [four searches](hard-m7-fbmain1.md#L78) did not solve the pair. The unmeasured parked constant is a [P3 device](../lane-rules-promotion.md#L228) at best. Do not count it as a plain solution.
+Read the compiler's loop notes, weighted reference count and live interval at the first competing definitions, as [demonstrated on the three counters](hard-m7-f060fm1.md#L13). Test on one walker first. A useful form has to move a definition or a *real* use without extending an unrelated live range. [Eleven scope and order changes](hard-m7-fbmain1.md#L58) and [four searches](hard-m7-fbmain1.md#L80) did not solve the pair. The unmeasured parked constant is a [P3 device](../lane-rules-promotion.md#L228) at best. Do not count it as a plain solution.
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F035 | `main/game_800203A8` | `Map_walk_models_mode01` | 416 | 9 | SET | Mask materializes before 0x7fffffff. [FBM 12 fixes the order but swaps mask and end in s5/s6](hard-m7-fbmain1.md#L50). |
-| F036 | `main/game_800203A8` | `Map_walk_models_mode23` | 416 | 9 | SET | Same four register, three immediate and two displaced lines. [Same installed FBM 2](hard-m7-fbmain1.md#L64). |
+| F035 | `main/game_800203A8` | `Map_walk_models_mode01` | 416 | 9 | SET | Mask materializes before 0x7fffffff. [FBM 12 fixes the order but swaps mask and end in s5/s6](hard-m7-fbmain1.md#L54). |
+| F036 | `main/game_800203A8` | `Map_walk_models_mode23` | 416 | 9 | SET | Same four register, three immediate and two displaced lines. [Same installed FBM 2](hard-m7-fbmain1.md#L66). |
 | F020 | `main/game_80017618` | `Sound_init` | 436 | 40 | SET | [Three linked lines left at size](hard-m7-hardhand7.md#L172). Loads 127 before clearing two arguments and forming the queue address. F1 alone failed. |
 | F060 | `main/game_80037534` | `Stage_idx_apply_choices` | 1068 | 57 | SET | +20 B. Counter priorities rotate. [Six trial zeros](hard-m7-f060fm1.md#L59) depend on extra weighting and a halfword stride device [P5]. [Doubled F1](hard-m7-f060fm1.md#L100) is out. |
 | F134 | `st02/text` | `Stg_scene_phase_step` | 360 | 10 | SET | The two display steps must survive the angle update. [Two large screens](hard-m7-hardhand6.md#L51) prefer a 17-line subtraction form by score. Uninitialized pointer seed fails [P5]. |
@@ -285,7 +285,7 @@ Claim the three `Stg_fx_sparks_update` copies in st0e, st14 and st1a. First use 
 ## Decisions outside the five
 
 * **TAILCENSUS-Q1.** Should [P21](../lane-rules-promotion.md#L355) remain a five-function pilot (A), or should a separate task evaluate just F243 and F019 as two-arm PS1EXACT candidates (B)? **Default A.** B would require fresh linked evidence, explicit labels for every refusal including the F019 loop device, unchanged safe PC arms, retained fixtures and separate counts. This would add zero plain matches. It would confer no permission on the rest of EXT or BOUNDS.
-* **TAILCENSUS-Q2.** Should the walker retry stay plain (A), or also measure [the previously excluded L2](hard-m7-fbmain1.md#L60) as a separate parked-const FAKEMATCH fallback for F035/F036 (B)? **Default A.** The general class exists under [P3]. The earlier brief explicitly left this use for a ruling. B would still require evidence for the local, the marker and clean checks for both copies. An unchanged allocation result on FBM 12 alone would not establish that L2 works.
+* **TAILCENSUS-Q2.** Should the walker retry stay plain (A), or also measure [the previously excluded L2](hard-m7-fbmain1.md#L62) as a separate parked-const FAKEMATCH fallback for F035/F036 (B)? **Default A.** The general class exists under [P3]. The earlier brief explicitly left this use for a ruling. B would still require evidence for the local, the marker and clean checks for both copies. An unchanged allocation result on FBM 12 alone would not establish that L2 works.
+* **[FBM12-Q1](hard-m7-fbmain1.md#L89).** Should the split first-word read in F035/F036 remain diagnostic unless the logic requires it (A), or should these two walks get a specific exception on fresh linked evidence (B)? **Default A.** [No intervening store justifies the split](hard-m7-fbmain1.md#L68) under [M1]. Test any allocation improvement again with the ordinary first-word clear.
 
 Preserve the existing refusals on private prototypes, duplicated count work, unsupported scalar aliases, doubled F1 and overlapping copies. None of the five tasks needs those rules relaxed. Revisit only with new evidence about the object, the call or the exact observed access.
-
