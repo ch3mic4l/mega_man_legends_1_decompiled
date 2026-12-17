@@ -799,6 +799,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-ps1exact5 r1: src/ovl/st00/text.c (Stg_entry_setup), src/ovl/st1a/text_80103CB8.c (Stg_transition_step), docs/claims.md (own row), tools/orch/tippick.py, tests/test_orch_tippick.py | released |
 | lane6 | m7-codesnapkey1 r1: m7-codesnapkey1 r1 (BASE 5028ce056e): tools/mjs/codesnap.py, tests/test_gatecode.py, docs/mjs.md, docs/claims.md (own row); lane3's m7-homegate1 row on test_gatecode.py/docs/mjs.md is a merged, released task's stale copy (fa2610203f); tip gate fix: tools/orch/mergetests.py (SCANS row for tests/test_gatecode.py: its splat-yaml check globs config/); decomp's m7-baselinered1 row on that file is a merged, released task's stale copy (74a4e94942); local test: lane tip (orchestrator) | released |
 | lane4 | m7-fieldname1 r1: m7-fieldname1 r1 (mml-m7-fieldname1-r1, BASE d2e0bf62e801): docs/claims.md (own row), tools/rename_field.py, tests/test_rename.py, include/plwork.h, docs/naming/other.md, docs/naming-log/general.md; local test: lane tip (orchestrator) | live |
+| lane4 | m7-fieldname1 r1: m7-fieldname1 r1 (mml-m7-fieldname1-r1, BASE d2e0bf62e801): docs/claims.md (own row), tools/rename_field.py, tests/test_rename.py, include/plwork.h, docs/naming/other.md, docs/naming-log/general.md; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
