@@ -319,13 +319,13 @@ def test_absolute_externs_wrap_maspsx_and_change_nothing_else():
     cpp, cc1, maspsx, asm = configure.cc_stages(task, task["g"])
     pcpp, pcc1, pmaspsx, pasm = configure.cc_stages(main, main["g"])
     assert (cpp, cc1, asm) == (pcpp, pcc1, pasm)
-    assert maspsx[:11] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "Boot_task_state", "--symbol", "D_80098934", "--symbol", "Title_task_rec", "--symbol", "Frame_vsync_count", "--"]
+    assert maspsx[:11] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "Boot_task_state", "--symbol", "D_80098934", "--symbol", "Frame_vsync_count", "--symbol", "Title_task_rec", "--"]
     assert maspsx[11:] == pmaspsx
-    assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), TASKREC) == "cc_main_abs_boot_task_state_d_80098934_d_80098aa8_frame_vsync_count"
+    assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), TASKREC) == "cc_main_abs_boot_task_state_d_80098934_frame_vsync_count_title_task_rec"
     queue = configure.unit_compiler(CONFIG, "main", QUEUECNT)
     assert queue["absolute_externs"] == ["Effect_sprite_queue_count"] and queue["g"] == 32
     assert configure.cc_stages(queue, queue["g"])[2][:5] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "Effect_sprite_queue_count", "--"]
-    assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), QUEUECNT) == "cc_main_abs_d_800988fc"
+    assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), QUEUECNT) == "cc_main_abs_effect_sprite_queue_count"
 
 
 # --- per-file aspsx (D1 amendment 2026-12-03, thirtieth) ----------------------------------------------------

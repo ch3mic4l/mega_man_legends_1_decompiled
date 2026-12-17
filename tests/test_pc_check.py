@@ -588,17 +588,17 @@ def test_extern_bounds_acknowledged_site_passes(tmp_path, capsys):
 def test_extern_bounds_two_adjacent_externs_read_as_one_block_fails(tmp_path, capsys):
     # Mechanism 1 + 2: two adjacent s16 externs written separately, then read as an 8-byte block by func_80049C54
     text = (
-        "extern short Camera_probe_origin;\n"
+        "extern short D_80098660;\n"
         "extern short D_80098662;\n"
         "int func_80049C54(unsigned char *a, unsigned char *b);\n"
         "int f(void) {\n"
-        "    Camera_probe_origin = 1;\n"
+        "    D_80098660 = 1;\n"
         "    D_80098662 = 2;\n"
-        "    return func_80049C54((unsigned char *)&Camera_probe_origin, (unsigned char *)&Camera_probe_origin);\n"
+        "    return func_80049C54((unsigned char *)&D_80098660, (unsigned char *)&D_80098660);\n"
         "}\n"
     )
     code, keys = check_bounds(tmp_path, capsys, text)
-    assert code == 1 and sorted(keys) == ["Camera_probe_origin", "Camera_probe_origin+D_80098662"]
+    assert code == 1 and sorted(keys) == ["D_80098660", "D_80098660+D_80098662"]
 
 
 def test_extern_bounds_decl_vs_decl_unsized_arrays_overlap_fails(tmp_path, capsys):
