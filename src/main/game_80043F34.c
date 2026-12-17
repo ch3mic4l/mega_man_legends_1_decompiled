@@ -1639,8 +1639,8 @@ void Stage_effect_pickup_test(u8 *rec) {
     if (reach * 2 + 0x96 < rise) {
         return;
     }
-    rec[8] = 5;
-    if (rec[3] == 0) {
+    rec[8] = 5; /* PS1-layout: the state byte f08 */
+    if (rec[3] == 0) { /* PS1-layout: the kind byte f03 */
         Game_zenny_add(PICKUP_HALF(Pickup_amounts, D_800C1B6B[0] * 8 + entry), 0, 0);
     } else {
         Player_change_life(PICKUP_HALF(Pickup_life_amounts, D_800C1B6B[0] * 8 + entry), 0);

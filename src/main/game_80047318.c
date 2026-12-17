@@ -27,7 +27,7 @@ void Effect_88_dispatch(u8 *effect) {
 /* PS1-exact ([P21], single-body form, TAIL-Q1b; ZERODIFF-Q1 (a), user 2026-12-16; was FUNCTIONAL): initializes the scale effect or its special spray variant. Builds byte-identical (m7-fablepass13: every arm of
  * the mode dispatch makes its own func_8002F9C4 call, and the child position is one eight-byte structure copy). The matrix
  * reset goes through PS1_SET_BYTES_MATRIX and PS1_SET_BYTES_HALF and the two child copies through PS1_COPY_OVERLAP (F066-Q1 (a),
- * user 2026-12-05), but it is neither MATCHING nor FAKEMATCH: the body still holds about twenty other pointer casts over byte offsets of its
+ * user 2026-12-05), but it takes no promoted tier: the body still holds about twenty other pointer casts over byte offsets of its
  * `u8 *` record, which [P4] refuses in a ps1-split body (m7-f066fm1, docs/hard/hard-m7-f066fm1.md, question F066FM-Q1).
  * Equivalence test: src/pc/functest/Effect_scale_start.c. */
 void Effect_scale_spray_init(u8 *rec);
