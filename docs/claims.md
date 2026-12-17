@@ -745,6 +745,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-gname11 r1: C sprite offsets and spark probe, src/ovl/st1a/text_80127AE4.c, include/ovl/st1a_decls.h, config/symbols.us.ovl.st1a.txt, docs/naming/st1a.md, docs/claims.md (own rows) | released, local test: lane tip (orchestrator) |
 | lane9 | m7-gname11 r1: D orbit and fade data, src/ovl/st1a/text_80127AE4.c, config/symbols.us.ovl.st1a.txt, docs/naming/st1a.md, docs/naming-log/st1a.md, docs/claims.md (own rows) | released, local test: lane tip (orchestrator) |
 | lane9 | m7-gname11fix1 r1: docs/claims.md (own row), config/lint_baseline/devicelint.ovl.st00.yaml (Stg_shootable_object_die), src/ovl/st1a/text_80127AE4.c (indexed texture and spark comments, MainGate_draw_spark_quads UV locals) | released |
+| lane8 | m7-p3sweep4 r1: `src/main/game_8003450C.c` (NearobjWindow layout only), `docs/claims.md` (own row), local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
