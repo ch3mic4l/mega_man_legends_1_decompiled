@@ -10,6 +10,8 @@ TAILPLAN-Q2 (a), adjustment 1 (2026-12-17 00:43), requires an untried approach n
 | F165 | st09 `St09_init_ground_offset_actor` | 6 | final: no untried lever (census row cites [word aliases around the hit clears](hard-m7-fnlstage7.md#L27) and [the signed slot](hard-m7-stgpromo5.md#L43)). Word aliases matched the schedule. Caching the slot left six lines. [Signed address arithmetic](hard-m7-fnlstage7.md#L66) reproduced the negative index without establishing either table's containing allocation or the fields' ownership under P5/M34. |
 | F152 | st05 `Stg_hit_spin_step` | 8 | final: no untried lever (census row cites [the zero updates](hard-m7-fableswarm2.md#L128)). A parked zero left two unsigned loads in place of signed ones. Cancelling arithmetic and the comma plus parked zero were both tested. The former is refused under D2 and the latter lacks a P5 ruling. |
 
+F152 and F165 reach the target only through a construct without a ruling (F152: the comma plus parked zero, no P5 ruling; F165: signed address arithmetic under P5/M34). m7-tailfinal1 lists both in [docs/hard.md](../hard.md) as ZERODIFF-Q1 (b) candidates ("Exact form exists (refused)"), not final; no re-attempt (closerows1 review P3, 2026-12-17).
+
 ## Run boundary
 
 At `c050ae73a303cfcb6e2e3ad01ce9bf3bd2589c79`, before the adjustment, MJS jobs `261217-002100-8fa8be` and `261217-002857-e4e921` stopped in the prerequisite build. MJS cancelled `261217-004227-62b57f` while queued when the adjustment arrived. No candidate was measured, so there is no new allocation or scheduling result from an attempt. The tip checks cover the existing source and fixtures. No source, fixture, tier or census entry changed.
