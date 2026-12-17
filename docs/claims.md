@@ -740,6 +740,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-scrollshape1 r1: m7-scrollshape1 r1 (mml-m7-scrollshape1-r1, 2026-12-16, BASE `222a27c1aa`): `docs/claims.md` (own row), `src/ovl/st1e/text_80102AFC.c` (`Stg_scroll_sprite_list` only), `src/pc/functest/` (the `Stg_scroll_sprite_list` functest only, if its body changes), `docs/hard/hard-m7-scrollshape1.md` (new) | released |
 | lane6 | m7-nearobjshape1 r1: m7-nearobjshape1 r1 (mml-m7-nearobjshape1-r1, 2026-12-16, BASE `662149c504`): `docs/claims.md` (own row; also releases the stale lane4 m7-nearobj1 r1 row), `src/main/game_8003450C.c` (`Nearobj_pick_screen_centre` only), `src/pc/functest/Nearobj_pick_screen_centre.c`, `docs/hard/hard-m7-nearobjshape1.md` (new), `docs/naming/main-80010000.md` and `docs/naming-log/main-80010000.md` (that function's rows, only on a match); local test: lane tip (orchestrator) | released 2026-12-16 |
 | lane6 | m7-nearobjshape1 r1 (resumed: extentlint fix of the body, mml-m7-nearobjshape1-r1, 2026-12-16): `docs/claims.md` (own row), `src/main/game_8003450C.c` (`Nearobj_pick_screen_centre` only), `docs/hard/hard-m7-nearobjshape1.md`; local test: lane tip (orchestrator) | released 2026-12-16 |
+| lane8 | m7-tippickclaims1 r1: tools/orch/tippick.py, tests/test_orch_tippick.py, docs/commands/orch.md (tippick row only) | live |
 
 ## Coordination point: `game_80037534.c`
 
