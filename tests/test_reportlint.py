@@ -632,6 +632,89 @@ def test_range_label_warning_is_advisory(tree, capsys, pre_review):
     assert not any("uses `Range:`" in msg for msg in infos)
 
 
+# [Y1] (m7-retrotool33; retro 2026-12-17 #2): --pre-review wants a `Review range:` field in a report that lists commits
+
+Y1_SHA = "1a2b3c4d5e"
+
+
+def y1(text):
+    """The [Y1] findings of TEXT (the rule reads the report's lines only: no tree, no brief)."""
+    found = rp.missing_range_field(rp.report_lines(text))
+    assert all(rule == "Y1" for rule, _line, _message in found)
+    return found
+
+
+def y1_report(extra=""):
+    return f"# m7-x r1 report\n## Summary\n- done\n{extra}## Commits\n- `{Y1_SHA}` [tools] a change\n\nTested: {Y1_SHA} (make check)\nSTATUS: DONE\n"
+
+
+def test_y1_commits_without_a_review_range_field():
+    found = y1(y1_report())
+    assert len(found) == 1 and found[0][1] == 5, found
+    assert "lists 1 commit line(s) (the first: `1a2b3c4d5e`)" in found[0][2] and "no `Review range:` line" in found[0][2]
+
+
+@pytest.mark.parametrize("line,finding", [
+    ("Review range: `aaaa111..bbbb222`\n", None),
+    ("**Review range:** aaaa111..bbbb222\n", None),
+    ("- Review range: `aaaa111..bbbb222`.\n", None),
+    ("Review range: ..bbbb222\n", None),                     # an invalid field is [M1]'s finding (with a tree), never a second one here
+    ("Review range:\n", None),
+    ("Range: `aaaa111..bbbb222`\n", "only a `Range:` line (line 4)"),
+    ("- **Range**: aaaa111..bbbb222\n", "only a `Range:` line (line 4)"),
+    ("The review range is `aaaa111..bbbb222`.\n", "a range named in prose is not the field"),
+    ("BASE aaaa111, tip bbbb222.\n", "no `Review range:` line"),
+])
+def test_y1_only_the_field_counts(line, finding):
+    """One input changes per case: the line that names the range; the commit list stays."""
+    found = y1(y1_report(line))
+    if finding is None:
+        assert found == []
+    else:
+        assert len(found) == 1 and finding in found[0][2] and found[0][1] == 6, found
+
+
+def test_y1_a_report_that_lists_no_commit_has_no_finding():
+    text = ("# r\n## Summary\n- survey only, no commit; commit `1a2b3c4d5e` of lane3 was read\n## Commits\n- none (the range holds no commit)\n"
+            "## Checks\n- 20261217 rows, 1048576 B\n| 1048576 | bytes |\n- defaced\n```\n- `1a2b3c4d5e` pasted log outside a commit section\n```\n"
+            "Tested: 1a2b3c4d5e (make check)\nSTATUS: DONE\n")
+    assert rp.listed_commits(rp.report_lines(text)) == [] and y1(text) == []
+
+
+def test_y1_listed_commits_shapes():
+    full = "0123456789" * 4
+    lines = ["- `1a2b3c4d5e` subject", "* 1a2b3c4 subject", "1. **`1a2b3c4d5e`** subject", "| `1a2b3c4d5e` | subject |", f"- {full}: all digits, full length",
+             "1a2b3c4 a bare line outside a commit section", "- see 1a2b3c4d5e mid-line", "- 1a2b3c4d5ez not a sha", "- 1234567 a size",
+             "### Own commits (3)", "1a2b3c4 subject", "```", "2b3c4d5 pasted git log", "# 3c4d5e6 a comment in the fence, no heading", "```",
+             "## Checks", "4d5e6f7 bare again"]
+    assert rp.listed_commits(lines) == [(1, "1a2b3c4d5e"), (2, "1a2b3c4"), (3, "1a2b3c4d5e"), (4, "1a2b3c4d5e"), (5, full),
+                                        (11, "1a2b3c4"), (13, "2b3c4d5")]
+
+
+def test_y1_pre_review_exit_and_ack(tree, capsys):
+    """The whole path: --pre-review fails on [Y1] with its how-to-clear line; the field or an ack of its own clears it; without
+    --pre-review the same report has no [Y1]."""
+    head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
+    evidence(tree, "run-abc", head)
+    listed = f"- street 3 cleared by inputs, carded\n- `{head}` the commit"
+    p = report(tree, head, summary=listed)
+    assert rp.main([str(p), "--pre-review"]) == 1
+    out = capsys.readouterr().out
+    assert f"reportlint: [Y1] {p}:4: the report lists 1 commit line(s)" in out
+    assert f"reportlint: how to clear [Y1]: {rp.HOW_TO_CLEAR['Y1']}" in out
+    assert "reportlint: pre-review: 1 not accounted for (0 accounted)" in out
+    assert rp.main([str(p)]) == 0 and "[Y1]" not in capsys.readouterr().out
+    p = report(tree, head, summary=listed + f"\nRange: {base}..{head}")
+    assert rp.main([str(p), "--pre-review"]) == 1
+    assert "only a `Range:` line (line 5)" in capsys.readouterr().out
+    p = report(tree, head, summary=listed + "\n- reportlint ack [Y1] `the report lists 1 commit line(s)`: the listed commit belongs to another task")
+    assert rp.main([str(p), "--pre-review"]) == 0
+    assert "reportlint: pre-review: 0 not accounted for (1 accounted)" in capsys.readouterr().out
+    p = report(tree, head, summary=listed + f"\nReview range: `{base}..{head}`")
+    rp.main([str(p), "--pre-review"])
+    assert "[Y1]" not in capsys.readouterr().out
+
+
 def test_status_and_tested_revision(tree):
     head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
     evidence(tree, "run-abc", head)

@@ -58,6 +58,12 @@ code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; the
                         the function inventory under a heading with those words), in the report and in every doc the review range
                         changed (m7-bytepair1 r1: rollups that no longer summed; m7-retry33a r1: 20 / 11 / 10 against tables of 19 / 12 / 9).
 
+  [Y1] range field      --pre-review only (m7-retrotool33; retro 2026-12-17 #2): a report that lists commits (a list item or
+                        table row that starts with a commit sha, or any sha line under a heading with the word `commit`) holds a
+                        `Review range: BASE..TIP` field. A `Range:` line or a range named only in prose does not count: the
+                        reviewer's range lints and the dispatcher's range-lint batch read the field (zerodiff1, dispatchresend1,
+                        fieldtool1, closerows3: reports with commits and no field). An invalid field is [M1]'s finding, not this one.
+
   [M1] rename evidence  When the review range's own commits (first parent, no merges) hold a `[sym]` commit, the report pastes
                         tools/namepreflight.py's result over that range: its `## namepreflight BASE..TIP` heading (naming the
                         review range's ends), its table (or "No renames in the range.") and its last line `namepreflight: OK ...`
@@ -523,6 +529,49 @@ def range_declaration(lines):
                      "evidence are unchecked, which is no pass; name the real range")]
         return []
     return []
+
+
+COMMIT_HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s.*\bcommits?\b", re.I)
+HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s")
+ROW_START = r"^\s*(?:[-*+]\s+|\d+[.)]\s+|\|\s*)?"
+COMMIT_ROW_RE = re.compile(ROW_START.rstrip("?") + r"[*_]*`?([0-9a-f]{7,40})`?[*_]*(?=[\s|:,.)]|$)")   # a list item or table row
+COMMIT_LINE_RE = re.compile(ROW_START + r"[*_]*`?([0-9a-f]{7,40})`?[*_]*(?=[\s|:,.)]|$)")              # the same, or a bare line
+RANGE_LABEL_RE = re.compile(r"^\W*range\s*[*_]*\s*:", re.I)
+
+
+def listed_commits(lines):
+    """[(line, sha)] of the commits a report lists ([Y1]): outside code fences a list item or table row that starts with a sha
+    (7 to 40 hex digits, a digit and a letter among them unless it is a full 40: a date or a size is no sha; backticks and
+    bold allowed); under a heading with the word `commit`, until the
+    next heading, also a bare or fenced line that starts with one (a pasted `git log --oneline`)."""
+    out, fenced, section = [], False, False
+    for i, x in enumerate(lines, 1):
+        if x.lstrip().startswith(("```", "~~~")):
+            fenced = not fenced
+            continue
+        if not fenced and HEADING_RE.match(x):
+            section = bool(COMMIT_HEADING_RE.match(x))
+            continue
+        m = COMMIT_LINE_RE.match(x) if section else None if fenced else COMMIT_ROW_RE.match(x)
+        if m and re.search(r"\d", m.group(1)) and (re.search(r"[a-f]", m.group(1)) or len(m.group(1)) == 40):
+            out.append((i, m.group(1)))
+    return out
+
+
+def missing_range_field(lines):
+    """[Y1] (--pre-review; m7-retrotool33): the report lists commits and holds no `Review range:` field. An invalid field is
+    range_declaration's [M1], never a second finding here; a report that lists no commit has no finding."""
+    if range_field(lines)[0] != "absent":
+        return []
+    commits = listed_commits(lines)
+    if not commits:
+        return []
+    line, sha = commits[0]
+    label = next((i for i, x in enumerate(lines, 1) if RANGE_LABEL_RE.match(x)), None)
+    has = (f"only a `Range:` line (line {label}), which no range lint reads" if label
+           else "no `Review range:` line (a range named in prose is not the field)")
+    return [("Y1", line, f"the report lists {len(commits)} commit line(s) (the first: `{sha}`) and has {has}: add a line of its "
+             "own `Review range: BASE..TIP` (two revisions) so the range lints can run")]
 
 
 def range_field(lines):
@@ -4199,10 +4248,12 @@ def report_lines(text):
     return lines[:-1] if lines and lines[-1] == "" else lines
 
 
-def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None, unchecked_evidence=()):
+def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, infos=None, unchecked_evidence=(),
+              pre_review=False):
     """-> [(rule, line number, text)] findings; NOTES, a list when given, gets the unchecked claims ([U1]/[U2]) as the same
     tuples (they are no findings, and no pass either); INFOS, a list when given, gets informational lines ([T1-info]).
-    UNCHECKED_EVIDENCE: host paths (as the host names them) an MJS submit left out on purpose (--unchecked-evidence)."""
+    UNCHECKED_EVIDENCE: host paths (as the host names them) an MJS submit left out on purpose (--unchecked-evidence).
+    PRE_REVIEW (--pre-review) adds [Y1], the missing `Review range:` field of a report that lists commits."""
     notes = [] if notes is None else notes
     infos = [] if infos is None else infos
     lines = report_lines(text)
@@ -4297,6 +4348,8 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     field = field_range(lines)
     if tree:
         out += range_declaration(lines)
+    if pre_review:
+        out += missing_range_field(lines)
     if field:
         rng = field[0]
     elif range_field(lines)[0] == "invalid":
@@ -4718,6 +4771,8 @@ HOW_TO_CLEAR = {
           "give each site a separate `file:line: kept raw: reason` or "
           "`file:line: fixed in SHA: reason` disposition",
     "X3": "restore the protected line as it was at BASE (with its comment), or ask for a `Protect-allow:` line in the brief",
+    "Y1": "add a line of its own `Review range: BASE..TIP` (two revisions: the Step 0 merge and the tip); a `Range:` line or "
+          "a range in prose is not read",
 }
 
 
@@ -4836,7 +4891,7 @@ def main(argv=None):
         print(f"reportlint: review packet Tested {revision}")
     notes, infos = [], []
     found = lint_text(inputs["report"], inputs.get("brief"), tree, revision, report_path=a.report, notes=notes, infos=infos,
-                      unchecked_evidence=a.unchecked_evidence)
+                      unchecked_evidence=a.unchecked_evidence, pre_review=a.pre_review)
     if a.pre_review:
         return print_pre_review(a.report, found, inputs["report"], notes, infos)
     return print_findings(a.report, found, notes, infos)
