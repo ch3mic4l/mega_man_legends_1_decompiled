@@ -2078,7 +2078,7 @@ void St19_step_aim_release_child(u8 *raw) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *child;
     u8 side;
-    s32 turn;
+    s16 turn; /* every use masks it to 12 bits or stores it to the s16 f64 */
     SVECTOR *joint;
 
     if (rec->f334 == 0) {
@@ -2148,7 +2148,6 @@ void St19_step_aim_release_child(u8 *raw) {
                 if (rec->f0B) {
                     work->timer = 0x12C;
                     work->phase = 1;
-                    work->active = 0; /* stored again: the original writes the flag a second time on this path */
                     rec->f0B = 0;
                 } else {
                     rec->f0B = 1;
