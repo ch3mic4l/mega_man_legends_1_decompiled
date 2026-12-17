@@ -767,6 +767,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-baselinered1 r1: docs/claims.md (own row), tests/test_lint_baseline.py, config/lint_baseline/devicelint.ovl.st00.yaml (Stg_shootable_object_die comment only), tools/orch/mergetests.py, tests/test_orch_mergetests.py, docs/mergetests-known-failures.md (the two test_lint_baseline rows); BASE `fff26c2bd0`; local test: lane tip (orchestrator) | live |
 | lane9 | m7-p3sweep5 r1: docs/claims.md (own row), tools/orch/tippick.py, tests/test_orch_tippick.py, tools/reportlint.py, tests/test_reportlint.py, src/pc/functest/st17_St17_cursor_effect_start.c (comment), src/ovl/st12/text_801018E8.c (comment), docs/naming/st08.md (0x80112F80 evidence). local test: lane tip (orchestrator) | live |
 | lane9 | m7-p3sweep5 r1: docs/claims.md (own row), tools/orch/tippick.py, tests/test_orch_tippick.py, tools/reportlint.py, tests/test_reportlint.py, src/pc/functest/st17_St17_cursor_effect_start.c (comment), src/ovl/st12/text_801018E8.c (comment), docs/naming/st08.md (0x80112F80 evidence). local test: lane tip (orchestrator) | released |
+| lane9 | m7-p3sweep5 r1: docs/claims.md (own row), tools/orch/tippick.py, tests/test_orch_tippick.py, tools/reportlint.py, tests/test_reportlint.py, src/pc/functest/st17_St17_cursor_effect_start.c (comment), src/ovl/st12/text_801018E8.c (comment), docs/naming/st08.md (0x80112F80 evidence). local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
