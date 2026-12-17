@@ -1,5 +1,5 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
-/* Equivalence test of the FUNCTIONAL `St19_step_point_fx_then_flag(rec)` of the st19 overlay (src/ovl/st19/text.c; the C symbol of the PC build is st19__St19_step_point_fx_then_flag): the idle step of a record
+/* Equivalence test of the FAKEMATCH(narrow-latch) `St19_step_point_fx_then_flag(rec)` of the st19 overlay (src/ovl/st19/text.c; the C symbol of the PC build is st19__St19_step_point_fx_then_flag): the idle step of a record
  * with fA7 (the signed byte 0xA7) == -1. The asm (440 bytes), s0 = the record:
  *   - fA7 != -1: nothing. Else if the byte 0x36A is 0: func_8001A050(0x1B5, rec + 0x14) and the byte = 1.
  *   - the halfword f35E != 0: when (f35E & 3) == 0 (the sign-extended halfword): i = (byte 0x360 & 7) * 10, slot = byte D_80117B84[i], the 8 bytes D_80117B86[i..i+7] are copied (unaligned) to
@@ -252,7 +252,7 @@ void functest_st19_St19_step_point_fx_then_flag(void) {
     ft_gen_hook = gen;
     ft_hook_func_8001A050 = h_snd;
 
-    for (c = 0; c < 608; c++) {
+    for (c = 0; c < 618; c++) {
         Log lg, ml, cl;
         int k;
 
@@ -313,6 +313,20 @@ void functest_st19_St19_step_point_fx_then_flag(void) {
             ps1ram[REC + 0xA7] = 0xFF;
             wr16(ps1ram + REC + 0x35E, 4);
             ps1ram[REC + 0x360] = (u8)(0xF8 + c - 600);
+        }
+        if (c >= 608) { /* the u8 row copy's extremes (P-Q1, m7-pointrow1): row 0 from 0x08 and row 7 from 0xFF (the high
+                         * byte at 0x361 stays noise), point slots 0, 10, 11 (past the named vectors) and 255 (rec + 0x978);
+                         * 608..615 with a free pool, 616..617 with a full one (the failed allocation) */
+            static const u8 slots[] = {0, 10, 11, 255};
+            int k = c - 608;
+            int row = (k & 1) ? 7 : 0;
+
+            ps1ram[REC + 0xA7] = 0xFF;
+            wr16(ps1ram + REC + 0x35E, 8);
+            ps1ram[REC + 0x360] = (u8)((k & 1) ? 0xFF : 0x08);
+            ps1ram[TAB + 10 * row] = slots[(k >> 1) & 3];
+            wr32(ps1ram + POOLW, k >= 8 ? 0xFFFFFFFFu : 0);
+            wr32(ps1ram + POOLW + 4, k >= 8 ? 0xFFFFFFFFu : 0);
         }
         if (ps1ram[REC + 0xA7] == 0xFF && rds(ps1ram + REC + 0x35E) != 0 &&
             (rds(ps1ram + REC + 0x35E) & 3) == 0) {
