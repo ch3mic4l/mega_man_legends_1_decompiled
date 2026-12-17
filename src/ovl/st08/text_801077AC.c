@@ -1825,11 +1825,11 @@ void Stg_track_actor_tilt_to_ground(StgRec *rec, s32 step) {
     }
 }
 
-extern s16 St08_track_cell_sequence_lengths[][4];
+extern s16 D_80113B8C[][4];
 
 /* Selects the next cell when a track starts or crosses a cell boundary.
  * Type 6 steps the sequence at fD4; other types try random cell transitions.
- * St08_track_cell_sequence_lengths supplies the sequence length in each 8-byte row; the other
+ * D_80113B8C supplies the sequence length in each 8-byte row; the other
  * columns and shared record fields are not decoded here. */
 void Stg_cell_select_next(StgRec *rec) {
     StgSubCC *track = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout */
@@ -1846,7 +1846,7 @@ void Stg_cell_select_next(StgRec *rec) {
         }
         rec->fDA = PS1_P(u8, rec->fD4)[((StgRecPosHalves *)rec)->fE4_hi]; /* PS1-layout */
         ((StgRecPosHalves *)rec)->fE4_hi /* PS1-layout */ =
-            (((StgRecPosHalves *)rec)->fE4_hi + 1) % St08_track_cell_sequence_lengths[rec->f0C][0]; /* PS1-layout */
+            (((StgRecPosHalves *)rec)->fE4_hi + 1) % D_80113B8C[rec->f0C][0]; /* PS1-layout */
         return;
     }
     for (choice = 0; choice < 4; choice++) {
