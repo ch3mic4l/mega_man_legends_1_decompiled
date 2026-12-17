@@ -16,7 +16,29 @@ Read a cell such as **Pa/32u** in the following order, last axis changing fastes
 
 All 12,160 cells completed across 98 functions in 53 files. Of the 16 functions
 that improved in 14 files, only `Boot_start_title_task` reached zero. With the
-pinned cc1, every aspsx and both char settings reached zero at -G0.
+pinned cc1, every aspsx and both char settings reached zero at -G0. That zero is not
+a toolchain finding: it is the gp-relative versus absolute addressing of `D_80098AA8/AAC/AB0`,
+which needs a D1 / `absolute_externs` ruling (user) before any trial; see the first ranked entry.
+
+## Method and jobs
+
+Three MJS jobs at `e68600667898cc12290933c6ca1b50c430ace8af` (commands: `mjs show ID`):
+`261215-200657-6de3b6` (`mml-tailtool1-0`, grid shard 0) and `261215-200700-a6923f`
+(`mml-tailtool1-1`, shard 1) compiled every cell; `261215-203048-ae5af1`
+(`mml-tailtool1-summary`) merged the two shards' `ROW` lines (`aggregate.py`, kept only in
+that job's run folder, not in the repo).
+
+Scoring rule, exactly as the shard jobs compute it: mask the target bytes `t` and the
+candidate bytes `x` with the **candidate's** relocations (for `t`, only those at an offset
+below `len(t)`), then
+
+    score = sum(a[j:j+4] != b[j:j+4] for j in range(0, max(len(a), len(b)), 4))
+
+that is, the number of four-byte word positions that differ at equal offsets, a position past
+the end of the shorter side counting as one. When both lengths are equal the jobs assert that
+the score equals `compare_bytes(t, x, relocs)`'s count. When the lengths differ, every word
+after the first inserted or dropped instruction tends to count, so such a score saturates near
+the target's word count and a gain of a few words there is noise (tailtool1 review, finding 1).
 
 Only `game_80017618.c` had shared strict minima. Pd/8u and Pd/8s both reduced
 `Cd_read_buffer_start` from 56 to 55 and `Cd_state_read_chunks` from 804 to 798.
@@ -237,7 +259,7 @@ Each row follows grid order. NxK means K successive scores of N. E marks a compi
 
 For each file try the cell shared by the most improved functions at their minima, then prefer lower residual and greater total gain. Rank trials by residual, shared count, size gap and gain. Check linked code and all siblings before considering a file override.
 
-1. `src/main/game.c` — try **Pa/0u** on `Boot_start_title_task` (0 left, down 12, 64/64 B).
+1. `src/main/game.c` — `Boot_start_title_task`: **needs a D1 / `absolute_externs` ruling (user), not a promotion try.** Pa/0u leaves 0 (down 12, 64/64 B), but the -G0 zero is the absolute addressing of `D_80098AA8/AAC/AB0` (52 B with three gp stores at the pinned -G32, 64 B at -G0): [mainfresh1](hard-m7-mainfresh1.md#L72) measured that diagnostic -G0 build and found the zero needs absolute externs at AA8/AAC/AB0, an unapproved D1 change; [fnlmain8](hard-m7-fnlmain8.md#L32) and [fnlmain10](hard-m7-fnlmain10.md#L25) keep it at "D — await ruling".
 2. `src/main/game_80017618.c` — try **Pd/8u** on `Cd_read_buffer_start` (55 left, down 1, 200/228 B). Also best for `Cd_state_read_chunks`.
 3. `src/main/game_8005ECE0.c` — try **Ca/0u** on `Start_pair_digits_draw` (60 left, down 1, 248/236 B).
 4. `src/main/game_800155A4.c` — try **Ca/0u** on `Screen_curtain_draw` (79 left, down 3, 320/324 B).
