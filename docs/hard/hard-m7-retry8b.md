@@ -32,7 +32,7 @@ lane changes (decomp, lane4, lane6, farmhits, swfix) are listed and left alone. 
 
 | Function | Why it stays |
 | --- | --- |
-| st19 `func_80111458` | The matching form reads `D_800BC7D0` as a struct. That needs a struct extern for a main global, which is a question, not a ruled form. |
+| st19 `func_80111458` | The matching form reads `Camera_view_offset_x` as a struct. That needs a struct extern for a main global, which is a question, not a ruled form. |
 | st19 `func_80111B1C` | The best plain form is 23 lines off. The match needs `do {} while (0)`, which is a device (11-03). |
 | st17 `func_80111AB8` | The plain form is 24 lines off (score 215). The match copies a pair of locals, which is refused. |
 | st17 `func_8010787C` | A typed pointer with a single field use (D7). Its MATCHING siblings st0b `func_801028E8`/`func_80102F24`/`func_8010355C` and st17 `func_80109CA4` have a different shape. Question: does their form extend to this one? |

@@ -688,7 +688,7 @@ Jev call.
 | `win` | word at `0x80100000` | the stage overlay's id (0x13 first stage, 0x14 title/menu), `redux/boot_smoke.lua` |
 | `x`, `z`, `y` | `Player_work+0x14/0x18/0x16` (`include/playerpos.h`) | measured: UP changes z, LEFT/RIGHT change x, y is -1 on the ground; (x, z) is the ground plane |
 | `yaw` | halfword `D_800B5206` | `src/pc/functest/Camera_reset_to_player.c` (camera yaw = yaw + 0x800), 4096 units a turn |
-| `hp` | halfword `D_800B521E` (`Player_work+0x6E`) | Stage_trigger_test's alive test ("not negative"); measured 70, 60, 40, 20, 0, -10 at the death, one step per hit |
+| `hp` | halfword `Player_life` (`Player_work+0x6E`) | Stage_trigger_test's alive test ("not negative"); measured 70, 60, 40, 20, 0, -10 at the death, one step per hit |
 | `gmode` | byte `Game_work+0` | **guess**: 3 until the death, 9 from the pass the death starts (the game-over countdown); used only as a second "dead" signal |
 | `mode` | signed byte `D_800B5320` | **guess**: a player mode, meaning unknown; stayed 0 on the play path; logged, not sent |
 | `msg` | bit i set when bit 31 of `MojiSlot[i].flags` (`Moji_work + 0xC4*i`, `include/mojislot.h`) is set | measured: slot 0's flags are `0xAC000000..0x87xxxxxx` while a text window is open and `0x00508000`/`0x28100000`/0 once gone, so bit 31 = shown (**guess** beyond that) |

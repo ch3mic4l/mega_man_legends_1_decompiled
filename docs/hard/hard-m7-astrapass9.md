@@ -24,7 +24,7 @@ Apply this diff to the FUNCTIONAL body at `12647b6583`. A normal main link with 
 +++ b/src/main/game_800203A8.c
 @@ -3984,35 +3984,45 @@
   * byte +0 and +6 share bit 1 gets Model_draw_jointed_st17 (stage 0x17) or Model_draw_jointed; the frame counts the two passes took (VSync(1) differences,
-  * low 16 bits) go to D_800D9BFC and D_800D9C00, Draw_timer_last holds the last reading. */
+  * low 16 bits) go to Draw_elapsed_jointed_5A4 and Draw_elapsed_jointed_3C0, Draw_timer_last holds the last reading. */
  void Model_draw_jointed_pools(void) {
 -    s32 i;
 +    s32 count;
@@ -60,7 +60,7 @@ Apply this diff to the FUNCTIONAL body at `12647b6583`. A normal main link with 
 +            Model_draw_jointed(obj);
 +        }
 +    } while (count != 0);
-     D_800D9BFC[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
+     Draw_elapsed_jointed_5A4[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
      Draw_timer_last[0] = VSync(1);
 -    for (i = 15; i >= 0; i--) {
 -        obj = D_8009F108 + i * 0x3C0;
@@ -85,7 +85,7 @@ Apply this diff to the FUNCTIONAL body at `12647b6583`. A normal main link with 
 +            Model_draw_jointed(obj);
 +        }
 +    } while (count != 0);
-     D_800D9C00[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
+     Draw_elapsed_jointed_3C0[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
  }
  #else
 ```

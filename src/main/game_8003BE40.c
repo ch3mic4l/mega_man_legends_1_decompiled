@@ -3734,11 +3734,11 @@ clear:
 
 extern s8 D_800B55F9[];  /* not $gp in the asm: [] */
 
-/* While the player's life D_800B521E (PL_WORK.life) is not negative, sets the byte D_800B55F9 (PL_WORK.f449) and returns 1; else returns 0.
+/* While the player's life Player_life (PL_WORK.life) is not negative, sets the byte D_800B55F9 (PL_WORK.f449) and returns 1; else returns 0.
  * A nonzero f449 skips the player's hit registration (func_800341BC in Player_records_update) and Player_hit_react. Boss damage steps
  * and scripted stage events call it; in a boss step whose boss life reached 0, the boss dies only while the player is alive. */
 s32 Player_disable_hits_if_alive(void) {
-    if (D_800B521E[0] >= 0) {
+    if (Player_life[0] >= 0) {
         D_800B55F9[0] = 1;
         return 1;
     }

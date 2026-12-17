@@ -3196,7 +3196,7 @@ no cause below is proven for a moment that differs:
    *Event between the last agreeing and the first differing moment*: the four commands of the XA stream read (`CdControlB` Setmode 14, Setfilter 13, Setloc 2, ReadS 27) issued by the loader state machine, and then its wait for status bit 0x20.
    Redux issues the four in pass 4,257 and enters `Cd_request_finish` in the same pass (status 0x22 read at once). The PC issues them in the same pass, then runs one more pass (`CdControlB` GetStat 1, GetlocP 17) and enters `Cd_request_finish` a pass
    later (status 0x42, the Seek bit, then 0x22).
-   *Counts* (per pass, both sides): 1 `DrawSync(1)`, 2 `DrawSync(0)`, 1 `DrawOTag`, 1 `PutDispEnv` (while `D_80098A8C` is 0) and `VSync(1)` 1-21 times; Redux additionally `VSync(-1)` 45-90 times a pass (the original library's own polling, which the
+   *Counts* (per pass, both sides): 1 `DrawSync(1)`, 2 `DrawSync(0)`, 1 `DrawOTag`, 1 `PutDispEnv` (while `Frame_skip_put_env` is 0) and `VSync(1)` 1-21 times; Redux additionally `VSync(-1)` 45-90 times a pass (the original library's own polling, which the
    HLE does not call), and a few heavy passes (pass 4,253: 16 vblanks, followed by a 0-vblank pass), where every PC pass is exactly 2 vblanks (the virtual clock, "Clock and pad"). Between `cd:11` and `cd:12` Redux takes 22 vblanks in 5 passes,
    the PC 12 vblanks in 6 passes.
    *Cause.* `src/pc/cd/cd_drive.c` follows psx-spx: the first response of ReadN/ReadS after a Setloc carries the Seek bit (0x40) until the first sector, and Read (0x20) only afterwards. Redux never shows Seek (the deviation Q3/Q5 of

@@ -58,7 +58,7 @@ typedef struct {
     StgPos rot;     /* 0x54 */
     StgPos rot2;    /* 0x5C */
     u8 pad64[0xA];
-    s16 life;       /* 0x6E, the life (negative when the player is out; D_800B521E in the asm), against the maximum fB0 */
+    s16 life;       /* 0x6E, the life (negative when the player is out; Player_life in the asm), against the maximum fB0 */
     u8 pad70[0x1];
     s8 f71;         /* 0x71, signed: tested for sign */
     u8 pad72[0x2];

@@ -13,7 +13,7 @@
  * slots are Moji_work's five records; D_80098A58 is a small-data word), so the earlier rows and control models of that overlap (F_GP_LATE, F_Q1..Q7_HW, F_HW0_LATE, F_HH0_EARLY, F_WC0_EARLY)
  * are gone with the FUNCTIONAL body that kept the asm's order by barriers.
  * AUTHORIZED EXCLUSION: orchestrator ruling FP2-Q1 2026-12-01, precedent ptrfix r2 StgFx_init_sprite (docs/pc-functests.md: overlap rows go when no valid input tells the two orders apart);
- * caller audit a4509421cf (m7-fablepass2fix1, a script over asm/us, src and the 46 built binaries): no jal, j or address-building pair names the function; two data words do, D_8008AAC0[2] and
+ * caller audit a4509421cf (m7-fablepass2fix1, a script over asm/us, src and the 46 built binaries): no jal, j or address-building pair names the function; two data words do, Moji_frame_draw_handlers[2] and
  * [4]; that table's only readers are Moji_cmd_84_wait_stop, Moji_cmd_93_sub and Moji_cmd_A8_wait_on_draw_handler (each passes its own slot on), which only the command table Moji_command_handlers names,
  * which only Moji_run_windows reads, with the slot register set to Moji_work and stepped by 0xC4 five times (0x800BB6B8..0x800BBA8B; D_80098A58 is 0x22C60 bytes below).
  * The difference stays real on that layout and is kept reproducible, out of the default run: PC_FUNCTEST_PROBE_MOJI_OVERLAP=1 runs `probe_row` (hB4/hB6 on the word, initial word 0, half-size 5,

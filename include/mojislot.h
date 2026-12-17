@@ -85,7 +85,7 @@ PS1_LAYOUT(MojiTextCell, 3);
 #define MOJI_SCRIPT_CMD(slot) PS1_P(MojiScriptCmd, (slot)->w6C)
 #define MOJI_ENTRY_CELL(slot, k) PS1_P(MojiTextCell, (slot)->w6C - ((s8)(slot)->b72 - (k)) * 3)
 
-/* The two handler types of the message windows' command tables (src/main/game_800485E4.c: Moji_command_handlers, D_8008AAC0, Moji_sub_93_draw_handlers), shared with the native tests, which assert their handlers against
+/* The two handler types of the message windows' command tables (src/main/game_800485E4.c: Moji_command_handlers, Moji_frame_draw_handlers, Moji_sub_93_draw_handlers), shared with the native tests, which assert their handlers against
  * them (FT_SAME_TYPE): a command handler returns nonzero to end the stretch of text; a draw handler returns nothing. */
 typedef s32 MojiCmdFn(MojiSlot *);
 typedef void MojiDrawFn(MojiSlot *);
@@ -110,7 +110,7 @@ void Moji_draw_DD_list_cursor(MojiSlot *slot);
 /* The frame command's step of src/main/game_800485E4.c (MATCHING, test src/pc/functest/Moji_frame_step.c). */
 void Moji_frame_step(MojiSlot *slot);
 
-/* The window frame's flash, the draw handler D_8008AAC0[10] of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/Moji_sub_0A_frame_flash.c). */
+/* The window frame's flash, the draw handler Moji_frame_draw_handlers[10] of src/main/game_800485E4.c (FUNCTIONAL, test src/pc/functest/Moji_sub_0A_frame_flash.c). */
 void Moji_sub_0A_frame_flash(MojiSlot *slot);
 
 /* The text-request draw command (opcode 0xD6) of src/main/game_800485E4.c (MATCHING, test src/pc/functest/Moji_draw_D6_text_request.c). */

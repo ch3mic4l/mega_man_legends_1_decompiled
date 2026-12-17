@@ -25,7 +25,7 @@ extern u32 D_80098934[]; /* address of the display buffer; extent unknown, incom
 
 /* The START screen's gauge and count, each read in place at every use through a view of the object that holds it (the player's record D_800B51B0, Game_work D_800C1B10): the
  * original (this unit is -G0) loads the address of each with its own `lui` at every access, which a struct member of a global gives and an element of an array of its own
- * (Player_life_max and the like) does not (cc1 keeps the array's address in a register). The asm names the three D_800B521E, Player_life_max and D_800C1B8C. */
+ * (Player_life_max and the like) does not (cc1 keeps the array's address in a register). The asm names the three Player_life, Player_life_max and D_800C1B8C. */
 typedef struct {
     u8 pad00[0x7C];
     u8 start_count; /* 0x7C, the count shown on the START screen (D_800C1B8C) */
@@ -35,7 +35,7 @@ PS1_LAYOUT(GAME_WORK_START, 0x7D);
 #define PLAYER_LIFE_MAX (((PL_WORK *)D_800B51B0)->fB0)
 #define START_COUNT (((GAME_WORK_START *)D_800C1B10)->start_count)
 
-extern u32 D_80098B30; /* the pad word of the START screen's choices (bits 0x10000, 0x40000, 0x80000 are tested; the low byte is the choice the third step stores) */
+extern u32 Moji_choice_word; /* the pad word of the START screen's choices (bits 0x10000, 0x40000, 0x80000 are tested; the low byte is the choice the third step stores) */
 
 /* START step 1 draws the status strip and selects the next screen
  * from the message answer. With no answer pending, Select opens the
@@ -103,7 +103,7 @@ s32 Start_choice_list_step(u32 *state_word) {
     case 2:
         if (D_80098A58 & 0x40000000) {
             /* u8 kept: widening `answer` to u32/s32 gives 1 differing line (formlint) */
-            u8 answer = D_80098B30;
+            u8 answer = Moji_choice_word;
 
             ST(4) = answer;
             if (answer != 0xFF) {
@@ -219,7 +219,7 @@ s32 Start_choice_list_step(u32 *state_word) {
     return 0;
 }
 
-extern u8 D_80098B2E; /* the byte at +2 of the START screen's answer halfword pair next to D_80098B30: the choice of this screen */
+extern u8 D_80098B2E; /* the byte at +2 of the START screen's answer halfword pair next to Moji_choice_word: the choice of this screen */
 void Start_choice_refill_life(u32 *state_word);
 void Start_choice_toggle_setting(u32 *state_word);
 void Start_choice_show_message(u32 *state_word);
@@ -698,7 +698,7 @@ void Start_buster_bars_sum(u32 *state_word);
 
 /* A message step of the START screen (a step routine through Start_menu_step_handlers, state word `state_word`, sub-step in byte 1): sub-step 0 prepares the screen (Moji_work_stop_all, Screen_fx_stop(-1),
  * Cd_enqueue_6) and 1 opens message 0x1D, starts the screen effect 0x20007 and draws (Start_buster_bars_draw) once the CD queue is idle. Sub-step 2 each frame: answer 2 in a window with
- * bits 30 and 27 (flags & 0x480000FF == 0x48000002) queues Cd_enqueue_6(0x16) and goes on; otherwise, while no window is open (bit 27 clear), the pad word D_80098B30 picks which
+ * bits 30 and 27 (flags & 0x480000FF == 0x48000002) queues Cd_enqueue_6(0x16) and goes on; otherwise, while no window is open (bit 27 clear), the pad word Moji_choice_word picks which
  * button bit counts (bit 16 set: 0x40000, else 0x80000) and when it is down Start_buster_bars_begin_blend runs; then it draws and runs Start_choice_cycle. Sub-step 3 waits for the CD queue and
  * ends the screen by clearing the state word. Always returns 0. The screen is not identified, so the name stays. */
 s32 Start_buster_screen_step(u32 *state_word) {
@@ -726,7 +726,7 @@ s32 Start_buster_screen_step(u32 *state_word) {
             state[1]++;
         } else {
             if (!(D_80098A58 & 0x08000000)) {
-                u32 pad = D_80098B30;
+                u32 pad = Moji_choice_word;
                 u32 mask = pad & 0x10000; /* the bit test and the mask share one variable: that gives the original's register */
 
                 if (mask == 0) {
@@ -839,7 +839,7 @@ void Start_buster_bars_draw(void) {
  * is up (D_80098A58 bit 26) the second (0x2F), starts the four screen effects (0x2001C only when player byte +0x172 is 0, 0x20009, 0x20017, 0x20008) and draws (Start_load_bar_targets); 2 reads the
  * window's answer (D_80098A58 bit 30, low byte): 0 and 2 sound and go on (2 also re-queues the CD read 0x16), 1 starts the message of the player's slot (0x61, 0x60, 0x5E or 0x5F, toggling
  * player bytes +0x44F and +0x170), no answer runs Start_choice_cycle; 3 is the choice list (D_80098B2D picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
- * are its cursor, D_80098B30 bit 18 runs Start_buster_bars_begin_blend, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
+ * are its cursor, Moji_choice_word bit 18 runs Start_buster_bars_begin_blend, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
  * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. Tested by src/pc/functest/Start_down_menu_step.c. */
 extern u8 D_80098B2D;
 
@@ -953,7 +953,7 @@ s32 Start_down_menu_step(u32 *state_word) {
             Screen_fx_stop(0);
             Start_load_bar_targets(state_word, -1);
         }
-        if (D_80098B30 & 0x40000) {
+        if (Moji_choice_word & 0x40000) {
             Start_buster_bars_begin_blend(state_word);
         }
         if (D_80098A58 & 0x40000000) {
@@ -1333,7 +1333,7 @@ void Start_buster_bars_sum(u32 *state_word) {
                 Start_buster_bars_add_preview(state_word, part - 1);
             }
         }
-    } else if (D_80098B30 & 0x10000) {
+    } else if (Moji_choice_word & 0x10000) {
         for (part_slot = 0; part_slot < slot_count; part_slot++) {
             part = (players + part_slot)[0x450]; /* PS1-layout */
             if (part != 0) {

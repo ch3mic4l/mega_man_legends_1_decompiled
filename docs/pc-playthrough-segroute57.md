@@ -42,7 +42,7 @@ the Servbot still holds its bomb:
    It selects death handler 8 only when `func_80042208()` succeeds;
    otherwise life is held at 1. The latter function, in
    `src/main/game_8003BE40.c`, succeeds exactly when signed
-   `D_800B521E[0] >= 0` and sets `D_800B55F9[0] = 1`.
+   `Player_life[0] >= 0` and sets `D_800B55F9[0] = 1`.
 
 A passive one-pass replay of search trial 064 read the actual kind-table
 entries: carrier metadata at PS1 `0x8008F2FC`, threshold 30; boss metadata
