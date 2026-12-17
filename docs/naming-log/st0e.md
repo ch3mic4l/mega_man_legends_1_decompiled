@@ -413,3 +413,9 @@ The linked dispatch slot and the initializer’s direct call both resolve to `fu
 ## m7-f191watch1 r1
 
 `Stg_watch_update` (0x8010918C, F191) went from FUNCTIONAL to MATCHING with the form of its six siblings. Its locals carry the siblings' names (`watch`, `entry_addr`, `ent`, `key`, `code`, `slot`, `object`, `work_a`, `work_b`), and the comment names the `StgWatchArea` fields. The four saved pad masks take the family names `St0e_watch_prev_class20/40/60/E0_mask`; the proposal of m7-namepass37 r1 (`watch_previous_pool_<NN>_mask`) is replaced by the stem st09 and st14 already use. [Address rows](../naming/st0e.md#m7-f191watch1-r1-the-watchs-saved-pad-masks-2026-12-06)
+
+## m7-st0eburstshape1 r1
+
+Kept the radial burst and table names. In Stg_fx_spawn_radial_burst, row_index selects
+the spark settings and row points to their common prefix. Documented the random advance
+on allocation failure and the two row sizes.

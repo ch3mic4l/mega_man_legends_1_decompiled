@@ -2451,16 +2451,8 @@ void St0e_defer_record_48_free_D9D8(StgRec *rec) {
     func_80031988((u8 *)rec);
 }
 
-/* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st0e_Stg_fx_spawn_radial_burst.c). Defined C (m7-cgen1c r2): each arm reads its row through the
- * row's own type into a local StgSparkHead, the row words +0xC / +0x10 go to the named halfwords of f38, the halfwords +0x28..+0x2E are masked stores of the named
- * StgFx words f28 / f2C, and count 0 stops through PC_HOOK(break_trap) where the asm traps. Masked objdiff: 133 lines, 656 B vs 520 (score 9694; r1's union-cast form
- * was score 15). The two blockers for MATCHING: the class-E word stores over f38 (computed-pair macro, m7-d16macros1) and the halfword stores over f28 / f2C
- * (docs/hard/hard-m7-cgen1c.md).
- *
- * A ring of `count` sparks around the position `pos` (three halfwords): the first angle is rand() & 0xFFF, each spark advances it by 0x1000 / count plus rand() & 0x3F (drawn after a missing record too).
- * Every spark takes a record from func_80031618 (none: skipped) and sets kind 1, 0x11, the byte f3 = `kind`, the byte f0C = `idx` and the word f18 = 0x2E808080. `kind` 0 reads the row `idx` of the 0x10-byte table
- * St0e_spark_burst_kind_0_rows (word +8 to f14, bytes +C / +D to f22 / f23), any other kind the row of the 0x14-byte table St0e_spark_burst_nonzero_kind_rows (words +8, +C, +0x10 to +0x34, +0x38, +0x3C); both rows begin with a signed speed, three
- * halfwords: the speeds f28 / f2C are the row speed times rsin / rcos of the angle >> 12, f2A / f2E / f24 the row halfwords +2 / +4 / +6. count 0 traps after the first draw. */
+/* Spark rows share the first twelve bytes. Kind zero adds two bytes and padding,
+ * while other kinds add two words for the effect position fields. */
 typedef struct {
     s16 speed;
     u16 f2;
@@ -2504,18 +2496,16 @@ PS1_LAYOUT(StgSparkRow, 0x14);
 extern StgSparkRowA St0e_spark_burst_kind_0_rows[];
 extern StgSparkRowB St0e_spark_burst_nonzero_kind_rows[];
 
-/* Spawns `count` effect records (func_80031618) at the position `pos`, from a random start angle advanced by 0x1000 / count plus a small random
- * amount per record; the angle and the first halfword of a table row (idx) give two halfwords of the record through rsin/rcos. Kind 0 reads the
- * row from one table (St0e_spark_burst_kind_0_rows), any other kind from a second one (St0e_spark_burst_nonzero_kind_rows). */
-#ifdef NON_MATCHING
-void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, void *pos) {
+/* Spawn a ring of sparks at pos, starting at a random angle. Kind zero selects a 16-byte row,
+ * other kinds a 20-byte row. The shared speed sets horizontal velocity through rsin and rcos.
+ * Even when func_80031618 has no free slot, advance by a full turn divided by count plus jitter. */
+void Stg_fx_spawn_radial_burst(s32 kind, s32 row_index, s32 count, void *pos) {
     s16 *origin = pos;
     s32 angle = rand() & 0xFFF;
     s32 step;
     s32 i;
     StgFx *fx;
-    StgSparkHead head; /* the row's common prefix, copied from the row's own type */
-    s16 speed_sin, speed_cos;
+    StgSparkHead *row;
 
     /* count 0: the asm's `div` traps (`break 7`) after the first draw; the PC build stops there (ps1_fatal), never dividing by zero */
     if (count == 0) {
@@ -2528,51 +2518,32 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 idx, s32 count, void *pos) {
             fx->kind = 1;
             fx->f2 = 0x11;
             fx->f3 = kind;
-            fx->f0C = idx;
+            fx->f0C = row_index;
             fx->f18 = 0x2E808080;
             fx->f1C = origin[0];
             fx->f1E = origin[1];
             fx->f20 = origin[2];
             if (kind != 0) {
-                const StgSparkRowB *b = &St0e_spark_burst_nonzero_kind_rows[idx];
-
-                head.speed = b->speed;
-                head.f2 = b->f2;
-                head.f4 = b->f4;
-                head.f6 = b->f6;
-                fx->f34 = b->f8;
-                /* the row words +0xC / +0x10 over the four halfwords of f38, low half first */
-                fx->f38.x = (u16)b->fC;
-                fx->f38.y = (u16)(b->fC >> 16);
-                fx->f38.z = (u16)b->f10;
-                fx->f38.w = (u16)(b->f10 >> 16);
+                row = (StgSparkHead *)&St0e_spark_burst_nonzero_kind_rows[row_index];
+                /* Each arm reads row->f8 once. Caching it in a u32 gives 15 differing lines, 520 -> 512 B. */
+                fx->f34 = row->f8;
+                STG_SET_HALF_PAIR_WORD(fx->f38.x, fx->f38.y, ((StgSparkRowB *)row)->fC);
+                STG_SET_HALF_PAIR_WORD(fx->f38.z, fx->f38.w, ((StgSparkRowB *)row)->f10);
             } else {
-                const StgSparkRowA *a = &St0e_spark_burst_kind_0_rows[idx];
-
-                head.speed = a->speed;
-                head.f2 = a->f2;
-                head.f4 = a->f4;
-                head.f6 = a->f6;
-                fx->f14 = a->f8;
-                fx->f22 = a->fC;
-                fx->f23 = a->fD;
+                row = (StgSparkHead *)&St0e_spark_burst_kind_0_rows[row_index];
+                fx->f14 = row->f8;
+                fx->f22 = ((StgSparkRowA *)row)->fC;
+                fx->f23 = ((StgSparkRowA *)row)->fD;
             }
-            /* the asm's halfword stores into the halves of the StgFx words f28 / f2C (+0x28, +0x2C, +0x2A, +0x2E, in its order), each as a masked
-             * store of the named word that keeps the other half (low half at the lower address, as on the PS1) */
-            speed_sin = (rsin(angle) * head.speed) >> 12;
-            fx->f28 = (fx->f28 & ~0xFFFF) | (u16)speed_sin;
-            speed_cos = (rcos(angle) * head.speed) >> 12;
-            fx->f2C = (fx->f2C & ~0xFFFFu) | (u16)speed_cos;
-            fx->f28 = (fx->f28 & 0xFFFF) | (s32)((u32)head.f2 << 16);
-            fx->f2C = (fx->f2C & 0xFFFFu) | ((u32)head.f4 << 16);
-            fx->f24 = head.f6;
+            ((St0eRiseFx *)fx)->vel_x = (rsin(angle) * row->speed) >> 12;
+            ((St0eRiseFx *)fx)->vel_z = (rcos(angle) * row->speed) >> 12;
+            ((St0eRiseFx *)fx)->vel_y = row->f2;
+            ((St0eRiseFx *)fx)->accel_y = row->f4;
+            fx->f24 = row->f6;
         }
         angle += step + (rand() & 0x3F);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_fx_spawn_radial_burst);
-#endif
 
 /* An arc of `count` sparks (the partial-ring sibling of Stg_fx_spawn_radial_burst; nothing in st0b or st0e calls it, no jal and no
  * table word) around the position `pos` (three halfwords), the angle running from `start` by (end - start) / count plus rand() & 0x3F per spark (drawn after a missing record too); the same

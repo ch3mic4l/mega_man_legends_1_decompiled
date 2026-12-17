@@ -40,6 +40,12 @@ handoff shape: [orch-handoff-template](orch-handoff-template.md); status digest:
   `m7-lintasync1`; before it the submit's push to the MJS mirror, 2.5-14 min, held every dispatch). The prompt names the output
   file `<Servbot data dir>/reviewlint/<review>.txt`; it gets `exit:` and `job:` lines when the submit ends, or an `MJS GAP:` line
   when it gives no job id (the reviewer then runs the lint as its brief says). `servbot show REVIEW` prints the state.
+- **Review range-lint batch (Servbot `review_rangelint`, m7-revlintbatch1, RETRO1216-Q1 (a)):** at the same moment, also detached, the
+  dispatcher runs `tools/mjs/revlint_job.py`: ONE MJS job (key `mml-revlint-<review>-<HEAD sha>`) runs the Lean-reviews range lints
+  over the report's review range, and the script collects them into `<Servbot data dir>/reviewlint/<review>.rangelint.txt` (PENDING
+  with the job id while it runs, then per lint its exit code and last lines; `MJS GAP:` lines for a failed submit, a job that ended
+  failed/lost/cancelled, a wait timeout or a missing lint). The reviewer reads the file (the reviewer sandbox cannot fetch MJS logs);
+  `servbot show REVIEW` prints a `reviewrangelint` line. Coders still run their own lints.
 - **Farm retired (user 2026-12-01):** `make pc-test` / `make pc-san-test` and every other heavy or long job run in MJS (C20; MJS
   decides placement, no local fallback); only the `mjswake.py` waiter uses `servbot job launch --kind local`. `make check` and
   `make pc-check` stay in the lane's own tree.
@@ -460,6 +466,18 @@ would tell the orchestrator the worker is done when it may still be editing.
    `python3 tools/claimslint.py --archive` (`--servbot` also moves rows whose task is finished in Servbot) and commits both files
    as `[docs] claims: sweep`. `mergetip.sh` sweeps a lane-tip merge itself when archive-held rows are its only claims findings
    (m7-claimsarch1fix: a lane tip that edited `docs/claims.md` before the move), noted in `mergetip.log` and the merge message.
+   **Batch merges** (m7-batchmerge1, user ruling RETRO1215-Q1 (a), 2026-12-15): when two or more lane tips are ready, the automerge
+   service (`tools/orch_automerge.py`) stacks up to `automerge.batch_cap` (4) of them, oldest first, on one scratch tree
+   (`tools/orch/mergetip.sh LANE SHA TEXT LANE SHA TEXT ...`: one merge commit per tip, each with its own `Merge LANE at SHA: TITLE`
+   message) and runs ONE merge check (make check + pc-check + pc + mergetests) on the stack. Green: integration fast-forwards to the
+   stack, each tip is closed at its own merge commit (`servbot tip merged ID --as SHA`), one `merge.log` line per tip, one event,
+   pushed as today. A tip whose scratch merge conflicts with an earlier one leaves the batch and stays ready; a ready tip another
+   batch tip's revision holds (an older tip kept open with `servbot tip add --keep`) is left out and closed with that tip. Red
+   (or any other failure): nothing merges, the batch's tips are noted in `.team/orch/batchfailed.json` and merge one at a time,
+   oldest first, with today's handling (CHECK FAILED holds, conflict trees for the orchestrator), until their revision changes.
+   A single ready tip, a tip with a `--rerun`, an untitled one or one of a red batch at the head of the list keeps today's one-tip
+   path. Off: `automerge: {batch: false}` in `config/local/orch.local.yaml`; `orch_automerge.py --dry-run --once` prints the batch
+   it would build.
 
 ## Herdr restarts
 
