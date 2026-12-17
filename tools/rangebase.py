@@ -12,6 +12,9 @@ def integration_parent(root, base, tip, integration=None):
     The gate passes that immutable parent to detached jobs without branch refs.
     Without an integration history we keep the full diff, never guess from a subject.
     """
+    if base == tip:
+        return None
+
     def git(*args):
         return subprocess.check_output(["git", *args], cwd=root, text=True).splitlines()
 
