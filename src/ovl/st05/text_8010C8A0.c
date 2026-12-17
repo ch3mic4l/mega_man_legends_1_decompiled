@@ -895,12 +895,12 @@ void Stg_near_mode1_begin(StgRec *obj) {
 extern u8 St05_near_mode1_delay_rows[][16];
 extern u8 St05_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_801311F4[];
+extern u8 St05_near_mode1_turn_delays[];
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
  * With a byte s = St05_near_mode1_action_choices[(f0D & 0x30) + (rand() & 0xF)] and the tail at +0x348 as t, s == 0: fAC =
  * Stg_near_walk_anim(f02) and f44 = Stg_near_move_speed(rec, 1). s == 1: fAC = Stg_near_stand_anim(f02), row = St05_near_mode1_delay_rows[1]. Any
  * other s: when f35E == (s16)f366, s = 0xFF and the arm is left; otherwise fAC = Stg_near_walk_anim(f02), f64 = f352
- * when f35C != 0 else (f352 + 0x800) & 0xFFF, row = D_801311F4. Then f350 = row[rand() & 0xF] (row is
+ * when f35C != 0 else (f352 + 0x800) & 0xFFF, row = St05_near_mode1_turn_delays. Then f350 = row[rand() & 0xF] (row is
  * St05_near_mode1_delay_rows[0] unless set above), and when s != 0xFF: state = state + 1 + s. */
 void Stg_near_mode1_pick(StgRec *rec) {
     StgSubTail *t;
@@ -929,7 +929,7 @@ void Stg_near_mode1_pick(StgRec *rec) {
         rec->anim_id = Stg_near_walk_anim(rec->f02);
         /* NEEDED: Caching the tail heading changes 19 lines (356 -> 340 B). */
         rec->f64 = (t->f14 != 0) ? t->fA : (t->fA + 0x800) & 0xFFF;
-        row = D_801311F4;
+        row = St05_near_mode1_turn_delays;
         break;
     }
     t->f8 = row[rand() & 0xF];
@@ -1116,8 +1116,8 @@ void Stg_near_mode2_begin(StgRec *obj) {
     obj->state = state;
 }
 
-extern u8 D_80131230[][16];
-extern u8 D_80131220[];
+extern u8 St05_near_mode2_delays[][16];
+extern u8 St05_near_mode2_action_choices[];
 /* State 1 of near-actor mode 2 (the table of Stg_near_mode2_run): picks the next step of the walk.
  * Chooses a random row, advances the actor state and selects its animation/speed.
  * The row supplies a second random value for the tail countdown; mask 0x08
@@ -1127,8 +1127,8 @@ void Stg_near_mode2_pick(StgRec *rec) {
     /* Two distinct tail fields: f16 selects the state step; f8 receives the delay.
      * The typed pointer therefore has two honest uses across calls (D7 ruling). */
     StgSubTail *tail;
-    u8 *delay_row = D_80131230[0];
-    s32 choice = D_80131220[rand() & 0xF];
+    u8 *delay_row = St05_near_mode2_delays[0];
+    s32 choice = St05_near_mode2_action_choices[rand() & 0xF];
 
     tail = (StgSubTail *)((u8 *)rec + 0x348); /* PS1-layout */
     switch (choice) {
@@ -1145,16 +1145,16 @@ void Stg_near_mode2_pick(StgRec *rec) {
             rec->vel_x = Stg_near_move_speed(rec, 1);
             rec->anim_id = Stg_near_walk_anim(rec->f02);
         }
-        delay_row = D_80131230[0];
+        delay_row = St05_near_mode2_delays[0];
         break;
     case 1:
         rec->anim_id = Stg_near_stand_anim(rec->f02);
-        delay_row = D_80131230[1];
+        delay_row = St05_near_mode2_delays[1];
         rec->state += 3;
         break;
     case 2:
         rec->anim_id = Stg_near_walk_anim(rec->f02);
-        delay_row = D_80131230[2];
+        delay_row = St05_near_mode2_delays[2];
         rec->f364 = (rec->f56 + 0x800) & 0xFFF;
         rec->state += 4;
         break;
