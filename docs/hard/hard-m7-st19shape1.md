@@ -80,8 +80,8 @@ size device for the `s32` form only.
 | 2 | `261217-031814-eb38f0` (prep `261217-020241-94d18b`) | ~39,100 | 1,307 | no: the same identical-arm device on `joint \|\| child->f24`, both read before set |
 | 2 | same | | 1,367 | no: a redundant `if (side) side = 2; else side = 2;` plus view casts of `work` |
 
-Every hit below 1,862 is either undefined or an identical-arm device, so none is committed. The 1,076 device measured on the
-committed revision: see the report (MJS `RESULT_C3`). Its lesson for a later round: the gain comes from the final `f334--` path
+Every hit below 1,862 is either undefined or an identical-arm device, so none is committed. The 1,076 device was not measured on the
+committed revision (MJS `261217-035753-10bfed` stopped at its first diff step). Its lesson for a later round: the gain comes from the final `f334--` path
 being laid out as its own block after a test, i.e. the target's tail block order, which no plain form here reproduced.
 
 ## Remaining differences (c6, 107 lines)
