@@ -799,3 +799,9 @@ low half of +0xD0), owner and callee extents, `D_80098844` descriptor bytes, and
 - `text_80109094.c` `Stg_object_step_then_fill_packet`: the `u16` read at +0x24 (`lhu`) goes through `f24_lo`; still tagged `/* PS1-layout */`; byte-identical (MATCHING kept).
 - Kept raw (tagged as before): none in this file.
 - Members: the view members `f1C_lo`/`f20_lo`/`f24_lo` (`u16`) and `fE4_hi` (`s16`, byte 230) of `StgRecPosHalves` in `include/ovl/stgrec.h`. No names changed.
+
+### m7-st0eburstshape1 r1
+
+| Address | Name | Kind | Source |
+| --- | --- | --- | --- |
+| `st0e 0x8010D9F8` | `Stg_fx_spawn_radial_burst` | func | Retained for the random start and full turn divided by count. Stg_spawn_burst_square_and_finish passes kind zero with row indices 4 through 6. The nonzero table has a 20-byte stride instead of 16. |

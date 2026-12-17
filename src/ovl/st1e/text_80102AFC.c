@@ -303,7 +303,7 @@ STATIC_ASSERT(STG_OFF(St1eScroll, h) == 6, st1escroll_h);
 
 /* State 1 of St1e_sprite_scroll_handlers draws three
  * sprites per row of St1e_scroll_sprite_data, advances a line every 18 frames and ends at row 0xA5.
- * PC guards the asm's dead list[row - 1][3] read at row zero; the unguarded C is UB.
+ * The asm also reads the dead list[row - 1][3] at row zero (UB in C); the C leaves the loop before it.
  * The existing st1e_Stg_scroll_sprite_list fixture covers this scrolling body and its sprite stores. */
 #ifdef NON_MATCHING
 void Stg_scroll_sprite_list(StgRec *obj) {
@@ -322,11 +322,12 @@ void Stg_scroll_sprite_list(StgRec *obj) {
             Stg_draw_scroll_sprite(0, St1e_scroll_sprite_data.list[row][0], row_y);
             Stg_draw_scroll_sprite(1, St1e_scroll_sprite_data.list[row][1], row_y);
             Stg_draw_scroll_sprite(2, St1e_scroll_sprite_data.list[row][2], row_y);
-            if (row > 0)
-                line_in_row = St1e_scroll_sprite_data.list[row - 1][3];
+            if (row == 0)
+                break;
             row--;
+            line_in_row = St1e_scroll_sprite_data.list[row][3];
             y = row_y - 18;
-        } while (row >= 0);
+        } while (1);
     }
     scroll->frame += 1;
     if (scroll->frame % 18 == 0) {

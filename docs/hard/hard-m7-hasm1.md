@@ -38,17 +38,25 @@ setting was tried.
   matching body would clear D4; that is left to the orchestrator (see the report's QUESTION).
 
 - `Memory_range_zero`, `Memory_range_clear` (one word store per step, the pointer bumped in the loop branch's delay slot,
-  the test on the old pointer). Eight loop shapes for the zero fill and eight for the -1 fill (do-while on a post-increment
-  compare, `goto` loop, `for` with `break` or `return`, entry in the middle, pre-decrement, a named -1 local ahead of the
-  loop, a copy of the old pointer): best 2 lines, one word long. cc1 never puts the pointer bump in the backward branch's
-  slot; it keeps a separate exit, so each body is one instruction longer. The permuter could not be set up for the zero
-  fill (below); its search on the -1 fill reached score 15 only through an uninitialised local (no honest form).
+  the test on the old pointer). Measured variants: for `Memory_range_zero`, three loop shapes compiled and produced diffs
+  in MJS `261215-223131-785618` (`z_base` 2 lines, 24 / 20 B; `z_goto` 2 lines, 24 / 20 B; `z_forbreak` 4 lines, 28 / 20 B);
+  for `Memory_range_clear`, all eight loop shapes compiled and produced diffs across MJS `261215-223131-785618` (`c_base`,
+  `c_goto`, `c_mid`, `c_return`, `c_pre`) and `261215-224147-05f0d8` (`c_const`, `c_constdo`, `c_constcopy`), covering
+  do-while on a post-increment compare, `goto` loop, `for` with `return`, entry in the middle, pre-decrement, a named -1
+  local ahead of the loop and a copy of the old pointer. Attempted but unmeasured (rejected at compile with conflicting
+  declarations against `include/gamehelpers.h:14`, no diff result): `Memory_range_zero` `z_return`, `z_mid`, `z_pre`,
+  `z_whilecmp`, `z_ptrdiff` (MJS `261215-223131-785618`) and `z_copy`, `z_ret` (MJS `261215-224147-05f0d8`). Best measured
+  for each: 2 lines, one word long. cc1 never puts the pointer bump in the backward branch's slot; it keeps a separate exit,
+  so each body is one instruction longer. The permuter could not be set up for the zero fill (below); its search on the -1
+  fill reached score 15 only through an uninitialised local (no honest form).
 - `Memory_clear_mask_bits`: four hand forms and a 1,800 s permuter search (score 65 to 55, same 7 lines). The original keeps
   -1 in `v0` and its three loop values in `t0`, `t1`, `a3`, and leaves `v1` unused; cc1's leaf allocation always takes `v1`
   first. Register allocation only, no lever found.
 - `Memory_copy_blocks16`, `func_800176DC`: block copies whose four (eight) loaded words sit in `v0`, `v1`, `t0`.. and skip
-  the free argument register `a3`; cc1 takes `a3` and schedules the loads and stores differently (each form one block of
-  loads then stores, in source order or interleaved): 18 and 28 lines. The permuter could not be set up for either.
+  the free argument register `a3`; cc1 takes `a3` and schedules the loads and stores differently. Measured variants in MJS
+  `261215-223131-785618`: `b_base` (18 lines, 80 / 56 B) and `f_base` (28 lines, 116 / 88 B). Attempted but unmeasured
+  (rejected at compile with conflicting declarations, no diff result): `Memory_copy_blocks16` `b_order` and `b_mid`, and
+  `func_800176DC` `f_order` (MJS `261215-223131-785618`). The permuter could not be set up for either.
 - `Cd_flush_marked_image_pages`: a leaf (its inner copy is inlined, no call) that still builds a 16-byte frame and saves
   `ra` at offset 0, and forms both addresses by `lui`/`ori`. cc1 builds no frame for a leaf and forms a symbol's address
   with `lui`/`addiu`; two forms (the call kept, the copy inlined) only measured the distance. Not reachable in C.

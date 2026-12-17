@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of symbols, record offsets and synthetic values. */
 /* Equivalence test of the FUNCTIONAL / FAKEMATCH copies of `Stg_slot_emitter_spiral_step` in st0b and st0d (src/ovl/st0b/text_8010A110.c,
  * src/ovl/st0d/text_80104C9C.c; C symbols <unit>__Stg_slot_emitter_spiral_step; m7-demfunc1). Their asm is the same apart from the two word tables (K: st0b
- * D_8011BE30, st0d D_801124A8; Y = K + 0x10). The expectation comes from st0b's asm (Stg_slot_emitter_spiral_step.s of the matching build's split, 0x1F0
+ * D_8011BE30, st0d St0d_spiral_emitter_distances; Y = K + 0x10). The expectation comes from st0b's asm (Stg_slot_emitter_spiral_step.s of the matching build's split, 0x1F0
  * bytes), read instruction by instruction:
  *
  *   t = func_80036294((s8) byte +0xC); d = (s8) byte +0xD; d == 0: byte t[0] & 1 clear, or d == 1: halfword t+0x44 == 0 (lh): byte +8 += 1 and return. Else

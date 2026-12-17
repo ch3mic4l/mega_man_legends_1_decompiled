@@ -55,7 +55,7 @@ extern s32 St0d_flag_606_spawn_list;
 extern u32 D_80098A58;
 void St0d_step_entry_flag_606_transition(StgRec *arg0);
 void St0d_step_first_visit_flag_11_transition(StgRec *arg0);
-extern u32 D_8010C788[2]; /* a scene descriptor: the count word, the PS1 address word */
+extern u32 St0d_flag_605_spawn_list[2]; /* a scene descriptor: the count word, the PS1 address word */
 void St0d_step_entry_flag_605_transition(StgRec *arg0);
 extern s16 D_800C3560;
 extern s16 D_800C3562;
@@ -67,7 +67,7 @@ extern u8 Stage_request_stage;
 extern u8 Stage_request_entry;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-extern u32 D_8010C840[];
+extern u32 St0d_boat_repair_state_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_4_id(u32);
 void Sound_request_mix_fade(u8);
@@ -78,7 +78,7 @@ s32 func_80042238(u8 *);
 extern u32 D_800BC7F0;
 extern u8 St0d_boat_repair_spawn_pair[0x28]; /* two 0x14-byte scene records */
 extern s32 St0d_boat_repair_camera_script[0x13]; /* the script words */
-extern u32 D_8010C8FC[4]; /* the handler table */
+extern u32 St0d_boat_repair_cue_table[4]; /* the handler table */
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 u8 *Scene_spawn_record(u8 *arg0);
@@ -96,13 +96,13 @@ void St0d_set_boat_shop_entry_request(s32, s32);
 void St0d_cue_place_pair_and_set_entry(StgRec *arg0);
 void St0d_step_boat_shop_entry_cue_02_idle(StgRec *arg0);
 void St0d_step_boat_shop_entry_cue_03_idle(StgRec *arg0);
-extern u8 D_8010C874;
-extern u8 D_8010C89C;
+extern u8 St0d_boat_shop_actor_cue_0_spawn_record;
+extern u8 St0d_boat_shop_actor_cue_5A_spawn_record;
 void St0d_cue_place_boat_shop_actor(StgRec *arg0);
 void St0d_step_cue_free_actor(StgRec *arg0);
 void St0d_step_boat_shop_cue_fade(StgRec *arg0);
 extern s16 Fade_timer;
-extern s32 D_8010C888;
+extern s32 St0d_boat_shop_spawn_cue_record;
 void St0d_step_boat_shop_spawn_cue(StgRec *arg0);
 void func_800318D8(u8 *rec);
 void St0d_place_boat_shop_entry_actors(StgRec *arg0);
@@ -112,12 +112,12 @@ void St0d_cue_clear_flag_2_and_set_entry(StgRec *arg0);
 extern u32 St0d_boat_shop_opening_states[];
 void Stg_dispatch_f04_b(StgRec *arg0);
 void St0d_step_boat_shop_first_visit_cue_00_idle(StgRec *arg0);
-extern s32 D_8010CF74;
+extern s32 St0d_boat_shop_load_3_spawn_record;
 void St0d_load_boat_shop_stage_request(s8 arg0);
 void St0d_cue_free_actors_and_load_3(StgRec *arg0);
 void Pool_defer_class40_free(u8 *);
-extern u8 D_8010CFB0[];
-extern u8 D_8010CFD8[];
+extern u8 St0d_boat_shop_fade_tick_0_spawn_pair[];
+extern u8 St0d_boat_shop_fade_tick_5A_spawn_pair[];
 void St0d_step_boat_shop_entry_fade(StgRec *arg0);
 void St0d_step_boat_shop_entry_short_fade(StgRec *arg0);
 extern u8 D_800B526D;
@@ -151,22 +151,22 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
 void St0d_init_boat_shop_actor_scripts(StgRec *arg0, s32 arg1, StgInitA *arg2);
-extern u32 D_8010D570[];
-extern u32 D_8010D5A8[];
+extern u32 St0d_first_script_cursor_scripts[];
+extern u32 St0d_second_script_cursor_scripts[];
 void Stg_step_model_row_script_pair_3F(StgRec *, StgInitA *);
 extern u32 St0d_boat_shop_actor_kind_handlers[];
 typedef void StgFn3(StgRec *, s32 *, StgInitA *);
 void St0d_run_boat_shop_script_actor(ObjHdr *h);
 extern u32 St0d_boat_shop_actor_state_handlers[];
 void St0d_dispatch_boat_shop_actor_state(StgRec *arg0, s32 *arg1, StgInitA *arg2);
-extern u32 D_8010D714[];
+extern u32 St0d_first_script_cursor_scripts_b[];
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
-extern u32 D_8010D748[];
+extern u32 St0d_second_script_cursor_scripts_b[];
 void Stg_start_second_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_step_scene_animation(StgRec *, s32, StgInitA *);
 void St0d_step_model_row_script_7E(StgRec *, StgInitA *);
 void St0d_run_scene_animation_actor(ObjHdr *h);
-extern u32 D_8010D7B8[];
+extern u32 St0d_first_script_cursor_scripts_c[];
 void Stg_start_first_script_cursor_c(void *arg0, StgInitA *arg1, s32 arg2);
 void Model_rows_copy_with_delta(u32 arg0, u32 arg1, s32 arg2);
 s32 Math_pack_divmod_scaled(u32 arg0, s32 arg1, s32 arg2, u32 arg3);
@@ -175,7 +175,7 @@ void Stg_variant_dispatch(ObjHdr *h);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-extern VECTOR D_801000F0;
+extern VECTOR St0d_shared_actor_scale;
 extern u32 St0d_bob_accelerate_state_handlers[];
 void Stg_bob_accelerate_frame_update(StgRec *arg0, s32 *arg1);
 void Stg_actor_queue_near_pair(StgRec *arg0, s32 *arg1);
@@ -297,14 +297,14 @@ PS1_LAYOUT(St0dModelRec, 0xB4);
 extern u32 St0d_bob_no_hit_state_handlers[];
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, calls St0d_bob_no_hit_state_handlers[f08](rec, sub), then
- * RotMatrixYXZ(rot) into the matrix at +0x8C, ScaleMatrix with the vector D_801000F0, and
+ * RotMatrixYXZ(rot) into the matrix at +0x8C, ScaleMatrix with the vector St0d_shared_actor_scale, and
  * copies the 8 bytes at +0x14 to +0xAC. */
 void Stg_bob_frame_update_no_hit(StgRec *rec, s32 *sub) {
     StgMove *m = (StgMove *)rec;
     VECTOR scale;
     MATRIX *mtx;
 
-    scale = D_801000F0;
+    scale = St0d_shared_actor_scale;
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
@@ -344,7 +344,7 @@ typedef struct {
     s32 radius;     /* 0x0C (record 0xD8) */
 } StgOrbit;
 PS1_LAYOUT(StgOrbit, 0x10);
-extern VECTOR D_80100118;
+extern VECTOR St0d_circle_scale;
 void Table_lookup_entry_alt(u8 *, u8 *);
 /* Moves the record on a circle: the first call (f08 0) keeps the start position as the centre, the radius f0D * 10 and
  * the turn step f0E (negated when f0F is set) in the area at +0xCC; later calls step the angle and the heading and place
@@ -355,7 +355,7 @@ void Stg_circle_around_start_point(ObjHdr *h) {
     VECTOR scale;
     MATRIX *mat;
 
-    scale = D_80100118;
+    scale = St0d_circle_scale;
     if (((StgRec *)m)->f08 == 0) {
         o->ang = 0x800;
         m->rot.x = 0;
@@ -432,7 +432,7 @@ typedef struct {
     u16 f20;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
-extern u8 D_8010E1D8[];
+extern u8 St0d_near_actor_reach_box[];
 void Stg_near_actor_step(StgRec *);
 /* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such
  * objects carries a copy of this function and of Stg_near_actor_step; identical asm: tools/families.py). Sets bit 1 of the flag byte f00 and registers the record
@@ -479,7 +479,7 @@ void Stg_near_actor_init(StgRec *actor) {
     }
     sub->pos = actor->pos;
     sub->fA = actor->f56;
-    actor->f10 = PS1_A(D_8010E1D8);
+    actor->f10 = PS1_A(St0d_near_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->vel_x = 0;
@@ -1883,11 +1883,11 @@ void St0d_run_camera_scene_actor(ObjHdr *h) {
     func_80032488(rec);
 }
 
-extern u8 D_8010E41C[];
-extern u32 D_8010E428[];
-extern u32 D_8010E43C[];
-extern u32 D_8010E468[];
-extern u32 D_8010E47C[];
+extern u8 St0d_camera_scene_actor_reach_box[];
+extern u32 St0d_camera_scene_messages[];
+extern u32 St0d_camera_scene_release_flags[];
+extern u32 St0d_camera_scene_camera_entries[];
+extern u32 St0d_camera_scene_condition_flags[];
 
 /* Registers the actor, places it on the floor and loads the five
  * camera scene arguments for its variant. Advances to the stage that
@@ -1907,23 +1907,23 @@ void St0d_init_camera_scene_actor(StgRec *rec, void *sub) {
     rec->f78 = 0;
     ((StgMove *)rec)->pos.y = func_80048E6C((u8 *)rec);
     rec->f20 = (u32)(s32)((StgMove *)rec)->pos.y << 16;
-    rec->f10 = PS1_A(D_8010E41C);
+    rec->f10 = PS1_A(St0d_camera_scene_actor_reach_box);
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
     rec->anim_id = 0;
     rec->prev_anim_id = 0xFF;
     /* matching form: `rec->f0D` read 4 times (cached in a local: 24 differing lines, 328 -> 292 B) */
-    words[0] = D_8010E428[rec->f0D];
-    words[1] = D_8010E43C[rec->f0D];
-    words[2] = D_8010E47C[rec->f0D];
+    words[0] = St0d_camera_scene_messages[rec->f0D];
+    words[1] = St0d_camera_scene_release_flags[rec->f0D];
+    words[2] = St0d_camera_scene_condition_flags[rec->f0D];
     words[3] = 1;
-    words[4] = D_8010E468[rec->f0D];
+    words[4] = St0d_camera_scene_camera_entries[rec->f0D];
     rec->f09 = 0;
     rec->f08 = rec->f08 + 1;
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text_80104C9C", D_80100118);
+INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text_80104C9C", St0d_circle_scale);
 
 /* St0d_init_camera_scene_actor fills these five words at record +0x348. */
 typedef struct {
@@ -3010,10 +3010,10 @@ typedef struct {
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
-extern u8 D_80112470[];
+extern u8 St0d_award_a_reach_box[];
 /* Through the St05Orb view: sets mask 0x06 of f00. When f03 == 0: f44 = f3E, f3E = 0.
  * func_8002F9C4(rec, &f03); the matrix words m[] = {0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0};
- * RotMatrixY((s8)f0F << 6, m); f40 = 0x808080, f10 = the address of D_80112470, f48 = f4C = 0,
+ * RotMatrixY((s8)f0F << 6, m); f40 = 0x808080, f10 = the address of St0d_award_a_reach_box, f48 = f4C = 0,
  * f08++. */
 void Stg_award_a_init(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_bob_accelerate_step, Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
@@ -3037,7 +3037,7 @@ void Stg_award_a_init(StgRec *rec) {
     ORB->m[7] = 0;
     RotMatrixY((s32)((u32)(s32)ORB->f0F << 6), (MATRIX *)ORB->m);
     ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(D_80112470);
+    ORB->f10 = PS1_A(St0d_award_a_reach_box);
     ORB->f48 = 0;
     ORB->f4C = 0;
     ORB->f08 = ORB->f08 + 1;
@@ -3432,8 +3432,8 @@ void Stg_award_b_update(ObjHdr *h) {
     ((St05Orb *)arg0)->f48 = 0;
 }
 
-extern u8 D_8011249C[];
-/* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at D_8011249C and advances f08.
+extern u8 St0d_award_b_reach_box[];
+/* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at St0d_award_b_reach_box and advances f08.
  * The same function as st04's Stg_award_b_init (identical asm: tools/families.py). */
 void Stg_award_b_init(StgRec *rec) {
     s32 saved;
@@ -3456,7 +3456,7 @@ void Stg_award_b_init(StgRec *rec) {
     ((St05Orb *)rec)->m[7] = 0;
     RotMatrixY((u32)(s32)(s8)rec->f0F << 0xA, (MATRIX *)((St05Orb *)rec)->m);
     rec->f40 = 0x808080;
-    rec->f10 = (s32)PS1_A(D_8011249C);
+    rec->f10 = (s32)PS1_A(St0d_award_b_reach_box);
     ((St05Orb *)rec)->f48 = 0;
     ((St05Orb *)rec)->f4C = 0;
     rec->f08++;
@@ -3562,17 +3562,17 @@ s32 Stg_award_b_ready(StgRec *rec) {
     return 0;
 }
 
-extern u32 D_801124C0[];
+extern u32 St0d_emitter_variant_handlers[];
 extern s8 Game_stage[];
 
-/* t = func_80036294(f0C). Calls D_801124C0[f03](rec) unless Game_stage[0] == STAGE_BOAT_SHOP and t's f0C
+/* t = func_80036294(f0C). Calls St0d_emitter_variant_handlers[f03](rec) unless Game_stage[0] == STAGE_BOAT_SHOP and t's f0C
  * == 0. */
 void Stg_slot_emitter_run_variant(ObjHdr *h) {
     u8 *other;
 
     other = func_80036294(((StgRec *)h)->f0C);
     if ((Game_stage[0] != STAGE_BOAT_SHOP) || (((StgRec *)other)->f0C != 0)) {
-        PS1_FN(StgFn, D_801124C0[((StgRec *)h)->f03])((StgRec *)h);
+        PS1_FN(StgFn, St0d_emitter_variant_handlers[((StgRec *)h)->f03])((StgRec *)h);
     }
 }
 
@@ -3612,14 +3612,14 @@ void Stg_slot_emitter_init(StgRec *rec) {
 }
 
 void Stg_draw_slot_pair_spiral(void *, s32, s8);
-extern s32 D_801124A8[];
-extern s32 D_801124B8[];
+extern s32 St0d_spiral_emitter_distances[];
+extern s32 St0d_spiral_emitter_heights[];
 
 /* obj = func_80036294(f0C). When f0D == 0 and mask 0x01 of the byte at obj is clear, or f0D ==
  * 1 and the halfword at obj + 0x44 is 0: f08++ and return. Otherwise f0F++ while (s8)f0F <
  * 0x40; the halfwords at +0x1C, +0x1E, +0x20 take obj's position (+0x14, +0x16, +0x18), then
  * +0x1C and +0x20 are offset by rsin / rcos((obj's halfword at +0x56 + 0x800) & 0xFFF) *
- * D_801124A8[f0D] >> 12 and +0x1E is reduced by D_801124B8[f0D]. For each of six 2-byte
+ * St0d_spiral_emitter_distances[f0D] >> 12 and +0x1E is reduced by St0d_spiral_emitter_heights[f0D]. For each of six 2-byte
  * entries at +0x28 it calls Stg_draw_slot_pair_spiral(rec, angle, step) and advances step (back to 0 at
  * 0x19) when mask 0x01 of the entry's flags is set, else sets that mask when i < (f0F >> 2). */
 /* FAKEMATCH(D7): the +0x28 slot-array address is formed before func_80036294 and held across the Stg_draw_slot_pair_spiral calls (early address retained across calls, refused 2026-10-26) */
@@ -3654,11 +3654,11 @@ void Stg_slot_emitter_spiral_step(StgRec *rec) {
     *(u16 *)((u8 *)rec + 0x1C) = *(u16 *)(obj + 0x14); /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)(obj + 0x16); /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x20) = *(u16 *)(obj + 0x18); /* PS1-layout */
-    k = D_801124A8[rec->f0D];
+    k = St0d_spiral_emitter_distances[rec->f0D];
     *(u16 *)((u8 *)rec + 0x1C) = *(u16 *)((u8 *)rec + 0x1C) + ((u32)(rsin((*(s16 *)(obj + 0x56) + 0x800) & 0xFFF) * k) >> 0xC); /* PS1-layout */
     i = 0;
     *(u16 *)((u8 *)rec + 0x20) = *(u16 *)((u8 *)rec + 0x20) + ((u32)(rcos((*(s16 *)(obj + 0x56) + 0x800) & 0xFFF) * k) >> 0xC); /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)((u8 *)rec + 0x1E) - D_801124B8[rec->f0D]; /* PS1-layout */
+    *(u16 *)((u8 *)rec + 0x1E) = *(u16 *)((u8 *)rec + 0x1E) - St0d_spiral_emitter_heights[rec->f0D]; /* PS1-layout */
     do {
         ent = (StgPair *)((u8 *)tab + i * 2); /* PS1-layout; indexed from the table base: a stepped cursor makes cc1 keep two pointer registers */
         if (ent->flags & 1) {
@@ -3688,11 +3688,11 @@ typedef struct SpiralRec {
     u8 pad0E[0xE];
     u16 x, y, z;
 } SpiralRec;
-extern s32 D_801124B0[];
+extern s32 St0d_spiral_emitter_packet_word_6_bases[];
 /* The Stg_draw_slot_pair_spiral family (same asm, tools/families.py --extent; m7-extfam1 r1): also st0b. */
 /* Spawns two effect packets (Effect_take_sprite_primitive) on a circle around the record's position: the radius and the angle grow
  * with step, the second point lies at another angle on the same circle, and the first rises in an arc while step < 0x11.
- * Word 6 of each packet is the D_801124B0 entry for f0D less step * 2. */
+ * Word 6 of each packet is the St0d_spiral_emitter_packet_word_6_bases entry for f0D less step * 2. */
 /* FAKEMATCH(ps1-split, parked-const, narrow-latch, edited body): the point is copied into each packet as two words (PS1_GET_HALF_PAIR_WORD) and its fourth halfword is never set (PS1_RESIDUE; R1/R2, user 2026-11-19); the colour bytes r, g, b and the texture corner u, v are constants parked in locals (declared `const` or written in place, cc1 folds them: 67 differing lines, 560 B against 620; 2026-11-18 ruling); `radius2` is a register-only s16 copy of `radius` for the second point, never loaded or stored at halfword width, and its source is 15 times the signed byte step, -1920..1905 (narrow-latch, P-Q1 2026-11-29). Functest st0d_Stg_draw_slot_pair_spiral (steps -128 and 127, both signs). */
 void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     SpiralRec *rec = record;
@@ -3735,7 +3735,7 @@ void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
     packet[2] = PS1_GET_HALF_PAIR_WORD(pos.vx, pos.vy);
     packet[4] = PS1_GET_HALF_PAIR_WORD(pos.vz, pos.pad);
-    packet[6] = D_801124B0[rec->f0D] - step * 2;
+    packet[6] = St0d_spiral_emitter_packet_word_6_bases[rec->f0D] - step * 2;
     packet[8] = 0;
     second = first - 0x800;
     second = (second - step * 32) & 0xFFF;
@@ -3749,7 +3749,7 @@ void Stg_draw_slot_pair_spiral(void *record, s32 angle, s8 step_arg) {
     packet[9] = ((v + 0x1F) << 8) | (u + 0x1F);
     packet[2] = PS1_GET_HALF_PAIR_WORD(pos.vx, pos.vy);
     packet[4] = PS1_GET_HALF_PAIR_WORD(pos.vz, pos.pad);
-    packet[6] = D_801124B0[rec->f0D] - step * 2;
+    packet[6] = St0d_spiral_emitter_packet_word_6_bases[rec->f0D] - step * 2;
     packet[8] = 0;
 }
 

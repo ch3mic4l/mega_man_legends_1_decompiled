@@ -61,6 +61,16 @@ only when the tip already names it and its job tested the tip's revision, else d
 
 tools/orch_wake.py does not wake for a NO VERDICT tip test while a retest is still due here (`retest_due`) and an automerge runs.
 
+Batch (m7-batchmerge1, user ruling RETRO1215-Q1 (a), 2026-12-15): with `automerge.batch` on (config/orch.yaml, default true;
+`batch_cap` 4) and two or more ready tips, the oldest run of tips that may be stacked (titled, no --rerun, not of a red batch at
+their revision; `pick_batch`) is merged with ONE call of the merge command, LANE REV TITLE per tip: mergetip.sh stacks them on one
+scratch tree and runs one merge check. A tip whose revision another of the run holds is left out and closed with it. Green:
+
+  AUTOMERGE batch merged N tips at SHA: tip ID (LANE REV) as MERGE; ...[; tip ID (LANE REV) left out: WHY]
+
+Red: no event and no hold; the tips go to `.team/orch/batchfailed.json` at their revisions and this poll goes on with the one-tip
+path for the oldest (they merge one at a time, oldest first, until their revision changes). --dry-run prints the batch it would build.
+
 Push (m7-sluser1; CLAUDE.md golden rule 2: the orchestrator pushes the integration branch after each merged gate, done by its service):
 with `automerge: {push: true}` in `config/orch.yaml` (default false; the orchestrator flips it in the untracked overlay
 `config/local/orch.local.yaml`, read again before each push), a merge that ends `merged` or `already in` is followed by
@@ -108,6 +118,20 @@ RERUNS_FILE = ".team/orch/reruns.json"                     # {tip id: {"rev": th
 HELD_JOB_RE = re.compile(r"; MJS (\d{6}-\d{6}-[0-9a-f]{6})(?: key (\S+))?; see ")   # mergetip.sh's job in a CHECK FAILED line (+ its key)
 MJS_ENDED = ("done", "failed", "cancelled", "lost")          # MJS's ended states (`mjs wait`: done, or failed/cancelled/lost)
 BUSY_RE = re.compile(r"^mergetip\.sh: (another mergetip\.sh is running|a merge is open)", re.M)   # its other exit 3 (m7-mergeguard1)
+BATCH_CAP = 4                                               # tips per batch when config/orch.yaml names no automerge.batch_cap
+BATCH_FAILED_FILE = ".team/orch/batchfailed.json"          # {tip id: the revision a red batch held it at} (m7-batchmerge1): such a
+#                                                              tip is merged one at a time until its revision changes
+BATCH_BUILD_RE = re.compile(r"^BATCH build on ", re.M)
+BATCH_RE = re.compile(r"^BATCH (merged|contained|dropped) (\S+) ([0-9a-f]{40})(?:(?: as| in) ([0-9a-f]{40}))?(?:: (.*))?$", re.M)
+
+
+def batch_records(output):
+    """{revision: (merged|contained|dropped, merge or holder SHA, why)} of mergetip.sh's batch output. Only the final build counts: a
+    rebuild (the integration branch moved) starts with a new `BATCH build on BASE` line that voids every record before it
+    (m7-batchmerge1fix1); within one build the last record of a revision wins."""
+    builds = list(BATCH_BUILD_RE.finditer(output))
+    final = output[builds[-1].start():] if builds else output
+    return {m.group(3): (m.group(1), m.group(4), m.group(5)) for m in BATCH_RE.finditer(final)}
 
 
 def no_verdict(tip):
@@ -143,6 +167,22 @@ def save_held(d, root=ROOT):
     p = Path(root) / HELD_FILE
     p.parent.mkdir(parents=True, exist_ok=True)
     tmp = p.with_name(p.name + f".{os.getpid()}")
+    tmp.write_text(json.dumps(d, indent=1, sort_keys=True) + "\n")
+    tmp.replace(p)
+
+
+def load_batch_failed(root=ROOT):
+    try:
+        d = json.loads((Path(root) / BATCH_FAILED_FILE).read_text())
+        return d if isinstance(d, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def save_batch_failed(d, root=ROOT):
+    p = Path(root) / BATCH_FAILED_FILE
+    p.parent.mkdir(parents=True, exist_ok=True)
+    tmp = p.with_suffix(".tmp")
     tmp.write_text(json.dumps(d, indent=1, sort_keys=True) + "\n")
     tmp.replace(p)
 
@@ -351,6 +391,24 @@ class Shell:
             return 127, str(e)
         return r.returncode, r.stdout
 
+    def batch_config(self):
+        """(batch on?, cap) from config/orch.yaml and its overlay; ValueError when unreadable."""
+        return batch_config(self.root)
+
+    def load_batch_failed(self):
+        return load_batch_failed(self.root)
+
+    def save_batch_failed(self, d):
+        save_batch_failed(d, self.root)
+
+    def is_ancestor(self, a, b):
+        """True when commit a is in b's history (git merge-base --is-ancestor); False also when git cannot tell."""
+        try:
+            return subprocess.run(["git", "merge-base", "--is-ancestor", a, b], cwd=self.root, capture_output=True,
+                                  timeout=60).returncode == 0
+        except (OSError, subprocess.SubprocessError):
+            return False
+
     def merge_open(self):
         return (self.root / ".git/MERGE_HEAD").exists() or (self.root / ".team/orch/merge-conflict").exists()
 
@@ -392,6 +450,115 @@ def push_config(root=ROOT):
     if not isinstance(push, bool) or not isinstance(remote, str) or not re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_.-]*", remote):
         raise ValueError(f"{p}: automerge.push must be true/false and automerge.remote a remote name")
     return push, remote
+
+
+def batch_config(root=ROOT):
+    """(batch?, cap) of `automerge` in config/orch.yaml with its overlay (m7-batchmerge1, RETRO1215-Q1 (a)): `batch` (default true)
+    stacks two or more ready tips into one merge check; `batch_cap` (default BATCH_CAP, at least 2) bounds a batch. A missing file
+    is batch off (today's one-tip path, like `push`); in the file an absent key is the default; ValueError when the file or overlay cannot be read or a value has the wrong type. The overlay turns it off with
+    `automerge: {batch: false}`."""
+    p = Path(root) / ORCH_CONFIG
+    if not p.exists():
+        return False, BATCH_CAP
+    import cfgoverlay
+    try:
+        cfg = cfgoverlay.load(p).get("automerge")
+    except cfgoverlay.OverlayError as e:
+        raise ValueError(str(e))
+    cfg = {} if cfg is None else cfg
+    if not isinstance(cfg, dict):
+        raise ValueError(f"{p}: automerge must be a mapping (with its overlay), not {type(cfg).__name__} {str(cfg)[:40]!r}")
+    on, cap = cfg.get("batch", True), cfg.get("batch_cap", BATCH_CAP)
+    if not isinstance(on, bool) or isinstance(cap, bool) or not isinstance(cap, int) or cap < 2:
+        raise ValueError(f"{p}: automerge.batch must be true/false and automerge.batch_cap a whole number of at least 2")
+    return on, cap
+
+
+def pick_batch(sh, tips, cap, untitled_ok=False):
+    """The batch for this poll (m7-batchmerge1) from the ready TIPS (held ones already left out) -> (batch, contained), both lists of
+    tips oldest first; contained holds (tip, the batch tip whose revision holds it). The batch is the oldest run of tips that may be
+    stacked: titled, no `--rerun` asked (a rerun keeps its own MJS key), not in a red batch at this revision; it stops at the first
+    tip that may not, so no tip merges before an older one. A tip whose revision another tip of the batch holds (a lane's older tip
+    kept open with `servbot tip add --keep`, or two tips at one revision) is left out and closed with the tip that holds it; when
+    every tip that holds it misses the batch (past the cap) it keeps its own place instead, so it never waits behind newer tips. At
+    most CAP tips. Fewer than two -> ([], []): today's one-tip path."""
+    failed, reruns = sh.load_batch_failed(), sh.load_reruns()
+    run = []
+    for t in sorted(tips, key=lambda x: x.get("created") or 0):
+        if not (t.get("title") or "").strip() or rerun_count(reruns, t) or rerun_asks(reruns, t) or failed.get(t.get("id")) == t.get("rev"):
+            break
+        run.append(t)
+    def holds(u, t):                                         # u's revision holds t's (one revision: the older tip holds)
+        return u is not t and (u["rev"] == t["rev"] and run.index(u) < run.index(t)
+                               or u["rev"] != t["rev"] and sh.is_ancestor(t["rev"], u["rev"]))
+    held = [t for t in run if any(holds(u, t) for u in run)]
+    own = []                                                 # held tips whose holders all miss the batch: they keep their own place
+    while True:                                              # (oldest first); `own` only grows, so this ends
+        keep = [t for t in run if t not in held or t in own][:cap]
+        more = [t for t in held if t not in own and not any(holds(u, t) for u in keep)]
+        if not more:
+            break
+        own += more
+    contained = [(t, h) for t in held if t not in own for h in [next(u for u in keep if holds(u, t))]]
+    if len(keep) < 2:
+        return [], []
+    return keep, contained
+
+
+def batch_step(sh, batch, contained, merge_cmd, dry_run=False, say=None, busy=None):
+    """Merge BATCH (two or more tips, oldest first) with one call of the merge command (mergetip.sh's batch form: LANE REV TITLE per
+    tip) -> ("merged" | "notnow" | "failed", event or None, log lines). Green: each merged tip is closed at its own merge commit, each
+    tip of CONTAINED at its holder's, a dropped one (its scratch merge conflicted) stays open; one event names them all. Red: every
+    tip of the batch is recorded in BATCH_FAILED_FILE at its revision, so the polls that follow merge them one at a time, oldest
+    first; no hold, no event of its own (the caller goes on with today's one-tip path)."""
+    argv = shlex.split(merge_cmd)
+    for t in batch:
+        argv += [t["lane"], t["rev"], (t.get("title") or "").strip()]
+    names = ", ".join(f"tip {t['id']} ({t['lane']} {t['rev'][:9]})" for t in batch)
+    if dry_run:
+        extra = "".join(f"; tip {t['id']} ({t['lane']} {t['rev'][:9]}) is held by tip {h['id']}: closed with it" for t, h in contained)
+        return "merged", f"AUTOMERGE dry run: would batch-merge {len(batch)} tips, oldest first: {names}{extra}; with: {shlex.join(argv)[:600]}", []
+    rc, output = sh.merge(argv)
+    if rc == GATE_REFUSED:
+        m = re.search(r"mergetip\.sh: gate (\S+) is running", output)
+        b = BUSY_RE.search(output)
+        if b and not m:
+            if busy:
+                busy(b.group(1))
+        elif say:
+            say(m.group(1) if m else (sh.gate_running() or "?"))
+        return "notnow", None, []
+    tail = [x for x in output.splitlines() if x.strip()][-8:]
+    if rc != 0:
+        failed = sh.load_batch_failed()
+        failed.update({t["id"]: t["rev"] for t in batch})
+        sh.save_batch_failed(failed)
+        last = tail[-1][:200] if tail else f"exit {rc}"
+        return "failed", None, [f"orch_automerge: batch of {len(batch)} ({names}) failed, nothing merged: {last};"
+                                " its tips merge one at a time, oldest first"] + tail
+    by_rev = batch_records(output)
+    done, dropped, missing = [], [], []
+    for t in batch:
+        what, sha, why = by_rev.get(t["rev"].lower(), (None, None, None))
+        if what in ("merged", "contained") and sha:
+            short = sha[:10]
+            ok, err = sh.mark_merged(t["id"], short)
+            done.append((t, short, ok, err))
+        elif what == "dropped":
+            dropped.append(f"tip {t['id']} ({t['lane']} {t['rev'][:9]}) left out: {(why or '')[:160]}")
+        else:
+            missing.append(f"tip {t['id']} ({t['lane']} {t['rev'][:9]}): no BATCH line, left open")
+    shas = {t["id"]: short for t, short, _, _ in done}
+    for t, h in contained:
+        if h["id"] in shas:
+            ok, err = sh.mark_merged(t["id"], shas[h["id"]])
+            done.append((t, shas[h["id"]], ok, err))
+    parts = [f"tip {t['id']} ({t['lane']} {t['rev'][:9]}) as {short}" + ("" if ok else f" (but `servbot tip merged {t['id']}` failed: {err[:80]})")
+             for t, short, ok, err in done]
+    head = sh.head()
+    event = (f"AUTOMERGE batch merged {len(done)} tips at {head}: " + "; ".join(parts)
+             + "".join(f"; {x}" for x in dropped + missing) + push_after_merge(sh, head))
+    return "merged", event, tail
 
 
 def push_after_merge(sh, sha):
@@ -611,6 +778,29 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
         if not dry_run:
             sh.save_untitled(untitled)
         return f"AUTOMERGE tip {t['id']} ({lane} {rev[:9]}) is ready but has no title: servbot tip edit {t['id']} --title TEXT", []
+    pre = []
+    try:
+        on, cap = sh.batch_config()
+    except ValueError as e:
+        on, cap = False, 0
+        if note:
+            note(f"orch_automerge: batch mode off this poll: {str(e)[:200]}")
+    if on:
+        failed = sh.load_batch_failed()
+        live = {x["id"]: x["rev"] for x in tips}
+        kept = {k: v for k, v in failed.items() if live.get(k) == v}
+        if kept != failed and not dry_run:
+            sh.save_batch_failed(kept)                       # a merged or moved tip may be batched again
+        batch, contained = pick_batch(sh, tips, cap)
+        if batch:
+            res, event, lines = batch_step(sh, batch, contained, merge_cmd, dry_run, say, busy)
+            if res == "notnow":
+                return None
+            if res == "merged":
+                return event, lines
+            if note:
+                note(lines[0])
+            pre = lines                                      # red: today's one-tip path for the oldest, in this poll
     reruns = sh.load_reruns()
     rerun, asks = rerun_count(reruns, t), rerun_asks(reruns, t)
     argv = ([] if not rerun else ["env", f"MML_ORCH_MJS_RERUN={rerun}"]) + shlex.split(merge_cmd) + [lane, rev, title]
@@ -645,15 +835,15 @@ def step(sh, queue, merge_cmd, dry_run=False, say=None, note=None, busy=None):
             if why.re is REFUSED_RE:
                 held[t["id"]]["tree"] = sh.tree_state()
             sh.save_held(held)
-        return f"AUTOMERGE merge FAILED {lane} {rev} (tip {t['id']}): {tail[-1][:200] if tail else f'exit {rc}'}", tail
+        return f"AUTOMERGE merge FAILED {lane} {rev} (tip {t['id']}): {tail[-1][:200] if tail else f'exit {rc}'}", pre + tail
     sha = sh.head()
     ok, err = sh.mark_merged(t["id"], sha)
     contained = re.search(r"^tip ([0-9a-f]{40}) already in " + re.escape(integration_branch()) + r" at [0-9a-f]+: no checks$", output, re.M)
     if contained and contained.group(1).startswith(rev.lower()):
         outcome = "marked merged, no checks" if ok else f"no checks; but `servbot tip merged {t['id']}` failed: {err[:160]}"
-        return f"AUTOMERGE tip {t['id']} already in {integration_branch()} at {sha}: {outcome}" + push_after_merge(sh, sha), tail
+        return f"AUTOMERGE tip {t['id']} already in {integration_branch()} at {sha}: {outcome}" + push_after_merge(sh, sha), pre + tail
     return (f"AUTOMERGE merged {lane} {rev} (tip {t['id']}) as {sha}" + ("" if ok else f"; but `servbot tip merged {t['id']}` failed: {err[:160]}")
-            + push_after_merge(sh, sha)), tail
+            + push_after_merge(sh, sha)), pre + tail
 
 
 def main(argv=None):
