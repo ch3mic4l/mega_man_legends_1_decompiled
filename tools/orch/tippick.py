@@ -190,13 +190,16 @@ def append_merge(text):
 
 
 def carry_claims(repo, chosen, base_text, name, attempt, chain):
-    """Replay only other tasks' row deltas, in pick order. A released copy can coexist with a live one."""
+    """Replay other tasks' row deltas in pick order. Pair by lane and task attempt
+    so scope edits stay in place. Keep scope as the key for unidentified rows.
+    When several copies change together, only pair rows with the same scope."""
     def others(text):
         rows = {}
         for _, line in cl.table_rows(text):
             cells = cl.split_cells(line)
             if len(cells) == 3 and not row_is_task(cells, name, attempt, chain):
-                rows.setdefault(tuple(cells[:2]), []).append(line)
+                task = cl.own_task(cells)
+                rows.setdefault((cells[0], task or cells[1]), []).append(line)
         return rows
 
     lines = base_text.split("\n")
@@ -213,11 +216,20 @@ def carry_claims(repo, chosen, base_text, name, attempt, chain):
         for key in dict.fromkeys([*before, *after]):
             old, new = Counter(before.get(key, [])), Counter(after.get(key, []))
             added = list((new - old).elements())
-            for row in (old - new).elements():
-                replacement = added.pop(0) if added else None
+            removed = list((old - new).elements())
+            ambiguous = len(removed) > 1 or len(added) > 1
+            for row in removed:
+                scope = cl.split_cells(row)[1]
+                replacement = next((line for line in added
+                                    if not ambiguous or cl.split_cells(line)[1] == scope), None)
+                if replacement:
+                    added.remove(replacement)
                 matches = positions.get(tuple(cl.split_cells(row)))
                 if not matches:
-                    say(f"claims: {commit[:10]} missing on base, skipped: {row}")
+                    if replacement and positions.get(tuple(cl.split_cells(replacement))):
+                        say(f"claims: {commit[:10]} already present: {replacement}")
+                    else:
+                        say(f"claims: {commit[:10]} missing on base, skipped: {row}")
                     continue
                 i = matches.pop()
                 if replacement:
