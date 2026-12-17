@@ -2270,11 +2270,11 @@ Individual link: 22 / 502 / 628:636. Physical linked words different: 157.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7698 +7698 @@
--    pad_low = D_800B5600[D_800BB7ED[0]];
-+    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
+-    pad_low = D_800B5600[Moji_slot1_cursor_index[0]];
++    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(Moji_slot1_cursor_index[0])));
 @@ -7700 +7700 @@
--    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + D_800BB8B1[0]] << 8);
-+    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + D_800BB8B1[0]))) << 8);
+-    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + Moji_slot2_cursor_index[0]] << 8);
++    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + Moji_slot2_cursor_index[0]))) << 8);
 @@ -7710 +7710 @@
 -            entry = &D_800B5604[slot->b71 + D_8009899C];
 +            entry = PS1_P(u8, PS1_A(D_800B5604) + (u32)(slot->b71 + D_8009899C));
@@ -2295,11 +2295,11 @@ Individual link: 34 / 209 / 636:636. Physical linked words different: 34.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7698 +7698 @@
--    pad_low = D_800B5600[D_800BB7ED[0]];
-+    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
+-    pad_low = D_800B5600[Moji_slot1_cursor_index[0]];
++    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(Moji_slot1_cursor_index[0])));
 @@ -7700 +7700 @@
--    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + D_800BB8B1[0]] << 8);
-+    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + D_800BB8B1[0]))) << 8);
+-    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + Moji_slot2_cursor_index[0]] << 8);
++    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + Moji_slot2_cursor_index[0]))) << 8);
 @@ -7710 +7710 @@
 -            entry = &D_800B5604[slot->b71 + D_8009899C];
 +            entry = PS1_P(u8, PS1_A(D_800B5604) + (u32)(slot->b71 + D_8009899C));
@@ -2326,11 +2326,11 @@ Individual link: 35 / 419 / 636:636. Physical linked words different: 34.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7698 +7698 @@
--    pad_low = D_800B5600[D_800BB7ED[0]];
-+    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
+-    pad_low = D_800B5600[Moji_slot1_cursor_index[0]];
++    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(Moji_slot1_cursor_index[0])));
 @@ -7700 +7700 @@
--    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + D_800BB8B1[0]] << 8);
-+    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + D_800BB8B1[0]))) << 8);
+-    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + Moji_slot2_cursor_index[0]] << 8);
++    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + Moji_slot2_cursor_index[0]))) << 8);
 @@ -7710 +7710 @@
 -            entry = &D_800B5604[slot->b71 + D_8009899C];
 +            entry = PS1_P(u8, PS1_A(D_800B5604) + (u32)(slot->b71 + D_8009899C));
@@ -2357,11 +2357,11 @@ Individual link: 49 / 1169 / 640:636. Physical linked words different: 102.
 --- a/src/main/game_800485E4.c
 +++ b/src/main/game_800485E4.c
 @@ -7698 +7698 @@
--    pad_low = D_800B5600[D_800BB7ED[0]];
-+    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(D_800BB7ED[0])));
+-    pad_low = D_800B5600[Moji_slot1_cursor_index[0]];
++    pad_low = (*PS1_P(u8, PS1_A(D_800B5600) + (u32)(Moji_slot1_cursor_index[0])));
 @@ -7700 +7700 @@
--    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + D_800BB8B1[0]] << 8);
-+    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + D_800BB8B1[0]))) << 8);
+-    Moji_choice_word = pad_low | (D_800B5604[D_8009899C + Moji_slot2_cursor_index[0]] << 8);
++    Moji_choice_word = pad_low | ((*PS1_P(u8, PS1_A(D_800B5604) + (u32)(D_8009899C + Moji_slot2_cursor_index[0]))) << 8);
 @@ -7710 +7710 @@
 -            entry = &D_800B5604[slot->b71 + D_8009899C];
 +            entry = PS1_P(u8, PS1_A(D_800B5604) + (u32)(slot->b71 + D_8009899C));

@@ -1033,7 +1033,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
       - `Stage_downtown_setup_request` and `Stage_city_hall_setup_request` are two `u8` objects (splat's separate bss labels), not a word array.
       - D1 (measure first, kept only on a MATCH with every neighbour): per-symbol `absolute_externs` for `game_800203A8.c`
         [`Debug_text_page_shown`, `Debug_text_queue_end`], `game_8002D004.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `game_8001DD88.c`
-        [`D_80098B60`] and `game_800485E4.c` [`D_80098934`].
+        [`Load_stream_cursor`] and `game_800485E4.c` [`D_80098934`].
 
 ### M37: User 2026-11-11 (D7 R1/R2, carry Q1/Q2, frame R1-R3, small Q1-Q5)
 

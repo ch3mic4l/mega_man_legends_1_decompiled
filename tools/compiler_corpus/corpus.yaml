@@ -136,7 +136,7 @@ functions:
       The source declares the object as a plain initialized definition, not `extern`, as a
       **documented workaround**, not as a claim about the real object's linkage. `extern` was
       tried first and does not work in this pipeline: cc1 emits a correctly-sized declaration for
-      it (`.extern D_80098198, 2`, verified directly), but maspsx's `preprocess_lines()` skips
+      it (`.extern Load_halfword_buf_lo, 2`, verified directly), but maspsx's `preprocess_lines()` skips
       `.extern` lines outright without registering the symbol in `sdata_entries`/`sbss_entries`
       (`tools/maspsx/maspsx/__init__.py`), and `_uses_gp()` only treats a symbol as gp-relative-
       eligible when it appears in one of those tables -- so an `extern` object never gets
@@ -169,7 +169,7 @@ functions:
       functions (0x8001ddb8..0x8001ddbc before, 0x8001dde4 after) with no gap or overlap; no
       direct-call/table-pointer caller was found in main .text (it may only be reached via an overlay).
 
-      Batch 2 tried scoring a second entry over this same byte range with `D_80098198` modeled as a
+      Batch 2 tried scoring a second entry over this same byte range with `Load_halfword_buf_lo` modeled as a
       *tentative* (`.comm`) definition instead, specifically to exercise the `gp_allow_offset`
       mechanism above (it matched only under aspsx >= 2.70, 16/96). That entry was removed after
       review (r1): per `docs/exe-layout.md`, the object's address (0x80098198) falls inside crt0's

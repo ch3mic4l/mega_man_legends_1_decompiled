@@ -6463,7 +6463,7 @@ void Moji_draw_skip_element(MojiSlot *slot) {
 extern u16 Moji_price_table_2[]; /* the second price table (Moji_list_index set) */
 
 /* Draw opcode 0xC0 writes the price of the answer Moji_list_items[Moji_list_scroll + the signed index b73 - 1] into the number field at the draw position + 1, from the table Moji_price_table (Moji_price_table_2 when Moji_list_index is
- * set); with the flag 0x2EE the price is a quarter. Steps the draw position. The index may reach D_800BE2F7, the byte before the answer list, hence the signed byte. */
+ * set); with the flag 0x2EE the price is a quarter. Steps the draw position. The index may reach Moji_list_items_minus_1, the byte before the answer list, hence the signed byte. */
 void Moji_draw_C0_write_price(MojiSlot *slot) {
     if (Sce_flag_test(0x2EE) != 0) {
         if (Moji_list_index == 0) {
@@ -7389,14 +7389,14 @@ s32 Moji_cmd_DC_list_choice_answer(MojiSlot *slot) {
     return 0;
 }
 
-extern s8 D_800BE2F7[]; /* the answer list Moji_list_items - 1: the index below is signed and may reach it */
+extern s8 Moji_list_items_minus_1[]; /* the answer list Moji_list_items - 1: the index below is signed and may reach it */
 extern u32 Moji_list_answer_call_texts[]; /* per answer: the PS1 address of a text */
 
 /* A MojiCmdFn of opcode 0xE0 (command table slot 0x8008AC9C), a call picked by an answer of the list: pushes the parse position + 1 on the slot's second stack (index hC0) and jumps to the text of the table Moji_list_answer_call_texts that the list entry
  * Moji_list_scroll + (the signed byte b72) picks (the byte before Moji_list_items is addressable through the signed index). Returns 1. */
 s32 Moji_cmd_E0_call_by_list_answer(MojiSlot *slot) {
     slot->stack2[slot->hC0++] = slot->w6C + 1;
-    slot->w6C = Moji_list_answer_call_texts[D_800BE2F7[Moji_list_scroll + (s8)slot->b72]];
+    slot->w6C = Moji_list_answer_call_texts[Moji_list_items_minus_1[Moji_list_scroll + (s8)slot->b72]];
     return 1;
 }
 
@@ -7404,7 +7404,7 @@ s32 Moji_cmd_E0_call_by_list_answer(MojiSlot *slot) {
  * table Moji_list_answer_call_texts that the list entry Moji_list_scroll + (the signed byte b73) picks. */
 void Moji_draw_E0_call_by_list_answer(MojiSlot *slot) {
     slot->stack[slot->hBE++] = slot->draw + 1;
-    slot->draw = Moji_list_answer_call_texts[D_800BE2F7[Moji_list_scroll + (s8)slot->b73]];
+    slot->draw = Moji_list_answer_call_texts[Moji_list_items_minus_1[Moji_list_scroll + (s8)slot->b73]];
 }
 
 extern u32 Moji_scenario_list_texts[]; /* per list entry: the PS1 address of a text */
@@ -7456,7 +7456,7 @@ void Moji_draw_E1_call_by_scenario_list(MojiSlot *slot) {
     slot->draw = Moji_scenario_list_texts[index];
 }
 
-extern s8 D_800BB7ED[]; /* unsized: not $gp-relative in the asm */
+extern s8 Moji_slot1_cursor_index[]; /* unsized: not $gp-relative in the asm */
 extern u8 D_800BB8B9[]; /* unsized: not $gp-relative in the asm */
 
 /* Opcode E2 waits five ticks, then starts one of two messages on the pad input.
@@ -7472,7 +7472,7 @@ s32 Moji_cmd_E2_answer_branch(MojiSlot *slot) {
     }
     slot->shade = 0x80;
     slot->flags &= 0xFFBFFFFF;
-    pad_low = Moji_scenario_short_list[D_800BB7ED[0]];
+    pad_low = Moji_scenario_short_list[Moji_slot1_cursor_index[0]];
     Moji_choice_word = pad_low;
     Moji_choice_word = pad_low | (Moji_scenario_list[Moji_list_scroll + D_800BB8B9[0]] << 8) | 0x10000;
     if (slot->cnt <= 0) {
@@ -7496,10 +7496,10 @@ s32 Moji_cmd_E2_answer_branch(MojiSlot *slot) {
     return 0;
 }
 
-extern s8 D_800BB8B1[]; /* unsized: not $gp-relative in the asm (the +0x71 byte of the third slot, Moji_work + 2 * 0xC4 + 0x71) */
+extern s8 Moji_slot2_cursor_index[]; /* unsized: not $gp-relative in the asm (the +0x71 byte of the third slot, Moji_work + 2 * 0xC4 + 0x71) */
 
 /* A MojiCmdFn of a two-way answer with the swap of two list entries (opcode 0xE4: the command table Moji_command_handlers holds it at (0x8008ACAC - 0x8008A91C) / 4; the sibling of Moji_cmd_E2_answer_branch; always returns 0). The first call sets flag 0x1000000, clears 0x8000, sets the
- * delay counter to 5 and keeps the cursor byte +0x79 as +0x71. Every call clears flag 0x400000 and sets the pad word Moji_choice_word to Moji_scenario_short_list[D_800BB7ED[0]] | Moji_scenario_list[Moji_list_scroll + D_800BB8B1[0]] << 8. While the
+ * delay counter to 5 and keeps the cursor byte +0x79 as +0x71. Every call clears flag 0x400000 and sets the pad word Moji_choice_word to Moji_scenario_short_list[Moji_slot1_cursor_index[0]] | Moji_scenario_list[Moji_list_scroll + Moji_slot2_cursor_index[0]] << 8. While the
  * counter is above 0 it counts down. Then both screen-effect slots are stopped (Screen_fx_stop), and a pad button decides: bits 0x1008 of +0xBA (the word at +0xB8 and 0x10080000) sound 0x83, bit 0x4000 sound 0x82 and swap the
  * entry Moji_scenario_list[+0x71 + Moji_list_scroll] with the entry Moji_scenario_short_list[byte 1 of the answer word Moji_window_answers] (then Buster_levels_rebuild, which takes no argument); both end by clearing flag 0x1000000, keeping +0x79 = +0x71, clearing 0x28000 in D_80098A58,
  * storing the command's byte +4 in the halfword +0xC2 and starting two texts of the slot's data (+0x44) with Moji_start_slot_message (the command's bytes +1 and +2, then +3 and +4). With no button, by the list position x = Moji_list_scroll and the limit y = D_800989D4 (both bytes): x not 0
@@ -7523,9 +7523,9 @@ s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
         slot->b71 = slot->b79;
     }
     slot->flags &= 0xFFBFFFFF;
-    pad_low = Moji_scenario_short_list[D_800BB7ED[0]];
+    pad_low = Moji_scenario_short_list[Moji_slot1_cursor_index[0]];
     Moji_choice_word = pad_low;
-    Moji_choice_word = pad_low | (Moji_scenario_list[Moji_list_scroll + D_800BB8B1[0]] << 8);
+    Moji_choice_word = pad_low | (Moji_scenario_list[Moji_list_scroll + Moji_slot2_cursor_index[0]] << 8);
     if (slot->cnt <= 0) {
         Screen_fx_stop(0);
         Screen_fx_stop(1);
@@ -8312,8 +8312,8 @@ extern MojiWindowColour Moji_window_colours[];
 typedef struct { u8 a, b, c, d; } MojiGradient; /* one gradient quad's intensities, one per vertex */
 PS1_LAYOUT(MojiGradient, 4);
 extern MojiGradient Moji_window_gradients[]; /* four records, right after the two colour entries */
-extern u8 D_80097F79[][4]; /* the gradients' column 1 (b) as rows of 4: starts 1 byte into Moji_window_gradients */
-extern u8 D_80097F7A[][4]; /* the gradients' column 2 (c) as rows of 4: starts 2 bytes into Moji_window_gradients */
+extern u8 Moji_window_gradients_col1[][4]; /* the gradients' column 1 (b) as rows of 4: starts 1 byte into Moji_window_gradients */
+extern u8 Moji_window_gradients_col2[][4]; /* the gradients' column 2 (c) as rows of 4: starts 2 bytes into Moji_window_gradients */
 
 /* A byte of the primitive whose address is the slot word w, at the offset off (POLY_F4/POLY_G4: +3 the length, +4..6 the colour, +7 the code, +0xC, +0x14,
  * +0x1C the next vertices' colours). The asm stores these as bytes through a pointer it loads from the slot each time, and the pointer need not be aligned
@@ -8324,7 +8324,7 @@ extern u8 D_80097F7A[][4]; /* the gradients' column 2 (c) as rows of 4: starts 2
 /* Builds the primitives of a window background in the primitive buffer (scratchpad +0x70 is its write pointer): two 0x18-byte flat quads (+0x98, +0x9C;
  * code 0x28 with the semi-transparent bit, the colour entry `colour` of Moji_window_colours) and four 0x24-byte gradient quads (+0xA0..+0xAC; code
  * 0x38, the intensities of the records of Moji_window_gradients). */
-/* FAKEMATCH(column-view, edited body): gradient columns 1 and 2 are read through D_80097F79 and D_80097F7A declared u8 [][4], row views that start inside the 0x80097F78 table at the original's own relocation targets (overlapping view, refused [M1]; F091-Q1 (b), user 2026-12-08); columns 0 and 3 through Moji_window_gradients; functest Moji_build_window_prims kept. */
+/* FAKEMATCH(column-view, edited body): gradient columns 1 and 2 are read through Moji_window_gradients_col1 and Moji_window_gradients_col2 declared u8 [][4], row views that start inside the 0x80097F78 table at the original's own relocation targets (overlapping view, refused [M1]; F091-Q1 (b), user 2026-12-08); columns 0 and 3 through Moji_window_gradients; functest Moji_build_window_prims kept. */
 void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
     u32 p;
     s32 i;
@@ -8356,12 +8356,12 @@ void Moji_build_window_prims(MojiSlot *slot, s32 colour) {
         MOJI_PB(slot->prim[2 + i], 4) = Moji_window_gradients[i].a;
         MOJI_PB(slot->prim[2 + i], 5) = Moji_window_gradients[i].a;
         MOJI_PB(slot->prim[2 + i], 6) = Moji_window_gradients[i].a;
-        MOJI_PB(slot->prim[2 + i], 0xC) = D_80097F79[i][0];
-        MOJI_PB(slot->prim[2 + i], 0xD) = D_80097F79[i][0];
-        MOJI_PB(slot->prim[2 + i], 0xE) = D_80097F79[i][0];
-        MOJI_PB(slot->prim[2 + i], 0x14) = D_80097F7A[i][0];
-        MOJI_PB(slot->prim[2 + i], 0x15) = D_80097F7A[i][0];
-        MOJI_PB(slot->prim[2 + i], 0x16) = D_80097F7A[i][0];
+        MOJI_PB(slot->prim[2 + i], 0xC) = Moji_window_gradients_col1[i][0];
+        MOJI_PB(slot->prim[2 + i], 0xD) = Moji_window_gradients_col1[i][0];
+        MOJI_PB(slot->prim[2 + i], 0xE) = Moji_window_gradients_col1[i][0];
+        MOJI_PB(slot->prim[2 + i], 0x14) = Moji_window_gradients_col2[i][0];
+        MOJI_PB(slot->prim[2 + i], 0x15) = Moji_window_gradients_col2[i][0];
+        MOJI_PB(slot->prim[2 + i], 0x16) = Moji_window_gradients_col2[i][0];
         MOJI_PB(slot->prim[2 + i], 0x1C) = Moji_window_gradients[i].d;
         MOJI_PB(slot->prim[2 + i], 0x1D) = Moji_window_gradients[i].d;
         MOJI_PB(slot->prim[2 + i], 0x1E) = Moji_window_gradients[i].d;

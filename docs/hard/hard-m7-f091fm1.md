@@ -6,10 +6,10 @@ functest kept.
 
 ## Landed form (G8 + L on the F2 body)
 
-The landed body is fbmain2's F2G6P0L with the gradient columns 1 and 2 read through `D_80097F79` / `D_80097F7A` declared
+The landed body is fbmain2's F2G6P0L with the gradient columns 1 and 2 read through `Moji_window_gradients_col1` / `Moji_window_gradients_col2` declared
 `u8 [][4]` (row views starting 1 and 2 bytes into the 4x4 table at 0x80097F78) and columns 0 and 3 through the typed records
-`Moji_window_gradients[i].a` / `.d` (fbmain2's G8: G7 with G6's typed records for columns 0/3). Neither `D_80097F79` nor
-`D_80097F7A` needs a `config/symbols.us.main.txt` line: splat's auto symbols name them (the asm relocates against them) and the PC
+`Moji_window_gradients[i].a` / `.d` (fbmain2's G8: G7 with G6's typed records for columns 0/3). Neither `Moji_window_gradients_col1` nor
+`Moji_window_gradients_col2` needs a `config/symbols.us.main.txt` line: splat's auto symbols name them (the asm relocates against them) and the PC
 build resolves them through `build/pc/syms.ld`'s address fallback.
 
 | Form | Linked `tools/diff.py --unit main/game_800485E4` | devicelint (`--tree src/main`) | Job |
@@ -28,7 +28,7 @@ Not byte-identical; nothing landed. Job 261208-093256-75a46b, each variant on th
 | Variant | Result |
 | --- | --- |
 | L1a: `u8 D_80097F7B[][4]`, column 0 `[i][-3]`, column 3 `[i][0]`, columns 1/2 the typed records (no row views at 79/7A) | 552 / 556 B, 30 lines, score 485 |
-| L1b: L1a with columns 1/2 through the row views `D_80097F79` / `D_80097F7A` | 556 B, 15 lines, score 75 (the relocation-spelling lines; still the views) |
+| L1b: L1a with columns 1/2 through the row views `Moji_window_gradients_col1` / `Moji_window_gradients_col2` | 556 B, 15 lines, score 75 (the relocation-spelling lines; still the views) |
 | L1c: flat `u8 D_80097F7B[]`, `[i * 4 - 3]` / `[i * 4]`, columns 1/2 the typed records | 540 / 556 B, 77 lines, score 2400 |
 
 L1a confirms fbmain2's finding: with one base for columns 1 and 2 cc1 derives them from another column's giv; the target forms

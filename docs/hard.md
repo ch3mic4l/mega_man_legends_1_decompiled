@@ -494,7 +494,7 @@ flag. None of these matches changes the lower bound `-G >= 32`, rules out 64, or
 - `func_8006471C` (keep, note): the mode byte is `Game_work + 0x5B`, a member of the known `0x210`-byte `Game_work`, not an original one-byte
   array; the table bases are real data objects. Four destination address words stay gp-relative in the same function.
 - `func_8001A110`, `func_8001AE6C` (keep): both are in the approved `-G0` file `game_80017618.c`; strided sequence fields, command records and a
-  code-address table in the first, a plain `u8 D_80098840` (no `[]` hack) in the second. Neither is a `-G32` workaround, and `func_8001AE6C` is
+  code-address table in the first, a plain `u8 Sound_fade_step` (no `[]` hack) in the second. Neither is a `-G32` workaround, and `func_8001AE6C` is
   not an unsized-extern case at all. `Sound_queue_tail` (the sound queue's write end) was once an `extern u8 *` (8 host bytes over a 4-byte PS1 slot, which corrupted the queue on the PC: m7-a110); it is now a `u32` PS1 address read with `PS1_P` and written with `PS1_A`, and no longer a lint site.
 - `Game_system_init` (keep, note): the pad/display objects, their interior aliases and the sine/cosine tables have aggregate/array evidence.
   The function mixes gp-relative `Frame_skip_put_env` with absolute objects (the earlier d1trial recorded this), so a whole-function `-G0` cannot

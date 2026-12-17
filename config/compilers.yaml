@@ -125,7 +125,7 @@ units:
       # Model_draw_jointed_pools_unflagged and Model_draw_jointed_unflagged load small constants by `ori r, $zero, n` and one byte table by `lui/ori $at`, which only an aspsx below 2.50 does; no other function of the game has either: D1 amendment 2026-12-03 (thirtieth, user TG1-Q1 (b)), docs/compiler.md.
       src/main/model_jointed_unflagged.c: {aspsx: "2.34"}
       # Load_read_stream_halfword loads and stores the stream address by lui/%lo (user approval 2026-11-10, Q35; see docs/compiler.md).
-      src/main/game_8001DD88.c: {absolute_externs: [D_80098B60]}
+      src/main/game_8001DD88.c: {absolute_externs: [Load_stream_cursor]}
       # Debug_draw_text accesses the debug cursor and queue end by lui/%lo (user Q35; see docs/compiler.md).
       # Tile_draw_by_depth (the tile queue appender) loads and stores the scalar queue count Map_tile_queue_count by its own lui/%lo per access, which a sized extern only reaches through $gp and the [] form shares one address register for: added to the same list (D1 amendment 2026-12-02, twenty-ninth, user 2026-12-02 FP8-Q2 (b)); Map_draw_tiles, Map_window_draw and Map_draw_queued_tiles use the scalar too, every neighbour byte-identical (make check), docs/compiler.md.
       src/main/game_800203A8.c: {absolute_externs: [Debug_text_page_shown, Debug_text_queue_end, Map_tile_queue_count]}

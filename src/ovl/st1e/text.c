@@ -656,7 +656,7 @@ void Sound_request_mix_fade(u8);
 s32 Cd_is_reading(void);
 u8 *func_80031618(void);
 extern u8 D_80098788;
-extern u8 D_80098840;
+extern u8 Sound_fade_step;
 extern s16 Fade_timer;
 extern u16 D_800AD146;
 extern u8 D_800BBA90[];
@@ -700,13 +700,13 @@ void Ending_step_script_close(StgRec *rec) {
         }
         break;
     case 5:
-        D_80098840 = 1;
+        Sound_fade_step = 1;
         Sound_request_mix_fade(0x40);
         rec->f05++;
         break;
     case 6:
         if (D_80098788 == 0) {
-            D_80098840 = 4;
+            Sound_fade_step = 4;
             D_800AD146 = 0x7F;
             Fade_start_task(0xB);
             rec->f05++;

@@ -98,7 +98,7 @@ TWOQUAD = "src/main/game_80014394.c"      # D1 amendment 2026-10-28, sixteenth (
 TASKREC = "src/main/game.c"               # D1 amendments 2026-11-04, twenty-first (Boot_task_state absolute: Boot_run_task), and 2026-11-11, twenty-fourth (Frame_vsync_count: Frame_vsync_cb) and twenty-fifth (D_80098934: Game_run_frame_loop), BOOTG-Q1 (Title_task_rec: Boot_start_title_task)
 TABLEREC = "src/main/game_80043F34.c"     # D1 amendment 2026-11-10, twenty-second (D_80098844 absolute: Stage_pickup_drop_first, Stage_pickup_drop_row)
 QUEUECNT = "src/main/game_8002D004.c"     # D1 amendment 2026-11-11, twenty-third (Effect_sprite_queue_count absolute: Effect_take_sprite_primitive, Effect_take_line_primitive)
-STREAM = "src/main/game_8001DD88.c"       # D1 amendment, user approval 2026-11-10 Q35 (D_80098B60 absolute: Load_read_stream_halfword)
+STREAM = "src/main/game_8001DD88.c"       # D1 amendment, user approval 2026-11-10 Q35 (Load_stream_cursor absolute: Load_read_stream_halfword)
 TEXTDRAW = "src/main/game_800203A8.c"     # D1 amendment, user approval 2026-11-10 Q35 (debug cursor and queue end); twenty-ninth, user 2026-12-02 FP8-Q2 (b) (Map_tile_queue_count scalar, absolute: Tile_draw_by_depth)
 REQREC = "src/main/game_80063BA8.c"       # D1 amendment 2026-11-19, twenty-seventh (D_800987B0 absolute: Player_post_request; user 2026-11-19)
 MOJIFLASH = "src/main/game_800485E4.c"    # D1 amendment 2026-11-27, twenty-eighth (D_80098934 scalar, absolute: Moji_sub_0A_frame_flash; user 2026-11-27 mainq1 Q1)
@@ -115,7 +115,7 @@ def test_the_g0_files_are_the_only_overrides_and_only_set_g():
                                                   TASKREC: {"absolute_externs": ["D_80098934", "Title_task_rec", "Boot_task_state", "Frame_vsync_count"]},
                                                   TABLEREC: {"absolute_externs": ["D_80098844"]},
                                                   QUEUECNT: {"absolute_externs": ["Effect_sprite_queue_count"]},
-                                                  STREAM: {"absolute_externs": ["D_80098B60"]},
+                                                  STREAM: {"absolute_externs": ["Load_stream_cursor"]},
                                                   TEXTDRAW: {"absolute_externs": ["Debug_text_page_shown", "Debug_text_queue_end", "Map_tile_queue_count"]},
                                                   REQREC: {"absolute_externs": ["D_800987B0"]},
                                                   MOJIFLASH: {"absolute_externs": ["D_80098934"]},

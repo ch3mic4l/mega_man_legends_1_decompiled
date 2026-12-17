@@ -5,7 +5,7 @@
  * The expectation comes from the original asm (Sound_mixer_step.s and Sound_step_mix_fade.s of the matching build's split), read instruction by
  * instruction; C = Sound_control (the control record), B = the byte D_80098788 (the fade request bits), W = the word D_80098958:
  *
- *   - four fades, each `Sound_step_mix_fade(mode, &halfword)` (mode bit 0 steps the u16 down by the byte D_80098840, else bit 1 up; clamped at
+ *   - four fades, each `Sound_step_mix_fade(mode, &halfword)` (mode bit 0 steps the u16 down by the byte Sound_fade_step, else bit 1 up; clamped at
  *     (s16) <= 0 to 0 and >= 0x7F to 0x7F; 0 returned at a clamp or with no bit set). B is re-read from memory before each step: bits 0..1
  *     drive C+0xC (a 0 result clears them: B &= 0xFC), bits 2..3 C+0x10 (&= 0xF3), bits 4..5 C+0x12 (&= 0xCF); then W |= 0x400 and bits 6..7
  *     of the B read before it drive C+0xE: a 0 result re-reads B, calls Cd_enqueue_2(0, 1, 0) when bit 6 is set, and clears bits 6..7;
@@ -43,7 +43,7 @@ void Sound_mixer_step(void);
 #define CTL 0x000AD140u   /* Sound_control */
 #define BITS 0x00098788u  /* D_80098788 */
 #define WORD 0x00098958u  /* D_80098958 */
-#define STEP 0x00098840u  /* D_80098840 */
+#define STEP 0x00098840u  /* Sound_fade_step */
 #define MONO 0x000C1B68u  /* Game_sound_mono */
 #define SLOTS 0x00098AF8u /* Sound_player_slots, four 8-byte slots */
 #define QUEUE 0x000A3A40u /* Cd_request_queue, 16 x 16 bytes */

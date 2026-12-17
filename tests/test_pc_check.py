@@ -563,15 +563,15 @@ def test_extern_bounds_exclusions_pass(tmp_path, capsys):
     text = (
         'typedef unsigned char u8;\ntypedef unsigned short u16;\ntypedef unsigned int u32;\n'
         '#include "ps1ops.h"\n'
-        "extern unsigned char D_80098198;\n"
-        "extern unsigned char D_80098199;\n"
+        "extern unsigned char Load_halfword_buf_lo;\n"
+        "extern unsigned char Load_halfword_buf_hi;\n"
         "extern unsigned char Cd_mode;\n"
         "int CdControlB(unsigned char com, unsigned char *param, unsigned char *result);\n"
         "unsigned int ps1_from_host(const void *p);\n"
         "unsigned int f(void) {\n"
-        "    PS1_SET_BYTE_PAIR(D_80098198, D_80098199, 1, 2);\n"
+        "    PS1_SET_BYTE_PAIR(Load_halfword_buf_lo, Load_halfword_buf_hi, 1, 2);\n"
         "    CdControlB(0x0E, &Cd_mode, (unsigned char *)0);\n"
-        "    return ps1_from_host(&D_80098198);\n"
+        "    return ps1_from_host(&Load_halfword_buf_lo);\n"
         "}\n"
     )
     code, keys = check_bounds(tmp_path, capsys, text)

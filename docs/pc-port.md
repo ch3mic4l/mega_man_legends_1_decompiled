@@ -3372,7 +3372,7 @@ No existing check catches either mechanism across the tree:
 Preprocessed all **226** `.c` files (**10,038** functions) in `src/main` and `src/ovl` with `tools/pc/pc_check.py`'s PC flags (`-DVERSION_PC -DNON_MATCHING -DM2CTX -DPS1_NO_GENERIC`) and walked the `m2c_pycparser` AST using `pc_check.UnitTypes` (`0` parse errors, `0` non-incomplete externs with unresolved size). Rerunnable script: `.team/m7-pcbounds1fix-r1-census.py`; full reproduced table: `.team/m7-pcbounds1fix-r1-census.txt`.
 Exclusions (applied across all three passes):
 - `PS1_A(&G)` / `ps1_from_host(&G)` / `ps1_to_host(...)`: out-of-line helpers in `include/ps1ptr.h` hide pointer provenance from GCC's alias oracle (holds only while the PC build has no LTO).
-- Verified in-bounds 1-byte helpers: `PS1_SET_BYTE_PAIR` on `D_80098199` (0-offset byte store on PC) and `&Cd_mode` passed to `CdControl*` / `Cd_control_b_retry` (1-byte mode argument).
+- Verified in-bounds 1-byte helpers: `PS1_SET_BYTE_PAIR` on `Load_halfword_buf_hi` (0-offset byte store on PC) and `&Cd_mode` passed to `CdControl*` / `Cd_control_b_retry` (1-byte mode argument).
 
 Results:
 - **Pass 1 — complete-type `extern`s reaching past declared size** (pointer arithmetic, indexing, deref, wider casts, struct field offsets, `memcpy`/`memset`/`bzero`, and call arguments passing `&scalar` or a pointer to a wider callee parameter): **45 sites** in the `m7-pcbounds1fix` census (44 MATCHING, 1 FUNCTIONAL, 0 FAKEMATCH, 0 PC); `m7-pcbounds2` keeps the 2 `src/ovl/st0f/text.c:114, 117` indirect calls passing `&D_800989F8` (`s32`, 4 B) to `StgArgFnR`/`StgArgFn` (`s32 *`) as `R3-low` (**47 sites** total) because the indirect target `St0f_spawn_list_early_set_FF_4D24_0` casts `s32 *` to `StgRec *` and reads `rec->f04`:

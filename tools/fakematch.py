@@ -142,7 +142,7 @@ ALLOWED = {
                           "st02 Stg_init_sequence_actor_cd's call of func_8002F9C4 through PS1_CALL_EXTRA_ARG (PS1: a2 = 0 added; PC: "
                           "the compatible two-argument call) (user ruling 2026-12-12, PROMO-F138-Q1 (a); this one call)", set()),
     # User 2026-12-08 F091-Q1 (b): row views of one table at the original's own relocation targets, for main Moji_build_window_prims
-    # alone (SCOPED): gradient columns 1 and 2 through D_80097F79 / D_80097F7A declared u8 [][4] inside Moji_window_gradients.
+    # alone (SCOPED): gradient columns 1 and 2 through Moji_window_gradients_col1 / Moji_window_gradients_col2 declared u8 [][4] inside Moji_window_gradients.
     "column-view": ("row views (`u8 [][4]` externs) that start inside one table at the original's own relocation targets, read "
                     "for that table's columns (user ruling 2026-12-08, F091-Q1 (b); main Moji_build_window_prims only)", set()),
     "split-sign-extend": ("two shift statements per 16-bit sign extension on s32 locals and the in-loop s16 copy of player->pos2.x "

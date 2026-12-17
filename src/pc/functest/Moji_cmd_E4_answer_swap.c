@@ -3,8 +3,8 @@
  * Moji_cmd_E4_answer_swap.s of the matching build's split, in the order of its accesses (b = the slot, MojiSlot of include/mojislot.h):
  *
  *   - if the flag 0x1000000 of the word +0 is clear: the word +0 = (it | 0x1000000) & 0xFFFF7FFF, the halfword +4 = 5, the byte +0x71 = the byte +0x79;
- *   - the word +0 &= 0xFFBFFFFF; L0 = Moji_scenario_short_list (3 bytes), L4 = Moji_scenario_list (32 bytes); the pad word Moji_choice_word = L0[(s8)D_800BB7ED] (the byte of slot 1's +0x71) and then
- *     that | L4[Moji_list_scroll + (s8)D_800BB8B1] << 8 (the byte of slot 2's +0x71); the halfword +4 (signed): if > 0 it becomes itself - 1 and the call returns 0;
+ *   - the word +0 &= 0xFFBFFFFF; L0 = Moji_scenario_short_list (3 bytes), L4 = Moji_scenario_list (32 bytes); the pad word Moji_choice_word = L0[(s8)Moji_slot1_cursor_index] (the byte of slot 1's +0x71) and then
+ *     that | L4[Moji_list_scroll + (s8)Moji_slot2_cursor_index] << 8 (the byte of slot 2's +0x71); the halfword +4 (signed): if > 0 it becomes itself - 1 and the call returns 0;
  *   - else Screen_fx_stop(0), Screen_fx_stop(1), THEN the word +0xB8 is read:
  *       & 0x10080000 (the halfword +0xBA & 0x1008): Sound_queue_command(0x83, 1, 0) and the common tail;
  *       else if the halfword +0xBA & 0x4000: Sound_queue_command(0x82, 1, 0), THEN the signed byte +0x71 and Moji_list_scroll are read: e = &L4[(s8)(+0x71) + Moji_list_scroll]; old = *e;
@@ -33,8 +33,8 @@ _Static_assert(FT_SAME_TYPE(Moji_cmd_E4_answer_swap, MojiCmdFn), "Moji_cmd_E4_an
 
 #define O_L0 0x000B5600u    /* Moji_scenario_short_list */
 #define O_L4 0x000B5604u    /* Moji_scenario_list */
-#define O_S1B71 0x000BB7EDu /* D_800BB7ED: slot 1's +0x71 */
-#define O_S2B71 0x000BB8B1u /* D_800BB8B1: slot 2's +0x71 */
+#define O_S1B71 0x000BB7EDu /* Moji_slot1_cursor_index: slot 1's +0x71 */
+#define O_S2B71 0x000BB8B1u /* Moji_slot2_cursor_index: slot 2's +0x71 */
 #define O_X 0x0009899Cu     /* Moji_list_scroll */
 #define O_Y 0x000989D4u     /* D_800989D4 */
 #define O_K 0x00098B2Du     /* Start_choice_index */
@@ -118,7 +118,7 @@ typedef struct {
     u32 w44;        /* the data word */
     u32 hb8, hba;   /* the pad halfwords */
     u32 cb[5];      /* the command bytes */
-    u32 s1, s2;     /* D_800BB7ED, D_800BB8B1 */
+    u32 s1, s2;     /* Moji_slot1_cursor_index, Moji_slot2_cursor_index */
     u32 x, y, k;    /* Moji_list_scroll, D_800989D4, Start_choice_index */
     u32 a58;        /* D_80098A58 */
     u32 sw0, sw4;   /* L0[(s8)s1] and L4[x + (s8)s2], the bytes of the pad word */

@@ -1502,7 +1502,7 @@ extern s16 D_800AD144[], Sound_source_level[], Sound_sequence_level[], Sound_mas
 extern s16 Sound_source_fade;
 extern u8 Sound_reserved_voices[], Sound_previous_reserved_voices[], Sound_reverb_step[];
 extern u32 Sound_current_reverb[];
-extern u8 D_80098840; /* gp-relative */
+extern u8 Sound_fade_step; /* gp-relative */
 extern u32 Sound_listener_actor;            /* the address of the player's actor record */
 extern s8 Sound_player_slot_mode[]; /* as declared below */
 
@@ -1526,7 +1526,7 @@ void Sound_init(void) {
     Sound_queue_tail = PS1_A(Sound_command_queue);
     Sound_source_level[0] = 0x40;
     Sound_sequence_level[0] = 0x64;
-    D_80098840 = 4;
+    Sound_fade_step = 4;
     D_80098788 = 0;
     D_80098958 = 0;
     D_800AD144[0] = 0x7F;
@@ -1990,7 +1990,7 @@ void Sound_command_start_sequence(u8 *request) {
     }
 }
 
-extern u8 D_80098AD1[]; /* the SeqSlot table's b1 byte at its own linker label */
+extern u8 Sound_sequence_slot_counts[]; /* the SeqSlot table's b1 byte at its own linker label */
 s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
 void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
 
@@ -2032,7 +2032,7 @@ void Sound_command_start_sep(u8 *request) {
         }
     }
     sep_offset = sep_index * 8;
-    slot->acc = SsSepOpen(*(u32 *)(Sound_sequence_slot_data + sep_offset), Sound_bank_slots[bank_index].v, D_80098AD1[sep_offset]);
+    slot->acc = SsSepOpen(*(u32 *)(Sound_sequence_slot_data + sep_offset), Sound_bank_slots[bank_index].v, Sound_sequence_slot_counts[sep_offset]);
     slot->prio = cmd[2] & 0xF;
     slot->mode = 1;
     if (slot->acc != -1) {
@@ -2047,7 +2047,7 @@ void Sound_command_start_sep(u8 *request) {
     }
 }
 
-extern u8 D_80098840;
+extern u8 Sound_fade_step;
 
 /* Applies one mix fade step, down with bit 0 or up with bit 1.
  * Clamps the level at 0 or 0x7F respectively. Returns 1 while
@@ -2058,13 +2058,13 @@ s32 Sound_step_mix_fade(s32 direction, u16 *level) {
     if (direction & 3) {
         moving = 1;
         if (direction & 1) {
-            *level -= D_80098840;
+            *level -= Sound_fade_step;
             if ((s16)*level <= 0) {
                 *level = 0;
                 moving = 0;
             }
         } else {
-            *level += D_80098840;
+            *level += Sound_fade_step;
             if ((s16)*level >= 0x7F) {
                 *level = 0x7F;
                 moving = 0;
@@ -2553,7 +2553,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_state_read_range);
  * order on the typed names: 470 differing lines, score 21,803, 2,840 B to 252 lines, 3,640, 3,232 B against 3,236 (tools/diff.py --nonmatching):
  * the work block through pointers made at the top of the loop body (w, its parameters q = w + 2, the bank words r = w + 7) and, where the asm uses
  * the absolute address, through Cd_chunk_work itself; the sector address as `(Cd_ring_read_slot << 11) + ring`; the texture-page row written out twice; the
- * sequence table through its own symbols (Sound_sequence_slot_data, D_80098AD1). m7-bigcodegen3b: the scoped sequence offsets take the linked comparison
+ * sequence table through its own symbols (Sound_sequence_slot_data, Sound_sequence_slot_counts). m7-bigcodegen3b: the scoped sequence offsets take the linked comparison
  * from 237 to 228 differing lines (score 3890 to 2480), at 3232 B against 3236 B. Left: the record pointer and x in each other's registers, the shared 0x20
  * of type 1 and the sequence table's index reloads. The loader's chunk dispatcher: Cd_state 0..2 start the read (as
  * Cd_state_read_buffer does), state 3 consumes the sectors the ring holds, one by one: sub-state Cd_chunk_substate 0 reads a record header (type,
@@ -2753,7 +2753,7 @@ void Cd_state_read_chunks(void) {
                     offset = rec[3] * 8;
                     if (((u8 *)&Sound_sequence_slots)[offset] != rec[4]) { /* PS1-layout */
                         ((u8 *)&Sound_sequence_slots)[offset] = rec[4]; /* PS1-layout */
-                        D_80098AD1[offset] = rec[5];
+                        Sound_sequence_slot_counts[offset] = rec[5];
                         *(u8 *)&Cd_chunk_work[6] = 1;
                     }
                     break;

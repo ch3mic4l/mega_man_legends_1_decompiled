@@ -82,7 +82,7 @@ rebuilt from the farm's job records.
   local, a separate pointer, a `u32` word) makes cc1 CSE the symbol's address into `s5` (689 to 1444 single against 305). The same
   effect as `func_8005ACA8` and `Title_draw_backdrop` (`docs/hard/hard-m7-lane6gap1.md`, part 1: a `-G0` cut or a maspsx rule). Found
   work: the file-local `MojiDB` typedef sits inside a `NON_MATCHING` block (about line 4836), so any promotion first moves it out.
-- **`func_8005BCE4`**: the asm strength-reduces the gradient table into four byte cursors (`D_80097F79`, `D_80097F7A`, `D_80097F7B`
+- **`func_8005BCE4`**: the asm strength-reduces the gradient table into four byte cursors (`Moji_window_gradients_col1`, `Moji_window_gradients_col2`, `D_80097F7B`
   and `D_80097F7B - 3`) and the slot into a word cursor. Per-column symbol indexes (3225), one table indexed `12 + i * 4 + k` (4315),
   per-column cursors from `Moji_window_colours + 12` (4550) or from `D_80097F7B - 3` (4430) are all worse than the typed `Gradient` form (2965).
 - **`func_8004E750` / `func_8004ECD0`**: already in the form EA10 now has; register numbering and the second division's stores.
