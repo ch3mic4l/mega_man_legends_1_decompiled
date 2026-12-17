@@ -8,6 +8,11 @@ Selection, from the paths the merge changes (base revision -> the index, includi
   (b) a test file that names a changed path: its repo path, or its basename (`libgpu.h`, `Makefile`, `configure.py`); a changed .py
       file also by its module (`import x`, `from x import`, `"x"` for tools/x.py, as tests do with sys.path.insert); a basename that
       every tree has many of (`README.md`, `__init__.py`, ...) counts by its full path only;
+  (b2) a test file that names a DIRECTORY holding a changed path (m7-baselinered1: tests/test_lint_baseline.py names
+      `config/lint_baseline` and missed t1146's st00 file): a path token of two or more parts (`config/lint_baseline`, with or
+      without a trailing `/`) that a changed path starts with, plus `/`; reason `names DIR/ (holds PATH)`. A bare top folder
+      (`tools/`, `src/`) never counts: tree scanners over such a folder are rule (c); nor does a token on a `sys.path` line (an
+      import folder such as `tools/pc`: its modules select by rule (b));
   (c) a tree-scanning test (SCANS: it asserts over every tracked file under a prefix and names none of them) when a changed path
       starts with one of its prefixes, reason `scans PREFIX` (m7-mergesel1).
 Rules (b) and (c) leave out the gate's own exclusions (test_team_sh.py, test_session_cycle.py, test_pc_shutdown.py: the long orchestration
@@ -150,6 +155,15 @@ def patterns(path):
     return [re.compile(p, re.M) for p in pats]
 
 
+DIR_TOKEN = re.compile(r"(?<![\w./{}$-])([\w.-]+(?:/[\w.-]+)+)/?(?![\w./-])")
+
+
+def dir_tokens(text):
+    """Path tokens of TEXT with two or more parts (`config/lint_baseline`, `src/ovl/st05/`), without a trailing `/`; lines that
+    name `sys.path` (import folders) are left out."""
+    return {m.group(1) for line in text.splitlines() if "sys.path" not in line for m in DIR_TOKEN.finditer(line)}
+
+
 def select(paths, tests):
     """{test file: reason} for changed PATHS among TESTS ({repo path: text})."""
     out = {}
@@ -161,6 +175,12 @@ def select(paths, tests):
         for t, text in tests.items():
             if t not in out and t != p and t not in EXCLUDED and any(r.search(text) for r in pats):
                 out[t] = f"names {p}"
+    for t, text in tests.items():
+        if t in out or t in EXCLUDED:
+            continue
+        hit = next(((d, p) for d in sorted(dir_tokens(text)) for p in paths if p.startswith(d + "/")), None)
+        if hit:
+            out[t] = f"names {hit[0]}/ (holds {hit[1]})"
     for t, prefixes in SCANS.items():
         if t in tests and t not in out and t not in EXCLUDED:
             hit = next((q for q in prefixes if any(p.startswith(q) for p in paths)), None)

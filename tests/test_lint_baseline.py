@@ -257,6 +257,15 @@ def test_baseline_base_on_incoming_staged_merge(repo, monkeypatch):
 
 
 ST06_PICK_BASELINE_ID = "bl-fakematch-ovl.st06-Stg_near_mode2_pick-1"
+ST00_DIE_BASELINE_ID = "bl-devicelint-ovl.st00-Stg_shootable_object_die-1"
+# Rows whose body was renamed after their census, so they keep a base of their own (one named row each, never a second row).
+PINNED_RENAME_BASES = {
+    # m7-lane8carry2: 8f891d02b825 renamed this body's callee to Stg_near_stand_anim.
+    ST06_PICK_BASELINE_ID: "8f891d02b8251e087b4de3fe3013a5fda3f382aa",
+    # m7-gname11 (merged d4cfa7da24) renamed D_8011CB08 on the cast line; m7-gname11fix1 keyed the row to the promotion/split-cast
+    # census revision 3e08e76a8d (the devicelint census ab4aa9f2a6 has the body before its f46 -> vel_y field rename; m7-baselinered1).
+    ST00_DIE_BASELINE_ID: "3e08e76a8db481b5bc449fd0a7f343d9a1195369",
+}
 
 
 def test_the_real_baseline_loads():
@@ -267,9 +276,8 @@ def test_the_real_baseline_loads():
     # Original, promotion/alias and split-cast censuses were taken separately.
     bases = {}
     for entry in entries:
-        if entry["id"] == ST06_PICK_BASELINE_ID:
-            # m7-lane8carry2: 8f891d02b825 renamed this body's callee to Stg_near_stand_anim.
-            assert entry["base"] == "8f891d02b8251e087b4de3fe3013a5fda3f382aa", entry["id"]
+        if entry["id"] in PINNED_RENAME_BASES:
+            assert entry["base"] == PINNED_RENAME_BASES[entry["id"]], entry["id"]
             continue
         promotion = entry["id"].startswith(("bl-devicelint-promotion-", "bl-devicelint-split-alias-"))
         split_cast = entry["tool"] == "fakematch" and entry["rule"] == "ps1-split"
@@ -283,10 +291,18 @@ def test_the_real_baseline_loads():
 
 
 def test_a_second_st06_row_cannot_use_the_rename_revision(monkeypatch):
+    a_second_row_cannot_use_the_rename_revision(monkeypatch, ST06_PICK_BASELINE_ID)
+
+
+def test_a_second_st00_row_cannot_use_the_rename_revision(monkeypatch):
+    a_second_row_cannot_use_the_rename_revision(monkeypatch, ST00_DIE_BASELINE_ID)
+
+
+def a_second_row_cannot_use_the_rename_revision(monkeypatch, pinned_id):
     entries = lint_accepted.Baseline(root=str(ROOT)).entries()
-    pinned = next((entry for entry in entries if entry["id"] == ST06_PICK_BASELINE_ID), None)
-    assert pinned is not None, f"missing pinned st06 baseline row {ST06_PICK_BASELINE_ID}"
-    second = {**pinned, "id": "bl-fakematch-ovl.st06-Stg_near_mode2_pick-2"}
+    pinned = next((entry for entry in entries if entry["id"] == pinned_id), None)
+    assert pinned is not None, f"missing pinned baseline row {pinned_id}"
+    second = {**pinned, "id": pinned_id[:-1] + "2"}
     monkeypatch.setattr(lint_accepted.Baseline, "entries", lambda self: [*entries, second])
     with pytest.raises(AssertionError, match=second["id"]):
         test_the_real_baseline_loads()
