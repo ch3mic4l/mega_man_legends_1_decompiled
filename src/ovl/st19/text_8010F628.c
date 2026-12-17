@@ -60,13 +60,13 @@ void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
 void St19_step_area_02_idle(StgRec *arg0);
 void Scene_spawn_list(void *);
-extern u8 D_801171A8[];
+extern u8 St19_spawn_list_6BC0_2[];
 void St19_spawn_list_set_FF_6BC0_2(StgRec *arg0);
-extern u8 D_80117188[];
+extern u8 St19_spawn_list_6BC0_3[];
 void St19_spawn_list_set_FF_6BC0_3(StgRec *arg0);
-extern u8 D_801171B0[];
+extern u8 St19_spawn_list_6BD0_2[];
 void St19_spawn_list_set_FF_6BD0_2(StgRec *arg0);
-extern u8 D_80117190[];
+extern u8 St19_spawn_list_6BD0_3[];
 void St19_spawn_list_set_FF_6BD0_3(StgRec *arg0);
 extern u8 St19_spawn_list_flag_52_clear[];
 void St19_spawn_list_set_FF_6BE0_2(StgRec *arg0);
@@ -78,9 +78,9 @@ void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 St19_spawn_list_flag_52_set[];
 void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
-extern u8 D_801171C8[];
+extern u8 St19_spawn_list_6C00_2[];
 void St19_spawn_list_set_FF_6C00_2(StgRec *arg0);
-extern u8 D_801171A0[];
+extern u8 St19_spawn_list_6C00_3[];
 void St19_spawn_list_set_FF_6C00_3(StgRec *arg0);
 extern u32 St19_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -467,7 +467,7 @@ void St19_dispatch_timed_sparks(StgFx *h) {
     PS1_FN(StgFn, St19_timed_spark_states[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
-extern u16 D_80118388[][3];
+extern u16 St19_spark_initial_positions[][3];
 
 /* The object fields St19_init_spark_phase_table sets up (PS1-layout: offsets in the comments; overlaps StgRec, so it is its own type). */
 typedef struct {
@@ -507,9 +507,9 @@ void St19_init_spark_phase_table(StgRec *effect) {
     dial->f0F = 0;
     /* f0C is reread from memory at each use: caching it in a local changes 19 lines and shrinks the function from 184 to 148 bytes */
     dial->f0E = dial->f0C * 4;
-    dial->f1C = D_80118388[dial->f0C][0];
-    dial->f1E = D_80118388[dial->f0C][1];
-    dial->f20 = D_80118388[dial->f0C][2]; /* f20 before f24: the original's schedule */
+    dial->f1C = St19_spark_initial_positions[dial->f0C][0];
+    dial->f1E = St19_spark_initial_positions[dial->f0C][1];
+    dial->f20 = St19_spark_initial_positions[dial->f0C][2]; /* f20 before f24: the original's schedule */
     dial->f24 = 8;
     index = 0;
     phaseByte = (s8 *)((u8 *)dial + 0x28); /* PS1-layout */
@@ -520,15 +520,15 @@ void St19_init_spark_phase_table(StgRec *effect) {
     } while (index < 0x10U);
 }
 
-extern u8 D_8011835C[];
+extern u8 St19_spark_scene_keys[];
 
-/* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set; sets f08 = 2 when D_8011835C[f0C * 2] is at most
+/* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set; sets f08 = 2 when St19_spark_scene_keys[f0C * 2] is at most
  * D_800C4C50. */
 void St19_sparks_wait_scene_byte(StgRec *r) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
         r->f0E = r->f0E + 1;
     }
-    if (D_8011835C[r->f0C * 2] <= D_800C4C50) {
+    if (St19_spark_scene_keys[r->f0C * 2] <= D_800C4C50) {
         r->f08 = 2;
     }
 }
@@ -536,13 +536,13 @@ void St19_sparks_wait_scene_byte(StgRec *r) {
 void St19_sparks_step_draw(StgRec *);
 
 /* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set, calls St19_sparks_step_draw(record), and calls func_80031988(record)
- * when D_800C4C50 equals D_8011835C[f0C * 2 + 1]. */
+ * when D_800C4C50 equals St19_spark_scene_keys[f0C * 2 + 1]. */
 void St19_step_timed_sparks(StgRec *rec) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
         rec->f0E = (rec->f0E + 1);
     }
     St19_sparks_step_draw(rec);
-    if (D_800C4C50 == D_8011835C[rec->f0C * 2 + 1]) {
+    if (D_800C4C50 == St19_spark_scene_keys[rec->f0C * 2 + 1]) {
         func_80031988((u8 *)rec);
     }
 }
@@ -613,7 +613,7 @@ void St19_dispatch_scene_key_model(StgFx *h) {
 
 void func_8002F9C4(u8 *, u8 *);
 
-/* A 0x10-byte entry of the table at D_801183C0 (PS1-layout: offsets in the comments). */
+/* A 0x10-byte entry of the table at St19_scene_model_transforms (PS1-layout: offsets in the comments). */
 typedef struct {
     u16 f00;        /* 0x00 */
     u16 f02;        /* 0x02 */
@@ -625,9 +625,9 @@ typedef struct {
     u8 f0E[2];      /* 0x0E */
 } StgSpawnEnt;
 PS1_LAYOUT(StgSpawnEnt, 0x10);
-extern StgSpawnEnt D_801183C0[];
+extern StgSpawnEnt St19_scene_model_transforms[];
 
-/* Sets f08 = 1 and clears f09, state, f0B, f0D, f0E and f0F; with the entry D_801183C0[f0C] builds the matrix at +0x18 (RotMatrixYXZ from
+/* Sets f08 = 1 and clears f09, state, f0B, f0D, f0E and f0F; with the entry St19_scene_model_transforms[f0C] builds the matrix at +0x18 (RotMatrixYXZ from
  * the entry's halfwords f08, f0A, f0C, then ScaleMatrix by its f06 on all axes), copies its f00, f02, f04 to f38, sets f40 = 0x808080, and
  * calls func_8002F9C4(record, entry->f0E) with f02 = 0x16 (f02 is 0x1B afterwards). */
 void St19_init_table_model(StgRec *rec) {
@@ -644,7 +644,7 @@ void St19_init_table_model(StgRec *rec) {
     rec->f0D = 0;
     rec->f0E = 0;
     rec->f0F = 0;
-    entry = &D_801183C0[rec->f0C];
+    entry = &St19_scene_model_transforms[rec->f0C];
     rotation.vx = entry->f08;
     matrix = (MATRIX *)((u8 *)rec + 0x18); /* PS1-layout */
     rotation.vy = entry->f0A;
@@ -664,21 +664,21 @@ void St19_init_table_model(StgRec *rec) {
     rec->f02 = 0x1B;
 }
 
-extern u16 D_80118370[];
+extern u16 St19_scene_model_start_keys[];
 
-/* When the low byte of D_80118370[f0C] is at most D_800C4C50: sets f08 = 2 and ORs 6 into f00. */
+/* When the low byte of St19_scene_model_start_keys[f0C] is at most D_800C4C50: sets f08 = 2 and ORs 6 into f00. */
 void St19_table_model_wait_scene_key_then_step_2(StgRec *r) {
-    if ((u8)D_80118370[r->f0C] <= D_800C4C50) {
+    if ((u8)St19_scene_model_start_keys[r->f0C] <= D_800C4C50) {
         r->f08 = 2;
         r->f00 = r->f00 | 6;
     }
 }
 
-extern u8 D_80118371[];
+extern u8 St19_scene_model_release_keys[];
 
-/* Calls func_80031988(record) when D_800C4C50 equals D_80118371[f0C * 2]. */
+/* Calls func_80031988(record) when D_800C4C50 equals St19_scene_model_release_keys[f0C * 2]. */
 void St19_table_model_release_at_scene_key(StgRec *r) {
-    if (D_800C4C50 == D_80118371[r->f0C * 2]) {
+    if (D_800C4C50 == St19_scene_model_release_keys[r->f0C * 2]) {
         func_80031988((u8 *)r);
     }
 }
@@ -807,14 +807,14 @@ extern s16 D_800B55EC;
 extern s32 D_800B55DC;
 extern s32 D_800B55E0;
 extern u32 D_800BC7F0;
-extern u8 D_80118544[];
+extern u8 St19_scene_spawn_pair[];
 extern s32 D_8011856C[0x14]; /* a camera script */
 extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 
 /* Switch on f05. 0: func_8002EE90(0x7E, 0x80), Sound_key_off_voices_15_to_23(), Camera_init_scene_motion(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
- * D_800BC7F0 and fA4 to the addresses of D_8011856C and D_80118D98, calls Scene_spawn_record on D_80118544[0] and [0x14], f05 += 1. 1: when
+ * D_800BC7F0 and fA4 to the addresses of D_8011856C and D_80118D98, calls Scene_spawn_record on St19_scene_spawn_pair[0] and [0x14], f05 += 1. 1: when
  * func_80042238(player) is nonzero, sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B55F8 = 0x30, clears D_800B5224/D_800B5226/D_800B55D8..E0/
  * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
  * Fade_timer is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when Cd_is_reading() is nonzero: Scene_reset_script_counters(), D_800BC7F0 and fA4 set to the
@@ -833,8 +833,8 @@ void St19_start_cd_scene(StgRec *r) {
         r->f0B = 0;
         D_800BC7F0 = PS1_A(&D_8011856C);
         ((StgHdlRec *)r)->fA4 = PS1_A(&D_80118D98);
-        Scene_spawn_record(&D_80118544[0]);
-        Scene_spawn_record(&D_80118544[0x14]);
+        Scene_spawn_record(&St19_scene_spawn_pair[0]);
+        Scene_spawn_record(&St19_scene_spawn_pair[0x14]);
         r->f05++;
         break;
     case 1:
