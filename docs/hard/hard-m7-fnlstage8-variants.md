@@ -1964,7 +1964,7 @@ Patch from working source.
  #ifdef NON_MATCHING
 -/* FUNCTIONAL: 370 (the frame and the aim slot match); each of the six spread draws sets a0 after the mask instead
 - * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
-+extern s8 D_800B56D8[];
++extern s8 Player_mode6_effect_limit_row[];
 +
 +static inline void Shl06_spawn_spread_shot(const SVECTOR *rotation, StgRec *shot, s32 bias) {
 +    StgRec *child = (StgRec *)Pool_take_child_effect_slot();
@@ -2008,10 +2008,10 @@ Patch from working source.
 -            Shl06_launch_shot((StgRec *)child, rotation.vx, shot->f64 + spread);
 +    Shl06_spawn_spread_shot(&rotation, shot, 0x80);
 +    Shl06_spawn_spread_shot(&rotation, shot, -0x80);
-+    if (D_800B56D8[0] > 0) { /* PS1-layout: the player's signed level byte +0x528 */
++    if (Player_mode6_effect_limit_row[0] > 0) { /* PS1-layout: the player's signed level byte +0x528 */
 +        Shl06_spawn_spread_shot(&rotation, shot, 0x100);
 +        Shl06_spawn_spread_shot(&rotation, shot, -0x100);
-+        if (D_800B56D8[0] >= 2) { /* PS1-layout */
++        if (Player_mode6_effect_limit_row[0] >= 2) { /* PS1-layout */
 +            Shl06_spawn_spread_shot(&rotation, shot, 0x180);
 +            Shl06_spawn_spread_shot(&rotation, shot, -0x180);
          }
@@ -2116,7 +2116,7 @@ Patch from copy-and-draw.
 @@ -49,3 +49,5 @@
   * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
 -static inline void launch_spread(StgRec *child, SVECTOR *rotation, StgRec *shot, s32 bias) {
-+extern s8 D_800B56D8[];
++extern s8 Player_mode6_effect_limit_row[];
 +
 +static inline void Shl06_copy_and_launch(StgRec *child, const SVECTOR *rotation, StgRec *shot, s32 bias) {
      s32 sample;
@@ -2136,7 +2136,7 @@ Patch from copy-and-draw.
 -    if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) > 0) { /* PS1-layout: the player's signed level byte +0x528 */
 +        Shl06_copy_and_launch((StgRec *)child, &rotation, shot, -0x80);
 +    }
-+    if (D_800B56D8[0] > 0) { /* PS1-layout: the player's signed level byte +0x528 */
++    if (Player_mode6_effect_limit_row[0] > 0) { /* PS1-layout: the player's signed level byte +0x528 */
          child = Pool_take_child_effect_slot();
          if (child != NULL) {
 -            launch_spread((StgRec *)child, &rotation, shot, 0x100);
@@ -2148,7 +2148,7 @@ Patch from copy-and-draw.
 +            Shl06_copy_and_launch((StgRec *)child, &rotation, shot, -0x100);
          }
 -        if (*(s8 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x528) >= 2) { /* PS1-layout */
-+        if (D_800B56D8[0] >= 2) { /* PS1-layout */
++        if (Player_mode6_effect_limit_row[0] >= 2) { /* PS1-layout */
              child = Pool_take_child_effect_slot();
              if (child != NULL) {
 -                launch_spread((StgRec *)child, &rotation, shot, 0x180);
@@ -10476,7 +10476,7 @@ index 8927df36c9..5ce7dc6518 100644
 -#ifdef NON_MATCHING
 -/* FUNCTIONAL: 370 (the frame and the aim slot match); each of the six spread draws sets a0 after the mask instead
 - * of before it, and the inline draw folds K into f64 (docs/hard/hard-m7-retry23a.md). */
-+extern s8 D_800B56D8[]; /* Signed player level at +0x528, also read by Actor_action_choose_by_facing. */
++extern s8 Player_mode6_effect_limit_row[]; /* Signed player level at +0x528, also read by Actor_action_choose_by_facing. */
 +
 +static inline void Shl06_spawn_spread_shot(const SVECTOR *rotation, StgRec *shot, s32 bias) {
 +    StgRec *child = (StgRec *)Pool_take_child_effect_slot();
@@ -10541,10 +10541,10 @@ index 8927df36c9..5ce7dc6518 100644
 -            }
 +    Shl06_spawn_spread_shot(&rotation, shot, 0x80);
 +    Shl06_spawn_spread_shot(&rotation, shot, -0x80);
-+    if (D_800B56D8[0] > 0) {
++    if (Player_mode6_effect_limit_row[0] > 0) {
 +        Shl06_spawn_spread_shot(&rotation, shot, 0x100);
 +        Shl06_spawn_spread_shot(&rotation, shot, -0x100);
-+        if (D_800B56D8[0] >= 2) {
++        if (Player_mode6_effect_limit_row[0] >= 2) {
 +            Shl06_spawn_spread_shot(&rotation, shot, 0x180);
 +            Shl06_spawn_spread_shot(&rotation, shot, -0x180);
          }

@@ -6180,12 +6180,12 @@ Linked comparison: 35/890, 256/244. Normal ELF: 6/64 words, 256/244 B, differs.
 +    s32 offset = 0;
 
 -    for (i = 0; i < 16; i++) {
--        D_8009856C[i] = 0;
+-        Actor_effect_counts_by_class[i] = 0;
 -    }
-+    PS1_SET_BYTE_QUAD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(D_8009856C[8], D_8009856C[9], D_8009856C[10], D_8009856C[11], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(D_8009856C[12], D_8009856C[13], D_8009856C[14], D_8009856C[15], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[0], Actor_effect_counts_by_class[1], Actor_effect_counts_by_class[2], Actor_effect_counts_by_class[3], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[4], Actor_effect_counts_by_class[5], Actor_effect_counts_by_class[6], Actor_effect_counts_by_class[7], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[8], Actor_effect_counts_by_class[9], Actor_effect_counts_by_class[10], Actor_effect_counts_by_class[11], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[12], Actor_effect_counts_by_class[13], Actor_effect_counts_by_class[14], Actor_effect_counts_by_class[15], 0, 0, 0, 0);
      mode = D_800B5320[0];
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
 -        if (slot[0] & 1) {
@@ -6194,7 +6194,7 @@ Linked comparison: 35/890, 256/244. Normal ELF: 6/64 words, 256/244 B, differs.
 +        if (Pool_child_effect_records[offset] & 1) {
 +            id = Pool_child_effect_records[offset + 2] - 0x80;
              if (id < 0x10) {
-                 D_8009856C[id]++;
+                 Actor_effect_counts_by_class[id]++;
 ```
 
 ### indexed-limit
@@ -6213,12 +6213,12 @@ Linked comparison: 29/750, 260/244. Normal ELF: 4/65 words, 260/244 B, differs.
 +    s32 offset = 0;
 
 -    for (i = 0; i < 16; i++) {
--        D_8009856C[i] = 0;
+-        Actor_effect_counts_by_class[i] = 0;
 -    }
-+    PS1_SET_BYTE_QUAD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(D_8009856C[8], D_8009856C[9], D_8009856C[10], D_8009856C[11], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(D_8009856C[12], D_8009856C[13], D_8009856C[14], D_8009856C[15], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[0], Actor_effect_counts_by_class[1], Actor_effect_counts_by_class[2], Actor_effect_counts_by_class[3], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[4], Actor_effect_counts_by_class[5], Actor_effect_counts_by_class[6], Actor_effect_counts_by_class[7], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[8], Actor_effect_counts_by_class[9], Actor_effect_counts_by_class[10], Actor_effect_counts_by_class[11], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[12], Actor_effect_counts_by_class[13], Actor_effect_counts_by_class[14], Actor_effect_counts_by_class[15], 0, 0, 0, 0);
      mode = D_800B5320[0];
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
 -        if (slot[0] & 1) {
@@ -6227,14 +6227,14 @@ Linked comparison: 29/750, 260/244. Normal ELF: 4/65 words, 260/244 B, differs.
 +        if (Pool_child_effect_records[offset] & 1) {
 +            id = Pool_child_effect_records[offset + 2] - 0x80;
              if (id < 0x10) {
-                 D_8009856C[id]++;
+                 Actor_effect_counts_by_class[id]++;
 @@ -26,4 +27,7 @@
          limit_row = 3;
      }
--    return D_8009856C[mode] < D_800899E0[limit_row * 16 + mode];
+-    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row * 16 + mode];
 +    {
-+        const u8 *limits = D_800899E0 + limit_row * 16;
-+        return limits[mode] > D_8009856C[mode];
++        const u8 *limits = Actor_effect_limits + limit_row * 16;
++        return limits[mode] > Actor_effect_counts_by_class[mode];
 +    }
  }
 ```
@@ -6252,12 +6252,12 @@ Linked comparison: 40/1600, 244/244. Normal ELF: 2/61 words, 244/244 B, differs.
      u8 *slot = Pool_child_effect_records;
 
 -    for (i = 0; i < 16; i++) {
--        D_8009856C[i] = 0;
+-        Actor_effect_counts_by_class[i] = 0;
 -    }
-+    PS1_SET_BYTE_QUAD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(D_8009856C[8], D_8009856C[9], D_8009856C[10], D_8009856C[11], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(D_8009856C[12], D_8009856C[13], D_8009856C[14], D_8009856C[15], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[0], Actor_effect_counts_by_class[1], Actor_effect_counts_by_class[2], Actor_effect_counts_by_class[3], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[4], Actor_effect_counts_by_class[5], Actor_effect_counts_by_class[6], Actor_effect_counts_by_class[7], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[8], Actor_effect_counts_by_class[9], Actor_effect_counts_by_class[10], Actor_effect_counts_by_class[11], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[12], Actor_effect_counts_by_class[13], Actor_effect_counts_by_class[14], Actor_effect_counts_by_class[15], 0, 0, 0, 0);
      mode = D_800B5320[0];
      for (i = 0; i < 16; i++, slot += 0x10C) {
 ```

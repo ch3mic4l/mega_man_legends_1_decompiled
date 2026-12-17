@@ -32,8 +32,8 @@
 
 #include "memmap.h"
 
-extern u8 Weapon_attack_rows[], Pool_child_effect_records[], D_8009856C[], D_800899E0[], D_800B56A7[], D_800C1B93[], D_800C4C48[];
-extern s8 D_800B5320[], D_800B56D8[];
+extern u8 Weapon_attack_rows[], Pool_child_effect_records[], Actor_effect_counts_by_class[], Actor_effect_limits[], Player_effect_limit_rows[], D_800C1B93[], D_800C4C48[];
+extern s8 D_800B5320[], Player_mode6_effect_limit_row[];
 
 void Actor_action_choose_by_facing(u8 *rec);
 s32 Actor_try_weapon_request(u8 *rec, s32 arg1);
@@ -48,11 +48,11 @@ s32 Actor_try_jump_with_recovery(u8 *rec);
 #define LAUNDER(sym) ({ u8 *p_ = (u8 *)(sym); __asm__("" : "+r"(p_)); p_; })
 #define P_TAB ((u8 *)LAUNDER(Weapon_attack_rows))
 #define P_POOL ((u8 *)LAUNDER(Pool_child_effect_records))
-#define P_CNT ((u8 *)LAUNDER(D_8009856C))
-#define P_T37 ((u8 *)LAUNDER(D_800899E0))
-#define P_SEL ((u8 *)LAUNDER(D_800B56A7))
+#define P_CNT ((u8 *)LAUNDER(Actor_effect_counts_by_class))
+#define P_T37 ((u8 *)LAUNDER(Actor_effect_limits))
+#define P_SEL ((u8 *)LAUNDER(Player_effect_limit_rows))
 #define P_MODE ((u8 *)LAUNDER(D_800B5320))
-#define P_B6D8 ((u8 *)LAUNDER(D_800B56D8))
+#define P_B6D8 ((u8 *)LAUNDER(Player_mode6_effect_limit_row))
 #define P_C1B93 ((u8 *)LAUNDER(D_800C1B93))
 #define P_C4C48 ((u8 *)LAUNDER(D_800C4C48))
 
@@ -1008,7 +1008,7 @@ void functest_Actor_action_choose_by_facing(void) {
     add_win(ps1off(P_C4C48), 1);
     for (i = 1; i < (int)nrwin; i++)
         FT_CHECK(rwin[i - 1].lo + rwin[i - 1].len <= rwin[i].lo); /* ascending and disjoint */
-    FT_CHECK(ps1off(P_T37) >= ps1off(P_TAB) - TAB_LO && ps1off(P_T37) < ps1off(P_TAB) - TAB_LO + TAB_LEN); /* D_800899E0 lies in the table window */
+    FT_CHECK(ps1off(P_T37) >= ps1off(P_TAB) - TAB_LO && ps1off(P_T37) < ps1off(P_TAB) - TAB_LO + TAB_LEN); /* Actor_effect_limits lies in the table window */
     for (i = 0; i < (int)(sizeof(fixtures) / sizeof(fixtures[0])); i++)
         fx_run(&fixtures[i]);
     FT_CHECK(fx_fail == 0);

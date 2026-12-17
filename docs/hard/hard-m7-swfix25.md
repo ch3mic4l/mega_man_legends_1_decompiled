@@ -53,10 +53,10 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   the original. No source order tried changes it.
 - `func_8005382C` (`game_800485E4.c`): 11 lines, the s2 / s3 swap of `slot` and the hoisted 0x40000 (m7-swfix23 / -24); the permuter's best
   (below) is a device.
-- `func_80037440` (`game_800358F0.c`, 244 B): 38 lines in place. The asm zeroes the 16 counters at `D_8009856C` with four `$gp`-relative
-  word stores (`%gp_rel(D_8009856C)`, `+4`, `+8`, `+0xC`) and counts through the bytes. A union view (`extern union { u32 w[4]; u8 b[16]; }`
+- `func_80037440` (`game_800358F0.c`, 244 B): 38 lines in place. The asm zeroes the 16 counters at `Actor_effect_counts_by_class` with four `$gp`-relative
+  word stores (`%gp_rel(Actor_effect_counts_by_class)`, `+4`, `+8`, `+0xC`) and counts through the bytes. A union view (`extern union { u32 w[4]; u8 b[16]; }`
   over the symbol, a probe): 32 lines (score 1,450); the first store is `$gp`-relative, the other three `lui` / `%lo`: maspsx gives
-  `%gp_rel` to symbol + offset only for a symbol defined in the unit (as for `Card_free_blocks`'s `.sdata`). **Lead:** `D_8009856C`
+  `%gp_rel` to symbol + offset only for a symbol defined in the unit (as for `Card_free_blocks`'s `.sdata`). **Lead:** `Actor_effect_counts_by_class`
   defined in `game_800358F0.c`, which needs main's `.sbss` / `.bss` split per unit (a structural cut, like the `.sdata` one, for the
   orchestrator to rule on). The table walk is also off (the asm indexes `Pool_child_effect_records` by the byte offset, `lui` per access).
 

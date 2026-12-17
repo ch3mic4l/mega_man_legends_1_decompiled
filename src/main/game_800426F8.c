@@ -663,7 +663,7 @@ void Projectile_init_homing(u8 *projectile) {
     func_8001A050(0x9A, (StgPos *)(projectile + 0x14)); /* PS1-layout: launch position. */
 }
 
-extern s8 D_800B56AE[]; /* not $gp in the asm: size over 32 or unsized */
+extern s8 Player_homing_speed_index[]; /* not $gp in the asm: size over 32 or unsized */
 void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant);
 
 /* Homing phase 1. Retires on collision or when the frame limit expires.
@@ -717,7 +717,7 @@ void Projectile_step_homing(u8 *rec) {
                 /* PS1-layout: copy the full steering vector from Math_steer_direction to +0xA4.
                  * Its pad goes to +0xAA, which no steering, motion or collision consumer reads. */
                 *(SVECTOR *)(rec + 0xA4) = a;
-                k = Projectile_homing_speed_table[D_800B56AE[0]];
+                k = Projectile_homing_speed_table[Player_homing_speed_index[0]];
                 *(s16 *)(rec + 0x44) = (a.vx * k) >> 4;
                 *(s16 *)(rec + 0x46) = (a.vy * k) >> 4;
                 *(s16 *)(rec + 0x48) = (a.vz * k) >> 4;
