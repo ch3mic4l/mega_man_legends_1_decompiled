@@ -2011,7 +2011,7 @@ void Stg_route_actor_run(StgFx *fx) {
 }
 
 /* Init: the position at 0xAC = pos; f54 = f56 = f58 = 0; the words at 0x44, 0x48, 0x64 = 0; f70 = 0; the word at 0x74 = 0; f4C = 2; func_8002F9C4(rec, 0); the byte at 0xEC = 1; the halfword at 0xEA = 0x140.
- * RotMatrixYXZ + ScaleMatrix by 0x200 as in Stg_route_actor_run; f6E = 0x400; f78 = the address of St0c_route_and_facing_collision_bounds; f10 = the address of D_8010D7B8; f08 = 1, f09 = 0; fB4 = 0x808080;
+ * RotMatrixYXZ + ScaleMatrix by 0x200 as in Stg_route_actor_run; f6E = 0x400; f78 = the address of St0c_route_and_facing_collision_bounds; f10 = the address of St0c_route_and_facing_reach_box; f08 = 1, f09 = 0; fB4 = 0x808080;
  * the byte at 0xEE = 0xF, the bytes at 0xEF..0xF2 = 0; then Stg_route_actor_step(rec).
  * Slot 0 of the route actor's four-entry f08 table St0c_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *rec) {
@@ -2037,7 +2037,7 @@ void Stg_route_actor_init(StgRec *rec) {
     ScaleMatrix(&((St0cRouteRec *)rec)->matrix, (VECTOR *)scale);
     rec->f6E = 0x400;
     rec->f78 = (s32)PS1_A(St0c_route_and_facing_collision_bounds);
-    rec->f10 = (s32)PS1_A(D_8010D7B8);
+    rec->f10 = (s32)PS1_A(St0c_route_and_facing_reach_box);
     rec->f08 = 1;
     rec->f09 = 0;
     rec->fB4 = 0x808080;

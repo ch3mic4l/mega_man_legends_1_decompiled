@@ -347,3 +347,5 @@ St0c_pool_20_kind_3B_subhandlers = 0x8010C0B4;
 St0c_pool_20_kind_4E_subhandlers = 0x8010C0B8;
 St0c_entry_0_trigger_0_dest_stage = 0x8010C47E;
 St0c_hold_marker_reach_box = 0x8010D854;
+St0c_near_actor_reach_box = 0x8010D408;
+St0c_route_and_facing_reach_box = 0x8010D7B8;

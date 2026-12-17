@@ -1500,7 +1500,7 @@ void Stg_near_actor_init(StgRec *actor) {
     }
     sub->pos = actor->pos;
     sub->fA = actor->f56;
-    actor->f10 = PS1_A(D_8010D408);
+    actor->f10 = PS1_A(St0c_near_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->vel_x = 0;
