@@ -11,8 +11,14 @@ in its own mode; this task measured the same BASE body at 141 lines by name.)
 
 ## Result
 
-No match. A better FUNCTIONAL body landed at the exact size: **141 lines, 888 / 912 B -> 107 lines, 912 / 912 B** (commits
-`6af6220c39`, form f7 below, then `0c40a17ea7`, form c6). Commit gates green; functest in the report (MJS IDs there).
+No match, and **no improved body landed: the BASE body (`55ef70499c`, 141 lines, 888 / 912 B) is the landed FUNCTIONAL form**,
+restored by m7-st19shape1fix1 (`fe86eb1a93`). The brief allowed landing a better body only at the exact size (912 B). Revisions
+on the way, for the record: f7 (`6af6220c39`, 117 lines, 916 B), c6 (`0c40a17ea7`, 107 lines, 912 B, but it read the player
+position through two extern names and failed `make pc-check` extern-bounds, so it is rejected), and the pc-check fix of c6
+(`70e332bb7a`, 113 lines, **916 / 912 B**, MJS `261217-062143-1359f2`: off size, review of r1 [P2]). No 912-byte form that is
+both pc-check clean and plain C was at hand, so the fix round restored BASE (the brief's default). The trials below stay as
+measured. Next direction: c6 with all three player-position reads through `&pl->pos` (the BASE view; `70e332bb7a` is the
+all-`PLAYER_POS_SVECTOR()` variant at 916 B) is unmeasured.
 
 Correction: the trial harness measured f7 at 112 lines, 912 B, but the committed f7 measured **117 lines, 916 B** on its own
 revision (MJS `261217-035753-10bfed`): the harness's f7 called `func_80031BEC` through a cast function type taking an `s32` (form
