@@ -151,8 +151,8 @@ Read the compiler's loop notes, weighted reference count and live interval at th
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F035 | `main/game_800203A8` | `Map_walk_models_mode01` | 416 | 9 | SET | Mask materializes before 0x7fffffff. [FBM 12 fixes the order but swaps mask and end in s5/s6](hard-m7-fbmain1.md#L54). |
-| F036 | `main/game_800203A8` | `Map_walk_models_mode23` | 416 | 9 | SET | Same four register, three immediate and two displaced lines. [Same installed FBM 2](hard-m7-fbmain1.md#L66). |
+| F035 | `main/game_800203A8` | `Map_walk_models_mode01` | 416 | 9 | SET | Mask materializes before 0x7fffffff. [FBM 12 fixes the order but swaps mask and end in s5/s6](hard-m7-fbmain1.md#L54). **Done (m7-walkmask1, `0b651412da`): MATCHING in plain C, the mask set after the first word's clear and the group end after the word's clear ([log](hard-m7-walkmask1.md)).** |
+| F036 | `main/game_800203A8` | `Map_walk_models_mode23` | 416 | 9 | SET | Same four register, three immediate and two displaced lines. [Same installed FBM 2](hard-m7-fbmain1.md#L66). **Done (m7-walkmask1, `0b651412da`): MATCHING in plain C, the mask set after the first word's clear and the group end after the word's clear ([log](hard-m7-walkmask1.md)).** |
 | F020 | `main/game_80017618` | `Sound_init` | 436 | 40 | SET | [Three linked lines left at size](hard-m7-hardhand7.md#L172). Loads 127 before clearing two arguments and forming the queue address. F1 alone failed. |
 | F060 | `main/game_80037534` | `Stage_idx_apply_choices` | 1068 | 57 | SET | +20 B. Counter priorities rotate. [Six trial zeros](hard-m7-f060fm1.md#L59) depend on extra weighting and a halfword stride device [P5]. [Doubled F1](hard-m7-f060fm1.md#L100) is out. |
 | F134 | `st02/text` | `Stg_scene_phase_step` | 360 | 10 | SET | The two display steps must survive the angle update. [Two large screens](hard-m7-hardhand6.md#L51) prefer a 17-line subtraction form by score. Uninitialized pointer seed fails [P5]. |
