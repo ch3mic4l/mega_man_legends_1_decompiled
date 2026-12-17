@@ -1059,9 +1059,8 @@ void St05_set_message_value_by_count(StgRec *);
 /* Sequence step of the st05 record like St05_step_message_37 (state f0B, entry index f0F as a signed byte), with message 0x35: state 0 waits for func_80042238, sets the
  * record up (St05_set_message_value_by_count), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when St05_trial_time_rank is 3 or more, otherwise (and once
  * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after Moji_set_text_param(index * 3 + St05_trial_time_rank); state 2 requests message index + 3;
- * state 3 waits for the window and sound slot 0, then St05_end_message_step resets the record.
- * FUNCTIONAL: reads D_800C1BA0, a view that starts 8 bytes into a Row16 element (D8, refused); the PS1 build is INCLUDE_ASM. */
-#ifdef NON_MATCHING
+ * state 3 waits for the window and sound slot 0, then St05_end_message_step resets the record. */
+/* PS1EXACT(M1/D8): The signed f0F index selects a count through the mid-record extern D_800C1BA0. */
 void St05_step_message_35(StgRec *rec) {
     u32 count;
 
@@ -1104,9 +1103,6 @@ void St05_step_message_35(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", St05_step_message_35);
-#endif
 
 /* Sets the course flag and opens message 0x36 when the player is ready.
  * The trial result selects whether to queue the course follow-up.
