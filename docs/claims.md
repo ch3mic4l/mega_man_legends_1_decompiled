@@ -782,6 +782,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane7 | m7-closerows1 r1: docs/claims.md (own row), docs/hard/hard-m7-closerows1.md (new), src/ovl/st14/text_8010CB98.c (St14_step_walk_and_turn only), src/ovl/st00/text_80111718.c (Stg_scaling_object_init only), src/ovl/st0a/text_80108794.c (Stg_woods_boss_step_circle only), src/ovl/st09/text_80103E80.c (St09_init_ground_offset_actor only), src/ovl/st05/text_8011A194.c (Stg_hit_spin_step only), their naming-pass rows only in docs/naming/st14.md, docs/naming/st00.md, docs/naming/st0a.md, docs/naming/st09.md, docs/naming/st05.md and their tier comments only in src/pc/functest/st14_St14_step_walk_and_turn.c, src/pc/functest/st00_Stg_scaling_object_init.c, src/pc/functest/st0a_Stg_woods_boss_step_circle.c, src/pc/functest/st09_St09_init_ground_offset_actor.c, src/pc/functest/st05_Stg_hit_spin_step.c, local test: lane tip (orchestrator) | released |
 | lane9 | m7-ps1exact5 r1: src/ovl/st00/text.c (Stg_entry_setup), src/ovl/st1a/text_80103CB8.c (Stg_transition_step), docs/claims.md (own row) | live |
 | lane9 | m7-ps1exact5 r1: src/ovl/st00/text.c (Stg_entry_setup), src/ovl/st1a/text_80103CB8.c (Stg_transition_step), docs/claims.md (own row) | released |
+| lane9 | m7-ps1exact5 r1: src/ovl/st00/text.c (Stg_entry_setup), src/ovl/st1a/text_80103CB8.c (Stg_transition_step), docs/claims.md (own row), tools/orch/tippick.py, tests/test_orch_tippick.py | live |
 
 ## Coordination point: `game_80037534.c`
 
