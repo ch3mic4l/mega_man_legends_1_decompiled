@@ -815,6 +815,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-reapply238 r1: src/ovl/st1d/text.c (St1d_step_burst_then_fade only), src/pc/functest/st1d_St1d_step_burst_then_fade.c, docs/hard/tail-census.md (F238 only), docs/hard/hard-m7-reapply238.md (if refused), docs/claims.md (own row), local test: lane tip (orchestrator) | live |
 | lane8 | m7-reapply238 r1: src/ovl/st1d/text.c (St1d_step_burst_then_fade only), src/pc/functest/st1d_St1d_step_burst_then_fade.c, docs/hard/tail-census.md (F238 only), docs/hard/hard-m7-reapply238.md (if refused), docs/claims.md (own row), local test: lane tip (orchestrator) | released |
 | lane8 | m7-reapply238 r1: src/ovl/st1d/text.c (St1d_step_burst_then_fade only), src/pc/functest/st1d_St1d_step_burst_then_fade.c, docs/hard/tail-census.md (F238 only), docs/hard/hard-m7-reapply238.md (if refused), docs/claims.md (own row), local test: lane tip (orchestrator) | live |
+| lane8 | m7-reapply238 r1: src/ovl/st1d/text.c (St1d_step_burst_then_fade only), src/pc/functest/st1d_St1d_step_burst_then_fade.c, docs/hard/tail-census.md (F238 only), docs/hard/hard-m7-reapply238.md (if refused), docs/claims.md (own row), local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
