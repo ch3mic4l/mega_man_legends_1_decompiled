@@ -1607,3 +1607,55 @@ views; the type and comment lines; and the FAKEMATCH body.
 | `st1a 0x80133128` | `St1a_carried_shot_initial_speed` (was `D_80133128`) | data | Behaviour at `text_8011C870.c:2979-2983` (BASE). Seeds f6E and scales the direction into the shot's velocity. |
 | `st1a 0x8013312C` | `St1a_shot_speed_step` (was `D_8013312C`) | data | Behaviour at `text_8011C870.c:2984,3110` (BASE). Scales the second vector and adds to homing shot speed each step. |
 | `st1a 0x80133130` | `St1a_homing_speed_limit` (was `D_80133130`) | data | Behaviour at `text_8011C870.c:3111-3112` (BASE). Caps the updated homing speed stored in f6E. |
+
+### m7-gname11 r1 batch B
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x80138F00` | `St1a_texture_zero_frame_first` (was `D_80138F00`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1579,1607`. Variant zero reads f22 at offset 0 of each six-byte texture frame. |
+| `st1a 0x80138F02` | `St1a_texture_zero_frame_second` (was `D_80138F02`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1580,1608`. Variant zero reads f23 at offset 2 of each six-byte texture frame. |
+| `st1a 0x80138F04` | `St1a_texture_zero_frame_ticks` (was `D_80138F04`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1578,1606`. Variant zero reloads the f0E countdown from offset 4. |
+| `st1a 0x80138F18` | `St1a_texture_growing_frame_first` (was `D_80138F18`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1575,1601`. The growing variant reads f22 at offset 0 of each six-byte texture frame. |
+| `st1a 0x80138F1A` | `St1a_texture_growing_frame_second` (was `D_80138F1A`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1576,1602`. The growing variant reads f23 at offset 2 of each six-byte texture frame. |
+| `st1a 0x80138F1C` | `St1a_texture_growing_frame_ticks` (was `D_80138F1C`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1573,1600`. The growing variant reloads the f0E countdown from offset 4. |
+| `st1a 0x801393A0` | `St1a_spark_quad_lists` (was `D_801393A0`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1669`. The effect kind selects a PS1 address of St1aSpark records. |
+| `st1a 0x801393A4` | `St1a_spark_quad_counts` (was `D_801393A4`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1670`. The second word for each kind bounds the loop over spark records. |
+| `st1a 0x80138F48` | `St1a_spark_quad_u` (was `D_80138F48`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1676,1688`. The selected byte supplies the low texture coordinate byte of packet words 3 and 7. |
+| `st1a 0x80138F49` | `St1a_spark_quad_v` (was `D_80138F49`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1677,1689`. The selected byte supplies the high texture coordinate byte of packet words 3 and 5. |
+| `st1a 0x80138F4A` | `St1a_spark_quad_u_delta` (was `D_80138F4A`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1678,1689`. Adds to the first coordinate for packet words 5 and 9. |
+| `st1a 0x80138F4B` | `St1a_spark_quad_v_delta` (was `D_80138F4B`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1679,1690`. Adds to the second coordinate for packet words 7 and 9. |
+
+### m7-gname11 r1 batch C
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x80138CEC` | `St1a_spark_ground_probe_vector` (was `D_80138CEC`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:759,785`. The wandering spark passes this vector to the contact and ground queries as in st13. |
+| `st1a 0x80138D24` | `St1a_offset_sprite_x_offsets` (was `D_80138D24`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:943`. Adds the selected triplet’s first halfword to owner f38.x. |
+| `st1a 0x80138D26` | `St1a_offset_sprite_y_offsets` (was `D_80138D26`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:944`. Adds the selected triplet’s second halfword to owner f38.y. |
+| `st1a 0x80138D28` | `St1a_offset_sprite_z_offsets` (was `D_80138D28`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:945`. Adds the selected triplet’s third halfword to owner f38.z. |
+| `st1a 0x80138D48` | `St1a_owner_sprite_x_offsets` (was `D_80138D48`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1099`. Adds the selected triplet’s first halfword to owner pos.x. |
+| `st1a 0x80138D4A` | `St1a_owner_sprite_y_offsets` (was `D_80138D4A`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1100`. Adds the selected triplet’s second halfword to owner pos.y. |
+| `st1a 0x80138D4C` | `St1a_owner_sprite_z_offsets` (was `D_80138D4C`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1101`. Adds the selected triplet’s third halfword to owner pos.z. |
+| `st1a 0x80138D54` | `St1a_owner_sprite_initial_f24` (was `D_80138D54`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1106`. Selects the initial f24 halfword by signed f0D. |
+| `st1a 0x80138D56` | `St1a_owner_sprite_scene_cues` (was `D_80138D56`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1096,1119`. Loads f0E for comparison with the current scene cue. |
+| `st1a 0x80138E10` | `St1a_indexed_near_texture_f44` (was `D_80138E10`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1363`. Selects the f44 texture halfword by variant and f0D. |
+| `st1a 0x80138E12` | `St1a_indexed_near_texture_f46` (was `D_80138E12`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1364`. Selects the paired f46 texture halfword by variant and f0D. |
+| `st1a 0x80138EE0` | `St1a_indexed_near_colours` (was `D_80138EE0`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1417,1423`. Reads a colour byte by f0E and f0D before the optional brightness addition. |
+
+### m7-gname11 r1 batch D
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1a 0x80138DEA` | `St1a_orbit_sprite_radii` (was `D_80138DEA`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1288,1292`. Scales both sine and cosine before applying horizontal displacement. |
+| `st1a 0x80138DEC` | `St1a_orbit_sprite_y_offsets` (was `D_80138DEC`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1290`. Subtracts the selected halfword from the owner-relative Y coordinate. |
+| `st1a 0x80138DE8` | `St1a_orbit_sprite_f24` (was `D_80138DE8`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1296`. Loads f24 from the first halfword of the row selected by f0E. |
+| `st1a 0x80138D6C` | `St1a_orbit_sprite_frame_first` (was `D_80138D6C`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1294`. Reads f22 from the first byte of the frame pair indexed by f0F. |
+| `st1a 0x80138D6D` | `St1a_orbit_sprite_frame_second` (was `D_80138D6D`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1295`. Reads f23 from the second byte of the frame pair indexed by f0F. |
+| `st1a 0x80138DC8` | `St1a_orbit_sprite_default_f26` (was `D_80138DC8`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1300`. Loads f26 by signed f0D before the scene override. |
+| `st1a 0x80138DD8` | `St1a_orbit_sprite_scene_f26` (was `D_80138DD8`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1303`. Replaces f26 for scene words 0x1B00 and 0x1C00. |
+| `st1a 0x80138E80` | `St1a_scaled_fade_stop_sizes` (was `D_80138E80`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1452`. In the default mode a shrinking size below this limit ends the phase. |
+| `st1a 0x80138E82` | `St1a_scaled_fade_size_steps` (was `D_80138E82`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1459`. Replaces the size velocity when it becomes nonpositive in the default mode. |
+| `st1a 0x80138E84` | `St1a_scaled_fade_brightness_limits` (was `D_80138E84`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1460`. Selects size-based brightness at or below this size in the default mode. |
+| `st1a 0x80138EA0` | `St1a_scaled_fade_mode1_limits` (was `D_80138EA0`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1482`. Mode 1 uses this size as both brightness threshold and divisor. |
+| `st1a 0x80138EC0` | `St1a_scaled_fade_mode2_limits` (was `D_80138EC0`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1504`. Mode 2 accumulates fade above this size. |
+| `st1a 0x80138EC2` | `St1a_scaled_fade_mode2_steps` (was `D_80138EC2`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1505`. Mode 2 adds this byte to the cumulative fade. |

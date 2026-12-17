@@ -756,7 +756,7 @@ void Stg_spark_wander_step(StgRec *h) {
     s32 shade;
     s16 ground_height; /* kept s16: s32 changes 4 lines (628 -> 624 bytes) */
 
-    if (func_80049C54((u8 *)effect_record + 0x1C /* PS1-layout */, (u8 *)effect_record + 0x1C /* PS1-layout */, D_80138CEC, effect_record->f01) == 0 && !(effect_record->f30 & 0x02000000)) {
+    if (func_80049C54((u8 *)effect_record + 0x1C /* PS1-layout */, (u8 *)effect_record + 0x1C /* PS1-layout */, St1a_spark_ground_probe_vector, effect_record->f01) == 0 && !(effect_record->f30 & 0x02000000)) {
         scale_input = effect_record->f2E;
         if (scale_input >= 6) {
             effect_record->f40 = 0x80;
@@ -782,7 +782,7 @@ void Stg_spark_wander_step(StgRec *h) {
         ground_probe.y = effect_record->f1E;
         ground_probe.z = effect_record->f20;
         PS1_RESIDUE(ground_probe.w);
-        ground_probe.y = func_80048EA4((u8 *)&ground_probe, D_80138CEC, 0, effect_record->f01);
+        ground_probe.y = func_80048EA4((u8 *)&ground_probe, St1a_spark_ground_probe_vector, 0, effect_record->f01);
         ground_height = ground_probe.y;
         if (ground_height < (s16)effect_record->f1E) {
             effect_record->f1E = ground_height;
@@ -940,9 +940,9 @@ void MainGate_init_offset_sprite(StgRec *record) {
     sprite->kind |= 2;
     sprite->f0D -= 3;
     owner = (StgRec *)func_80036294(*(s8 *)&sprite->f0C);
-    sprite->f1C = owner->f38.x + D_80138D24[*(s8 *)&sprite->f0D * 3];
-    sprite->f1E = owner->f38.y + D_80138D26[*(s8 *)&sprite->f0D * 3];
-    sprite->f20 = owner->f38.z + D_80138D28[*(s8 *)&sprite->f0D * 3];
+    sprite->f1C = owner->f38.x + St1a_offset_sprite_x_offsets[*(s8 *)&sprite->f0D * 3];
+    sprite->f1E = owner->f38.y + St1a_offset_sprite_y_offsets[*(s8 *)&sprite->f0D * 3];
+    sprite->f20 = owner->f38.z + St1a_offset_sprite_z_offsets[*(s8 *)&sprite->f0D * 3];
     sprite->f22 = St1a_offset_sprite_frame_first[sprite->f0F * 2];
     sprite->f23 = St1a_offset_sprite_frame_second[sprite->f0F * 2]; /* stored before the constants: store order kept for the match */
     sprite->f18 = 0x2E808080; /* matching form: f18 is stored before f14 (swapping them changes six lines) */
@@ -1093,17 +1093,17 @@ void MainGate_init_owner_sprite(StgRec *record) {
     sprite->f0A = 0;
     sprite->f0B = 0;
     sprite->kind |= 2;
-    sprite->f0E = D_80138D56[*(s8 *)&sprite->f0D * 4];
+    sprite->f0E = St1a_owner_sprite_scene_cues[*(s8 *)&sprite->f0D * 4];
     sprite->f0F = 0; /* stored after f0E: store order kept for the match */
     owner = (StgRec *)func_80036294(*(s8 *)&sprite->f0C);
-    sprite->f1C = owner->pos.x + D_80138D48[*(s8 *)&sprite->f0D * 3];
-    sprite->f1E = owner->pos.y + D_80138D4A[*(s8 *)&sprite->f0D * 3];
-    sprite->f20 = owner->pos.z + D_80138D4C[*(s8 *)&sprite->f0D * 3];
+    sprite->f1C = owner->pos.x + St1a_owner_sprite_x_offsets[*(s8 *)&sprite->f0D * 3];
+    sprite->f1E = owner->pos.y + St1a_owner_sprite_y_offsets[*(s8 *)&sprite->f0D * 3];
+    sprite->f20 = owner->pos.z + St1a_owner_sprite_z_offsets[*(s8 *)&sprite->f0D * 3];
     sprite->f22 = St1a_offset_sprite_frame_first[sprite->f0F * 2];
     sprite->f23 = St1a_offset_sprite_frame_second[sprite->f0F * 2];
     sprite->f18 = 0x2E808080; /* matching form: f18 is stored before f14 (swapping them changes six lines) */
     sprite->f14 = 0x3DC00029;
-    sprite->f24 = D_80138D54[*(s8 *)&sprite->f0D * 2];
+    sprite->f24 = St1a_owner_sprite_initial_f24[*(s8 *)&sprite->f0D * 2];
 }
 
 /* Cycles the owner sprite's eight texture frames.
@@ -1262,10 +1262,10 @@ void MainGate_count_down_owner_orbit_sprite(StgRec *record) {
 
 #ifdef NON_MATCHING
 PS1_LAYOUT(StgFx, 0x48);
-extern u8 D_80138D6C[], D_80138D6D[];
+extern u8 St1a_orbit_sprite_frame_first[], St1a_orbit_sprite_frame_second[];
 extern u32 Scene_slot_actors[];
-extern u32 D_80138DC8[], D_80138DD8[];
-extern s16 D_80138DE8[], D_80138DEA[], D_80138DEC[];
+extern u32 St1a_orbit_sprite_default_f26[], St1a_orbit_sprite_scene_f26[];
+extern s16 St1a_orbit_sprite_f24[], St1a_orbit_sprite_radii[], St1a_orbit_sprite_y_offsets[];
 /* Places an orbit sprite relative to its owner and the active player.
  * Reads signed table selectors and sequences trig calls before table reloads.
  * Writes position, texture and shade, with scene-specific texture selection.
@@ -1285,22 +1285,22 @@ void Stg_place_owner_orbit_sprite(u8 *record) {
     sprite->f20 = owner->f38.z;
     angle = ratan2(player->pos.x - sprite->f1C, player->pos.z - sprite->f20) & 0xFFF;
     offset = rsin(angle);
-    offset = (s32)((u32)offset * (u32)(s32)*PS1_P(s16, PS1_A(D_80138DEA) + (s8)sprite->f0E * 8)) >> 12;
+    offset = (s32)((u32)offset * (u32)(s32)*PS1_P(s16, PS1_A(St1a_orbit_sprite_radii) + (s8)sprite->f0E * 8)) >> 12;
     sprite->f1C += offset;
-    sprite->f1E -= *PS1_P(u16, PS1_A(D_80138DEC) + (s8)sprite->f0E * 8);
+    sprite->f1E -= *PS1_P(u16, PS1_A(St1a_orbit_sprite_y_offsets) + (s8)sprite->f0E * 8);
     offset = rcos(angle);
-    offset = (s32)((u32)offset * (u32)(s32)*PS1_P(s16, PS1_A(D_80138DEA) + (s8)sprite->f0E * 8)) >> 12;
+    offset = (s32)((u32)offset * (u32)(s32)*PS1_P(s16, PS1_A(St1a_orbit_sprite_radii) + (s8)sprite->f0E * 8)) >> 12;
     sprite->f20 += offset;
-    sprite->f22 = *PS1_P(u8, PS1_A(D_80138D6C) + sprite->f0F * 2);
-    sprite->f23 = *PS1_P(u8, PS1_A(D_80138D6D) + sprite->f0F * 2);
-    sprite->f24 = *PS1_P(s16, PS1_A(D_80138DE8) + (s8)sprite->f0E * 8);
+    sprite->f22 = *PS1_P(u8, PS1_A(St1a_orbit_sprite_frame_first) + sprite->f0F * 2);
+    sprite->f23 = *PS1_P(u8, PS1_A(St1a_orbit_sprite_frame_second) + sprite->f0F * 2);
+    sprite->f24 = *PS1_P(s16, PS1_A(St1a_orbit_sprite_f24) + (s8)sprite->f0E * 8);
     shade = sprite->f0B * 6u;
     sprite->f18 = 0x2E000000u | shade | (shade << 8) | (shade << 16);
     sprite->f14 = 0x3DC0002E;
-    sprite->f26 = *PS1_P(u32, PS1_A(D_80138DC8) + (s8)sprite->f0D * 4);
+    sprite->f26 = *PS1_P(u32, PS1_A(St1a_orbit_sprite_default_f26) + (s8)sprite->f0D * 4);
     scene = *(u16 *)(D_800C4C48 + 8); /* PS1-layout: complete scene record halfword. */
     if ((u16)(scene - 0x1B00) <= 0x100 && (scene & 255) == 0) {
-        sprite->f26 = *PS1_P(u32, PS1_A(D_80138DD8) + (s8)sprite->f0D * 4);
+        sprite->f26 = *PS1_P(u32, PS1_A(St1a_orbit_sprite_scene_f26) + (s8)sprite->f0D * 4);
     }
 }
 #else
@@ -1312,8 +1312,8 @@ void St1a_dispatch_indexed_near_effect(ObjHdr *h) {
     PS1_FN(StgFn, St1a_indexed_near_effect_states[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
-extern u8 D_80138E10[];
-extern u8 D_80138E12[];
+extern u8 St1a_indexed_near_texture_f44[];
+extern u8 St1a_indexed_near_texture_f46[];
 
 typedef struct {
     u8 kind;         /* 0x00 */
@@ -1347,7 +1347,8 @@ typedef struct {
 PS1_LAYOUT(StgFxA118, 0x48);
 
 /* Slot 0 (state 0) of the effect's state table St1a_indexed_near_effect_states, before MainGate_step_indexed_near_effect (slot 1): initialises a
-   fresh effect record (colour 0x02808080, texture words from D_80138E10/E12 by f03 and f0D; f18/f20/f28 are set to 0x1000
+   fresh effect record (colour 0x02808080, texture words from St1a_indexed_near_texture_f44/St1a_indexed_near_texture_f46
+   by f03 and f0D; f18/f20/f28 are set to 0x1000
    but their low halfwords are cleared, so they end 0), then calls func_8002F9C4 with a frame index (low nibble of f03 kept
    when 4..6, else 4 or 5; +2 when f0E is 0, so 6 becomes 8), advances f08 and plays sound 0xA1 if f0C is set. */
 void MainGate_init_indexed_near_effect(StgRec *h) {
@@ -1360,8 +1361,8 @@ void MainGate_init_indexed_near_effect(StgRec *h) {
     /* f0D is read twice (not cached in a local): caching it changes 14 lines and shrinks the function from 344 to 332 bytes.
        The index is signed: f0D can be negative (-128 at the Main Gate boss, so 464 bytes before the table); a u32 index
        would read 4 GB past it on the PC (P-S6.2). */
-    fx->f44 = *(u16 *)&D_80138E10[(s32)t * 16 + fx->f0D * 4];
-    fx->f46 = *(u16 *)&D_80138E12[(s32)t * 16 + fx->f0D * 4];
+    fx->f44 = *(u16 *)&St1a_indexed_near_texture_f44[(s32)t * 16 + fx->f0D * 4];
+    fx->f46 = *(u16 *)&St1a_indexed_near_texture_f46[(s32)t * 16 + fx->f0D * 4];
     fx->f40 = 0x2808080;
     fx->f0A = 0;
     fx->f3E = 0;
@@ -1401,12 +1402,12 @@ void MainGate_init_indexed_near_effect(StgRec *h) {
     }
 }
 
-extern u8 D_80138EE0[8];
+extern u8 St1a_indexed_near_colours[8];
 extern u32 St1a_indexed_near_effect_phases[];
 extern u8 D_801397DC[];
 
 /* Per-frame step of an effect object (kind not shown): runs the state handler St1a_indexed_near_effect_phases[f09], reads the colour from the byte
- * table D_80138EE0 (row f0E, column f0D; plus 0x20 when D_800C1B6B is below 2) and fires func_800341BC from the position f38
+ * table St1a_indexed_near_colours (row f0E, column f0D; plus 0x20 when D_800C1B6B is below 2) and fires func_800341BC from the position f38
  * (radius f38.w / 2, 0xA000, colour | 0x10000000). */
 void MainGate_step_indexed_near_effect(StgRec *effect) {
     u32 color;
@@ -1414,24 +1415,24 @@ void MainGate_step_indexed_near_effect(StgRec *effect) {
 
     PS1_FN(StgFn, St1a_indexed_near_effect_phases[effect->f09])(effect);
     if (D_800C1B6B[0] >= 2) {
-        color_table = D_80138EE0;
+        color_table = St1a_indexed_near_colours;
         color = (color_table + (s8)effect->f0E * 4)[effect->f0D]; /* f0E and f0D are read in both arms: cached in locals they give 7 and 11 differing lines (size 260 -> 252 and 264 B) */
     } else {
-        color_table = D_80138EE0;
+        color_table = St1a_indexed_near_colours;
         color = (color_table + (s8)effect->f0E * 4)[effect->f0D] + 0x20;
     }
     func_800341BC((u8 *)effect + 0x38 /* PS1-layout */, effect->f38.w / 2, 0, 0xA000, effect->f01, D_801397DC, color | 0x10000000, 0, 0x80);
 }
 
-extern s16 D_80138E80[];
-extern u16 D_80138E82[];
-extern s16 D_80138E84[];
-extern s16 D_80138EA0[];
-extern s16 D_80138EC0[];
-extern u8 D_80138EC2[];
+extern s16 St1a_scaled_fade_stop_sizes[];
+extern u16 St1a_scaled_fade_size_steps[];
+extern s16 St1a_scaled_fade_brightness_limits[];
+extern s16 St1a_scaled_fade_mode1_limits[];
+extern s16 St1a_scaled_fade_mode2_limits[];
+extern u8 St1a_scaled_fade_mode2_steps[];
 
 /* Scales and fades a record by its phase (f03 & 0xF): the size f3E grows by the speed f44 (itself sped by f46) against the limits of row f0D in
- * D_80138E80/D_80138EA0/D_80138EC0; the brightness lands in the colour word f40, then the matrix at 0x18 becomes a scale by f3E turned by
+ * St1a_scaled_fade_stop_sizes/St1a_scaled_fade_mode1_limits/St1a_scaled_fade_mode2_limits; the brightness lands in the colour word f40, then the matrix at 0x18 becomes a scale by f3E turned by
  * the spin byte f0B. A size or phase that runs out clears f3E and moves the record to its next step (f08). */
 /* Update the effect's scale and brightness from its phase and parameter row.
  * Rebuild the scaled matrix and spin it about Y on each active frame.
@@ -1449,15 +1450,15 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
         effect->vel_x += effect->vel_y;
         effect->f38.w += effect->vel_x;
         if (effect->vel_x <= 0) {
-            size_limit = D_80138E80[effect->f0D * 4]; /* f0D read per use: caching it changes 80 lines (848 -> 804 B) */
+            size_limit = St1a_scaled_fade_stop_sizes[effect->f0D * 4]; /* f0D read per use: caching it changes 80 lines (848 -> 804 B) */
             if (effect->f38.w < size_limit) {
                 effect->f38.w = 0;
                 effect->f08++;
                 return;
             }
             effect->vel_y = 0;
-            effect->vel_x = D_80138E82[effect->f0D * 4];
-            if (effect->f38.w <= D_80138E84[effect->f0D * 4]) {
+            effect->vel_x = St1a_scaled_fade_size_steps[effect->f0D * 4];
+            if (effect->f38.w <= St1a_scaled_fade_brightness_limits[effect->f0D * 4]) {
                 brightness = (s32)((u32)(effect->f38.w - size_limit) << 7) / effect->f38.w;
             } else {
                 brightness = 0x80;
@@ -1479,7 +1480,7 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
             effect->f08++;
             return;
         }
-        size_limit = D_80138EA0[effect->f0D * 4];
+        size_limit = St1a_scaled_fade_mode1_limits[effect->f0D * 4];
         if (effect->vel_x <= 0 && size_limit >= size) {
             brightness = 0x60 - (s32)((u32)(size_limit - size) << 7) / size_limit;
         } else {
@@ -1501,8 +1502,8 @@ void Stg_step_scaled_fade_effect(StgRec *effect) {
             effect->f08++;
             return;
         }
-        if (D_80138EC0[effect->f0D * 4] < effect->f38.w) {
-            fade_step = effect->state += D_80138EC2[effect->f0D * 8];
+        if (St1a_scaled_fade_mode2_limits[effect->f0D * 4] < effect->f38.w) {
+            fade_step = effect->state += St1a_scaled_fade_mode2_steps[effect->f0D * 8];
             if (fade_step <= 0x80) {
                 brightness = 0x80 - fade_step;
             } else {
@@ -1570,14 +1571,14 @@ void MainGate_init_effect_texture_frame(StgRec *record) {
     effect->f0D = 0;
     effect->kind |= 0x22;
     if (effect->f3 != 0) {
-        effect->f0E = D_80138F1C[0];
+        effect->f0E = St1a_texture_growing_frame_ticks[0];
         /* Caching f0D changes 59 listing lines. */
-        effect->f22 = D_80138F18[(s8)effect->f0D * 3];
-        effect->f23 = D_80138F1A[(s8)effect->f0D * 3];
+        effect->f22 = St1a_texture_growing_frame_first[(s8)effect->f0D * 3];
+        effect->f23 = St1a_texture_growing_frame_second[(s8)effect->f0D * 3];
     } else {
-        effect->f0E = D_80138F04[0];
-        effect->f22 = D_80138F00[(s8)effect->f0D * 3];
-        effect->f23 = D_80138F02[(s8)effect->f0D * 3];
+        effect->f0E = St1a_texture_zero_frame_ticks[0];
+        effect->f22 = St1a_texture_zero_frame_first[(s8)effect->f0D * 3];
+        effect->f23 = St1a_texture_zero_frame_second[(s8)effect->f0D * 3];
     }
     effect->f08 = 1;
     effect->f0B = 0;
@@ -1597,15 +1598,15 @@ void MainGate_advance_effect_texture_frame(StgRec *record) {
             effect->f24 += 8;
             frame = effect->f0D + 1;
             effect->f0D = frame;
-            effect->f0E = D_80138F1C[(s8)frame * 6];
-            effect->f22 = D_80138F18[(s8)effect->f0D * 3];
-            effect->f23 = D_80138F1A[(s8)effect->f0D * 3];
+            effect->f0E = St1a_texture_growing_frame_ticks[(s8)frame * 6];
+            effect->f22 = St1a_texture_growing_frame_first[(s8)effect->f0D * 3];
+            effect->f23 = St1a_texture_growing_frame_second[(s8)effect->f0D * 3];
         } else {
             frame = effect->f0D + 1;
             effect->f0D = frame;
-            effect->f0E = D_80138F04[(s8)frame * 6];
-            effect->f22 = D_80138F00[(s8)effect->f0D * 3];
-            effect->f23 = D_80138F02[(s8)effect->f0D * 3];
+            effect->f0E = St1a_texture_zero_frame_ticks[(s8)frame * 6];
+            effect->f22 = St1a_texture_zero_frame_first[(s8)effect->f0D * 3];
+            effect->f23 = St1a_texture_zero_frame_second[(s8)effect->f0D * 3];
         }
     }
     if (effect->f0E == 0x80) {
@@ -1619,7 +1620,7 @@ void St1a_defer_record_48_free_A964(StgRec *h) {
     func_80031988(record_bytes);
 }
 
-/* One spark of a burst: start values (4 halfwords), their per-step deltas (4), a colour index into D_80138F48 and a shade (PS1-layout, 0x14 bytes). */
+/* One spark of a burst: start values (4 halfwords), their per-step deltas (4), an index into the St1a_spark_quad_u/v UV table and a shade (PS1-layout, 0x14 bytes). */
 typedef struct {
     s16 p[4];
     s16 d[4];
@@ -1628,16 +1629,16 @@ typedef struct {
     u8 pad12[2];
 } St1aSpark;
 /* The burst table has two words per kind (PS1-layout): the address of the sparks, then their count. */
-extern u32 D_801393A0[];
-extern s32 D_801393A4[];
-extern u8 D_80138F48[];
-extern u8 D_80138F49[];
-extern u8 D_80138F4A[];
-extern u8 D_80138F4B[];
+extern u32 St1a_spark_quad_lists[];
+extern s32 St1a_spark_quad_counts[];
+extern u8 St1a_spark_quad_u[];
+extern u8 St1a_spark_quad_v[];
+extern u8 St1a_spark_quad_u_delta[];
+extern u8 St1a_spark_quad_v_delta[];
 
 /* Advances spark age and emits a shaded quad for each entry in the
  * effect's spark table. The position and size advance with age and
- * the two palette colours are packed into the GPU packet. */
+ * the UV coordinates are packed into the GPU packet. */
 void MainGate_draw_spark_quads(ObjHdr *header) {
     StgFx *fx = (StgFx *)header;
     St1aSpark *spark;
@@ -1649,10 +1650,10 @@ void MainGate_draw_spark_quads(ObjHdr *header) {
         s16 w; /* narrow: widening it changes 22 lines */
     } q;
     u32 *packet;
-    s32 r; /* an int: the asm masks it with 0xFF below and a u8 would make that mask vanish */
-    u8 g; /* a u8: the shift below is not preceded by a mask in the asm (widening it changes 4 lines) */
-    s32 r2;
-    s32 g2;
+    s32 u; /* an int: the asm masks it with 0xFF below and a u8 would make that mask vanish */
+    u8 v; /* a u8: the shift below is not preceded by a mask in the asm (widening it changes 4 lines) */
+    s32 u2;
+    s32 v2;
     u32 gs;
     u32 g2s;
     u32 rm;
@@ -1666,22 +1667,22 @@ void MainGate_draw_spark_quads(ObjHdr *header) {
         /* fallthrough */
     case 1:
         fx->f28++;
-        spark = PS1_P(St1aSpark, D_801393A0[fx->f3 * 2]);
-        for (spark_index = 0; spark_index < D_801393A4[fx->f3 * 2]; spark_index++, spark++) { /* f3 is reread for each test: caching it in a local changes 26 lines and shrinks the function from 604 to 600 bytes */
+        spark = PS1_P(St1aSpark, St1a_spark_quad_lists[fx->f3 * 2]);
+        for (spark_index = 0; spark_index < St1a_spark_quad_counts[fx->f3 * 2]; spark_index++, spark++) { /* f3 is reread for each test: caching it in a local changes 26 lines and shrinks the function from 604 to 600 bytes */
             q.x = (u32)(spark->p[0] + spark->d[0] * fx->f28) >> 4; /* f28 is reread for each product: caching it changes 19 lines and shrinks the function from 604 to 592 bytes */
             q.y = (u32)(spark->p[1] + spark->d[1] * fx->f28) >> 4;
             q.z = (u32)(spark->p[2] + spark->d[2] * fx->f28) >> 4;
             q.w = (u32)(spark->p[3] + spark->d[3] * fx->f28) >> 4;
             palette_index = spark->col;
-            r = D_80138F48[palette_index * 4];
-            g = D_80138F49[palette_index * 4];
-            r2 = r + D_80138F4A[palette_index * 4];
-            g2 = g + D_80138F4B[palette_index * 4];
+            u = St1a_spark_quad_u[palette_index * 4];
+            v = St1a_spark_quad_v[palette_index * 4];
+            u2 = u + St1a_spark_quad_u_delta[palette_index * 4];
+            v2 = v + St1a_spark_quad_v_delta[palette_index * 4];
             packet = Effect_take_sprite_primitive();
-            gs = (u32)g << 8;
-            rm = r & 0xFF; /* the masks stay: the asm has an andi for each (removing this one changes 13 lines and shrinks the function from 604 to 600 bytes) */
-            r2m = r2 & 0xFF; /* removing this mask changes 5 lines (604 to 600 bytes) */
-            g2s = (u32)(g2 & 0xFF) << 8;
+            gs = (u32)v << 8;
+            rm = u & 0xFF; /* the masks stay: the asm has an andi for each (removing this one changes 13 lines and shrinks the function from 604 to 600 bytes) */
+            r2m = u2 & 0xFF; /* removing this mask changes 5 lines (604 to 600 bytes) */
+            g2s = (u32)(v2 & 0xFF) << 8;
             packet[1] = 0x2C808080 - spark->shade * 0x80808;
             packet[2] = q.x | ((u32)q.y << 16);
             packet[4] = q.z; /* stored before packet[3] and packet[6] last: the order the schedule needs (the m2c order differs in 29 lines) */
