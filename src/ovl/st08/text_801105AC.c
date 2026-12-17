@@ -95,7 +95,7 @@ u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
 void St08_update_score_scene_1F84(void *arg0);
-extern u32 D_80113228[];
+extern u32 St08_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
@@ -330,7 +330,7 @@ extern u8 D_80098788;
 void Stg_step_trial_start(StgRec *arg0);
 extern s16 D_800AD146;
 extern s32 D_800C1C60[];
-extern s32 St08_trial_round_time_limits[]; /* the second word of the 8-byte entries of D_8011422C */
+extern s32 St08_trial_round_time_limits[]; /* the second word of the 8-byte entries of St08_trial_round_prices */
 extern u8 St08_trial_time_rank;
 void Cd_enqueue_4_id(u32);
 void func_80042314(u8 *);

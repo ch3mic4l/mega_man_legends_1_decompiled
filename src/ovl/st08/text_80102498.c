@@ -93,7 +93,7 @@ u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
 void St08_update_score_scene_1F84(void *arg0);
-extern u32 D_80113228[];
+extern u32 St08_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
