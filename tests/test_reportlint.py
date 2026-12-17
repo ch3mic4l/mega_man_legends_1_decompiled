@@ -616,6 +616,22 @@ def test_a_clean_report(tree, capsys):
     assert rp.lint(report(tree, head[:9]), tree / "brief.md", tree) == []          # a short sha that is HEAD
 
 
+@pytest.mark.parametrize("pre_review", [False, True])
+def test_range_label_warning_is_advisory(tree, capsys, pre_review):
+    head = git(tree, "rev-parse", "HEAD")
+    evidence(tree, "run-abc", head)
+    span = git(tree, "rev-parse", "HEAD~1") + ".." + head
+    p = report(tree, head, summary=f"Range: {span}")
+    args = [str(p)] + (["--pre-review"] if pre_review else [])
+    assert rp.main(args) == 0
+    assert "warning: line 3 uses `Range:`. Use `Review range: BASE..TIP`" in capsys.readouterr().out
+
+    p = report(tree, head, summary=f"Range: {span}\nReview range: {span}")
+    infos = []
+    rp.lint_text(p.read_text(), None, tree, infos=infos)
+    assert not any("uses `Range:`" in msg for msg in infos)
+
+
 def test_status_and_tested_revision(tree):
     head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
     evidence(tree, "run-abc", head)

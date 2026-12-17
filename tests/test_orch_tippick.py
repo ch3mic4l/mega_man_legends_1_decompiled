@@ -116,6 +116,18 @@ def test_picked_claim_missing_on_base(repo, tmp_path, capsys):
     assert f"missing on base, skipped: {OLD}" in out
 
 
+def test_picked_claim_already_removed(repo, tmp_path, capsys):
+    git(repo, "checkout", "-q", "lane9")
+    sha = commit(repo, "[docs] m7-foo r1: drop old row", {"docs/claims.md": HEAD + ROW.format("live")})
+    git(repo, "checkout", "-q", "mml1-1.0")
+    commit(repo, "archive", {"docs/claims.md": HEAD})
+    code, out, _ = pick(repo, tmp_path, capsys)
+    assert code == 0, out
+    assert show(repo, "tip-foo", "docs/claims.md") == HEAD + ROW.format("live")
+    assert f"claims: {sha[:10]} already removed: {OLD}" in out
+    assert "missing on base" not in out
+
+
 def test_picked_claim_already_present(repo, tmp_path, capsys):
     updated = OLD.replace("released", "released yesterday")
     git(repo, "checkout", "-q", "lane9")

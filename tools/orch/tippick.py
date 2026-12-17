@@ -226,7 +226,9 @@ def carry_claims(repo, chosen, base_text, name, attempt, chain):
                     added.remove(replacement)
                 matches = positions.get(tuple(cl.split_cells(row)))
                 if not matches:
-                    if replacement and positions.get(tuple(cl.split_cells(replacement))):
+                    if not replacement:
+                        say(f"claims: {commit[:10]} already removed: {row}")
+                    elif positions.get(tuple(cl.split_cells(replacement))):
                         say(f"claims: {commit[:10]} already present: {replacement}")
                     else:
                         say(f"claims: {commit[:10]} missing on base, skipped: {row}")
