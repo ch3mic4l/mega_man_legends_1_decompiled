@@ -38,7 +38,7 @@ extern s32 D_80098A58[];
 extern s8 Debug_text_page_shown;
 extern u32 Debug_text_queue_end;
 extern s8 Debug_text_queue[]; /* debug text buffer, outside the gp window */
-extern u16 D_800C0D8E[], D_800C0D92[]; /* pad state inside Game_work, outside the gp window */
+extern u16 Pad_state_port2_now[], D_800C0D92[]; /* pad state: the `now` halfword (+0x26) of Pad_state_port2 and the halfword at its +0x2A; outside the gp window */
 extern s8 Debug_text_repeat_delay, Debug_text_colour_cycle, Debug_text_glyph_colour_index;
 extern u8 Debug_text_palette_ticks, Debug_text_palette_phase;
 extern u8 Debug_text_cycle_colours[]; /* colours of the cycling palette (5) */
@@ -65,7 +65,7 @@ void Debug_draw_text(void) {
     if ((D_80098A58[0] & 0x400000) != 0 || Frame_skip_scene_draw[0] != 0) {
         return;
     }
-    held = D_800C0D8E[0];
+    held = Pad_state_port2_now[0];
     if (held & 1) {
         press = D_800C0D92[0];
         if (press & 0x10) {

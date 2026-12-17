@@ -5885,7 +5885,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 -            return;
 +            goto effect_end;
          }
-         if (D_8008A1E8[fx->f0D * 4] < fx->f38.w) {
+         if (Stage_fade_scale_bound_kind2[fx->f0D * 4] < fx->f38.w) {
 @@ -373,4 +370,8 @@
      }
      Stg_fx_matrix(fx);
