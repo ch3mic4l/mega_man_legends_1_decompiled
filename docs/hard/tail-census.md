@@ -22,6 +22,8 @@ At `55566cc2d5445ff4f6acd8d3444becdce9833084` (lane7 after merge and claim, 16 D
 
 Both C stubs are eight bytes. The missing work changes the machine stack itself. The cheapest shared action is to preserve the split and compare the scope of any proposed tier change with [M29 and TAIL-Q2b](../lane-rules-promotion.md#L197). The high-stack pair belongs to the named nine in another unit. Neither a C frame experiment nor borrowing that pair's disposition is justified.
 
+**Disposed (TAILPLAN-Q2c, user 2026-12-17; m7-hasmtier2):** both rows joined the hand-written assembly tier (`tools/handasm.py`, [FM8-R R4](../lane-rules-promotion.md)): INCLUDE_ASM on the PS1, the PC C and its functest kept, outside every pool; no attempt was made. See the [Final](../hard.md) table.
+
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
 | F004 | `main/game_800155A4` | `Stack_switch_scratchpad` | 32 | 6 | SP | [Save incoming SP and switch to scratchpad](hard-m7-fnlmain10.md#L19), six instructions missing. |

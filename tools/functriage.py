@@ -46,8 +46,8 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import handasm  # noqa: E402
 
-# FM8-R R4, the "hand-written assembly" tier (user 2026-11-30; restored by TAIL-Q2b, user 2026-12-15): retain census rows, never
-# compile promotion trials. The list is tools/handasm.py.
+# FM8-R R4, the "hand-written assembly" tier (user 2026-11-30; restored by TAIL-Q2b, user 2026-12-15; the scratchpad pair joined
+# by TAILPLAN-Q2c, user 2026-12-17): retain census rows, never compile promotion trials. The list is tools/handasm.py.
 HAND_ASM = handasm.NAMES
 
 
