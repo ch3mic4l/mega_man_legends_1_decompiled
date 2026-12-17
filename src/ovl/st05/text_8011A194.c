@@ -2134,7 +2134,7 @@ void St05_step_ground_wave(StgRec *rec) {
 void Stg_spawn_player_orbit_shot(StgRec *rec) {
     StgRec *child;
     StgPos *target;
-    u16 heading;
+    u32 heading;
     s32 cosine;
     s32 sine;
     s32 radius;
@@ -2148,7 +2148,7 @@ void Stg_spawn_player_orbit_shot(StgRec *rec) {
         heading = *(u16 *)((u8 *)rec + 0x442); /* PS1-layout */
         cosine = rcos(heading & 0xFFF);
         sine = rsin(heading & 0xFFF);
-        radius = (((u32)heading << 0x12) >> 0x16) + 0x80;
+        radius = ((heading << 0x12) >> 0x16) + 0x80;
         target = (StgPos *)((u8 *)rec + 0xC4); /* PS1-layout */
         target->x = ((PL_WORK *)D_800B51B0)->pos.x + ((sine * radius) >> 0xC);
         target->y = ((PL_WORK *)D_800B51B0)->pos.y;
