@@ -312,6 +312,6 @@ def test_only_changed_functions_are_parsed(monkeypatch):
     assert [f for f, _m in found] == ["Stg_rec_step_91_0007"], found
     assert built == ["Stg_rec_step_91_0007"] * 2, built   # its old and its new text; the 39 unchanged functions are not parsed
     built.clear()
-    renamed = old.replace("g(*(s16 *)((u8 *)rec + 2));", "h(*(s16 *)((u8 *)rec + 2));")
-    assert keepname.sign_changes(old, renamed, HDR, HDR) == []
-    assert len(built) == 40, built                        # a rename over raw-view lines: the old text of each, no new-revision parse
+    edited = old.replace("    rec->f1 = 2;", "    rec->f1 = 5;")
+    assert keepname.sign_changes(old, edited, HDR, HDR) == []
+    assert len(built) == 40, built                        # no raw view on a removed line: the old text of each, no new-revision parse
