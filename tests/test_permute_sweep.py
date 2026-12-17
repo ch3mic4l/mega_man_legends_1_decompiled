@@ -348,9 +348,13 @@ def test_adopted_row_is_collected(env):
     assert env.run() == 0
     r = env.rows()
     assert r["main:func_A#1"]["state"] == "done" and r["main:func_A#1"]["score"] == "0" and r["main:func_A#1"]["note"] == "collected"
-    assert r["main:func_B#1"]["state"] == "failed"             # gone and ended: no result
-    assert r["main:func_C#1"]["state"] == "failed"
-    assert env.run() == 0                                        # failed rows run again (attempt 2)
+    for f, job in (("func_B", "jobbaaaa"), ("func_C", "jobcaaaa")):
+        # gone and ended cancelled (the fake farm's state of these jobs): a finished attempt, launched again in the same run (m7-sweepretry1)
+        b = r[f"main:{f}#1"]
+        assert b["state"] == "done" and b["attempts"] == "2" and b["score"] == "none"
+        assert b["fails"] == f"a1 job {job} ended without a result to collect (collect exit 1): job state cancelled"
+    assert len(env.launches()) == 2
+    assert env.run() == 0 and len(env.launches()) == 2          # nothing left to run
     assert env.rows()["main:func_B#1"]["state"] == "done"
 
 
