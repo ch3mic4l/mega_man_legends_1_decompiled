@@ -134,6 +134,9 @@ Hall is `STAGE_CITY_HALL` (st06) and `STAGE_CITY_HALL_RETURN` (st0f, the return 
 by these names, never by a raw number.
 
 ## Renaming a symbol (what the build does)
+
+Use `.venv/bin/python tools/rename.py field TYPE OLD NEW --dry-run` to review member edits by declaring type, resolve any uncertain sites, then omit `--dry-run` to apply.
+
 1. Add the line to the symbols file. `configure.py` re-runs splat when that file's mtime is newer than splat's stamp
    (`splat_inputs`: the yaml, the symbol files, the EXE), so a plain `make` does it, for the main unit and every overlay.
    Splat does **not** re-run for a change in a C file alone.
