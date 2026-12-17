@@ -861,7 +861,7 @@ def submit_saved(path, defer=False, refresh_prep=False):
                         gateplan.save(rec, path)
                     if not h['preparation']:
                         return 2
-                    if defer:
+                    if defer and not h['preparation'].get('plain'):
                         print(f"gate: preparation {h['preparation']['job']} ({h['half']} half)")
                         continue
                     out = io.StringIO()

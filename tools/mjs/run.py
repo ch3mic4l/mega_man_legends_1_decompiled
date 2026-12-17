@@ -483,6 +483,24 @@ def main(argv):
             print(f'mjs-submit: --servbot-snapshot failed, nothing submitted: {error}', file=sys.stderr)
             return 2
         print('mjs-submit: servbot snapshot ' + ' '.join(snap_env[1::2]), file=sys.stderr)
+    found = codesnap.resolve(sha, ROOT) if code_only else None
+    return submit_image(sha, options, command, mode=mode, home_only=home_only, snap_env=snap_env,
+                        tip_submit=tip_submit, found=found, fallback=code_only and found is None)
+
+
+def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env=(), tip_submit=False,
+                 found=None, fallback=False, refs=()):
+    options = list(options)
+    private = not home_only and found is None
+    if fallback:
+        # The game entry supplies extract but no graph. Keep caller argv separate from shell text.
+        print(f'mjs-submit: no code-only snapshot for {sha}; MJS has no job dependency, using plain route',
+              file=sys.stderr)
+        if any(not re.fullmatch('[0-9a-f]{40}', r) for r in refs):
+            raise ValueError('expected full commit IDs for code refs')
+        setup = ['git fetch origin ' + r for r in portable_code.norm_refs(sha, refs)]
+        setup += ['.venv/bin/python configure.py --version us', 'exec "$@"']
+        command = ['bash', '-ec', '\n'.join(setup), 'snapshot-fallback', *command]
     entry = ['./game/entry.sh', sha, *command]
     if private:
         inputs = game_options(sha)
@@ -494,11 +512,7 @@ def main(argv):
             options += inputs
     if home_only:
         options += home_inputs()
-    if code_only:
-        found = codesnap.resolve(sha, ROOT)
-        if found is None:
-            raise ValueError(f'code-only snapshot missing for {sha} (no revision or split snapshot); produce one in a '
-                             '--home-only job first')
+    if found is not None:
         folder, digest, kind_of = found
         print(f'mjs-submit: code-only {kind_of} snapshot {folder}', file=sys.stderr)
         options += ['--game-data', *tools_env()]
@@ -511,6 +525,8 @@ def main(argv):
             raise ValueError(f'{name} differs at REV; use the helper/image with matching dependency pins')
     pins = list(submodules(ROOT, sha, Path()))
     publish_all([*pins, (ROOT, SHARE / 'mml.git', sha)], ref)
+    for r in portable_code.norm_refs(sha, refs):
+        publish_all([(ROOT, SHARE / 'mml.git', r)], 'refs/mjs/' + uuid.uuid4().hex)
     # The reviewer verdict files config/lint_accepted.yaml names (local .team/ files), content-addressed and
     # write-once (verdicts.py); the job checks each by hash. A failed publication leaves the rule failing in the job.
     env = []
@@ -608,15 +624,14 @@ def code_portable_submit(rev, options, command, refs, dry_run):
 
 
 def code_portable_prepare(sha, opts, command, refs):
-    """Submit preparation only; return JSON state for a host-side gate finisher. Never wait here."""
+    """Return a prep job or a plain submit for the host-side gate finisher. Never wait here."""
     opts = portable_code.options(mjs_priority.with_default(opts))     # gate.py calls this directly (m7-mjsdefprio1)
     command = pipeline_command(command)  # Also called directly by gate.py. Hash the worker argv.
     if codesnap.needs_home(' '.join(command)):
         raise ValueError('LOGO contains pictures; cannot prepare a portable code job')
     found = codesnap.resolve(sha, ROOT)
     if found is None:
-        raise ValueError(f'code-only snapshot missing for {sha} (no revision or split snapshot); produce one in a '
-                         '--home-only job first')
+        return dict(plain=True, sha=sha, opts=opts, command=list(command), refs=list(refs))
     folder, digest, kind_of = found
     # m7-thinbundle1: the thin bundle's base (a day-rounded integration commit; cheap git here, checked again in the job).
     # REV's own portable_code.py parses the preparation's options: one older than thinbundle1 has no --base, and its argparse
@@ -644,6 +659,8 @@ def code_portable_prepare(sha, opts, command, refs):
 def code_portable_finish(pending):
     """Wait once for the saved prep, collect its outputs and submit its keyed child (host client only)."""
     sha, opts, command, refs = (pending[n] for n in ('sha', 'opts', 'command', 'refs'))
+    if pending.get('plain'):
+        return submit_image(sha, opts, command, fallback=True, refs=refs)
     folder, kind_of, key, job = Path(pending['folder']), pending['kind'], pending['key'], pending['job']
     waited = subprocess.run(['mjs', 'wait', job, '--timeout', str(PREP_WAIT)], cwd=ROOT, stdout=sys.stderr).returncode
     if waited != 0:
