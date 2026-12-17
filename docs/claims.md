@@ -804,6 +804,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-rangemerge1 r1: docs/claims.md (own row), tools/rangebase.py, tools/reportlint.py, tools/reportaudit.py, tools/mjs/gate.py, tools/branchclash.py, tools/extentlint.py, tools/devicelint.py, tools/fakematch.py, tools/formlint.py, tools/subreclint.py, tools/xdeclcheck.py, tests/test_rangebase.py (integration merges in range lints) LOCAL test: lane tip (orchestrator) | released |
 | lane8 | m7-rangemerge1 r1: docs/claims.md (own row), tools/rangebase.py, tools/reportlint.py, tools/reportaudit.py, tools/mjs/gate.py, tools/branchclash.py, tools/extentlint.py, tools/devicelint.py, tools/fakematch.py, tools/formlint.py, tools/subreclint.py, tools/xdeclcheck.py, tests/test_rangebase.py (integration merges in range lints) LOCAL test: lane tip (orchestrator) | live |
 | lane8 | m7-rangemerge1 r1: docs/claims.md (own row), tools/rangebase.py, tools/reportlint.py, tools/reportaudit.py, tools/mjs/gate.py, tools/branchclash.py, tools/extentlint.py, tools/devicelint.py, tools/fakematch.py, tools/formlint.py, tools/subreclint.py, tools/xdeclcheck.py, tests/test_rangebase.py (integration merges in range lints) LOCAL test: lane tip (orchestrator) | released |
+| lane8 | m7-rangemerge1fix1 r1: tools/rangebase.py, tests/test_rangebase.py (conflict fallback and cache) | live |
 
 ## Coordination point: `game_80037534.c`
 
