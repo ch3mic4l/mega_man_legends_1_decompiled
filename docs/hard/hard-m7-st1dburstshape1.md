@@ -48,4 +48,9 @@ slot; every C order tried gives the swapped pair (v0 state, v1 f00), or 12-15 li
 
 ## Step 2b: permuter
 
-Pending (preparation submitted at bfc2e5b799).
+Run 1 at da0c6467b0 (bfc2e5b799's body; that commit only parenthesises `(sizeof(SVECTOR))`, which the permuter's
+pycparser import otherwise read as a cast, `conversion to non-scalar type requested`: MJS 261216-174756-58bb70 /
+261216-180624-01d46f): preparation 261216-181030-86ce94 (start score 40, both linked checks MATCH), search
+261216-181149-4e8caa (30 min, 4 cores): no improvement, best 40 (only ties of the start, output-40-1 and output-40-2).
+
+Run 2: seeded with the 41stp1 case-2 form (`u8 st = state + 1; f00 &= 0xFD; state = st;`) so the search starts elsewhere. RESULT-2.
