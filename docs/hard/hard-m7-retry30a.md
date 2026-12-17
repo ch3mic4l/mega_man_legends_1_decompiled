@@ -7,7 +7,7 @@ written apart from offsets (swfix's FAKEMATCH set: st06 `func_80108F6C`, st11 `f
 main `Effect_draw_radial_lines`, `func_80030D30`), rows whose note names a refused form (st00 `func_80112F70` MATRIX padding, st02
 `func_80103704` third argument, st05 `func_801188C0` read moved above stores), the never-touch rows, and rows already studied to a
 wall by earlier tasks (the 456 B family's 17 per-function flags, m7-retry16c; the 260 B family's `a0`/`s0`, m7-families2; main
-`func_80060618`, m7-regperm2; main `func_80015DB4` / `func_800137D4`, the `D_800A4D40` ordering-table order of support
+`func_80060618`, m7-regperm2; main `func_80015DB4` / `func_800137D4`, the `Main_ordering_tables` ordering-table order of support
 `func_801D8490`; main `func_800177E0`, the twin of `func_800177CC`).
 
 | function | unit | before (real / score) | after | forms tried | why it misses |

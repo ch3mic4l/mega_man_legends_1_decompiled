@@ -2366,7 +2366,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -925,11 +924,14 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -2414,7 +2414,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -2506,7 +2506,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -2556,7 +2556,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 +    s32 mask;
      s32 flags;
 
@@ -2618,7 +2618,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 +    s32 mask;
      s32 flags;
 
@@ -2669,7 +2669,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -2715,7 +2715,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -2995,7 +2995,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      u32 list_pos;
 -    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 +    PL_WORK *pl;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
      s32 flags;
 @@ -861,4 +861,5 @@
          break;
@@ -3044,7 +3044,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      u32 list_pos;
 -    PL_WORK *pl = (PL_WORK *)D_800B51B0;
 +    PL_WORK *pl;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
      s32 flags;
 @@ -861,4 +861,5 @@
          break;
@@ -3090,7 +3090,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -3135,7 +3135,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
 +    s8 *weapon = &pl->f170;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
      s32 flags;
 @@ -865,5 +866,5 @@
          }
@@ -3184,7 +3184,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -3259,7 +3259,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -3319,7 +3319,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -3372,7 +3372,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -3418,7 +3418,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -925,11 +924,13 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -6113,7 +6113,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80017618.c
 @@ -787,9 +787,5 @@
      quad = D_80098E70[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
-     pic = D_80098A6B;
+     pic = Fade_ctl_substep;
 -    if ((step & 3) == 0) {
 -        col = D_80097A60[pic][0];
 -    } else {
@@ -6171,7 +6171,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_80017618.c
 +++ b/src/main/game_80017618.c
 @@ -950,6 +950,5 @@
-         k = *(s8 *)&D_80098A6C * 4;
+         k = *(s8 *)&Fade_ctl_counter * 4;
          D_80098810 = 0;
 -        for (i = 0; i < 32; i++) {
 -            j = i + 1;
@@ -6423,7 +6423,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
          Debug_text_page[0] = 0;
 -        Debug_text_append(CRASH_POS(header_rows[0]), PS1_P(u8, header_rows[0].str), (s32)names[code]);
 +        Debug_text_append(CRASH_POS(header_rows[0]), PS1_P(u8, header_rows[0].str), (s32)snap.names[code]);
-         pad = D_800C0D92[0];
+         pad = Pad_state_port2_edge[0];
          if (pad & 1) {
 @@ -443,6 +445,6 @@
          }

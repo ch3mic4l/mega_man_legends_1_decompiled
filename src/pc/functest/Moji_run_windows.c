@@ -6,7 +6,7 @@
  *   - D_80098A58 & 0x400000, then the word Frame_skip_scene_draw: either nonzero returns with nothing touched. D_80098A58 &= 0x3043FFFF; Moji_window_answers := 0.
  *   - For each slot i = 0..4 (R = Moji_work + i * 0xC4):
  *       flags (lw) >= 0: D_80098A58 &= ~(0x10000 >> (lh R+6)).
- *       else: v = D_80098A58 | 0x80000000 | (0x8000000 >> i), stored; v & 0x40000 clear and v & (0x10000 >> (lh R+6)) clear: hB8 := D_800C0C26, hBA := D_800C0C2A, else both 0.
+ *       else: v = D_80098A58 | 0x80000000 | (0x8000000 >> i), stored; v & 0x40000 clear and v & (0x10000 >> (lh R+6)) clear: hB8 := Pad_state_port1_now, hBA := Pad_state_port1_edge, else both 0.
  *         flags (reloaded) & 0x8000000 clear, hB8 & 0x1000, flags & 0x40000: Cd_is_reading() (bit 0x20 of D_80098AB8) nonzero: flags := flags & ~0x40000, Cd_enqueue_2(0, 1, 0).
  *         The parse loop: c = the byte at R+0x6C. c >= 0x84: the handler Moji_command_handlers[c] (a word per opcode, from 0x84 entries below the table's first handler) with R; nonzero
  *         loops, zero leaves. c < 0x84: the halfword +4 lowered by 1; when it is <= 0 (signed): +4 := speed (+0x3F) >> 1 when flags & 0x8000000 is clear, hB8 & 0x1000 and flags
@@ -64,8 +64,8 @@ _Static_assert(FT_SAME_TYPE(Moji_run_windows, void (void)), "Moji_run_windows ta
 #define W960 0x00098960u  /* Moji_frame_counter */
 #define DBP 0x00098934u   /* D_80098934: the display buffer's address */
 #define CDST 0x00098AB8u  /* D_80098AB8: the drive status byte Cd_is_reading tests */
-#define PAD26 0x000C0C26u /* D_800C0C26 */
-#define PAD2A 0x000C0C2Au /* D_800C0C2A */
+#define PAD26 0x000C0C26u /* Pad_state_port1_now */
+#define PAD2A 0x000C0C2Au /* Pad_state_port1_edge */
 #define TCMD 0x0008A91Cu  /* Moji_command_handlers: command handlers, by opcode */
 #define TDRW 0x0008AAC4u  /* Moji_draw_handlers: draw handlers, by opcode */
 #define TEND 0x0008AAE4u  /* Moji_frame_draw_handlers_9: end handlers, by +0x7C */
@@ -899,8 +899,8 @@ static void w_two(u8 *img, u8 *scr) {
 
     put32(img, A58, SGN | 0x2000000u);
     put32(img, B2C, 0);
-    put16(img, o + F_B8, 0);       /* the pad word D_800C0C26 (0) */
-    put16(img, o + F_BA, 0x1234);  /* D_800C0C2A */
+    put16(img, o + F_B8, 0);       /* the pad word Pad_state_port1_now (0) */
+    put16(img, o + F_BA, 0x1234);  /* Pad_state_port1_edge */
     put16(img, o + F_CNT, 0);      /* 1 - 1 = 0: speed 0; then -1: speed 0 again */
     put32(img, o + F_W6C, t + 3);  /* past both glyphs and the STOP */
     put32(img, o, SGN);            /* | 0x40000000 (the first glyph's sound), | 0x10000000 (STOP), & 0xAF7FFFFF */

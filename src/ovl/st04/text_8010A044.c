@@ -254,14 +254,14 @@ void Actor_work_clear(u8 *);
 void Moji_stop_slot(s32 slot);
 extern u8 D_80098788;
 extern s16 D_800AD146;
-extern u16 D_800C0C26;
+extern u16 Pad_state_port1_now;
 extern u32 St04_held_message_cd_chunks[];
 extern u8 St04_held_message_audio_levels[];
 
 /* The stage-4 player cutscene stepper (state in obj->f09): 0 waits for func_80042238 to release the player and sets him to kind 3
  * (f09, and f0C..f0F cleared), 1 puts him in pose 0x30, 2 waits for sound flag 0x08000000 to clear (a low byte set skips to
  * state 10, else music request 0x10), 3 waits for the music change, then message 0xB, the voice volume from St04_held_message_audio_levels[f0C]
- * and the CD chunk St04_held_message_cd_chunks[f0C], 4 waits for the chunk, 5 (unless D_800C0C26 is clear while sound 0x08000000 plays and
+ * and the CD chunk St04_held_message_cd_chunks[f0C], 4 waits for the chunk, 5 (unless Pad_state_port1_now is clear while sound 0x08000000 plays and
  * Cd_is_reading is nonzero) pose 0x31, message slot 0 and music request 0x40, 6 waits for the music change and sets the
  * volume to 0x7F, 7 requests music 0x20 and jumps to 10, which once Camera_is_blending is zero hands the player back
  * (Actor_work_clear, f184 = 0, flag 2) and resets the record to kind 1, state 0. States 8 and 9 are empty. */
@@ -306,7 +306,7 @@ void St04_step_held_player_message_music(StgRec *obj) {
         }
         break;
     case 5:
-        if (D_800C0C26 == 0 && (D_80098A58 & 0x08000000) && Cd_is_reading() != 0) {
+        if (Pad_state_port1_now == 0 && (D_80098A58 & 0x08000000) && Cd_is_reading() != 0) {
             break;
         }
         pl->f448 = 0x31;

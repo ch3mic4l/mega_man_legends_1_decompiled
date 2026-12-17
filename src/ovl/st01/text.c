@@ -26,7 +26,7 @@ extern u32 St01_title_spawn_record[], St01_title_camera_commands[], St01_title_s
 extern s8 D_800C1B61[], D_800C356D[], D_800C1B92[];
 extern TitleCtl D_800989F8;
 extern s16 Fade_timer;
-extern u8 Frame_skip_put_env, D_80098AA8[], D_80098AA9, D_800A395C;
+extern u8 Frame_skip_put_env, Title_task_rec[], D_80098AA9, D_800A395C;
 extern u8 D_800BBA90[]; /* the 0x264-byte record; its byte 0 and the halfword at +0xC are addressed through a register (array form) */
 extern s16 D_800BBA9C[]; /* separate symbols inside the 0x264-byte record at D_800BBA90 (+0xC, +0x58, +0x90): the original addresses each on its own */
 extern u16 D_800BBB20, D_800BBAE8;
@@ -194,7 +194,7 @@ void Stg_run_row_handler(TitleCtl *c) {
  * sets its done flag 0x3C7 on every start; which screen it plays is not identified.
  * The controller's state machine, states 0..10 (6..9 do nothing). States 0..3 wait for the player's record and the CD, 4 sets the
  * callbacks up, 5 waits for the callback to finish or the sound to end, and 10 (also reached from 5) runs the per-frame code and,
- * once the vsync counter is zero, hands the game over to the main task loop. Matching: D_80098AA8 is counted as an array element (its
+ * once the vsync counter is zero, hands the game over to the main task loop. Matching: Title_task_rec is counted as an array element (its
  * address in a register, as in st07's func_801006D8); as a scalar the last block is 14 lines off, 520 vs 516 B. The relocation of the
  * last call names D_80013420 in the original; the function's name is used so the PC build passes a native function (as in st07). */
 void St01_step_scene_47(TitleCtl *ctl) {
@@ -247,7 +247,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
             D_800C1B92[0] &= 0x7F;
             ctl->f00 = 0;
             D_80098AA9 = 0;
-            D_80098AA8[0]++;
+            Title_task_rec[0]++;
             Thread_request_reopen(Title_run_task);
         }
         return;

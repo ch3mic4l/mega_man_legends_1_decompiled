@@ -58,13 +58,13 @@ void Scene_start_transition(s32 mode) {
 }
 
 extern s8 Game_scene_skip_allowed;
-extern u16 D_800C0C2A;
+extern u16 Pad_state_port1_edge;
 
 /* Checks for a scene skip on pad press mask 0x08.
  * The press is accepted if the override byte is set or the current scene's event flag is set. */
 s32 Scene_check_skip_request(void) {
     if (Game_scene_skip_allowed != 0 || Sce_flag_test(Scene_mode[0] + 0x380) != 0) {
-        if (D_800C0C2A & 8) {
+        if (Pad_state_port1_edge & 8) {
             return 1;
         }
     }

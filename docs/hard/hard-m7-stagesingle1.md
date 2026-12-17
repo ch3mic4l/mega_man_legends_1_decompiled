@@ -13,7 +13,7 @@ whose record leaves no new angle.
 | 3 | st00 | `func_80112E80` | 240 | 2 | unused frame locals (devsweep2/3, stageasm38/40/41/47) | n | excluded: frame device only, no sibling |
 | 4 | st08 | `func_80105F1C` | 420 | 2 (r1: unchanged, best variant 6; r2 farm yjhwmfzt best 100 = alias locals, rejected) | register choice, missing 4 B (stageasm25, farmhits15 permuter ozc1lmwe best 100) | y | in |
 | 5 | st06 | `func_80119B78` | 276 | 3 (score 65; r1 best 2/60, not kept; r2 farm yjl1rfy9 best 5 = alias pointer local, rejected) | link-word store order, K&R narrow args (stageasm39); farm uo02qeva best 80 | y | in |
-| 6 | st08 | `func_80101604` | 404 | 2 (score 60; r2 farm yjkwo0g3 0 only with `do{}while(0)`, rejected) | reload after D_800C0C26 store; permuter 0 only with `do{}while(0)` (stageasm25) | y | in |
+| 6 | st08 | `func_80101604` | 404 | 2 (score 60; r2 farm yjkwo0g3 0 only with `do{}while(0)`, rejected) | reload after Pad_state_port1_now store; permuter 0 only with `do{}while(0)` (stageasm25) | y | in |
 | 7 | st08 | `func_801082F0` | 464 | 3 (r1: MATCH only with s8 views; r2: the s8 retype of both fields changes st00, st0c, st10, st11, st1b: not kept) | `li -3; and` vs `andi 0xFD`; permuter 0 only with a parked `~2` (stageasm25/33) | y | in |
 | 8 | st06 | `func_801067CC` | 176 | 3 (score 220, r1 remeasure) | loop/init scheduling; j427 best a device (stageasm39/47) | y | in |
 | 9 | st05 | `func_80116A2C` | 324 | 5 (plain 1, repromote2) | same overlapping 0x21A word + halfword as st06 func_80112C9C; PS1_ORDER barrier | y | excluded: overlapping word+halfword, as func_80112C9C |
@@ -113,7 +113,7 @@ Two more MATCHING (rows 15 and 34); the four farm permuter runs gave only device
 | 22, 25 | st06 `func_80104344`, `func_80105234` | MATCHING confirmed | user ruling Q3; the r1 writer-order evidence above stays |
 | 7 | st08 `func_801082F0` | stays 3 | user ruling Q2, measured: `PL_WORK.f00` and `StgRec.f00` as `s8` breaks st00, st0c, st10, st11 and st1b in `make check`; reverted, no commit |
 | 4 | st08 `func_80105F1C` | stays 2 | farm permuter yjhwmfzt (big-box, 1,800 s): base 3050, best 100, only with two alias pointer locals (one assigned after its use): device |
-| 6 | st08 `func_80101604` | stays 2 | farm permuter yjkwo0g3 (dl360): 0 only with `do { ... } while (0)` around the D_800C0C2A store: device |
+| 6 | st08 `func_80101604` | stays 2 | farm permuter yjkwo0g3 (dl360): 0 only with `do { ... } while (0)` around the Pad_state_port1_edge store: device |
 | 13 | st00 `func_801129D4` | stays 2 | farm permuter yji4h10t (big-box, 1,800 s): base 60, best 30 moves `obj->f08 += 1` (a read) before `obj->f0D = 100`: the statement-order device, not covered by Q3 |
 | 5 | st06 `func_80119B78` | stays 3 | farm permuter yjl1rfy9 (aramis-farm, 1,800 s): base 60, best 5 with an alias pointer local for the 0x328 link word: device |
 | 18, 19 | st08 `func_80105D54`, `func_8010BECC` | stay 10 | a pointer local for the counter gives 4 (score 20 for 80105D54); it is used only to shape the loads: not kept, a D7 question |

@@ -617,7 +617,7 @@ for the current release criteria.
    `config/pc_play_attack_robot1.press` from the attack card is equal on the PC and Redux in every pass to 9,948; at 9,949 the PC
    has (1718, -1, 8731), Redux (1718, -1, 8766), with the same rand calls. Traced (`build/pc/play/p12/`): on both sides the player's
    position has one writer, `func_8002FEA4` (moves by the turned offset, from `Actor_turn_by_buttons` through `Actor_move_local`), whose side
-   component `+0x48` is 0x140 while the held word `+0x11C` (the pad's `now`, `D_800C0C26`) has DOWN with LEFT. Press 500 holds
+   component `+0x48` is 0x140 while the held word `+0x11C` (the pad's `now`, `Pad_state_port1_now`) has DOWN with LEFT. Press 500 holds
    DOWN+LEFT for passes 9,942-9,947 and press 501 holds LEFT from 9,948. The PC's `Pad_update` (`src/main/game.c`) sees 0xC0 in
    pass 9,942 and 0x80 in 9,948 (gdb watch, after the pass's first vblank: 20761, 20773). On Redux (`jev_play.py replay --wwatch`
    of the pad record, `now` and `+0x11C`) the BIOS poll writes the new raw word at the first vblank of both passes, but pass 9,947
@@ -2405,7 +2405,7 @@ on life first; five more hits at life 36 (four to 0, one more to destroy it) cle
 
 ## Continue after GAME OVER (m7-gotitle1)
 
-The title object `D_80098AA8` (kind byte +0, step +1; `Title_run_task` runs its kind's handler) was traced on the PC (gdb, every
+The title object `Title_task_rec` (kind byte +0, step +1; `Title_run_task` runs its kind's handler) was traced on the PC (gdb, every
 pass) and on Redux (`jev_play.py replay --watch`, every pass) after the same death, from the same card (`--card1`, a stage 26 area 0
 card). `config/pc_play_death.press` was made with pass moments on the PC, where the stage loads about 60 passes later than on Redux,
 so on Redux its presses land elsewhere and the player lives. With each press moved to its CD-relative moment (`cd:N+K`, read from

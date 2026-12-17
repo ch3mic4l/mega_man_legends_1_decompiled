@@ -4631,7 +4631,7 @@ void Moji_stop_slot(s32 window_index) {
     D_80098A58 = shared_flags & ~(0x08000000 >> (u8)window_index);
 }
 
-extern u16 D_800C0C26[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
+extern u16 Pad_state_port1_now[]; /* inside Game_work; [] keeps lui addressing (outside the gp window) */
 typedef struct {
     u8 pad0[0x70];
     u32 ot[4]; /* 0x70..0x7C: ordering-table entries 0..3 of the display buffer, one per layer */
@@ -4683,8 +4683,8 @@ void Moji_run_windows(void) {
             D_80098A58 |= 1u << 31;
             D_80098A58 |= 0x8000000 >> (r - Moji_work);
             if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
-                r->pad.h.hB8 = D_800C0C26[0];
-                r->pad.h.hBA = D_800C0C2A[0];
+                r->pad.h.hB8 = Pad_state_port1_now[0];
+                r->pad.h.hBA = Pad_state_port1_edge[0];
             } else {
                 r->pad.h.hB8 = 0;
                 r->pad.h.hBA = 0;
@@ -9624,7 +9624,7 @@ void Map_view_reset(void) {
     Map_pan_y = 0;
 }
 
-/* The map view of the SELECT screen, one frame (Map_view_state step 1; the map: the gate is bit 1 of Map_overlay_flags, the bit Map_stage_marker_draw draws the stage marker for): the D-pad (D_800C0C26 bits 0x10 up, 0x40 down,
+/* The map view of the SELECT screen, one frame (Map_view_state step 1; the map: the gate is bit 1 of Map_overlay_flags, the bit Map_stage_marker_draw draws the stage marker for): the D-pad (Pad_state_port1_now bits 0x10 up, 0x40 down,
  * 0x80 left, 0x20 right) pans the view offsets Map_pan_x / Map_pan_y by 2 a frame, each clamped to +-0x20; the scale Map_view_cell_size is set to 6, and the map's size in cells (the stage table row Map_overlay_stage_row at
  * +2 / +3) times the scale, centred in the 320 x 240 screen plus the pan, is the rectangle Map_view_draw_cells draws (clip: the whole screen, Map_backdrop_draw). */
 void Map_view_update(void) {
@@ -9633,7 +9633,7 @@ void Map_view_update(void) {
     u32 w, h, ox, oy;
 
     if (Map_overlay_flags & 2) {
-        pad = D_800C0C26[0];
+        pad = Pad_state_port1_now[0];
         if (pad & 0x10) {
             Map_pan_y -= 2;
         }

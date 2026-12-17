@@ -995,7 +995,7 @@ typedef s32 ScreenFn(ScreenWork *w);
 
 extern u32 Card_screen_state_handlers[]; /* per state: PS1 code address of the handler */
 extern u32 Card_screen_substate_handlers[]; /* per sub-state: PS1 code address of the handler */
-extern u16 D_800C0C26[], D_800C0C2A[];
+extern u16 Pad_state_port1_now[], Pad_state_port1_edge[];
 extern s16 Card_screen_mode[];
 extern u16 Card_screen_pad_state[], Card_screen_pad_edge[];
 
@@ -1025,12 +1025,12 @@ extern u8 Save_slot_read_error_label[];
 extern u8 Save_slot_blank_time_glyphs[];  /* the 8 default bytes */
 extern u8 Moji_slot_and_weapon_glyphs[];  /* per slot: the byte stored just before its 13-byte buffer */
 
-/* One step of the card screens: takes the mode, the pad edge word (D_800C0C2A) and the pad state word (D_800C0C26) into the work block and
+/* One step of the card screens: takes the mode, the pad edge word (Pad_state_port1_edge) and the pad state word (Pad_state_port1_now) into the work block and
  * runs the state's handler (the value it returns, 1 while the screen goes on, is the handler's).
  * PS1_RAM_REF makes the shared block opaque on PC; the separate PS1 names preserve the original address loads. */
 s32 Card_screen_step(s32 mode) {
-    u32 edge = D_800C0C2A[0];
-    u32 pad = D_800C0C26[0];
+    u32 edge = Pad_state_port1_edge[0];
+    u32 pad = Pad_state_port1_now[0];
     s32 state = PS1_RAM_REF(s8, *(s8 *)Card_screen_state);
 
     PS1_RAM_REF(s16, Card_screen_mode[0]) = mode;

@@ -594,7 +594,7 @@ void Camera_scene_reset(void) {
 
 /* Native equivalence fixture retained: src/pc/functest/Camera_scene_step.c. */
 extern s16 D_800B5264[], D_800B5206[];
-extern u16 D_800C0D92[];
+extern u16 Pad_state_port2_edge[];
 extern s8 Player_camera_probe_mode[];
 extern u8 Camera_turn_end_command[];
 extern s32 Camera_probe_vector[]; /* three words: the vector func_80049C54 takes the cell list for */
@@ -626,7 +626,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
  * blend byte +0xA toward the player (stepped by +9; -1 = settled) or, settled and not locked (+1), follows the player with a speed-dependent
  * turn (Camera_turn_rate, from D_800B5264 and Camera_yaw_limit / Camera_yaw_distance) and a distance word Camera_follow_distance (0x200..0x300, grown by 10 while the
  * collision probe func_80049C54 on the +0x98 vector says clear, held 0x3C frames, shrunk otherwise); 1, 2, 3 and 5 wait for the button bit
- * 0x400 of D_800C0D92 to go to the next state (2 and 3 follow the object whose address is at +0xE0, 3 and 5 the player); 4 turns the angle
+ * 0x400 of Pad_state_port2_edge to go to the next state (2 and 3 follow the object whose address is at +0xE0, 3 and 5 the player); 4 turns the angle
  * toward the player's by at most 0x60 a frame and then calls Camera_replace_queued_command; 6 does nothing. Then the camera is aimed with Camera_build_orbit_matrix:
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
  * taking the short way round, or plain with the shake word +7 taken off the height and counted down by 10. */
@@ -758,12 +758,12 @@ void Camera_scene_step(void) {
         }
         break;
     case 1:
-        if (D_800C0D92[0] & 0x400) {
+        if (Pad_state_port2_edge[0] & 0x400) {
             cam->follow_state = 2;
         }
         break;
     case 2:
-        if (D_800C0D92[0] & 0x400) {
+        if (Pad_state_port2_edge[0] & 0x400) {
             cam->follow_state = 3;
         }
         /* Reread fE0: caching misses by 84 lines, 2616 -> 2624 B (formlint); keep the asm target loads. */
@@ -773,7 +773,7 @@ void Camera_scene_step(void) {
         }
         break;
     case 3:
-        if (D_800C0D92[0] & 0x400) {
+        if (Pad_state_port2_edge[0] & 0x400) {
             cam->follow_state = 5;
             goto follow;
         }
@@ -810,7 +810,7 @@ void Camera_scene_step(void) {
     case 6:
         break;
     default:
-        if (D_800C0D92[0] & 0x400) {
+        if (Pad_state_port2_edge[0] & 0x400) {
             cam->follow_state = 0;
         }
     follow:
@@ -875,7 +875,7 @@ void Camera_scene_step(void) {
 
 extern s32 Camera_yaw[], Camera_follow_position_y[], Camera_follow_position_z[];
 extern u8 Camera_shot_pitch_enabled[];
-extern u16 D_800C0C2A[];
+extern u16 Pad_state_port1_edge[];
 extern s16 D_800B5206[];
 extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_distance_blend_target;
 
@@ -898,7 +898,7 @@ void Camera_step_behind_player(void) {
             Camera_distance_blend_active = 0;
         }
         CAMW4(0xC) = (CAMW4(0xC) * remaining + Camera_distance_blend_target * (16 - remaining)) >> 4;
-    } else if (D_800C0C2A[0] & 1) {
+    } else if (Pad_state_port1_edge[0] & 1) {
         if (++CAMB4(6) >= 3) {
             CAMB4(6) = 1;
         }

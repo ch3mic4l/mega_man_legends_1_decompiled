@@ -29,7 +29,7 @@ the same 64-record pool share one, and the bank word is the array element. devic
 
 The only real difference is the ordering-table tail: the asm computes `base + idx` twice (`addu t1,a1,a0` for the tail, `addu a0,a0,a1`
 then `addiu a0,a0,0x3FFC` for the head) with the table base in a0; the C folds `base + 0x3FFC` first, so the base takes a1. About 20
-forms, all by name: two-dimensional extern `u32 D_800A4D40[2][0x1000]` (row pointer, `&[i][0xFFF]`, `[i] + 0xFFF`), flat indexes
+forms, all by name: two-dimensional extern `u32 Main_ordering_tables[2][0x1000]` (row pointer, `&[i][0xFFF]`, `[i] + 0xFFF`), flat indexes
 (`[(i << 12) + 0xFFF]`, `+ ((i << 12) + 0xFFF)`, `[i * 0x1000 + 0xFFF]`), a buffer-index local (`s32`, `u32`, `u8`), a typed table
 pointer local, head/tail locals in both orders, the display buffer pointer inline or set first: all 300, or worse (330 to 2,329).
 
@@ -43,10 +43,10 @@ written as `- (-(byte << 14))` and a pointer local `new_var` to the scratchpad b
 -  func_80051BE4();
 -  Player_records_update();
 + do { func_80051BE4(); Player_records_update(); } while (0);
--  ot = ((u8 *) D_800A4D40) + (*SCRATCH0 << 14);
-+  ot = ((u8 *) D_800A4D40) - (-(*SCRATCH0 << 14));
+-  ot = ((u8 *) Main_ordering_tables) + (*SCRATCH0 << 14);
++  ot = ((u8 *) Main_ordering_tables) - (-(*SCRATCH0 << 14));
 +  new_var = SCRATCH0;
-   ... addr = &((u32 (*)[0x1000]) D_800A4D40)[*new_var][0xFFF] ...
+   ... addr = &((u32 (*)[0x1000]) Main_ordering_tables)[*new_var][0xFFF] ...
 ```
 
 (`SCRATCH0` stands for `(u8 *)(0x1F800000 + 0)`.) Not applied. The sibling `func_800137D4` (game.c, title scene) has the same tail

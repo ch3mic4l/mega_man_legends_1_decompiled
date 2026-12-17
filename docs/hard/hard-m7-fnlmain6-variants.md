@@ -9630,7 +9630,7 @@ Individual link 45 / 2165 / 1976 of 1980 B.
 -            D_80098A58 |= 0x8000000 >> (r - Moji_work);
 +            D_80098A58 |= 0x80000000u | (u32)PS1_SRAV(0x08000000u, r - Moji_work);
              if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
-                 r->pad.h.hB8 = D_800C0C26[0];
+                 r->pad.h.hB8 = Pad_state_port1_now[0];
 ```
 
 ### windows-independent-index
@@ -9659,7 +9659,7 @@ Individual link 123 / 5392 / 1912 of 1980 B.
 -            D_80098A58 |= 0x8000000 >> (r - Moji_work);
 +            D_80098A58 |= 0x8000000 >> index;
              if ((D_80098A58 & 0x40000) == 0 && (D_80098A58 & (0x10000 >> r->idx)) == 0) {
-                 r->pad.h.hB8 = D_800C0C26[0];
+                 r->pad.h.hB8 = Pad_state_port1_now[0];
 @@ -4957,5 +4958,5 @@
          }
          if (r != &Moji_work[4]) {

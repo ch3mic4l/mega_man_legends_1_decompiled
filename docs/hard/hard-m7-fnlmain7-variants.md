@@ -2656,10 +2656,10 @@ Linked comparison: 10/980, 60/64. Normal ELF: 1/16 words, 60/64 B, differs.
 +++ clear-task-bytes/src/main/game.c
 @@ -1,6 +1,4 @@
  void Boot_start_title_task(TaskStateRec *unused) {
--    *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
+-    *(s32 *)&Title_task_rec = 0; /* PS1-layout: the record's first word */
 -    D_80098AAC = 0;
 -    D_80098AB0 = 0;
-+    memset(&D_80098AA8, 0, sizeof(D_80098AA8));
++    memset(&Title_task_rec, 0, sizeof(Title_task_rec));
      Thread_request_reopen(Title_run_task);
  }
 ```
@@ -2675,12 +2675,12 @@ Linked comparison: 4/120, 60/64. Normal ELF: 3/16 words, 60/64 B, differs.
 +++ quad-and-padding/src/main/game.c
 @@ -1,6 +1,6 @@
  void Boot_start_title_task(TaskStateRec *unused) {
--    *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
+-    *(s32 *)&Title_task_rec = 0; /* PS1-layout: the record's first word */
 -    D_80098AAC = 0;
 -    D_80098AB0 = 0;
-+    PS1_SET_BYTE_QUAD(D_80098AA8.b.state, D_80098AA8.b.sub, D_80098AA8.b.pad2[0], D_80098AA8.b.pad2[1], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(D_80098AA8.b.pad2[2], D_80098AA8.b.pad2[3], D_80098AA8.b.pad2[4], D_80098AA8.b.pad2[5], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(D_80098AA8.b.pad2[6], D_80098AA8.b.pad2[7], D_80098AA8.b.pad2[8], D_80098AA8.b.pad2[9], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Title_task_rec.b.state, Title_task_rec.b.sub, Title_task_rec.b.pad2[0], Title_task_rec.b.pad2[1], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Title_task_rec.b.pad2[2], Title_task_rec.b.pad2[3], Title_task_rec.b.pad2[4], Title_task_rec.b.pad2[5], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(Title_task_rec.b.pad2[6], Title_task_rec.b.pad2[7], Title_task_rec.b.pad2[8], Title_task_rec.b.pad2[9], 0, 0, 0, 0);
      Thread_request_reopen(Title_run_task);
  }
 ```
@@ -2696,8 +2696,8 @@ Linked comparison: 8/340, 52/64. Normal ELF: 3/16 words, 52/64 B, differs.
 +++ quad-and-symbols/src/main/game.c
 @@ -1,4 +1,4 @@
  void Boot_start_title_task(TaskStateRec *unused) {
--    *(s32 *)&D_80098AA8 = 0; /* PS1-layout: the record's first word */
-+    PS1_SET_BYTE_QUAD(D_80098AA8.b.state, D_80098AA8.b.sub, D_80098AA8.b.pad2[0], D_80098AA8.b.pad2[1], 0, 0, 0, 0);
+-    *(s32 *)&Title_task_rec = 0; /* PS1-layout: the record's first word */
++    PS1_SET_BYTE_QUAD(Title_task_rec.b.state, Title_task_rec.b.sub, Title_task_rec.b.pad2[0], Title_task_rec.b.pad2[1], 0, 0, 0, 0);
      D_80098AAC = 0;
      D_80098AB0 = 0;
 ```
@@ -4166,7 +4166,7 @@ Linked comparison: 84/2224, 1288/1256. Normal ELF: 10/322 words, 1288/1256 B, di
  s32 Start_down_menu_step(u32 *state_word) {
      u32 list_pos;
 -    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
      s32 flags;
 @@ -18,5 +17,5 @@
          }
@@ -4244,7 +4244,7 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
 +    PL_WORK *pl = (PL_WORK *)D_800B51B0;
      u32 list_pos;
 -    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
      s32 flags;
 @@ -80,9 +80,8 @@
      case 3:
@@ -4323,7 +4323,7 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -78,11 +77,11 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -4361,7 +4361,7 @@ Linked comparison: 67/746, 1264/1256. Normal ELF: 3/316 words, 1264/1256 B, diff
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -78,11 +77,11 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -4399,7 +4399,7 @@ Linked comparison: 21/118, 1256/1256. Normal ELF: 231/314 words, 1256/1256 B, di
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -78,11 +77,11 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -4437,7 +4437,7 @@ Linked comparison: 48/353, 1252/1256. Normal ELF: 124/314 words, 1252/1256 B, di
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -78,11 +77,11 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -4475,7 +4475,7 @@ Linked comparison: 28/240, 1252/1256. Normal ELF: 137/314 words, 1252/1256 B, di
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -78,11 +77,11 @@
          Start_buster_bars_blend(state_word, 1);
          break;
@@ -9503,11 +9503,11 @@ Linked comparison: 129/4485, 800/796. Normal ELF: 5/200 words, 800/796 B, differ
 
      corner = (u8 (*)[4])&D_8008214C[18]; /* PS1-layout: the corner table right after the 18 points */
 +    buffer = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-     step = D_80098A6C;
+     step = Fade_ctl_counter;
      D_80098810 = 0;
 -    quad = D_80098E70[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
 +    quad = D_80098E70[buffer];
-     pic = D_80098A6B;
+     pic = Fade_ctl_substep;
      if ((step & 3) == 0) {
 @@ -24,20 +26,17 @@
          Load_screen_transform_points(0xA0, 0x78, step * 32, step * 200 + 0x100);
@@ -9561,11 +9561,11 @@ Linked comparison: 145/6228, 788/796. Normal ELF: 2/199 words, 788/796 B, differ
 
      corner = (u8 (*)[4])&D_8008214C[18]; /* PS1-layout: the corner table right after the 18 points */
 +    buffer = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-     step = D_80098A6C;
+     step = Fade_ctl_counter;
      D_80098810 = 0;
 -    quad = D_80098E70[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
 +    quad = D_80098E70[buffer];
-     pic = D_80098A6B;
+     pic = Fade_ctl_substep;
      if ((step & 3) == 0) {
 @@ -26,8 +28,5 @@
      for (i = 0; i < 10; i++, quad++) {

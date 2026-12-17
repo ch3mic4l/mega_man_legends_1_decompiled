@@ -165,7 +165,7 @@ extern s16 D_800BBAB0; /* the halfword at +0x20 of title record 0, its own symbo
 extern s32 D_800BBC20;
 extern s16 D_800BBC26;
 extern u32 D_800BC7F0;
-extern u16 D_800C0C2A;
+extern u16 Pad_state_port1_edge;
 extern s32 St07_title_record_hide_frames;
 void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *rec);
@@ -178,7 +178,7 @@ void Cd_enqueue_4_id(u32);
 /* A title controller handler (entry 0 of St07_title_intro_state_handlers, called by Stg_dispatch_f04), on the sub-state at +5: 0 sets the scripts and the eight
  * title records up and asks for the CD (4, 0x20000005), 1 runs the callback record's per-frame code until the CD is ready, 2 runs it
  * for 30 frames (sound 2 at frame 10), then installs the next scripts and goes to state 1. Every frame ends with the START bit of
- * D_800C0C2A turning on bit 0 of +0xA. */
+ * Pad_state_port1_edge turning on bit 0 of +0xA. */
 /* Initializes title records and scripts, loads CD request 0x20000005, then advances after 30 callback
  * frames. */
 void Title_step_intro_load(TitleCtl *c) {
@@ -230,7 +230,7 @@ void Title_step_intro_load(TitleCtl *c) {
         c->f0B++;
         break;
     }
-    if (D_800C0C2A & 8) {
+    if (Pad_state_port1_edge & 8) {
         c->f0A |= 1;
     }
     Camera_step_scene_script();
@@ -271,14 +271,14 @@ void Title_wait_intro_confirm(TitleCtl *c) {
         }
         break;
     }
-    if (D_800C0C2A & 8) {
+    if (Pad_state_port1_edge & 8) {
         c->f0A |= 1;
     }
     Camera_step_scene_script();
     Scene_step_script_record();
 }
 
-extern u8 D_800A395C, D_80098AA8[], D_80098AA9;
+extern u8 D_800A395C, Title_task_rec[], D_80098AA9;
 void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
 void func_8002EE90(s32, s32);
@@ -311,7 +311,7 @@ void Title_handoff_game_task(TitleCtl *title) {
         ((u8 *)D_800C1B92)[0] &= 0x7F;
         title->f00 = 0;
         D_80098AA9 = 0;
-        D_80098AA8[0]++;
+        Title_task_rec[0]++;
         Thread_request_reopen(Title_run_task);
         break;
     }

@@ -518,7 +518,7 @@ FUNCTIONAL (committed `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`); **ma
   lines at `-G32` plain; the unsized-extern form reached a byte match at `-G32` only by keeping the absolute address, which is the file-boundary
   question, not a source fact. The C: clear the 12-byte task record, start the main state loop at `func_80013420` (it dispatches on a state byte
   through a code-address table with `PS1_FN`); `Title_toggle_stage` is the title/stage toggle that stores `Game_stage`. Objects inside the gp window are
-  plain scalars; the ones beyond it (`Game_stage`, `D_800C1B61/62/63/92`, `D_800C0C2A`) are incomplete arrays only so the `NON_MATCHING` build
+  plain scalars; the ones beyond it (`Game_stage`, `D_800C1B61/62/63/92`, `Pad_state_port1_edge`) are incomplete arrays only so the `NON_MATCHING` build
   links (a scalar is gp-relative and overflows `R_MIPS_GPREL16`).
 - `func_8002037C` (**MATCHING since the tenth D1 amendment, 2026-10-19: `game_8002037C.c` at `-G0`**, `docs/compiler.md`) and `func_80067E18` (`game_80064060.c`): scalar-only models (one-word objects, and in the first a code-less
   address word `Debug_text_queue_end = &Debug_text_queue`) at addresses that generated `D_` symbols name separately; that does not prove the original had separate
@@ -574,7 +574,7 @@ FUNCTIONAL (decomp7-r1; `#ifdef NON_MATCHING`, `INCLUDE_ASM` in the `#else`). Ma
 20-minute attempt (size 1612-1632 vs 1624; the committed form, with field stores for the quad set-up, is 179 lines, 1692 bytes). What was learned: the cos/sin table is one `SinCos {s16 cos, sin}` array (a separate array per half gives the
 wrong `lui/addu` addressing; the relocation then names `Load_screen_ring_sincos` where the target names `D_80099ADA`, which `tools/diff.py` counts as a
 difference); the inner radius of sub-states 1 and 2 must share one variable with the buffer counter of sub-state 0 (`k`), or cc1 picks other registers; the target
-shares the tail `D_80098A6C = n; D_80098A6B++` between sub-states 0 and 1 (a `goto` into the block did not reproduce it). What is left is register
+shares the tail `Fade_ctl_counter = n; Fade_ctl_substep++` between sub-states 0 and 1 (a `goto` into the block did not reproduce it). What is left is register
 allocation of the quad pointer and the OT pointer and the tail.
 
 ### Boot-rung FUNCTIONAL functions: the loader, the sound mixer and the text/message code (decomp7-r1)
@@ -590,7 +590,7 @@ handler (the code builds `Moji_command_handlers + op * 4`, so the table proper s
 
 ### Title rung, st01 FUNCTIONAL functions (decomp8-r1)
 `func_80100098`, `func_801002E4`, `func_8010049C`, `func_80100920` and `func_80100A70` in `src/ovl/st01/text.c` are `NON_MATCHING` C with the plain `INCLUDE_ASM` in the `#else`; equivalence waits for the M7 RAM compare. `make nonmatching-check` does not cover overlays; the working test is `make pc-check` plus a read.
-- `func_8010049C` could not byte-match when its `switch` table lived in the overlay's head data (`jtbl_80100004`) while cc1 emitted its own `.rodata` table. Since m7-ovljtbl (docs/rodata.md, "Overlays") the table is the `.rodata` of the function's own object at the original address, so the blocker is gone. MATCHING since m7-swfix15 (`D_80098AA8` counted as an array element; docs/hard/hard-m7-swfix15.md).
+- `func_8010049C` could not byte-match when its `switch` table lived in the overlay's head data (`jtbl_80100004`) while cc1 emitted its own `.rodata` table. Since m7-ovljtbl (docs/rodata.md, "Overlays") the table is the `.rodata` of the function's own object at the original address, so the blocker is gone. MATCHING since m7-swfix15 (`Title_task_rec` counted as an array element; docs/hard/hard-m7-swfix15.md).
 - `func_80100920` (the three-part row sweep): 5 differing lines at best (permuter score 70 after 8 minutes); the target builds the colour word in another operand order.
 
 ### Stage rung, the pose pair (m7-stage18 r1)

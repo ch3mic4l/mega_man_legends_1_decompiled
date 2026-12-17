@@ -113,13 +113,13 @@ def test_merge_pages_joins_adjacent_pages_per_kind():
 
 
 def test_describe_prints_facts_and_names_symbols():
-    symbols = [("D_800A4D40", 0x800A4D40, 0x4000, "data"), ("ClearOTagR", 0x8007D534, 0x20, "func")]
+    symbols = [("Main_ordering_tables", 0x800A4D40, 0x4000, "data"), ("ClearOTagR", 0x8007D534, 0x20, "func")]
     text = ro.describe(ro.parse_log(LOG), symbols)
     assert f"[{PH}] 3 frame(s) drawn" in text
     assert "ClearOTagR(0x800c0cb8, 8) x3" in text           # arguments of a Clear call are plain numbers
     assert "chain per frame (max): 5502 tags, 4104 OT entries, 886 primitives, 33708 primitive bytes" in text
-    assert "<D_800A4D40>" in text and "<D_800A4D40+0x2c0>" not in text
-    assert "ot   0x800a4d40 <D_800A4D40> - 0x800a5ffc <D_800A4D40+0x12bc>" in text
+    assert "<Main_ordering_tables>" in text and "<Main_ordering_tables+0x2c0>" not in text
+    assert "ot   0x800a4d40 <Main_ordering_tables> - 0x800a5ffc <Main_ordering_tables+0x12bc>" in text
     assert "static primitive 0x80098160: 5 word(s) after the tag, met 3 time(s)" in text
     assert "OT slot 3: -> big OT 0, prim buffer 837" in text
     assert "base 0x801d8000" in text and "28148 bytes used at most" in text

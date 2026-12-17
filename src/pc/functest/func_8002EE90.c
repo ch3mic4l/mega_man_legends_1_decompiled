@@ -37,7 +37,7 @@
  * Three readings of every fixture row: the literal row (the scene `pre`, the changes `post`, every number written by hand from the table above: slot k is bit
  * 31 - k; the expected image is the initial image plus exactly those changes, so every other byte of the six windows below, GTE-free, must stay as it was),
  * `model()` (the asm's control flow on a shadow copy of the windows, with its own implementation of the callees' effects) and the C. model == literal == C is
- * required of each row (windows: the in-use and pending words' page, the contiguous region D_8009CF88 .. D_800A4D40 (pools 4, 1, 7 and the 64 records), the
+ * required of each row (windows: the in-use and pending words' page, the contiguous region D_8009CF88 .. Main_ordering_tables (pools 4, 1, 7 and the 64 records), the
  * players, the title records, Pool_classE0_records with Pool_child_effect_records, and D_800C3580, each with 0x40 margin bytes). The seeded random sweeps compare model and C over
  * all windows and assert that every path of the asm was taken (counters in the model). Controls: a stray store applied to both results must be rejected by
  * the literal image (collateral); each of six flawed models must fail at least one literal row; the title-record rows put a record beyond the 11th

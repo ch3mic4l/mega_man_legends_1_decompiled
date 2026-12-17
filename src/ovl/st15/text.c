@@ -386,7 +386,7 @@ extern u32 D_8008CE90;
 extern u8 D_800BBA90[];
 extern u8 D_800BBAC8;
 extern u8 D_800BBB00;
-extern u16 D_800C0C2A;
+extern u16 Pad_state_port1_edge;
 
 /* Switches the title records between transitions. The final wait ends
  * on its timer or the skip input, and the scene advances once the last
@@ -430,7 +430,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
         }
         break;
     case 4:
-        if (scene->f0C == 0x5DC || (D_800C0C2A & 8)) {
+        if (scene->f0C == 0x5DC || (Pad_state_port1_edge & 8)) {
             Fade_start_task(0xB);
             scene->sub++;
         }
@@ -486,7 +486,7 @@ void Thread_request_reopen(void (*)(void));
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Title_run_task(void);
-extern s32 D_80098AA8;
+extern s32 Title_task_rec;
 extern u8 D_800A395C;
 extern u8 D_800C1B92[];
 
@@ -535,7 +535,7 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
             Actor_work_clear(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
-            D_80098AA8 = 0;
+            Title_task_rec = 0;
             D_800C1B92[0] &= 0x7F;
             Thread_request_reopen(Title_run_task);
         }

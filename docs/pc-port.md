@@ -401,7 +401,7 @@ the path) showed the rest: 23 sites, all in one function, `Fade_task`. Nothing f
   object of type 's8'"). Cause: the file declared Game_work's first byte only while a `GameRec` of 0x210 bytes is
   its own type (a declaration too small; class (c)). Fix: `extern GameRec D_800C1B10;`, `state->state`; `func_800155A4` and `Game_check_soft_reset` (which reads the byte as `D_800C1B10.state`) still MATCH.
 - `src/main/game_80017618.c:409-437` `Fade_task` (the fade task, FUNCTIONAL, 23 sites): `(FadeCtl *)&Fade_ctl` with `Fade_ctl` declared `s8`, and the same
-  bytes also reached as `D_80098A69` (+1), `Fade_timer` (hA) and `D_80098A76` (hE). Same class. Fix: `FadeCtl` moved up and declared as the symbol's type
+  bytes also reached as `Fade_ctl_phase` (+1), `Fade_timer` (hA) and `D_80098A76` (hE). Same class. Fix: `FadeCtl` moved up and declared as the symbol's type
   (`extern FadeCtl Fade_ctl;`, its first byte `kind`), the fade task uses `c->mode`/`c->hA`/`c->hE` for those (one object instead of overlapping
   declarations); `func_80017E94` (matching) reads `Fade_ctl.kind` and still MATCHes.
 After both, the sanitized game ends where the normal one does on both paths (`st00:Stg_tile_trigger_wait` today), with no report. Findings of this kind will

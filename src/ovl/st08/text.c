@@ -769,7 +769,7 @@ typedef struct {
 } St08Obj;
 
 extern s32 D_800C4C54[];
-extern PadState D_800C0C00; /* the first pad record (game.c declares it as an incomplete u8 array) */
+extern PadState Pad_state_port1; /* the first pad record (game.c declares it as an incomplete u8 array) */
 
 u8 *Pool_take_class20_actor(void);
 
@@ -795,15 +795,15 @@ void Stg_step_score_round(StgRec *controller) {
         }
     }
     /* the four player masks are reread per use, as the asm loads them: a cached local is 384 B, not 404 */
-    D_800C0C00.edge.e.pressed &= player->f12C | player->f12E | (player->f13A | player->f13C) | 9;
-    D_800C0C00.now &= player->f134 | (player->f12C | player->f12E | (player->f13A | player->f13C)) | 9;
+    Pad_state_port1.edge.e.pressed &= player->f12C | player->f12E | (player->f13A | player->f13C) | 9;
+    Pad_state_port1.now &= player->f134 | (player->f12C | player->f12E | (player->f13A | player->f13C)) | 9;
     if (D_800B51C4[0] < -0xC8) {
-        D_800C0C00.now &= ~player->f12C;
-        D_800C0C00.edge.e.pressed &= ~player->f12C;
+        Pad_state_port1.now &= ~player->f12C;
+        Pad_state_port1.edge.e.pressed &= ~player->f12C;
     }
     if (D_800B51C4[0] >= 0xC9) {
-        D_800C0C00.now &= ~player->f12E;
-        D_800C0C00.edge.e.pressed &= ~player->f12E;
+        Pad_state_port1.now &= ~player->f12E;
+        Pad_state_port1.edge.e.pressed &= ~player->f12E;
     }
 }
 

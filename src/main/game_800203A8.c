@@ -38,7 +38,7 @@ extern s32 D_80098A58[];
 extern s8 Debug_text_page_shown;
 extern u32 Debug_text_queue_end;
 extern s8 Debug_text_queue[]; /* debug text buffer, outside the gp window */
-extern u16 Pad_state_port2_now[], D_800C0D92[]; /* pad state: the `now` halfword (+0x26) of Pad_state_port2 and the halfword at its +0x2A; outside the gp window */
+extern u16 Pad_state_port2_now[], Pad_state_port2_edge[]; /* pad state: the `now` halfword (+0x26) of Pad_state_port2 and the halfword at its +0x2A; outside the gp window */
 extern s8 Debug_text_repeat_delay, Debug_text_colour_cycle, Debug_text_glyph_colour_index;
 extern u8 Debug_text_palette_ticks, Debug_text_palette_phase;
 extern u8 Debug_text_cycle_colours[]; /* colours of the cycling palette (5) */
@@ -67,7 +67,7 @@ void Debug_draw_text(void) {
     }
     held = Pad_state_port2_now[0];
     if (held & 1) {
-        press = D_800C0D92[0];
+        press = Pad_state_port2_edge[0];
         if (press & 0x10) {
             Debug_text_repeat_delay = 0;
             Debug_text_page_shown++;
@@ -3805,7 +3805,7 @@ void Mesh_draw_gouraud_quads(void *mesh, u32 *ot, u32 *verts) {
 
 extern s32 Draw_ot_bias, D_80098554;
 extern s16 D_800BBCF8[]; /* the 64-entry sine table (game.c) */
-extern u32 D_800A4D40[][0x1000]; /* the big ordering tables, 0x1000 words each (two buffers) */
+extern u32 Main_ordering_tables[][0x1000]; /* the big ordering tables, 0x1000 words each (two buffers) */
 s32 Player_get_invulnerability_timer(void);
 
 /* Projects the record's vertex (halfwords +0x3A8, +0x3AA, +0x3AC) with the rotation and translation words at scratchpad 0x08..0x24 (RTPS), takes z =
@@ -3864,18 +3864,18 @@ s32 Player_draw_prepare(void *player, u32 *ot) {
     depth -= 0x100;
     Draw_ot_bias = depth;
     if (first >= 0) {
-        setaddr(ot, getaddr(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][first >> 1]));
-        catPrim(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][first >> 1], ot + first - depth - 1);
+        setaddr(ot, getaddr(&Main_ordering_tables[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][first >> 1]));
+        catPrim(&Main_ordering_tables[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][first >> 1], ot + first - depth - 1);
     }
     for (slot = first; slot < last; slot += 2) {
         if (slot >= 0) {
-            setaddr(&ot[slot - depth], getaddr(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][slot >> 1]));
-            catPrim(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][slot >> 1], &ot[slot - depth + 1]);
+            setaddr(&ot[slot - depth], getaddr(&Main_ordering_tables[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][slot >> 1]));
+            catPrim(&Main_ordering_tables[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][slot >> 1], &ot[slot - depth + 1]);
         }
     }
     if (end >= 0) {
-        setaddr(ot + last - depth, getaddr(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][end >> 1]));
-        catPrim(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][end >> 1], &ot[0x1FF]);
+        setaddr(ot + last - depth, getaddr(&Main_ordering_tables[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][end >> 1]));
+        catPrim(&Main_ordering_tables[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][end >> 1], &ot[0x1FF]);
     }
     return 1;
 }

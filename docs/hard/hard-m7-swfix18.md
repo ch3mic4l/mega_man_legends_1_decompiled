@@ -30,13 +30,13 @@ left is one store: the asm schedules `li v0,6; sw v0,Map_view_cell_size` after `
 ### `func_800137D4` (`game.c`, 188 B) and `func_80015DB4` (`game_800155A4.c`, 308 B): 8 differing lines each, in place (item 4)
 
 The two title / stage per-frame set-ups that end in `addPrims(&db->ot[4], end, start)` of the current big ordering table
-(`D_800A4D40 + buffer * 0x4000`). These are the main entries of the item-4 family (an `addu` on a fixed RAM buffer); the overlay twin is
+(`Main_ordering_tables + buffer * 0x4000`). These are the main entries of the item-4 family (an `addu` on a fixed RAM buffer); the overlay twin is
 support `func_801D8490` (`docs/hard/hard-m7-swfix13.md`, `docs/hard/hard-m7-swfix15.md`), not run again this time.
 
 | Form (in place, `tools/diff.py func_800137D4`) | Result |
 |---|---|
-| committed C (`(u8 *)D_800A4D40 + (b << 14)`) | 25 differing lines, 184 vs 188 B |
-| 2-D array view `&((u32 (*)[0x1000])D_800A4D40)[b][0xFFF]` and `[b]` | **8 differing lines** (score 250): only `a0`/`a1` swapped for the two ends |
+| committed C (`(u8 *)Main_ordering_tables + (b << 14)`) | 25 differing lines, 184 vs 188 B |
+| 2-D array view `&((u32 (*)[0x1000])Main_ordering_tables)[b][0xFFF]` and `[b]` | **8 differing lines** (score 250): only `a0`/`a1` swapped for the two ends |
 | the same with the buffer byte in a local, `s32` / `u32` / `u8`, read first or last, the two ends in either order (12 variants) | 8 lines each |
 | five index sums (`b * 0x1000 + 0xFFF`, a row pointer then `+ 0xFFF`, ...) | 8 lines each |
 | literal-address form `((u32 (*)[0x1000])0x800A4D40)[b]` (through `MEMMAP_PTR`) | 15 differing lines, 192 B (worse) |

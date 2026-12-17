@@ -2812,8 +2812,8 @@ void St0d_animation_preview_init(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-extern u16 D_800C0C26;
-extern u16 D_800C0C2A;
+extern u16 Pad_state_port1_now;
+extern u16 Pad_state_port1_edge;
 
 /* Cycles through four animations on the select input. Otherwise, moves
  * the preview actor on the input axes and updates the fixed-point position. */
@@ -2821,7 +2821,7 @@ void St0d_animation_preview_step(StgRec *preview) {
     StgMove *motion = (StgMove *)preview;
     u8 *animation = &((St0dAnimationPreviewRec *)preview)->animation;
 
-    if (D_800C0C2A & 0x2000) {
+    if (Pad_state_port1_edge & 0x2000) {
         *animation = *animation + 1;
         if (*animation >= 4) {
             *animation = 0;
@@ -2829,22 +2829,22 @@ void St0d_animation_preview_step(StgRec *preview) {
         func_800322A8((u8 *)preview, *animation, 0);
         return;
     }
-    if (D_800C0C26 & 0x10) {
+    if (Pad_state_port1_now & 0x10) {
         motion->pos.x = motion->pos.x - 0xA;
     }
-    if (D_800C0C26 & 0x40) {
+    if (Pad_state_port1_now & 0x40) {
         motion->pos.x = motion->pos.x + 0xA;
     }
-    if (D_800C0C26 & 0x80) {
+    if (Pad_state_port1_now & 0x80) {
         motion->pos.z = motion->pos.z - 0xA;
     }
-    if (D_800C0C26 & 0x20) {
+    if (Pad_state_port1_now & 0x20) {
         motion->pos.z = motion->pos.z + 0xA;
     }
-    if (D_800C0C26 & 0x400) {
+    if (Pad_state_port1_now & 0x400) {
         motion->pos.y = motion->pos.y - 0xA;
     }
-    if (D_800C0C26 & 0x100) {
+    if (Pad_state_port1_now & 0x100) {
         motion->pos.y = motion->pos.y + 0xA;
     }
     motion->fix.x = (u32)motion->pos.x << 0x10;

@@ -384,7 +384,7 @@ window 0x14). On this first title:
 - On the second title, after one more attract cycle, the random presses of seed 5 reached Continue (START, DOWN 101 passes later,
   CROSS 23 after that). That run is the one death → GAME OVER → Continue in this sweep.
 
-**Answer (m7-gotitle1, 2026-11-11): Redux does the same; the "first title" is the opening intro.** The title object (`D_80098AA8`,
+**Answer (m7-gotitle1, 2026-11-11): Redux does the same; the "first title" is the opening intro.** The title object (`Title_task_rec`,
 kind byte +0, step +1) was traced on both sides after the same death from the same card. After GAME OVER the attract demo runs, then
 the title task starts by itself and shows "PRESS START BUTTON" (kind 2) for 900 passes (PC 5,522 to 6,422), with `Game_stage` still 7
 then 0. Then it times out to the opening intro ("In a world covered by endless...", stage 1 window 0x14), which is what the sweep called

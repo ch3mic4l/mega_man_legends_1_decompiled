@@ -160,7 +160,7 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
     }
 }
 
-extern u16 D_800C0C26[], D_800C0F96[], Player_second_scripted_input[]; /* first pad input and two scripted input rows; [] keeps absolute addressing */
+extern u16 Pad_state_port1_now[], D_800C0F96[], Player_second_scripted_input[]; /* first pad input and two scripted input rows; [] keeps absolute addressing */
 void Actor_mode_step(void *rec);
 
 /* Player record i of D_800B51B0, and its input halfwords +0x11C..+0x122 (not named in PL_WORK yet). */
@@ -187,7 +187,7 @@ void Player_step_input(void) {
         input_flags = PL(0).fBD;
         if (!(input_flags & 0x40)) {
             if (!(input_flags & 0x20)) {
-                SET_INPUT(0, D_800C0C26);
+                SET_INPUT(0, Pad_state_port1_now);
             } else {
                 SET_INPUT(0, D_800C0F96);
                 if (input_flags & 0x10) {

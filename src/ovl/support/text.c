@@ -162,7 +162,7 @@ void Support_wait_text_set_result(void) {
 }
 
 /* The SUPPORT screen's draw, the tail of its steps (Support_main_menu_step, Support_wait_text_set_result): runs the four primitive builders, then links
- * the current buffer of the big ordering table D_800A4D40 (scratchpad byte 0 selects it: only ever 0 or 1, so the head and tail stay
+ * the current buffer of the big ordering table Main_ordering_tables (scratchpad byte 0 selects it: only ever 0 or 1, so the head and tail stay
  * inside the two 0x1000-word tables, include/support.h) into entry 4 of the display buffer's
  * table, as main's Game_step_frame does. */
 /* Native fixture: src/pc/functest/support_Support_draw_frame.c. */
@@ -176,8 +176,8 @@ void Support_draw_frame(void) {
     Support_draw_models();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     display = PS1_P(GameDB, D_80098934);
-    addPrims(&display->ot[4], (D_800A4D40 + buffer_index * 0x1000 + 0x1000) - 1,
-             D_800A4D40 + buffer_index * 0x1000);
+    addPrims(&display->ot[4], (Main_ordering_tables + buffer_index * 0x1000 + 0x1000) - 1,
+             Main_ordering_tables + buffer_index * 0x1000);
 }
 
 /* Calls Scene_view_draw with the address of the state block + 0xC (the four words at Support_view_focus_x) and
@@ -721,7 +721,7 @@ void Support_weapon_list_frame(void) {
 /* Empty: the body does nothing. */
 void func_801D9524(void) {}
 
-extern u16 D_800C0C26, D_800C0C2A;
+extern u16 Pad_state_port1_now, Pad_state_port1_edge;
 extern u16 Support_weapon_list_text_entries[];
 extern u16 Support_weapon_list_weapon_ids[];
 extern s8 D_800B55FE;
@@ -729,8 +729,8 @@ extern u8 D_800B55FF;
 extern u8 D_800B5320;
 
 /* The weapon list's cursor for "Change Weapon": Support_roll_change_weapon's step 4 runs it while the CD is idle and Support_list_answer is
- * 0 (or any value but 1 and 2). Pad D_800C0C26 up/down moves Support_menu_selection (wrapping 0..12) through Support_weapon_list_dir and the
- * scroll counter Support_view_or_scroll_frames; on an owned weapon a move restarts its text line, pad D_800C0C2A mask 0x1000 answers 2 (back), mask 0x4008
+ * 0 (or any value but 1 and 2). Pad Pad_state_port1_now up/down moves Support_menu_selection (wrapping 0..12) through Support_weapon_list_dir and the
+ * scroll counter Support_view_or_scroll_frames; on an owned weapon a move restarts its text line, pad Pad_state_port1_edge mask 0x1000 answers 2 (back), mask 0x4008
  * takes the weapon (answer 1, the player's weapon byte D_800B5322, Player_refill_selected_weapon and the equip calls). Name: behaviour. */
 void Support_roll_change_weapon_cursor(void) {
     u16 *weapon_ptr; /* the locals' types and order are the ones that match (permuter) */
@@ -738,7 +738,7 @@ void Support_roll_change_weapon_cursor(void) {
     u32 position;
 
     if (Support_view_or_scroll_frames[0] == 0) {
-        pad = D_800C0C26;
+        pad = Pad_state_port1_now;
         if (pad & 0x10) {
             Support_weapon_list_dir = -1;
         }
@@ -764,11 +764,11 @@ void Support_roll_change_weapon_cursor(void) {
                 Support_selected_weapon_rot_y = 0;
                 Support_selected_weapon_rot_x = 0;
             }
-            if (D_800C0C2A & 0x1000) {
+            if (Pad_state_port1_edge & 0x1000) {
                 Support_list_answer = 2;
                 Moji_stop_slot(0);
             }
-            if (D_800C0C2A & 0x4008) {
+            if (Pad_state_port1_edge & 0x4008) {
                 Moji_stop_slot(0);
                 Moji_start_slot_message(0, SUPPORT_TEXT, 0x65);
                 Sound_queue_command(0x88, 0, 0);
@@ -806,7 +806,7 @@ void Support_roll_enhance_weapon_cursor(void) {
     u32 position;
 
     if (Support_view_or_scroll_frames[0] == 0) {
-        pad = D_800C0C26;
+        pad = Pad_state_port1_now;
         if (pad & 0x10) {
             PS1_RAM_REF(s16, Support_weapon_list_dir) = -1;
         }
@@ -833,13 +833,13 @@ void Support_roll_enhance_weapon_cursor(void) {
                 Support_selected_weapon_rot_y = 0;
                 Support_selected_weapon_rot_x = 0;
             }
-            if (D_800C0C2A & 0x1000) {
+            if (Pad_state_port1_edge & 0x1000) {
                 Support_list_answer = 2;
                 Support_sub_step_2 += 1;
                 Moji_stop_slot(0);
                 Moji_stop_slot(1);
             }
-            if (D_800C0C2A & 0x4008) {
+            if (Pad_state_port1_edge & 0x4008) {
                 Moji_stop_slot(0);
                 position = PS1_RAM_REF(u32, Support_menu_selection);
                 Moji_set_price(*PS1_P(u16, PS1_A(D_8008D8EC) + position * 40 + D_800B56A4[Support_weapon_list_weapon_ids[position] * 8] * 2) * 10); /* PS1-layout: the row of the table by position, the byte picked by the weapon, in halfwords */
@@ -856,7 +856,7 @@ extern s32 Support_enhance_purchase_price;
 extern u8 Support_enhance_column1_text[], Support_enhance_column4_text[];
 
 /* The choice step of the "Enhance Weapon" screen (step 5 of Support_roll_enhance_weapon, run every frame): the column Support_enhance_column (0..4, wrapping) of the chosen weapon Support_menu_selection picks which part to enhance. While
- * Support_enhance_choice_first_frame is set (the first frame after the list) the cursor stays and the text of the column is started; otherwise the pad halfword D_800C0C2A moves the column (bit 0x10 down by one, 0x40 up by one)
+ * Support_enhance_choice_first_frame is set (the first frame after the list) the cursor stays and the text of the column is started; otherwise the pad halfword Pad_state_port1_edge moves the column (bit 0x10 down by one, 0x40 up by one)
  * and the text is started when it moved. The price is ten times a halfword of the table D_8008D8EC (the row 5 * weapon + column, eight bytes a row, the byte of the table D_800B56A4 at weapon * 8 + column picks
  * the halfword in it). On a move the sound 0 plays, the price goes to Moji_set_price and the text entry for the column starts in slot 0 (0x99 for the column 0, the byte Support_enhance_column1_text[weapon] for 1, 0x9C for 2, 0x9D for 3,
  * the byte Support_enhance_column4_text[weapon] for 4). Pad bit 0x1000: Support_list_answer = 2, the step byte Support_sub_step_2 counts up and sound 0 plays. When the text state D_80098A58 has bit 0x20000 and a pad bit of 0x4008 is set: sound 0;
@@ -880,7 +880,7 @@ void Support_roll_enhance_choice(void) {
     if (Support_enhance_choice_first_frame != 0) {
         moved = 1;
     } else {
-        pad = D_800C0C2A;
+        pad = Pad_state_port1_edge;
         if (pad & 0x10) {
             moved = 1;
             Support_enhance_column = Support_enhance_column - 1;
@@ -923,7 +923,7 @@ void Support_roll_enhance_choice(void) {
         Moji_set_price(price);
         Moji_start_slot_message(0, SUPPORT_TEXT, entry);
     }
-    pad_ptr = &D_800C0C2A;
+    pad_ptr = &Pad_state_port1_edge;
     if (*pad_ptr & 0x1000) {
         step = &Support_sub_step_2;
         Support_list_answer = 2;

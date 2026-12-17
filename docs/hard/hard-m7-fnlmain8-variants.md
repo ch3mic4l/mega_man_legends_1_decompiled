@@ -6556,7 +6556,7 @@ Linked figure: 21/118, 1256/1256 B.
 +    PL_WORK *pl = (PL_WORK *)D_800B51B0;
      u32 list_pos;
 -    PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 @@ -928,7 +928,8 @@
          {
 -            u8 choice = Start_choice_index;
@@ -6580,10 +6580,10 @@ Linked figure: 21/118, 1256/1256 B.
 +++ sdm-s32u16+order-pad-first/src/main/game_8005ECE0.c
 @@ -848,5 +848,5 @@
  s32 Start_down_menu_step(u32 *state_word) {
-+    u16 pad = D_800C0C2A[0];
++    u16 pad = Pad_state_port1_edge[0];
      u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
--    u16 pad = D_800C0C2A[0];
+-    u16 pad = Pad_state_port1_edge[0];
      s32 flags;
 @@ -928,7 +928,8 @@
          {
@@ -6611,7 +6611,7 @@ Linked figure: 21/118, 1256/1256 B.
 +    s32 flags;
      u32 list_pos;
 @@ -851,3 +852,2 @@
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 -    s32 flags;
 
 @@ -928,7 +928,8 @@
@@ -6639,7 +6639,7 @@ Linked figure: 21/118, 1256/1256 B.
  s32 Start_down_menu_step(u32 *state_word) {
 -    u32 list_pos;
      PL_WORK *pl = (PL_WORK *)D_800B51B0;
-     u16 pad = D_800C0C2A[0];
+     u16 pad = Pad_state_port1_edge[0];
 +    u32 list_pos;
      s32 flags;
 @@ -928,7 +928,8 @@
@@ -6695,11 +6695,11 @@ Linked figure: 21/118, 1256/1256 B.
 @@ -848,6 +848,6 @@
  s32 Start_down_menu_step(u32 *state_word) {
 +    s32 flags;
-+    u16 pad = D_800C0C2A[0];
++    u16 pad = Pad_state_port1_edge[0];
 +    PL_WORK *pl = (PL_WORK *)D_800B51B0;
      u32 list_pos;
 -    PL_WORK *pl = (PL_WORK *)D_800B51B0;
--    u16 pad = D_800C0C2A[0];
+-    u16 pad = Pad_state_port1_edge[0];
 -    s32 flags;
 
 @@ -928,7 +928,8 @@

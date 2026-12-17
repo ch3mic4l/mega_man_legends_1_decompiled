@@ -167,10 +167,10 @@ words:
     hi: 0x8009C78B
     class: documented-deviation
     reason: "the first word of an ordering table (Player0_ordering_tables+0x800): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
-  - symbol: D_800A4D40
+  - symbol: Main_ordering_tables
     words: 1
     class: documented-deviation
-    reason: "the first word of an ordering table (D_800A4D40): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
+    reason: "the first word of an ordering table (Main_ordering_tables): ClearOTag(R) leaves the end-of-table link there (the original 0x000977D4, the library terminator; the HLE the sentinel 0x00FFFFFF)"
   - lo: 0x800A8D40
     hi: 0x800A8D43
     class: documented-deviation

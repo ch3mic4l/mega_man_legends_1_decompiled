@@ -11,7 +11,7 @@
   rule: "LINT"
   file: "src/main/game_80017618.c"
   function: "Load_screen_bands_close"
-  text: "Load_screen_bands_close: `extern s8 D_80098A6C;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_80098A6C[];`, or the record type's array) and pass the array"
+  text: "Load_screen_bands_close: `extern s8 Fade_ctl_counter;` is one scalar but its address is used: declare the real storage as an array (`extern u8 Fade_ctl_counter[];`, or the record type's array) and pass the array"
   body_sha256: "d2797e73441978e266431d77be590a9011898eda3b71821255ecc6a99581e434"
   base: "783a1e772ab398098640ab49c7441e11c5ae311a"
   ruling: "user 2026-11-26 Baseline them"

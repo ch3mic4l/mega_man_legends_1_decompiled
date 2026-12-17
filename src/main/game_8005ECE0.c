@@ -58,7 +58,7 @@ s32 Start_select_main_step(u32 *state_word) {
         default: return 0;
         }
     } else {
-        u32 pressed = D_800C0C2A[0];
+        u32 pressed = Pad_state_port1_edge[0];
 
         if (pressed & 1) {
             next_step = 7;
@@ -847,7 +847,7 @@ extern u8 Start_choice_index;
 s32 Start_down_menu_step(u32 *state_word) {
     u32 list_pos;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 pad = D_800C0C2A[0];
+    u32 pad = Pad_state_port1_edge[0];
     s32 flags;
 
     switch ((s8)ST(1)) {
@@ -1021,8 +1021,8 @@ s32 Start_pad_layout_step(u32 *state_word) {
         }
         break;
     case 2:
-        if ((D_80098A58 & 0x40000000) || (D_800C0C2A[0] & 8)) {
-            if (D_800C0C2A[0] & 8) {
+        if ((D_80098A58 & 0x40000000) || (Pad_state_port1_edge[0] & 8)) {
+            if (Pad_state_port1_edge[0] & 8) {
                 Sound_queue_command(0x83, 1, 0);
             }
             Moji_work_stop_all();
@@ -1087,7 +1087,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
                 Sound_stop_used_slots();
                 Cd_enqueue_2(0, 1, 0);
                 Sce_flag_clear(0x1FE);
-                D_80098AA8.state_sub = 1;
+                Title_task_rec.state_sub = 1;
                 Thread_request_reopen(Title_run_task);
             }
         }
@@ -1115,10 +1115,10 @@ s32 Start_reset_player_if_changed(u8 *snap) {
     return 1;
 }
 
-/* A START-screen helper (the sub-step that waits for the answer calls it): when the pad halfword D_800C0C2A has bit 0x8 or 0x1000 it plays sound 0x83, closes the message windows, stops all screen
+/* A START-screen helper (the sub-step that waits for the answer calls it): when the pad halfword Pad_state_port1_edge has bit 0x8 or 0x1000 it plays sound 0x83, closes the message windows, stops all screen
  * effects, queues CD command 0x16 and returns 1; else 0. */
 s32 Start_cancel_check(void) {
-    if (D_800C0C2A[0] & 0x1008) {
+    if (Pad_state_port1_edge[0] & 0x1008) {
         Sound_queue_command(0x83, 1, 0);
         Moji_work_stop_all();
         Screen_fx_stop(-1);
@@ -1128,10 +1128,10 @@ s32 Start_cancel_check(void) {
     return 0;
 }
 
-/* A START-screen helper (the waiting sub-steps call it): when the pad halfword D_800C0C2A has bit 0x400 or 0x800 it plays sound 0x82, closes the message windows, stops all screen effects,
+/* A START-screen helper (the waiting sub-steps call it): when the pad halfword Pad_state_port1_edge has bit 0x400 or 0x800 it plays sound 0x82, closes the message windows, stops all screen effects,
  * steps the choice (byte 0 of the state word, a signed byte) down for 0x400 (below 2 it becomes 6) or up for 0x800 (from 7 it becomes 2), and clears the sub-step (byte 1) and the halfword at +2. */
 void Start_choice_cycle(u32 *state_word) {
-    u32 pad = D_800C0C2A[0];
+    u32 pad = Pad_state_port1_edge[0];
 
     if (pad & 0xC00) {
         Sound_queue_command(0x82, 1, 0);
