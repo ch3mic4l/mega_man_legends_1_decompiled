@@ -121,6 +121,25 @@ and `$XDG_DATA_HOME/mml-pc/card1.mcd` (and `card2.mcd`). Empty or relative XDG v
 and use the native Application Support location. The two variables are independent: setting only
 one moves only that file group. `HOME` must be absolute when the native location is used.
 
+## Controls and controllers
+
+The macOS build uses SDL3's gamepad support (HIDAPI/IOKit and Apple GameController/MFi). USB and
+Bluetooth gamepads are opened automatically (up to four at once, ORed into port 1), including hot-plug;
+the default mapping, `[gamepad]` config keys and launcher **Controls** capture are the shared ones in
+[Playing on Linux](playing.md#controls). On macOS the GameController/MFI connection can arrive a fraction
+of a second after the window is created; the pad is opened on the hot-plug event without a restart.
+
+Verified on macOS with a USB Logitech Dual Action (`046d:c216`): all 16 PS1 buttons reach port 1 (D-pad and
+left stick, cross/circle/square/triangle, L1/R1/L2/R2, Start/Select, L3/R3). The right stick is unused
+by the PS1 digital pad profile. Check a real controller with:
+
+```sh
+build/pc/pc_padinput --interactive --timeout 120
+```
+
+It prints `gamepad added: ...` when a controller connects and port-1 bytes (`00 41 b2 b3`, 0 = pressed)
+whenever they change; Escape or the timeout exits.
+
 ## Provisional Metal presenter (issue #18)
 
 The default picture path is unchanged: the software GPU picture goes through the existing SDL3

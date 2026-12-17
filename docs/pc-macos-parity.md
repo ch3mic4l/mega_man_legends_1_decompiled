@@ -50,3 +50,11 @@ After rebasing the macOS port onto the latest `mml1-1.0` line (`d4cfa7da`) and r
 - `make mac-universal`: **PASS**; `lipo -info` reports both `x86_64` and `arm64`; universal app ad-hoc signed and verified.
 - `make mac-app` and `make dist-macos DIST_VERSION=0.1-rebased`: **PASS** (arm64 zip 3,564,332 bytes, allow-list/path/Mach-O/sign checks passed).
 - `make mac-smoke DISC=<single-track US cue> PRESS_FILE=config/pc_frame_newgame.press FRAMES=6000 TRACE=1`: **PASS** (`frames 6000 reached`, presses 2/2 went down).
+
+## Controller validation (2026-12-17)
+
+Real USB controller check on macOS 27.2.1 (Apple M1 Max, arm64): **Logitech Dual Action** (`046d:c216`).
+
+- SDL3 was built with Joystick/HIDAPI/IOKit plus Apple GameController/MFi. With a window open, the GameController/MFI connection arrives about 0.1 s after startup; SDL opens it as a gamepad with the standard mapping (hot-plug event path, no restart).
+- `build/pc/pc_padinput --interactive --timeout 120` observed all 16 PS1 buttons on port 1 (`00 41 b2 b3`): D-pad/stick directions, cross/circle/square/triangle, L1/R1/L2/R2, Start/Select and L3/R3; idle returned to `FF FF` and the input layer reported the pad open after the connection event.
+- The MAC_TEST virtual-gamepad tests remained green; the real controller uses the same SDL3/link path in `pc_game --window` and the launcher.
