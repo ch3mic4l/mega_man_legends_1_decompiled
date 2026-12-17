@@ -721,3 +721,9 @@ passes the word at +0x10 to `Actor_probe_reach_box` (src/main/game_8003BE40.c, l
 
 Kept Stg_fx_spawn_radial_burst and the existing table names. Renamed idx to row_index
 in the st0b definition and documented the random draws on skipped allocations.
+
+## m7-gname13 r1
+
+- Named 30 remaining code-referenced overlay `D_801...` globals across 9 of the 13 scoped overlays (`st03` 4, `st06` 5, `st09` 3, `st0a` 1, `st0b` 6, `st0c` 2, `st11` 2, `st12` 3, `support` 4) in three `[sym]` batches using `tools/rename.py data` and updating cross-overlay functest consumers (`st03_Stg_near_mode2_pick.c`, `st14_Stg_actor_hops_forward.c`) and `docs/pc-playthrough.md`.
+- Family stems matched sibling overlays: `_near_mode2_action_choices`, `_near_mode2_delays`, `_near_actor_reach_box`, `_route_and_facing_reach_box`, `_interactive_object_reach_box`, `_slow_forward_hop_steps`, `_homing_shot_near_radii`, `_aimed_shot_collision_bounds`.
+- Left unnamed: `st02` `D_8010A5D8` (only written `0x500000` on frame 0 of `Stg_scene_phase_step`, never read in `st02` C), `st03` `D_801170A8` (unused extern for interior `+4` field of `St03_forest_script_walk_target`), and comment-only / stale mentions in `st02`, `st03`, `st06`, `st09`, `st0a`, `st0b`, `st0c`, `st10`, `st11`, `st12`, `st13`, `st18`, `support`.
