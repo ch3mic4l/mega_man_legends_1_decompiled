@@ -1372,9 +1372,9 @@ void Stg_dispatch_track_actor_state(ObjHdr *hdr) {
 }
 
 #define ST06_ENT(r) PS1_P(u8, (r)->f0D * 8 + (r)->fD0) /* PS1-layout: 8-byte table entries */
-extern u32 D_80113F40[];
-extern u32 D_80113F6C[];
-extern u32 D_80113F98[];
+extern u32 St08_track_cell_tables[];
+extern u32 St08_track_entry_tables[];
+extern u32 St08_track_cell_sequences[];
 void Stg_track_actor_tilt_to_ground(StgRec *, s32);
 /* Slot 0 of the track actor's f08 table: takes its track tables (fCC, fD0, fD4) by f0C, places itself from its entry bytes (x, z,
  * heading quarter, fDC, f03), clears the motion, sets pos.y to the ground height and tilts to it (Stg_track_actor_tilt_to_ground),
@@ -1385,9 +1385,9 @@ void Stg_track_actor_init(StgRec *rec) {
     u32 quarter;
 
     /* f0C is reread for each table: caching it in a local changes 17 lines and shrinks the function from 656 to 644 bytes */
-    rec->fCC = D_80113F40[rec->f0C];
-    rec->fD0 = D_80113F6C[rec->f0C];
-    rec->fD4 = D_80113F98[rec->f0C];
+    rec->fCC = St08_track_cell_tables[rec->f0C];
+    rec->fD0 = St08_track_entry_tables[rec->f0C];
+    rec->fD4 = St08_track_cell_sequences[rec->f0C];
     rec->f00 |= 2;
     ((StgMove *)rec)->pos.x = (s32)((u32)(ST06_ENT(rec)[0] - 0x40) << 9);
     ((StgMove *)rec)->pos.y = 0;
@@ -1825,11 +1825,11 @@ void Stg_track_actor_tilt_to_ground(StgRec *rec, s32 step) {
     }
 }
 
-extern s16 D_80113B8C[][4];
+extern s16 St08_track_cell_sequence_lengths[][4];
 
 /* Selects the next cell when a track starts or crosses a cell boundary.
  * Type 6 steps the sequence at fD4; other types try random cell transitions.
- * D_80113B8C supplies the sequence length in each 8-byte row; the other
+ * St08_track_cell_sequence_lengths supplies the sequence length in each 8-byte row; the other
  * columns and shared record fields are not decoded here. */
 void Stg_cell_select_next(StgRec *rec) {
     StgSubCC *track = (StgSubCC *)((u8 *)rec + 0xCC); /* PS1-layout */
@@ -1846,7 +1846,7 @@ void Stg_cell_select_next(StgRec *rec) {
         }
         rec->fDA = PS1_P(u8, rec->fD4)[((StgRecPosHalves *)rec)->fE4_hi]; /* PS1-layout */
         ((StgRecPosHalves *)rec)->fE4_hi /* PS1-layout */ =
-            (((StgRecPosHalves *)rec)->fE4_hi + 1) % D_80113B8C[rec->f0C][0]; /* PS1-layout */
+            (((StgRecPosHalves *)rec)->fE4_hi + 1) % St08_track_cell_sequence_lengths[rec->f0C][0]; /* PS1-layout */
         return;
     }
     for (choice = 0; choice < 4; choice++) {
@@ -1999,10 +1999,10 @@ void Stg_route_actor_run(StgFx *fx) {
     }
 }
 
-extern u8 D_801140A8[];
-extern u8 D_801140B4[];
+extern u8 St08_route_and_facing_collision_bounds[];
+extern u8 St08_route_and_facing_reach_box[];
 void Stg_route_actor_step(StgRec *);
-/* Init: copies pos to +0xAC, clears f54/f56/f58, the words at +0x44, +0x48, +0x64, +0x74 and f70, f4C = 2, calls func_8002F9C4(rec, NULL), sets the byte +0xEC = 1 and the halfword +0xEA = 0x140. Builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C, scaled by 0x200 on each axis. Then f6E = 0x400, f78 = address of D_801140A8, f10 = address of D_801140B4, f08 = 1, f09 = 0, fB4 = 0x808080, byte +0xEE = 0xF, bytes +0xEF..+0xF2 = 0, and finishes with Stg_route_actor_step(rec).
+/* Init: copies pos to +0xAC, clears f54/f56/f58, the words at +0x44, +0x48, +0x64, +0x74 and f70, f4C = 2, calls func_8002F9C4(rec, NULL), sets the byte +0xEC = 1 and the halfword +0xEA = 0x140. Builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C, scaled by 0x200 on each axis. Then f6E = 0x400, f78 = address of St08_route_and_facing_collision_bounds, f10 = address of St08_route_and_facing_reach_box, f08 = 1, f09 = 0, fB4 = 0x808080, byte +0xEE = 0xF, bytes +0xEF..+0xF2 = 0, and finishes with Stg_route_actor_step(rec).
  * Slot 0 of the route actor's four-entry f08 table St08_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *r) {
     s32 scale[3];
@@ -2026,8 +2026,8 @@ void Stg_route_actor_init(StgRec *r) {
     scale[2] = 0x200;
     ScaleMatrix((MATRIX *)((u8 *)r + 0x8C), (VECTOR *)scale); /* PS1-layout */
     r->f6E = 0x400;
-    r->f78 = (s32)PS1_A(D_801140A8);
-    r->f10 = (s32)PS1_A(D_801140B4);
+    r->f78 = (s32)PS1_A(St08_route_and_facing_collision_bounds);
+    r->f10 = (s32)PS1_A(St08_route_and_facing_reach_box);
     r->f08 = 1;
     r->f09 = 0;
     r->fB4 = 0x808080;
@@ -2041,9 +2041,9 @@ void Stg_route_actor_init(StgRec *r) {
 
 void Stg_route_actor_check_links(StgRec *arg0);
 extern u32 St08_route_actor_mode_handlers[];
-extern u8 D_801140A4[];
+extern u8 St08_route_actor_message_ids[];
 
-/* Per-frame, only while f0C is 0: Stg_route_actor_check_links(rec), then the handler St08_route_actor_mode_handlers[f09](rec). Byte fF0 == 0, player life below half of player fB0 and mask 0x08000000 of D_80098A58 clear -> func_80053A08(0, 0x15) and fF0 = 1. The flag byte at +0xF1 is cleared when player f71 is not negative; when f71 is negative and the flag is 0 (and the D_80098A58 mask is clear) it calls func_80053A08(0, D_801140A4[byte +0xF2]), sets the flag and advances +0xF2 unless it is 2. When player f184 is this record it is cleared and, if the D_80098A58 mask is clear: ORs mask 0x40 into player fBD, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
+/* Per-frame, only while f0C is 0: Stg_route_actor_check_links(rec), then the handler St08_route_actor_mode_handlers[f09](rec). Byte fF0 == 0, player life below half of player fB0 and mask 0x08000000 of D_80098A58 clear -> func_80053A08(0, 0x15) and fF0 = 1. The flag byte at +0xF1 is cleared when player f71 is not negative; when f71 is negative and the flag is 0 (and the D_80098A58 mask is clear) it calls func_80053A08(0, St08_route_actor_message_ids[byte +0xF2]), sets the flag and advances +0xF2 unless it is 2. When player f184 is this record it is cleared and, if the D_80098A58 mask is clear: ORs mask 0x40 into player fBD, func_80042238(player), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
  * Slot 1 of the route actor's f08 table St08_route_actor_handlers: runs the f09 route mode and requests its messages from the player's state. */
 void Stg_route_actor_step(StgRec *r) {
     PL_WORK *pl; /* assigned after the declarations: with the initialiser cc1 builds the address before the first load and adds a nop (460 bytes against 456) */
@@ -2066,7 +2066,7 @@ void Stg_route_actor_step(StgRec *r) {
         if (pl->f71 < 0) {
             if (cc->f25 == 0 && !(D_80098A58 & 0x08000000)) {
                 /* NEEDED (formlint): cc->f26 is read twice as in the original; a cached local changes 57 lines, 456 -> 472 B */
-                func_80053A08(0, D_801140A4[cc->f26]);
+                func_80053A08(0, St08_route_actor_message_ids[cc->f26]);
                 next = cc->f26;
                 cc->f25 = 1;
                 if (next != 2) {

@@ -586,11 +586,11 @@ typedef struct {
 } St08ModelRec;
 PS1_LAYOUT(St08ModelRec, 0xC0);
 
-extern u8 D_801140A8[];
-extern u8 D_801140B4[];
+extern u8 St08_route_and_facing_collision_bounds[];
+extern u8 St08_route_and_facing_reach_box[];
 /* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py). */
 /* Set-up: keeps pos at +0xAC, clears the rotation and motion words, sets f00 mask 0x06, calls func_8002F9C4, points f78/f10 at
- * D_801140A8/D_801140B4 and starts at f08 3 when f0D is set, else 1.
+ * St08_route_and_facing_collision_bounds/St08_route_and_facing_reach_box and starts at f08 3 when f0D is set, else 1.
  * Slot 0 of the facing actor's f08 table St08_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
 void Stg_facing_actor_init(StgRec *rec, u32 unused) {
     /* the four clears at +0x44, +0x48, +0x64, +0x74 are word stores over the halfword/byte fields; narrower stores covering the same bytes grow the function 184 -> 200 bytes */
@@ -604,8 +604,8 @@ void Stg_facing_actor_init(StgRec *rec, u32 unused) {
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f00 |= 6;
     func_8002F9C4((u8 *)rec, NULL);
-    rec->f78 = (s32)PS1_A(D_801140A8);
-    rec->f10 = (s32)PS1_A(D_801140B4);
+    rec->f78 = (s32)PS1_A(St08_route_and_facing_collision_bounds);
+    rec->f10 = (s32)PS1_A(St08_route_and_facing_reach_box);
     if (rec->f0D != 0) {
         rec->f08 = 3;
     } else {
@@ -1570,7 +1570,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
 }
 
 s32 Actor_has_weapon_action(s8 *);
-extern s16 D_80114150[4][2];
+extern s16 St08_chance_event_x_offsets[4][2];
 extern u32 D_8008CE0C;
 void Stg_flags_220_advance(void);
 /* The same function as st10's Stg_chance_event_step (identical asm: tools/families.py). */
@@ -1692,7 +1692,7 @@ void Stg_chance_event_step(StgRec *r) {
             p->f0D = 0;
             p->f0F = 8;
             q = (StgPos *)((u8 *)p + 0x1C); /* PS1-layout */
-            q->x = r->f38.x + D_80114150[r->f03 & 3][0];
+            q->x = r->f38.x + St08_chance_event_x_offsets[r->f03 & 3][0];
             q->y = r->f38.y - 0xC8;
             q->z = r->f38.z;
             p->f09 = 4;
@@ -2000,9 +2000,9 @@ void Stg_award_a_give(StgRec *r) {
     }
 }
 
-extern u16 D_80114190[];
+extern u16 St08_award_a_roll_angles[];
 
-/* State machine (cases 0 and 1 fall through into 2, state is 2 on arrival). 0: when f0D is not 1, func_8001A050(0x13C, &f38); f0F = (f0B + 0x10) & 0x3F. 2: while f0F differs from f0B, the eight words at +0x18 are set to the identity (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0), RotMatrixZ((s16)D_80114190[f0B & 7] >> 2) and RotMatrixY(f0B << 6) rotate them and f0B = (f0B + 1) & 0x3F; once equal, state = 3. 3: when f0D is 1 and (s8)f0E is not -1, func_80063BC8(&f38, 2, 0, f0E); state = 4 in every case. 4: when D_80098A58 mask 0x08000000 is clear: f09 = 0, state = 0 and the word at +0x48 = 0. */
+/* State machine (cases 0 and 1 fall through into 2, state is 2 on arrival). 0: when f0D is not 1, func_8001A050(0x13C, &f38); f0F = (f0B + 0x10) & 0x3F. 2: while f0F differs from f0B, the eight words at +0x18 are set to the identity (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0), RotMatrixZ((s16)St08_award_a_roll_angles[f0B & 7] >> 2) and RotMatrixY(f0B << 6) rotate them and f0B = (f0B + 1) & 0x3F; once equal, state = 3. 3: when f0D is 1 and (s8)f0E is not -1, func_80063BC8(&f38, 2, 0, f0E); state = 4 in every case. 4: when D_80098A58 mask 0x08000000 is clear: f09 = 0, state = 0 and the word at +0x48 = 0. */
 void Stg_award_a_turn(StgRec *r) {
     u8 next;
 
@@ -2028,7 +2028,7 @@ void Stg_award_a_turn(StgRec *r) {
             ((St05Orb *)r)->m[5] = 0;
             ((St05Orb *)r)->m[6] = 0;
             ((St05Orb *)r)->m[7] = 0;
-            RotMatrixZ((s32)((u32)D_80114190[r->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((St05Orb *)r)->m);
+            RotMatrixZ((s32)((u32)St08_award_a_roll_angles[r->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((St05Orb *)r)->m);
             RotMatrixY(r->f0B << 6, (MATRIX *)((St05Orb *)r)->m);
             r->f0B = (r->f0B + 1) & 0x3F;
             return;
@@ -2090,7 +2090,7 @@ void Stg_award_a_part_spawn(StgRec *r) {
     }
 }
 
-/* Sets the eight words at +0x18 to the identity (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0), then RotMatrixZ((s16)D_80114190[f0B & 7] >> 2) and RotMatrixY(f0B << 6). */
+/* Sets the eight words at +0x18 to the identity (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0), then RotMatrixZ((s16)St08_award_a_roll_angles[f0B & 7] >> 2) and RotMatrixY(f0B << 6). */
 void Stg_award_a_part_pose(StgRec *r) {
     /* the identity matrix is built with word stores, as in the original: typed MATRIX component stores (with the padding halfword and translation) change 16 lines */
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0); /* the mover matrix at 0x18 */
@@ -2101,13 +2101,13 @@ void Stg_award_a_part_pose(StgRec *r) {
     ((St05Orb *)r)->m[5] = 0;
     ((St05Orb *)r)->m[6] = 0;
     ((St05Orb *)r)->m[7] = 0;
-    RotMatrixZ((s32)((u32)D_80114190[r->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((St05Orb *)r)->m);
+    RotMatrixZ((s32)((u32)St08_award_a_roll_angles[r->f0B & 7] << 0x10) >> 0x12, (MATRIX *)((St05Orb *)r)->m);
     RotMatrixY((u32)r->f0B << 6, (MATRIX *)((St05Orb *)r)->m);
 }
 
 void Stg_award_a_burst_spawn(StgRec *arg0);
 
-/* The record whose address is the word at +0x44 is the child. f09 selects: 0: word +0x4C = 0x200000, f09 = 1, word +0x48 = f38.y << 16 (falls into 1). 1: when (child word +0xC & 0xFFFF00) is 0x100100, Stg_award_a_burst_spawn(child); f09 = 2 (falls into 2). 2: lim = child f38.y - 0x50; word +0x48 -= word +0x4C; f38.y = the halfword at +0x4A; word +0x4C -= 0x40000. When lim < f38.y the child gets f03 = 0, f08 = 1, f09 = 0, the words at +0x48 and +0x4C = 0, func_8002F9C4(child, child + 3), the identity in its words at +0x18 and RotMatrixX(0), RotMatrixY(child f0B << 6), RotMatrixZ(0); this record is freed with Pool_defer_classE0_free. Otherwise this record's words at +0x18 are set to the identity, RotMatrixZ((s16)D_80114190[child f0B & 7]) and RotMatrixY((s8)f0F << 6) are applied, and child f0B++. */
+/* The record whose address is the word at +0x44 is the child. f09 selects: 0: word +0x4C = 0x200000, f09 = 1, word +0x48 = f38.y << 16 (falls into 1). 1: when (child word +0xC & 0xFFFF00) is 0x100100, Stg_award_a_burst_spawn(child); f09 = 2 (falls into 2). 2: lim = child f38.y - 0x50; word +0x48 -= word +0x4C; f38.y = the halfword at +0x4A; word +0x4C -= 0x40000. When lim < f38.y the child gets f03 = 0, f08 = 1, f09 = 0, the words at +0x48 and +0x4C = 0, func_8002F9C4(child, child + 3), the identity in its words at +0x18 and RotMatrixX(0), RotMatrixY(child f0B << 6), RotMatrixZ(0); this record is freed with Pool_defer_classE0_free. Otherwise this record's words at +0x18 are set to the identity, RotMatrixZ((s16)St08_award_a_roll_angles[child f0B & 7]) and RotMatrixY((s8)f0F << 6) are applied, and child f0B++. */
 void Stg_award_a_part_move(StgRec *r) {
     StgRec *child;
     s32 lim;
@@ -2167,7 +2167,7 @@ void Stg_award_a_part_move(StgRec *r) {
         {
             u8 *m2 = (u8 *)((St05Orb *)r)->m;
 
-            RotMatrixZ((s16)D_80114190[child->f0B & 7], (MATRIX *)m2);
+            RotMatrixZ((s16)St08_award_a_roll_angles[child->f0B & 7], (MATRIX *)m2);
             RotMatrixY((u32)(s32)(s8)r->f0F << 6, (MATRIX *)m2);
         }
         child->f0B += 1;
@@ -2230,8 +2230,8 @@ void Stg_award_b_update(ObjHdr *h) {
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
-extern u8 D_801141B0[];
-/* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at D_801141B0 and advances f08.
+extern u8 St08_award_b_reach_box[];
+/* Starts the object: moves the halfword at 0x3E into the word at 0x44, marks f00 with 6, registers it, sets its matrix at 0x18 to an identity turned by f0F * 0x400 around Y, grey colour, the data at St08_award_b_reach_box and advances f08.
  * The same function as st04's Stg_award_b_init (identical asm: tools/families.py). */
 void Stg_award_b_init(StgRec *r) {
     s32 saved;
@@ -2254,7 +2254,7 @@ void Stg_award_b_init(StgRec *r) {
     ((St05Orb *)r)->m[7] = 0;
     RotMatrixY((u32)(s32)(s8)r->f0F << 0xA, (MATRIX *)((St05Orb *)r)->m);
     r->f40 = 0x808080;
-    r->f10 = (s32)PS1_A(D_801141B0);
+    r->f10 = (s32)PS1_A(St08_award_b_reach_box);
     STG_SET_HALF_PAIR(r->vel_z, r->f4A, 0, 0);
     STG_SET_HALF_PAIR(r->accel_x, r->accel_y, 0, 0);
     r->f08++;
@@ -2367,11 +2367,11 @@ void Stg_stage_slots_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St08_route_group_handlers[obj->f08])(obj);
 }
 
-extern StgCountEnt D_801141BC[];
-extern u32 D_80118548[];
+extern StgCountEnt St08_route_group_counts[];
+extern u32 St08_route_group_actors[];
 extern u8 D_8009CF88[];
 /* Creates record-pool slots for the stage and entry-point selection.
- * D_801141BC supplies each group count; D_80118548 holds the slots.
+ * St08_route_group_counts supplies each group count; St08_route_group_actors holds the slots.
  * A nonzero entry point or unsupported stage releases this record.
  * The spawned objects have no established game name. */
 void Stg_stage_slots_create(StgRec *rec) {
@@ -2426,7 +2426,7 @@ void Stg_stage_slots_create(StgRec *rec) {
         Pool_defer_classE0_free((u8 *)rec);
         return;
     }
-    for (index = 0; index < D_801141BC[rec->f03].count; index++) {
+    for (index = 0; index < St08_route_group_counts[rec->f03].count; index++) {
         slot = (StgRec *)func_80031518();
         if (slot == NULL) {
             continue;
@@ -2436,7 +2436,7 @@ void Stg_stage_slots_create(StgRec *rec) {
         slot->f0C = rec->f03;
         slot->f0D = index;
         *((u8 *)rec + 0x14 + index) = ((u32)PS1_A(slot) - (u32)PS1_A(D_8009CF88)) / 0x10C; /* PS1-layout */
-        D_80118548[index] = PS1_A(slot);
+        St08_route_group_actors[index] = PS1_A(slot);
     }
     rec->f08++;
 }
@@ -2451,14 +2451,14 @@ void Stg_route_group_step(StgRec *r) {
     Stg_route_group_check_stops(r);
 }
 
-extern u8 D_80118588[];
+extern u8 St08_route_group_pool_indices[];
 
-/* For i below D_801141BC[f03].count: func_800318D8 on the record at the PS1 address D_80118548[i]. Then this record is freed with Pool_defer_classE0_free. */
+/* For i below St08_route_group_counts[f03].count: func_800318D8 on the record at the PS1 address St08_route_group_actors[i]. Then this record is freed with Pool_defer_classE0_free. */
 void Stg_group_release_members(StgRec *r) {
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
-    for (i = 0; i < D_801141BC[r->f03].count; i++) {
-        func_800318D8(PS1_P(u8, D_80118548[i]));
+    for (i = 0; i < St08_route_group_counts[r->f03].count; i++) {
+        func_800318D8(PS1_P(u8, St08_route_group_actors[i]));
     }
     Pool_defer_classE0_free((u8 *)r);
 }
@@ -2467,20 +2467,20 @@ void Stg_group_release_members(StgRec *r) {
 void Stg_idle_route_group_3(StgRec *r) {}
 
 
-/* Unpacks the record's words at +0x14 into the D_80118588 byte buffer, lowest byte first.
- * The count comes from the record-type row of D_801141BC.
+/* Unpacks the record's words at +0x14 into the St08_route_group_pool_indices byte buffer, lowest byte first.
+ * The count comes from the record-type row of St08_route_group_counts.
  * Its caller prepares the unpacked data before the following stage helpers. */
 void Stg_route_group_unpack_slots(StgRec *rec) {
     s16 byte_index; /* asm: `sll v1,a1,16; sra v1,v1,16` narrows the counter (a1/v1) that an addiu steps; NEEDED: s32 is 31 lines off, 176 -> 144 B. */
     u32 packed_word;
 
     packed_word = 0;
-    for (byte_index = 0; byte_index < D_801141BC[rec->f03].count; byte_index++) {
+    for (byte_index = 0; byte_index < St08_route_group_counts[rec->f03].count; byte_index++) {
         if ((byte_index & 3) == 0) {
             packed_word = *(u32 *)((u8 *)rec + 0x14 + (byte_index >> 2) * 4) /* PS1-layout */;
-            D_80118588[byte_index] = packed_word;
+            St08_route_group_pool_indices[byte_index] = packed_word;
         } else {
-            D_80118588[byte_index] = packed_word >> ((byte_index & 3) * 8);
+            St08_route_group_pool_indices[byte_index] = packed_word >> ((byte_index & 3) * 8);
         }
     }
 }
@@ -2507,13 +2507,13 @@ void Stg_route_group_keep_distance(StgRec *rec) {
     s16 i;   /* narrow loop index kept: s32 changes 60 lines and shrinks the function from 744 to 704 bytes; asm: `sll v0,s6,16; sra a0,v0,16` narrows the counter (s6/a0) that an addiu steps */
 
     hit = 0;
-    for (i = 0; i < D_801141BC[rec->f03].count; i++) {
-        actor = (StgRec *)(D_8009CF88 + D_80118588[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
+    for (i = 0; i < St08_route_group_counts[rec->f03].count; i++) {
+        actor = (StgRec *)(D_8009CF88 + St08_route_group_pool_indices[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
         actor->fDB &= 0xF9;
         sub = (StgSubCCTimer *)((u8 *)actor + 0xCC); /* PS1-layout */
-        for (j = 0; j < D_801141BC[rec->f03].count; j++) {
+        for (j = 0; j < St08_route_group_counts[rec->f03].count; j++) {
             if (i != j) {
-                Stg_route_check_separation(actor, (StgRec *)(D_8009CF88 + D_80118588[j] * 0x10C)); /* PS1-layout */
+                Stg_route_check_separation(actor, (StgRec *)(D_8009CF88 + St08_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
             }
         }
         if (sub->f0F & 0x20) {
@@ -2525,9 +2525,9 @@ void Stg_route_group_keep_distance(StgRec *rec) {
                 sub->f0F &= 0xEF;
                 sub->f1C = 0xF;
             }
-            for (j = 0; j < D_801141BC[rec->f03].count; j++) {
+            for (j = 0; j < St08_route_group_counts[rec->f03].count; j++) {
                 if (i != j) {
-                    hit = Stg_route_way_clear(actor, (StgRec *)(D_8009CF88 + D_80118588[j] * 0x10C)); /* PS1-layout */
+                    hit = Stg_route_way_clear(actor, (StgRec *)(D_8009CF88 + St08_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
                     if (hit == 0) {
                         break;
                     }
@@ -2732,12 +2732,12 @@ s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 gap, s16 span) {
 
 void Stg_route_member_check_stop(StgRec *arg0);
 
-/* For i below D_801141BC[f03].count: Stg_route_member_check_stop on the record at D_8009CF88 + D_80118588[i] * 0x10C. */
+/* For i below St08_route_group_counts[f03].count: Stg_route_member_check_stop on the record at D_8009CF88 + St08_route_group_pool_indices[i] * 0x10C. */
 void Stg_route_group_check_stops(StgRec *r) {
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
-    for (i = 0; i < D_801141BC[r->f03].count; i++) {
-        Stg_route_member_check_stop((StgRec *)(D_8009CF88 + D_80118588[i] * 0x10C)); /* PS1-layout */
+    for (i = 0; i < St08_route_group_counts[r->f03].count; i++) {
+        Stg_route_member_check_stop((StgRec *)(D_8009CF88 + St08_route_group_pool_indices[i] * 0x10C)); /* PS1-layout */
     }
 }
 
