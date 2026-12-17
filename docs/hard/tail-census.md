@@ -149,7 +149,7 @@ Split the selector lifetime from the slot it retrieves. Two independent ten-byte
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
 | F218 | `st19/text` | `St19_step_point_fx_then_flag` | 440 | 31 | ROW | −28 B, loses a saved register. [The cached countdown zero](hard-m7-fnlstage11.md#L81) hides the high byte of the +0x360 halfword write [M33/M34/M35]. |
-| F238 | `st1d/text` | `St1d_step_burst_then_fade` | 520 | 40 | ROW | [Linked match reverted after formlint](hard-m7-reapply238.md). The bounded selector needs a local comment with widening results. |
+| F238 | `st1d/text` | `St1d_step_burst_then_fade` | 520 | 40 | FAKEMATCH | Restored the [bounded selector](hard-m7-reapply238.md) in 7734df2fbd. The declaration records the cost of widening `row_index`. |
 
 ## Reachability and lifetime (LIVE)
 
