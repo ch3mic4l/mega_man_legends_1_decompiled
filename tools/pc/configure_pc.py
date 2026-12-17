@@ -142,6 +142,8 @@ PCGAME_RELEASE = "release/pc_game"
 FUNCTEST_NAME = "pc_functest"
 CARDTEST_NAME = "pc_cardtest"
 RUNTIME_INCLUDES = ["-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/gpu", "-Isrc/pc/gte", "-Isrc/pc/cd", "-Isrc/pc/data", "-Isrc/pc/card", "-Isrc/pc/sdl", "-Isrc/pc/spu"]
+# the include path of every src/pc/ object (rt_flags below); tools/rename_field.py preprocesses src/pc/ files with it
+PC_SRC_INCLUDES = RUNTIME_INCLUDES + ["-Itools/libchdr/include"]
 JOBS = jobs.PC_JOBS
 
 # the PC build of the shared C (docs/PLAN.md 2.7, item 1). -std=gnu17: gcc 13's default, pinned because gcc 15 defaults to C23 (`f()` = no parameters, no old-style definitions). -fcommon: the PS1 compilers' tentative-definition model.
@@ -1012,7 +1014,7 @@ def generate(root, build_dir, flags_of, elf, out, sanitize=False, repo_root=None
         src_objs = objects(overlay_game[oid], lambda rel: game_cflags(flags_of(rel), pc_flags))
         ovl_objs.append(edge(f"{b}/ovl/{oid}.o", "ovlink", src_objs, implicit=[ovl_elf, "tools/pc/ovl_link.py"],
                              variables={"id": oid, "elf": ovl_elf}))
-    rt_flags = pc_flags + OWN_WARN + RUNTIME_INCLUDES + ["-Itools/libchdr/include"]
+    rt_flags = pc_flags + OWN_WARN + PC_SRC_INCLUDES
     if sanitize:    # ASan does not instrument a common symbol (a tentative definition under -fcommon): the runtime's globals are checked
         rt_flags = rt_flags + ["-fno-common"]
     rt_objs = objects(runtime, lambda rel: rt_flags)
