@@ -517,3 +517,6 @@ St09_entry_1_trigger_0_dest_stage = 0x8011D542;
 St09_entry_2_trigger_0_dest_entry = 0x8011D67B;
 St09_shootable_nearobj_entry_values = 0x8011E4EC;
 St09_shootable_nearobj_shape_flags = 0x8011E4F4;
+St09_slow_forward_hop_steps = 0x8011DE98;
+St09_group_actor_reach_box = 0x8011DF58;
+St09_interactive_object_reach_box = 0x8011DFD8;

@@ -242,3 +242,6 @@ St12_walker_f10_data = 0x801093D4;
 St12_route_and_facing_f78_data = 0x801094A4;
 St12_route_and_facing_f10_data = 0x801094B0;
 St12_circle_scale = 0x801001C4;
+St12_near_actor_reach_box = 0x80109134;
+St12_near_mode2_action_choices = 0x80109278;
+St12_near_mode2_delays = 0x80109288;

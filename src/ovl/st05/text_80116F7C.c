@@ -35,11 +35,11 @@ void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
+extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_60_handlers[], St05_effect_kind_handlers[], St05_pool_C0_handlers[], St05_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
-extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
-extern u32 D_8012E208[], D_8012E2D0[]; /* 40-byte and 8-byte records, passed on by address */
-extern s16 D_8012E44C[];
+extern u32 St05_entry_backdrop_lists[], St05_entry_spawn_lists[], St05_entry_scratchpad50_words[], St05_entry_environment_indices[];
+extern u32 St05_entry_environment_records[], St05_environment_blocks[]; /* 40-byte and 8-byte records, passed on by address */
+extern s16 St05_entry_tile_swap_cells[];
 extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
@@ -179,7 +179,7 @@ void Sce_flag_clear(u32 n);
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
-extern u32 D_80130224[], D_801302AC[];
+extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Scene_reset_script_counters(void);
@@ -218,14 +218,14 @@ extern StgEnt8 St05_area_lock_flag_rows[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
-extern u32 St05_area_scene_handlers[], D_80130930[];
+extern u32 St05_area_scene_handlers[], St05_area_handler_rows[];
 extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
  * once the flag is set. */
 void Stg_run_area_scene_handler(void);
-extern s32 D_80130A2C, D_80130A34;
-extern s16 D_80130A3C[];
+extern s32 St05_area_lock_flag_rows_active, St05_area_lock_flag_rows_clear;
+extern s16 St05_area_tile_swap_cell[];
 void St05_spawn_uptown_kind_32_pair(void);
 /* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
@@ -276,10 +276,10 @@ void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
 void St05_step_offset_actor_animation_21(StgRec *arg0);
-extern u32 D_80130B3C[];
+extern u32 St05_hopper_b_handlers[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
-extern u8 D_80130B60[];
+extern u8 St05_hopper_b_collision_bounds[];
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
@@ -301,9 +301,9 @@ extern u32 St05_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 St05_near_mode1_delay_rows[][16];
-extern u8 D_80131194[];
+extern u8 St05_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_801311F4[];
+extern u8 St05_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -319,8 +319,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St05_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_80131230[][16];
-extern u8 D_80131220[];
+extern u8 St05_near_mode2_delays[][16];
+extern u8 St05_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -428,7 +428,7 @@ extern u32 St05_support_choice_actor_mode_handlers[];
 void St05_update_support_choice_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_6CD0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
-extern u32 D_80131820[];
+extern u32 St05_talk_npc_kind_handlers[];
 s32 Stg_talk_npc_wait_select_b(StgRec *);
 extern u8 D_800987B5;
 
@@ -493,10 +493,10 @@ void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
     func_80051B68((u8 *)obj, 1, -1, 0U);
 }
 
-extern s32 D_80131824[3];
+extern s32 St05_talk_npc_ground_reach_box[3];
 
 /* Step 0 of St05_step_talk_npc_turn_and_talk: marks the record live (f00 mask 0x02), f64 = 0x80, scale 0x1D7 and colour 0x4210, puts it on
- * the ground (func_80048E6C: pos.y and the 16.16 f20), clears f6E/fB0/fB2/f78, f10 = &D_80131824, starts animation 0
+ * the ground (func_80048E6C: pos.y and the 16.16 f20), clears f6E/fB0/fB2/f78, f10 = &St05_talk_npc_ground_reach_box, starts animation 0
  * (func_800322A8) and sets f09 = 0. */
 void St05_init_talk_npc_on_ground(StgRec *rec) {
     s32 ground_y;
@@ -514,7 +514,7 @@ void St05_init_talk_npc_on_ground(StgRec *rec) {
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
-    rec->f10 = (s32)PS1_A(D_80131824);
+    rec->f10 = (s32)PS1_A(St05_talk_npc_ground_reach_box);
     func_800322A8((u8 *)rec, 0, 0);
     rec->f09 = 0;
 }
@@ -1576,7 +1576,7 @@ void St05_step_phase_object_frame(ObjHdr *obj) {
     *(s32 *)(sub + 0x20) = 0;
 }
 
-extern u8 D_80131920[];
+extern u8 St05_attack_actor_collision_bounds[];
 void func_8002F9C4(u8 *, u8 *);
 
 extern St05Start St05_kind0_object_starts[];
@@ -1628,7 +1628,7 @@ void St05_init_kind0_stage_object(u8 *rec, u8 *sub) {
     object->y32 = (u32)(s32)object->pos.y << 16;
     object->z32 = (u32)(s32)object->pos.z << 16;
     health = PS1_P(u8, PS1_P(u32, D_80098844)[object->f02])[8] << 4;
-    object->f78 = PS1_A(D_80131920);
+    object->f78 = PS1_A(St05_attack_actor_collision_bounds);
     object->f08 = 1;
     object->f09 = 0;
     object->f0A = 0;
@@ -2027,7 +2027,7 @@ s32 func_80048EA4(u8 *, s32 *, s32, u32);
 
 /* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): Offset_rotate_y turns the offset (0, 0x300 with bits 0x60,
  * else 0x1800) by the yaw f56 (+0x80 with bits 0x60) into a vector, which is added to the 16.16 position (x +0x1C, z +0x24) and rounded to the halfword point `pos`; the height probe
- * func_80048EA4 (the vector D_80131920) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
+ * func_80048EA4 (the vector St05_attack_actor_collision_bounds) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
  * function takes the yaw as a word (the asm passes yaw + 0x80 without narrowing it) and halfword offsets (Offset_rotate_y narrows them itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
@@ -2045,7 +2045,7 @@ void St05_ease_height_to_selected_level(u8 *rec, u16 *s) {
     off[0] += SW->f1C;
     off[2] += SW->f24;
     func_80030150(off, pos);
-    h = func_80048EA4((u8 *)pos, (s32 *)D_80131920, 0, 0xFFFF);
+    h = func_80048EA4((u8 *)pos, (s32 *)St05_attack_actor_collision_bounds, 0, 0xFFFF);
     lim = -0x4C0;
     if (h >= -0x27F) {
         lim = -0x340;

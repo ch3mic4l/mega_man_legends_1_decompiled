@@ -28,6 +28,9 @@ runs no lint of its own except where the file shows an `MJS GAP:` line for it (d
    same review_range(), no second resolver), and exit 0; an unresolvable range prints its `MJS GAP:` line and exits 3. Servbot runs it
    (`review_rangelint.identity`) before it reuses an earlier run, so a named end that moved (`B..candidate`, a symbolic BASE) starts a
    new run even when the report's bytes and the checkout's HEAD did not change; no reuse when it fails.
+6. Re-adoption (m7-revlintcollect1): when FILE is still the PENDING note of a job submitted for the SAME key (Servbot ran this command
+   again at its start because a dispatcher stop or a reboot killed the collector), that job is collected: no second submit, and the
+   wait is what is left of WAIT since its first submit. A file of another key (a moved range) submits as usual.
 Exit: 0 collected (every lint section read; findings are a result, not a failure), 3 not collected (an `MJS GAP:` for the whole batch),
 2 usage. Servbot records the job id (`revlint-job: MJS job ID`) only on exit 0, so a later dispatch collects again (same key, same job).
 """
@@ -84,8 +87,26 @@ class Gap(Exception):
     """A reason the batch cannot be collected: one `MJS GAP:` line."""
 
 
+TIME_FMT = "%Y-%m-%d %H:%M:%S %z"
+
+
 def now():
-    return datetime.datetime.now().astimezone().strftime("%Y-%m-%d %H:%M:%S %z")
+    return datetime.datetime.now().astimezone().strftime(TIME_FMT)
+
+
+def adopted(out, key):
+    """(job, route, submitted) when FILE is still the PENDING note of a job this script submitted for the same key (m7-revlintcollect1: Servbot
+    re-adopts a run whose collector a dispatcher stop or a reboot killed by running this command again), else None. The job is reused, never
+    submitted a second time, and the wait counts from its first submit."""
+    try:
+        text = Path(out).read_text(errors="replace")
+    except OSError:
+        return None
+    m = re.search(r"^MJS job: (\S+) \(key (\S+); route (.*)\)$", text, re.M)
+    s = re.search(r"^state: PENDING: MJS job (\S+) submitted (\d{4}-\d\d-\d\d \d\d:\d\d:\d\d [+-]\d{4})", text, re.M)
+    if not (m and s and ID_RE.match(m.group(1)) and m.group(2) == key and s.group(1) == m.group(1)):
+        return None
+    return m.group(1), m.group(3), s.group(2)
 
 
 def write_whole(path, text):
@@ -365,15 +386,29 @@ def main(argv=None):
     if a.dry_run:
         print(f"revlint-job: dry run range={base}..{head} key={key}\n{body}")
         return 0
-    write_whole(out, header(review, a.report, base, head) + f"state: PENDING: submitting the MJS job (key {key}) since {now()}\n")
-    try:
-        job, route = submit(head, key, ("mml-revlint-" + review)[:60], body, a.route, build)
-    except Gap as e:
-        return gap(str(e))
-    print(f"revlint-job: MJS job {job} key={key} route={route}", flush=True)
-    write_whole(out, header(review, a.report, base, head, job, key, route)
-                + f"state: PENDING: MJS job {job} submitted {now()}; this file gets the collected results when it ends\n")
-    w = wait(job, a.wait)
+    prior = adopted(out, key)
+    if prior:   # a re-adopted run (Servbot restarted this command after its collector died): the job it already submitted, no second submit
+        job, route, submitted = prior
+        print(f"revlint-job: MJS job {job} key={key} route={route}", flush=True)
+        write_whole(out, header(review, a.report, base, head, job, key, route)
+                    + f"state: PENDING: MJS job {job} submitted {submitted}; re-adopted {now()} (no second submit); "
+                    + "this file gets the collected results when it ends\n")
+        try:
+            spent = (datetime.datetime.now().astimezone() - datetime.datetime.strptime(submitted, TIME_FMT)).total_seconds()
+        except ValueError:
+            spent = 0
+        left = max(1, int(a.wait - max(0, spent)))
+    else:
+        write_whole(out, header(review, a.report, base, head) + f"state: PENDING: submitting the MJS job (key {key}) since {now()}\n")
+        try:
+            job, route = submit(head, key, ("mml-revlint-" + review)[:60], body, a.route, build)
+        except Gap as e:
+            return gap(str(e))
+        print(f"revlint-job: MJS job {job} key={key} route={route}", flush=True)
+        write_whole(out, header(review, a.report, base, head, job, key, route)
+                    + f"state: PENDING: MJS job {job} submitted {now()}; this file gets the collected results when it ends\n")
+        left = a.wait
+    w = wait(job, left)
     if w == 124:
         return gap(f"MJS job {job} still running after the {a.wait} s wait (read `mjs logs {job}` once it ends, or a later dispatch collects it)")
     st, reason = state(job)

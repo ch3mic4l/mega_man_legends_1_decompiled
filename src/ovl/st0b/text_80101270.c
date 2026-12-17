@@ -907,17 +907,17 @@ void St0b_step_scene_offset_with_cues(StgHdlRec *handler) {
 
 void func_80032488(void *rec);
 void Stg_step_model_row_halfword_script_pair_rows_10_12(void *, void *);
-extern u32 D_8011A420[];
+extern u32 St0b_variant_script_actor_mode_handlers[];
 
-/* Per-frame update of the variant script actor (state table D_8011A420, entry 0 St0b_init_variant_script_actor); St0b_pool_40_kind_09_subhandlers +0x20. */
-/* Calls the handler D_8011A420[f09] with the record, calls func_80032488 on it when f0D is 0, then
+/* Per-frame update of the variant script actor (state table St0b_variant_script_actor_mode_handlers, entry 0 St0b_init_variant_script_actor); St0b_pool_40_kind_09_subhandlers +0x20. */
+/* Calls the handler St0b_variant_script_actor_mode_handlers[f09] with the record, calls func_80032488 on it when f0D is 0, then
  * calls Stg_step_model_row_halfword_script_pair_rows_10_12 with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void St0b_variant_script_actor_update(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
     u8 *p = (u8 *)(StgRec *)h + 0x4E0;
 
-    PS1_FN(StgFn, D_8011A420[((StgRec *)h)->f09])((StgRec *)h);
+    PS1_FN(StgFn, St0b_variant_script_actor_mode_handlers[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }
@@ -1119,17 +1119,17 @@ void Stg_step_model_row_halfword_script_pair_rows_10_12(void *rec, void *blk) {
 
 void func_80032488(void *rec);
 void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *arg0, void *arg1);
-extern u32 D_8011A570[];
+extern u32 St0b_script_actor_A570_mode_handlers[];
 
-/* Per-frame update of the scripted actor of state table D_8011A570; St0b_pool_40_kind_09_subhandlers +0x24. */
-/* Calls the handler D_8011A570[f09] with the record, calls func_80032488 on it when f0D is 0, then
+/* Per-frame update of the scripted actor of state table St0b_script_actor_A570_mode_handlers; St0b_pool_40_kind_09_subhandlers +0x24. */
+/* Calls the handler St0b_script_actor_A570_mode_handlers[f09] with the record, calls func_80032488 on it when f0D is 0, then
  * calls Stg_step_model_row_halfword_script_pair_rows_10_12_b with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void St0b_script_actor_A570_update(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
     u8 *p = (u8 *)(StgRec *)h + 0x4E0;
 
-    PS1_FN(StgFn, D_8011A570[((StgRec *)h)->f09])((StgRec *)h);
+    PS1_FN(StgFn, St0b_script_actor_A570_mode_handlers[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }
@@ -1214,7 +1214,7 @@ void St0b_step_animation_2_script_cues(StgRec *rec) {
     }
 }
 
-/* Slot 4 of the animation script table D_8011A570 returns without updating the record. */
+/* Slot 4 of the animation script table St0b_script_actor_A570_mode_handlers returns without updating the record. */
 void St0b_idle_animation_script_4(StgRec *unused) {}
 
 /* Starts animation 3 and the opening script row on entry.
@@ -1324,17 +1324,17 @@ void Stg_step_model_row_halfword_script_pair_rows_10_12_b(void *rec, void *blk) 
 }
 
 void Stg_step_model_row_halfword_script_pair_2A_40_a(void *, void *);
-extern u32 D_8011A75C[];
+extern u32 St0b_lake_cued_actor_mode_handlers[];
 
-/* Per-frame update of the lake cued actor (state table D_8011A75C, entry 0 Stg_init_lake_cued_actor); St0b_pool_40_kind_0B_subhandlers +0x14. */
-/* Calls the handler D_8011A75C[f09] with the record, calls func_80032488 on it when f0D is 0, then
+/* Per-frame update of the lake cued actor (state table St0b_lake_cued_actor_mode_handlers, entry 0 Stg_init_lake_cued_actor); St0b_pool_40_kind_0B_subhandlers +0x14. */
+/* Calls the handler St0b_lake_cued_actor_mode_handlers[f09] with the record, calls func_80032488 on it when f0D is 0, then
  * calls Stg_step_model_row_halfword_script_pair_2A_40_a with the record and the address at +0x4E0. */
 /* FAKEMATCH(D7): the +0x4E0 payload address is held across dispatch and optional animation for the tail call (refused 2026-10-26, reaffirmed by R2). */
 void St0b_lake_cued_actor_update(ObjHdr *h) {
     /* device: early address held across calls (D7), refused */
     u8 *p = (u8 *)(StgRec *)h + 0x4E0;
 
-    PS1_FN(StgFn, D_8011A75C[((StgRec *)h)->f09])((StgRec *)h);
+    PS1_FN(StgFn, St0b_lake_cued_actor_mode_handlers[((StgRec *)h)->f09])((StgRec *)h);
     if (((StgRec *)h)->f0D == 0) {
         func_80032488((StgRec *)h);
     }
@@ -1516,7 +1516,7 @@ void Stg_step_lake_actor_timed_cues(StgRec *actor) {
     }
 }
 
-/* Slot 7 of the lake cued actor table D_8011A75C returns without updating the record. */
+/* Slot 7 of the lake cued actor table St0b_lake_cued_actor_mode_handlers returns without updating the record. */
 void St0b_idle_lake_cued_actor_7(StgRec *unused) {}
 
 extern s32 St0b_first_model_row_sequences_c[];
@@ -1879,7 +1879,7 @@ void Chase_init(u8 *, u8, u32);
 void Stg_update_multi_part_actor(StgRec *);
 extern u32 D_8009884C;
 u8 *Pool_take_class20_actor(void);
-extern u8 D_8011AAF0[];
+extern u8 St0b_child_spawn_burst_sequence[];
 extern u8 St0b_lake_multipart_actor_collision_bounds[];
 
 /* The spawn sequence at +0xBC of the sub-record (record +0x43C), run by Stg_step_lake_child_spawn: the state byte, a byte its first state clears and the
@@ -2000,7 +2000,7 @@ void Stg_init_lake_multipart_actor(StgRec *actor) {
     sub->f9C = 0;
     old_b0 = actor->fB0;
     sub->fx_timer = 0;
-    sub->fE0 = PS1_A(D_8011AAF0);
+    sub->fE0 = PS1_A(St0b_child_spawn_burst_sequence);
     sub->fA2 = old_b0;
     sub->fA0 = old_b0;
     i = 0;
@@ -2509,7 +2509,7 @@ void St0b_step_timed_player_chase(StgRec *rec) {
  * waypoints, adjusts its speed near the player, and retires component groups.
  * Reads the waypoint/count tables, updates the actor and calls turn/move/effect
  * helpers. The caller and the component identities are not yet established. */
-extern StgPos D_8011AB24[];
+extern StgPos St0b_waypoint_component_routes[];
 extern s16 St0b_waypoint_component_start_pose[];
 typedef struct {
     u16 count;
@@ -2603,7 +2603,7 @@ void Stg_waypoint_component_step(StgRec *obj) {
         actor->parts[8].status = -1; /* PS1-layout: component status byte */
         /* fall through */
     case 1:
-        target = &D_8011AB24[D_800C1B61[0] * 4] + (s16)tail->f384;
+        target = &St0b_waypoint_component_routes[D_800C1B61[0] * 4] + (s16)tail->f384;
         tail->end.waypoint = PS1_A(target);
         turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)target, actor->rot.y, 0x40);
         actor->rot.y = (actor->rot.y + turn) & 0xFFF;

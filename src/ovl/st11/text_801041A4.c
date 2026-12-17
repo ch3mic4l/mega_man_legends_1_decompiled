@@ -1963,9 +1963,9 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
 extern s8 D_800B56B7;
 extern s8 D_800B56B8;
-extern u8 D_8010A484[];
+extern u8 St11_aimed_shot_collision_bounds[];
 
-/* Sets fC4 and +0xC8 to 0, ORs 6 into f00 and 0x20 into f06 and stores D_8010A484 in f78. The rotation vx is f66 when bit 6 of f03 is set, else
+/* Sets fC4 and +0xC8 to 0, ORs 6 into f00 and 0x20 into f06 and stores St11_aimed_shot_collision_bounds in f78. The rotation vx is f66 when bit 6 of f03 is set, else
  * Camera_get_shot_pitch() after Nearobj_mask_clear(f0D); vy is f64 & 0xFFF. Random jitter is added to vx and vy: (rand() & 7) - 4 doubled when bit 6 of
  * f03 is set, otherwise by D_800B56B8 (0: rand() & 3 less 2, 1: rand() & 7 less 4, else rand() & 0xF less 8, each doubled). RotMatrixYXZ and
  * ScaleMatrix(0x1000) build the matrix at +0x8C, and ApplyMatrix turns (0, 0, -0x1000) into f44/f46/f48 (times 15 / 2, or times 25 / 4 when bit 6
@@ -1984,7 +1984,7 @@ void Stg_shot_init(StgRec *rec) {
     STG_SET_HALF_BYTE_BYTE(rec->fC8, rec->fCA, rec->fCB, 0, 0, 0); /* one word store over fC8, fCA and fCB */
     rec->f00 |= 6;
     rec->f06 |= 0x20;
-    rec->f78 = (s32)PS1_A(D_8010A484);
+    rec->f78 = (s32)PS1_A(St11_aimed_shot_collision_bounds);
     if (rec->f03 & 0x40) {
         rot.vx = rec->f66;
     } else {

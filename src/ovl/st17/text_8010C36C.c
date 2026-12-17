@@ -21,9 +21,9 @@
 #include "mojislot.h"
 #include "movecheck.h"
 #include "stage_id.h"
-extern u8 D_80122060[];
-extern u8 D_80122074[];
-extern u8 D_80121AA8[];
+extern u8 St17_scene_06_cue_3_spawn_record[];
+extern u8 St17_scene_06_cue_2_spawn_record[];
+extern u8 St17_scene_03_cue_3_spawn_record[];
 void Actor_pose_build_yxz(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
 void St17_dispatch_particle(StgRec *);
@@ -2430,7 +2430,7 @@ extern u8 St17_sprite_drop_flag8_clear_frame_bytes_96[12];
 extern u8 St17_sprite_drop_flag8_clear_frame_bytes_97[11];
 extern u8 St17_sprite_drop_flag8_set_frame_bytes_96[12];
 extern u8 St17_sprite_drop_flag8_set_frame_bytes_97[11];
-/* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+/* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's St05_sprite_drop_states (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of St17_sprite_drop_flag8_clear_frame_bytes_96 (flag 8 clear) / St17_sprite_drop_flag8_set_frame_bytes_96 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).
@@ -4717,7 +4717,7 @@ void St17_defer_record_24_free_5014(StgRec *rec) {
 
 s32 func_80042238(u8 *);
 void Stg_spawn_linked_records(StgRec *);
-extern u32 D_80122B48;
+extern u32 St17_air_battle_pool_record_ptr;
 extern u16 D_800C0F96[];
 
 /* Spawns the linked scene records and places the player at the
@@ -4745,7 +4745,7 @@ void St17_step_player_entry_pose(StgRec *controller) {
         player->rot2 = player->rot;
         player->f76 = 1;
         player->f74 = 0;
-        player->fC0 = D_80122B48;
+        player->fC0 = St17_air_battle_pool_record_ptr;
         controller->state += 1;
         break;
     case 1:
@@ -4790,7 +4790,7 @@ void St17_place_player_for_entry_mode_2(StgRec *controller) {
     player->rot2 = player->rot;
     player->f76 = 1;
     player->f74 = 0;
-    player->fC0 = D_80122B48;
+    player->fC0 = St17_air_battle_pool_record_ptr;
     controller->f08 = 1;
     controller->f09 = 0;
     controller->state = 0;
@@ -4817,7 +4817,7 @@ void St17_place_player_for_entry_mode_3(StgRec *controller) {
     player->rot2 = player->rot;
     player->f76 = 1;
     player->f74 = 0;
-    player->fC0 = D_80122B48;
+    player->fC0 = St17_air_battle_pool_record_ptr;
     controller->f08 = 1;
     controller->f09 = 0;
     controller->state = 0;

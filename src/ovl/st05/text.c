@@ -55,23 +55,23 @@ void Pool_defer_class40_free(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
-extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
+extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_60_handlers[], St05_effect_kind_handlers[], St05_pool_C0_handlers[], St05_pool_E0_handlers[];
 
-/* Stores the addresses of six tables (D_8012D9C4, D_8012DB04, D_8012DB2C, D_8012DBEC, D_8012DC1C, D_8012DC30)
+/* Stores the addresses of six tables (St05_pool_20_handler_rows, St05_pool_40_handler_rows, St05_pool_60_handlers, St05_effect_kind_handlers, St05_pool_C0_handlers, St05_pool_E0_handlers)
    into scratchpad words 0x58..0x6C. */
 void Stg_install_kind_handlers(void) {
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(D_8012D9C4);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(D_8012DB04);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(D_8012DB2C);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(D_8012DBEC);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(D_8012DC1C);
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(D_8012DC30);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)) = PS1_A(St05_pool_20_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x5C)) = PS1_A(St05_pool_40_handler_rows);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x60)) = PS1_A(St05_pool_60_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x64)) = PS1_A(St05_effect_kind_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x68)) = PS1_A(St05_pool_C0_handlers);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x6C)) = PS1_A(St05_pool_E0_handlers);
 }
 
 #include "ovl/stgrect.h"
-extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
-extern u32 D_8012E208[], D_8012E2D0[]; /* 40-byte and 8-byte records, passed on by address */
-extern s16 D_8012E44C[];
+extern u32 St05_entry_backdrop_lists[], St05_entry_spawn_lists[], St05_entry_scratchpad50_words[], St05_entry_environment_indices[];
+extern u32 St05_entry_environment_records[], St05_environment_blocks[]; /* 40-byte and 8-byte records, passed on by address */
+extern s16 St05_entry_tile_swap_cells[];
 extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 void Map_overlay_select_stage_row(s32);
@@ -87,7 +87,7 @@ void Stg_entry_setup(void) {
     s32 o;
     s32 x, y, w, h;
     u32 word;
-    Backdrop_load_layers(PS1_P(void, D_8012DCFC[D_800C1B61[0]]));
+    Backdrop_load_layers(PS1_P(void, St05_entry_backdrop_lists[D_800C1B61[0]]));
     o = D_800C1B61[0] * 8;
     w = STAGE_RECT_W(o);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
@@ -116,8 +116,8 @@ void Stg_entry_setup(void) {
             D_800B55FE[0] = 0;
         }
         if (Sce_flag_test(0x214) != 0 && Sce_flag_test(0x24A) == 0) {
-            Stage_idx_swap_node(Map_cell_tile(D_8012E44C), 0xF0000);
-            Stage_idx_swap_node(Map_cell_tile(D_8012E44C + 4), 0xF0100);
+            Stage_idx_swap_node(Map_cell_tile(St05_entry_tile_swap_cells), 0xF0000);
+            Stage_idx_swap_node(Map_cell_tile(St05_entry_tile_swap_cells + 4), 0xF0100);
         }
         break;
     case 1:
@@ -126,9 +126,9 @@ void Stg_entry_setup(void) {
         }
         break;
     }
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8012E1F4[D_800C1B61[0]];
-    func_8002EA50(PS1_P(void, D_8012DFB8[D_800C1B61[0]]), D_800C356D[0]);
-    Scene_apply_environment((u8 *)&D_8012E2D0[D_8012E438[D_800C1B61[0]] * 2], (u8 *)&D_8012E208[D_800C1B61[0] * 10]);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St05_entry_scratchpad50_words[D_800C1B61[0]];
+    func_8002EA50(PS1_P(void, St05_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Scene_apply_environment((u8 *)&St05_environment_blocks[St05_entry_environment_indices[D_800C1B61[0]] * 2], (u8 *)&St05_entry_environment_records[D_800C1B61[0] * 10]);
     Map_overlay_select_stage_row(0);
     St05_apply_chapter_lock_rows();
 }
@@ -1938,7 +1938,7 @@ void St05_run_scene_0E_with_slots(TitleCtl *c) {
 
 extern u32 D_800BC7F0;
 extern s8 D_800C1B11;
-extern u32 D_80130224[], D_801302AC[];
+extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 void func_8001F158(void);
 void Player_clear_request(void);
 void Sound_key_off_voices_15_to_23(void);
@@ -1967,8 +1967,8 @@ void Stg_step_title_continue(TitleCtl *controller) {
         if (func_80042238((u8 *)player) != 0) {
             Scene_reset_script_counters();
             Camera_init_scene_motion(0, 0, 0);
-            D_800BC7F0 = PS1_A(D_801302AC);
-            controller->cb = PS1_A(D_80130224);
+            D_800BC7F0 = PS1_A(St05_title_continue_camera_script);
+            controller->cb = PS1_A(St05_title_continue_callback);
             Stg_spawn_list_by_index(3);
             Stg_scene_slots_reset();
             Stg_scene_slot_start(0, 4);

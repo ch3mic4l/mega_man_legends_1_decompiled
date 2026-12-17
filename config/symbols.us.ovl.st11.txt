@@ -252,3 +252,5 @@ St11_drop_sprite_flag8_v = 0x8010A46D;
 St11_sprite_fx_kind3_f24_values = 0x8010006C;
 St11_sprite_fx_kind3_f0c_values = 0x80100070;
 St11_hold_marker_f10_data = 0x8010E184;
+St11_near_actor_reach_box = 0x8010A1B0;
+St11_aimed_shot_collision_bounds = 0x8010A484;

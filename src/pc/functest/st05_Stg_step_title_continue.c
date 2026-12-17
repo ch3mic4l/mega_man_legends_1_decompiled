@@ -47,7 +47,7 @@ void st05__Stg_step_title_continue(TitleCtl *c);
 #define O_A395C 0x000A395Cu  /* D_800A395C */
 #define O_C1B11 0x000C1B11u  /* D_800C1B11 */
 #define O_REC 0x00131000u    /* the callback record of the cases */
-#define O_REC0 0x00130224u   /* D_80130224: where state 0 points the controller; the cases mirror their record here */
+#define O_REC0 0x00130224u   /* St05_title_continue_callback: where state 0 points the controller; the cases mirror their record here */
 #define A_30224 (PS1_KSEG0_BASE | 0x130224U)
 #define A_302AC (PS1_KSEG0_BASE | 0x1302ACU)
 #define CTL_DEFAULT 0x000989F8u /* D_800989F8 */
@@ -91,7 +91,7 @@ typedef struct {
     s32 r42, q, rde;       /* func_80042238, the flag query (0x60F), Scene_check_skip_request */
     u8 rec0, rec1;         /* the callback record's first two bytes */
     u32 w4, w8;            /* its words at +4 and +8 */
-    int cbmode;            /* 0: the record at O_REC, 1: inside the controller (c + 0x10), 2: at D_80130224's place */
+    int cbmode;            /* 0: the record at O_REC, 1: inside the controller (c + 0x10), 2: at St05_title_continue_callback's place */
     Mut mut[2];
     u32 nmut;
 } Case;
@@ -433,7 +433,7 @@ static void setup(const Case *cs) {
     wb(O_C1B11, cs->c1b11);
     rec = cs->cbmode == 1 ? cs->c + 0x10 : cs->cbmode == 2 ? O_REC0 : O_REC;
     wr32(cs->c + 0xA4, PS1_KSEG0_BASE | rec);
-    /* the record, in every place a cb can point at: its own, and D_80130224's (state 0 repoints the controller there) */
+    /* the record, in every place a cb can point at: its own, and St05_title_continue_callback's (state 0 repoints the controller there) */
     {
         u32 places[2], k;
 

@@ -118,3 +118,7 @@ Support_model_a_pos_z = 0x801EE018;
 Support_model_b_pos_x = 0x801EE814;
 Support_model_b_pos_y = 0x801EE816;
 Support_model_b_pos_z = 0x801EE818;
+Support_model_a_header_w0 = 0x801EE000;
+Support_model_a_header_w1 = 0x801EE004;
+Support_model_b_header_w0 = 0x801EE800;
+Support_model_b_header_w1 = 0x801EE804;

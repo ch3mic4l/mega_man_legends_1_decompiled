@@ -47,7 +47,7 @@ extern u8 D_80098788;
 extern u32 D_80098934; /* the address of the buffer being filled (a scalar: at -G0 each read is its own lui/lw) */
 extern s8 Support_player_start_by_stage[];
 extern s32 Support_view_focus_x, Support_view_focus_y, Support_view_focus_z, Support_view_distance, Support_view_yaw, Support_view_pitch;
-extern s32 D_801EE000, D_801EE004, Support_model_a_step, D_801EE800, D_801EE804, Support_model_b_step;
+extern s32 Support_model_a_header_w0, Support_model_a_header_w1, Support_model_a_step, Support_model_b_header_w0, Support_model_b_header_w1, Support_model_b_step;
 void Support_set_player_start(s32 entry);
 void Sound_key_off_voices_15_to_23(void);
 
@@ -68,7 +68,7 @@ void Support_open_step(void) {
     case 0:
     default:
         (*step)++;
-        D_801EE000 = 0x112003;
+        Support_model_a_header_w0 = 0x112003;
         Support_view_distance = 0x180;
         Support_view_pitch = 0x80;
         Support_view_focus_x = 0x40;
@@ -76,10 +76,10 @@ void Support_open_step(void) {
         Support_view_yaw = 0;
         Support_view_focus_z = 0;
         Support_model_a_step = 0;
-        D_801EE004 = 0x30000;
+        Support_model_a_header_w1 = 0x30000;
         Support_model_b_step = 0;
-        D_801EE800 = 0x52003;
-        D_801EE804 = 0x30000;
+        Support_model_b_header_w0 = 0x52003;
+        Support_model_b_header_w1 = 0x30000;
         Support_set_player_start(Support_player_start_by_stage[*(s8 *)&Game_stage]); /* PS1-layout: the stage byte of Game_stage */
         Sound_key_off_voices_15_to_23();
         break;
