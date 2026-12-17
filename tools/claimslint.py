@@ -611,8 +611,10 @@ TASK_ATTEMPT_RE = re.compile(r"\b(m7-[A-Za-z0-9-]+?)(?:\s+|-)(r\d+)\b")
 SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)*(m7-[A-Za-z0-9-]+?)(?:[ -](r\d+))?:")      # `[main] m7-x r2: ...`
 # `[docs] subrechdr1fix2: ...`: the project's usual bare-name subject (no `m7-`); a task only when docs/claims.md names it (m7-exrekey1fix1)
 BARE_SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)+([A-Za-z][A-Za-z0-9-]*?)(?:[ -](r\d+))?:")
-# `[main] game_x: ... (m7-x)`: the project's trailing task tag without an attempt (m7-mergebase1)
-TRAILING_TASK_RE = re.compile(r"\((m7-[a-z0-9-]*[a-z0-9])\)\s*$")
+# `[main] game_x: ... (m7-x)`: the project's trailing task tag without an attempt (m7-mergebase1), also as the last `; ` item of the
+# closing parenthesis, `[st1d] F: ... (no codegen change; m7-x)` (m7-orchtools1: b54d825ab9, bfc2e5b799 were charged to the gated task);
+# the text before the `;` may hold one level of parentheses. `(see m7-x)`, `(m7-x; later)` and `(a, m7-x)` are no tag.
+TRAILING_TASK_RE = re.compile(r"\((?:(?:[^()]|\([^()]*\))*;\s*)?(m7-[a-z0-9-]*[a-z0-9])\)\s*$")
 
 
 def _show(cwd, rev_path):
@@ -634,7 +636,7 @@ def named_task(cwd, sha, subject, own):
     """The task (`m7-NAME rN`) a commit SUBJECT names, or None when it names none: the one it starts with after its `[tag]`
     (`[main] m7-x: ...`, `m7-x r2: ...`), else an attempt named anywhere in it (OWN when that is one of them), else a bare name after
     the `[tag]` (`[docs] x: ...` is m7-x) when it is OWN's name or docs/claims.md at the commit's parent has a row of m7-x
-    (m7-exrekey1fix1), else the task of a trailing `(m7-NAME)` tag (`[main] game_x: ... (m7-x)`, no other task named) when that is OWN's
+    (m7-exrekey1fix1), else the task of a trailing `(m7-NAME)` or `(...; m7-NAME)` tag (`[main] game_x: ... (m7-x)`, no other task named) when that is OWN's
     name or docs/claims.md at the parent has a row of it (m7-mergebase1: subrec239's code commits on lane6 were charged to the gated
     task). A name without an attempt is OWN's attempt when it is OWN's name, else the latest attempt with a row in
     docs/claims.md at the commit's parent (r1 when none)."""
@@ -682,11 +684,15 @@ def commit_task(cwd, sha, subject, own):
 # Task ids are lower case: `m7-NAME` and the like are placeholders in a subject, no task (m7-mergebase1: a claim-row subject
 # describing the attribution fix itself named `m7-NAME` and failed closed as a second task)
 MENTION_RE = re.compile(r"(?<![A-Za-z0-9_-])(m7-[a-z0-9-]*[a-z0-9])(?![A-Za-z0-9_])")
+# `m7-x` is the placeholder this file's own comments and messages use for "a task" (`(...; m7-x)`): a mention of it is no second
+# task (m7-orchtools1: the subject of b81b4d61e9, which describes the trailing-tag form, failed closed at the task's own tip gate).
+# Only a mention: a subject that starts with it (`[tools] m7-x r1: ...`) still names it as its task.
+PLACEHOLDER_TASKS = frozenset({"m7-x"})
 
 
 def mentioned(subject):
-    """The task names (`m7-NAME`, attempt suffix `-rN` dropped) a SUBJECT mentions anywhere."""
-    return {re.sub(r"-r\d+$", "", m) for m in MENTION_RE.findall(subject)}
+    """The task names (`m7-NAME`, attempt suffix `-rN` dropped) a SUBJECT mentions anywhere, the placeholder `m7-x` left out."""
+    return {re.sub(r"-r\d+$", "", m) for m in MENTION_RE.findall(subject)} - PLACEHOLDER_TASKS
 
 
 def _diff_paths(cwd, sha):
@@ -748,13 +754,15 @@ def attributed_findings(base, tip, tid, cwd=None, exempt=False):
     Fail closed, one finding with the reason: its subject names a second task (`m7-` names other than the one it is attributed
     to, the gated task's included), or it touches a path the gated task's own LIVE row claims at its parent. A subject attributed
     to the gated task itself that names a second task fails closed the same way (m7-retrotool29fix1); one naming only the gated
-    task is judged against the gated task's rows as before. Otherwise it is
+    task is judged against the gated task's rows as before; so is one whose other names have no claim row anywhere (has_row:
+    a subject that quotes an example name, m7-orchtools1: a task that never claimed a file owns no commit, and the gated task's
+    own row is the strict reading; a commit attributed to ANOTHER task keeps failing closed on any second name). Otherwise it is
     judged by range_findings over SHA^..SHA against ITS rows (no EXEMPT), as before. reportlint's [X1] and the CLI both run it."""
     own = task_key(tid)
     if own is None:
         raise ValueError(f"--task {tid}: want mml-m7-NAME-rN, m7-NAME-rN or 'm7-NAME rN'")
     others, ambiguous, order = [], [], []
-    lanes = None
+    lanes = rowed = None
 
     def tip_lanes():
         nonlocal lanes
@@ -763,6 +771,18 @@ def attributed_findings(base, tip, tid, cwd=None, exempt=False):
             if not lanes:
                 lanes = {c[0] for c, _ in own_rows(_show(cwd, f"{tip}:{ARCHIVE}"), own)}
         return lanes
+
+    def has_row(name, sha):
+        """Whether a claim row of task NAME (any attempt) exists: docs/claims.md at SHA's parent or at the tip, or the archive
+        at the tip. No readable claims table at the tip: yes (fail closed)."""
+        nonlocal rowed
+        if rowed is None:
+            live = table_rows(_show(cwd, f"{tip}:{CLAIMS}"))
+            if not live:
+                return True
+            rowed = {t.split(" ")[0] for _, x in live + table_rows(_show(cwd, f"{tip}:{ARCHIVE}"))
+                     if (c := split_cells(x)) and len(c) == 3 and (t := own_task(c))}
+        return name in rowed or any(t and t.split(" ")[0] == name for t in _row_tasks(cwd, sha))
 
     def skip(sha, message):
         order.append(sha)
@@ -781,6 +801,8 @@ def attributed_findings(base, tip, tid, cwd=None, exempt=False):
         # m7-retrotool29fix1: two distinct task names fail closed before the own-task return (a subject that selects OWN and
         # names another task too is not plainly the gated task's); a subject naming only OWN keeps ordinary own coverage
         extra = sorted(mentioned(subject) - {task.split(" ")[0]})
+        if task == own:
+            extra = [x for x in extra if has_row(x, sha)]
         if task == own and not extra:
             return False
         if extra:

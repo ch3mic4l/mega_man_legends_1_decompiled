@@ -581,6 +581,45 @@ def park_times(path, queue, tasks):
     return times
 
 
+# Servbot's events that end a task's stay on its pane: it parks (the pane is freed and the row's `pane` cleared), finishes or goes back
+_PANE_OUT = ("task-park", "task-done", "task-failed", "task-cancelled", "task-released", "task-retry", "task-back")
+
+
+def pane_work(path, queue):
+    """{pane: {"task": id, "since": time, "until": time or None}}: the latest stay of a task on each pane, from Servbot's events log: a
+    `task-start ... pane=P` (a first start or a `resumed` one alike) until that task's next park, finish, failure, cancel, release or
+    return to the queue (`until` None: still there). A parked task's row keeps no pane and no finish time, so the rows alone lose the
+    work a pane did on resumed tasks (m7-orchtools1: mml-coder2 "free for 2h32m" while it worked two resumed tasks). A later
+    `task-start` on the pane replaces the entry. Missing log: {}."""
+    out, at = {}, {}
+    try:
+        with path.open(errors="replace") as events:
+            for line in events:
+                fields = line.split()
+                if len(fields) < 4 or fields[2] != f"queue={queue}" or not fields[3].startswith("id="):
+                    continue
+                kind = fields[1]
+                if kind != "task-start" and kind not in _PANE_OUT:
+                    continue
+                try:
+                    ts = datetime.fromisoformat(fields[0]).timestamp()
+                except ValueError:
+                    continue
+                task_id = fields[3].removeprefix("id=")
+                if kind == "task-start":
+                    pane = next((f.removeprefix("pane=") for f in fields[4:] if f.startswith("pane=")), None)
+                    if pane:
+                        out[pane] = {"task": task_id, "since": ts, "until": None}
+                        at[task_id] = pane
+                else:
+                    pane = at.pop(task_id, None)
+                    if pane and out[pane]["task"] == task_id and out[pane]["until"] is None:
+                        out[pane]["until"] = ts
+    except OSError:
+        pass  # without the log the rows decide alone, as before
+    return out
+
+
 def servbot_core():
     """Servbot's own `core` module (its rules: `blockers`, `claim_overlap`, `pre_review_hold`), from the import path, else from $SERVBOT_SRC or
     ~/servbot (the checkout the `servbot` command runs). None when neither has it."""
@@ -1161,6 +1200,7 @@ def collect(a, now, th_cfg):
     jobs = _json_cmd(["servbot", "job", "ls", "--all", "--json", *q], "servbot job ls")
     db_path = Path(os.environ.get("SERVBOT_DB") or Path.home() / ".local/share/servbot/servbot.db")
     parked_at = park_times(db_path.resolve().with_name("events.log"), a["queue"], tasks)
+    pane_stays = pane_work(db_path.resolve().with_name("events.log"), a["queue"])
     lanes = resolve_branches(_servbot_panes(repo), th_cfg["branches"], tasks, _worktree_branches(repo))
     coders = _servbot_coders(repo)
     reviewers = _servbot_coders(repo, role="review")
@@ -1240,7 +1280,7 @@ def collect(a, now, th_cfg):
                                 th_cfg.get("review_changes_max_age_hours", DEFAULTS["review_changes_max_age_hours"]), carried)
     return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
             "tip_merge_ts": tip_merge_ts, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
-            "reviews_text": reviews_text, "parked_at": parked_at, "idle_panes": panes, "unhandled_reviews": changes,
+            "reviews_text": reviews_text, "parked_at": parked_at, "pane_work": pane_stays, "idle_panes": panes, "unhandled_reviews": changes,
             "carried_reviews": carried, "coders": coders, "reviewers": reviewers, "runnable": runnable, "held_tips": held_tips(orch),
             "progress": progress_rows(repo, branch=branch), "branch": branch, "agent_states": agent_states(agents),
             "orch_context": orch_context(agents, a.get("orch_agent") or ORCH_AGENT)}
@@ -1465,7 +1505,7 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     # Servbot's own blockers decide what is ready (`runnable`, from collect()); unreadable: the check is skipped, never guessed
     blockers_unread = d.get("coders") is not None and "runnable" in d and d["runnable"] is None
     free_coders = None if d.get("coders") is None or blockers_unread else \
-        free_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"))
+        free_coder_panes(d["coders"], tasks, by_id, now, d.get("runnable"), d.get("pane_work"))
     for c in free_coders or []:
         if c["idle"] / 60 > th["coder_idle_minutes"]:
             alert(AlertKey.CODER_IDLE_MINUTES, c["pane"], f"free for {fmt_age(c['idle'])} while {c['ready']} ready {c['model']} task(s) wait, "
@@ -1593,21 +1633,28 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
     return figures, alerts
 
 
-def free_coder_panes(coders, tasks, by_id, now, runnable=None):
+def free_coder_panes(coders, tasks, by_id, now, runnable=None, pane_work=None):
     """[{"pane", "model", "idle", "ready", "first"}] for each coder pane that runs no task while a task it could take is ready: a code task of
     the pane's model, queued or ready, unbound or bound to the pane's lane, whose dependencies are all done and, given `runnable` (Servbot's
     own blockers, `servbot_runnable()`), that Servbot would dispatch now. `idle` counts from the later of the pane's last finished task and
     the moment the first such task became runnable (`runnable`'s time; without it the task's `ready_at`, else its creation or its last
-    dependency's finish)."""
+    dependency's finish). `pane_work` (`pane_work()`, Servbot's events log) adds the stays the rows do not show: a pane whose latest
+    started task (a resumed one included) is still running is busy, and one whose latest task parked or ended counts from that moment,
+    like a finish (m7-orchtools1)."""
     res = []
     for c in coders:
         if any(t.get("state") == "running" and t.get("pane") == c["pane"] for t in tasks):
             continue
+        stay = (pane_work or {}).get(c["pane"])
+        if stay and stay["until"] is None and (by_id.get(stay["task"]) or {}).get("state") == "running":
+            continue  # the log's open stay, confirmed by the row: a stale log entry (a task long gone) never hides a free pane
         since = ready_for(c, tasks, by_id, now, runnable)
         if not since:
             continue
         since.sort()
         fins = [t["finished"] for t in tasks if t.get("pane") == c["pane"] and t.get("finished") is not None]
+        if stay and stay["until"] is not None:
+            fins.append(min(stay["until"], now))
         start = max([since[0][0]] + fins)
         res.append({"pane": c["pane"], "model": c["model"], "idle": max(0.0, now - start), "ready": len(since), "first": since[0][2]})
     return res
