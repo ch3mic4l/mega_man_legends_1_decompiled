@@ -766,6 +766,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-zerodiff1 r1: m7-zerodiff1 r1: `docs/claims.md` (own row), `src/main/game_800426F8.c` (Step 0 merge repair only: mml1-1.0's side of Projectile_step_homing), `docs/hard/hard-m7-zerodiff1.md` (new) | released |
 | decomp | m7-baselinered1 r1: docs/claims.md (own row), tests/test_lint_baseline.py, config/lint_baseline/devicelint.ovl.st00.yaml (Stg_shootable_object_die comment only), tools/orch/mergetests.py, tests/test_orch_mergetests.py, docs/mergetests-known-failures.md (the two test_lint_baseline rows); BASE `fff26c2bd0`; local test: lane tip (orchestrator) | live |
 | lane7 | m7-sparkabi1 r1: src/ovl/st0e/text_80109094.c, src/ovl/st14/text_801011D4.c, src/ovl/st1a/text_80127AE4.c (Stg_fx_sparks_update and Stg_fx_spark_line only), include/ovl/stgsparkline.h (endpoint ABI), docs/hard/hard-m7-sparkabi1.md, docs/hard/tail-census.md (F194, F208, F232 only if integrated), docs/claims.md (own row), local test: lane tip (orchestrator) | live |
+| lane7 | m7-sparkabi1 r1: src/ovl/st0e/text_80109094.c, src/ovl/st14/text_801011D4.c, src/ovl/st1a/text_80127AE4.c (Stg_fx_sparks_update and Stg_fx_spark_line only), include/ovl/stgsparkline.h (endpoint ABI), docs/hard/hard-m7-sparkabi1.md, docs/hard/tail-census.md (F194, F208, F232 only if integrated), docs/claims.md (own row), local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
