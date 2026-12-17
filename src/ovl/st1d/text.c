@@ -1366,7 +1366,7 @@ void St1d_step_burst_then_fade(StgRec *rec) {
                     fx->f2 = 0x80;
                     fx->f3 = 0x40;
                     fx->f0D = sub->f52 & 3;
-                    point = PS1_P(SVECTOR, PS1_A(rec) + (u32)point_index * sizeof(SVECTOR) + 0x180u); /* PS1-layout: point_index is a full unsigned byte (lbu). */
+                    point = PS1_P(SVECTOR, PS1_A(rec) + (u32)point_index * (sizeof(SVECTOR)) + 0x180u); /* PS1-layout: point_index is a full unsigned byte (lbu); the parentheses keep pycparser (permuter import) from reading a cast. */
                     fx->f38.x = point->vx + sub->f38.x;
                     fx->f38.y = point->vy + sub->f38.y;
                     fx->f38.z = point->vz + sub->f38.z;
