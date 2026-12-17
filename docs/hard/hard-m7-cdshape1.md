@@ -95,7 +95,7 @@ rebuild: with the variable gone (dw0) the gain is gone.
 |---|---|---|---|---|---|
 | 1 | `Cd_read_buffer_start` | `261216-183254-491109` (prep `261216-182800-b717e6`) | 420 (1,248) | a fake `do { ... } while (new_var)` around `CdReadyCallback` + the first retry call, `new_var = 0` | no: style device, not a match |
 | 1 | `Cd_state_read_chunks` | `261216-183301-50c309` (prep `261216-182816-115fad`) | 1,954 (2,225 by diff.py) | a dead statement `new_var = &rec[3];` between `case` labels, used for `rec[3]` | no: style device; work on this function stopped (every cell worse) |
-| 2 | `Cd_read_buffer_start` | (seeded from run 1's best) | measuring | | |
+| 2 | `Cd_read_buffer_start` | `261216-192853-4a24b0` (seeded from run 1's best) | 420 (420): no gain in 265,464 iterations; ended by its 1,800 s cap (exit -9 -> job exit 2) | - | no |
 
 ## Next
 
