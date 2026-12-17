@@ -155,7 +155,7 @@ Read the compiler's loop notes, weighted reference count and live interval at th
 | F036 | `main/game_800203A8` | `Map_walk_models_mode23` | 416 | 9 | SET | Same four register, three immediate and two displaced lines. [Same installed FBM 2](hard-m7-fbmain1.md#L66). |
 | F020 | `main/game_80017618` | `Sound_init` | 436 | 40 | SET | [Three linked lines left at size](hard-m7-hardhand7.md#L172). Loads 127 before clearing two arguments and forming the queue address. F1 alone failed. |
 | F060 | `main/game_80037534` | `Stage_idx_apply_choices` | 1068 | 57 | SET | +20 B. Counter priorities rotate. [Six trial zeros](hard-m7-f060fm1.md#L59) depend on extra weighting and a halfword stride device [P5]. [Doubled F1](hard-m7-f060fm1.md#L100) is out. |
-| F134 | `st02/text` | `Stg_scene_phase_step` | 360 | 10 | SET | The two display steps must survive the angle update. [Two large screens](hard-m7-hardhand6.md#L51) prefer a 17-line subtraction form by score. Uninitialized pointer seed fails [P5]. |
+| F134 | `st02/text` | `Stg_scene_phase_step` | 360 | 10 | SET | The two display steps must survive the angle update. [Two large screens](hard-m7-hardhand6.md#L51) prefer a 17-line subtraction form by score. Uninitialized pointer seed fails [P5]. [One hand round](hard-m7-handround1.md) (2026-12-17): 16 forms moving the accum load, best ties at 10 lines / 650; sched places the load freely, no match. |
 | F215 | `st17/text_8010C36C` | `St17_draw_sphere_quads` | 496 | 62 | SET | −24 B. [Color folds zero, then radius and spill placement drift](hard-m7-opusswarm2.md#L215). [Moving the combine either side of allocation](hard-m7-sphquads2.md#L13) failed to beat 25. |
 
 ## Address formation and rematerialization (ADDR)
@@ -168,7 +168,7 @@ Map each address to its real owner and trace its last use through the next call.
 | F023 | `main/game_80017618` | `Cd_state_read_range` | 688 | 53 | ADDR | −8 B. [Output buffer for successive calls](hard-m7-fnlmain10.md#L52) stays live instead of being reloaded. |
 | F024 | `main/game_80017618` | `Cd_state_read_chunks` | 3236 | 233 | ADDR | −4 B. [Two bank bases in s5/s3](hard-m7-fnlmain10.md#L72). Count includes 26 jump-table lines downstream. |
 | F032 | `main/game_800203A8` | `Backdrop_draw_layers` | 1320 | 164 | ADDR | [Address materialization changes the saved set](hard-m7-bdlayers1.md#L12), 125 register lines. Da32u failed. [Three absolute externs refused](hard-m7-fableswarm2.md#L40) (F032-Q1). |
-| F062 | `main/game_80043F34` | `StgFx_step_effect` | 592 | 7 | ADDR | [First D_800B5338 base and one halving register](hard-m7-stgfxshape1.md#L13). Ea/32u worse. [Second alias refused](hard-m7-opusswarm2.md#L169). |
+| F062 | `main/game_80043F34` | `StgFx_step_effect` | 592 | 7 | ADDR | [First D_800B5338 base and one halving register](hard-m7-stgfxshape1.md#L13). Ea/32u worse. [Second alias refused](hard-m7-opusswarm2.md#L169). [One hand round](hard-m7-handround1.md) (2026-12-17): the by-symbol update needs a scalar declaration of the word (expand, `memory_address()`): a PS1-exact question; no new form. |
 | F094 | `main/game_800485E4` | `Hud_draw_weapon_gauge` | 520 | 38 | ADDR | −4 B. [Weapon_slot_stat_tables folded into the low half](hard-m7-fbmain2.md#L106), 0x7fff late. Actual loop hoists too much. Volatile lacks evidence. |
 | F139 | `st03/text` | `St03_step_area_2_scene_select` | 724 | 37 | ADDR | +4 B. [Scene_work.f24 keeps s2 saved](hard-m7-fbxarg1.md#L40). Scoped extra argument and symbol view still miss. One-line scalar extern route fails [P5]. |
 | F234 | `st1a/text_80127AE4` | `Stg_place_owner_orbit_sprite` | 536 | 59 | ADDR | −36 B. [SceneIdView spans two separate scene bytes](hard-m7-opusform8.md#L122) [M34]. Legal paired-byte helper still 25. |
@@ -203,7 +203,7 @@ Compare the last pre-reorganization instruction stream with the scheduled one. O
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
 | F216 | `st17/text_8011552C` | `Stg_spawn_linked_records` | 1096 | 25 | SCHED | −4 B. [Eight-line candidate](hard-m7-hardhand4.md#L36) still shares header 1 with the animation clamp, loses the separate delay-slot load and reloads X late. Duplicate arms rejoin. |
-| F241 | `st1d/text_801108AC` | `Stg_spawn_pass_nodes` | 1248 | 5 | SCHED | +4 B. [Group-one initialization misses the head compare slot](hard-m7-hardhand4.md#L65) even with the REG_DEAD issue removed. [Column change](hard-m7-spawnpass1.md#L18) regresses. |
+| F241 | `st1d/text_801108AC` | `Stg_spawn_pass_nodes` | 1248 | 5 | SCHED | +4 B. [Group-one initialization misses the head compare slot](hard-m7-hardhand4.md#L65) even with the REG_DEAD issue removed. [Column change](hard-m7-spawnpass1.md#L18) regresses. [One hand round](hard-m7-handround1.md) (2026-12-17): `i = 1` before the head compare and row-pointer forms, 31 to 103 lines, none better; reorg cannot steal the set (s3 live on the fall-through). |
 | F109 | `main/game_8002E3D0` | `Model_block_draw` | 984 | 214 | SCHED | +8 B. [GTE transfer waits and depth slots](hard-m7-modelblkshape1.md#L42). 896 combinations still 185 at 992 B. A size hit alone leaves the AVSZ waits unresolved. |
 
 ## Frame and block structure (FRAME)
