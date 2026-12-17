@@ -89,7 +89,7 @@ void Memory_range_zero(void *first, void *last);
 void func_800176DC(void *src, void *dst, s32 blocks);
 void Player_reset_weapon_slots(u8 *player);
 
-/* Reset an actor for a new stage; copy row D_800C1B64 of Actor_pad_mask_rows into it with Actor_pad_masks_load.
+/* Reset an actor for a new stage; copy row Game_pad_mask_selection of Actor_pad_mask_rows into it with Actor_pad_masks_load.
  * Use defaults when restore_save is zero; otherwise read Cd_sector_ring.
  * Call Player_reset_weapon_slots for defaults or Player_refill_selected_weapon after restoration. */
 void Actor_stage_reset(void *actor, s32 restore_save) {
@@ -123,7 +123,7 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
     } else {
         ((ActorInit *)actor)->h2.b[0] = 1;
     }
-    Actor_pad_masks_load((CornerRec *)actor, D_800C1B64[0]);
+    Actor_pad_masks_load((CornerRec *)actor, Game_pad_mask_selection[0]);
     if (restore_save == 0) {
         ((ActorInit *)actor)->hB0 = 0x50;
         ((ActorInit *)actor)->h6E = 0x50;

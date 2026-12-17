@@ -187,7 +187,7 @@ s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec) {
         for (row = 0; row < 2; row++) {
             Debug_menu_pad_layout_row_flags[row][0] &= 0xFFFBFFFF;
         }
-        cursor->prev = D_800C1B64[0];
+        cursor->prev = Game_pad_mask_selection[0];
         Debug_menu_pad_layout_row_flags[(u16)cursor->prev][0] |= 0x40000;
     case 2:
         selection = rec->sel;
@@ -230,9 +230,9 @@ s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec) {
         }
         return 0;
     case 3:
-        if ((u16)cursor->prev != D_800C1B64[0]) {
+        if ((u16)cursor->prev != Game_pad_mask_selection[0]) {
             Actor_pad_masks_load((CornerRec *)D_800B51B0, (u16)cursor->prev);
-            D_800C1B64[0] = cursor->prev;
+            Game_pad_mask_selection[0] = cursor->prev;
         }
         return 0;
     default:

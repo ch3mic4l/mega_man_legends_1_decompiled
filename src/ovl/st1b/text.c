@@ -1278,13 +1278,13 @@ void Flutter_begin_ending_departure(StgRec *unused) {
         entry_index += 1;
         table_entry += 0x14;
     } while (entry_index < 6);
-    counter = D_800C1B28;
+    counter = Game_clear_count;
     if (*counter != 0xFFFF) {
         *counter += 1;
     }
-    D_800C1B24 = Game_play_frames;
+    Game_clear_frames = Game_play_frames;
     if (((u32) Game_play_frames <= 0x4F19FU) || (D_800C1B6B == 2)) {
-        D_800C1B2A = 1;
+        Game_ending_flag = 1;
     }
 }
 

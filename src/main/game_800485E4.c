@@ -7578,7 +7578,7 @@ s32 Moji_cmd_E4_answer_swap(MojiSlot *slot) {
     return 0;
 }
 
-extern s32 D_800C1B38[], D_800C1B3C[], D_800C1B40[], D_800C1B44[];
+extern s32 Game_project_total_0[], Game_project_total_1[], Game_project_total_2[], Game_project_total_3[];
 extern u8 D_800C1B76[], D_800C1B77[];
 
 /* Moji command E6 builds a menu of stock counters whose stock differs from the refill target.
@@ -7590,27 +7590,27 @@ s32 Moji_cmd_E6_build_stock_choices(u8 *menu) {
     u32 script_table;
     u32 script_offset;
 
-    if (Sce_flag_test(0x23D) != 0 && D_800C1B38[0] != 0x1F4) {
+    if (Sce_flag_test(0x23D) != 0 && Game_project_total_0[0] != 0x1F4) {
         Moji_list_items[0] = 0;
         count = 1;
     }
-    if (Sce_flag_test(0x23E) != 0 && D_800C1B3C[0] != 0xC8) {
+    if (Sce_flag_test(0x23E) != 0 && Game_project_total_1[0] != 0xC8) {
         Moji_list_items[count] = 1;
         count++;
     }
-    if (Sce_flag_test(0x23F) != 0 && D_800C1B40[0] != 0xFA) {
+    if (Sce_flag_test(0x23F) != 0 && Game_project_total_2[0] != 0xFA) {
         Moji_list_items[count] = 2;
         count++;
     }
-    if (Sce_flag_test(0x240) != 0 && D_800C1B44[0] != 0xC8) {
+    if (Sce_flag_test(0x240) != 0 && Game_project_total_3[0] != 0xC8) {
         Moji_list_items[count] = 3;
         count++;
     }
-    if (D_800C1B76[0] * 0x96 != D_800C1B48[0]) {
+    if (D_800C1B76[0] * 0x96 != Game_project_total_5[0]) {
         Moji_list_items[count] = 5;
         count++;
     }
-    if (D_800C1B77[0] * 0xB4 != D_800C1B4C[0]) {
+    if (D_800C1B77[0] * 0xB4 != Game_project_total_4[0]) {
         Moji_list_items[count] = 4;
         count++;
     }
@@ -7629,7 +7629,7 @@ s32 Moji_cmd_E6_build_stock_choices(u8 *menu) {
 }
 
 extern u32 Moji_stock_choice_texts[]; /* per answer: the PS1 address of a text (the second list; the first is Moji_answer_call_texts) */
-extern s32 Moji_stock_targets[], D_800C1B38[];
+extern s32 Moji_stock_targets[], Game_project_total_0[];
 extern u8 D_800C1B7B[];
 
 /* Parser opcode 0xE7 writes the selected stock deficit into the script.
@@ -7642,7 +7642,7 @@ s32 Moji_cmd_E7_call_stock_choice(MojiSlot *slot) {
     s32 stock_target = Moji_stock_targets[stock_index];
 
     if (stock_index < 4) {
-        Moji_write_number(0, stock_target - D_800C1B38[stock_index], parse_pos + 7);
+        Moji_write_number(0, stock_target - Game_project_total_0[stock_index], parse_pos + 7);
     } else {
         Moji_write_number(0, (&PS1_RAM_REF(u8, D_800C1B7B[0]))[-(s32)stock_index] * stock_target - *(s32 *)(&PS1_RAM_REF(u8, D_800C1B7B[0]) - 0x1F - (s32)stock_index * 4), parse_pos + 7); /* PS1-layout: the words and bytes run downwards (signed index: stock_index is unsigned, and -stock_index would be a huge offset on the 64-bit host) */
     }

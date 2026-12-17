@@ -4,7 +4,7 @@
  *   - `Memory_range_zero(rec+0x454, rec+0x458)` then `Memory_range_zero(rec+0x474, rec+0x4B0)`: the callee clears first..last INCLUDE-
  *     SIVE (its own test), so the asm clears the two words at 0x454/0x458 and the sixteen words 0x474..0x4B0, and the word at
  *     **0x4B4 is not touched** (the pre-fix C passed `+0x4B4`, one word too far: on the player's record that is 0x800B5664);
- *   - `Actor_pad_masks_load(rec, D_800C1B64[0])` (the real C callee) copies the 16 halfwords of row `D_800C1B64[0]` of Actor_pad_mask_rows to +0x124 and
+ *   - `Actor_pad_masks_load(rec, Game_pad_mask_selection[0])` (the real C callee) copies the 16 halfwords of row `Game_pad_mask_selection[0]` of Actor_pad_mask_rows to +0x124 and
  *     derives the 16 at +0x144; `Player_reset_weapon_slots(rec)` (the real C callee) clears bytes 0..4 of the sixteen slots at +0x4F4 + 8*i and sets
  *     their halfword at +6 from the i-th table's second halfword (index byte 0);
  *   - the other stores are the constants of the C, in the asm's order; the player's record (D_800B51B0) gets +2 = 0, every other +2 = 1;
@@ -33,7 +33,7 @@ void Actor_stage_reset(void *actor, s32 arg1);
 #define IMG (GUARD + REC + GUARD)
 #define OFF_FLAG_888C 0x0009888Cu /* D_8009888C */
 #define OFF_C1B92 0x000C1B92u     /* D_800C1B92 */
-#define OFF_C1B64 0x000C1B64u     /* D_800C1B64 */
+#define OFF_C1B64 0x000C1B64u     /* Game_pad_mask_selection */
 #define OFF_ROWS 0x0008A04Cu      /* Actor_pad_mask_rows: rows of 16 halfwords */
 #define OFF_TAB 0x00089EACu       /* Weapon_slot_stat_tables: 16 addresses */
 #define OFF_ARR 0x00192000u       /* the 16 s16 arrays the table points at, 16 bytes apart */

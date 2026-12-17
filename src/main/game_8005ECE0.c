@@ -1026,7 +1026,7 @@ s32 Start_pad_layout_step(u32 *state_word) {
                 Sound_queue_command(0x83, 1, 0);
             }
             Moji_work_stop_all();
-            Actor_pad_masks_load((CornerRec *)D_800B51B0, D_800C1B64[0]);
+            Actor_pad_masks_load((CornerRec *)D_800B51B0, Game_pad_mask_selection[0]);
             Cd_enqueue_6(0x16);
             ST(1)++;
         } else {

@@ -1019,7 +1019,7 @@ void Stg_update_score_scene(void *record) {
         if (*phase == 2) {
             Sound_request_mix_fade(0xA0); D_800C1B93 = 0; *phase = (u8)*phase + 1;
             Actor_work_clear(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
-            Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)D_800B51B0, D_800C1B64[0]);
+            Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)D_800B51B0, Game_pad_mask_selection[0]);
             controller->f00 = 0;
         }
         }

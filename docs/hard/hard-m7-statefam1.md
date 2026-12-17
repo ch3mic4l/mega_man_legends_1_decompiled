@@ -21,7 +21,7 @@ Question for the user (D1 gate): approve a `-G0` cut for this block of `game_800
 `func_80013FB8` 2026-10-27, `game_8001F23C.c` blocks). Three of four are then expected to be MATCHING from the same C (`Dbg_menu_step_headgear` stays FUNCTIONAL, see r3 below).
 
 Cross-file declaration conflicts that predate this task (xdeclcheck, each global declared two ways in other units, so no choice here satisfies
-all): `Debug_text_page` (scalar in `game_8001FE38.c` / `game_8002037C.c`, `s8[]` in `game_800485E4.c`), `D_800C1B64` (`u8[]` in `game.c` /
+all): `Debug_text_page` (scalar in `game_8001FE38.c` / `game_8002037C.c`, `s8[]` in `game_800485E4.c`), `Game_pad_mask_selection` (`u8[]` in `game.c` /
 `game_80064060.c`, `s8[]` in `game_8003BE40.c` / `game_8005ECE0.c`). This task follows the majority and casts the signed reads.
 
 ## m7-statefam1 (r2): the -G0 cut (D1 amendment 2026-10-28, fifteenth)
@@ -48,7 +48,7 @@ spellings in the `-G0` file (`Debug_text_page`, `Player_headgear_setting/B`, `D_
 | `Dbg_menu_step_pad_layout` | MATCH | MATCHING |
 | `func_800638D8` | MATCH | MATCHING |
 
-Declaration reconciliation (xdeclcheck `--range 7b85ab302 HEAD` clean): `D_800C1B64` is one `extern s8 D_800C1B64[];` in `include/scene.h`
+Declaration reconciliation (xdeclcheck `--range 7b85ab302 HEAD` clean): `Game_pad_mask_selection` is one `extern s8 Game_pad_mask_selection[];` in `include/scene.h`
 (local copies removed, `make check` byte-identical). `Debug_text_page` and `Player_headgear_setting/B`, `D_800B5321` stay scalar in the `-G0` files only
 (measured 18/45/29/35 lines with `[]`); `config/xdecl_exceptions.yaml` records each pair with that reason.
 

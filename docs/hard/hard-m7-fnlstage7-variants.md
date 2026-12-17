@@ -4404,7 +4404,7 @@ Parent: BASE. Stg_update_score_scene 143/5961, 1688/1720 B.
              Sound_request_mix_fade(0xA0); D_800C1B93 = 0; D_800C356C = (u8)D_800C356C + 1;
 -            Actor_work_clear(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
 +            Actor_work_clear((u8 *)player); D_800A395C = 1; D_800B55FB = 0;
-             Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)player, D_800C1B64[0]);
+             Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)player, Game_pad_mask_selection[0]);
              controller->f00 = 0;
 ~~~
 

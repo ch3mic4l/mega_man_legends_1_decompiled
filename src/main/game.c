@@ -805,9 +805,9 @@ void Boot_run_task(void) {
  * from a 15-min farm permuter hit). The old note had the bias the wrong way round: it is our pointer form that cc1 biases by 0xE, not the original's. */
 extern DR_MODE Fade_overlay_draw_modes[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
 extern TILE Fade_overlay_tiles[];
-extern s32 D_800C1B20[], D_800C1B24[];
-extern u16 D_800C1B28[];
-extern s16 D_800C1B2A[], Game_sound_last_headwear[], Game_sound_last_mode[], Game_sound_last_slot[], D_800C1B86[];
+extern s32 D_800C1B20[], Game_clear_frames[];
+extern u16 Game_clear_count[];
+extern s16 Game_ending_flag[], Game_sound_last_headwear[], Game_sound_last_mode[], Game_sound_last_slot[], D_800C1B86[];
 extern u8 Game_aim_pitch_button_select[], Game_sound_mono[], Game_map_marker_hidden[];
 extern s8 D_800C1B6B[]; /* Game_work's mode byte (signed, as in the other main files) */
 void Moji_work_reset(void);
@@ -839,10 +839,10 @@ void Boot_init_task(TaskStateRec *rec) {
     D_800C1B6B[0] = 1;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
     D_800C1B20[0] = 0;
-    D_800C1B24[0] = 0;
-    D_800C1B28[0] = 0;
-    D_800C1B2A[0] = 0;
-    D_800C1B64[0] = 0;
+    Game_clear_frames[0] = 0;
+    Game_clear_count[0] = 0;
+    Game_ending_flag[0] = 0;
+    Game_pad_mask_selection[0] = 0;
     Game_aim_pitch_button_select[0] = 0;
     Game_sound_mono[0] = 0;
     Game_map_marker_hidden[0] = 0;
