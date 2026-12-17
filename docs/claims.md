@@ -814,6 +814,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-mergedep1fix2 r1: docs/claims.md (claim row only); Servbot worktree ~/.cache/mml-tmp/servbot-mergedep1 (branch m7-mergedep1): servbot/core.py, README.md, tests/test_after_merged.py; local test: lane tip (orchestrator) | released |
 | lane8 | m7-reapply238 r1: src/ovl/st1d/text.c (St1d_step_burst_then_fade only), src/pc/functest/st1d_St1d_step_burst_then_fade.c, docs/hard/tail-census.md (F238 only), docs/hard/hard-m7-reapply238.md (if refused), docs/claims.md (own row), local test: lane tip (orchestrator) | live |
 | lane8 | m7-reapply238 r1: src/ovl/st1d/text.c (St1d_step_burst_then_fade only), src/pc/functest/st1d_St1d_step_burst_then_fade.c, docs/hard/tail-census.md (F238 only), docs/hard/hard-m7-reapply238.md (if refused), docs/claims.md (own row), local test: lane tip (orchestrator) | released |
+| lane8 | m7-reapply238 r1: src/ovl/st1d/text.c (St1d_step_burst_then_fade only), src/pc/functest/st1d_St1d_step_burst_then_fade.c, docs/hard/tail-census.md (F238 only), docs/hard/hard-m7-reapply238.md (if refused), docs/claims.md (own row), local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
