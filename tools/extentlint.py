@@ -1925,9 +1925,9 @@ class ExtentWalker(FieldWalker):
 # Check 10's ruled sites: (repo path, function, the exact declaration line) -> the ruling. Only an entry here passes check 10; any other
 # empty-paren declaration of a function the file defines with parameters is still a hit (m7-mainname34 r1, orchestrator 2026-11-25 20:40).
 RULED_EMPTY_PAREN = {
-    ("src/ovl/st0e/text_8010148C.c", "func_801021D4", "void func_801021D4();"):
+    ("src/ovl/st0e/text_8010148C.c", "St0e_step_cardon_scene_actor", "void St0e_step_cardon_scene_actor();"):
         "user 2026-11-01 (stagesingle1/4 r1, docs/lane-rules-promotion.md [M7]): the fewer-arguments call from St0e_init_scene_actor is allowed "
-        "because func_801021D4 never reads its second and third parameters",
+        "because St0e_step_cardon_scene_actor (was func_801021D4) never reads its second and third parameters",
 }
 
 
