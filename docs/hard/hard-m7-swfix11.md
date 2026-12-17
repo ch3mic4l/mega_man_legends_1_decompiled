@@ -17,7 +17,7 @@ What made the matches:
   variable (`flagged`), the ones that get state words through `sub`; with one pointer the registers swap (`v1`/`a0`, 6 differing lines in `Scene_prepare_takeoff_entry_1`). `func_80068BE4` has to read `rec->sub28` again for its second step
   (a local cached across both steps differs by 14 lines, commented). `StateSub` gained `w20` (+0x20).
 - **`Effect_scale_spray_step`**: `step` has to be a `u8` (as `u32`/`s32` the `andi` goes and the function is 192 B against 196), and the row index `step * 8` has to be written out at each use: with one `s32 i` local the row table reads go
-  through `a1` and a `move` appears (10 differing lines). The word table `D_8008A6C8` is read as `*(u32 *)((u8 *)D_8008A6C8 + i)` (byte index; the byte tables are separate symbols).
+  through `a1` and a `move` appears (10 differing lines). The word table `Effect_scale_spray_row_word14` is read as `*(u32 *)((u8 *)Effect_scale_spray_row_word14 + i)` (byte index; the byte tables are separate symbols).
 - **`StgFx_spray_test_reach`**: the comparisons are written with the *player-side sum on the left*: `(u32)(dx + reach + 0x32) <= (u32)(reach * 2 + 0x64)`. The mirrored `(u32)(reach * 2 + 0x64) >= (u32)(...)` gives the same
   instructions in another order (37 differing lines, 40 after dropping the `twice` local), and `reach` has to be an `s32` (a `u16` local adds an `andi`). `reach * 2` is written at each use, not kept in a local.
   This is probably the missing piece of the FUNCTIONAL `Stage_effect_pickup_test` (same test, `game_80043F34.c`, best 10 differing lines): not tried here (the cap was 12), worth one go.

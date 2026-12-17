@@ -862,8 +862,8 @@ typedef struct {
 } StgFxMv;
 PS1_LAYOUT(StgFxMv, 0x48);
 
-extern u8 D_80097E08[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 4 * (state - 5): the bytes for +0x22 and +0x23 of states 5..8 */
-extern u8 D_80097E0A[];
+extern u8 StgFx_shot_sprite_u[]; /* two halfword tables (+0 and +2 of every four bytes), indexed by 4 * (state - 5): the bytes for +0x22 and +0x23 of states 5..8 */
+extern u8 StgFx_shot_sprite_v[];
 
 /* Releases records with the 0xFFFF angle sentinel. Otherwise picks the texture origin (0xA0, 0x40)
  * and advances to the launch state. At radius 0x40 or above, it backs up by the inherited velocity
@@ -941,8 +941,8 @@ void StgFx_begin_shot_sprite(u8 *record) {
 
     /* Codegen in states 5–7: using * 4 shortens each function by 8 B. The shift keeps the subtract as a separate addiu. */
     /* NEEDED: caching effect->state for both origin loads changes 10 lines (108 -> 100 B). */
-    effect->f22 = *(u16 *)(D_80097E08 + (effect->state - 5 << 2));
-    effect->f23 = *(u16 *)(D_80097E0A + (effect->state - 5 << 2));
+    effect->f22 = *(u16 *)(StgFx_shot_sprite_u + (effect->state - 5 << 2));
+    effect->f23 = *(u16 *)(StgFx_shot_sprite_v + (effect->state - 5 << 2));
     effect->state++;
     func_8001A050(0x121, (StgPos *)&record[0x1C]); /* PS1-layout: the position at +0x1C */
 }
@@ -952,8 +952,8 @@ void StgFx_advance_shot_sprite(u8 *record) {
     StgFxMv *effect = (StgFxMv *)record;
 
     /* NEEDED: caching effect->state for both origin loads changes 11 lines (72 -> 68 B). */
-    effect->f22 = *(u16 *)(D_80097E08 + (effect->state - 5 << 2));
-    effect->f23 = *(u16 *)(D_80097E0A + (effect->state - 5 << 2));
+    effect->f22 = *(u16 *)(StgFx_shot_sprite_u + (effect->state - 5 << 2));
+    effect->f23 = *(u16 *)(StgFx_shot_sprite_v + (effect->state - 5 << 2));
     effect->state++;
 }
 
@@ -962,8 +962,8 @@ void StgFx_finish_shot_sprite(u8 *record) {
     StgFxMv *effect = (StgFxMv *)record;
 
     /* NEEDED: caching effect->state for both origin loads changes 5 lines (76 -> 64 B). */
-    effect->f22 = *(u16 *)(D_80097E08 + (effect->state - 5 << 2));
-    effect->f23 = *(u16 *)(D_80097E0A + (effect->state - 5 << 2));
+    effect->f22 = *(u16 *)(StgFx_shot_sprite_u + (effect->state - 5 << 2));
+    effect->f23 = *(u16 *)(StgFx_shot_sprite_v + (effect->state - 5 << 2));
     effect->state = 4;
 }
 
