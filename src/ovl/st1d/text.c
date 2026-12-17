@@ -1348,7 +1348,7 @@ extern St1dFxRow Subcity_linked_actor_effect_point_offsets[8];
 #ifdef NON_MATCHING
 void St1d_step_burst_then_fade(StgRec *rec) {
     St1dFxGrp *sub = (St1dFxGrp *)((u8 *)rec + 0x3E0); /* PS1-layout */
-    u32 row_index;
+    u8 row_index;
     s32 point_index;
     StgFx *fx;
     SVECTOR *point;
@@ -1357,8 +1357,8 @@ void St1d_step_burst_then_fade(StgRec *rec) {
     case 0:
         if (sub->f4C != 0) {
             if ((sub->f4C & 3) == 0) {
+                point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
                 row_index = sub->f52 & 7;
-                point_index = Subcity_linked_actor_effect_point_offsets[row_index].idx;
                 sub->f38 = Subcity_linked_actor_effect_point_offsets[row_index].pos;
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
@@ -1366,7 +1366,7 @@ void St1d_step_burst_then_fade(StgRec *rec) {
                     fx->f2 = 0x80;
                     fx->f3 = 0x40;
                     fx->f0D = sub->f52 & 3;
-                    point = PS1_P(SVECTOR, PS1_A(rec) + 0x180u + (u32)point_index * 8u); /* PS1-layout: point_index is a full unsigned byte (lbu). */
+                    point = PS1_P(SVECTOR, PS1_A(rec) + (u32)point_index * sizeof(SVECTOR) + 0x180u); /* PS1-layout: point_index is a full unsigned byte (lbu). */
                     fx->f38.x = point->vx + sub->f38.x;
                     fx->f38.y = point->vy + sub->f38.y;
                     fx->f38.z = point->vz + sub->f38.z;
@@ -1384,8 +1384,8 @@ void St1d_step_burst_then_fade(StgRec *rec) {
         break;
     case 2:
         if (Fade_timer == 0) {
-            rec->state = rec->state + 1;
-            rec->f00 = rec->f00 & 0xFD;
+            rec->f00 &= 0xFD;
+            rec->state++;
         }
         break;
     case 3:
