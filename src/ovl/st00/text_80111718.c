@@ -1907,12 +1907,12 @@ void Stg_shootable_object_init(StgRec *obj) {
 
 s32 Stg_shootable_object_take_hit(StgRec *);
 void func_80051B68(u8 *, s32, s32, u32);
-extern u32 St00_shootable_object_mode_handlers[], D_8011CAF8[], D_8011CB00[];
+extern u32 St00_shootable_object_mode_handlers[], St00_shootable_glow_arg7[], St00_shootable_glow_arg4[];
 
 /* The per-frame step of that record (row 1 of St00_shootable_object_handlers): flag bit 3 of +0x2C resets the colour to grey; a random halfword goes to +0x2E; flag bit 1 takes the
  * damage (Stg_shootable_object_take_hit); the state handler St00_shootable_object_mode_handlers[byte +9] runs; and while the record is live (record flag bit 0), any state but 1 calls func_80051B68 with 5 and
- * -1, and flag bit 2 of +0x2C starts the glow effect func_800341BC on the point lifted by 0x80, the high nibble of +3 picking its two table words D_8011CB00 and
- * D_8011CAF8. */
+ * -1, and flag bit 2 of +0x2C starts the glow effect func_800341BC on the point lifted by 0x80, the high nibble of +3 picking its two table words St00_shootable_glow_arg4 and
+ * St00_shootable_glow_arg7. */
 void Stg_shootable_object_frame_update(StgRec *obj) {
     if (*(u16 *)&obj->f2C & 8) {
         obj->f40 = 0x808080;
@@ -1929,7 +1929,7 @@ void Stg_shootable_object_frame_update(StgRec *obj) {
         if ((obj->f00 & 1) && (*(u16 *)&obj->f2C & 4)) {
             obj->f38.y = (u16)obj->f38.y - 0x80;
             /* NEEDED: obj->f03 is read twice here; cached in a local it is 17 differing lines, 348 -> 336 B */
-            func_800341BC((u8 *)obj + 0x38 /* PS1-layout */, 0xA0, 0, D_8011CB00[obj->f03 >> 4], obj->f01, (u8 *)obj + 0x30 /* PS1-layout */, D_8011CAF8[obj->f03 >> 4], 0, 0x80);
+            func_800341BC((u8 *)obj + 0x38 /* PS1-layout */, 0xA0, 0, St00_shootable_glow_arg4[obj->f03 >> 4], obj->f01, (u8 *)obj + 0x30 /* PS1-layout */, St00_shootable_glow_arg7[obj->f03 >> 4], 0, 0x80);
             obj->f38.y = (u16)obj->f38.y + 0x80;
         }
     }
@@ -1946,11 +1946,11 @@ void St00_idle_shootable_object_mode(StgRec *actor) {
 }
 
 void Contact_clear_carry_links(s32);
-extern VECTOR D_8011CB08[1];
+extern VECTOR St00_shootable_death_scale[1];
 
 /* State 1 of St00_shootable_object_mode_handlers, the dying state (byte +0xA is its phase, byte +0xC a counter): phase 0 sets the colour grey, clears flag bit 3 of +0x2C, calls Contact_clear_carry_links on
  * the record and spawns a kind-5 effect (0x80, 0x42) at the record's point lifted by 0x80; phase 1 counts +0xC down from 1 and, at 0, moves on with the colour
- * 0x2E808080; phase 2 counts it up to 5 while the colour fades and the matrix scale D_8011CB08 grows by 0x14 times +0xC. At 5 it calls Pool_defer_classE0_free on the record
+ * 0x2E808080; phase 2 counts it up to 5 while the colour fades and the matrix scale St00_shootable_death_scale grows by 0x14 times +0xC. At 5 it calls Pool_defer_classE0_free on the record
  * and Stage_pickup_drop_row on its point (the argument 2 when the low nibble of +3 is 1, else the random bit of +0x2E); with the low nibble 1 or 2 it also sets the scene
  * flag func_8001DA8C numbered by +0x46. */
 /* FAKEMATCH(ps1-split, D7, edited body): the low half of f2C cleared through PS1_AND_WORD_LO_U16 and its high half read through PS1_GET_WORD_HI_U16 (R1, user 2026-11-19); the &f2C pointer is formed at entry and used after the calls (D7, refused 2026-11-02). Functest st00_Stg_shootable_object_die. */
@@ -1999,9 +1999,9 @@ void Stg_shootable_object_die(StgRec *obj) {
             return;
         }
         obj->f40 += 0xFFDFDFE0;
-        D_8011CB08[0].vx += obj->f0C * 0x14;
-        D_8011CB08[0].vy = D_8011CB08[0].vz = D_8011CB08[0].vx;
-        ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), D_8011CB08); /* PS1-layout */
+        St00_shootable_death_scale[0].vx += obj->f0C * 0x14;
+        St00_shootable_death_scale[0].vy = St00_shootable_death_scale[0].vz = St00_shootable_death_scale[0].vx;
+        ScaleMatrix((MATRIX *)((u8 *)obj + 0x18), St00_shootable_death_scale); /* PS1-layout */
         break;
     }
 }
@@ -2859,10 +2859,10 @@ typedef struct { s32 w0, w1, w2, w3; } StgCell; /* PS1-layout, 16 bytes */
 PS1_LAYOUT(StgCell, 16);
 /* PS1_COPY_BYTES8_WORDS reads w2 and w3 as one adjacent pair. */
 STATIC_ASSERT(STG_OFF(StgCell, w3) == STG_OFF(StgCell, w2) + 4, st00_cell_w2_w3_adjacent);
-extern u32 D_8011CD0C[];
-extern u8 D_8011CD14[], D_8011CD20[];
-extern u8 D_8012256C[], D_8012256E[], D_80122570[], D_80122572[]; /* 16 entries of 8 bytes: four halfword-spaced byte fields at +0, +2, +4, +6 */
-extern u16 D_801225EC[];
+extern u32 St00_ruin_image_keys[];
+extern u8 St00_ruin_low_variant_f10[], St00_ruin_high_variant_f10[];
+extern u8 St00_ruin_saved_model_entries[], St00_ruin_saved_model_byte2[], St00_ruin_saved_model_byte4[], St00_ruin_saved_model_byte6[]; /* 16 entries of 8 bytes: four halfword-spaced byte fields at +0, +2, +4, +6 */
+extern u16 St00_ruin_saved_palette[];
 extern StgCell D_80122620[];
 
 /* The init of an actor slot of this overlay (state 0 of St00_flagged_ruin_object_handlers; the key is the byte at +3): flags |= 6. A key >= 0x80 is released (Pool_defer_classE0_free) when both scene
@@ -2871,15 +2871,15 @@ extern StgCell D_80122620[];
 #define W(n) (((s32 *)obj)[n])
 /* Sets mask 0x06 of f00. With f03 >= 0x80, a return after Pool_defer_classE0_free(obj) when flags 0x608
  * and 0x609 are both set, else func_8002F9C4(obj, 1), f40 = 0x2808080, f10 = the address of
- * D_8011CD20. With f03 < 0x80, a return after Pool_defer_classE0_free(obj) when flag 0x608 (0x609 when
+ * St00_ruin_high_variant_f10. With f03 < 0x80, a return after Pool_defer_classE0_free(obj) when flag 0x608 (0x609 when
  * f03 & 0x1F) is set, else f09 = 0, func_8002F9C4(obj, 0), f40 = 0x808080, f10 = the address
- * of D_8011CD14. Then stores 0x1000, 0, 0x1000, 0, 0x1000 in the words at 0x18..0x28 (f03 <
+ * of St00_ruin_low_variant_f10. Then stores 0x1000, 0, 0x1000, 0, 0x1000 in the words at 0x18..0x28 (f03 <
  * 0x80 also puts 0x200 in the low halfword of the words at 0x18, 0x20, 0x28 and lowers f38.y
  * by 0x20), RotMatrixY((f03 & 0x60) << 5) on that matrix and zeroes the four words of
  * D_80122620[f03 & 1]. With f03 >= 0x80, f03 == 0x81 first copies 16 model table entries into
- * D_8012256C and 0x19 halfwords into D_801225EC; then f08 = 5, state = 0, mask 0x40 of f00
+ * St00_ruin_saved_model_entries and 0x19 halfwords into St00_ruin_saved_palette; then f08 = 5, state = 0, mask 0x40 of f00
  * set, and when f03 & 0x4F the words at 0x44, 0x0C, 0x2C get the tile index, its STAGE_IDX
- * node and func_8003AC24(D_8011CD0C[f03 & 0xF]). With f03 < 0x80, f08 = 1 and state = 0x64.
+ * node and func_8003AC24(St00_ruin_image_keys[f03 & 0xF]). With f03 < 0x80, f08 = 1 and state = 0x64.
  * Ends with the word at 0x48 = (rand() & 7) * 3. */
 void Stg_init_flagged_ruin_object(StgRec *obj) {
     /* PS1-layout: the words at 0x0C, 0x14 (the model's address), 0x18..0x28, 0x2C, 0x44 and 0x48 of the record */
@@ -2895,7 +2895,7 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
         key = 1;
         func_8002F9C4((u8 *)obj, (u8 *)&key);
         obj->f40 = 0x2808080;
-        obj->f10 = PS1_A(D_8011CD20);
+        obj->f10 = PS1_A(St00_ruin_high_variant_f10);
     } else {
         event = 0x608;
         if (obj->f03 & 0x1F) {
@@ -2909,7 +2909,7 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
         obj->f09 = 0;
         func_8002F9C4((u8 *)obj, (u8 *)&key);
         obj->f40 = 0x808080;
-        obj->f10 = PS1_A(D_8011CD14);
+        obj->f10 = PS1_A(St00_ruin_low_variant_f10);
     }
     W(6) = 0x1000;
     W(7) = 0;
@@ -2933,7 +2933,7 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
 
             key = 0;
             do {
-                *(Eight *)(D_8012256C + key * 8) = *(Eight *)Model_table_entry(W(5), key | 0x10000);
+                *(Eight *)(St00_ruin_saved_model_entries + key * 8) = *(Eight *)Model_table_entry(W(5), key | 0x10000);
                 key++;
             } while (key < 0x10);
             m = *PS1_P(u32, W(5) + 0x70);
@@ -2942,7 +2942,7 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
             do {
                 u32 k = key;
                 key++;
-                D_801225EC[k] = *PS1_P(u16, tbl + k * 8 + 2);
+                St00_ruin_saved_palette[k] = *PS1_P(u16, tbl + k * 8 + 2);
             } while (key < 0x19);
         }
         obj->f08 = 5;
@@ -2951,7 +2951,7 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
         if (obj->f03 & 0x4F) {
             W(17) = Map_cell_tile((s16 *)&obj->f38);
             W(3) = ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[W(17)].node;
-            W(11) = func_8003AC24(D_8011CD0C[obj->f03 & 0xF]);
+            W(11) = func_8003AC24(St00_ruin_image_keys[obj->f03 & 0xF]);
         }
     } else {
         obj->f08 = 1;
@@ -3114,12 +3114,12 @@ static inline int or_word(u32 a, int b) {
 }
 
 /* A per-pass handler of the actor slot of Stg_init_flagged_ruin_object (key 0xA0 pulses the model: byte +0xA counts up by 2 and wraps at 0x40, the 16 colour entries of the model
- * tables D_8012256C.. are brightened by it into Model_table_entry_set and the 25 palette halfwords of the model are jittered by rand); flickers the colour word +0x40 and counts
+ * tables St00_ruin_saved_model_entries.. are brightened by it into Model_table_entry_set and the 25 palette halfwords of the model are jittered by rand); flickers the colour word +0x40 and counts
  * the word +0x48 up; with both scene events 0x608 and 0x609 set the record's IDX tile gets the node back and the slot goes on to the next state (f08 + 1, f0B = 8). */
 #define W(n) (((s32 *)obj)[n])
 /* With f03 == 0xA0, state += 2 (wrapped to 0 once it reaches 0x40) and the 16 model table
- * entries (via Model_table_entry_set) get the bytes 0, 2, 4, 6 of D_8012256C's copies plus
- * state, then 0x19 halfwords of the model's table are set to D_801225EC[k] - ((rand() & 7) -
+ * entries (via Model_table_entry_set) get the bytes 0, 2, 4, 6 of St00_ruin_saved_model_entries's copies plus
+ * state, then 0x19 halfwords of the model's table are set to St00_ruin_saved_palette[k] - ((rand() & 7) -
  * 4). Always increments the word at 0x48. When flag 0x608 or 0x609 is set: if both are set it
  * writes the word at 0x2C into the node of record [word 0x44] when f03 & 0x4F, then sets f0B = 8
  * and f08++; either way f40 = 0x02000000 | shade in the three color bytes with shade = (rand()
@@ -3149,21 +3149,21 @@ void Stg_step_ruin_model_pulse(StgRec *obj) {
         phase = obj->state;
         key = 0;
         index_flag = 0x10000;
-        entry_src = (Eight *)D_8012256C;
+        entry_src = (Eight *)St00_ruin_saved_model_entries;
         byte_off = 0;
         do {
             entry = *entry_src;
-            entry.b[0] = D_8012256C[byte_off] + phase;
-            entry.b[2] = D_8012256E[byte_off] + phase;
-            entry.b[4] = D_80122570[byte_off] + phase;
-            entry.b[6] = D_80122572[byte_off] + phase;
+            entry.b[0] = St00_ruin_saved_model_entries[byte_off] + phase;
+            entry.b[2] = St00_ruin_saved_model_byte2[byte_off] + phase;
+            entry.b[4] = St00_ruin_saved_model_byte4[byte_off] + phase;
+            entry.b[6] = St00_ruin_saved_model_byte6[byte_off] + phase;
             Model_table_entry_set(W(5), or_word(key, index_flag), entry.b);
             byte_off += 8;
             entry_src++;
             key++;
         } while (key < 0x10);
         key = 0;
-        palette = D_801225EC;
+        palette = St00_ruin_saved_palette;
         sub = *PS1_P(u32, W(5) + 0x70);
         entries = *PS1_P(u32, sub + 0x24);
         do {

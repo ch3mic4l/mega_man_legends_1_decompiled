@@ -86,3 +86,16 @@
   body_sha256: "f7f7dda6bc1ec1f5ad0028ebe1ee1f3e074021a814b28ac57d3b9563ebbe5333"
   base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
   ruling: "user 2026-11-26 Baseline them"
+
+# m7-gname11 renamed the scale argument on this line. Use the original
+# ps1-split census body so D17 must prove the rename back to that cast.
+- id: "bl-devicelint-ovl.st00-Stg_shootable_object_die-1"
+  kind: "baseline"
+  tool: "devicelint"
+  rule: "D17 fakematch-marker"
+  file: "src/ovl/st00/text_80111718.c"
+  function: "Stg_shootable_object_die"
+  text: "FAKEMATCH(ps1-split) pointer cast over a byte offset (C7 / P-Q2); use the typed member: `( MATRIX * ) ( ( u8 * ) obj + 0x18 )`"
+  body_sha256: "25b4fe26f8b8c6d198b7717a3a04cd41a4aa83b44fa6afa03a35dcf3e47d4a2b"
+  base: "3e08e76a8db481b5bc449fd0a7f343d9a1195369"
+  ruling: "user 2026-11-26 Baseline them"
