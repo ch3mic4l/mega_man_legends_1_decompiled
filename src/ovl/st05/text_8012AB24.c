@@ -395,7 +395,7 @@ void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *a
 void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
-void func_80110A00(StgRec *arg0);
+void St05_step_actor_walk_hold_turn(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 St05_actor_slot_handlers[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -733,7 +733,7 @@ extern u32 St05_scaled_model_handlers[];
 void St05_dispatch_scaled_model_on_signal(ObjHdr *arg0);
 extern u8 St05_model_scale_vector[];
 extern u16 St05_model_rotation_x;
-void func_80127AD0(StgRec *arg0);
+void St05_step_timed_x_tilt(StgRec *arg0);
 void St05_defer_classE0_free_7C28(StgRec *arg0);
 /* The effect record Stg_step_and_queue_near_entry starts (PS1-layout, offsets in the comments): byte +1 is the effect's owner id, +8 the kind, +0x38 a position, +0x48 the word
  * func_800341BC writes its handle into. */
