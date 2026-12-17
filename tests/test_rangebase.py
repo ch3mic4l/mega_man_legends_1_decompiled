@@ -96,6 +96,42 @@ def test_range_diagnostics(lane, tool, finding):
     assert "imported" not in run.stdout
 
 
+def test_conflict_keeps_base_only_for_conflicted_paths(tmp_path, monkeypatch, capsys):
+    root = tmp_path
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-1.0")
+    monkeypatch.delenv("MML_RANGE_INTEGRATION", raising=False)
+    monkeypatch.setattr(gate, "ROOT", root)
+    deleted = "docs/old name.md"
+    git(root, "init", "-q", "-b", "mml1-1.0")
+    commit(root, "common", {SHARED: source(0, 0), deleted: "old\n", "include/header.h": ""})
+    git(root, "checkout", "-qb", "lane")
+    (root / deleted).unlink()
+    base = commit(root, "previous task", {SHARED: source(1, 0)})
+    git(root, "checkout", "-q", "mml1-1.0")
+    commit(root, "integration", {SHARED: source(2, 0), deleted: "new\n",
+                                 "src/main/imported.c": bad("imported")})
+    git(root, "checkout", "-q", "lane")
+    with pytest.raises(subprocess.CalledProcessError) as conflict:
+        git(root, "merge", "--no-edit", "mml1-1.0")
+    assert conflict.value.returncode == 1
+    git(root, "checkout", "--theirs", "--", SHARED, deleted)
+    commit(root, "resolve with integration", {})
+    later = "src/main/after.c"
+    tip = commit(root, "later lane edit", {later: bad("after")})
+
+    assert set(gate.changed(base, tip)) == {SHARED, deleted, later}
+    assert not gate.deleted(base, tip)
+    warning = capsys.readouterr().err
+    assert warning.count(SHARED) == warning.count(deleted) == 1
+    tree = rangebase.comparison_base(root, base, tip)
+    assert git(root, "show", f"{tree}:{SHARED}") == source(1, 0).strip()
+    assert git(root, "status", "--porcelain") == ""
+    run = subprocess.run([sys.executable, str(TOOLS / "extentlint.py"), "--range", base, tip],
+                         cwd=root, capture_output=True, text=True)
+    assert run.returncode == 1 and "after_probe" in run.stdout, run.stdout + run.stderr
+    assert "imported" not in run.stdout
+
+
 def test_shared_file(lane, monkeypatch):
     root, base, _, tip = lane
     monkeypatch.setattr(formlint.diff, "load_units", lambda root: [{"source": SHARED, "name": "main/shared"}])
