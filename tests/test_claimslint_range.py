@@ -175,7 +175,7 @@ def test_cli_own_subject_quoting_the_placeholder_task_is_no_second_task(tmp_path
     (tmp_path / "unclaimed").mkdir()
     w = Range(tmp_path / "unclaimed")
     w.claim("`tools/a.py`")
-    w.commit(subject, {"tools/b.py": "b\n"})
+    w.commit(subject, {"tools/b.py": "b7\n"})
     rc, out, err = w.lint()
     assert rc == 1 and len(findings(out)) == 1 and "tools/b.py" in findings(out)[0] and "ambiguous" not in out, out + err
     # a real second task beside the placeholder, and a longer name that only starts like it (with a claim row), still fail closed
@@ -204,7 +204,7 @@ def test_cli_own_subject_naming_a_task_with_no_claim_row_is_no_second_task(tmp_p
     (tmp_path / "unclaimed").mkdir()
     w = Range(tmp_path / "unclaimed")
     w.claim("`tools/a.py`")
-    w.commit(subject, {"tools/b.py": "b\n"})
+    w.commit(subject, {"tools/b.py": "b7\n"})
     rc, out, err = w.lint()
     assert rc == 1 and len(findings(out)) == 1 and "tools/b.py" in findings(out)[0] and "ambiguous" not in out, out + err
     # a row makes the name a task: live at the tip, only in the archive at the tip, or only at the commit's parent
