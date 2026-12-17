@@ -11,9 +11,9 @@
 #include "psyq/libgte.h"
 #include "scene.h"
 #include "nearobj.h"
-extern u8 D_80122060[];
-extern u8 D_80122074[];
-extern u8 D_80121AA8[];
+extern u8 St17_scene_06_cue_3_spawn_record[];
+extern u8 St17_scene_06_cue_2_spawn_record[];
+extern u8 St17_scene_03_cue_3_spawn_record[];
 void Actor_pose_build_yxz(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
 void St17_dispatch_particle(StgRec *);
@@ -686,10 +686,10 @@ void St17_dispatch_group_orbit_actor(ObjHdr *hdr) {
 
 void Hud_life_gauge_blink_hold(void);
 extern u32 D_8009884C;
-/* A table of eight 8-byte entries at 0x80122AC8 (64 bytes) whose two words the data split cuts into D_80122AC8 and D_80122ACC (the original clears both
+/* A table of eight 8-byte entries at 0x80122AC8 (64 bytes) whose two words the data split cuts into St17_orbit_near_hit_entries and St17_orbit_near_state_entries (the original clears both
  * words of each entry through its own symbol): the loop below stays inside the 64 bytes. */
-extern u8 D_80122AC8[0x40];
-extern u8 D_80122ACC[0x3C];
+extern u8 St17_orbit_near_hit_entries[0x40];
+extern u8 St17_orbit_near_state_entries[0x3C];
 
 typedef struct {
     u32 hit;
@@ -758,8 +758,8 @@ void St17_init_group_orbit_actor(StgRec *obj) {
     obj->f24 = (u32)(s32)obj->pos.z << 0x10;
     obj->f20 = (u32)(s32)obj->pos.y << 0x10;
     for (i = 0; i < 0x40; i += 8) {
-        ((St17OrbitHit *)(&PS1_RAM_REF(u8, D_80122AC8[0]) + i))->hit = 0;
-        ((St17OrbitNearState *)(D_80122ACC + i))->near_state = 0;
+        ((St17OrbitHit *)(&PS1_RAM_REF(u8, St17_orbit_near_hit_entries[0]) + i))->hit = 0;
+        ((St17OrbitNearState *)(St17_orbit_near_state_entries + i))->near_state = 0;
     }
     c->f02 = 0x80;
     c->f04 = 0x3C;
@@ -814,7 +814,7 @@ void St17_apply_first_hit(StgRec *actor) {
         u32 hit_mask = 0x00FFFFFF;
         entry_offset = 0;
         do {
-            hit = *(u32 *)(D_80122AC8 + entry_offset) & hit_mask; /* PS1-layout: the entry's word, 8-byte stride */
+            hit = *(u32 *)(St17_orbit_near_hit_entries + entry_offset) & hit_mask; /* PS1-layout: the entry's word, 8-byte stride */
             if (hit != 0) {
                 goto found;
             }
@@ -831,23 +831,23 @@ void St17_apply_first_hit(StgRec *actor) {
     }
 }
 
-extern u8 D_80122A88[0x40];
-extern s8 D_8011BCF0[];
-extern s16 D_8011BCF8[];
+extern u8 St17_orbit_near_point_slots[0x40];
+extern s8 St17_orbit_near_joint_indices[];
+extern s16 St17_orbit_near_point_radii[];
 
 /* Refreshes the orbit actor's eight near-object points (St17_step_orbit_actor, outside f08 2 and f09 3): for each it clears
- * its D_80122AC8 hit entry, copies the joint position D_8011BCF0 selects (+0x180) to D_80122A88 and appends it with
- * func_800341BC (the D_8011BCF8 value, the actor's byte 1, that hit entry). Only the first point passes 0 as the last argument. */
+ * its St17_orbit_near_hit_entries hit entry, copies the joint position St17_orbit_near_joint_indices selects (+0x180) to St17_orbit_near_point_slots and appends it with
+ * func_800341BC (the St17_orbit_near_point_radii value, the actor's byte 1, that hit entry). Only the first point passes 0 as the last argument. */
 void St17_orbit_actor_append_near_points(StgRec *actor) {
     u32 point;
 
     for (point = 0; point < 8; point++) {
-        *(u32 *)(D_80122AC8 + (point << 3)) = 0; /* PS1-layout */
-        *(SVECTOR *)&D_80122A88[point * 8] = *(SVECTOR *)((u8 *)actor + 0x180 + D_8011BCF0[point] * 8); /* PS1-layout */
+        *(u32 *)(St17_orbit_near_hit_entries + (point << 3)) = 0; /* PS1-layout */
+        *(SVECTOR *)&St17_orbit_near_point_slots[point * 8] = *(SVECTOR *)((u8 *)actor + 0x180 + St17_orbit_near_joint_indices[point] * 8); /* PS1-layout */
         if (point == 0) {
-            func_800341BC(D_80122A88, D_8011BCF8[point], 0, 0x8000, ((u8 *)actor)[1], D_80122AC8, 0x04080000, 0, 0); /* PS1-layout */
+            func_800341BC(St17_orbit_near_point_slots, St17_orbit_near_point_radii[point], 0, 0x8000, ((u8 *)actor)[1], St17_orbit_near_hit_entries, 0x04080000, 0, 0); /* PS1-layout */
         } else {
-            func_800341BC(&D_80122A88[point * 8], D_8011BCF8[point], 0, 0x8000, ((u8 *)actor)[1], &D_80122AC8[point * 8], 0x04080000, 0, 0x80); /* PS1-layout */
+            func_800341BC(&St17_orbit_near_point_slots[point * 8], St17_orbit_near_point_radii[point], 0, 0x8000, ((u8 *)actor)[1], &St17_orbit_near_hit_entries[point * 8], 0x04080000, 0, 0x80); /* PS1-layout */
         }
     }
 }
@@ -1315,7 +1315,7 @@ typedef struct {
     u8 drop;        /* subtracted from the point's y */
 } St17PointPick;
 PS1_LAYOUT(St17PointPick, 2);
-extern St17PointPick D_8011BCC8[4];
+extern St17PointPick St17_cursor_effect_picks[4];
 
 /* PS1-layout: the position-index tables select vectors through index 14. */
 typedef struct {
@@ -1325,7 +1325,7 @@ typedef struct {
 PS1_LAYOUT(StgEffectPoints, 0x1F8);
 
 /* Start of the cursor effect group (called by St17_apply_first_hit when the life runs out): resets the cursor block at +0x4E0, silences voices
- * 0x11 and 0x13, then makes four records (Stg_particle_emitter_spawn_warmed) at the effect points named by D_8011BCC8[i].point, lowered by .drop, and keeps
+ * 0x11 and 0x13, then makes four records (Stg_particle_emitter_spawn_warmed) at the effect points named by St17_cursor_effect_picks[i].point, lowered by .drop, and keeps
  * their addresses at +0x504. Leaves f09 = 3 and state = 0. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: 4 differing lines, 284 / 280 B (m7-fablepass13): the one difference is the store of the sixth argument. The
@@ -1345,8 +1345,8 @@ void St17_cursor_effect_start(StgRec *obj) {
     Sound_key_off_voice(0x11);
     Sound_key_off_voice(0x13);
     for (i = 0; i < 4; i++) {
-        *(SVECTOR *)point = ((StgEffectPoints *)obj)->points[D_8011BCC8[i].point]; /* PS1-layout */
-        point[1] -= D_8011BCC8[i].drop;
+        *(SVECTOR *)point = ((StgEffectPoints *)obj)->points[St17_cursor_effect_picks[i].point]; /* PS1-layout */
+        point[1] -= St17_cursor_effect_picks[i].drop;
         cursor->fx[i] = PS1_A(Stg_particle_emitter_spawn_warmed(point, 0x80, 1, 0x10, -8, 0));
     }
     obj->f09 = 3;
@@ -1363,7 +1363,7 @@ u8 *func_80031618(void);
 /* Per-frame step of a cursor effect group: calls func_8002FEA4 with f44/f46/f48; when the countdown f04 of the block at +0x4E0 is 0 it is
  * reloaded from St17_cursor_effect_delays[rand & 7] and up to three records are made with func_80031618 (kind 5, f3 = 2, f0D = 2) with a position taken
  * from the point table by St17_cursor_effect_point_indices[rand & 0xF], otherwise f04 is decremented. Then sets the position (f1C/f1E/f20) of the four records
- * whose addresses are held at +0x504.. from the point D_8011BCC8[i].point, with y lowered by D_8011BCC8[i].drop. */
+ * whose addresses are held at +0x504.. from the point St17_cursor_effect_picks[i].point, with y lowered by St17_cursor_effect_picks[i].drop. */
 void St17_step_cursor_effect_group(u8 *record_bytes) {
     StgRec *rec = (StgRec *)record_bytes;
     StgCursorFx *cursor = &((St17CursorRec *)rec)->cursor;
@@ -1389,8 +1389,8 @@ void St17_step_cursor_effect_group(u8 *record_bytes) {
         cursor->f04 = cursor->f04 - 1;
     }
     for (i = 0; i < 4; i++) {
-        pos = ((St17CursorRec *)rec)->points[D_8011BCC8[i].point];
-        pos.y = pos.y - D_8011BCC8[i].drop; /* NEEDED: the asm stores pos.y to the stack copy and reloads it for f1E; a local for the lowered y: 8 differing lines, 448 B (formlint) */
+        pos = ((St17CursorRec *)rec)->points[St17_cursor_effect_picks[i].point];
+        pos.y = pos.y - St17_cursor_effect_picks[i].drop; /* NEEDED: the asm stores pos.y to the stack copy and reloads it for f1E; a local for the lowered y: 8 differing lines, 448 B (formlint) */
         PS1_P(StgFx, cursor->fx[i])->f1C = pos.x;
         PS1_P(StgFx, cursor->fx[i])->f1E = pos.y;
         PS1_P(StgFx, cursor->fx[i])->f20 = pos.z;

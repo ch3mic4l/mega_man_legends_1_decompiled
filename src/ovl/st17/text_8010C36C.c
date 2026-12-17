@@ -21,9 +21,9 @@
 #include "mojislot.h"
 #include "movecheck.h"
 #include "stage_id.h"
-extern u8 D_80122060[];
-extern u8 D_80122074[];
-extern u8 D_80121AA8[];
+extern u8 St17_scene_06_cue_3_spawn_record[];
+extern u8 St17_scene_06_cue_2_spawn_record[];
+extern u8 St17_scene_03_cue_3_spawn_record[];
 void Actor_pose_build_yxz(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
 void St17_dispatch_particle(StgRec *);
@@ -4717,7 +4717,7 @@ void St17_defer_record_24_free_5014(StgRec *rec) {
 
 s32 func_80042238(u8 *);
 void Stg_spawn_linked_records(StgRec *);
-extern u32 D_80122B48;
+extern u32 St17_air_battle_pool_record_ptr;
 extern u16 D_800C0F96[];
 
 /* Spawns the linked scene records and places the player at the
@@ -4745,7 +4745,7 @@ void St17_step_player_entry_pose(StgRec *controller) {
         player->rot2 = player->rot;
         player->f76 = 1;
         player->f74 = 0;
-        player->fC0 = D_80122B48;
+        player->fC0 = St17_air_battle_pool_record_ptr;
         controller->state += 1;
         break;
     case 1:
@@ -4790,7 +4790,7 @@ void St17_place_player_for_entry_mode_2(StgRec *controller) {
     player->rot2 = player->rot;
     player->f76 = 1;
     player->f74 = 0;
-    player->fC0 = D_80122B48;
+    player->fC0 = St17_air_battle_pool_record_ptr;
     controller->f08 = 1;
     controller->f09 = 0;
     controller->state = 0;
@@ -4817,7 +4817,7 @@ void St17_place_player_for_entry_mode_3(StgRec *controller) {
     player->rot2 = player->rot;
     player->f76 = 1;
     player->f74 = 0;
-    player->fC0 = D_80122B48;
+    player->fC0 = St17_air_battle_pool_record_ptr;
     controller->f08 = 1;
     controller->f09 = 0;
     controller->state = 0;

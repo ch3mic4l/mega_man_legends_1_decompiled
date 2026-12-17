@@ -12,9 +12,9 @@
 #include "memmap.h"
 #include "ovl/stganim.h"
 #include "stgreq_ids.h"
-extern u8 D_80122060[];
-extern u8 D_80122074[];
-extern u8 D_80121AA8[];
+extern u8 St17_scene_06_cue_3_spawn_record[];
+extern u8 St17_scene_06_cue_2_spawn_record[];
+extern u8 St17_scene_03_cue_3_spawn_record[];
 void Actor_pose_build_yxz(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
 void St17_dispatch_particle(StgRec *);
@@ -126,7 +126,7 @@ s32 func_80053A08(s32, s32);
 extern u32 D_80098A58;
 extern s16 Fade_timer;
 extern u8 D_80098788;
-extern u32 D_80122B50;
+extern u32 St17_air_battle_pod_record_ptr;
 void Sound_request_mix_fade(u8 arg0);
 void St17_spawn_air_battle_formation(StgRec *battle);
 void St17_step_air_battle_lead_in(StgRec *);
@@ -241,7 +241,7 @@ void St17_step_air_battle_606(StgFx *header) {
         return;
     case 2:
         St17_step_air_battle_hp_messages(battle);
-        if (PS1_P(StgRec, D_80122B50)->f0C == 1) {
+        if (PS1_P(StgRec, St17_air_battle_pod_record_ptr)->f0C == 1) {
             if (Stg_health_bar_lock_if_alive() != 0) {
                 battle->f09 += 1;
                 return;
@@ -284,7 +284,7 @@ void St17_step_air_battle_606(StgFx *header) {
             Cd_enqueue_2(0, 1, 0);
         }
         Hud_row5_clear();
-        Hud_row_remove_object(PS1_P(void, D_80122B50));
+        Hud_row_remove_object(PS1_P(void, St17_air_battle_pod_record_ptr));
         player->f76 = 0;
         player->f00 &= 0xFE;
         func_8001DA8C(0x606);
@@ -320,7 +320,7 @@ void St17_step_air_battle_607(StgFx *header) {
         return;
     case 2:
         St17_step_air_battle_hp_messages(battle);
-        if (PS1_P(StgRec, D_80122B50)->f0C == 1) {
+        if (PS1_P(StgRec, St17_air_battle_pod_record_ptr)->f0C == 1) {
             if (Stg_health_bar_lock_if_alive() != 0) {
                 player->fBD = player->fBD | 0x40;
                 battle->f09 += 1;
@@ -349,7 +349,7 @@ void St17_step_air_battle_607(StgFx *header) {
             Cd_enqueue_2(0, 1, 0);
         }
         Hud_row5_clear();
-        Hud_row_remove_object(PS1_P(void, D_80122B50));
+        Hud_row_remove_object(PS1_P(void, St17_air_battle_pod_record_ptr));
         player->f76 = 0;
         player->f00 &= 0xFE;
         func_8001DA8C(0x607);
@@ -368,12 +368,12 @@ void Hud_row5_setup(s16, s16, u8);
 extern u16 D_800C1B6E;
 extern s16 D_800C1B6C;
 extern u32 D_80098844;
-extern u32 D_80122B48;
-extern u32 D_80122B4C;
+extern u32 St17_air_battle_pool_record_ptr;
+extern u32 St17_air_battle_camera_record_ptr;
 
-/* Sets up the stage's effect records for the owner record: one pool record linked back to owner (its slot in D_80122B48,
+/* Sets up the stage's effect records for the owner record: one pool record linked back to owner (its slot in St17_air_battle_pool_record_ptr,
  * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
- * kept in D_80122B4C / D_80122B50. */
+ * kept in St17_air_battle_camera_record_ptr / St17_air_battle_pod_record_ptr. */
 #ifdef NON_MATCHING
 void Stg_spawn_linked_records(StgRec *owner) {
     StgRec *pool_rec;
@@ -419,7 +419,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
             pool_rec->prev_anim_id = 0xFF;
             pool_rec->f0C = 0x2E;
         }
-        D_80122B48 = PS1_A(pool_rec);
+        St17_air_battle_pool_record_ptr = PS1_A(pool_rec);
     }
     Hud_row5_setup(0, 0, PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[0xA]);
     if (owner->f03 == 0) {
@@ -444,7 +444,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
             ((StgMove *)cam)->fix2 = ((StgMove *)cam)->fix;
             ((StgMove *)cam)->rot2 = ((StgMove *)cam)->rot;
             cam->f0C = 5;
-            D_80122B4C = PS1_A(cam);
+            St17_air_battle_camera_record_ptr = PS1_A(cam);
         }
     } else {
         pod = (StgRec *)Pool_take_class40_actor();
@@ -486,7 +486,7 @@ void Stg_spawn_linked_records(StgRec *owner) {
             if (pod->f02 == 0x12) {
                 *(u32 *)((u8 *)pod + 0x3C0) = PS1_A(owner); /* PS1-layout */
             }
-            D_80122B50 = PS1_A(pod);
+            St17_air_battle_pod_record_ptr = PS1_A(pod);
         }
     }
 }
@@ -564,7 +564,7 @@ s32 Scene_check_skip_request(void);
 void func_80042314(u8 *);
 
 /* Entry check: when state < 3 and Scene_check_skip_request() is nonzero, it runs Sound_key_off_voice(0x11), edits
- * the D_80122B48 record and sets state = 3, f0E = 1. Then a switch on state. Cases 0, 1, 2 and 4
+ * the St17_air_battle_pool_record_ptr record and sets state = 3, f0E = 1. Then a switch on state. Cases 0, 1, 2 and 4
  * count f1C up and act at fixed counts: case 0 steps state at 40, case 1 (it sets D_800C0F96[0] to
  * the OR of three PL_WORK halfwords) at 0x6C, case 2 sets state = 6 at 0x140, case 4 steps state
  * at 0xF. Cases 3 and 5 wait for Fade_timer == 0, case 7 for mask 0x08000000 of D_80098A58 to
@@ -585,9 +585,9 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
             Cd_enqueue_2(0, 1, 0);
         }
         Sound_key_off_voice(0x11);
-        PS1_P(StgRec, D_80122B48)->anim_id = 1;
-        PS1_P(StgRec, D_80122B48)->prev_anim_id = 0xFF;
-        PS1_P(StgRec, D_80122B48)->f0C = 0x2E;
+        PS1_P(StgRec, St17_air_battle_pool_record_ptr)->anim_id = 1;
+        PS1_P(StgRec, St17_air_battle_pool_record_ptr)->prev_anim_id = 0xFF;
+        PS1_P(StgRec, St17_air_battle_pool_record_ptr)->f0C = 0x2E;
         Fade_start_task(9);
         scene->f0E = 1;
         scene->state = 3;
@@ -626,9 +626,9 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
             return;
         }
         if (cue_frame == 0xB4) {
-            PS1_P(StgRec, D_80122B48)->anim_id = 1;
-            PS1_P(StgRec, D_80122B48)->prev_anim_id = 0xFF;
-            PS1_P(StgRec, D_80122B48)->f0C = 0;
+            PS1_P(StgRec, St17_air_battle_pool_record_ptr)->anim_id = 1;
+            PS1_P(StgRec, St17_air_battle_pool_record_ptr)->prev_anim_id = 0xFF;
+            PS1_P(StgRec, St17_air_battle_pool_record_ptr)->f0C = 0;
             return;
         }
         if (cue_frame == 0x140) {
@@ -758,7 +758,7 @@ s32 St17_update_air_battle_remaining_targets(StgRec *battle) {
     switch (remaining) {
     case 0:
         Sound_queue_command(0x183, 0, 0);
-        PS1_P(StgRec, D_80122B4C)->f0C = 0;
+        PS1_P(StgRec, St17_air_battle_camera_record_ptr)->f0C = 0;
         return 1;
     case 1:
         slot = 0;
@@ -808,7 +808,7 @@ s32 St17_update_air_battle_remaining_targets(StgRec *battle) {
         } while (slot < 5);
         break;
     }
-    PS1_P(StgRec, D_80122B4C)->f0C = remaining;
+    PS1_P(StgRec, St17_air_battle_camera_record_ptr)->f0C = remaining;
     return 0;
 }
 
@@ -1986,10 +1986,10 @@ void St17_step_scene_03_timeline_cue_01_group_01_idle(StgRec *unused_0) {}
  * St17_scene_03_after_load_cues word 19. */
 void St17_step_scene_03_timeline_cue_02_group_01_idle(StgRec *unused_0) {}
 
-/* Timeline 03 (St17_scene_03_after_load_cues) group 1, cue 3: when f10 == 0, spawns the record D_80121AA8 through Scene_spawn_record. */
+/* Timeline 03 (St17_scene_03_after_load_cues) group 1, cue 3: when f10 == 0, spawns the record St17_scene_03_cue_3_spawn_record through Scene_spawn_record. */
 void St17_cue_timeline_03_spawn_record_1AA8(StgRec *obj) {
     if (obj->f10 == 0) {
-        Scene_spawn_record(D_80121AA8);
+        Scene_spawn_record(St17_scene_03_cue_3_spawn_record);
     }
 }
 
