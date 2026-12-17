@@ -896,9 +896,10 @@ void Load_screen_expand_ring(void) {
 }
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Load_screen_close_ring.c (pc_functest). Not matched: 70
- * differing lines (score 1,200), register choice (the buffer byte and the db pointer swapped, the masks one register off) and, in sub-state
- * 1, the counter's address, which cc1 keeps in a register for its load and store (the asm loads it twice; docs/hard/hard-m7-clsring1.md). */
+/* FUNCTIONAL: equivalence checked against the asm by the native test src/pc/functest/Load_screen_close_ring.c (pc_functest). Not matched: 34
+ * differing lines (score 990) with the db, buffer and counter locals split per sub-state (docs/hard/hard-m7-ringlife1.md); left: in sub-state
+ * 1 the counter's address, which cc1 keeps in a register for its load and store (the asm loads it twice), and the sub-state 2 counter's
+ * sign extension and loop counter set-up scheduled earlier (docs/hard/hard-m7-clsring1.md). */
 
 /* Stage-load step (a ModeFn; entry 4 of Load_screen_step_handlers, step 1 of phase 2 in Load_screen_phase_steps): a ring of 32 quads around the screen centre (0xA0,
  * 0x78), black at the inner edge and white at the outer, linked into the third ordering-table entry of the current buffer. Sub-state 0
@@ -909,12 +910,14 @@ void Load_screen_expand_ring(void) {
  * (Fade_overlay_enable = 1, Fade_overlay_colour = 0xFF), clears the mode Fade_ctl and the sub-state and advances the step D_80098A6A. */
 void Load_screen_close_ring(void) {
     s32 i;
-    s32 buf; /* sub-state 2: first a copy of the counter, then the buffer byte */
+    s32 buf; /* sub-state 2: the buffer byte */
     s32 k; /* the buffer counter of sub-state 0, then the inner radius */
     s32 outer;
     s32 left;
     POLY_G4 *q;
     ShadeDB *db;
+    s32 cnt, buf1; /* sub-state 2: the counter; sub-state 1: the buffer byte */
+    ShadeDB *db2, *last_db1, *last_db2; /* sub-state 2 loop db; each sub-state's reload for the draw-mode packet */
 
     switch (D_80098A6B) {
     case 0:
@@ -943,8 +946,8 @@ void Load_screen_close_ring(void) {
         k = *(s8 *)&D_80098A6C * 4;
         Frame_skip_draw_otag = 0;
         for (i = 0; i < 32; i++) {
-            buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-            q = &Load_screen_ring_quads[buf][i];
+            buf1 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
+            q = &Load_screen_ring_quads[buf1][i];
             q->x0 = ((Load_screen_ring_sincos[i].cos * k) >> 12) + 0xA0;
             q->y0 = ((Load_screen_ring_sincos[i].sin * k) >> 12) + 0x78;
             q->x1 = ((Load_screen_ring_sincos[(i + 1) & 0x1F].cos * k) >> 12) + 0xA0;
@@ -955,8 +958,8 @@ void Load_screen_close_ring(void) {
             q->y3 = ((Load_screen_ring_sincos[(i + 1) & 0x1F].sin * 105) >> 11) + 0x78;
             addPrim(&db->ot2, q);
         }
-        db = PS1_P(ShadeDB, D_80098934[0]);
-        addPrim(&db->ot2, &Load_screen_draw_modes[buf]);
+        last_db1 = PS1_P(ShadeDB, D_80098934[0]);
+        addPrim(&last_db1->ot2, &Load_screen_draw_modes[buf1]);
         if (--*(s8 *)&PS1_RAM_REF(FadeCtl, Fade_ctl).b4 == 0) {
             D_80098A6C = 5;
             D_80098A6B++;
@@ -966,17 +969,17 @@ void Load_screen_close_ring(void) {
         left = (u8)D_80098A6C - 1;
         *(u8 *)&D_80098A6C = left;
         left = (s8)left;
-        buf = left;
-        k = buf * 4;
-        if (buf == 0) {
+        cnt = left;
+        k = cnt * 4;
+        if (cnt == 0) {
             Fade_overlay_enable[0] = 1;
             Fade_ctl.kind = 0;
             D_80098A6B = 0;
             Fade_overlay_colour = 0xFF;
             D_80098A6A = (u8)D_80098A6A + 1;
         }
-        outer = buf * 16 + 0x10;
-        db = PS1_P(ShadeDB, D_80098934[0]);
+        outer = cnt * 16 + 0x10;
+        db2 = PS1_P(ShadeDB, D_80098934[0]);
         for (i = 0; i < 32; i++) {
             buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
             q = &Load_screen_ring_quads[buf][i];
@@ -988,10 +991,10 @@ void Load_screen_close_ring(void) {
             q->y2 = ((Load_screen_ring_sincos[i].sin * outer) >> 12) + 0x78;
             q->x3 = ((Load_screen_ring_sincos[(i + 1) & 0x1F].cos * outer) >> 12) + 0xA0;
             q->y3 = ((Load_screen_ring_sincos[(i + 1) & 0x1F].sin * outer) >> 12) + 0x78;
-            addPrim(&db->ot2, q);
+            addPrim(&db2->ot2, q);
         }
-        db = PS1_P(ShadeDB, D_80098934[0]);
-        addPrim(&db->ot2, &Load_screen_draw_modes[buf]);
+        last_db2 = PS1_P(ShadeDB, D_80098934[0]);
+        addPrim(&last_db2->ot2, &Load_screen_draw_modes[buf]);
         break;
     }
 }
