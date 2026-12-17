@@ -25,15 +25,21 @@ hasmtier2) were folded in by m7-taildocs1 (2026-12-17), which also gives every c
 | Disposition | Rows |
 | --- | ---: |
 | FUNCTIONAL left (once m7-handround2, tip t1188, merges; 55 at this BASE) | 54 |
-| of which final (this table) | 16 |
-| of which exact form refused, ZERODIFF-Q1 (b) candidates (next table) | 30 |
-| of which permuter sweep pending (perm-hard round 2: F032, F062, F094, F109, F134, F215, F241) | 7 |
-| of which open lead for an orchestrator check (F238: a 520 B match reverted only under [C4], nearretry3) | 1 |
 | PS1-exact, landed ([P21]) | 20 |
 | Hand-written assembly tier (F004, F005; 11 functions in the tier with the nine block functions) | 2 |
 | FAKEMATCH (F216, m7-handround2, merging) | 1 |
 | MATCHING (F035, F036, m7-walkmask1) | 2 |
 | **Total** | **79** |
+
+The 54 FUNCTIONAL rows split as:
+
+| FUNCTIONAL row state | Rows |
+| --- | ---: |
+| final (this table) | 16 |
+| exact form refused, ZERODIFF-Q1 (b) candidates (next table) | 30 |
+| permuter sweep pending (perm-hard round 2: F032, F062, F094, F109, F134, F215, F241) | 7 |
+| open lead for an orchestrator check (F238: a 520 B match reverted only under [C4], nearretry3) | 1 |
+| **Total** | **54** |
 
 | ID | Function | Unit | Class | Why final | Cites |
 | --- | --- | --- | --- | --- | --- |
