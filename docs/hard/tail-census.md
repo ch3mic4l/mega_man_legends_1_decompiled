@@ -1,0 +1,291 @@
+# The 79 remaining FUNCTIONAL functions
+
+At `55566cc2d5445ff4f6acd8d3444becdce9833084` (lane7 after merge and claim, 16 December), 79 functions account for **67,808 expected bytes**. Seventeen already have zero differing lines. For them the next useful work is usually a proof of what an access means or what a caller guarantees. For the rest, start with a family whose *first* difference repeats. [Five proposed tasks](#five-proposed-tasks) follow the inventory.
+
+**Queue the two model walks first for plain MATCHING.** Their 104-word targets share the entire masked register pattern and their current nine lines differ in the same way. For FAKEMATCH, the best lead is a previously reverted 520-byte point effect. The [sibling comparisons](#what-a-sibling-can-actually-supply) explain why a 97% opcode similarity elsewhere is weaker evidence.
+
+| What to investigate first | Classes (row counts) | Rows | Already zero |
+|---|---|---:|---:|
+| Ownership, widths and bounds | EXT 11, MAT 7, RECT 3, COPY 3, BOUNDS 1 | 25 | 11 |
+| Call, state and reachability proofs | CALL 5, ABI 3, ARG 3, LIVE 3 | 14 | 3 |
+| Previously refused operations | RED 5, SEQ 6 | 11 | 3 |
+| Instruction selection, allocation and scheduling | SET 6, ADDR 8, REG 5, SCHED 3, ROW 2 | 24 | 0 |
+| Frame and block reconstruction or special machine state | FRAME 3, SP 2 | 5 | 0 |
+
+## How to read the inventory
+
+* MJS `261216-181857-ba4cf1` ran `make check`, `make expected`, the `tools/progress.py` unit measurement with separate FAKEMATCH counting and, for **each** `functional` key, `.venv/bin/python tools/diff.py FUNCTION --unit UNIT --nonmatching --full --width 160`. B is the expected symbol size. Lines is the tool's current summary (5,629 in all), including operand, address and jump-table differences. Zero means scratch MATCH. Neither zero nor equal length certifies a legal C body or replaces a normal linked comparison. Trial figures in the notes below belong to the linked logs, sometimes to older bodies or by-name probes.
+* Measured groups are main 35 / 35,048 B, stage 40 / 28,012 B, shell 2 / 1,348 B, LOGO 1 / 480 B and support 1 / 2,920 B. The dispatch snapshot's 44 main and 33 overlay give the same total but differ from these unit keys. [Nine hand-written functions](../lane-rules-promotion.md#L201) and [five PS1EXACT](../lane-rules-promotion.md#L355) are already outside this pool. A source guard alone overcounts.
+* IDs cross-reference [fnlcensus1](hard-m7-fnlcensus1.md#L209). Unit and function together identify the current comparison, even for repeated names and the [relocated F109](hard-m7-fnlcensus1.md#L323). Each row has one primary obstacle. A demonstrated refusal takes precedence over tempting small residuals. Otherwise the class names the earliest useful mechanism suggested by the diff and trial history, with uncertain causes called out. Links select the most useful prior counterexample or trial, including work under older names. Rule references use the [promotion checklist](../lane-rules-promotion.md#L40) and [FAKEMATCH restrictions](../lane-rules-promotion.md#L254).
+
+## Architectural stack pointer (SP)
+
+Both C stubs are eight bytes. The missing work changes the machine stack itself. The cheapest shared action is to preserve the split and compare the scope of any proposed tier change with [M29 and TAIL-Q2b](../lane-rules-promotion.md#L197). The high-stack pair belongs to the named nine in another unit. Neither a C frame experiment nor borrowing that pair's disposition is justified.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F004 | `main/game_800155A4` | `Stack_switch_scratchpad` | 32 | 6 | SP | [Save incoming SP and switch to scratchpad](hard-m7-fnlmain10.md#L19), six instructions missing. |
+| F005 | `main/game_800155A4` | `Stack_restore_scratchpad` | 24 | 4 | SP | [Restore from the saved-SP address](hard-m7-fnlmain10.md#L17), four missing. |
+
+## Call contract (CALL)
+
+Compare register lifetimes in *callers* under the true shared declaration. The [four earlier zeros](hard-m7-promo1hits1.md#L8) depend on converting a void call to a value-producing call. [M11]/[P5] exclude the private prototypes, and [the return-use survey](hard-m7-calleetype1.md#L7) defeats a blanket header change. Only the three product consumers below have the same residual pattern. The arity case needs a separate callee proof and has a negative result already.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F087 | `main/game_800485E4` | `Moji_cmd_call_selected` | 112 | 11 | CALL | Cursor store and load scheduling, +8 B. [None of 591 direct calls](hard-m7-calleetype1.md#L7) consumes a result. |
+| F210 | `st14/text_8010CB98` | `St14_step_walk_and_turn` | 1076 | 4 | CALL | Two product/add pairs want t1 instead of v0. [Rounding residue at the exit](hard-m7-f210ret1.md#L9) fails the return-value test. |
+| F213 | `st17/text_80109334` | `St17_cursor_effect_start` | 280 | 2 | CALL | One extra outgoing store, another source changed. [Five arguments give zero but the sixth is read](hard-m7-fablepass13.md#L53), outside [M43]. |
+| F229 | `st1a/text_8011C870` | `Stg_colour_fade_step` | 436 | 8 | CALL | Four product/add pairs want t2 instead of v0. [Bitmap residue](hard-m7-calleetype1.md#L8) is unused. |
+| F230 | `st1a/text_8011C870` | `Stg_colour_fade_step_alt` | 436 | 8 | CALL | Same four pairs. [Zero changed the fog setter's return and added a temporary](hard-m7-promo1hits1.md#L9). |
+
+## Refused redundant work (RED)
+
+Use existing compiler dumps as a cheap filter. Only try a form if a real, already required data dependence could reproduce the invariant order, frame or load. [LOOP-Q1(c)](hard-m7-loopthresh1.md#L45) closes repeated count arithmetic under [M16]. The [five-movable threshold](hard-m7-loopthresh1.md#L54) explains why another cursor spelling alone is a poor bet. Similarly, an outgoing-argument explanation for two address saves fails on the [three-argument call](hard-m7-fablepass1.md#L14). Keep the evidence for those exclusions.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F088 | `main/game_800485E4` | `Moji_cmd_CE_name_entry` | 1316 | 17 | RED | All 17 are immediates here. The [linked zero relied on a dummy position read](hard-m7-fableswarm1.md#L26), refused under [P13]. |
+| F097 | `main/game_8005ECE0` | `Start_strip_digits_draw` | 240 | 60 | RED | +12 B. [S14 by-name zero](hard-m7-loopthresh1.md#L64) repeats the invariant and uses a word tag. |
+| F098 | `main/game_8005ECE0` | `Start_pair_digits_draw` | 236 | 53 | RED | +12 B. [P14](hard-m7-loopthresh1.md#L64) needs the same forbidden count recomputation. |
+| F182 | `st0b/text_8010A110` | `Stg_aim_state_start` | 372 | 22 | RED | 0x20 versus 0x28 frame. [Two saves of one position address](hard-m7-fnlstage7.md#L36) fail [M37 R2]. |
+| F189 | `st0d/text` | `Stg_aim_state_start` | 372 | 22 | RED | [Identical deficit and duplicate saves](hard-m7-fnlstage7.md#L37). A sibling frame cannot justify both live stores. |
+
+## Global ownership and extent (EXT)
+
+Build one map of actual defining objects, addresses, field types and extents from other users. Start with the two cursor overruns and the three alias cases. Only a real layout could support a named access. [FM8-R R1](../lane-rules-promotion.md#L258) explicitly refuses the alias trio. [FP7-Q1](../lane-rules-promotion.md#L297) requires two real symbols and an independently attested, correctly typed view. Shrinking an array, crossing into a neighbour or binding another declaration to the same address fails this test. F006 already refutes a mechanical member conversion.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F001 | `logo/main_80011A64` | `Logo_fade_setup` | 480 | 11 | EXT | +16 B. [Two word stores](hard-m7-fnlstage11.md#L27) lack ownership of the upper bytes across separate globals [M27/M34]. |
+| F006 | `main/game_800155A4` | `Screen_curtain_draw` | 324 | 74 | EXT | A scalar buffer base and cast gap view recover the reloads. [The declared member costs 36 lines](hard-m7-fablepass13.md#L135) and a larger frame. |
+| F019 | `main/game_80017618` | `Sound_stop_used_slots` | 168 | 20 | EXT | [Sequence cursor reaches +0x24 in a 32-byte table](hard-m7-promo4.md#L32) in the old exact form [P5]. |
+| F025 | `main/game_80017618` | `Cd_supervise` | 336 | 36 | EXT | +4 B. [Scalar declaration loses real array extent](hard-m7-fnlmain4.md#L72) [M6]. [Allocation and retained address](hard-m7-promo5.md#L59) remain. |
+| F057 | `main/game_80037534` | `Camera_build_orbit_matrix` | 880 | 40 | EXT | [Three-halfword objects viewed as full vectors](hard-m7-fnlmain8.md#L50) via refused aliases. |
+| F065 | `main/game_80043F34` | `Stage_effect_pickup_test` | 296 | 0 | EXT | [Read crosses from Pickup_reach into the next object](hard-m7-fnlmain8.md#L28) [P5]. |
+| F100 | `main/game_80064060` | `Score_records_init` | 396 | 79 | EXT | [Flat word indices across Rec16 elements](hard-m7-fnlcensus1.md#L26) fail [M34]. [Typed assignment](hard-m7-fablepass3.md#L21) still costs 34. |
+| F114 | `main/game_80031618` | `Pool_flush_pending_frees` | 328 | 42 | EXT | [Scalar aliases for array storage](hard-m7-fnlmain8.md#L51), even at equal size. |
+| F121 | `main/game_800358F0` | `Actor_test_pool_room` | 244 | 38 | EXT | [Typed pool plus four word views of byte counters](hard-m7-fnlmain8.md#L53) require the same refused alias device. |
+| F155 | `st05/text_8012BD2C` | `St05_step_message_35` | 432 | 0 | EXT | [Mid-record extern or indexing outside 15 records](hard-m7-fnlstage6.md#L15) [M6/P5]. |
+| F174 | `st09/text_801178B4` | `Stg_spawn_pass_class21` | 924 | 179 | EXT | −44 B and a different frame. [Earlier turn-table zero](hard-m7-ovlpromo5.md#L94) permits negative kind indices relative to a two-object array [M6/P5]. |
+
+## Matrix and dispatcher views (MAT)
+
+Use one offset diagram per record kind, showing *complete* input and output widths, live translation fields, the real dispatch signature and any escaping address. Rule out partial MATRIX views before form work. [FP7FIX-Q1](../lane-rules-promotion.md#L286) covers the registered eight-word call. [F066-Q1](../lane-rules-promotion.md#L270) covers two copies and a reset. Neither admits the remaining hand casts. For the initializer trio, [removing the frame pad alone](hard-m7-stgpromo5.md#L33) cost 14 lines and removing the narrow copy cost six. Even a frame witness would leave the overlapping object.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F063 | `main/game_80043F34` | `Stage_fade_step` | 1296 | 0 | MAT | [ObjFn takes a byte pointer](../lane-rules-promotion.md#L291). A typed handler breaks the call and a hand conversion fails D17 despite the [matrix work](hard-m7-fablepass7.md#L21). |
+| F066 | `main/game_80047318` | `Effect_scale_start` | 848 | 0 | MAT | [Other byte-offset casts survive both macros](hard-m7-f066fm1.md#L20) [P4/D17]. |
+| F132 | `st00/text_80111718` | `Stg_breakable_tip_over` | 432 | 0 | MAT | [Rotation-only view overlaps live translation storage](hard-m7-fnlstage6.md#L10) [P5]. |
+| F192 | `st0e/text_80109094` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Rotation-only MATRIX plus narrow copy and frame dependency](hard-m7-fnlstage11.md#L14) [P5/M31]. |
+| F200 | `st13/text_80104F90` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Same overlap and frame](hard-m7-fnlstage11.md#L15). Preserve the callee-visible pointer. |
+| F203 | `st13/text_80104F90` | `Stg_actor_variant_step` | 2324 | 0 | MAT | [Matrices inside padding at +0x228 and +0x268](hard-m7-st13view1.md#L68). A local copy changes the passed address and casting the pad still fails [P5/D17]. |
+| F207 | `st14/text_801011D4` | `Stg_init_entry_object` | 1084 | 0 | MAT | [Third rotation-only view](hard-m7-fnlstage11.md#L16). Translation and typed gap trials leave the narrow-copy problem. |
+
+## Stage rectangle addressing (RECT)
+
+Use a single comparison of the declared rectangle columns, their real packed widths and operand order in each overlay. [Named columns left five commutations](hard-m7-fnlstage11.md#L9). A hardware address macro for game storage fails [M27], and a cast word read still fails [P5]. Stop on st07 independently if area seven can select the following object. Copying the two zeros cannot fix that index.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F123 | `st00/text` | `Stg_entry_setup` | 524 | 0 | RECT | [Absolute STAGE_RECT accesses](hard-m7-heldmatch1.md#L17) remain refused even with a permitted scratchpad carry. |
+| F161 | `st07/text` | `Stg_entry_setup` | 348 | 9 | RECT | [Area seven reads element seven of seven](hard-m7-framesib2.md#L12) in the backdrop path [P5]. |
+| F236 | `st1d/text` | `Stg_entry_setup` | 360 | 0 | RECT | [Absolute rectangle base and hand word load](hard-m7-fnlstage11.md#L9) [M27/P5]. |
+
+## Refused access or store sequence (SEQ)
+
+For each suspect local, identify its first real consumer and any intervening call or store through another base. Use that evidence to screen the sequence against [M26/M33/M37](../lane-rules-promotion.md#L116). The transient writes and early read below have failed this test. For F104, even [all 32 GTE wait subsets](hard-m7-gtewait1.md#L15) gave the same by-name result. Treat F152's combination as unapproved, including where one ingredient has a class of its own.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F104 | `main/game_8002D004` | `Effect_draw_queued_sprites` | 1172 | 75 | SEQ | [Three residue operations on unset locals](hard-m7-fablepass5.md#L32) in the reverted hit. FP5-Q5(c) closed it. |
+| F131 | `st00/text_80111718` | `Stg_scaling_object_init` | 224 | 4 | SEQ | [Advancing the f08 read across independent stores](hard-m7-nearretry1.md#L9) fails [M26]. Named retention ruling. |
+| F150 | `st05/text_8011A194` | `Stg_spawn_player_orbit_shot` | 368 | 0 | SEQ | [Transient unscaled vertex stores and readback](hard-m7-fnlstage6.md#L21) [D10/M1]. Typed alternative 24. |
+| F152 | `st05/text_8011A194` | `Stg_hit_spin_step` | 980 | 8 | SEQ | −16 B. [Zero updates](hard-m7-fableswarm2.md#L128) need cancelling arithmetic or a comma and parked zero [D2/P5]. Parked zero alone leaves two signed loads wrong. |
+| F157 | `st06/text_8011146C` | `Stg_path_mover_step` | 1232 | 0 | SEQ | [Write-only frame local](hard-m7-fnlstage6.md#L16) [D6] and unchecked goal index. Compatible inputs cost 73. |
+| F239 | `st1d/text_8010A570` | `Stg_init_object_with_children` | 404 | 0 | SEQ | [Raw displacement controls operand order](hard-m7-fnlstage11.md#L10) [D7/RB3]. [Permuter zero](hard-m7-stperm3.md#L17) did not repair it. |
+
+## Transfer width and partial overlap (COPY)
+
+Compare the copy sites against siblings at the level of bytes read *before* any potentially aliasing write. Check the real object, callee type and signed index domain first. A donor can show instruction order without proving alias safety. [The scoped overlap helper](../lane-rules-promotion.md#L260) is for at most eight bytes. Two independent eight-byte moves can destroy the second half of a 16-byte source. F146 already [defeated the direct aggregate hit](hard-m7-stperm1.md#L24).
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F146 | `st05/text_80113E6C` | `Stg_init_support_choice_actor` | 324 | 27 | COPY | [Fixture witnesses partial overlap](hard-m7-fnlstage6.md#L37) [P5]. [Four scalar loads first](hard-m7-nearretry2.md#L9) still give 16 at 336 B. |
+| F165 | `st09/text_80103E80` | `St09_init_ground_offset_actor` | 356 | 6 | COPY | [Word aliases recover ordering](hard-m7-fnlstage7.md#L27) around the hit clears. [Signed slot extents](hard-m7-stgpromo5.md#L43) and owning fields unproved [P5/M34]. |
+| F177 | `st0a/text_80108794` | `Stg_woods_boss_step_circle` | 1092 | 4 | COPY | [Coordinates carried into call argument](hard-m7-fnlstage7.md#L22). A private fourth-word layout lacks a shared contract [P5]. [F1 costs 20](hard-m7-stgpromo5.md#L40). |
+
+## Masked row and full-width point index (ROW)
+
+Split the selector lifetime from the slot it retrieves. Two independent ten-byte row calculations and a bounded register copy have a real [countdown sibling](../../src/ovl/st1d/text_8010A570.c#L610). The mask bounds the row alone. [Native point indexing was refuted](hard-m7-fnlstage11.md#L48) on st1d. Preserve the whole slot domain through translated addresses and check the st19 writer at its original width.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F218 | `st19/text` | `St19_step_point_fx_then_flag` | 440 | 31 | ROW | −28 B, loses a saved register. [The cached countdown zero](hard-m7-fnlstage11.md#L81) hides the high byte of the +0x360 halfword write [M33/M34/M35]. |
+| F238 | `st1d/text` | `St1d_step_burst_then_fade` | 520 | 40 | ROW | −8 B. [Earlier translated, bounded narrow-latch hit](hard-m7-nearretry3.md#L13) reverted for branch overlap [C4]. Distinct from the [unsafe eleven-vector form](hard-m7-fnlstage11.md#L48) [P5]. |
+
+## Reachability and lifetime (LIVE)
+
+Trace all writers to the point of consumption. An observed in-range sample is inadequate. For the two shell reads, [price rows and ordinary menu paths](hard-m7-fnlbound2.md#L64) leave competing writes to bit 17 and [retained cursors on earlier paths](hard-m7-fnlbound2.md#L136) open. No escape was demonstrated. Prove or disprove those two shared edges before any more C. For the slot-free case, establish allocation and survival across transitions.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F220 | `st1a/text_80103CB8` | `Stg_transition_step` | 532 | 0 | LIVE | [Deferred free requires a live slot zero](hard-m7-fnlstage11.md#L11) [P5/RB3]. Synthetic non-null examples cannot prove the invariant. |
+| F244 | `shl_05/text` | `Shl05_initialize_shot` | 616 | 0 | LIVE | [Signed +0x51E indexes eight rows](hard-m7-fnlbound2.md#L9) [P5]. [Plain named-field and pointer trials](hard-m7-fabletest1.md#L110) lost the repeated loads. |
+| F245 | `shl_09/text` | `Shl09_update_attachment_matrix` | 732 | 0 | LIVE | [Signed +0x53C has the same 0..7 obligation](hard-m7-fnlbound2.md#L10). [Registered scalar read](hard-m7-fabletest1.md#L112) only addresses code generation. |
+
+## By-value spark endpoints (ARG)
+
+All three are +40 B with 38 register and 21 stack differences each. Compare the **caller and callee together** using the actual [two-word endpoint](../../include/ovl/stgsparkline.h#L6). The callee wants a word member. The caller wants eight halfword reloads where [nine initialized constructions produced four words](hard-m7-astrapass10.md#L36). A change of argument alignment is only useful if both sides keep their real ABI. [P10](../lane-rules-promotion.md#L371) covers a by-address block copy. [Pad omission by value, explicit pad stores and member-only residue](hard-m7-ovlpromo2.md#L88) all failed the two-copy review or diff. Do not assume a third-copy exception.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F194 | `st0e/text_80109094` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Explicit pads cost seven lines](hard-m7-ovlpromo2.md#L93) even on the older close form. By-value residue fails D17. |
+| F208 | `st14/text_801011D4` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Same review reversal](hard-m7-ovlpromo2.md#L95). Packed seed still 53 at 856 B. |
+| F232 | `st1a/text_80127AE4` | `Stg_fx_sparks_update` | 864 | 103 | ARG | [Same 53-line floor in the three-way trial](hard-m7-astrapass10.md#L39). Preserve initialized arguments. |
+
+## Constant placement and allocation priority (SET)
+
+Read the compiler's loop notes, weighted reference count and live interval at the first competing definitions, as [demonstrated on the three counters](hard-m7-f060fm1.md#L13). Test on one walker first. A useful form has to move a definition or a *real* use without extending an unrelated live range. [Eleven scope and order changes](hard-m7-fbmain1.md#L57) and [four searches](hard-m7-fbmain1.md#L78) did not solve the pair. The unmeasured parked constant is a [P3 device](../lane-rules-promotion.md#L228) at best. Do not count it as a plain solution.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F035 | `main/game_800203A8` | `Map_walk_models_mode01` | 416 | 9 | SET | Mask materializes before 0x7fffffff. [FBM 12 fixes the order but swaps mask and end in s5/s6](hard-m7-fbmain1.md#L50). |
+| F036 | `main/game_800203A8` | `Map_walk_models_mode23` | 416 | 9 | SET | Same four register, three immediate and two displaced lines. [Same installed FBM 2](hard-m7-fbmain1.md#L64). |
+| F020 | `main/game_80017618` | `Sound_init` | 436 | 40 | SET | [Three linked lines left at size](hard-m7-hardhand7.md#L172). Loads 127 before clearing two arguments and forming the queue address. F1 alone failed. |
+| F060 | `main/game_80037534` | `Stage_idx_apply_choices` | 1068 | 57 | SET | +20 B. Counter priorities rotate. [Six trial zeros](hard-m7-f060fm1.md#L59) depend on extra weighting and a halfword stride device [P5]. [Doubled F1](hard-m7-f060fm1.md#L100) is out. |
+| F134 | `st02/text` | `Stg_scene_phase_step` | 360 | 10 | SET | The two display steps must survive the angle update. [Two large screens](hard-m7-hardhand6.md#L51) prefer a 17-line subtraction form by score. Uninitialized pointer seed fails [P5]. |
+| F215 | `st17/text_8010C36C` | `St17_draw_sphere_quads` | 496 | 62 | SET | −24 B. [Color folds zero, then radius and spill placement drift](hard-m7-opusswarm2.md#L215). [Moving the combine either side of allocation](hard-m7-sphquads2.md#L13) failed to beat 25. |
+
+## Address formation and rematerialization (ADDR)
+
+Map each address to its real owner and trace its last use through the next call. Compare the CD paths with already matching neighbours before trying to split a base into shorter lived references. A changed small-data cell is a diagnostic only. [The broad cell sweep](hard-m7-tailtool1.md#L17) and the G0/G32 counterexamples below give no authority to set per-symbol flags [D1]. Where a scalar would solve it, first check whether that scalar is actually an object. New declarations for interior addresses have already failed that test.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F022 | `main/game_80017618` | `Cd_read_buffer_start` | 228 | 32 | ADDR | +4 B. [D_80098814 and Cd_result](hard-m7-fnlmain10.md#L38) compete across calls. Expected address recomputation changes save use. |
+| F023 | `main/game_80017618` | `Cd_state_read_range` | 688 | 53 | ADDR | −8 B. [Output buffer for successive calls](hard-m7-fnlmain10.md#L52) stays live instead of being reloaded. |
+| F024 | `main/game_80017618` | `Cd_state_read_chunks` | 3236 | 233 | ADDR | −4 B. [Two bank bases in s5/s3](hard-m7-fnlmain10.md#L72). Count includes 26 jump-table lines downstream. |
+| F032 | `main/game_800203A8` | `Backdrop_draw_layers` | 1320 | 164 | ADDR | [Address materialization changes the saved set](hard-m7-bdlayers1.md#L12), 125 register lines. Da32u failed. [Three absolute externs refused](hard-m7-fableswarm2.md#L40) (F032-Q1). |
+| F062 | `main/game_80043F34` | `StgFx_step_effect` | 592 | 7 | ADDR | [First D_800B5338 base and one halving register](hard-m7-stgfxshape1.md#L13). Ea/32u worse. [Second alias refused](hard-m7-opusswarm2.md#L169). |
+| F094 | `main/game_800485E4` | `Hud_draw_weapon_gauge` | 520 | 38 | ADDR | −4 B. [Weapon_slot_stat_tables folded into the low half](hard-m7-fbmain2.md#L106), 0x7fff late. Actual loop hoists too much. Volatile lacks evidence. |
+| F139 | `st03/text` | `St03_step_area_2_scene_select` | 724 | 37 | ADDR | +4 B. [Scene_work.f24 keeps s2 saved](hard-m7-fbxarg1.md#L40). Scoped extra argument and symbol view still miss. One-line scalar extern route fails [P5]. |
+| F234 | `st1a/text_80127AE4` | `Stg_place_owner_orbit_sprite` | 536 | 59 | ADDR | −36 B. [SceneIdView spans two separate scene bytes](hard-m7-opusform8.md#L122) [M34]. Legal paired-byte helper still 25. |
+
+## Incoming register state (ABI)
+
+Follow each callee's first use back through *every* reaching definition at the caller. A read of the incoming register requires a real value or proof that all paths overwrite it. A zero PC substitute has a counterexample below. [MC-Q2 and PROMO-F138-Q1](../lane-rules-promotion.md#L274) cover named calls only. A private two-argument prototype for a three-argument consumer remains refused [M11/P5].
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F116 | `main/game_8003450C` | `Nearobj_collide_pairs` | 416 | 51 | ABI | [Two-argument call to F118 in the near hit](hard-m7-opusswarm2.md#L106) drops live state. [Absolute count, flag view and timer](hard-m7-fp6sa1.md#L45) are separate obstacles even with [M27]. |
+| F118 | `main/game_8003450C` | `Nearobj_pair_collide` | 2060 | 363 | ABI | +300 B. [Endpoint persists from the prior call](hard-m7-opusswarm2.md#L141). Two-call result distinguishes 52 from 37. A zeroed residue breaks PC behavior. |
+| F135 | `st02/text` | `Stg_scene_step_start` | 792 | 42 | ABI | +12 B, seven jump-table lines. [Residue still three, Cd_enqueue_2 zero leaves the third argument stale](hard-m7-fableswarm2.md#L105). F135-Q1(b) keeps it out. |
+
+
+## Saved registers and live ranges (REG)
+
+Compare where a matching sibling first defines and last needs each cursor, scalar or reload. Trace the first reversed pair back to the compiler's cost and interference data. Stop once a proposed split changes the load count, the owner or a required signed conversion. Declaration shuffles, overlapping aliases and changes to the third argument's type have direct negative evidence below.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F017 | `main/game_80017618` | `Load_screen_spin_step` | 796 | 151 | REG | +16 B. [Phase in a2, current 0x38 frame against 0x40](hard-m7-fnlmain10.md#L67). Check the values spanning calls before padding. |
+| F018 | `main/game_80017618` | `Load_screen_close_ring` | 1624 | 113 | REG | At size, 38 register and 65 immediate lines. [Buffer byte and db swapped, mask displaced, counter address held instead of re-formed](hard-m7-clsring1.md#L62). Plain Fade_ctl alias failed PC bounds. |
+| F021 | `main/game_80017618` | `Sound_mixer_step` | 1024 | 52 | REG | +4 B. [Saved word and access vs sequence cursors](hard-m7-hardhand2.md#L16). Eleven-line alternative uses an overlapping column [M1]. |
+| F117 | `main/game_8003450C` | `Nearobj_pick_screen_centre` | 1444 | 56 | REG | [Four early s1/s0 definitions ahead of s6/s7/s3](hard-m7-nearobjshape1.md#L13). Object-only 40, full link 56. Pad and D7 still need review. |
+| F217 | `st19/text` | `St19_step_aim_release_child` | 912 | 140 | REG | −24 B, 105 register lines. [F1 fixes parent s2 alone](hard-m7-hardhand8.md#L166). Work pointer s3 and signed yaw call still wrong in the 50-line trial. |
+
+## Scheduling and delay slots (SCHED)
+
+Compare the last pre-reorganization instruction stream with the scheduled one. Only try moving a real computation when its source exists before the slot, its destination is free on both edges and the instruction is legal in that slot. Distinguish an absent definition (F216), a definition the pass fails to move (F241), and hardware transfer latency (F109). One generic branch rewrite has little promise.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F216 | `st17/text_8011552C` | `Stg_spawn_linked_records` | 1096 | 25 | SCHED | −4 B. [Eight-line candidate](hard-m7-hardhand4.md#L36) still shares header 1 with the animation clamp, loses the separate delay-slot load and reloads X late. Duplicate arms rejoin. |
+| F241 | `st1d/text_801108AC` | `Stg_spawn_pass_nodes` | 1248 | 5 | SCHED | +4 B. [Group-one initialization misses the head compare slot](hard-m7-hardhand4.md#L65) even with the REG_DEAD issue removed. [Column change](hard-m7-spawnpass1.md#L18) regresses. |
+| F109 | `main/game_8002E3D0` | `Model_block_draw` | 984 | 214 | SCHED | +8 B. [GTE transfer waits and depth slots](hard-m7-modelblkshape1.md#L42). 896 combinations still 185 at 992 B. A size hit alone leaves the AVSZ waits unresolved. |
+
+## Frame and block structure (FRAME)
+
+First account for real address-taken locals, saved registers, outgoing arguments and unused slots from the compiler dumps. Stop if closing the frame requires a dead local or merely uncovers a different block graph. F075 needs its opening type dispatch understood before another whole-function screen. F247 needs a legal record layout as well.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F227 | `st1a/text_8011C870` | `Stg_step_scaled_motion` | 704 | 47 | FRAME | Equal size, 0x30 vs 0x40 frame. [Even with the frame closed](hard-m7-hardhand5.md#L43) the draw pointer, X/Z reads and two pos.y stores differ. |
+| F247 | `support/text` | `Support_draw_weapon_list` | 2920 | 580 | FRAME | −52 B. [0x98 vs 0x40 frame, 415 plain vs 229 refused](hard-m7-opusswarm2.md#L242). Current comparison has 131 s0/t5 substitutions. [M34] still applies. |
+| F075 | `main/game_800485E4` | `Map_part_collide` | 9532 | 1707 | FRAME | −468 B. [Type mask, saves, diagonal copies and cross-jump](hard-m7-partcoll1.md#L72). [654 depends on dead work](hard-m7-partcoll1.md#L57) and still misses size. |
+
+## Read before the array (BOUNDS)
+
+For descending cursors, establish the last *read* on the termination edge before sharing a loop shape. Here the index is known, so proving the row count cannot help. [Early exits and guarded reads](hard-m7-scrollshape1.md#L35) have already been tried. The safe form stays unless an actual enclosing object is established or a separate tier is authorized.
+
+| ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
+|---|---|---|---:|---:|---|---|
+| F243 | `st1e/text_80102AFC` | `Stg_scroll_sprite_list` | 512 | 24 | BOUNDS | At size, 20 register lines. [Exact trial reads row −1 after row 0](hard-m7-scrollshape1.md#L33) [P5]. [Pilot limit](hard-m7-scrollshape1.md#L65) still applies. |
+
+## What a sibling can actually supply
+
+[The successful burst trial](hard-m7-st0bburstshape1.md#L24) borrowed the arc sibling's *one selected row across two trig calls*. An alternate compiler was useful for locating the problem. Do not rank by the old cell deltas alone. [tailtool1](hard-m7-tailtool1.md#L3) counted masked words at equal offsets. In [12,160 cells over 98 functions](hard-m7-tailtool1.md#L17) only Boot reached zero from an improvement. The shared CD gains were 56 to 55 and 804 to 798 on that metric. [The ring cell](hard-m7-clsring1.md#L18) and [the effect cell](hard-m7-stgfxshape1.md#L18) both lost under direct diff. There is no compelling evidence here for a new compiler version, a file override or a primary jump-table problem. The isolated table counts on F024 and F135 follow earlier code differences.
+
+MJS `261216-182829-7d63a9` on the same revision indexed the logs with `functriage` using the unit, current name and address alias, then compared the 79 targets against expected code from **10,025 measured functions**. To reproduce the search, take `dupes.gather_blobs("us")` and `families.symbol_extents`, retain extents of the measured size, decode each once, and make two multisets of overlapping six-instruction windows. Use opcode names (zero or invalid mapped to nop) for O, [word_shape](../../tools/psyq_detect.py#L814) for R (keeps registers, masks relocation fields). For each query score other MATCHING and FAKEMATCH functions by twice the multiset intersection divided by the total windows in both. Compare FUNCTIONAL peers separately. The table gives the rounded percentage and longest uninterrupted equal run in words in each representation (independent longest runs, no popular-token filtering). These are target-to-target comparisons. A copied expression still has to be legal for the new inputs.
+
+| Target | Comparison | O % / run | R % / run | What transfers |
+|---|---|---:|---:|---|
+| F035 ↔ F036 | [Model walks](../../src/main/game_800203A8.c#L2238), both FUNCTIONAL | 100 / 104 | 100 / 104 | All of the register pattern. Validate both callback tables. |
+| F194 ↔ F208 ↔ F232 | Three spark updates, all FUNCTIONAL | 100 / 216 | 100 / 216 | One trial can reject a caller shape cheaply. Each link and ABI still needs checking. |
+| F229 ↔ F230 | Two colour steps, both FUNCTIONAL | 100 / 109 | 100 / 109 | Same product register at four sites. |
+| F218 | [St19_emit_point_fx_until_flag_52](../../src/ovl/st19/text.c#L2558), MATCHING | 57 / 58 | 56 / 58 | Strong local control. Widening its selector shares the multiply and loses 12 B. |
+| F218 | [St1d_step_countdown_point_fx](../../src/ovl/st1d/text_8010A570.c#L610), FAKEMATCH | 67 / 62 | 53 / 32 | Bounded row, second read, ten-byte stride. Check alignment separately. |
+| F238 | Same countdown control | 62 / 64 | 15 / 12 | Same pattern, quite different allocated registers. |
+| F018 | [Load_screen_expand_ring](../../src/main/game_80017618.c#L837), MATCHING | 46 / 33 | 25 / 23 | Separate heads for the quad loop and draw mode. |
+| F017 | Same ring control | 20 / 33 | 14 / 26 | Shared packet linking, weaker evidence for setup. |
+| F022 | [Cd_ring_read_start](../../src/main/game_80017618.c#L3148), MATCHING | 49 / 17 | 41 / 16 | Position pointer for conversion, symbol for later request. |
+| F023 | [Cd_state_read_buffer](../../src/main/game_80017618.c#L2313), MATCHING | 28 / 19 | 21 / 17 | Address uses beside repeated calls. |
+| F024 | Same buffer control | 13 / 40 | 11 / 22 | Local state path only. |
+| F146 | [St03_init_slow_walk_actor](../../src/ovl/st03/text_8010BB0C.c#L656), MATCHING | 97 / 59 | 93 / 56 | **Reject direct transplant.** The near-identical prefix says nothing about overlapping arguments. |
+
+Two attractive false leads deserve stopping rules. For F146 the st03 donor assigns 16 bytes directly. The [st05 site](../../src/ovl/st05/text_80113E6C.c#L1852) needs a complete source snapshot before any stores, then the later position read in order. [By-value helpers, returned aggregates and snapshot variants](hard-m7-fnlstage6-variants.md#L5671) already lost. For F210 and F229/F230, restricting MATCHING controls to a product immediately added with the required destination register leaves seven t1 sites and one t2 site. Extending each pair both ways by opcode gives **three words** at best for F210 (`Stg_ring_rows_emit_fade`) and **two** for either colour step (`St1a_register_motion_segments`). That is evidence the register is attainable, with almost no evidence for a shared source form. The [callee evidence](hard-m7-calleetype1.md#L7) still rules out changing the return type.
+
+
+## Five proposed tasks
+
+Ranked by likely **new plain MATCHING functions per active hour**. The estimates are planning judgments. The sample is small and heavily selected for past failures. Budget for a zero yield on any of these. The hours cover the proposed experiment, excluding queue and gate time. A probable device-only result is shown separately. If the immediate goal includes FAKEMATCH, do the point-row audit first.
+
+| Rank | Experiment | Pool | Hours | Plain return worth planning for | Reason for order |
+|---:|---|---|---:|---|---|
+| 1 | Model walk allocation | F035, F036 | 2 | 0 or 2 | One pivot, full-length duplicate, right order already observed. |
+| 2 | Point row and owner | F218, F238 | 2 | 0–1 | Long matching control for st19. Strongest separate FAKEMATCH prospect is st1d, subject to revalidation. |
+| 3 | Packet pointer lifetimes | F018, F017 | 3 | 0–1 | Real same-file control, one candidate at size. Frame gap lowers the second chance. |
+| 4 | CD call boundaries | F023, F022, F024 | 3 | 0–1 | Good small control, weaker transfer to the long dispatcher, some work already assigned. |
+| 5 | Spark argument lowering | F194, F208, F232 | 4 | Plan for 0, upside 3 | Exact duplication, but both sides of the call must survive. Cheap early rejection. |
+
+For all five, recheck live claims and the merged FUNCTIONAL list first. Drop solved rows. Read the linked failures before measuring. Use MJS and the project's fixed compiler and flags. Record the first changed instruction or allocation decision, both counts and sizes, and a source-only log for a miss. A promotion needs a valid body, the normal linked comparison, retained equivalence coverage and all applicable lane gates. Preserve existing passes. Count an allowed device only in its proper tier. The jobs below do not depend on any new ruling.
+
+### 1. Order the mask and group end together
+
+Claim `Map_walk_models_mode01` and `Map_walk_models_mode23`. On mode01 compare FBM 2 and FBM 12 under cc1 flow and global allocation dumps. Record the first schedulable point of the 31-bit clear and the live lengths, weighted uses and conflicts of the 24-bit mask and the 32-record end. If FBM 12 reverses their priority, combine its split first-word read with a group end **consumed by both the empty and nonempty paths**, once as the next group's start and once as the loop limit. Compare against defining the limit only inside the nonempty path. The [older shared limit](hard-m7-nearretry4.md#L13) alone left 15 lines, and the [search that reused the bitmap pointer](hard-m7-fbmain1.md#L82) breaks iteration. Keep the bitmap independent, the real table and both mask uses. Reject unchanged priorities or damage to either path. Carry only a real change of order to mode23 and exercise empty, high-bit and last groups on both.
+
+### 2. Recover two row calculations without narrowing the slot
+
+After `st1dburstshape1` and any overlapping `st19shape1` work, compare `St19_step_point_fx_then_flag` with the [st19 sibling](../../src/ovl/st19/text.c#L2558). Keep the actual halfword owner, extract only the low byte at each read, and test the sibling's signed timer lifetime with two independent masked row selections. Check the high byte survives and the later selector read observes any intervening write. For `St1d_step_burst_then_fade` independently audit [the C4 revert](hard-m7-nearretry3.md#L13), commit `40f723eac9`, against the current typed row, translated point access and flag-before-state order. Try the wide form first. A register-only 0..7 copy qualifies at most for [P-Q1](../lane-rules-promotion.md#L230) with proof and retained extremes. Audit the enclosing work area and all copy widths too. Exercise selectors 0 and 7, slots 0, 10, 11 and 255, a failed allocation and the transition. Stop at an unsupported subrecord or a native out-of-bounds access.
+
+### 3. Borrow the packet-linking lifetime from the expanding ring
+
+Claim `Load_screen_close_ring` and `Load_screen_spin_step`. Align the two 33-word runs with [Load_screen_expand_ring](../../src/main/game_80017618.c#L837), starting at target/control word indices 337/123 and 161/182 respectively. Trace the buffer byte, loop ordering-table head, final head and tag masks from first definition through last consumer. Close-ring already reloads the head. Split the shared db and buffer locals by state and split the final head from the loop head as in the donor, keeping load sites and the PC-safe counter alias fixed. Check the resulting live ranges before changing spin-step's setup. On spin-step test only the shared packet-linking part and check mask placement against the four corner pointers. Stop if the trial duplicates a load, grows the frame or only replays [inlining the second db load](hard-m7-clsring1.md#L48). Verify both buffers and final-frame transitions.
+
+### 4. Separate the conversion pointer from later CD requests
+
+Read the `cdshape1` outcomes first. Start with `Cd_state_read_range`, outside that pair. Build a call-by-call table of address expressions, pointee reads, intervening clobbers and actual saved registers against [Cd_state_read_buffer](../../src/main/game_80017618.c#L2313). For any still-open `Cd_read_buffer_start`, use [Cd_ring_read_start](../../src/main/game_80017618.c#L3148) as a second control. Its conversion consumes a local position pointer and its request names both globals again. Test this separation only where the alias or argument lifetime demonstrably differs from a prior trial. Apply a successful distinction to the corresponding state of `Cd_state_read_chunks`, keeping the two banks independent. Check every branch into that state and both ready/error paths. Stop if cc1 keeps the same address live. Skip any trial already covered by Pd/8u or the earlier [reload experiments](hard-m7-fnlmain10.md#L52). No new extern, volatile qualifier or flag override.
+
+### 5. Test the spark ABI before constructing more endpoints
+
+Claim the three `Stg_fx_sparks_update` copies in st0e, st14 and st1a. First use an isolated st0e trial with the real caller and callee. Compare the existing word-aligned endpoint with a halfword-aligned coordinate aggregate of the same size, passing **both ends fully initialized**. Inspect the argument alignment cc1 actually uses. [The reverted SVECTOR route](hard-m7-ovlpromo2.md#L75) needed a split callee and unwritten pads. The specific test here is whether packing xy from the two unsigned halves at the slot store keeps its order in plain C and whether defining the whole source before projection allows all eight caller halfword loads without extra stores. End the experiment immediately if either side fails. [Splitting stores into the same word-aligned type](hard-m7-astrapass10.md#L48) already left four word reloads. [Omitting pad initialization](hard-m7-ovlpromo2.md#L88) is refused. Only if both sides survive, test the same compatible declaration across all callers and all three links with endpoint, brightness and extreme signed-coordinate coverage. Do not land a shared interface change that costs an existing match.
+
+## Decisions outside the five
+
+* **TAILCENSUS-Q1.** Should [P21](../lane-rules-promotion.md#L355) remain a five-function pilot (A), or should a separate task evaluate just F243 and F019 as two-arm PS1EXACT candidates (B)? **Default A.** B would require fresh linked evidence, explicit labels for every refusal including the F019 loop device, unchanged safe PC arms, retained fixtures and separate counts. This would add zero plain matches. It would confer no permission on the rest of EXT or BOUNDS.
+* **TAILCENSUS-Q2.** Should the walker retry stay plain (A), or also measure [the previously excluded L2](hard-m7-fbmain1.md#L60) as a separate parked-const FAKEMATCH fallback for F035/F036 (B)? **Default A.** The general class exists under [P3]. The earlier brief explicitly left this use for a ruling. B would still require evidence for the local, the marker and clean checks for both copies. An unchanged allocation result on FBM 12 alone would not establish that L2 works.
+
+Preserve the existing refusals on private prototypes, duplicated count work, unsupported scalar aliases, doubled F1 and overlapping copies. None of the five tasks needs those rules relaxed. Revisit only with new evidence about the object, the call or the exact observed access.
+
