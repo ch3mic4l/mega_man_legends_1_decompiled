@@ -1847,13 +1847,13 @@ def test_coder_idle_not_while_the_pane_runs_a_task_nor_for_blocked_reviews_or_pa
 
 # ---- m7-orchtools1: a resumed parked task is work on the pane (mml-coder2 "free for 2h32m" at 03:3x on 2026-12-17 while it worked the
 # resumed st19shape1 and cdshape1; a parked row keeps neither its pane nor a finish time) ------------------------------------------------
-def stamp(t):
+def iso_stamp(t):
     return datetime.fromtimestamp(t).astimezone().isoformat(timespec="seconds")
 
 
 def resumed_log(tmp_path, *lines):
     path = tmp_path / "events.log"
-    path.write_text("".join(f"{stamp(t)} {rest}\n" for t, rest in lines))
+    path.write_text("".join(f"{iso_stamp(t)} {rest}\n" for t, rest in lines))
     return path
 
 
