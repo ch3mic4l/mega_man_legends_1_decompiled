@@ -2130,14 +2130,11 @@ void St05_step_ground_wave(StgRec *rec) {
 
 /* Allocate a child and launch it toward a radius/heading-selected point
  * around the player, copying the source vector to its fixed position. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: raw stores followed by shifted readbacks remain a device.
- * Fresh typed motion view is 24 lines / score 1240 / 340 B versus 5 lines /
- * 368 B. Independent fixture passes 31,201 checks, including failed allocation. */
+/* PS1EXACT(M1/D10): The three raw stores precede their shifted readbacks. The views at +0x442 and +0xC4 use byte offsets. */
 void Stg_spawn_player_orbit_shot(StgRec *rec) {
     StgRec *child;
     StgPos *target;
-    u16 heading;
+    u32 heading;
     s32 cosine;
     s32 sine;
     s32 radius;
@@ -2151,7 +2148,7 @@ void Stg_spawn_player_orbit_shot(StgRec *rec) {
         heading = *(u16 *)((u8 *)rec + 0x442); /* PS1-layout */
         cosine = rcos(heading & 0xFFF);
         sine = rsin(heading & 0xFFF);
-        radius = (((u32)heading << 0x12) >> 0x16) + 0x80;
+        radius = ((heading << 0x12) >> 0x16) + 0x80;
         target = (StgPos *)((u8 *)rec + 0xC4); /* PS1-layout */
         target->x = ((PL_WORK *)D_800B51B0)->pos.x + ((sine * radius) >> 0xC);
         target->y = ((PL_WORK *)D_800B51B0)->pos.y;
@@ -2170,9 +2167,6 @@ void Stg_spawn_player_orbit_shot(StgRec *rec) {
         func_8001A050(0xCE, &rec->pos);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_spawn_player_orbit_shot);
-#endif
 
 /* Tries to allocate four kind-3 effects with func_80031618; a full pool skips that effect.
  * Reads x/z halfwords at obj + 0x198/0x19C, then every 0x18 bytes, and sets each effect's y to -0x14.

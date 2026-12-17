@@ -513,10 +513,7 @@ extern u8 St13_entry_object_alternate_reach_box[];
 void Stg_entry_object_step(StgRec *arg0);
 
 /* The same body as st14 Stg_init_entry_object (the setup of a stage entry object; see there). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: P-Q1 (2026-11-29) admits the register-only height copy w2. P-Q2 admits a typed matrix at +0x18.
- * This body retains pad[4] (frame-pad), the D_800C1CA4 address across three calls (addr-across-call), and the raw
- * +0x2C pointer (D7). PS1 build is INCLUDE_ASM. Functest: st13_Stg_init_entry_object (entryinit.h). */
+/* PS1EXACT(M34/P4/D17/D7): The word at +0x28 writes matrix padding through the record view. Keep pad[4], the saved flag address and raw +0x2C pointer. */
 void Stg_init_entry_object(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
@@ -659,9 +656,6 @@ void Stg_init_entry_object(StgRec *obj) {
     obj->f0D = 0x78;
     Stg_entry_object_step(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_init_entry_object);
-#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 St13_entry_object_state_handlers[];
@@ -4397,10 +4391,7 @@ PS1_LAYOUT(St13Colour64, 3);
  * 0x228 and 0x268). The groups at 0xC4, 0x1D8 and 0x348 are reached through pointers the compiler keeps in registers; where the asm uses the record register
  * instead, the code names the record's field.
  * Slot 1 of the actor variant's state table (St13_actor_variant_handlers), after Stg_actor_variant_init: the per-frame step. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the body of st09's Stg_actor_variant_step, byte-identical with -DNON_MATCHING (m7-st13retry1). Plain C is refused by devicelint D22 (the
- * words at 0x350 and 0x08 have no typed view in StgRec), the ps1-split fake-match form by D17 (the +0x228/+0x268 MATRIX views, the StgPos copies, `*(u16 *)cnt`).
- * PS1 build is INCLUDE_ASM. Functest: st13_Stg_actor_variant_step. */
+/* PS1EXACT(D22/D17/P4/P5): Raw words at +0x350 and +0x08 accompany matrix views, position copies and a cast counter read. */
 void Stg_actor_variant_step(StgRec *actor) {
     s16 local_off[4];
     VECTOR world_off;
@@ -4611,9 +4602,6 @@ void Stg_actor_variant_step(StgRec *actor) {
         func_8002C8CC((u8 *)actor, 0xA0, 0x200, 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_actor_variant_step);
-#endif
 
 /* State 2 of the actor variant's table (slot 0 Stg_actor_variant_init): the release.
  * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */

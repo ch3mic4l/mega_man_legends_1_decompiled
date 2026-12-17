@@ -837,7 +837,6 @@ void Cd_enqueue_4_id(u32);
 void St05_spawn_kind_1F_rows(StgRec *);
 extern u8 St05_trial_setup_messages[];
 extern u8 St05_trial_setup_choice_entries[];
-#ifdef NON_MATCHING
 /* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
 typedef struct {
     u32 count;
@@ -845,7 +844,6 @@ typedef struct {
 } StgCountRec;
 PS1_LAYOUT(StgCountRec, 0x30);
 extern StgCountRec D_800C1BA0[];
-#endif
 
 /* The st05 timed-trial kind (St05_step_timed_trial_setup, St05_step_timed_trial; table row f0E, entry index f0F): its word at +0x48 is a 32-bit timer, cleared
  * as one word in state 3, counted up each frame while f0D is 0 (otherwise f0D itself counts down) and compared unsigned with
@@ -1059,9 +1057,8 @@ void St05_set_message_value_by_count(StgRec *);
 /* Sequence step of the st05 record like St05_step_message_37 (state f0B, entry index f0F as a signed byte), with message 0x35: state 0 waits for func_80042238, sets the
  * record up (St05_set_message_value_by_count), starts sound 7 and counts D_800C1BA0[index].count up to 3; state 1 jumps to state 3 when St05_trial_time_rank is 3 or more, otherwise (and once
  * the message window D_80098A58 bit 0x08000000 is free) requests message 2 after Moji_set_text_param(index * 3 + St05_trial_time_rank); state 2 requests message index + 3;
- * state 3 waits for the window and sound slot 0, then St05_end_message_step resets the record.
- * FUNCTIONAL: reads D_800C1BA0, a view that starts 8 bytes into a Row16 element (D8, refused); the PS1 build is INCLUDE_ASM. */
-#ifdef NON_MATCHING
+ * state 3 waits for the window and sound slot 0, then St05_end_message_step resets the record. */
+/* PS1EXACT(M1/D8): The signed f0F index selects a count through the mid-record extern D_800C1BA0. */
 void St05_step_message_35(StgRec *rec) {
     u32 count;
 
@@ -1104,9 +1101,6 @@ void St05_step_message_35(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8012BD2C", St05_step_message_35);
-#endif
 
 /* Sets the course flag and opens message 0x36 when the player is ready.
  * The trial result selects whether to queue the course follow-up.

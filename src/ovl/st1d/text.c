@@ -42,9 +42,7 @@ void Map_overlay_select_stage_row(s32);
 /* Draw set-up of the title entry D_800C1B61 selects (st1d's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list;
  * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_clear_entry_word follow. */
-/* FUNCTIONAL: STAGE_RECT_* accesses the game table at 0x80164004 through a memmap
- * constant (M27). STAGE_RECT_WORD also reads its byte storage through a u32 cast (P5). */
-#ifdef NON_MATCHING
+/* PS1EXACT(M27/P5): STAGE_RECT_* uses a fixed game address and reads byte storage as a word. */
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
@@ -75,9 +73,6 @@ void Stg_entry_setup(void) {
     Map_overlay_select_stage_row(0);
     Stg_clear_entry_word();
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", Stg_entry_setup);
-#endif
 
 /* D_800989FC = 0. */
 /* Clears the shared entry word D_800989FC after entry setup. */
