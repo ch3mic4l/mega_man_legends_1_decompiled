@@ -98,7 +98,7 @@ u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
 void St08_update_score_scene_1F84(void *arg0);
-extern u32 D_80113228[];
+extern u32 St08_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
@@ -2892,7 +2892,7 @@ void St08_place_player_at_saved_pose_b(s32 x, s32 y, s32 z, s32 heading) {
     D_800B526D |= 0x10;
 }
 
-/* One spawn list of D_80114374 (PS1-layout): the PS1 address of its entries and their count; an entry is 6 bytes. */
+/* One spawn list of St08_trial_round_spawn_sets (PS1-layout): the PS1 address of its entries and their count; an entry is 6 bytes. */
 typedef struct {
     u16 f0;
     u16 f2;
@@ -2906,14 +2906,14 @@ typedef struct {
     u8 pad5[3];
 } St08SpawnSet;
 PS1_LAYOUT(St08SpawnSet, 8);
-extern St08SpawnSet D_80114374[4];
+extern St08SpawnSet St08_trial_round_spawn_sets[4];
 extern s32 D_800C1C60[]; /* the round counter; read as a scalar here (an array subscript is +12 B in these functions) */
 
 /* Spawns type-0x26 objects from the timed trial's round table. Copies each entry's
  * XZ position and flags, then randomizes height and horizontal velocity. */
 void Stg_spawn_trial_round_objects(void *trial_arg) {
     StgRec *trial = (StgRec *)trial_arg;
-    St08SpawnSet *spawn_set = &D_80114374[(*(s32 *)D_800C1C60)];
+    St08SpawnSet *spawn_set = &St08_trial_round_spawn_sets[(*(s32 *)D_800C1C60)];
     St08SpawnEnt *entry = PS1_P(St08SpawnEnt, spawn_set->list);
     StgRec *spawn;
     s32 entry_index;
@@ -2978,25 +2978,25 @@ u8 St08_insert_trial_time_rank(u32 *slots, u32 newkey) {
     return 3;
 }
 
-extern s32 D_8011422C[]; /* 8-byte entries, extent unknown */
-extern s32 D_80114244;
-extern s32 D_80114248;
+extern s32 St08_trial_round_prices[]; /* 8-byte entries, extent unknown */
+extern s32 St08_trial_bonus_base;
+extern s32 St08_trial_bonus_time_reference;
 
 /* The number the trial result message prints (Moji_set_price), set by Stg_step_timed_trial: in round 3 a time bonus,
- * D_80114244 + q * q with q = (D_80114248 - (the trial time at +0x48 & ~3)) / 15 taken as an unsigned division; in the
- * other rounds the round's D_8011422C entry. */
+ * St08_trial_bonus_base + q * q with q = (St08_trial_bonus_time_reference - (the trial time at +0x48 & ~3)) / 15 taken as an unsigned division; in the
+ * other rounds the round's St08_trial_round_prices entry. */
 void St08_set_trial_message_value(StgRec *r) {
     u32 q;
 
     if ((*(s32 *)D_800C1C60) == 3) {
-        q = (u32)(D_80114248 - (*(u32 *)((u8 *)r + 0x48) & ~3)) / 15; /* PS1-layout: the word at 0x48 */
-        Moji_set_price(D_80114244 + (s32)q * (s32)q);
+        q = (u32)(St08_trial_bonus_time_reference - (*(u32 *)((u8 *)r + 0x48) & ~3)) / 15; /* PS1-layout: the word at 0x48 */
+        Moji_set_price(St08_trial_bonus_base + (s32)q * (s32)q);
     } else {
-        Moji_set_price(D_8011422C[(*(s32 *)D_800C1C60) * 2]);
+        Moji_set_price(St08_trial_round_prices[(*(s32 *)D_800C1C60) * 2]);
     }
 }
 
-extern s32 St08_trial_round_time_limits[]; /* the second word of the 8-byte entries of D_8011422C */
+extern s32 St08_trial_round_time_limits[]; /* the second word of the 8-byte entries of St08_trial_round_prices */
 
 /* Polled by Stg_step_timed_trial: the round is over (returns 1) when the trial time at +0x48 reaches the round's limit
  * St08_trial_round_time_limits, or when no live type-0x26 target is left among the 0x20 actors at D_8009CF88 (f00, f02, f0C); else 0. */

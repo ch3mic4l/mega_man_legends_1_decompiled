@@ -871,14 +871,14 @@ void func_80042314(u8 *arg0);
 s32 func_80042238(u8 *);
 extern s16 Fade_timer;
 extern u8 D_800A395C;
-extern u8 D_800BC730[], D_8011320C[];
+extern u8 D_800BC730[], St08_round_score_thresholds[];
 /* The score ranking in Game_work (+0x114): three 0x10-byte rows. St08_insert_score_rank attests the layout: it moves each row's
  * score and four halfwords and leaves the row's last word. The first row's last word is the round counter, the word the file's
  * other functions reach as D_800C1C30. */
 typedef struct { u32 score; u16 f4[4]; s32 round; } St08RankRow;
 PS1_LAYOUT(St08RankRow, 0x10);
 extern St08RankRow D_800C1C24[];
-extern u8 D_80098788, D_80118510;
+extern u8 D_80098788, St08_score_rank;
 extern s8 D_800C1B93, D_800B55FB;
 extern s16 D_800AD146;
 extern s32 D_800C4C58;
@@ -960,13 +960,13 @@ void Stg_update_score_scene(void *record) {
     case 7:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             s32 *round = &D_800C1C24[0].round;
-            if (D_800C4C52[0] < D_8011320C[*round * 8]) {
-                Sound_queue_command(0x1A, 1, 0); func_80053A08(0, 3); D_80118510 = 0xFF;
+            if (D_800C4C52[0] < St08_round_score_thresholds[*round * 8]) {
+                Sound_queue_command(0x1A, 1, 0); func_80053A08(0, 3); St08_score_rank = 0xFF;
             } else {
-                D_80118510 = St08_insert_score_rank((u8 *)D_800C1C24, D_800C4C52[0]);
+                St08_score_rank = St08_insert_score_rank((u8 *)D_800C1C24, D_800C4C52[0]);
                 Scene_add_fade_step(7);
                 if (Sce_flag_test(0x314) == 0) {
-                    if (D_80118510 == 0) {
+                    if (St08_score_rank == 0) {
                         if (*round != 3) goto first_plain;
                         Moji_set_call_index(100); func_80053A08(0, 7); func_8001DA8C(0x314);
                         Sound_queue_command(0x1C, 1, 0); func_8001A050(0x164, &((PL_WORK *)D_800B51B0)->pos);
@@ -975,7 +975,7 @@ void Stg_update_score_scene(void *record) {
                         Moji_set_call_index(100); func_8001DA8C(0x314); func_80053A08(0, 5);
                         Sound_queue_command(0x1B, 1, 0);
                     }
-                } else if (D_80118510 == 0) {
+                } else if (St08_score_rank == 0) {
                 first_plain:
                     St08_set_message_value_by_count(controller); func_80053A08(0, 6);
                     Sound_queue_command(0x1C, 1, 0); func_8001A050(0x164, &((PL_WORK *)D_800B51B0)->pos);
@@ -991,8 +991,8 @@ void Stg_update_score_scene(void *record) {
         break;
     case 8:
         if (!(D_80098A58 & 0x08000000)) {
-            if (D_80118510 < 3) {
-                Moji_set_text_param(D_80118510 + 9); func_80053A08(0, 0x1C);
+            if (St08_score_rank < 3) {
+                Moji_set_text_param(St08_score_rank + 9); func_80053A08(0, 0x1C);
             } else {
                 func_80053A08(0, 0x1D);
             }
@@ -1034,29 +1034,29 @@ void St08_update_score_scene_1F84(void *record) {
     Stg_update_score_scene(record);
 }
 
-extern u32 D_80113228[];
+extern u32 St08_f04_handlers[];
 
-/* Runs the handler of a stage record: calls the function that the table D_80113228 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St08_f04_handlers holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04(StgRec *obj) {
-    PS1_FN(StgFn, D_80113228[obj->f04])(obj);
+    PS1_FN(StgFn, St08_f04_handlers[obj->f04])(obj);
 }
 
 u8 *Scene_spawn_record(u8 *);
 extern u32 D_800BC7F0;
-extern u8 D_80113238[];
+extern u8 St08_scene_actor_spawn_record[];
 extern u8 D_8011324C[];
 extern u8 D_801132EC[];
 void func_8001F158(void);
 
-/* State byte f05. 0: Scene_spawn_record(D_80113238) returns an object whose byte 6 has mask 0x20 cleared; Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and func_8001F158(). */
+/* State byte f05. 0: Scene_spawn_record(St08_scene_actor_spawn_record) returns an object whose byte 6 has mask 0x20 cleared; Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and func_8001F158(). */
 void St08_step_scene_actor_setup(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *obj;
 
     switch (r->f05) {
     case 0:
-        obj = (StgRec *)Scene_spawn_record(D_80113238);
+        obj = (StgRec *)Scene_spawn_record(St08_scene_actor_spawn_record);
         obj->f06 &= 0xDF;
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(D_8011324C);

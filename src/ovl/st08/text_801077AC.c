@@ -99,7 +99,7 @@ u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
 void St08_update_score_scene_1F84(void *arg0);
-extern u32 D_80113228[];
+extern u32 St08_f04_handlers[];
 void Stg_dispatch_f04(StgRec *arg0);
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
@@ -576,8 +576,8 @@ StgPoolSlot0 *St08_find_actor_kind_50(void) {
     return p;
 }
 
-extern u8 D_80113B1C[]; /* declared as an array: with a scalar declaration cc1 moves its load above the fix stores (6 differing lines) */
-extern u8 D_80113B1D[];
+extern u8 St08_painter_animation_ids[]; /* declared as an array: with a scalar declaration cc1 moves its load above the fix stores (6 differing lines) */
+extern u8 St08_painter_animation_counts[];
 extern u8 D_80113B24[];
 
 /* This actor's record tail from +0x348 (PS1-layout: reached with a cast of the record, tagged at the site). */
@@ -586,14 +586,14 @@ typedef struct {
     u8 pad4[0xC];
     u8 anim;        /* 0x10 (StgRec 0x358), the animation being played */
     u8 count;       /* 0x11 (StgRec 0x359), frames left of it */
-    u8 index;       /* 0x12 (StgRec 0x35A), its index in the D_80113B1C pairs */
+    u8 index;       /* 0x12 (StgRec 0x35A), its index in the St08_painter_animation_ids pairs */
 } St08AnimTail;
 PS1_LAYOUT(St08AnimTail, 0x14);
 
 /* State 0 of St08_painter_handlers (run by Stg_actor_run_state_queue_shadow): registers the record, clears its
  * motion words, sets scale 0x200 and colour 0x4210, copies position and rotation
  * to their saved copies and the position to both fixed-point copies, starts
- * animation D_80113B1C[0], points f10 at D_80113B24 and advances to state 1. */
+ * animation St08_painter_animation_ids[0], points f10 at D_80113B24 and advances to state 1. */
 void Stg_init_animated_object(StgRec *object) {
     St08AnimTail *animation_state = (St08AnimTail *)((u8 *)object + 0x348); /* PS1-layout */
 
@@ -619,8 +619,8 @@ void Stg_init_animated_object(StgRec *object) {
     ((StgMove *)object)->fix.x = ((StgMove *)object)->fix2.x = (u32)(s32)object->pos.x << 16;
     ((StgMove *)object)->fix.z = ((StgMove *)object)->fix2.z = (u32)(s32)object->pos.z << 16;
     ((StgMove *)object)->fix.y = ((StgMove *)object)->fix2.y = (u32)(s32)object->pos.y << 16;
-    animation_state->anim = D_80113B1C[0];
-    animation_state->count = D_80113B1D[animation_state->index * 2];
+    animation_state->anim = St08_painter_animation_ids[0];
+    animation_state->count = St08_painter_animation_counts[animation_state->index * 2];
     func_800322A8((u8 *)object, animation_state->anim, 0);
     object->f78 = 0;
     object->f10 = (s32)PS1_A(D_80113B24);
@@ -661,13 +661,13 @@ void Stg_step_painter_talk(StgRec *painter) {
     if (count == 0) {
         anim_index = anim->index + 1;
         anim->index = anim_index;
-        if (D_80113B1C[anim_index * 2] == 0xFF) {
+        if (St08_painter_animation_ids[anim_index * 2] == 0xFF) {
             anim->index = 0;
         }
-        /* `<< 1` here, not `* 2`: the product form makes cc1 hoist the table base and grow the frame by 8 bytes. D_80113B1D is
-         * element 1 of the pair table D_80113B1C (PS1-layout): the second byte of the entry, read at the same even index. */
-        anim->anim = D_80113B1C[anim->index << 1];
-        anim->count = D_80113B1D[anim->index * 2];
+        /* `<< 1` here, not `* 2`: the product form makes cc1 hoist the table base and grow the frame by 8 bytes. St08_painter_animation_counts is
+         * element 1 of the pair table St08_painter_animation_ids (PS1-layout): the second byte of the entry, read at the same even index. */
+        anim->anim = St08_painter_animation_ids[anim->index << 1];
+        anim->count = St08_painter_animation_counts[anim->index * 2];
         func_800322A8((u8 *)painter, anim->anim, 0);
     } else {
         anim->count = count - 1;
@@ -720,8 +720,8 @@ void St08_step_painter_talk_camera_on_kind_50(StgRec *rec) {
             St08AnimTail *anim = (St08AnimTail *)((u8 *)rec + 0x348); /* PS1-layout */
             D_800B526D &= 0xBF;
             anim->index = 0;
-            anim->anim = D_80113B1C[0];
-            anim->count = D_80113B1D[anim->index << 1];
+            anim->anim = St08_painter_animation_ids[0];
+            anim->count = St08_painter_animation_counts[anim->index << 1];
             func_800322A8((u8 *)rec, anim->anim, 0);
             rec->state = 0;
             rec->f09--;
@@ -1261,8 +1261,8 @@ void Stg_walker_pick_turn_rate(StgRec *record, u32 hit_flags) {
     record->f66 = rate;
 }
 
-extern s32 D_80118528[4];
-/* Returns 1 when D_800B5334 is this record, else 0. In the 1 case: clears mask 2 of player f00, ORs mask 0x40 into player fBD, clears D_800B5334, copies the halfwords at +0x180, +0x182 (minus 0x20) and +0x184 into D_80118528 and calls Camera_move_start_scene_hold(D_80118528, 0x100, Bearing_between_svec(player pos, rec pos) + 0x800, D_800A396C). */
+extern s32 St08_selection_camera_target[4];
+/* Returns 1 when D_800B5334 is this record, else 0. In the 1 case: clears mask 2 of player f00, ORs mask 0x40 into player fBD, clears D_800B5334, copies the halfwords at +0x180, +0x182 (minus 0x20) and +0x184 into St08_selection_camera_target and calls Camera_move_start_scene_hold(St08_selection_camera_target, 0x100, Bearing_between_svec(player pos, rec pos) + 0x800, D_800A396C). */
 s32 Stg_walker_wait_select(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *sel;
@@ -1273,10 +1273,10 @@ s32 Stg_walker_wait_select(StgRec *r) {
         pl->fBD |= 0x40;
         D_800B5334 = 0;
         /* codegen: the target point is read through plain halfword views (not the struct member), so the loads stay after the store to D_800B5334 as in the original */
-        D_80118528[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
-        D_80118528[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
-        D_80118528[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
-        Camera_move_start_scene_hold(D_80118528, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
+        St08_selection_camera_target[0] = *(s16 *)((u8 *)sel + 0x180); /* PS1-layout */
+        St08_selection_camera_target[1] = *(s16 *)((u8 *)sel + 0x182) - 0x20; /* PS1-layout */
+        St08_selection_camera_target[2] = *(s16 *)((u8 *)sel + 0x184); /* PS1-layout */
+        Camera_move_start_scene_hold(St08_selection_camera_target, 0x100, Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&sel->pos) + 0x800, D_800A396C);
         return 1;
     }
     return 0;
