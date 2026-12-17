@@ -811,6 +811,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-taildocs1 r1 (reportlint fix): `docs/claims.md` (own row), `docs/hard.md` (totals table split so each column sums); BASE `e268ee3c5d`; local test: lane tip (orchestrator) | released |
 | decomp | m7-st19shape1 r1: `docs/claims.md` (own row), `src/ovl/st19/text.c` (St19_step_aim_release_child and its St19BodyWork type only), `src/pc/functest/st19_St19_step_aim_release_child.c` (its functest, if the body changes), `docs/naming/st19.md` (its rows, naming pass), `docs/hard/hard-m7-st19shape1.md` (trial log), `config/lint_baseline/` (only if a lint baseline row must move), local test: lane tip (orchestrator) | released |
 | decomp | m7-st19shape1fix1 r1: `docs/claims.md` (own row), `src/ovl/st19/text.c` (St19_step_aim_release_child body only: restore the BASE body), `docs/hard/hard-m7-st19shape1.md` (trial log), local test: lane tip (orchestrator) | released |
+| lane4 | m7-snapchain2 r1: m7-snapchain2 r1: tools/mjs/run.py, tools/mjs/gate.py, tools/commitgate.py, tools/mjs/tip_test.py, tests/test_codesnap.py, tests/test_gateasync.py, tests/test_mjs_contract.py, tests/test_mjs_submit.py, docs/mjs.md, docs/commands.md (plain fallback gets its own MJS key; dry run predicts the real route; local test: lane tip (orchestrator)) | live |
 
 ## Coordination point: `game_80037534.c`
 
