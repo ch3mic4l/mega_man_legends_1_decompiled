@@ -280,7 +280,8 @@ def check_change(old_rev, new_rev, paths, subject, names=True):
             out += [f"keepname: {p}: {fn}: {msg} (commit `{subject[:80]}`)" for fn, msg in renames(a, b)]
         if not sign_in_scope(p):
             continue
-        rem = [ln for ln in strip_c(a).split("\n") if ln not in set(strip_c(b).split("\n"))]
+        kept = set(strip_c(b).split("\n"))                 # built once (m7-orchtools1: it was rebuilt, and B stripped, per line of A)
+        rem = [ln for ln in strip_c(a).split("\n") if ln not in kept]
         if not any(RAW_CAST_RE.search(ln) or re.search(r"\w\s*\[", ln) for ln in rem):
             continue                                         # no removed line could hold a raw view: nothing to compare
         try:

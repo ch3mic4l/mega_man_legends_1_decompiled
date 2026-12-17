@@ -239,3 +239,56 @@ def test_sign_check_runs_in_the_hook_and_in_sym_commits(repo):
     sh(repo, "git", "commit", "-qm", "[st0e] typing", env={**os.environ, "MML_KEEPNAME_SKIP": "test"})
     p = run(repo, "--range", f"{base}..HEAD")
     assert p.returncode == 1 and "sign: the store" in p.stdout and "(commit `[st0e] typing`) at " in p.stdout
+
+
+# ---- scan cost (m7-orchtools1: the hook ran 39 min at 100% CPU on a 244-file [sym] commit, fnname16) ------------------------------
+# Two repeated walks were the cost: check_change stripped the new text once per LINE of the old one, and subreclint.global_types walked
+# the same file-scope text once per FUNCTION. Synthetic files only (no game bytes).
+def big_file(k, callee, functions=250):
+    decls = "".join(f"extern s32 *D_{k:02d}_{i:04d};\n" for i in range(200))
+    body = ("    s32 i;\n    for (i = 0; i < 4; i++) {\n"
+            f"        *(s32 *)((u8 *)rec + 0xC) = {callee}(i); /* PS1-layout */\n"
+            "        g(*(s16 *)((u8 *)rec + 2));\n    }\n    rec->kind = 1;\n    rec->f1 = 2;\n    rec->b6 = 3;\n")
+    return "#include \"rec.h\"\n" + decls + "".join(f"void Stg_rec_step_{k:02d}_{i:04d}(Rec *rec) {{\n{body}}}\n\n" for i in range(functions))
+
+
+def test_a_many_file_sym_commit_is_scanned_in_seconds(repo):
+    import time
+    (repo / "include").mkdir()
+    (repo / "include" / "rec.h").write_text(HDR["include/rec.h"])
+    for k in range(8):                                    # 8 files of 250 functions, about 2,500 lines each
+        (repo / "src" / f"big{k}.c").write_text(big_file(k, "Old_callee_name"))
+    sh(repo, "git", "add", "-A")
+    sh(repo, "git", "commit", "-qm", "[st0e] big")
+    for k in range(8):                                    # the rename touches every raw-view line: the signedness half reads every function
+        (repo / "src" / f"big{k}.c").write_text(big_file(k, "New_callee_name"))
+    sh(repo, "git", "add", "-A")
+    msg = repo / "MSG"
+    msg.write_text("[sym] m7-x r1: one function name, many files\n")
+    start = time.monotonic()
+    p = run(repo, "--staged", "--msg", str(msg))
+    elapsed = time.monotonic() - start
+    assert p.returncode == 0 and "keepname: 0 finding(s)" in p.stdout, p.stdout + p.stderr
+    # loose on purpose: seconds after the fix on any host, many minutes before it (one strip of the new text per line of the old one)
+    assert elapsed < 120, f"keepname --staged took {elapsed:.0f} s on 8 synthetic files"
+
+
+def test_file_scope_declarations_are_read_once_per_text(monkeypatch):
+    import subreclint
+    calls = []
+    real = subreclint._read_global_types
+    monkeypatch.setattr(subreclint, "_read_global_types", lambda text: calls.append(len(text)) or real(text))
+    old = big_file(90, "Old_callee_name", functions=40)
+    new = old.replace("*(s32 *)((u8 *)rec + 0xC) = Old_callee_name(i); /* PS1-layout */", "rec->wC = New_callee_name(i);")
+    found = keepname.sign_changes(old, new, HDR, HDR)
+    assert len(found) == 40 and all("sign: the store" in m for _f, m in found), found[:2]   # the check still reads every function
+    assert len(calls) <= 3, calls                         # the file-scope text of each revision and the headers: not once per function
+
+
+def test_global_types_gives_each_caller_its_own_dict():
+    import subreclint
+    text = "extern s32 *D_orchtools_a;\nvoid f(void) {\n}\n"
+    first = subreclint.global_types(text)
+    assert first == {"D_orchtools_a": "s32"} or "D_orchtools_a" in first
+    first["local_only"] = "u8"
+    assert "local_only" not in subreclint.global_types(text)
