@@ -695,10 +695,10 @@ void St19_step_kind_03_emitter_or_particle(ObjHdr *h) {
     }
 }
 
-extern u16 D_801184B0[];
-extern u16 D_801184B2[];
-extern u16 D_801184B4[];
-extern u8 D_801184B8[];
+extern u16 St19_kind_03_particle_x_base[];
+extern u16 St19_kind_03_particle_y[];
+extern u16 St19_kind_03_particle_z_base[];
+extern u8 St19_kind_03_particle_initial_f24[];
 
 /* Emits a kind-3 particle every eight ticks while the emitter is enabled.
  * Uses the emitter variant to select its position and randomizes two axes. */
@@ -719,14 +719,14 @@ void St19_emit_kind_03_particles(StgRec *emitter) {
                 particle->f0D = 1;
                 particle->f0E = 0x40;
                 particle->f0F = emitter->f0F;
-                particle->f1C = D_801184B0[variant * 8] - (rand() & 0x7F);
-                particle->f20 = D_801184B4[variant * 8] - (rand() & 0x7F);
-                particle->f1E = D_801184B2[variant * 8];
+                particle->f1C = St19_kind_03_particle_x_base[variant * 8] - (rand() & 0x7F);
+                particle->f20 = St19_kind_03_particle_z_base[variant * 8] - (rand() & 0x7F);
+                particle->f1E = St19_kind_03_particle_y[variant * 8];
                 particle->f14 = 0x3D48000E;
                 particle->f18 = 0x2E808080;
                 particle->f22 = 0x40;
                 particle->f23 = 0;
-                particle->f24 = (s8)D_801184B8[variant * 16]; /* the cast stays: without it 2 lines differ and the function shrinks from 340 to 332 bytes */
+                particle->f24 = (s8)St19_kind_03_particle_initial_f24[variant * 16]; /* the cast stays: without it 2 lines differ and the function shrinks from 340 to 332 bytes */
             }
         }
         emitter->f09++;
@@ -739,13 +739,13 @@ void St19_defer_record_48_free_0200(StgRec *h) {
     func_80031988(p);
 }
 
-extern s8 D_801184B9[];
-extern s8 D_801184BA[];
-extern s8 D_801184BB[];
-extern s8 D_801184BC[];
-extern s8 D_801184BD[];
-extern s8 D_801184BE[];
-extern s8 D_801184BF[];
+extern s8 St19_kind_03_particle_x_step[];
+extern s8 St19_kind_03_particle_y_step[];
+extern s8 St19_kind_03_particle_z_step[];
+extern s8 St19_kind_03_particle_f24_step[];
+extern s8 St19_kind_03_particle_x_mask[];
+extern s8 St19_kind_03_particle_y_mask[];
+extern s8 St19_kind_03_particle_z_mask[];
 
 /* Moves and dims a live kind-3 particle, then decrements its lifetime.
  * Releases the record once that lifetime expires. */
@@ -755,10 +755,10 @@ void St19_step_kind_03_particle_motion_and_fade(StgRec *header) {
 
     if (*(s8 *)&particle->f0E > 0) {
         variant = particle->f0C + particle->f3 * 2;
-        particle->f1C += D_801184B9[variant * 16] + (D_801184BD[variant * 16] & rand());
-        particle->f1E -= D_801184BA[variant * 16] + (D_801184BE[variant * 16] & rand());
-        particle->f20 += D_801184BB[variant * 16] + (D_801184BF[variant * 16] & rand());
-        particle->f24 += D_801184BC[variant * 16]; /* f24, f18, f0E in this order: the other orders move the f18 load and the f0E store */
+        particle->f1C += St19_kind_03_particle_x_step[variant * 16] + (St19_kind_03_particle_x_mask[variant * 16] & rand());
+        particle->f1E -= St19_kind_03_particle_y_step[variant * 16] + (St19_kind_03_particle_y_mask[variant * 16] & rand());
+        particle->f20 += St19_kind_03_particle_z_step[variant * 16] + (St19_kind_03_particle_z_mask[variant * 16] & rand());
+        particle->f24 += St19_kind_03_particle_f24_step[variant * 16]; /* f24, f18, f0E in this order: the other orders move the f18 load and the f0E store */
         particle->f18 += 0xFFFEFEFF;
         particle->f0E--;
         return;
