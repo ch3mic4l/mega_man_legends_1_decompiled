@@ -796,6 +796,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-tailfinal1 r1: `docs/claims.md` (own row), `docs/hard.md` (new "Final (TAILPLAN-Q1/Q2)" section, docs only); local test: lane tip (orchestrator) | released |
 | lane6 | m7-tailfinal1 r1: `docs/claims.md` (own row), `docs/hard.md` (new "Final (TAILPLAN-Q1/Q2)" section, then its exact-form rows split out (orchestrator addition 01:1x), docs only), `tests/test_fnlcensus.py` (pinned counts after hasmtier2's R4 pair, tip gate fix); local test: lane tip (orchestrator) | released |
 | lane6 | m7-hasmtier2 r1: Stack_switch_scratchpad + Stack_restore_scratchpad join the hand-written tier (TAILPLAN-Q2c): tools/handasm.py, tools/progress.py, tools/fnlcensus.py, tools/functriage.py, tests/test_handasm.py, tests/test_fnlcensus.py, tests/test_functriage.py, src/main/game_800155A4.c (comments only), CLAUDE.md, docs/lane-rules-promotion.md, docs/lane-rules-history.md, docs/hard.md, docs/hard/tail-census.md, docs/commands/build.md; local test: lane tip (orchestrator) | released |
+| lane9 | m7-ps1exact5 r1: src/ovl/st00/text.c (Stg_entry_setup), src/ovl/st1a/text_80103CB8.c (Stg_transition_step), docs/claims.md (own row), tools/orch/tippick.py, tests/test_orch_tippick.py | released |
 
 ## Coordination point: `game_80037534.c`
 
