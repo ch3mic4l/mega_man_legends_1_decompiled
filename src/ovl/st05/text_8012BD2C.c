@@ -36,10 +36,10 @@ void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
+extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_60_handlers[], St05_effect_kind_handlers[], St05_pool_C0_handlers[], St05_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
-extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
-extern u32 D_8012E208[], D_8012E2D0[]; /* 40-byte and 8-byte records, passed on by address */
+extern u32 St05_entry_backdrop_lists[], St05_entry_spawn_lists[], St05_entry_scratchpad50_words[], St05_entry_environment_indices[];
+extern u32 St05_entry_environment_records[], St05_environment_blocks[]; /* 40-byte and 8-byte records, passed on by address */
 extern s16 D_8012E44C[];
 extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
@@ -1303,7 +1303,7 @@ typedef struct {
 
 extern u32 St05_timed_trial_object_handlers[];
 
-/* St05_update_timed_trial_object, slot 50 of the object call table D_8012DC30: the timed trial's per-frame step. It runs
+/* St05_update_timed_trial_object, slot 50 of the object call table St05_pool_E0_handlers: the timed trial's per-frame step. It runs
  * the mode handler St05_timed_trial_object_handlers[f08] (St05_update_timed_trial is entry 1) and keeps the player's pos2 at +0x14. */
 void St05_update_timed_trial_object(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;

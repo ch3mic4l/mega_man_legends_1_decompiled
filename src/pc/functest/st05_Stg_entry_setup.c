@@ -3,7 +3,7 @@
  * Equivalence test of `Stg_entry_setup` of the st05 overlay (src/ovl/st05/text.c, MATCHING since m7-swfix15; the C symbol of the PC build is st05__Stg_entry_setup): the set-up of the
  * Downtown stage's draw parameters and objects for the entry i = D_800C1B61. The expectation comes from the original asm (Stg_entry_setup.s of the matching build's split):
  *
- *   - Backdrop_load_layers(D_8012DCFC[i]) first; then, with o = i * 8 (the byte re-read after the call): the scratchpad halfwords 0x44 = D_80164006[o], 0x46 = D_80164007[o] (unsigned
+ *   - Backdrop_load_layers(St05_entry_backdrop_lists[i]) first; then, with o = i * 8 (the byte re-read after the call): the scratchpad halfwords 0x44 = D_80164006[o], 0x46 = D_80164007[o] (unsigned
  *     bytes), the bytes 0x40 = D_80164004[o], 0x42 = D_80164006[o] + D_80164004[o], 0x41 = D_80164005[o], 0x43 = D_80164007[o] + D_80164005[o], the word 0x4C = 0x8015C000 and
  *     the word 0x48 = the word at D_80164008 + o;
  *   - i == 0: Sce_flag_test(0x208) != 0: D_800B5320 = 4, D_800B5321 = 0, D_800B55FE = -1; else Sce_flag_test(0x235) != 0: D_800B5321 = 1, D_800B5320 = 0, D_800B55FE = -1; else
@@ -11,7 +11,7 @@
  *     (D_8012E44C + 8 bytes, 0xF0100) -- those two calls are asm functions (stubs in this build, which stop the program), so the test never reaches them (flag 0x214 set with
  *     0x24A clear and i == 0 is excluded);
  *   - i == 1: Sce_flag_test(9) == 0: D_800B55FE = 1; any other i: nothing more of this kind;
- *   - then the word 0x50 = D_8012E1F4[i], func_8002EA50(D_8012DFB8[i], D_800C356D), Scene_apply_environment(D_8012E2D0 + D_8012E438[i] * 8, D_8012E208 + i * 40), Map_overlay_select_stage_row(0) and
+ *   - then the word 0x50 = St05_entry_scratchpad50_words[i], func_8002EA50(St05_entry_spawn_lists[i], D_800C356D), Scene_apply_environment(St05_environment_blocks + St05_entry_environment_indices[i] * 8, St05_entry_environment_records + i * 40), Map_overlay_select_stage_row(0) and
  *     St05_apply_chapter_lock_rows() (its st05 callee, C; it reaches the asm Stg_bind_window_node_to_tile only when D_800C1B62 - 9 is below 2 as an unsigned byte and i == 0: excluded).
  *
  * Two independent expectations per case: (1) by construction: the scratchpad rectangle, 0x48, 0x4C, 0x50, the argument word the callee Backdrop_load_layers leaves at scratchpad 0x54 and
@@ -50,12 +50,12 @@ void Map_overlay_select_stage_row(s32 arg0);
 #define O_55FE 0x000B55FEu   /* D_800B55FE */
 #define O_FLAGS 0x000BE378u  /* Sce_flag: the flag bits */
 #define O_89FC 0x000989FCu   /* D_800989FC */
-#define O_DCFC 0x0012DCFCu   /* D_8012DCFC: five words, the tables Backdrop_load_layers reads */
-#define O_DFB8 0x0012DFB8u   /* D_8012DFB8: five words, the spawn lists */
-#define O_E1F4 0x0012E1F4u   /* D_8012E1F4: five words */
-#define O_E208 0x0012E208u   /* D_8012E208: five 40-byte records */
-#define O_E2D0 0x0012E2D0u   /* D_8012E2D0: the blocks (copied 0x100 bytes from an offset) */
-#define O_E438 0x0012E438u   /* D_8012E438: five words, the block index */
+#define O_DCFC 0x0012DCFCu   /* St05_entry_backdrop_lists: five words, the tables Backdrop_load_layers reads */
+#define O_DFB8 0x0012DFB8u   /* St05_entry_spawn_lists: five words, the spawn lists */
+#define O_E1F4 0x0012E1F4u   /* St05_entry_scratchpad50_words: five words */
+#define O_E208 0x0012E208u   /* St05_entry_environment_records: five 40-byte records */
+#define O_E2D0 0x0012E2D0u   /* St05_environment_blocks: the blocks (copied 0x100 bytes from an offset) */
+#define O_E438 0x0012E438u   /* St05_entry_environment_indices: five words, the block index */
 #define O_T4 0x00164004u     /* D_80164004: the 8-byte entries x, y, w, h, word */
 #define O_9B4 0x001309B4u    /* St05_area_lock_ids: eight id bytes (St05_apply_chapter_lock_rows) */
 #define O_9BC 0x001309BCu    /* St05_area_lock_flag_rows: 8-byte entries of the state bytes */
