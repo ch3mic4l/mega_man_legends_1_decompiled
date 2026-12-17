@@ -829,6 +829,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-retrotool33fix1 r1: tools/reportlint.py, tests/test_reportlint.py, docs/commands/reports.md (retrotool33 review P2: listed_commits accepts letter-only and digit-only SHAs in commit contexts; local test: lane tip (orchestrator)) | live |
 | swfix | m7-retrotool33fix1 r1: tools/reportlint.py, tests/test_reportlint.py, docs/commands/reports.md (retrotool33 review P2: listed_commits accepts letter-only and digit-only SHAs in commit contexts; local test: lane tip (orchestrator)) | released |
 | swfix | m7-retrotool33fix1 r2: tools/reportlint.py, tests/test_reportlint.py, docs/commands/reports.md (resume of r1 after its red tip gate: a Range: line alone is no commit line again, p3sweep5 contract; local test: lane tip (orchestrator)) | live |
+| swfix | m7-retrotool33fix1 r2: tools/reportlint.py, tests/test_reportlint.py, docs/commands/reports.md (resume of r1 after its red tip gate: a Range: line alone is no commit line again, p3sweep5 contract; local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
 
