@@ -798,7 +798,7 @@ def record_sections(rec, fetch, tree="."):
         if h.get("host") or not h.get("job"):
             continue
         job, log = fetch(h["job"])
-        if not isinstance(job, dict) or job.get("id") != h["job"] or job.get("key") != h.get("key"):
+        if not isinstance(job, dict) or job.get("id") != h["job"] or not gateplan.key_matches(job.get("key"), h.get("key")):
             print(f"gate: not recorded: {h.get('half')} half {h['job']}: no MJS record with the plan's key")
             continue
         want = gateplan.header(rec["plan"], rec["task"], rec["kind"], rec["rev"], h["half"])

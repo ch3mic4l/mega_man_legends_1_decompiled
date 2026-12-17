@@ -405,7 +405,7 @@ def test_missing_snapshot_submits_one_configured_job(monkeypatch, capsys, route,
     cmd = ['bash', '-ec', 'ninja | cat', 'arg with spaces']
     assert runner.main([REV, route, *refs, *opts, '--', *cmd]) == 0
     args, = calls
-    assert args[:2] == ['mjs', 'run'] and args[args.index('--key') + 1] == 'invented'
+    assert args[:2] == ['mjs', 'run'] and args[args.index('--key') + 1] == 'invented-plain'   # m7-snapchain2
     assert '--rerun-failed' in args and '-d' in args and '--portable' in args
     assert ('--game-data' in args) == published and ('--home-only' in args) != published
     entry = args[args.index('--') + 1:]
@@ -415,7 +415,153 @@ def test_missing_snapshot_submits_one_configured_job(monkeypatch, capsys, route,
     assert ('git fetch origin ' + other in entry[4]) == bool(refs)
     assert entry[-4:] == ['bash', '-ec', 'set -o pipefail\nninja | cat', 'arg with spaces']
     out, err = capsys.readouterr()
-    assert out.splitlines()[-1] == 'job-1' and 'MJS has no job dependency' in err
+    assert out.splitlines()[-1] == 'job-1' and 'MJS has no job dependency' in err and 'under key invented-plain' in err
+
+
+# m7-snapchain2: the plain fallback never shares the snapshot route's MJS key. FakeKeys plays MJS's keyed submit: a known key
+# with another command is refused (KeyConflict, MJS mjs/db.py), a known key with the same command returns its job.
+SNAP = (Path('/invented/snap'), 'd' * 64, 'revision')
+
+
+class FakeKeys:
+    def __init__(self):
+        self.by_key, self.calls = {}, []
+
+    def __call__(self, args, detached, cwd=None):
+        sep = args.index('--')
+        key, = [v.partition('=')[2] or args[i + 1] for i, v in enumerate(args[:sep]) if v.partition('=')[0] == '--key']
+        entry = tuple(args[sep + 1:])
+        self.calls.append((key, entry))
+        if key in self.by_key and self.by_key[key][1] != entry:
+            return 2, f'KeyConflict: key {key} names another command\n', False
+        self.by_key.setdefault(key, (f'job-{len(self.by_key) + 1}', entry))
+        return 0, self.by_key[key][0] + '\n', False
+
+
+def fake_route(monkeypatch, snap):
+    """runner with every publish stubbed; SNAP is a one-item list (None: no snapshot) the test may change between submits."""
+    monkeypatch.setattr(runner, 'git', lambda *a: REV)
+    monkeypatch.setattr(cs, 'resolve', lambda *_: snap[0])
+    monkeypatch.setattr(runner, 'game_options', lambda sha: ['--portable', '--game-data'])
+    monkeypatch.setattr(runner, 'game_paths', lambda sha: ('disc', 'extract', 'tools', 'expected'))
+    monkeypatch.setattr(runner, 'tools_env', lambda: [])
+    monkeypatch.setattr(runner.code_entry, 'bootstrap', lambda sha, folder, digest, cmd: ['snapshot-entry', sha, *cmd])
+    monkeypatch.setattr(runner, 'submodules', lambda *a: [])
+    monkeypatch.setattr(runner, 'publish_all', lambda items, ref: None)
+    monkeypatch.setattr(runner.verdicts, 'publish_rev', lambda *a: (None, []))
+    monkeypatch.setattr(runner.subprocess, 'check_output', lambda *a, **kw: (ROOT / 'requirements.txt').read_bytes())
+    monkeypatch.setattr(runner, 'record_submission', lambda *a: None)
+    fake = FakeKeys()
+    monkeypatch.setattr(runner, 'timed_submit', fake)
+    return fake
+
+
+OPTS = ['-d', '-c', '2', '-m', '4G', '-t', '30m', '--key', 'mml-x-check']
+
+
+@pytest.mark.parametrize('order', [('none', 'snap'), ('snap', 'none')])
+def test_fallback_and_snapshot_routes_never_share_a_key(monkeypatch, order):
+    """Both orders: a fallback, then a snapshot published and a --rerun-failed resubmit (and the reverse) submit two jobs under
+    two keys; neither meets a KeyConflict (BASE: the second submit reused the key with another command and was refused)."""
+    snap = [None]
+    fake = fake_route(monkeypatch, snap)
+    for i, which in enumerate(order):
+        snap[0] = SNAP if which == 'snap' else None
+        assert runner.main([REV, '--code-only', *OPTS, *(['--rerun-failed'] if i else []), '--', 'ninja']) == 0
+    keys = [k for k, _e in fake.calls]
+    want = {'none': 'mml-x-check-plain', 'snap': 'mml-x-check'}
+    assert keys == [want[w] for w in order] and len(fake.by_key) == 2
+    assert fake.by_key['mml-x-check'][1][0] == 'snapshot-entry'
+    assert fake.by_key['mml-x-check-plain'][1][0] == './game/entry.sh'
+
+
+# Contract matrix (a): each input that decides the key or the route, changed alone.
+def test_identity_revision_alone_keeps_the_key(monkeypatch):
+    """Only the revision changes (same caller key, route, command, no snapshot): each revision, against its own MJS key state,
+    submits that revision under the unchanged key mml-x-check-plain. Against one shared key state the second revision meets
+    MJS's KeyConflict (same key, another command): the route adds no revision to the key, so callers must (snapchain2fix1)."""
+    other = 'c' * 40
+    for rev in (REV, other):
+        fake = fake_route(monkeypatch, [None])   # independent FakeKeys state per revision
+        monkeypatch.setattr(runner, 'git', lambda *a, rev=rev: rev)
+        assert runner.main([rev, '--code-only', *OPTS, '--', 'ninja']) == 0
+        (key, entry), = fake.calls
+        assert key == 'mml-x-check-plain' and entry[1] == rev
+    fake = fake_route(monkeypatch, [None])       # one shared key state: the expected refusal, stated
+    for rev, want in ((REV, 0), (other, 2)):
+        monkeypatch.setattr(runner, 'git', lambda *a, rev=rev: rev)
+        assert runner.main([rev, '--code-only', *OPTS, '--', 'ninja']) == want
+    assert [(k, e[1]) for k, e in fake.calls] == [('mml-x-check-plain', REV), ('mml-x-check-plain', other)]
+    assert len(fake.by_key) == 1 and fake.by_key['mml-x-check-plain'][1][1] == REV
+
+
+def test_identity_snapshot_presence_alone_changes_the_key(monkeypatch):
+    snap = [SNAP]
+    fake = fake_route(monkeypatch, snap)
+    assert runner.main([REV, '--code-only', *OPTS, '--', 'ninja']) == 0
+    snap[0] = None
+    assert runner.main([REV, '--code-only', *OPTS, '--', 'ninja']) == 0
+    assert [k for k, _e in fake.calls] == ['mml-x-check', 'mml-x-check-plain']
+
+
+def test_identity_route_code_only_or_portable_same_fallback(monkeypatch):
+    fake = fake_route(monkeypatch, [None])
+    for route in ('--code-only', '--code-portable'):
+        assert runner.main([REV, route, *OPTS, '--', 'ninja']) == 0
+    (k1, e1), (k2, e2) = fake.calls
+    assert k1 == k2 == 'mml-x-check-plain' and e1 == e2 and len(fake.by_key) == 1   # one job, no conflict
+
+
+@pytest.mark.parametrize('spelling', [['--key', 'K2'], ['--key=K2']])
+def test_identity_caller_key_alone_changes_the_plain_key(monkeypatch, spelling):
+    fake = fake_route(monkeypatch, [None])
+    opts = ['-d', '-c', '2', '-m', '4G', '-t', '30m']
+    assert runner.main([REV, '--code-only', *opts, '--key', 'K1', '--', 'ninja']) == 0
+    assert runner.main([REV, '--code-only', *opts, *spelling, '--', 'ninja']) == 0
+    assert [k for k, _e in fake.calls] == ['K1-plain', 'K2-plain']
+
+
+def test_with_plain_key_spellings():
+    assert runner.with_plain_key(['-d', '--key', 'K', '-c', '1']) == (['-d', '--key', 'K-plain', '-c', '1'], 'K-plain')
+    assert runner.with_plain_key(['--key=K']) == (['--key=K-plain'], 'K-plain')
+    assert runner.with_plain_key(['--ke', 'K']) == (['--ke', 'K'], None)    # ambiguous (--keep): MJS refuses it, not a key
+    assert runner.with_plain_key(['-d']) == (['-d'], None)
+
+
+def test_plan_key_accepts_the_plain_form():
+    import gateplan
+    assert gateplan.key_matches('k', 'k') and gateplan.key_matches('k-plain', 'k')
+    assert not gateplan.key_matches('other', 'k') and not gateplan.key_matches(None, 'k')
+    assert not gateplan.key_matches('k-plain-plain', 'k')
+
+
+@pytest.mark.parametrize('route', ['--code-only', '--code-portable'])
+@pytest.mark.parametrize('state', ['missing', 'present', 'lookup-fails'])
+def test_dry_run_predicts_the_real_route(monkeypatch, capsys, route, state):
+    """Item 2 + matrix (b): the dry run resolves the snapshot as the submit does; a failed lookup is an MJS GAP, exit 2."""
+    fake = fake_route(monkeypatch, [SNAP if state == 'present' else None])
+    if state == 'lookup-fails':
+        def boom(*_):
+            raise ValueError('snapshot metadata incomplete (invented)')
+        monkeypatch.setattr(cs, 'resolve', boom)
+    rc = runner.main([REV, route, '--dry-run', *OPTS, '--', 'ninja'])
+    out, err = capsys.readouterr()
+    assert fake.calls == []
+    if state == 'lookup-fails':
+        assert rc == 2 and out == '' and err.startswith('MJS GAP: code-only snapshot lookup failed')
+    elif state == 'missing':
+        assert rc == 0 and 'route=plain fallback (no code-only snapshot)' in out and 'key=mml-x-check-plain' in out
+        assert 'home-only=no game-data=yes' in out and 'verified revision snapshot' not in out
+    else:
+        assert rc == 0 and 'plain fallback' not in out and 'verified revision snapshot' in out
+
+
+def test_dry_run_fallback_without_published_inputs_goes_home(monkeypatch, capsys):
+    fake_route(monkeypatch, [None])
+    monkeypatch.setattr(runner, 'game_paths', lambda sha: None)
+    assert runner.main([REV, '--code-only', '--dry-run', *OPTS, '--', 'ninja']) == 0
+    out = capsys.readouterr().out
+    assert 'home-only=yes' in out and 'game-data=yes' not in out and 'route=plain fallback' in out
 
 
 def test_corrupt_snapshot_never_falls_back(tmp_path, monkeypatch):

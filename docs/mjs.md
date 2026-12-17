@@ -274,7 +274,12 @@ Before publication or submission, including dry runs, `tools/mjs/run.py` checks 
 reason to run at home.
 
 When neither the revision nor its split snapshot exists, `--code-portable` and `--code-only` print the reason and submit
-one plain job with the caller's key and resource limits. MJS has no dependency flag for a snapshot producer.
+one plain job with the caller's resource limits under the caller's key plus `-plain` (`KEY-plain`, m7-snapchain2): the plain
+job runs another command than a snapshot hit, and MJS refuses one key with two commands, so a failed fallback followed by a
+published snapshot and a `--rerun-failed` resubmit (or the other order) never meets a key conflict. Gate plans keep the
+snapshot route's key; `gateplan.key_matches` accepts the `-plain` form as the same half. With `--dry-run` both routes resolve
+the snapshot as the submit would and print `route=plain fallback (no code-only snapshot) key=KEY-plain` when none exists; a
+lookup that fails prints an `MJS GAP:` line and exits 2 (never a clean route). MJS has no dependency flag for a snapshot producer.
 The verified game entry uses `--game-data` where published inputs exist and falls back to `--home-only` when the index
 is missing. The job fetches any extra comparison commits and runs `configure.py --version us` before the original command.
 Allow time for a fresh split. A detached submit returns the job ID without waiting for a producer. It publishes no snapshot.

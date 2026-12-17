@@ -826,7 +826,7 @@ def record_plans(tree, task, revs, jobs, logs):
                 work.append((str(h["job"]), rec, h))
     for jid, rec, h in sorted(work, key=lambda w: w[0]):
         job = by_id.get(jid)
-        if job is None or job.get("key") not in (None, h.get("key")):
+        if job is None or (job.get("key") is not None and not gateplan.key_matches(job.get("key"), h.get("key"))):
             print(f"commitgate: not recorded: {rec['kind']} gate {h.get('half')} half {jid}: no MJS record with the plan's key")
             continue
         want = gateplan.header(rec.get("plan"), rec.get("task"), rec.get("kind"), rec["rev"], h.get("half"))
