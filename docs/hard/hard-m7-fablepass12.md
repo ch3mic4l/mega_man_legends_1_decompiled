@@ -42,11 +42,11 @@ def replace_one(source, old, new):
 
 def f116_forms(body):
     separate = "    u32 i, j;\n"
-    class_i = "*(u16 *)(D_800A2F4E + i * 12)"
-    class_j = "*(u16 *)(D_800A2F4E + j * 12)"
-    link_test = "(*(u32 *)(D_800A2F4E + 2 + i * 12) >> 24) == (*(u32 *)(D_800A2F4E + 2 + j * 12) >> 24)"
+    class_i = "*(u16 *)(Nearobj_pair_records + i * 12)"
+    class_j = "*(u16 *)(Nearobj_pair_records + j * 12)"
+    link_test = "(*(u32 *)(Nearobj_pair_records + 2 + i * 12) >> 24) == (*(u32 *)(Nearobj_pair_records + 2 + j * 12) >> 24)"
     high = "((Nearobj_table[i].link ^ Nearobj_table[j].link) & 0xff000000u)"
-    allowed = "((D_80097D00[ci] << cj) & 0x80)"
+    allowed = "((Nearobj_pair_class_masks[ci] << cj) & 0x80)"
     original_call = "Nearobj_pair_collide(&i, &j, keep);"
 
     def pair_indices(source):
@@ -190,9 +190,9 @@ def f116_walks(body):
             left, right = "a->", "b->"
         lines.extend([f"            u32 ci = {left}flags >> 13;",
                       f"            u32 cj = {right}flags >> 13;"])
-        permits = "((D_80097D00[ci] << cj) & 0x80)"
+        permits = "((Nearobj_pair_class_masks[ci] << cj) & 0x80)"
         if flags == "mask-right":
-            permits = "(D_80097D00[ci] & (0x80u >> cj))"
+            permits = "(Nearobj_pair_class_masks[ci] & (0x80u >> cj))"
         if links == "xor":
             different = f"(({left}link ^ {right}link) & 0xff000000u) != 0"
         elif links == "bytes":
@@ -244,7 +244,7 @@ def f116_followup(body):
     # one post-callback advance of the (possibly modified) inner index.
     action = """u32 ci = LEFT_FLAGS >> 13;
 u32 cj = RIGHT_FLAGS >> 13;
-if (((D_80097D00[ci] << cj) & 0x80) != 0 &&
+if (((Nearobj_pair_class_masks[ci] << cj) & 0x80) != 0 &&
     ((LEFT_LINK ^ RIGHT_LINK) & 0xff000000u) != 0) {
     CALL
 }"""
@@ -258,22 +258,22 @@ if (((D_80097D00[ci] << cj) & 0x80) != 0 &&
         loads = ""
         fields, links = field.copy(), link.copy()
         if access == "copy-flags":
-            # D_800A2F4E is the byte-array label at the first flags, not a
+            # Nearobj_pair_records is the byte-array label at the first flags, not a
             # halfword array extending past the first NearRec.flags member.
             loads = """u16 first_flags, second_flags;
 u32 ci, cj;
-__builtin_memcpy(&first_flags, D_800A2F4E + pair[0] * sizeof(NearRec), sizeof(first_flags));
-__builtin_memcpy(&second_flags, D_800A2F4E + pair[1] * sizeof(NearRec), sizeof(second_flags));
+__builtin_memcpy(&first_flags, Nearobj_pair_records + pair[0] * sizeof(NearRec), sizeof(first_flags));
+__builtin_memcpy(&second_flags, Nearobj_pair_records + pair[1] * sizeof(NearRec), sizeof(second_flags));
 """
             inner = inner.replace("u32 ci =", "ci =").replace("u32 cj =", "cj =")
             fields = ["first_flags", "second_flags"]
         elif access == "split-half":
-            fields = [f"PS1_GET_BYTES_HALF(D_800A2F4E + {i} * sizeof(NearRec))" for i in names]
+            fields = [f"PS1_GET_BYTES_HALF(Nearobj_pair_records + {i} * sizeof(NearRec))" for i in names]
         elif access == "class-byte":
             # Same top three bits on this little-endian image. No second
             # object is accessed; the source byte lies in that flags halfword.
             for label, index in zip(("LEFT_FLAGS", "RIGHT_FLAGS"), names):
-                inner = inner.replace(label + " >> 13", f"D_800A2F4E[1 + {index} * sizeof(NearRec)] >> 5")
+                inner = inner.replace(label + " >> 13", f"Nearobj_pair_records[1 + {index} * sizeof(NearRec)] >> 5")
         elif access == "two-records":
             loads = """const NearRec *first = &Nearobj_table[pair[0]];
 const NearRec *second = &Nearobj_table[pair[1]];
@@ -343,7 +343,7 @@ const NearRec *second = &Nearobj_table[pair[1]];
         pair[1] = pair[0] + 1;
         while (pair[1] < n) {
             const NearRec *first = &Nearobj_table[pair[0]];
-            u32 permitted = D_80097D00[first->flags >> 13];
+            u32 permitted = Nearobj_pair_class_masks[first->flags >> 13];
             do {
                 const NearRec *second = &Nearobj_table[pair[1]];
                 if (((permitted << (second->flags >> 13)) & 0x80) &&
@@ -1587,7 +1587,7 @@ def f116_history(body):
     left = "Nearobj_table[pair[0]].link"
     right = "Nearobj_table[pair[1]].link"
     different = "((" + left + " ^ " + right + ") & 0xff000000u) != 0"
-    compatible = "((D_80097D00[ci] << cj) & 0x80) != 0"
+    compatible = "((Nearobj_pair_class_masks[ci] << cj) & 0x80) != 0"
     elapsed = "(VSync(1) - Draw_timer_last[0]) & 0xFFFF"
     for history, objects, classes, timer in product(
         ("pass", "first-call", "axis-pairs"), ("xor", "separate-ids", "high-bits", "byte-members"),
@@ -1615,9 +1615,9 @@ def f116_history(body):
         elif objects == "byte-members":
             s = replace_one(s, old, "((const u8 *)&" + l + ")[3] != ((const u8 *)&" + r + ")[3]")
         if classes == "mask-class":
-            s = replace_one(s, compatible, "(D_80097D00[ci] & (0x80u >> cj)) != 0")
+            s = replace_one(s, compatible, "(Nearobj_pair_class_masks[ci] & (0x80u >> cj)) != 0")
         elif classes == "test-bit":
-            s = replace_one(s, compatible, "((D_80097D00[ci] >> (7u - cj)) & 1u) != 0")
+            s = replace_one(s, compatible, "((Nearobj_pair_class_masks[ci] >> (7u - cj)) & 1u) != 0")
         if timer == "modular":
             s = s.replace(elapsed, "(u16)((u32)VSync(1) - (u32)Draw_timer_last[0])")
         else:

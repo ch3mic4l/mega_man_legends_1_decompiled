@@ -1295,8 +1295,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
      for (i = 0; i < 0x20; i++) {
 @@ -36,5 +36,5 @@
      Pool_class80_in_use[0] = 0;
--    D_8009883C = 0;
-+    D_8009883C[0] = 0;
+-    Pool_class80_in_use_high = 0;
++    Pool_class80_in_use_high[0] = 0;
      D_800988C8[0] = 0;
 -    D_800988CC = 0;
 +    D_800988CC[0] = 0;
@@ -1374,8 +1374,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x80;
      Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
      Pool_class80_in_use[0] = 0;
--    D_8009883C = 0;
-+    D_8009883C[0] = 0;
+-    Pool_class80_in_use_high = 0;
++    Pool_class80_in_use_high[0] = 0;
      D_800988C8[0] = 0;
 -    D_800988CC = 0;
 +    D_800988CC[0] = 0;
@@ -1464,8 +1464,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x80;
      Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
      Pool_class80_in_use[0] = 0;
--    D_8009883C = 0;
-+    D_8009883C[0] = 0;
+-    Pool_class80_in_use_high = 0;
++    Pool_class80_in_use_high[0] = 0;
      D_800988C8[0] = 0;
 -    D_800988CC = 0;
 +    D_800988CC[0] = 0;
@@ -1554,8 +1554,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x80;
      Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
      Pool_class80_in_use[0] = 0;
--    D_8009883C = 0;
-+    D_8009883C[0] = 0;
+-    Pool_class80_in_use_high = 0;
++    Pool_class80_in_use_high[0] = 0;
      D_800988C8[0] = 0;
 -    D_800988CC = 0;
 +    D_800988CC[0] = 0;
@@ -3940,8 +3940,8 @@ is the one commit 95387a62ac committed.
  /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Pool_reset_actor_pools.c (pc_functest); the boot-rung RAM compare (M7) is pending. Remains FUNCTIONAL after the mainretry5 inline pool reset retry. Empties the actor pools (the player pool only when with_players is nonzero) and numbers their slots:
   * each slot's byte at +1 holds the pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits
   * are cleared too. */
--extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, Pool_classC0_pending, Pool_classE0_pending, D_8009883C;
-+extern u32 D_80098A60[], D_8009880C[], D_80098B64[], D_80098808[], D_800988CC[], Pool_classC0_pending[], Pool_classE0_pending[], D_8009883C[];
+-extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, Pool_classC0_pending, Pool_classE0_pending, Pool_class80_in_use_high;
++extern u32 D_80098A60[], D_8009880C[], D_80098B64[], D_80098808[], D_800988CC[], Pool_classC0_pending[], Pool_classE0_pending[], Pool_class80_in_use_high[];
  extern s32 D_800988C8[];
 
  /* Each row is one complete pool slot; byte +1 is its kind/index. */
@@ -7404,7 +7404,7 @@ Linked figure: linked MATCH 328/328 B.
      D_800987CC &= ~pending_32x10c;
 -    Pool_class80_in_use[0] &= ~pending_48_bank0;
 +    Pool_class80_in_use_w &= ~pending_48_bank0;
-     D_8009883C &= ~pending_48_bank1;
+     Pool_class80_in_use_high &= ~pending_48_bank1;
 ```
 
 ## StgFx_step_effect (remeasured)

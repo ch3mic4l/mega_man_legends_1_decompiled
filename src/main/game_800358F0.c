@@ -14,7 +14,7 @@
 #include "nearobj.h"
 
 extern s32 Nearobj_count[]; /* [] as the asm reaches it by lui (outside the gp window) */
-extern u8 Nearobj_class_mask_mode0, Nearobj_class_mask_mode1, Nearobj_list[]; /* the masks are bytes of D_80097D00 the asm reads gp_rel, one scalar each */
+extern u8 Nearobj_class_mask_mode0, Nearobj_class_mask_mode1, Nearobj_list[]; /* the masks are bytes of Nearobj_pair_class_masks the asm reads gp_rel, one scalar each */
 s32 Chase_step_toward_object(u8 *blk);
 void Nearobj_list_add(u32 id, u32 addr);
 

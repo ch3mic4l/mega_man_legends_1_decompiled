@@ -282,8 +282,8 @@ s32 Stage_idx_record_hp(s32 rec) {
     return -1;
 }
 
-extern u16 Stage_break_cell_count; /* number of pending entries in D_8009A376 */
-extern u16 Stage_break_cell_stack[]; /* the pending entries, one per halfword from index 0 (the stack top is D_8009A376[Stage_break_cell_count]); [] outside the gp window */
+extern u16 Stage_break_cell_count; /* number of pending entries in Stage_break_cell_stack_bias */
+extern u16 Stage_break_cell_stack[]; /* the pending entries, one per halfword from index 0 (the stack top is Stage_break_cell_stack_bias[Stage_break_cell_count]); [] outside the gp window */
 
 /* Push the damaged record's packed x/z cell onto the break stack.
  * Stage_idx_damage uses this path when the node needs a cell walk. */
@@ -351,14 +351,14 @@ void Stage_idx_break_cell_step(u16 cell) {
     }
 }
 
-extern u16 D_8009A376[]; /* the entry stack; [] for the NON_MATCHING link (outside the gp window) */
+extern u16 Stage_break_cell_stack_bias[]; /* the entry stack; [] for the NON_MATCHING link (outside the gp window) */
 void Stage_idx_break_cell_step(u16 cell);
 
 /* Process the top break cell until the stack empties. The worker enqueues
  * neighboring cells and clears each linked IDX record as it breaks. */
 void Stage_idx_drain_break_cells(void) {
     while (Stage_break_cell_count != 0) {
-        Stage_idx_break_cell_step(D_8009A376[Stage_break_cell_count]);
+        Stage_idx_break_cell_step(Stage_break_cell_stack_bias[Stage_break_cell_count]);
     }
 }
 

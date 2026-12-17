@@ -4036,10 +4036,10 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 --- a/src/main/game_8003450C.c
 +++ b/src/main/game_8003450C.c
 @@ -53,5 +53,5 @@
-             u32 cj = *(u16 *)(D_800A2F4E + j * 12) >> 13;
+             u32 cj = *(u16 *)(Nearobj_pair_records + j * 12) >> 13;
 
--            if (((D_80097D00[ci] << cj) & 0x80) == 0) {
-+            if ((D_80097D00[ci] & (0x80u >> cj)) == 0) {
+-            if (((Nearobj_pair_class_masks[ci] << cj) & 0x80) == 0) {
++            if ((Nearobj_pair_class_masks[ci] & (0x80u >> cj)) == 0) {
                  continue;
              }
 ```
@@ -4070,8 +4070,8 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -56,5 +56,5 @@
                  continue;
              }
--            if ((*(u32 *)(D_800A2F4E + 2 + i * 12) >> 24) == (*(u32 *)(D_800A2F4E + 2 + j * 12) >> 24)) {
-+            if ((*(u32 *)(D_800A2F4E + 2 + i * 12) ^ *(u32 *)(D_800A2F4E + 2 + j * 12)) < (1u << 24)) {
+-            if ((*(u32 *)(Nearobj_pair_records + 2 + i * 12) >> 24) == (*(u32 *)(Nearobj_pair_records + 2 + j * 12) >> 24)) {
++            if ((*(u32 *)(Nearobj_pair_records + 2 + i * 12) ^ *(u32 *)(Nearobj_pair_records + 2 + j * 12)) < (1u << 24)) {
                  continue;
              }
 ```

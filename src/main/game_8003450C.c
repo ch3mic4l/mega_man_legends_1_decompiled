@@ -20,14 +20,14 @@ extern s32 Nearobj_count[]; /* [] for the NON_MATCHING link (outside the gp wind
  * Guard continues reduced 51 to 45 differing lines, 416/416 B (m7-mainfix1).
  * Initial keep slots retain the explicit zero policy described below. */
 extern s32 Nearobj_target;
-extern u8 D_800A2F4E[], D_80097D00[]; /* D_800A2F4E: the 12-byte records of the pairing below (PS1-layout) */
+extern u8 Nearobj_pair_records[], Nearobj_pair_class_masks[]; /* Nearobj_pair_records: the 12-byte records of the pairing below (PS1-layout) */
 extern s32 Draw_timer_last[], D_800D9BF4[], D_800D9BF8[];
 void Nearobj_pick_screen_centre(void);
 u32 Nearobj_pick_nearest(u8 *arg0); /* the PS1 address of an object, 0 for none */
 void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep); /* keep: the 4 halfwords of Nearobj_pair_collide's stack slots +8..+0xE, see there */
 
 /* Runs Nearobj_pick_screen_centre and Nearobj_pick_nearest (its result goes to Nearobj_target), then, when Nearobj_count (the record count, cleared here) is 2 or more,
- * pairs every record i with every later j: when the table D_80097D00 lets the class (halfword +0 >> 13) of i, shifted by the class of j,
+ * pairs every record i with every later j: when the table Nearobj_pair_class_masks lets the class (halfword +0 >> 13) of i, shifted by the class of j,
  * set bit 7 and the high bytes of the words at +2 differ, calls Nearobj_pair_collide with the two indices (it may move them). The frame counts
  * of the two passes (VSync(1) differences) go to D_800D9BF4 and D_800D9BF8. The loop calls Nearobj_pair_collide at one stack depth with no other call in between, so
  * the asm's call leaves its A1 slots (+8..+0xE of its frame, written only when the first record is merged) for the next call: keep carries them through the
@@ -49,13 +49,13 @@ void Nearobj_collide_pairs(void) {
     keep[0] = keep[1] = keep[2] = keep[3] = 0;
     for (i = 0; i < n - 1; i++) {
         for (j = i + 1; j < n; j++) {
-            u32 ci = *(u16 *)(D_800A2F4E + i * 12) >> 13; /* PS1-layout */
-            u32 cj = *(u16 *)(D_800A2F4E + j * 12) >> 13;
+            u32 ci = *(u16 *)(Nearobj_pair_records + i * 12) >> 13; /* PS1-layout */
+            u32 cj = *(u16 *)(Nearobj_pair_records + j * 12) >> 13;
 
-            if (((D_80097D00[ci] << cj) & 0x80) == 0) {
+            if (((Nearobj_pair_class_masks[ci] << cj) & 0x80) == 0) {
                 continue;
             }
-            if ((*(u32 *)(D_800A2F4E + 2 + i * 12) >> 24) == (*(u32 *)(D_800A2F4E + 2 + j * 12) >> 24)) {
+            if ((*(u32 *)(Nearobj_pair_records + 2 + i * 12) >> 24) == (*(u32 *)(Nearobj_pair_records + 2 + j * 12) >> 24)) {
                 continue;
             }
             Nearobj_pair_collide(&i, &j, keep);
@@ -227,7 +227,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_pair_collide);
 typedef struct { s16 zmax, xmin, xmax, ymin, ymax, pad; } NearobjWindow; /* per mode: depth limit, then x min / max and y min / max of the window */
 PS1_LAYOUT(NearobjWindow, 12);
 extern NearobjWindow Nearobj_pick_windows[];
-extern s8 D_800B5320[], D_800B56E8[]; /* [] for the NON_MATCHING link (outside the gp window) */
+extern s8 D_800B5320[], Player_mode8_pick_window[]; /* [] for the NON_MATCHING link (outside the gp window) */
 extern u8 Nearobj_class_mask_mode0, Nearobj_class_mask_mode1;
 void Nearobj_project_and_clear_vertices(void);
 
@@ -237,7 +237,7 @@ void Nearobj_project_and_clear_vertices(void);
 /* For the player record (D_800B51B0; the loop's own test stops it after one record, as the original's does) it projects the record's position
  * (+0x14) and, over the Nearobj_count near records (joined pairs, bits 10..9 of the flag halfword, are replaced by their midpoint), keeps the two
  * records whose projection lies closest to the screen's centre column (0xA0): the first with the depth under 0x500 inside the small window
- * (x 0x83..0xBD, y 1..0xEF), the second inside the window Nearobj_pick_windows for the mode (D_800B56E8 while D_800B5320 is 8) -- both deeper than the
+ * (x 0x83..0xBD, y 1..0xEF), the second inside the window Nearobj_pick_windows for the mode (Player_mode8_pick_window while D_800B5320 is 8) -- both deeper than the
  * player plus 0x32 and not skipped by their link record's bit 7, and the class bit from Nearobj_class_mask_mode0 / Nearobj_class_mask_mode1. Then Player_start_hit_effect is told
  * about each choice (or none) under the record's flag bits 5 and 4. The call gets the last tested point, not the kept one (as in the original). */
 void Nearobj_pick_screen_centre(void) {
@@ -255,7 +255,7 @@ void Nearobj_pick_screen_centre(void) {
     Nearobj_project_and_clear_vertices();
     n = Nearobj_count[0]; /* after the call, as the asm: it zeroes the two words at +0xBC / +0xC0 of the marked objects (the counter can be one) */
     if (D_800B5320[0] == 8) {
-        mode = D_800B56E8[0];
+        mode = Player_mode8_pick_window[0];
     } else {
         mode = 0;
     }

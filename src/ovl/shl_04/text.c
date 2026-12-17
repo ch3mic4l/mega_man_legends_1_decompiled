@@ -139,12 +139,12 @@ void Shl04_register_follow_collision(void *record) {
 /* Shl04_update_follow calls this empty hook with the follow record and 1 on contact. */
 void Shl04_follow_contact_nop(StgRec *rec, s32 unused) {}
 
-extern u32 D_800DD600; /* Places the near-object's matrix +0x248 (PS1-layout): a copy of its matrix +0x228 is rotated by rot (RotMatrix, MulMatrix) and gets as translation the
- * vector +0x20 of the record D_800DD600 transformed by the unrotated copy (ApplyMatrix) plus the position +0x3C0; the translation is also stored as the halfword
+extern u32 Actor_bone_vector_table_address; /* Places the near-object's matrix +0x248 (PS1-layout): a copy of its matrix +0x228 is rotated by rot (RotMatrix, MulMatrix) and gets as translation the
+ * vector +0x20 of the record Actor_bone_vector_table_address transformed by the unrotated copy (ApplyMatrix) plus the position +0x3C0; the translation is also stored as the halfword
  * position +0x3C8. */
 /* the address of a record whose vector +0x20 is the offset applied (PS1_P) */
 
-/* Transforms D_800DD600's offset through the followed object's base matrix.
+/* Transforms Actor_bone_vector_table_address's offset through the followed object's base matrix.
  * Writes its rotated display matrix and translated position for the follow state. */
 typedef struct {
     u8 pad00[0x20];
@@ -168,7 +168,7 @@ void Shl04_update_follow_matrix(u8 *record, SVECTOR *rotation) {
     SVECTOR offset;
     MATRIX rotation_matrix;
     MATRIX matrix;
-    Shl04Offset *offset_source = PS1_P(Shl04Offset, D_800DD600);
+    Shl04Offset *offset_source = PS1_P(Shl04Offset, Actor_bone_vector_table_address);
     Shl04Object *target = (Shl04Object *)record;
 
     PS1_RESIDUE(offset.pad);

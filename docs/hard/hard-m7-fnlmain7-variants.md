@@ -6018,7 +6018,7 @@ Linked comparison: 42/1510, 328/328. Normal ELF: 32/82 words, 328/328 B, differs
 -    D_80098B20 &= ~pending_5a4;
 -    D_800987CC &= ~pending_32x10c;
 -    Pool_class80_in_use[0] &= ~pending_48_bank0;
--    D_8009883C &= ~pending_48_bank1;
+-    Pool_class80_in_use_high &= ~pending_48_bank1;
 -    Pool_classC0_in_use &= ~pending_24;
 -    D_800989CC &= ~pending_50;
 +    Pool_child_effect_in_use &= remove0;
@@ -6026,7 +6026,7 @@ Linked comparison: 42/1510, 328/328. Normal ELF: 32/82 words, 328/328 B, differs
 +    D_80098B20 &= remove2;
 +    D_800987CC &= remove3;
 +    Pool_class80_in_use[0] &= remove4;
-+    D_8009883C &= remove5;
++    Pool_class80_in_use_high &= remove5;
 +    Pool_classC0_in_use &= remove6;
 +    D_800989CC &= remove7;
  }
@@ -6051,7 +6051,7 @@ Linked comparison: 42/1510, 328/328. Normal ELF: 32/82 words, 328/328 B, differs
 +    u32 keep2 = D_80098B20 & ~D_80098B64;
 +    u32 keep3 = D_800987CC & ~D_80098808;
 +    u32 keep4 = Pool_class80_in_use[0] & ~D_800988C8[0];
-+    u32 keep5 = D_8009883C & ~D_800988CC;
++    u32 keep5 = Pool_class80_in_use_high & ~D_800988CC;
 +    u32 keep6 = Pool_classC0_in_use & ~Pool_classC0_pending;
 +    u32 keep7 = D_800989CC & ~Pool_classE0_pending;
      D_80098A60 = 0;
@@ -6064,7 +6064,7 @@ Linked comparison: 42/1510, 328/328. Normal ELF: 32/82 words, 328/328 B, differs
 -    D_80098B20 &= ~pending_5a4;
 -    D_800987CC &= ~pending_32x10c;
 -    Pool_class80_in_use[0] &= ~pending_48_bank0;
--    D_8009883C &= ~pending_48_bank1;
+-    Pool_class80_in_use_high &= ~pending_48_bank1;
 -    Pool_classC0_in_use &= ~pending_24;
 -    D_800989CC &= ~pending_50;
 +    Pool_child_effect_in_use = keep0;
@@ -6072,7 +6072,7 @@ Linked comparison: 42/1510, 328/328. Normal ELF: 32/82 words, 328/328 B, differs
 +    D_80098B20 = keep2;
 +    D_800987CC = keep3;
 +    Pool_class80_in_use[0] = keep4;
-+    D_8009883C = keep5;
++    Pool_class80_in_use_high = keep5;
 +    Pool_classC0_in_use = keep6;
 +    D_800989CC = keep7;
  }
@@ -6530,17 +6530,17 @@ Linked comparison: 58/2489, 412/416. Normal ELF: 17/104 words, 412/416 B, differ
 @@ -16,11 +16,13 @@
      for (i = 0; i < n - 1; i++) {
          for (j = i + 1; j < n; j++) {
--            u32 ci = *(u16 *)(D_800A2F4E + i * 12) >> 13; /* PS1-layout */
--            u32 cj = *(u16 *)(D_800A2F4E + j * 12) >> 13;
+-            u32 ci = *(u16 *)(Nearobj_pair_records + i * 12) >> 13; /* PS1-layout */
+-            u32 cj = *(u16 *)(Nearobj_pair_records + j * 12) >> 13;
 +            const NearRec *a = &Nearobj_table[i];
 +            const NearRec *b = &Nearobj_table[j];
 +            u32 ci = a->flags >> 13; /* PS1-layout */
 +            u32 cj = b->flags >> 13;
 
-             if (((D_80097D00[ci] << cj) & 0x80) == 0) {
+             if (((Nearobj_pair_class_masks[ci] << cj) & 0x80) == 0) {
                  continue;
              }
--            if ((*(u32 *)(D_800A2F4E + 2 + i * 12) >> 24) == (*(u32 *)(D_800A2F4E + 2 + j * 12) >> 24)) {
+-            if ((*(u32 *)(Nearobj_pair_records + 2 + i * 12) >> 24) == (*(u32 *)(Nearobj_pair_records + 2 + j * 12) >> 24)) {
 +            if (((a->link ^ b->link) & 0xff000000u) == 0) {
                  continue;
              }
@@ -6558,15 +6558,15 @@ Linked comparison: 55/2924, 416/416. Normal ELF: 9/104 words, 416/416 B, differs
 @@ -16,11 +16,11 @@
      for (i = 0; i < n - 1; i++) {
          for (j = i + 1; j < n; j++) {
--            u32 ci = *(u16 *)(D_800A2F4E + i * 12) >> 13; /* PS1-layout */
--            u32 cj = *(u16 *)(D_800A2F4E + j * 12) >> 13;
+-            u32 ci = *(u16 *)(Nearobj_pair_records + i * 12) >> 13; /* PS1-layout */
+-            u32 cj = *(u16 *)(Nearobj_pair_records + j * 12) >> 13;
 +            u32 ci = Nearobj_table[i].flags >> 13; /* PS1-layout */
 +            u32 cj = Nearobj_table[j].flags >> 13;
 
-             if (((D_80097D00[ci] << cj) & 0x80) == 0) {
+             if (((Nearobj_pair_class_masks[ci] << cj) & 0x80) == 0) {
                  continue;
              }
--            if ((*(u32 *)(D_800A2F4E + 2 + i * 12) >> 24) == (*(u32 *)(D_800A2F4E + 2 + j * 12) >> 24)) {
+-            if ((*(u32 *)(Nearobj_pair_records + 2 + i * 12) >> 24) == (*(u32 *)(Nearobj_pair_records + 2 + j * 12) >> 24)) {
 +            if ((Nearobj_table[i].link >> 24) == (Nearobj_table[j].link >> 24)) {
                  continue;
              }
@@ -6584,15 +6584,15 @@ Linked comparison: 56/2239, 428/416. Normal ELF: 6/107 words, 428/416 B, differs
 @@ -16,11 +16,11 @@
      for (i = 0; i < n - 1; i++) {
          for (j = i + 1; j < n; j++) {
--            u32 ci = *(u16 *)(D_800A2F4E + i * 12) >> 13; /* PS1-layout */
--            u32 cj = *(u16 *)(D_800A2F4E + j * 12) >> 13;
+-            u32 ci = *(u16 *)(Nearobj_pair_records + i * 12) >> 13; /* PS1-layout */
+-            u32 cj = *(u16 *)(Nearobj_pair_records + j * 12) >> 13;
 +            u32 ci = Nearobj_table[i].flags >> 13; /* PS1-layout */
 +            u32 cj = Nearobj_table[j].flags >> 13;
 
-             if (((D_80097D00[ci] << cj) & 0x80) == 0) {
+             if (((Nearobj_pair_class_masks[ci] << cj) & 0x80) == 0) {
                  continue;
              }
--            if ((*(u32 *)(D_800A2F4E + 2 + i * 12) >> 24) == (*(u32 *)(D_800A2F4E + 2 + j * 12) >> 24)) {
+-            if ((*(u32 *)(Nearobj_pair_records + 2 + i * 12) >> 24) == (*(u32 *)(Nearobj_pair_records + 2 + j * 12) >> 24)) {
 +            if (((Nearobj_table[i].link ^ Nearobj_table[j].link) & 0xff000000u) == 0) {
                  continue;
              }
@@ -9751,7 +9751,7 @@ Linked comparison: 160/7106, 1416/1444. Normal ELF: 35/361 words, 1416/1444 B, d
      u32 n;
      s32 mode = 0;
 @@ -15,4 +15,5 @@
-         mode = D_800B56E8[0];
+         mode = Player_mode8_pick_window[0];
      }
 +    fl = (PL_WORK *)D_800B51B0;
      do {
@@ -9776,7 +9776,7 @@ Linked comparison: 162/7020, 1384/1444. Normal ELF: 19/361 words, 1384/1444 B, d
      u32 n;
      s32 mode = 0;
 @@ -15,6 +15,7 @@
-         mode = D_800B56E8[0];
+         mode = Player_mode8_pick_window[0];
      }
 +    fl = (PL_WORK *)D_800B51B0;
      do {
