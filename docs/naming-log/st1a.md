@@ -1411,3 +1411,10 @@ naming pass adds two file-local types. `StgHitLanes` is a halfword and two bytes
 `StgActorInitView` is the function's view of the record to 0x370: `chase_result` at 0x358 (`StgChase348.hit`, stored by
 `Stg_actor_update`) and `ground_flags` at 0x35C (built by `Stg_ground_check_flags`). Locals: `view`, `cleared`, `descriptor` (the type
 record), `life` (its byte +8), `type_flags`, `scale`. Not added to `docs/naming/st1a.md`: swfix's live m7-subrec98 row claims that file.
+
+## m7-gname11 r1
+
+Named 37 st1a globals used by the texture frame, spark, owner sprite, indexed effect, orbit and scaled fade routines.
+The ground probe uses the st13 stem. The two texture variants retain separate names for each field of their six-byte frames.
+In st00, named 11 globals for the ruin model pulse and shootable object effects. The saved model bytes keep their separate
+halfword-spaced addresses. See the four batches in [st00](../naming/st00.md) and [st1a](../naming/st1a.md) for each use.

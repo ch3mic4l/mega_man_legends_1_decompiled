@@ -795,6 +795,11 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-nearobjshape1 r1 (resumed: extentlint fix of the body, mml-m7-nearobjshape1-r1, 2026-12-16): `docs/claims.md` (own row), `src/main/game_8003450C.c` (`Nearobj_pick_screen_centre` only), `docs/hard/hard-m7-nearobjshape1.md`; local test: lane tip (orchestrator) | released 2026-12-16 |
 | lane8 | m7-p3sweep4 r1: `src/main/game_8003450C.c` (NearobjWindow layout only), `docs/claims.md` (own row), local test: lane tip (orchestrator) | released |
 | lane8 | m7-gname10fix1 r1: config/symbols.us.ovl.st08.txt, src/ovl/st08/text_801077AC.c, docs/naming/st08.md (walker selection camera target only), include/ovl/stgcount.h, src/pc/functest/st08_Stg_route_group_unpack_slots.c, src/pc/functest/st08_St08_step_painter_talk_camera_on_kind_50.c (comments only), docs/claims.md (own row) | released, local test: lane tip (orchestrator) |
+| lane9 | m7-gname11 r1: A ruin and shootable data, src/ovl/st00/text_80111718.c, config/symbols.us.ovl.st00.txt, docs/naming/st00.md, docs/claims.md (own rows) | released, local test: lane tip (orchestrator) |
+| lane9 | m7-gname11 r1: B texture frames and spark quads, src/ovl/st1a/text_80127AE4.c, include/ovl/st1a_decls.h, config/symbols.us.ovl.st1a.txt, docs/naming/st1a.md, docs/claims.md (own rows) | released, local test: lane tip (orchestrator) |
+| lane9 | m7-gname11 r1: C sprite offsets and spark probe, src/ovl/st1a/text_80127AE4.c, include/ovl/st1a_decls.h, config/symbols.us.ovl.st1a.txt, docs/naming/st1a.md, docs/claims.md (own rows) | released, local test: lane tip (orchestrator) |
+| lane9 | m7-gname11 r1: D orbit and fade data, src/ovl/st1a/text_80127AE4.c, config/symbols.us.ovl.st1a.txt, docs/naming/st1a.md, docs/naming-log/st1a.md, docs/claims.md (own rows) | released, local test: lane tip (orchestrator) |
+| lane9 | m7-gname11fix1 r1: docs/claims.md (own row), config/lint_baseline/devicelint.ovl.st00.yaml (Stg_shootable_object_die), src/ovl/st1a/text_80127AE4.c (indexed texture and spark comments, MainGate_draw_spark_quads UV locals) | released |
 
 ## Coordination point: `game_80037534.c`
 
