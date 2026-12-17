@@ -303,7 +303,7 @@ void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 St05_near_mode1_delay_rows[][16];
 extern u8 St05_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_801311F4[];
+extern u8 St05_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -319,8 +319,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St05_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_80131230[][16];
-extern u8 D_80131220[];
+extern u8 St05_near_mode2_delays[][16];
+extern u8 St05_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -428,7 +428,7 @@ extern u32 St05_support_choice_actor_mode_handlers[];
 void St05_update_support_choice_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_6CD0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
-extern u32 D_80131820[];
+extern u32 St05_talk_npc_kind_handlers[];
 s32 Stg_talk_npc_wait_select_b(StgRec *);
 extern u8 D_800987B5;
 
@@ -493,10 +493,10 @@ void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
     func_80051B68((u8 *)obj, 1, -1, 0U);
 }
 
-extern s32 D_80131824[3];
+extern s32 St05_talk_npc_ground_reach_box[3];
 
 /* Step 0 of St05_step_talk_npc_turn_and_talk: marks the record live (f00 mask 0x02), f64 = 0x80, scale 0x1D7 and colour 0x4210, puts it on
- * the ground (func_80048E6C: pos.y and the 16.16 f20), clears f6E/fB0/fB2/f78, f10 = &D_80131824, starts animation 0
+ * the ground (func_80048E6C: pos.y and the 16.16 f20), clears f6E/fB0/fB2/f78, f10 = &St05_talk_npc_ground_reach_box, starts animation 0
  * (func_800322A8) and sets f09 = 0. */
 void St05_init_talk_npc_on_ground(StgRec *rec) {
     s32 ground_y;
@@ -514,7 +514,7 @@ void St05_init_talk_npc_on_ground(StgRec *rec) {
     rec->f6E = 0;
     rec->fB0 = 0;
     rec->fB2 = 0;
-    rec->f10 = (s32)PS1_A(D_80131824);
+    rec->f10 = (s32)PS1_A(St05_talk_npc_ground_reach_box);
     func_800322A8((u8 *)rec, 0, 0);
     rec->f09 = 0;
 }
@@ -1576,7 +1576,7 @@ void St05_step_phase_object_frame(ObjHdr *obj) {
     *(s32 *)(sub + 0x20) = 0;
 }
 
-extern u8 D_80131920[];
+extern u8 St05_attack_actor_collision_bounds[];
 void func_8002F9C4(u8 *, u8 *);
 
 extern St05Start St05_kind0_object_starts[];
@@ -1628,7 +1628,7 @@ void St05_init_kind0_stage_object(u8 *rec, u8 *sub) {
     object->y32 = (u32)(s32)object->pos.y << 16;
     object->z32 = (u32)(s32)object->pos.z << 16;
     health = PS1_P(u8, PS1_P(u32, D_80098844)[object->f02])[8] << 4;
-    object->f78 = PS1_A(D_80131920);
+    object->f78 = PS1_A(St05_attack_actor_collision_bounds);
     object->f08 = 1;
     object->f09 = 0;
     object->f0A = 0;
@@ -2027,7 +2027,7 @@ s32 func_80048EA4(u8 *, s32 *, s32, u32);
 
 /* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): Offset_rotate_y turns the offset (0, 0x300 with bits 0x60,
  * else 0x1800) by the yaw f56 (+0x80 with bits 0x60) into a vector, which is added to the 16.16 position (x +0x1C, z +0x24) and rounded to the halfword point `pos`; the height probe
- * func_80048EA4 (the vector D_80131920) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
+ * func_80048EA4 (the vector St05_attack_actor_collision_bounds) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
  * function takes the yaw as a word (the asm passes yaw + 0x80 without narrowing it) and halfword offsets (Offset_rotate_y narrows them itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
@@ -2045,7 +2045,7 @@ void St05_ease_height_to_selected_level(u8 *rec, u16 *s) {
     off[0] += SW->f1C;
     off[2] += SW->f24;
     func_80030150(off, pos);
-    h = func_80048EA4((u8 *)pos, (s32 *)D_80131920, 0, 0xFFFF);
+    h = func_80048EA4((u8 *)pos, (s32 *)St05_attack_actor_collision_bounds, 0, 0xFFFF);
     lim = -0x4C0;
     if (h >= -0x27F) {
         lim = -0x340;

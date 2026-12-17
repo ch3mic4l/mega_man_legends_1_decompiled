@@ -302,7 +302,7 @@ void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 St05_near_mode1_delay_rows[][16];
 extern u8 St05_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_801311F4[];
+extern u8 St05_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -318,8 +318,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St05_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_80131230[][16];
-extern u8 D_80131220[];
+extern u8 St05_near_mode2_delays[][16];
+extern u8 St05_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -1986,14 +1986,14 @@ void St05_step_support_choice_actor_face_player(StgRec *obj) {
     }
 }
 
-extern u32 D_80131820[];
+extern u32 St05_talk_npc_kind_handlers[];
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2. Calls D_80131820[f03](rec). When f00 & 2: func_8002C8CC(rec, 0x30, 0x200, 0). When f09 != 0: func_80032488(rec), else f09++. */
+/* Copies pos, fix and rot to pos2, fix2 and rot2. Calls St05_talk_npc_kind_handlers[f03](rec). When f00 & 2: func_8002C8CC(rec, 0x30, 0x200, 0). When f09 != 0: func_80032488(rec), else f09++. */
 void Stg_kind_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
-    PS1_FN(StgFn, D_80131820[((StgRec *)h)->f03])((StgRec *)h);
+    PS1_FN(StgFn, St05_talk_npc_kind_handlers[((StgRec *)h)->f03])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
         func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
     }

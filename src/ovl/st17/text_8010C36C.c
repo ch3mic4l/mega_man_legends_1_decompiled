@@ -2430,7 +2430,7 @@ extern u8 St17_sprite_drop_flag8_clear_frame_bytes_96[12];
 extern u8 St17_sprite_drop_flag8_clear_frame_bytes_97[11];
 extern u8 St17_sprite_drop_flag8_set_frame_bytes_96[12];
 extern u8 St17_sprite_drop_flag8_set_frame_bytes_97[11];
-/* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+/* Sets up the effect record that st05's Stg_sprite_drop_run steps from its table st05's St05_sprite_drop_states (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of St17_sprite_drop_flag8_clear_frame_bytes_96 (flag 8 clear) / St17_sprite_drop_flag8_set_frame_bytes_96 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
  * The same function as st05's Stg_sprite_drop_init (identical asm: tools/families.py).

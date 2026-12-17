@@ -304,7 +304,7 @@ void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 St05_near_mode1_delay_rows[][16];
 extern u8 St05_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_801311F4[];
+extern u8 St05_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -320,8 +320,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St05_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_80131230[][16];
-extern u8 D_80131220[];
+extern u8 St05_near_mode2_delays[][16];
+extern u8 St05_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -429,8 +429,8 @@ extern u32 St05_support_choice_actor_mode_handlers[];
 void St05_update_support_choice_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_6CD0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
-extern u32 D_80131820[];
-extern s32 D_80131824[3];
+extern u32 St05_talk_npc_kind_handlers[];
+extern s32 St05_talk_npc_ground_reach_box[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
 s32 St05_select_talk_message(void);
 extern u32 St05_offset_actor_b_handlers[];
@@ -465,7 +465,7 @@ typedef void St05ObjFn(u8 *, u8 *);
  * differently, a register for the 9th argument; hand score 611, permuter 390 on its own context, 15 minutes). Equivalence test:
  * src/pc/functest/st05_St05_step_phase_object_frame.c. */
 void St05_step_phase_object_frame(ObjHdr *h);
-extern u8 D_80131920[];
+extern u8 St05_attack_actor_collision_bounds[];
 /* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields St05_init_kind0_stage_object sets (PS1-layout, offsets in the comments) and its
  * sub-block at +0x328; St05_kind0_object_starts is a table of 8-byte start entries (x, y, z, f56). */
 #include "stgpos.h"
@@ -589,7 +589,7 @@ void St05_turn_tilt_or_sway(u8 *rec, u16 *s);
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
 /* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): Offset_rotate_y turns the offset (0, 0x300 with bits 0x60,
  * else 0x1800) by the yaw f56 (+0x80 with bits 0x60) into a vector, which is added to the 16.16 position (x +0x1C, z +0x24) and rounded to the halfword point `pos`; the height probe
- * func_80048EA4 (the vector D_80131920) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
+ * func_80048EA4 (the vector St05_attack_actor_collision_bounds) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
  * function takes `s32` arguments (the asm passes yaw + 0x80 without narrowing it; Offset_rotate_y narrows the angle and offsets to halfwords itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
@@ -621,12 +621,12 @@ typedef void StgFnT(StgRec *, StgTabRec *);
 extern u32 St05_scene_actor_mode_handlers[];
 void St05_spawn_effect_at_fixed_y(StgRec *);
 void St05_spawn_eight_effects_above(StgRec *);
-extern u8 D_80131BBC[];
+extern u8 St05_scene_actor_anim_ids[];
 void St05_tab_obj_run_tables_0_and_1(StgRec *arg0, void *arg1);
 void St05_step_timed_cue_animation(StgRec *arg0, void *arg1);
 void St05_step_scene_actor_exit_animation(StgRec *arg0, void *arg1);
-extern u32 D_80131C64[];
-extern u32 D_80131C80[];
+extern u32 St05_halfword_table_pair_first[];
+extern u32 St05_halfword_table_pair_second[];
 void St05_init_halfword_table_pair(u8 *arg0, s32 arg1);
 extern u8 St05_burst_offsets_x[];
 extern u8 St05_burst_offsets_z[];
@@ -634,7 +634,7 @@ void St05_spawn_eight_effects(StgRec *arg0);
 extern u8 St05_burst_above_offsets_x[];
 extern u8 St05_burst_above_offsets_y[];
 extern u8 St05_burst_above_offsets_z[];
-extern u32 D_80131CDC[];
+extern u32 St05_sprite_drop_states[];
 void Stg_sprite_drop_run(ObjHdr *arg0);
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
