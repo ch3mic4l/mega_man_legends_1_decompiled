@@ -22,7 +22,7 @@ No live claim of another task and no sweep hit covered a row. Partial gains are 
 The review's P2 asked for the BASE overlap rows back and the function back to FUNCTIONAL unless an exclusion was authorized. The
 orchestrator's ruling FP2-Q1 (2026-12-01) accepts the exclusion on the precedent of `StgFx_init_sprite` (ptrfix r2) if a caller audit
 shows no game input can lay a `MojiSlot` over `D_80098A58`. The audit (a script over `asm/us/**`, `src/**` and the 46 built binaries;
-output in the fix round's report) shows it: the function is named only by the words `D_8008AAC0[2]` and `[4]`; the table's readers are
+output in the fix round's report) shows it: the function is named only by the words `Moji_frame_draw_handlers[2]` and `[4]`; the table's readers are
 `Moji_cmd_84_wait_stop`, `Moji_cmd_93_sub` and `Moji_cmd_A8_wait_on_draw_handler`, which pass on the slot they were given; only the
 command table `Moji_command_handlers` names those, and only `Moji_run_windows` reads it, with the slot `Moji_work + n * 0xC4` (n = 0..4,
 0x800BB6B8..0x800BBA8B). Promotion count and yield are unchanged (2 promoted / 7 tried). The difference on the overlap layout stays

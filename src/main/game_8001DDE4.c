@@ -297,9 +297,9 @@ void Scene_apply_area_lock_rows(u8 *tab_a, u8 *tab_b) {
     } while (i < 8);
 }
 
-extern u8 D_800BC730[], D_800BC733, D_800BC739; /* D_800BC730: the camera object (PS1-layout) */
+extern u8 D_800BC730[], Camera_follow_actor, Camera_follow_slot; /* D_800BC730: the camera object (PS1-layout) */
 extern u32 Scene_slot_actors[];
-extern s32 D_800BC740[], D_800BC748, D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC7E0, D_800BC7E4, D_800BC7E8;
+extern s32 D_800BC740[], D_800BC748, Camera_view_offset_x, D_800BC7D4, Camera_view_offset_z, Camera_follow_offset_x, Camera_follow_offset_y, Camera_follow_offset_z;
 void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch);
 void Camera_aim_scene_at_point(s32 *eye, s32 *target);
 
@@ -328,20 +328,20 @@ void Camera_build_eye(void) {
     CameraEyeObj *obj = PS1_P(CameraEyeObj, PS1_A(D_800BC730));
 
     PS1_RESIDUE(eye[3]);
-    if (D_800BC733 == 0) {
-        s32 x = D_800BC740[0] + D_800BC7D0;
+    if (Camera_follow_actor == 0) {
+        s32 x = D_800BC740[0] + Camera_view_offset_x;
         s32 y = D_800BC744[0] + D_800BC7D4;
 
         eye[0] = x >> 16;
         eye[1] = y >> 16;
-        eye[2] = (D_800BC748 + D_800BC7D8) >> 16;
+        eye[2] = (D_800BC748 + Camera_view_offset_z) >> 16;
     } else {
         /* the actor's words 7..9 (+0x1C..+0x24, StgMove's fix position) */
-        s32 *actor_words = PS1_P(s32, Scene_slot_actors[D_800BC739]);
+        s32 *actor_words = PS1_P(s32, Scene_slot_actors[Camera_follow_slot]);
 
-        D_800BC740[0] = actor_words[7] + D_800BC7E0;
-        D_800BC744[0] = actor_words[8] + D_800BC7E4;
-        eye_z_fixed = actor_words[9] + D_800BC7E8;
+        D_800BC740[0] = actor_words[7] + Camera_follow_offset_x;
+        D_800BC744[0] = actor_words[8] + Camera_follow_offset_y;
+        eye_z_fixed = actor_words[9] + Camera_follow_offset_z;
         eye[0] = D_800BC740[0] >> 16;
         eye[1] = D_800BC744[0] >> 16;
         D_800BC748 = eye_z_fixed;
@@ -359,9 +359,9 @@ void Camera_build_eye(void) {
 }
 
 extern u8 D_800A395C[]; /* [] as in game_800485E4.c (one declaration per global) */
-extern u8 D_800BC738;
+extern u8 Camera_aim_mode;
 extern s32 D_800A39A0, D_800A39A4, D_800A39A8, D_800A396C, Camera_yaw[], D_800A3964;
-extern s32 D_800BC7D0, D_800BC7D4, D_800BC7D8, D_800BC748, D_800BC750, D_800BC754, D_800BC758, D_800BC770, D_800BC774, D_800BC778;
+extern s32 Camera_view_offset_x, D_800BC7D4, Camera_view_offset_z, D_800BC748, D_800BC750, D_800BC754, D_800BC758, D_800BC770, D_800BC774, D_800BC778;
 extern s32 D_800BC740[], D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
 void Camera_set_shake_offset(s32 arg0);
 
@@ -370,10 +370,10 @@ void Camera_set_shake_offset(s32 arg0);
  * vectors and the motion flag. The free camera worker adds the supplied
  * 16.16 offsets to the eye. Stage handlers usually pass zero offsets. */
 void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z) {
-    D_800BC7D0 = (u32)offset_x << 16;
+    Camera_view_offset_x = (u32)offset_x << 16;
     D_800A395C[0] = 3;
     D_800BC7D4 = (u32)offset_y << 16;
-    D_800BC7D8 = (u32)offset_z << 16;
+    Camera_view_offset_z = (u32)offset_z << 16;
     D_800BC758 = 0;
     D_800BC754 = 0;
     D_800BC750 = 0;
@@ -383,7 +383,7 @@ void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z) {
     D_800BC7B8 = 0;
     D_800BC7B4 = 0;
     D_800BC7B0 = 0;
-    D_800BC738 = 0;
+    Camera_aim_mode = 0;
     D_800BC740[0] = (u32)D_800A39A0 << 16;
     D_800BC744[0] = (u32)D_800A39A4 << 16;
     D_800BC748 = (u32)D_800A39A8 << 16;

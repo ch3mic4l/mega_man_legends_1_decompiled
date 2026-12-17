@@ -836,7 +836,7 @@ each shop), then route zenny or the chests.
 
 ### Healing at chapter 1 (P22, m7-pcplay18)
 
-Every store to the player's life (`PL_WORK.life`, Player_work +0x6E, `D_800B521E`) in main, from the asm (`sh` to `%lo(D_800B521E)` or
+Every store to the player's life (`PL_WORK.life`, Player_work +0x6E, `Player_life`) in main, from the asm (`sh` to `%lo(Player_life)` or
 to +0x6E of the Player_work record; overlay stores to +0x6E of other records are actor fields, not traced one by one):
 
 | Writer | What it does | Open at chapter 1 after the raid? |
@@ -954,7 +954,7 @@ at 37800, hp 11, max 80). What a player can own by then, from the code and gdb o
   so no Energy Charge before the raid. The Flutter's door (st03 lock slot 8) is locked by chapter 0's entry 0 too, and entries 12-14
   do not open it.
 - **Splash Mine energy**: 0 (all 24 spent on the uptown boss; it refills only at New Game or from a save, pcplay29).
-- **Life on the way**: every life write on the route (watch on `D_800B521E`): cubes at 11297, 22472/22500 (robot 0: 49 -> 73 -> 80,
+- **Life on the way**: every life write on the route (watch on `Player_life`): cubes at 11297, 22472/22500 (robot 0: 49 -> 73 -> 80,
   the second one capped), 30151 (robot 1: 45 -> 61); the boss fight takes 61 -> 51 -> 47 -> 43 -> 11 (the last hit 32, at 35543).
 - **The raid's foes** (seven pool records, selectors 0x20/0x23, life 576/768) drop life cubes (+8 seen at full life).
 At **hp 11**: 18 KITE variants ({near 400, 700, 1000} x {far 1200, 1600, 2200} x strafe LEFT/RIGHT, `--foe-sel 0x20,0x23`) all

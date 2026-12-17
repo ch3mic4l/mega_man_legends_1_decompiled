@@ -17,7 +17,7 @@
  *         +0x38. While +0x14 != +0x6C: c = the byte at +0x14; c >= 0x84: the draw handler Moji_draw_handlers[c] with R; else, with flags & 0x100000 clear, a SPRT at P (P += 0x14): len 4,
  *         code 0x64, r g b := +0x78 (each read again), x0 y0 := +0x10, +0x12, w h := 12, clut := Moji_colour_cluts[+0x3E], u0 := (c % 21) * 12, v0 := (c / 21) * 12 (the byte read
  *         again for each), linked into ot[layer], then +0x10 += Moji_glyph_advances[c]; and +0x14 += 1 either way. Then a DR_AREA at P set to (x, y + (B << 8), +0x7E * 12, +0x7F * 12),
- *         linked; flags & 0x4000000: the handler D_8008AAE4[+0x7C] with R.
+ *         linked; flags & 0x4000000: the handler Moji_frame_draw_handlers_9[+0x7C] with R.
  *       Then, for i != 4: Moji_window_answers |= (lb R+0x71) << (i * 8). flags &= 0xAF7FFFFF.
  *   - A DR_MODE at P (P += 0xC) := SetDrawMode(0, 0, GetTPage(0, 0, 0x3C0, 0x100), NULL), linked into ot[3]; Moji_frame_counter += 1.
  *
@@ -68,7 +68,7 @@ _Static_assert(FT_SAME_TYPE(Moji_run_windows, void (void)), "Moji_run_windows ta
 #define PAD2A 0x000C0C2Au /* D_800C0C2A */
 #define TCMD 0x0008A91Cu  /* Moji_command_handlers: command handlers, by opcode */
 #define TDRW 0x0008AAC4u  /* Moji_draw_handlers: draw handlers, by opcode */
-#define TEND 0x0008AAE4u  /* D_8008AAE4: end handlers, by +0x7C */
+#define TEND 0x0008AAE4u  /* Moji_frame_draw_handlers_9: end handlers, by +0x7C */
 #define ADV 0x0008AE7Cu   /* Moji_glyph_advances: glyph advance, by glyph */
 #define CLUT 0x00097F30u  /* Moji_colour_cluts: clut by colour */
 #define CLIP 0x00097F50u  /* Moji_clip_rects: two RECTs, by B */

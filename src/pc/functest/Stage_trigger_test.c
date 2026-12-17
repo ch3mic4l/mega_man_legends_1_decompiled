@@ -37,7 +37,7 @@
  *     else 0, bytes +4 = a2, +5 = a3, halfword +6 = 0, word +8 = a0; flags: byte n >> 3, mask 0x80 >> (n & 7); Stage_trigger_check_locked(e): 0 when flag 0x7E0 and
  *     flag (e.flags & 0x1F | 0x7E0) are both clear, else 1 at once when flag 0x7C0 or (e.flags & 0x1F | 0x7C0) is set, else func_80063BC8(0, 0, 0, e.h4) and 1;
  *     Stage_trigger_request_scene(e): kind 1: byte D_800C1B62 zero and flag 0x2C set: scene 0x1B; kind 2: flag 0x28 clear: set it, scene 0x18; kind 3: flag 0x29 clear: set
- *     it, scene 0x27; (each returns 1 after Scene_start_transition(scene)); else 0; Scene_start_transition(s) (when the halfword D_800B521E is not negative) sets byte 0 of D_800C4C48 to
+ *     it, scene 0x27; (each returns 1 after Scene_start_transition(scene)); else 0; Scene_start_transition(s) (when the halfword Player_life is not negative) sets byte 0 of D_800C4C48 to
  *     1, byte +1 = s, bytes +8..+0xB = 0, words +4, +0xC, +0x10, +0x14, +0x18, +0x1C, +0xA4 = 0 and the words +0x24..+0x60 = 0;
  *     Stage_queue_sound_file (the sound file of the request): the table at Stage_sound_banks[byte Stage_request_stage] (an s16 array), id = its first entry; when the halfword Stage_loaded_sound_bank
  *     equals id the id becomes entry [byte Stage_request_entry + 1] and nothing is queued when it is negative or equals the halfword Stage_loaded_sound_entry; else (or after that) the
@@ -49,7 +49,7 @@
  * the record's gate fields, the type (every value 1..0xFF, the jump-table ones more often), the parameter (bit 15 clear: a set bit makes the probe the
  * moved point, which Map_trigger_lookup.c covers), the entry list (0..4 entries, matching in all or all but one coordinate, any angle difference including
  * +-0x200, +-0x400, +-0x401, a matching entry second), the entries' flags, kinds and bytes, every scene flag bit (random bytes), Game_work's byte (3 or not), D_800C1B62,
- * D_800B521E, Game_stage (0xE or not), the three tables the call group reads, the sound file tables. Compared after the call: the result, the request record
+ * Player_life, Game_stage (0xE or not), the three tables the call group reads, the sound file tables. Compared after the call: the result, the request record
  * Stage_request (0x1A bytes), the 0x10 bytes at 0x800987B0, the 0x100 flag bytes, D_800C1C84 and D_800C1C8A, the 0x200 bytes of the record, the first two request queue
  * records and the tail, 0x100 bytes of D_800C4C48; the scene and the entry list are only read.
  * The pools: func_8002EE90(0x56, 5) runs on live records (the table above `m_pool_call`, read from the asm of func_8002EE90 and Pool_apply_hold_flags: the five masks
@@ -756,7 +756,7 @@ static void run_case(void) {
 
     memset(&s, 0, sizeof(s));
     memset(&in, 0, sizeof(in));
-    /* the actor pools (first: D_800B521E lies in the players' pool, so the globals are set after): random records, and occupancy words that are random, empty or full (most records of a random word are live) */
+    /* the actor pools (first: Player_life lies in the players' pool, so the globals are set after): random records, and occupancy words that are random, empty or full (most records of a random word are live) */
     for (k = 0; k < PR_W_888C; k++) {
         u32 o;
 
@@ -919,7 +919,7 @@ static void run_case(void) {
     memcpy(in.tab, D_8008AA44, 0x80);
     D_800C1B10[0] = pct(50) ? 3 : (u8)rnd(0, 6);
     D_800C1B62[0] = pct(50) ? 0 : (u8)(1 + rng() % 5);
-    p16((u8 *)D_800B521E, 0, pct(25) ? (u32)(0x10000 - 1 - (int)(rng() % 9)) : rng() % 100);
+    p16((u8 *)Player_life, 0, pct(25) ? (u32)(0x10000 - 1 - (int)(rng() % 9)) : rng() % 100);
     Game_stage[0] = pct(30) ? 0xE : (u8)rnd(0, 20);
     for (k = 0; k < 0x100; k++)
         D_800C4C48[k] = (u8)rng();
@@ -934,7 +934,7 @@ static void run_case(void) {
     in.qaddr = PS1_A(Cd_request_queue);
     in.b1e0 = D_800C1B10[0];
     in.b62 = D_800C1B62[0];
-    in.h521e = (s16)g16s((u8 *)D_800B521E, 0);
+    in.h521e = (s16)g16s((u8 *)Player_life, 0);
     in.stage = (u8)Game_stage[0];
     in.ent = PS1_KSEG0_BASE + ENT;
     memcpy(area_before, ps1ram + TS_AREA, TS_AREA_LEN);
@@ -973,7 +973,7 @@ static void run_case(void) {
  * Baseline of every row: the record R is zero except the gate fields (halfwords +0x11E and +0x136 = 4), the position (+0x14, +0x16, +0x18 = the hit's position
  * 0x800, 0x10, 0x900 plus the row's `rd`), the word +0x1C = 0x00100000 and the angle +0x56 (default 0x400); the hit is the scene's (type, param) at that position;
  * the request record Stage_request is 0xC3 in all 0x20 bytes, the 0x10 bytes at 0x800987B0 are 0xB7, the flag bytes zero (plus the row's flags), D_800C1C84 =
- * 0x04030201, D_800C1C8A = 0x0B0A, the scene record D_800C4C48 0xA5, D_800B521E = 5, D_800C1B62 = 0, the table D_8008AA44.. byte i = (7 i + 3) & 0xFF,
+ * 0x04030201, D_800C1C8A = 0x0B0A, the scene record D_800C4C48 0xA5, Player_life = 5, D_800C1B62 = 0, the table D_8008AA44.. byte i = (7 i + 3) & 0xFF,
  * the request queue empty, the sound id table {5, -1, 7, 8, 0...} behind every Stage_sound_banks slot, the file table's first word of file n = 0x2000 + 3 n, the loaded
  * bank Stage_loaded_sound_bank = 9 and Stage_loaded_sound_entry = 0, and the pools: every record zero except byte +6 = 5 on the records named in `fx_pools`, with the occupancy words
  * below. A `scene` row starts that scene (Scene_start_transition): byte 0 = 1, byte 1 = the scene, zeros at +4..+0x1F, +0x24..+0x63 and +0xA4..+0xA7. A `qadv` row
@@ -1215,7 +1215,7 @@ static void fx_run(const Fx *x) {
     int i, k;
     unsigned e;
 
-    /* pools first: D_800B521E lies in the players' pool */
+    /* pools first: Player_life lies in the players' pool */
     fx_pools();
     memset(rec, 0, REC_LEN);
     p16(rec, 0x11E, 4);
@@ -1295,7 +1295,7 @@ static void fx_run(const Fx *x) {
         D_8008AA44[k] = (u8)(7 * k + 3);
     D_800C1B10[0] = x->b1e0;
     D_800C1B62[0] = 0;
-    p16((u8 *)D_800B521E, 0, 5);
+    p16((u8 *)Player_life, 0, 5);
     Game_stage[0] = (s8)x->stage;
     memset(D_800C4C48, 0xA5, 0x100);
     memset(Stage_request, 0xC3, 0x20);
@@ -1357,7 +1357,7 @@ static void fx_run(const Fx *x) {
     in.ent = PS1_KSEG0_BASE + ENT;
     in.b1e0 = D_800C1B10[0];
     in.b62 = D_800C1B62[0];
-    in.h521e = (s16)g16s((u8 *)D_800B521E, 0);
+    in.h521e = (s16)g16s((u8 *)Player_life, 0);
     in.stage = (u8)Game_stage[0];
     in.qaddr = PS1_A(Cd_request_queue);
     memcpy(in.tab, D_8008AA44, 0x80);
@@ -1422,7 +1422,7 @@ void functest_Stage_trigger_test(void) {
     keep(D_800C1B62, 1);
     keep(Stage_loaded_sound_bank, 2);
     keep(Stage_loaded_sound_entry, 2);
-    keep(D_800B521E, 2);
+    keep(Player_life, 2);
     keep(Game_stage, 1);
     for (i = 0; i < PR_N; i++)
         keep(pool_reg[i].base, pool_reg[i].len);
