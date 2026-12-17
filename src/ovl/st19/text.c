@@ -2088,7 +2088,7 @@ void St19_step_aim_release_child(u8 *raw) {
         if (work->active == 0) {
             s32 spawn = rec->f0B != 0;
             if (!spawn) {
-                turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x20);
+                turn = func_80031BEC((SVECTOR *)&rec->pos, PLAYER_POS_SVECTOR(), rec->f56, 0x20);
                 rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
                 spawn = Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)&pl->fix, pl->rot.y, 0x800) != 0;
             }
