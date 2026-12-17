@@ -77,7 +77,17 @@ All at the project cell, `Cd_read_buffer_start`, each the BASE body with one cha
 | l6 | each call in its own block with its own address local | 22 | 232 |
 | l7 | the calls under `if (1)` | 22 | 232 |
 
-Batch 4 (the permuter's loop without its dead variable, and two more): measuring.
+Batch 4 (MJS `261216-190954-fa0a75`, project cell; its `Pa/8u+ax` half failed in the trial harness and is not counted):
+
+| Form | Change | Lines | Size (B) | Score |
+|---|---|---|---|---|
+| perm420 | permuter run 1's best, as found (`do { ... } while (new_var)`, `new_var = 0`) | 11 | 240 | 745 |
+| dw0 | the same loop with `while (0)` and no variable | 25 | 232 | 1,668 |
+| dw0b | `while (0)` around the first retry call only | 22 | 232 | 1,258 |
+| nul0 | `0` for `NULL` in the second retry call | 22 | 232 | 1,248 |
+
+The permuter's gain comes from the live loop variable (an extra register and branch, 12 B over the target), not from the
+rebuild: with the variable gone (dw0) the gain is gone.
 
 ## Permuter
 
