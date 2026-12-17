@@ -807,6 +807,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-fieldname1 r1: m7-fieldname1 r1 (mml-m7-fieldname1-r1, BASE d2e0bf62e801): docs/claims.md (own row), tools/rename_field.py, tests/test_rename.py, include/plwork.h, docs/naming/other.md, docs/naming-log/general.md; local test: lane tip (orchestrator) | released |
 | lane8 | m7-snapchain1 r1: tools/mjs/run.py, tools/mjs/gate.py, tools/mjs/revlint_job.py, tests/test_codesnap.py, tests/test_gateasync.py, tests/test_revlint_job.py, docs/mjs.md, docs/commands.md (missing code snapshot fallback) | released |
 | lane6 | m7-taildocs1 r1: `docs/claims.md` (own row), `docs/hard/tail-census.md`, `docs/hard.md` (tail Final / candidate lists and totals), `docs/hard/hard-m7-handround3.md` (F117 summary), `docs/hard/hard-m7-tailtool1.md` (review leftovers); BASE `e268ee3c5d`; local test: lane tip (orchestrator) | live |
+| lane6 | m7-taildocs1 r1: `docs/claims.md` (own row), `docs/hard/tail-census.md`, `docs/hard.md` (tail Final / candidate lists and totals), `docs/hard/hard-m7-handround3.md` (F117 summary), `docs/hard/hard-m7-tailtool1.md` (review leftovers); BASE `e268ee3c5d`; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
