@@ -40,7 +40,7 @@ extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_6
 void Stg_install_kind_handlers(void);
 extern u32 St05_entry_backdrop_lists[], St05_entry_spawn_lists[], St05_entry_scratchpad50_words[], St05_entry_environment_indices[];
 extern u32 St05_entry_environment_records[], St05_environment_blocks[]; /* 40-byte and 8-byte records, passed on by address */
-extern s16 D_8012E44C[];
+extern s16 St05_entry_tile_swap_cells[];
 extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
@@ -173,7 +173,7 @@ void Sce_flag_clear(u32 n);
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
-extern u32 D_80130224[], D_801302AC[];
+extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Scene_reset_script_counters(void);
@@ -565,7 +565,7 @@ void St05_apply_chapter_lock_rows(void) {
     D_800989FC = 0;
 }
 
-extern u32 St05_area_scene_handlers[], D_80130930[];
+extern u32 St05_area_scene_handlers[], St05_area_handler_rows[];
 extern TitleCtl D_800989F8;
 
 /* The handlers of St05_area_scene_handlers return a flag (1 = moved on, 0 = reset) that the dispatcher drops, so the table is called through a value-returning type. */
@@ -583,7 +583,7 @@ void Stg_run_area_scene_handler(void) {
         }
     }
     if (Sce_flag_test(0x1FF) != 0) {
-        PS1_FN(TitleFn, PS1_P(u32, D_80130930[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
+        PS1_FN(TitleFn, PS1_P(u32, St05_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]])(&D_800989F8);
     }
 }
 
@@ -640,8 +640,8 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
     }
 }
 
-extern s32 D_80130A2C, D_80130A34;
-extern s16 D_80130A3C[];
+extern s32 St05_area_lock_flag_rows_active, St05_area_lock_flag_rows_clear;
+extern s16 St05_area_tile_swap_cell[];
 void St05_spawn_uptown_kind_32_pair(void);
 
 /* Advances the Uptown attack scene as its event flags arrive, applies the completion flags and
@@ -671,14 +671,14 @@ void Stg_step_uptown_attack(TitleCtl *ctl) {
     }
     return;
 s0:
-    Stage_idx_swap_node(Map_cell_tile(D_80130A3C), 0xB0E00);
+    Stage_idx_swap_node(Map_cell_tile(St05_area_tile_swap_cell), 0xB0E00);
     if (Sce_flag_test(0x59) != 0) {
         ctl->state = 5;
     } else if (Sce_flag_test(9) != 0) {
         ctl->state = 3;
     } else {
         Scene_start_transition(0xE);
-        Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St05_area_lock_ids), (u8 *)&PS1_RAM_REF(s32, D_80130A2C));
+        Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St05_area_lock_ids), (u8 *)&PS1_RAM_REF(s32, St05_area_lock_flag_rows_active));
         SCENE_STATE_BYTE = 1;
         St05_spawn_uptown_kind_32_pair();
         ctl->state++;
@@ -699,7 +699,7 @@ s2:
     }
     return;
 s3:
-    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St05_area_lock_ids), (u8 *)&PS1_RAM_REF(s32, D_80130A2C));
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St05_area_lock_ids), (u8 *)&PS1_RAM_REF(s32, St05_area_lock_flag_rows_active));
     ctl->state++;
     return;
 s4:
@@ -711,11 +711,11 @@ s4:
     return;
 s5:
     Stg_spawn_list_by_index(6);
-    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St05_area_lock_ids), (u8 *)&PS1_RAM_REF(s32, D_80130A34));
+    Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St05_area_lock_ids), (u8 *)&PS1_RAM_REF(s32, St05_area_lock_flag_rows_clear));
     ctl->state = 0xFF;
 }
 
-/* Area 2 handler of the Downtown area table St05_chapter_0_area_handlers (D_80130930[0]): on its first step (f04 = 0) spawns list 0x7
+/* Area 2 handler of the Downtown area table St05_chapter_0_area_handlers (St05_area_handler_rows[0]): on its first step (f04 = 0) spawns list 0x7
  * through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St05_spawn_area_list_07(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
@@ -743,7 +743,7 @@ void St05_spawn_area_list_08_once(TitleCtl *h) {
     }
 }
 
-/* Area 2 handler of the Downtown area table St05_chapter_1_area_handlers (D_80130930[1]): on its first step (f04 = 0) spawns lists 0x7 and 0x18
+/* Area 2 handler of the Downtown area table St05_chapter_1_area_handlers (St05_area_handler_rows[1]): on its first step (f04 = 0) spawns lists 0x7 and 0x18
  * through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St05_spawn_area_lists_07_18(TitleCtl *ctl) {
     StgRec *area = (StgRec *)ctl;
@@ -856,7 +856,7 @@ void St05_spawn_area_list_0A_once_b(TitleCtl *h) {
     }
 }
 
-/* Area 2 handler of the Downtown area table St05_chapter_5_area_handlers (D_80130930[5]): on its first step (state 0) spawns lists 0xC and
+/* Area 2 handler of the Downtown area table St05_chapter_5_area_handlers (St05_area_handler_rows[5]): on its first step (state 0) spawns lists 0xC and
  * 0x19 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St05_spawn_area_lists_0C_19(TitleCtl *area) {
     if (area->state == 0) {
@@ -882,7 +882,7 @@ void St05_spawn_area_list_0D_once(TitleCtl *h) {
     }
 }
 
-/* Area 2 handler of the Downtown area table St05_chapter_6_area_handlers (D_80130930[6]): on its first step (state 0) spawns lists 0xE and
+/* Area 2 handler of the Downtown area table St05_chapter_6_area_handlers (St05_area_handler_rows[6]): on its first step (state 0) spawns lists 0xE and
  * 0x19 through Stg_spawn_list_by_index, then marks the step 0xFF (done). */
 void St05_spawn_area_lists_0E_19(TitleCtl *area) {
     if (area->state == 0) {

@@ -71,7 +71,7 @@ void Stg_install_kind_handlers(void) {
 #include "ovl/stgrect.h"
 extern u32 St05_entry_backdrop_lists[], St05_entry_spawn_lists[], St05_entry_scratchpad50_words[], St05_entry_environment_indices[];
 extern u32 St05_entry_environment_records[], St05_environment_blocks[]; /* 40-byte and 8-byte records, passed on by address */
-extern s16 D_8012E44C[];
+extern s16 St05_entry_tile_swap_cells[];
 extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 void Map_overlay_select_stage_row(s32);
@@ -116,8 +116,8 @@ void Stg_entry_setup(void) {
             D_800B55FE[0] = 0;
         }
         if (Sce_flag_test(0x214) != 0 && Sce_flag_test(0x24A) == 0) {
-            Stage_idx_swap_node(Map_cell_tile(D_8012E44C), 0xF0000);
-            Stage_idx_swap_node(Map_cell_tile(D_8012E44C + 4), 0xF0100);
+            Stage_idx_swap_node(Map_cell_tile(St05_entry_tile_swap_cells), 0xF0000);
+            Stage_idx_swap_node(Map_cell_tile(St05_entry_tile_swap_cells + 4), 0xF0100);
         }
         break;
     case 1:
@@ -1938,7 +1938,7 @@ void St05_run_scene_0E_with_slots(TitleCtl *c) {
 
 extern u32 D_800BC7F0;
 extern s8 D_800C1B11;
-extern u32 D_80130224[], D_801302AC[];
+extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 void func_8001F158(void);
 void Player_clear_request(void);
 void Sound_key_off_voices_15_to_23(void);
@@ -1967,8 +1967,8 @@ void Stg_step_title_continue(TitleCtl *controller) {
         if (func_80042238((u8 *)player) != 0) {
             Scene_reset_script_counters();
             Camera_init_scene_motion(0, 0, 0);
-            D_800BC7F0 = PS1_A(D_801302AC);
-            controller->cb = PS1_A(D_80130224);
+            D_800BC7F0 = PS1_A(St05_title_continue_camera_script);
+            controller->cb = PS1_A(St05_title_continue_callback);
             Stg_spawn_list_by_index(3);
             Stg_scene_slots_reset();
             Stg_scene_slot_start(0, 4);
