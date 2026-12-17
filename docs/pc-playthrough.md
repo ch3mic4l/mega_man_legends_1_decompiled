@@ -1113,7 +1113,7 @@ spawn (a jump, or the camera turned to the boss's far side); then flags 0x604, 0
 
 Live trials from `route-woods_boss_mines`'s end (pass 7700, same card), a scratch driver and a scratch probe (boss handler and
 state, f0F, f440, the part words, the Servbot records of `D_8009F108`, the player's shots in `Pool_child_effect_records`, the aim pitch +0x108
-and camera mode `D_800A3960`; none committed). Evidence under `build/pc/p23/` (a1, r300/r400, sd0/sd1, v620..v780, w500..w700,
+and camera mode `Camera_shot_pitch_enabled`; none committed). Evidence under `build/pc/p23/` (a1, r300/r400, sd0/sd1, v620..v780, w500..w700,
 x800..x900, f1/f2, t1/t2).
 
 **The loop, from the code** (st0a `text_80108794.c` boss frame, `text_80103168.c` Servbots, `StgFx_step_effect` effects):

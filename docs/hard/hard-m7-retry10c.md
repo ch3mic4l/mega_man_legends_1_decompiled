@@ -23,7 +23,7 @@ stay as they were.
 - `Save_image_seal` (19 lines): only a dead assignment (refused form) gets closer.
 - `func_80067D10` (10 lines, score 50): an isolated frame pad; no sibling has its frame (11-02 frame-gap ruling).
 - `func_8006430C` (120 lines, 1056 / 1040 B): nothing new within the time box.
-- `func_80037440` (44 lines, 240 / 244 B): `.sbss` ownership of `D_8009856C` (D1, 2026-10-28); unchanged.
+- `func_80037440` (44 lines, 240 / 244 B): `.sbss` ownership of `Actor_effect_counts_by_class` (D1, 2026-10-28); unchanged.
 - `func_80035C90` (226 lines, 584 / 988 B) and `func_8003606C` (78 lines, 452 / 552 B): far off; no new form.
 - `func_8003450C` (51 lines, score 2893): the two-argument call reads a stale stack slot. Only UB forms close it.
 - `func_800346AC` (368 lines, 2368 / 2060 B) and `func_80034EB8` (173 lines, 1420 / 1444 B): big stops, far off.

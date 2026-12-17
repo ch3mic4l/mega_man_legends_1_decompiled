@@ -10,7 +10,7 @@ no coordinate taken from the disc is written in this file.
 
 The save keeps the player's position and angle. `Save_image_build` copies Player_work `+0x14` (x, y, z and the fourth halfword,
 eight bytes) to the image's `+0x1C0` and `rot.y` (`+0x56`) to `+0x1C8`. On a load the unpacker `func_80065AA8` copies them into the
-spawn record `Stage_request`: the point `D_800C3560..64` (from the image's `+0x1C0`, `D_800B5F70`), the angle `D_800C356A` (from
+spawn record `Stage_request`: the point `D_800C3560..64` (from the image's `+0x1C0`, `Save_image_player_position_block`), the angle `D_800C356A` (from
 `+0x1C8`), the stage `Stage_request_stage` and the area `Stage_request_entry` (the save's `Game_stage` and `D_800C1B61[0]`). It also clears
 `D_800C356D`. Main state 2 (`Game_spawn_state`, step 0) then puts the player at the spawn record's point and angle
 (`Player_place_at_spawn`). Because `D_800C356D` is 0, the stage's `Stg_entry_setup` passes `place` = 0 to `func_8002EA50`, and the

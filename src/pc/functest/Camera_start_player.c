@@ -2,7 +2,7 @@
 /* Equivalence test of `Camera_start_player` (src/main/game_80037534.c, 348 bytes): the camera's start on the player. The asm is Camera_start_player.s of the matching build's split; no argument:
  *
  *   - D_800A3959 = 2, the byte Camera_blend_ticks = 0x40; the 16 bytes D_800A39A0..AF go to Camera_eye_target; Camera_follow_distance = Camera_move_destination_distance = 0x200; D_800A39B4 = 0x96; Camera_move_destination_pitch = 0x30; D_800A3961 = 0xFC;
- *   - a = Camera_yaw & 0xFFF; Camera_move_start_distance = the word D_800A3964; Camera_move_start_pitch = the word D_800A396C; D_800B55FD = 0; Camera_move_start_yaw = a;
+ *   - a = Camera_yaw & 0xFFF; Camera_move_start_distance = the word D_800A3964; Camera_move_start_pitch = the word D_800A396C; Player_camera_probe_mode = 0; Camera_move_start_yaw = a;
  *   - the target: D_800A39E0 = (s16) D_800B51C4, D_800A39E4 = (s16) D_800B51C6 - 0x96, D_800A39E8 = (s16) D_800B51C8 (three words; D_800A39EC is not written);
  *   - y = ((s16) D_800B5206 + 0x800) & 0xFFF, Camera_move_destination_yaw = y; then, with y < a: if (y - (a - 0x1000)) < (a - y) the word Camera_move_destination_yaw = y + 0x1000; with y >= a: if (a - (y - 0x1000)) < (y - a) the word
  *     Camera_move_start_yaw = a + 0x1000.

@@ -2,20 +2,20 @@
 /* Equivalence test of the FUNCTIONAL `Actor_test_pool_room` (src/main/game_800358F0.c): "is there room for another actor of the mode": counts the live slots of the
  * 16-slot pool Pool_child_effect_records per class and compares the count of the current mode against the table. The asm is read from Actor_test_pool_room.s of the matching build's split:
  *
- *   - the 16 bytes D_8009856C.. are zeroed (four word stores);
+ *   - the 16 bytes Actor_effect_counts_by_class.. are zeroed (four word stores);
  *   - for each of the 16 slots (0x10C bytes apart): when the flag byte +0 has bit 0 set and id = (the byte +2) - 0x80 (a signed int) is below 0x10 (a signed
- *     compare: the bytes below 0x80 give a negative id, which counts into the memory in front of D_8009856C), the byte D_8009856C[id] is incremented (a byte
+ *     compare: the bytes below 0x80 give a negative id, which counts into the memory in front of Actor_effect_counts_by_class), the byte Actor_effect_counts_by_class[id] is incremented (a byte
  *     store; the byte wraps);
- *   - a = the signed byte D_800B56D8 when the mode (the signed byte D_800B5320) is 6, else the signed byte D_800B56A7[mode * 8] (read after the zeroing and the
+ *   - a = the signed byte Player_mode6_effect_limit_row when the mode (the signed byte D_800B5320) is 6, else the signed byte Player_effect_limit_rows[mode * 8] (read after the zeroing and the
  *     counting, so a mode whose byte lies in the counted window sees the counts); a = 3 when a >= 4 (a negative a stays);
- *   - returns (the unsigned byte D_8009856C[mode] < the unsigned byte D_800899E0[a * 16 + mode]), 0 or 1.
+ *   - returns (the unsigned byte Actor_effect_counts_by_class[mode] < the unsigned byte Actor_effect_limits[a * 16 + mode]), 0 or 1.
  *
- * Two independent expectations: (1) the truth table `fixtures`: complete literal images (the compared window: the 0x98 bytes D_8009856C - 0x80 .. + 0x18 (the bytes after the 16 counters included), the 16 slots
+ * Two independent expectations: (1) the truth table `fixtures`: complete literal images (the compared window: the 0x98 bytes Actor_effect_counts_by_class - 0x80 .. + 0x18 (the bytes after the 16 counters included), the 16 slots
  * 0x10C0 bytes, the mode and the two selector bytes; the initial snapshot plus only the zeroing and the increments the fixture lists, every other byte unchanged) and the
  * result; (2) `model()`, the asm's code with its own registers over the same bytes, run on the same input before the C. For every fixture row model == literal == C. The
  * collateral-store control (`fi_control`) applies one stray store to both results of every row and the literal image must reject it; the model-only control: every row
  * through the actual row runner with each of several deliberately wrong models must be rejected. Random cases (seeded, 20,000) with counters asserted: live and dead
- * slots, ids below 0x10 and above (and negative: the bytes below 0x80), stale counters, mode 6 and others, a at the edges 3 / 4 / -1 / -128, the answer both ways. A byte wrap of one of the counters 0..15 needs 256 live slots of a class: unreachable with 16 slots, since they are zeroed first (the fixture "counter byte preset 0xFF" shows the zeroing). It IS reachable for the negative ids (class bytes below 0x80), whose counter bytes in front of D_8009856C are not zeroed: one live class 0x7F with cnt[-1] = 0xFF gives 0 (a literal fixture row, and a random case in 1/8 presets such a byte, counted as `wrap`). The memory the test touches (the pool, the counter window, the selector window and the whole limit-table window `TAB_LO` .. + `TAB_LEN`) is initialized to a pattern before every case and saved and restored around the test. */
+ * slots, ids below 0x10 and above (and negative: the bytes below 0x80), stale counters, mode 6 and others, a at the edges 3 / 4 / -1 / -128, the answer both ways. A byte wrap of one of the counters 0..15 needs 256 live slots of a class: unreachable with 16 slots, since they are zeroed first (the fixture "counter byte preset 0xFF" shows the zeroing). It IS reachable for the negative ids (class bytes below 0x80), whose counter bytes in front of Actor_effect_counts_by_class are not zeroed: one live class 0x7F with cnt[-1] = 0xFF gives 0 (a literal fixture row, and a random case in 1/8 presets such a byte, counted as `wrap`). The memory the test touches (the pool, the counter window, the selector window and the whole limit-table window `TAB_LO` .. + `TAB_LEN`) is initialized to a pattern before every case and saved and restored around the test. */
 #include "functest.h"
 #include "fullimg.h"
 
@@ -23,17 +23,17 @@
 #include <stdlib.h>
 #include <string.h>
 
-extern u8 Pool_child_effect_records[], D_8009856C[], D_800899E0[], D_800B56A7[];
-extern s8 D_800B5320[], D_800B56D8[];
+extern u8 Pool_child_effect_records[], Actor_effect_counts_by_class[], Actor_effect_limits[], Player_effect_limit_rows[];
+extern s8 D_800B5320[], Player_mode6_effect_limit_row[];
 
 /* the symbols' addresses, hidden from the compiler's bounds analysis: the counters are reached with negative ids (the game's C does it) and the windows below them */
 #define LAUNDER(sym) ({ u8 *p_ = (u8 *)(sym); __asm__("" : "+r"(p_)); p_; })
 #define P_800BFB20 ((u8 *)LAUNDER(Pool_child_effect_records))
-#define P_8009856C ((u8 *)LAUNDER(D_8009856C))
-#define P_800899E0 ((u8 *)LAUNDER(D_800899E0))
-#define P_800B56A7 ((u8 *)LAUNDER(D_800B56A7))
+#define P_8009856C ((u8 *)LAUNDER(Actor_effect_counts_by_class))
+#define P_800899E0 ((u8 *)LAUNDER(Actor_effect_limits))
+#define P_800B56A7 ((u8 *)LAUNDER(Player_effect_limit_rows))
 #define P_800B5320 ((s8 *)LAUNDER(D_800B5320))
-#define P_800B56D8 ((s8 *)LAUNDER(D_800B56D8))
+#define P_800B56D8 ((s8 *)LAUNDER(Player_mode6_effect_limit_row))
 
 s32 Actor_test_pool_room(void);
 

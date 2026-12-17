@@ -38,7 +38,7 @@ PS1_LAYOUT(Shl06Rec, 0x68);
 void Shl06_copy_shot(Shl06Rec *src, Shl06Rec *dst);
 void Shl06_launch_shot(StgRec *r, s32 ang, s32 spread);
 
-extern s8 D_800B56D8[]; /* Signed player level at +0x528, also read by Actor_action_choose_by_facing. */
+extern s8 Player_mode6_effect_limit_row[]; /* Signed player level at +0x528, also read by Actor_action_choose_by_facing. */
 
 static inline void Shl06_spawn_spread_shot(const SVECTOR *rotation, StgRec *shot, s32 bias) {
     StgRec *child = (StgRec *)Pool_take_child_effect_slot();
@@ -69,10 +69,10 @@ void Shl06_initialize_spread_shots(StgHdlRec *header) {
     Shl06_launch_shot(shot, rotation.vx, shot->f64);
     Shl06_spawn_spread_shot(&rotation, shot, 0x80);
     Shl06_spawn_spread_shot(&rotation, shot, -0x80);
-    if (D_800B56D8[0] > 0) {
+    if (Player_mode6_effect_limit_row[0] > 0) {
         Shl06_spawn_spread_shot(&rotation, shot, 0x100);
         Shl06_spawn_spread_shot(&rotation, shot, -0x100);
-        if (D_800B56D8[0] >= 2) {
+        if (Player_mode6_effect_limit_row[0] >= 2) {
             Shl06_spawn_spread_shot(&rotation, shot, 0x180);
             Shl06_spawn_spread_shot(&rotation, shot, -0x180);
         }

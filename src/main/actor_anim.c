@@ -376,7 +376,7 @@ void Actor_anim_step_pose(void *rec) {
 #define POSE_VEC(off) ((SVECTOR *)MEMMAP_PTR(SCRATCHPAD(off)))
 #define POSE_SHIFT (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)))
 
-extern u32 D_800DD600[]; /* the PS1 address of the table of 8-byte bone vectors */
+extern u32 Actor_bone_vector_table_address[]; /* the PS1 address of the table of 8-byte bone vectors */
 void Actor_pose_stack_reset(void);
 void Actor_pose_stack_push(MATRIX *m);
 void Actor_pose_stack_pop(MATRIX *m);
@@ -385,7 +385,7 @@ void Actor_bone_pose_build(u8 *rec, s32 bone, SVECTOR *rot, SVECTOR *pos);
 /* Builds the pose of an actor record: the matrices of its fifteen bones, stored in the record (Actor_bone_pose_build writes each bone's matrix at +0x1C8 and
  * its point at +0x3A8; nothing is drawn here). The root matrix starts from the record's position (+0x14..+0x18, scaled by the shift byte at
  * scratchpad 0x74) and its turn (+0x56 less +0x116) and is kept at +0x1A8. The bones' rotations come from the two frames Actor_anim_decode_frames unpacked
- * at scratchpad 0x120 and 0x1A0, their offsets from the bone-vector table whose address is the word D_800DD600; Actor_bone_pose_build chains them bone by
+ * at scratchpad 0x120 and 0x1A0, their offsets from the bone-vector table whose address is the word Actor_bone_vector_table_address; Actor_bone_pose_build chains them bone by
  * bone with the matrix stack (Actor_pose_stack_push pushes the matrix at scratchpad 0xC0, Actor_pose_stack_pop pops it). Bones 8..14 always take the first frame;
  * the mode halfword +0x106 (0..3) picks the frame for bones 0..1, 2..4 and 5..7 (0 all first, 3 all second). Bone 1 also turns by five times the
  * halfword +0xB4, and the point -0x96 up from bone 1 is stored at +0x420. Callers: Actor_anim_start, the tick Actor_anim_step_primary and Actor_frame_update; which
@@ -411,7 +411,7 @@ void Actor_pose_build(void *rec) {
     RotMatrix(&rot, POSE_MAT);
     *(MATRIX *)(r + 0x1A8) = *POSE_MAT;
     root_pos = POSE_VEC(0x120);
-    bone_table = D_800DD600[0];
+    bone_table = Actor_bone_vector_table_address[0];
     Actor_pose_stack_push(POSE_MAT);
     Actor_bone_pose_build(r, 0, POSE_VEC(0x128), root_pos);
     Actor_bone_pose_build(r, 8, POSE_VEC(0x168), POSE_BONE(0x40));

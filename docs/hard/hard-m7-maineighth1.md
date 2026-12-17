@@ -40,14 +40,14 @@ was not committed. If the orchestrator rules it allowed, the conversion is those
 |---|---|
 | HEAD form | 66-69 (5170) |
 | the `Vec16` externs as `__asm__` alias labels | 53 (3615) |
-| plus alias externs for the `D_800A3960` store and `D_800A39E4` | 48 (3420) |
+| plus alias externs for the `Camera_shot_pitch_enabled` store and `D_800A39E4` | 48 (3420) |
 
-What stays: gcc keeps the `D_800A3960` address in a saved register where the target recomputes it; the first copy and its address setup are
+What stays: gcc keeps the `Camera_shot_pitch_enabled` address in a saved register where the target recomputes it; the first copy and its address setup are
 hoisted; the copy temps pair differently; the order of `li 0x96`, `D_800A39B4`, `sb zero`, `lw Camera_yaw` and the `D_800A3961` store differs. Prior
 rows: `docs/hard-ptrorder.md:193-194`, `docs/hard/hard-m7-card-t9zx.md:9`. No device-free form came near; the 48-line form needs three alias devices.
 
 ## `func_80039630` (`src/main/game_80037534.c`, 440 B)
-HEAD form 89 lines (score 5370). Hoisting the loads into locals gives the identical 89 lines. Differences: the `D_800A3960` address sits in `t0`;
+HEAD form 89 lines (score 5370). Hoisting the loads into locals gives the identical 89 lines. Differences: the `Camera_shot_pitch_enabled` address sits in `t0`;
 the copies are hoisted with other base registers and a different v0/v1 pairing; the loads of `D_800A3964`/`D_800A396C` come before the `0x40` store;
 `cam_dist` lands in `a3` instead of `a2`; the tail load/`subu` order differs. The target addresses are in literal form, which only alias devices
 (see `func_8001C95C`) would give. Prior rows: `docs/hard-ptrorder.md:676-682`.

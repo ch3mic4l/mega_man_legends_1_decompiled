@@ -446,7 +446,7 @@ rows have zero conversion minutes; their scoring/history time is shared.
 | `Save_image_seal` | 19 / 195 | 1828 / 1828 | Fresh miss above. Initial miss above; 11-02 local reuse. solsw53's refused placement form stays refused. |
 | `func_80012BC4` | 29 / 1445 | 192 / 188 | Fresh miss above. Prior screen: TCB-base reload and gp allocation. Cursor, named status and kernel-table forms already logged. mainninth1, solsw9/59, retry12c. No hoisted plain read across stores (11-04). |
 | `func_80060618` | 29 / 358 | 1256 / 1256 | Fresh miss above. Initial miss above; 11-02 local reuse. No one-iteration scheduling loop. |
-| `func_80037440` | 44 / 2560 | 240 / 244 | Untried: mixed gp byte/word ownership of D_8009856C; no D1 authorization. mainretry2, functd7, retry10c, solsw70. |
+| `func_80037440` | 44 / 2560 | 240 / 244 | Untried: mixed gp byte/word ownership of Actor_effect_counts_by_class; no D1 authorization. mainretry2, functd7, retry10c, solsw70. |
 | `func_8003450C` | 51 / 2893 | 416 / 416 | Untried: defined third keep argument and zero policy represent original stack residue; a two-argument/unset-local form is not defined C. mainfix1, maintwentyfifth1, retry10c. |
 | `func_8006227C` | 53 / 4005 | 248 / 236 | Fresh miss above. Prior screen: quotient/packet scheduling; goto and constant forms already logged. mainrule1, retry10d, solsw21/31. |
 | `func_80062028` | 60 / 3495 | 252 / 240 | Fresh miss above. Prior screen: digit-loop constants and frame; structured/goto and hoisting forms exhausted. mainold1, retry10d, solsw21/31. |

@@ -21,7 +21,7 @@
  *     The three helpers Actor_action_choose_jump_followup calls (Actor_try_ledge_step, Actor_try_steered_leap, Actor_try_weapon_request, and behind the last Weapon_dispatch_attack_request, Weapon_apply_attack_selection, Weapon_select_normal_attack_animation, Weapon_select_special_attack_animation,
  *     Actor_test_pool_room, Actor_anim_request) are production C, run for real: the PRODUCTION rows of action 7 and 8 pin their effects through Actor_action_choose_jump_followup with complete literal
  *     images (Actor_try_steered_leap's two answers 1 and its 0; Actor_try_weapon_request's four accepts and refusals, the +0x174 / +0x178 / +0x104 stores of Weapon_apply_attack_selection behind them, the gate of
- *     Actor_test_pool_room through D_800899E0[0] and the zero row of Weapon_attack_rows; each helper's reach shown by a byte it alone changes), and the random cases of these two actions
+ *     Actor_test_pool_room through Actor_effect_limits[0] and the zero row of Weapon_attack_rows; each helper's reach shown by a byte it alone changes), and the random cases of these two actions
  *     (a vector block for Actor_try_ledge_step behind R+0x78, the fields Actor_try_weapon_request reads biased) compare the model and the C over the whole chain. NOT COVERED here: Actor_try_ledge_step's
  *     success path (its wall scene: the rows use its two early answers 0, +0x74 = 0 and the halfword +0x46 not above 0; the random cases never reach it, counted: 0; its own test
  *     src/pc/functest/Actor_try_ledge_step.c pins it), so an Actor_action_choose_jump_followup that skipped Actor_try_ledge_step or ignored its answer 1 is not caught by this test.
@@ -86,11 +86,11 @@ extern u32 Hit_target_queue_tail[1];
 
 #define REC 0x00124000u
 #define T_ROWS 0x00089A88u /* Weapon_attack_rows in ps1ram: the 12-byte rows Actor_try_weapon_request reads (first byte) by the signed bytes R+0x170 / R+0x171 */
-#define T_GATE 0x000899E0u /* D_800899E0 (first byte): Actor_test_pool_room's limit for the mode 0 */
-#define T_CNT 0x0009856Cu  /* D_8009856C in ps1ram: the 16 per-class counters Actor_test_pool_room zeroes and counts into */
+#define T_GATE 0x000899E0u /* Actor_effect_limits (first byte): Actor_test_pool_room's limit for the mode 0 */
+#define T_CNT 0x0009856Cu  /* Actor_effect_counts_by_class in ps1ram: the 16 per-class counters Actor_test_pool_room zeroes and counts into */
 #define T_POOL 0x000BFB20u /* Pool_child_effect_records: the 16-slot actor pool (0x10C bytes a slot; flag byte +0 bit 0 = live, class byte +2 minus 0x80) */
 #define T_MODE 0x000B5320u /* D_800B5320: the current mode (signed byte) */
-#define T_SEL 0x000B56A7u  /* D_800B56A7: the selector bytes, mode * 8 (D_800B56D8 for the mode 6) */
+#define T_SEL 0x000B56A7u  /* Player_effect_limit_rows: the selector bytes, mode * 8 (Player_mode6_effect_limit_row for the mode 6) */
 #define CNT_LO (T_CNT - 0x20u) /* the counter window of the snapshots: the 16 counters and 0x20 bytes either side (a negative class writes in front of them) */
 #define CNT_LEN 0x50u
 #define VEC 0x00127000u    /* a vector block of six halfwords for Actor_try_ledge_step (R+0x78 holds its PS1 address) */
@@ -437,7 +437,7 @@ after_flag:
 typedef struct {
     u8 rec[REC_LEN];
     u8 sp[SP_LEN];
-    u8 cnt[CNT_LEN]; /* the counter window around D_8009856C */
+    u8 cnt[CNT_LEN]; /* the counter window around Actor_effect_counts_by_class */
     u32 qptr;
     u8 qbuf[QLEN];
     LogEnt log[64];
@@ -557,8 +557,8 @@ typedef struct {
     const char *log; /* the handler log, "B<R+9> A<R+9>" */
     unsigned calls;  /* the stubs that this row reaches (all of the row, by name) */
     int queued;
-    u8 gate;  /* D_800899E0[0]: Actor_test_pool_room's limit for the mode 0 (selector 0): 1 makes it answer 1 with no live slot, 0 makes it answer 0 */
-    u8 cnt0;  /* the row reaches Actor_test_pool_room: the 16 stale counters at D_8009856C are zeroed (and the live slots counted into counter 0) */
+    u8 gate;  /* Actor_effect_limits[0]: Actor_test_pool_room's limit for the mode 0 (selector 0): 1 makes it answer 1 with no live slot, 0 makes it answer 0 */
+    u8 cnt0;  /* the row reaches Actor_test_pool_room: the 16 stale counters at Actor_effect_counts_by_class are zeroed (and the live slots counted into counter 0) */
     u8 live;  /* live slots of the class 0x80 (counted into counter 0) the row's pool holds, first slots first */
     int prod; /* 1: the production tables (labelled stand-ins for the asm handlers); 0: the recorders (supplemental dispatch coverage) */
 } Fx;
@@ -638,7 +638,7 @@ static const Fx fixtures[] = {
     {.name = "PRODUCTION action 20: Actor_action_first_nop_20 (C), y20", .prod = 1, .scene = S_EMPTY, .init = {B1, {9, 1, 20}}, .expect = {{6, 1, 3}, Z}, .log = "y20", .calls = CALL_DIRECT},
     /* Actor_action_choose_jump_followup (entries 7 and 8) through its three helpers, all production C now (Actor_try_ledge_step, Actor_try_steered_leap, Actor_try_weapon_request, the last through the real Weapon_dispatch_attack_request /
      * Weapon_apply_attack_selection / Actor_test_pool_room): each row's expected bytes are derived by hand from the asm (the helpers' own tests pin the details). The tables: Weapon_attack_rows's row 0 first byte
-     * is 1 (so s3 = s4 = 1 for the +0x170 / +0x171 bytes 0 and Weapon_dispatch_attack_request gets a nonzero third argument; row 1 is 0, a refusal), D_800899E0[0] = the row's `gate` (1: Actor_test_pool_room
+     * is 1 (so s3 = s4 = 1 for the +0x170 / +0x171 bytes 0 and Weapon_dispatch_attack_request gets a nonzero third argument; row 1 is 0, a refusal), Actor_effect_limits[0] = the row's `gate` (1: Actor_test_pool_room
      * answers 1 for the mode 0 with empty slots, 0: it answers 0). R+0x176 starts as 0x55 in most rows: Actor_try_weapon_request clears it whenever it is reached, so the byte shows whether it
      * ran. The request argument of Actor_action_choose_jump_followup's call is the constant 2, so Weapon_dispatch_attack_request only ever sees request 2. Not run: Actor_try_ledge_step's success path (a wall scene; its own
      * test pins it), so its two early answers 0 are the only ones used here. */
@@ -729,7 +729,7 @@ static void common_setup(int scene, int prod) {
     ps1ram[T_ROWS] = 1;
     ps1ram[T_GATE] = 0;
     /* Actor_test_pool_room's inputs, built here and not left to what the memory held: an empty pool (every flag byte clear, the class byte 0x80 = counter 0), the mode 0 with the
-     * selector byte 0 (so the limit is D_800899E0[0 * 16 + 0], the row's `gate`), and STALE counters (0xA0 + k) in a sentinel (0xC3) window, so that its zeroing is observable */
+     * selector byte 0 (so the limit is Actor_effect_limits[0 * 16 + 0], the row's `gate`), and STALE counters (0xA0 + k) in a sentinel (0xC3) window, so that its zeroing is observable */
     for (k = 0; k < 16; k++) {
         ps1ram[T_POOL + k * 0x10Cu + 0] = 0;
         ps1ram[T_POOL + k * 0x10Cu + 2] = 0x80;
@@ -1006,7 +1006,7 @@ static void run_case(void) {
     start.rec[0x5F0] = (u8)rng();
     if (prod && (start.rec[9] == 7 || start.rec[9] == 8)) {
         /* Actor_action_choose_jump_followup runs its helpers on this record: a vector block for Actor_try_ledge_step (random halfwords), and in half of these cases the fields Actor_try_weapon_request reads set so that its
-         * branches, Weapon_dispatch_attack_request / Weapon_apply_attack_selection / Actor_test_pool_room behind them, run (the byte rows -1..2 of Weapon_attack_rows and the limit D_800899E0[0] random in 0..2) */
+         * branches, Weapon_dispatch_attack_request / Weapon_apply_attack_selection / Actor_test_pool_room behind them, run (the byte rows -1..2 of Weapon_attack_rows and the limit Actor_effect_limits[0] random in 0..2) */
         u32 q, nlive;
 
         wr32(start.rec, 0x78, PS1_KSEG0_BASE + VEC);

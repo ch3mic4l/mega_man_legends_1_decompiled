@@ -14,7 +14,7 @@
 #include "nearobj.h"
 
 extern s32 Nearobj_count[]; /* [] as the asm reaches it by lui (outside the gp window) */
-extern u8 Nearobj_class_mask_mode0, Nearobj_class_mask_mode1, Nearobj_list[]; /* the masks are bytes of D_80097D00 the asm reads gp_rel, one scalar each */
+extern u8 Nearobj_class_mask_mode0, Nearobj_class_mask_mode1, Nearobj_list[]; /* the masks are bytes of Nearobj_pair_class_masks the asm reads gp_rel, one scalar each */
 s32 Chase_step_toward_object(u8 *blk);
 void Nearobj_list_add(u32 id, u32 addr);
 
@@ -323,8 +323,8 @@ s32 func_8003648C(void *chase, u8 *actor) {
 
 /* The shape is the asm's: the out-of-range clear first (the state-1 failures jump back to it), the states as a switch with case 0 sharing the
  * default code, and the one return 0 at the end. */
-extern u8 D_800899AC[], D_800899AD[], D_800899AE[]; /* 4-byte rows per record kind: +0 the first timer, +1 the reload, +2 the activity limit >> 20 (the asm addresses the three bytes as symbols of their own) */
-extern s32 D_80097D0C[3]; /* the three vector words func_80049C54 takes; the real size, not [], keeps the asm's lui/addiu at each call (with [] cc1 keeps the address in s2) */
+extern u8 Chase_initial_ticks_by_kind[], Chase_reload_ticks_by_kind[], Chase_activity_limit_by_kind[]; /* 4-byte rows per record kind: +0 the first timer, +1 the reload, +2 the activity limit >> 20 (the asm addresses the three bytes as symbols of their own) */
+extern s32 Chase_player_probe_vector[3]; /* the three vector words func_80049C54 takes; the real size, not [], keeps the asm's lui/addiu at each call (with [] cc1 keeps the address in s2) */
 
 #define BX(i) (*(s16 *)(chase + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
@@ -343,7 +343,7 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
     VECTOR delta;
     s32 state;
 
-    if (!(*(u32 *)(actor + 0x80) < ((u32)KIND_ROW(D_800899AE) << 20))) { /* PS1-layout */
+    if (!(*(u32 *)(actor + 0x80) < ((u32)KIND_ROW(Chase_activity_limit_by_kind) << 20))) { /* PS1-layout */
     clear:
         ((ChaseControl *)chase)->state = 0;
     } else {
@@ -364,7 +364,7 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
             BX(8) = D_800B51C4[0] - BX(0);
             BX(0xA) = D_800B51C6[0] - BX(2);
             BX(0xC) = D_800B51C8[0] - BX(4);
-            ((ChaseControl *)chase)->timer = KIND_ROW(D_800899AC);
+            ((ChaseControl *)chase)->timer = KIND_ROW(Chase_initial_ticks_by_kind);
             break;
         case 1:
             player_position = *(SVECTOR *)D_800B51C4; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
@@ -395,13 +395,13 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
             BX(0) = (u16)direction_or_midpoint.vx + velocity_or_step.vx;
             BX(2) = (u16)direction_or_midpoint.vy + velocity_or_step.vy;
             BX(4) = (u16)direction_or_midpoint.vz + velocity_or_step.vz;
-            if (func_80049C54((u8 *)chase, (u8 *)chase, D_80097D0C, 0xFFFF) != 0) {
+            if (func_80049C54((u8 *)chase, (u8 *)chase, Chase_player_probe_vector, 0xFFFF) != 0) {
                 goto clear;
             }
             direction_or_midpoint.vx = (u16)direction_or_midpoint.vx + (velocity_or_step.vx >> 1);
             direction_or_midpoint.vy = (u16)direction_or_midpoint.vy + (velocity_or_step.vy >> 1);
             direction_or_midpoint.vz = (u16)direction_or_midpoint.vz + (velocity_or_step.vz >> 1);
-            if (func_80049C54((u8 *)&direction_or_midpoint, (u8 *)&direction_or_midpoint, D_80097D0C, 0xFFFF) != 0) {
+            if (func_80049C54((u8 *)&direction_or_midpoint, (u8 *)&direction_or_midpoint, Chase_player_probe_vector, 0xFFFF) != 0) {
                 goto clear;
             }
             ((ChaseControl *)chase)->timer--;
@@ -421,7 +421,7 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
                 Sound_queue_command(0x9C, 0, 0);
             }
             ((ChaseControl *)chase)->state = 2;
-            ((ChaseControl *)chase)->timer = KIND_ROW(D_800899AD);
+            ((ChaseControl *)chase)->timer = KIND_ROW(Chase_reload_ticks_by_kind);
             return Player_get_camouflage_timer() < 1;
         case 2:
             if (Player_get_camouflage_timer() > 0) {
@@ -440,7 +440,7 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
                 }
                 return 1;
             }
-            ((ChaseControl *)chase)->timer = KIND_ROW(D_800899AD);
+            ((ChaseControl *)chase)->timer = KIND_ROW(Chase_reload_ticks_by_kind);
             return 1;
         }
     }
@@ -602,7 +602,7 @@ void Nearobj_list_add(u32 id, u32 addr) {
 }
 
 extern s32 D_800A39F0[], D_800A39F4[], D_800A39F8[], D_800B5206[]; /* D_800B5206: a halfword (the [] link) */
-extern s32 D_80097D18[3]; /* the same kind of vector as D_80097D0C, sized for the same reason */
+extern s32 Chase_object_probe_vector[3]; /* the same kind of vector as Chase_player_probe_vector, sized for the same reason */
 
 #define BX(i) (*(s16 *)(chase + (i)))
 #define OBJ_POS(i) (*(s16 *)(obj + 0x14 + (i)))
@@ -693,13 +693,13 @@ s32 Chase_step_toward_object(u8 *chase) {
     BX(0) = (u16)dir.vx + step.vx;
     BX(2) = (u16)dir.vy + step.vy;
     BX(4) = (u16)dir.vz + step.vz;
-    if (func_80049C54((u8 *)chase, (u8 *)chase, D_80097D18, 0xFFFF) != 0) {
+    if (func_80049C54((u8 *)chase, (u8 *)chase, Chase_object_probe_vector, 0xFFFF) != 0) {
         goto free_all;
     }
     dir.vx = (u16)dir.vx + (step.vx >> 1);
     dir.vy = (u16)dir.vy + (step.vy >> 1);
     dir.vz = (u16)dir.vz + (step.vz >> 1);
-    if (func_80049C54((u8 *)&dir, (u8 *)&dir, D_80097D18, 0xFFFF) != 0) {
+    if (func_80049C54((u8 *)&dir, (u8 *)&dir, Chase_object_probe_vector, 0xFFFF) != 0) {
         goto free_all;
     }
     ((ChaseControl *)chase)->timer--;
@@ -757,15 +757,15 @@ void Scene_apply_environment(u8 *tile_texture_rows, u8 *fog_record) {
 }
 
 #ifdef NON_MATCHING
-extern u8 Pool_child_effect_records[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
-extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
+extern u8 Pool_child_effect_records[], Actor_effect_counts_by_class[], Actor_effect_limits[]; /* [] for the NON_MATCHING link (outside the gp window) */
+extern s8 D_800B5320[], Player_mode6_effect_limit_row[], Player_effect_limit_rows[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
 /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
- * bytes) needs the bytes D_8009856C.. declared both as four gp-relative words (the zeroing) and as a byte array (the counting), which one declaration cannot say; the permuter
+ * bytes) needs the bytes Actor_effect_counts_by_class.. declared both as four gp-relative words (the zeroing) and as a byte array (the counting), which one declaration cannot say; the permuter
  * did not close the rest (the `limit_row` in a0 and the table base kept in a register).
  * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at Pool_child_effect_records per class (byte
- * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of D_8009856C, which is zeroed first), picks limit_row = the signed byte D_800B56D8 for mode 6 else the
- * signed byte D_800B56A7[mode * 8], at most 3, and answers whether the count of the mode is below the byte D_800899E0[limit_row * 16 + mode]. */
+ * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of Actor_effect_counts_by_class, which is zeroed first), picks limit_row = the signed byte Player_mode6_effect_limit_row for mode 6 else the
+ * signed byte Player_effect_limit_rows[mode * 8], at most 3, and answers whether the count of the mode is below the byte Actor_effect_limits[limit_row * 16 + mode]. */
 s32 Actor_test_pool_room(void) {
     s32 i;
     s32 id;
@@ -774,26 +774,26 @@ s32 Actor_test_pool_room(void) {
     u8 *slot = Pool_child_effect_records;
 
     for (i = 0; i < 16; i++) {
-        D_8009856C[i] = 0;
+        Actor_effect_counts_by_class[i] = 0;
     }
     mode = D_800B5320[0];
     for (i = 0; i < 16; i++, slot += 0x10C) {
         if (slot[0] & 1) {
             id = slot[2] - 0x80;
             if (id < 0x10) {
-                D_8009856C[id]++;
+                Actor_effect_counts_by_class[id]++;
             }
         }
     }
     if (mode == 6) {
-        limit_row = D_800B56D8[0];
+        limit_row = Player_mode6_effect_limit_row[0];
     } else {
-        limit_row = D_800B56A7[mode * 8];
+        limit_row = Player_effect_limit_rows[mode * 8];
     }
     if (limit_row >= 4) {
         limit_row = 3;
     }
-    return D_8009856C[mode] < D_800899E0[limit_row * 16 + mode];
+    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row * 16 + mode];
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", Actor_test_pool_room);

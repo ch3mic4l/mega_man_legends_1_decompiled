@@ -55,7 +55,7 @@ bits 31..16, the low 16 bits ignored, a full word returning 0 with nothing writt
 asm twice (by construction, and an instruction-by-instruction model in the test) and was shown to catch hand mutations of the C (2-5 each, in the tasks' reports).
 Round 3 added the four remaining pool allocators of `func_80031418`'s family and two more title-rung functions: `Pool_take_class40_actor` (4 records of 0x5A4 bytes, in-use
 word D_80098B20: only the top 4 bits are looked at, the low 28 are kept in the stored word, the eight header fields incl. +0x74 / +0x78; 1,784 checks),
-`func_80031618` (two banks of 32 records of 0x48 bytes, in-use words Pool_class80_in_use / D_8009883C: bank 0 first, record = (i + 32 bank) * 0x48, the bank's own
+`func_80031618` (two banks of 32 records of 0x48 bytes, in-use words Pool_class80_in_use / Pool_class80_in_use_high: bank 0 first, record = (i + 32 bank) * 0x48, the bank's own
 word updated, six fields, every pair of 12 edge words, bank 0 full, only record k free / used for all 64, random pairs; 3,616), `Pool_take_classC0_object` (16 slots of
 0x24 bytes, Pool_classC0_in_use, six fields; 2,120), `Pool_take_classE0_object` (32 records of 0x50 bytes, D_800989CC, six fields, the whole word used; 2,568), `Sce_flag_clear` (clear
 scenario flag n: byte n >> 3, bit 0x80 >> (n & 7), and for 0x500..0x51F the first entry n - 0x4FF of the 32-byte and of the 3-byte list, with duplicates, hits
