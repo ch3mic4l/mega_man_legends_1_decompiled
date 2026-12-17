@@ -847,3 +847,9 @@ listed. FAKEMATCH bodies and protected lines unchanged.
 ## m7-wordview4 (StgRec words +0x44, +0xBC, +0x374 through StgRecWords, 2026-12-15)
 
 - `text_801033E4.c` `Stg_obj_links_check_hit` (the tick word +0x374) and `text_80105FB0.c` `Stg_actor_spawn_shot`, `Stg_actor_with_children_frame` (the shot / linked record address +0x374) now go through `((StgRecWords *)rec)->w374` (`lw`/`sw`); `text_8010F180.c` `Stg_sprite_drop_step` tests the mask word +0xBC as `((StgRecWords *)rec)->wBC` (`lw`); still tagged `/* PS1-layout */`; byte-identical (MATCHING kept). No names changed.
+
+## m7-wordview5 (StgRec low halves +0x1C/+0x20/+0x24 and the +0xE6 halfword through StgRecPosHalves, 2026-12-15)
+
+- `text_801108AC.c` `Stg_sprite_fx_fade_grow` and `Stg_sprite_fx_fade_spread`: the `u16` size add at +0x24 (`lhu`/`sh`) now reads `((StgRecPosHalves *)r)->f24_lo`; still tagged `/* PS1-layout */`; byte-identical (MATCHING kept).
+- Kept raw (tagged as before): `text.c` `Stg_obj_links_update`: a store into a child record (`u8 *`).
+- Members: the view members `f1C_lo`/`f20_lo`/`f24_lo` (`u16`) and `fE4_hi` (`s16`, byte 230) of `StgRecPosHalves` in `include/ovl/stgrec.h`. No names changed.

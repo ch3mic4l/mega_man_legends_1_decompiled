@@ -6369,7 +6369,7 @@ void Stg_hoverer_run(ObjHdr *h) {
     PS1_FN(StgFn, St05_hoverer_handlers[obj->f08])(obj);
     ((St05ModelRec *)obj)->pos_copy = ((StgMove *)obj)->pos;
     orient = &((St05ModelRec *)obj)->mtx;
-    size = *(s16 *)((u8 *)obj + 0xE6); /* PS1-layout */
+    size = ((StgRecPosHalves *)obj)->fE4_hi; /* PS1-layout */
     obj->f8C = 0x1000;
     obj->f90 = 0;
     obj->f94 = 0x1000;

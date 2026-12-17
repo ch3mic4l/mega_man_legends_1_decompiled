@@ -150,7 +150,10 @@ run that failed partway, a pane made by hand): move a pane from another tab with
 a reviewer3 made by hand needs `/new`, `/rename MML Reviewer 3` and the "Reviewer brief" prompt.
 The hook can't set the session name or `/rc` itself, which is why the orchestrator is launched by
 hand. As orchestrator: queue every coding task by coder type through Servbot (absolute report paths; a lane only for a technical reason) and
-every diff for a review by the other provider before merging — see `docs/team.md` for the roles and the review loop. If your own pane is named
+every diff for a review by the other provider before merging — see `docs/team.md` for the roles and the review loop. Build tips by picks with
+`tools/orch/tippick.py` (m7-tippick1; `docs/commands/orch.md`): it picks one task's commits onto mml1-1.0, takes the base's `docs/claims.md`
+with the task's rows at the lane tip's state, keeps both sides of an append-only conflict, checks the task's files against the lane tip, and
+leaves no branch when it stops; `servbot tip add` only after it exits 0 (it prints the line, never runs it). If your own pane is named
 `mml-coder`, `mml-coder2` to `mml-coder6`, `mml-neon`, `mml-reviewer`, `mml-reviewer2` to `mml-reviewer6` or `mml-automater`, or titled `MML Coder*`, `MML Reviewer*` or `MML Automater` (the authoritative check — a Herdr restart restores pane
 names and titles but not per-pane env, so `MML_ROLE` is only ever a hint; see `docs/team.md`), you are not the
 orchestrator: read `docs/team.md` and don't start the team.

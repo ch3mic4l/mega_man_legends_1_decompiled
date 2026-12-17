@@ -4849,10 +4849,10 @@ void Stg_particle_emitter_step(StgRec *rec) {
             p[6] = rec->f06;
             p[0xC] = 0;
             p[0xD] = (rand() & 7) * 2 + 0x40;
-            *(u16 *)(p + 0x1C) = *(u16 *)((u8 *)rec + 0x1C) + (rand() & 0xF);
+            *(u16 *)(p + 0x1C) = ((StgRecPosHalves *)rec)->f1C_lo + (rand() & 0xF); /* PS1-layout */
             *(u16 *)(p + 0x1E) = *(u16 *)((u8 *)rec + 0x1E);
             r = rand() & 0xF;
-            *(u16 *)(p + 0x20) = *(u16 *)((u8 *)rec + 0x20) + r;
+            *(u16 *)(p + 0x20) = ((StgRecPosHalves *)rec)->f20_lo + r; /* PS1-layout */
             *(u32 *)(p + 0x14) = 0x3D48004E;
             p[0x22] = (rand() & 3) * 0x20 + 0x20;
             p[0x23] = 0;
@@ -5500,7 +5500,7 @@ void St0b_init_matrix_effect(StgRec *rec) {
         rec->f28 = 0x1000;
         /* The three scale words are stored as 0x1000 and then their low halves as 0: both stores stay for the match. */
         *(u16 *)((u8 *)rec + 0x28) = 0; /* PS1-layout */
-        *(u16 *)((u8 *)rec + 0x20) = 0; /* PS1-layout */
+        ((StgRecPosHalves *)rec)->f20_lo = 0; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x18) = 0; /* PS1-layout */
         rec->f40 = 0x02808080;
         return;
@@ -5524,7 +5524,7 @@ void St0b_init_matrix_effect(StgRec *rec) {
     rec->f24 = 0;
     /* Low halves cleared after the 0x1000 word stores; both stores stay for the match. */
     *(u16 *)((u8 *)rec + 0x28) = 0; /* PS1-layout */
-    *(u16 *)((u8 *)rec + 0x20) = 0; /* PS1-layout */
+    ((StgRecPosHalves *)rec)->f20_lo = 0; /* PS1-layout */
     *(u16 *)((u8 *)rec + 0x18) = 0; /* PS1-layout */
     rec->f09 = 0;
     rec->state = 0;
