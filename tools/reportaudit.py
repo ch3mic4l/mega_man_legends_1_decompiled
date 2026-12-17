@@ -10,6 +10,7 @@ import posixpath
 from pathlib import PurePosixPath
 
 import checksummary
+from rangebase import comparison_base
 import retrypool
 
 SHA = re.compile(r"(?<![\w])[0-9a-f]{7,40}(?![\w])")
@@ -343,6 +344,7 @@ def variants(tree, base, tip, report, changed):
     Count grammar: explicit N measured/forms/variants/placements/reuse
     mappings. Other prose arithmetic is reported as unchecked, never inferred.
     """
+    diff_base = comparison_base(tree, base, tip)
     paths = set(p for p in changed if re.fullmatch(r"docs/hard/[^/]+-variants\.md", p))
     _, rows = retrypool.section(report.splitlines(), "Retry dispositions")
     evidence_index = None
@@ -450,7 +452,7 @@ def variants(tree, base, tip, report, changed):
                             f"{path} retains {got} sections; retain every form or explicitly reduce its count and carry the missing evidence"))
             elif want is None:
                 notes.append(("H3", 1, f"{log_path}:{number}: `{function}` has no explicit measured-form count; prose arithmetic is unchecked"))
-        run = subprocess.run(["git", "diff", "--check", base, tip, "--", path, log_path],
+        run = subprocess.run(["git", "diff", "--check", diff_base, tip, "--", path, log_path],
                              cwd=tree, capture_output=True, text=True, timeout=60)
         if run.returncode:
             out.append(("H5", 1, f"range whitespace {base[:10]}..{tip[:10]}: {run.stdout.strip() or run.stderr.strip()}"))
@@ -637,16 +639,17 @@ def item_rows(tree, base, tip, brief, rows):
         _, pool, _, _ = retrypool.parse_pool(brief)
     except ValueError as error:
         return [("O12", 1, str(error))]
+    diff_base = comparison_base(tree, base, tip)
     specific = re.sub(r"(?m)^\*\*Obligation table[^\n]*", "", brief or "")
     if re.search(r"(?im)^#{1,4}\s+(?:retry )?pool\b|(?:each|per) pool row", specific):
-        patch = git(tree, "diff", "--unified=0", base, tip, "--", "config/symbols*.txt")
+        patch = git(tree, "diff", "--unified=0", diff_base, tip, "--", "config/symbols*.txt")
         pool |= {name for name, tail in re.findall(r"(?m)^\+\s*(\w+)\s*=\s*0x[0-9a-fA-F]+\s*;([^\n]*)", patch)
                  if not re.match(r"(?:func|D|jtbl)_[0-9A-Fa-f]+$", name) and not re.search(r"\btype:func\b", tail)}
     edited = edited_function_paths(tree, base, tip)
     expected = pool | set(edited)
     # m7-renameproof1 item 2: a body whose only change in the range is a proved member rename (rename_only_headers) needs no row of
     # its own when a row names the renamed header (its path, file name or stem); every other edited body keeps its row.
-    changed_headers = [h for h in git(tree, "diff", "--name-only", base, tip, "--", "include/").splitlines() if h.endswith(".h")]
+    changed_headers = [h for h in git(tree, "diff", "--name-only", diff_base, tip, "--", "include/").splitlines() if h.endswith(".h")]
     named = [row.raw for row in rows if any(_names_header(row.raw, h) for h in changed_headers)]
     for item, path in sorted(edited.items()):
         if item in pool or not named:
