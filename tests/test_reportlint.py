@@ -666,14 +666,12 @@ def test_y1_commits_without_a_review_range_field():
     ("BASE aaaa111, tip bbbb222.\n", "no `Review range:` line"),
 ])
 def test_y1_only_the_field_counts(line, finding):
-    """One input changes per case: the line that names the range; the commit list stays. A `Range:` line of two shas is a
-    commit line itself (m7-retrotool33fix1), so the finding then stands at it (line 4), else at the list's row (line 6)."""
+    """One input changes per case: the line that names the range; the commit list stays."""
     found = y1(y1_report(line))
     if finding is None:
         assert found == []
     else:
-        at, count = (4, 2) if "Range:" in finding else (6, 1)
-        assert len(found) == 1 and finding in found[0][2] and found[0][1] == at and f"lists {count} commit line(s)" in found[0][2], found
+        assert len(found) == 1 and finding in found[0][2] and found[0][1] == 6 and "lists 1 commit line(s)" in found[0][2], found
 
 
 def test_y1_a_report_that_lists_no_commit_has_no_finding():
@@ -747,8 +745,10 @@ def test_y1_letter_only_and_digit_only_shas_clear_with_a_valid_review_range(sha)
     ("## Notes", ["- the fix is `dddeacbbfb`"], []),                                  # backticked, but mid-line prose
     ("## Notes", ["`dddeacbbfb` a bare line outside a commit section"], []),          # no row marker
     ("## Notes", ["```", "- `dddeacbbfb` pasted outside a commit section", "```"], []),
-    ("## Notes", ["Range: `dddeacbbfb..ddfceecdee`"], [(2, "ddfceecdee")]),           # a `Range:` value of two shas: its tip
-    ("## Notes", ["- **Range**: 7172167518..4393313"], [(2, "4393313")]),
+    ("## Notes", ["Range: `dddeacbbfb..ddfceecdee`"], []),                            # a `Range:` line lists no commit (m7-p3sweep5)
+    ("## Notes", ["Range: 7172167518..4393313"], []),
+    ("## Notes", ["- **Range**: `7172167518..4393313`"], []),
+    ("## Commits", ["Range: `dddeacbbfb..ddfceecdee`"], []),                          # nor under a commit heading
     ("## Notes", ["Range: `mml1-1.0..HEAD`"], []),                                    # names, no shas
     ("## Notes", ["Range: `dddeacbbfb`"], []),                                        # one revision is no range
     ("## Notes", ["Range: the Step 0 merge to the tip"], []),
@@ -766,12 +766,14 @@ def test_y1_listed_commits_contract_matrix(heading, body, want):
     assert rp.listed_commits([heading, *body]) == want
 
 
-def test_y1_a_sha_range_on_a_range_line_alone_lists_commits():
-    """A report whose only commit mention is `Range: A..B` (two shas) lists commits: [Y1] names that line."""
-    text = "# r\n## Summary\n- done\nRange: `dddeacbbfb..ddfceecdee`\nTested: ddfceecdee (make check)\nSTATUS: DONE\n"
-    found = y1(text)
-    assert len(found) == 1 and found[0][1] == 4 and "(the first: `ddfceecdee`)" in found[0][2] and "only a `Range:` line (line 4)" in found[0][2]
-    assert y1(text.replace("Range:", "Review range:")) == []
+@pytest.mark.parametrize("value", ["`dddeacbbfb..ddfceecdee`", "7172167518..4393313", "`1a2b3c4d5e..2b3c4d5e6f`"])
+def test_y1_a_sha_range_on_a_range_line_alone_lists_no_commit(value):
+    """A report whose only commit mention is `Range: A..B` lists no commit: no [Y1]; the advisory `Range:` warning is its
+    whole answer (m7-p3sweep5, test_range_label_warning_is_advisory). The same line beside a commit list: the list decides."""
+    text = f"# r\n## Summary\n- done\nRange: {value}\nTested: ddfceecdee (make check)\nSTATUS: DONE\n"
+    assert y1(text) == [] and y1(text.replace("Range:", "Review range:")) == []
+    found = y1(text.replace("Tested:", "## Commits\n- dddeacbbfb [sym] x\n\nTested:"))
+    assert len(found) == 1 and found[0][1] == 6 and "(the first: `dddeacbbfb`)" in found[0][2] and "only a `Range:` line (line 4)" in found[0][2]
 
 
 def test_y1_pre_review_exit_and_ack(tree, capsys):

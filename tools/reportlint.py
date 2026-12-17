@@ -59,8 +59,8 @@ code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; the
                         changed (m7-bytepair1 r1: rollups that no longer summed; m7-retry33a r1: 20 / 11 / 10 against tables of 19 / 12 / 9).
 
   [Y1] range field      --pre-review only (m7-retrotool33; retro 2026-12-17 #2): a report that lists commits (a list item or
-                        table row that starts with a commit sha, any sha line under a heading with the word `commit`, or a
-                        `Range:` line of two shas; letter-only and digit-only abbreviations count there: listed_commits) holds a
+                        table row that starts with a commit sha, or any sha line under a heading with the word `commit`;
+                        letter-only and digit-only abbreviations count there: listed_commits) holds a
                         `Review range: BASE..TIP` field. A `Range:` line or a range named only in prose does not count: the
                         reviewer's range lints and the dispatcher's range-lint batch read the field (zerodiff1, dispatchresend1,
                         fieldtool1, closerows3: reports with commits and no field). An invalid field is [M1]'s finding, not this one.
@@ -538,8 +538,6 @@ ROW_START = r"^\s*(?:[-*+]\s+|\d+[.)]\s+|\|\s*)?"
 COMMIT_ROW_RE = re.compile(ROW_START.rstrip("?") + r"[*_]*(`?)([0-9a-f]{7,40})`?[*_]*(?=[\s|:,.)]|$)")   # a list item or table row
 COMMIT_LINE_RE = re.compile(ROW_START + r"[*_]*(`?)([0-9a-f]{7,40})`?[*_]*(?=[\s|:,.)]|$)")              # the same, or a bare line
 RANGE_LABEL_RE = re.compile(r"^\W*range\s*[*_]*\s*:", re.I)
-RANGE_VALUE_RE = re.compile(r"^\W*range\s*[*_]*\s*:\s*(.*)$", re.I)      # `Range: VALUE` (the label no range lint reads)
-SHA_RANGE_RE = re.compile(r"([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})")
 
 
 def mixed_sha(sha):
@@ -553,10 +551,11 @@ def listed_commits(lines):
     (m7-retrotool33fix1: git abbreviates to letters only, `dddeacbbfb`, or digits only, `7172167518`). Outside code fences:
     1. under a heading with the word `commit`, until the next heading: a list item, table row, bare or fenced line (a pasted
        `git log --oneline`) that starts with 7 to 40 hex digits, any of them (backticks and bold allowed);
-    2. anywhere else: a list item or table row that starts with a BACKTICKED run of 7 to 40 hex digits, any of them; and a
-       `Range:` line whose value is `A..B` with two such runs (the line counts once, as its tip B);
+    2. anywhere else: a list item or table row that starts with a BACKTICKED run of 7 to 40 hex digits, any of them;
     3. anywhere else, with no backticks: a list item or table row that starts with one counts only when the run looks like a
-       sha (mixed_sha): nothing in the structure tells `- 1234567 a size`, `| 20261217 | rows |` or `- defaced` from a commit."""
+       sha (mixed_sha): nothing in the structure tells `- 1234567 a size`, `| 20261217 | rows |` or `- defaced` from a commit.
+    A `Range:` line lists no commit, whatever its value: a report with only that line keeps its advisory warning and exit 0
+    (m7-p3sweep5, test_range_label_warning_is_advisory); with a commit list beside it, the list decides."""
     out, fenced, section = [], False, False
     for i, x in enumerate(lines, 1):
         if x.lstrip().startswith(("```", "~~~")):
@@ -575,11 +574,6 @@ def listed_commits(lines):
         m = None if section else COMMIT_ROW_RE.match(x)
         if m and (m.group(1) or mixed_sha(m.group(2))):
             out.append((i, m.group(2)))
-            continue
-        v = RANGE_VALUE_RE.match(x)
-        r = SHA_RANGE_RE.fullmatch(field_token(v.group(1))) if v else None
-        if r:
-            out.append((i, r.group(2)))
     return out
 
 
