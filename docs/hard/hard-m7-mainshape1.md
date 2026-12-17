@@ -24,6 +24,7 @@ same bodies).
 | perm | 261216-172920-5471a8 | SRI permuter run 2 (search, seed: run 1's output-80) |
 | perm | 261216-172932-333d86 | SPD permuter run 1 (search, seed: g3) |
 | perm | 261216-175202-75efa5 / 261216-181309-5953e7 | SCD permuter run 1 (preparation / search, committed x4 body) |
+| diff | 261216-181358-2c1d92 | committed x4 body at 8dfd9b8bac: `tools/diff.py Screen_curtain_draw --nonmatching --by-name`: MATCH |
 
 ## Score_records_init (src/main/game_80064060.c): 72 -> 22 lines, exact size (landed)
 
@@ -55,7 +56,7 @@ reductions beats the committed 22.
 Permuter run 2 (search `261216-172920-5471a8`, 30 min, seeded with run 1's output-80): best 80 again (`output-80-1`,
 `output-80-2`), nothing past run 1. The committed asg body (22 lines) stays.
 
-## Screen_curtain_draw (src/main/game_800155A4.c): 74 -> 36 lines, exact size (landed)
+## Screen_curtain_draw (src/main/game_800155A4.c): 74 -> byte-identical (landed FUNCTIONAL; refused form, [P5])
 
 | Form | Project | Ca/0u | Size |
 |---|---|---|---|
@@ -81,6 +82,16 @@ loaded value (300 bytes, four loads fewer).
 
 x4 (batch 7) landed next: with the index a local the address is no longer a constant cse can keep in a register, so each
 of the four reads is rebuilt as the original's `lui/lhu` and the saved-register shift goes (36 -> 8 lines, exact size).
+
+The x4 count of 8 is the harness's relocation-name lines only (`D_800C1B10+8` against the original's `Screen_curtain_gap`, the same
+bytes): `tools/diff.py` on the committed body (MJS 261216-181358-2c1d92, rev 8dfd9b8bac) reports **MATCH**. Permuter run 1 on x4
+(search 261216-181309-5953e7, 30 min) stayed at its base score 40 (those same relocation names), so no second run was spent.
+
+Not promoted: the body is byte-identical only through `((u16 *)&D_800C1B10)[gap_index]`, a hand cast view of Game_work (`GameRec`
+holds a `u32 w8` there), which [P4]/[P5] keep FUNCTIONAL (an `incompatible-view` written by hand), and `gap_index` is a
+parked constant that only steers cse. No registered ps1-split macro covers a halfword read of Game_work, and the PS1-exact tier
+([P21]) is a five-function pilot with no rollout without the user, so the function stays FUNCTIONAL with this body (question in the
+task report).
 
 ## Start_pair_digits_draw (src/main/game_8005ECE0.c): 53 -> 38 lines, not at the exact size (not landed)
 
