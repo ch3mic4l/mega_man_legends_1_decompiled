@@ -812,6 +812,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-st19shape1 r1: `docs/claims.md` (own row), `src/ovl/st19/text.c` (St19_step_aim_release_child and its St19BodyWork type only), `src/pc/functest/st19_St19_step_aim_release_child.c` (its functest, if the body changes), `docs/naming/st19.md` (its rows, naming pass), `docs/hard/hard-m7-st19shape1.md` (trial log), `config/lint_baseline/` (only if a lint baseline row must move), local test: lane tip (orchestrator) | released |
 | decomp | m7-st19shape1fix1 r1: `docs/claims.md` (own row), `src/ovl/st19/text.c` (St19_step_aim_release_child body only: restore the BASE body), `docs/hard/hard-m7-st19shape1.md` (trial log), local test: lane tip (orchestrator) | released |
 | decomp | m7-mergedep1fix2 r1: docs/claims.md (claim row only); Servbot worktree ~/.cache/mml-tmp/servbot-mergedep1 (branch m7-mergedep1): servbot/core.py, README.md, tests/test_after_merged.py; local test: lane tip (orchestrator) | released |
+| decomp | m7-fieldtool2 r1: tools/rename_field.py, tools/pc/configure_pc.py (one shared include-list constant), tests/test_rename.py, docs/commands.md (rename row), docs/naming.md (field paragraph), docs/claims.md (own row); local test: lane tip (orchestrator) | released |
+| decomp | m7-fieldtool2fix1 r1: m7-fieldtool2fix1 r1: docs/claims.md (own row), tools/rename_field.py, tests/test_rename.py, local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
