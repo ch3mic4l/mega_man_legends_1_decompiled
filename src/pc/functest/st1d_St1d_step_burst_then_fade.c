@@ -291,6 +291,8 @@ static const Lit lits[] = {
     {0, 0x11, 0x22, 0, 0, 0, 0, 0x0000, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 1, 0x11, 0x22, 0xFFFF, 0, 0, {0, 0, 0}, ""},
     /* state 0, count 5: (5 & 3) != 0, only the countdown */
     {0, 0x11, 0x22, 3, 1, 0, 0, 0x0005, 0, 0, {0, 0, 0, 0, 0, 0, 0, 0}, {0, 0, 0}, 0, 0x11, 0x22, 0x0004, 0, 0, {0, 0, 0}, ""},
+    /* Row 0 with the largest point index, paired with row 7 and index 0 below. */
+    {0, 0x11, 0x22, 0, 0, 0, 0, 4, 0, 255, {1, 0, 2, 0, 3, 0, 4, 0}, {10, 20, 30}, 0, 0x11, 0x22, 3, 1, 0, {11, 22, 33}, "a"},
     /* state 0, count 8, entry 3, index 2; the bytes 1..8 give the halfwords 0x0201, 0x0403, 0x0605: sums 0x0010 + 0x0201, 0xFFF0 + 0x0403 (wraps), 0x7FFF + 0x0605; fx[0xD] = 0x0B & 3 */
     {0, 0x11, 0x22, 0x0B, 0, 1, 0, 0x0008, 0, 2, {1, 2, 3, 4, 5, 6, 7, 8}, {0x0010, 0xFFF0, 0x7FFF}, 0, 0x11, 0x22, 0x0007, 1, 3, {0x0211, 0x03F3, 0x8604}, "a"},
     /* the same with no effect record: the copy and the countdown still happen */
@@ -428,5 +430,6 @@ void functest_st1d_St1d_step_burst_then_fade(void) {
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
+    FT_CHECK(memcmp(ps1ram, old_ram, PS1_RAM_SIZE) == 0);
     free(old_ram);
 }
