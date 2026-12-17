@@ -411,6 +411,9 @@ def test_missing_snapshot_submits_one_configured_job(monkeypatch, capsys, route,
     entry = args[args.index('--') + 1:]
     assert entry[:4] == ['./game/entry.sh', REV, 'bash', '-ec']
     assert 'configure.py --version us' in entry[4] and entry[4].endswith('exec "$@"')
+    lines = entry[4].splitlines()   # m7-snapchain3: expected/ is built after configure, before the command
+    assert lines.index('.venv/bin/python configure.py --version us') < lines.index('ninja -j"${MJS_CPUS:-4}" expected') \
+        < lines.index('exec "$@"')
     assert pins == ([REV, other] if refs else [REV])
     assert ('git fetch origin ' + other in entry[4]) == bool(refs)
     assert entry[-4:] == ['bash', '-ec', 'set -o pipefail\nninja | cat', 'arg with spaces']
@@ -552,6 +555,7 @@ def test_dry_run_predicts_the_real_route(monkeypatch, capsys, route, state):
     elif state == 'missing':
         assert rc == 0 and 'route=plain fallback (no code-only snapshot)' in out and 'key=mml-x-check-plain' in out
         assert 'home-only=no game-data=yes' in out and 'verified revision snapshot' not in out
+        assert 'game entry + configure wrapper + expected/ build' in out   # m7-snapchain3
     else:
         assert rc == 0 and 'plain fallback' not in out and 'verified revision snapshot' in out
 
@@ -562,6 +566,59 @@ def test_dry_run_fallback_without_published_inputs_goes_home(monkeypatch, capsys
     assert runner.main([REV, '--code-only', '--dry-run', *OPTS, '--', 'ninja']) == 0
     out = capsys.readouterr().out
     assert 'home-only=yes' in out and 'game-data=yes' not in out and 'route=plain fallback' in out
+
+
+# m7-snapchain3 contract matrix (a): each input that decides the route and its steps, changed alone (snapshot present, route,
+# whether the command reads expected/); (b) the expected/ build fails closed: the command never runs without it.
+EXPECTED_STEP = 'ninja -j"${MJS_CPUS:-4}" expected'
+
+
+def fallback_script(entry):
+    """The wrapper script of a plain-route entry (./game/entry.sh REV bash -ec SCRIPT snapshot-fallback CMD...), else None."""
+    return entry[4] if entry[:1] == ('./game/entry.sh',) and entry[2:4] == ('bash', '-ec') else None
+
+
+@pytest.mark.parametrize('route', ['--code-only', '--code-portable'])
+@pytest.mark.parametrize('snapshot', [True, False])
+@pytest.mark.parametrize('command', [['ninja'], ['.venv/bin/python', 'tools/progress.py'], ['bash', '-ec', 'tools/x.sh']])
+def test_matrix_expected_step_per_route_input(monkeypatch, route, snapshot, command):
+    """Snapshot present: the snapshot entry (its graph builds expected/ objects from the snapshot's split; no wrapper). Missing:
+    the plain wrapper with the expected/ build, for either route spelling and whatever the command (one that reads expected/,
+    one that does not, one whose need cannot be told: all build it)."""
+    fake = fake_route(monkeypatch, [SNAP if snapshot else None])
+    assert runner.main([REV, route, *OPTS, '--', *command]) == 0
+    (_key, entry), = fake.calls
+    script = fallback_script(entry)
+    if snapshot:
+        assert entry[0] == 'snapshot-entry' and script is None
+    else:
+        assert script is not None and EXPECTED_STEP in script.splitlines()
+        assert entry[5] == 'snapshot-fallback' and entry[-1].endswith(command[-1])
+
+
+@pytest.mark.parametrize('build_ok', [True, False])
+def test_matrix_expected_build_fails_closed(tmp_path, monkeypatch, build_ok):
+    """(b) The real wrapper under bash with a stub configure and ninja: a failed expected/ build ends the job before the
+    command (no marker, exit != 0); a good one runs configure, the build, then the command, in that order."""
+    fake = fake_route(monkeypatch, [None])
+    assert runner.main([REV, '--code-portable', *OPTS, '--', 'sh', '-c', 'echo command >> log']) == 0
+    (_key, entry), = fake.calls
+    work = tmp_path / 'job'
+    (work / '.venv/bin').mkdir(parents=True)
+    stubs = tmp_path / 'stubs'
+    stubs.mkdir()
+    (work / '.venv/bin/python').write_text('#!/bin/sh\necho "configure $*" >> log\n')
+    (stubs / 'ninja').write_text('#!/bin/sh\necho "ninja $*" >> log\n' + ('' if build_ok else 'exit 1\n'))
+    for path in (work / '.venv/bin/python', stubs / 'ninja'):
+        path.chmod(0o755)
+    env = {'PATH': f'{stubs}:/usr/bin:/bin', 'MJS_CPUS': '3'}
+    result = subprocess.run(list(entry[2:]), cwd=work, env=env, capture_output=True, text=True)
+    log = (work / 'log').read_text().splitlines()
+    if build_ok:
+        assert result.returncode == 0 and log == ['configure configure.py --version us', 'ninja -j3 expected', 'command']
+        assert 'mjs-fallback: expected/ built in ' in result.stdout
+    else:
+        assert result.returncode != 0 and log == ['configure configure.py --version us', 'ninja -j3 expected']
 
 
 def test_corrupt_snapshot_never_falls_back(tmp_path, monkeypatch):

@@ -533,6 +533,17 @@ def dry_snapshot(sha):
                       'the real submit would stop there; no route predicted')
 
 
+# m7-snapchain3: a code-only snapshot carries asm/ and the full-disassembly split (expected/split); the plain fallback's game
+# entry carries the verified extract instead, and configure.py regenerates asm/ from it, but nothing built the expected/
+# objects (expected/us/...), which tools/progress.py, objdiff and diff-based lints read: dashboard job 261217-120007-ee028e
+# failed on expected/us/logo/src/logo/main.c.o. Whether a command reads expected/ cannot be told from its text (a script,
+# a heredoc, a tool that opens objdiff.json), so the fallback builds the whole `expected` target before every command (fails
+# closed: a failed build ends the job before the command runs) and prints the time it took.
+FALLBACK_EXPECTED = ('fallback_t=$SECONDS',
+                     'ninja -j"${MJS_CPUS:-4}" expected',
+                     'echo "mjs-fallback: expected/ built in $((SECONDS-fallback_t))s (m7-snapchain3)"')
+
+
 def dry_fallback(sha, mode, options, refs=()):
     """The dry-run line of the plain fallback route submit_image(fallback=True) takes when SHA has no code-only snapshot
     (m7-snapchain2): its own key (gateplan.plain_key), the game entry + configure wrapper, private inputs or home."""
@@ -542,7 +553,7 @@ def dry_fallback(sha, mode, options, refs=()):
             + (' game-data=yes' if private else '') + ' route=plain fallback (no code-only snapshot)'
             + (' key=' + key if key else '')
             + (' rerun-failed=yes' if '--rerun-failed' in options else '')
-            + ' game entry + configure wrapper' + (f' + {len(portable_code.norm_refs(sha, refs))} tip fetch(es)' if refs else '')
+            + ' game entry + configure wrapper + expected/ build' + (f' + {len(portable_code.norm_refs(sha, refs))} tip fetch(es)' if refs else '')
             + ('; private image; verified disc and extract inputs' if private
                else '; home route; staged game entry; pinned disc, extract, expected and bin verified on the share'))
 
@@ -560,7 +571,7 @@ def submit_image(sha, options, command, *, mode='run', home_only=False, snap_env
         if any(not re.fullmatch('[0-9a-f]{40}', r) for r in refs):
             raise ValueError('expected full commit IDs for code refs')
         setup = ['git fetch origin ' + r for r in portable_code.norm_refs(sha, refs)]
-        setup += ['.venv/bin/python configure.py --version us', 'exec "$@"']
+        setup += ['.venv/bin/python configure.py --version us', *FALLBACK_EXPECTED, 'exec "$@"']
         command = ['bash', '-ec', '\n'.join(setup), 'snapshot-fallback', *command]
     entry = ['./game/entry.sh', sha, *command]
     if private:
