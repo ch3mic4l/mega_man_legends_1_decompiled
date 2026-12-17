@@ -826,6 +826,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-snapchain3 r1: tools/mjs/run.py, tests/test_codesnap.py, docs/mjs.md, docs/commands.md (plain fallback builds expected/ before the command; local test: lane tip (orchestrator)) | live |
 | lane4 | m7-snapchain3 r1: tools/mjs/run.py, tests/test_codesnap.py, docs/mjs.md, docs/commands.md (plain fallback builds expected/ before the command; local test: lane tip (orchestrator)) | released |
 | lane4 | m7-snapchain3 r1: tools/mjs/run.py, tests/test_codesnap.py, docs/mjs.md, docs/commands.md (plain fallback builds expected/ before the command; local test: lane tip (orchestrator)) | live |
+| lane4 | m7-snapchain3 r1: tools/mjs/run.py, tests/test_codesnap.py, docs/mjs.md, docs/commands.md (plain fallback builds expected/ before the command; local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
 
