@@ -82,7 +82,7 @@ typedef struct {
 } SaveStage;
 PS1_LAYOUT(SaveStage, 0x22C); /* the view's extent (up to the last word copied out), not the size of the staged save image */
 
-extern u32 D_8009888C[]; /* outside the gp window: [] */
+extern u32 Pool_player_in_use[]; /* outside the gp window: [] */
 extern u8 D_80097D90[];
 extern s8 D_800C1B92[]; /* inside Game_work; [] keeps it outside the gp window */
 void Memory_range_zero(void *first, void *last);
@@ -95,7 +95,7 @@ void Player_reset_weapon_slots(u8 *player);
 void Actor_stage_reset(void *actor, s32 restore_save) {
     SaveStage *save_image;
 
-    D_8009888C[0] = 1u << 31; /* a flag word; bit 31 only */
+    Pool_player_in_use[0] = 1u << 31; /* a flag word; bit 31 only */
     save_image = (SaveStage *)Cd_sector_ring.bytes;
     if (D_800C1B92[0] & 0x80) {
         ((ActorInit *)actor)->b0 = 0;
@@ -3124,7 +3124,7 @@ s32 Actor_weapon_blocks_turn_movement(u8 *actor) {
     return 0;
 }
 
-extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], Pool_classE0_records[]; /* actor pools: 16 x 0x3C0, 4 x 0x5A4, 32 x 0x10C, 32 x 0x50 (PS1-layout) */
+extern u8 D_8009F108[], Pool_class40_records[], Pool_class60_records[], Pool_classE0_records[]; /* actor pools: 16 x 0x3C0, 4 x 0x5A4, 32 x 0x10C, 32 x 0x50 (PS1-layout) */
 u32 Camera_is_blending(void);
 
 /* The head every pool record shares (PS1-layout): the live bits (+0, mask 3 = in use), the kind byte (+2), the owner word (+0x10), two positions (+0x14,
@@ -3197,7 +3197,7 @@ s32 Actor_seek_target(u8 *actor_bytes) {
                 }
             }
         }
-        candidate = (PoolHead *)D_800C3580;
+        candidate = (PoolHead *)Pool_class40_records;
         for (i = 0; i < 4; i++, candidate = (PoolHead *)((u8 *)candidate + 0x5A4)) {
             if ((candidate->flag & 3) == 3 && candidate->owner != 0) {
                 distance = Actor_probe_reach_box(actor, candidate->pos, &candidate->ang, candidate->owner);
@@ -3207,7 +3207,7 @@ s32 Actor_seek_target(u8 *actor_bytes) {
                 }
             }
         }
-        candidate = (PoolHead *)D_8009CF88;
+        candidate = (PoolHead *)Pool_class60_records;
         for (i = 0; i < 0x20; i++, candidate = (PoolHead *)((u8 *)candidate + 0x10C)) {
             if ((candidate->flag & 3) == 3 && candidate->kind < 0x80 && candidate->owner != 0) {
                 distance = Actor_probe_reach_box(actor, candidate->pos, &candidate->ang, candidate->owner);

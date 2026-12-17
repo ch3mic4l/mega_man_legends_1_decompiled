@@ -425,9 +425,9 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +        sub->rows[i].payload = 0;
 @@ change 6 near line 984 @@
 -    Chase_init(sub + 0xA0, 0xA, -0x1F4);
--    hp = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[8] << 6;
+-    hp = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[8] << 6;
 +    Chase_init(sub->chase, 0xA, -0x1F4);
-+    hp = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * sizeof(u32)))[8] << 6;
++    hp = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * sizeof(u32)))[8] << 6;
 @@ change 7 near line 1010 @@
 -        *(u16 *)((u8 *)obj + ((u32)(s32)i << 3) + 0x186) = 0x4210;
 +        ((LandingActor *)obj)->segments[i].pad = 0x4210;
@@ -579,9 +579,9 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +    sub->step = sub->sum = 0;
 @@ change 25 near line 984 @@
 -    Chase_init(sub + 0xA0, 0xA, -0x1F4);
--    hp = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[8] << 6;
+-    hp = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[8] << 6;
 +    Chase_init(sub->chase, 0xA, -0x1F4);
-+    hp = *PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * sizeof(u32)) + 8) << 6;
++    hp = *PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * sizeof(u32)) + 8) << 6;
 @@ change 26 near line 980 @@
 -        *(u32 *)(sub + ((u32)(s32)i << 4) + 0x10) = 0;
 -        *(u32 *)(sub + ((u32)(s32)i << 4) + 0x14) = 0;
@@ -8455,30 +8455,30 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 +                            switch (Pool_class_of_id(slot->id)) {
 @@ change 10 near line 466 @@
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987E8, D_801224E0, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_class20_in_use, D_801224E0, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot->id);
-+                                if (STG_EDGE(D_800987E8, D_801224E0, slot->id) != 0) {
++                                if (STG_EDGE(Pool_class20_in_use, D_801224E0, slot->id) != 0) {
 @@ change 11 near line 472 @@
 -                                code += 2;
 @@ change 12 near line 475 @@
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_80098B20, D_801224DC, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_class40_in_use, D_801224DC, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot->id);
-+                                if (STG_EDGE(D_80098B20, D_801224DC, slot->id) != 0) {
++                                if (STG_EDGE(Pool_class40_in_use, D_801224DC, slot->id) != 0) {
 @@ change 13 near line 481 @@
 -                                code += 2;
 @@ change 14 near line 484 @@
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987CC, D_801224E4, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_class60_in_use, D_801224E4, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot->id);
-+                                if (STG_EDGE(D_800987CC, D_801224E4, slot->id) != 0) {
++                                if (STG_EDGE(Pool_class60_in_use, D_801224E4, slot->id) != 0) {
 @@ change 15 near line 490 @@
 -                                code += 2;
 @@ change 16 near line 493 @@
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800989CC, D_801224E8, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_classE0_in_use, D_801224E8, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot->id);
-+                                if (STG_EDGE(D_800989CC, D_801224E8, slot->id) != 0) {
++                                if (STG_EDGE(Pool_classE0_in_use, D_801224E8, slot->id) != 0) {
 @@ change 17 near line 496 @@
 -                                    code += 2;
 -                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));

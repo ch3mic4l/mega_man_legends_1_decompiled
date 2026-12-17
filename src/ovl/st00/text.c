@@ -114,7 +114,7 @@ void func_80031824(u8 *arg0);
 
 /* The title controller's draw set-up (Stg_entry_setup): main's data and the stage chunk's tables. */
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
-extern u32 D_8009888C;
+extern u32 Pool_player_in_use;
 extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
 void func_8001DA8C(u32);
 void Backdrop_load_layers(u32 *);
@@ -190,7 +190,7 @@ void Stg_entry_setup(void) {
     pl = (PL_WORK *)D_800B51B0;
     switch (i) {
     case 0:
-        D_8009888C = 1u << 31; /* bit 31 (not an address) */
+        Pool_player_in_use = 1u << 31; /* bit 31 (not an address) */
         PS1_SET_BYTE_QUAD(pl->kind, pl->f09, pl->f0A, pl->f0B, 0, 0, 0, 0);
         pl->f00 &= 0xFC;
         func_8001DA8C(0x604);

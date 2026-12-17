@@ -3264,7 +3264,7 @@ typedef struct {
 } Stg4E0Grp;
 PS1_LAYOUT(Stg4E0Grp, 0x3C);
 
-extern u32 D_8009884C;
+extern u32 Stage_class_40_kind_table;
 extern u8 St09_two_child_actor_collision_bounds[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
@@ -3321,8 +3321,8 @@ void Stg_two_child_actor_init(StgRec *obj) {
     grp->f14 = 0;
     grp->f18 = 0;
     /* NEEDED: the table row is read again through obj->f02 / obj->f03 for the descriptor bytes +0xF and +8; caching obj->f02 in a local is 75 lines off (656 -> 648 B). */
-    Chase_init(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
-    life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
+    Chase_init(grp->f24, PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
+    life = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
     obj->f78 = PS1_A(St09_two_child_actor_collision_bounds);
     obj->f10 = 0;
     obj->f6E = life;

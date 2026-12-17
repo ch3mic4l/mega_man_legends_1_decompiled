@@ -250,7 +250,7 @@ extern u32 D_8008CE74;
 extern u8 D_80098788;
 extern s8 D_800987B0[];
 extern u32 D_80098844;
-extern u32 D_8009884C;
+extern u32 Stage_class_40_kind_table;
 extern u32 D_80098934[];
 extern u8 D_800989F8[];
 extern u32 D_800989FC;

@@ -4,7 +4,7 @@
 `doorroute.py walk` steers by the player's point and one foe (the HUD row, or the nearest record of one selector set). A rand-driven fight
 (sub-city 1's roofs: three roof records 0x0E and their walking kind-0x02 parts) needs more: which records are in the pools now, where each
 one is, which one R2 locks. `pc_game --jev-recs` puts that on every state line (`lk=` the lock target, `recs=` every in-use record of the
-pools D_8009F108 and D_800C3580; src/pc/game/jev_link.h), and the legs below read it. The walker answers each state line live; the presses it
+pools D_8009F108 and Pool_class40_records; src/pc/game/jev_link.h), and the legs below read it. The walker answers each state line live; the presses it
 used come out as an ordinary press file (`--press-out`), and `cdfy` rewrites its pass moments as `cd:N+K` moments from a replay, so the
 release check replays the route deterministically with no walker.
 

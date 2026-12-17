@@ -6014,21 +6014,21 @@ Linked comparison: 42/1510, 328/328. Normal ELF: 32/82 words, 328/328 B, differs
      Pool_classC0_pending = 0;
      Pool_classE0_pending = 0;
 -    Pool_child_effect_in_use &= ~pending_16x10c;
--    D_800987E8 &= ~pending_3c0;
--    D_80098B20 &= ~pending_5a4;
--    D_800987CC &= ~pending_32x10c;
+-    Pool_class20_in_use &= ~pending_3c0;
+-    Pool_class40_in_use &= ~pending_5a4;
+-    Pool_class60_in_use &= ~pending_32x10c;
 -    Pool_class80_in_use[0] &= ~pending_48_bank0;
 -    D_8009883C &= ~pending_48_bank1;
 -    Pool_classC0_in_use &= ~pending_24;
--    D_800989CC &= ~pending_50;
+-    Pool_classE0_in_use &= ~pending_50;
 +    Pool_child_effect_in_use &= remove0;
-+    D_800987E8 &= remove1;
-+    D_80098B20 &= remove2;
-+    D_800987CC &= remove3;
++    Pool_class20_in_use &= remove1;
++    Pool_class40_in_use &= remove2;
++    Pool_class60_in_use &= remove3;
 +    Pool_class80_in_use[0] &= remove4;
 +    D_8009883C &= remove5;
 +    Pool_classC0_in_use &= remove6;
-+    D_800989CC &= remove7;
++    Pool_classE0_in_use &= remove7;
  }
 ```
 
@@ -6047,34 +6047,34 @@ Linked comparison: 42/1510, 328/328. Normal ELF: 32/82 words, 328/328 B, differs
 -    u32 pending_48_bank0 = D_800988C8[0], pending_48_bank1 = D_800988CC, pending_24 = Pool_classC0_pending, pending_50 = Pool_classE0_pending;
 -
 +    u32 keep0 = Pool_child_effect_in_use & ~D_80098A60;
-+    u32 keep1 = D_800987E8 & ~D_8009880C;
-+    u32 keep2 = D_80098B20 & ~D_80098B64;
-+    u32 keep3 = D_800987CC & ~D_80098808;
++    u32 keep1 = Pool_class20_in_use & ~D_8009880C;
++    u32 keep2 = Pool_class40_in_use & ~D_80098B64;
++    u32 keep3 = Pool_class60_in_use & ~D_80098808;
 +    u32 keep4 = Pool_class80_in_use[0] & ~D_800988C8[0];
 +    u32 keep5 = D_8009883C & ~D_800988CC;
 +    u32 keep6 = Pool_classC0_in_use & ~Pool_classC0_pending;
-+    u32 keep7 = D_800989CC & ~Pool_classE0_pending;
++    u32 keep7 = Pool_classE0_in_use & ~Pool_classE0_pending;
      D_80098A60 = 0;
      D_8009880C = 0;
 @@ -11,11 +16,11 @@
      Pool_classC0_pending = 0;
      Pool_classE0_pending = 0;
 -    Pool_child_effect_in_use &= ~pending_16x10c;
--    D_800987E8 &= ~pending_3c0;
--    D_80098B20 &= ~pending_5a4;
--    D_800987CC &= ~pending_32x10c;
+-    Pool_class20_in_use &= ~pending_3c0;
+-    Pool_class40_in_use &= ~pending_5a4;
+-    Pool_class60_in_use &= ~pending_32x10c;
 -    Pool_class80_in_use[0] &= ~pending_48_bank0;
 -    D_8009883C &= ~pending_48_bank1;
 -    Pool_classC0_in_use &= ~pending_24;
--    D_800989CC &= ~pending_50;
+-    Pool_classE0_in_use &= ~pending_50;
 +    Pool_child_effect_in_use = keep0;
-+    D_800987E8 = keep1;
-+    D_80098B20 = keep2;
-+    D_800987CC = keep3;
++    Pool_class20_in_use = keep1;
++    Pool_class40_in_use = keep2;
++    Pool_class60_in_use = keep3;
 +    Pool_class80_in_use[0] = keep4;
 +    D_8009883C = keep5;
 +    Pool_classC0_in_use = keep6;
-+    D_800989CC = keep7;
++    Pool_classE0_in_use = keep7;
  }
 ```
 
@@ -6887,7 +6887,7 @@ Linked comparison: 45/1950, 524/552. Normal ELF: 3/138 words, 524/552 B, differs
                      s32 dx = (r->pos.x - at.x) >> 1;
 @@ -25,6 +27,7 @@
          {
-             Pool4 *next = (Pool4 *)D_800C3580;
+             Pool4 *next = (Pool4 *)Pool_class40_records;
 -            for (i = 0; i < 4; i++) {
 +            for (i = 0; i < 4;) {
                  Pool4 *r = next++;
@@ -6896,7 +6896,7 @@ Linked comparison: 45/1950, 524/552. Normal ELF: 3/138 words, 524/552 B, differs
                      s32 dx = (r->pos.x - at.x) >> 1;
 @@ -38,6 +41,7 @@
          {
-             Pool32 *next = (Pool32 *)D_8009CF88;
+             Pool32 *next = (Pool32 *)Pool_class60_records;
 -            for (i = 0; i < 32; i++) {
 +            for (i = 0; i < 32;) {
                  Pool32 *r = next++;
@@ -6925,7 +6925,7 @@ Linked comparison: 46/2385, 520/552. Normal ELF: 1/138 words, 520/552 B, differs
                      s32 dx = (r->pos.x - at.x) >> 1;
 @@ -25,6 +26,7 @@
          {
-             Pool4 *next = (Pool4 *)D_800C3580;
+             Pool4 *next = (Pool4 *)Pool_class40_records;
 -            for (i = 0; i < 4; i++) {
 +            for (i = 0; i < 4;) {
                  Pool4 *r = next++;
@@ -6934,7 +6934,7 @@ Linked comparison: 46/2385, 520/552. Normal ELF: 1/138 words, 520/552 B, differs
                      s32 dx = (r->pos.x - at.x) >> 1;
 @@ -38,6 +40,7 @@
          {
-             Pool32 *next = (Pool32 *)D_8009CF88;
+             Pool32 *next = (Pool32 *)Pool_class60_records;
 -            for (i = 0; i < 32; i++) {
 +            for (i = 0; i < 32;) {
                  Pool32 *r = next++;
@@ -7660,7 +7660,7 @@ Linked comparison: 67/2440, 1096/1088. Normal ELF: 55/274 words, 1096/1088 B, di
 +++ base-index/src/main/game_8002D004.c
 @@ -10,24 +10,21 @@
              if (place != 0) {
-                 D_8009888C[0] |= (1u << 31) >> r->h2.b[1];
+                 Pool_player_in_use[0] |= (1u << 31) >> r->h2.b[1];
 -                pl = D_800B51B0 + 0x5F4; /* PS1-layout: the second player record */
 -                if (r->h2.b[1] == 0) {
 -                    pl -= 0x5F4;
@@ -7712,7 +7712,7 @@ Linked comparison: 67/2440, 1096/1088. Normal ELF: 55/274 words, 1096/1088 B, di
 +++ index/src/main/game_8002D004.c
 @@ -10,8 +10,5 @@
              if (place != 0) {
-                 D_8009888C[0] |= (1u << 31) >> r->h2.b[1];
+                 Pool_player_in_use[0] |= (1u << 31) >> r->h2.b[1];
 -                pl = D_800B51B0 + 0x5F4; /* PS1-layout: the second player record */
 -                if (r->h2.b[1] == 0) {
 -                    pl -= 0x5F4;
@@ -8957,7 +8957,7 @@ Linked comparison: 131/6415, 592/680. Normal ELF: 4/170 words, 592/680 B, differ
 +        ((PoolSlot10C *)Pool_child_effect_records)[i].slot = kind | i;
      }
      Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
-     D_800987E8[0] = 0;
+     Pool_class20_in_use[0] = 0;
      D_8009880C = 0;
 -    for (i = 0; i < 0x10; i++) {
 -        ((PoolSlot3C0 *)D_8009F108)[i].slot = 0x20 | i;
@@ -8965,23 +8965,23 @@ Linked comparison: 131/6415, 592/680. Normal ELF: 4/170 words, 592/680 B, differ
 +    for (i = 0; i < 0x10; ++i) {
 +        ((PoolSlot3C0 *)D_8009F108)[i].slot = kind | i;
      }
-     Memory_range_zero(D_800C3580, D_800C3580 + 0x168C);
-     D_80098B20[0] = 0;
+     Memory_range_zero(Pool_class40_records, Pool_class40_records + 0x168C);
+     Pool_class40_in_use[0] = 0;
      D_80098B64 = 0;
 -    for (i = 0; i < 0x4; i++) {
--        ((PoolSlot5A4 *)D_800C3580)[i].slot = 0x40 | i;
+-        ((PoolSlot5A4 *)Pool_class40_records)[i].slot = 0x40 | i;
 +    kind += 0x20;
 +    for (i = 0; i < 0x4; ++i) {
-+        ((PoolSlot5A4 *)D_800C3580)[i].slot = kind | i;
++        ((PoolSlot5A4 *)Pool_class40_records)[i].slot = kind | i;
      }
-     Memory_range_zero(D_8009CF88, D_8009CF88 + 0x217C);
-     D_800987CC[0] = 0;
+     Memory_range_zero(Pool_class60_records, Pool_class60_records + 0x217C);
+     Pool_class60_in_use[0] = 0;
      D_80098808 = 0;
 -    for (i = 0; i < 0x20; i++) {
--        ((PoolSlot10C *)D_8009CF88)[i].slot = 0x60 | i;
+-        ((PoolSlot10C *)Pool_class60_records)[i].slot = 0x60 | i;
 +    kind += 0x20;
 +    for (i = 0; i < 0x20; ++i) {
-+        ((PoolSlot10C *)D_8009CF88)[i].slot = kind | i;
++        ((PoolSlot10C *)Pool_class60_records)[i].slot = kind | i;
      }
      Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
 @@ -38,18 +43,21 @@
@@ -9003,7 +9003,7 @@ Linked comparison: 131/6415, 592/680. Normal ELF: 4/170 words, 592/680 B, differ
 +        ((PoolSlot24 *)Pool_classC0_records)[i].slot = kind | i;
      }
      Memory_range_zero(Pool_classE0_records, Pool_classE0_records + 0x9FC);
-     D_800989CC[0] = 0;
+     Pool_classE0_in_use[0] = 0;
      Pool_classE0_pending = 0;
 -    for (i = 0; i < 0x20; i++) {
 -        ((PoolSlot50 *)Pool_classE0_records)[i].slot = 0xE0 | i;
@@ -9047,7 +9047,7 @@ Linked comparison: 84/3330, 648/680. Normal ELF: 3/170 words, 648/680 B, differs
 +        ((PoolSlot10C *)(Pool_child_effect_records + off))->slot = kind | i;
      }
      Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
-     D_800987E8[0] = 0;
+     Pool_class20_in_use[0] = 0;
      D_8009880C = 0;
 -    for (i = 0; i < 0x10; i++) {
 -        ((PoolSlot3C0 *)D_8009F108)[i].slot = 0x20 | i;
@@ -9055,23 +9055,23 @@ Linked comparison: 84/3330, 648/680. Normal ELF: 3/170 words, 648/680 B, differs
 +    for (i = 0, off = 0; i < 0x10; ++i, off += sizeof(PoolSlot3C0)) {
 +        ((PoolSlot3C0 *)(D_8009F108 + off))->slot = kind | i;
      }
-     Memory_range_zero(D_800C3580, D_800C3580 + 0x168C);
-     D_80098B20[0] = 0;
+     Memory_range_zero(Pool_class40_records, Pool_class40_records + 0x168C);
+     Pool_class40_in_use[0] = 0;
      D_80098B64 = 0;
 -    for (i = 0; i < 0x4; i++) {
--        ((PoolSlot5A4 *)D_800C3580)[i].slot = 0x40 | i;
+-        ((PoolSlot5A4 *)Pool_class40_records)[i].slot = 0x40 | i;
 +    kind += 0x20;
 +    for (i = 0, off = 0; i < 0x4; ++i, off += sizeof(PoolSlot5A4)) {
-+        ((PoolSlot5A4 *)(D_800C3580 + off))->slot = kind | i;
++        ((PoolSlot5A4 *)(Pool_class40_records + off))->slot = kind | i;
      }
-     Memory_range_zero(D_8009CF88, D_8009CF88 + 0x217C);
-     D_800987CC[0] = 0;
+     Memory_range_zero(Pool_class60_records, Pool_class60_records + 0x217C);
+     Pool_class60_in_use[0] = 0;
      D_80098808 = 0;
 -    for (i = 0; i < 0x20; i++) {
--        ((PoolSlot10C *)D_8009CF88)[i].slot = 0x60 | i;
+-        ((PoolSlot10C *)Pool_class60_records)[i].slot = 0x60 | i;
 +    kind += 0x20;
 +    for (i = 0, off = 0; i < 0x20; ++i, off += sizeof(PoolSlot10C)) {
-+        ((PoolSlot10C *)(D_8009CF88 + off))->slot = kind | i;
++        ((PoolSlot10C *)(Pool_class60_records + off))->slot = kind | i;
      }
      Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
 @@ -38,18 +44,21 @@
@@ -9093,7 +9093,7 @@ Linked comparison: 84/3330, 648/680. Normal ELF: 3/170 words, 648/680 B, differs
 +        ((PoolSlot24 *)(Pool_classC0_records + off))->slot = kind | i;
      }
      Memory_range_zero(Pool_classE0_records, Pool_classE0_records + 0x9FC);
-     D_800989CC[0] = 0;
+     Pool_classE0_in_use[0] = 0;
      Pool_classE0_pending = 0;
 -    for (i = 0; i < 0x20; i++) {
 -        ((PoolSlot50 *)Pool_classE0_records)[i].slot = 0xE0 | i;
@@ -9137,7 +9137,7 @@ Linked comparison: 84/3330, 648/680. Normal ELF: 3/170 words, 648/680 B, differs
 +        ((PoolSlot10C *)(Pool_child_effect_records + off))->slot = kind | i;
      }
      Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
-     D_800987E8[0] = 0;
+     Pool_class20_in_use[0] = 0;
      D_8009880C = 0;
 -    for (i = 0; i < 0x10; i++) {
 -        ((PoolSlot3C0 *)D_8009F108)[i].slot = 0x20 | i;
@@ -9145,23 +9145,23 @@ Linked comparison: 84/3330, 648/680. Normal ELF: 3/170 words, 648/680 B, differs
 +    for (i = 0, off = 0; i < 0x10; ++i, off += sizeof(PoolSlot3C0)) {
 +        ((PoolSlot3C0 *)(D_8009F108 + off))->slot = kind | i;
      }
-     Memory_range_zero(D_800C3580, D_800C3580 + 0x168C);
-     D_80098B20[0] = 0;
+     Memory_range_zero(Pool_class40_records, Pool_class40_records + 0x168C);
+     Pool_class40_in_use[0] = 0;
      D_80098B64 = 0;
 -    for (i = 0; i < 0x4; i++) {
--        ((PoolSlot5A4 *)D_800C3580)[i].slot = 0x40 | i;
+-        ((PoolSlot5A4 *)Pool_class40_records)[i].slot = 0x40 | i;
 +    kind = 0x40;
 +    for (i = 0, off = 0; i < 0x4; ++i, off += sizeof(PoolSlot5A4)) {
-+        ((PoolSlot5A4 *)(D_800C3580 + off))->slot = kind | i;
++        ((PoolSlot5A4 *)(Pool_class40_records + off))->slot = kind | i;
      }
-     Memory_range_zero(D_8009CF88, D_8009CF88 + 0x217C);
-     D_800987CC[0] = 0;
+     Memory_range_zero(Pool_class60_records, Pool_class60_records + 0x217C);
+     Pool_class60_in_use[0] = 0;
      D_80098808 = 0;
 -    for (i = 0; i < 0x20; i++) {
--        ((PoolSlot10C *)D_8009CF88)[i].slot = 0x60 | i;
+-        ((PoolSlot10C *)Pool_class60_records)[i].slot = 0x60 | i;
 +    kind = 0x60;
 +    for (i = 0, off = 0; i < 0x20; ++i, off += sizeof(PoolSlot10C)) {
-+        ((PoolSlot10C *)(D_8009CF88 + off))->slot = kind | i;
++        ((PoolSlot10C *)(Pool_class60_records + off))->slot = kind | i;
      }
      Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
 @@ -38,18 +44,21 @@
@@ -9183,7 +9183,7 @@ Linked comparison: 84/3330, 648/680. Normal ELF: 3/170 words, 648/680 B, differs
 +        ((PoolSlot24 *)(Pool_classC0_records + off))->slot = kind | i;
      }
      Memory_range_zero(Pool_classE0_records, Pool_classE0_records + 0x9FC);
-     D_800989CC[0] = 0;
+     Pool_classE0_in_use[0] = 0;
      Pool_classE0_pending = 0;
 -    for (i = 0; i < 0x20; i++) {
 -        ((PoolSlot50 *)Pool_classE0_records)[i].slot = 0xE0 | i;
@@ -9395,10 +9395,10 @@ Linked comparison: 113/1158, 1304/1304. Normal ELF: 210/326 words, 1304/1304 B, 
  void func_8002EE90(s32 pool_mask, s32 flags) {
 +    s32 i;
      if (pool_mask & 1) {
-         POOL_STEP(D_800B51B0, 2, 0x5F4, D_8009888C[0], {
+         POOL_STEP(D_800B51B0, 2, 0x5F4, Pool_player_in_use[0], {
 @@ -27,5 +28,5 @@
-         u8 *rec = D_8009CF88;
-         u32 b = D_800987CC[0];
+         u8 *rec = Pool_class60_records;
+         u32 b = Pool_class60_in_use[0];
 -        s32 i;
 +
 
@@ -9439,10 +9439,10 @@ Linked comparison: 128/3885, 1320/1304. Normal ELF: 79/330 words, 1320/1304 B, d
  void func_8002EE90(s32 pool_mask, s32 flags) {
 +    s32 i;
      if (pool_mask & 1) {
-         POOL_STEP(D_800B51B0, 2, 0x5F4, D_8009888C[0], {
+         POOL_STEP(D_800B51B0, 2, 0x5F4, Pool_player_in_use[0], {
 @@ -27,5 +28,5 @@
-         u8 *rec = D_8009CF88;
-         u32 b = D_800987CC[0];
+         u8 *rec = Pool_class60_records;
+         u32 b = Pool_class60_in_use[0];
 -        s32 i;
 +
 

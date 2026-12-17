@@ -1182,7 +1182,7 @@ void St14_dispatch_boss_combat(ObjHdr *hdr) {
 
 void Hud_life_gauge_blink_hold(void);
 s32 func_80048E6C(u8 *);
-extern u32 D_8009884C;
+extern u32 Stage_class_40_kind_table;
 extern u8 St14_boss_ground_probe_vector[];
 
 /* The boss work area begins at StgRec +0x4E0. Each near-object slot
@@ -1269,7 +1269,7 @@ void St14_boss_init_combat(StgRec *rec) {
     Hud_life_gauge_blink_hold();
     i = 0; /* set before the f78 store: the original's counter register is loaded here */
     rec->f78 = (s32)PS1_A(St14_boss_ground_probe_vector);
-    v = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8]; /* PS1-layout: entry of the table, byte +8 */
+    v = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[8]; /* PS1-layout: entry of the table, byte +8 */
     rec->fB2 = 0;
     rec->f74 = 0;
     t->flags = 0;
@@ -1349,7 +1349,7 @@ s32 func_80053A08(s32, s32);
  * (u16)fB2 + a, func_8001A050(0xA0, &pos), f15E = 0x7FFF, and then: when f6E <= 0, f6E = 0 and
  * hit_result = -1; otherwise, when the halfword at sub + 0x92 == 0 and fB0 / 4 * 3 >=
  * f6E, func_80053A08(0, 0xF) and that halfword = 1, and when fB2 >= 0x10 * byte +9 of the record
- * whose address is the word at D_8009884C + f02 * 4, hit_result = 1 */
+ * whose address is the word at Stage_class_40_kind_table + f02 * 4, hit_result = 1 */
 void St14_boss_apply_hits(StgRec *boss) {
     St14Area4E0 *work = &((St14BossRec *)boss)->work;
     s32 damage;
@@ -1389,7 +1389,7 @@ void St14_boss_apply_hits(StgRec *boss) {
                         func_80053A08(0, 0xF);
                         work->warning_played = 1;
                     }
-                    if (boss->fB2 >= PS1_P(u8, *PS1_P(u32, D_8009884C + boss->f02 * 4))[9] /* PS1-layout */ * 0x10) {
+                    if (boss->fB2 >= PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + boss->f02 * 4))[9] /* PS1-layout */ * 0x10) {
                         work->hit_result = 1;
                     }
                 }
@@ -1538,8 +1538,8 @@ void St14_boss_step_charge(StgRec *rec) {
         func_8001A050(0x19C, &rec->pos);
         rec->vel_x = (rec->f56C + 1) * 0x140;
         /* NEEDED (formlint): rec->f02 is read twice below; one cached local of its own type: 13 differing lines, size 444 -> 440 B */
-        sub->draw[0] = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
-        sub->draw[1] = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
+        sub->draw[0] = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
+        sub->draw[1] = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
     }
     if (rec->fA4 == 0x20) {
         func_8001A050(0x19D, &rec->pos);
@@ -1567,7 +1567,7 @@ void Stg_step_boss_turn_and_sound_cue(StgRec *boss) {
         boss->f56 = (boss->f56 + 8) & 0xFFF;
         if (boss->fA4 == 0xD) {
             func_8001A050(0x199, &boss->pos);
-            ((St14BossRec *)boss)->work.draw[5] = PS1_P(u8, *PS1_P(u32, D_8009884C + boss->f02 * 4))[0xB] /* PS1-layout */ | 0x01000000;
+            ((St14BossRec *)boss)->work.draw[5] = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + boss->f02 * 4))[0xB] /* PS1-layout */ | 0x01000000;
         }
         if (boss->fA7 != 0) {
             ((St14BossRec *)boss)->work.draw[5] = 0;
@@ -2602,7 +2602,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
  * Slot 4 of the enemy shot's state table (by f08) St14_enemy_shot_handlers. */
 void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
@@ -2832,7 +2832,7 @@ void Stg_hoverer_step(StgRec *rec) {
     sub->f1C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St14_defer_record_10C_free_1AE0(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }

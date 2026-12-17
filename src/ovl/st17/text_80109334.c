@@ -685,7 +685,7 @@ void St17_dispatch_group_orbit_actor(ObjHdr *hdr) {
 }
 
 void Hud_life_gauge_blink_hold(void);
-extern u32 D_8009884C;
+extern u32 Stage_class_40_kind_table;
 /* A table of eight 8-byte entries at 0x80122AC8 (64 bytes) whose two words the data split cuts into St17_orbit_near_hit_entries and St17_orbit_near_state_entries (the original clears both
  * words of each entry through its own symbol): the loop below stays inside the 64 bytes. */
 extern u8 St17_orbit_near_hit_entries[0x40];
@@ -741,7 +741,7 @@ void St17_init_group_orbit_actor(StgRec *obj) {
     Hud_life_gauge_blink_hold();
     obj->f0C = 0;
     obj->f78 = 0;
-    h = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[8] << 4; /* PS1-layout: entry of the table, byte +8 */
+    h = (u32)PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * 4))[8] << 4; /* PS1-layout: entry of the table, byte +8 */
     obj->fB2 = 0;
     obj->f74 = 1;
     c->pos.x = 0;

@@ -170,14 +170,14 @@ void St1d_actor_and_child_run(ObjHdr *h) {
 }
 
 void Hud_row_take(u8 *, s32, s32, s32, s32);
-extern u32 D_8009884C;
+extern u32 Stage_class_40_kind_table;
 
 /* Sets up a stage actor and its child: scale, state 1, the life (f6E, fB0, fB2) from byte 8 of its kind descriptor << 6 plus byte 8
  * of descriptor 0x48 of D_80098844 << 7, its St1dFx3E0 effect fields, a class-0x59 child (Pool_take_class20_actor) placed at its position
  * and turn, and a HUD row (Hud_row_take). */
 void St1d_init_actor_and_child(StgRec *actor) {
     s32 life;
-    u32 kinds; /* D_8009884C, the kind descriptor table, read once for both lookups */
+    u32 kinds; /* Stage_class_40_kind_table, the kind descriptor table, read once for both lookups */
     StgRec *child;
 
     actor->rot_x = 0;
@@ -191,7 +191,7 @@ void St1d_init_actor_and_child(StgRec *actor) {
     func_800322A8((u8 *)actor, 0, 0);
     actor->f15E = 0x4210;
     actor->f78 = 0;
-    kinds = D_8009884C;
+    kinds = Stage_class_40_kind_table;
     /* f02 is read again for the +0x73 lookup below: caching it in one local changes 16 lines and shrinks the function from 512 to 500 bytes */
     life = ((u32)PS1_P(u8, PS1_P(u32, kinds)[actor->f02])[8] << 6) + ((u32)PS1_P(u8, PS1_P(u32, D_80098844)[0x48])[8] << 7); /* PS1-layout: descriptor bytes */
     actor->f6E = life;
@@ -263,7 +263,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
             } else {
                 accumulated = (u32)fx->f434 + (u32)damage;
                 fx->f434 = accumulated;
-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
+                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
                     sound_id = 0xA2;
                     sound_pos = &rec->pos;
                     fx->f434 = 0;

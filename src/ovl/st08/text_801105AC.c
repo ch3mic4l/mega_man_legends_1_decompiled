@@ -316,7 +316,7 @@ extern u32 St08_route_group_actors[];
 void Stg_group_release_members(StgRec *arg0);
 void Stg_idle_route_group_3(StgRec *arg0);
 void Stg_route_member_check_stop(StgRec *);
-extern u8 D_8009CF88[];
+extern u8 Pool_class60_records[];
 extern u8 St08_route_group_pool_indices[];
 void Stg_route_group_check_stops(StgRec *arg0);
 void St08_init_static_model_once(StgFx *h);

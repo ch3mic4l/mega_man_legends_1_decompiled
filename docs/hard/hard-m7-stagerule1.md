@@ -140,7 +140,7 @@ Sorted by lines off, then size. "F<n>" is the family's index in `tools/families.
 | F206 (388 x6) | st0a func_801029CC | text | FUNCTIONAL | 4 | devsweep2, farmhits25 | D7 | - | y | OUT: D7 |
 | F206 (388 x6) | st0c Stg_hopper_chase_player | text | FUNCTIONAL | 4 | devsweep2, farmhits25 | D7 | - | y | OUT: D7 |
 | F206 (388 x6) | st11 func_80101218 | text | FUNCTIONAL | 4 | devsweep2, farmhits25 | D7 | - | y | OUT: D7 |
-| F696 (628 x2) | st00 func_8010C35C | text_8010A9C8 | FUNCTIONAL | 4 | farmperm4, farmhits7/8, swfix14, stageasm47, hard.md:801 | swap / second D_8009884C use via local | st13 func_801134E4 MATCHING | y | IN(a): port sibling form; risk sibling's global-local may be a device |
+| F696 (628 x2) | st00 func_8010C35C | text_8010A9C8 | FUNCTIONAL | 4 | farmperm4, farmhits7/8, swfix14, stageasm47, hard.md:801 | swap / second Stage_class_40_kind_table use via local | st13 func_801134E4 MATCHING | y | IN(a): port sibling form; risk sibling's global-local may be a device |
 | F501 (232 x3) | st13 Stg_ground_obj_mode1_watch | text_80104F90 | FUNCTIONAL | 5 | as st09 | D7 | - | n | OUT: D7 |
 | F298 (268 x5) | st1d func_8010E278 | text_8010A570 | FUNCTIONAL | 5 | devsweep2, d7-study, functd7, farmhits23/25, stageasm42/49/52/53, stagefam1 | D7 single use; permuter 10 only via junk new_var | - | y | OUT: D7 single use; permuter exhausted |
 | F472 (332 x3) | st09 func_8010D6EC | text_8010A13C | FUNCTIONAL | 5 | devsweep2, functd7, d7conv1, farmhits23, stageasm33/45/55 | D7 sub used once (call or flags) | - (st1a 8010D914 MATCHING carries same device) | n | OUT: D7 single use |

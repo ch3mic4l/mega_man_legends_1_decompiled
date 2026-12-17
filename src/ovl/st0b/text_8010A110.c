@@ -4710,13 +4710,13 @@ void St0b_check_homing_trail_release(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
 }
 
-extern u32 D_80098928;
+extern u32 Stage_class_60_kind_table;
 
-/* func_800341BC(&pos, 0x64, 0, 0x8000, f01, rec + 0xC4, (f09 of the record at D_80098928[f02]) |
+/* func_800341BC(&pos, 0x64, 0, 0x8000, f01, rec + 0xC4, (f09 of the record at Stage_class_60_kind_table[f02]) |
  * 0x04000000, 0, 0). */
 void St0b_register_homing_trail_near(StgRec *rec) {
     func_800341BC((u8 *)&rec->pos, 0x64, 0, 0x8000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */,
-                  PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->f09 | 0x04000000, 0, 0);
+                  PS1_P(StgRec, PS1_P(u32, Stage_class_60_kind_table)[rec->f02])->f09 | 0x04000000, 0, 0);
 }
 
 void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
@@ -6527,7 +6527,7 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
         return;
     }
     if (D_800C4C48[0] == 0) {
-        stage = PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48));
+        stage = PS1_P(StgRec, *PS1_P(u32, Stage_class_60_kind_table + 0x48));
         *PS1_P(s16, PS1_A(D_800C1C84)) = 0; /* PS1-layout */
         D_800C1B6E = stage->f08 * 0x10;
         rec->f06 |= 0x20;
@@ -6546,7 +6546,7 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
             Sound_queue_command(0x10, 0, 0);
         }
         Sound_queue_command(0x100, 0, 0);
-        Hud_row5_setup(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
+        Hud_row5_setup(0, 0, PS1_P(StgRec, *PS1_P(u32, Stage_class_60_kind_table + 0x48))->state);
         St0b_spawn_kind_12_actor(rec);
         if (rec->f03 != 0) {
             St0b_spawn_kind_C_actor(rec);

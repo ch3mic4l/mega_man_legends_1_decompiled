@@ -174,18 +174,18 @@ void Stg_update_flyer(u8 *record) {
         if (tail->f00 & 0x40) {
             *(StgPos *)((u8 *)tail + 0x68) = *(StgPos *)&actor->f180[10]; /* PS1-layout */
             func_800341BC((u8 *)tail + 0x68 /* PS1-layout */, 0x60, 0, 0x8000, actor->f01, (u8 *)tail + 0x70 /* PS1-layout */,
-                          PS1_P(u8, *PS1_P(u32, D_8009884C + actor->f02 * 4))[0xA] | 0x05000000 /* PS1-layout: descriptor byte +0xA */, 0, 0x80);
+                          PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + actor->f02 * 4))[0xA] | 0x05000000 /* PS1-layout: descriptor byte +0xA */, 0, 0x80);
         }
         if (tail->f00 & 0x80) {
             *(StgPos *)((u8 *)tail + 0x58) = *(StgPos *)&actor->f180[5]; /* PS1-layout */
             func_800341BC((u8 *)tail + 0x58 /* PS1-layout */, 0x60, 0, 0x8000, actor->f01, (u8 *)tail + 0x60 /* PS1-layout */,
-                          PS1_P(u8, *PS1_P(u32, D_8009884C + actor->f02 * 4))[0xA] | 0x05000000 /* PS1-layout: descriptor byte +0xA */, 0, 0x80);
+                          PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + actor->f02 * 4))[0xA] | 0x05000000 /* PS1-layout: descriptor byte +0xA */, 0, 0x80);
         }
     }
     tail->f78 = func_8004B414((u8 *)actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St06_defer_class40_free_7784(u8 *rec) {
     Pool_defer_class40_free(rec);
 }
@@ -506,7 +506,7 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
                 return;
             }
             Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&r->pos);
-            Stage_idx_damage_hit_mask(t->f7C, PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
+            Stage_idx_damage_hit_mask(t->f7C, PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
             St06_spawn_fx_at_point_5_or_10(r);
         }
         return;
@@ -520,7 +520,7 @@ void St06_run_ray_hit_fx_sequence(StgRec *r) {
                 return;
             }
             Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&r->pos);
-            Stage_idx_damage_hit_mask(t->f7C, PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
+            Stage_idx_damage_hit_mask(t->f7C, PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[0xB] /* PS1-layout: descriptor byte +0xB */);
             St06_spawn_fx_at_point_5_or_10(r);
         }
         return;
@@ -851,7 +851,7 @@ s32 St06_spawn_flyer_pieces(StgRec *owner) {
     return 0;
 }
 
-/* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry D_8009884C[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and Player_disable_hits_if_alive() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
+/* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry Stage_class_40_kind_table[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and Player_disable_hits_if_alive() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
 s32 St06_apply_hit_damage_mode_4(StgRec *r) {
     u8 *s2;
     u32 hit;
@@ -877,7 +877,7 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
                     r->fB2 = 0;
                     r->f6E = 0;
                     /* formlint: reread `r->f02` x2 cached in a new local of the field's own type would give 19 differing lines, 440 -> 444 B */
-                    step = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */
+                    step = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */
                     r->f09 = 4;
                     ((StgStateHw *)r)->state_f0B = 0; /* PS1-layout: halfword store over 0xA, the original stores a halfword */
                 } else {
@@ -887,7 +887,7 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
             if (*(u16 *)s2 & 8) { /* PS1-layout: read through the sub-record pointer as the original does */
                 t = *(u16 *)(s2 + 0xA) + step; /* PS1-layout */
                 *(u16 *)(s2 + 0xA) = t; /* PS1-layout */
-                if ((*(u32 *)(s2 + 0x18) & 0x20000000) || (s16)t >= PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[9]) { /* PS1-layout */
+                if ((*(u32 *)(s2 + 0x18) & 0x20000000) || (s16)t >= PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[9]) { /* PS1-layout */
                     func_8001A050(0xA2, &((StgMove *)r)->pos);
                     *(u16 *)(s2 + 0xA) = 0; /* PS1-layout */
                 }
@@ -1540,7 +1540,7 @@ void Stg_stage_slots_create(StgRec *rec) {
         slot->f02 = 4;
         slot->f0C = rec->f03;
         slot->f0D = index;
-        *((u8 *)rec + 0x14 + index) = ((u32)PS1_A(slot) - (u32)PS1_A(D_8009CF88)) / 0x10C; /* PS1-layout */
+        *((u8 *)rec + 0x14 + index) = ((u32)PS1_A(slot) - (u32)PS1_A(Pool_class60_records)) / 0x10C; /* PS1-layout */
         St06_route_group_actors[index] = PS1_A(slot);
     }
     rec->f08++;
@@ -1622,12 +1622,12 @@ void Stg_route_group_keep_distance(StgRec *rec) {
 
     hit = 0;
     for (i = 0; i < St06_route_group_counts[rec->f03].count; i++) {
-        actor = (StgRec *)(D_8009CF88 + St06_route_group_pool_indices[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
+        actor = (StgRec *)(Pool_class60_records + St06_route_group_pool_indices[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
         actor->fDB &= 0xF9;
         sub = &((St06SubCCTimerRec *)actor)->timer;
         for (j = 0; j < St06_route_group_counts[rec->f03].count; j++) {
             if (i != j) {
-                Stg_route_check_separation(actor, (StgRec *)(D_8009CF88 + St06_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
+                Stg_route_check_separation(actor, (StgRec *)(Pool_class60_records + St06_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
             }
         }
         if (sub->f0F & 0x20) {
@@ -1641,7 +1641,7 @@ void Stg_route_group_keep_distance(StgRec *rec) {
             }
             for (j = 0; j < St06_route_group_counts[rec->f03].count; j++) {
                 if (i != j) {
-                    hit = Stg_route_way_clear(actor, (StgRec *)(D_8009CF88 + St06_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
+                    hit = Stg_route_way_clear(actor, (StgRec *)(Pool_class60_records + St06_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
                     if (hit == 0) {
                         break;
                     }
@@ -1843,12 +1843,12 @@ s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 delta, s16 width) {
     return res;
 }
 
-/* For i below St06_route_group_counts[f03].count: Stg_route_member_check_stop on the 0x10C-byte slot D_8009CF88 + St06_route_group_pool_indices[i] * 0x10C. */
+/* For i below St06_route_group_counts[f03].count: Stg_route_member_check_stop on the 0x10C-byte slot Pool_class60_records + St06_route_group_pool_indices[i] * 0x10C. */
 void Stg_route_group_check_stops(StgRec *r) {
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < St06_route_group_counts[r->f03].count; i++) {
-        Stg_route_member_check_stop((StgRec *)(D_8009CF88 + St06_route_group_pool_indices[i] * 0x10C)); /* PS1-layout: 0x10C-byte slots */
+        Stg_route_member_check_stop((StgRec *)(Pool_class60_records + St06_route_group_pool_indices[i] * 0x10C)); /* PS1-layout: 0x10C-byte slots */
     }
 }
 
@@ -2520,7 +2520,7 @@ void Stg_track_actor_step(StgRec *rec) {
     func_80051B68((u8 *)rec, 1, -1, 0x01000008U);
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St06_defer_record_10C_free_C5B8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -3428,7 +3428,7 @@ void Stg_run_route_phase(StgRec *r) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St06_defer_record_10C_free_E2D8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -4057,7 +4057,7 @@ void Stg_route_actor_step(StgRec *r) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St06_defer_record_10C_free_F968(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }

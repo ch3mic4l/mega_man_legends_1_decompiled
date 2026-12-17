@@ -26,7 +26,7 @@ shoots them (a `SHOOT` leg in `doorroute.py walk`), the barriers go, and area 2'
 Redux from the same card (P5).
 
 **m7-pcplay3 update (2026-11-11, lane6).** The route leaves the first ruin and reaches **Kattelox Island**. Area 3's gate is a boss
-(the big-actor pool `D_800C3580`, kind 2, st00 `func_801076E8`; its life bar is a HUD enemy row): the walker's new `KITE` leg runs from it
+(the big-actor pool `Pool_class40_records`, kind 2, st00 `func_801076E8`; its life bar is a HUD enemy row): the walker's new `KITE` leg runs from it
 when near and fires when far, and it dies with no damage taken (scene event 0x606, pass ~13930). Area 4 (the island top), the takeoff,
 stage 2 (the flight) and the landing are scenes; stage 3, the Flutter's landing field, at pass ~22550 (`config/pc_play_kattelox.press`).
 Two PC crashes on the way were found and fixed (P7, P8). On Kattelox the route reaches the police-car scene, areas 0, 1 and 2 of stage 3,
@@ -533,7 +533,7 @@ for the current release criteria.
    established yet; `--jev-foe` shows no HUD enemy row during the tank fight (foe=-1 throughout), so the robots are not HUD-tracked
    enemies. Still open: legs to the 0x19 and 0x18 points from the card, and the mission controller's end condition.
    *m7-pcplay11 progress:* the robots are not the kind-0xE0 entries (static spawners, no life) but three kind-0x20 records of the pool
-   `D_8009F108` (16 x 0x3C0, in-use bits `D_800987E8`), ObjHdr selector 0x1C (handler `func_801137AC`, mode table `D_801313DC`), life
+   `D_8009F108` (16 x 0x3C0, in-use bits `Pool_class20_in_use`), ObjHdr selector 0x1C (handler `func_801137AC`, mode table `D_801313DC`), life
    +0x6E 768 at (1664, 8448), 896 at (384, 8448) and 1856 at (1016, 8120) at pass 8000 from the card; the 0x1A records 168 above them
    have life 0. They appear at 7350 (row 5) and stand in row 6 (`func_801144D4`) from 9198, then row 1 (`func_80113E6C`): sub-modes
    1 / 3 drive a patrol loop (robot 0 along x 1536, z 8192, x 4608, z 2560, x 6656, z -512; robot 1 along x 512, z 4096, x -5120,
@@ -562,7 +562,7 @@ for the current release criteria.
    `D_80130930`; its state at +4 of the record at 0x800989F8): state 0 starts scene 0xE and spawns, state 1 waits for flag
    0x611, state 2 for 0x620 (then sets 0x621 and starts scene 6), state 4 for 0x660 (then sets 0x59, the attack done, and starts
    scene 7). From the attack card it sat in state 1 from pass 8734 on (gdb). 0x611's only writer is `Stg_floater_collect` (was `func_80123094`), mode 4 of
-   the kind-13 actor of the pool `D_8009CF88` (table `D_8012DB2C[13]` = `func_801228EC`, modes `D_80132190`) that robot 2's
+   the kind-13 actor of the pool `Pool_class60_records` (table `D_8012DB2C[13]` = `func_801228EC`, modes `D_80132190`) that robot 2's
    set-up makes (`Stg_init_actor_companion`, `D_80138094`): the robots carry it, and when robot 1 goes down (27501) it hops to
    (-465, -221, 4096), lands at 27582 and bobs there (mode 0, `func_80122C54`), whose touch test (|dy| < 0x80 and dx*dx + dz*dz
    < 0x400 from the player) plays sound 5 and gives mode 4. attack_robots' player stood 1,100 units away. A walk onto it
@@ -916,7 +916,7 @@ so all 24 are kept for the boss. On a flags-only test card (card-attack + the el
 **Life at the boss.** The live route reached the boss with hp 24 (robots 80 -> 24) and the best mine leg from there left it at 1380. The
 robots' wrecks drop life cubes: robot 1856's +16 (11300, the old route), **robot 0's two cubes** (+24 at (1852, 3680), the rest at
 (1515, 4224): 49 -> 80) after 30 idle steps (an earlier walk-in took a 20 hit from the wreck at once), and **robot 1's one cube** (+16 near
-(-351, 4047) when it goes down at (48, 4096)). The item (kind 13 of `D_8009CF88`) lies where robot 1 goes down, so its spot moves with the
+(-351, 4047) when it goes down at (48, 4096)). The item (kind 13 of `Pool_class60_records`) lies where robot 1 goes down, so its spot moves with the
 ambush (gdb: (513, 5450) for home (-1000, 5200), (48, 4096) for home (1100, 5000)). Robot 1 from home (1100, 5000): hp 80 -> 45, then its
 cube: **hp 61 at the boss**. From hp 45 (16 + 16 legs) the best left it at 12 after the player's death; from hp 61, 32 legs: one win, {"near": 600, "far": 960, "turn": 250}
 (the same run at far 1010).
@@ -1035,7 +1035,7 @@ route by inputs**: the card-attack-boss card (and the 60470 card) owns 0x4CB wit
 "I told you it was no use", "close the hatch", "AAAAAH!", "WHAT?! But…", and entry 0xA's mission "Showdown with Tron Bonne". The
 code agrees. `func_8010EF3C` sums the hit words of six part slots (+0x4D0 + 0x10k, mask 0x38000000) off the part gauge at +0x486
 (1536). When it empties, the record goes to handler 10 (`D_80116218[10]`, `func_8010DC08`) and f440 gets 0x4000. Each frame
-`func_8010C0A0` has two such branches: with f440 0x400 it reads byte 0xB of the enemy's parameter entry (`D_8009884C[f02]`), with
+`func_8010C0A0` has two such branches: with f440 0x400 it reads byte 0xB of the enemy's parameter entry (`Stage_class_40_kind_table[f02]`), with
 0x4000 byte 0xF. When the life +0x6E stays above 0 after the subtraction, that byte comes straight off +0x6E and the mask is cleared;
 otherwise `0x10000000 | byte` is ORed into the hit word +0x454 and the mask stays. `func_8010EBE8` (mask 0x18000000) is a separate
 path, called only when f440 bit 0x04 is set. So "no special hit on the main record" alone does not explain an unchanged life after
@@ -1740,7 +1740,7 @@ inputs; the crystal and the X Buster are late.)
 - **Jump Springs by inputs.** Release-check `jump-springs-earned` (`config/pc_play_jump_springs.press`, from the earned
   `card-cardon-chapter4`, which owns the Spring Set 0x56C; same inherited forge as above: `uptown_nolife` equipment from
   `card-forest-entrance`, nothing new). Stage 14's lift (CIRCLE facing 2048, answer 0) up to stage 12 at 8590; the support car
-  (pool `D_8009CF88` slot 0, kind 0x11, heading 2048, owner reach box x -48..48, z 96..192): `Actor_seek_target`
+  (pool `Pool_class60_records` slot 0, kind 0x11, heading 2048, owner reach box x -48..48, z 96..192): `Actor_seek_target`
   (`src/main/game_8003BE40.c`) sets Player_work +0x184 from a probe point ahead of the player, then `Stg_facing_check` needs the
   heading within 0x180 of the car's, and SUPPORT opens at 10192 from (3231, about 3500) facing 2048. Talk to Roll, Item
   Development (SUPPORT.BIN's submenu, DOWN DOWN), OK: "The Spring Set was used to make: Jump Springs!" sets 0x521 and clears
@@ -1959,7 +1959,7 @@ from `card-lake-earned-life-ruins-survey` on. A read-only GDB probe of segroute7
 - Presses to 17248 are segroute71's (Continue, the Lake, Uptown, Downtown, chest 2: "It's a garbage pail...", 0x55B set by 17050).
 - From 17250 (`doorroute.py walk`): south across Downtown and through its Uptown door (CIRCLE facing 1024 at (-6199, 3551)), then
   west along Uptown's lower road. The support car stands in Uptown area 0 in chapter 5 (`Game_work` +0x78..0x7A = 1, 8, 0): pool
-  `D_8009CF88` slot 0, kind 0x11, at (-6368, -1025, 1664), heading 0. CIRCLE facing 0 from (-6368, 1950) opens SUPPORT (main
+  `Pool_class60_records` slot 0, kind 0x11, at (-6368, -1025, 1664), heading 0. CIRCLE facing 0 from (-6368, 1950) opens SUPPORT (main
   state 5) at 20484, with no question.
 - Roll, with pcplay54's menu presses moved to that pass: Talk to Roll → Item Development (DOWN, DOWN, CROSS) → OK; 0x55B is clear
   by 21750 ("The Blumebear Parts were used to make..."), 0x4C2 set by 22850; Special Weapons → Change Weapon → UP → CROSS: `wsel`
@@ -2354,7 +2354,7 @@ Both cars are destroyed (the rear one before 11700, the front one by 17400); the
 *How:* a beam search (84 candidates of 300 or 600 passes, the best 4 kept, random walker parameters) over decomp's m7-segroute37
 live walker, adapted: guards against a zero distance, a life term in the hunt choice, a leash to the point behind the train, an
 ambush mode at its stops, R2 pulses with the Active Buster, and a focus mode that hunts the weakest small record. The observer
-read both pools (D_8009F108: the cars' life and +0x0E hatch bits; D_800C3580: the train's +0x0C state and its counter at +0x4E
+read both pools (D_8009F108: the cars' life and +0x0E hatch bits; Pool_class40_records: the train's +0x0C state and its counter at +0x4E
 with the limit at +0x5C) through a local probe build; the `--jev-pools` commit that added this to `jev_link.c` was reverted
 (tools/branchclash.py CONFLICT with branch `decomp` in `src/pc/game/jev_link.c`, `jev_link.h`, `pc_main.c`).
 

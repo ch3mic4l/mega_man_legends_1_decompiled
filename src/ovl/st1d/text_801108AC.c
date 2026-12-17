@@ -67,8 +67,8 @@ void Stg_watch_init(StgRec *obj) {
 }
 
 /* MATCHING since m7-fableswarm1 (FUNCTIONAL before); its functest is kept (src/pc/functest/st00_Stg_watch_update.c, its third unit). */
-extern u32 D_800987E8, D_800987CC, D_800989CC;
-extern u32 D_80098B20[]; /* declared again below */
+extern u32 Pool_class20_in_use, Pool_class60_in_use, Pool_classE0_in_use;
+extern u32 Pool_class40_in_use[]; /* declared again below */
 extern u32 St1d_watch_previous_pool_40_mask, St1d_watch_previous_pool_20_mask, St1d_watch_previous_pool_60_mask, St1d_watch_previous_pool_E0_mask;
 void func_8001DA8C(u32);
 
@@ -105,7 +105,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x20: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800987E8 ^ St1d_watch_previous_pool_20_mask) & St1d_watch_previous_pool_20_mask;
+                                work_b = (Pool_class20_in_use ^ St1d_watch_previous_pool_20_mask) & St1d_watch_previous_pool_20_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -120,7 +120,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x40: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_80098B20[0] ^ St1d_watch_previous_pool_40_mask) & St1d_watch_previous_pool_40_mask;
+                                work_b = (Pool_class40_in_use[0] ^ St1d_watch_previous_pool_40_mask) & St1d_watch_previous_pool_40_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -135,7 +135,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x60: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800987CC ^ St1d_watch_previous_pool_60_mask) & St1d_watch_previous_pool_60_mask;
+                                work_b = (Pool_class60_in_use ^ St1d_watch_previous_pool_60_mask) & St1d_watch_previous_pool_60_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -150,7 +150,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0xE0: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800989CC ^ St1d_watch_previous_pool_E0_mask) & St1d_watch_previous_pool_E0_mask;
+                                work_b = (Pool_classE0_in_use ^ St1d_watch_previous_pool_E0_mask) & St1d_watch_previous_pool_E0_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -177,7 +177,7 @@ void Stg_watch_update(StgRec *rec) {
                 do {
                     switch (Pool_class_of_id(*code)) {
                     case 0x20:
-                        work_b = (D_800987E8 ^ St1d_watch_previous_pool_20_mask) & St1d_watch_previous_pool_20_mask;
+                        work_b = (Pool_class20_in_use ^ St1d_watch_previous_pool_20_mask) & St1d_watch_previous_pool_20_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -185,7 +185,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0x40:
-                        work_b = (D_80098B20[0] ^ St1d_watch_previous_pool_40_mask) & St1d_watch_previous_pool_40_mask;
+                        work_b = (Pool_class40_in_use[0] ^ St1d_watch_previous_pool_40_mask) & St1d_watch_previous_pool_40_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -193,7 +193,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0x60:
-                        work_b = (D_800987CC ^ St1d_watch_previous_pool_60_mask) & St1d_watch_previous_pool_60_mask;
+                        work_b = (Pool_class60_in_use ^ St1d_watch_previous_pool_60_mask) & St1d_watch_previous_pool_60_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -201,7 +201,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0xE0:
-                        work_b = (D_800989CC ^ St1d_watch_previous_pool_E0_mask) & St1d_watch_previous_pool_E0_mask;
+                        work_b = (Pool_classE0_in_use ^ St1d_watch_previous_pool_E0_mask) & St1d_watch_previous_pool_E0_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -218,10 +218,10 @@ void Stg_watch_update(StgRec *rec) {
             entry_addr += sizeof(StgWatch);
         } while (PS1_P(StgWatch, entry_addr)->end != -1);
     }
-    St1d_watch_previous_pool_20_mask = D_800987E8;
-    St1d_watch_previous_pool_40_mask = D_80098B20[0];
-    St1d_watch_previous_pool_60_mask = D_800987CC;
-    St1d_watch_previous_pool_E0_mask = D_800989CC;
+    St1d_watch_previous_pool_20_mask = Pool_class20_in_use;
+    St1d_watch_previous_pool_40_mask = Pool_class40_in_use[0];
+    St1d_watch_previous_pool_60_mask = Pool_class60_in_use;
+    St1d_watch_previous_pool_E0_mask = Pool_classE0_in_use;
 }
 
 #define SPAWN_B0(o)         \
@@ -534,8 +534,8 @@ void Subcity_init_key_door(StgRec *door) {
 }
 
 
-extern u32 D_800987E8;
-extern u32 D_80098B20[];
+extern u32 Pool_class20_in_use;
+extern u32 Pool_class40_in_use[];
 
 /* The outer key door unlocks after its delay and the street's enemy
  * pools clear. Player interaction with the inner door sets flag 0x5F
@@ -545,7 +545,7 @@ void Subcity_step_key_door(StgRec *door) {
     u32 clear_flag = 0;
     s8 delay; /* s8: an s32 gives 17 differing lines (528 -> 524 B) */
 
-    if ((s8)door->f0E == 0 && D_800987E8 == 0 && D_80098B20[0] == 0) {
+    if ((s8)door->f0E == 0 && Pool_class20_in_use == 0 && Pool_class40_in_use[0] == 0) {
         switch (D_800C1B61[0]) {
         case 0:
             func_8001DA8C(0x616);
@@ -575,7 +575,7 @@ void Subcity_step_key_door(StgRec *door) {
         }
         delay = door->f0E;
         if (delay == 0) {
-            if ((D_800987E8 == 0 && D_80098B20[0] == 0) || Sce_flag_test(clear_flag) != 0) {
+            if ((Pool_class20_in_use == 0 && Pool_class40_in_use[0] == 0) || Sce_flag_test(clear_flag) != 0) {
                 door->f08 = 3;
                 door->f0B = 0x10;
                 func_8001A050(0x105, &door->f38);

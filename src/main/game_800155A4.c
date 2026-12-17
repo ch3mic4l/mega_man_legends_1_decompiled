@@ -74,7 +74,7 @@ void Game_check_soft_reset(void);
 extern s16 Fade_timer[];
 extern u8 D_80098788;
 extern u32 Actor_pool_20_cursor, Actor_pool_40_cursor, Actor_pool_slot_cursor, Actor_pool_C0_cursor, Actor_pool_E0_cursor, Effect_pool_cursor;
-extern u8 D_8009F108[], D_800C3580[], Pool_child_effect_records[], Pool_classC0_records[], Pool_classE0_records[], D_8009CF88[], Pool_class80_records[];
+extern u8 D_8009F108[], Pool_class40_records[], Pool_child_effect_records[], Pool_classC0_records[], Pool_classE0_records[], Pool_class60_records[], Pool_class80_records[];
 extern u32 Actor_kind_handlers[], Effect_kind_handlers[];
 extern u32 Game_play_frames[];
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
@@ -1084,8 +1084,8 @@ void Actor_step_pool_20(void) {
  * Each slot must have bit 0 set in both flag and mask.
  * The table at scratchpad +0x5C dispatches by kind, then subkind. */
 void Actor_step_pool_40(void) {
-    /* PS1-layout: D_800C3580 is 4 slots of 0x5A4 bytes, an ObjHdr at +0; the cursor Actor_pool_40_cursor holds a slot's address */
-    for (Actor_pool_40_cursor = PS1_A(D_800C3580); Actor_pool_40_cursor < PS1_A(D_800C3580) + 0x1690; Actor_pool_40_cursor += 0x5A4) {
+    /* PS1-layout: Pool_class40_records is 4 slots of 0x5A4 bytes, an ObjHdr at +0; the cursor Actor_pool_40_cursor holds a slot's address */
+    for (Actor_pool_40_cursor = PS1_A(Pool_class40_records); Actor_pool_40_cursor < PS1_A(Pool_class40_records) + 0x1690; Actor_pool_40_cursor += 0x5A4) {
         ObjHdr *actor = PS1_P(ObjHdr, Actor_pool_40_cursor);
 
         if (actor->flag & actor->mask & 1) {
@@ -1108,15 +1108,15 @@ void Actor_step_pool_10(void) {
     }
 }
 
-/* Walks the 32 slots (0x10C bytes each) of D_8009CF88 up to D_8009F108 with the cursor Actor_pool_slot_cursor;
+/* Walks the 32 slots (0x10C bytes each) of Pool_class60_records up to D_8009F108 with the cursor Actor_pool_slot_cursor;
  * for a slot where mask 0x01 is set in both its flag and mask bytes, calls entry [kind] of the table
  * whose address is the scratchpad word at +0x60 when kind is below 0x80, else Actor_kind_handlers[kind], with
  * the slot. */
 void Actor_step_pool_60(void) {
-    /* PS1-layout: D_8009CF88 is 32 slots of 0x10C bytes (up to D_8009F108), an ObjHdr at +0; the cursor Actor_pool_slot_cursor
+    /* PS1-layout: Pool_class60_records is 32 slots of 0x10C bytes (up to D_8009F108), an ObjHdr at +0; the cursor Actor_pool_slot_cursor
      * holds a slot's address */
-    Actor_pool_slot_cursor = PS1_A(D_8009CF88);
-    if (Actor_pool_slot_cursor < PS1_A(D_8009CF88) + 0x2180) {
+    Actor_pool_slot_cursor = PS1_A(Pool_class60_records);
+    if (Actor_pool_slot_cursor < PS1_A(Pool_class60_records) + 0x2180) {
         do {
             ObjHdr *r = PS1_P(ObjHdr, Actor_pool_slot_cursor);
 

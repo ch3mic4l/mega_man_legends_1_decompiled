@@ -38,14 +38,14 @@ Apply this diff to the FUNCTIONAL body at `12647b6583`. A normal main link with 
      }
      Draw_timer_last[0] = VSync(1);
 -    for (i = 3; i >= 0; i--) {
--        obj = D_800C3580 + i * 0x5A4;
+-        obj = Pool_class40_records + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +    count = 4;
 +    first_offset = 4 * 0x5A4;
 +    do {
 +        first_offset -= 0x5A4;
-+        obj = D_800C3580 + first_offset;
++        obj = Pool_class40_records + first_offset;
 +        count--;
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +            if (((s8)obj[0] & obj[6] & 2) != 0) {

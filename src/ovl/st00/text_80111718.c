@@ -98,7 +98,7 @@ void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
-extern u32 D_8009888C;
+extern u32 Pool_player_in_use;
 extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
 /* The table at D_80164004 (outside this overlay's own data, loaded with the stage chunk): 8-byte entries of x, y, w, h and a
  * word; the original addresses each field as a symbol of its own. */
@@ -426,7 +426,7 @@ void Stg_watch_init(StgRec *obj) {
 
 /* MATCHING since m7-fableswarm1 (FUNCTIONAL before); its functest is kept (src/pc/functest/st00_Stg_watch_update.c). */
 extern u8 St00_watch_spawn_pairs[], St00_watch_first_spawn_id[];
-extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989CC;
+extern u32 Pool_class20_in_use, Pool_class40_in_use, Pool_class60_in_use, Pool_classE0_in_use;
 extern u32 D_801224E0, D_801224DC, D_801224E4, D_801224E8;
 s32 Pool_class_of_id(u32 arg0);
 void func_8001DA8C(u32);
@@ -464,7 +464,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x20: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800987E8 ^ D_801224E0) & D_801224E0;
+                                work_b = (Pool_class20_in_use ^ D_801224E0) & D_801224E0;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -479,7 +479,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x40: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_80098B20 ^ D_801224DC) & D_801224DC;
+                                work_b = (Pool_class40_in_use ^ D_801224DC) & D_801224DC;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -494,7 +494,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x60: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800987CC ^ D_801224E4) & D_801224E4;
+                                work_b = (Pool_class60_in_use ^ D_801224E4) & D_801224E4;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -509,7 +509,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0xE0: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800989CC ^ D_801224E8) & D_801224E8;
+                                work_b = (Pool_classE0_in_use ^ D_801224E8) & D_801224E8;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -536,7 +536,7 @@ void Stg_watch_update(StgRec *rec) {
                 do {
                     switch (Pool_class_of_id(*code)) {
                     case 0x20:
-                        work_b = (D_800987E8 ^ D_801224E0) & D_801224E0;
+                        work_b = (Pool_class20_in_use ^ D_801224E0) & D_801224E0;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -544,7 +544,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0x40:
-                        work_b = (D_80098B20 ^ D_801224DC) & D_801224DC;
+                        work_b = (Pool_class40_in_use ^ D_801224DC) & D_801224DC;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -552,7 +552,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0x60:
-                        work_b = (D_800987CC ^ D_801224E4) & D_801224E4;
+                        work_b = (Pool_class60_in_use ^ D_801224E4) & D_801224E4;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -560,7 +560,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0xE0:
-                        work_b = (D_800989CC ^ D_801224E8) & D_801224E8;
+                        work_b = (Pool_classE0_in_use ^ D_801224E8) & D_801224E8;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -577,10 +577,10 @@ void Stg_watch_update(StgRec *rec) {
             entry_addr += sizeof(StgWatch);
         } while (PS1_P(StgWatch, entry_addr)->end != -1);
     }
-    D_801224E0 = D_800987E8;
-    D_801224DC = D_80098B20;
-    D_801224E4 = D_800987CC;
-    D_801224E8 = D_800989CC;
+    D_801224E0 = Pool_class20_in_use;
+    D_801224DC = Pool_class40_in_use;
+    D_801224E4 = Pool_class60_in_use;
+    D_801224E8 = Pool_classE0_in_use;
 }
 
 /* MATCHING; its PC behaviour is checked by the native test src/pc/functest/st00_Stg_watch_spawn_list.c (pc_functest). */

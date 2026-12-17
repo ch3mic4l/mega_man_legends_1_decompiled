@@ -13,14 +13,14 @@
  *     record with s1 set is killed, with s1 clear it is passed to Pool_apply_hold_flags(rec, flags). The next record is s0 + stride at the bottom of the loop;
  *
  *       bit  pool (first record)     n   stride  in-use word    kill
- *       0    D_800B51B0 (players)    2   0x5F4   D_8009888C     the word is loaded again, bit 0x80000000 >> s2 cleared and stored, record byte 0 = 0
- *       1    D_8009F108              16  0x3C0   D_800987E8     Contact_clear_carry_links(rec), func_80031824(rec)
- *       2    D_800C3580              4   0x5A4   D_80098B20     Contact_clear_carry_links(rec), Pool_defer_class40_free(rec)
+ *       0    D_800B51B0 (players)    2   0x5F4   Pool_player_in_use     the word is loaded again, bit 0x80000000 >> s2 cleared and stored, record byte 0 = 0
+ *       1    D_8009F108              16  0x3C0   Pool_class20_in_use     Contact_clear_carry_links(rec), func_80031824(rec)
+ *       2    Pool_class40_records              4   0x5A4   Pool_class40_in_use     Contact_clear_carry_links(rec), Pool_defer_class40_free(rec)
  *       3    Pool_child_effect_records              16  0x10C   Pool_child_effect_in_use     Contact_clear_carry_links(rec), Pool_defer_child_effect_free(rec)
  *       7    Pool_classC0_records              16  0x24    Pool_classC0_in_use     Pool_defer_classC0_free(rec)
- *       8    Pool_classE0_records              32  0x50    D_800989CC     Contact_clear_carry_links(rec), Pool_defer_classE0_free(rec)
+ *       8    Pool_classE0_records              32  0x50    Pool_classE0_in_use     Contact_clear_carry_links(rec), Pool_defer_classE0_free(rec)
  *
- *   - bit 4: D_8009CF88, 32 records of 0x10C, word D_800987CC: a record is live when the word's bit is set (signed test of s4 << s2) or, when it is not, when
+ *   - bit 4: Pool_class60_records, 32 records of 0x10C, word Pool_class60_in_use: a record is live when the word's bit is set (signed test of s4 << s2) or, when it is not, when
  *     byte 0 & 3 is nonzero (lbu, andi 3); kill: Contact_clear_carry_links(rec), func_800318D8(rec); else Pool_apply_hold_flags(rec, flags);
  *   - bits 5 and 6: the 64 records of 0x48 at Pool_class80_records as two groups of 32 (s5 walks Pool_class80_in_use, one word per group, loaded at the start of each group; s1 runs
  *     on over the 64 records), live by the group's word bit; bit 5 takes the live records whose byte +2 is 0x80 or more (sltiu v0, v0, 0x80; skip when set),
@@ -30,15 +30,15 @@
  *   - Pool_apply_hold_flags(rec, flags): the same four steps on byte +6;
  *   - the callees' effects, for the model and the literal rows: free(rec) (31824 / 3187C / 318D8 / 31930 / 319F4 / 31A4C): pending word = (pending | 0x80000000 >> k)
  *     & in-use word, k the record's index, and byte 0 = 0; func_80031988(rec): the same with the pending word Pool_class80_pending[g] and in-use word Pool_class80_in_use[g] of the
- *     record's group g = index / 32, bit by index & 31; Contact_clear_carry_links(a): for the in-use records of the four pools players, D_8009F108, D_800C3580, D_8009CF88 (in
+ *     record's group g = index / 32, bit by index & 31; Contact_clear_carry_links(a): for the in-use records of the four pools players, D_8009F108, Pool_class40_records, Pool_class60_records (in
  *     this order, each word loaded just before its loop): when byte +0x76 is nonzero and the word +0xC0 equals a (the freed record's PS1 address), both are
  *     cleared. The in-use words are only changed by the player kill.
  *
  * Three readings of every fixture row: the literal row (the scene `pre`, the changes `post`, every number written by hand from the table above: slot k is bit
  * 31 - k; the expected image is the initial image plus exactly those changes, so every other byte of the six windows below, GTE-free, must stay as it was),
  * `model()` (the asm's control flow on a shadow copy of the windows, with its own implementation of the callees' effects) and the C. model == literal == C is
- * required of each row (windows: the in-use and pending words' page, the contiguous region D_8009CF88 .. Main_ordering_tables (pools 4, 1, 7 and the 64 records), the
- * players, the title records, Pool_classE0_records with Pool_child_effect_records, and D_800C3580, each with 0x40 margin bytes). The seeded random sweeps compare model and C over
+ * required of each row (windows: the in-use and pending words' page, the contiguous region Pool_class60_records .. Main_ordering_tables (pools 4, 1, 7 and the 64 records), the
+ * players, the title records, Pool_classE0_records with Pool_child_effect_records, and Pool_class40_records, each with 0x40 margin bytes). The seeded random sweeps compare model and C over
  * all windows and assert that every path of the asm was taken (counters in the model). Controls: a stray store applied to both results must be rejected by
  * the literal image (collateral); each of six flawed models must fail at least one literal row; the title-record rows put a record beyond the 11th
  * and a dead record in. Fills: every byte of a window has its bit 7 set and its low two bits clear unless a row sets it (so byte 0 & 3 is 0, byte +2 is 0x80 or
@@ -625,7 +625,7 @@ static const Row rows[] = {
     {"p1 kill, P0 holder scanned (mask 2)", 2, 0x80,
      {L(W0, S31), L(W1, S31), B(P0(0), 0xFF), B(P1(0), 0xFF), B(P0(0) + 0x76, 1), L(P0(0) + 0xC0, A(P1(0))), END},
      {B(P1(0), 0), L(PE1, S31), B(P0(0) + 0x76, 0), L(P0(0) + 0xC0, 0), END}},
-    /* ---- bit 2, D_800C3580 ---- */
+    /* ---- bit 2, Pool_class40_records ---- */
     {"p2 kill slots 0 and 2, the pending word masked", 4, 0x80,
      {L(W2, 0xA000FFFFu), L(PE2, 0x0F0F0F0Fu), L(W1, 0x01000000u), L(W4, S31),
       B(P2(0), 0xFF), B(P2(2), 0xFF), B(P2(1), 0xFF),
@@ -642,7 +642,7 @@ static const Row rows[] = {
     {"p3 handoff 0x04", 8, 0x04,
      {L(W3, S31), B(P3(0) + 6, 0x00), END},
      {B(P3(0) + 6, 0x02), END}},
-    /* ---- bit 4, D_8009CF88 ---- */
+    /* ---- bit 4, Pool_class60_records ---- */
     {"p4 kill by the word: slots 0 and 31", 0x10, 0x80,
      {L(W4, (S31 | 1u)), L(PE4, 0), B(P4(0), 0xFF), B(P4(31), 0xFF), B(P4(1), 0xFC), END},
      {B(P4(0), 0), B(P4(31), 0), L(PE4, (S31 | 1u)), END}},

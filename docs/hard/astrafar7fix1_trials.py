@@ -7,7 +7,7 @@ from pathlib import Path
 SOURCE = Path("src/main/game_8002D004.c")
 UNIT = "main/game_8002D004"
 FUNCTION = "func_8002EE90"
-MEMBERS = "D_8009888C[0]"
+MEMBERS = "Pool_player_in_use[0]"
 BIT = "((1u << 31) >> i)"
 CLEAR = f"{MEMBERS} &= ~{BIT};"
 ACTIVE = "(s32)(occupied << i) < 0"
@@ -25,9 +25,9 @@ def once(text, old, new):
 def forms(player):
     yield "direct", player
     yield "local-slot-bit", once(player, CLEAR,
-        "u32 slot_bit = (1u << 31) >> i;\n                    D_8009888C[0] &= ~slot_bit;")
+        "u32 slot_bit = (1u << 31) >> i;\n                    Pool_player_in_use[0] &= ~slot_bit;")
     yield "live-word", once(player, CLEAR,
-        "u32 live = D_8009888C[0];\n                    D_8009888C[0] = live & ~((1u << 31) >> i);")
+        "u32 live = Pool_player_in_use[0];\n                    Pool_player_in_use[0] = live & ~((1u << 31) >> i);")
     yield "bit-number", once(player, BIT, "(1u << (31 - i))")
     yield "test-slot-bit", once(player, ACTIVE, f"occupied & {BIT}")
     yield "shift-snapshot", once(once(player, ACTIVE, "(s32)occupied < 0"),

@@ -3375,9 +3375,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
 +                            switch (Pool_class_of_id(slot[1])) {
                              case 0x20:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987E8, D_8011E9D4, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_class20_in_use, D_8011E9D4, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot[1]);
-+                                if (STG_EDGE(D_800987E8, D_8011E9D4, slot[1]) != 0) {
++                                if (STG_EDGE(Pool_class20_in_use, D_8011E9D4, slot[1]) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -3387,9 +3387,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
                                  break;
                              case 0x40:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_80098B20[0], D_8011E9D0, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_class40_in_use[0], D_8011E9D0, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot[1]);
-+                                if (STG_EDGE(D_80098B20[0], D_8011E9D0, slot[1]) != 0) {
++                                if (STG_EDGE(Pool_class40_in_use[0], D_8011E9D0, slot[1]) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -3399,9 +3399,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
                                  break;
                              case 0x60:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987CC, D_8011E9D8, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_class60_in_use, D_8011E9D8, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot[1]);
-+                                if (STG_EDGE(D_800987CC, D_8011E9D8, slot[1]) != 0) {
++                                if (STG_EDGE(Pool_class60_in_use, D_8011E9D8, slot[1]) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -3411,9 +3411,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
                                  break;
                              case 0xE0:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800989CC, D_8011E9DC, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_classE0_in_use, D_8011E9DC, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot[1]);
-+                                if (STG_EDGE(D_800989CC, D_8011E9DC, slot[1]) != 0) {
++                                if (STG_EDGE(Pool_classE0_in_use, D_8011E9DC, slot[1]) != 0) {
                                  notify:
 -                                    code += 2;
 +
@@ -3446,7 +3446,7 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
 -                    switch (Pool_class_of_id(code[0])) {
 +                    switch (Pool_class_of_id(slot[1])) {
                      case 0x20:
-                         cur = D_800987E8;
+                         cur = Pool_class20_in_use;
 @@ -325,14 +325,14 @@
                          break;
                      default:
@@ -3553,9 +3553,9 @@ Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
 +                            switch (Pool_class_of_id(slot[1])) {
                              case 0x20:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987E8, D_80110CCC, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_class20_in_use, D_80110CCC, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot[1]);
-+                                if (STG_EDGE(D_800987E8, D_80110CCC, slot[1]) != 0) {
++                                if (STG_EDGE(Pool_class20_in_use, D_80110CCC, slot[1]) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -3565,9 +3565,9 @@ Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
                                  break;
                              case 0x40:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_80098B20[0], D_80110CC8, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_class40_in_use[0], D_80110CC8, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot[1]);
-+                                if (STG_EDGE(D_80098B20[0], D_80110CC8, slot[1]) != 0) {
++                                if (STG_EDGE(Pool_class40_in_use[0], D_80110CC8, slot[1]) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -3577,9 +3577,9 @@ Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
                                  break;
                              case 0x60:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987CC, D_80110CD0, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_class60_in_use, D_80110CD0, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot[1]);
-+                                if (STG_EDGE(D_800987CC, D_80110CD0, slot[1]) != 0) {
++                                if (STG_EDGE(Pool_class60_in_use, D_80110CD0, slot[1]) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -3589,9 +3589,9 @@ Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
                                  break;
                              case 0xE0:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800989CC, D_80110CD4, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_classE0_in_use, D_80110CD4, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot[1]);
-+                                if (STG_EDGE(D_800989CC, D_80110CD4, slot[1]) != 0) {
++                                if (STG_EDGE(Pool_classE0_in_use, D_80110CD4, slot[1]) != 0) {
                                  notify:
 -                                    code += 2;
 +
@@ -3624,7 +3624,7 @@ Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
 -                    switch (Pool_class_of_id(code[0])) {
 +                    switch (Pool_class_of_id(slot[1])) {
                      case 0x20:
-                         cur = D_800987E8;
+                         cur = Pool_class20_in_use;
 @@ -183,14 +183,14 @@
                          break;
                      default:
@@ -3731,9 +3731,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
 +                            switch (Pool_class_of_id(slot[1])) {
                              case 0x20:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987E8, D_80118C90, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_class20_in_use, D_80118C90, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot[1]);
-+                                if (STG_EDGE(D_800987E8, D_80118C90, slot[1]) != 0) {
++                                if (STG_EDGE(Pool_class20_in_use, D_80118C90, slot[1]) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -3743,9 +3743,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
                                  break;
                              case 0x40:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_80098B20[0], D_80118C8C, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_class40_in_use[0], D_80118C8C, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot[1]);
-+                                if (STG_EDGE(D_80098B20[0], D_80118C8C, slot[1]) != 0) {
++                                if (STG_EDGE(Pool_class40_in_use[0], D_80118C8C, slot[1]) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -3755,9 +3755,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
                                  break;
                              case 0x60:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987CC, D_80118C94, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_class60_in_use, D_80118C94, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot[1]);
-+                                if (STG_EDGE(D_800987CC, D_80118C94, slot[1]) != 0) {
++                                if (STG_EDGE(Pool_class60_in_use, D_80118C94, slot[1]) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -3767,9 +3767,9 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
                                  break;
                              case 0xE0:
 -                                object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800989CC, D_80118C98, code[0]) != 0) {
+-                                if (STG_EDGE(Pool_classE0_in_use, D_80118C98, code[0]) != 0) {
 +                                object = (ObjHdr *)func_80036294(slot[1]);
-+                                if (STG_EDGE(D_800989CC, D_80118C98, slot[1]) != 0) {
++                                if (STG_EDGE(Pool_classE0_in_use, D_80118C98, slot[1]) != 0) {
                                  notify:
 -                                    code += 2;
 +
@@ -3802,7 +3802,7 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
 -                    switch (Pool_class_of_id(code[0])) {
 +                    switch (Pool_class_of_id(slot[1])) {
                      case 0x20:
-                         cur = D_800987E8;
+                         cur = Pool_class20_in_use;
 @@ -264,14 +264,14 @@
                          break;
                      default:
@@ -5807,7 +5807,7 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
                                  break;
                              case 0xE0:
 @@ -284,16 +281,14 @@
-                                 if (STG_EDGE(D_800989CC, D_8011E9DC, code[0]) != 0) {
+                                 if (STG_EDGE(Pool_classE0_in_use, D_8011E9DC, code[0]) != 0) {
                                  notify:
 -                                    code += 2;
 -                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
@@ -5841,7 +5841,7 @@ Parent: advance-after-dispatch. Stg_watch_update 108/3091, 1220/1216 B.
      u8 *code, *slot;
 
 @@ -281,5 +282,5 @@
-                                 if (STG_EDGE(D_800989CC, D_8011E9DC, code[0]) != 0) {
+                                 if (STG_EDGE(Pool_classE0_in_use, D_8011E9DC, code[0]) != 0) {
                                  notify:
 -                                        func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
 +                                        func_8001DA8C(PS1_P(WatchTarget, ent->targets)[(s8)slot[0]].flag);
@@ -5911,7 +5911,7 @@ Parent: BASE. Stg_watch_update 89/2435, 1220/1216 B.
                                  break;
                              case 0xE0:
 @@ -142,16 +139,14 @@
-                                 if (STG_EDGE(D_800989CC, D_80110CD4, code[0]) != 0) {
+                                 if (STG_EDGE(Pool_classE0_in_use, D_80110CD4, code[0]) != 0) {
                                  notify:
 -                                    code += 2;
 -                                    func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, entry_addr)->targets) + (s8)slot[0] * 24 + 0x14)); /* PS1-layout */
@@ -5945,7 +5945,7 @@ Parent: advance-after-dispatch. Stg_watch_update 89/2435, 1220/1216 B.
      u8 *code, *slot;
 
 @@ -139,5 +140,5 @@
-                                 if (STG_EDGE(D_800989CC, D_80110CD4, code[0]) != 0) {
+                                 if (STG_EDGE(Pool_classE0_in_use, D_80110CD4, code[0]) != 0) {
                                  notify:
 -                                        func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, entry_addr)->targets) + (s8)slot[0] * 24 + 0x14)); /* PS1-layout */
 +                                        func_8001DA8C(PS1_P(WatchTarget, PS1_P(StgWatch, entry_addr)->targets)[(s8)slot[0]].flag); /* PS1-layout */
@@ -6015,7 +6015,7 @@ Parent: BASE. Stg_watch_update 108/3091, 1220/1216 B.
                                  break;
                              case 0xE0:
 @@ -223,16 +220,14 @@
-                                 if (STG_EDGE(D_800989CC, D_80118C98, code[0]) != 0) {
+                                 if (STG_EDGE(Pool_classE0_in_use, D_80118C98, code[0]) != 0) {
                                  notify:
 -                                    code += 2;
 -                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
@@ -6049,7 +6049,7 @@ Parent: advance-after-dispatch. Stg_watch_update 108/3091, 1220/1216 B.
      u8 *code, *slot;
 
 @@ -220,5 +221,5 @@
-                                 if (STG_EDGE(D_800989CC, D_80118C98, code[0]) != 0) {
+                                 if (STG_EDGE(Pool_classE0_in_use, D_80118C98, code[0]) != 0) {
                                  notify:
 -                                        func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
 +                                        func_8001DA8C(PS1_P(WatchTarget, ent->targets)[(s8)slot[0]].flag);

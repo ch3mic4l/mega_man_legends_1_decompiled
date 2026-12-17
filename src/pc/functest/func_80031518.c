@@ -1,9 +1,9 @@
-/* Equivalence test of `func_80031518` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays): takes the first free slot of the 32-slot pool D_8009CF88 (slots of
- * 0x10C bytes), in-use word D_800987CC: the first slot whose bit is clear is marked in use and its header fields are cleared, its address is
+/* Equivalence test of `func_80031518` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays): takes the first free slot of the 32-slot pool Pool_class60_records (slots of
+ * 0x10C bytes), in-use word Pool_class60_in_use: the first slot whose bit is clear is marked in use and its header fields are cleared, its address is
  * returned; 0 when all 32 are in use.
  * The expectation comes from the original asm, read instruction by instruction (func_80031518.s of the matching build's split):
  *
- *   - the in-use word is loaded once before the loop; the index i runs 0..31, the slot cursor starts at D_8009CF88 and advances 0x10C per index
+ *   - the in-use word is loaded once before the loop; the index i runs 0..31, the slot cursor starts at Pool_class60_records and advances 0x10C per index
  *     (in the delay slot of the loop branch, so after the compare);
  *   - slot i is free when the loaded word shifted left by i (variable shift) is not negative (signed branch on the sign): bit 31 - i clear;
  *   - on a free slot: the in-use word is loaded again, 0x80000000 >> i is shifted out, the words at +0x10 and +0x78 are zeroed, the in-use word
@@ -33,9 +33,9 @@ u8 *func_80031518(void);
 
 #define NSLOT 32
 #define STRIDE 0x10Cu
-#define POOL_OFF 0x0009CF88u       /* D_8009CF88: 32 slots of 0x10C bytes */
+#define POOL_OFF 0x0009CF88u       /* Pool_class60_records: 32 slots of 0x10C bytes */
 #define POOL_LEN (NSLOT * STRIDE)
-#define INUSE_OFF 0x000987CCu      /* D_800987CC */
+#define INUSE_OFF 0x000987CCu      /* Pool_class60_in_use */
 #define AREA_LO (INUSE_OFF & ~0xFFu) /* the words around the in-use word */
 #define AREA_LO_LEN 0x200u
 #define AREA_HI ((POOL_OFF - 0x100u) & ~0xFu) /* the pool with margins on both sides */

@@ -5053,7 +5053,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_8002D004.c
 @@ -956,8 +956,5 @@
              if (place != 0) {
-                 D_8009888C[0] |= (1u << 31) >> r->h2.b[1];
+                 Pool_player_in_use[0] |= (1u << 31) >> r->h2.b[1];
 -                pl = D_800B51B0 + 0x5F4; /* PS1-layout: the second player record */
 -                if (r->h2.b[1] == 0) {
 -                    pl -= 0x5F4;
@@ -5081,7 +5081,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
          case 0x00:
              if (place != 0) {
 +                u8 *pl, *q;
-                 D_8009888C[0] |= (1u << 31) >> r->h2.b[1];
+                 Pool_player_in_use[0] |= (1u << 31) >> r->h2.b[1];
                  pl = D_800B51B0 + 0x5F4; /* PS1-layout: the second player record */
 ```
 

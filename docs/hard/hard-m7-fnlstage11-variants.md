@@ -10089,8 +10089,8 @@ Normal 87/3925, 1212/1216 B.
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987E8, D_80110CCC, code[0]) != 0) {
-+                                if (((~(u32)D_800987E8 & (u32)D_80110CCC) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class20_in_use, D_80110CCC, code[0]) != 0) {
++                                if (((~(u32)Pool_class20_in_use & (u32)D_80110CCC) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -10098,8 +10098,8 @@ Normal 87/3925, 1212/1216 B.
                                  break;
                              case 0x40:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_80098B20[0], D_80110CC8, code[0]) != 0) {
-+                                if (((~(u32)D_80098B20[0] & (u32)D_80110CC8) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class40_in_use[0], D_80110CC8, code[0]) != 0) {
++                                if (((~(u32)Pool_class40_in_use[0] & (u32)D_80110CC8) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10107,8 +10107,8 @@ Normal 87/3925, 1212/1216 B.
                                  break;
                              case 0x60:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987CC, D_80110CD0, code[0]) != 0) {
-+                                if (((~(u32)D_800987CC & (u32)D_80110CD0) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class60_in_use, D_80110CD0, code[0]) != 0) {
++                                if (((~(u32)Pool_class60_in_use & (u32)D_80110CD0) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10116,8 +10116,8 @@ Normal 87/3925, 1212/1216 B.
                                  break;
                              case 0xE0:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800989CC, D_80110CD4, code[0]) != 0) {
-+                                if (((~(u32)D_800989CC & (u32)D_80110CD4) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_classE0_in_use, D_80110CD4, code[0]) != 0) {
++                                if (((~(u32)Pool_classE0_in_use & (u32)D_80110CD4) & (0x80000000u >> (code[0] & 31))) != 0) {
                                  notify:
                                      code += 2;
                                      func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, entry_addr)->targets) + (s8)slot[0] * 24 + 0x14)); /* PS1-layout */
@@ -10145,8 +10145,8 @@ Normal 78/4835, 1212/1216 B.
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987E8, D_80110CCC, code[0]) != 0) {
-+                                if ((((~(u32)D_800987E8 & (u32)D_80110CCC) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class20_in_use, D_80110CCC, code[0]) != 0) {
++                                if ((((~(u32)Pool_class20_in_use & (u32)D_80110CCC) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -10154,8 +10154,8 @@ Normal 78/4835, 1212/1216 B.
                                  break;
                              case 0x40:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_80098B20[0], D_80110CC8, code[0]) != 0) {
-+                                if ((((~(u32)D_80098B20[0] & (u32)D_80110CC8) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class40_in_use[0], D_80110CC8, code[0]) != 0) {
++                                if ((((~(u32)Pool_class40_in_use[0] & (u32)D_80110CC8) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10163,8 +10163,8 @@ Normal 78/4835, 1212/1216 B.
                                  break;
                              case 0x60:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987CC, D_80110CD0, code[0]) != 0) {
-+                                if ((((~(u32)D_800987CC & (u32)D_80110CD0) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class60_in_use, D_80110CD0, code[0]) != 0) {
++                                if ((((~(u32)Pool_class60_in_use & (u32)D_80110CD0) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10172,8 +10172,8 @@ Normal 78/4835, 1212/1216 B.
                                  break;
                              case 0xE0:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800989CC, D_80110CD4, code[0]) != 0) {
-+                                if ((((~(u32)D_800989CC & (u32)D_80110CD4) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_classE0_in_use, D_80110CD4, code[0]) != 0) {
++                                if ((((~(u32)Pool_classE0_in_use & (u32)D_80110CD4) << (code[0] & 31)) & 0x80000000u) != 0) {
                                  notify:
                                      code += 2;
                                      func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, entry_addr)->targets) + (s8)slot[0] * 24 + 0x14)); /* PS1-layout */
@@ -10223,8 +10223,8 @@ Normal 87/3925, 1212/1216 B.
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987E8, D_80116254, code[0]) != 0) {
-+                                if (((~(u32)D_800987E8 & (u32)D_80116254) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class20_in_use, D_80116254, code[0]) != 0) {
++                                if (((~(u32)Pool_class20_in_use & (u32)D_80116254) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -10232,8 +10232,8 @@ Normal 87/3925, 1212/1216 B.
                                  break;
                              case 0x40:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_80098B20[0], D_80116250, code[0]) != 0) {
-+                                if (((~(u32)D_80098B20[0] & (u32)D_80116250) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class40_in_use[0], D_80116250, code[0]) != 0) {
++                                if (((~(u32)Pool_class40_in_use[0] & (u32)D_80116250) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10241,8 +10241,8 @@ Normal 87/3925, 1212/1216 B.
                                  break;
                              case 0x60:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987CC, D_80116258, code[0]) != 0) {
-+                                if (((~(u32)D_800987CC & (u32)D_80116258) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class60_in_use, D_80116258, code[0]) != 0) {
++                                if (((~(u32)Pool_class60_in_use & (u32)D_80116258) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10250,8 +10250,8 @@ Normal 87/3925, 1212/1216 B.
                                  break;
                              case 0xE0:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800989CC, D_8011625C, code[0]) != 0) {
-+                                if (((~(u32)D_800989CC & (u32)D_8011625C) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_classE0_in_use, D_8011625C, code[0]) != 0) {
++                                if (((~(u32)Pool_classE0_in_use & (u32)D_8011625C) & (0x80000000u >> (code[0] & 31))) != 0) {
                                  notify:
                                      code += 2;
                                      func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, entry_addr)->targets) + (s8)slot[0] * 24 + 0x14)); /* PS1-layout */
@@ -10279,8 +10279,8 @@ Normal 78/4835, 1212/1216 B.
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987E8, D_80116254, code[0]) != 0) {
-+                                if ((((~(u32)D_800987E8 & (u32)D_80116254) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class20_in_use, D_80116254, code[0]) != 0) {
++                                if ((((~(u32)Pool_class20_in_use & (u32)D_80116254) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -10288,8 +10288,8 @@ Normal 78/4835, 1212/1216 B.
                                  break;
                              case 0x40:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_80098B20[0], D_80116250, code[0]) != 0) {
-+                                if ((((~(u32)D_80098B20[0] & (u32)D_80116250) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class40_in_use[0], D_80116250, code[0]) != 0) {
++                                if ((((~(u32)Pool_class40_in_use[0] & (u32)D_80116250) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10297,8 +10297,8 @@ Normal 78/4835, 1212/1216 B.
                                  break;
                              case 0x60:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987CC, D_80116258, code[0]) != 0) {
-+                                if ((((~(u32)D_800987CC & (u32)D_80116258) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class60_in_use, D_80116258, code[0]) != 0) {
++                                if ((((~(u32)Pool_class60_in_use & (u32)D_80116258) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10306,8 +10306,8 @@ Normal 78/4835, 1212/1216 B.
                                  break;
                              case 0xE0:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800989CC, D_8011625C, code[0]) != 0) {
-+                                if ((((~(u32)D_800989CC & (u32)D_8011625C) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_classE0_in_use, D_8011625C, code[0]) != 0) {
++                                if ((((~(u32)Pool_classE0_in_use & (u32)D_8011625C) << (code[0] & 31)) & 0x80000000u) != 0) {
                                  notify:
                                      code += 2;
                                      func_8001DA8C(*(u32 *)(PS1_P(u8, PS1_P(StgWatch, entry_addr)->targets) + (s8)slot[0] * 24 + 0x14)); /* PS1-layout */
@@ -10648,8 +10648,8 @@ Normal 110/4581, 1212/1216 B.
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987E8, D_80118C90, code[0]) != 0) {
-+                                if (((~(u32)D_800987E8 & (u32)D_80118C90) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class20_in_use, D_80118C90, code[0]) != 0) {
++                                if (((~(u32)Pool_class20_in_use & (u32)D_80118C90) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -10657,8 +10657,8 @@ Normal 110/4581, 1212/1216 B.
                                  break;
                              case 0x40:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_80098B20[0], D_80118C8C, code[0]) != 0) {
-+                                if (((~(u32)D_80098B20[0] & (u32)D_80118C8C) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class40_in_use[0], D_80118C8C, code[0]) != 0) {
++                                if (((~(u32)Pool_class40_in_use[0] & (u32)D_80118C8C) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10666,8 +10666,8 @@ Normal 110/4581, 1212/1216 B.
                                  break;
                              case 0x60:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987CC, D_80118C94, code[0]) != 0) {
-+                                if (((~(u32)D_800987CC & (u32)D_80118C94) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class60_in_use, D_80118C94, code[0]) != 0) {
++                                if (((~(u32)Pool_class60_in_use & (u32)D_80118C94) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10675,8 +10675,8 @@ Normal 110/4581, 1212/1216 B.
                                  break;
                              case 0xE0:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800989CC, D_80118C98, code[0]) != 0) {
-+                                if (((~(u32)D_800989CC & (u32)D_80118C98) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_classE0_in_use, D_80118C98, code[0]) != 0) {
++                                if (((~(u32)Pool_classE0_in_use & (u32)D_80118C98) & (0x80000000u >> (code[0] & 31))) != 0) {
                                  notify:
                                      code += 2;
                                      func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
@@ -10704,8 +10704,8 @@ Normal 101/5516, 1212/1216 B.
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987E8, D_80118C90, code[0]) != 0) {
-+                                if ((((~(u32)D_800987E8 & (u32)D_80118C90) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class20_in_use, D_80118C90, code[0]) != 0) {
++                                if ((((~(u32)Pool_class20_in_use & (u32)D_80118C90) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -10713,8 +10713,8 @@ Normal 101/5516, 1212/1216 B.
                                  break;
                              case 0x40:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_80098B20[0], D_80118C8C, code[0]) != 0) {
-+                                if ((((~(u32)D_80098B20[0] & (u32)D_80118C8C) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class40_in_use[0], D_80118C8C, code[0]) != 0) {
++                                if ((((~(u32)Pool_class40_in_use[0] & (u32)D_80118C8C) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10722,8 +10722,8 @@ Normal 101/5516, 1212/1216 B.
                                  break;
                              case 0x60:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987CC, D_80118C94, code[0]) != 0) {
-+                                if ((((~(u32)D_800987CC & (u32)D_80118C94) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class60_in_use, D_80118C94, code[0]) != 0) {
++                                if ((((~(u32)Pool_class60_in_use & (u32)D_80118C94) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10731,8 +10731,8 @@ Normal 101/5516, 1212/1216 B.
                                  break;
                              case 0xE0:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800989CC, D_80118C98, code[0]) != 0) {
-+                                if ((((~(u32)D_800989CC & (u32)D_80118C98) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_classE0_in_use, D_80118C98, code[0]) != 0) {
++                                if ((((~(u32)Pool_classE0_in_use & (u32)D_80118C98) << (code[0] & 31)) & 0x80000000u) != 0) {
                                  notify:
                                      code += 2;
                                      func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
@@ -10782,8 +10782,8 @@ Normal 110/4581, 1212/1216 B.
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987E8, D_80139750, code[0]) != 0) {
-+                                if (((~(u32)D_800987E8 & (u32)D_80139750) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class20_in_use, D_80139750, code[0]) != 0) {
++                                if (((~(u32)Pool_class20_in_use & (u32)D_80139750) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -10791,8 +10791,8 @@ Normal 110/4581, 1212/1216 B.
                                  break;
                              case 0x40:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_80098B20[0], D_8013974C, code[0]) != 0) {
-+                                if (((~(u32)D_80098B20[0] & (u32)D_8013974C) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class40_in_use[0], D_8013974C, code[0]) != 0) {
++                                if (((~(u32)Pool_class40_in_use[0] & (u32)D_8013974C) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10800,8 +10800,8 @@ Normal 110/4581, 1212/1216 B.
                                  break;
                              case 0x60:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987CC, D_80139754, code[0]) != 0) {
-+                                if (((~(u32)D_800987CC & (u32)D_80139754) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class60_in_use, D_80139754, code[0]) != 0) {
++                                if (((~(u32)Pool_class60_in_use & (u32)D_80139754) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10809,8 +10809,8 @@ Normal 110/4581, 1212/1216 B.
                                  break;
                              case 0xE0:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800989CC, D_80139758, code[0]) != 0) {
-+                                if (((~(u32)D_800989CC & (u32)D_80139758) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_classE0_in_use, D_80139758, code[0]) != 0) {
++                                if (((~(u32)Pool_classE0_in_use & (u32)D_80139758) & (0x80000000u >> (code[0] & 31))) != 0) {
                                  notify:
                                      code += 2;
                                      func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
@@ -10838,8 +10838,8 @@ Normal 101/5516, 1212/1216 B.
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987E8, D_80139750, code[0]) != 0) {
-+                                if ((((~(u32)D_800987E8 & (u32)D_80139750) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class20_in_use, D_80139750, code[0]) != 0) {
++                                if ((((~(u32)Pool_class20_in_use & (u32)D_80139750) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -10847,8 +10847,8 @@ Normal 101/5516, 1212/1216 B.
                                  break;
                              case 0x40:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_80098B20[0], D_8013974C, code[0]) != 0) {
-+                                if ((((~(u32)D_80098B20[0] & (u32)D_8013974C) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class40_in_use[0], D_8013974C, code[0]) != 0) {
++                                if ((((~(u32)Pool_class40_in_use[0] & (u32)D_8013974C) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10856,8 +10856,8 @@ Normal 101/5516, 1212/1216 B.
                                  break;
                              case 0x60:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987CC, D_80139754, code[0]) != 0) {
-+                                if ((((~(u32)D_800987CC & (u32)D_80139754) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class60_in_use, D_80139754, code[0]) != 0) {
++                                if ((((~(u32)Pool_class60_in_use & (u32)D_80139754) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10865,8 +10865,8 @@ Normal 101/5516, 1212/1216 B.
                                  break;
                              case 0xE0:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800989CC, D_80139758, code[0]) != 0) {
-+                                if ((((~(u32)D_800989CC & (u32)D_80139758) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_classE0_in_use, D_80139758, code[0]) != 0) {
++                                if ((((~(u32)Pool_classE0_in_use & (u32)D_80139758) << (code[0] & 31)) & 0x80000000u) != 0) {
                                  notify:
                                      code += 2;
                                      func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
@@ -10916,8 +10916,8 @@ Normal 110/4581, 1212/1216 B.
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987E8, D_8011A6CC, code[0]) != 0) {
-+                                if (((~(u32)D_800987E8 & (u32)D_8011A6CC) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class20_in_use, D_8011A6CC, code[0]) != 0) {
++                                if (((~(u32)Pool_class20_in_use & (u32)D_8011A6CC) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -10925,8 +10925,8 @@ Normal 110/4581, 1212/1216 B.
                                  break;
                              case 0x40:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_80098B20[0], D_8011A6C8, code[0]) != 0) {
-+                                if (((~(u32)D_80098B20[0] & (u32)D_8011A6C8) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class40_in_use[0], D_8011A6C8, code[0]) != 0) {
++                                if (((~(u32)Pool_class40_in_use[0] & (u32)D_8011A6C8) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10934,8 +10934,8 @@ Normal 110/4581, 1212/1216 B.
                                  break;
                              case 0x60:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987CC, D_8011A6D0, code[0]) != 0) {
-+                                if (((~(u32)D_800987CC & (u32)D_8011A6D0) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_class60_in_use, D_8011A6D0, code[0]) != 0) {
++                                if (((~(u32)Pool_class60_in_use & (u32)D_8011A6D0) & (0x80000000u >> (code[0] & 31))) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10943,8 +10943,8 @@ Normal 110/4581, 1212/1216 B.
                                  break;
                              case 0xE0:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800989CC, D_8011A6D4, code[0]) != 0) {
-+                                if (((~(u32)D_800989CC & (u32)D_8011A6D4) & (0x80000000u >> (code[0] & 31))) != 0) {
+-                                if (STG_EDGE(Pool_classE0_in_use, D_8011A6D4, code[0]) != 0) {
++                                if (((~(u32)Pool_classE0_in_use & (u32)D_8011A6D4) & (0x80000000u >> (code[0] & 31))) != 0) {
                                  notify:
                                      code += 2;
                                      func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
@@ -10972,8 +10972,8 @@ Normal 101/5516, 1212/1216 B.
                              switch (Pool_class_of_id(code[0])) {
                              case 0x20:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987E8, D_8011A6CC, code[0]) != 0) {
-+                                if ((((~(u32)D_800987E8 & (u32)D_8011A6CC) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class20_in_use, D_8011A6CC, code[0]) != 0) {
++                                if ((((~(u32)Pool_class20_in_use & (u32)D_8011A6CC) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout: the state byte of the object */
@@ -10981,8 +10981,8 @@ Normal 101/5516, 1212/1216 B.
                                  break;
                              case 0x40:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_80098B20[0], D_8011A6C8, code[0]) != 0) {
-+                                if ((((~(u32)D_80098B20[0] & (u32)D_8011A6C8) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class40_in_use[0], D_8011A6C8, code[0]) != 0) {
++                                if ((((~(u32)Pool_class40_in_use[0] & (u32)D_8011A6C8) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10990,8 +10990,8 @@ Normal 101/5516, 1212/1216 B.
                                  break;
                              case 0x60:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800987CC, D_8011A6D0, code[0]) != 0) {
-+                                if ((((~(u32)D_800987CC & (u32)D_8011A6D0) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_class60_in_use, D_8011A6D0, code[0]) != 0) {
++                                if ((((~(u32)Pool_class60_in_use & (u32)D_8011A6D0) << (code[0] & 31)) & 0x80000000u) != 0) {
                                      goto notify;
                                  }
                                  ((u8 *)object)[8] = 2; /* PS1-layout */
@@ -10999,8 +10999,8 @@ Normal 101/5516, 1212/1216 B.
                                  break;
                              case 0xE0:
                                  object = (ObjHdr *)func_80036294(code[0]);
--                                if (STG_EDGE(D_800989CC, D_8011A6D4, code[0]) != 0) {
-+                                if ((((~(u32)D_800989CC & (u32)D_8011A6D4) << (code[0] & 31)) & 0x80000000u) != 0) {
+-                                if (STG_EDGE(Pool_classE0_in_use, D_8011A6D4, code[0]) != 0) {
++                                if ((((~(u32)Pool_classE0_in_use & (u32)D_8011A6D4) << (code[0] & 31)) & 0x80000000u) != 0) {
                                  notify:
                                      code += 2;
                                      func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)slot[0] * 24 + 0x14));
@@ -11231,8 +11231,8 @@ Normal 12/370, 1312/1304 B.
                  accumulated = (u32)fx->f434 + (u32)damage;
                  fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
-+                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
++                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
 +                if (((u32)(u16)accumulated - threshold) <= 65535u) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
@@ -11342,8 +11342,8 @@ Normal 2/120, 1304/1304 B.
                  accumulated = (u32)fx->f434 + (u32)damage;
                  fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
-+                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
++                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
 +                if ((u16)accumulated >= threshold) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
@@ -11453,8 +11453,8 @@ Normal 2/120, 1304/1304 B.
                  accumulated = (u32)fx->f434 + (u32)damage;
                  fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
-+                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
++                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
 +                if (!(threshold > (u16)accumulated)) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;
@@ -11566,8 +11566,8 @@ Normal 25/1025, 1300/1304 B.
                  accumulated = (u32)fx->f434 + (u32)damage;
 -                fx->f434 = accumulated;
                  sound_id = 0xA0;
--                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9]) {
-+                threshold = (u32)PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[9];
+-                if ((u16)accumulated >= (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9]) {
++                threshold = (u32)PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[9];
 +                if (threshold <= (u16)(fx->f434 = accumulated)) {
                      sound_id = 0xA2;
                      sound_pos = &rec->pos;

@@ -25,9 +25,9 @@ void Fog_set_far_color_and_near(s32 r, s32 g, s32 b, s32 near);
 void func_800318D8(u8 *rec);
 
 #define REC 0x001F0000u   /* a free-standing record */
-#define POOL 0x0009CF88u  /* D_8009CF88: 32 slots of 0x10C bytes */
+#define POOL 0x0009CF88u  /* Pool_class60_records: 32 slots of 0x10C bytes */
 #define POOL_LEN (32u * 0x10Cu)
-#define INUSE 0x000987CCu /* D_800987CC */
+#define INUSE 0x000987CCu /* Pool_class60_in_use */
 #define NFLAW 12
 #define NCASE 500
 

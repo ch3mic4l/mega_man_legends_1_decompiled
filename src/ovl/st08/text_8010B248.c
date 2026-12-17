@@ -685,7 +685,7 @@ void Stg_facing_actor_select_request(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St08_defer_record_10C_free_BC9C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -2369,7 +2369,7 @@ void Stg_stage_slots_run(ObjHdr *hdr) {
 
 extern StgCountEnt St08_route_group_counts[];
 extern u32 St08_route_group_actors[];
-extern u8 D_8009CF88[];
+extern u8 Pool_class60_records[];
 /* Creates record-pool slots for the stage and entry-point selection.
  * St08_route_group_counts supplies each group count; St08_route_group_actors holds the slots.
  * A nonzero entry point or unsupported stage releases this record.
@@ -2435,7 +2435,7 @@ void Stg_stage_slots_create(StgRec *rec) {
         slot->f02 = 4;
         slot->f0C = rec->f03;
         slot->f0D = index;
-        *((u8 *)rec + 0x14 + index) = ((u32)PS1_A(slot) - (u32)PS1_A(D_8009CF88)) / 0x10C; /* PS1-layout */
+        *((u8 *)rec + 0x14 + index) = ((u32)PS1_A(slot) - (u32)PS1_A(Pool_class60_records)) / 0x10C; /* PS1-layout */
         St08_route_group_actors[index] = PS1_A(slot);
     }
     rec->f08++;
@@ -2508,12 +2508,12 @@ void Stg_route_group_keep_distance(StgRec *rec) {
 
     hit = 0;
     for (i = 0; i < St08_route_group_counts[rec->f03].count; i++) {
-        actor = (StgRec *)(D_8009CF88 + St08_route_group_pool_indices[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
+        actor = (StgRec *)(Pool_class60_records + St08_route_group_pool_indices[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
         actor->fDB &= 0xF9;
         sub = (StgSubCCTimer *)((u8 *)actor + 0xCC); /* PS1-layout */
         for (j = 0; j < St08_route_group_counts[rec->f03].count; j++) {
             if (i != j) {
-                Stg_route_check_separation(actor, (StgRec *)(D_8009CF88 + St08_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
+                Stg_route_check_separation(actor, (StgRec *)(Pool_class60_records + St08_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
             }
         }
         if (sub->f0F & 0x20) {
@@ -2527,7 +2527,7 @@ void Stg_route_group_keep_distance(StgRec *rec) {
             }
             for (j = 0; j < St08_route_group_counts[rec->f03].count; j++) {
                 if (i != j) {
-                    hit = Stg_route_way_clear(actor, (StgRec *)(D_8009CF88 + St08_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
+                    hit = Stg_route_way_clear(actor, (StgRec *)(Pool_class60_records + St08_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
                     if (hit == 0) {
                         break;
                     }
@@ -2732,12 +2732,12 @@ s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 gap, s16 span) {
 
 void Stg_route_member_check_stop(StgRec *arg0);
 
-/* For i below St08_route_group_counts[f03].count: Stg_route_member_check_stop on the record at D_8009CF88 + St08_route_group_pool_indices[i] * 0x10C. */
+/* For i below St08_route_group_counts[f03].count: Stg_route_member_check_stop on the record at Pool_class60_records + St08_route_group_pool_indices[i] * 0x10C. */
 void Stg_route_group_check_stops(StgRec *r) {
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < St08_route_group_counts[r->f03].count; i++) {
-        Stg_route_member_check_stop((StgRec *)(D_8009CF88 + St08_route_group_pool_indices[i] * 0x10C)); /* PS1-layout */
+        Stg_route_member_check_stop((StgRec *)(Pool_class60_records + St08_route_group_pool_indices[i] * 0x10C)); /* PS1-layout */
     }
 }
 
@@ -2999,7 +2999,7 @@ void St08_set_trial_message_value(StgRec *r) {
 extern s32 St08_trial_round_time_limits[]; /* the second word of the 8-byte entries of St08_trial_round_prices */
 
 /* Polled by Stg_step_timed_trial: the round is over (returns 1) when the trial time at +0x48 reaches the round's limit
- * St08_trial_round_time_limits, or when no live type-0x26 target is left among the 0x20 actors at D_8009CF88 (f00, f02, f0C); else 0. */
+ * St08_trial_round_time_limits, or when no live type-0x26 target is left among the 0x20 actors at Pool_class60_records (f00, f02, f0C); else 0. */
 s32 St08_trial_round_over(StgRec *r) {
     s32 i;
     StgRec *it;
@@ -3007,7 +3007,7 @@ s32 St08_trial_round_over(StgRec *r) {
     if (*(u32 *)((u8 *)r + 0x48) >= (u32)St08_trial_round_time_limits[(*(s32 *)D_800C1C60) * 2]) { /* PS1-layout: the word at 0x48 */
         return 1;
     }
-    it = (StgRec *)D_8009CF88;
+    it = (StgRec *)Pool_class60_records;
     /* the counter steps before the cursor */
     for (i = 0; i < 0x20; i++, it = (StgRec *)((u8 *)it + 0x10C)) { /* PS1-layout: the record stride */
         if ((s8)it->f00 != 0 && it->f02 == 0x26 && (s8)it->f0C != 0) {

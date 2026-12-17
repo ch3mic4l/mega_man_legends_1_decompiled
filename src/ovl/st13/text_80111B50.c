@@ -335,7 +335,7 @@ void Stg_actor4e0_step(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St13_defer_class40_free_1E70(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
@@ -489,7 +489,7 @@ void Stg_actor4e0_wander(StgRec *rec) {
     }
 }
 
-extern u32 D_8009884C; /* the descriptor table: a stored address per type byte */
+extern u32 Stage_class_40_kind_table; /* the descriptor table: a stored address per type byte */
 /* Entry 3 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): walks toward the player while the group's contact flag is set,
  * firing an effect actor (sound 0xB2) on the f34 timer; f09 4 when f36 runs out, 9 on a wall. Also in st00. */
 void Stg_actor4e0_chase_player(StgRec *obj) {
@@ -528,7 +528,7 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
                 spawned->fA0 = 0;
                 func_8001A050(0xB2, &obj->pos);
             }
-            if (obj->f0B < PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xB]) {
+            if (obj->f0B < PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 0xB]) {
                 obj->f0B = obj->f0B + 1;
                 grp->f34 = 0x1E;
             } else {
@@ -581,7 +581,7 @@ void Stg_actor4e0_drop_and_land(StgRec *obj) {
         obj->vel_y = 0x100;
         obj->accel_y = 0x100;
         grp->f04 = 0x14;
-        grp->f08 = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xA];
+        grp->f08 = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 0xA];
         grp->f3E = func_80048E6C((u8 *)obj);
     case 1:
         count = grp->f04 - 1;
@@ -1076,12 +1076,12 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
             rec->f6E = left;
             if (left <= 0) {
                 sub->flags = (sub->flags & 0xFFFD) | 4;
-                dmg = PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[rec->f0D * 16 + 9] * 16; /* PS1-layout */
+                dmg = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[rec->f0D * 16 + 9] * 16; /* PS1-layout */
             }
             /* sub->flags is read again here: caching it from the update above changes 32 lines and shrinks the function to 616 B */
             if (sub->flags & 4) {
                 sub->f0A += dmg;
-                if (sub->f0A >= PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[rec->f0D * 16 + 9] * 16) { /* PS1-layout */
+                if (sub->f0A >= PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[rec->f0D * 16 + 9] * 16) { /* PS1-layout */
                     func_8001A050(0xA2, &rec->pos);
                     switch (rec->f09) {
                     case 0:
@@ -1122,7 +1122,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                 }
             } else {
                 id = 0xA0;
-                if (sub->f0A >= PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[rec->f0D * 16 + 9] * 16) { /* PS1-layout */
+                if (sub->f0A >= PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[rec->f0D * 16 + 9] * 16) { /* PS1-layout */
                     id = 0xA2;
                 }
                 func_8001A050(id, &rec->pos);

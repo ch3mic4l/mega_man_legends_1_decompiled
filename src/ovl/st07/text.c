@@ -1740,7 +1740,7 @@ void Stg_step_actor_animation(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
 void St07_defer_class40_free_2D28(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
@@ -1851,7 +1851,7 @@ void Stg_step_actor_animation_b(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
 void St07_defer_class40_free_30DC(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
@@ -2084,7 +2084,7 @@ void Stg_step_scheduled_actor(StgRec *actor) {
     St07_trigger_vertex_scripts_0F_12(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
 void St07_defer_class40_free_37F0(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
@@ -2482,7 +2482,7 @@ void Stg_step_scheduled_actor_alt(StgRec *actor) {
     St07_trigger_vertex_scripts_10_13(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
 void St07_defer_class40_free_4394(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);

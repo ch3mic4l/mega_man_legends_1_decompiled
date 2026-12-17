@@ -248,10 +248,10 @@ slot, through `func_8001EAE8` / `Scene_spawn_list` / `Scene_spawn_list_entry` / 
 | Scene slot follows (`<StgRec*>->f24..f60` in scene handlers: 41 of the 42 `f34` report sites, 985 slot follows in 46 scripts with `--all`) | Has a matching spawn: 927 follows whose slot the scene's own starter or handlers spawn; the other 58 (9 scripts: st06 `D_801238A4`/`D_801239C0`, st07 `D_80106CF4`, st0a `D_80115470`/`D_801158BC`, st0d `D_8010CEEC`, st17 `D_80121F08`/`D_80122628`) read slots an earlier phase of the same overlay spawns; no follow reads a slot its overlay never spawns. `func_8001EAE8` returns 0 when its pool is full and `Scene_slot_actors[a]` is written only after a successful allocation (`game_8001DDE4.c:433`, 497). m7-lowram2: on routes R1-R4 (below) no scene spawn's allocation fails: the only failed allocations of the pools `Scene_alloc_actor_for_slot` uses are st05 `St05_init_near_object_with_companion`'s companion (new row) and st09 `func_80117E6C`'s spawn list (new row), neither a scene spawn | **Safe (measured: R1-R4, st02-st06, st09, st0f, st07 in part; every allocation logged at its call, none from a scene spawn fails)**; the overlays the routes do not play stay open (sized below) | the scratch pass (it finds st1b `Flutter_post_maingate_script`'s slot 5, the stop fixed in segroute9, so it sees the class); the allocation logs of R1-R4 |
 | st06 `func_80105D20` case 15 (`func_80031824(PS1_P(u8, rec->f34))`) | The follows of `f34`/`f38`/`f30` (`text_80105D20.c:265-267`) come before the respawns from `D_80123F4C` (lines 268-269); slots 4 and 5 are spawned earlier at lines 178 and 294. m7-lowram2: on R2's City Hall and Mayor legs (st06 from pass 72325 to 81558, its first and last allocations) the handler is never entered (a gdb log of its entry in any state), and no st06 allocation fails (peaks: 16-slot pool 12 of 16, child pool 3 of 32, 0x50-byte pool 3 of 32, `func_800316BC` 0 of 16). m7-cardframe4: the handler is Scene_work's mode 19 (`D_80089024[19]` = 0x80105D20, run by `Scene_step_transition` while that mode is set; its flag 0x393 is cleared when the transition ends); no C caller starts mode 19 by a constant, so its scene comes from data. On lane6's 1.0 routes re-recorded after the cpu freeze (pcplay14, lane6 `b26544bfb`: `config/pc_play_flutter2.press`, which holds the cityhall and mayor routes as its prefix, New Game to pass 87950, `--cd-timing cpu`, on swfix `4391e9103`; it reaches the documented end, stage 3 at (6274, -1, 20746) hp 30), st06 runs from about pass 69100 to 79150 (50-pass state samples; its allocations 69250-78655: City Hall, the Mayor, out through stage 15 and back) and the handler is never entered (the same gdb entry log); the st06 peaks are the same as R2's (12 of 16, 3 of 32, 3 of 32, 0 of 16; no pool full) | **Not reached on the 1.0 route (measured: R2, and lane6's pcplay14 cityhall/mayor/flutter2 routes)**; mode 19's scene is not identified, so it stays open off the route (sized below) | the handler's control flow; R2's and the pcplay14 route's entry and allocation logs |
 | st05 scene scripts `D_8012E740`/`D_8012E790` (slots 0/1) | Starter `func_80101330` copies `D_80138088`/`D_8013808C`, written by the actors' inits (`text_8011A194.c:2622`, `text_80116F7C.c:832`) after their own allocations. m7-lowram2: on R2 the starter runs once (pass 84259) with both words nonzero (`D_80138088` = `0x800C3580`, a record of the 4-record pool; `D_8013808C` = a record of the 16-slot pool); no st05 allocation fails on R2 | **Safe (measured: R2, the starter's one run)** | a watch of both words at the starter's entry |
-| st03/st05 `StgTail348.u38.link` (44 sites: st03 `Stg_roamer_step`, `Stg_roamer_launch_child`, `Stg_roamer_hop_forward`, `Stg_roamer_hop_back`, `Stg_roamer_jump_off_ledge`; st05 `Stg_roamer_step`, `Stg_roamer_launch_child`, `Stg_roamer_hop_forward`, `Stg_roamer_hop_back`, `Stg_roamer_jump_off_ledge`) | Only when the 32-slot child pool of `func_80031518` (`D_8009CF88`, mask `D_800987CC`) is full at the record's init: the link is then 0, and the later follows test `f0C`, not the link (`st03 text_801048E0.c:536-537`). m7-lowram2, the in-use count read at **every** `func_80031518` call (not sampled): st03 peaks at 4 of 32 (R2, 23 calls) and 1 (R1, 16 calls); st05 at 7 (R2, 8 calls) and 14 (R3 on Redux 529 calls, on the PC 458; R4 on Redux 635; the uptown attack's fight); never full. (segroute12's Main Gate watch: 6 of 32 in stage 26) | **Safe (measured: R1-R4, the pool never above 14 of 32)**; no fix | the allocation logs |
+| st03/st05 `StgTail348.u38.link` (44 sites: st03 `Stg_roamer_step`, `Stg_roamer_launch_child`, `Stg_roamer_hop_forward`, `Stg_roamer_hop_back`, `Stg_roamer_jump_off_ledge`; st05 `Stg_roamer_step`, `Stg_roamer_launch_child`, `Stg_roamer_hop_forward`, `Stg_roamer_hop_back`, `Stg_roamer_jump_off_ledge`) | Only when the 32-slot child pool of `func_80031518` (`Pool_class60_records`, mask `Pool_class60_in_use`) is full at the record's init: the link is then 0, and the later follows test `f0C`, not the link (`st03 text_801048E0.c:536-537`). m7-lowram2, the in-use count read at **every** `func_80031518` call (not sampled): st03 peaks at 4 of 32 (R2, 23 calls) and 1 (R1, 16 calls); st05 at 7 (R2, 8 calls) and 14 (R3 on Redux 529 calls, on the PC 458; R4 on Redux 635; the uptown attack's fight); never full. (segroute12's Main Gate watch: 6 of 32 in stage 26) | **Safe (measured: R1-R4, the pool never above 14 of 32)**; no fix | the allocation logs |
 | st05 `D_80138094`, the companion from `func_80031518` (`func_80113100` case 3, `text_80111F80.c:911`) | 0 only when the child pool was full at `Stg_init_actor_companion` (`text_80111F80.c:1269`). m7-lowram2: that pool is never full on R1-R4 (row above), and a watch at `func_80113100`'s entry in state 3 reads `D_80138094` = `0x8009CF88` (slot 0 of the pool) at every hit: 174 on Redux (R3), 325 (R4) and 39 on the PC (R3) | **Safe (measured: R3, R4)**; no fix | the allocation logs; the state-3 watch |
 | st05 `Stg_step_companion_throw`, `func_801145D0` (the same companion) | Only if `f0F & 0x40` is set without the companion (`text_80111F80.c:599`, `text_80113E6C.c:604`): the allocation it depends on never fails on R1-R4 | **Safe (measured: as above)**; no fix | as above |
-| st05 companion link of the 0x3C0-byte objects, sub-record +0x44 (the word at +0x36C; `Stg_step_companion_throw` 10 lines, `Stg_step_tracking_fire` 6, `func_801132AC` 7, `text_80111F80.c`) | **Yes, seen 0**: `St05_init_near_object_with_companion` takes the companion from the 16-slot pool (`func_80031418`, mask `D_800987E8`) and stores the result untested; on R3 the pool is full at pass 7345 (Redux: the call at ra `0x80111EB8`; the PC: the same pass and caller), and on R4 Redux shows the third object of that group (`0x800A21C8`) stepping with link 0 from pass 7346 to past 8344, a second group of three made with link 0 at 8731. Its per-frame step (`func_80111898`) and mode 2 (`func_80112230`) already read the link with `PS1_P_LOW`; sub-state 6 (`Stg_step_tracking_fire`, entered through the hit hand-over) and sub-states 2 and 8 follow it untested | **Fixed (m7-lowram2):** `PS1_P_LOW` at the 23 lines, PS1 bytes unchanged; test `st05_companion_low_link` (sub-state 8 state 2, sub-state 6 phases 2 and 3, low RAM byte 0xD 0 and 1; a hand mutant segfaults) | the allocation logs of R3 (Redux and PC); a Redux watch of the link at the four handlers' entries (R4: only `func_80111898` met it at 0) |
+| st05 companion link of the 0x3C0-byte objects, sub-record +0x44 (the word at +0x36C; `Stg_step_companion_throw` 10 lines, `Stg_step_tracking_fire` 6, `func_801132AC` 7, `text_80111F80.c`) | **Yes, seen 0**: `St05_init_near_object_with_companion` takes the companion from the 16-slot pool (`func_80031418`, mask `Pool_class20_in_use`) and stores the result untested; on R3 the pool is full at pass 7345 (Redux: the call at ra `0x80111EB8`; the PC: the same pass and caller), and on R4 Redux shows the third object of that group (`0x800A21C8`) stepping with link 0 from pass 7346 to past 8344, a second group of three made with link 0 at 8731. Its per-frame step (`func_80111898`) and mode 2 (`func_80112230`) already read the link with `PS1_P_LOW`; sub-state 6 (`Stg_step_tracking_fire`, entered through the hit hand-over) and sub-states 2 and 8 follow it untested | **Fixed (m7-lowram2):** `PS1_P_LOW` at the 23 lines, PS1 bytes unchanged; test `st05_companion_low_link` (sub-state 8 state 2, sub-state 6 phases 2 and 3, low RAM byte 0xD 0 and 1; a hand mutant segfaults) | the allocation logs of R3 (Redux and PC); a Redux watch of the link at the four handlers' entries (R4: only `func_80111898` met it at 0) |
 | st09 `func_80117E6C` (the spawn-list walker) and the 64-record effect pool (`func_80031618`: st00 `func_80118648`, `Stg_particle_emitter_step`, st02 `func_80105724`, st03 `Stg_follow_waypoint_route`, `func_8010FB74`) | The 16-slot pool is full at one st09 call (R1 pass 41916, R2 41670); the 64-record pool fills often in st00, st02 and st03 | **Safe**: every one of these callers tests the result (the object or effect is not made) and nothing stores the 0 for a later follow | the allocation logs; the callers' tests |
 | st05 and st03 `Stg_roamer_throw_companion` (`obj = PS1_P(StgRec, D_80138094)`) | No: the companion's own state handlers, run only on the allocated record | Safe | kind 0xD, set at the allocation |
 | st00 `func_80114504` (`D_8011CC9C[D_800C1B61[0]]`, areas 0 and 3 hold 0) | No: its kind (+0x6C table `D_8011A6CC`, kind 6) is spawned only in areas 1 and 2 | Safe | st00 spawn lists `D_8011AB3C[1]` +0x78, `[2]` +0x3C |
@@ -399,7 +399,7 @@ The kind-0x57 guard there (`func_8010FFD8`, life 2560, no HUD bar) dies to the b
 foe (life 512) dies to the buster (90 a hit) on a KITE leg. Door 0 (0x8002) leads to area 2 at (5888, -4480).
 
 **Area 2.** Local doors (no flags) 4 (4864, -3328) and 3 (3840, -3328), the west loop, then doors 1 (-1792, -2816) and 2 (-768,
--2816) entered from their far side, past the 20 kind-0x1A flyers of the child pool `D_8009CF88` (32 records of 0x10C, step
+-2816) entered from their far side, past the 20 kind-0x1A flyers of the child pool `Pool_class60_records` (32 records of 0x10C, step
 `Stg_hoverer_run`): in these runs they hit only a player who stood still, so the route turns with L1/R1 while walking and never waits. CIRCLE at
 the wall (479, -850) starts the intro (`func_80127AE4` waits on `D_800C1C84` mask 0x20; flag 0x57, scene 0x44 through areas 14, 10,
 13 and 15), as `config/pc_play_seg_maingate.press` does from its forged card.
@@ -418,7 +418,7 @@ with chapter 10 live: `_front3`'s card is chapter 8 with pending 8 (a gdb read a
 and st1d is not visited. Played on, it wins into pending 9, segroute9's black screen; `_to_ending` starts from a chapter-10 card.
 
 **The Redux split (P-S4.4).** Both sides deliver press 2227 (`cd:32+755 UP+LEFT`, after press 2226's `UP` up) at the top of pass
-21440 (`since=755` on both). In a RAM watch of the player record, the pool `D_8009F108` and the child pool `D_8009CF88` (Redux
+21440 (`since=755` on both). In a RAM watch of the player record, the pool `D_8009F108` and the child pool `Pool_class60_records` (Redux
 `--watch`, the PC by gdb at `hooks.c` after the pass count, passes 21434..21441), the player record is the same through 21440; at
 21441 the PC's held word (+0x11C) is 0x0090 with LEFT (0x80) new, Redux's still 0x0010, and Redux turns a pass later (both stop at
 x 3889 by 21443, Redux 20 units further along z: -3275 against -3295). `rand_calls` stays equal on both to pass 21600. So the game logic
@@ -635,15 +635,15 @@ forge is a live loadout: which of these items the real game has at chapter 8 (ch
 
 **What opens the three streets (st1d entries 0..2, the position jumps before segroute18's key rooms).** St1d `func_801118E0` (the
 key-room door object): its countdown f0E (10 at set-up, 0 once 0x66..0x68 is set) runs out, then the door opens (state 3, effect
-0x105, flag 0x66 / 0x67 / 0x68 by entry) when both in-use words are 0: `D_800987E8` (the 16-record pool `D_8009F108`) and
-`D_80098B20` (the 4-record pool `D_800C3580`), i.e. every record of both pools freed, **or** when that street's saved flag
+0x105, flag 0x66 / 0x67 / 0x68 by entry) when both in-use words are 0: `Pool_class20_in_use` (the 16-record pool `D_8009F108`) and
+`Pool_class40_in_use` (the 4-record pool `Pool_class40_records`), i.e. every record of both pools freed, **or** when that street's saved flag
 (0x66 / 0x67 / 0x68) is already set. So the empty pools are needed only the first time, with the flag clear; a street opened
 before reopens at once (`func_80111830` also starts the countdown at 0 then). Only if both alternatives fail does CIRCLE at the
 door show a message once (`func_80053A08(0, 2)`, flag 0x65). Separately, every pass with the countdown at 0 and both pools empty
 sets 0x616 / 0x617 / 0x618 (no saved-flag alternative there). No counter beyond those two words. The pools at
 entry (gdb, chapter-9 survey cards forged at each street's arrival, 600 passes in; selector, life):
 
-| Street (st1d entry, arrival) | Pool `D_8009F108` | Pool `D_800C3580` |
+| Street (st1d entry, arrival) | Pool `D_8009F108` | Pool `Pool_class40_records` |
 | --- | --- | --- |
 | 0, from st19 door 6, (512, -1, 8960) | 3 x 0x0E (448), 4 x 0x57 (2560), 3 x 0x02 (480) | empty |
 | 1, from st05 door 7, (512, -1, 8960) | 4 x 0x57 (2560), 3 x 0x67 (2048) | empty |
@@ -714,7 +714,7 @@ each one child records, among them the 0x02 record at +0x374 (life 480; segroute
 never sees them run). In state 1 / sub 0 (`Stg_actor_with_children_turn_in_place`) a roof record only turns in place at its ground height. Damage reaches it
 only through its hit word f33C, read by `func_801083E4` while bit 2 of f328 is set. Tried from the ground at the nearest open tile:
 the buster locked on (R2+SQUARE from (-3765, -2913), and from (2003, 2559) with the buster levels forged to 7/7/7/7 as a probe),
-jump shots (CROSS then SQUARE), and the beam. None of them changed the life of 448, and the record stayed at fm 0x100. So the pool `D_800987E8` is never
+jump shots (CROSS then SQUARE), and the beam. None of them changed the life of 448, and the record stayed at fm 0x100. So the pool `Pool_class20_in_use` is never
 empty and the key-room door stays shut on its first-clearance rule. What hurts a roof record (a weapon that reaches the roof, a way
 up, or a trigger that changes its sub-state or f328) is open. The streets 1 and 2 were not tried.
 
@@ -892,7 +892,7 @@ in street 1); or keep the 0x37/0x03 count below 8 for 60 passes, to see the trai
 committed: the six Continue presses of `config/release_inputs/continue_card2.press`'s card-1 form (`cd:9+400 START`, `cd:9+700 DOWN`,
 `cd:9+800/1100/1300/1500 CROSS`), `cd:12+321 UP,12` (the player stops at (512, 4992), facing south down the track), then
 `cd:12+K SQUARE,4` (the buster) for K = 360, 372, ... 2400. Both sides dump the same fields every 2 passes (the PC through a local
-`jev_link.c` probe, since reverted; Redux through `jev_run.run_probe(watch=..., wwatch=...)`): the train (pool 2, `D_800C3580`
+`jev_link.c` probe, since reverted; Redux through `jev_run.run_probe(watch=..., wwatch=...)`): the train (pool 2, `Pool_class40_records`
 record 0, kind 0x14), the cars (pool 1 records 1 and 2, kind 0x48, not pool 2 as the segroute32 text implies), every pool-1 record's
 kind and life.
 - Same to pass 6262: positions, lives, and the armour bytes. The train's f0C keeps bit 1 set throughout (0x02/0x03). The front car's
@@ -980,7 +980,7 @@ press acting one pass apart) and was not investigated. Dumps: `build/pc/segroute
 objects in street 3: an outer pair (f03 0) at (5120, -640) and (5120, -384) and an inner pair (f03 2) at (5390, -640) and
 (5390, -384). Their table is st1d `Subcity_key_door_handlers`:
 - **Lock.** An outer object starts in state 1 (`func_801118E0`) with f0E 0xA when flag 0x68 is clear. It counts f0E down to 0, then
-  waits until both enemy pools are empty (`D_800987E8`, `D_80098B20`). No key, switch or timer is involved.
+  waits until both enemy pools are empty (`Pool_class20_in_use`, `Pool_class40_in_use`). No key, switch or timer is involved.
 - **Unlock.** Then the outer object goes to state 3 (effect 0x105, flag 0x68; `Stg_tile_restore_tick` puts the door tile back),
   then state 4, which waits on flag 0x5F. In segroute37's end state (pass 10900) both outer objects were already in state 4.
 - **The transfer.** CIRCLE at an inner object binds the player to it (PL_WORK f184). The inner object's `func_801118E0` branch
@@ -1715,7 +1715,7 @@ Neither is in the files; the chain after sub-city 1 is unchanged.
 ## P-S60 — street 1 and the ending's st19 with no life lost; a live record walker (m7-segroute60-r1)
 
 **The live walker.** `pc_game --jev-recs` ends the Jev state line with ` lk=` (the R2 lock target: `-`, `f<i>` in `D_8009F108`,
-`b<i>` in the big-actor pool `D_800C3580`) and ` recs=` (every in-use record of both pools, asleep ones too:
+`b<i>` in the big-actor pool `Pool_class40_records`) and ` recs=` (every in-use record of both pools, asleep ones too:
 pool/index/kind/life/x/y/z/mode/sub/run). `tools/pc/livewalk.py walk` drives the game live from that list (doorroute's walking
 legs, plus HUNT, AIMAT, SEQ, TURN and UNTIL) and writes an ordinary press file; `livewalk.py cdfy` rewrites its pass moments as
 the cd moments they fired at. The old `--jev-foe-sel` picker skipped asleep parts, which is why segroute59 saw "no part record".
@@ -1791,7 +1791,7 @@ stage 7 / stage 1 loop at 47500 and never stage 27. A no-hit second visit needs 
 
 ## P-S62 — the heal chain's last losses walked live: Main Gate, the second visit, the arena (m7-segroute62-r1)
 
-**Tools.** `pc_game --jev-recs` now also lists the shot pools after ` shots=` (`D_8009CF88`, 32 x 0x10C, pool `s`;
+**Tools.** `pc_game --jev-recs` now also lists the shot pools after ` shots=` (`Pool_class60_records`, 32 x 0x10C, pool `s`;
 `Pool_child_effect_records`, 16 x 0x10C, pool `t`; the same items as `recs=`). `tools/pc/livewalk.py` gained a DODGE leg (a boss's attack
 sub-modes: fire, run across its line while it jumps or charges, jump as a hop comes down, per-sub-mode windows), a `dodge` on
 HUNT and on walking legs (step across an incoming shot's line, away from it, the other way when a wall stops the step), and

@@ -343,7 +343,7 @@ void Stg_aim_frame_update(StgRec *arg0, s32 *arg1);
 void St0b_register_homing_trail_near(StgRec *);
 extern u32 St0b_homing_trail_handlers[];
 void St0b_homing_trail_obj_call(ObjHdr *h);
-extern u32 D_80098928;
+extern u32 Stage_class_60_kind_table;
 void Stg_particle_start(StgRec *arg0);
 void St0b_defer_record_48_free_34D0(StgRec *arg0);
 extern u32 St0b_particle_handlers[];

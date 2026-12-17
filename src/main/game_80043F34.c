@@ -1836,8 +1836,8 @@ void StgFx_refill_spray_entries(void) {
 /* one word holding the per-kind table's address (game_80064060.c sets it); addressed absolutely in this file (absolute_externs, D1 amendment 2026-11-10, twenty-second) */
 extern u32 D_80098844;
 /* each holds the stored address of one of three more tables of rows (game_80064060.c sets them, declared there as one-word arrays); unsized here so that they are not $gp-relative */
-extern u32 D_8009884C[];
-extern u32 D_80098928[];
+extern u32 Stage_class_40_kind_table[];
+extern u32 Stage_class_60_kind_table[];
 extern u32 Stage_class_E0_kind_table[];
 void Stage_pickup_spray(void *pos, u32 arg1);
 
@@ -1853,7 +1853,7 @@ void Stage_pickup_drop_first(void *record, void *position) {
     switch ((u32)Pool_class_of_id(((ObjHdr *)record_bytes)->pool_id)) {
     case 0x40:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
-        table_address = D_8009884C[0];
+        table_address = Stage_class_40_kind_table[0];
         break;
     case 0x20:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
@@ -1861,7 +1861,7 @@ void Stage_pickup_drop_first(void *record, void *position) {
         break;
     case 0x60:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
-        table_address = D_80098928[0];
+        table_address = Stage_class_60_kind_table[0];
         break;
     case 0xE0:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
@@ -1887,7 +1887,7 @@ void Stage_pickup_drop_row(void *record, void *position, s32 row_index) {
     switch ((u32)Pool_class_of_id(((ObjHdr *)record_bytes)->pool_id)) {
     case 0x40:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4; /* the table holds 4-byte entries (the PS1 address of a list of rows) */
-        address = D_8009884C[0];
+        address = Stage_class_40_kind_table[0];
         break;
     case 0x20:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
@@ -1895,7 +1895,7 @@ void Stage_pickup_drop_row(void *record, void *position, s32 row_index) {
         break;
     case 0x60:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
-        address = D_80098928[0];
+        address = Stage_class_60_kind_table[0];
         break;
     case 0xE0:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4;

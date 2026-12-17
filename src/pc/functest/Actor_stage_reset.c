@@ -31,7 +31,7 @@ void Actor_stage_reset(void *actor, s32 arg1);
 #define REC 0x5F4u
 #define GUARD 0x20u
 #define IMG (GUARD + REC + GUARD)
-#define OFF_FLAG_888C 0x0009888Cu /* D_8009888C */
+#define OFF_FLAG_888C 0x0009888Cu /* Pool_player_in_use */
 #define OFF_C1B92 0x000C1B92u     /* D_800C1B92 */
 #define OFF_C1B64 0x000C1B64u     /* Game_pad_mask_selection */
 #define OFF_ROWS 0x0008A04Cu      /* Actor_pad_mask_rows: rows of 16 halfwords */

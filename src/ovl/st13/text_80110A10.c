@@ -752,7 +752,7 @@ void Stg_actor4e0_frame_update(ObjHdr *h) {
 }
 
 void func_8002F9C4(u8 *, u8 *);
-extern u32 D_8009884C;
+extern u32 Stage_class_40_kind_table;
 void Chase_init(u8 *, u8, u32);
 extern u8 St13_actor4e0_ground_probe_vector[];
 s32 Map_probe_record_ceiling(u8 *);
@@ -800,11 +800,11 @@ void Stg_actor4e0_init(StgRec *obj) {
     grp->f14 = 0;
     grp->f18 = 0;
     /* codegen: obj->f02 and obj->f0D are read at each use (f02 cached in a local: 67 differing lines; f0D: 69, 388 -> 392 B) */
-    Chase_init(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xF], -0x60);
+    Chase_init(grp->f24, PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 0xF], -0x60);
     STG_SET_HALF_PAIR(grp->f34, grp->f36, 0, 0);
     STG_SET_HALF_PAIR(grp->f38, grp->f3A, 0, 0);
     grp->f3C = obj->pos.w;
-    life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 8] << 4;
+    life = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 8] << 4;
     obj->f78 = PS1_A(St13_actor4e0_ground_probe_vector);
     obj->f10 = 0;
     obj->f6E = life;

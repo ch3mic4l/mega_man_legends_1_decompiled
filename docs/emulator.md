@@ -822,7 +822,7 @@ At the top of every pass of the game's frame loop (the input observer of `hooks.
 `--jev-foe` (m7-pcplay3) appends ` foe=<life> fx=<x> fy=<y> fz=<z> fm=<f08 << 8 | f09>` for the object of the first taken enemy row (rows 2..4)
 of the HUD block `Hud_work` (a boss's life bar: life halfword +0x6E, point +0x14/+0x16/+0x18), or ` foe=-1` with no row taken; `doorroute.py walk`'s KITE
 leg reads it, and `jev_run`'s comparisons ignore the extra keys. `--jev-foe-sel LIST` (m7-pcplay11; comma-separated selectors 0..255,
-decimal or 0x hex) takes the foe from the pool `D_8009F108` instead (16 records of 0x3C0, in-use bits `D_800987E8`; enemies with no HUD row,
+decimal or 0x hex) takes the foe from the pool `D_8009F108` instead (16 records of 0x3C0, in-use bits `Pool_class20_in_use`; enemies with no HUD row,
 such as st05 area 1's robots, selector 0x1C): the nearest (x/z) record in use and run (`flag & mask & 1`) whose ObjHdr kind is in LIST and
 whose life is above 0, with ` fk=<selector> fn=<live count>` after `fm`, or ` foe=-1 fn=0` with none left (`src/pc/game/jev_foe.h`). With
 `--jev-live` it also sends the line down the state FIFO, **waits** (the game does not run on) for one reply line on the action FIFO and goes on:

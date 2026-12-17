@@ -9934,8 +9934,8 @@ Individual link 78 / 6547 / 384 of 432 B.
      }
      Draw_timer_last[0] = VSync(1);
 -    for (i = 3; i >= 0; i--) {
--        obj = D_800C3580 + i * 0x5A4;
-+    obj = D_800C3580 + 4 * 0x5A4;
+-        obj = Pool_class40_records + i * 0x5A4;
++    obj = Pool_class40_records + 4 * 0x5A4;
 +    for (i = 4; i != 0; --i) {
 +        obj -= 0x5A4;
          if ((obj[0] & obj[6] & 2) != 0) {
@@ -9972,9 +9972,9 @@ Individual link 62 / 6395 / 384 of 432 B.
      }
      Draw_timer_last[0] = VSync(1);
 -    for (i = 3; i >= 0; i--) {
--        obj = D_800C3580 + i * 0x5A4;
-+    obj = D_800C3580 + 4 * 0x5A4;
-+    while (obj != D_800C3580) {
+-        obj = Pool_class40_records + i * 0x5A4;
++    obj = Pool_class40_records + 4 * 0x5A4;
++    while (obj != Pool_class40_records) {
 +        obj -= 0x5A4;
          if ((obj[0] & obj[6] & 2) != 0) {
              if (Game_stage[0] == STAGE_AIR_BATTLE) {
@@ -10002,7 +10002,7 @@ Individual link 34 / 2720 / 436 of 432 B.
 +++ b/src/main/game_800203A8.c
 @@ -3994,10 +3994,10 @@
      for (i = 3; i >= 0; i--) {
-         obj = D_800C3580 + i * 0x5A4;
+         obj = Pool_class40_records + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
@@ -10050,7 +10050,7 @@ Individual link 35 / 1970 / 436 of 432 B.
 -    for (i = 3; i >= 0; i--) {
 +    i = 4;
 +    while (i-- != 0) {
-         obj = D_800C3580 + i * 0x5A4;
+         obj = Pool_class40_records + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
@@ -10106,14 +10106,14 @@ Individual link 31 / 2410 / 436 of 432 B.
      }
      Draw_timer_last[0] = VSync(1);
 -    for (i = 3; i >= 0; i--) {
--        obj = D_800C3580 + i * 0x5A4;
+-        obj = Pool_class40_records + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +    i = 4;
 +    offset = 4 * 0x5A4;
 +    while (i-- != 0) {
 +        offset -= 0x5A4;
-+        obj = D_800C3580 + offset;
++        obj = Pool_class40_records + offset;
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +            if (((s8)obj[0] & obj[6] & 2) != 0) {
                  Model_draw_jointed_st17(obj);

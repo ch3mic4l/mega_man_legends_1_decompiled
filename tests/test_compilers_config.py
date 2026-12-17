@@ -103,7 +103,7 @@ TEXTDRAW = "src/main/game_800203A8.c"     # D1 amendment, user approval 2026-11-
 REQREC = "src/main/game_80063BA8.c"       # D1 amendment 2026-11-19, twenty-seventh (D_800987B0 absolute: Player_post_request; user 2026-11-19)
 MOJIFLASH = "src/main/game_800485E4.c"    # D1 amendment 2026-11-27, twenty-eighth (D_80098934 scalar, absolute: Moji_sub_0A_frame_flash; user 2026-11-27 mainq1 Q1)
 OLDASPSX = "src/main/model_jointed_unflagged.c"   # D1 amendment 2026-12-03, thirtieth (Model_draw_jointed_pools_unflagged, Model_draw_jointed_unflagged; user TG1-Q1 (b))
-SPAWNBIT = "src/main/game_8002E3D0.c"   # D1 amendment 2026-12-04, thirty-first (D_8009888C scalar, absolute: func_8002EA50 and func_8002EE90; user OF6-Q1)
+SPAWNBIT = "src/main/game_8002E3D0.c"   # D1 amendment 2026-12-04, thirty-first (Pool_player_in_use scalar, absolute: func_8002EA50 and func_8002EE90; user OF6-Q1)
 LOGOCUT = "src/logo/main_80011940.c"     # D1 amendment 2026-11-02 (logo func_80011940, its own opt)
 
 
@@ -119,7 +119,7 @@ def test_the_g0_files_are_the_only_overrides_and_only_set_g():
                                                   TEXTDRAW: {"absolute_externs": ["Debug_text_page_shown", "Debug_text_queue_end", "Map_tile_queue_count"]},
                                                   REQREC: {"absolute_externs": ["D_800987B0"]},
                                                   MOJIFLASH: {"absolute_externs": ["D_80098934"]},
-                                                  SPAWNBIT: {"absolute_externs": ["D_8009888C"]}, OLDASPSX: {"aspsx": "2.34"}}
+                                                  SPAWNBIT: {"absolute_externs": ["Pool_player_in_use"]}, OLDASPSX: {"aspsx": "2.34"}}
     assert "files" not in CONFIG["units"]["overlays"]
     assert CONFIG["units"]["logo"]["files"] == {LOGOCUT: {"opt": "-O2 -fno-expensive-optimizations"}}
     assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ, LOADER2, DEBUGFMT, POOLFREE, TITLEBG, DBGMENU, TWOQUAD, TASKREC, TABLEREC, QUEUECNT, STREAM, REQREC, TEXTDRAW, MOJIFLASH, SPAWNBIT, OLDASPSX, LOGOCUT))

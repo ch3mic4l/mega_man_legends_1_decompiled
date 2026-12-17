@@ -61,7 +61,7 @@ typedef struct {
 PS1_LAYOUT(StgSpawnHdr, 12);
 extern u32 D_8008CE74;
 extern u32 D_80098844;
-extern u32 D_80098928;
+extern u32 Stage_class_60_kind_table;
 extern u8 D_800989F8[];
 extern u32 D_800989FC;
 extern s32 D_80098A58;

@@ -1877,7 +1877,7 @@ void St0b_step_multipart_clear_damage(ObjHdr *h) {
 
 void Chase_init(u8 *, u8, u32);
 void Stg_update_multi_part_actor(StgRec *);
-extern u32 D_8009884C;
+extern u32 Stage_class_40_kind_table;
 u8 *Pool_take_class20_actor(void);
 extern u8 St0b_child_spawn_burst_sequence[];
 extern u8 St0b_lake_multipart_actor_collision_bounds[];
@@ -1946,7 +1946,7 @@ typedef struct {
 PS1_LAYOUT(StgSub380, 0xEC);
 
 /* Initialiser of the record with the +0x380 sub-block: sets the 0x4210 brightness of f180[0..8], clears the motion fields, fills the
- * sub-block and its two 0x14-byte parts with shades from the descriptor D_8009884C[f02] (bytes 0xA, 0xB, 8, each << 5), then by f03
+ * sub-block and its two 0x14-byte parts with shades from the descriptor Stage_class_40_kind_table[f02] (bytes 0xA, 0xB, 8, each << 5), then by f03
  * starts animation 0 (f08 = 3) or fAC (f08 = 1). Gets a position record from Pool_take_class20_actor (none: Pool_defer_class40_free); ends with
  * Stg_update_multi_part_actor. */
 /* FAKEMATCH(ps1-split, edited body): the three word stores at +0xA4/+0xAC/+0xB4 of the sub-record through PS1_SET_WORD_SCALAR (a scalar-view store, R1); the +0x44/+0x48/+0x64 words and the +0xA halfword through the pair macros (no hand casts); functest st0b_Stg_init_lake_multipart_actor */
@@ -2010,16 +2010,16 @@ void Stg_init_lake_multipart_actor(StgRec *actor) {
         part->f1C = 0;
         part->f70 = 0;
         part->f74 = 0;
-        /* matching form: the descriptor D_8009884C[f02] is read again for each byte (a cached f02: 30 differing lines, 772 -> 748 B) */
-        shade = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + actor->f02 * 4))[0xA] /* PS1-layout: byte 0xA of the descriptor */ << 5;
+        /* matching form: the descriptor Stage_class_40_kind_table[f02] is read again for each byte (a cached f02: 30 differing lines, 772 -> 748 B) */
+        shade = (u32)PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + actor->f02 * 4))[0xA] /* PS1-layout: byte 0xA of the descriptor */ << 5;
         part->f22 = shade;
         part->f20 = shade;
-        shade = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + actor->f02 * 4))[0xB] /* PS1-layout: byte 0xB of the descriptor */ << 5;
+        shade = (u32)PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + actor->f02 * 4))[0xB] /* PS1-layout: byte 0xB of the descriptor */ << 5;
         part->f7A = shade;
         part->f78 = shade;
         i++;
     } while (i < 2);
-    base_shade = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + actor->f02 * 4))[8] /* PS1-layout: byte 8 of the descriptor */ << 5;
+    base_shade = (u32)PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + actor->f02 * 4))[8] /* PS1-layout: byte 8 of the descriptor */ << 5;
     actor->f78 = PS1_A(St0b_lake_multipart_actor_collision_bounds);
     actor->f10 = 0;
     actor->f6E = base_shade;
@@ -2439,7 +2439,7 @@ void Stg_step_lake_actor_animation_attack(StgRec *rec) {
             }
             St0b_spawn_burst_near_player(rec);
             rec->state++;
-            func_800341BC((u8 *)&pl->pos, 0x60, 0, 0x8000, rec->f01, (u8 *)rec + 0x464 /* PS1-layout: the record view at +0x464 */, PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xE] /* PS1-layout: byte 0xE of the descriptor */ | 0x04000000, 0, 0x80);
+            func_800341BC((u8 *)&pl->pos, 0x60, 0, 0x8000, rec->f01, (u8 *)rec + 0x464 /* PS1-layout: the record view at +0x464 */, PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[0xE] /* PS1-layout: byte 0xE of the descriptor */ | 0x04000000, 0, 0x80);
         }
         break;
     case 3:
@@ -2882,7 +2882,7 @@ void Stg_step_lake_child_spawn(StgRec *rec) {
             if (child->f0C != 0) {
                 seq->step = step + 1;
                 child->f0C -= 0x80;
-                seq->wait = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
+                seq->wait = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
                 sub->f00 &= 0xF7FF;
             }
             ((StgMove *)child)->pos = ((StgMove *)rec)->pos;
@@ -2891,7 +2891,7 @@ void Stg_step_lake_child_spawn(StgRec *rec) {
             break;
         }
         seq->step = step + 1;
-        seq->wait = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
+        seq->wait = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[0xD]; /* PS1-layout: byte 0xD of the descriptor */
         break;
     case 3:
         wait_left = seq->wait - 1;
@@ -2953,15 +2953,15 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                     p->f10 = left;
                     if (left <= 0) {
                         p->f10 = 0;
-                        amt = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9]; /* PS1-layout: byte 9 of the descriptor */
+                        amt = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[9]; /* PS1-layout: byte 9 of the descriptor */
                         ((StgSub380 *)base)->f00 &= ~(2 << i);
                         PS1_FN(StgFn, St0b_part_destroyed_handlers[i])(rec);
-                        ((StgSub380 *)base)->fDE = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xC]; /* PS1-layout: byte 0xC of the descriptor */
+                        ((StgSub380 *)base)->fDE = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[0xC]; /* PS1-layout: byte 0xC of the descriptor */
                     }
                     if (((StgSub380 *)base)->f00 & 0x800) {
                         c = ((StgSub380 *)base)->fDE + 1;
                         ((StgSub380 *)base)->fDE = c;
-                        if (c >= PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xC] /* PS1-layout: byte 0xC of the descriptor */) {
+                        if (c >= PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[0xC] /* PS1-layout: byte 0xC of the descriptor */) {
                             ((StgSub380 *)base)->fDE = 0;
                             func_800318D8(PS1_P(u8, ((StgSub380 *)base)->f60));
                             ((StgSub380 *)base)->f00 &= 0xF7FF;
@@ -2970,7 +2970,7 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                     if (((StgSub380 *)base)->f00 & 0x80) {
                         a = *(u16 *)(base + 0xA) + amt; /* PS1-layout */
                         *(u16 *)(base + 0xA) = a; /* PS1-layout */
-                        if ((p->f08 & 0x20000000) || ((s16)a >= PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9] /* PS1-layout: byte 9 of the descriptor */)) {
+                        if ((p->f08 & 0x20000000) || ((s16)a >= PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[9] /* PS1-layout: byte 9 of the descriptor */)) {
                             func_8001A050(0xA2, &rec->pos);
                             *(u16 *)(base + 0xA) = 0; /* PS1-layout */
                         } else {

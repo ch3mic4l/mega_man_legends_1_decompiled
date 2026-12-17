@@ -277,8 +277,8 @@ void Fx_grid_draw(EffectRec *rec) {
 /* Four pointers (PS1 addresses, kept as words) to one of two sets of data tables, chosen by the mode byte. */
 /* one word each: $gp-relative here; game_80043F34.c declares them unsized (absolute addressing), a compatible type */
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
-extern u32 D_8009884C[1];
-extern u32 D_80098928[1];
+extern u32 Stage_class_40_kind_table[1];
+extern u32 Stage_class_60_kind_table[1];
 extern u32 Stage_class_E0_kind_table[1];
 extern u8 Stage_class_20_kinds_normal[], Stage_class_40_kinds_normal[], Stage_class_60_kinds_normal[], Stage_class_E0_kinds_normal[], Stage_class_20_kinds_mode2[], Stage_class_40_kinds_mode2[], Stage_class_60_kinds_mode2[], Stage_class_E0_kinds_mode2[];
 extern s8 Game_stage_mode[]; /* one byte; incomplete array keeps absolute addressing */
@@ -289,13 +289,13 @@ extern s8 Game_stage_mode[]; /* one byte; incomplete array keeps absolute addres
 void Stage_select_kind_tables(void) {
     if (Game_stage_mode[0] == 2) {
         D_80098844 = PS1_A(Stage_class_20_kinds_mode2);
-        D_8009884C[0] = PS1_A(Stage_class_40_kinds_mode2);
-        D_80098928[0] = PS1_A(Stage_class_60_kinds_mode2);
+        Stage_class_40_kind_table[0] = PS1_A(Stage_class_40_kinds_mode2);
+        Stage_class_60_kind_table[0] = PS1_A(Stage_class_60_kinds_mode2);
         Stage_class_E0_kind_table[0] = PS1_A(Stage_class_E0_kinds_mode2);
     } else {
         D_80098844 = PS1_A(Stage_class_20_kinds_normal);
-        D_8009884C[0] = PS1_A(Stage_class_40_kinds_normal);
-        D_80098928[0] = PS1_A(Stage_class_60_kinds_normal);
+        Stage_class_40_kind_table[0] = PS1_A(Stage_class_40_kinds_normal);
+        Stage_class_60_kind_table[0] = PS1_A(Stage_class_60_kinds_normal);
         Stage_class_E0_kind_table[0] = PS1_A(Stage_class_E0_kinds_normal);
     }
 }

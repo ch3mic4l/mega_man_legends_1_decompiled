@@ -726,10 +726,10 @@ void Stg_wait_player_in_entry_box(StgRec *r) {
 }
 
 
-extern u32 D_8009884C;
+extern u32 Stage_class_40_kind_table;
 s32 Player_disable_hits_if_alive(void);
 
-#define HIT_TAB_BYTE9(rec) (PS1_P(u8, *PS1_P(u32, D_8009884C + (rec)->f02 * 4))[(rec)->f03 * 0x10 + 9]) /* PS1-layout: byte +9 of the 16-byte entry (f03) of the table (f02) */
+#define HIT_TAB_BYTE9(rec) (PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + (rec)->f02 * 4))[(rec)->f03 * 0x10 + 9]) /* PS1-layout: byte +9 of the 16-byte entry (f03) of the table (f02) */
 
 /* Hit test of the two-child actor (its +0x4E0 group): a hit word whose low 24 bits are the damage and with mask
  * 0x18000000 takes it from f6E (f09 4 at 0, except in the opening ruin where Player_disable_hits_if_alive keeps it alive), flashes it
@@ -1542,7 +1542,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *r) {
     r->f9C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
  * Slot 4 of the enemy shot's state table (by f08) St09_enemy_shot_handlers. */
 void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
@@ -1687,7 +1687,7 @@ void Stg_child_actor_step(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St09_defer_record_10C_free_49F0(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }

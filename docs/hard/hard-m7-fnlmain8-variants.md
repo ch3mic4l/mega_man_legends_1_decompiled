@@ -1279,17 +1279,17 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    D_80098A60[0] = 0;
      for (i = 0; i < 0x10; i++) {
 @@ -18,3 +18,3 @@
-     D_800987E8[0] = 0;
+     Pool_class20_in_use[0] = 0;
 -    D_8009880C = 0;
 +    D_8009880C[0] = 0;
      for (i = 0; i < 0x10; i++) {
 @@ -24,3 +24,3 @@
-     D_80098B20[0] = 0;
+     Pool_class40_in_use[0] = 0;
 -    D_80098B64 = 0;
 +    D_80098B64[0] = 0;
      for (i = 0; i < 0x4; i++) {
 @@ -30,3 +30,3 @@
-     D_800987CC[0] = 0;
+     Pool_class60_in_use[0] = 0;
 -    D_80098808 = 0;
 +    D_80098808[0] = 0;
      for (i = 0; i < 0x20; i++) {
@@ -1307,7 +1307,7 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    Pool_classC0_pending[0] = 0;
      for (i = 0; i < 0x10; i++) {
 @@ -50,3 +50,3 @@
-     D_800989CC[0] = 0;
+     Pool_classE0_in_use[0] = 0;
 -    Pool_classE0_pending = 0;
 +    Pool_classE0_pending[0] = 0;
      for (i = 0; i < 0x20; i++) {
@@ -1346,7 +1346,7 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
      }
 +    tag = 0x20;
      Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
-     D_800987E8[0] = 0;
+     Pool_class20_in_use[0] = 0;
 -    D_8009880C = 0;
 +    D_8009880C[0] = 0;
      for (i = 0; i < 0x10; i++) {
@@ -1354,22 +1354,22 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +        ((PoolSlot3C0 *)D_8009F108)[i].slot = tag | i;
      }
 +    tag = 0x40;
-     Memory_range_zero(D_800C3580, D_800C3580 + 0x168C);
-     D_80098B20[0] = 0;
+     Memory_range_zero(Pool_class40_records, Pool_class40_records + 0x168C);
+     Pool_class40_in_use[0] = 0;
 -    D_80098B64 = 0;
 +    D_80098B64[0] = 0;
      for (i = 0; i < 0x4; i++) {
--        ((PoolSlot5A4 *)D_800C3580)[i].slot = 0x40 | i;
-+        ((PoolSlot5A4 *)D_800C3580)[i].slot = tag | i;
+-        ((PoolSlot5A4 *)Pool_class40_records)[i].slot = 0x40 | i;
++        ((PoolSlot5A4 *)Pool_class40_records)[i].slot = tag | i;
      }
 +    tag = 0x60;
-     Memory_range_zero(D_8009CF88, D_8009CF88 + 0x217C);
-     D_800987CC[0] = 0;
+     Memory_range_zero(Pool_class60_records, Pool_class60_records + 0x217C);
+     Pool_class60_in_use[0] = 0;
 -    D_80098808 = 0;
 +    D_80098808[0] = 0;
      for (i = 0; i < 0x20; i++) {
--        ((PoolSlot10C *)D_8009CF88)[i].slot = 0x60 | i;
-+        ((PoolSlot10C *)D_8009CF88)[i].slot = tag | i;
+-        ((PoolSlot10C *)Pool_class60_records)[i].slot = 0x60 | i;
++        ((PoolSlot10C *)Pool_class60_records)[i].slot = tag | i;
      }
 +    tag = 0x80;
      Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
@@ -1394,7 +1394,7 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
      }
 +    tag = 0xE0;
      Memory_range_zero(Pool_classE0_records, Pool_classE0_records + 0x9FC);
-     D_800989CC[0] = 0;
+     Pool_classE0_in_use[0] = 0;
 -    Pool_classE0_pending = 0;
 +    Pool_classE0_pending[0] = 0;
      for (i = 0; i < 0x20; i++) {
@@ -1436,7 +1436,7 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
      }
 +    tag = 0x20;
      Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
-     D_800987E8[0] = 0;
+     Pool_class20_in_use[0] = 0;
 -    D_8009880C = 0;
 +    D_8009880C[0] = 0;
      for (i = 0; i < 0x10; i++) {
@@ -1444,22 +1444,22 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +        ((PoolSlot3C0 *)D_8009F108)[i].slot = tag | i;
      }
 +    tag = 0x40;
-     Memory_range_zero(D_800C3580, D_800C3580 + 0x168C);
-     D_80098B20[0] = 0;
+     Memory_range_zero(Pool_class40_records, Pool_class40_records + 0x168C);
+     Pool_class40_in_use[0] = 0;
 -    D_80098B64 = 0;
 +    D_80098B64[0] = 0;
      for (i = 0; i < 0x4; i++) {
--        ((PoolSlot5A4 *)D_800C3580)[i].slot = 0x40 | i;
-+        ((PoolSlot5A4 *)D_800C3580)[i].slot = tag | i;
+-        ((PoolSlot5A4 *)Pool_class40_records)[i].slot = 0x40 | i;
++        ((PoolSlot5A4 *)Pool_class40_records)[i].slot = tag | i;
      }
 +    tag = 0x60;
-     Memory_range_zero(D_8009CF88, D_8009CF88 + 0x217C);
-     D_800987CC[0] = 0;
+     Memory_range_zero(Pool_class60_records, Pool_class60_records + 0x217C);
+     Pool_class60_in_use[0] = 0;
 -    D_80098808 = 0;
 +    D_80098808[0] = 0;
      for (i = 0; i < 0x20; i++) {
--        ((PoolSlot10C *)D_8009CF88)[i].slot = 0x60 | i;
-+        ((PoolSlot10C *)D_8009CF88)[i].slot = tag | i;
+-        ((PoolSlot10C *)Pool_class60_records)[i].slot = 0x60 | i;
++        ((PoolSlot10C *)Pool_class60_records)[i].slot = tag | i;
      }
 +    tag = 0x80;
      Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
@@ -1484,7 +1484,7 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
      }
 +    tag = 0xE0;
      Memory_range_zero(Pool_classE0_records, Pool_classE0_records + 0x9FC);
-     D_800989CC[0] = 0;
+     Pool_classE0_in_use[0] = 0;
 -    Pool_classE0_pending = 0;
 +    Pool_classE0_pending[0] = 0;
      for (i = 0; i < 0x20; i++) {
@@ -1526,7 +1526,7 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
      }
 +    tag = 0x20;
      Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
-     D_800987E8[0] = 0;
+     Pool_class20_in_use[0] = 0;
 -    D_8009880C = 0;
 +    D_8009880C[0] = 0;
      for (i = 0; i < 0x10; i++) {
@@ -1534,22 +1534,22 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +        ((PoolSlot3C0 *)D_8009F108)[i].slot = tag | i;
      }
 +    tag = 0x40;
-     Memory_range_zero(D_800C3580, D_800C3580 + 0x168C);
-     D_80098B20[0] = 0;
+     Memory_range_zero(Pool_class40_records, Pool_class40_records + 0x168C);
+     Pool_class40_in_use[0] = 0;
 -    D_80098B64 = 0;
 +    D_80098B64[0] = 0;
      for (i = 0; i < 0x4; i++) {
--        ((PoolSlot5A4 *)D_800C3580)[i].slot = 0x40 | i;
-+        ((PoolSlot5A4 *)D_800C3580)[i].slot = tag | i;
+-        ((PoolSlot5A4 *)Pool_class40_records)[i].slot = 0x40 | i;
++        ((PoolSlot5A4 *)Pool_class40_records)[i].slot = tag | i;
      }
 +    tag = 0x60;
-     Memory_range_zero(D_8009CF88, D_8009CF88 + 0x217C);
-     D_800987CC[0] = 0;
+     Memory_range_zero(Pool_class60_records, Pool_class60_records + 0x217C);
+     Pool_class60_in_use[0] = 0;
 -    D_80098808 = 0;
 +    D_80098808[0] = 0;
      for (i = 0; i < 0x20; i++) {
--        ((PoolSlot10C *)D_8009CF88)[i].slot = 0x60 | i;
-+        ((PoolSlot10C *)D_8009CF88)[i].slot = tag | i;
+-        ((PoolSlot10C *)Pool_class60_records)[i].slot = 0x60 | i;
++        ((PoolSlot10C *)Pool_class60_records)[i].slot = tag | i;
      }
 +    tag = 0x80;
      Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
@@ -1574,7 +1574,7 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
      }
 +    tag = 0xE0;
      Memory_range_zero(Pool_classE0_records, Pool_classE0_records + 0x9FC);
-     D_800989CC[0] = 0;
+     Pool_classE0_in_use[0] = 0;
 -    Pool_classE0_pending = 0;
 +    Pool_classE0_pending[0] = 0;
      for (i = 0; i < 0x20; i++) {
@@ -1618,18 +1618,18 @@ Linked figure: 122/4824, 592/680 B.
 +        ((PoolSlot3C0 *)D_8009F108)[i].slot = tag | i;
      }
 +    tag = 0x40;
-     Memory_range_zero(D_800C3580, D_800C3580 + 0x168C);
+     Memory_range_zero(Pool_class40_records, Pool_class40_records + 0x168C);
 @@ -26,4 +31,5 @@
      for (i = 0; i < 0x4; i++) {
--        ((PoolSlot5A4 *)D_800C3580)[i].slot = 0x40 | i;
-+        ((PoolSlot5A4 *)D_800C3580)[i].slot = tag | i;
+-        ((PoolSlot5A4 *)Pool_class40_records)[i].slot = 0x40 | i;
++        ((PoolSlot5A4 *)Pool_class40_records)[i].slot = tag | i;
      }
 +    tag = 0x60;
-     Memory_range_zero(D_8009CF88, D_8009CF88 + 0x217C);
+     Memory_range_zero(Pool_class60_records, Pool_class60_records + 0x217C);
 @@ -32,4 +38,5 @@
      for (i = 0; i < 0x20; i++) {
--        ((PoolSlot10C *)D_8009CF88)[i].slot = 0x60 | i;
-+        ((PoolSlot10C *)D_8009CF88)[i].slot = tag | i;
+-        ((PoolSlot10C *)Pool_class60_records)[i].slot = 0x60 | i;
++        ((PoolSlot10C *)Pool_class60_records)[i].slot = tag | i;
      }
 +    tag = 0x80;
      Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
@@ -7401,7 +7401,7 @@ Linked figure: linked MATCH 328/328 B.
 +    D_800988C8_w = 0;
      D_800988CC = 0;
 @@ -260,3 +262,3 @@
-     D_800987CC &= ~pending_32x10c;
+     Pool_class60_in_use &= ~pending_32x10c;
 -    Pool_class80_in_use[0] &= ~pending_48_bank0;
 +    Pool_class80_in_use_w &= ~pending_48_bank0;
      D_8009883C &= ~pending_48_bank1;
@@ -11823,13 +11823,13 @@ Linked figure: 152/1408, 1304/1304 B.
 +++ ee90-array-alias/src/main/game_8002D004.c
 @@ -1073,6 +1073,7 @@
   * Pool_apply_hold_flags; the title records instead get their two flag bits cleared (bit 7) or toggled / set by flags bits 0, 2 and 1, 3. */
-+extern u32 D_8009888C_a[] __asm__("D_8009888C");
++extern u32 Pool_player_in_use_a[] __asm__("Pool_player_in_use");
  void func_8002EE90(s32 pool_mask, s32 flags) {
      if (pool_mask & 1) {
--        POOL_STEP(D_800B51B0, 2, 0x5F4, D_8009888C[0], {
--            D_8009888C[0] &= ~((1u << 31) >> i);
-+        POOL_STEP(D_800B51B0, 2, 0x5F4, D_8009888C_a[0], {
-+            D_8009888C_a[0] &= ~((1u << 31) >> i);
+-        POOL_STEP(D_800B51B0, 2, 0x5F4, Pool_player_in_use[0], {
+-            Pool_player_in_use[0] &= ~((1u << 31) >> i);
++        POOL_STEP(D_800B51B0, 2, 0x5F4, Pool_player_in_use_a[0], {
++            Pool_player_in_use_a[0] &= ~((1u << 31) >> i);
              rec[0] = 0;
 ```
 

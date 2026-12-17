@@ -2,7 +2,7 @@
 # compiler settings, not by carelessness. A listed pair of files over a listed global prints as `XDECL-OK (exception: <reason>)` and does not fail;
 # anything unlisted still fails. Ruling 2026-10-23 (lane6big1). Each entry: `globals`, `files` (repo-relative; both files of a pair must be listed), `reason`.
 exceptions:
-  - globals: [D_800989CC, Pool_child_effect_in_use, D_800987E8, D_80098B20, D_800987CC, Pool_classC0_in_use, Pool_class80_in_use_high]
+  - globals: [Pool_classE0_in_use, Pool_child_effect_in_use, Pool_class20_in_use, Pool_class40_in_use, Pool_class60_in_use, Pool_classC0_in_use, Pool_class80_in_use_high]
     files:
       - src/main/game_8002E3D0.c
       - src/main/game_800485E4.c
@@ -209,7 +209,7 @@ exceptions:
       flat `u32 Main_ordering_tables[]` and the index (buffer << 12) + slot it differs in 29 lines (940 vs 932 B). The other three files do flat
       pointer arithmetic on the table in MATCHING functions (`Main_ordering_tables + (buffer << 12)`), which the two-dimensional type would change.
       Measured with tools/diff.py, m7-fablepass7 r1.
-  - globals: [D_8009888C]
+  - globals: [Pool_player_in_use]
     files:
       - src/main/game_8002E3D0.c
       - src/main/game_8003BE40.c

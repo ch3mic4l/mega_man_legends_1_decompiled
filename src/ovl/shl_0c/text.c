@@ -214,12 +214,12 @@ void Shl_update_player_effect_contact(StgRec *rec) {
     w->fC8 = 0;
 }
 
-extern u8 D_8009CF88[];
+extern u8 Pool_class60_records[];
 extern s32 Shl_record_bearing_half_angles[];
 
-/* Returns 1 when some live record of the 32-entry table at D_8009CF88 lies within 2000 units of the player on every axis and within
+/* Returns 1 when some live record of the 32-entry table at Pool_class60_records lies within 2000 units of the player on every axis and within
  * ~1000 units in all, and its direction from the player is within the half-angle Shl_record_bearing_half_angles[f0F] of the player's facing (rot.y); else 0. */
-/* Scans the 32 live records in D_8009CF88 and returns one for a record within
+/* Scans the 32 live records in Pool_class60_records and returns one for a record within
  * squared distance 999999 inside an open bearing window around the player's yaw
  * (half-angle Shl_record_bearing_half_angles[f0F]); otherwise zero. */
 s32 Shl_test_nearby_record_bearing(StgRec *rec) {
@@ -240,7 +240,7 @@ s32 Shl_test_nearby_record_bearing(StgRec *rec) {
     player_rot = player->rot;
     half_angle = Shl_record_bearing_half_angles[(s8)rec->f0F];
     for (index = 0; index < 0x20; index++) {
-        other = (StgRec *)(D_8009CF88 + index * 0x10C); /* PS1-layout */
+        other = (StgRec *)(Pool_class60_records + index * 0x10C); /* PS1-layout */
         if ((s8)other->f00 != 0) {
             other_pos = other->pos;
             dx = player_pos.x - other_pos.x;

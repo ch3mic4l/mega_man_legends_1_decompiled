@@ -940,7 +940,7 @@ void St05_step_attack_actor_shadow(ObjHdr *h) {
 }
 
 extern u8 St05_landing_actor_collision_bounds[];
-extern u32 D_8009884C;
+extern u32 Stage_class_40_kind_table;
 void Table_lookup_entry_alt(u8 *, u8 *);
 
 /* The landing actor clears two words in each hit row and initializes the chase
@@ -1016,7 +1016,7 @@ PS1_LAYOUT(St05LandingRec, 0x530);
 /* Entry 0 of St05_attack_actor_shadow_handlers (the mode table of St05_step_attack_actor_shadow): sets up the object whose state 3 is Stg_landing_sequence_step. Heading
  * from f0C when f03 is 0, bank func_8002F9C4 (Table_lookup_entry_alt for f03 1), draw words f158 = 0x04000400 and f15C = 0x400 (scale z,
  * colour f15E 0), the sub-record at +0x440 (flags 0x19E, nine 16-byte rows cleared, Chase_init on +0xA0), hit points from
- * byte 8 of D_8009884C[f02] << 6, mode f08 = 1 (f03 0) or 3 (f03 1 or 2), animation 0, the 14 colour halfwords at +0x186 = 0x4210. */
+ * byte 8 of Stage_class_40_kind_table[f02] << 6, mode f08 = 1 (f03 0) or 3 (f03 1 or 2), animation 0, the 14 colour halfwords at +0x186 = 0x4210. */
 void St05_init_landing_actor(StgRec *obj) {
     LandingCycle *sub;
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter; using s32 gives 48 differing lines, 472/492 B */
@@ -1049,7 +1049,7 @@ void St05_init_landing_actor(StgRec *obj) {
         i++;
     } while (i < 9);
     Chase_init(sub->chase, 0xA, -0x1F4);
-    hp = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * sizeof(u32)))[8] << 6;
+    hp = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * sizeof(u32)))[8] << 6;
     obj->f78 = PS1_A(St05_landing_actor_collision_bounds);
     obj->f6E = hp;
     obj->fB0 = hp;
@@ -1125,7 +1125,7 @@ void St05_step_landing_actor_states(StgRec *obj) {
     } while (left >= 0);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St05_defer_class40_free_B094(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
@@ -2450,7 +2450,7 @@ s32 St05_append_attack_near_objects(StgRec *obj) {
     /* NEEDED (formlint): local `row`: s16 -> s32: 77 differing lines, size 476 -> 452 B. */
     s16 row; /* halfword index: the asm re-extends it (sll/sra 16) each pass */
 
-    *(s16 *)(effect + 8) = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xA]; /* PS1-layout */
+    *(s16 *)(effect + 8) = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * 4))[0xA]; /* PS1-layout */
     for (row = 0; row < 8; row++) {
         /* vector_source is formed in each arm: one shared pointer is hoisted and the addu operands swap */
         if (row < 4) {
@@ -2582,18 +2582,18 @@ s32 Stg_actor_apply_hit_damage(StgRec *obj) {
     if (sub->flags & 4) {
         total = sub->sum + sum;
         sub->sum = total;
-        kind_info = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]); /* f02 and the table read again each time: cached, 24 lines, 984 B (tools/formlint.py) */
+        kind_info = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02]); /* f02 and the table read again each time: cached, 24 lines, 984 B (tools/formlint.py) */
         if (!(total < kind_info[9] * 4)) { /* PS1-layout */
             obj->f09 = 0xA;
             STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             sub->sum = 0;
         }
     }
-    kind_info = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
+    kind_info = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02]);
     if (!(kind_info[0xB] * 64 < obj->f6E)) { /* PS1-layout */
         sub->flags |= 0x200;
     }
-    kind_info = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02]);
+    kind_info = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02]);
     if (!(kind_info[0xC] * 64 < obj->f6E)) { /* PS1-layout */
         sub->flags |= 0x400;
     }
@@ -3107,7 +3107,7 @@ void St05_update_animation_block_actor(StgRec *obj) {
     St05_step_animation_block_cue(obj);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St05_defer_class40_free_EBFC(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
@@ -4279,7 +4279,7 @@ void Stg_track_actor_step(StgRec *rec) {
     func_80051B68((u8 *)rec, 1, -1, 0x01000008);
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St05_defer_record_10C_free_0E74(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -5273,7 +5273,7 @@ void Stg_floater_mode_step(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St05_defer_record_10C_free_2C34(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -5587,7 +5587,7 @@ void Stg_route_actor_step(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St05_defer_record_10C_free_354C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -6110,7 +6110,7 @@ void Stg_facing_actor_select_request(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St05_defer_record_10C_free_4474(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -6341,7 +6341,7 @@ void Stg_hoverer_step(StgRec *obj) {
     *(u32 *)(sub_bytes + 0x1C) = 0; /* PS1-layout */
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St05_defer_record_10C_free_4C8C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -6537,7 +6537,7 @@ void St05_dispatch_slot_actor_launch_phase(StgRec *obj) {
     PS1_FN(StgFn, St05_slot_actor_launch_mode_handlers[obj->f09])(obj);
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St05_defer_record_10C_free_5390(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -9105,8 +9105,8 @@ void Stg_stage_slots_run(ObjHdr *hdr) {
 
 extern StgCountEnt St05_route_group_counts[];
 extern u32 St05_route_group_actors[];
-/* The 32-slot record pool (0x10C bytes a slot) starting at D_8009CF88. */
-extern u8 D_8009CF88[];
+/* The 32-slot record pool (0x10C bytes a slot) starting at Pool_class60_records. */
+extern u8 Pool_class60_records[];
 /* Creates record-pool slots for the stage and entry-point selection.
  * St05_route_group_counts supplies each group count; St05_route_group_actors holds the slots.
  * A nonzero entry point or unsupported stage releases this record.
@@ -9172,7 +9172,7 @@ void Stg_stage_slots_create(StgRec *rec) {
         slot->f02 = 4;
         slot->f0C = rec->f03;
         slot->f0D = index;
-        *((u8 *)rec + 0x14 + index) = ((u32)PS1_A(slot) - (u32)PS1_A(D_8009CF88)) / 0x10C; /* PS1-layout */
+        *((u8 *)rec + 0x14 + index) = ((u32)PS1_A(slot) - (u32)PS1_A(Pool_class60_records)) / 0x10C; /* PS1-layout */
         St05_route_group_actors[index] = PS1_A(slot);
     }
     rec->f08++;
@@ -9251,12 +9251,12 @@ void Stg_route_group_keep_distance(StgRec *obj) {
 
     hit = 0;
     for (i = 0; i < St05_route_group_counts[obj->f03].count; i++) {
-        actor = (StgRec *)(D_8009CF88 + St05_route_group_pool_indices[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
+        actor = (StgRec *)(Pool_class60_records + St05_route_group_pool_indices[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
         actor->fDB &= 0xF9;
         sub = (StgSubCCTimer *)((u8 *)actor + 0xCC); /* PS1-layout */
         for (j = 0; j < St05_route_group_counts[obj->f03].count; j++) {
             if (i != j) {
-                Stg_route_check_separation(actor, (StgRec *)(D_8009CF88 + St05_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
+                Stg_route_check_separation(actor, (StgRec *)(Pool_class60_records + St05_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
             }
         }
         if (sub->f0F & 0x20) {
@@ -9270,7 +9270,7 @@ void Stg_route_group_keep_distance(StgRec *obj) {
             }
             for (j = 0; j < St05_route_group_counts[obj->f03].count; j++) {
                 if (i != j) {
-                    hit = Stg_route_way_clear(actor, (StgRec *)(D_8009CF88 + St05_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
+                    hit = Stg_route_way_clear(actor, (StgRec *)(Pool_class60_records + St05_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
                     if (hit == 0) {
                         break;
                     }
@@ -9483,13 +9483,13 @@ s16 Stg_route_cell_clear(StgBox *box, s16 direction, s16 forward_gap, s16 side_g
 
 void Stg_route_member_check_stop(StgRec *);
 
-/* For each index below the count of the table entry St05_route_group_counts[f03], calls Stg_route_member_check_stop on the record at D_8009CF88 + St05_route_group_pool_indices[index] * 0x10C. */
+/* For each index below the count of the table entry St05_route_group_counts[f03], calls Stg_route_member_check_stop on the record at Pool_class60_records + St05_route_group_pool_indices[index] * 0x10C. */
 void Stg_route_group_check_stops(StgRec *obj) {
     /* NEEDED (formlint): local `i`: s16 -> s32: 27 differing lines, size 196 -> 180 B. */
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < St05_route_group_counts[obj->f03].count; i++) {
-        Stg_route_member_check_stop((StgRec *)(D_8009CF88 + St05_route_group_pool_indices[i] * 0x10C /* PS1-layout */));
+        Stg_route_member_check_stop((StgRec *)(Pool_class60_records + St05_route_group_pool_indices[i] * 0x10C /* PS1-layout */));
     }
 }
 

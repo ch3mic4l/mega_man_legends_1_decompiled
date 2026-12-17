@@ -109,7 +109,7 @@ MJS: shared with F120's t1-t3 jobs (261205-154853-1a8199, 261205-161438-86c747, 
 the job's `make check` printed no failure, exit status not captured) with four changes the rules do not admit. 23 forms, 40 min.
 Steps: (1) the PS1 call with the two index pointers only (no `keep`): 51 -> 32; (2) the VSync stamp `Draw_timer_last` stored and
 first read through its numeric address (the target forms it by `lui/ori`, which only a constant gives): 24-26; (3)
-`absolute_externs: [Nearobj_count]` for game_8003450C.c with a scalar `extern s32 Nearobj_count` (as D_8009888C, OF6-Q1): 18;
+`absolute_externs: [Nearobj_count]` for game_8003450C.c with a scalar `extern s32 Nearobj_count` (as Pool_player_in_use, OF6-Q1): 18;
 (4) the word read typed `Nearobj_table[i].link`, the halfword read as the raw `*(u16 *)(Nearobj_pair_records + i * 12)`: 19 (score 578);
 (5) the id mask as a named non-const local `u32 id_mask = 0xFF000000;` (s2 ahead of the loop, [M10]): MATCH. A `const` mask stays
 at 19 (folds); the typed halfword `Nearobj_table[i].flags` gives 9.

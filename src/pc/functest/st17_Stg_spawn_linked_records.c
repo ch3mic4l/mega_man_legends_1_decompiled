@@ -33,7 +33,7 @@ void st17__Stg_spawn_linked_records(void *arg0);
 #define TBLP 0x00160000u   /* the table D_80098844 names */
 #define TBLQ 0x00161000u   /* the table its word at +0x28 names */
 #define POOLA 0x0009F108u  /* D_8009F108: 16 slots of 0x3C0 */
-#define POOLB 0x000C3580u  /* D_800C3580: 4 records of 0x5A4 */
+#define POOLB 0x000C3580u  /* Pool_class40_records: 4 records of 0x5A4 */
 #define HUD 0x000BBDC0u    /* Hud rows 2..4, then row 5 at +0x6C */
 #define O_USEDA 0x000987E8u
 #define O_USEDB 0x00098B20u

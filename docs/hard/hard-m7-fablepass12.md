@@ -1386,7 +1386,7 @@ The first base survives both players in the target. Each pool still has its own 
 def f120_pool_bases(body):
     outer = "for (p = 0; p < 2; ++p)"
     cutoff = "if (d > 0x10000000) r->distance[p] = -1;\n                    else r->distance[p] = d << 2;"
-    records = ((16, "D_8009F108"), (4, "D_800C3580"), (32, "D_8009CF88"))
+    records = ((16, "D_8009F108"), (4, "Pool_class40_records"), (32, "Pool_class60_records"))
     for bases, walk, snapshot, store in product(
         ("first-base", "all-bases", "all-ends"), ("prestep", "poststep", "offset-step"),
         ("record", "direct-copy", "axis-samples"), ("branches", "value"),
@@ -2237,7 +2237,7 @@ def f120_half_distances(body):
         elif halves == "one-at-a-time":
             s = s.replace(dx, "s32 delta = (r->pos.x - at.x) >> 1;\n                    u32 d = (u32)(delta * delta);")
             s = s.replace(dz, "delta = (r->pos.z - at.z) >> 1;").replace(square, "d += (u32)(delta * delta);")
-        for n, base in ((16, "first"), (4, "(Pool4 *)D_800C3580"), (32, "(Pool32 *)D_8009CF88")):
+        for n, base in ((16, "first"), (4, "(Pool4 *)Pool_class40_records"), (32, "(Pool32 *)Pool_class60_records")):
             ty = "Pool" + str(n)
             old = ty + " *next = " + base + ";\n            for (i = 0; i < " + str(n) + "; )"
             if count == "reset-first":
@@ -2509,7 +2509,7 @@ def f120_pool_slot(body):
         else:
             steps = ", ".join(l[:-1] for l in advance)
             s = replace_one(s, head, "    for (; " + guard + "; " + steps + ") {")
-        for count, pool in ((16, "first"), (4, "(Pool4 *)D_800C3580"), (32, "(Pool32 *)D_8009CF88")):
+        for count, pool in ((16, "first"), (4, "(Pool4 *)Pool_class40_records"), (32, "(Pool32 *)Pool_class60_records")):
             ty = "Pool" + str(count)
             a = s.index("            " + ty + " *next;")
             b = s.index("\n        }", a)

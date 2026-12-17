@@ -1125,14 +1125,14 @@ s32 St05_insert_trial_time(StgRec *trial) {
     return 3;
 }
 
-extern u32 D_800989CC;
+extern u32 Pool_classE0_in_use;
 extern u8 Pool_classE0_records[]; /* the 0x50-byte pool, as bytes (PS1-layout: an ObjHdr at +0) */
 
-/* Frees every live record of the 0x50-byte pool Pool_classE0_records (in-use bits D_800989CC) whose kind is 0xE, 0x18, 0x19 or 0x21: the record's
+/* Frees every live record of the 0x50-byte pool Pool_classE0_records (in-use bits Pool_classE0_in_use) whose kind is 0xE, 0x18, 0x19 or 0x21: the record's
  * address is handed to Contact_clear_carry_links, then the pool's release function runs on it. */
 void St05_free_pool_kinds_0E_18_19_21(void) {
     u8 *rec = Pool_classE0_records;
-    u32 bits = D_800989CC;
+    u32 bits = Pool_classE0_in_use;
     s32 i;
     s32 kind;
 

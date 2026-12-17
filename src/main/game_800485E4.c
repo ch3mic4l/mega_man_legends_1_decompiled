@@ -4020,8 +4020,8 @@ s32 Contact_test_object(u32 obj, u32 target, u32 owner_addr, s32 part_index, u32
 #undef SPAD8
 
 void Contact_clear_carry_link(s32 object_addr, s8 *actor);
-extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* the pools (slots of 0x3C0, 0x5A4, and the one at D_8009CF88 below), as bytes */
-extern u32 D_8009888C[], D_800987E8[], D_80098B20[], D_800987CC[]; /* each pool's in-use bits (bit 31 - n: slot n); outside the gp window: [] */
+extern u8 D_8009F108[], Pool_class40_records[], Pool_class60_records[]; /* the pools (slots of 0x3C0, 0x5A4, and the one at Pool_class60_records below), as bytes */
+extern u32 Pool_player_in_use[], Pool_class20_in_use[], Pool_class40_in_use[], Pool_class60_in_use[]; /* each pool's in-use bits (bit 31 - n: slot n); outside the gp window: [] */
 
 /* MATCHING (m7-swfix18; was FUNCTIONAL): the C was already byte for byte the asm with the in-use words declared [] (scalars outside the gp
  * window), a MATCHING form since the m7-swfix17 ruling (docs/compiler.md "Extern redeclaration"). Native test src/pc/functest/Contact_clear_carry_links.c
@@ -4034,28 +4034,28 @@ void Contact_clear_carry_links(s32 object_addr) {
     u32 bits;
 
     slot = D_800B51B0;
-    bits = D_8009888C[0];
+    bits = Pool_player_in_use[0];
     for (i = 0; i < 2; i++, slot += 0x5F4) { /* PS1-layout */
         if ((bits << i) >> 31) {
             Contact_clear_carry_link(object_addr, (s8 *)slot);
         }
     }
     slot = D_8009F108;
-    bits = D_800987E8[0];
+    bits = Pool_class20_in_use[0];
     for (i = 0; i < 0x10; i++, slot += 0x3C0) {
         if ((bits << i) >> 31) {
             Contact_clear_carry_link(object_addr, (s8 *)slot);
         }
     }
-    slot = D_800C3580;
-    bits = D_80098B20[0];
+    slot = Pool_class40_records;
+    bits = Pool_class40_in_use[0];
     for (i = 0; i < 4; i++, slot += 0x5A4) {
         if ((bits << i) >> 31) {
             Contact_clear_carry_link(object_addr, (s8 *)slot);
         }
     }
-    slot = D_8009CF88;
-    bits = D_800987CC[0];
+    slot = Pool_class60_records;
+    bits = Pool_class60_in_use[0];
     for (i = 0; i < 0x20; i++, slot += 0x10C) {
         if ((bits << i) >> 31) {
             Contact_clear_carry_link(object_addr, (s8 *)slot);

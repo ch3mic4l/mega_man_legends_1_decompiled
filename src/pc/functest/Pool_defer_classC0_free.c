@@ -17,17 +17,17 @@
 
 void Pool_defer_classC0_free(u8 *arg0);
 extern u8 Pool_classC0_records[];
-extern u32 Pool_classC0_pending[], Pool_classC0_in_use[], Pool_classE0_pending[], D_800989CC[];
+extern u32 Pool_classC0_pending[], Pool_classC0_in_use[], Pool_classE0_pending[], Pool_classE0_in_use[];
 
 #define TOP (1u << 31)
 #define POOL_LEN (16u * 0x24u)
 
 typedef struct {
     u8 pool[POOL_LEN];
-    u32 words[4]; /* Pool_classC0_pending, Pool_classC0_in_use, Pool_classE0_pending, D_800989CC */
+    u32 words[4]; /* Pool_classC0_pending, Pool_classC0_in_use, Pool_classE0_pending, Pool_classE0_in_use */
 } Snap;
 
-static u32 *const wp[4] = {Pool_classC0_pending, Pool_classC0_in_use, Pool_classE0_pending, D_800989CC};
+static u32 *const wp[4] = {Pool_classC0_pending, Pool_classC0_in_use, Pool_classE0_pending, Pool_classE0_in_use};
 
 static void take(Snap *s) {
     int i;

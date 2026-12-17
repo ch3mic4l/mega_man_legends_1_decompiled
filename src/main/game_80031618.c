@@ -21,8 +21,8 @@
 /* DATA-OK: code, not data. The hex literals here are field offsets, scratchpad addresses, masks and GTE register numbers; the unit passed the
  * hygiene check's 1024-literal limit as more of its functions became C. */
 
-extern u8 D_8009F108[], D_800C3580[], Pool_child_effect_records[], D_8009CF88[], Pool_class80_records[], Pool_classE0_records[]; /* the pools, as bytes */
-extern u32 D_800987E8, D_80098B20, Pool_child_effect_in_use, D_800987CC, D_800989CC; /* each pool's in-use bits (bit 31 - n: slot n) */
+extern u8 D_8009F108[], Pool_class40_records[], Pool_child_effect_records[], Pool_class60_records[], Pool_class80_records[], Pool_classE0_records[]; /* the pools, as bytes */
+extern u32 Pool_class20_in_use, Pool_class40_in_use, Pool_child_effect_in_use, Pool_class60_in_use, Pool_classE0_in_use; /* each pool's in-use bits (bit 31 - n: slot n) */
 extern u32 Pool_child_effect_pending, Pool_class40_pending, Pool_class60_pending; /* pending bits */
 extern s32 Pool_class80_in_use[]; /* the 64-record pool's two in-use words */
 
@@ -100,7 +100,7 @@ u8 *Pool_take_classC0_object(void) {
  * Native test: src/pc/functest/Pool_take_classE0_object.c (the 32-record pool: first-free record of every word, the whole word used, the six fields). */
 u8 *Pool_take_classE0_object(void) {
     s32 slot_index;
-    u32 in_use = D_800989CC;
+    u32 in_use = Pool_classE0_in_use;
 
     for (slot_index = 0; slot_index < 0x20; slot_index++) {
         if ((s32)(in_use << slot_index) >= 0) {
@@ -108,7 +108,7 @@ u8 *Pool_take_classE0_object(void) {
             ObjSlotHdr *head = (ObjSlotHdr *)slot;
 
             head->f10 = 0;
-            D_800989CC |= (1u << 31) >> slot_index;
+            Pool_classE0_in_use |= (1u << 31) >> slot_index;
             *(s16 *)(slot + 2) = 0; /* PS1-layout */
             *(u32 *)(slot + 4) = 0;
             *(u32 *)(slot + 0xC) = 0;
@@ -123,13 +123,13 @@ u8 *Pool_take_classE0_object(void) {
 /* Reserves slot_index in the class 0xE0 pool and clears its header. Callers supply indices 0 through 31.
  * An occupied slot or index of 32 or above returns NULL. Native test: src/pc/functest/Pool_take_classE0_object_at.c. */
 u8 *Pool_take_classE0_object_at(s32 slot_index) {
-    extern u32 D_800989CC;
+    extern u32 Pool_classE0_in_use;
     u8 *rec;
 
     if (slot_index < 0x20) {
-        if ((s32)(D_800989CC << slot_index) >= 0) {
+        if ((s32)(Pool_classE0_in_use << slot_index) >= 0) {
             rec = Pool_classE0_records + slot_index * 0x50;
-            D_800989CC |= (1u << 31) >> slot_index;
+            Pool_classE0_in_use |= (1u << 31) >> slot_index;
             *(s16 *)(rec + 2) = 0;
             *(u32 *)(rec + 4) = 0;
             *(u32 *)(rec + 0xC) = 0;
@@ -153,27 +153,27 @@ void func_80031824(u8 *rec) {
     u32 slot_index = (PS1_A_LOW(rec) - PS1_A(D_8009F108)) / 960;
 
     Pool_class20_pending |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
-    Pool_class20_pending &= D_800987E8;
+    Pool_class20_pending &= Pool_class20_in_use;
     *rec = 0;
 }
 
 /* Returns the record `rec` of the 0x5A4-byte pool to the pool: its bit goes into the pending word, which is then masked by the in-use bits. */
 void Pool_defer_class40_free(u8 *rec) {
-    u32 slot_index = (u32)(rec - D_800C3580) / 0x5A4;
+    u32 slot_index = (u32)(rec - Pool_class40_records) / 0x5A4;
 
     Pool_class40_pending |= (1u << 31) >> slot_index;
-    Pool_class40_pending &= D_80098B20;
+    Pool_class40_pending &= Pool_class40_in_use;
     *rec = 0;
 }
 
-/* Returns the record `rec` of the 32-slot pool at D_8009CF88 (0x10C bytes each) to the pool: its bit goes into the pending word Pool_class60_pending, which is
- * then masked by the in-use word D_800987CC, and the slot's first byte is cleared.
+/* Returns the record `rec` of the 32-slot pool at Pool_class60_records (0x10C bytes each) to the pool: its bit goes into the pending word Pool_class60_pending, which is
+ * then masked by the in-use word Pool_class60_in_use, and the slot's first byte is cleared.
  * Native test: src/pc/functest/func_800318D8.c (every slot 0..31 at three byte offsets, the asm's magic-number division as the model). */
 void func_800318D8(u8 *rec) {
-    u32 slot_index = (u32)(rec - D_8009CF88) / 0x10C;
+    u32 slot_index = (u32)(rec - Pool_class60_records) / 0x10C;
 
     Pool_class60_pending |= (1u << 31) >> PS1_SHIFT_COUNT(slot_index);
-    Pool_class60_pending &= D_800987CC;
+    Pool_class60_pending &= Pool_class60_in_use;
     *rec = 0;
 }
 
@@ -223,14 +223,14 @@ void Pool_defer_classC0_free(u8 *rec) {
 }
 
 /* Marks a 0x50-byte slot from Pool_classE0_records to be freed at the next pool sweep.
- * The pending word Pool_classE0_pending is masked by the in-use word D_800989CC, and the slot's first byte is cleared. */
+ * The pending word Pool_classE0_pending is masked by the in-use word Pool_classE0_in_use, and the slot's first byte is cleared. */
 void Pool_defer_classE0_free(u8 *rec) {
-    extern u32 Pool_classE0_pending, D_800989CC;
+    extern u32 Pool_classE0_pending, Pool_classE0_in_use;
     u32 pending_bits;
 
     pending_bits = Pool_classE0_pending | ((1U << 31) >> ((u32)(rec - Pool_classE0_records) / 80));
     Pool_classE0_pending = pending_bits;
-    Pool_classE0_pending = pending_bits & D_800989CC;
+    Pool_classE0_pending = pending_bits & Pool_classE0_in_use;
     *rec = 0;
 }
 
@@ -239,7 +239,7 @@ void Pool_defer_classE0_free(u8 *rec) {
 /* Matching stopped at 94 differing lines: every access of the target is a full address pair, nothing shared (docs/hard.md). */
 /* Pool_class80_pending and Pool_class80_in_use are the first words of two bit-set arrays (declared above). */
 extern u32 Pool_child_effect_pending, Pool_class20_pending, Pool_class40_pending, Pool_class60_pending, Pool_class80_pending_high, Pool_classC0_pending, Pool_classE0_pending; /* pending bits */
-extern u32 Pool_child_effect_in_use, D_800987E8, D_80098B20, D_800987CC, Pool_class80_in_use_high, Pool_classC0_in_use, D_800989CC;  /* the words they are cleared from */
+extern u32 Pool_child_effect_in_use, Pool_class20_in_use, Pool_class40_in_use, Pool_class60_in_use, Pool_class80_in_use_high, Pool_classC0_in_use, Pool_classE0_in_use;  /* the words they are cleared from */
 
 /* Flushes the deferred frees during stage frame housekeeping by taking and clearing all eight pending words, then clearing the corresponding in-use bits. */
 void Pool_flush_pending_frees(void) {
@@ -255,13 +255,13 @@ void Pool_flush_pending_frees(void) {
     Pool_classC0_pending = 0;
     Pool_classE0_pending = 0;
     Pool_child_effect_in_use &= ~pending_16x10c;
-    D_800987E8 &= ~pending_3c0;
-    D_80098B20 &= ~pending_5a4;
-    D_800987CC &= ~pending_32x10c;
+    Pool_class20_in_use &= ~pending_3c0;
+    Pool_class40_in_use &= ~pending_5a4;
+    Pool_class60_in_use &= ~pending_32x10c;
     Pool_class80_in_use[0] &= ~pending_48_bank0;
     Pool_class80_in_use_high &= ~pending_48_bank1;
     Pool_classC0_in_use &= ~pending_24;
-    D_800989CC &= ~pending_50;
+    Pool_classE0_in_use &= ~pending_50;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_flush_pending_frees);

@@ -1640,7 +1640,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
  * two timings use the symbol (docs/hard/hard-m7-fablepass6.md, row F033; with the extern the third timing is 8 lines off). */
 extern s32 D_80098A08, D_800989AC;
 extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
-extern u8 D_80097C90[], Fog_depth_factors[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
+extern u8 D_80097C90[], Fog_depth_factors[], Pool_class60_records[]; /* Pool_class60_records: 32 slots of 0x10C bytes (PS1-layout) */
 extern s32 Draw_timer_last[], Draw_elapsed_tiles_or_sprites[], Draw_elapsed_models_or_shadows[];
 void Map_window_draw(void);
 void Map_draw_tiles(void);
@@ -1650,7 +1650,7 @@ void Map_draw_visible_models(void);
 /* The frame's scene draw step, unless Frame_skip_scene_draw is set: loads the GTE rotation matrix and translation from the eight scratchpad words at 0x08..0x24
  * (a handwritten function in the original), clears D_80098A08 and D_800989AC, copies the byte D_800C0DE6 to scratchpad 0x75 (the mode), copies one
  * block of D_80097C90 to scratchpad 0x1D0 and runs Map_window_draw (mode 1) or Map_draw_tiles, timing it into Draw_elapsed_tiles_or_sprites. It then reloads the matrix,
- * projects the position at slot +0xAC of every live slot of the 32-slot pool D_8009CF88 (flag bit 0, byte +2 = 0x33, byte +3 = 0xFE) with RTPS and, when
+ * projects the position at slot +0xAC of every live slot of the 32-slot pool Pool_class60_records (flag bit 0, byte +2 = 0x33, byte +3 = 0xFE) with RTPS and, when
  * its depth is positive, calls Effect_draw_radial_mesh with the screen x, y and the slot's bytes +0xA and +0xB doubled. Then it rotates the vector at
  * D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
  * the record D_800C4C48 is running), copies a block of Fog_depth_factors to scratchpad 0x100 and of D_80097C90 to 0x120 and runs Map_draw_visible_models, timing it
@@ -1685,15 +1685,15 @@ void Scene_draw_step(void) {
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
     for (i = 0, off = 0; i < 0x20; i++, off += 0x10C) {
-        if (D_8009CF88[off + 2] == 0x33 && (D_8009CF88[off] & 1) != 0 && D_8009CF88[off + 3] == 0xFE) {
-            v = PS1_GET_BYTES_SVECTOR(&D_8009CF88[off + 0xAC]);
+        if (Pool_class60_records[off + 2] == 0x33 && (Pool_class60_records[off] & 1) != 0 && Pool_class60_records[off + 3] == 0xFE) {
+            v = PS1_GET_BYTES_SVECTOR(&Pool_class60_records[off + 0xAC]);
             gte_ldv0(&v);
             gte_ld_wait();
             gte_rtps();
             gte_swc2(14, &screen, 0);
             gte_swc2(7, &sz, 0);
             if (sz > 0) {
-                Effect_draw_radial_mesh(screen.vx, screen.vy, D_8009CF88[off + 0xA] << 1, D_8009CF88[off + 0xB] << 1);
+                Effect_draw_radial_mesh(screen.vx, screen.vy, Pool_class60_records[off + 0xA] << 1, Pool_class60_records[off + 0xB] << 1);
             }
         }
     }
@@ -4094,11 +4094,11 @@ void Model_draw_block_bounded(ModelHead *head) {
  * holds its address in $s0 there as a numeric constant (`lui` / `ori`), where the first store and the last read use the symbol. The loops are the
  * original's: a count and a byte offset both stepped down, the flag byte +0 read signed (`lb`) in each stage arm (docs/hard/hard-m7-astrapass9.md, F048). */
 extern s8 Game_stage[];
-extern u8 D_800C3580[], D_8009F108[]; /* pools of 4 records of 0x5A4 bytes and of 16 of 0x3C0 (PS1-layout) */
+extern u8 Pool_class40_records[], D_8009F108[]; /* pools of 4 records of 0x5A4 bytes and of 16 of 0x3C0 (PS1-layout) */
 extern s32 Draw_timer_last[], Draw_elapsed_jointed_5A4[], Draw_elapsed_jointed_3C0[];
 void Model_draw_jointed_st17(u8 *obj);
 
-/* Steps the two record pools (the 4 of D_800C3580 from the last down, then the 16 of D_8009F108) unless Frame_skip_scene_draw is set: each record whose
+/* Steps the two record pools (the 4 of Pool_class40_records from the last down, then the 16 of D_8009F108) unless Frame_skip_scene_draw is set: each record whose
  * byte +0 and +6 share bit 1 gets Model_draw_jointed_st17 (stage 0x17) or Model_draw_jointed; the frame counts the two passes took (VSync(1) differences,
  * low 16 bits) go to Draw_elapsed_jointed_5A4 and Draw_elapsed_jointed_3C0, Draw_timer_last holds the last reading. */
 /* FAKEMATCH(ps1-split, edited body): the timer word through PS1_DRAW_TIMER_LAST for the first timing's read and the second store ([M27] exception FP6S-Q1 (a), user 2026-12-03). Functest Model_draw_jointed_pools. */
@@ -4116,7 +4116,7 @@ void Model_draw_jointed_pools(void) {
     first_offset = 4 * 0x5A4;
     do {
         first_offset -= 0x5A4;
-        obj = D_800C3580 + first_offset;
+        obj = Pool_class40_records + first_offset;
         count--;
         if (Game_stage[0] == STAGE_AIR_BATTLE) {
             if (((s8)obj[0] & obj[6] & 2) != 0) {
@@ -4344,7 +4344,7 @@ void Model_draw_jointed_block(ModelHead *head) {
 
 typedef void SlotFn(u8 *pos, s32 flags);
 extern u32 Model_slot_draw_handlers[];      /* handler addresses, selected by bits 2..4 of the slot's flag byte */
-extern u8 Pool_child_effect_records[], D_8009CF88[]; /* two pools of 0x10C-byte slots (16 and 32), as bytes */
+extern u8 Pool_child_effect_records[], Pool_class60_records[]; /* two pools of 0x10C-byte slots (16 and 32), as bytes */
 
 /* MATCHING (m7-swfix20; was FUNCTIONAL, 37 differing lines): the slot address computed from the index at each pass, as Actor_draw_pool_48 has
  * it (cc1 makes it its own induction variable); a walked slot pointer made cc1 strength-reduce the position block (slot + 0x88) into a
@@ -4364,7 +4364,7 @@ void Actor_draw_pools_10C(void) {
         }
     }
     for (slot_index = 0; slot_index < 0x20; slot_index++) {
-        u8 *slot = D_8009CF88 + slot_index * 0x10C; /* PS1-layout */
+        u8 *slot = Pool_class60_records + slot_index * 0x10C; /* PS1-layout */
         s32 flag = (s8)slot[0]; /* codegen: read signed (lb), as above */
 
         if (flag & slot[6] & 2) {

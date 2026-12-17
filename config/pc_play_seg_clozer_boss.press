@@ -6,7 +6,7 @@
 # Presses: the card's Continue (cd-relative), then live presses (pass-absolute, PC --cd-timing cpu) from one doorroute.Walker run
 # (--no-fight --foe-sel 0x11; route not committed): area 8 door 0 (CIRCLE facing 2048) to area 7's floor (256,-1,3392) at 5384;
 # a KITE leg firing the Shining Laser (R2 + TRIANGLE held beyond 700 units, a 600-unit turn away when nearer) on the nearest of
-# the boss's three bodies (pool D_800C3580, selector 0x11) until all three are at life 0: 0x53 set at 6960, HP 80 -> 40; area 7
+# the boss's three bodies (pool Pool_class40_records, selector 0x11) until all three are at life 0: 0x53 set at 6960, HP 80 -> 40; area 7
 # door 1 (256,0,3328; CIRCLE facing 2048) to area 8's raised walk (7472); east along it to (3741,738); CIRCLE facing 3072 opens the
 # right chest: 0x536 set by 8200. End 8300: stage 19 / area 8, (3741,-769,736), HP 40, 0x534/0x535/0x536/0x53 set, 0x44/0x21
 # clear, chapter 7/7.

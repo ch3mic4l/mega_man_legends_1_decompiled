@@ -1,7 +1,7 @@
 # m7-pcplay14 (docs/pc-playthrough.md, row 33, P18): the uptown attack's end condition, from the attack card, a press script for pc_game
 # --press-file with --card1 NAME --card1-scratch (card 1: config/pc_play_attack.press saved at pass 87281 (90028 before m7-segroute111), release-check entry card-attack).
 # config/pc_play_attack_robots.press (robot 1 down at 27501), then tools/pc/doorroute.py walk --card1 from pass 27650 onto the item that
-# robot 1 drops when it goes down: the kind-13 actor of the pool D_8009CF88 that robot 2's set-up makes (st05 Stg_init_actor_companion,
+# robot 1 drops when it goes down: the kind-13 actor of the pool Pool_class60_records that robot 2's set-up makes (st05 Stg_init_actor_companion,
 # D_80138094) falls to (-465, -1, 4096) by pass 27582 and bobs there; its touch test (func_80122C54: |dy| < 0x80 and dx*dx + dz*dz <
 # 0x400) plays sound 5 and gives mode 4, whose Stg_floater_collect (was func_80123094) sets flag 0x611 (pass 27709, a message at 27716). The stage controller then
 # goes to state 2 (Stg_step_attack_item_scene: message 0x28, flags 0x620 and 0x52D at 27777), the attack controller Stg_step_uptown_attack sets 0x621 and starts

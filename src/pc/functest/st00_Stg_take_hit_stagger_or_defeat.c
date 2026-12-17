@@ -3,7 +3,7 @@
  * actor slot whose group sits at record +0x4E0. The expectation comes from the original asm (st00 func_8010C35C, the split's func_8010C35C.s before its C matched), read instruction by instruction and
  * written as `model()` over an image of the windows (screenfix.h), independent of the C:
  *   amount a = (word at +0x4F4) & its low 24 bits; 0: nothing. Else bits 0x38000000 of that word clear: sound 0xA3 (at the record's +0x14), nothing else. Else: +0xB2 := +0x6E (halfword, the
- *   old value), +0x6E -= a (halfword); if the result (as s16) is <= 0: group flags +0x4E0 := (flags & 0xFFFD) | 4 and a := (descriptor byte +9) * 16, the descriptor = (word at D_8009884C)[byte +2]
+ *   old value), +0x6E -= a (halfword); if the result (as s16) is <= 0: group flags +0x4E0 := (flags & 0xFFFD) | 4 and a := (descriptor byte +9) * 16, the descriptor = (word at Stage_class_40_kind_table)[byte +2]
  *   (a PS1 address, then + (signed byte +0xD) * 16). Flag 4 (re-read) set: +0x4EA += a (halfword); if (s16)+0x4EA >= descriptor byte +9 * 16: sound 0xA2, then by the state byte +9: 0 -> 6;
  *   1, 2, 3, 9, 11 -> 7; 4, 5, 10 -> y = +0x16 (halfword, signed) read before func_80048E6C(rec): equal -> 6, else y re-read before Map_probe_record_ceiling(rec): equal -> 7, else the effect record
  *   (func_80031618, real: byte 0 := 5, +2 := 0x80, +3 := 0x40, the record's +0x14..+0x1B copied to +0x38), Pool_defer_class40_free(rec), Stage_pickup_drop_row(rec, rec + 0x14, signed byte +0xD), sound 0xA1;
@@ -13,7 +13,7 @@
  * is compared with the model's; func_80031618 runs for real over the pool windows. The record at +0x16 can be changed by func_80048E6C's double (the asm reads it again before the second call).
  * Each double also records the memory its real callee reads at its entry (the sound's eight position bytes, the record inputs of the two probes, the bytes Stage_pickup_drop_row reads), compared with the model's at the same point of the asm; and what the real callee
  * then follows: for both probes the vector whose address is the word at +0x78 (null: nothing; else its three words, which Map_set_probe_vector copies), for Stage_pickup_drop_row the class Pool_class_of_id gives the byte +1, the class-selected table's stored address
- * (D_80098844 / D_8009884C / D_80098928 / Stage_class_E0_kind_table), its entry word [byte +2 * 4] and the descriptor row's first word [row * 16] that goes to Stage_pickup_spray (the four tables differ, so a wrong class shows; a class of none of the four reads nothing).
+ * (D_80098844 / Stage_class_40_kind_table / Stage_class_60_kind_table / Stage_class_E0_kind_table), its entry word [byte +2 * 4] and the descriptor row's first word [row * 16] that goes to Stage_pickup_spray (the four tables differ, so a wrong class shows; a class of none of the four reads nothing).
  * All of ps1ram and the scratchpad are compared after each call (sf_diff). Flawed models run on the same cases and must each be rejected at least once. */
 #include "functest.h"
 #include "ovl/stgrec.h"
@@ -27,7 +27,7 @@ s32 st00__Stg_take_hit_stagger_or_defeat(StgRec *rec);
 
 #define REC 0x00170000u
 #define REC_LEN 0x520u
-#define TBLW 0x00171000u /* the 8 pointers of the descriptor table of class 0x40 (D_8009884C points here); the tables of 0x20, 0x60, 0xE0 follow at +0x20 each */
+#define TBLW 0x00171000u /* the 8 pointers of the descriptor table of class 0x40 (Stage_class_40_kind_table points here); the tables of 0x20, 0x60, 0xE0 follow at +0x20 each */
 #define TBLW_LEN 0x80u
 #define VECW 0x00174000u /* the vectors (three words) the word at +0x78 can point to */
 #define VECW_LEN 0x40u

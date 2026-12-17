@@ -2166,14 +2166,14 @@ Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 +    u32 offset;
 @@ -3994,4 +3995,8 @@
 -    for (i = 3; i >= 0; i--) {
--        obj = D_800C3580 + i * 0x5A4;
+-        obj = Pool_class40_records + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +    remaining = 4;
 +    offset = 4 * 0x5A4;
 +    do {
 +        offset -= 0x5A4;
-+        obj = D_800C3580 + offset;
++        obj = Pool_class40_records + offset;
 +        remaining--;
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +            if (((s8)obj[0] & obj[6] & 2) != 0) {
@@ -2232,14 +2232,14 @@ Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 +    u32 offset;
 @@ -3994,4 +3996,8 @@
 -    for (i = 3; i >= 0; i--) {
--        obj = D_800C3580 + i * 0x5A4;
+-        obj = Pool_class40_records + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +    remaining = 4;
 +    offset = 4 * 0x5A4;
 +    do {
 +        offset -= 0x5A4;
-+        obj = D_800C3580 + offset;
++        obj = Pool_class40_records + offset;
 +        remaining--;
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +            if (((s8)obj[0] & obj[6] & 2) != 0) {
@@ -2297,14 +2297,14 @@ Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 +    u32 offset, second_offset;
 @@ -3994,4 +3995,8 @@
 -    for (i = 3; i >= 0; i--) {
--        obj = D_800C3580 + i * 0x5A4;
+-        obj = Pool_class40_records + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +    remaining = 4;
 +    offset = 4 * 0x5A4;
 +    do {
 +        offset -= 0x5A4;
-+        obj = D_800C3580 + offset;
++        obj = Pool_class40_records + offset;
 +        remaining--;
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +            if (((s8)obj[0] & obj[6] & 2) != 0) {
@@ -2362,14 +2362,14 @@ Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 +    u32 offset;
 @@ -3994,4 +3995,8 @@
 -    for (i = 3; i >= 0; i--) {
--        obj = D_800C3580 + i * 0x5A4;
+-        obj = Pool_class40_records + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +    remaining = 4;
 +    offset = 4 * 0x5A4;
 +    do {
 +        offset -= 0x5A4;
-+        obj = D_800C3580 + offset;
++        obj = Pool_class40_records + offset;
 +        remaining--;
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +            if (((s8)obj[0] & obj[6] & 2) != 0) {
@@ -2427,14 +2427,14 @@ Private native fixture. pc-functest: PASS (4960 checks, 1 function(s))
 +    u32 offset;
 @@ -3994,4 +3995,8 @@
 -    for (i = 3; i >= 0; i--) {
--        obj = D_800C3580 + i * 0x5A4;
+-        obj = Pool_class40_records + i * 0x5A4;
 -        if ((obj[0] & obj[6] & 2) != 0) {
 -            if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +    remaining = 4;
 +    offset = 4 * 0x5A4;
 +    do {
 +        offset -= 0x5A4;
-+        obj = D_800C3580 + offset;
++        obj = Pool_class40_records + offset;
 +        remaining--;
 +        if (Game_stage[0] == STAGE_AIR_BATTLE) {
 +            if (((s8)obj[0] & obj[6] & 2) != 0) {
@@ -2626,9 +2626,9 @@ Private native fixture. pc-functest: PASS (1396 checks, 1 function(s))
 +    typedef struct { u8 bytes[0x10C]; } EffectSlot;
 +    EffectSlot *entry;
 @@ -1461,2 +1463,3 @@
--    p = D_8009CF88;
+-    p = Pool_class60_records;
 -    for (i = 0; i < 0x20; i++, p += 0x10C) { /* PS1-layout */
-+    entry = (EffectSlot *)D_8009CF88;
++    entry = (EffectSlot *)Pool_class60_records;
 +    for (i = 0x20; i != 0; --i, ++entry) { /* PS1-layout */
 +        p = entry->bytes;
 ```

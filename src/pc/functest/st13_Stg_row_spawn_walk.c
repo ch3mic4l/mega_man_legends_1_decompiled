@@ -10,7 +10,7 @@
  *   - the object of 0x20 and 0x60 rows (a0; 0: next row): row[0] at +0, row[2..5] at +2..+5, the halfword row[7] << 4 at +0x56, row[8..0xB] at +0xC..+0xF, the halfwords row+0xC at +0x14 and row+0xE at +0x16, then
  *     the word (lh +0x14) << 16 at +0x1C, the halfword row+0x10 at +0x18, the words (lh +0x16) << 16 at +0x20 and (lh +0x18) << 16 at +0x24.
  *   - next row: s1 += 0x14, s0 += 0x14; repeat while lb s1[0] != -1 (the first row is never tested: a do-while).
- * Nothing else is written but the stack. The callees run **for real** (the three pool allocators, with their in-use words D_800987E8 / D_800987CC / D_800989CC; Sce_flag_clear clears a scene flag) except the flag
+ * Nothing else is written but the stack. The callees run **for real** (the three pool allocators, with their in-use words Pool_class20_in_use / Pool_class60_in_use / Pool_classE0_in_use; Sce_flag_clear clears a scene flag) except the flag
  * query Sce_flag_test, which is a double (it answers from the image's flag table, the bit n & 7 from the top of byte n >> 3, as the real one does). All five callees record into ONE ordered event log (the hooks of
  * wraps.h: Sce_flag_test's double, ft_gen_hook for Sce_flag_clear, ft_hook_st08_hit for Pool_take_class20_actor, ft_hook_func_80031518, ft_hook_Pool_take_classE0_object; each but the query delegates to the real callee): a query with
  * its number and answer, a clear with its number, an allocation with its pool and the slot it returned. So the order of the calls shows, e.g. that on a 0x20 row with 0x60C set the clear (0x8010810C) comes
@@ -52,11 +52,11 @@ void __real_Sce_flag_clear(u32 n);
 
 #define A(off) (PS1_KSEG0_BASE + (off))
 #define O_SCE 0x000BE378u   /* Sce_flag */
-#define O_USED_A 0x000987E8u /* D_800987E8: the in-use word of the 0x3C0-byte pool of Pool_take_class20_actor */
-#define O_USED_B 0x000987CCu /* D_800987CC: the 0x10C-byte pool of func_80031518 */
-#define O_USED_C 0x000989CCu /* D_800989CC: the 0x50-byte pool of Pool_take_classE0_object */
+#define O_USED_A 0x000987E8u /* Pool_class20_in_use: the in-use word of the 0x3C0-byte pool of Pool_take_class20_actor */
+#define O_USED_B 0x000987CCu /* Pool_class60_in_use: the 0x10C-byte pool of func_80031518 */
+#define O_USED_C 0x000989CCu /* Pool_classE0_in_use: the 0x50-byte pool of Pool_take_classE0_object */
 #define O_POOL_A 0x0009F108u /* D_8009F108: 16 slots */
-#define O_POOL_B 0x0009CF88u /* D_8009CF88: 32 slots */
+#define O_POOL_B 0x0009CF88u /* Pool_class60_records: 32 slots */
 #define O_POOL_C 0x000BF118u /* Pool_classE0_records: 32 records */
 #define O_REC 0x001F0000u    /* the stage record */
 #define O_ROWS 0x00171000u   /* the row list */

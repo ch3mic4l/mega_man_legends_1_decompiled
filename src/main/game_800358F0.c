@@ -114,7 +114,7 @@ u32 Nearobj_pick_nearest(u8 *actor) {
     return 0;
 }
 
-extern u8 D_8009F108[], D_800C3580[]; /* pools of 16 records of 0x3C0 and 4 of 0x5A4 (PS1-layout) */
+extern u8 D_8009F108[], Pool_class40_records[]; /* pools of 16 records of 0x3C0 and 4 of 0x5A4 (PS1-layout) */
 
 /* Picks the record in front of an actor (proposed name Actor_pick_ahead): of the live records (flag bits 0..1) of the two pools whose distance word for player 0 (+0x80, see Near_pool)
  * is within `limit`, the one whose direction from the actor (halfwords at +0x14 / +0x18) is in the half plane of the heading turned by `turn` (non-negative dot product with it) and has the
@@ -127,7 +127,7 @@ extern u8 D_8009F108[], D_800C3580[]; /* pools of 16 records of 0x3C0 and 4 of 0
  * rsin/rcos, the winner's position copied to the stack with pad 1). The original's frame is 0xA8: 0x28 bytes below origin and 8 between
  * forward and side that no local explains and no same-file sibling covers (docs/hard/hard-m7-frc4.md); the two pad locals give them. The
  * winner's position address is formed first and the record from the same index (m7-retry33b). */
-extern u8 D_8009F108[], D_800C3580[];
+extern u8 D_8009F108[], Pool_class40_records[];
 /* FAKEMATCH(frame-pad): pad[10] and pad2 give the original 0xA8 frame (0x30 bytes no live local explains; no same-file sibling, refused 2026-11-01 / 11-07) */
 u8 *Actor_select_forward_target(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
     typedef struct { u8 flags, pad01[0x13]; SVECTOR pos; u8 pad1C[0x64]; u32 distance; u8 tail[0x33C]; } Pick16;
@@ -178,7 +178,7 @@ u8 *Actor_select_forward_target(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
     }
     best_i = -1;
     for (i = 0; i < 4; i++) {
-        Pick4 *rec = &((Pick4 *)D_800C3580)[i];
+        Pick4 *rec = &((Pick4 *)Pool_class40_records)[i];
         if ((rec->flags & 3) && rec->distance <= limit) {
             position = rec->pos;
             delta.vx = position.vx - origin.vx;
@@ -195,15 +195,15 @@ u8 *Actor_select_forward_target(u8 *actor, s32 turn, u32 limit, s32 min_dot) {
         }
     }
     if (best_i >= 0) {
-        SVECTOR *won_pos = &((Pick4 *)D_800C3580)[best_i].pos;
+        SVECTOR *won_pos = &((Pick4 *)Pool_class40_records)[best_i].pos;
         picked = *won_pos;
         picked.pad = 1;
-        best = (u8 *)&((Pick4 *)D_800C3580)[best_i];
+        best = (u8 *)&((Pick4 *)Pool_class40_records)[best_i];
     }
     return best;
 }
 
-extern u8 D_8009F108[], D_800C3580[], D_8009CF88[]; /* pools of 16 records of 0x3C0, 4 of 0x5A4 and 32 of 0x10C; Player_work (PS1-layout) */
+extern u8 D_8009F108[], Pool_class40_records[], Pool_class60_records[]; /* pools of 16 records of 0x3C0, 4 of 0x5A4 and 32 of 0x10C; Player_work (PS1-layout) */
 
 /* For both players, stores each record's squared XZ distance to the player (distance[player]) in all 16/4/32 pool records;
  * Game_step_frame calls it. The flags test ORs the flags byte with one (the asm's lbu, ori 1, beqz), so even zero-flag
@@ -237,7 +237,7 @@ void Actor_pools_update_distances(void) {
             }
         }
         for (i = 0; i < 4; ) {
-            Pool4 *r = &((Pool4 *)D_800C3580)[i];
+            Pool4 *r = &((Pool4 *)Pool_class40_records)[i];
             i++;
             if (r->flags | 1) {
                 s32 dx = (r->pos.x - at.x) >> 1;
@@ -248,7 +248,7 @@ void Actor_pools_update_distances(void) {
             }
         }
         for (i = 0; i < 32; ) {
-            Pool32 *r = &((Pool32 *)D_8009CF88)[i];
+            Pool32 *r = &((Pool32 *)Pool_class60_records)[i];
             i++;
             if (r->flags | 1) {
                 s32 dx = (r->pos.x - at.x) >> 1;
@@ -261,7 +261,7 @@ void Actor_pools_update_distances(void) {
     }
 }
 
-extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], Pool_child_effect_records[];
+extern u8 D_8009F108[], Pool_class40_records[], Pool_class60_records[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], Pool_child_effect_records[];
 
 /* Resolve a near-object ID for the target search and stage handlers. Pool_class_of_id
  * chooses the pool, and the low bits choose a slot at that pool's record stride.
@@ -277,9 +277,9 @@ u8 *func_80036294(s32 object_id) {
     case 0x20:
         return D_8009F108 + (id & 0x1F) * 0x3C0;
     case 0x40:
-        return D_800C3580 + (id & 0x1F) * 0x5A4;
+        return Pool_class40_records + (id & 0x1F) * 0x5A4;
     case 0x60:
-        return D_8009CF88 + (id & 0x1F) * 0x10C;
+        return Pool_class60_records + (id & 0x1F) * 0x10C;
     case 0x80:
         return Pool_class80_records + (id & 0x3F) * 0x48;
     case 0xC0:

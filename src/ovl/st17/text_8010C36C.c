@@ -322,7 +322,7 @@ PS1_LAYOUT(StgPointsExt, 0x158);
 
 void Chase_init(u8 *, u8, u32);
 u8 *Stg_row_table_alloc(StgRec *, s8, u8 *);
-extern u32 D_8009884C;
+extern u32 Stage_class_40_kind_table;
 /* A table of 16 offsets (x, y, z and a fourth halfword, 8 bytes each) from the record's position. */
 typedef struct {
     u16 x, y, z;
@@ -331,7 +331,7 @@ typedef struct {
 PS1_LAYOUT(StgOfs, 8);
 extern StgOfs St17_actor_point_offsets[];
 
-/* The point-life bytes in each model entry selected through D_8009884C. */
+/* The point-life bytes in each model entry selected through Stage_class_40_kind_table. */
 typedef struct {
     u8 prefix[8];
     u8 life_9;
@@ -355,7 +355,7 @@ void St17_init_point_life_and_attachments(StgRec *actor, s32 *point_storage) {
     Table_lookup_entry_alt((u8 *)actor, (u8 *)0);
     actor->scale_xy = 0x0C000C00;
     STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0);
-    model_entry = PS1_P(St17PointLifeModel, PS1_P(u32, D_8009884C)[actor->f02]);
+    model_entry = PS1_P(St17PointLifeModel, PS1_P(u32, Stage_class_40_kind_table)[actor->f02]);
     slot = 0;
     do {
         /* the store is written in every arm: the address is formed per arm and the tail is merged */
