@@ -1,7 +1,7 @@
 # hard-m7-closerows3: one hand round on five close census rows (TAILPLAN-Q1)
 
 Task m7-closerows3 r1 (lane6), user ruling TAILPLAN-Q1 (2026-12-16 22:01): one time-boxed attempt per function, the first differing
-cc1 decision recorded, no refused construct applied. Rows: `Stg_aim_state_start` (st0b F182, st0d F189, one family), 
+cc1 decision recorded, no refused construct applied. Rows: `Stg_aim_state_start` (st0b F182, st0d F189, one family),
 `Stg_init_support_choice_actor` (st05 F146), `Actor_test_pool_room` (main F121), `Camera_build_orbit_matrix` (main F057).
 
 Method: one scripted MJS job compiled each function's FUNCTIONAL body (control) and the attempt forms through the unit's own compiler
