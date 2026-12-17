@@ -1723,7 +1723,8 @@ void Sce_flag_enable_initial_weapon(void) {
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Score_records_init.c (pc_functest: the fill of the fifteen records from the tables, every nonzero argument taking the restore path); the boot-rung RAM compare (M7) is pending. */
-/* Matching stopped at 75 differing lines: the original steps pointers through 16-byte strides (docs/hard.md). */
+/* Matching stopped at 22 differing lines (exact size): the original keeps &D_800C1B94[9].b in a register and stores record 12 + i's pair word through it
+ * (docs/hard/hard-m7-mainshape1.md). */
 extern u32 Score_default_values_0[]; /* nine words */
 extern u32 Score_default_names_0[]; /* nine pairs */
 extern u32 Score_default_names_9[]; /* six pairs */
@@ -1732,36 +1733,35 @@ extern u32 Score_default_values_12[]; /* three words */
 extern u8 Save_image_score_records[];  /* the saved copy of the fifteen records */
 void Memory_copy_blocks16(void *src, void *dst, s32 count); /* copies `count` 16-byte blocks (INCLUDE_ASM, docs/hard.md) */
 
-/* mainretry4: FUNCTIONAL, 75 differing lines, 372 bytes; see docs/hard/hard-m7-mainretry4.md.
+/* mainshape1: FUNCTIONAL, 22 differing lines, 396 bytes (the exact size; mainretry4 had 75 lines, 372 bytes); see docs/hard/hard-m7-mainshape1.md.
  * With restore 0, fills the fifteen 16-byte records D_800C1B94 (word, pair, zero) from the tables above; otherwise copies the fifteen records back
  * from the saved copy Save_image_score_records. Game_init_state calls it with its restore mode, after Sce_flag_init and Map_visit_init. The records are
  * score records: word +0 is the value Moji_draw_CD_write_number_glyphs prints through Timer_write_glyphs, and the halfwords from +4 hold the
  * name Moji_cmd_CE_name_entry commits (Moji_cmd_CC_copy_name_glyphs copies it). */
 void Score_records_init(s32 restore) {
-    typedef struct {u32 b, c;} Pair;
-    PS1_LAYOUT(Pair, 8);
     s32 i;
-
-    /* PS1-layout: each 16-byte record contains the b/c sub-record at +4. */
+    u32 *pair, *pc, *tail; /* the pair words of record i (pair, pc) and the second word of record 12 + i (tail) */
 
     if (restore == 0) {
         for (i = 0; i < 9; i++) {
-            Pair *pair = (Pair *)((u8 *)&D_800C1B94[i] + 4);
+            pair = &D_800C1B94[i].b;
+            pc = &D_800C1B94[i].c;
             D_800C1B94[i].a = Score_default_values_0[i];
-            pair->b = Score_default_names_0[i * 2];
-            pair->c = Score_default_names_0[i * 2 + 1];
+            *pair = Score_default_names_0[i * 2];
+            *pc = Score_default_names_0[i * 2 + 1];
             D_800C1B94[i].zero = 0;
         }
         for (i = 0; i < 3; i++) {
-            Pair *pair = (Pair *)((u8 *)&D_800C1B94[9 + i] + 4);
-            Pair *tail = (Pair *)((u8 *)&D_800C1B94[12 + i] + 4);
             D_800C1B94[9 + i].a = Score_default_values_9[i];
-            pair->b = Score_default_names_9[i * 2];
-            pair->c = Score_default_names_9[i * 2 + 1];
-            D_800C1B94[9 + i].zero = 0;
             D_800C1B94[12 + i].a = Score_default_values_12[i];
-            tail->b = Score_default_names_9[i * 2 + 6];
-            tail->c = Score_default_names_9[i * 2 + 7];
+            pair = &D_800C1B94[9 + i].b;
+            pc = &D_800C1B94[9 + i].c;
+            tail = &D_800C1B94[12 + i].c;
+            *pair = Score_default_names_9[i * 2];
+            *pc = Score_default_names_9[i * 2 + 1];
+            D_800C1B94[12 + i].b = Score_default_names_9[i * 2 + 6];
+            *tail = Score_default_names_9[i * 2 + 7];
+            D_800C1B94[9 + i].zero = 0;
             D_800C1B94[12 + i].zero = 0;
         }
     } else {
