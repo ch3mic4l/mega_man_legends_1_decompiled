@@ -4,6 +4,7 @@ import re
 import secrets
 
 from m2c_pycparser import c_ast as C
+from m2c_pycparser.c_lexer import CLexer
 from mml_temp import scratch
 from pc import pc_check
 
@@ -174,15 +175,45 @@ class Resolver(C.NodeVisitor):
                 self.initializer(item, self.unwrap(typ))
 
 
+def is_member_site(before):
+    """True when the token at the end of `before` sits after `.`/`->` or as an
+    argument of a call/macro wrapper (any position, allowing nested parens in
+    earlier arguments, e.g. `IO(f, i)` or `STG_OFF(struct (A), f)`).
+    """
+    text = before.rstrip()
+    if not text:
+        return False
+    if text.endswith(".") or text.endswith("->"):
+        return True
+    if text[-1] not in ("(", ","):
+        return False
+    depth = 0
+    idx = len(text) - 1
+    if text[idx] == ",":
+        idx -= 1
+        while idx >= 0:
+            ch = text[idx]
+            if ch == ")":
+                depth += 1
+            elif ch == "(":
+                if depth == 0:
+                    break
+                depth -= 1
+            elif ch in ";{}":
+                return False
+            idx -= 1
+        if idx < 0:
+            return False
+    match = re.search(r"\b([a-zA-Z_]\w*)\s*$", text[:idx])
+    return bool(match and match.group(1) not in CLexer.keyword_map)
+
+
 def inventory(tree, work, args, sites, required):
     """Mark original identifier tokens before cpp, never infer columns from expanded
     text. Repeated macro expansions thus vote on the same source edit. Keep a
     separate raw inventory so even a site removed by #if requires a verdict.
     """
     token = re.compile(rf"\b{args.old}\b")
-    # PS1-only wrappers such as STG_OFF(T, member) never reach the PC AST.
-    # Keep possible second-argument designators regardless of the wrapper name.
-    access = re.compile(r"(?:\.|->)\s*$|\b\w+\s*\([^,()]+,\s*$")
     prefix = "mml_field_" + secrets.token_hex(10) + "_"
     for rel in tree.files():
         if not rel.startswith(("src/", "include/", "tests/", "config/")):
@@ -206,7 +237,7 @@ def inventory(tree, work, args, sites, required):
             marker = prefix + str(len(sites))
             sites[marker] = (rel, pos)
             before = code[:pos]
-            if not is_c or access.search(before):
+            if not is_c or is_member_site(before):
                 required.add(marker)
                 # A macro body can have consumers in units with no literal OLD.
                 # Never infer its type from the subset expanded here.
@@ -223,8 +254,6 @@ def inventory(tree, work, args, sites, required):
 
 
 def rename_field(tree, args, out):
-    from m2c_pycparser.c_lexer import CLexer
-
     args.type = args.type.removeprefix("struct ").strip()
     if any(not re.fullmatch(r"[a-zA-Z_]\w*", word, re.ASCII) or word in CLexer.keyword_map
            for word in (args.type, args.old, args.new)):

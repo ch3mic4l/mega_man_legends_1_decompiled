@@ -10,6 +10,48 @@ The four large main render/effect entries converted by m7-mainbig3 are now
 FUNCTIONAL with independent equivalence tests; figures and remaining gaps:
 [`hard/hard-m7-mainbig3.md`](hard/hard-m7-mainbig3.md).
 
+## Final (TAILPLAN-Q1/Q2)
+
+User rulings TAILPLAN-Q1 (2026-12-16 22:01, the stopping rule) and TAILPLAN-Q2 (a) with adjustment 1 (2026-12-17 00:43): a
+[tail-census](hard/tail-census.md) row with no lever left that nobody has tried is **final**. It stays FUNCTIONAL (INCLUDE_ASM on
+the PS1, its tested C on the PC, functest kept), is finished, and is no longer worked: no further rounds, sweeps or retries unless
+new evidence about the object, the call or the exact access appears, or the user rules otherwise. Rows still in a round
+(closerows1/2/3, sparkabi1, the PS1-exact rollouts ps1exact2/3/4/5, and the 24 of TAILPLAN-Q1) join this table when
+their round reports. Recorded by m7-tailfinal1.
+
+| ID | Function | Unit | Class | Why final | Cites |
+| --- | --- | --- | --- | --- | --- |
+| F075 | `Map_part_collide` | main/game_800485E4 | FRAME | FINAL NOW (TAILPLAN-Q2 adj. 1): far off (1,707 lines, -468 B) and very large; the 654-line form depends on dead work and still misses size. | [partcoll1](hard/hard-m7-partcoll1.md#L57) |
+| F247 | `Support_draw_weapon_list` | support/text | FRAME | FINAL NOW (TAILPLAN-Q2 adj. 1): 580 lines, -52 B, 0x98 vs 0x40 frame; the best form uses refused constructs, [M34] still applies. | [opusswarm2](hard/hard-m7-opusswarm2.md#L242) |
+| F118 | `Nearobj_pair_collide` | main/game_8003450C | ABI | FINAL NOW (TAILPLAN-Q2 adj. 1): 363 lines, +300 B; the endpoint persists from the prior call and a zeroed residue breaks PC behaviour. | [opusswarm2](hard/hard-m7-opusswarm2.md#L141) |
+| F227 | `Stg_step_scaled_motion` | st1a/text_8011C870 | FRAME | The 0x40 frame comes only from a dead local (refused); with the frame closed the draw pointer, X/Z reads and the double pos.y store still differ; astramax2's direct access, typed record and stack objects all failed. | [hardhand5](hard/hard-m7-hardhand5.md#L43) |
+| F004 | `Stack_switch_scratchpad` | main/game_800155A4 | SP | HAND-WRITTEN TIER (TAILPLAN-Q2c, m7-hasmtier2): saves `$sp` and loads the scratchpad stack top, which no C compiler writes from a constant; INCLUDE_ASM on the PS1, the empty PC C and its functest kept (`tools/handasm.py`). | [tail-census](hard/tail-census.md#L27) |
+| F005 | `Stack_restore_scratchpad` | main/game_800155A4 | SP | HAND-WRITTEN TIER (TAILPLAN-Q2c, m7-hasmtier2): reloads `$sp` from the saved word, as F004. | [tail-census](hard/tail-census.md#L28) |
+
+### Exact form exists (refused): ZERODIFF-Q1 (b) candidates, not final
+
+Orchestrator addition to m7-tailfinal1 (2026-12-17 01:1x): a row whose hard logs show a byte-identical form that the rules
+refuse is **not final** and has no untried lever either. It stays FUNCTIONAL and is not worked by rounds or sweeps; it is a
+candidate for the PS1-exact route if ZERODIFF-Q1 (b) is answered yes (the refused exact C kept in the PS1 arm, `PS1EXACT(rule)`).
+The fifth column names the refused construct of the exact form and the rule that refuses it.
+
+| ID | Function | Unit | Class | Exact form and why refused | Cites |
+| --- | --- | --- | --- | --- | --- |
+| F097 | `Start_strip_digits_draw` | main/game_8005ECE0 | RED | The only matching form (S14) recomputes the loop count, closed by LOOP-Q1 (c) [M16]; no form without it reaches the target's five movables; 21 forms + catPrimLen measured. | [loopthresh1](hard/hard-m7-loopthresh1.md#L64), [fnlmain8](hard/hard-m7-fnlmain8.md#L51) |
+| F098 | `Start_pair_digits_draw` | main/game_8005ECE0 | RED | As F097 (P14 needs the same refused recompute); 22 forms + 10 measured variants. | [loopthresh1](hard/hard-m7-loopthresh1.md#L64), [fnlmain8](hard/hard-m7-fnlmain8.md#L51) |
+| F001 | `Logo_fade_setup` | logo/main_80011A64 | EXT | Two word stores cross separate globals with no owning object; the record experiment (0 lines) shrinks the neighbours (demotion forbidden) and is a setup-only overlapping view [P5]; byte-reset order gives 10 lines at 496/480 B. | [fnlstage11](hard/hard-m7-fnlstage11.md#L27), [nearretry4](hard/hard-m7-nearretry4.md#L11) |
+| F006 | `Screen_curtain_draw` | main/game_800155A4 | EXT | Matches only through a cast view of `Game_work` +8; the typed member costs 36 lines; F006-Q1 answered keep FUNCTIONAL (user 2026-12-05); a second declaration at that address fails FP7-Q1; m7-mainshape1 measured the byte-identical x4 form (a local index into a hand cast view of `Game_work`, [P5]), not landed (decomp branch, `hard-m7-mainshape1.md`). | [fablepass13](hard/hard-m7-fablepass13.md#L135) |
+| F025 | `Cd_supervise` | main/game_80017618 | EXT | The matching scalar extern changes the real array extent, refused by D1 [M6]; allocation and the retained `Cd_result` base remain (permuter 19). | [fnlmain4](hard/hard-m7-fnlmain4.md#L72), [promo5](hard/hard-m7-promo5.md#L59) |
+| F114 | `Pool_flush_pending_frees` | main/game_80031618 | EXT | Matches only with scalar asm-label aliases over array storage (FM8-R R1 refused, [M6]/[P5]). | [fnlmain8](hard/hard-m7-fnlmain8.md#L51) |
+| F174 | `Stg_spawn_pass_class21` | st09/text_801178B4 | EXT | The 0-line form lets a signed kind byte index before the two-object turn table [M6]/[P5]; refused, original body restored. | [ovlpromo5](hard/hard-m7-ovlpromo5.md#L94) |
+| F161 | `Stg_entry_setup` | st07/text | RECT | The byte-identical form reads word 7 of the seven-word `D_80105658` (bound overrun, never FAKEMATCH); explicit area-7 handling measured 35 / 28 lines at 368 B. | [framesib2](hard/hard-m7-framesib2.md#L12), [retry34d](hard/hard-m7-retry34d.md#L19) |
+| F104 | `Effect_draw_queued_sprites` | main/game_8002D004 | SEQ | The byte-identical body needs three `PS1_RESIDUE` reads of unset locals; FP5-Q5 answered (c) keep FUNCTIONAL (user 2026-12-01); all 32 GTE wait subsets gave the same result. | [fablepass5](hard/hard-m7-fablepass5.md#L32), [gtewait1](hard/hard-m7-gtewait1.md#L15) |
+| F116 | `Nearobj_collide_pairs` | main/game_8003450C | ABI | The plain-link match needs four changes the rules refuse (two-argument call to the final F118, numeric timer address, absolute count extern, flag view). | [opusswarm2](hard/hard-m7-opusswarm2.md#L106), [fp6sa1](hard/hard-m7-fp6sa1.md#L45) |
+| F135 | `Stg_scene_step_start` | st02/text | ABI | Admitted forms stop at 3 lines (796/792 B); 0 needs the stale third argument of `Cd_enqueue_2`, kept out by F135-Q1 (b) [M7]/[P5]. | [fableswarm2](hard/hard-m7-fableswarm2.md#L105) |
+| F152 | `Stg_hit_spin_step` | st05/text_8011A194 | SEQ | 23 -> 0 only with an unruled device: the comma plus parked zero (lacks a P5 ruling); cancelling arithmetic, the other route to the zero updates, is refused by D2; best admitted form 2 lines. Added after the closerows1 review (P3, orchestrator 2026-12-17 02:0x). | [fableswarm2](hard/hard-m7-fableswarm2.md#L128), [tail-census](hard/tail-census.md#L107) |
+| F165 | `St09_init_ground_offset_actor` | st09/text_80103E80 | COPY | Word aliases restore the clear schedule; the negative slot comes only from signed PS1 address arithmetic, which establishes no containing allocation or field owner [P5/M34] (no ruling); caching the slot leaves 6 lines. Added after the closerows1 review (P3, orchestrator 2026-12-17 02:0x). | [fnlstage7](hard/hard-m7-fnlstage7.md#L66), [stgpromo5](hard/hard-m7-stgpromo5.md#L43), [tail-census](hard/tail-census.md#L118) |
+| F100 | `Score_records_init` | main/game_80064060 | EXT | Form (e) of cgen1b: `a` and `zero` typed, `b` and `c` through a flat word index over the `Rec16` records (`((u32 *)D_800C1B94)[i * 4 + 1]` / `[i * 4 + 2]`), loop 2 in the target's store order: MATCH, `make check` green, whole-build byte identity; refused as a cast word view across typed records ([M34], the 11-03/11-04 cast-word rulings). Best admitted typed form 34 lines (seven more 42, permuter `4qt5e47i` no hit). Moved from Final after the tailfinal1 review (P2, m7-tailfinal1fix1). | [cgen1b](hard/hard-m7-cgen1b.md#L19), [cgen1b ruling](hard/hard-m7-cgen1b.md#L53), [fablepass3](hard/hard-m7-fablepass3.md#L21), [fnlcensus1](hard/hard-m7-fnlcensus1.md#L26) |
+
 ## LOGO
 
 ### `Logo_strip_get` (was func_800110EC, `src/logo/main.c`, 0x70 bytes): RESOLVED, MATCHING since m7-swfix17
