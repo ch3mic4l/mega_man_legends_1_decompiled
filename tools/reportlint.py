@@ -59,7 +59,8 @@ code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; the
                         changed (m7-bytepair1 r1: rollups that no longer summed; m7-retry33a r1: 20 / 11 / 10 against tables of 19 / 12 / 9).
 
   [Y1] range field      --pre-review only (m7-retrotool33; retro 2026-12-17 #2): a report that lists commits (a list item or
-                        table row that starts with a commit sha, or any sha line under a heading with the word `commit`) holds a
+                        table row that starts with a commit sha, any sha line under a heading with the word `commit`, or a
+                        `Range:` line of two shas; letter-only and digit-only abbreviations count there: listed_commits) holds a
                         `Review range: BASE..TIP` field. A `Range:` line or a range named only in prose does not count: the
                         reviewer's range lints and the dispatcher's range-lint batch read the field (zerodiff1, dispatchresend1,
                         fieldtool1, closerows3: reports with commits and no field). An invalid field is [M1]'s finding, not this one.
@@ -534,16 +535,28 @@ def range_declaration(lines):
 COMMIT_HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s.*\bcommits?\b", re.I)
 HEADING_RE = re.compile(r"^\s{0,3}#{1,6}\s")
 ROW_START = r"^\s*(?:[-*+]\s+|\d+[.)]\s+|\|\s*)?"
-COMMIT_ROW_RE = re.compile(ROW_START.rstrip("?") + r"[*_]*`?([0-9a-f]{7,40})`?[*_]*(?=[\s|:,.)]|$)")   # a list item or table row
-COMMIT_LINE_RE = re.compile(ROW_START + r"[*_]*`?([0-9a-f]{7,40})`?[*_]*(?=[\s|:,.)]|$)")              # the same, or a bare line
+COMMIT_ROW_RE = re.compile(ROW_START.rstrip("?") + r"[*_]*(`?)([0-9a-f]{7,40})`?[*_]*(?=[\s|:,.)]|$)")   # a list item or table row
+COMMIT_LINE_RE = re.compile(ROW_START + r"[*_]*(`?)([0-9a-f]{7,40})`?[*_]*(?=[\s|:,.)]|$)")              # the same, or a bare line
 RANGE_LABEL_RE = re.compile(r"^\W*range\s*[*_]*\s*:", re.I)
+RANGE_VALUE_RE = re.compile(r"^\W*range\s*[*_]*\s*:\s*(.*)$", re.I)      # `Range: VALUE` (the label no range lint reads)
+SHA_RANGE_RE = re.compile(r"([0-9a-f]{7,40})\.\.([0-9a-f]{7,40})")
+
+
+def mixed_sha(sha):
+    """An unmarked token is taken for a sha only when it looks like one: a digit and a letter among its hex digits, or the
+    full 40. Used ONLY where nothing else says the token is a commit (listed_commits, context 3)."""
+    return len(sha) == 40 or bool(re.search(r"\d", sha) and re.search(r"[a-f]", sha))
 
 
 def listed_commits(lines):
-    """[(line, sha)] of the commits a report lists ([Y1]): outside code fences a list item or table row that starts with a sha
-    (7 to 40 hex digits, a digit and a letter among them unless it is a full 40: a date or a size is no sha; backticks and
-    bold allowed); under a heading with the word `commit`, until the
-    next heading, also a bare or fenced line that starts with one (a pasted `git log --oneline`)."""
+    """[(line, sha)] of the commits a report lists ([Y1]). In a commit context the sha's own digits decide nothing
+    (m7-retrotool33fix1: git abbreviates to letters only, `dddeacbbfb`, or digits only, `7172167518`). Outside code fences:
+    1. under a heading with the word `commit`, until the next heading: a list item, table row, bare or fenced line (a pasted
+       `git log --oneline`) that starts with 7 to 40 hex digits, any of them (backticks and bold allowed);
+    2. anywhere else: a list item or table row that starts with a BACKTICKED run of 7 to 40 hex digits, any of them; and a
+       `Range:` line whose value is `A..B` with two such runs (the line counts once, as its tip B);
+    3. anywhere else, with no backticks: a list item or table row that starts with one counts only when the run looks like a
+       sha (mixed_sha): nothing in the structure tells `- 1234567 a size`, `| 20261217 | rows |` or `- defaced` from a commit."""
     out, fenced, section = [], False, False
     for i, x in enumerate(lines, 1):
         if x.lstrip().startswith(("```", "~~~")):
@@ -552,9 +565,21 @@ def listed_commits(lines):
         if not fenced and HEADING_RE.match(x):
             section = bool(COMMIT_HEADING_RE.match(x))
             continue
-        m = COMMIT_LINE_RE.match(x) if section else None if fenced else COMMIT_ROW_RE.match(x)
-        if m and re.search(r"\d", m.group(1)) and (re.search(r"[a-f]", m.group(1)) or len(m.group(1)) == 40):
-            out.append((i, m.group(1)))
+        if section:
+            m = COMMIT_LINE_RE.match(x)
+            if m:
+                out.append((i, m.group(2)))
+                continue
+        if fenced:
+            continue
+        m = None if section else COMMIT_ROW_RE.match(x)
+        if m and (m.group(1) or mixed_sha(m.group(2))):
+            out.append((i, m.group(2)))
+            continue
+        v = RANGE_VALUE_RE.match(x)
+        r = SHA_RANGE_RE.fullmatch(field_token(v.group(1))) if v else None
+        if r:
+            out.append((i, r.group(2)))
     return out
 
 

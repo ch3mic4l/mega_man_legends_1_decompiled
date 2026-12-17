@@ -666,12 +666,14 @@ def test_y1_commits_without_a_review_range_field():
     ("BASE aaaa111, tip bbbb222.\n", "no `Review range:` line"),
 ])
 def test_y1_only_the_field_counts(line, finding):
-    """One input changes per case: the line that names the range; the commit list stays."""
+    """One input changes per case: the line that names the range; the commit list stays. A `Range:` line of two shas is a
+    commit line itself (m7-retrotool33fix1), so the finding then stands at it (line 4), else at the list's row (line 6)."""
     found = y1(y1_report(line))
     if finding is None:
         assert found == []
     else:
-        assert len(found) == 1 and finding in found[0][2] and found[0][1] == 6, found
+        at, count = (4, 2) if "Range:" in finding else (6, 1)
+        assert len(found) == 1 and finding in found[0][2] and found[0][1] == at and f"lists {count} commit line(s)" in found[0][2], found
 
 
 def test_y1_a_report_that_lists_no_commit_has_no_finding():
@@ -689,6 +691,87 @@ def test_y1_listed_commits_shapes():
              "## Checks", "4d5e6f7 bare again"]
     assert rp.listed_commits(lines) == [(1, "1a2b3c4d5e"), (2, "1a2b3c4"), (3, "1a2b3c4d5e"), (4, "1a2b3c4d5e"), (5, full),
                                         (11, "1a2b3c4"), (13, "2b3c4d5")]
+
+
+# m7-retrotool33fix1 (retrotool33 review P2): in a commit context any hex run is a sha: git abbreviates to letters only
+# (`dddeacbbfb`, `ddfceecdee` are commits of this repository) and to digits only (`7172167518`).
+
+Y1_ODD_SHAS = ["dddeacbbfb", "ddfceec", "7172167518", "4393313", "abcdefa" * 5 + "bcdef"]   # letters, digits; the last a full 40 of letters
+
+
+def y1_odd_report(sha, extra=""):
+    return f"# m7-x r1 report\n## Summary\n- done\n{extra}## Commits\n- `{sha}` [sym] a change\n\nTested: {sha} (make check)\nSTATUS: DONE\n"
+
+
+@pytest.mark.parametrize("sha", Y1_ODD_SHAS)
+def test_y1_letter_only_and_digit_only_shas_with_no_range_field(sha):
+    found = y1(y1_odd_report(sha))
+    assert len(found) == 1 and found[0][1] == 5, found
+    assert f"lists 1 commit line(s) (the first: `{sha}`)" in found[0][2] and "no `Review range:` line" in found[0][2]
+
+
+@pytest.mark.parametrize("sha", Y1_ODD_SHAS)
+def test_y1_letter_only_and_digit_only_shas_with_only_a_range_line(sha):
+    """The `Range:` line names no sha range here, so the commit list alone decides the finding."""
+    found = y1(y1_odd_report(sha, "Range: the Step 0 merge to the tip\n"))
+    assert len(found) == 1 and found[0][1] == 6, found
+    assert f"lists 1 commit line(s) (the first: `{sha}`)" in found[0][2] and "only a `Range:` line (line 4)" in found[0][2]
+
+
+@pytest.mark.parametrize("sha", Y1_ODD_SHAS)
+def test_y1_letter_only_and_digit_only_shas_clear_with_a_valid_review_range(sha):
+    assert y1(y1_odd_report(sha, f"Review range: `ddfceecdee..{sha}`\n")) == []
+    assert rp.listed_commits(rp.report_lines(y1_odd_report(sha))) == [(5, sha)]
+
+
+# Contract matrix (a): one case per input that decides whether a line lists a commit. Each case is a heading at line 1 and
+# the body lines after it; `want` is the [(line, sha)] listed_commits must return.
+@pytest.mark.parametrize("heading,body,want", [
+    # context 1: under a commit heading every row shape, a bare line and a fenced line count, whatever the hex digits
+    ("## Commits", ["- dddeacbbfb [sym] x"], [(2, "dddeacbbfb")]),                    # list item, letters, no backticks
+    ("## Commits", ["- 7172167518 [sym] x"], [(2, "7172167518")]),                    # list item, digits, no backticks
+    ("## Commits", ["1. **`ddfceec`** x"], [(2, "ddfceec")]),                         # numbered, bold, backticked
+    ("## Commits", ["| `4393313` | [docs] x |"], [(2, "4393313")]),                   # table row, digits
+    ("## Commits", ["ddfceecdee [tools] x"], [(2, "ddfceecdee")]),                    # bare line (git log --oneline)
+    ("### Own commits (2)", ["```", "dddeacb x", "7172167 y", "```"], [(3, "dddeacb"), (4, "7172167")]),   # fenced paste
+    ("## Commits", ["- none (the range holds no commit)"], []),                       # no sha at the start
+    ("## Commits", ["- see dddeacbbfb mid-line"], []),                                # not at the start of the row
+    ("## Commits", ["- dddeac too short"], []),                                       # 6 digits
+    ("## Commits", ["- dddeacbbfbz not hex"], []),
+    ("## Commits", ["- DDDEACBBFB upper case"], []),                                  # git prints lower case
+    ("## Commits", ["## Checks", "dddeacbbfb bare after the next heading"], []),      # the section ends at a heading
+    # context 2: elsewhere, backticks mark the run as a revision
+    ("## Notes", ["- `dddeacbbfb` [sym] x"], [(2, "dddeacbbfb")]),
+    ("## Notes", ["| `7172167518` | namepass | green |"], [(2, "7172167518")]),
+    ("## Notes", ["* **`ddfceec`**: x"], [(2, "ddfceec")]),
+    ("## Notes", ["- the fix is `dddeacbbfb`"], []),                                  # backticked, but mid-line prose
+    ("## Notes", ["`dddeacbbfb` a bare line outside a commit section"], []),          # no row marker
+    ("## Notes", ["```", "- `dddeacbbfb` pasted outside a commit section", "```"], []),
+    ("## Notes", ["Range: `dddeacbbfb..ddfceecdee`"], [(2, "ddfceecdee")]),           # a `Range:` value of two shas: its tip
+    ("## Notes", ["- **Range**: 7172167518..4393313"], [(2, "4393313")]),
+    ("## Notes", ["Range: `mml1-1.0..HEAD`"], []),                                    # names, no shas
+    ("## Notes", ["Range: `dddeacbbfb`"], []),                                        # one revision is no range
+    ("## Notes", ["Range: the Step 0 merge to the tip"], []),
+    ("## Notes", ["The range dddeacbbfb..ddfceecdee was reviewed."], []),             # prose, no label
+    # context 3: elsewhere without backticks only a mixed run or a full 40 is taken for a sha
+    ("## Notes", ["- 1a2b3c4 [sym] x"], [(2, "1a2b3c4")]),
+    ("## Notes", ["- " + "0123456789" * 4 + " x"], [(2, "0123456789" * 4)]),
+    ("## Notes", ["- " + "abcdefabcd" * 4 + " x"], [(2, "abcdefabcd" * 4)]),
+    ("## Notes", ["- defaced the old row"], []),                                      # a word
+    ("## Notes", ["- 20261217 rows"], []),                                            # a date
+    ("## Notes", ["| 1048576 | bytes |"], []),                                        # a size
+    ("## Notes", ["| 80110850 | `st05:func_8012D518` |"], []),                        # an address
+])
+def test_y1_listed_commits_contract_matrix(heading, body, want):
+    assert rp.listed_commits([heading, *body]) == want
+
+
+def test_y1_a_sha_range_on_a_range_line_alone_lists_commits():
+    """A report whose only commit mention is `Range: A..B` (two shas) lists commits: [Y1] names that line."""
+    text = "# r\n## Summary\n- done\nRange: `dddeacbbfb..ddfceecdee`\nTested: ddfceecdee (make check)\nSTATUS: DONE\n"
+    found = y1(text)
+    assert len(found) == 1 and found[0][1] == 4 and "(the first: `ddfceecdee`)" in found[0][2] and "only a `Range:` line (line 4)" in found[0][2]
+    assert y1(text.replace("Range:", "Review range:")) == []
 
 
 def test_y1_pre_review_exit_and_ack(tree, capsys):
