@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Rename a function, a global or a C file through every consumer the repository has (docs/naming.md).
+"""Rename a field, function, global or C file through every consumer the repository has (docs/naming.md).
 
+    tools/rename.py field TYPE OLD NEW [--dry-run] [--force-unresolved]
     tools/rename.py func OLD NEW --unit main [--dry-run]
     tools/rename.py func OLD NEW --unit st0a:func_80110A0C --unit st0b:func_801101EC   (a family: one NEW, an OLD per unit)
     tools/rename.py data OLD NEW --unit main [--dry-run]
@@ -1023,6 +1024,12 @@ def run(root, argv, out=sys.stdout):
         p.add_argument("--address", type=lambda s: int(s, 0), help="the address, when the name does not carry it and the symbols file has no line")
         p.add_argument("--allow-asm", action="store_true", help="rename a function that is still INCLUDE_ASM")
         p.add_argument("--dry-run", action="store_true")
+    p = sub.add_parser("field", help="rename one struct member by its declaring type")
+    p.add_argument("type")
+    p.add_argument("old")
+    p.add_argument("new")
+    p.add_argument("--force-unresolved", action="store_true", help="leave listed uncertain sites unchanged")
+    p.add_argument("--dry-run", action="store_true")
     p = sub.add_parser("file")
     p.add_argument("old")
     p.add_argument("new")
@@ -1059,6 +1066,9 @@ def run(root, argv, out=sys.stdout):
     report = Report()
     try:
         tree.inspect()
+        if a.cmd == "field":
+            from rename_field import rename_field
+            return rename_field(tree, a, out)
         units = parse_units(a.unit, a.old)
         if a.cmd == "file" and len(units) != 1:
             raise RenameError("file takes exactly one --unit")

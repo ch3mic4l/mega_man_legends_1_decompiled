@@ -930,3 +930,117 @@ def test_c_library_angle_include_is_not_unresolved(tree):
     decls_tree(tree, {"include/ovl/st06obj.h": '#include "ovl/st06_decls.h"\n#ifdef VERSION_PC\n#include <stddef.h>\n#endif\n'})
     rc, out = go(tree, "data", "D_8010C888", "St06_zz", "--unit", "st06")
     assert rc == 0, out
+
+
+@pytest.fixture
+def fields(tmp_path):
+    files = {
+        "include/part.h": """typedef struct Part { int f10, used; } A;
+typedef struct { int f10; } B;
+typedef struct { A part; B other; } Pair;
+""",
+        "src/pc/access.c": """#include "part.h"
+void update(A *a, B *b, Pair p, void *raw) {
+    A value = {.f10 = 1}, array[2];
+    B other = {.f10 = 2};
+    a->f10 = b->f10 + value.f10 + array[0].f10;
+    p.part.f10 = p.other.f10 + ((A *)raw)->f10;
+    { B *a = b; a->f10 = 0; }
+    a->f10++; /* .f10 */
+}
+""",
+        "tests/layout.c": """#include <stddef.h>
+#include "part.h"
+_Static_assert(offsetof(A, f10) == offsetof(B, f10), "A.f10");
+""",
+        "config/data.c": '#include "part.h"\nstruct Part global = {.f10 = 0};\n',
+    }
+    for name, body in files.items():
+        path = tmp_path / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(body)
+    return tmp_path
+
+
+def test_field_sites(fields):
+    args = ("field", "A", "f10", "count")
+    before = read(fields, "src/pc/access.c")
+    rc, log = go(fields, *args, "--dry-run")
+    assert rc == 0 and log.count("f10 -> count") == 10, log
+    assert read(fields, "src/pc/access.c") == before
+    rc, log = go(fields, *args)
+    assert rc == 0, log
+    assert "int count, used;" in read(fields, "include/part.h")
+    assert "int f10; } B;" in read(fields, "include/part.h")
+    assert read(fields, "src/pc/access.c") == """#include "part.h"
+void update(A *a, B *b, Pair p, void *raw) {
+    A value = {.count = 1}, array[2];
+    B other = {.f10 = 2};
+    a->count = b->f10 + value.count + array[0].count;
+    p.part.count = p.other.f10 + ((A *)raw)->count;
+    { B *a = b; a->f10 = 0; }
+    a->count++; /* .f10 */
+}
+"""
+    assert 'offsetof(A, count) == offsetof(B, f10), "A.f10"' in read(fields, "tests/layout.c")
+    assert ".count =" in read(fields, "config/data.c")
+
+
+def test_field_refuses_before_writing(fields):
+    path = fields / "src/unknown.c"
+    path.write_text("void g(void) { x->f10++; y.f10++; }\n#if 0\nz.f10++;\n#endif\n")
+    args = ("field", "Part", "f10", "count")
+    before = {p: p.read_bytes() for p in fields.rglob("*") if p.is_file()}
+    rc, log = go(fields, *args)
+    assert rc == 1 and log.count("unresolved src/unknown.c:") == 3, log
+    assert all(p.read_bytes() == data for p, data in before.items())
+    rc, log = go(fields, *args, "--force-unresolved")
+    assert rc == 0 and "3 unresolved" in log, log
+    assert path.read_bytes() == before[path]
+    assert "a->count" in read(fields, "src/pc/access.c")
+
+
+@pytest.mark.parametrize("wrapper", ["STG_OFF", "OTHER_OFFSET"])
+def test_field_ps1_offset_assert(fields, wrapper):
+    path = fields / "include/part.h"
+    check = f"STATIC_ASSERT({wrapper}(A, f10) == 0, a_f10);"
+    path.write_text(path.read_text() + f"""#ifndef VERSION_PC
+#define {wrapper}(T, f) ((long)&((T *)0)->f)
+{check}
+#endif
+""")
+    args = ("field", "Part", "f10", "count")
+    before = {p: p.read_bytes() for p in fields.rglob("*") if p.is_file()}
+    rc, log = go(fields, *args)
+    assert rc == 1 and "unresolved include/part.h:6:" in log and check in log, log
+    assert all(p.read_bytes() == data for p, data in before.items())
+    rc, log = go(fields, *args, "--force-unresolved")
+    assert rc == 0 and "1 unresolved" in log and check in log, log
+    assert check in path.read_text() and "int count, used;" in path.read_text()
+
+
+def test_field_non_c_config_tokens(fields):
+    path = fields / "config/fields.yaml"
+    original = "member: f10\npath: A.f10\nother: f100\n"
+    path.write_text(original)
+    args = ("field", "A", "f10", "count")
+    rc, log = go(fields, *args)
+    assert rc == 1 and log.count("unresolved config/fields.yaml:") == 2, log
+    assert "int f10, used;" in read(fields, "include/part.h")
+    rc, log = go(fields, *args, "--force-unresolved")
+    assert rc == 0 and "2 unresolved" in log, log
+    assert path.read_text() == original
+
+
+def test_field_clash(fields):
+    rc, log = go(fields, "field", "A", "f10", "used", "--force-unresolved")
+    assert rc == 2 and "clash" in log, log
+    assert "int f10, used;" in read(fields, "include/part.h")
+
+
+def test_field_macro_is_not_proved_by_one_expansion(fields):
+    path = fields / "src/macro.c"
+    path.write_text('#include "part.h"\n#define GET(x) ((x)->f10)\nint g(A *a) { return GET(a); }\n')
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved src/macro.c:2:" in log, log
+    assert "int f10, used;" in read(fields, "include/part.h")
