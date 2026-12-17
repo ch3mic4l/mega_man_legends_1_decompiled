@@ -683,7 +683,7 @@ void Flutter_update_talk_actor(ObjHdr *header) {
  * then starts animation 0 and advances the actor mode. */
 void Flutter_init_talk_actor(StgRec *actor) {
     ((StgTabRec *)actor->f4E0)->f00 = 2;
-    actor->f10 = PS1_A(D_8010E8F0);
+    actor->f10 = PS1_A(St1b_flutter_talk_actor_reach_box);
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->vel_x = 0;

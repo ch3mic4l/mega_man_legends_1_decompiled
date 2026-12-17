@@ -272,8 +272,8 @@ void Stg_facing_actor_init(StgRec *obj) {
     STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->f00 |= 6;
     func_8002F9C4((u8 *)obj, NULL);
-    obj->f78 = (s32)PS1_A(D_8010EB0C);
-    obj->f10 = (s32)PS1_A(D_8010EB18);
+    obj->f78 = (s32)PS1_A(St1b_route_and_facing_collision_bounds);
+    obj->f10 = (s32)PS1_A(St1b_route_and_facing_reach_box);
     if (obj->f0D != 0) {
         obj->f08 = 3;
     } else {
@@ -369,7 +369,7 @@ typedef struct {
     s32 radius;     /* 0x0C (record 0xD8) */
 } StgOrbit;
 PS1_LAYOUT(StgOrbit, 0x10);
-extern VECTOR D_801001D8;
+extern VECTOR St1b_circle_scale;
 void Table_lookup_entry_alt(u8 *, u8 *);
 /* Moves the record on a circle: the first call (f08 0) keeps the start position as the centre, the radius f0D * 10 and
  * the turn step f0E (negated when f0F is set) in the area at +0xCC; later calls step the angle and the heading and place
@@ -380,7 +380,7 @@ void Stg_circle_around_start_point(ObjHdr *h) {
     VECTOR scale;
     MATRIX *matrix;
 
-    scale = D_801001D8;
+    scale = St1b_circle_scale;
     if (((StgRec *)m)->f08 == 0) {
         o->ang = 0x800;
         m->rot.x = 0;
@@ -657,7 +657,7 @@ void Stg_tile_script_wait_flag_60D(StgRec *obj) {
     }
 }
 
-INCLUDE_RODATA("asm/us/ovl/st1b/nonmatchings/text_8010A528", D_801001D8);
+INCLUDE_RODATA("asm/us/ovl/st1b/nonmatchings/text_8010A528", St1b_circle_scale);
 
 void func_80042314(u8 *);
 void Stg_tile_script_step(StgRec *arg0);
