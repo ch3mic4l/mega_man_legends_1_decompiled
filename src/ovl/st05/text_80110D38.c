@@ -308,7 +308,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -353,7 +353,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St05_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -413,7 +413,7 @@ s32 Stg_npc_move_or_free(StgRec *, u32 *);
  * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), Stg_npc_pick_mode_by_distance, func_80032488. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), Stg_set_slot01_flags(rec, 1),
  * Stg_set_slot2_flag(rec, 1), f46 = -0x100, f74 = 1, f08++, else func_80032488. 5: when fA7 < 0: func_800322A8(rec, 3, 0), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++, else func_80032488.
  * 6: f56 += the halfword at +0x362; f46 = -0x100 / 0x40 / 0 as pos.y (unsigned compare) is greater than / less than / equal to func_80048E6C(rec) - 0x258; Stg_npc_set_turn_rate when hit != 0 or (f09 & 0x3F) == 0; Stg_npc_turn_back_after_hits(rec, hit), f09++, func_80032488.
- * 8: f56 turns by func_80031D5C(f66, f56, f64), f08 = 6 when that is 0, func_80032488. Ends by clearing the word at +0x348 (the returns above skip it). */
+ * 8: f56 turns by Bearing_step_toward_angle(f66, f56, f64), f08 = 6 when that is 0, func_80032488. Ends by clearing the word at +0x348 (the returns above skip it). */
 void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
     u32 query_value;
     u8 *sub;
@@ -546,7 +546,7 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
         obj->f09++;
         goto animate; /* the shared animation step: separate calls compile to a different delay-slot layout */
     case 8:
-        query_value = func_80031D5C(obj->f66, obj->f56, obj->f64);
+        query_value = Bearing_step_toward_angle(obj->f66, obj->f56, obj->f64);
         obj->f56 = ((u16)obj->f56 + query_value) & 0xFFF;
         if (query_value == 0) {
             obj->f08 = 6;
@@ -561,8 +561,8 @@ animate:
 s32 Stg_talk_npc_wait_select(StgRec *);
 
 /* A five-phase greeting: phase 0 sets the object up (Stg_talk_npc_setup), phase 1 waits for Stg_talk_npc_wait_select, phase 2 turns the object
- * (f56) toward the player and, once the step is 0 and func_8003A13C returns 0, calls func_80053A08(0, 0x2A) and func_800322A8(rec, 8, 0), phase 3 waits
- * for bit 27 of D_80098A58 to clear and calls Camera_move_end_scene_restore, and phase 4 waits for func_8003A13C to return 0, then clears bit 6 of the
+ * (f56) toward the player and, once the step is 0 and Camera_is_blending returns 0, calls func_80053A08(0, 0x2A) and func_800322A8(rec, 8, 0), phase 3 waits
+ * for bit 27 of D_80098A58 to clear and calls Camera_move_end_scene_restore, and phase 4 waits for Camera_is_blending to return 0, then clears bit 6 of the
  * player's fBD, sets bit 1 of its f00 and returns to phase 1. Every call ends with func_80051B68(rec, 1, -1, 0).
  * unused_context (the handler table St05_actor_slot_handlers's second argument) is unused.
  * Slot 1 of the two-entry actor handler table St05_actor_slot_handlers. */
@@ -586,7 +586,7 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_context) {
         obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 9 differing lines, size 360 -> 356 B. */
         if ((s16)turn == 0) {
-            if (func_8003A13C() == 0) {
+            if (Camera_is_blending() == 0) {
                 func_80053A08(0, 0x2A);
                 func_800322A8((u8 *)obj, 8, 0);
                 obj->f09 = 0;
@@ -601,7 +601,7 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_context) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
             pl->f00 |= 2;
             obj->f08 = 1;

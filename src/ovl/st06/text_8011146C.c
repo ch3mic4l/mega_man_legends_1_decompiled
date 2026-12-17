@@ -664,7 +664,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
     case 6:
         turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
         actor->f56 = ((u16)actor->f56 + turn) & 0xFFF;
-        if ((s16)turn == 0 && func_8003A13C() == 0) {
+        if ((s16)turn == 0 && Camera_is_blending() == 0) {
             func_80053A08(0, 0x30);
             actor->f09 = 0;
             actor->f08 = actor->f08 + 1;
@@ -679,7 +679,7 @@ void Stg_step_scene_dialog_actor(StgRec *actor, s32 param) {
             }
             turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&player->pos, actor->f56, actor->f64);
             actor->f56 = ((u16)actor->f56 + turn) & 0xFFF;
-            if ((s16)turn == 0 && func_8003A13C() == 0) {
+            if ((s16)turn == 0 && Camera_is_blending() == 0) {
                 func_80053A08(0, 0x31);
                 func_800322A8((u8 *)actor, 8, 0);
                 actor->f09 = 0;
@@ -706,8 +706,8 @@ s32 Stg_talk_npc_wait_select_c(StgRec *);
 
 /* Per-frame handler, a switch on f08; ends with func_80051B68(record, 1, -1, 0). 0: St06_init_dialog_npc_on_floor(record), f08 += 1. 1: when
  * Stg_talk_npc_wait_select_c(record) is non-zero: f08 += 1. 2: turns f56 towards Player_work pos (func_80031BEC, & 0xFFF); once the result is 0
- * and func_8003A13C() is 0: func_80053A08(0, 0x49), func_800322A8(record, 8, 0), f09 = 0, f08 += 1. 3: when D_80098A58 has no mask
- * 0x08000000: Camera_move_end_scene_restore(), f08 += 1. 4: when func_8003A13C() is 0: Player_work fBD &= 0xBF, Player_work f00
+ * and Camera_is_blending() is 0: func_80053A08(0, 0x49), func_800322A8(record, 8, 0), f09 = 0, f08 += 1. 3: when D_80098A58 has no mask
+ * 0x08000000: Camera_move_end_scene_restore(), f08 += 1. 4: when Camera_is_blending() is 0: Player_work fBD &= 0xBF, Player_work f00
  * |= 2, f08 = 1. */
 void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -726,7 +726,7 @@ void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
     case 2:
         n = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = ((u16)r->f56 + n) & 0xFFF;
-        if ((s16)n == 0 && func_8003A13C() == 0) {
+        if ((s16)n == 0 && Camera_is_blending() == 0) {
             func_80053A08(0, 0x49);
             func_800322A8((u8 *)r, 8, 0);
             r->f09 = 0;
@@ -740,7 +740,7 @@ void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
             pl->f00 |= 2;
             r->f08 = 1;
@@ -970,15 +970,15 @@ void Stg_talker_init_keep_f09_53DC(StgRec *rec) {
 }
 
 /* Slot 2 of the talker step table St06_facing_talker_handlers_c (after Stg_talker_wait_select_53D0, which stored the bearing to the player
- * in St06_talker_53D0_player_bearing). Turns f56 toward it by func_80031D5C(St06_talker_53D0_player_bearing, f56, f64), masked 0xFFF; once the turn's
- * low halfword is 0 and func_8003A13C() is 0, posts the request func_80063BC8(&pos, 3, 0, f0C), starts
+ * in St06_talker_53D0_player_bearing). Turns f56 toward it by Bearing_step_toward_angle(St06_talker_53D0_player_bearing, f56, f64), masked 0xFFF; once the turn's
+ * low halfword is 0 and Camera_is_blending() is 0, posts the request func_80063BC8(&pos, 3, 0, f0C), starts
  * clip 8, f09 = 1 and f08++ (to Stg_talker_wait_request_done_53DC); otherwise ticks the animation. Copies: _513C, _51A4. */
 void Stg_talker_turn_to_player_request_53DC(StgRec *rec) {
     s32 delta;
 
-    delta = func_80031D5C((s32)St06_talker_53D0_player_bearing, (s32)rec->f56, (s32)rec->f64);
+    delta = Bearing_step_toward_angle((s32)St06_talker_53D0_player_bearing, (s32)rec->f56, (s32)rec->f64);
     rec->f56 = (rec->f56 + delta) & 0xFFF;
-    if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
+    if ((((u32)delta << 0x10) == 0) && (Camera_is_blending() == 0)) {
         func_80063BC8((s32)PS1_A(&rec->pos), 3, 0, (s32)rec->f0C);
         func_800322A8((u8 *)rec, 8, 0);
         rec->f09 = 1;
@@ -999,16 +999,16 @@ void Stg_talker_wait_request_done_53DC(StgRec *r) {
     func_80032488(r);
 }
 
-/* t = func_80031D5C(f5E, f56, f64); f56 = (f56 + t) & 0xFFF. When t is 0 and func_8003A13C() is 0: func_800322A8(record, 0, 0),
+/* t = Bearing_step_toward_angle(f5E, f56, f64); f56 = (f56 + t) & 0xFFF. When t is 0 and Camera_is_blending() is 0: func_800322A8(record, 0, 0),
  * f09 = 0, D_800B526D &= 0x7F, Player_work f00 |= 2, f08 = 1. Else func_80032488(record). */
 void Stg_talker_turn_back_release_53DC(StgRec *r) {
     s32 delta;
     PL_WORK *pl;
 
-    delta = func_80031D5C(r->prev_rot_y, r->f56, r->f64);
+    delta = Bearing_step_toward_angle(r->prev_rot_y, r->f56, r->f64);
     r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
-    if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
+    if ((((u32)delta << 0x10) == 0) && (Camera_is_blending() == 0)) {
         func_800322A8((u8 *)r, 0, 0);
         r->f09 = 0;
         D_800B526D &= 0x7F;

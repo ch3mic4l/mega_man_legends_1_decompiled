@@ -50,7 +50,7 @@ void Camera_reset_to_player(void);
 void func_80031824(u8 *);
 void func_8002F9C4(u8 *, u8 *);
 void func_800322A8(StgRec *, s32, s32);
-void func_800319F4(u8 *);
+void Pool_defer_classC0_free(u8 *);
 
 void St01_start_scene_script(TitleCtl *);
 void Stg_run_row_handler(TitleCtl *);
@@ -334,7 +334,7 @@ void Stg_title_picture_init(StgRec *picture) {
 
 /* Draw the strips of the title picture: 16 rows of a grey ramp up, 144 rows of a flat grey, 16 rows of the ramp down, each
  * a one-line quad through St01_draw_title_strip at depth pos.w + row; every third frame pos.w moves one down, and at 0x400
- * func_800319F4 ends the object. */
+ * Pool_defer_classC0_free ends the object. */
 void Stg_title_picture_scroll(StgRec *picture) {
     s32 row;
     u32 grey;
@@ -356,7 +356,7 @@ void Stg_title_picture_scroll(StgRec *picture) {
         picture->pos.w++;
     }
     if (picture->pos.w >= 0x400) {
-        func_800319F4((u8 *)picture);
+        Pool_defer_classC0_free((u8 *)picture);
     }
 }
 

@@ -57,7 +57,7 @@ static void model(void){
 }
 void functest_st05_St05_step_message_0B_camera(void){
     unsigned k,j,controls=0;fm_save(&saved);fm_pattern();fm_save(&start);
-    ft_gen_hook=generic;ft_hook_func_8003A13C=busy;ft_hook_camera_hold=camera;ft_hook_camera_end_restore=restore;
+    ft_gen_hook=generic;ft_hook_Camera_is_blending=busy;ft_hook_camera_hold=camera;ft_hook_camera_end_restore=restore;
     for(k=0;k<16384;k++){
         fm_load(&start);rec=0x140000+(k&1)*0x10004;busy_value=(k>>8)&1;
         ps1ram[rec+9]=(u8)(k^0xA5);ps1ram[rec+13]=(u8)(k*131+(k>>8)*97);ps1ram[0xB51B0]=(u8)(k*71);
@@ -67,6 +67,6 @@ void functest_st05_St05_step_message_0B_camera(void){
         FT_CHECK(next==ncall);fm_save(&actual);FT_CHECK(fm_cmp("st05 message","C",&expected,&actual)==0);
     }
     fm_copy(&control,&actual);FT_CHECK(fm_far_controls(&expected,&actual,&control,&controls)==2 && controls==2);
-    ft_gen_hook=NULL;ft_hook_func_8003A13C=NULL;ft_hook_camera_hold=NULL;ft_hook_camera_end_restore=NULL;
+    ft_gen_hook=NULL;ft_hook_Camera_is_blending=NULL;ft_hook_camera_hold=NULL;ft_hook_camera_end_restore=NULL;
     fm_load(&saved);fm_save(&actual);FT_CHECK(fm_equal(&saved,&actual));
 }

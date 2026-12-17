@@ -42,7 +42,7 @@ extern s8 D_800C1B10;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
 
 
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 

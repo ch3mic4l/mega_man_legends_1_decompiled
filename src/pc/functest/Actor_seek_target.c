@@ -2,7 +2,7 @@
 /* Equivalence test of `Actor_seek_target` (src/main/game_8003BE40.c; FUNCTIONAL): the choice of the nearest object in front of an actor record `rec` among four object
  * pools. The asm is Actor_seek_target.s of the matching build's split. In words (best starts at 0x7FFF, found at 0):
  *
- *   - func_8003A13C() != 0 (the byte Camera_blend_ticks is >= 0), or the signed byte rec[0x174] & 0xC0 != 0, or the signed byte rec[0x177] != 0: return 0, nothing stored.
+ *   - Camera_is_blending() != 0 (the byte Camera_blend_ticks is >= 0), or the signed byte rec[0x174] & 0xC0 != 0, or the signed byte rec[0x177] != 0: return 0, nothing stored.
  *   - the scratchpad halfwords 0x100 / 0x102 get rsin / rcos of the signed halfword rec[0x56] (the sine and the cosine of the facing, read by Actor_probe_reach_box).
  *   - when (rec[0x11C] & rec[0x136]) is nonzero (halfwords) and the signed byte rec[0x74] is 0, the pools are walked in this order, each entry in turn:
  *       pool 0: 16 entries of 0x3C0 bytes from D_8009F108;  pool 1: 4 of 0x5A4 from D_800C3580;
@@ -13,7 +13,7 @@
  *   - after the pools, best < 0xD0 (unsigned): the halfword rec[0x182] = best, the word rec[0x184] = found, return 1; otherwise (and for a failed (rec[0x11C] & rec[0x136]) or a
  *     nonzero rec[0x74]) rec[0x184] = 0, return 0.
  *
- * What the memory is: the test works on one image of seven windows of `ps1ram` (the byte of func_8003A13C, the record, a block of reach boxes, the four pools) plus the
+ * What the memory is: the test works on one image of seven windows of `ps1ram` (the byte of Camera_is_blending, the record, a block of reach boxes, the four pools) plus the
  * scratchpad halfwords; `take`/`put` copy it, the model and the C run on the same start snapshot. Expectations: (1) the literal rows (complete expected images derived by
  * hand: the record at (0,0,0), facing 0 (sine 0, cosine 0x1000: the probe points of Actor_probe_reach_box lie at z = -0x50, -0x80, -0xB0 and the standard reach box (x, z in -0x20..0x20, y in
  * -0x40..0x40) is hit by an object at (0, 0, -D) for D from 0x24 up to 0x7C on the first probe, to 0xB8 on the second and to 0xF4 on the third), with the distances D chosen so that the
@@ -38,7 +38,7 @@
 #include <string.h>
 
 s32 Actor_seek_target(u8 *rec);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it, and it is zero in the test's RAM until filled */
 
 #define SGN (1u << 31) /* KSEG0 base: the address is set by the sign bit, no literal 0x80... in this file */
@@ -187,7 +187,7 @@ static s32 model(void) {
     m_lz_seen = 0;
     memset(m_ang, 0, sizeof(m_ang));
 
-    if (func_8003A13C() != 0) {
+    if (Camera_is_blending() != 0) {
         cov[C_GATE]++;
         return 0;
     }
@@ -312,7 +312,7 @@ static const s16 boxdef[2][6] = {{-0x20, 0x20, -0x20, 0x20, -0x40, 0x40}, {0, 0x
 #define NONE .ret = 0, .clear = 1
 
 static const Row rows[] = {
-    {.name = "gate byte 0: func_8003A13C answers 1, nothing happens", .gate = 0, .r174 = 0, .held = 0x10, .mask = 0x10, .ne = 1, .e = {E(0, 5, 3, 0, 0, 0, 0, -0x40)}, .ret = 0, .clear = 0},
+    {.name = "gate byte 0: Camera_is_blending answers 1, nothing happens", .gate = 0, .r174 = 0, .held = 0x10, .mask = 0x10, .ne = 1, .e = {E(0, 5, 3, 0, 0, 0, 0, -0x40)}, .ret = 0, .clear = 0},
     {.name = "gate byte 0x7F", .gate = 0x7F, .r174 = 0, .held = 0x10, .mask = 0x10, .ne = 1, .e = {E(0, 5, 3, 0, 0, 0, 0, -0x40)}, .ret = 0, .clear = 0},
     {.name = "+0x174 = 0x40", HD(0x40, 0, 0, 0x0010, 0x0010, 0, 0, 0x1000), .ne = 1, .e = {E(0, 5, 3, 0, 0, 0, 0, -0x40)}, .ret = 0, .clear = 0},
     {.name = "+0x174 = 0x80", HD(0x80, 0, 0, 0x0010, 0x0010, 0, 0, 0x1000), .ne = 1, .e = {E(0, 5, 3, 0, 0, 0, 0, -0x40)}, .ret = 0, .clear = 0},

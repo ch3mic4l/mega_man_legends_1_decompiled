@@ -329,7 +329,7 @@ Farm submissions. The scheduler recorded no start time for either seed.
 | `p9jywxvw` | `trial-assign-xzyXYZ012-short-typed` | not run: farm queue, cancelled after 2705 s |
 | `p9nzfdis` | `trial-assign_combined-xzyXYZ012-short-typed` | not run: farm queue, cancelled after 2704 s |
 
-## func_80031D5C
+## Bearing_step_toward_angle
 
 The guarded baseline has potentially overflowing signed subtraction, addition and negation on the s32 parameters. The unsigned wrapping trials retain the MIPS low bits and final sign extension. Narrow variants recompute only the halfword values the function observes. The five-line F1 form puts the result in a3 or a2 instead of v1 while preserving the 112 B extent.
 

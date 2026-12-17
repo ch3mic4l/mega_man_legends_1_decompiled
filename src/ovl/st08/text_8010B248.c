@@ -150,7 +150,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -196,7 +196,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St08_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -285,7 +285,7 @@ void St08_defer_record_10C_free_AD74(StgRec *arg0);
 void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
 s32 func_8001A050(s32 id, StgPos *pos);
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 extern u8 St08_route_segment_origins[];
 
 /* Sub-record at +0xCC of a st08 route actor (offsets from +0xCC in the comments; StgRec +0xDC..+0xEF).
@@ -423,7 +423,7 @@ void Stg_route_point_event(StgRec *obj) {
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
                 wp = sub->wp;
-                dist = func_800302E4(St08_route_segment_origins + wp * 8, St08_route_segment_origins + 0x10 + wp * 8);
+                dist = Math_distance_3s16_rec(St08_route_segment_origins + wp * 8, St08_route_segment_origins + 0x10 + wp * 8);
                 sub->dist = dist;
                 sub->prev_dist = dist;
                 obj->vel_x = 0;
@@ -468,7 +468,7 @@ void Stg_route_point_event(StgRec *obj) {
 
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
 extern u8 St08_route_segment_targets[];
-/* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); Position_add_rotated_offset(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec). The distance (func_800302E4) from pos to waypoint St08_route_segment_targets[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0.
+/* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); Position_add_rotated_offset(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec). The distance (Math_distance_3s16_rec) from pos to waypoint St08_route_segment_targets[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0.
  * Slot 4 of the route actor's mode table St08_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     St08RouteSubCC *sub;
@@ -486,10 +486,10 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, ((StgMotionArr *)r)->fix.values, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, St08_route_segment_targets + sub->wp * 8);
+    v = Math_distance_3s16_rec((u8 *)&r->pos, St08_route_segment_targets + sub->wp * 8);
     sub->dist = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, St08_route_segment_targets + sub->wp * 8 - 8);
+        v = Math_distance_3s16_rec((u8 *)&r->pos, St08_route_segment_targets + sub->wp * 8 - 8);
         sub->dist = v;
         sub->prev_dist = v;
         r->f09 = 3;
@@ -1401,7 +1401,7 @@ void Stg_event_object_run(StgRec *obj) {
 extern s32 D_8008CACC[];
 /* The same function as st05's Stg_message_event_step (identical asm: tools/families.py). */
 /* Holds the player (f09 0x10) and calls func_8005382C with D_8008CACC[f0B]; once D_80098A58 mask 0x08000000 is clear and
- * func_8003A13C() is 0, releases the player and sets f08 1. Player f09 0xB or 0xC aborts it (Moji_work_stop_all). */
+ * Camera_is_blending() is 0, releases the player and sets f08 1. Player f09 0xB or 0xC aborts it (Moji_work_stop_all). */
 void Stg_message_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1421,7 +1421,7 @@ void Stg_message_event_step(StgRec *r) {
         }
         break;
     case 3:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->f184 = 0;
             pl->f09 = 0;
             pl->f0A = 0;
@@ -1451,7 +1451,7 @@ extern u32 D_8008CE3C;
 /* The paid heal event: shows the message D_8008CACC[f0B]; when the low byte of D_80098A58 (the choice) is 0,
  * Game_zenny_cannot_pay(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
  * case 8 calls Player_change_life(pl->fB0, 0), which refills the life to the maximum fB0, and Stg_flag_681_set(f0D, 2).
- * State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: func_8005382C(0, D_8008CACC[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: Game_zenny_cannot_pay(-0xA) < 0 -> func_8005382C(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then func_8001A050(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then func_8005382C(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: func_8005382C(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when func_8003A13C() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
+ * State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: func_8005382C(0, D_8008CACC[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: Game_zenny_cannot_pay(-0xA) < 0 -> func_8005382C(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then func_8001A050(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then func_8005382C(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: func_8005382C(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when Camera_is_blending() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
 void Stg_paid_heal_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1550,7 +1550,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         }
         break;
     case 21:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->f09 = 0;
             pl->f0A = 0;
             pl->f184 = 0;
@@ -1746,7 +1746,7 @@ void Stg_chance_event_step(StgRec *r) {
         }
         break;
     case 40:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             if (!(r->f0C & 8)) {
                 pl->f09 = 0x10;
                 pl->f0A = 2;

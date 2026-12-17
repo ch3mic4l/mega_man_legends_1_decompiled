@@ -195,7 +195,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -240,7 +240,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St0a_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -1877,9 +1877,9 @@ void Stg_leash_obj_wander(StgRec *r) {
     Stg_leash_obj_hover(r);
 }
 
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 void Stg_leash_obj_pick_wander(StgRec *arg0);
-/* State handler: the distance func_800302E4 gives from pos to the point at 0x364, shifted right by 7, is stored at 0x350. With f09 = 0, f09 becomes 1
+/* State handler: the distance Math_distance_3s16_rec gives from pos to the point at 0x364, shifted right by 7, is stored at 0x350. With f09 = 0, f09 becomes 1
  * when that distance is at least f0D (compared as unsigned) and f0D is not 0; otherwise (and in f09 = 1 once the distance is below 2) Stg_leash_obj_pick_wander is called, f08 = 1 and
  * f09 = 0. In f09 = 1 f56 is turned towards the point at 0x364 (func_80031BEC, step f64) first. Stg_leash_obj_hover runs last.
  * Slot 3 of the leashed object's state table St0a_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
@@ -1888,7 +1888,7 @@ void Stg_leash_obj_return_home(StgRec *r) {
     s32 lim;
     u8 state; /* NEEDED (formlint): as u32 or s32, 7 differing lines, size 224 -> 220 B */
 
-    dist = func_800302E4((u8 *)&r->pos, (u8 *)&((StgLeashRec *)r)->home) >> 7;
+    dist = Math_distance_3s16_rec((u8 *)&r->pos, (u8 *)&((StgLeashRec *)r)->home) >> 7;
     ((StgLeashRec *)r)->home_dist = dist;
     state = r->f09;
     switch (state) {

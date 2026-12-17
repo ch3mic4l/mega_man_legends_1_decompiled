@@ -309,7 +309,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -354,7 +354,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St05_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -1564,7 +1564,7 @@ void Stg_anim_run(ObjHdr *hdr) {
 extern u32 St05_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
-void func_800319F4(u8 *);
+void Pool_defer_classC0_free(u8 *);
 
 /* State 0 of the animation slot (entry 0 of St05_anim_handlers, which Stg_anim_run dispatches on f08): starts the script St05_anim_scripts[script_id] (it is both the first and the current entry),
  * shows the first entry's frame for its ticks, steps once with Stg_anim_advance (the slot is released when the script is already over) and switches to state 1 (Stg_anim_update).
@@ -1584,7 +1584,7 @@ void Stg_anim_start(StgRec *obj) {
     first = PS1_P(StgAnimCmd, a->script);
     a->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
     if (Stg_anim_advance(a)) {
-        func_800319F4((u8 *)a);
+        Pool_defer_classC0_free((u8 *)a);
     }
     obj->f08 = 1;
 }
@@ -1592,12 +1592,12 @@ void Stg_anim_start(StgRec *obj) {
 void Stg_anim_palette_step(StgAnim *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
  * Adds 1 to f0D; when f0C is below f0D (both as signed bytes) calls Stg_anim_advance on the record and, if it returns nonzero,
- * func_800319F4(record). Stg_anim_palette_step(record) is called in every case. */
+ * Pool_defer_classC0_free(record). Stg_anim_palette_step(record) is called in every case. */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
     }
     Stg_anim_palette_step((StgAnim *)rec);

@@ -2077,7 +2077,7 @@ void Stg_step_raid_progress_cues(StgRec *scene) {
     }
 }
 
-/* func_80031988 on each of the six records at St06_raid_progress_fx[0..5], then func_800319F4(h). */
+/* func_80031988 on each of the six records at St06_raid_progress_fx[0..5], then Pool_defer_classC0_free(h). */
 void St06_release_raid_progress_effects(StgRec *h) {
     u32 *cur;
     u32 entry;
@@ -2091,7 +2091,7 @@ void St06_release_raid_progress_effects(StgRec *h) {
         step_i += 1;
         func_80031988(PS1_P(u8, entry));
     } while (step_i < 6);
-    func_800319F4((u8 *)h);
+    Pool_defer_classC0_free((u8 *)h);
 }
 
 /* best = 0xBB. For i = 0..6, d = Stage_idx_record_hp(Map_cell_tile(the position at St06_raid_tile_points + i * 8 bytes)); when d is below both the previous St06_raid_tile_last_hp[i] and best, best = d; St06_raid_tile_last_hp[i] = d. Returns best. */
@@ -4093,7 +4093,7 @@ void Stg_route_actor_request_stage_change(StgRec *r) {
     }
 }
 
-/* f56 = Bearing_between_svec(+0x14, St06_route_points + byte[+0xEC] * 8) & 0xFFF; f09 = 1; +0xDC and +0xE0 = func_800302E4(St06_route_points + n*8 - 8, St06_route_points + n*8), n = byte[+0xEC].
+/* f56 = Bearing_between_svec(+0x14, St06_route_points + byte[+0xEC] * 8) & 0xFFF; f09 = 1; +0xDC and +0xE0 = Math_distance_3s16_rec(St06_route_points + n*8 - 8, St06_route_points + n*8), n = byte[+0xEC].
  * Slot 0 of the route actor's mode table St06_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *r) {
     s32 byte_off;
@@ -4102,13 +4102,13 @@ void Stg_route_aim_point(StgRec *r) {
     r->f56 = Bearing_between_svec((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)(St06_route_points + ((St06RouteRec *)r)->route.point * 8)) & 0xFFF;
     r->f09 = 1;
     byte_off = ((St06RouteRec *)r)->route.point * 8;
-    retval = func_800302E4(St06_route_points + byte_off - 8, St06_route_points + byte_off);
+    retval = Math_distance_3s16_rec(St06_route_points + byte_off - 8, St06_route_points + byte_off);
     STG_SET_HALF_PAIR_WORD(r->fDC, r->fDE, retval); /* the distance word over fDC and fDE, as Stg_route_walk_to_point stores it */
     STG_SET_HALF_PAIR_WORD(r->fE0, r->fE2, retval);
 }
 
 /* f09 handler: f44 steps by f4C until it equals the s16 at +0xEA; func_8002FEA4(r, f44, 0, 0), Stg_route_actor_hit_on_contact(r); +0xE0 = old +0xDC,
-   +0xDC = func_800302E4(+0x14, St06_route_points + byte[+0xEC] * 8). When +0xE0 < +0xDC: byte[+0xEC]++. At 0xD: f09 = 3, f4C = 0x200,
+   +0xDC = Math_distance_3s16_rec(+0x14, St06_route_points + byte[+0xEC] * 8). When +0xE0 < +0xDC: byte[+0xEC]++. At 0xD: f09 = 3, f4C = 0x200,
    func_8001A050(0x180, +0x14). Else f09 = 2, +0xE4 = Bearing_between_svec(+0x14, St06_route_points + n*8) & 0xFFF, +0xE6 = |f56 - +0xE4| & 0xFFF
    (0x1000 - it when >= 0x800), +0xE8 = +0xE6 / 2.
  * Slot 1 of the route actor's mode table St06_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -4133,7 +4133,7 @@ void Stg_route_walk_to_point(StgRec *r) {
     /* NEEDED: Assembling both distance reads from halfwords changes 10 lines (352 -> 372 B).
      * Byte copies change 25 lines (352 -> 360 B). The 2026-11-10 ruling retains word reads pending per-kind typing. */
     STG_SET_HALF_PAIR_WORD(r->fE0, r->fE2, *(s32 *)((u8 *)r + 0xDC)); /* PS1-layout: distance word over fDC and fDE */
-    waypoint_dist = func_800302E4(pos_ptr, St06_route_points + ((St06RouteRec *)r)->route.point * 8);
+    waypoint_dist = Math_distance_3s16_rec(pos_ptr, St06_route_points + ((St06RouteRec *)r)->route.point * 8);
     STG_SET_HALF_PAIR_WORD(r->fDC, r->fDE, waypoint_dist);
     if (*(s32 *)((u8 *)r + 0xE0) /* PS1-layout */ < waypoint_dist) {
         new_idx = ((St06RouteRec *)r)->route.point + 1;

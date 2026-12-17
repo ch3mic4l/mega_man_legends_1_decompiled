@@ -137,7 +137,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -183,7 +183,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St04_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -263,7 +263,7 @@ extern u8 St04_held_message_audio_levels[];
  * state 10, else music request 0x10), 3 waits for the music change, then message 0xB, the voice volume from St04_held_message_audio_levels[f0C]
  * and the CD chunk St04_held_message_cd_chunks[f0C], 4 waits for the chunk, 5 (unless D_800C0C26 is clear while sound 0x08000000 plays and
  * Cd_is_reading is nonzero) pose 0x31, message slot 0 and music request 0x40, 6 waits for the music change and sets the
- * volume to 0x7F, 7 requests music 0x20 and jumps to 10, which once func_8003A13C is zero hands the player back
+ * volume to 0x7F, 7 requests music 0x20 and jumps to 10, which once Camera_is_blending is zero hands the player back
  * (func_80042314, f184 = 0, flag 2) and resets the record to kind 1, state 0. States 8 and 9 are empty. */
 void St04_step_held_player_message_music(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -329,7 +329,7 @@ void St04_step_held_player_message_music(StgRec *obj) {
     case 9:
         break;
     case 10:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             func_80042314(D_800B51B0); /* the address itself, not `pl`: `(u8 *)pl` reuses s1 (`move a0,s1`) and loses the lui/addiu pair */
             pl->f184 = 0;
             pl->f00 |= 2;

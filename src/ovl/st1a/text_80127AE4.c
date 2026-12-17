@@ -1919,7 +1919,7 @@ void St1a_dispatch_animation(ObjHdr *hdr) {
 
 /* The words at +0x1C and +0x20 = St1a_anim_scripts[f03]; f0C = the byte at offset 2 of that entry; f0D =
  * 0; the word at +0x18 = the address D_800AD168 + (byte 0 + (byte 1 << 8)) * 2, with the bytes
- * taken from the entry at +0x1C. When Stg_anim_advance(rec) returns nonzero: func_800319F4(rec).
+ * taken from the entry at +0x1C. When Stg_anim_advance(rec) returns nonzero: Pool_defer_classC0_free(rec).
  * Finally f08 = 1 (always). */
 void Stg_anim_start(StgRec *record) {
     u32 entry_address;
@@ -1939,19 +1939,19 @@ void Stg_anim_start(StgRec *record) {
     image_low = PS1_P(u8, script)[0];
     ((StgAnim *)record)->cur_image = PS1_A(D_800AD168) + (((u32)image_low + ((u32)image_high << 8)) * 2);
     if (Stg_anim_advance((StgAnim *)record) != 0) {
-        func_800319F4((u8 *)record);
+        Pool_defer_classC0_free((u8 *)record);
     }
     record->f08 = 1;
 }
 
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * f0D++; when f0C < (s8)f0D: when Stg_anim_advance(rec) returns nonzero: func_800319F4(rec). Always
+ * f0D++; when f0C < (s8)f0D: when Stg_anim_advance(rec) returns nonzero: Pool_defer_classC0_free(rec). Always
  * after that: Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *record) {
     record->f0D++;
     if (record->f0C < (s8)record->f0D) {
         if (Stg_anim_advance((StgAnim *)record)) {
-            func_800319F4((u8 *)record);
+            Pool_defer_classC0_free((u8 *)record);
         }
     }
     Stg_anim_palette_step(record);
@@ -2058,7 +2058,7 @@ void Stg_dispatch_subtype_i(StgRec *h) {
     PS1_FN(StgFxFn, St1a_trigger_subtypes[((StgFx *)h)->f3])(((StgFx *)h));
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of Pool_defer_classC0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_record_24_free_B95C(StgRec *rec) {
-    func_800319F4((u8 *)rec);
+    Pool_defer_classC0_free((u8 *)rec);
 }

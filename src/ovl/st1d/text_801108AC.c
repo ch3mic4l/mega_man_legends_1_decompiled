@@ -1004,7 +1004,7 @@ extern u32 St1d_anim_scripts[];
 
 /* Starts the animation script of the object (the script table St1d_anim_scripts, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
  * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the entry's frame index (the first step of Stg_anim_advance, which then runs once; a non-zero result
- * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view.) */
+ * hands the object to Pool_defer_classC0_free), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view.) */
 void Stg_anim_start(StgRec *obj) {
     /* The statement order is needed for the match: store the duration entry_ticks, read the script's first entry, then clear ticks_shown; clearing ticks_shown before the duration store gives 4 differing lines and 160 B instead of 156. */
     StgAnimCmd *cur, *first; /* the entry (for its duration) and the script's first entry (for its frame index): the same record read twice */
@@ -1015,18 +1015,18 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->ticks_shown = 0;
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)obj)) {
-        func_800319F4((u8 *)obj);
+        Pool_defer_classC0_free((u8 *)obj);
     }
     ((StgAnim *)obj)->mode = 1;
 }
 
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * Increments f0D; once f0C is below the signed f0D, a non-zero Stg_anim_advance(rec) calls func_800319F4(rec). Then Stg_anim_palette_step(rec). */
+ * Increments f0D; once f0C is below the signed f0D, a non-zero Stg_anim_advance(rec) calls Pool_defer_classC0_free(rec). Then Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
     }
     Stg_anim_palette_step((StgAnim *)rec);
@@ -1113,7 +1113,7 @@ void Stg_dispatch_subtype(StgRec *h) {
     PS1_FN(StgFxFn, Subcity_street_controller_kinds[fx->f3])(fx);
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of Pool_defer_classC0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1d_defer_record_24_free_2B90(StgRec *rec) {
-    func_800319F4((u8 *)rec);
+    Pool_defer_classC0_free((u8 *)rec);
 }

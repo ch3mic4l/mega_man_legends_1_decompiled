@@ -2255,7 +2255,7 @@ Linked comparison: 8/635, 44/52. Normal ELF: 1/13 words, 44/52 B, differs.
  }
 ```
 
-## func_80031D5C
+## Bearing_step_toward_angle
 
 ### backward-delta
 
@@ -2267,7 +2267,7 @@ Linked comparison: 21/790, 108/112. Normal ELF: 0/28 words, 108/112 B, differs.
 --- BASE/src/main/game_80031618.c
 +++ backward-delta/src/main/game_80031618.c
 @@ -1,23 +1,20 @@
- s32 func_80031D5C(s32 target, s32 current, s32 limit) {
+ s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    u32 delta = (u32)target - (u32)current;
 +    u32 step = limit;
@@ -2315,7 +2315,7 @@ Linked comparison: 8/105, 112/112. Normal ELF: 21/28 words, 112/112 B, differs.
 --- BASE/src/main/game_80031618.c
 +++ direction-step/src/main/game_80031618.c
 @@ -1,21 +1,21 @@
- s32 func_80031D5C(s32 target, s32 current, s32 limit) {
+ s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    u32 step = (u32)limit;
 
@@ -2355,7 +2355,7 @@ Linked comparison: 8/105, 112/112. Normal ELF: 21/28 words, 112/112 B, differs.
 --- BASE/src/main/game_80031618.c
 +++ limit-result/src/main/game_80031618.c
 @@ -1,23 +1,23 @@
- s32 func_80031D5C(s32 target, s32 current, s32 limit) {
+ s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    s32 default_step = limit;
 
@@ -2397,7 +2397,7 @@ Linked comparison: 24/2365, 116/112. Normal ELF: 0/29 words, 116/112 B, differs.
 --- BASE/src/main/game_80031618.c
 +++ reverse-exit/src/main/game_80031618.c
 @@ -1,23 +1,19 @@
- s32 func_80031D5C(s32 target, s32 current, s32 limit) {
+ s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    u32 delta = (u32)target - (u32)current;
 +    u32 step = limit;
@@ -2444,7 +2444,7 @@ Linked comparison: 22/1195, 108/112. Normal ELF: 0/28 words, 108/112 B, differs.
 --- BASE/src/main/game_80031618.c
 +++ sign-after-clamp/src/main/game_80031618.c
 @@ -1,23 +1,19 @@
- s32 func_80031D5C(s32 target, s32 current, s32 limit) {
+ s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    u32 delta = (u32)target - (u32)current;
 +    u32 step = limit;
@@ -2491,7 +2491,7 @@ Linked comparison: 24/1880, 108/112. Normal ELF: 0/28 words, 108/112 B, differs.
 --- BASE/src/main/game_80031618.c
 +++ signed-distance/src/main/game_80031618.c
 @@ -1,23 +1,19 @@
- s32 func_80031D5C(s32 target, s32 current, s32 limit) {
+ s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    u32 delta = (u32)target - (u32)current;
 +    u32 step = limit;
@@ -2538,7 +2538,7 @@ Linked comparison: 14/370, 108/112. Normal ELF: 0/28 words, 108/112 B, differs.
 --- BASE/src/main/game_80031618.c
 +++ wrapped-residual/src/main/game_80031618.c
 @@ -1,9 +1,9 @@
- s32 func_80031D5C(s32 target, s32 current, s32 limit) {
+ s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
 +    s32 residual = (u32)target - (u32)current;
      s32 step = limit;
 

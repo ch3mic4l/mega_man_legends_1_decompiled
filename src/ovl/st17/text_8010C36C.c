@@ -30,7 +30,7 @@ void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
@@ -4294,7 +4294,7 @@ s32 Stg_anim_advance(StgAnim *a);
 
 /* Sets script and entry to St17_anim_scripts[script_id] (byte +3), entry_ticks to the byte at +2 of that
  * entry, ticks_shown to 0 and cur_image to the address D_800AD168 + 2 * (byte +0 + (byte +1 << 8))
- * of the script's first entry. Calls func_800319F4(h) when Stg_anim_advance returns nonzero; always
+ * of the script's first entry. Calls Pool_defer_classC0_free(h) when Stg_anim_advance returns nonzero; always
  * sets f08 = 1. */
 void Stg_anim_start(StgRec *h) {
     ((StgAnim *)h)->script = ((StgAnim *)h)->entry = St17_anim_scripts[((StgAnim *)h)->script_id];
@@ -4302,7 +4302,7 @@ void Stg_anim_start(StgRec *h) {
     ((StgAnim *)h)->ticks_shown = 0;
     ((StgAnim *)h)->cur_image = PS1_A(D_800AD168) + (PS1_P(StgAnimCmd, ((StgAnim *)h)->script)->lo + ((u32)PS1_P(StgAnimCmd, ((StgAnim *)h)->script)->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)h) != 0) {
-        func_800319F4((u8 *)h);
+        Pool_defer_classC0_free((u8 *)h);
     }
     ((StgAnim *)h)->mode = 1;
 }
@@ -4310,12 +4310,12 @@ void Stg_anim_start(StgRec *h) {
 void Stg_anim_palette_step(StgAnim *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
  * Increments f0D; when f0C < f0D (both signed), calls Stg_anim_advance and, when it returns nonzero,
- * func_800319F4. Always then calls Stg_anim_palette_step. */
+ * Pool_defer_classC0_free. Always then calls Stg_anim_palette_step. */
 void Stg_anim_update(StgRec *obj) {
     obj->f0D++;
     if (obj->f0C < obj->f0D) {
         if (Stg_anim_advance((StgAnim *)obj)) {
-            func_800319F4((u8 *)obj);
+            Pool_defer_classC0_free((u8 *)obj);
         }
     }
     Stg_anim_palette_step((StgAnim *)obj);
@@ -4395,7 +4395,7 @@ extern u32 St17_texture_node_keys[];
 /* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
  * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
  * f1C = func_8003AC24(St17_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
- * releases the parent (func_800319F4, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
+ * releases the parent (Pool_defer_classC0_free, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
 void Stg_texture_spawn_set(StgRec *obj) {
     StgFxNode *fx;
     s32 i;
@@ -4419,7 +4419,7 @@ void Stg_texture_spawn_set(StgRec *obj) {
             }
         }
     }
-    func_800319F4((u8 *)obj);
+    Pool_defer_classC0_free((u8 *)obj);
 }
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
@@ -4710,9 +4710,9 @@ void St17_show_message_10_then_play_sound_182(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of Pool_defer_classC0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St17_defer_record_24_free_5014(StgRec *rec) {
-    func_800319F4((u8 *)rec);
+    Pool_defer_classC0_free((u8 *)rec);
 }
 
 s32 func_80042238(u8 *);

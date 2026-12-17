@@ -38,7 +38,7 @@ void St06_step_talk_npc_message_14(StgRec *actor) {
         turn = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&pl->pos, actor->f56, actor->f64);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) == 0) {
-            if (func_8003A13C() == 0) {
+            if (Camera_is_blending() == 0) {
                 func_80053A08(0, 0x14);
                 actor->anim_id = 8;
                 actor->f08 = actor->f08 + 1;
@@ -52,7 +52,7 @@ void St06_step_talk_npc_message_14(StgRec *actor) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->fBD = pl->fBD & 0x7F;
             pl->f00 |= 2;
             actor->f08 = 1;

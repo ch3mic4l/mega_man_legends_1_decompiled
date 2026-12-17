@@ -1950,3 +1950,7 @@ Actor_bone_vector_table_address = 0x800DD600;
 Effect_square_matrix = 0x80097CD4;
 Stage_break_cell_stack_bias = 0x8009A376;
 Pool_class80_in_use_high = 0x8009883C;
+Math_distance_3s16_rec = 0x800302E4; // type:func
+Pool_defer_classC0_free = 0x800319F4; // type:func
+Bearing_step_toward_angle = 0x80031D5C; // type:func
+Camera_is_blending = 0x8003A13C; // type:func

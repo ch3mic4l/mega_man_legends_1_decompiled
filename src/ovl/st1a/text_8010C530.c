@@ -1385,8 +1385,8 @@ void Stg_ground_obj_init(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0x398) = rec->pos; /* PS1-layout */
 }
 
-s32 func_800302E4(u8 *, u8 *);
-/* When f03 is nonzero and func_800302E4 between pos and the point saved at +0x398 is 0xB or more: f08 = 6, f09 = 0. Otherwise Stg_enemy_hit_step
+s32 Math_distance_3s16_rec(u8 *, u8 *);
+/* When f03 is nonzero and Math_distance_3s16_rec between pos and the point saved at +0x398 is 0xB or more: f08 = 6, f09 = 0. Otherwise Stg_enemy_hit_step
  * decides: a negative result gives f08 = 5, a positive one f08 = 2 and fAC = 0, both with f09 = 0. With a zero result and sub-record flag
  * 0x20 set, it adds func_80031BEC(own pos, player pos, f56, 0x34) to f56 (mod 0x1000) and, when fA7 is negative, clears fAC and increments
  * f08. */
@@ -1395,7 +1395,7 @@ void Stg_ground_obj_mode1_watch(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s8 verdict; /* matching: verdict stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
 
-    if (rec->f03 != 0 && func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x398 /* PS1-layout */) >= 0xB) {
+    if (rec->f03 != 0 && Math_distance_3s16_rec((u8 *)&rec->pos, (u8 *)rec + 0x398 /* PS1-layout */) >= 0xB) {
         rec->f08 = 6;
         rec->f09 = 0;
         return;

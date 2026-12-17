@@ -108,7 +108,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -154,7 +154,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St19_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -200,7 +200,7 @@ void Actor_pose_build_yxz(u8 *);
 void St19_pose_kind_40_actor_at_y_minus_82(StgRec *arg0);
 void St19_place_kind_40_actor_and_clear_f0D_at_count_2D(StgRec *arg0);
 void St19_defer_record_3C0_free_5E10(u8 *arg0);
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 extern u8 St19_waypoint_x[];
 extern u8 St19_waypoint_z[];
 void St19_walk_and_snap_to_waypoint(StgRec *arg0);
@@ -1981,7 +1981,7 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern u8 St19_route_points[];
 /* Sets f56 to Bearing_between_svec of pos and the point St19_route_points[idx] (8 bytes each, idx the byte at
  * +0xEC), masked with 0xFFF, and the byte at +9 to 1. The words at +0xDC and +0xE0 both get
- * func_800302E4 of the points idx - 1 and idx.
+ * Math_distance_3s16_rec of the points idx - 1 and idx.
  * Slot 0 of the route actor's mode table St19_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *r) {
     s32 off;
@@ -1990,7 +1990,7 @@ void Stg_route_aim_point(StgRec *r) {
     r->f56 = Bearing_between_svec((SVECTOR *)&r->pos, (SVECTOR *)(St19_route_points + ((St19RouteRec *)r)->route.point * 8)) & 0xFFF;
     r->f09 = 1;
     off = ((St19RouteRec *)r)->route.point * 8;
-    val = func_800302E4(St19_route_points + off - 8, St19_route_points + off);
+    val = Math_distance_3s16_rec(St19_route_points + off - 8, St19_route_points + off);
     ((St19RouteRec *)r)->route.dist = val;
     ((St19RouteRec *)r)->route.prev_dist = val;
 }
@@ -1998,7 +1998,7 @@ void Stg_route_aim_point(StgRec *r) {
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
 /* Waypoint follower. When f44 differs from the halfword at +0xEA, adds f4C to f44. Then runs
  * func_8002FEA4(rec, f44, 0, 0) and Stg_route_actor_hit_on_contact, copies the word at +0xDC to +0xE0 and sets
- * +0xDC from func_800302E4(pos, St19_route_points[idx]). When the old +0xE0 value is below the new
+ * +0xDC from Math_distance_3s16_rec(pos, St19_route_points[idx]). When the old +0xE0 value is below the new
  * one, adds 1 to the byte at +0xEC. At 0xD it sets the byte at +9 to 3 and f4C to 0x200, plays
  * sound 0x180 and returns. Otherwise it sets the byte at +9 to 2, the halfword at +0xE4 to the
  * Bearing_between_svec angle to the next point (& 0xFFF), the halfword at +0xE6 to the absolute
@@ -2025,7 +2025,7 @@ void Stg_route_walk_to_point(StgRec *r) {
     Stg_route_actor_hit_on_contact((StgMove *) r);
     here = (u8 *)&r->pos;
     ((St19RouteRec *)r)->route.prev_dist = ((St19RouteRec *)r)->route.dist;
-    dist = func_800302E4(here, St19_route_points + ((St19RouteRec *)r)->route.point * 8);
+    dist = Math_distance_3s16_rec(here, St19_route_points + ((St19RouteRec *)r)->route.point * 8);
     ((St19RouteRec *)r)->route.dist = dist;
     if (((St19RouteRec *)r)->route.prev_dist < dist) {
         idx = ((St19RouteRec *)r)->route.point + 1;

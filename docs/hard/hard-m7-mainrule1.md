@@ -58,7 +58,7 @@ not proven (8002786C). None of the re-opened rows reached a MATCH.
 | `func_80039E50` | `game_80037534.c` | 348 | 8 (card-t9zy) | mainold1,mainretry3,mainninth1,mainnear1,card-t9zy | cc1 hoists CAMW(0xC) load above the 0x200 stores | - | y | excluded: scheduling, reorder already tried, not R10 |
 | `Map_window_draw` | `game_800203A8.c` | 360 | 8 (mainfourth1) | mainretry3,mainfourth1,lane6 | stack-local store order and move s2,v0 | - | n | excluded: no ruling covers it |
 | `func_80037FB4` | `game_80037534.c` | 880 | 8 not linkable (mainuntried3) | mainretry5,mainretry4,mainuntried3 | frame and vector/trig registers; 8-line form needs scalar extern for array | - | n | excluded: scalar extern for array (UB), regalloc |
-| `func_80031D5C` | `game_80031618.c` | 112 | 9 lines | mainold1,mainseventeenth1,mainsmall1 | result in v1 vs a2/a3 regalloc | - | y | excluded: regalloc |
+| `Bearing_step_toward_angle` | `game_80031618.c` | 112 | 9 lines | mainold1,mainseventeenth1,mainsmall1 | result in v1 vs a2/a3 regalloc | - | y | excluded: regalloc |
 | `func_80028DE0` | `game_800203A8.c` | 432 | 10 (mainuntried1) | mainretry3,mainuntried1,farmhits26 | do-while(0) wrapper and literal pointer, instruction order | - | n | excluded: device (do-while(0), C5) |
 | `Contact_carry_position` | `game_800485E4.c` | 464 | 11 devsweep1 | devsweep1,mainthird1 | s32 i=0 parked constant, not loop constant | - | y | excluded: device: parked constant outside R7 |
 | `func_8005382C` | `game_800485E4.c` | 476 | 11 swfix25 | swfix25,mainold1 | saved-register assignment s2/s3 | - | y | excluded: regalloc dead end |

@@ -76,7 +76,7 @@ Every unpromoted row is unchanged FUNCTIONAL; its previous forms are not retried
 | `main/game_800485E4` | `func_8005B5D8` | 7 lines, score 325, 648/644 B | Unchanged FUNCTIONAL: display pointer loaded once for two reads; excluded: two reads of one field, no R9/R10 fit. |
 | `main/game_8002D004` | `func_8002D464` | 8 lines, score 245, 84/84 B | Unchanged FUNCTIONAL: never-false branch scheduling device; excluded: scheduling device, no branch-free form. |
 | `main/game_8002D004` | `func_8002D4B8` | 8 lines, score 245, 84/84 B | Unchanged FUNCTIONAL: array extern lui/addiu base sharing; excluded: D1 array extern addressing (scalar form UB). |
-| `main/game_80031618` | `func_80031D5C` | 9 lines, score 110, 112/112 B | Unchanged FUNCTIONAL: result in v1 vs a2/a3 regalloc; excluded: regalloc. |
+| `main/game_80031618` | `Bearing_step_toward_angle` | 9 lines, score 110, 112/112 B | Unchanged FUNCTIONAL: result in v1 vs a2/a3 regalloc; excluded: regalloc. |
 | `st01/text` | `Stg_entry_setup` | 9 lines, score 480, 340/340 B | Unchanged FUNCTIONAL. Early address/table-read device; 340 B st01/st02 family, not the protected 360 B F354 family. |
 | `main/game_800485E4` | `func_80057A24` | 11 lines, score 520, 120/112 B | Unchanged FUNCTIONAL: parked constant and single-use pointer; excluded: device: parked constant, not a loop const. |
 | `main/game_80031618` | `func_80031F84` | 13 lines, score 96, 308/308 B | Unchanged FUNCTIONAL: prologue store order, result=0 place; permuter used unset local; excluded: UB/scheduling. |

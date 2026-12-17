@@ -64,7 +64,7 @@ extern FtNone *ft_hook_st0c_entry_tail;
 
 /* Query doubles belong to their requesting test; other tests run these queries. */
 typedef u32 FtBusyQuery(void);
-extern FtBusyQuery *ft_hook_func_8003A13C;
+extern FtBusyQuery *ft_hook_Camera_is_blending;
 
 extern FtFlagQuery *ft_hook_Sce_flag_test;
 /* SUPPORT weapon-list setup: NULL outside its requesting fixture. */
@@ -108,7 +108,7 @@ typedef s32 FtTurn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
 typedef void FtFree(u8 *rec);
 extern FtTurn *ft_hook_func_80031BEC;
 extern FtFree *ft_hook_func_80031824;
-extern FtFree *ft_hook_func_800319F4;
+extern FtFree *ft_hook_Pool_defer_classC0_free;
 /* st13_Stg_start_hit_knockback.c: the bearing turn func_80031F84 (pos is the record's StgPos, sub the bearing record the callee reads); NULL outside that test */
 typedef s32 FtBearingTurn(void *pos, u8 *sub, s16 angle, s32 flag);
 extern FtBearingTurn *ft_hook_func_80031F84;

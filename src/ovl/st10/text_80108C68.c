@@ -91,7 +91,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -137,7 +137,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St10_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -172,7 +172,7 @@ void Stg_walker_turn_back_after_hits(StgRec *arg0, s32 arg1);
 s32 Stg_walker_check_player_behind(StgRec *r);
 void Scene_add_fade_step(s32);
 void func_800322A8(u8 *, s32, s32);
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 s32 func_8004B414(u8 *);
 
 /* The per-frame step of a walking stage object (the same handler in six overlays; the object is unknown). It sends the object to state 6 when bit 0x20000000
@@ -227,7 +227,7 @@ void Stg_walker_step(StgRec *obj) {
         hit = func_8004B414((u8 *)obj);
         Stg_walker_fall_to_ground(obj, hit);
         limit = obj->f0D;
-        if (limit != 0 && limit < (func_800302E4((u8 *)&obj->pos, (u8 *)&sub->target) >> 7)) {
+        if (limit != 0 && limit < (Math_distance_3s16_rec((u8 *)&obj->pos, (u8 *)&sub->target) >> 7)) {
             obj->vel_x = 0x80;
             if ((u8)obj->anim_id != 2) {
                 func_800322A8((u8 *)obj, 2, 0);
@@ -282,7 +282,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 20:
-        n = func_80031D5C(sub->heading, obj->f56, obj->f64);
+        n = Bearing_step_toward_angle(sub->heading, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + n) & 0xFFF;
         if (n == 0) {
             obj->f09 = 1;
@@ -319,10 +319,10 @@ void Stg_walker_wake_when_near(StgRec *obj) {
 }
 
 /* Switch on f09. 0 (falls into 1): when the byte fAC is not 3, calls func_800322A8(rec, 0, 0), clears f0B and does f09++. 0 and 1: once
- * func_8003A13C() returns 0, calls func_80053A08(0, f0C) and does f09++. 2: when bit 0x08000000 of D_80098A58 is clear, sets f09 = 0x14 if the
+ * Camera_is_blending() returns 0, calls func_80053A08(0, f0C) and does f09++. 2: when bit 0x08000000 of D_80098A58 is clear, sets f09 = 0x14 if the
  * stage is 0x12, f0C is 0 and the low byte of D_80098A58 is 0, else does f09++. 3 and 0x15: calls Camera_move_end_scene_restore and does f09++.
- * 4: once func_8003A13C() returns 0, clears bit 6 of Player_work fBD, sets bit 1 of its f00 and, when fAC is not 3, sets f08 = 1 and f09 = 0.
- * 0x14: clears bit 1 of f00 and does f09++. 0x16: once func_8003A13C() returns 0, clears bit 6 of fBD, calls func_8001DA8C(0x238), sets bit 1
+ * 4: once Camera_is_blending() returns 0, clears bit 6 of Player_work fBD, sets bit 1 of its f00 and, when fAC is not 3, sets f08 = 1 and f09 = 0.
+ * 0x14: clears bit 1 of f00 and does f09++. 0x16: once Camera_is_blending() returns 0, clears bit 6 of fBD, calls func_8001DA8C(0x238), sets bit 1
  * of the player's f00 and calls func_80031824(rec). Other values do nothing. */
 /* FAKEMATCH(parked-const, edited body): the zero turn is parked in an s16 local that is added to f56 and tested (2026-11-18 ruling). */
 void Stg_intro_step(StgRec *rec) {
@@ -341,7 +341,7 @@ void Stg_intro_step(StgRec *rec) {
         /* fallthrough */
     case 1:
         rec->f56 = (rec->f56 + turn) & 0xFFF;
-        if (turn == 0 && func_8003A13C() == 0) {
+        if (turn == 0 && Camera_is_blending() == 0) {
             func_80053A08(0, rec->f0C);
             rec->f09 = rec->f09 + 1;
         }
@@ -357,7 +357,7 @@ void Stg_intro_step(StgRec *rec) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
             pl->f00 |= 2;
             if ((u8)rec->anim_id != 3) {
@@ -376,7 +376,7 @@ void Stg_intro_step(StgRec *rec) {
         rec->f09 = rec->f09 + 1;
         break;
     case 22:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
             func_8001DA8C(0x238U);
             pl->f00 |= 2;
@@ -397,7 +397,7 @@ extern s16 D_800B5206[];
 
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
- * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, Contact_reflect_speed, func_800302E4, Stg_walker_fall_to_ground.
+ * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
  * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
 void Stg_walker_slide_on_player_heading(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -440,7 +440,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
         } else {
             rec->vel_x = speed >= 0 ? speed - decel : speed + decel;
         }
-        if (func_800302E4((u8 *)&rec->pos, (u8 *)&sub->target) > 0x1000) {
+        if (Math_distance_3s16_rec((u8 *)&rec->pos, (u8 *)&sub->target) > 0x1000) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
@@ -1866,7 +1866,7 @@ void Stg_event_object_run(StgRec *obj) {
 
 extern s32 D_8008CACC[];
 /* Starts the selected message D_8008CACC[f0B] (func_8005382C), controls the player's state until it
- * finishes (mask 0x08000000 of D_80098A58, func_8003A13C), and stops the messages (Moji_work_stop_all)
+ * finishes (mask 0x08000000 of D_80098A58, Camera_is_blending), and stops the messages (Moji_work_stop_all)
  * and resets the controller when the player cancels.
  * The same function as st05's Stg_message_event_step (identical asm: tools/families.py). */
 void Stg_message_event_step(StgRec *obj) {
@@ -1888,7 +1888,7 @@ void Stg_message_event_step(StgRec *obj) {
         }
         break;
     case 3:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->f184 = 0;
             pl->f09 = 0;
             pl->f0A = 0;

@@ -1584,8 +1584,8 @@ void Stg_spawn_pass(void) {
 
 
 u8 *Pool_take_classE0_object_at(s32 arg0);
-void func_800319F4(u8 *arg0);
-/* Looks for the first non-null Pool_take_classE0_object_at(i) for i from 0x1F down to 0; that record gets byte 0 = 1 and byte 2 = 0. Then calls func_800319F4 on the argument. */
+void Pool_defer_classC0_free(u8 *arg0);
+/* Looks for the first non-null Pool_take_classE0_object_at(i) for i from 0x1F down to 0; that record gets byte 0 = 1 and byte 2 = 0. Then calls Pool_defer_classC0_free on the argument. */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *obj) {
     s32 i = 0x1F;
     u8 *p;
@@ -1598,5 +1598,5 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *obj) {
             break;
         }
     } while (--i >= 0);
-    func_800319F4((u8 *)obj);
+    Pool_defer_classC0_free((u8 *)obj);
 }

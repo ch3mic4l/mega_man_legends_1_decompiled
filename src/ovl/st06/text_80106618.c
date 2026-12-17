@@ -288,7 +288,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
         }
         break;
     case 2:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             lead_actor->f0E = 8;
             lead_actor->f0D = 1;
             func_80053A08(0, 0x16);

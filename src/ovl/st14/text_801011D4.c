@@ -28,7 +28,7 @@
 s32 func_8003648C(void *, u8 *);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void St14_boss_enter_state_1(StgRec *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -1228,9 +1228,9 @@ void Stg_player_contact_state_run(StgFx *hdr) {
     PS1_FN(StgFn, St14_player_contact_phases[obj->f09])(obj);
 }
 
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
- * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with Bearing_in_opposed_windows_vec (arguments: the position,
+ * position (+0x38) is within 0x384 of Player_work +0x14 (Math_distance_3s16_rec), the position in 16.16 is tested with Bearing_in_opposed_windows_vec (arguments: the position,
  * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with Stage_idx_swap_node(Map_tile_in_stage_rect(2, offset), key) at a side offset chosen by
  * f0C (0: key 0x60302, otherwise 0x60402) and the sound 0x175 plays at the object's position. */
 void Stg_player_contact(StgRec *obj) {
@@ -1238,7 +1238,7 @@ void Stg_player_contact(StgRec *obj) {
     s16 fx_offset[3];
     PL_WORK *player = (PL_WORK *)D_800B51B0; /* kept across the calls */
 
-    if (func_800302E4((u8 *)&player->pos, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
+    if (Math_distance_3s16_rec((u8 *)&player->pos, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
         obj_pos16[0] = (s32)obj->f38.x * 0x10000;
         obj_pos16[1] = (s32)obj->f38.y * 0x10000;
         obj_pos16[2] = (s32)obj->f38.z * 0x10000;

@@ -404,7 +404,7 @@ void Pool_defer_classE0_free(u8 *rec);
 /* Native fixture: src/pc/functest/func_8002EE90.c. */
 void Pool_apply_hold_flags(u8 *slot, s32 flags);
 void Contact_clear_carry_links(s32 arg0); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
-void func_800319F4(u8 *rec);
+void Pool_defer_classC0_free(u8 *rec);
 
 /* Applies hold or removal flags to the pools selected by pool_mask. Each
  * occupancy word is sampled when its bank is entered. Class 0x80 has two
@@ -538,7 +538,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
         for (i = 0; i < 0x10; i++, classC0 += 0x24) {
             if ((s32)(occupied << i) < 0) {
                 if (flags & 0x80) {
-                    func_800319F4(classC0);
+                    Pool_defer_classC0_free(classC0);
                 } else {
                     Pool_apply_hold_flags(classC0, flags);
                 }
@@ -606,7 +606,7 @@ void Pool_apply_hold_flags(u8 *slot, s32 flags) {
 void Pool_shift_dual_positions(u8 *slot, s16 *offset);
 void Pool_shift_selected_position(u8 *slot, s16 *offset);
 void Pool_shift_short_position(u8 *slot, s16 *offset);
-void func_800319F4(u8 *rec);
+void Pool_defer_classC0_free(u8 *rec);
 
 /* Frees or shifts the live slots of the pools set in `pools` (0x2 D_8009F108, 0x4 D_800C3580, 0x8 Pool_child_effect_records, 0x10 D_8009CF88, 0x20 / 0x40
  * the 64 records of Pool_class80_records with byte +2 >= 0x80 / below it, 0x80 Pool_classC0_records, 0x100 Pool_classE0_records): a slot with mask 0x20 of byte +6 goes to
@@ -728,7 +728,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_short_position(rec80, offset);
                     }
                 } else {
-                    func_800319F4(rec80);
+                    Pool_defer_classC0_free(rec80);
                 }
             }
         }
@@ -1072,7 +1072,7 @@ s32 Actor_position_distance(Pos14 *a, Pos14 *b) {
 }
 
 /* The distance in 3D between the points a and b (three halfwords each): SquareRoot0 of the sum of the squares of the differences. */
-s32 func_800302E4(u8 *a, u8 *b) {
+s32 Math_distance_3s16_rec(u8 *a, u8 *b) {
     SVECTOR d;
 
     d.vx = ((s16 *)b)[0] - ((s16 *)a)[0]; /* PS1-layout: the callers pass byte pointers into records and tables */

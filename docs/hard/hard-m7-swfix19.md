@@ -40,10 +40,10 @@ amendment in `docs/compiler.md` already says the functions after the four alloca
 | `func_8003187C` | 8 lines, 76 vs 92 B | **MATCH** |
 | `func_800318D8` | 9 lines, 76 vs 88 B | 1 line, 92 vs 88 B |
 | `func_80031930` | 9 lines, 76 vs 88 B | 1 line, 92 vs 88 B |
-| `func_800319F4` | 8 lines, 72 vs 88 B | **MATCH** |
+| `Pool_defer_classC0_free` | 8 lines, 72 vs 88 B | **MATCH** |
 | `func_80031A4C` | 8 lines, 72 vs 88 B | **MATCH** |
 | `func_80031AA4` | 67 lines, 216 vs 328 B | 38 lines |
-| `func_80031D5C` | 9 lines | 9 lines |
+| `Bearing_step_toward_angle` | 9 lines | 9 lines |
 | `func_80031DCC` / `func_80031EF0` | 10 lines each | 10 lines each |
 
 With only the `config/compilers.yaml` line (no C change), `make check` stays green: all 251 files byte-identical, the shift census

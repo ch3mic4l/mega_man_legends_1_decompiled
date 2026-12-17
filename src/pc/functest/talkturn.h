@@ -1,8 +1,8 @@
 /* DATA-OK: synthetic fixtures. Shared test of the family-535 talker turn step (m7-stgunblock1 r1; st06
  * Stg_talker_turn_to_player_request_513C, _51A4 and _53DC: 168 B, the same asm with its own angle global each).
  * The asm, by record byte offsets:
- * v0 = func_80031D5C(lh GLOBAL, lh +0x56, lh +0x64); then lhu +0x56 (reloaded after the call) + v0, andi 0xFFF, sh +0x56;
- * when v0 << 16 is nonzero (the low halfword of the turn), func_80032488(rec) and return; else when func_8003A13C() is
+ * v0 = Bearing_step_toward_angle(lh GLOBAL, lh +0x56, lh +0x64); then lhu +0x56 (reloaded after the call) + v0, andi 0xFFF, sh +0x56;
+ * when v0 << 16 is nonzero (the low halfword of the turn), func_80032488(rec) and return; else when Camera_is_blending() is
  * nonzero, the same; else func_80063BC8(rec + 0x14, 3, 0, lb +0xC (loaded after that query)), func_800322A8(rec, 8, 0),
  * sb 1 at +9, then lbu +8 (after the call) + 1, sb +8.
  * Doubles (ftcov1d_fixture.h, every call logged with the record at its entry): the turn returns a per-case value, among
@@ -81,12 +81,12 @@ void TT_ENTRY(void) {
     fc_setup = tt_setup;
     fc_callee_write = tt_callee_write;
     fc_extra_gen = tt_gen;
-    ft_hook_func_8003A13C = tt_query;
+    ft_hook_Camera_is_blending = tt_query;
     fc_run(tt_model, tt_step);
     fc_setup = NULL;
     fc_callee_write = NULL;
     fc_extra_gen = NULL;
-    ft_hook_func_8003A13C = NULL;
+    ft_hook_Camera_is_blending = NULL;
     memcpy(ps1ram + g, keep, 2);
 }
 #endif

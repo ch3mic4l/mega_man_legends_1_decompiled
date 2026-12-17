@@ -23,7 +23,7 @@ or only matches with a device. None got a new run.
 | `func_8005B5D8` | 141k iterations |
 | `Stage_choice_set` | 18 min run, best 15 |
 | `func_80031F84` | the hit reads a never-assigned local (UB) |
-| `func_80031D5C` | 566k iterations |
+| `Bearing_step_toward_angle` | 566k iterations |
 | `func_80039E50` | 355k iterations, unchanged |
 | `func_80031DCC`, `func_80031EF0`, `func_80031E60` | farmperm4 runs logged (E60's output was invalid) |
 | `Stage_effect_pickup_test` | two 30 minute runs |

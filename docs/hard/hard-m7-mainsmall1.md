@@ -8,7 +8,7 @@ and no logged attempt was repeated. Result: **no function matched device-free**;
   `do`/`while` with comma increments, `*arg0++` in the body, local pointer copies, assignment-style increments, end-pointer compare: 6, 8, 8, 8, 9, 11, 12, 12, 14 lines). One 30-minute farm permuter
   run (job `qrn4kz3z`, 331,246 iterations): best score 20, and it is the `do { i++; arg0++; } while (0)` wrapper, a device. The remaining lines are the prologue save order (`s2` before `s1`) and the
   counter/pointer registers (the target counter in `s1`, `arg1` in `s2`).
-- `func_80031D5C` (`game_80031618.c`, 9 lines, score 110): three more return-value shapes (`?:` in both arms, `r` set in each arm, the result carried in `arg1`) are 16, 19 and 21 lines. The blocker is
+- `Bearing_step_toward_angle` (`game_80031618.c`, 9 lines, score 110): three more return-value shapes (`?:` in both arms, `r` set in each arm, the result carried in `arg1`) are 16, 19 and 21 lines. The blocker is
   unchanged: the original holds the result and the narrowed limit in `v1`, cc1 puts the result in `a2`/`a3`.
 - `func_80031DCC`, `func_80031E60`, `func_80031EF0` (`game_80031618.c`, 10 lines each): not retried, the logged forms (`docs/hard-ptrorder.md`, `docs/hard/hard-m7-stops9.md`, `docs/hard/hard-m7-farmperm4.md`) cover
   the temp, order and comparison variants; the whole difference is the bearing in `v1` and the result in `v0` (cc1 the other way round).

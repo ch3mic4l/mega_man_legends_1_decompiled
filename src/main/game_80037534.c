@@ -1417,7 +1417,7 @@ extern s8 Camera_blend_ticks[]; /* extent unknown; incomplete array preserves ab
  * is 0; Camera_reset_follow_state and Camera_distances_reset store -1.
  * Stage and scene handlers wait for 0 before their next step. Proposed name `Camera_is_blending`, not applied: callers in other lanes'
  * live functions and their devicelint findings (docs/naming-log.md, m7-mainname25 r1). */
-u32 func_8003A13C(void) {
+u32 Camera_is_blending(void) {
     return (u32) ~Camera_blend_ticks[0] >> 31;
 }
 

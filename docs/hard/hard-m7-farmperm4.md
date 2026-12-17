@@ -23,7 +23,7 @@ A local that holds a value for a loop or a copy through a differently typed loca
 
 ## Hand-worked near misses
 
-- **`main:func_8001E4C4`**, **`main:func_800564C8`**, **`main:func_80031D5C`** (the result register is `a3` in the original, `v1` here), **`main:func_8001782C`**, **`main:func_800176A4`**
+- **`main:func_8001E4C4`**, **`main:func_800564C8`**, **`main:Bearing_step_toward_angle`** (the result register is `a3` in the original, `v1` here), **`main:func_8001782C`**, **`main:func_800176A4`**
   (a struct copy, best 280), **`main:func_8003F188`**, **`main:Moji_cmd_87_wait_color`**, **`main:func_800133D8`** (a `$gp`-relative access of the D1 `-G` boundary, not a form problem): no honest form
   found within the time box.
 - **`st00:func_8010C35C`**: 2 differing lines by hand (the second use of `D_8009884C` through a local); the farm's best stays at score 60.

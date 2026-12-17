@@ -211,8 +211,8 @@ void func_80031988(u8 *rec) {
 
 
 /* Frees a slot of the 0x24-byte pool at Pool_classC0_records: sets its bit in the free mask Pool_classC0_pending (from the top), masks it with Pool_classC0_in_use, clears the slot's first byte.
- * Native tests: src/pc/functest/func_800319F4.c and Pool_defer_classE0_free.c. */
-void func_800319F4(u8 *rec) {
+ * Native tests: src/pc/functest/Pool_defer_classC0_free.c and Pool_defer_classE0_free.c. */
+void Pool_defer_classC0_free(u8 *rec) {
     extern u32 Pool_classC0_pending, Pool_classC0_in_use;
     u32 pending_bits;
 
@@ -310,7 +310,7 @@ s32 Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
  * sign-extended halfword or byte or the constant 0x40, and no data word holds the function's address, so the value fits (caller table:
  * docs/hard/hard-m7-opusform4.md, OF4-Q2). The functest covers both s16 extremes and one step outside them. */
 /* FAKEMATCH(narrow-latch): register-only s16 copy of an s32 whose callers pass values that fit s16 (narrow copy refused 2026-11-01; P-Q1, user 2026-11-29; OF4-Q2 (a), user 2026-12-04) */
-s32 func_80031D5C(s32 target, s32 current, s32 limit) {
+s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
     s16 step = limit;
     s16 delta; /* s16 NEEDED: the asm sign-extends the difference; s32 gives 10 differing lines, 96 B (formlint) */
 

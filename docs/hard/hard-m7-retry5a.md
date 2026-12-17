@@ -50,7 +50,7 @@ Figures below are the unmodified base's `--nonmatching --context 0` display afte
 | `main/game_80031618` | `func_800316BC` | 26 differing lines, size 124 vs 120 bytes (score 1440) | Unchanged FUNCTIONAL. Scheduling devices / D1 small-data boundary; no per-function exception for this function. |
 | `main/game_80031618` | `func_80031734` | 27 differing lines, size 124 vs 120 bytes (score 1445) | Unchanged FUNCTIONAL. Scheduling / D1 small-data boundary; no per-function exception for this function. |
 | `main/game_80031618` | `func_80031AA4` | 53 differing lines (score 1565) | Unchanged FUNCTIONAL. Scalar extern indexed as an array is explicitly refused UB. |
-| `main/game_80031618` | `func_80031D5C` | 9 differing lines (score 110) | Unchanged FUNCTIONAL. Result register allocation; previously searched forms retained. |
+| `main/game_80031618` | `Bearing_step_toward_angle` | 9 differing lines (score 110) | Unchanged FUNCTIONAL. Result register allocation; previously searched forms retained. |
 | `main/game_80031618` | `func_80031F84` | 13 differing lines (score 96) | Unchanged FUNCTIONAL. Prologue save order / zero result scheduling; refused empty-arm or unset-local forms not repeated. |
 | `main/game_80047318` | `func_80047354` | 153 differing lines, size 768 vs 848 bytes (score 9548) | Unchanged FUNCTIONAL. Second-switch tail merging; no newly opened form. |
 | `main/game_80047318` | `func_800477A0` | 88 differing lines (score 3270) | Unchanged FUNCTIONAL. Typed forms already tried; register/branch differences remain. |

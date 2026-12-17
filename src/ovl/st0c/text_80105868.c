@@ -31,7 +31,7 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 val);
  * 5: when fA7 is negative: func_800322A8(rec, 3, 0), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++; else func_80032488. Then Stg_npc_move_or_free and Stg_npc_set_turn_rate as above (no pos.y update).
  * 6: f56 += the halfword at 0x362 (& 0xFFF); f46 = -0x100, 0x40 or 0 as pos.y is above, below or equal to (s16)func_80048E6C(rec) - 0x258; Stg_npc_move_or_free; Stg_npc_set_turn_rate(rec, val) when val is non-zero or f09 & 0x3F is 0;
  *    Stg_npc_turn_back_after_hits(rec, val); f09++; func_80032488.
- * 8: r = func_80031D5C(f66, f56, f64); f56 += r (& 0xFFF); f08 = 6 when r is 0; func_80032488. */
+ * 8: r = Bearing_step_toward_angle(f66, f56, f64); f56 += r (& 0xFFF); f08 = 6 when r is 0; func_80032488. */
 void Stg_roaming_npc_step(StgRec *rec) {
     u32 val;
     u8 *sub;
@@ -159,7 +159,7 @@ void Stg_roaming_npc_step(StgRec *rec) {
         rec->f09 += 1;
         goto step_anim;
     case 8: {
-        s32 r = func_80031D5C(rec->f66, rec->f56, rec->f64);
+        s32 r = Bearing_step_toward_angle(rec->f66, rec->f56, rec->f64);
         val = r;
         rec->f56 = (rec->f56 + r) & 0xFFF;
         if (r == 0) {
@@ -175,8 +175,8 @@ step_anim:
 
 /* The step handler of a stage object that talks to the player (the same handler as st03 Stg_talk_npc_step; which object it is was not seen): state f08
  * 0 initialises the record (Stg_talk_npc_setup), 1 waits until Stg_talk_npc_wait_select reports ready, 2 turns the heading f56 (limit f64) toward the player and, once the
- * step is 0 and func_8003A13C returns 0, calls func_80053A08(0, 0x2A) and func_800322A8(obj, 8, 0) and goes to 3 with the sub-state f09 cleared, 3 waits
- * for bit 27 of D_80098A58 to clear, calls Camera_move_end_scene_restore and goes to 4, which waits for func_8003A13C to return 0, clears bit 6 of the player's byte +0xBD,
+ * step is 0 and Camera_is_blending returns 0, calls func_80053A08(0, 0x2A) and func_800322A8(obj, 8, 0) and goes to 3 with the sub-state f09 cleared, 3 waits
+ * for bit 27 of D_80098A58 to clear, calls Camera_move_end_scene_restore and goes to 4, which waits for Camera_is_blending to return 0, clears bit 6 of the player's byte +0xBD,
  * sets bit 1 of the first byte of Player_work and returns to state 1. Every call ends with func_80051B68 (obj, 1, -1, 0). The handler table calls it with the record alone.
  * Slot 1 of the two-entry actor handler table St0c_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *obj) {
@@ -197,7 +197,7 @@ void Stg_talk_npc_step(StgRec *obj) {
         turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
         obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
         if (((u32)turn << 0x10) == 0) {
-            if (func_8003A13C() == 0) {
+            if (Camera_is_blending() == 0) {
                 func_80053A08(0, 0x2A);
                 func_800322A8((u8 *)obj, 8, 0);
                 obj->f09 = 0;
@@ -212,7 +212,7 @@ void Stg_talk_npc_step(StgRec *obj) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->fBD = pl->fBD & 0xBF;
             pl->f00 |= 2;
             obj->f08 = 1;
@@ -1648,7 +1648,7 @@ void Stg_leash_obj_wander(StgRec *rec) {
     Stg_leash_obj_hover(rec);
 }
 
-/* d = func_800302E4(&pos, the position at 0x364) >> 7, stored in the word at 0x350. Switch on f09:
+/* d = Math_distance_3s16_rec(&pos, the position at 0x364) >> 7, stored in the word at 0x350. Switch on f09:
  * case 0: when d >= f0D and f0D is non-zero, f09 = 1; otherwise reset (Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0).
  * case 1: f56 = (f56 + func_80031BEC(&pos, the position at 0x364, f56, f64)) & 0xFFF; when d (the word at 0x350) is (unsigned) below 2, reset the same way. Case 0 compares d with f0D unsigned too.
  * Then Stg_leash_obj_hover(rec).
@@ -1659,7 +1659,7 @@ void Stg_leash_obj_return_home(StgRec *rec) {
     /* matching form: u8 `state` (as u32 or s32: 7 differing lines, 224 -> 220 B) */
     u8 state;
 
-    d = func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x364 /* PS1-layout */) >> 7;
+    d = Math_distance_3s16_rec((u8 *)&rec->pos, (u8 *)rec + 0x364 /* PS1-layout */) >> 7;
     STG_SET_HALF_PAIR_WORD(rec->f350, rec->f352, d);
     state = rec->f09;
     switch (state) {
@@ -2132,7 +2132,7 @@ void Stg_route_actor_request_stage_change(StgRec *rec) {
     }
 }
 
-/* idx = the byte at 0xEC. f56 = Bearing_between_svec(the position at 0x14, St0c_route_points + idx * 8) & 0xFFF; f09 = 1; the words at 0xDC and 0xE0 = func_800302E4(St0c_route_points + idx * 8 - 8, St0c_route_points + idx * 8).
+/* idx = the byte at 0xEC. f56 = Bearing_between_svec(the position at 0x14, St0c_route_points + idx * 8) & 0xFFF; f09 = 1; the words at 0xDC and 0xE0 = Math_distance_3s16_rec(St0c_route_points + idx * 8 - 8, St0c_route_points + idx * 8).
  * Slot 0 of the route actor's mode table St0c_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *rec) {
     s32 off;
@@ -2141,12 +2141,12 @@ void Stg_route_aim_point(StgRec *rec) {
     rec->f56 = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(St0c_route_points + ((St0cRouteRec *)rec)->route.point * 8)) & 0xFFF;
     rec->f09 = 1;
     off = ((St0cRouteRec *)rec)->route.point * 8;
-    d = func_800302E4(St0c_route_points + off - 8, St0c_route_points + off);
+    d = Math_distance_3s16_rec(St0c_route_points + off - 8, St0c_route_points + off);
     ((St0cRouteRec *)rec)->route.dist = d;
     ((St0cRouteRec *)rec)->route.prev_dist = d;
 }
 
-/* idx = the byte at 0xEC. When f44 differs from the halfword at 0xEA, f44 += f4C (once per call, not a loop). func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at 0xE0 = the word at 0xDC; the word at 0xDC = func_800302E4(the position at 0x14, St0c_route_points + idx * 8).
+/* idx = the byte at 0xEC. When f44 differs from the halfword at 0xEA, f44 += f4C (once per call, not a loop). func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at 0xE0 = the word at 0xDC; the word at 0xDC = Math_distance_3s16_rec(the position at 0x14, St0c_route_points + idx * 8).
  * When the new word at 0xDC is larger than the word at 0xE0: idx++; at idx == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, the position at 0x14), return.
  * Still only when the new word at 0xDC is larger than the word at 0xE0, and the incremented idx is not 0xD: f09 = 2; the halfword at 0xE4 = Bearing_between_svec(the position at 0x14, St0c_route_points + idx * 8) & 0xFFF; the halfword at 0xE6 = |f56 - that| & 0xFFF, replaced by 0x1000 - it when it is 0x800 or more; the halfword at 0xE8 = the halfword at 0xE6 / 2. When the new word at 0xDC is not larger, none of these (f09, idx, the halfwords at 0xE4 to 0xE8) change.
  * Slot 1 of the route actor's mode table St0c_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -2167,7 +2167,7 @@ void Stg_route_walk_to_point(StgRec *rec) {
     Stg_route_actor_hit_on_contact(rec);
     p = (u8 *)&rec->pos;
     ((St0cRouteRec *)rec)->route.prev_dist = ((St0cRouteRec *)rec)->route.dist;
-    d = func_800302E4(p, St0c_route_points + ((St0cRouteRec *)rec)->route.point * 8);
+    d = Math_distance_3s16_rec(p, St0c_route_points + ((St0cRouteRec *)rec)->route.point * 8);
     ((St0cRouteRec *)rec)->route.dist = d;
     if (((St0cRouteRec *)rec)->route.prev_dist < d) {
         idx = ((St0cRouteRec *)rec)->route.point + 1;

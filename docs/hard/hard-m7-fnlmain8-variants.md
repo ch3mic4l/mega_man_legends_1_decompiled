@@ -287,7 +287,7 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
 +    return D_8009856C[mode] < D_800899E0[limit_row][mode];
 ```
 
-## func_80031D5C
+## Bearing_step_toward_angle
 
 ### d5c1
 
@@ -297,7 +297,7 @@ Linked figure: 14/185, 108/112 B.
 --- BASE/src/main/game_80031618.c
 +++ d5c1/src/main/game_80031618.c
 @@ -1,13 +1,14 @@
- s32 func_80031D5C(s32 target, s32 current, s32 limit) {
+ s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    s32 delta;
 +    s32 step;

@@ -32,7 +32,7 @@ Scores come from `tools/diff.py --nonmatching` (0 = byte-identical).
 | `func_8001782C` | 7 / 65 | register choice | farmperm4, mainold1 |
 | `func_800177CC` | 2 / 105 (24 vs 20 B) | extra `move v0,a0` from the `do {} while (end != p++)` form | mainretry2/3, mainold1 |
 | `func_8005382C` | 22 / 118 | s2/s3 swap | mainold1, solsw series |
-| `func_80031D5C` | 9 / 110 | result in `a3` in the target, `v1` here | farmperm4 |
+| `Bearing_step_toward_angle` | 9 / 110 | result in `a3` in the target, `v1` here | farmperm4 |
 | `func_800176DC` | 28 / 1150 (116 vs 88 B) | the same eight-word load and store scheduling; named-block and aggregate forms are exhausted | mainretry3, solsw8/23/39/55/95 |
 | `func_80017B24` | 24 / 310 (260 vs 268 B) | 0x18 frame gap and buffer/mask register swap; the sibling-frame forms were measured | mainretry1, mainrule1, solsw8/39/55 |
 | `func_80042094` | 29 / 762 (184 vs 192 B) | held-value store placement; the permuter's 1-line form stores the wrong held input | mainninth1, mainretry3, solsw32/50 |

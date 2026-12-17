@@ -329,17 +329,17 @@ void Stg_dispatch_block_pair_cycle(StgRec *obj) {
     PS1_FN(StgFn, St09_block_pair_handlers[obj->f08])(obj);
 }
 
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 extern u32 St09_block_pair_block_a;
 extern u32 St09_block_pair_block_b;
-/* key = func_8003AC24(0x50000). When key is 0: func_800319F4(rec). Otherwise n = the node at key & PSX_TAG_ADDR_MASK; f08++; St09_block_pair_block_a = n->sub[0]; St09_block_pair_block_b = n->sub[1]; f1C = word 9 (offset 0x24) of the block at the PS1 address n->sub[0]; f20 = word 9 of the block at n->sub[1]. */
+/* key = func_8003AC24(0x50000). When key is 0: Pool_defer_classC0_free(rec). Otherwise n = the node at key & PSX_TAG_ADDR_MASK; f08++; St09_block_pair_block_a = n->sub[0]; St09_block_pair_block_b = n->sub[1]; f1C = word 9 (offset 0x24) of the block at the PS1 address n->sub[0]; f20 = word 9 of the block at n->sub[1]. */
 void Stg_block_pair_cycle_init(StgRec *r) {
     StgNode *n;
     s32 key = func_8003AC24(0x50000);
     u32 b;
 
     if (key == 0) {
-        func_800319F4((u8 *)r);
+        Pool_defer_classC0_free((u8 *)r);
     } else {
         key = key & PSX_TAG_ADDR_MASK;
         r->f08++;

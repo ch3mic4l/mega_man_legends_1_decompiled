@@ -43,7 +43,7 @@ typedef struct {
 } St06RouteEventRec;
 PS1_LAYOUT(St06RouteEventRec, 0xF0);
 
-/* Switch on the byte at record +0xEC (fEC; sub = record +0xCC, so sub+0x20 is fEC, sub+0x22 and +0x23 are bytes at +0xEE and +0xEF); the state byte is the step counter. Case 2: step 0 waits for D_80098A58 to have no 0x08000000, then func_80053A08(0, 0x17), f44 = 0; step 1 waits for +0xEE mask 1 clear and the same flag clear, then Cd_enqueue_7_id(0x140006); step 2 func_80053A08(0, 0x16); step 3 waits for the flag clear, then f09 = 0, func_8001A050(0x17C, pos), f44 = 0, Stg_route_aim_point(r), state = 0. Cases 5, 7 and 10: when the +0xEE mask (2, 4 or 8) is clear the state advances, otherwise func_8001A050(0x17D, pos) once (guarded by the byte at +0xEF) and f44 = 0; when the state is nonzero afterwards: f09 = 0, func_8001A050(0x17C, pos) when f44 is 0, +0xEF = 0, Stg_route_aim_point(r), state = 0 (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: step 0 plays 0x17D once, then waits for the flag clear, func_80053A08(0, 0x18) and sets the words at +0xDC and +0xE0 from func_800302E4 on two rows of St06_route_segment_origins; step 1 f09 = 4, func_8001A050(0x17B, pos); later steps count the byte at +0xED down, then f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. Case 13: while f44 > 0, func_8002FEA4(r, f44, 0, 0) and f44 -= f4C; then f03 = 1, f44/f08/f09/state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0. Default: f09 = 0, Stg_route_aim_point(r).
+/* Switch on the byte at record +0xEC (fEC; sub = record +0xCC, so sub+0x20 is fEC, sub+0x22 and +0x23 are bytes at +0xEE and +0xEF); the state byte is the step counter. Case 2: step 0 waits for D_80098A58 to have no 0x08000000, then func_80053A08(0, 0x17), f44 = 0; step 1 waits for +0xEE mask 1 clear and the same flag clear, then Cd_enqueue_7_id(0x140006); step 2 func_80053A08(0, 0x16); step 3 waits for the flag clear, then f09 = 0, func_8001A050(0x17C, pos), f44 = 0, Stg_route_aim_point(r), state = 0. Cases 5, 7 and 10: when the +0xEE mask (2, 4 or 8) is clear the state advances, otherwise func_8001A050(0x17D, pos) once (guarded by the byte at +0xEF) and f44 = 0; when the state is nonzero afterwards: f09 = 0, func_8001A050(0x17C, pos) when f44 is 0, +0xEF = 0, Stg_route_aim_point(r), state = 0 (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: step 0 plays 0x17D once, then waits for the flag clear, func_80053A08(0, 0x18) and sets the words at +0xDC and +0xE0 from Math_distance_3s16_rec on two rows of St06_route_segment_origins; step 1 f09 = 4, func_8001A050(0x17B, pos); later steps count the byte at +0xED down, then f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. Case 13: while f44 > 0, func_8002FEA4(r, f44, 0, 0) and f44 -= f4C; then f03 = 1, f44/f08/f09/state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0. Default: f09 = 0, Stg_route_aim_point(r).
  * Slot 3 of the route actor's mode table St06_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *r) {
     St06RouteEventCC *route;
@@ -139,7 +139,7 @@ settle:
                 r->state = r->state + 1;
                 func_80053A08(0, 0x18);
                 {
-                    s32 v = func_800302E4(St06_route_segment_origins + route->point * 8, St06_route_segment_origins + route->point * 8 + 0x10);
+                    s32 v = Math_distance_3s16_rec(St06_route_segment_origins + route->point * 8, St06_route_segment_origins + route->point * 8 + 0x10);
                     *(s32 *)((u8 *)route + 0x10) /* PS1-layout */ = v;
                     *(s32 *)((u8 *)route + 0x14) /* PS1-layout */ = v;
                 }
@@ -183,7 +183,7 @@ settle:
     }
 }
 
-/* f44 rises by f4C until it reaches 0x140; f56 falls by 10 toward 0x800 (clamped there); Position_add_rotated_offset(pos, the three words at +0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(r). Then the word at +0xDC = func_800302E4(pos, St06_route_segment_targets + fEC * 8); when it is below 0x25D, the words at +0xDC and +0xE0 = func_800302E4 on the previous row (-8), f09 = 3, +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0.
+/* f44 rises by f4C until it reaches 0x140; f56 falls by 10 toward 0x800 (clamped there); Position_add_rotated_offset(pos, the three words at +0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(r). Then the word at +0xDC = Math_distance_3s16_rec(pos, St06_route_segment_targets + fEC * 8); when it is below 0x25D, the words at +0xDC and +0xE0 = Math_distance_3s16_rec on the previous row (-8), f09 = 3, +0xED = 0x3C, the halfword at +0xEA = 0x400, f44 = 0.
  * Slot 4 of the route actor's mode table St06_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     u8 *sub;
@@ -201,10 +201,10 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, ((StgMotionArr *)r)->fix.values, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, St06_route_segment_targets + ((St06RouteEventCC *)sub)->point * 8);
+    v = Math_distance_3s16_rec((u8 *)&r->pos, St06_route_segment_targets + ((St06RouteEventCC *)sub)->point * 8);
     *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, St06_route_segment_targets + ((St06RouteEventCC *)sub)->point * 8 - 8);
+        v = Math_distance_3s16_rec((u8 *)&r->pos, St06_route_segment_targets + ((St06RouteEventCC *)sub)->point * 8 - 8);
         *(s32 *)(sub + 0x10) /* PS1-layout */ = v;
         *(s32 *)(sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;

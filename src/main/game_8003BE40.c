@@ -3125,7 +3125,7 @@ s32 Actor_weapon_blocks_turn_movement(u8 *actor) {
 }
 
 extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], Pool_classE0_records[]; /* actor pools: 16 x 0x3C0, 4 x 0x5A4, 32 x 0x10C, 32 x 0x50 (PS1-layout) */
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 
 /* The head every pool record shares (PS1-layout): the live bits (+0, mask 3 = in use), the kind byte (+2), the owner word (+0x10), two positions (+0x14,
  * +0x1C, +0x38 as halfword triples) and the angle triple (+0x54). */
@@ -3175,7 +3175,7 @@ s32 Actor_seek_target(u8 *actor_bytes) {
     u32 slot_flags;
 
     target_address = 0;
-    if (func_8003A13C() != 0 || (actor->b174 & 0xC0) != 0 || actor->b177 != 0) {
+    if (Camera_is_blending() != 0 || (actor->b174 & 0xC0) != 0 || actor->b177 != 0) {
         return 0;
     }
     held_buttons = actor->held;

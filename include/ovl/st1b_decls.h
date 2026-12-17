@@ -245,20 +245,20 @@ void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_8002F9C4(u8 *, u8 *);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void func_80030150(s32 *fix, s16 *pos);
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 void func_80031824(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
-void func_800319F4(u8 *);
-s32 func_80031D5C(s32, s32, s32);
+void Pool_defer_classC0_free(u8 *);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 Camera_move_end_scene_restore(void);
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
 s32 func_80042238(u8 *);
 s32 Map_cell_tile(s16 *arg0);
@@ -503,7 +503,7 @@ void Stg_route_actor_hit_on_contact(StgMove *arg0);
 void Stg_route_actor_check_links(StgRec *);
 s32 Stg_tile_event_choices_done(void);
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
- * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
+ * Bearing_step_toward_angle returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
  * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets Stg_near_stand_anim(f02),
  * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,

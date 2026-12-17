@@ -23,7 +23,7 @@
 s32 func_8003648C(void *, u8 *);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void St14_boss_enter_state_1(StgRec *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -1295,7 +1295,7 @@ void St14_boss_init_combat(StgRec *rec) {
     rec->f0B = 0;
 }
 
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St14_boss_apply_hits(StgRec *);
 void St14_boss_update_near_slots(StgRec *);
@@ -1323,7 +1323,7 @@ void St14_boss_step_combat(StgRec *boss) {
             work->threshold_hits = work->threshold_hits + 1;
         }
     }
-    work->distance = func_800302E4((u8 *)&boss->pos, (u8 *)&work->target_pos);
+    work->distance = Math_distance_3s16_rec((u8 *)&boss->pos, (u8 *)&work->target_pos);
     PS1_FN(StgFn, St14_boss_combat_modes[boss->f09])(boss);
     if (boss->f08 != 2) {
         clip = boss->anim_id;
@@ -2962,7 +2962,7 @@ void St14_actor_23_wait_select_then_set_flag_635(StgRec *rec) {
 }
 
 s32 Camera_move_end_scene_restore(void);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void func_80063BC8(s32, s32, s32, s32);
@@ -2997,7 +2997,7 @@ void St14_step_player_scene_and_restore_control(StgRec *actor) {
         }
         break;
     case 3:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             func_80042314((u8 *)player);
             player->f00 |= 2;
             actor->f08 = 1;
@@ -3148,7 +3148,7 @@ s32 Stg_anim_advance(StgAnim *a);
 
 /* script = St14_anim_scripts[script number at +3]; entry = script = that address. entry_ticks = the
  * duration byte of that first entry, ticks_shown = 0, cur_image = D_800AD168 + (first entry's
- * little-endian frame index) * 2. When Stg_anim_advance(rec) != 0: func_800319F4(rec). f08 = 1 either
+ * little-endian frame index) * 2. When Stg_anim_advance(rec) != 0: Pool_defer_classC0_free(rec). f08 = 1 either
  * way. */
 void Stg_anim_start(StgRec *rec) {
     StgAnimCmd *c;
@@ -3162,20 +3162,20 @@ void Stg_anim_start(StgRec *rec) {
     c = PS1_P(StgAnimCmd, ((StgAnim *)rec)->script);
     ((StgAnim *)rec)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)rec) != 0) {
-        func_800319F4((u8 *)rec);
+        Pool_defer_classC0_free((u8 *)rec);
     }
     ((StgAnim *)rec)->mode = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * f0D += 1; when f0C < (s8)f0D and Stg_anim_advance(rec) != 0: func_800319F4(rec). Then, always,
+ * f0D += 1; when f0C < (s8)f0D and Stg_anim_advance(rec) != 0: Pool_defer_classC0_free(rec). Then, always,
  * Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
     }
     Stg_anim_palette_step(rec);
@@ -3387,9 +3387,9 @@ void St14_dispatch_lake_message_phase(StgRec *obj) {
     PS1_FN(StgFn, St14_lake_message_phases[obj->f09])(obj);
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of Pool_defer_classC0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St14_defer_record_24_free_2DAC(StgRec *rec) {
-    func_800319F4((u8 *)rec);
+    Pool_defer_classC0_free((u8 *)rec);
 }
 
 extern u32 St14_lake_message_tests[];
@@ -3590,7 +3590,7 @@ s32 func_80113330(void) {
 
 u8 *Pool_take_classE0_object_at(s32 arg0);
 /* For i = 0x1F down to 0: p = Pool_take_classE0_object_at(i); at the first p != NULL, the byte p[0] = 1, p[2] =
- * 0 and the loop stops. Always, last: func_800319F4(hdr). */
+ * 0 and the loop stops. Always, last: Pool_defer_classC0_free(hdr). */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
@@ -3603,5 +3603,5 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
             break;
         }
     } while (--i >= 0);
-    func_800319F4((u8 *)hdr);
+    Pool_defer_classC0_free((u8 *)hdr);
 }

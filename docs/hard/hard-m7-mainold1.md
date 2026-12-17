@@ -10,7 +10,7 @@ All figures below are fresh `tools/diff.py FUNC --nonmatching` results. Expected
 |---|---|---:|---:|---|
 | `func_8005D528` | `game_800485E4` | 5 | 76 / 76 | Range/OR/early return/u8 local/store swap/switch; zero-index match rejected as device. Earlier searches exist. Sources: `hard-m7-mainleast1.md`, `hard-m7-mainretry3.md`, `hard-m7-mainsecond1.md` |
 | `func_8005B5D8` | `game_800485E4` | 7 | 648 / 644 | Cached/reloaded DB and OT locals; swfix21/26, mainnear and farmhits searches already tried (including 30m). Sources: `hard-m7-farmhits26.md`, `hard-m7-farmperm4.md`, `hard-m7-mainmid1.md`, `hard-m7-mainnear1.md`, `hard-m7-mainretry3.md`, `hard-m7-swfix18.md`, `hard-m7-swfix21.md`, `hard-m7-swfix23.md`, `hard-m7-swfix24.md`, `hard-m7-swfix26.md`, `hard-m7-swfix27.md` |
-| `func_80031D5C` | `game_80031618` | 9 | 112 / 112 | Conditional returns, narrowed arguments, wrappers and register lifetime variants; earlier 566k-iteration search. Sources: `hard-m7-farmhits26.md`, `hard-m7-farmperm4.md`, `hard-m7-mainfn1.md`, `hard-m7-mainnear1.md`, `hard-m7-mainretry3.md`, `hard-m7-mainseventeenth1.md`, `hard-m7-mainsmall1.md`, `hard-m7-swfix18.md`, `hard-m7-swfix19.md` |
+| `Bearing_step_toward_angle` | `game_80031618` | 9 | 112 / 112 | Conditional returns, narrowed arguments, wrappers and register lifetime variants; earlier 566k-iteration search. Sources: `hard-m7-farmhits26.md`, `hard-m7-farmperm4.md`, `hard-m7-mainfn1.md`, `hard-m7-mainnear1.md`, `hard-m7-mainretry3.md`, `hard-m7-mainseventeenth1.md`, `hard-m7-mainsmall1.md`, `hard-m7-swfix18.md`, `hard-m7-swfix19.md` |
 | `func_8001A6DC` | `game_80017618` | 11 | 96 / 104 | Interpolation expression/weighted return/postincrement; empty-do match is a device. Earlier search exists. Sources: `hard-m7-farmperm4.md`, `hard-m7-mainleast1.md`, `hard-m7-mainretry3.md`, `hard-m7-swfix21.md` |
 | `func_8005382C` | `game_800485E4` | 11 | 476 / 476 | Typed Moji records, entry narrowing, split/hoisted pointers, duplicate parameters; earlier 188k search. Sources: `hard-m7-lane4l.md`, `hard-m7-mainnear1.md`, `hard-m7-mainretry3.md`, `hard-m7-swfix19.md`, `hard-m7-swfix20.md`, `hard-m7-swfix21.md`, `hard-m7-swfix22.md`, `hard-m7-swfix23.md`, `hard-m7-swfix24.md`, `hard-m7-swfix25.md`, `hard-m7-swfix28.md`, `hard-m7-userpath58.md` |
 | `Moji_cmd_EC_swap_answers` | `game_800485E4` | 13 | 548 / 548 | Sum association, swapped condition blocks and shared goto tails; earlier searches found only empty-do match. Sources: `hard-m7-farmhits26.md`, `hard-m7-mainnear1.md`, `hard-m7-mainretry3.md`, `hard-m7-nearmiss1.md`, `hard-m7-swfix19.md`, `hard-m7-swfix20.md`, `hard-m7-swfix21.md`, `hard-m7-swfix22.md`, `hard-m7-swfix23.md`, `hard-m7-swfix24.md`, `hard-m7-swfix27.md`, `hard-m7-userpath58.md`, `hard-m7-userpath59.md` |
@@ -42,7 +42,7 @@ No permuter was repeated: both initially within-eight-line functions had earlier
 | --- | ---: | ---: | --- | ---: | --- |
 | `func_8005D528` | 5 | 0 | MATCHING | 76 / 76 | MATCHING: existing full HudRec owner, three genuine fields; parked zero index removed. Normal linked diff MATCH, exact 76 B. Full-file NON_MATCHING still reports five relocation-only lines. |
 | `func_8005B5D8` | 7 | 7 | FUNCTIONAL | 648 / 644 | Fresh final OT-entry typed pointer (and expanded link update): 27 isolated lines, 640 B, versus isolated baseline 3 lines / 648 B. Both rejected; DB reload/register differences remain. |
-| `func_80031D5C` | 9 | 9 | FUNCTIONAL | 112 / 112 | History review only; return-register lifetime; earlier 566k search. |
+| `Bearing_step_toward_angle` | 9 | 9 | FUNCTIONAL | 112 / 112 | History review only; return-register lifetime; earlier 566k search. |
 | `func_8001A6DC` | 11 | 11 | FUNCTIONAL | 96 / 104 | History review only; saved argument/index lifetime; prior empty-do match rejected. |
 | `func_8005382C` | 11 | 11 | FUNCTIONAL | 476 / 476 | History review only; saved-register assignment; prior typed-record/order searches exhausted. |
 | `Moji_cmd_EC_swap_answers` | 13 | 13 | FUNCTIONAL | 548 / 548 | History review only; sum register assignment; prior searches found only empty-do device. |
@@ -68,7 +68,7 @@ Fresh body probes were made for five functions: timeout, OT packet builder, came
 
 ## Not freshly retried: next-round ranking
 
-- `func_80031D5C`: 9 lines, 112 / 112 B. History review only; return-register lifetime; earlier 566k search.
+- `Bearing_step_toward_angle`: 9 lines, 112 / 112 B. History review only; return-register lifetime; earlier 566k search.
 - `func_8001A6DC`: 11 lines, 96 / 104 B. History review only; saved argument/index lifetime; prior empty-do match rejected.
 - `func_8005382C`: 11 lines, 476 / 476 B. History review only; saved-register assignment; prior typed-record/order searches exhausted.
 - `Moji_cmd_EC_swap_answers`: 13 lines, 548 / 548 B. History review only; sum register assignment; prior searches found only empty-do device.

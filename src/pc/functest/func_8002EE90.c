@@ -2,7 +2,7 @@
  * (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of the MATCHING `func_8002EE90` (src/main/game_8002E3D0.c): applies arg1 to the actor pools picked by the mask arg0. Title, stage and
  * boot rungs (called as func_8002EE90(0x56, 5), (0x56, 0x80), (0x200, 0x80), (2, 0x80), (0x3FE, 0x80)). Its callees run for real: Contact_clear_carry_links (the holders'
- * reference clear, tested by Contact_clear_carry_links.c), func_80031824 / Pool_defer_class40_free / func_800318D8 / Pool_defer_child_effect_free / func_80031988 / func_800319F4 / Pool_defer_classE0_free
+ * reference clear, tested by Contact_clear_carry_links.c), func_80031824 / Pool_defer_class40_free / func_800318D8 / Pool_defer_child_effect_free / func_80031988 / Pool_defer_classC0_free / Pool_defer_classE0_free
  * (the pool frees, each with its own test), Pool_apply_hold_flags (plain C). The expectation comes from the original asm of func_8002EE90 (func_8002EE90.s of the
  * matching build's split), read instruction by instruction:
  *
@@ -17,7 +17,7 @@
  *       1    D_8009F108              16  0x3C0   D_800987E8     Contact_clear_carry_links(rec), func_80031824(rec)
  *       2    D_800C3580              4   0x5A4   D_80098B20     Contact_clear_carry_links(rec), Pool_defer_class40_free(rec)
  *       3    Pool_child_effect_records              16  0x10C   Pool_child_effect_in_use     Contact_clear_carry_links(rec), Pool_defer_child_effect_free(rec)
- *       7    Pool_classC0_records              16  0x24    Pool_classC0_in_use     func_800319F4(rec)
+ *       7    Pool_classC0_records              16  0x24    Pool_classC0_in_use     Pool_defer_classC0_free(rec)
  *       8    Pool_classE0_records              32  0x50    D_800989CC     Contact_clear_carry_links(rec), Pool_defer_classE0_free(rec)
  *
  *   - bit 4: D_8009CF88, 32 records of 0x10C, word D_800987CC: a record is live when the word's bit is set (signed test of s4 << s2) or, when it is not, when

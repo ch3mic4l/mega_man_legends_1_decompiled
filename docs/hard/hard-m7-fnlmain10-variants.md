@@ -576,7 +576,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
  #else
 ```
 
-## func_80031D5C
+## Bearing_step_toward_angle
 
 ### backward-result-first
 
@@ -676,7 +676,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80031618.c
 @@ -311,5 +311,5 @@
   * from a halfword, which callers can store directly. */
- s32 func_80031D5C(s32 target, s32 current, s32 limit) {
+ s32 Bearing_step_toward_angle(s32 target, s32 current, s32 limit) {
 -    s32 step = limit;
 +    u32 step = (u32)limit;
 

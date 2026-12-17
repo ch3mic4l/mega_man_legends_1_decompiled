@@ -21,7 +21,7 @@ void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
@@ -871,7 +871,7 @@ void St17_step_record_scroll(StgFx *st) {
 }
 
 /* Walks the 12-byte records from STAGE_IDX + 0x10 while the word at +4 is nonzero: the halfword at
- * +0 of each -= D_800C1C86[0]. After the walk: D_800C1C86[0] = 0 and func_800319F4(rec). */
+ * +0 of each -= D_800C1C86[0]. After the walk: D_800C1C86[0] = 0 and Pool_defer_classC0_free(rec). */
 void St17_undo_record_scroll_and_free(StgFx *fx) {
     u16 *dec = D_800C1C86; /* matching form: the pointer keeps the address of D_800C1C86 in a register across the loop */
     u32 rec; /* PS1 address of a 12-byte record: a halfword at +0, an address word at +4 (0 ends the walk) */
@@ -887,7 +887,7 @@ void St17_undo_record_scroll_and_free(StgFx *fx) {
         rec += 0xC;
     }
     D_800C1C86[0] = 0;
-    func_800319F4((u8 *)fx);
+    Pool_defer_classC0_free((u8 *)fx);
 }
 
 extern u32 St17_cd_scene_phases[];

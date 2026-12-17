@@ -111,7 +111,7 @@ Pool: 80 eligible; 134 excluded. The starting ranking originally included `func_
 | `func_800316BC` | `main/game_80031618` | 26 | 124 / 120 | `hard-m7-mainretry1.md:12` | excluded: recent retry: hard-m7-mainretry1.md:12 |
 | `func_80031734` | `main/game_80031618` | 27 | 124 / 120 | `hard-m7-functd7.md:31` | excluded: D1: honest array / scalar extern addressing wall (docs/hard/hard-m7-functd7.md:28,31) |
 | `func_80031AA4` | `main/game_80031618` | 53 | 328 / 328 | `hard.md:603` | excluded: recent retry: hard-m7-mainretry1.md:11 |
-| `func_80031D5C` | `main/game_80031618` | 9 | 112 / 112 | `hard-m7-mainseventeenth1.md:12` | excluded: recent retry: hard-m7-mainnear1.md:31 |
+| `Bearing_step_toward_angle` | `main/game_80031618` | 9 | 112 / 112 | `hard-m7-mainseventeenth1.md:12` | excluded: recent retry: hard-m7-mainnear1.md:31 |
 | `func_80031F84` | `main/game_80031618` | 13 | 308 / 308 | `hard-m7-functd7.md:35` | excluded: UB: never-assigned local read (docs/hard/hard-m7-mainsecond4.md:13; docs/hard/hard-m7-functd7.md:35) |
 | `func_800329D4` | `main/actor_anim` | 522 | 344 / 1996 | `hard.md:645` | excluded: over 1,000 B |
 | `Actor_bone_pose_build` | `main/actor_anim` | 0 | 512 / 512 | `hard-m7-devsweep2.md:79` | excluded: recorded device: docs/hard/hard-m7-devsweep2.md:79 |

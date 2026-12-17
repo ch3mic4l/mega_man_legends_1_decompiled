@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are angle values (4096 = a full turn), halfword masks and offsets derived by hand from the asm. */
-/* Equivalence test of the FAKEMATCH(narrow-latch) `func_80031D5C` (src/main/game_80031618.c; m7-card-t9n, m7-of4latch1): the signed step from one angle to another, limited.
- * The asm (func_80031D5C.s of the matching build's split), step by step, with a0 = target, a1 = current, a2 = limit (full 32-bit registers, no stack, no memory, no call):
+/* Equivalence test of the FAKEMATCH(narrow-latch) `Bearing_step_toward_angle` (src/main/game_80031618.c; m7-card-t9n, m7-of4latch1): the signed step from one angle to another, limited.
+ * The asm (Bearing_step_toward_angle.s of the matching build's split), step by step, with a0 = target, a1 = current, a2 = limit (full 32-bit registers, no stack, no memory, no call):
  *   - v1 = a2; a0 = a0 - a1; v0 = a0 << 16; if v0 >= 0 (signed) a1 = a0, else a1 = a0 + 0x1000 [the delay slot of the bgez moves a0 into a1 on both paths];
  *   - a0 = (a1 << 16) >> 16 (arithmetic) [the difference as a signed halfword, t]; if t >= 0x800 goto B;
  *   - A (t < 0x800): v0 = (a2 << 16) >> 16; if !(t < v0) return a2 (v1 still holds a2); else v1 = a1 and return it;
@@ -24,7 +24,7 @@
 
 #define SIGN_BIT (1u << 31) /* a 32-bit value, not an address */
 
-s32 func_80031D5C(s32 arg0, s32 arg1, s32 arg2);
+s32 Bearing_step_toward_angle(s32 arg0, s32 arg1, s32 arg2);
 
 static u8 keep_ram[PS1_RAM_SIZE];
 
@@ -169,19 +169,19 @@ static u32 grid_vals(u32 *v) {
 }
 
 static void check_case(u32 a0, u32 a1, u32 a2, int in_domain) {
-    s32 got = func_80031D5C((s32)a0, (s32)a1, (s32)a2);
+    s32 got = Bearing_step_toward_angle((s32)a0, (s32)a1, (s32)a2);
     s32 want = asm_model(a0, a1, a2);
     int ok = got == want;
 
     if (in_domain && ok)
         ok = want == by_construction((s32)a0, (s32)a1, (s32)a2);
     if (!ok)
-        fprintf(stderr, "func_80031D5C(0x%X, 0x%X, 0x%X): got %d, asm model %d%s\n", (unsigned)a0, (unsigned)a1, (unsigned)a2, (int)got, (int)want,
+        fprintf(stderr, "Bearing_step_toward_angle(0x%X, 0x%X, 0x%X): got %d, asm model %d%s\n", (unsigned)a0, (unsigned)a1, (unsigned)a2, (int)got, (int)want,
                 in_domain ? " (and the construction)" : "");
     FT_CHECK(ok);
 }
 
-void functest_func_80031D5C(void) {
+void functest_Bearing_step_toward_angle(void) {
     static const u32 lims[] = {0x000, 0x001, 0x002, 0x010, 0x040, 0x100, 0x7FE, 0x7FF, 0x800, 0x801, 0xFFF, 0x1000, 0x1001, 0x7FFF};
     u32 vals[64], n, i, j, k;
     int detected[F_COUNT] = {0};
@@ -193,21 +193,21 @@ void functest_func_80031D5C(void) {
 
     /* (3) the literal rows: the by-hand result against the C, the asm model and the construction */
     for (r = 0; r < sizeof rows / sizeof rows[0]; r++) {
-        s32 got = func_80031D5C(rows[r].target, rows[r].current, rows[r].limit);
+        s32 got = Bearing_step_toward_angle(rows[r].target, rows[r].current, rows[r].limit);
         int ok = got == rows[r].result && asm_model((u32)rows[r].target, (u32)rows[r].current, (u32)rows[r].limit) == rows[r].result &&
                  by_construction(rows[r].target, rows[r].current, rows[r].limit) == rows[r].result;
 
         if (!ok)
-            fprintf(stderr, "func_80031D5C row \"%s\": got %d want %d\n", rows[r].name, (int)got, (int)rows[r].result);
+            fprintf(stderr, "Bearing_step_toward_angle row \"%s\": got %d want %d\n", rows[r].name, (int)got, (int)rows[r].result);
         FT_CHECK(ok);
     }
 
     for (r = 0; r < sizeof limit_rows / sizeof limit_rows[0]; r++) {
         const Row *row = &limit_rows[r];
-        s32 got = func_80031D5C(row->target, row->current, row->limit);
+        s32 got = Bearing_step_toward_angle(row->target, row->current, row->limit);
 
         if (got != row->result)
-            fprintf(stderr, "func_80031D5C row \"%s\": got %d want %d\n", row->name, (int)got, (int)row->result);
+            fprintf(stderr, "Bearing_step_toward_angle row \"%s\": got %d want %d\n", row->name, (int)got, (int)row->result);
         FT_CHECK(got == row->result && asm_model((u32)row->target, (u32)row->current, (u32)row->limit) == row->result);
     }
 
@@ -264,7 +264,7 @@ void functest_func_80031D5C(void) {
     /* (4) every fault was told apart from the real result by at least one case above */
     for (i = 0; i < F_COUNT; i++) {
         if (!detected[i])
-            fprintf(stderr, "func_80031D5C: flawed model %u not told apart from the real one\n", (unsigned)i);
+            fprintf(stderr, "Bearing_step_toward_angle: flawed model %u not told apart from the real one\n", (unsigned)i);
         FT_CHECK(detected[i]);
     }
 

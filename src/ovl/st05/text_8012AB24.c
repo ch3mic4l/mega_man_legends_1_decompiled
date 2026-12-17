@@ -308,7 +308,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -353,7 +353,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St05_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -829,13 +829,13 @@ extern s16 St05_scene_670_tile_points[]; /* 8-byte entries */
 extern u8 St05_scene_670_camera_yaws[], St05_scene_670_camera_pitches[], St05_scene_670_camera_distances[];
 
 /* Per frame: a switch on f09 (cases 0 to 20), advancing f09 by 1 as each step finishes. Case 0
- * waits for func_80042238(player) nonzero and func_8003A13C() == 0; case 1 stores the record's
+ * waits for func_80042238(player) nonzero and Camera_is_blending() == 0; case 1 stores the record's
  * f38 position and a table entry (St05_scene_670_camera_yaws/pitches/distances, indexed by f0E and f03) as 16.16 values into
  * the object at D_800BC730; case 4 gets a record from func_80031618() and, when it is non-NULL, fills it as an effect;
  * the later cases wait on D_800987B0[0], player fA7 < 0 or D_80098A58 mask 0x08000000 and call
  * func_80063BC8, St05_finish_scene_from_flags and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
  * func_80042314(player), set mask 0x02 in the player's f00, then Pool_defer_classE0_free(rec) and
- * Sce_flag_clear(0x670), but only once func_8003A13C() == 0; cases 8, 9 and 16 to 20 do nothing. */
+ * Sce_flag_clear(0x670), but only once Camera_is_blending() == 0; cases 8, 9 and 16 to 20 do nothing. */
 /* Step the scene from St05_hold_marker_handlers row 2. Position the linked object and start the effect.
  * Use the scene flags to select a branch and wait for its cue before restoring the player.
  * The scene's identity is still open. */
@@ -849,7 +849,7 @@ void St05_step_scene_670(StgRec *record) {
     switch (record->f09) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
-            if (func_8003A13C() == 0) {
+            if (Camera_is_blending() == 0) {
                 record->f09 = record->f09 + 1;
             }
         }
@@ -868,7 +868,7 @@ void St05_step_scene_670(StgRec *record) {
         record->f09 = record->f09 + 1;
         break;
     case 2:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             record->f0C = 0x1E;
             record->f09 = record->f09 + 1;
         }
@@ -965,7 +965,7 @@ void St05_step_scene_670(StgRec *record) {
         break;
     case 7:
     case 15:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             func_80042314((u8 *)pl);
             pl->f00 = pl->f00 | 2;
             Pool_defer_classE0_free((u8 *)record);

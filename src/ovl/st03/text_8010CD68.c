@@ -133,7 +133,7 @@ void Stg_near_mode1_pick(StgRec *rec);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *rec);
 void Stg_near_mode1_wait(StgRec *hdr);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *rec);
 void Stg_near_mode1_leg_end_turn(StgRec *rec);
 void Stg_near_mode1_action_start(StgRec *rec);
@@ -179,7 +179,7 @@ void Stg_near_mode6_behind_wait(StgRec *rec);
 void Stg_near_mode6_behind_end(StgRec *rec);
 extern u32 St03_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *obj);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *rec);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *rec);
@@ -315,7 +315,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         }
         break;
     case 8:
-        turn_step = func_80031D5C(0x834, ((StgRec *)rec)->f56, ((StgRec *)rec)->f64);
+        turn_step = Bearing_step_toward_angle(0x834, ((StgRec *)rec)->f56, ((StgRec *)rec)->f64);
         ((StgRec *)rec)->f56 = ((u16)((StgRec *)rec)->f56 + turn_step) & 0xFFF;
         if (turn_step == 0) {
             ((StgRec *)rec)->f08++;

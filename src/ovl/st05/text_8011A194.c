@@ -315,7 +315,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -360,7 +360,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St05_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -2080,7 +2080,7 @@ void Stg_spawn_downtown_actor_shot(StgRec *rec) {
     }
 }
 
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 
 /* St05_step_ground_wave_states calls this on even counts to place an effect ahead. When allocation
@@ -2111,7 +2111,7 @@ void St05_step_ground_wave(StgRec *rec) {
         sample = (s32)(PS1_A(&effect->f38) - 0x24);
         PS1_COPY_BYTES8(effect->f38, position_storage);
     }
-    if ((u32)func_800302E4((u8 *)&rec->pos, PS1_P_LOW(u8, sample + 0x24)) > PS1_GET_BYTE_QUAD_WORD(rec->pad502[0x1E], rec->pad502[0x1F], rec->pad502[0x20], rec->pad502[0x21]) + 0x200 &&
+    if ((u32)Math_distance_3s16_rec((u8 *)&rec->pos, PS1_P_LOW(u8, sample + 0x24)) > PS1_GET_BYTE_QUAD_WORD(rec->pad502[0x1E], rec->pad502[0x1F], rec->pad502[0x20], rec->pad502[0x21]) + 0x200 &&
         rec->state >= 0x3D) {
         rec->f440 &= 0xFFBF;
     }
@@ -2955,7 +2955,7 @@ void St05_step_kind9_camera(StgRec *obj) {
         obj->state = obj->state + 1;
         return;
     case 1:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             func_80053A08(0, 1);
             obj->state = obj->state + 1;
         }
@@ -2971,7 +2971,7 @@ void St05_step_kind9_camera(StgRec *obj) {
         }
         return;
     case 3:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             func_80053A08(0, 0xB);
             obj->state = obj->state + 1;
         }
@@ -2983,7 +2983,7 @@ void St05_step_kind9_camera(StgRec *obj) {
         }
         return;
     case 5:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             player->fBD &= 0xDF;
             player->f00 |= 2;
             obj->f09 = 0;
@@ -5450,7 +5450,7 @@ extern u32 St05_route_actor_handlers[];
  * turn_half and point are the halfwords and byte Stg_route_turn_advance reads through St05RouteCC. */
 typedef struct {
     u8 pad00[0x10]; /* 0x00 (+0xCC): four link addresses (Stg_route_actor_check_links) */
-    s32 dist;       /* 0x10 (+0xDC): distance to the route point (func_800302E4); Stg_route_aim_point, Stg_route_walk_to_point,
+    s32 dist;       /* 0x10 (+0xDC): distance to the route point (Math_distance_3s16_rec); Stg_route_aim_point, Stg_route_walk_to_point,
                      * Stg_route_point_event, Stg_route_curve_to_point */
     s32 prev_dist;  /* 0x14 (+0xE0): the distance one step before (the same four) */
     s16 heading;    /* 0x18 (+0xE4): the bearing to the next point (Stg_route_walk_to_point; Stg_route_turn_advance) */
@@ -5636,7 +5636,7 @@ void Stg_route_actor_request_stage_change(StgRec *obj) {
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 extern u8 St05_route_points[];
 /* Sets f56 to the Bearing_between_svec angle (mask 0xFFF) from the position to the entry of St05_route_points at the byte +0xEC (8 bytes an entry),
- * f09 to 1, and the words +0xDC and +0xE0 to the func_800302E4 result for the previous entry and that entry.
+ * f09 to 1, and the words +0xDC and +0xE0 to the Math_distance_3s16_rec result for the previous entry and that entry.
  * Slot 0 of the route actor's mode table St05_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_aim_point(StgRec *obj) {
     s32 waypoint_offset;
@@ -5645,14 +5645,14 @@ void Stg_route_aim_point(StgRec *obj) {
     obj->f56 = Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)(St05_route_points + ((St05RouteActorRec *)obj)->cc.point * 8) /* PS1-layout: 8-byte entries */) & 0xFFF;
     obj->f09 = 1;
     waypoint_offset = ((St05RouteActorRec *)obj)->cc.point * 8;
-    segment_distance = func_800302E4(St05_route_points + waypoint_offset - 8, St05_route_points + waypoint_offset);
+    segment_distance = Math_distance_3s16_rec(St05_route_points + waypoint_offset - 8, St05_route_points + waypoint_offset);
     ((St05RouteActorRec *)obj)->cc.dist = segment_distance;
     ((St05RouteActorRec *)obj)->cc.prev_dist = segment_distance;
 }
 
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
 /* Steps f44 up by f4C until it equals the halfword +0xEA, calls func_8002FEA4 with f44, Stg_route_actor_hit_on_contact, then moves the word +0xDC to +0xE0 and
- * sets +0xDC to func_800302E4 from the position to the St05_route_points entry at the byte +0xEC. When the new value is greater than the old,
+ * sets +0xDC to Math_distance_3s16_rec from the position to the St05_route_points entry at the byte +0xEC. When the new value is greater than the old,
  * +0xEC goes up by 1. At 0xD the record goes to f09 3 with f4C 0x200 and sound 0x180 (func_8001A050), returns. Otherwise f09 is 2,
  * +0xE4 is the Bearing_between_svec angle to the next entry (mask 0xFFF), +0xE6 is |f56 - +0xE4| masked by 0xFFF (reduced to 0x1000 minus
  * that when it is 0x800 or more) and +0xE8 is half of it.
@@ -5677,7 +5677,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
     Stg_route_actor_hit_on_contact((StgMove *) obj);
     pos_bytes = (u8 *)&obj->pos;
     ((St05RouteActorRec *)obj)->cc.prev_dist = ((St05RouteActorRec *)obj)->cc.dist;
-    distance = func_800302E4(pos_bytes, St05_route_points + ((St05RouteActorRec *)obj)->cc.point * 8 /* PS1-layout: 8-byte entries */);
+    distance = Math_distance_3s16_rec(pos_bytes, St05_route_points + ((St05RouteActorRec *)obj)->cc.point * 8 /* PS1-layout: 8-byte entries */);
     ((St05RouteActorRec *)obj)->cc.dist = distance;
     if (((St05RouteActorRec *)obj)->cc.prev_dist < distance) {
         next_waypoint = ((St05RouteActorRec *)obj)->cc.point + 1;
@@ -5763,7 +5763,7 @@ extern u8 St05_route_segment_origins[];
  * of D_80098A58 clear; states 0 to 2 move the state up by 1).
  * Cases 5, 7 and 10 test the mask 2, 4 and 8 of +0xEE: when it is clear the state goes up by 1, else sound 0x17D plays once (guard +0xEF)
  * and f44 is cleared; with a nonzero state it sets f09 0, plays sound 0x17C if f44 is 0, clears +0xEF, calls Stg_route_aim_point, sets state 0
- * (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from func_800302E4 on St05_route_segment_origins
+ * (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: state 0 sets the words +0xDC and +0xE0 from Math_distance_3s16_rec on St05_route_segment_origins
  * entries and clears f44, state 1 sets f09 4 with sound 0x17B, then +0xED counts down and at 0 f09 is 1, f4C 0xF, sound 0x17E, state 0.
  * Case 13 steps the record with func_8002FEA4 while f44 is above 0 (f44 drops by f4C), else it sets f03 1, clears f44, f08, f09 and the
  * state and sets D_800C1B89[0] 0xC and D_800C1B8A[0] 0. Other values set f09 0 and call Stg_route_aim_point.
@@ -5874,7 +5874,7 @@ void Stg_route_point_event(StgRec *obj) {
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
                 point = sub->point;
-                dist = func_800302E4(St05_route_segment_origins + point * 8, St05_route_segment_origins + 0x10 + point * 8); /* PS1-layout: 8-byte entries */
+                dist = Math_distance_3s16_rec(St05_route_segment_origins + point * 8, St05_route_segment_origins + 0x10 + point * 8); /* PS1-layout: 8-byte entries */
                 sub->dist = dist;
                 sub->prev_dist = dist;
                 obj->vel_x = 0;
@@ -5919,7 +5919,7 @@ void Stg_route_point_event(StgRec *obj) {
 
 extern u8 St05_route_segment_targets[];
 /* Raises f44 by f4C up to 0x140, lowers f56 by 10 down to 0x800, moves the position with Position_add_rotated_offset (angle f56 + 0x800, distance
- * f44) and calls Stg_route_actor_hit_on_contact. It stores in +0xDC the func_800302E4 distance from the position to the St05_route_segment_targets entry at the byte +0xEC
+ * f44) and calls Stg_route_actor_hit_on_contact. It stores in +0xDC the Math_distance_3s16_rec distance from the position to the St05_route_segment_targets entry at the byte +0xEC
  * (8 bytes an entry). Below 0x25D it stores the distance to the entry before it in +0xDC and +0xE0, sets f09 3, the byte +0xED to 0x3C,
  * the halfword +0xEA to 0x400 and f44 to 0.
  * Slot 4 of the route actor's mode table St05_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -5939,10 +5939,10 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, (s32 *)&((StgMove *)r)->fix /* three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, St05_route_segment_targets + sub->point * 8);
+    v = Math_distance_3s16_rec((u8 *)&r->pos, St05_route_segment_targets + sub->point * 8);
     sub->dist = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, St05_route_segment_targets + sub->point * 8 - 8);
+        v = Math_distance_3s16_rec((u8 *)&r->pos, St05_route_segment_targets + sub->point * 8 - 8);
         sub->dist = v;
         sub->prev_dist = v;
         r->f09 = 3;
@@ -7077,7 +7077,7 @@ void St05_wait_burst_effect_free(StgRec *obj) {
     }
 }
 
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void func_80042314(u8 *arg0);
 
 /* Wait for the camera gate to clear. Reset player work,
@@ -7086,7 +7086,7 @@ void func_80042314(u8 *arg0);
 void St05_finish_hit_spin_and_reset_player(StgRec *actor) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-    if (func_8003A13C() == 0) {
+    if (Camera_is_blending() == 0) {
         func_80042314((u8 *)player);
         player->f00 |= 2;
         actor->f08 = 3;
@@ -7538,9 +7538,9 @@ void Stg_dispatch_block_pair_cycle(ObjHdr *hdr) {
 
 extern u32 St05_block_pair_first_block;
 extern u32 St05_block_pair_second_block;
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 
-/* Looks up func_8003AC24(0x50000). If that is 0, calls func_800319F4(rec). Otherwise adds 1 to f08, takes the node at the returned address (masked with
+/* Looks up func_8003AC24(0x50000). If that is 0, calls Pool_defer_classC0_free(rec). Otherwise adds 1 to f08, takes the node at the returned address (masked with
  * PSX_TAG_ADDR_MASK), stores its two sub words in St05_block_pair_first_block and St05_block_pair_second_block, and loads the record's f1C and f20 from word 9 of the data each one points at. */
 void Stg_block_pair_cycle_init(StgRec *obj) {
     StgNode *n;
@@ -7548,7 +7548,7 @@ void Stg_block_pair_cycle_init(StgRec *obj) {
     u32 b;
 
     if (key == 0) {
-        func_800319F4((u8 *)obj);
+        Pool_defer_classC0_free((u8 *)obj);
     } else {
         key = key & PSX_TAG_ADDR_MASK;
         obj->f08++;
@@ -8102,7 +8102,7 @@ void Stg_event_object_run(StgRec *obj) {
 extern s32 D_8008CACC[];
 
 /* Switch on the state byte. 0: sets f09 of the player work to 0x10, clears its byte +0xA and advances. 1: func_8005382C(0, D_8008CACC[f0B], -1) and advances.
- * 2: advances once the mask 0x08000000 of D_80098A58 is clear. 3: when func_8003A13C() returns 0 clears the player's f184, f09 and byte +0xA, sets f08 to 1,
+ * 2: advances once the mask 0x08000000 of D_80098A58 is clear. 3: when Camera_is_blending() returns 0 clears the player's f184, f09 and byte +0xA, sets f08 to 1,
  * f09 to 0 and the state to 0. After the switch, if the player's f09 is 0xB or 0xC it calls Moji_work_stop_all, clears the player's f184 and sets f08 to 1, f09 to 0 and the state to 0. */
 void Stg_message_event_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -8123,7 +8123,7 @@ void Stg_message_event_step(StgRec *obj) {
         }
         break;
     case 3:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->f184 = 0;
             pl->f09 = 0;
             pl->f0A = 0;
@@ -8251,7 +8251,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
         }
         break;
     case 21:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->f09 = 0;
             pl->f0A = 0;
             pl->f184 = 0;
@@ -8447,7 +8447,7 @@ void Stg_chance_event_step(StgRec *obj) {
         }
         break;
     case 40:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             if (!(obj->f0C & 8)) {
                 pl->f09 = 0x10;
                 pl->f0A = 2;

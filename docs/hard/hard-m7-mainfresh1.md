@@ -12,7 +12,7 @@ function size. Scratch forms were compiled individually. The exact promotions al
 | `func_80026B04` | 198 / 7082 / 2000:1988 | FUNCTIONAL. The common four-depth GTE store helper gives 193 / 6457 / 2000:1988. Using masks for the high flag checks gives 231 lines. The packet and clipping paths still differ in register lifetimes and frame layout. [ubfree1](hard-m7-ubfree1.md) |
 | `func_8002FA38` | 0 / 0 / 444:444 | FUNCTIONAL. Exact baseline has the refused literal fault store. Folding the four-byte header advance into the walk gives 16 / 440 / 440:444 and leaves that store. A PS1 break changes the exception and therefore cannot replace it. [retry33a](hard-m7-retry33a.md) |
 | `func_80031AA4` | 42 / 1510 / 328:328 | FUNCTIONAL. Apply and clear one true pending lane at a time ties 42 / 1510 / 328:328. The remaining load/store sequence crosses separate globals. The R3 scalar-as-array form cannot establish their C extent. [cgenpat1](hard-m7-cgenpat1.md) |
-| `func_80031D5C` | 8 / 105 / 112:112 | FUNCTIONAL. Unsigned wrap for subtract, turn adjustment and negate ties BASE. F1 around the subtract gives 5 / 30 / 112:112. The result starts in `a3` and finishes in `a2`; the target holds the result in `v1`. Narrowing the delta early gives 15 lines. Wide branching, shared sign extension and F2 on the return also miss. [exclretry1](hard-m7-exclretry1.md) |
+| `Bearing_step_toward_angle` | 8 / 105 / 112:112 | FUNCTIONAL. Unsigned wrap for subtract, turn adjustment and negate ties BASE. F1 around the subtract gives 5 / 30 / 112:112. The result starts in `a3` and finishes in `a2`; the target holds the result in `v1`. Narrowing the delta early gives 15 lines. Wide branching, shared sign extension and F2 on the return also miss. [exclretry1](hard-m7-exclretry1.md) |
 | `func_80045FE4` | 2 / 260 / 36:36 | FAKEMATCH(D12, edited body), `9d3192ceb`. Assign the single signed result of `func_8002FE74(record[1])`, then return that value in both arms of its sign test. F2 folds the arms and preserves the epilogue's result copy, giving 0 / 0 / 36:36. The narrow-result diagnostic gave 1 line and would require changing the actual interface. F1 and a duplicate call form missed. Registered fixture kept. [calleetype1](hard-m7-calleetype1.md) |
 | `func_80046008` | 2 / 260 / 36:36 | FAKEMATCH(D12, edited body), `5a9e67c53`. Same single-call F2 shape as `func_80045FE4`, independently measured at 0 / 0 / 36:36 and linked MATCH. The two functions still have separate registrations in the shared fixture. [calleetype1](hard-m7-calleetype1.md) |
 | `func_80057A24` | 11 / 520 / 120:112 | FUNCTIONAL. Snapshot the first selector before the depth-indexed store as the asm does, still reading the selector and table after the opaque call. 4 / 170 / 116:112. F1 around the final load or store and F2 tail forms also give four lines. Remaining difference is the table-result register and immediate return in the load-delay slot. The fixture includes depths beyond the named stack array and callee mutation of selector/table. [ubmisc1](hard-m7-ubmisc1.md) |
@@ -59,8 +59,8 @@ labeled seeds below. See the task report for scheduler exits or cancellation and
 | `func_8002466C` | `oprsqrd5` |
 | `func_80027678` | `oprslvwa` |
 | `func_80031734` | `opjhwm5t` |
-| `func_80031D5C` | `opji2v6m` |
-| `func_80031D5C`, unsigned subtraction with F1 | `oqoypc0a` |
+| `Bearing_step_toward_angle` | `opji2v6m` |
+| `Bearing_step_toward_angle`, unsigned subtraction with F1 | `oqoypc0a` |
 | `func_80045FE4` | `opjixyyt` |
 | `func_80046008` | `opjilnem` |
 | `func_80057A24` | `opjj5x5v` |

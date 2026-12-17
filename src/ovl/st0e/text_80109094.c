@@ -1127,7 +1127,7 @@ void Stg_player_contact_state_run(StgRec *obj) {
 }
 
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
- * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with Bearing_in_opposed_windows_vec (arguments: the position,
+ * position (+0x38) is within 0x384 of Player_work +0x14 (Math_distance_3s16_rec), the position in 16.16 is tested with Bearing_in_opposed_windows_vec (arguments: the position,
  * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with Stage_idx_swap_node(Map_tile_in_stage_rect(2, offset), key) at a side offset chosen by
  * f0C (0: key 0x60302, otherwise 0x60402) and the sound 0x175 plays at the object's position. */
 void Stg_player_contact(StgRec *obj) {
@@ -1135,7 +1135,7 @@ void Stg_player_contact(StgRec *obj) {
     s16 fx_offset[3];
     PL_WORK *player = (PL_WORK *)D_800B51B0; /* kept across the calls */
 
-    if (func_800302E4((u8 *)&player->pos, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
+    if (Math_distance_3s16_rec((u8 *)&player->pos, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
         obj_pos16[0] = (s32)obj->f38.x * 0x10000;
         obj_pos16[1] = (s32)obj->f38.y * 0x10000;
         obj_pos16[2] = (s32)obj->f38.z * 0x10000;
@@ -2792,10 +2792,10 @@ void St0e_dispatch_zone_prompt_phase(StgRec *rec) {
     PS1_FN(StgFn, St0e_zone_prompt_phases[rec->f09])(rec);
 }
 
-/* func_800319F4(rec). */
+/* Pool_defer_classC0_free(rec). */
 void St0e_defer_record_24_free_E880(StgRec *h) {
     u8 *p = (u8 *)h;
-    func_800319F4(p);
+    Pool_defer_classC0_free(p);
 }
 extern u32 St0e_prompt_zone_conditions[];
 extern u32 St0e_prompt_zone_flags[];
@@ -2959,7 +2959,7 @@ s32 St0e_test_prompt_zone_always(StgRec *rec) {
 }
 
 /* For i from 0x1F down to 0: p = Pool_take_classE0_object_at(i); at the first non-NULL p sets its flag = 1 and kind = 0 and
- * stops. Then func_800319F4(hdr). */
+ * stops. Then Pool_defer_classC0_free(hdr). */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
@@ -2972,5 +2972,5 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
             break;
         }
     } while (--i >= 0);
-    func_800319F4((u8 *)hdr);
+    Pool_defer_classC0_free((u8 *)hdr);
 }

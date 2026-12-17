@@ -5526,13 +5526,13 @@ extern u8 D_800C4C48[];
 extern s32 D_800A396C[];
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 void Camera_move_start(s32 *, s32, s32, s32);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 
 /* A MojiCmdFn, opcode 0xA5 of the command table (entry 33 from 0x8008AB2C, between the timed wait and the stage jump): aim the camera at the script's target.
  * Script bytes after the opcode, as halfwords: +1 the request byte (stored at D_800987B0 + 1), +3 the distance, +5 a turn added to the bearing from the target to the player,
  * +7 a tilt added to the pitch base D_800A396C, +9 a height added to the target's y. The target is the position D_800987B8 points to (three halfwords).
  * On the first call (flag 0x1000000 clear) it reads those and starts the camera with Camera_move_start_scene_hold, or with Camera_move_start when the scene flag D_800C4C48 is set; then, every call,
- * it waits for func_8003A13C (the move is under way until the camera's byte +0xA turns negative): returns 0 while waiting, else clears the flags 0x11000000 and steps the script by 0xB.
+ * it waits for Camera_is_blending (the move is under way until the camera's byte +0xA turns negative): returns 0 while waiting, else clears the flags 0x11000000 and steps the script by 0xB.
  * The `& 0xFFFF` masks and the `(s16)` cast are needed: each one changes the compiled code (formlint). The script target is reloaded from the request's +8 word. */
 /* FAKEMATCH(ps1-split, edited body): R1 position and vector views, and R2 fourth look word residue (2026-11-19). Fixture main_Moji_cmd_A5_aim_camera. */
 s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
@@ -5566,7 +5566,7 @@ s32 Moji_cmd_A5_aim_camera(MojiSlot *slot) {
         request->flags = Moji_read_u16(PS1_P(u8, slot->w6C + 1));
     }
     slot->flags |= 0x10000000;
-    if (func_8003A13C() != 0) {
+    if (Camera_is_blending() != 0) {
         return 0;
     }
     slot->flags &= 0xEEFFFFFF;

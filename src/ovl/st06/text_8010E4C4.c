@@ -285,17 +285,17 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
 
 /* The last entry of the contribution talker's table St06_city_hall_contribution_dialogue_handlers (after St06_select_city_hall_contribution_dialogue and
  * Stg_city_hall_step_contribution_dialogue): ends the dialogue and gives control back.
- * Turns f56 (+0x56) by func_80031D5C(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and func_8003A13C() is 0:
+ * Turns f56 (+0x56) by Bearing_step_toward_angle(f5E, f56, f64) (mask 0xFFF). When the turn is 0 and Camera_is_blending() is 0:
  * func_800322A8(record, 0, 0), f0B = 0, clears mask 0x80 of D_800B526D, ORs 2 into the player's f00, Sce_flag_clear with 0x23D
  * to 0x242 and f08 = 1; otherwise func_80032488(record). */
 void St06_end_city_hall_contribution_dialogue(StgRec *r) {
     PL_WORK *pl;
     s32 delta;
 
-    delta = func_80031D5C(r->prev_rot_y, r->f56, r->f64);
+    delta = Bearing_step_toward_angle(r->prev_rot_y, r->f56, r->f64);
     r->f56 = ((u16)r->f56 + delta) & 0xFFF;
     pl = (PL_WORK *)D_800B51B0;
-    if ((((u32)delta << 0x10) == 0) && (func_8003A13C() == 0)) {
+    if ((((u32)delta << 0x10) == 0) && (Camera_is_blending() == 0)) {
         func_800322A8((u8 *)r, 0, 0);
         r->f0B = 0;
         D_800B526D &= 0x7F;

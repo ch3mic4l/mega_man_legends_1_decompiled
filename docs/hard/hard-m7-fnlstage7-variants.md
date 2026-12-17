@@ -5192,7 +5192,7 @@ Parent: BASE. Stg_camera_scene_step 172/8231, 940/1064 B.
      switch (rec->f09) {
 @@ -1986,5 +1979,5 @@
          rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xfff;
-         if ((s16)turn == 0 && func_8003A13C() == 0) {
+         if ((s16)turn == 0 && Camera_is_blending() == 0) {
 -            u32 message = St0d_scene_arg(args, 0);
 +            u32 message = scene->message;
              if (message != 0x7fffffff) {
@@ -8437,7 +8437,7 @@ Parent: five-scene-words. Stg_camera_scene_step 127/6723, 972/1064 B.
 -        turn = St0d_scene_turn(rec, player, rec->f64);
 +        turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
          rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xfff;
-         if ((s16)turn == 0 && func_8003A13C() == 0) {
+         if ((s16)turn == 0 && Camera_is_blending() == 0) {
 ~~~
 
 ## st0d/text_80104C9C / Stg_camera_scene_step / bearing-arguments
@@ -8477,7 +8477,7 @@ Parent: turn-arguments. Stg_camera_scene_step 155/7070, 904/1064 B.
 -        turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
 +        turn = St0d_scene_turn(rec, player, rec->f64);
          rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xfff;
-         if ((s16)turn == 0 && func_8003A13C() == 0) {
+         if ((s16)turn == 0 && Camera_is_blending() == 0) {
 ~~~
 
 ## st0d/text_80104C9C / Stg_camera_scene_step / both-position-calls
@@ -8507,7 +8507,7 @@ Parent: bearing-arguments. Stg_camera_scene_step 106/5671, 936/1064 B.
 -        turn = St0d_scene_turn(rec, player, rec->f64);
 +        turn = func_80031BEC(PS1_STGPOS_VECTOR_ARG(rec->pos), PS1_STGPOS_VECTOR_ARG(player->pos), rec->f56, rec->f64);
          rec->f56 = ((u32)rec->f56 + (u32)turn) & 0xfff;
-         if ((s16)turn == 0 && func_8003A13C() == 0) {
+         if ((s16)turn == 0 && Camera_is_blending() == 0) {
 ~~~
 
 ## st0d/text_80104C9C / Stg_camera_scene_step / separate-message-dispatch
@@ -8909,7 +8909,7 @@ Parent: live-condition-first. Stg_camera_scene_step 102/4669, 1072/1064 B.
          break;
      case 4:
 +        player = (PL_WORK *)D_800B51B0;
-         if (func_8003A13C() == 0) {
+         if (Camera_is_blending() == 0) {
              player->fBD &= 0x7f;
 ~~~
 

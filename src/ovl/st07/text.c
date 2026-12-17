@@ -2886,9 +2886,9 @@ void Stg_anim_run(ObjHdr *hdr) {
 extern u32 St07_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
-void func_800319F4(u8 *);
+void Pool_defer_classC0_free(u8 *);
 
-/* Starts a palette animation: entry = St07_anim_scripts[script_id]; script = entry; entry_ticks = the entry's dur; ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the first command; when Stg_anim_advance returns nonzero calls func_800319F4(r); f08 = 1. */
+/* Starts a palette animation: entry = St07_anim_scripts[script_id]; script = entry; entry_ticks = the entry's dur; ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the first command; when Stg_anim_advance returns nonzero calls Pool_defer_classC0_free(r); f08 = 1. */
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
  * Selects the palette script and initial image, steps its command and marks the
  * record initialized. */
@@ -2902,13 +2902,13 @@ void Stg_anim_start(StgRec *r) {
     c = PS1_P(StgAnimCmd, ((StgAnim *)r)->script);
     ((StgAnim *)r)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)r) != 0) {
-        func_800319F4((u8 *)r);
+        Pool_defer_classC0_free((u8 *)r);
     }
     ((StgAnim *)r)->mode = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
-/* f0D += 1; once f0C < (s8)f0D, steps the animation with Stg_anim_advance (nonzero: func_800319F4(r)); then calls Stg_anim_palette_step(r). */
+/* f0D += 1; once f0C < (s8)f0D, steps the animation with Stg_anim_advance (nonzero: Pool_defer_classC0_free(r)); then calls Stg_anim_palette_step(r). */
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
  * Advances the palette animation when its frame counter passes the duration,
  * releases completed records and draws the palette step. */
@@ -2916,7 +2916,7 @@ void Stg_anim_update(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
         if (Stg_anim_advance((StgAnim *)r)) {
-            func_800319F4((u8 *)r);
+            Pool_defer_classC0_free((u8 *)r);
         }
     }
     Stg_anim_palette_step(r);

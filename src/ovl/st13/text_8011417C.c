@@ -23,7 +23,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -135,7 +135,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -181,7 +181,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St13_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -401,7 +401,7 @@ extern u8 St13_tile_strip_3_ticks[];
 extern u8 St13_tile_strip_4_ticks[];
 
 /* Mode 0 of the five-tile animation (f08 table St13_five_tile_animation_handlers): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
- * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
+ * with func_8003AC24, releasing the record (Pool_defer_classC0_free) when either is missing; else clears the five frame
  * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
 void Stg_five_tile_anim_init(StgRec *rec) {
     u8 *record_bytes;
@@ -412,7 +412,7 @@ void Stg_five_tile_anim_init(StgRec *rec) {
     first_node = func_8003AC24(0x130000);
     rec->f1C = first_node;
     if ((first_node == 0) || (second_node = func_8003AC24(0x130200), rec->f20 = second_node, (second_node == 0))) {
-        func_800319F4((u8 *)rec);
+        Pool_defer_classC0_free((u8 *)rec);
         return;
     }
     /* PS1-layout: record offsets 0x0C, 0x0D and 0x10..0x15 stay raw (f0C/f0D are s8 in StgRec and 0x10..0x15 lie over f10 and pos; unsigned bytes here). */
@@ -548,7 +548,7 @@ void Stg_life_refill_run(StgRec *rec) {
         }
         break;
     case 6:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             func_80042314((u8 *)D_800B51B0);
             pl->f184 = 0;
             pl->f00 |= 2;
@@ -733,9 +733,9 @@ void St13_finish_boss_controller(StgRec *controller) {
     }
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of Pool_defer_classC0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St13_defer_record_24_free_50D4(StgRec *rec) {
-    func_800319F4((u8 *)rec);
+    Pool_defer_classC0_free((u8 *)rec);
 }
 
 void Fade_start_task(u32 arg0);
@@ -749,7 +749,7 @@ extern u32 St13_stage16_exit_flags[];
  * D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA), Sound_request_mix_fade(0x10), f08++. 2: if
  * Fade_timer == 0 and D_80098788 == 0: D_800C356C = 2, Stage_request_stage = 0x16, Stage_request_entry = 2 if f03 ==
  * 0 else 0, D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0, D_800C3571 and
- * D_800C3570 = 0xFF, func_800319F4(rec). */
+ * D_800C3570 = 0xFF, Pool_defer_classC0_free(rec). */
 void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *flags;
@@ -782,7 +782,7 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
             D_800C356D[0] = 0;
             *(u8 *)D_800C3571 = 0xFF; /* u8 store: an s8 store of 0xFF would load -1 */
             *(u8 *)D_800C3570 = 0xFF;
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
         break;
     }
@@ -790,7 +790,7 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
 
 u8 *Pool_take_classE0_object_at(s32 arg0);
 /* Calls Pool_take_classE0_object_at(i) for i = 0x1F down to 0, stopping at the first nonzero result p, where
- * p[0] = 1 and p[2] = 0. Then, in every case, func_800319F4(hdr). */
+ * p[0] = 1 and p[2] = 0. Then, in every case, Pool_defer_classC0_free(hdr). */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
@@ -803,5 +803,5 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
             break;
         }
     } while (--i >= 0);
-    func_800319F4((u8 *)hdr);
+    Pool_defer_classC0_free((u8 *)hdr);
 }

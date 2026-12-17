@@ -143,7 +143,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -189,7 +189,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St04_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -286,7 +286,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         actor->f08 = actor->f08 + 1;
         break;
     case 21:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0x48);
             func_800322A8((u8 *)actor, 8, 0);
             actor->f09 = 1;
@@ -356,7 +356,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         }
         break;
     case 29:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             D_800A395C = 1;
             Camera_reset_to_player();
             func_80042314((u8 *)player);

@@ -36,7 +36,7 @@ void Stg_talk_object_step(StgRec *obj) {
         }
         break;
     case 2:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             func_80063BC8((s32)PS1_A(&obj->pos), 5, 0, obj->f0C);
             obj->f09++;
         }
@@ -48,7 +48,7 @@ void Stg_talk_object_step(StgRec *obj) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             if ((u8)D_80098A58 == 0) {
                 obj->f09++;
                 *(u8 *)&D_800989FC = 0; /* byte store: the original writes one byte of the word */
@@ -174,7 +174,7 @@ void Stg_leash_obj_wander(StgRec *obj) {
     Stg_leash_obj_hover(obj);
 }
 
-/* d = func_800302E4(rec pos, the point at +0x364) >> 7, stored in the word at +0x350. Switch on f09.
+/* d = Math_distance_3s16_rec(rec pos, the point at +0x364) >> 7, stored in the word at +0x350. Switch on f09.
  0: if d >= f0D (unsigned compare) and f0D != 0: f09++; otherwise reset.
  1: f56 = (f56 + func_80031BEC(rec pos, the point at +0x364, f56, f64)) & 0xFFF; if d >= 2 (unsigned) stay; otherwise reset.
  Reset: Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0. Then Stg_leash_obj_hover(rec).
@@ -187,7 +187,7 @@ void Stg_leash_obj_return_home(StgRec *obj) {
      */
     u8 step;
 
-    distance = func_800302E4((u8 *)&obj->pos, (u8 *)&((StgLeashRec *)obj)->home) >> 7;
+    distance = Math_distance_3s16_rec((u8 *)&obj->pos, (u8 *)&((StgLeashRec *)obj)->home) >> 7;
     ((StgLeashRec *)obj)->home_dist = distance;
     step = obj->f09;
     switch (step) {
