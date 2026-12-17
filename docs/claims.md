@@ -883,7 +883,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-taildocs1 r1 (reportlint fix): `docs/claims.md` (own row), `docs/hard.md` (totals table split so each column sums); BASE `e268ee3c5d`; local test: lane tip (orchestrator) | released |
 | lane4 | m7-snapchain2fix1 r1: tests/test_codesnap.py (revision-only identity test; review m7-snapchain2 r1 P2); local test: lane tip (orchestrator) | released |
 | lane4 | m7-fieldname2 r1: docs/compiler.md (address shorthand at the D1 fifteenth amendment; carried gnamemain3 P3) | released |
-| lane4 | m7-mergedep1 r1: m7-mergedep1 r1: Servbot branch m7-mergedep1 (~/.cache/mml-tmp/servbot-mergedep1): servbot/dispatch.py, servbot/core.py, servbot/tips.py, tests/test_after_merged.py, tests/test_dispatch.py, README.md; MML1: docs/claims.md (this row); m7-mergedep1 r1: Servbot branch m7-mergedep1: tests/test_core.py | live |
+| lane4 | m7-mergedep1 r1: m7-mergedep1 r1: Servbot branch m7-mergedep1 (~/.cache/mml-tmp/servbot-mergedep1): servbot/dispatch.py, servbot/core.py, servbot/tips.py, tests/test_after_merged.py, tests/test_dispatch.py, README.md; MML1: docs/claims.md (this row); m7-mergedep1 r1: Servbot branch m7-mergedep1: tests/test_core.py | released |
 
 ## Coordination point: `game_80037534.c`
 
