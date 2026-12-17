@@ -818,6 +818,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-snapchain2fix1 r1: tests/test_codesnap.py (revision-only identity test; review m7-snapchain2 r1 P2); local test: lane tip (orchestrator) | released |
 | lane4 | m7-mergedep1fix1 r1: Servbot branch m7-mergedep1 (~/.cache/mml-tmp/servbot-mergedep1): servbot/core.py, tests/test_after_merged.py, README.md; MML1: docs/claims.md (this row) | live |
 | lane4 | m7-snapchain2fix2 r1: `docs/claims.md` (own row); evidence only (mergetests-range rerun in MJS, BASE `d1dd3a8318`), no code or test change; local test: lane tip (orchestrator) | live |
+| lane4 | m7-mergedep1fix1 r1: Servbot branch m7-mergedep1 (~/.cache/mml-tmp/servbot-mergedep1): servbot/core.py, tests/test_after_merged.py, README.md; MML1: docs/claims.md (this row) | released |
+| lane4 | m7-snapchain2fix2 r1: `docs/claims.md` (own row); evidence only (mergetests-range rerun in MJS, BASE `d1dd3a8318`), no code or test change; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
