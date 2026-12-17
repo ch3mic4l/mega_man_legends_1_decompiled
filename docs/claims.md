@@ -815,6 +815,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-fieldtool2 r1: tools/rename_field.py, tools/pc/configure_pc.py (one shared include-list constant), tests/test_rename.py, docs/commands.md (rename row), docs/naming.md (field paragraph), docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | decomp | m7-fieldtool2fix1 r1: m7-fieldtool2fix1 r1: docs/claims.md (own row), tools/rename_field.py, tests/test_rename.py, local test: lane tip (orchestrator) | released |
 | swfix | m7-sweepretry1 r1: tools/permute_sweep.py, tests/test_permute_sweep_retry.py, docs/commands/mjs.md, docs/commands.md | live |
+| swfix | m7-sweepretry1 r1: tools/permute_sweep.py, tests/test_permute_sweep_retry.py, docs/commands/mjs.md, docs/commands.md; tests/test_permute_sweep.py | live |
 
 ## Coordination point: `game_80037534.c`
 
