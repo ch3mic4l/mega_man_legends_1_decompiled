@@ -371,26 +371,32 @@ extern u32 D_80098844;
 extern u32 St17_air_battle_pool_record_ptr;
 extern u32 St17_air_battle_camera_record_ptr;
 
-/* Sets up the stage's effect records for the owner record: one pool record linked back to owner (its slot in St17_air_battle_pool_record_ptr,
- * D_800C1B6C stock raised or reset), then a camera record (owner f03 0) or a pod record with a HUD row (Hud_row_take), each
- * kept in St17_air_battle_camera_record_ptr / St17_air_battle_pod_record_ptr. */
-#ifdef NON_MATCHING
+/* On player entry to the air battle, link a pool record to the controller and
+ * reset or replenish D_800C1B6C up to the limit from the D_80098844 tables.
+ * Even if the pool is full, set up HUD row 5 and request a camera record for
+ * owner->f03 == 0 or a pod with its own HUD row otherwise. */
+/* FAKEMATCH(F1, parked-const, edited body): one-statement loop around the initial Y assignment (2026-11-18), header, Y and Z constants held in locals (refused 2026-11-01). */
 void Stg_spawn_linked_records(StgRec *owner) {
     StgRec *pool_rec;
     u16 *level;
     StgRec *cam;
     StgRec *pod;
+    s32 header_flag_or_z;
+    s32 initial_y;
 
     D_800C1B6E = PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[8] << 5;
     pool_rec = (StgRec *)Pool_take_class20_actor();
     if (pool_rec != NULL) {
-        pool_rec->f00 = 1;
+        header_flag_or_z = 1;
+        pool_rec->f00 = header_flag_or_z;
         pool_rec->f02 = 0xA;
-        pool_rec->f04 = 1;
+        pool_rec->f04 = header_flag_or_z;
         pool_rec->f03 = owner->f03;
         pool_rec->pos.x = 0;
-        pool_rec->pos.y = -0x400;
-        pool_rec->pos.z = 0;
+        do { initial_y = -0x400; } while (0);
+        pool_rec->pos.y = initial_y;
+        header_flag_or_z = 0;
+        pool_rec->pos.z = header_flag_or_z;
         pool_rec->rot_z = 0;
         pool_rec->f56 = 0;
         pool_rec->rot_x = 0;
@@ -398,19 +404,19 @@ void Stg_spawn_linked_records(StgRec *owner) {
         pool_rec->vel_y = 0;
         pool_rec->vel_x = 0;
         pool_rec->f1C = (u32)(s32)pool_rec->pos.x << 16;
-        pool_rec->f24 = (u32)(s32)pool_rec->pos.z << 16;
         pool_rec->f20 = (u32)(s32)pool_rec->pos.y << 16;
+        pool_rec->f24 = (u32)(s32)pool_rec->pos.z << 16;
         ((StgMove *)pool_rec)->pos2 = ((StgMove *)pool_rec)->pos;
         ((StgMove *)pool_rec)->fix2 = ((StgMove *)pool_rec)->fix;
         ((StgMove *)pool_rec)->rot2 = ((StgMove *)pool_rec)->rot;
-        *(u32 *)((u8 *)pool_rec + 0x328) = PS1_A(owner); /* PS1-layout */
+        STG_SET_HALF_PAIR_WORD(pool_rec->f328, pool_rec->f32A, PS1_A(owner));
         if (pool_rec->f03 == 0) {
             D_800C1B6C = D_800C1B6E;
             pool_rec->anim_id = 0;
             pool_rec->prev_anim_id = 0xFF;
             pool_rec->f0C = 0;
         } else {
-            level = &D_800C1B6C;
+            level = (u16 *)&D_800C1B6C;
             *level = *level + (PS1_P(u8, PS1_P(u32, D_80098844)[0x28 / 4])[0xB] << 5);
             if ((s16)*level > (s16)D_800C1B6E) {
                 *level = D_800C1B6E;
@@ -484,15 +490,13 @@ void Stg_spawn_linked_records(StgRec *owner) {
             ((StgMove *)pod)->fix2 = ((StgMove *)pod)->fix;
             ((StgMove *)pod)->rot2 = ((StgMove *)pod)->rot;
             if (pod->f02 == 0x12) {
+                /* St17_group_12_dispatch_f03_variant passes this owner slot to the pod handler. */
                 *(u32 *)((u8 *)pod + 0x3C0) = PS1_A(owner); /* PS1-layout */
             }
             St17_air_battle_pod_record_ptr = PS1_A(pod);
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st17/nonmatchings/text_8011552C", Stg_spawn_linked_records);
-#endif
 
 extern u32 St17_air_battle_formation_actors[];
 
