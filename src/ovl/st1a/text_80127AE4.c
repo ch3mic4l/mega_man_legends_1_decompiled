@@ -1620,7 +1620,7 @@ void St1a_defer_record_48_free_A964(StgRec *h) {
     func_80031988(record_bytes);
 }
 
-/* One spark of a burst: start values (4 halfwords), their per-step deltas (4), a colour index into St1a_spark_quad_u and a shade (PS1-layout, 0x14 bytes). */
+/* One spark of a burst: start values (4 halfwords), their per-step deltas (4), an index into the St1a_spark_quad_u/v UV table and a shade (PS1-layout, 0x14 bytes). */
 typedef struct {
     s16 p[4];
     s16 d[4];
@@ -1638,7 +1638,7 @@ extern u8 St1a_spark_quad_v_delta[];
 
 /* Advances spark age and emits a shaded quad for each entry in the
  * effect's spark table. The position and size advance with age and
- * the two palette colours are packed into the GPU packet. */
+ * the UV coordinates are packed into the GPU packet. */
 void MainGate_draw_spark_quads(ObjHdr *header) {
     StgFx *fx = (StgFx *)header;
     St1aSpark *spark;
@@ -1650,10 +1650,10 @@ void MainGate_draw_spark_quads(ObjHdr *header) {
         s16 w; /* narrow: widening it changes 22 lines */
     } q;
     u32 *packet;
-    s32 r; /* an int: the asm masks it with 0xFF below and a u8 would make that mask vanish */
-    u8 g; /* a u8: the shift below is not preceded by a mask in the asm (widening it changes 4 lines) */
-    s32 r2;
-    s32 g2;
+    s32 u; /* an int: the asm masks it with 0xFF below and a u8 would make that mask vanish */
+    u8 v; /* a u8: the shift below is not preceded by a mask in the asm (widening it changes 4 lines) */
+    s32 u2;
+    s32 v2;
     u32 gs;
     u32 g2s;
     u32 rm;
@@ -1674,15 +1674,15 @@ void MainGate_draw_spark_quads(ObjHdr *header) {
             q.z = (u32)(spark->p[2] + spark->d[2] * fx->f28) >> 4;
             q.w = (u32)(spark->p[3] + spark->d[3] * fx->f28) >> 4;
             palette_index = spark->col;
-            r = St1a_spark_quad_u[palette_index * 4];
-            g = St1a_spark_quad_v[palette_index * 4];
-            r2 = r + St1a_spark_quad_u_delta[palette_index * 4];
-            g2 = g + St1a_spark_quad_v_delta[palette_index * 4];
+            u = St1a_spark_quad_u[palette_index * 4];
+            v = St1a_spark_quad_v[palette_index * 4];
+            u2 = u + St1a_spark_quad_u_delta[palette_index * 4];
+            v2 = v + St1a_spark_quad_v_delta[palette_index * 4];
             packet = Effect_take_sprite_primitive();
-            gs = (u32)g << 8;
-            rm = r & 0xFF; /* the masks stay: the asm has an andi for each (removing this one changes 13 lines and shrinks the function from 604 to 600 bytes) */
-            r2m = r2 & 0xFF; /* removing this mask changes 5 lines (604 to 600 bytes) */
-            g2s = (u32)(g2 & 0xFF) << 8;
+            gs = (u32)v << 8;
+            rm = u & 0xFF; /* the masks stay: the asm has an andi for each (removing this one changes 13 lines and shrinks the function from 604 to 600 bytes) */
+            r2m = u2 & 0xFF; /* removing this mask changes 5 lines (604 to 600 bytes) */
+            g2s = (u32)(v2 & 0xFF) << 8;
             packet[1] = 0x2C808080 - spark->shade * 0x80808;
             packet[2] = q.x | ((u32)q.y << 16);
             packet[4] = q.z; /* stored before packet[3] and packet[6] last: the order the schedule needs (the m2c order differs in 29 lines) */
