@@ -40,6 +40,13 @@ ROW = "main:func_A#1"
 JOB = "jobfin01"
 
 
+@pytest.fixture(autouse=True)
+def fake_farm_opt_in(monkeypatch):
+    """The fake custom client is the retired-farm seam (tools/farm_gate.py): opt in here, as tests/conftest.py does for the suites it lists
+    by name (first MJS run of this file, 261217-121545-fe9e90: 31 cases stopped at the gate with exit 2)."""
+    monkeypatch.setenv("MML_FARM", "1")
+
+
 @pytest.fixture
 def renv(tmp_path, monkeypatch):
     e = tps.Env(tmp_path, monkeypatch)
