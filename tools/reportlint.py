@@ -225,6 +225,7 @@ import protectlint  # noqa: E402
 import recipelint  # noqa: E402
 import retrypool  # noqa: E402
 import reportaudit  # noqa: E402
+from rangebase import comparison_base  # noqa: E402
 import reporttime  # noqa: E402
 import tablesum  # noqa: E402
 from routelint import report_range  # noqa: E402
@@ -439,7 +440,7 @@ def np_compare(block, tree, rbase, rtip, meta, report_text=""):
     if pasted_end != real_end:
         problems.append(f"the pasted result line is {('`' + pasted_end[:160] + '`') if pasted_end else 'missing'}, but namepreflight "
                         f"over the review range (master {master}) prints `{real_end}`: paste the real run's line, byte for byte")
-    changed = set((git(tree, "diff", "--name-only", "--no-renames", rbase, rtip) or "").splitlines())
+    changed = set((git(tree, "diff", "--name-only", "--no-renames", comparison_base(tree, rbase, rtip), rtip) or "").splitlines())
     real_entries = set(rp_["entries"])
     covered, ownerless = set(), set()
     for e in p["entries"]:
@@ -629,6 +630,10 @@ def changed_names(tree, base, tip, at):
     non-ASCII bytes is one unquoted path; m7-retrolint4fix2 review, finding 3), or ([], reason). A path AT does not hold was
     deleted: it is left out by the revision tree, never by a failed read."""
     out = []
+    try:
+        base = comparison_base(tree, base, tip)
+    except (OSError, RuntimeError, subprocess.CalledProcessError) as e:
+        return [], str(e)
     for args in (["diff", "-z", "--name-only", base, tip], ["ls-tree", "-r", "-z", "--name-only", "--full-tree", at]):
         try:
             r = subprocess.run(["git", *args], cwd=tree, capture_output=True)
@@ -1523,7 +1528,7 @@ def tip_gates(tree, base, tip, lines, runs, line):
     (RETRO-Q1, user 2026-12-04: no path `covered()` accepts) changes neither set. LINES are the report lines with fences and
     quoted diagnostics blanked."""
     at = tip                     # the report's tip (its review range's); a HEAD moved past it is [T1]/[T2]'s finding
-    paths = reportaudit.git(tree, "diff", "--name-only", base, tip).splitlines()
+    paths = reportaudit.git(tree, "diff", "--name-only", comparison_base(tree, base, tip), tip).splitlines()
     out = []
     for rule, kind, passed, wanted, what, fix in (
             ("H7", "make mergetests-range", False, [p for p in paths if p.startswith(MERGETESTS_INPUTS)],
@@ -4372,7 +4377,13 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     found, unchecked = exit_claims(lines, runs, in_fence)
     out += found
     notes += unchecked
-    docs = added_doc_lines(tree, rbase, rtip, changed, re.sub(r"-r\d+$", "", stem)) if stem else []
+    diff_base = rbase
+    if tree and rbase and rtip:
+        try:
+            diff_base = comparison_base(tree, rbase, rtip)
+        except (OSError, RuntimeError, subprocess.CalledProcessError) as e:
+            out.append(("G2", 1, f"cannot compare range trees: {e}"))
+    docs = added_doc_lines(tree, diff_base, rtip, changed, re.sub(r"-r\d+$", "", stem)) if stem else []
     found, unchecked = unsupported_passes(lines, runs, in_fence, docs, brief)
     out += found
     notes += unchecked
@@ -4386,7 +4397,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     if tree and rbase and rtip:
         g_line = field[1] if field else next((i for i, x in enumerate(lines, 1) if re.search(r"review range", x, re.I)), 1)
         found, unchecked = range_merges(tree, rbase, rtip, g_line, brief, infos)
-        out += found + rename_outs(tree, rbase, rtip, g_line)
+        out += found + rename_outs(tree, diff_base, rtip, g_line)
         notes += unchecked
         found, unchecked = acceptance_files(brief, tree, rbase, rtip, g_line)
         out += found
@@ -4423,7 +4434,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
             except Exception as error:
                 out.append((rule, 1, f"evidence could not be checked: {error}"))
         try:
-            audit_changed = reportaudit.git(tree, "diff", "--name-only", audit_base, audit_tip).splitlines()
+            audit_changed = reportaudit.git(tree, "diff", "--name-only", comparison_base(tree, audit_base, audit_tip), audit_tip).splitlines()
             found, unchecked = reportaudit.variants(tree, audit_base, audit_tip, text, audit_changed)
             out += found
             notes += unchecked
@@ -4436,7 +4447,7 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     h_paths = None
     if tree and audit_bounds:
         try:
-            h_paths = reportaudit.git(tree, "diff", "--name-only", audit_bounds[0], audit_bounds[1]).splitlines()
+            h_paths = reportaudit.git(tree, "diff", "--name-only", comparison_base(tree, *audit_bounds), audit_bounds[1]).splitlines()
         except Exception:
             h_paths = None
     out += red_required(lines, runs, brief, in_fence, status, h_paths)

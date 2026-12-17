@@ -75,6 +75,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / "tools"))
 sys.path.insert(0, str(ROOT / "tools" / "mjs"))
+import rangebase  # noqa: E402
 
 # honest -t per kind (jobs are killed at -t; MJS starts a -c <= 4 job with -t <= 15m ahead of same-priority jobs): a commit gate
 # ran 147-155 s (MJS 261209-094132-e8ff3f, 261209-095008-1fd4e4), a tip gate's home half 923-1,044 s (261209-095053-ce6a36,
@@ -107,12 +108,12 @@ def slug(task):
 
 def changed(base, rev):
     """Every path the range touches, deletions included (the mergetests trigger)."""
-    return [p for p in (git("diff", "--name-only", base, rev) or "").splitlines() if p]
+    return [p for p in (git("diff", "--name-only", rangebase.comparison_base(ROOT, base, rev), rev) or "").splitlines() if p]
 
 
 def deleted(base, rev):
     """The paths the range deletes (not at REV: never handed to pytest; m7-slmjs1fix1)."""
-    return [p for p in (git("diff", "--name-only", "--diff-filter=D", base, rev) or "").splitlines() if p]
+    return [p for p in (git("diff", "--name-only", "--diff-filter=D", rangebase.comparison_base(ROOT, base, rev), rev) or "").splitlines() if p]
 
 
 def other_tips(current):
@@ -190,15 +191,21 @@ def pair(also):
     return name, cmd
 
 
-def steps(kind, task, base, rev, files, tips, also, gone=()):
+def steps(kind, task, base, rev, files, tips, also, gone=(), side=None):
     """[(check name, shell command)] for KIND at REV, quick checks first and the long suites last. FILES: the range's changed
     paths (deletions too); GONE: those deleted at REV (out of the pytest selection, still a mergetests trigger)."""
     out = [("make check", MAKE_CHECK)]
     if kind == "commit":
         return out + [pair(c) for c in also]
+    # Recreate the comparison tree inside the job. A synthetic tree object
+    # in the submitting repo is not part of the published commit history.
+    whitespace = f"git diff --check {base} {rev}"
+    if side:
+        whitespace = (f"before=$({PY} tools/rangebase.py {base} {rev} {side}) && "
+                      f'git diff --check "$before" {rev}')
     out += [("make pc-check", "make pc-check 2>&1 | tail -n 30"),
             ("make hygiene", "make hygiene 2>&1 | tail -n 30"),
-            ("git diff --check", f"git diff --check {base} {rev}"),
+            ("git diff --check", whitespace),
             ("claimslint", f"{PY} tools/claimslint.py --range {base}..{rev} --task {shlex.quote(task)}")]
     if tips:
         shas = [s for _n, s in tips]
@@ -213,7 +220,8 @@ def steps(kind, task, base, rev, files, tips, also, gone=()):
         # default (MJS 261214-013718-64458e on white-box cut it at the cap): the gate gives it MERGETESTS_CAP (inside the
         # tip gate's -t 90m, SIZES)
         out.append(("make mergetests-range", f"MERGETESTS_CAP={MERGETESTS_CAP} make mergetests-range BASE={base} 2>&1 | tail -n 30"))
-    out += [pair(c) for c in also]
+    for name, cmd in map(pair, also):
+        out.append((name, f"export MML_RANGE_INTEGRATION={side}\n{cmd}" if side else cmd))
     if kind == "final":
         out += [("make pc-test", "make pc-test 2>&1 | tail -n 40"),
                 ("make pc-san-test", "make pc-san-test 2>&1 | tail -n 40")]
@@ -959,7 +967,8 @@ def main(argv=None):
     also, notes = stage_briefs(a.also, publish=not a.dry_run)
     for n in notes:
         print(n)
-    checks = steps(a.kind, a.task, base, sha, files, tips, also, gone)
+    side = rangebase.integration_parent(ROOT, base, sha) if base else None
+    checks = steps(a.kind, a.task, base, sha, files, tips, also, gone, side)
     halves, why = plan(a.kind, checks, sha, "auto" if a.route == "split" else a.route)
     print(why)
     import gateplan

@@ -70,7 +70,9 @@ def main(argv=None):
         if a.master:
             git(a.repo, "rev-parse", "--verify", f"{master}^{{commit}}")
         base = a.base or git(a.repo, "merge-base", "HEAD", master).stdout.strip()
-        changed = set(git(a.repo, "diff", "--name-only", f"{base}..HEAD").stdout.split())
+        from rangebase import comparison_base
+        diff_base = comparison_base(a.repo, base, "HEAD", master)
+        changed = set(git(a.repo, "diff", "--name-only", diff_base, "HEAD").stdout.split())
         branches = a.branches.split(",") if a.branches else [b for b in [master, *OPEN_BRANCHES] if b != own]
         bad = []
         for b in branches:

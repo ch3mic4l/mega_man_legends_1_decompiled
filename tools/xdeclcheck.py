@@ -286,6 +286,8 @@ def main_range(a, b, baseline=False):
         a, b = (git("rev-parse", "--verify", "--quiet", c + "^{commit}").strip() for c in (a, b))
         read = functools.lru_cache(maxsize=None)(git)       # immutable blobs/trees: read each sibling once
         steps, origins = rename_steps(a, b) if baseline else ({}, {})
+        from rangebase import comparison_base
+        a = comparison_base(".", a, b)
         names = set()
         moved = {}
         for row in git("diff", "--name-status", "-M", "--diff-filter=AMR", a, b, "--", "src", "include").splitlines():
