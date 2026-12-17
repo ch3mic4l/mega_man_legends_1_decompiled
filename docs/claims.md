@@ -869,6 +869,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-cdcall1 r1: m7-cdcall1 r1: docs/claims.md (own row), src/main/game_80017618.c (Cd_state_read_range, Cd_read_buffer_start, Cd_state_read_chunks only), src/pc/functest/Cd_state_read_range.c, src/pc/functest/Cd_read_buffer_start.c, src/pc/functest/Cd_state_read_chunks.c (their fixtures), docs/naming/main-80010000.md (own rows only), docs/hard/hard-m7-cdcall1.md (trials), docs/hard/hard-m7-ringlife1.md (carried P3 figures), local test: lane tip (orchestrator) | released |
 | lane4 | m7-fieldname1 r1: m7-fieldname1 r1 (mml-m7-fieldname1-r1, BASE d2e0bf62e801): docs/claims.md (own row), tools/rename_field.py, tests/test_rename.py, include/plwork.h, docs/naming/other.md, docs/naming-log/general.md; local test: lane tip (orchestrator) | released |
 | lane8 | m7-snapchain1 r1: tools/mjs/run.py, tools/mjs/gate.py, tools/mjs/revlint_job.py, tests/test_codesnap.py, tests/test_gateasync.py, tests/test_revlint_job.py, docs/mjs.md, docs/commands.md (missing code snapshot fallback) | released |
+| lane8 | m7-reapply238 r1: src/ovl/st1d/text.c (St1d_step_burst_then_fade only), src/pc/functest/st1d_St1d_step_burst_then_fade.c, docs/hard/tail-census.md (F238 only), docs/hard/hard-m7-reapply238.md (if refused), docs/claims.md (own row), local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
