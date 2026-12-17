@@ -759,6 +759,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane6 | m7-revlintcollect1 r1: tools/mjs/revlint_job.py, tests/test_revlint_job.py, docs/team.md (review_rangelint line); Servbot branch m7-revlintcollect1 (servbot/core.py, servbot/dispatch.py, tests/test_prereview.py, README.md); local test: lane tip (orchestrator) | released |
 | lane7 | m7-tailcensus1 r1: docs/hard/tail-census.md (new research census only), docs/claims.md (own row), local test: lane tip (orchestrator) | live |
 | lane7 | m7-tailcensus1 r1: docs/hard/tail-census.md (new research census only), docs/claims.md (own row), local test: lane tip (orchestrator) | released |
+| lane7 | m7-tailcensus1 r1: docs/hard/tail-census.md (new research census only), docs/claims.md (own row), local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
