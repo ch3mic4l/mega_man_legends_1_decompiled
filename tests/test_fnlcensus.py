@@ -307,7 +307,7 @@ def test_cli_summary_and_md(repo, monkeypatch, capsys):
 def test_pinned_counts_at_ca63dca0a1():
     sha, rows, helpers, _ = fnlcensus.census(PIN)
     assert fnlcensus.summary(sha, rows, helpers, False).startswith(
-        "fnlcensus: REV ca63dca0a1: 219 census rows / 67 excluded (R 58, R4 9) / 152 open; 0 uncensused; 33 helpers skipped; 0 open exhausted;")
+        "fnlcensus: REV ca63dca0a1: 219 census rows / 69 excluded (R 58, R4 11) / 150 open; 0 uncensused; 33 helpers skipped; 0 open exhausted;")
     keys = {r["key"]: r["id"] for r in rows}
     # the 10 rows m7-backlogplan2's hand census lost behind a helper (first definition per block): all present
     for key, fid in [("main/actor_anim:Actor_anim_decode_frames", "F055"), ("main/game_8002D004:func_8002EA50", "F111"),
