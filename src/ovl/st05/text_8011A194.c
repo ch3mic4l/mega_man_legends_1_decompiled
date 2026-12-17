@@ -402,7 +402,7 @@ void St05_init_scene_actor_vertical_motion(StgRec *arg0, StgRec *arg1, StgCnt *a
 void St05_step_vertical_accelerate(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_step_scene_actor_vertical_coast(StgRec *arg0, StgRec *arg1, StgCnt *arg2);
 void St05_init_mode_actor_anim_9(StgRec *arg0);
-void func_80110A00(StgRec *arg0);
+void St05_step_actor_walk_hold_turn(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 St05_actor_slot_handlers[];
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -7899,7 +7899,7 @@ void St05_init_scaled_model_on_signal(StgRec *obj) {
 /* Switch on f09. 0: while f0E (signed) is not 0 counts it down and takes 0x40 off St05_model_rotation_x, then sets f09 to 1. 1: when f0F is not 0 sets f09 to 2, f0E to 8 and
  * f0F to 0. 2: while f0E is not 0 counts it down and adds 0x80 to St05_model_rotation_x, then adds 1 to f08. After the switch it rebuilds the matrix at +0x18 as identity,
  * turns it about X by (s16)St05_model_rotation_x (RotMatrixX) and scales it by the vector at St05_model_scale_vector. */
-void func_80127AD0(StgRec *obj) {
+void St05_step_timed_x_tilt(StgRec *obj) {
     MATRIX *matrix;
     /* NEEDED (formlint): local `first_countdown`: s8 -> s32: 17 differing lines, size 344 -> 340 B. */
     s8 first_countdown;

@@ -317,30 +317,30 @@ def test_comma_expression_assignment_makes_a_table_alias():
     assert [h for h in lint(record) if "byte view of a record" in h]
 
 
-# Check 10 and its one ruled site (m7-mainname34 r1, orchestrator 2026-11-25 20:40): st0e's `void func_801021D4();` is allowed by the user
+# Check 10 and its one ruled site (m7-mainname34 r1, orchestrator 2026-11-25 20:40): st0e's `void St0e_step_cardon_scene_actor();` (was `func_801021D4`) is allowed by the user
 # ruling of 2026-11-01 (fewer arguments from St0e_init_scene_actor; the callee never reads the other two). The allow entry names the path, the
 # function and the exact declaration, so no other empty-paren declaration passes.
 RULED_PATH = "src/ovl/st0e/text_8010148C.c"
-RULED_SRC = ("typedef struct { s32 f00; } StgRec;\nvoid func_801021D4();\nvoid St0e_caller(StgRec *actor) {\n    func_801021D4(actor);\n}\n"
-             "void func_801021D4(StgRec *rec, s32 unused1, s32 unused2) {\n    rec->f00 = 0;\n}\n")
-CHECK10 = "declared `func_801021D4()` (no prototype) but defined with parameters"
+RULED_SRC = ("typedef struct { s32 f00; } StgRec;\nvoid St0e_step_cardon_scene_actor();\nvoid St0e_caller(StgRec *actor) {\n    St0e_step_cardon_scene_actor(actor);\n}\n"
+             "void St0e_step_cardon_scene_actor(StgRec *rec, s32 unused1, s32 unused2) {\n    rec->f00 = 0;\n}\n")
+CHECK10 = "declared `St0e_step_cardon_scene_actor()` (no prototype) but defined with parameters"
 
 
-def check10_hits(src, path, name="func_801021D4"):
+def check10_hits(src, path, name="St0e_step_cardon_scene_actor"):
     return [h for h in extentlint.lint(src, src, None, path=path) + extentlint.lint("", src, {name}, path=path)
             if "(no prototype) but defined with parameters" in h]
 
 
 def test_check1_honours_the_same_ruled_site_only():
-    assert extentlint.lint("", "void func_801021D4();\n", path=RULED_PATH) == []
-    assert extentlint.lint("", "void func_801021D4();\n", path="src/ovl/st0e/text.c")[0].startswith("func_801021D4: declared without parameters")
+    assert extentlint.lint("", "void St0e_step_cardon_scene_actor();\n", path=RULED_PATH) == []
+    assert extentlint.lint("", "void St0e_step_cardon_scene_actor();\n", path="src/ovl/st0e/text.c")[0].startswith("St0e_step_cardon_scene_actor: declared without parameters")
     assert extentlint.lint("", "void func_80102104();\n", path=RULED_PATH)[0].startswith("func_80102104: declared without parameters")
 
 
 def test_check10_ruled_site_passes():
     assert check10_hits(RULED_SRC, RULED_PATH) == []
     assert check10_hits(RULED_SRC, "/home/x/MML1-lane3/" + RULED_PATH) == []     # any worktree's copy of that path
-    assert extentlint.ruled_empty_paren(RULED_PATH, "func_801021D4", "void func_801021D4();").startswith("user 2026-11-01")
+    assert extentlint.ruled_empty_paren(RULED_PATH, "St0e_step_cardon_scene_actor", "void St0e_step_cardon_scene_actor();").startswith("user 2026-11-01")
 
 
 @pytest.mark.parametrize("path", [None, "src/ovl/st0e/text.c", "src/ovl/st13/text_8010148C.c", "src/ovl/st0e/xtext_8010148C.c"])
@@ -350,11 +350,11 @@ def test_check10_same_declaration_elsewhere_still_fails(path):
 
 
 def test_check10_unruled_declaration_in_the_ruled_file_still_fails():
-    src = RULED_SRC.replace("func_801021D4", "func_80102104")
+    src = RULED_SRC.replace("St0e_step_cardon_scene_actor", "func_80102104")
     hits = check10_hits(src, RULED_PATH, "func_80102104")
     assert hits and "func_80102104: declared `func_80102104()`" in hits[0]
     # another spelling of the ruled declaration is not the ruled line either
-    src = RULED_SRC.replace("void func_801021D4();", "extern void func_801021D4();")
+    src = RULED_SRC.replace("void St0e_step_cardon_scene_actor();", "extern void St0e_step_cardon_scene_actor();")
     assert check10_hits(src, RULED_PATH)
 
 
@@ -362,13 +362,13 @@ def test_check10_unruled_declaration_in_the_ruled_file_still_fails():
 def test_check10_range_honours_the_ruled_path_only(repo, inherited):
     d, git, sha = repo
     (d / "src" / "ovl" / "st0e").mkdir(parents=True)
-    old = RULED_SRC if inherited else RULED_SRC.replace("void func_801021D4();\n", "")
+    old = RULED_SRC if inherited else RULED_SRC.replace("void St0e_step_cardon_scene_actor();\n", "")
     (d / "src" / "ovl" / "st0e" / "text_8010148C.c").write_text(old)
     (d / "src" / "ovl" / "st99" / "text.c").write_text(old)
     git("add", "-A")
     git("commit", "-qm", "b")
     a = sha()
-    for p in ("src/ovl/st0e/text_8010148C.c", "src/ovl/st99/text.c"):        # change func_801021D4's body in both files
+    for p in ("src/ovl/st0e/text_8010148C.c", "src/ovl/st99/text.c"):        # change St0e_step_cardon_scene_actor's body in both files
         (d / p).write_text(RULED_SRC.replace("rec->f00 = 0;", "rec->f00 = 1;"))
     git("commit", "-qam", "c")
     rc, out, _ = run("--range", a, sha(), cwd=d)
@@ -376,7 +376,7 @@ def test_check10_range_honours_the_ruled_path_only(repo, inherited):
     # introducing the same declaration must still fail outside the ruled path.
     assert rc == (0 if inherited else 1)
     prefix = "inherited: " if inherited else ""
-    assert f"{prefix}LINT src/ovl/st99/text.c: func_801021D4: declared `func_801021D4()`" in out
+    assert f"{prefix}LINT src/ovl/st99/text.c: St0e_step_cardon_scene_actor: declared `St0e_step_cardon_scene_actor()`" in out
     assert "src/ovl/st0e/" not in out
 
 

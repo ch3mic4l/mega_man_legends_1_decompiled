@@ -919,8 +919,8 @@ void St02_step_flight_scene_layers(StgHdlRec *scene) {
     }
 }
 
-/* When the word at +0x0C (f0C..f0F) is 0: D_800BBC88 and D_800BBC50 are cleared. */
-void func_80101588(StgHdlRec *h) {
+/* Flight scene cue 0x10 (D_8010738C): when the word at +0x0C (f0C..f0F) is 0, clears the two flight layer flags D_800BBC88 and D_800BBC50. */
+void St02_clear_flight_scene_layers(StgHdlRec *h) {
     if (*(u32 *)&((StgRec *)h)->f0C == 0) { /* PS1-layout */
         D_800BBC88 = 0;
         D_800BBC50 = 0;
@@ -2136,8 +2136,8 @@ void St02_advance_linked_phase_on_timer(StgRec *rec) {
     }
 }
 
-/* Empty: the body does nothing. */
-void func_8010388C(StgRec *rec) {}
+/* Slot 3 of the animation 07 step table (0x80107984): terminal empty idle handler. */
+void St02_idle_animation_07_3(StgRec *rec) {}
 
 /* The Stg_start_animation_7 family (same asm, tools/families.py --extent; m7-extfam3 r1): also st07, st15, st18, st1e. The first of the two st02 copies (the suffix rule, docs/naming.md). */
 /* When state is 0: func_800322A8(rec, 7, 0) and state += 1. */
