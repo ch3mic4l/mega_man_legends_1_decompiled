@@ -513,10 +513,7 @@ extern u8 St13_entry_object_alternate_reach_box[];
 void Stg_entry_object_step(StgRec *arg0);
 
 /* The same body as st14 Stg_init_entry_object (the setup of a stage entry object; see there). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: P-Q1 (2026-11-29) admits the register-only height copy w2. P-Q2 admits a typed matrix at +0x18.
- * This body retains pad[4] (frame-pad), the D_800C1CA4 address across three calls (addr-across-call), and the raw
- * +0x2C pointer (D7). PS1 build is INCLUDE_ASM. Functest: st13_Stg_init_entry_object (entryinit.h). */
+/* PS1EXACT(M34/P4/D17/D7): The word at +0x28 writes matrix padding through the record view. Keep pad[4], the saved flag address and raw +0x2C pointer. */
 void Stg_init_entry_object(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
@@ -659,9 +656,6 @@ void Stg_init_entry_object(StgRec *obj) {
     obj->f0D = 0x78;
     Stg_entry_object_step(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st13/nonmatchings/text_80104F90", Stg_init_entry_object);
-#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 St13_entry_object_state_handlers[];

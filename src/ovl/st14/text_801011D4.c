@@ -560,11 +560,7 @@ void Stg_entry_object_step(StgRec *arg0);
  * flag D_800C1CA4 set: state 0, f38.y set to -0x181 or -1, f0E = 8) or, when the player stands on the object's x and z, puts the player at the object (position, saved
  * position, heading + 0x800), starts the effect func_80048EA4 with sound 0x176, sets f0E = 8, f09 = 2 and D_800C1CA4 = 1 (not when the player kind is already 3). In the other
  * stages it picks the table by the sign of f0F and applies the saved offsets D_800C1CAA, CA6 and CA8 to f38.y. The object is unidentified. */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: P-Q1 (2026-11-29) admits the register-only height copy w2. P-Q2 admits a typed matrix at +0x18.
- * The word store f28 = 0x1000 spans m[2][2] and padding at +0x2A..+0x2B, refused under [M34] (hard-m7-fnlstage5 P123).
- * This body retains pad[4] (frame-pad), the D_800C1CA4 address across three calls (addr-across-call), and the raw
- * +0x2C pointer (D7). PS1 build is INCLUDE_ASM. Functest: st14_Stg_init_entry_object (entryinit.h). */
+/* PS1EXACT(M34/P4/D17/D7): The word at +0x28 writes matrix padding through the record view. Keep pad[4], the saved flag address and raw +0x2C pointer. */
 void Stg_init_entry_object(StgRec *obj) {
     PL_WORK *pl;
     u8 *p2c;
@@ -707,9 +703,6 @@ void Stg_init_entry_object(StgRec *obj) {
     obj->f0D = 0x78;
     Stg_entry_object_step(obj);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_801011D4", Stg_init_entry_object);
-#endif
 
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 St14_entry_object_phases[];
