@@ -2740,14 +2740,14 @@ Linked comparison: 114/3007, 2680/2616. Normal ELF: link failed (undefined D_800
                      cam->target.w[1] = D_800B51C6[0] - cam->height;
 @@ -96,8 +96,10 @@
                  }
-                 if (Player_camera_probe_mode[0] == 1) {
+                 if (D_800B55FD[0] == 1) {
 +                    s16 probe[4];
                      *PS1_P(s16, PS1_A(&D_80098660)) = cam->f98;
                      *PS1_P(s16, PS1_A(&D_80098662)) = cam->f9C;
                      *PS1_P(s16, PS1_A(&D_80098664)) = cam->fA0;
--                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), Camera_probe_vector, 0xFFFF) == 0) {
+-                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
 +                    memcpy(probe, PS1_P(u8, PS1_A(&D_80098660)), sizeof(probe));
-+                    if (func_80049C54((u8 *)probe, (u8 *)probe, Camera_probe_vector, 0xFFFF) == 0) {
++                    if (func_80049C54((u8 *)probe, (u8 *)probe, D_80097D60, 0xFFFF) == 0) {
                          Camera_distance_hold = 0x3C;
                          Camera_follow_distance += 0xA;
 ```
@@ -2763,14 +2763,14 @@ Linked comparison: 76/1697, 2652/2616. Normal ELF: 264/663 words, 2652/2616 B, d
 +++ snapshot/src/main/game_80037534.c
 @@ -96,8 +96,10 @@
                  }
-                 if (Player_camera_probe_mode[0] == 1) {
+                 if (D_800B55FD[0] == 1) {
 +                    s16 probe[4];
                      *PS1_P(s16, PS1_A(&D_80098660)) = cam->f98;
                      *PS1_P(s16, PS1_A(&D_80098662)) = cam->f9C;
                      *PS1_P(s16, PS1_A(&D_80098664)) = cam->fA0;
--                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), Camera_probe_vector, 0xFFFF) == 0) {
+-                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
 +                    memcpy(probe, PS1_P(u8, PS1_A(&D_80098660)), sizeof(probe));
-+                    if (func_80049C54((u8 *)probe, (u8 *)probe, Camera_probe_vector, 0xFFFF) == 0) {
++                    if (func_80049C54((u8 *)probe, (u8 *)probe, D_80097D60, 0xFFFF) == 0) {
                          Camera_distance_hold = 0x3C;
                          Camera_follow_distance += 0xA;
 ```
@@ -6018,7 +6018,7 @@ Linked comparison: 42/1510, 328/328. Normal ELF: 32/82 words, 328/328 B, differs
 -    D_80098B20 &= ~pending_5a4;
 -    D_800987CC &= ~pending_32x10c;
 -    Pool_class80_in_use[0] &= ~pending_48_bank0;
--    Pool_class80_in_use_high &= ~pending_48_bank1;
+-    D_8009883C &= ~pending_48_bank1;
 -    Pool_classC0_in_use &= ~pending_24;
 -    D_800989CC &= ~pending_50;
 +    Pool_child_effect_in_use &= remove0;
@@ -6026,7 +6026,7 @@ Linked comparison: 42/1510, 328/328. Normal ELF: 32/82 words, 328/328 B, differs
 +    D_80098B20 &= remove2;
 +    D_800987CC &= remove3;
 +    Pool_class80_in_use[0] &= remove4;
-+    Pool_class80_in_use_high &= remove5;
++    D_8009883C &= remove5;
 +    Pool_classC0_in_use &= remove6;
 +    D_800989CC &= remove7;
  }
@@ -6051,7 +6051,7 @@ Linked comparison: 42/1510, 328/328. Normal ELF: 32/82 words, 328/328 B, differs
 +    u32 keep2 = D_80098B20 & ~D_80098B64;
 +    u32 keep3 = D_800987CC & ~D_80098808;
 +    u32 keep4 = Pool_class80_in_use[0] & ~D_800988C8[0];
-+    u32 keep5 = Pool_class80_in_use_high & ~D_800988CC;
++    u32 keep5 = D_8009883C & ~D_800988CC;
 +    u32 keep6 = Pool_classC0_in_use & ~Pool_classC0_pending;
 +    u32 keep7 = D_800989CC & ~Pool_classE0_pending;
      D_80098A60 = 0;
@@ -6064,7 +6064,7 @@ Linked comparison: 42/1510, 328/328. Normal ELF: 32/82 words, 328/328 B, differs
 -    D_80098B20 &= ~pending_5a4;
 -    D_800987CC &= ~pending_32x10c;
 -    Pool_class80_in_use[0] &= ~pending_48_bank0;
--    Pool_class80_in_use_high &= ~pending_48_bank1;
+-    D_8009883C &= ~pending_48_bank1;
 -    Pool_classC0_in_use &= ~pending_24;
 -    D_800989CC &= ~pending_50;
 +    Pool_child_effect_in_use = keep0;
@@ -6072,7 +6072,7 @@ Linked comparison: 42/1510, 328/328. Normal ELF: 32/82 words, 328/328 B, differs
 +    D_80098B20 = keep2;
 +    D_800987CC = keep3;
 +    Pool_class80_in_use[0] = keep4;
-+    Pool_class80_in_use_high = keep5;
++    D_8009883C = keep5;
 +    Pool_classC0_in_use = keep6;
 +    D_800989CC = keep7;
  }
@@ -6180,12 +6180,12 @@ Linked comparison: 35/890, 256/244. Normal ELF: 6/64 words, 256/244 B, differs.
 +    s32 offset = 0;
 
 -    for (i = 0; i < 16; i++) {
--        Actor_effect_counts_by_class[i] = 0;
+-        D_8009856C[i] = 0;
 -    }
-+    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[0], Actor_effect_counts_by_class[1], Actor_effect_counts_by_class[2], Actor_effect_counts_by_class[3], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[4], Actor_effect_counts_by_class[5], Actor_effect_counts_by_class[6], Actor_effect_counts_by_class[7], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[8], Actor_effect_counts_by_class[9], Actor_effect_counts_by_class[10], Actor_effect_counts_by_class[11], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[12], Actor_effect_counts_by_class[13], Actor_effect_counts_by_class[14], Actor_effect_counts_by_class[15], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(D_8009856C[8], D_8009856C[9], D_8009856C[10], D_8009856C[11], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(D_8009856C[12], D_8009856C[13], D_8009856C[14], D_8009856C[15], 0, 0, 0, 0);
      mode = D_800B5320[0];
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
 -        if (slot[0] & 1) {
@@ -6194,7 +6194,7 @@ Linked comparison: 35/890, 256/244. Normal ELF: 6/64 words, 256/244 B, differs.
 +        if (Pool_child_effect_records[offset] & 1) {
 +            id = Pool_child_effect_records[offset + 2] - 0x80;
              if (id < 0x10) {
-                 Actor_effect_counts_by_class[id]++;
+                 D_8009856C[id]++;
 ```
 
 ### indexed-limit
@@ -6213,12 +6213,12 @@ Linked comparison: 29/750, 260/244. Normal ELF: 4/65 words, 260/244 B, differs.
 +    s32 offset = 0;
 
 -    for (i = 0; i < 16; i++) {
--        Actor_effect_counts_by_class[i] = 0;
+-        D_8009856C[i] = 0;
 -    }
-+    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[0], Actor_effect_counts_by_class[1], Actor_effect_counts_by_class[2], Actor_effect_counts_by_class[3], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[4], Actor_effect_counts_by_class[5], Actor_effect_counts_by_class[6], Actor_effect_counts_by_class[7], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[8], Actor_effect_counts_by_class[9], Actor_effect_counts_by_class[10], Actor_effect_counts_by_class[11], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[12], Actor_effect_counts_by_class[13], Actor_effect_counts_by_class[14], Actor_effect_counts_by_class[15], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(D_8009856C[8], D_8009856C[9], D_8009856C[10], D_8009856C[11], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(D_8009856C[12], D_8009856C[13], D_8009856C[14], D_8009856C[15], 0, 0, 0, 0);
      mode = D_800B5320[0];
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
 -        if (slot[0] & 1) {
@@ -6227,14 +6227,14 @@ Linked comparison: 29/750, 260/244. Normal ELF: 4/65 words, 260/244 B, differs.
 +        if (Pool_child_effect_records[offset] & 1) {
 +            id = Pool_child_effect_records[offset + 2] - 0x80;
              if (id < 0x10) {
-                 Actor_effect_counts_by_class[id]++;
+                 D_8009856C[id]++;
 @@ -26,4 +27,7 @@
          limit_row = 3;
      }
--    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row * 16 + mode];
+-    return D_8009856C[mode] < D_800899E0[limit_row * 16 + mode];
 +    {
-+        const u8 *limits = Actor_effect_limits + limit_row * 16;
-+        return limits[mode] > Actor_effect_counts_by_class[mode];
++        const u8 *limits = D_800899E0 + limit_row * 16;
++        return limits[mode] > D_8009856C[mode];
 +    }
  }
 ```
@@ -6252,12 +6252,12 @@ Linked comparison: 40/1600, 244/244. Normal ELF: 2/61 words, 244/244 B, differs.
      u8 *slot = Pool_child_effect_records;
 
 -    for (i = 0; i < 16; i++) {
--        Actor_effect_counts_by_class[i] = 0;
+-        D_8009856C[i] = 0;
 -    }
-+    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[0], Actor_effect_counts_by_class[1], Actor_effect_counts_by_class[2], Actor_effect_counts_by_class[3], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[4], Actor_effect_counts_by_class[5], Actor_effect_counts_by_class[6], Actor_effect_counts_by_class[7], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[8], Actor_effect_counts_by_class[9], Actor_effect_counts_by_class[10], Actor_effect_counts_by_class[11], 0, 0, 0, 0);
-+    PS1_SET_BYTE_QUAD(Actor_effect_counts_by_class[12], Actor_effect_counts_by_class[13], Actor_effect_counts_by_class[14], Actor_effect_counts_by_class[15], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(D_8009856C[8], D_8009856C[9], D_8009856C[10], D_8009856C[11], 0, 0, 0, 0);
++    PS1_SET_BYTE_QUAD(D_8009856C[12], D_8009856C[13], D_8009856C[14], D_8009856C[15], 0, 0, 0, 0);
      mode = D_800B5320[0];
      for (i = 0; i < 16; i++, slot += 0x10C) {
 ```
@@ -6530,17 +6530,17 @@ Linked comparison: 58/2489, 412/416. Normal ELF: 17/104 words, 412/416 B, differ
 @@ -16,11 +16,13 @@
      for (i = 0; i < n - 1; i++) {
          for (j = i + 1; j < n; j++) {
--            u32 ci = *(u16 *)(Nearobj_pair_records + i * 12) >> 13; /* PS1-layout */
--            u32 cj = *(u16 *)(Nearobj_pair_records + j * 12) >> 13;
+-            u32 ci = *(u16 *)(D_800A2F4E + i * 12) >> 13; /* PS1-layout */
+-            u32 cj = *(u16 *)(D_800A2F4E + j * 12) >> 13;
 +            const NearRec *a = &Nearobj_table[i];
 +            const NearRec *b = &Nearobj_table[j];
 +            u32 ci = a->flags >> 13; /* PS1-layout */
 +            u32 cj = b->flags >> 13;
 
-             if (((Nearobj_pair_class_masks[ci] << cj) & 0x80) == 0) {
+             if (((D_80097D00[ci] << cj) & 0x80) == 0) {
                  continue;
              }
--            if ((*(u32 *)(Nearobj_pair_records + 2 + i * 12) >> 24) == (*(u32 *)(Nearobj_pair_records + 2 + j * 12) >> 24)) {
+-            if ((*(u32 *)(D_800A2F4E + 2 + i * 12) >> 24) == (*(u32 *)(D_800A2F4E + 2 + j * 12) >> 24)) {
 +            if (((a->link ^ b->link) & 0xff000000u) == 0) {
                  continue;
              }
@@ -6558,15 +6558,15 @@ Linked comparison: 55/2924, 416/416. Normal ELF: 9/104 words, 416/416 B, differs
 @@ -16,11 +16,11 @@
      for (i = 0; i < n - 1; i++) {
          for (j = i + 1; j < n; j++) {
--            u32 ci = *(u16 *)(Nearobj_pair_records + i * 12) >> 13; /* PS1-layout */
--            u32 cj = *(u16 *)(Nearobj_pair_records + j * 12) >> 13;
+-            u32 ci = *(u16 *)(D_800A2F4E + i * 12) >> 13; /* PS1-layout */
+-            u32 cj = *(u16 *)(D_800A2F4E + j * 12) >> 13;
 +            u32 ci = Nearobj_table[i].flags >> 13; /* PS1-layout */
 +            u32 cj = Nearobj_table[j].flags >> 13;
 
-             if (((Nearobj_pair_class_masks[ci] << cj) & 0x80) == 0) {
+             if (((D_80097D00[ci] << cj) & 0x80) == 0) {
                  continue;
              }
--            if ((*(u32 *)(Nearobj_pair_records + 2 + i * 12) >> 24) == (*(u32 *)(Nearobj_pair_records + 2 + j * 12) >> 24)) {
+-            if ((*(u32 *)(D_800A2F4E + 2 + i * 12) >> 24) == (*(u32 *)(D_800A2F4E + 2 + j * 12) >> 24)) {
 +            if ((Nearobj_table[i].link >> 24) == (Nearobj_table[j].link >> 24)) {
                  continue;
              }
@@ -6584,15 +6584,15 @@ Linked comparison: 56/2239, 428/416. Normal ELF: 6/107 words, 428/416 B, differs
 @@ -16,11 +16,11 @@
      for (i = 0; i < n - 1; i++) {
          for (j = i + 1; j < n; j++) {
--            u32 ci = *(u16 *)(Nearobj_pair_records + i * 12) >> 13; /* PS1-layout */
--            u32 cj = *(u16 *)(Nearobj_pair_records + j * 12) >> 13;
+-            u32 ci = *(u16 *)(D_800A2F4E + i * 12) >> 13; /* PS1-layout */
+-            u32 cj = *(u16 *)(D_800A2F4E + j * 12) >> 13;
 +            u32 ci = Nearobj_table[i].flags >> 13; /* PS1-layout */
 +            u32 cj = Nearobj_table[j].flags >> 13;
 
-             if (((Nearobj_pair_class_masks[ci] << cj) & 0x80) == 0) {
+             if (((D_80097D00[ci] << cj) & 0x80) == 0) {
                  continue;
              }
--            if ((*(u32 *)(Nearobj_pair_records + 2 + i * 12) >> 24) == (*(u32 *)(Nearobj_pair_records + 2 + j * 12) >> 24)) {
+-            if ((*(u32 *)(D_800A2F4E + 2 + i * 12) >> 24) == (*(u32 *)(D_800A2F4E + 2 + j * 12) >> 24)) {
 +            if (((Nearobj_table[i].link ^ Nearobj_table[j].link) & 0xff000000u) == 0) {
                  continue;
              }
@@ -9751,7 +9751,7 @@ Linked comparison: 160/7106, 1416/1444. Normal ELF: 35/361 words, 1416/1444 B, d
      u32 n;
      s32 mode = 0;
 @@ -15,4 +15,5 @@
-         mode = Player_mode8_pick_window[0];
+         mode = D_800B56E8[0];
      }
 +    fl = (PL_WORK *)D_800B51B0;
      do {
@@ -9776,7 +9776,7 @@ Linked comparison: 162/7020, 1384/1444. Normal ELF: 19/361 words, 1384/1444 B, d
      u32 n;
      s32 mode = 0;
 @@ -15,6 +15,7 @@
-         mode = Player_mode8_pick_window[0];
+         mode = D_800B56E8[0];
      }
 +    fl = (PL_WORK *)D_800B51B0;
      do {

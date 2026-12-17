@@ -37,13 +37,13 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
      s32 mode;
 -    u8 *slot = Pool_child_effect_records;
 
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[0], Actor_effect_counts_by_class[1], Actor_effect_counts_by_class[2], Actor_effect_counts_by_class[3], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[4], Actor_effect_counts_by_class[5], Actor_effect_counts_by_class[6], Actor_effect_counts_by_class[7], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[8], Actor_effect_counts_by_class[9], Actor_effect_counts_by_class[10], Actor_effect_counts_by_class[11], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[12], Actor_effect_counts_by_class[13], Actor_effect_counts_by_class[14], Actor_effect_counts_by_class[15], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[8], D_8009856C[9], D_8009856C[10], D_8009856C[11], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[12], D_8009856C[13], D_8009856C[14], D_8009856C[15], 0);
 +    mode = D_800B5320[0];
      for (i = 0; i < 16; i++) {
--        Actor_effect_counts_by_class[i] = 0;
+-        D_8009856C[i] = 0;
 -    }
 -    mode = D_800B5320[0];
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
@@ -54,8 +54,8 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
              if (id < 0x10) {
 @@ -27,2 +27,2 @@
      }
--    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row * 16 + mode];
-+    return Actor_effect_limits[limit_row][mode] > Actor_effect_counts_by_class[mode];
+-    return D_8009856C[mode] < D_800899E0[limit_row * 16 + mode];
++    return D_800899E0[limit_row][mode] > D_8009856C[mode];
 ```
 
 ### atp-E2-slotalias
@@ -71,13 +71,13 @@ Prerequisite: `atp-pre-slot-alias` ([prerequisite edits](#prerequisite-edits-for
      s32 mode;
 -    u8 *slot = Pool_child_effect_records;
 
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[0], Actor_effect_counts_by_class[1], Actor_effect_counts_by_class[2], Actor_effect_counts_by_class[3], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[4], Actor_effect_counts_by_class[5], Actor_effect_counts_by_class[6], Actor_effect_counts_by_class[7], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[8], Actor_effect_counts_by_class[9], Actor_effect_counts_by_class[10], Actor_effect_counts_by_class[11], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[12], Actor_effect_counts_by_class[13], Actor_effect_counts_by_class[14], Actor_effect_counts_by_class[15], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[8], D_8009856C[9], D_8009856C[10], D_8009856C[11], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[12], D_8009856C[13], D_8009856C[14], D_8009856C[15], 0);
 +    mode = D_800B5320[0];
      for (i = 0; i < 16; i++) {
--        Actor_effect_counts_by_class[i] = 0;
+-        D_8009856C[i] = 0;
 -    }
 -    mode = D_800B5320[0];
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
@@ -88,8 +88,8 @@ Prerequisite: `atp-pre-slot-alias` ([prerequisite edits](#prerequisite-edits-for
              if (id < 0x10) {
 @@ -27,2 +27,2 @@
      }
--    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row * 16 + mode];
-+    return Actor_effect_limits[limit_row][mode] > Actor_effect_counts_by_class[mode];
+-    return D_8009856C[mode] < D_800899E0[limit_row * 16 + mode];
++    return D_800899E0[limit_row][mode] > D_8009856C[mode];
 ```
 
 ### atp-E3-wordalias
@@ -111,7 +111,7 @@ Prerequisite: `atp-pre-word-alias` ([prerequisite edits](#prerequisite-edits-for
 +    D_80098578 = 0;
 +    mode = D_800B5320[0];
      for (i = 0; i < 16; i++) {
--        Actor_effect_counts_by_class[i] = 0;
+-        D_8009856C[i] = 0;
 -    }
 -    mode = D_800B5320[0];
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
@@ -122,8 +122,8 @@ Prerequisite: `atp-pre-word-alias` ([prerequisite edits](#prerequisite-edits-for
              if (id < 0x10) {
 @@ -27,2 +27,2 @@
      }
--    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row * 16 + mode];
-+    return Actor_effect_limits[limit_row][mode] > Actor_effect_counts_by_class[mode];
+-    return D_8009856C[mode] < D_800899E0[limit_row * 16 + mode];
++    return D_800899E0[limit_row][mode] > D_8009856C[mode];
 ```
 
 ### atp-m-raw-2d
@@ -140,12 +140,12 @@ Prerequisite: `atp-pre-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)
 -    u8 *slot = Pool_child_effect_records;
 
 +    mode = D_800B5320[0];
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[0], Actor_effect_counts_by_class[1], Actor_effect_counts_by_class[2], Actor_effect_counts_by_class[3], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[4], Actor_effect_counts_by_class[5], Actor_effect_counts_by_class[6], Actor_effect_counts_by_class[7], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[8], Actor_effect_counts_by_class[9], Actor_effect_counts_by_class[10], Actor_effect_counts_by_class[11], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[12], Actor_effect_counts_by_class[13], Actor_effect_counts_by_class[14], Actor_effect_counts_by_class[15], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[8], D_8009856C[9], D_8009856C[10], D_8009856C[11], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[12], D_8009856C[13], D_8009856C[14], D_8009856C[15], 0);
      for (i = 0; i < 16; i++) {
--        Actor_effect_counts_by_class[i] = 0;
+-        D_8009856C[i] = 0;
 -    }
 -    mode = D_800B5320[0];
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
@@ -156,8 +156,8 @@ Prerequisite: `atp-pre-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)
              if (id < 0x10) {
 @@ -27,2 +27,2 @@
      }
--    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row * 16 + mode];
-+    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row][mode];
+-    return D_8009856C[mode] < D_800899E0[limit_row * 16 + mode];
++    return D_8009856C[mode] < D_800899E0[limit_row][mode];
 ```
 
 ### atp-m-view-2d
@@ -174,12 +174,12 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
 -    u8 *slot = Pool_child_effect_records;
 
 +    mode = D_800B5320[0];
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[0], Actor_effect_counts_by_class[1], Actor_effect_counts_by_class[2], Actor_effect_counts_by_class[3], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[4], Actor_effect_counts_by_class[5], Actor_effect_counts_by_class[6], Actor_effect_counts_by_class[7], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[8], Actor_effect_counts_by_class[9], Actor_effect_counts_by_class[10], Actor_effect_counts_by_class[11], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[12], Actor_effect_counts_by_class[13], Actor_effect_counts_by_class[14], Actor_effect_counts_by_class[15], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[8], D_8009856C[9], D_8009856C[10], D_8009856C[11], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[12], D_8009856C[13], D_8009856C[14], D_8009856C[15], 0);
      for (i = 0; i < 16; i++) {
--        Actor_effect_counts_by_class[i] = 0;
+-        D_8009856C[i] = 0;
 -    }
 -    mode = D_800B5320[0];
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
@@ -190,8 +190,8 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
              if (id < 0x10) {
 @@ -27,2 +27,2 @@
      }
--    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row * 16 + mode];
-+    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row][mode];
+-    return D_8009856C[mode] < D_800899E0[limit_row * 16 + mode];
++    return D_8009856C[mode] < D_800899E0[limit_row][mode];
 ```
 
 ### atp-z-ptr-flat
@@ -206,17 +206,17 @@ Prerequisite: `atp-pre-flat` ([prerequisite edits](#prerequisite-edits-for-part-
 @@ -7,5 +7,6 @@
 
 -    for (i = 0; i < 16; i++) {
--        Actor_effect_counts_by_class[i] = 0;
+-        D_8009856C[i] = 0;
 -    }
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[0], Actor_effect_counts_by_class[1], Actor_effect_counts_by_class[2], Actor_effect_counts_by_class[3], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[4], Actor_effect_counts_by_class[5], Actor_effect_counts_by_class[6], Actor_effect_counts_by_class[7], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[8], Actor_effect_counts_by_class[9], Actor_effect_counts_by_class[10], Actor_effect_counts_by_class[11], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[12], Actor_effect_counts_by_class[13], Actor_effect_counts_by_class[14], Actor_effect_counts_by_class[15], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[8], D_8009856C[9], D_8009856C[10], D_8009856C[11], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[12], D_8009856C[13], D_8009856C[14], D_8009856C[15], 0);
      mode = D_800B5320[0];
 @@ -27,2 +28,2 @@
      }
--    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row * 16 + mode];
-+    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row * 16 + mode];
+-    return D_8009856C[mode] < D_800899E0[limit_row * 16 + mode];
++    return D_8009856C[mode] < D_800899E0[limit_row * 16 + mode];
 ```
 
 ### atp-z-raw-2d
@@ -232,13 +232,13 @@ Prerequisite: `atp-pre-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)
      s32 mode;
 -    u8 *slot = Pool_child_effect_records;
 
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[0], Actor_effect_counts_by_class[1], Actor_effect_counts_by_class[2], Actor_effect_counts_by_class[3], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[4], Actor_effect_counts_by_class[5], Actor_effect_counts_by_class[6], Actor_effect_counts_by_class[7], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[8], Actor_effect_counts_by_class[9], Actor_effect_counts_by_class[10], Actor_effect_counts_by_class[11], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[12], Actor_effect_counts_by_class[13], Actor_effect_counts_by_class[14], Actor_effect_counts_by_class[15], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[8], D_8009856C[9], D_8009856C[10], D_8009856C[11], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[12], D_8009856C[13], D_8009856C[14], D_8009856C[15], 0);
 +    mode = D_800B5320[0];
      for (i = 0; i < 16; i++) {
--        Actor_effect_counts_by_class[i] = 0;
+-        D_8009856C[i] = 0;
 -    }
 -    mode = D_800B5320[0];
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
@@ -249,8 +249,8 @@ Prerequisite: `atp-pre-2d` ([prerequisite edits](#prerequisite-edits-for-part-1)
              if (id < 0x10) {
 @@ -27,2 +27,2 @@
      }
--    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row * 16 + mode];
-+    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row][mode];
+-    return D_8009856C[mode] < D_800899E0[limit_row * 16 + mode];
++    return D_8009856C[mode] < D_800899E0[limit_row][mode];
 ```
 
 ### atp-z-view-2d
@@ -266,13 +266,13 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
      s32 mode;
 -    u8 *slot = Pool_child_effect_records;
 
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[0], Actor_effect_counts_by_class[1], Actor_effect_counts_by_class[2], Actor_effect_counts_by_class[3], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[4], Actor_effect_counts_by_class[5], Actor_effect_counts_by_class[6], Actor_effect_counts_by_class[7], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[8], Actor_effect_counts_by_class[9], Actor_effect_counts_by_class[10], Actor_effect_counts_by_class[11], 0);
-+    PS1_SET_BYTE_QUAD_WORD(Actor_effect_counts_by_class[12], Actor_effect_counts_by_class[13], Actor_effect_counts_by_class[14], Actor_effect_counts_by_class[15], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[0], D_8009856C[1], D_8009856C[2], D_8009856C[3], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[4], D_8009856C[5], D_8009856C[6], D_8009856C[7], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[8], D_8009856C[9], D_8009856C[10], D_8009856C[11], 0);
++    PS1_SET_BYTE_QUAD_WORD(D_8009856C[12], D_8009856C[13], D_8009856C[14], D_8009856C[15], 0);
 +    mode = D_800B5320[0];
      for (i = 0; i < 16; i++) {
--        Actor_effect_counts_by_class[i] = 0;
+-        D_8009856C[i] = 0;
 -    }
 -    mode = D_800B5320[0];
 -    for (i = 0; i < 16; i++, slot += 0x10C) {
@@ -283,8 +283,8 @@ Prerequisite: `atp-pre-2d-slot` ([prerequisite edits](#prerequisite-edits-for-pa
              if (id < 0x10) {
 @@ -27,2 +27,2 @@
      }
--    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row * 16 + mode];
-+    return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row][mode];
+-    return D_8009856C[mode] < D_800899E0[limit_row * 16 + mode];
++    return D_8009856C[mode] < D_800899E0[limit_row][mode];
 ```
 
 ## func_80031D5C
@@ -1295,8 +1295,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
      for (i = 0; i < 0x20; i++) {
 @@ -36,5 +36,5 @@
      Pool_class80_in_use[0] = 0;
--    Pool_class80_in_use_high = 0;
-+    Pool_class80_in_use_high[0] = 0;
+-    D_8009883C = 0;
++    D_8009883C[0] = 0;
      D_800988C8[0] = 0;
 -    D_800988CC = 0;
 +    D_800988CC[0] = 0;
@@ -1374,8 +1374,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x80;
      Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
      Pool_class80_in_use[0] = 0;
--    Pool_class80_in_use_high = 0;
-+    Pool_class80_in_use_high[0] = 0;
+-    D_8009883C = 0;
++    D_8009883C[0] = 0;
      D_800988C8[0] = 0;
 -    D_800988CC = 0;
 +    D_800988CC[0] = 0;
@@ -1464,8 +1464,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x80;
      Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
      Pool_class80_in_use[0] = 0;
--    Pool_class80_in_use_high = 0;
-+    Pool_class80_in_use_high[0] = 0;
+-    D_8009883C = 0;
++    D_8009883C[0] = 0;
      D_800988C8[0] = 0;
 -    D_800988CC = 0;
 +    D_800988CC[0] = 0;
@@ -1554,8 +1554,8 @@ Prerequisite: `pra-pre-arrays` ([prerequisite edits](#prerequisite-edits-for-par
 +    tag = 0x80;
      Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
      Pool_class80_in_use[0] = 0;
--    Pool_class80_in_use_high = 0;
-+    Pool_class80_in_use_high[0] = 0;
+-    D_8009883C = 0;
++    D_8009883C[0] = 0;
      D_800988C8[0] = 0;
 -    D_800988CC = 0;
 +    D_800988CC[0] = 0;
@@ -2846,7 +2846,7 @@ Linked figure: 36/805, 396/396 B.
 -            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +28,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -2899,7 +2899,7 @@ Linked figure: 34/605, 396/396 B (best; only the [12+i].b store's address form d
 -            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +28,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -2956,7 +2956,7 @@ Linked figure: 35/800, 396/396 B.
 +            D_800C1B94[i + 12].zero = 0;
          }
 @@ -29,2 +28,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3002,7 +3002,7 @@ Linked figure: 91/3580, 388/396 B.
 +            D_800C1B94[12 + i].c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +22,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3055,7 +3055,7 @@ Linked figure: 41/875, 388/396 B.
 -            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +28,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3107,7 +3107,7 @@ Linked figure: 70/2120, 396/396 B.
 -            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +27,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3160,7 +3160,7 @@ Linked figure: 35/800, 396/396 B.
 -            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +28,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3213,7 +3213,7 @@ Linked figure: 41/1625, 396/396 B.
 -            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +28,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3266,7 +3266,7 @@ Linked figure: 51/1335, 396/396 B.
 -            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +28,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3321,7 +3321,7 @@ Linked figure: 51/1165, 396/396 B.
 -            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +30,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3376,7 +3376,7 @@ Linked figure: 51/965, 396/396 B.
 -            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +30,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3429,7 +3429,7 @@ Linked figure: 75/2940, 396/396 B.
 +            *qc = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +29,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3483,7 +3483,7 @@ Linked figure: 49/1665, 396/396 B.
 -            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +29,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3533,7 +3533,7 @@ Linked figure: 77/2395, 392/396 B.
 -            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +25,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3580,7 +3580,7 @@ Linked figure: 92/3385, 388/396 B.
 -            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +22,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3627,7 +3627,7 @@ Linked figure: 92/3385, 388/396 B.
 -            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +22,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3675,7 +3675,7 @@ Linked figure: 86/2685, 384/396 B.
 -            tail->c = D_8008D07C[i * 2 + 7];
              D_800C1B94[12 + i].zero = 0;
 @@ -29,2 +23,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3730,7 +3730,7 @@ Linked figure: 35/800, 396/396 B.
 -            D_800C1B94[12 + i].zero = 0;
          }
 @@ -29,2 +28,2 @@
-         Memory_copy_blocks16(Save_image_score_records, D_800C1B94, 0xF);
+         Memory_copy_blocks16(D_800B7AF0, D_800C1B94, 0xF);
 -    }
 +    }
 ```
@@ -3779,10 +3779,10 @@ is the one commit 95387a62ac committed.
  }
 
  #ifdef NON_MATCHING
--extern u8 Pool_child_effect_records[], Actor_effect_counts_by_class[], Actor_effect_limits[]; /* [] for the NON_MATCHING link (outside the gp window) */
-+extern u8 Pool_child_effect_records[], Actor_effect_counts_by_class[16];
-+extern u8 Actor_effect_limits[][16];
- extern s8 D_800B5320[], Player_mode6_effect_limit_row[], Player_effect_limit_rows[]; /* [] for the NON_MATCHING link (outside the gp window) */
+-extern u8 Pool_child_effect_records[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 Pool_child_effect_records[], D_8009856C[16];
++extern u8 D_800899E0[][16];
+ extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
  /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
 ```
@@ -3804,16 +3804,16 @@ is the one commit 95387a62ac committed.
  }
 
  #ifdef NON_MATCHING
--extern u8 Pool_child_effect_records[], Actor_effect_counts_by_class[], Actor_effect_limits[]; /* [] for the NON_MATCHING link (outside the gp window) */
-+extern u8 Pool_child_effect_records[], Actor_effect_counts_by_class[16];
-+extern u8 Actor_effect_limits[][16];
- extern s8 D_800B5320[], Player_mode6_effect_limit_row[], Player_effect_limit_rows[]; /* [] for the NON_MATCHING link (outside the gp window) */
+-extern u8 Pool_child_effect_records[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 Pool_child_effect_records[], D_8009856C[16];
++extern u8 D_800899E0[][16];
+ extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
  /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
 @@ -762,6 +764,8 @@
   * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at Pool_child_effect_records per class (byte
-  * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of Actor_effect_counts_by_class, which is zeroed first), picks limit_row = the signed byte Player_mode6_effect_limit_row for mode 6 else the
-  * signed byte Player_effect_limit_rows[mode * 8], at most 3, and answers whether the count of the mode is below the byte Actor_effect_limits[limit_row * 16 + mode]. */
+  * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of D_8009856C, which is zeroed first), picks limit_row = the signed byte D_800B56D8 for mode 6 else the
+  * signed byte D_800B56A7[mode * 8], at most 3, and answers whether the count of the mode is below the byte D_800899E0[limit_row * 16 + mode]. */
 +typedef struct { u8 flags; u8 pad1; u8 kind; u8 rest[0x109]; } RoomSlot; /* one 0x10C-byte pool slot */
 +PS1_LAYOUT(RoomSlot, 0x10C);
  s32 Actor_test_pool_room(void) {
@@ -3838,16 +3838,16 @@ is the one commit 95387a62ac committed.
  }
 
  #ifdef NON_MATCHING
--extern u8 Pool_child_effect_records[], Actor_effect_counts_by_class[], Actor_effect_limits[]; /* [] for the NON_MATCHING link (outside the gp window) */
-+extern u8 Pool_child_effect_records[], Actor_effect_counts_by_class[16];
-+extern u8 Actor_effect_limits[][16];
- extern s8 D_800B5320[], Player_mode6_effect_limit_row[], Player_effect_limit_rows[]; /* [] for the NON_MATCHING link (outside the gp window) */
+-extern u8 Pool_child_effect_records[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 Pool_child_effect_records[], D_8009856C[16];
++extern u8 D_800899E0[][16];
+ extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
  /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
 @@ -762,6 +764,9 @@
   * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at Pool_child_effect_records per class (byte
-  * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of Actor_effect_counts_by_class, which is zeroed first), picks limit_row = the signed byte Player_mode6_effect_limit_row for mode 6 else the
-  * signed byte Player_effect_limit_rows[mode * 8], at most 3, and answers whether the count of the mode is below the byte Actor_effect_limits[limit_row * 16 + mode]. */
+  * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of D_8009856C, which is zeroed first), picks limit_row = the signed byte D_800B56D8 for mode 6 else the
+  * signed byte D_800B56A7[mode * 8], at most 3, and answers whether the count of the mode is below the byte D_800899E0[limit_row * 16 + mode]. */
 +typedef struct { u8 flags; u8 pad1; u8 kind; u8 rest[0x109]; } RoomSlot; /* one 0x10C-byte pool slot */
 +PS1_LAYOUT(RoomSlot, 0x10C);
 +extern RoomSlot Pool_child_effect_records_slots[] __asm__("Pool_child_effect_records");
@@ -3873,20 +3873,20 @@ is the one commit 95387a62ac committed.
  }
 
  #ifdef NON_MATCHING
--extern u8 Pool_child_effect_records[], Actor_effect_counts_by_class[], Actor_effect_limits[]; /* [] for the NON_MATCHING link (outside the gp window) */
-+extern u8 Pool_child_effect_records[], Actor_effect_counts_by_class[16];
-+extern u8 Actor_effect_limits[][16];
- extern s8 D_800B5320[], Player_mode6_effect_limit_row[], Player_effect_limit_rows[]; /* [] for the NON_MATCHING link (outside the gp window) */
+-extern u8 Pool_child_effect_records[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 Pool_child_effect_records[], D_8009856C[16];
++extern u8 D_800899E0[][16];
+ extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
  /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
 @@ -762,6 +764,11 @@
   * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at Pool_child_effect_records per class (byte
-  * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of Actor_effect_counts_by_class, which is zeroed first), picks limit_row = the signed byte Player_mode6_effect_limit_row for mode 6 else the
-  * signed byte Player_effect_limit_rows[mode * 8], at most 3, and answers whether the count of the mode is below the byte Actor_effect_limits[limit_row * 16 + mode]. */
+  * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of D_8009856C, which is zeroed first), picks limit_row = the signed byte D_800B56D8 for mode 6 else the
+  * signed byte D_800B56A7[mode * 8], at most 3, and answers whether the count of the mode is below the byte D_800899E0[limit_row * 16 + mode]. */
 +typedef struct { u8 flags; u8 pad1; u8 kind; u8 rest[0x109]; } RoomSlot; /* one 0x10C-byte pool slot */
 +PS1_LAYOUT(RoomSlot, 0x10C);
 +extern RoomSlot Pool_child_effect_records_slots[] __asm__("Pool_child_effect_records");
-+extern u32 D_8009856C_w0 __asm__("Actor_effect_counts_by_class");
++extern u32 D_8009856C_w0 __asm__("D_8009856C");
 +extern u32 D_80098570, D_80098574, D_80098578;
  s32 Actor_test_pool_room(void) {
      s32 i;
@@ -3910,9 +3910,9 @@ is the one commit 95387a62ac committed.
  }
 
  #ifdef NON_MATCHING
--extern u8 Pool_child_effect_records[], Actor_effect_counts_by_class[], Actor_effect_limits[]; /* [] for the NON_MATCHING link (outside the gp window) */
-+extern u8 Pool_child_effect_records[], Actor_effect_counts_by_class[16], Actor_effect_limits[];
- extern s8 D_800B5320[], Player_mode6_effect_limit_row[], Player_effect_limit_rows[]; /* [] for the NON_MATCHING link (outside the gp window) */
+-extern u8 Pool_child_effect_records[], D_8009856C[], D_800899E0[]; /* [] for the NON_MATCHING link (outside the gp window) */
++extern u8 Pool_child_effect_records[], D_8009856C[16], D_800899E0[];
+ extern s8 D_800B5320[], D_800B56D8[], D_800B56A7[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
  /* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
 ```
@@ -3940,8 +3940,8 @@ is the one commit 95387a62ac committed.
  /* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Pool_reset_actor_pools.c (pc_functest); the boot-rung RAM compare (M7) is pending. Remains FUNCTIONAL after the mainretry5 inline pool reset retry. Empties the actor pools (the player pool only when with_players is nonzero) and numbers their slots:
   * each slot's byte at +1 holds the pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits
   * are cleared too. */
--extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, Pool_classC0_pending, Pool_classE0_pending, Pool_class80_in_use_high;
-+extern u32 D_80098A60[], D_8009880C[], D_80098B64[], D_80098808[], D_800988CC[], Pool_classC0_pending[], Pool_classE0_pending[], Pool_class80_in_use_high[];
+-extern u32 D_80098A60, D_8009880C, D_80098B64, D_80098808, D_800988CC, Pool_classC0_pending, Pool_classE0_pending, D_8009883C;
++extern u32 D_80098A60[], D_8009880C[], D_80098B64[], D_80098808[], D_800988CC[], Pool_classC0_pending[], Pool_classE0_pending[], D_8009883C[];
  extern s32 D_800988C8[];
 
  /* Each row is one complete pool slot; byte +1 is its kind/index. */
@@ -4687,7 +4687,7 @@ Linked figure: 50/450, 2624/2616 B.
 --- BASE/src/main/game_80037534.c
 +++ css-residue+pair+svector/src/main/game_80037534.c
 @@ -634,3 +634,3 @@
- extern s32 Camera_probe_vector[]; /* three words: the vector func_80049C54 takes the cell list for */
+ extern s32 D_80097D60[]; /* three words: the vector func_80049C54 takes the cell list for */
 -extern s16 D_80098660, D_80098662, D_80098664; /* PS1 small-data names kept for gp-relative stores; access through PS1_P/PS1_A hides their overlapping host extents. */
 +extern SVECTOR D_80098660; /* the collision probe's 8-byte input (small data: gp-relative stores): three halfwords and the fourth func_80049C54 also copies */
  void Camera_build_eye(void);
@@ -4697,15 +4697,15 @@ Linked figure: 50/450, 2624/2616 B.
 +                if (PS1_GET_HALF_PAIR_WORD(D_800B51C4[0], D_800B51C6[0]) != PS1_GET_HALF_PAIR_WORD(D_800B51DC[0], D_800B51DE[0]) || D_800B51C8[0] != D_800B51E0[0]) {
                      cam->target.w[0] = D_800B51C4[0];
 @@ -759,6 +759,6 @@
-                 if (Player_camera_probe_mode[0] == 1) {
+                 if (D_800B55FD[0] == 1) {
 -                    *PS1_P(s16, PS1_A(&D_80098660)) = cam->f98;
 -                    *PS1_P(s16, PS1_A(&D_80098662)) = cam->f9C;
 -                    *PS1_P(s16, PS1_A(&D_80098664)) = cam->fA0;
--                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), Camera_probe_vector, 0xFFFF) == 0) {
+-                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
 +                    D_80098660.vx = cam->f98;
 +                    D_80098660.vy = cam->f9C;
 +                    D_80098660.vz = cam->fA0;
-+                    if (func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, Camera_probe_vector, 0xFFFF) == 0) {
++                    if (func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, D_80097D60, 0xFFFF) == 0) {
                          Camera_distance_hold = 0x3C;
 @@ -878,3 +878,3 @@
          vec[2] = pz;
@@ -4722,7 +4722,7 @@ Linked figure: 50/450, 2624/2616 B.
 --- BASE/src/main/game_80037534.c
 +++ css-residue+pair+s16x4/src/main/game_80037534.c
 @@ -634,3 +634,3 @@
- extern s32 Camera_probe_vector[]; /* three words: the vector func_80049C54 takes the cell list for */
+ extern s32 D_80097D60[]; /* three words: the vector func_80049C54 takes the cell list for */
 -extern s16 D_80098660, D_80098662, D_80098664; /* PS1 small-data names kept for gp-relative stores; access through PS1_P/PS1_A hides their overlapping host extents. */
 +extern s16 D_80098660[4]; /* the collision probe's 8-byte input */
  void Camera_build_eye(void);
@@ -4732,15 +4732,15 @@ Linked figure: 50/450, 2624/2616 B.
 +                if (PS1_GET_HALF_PAIR_WORD(D_800B51C4[0], D_800B51C6[0]) != PS1_GET_HALF_PAIR_WORD(D_800B51DC[0], D_800B51DE[0]) || D_800B51C8[0] != D_800B51E0[0]) {
                      cam->target.w[0] = D_800B51C4[0];
 @@ -759,6 +759,6 @@
-                 if (Player_camera_probe_mode[0] == 1) {
+                 if (D_800B55FD[0] == 1) {
 -                    *PS1_P(s16, PS1_A(&D_80098660)) = cam->f98;
 -                    *PS1_P(s16, PS1_A(&D_80098662)) = cam->f9C;
 -                    *PS1_P(s16, PS1_A(&D_80098664)) = cam->fA0;
--                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), Camera_probe_vector, 0xFFFF) == 0) {
+-                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
 +                    D_80098660[0] = cam->f98;
 +                    D_80098660[1] = cam->f9C;
 +                    D_80098660[2] = cam->fA0;
-+                    if (func_80049C54((u8 *)D_80098660, (u8 *)D_80098660, Camera_probe_vector, 0xFFFF) == 0) {
++                    if (func_80049C54((u8 *)D_80098660, (u8 *)D_80098660, D_80097D60, 0xFFFF) == 0) {
                          Camera_distance_hold = 0x3C;
 @@ -878,3 +878,3 @@
          vec[2] = pz;
@@ -7404,7 +7404,7 @@ Linked figure: linked MATCH 328/328 B.
      D_800987CC &= ~pending_32x10c;
 -    Pool_class80_in_use[0] &= ~pending_48_bank0;
 +    Pool_class80_in_use_w &= ~pending_48_bank0;
-     Pool_class80_in_use_high &= ~pending_48_bank1;
+     D_8009883C &= ~pending_48_bank1;
 ```
 
 ## StgFx_step_effect (remeasured)
