@@ -2740,14 +2740,14 @@ Linked comparison: 114/3007, 2680/2616. Normal ELF: link failed (undefined D_800
                      cam->target.w[1] = D_800B51C6[0] - cam->height;
 @@ -96,8 +96,10 @@
                  }
-                 if (D_800B55FD[0] == 1) {
+                 if (Player_camera_probe_mode[0] == 1) {
 +                    s16 probe[4];
                      *PS1_P(s16, PS1_A(&D_80098660)) = cam->f98;
                      *PS1_P(s16, PS1_A(&D_80098662)) = cam->f9C;
                      *PS1_P(s16, PS1_A(&D_80098664)) = cam->fA0;
--                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
+-                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), Camera_probe_vector, 0xFFFF) == 0) {
 +                    memcpy(probe, PS1_P(u8, PS1_A(&D_80098660)), sizeof(probe));
-+                    if (func_80049C54((u8 *)probe, (u8 *)probe, D_80097D60, 0xFFFF) == 0) {
++                    if (func_80049C54((u8 *)probe, (u8 *)probe, Camera_probe_vector, 0xFFFF) == 0) {
                          Camera_distance_hold = 0x3C;
                          Camera_follow_distance += 0xA;
 ```
@@ -2763,14 +2763,14 @@ Linked comparison: 76/1697, 2652/2616. Normal ELF: 264/663 words, 2652/2616 B, d
 +++ snapshot/src/main/game_80037534.c
 @@ -96,8 +96,10 @@
                  }
-                 if (D_800B55FD[0] == 1) {
+                 if (Player_camera_probe_mode[0] == 1) {
 +                    s16 probe[4];
                      *PS1_P(s16, PS1_A(&D_80098660)) = cam->f98;
                      *PS1_P(s16, PS1_A(&D_80098662)) = cam->f9C;
                      *PS1_P(s16, PS1_A(&D_80098664)) = cam->fA0;
--                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
+-                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), Camera_probe_vector, 0xFFFF) == 0) {
 +                    memcpy(probe, PS1_P(u8, PS1_A(&D_80098660)), sizeof(probe));
-+                    if (func_80049C54((u8 *)probe, (u8 *)probe, D_80097D60, 0xFFFF) == 0) {
++                    if (func_80049C54((u8 *)probe, (u8 *)probe, Camera_probe_vector, 0xFFFF) == 0) {
                          Camera_distance_hold = 0x3C;
                          Camera_follow_distance += 0xA;
 ```

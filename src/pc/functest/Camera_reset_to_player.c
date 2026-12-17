@@ -6,7 +6,7 @@
  *   - the four halfwords are loaded first, each with a sign-extending halfword load (x = D_800B51C4, y = D_800B51C6, z = D_800B51C8,
  *     w = D_800B5206), so a negative halfword gives a negative 32-bit value;
  *   - constants: D_800A396C = 0x30 and Camera_follow_distance = 0x200 and D_800A3964 = 0x200 and D_800A39B4 = 0x96 (words); Camera_blend_ticks = -1 (a byte store of 0xFF);
- *     D_800A3959 = 0 and D_800B55FD = 0 (byte stores of zero);
+ *     D_800A3959 = 0 and Player_camera_probe_mode = 0 (byte stores of zero);
  *   - the sign-extended x goes as a word to D_800A39E0, Camera_eye_target and D_800A39A0; y to D_800A39E4, D_800A39C4, D_800A39A4; z to D_800A39E8,
  *     D_800A39C8, D_800A39A8 (the word at each: the triples are at offsets 0x40, 0x20 and 0 of a block starting at D_800A39A0);
  *   - the yaw word Camera_yaw is the sign-extended w plus 0x800 as a 32-bit word (addiu on the full register, stored with a word store: a w of
@@ -16,7 +16,7 @@
  * Two independent expectations per call: (1) by construction: the expected image is the snapshot with each output location set by an explicit
  * (RAM offset, width, value) table, the values derived from the inputs by arithmetic (the halfword sign-extended through int16_t, the yaw as
  * a plain sum); (2) `asm_model()`, the asm's order (loads, then the stores) on shadow copies. Neither calls the C. Synthetic data in `ps1ram`
- * at the symbols' offsets: four areas (the camera block around the outputs, the words at Camera_follow_distance, the bytes at D_800B55FD, the player
+ * at the symbols' offsets: four areas (the camera block around the outputs, the words at Camera_follow_distance, the bytes at Player_camera_probe_mode, the player
  * block with the four input halfwords), every byte a sentinel (neither 0, 0x30, 0x96 nor 0xFF, so each store changes a byte and no output can
  * hide behind the fill); the full images are compared, so a misplaced, missing, widened or stray store, a changed input and a crossed source
  * all show. Inputs: every combination of 12 edge halfwords (0, 1, -1, 0x7FFF, -0x8000, 0x7FF, 0x800, -0x800, 0x1234, -0x1235, 0x00FF, 0x8001) on
@@ -45,7 +45,7 @@ static const struct {
 } AREA[A_COUNT] = {
     {0x000A3900u, 0x100u}, /* the camera block: D_800A3959 .. D_800A39E8 */
     {0x00097D00u, 0x40u},  /* Camera_follow_distance */
-    {0x000B55C0u, 0x40u},  /* D_800B55FD */
+    {0x000B55C0u, 0x40u},  /* Player_camera_probe_mode */
     {0x000B5180u, 0x100u}, /* D_800B51C4 .. D_800B5206 */
 };
 

@@ -4687,7 +4687,7 @@ Linked figure: 50/450, 2624/2616 B.
 --- BASE/src/main/game_80037534.c
 +++ css-residue+pair+svector/src/main/game_80037534.c
 @@ -634,3 +634,3 @@
- extern s32 D_80097D60[]; /* three words: the vector func_80049C54 takes the cell list for */
+ extern s32 Camera_probe_vector[]; /* three words: the vector func_80049C54 takes the cell list for */
 -extern s16 D_80098660, D_80098662, D_80098664; /* PS1 small-data names kept for gp-relative stores; access through PS1_P/PS1_A hides their overlapping host extents. */
 +extern SVECTOR D_80098660; /* the collision probe's 8-byte input (small data: gp-relative stores): three halfwords and the fourth func_80049C54 also copies */
  void Camera_build_eye(void);
@@ -4697,15 +4697,15 @@ Linked figure: 50/450, 2624/2616 B.
 +                if (PS1_GET_HALF_PAIR_WORD(D_800B51C4[0], D_800B51C6[0]) != PS1_GET_HALF_PAIR_WORD(D_800B51DC[0], D_800B51DE[0]) || D_800B51C8[0] != D_800B51E0[0]) {
                      cam->target.w[0] = D_800B51C4[0];
 @@ -759,6 +759,6 @@
-                 if (D_800B55FD[0] == 1) {
+                 if (Player_camera_probe_mode[0] == 1) {
 -                    *PS1_P(s16, PS1_A(&D_80098660)) = cam->f98;
 -                    *PS1_P(s16, PS1_A(&D_80098662)) = cam->f9C;
 -                    *PS1_P(s16, PS1_A(&D_80098664)) = cam->fA0;
--                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
+-                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), Camera_probe_vector, 0xFFFF) == 0) {
 +                    D_80098660.vx = cam->f98;
 +                    D_80098660.vy = cam->f9C;
 +                    D_80098660.vz = cam->fA0;
-+                    if (func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, D_80097D60, 0xFFFF) == 0) {
++                    if (func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, Camera_probe_vector, 0xFFFF) == 0) {
                          Camera_distance_hold = 0x3C;
 @@ -878,3 +878,3 @@
          vec[2] = pz;
@@ -4722,7 +4722,7 @@ Linked figure: 50/450, 2624/2616 B.
 --- BASE/src/main/game_80037534.c
 +++ css-residue+pair+s16x4/src/main/game_80037534.c
 @@ -634,3 +634,3 @@
- extern s32 D_80097D60[]; /* three words: the vector func_80049C54 takes the cell list for */
+ extern s32 Camera_probe_vector[]; /* three words: the vector func_80049C54 takes the cell list for */
 -extern s16 D_80098660, D_80098662, D_80098664; /* PS1 small-data names kept for gp-relative stores; access through PS1_P/PS1_A hides their overlapping host extents. */
 +extern s16 D_80098660[4]; /* the collision probe's 8-byte input */
  void Camera_build_eye(void);
@@ -4732,15 +4732,15 @@ Linked figure: 50/450, 2624/2616 B.
 +                if (PS1_GET_HALF_PAIR_WORD(D_800B51C4[0], D_800B51C6[0]) != PS1_GET_HALF_PAIR_WORD(D_800B51DC[0], D_800B51DE[0]) || D_800B51C8[0] != D_800B51E0[0]) {
                      cam->target.w[0] = D_800B51C4[0];
 @@ -759,6 +759,6 @@
-                 if (D_800B55FD[0] == 1) {
+                 if (Player_camera_probe_mode[0] == 1) {
 -                    *PS1_P(s16, PS1_A(&D_80098660)) = cam->f98;
 -                    *PS1_P(s16, PS1_A(&D_80098662)) = cam->f9C;
 -                    *PS1_P(s16, PS1_A(&D_80098664)) = cam->fA0;
--                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
+-                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), Camera_probe_vector, 0xFFFF) == 0) {
 +                    D_80098660[0] = cam->f98;
 +                    D_80098660[1] = cam->f9C;
 +                    D_80098660[2] = cam->fA0;
-+                    if (func_80049C54((u8 *)D_80098660, (u8 *)D_80098660, D_80097D60, 0xFFFF) == 0) {
++                    if (func_80049C54((u8 *)D_80098660, (u8 *)D_80098660, Camera_probe_vector, 0xFFFF) == 0) {
                          Camera_distance_hold = 0x3C;
 @@ -878,3 +878,3 @@
          vec[2] = pz;
