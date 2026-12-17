@@ -737,6 +737,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-st0eburstshape1 r1: BASE 52f420974c: src/ovl/st0e/text_80109094.c (Stg_fx_spawn_radial_burst only), docs/naming/st0e.md and docs/naming-log/st0e.md (own sections), docs/hard/hard-m7-st0eburstshape1.md, docs/claims.md (own row) | released |
 | decomp | m7-stgfxshape1 r1: `docs/claims.md` (own row), `src/main/game_80043F34.c` (function StgFx_step_effect only, FUNCTIONAL body), `src/pc/functest/StgFx_step_effect.c` (if needed), `docs/hard/hard-m7-stgfxshape1.md` (new); BASE 617e4507e5; local test: lane tip (orchestrator) | released |
 | decomp | m7-stgfxshape1fix1 r1: `docs/claims.md` (own row), `docs/hard/hard-m7-stgfxshape1.md` (second permuter search), `src/main/game_80043F34.c` (function StgFx_step_effect only, only if the permuter improves it); BASE 4480424cd1; local test: lane tip (orchestrator) | released |
+| lane4 | m7-gname9 r1: st0d data names only: docs/claims.md (own row), config/symbols.us.ovl.st0d.txt, docs/naming/st0d.md (own section), docs/naming-log/st0d.md (own section), src/ovl/st0d/text.c, src/ovl/st0d/text_80104C9C.c, src/pc/functest/st0d_Stg_draw_slot_pair_spiral.c, src/pc/functest/stg_slot_emitter_spiral_step.c; local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 

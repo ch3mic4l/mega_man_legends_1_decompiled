@@ -233,14 +233,14 @@ void St0d_step_first_visit_flag_11_transition(StgRec *area) {
     }
 }
 
-extern u32 D_8010C788[2]; /* a scene descriptor: the count word, the PS1 address word */
+extern u32 St0d_flag_605_spawn_list[2]; /* a scene descriptor: the count word, the PS1 address word */
 
-/* Area 0 handler of the Boat Shop area table St0d_area5_entry_handlers. Step 0 spawns list D_8010C788 (Scene_spawn_list) and sets up entry
+/* Area 0 handler of the Boat Shop area table St0d_area5_entry_handlers. Step 0 spawns list St0d_flag_605_spawn_list (Scene_spawn_list) and sets up entry
  * mode 2 (Stg_configure_boat_shop_tile); step 1 waits for scene flag 0x605, then starts transition 0x22 and marks the step 0xFF (done). */
 void St0d_step_entry_flag_605_transition(StgRec *area) {
     switch (area->f04) {
     case 0:
-        Scene_spawn_list(D_8010C788);
+        Scene_spawn_list(St0d_flag_605_spawn_list);
         Stg_configure_boat_shop_tile(2);
         area->f04 = 1;
         return;
@@ -253,13 +253,13 @@ void St0d_step_entry_flag_605_transition(StgRec *area) {
     }
 }
 
-extern u8 D_8010C790[];
-/* When f05 is 0 - Scene_spawn_list(&D_8010C790); then, as two independent tests, func_8001DA8C(0x7E1)
+extern u8 St0d_area5_flags_7E1_7E3_spawn_list[];
+/* When f05 is 0 - Scene_spawn_list(&St0d_area5_flags_7E1_7E3_spawn_list); then, as two independent tests, func_8001DA8C(0x7E1)
  * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
 void St0d_spawn_list_and_set_flags_7E1_7E3_C354(StgRec *rec) {
     if (rec->f05 == 0) {
-        Scene_spawn_list(&D_8010C790);
+        Scene_spawn_list(&St0d_area5_flags_7E1_7E3_spawn_list);
         if (Sce_flag_test(0x31U) == 0) {
             func_8001DA8C(0x7E1U);
         }
@@ -281,12 +281,12 @@ void St0d_spawn_list_and_tile_mode_3_C36C(StgRec *rec) {
     }
 }
 
-extern u8 D_8010C7A0[];
+extern u8 St0d_area6_area7_once_spawn_list[];
 
-/* When f05 is 0 - Scene_spawn_list(D_8010C7A0), f05 += 1. */
+/* When f05 is 0 - Scene_spawn_list(St0d_area6_area7_once_spawn_list), f05 += 1. */
 void St0d_spawn_list_once_C36C(StgRec *rec) {
     if (rec->f05 == 0) {
-        Scene_spawn_list(D_8010C7A0);
+        Scene_spawn_list(St0d_area6_area7_once_spawn_list);
         rec->f05++;
     }
 }
@@ -300,74 +300,74 @@ void St0d_spawn_list_and_tile_mode_3_C384(StgRec *rec) {
     }
 }
 
-/* When f05 is 0 - Scene_spawn_list(D_8010C7A0), f05 += 1. */
+/* When f05 is 0 - Scene_spawn_list(St0d_area6_area7_once_spawn_list), f05 += 1. */
 void St0d_spawn_list_once_C384(StgRec *rec) {
     if (rec->f05 == 0) {
-        Scene_spawn_list(D_8010C7A0);
+        Scene_spawn_list(St0d_area6_area7_once_spawn_list);
         rec->f05++;
     }
 }
 
-extern u8 D_8010C7A8[];
-/* When f04 is 0 - Scene_spawn_list(D_8010C7A8), Stg_configure_boat_shop_tile(3), f04 += 1. */
+extern u8 St0d_area8_tile_mode_3_spawn_list[];
+/* When f04 is 0 - Scene_spawn_list(St0d_area8_tile_mode_3_spawn_list), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void St0d_spawn_list_and_tile_mode_3_C39C(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_8010C7A8);
+        Scene_spawn_list(St0d_area8_tile_mode_3_spawn_list);
         Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
 
-extern u8 D_8010C7B0[];
-/* When f05 is 0 - Scene_spawn_list(D_8010C7B0), f05 += 1. */
+extern u8 St0d_area8_once_spawn_list[];
+/* When f05 is 0 - Scene_spawn_list(St0d_area8_once_spawn_list), f05 += 1. */
 void St0d_spawn_list_once_C39C(StgRec *rec) {
     if (rec->f05 == 0) {
-        Scene_spawn_list(D_8010C7B0);
+        Scene_spawn_list(St0d_area8_once_spawn_list);
         rec->f05++;
     }
 }
 
-extern u8 D_8010C7B8[];
-/* When f04 is 0 - Scene_spawn_list(D_8010C7B8), Stg_configure_boat_shop_tile(3), f04 += 1. */
+extern u8 St0d_area9_tile_mode_3_spawn_list[];
+/* When f04 is 0 - Scene_spawn_list(St0d_area9_tile_mode_3_spawn_list), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void St0d_spawn_list_and_tile_mode_3_C3B4(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_8010C7B8);
+        Scene_spawn_list(St0d_area9_tile_mode_3_spawn_list);
         Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
 
-extern u8 D_8010C7C0[];
-/* When f05 is 0 - Scene_spawn_list(D_8010C7C0), f05 += 1. */
+extern u8 St0d_area9_once_spawn_list[];
+/* When f05 is 0 - Scene_spawn_list(St0d_area9_once_spawn_list), f05 += 1. */
 void St0d_spawn_list_once_C3B4(StgRec *rec) {
     if (rec->f05 == 0) {
-        Scene_spawn_list(D_8010C7C0);
+        Scene_spawn_list(St0d_area9_once_spawn_list);
         rec->f05++;
     }
 }
 
-extern u8 D_8010C7C8[];
-/* When f04 is 0 - Scene_spawn_list(D_8010C7C8), Stg_configure_boat_shop_tile(3), f04 += 1. */
+extern u8 St0d_area10_tile_mode_3_spawn_list[];
+/* When f04 is 0 - Scene_spawn_list(St0d_area10_tile_mode_3_spawn_list), Stg_configure_boat_shop_tile(3), f04 += 1. */
 void St0d_spawn_list_and_tile_mode_3_C3CC(StgRec *rec) {
     if (rec->f04 == 0) {
-        Scene_spawn_list(D_8010C7C8);
+        Scene_spawn_list(St0d_area10_tile_mode_3_spawn_list);
         Stg_configure_boat_shop_tile(3);
         rec->f04++;
     }
 }
 
-extern u8 D_8010C7D0[];
-/* When f05 is 0 - Scene_spawn_list(D_8010C7D0), f05 += 1. */
+extern u8 St0d_area10_once_spawn_list[];
+/* When f05 is 0 - Scene_spawn_list(St0d_area10_once_spawn_list), f05 += 1. */
 void St0d_spawn_list_once_C3CC(StgRec *rec) {
     if (rec->f05 == 0) {
-        Scene_spawn_list(D_8010C7D0);
+        Scene_spawn_list(St0d_area10_once_spawn_list);
         rec->f05++;
     }
 }
 
-extern StgPos D_80100004;
+extern StgPos St0d_boat_shop_tile_pos;
 
-/* Sets key to 0x1100 and copies D_80100004 into a local StgPos. Switch on mode: cases 0 and 1 do
+/* Sets key to 0x1100 and copies St0d_boat_shop_tile_pos into a local StgPos. Switch on mode: cases 0 and 1 do
  * nothing. Case 2 sets key to 0x1200 and calls func_80031518(); when it returns non-NULL the
  * record gets f00 = 1, f02 = 0x12, f03 = 3, pos (0x700, -1, -0x4AA), f54, f58, f56 and f0C = 0,
  * f1C, f20 and f24 = pos x, y and z shifted left 16, and f0D = 0 when Sce_flag_test(0x12) is
@@ -379,7 +379,7 @@ void Stg_configure_boat_shop_tile(s32 mode) {
     StgRec *r;
 
     key = 0x1100;
-    pos = D_80100004;
+    pos = St0d_boat_shop_tile_pos;
     switch (mode) {
     case 0:
         break;
@@ -456,12 +456,12 @@ void St0d_set_stage_entry_request(s8 stage, s8 entry) {
     D_800C3570 = 2;
 }
 
-extern u32 D_8010C840[];
+extern u32 St0d_boat_repair_state_handlers[];
 
-/* Runs the handler of a stage record: calls the function that the table D_8010C840 holds at the record's byte f04 (offset 0x04), with the record as its argument. */
+/* Runs the handler of a stage record: calls the function that the table St0d_boat_repair_state_handlers holds at the record's byte f04 (offset 0x04), with the record as its argument. */
 /* Calls this record's f04-indexed table entry with the record. */
 void Stg_dispatch_f04(StgRec *obj) {
-    PS1_FN(StgFn, D_8010C840[obj->f04])(obj);
+    PS1_FN(StgFn, St0d_boat_repair_state_handlers[obj->f04])(obj);
 }
 
 void Cd_enqueue_4_id(u32);
@@ -473,13 +473,13 @@ s32 func_80042238(u8 *);
 extern u32 D_800BC7F0;
 extern u8 St0d_boat_repair_spawn_pair[0x28]; /* two 0x14-byte scene records */
 extern s32 St0d_boat_repair_camera_script[0x13]; /* the script words */
-extern u32 D_8010C8FC[4]; /* the handler table */
+extern u32 St0d_boat_repair_cue_table[4]; /* the handler table */
 extern s8 D_800B51B8;
 extern u8 D_800B51B9;
 u8 *Scene_spawn_record(u8 *arg0);
 
 /* Switch on f05. Case 0 calls Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 to the address of St0d_boat_repair_camera_script
- * and fA4 to the address of D_8010C8FC, clears the word at +0x0C, calls Scene_spawn_record(St0d_boat_repair_spawn_pair)
+ * and fA4 to the address of St0d_boat_repair_cue_table, clears the word at +0x0C, calls Scene_spawn_record(St0d_boat_repair_spawn_pair)
  * and Scene_spawn_record(St0d_boat_repair_spawn_pair + 0x14), calls Sound_request_mix_fade(0x10), does f05 += 1 and falls into
  * case 1. Case 1, when func_80042238(D_800B51B0) is nonzero, sets D_800B51B8 to 3, D_800B51B9 to
  * 0, clears mask 0x02 of the first byte of D_800B51B0, clears state, calls
@@ -493,7 +493,7 @@ void St0d_step_boat_repair_scene_start(StgRec *rec) {
     case 0:
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St0d_boat_repair_camera_script);
-        ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010C8FC);
+        ((StgHdlRec *)rec)->fA4 = PS1_A(St0d_boat_repair_cue_table);
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         Scene_spawn_record(St0d_boat_repair_spawn_pair);
         Scene_spawn_record(St0d_boat_repair_spawn_pair + 0x14);
@@ -522,8 +522,8 @@ void Scene_reset_script_counters(void);
 void St0d_set_boat_shop_entry_request(s32, s32);
 extern u8 D_80098788;
 extern s16 Fade_timer;
-extern s32 D_8010C90C[];
-extern u32 D_8010CEEC[];
+extern s32 St0d_boat_shop_entry_camera_script[];
+extern u32 St0d_boat_shop_entry_cue_table[];
 
 /* Waits for scene readiness before installing the callback table.
  * Runs the callback each frame until the input gate or the immediate
@@ -538,8 +538,8 @@ void St0d_step_scene_callback_until_input(StgRec *ctl) {
         Camera_step_scene_script();
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
-            D_800BC7F0 = PS1_A(D_8010C90C);
-            ((StgHdlRec *)ctl)->fA4 = PS1_A(D_8010CEEC);
+            D_800BC7F0 = PS1_A(St0d_boat_shop_entry_camera_script);
+            ((StgHdlRec *)ctl)->fA4 = PS1_A(St0d_boat_shop_entry_cue_table);
             ctl->f05 = ctl->f05 + 1;
         }
         break;
@@ -601,7 +601,7 @@ void Stg_finish_boat_shop_repair(StgRec *scene) {
     }
 }
 
-/* Row 0 of script 0 (cue header 0x00AA0000) in the Boat Shop entry scene table D_8010CEEC, which
+/* Row 0 of script 0 (cue header 0x00AA0000) in the Boat Shop entry scene table St0d_boat_shop_entry_cue_table, which
  * St0d_step_scene_callback_until_input installs and runs each frame: the scene's opening hold, changing
  * nothing; St0d_cue_place_pair_and_set_entry is the next row. */
 void St0d_step_boat_shop_entry_cue_00_idle(StgRec *rec) {}
@@ -634,20 +634,20 @@ void St0d_cue_place_pair_and_set_entry(StgRec *rec) {
     }
 }
 
-/* Row 2 of script 0 (cue header 0x003C0200) in the Boat Shop entry scene table D_8010CEEC, after
+/* Row 2 of script 0 (cue header 0x003C0200) in the Boat Shop entry scene table St0d_boat_shop_entry_cue_table, after
  * St0d_cue_place_pair_and_set_entry: a hold that changes nothing. */
 void St0d_step_boat_shop_entry_cue_02_idle(StgRec *rec) {}
 
-/* Row 3 of script 0 (cue header 0x01680300) in D_8010CEEC, before St0d_cue_place_boat_shop_actor: a second hold,
+/* Row 3 of script 0 (cue header 0x01680300) in St0d_boat_shop_entry_cue_table, before St0d_cue_place_boat_shop_actor: a second hold,
  * a separate function with the same empty body. */
 void St0d_step_boat_shop_entry_cue_03_idle(StgRec *rec) {}
 
-extern u8 D_8010C874;
-extern u8 D_8010C89C;
+extern u8 St0d_boat_shop_actor_cue_0_spawn_record;
+extern u8 St0d_boat_shop_actor_cue_5A_spawn_record;
 
 /* When f10 is 0 - the f24 record gets pos (0x84, -0x1DD, -0x104), the 16.16 copy at +0x1C
- * (0x840000, 0xFE230000, 0xFEFC0000) and f56 = 0x5C7, then Scene_spawn_record(&D_8010C874). Separately,
- * when f10 is 0x5A - Scene_spawn_record(&D_8010C89C). */
+ * (0x840000, 0xFE230000, 0xFEFC0000) and f56 = 0x5C7, then Scene_spawn_record(&St0d_boat_shop_actor_cue_0_spawn_record). Separately,
+ * when f10 is 0x5A - Scene_spawn_record(&St0d_boat_shop_actor_cue_5A_spawn_record). */
 void St0d_cue_place_boat_shop_actor(StgRec *rec) {
     StgRec *t;
 
@@ -660,10 +660,10 @@ void St0d_cue_place_boat_shop_actor(StgRec *rec) {
         ((StgMove *)t)->fix.y = 0xFE230000;
         ((StgMove *)t)->fix.z = 0xFEFC0000;
         t->f56 = 0x5C7;
-        Scene_spawn_record(&PS1_RAM_REF(u8, D_8010C874));
+        Scene_spawn_record(&PS1_RAM_REF(u8, St0d_boat_shop_actor_cue_0_spawn_record));
     }
     if (rec->f10 == 0x5A) {
-        Scene_spawn_record(&PS1_RAM_REF(u8, D_8010C89C));
+        Scene_spawn_record(&PS1_RAM_REF(u8, St0d_boat_shop_actor_cue_5A_spawn_record));
     }
 }
 
@@ -682,14 +682,14 @@ void St0d_step_boat_shop_cue_fade(StgRec *rec) {
     }
 }
 
-extern s32 D_8010C888;
+extern s32 St0d_boat_shop_spawn_cue_record;
 
 /* Submit the Boat Shop spawn record and start motion group 2
  * on the cue's first frame. Clear the scene state high bit
  * once the motion gate is clear. */
 void St0d_step_boat_shop_spawn_cue(StgRec *scene) {
     if (scene->f10 == 0) {
-        Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, D_8010C888));
+        Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, St0d_boat_shop_spawn_cue_record));
         Fade_start_task(2U);
     }
     if (Fade_timer == 0) {
@@ -699,7 +699,7 @@ void St0d_step_boat_shop_spawn_cue(StgRec *scene) {
 
 void func_800318D8(u8 *rec);
 
-/* Row 1 of script 1 in the Boat Shop entry scene table D_8010CEEC (cue header 0x02440101). On the row's first tick it sets
+/* Row 1 of script 1 in the Boat Shop entry scene table St0d_boat_shop_entry_cue_table (cue header 0x02440101). On the row's first tick it sets
  * the position, 16.16 position and heading f56 of the scene's f24, f28 and f2C actors and defers the free of its f30 actor
  * (func_800318D8); at tick 0x82 it moves the f28 actor again. */
 void St0d_place_boat_shop_entry_actors(StgRec *scene) {
@@ -826,15 +826,15 @@ void Stg_dispatch_f04_b(StgRec *obj) {
     PS1_FN(StgFn, St0d_boat_shop_opening_states[obj->f04])(obj);
 }
 
-extern u8 D_8010CF60[];
+extern u8 St0d_boat_shop_opening_init_spawn_record[];
 extern u8 St0d_boat_shop_opening_spawn_pair[0x28]; /* two 0x14-byte scene records */
-extern s32 D_8010D000[];
-extern s32 D_8010D04C[];
-extern s32 D_8010D05C[];
-extern s32 D_8010D258[];
-extern s32 D_8010D278[];
-extern s32 D_8010D2C4[];
-extern s32 D_8010D430[];
+extern s32 St0d_boat_shop_first_visit_intro_camera_script[];
+extern s32 St0d_boat_shop_opening_intro_cue_table[];
+extern s32 St0d_boat_shop_first_visit_camera_script[];
+extern s32 St0d_boat_shop_first_visit_cue_table[];
+extern s32 St0d_boat_shop_repeat_visit_intro_camera_script[];
+extern s32 St0d_boat_shop_repeat_visit_camera_script[];
+extern s32 St0d_boat_shop_repeat_visit_cue_table[];
 void St0d_load_boat_shop_stage_request(s8 arg0);
 
 /* Row 0 of St0d_boat_shop_opening_states: the Boat Shop's opening (docs/stages.md): branches on the first-visit flag 0x12, places the player and
@@ -871,7 +871,7 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
             rec->f0B = 1;
         }
         Sce_flag_clear(0x604);
-        Scene_spawn_record(D_8010CF60);
+        Scene_spawn_record(St0d_boat_shop_opening_init_spawn_record);
         St0d_load_boat_shop_stage_request(5);
         rec->f05 = rec->f05 + 1;
         break;
@@ -895,14 +895,14 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
         Camera_init_scene_motion(0, 0, 0);
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         if (rec->f0B == 0) {
-            D_800BC7F0 = PS1_A(D_8010D000);
-            ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D04C);
+            D_800BC7F0 = PS1_A(St0d_boat_shop_first_visit_intro_camera_script);
+            ((StgHdlRec *)rec)->fA4 = PS1_A(St0d_boat_shop_opening_intro_cue_table);
             Scene_spawn_record(St0d_boat_shop_opening_spawn_pair);
             Scene_spawn_record(St0d_boat_shop_opening_spawn_pair + 0x14);
             Cd_enqueue_6(0x8A);
         } else {
-            D_800BC7F0 = PS1_A(D_8010D278);
-            ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D04C);
+            D_800BC7F0 = PS1_A(St0d_boat_shop_repeat_visit_intro_camera_script);
+            ((StgHdlRec *)rec)->fA4 = PS1_A(St0d_boat_shop_opening_intro_cue_table);
         }
         Fade_start_task(2);
         Camera_step_scene_script();
@@ -937,11 +937,11 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
         if (Cd_is_reading() != 0) {
             Scene_reset_script_counters();
             if (rec->f0B == 0) {
-                D_800BC7F0 = PS1_A(D_8010D05C);
-                ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D258);
+                D_800BC7F0 = PS1_A(St0d_boat_shop_first_visit_camera_script);
+                ((StgHdlRec *)rec)->fA4 = PS1_A(St0d_boat_shop_first_visit_cue_table);
             } else {
-                D_800BC7F0 = PS1_A(D_8010D2C4);
-                ((StgHdlRec *)rec)->fA4 = PS1_A(D_8010D430);
+                D_800BC7F0 = PS1_A(St0d_boat_shop_repeat_visit_camera_script);
+                ((StgHdlRec *)rec)->fA4 = PS1_A(St0d_boat_shop_repeat_visit_cue_table);
             }
             rec->f05 = 0;
             rec->f06 = 0;
@@ -1019,66 +1019,66 @@ void St0d_step_boat_shop_lake_departure(StgRec *rec) {
     }
 }
 
-/* Row 0 of script 0 (cue header 0x00960000) in D_8010D258, the cue table Stg_step_boat_shop_opening installs when
+/* Row 0 of script 0 (cue header 0x00960000) in St0d_boat_shop_first_visit_cue_table, the cue table Stg_step_boat_shop_opening installs when
  * f0B is 0 (scene flag 0x12 was clear and it set it: the first visit); a hold that changes nothing before
  * St0d_cue_free_actors_and_load_3. */
 void St0d_step_boat_shop_first_visit_cue_00_idle(StgRec *rec) {}
 
-extern s32 D_8010CF74;
+extern s32 St0d_boat_shop_load_3_spawn_record;
 
 /* When f10 is 0 - clears mask 0x02 of the first byte of D_800B51B0, calls func_80031824 on the f2C
- * record and on the f30 record, Scene_spawn_record(&D_8010CF74), St0d_load_boat_shop_stage_request(3). */
+ * record and on the f30 record, Scene_spawn_record(&St0d_boat_shop_load_3_spawn_record), St0d_load_boat_shop_stage_request(3). */
 void St0d_cue_free_actors_and_load_3(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
         func_80031824(PS1_P(u8, rec->f2C));
         func_80031824(PS1_P(u8, rec->f30));
-        Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, D_8010CF74));
+        Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, St0d_boat_shop_load_3_spawn_record));
         St0d_load_boat_shop_stage_request(3);
     }
 }
 
 void Pool_defer_class40_free(u8 *);
 
-extern u8 D_8010CFB0[];
-extern u8 D_8010CFD8[];
+extern u8 St0d_boat_shop_fade_tick_0_spawn_pair[];
+extern u8 St0d_boat_shop_fade_tick_5A_spawn_pair[];
 
 /* When f10 is 0 - sets mask 0x02 in the first byte of D_800B51B0, calls Pool_defer_class40_free on the f28
- * record, Scene_spawn_record(D_8010CFB0) and Scene_spawn_record(D_8010CFB0 + 0x14), sets f09 of the f24
- * record to 1, calls St0d_load_boat_shop_stage_request(5). Else when f10 is 0x5A - Scene_spawn_record(D_8010CFD8) and
- * Scene_spawn_record(D_8010CFD8 + 0x14). Else when f10 is 0xFE - state |= 0x80, Fade_start_task(0xA). */
+ * record, Scene_spawn_record(St0d_boat_shop_fade_tick_0_spawn_pair) and Scene_spawn_record(St0d_boat_shop_fade_tick_0_spawn_pair + 0x14), sets f09 of the f24
+ * record to 1, calls St0d_load_boat_shop_stage_request(5). Else when f10 is 0x5A - Scene_spawn_record(St0d_boat_shop_fade_tick_5A_spawn_pair) and
+ * Scene_spawn_record(St0d_boat_shop_fade_tick_5A_spawn_pair + 0x14). Else when f10 is 0xFE - state |= 0x80, Fade_start_task(0xA). */
 void St0d_step_boat_shop_entry_fade(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
         Pool_defer_class40_free(PS1_P(u8, rec->f28));
-        Scene_spawn_record(D_8010CFB0);
-        Scene_spawn_record(D_8010CFB0 + 0x14);
+        Scene_spawn_record(St0d_boat_shop_fade_tick_0_spawn_pair);
+        Scene_spawn_record(St0d_boat_shop_fade_tick_0_spawn_pair + 0x14);
         PS1_P(StgRec, rec->f24)->f09 = 1;
         St0d_load_boat_shop_stage_request(5);
     } else if (rec->f10 == 0x5A) {
-        Scene_spawn_record(D_8010CFD8);
-        Scene_spawn_record(D_8010CFD8 + 0x14);
+        Scene_spawn_record(St0d_boat_shop_fade_tick_5A_spawn_pair);
+        Scene_spawn_record(St0d_boat_shop_fade_tick_5A_spawn_pair + 0x14);
     } else if (rec->f10 == 0xFE) {
         rec->state |= 0x80;
         Fade_start_task(0xA);
     }
 }
 
-extern u8 D_8010CFB0[];
-extern u8 D_8010CFD8[];
+extern u8 St0d_boat_shop_fade_tick_0_spawn_pair[];
+extern u8 St0d_boat_shop_fade_tick_5A_spawn_pair[];
 
 /* The same as St0d_step_boat_shop_entry_fade except there is no Pool_defer_class40_free call, byte [9] of the f24 record is
  * set to 1, and the last branch triggers when f10 is 0xDD. */
 void St0d_step_boat_shop_entry_short_fade(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 |= 2;
-        Scene_spawn_record(D_8010CFB0);
-        Scene_spawn_record(D_8010CFB0 + 0x14);
+        Scene_spawn_record(St0d_boat_shop_fade_tick_0_spawn_pair);
+        Scene_spawn_record(St0d_boat_shop_fade_tick_0_spawn_pair + 0x14);
         PS1_P(u8, rec->f24)[9] = 1;
         St0d_load_boat_shop_stage_request(5);
     } else if (rec->f10 == 0x5A) {
-        Scene_spawn_record(D_8010CFD8);
-        Scene_spawn_record(D_8010CFD8 + 0x14);
+        Scene_spawn_record(St0d_boat_shop_fade_tick_5A_spawn_pair);
+        Scene_spawn_record(St0d_boat_shop_fade_tick_5A_spawn_pair + 0x14);
     } else if (rec->f10 == 0xDD) {
         rec->state |= 0x80;
         Fade_start_task(0xA);
@@ -1436,26 +1436,26 @@ void St0d_step_boat_shop_actor_scene_cues(StgRec *rec, s32 scene, StgInitA *init
     }
 }
 
-extern u32 D_8010D570[];
+extern u32 St0d_first_script_cursor_scripts[];
 /* Starts a script on the first cursor of init by setting fE and fC to 0, fD to -1 and the word f04
- * to D_8010D570[index]. The first parameter is unused. */
+ * to St0d_first_script_cursor_scripts[index]. The first parameter is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor(void *unused, StgInitA *init, s32 index) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
-    init->f04 = D_8010D570[index];
+    init->f04 = St0d_first_script_cursor_scripts[index];
 }
 
-extern u32 D_8010D5A8[];
+extern u32 St0d_second_script_cursor_scripts[];
 /* Starts a script on the second cursor of init by setting f11 and fF to 0, f10 to -1 and the word
- * f08 to D_8010D5A8[index]. The first parameter is unused. */
+ * f08 to St0d_second_script_cursor_scripts[index]. The first parameter is unused. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor(void *unused, StgInitB *init, s32 index) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
-    init->f08 = D_8010D5A8[index];
+    init->f08 = St0d_second_script_cursor_scripts[index];
 }
 
 /* Two message-script cursors of one record (PS1-layout): a script pointer, its byte index, the byte shown last. */
@@ -1929,26 +1929,26 @@ void St0d_step_boat_shop_timed_actor(StgRec *rec, s32 *scene, StgInitA *init) {
     }
 }
 
-extern u32 D_8010D714[];
+extern u32 St0d_first_script_cursor_scripts_b[];
 /* Starts a script on the first cursor of init by setting fE and fC to 0, fD to -1 and the word f04
- * to D_8010D714[index]. The first parameter is unused. */
+ * to St0d_first_script_cursor_scripts_b[index]. The first parameter is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_b(void *unused, StgInitA *init, s32 index) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
-    init->f04 = D_8010D714[index];
+    init->f04 = St0d_first_script_cursor_scripts_b[index];
 }
 
-extern u32 D_8010D748[];
+extern u32 St0d_second_script_cursor_scripts_b[];
 /* Starts a script on the second cursor of init by setting f11 and fF to 0, f10 to -1 and the word
- * f08 to D_8010D748[index]. The first parameter is unused. */
+ * f08 to St0d_second_script_cursor_scripts_b[index]. The first parameter is unused. */
 /* Starts the second script cursor: clear f11 and fF, set f10 to -1, and select the indexed script word for f08. */
 void Stg_start_second_script_cursor_b(void *unused, StgInitA *init, s32 index) {
     init->f11 = 0;
     init->fF = 0;
     init->f10 = -1;
-    init->f08 = D_8010D748[index];
+    init->f08 = St0d_second_script_cursor_scripts_b[index];
 }
 
 
@@ -2146,15 +2146,15 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
     }
 }
 
-extern u32 D_8010D7B8[];
+extern u32 St0d_first_script_cursor_scripts_c[];
 /* Starts a script on init by setting fE and fC to 0, fD to -1 and the word f04 to
- * D_8010D7B8[index]. The first parameter is unused. */
+ * St0d_first_script_cursor_scripts_c[index]. The first parameter is unused. */
 /* Starts the first script cursor: clear fE and fC, set fD to -1, and select the indexed script word for f04. */
 void Stg_start_first_script_cursor_c(void *unused, StgInitA *init, s32 index) {
     init->fE = 0;
     init->fC = 0;
     init->fD = -1;
-    init->f04 = D_8010D7B8[index];
+    init->f04 = St0d_first_script_cursor_scripts_c[index];
 }
 
 
@@ -2197,19 +2197,19 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 
-extern VECTOR D_801000F0;
+extern VECTOR St0d_shared_actor_scale;
 extern u32 St0d_bob_accelerate_state_handlers[];
 
 /* Saves pos, fix and rot into pos2, fix2 and rot2, calls the handler St0d_bob_accelerate_state_handlers[f08](rec, sub),
  * builds the matrix at +0x8C with RotMatrixYXZ from rot and scales it with ScaleMatrix by the
- * vector copied from D_801000F0, copies 8 bytes from +0x14 to +0xAC and calls func_80051B68(rec,
+ * vector copied from St0d_shared_actor_scale, copies 8 bytes from +0x14 to +0xAC and calls func_80051B68(rec,
  * 1, -1, 0). */
 void Stg_bob_accelerate_frame_update(StgRec *rec, s32 *sub) {
     StgMove *m = (StgMove *)rec;
     VECTOR scale;
     MATRIX *mtx;
 
-    scale = D_801000F0;
+    scale = St0d_shared_actor_scale;
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
@@ -2313,7 +2313,7 @@ extern u32 St0d_aim_state_handlers[];
 
 /* Saves pos, fix and rot into pos2, fix2 and rot2, calls the handler St0d_aim_state_handlers[f08](rec, the
  * sub-record at +0xCC), builds the matrix at +0x8C with RotMatrixYXZ from rot and scales it with
- * ScaleMatrix by the vector copied from D_801000F0, copies 8 bytes from +0x14 to +0xAC and calls
+ * ScaleMatrix by the vector copied from St0d_shared_actor_scale, copies 8 bytes from +0x14 to +0xAC and calls
  * func_80051B68(rec, 1, -1, 0). It then calls Stg_actor_queue_near_pair(rec, the sub-record) and sets the word
  * at fBC and the field fC4 to 0. */
 void Stg_aim_frame_update(StgRec *rec, s32 *unused) {
@@ -2322,7 +2322,7 @@ void Stg_aim_frame_update(StgRec *rec, s32 *unused) {
     MATRIX *mtx;
     s32 *sub;
 
-    scale = D_801000F0;
+    scale = St0d_shared_actor_scale;
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
@@ -2430,7 +2430,7 @@ INCLUDE_ASM("asm/us/ovl/st0d/nonmatchings/text", Stg_aim_state_start);
 
 extern u8 St0d_aim_second_path_trigger_pos[];
 s32 Math_horizontal_distance(s16 *, s16 *);
-extern u16 D_8010DB98;
+extern u16 St0d_aim_second_path_initial_f04;
 extern u16 D_800C1C84;
 void Camera_set_shake_from_distance(s32 power, u32 near, u32 far, s16 *pos);
 extern s16 D_800C1B6C;
@@ -2502,7 +2502,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
         first = St0d_aim_second_path;
         aim->f2C = PS1_A(first);
         if (first->f00 != 0) {
-            aim->f04 = D_8010DB98;
+            aim->f04 = St0d_aim_second_path_initial_f04;
         } else {
             Stg_aim_load_path_step(rec, aim);
         }
@@ -2578,7 +2578,7 @@ extern u32 St0d_hover_bob_state_handlers[];
 /* Per-frame step of a hovering stage object (slot 3 of the variant table St0d_bob_variant_frame_updates; the st0b copy's code): saves the previous position, fixed-point position and rotation,
  * runs the state handler St0d_hover_bob_state_handlers[f08] with the block bob, then sets the y position to bob's second halfword plus a sway
  * taken from D_800BBCF8 indexed by the 6-bit counter in bob's first halfword (times 5, shifted right 12), counts that counter
- * up, rebuilds the fixed-point position, builds the matrix at +0x8C from the rotation scaled by D_801000F0, copies 8 bytes
+ * up, rebuilds the fixed-point position, builds the matrix at +0x8C from the rotation scaled by St0d_shared_actor_scale, copies 8 bytes
  * from +0x14 to +0xAC and calls func_80051B68 (1, -1, 0), which queues a hit test only when bit 0 or 1 of the
  * object's first byte is set. */
 void Stg_hover_bob_frame_update(StgRec *obj, s32 *bob) {
@@ -2586,7 +2586,7 @@ void Stg_hover_bob_frame_update(StgRec *obj, s32 *bob) {
     VECTOR scale;
     MATRIX *mat;
 
-    scale = D_801000F0;
+    scale = St0d_shared_actor_scale;
     *(Bytes8 *)&m->pos2 = *(Bytes8 *)&m->pos;
     m->fix2 = m->fix;
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
@@ -2603,9 +2603,9 @@ void Stg_hover_bob_frame_update(StgRec *obj, s32 *bob) {
     func_80051B68((u8 *)obj, 1, -1, 0U);
 }
 
-extern u8 D_8010DC08[];
+extern u8 St0d_hover_bob_reach_box[];
 /* Sets mask 0x06 in f00, then calls Table_lookup_entry_alt(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP and
- * func_8002F9C4(rec, 0) otherwise. Sets fB4 = 0x808080, f10 to the PS1 address of D_8010DC08, f0C
+ * func_8002F9C4(rec, 0) otherwise. Sets fB4 = 0x808080, f10 to the PS1 address of St0d_hover_bob_reach_box, f0C
  * = 0 and f0E = 1, the halfwords h[0] = 0 and h[1] = pos.y, f44, f46 and f48 = 0 and f09 = 0, and
  * does f08 += 1. */
 void Stg_hover_bob_init(StgRec *rec, s32 *h) {
@@ -2617,7 +2617,7 @@ void Stg_hover_bob_init(StgRec *rec, s32 *h) {
         func_8002F9C4((u8 *)rec, NULL);
     }
     rec->fB4 = 0x808080;
-    rec->f10 = (s32)PS1_A(&D_8010DC08);
+    rec->f10 = (s32)PS1_A(&St0d_hover_bob_reach_box);
     rec->f0C = 0;
     rec->f0E = 1;
     halves[0] = 0;
@@ -2629,4 +2629,4 @@ void Stg_hover_bob_init(StgRec *rec, s32 *h) {
     rec->f08++;
 }
 
-INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text", D_801000F0);
+INCLUDE_RODATA("asm/us/ovl/st0d/nonmatchings/text", St0d_shared_actor_scale);
