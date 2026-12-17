@@ -837,7 +837,6 @@ void Cd_enqueue_4_id(u32);
 void St05_spawn_kind_1F_rows(StgRec *);
 extern u8 St05_trial_setup_messages[];
 extern u8 St05_trial_setup_choice_entries[];
-#ifdef NON_MATCHING
 /* A 0x30-byte record of the table D_800C1BA0, indexed by the entry index f0F; only its first word (a count that stops at 3) is used here. */
 typedef struct {
     u32 count;
@@ -845,7 +844,6 @@ typedef struct {
 } StgCountRec;
 PS1_LAYOUT(StgCountRec, 0x30);
 extern StgCountRec D_800C1BA0[];
-#endif
 
 /* The st05 timed-trial kind (St05_step_timed_trial_setup, St05_step_timed_trial; table row f0E, entry index f0F): its word at +0x48 is a 32-bit timer, cleared
  * as one word in state 3, counted up each frame while f0D is 0 (otherwise f0D itself counts down) and compared unsigned with
