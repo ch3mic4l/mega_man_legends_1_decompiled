@@ -56,4 +56,12 @@ pycparser import otherwise read as a cast, `conversion to non-scalar type reques
 261216-180624-01d46f): preparation 261216-181030-86ce94 (start score 40, both linked checks MATCH), search
 261216-181149-4e8caa (30 min, 4 cores): no improvement, best 40 (only ties of the start, output-40-1 and output-40-2).
 
-Run 2: seeded with the 41stp1 case-2 form (`u8 st = state + 1; f00 &= 0xFD; state = st;`) so the search starts elsewhere. RESULT-2.
+Run 2: seeded with the 41stp1 case-2 form (`u8 st = state + 1; f00 &= 0xFD; state = st;`) so the search starts elsewhere (rev d218de0af5): preparation 261216-190530-eabcfe (start score 40, same as run 1), search
+261216-191754-79924a (30 min, 4 cores, 55,703 iterations): no improvement, best 40 (13,286 ties of the start, next 42).
+
+## Result
+
+No match. The committed body (b54d825ab9, kept by bfc2e5b799) stays FUNCTIONAL at the exact 520 B with 8 differing lines, down
+from 42: one v0/v1 swap of the `f00`/`state` pair in case 2. The Ca/0u cell gave no usable shape; the gain came from the st0b
+precedent (the row computed twice). Next idea for a later try: the swap looks like a register-allocation tie on the two loads of
+the same record; a form that makes `f00`'s pseudo live longer (used after the `state` store) may flip it.
