@@ -11,9 +11,9 @@
 #include "plwork.h"
 #include "ovl/stganim.h"
 #include "stgreq_ids.h"
-extern u8 D_80122060[];
-extern u8 D_80122074[];
-extern u8 D_80121AA8[];
+extern u8 St17_scene_06_cue_3_spawn_record[];
+extern u8 St17_scene_06_cue_2_spawn_record[];
+extern u8 St17_scene_03_cue_3_spawn_record[];
 void Actor_pose_build_yxz(u8 *arg0);
 void St17_step_cursor_effect_group(u8 *arg0);
 void St17_dispatch_particle(StgRec *);
@@ -248,17 +248,17 @@ void St17_cue_timeline_06_spawn_actor(StgRec *cue) {
     }
 }
 
-/* Timeline 06 (St17_scene_06_after_load_cues) group 1, cue 2: at f10 == 0, spawns the record D_80122074 through Scene_spawn_record. */
+/* Timeline 06 (St17_scene_06_after_load_cues) group 1, cue 2: at f10 == 0, spawns the record St17_scene_06_cue_2_spawn_record through Scene_spawn_record. */
 void St17_cue_timeline_06_spawn_record_2074(StgRec *obj) {
     if (obj->f10 == 0) {
-        Scene_spawn_record(D_80122074);
+        Scene_spawn_record(St17_scene_06_cue_2_spawn_record);
     }
 }
 
-/* Timeline 06 (St17_scene_06_after_load_cues) group 1, cue 3: at f10 == 0, spawns the record D_80122060 through Scene_spawn_record. */
+/* Timeline 06 (St17_scene_06_after_load_cues) group 1, cue 3: at f10 == 0, spawns the record St17_scene_06_cue_3_spawn_record through Scene_spawn_record. */
 void St17_cue_timeline_06_spawn_record_2060(StgRec *obj) {
     if (obj->f10 == 0) {
-        Scene_spawn_record(D_80122060);
+        Scene_spawn_record(St17_scene_06_cue_3_spawn_record);
     }
 }
 
