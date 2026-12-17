@@ -371,8 +371,10 @@ def test_strip_c_equals_the_loop_it_replaced():
     for _ in range(3000):                                    # short random texts over the characters the scanner branches on
         text = "".join(rnd.choice("/*\"'\\\n#a ;") for _ in range(rnd.randrange(1, 24)))
         assert keepname.strip_c(text) == _strip_c_loop(text), repr(text)
-    files = sorted((ROOT / "src").rglob("*.c"))[:40] + sorted((ROOT / "tools").glob("*.py"))[:20]
-    assert files
-    for path in files:
+    # named files, no walk of the tree (tests/test_orch_mergetests.py's guard: a ROOT glob makes a test file a scanner)
+    names = ("src/main/game_800485E4.c", "src/main/game_800203A8.c", "src/main/game_8003BE40.c", "src/main/game_80017618.c",
+             "tools/keepname.py", "tools/subreclint.py", "tools/claimslint.py", "tools/flowreport.py")
+    for name in names:
+        path = ROOT / name
         text = path.read_text(errors="replace")
         assert keepname.strip_c(text) == _strip_c_loop(text), str(path)
