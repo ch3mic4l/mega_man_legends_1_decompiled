@@ -34,11 +34,11 @@ void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
+extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_60_handlers[], St05_effect_kind_handlers[], St05_pool_C0_handlers[], St05_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
-extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
-extern u32 D_8012E208[], D_8012E2D0[]; /* 40-byte and 8-byte records, passed on by address */
-extern s16 D_8012E44C[];
+extern u32 St05_entry_backdrop_lists[], St05_entry_spawn_lists[], St05_entry_scratchpad50_words[], St05_entry_environment_indices[];
+extern u32 St05_entry_environment_records[], St05_environment_blocks[]; /* 40-byte and 8-byte records, passed on by address */
+extern s16 St05_entry_tile_swap_cells[];
 extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
@@ -178,7 +178,7 @@ void Sce_flag_clear(u32 n);
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
-extern u32 D_80130224[], D_801302AC[];
+extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Scene_reset_script_counters(void);
@@ -217,14 +217,14 @@ extern StgEnt8 St05_area_lock_flag_rows[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
-extern u32 St05_area_scene_handlers[], D_80130930[];
+extern u32 St05_area_scene_handlers[], St05_area_handler_rows[];
 extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
  * once the flag is set. */
 void Stg_run_area_scene_handler(void);
-extern s32 D_80130A2C, D_80130A34;
-extern s16 D_80130A3C[];
+extern s32 St05_area_lock_flag_rows_active, St05_area_lock_flag_rows_clear;
+extern s16 St05_area_tile_swap_cell[];
 void St05_spawn_uptown_kind_32_pair(void);
 /* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
@@ -914,22 +914,22 @@ void St05_step_flag_waypoint_walk(StgRec *obj) {
     }
 }
 
-extern u32 D_80130B3C[];
+extern u32 St05_hopper_b_handlers[];
 
-/* Calls D_80130B3C[f08]; clears the word at +0x35C. The second st05 copy of family 158 (suffix rule; the first,
+/* Calls St05_hopper_b_handlers[f08]; clears the word at +0x35C. The second st05 copy of family 158 (suffix rule; the first,
  * Stg_run_state_clear_f35C at 0x8010A814, runs St05_hopper_handlers). */
 void Stg_run_state_clear_f35C_b(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
-    PS1_FN(StgFn, D_80130B3C[obj->f08])(obj);
+    PS1_FN(StgFn, St05_hopper_b_handlers[obj->f08])(obj);
     STG_SET_HALF_PAIR(obj->f35C, obj->f35E, 0, 0);
 }
 
-extern u8 D_80130B60[];
+extern u8 St05_hopper_b_collision_bounds[];
 
 void Chase_init(u8 *, u8, u32);
 
 /* Init: f00 |= 2; func_8002F9C4; words at +0x158/+0x15C set, f15E = 0x4210; f54 = f58 = 0; words at +0x64, +0x44, +0x48 cleared; sub flags = 0xE; words at +0x34C, +0x350, +0x35C, +0x360 cleared;
- * halfword at +0x37C = 0; Chase_init(rec + 0x36C, 0, -0x60). The descriptor D_80098844[f02] byte 0x18 goes to f6E, fB0 and fB2; f78 = D_80130B60; f10 = 0. Switch on f03, each case f08 = 1, state
+ * halfword at +0x37C = 0; Chase_init(rec + 0x36C, 0, -0x60). The descriptor D_80098844[f02] byte 0x18 goes to f6E, fB0 and fB2; f78 = St05_hopper_b_collision_bounds; f10 = 0. Switch on f03, each case f08 = 1, state
  * halfword 0, func_800322A8: 0 -> f09 = 0, animation 0; 1 -> f09 = 2, animation 0; 2 -> f09 = 3, animation 0; 3 -> f09 = 5, animation 0x21. Then St05_hopper_b_shadow_step(rec). */
 void St05_init_variant_actor(StgRec *obj) {
     s32 descriptor_value;
@@ -952,7 +952,7 @@ void St05_init_variant_actor(StgRec *obj) {
     obj->f37C = 0;
     Chase_init((u8 *)obj + 0x36C, 0, -0x60U); /* PS1-layout */
     descriptor_value = PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x18];
-    obj->f78 = PS1_A(D_80130B60);
+    obj->f78 = PS1_A(St05_hopper_b_collision_bounds);
     obj->f6E = descriptor_value;
     obj->fB0 = descriptor_value;
     obj->fB2 = descriptor_value;
@@ -995,7 +995,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
  * D_80130B48[f09]. Flag 1 (the handler finished) puts sub-states 0..2, 4 and 5 back to 4, clears state/f0B and the flag; the countdown at +0xA runs down.
  * A changed animation index is applied with func_800322A8, else func_80032488 steps the animation; bit 1 of f00 starts the effect func_8002C8CC; with bit 0 of
  * f00 and flag 2 the shadow record (position raised by 0x28) is queued with func_800341BC (flag 0x20 selects its last argument). Called by the init St05_init_variant_actor
- * and through the state table D_80130B3C. */
+ * and through the state table St05_hopper_b_handlers. */
 void St05_hopper_b_shadow_step(StgRec *obj) {
     StgTail348 *tail;
     StgPos *shadow_pos;
@@ -1016,7 +1016,7 @@ void St05_hopper_b_shadow_step(StgRec *obj) {
     if (tail->flags & 4) {
         Stg_actor_shadow_take_hit_b(obj);
     }
-    PS1_FN(StgFn, D_80130B3C[3 + obj->f09])(obj); /* the handler table starts at D_80130B48, entry 3 of D_80130B3C */
+    PS1_FN(StgFn, St05_hopper_b_handlers[3 + obj->f09])(obj); /* the handler table starts at D_80130B48, entry 3 of St05_hopper_b_handlers */
     if (tail->flags & 1) {
         switch (obj->f09) { /* matching form: the compare tree of this switch is the original's (an if chain gives other branches) */
         case 0:

@@ -41,11 +41,11 @@ void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
-extern u32 D_8012D9C4[], D_8012DB04[], D_8012DB2C[], D_8012DBEC[], D_8012DC1C[], D_8012DC30[];
+extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_60_handlers[], St05_effect_kind_handlers[], St05_pool_C0_handlers[], St05_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
-extern u32 D_8012DCFC[], D_8012DFB8[], D_8012E1F4[], D_8012E438[];
-extern u32 D_8012E208[], D_8012E2D0[]; /* 40-byte and 8-byte records, passed on by address */
-extern s16 D_8012E44C[];
+extern u32 St05_entry_backdrop_lists[], St05_entry_spawn_lists[], St05_entry_scratchpad50_words[], St05_entry_environment_indices[];
+extern u32 St05_entry_environment_records[], St05_environment_blocks[]; /* 40-byte and 8-byte records, passed on by address */
+extern s16 St05_entry_tile_swap_cells[];
 extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
@@ -185,7 +185,7 @@ void Sce_flag_clear(u32 n);
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
-extern u32 D_80130224[], D_801302AC[];
+extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Scene_reset_script_counters(void);
@@ -224,14 +224,14 @@ extern StgEnt8 St05_area_lock_flag_rows[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
-extern u32 St05_area_scene_handlers[], D_80130930[];
+extern u32 St05_area_scene_handlers[], St05_area_handler_rows[];
 extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
  * once the flag is set. */
 void Stg_run_area_scene_handler(void);
-extern s32 D_80130A2C, D_80130A34;
-extern s16 D_80130A3C[];
+extern s32 St05_area_lock_flag_rows_active, St05_area_lock_flag_rows_clear;
+extern s16 St05_area_tile_swap_cell[];
 void St05_spawn_uptown_kind_32_pair(void);
 /* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
@@ -282,10 +282,10 @@ void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
 void St05_step_offset_actor_animation_21(StgRec *arg0);
-extern u32 D_80130B3C[];
+extern u32 St05_hopper_b_handlers[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
-extern u8 D_80130B60[];
+extern u8 St05_hopper_b_collision_bounds[];
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 extern u8 St05_hoverer_ground_probe_vector[];
@@ -308,9 +308,9 @@ extern u32 St05_near_mode1_state_handlers[];
 void Stg_near_mode1_run(StgRec *arg0);
 void Stg_near_mode1_begin(StgRec *arg0);
 extern u8 St05_near_mode1_delay_rows[][16];
-extern u8 D_80131194[];
+extern u8 St05_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
-extern u8 D_801311F4[];
+extern u8 St05_near_mode1_turn_delays[];
 void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
@@ -326,8 +326,8 @@ void Stg_near_mode1_anim_wait(StgRec *arg0);
 extern u32 St05_near_mode2_state_handlers[];
 void Stg_near_mode2_run(StgRec *arg0);
 void Stg_near_mode2_begin(StgRec *arg0);
-extern u8 D_80131230[][16];
-extern u8 D_80131220[];
+extern u8 St05_near_mode2_delays[][16];
+extern u8 St05_near_mode2_action_choices[];
 void Stg_near_mode2_pick(StgRec *arg0);
 void Stg_near_mode2_wait(StgRec *arg0);
 void Stg_near_mode2_turn_around(StgRec *arg0);
@@ -435,8 +435,8 @@ extern u32 St05_support_choice_actor_mode_handlers[];
 void St05_update_support_choice_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_6CD0(StgRec *arg0);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *arg0);
-extern u32 D_80131820[];
-extern s32 D_80131824[3];
+extern u32 St05_talk_npc_kind_handlers[];
+extern s32 St05_talk_npc_ground_reach_box[3];
 void St05_init_talk_npc_on_ground(StgRec *arg0);
 s32 St05_select_talk_message(void);
 extern u32 St05_offset_actor_b_handlers[];
@@ -471,7 +471,7 @@ typedef void St05ObjFn(u8 *, u8 *);
  * differently, a register for the 9th argument; hand score 611, permuter 390 on its own context, 15 minutes). Equivalence test:
  * src/pc/functest/st05_St05_step_phase_object_frame.c. */
 void St05_step_phase_object_frame(ObjHdr *h);
-extern u8 D_80131920[];
+extern u8 St05_attack_actor_collision_bounds[];
 /* The stage object record the kind handlers of St05_step_phase_object_frame work on, the fields St05_init_kind0_stage_object sets (PS1-layout, offsets in the comments) and its
  * sub-block at +0x328; St05_kind0_object_starts is a table of 8-byte start entries (x, y, z, f56). */
 #include "stgpos.h"
@@ -596,7 +596,7 @@ void St05_turn_tilt_or_sway(u8 *rec, u16 *s);
 s32 func_80048EA4(u8 *, s32 *, s32, u32);
 /* A stage object's bob toward the floor (PS1-layout: s the flag halfword of the sub-block, +0x12 / +0x14 the speeds down / up): Offset_rotate_y turns the offset (0, 0x300 with bits 0x60,
  * else 0x1800) by the yaw f56 (+0x80 with bits 0x60) into a vector, which is added to the 16.16 position (x +0x1C, z +0x24) and rounded to the halfword point `pos`; the height probe
- * func_80048EA4 (the vector D_80131920) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
+ * func_80048EA4 (the vector St05_attack_actor_collision_bounds) then picks the limit -0x340 (floor at or above -0x27F) or -0x4C0, and the height pos.y (+0x16) moves toward it: down by the speed +0x12
  * (which grows by 8 up to 0x18 while moving, +0x14 reset to 8) or up by +0x14 (likewise), never past the limit; at the limit both speeds are 8. +0x20 = height << 16. The offset
  * function takes `s32` arguments (the asm passes yaw + 0x80 without narrowing it; Offset_rotate_y narrows the angle and offsets to halfwords itself); the probe's last argument is the all-ones mask 0xFFFF. */
 #define SW ((StgRec *)rec)
@@ -669,7 +669,7 @@ void St05_phase_wander_then_rise_and_spawn(u8 *rec, u16 *s) {
         off[2] += SW->f24;
         func_80030150(off, pos);
         if (St05_is_outside_walk_bounds(pos[0], pos[2], ((SW->f56 + 0x200) & 0xFFF) / 0x400) == 0) {
-            if (func_80048EA4((u8 *)pos, (s32 *)D_80131920, 0, 0xFFFF) >= -0x27F) {
+            if (func_80048EA4((u8 *)pos, (s32 *)St05_attack_actor_collision_bounds, 0, 0xFFFF) >= -0x27F) {
                 s[5] = 0;
                 s[0] |= 0x400;
                 SW->state++;
@@ -3521,7 +3521,7 @@ void St05_step_scene_actor_frame(ObjHdr *hdr) {
 extern u8 D_800C4C4D;
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
-extern u8 D_80131BBC[];
+extern u8 St05_scene_actor_anim_ids[];
 void St05_init_halfword_table_pair(u8 *, s32);
 void St05_spawn_eight_effects(StgRec *);
 void St05_spawn_eight_effects_above(StgRec *);
@@ -3548,7 +3548,7 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
             obj->f20 = (u32)height << 0x10;
             sub->f15 = 0;
             St05_init_halfword_table_pair((u8 *)sub, 0);
-            func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
+            func_800322A8((u8 *)obj, (s32)St05_scene_actor_anim_ids[obj->f08], 0);
             St05_spawn_eight_effects(obj);
             obj->state = obj->state + 1;
         } else {
@@ -3602,7 +3602,7 @@ void St05_step_scene_actor_intro(StgRec *obj, void *sub_record) {
 void St05_spawn_effect_at_fixed_y(StgRec *);
 
 /* A handler of the table St05_scene_actor_mode_handlers with the block at +0x4E0 as the second argument. When f09 is 0 it clears the block's bytes +0x15 and
- * +0x14, calls St05_init_halfword_table_pair(sub, 0) and St05_spawn_eight_effects_above(rec), starts the animation D_80131BBC[f08] and adds 1 to f09; otherwise it calls
+ * +0x14, calls St05_init_halfword_table_pair(sub, 0) and St05_spawn_eight_effects_above(rec), starts the animation St05_scene_actor_anim_ids[f08] and adds 1 to f09; otherwise it calls
  * func_80032488. Then, when the byte +9 of D_800C4C48 is 0 and its word +0x10 is 0xE, 0x18 or 0x28, calls St05_init_halfword_table_pair(sub, 1) and
  * St05_spawn_effect_at_fixed_y(rec). Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
@@ -3613,7 +3613,7 @@ void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
         ((St05SceneBlk *)sub_record)->f14 = 0;
         St05_init_halfword_table_pair(sub_record, 0);
         St05_spawn_eight_effects_above(obj);
-        func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
+        func_800322A8((u8 *)obj, (s32)St05_scene_actor_anim_ids[obj->f08], 0);
         obj->f09 = obj->f09 + 1;
     } else {
         func_80032488(obj);
@@ -3625,13 +3625,13 @@ void St05_tab_obj_run_tables_0_and_1(StgRec *obj, void *sub_record) {
     func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
 }
 
-/* A handler of the table St05_scene_actor_mode_handlers. When f09 is 0 it calls St05_init_halfword_table_pair(sub, 5), starts the animation D_80131BBC[f08], clears the
+/* A handler of the table St05_scene_actor_mode_handlers. When f09 is 0 it calls St05_init_halfword_table_pair(sub, 5), starts the animation St05_scene_actor_anim_ids[f08], clears the
  * block's byte +0x16 and adds 1 to f09. Otherwise it switches on that byte: 0x14, 0x50 and 0x5 call St05_init_halfword_table_pair(sub, 2); 0x87, 0x46
  * and 0xA call St05_init_halfword_table_pair(sub, 5); then it calls func_80032488 and adds 1 to the byte. Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void St05_step_scene_actor_timed_tables(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
         St05_init_halfword_table_pair(sub_record, 5);
-        func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
+        func_800322A8((u8 *)obj, (s32)St05_scene_actor_anim_ids[obj->f08], 0);
         ((St05SceneBlk *)sub_record)->f16 = 0;
         obj->f09 = obj->f09 + 1;
     } else {
@@ -3654,7 +3654,7 @@ void St05_step_scene_actor_timed_tables(StgRec *obj, void *sub_record) {
 }
 
 /* A handler of the table St05_scene_actor_mode_handlers. When the byte D_800C4C4F is 3, adds 1 to f09 and to that byte. When f09 is 0 it calls
- * St05_init_halfword_table_pair(sub, 3) and starts the animation D_80131BBC[f08]; otherwise, when fA7 is -1, it clears f09, adds 0x80 to f56 and adds 1 to
+ * St05_init_halfword_table_pair(sub, 3) and starts the animation St05_scene_actor_anim_ids[f08]; otherwise, when fA7 is -1, it clears f09, adds 0x80 to f56 and adds 1 to
  * f08, then calls func_80032488. Ends with func_8002C8CC(rec, 0x30, 0x200, 0). */
 void St05_step_scene_actor_turn_after_animation(StgRec *obj, void *sub_record) {
     if (D_800C4C4F == 3) {
@@ -3665,7 +3665,7 @@ void St05_step_scene_actor_turn_after_animation(StgRec *obj, void *sub_record) {
     }
     if (obj->f09 == 0) {
         St05_init_halfword_table_pair(sub_record, 3);
-        func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
+        func_800322A8((u8 *)obj, (s32)St05_scene_actor_anim_ids[obj->f08], 0);
     } else {
         if (obj->fA7 == -1) {
             obj->f09 = 0;
@@ -3686,7 +3686,7 @@ void St05_step_actor_animated_advance(StgRec *actor, void *sub_record) {
 
     if (actor->f09 == 0) {
         actor->f56 = 0x800;
-        func_800322A8((u8 *)actor, (s32)D_80131BBC[actor->f08], 0);
+        func_800322A8((u8 *)actor, (s32)St05_scene_actor_anim_ids[actor->f08], 0);
         ((St05SceneBlk *)sub_record)->f14 = 0;
         actor->f09 += 1;
     } else {
@@ -3712,7 +3712,7 @@ advance:
     func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
 }
 
-/* A handler of the table St05_scene_actor_mode_handlers. When f09 is 0 it starts the animation D_80131BBC[f08], clears the block's byte +0x15 and adds 1 to
+/* A handler of the table St05_scene_actor_mode_handlers. When f09 is 0 it starts the animation St05_scene_actor_anim_ids[f08], clears the block's byte +0x15 and adds 1 to
  * f09. Otherwise, when fA7 is -1 it clears f09 and adds 1 to f08; else, while the byte +0x15 is below 0x28, it moves the position by
  * (+3, -4, f1C += 0x30000, f20 -= 0x40000) on an even count and (+3, -3, f20 -= 0x68000) on an odd one, then adds 1 to the byte. Then
  * func_80032488. func_8002C8CC(rec, 0x30, 0x200, 0) is called only while the byte is below 8. */
@@ -3721,7 +3721,7 @@ void St05_step_actor_move_with_sparkles(StgRec *obj, void *sub_record) {
     u32 t;
 
     if (obj->f09 == 0) {
-        func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
+        func_800322A8((u8 *)obj, (s32)St05_scene_actor_anim_ids[obj->f08], 0);
         ex->f15 = 0;
         obj->f09 = obj->f09 + 1;
     } else {
@@ -3751,9 +3751,9 @@ void St05_step_actor_move_with_sparkles(StgRec *obj, void *sub_record) {
 }
 
 /* A handler of the table St05_scene_actor_mode_handlers. When f09 is 0 it adds 0x200 to f56, calls St05_init_halfword_table_pair(sub, 6), starts the animation
- * D_80131BBC[f08], clears the block's bytes +0x15 and +0x16, adds 1 to f09 and returns. Otherwise, when fA7 is -1 it clears f09 and adds
+ * St05_scene_actor_anim_ids[f08], clears the block's bytes +0x15 and +0x16, adds 1 to f09 and returns. Otherwise, when fA7 is -1 it clears f09 and adds
  * 1 to f08; it switches on the byte +0x16 (0x41, 0xAA and 0 call St05_init_halfword_table_pair(sub, 4); 0xFF, 0xA5 and 0x3C call St05_init_halfword_table_pair(sub, 6))
- * and adds 1 to it. When the byte +0x15 is below 0xAA and fA4 is 0xE it restarts the animation D_80131BBC[f08] from frame 0xE, adds 1
+ * and adds 1 to it. When the byte +0x15 is below 0xAA and fA4 is 0xE it restarts the animation St05_scene_actor_anim_ids[f08] from frame 0xE, adds 1
  * to the byte +0x15 and returns; else it calls func_80032488. */
 void St05_step_timed_cue_animation(StgRec *obj, void *sub_record) {
     s32 table_index;
@@ -3762,7 +3762,7 @@ void St05_step_timed_cue_animation(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
         *(u16 *)&obj->f56 += 0x200;
         St05_init_halfword_table_pair(sub_record, 6);
-        func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0);
+        func_800322A8((u8 *)obj, (s32)St05_scene_actor_anim_ids[obj->f08], 0);
         ((St05SceneBlk *)sub_record)->f15 = 0;
         ((St05SceneBlk *)sub_record)->f16 = 0;
         obj->f09 = obj->f09 + 1;
@@ -3789,7 +3789,7 @@ void St05_step_timed_cue_animation(StgRec *obj, void *sub_record) {
     }
     ((St05SceneBlk *)sub_record)->f16 += 1;
     if ((((St05SceneBlk *)sub_record)->f15 < 0xAA) && (obj->fA4 == 0xE)) {
-        func_800322A8((u8 *)obj, (s32)D_80131BBC[obj->f08], 0xE);
+        func_800322A8((u8 *)obj, (s32)St05_scene_actor_anim_ids[obj->f08], 0xE);
         ((St05SceneBlk *)sub_record)->f15 += 1;
         return;
     }
@@ -3797,12 +3797,12 @@ void St05_step_timed_cue_animation(StgRec *obj, void *sub_record) {
 }
 
 /* Entry 7 of St05_scene_actor_mode_handlers (the scene actor's modes): selects the final cue tables, plays the slot's last animation and, at its
- * end (fA7 = -1), gives the actor back to the pool. When f09 is 0 it calls St05_init_halfword_table_pair(sub, 3), starts the animation D_80131BBC[f08], adds 1 to f09
+ * end (fA7 = -1), gives the actor back to the pool. When f09 is 0 it calls St05_init_halfword_table_pair(sub, 3), starts the animation St05_scene_actor_anim_ids[f08], adds 1 to f09
  * and returns. Otherwise it calls Pool_defer_class40_free(rec) when fA7 is -1, then func_80032488. */
 void St05_step_scene_actor_exit_animation(StgRec *obj, void *sub_record) {
     if (obj->f09 == 0) {
         St05_init_halfword_table_pair(sub_record, 3);
-        func_800322A8((u8 *)obj, D_80131BBC[obj->f08], 0);
+        func_800322A8((u8 *)obj, St05_scene_actor_anim_ids[obj->f08], 0);
         obj->f09 = obj->f09 + 1;
         return;
     }
@@ -3812,10 +3812,10 @@ void St05_step_scene_actor_exit_animation(StgRec *obj, void *sub_record) {
     func_80032488(obj);
 }
 
-extern u32 D_80131C64[];
-extern u32 D_80131C80[];
+extern u32 St05_halfword_table_pair_first[];
+extern u32 St05_halfword_table_pair_second[];
 
-/* Clears the six halfwords at +0 to +0xA of the block and sets its words +0xC and +0x10 from D_80131C64[arg1] and D_80131C80[arg1]. */
+/* Clears the six halfwords at +0 to +0xA of the block and sets its words +0xC and +0x10 from St05_halfword_table_pair_first[arg1] and St05_halfword_table_pair_second[arg1]. */
 void St05_init_halfword_table_pair(u8 *block, s32 table_index) {
     StgTabRec *tab = (StgTabRec *)block;
 
@@ -3825,8 +3825,8 @@ void St05_init_halfword_table_pair(u8 *block, s32 table_index) {
     tab->f0A = 0;
     tab->f08 = 0;
     tab->f06 = 0;
-    tab->f0C = D_80131C64[table_index];
-    tab->f10 = D_80131C80[table_index];
+    tab->f0C = St05_halfword_table_pair_first[table_index];
+    tab->f10 = St05_halfword_table_pair_second[table_index];
 }
 
 /* Steps two halfword tables of the block (StgTabRec). For the first, f00 is saved to f02 and the index f04 advances along the halfwords
@@ -3959,15 +3959,15 @@ void St05_spawn_effect_at_fixed_y(StgRec *obj) {
     }
 }
 
-extern u32 D_80131CDC[];
-/* Copies pos, fix and rot to pos2, fix2 and rot2, then runs the handler that the table D_80131CDC holds at f08 with the record.
+extern u32 St05_sprite_drop_states[];
+/* Copies pos, fix and rot to pos2, fix2 and rot2, then runs the handler that the table St05_sprite_drop_states holds at f08 with the record.
  * The same function as st0c's Stg_sprite_drop_run (identical asm: tools/families.py): copies pos, fix and rot to pos2, fix2 and rot2, then runs state f08 of its table. */
 void Stg_sprite_drop_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
-    PS1_FN(StgFn, D_80131CDC[obj->f08])(obj);
+    PS1_FN(StgFn, St05_sprite_drop_states[obj->f08])(obj);
 }
 
 
@@ -3991,10 +3991,10 @@ typedef struct {
 PS1_LAYOUT(St05SpriteRec, 0xC0);
 
 
-/* Sets up the effect record that Stg_sprite_drop_run steps from its table D_80131CDC (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
+/* Sets up the effect record that Stg_sprite_drop_run steps from its table St05_sprite_drop_states (state 0): bits 0x22 of f00, a sprite packet (+0x88 header, +0x8C colour, +0x90..+0x94 the position, +0x96 / +0x97 the
  * texture bytes: 0x40 / 0x80, or the first pair of St05_sprite_drop_flag8_clear_frame_bytes_96 (flag 8 clear) / St05_sprite_drop_flag8_set_frame_bytes_96 with flag 1 of f0F set; +0x98 the size, +0x9A cleared), the kind byte f0E and the lifetime f0B from the flag bits
  * of f0F (1, 2, 0x10, 0x20), starts the effect func_800341BC on +0xBC and sets the state f08 to 2 when Contact_probe_actor returns nonzero, else to the next one.
- * Slot 0 of the sprite drop's state table (by f08) D_80131CDC. */
+ * Slot 0 of the sprite drop's state table (by f08) St05_sprite_drop_states. */
 void Stg_sprite_drop_init(StgRec *obj) {
     u32 flags;
 
@@ -4063,7 +4063,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
  * of the word +0xBC is set, that word is cleared, f08 moves up by 1 and it returns. Else func_800341BC registers the area again,
  * +0xBC is cleared, and when Contact_probe_actor returns nonzero f08 moves up; when the mask 4 of f0F is clear it calls
  * Stage_idx_damage_hit_mask(result, 0x28).
- * Slot 1 of the sprite drop's state table (by f08) D_80131CDC. */
+ * Slot 1 of the sprite drop's state table (by f08) St05_sprite_drop_states. */
 void Stg_sprite_drop_step(StgRec *rec) {
     u32 flags;
     /* Widening `t`: u8 -> u32: formlint 19 differing lines, size 616 -> 608 B. */
@@ -4129,7 +4129,7 @@ void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
 
 /* The end of a stage object: takes an effect record from the pool of func_80031618 and, when there is one, fills it from the object's position (Stg_sprite_drop_set_end_fx_kind7, kind 7, when
  * bit 0 of the flag byte f0F is set, else Stg_sprite_drop_set_end_fx_kind3, kind 3); then clears the object's f00 and frees it with func_800318D8.
- * Slot 2 of the sprite drop's state table (by f08) D_80131CDC. */
+ * Slot 2 of the sprite drop's state table (by f08) St05_sprite_drop_states. */
 void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
 
@@ -5180,7 +5180,7 @@ void Stg_fill_position_effect_19(StgRec *obj, StgFx *fx) {
 
 extern u32 St05_eighth_scale_actor_frame_handlers[];
 
-/* Per-frame step of a stage object the Leave choice runs (an entry of the dispatch table D_8012DB2C, an ObjCall; the object that
+/* Per-frame step of a stage object the Leave choice runs (an entry of the dispatch table St05_pool_60_handlers, an ObjCall; the object that
  * Stg_eighth_scale_actor_init sets up). Argument: the object slot. It first keeps last frame's values (the position at +0x14, the fixed-point
  * position at +0x1C..+0x28 and the rotation at +0x54 are copied to +0x2C, +0x34 and +0x5C), draws a random halfword into +0xBE,
  * and runs the sub-handler St05_eighth_scale_actor_frame_handlers[f08] (Stg_eighth_scale_actor_init is entry 0). Then it rebuilds the object's rotation matrix at +0x8C from
@@ -5436,12 +5436,12 @@ void Stg_floater_collect(StgRec *obj) {
     }
 }
 
-extern u32 D_801321B4[];
+extern u32 St05_route_and_facing_actor_kinds[];
 
-/* Runs the function that the table D_801321B4 holds at the effect record's f3, with the record. */
+/* Runs the function that the table St05_route_and_facing_actor_kinds holds at the effect record's f3, with the record. */
 void Stg_dispatch_subtype(ObjHdr *h) {
     StgFx *effect = (StgFx *)h;
-    PS1_FN(StgFxFn, D_801321B4[effect->f3])(effect);
+    PS1_FN(StgFxFn, St05_route_and_facing_actor_kinds[effect->f3])(effect);
 }
 
 extern u32 St05_route_actor_handlers[];
@@ -5474,7 +5474,7 @@ PS1_LAYOUT(St05RouteActorRec, 0xF0);
 
 /* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler St05_route_actor_handlers[f08], rebuilds the
  * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
- * Kind 0 of the two-entry kind table D_801321B4 (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
+ * Kind 0 of the two-entry kind table St05_route_and_facing_actor_kinds (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *h) {
     MATRIX *orient;
     s32 scale_xyz[3];
@@ -5993,7 +5993,7 @@ extern u32 St05_facing_actor_handlers[];
 /* Per-frame step of a stage effect: saves the previous position, rotation and fixed-point position, runs the handler St05_facing_actor_handlers[f08],
  * rebuilds the matrix at +0x8C from the angles at +0x54 scaled to 0x200 on every axis and copies the position to +0xAC. Mask 1 of f00
  * calls func_80051B68 (1, -1, 0x20000008), mask 2 calls func_8002C8CC (0x104, 0x200, 1).
- * Kind 1 of the two-entry kind table D_801321B4 (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
+ * Kind 1 of the two-entry kind table St05_route_and_facing_actor_kinds (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *obj) {
     s32 scale_words[3];
     StgMove *m = (StgMove *)obj;
@@ -6623,7 +6623,7 @@ void St05_dispatch_player_following_actor(StgRec *obj) {
 
 extern u32 St05_f0C_handlers_a[];
 
-/* ObjCallR handler (objhdr.h; word 0x1F of D_8012DB2C), no result: runs the handler that the table St05_f0C_handlers_a holds at f0C. */
+/* ObjCallR handler (objhdr.h; word 0x1F of St05_pool_60_handlers), no result: runs the handler that the table St05_f0C_handlers_a holds at f0C. */
 void St05_dispatch_f0C_handler_a(ObjHdr *h) {
     PS1_FN(StgFn, St05_f0C_handlers_a[((StgRec *)h)->f0C])((StgRec *)h);
 }
@@ -6631,7 +6631,7 @@ void St05_dispatch_f0C_handler_a(ObjHdr *h) {
 extern u32 St05_hit_spin_actor_handlers[];
 typedef void StgFnA(StgRec *, u32);
 
-/* Slot 34 of the object call table D_8012DB2C: the per-frame update of the hit-spin actor (Stg_hit_spin_step is mode 1 of its table).
+/* Slot 34 of the object call table St05_pool_60_handlers: the per-frame update of the hit-spin actor (Stg_hit_spin_step is mode 1 of its table).
  * Copies the fixed-point position to fix2, f28 to f40, and saves pos2 and rot2, runs the handler St05_hit_spin_actor_handlers[f08] and clears
  * the word +0xBC. */
 void St05_update_hit_spin_actor(ObjHdr *h) {
@@ -6647,13 +6647,13 @@ void St05_update_hit_spin_actor(ObjHdr *h) {
     ((StgRecWords *)obj)->wBC = 0; /* PS1-layout: fBC and fBE */
 }
 
-extern u16 D_8013231C[];
-extern u16 D_8013231E[];
-extern u16 D_80132320[];
+extern u16 St05_placed_model_x_positions[];
+extern u16 St05_placed_model_y_positions[];
+extern u16 St05_placed_model_z_positions[];
 
-/* St05_init_placed_model_actor, entry 0 of St05_hit_spin_actor_handlers: places a model object at its table position (entry f03 of D_8013231C)
+/* St05_init_placed_model_actor, entry 0 of St05_hit_spin_actor_handlers: places a model object at its table position (entry f03 of St05_placed_model_x_positions)
  * on the ground, builds its scaled model matrix and hands it to the next mode (f08 = 1). */
-/* Set-up of a stage record from the table entry f03 (8 bytes an entry) of the halfwords D_8013231C, D_8013231E and D_80132320: they give pos.x,
+/* Set-up of a stage record from the table entry f03 (8 bytes an entry) of the halfwords St05_placed_model_x_positions, St05_placed_model_y_positions and St05_placed_model_z_positions: they give pos.x,
  * pos.y and pos.z; f1C, f20 and f24 are those shifted left by 16 (the y word from the table's y), then pos.y is replaced by Map_ground_height. It sets
  * the mask 6 in f00, f4C to 0x10, f64 to 0x40, clears f44-f4E, f50, f54, f58, fCC and f78, copies pos to +0xAC, builds the matrix at +0x8C (RotMatrix
  * of the angles at +0x54, scaled by 0x200), sets fB4 to 0x808080, calls func_8002F9C4, sets f08 to 1 and f09, state and f0B to 0. */
@@ -6665,9 +6665,9 @@ void St05_init_placed_model_actor(StgRec *obj) {
     obj->f00 |= 6;
     /* NEEDED (formlint): reread `obj->f03` x3 cached in a new local of the field's own type: 10 differing lines,
      * size 348 -> 340 B. */
-    obj->pos.x = D_8013231C[obj->f03 * 4];
-    obj->pos.y = D_8013231E[obj->f03 * 4];
-    initial_z = D_80132320[obj->f03 * 4];
+    obj->pos.x = St05_placed_model_x_positions[obj->f03 * 4];
+    obj->pos.y = St05_placed_model_y_positions[obj->f03 * 4];
+    initial_z = St05_placed_model_z_positions[obj->f03 * 4];
     obj->f1C = (s32)((u32)obj->pos.x << 0x10);
     obj->accel_x = 0x10;
     obj->f64 = 0x40;
@@ -6875,9 +6875,9 @@ void St05_set_mode_waypoint_approach(StgRec *obj) {
 }
 
 s32 Stg_route_point_reached(StgRec *);
-extern u8 D_801322CC[];
-extern u8 D_801322CD[];
-extern u8 D_801322E4[];
+extern u8 St05_waypoint_x_coords[];
+extern u8 St05_waypoint_z_coords[];
+extern u8 St05_waypoint_route_entries[];
 
 /* Accelerates and steers toward the current route point. The
  * reach test advances the action to the next phase. */
@@ -6889,9 +6889,9 @@ void St05_step_actor_waypoint_approach(StgRec *actor) {
     if (actor->vel_x > 0x300) {
         actor->vel_x = 0x300;
     }
-    route_entry = D_801322E4 + actor->state * 4;
-    target.vx = (u32)D_801322CC[*route_entry * 2] << 8;
-    target.vz = (u32)D_801322CD[*route_entry * 2] << 8;
+    route_entry = St05_waypoint_route_entries + actor->state * 4;
+    target.vx = (u32)St05_waypoint_x_coords[*route_entry * 2] << 8;
+    target.vz = (u32)St05_waypoint_z_coords[*route_entry * 2] << 8;
     target.vy = actor->pos.y;
     actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&actor->pos, &target, actor->f56, actor->f64)) & 0xFFF;
     /* The asm tests the result's low 16 bits (sll 16); without the cast, 2 differing lines (240 -> 236 B). */
@@ -6900,7 +6900,7 @@ void St05_step_actor_waypoint_approach(StgRec *actor) {
     }
 }
 
-/* Same turn toward a target as St05_step_actor_waypoint_approach, but the target comes from the entry's fourth byte (D_801322E4[state] byte 3). When func_80031BEC
+/* Same turn toward a target as St05_step_actor_waypoint_approach, but the target comes from the entry's fourth byte (St05_waypoint_route_entries[state] byte 3). When func_80031BEC
  * returns 0 the state goes up by 1 (back to 0 once it reaches 0xE) and f09 becomes 1. */
 void St05_step_actor_turn_to_next_waypoint(StgRec *obj) {
     SVECTOR sp;
@@ -6908,9 +6908,9 @@ void St05_step_actor_turn_to_next_waypoint(StgRec *obj) {
     s32 turn_step;
     u32 next_state;
 
-    route_entry = D_801322E4 + obj->state * 4;
-    sp.vx = D_801322CC[route_entry[3] * 2] << 8;
-    sp.vz = D_801322CD[route_entry[3] * 2] << 8;
+    route_entry = St05_waypoint_route_entries + obj->state * 4;
+    sp.vx = St05_waypoint_x_coords[route_entry[3] * 2] << 8;
+    sp.vz = St05_waypoint_z_coords[route_entry[3] * 2] << 8;
     sp.vy = *(u16 *)&obj->pos.y; /* PS1-layout */
     turn_step = func_80031BEC((SVECTOR *)&obj->pos, &sp, obj->f56, obj->f64);
     *(u16 *)&obj->f56 = (*(u16 *)&obj->f56 + turn_step) & 0xFFF; /* PS1-layout */
@@ -6925,8 +6925,8 @@ void St05_step_actor_turn_to_next_waypoint(StgRec *obj) {
 }
 
 /* Returns 1 when the object is within 0x200 of its route point on both x and z:
- * the point is the D_801322CC/D_801322CD byte pair (times 256) picked by the first
- * byte of entry D_801322E4[state]. St05_step_actor_waypoint_approach then sets f09 to 2. */
+ * the point is the St05_waypoint_x_coords/St05_waypoint_z_coords byte pair (times 256) picked by the first
+ * byte of entry St05_waypoint_route_entries[state]. St05_step_actor_waypoint_approach then sets f09 to 2. */
 s32 Stg_route_point_reached(StgRec *obj) {
     u8 *entry;
     s32 x;
@@ -6936,12 +6936,12 @@ s32 Stg_route_point_reached(StgRec *obj) {
     s32 px;
     s32 pz;
 
-    entry = D_801322E4 + obj->state * 4;
+    entry = St05_waypoint_route_entries + obj->state * 4;
     /* The coordinates are signed 16-bit: the asm sign-extends each shifted
      * byte (sll 24, sra 16); without the z cast 2 differing lines (136 -> 132 B),
      * without the x cast 13. */
-    z = (s16)(D_801322CD[*entry * 2] << 8);
-    x = (s16)(D_801322CC[*entry * 2] << 8);
+    z = (s16)(St05_waypoint_z_coords[*entry * 2] << 8);
+    x = (s16)(St05_waypoint_x_coords[*entry * 2] << 8);
     px = obj->pos.x;
     pz = obj->pos.z;
     dx = x - px;
@@ -6954,11 +6954,11 @@ s32 Stg_route_point_reached(StgRec *obj) {
     return 0;
 }
 
-extern u32 D_801323CC[];
+extern u32 St05_hit_spin_sub_handlers[];
 
-/* Runs the handler that the table D_801323CC holds at f0B. */
+/* Runs the handler that the table St05_hit_spin_sub_handlers holds at f0B. */
 void Stg_dispatch_f0B_handler(StgRec *obj) {
-    PS1_FN(StgFn, D_801323CC[obj->f0B])(obj);
+    PS1_FN(StgFn, St05_hit_spin_sub_handlers[obj->f0B])(obj);
 }
 
 extern u32 St05_f0C_handlers_b[];
@@ -6968,7 +6968,7 @@ void St05_dispatch_f0C_handler_b(StgRec *obj) {
     PS1_FN(StgFn, St05_f0C_handlers_b[obj->f0C])(obj);
 }
 
-/* Slot 0 of the hit spin table D_801323CC returns without updating the record. */
+/* Slot 0 of the hit spin table St05_hit_spin_sub_handlers returns without updating the record. */
 void St05_idle_hit_spin_0(StgRec *obj) {}
 
 /* Decelerate the Downtown actor after the hit-spin cue.
@@ -8000,7 +8000,7 @@ typedef struct {
     s8 f0D;
     u8 pad0E;
     s8 f0F;
-    u32 f10;      /* 0x10, the PS1 address of D_80137674 / D_801376B4 */
+    u32 f10;      /* 0x10, the PS1 address of St05_event_object_reach_box / St05_award_a_reach_box */
     u8 pad14[4];
     u32 m[8];     /* 0x18 */
     u8 pad38[6];
@@ -8012,7 +8012,7 @@ typedef struct {
 } St05Orb;
 PS1_LAYOUT(St05Orb, 0x50);
 
-extern u8 D_80137674[];
+extern u8 St05_event_object_reach_box[];
 
 /* The two set-ups view their StgRec parameter as the orb record through a macro, not a local (a pointer local is the other spelling). */
 #define ORB ((St05Orb *)obj)
@@ -8037,7 +8037,7 @@ void Stg_event_object_init(StgRec *obj) {
     ORB->m[7] = 0;
     RotMatrixY((ORB->f03 & 3) << 10, (MATRIX *)ORB->m);
     ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(D_80137674);
+    ORB->f10 = PS1_A(St05_event_object_reach_box);
     ORB->f48 = 0;
     ORB->f4C = 0;
     ORB->f09 = 0;
@@ -8549,7 +8549,7 @@ void Stg_award_a_run(ObjHdr *hdr) {
     PS1_FN(StgFn, St05_award_a_handlers[obj->f08])(obj);
 }
 
-extern u8 D_801376B4[];
+extern u8 St05_award_a_reach_box[];
 
 /* Sets up the record like Stg_event_object_init (bits 1 and 2 of the first byte, the bank wrapper on +3, the identity matrix turned about Y by +0xF, the colour 0x808080, the table at
  * +0x10, the counter +8 up by one), but first, when +3 is zero, moves the halfword +0x3E into the word +0x44 and clears it. */
@@ -8575,7 +8575,7 @@ void Stg_award_a_init(StgRec *obj) {
     ORB->m[7] = 0;
     RotMatrixY((s32)((u32)(s32)ORB->f0F << 6), (MATRIX *)ORB->m);
     ORB->f40 = 0x808080;
-    ORB->f10 = PS1_A(D_801376B4);
+    ORB->f10 = PS1_A(St05_award_a_reach_box);
     ORB->f48 = 0;
     ORB->f4C = 0;
     ORB->f08 = ORB->f08 + 1;
@@ -9543,18 +9543,18 @@ void Stg_route_member_check_stop(StgRec *obj) {
     }
 }
 
-extern u32 D_80137754[];
+extern u32 St05_hold_marker_handlers[];
 
-/* Calls the handler that D_80137754 holds at f08 with the record, then clears the word at f48. */
+/* Calls the handler that St05_hold_marker_handlers holds at f08 with the record, then clears the word at f48. */
 void Stg_run_state_clear_f48(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
-    PS1_FN(StgFn, D_80137754[rec->f08])(rec);
+    PS1_FN(StgFn, St05_hold_marker_handlers[rec->f08])(rec);
     STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
 }
 
 extern u8 St05_scaled_model_on_ground_reach_box[];
 
-/* Mode 0 of D_80137754: sets the model up at quarter scale and places it 0xA above the ground height under it (negative Y is up),
+/* Mode 0 of St05_hold_marker_handlers: sets the model up at quarter scale and places it 0xA above the ground height under it (negative Y is up),
  * then goes on to mode 1. Sets the mask 6 in f00, calls func_8002F9C4(rec, NULL) and builds the matrix at +0x18 (entries 0x1000 at +0x18, f20 and f28, zeros in f1C, f24, f2C, f30 and f34)
  * scaled by 0x400 on each axis (ScaleMatrix). Sets f38.y to func_80048EA4(&f38, NULL, 0, f01) - 0xA, f40 to 0x808080 and f10 to the address of St05_scaled_model_on_ground_reach_box, clears the words
  * +0x48 and +0x4C and f09, and adds 1 to f08. */

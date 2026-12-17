@@ -124,3 +124,7 @@ that the trigger scan reads.
 ## m7-p3sweep2 r1
 
 - `Flutter_scene_04_11_area_00_spawns` -> `Flutter_scene_04_0B_area_00_spawns` (`st1b 0x8010D938`; identifier-only rename via `tools/rename.py data`). Uses two hex digits (`0B`) to match sibling scene spawn list names (`0A`). Rows 4 and 0xB of `Flutter_area_handler_rows` both hold `0x8010D1BC`, whose area 0 handler `St1b_spawn_list_D938_once` passes this list to `Scene_spawn_list`. Evidence: [docs/naming/st1b.md](../naming/st1b.md#m7-p3sweep2-r1).
+
+## m7-gname12 r1
+
+Renamed all 9 code-referenced overlay-own `D_801` globals in `src/ovl/st1b/` (`include/ovl/st1b_decls.h`, `text_801022D4.c`, `text_80106F04.c`, `text_801079C0.c`, `text_80109988.c`, `text_8010A528.c`, and `src/pc/functest/st1b_Stg_near_actor_init.c`) via `tools/rename.py data`, reusing sibling overlay stems (`st03`, `st05`, `st0b`, `st0c`, `st0d`, `st10`, `st12`, `st13`, `st19`) for shared-family reach boxes, collision bounds and circle scale. Six comment-only `D_801` mentions (`D_8010C560`, `D_8010D12C`, `D_8010D150`, `D_8010D174`, `D_8010D198`, `D_8010D1BC`) were left untouched.

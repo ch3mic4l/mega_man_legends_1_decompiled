@@ -66,7 +66,7 @@ void Stg_talk_object_step(StgRec *obj) {
 
 /* Set-up step 0 of Stg_talk_object_step: clears the rotation (f54, f58), registers the record in the stage bank
  * (func_8002F9C4), sets scale 0x200 and colour 0x4210, puts pos.y on the floor (func_80048E6C, f20 = y << 16), points
- * f10 at D_8010E7B4 and starts animation 3 with state 0. Same family as st03 Stg_actor_init_on_floor. */
+ * f10 at St1b_floor_actor_reach_box and starts animation 3 with state 0. Same family as st03 Stg_actor_init_on_floor. */
 void Stg_actor_init_on_floor(StgRec *obj) {
     s32 pos_y;
 
@@ -85,7 +85,7 @@ void Stg_actor_init_on_floor(StgRec *obj) {
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;
-    obj->f10 = (s32)PS1_A(D_8010E7B4);
+    obj->f10 = (s32)PS1_A(St1b_floor_actor_reach_box);
     func_800322A8((u8 *)obj, 3, 0);
     obj->state = 0;
 }
@@ -294,7 +294,7 @@ void Stg_walker_run(ObjHdr *h) {
     t->fC = 0;
 }
 
-/* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; func_8002F9C4(rec, NULL); v = St1b_scale_by_f0E[f0E]; f15E = 0x4210; f78 = D_8010E80C; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = func_80048E6C(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = D_8010E800; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; the words at f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
+/* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; func_8002F9C4(rec, NULL); v = St1b_scale_by_f0E[f0E]; f15E = 0x4210; f78 = St1b_walker_collision_bounds; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = func_80048E6C(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = St1b_walker_reach_box; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; the words at f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
  Then switch on f03. 1: func_800322A8(rec, 3, 0), f08 = 3. 2: func_800322A8(rec, 2, 0), f08 = 7, f00 &= 0xFD. Otherwise (0 and default): func_800322A8(rec, 1, 0), f08 = 1.
  * Slot 0 of the walking object's two-entry handler table St1b_walker_handlers. */
 void Stg_walker_init(StgRec *obj) {
@@ -309,14 +309,14 @@ void Stg_walker_init(StgRec *obj) {
     packed_value = St1b_scale_by_f0E[*(s8 *)&obj->f0E];
     /* matching form: f15E, f78, then f15C/0x15A/0x158 descending (normalizing this block changes six lines) */
     obj->f15E = 0x4210;
-    obj->f78 = PS1_A(D_8010E80C);
+    obj->f78 = PS1_A(St1b_walker_collision_bounds);
     obj->f15C = packed_value;
     *(u16 *)((u8 *)obj + 0x15A) = packed_value; /* PS1-layout */
     *(u16 *)&obj->scale_xy = packed_value;
     obj->pos.y = func_80048E6C((u8 *)obj);
     obj->f20 = (u32)(s32)obj->pos.y << 0x10;
     *(StgPos *)((u8 *)obj + 0x36C) = obj->pos; /* PS1-layout */
-    obj->f10 = PS1_A(D_8010E800);
+    obj->f10 = PS1_A(St1b_walker_reach_box);
     obj->f6E = 0;
     obj->fB0 = 0;
     obj->fB2 = 0;

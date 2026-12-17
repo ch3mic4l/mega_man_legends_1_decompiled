@@ -1,5 +1,5 @@
-/* DATA-OK: synthetic fixtures. st05 St05_step_actor_turn_to_next_waypoint (220 B asm, MATCHING; m7-stgapply65 r1): the entry D_801322E4 +
- * lbu +0xA * 4, its byte 3 = k; the stack target (vx, vy, vz) = (D_801322CC[k * 2] << 8, lhu +0x16, D_801322CD[k * 2] << 8)
+/* DATA-OK: synthetic fixtures. st05 St05_step_actor_turn_to_next_waypoint (220 B asm, MATCHING; m7-stgapply65 r1): the entry St05_waypoint_route_entries +
+ * lbu +0xA * 4, its byte 3 = k; the stack target (vx, vy, vz) = (St05_waypoint_x_coords[k * 2] << 8, lhu +0x16, St05_waypoint_z_coords[k * 2] << 8)
  * as halfwords; func_80031BEC(rec + 0x14, &target, lh +0x56, lh +0x64) = t; then lhu +0x56, + t, & 0xFFF, sh +0x56; when
  * t is 0 (the whole word): lbu +0xA, +1, sb; when that byte is 0xE or more, sb 0 to +0xA; then sb 1 to +9.
  * Cases: +0xA takes every value (0xD -> 0xE resets, 0xFF wraps to 0 and stays); the tables are pattern-filled per case;
