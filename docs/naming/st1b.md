@@ -698,3 +698,17 @@ and row 9 selects 0x8010D174 (area 1).
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `st1b 0x8010D938` | `Flutter_scene_04_0B_area_00_spawns` (was `Flutter_scene_04_11_area_00_spawns`) | data | behaviour: hex row index `0B` matching siblings `0A`; rows 4 and 0xB of `Flutter_area_handler_rows` both select `0x8010D1BC`, whose area 0 handler `St1b_spawn_list_D938_once` passes this list to `Scene_spawn_list`. (`src/ovl/st1b/text.c:347`) |
+
+### m7-gname12 r1
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b 0x801001D8` | `St1b_circle_scale` (was `D_801001D8`) | data | behaviour: `src/ovl/st1b/text_8010A528.c:383` `Stg_circle_around_start_point` copies this `VECTOR` into `scale` for `ScaleMatrix`; matches sibling stem `St12_circle_scale` / `St0d_circle_scale`. |
+| `st1b 0x8010E4A8` | `St1b_near_actor_reach_box` (was `D_8010E4A8`) | data | behaviour: `src/ovl/st1b/text_801022D4.c:166` `Stg_near_actor_init` stores its address in `actor->f10`; matches sibling stem `St0b_near_actor_reach_box` / `St05_near_actor_reach_box`. |
+| `st1b 0x8010E710` | `St1b_talk_npc_collision_bounds` (was `D_8010E710`) | data | behaviour: `src/ovl/st1b/text_801022D4.c:1689` `Stg_talk_npc_setup` stores its address in `obj->f78`; matches sibling stem `St0c_talk_npc_collision_bounds` / `St05_talk_npc_collision_bounds`. |
+| `st1b 0x8010E7B4` | `St1b_floor_actor_reach_box` (was `D_8010E7B4`) | data | behaviour: `src/ovl/st1b/text_80106F04.c:88` `Stg_actor_init_on_floor` stores its address in `obj->f10`; matches sibling stem `St03_floor_actor_reach_box`. |
+| `st1b 0x8010E800` | `St1b_walker_reach_box` (was `D_8010E800`) | data | behaviour: `src/ovl/st1b/text_80106F04.c:319` `Stg_walker_init` stores its address in `obj->f10`; matches sibling stem `St03_walker_reach_box` / `St13_walker_reach_box`. |
+| `st1b 0x8010E80C` | `St1b_walker_collision_bounds` (was `D_8010E80C`) | data | behaviour: `src/ovl/st1b/text_80106F04.c:312` `Stg_walker_init` stores its address in `obj->f78`; matches sibling stem `St03_walker_collision_bounds` / `St10_walker_collision_bounds`. |
+| `st1b 0x8010E8F0` | `St1b_flutter_talk_actor_reach_box` (was `D_8010E8F0`) | data | behaviour: `src/ovl/st1b/text_801079C0.c:686` `Flutter_init_talk_actor` stores its address in `actor->f10`. |
+| `st1b 0x8010EB0C` | `St1b_route_and_facing_collision_bounds` (was `D_8010EB0C`) | data | behaviour: `src/ovl/st1b/text_80109988.c:152` `Stg_route_actor_init` and `src/ovl/st1b/text_8010A528.c:275` `Stg_facing_actor_init` store its address in `obj->f78`; matches sibling stem `St05_route_and_facing_collision_bounds` / `St19_route_and_facing_collision_bounds`. |
+| `st1b 0x8010EB18` | `St1b_route_and_facing_reach_box` (was `D_8010EB18`) | data | behaviour: `src/ovl/st1b/text_80109988.c:153` `Stg_route_actor_init` and `src/ovl/st1b/text_8010A528.c:276` `Stg_facing_actor_init` store its address in `obj->f10`; matches sibling stem `St05_route_and_facing_reach_box` / `St19_route_and_facing_reach_box`. |
