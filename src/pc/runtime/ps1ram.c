@@ -9,11 +9,18 @@
 #include <stdio.h>
 #include <stdlib.h>
 
+#ifdef __APPLE__
+/* The Mach-O arena object (tools/pc/arena_macho.S; the generated syms.s includes the same provider when linked) defines
+ * ps1ram, g_scratch, the guard page and g_arena/g_arena_end with .zerofill sections: the data-symbol assembly places its
+ * symbols at offsets from _ps1ram/_g_scratch, which the assembler only resolves relative to a base defined in the same file.
+ * runtime.h declares both arrays. */
+#else
 /* Both live in the arena (arena.ld): ps1ram first. PC_NOBITS_SECTION (ps1ptr.h) makes the section NOBITS from the compiler on, so
  * the 2 MiB do not enter the object file or the executable. 4096-aligned so the arena starts on a page. */
-u8 ps1ram[PS1_RAM_SIZE] __attribute__((PC_NOBITS_SECTION(".ps1ram"), aligned(4096)));
+u8 ps1ram[PS1_RAM_SIZE] __attribute__((PC_NOBITS_SECTION("ps1ram"), aligned(4096)));
 
 u8 g_scratch[PS1_SCRATCH_SIZE] __attribute__((aligned(64)));
+#endif
 
 static Ps1FatalHook fatal_hook;
 

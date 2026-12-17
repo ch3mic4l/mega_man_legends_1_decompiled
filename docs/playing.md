@@ -1,5 +1,9 @@
 # Playing on Linux
 
+For macOS building, prerequisites, the metadata snapshot and release packaging, see
+[Building and playing on macOS](building-macos.md); for macOS paths, disc selection, command-line overrides and
+backups, see [Playing on macOS](playing-macos.md). The launcher, config keys and controls below apply to both.
+
 Build from your own NTSC-U Mega Man Legends disc (SLUS-00603), following
 [Build and run from your own disc](building-from-your-disc.md#first-build). That guide covers CHD
 and BIN/CUE inputs and the initial extraction needed for the build. The game opens your image read-only.
@@ -119,9 +123,12 @@ In a source checkout `make install-desktop` (and `make uninstall-desktop`) does 
 
 ## Config and saves
 
-Config is `$XDG_CONFIG_HOME/mml-pc/config.ini`, falling back to `$HOME/.config/mml-pc/config.ini`.
-Player card 1 is `$XDG_DATA_HOME/mml-pc/card1.mcd`, falling back to
-`$HOME/.local/share/mml-pc/card1.mcd`. Empty or relative XDG directory values use the HOME fallback.
+On Linux, config is `$XDG_CONFIG_HOME/mml-pc/config.ini`, falling back to
+`$HOME/.config/mml-pc/config.ini`. Player card 1 is `$XDG_DATA_HOME/mml-pc/card1.mcd`, falling back
+to `$HOME/.local/share/mml-pc/card1.mcd`. Empty or relative XDG directory values use the HOME
+fallback. On macOS, both default to `~/Library/Application Support/Mega Man Legends PC/`
+(`config.ini`, `card1.mcd`, `card2.mcd`); see [Playing on macOS](playing-macos.md). An absolute
+`XDG_CONFIG_HOME` or `XDG_DATA_HOME` overrides that root on macOS too.
 Config directories are created when you first save from the launcher or start directly; data directories and a blank card are created when the
 persistent card is first opened. Back up the card while the game is closed. Card 2 is absent by default;
 explicit `--card1 PATH` / `--card2 PATH`, scratch and disabled-card options still work (see
@@ -158,6 +165,9 @@ l2=left_trigger
 | `[display]` | `filter` | `nearest` (default) or `linear` for texture scaling. |
 | `[display]` | `fit` | `4:3` (default) letterboxes the game picture. `integer` scales in whole multiples and `stretch` fills the window. |
 | `[display]` | `renderer` | `auto` (default) or a renderer compiled into SDL. The Linux static build provides `opengl`, `opengles2`, `vulkan`, `gpu` and `software`. `SDL_RENDER_DRIVER` overrides this setting. Startup can fall back to software. |
+| `[display]` | `presenter` | Provisional macOS option (issue #18): `auto` (default) / `sdl` keep the existing SDL_Renderer path, `metal` selects the opt-in Metal presenter for the software picture (`--presenter auto|sdl|metal` overrides it). See [Playing on macOS](playing-macos.md#provisional-metal-presenter-issue-18). |
+| `[display]` | `upscaler` | Provisional macOS option (issue #19): `off` (default), `fsr1` (FSR 1 EASU+RCAS Metal passes) or `metalfx-spatial` (macOS 13+ MetalFX Spatial). Default off keeps every existing path unchanged; an upscaler switches presenter `auto` to Metal, logs its reason and disables itself when unavailable. `--upscaler off|fsr1|metalfx-spatial` overrides it. See [Playing on macOS](playing-macos.md#provisional-upscalers-fsr-1-and-metalfx-spatial-issue-19). |
+| `[display]` | `upscale_quality` | Provisional macOS option (issue #19): `native` (Native/AA, 1.0x), `quality` (default, 1.5x), `balanced` (1.7x), `performance` (2.0x) or `ultra-performance` (3.0x). The software picture's internal resolution is fixed at 320x240, so quality is logged and applies with the scaled GPU renderer (R1). `--upscale-quality` (also `--upscaler-quality`) overrides it. |
 | `[audio]` | `volume` | Integer 0–100, default 100. Controls the output device. |
 | `[audio]` | `mute` | 0 (default) or 1 to silence the device. WAV recordings use the original samples. |
 | `[cards]` | `card1` | Path to the first card. Empty by default, using the player card path above. `--card1 PATH` or `--no-card1` overrides it. |

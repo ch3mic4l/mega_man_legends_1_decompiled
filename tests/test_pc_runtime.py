@@ -12,7 +12,8 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 RUNTIME = ROOT / "src" / "pc" / "runtime"
-pytestmark = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc")
+pytestmark = [pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc"),
+              pytest.mark.skipif(sys.platform == "darwin", reason="Linux GNU ld arena script tests; Darwin is covered by test_pc_runtime_macos.py")]
 
 DRIVER = r"""
 #include "ps1ptr.h"

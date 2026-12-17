@@ -4,6 +4,9 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "../game/user_config.h"
+#include "../gpu/presenter.h"
+#include "../gpu/display.h"
+#include "../gpu/temporal.h"
 
 #include <stddef.h>
 #include <stdint.h>
@@ -15,7 +18,8 @@
 
 typedef struct PcVideo PcVideo;
 
-/* Opt-in measurements; present_ns is sampled immediately after SDL_RenderPresent; draw_ns excludes the pacing wait. */
+/* Opt-in measurements; present_ns is sampled immediately after SDL_RenderPresent (or the Metal commit/schedule);
+ * draw_ns excludes the pacing wait. */
 typedef struct {
     uint64_t present_ns, draw_ns, wait_ns;
     u32 reanchors;
@@ -31,6 +35,17 @@ PcVideoTiming pc_video_timing(const PcVideo *v);
  * NULL with a message in err (SDL's own) when SDL, the window or the renderer cannot start. */
 PcVideo *pc_video_open(int scale, int pace, char *err, size_t err_size);
 PcVideo *pc_video_open_player(int scale, int pace, const PcUserConfig *config, int fullscreen, char *err, size_t err_size);
+/* As pc_video_open_player, with a provisional CLI presenter override ("auto", "sdl" or "metal"; empty/NULL uses the
+ * player config's presenter key, itself defaulting to auto = the existing SDL_Renderer path). */
+PcVideo *pc_video_open_player_with_presenter(int scale, int pace, const PcUserConfig *config, int fullscreen,
+                                             const char *presenter, char *err, size_t err_size);
+/* The same with provisional CLI upscaler/quality overrides too (issue #19): "off"/"fsr1"/"metalfx-spatial" and
+ * "native"/"quality"/"balanced"/"performance"/"ultra-performance"; empty/NULL uses the player config's values.
+ * Selecting an upscaler with presenter auto chooses the Metal presenter on macOS; an unavailable option is logged
+ * with its reason and disabled, keeping the selected presenter. */
+PcVideo *pc_video_open_player_with_options(int scale, int pace, const PcUserConfig *config, int fullscreen,
+                                           const char *presenter, const char *upscaler, const char *upscale_quality,
+                                           char *err, size_t err_size);
 /* Desktop fullscreen; 0, or -1 with SDL's error. F11 toggles this at run time. */
 int pc_video_set_fullscreen(PcVideo *v, int fullscreen, char *err, size_t err_size);
 /* SDL-free binding interface for the game launcher; bit is a PC_PAD_* mask. Before opening the window. */
@@ -46,6 +61,31 @@ int pc_video_pump(PcVideo *v);
  * A size that differs from the last one makes a new texture.
  * 0, or -1 with a message. */
 int pc_video_present(PcVideo *v, const u8 *rgb, u32 w, u32 h, char *err, size_t err_size);
+
+/* R1 GPU renderer path (src/pc/gpu/metal/metal_gpu.h, macOS only): whether the window is on the Metal presenter,
+ * the presenter's shared Metal device/command-queue handles (void*), and a present of the Metal GPU display area
+ * (color/raw are the backend's scaled VRAM MTLTexture handles) through the same fit/filter/pacing as pc_video_present.
+ * On non-Apple platforms these report no Metal presenter. */
+int pc_video_uses_metal(const PcVideo *v);
+void *pc_video_metal_device(PcVideo *v);
+void *pc_video_metal_queue(PcVideo *v);
+int pc_video_present_metal_gpu(PcVideo *v, void *color_texture, void *raw_texture, const PcDisplayArea *area,
+                               char *err, size_t err_size);
+/* P6 MetalFX Temporal present: the R1 GPU display plus the R2 depth and R1 auxiliary temporal textures, and the
+ * frame serial (one new game-pass picture per flush; unchanged serial reuses the upscaled output). */
+int pc_video_present_metal_gpu_ex(PcVideo *v, void *color_texture, void *raw_texture, void *depth_texture,
+                                  void *aux_texture, const PcDisplayArea *area, uint64_t frame_serial, char *err,
+                                  size_t err_size);
+/* The selected upscaler and the P6 temporal helpers (frame snapshot, layout, jitter in PS1 pixels, reactive flag);
+ * set_upscaler changes it at run time (safe history invalidation) and returns 0 or -1. */
+PcUpscaler pc_video_upscaler(const PcVideo *v);
+PcUpscalerQuality pc_video_upscaler_quality(const PcVideo *v);
+int pc_video_set_upscaler(PcVideo *v, PcUpscaler upscaler, char *err, size_t err_size);
+void pc_video_set_temporal_frame(PcVideo *v, const PcTemporalFrame *frame);
+int pc_video_temporal_layout(const PcVideo *v, const PcDisplayArea *area, u32 *in_w, u32 *in_h, u32 *out_w, u32 *out_h);
+void pc_video_temporal_jitter_ps1(const PcVideo *v, const PcDisplayArea *area, double jx, double jy, double *ps1_x,
+                                  double *ps1_y);
+int pc_video_temporal_reactive_mask(const PcVideo *v);
 
 /* D9 S17's measured-run hook (pc_game --test-late): delays the next present by ns, then re-anchors the 60 Hz schedule
  * after it (counted in reanchors); the delay is not paid back. No effect when the window is not paced. */

@@ -16,8 +16,12 @@
 
 #define BACKTRACE_DEPTH 12
 
-/* the bounds of the section `pc_missing` (GNU ld defines them for a section whose name is a C identifier) */
-#ifndef _WIN32 /* PE ld defines no section bounds; retain all Windows frames. */
+/* the bounds of the section `pc_missing` (GNU ld defines __start/__stop for a section whose name is a C identifier; Mach-O ld defines
+ * section$start$SEG$SECT / section$end$SEG$SECT). */
+#if defined(__APPLE__)
+extern const char pc_missing_start[] __asm__("section$start$__TEXT$__pc_missing");
+extern const char pc_missing_end[] __asm__("section$end$__TEXT$__pc_missing");
+#elif !defined(_WIN32) /* PE ld defines no section bounds; retain all Windows frames. */
 extern const char __start_pc_missing[], __stop_pc_missing[];
 #endif
 
@@ -58,7 +62,11 @@ static PC_MISSING_SECTION __attribute__((noinline)) void where(void) {
         u32 off = 0;
         const char *name;
 
-#ifndef _WIN32
+#if defined(__APPLE__)
+        if ((const char *)frames[i] >= pc_missing_start && (const char *)frames[i] < pc_missing_end) {
+            continue;
+        }
+#elif !defined(_WIN32)
         if ((const char *)frames[i] >= __start_pc_missing && (const char *)frames[i] < __stop_pc_missing) {
             continue;
         }

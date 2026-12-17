@@ -1,3 +1,6 @@
+#if defined(__APPLE__) && !defined(_DARWIN_C_SOURCE)
+#define _DARWIN_C_SOURCE 1
+#endif
 /* The PC side of the boot-rung RAM comparison: page hashes of ps1ram and the schema-1 JSON file (docs/pc-port.md). */
 #include "ramhash.h"
 

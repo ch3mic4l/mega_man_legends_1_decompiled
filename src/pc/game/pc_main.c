@@ -1,7 +1,7 @@
 /* The PC game program's entry point (docs/pc-port.md, "Closure" and "pc_game start-up"; M7 tasks 8 and 10).
  *
  *     pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]
- *             [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
+ *             [--window [--scale N] [--fullscreen] [--presenter auto|sdl|metal] [--gpu-renderer soft|metal] [--gpu-scale N] [--upscaler off|fsr1|metalfx-spatial|metalfx-temporal] [--upscale-quality native|quality|balanced|performance|ultra-performance] [--fix-flicker off|on|f1|f2] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...
  *             [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]
  *             [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--trace-state] [--trace-sound]
  *             [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]]
@@ -282,9 +282,11 @@ static int usage(const char *why) {
 #ifdef _WIN32
     fprintf(stderr, "Windows: [--data-root DIR] (default: beside pc_game.exe)\n");
 #endif
+#if !defined(__APPLE__)
     fprintf(stderr, "usage: pc_game --install-desktop | --uninstall-desktop (alone: the Linux app menu entry)\n");
+#endif
     fprintf(stderr, "usage: pc_game [--play [--headless]] [--launcher | --no-launcher] [--cue FILE | --chd FILE] [--exe-sha1 HEX] [--frames N] [--ramhash FILE [--ramlines FILE] [--rammask FILE [--ramowned FILE]] [--checkpoints N] [--margin N]]\n"
-                    "                [--window [--scale N] [--fullscreen] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
+                    "                [--window [--scale N] [--fullscreen] [--presenter auto|sdl|metal] [--gpu-renderer soft|metal] [--gpu-scale N] [--upscaler off|fsr1|metalfx-spatial|metalfx-temporal] [--upscale-quality native|quality|balanced|performance|ultra-performance] [--fix-flicker off|on|f1|f2] [--audio-latency MS] [--test-late FIRST:COUNT:US]...] [--dump-frame N FILE]... [--dump-at MOMENT FILE]...\n"
                     "                [--dump-gpu-at MOMENT FILE [--gpu-lead N]] [--exit-after-dumps] [--perf-log FILE]\n"
                     "                [--press MOMENT BUTTON[+BUTTON...][,HOLD]]... [--press-file FILE]... [--pad-phase-trace FILE] [--trace-state] [--trace-sound]\n"
                     "                [--jev-log FILE [--jev-from N] [--jev-step K] [--jev-end-pass N] [--jev-live STATE_FIFO ACTION_FIFO [--jev-wait S]]\n"
@@ -731,6 +733,10 @@ static int desktop_command(int install) {
     (void)install;
     printf("pc_game: not needed on Windows\n");
     return 0;
+#elif defined(__APPLE__)
+    (void)install;
+    fprintf(stderr, "pc_game: --install-desktop/--uninstall-desktop is Linux-only (macOS has no XDG desktop entry)\n");
+    return 2;
 #else
     char err[512];
 
@@ -832,6 +838,31 @@ int main(int argc, char **argv) {
             headless = 1;
         } else if (strcmp(argv[i], "--fullscreen") == 0) {
             fe_opts.fullscreen = 1;
+        } else if (strcmp(argv[i], "--presenter") == 0 && i + 1 < argc) {
+            if (pc_frontend_set_presenter(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+        } else if (strcmp(argv[i], "--gpu-renderer") == 0 && i + 1 < argc) {
+            if (pc_frontend_set_gpu_renderer(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+        } else if (strcmp(argv[i], "--gpu-scale") == 0 && i + 1 < argc) {
+            if (pc_frontend_set_gpu_scale(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+        } else if (strcmp(argv[i], "--upscaler") == 0 && i + 1 < argc) {
+            if (pc_frontend_set_upscaler(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+        } else if ((strcmp(argv[i], "--upscale-quality") == 0 || strcmp(argv[i], "--upscaler-quality") == 0) &&
+                   i + 1 < argc) {
+            if (pc_frontend_set_upscale_quality(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
+        } else if (strcmp(argv[i], "--fix-flicker") == 0 && i + 1 < argc) {
+            if (pc_frontend_set_fix_flicker(&fe_opts, argv[++i], err, sizeof(err)) != 0) {
+                return usage(err);
+            }
         } else if ((strcmp(argv[i], "--cue") == 0 || strcmp(argv[i], "--chd") == 0) && i + 1 < argc) {
             if (disc_option) {
                 return usage("give only one --cue or --chd");
@@ -1291,7 +1322,7 @@ int main(int argc, char **argv) {
             if (disc_option && pc_user_resolve_path(cue, user_config.disc) != 0) {
                 return setup_error("launcher disc path", cue);
             }
-#ifndef _WIN32
+#if !defined(_WIN32) && !defined(__APPLE__)
             pc_desktop_file_icon(); /* the desktop icon on this program file in Files: silent, best effort */
 #endif
             result = pc_launcher_run(&user_config, user_paths.config, err, sizeof(err));
@@ -1349,6 +1380,24 @@ int main(int argc, char **argv) {
     }
     if (fe_opts.scale != 0 && !fe_opts.window) {
         return usage("--scale needs --window");
+    }
+    if (fe_opts.presenter[0] != 0 && !fe_opts.window) {
+        return usage("--presenter needs --window");
+    }
+    if (fe_opts.gpu_renderer[0] != 0 && !fe_opts.window) {
+        return usage("--gpu-renderer needs --window");
+    }
+    if (fe_opts.gpu_scale != 0 && !fe_opts.window) {
+        return usage("--gpu-scale needs --window");
+    }
+    if (fe_opts.upscaler[0] != 0 && !fe_opts.window) {
+        return usage("--upscaler needs --window");
+    }
+    if (fe_opts.upscale_quality[0] != 0 && !fe_opts.window) {
+        return usage("--upscale-quality needs --window");
+    }
+    if (fe_opts.fix_flicker[0] != 0 && !fe_opts.window) {
+        return usage("--fix-flicker needs --window");
     }
     if (fe_opts.nlate > 0 && !fe_opts.window) {
         return usage("--test-late needs --window");

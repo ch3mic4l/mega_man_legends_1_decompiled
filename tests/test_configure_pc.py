@@ -143,7 +143,7 @@ def test_make_pc_jobs_from_the_environment_is_clamped_too(tmp_path, value, expec
 
 
 TREE = ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c", "src/logo/main.c",
-        "src/pc/runtime/ps1ram.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/psyq/libgpu.c",
+        "src/pc/runtime/ps1ram.c", "src/pc/gpu/cap_policy.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/psyq/libgpu.c",
         "src/pc/selftest/selftest.c", "src/pc/gputest/gputest.c", "src/pc/gpusoft/gpusoft.c",
         "src/pc/gte/gte.c", "src/pc/gtetest/gtetest.c", "src/pc/gtetest/replay.c",
         "src/pc/cd/cd_image.c", "src/pc/cd/cd_drive.c", "src/pc/psyq/libcd.c", "src/pc/cdtest/cdtest.c",
@@ -173,10 +173,10 @@ def fake_flags(rel):
     return ["-Iinclude", "-DVERSION_PC", f"-DUNIT_{Path(rel).stem}"]
 
 
-def generate(tmp_path, files=TREE, build="build/pc", sanitize=False, callmap=False):
+def generate(tmp_path, files=TREE, build="build/pc", sanitize=False, callmap=False, platform="linux", arch=None):
     out = io.StringIO()
     outputs = configure_pc.generate(make_tree(tmp_path, files), build, fake_flags, "build/us/main.elf", out, sanitize=sanitize,
-                                    callmap=callmap)
+                                    callmap=callmap, platform=platform, arch=arch)
     return out.getvalue(), outputs
 
 
@@ -200,7 +200,7 @@ def test_sources_are_split_into_game_runtime_and_selftest(tmp_path):
      padinput, datatest, datacheck, santest, threadtest, pcgame, libgtetest, sndtest, sputest, videotest, functest, cardtest) = configure_pc.pc_sources(make_tree(tmp_path))
     assert game == ["src/main/game.c", "src/main/game_80014AC0.c", "src/ovl/st05/text.c"]     # LOGO's is out
     assert runtime == ["src/pc/card/card_model.c", "src/pc/card/mcd.c", "src/pc/cd/cd_drive.c", "src/pc/cd/cd_image.c", "src/pc/cd/xa.c", "src/pc/data/chunk.c",
-                       "src/pc/data/datawalk.c", "src/pc/gpu/display.c", "src/pc/gpu/framedump.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gpu/png.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcard.c", "src/pc/psyq/libcd.c",
+                       "src/pc/data/datawalk.c", "src/pc/gpu/cap_policy.c", "src/pc/gpu/display.c", "src/pc/gpu/framedump.c", "src/pc/gpu/gpu_classic.c", "src/pc/gpu/gpu_soft.c", "src/pc/gpu/png.c", "src/pc/gte/gte.c", "src/pc/psyq/libapi.c", "src/pc/psyq/libcard.c", "src/pc/psyq/libcd.c",
                        "src/pc/psyq/libetc.c", "src/pc/psyq/libgpu.c", "src/pc/psyq/libgte.c", "src/pc/psyq/libkernel.c", "src/pc/psyq/libsnd.c", "src/pc/psyq/libspu.c", "src/pc/psyq/libsys.c",
                        "src/pc/runtime/clock.c",
                        "src/pc/runtime/coro.c", "src/pc/runtime/missing.c", "src/pc/runtime/pad.c", "src/pc/runtime/ps1ram.c",
@@ -272,6 +272,7 @@ def test_archives_hold_the_right_objects(tmp_path):
         "build/pc/obj/src/pc/cd/xa.o",
         "build/pc/obj/src/pc/data/chunk.o",
         "build/pc/obj/src/pc/data/datawalk.o",
+        "build/pc/obj/src/pc/gpu/cap_policy.o",
         "build/pc/obj/src/pc/gpu/display.o",
         "build/pc/obj/src/pc/gpu/framedump.o",
         "build/pc/obj/src/pc/gpu/gpu_classic.o",
@@ -861,10 +862,12 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (tmp_path / "build" / "us" / "main.elf").write_text("")
     (tmp_path / "src" / "pc" / "runtime" / "arena.ld").write_text("")
     (tmp_path / "tools" / "pc").mkdir(parents=True)
+    (tmp_path / "tools" / "pc" / "arena_macho.S").write_text("")
     (tmp_path / "build" / "us" / "ovl").mkdir()
     for f in ("st05.elf", "st05.bin"):
         (tmp_path / "build" / "us" / "ovl" / f).write_text("")
-    for f in ("gen_syms.py", "build_sdl3.py", "build_libchdr.py", "closure.py", "redux_fncov.py", "ovl_link.py", "build_rev.py"):
+    for f in ("gen_syms.py", "build_sdl3.py", "build_libchdr.py", "closure.py", "redux_fncov.py", "ovl_link.py",
+              "build_rev.py", "macho_arena.py"):
         (tmp_path / "tools" / "pc" / f).write_text("")
     (tmp_path / "tools" / "progress.py").write_text("")
     (tmp_path / "tools" / "ovl_symbols.py").write_text("")
@@ -878,8 +881,8 @@ def test_ninja_accepts_the_file_and_plans_every_object(tmp_path):
     (bd / "build.ninja").write_text(text.replace("  pool = console\n", ""))
     r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja"], cwd=tmp_path, capture_output=True, text=True)
     assert r.returncode == 0, r.stderr + r.stdout
-    # 68 = 66 + the release pc_game's own 2 objects (m7-relpath1: obj-release/, -DPC_RELEASE)
-    assert r.stdout.count("CC ") == 68 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/release/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
+    # 69 = 67 + the release pc_game's own 2 objects (m7-relpath1: obj-release/, -DPC_RELEASE) and the new cap_policy.c
+    assert r.stdout.count("CC ") == 69 and "OVL st05" in r.stdout and "CLOSURE" in r.stdout and "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/release/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout and "SDL3" in r.stdout
     assert "LINK build/pc/pc_gputest" in r.stdout and "LINK build/pc/pc_gpusoft" in r.stdout
     assert "LINK build/pc/pc_gtetest" in r.stdout
 
@@ -893,7 +896,8 @@ def test_main_needs_a_built_matching_tree(tmp_path, capsys, monkeypatch):
 # --- build_sdl3.py ---------------------------------------------------------------------------------------------------
 
 def test_sdl3_is_configured_static_release_without_tests():
-    cmd = build_sdl3.configure_command(Path("bin/sdl3-src"), Path("build/pc/sdl3"), Path("build/pc/sdl3/install"))
+    cmd = build_sdl3.configure_command(Path("bin/sdl3-src"), Path("build/pc/sdl3"), Path("build/pc/sdl3/install"),
+                                       platform="linux")
     assert cmd[:6] == ["cmake", "-S", "bin/sdl3-src", "-B", "build/pc/sdl3", "-G"] and cmd[6] == "Ninja"
     assert "--fresh" in cmd  # a stale cache must not outlive an OS upgrade
     for opt in ("-DCMAKE_BUILD_TYPE=Release", "-DSDL_SHARED=OFF", "-DSDL_STATIC=ON", "-DSDL_TESTS=OFF",
@@ -905,11 +909,12 @@ def test_sdl3_is_configured_static_release_without_tests():
 def test_sdl3_headless_is_a_console_build_and_only_on_request(tmp_path, monkeypatch):
     """MML_SDL3_HEADLESS=1 (the farm image has no X11/Wayland headers) adds SDL_UNIX_CONSOLE_BUILD; the default does not."""
     args = (Path("s"), Path("b"), Path("b/install"))
-    assert "-DSDL_UNIX_CONSOLE_BUILD=ON" in build_sdl3.configure_command(*args, headless=True)
-    assert not any("CONSOLE" in o for o in build_sdl3.configure_command(*args))
+    assert "-DSDL_UNIX_CONSOLE_BUILD=ON" in build_sdl3.configure_command(*args, headless=True, platform="linux")
+    assert not any("CONSOLE" in o for o in build_sdl3.configure_command(*args, platform="linux"))
     (tmp_path / "src").mkdir()
     (tmp_path / "src" / "CMakeLists.txt").write_text("")
     monkeypatch.setattr(build_sdl3.shutil, "which", lambda name: f"/usr/bin/{name}")
+    monkeypatch.setattr(build_sdl3, "host_platform", lambda: "linux")
     for env, want in (("1", True), ("0", False), (None, False)):
         seen = []
         monkeypatch.setattr(build_sdl3, "run", lambda cmd, log=None: seen.append(cmd) or 1)
@@ -1313,3 +1318,449 @@ def test_pc_submodules_in_a_portable_code_job_need_only_their_files(tmp_path, mo
     monkeypatch.setattr(configure_pc.subprocess, "run", no_pins)
     with pytest.raises(configure_pc.SetupError, match="cannot read PC submodule pins"):
         configure_pc.check_pc_submodules(tmp_path, callmap=True)  # outside a portable job: the git check as before
+
+# --- Darwin host branch (issue #2) -------------------------------------------------------------------------------------
+
+def darwin_text(tmp_path, **kw):
+    return unwrap(generate(tmp_path, platform="darwin", **kw)[0])
+
+
+def test_host_platform_detects_darwin(monkeypatch):
+    monkeypatch.setattr(sys, "platform", "darwin")
+    assert configure_pc.host_platform() == "darwin"
+    monkeypatch.setattr(sys, "platform", "linux")
+    assert configure_pc.host_platform() == "linux"
+
+
+def test_host_compilers_pick_clang_and_honor_cc_cxx_on_darwin(monkeypatch):
+    assert configure_pc.host_c_compiler(platform="linux", env={"CC": "other"}) == "gcc"
+    assert configure_pc.host_cxx_compiler(platform="linux", env={"CXX": "other"}) == "g++"
+    monkeypatch.setattr(configure_pc.shutil, "which", lambda name: "/usr/bin/clang" if name == "clang" else None)
+    assert configure_pc.host_c_compiler(platform="darwin", env={}) == "clang"
+    monkeypatch.setattr(configure_pc.shutil, "which", lambda name: "/usr/bin/cc" if name == "cc" else None)
+    assert configure_pc.host_c_compiler(platform="darwin", env={}) == "cc"
+    monkeypatch.setattr(configure_pc.shutil, "which", lambda name: "/usr/bin/clang++" if name == "clang++" else None)
+    assert configure_pc.host_cxx_compiler(platform="darwin", env={}) == "clang++"
+    assert configure_pc.host_c_compiler(platform="darwin", env={"CC": "/opt/tools/clang-21"}) == "/opt/tools/clang-21"
+    assert configure_pc.host_cxx_compiler(platform="darwin", env={"CXX": "  ", "CC": ""}) in ("clang++", "c++")
+
+
+def test_darwin_generation_uses_clang_and_macho_flags(tmp_path):
+    text = darwin_text(tmp_path)
+    e = edges(text)
+    fl = e["build/pc/obj/src/main/game.o"][2]["cflags"].split()
+    assert "-std=gnu17" in fl and "-O2" in fl and "-g" in fl and "-DVERSION_PC" in fl and "-fcommon" in fl
+    for flag in ("-m64", "-fno-pie", "-no-pie", "-fno-ipa-ra", "-fno-ipa-cp", "-fno-ipa-icf"):
+        assert flag not in fl and flag not in text
+    assert e["build/pc/obj/src/pc/runtime/ps1ram.o"][2]["cflags"].split()[0] == "-std=gnu17"
+    assert e["build/pc/obj/src/pc/runtime/ps1ram.o"][2]["cflags"].split().count("-Werror") == 1
+    # every link rule uses Mach-O options or no linker script, never GNU ld's
+    for bad in ("--gc-sections", "--start-group", "--end-group", "--strip-debug", "-static-libstdc++",
+                "-static-libgcc", "-T src/pc/runtime/arena.ld", "objcopy", "--wrap="):
+        assert bad not in text, bad
+    assert "-Wl,-dead_strip" in text and "-Wl,-S" in text
+    assert "clang $cflags" in text and "clang++ $cxxflags" in text
+    assert "clang++ -Wl,-U,_Sound_queue_command" in text
+    # the archives are still built; no GNU linker script / symbol file is an input on Darwin
+    libs = [ln for ln in text.splitlines() if ln.startswith("build libs:")][0]
+    assert "libgame.a" in libs and "libpcrt.a" in libs and "syms.ld" not in libs
+    for name in ("build/pc/pc_game", "build/pc/pc_selftest", "build/pc/pc_gputest"):
+        assert "arena.ld" not in e[name][1] and "syms.ld" not in e[name][1], name
+    # launcher link uses clang++/system libc++ (no GNU static runtime)
+    launcher = text.split("rule launcher_link\n")[1].split("\nrule ", 1)[0]
+    assert "clang++" in launcher and "static-libstdc++" not in launcher and "static-libgcc" not in launcher
+
+
+def test_darwin_honors_cc_and_cxx_environment(tmp_path, monkeypatch):
+    monkeypatch.setenv("CC", "/opt/tools/clang-21")
+    monkeypatch.setenv("CXX", "/opt/tools/clang++-21")
+    text, _ = generate(tmp_path, platform="darwin")
+    assert "command = /opt/tools/clang-21 $cflags" in text
+    assert "command = /opt/tools/clang++-21 $cxxflags" in text
+
+
+def test_darwin_skips_linux_only_targets(tmp_path):
+    text, _ = generate(tmp_path, [*TREE, "src/pc/launcher/launcher.cpp"], platform="darwin")
+    text = unwrap(text)
+    e = edges(text)
+    assert "pc_desktop_entry" not in text and "/desktop/applications/" not in text
+    assert e["build/pc/pc_launcher_demo"][0] == "launcher_link"
+    assert "build/pc/desktop/applications/org.mml1.MegaManLegends.desktop" not in e
+    # pc_functest and its GNU-only weaken/wrap steps are omitted
+    assert "pc_functest" not in text and "functest/Model_table_entry.o" not in e and "linkfunctest" not in text
+    assert "build/pc/pc_functest" not in e and "weaken" not in text
+    pc = [ln for ln in text.splitlines() if ln.startswith("build pc:")][0]
+    assert "pc_game" in pc and "pc_selftest" in pc and "pc_functest" not in pc and "desktop" not in pc
+
+
+def test_darwin_sanitizer_tree_uses_darwin_flags_and_no_functest(tmp_path):
+    text = darwin_text(tmp_path, build="build/pc-san", sanitize=True)
+    e = edges(text)
+    fl = e["build/pc-san/obj/src/main/game.o"][2]["cflags"].split()
+    assert "-fsanitize=address,undefined" in fl
+    assert "-m64" not in fl and "-fno-pie" not in fl
+    assert "build/pc-san/pc_functest" not in e and "build/pc-san/pc_santest" in e
+    assert "-Wl,-dead_strip" in text and "--gc-sections" not in text
+
+
+def test_darwin_platform_option_and_report_root(tmp_path, monkeypatch, capsys):
+    root = make_tree(tmp_path)
+    (root / "build" / "us").mkdir(parents=True)
+    (root / "build" / "us" / "main.elf").write_text("")
+    monkeypatch.setattr(configure_pc, "ROOT", root)
+    monkeypatch.setattr(configure_pc.pc_check, "gcc_flags", lambda r, rel: fake_flags(rel))
+    assert configure_pc.main(["--platform", "darwin", "--repo-root", "/home/x/tree"]) == 0
+    text = (root / "build" / "pc" / "build.ninja").read_text()
+    assert "clang $cflags" in text and "--gc-sections" not in text
+    assert '-DPC_REPO_ROOT="/home/x/tree"' in text
+    assert configure_pc.main(["--platform", "linux", "--build-dir", "build/pc-linux"]) == 0
+    linux = (root / "build" / "pc-linux" / "build.ninja").read_text()
+    assert "gcc $cflags" in linux and "-m64 -no-pie" in linux and "-Wl,--gc-sections" in linux
+
+
+@pytest.mark.skipif(shutil.which("ninja") is None, reason="needs ninja")
+def test_darwin_ninja_accepts_the_file_and_plans_the_archives(tmp_path):
+    text, _ = generate(tmp_path, platform="darwin")
+    marker = tmp_path / "bin" / ".sdl3-src.sha256"
+    marker.parent.mkdir(parents=True)
+    marker.write_text("x\n")
+    (tmp_path / "build" / "us").mkdir(parents=True)
+    (tmp_path / "build" / "us" / "main.elf").write_text("")
+    (tmp_path / "src" / "pc" / "runtime" / "arena.ld").write_text("")
+    (tmp_path / "tools" / "pc").mkdir(parents=True)
+    (tmp_path / "tools" / "pc" / "arena_macho.S").write_text("")
+    (tmp_path / "build" / "us" / "ovl").mkdir()
+    for f in ("st05.elf", "st05.bin"):
+        (tmp_path / "build" / "us" / "ovl" / f).write_text("")
+    for f in ("gen_syms.py", "build_sdl3.py", "build_libchdr.py", "closure.py", "redux_fncov.py", "ovl_link.py",
+              "build_rev.py", "macho_arena.py"):
+        (tmp_path / "tools" / "pc" / f).write_text("")
+    (tmp_path / "tools" / "progress.py").write_text("")
+    (tmp_path / "tools" / "ovl_symbols.py").write_text("")
+    (tmp_path / "config").mkdir(exist_ok=True)
+    (tmp_path / "config" / "link_aliases.us.txt").write_text("")
+    (tmp_path / "objdiff.json").write_text("{}")
+    bd = tmp_path / "build" / "pc"
+    bd.mkdir(parents=True)
+    (bd / "build.ninja").write_text(text.replace("  pool = console\n", ""))
+    r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja", "pc"], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr + r.stdout
+    assert "LINK build/pc/pc_game" in r.stdout and "LINK build/pc/pc_selftest" in r.stdout
+    assert "GEN build/pc/syms.s" in r.stdout and "AS tools/pc/arena_macho.S" in r.stdout and "AS build/pc/syms.s" in r.stdout
+    assert "pc_functest" not in r.stdout and "DESKTOP" not in r.stdout and "syms.ld" not in r.stdout
+    r = subprocess.run(["ninja", "-n", "-f", "build/pc/build.ninja", "libs"], cwd=tmp_path, capture_output=True, text=True)
+    assert r.returncode == 0, r.stderr + r.stdout
+    assert "AR build/pc/libgame.a" in r.stdout and "AR build/pc/libpcrt.a" in r.stdout and "syms.ld" not in r.stdout
+    assert "AS tools/pc/arena_macho.S" in r.stdout and "AS build/pc/syms.s" in r.stdout
+
+
+def test_darwin_arena_provider_and_macho_symbols_are_wired(tmp_path):
+    text = darwin_text(tmp_path)
+    flat = unwrap(text)
+    e = edges(text)
+    # the standalone arena provider object and the generated/assembled data symbols
+    assert e["build/pc/arena_macho.o"][0] == "asm"
+    assert e["build/pc/arena_macho.o"][1].split() == ["tools/pc/arena_macho.S"]
+    assert e["build/pc/syms.s"][0] == "gensyms"
+    assert e["build/pc/syms.o"][0] == "asm" and e["build/pc/syms.o"][1].split(" |")[0].split() == ["build/pc/syms.s"]
+    gen_rule = text.split("rule gensyms\n", 1)[1].split("\nrule ", 1)[0]
+    assert "--format macho" in gen_rule and "--nm nm" in gen_rule and "gen_syms.py" in gen_rule
+    assert "tools/pc/arena_macho.S" in e["build/pc/syms.s"][1]
+    # links with data symbols use syms.o (which carries the arena provider); other programs use arena_macho.o.
+    # the provider is the first input so Mach-O lays out __ps1ram before __psxprim, and the post-link check runs.
+    assert e["build/pc/pc_selftest"][2]["syms"] == "build/pc/syms.o"
+    for rule in ("link", "linksyms", "linkgame", "linkpcgame", "linkpcgame_release"):
+        cmd = text.split(f"rule {rule}\n", 1)[1].split("\nrule ", 1)[0]
+        assert "-o $out $syms $objs" in cmd, rule
+        assert "arena_macho.o" not in cmd and "-T " not in cmd, rule
+        assert "macho_arena.py $out" in cmd, rule
+    for rule in ("linkrt", "linksdl"):
+        cmd = text.split(f"rule {rule}\n", 1)[1].split("\nrule ", 1)[0]
+        assert "-o $out $arena $objs" in cmd, rule
+        assert "-T " not in cmd and "macho_arena.py $out" in cmd, rule
+        assert "$syms" not in cmd, rule
+    assert "arena = build/pc/arena_macho.o" in flat
+    # no PRIM_BUF required: linkrt/linksyms/linkplain still take the provider's empty __psxprim section
+    for name in ("pc_gputest", "pc_cdtest", "pc_cardtest"):
+        assert "build/pc/arena_macho.o" in e[f"build/pc/{name}"][1]
+    plain = text.split("rule linkplain\n", 1)[1].split("\nrule ", 1)[0]
+    assert "-o $out $arena $objs" in plain and "macho_arena.py $out" in plain
+    launcher = text.split("rule launcher_link\n", 1)[1].split("\nrule ", 1)[0]
+    assert "-o $out $arena $in" in launcher and "macho_arena.py $out" in launcher
+    libs = [ln for ln in flat.splitlines() if ln.startswith("build libs:")][0]
+    assert "build/pc/syms.o" in libs and "build/pc/arena_macho.o" in libs and "syms.ld" not in libs
+    # the Linux generator still passes the GNU ld -T script and syms.ld without the Mach-O provider
+    ltext, _ = generate(tmp_path / "linux")
+    lflat = unwrap(ltext)
+    lrule = ltext.split("rule link\n", 1)[1].split("\nrule ", 1)[0]
+    assert "-o $out $objs $libs $chdr $syms -T src/pc/runtime/arena.ld" in lrule
+    assert "macho_arena.py" not in lflat and "arena_macho.S" not in lflat and "--format macho" not in lflat
+
+
+# --- Darwin launcher (issue #9) ------------------------------------------------------------------------------------------
+
+LAUNCHER_IMGUI = ("tools/imgui/imgui", "tools/imgui/imgui_draw", "tools/imgui/imgui_tables", "tools/imgui/imgui_widgets",
+                  "tools/imgui/backends/imgui_impl_sdl3", "tools/imgui/backends/imgui_impl_sdlrenderer3")
+LAUNCHER_TREE = [*TREE, "src/pc/launcher/launcher.cpp", "src/pc/launcher/demo.cpp",
+                 "src/pc/launcher/desktop_install.cpp", "src/pc/launcher/desktop_entry.cpp",
+                 "src/pc/game/user_config.c", "src/pc/game/user_paths.c"]
+
+
+def test_darwin_launcher_builds_imgui_with_clang_and_skips_desktop_install(tmp_path):
+    """issue #9: the pinned ImGui core and SDL3/SDL_Renderer3 backends compile as C++17 clang++ objects and link with
+    system libc++; Linux-only desktop_install/desktop_entry are not built or linked on Darwin."""
+    text = darwin_text(tmp_path, files=LAUNCHER_TREE)
+    e = edges(text)
+    cxx_rule = text.split("rule cxx\n", 1)[1].split("\nrule ", 1)[0]
+    assert "clang++ $cxxflags" in cxx_rule
+    for rel in LAUNCHER_IMGUI:
+        entry = e[f"build/pc/obj/{rel}.o"]
+        assert entry[0] == "cxx" and entry[1].split()[0] == f"{rel}.cpp", rel
+        flags = entry[2]["cxxflags"].split()
+        for want in ("-std=c++17", "-O2", "-g", "-fdata-sections", "-ffunction-sections",
+                     "-Ibuild/pc/sdl3/install/include", "-Itools/imgui", "-Itools/imgui/backends"):
+            assert want in flags, (rel, want)
+        for bad in ("-m64", "-fno-pie", "-no-pie"):
+            assert bad not in flags
+    assert e["build/pc/libimgui.a"][0] == "ar"
+    assert e["build/pc/libimgui.a"][1].split() == [f"build/pc/obj/{rel}.o" for rel in LAUNCHER_IMGUI]
+    launcher_obj = e["build/pc/obj/src/pc/launcher/launcher.o"]
+    assert launcher_obj[0] == "cxx" and "-Wall" in launcher_obj[2]["cxxflags"].split() and "-Werror" in launcher_obj[2]["cxxflags"].split()
+    assert "-DPC_LAUNCHER_TEST" in e["build/pc/obj/src/pc/launcher/launcher_test.o"][2]["cxxflags"].split()
+    assert "build/pc/obj/src/pc/launcher/demo.o" in e
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" not in e
+    assert "build/pc/obj/src/pc/launcher/desktop_entry.o" not in e
+    assert "pc_desktop_entry" not in text and "/desktop/applications/" not in text
+
+    demo = e["build/pc/pc_launcher_demo"]
+    assert demo[0] == "launcher_link"
+    inputs = demo[1].split(" |")[0].split()
+    assert "build/pc/obj/src/pc/launcher/demo.o" in inputs
+    assert "build/pc/obj/src/pc/launcher/launcher_test.o" in inputs
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" not in inputs
+    assert "build/pc/arena_macho.o" in demo[1].split()
+    assert demo[2]["libs"] == "build/pc/libimgui.a build/pc/libpcsdl.a build/pc/libpcrt.a"
+    launcher_rule = text.split("rule launcher_link\n", 1)[1].split("\nrule ", 1)[0]
+    assert "clang++" in launcher_rule and "-Wl,-dead_strip" in launcher_rule
+    assert "-o $out $arena $in $libs $chdr" in launcher_rule and "pkg-config" in launcher_rule
+    assert "--static --libs sdl3" in launcher_rule and "macho_arena.py $out" in launcher_rule
+    for bad in ("-static-libstdc++", "-static-libgcc", "--start-group", "--end-group", "syms.ld"):
+        assert bad not in launcher_rule, bad
+
+    pcg = e["build/pc/pc_game"]
+    pcg_objs = pcg[2]["objs"].split()
+    assert "build/pc/obj/src/pc/launcher/launcher.o" in pcg_objs
+    assert "build/pc/obj/gen/launcher_banner.o" in pcg_objs
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" not in pcg_objs
+    assert "build/pc/libimgui.a" in pcg[2]["libs"].split()
+    rel_objs = e["build/pc/release/pc_game"][2]["objs"].split()
+    assert "build/pc/obj/src/pc/launcher/launcher.o" in rel_objs
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" not in rel_objs
+
+
+def test_linux_launcher_keeps_desktop_entry_and_static_cxx_runtime(tmp_path):
+    """The Linux build keeps desktop_install/desktop_entry and the static C++ runtime."""
+    root = make_tree(tmp_path, LAUNCHER_TREE)
+    identity = root / "src/pc/sdl/app_identity.h"
+    identity.parent.mkdir(parents=True, exist_ok=True)
+    identity.write_text('#define PC_APP_ID "org.mml1.MegaManLegends"\n')
+    out = io.StringIO()
+    configure_pc.generate(root, "build/pc", fake_flags, "build/us/main.elf", out, platform="linux")
+    text = out.getvalue()
+    e = edges(text)
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" in e
+    assert "build/pc/obj/src/pc/launcher/desktop_entry.o" in e
+    assert e["build/pc/pc_desktop_entry"][0] == "launcher_link"
+    assert "build/pc/desktop/applications/org.mml1.MegaManLegends.desktop" in e
+    demo_inputs = e["build/pc/pc_launcher_demo"][1].split(" |")[0].split()
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" in demo_inputs
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" in e["build/pc/pc_game"][2]["objs"].split()
+    assert "build/pc/obj/src/pc/launcher/desktop_install.o" in e["build/pc/release/pc_game"][2]["objs"].split()
+    launcher_rule = text.split("rule launcher_link\n", 1)[1].split("\nrule ", 1)[0]
+    assert "-static-libstdc++" in launcher_rule and "-static-libgcc" in launcher_rule
+    assert "clang++" not in launcher_rule and "clang++" not in text
+
+
+# --- Darwin Metal presenter (issue #18) -----------------------------------------------------------------------------------
+
+METAL_TREE = [*TREE, "src/pc/gpu/presenter.c", "src/pc/gpu/gpu_front.c",
+              "src/pc/gpu/metal/metal_presenter.mm", "src/pc/gpu/metal/metal_gpu.mm",
+              "src/pc/gpu/metal/presenter.metal", "src/pc/gpu/metal/upscaler.metal",
+              "src/pc/gpu/metal/gpu.metal"]
+
+
+def _metal_tree(tmp_path, platform):
+    root = make_tree(tmp_path, METAL_TREE)
+    script = root / "tools/pc/build_metal_shader.py"
+    script.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy(ROOT / "tools/pc/build_metal_shader.py", script)
+    out = io.StringIO()
+    configure_pc.generate(root, "build/pc", fake_flags, "build/us/main.elf", out, platform=platform)
+    return unwrap(out.getvalue()), edges(out.getvalue())
+
+
+def test_darwin_metal_presenter_objcxx_shader_and_weak_framework_wiring(tmp_path):
+    text, e = _metal_tree(tmp_path, "darwin")
+    obj = e["build/pc/obj/src/pc/gpu/metal/metal_presenter.o"]
+    assert obj[0] == "objcxx" and obj[1].split()[0] == "src/pc/gpu/metal/metal_presenter.mm"
+    flags = obj[2]["objcxxflags"].split()
+    for want in ("-std=gnu++17", "-Ibuild/pc/sdl3/install/include", "-mmacosx-version-min=11.0", "-Wall", "-Werror"):
+        assert want in flags, want
+    assert "-std=gnu17" not in flags and "-m64" not in flags
+    objcxx_rule = text.split("rule objcxx\n", 1)[1].split("\nrule ", 1)[0]
+    assert "clang++ $objcxxflags" in objcxx_rule and "-MMD" in objcxx_rule
+    # .m (Objective-C) rule exists for future C-only Metal helpers, using clang.
+    assert "rule objc\n" in text and "clang $objcflags" in text.split("rule objc\n", 1)[1].split("\nrule ", 1)[0]
+    # The presenter object is in libpcsdl (with the SDL window) so runtime-only programs stay SDL/Metal-free.
+    pcsdl = e["build/pc/libpcsdl.a"]
+    assert pcsdl[0] == "ar"
+    assert "build/pc/obj/src/pc/gpu/metal/metal_presenter.o" in pcsdl[1].split()
+    assert "build/pc/obj/src/pc/gpu/metal/metal_gpu.o" in pcsdl[1].split()
+    metal_gpu_obj = e["build/pc/obj/src/pc/gpu/metal/metal_gpu.o"]
+    assert metal_gpu_obj[0] == "objcxx" and metal_gpu_obj[1].split()[0] == "src/pc/gpu/metal/metal_gpu.mm"
+    assert "build/pc/obj/src/pc/gpu/presenter.o" in e["build/pc/libpcrt.a"][1].split()
+    assert "build/pc/obj/src/pc/gpu/gpu_front.o" in e["build/pc/libpcrt.a"][1].split()
+    # Shader precompile rule and default target + pc_game dependency.
+    shader = e["build/pc/presenter.metallib"]
+    assert shader[0] == "metallib" and shader[1].split()[0] == "src/pc/gpu/metal/presenter.metal"
+    assert "tools/pc/build_metal_shader.py" in shader[1]
+    metal_rule = text.split("rule metallib\n", 1)[1].split("\nrule ", 1)[0]
+    assert "build_metal_shader.py $in $out" in metal_rule
+    assert "build/pc/presenter.metallib" in e["pc"][1]
+    assert "build/pc/presenter.metallib" in e["build/pc/pc_game"][1]
+    # Issue #19: the FSR 1 upscaler shader has its own metallib edge and is a pc_game dependency too.
+    ushader = e["build/pc/upscaler.metallib"]
+    assert ushader[0] == "metallib" and ushader[1].split()[0] == "src/pc/gpu/metal/upscaler.metal"
+    assert "tools/pc/build_metal_shader.py" in ushader[1]
+    assert "build/pc/upscaler.metallib" in e["pc"][1]
+    assert "build/pc/upscaler.metallib" in e["build/pc/pc_game"][1]
+    assert "build/pc/upscaler.metallib" in e["build/pc/release/pc_game"][1]
+    # Issue #20: the R1 GPU renderer shader is precompiled to gpu.metallib and linked into the game dependencies too.
+    gshader = e["build/pc/gpu.metallib"]
+    assert gshader[0] == "metallib" and gshader[1].split()[0] == "src/pc/gpu/metal/gpu.metal"
+    assert "tools/pc/build_metal_shader.py" in gshader[1]
+    assert "build/pc/gpu.metallib" in e["pc"][1]
+    assert "build/pc/gpu.metallib" in e["build/pc/pc_game"][1]
+    assert "build/pc/gpu.metallib" in e["build/pc/release/pc_game"][1]
+    # Metal/MetalFX frameworks on link rules, MetalFX weak-linked for macOS 11/12.
+    for rule in ("link", "linksdl", "linkpcgame", "linkpcgame_release", "linkplain", "linkrt", "launcher_link"):
+        cmd = text.split(f"rule {rule}\n", 1)[1].split("\nrule ", 1)[0]
+        assert "-framework Metal" in cmd and "-framework Foundation" in cmd and "-framework QuartzCore" in cmd, rule
+        assert "-Wl,-weak_framework,MetalFX" in cmd, rule
+    # No Linux linker constructs on Darwin.
+    assert "--gc-sections" not in text and "-static-libstdc++" not in text
+
+
+def test_linux_metal_sources_and_rules_are_absent(tmp_path):
+    text, e = _metal_tree(tmp_path, "linux")
+    for absent in ("objcxx", "metallib", "MetalFX", "presenter.metallib", "upscaler.metallib", "gpu.metallib",
+                   "metal_presenter.o", "metal_gpu.o", "-framework Metal"):
+        assert absent not in text, absent
+    pcsdl = e["build/pc/libpcsdl.a"][1].split()
+    assert not any("metal" in p for p in pcsdl)
+    # Linux still compiles the pure-C presenter helpers into libpcrt.a.
+    assert "build/pc/obj/src/pc/gpu/presenter.o" in e["build/pc/libpcrt.a"][1].split()
+    assert "this platform" not in text
+
+
+# --- macOS architecture selection and universal build (issue #24) -------------------------------------------------------
+
+@pytest.mark.parametrize("arch", ["arm64", "x86_64"])
+def test_darwin_arch_selection_sets_compiler_asm_link_and_tool_arch_flags(tmp_path, arch):
+    build = "build/pc" if arch == "arm64" else "build/pc-x86_64"
+    text, outputs = generate(tmp_path, build=build, platform="darwin", arch=arch)
+    flat = unwrap(text)
+    e = edges(text)
+    fl = e[f"{build}/obj/src/main/game.o"][2]["cflags"].split()
+    assert fl[fl.index("-arch") + 1] == arch
+    assert "-mmacosx-version-min=11.0" in fl
+    # every link rule carries the slice and the 11.0 deployment target (the bundle minimum)
+    for rule in ("link", "linkrt", "linkplain", "linksyms", "linkgame", "linkpcgame", "linkpcgame_release",
+                 "linksdl", "launcher_link"):
+        cmd = flat.split(f"rule {rule}\n", 1)[1].split("\nrule ", 1)[0]
+        assert f"-arch {arch} -mmacosx-version-min=11.0" in cmd, rule
+    asm_rule = text.split("rule asm\n", 1)[1].split("\nrule ", 1)[0]
+    assert f"clang -arch {arch} -mmacosx-version-min=11.0 -c $in -o $out" in asm_rule
+    assert f"--build {build}/chdr --arch {arch} --deployment-target 11.0" in flat
+    assert f"--build {build}/sdl3 --arch {arch} --deployment-target 11.0" in flat
+    assert all(o.startswith(build + "/") for o in outputs)
+    # Linux refuses an explicit macOS --arch instead of silently ignoring it
+    with pytest.raises(configure_pc.SetupError, match="only supported on macOS"):
+        generate(tmp_path / "linux", platform="linux", arch=arch)
+
+
+def test_darwin_arch_flags_reach_cxx_objcxx_and_banner_objects(tmp_path):
+    files = list(dict.fromkeys([*LAUNCHER_TREE, "src/pc/gpu/metal/metal_presenter.mm",
+                                "src/pc/gpu/metal/metal_gpu.mm", "src/pc/gpu/metal/presenter.metal",
+                                "src/pc/gpu/metal/upscaler.metal", "src/pc/gpu/metal/gpu.metal"]))
+    text, _ = generate(tmp_path, files=files, platform="darwin", arch="x86_64")
+    e = edges(text)
+    for key, var in (("build/pc/obj/tools/imgui/imgui.o", "cxxflags"),
+                     ("build/pc/obj/src/pc/gpu/metal/metal_presenter.o", "objcxxflags"),
+                     ("build/pc/obj/gen/launcher_banner.o", "cflags")):
+        fl = e[key][2][var].split()
+        assert fl[fl.index("-arch") + 1] == "x86_64" and "-mmacosx-version-min=11.0" in fl, key
+    # Metal's .metallib is architecture-independent: the shader edge stays the same per slice
+    assert e["build/pc/presenter.metallib"][0] == "metallib"
+
+
+def test_darwin_universal_generates_isolated_slices_and_top_level_lipo(tmp_path):
+    files = list(dict.fromkeys([*LAUNCHER_TREE, "src/pc/gpu/metal/metal_presenter.mm",
+                                "src/pc/gpu/metal/metal_gpu.mm", "src/pc/gpu/metal/presenter.metal",
+                                "src/pc/gpu/metal/upscaler.metal", "src/pc/gpu/metal/gpu.metal"]))
+    text, outputs = generate(tmp_path, files=files, build="build/pc-universal", platform="darwin", arch="universal")
+    flat = unwrap(text)
+    arm_ninja = (tmp_path / "build/pc-universal/arm64/build.ninja").read_text()
+    x86_ninja = (tmp_path / "build/pc-universal/x86_64/build.ninja").read_text()
+    # clean per-architecture slice trees: no object, SDL3, libchdr or ImGui path is shared between them
+    assert "build/pc-universal/arm64/obj/src/main/game.o" in arm_ninja
+    assert "build/pc-universal/arm64/sdl3" in arm_ninja and "build/pc-universal/x86_64" not in arm_ninja
+    assert "build/pc-universal/x86_64/obj/src/main/game.o" in x86_ninja
+    assert "build/pc-universal/x86_64/chdr" in x86_ninja and "build/pc-universal/arm64" not in x86_ninja
+    assert "-arch arm64" in arm_ninja and "-arch x86_64" not in arm_ninja
+    assert "-arch x86_64" in x86_ninja and "-arch arm64" not in x86_ninja
+    assert "--arch arm64 --deployment-target 11.0" in unwrap(arm_ninja)
+    assert "--arch x86_64 --deployment-target 11.0" in unwrap(x86_ninja)
+    for slice_text in (arm_ninja, x86_ninja):
+        assert "build pc:" not in slice_text and "build libs:" not in slice_text and "default " not in slice_text
+    # the top-level file subninjas both slices and lipo's every executable and archive
+    assert "subninja build/pc-universal/arm64/build.ninja" in flat
+    assert "subninja build/pc-universal/x86_64/build.ninja" in flat
+    assert "rule lipo\n  command = lipo -create $in -output $out" in flat
+    assert "rule lipo_exe" in flat and "macho_arena.py $out" in flat
+    for exe in ("pc_game", "release/pc_game", "pc_selftest", "pc_launcher_demo"):
+        assert (f"build build/pc-universal/{exe}: lipo_exe build/pc-universal/arm64/{exe} "
+                f"build/pc-universal/x86_64/{exe}") in flat
+    for lib in ("libgame.a", "libpcrt.a", "libpcsdl.a", "libimgui.a", "sdl3/install/lib/libSDL3.a",
+                "chdr/libchdr-static.a"):
+        assert f"build build/pc-universal/{lib}: lipo build/pc-universal/arm64/{lib} build/pc-universal/x86_64/{lib}" in flat
+    assert "build build/pc-universal/presenter.metallib: copy_arch build/pc-universal/arm64/presenter.metallib" in flat
+    assert all(o.startswith("build/pc-universal/") for o in outputs)
+    assert "build/pc/obj" not in text
+    assert "build pc: phony" in flat and "build/pc-universal/pc_game" in flat
+    # the slice-only check programs stay out of the universal default `pc` target
+    pc_phony = flat.split("build pc: phony", 1)[1].split("\n", 1)[0]
+    assert "pc_cdcheck" not in pc_phony and "pc_xacheck" not in pc_phony and "pc_datacheck" not in pc_phony
+    assert "build/pc-universal/libgame.a" in pc_phony and "build/pc-universal/presenter.metallib" in pc_phony
+    assert "build/pc-universal/sdl3/install/lib/libSDL3.a" in pc_phony
+
+
+def test_universal_arch_is_refused_with_sanitize_or_callmap(tmp_path):
+    for kwargs in ({"sanitize": True}, {"callmap": True}):
+        with pytest.raises(configure_pc.SetupError, match="universal macOS build"):
+            generate(tmp_path, platform="darwin", arch="universal", **kwargs)
+
+
+def test_configure_pc_main_default_build_dirs_for_arch(tmp_path, monkeypatch):
+    root = make_tree(tmp_path)
+    (root / "build" / "us").mkdir(parents=True)
+    (root / "build" / "us" / "main.elf").write_text("")
+    monkeypatch.setattr(configure_pc, "ROOT", root)
+    monkeypatch.setattr(configure_pc.pc_check, "gcc_flags", lambda r, rel: fake_flags(rel))
+    assert configure_pc.main(["--platform", "darwin", "--arch", "x86_64"]) == 0
+    assert (root / "build/pc-x86_64/build.ninja").is_file()
+    assert configure_pc.main(["--platform", "darwin", "--arch", "universal"]) == 0
+    assert (root / "build/pc-universal/build.ninja").is_file()
+    assert (root / "build/pc-universal/arm64/build.ninja").is_file()
+    assert (root / "build/pc-universal/x86_64/build.ninja").is_file()
+    assert configure_pc.main(["--platform", "linux", "--arch", "arm64"]) == 2

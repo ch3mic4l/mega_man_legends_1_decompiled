@@ -12,14 +12,22 @@
  * is entered and returns 0 (a survey mode: the run climbs past the missing code; never use it in a check). A library stub
  * (`pc_missing_lib: <name> (0x<addr>)`) always aborts, in every mode: a library call returns something, and a made-up
  * value would hide the contract the HLE has to keep. Any other value of MML_PC_MISSING is a loud failure. */
-/* Everything that takes part in an abort (the stubs, pc_missing_*, the backtrace code) is in the linker section `pc_missing`, so the
- * backtrace can skip its own frames: whether a stub tail-calls (-O2) or a sanitizer build keeps the call, the first frame it names is the
+/* Everything that takes part in an abort (the stubs, pc_missing_*, the backtrace code) is in the linker section `pc_missing`
+ * (Mach-O: `__TEXT,__pc_missing`), so the backtrace can skip its own frames: whether a stub tail-calls (-O2) or a sanitizer build keeps the call, the first frame it names is the
  * game function. */
+#if defined(__APPLE__)
+/* Mach-O: the segment and section are named in the attribute; `regular,pure_instructions` marks it as a code section so the linker accepts
+ * the unwind info of the functions in it. The bounds are the linker's section$start/end symbols (missing.c). */
+#define PC_MISSING_SECTION __attribute__((section("__TEXT,__pc_missing,regular,pure_instructions")))
+#else
 #define PC_MISSING_SECTION __attribute__((section("pc_missing")))
+#endif
 /* The generated stubs are weak: a test program (src/pc/functest/) that defines a still-asm game function itself (a labelled stand-in, never the
  * production callee) takes the symbol, and the linker drops the stub; in `pc_game` nothing else defines it, so the stub is what is linked. */
 #ifdef _WIN32   /* PE/COFF: a weak definition never pulls its archive member into a link, so the Windows build's stubs are plain (no functest there yet) */
 #define PC_MISSING_STUB __attribute__((section("pc_missing")))
+#elif defined(__APPLE__)
+#define PC_MISSING_STUB __attribute__((section("__TEXT,__pc_missing,regular,pure_instructions"), weak))
 #else
 #define PC_MISSING_STUB __attribute__((section("pc_missing"), weak))
 #endif

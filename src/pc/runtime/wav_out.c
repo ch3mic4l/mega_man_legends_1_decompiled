@@ -1,3 +1,6 @@
+#if defined(__APPLE__) && !defined(_DARWIN_C_SOURCE)
+#define _DARWIN_C_SOURCE 1
+#endif
 /* The WAV writer of the sound output (D9 S7): see wav_out.h. SDL-free. */
 #include "wav_out.h"
 

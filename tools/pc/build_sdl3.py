@@ -5,10 +5,10 @@ tools/tools.lock) into build/pc/sdl3/ (docs/pc-port.md, "SDL3").
     .venv/bin/python tools/pc/build_sdl3.py [--src bin/sdl3-src] [--build build/pc/sdl3] [-j N]
 
 CMake + Ninja, Release, the static library only (no shared library, tests or examples), installed into
-`<build>/install` (headers, `lib/libSDL3.a`, `lib/pkgconfig/sdl3.pc`). It uses what the system has installed (the amd64
-development packages; no apt, no sudo): SDL3's own configure step detects the video and audio backends, and the
-last lines of this script's output name the ones that were enabled. Nothing from outside the system's prefixes is
-used: Homebrew's prefix is ignored, so a linuxbrew library cannot leak into the build.
+`<build>/install` (headers, `lib/libSDL3.a`, `lib/pkgconfig/sdl3.pc`). It uses what the system has installed (on Linux the
+amd64 development packages; no apt, no sudo): SDL3's own configure step detects the video and audio backends, and the
+last lines of this script's output name the ones that were enabled. On Linux nothing from outside the system's prefixes is
+used: Homebrew's Linuxbrew prefix is ignored, so a linuxbrew library cannot leak into the build.
 
 The build runs at `nice -n 19` with at most 16 jobs (`-j`, default 16; tools/pc/jobs.py): the cap was 3 while the machine had 31 GiB of RAM
 (a big parallel build froze it), 12 from 62 GiB (2026-10-09) and is 16 since the 16-core CPU (2026-10-22).
@@ -24,10 +24,16 @@ libusb is required the same way (m7-rellibusb1): SDL's HIDAPI drives some USB pa
 it silently without `libusb-1.0-0-dev` (the 1.0 release was built so: `SDL_HIDAPI_LIBUSB (Wanted: ON): OFF`). The build asks for
 it (`SDL_HIDAPI_LIBUSB=ON`, dlopen'ed) and stops with exit 3 when the summary does not show it (`check_libusb`).
 
+On macOS (Darwin) the same static build uses Apple's toolchain and frameworks (`clang`, Cocoa, CoreAudio, Metal, OpenGL),
+without the Linux-only desktop requirements: libdecor/Wayland/libusb HIDAPI checks are Linux-only and the Linuxbrew
+`CMAKE_IGNORE_PREFIX_PATH` is not passed. `SDL_FRAMEWORK=OFF` keeps the install layout (`lib/libSDL3.a`, `include/SDL3`,
+`lib/pkgconfig/sdl3.pc`).
+
 `MML_SDL3_HEADLESS=1` in the environment: a headless SDL3 (`SDL_UNIX_CONSOLE_BUILD=ON`, no X11/Wayland video drivers),
 for a system without their development packages; only tools/pc/pc_farm_build.py's farm job sets it.
 
-Exit 0; 2 when the source is missing, or CMake is not installed; 3 when a desktop build lacks libdecor or libusb; else CMake's own status.
+Exit 0; 2 when the source is missing, or CMake is not installed; 3 when a Linux desktop build lacks libdecor or libusb;
+else CMake's own status.
 """
 import argparse
 import os
@@ -57,8 +63,28 @@ CMAKE_OPTIONS = {
     # nothing outside the distribution's prefixes (linuxbrew puts libraries and wayland-scanner on the search path)
     "CMAKE_IGNORE_PREFIX_PATH": "/home/linuxbrew/.linuxbrew",
 }
-# desktop builds only (not headless, not the Windows build, which reuses CMAKE_OPTIONS): libdecor and libusb are required,
-# and dlopen'ed
+# macOS (Darwin): Apple's toolchain and native frameworks, no Apple Framework bundle (keeps lib/libSDL3.a, include/SDL3,
+# lib/pkgconfig/sdl3.pc)
+DARWIN_OPTIONS = {
+    "CMAKE_C_COMPILER": "clang",
+    "SDL_FRAMEWORK": "OFF",
+}
+# macOS deployment target (the app/bundle minimum) and the architectures a single SDL3 build may target
+DARWIN_DEPLOYMENT_TARGET = "11.0"
+DARWIN_ARCHS = ("arm64", "x86_64", "universal")
+# macOS desktop backends: Cocoa video, CoreAudio (SDL_AUDIO), Metal and OpenGL
+DARWIN_DESKTOP_OPTIONS = {
+    "SDL_VIDEO": "ON",
+    "SDL_AUDIO": "ON",
+    "SDL_COCOA": "ON",
+    "SDL_OPENGL": "ON",
+    "SDL_METAL": "ON",
+    "SDL_RENDER_METAL": "ON",
+}
+# Linux-only base options that do not belong in a macOS build (Linuxbrew's prefix, X11 tests, PipeWire)
+DARWIN_DROP_OPTIONS = ("CMAKE_IGNORE_PREFIX_PATH", "SDL_X11_XTEST", "SDL_PIPEWIRE")
+# desktop builds only (not headless, not the Windows build, which reuses CMAKE_OPTIONS, and not macOS): libdecor and
+# libusb are Linux desktop requirements, and dlopen'ed
 DESKTOP_OPTIONS = {
     "SDL_WAYLAND_LIBDECOR": "ON",
     "SDL_WAYLAND_LIBDECOR_SHARED": "ON",
@@ -78,19 +104,38 @@ BACKEND_HINTS = ("Video drivers", "Audio drivers", "Joystick drivers", "Camera d
 HEADLESS_ENV = "MML_SDL3_HEADLESS"
 
 
-def configure_command(src, build, install, headless=False):
+def host_platform():
+    """`darwin` on macOS, else `linux` (the Linux desktop path also covers the other non-macOS hosts as before)."""
+    return "darwin" if sys.platform == "darwin" else "linux"
+
+
+def configure_command(src, build, install, headless=False, platform=None, arch=None, deployment_target=None):
     """The cmake command that configures `src` into `build` (an install prefix of `install`).
 
     `--fresh` (CMake 3.24+) drops the old CMakeCache.txt, so every rebuild re-detects the backends on the system as it
     is now: a cache from before an OS upgrade had kept dev packages the upgrade removed (libdecor, ibus; 2026-11-01).
     `headless`: `SDL_UNIX_CONSOLE_BUILD=ON`, SDL3's own switch for a system without X11/Wayland development packages
     (the farm image, tools/pc/pc_farm_build.py): no desktop video drivers, the dummy and offscreen ones remain (the
-    tests run on those)."""
+    tests run on those). On macOS the Linux-only desktop options/checks are skipped and Apple's frameworks are used;
+    `arch` (`arm64`, `x86_64`, or `universal` = arm64;x86_64) and `deployment_target` (default 11.0) pass
+    CMAKE_OSX_ARCHITECTURES / CMAKE_OSX_DEPLOYMENT_TARGET so the universal build compiles one clean SDL3 per slice."""
+    platform = platform or host_platform()
+    if platform == "darwin" and arch is not None and arch not in DARWIN_ARCHS:
+        raise ValueError(f"unsupported macOS architecture {arch!r} (expected arm64, x86_64 or universal)")
     opts = dict(CMAKE_OPTIONS, CMAKE_INSTALL_PREFIX=str(install))
+    if platform == "darwin":
+        for key in DARWIN_DROP_OPTIONS:
+            opts.pop(key, None)
+        opts.update(DARWIN_OPTIONS)
+        opts["CMAKE_OSX_DEPLOYMENT_TARGET"] = deployment_target or DARWIN_DEPLOYMENT_TARGET
+        if arch:
+            opts["CMAKE_OSX_ARCHITECTURES"] = "arm64;x86_64" if arch == "universal" else arch
+        if not headless:
+            opts.update(DARWIN_DESKTOP_OPTIONS)
+    elif not headless:
+        opts.update(DESKTOP_OPTIONS)
     if headless:
         opts["SDL_UNIX_CONSOLE_BUILD"] = "ON"
-    else:
-        opts.update(DESKTOP_OPTIONS)
     return ["cmake", "-S", str(src), "-B", str(build), "-G", "Ninja", "--fresh",
             *[f"-D{k}={v}" for k, v in opts.items()]]
 
@@ -135,6 +180,10 @@ def main(argv=None):
     ap = argparse.ArgumentParser(description="Build SDL3 (static, 64-bit) for the PC port.")
     ap.add_argument("--src", default="bin/sdl3-src", help="the SDL3 source tree (default bin/sdl3-src)")
     ap.add_argument("--build", default="build/pc/sdl3", help="the build directory (default build/pc/sdl3)")
+    ap.add_argument("--arch", choices=DARWIN_ARCHS, default=None,
+                    help="macOS only: target architecture(s) for CMAKE_OSX_ARCHITECTURES (default: CMake host)")
+    ap.add_argument("--deployment-target", default=DARWIN_DEPLOYMENT_TARGET,
+                    help=f"macOS only: CMAKE_OSX_DEPLOYMENT_TARGET (default {DARWIN_DEPLOYMENT_TARGET})")
     ap.add_argument("-j", "--jobs", type=int, default=MAX_JOBS, help=f"parallel jobs (default and maximum {MAX_JOBS})")
     args = ap.parse_args(argv)
     src, build = (ROOT / args.src), (ROOT / args.build)
@@ -149,8 +198,11 @@ def main(argv=None):
     build.mkdir(parents=True, exist_ok=True)
     log = build / "configure.log"
     headless = os.environ.get(HEADLESS_ENV) == "1"
+    platform = host_platform()
     with open(log, "w") as f:
-        rc = run(configure_command(src, build, install, headless=headless), f)
+        rc = run(configure_command(src, build, install, headless=headless, platform=platform,
+                                   arch=args.arch if platform == "darwin" else None,
+                                   deployment_target=args.deployment_target if platform == "darwin" else None), f)
     if rc != 0:
         print(log.read_text(), file=sys.stderr)
         print(f"build_sdl3: cmake configure failed (exit {rc}), log {log}", file=sys.stderr)
@@ -158,20 +210,22 @@ def main(argv=None):
     for line in log.read_text().splitlines():
         if any(h in line for h in BACKEND_HINTS):
             print(line)
-    missing = [] if headless else check_libdecor(log.read_text())
-    if missing:
-        print(f"build_sdl3: SDL3's configure summary does not show {', '.join(missing)} enabled (log {log}): the window "
-              "would have no title bar on GNOME/Wayland. Install libdecor's development package (Debian/Ubuntu: "
-              f"libdecor-0-dev; the MJS image: tools/mjs/Containerfile), or set {HEADLESS_ENV}=1 for a build without "
-              "desktop video drivers", file=sys.stderr)
-        return 3
-    missing = [] if headless else check_libusb(log.read_text())
-    if missing:
-        print(f"build_sdl3: SDL3's configure summary does not show {', '.join(missing)} enabled (log {log}): SDL's HIDAPI "
-              "could not drive USB pads through libusb. Install libusb's development package (Debian/Ubuntu: "
-              f"libusb-1.0-0-dev; the MJS image: tools/mjs/Containerfile), or set {HEADLESS_ENV}=1 for a build without "
-              "desktop drivers", file=sys.stderr)
-        return 3
+    # libdecor/Wayland and libusb HIDAPI are Linux desktop requirements; macOS uses Cocoa/CoreAudio/Metal/OpenGL
+    if platform != "darwin":
+        missing = [] if headless else check_libdecor(log.read_text())
+        if missing:
+            print(f"build_sdl3: SDL3's configure summary does not show {', '.join(missing)} enabled (log {log}): the window "
+                  "would have no title bar on GNOME/Wayland. Install libdecor's development package (Debian/Ubuntu: "
+                  f"libdecor-0-dev; the MJS image: tools/mjs/Containerfile), or set {HEADLESS_ENV}=1 for a build without "
+                  "desktop video drivers", file=sys.stderr)
+            return 3
+        missing = [] if headless else check_libusb(log.read_text())
+        if missing:
+            print(f"build_sdl3: SDL3's configure summary does not show {', '.join(missing)} enabled (log {log}): SDL's HIDAPI "
+                  "could not drive USB pads through libusb. Install libusb's development package (Debian/Ubuntu: "
+                  f"libusb-1.0-0-dev; the MJS image: tools/mjs/Containerfile), or set {HEADLESS_ENV}=1 for a build without "
+                  "desktop drivers", file=sys.stderr)
+            return 3
     for cmd in (build_command(build, args.jobs), install_command(build)):
         rc = run(cmd)
         if rc != 0:
@@ -181,7 +235,11 @@ def main(argv=None):
     # see its outputs as older than its inputs forever: stamp what it declares as outputs
     for rel in ("lib/libSDL3.a", "include/SDL3/SDL.h", "lib/pkgconfig/sdl3.pc"):
         (install / rel).touch()
-    print(f"build_sdl3: installed {install.relative_to(ROOT)}")
+    try:
+        shown = install.relative_to(ROOT)
+    except ValueError:                     # a --build tree outside the checkout
+        shown = install
+    print(f"build_sdl3: installed {shown}")
     return 0
 
 

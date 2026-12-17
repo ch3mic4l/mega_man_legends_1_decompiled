@@ -6,6 +6,7 @@ import re
 import struct
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
@@ -13,12 +14,13 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 PC = ROOT / "src" / "pc"
-SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpucap.c",
+SOURCES = [PC / "runtime" / "ps1ram.c", PC / "runtime" / "finalizer.c", PC / "gpu" / "gpu_classic.c", PC / "gpu" / "gpu_front.c", PC / "gpu" / "flicker.c", PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpucap.c",
            PC / "psyq" / "libgpu.c", PC / "gpusoft" / "gpusoft.c",
            PC / "gpusoft" / "scenes.c", PC / "gpusoft" / "sweeps.c", PC / "gpusoft" / "playscenes.c",
            PC / "gpu" / "framedump.c", PC / "gpu" / "display.c", PC / "gpu" / "png.c", PC / "runtime" / "outpath.c",
            PC / "runtime" / "cpu_time.c", ROOT / "tests" / "pc_clock_off.c"]
-needs_gcc = pytest.mark.skipif(shutil.which("gcc") is None, reason="needs the host gcc")
+needs_gcc = pytest.mark.skipif(shutil.which("gcc") is None or sys.platform == "darwin",
+                               reason="needs the host gcc with GNU ld -T arena.ld (Linux host; make mac builds pc_gpusoft instead)")
 
 
 def compile_and_link(tmp_path, extra=()):
@@ -30,7 +32,7 @@ def compile_and_link(tmp_path, extra=()):
         subprocess.run(["gcc", *flags, "-c", str(src), "-o", str(obj)], check=True)
         objs.append(str(obj))
     exe = tmp_path / "gpusoft"
-    subprocess.run(["gcc", "-m64", "-no-pie", "-o", str(exe), *objs, "-T", str(PC / "runtime" / "arena.ld"), *extra],
+    subprocess.run(["gcc", "-m64", "-no-pie", "-o", str(exe), *objs, "-T", str(PC / "runtime" / "arena.ld"), *extra, "-lm"],
                    check=True)
     return exe
 
@@ -83,7 +85,7 @@ def strip_comments(text):
 
 
 def test_no_ps1_address_or_ot_mask_literals_in_the_gpu_sources():
-    for f in [PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpu_soft.h", PC / "gpusoft" / "gpusoft.c", PC / "psyq" / "libgpu.c",
+    for f in [PC / "gpu" / "gpu_soft.c", PC / "gpu" / "gpu_soft.h", PC / "gpu" / "gpu_front.c", PC / "gpu" / "gpu_front.h", PC / "gpusoft" / "gpusoft.c", PC / "psyq" / "libgpu.c",
               PC / "gpusoft" / "scenes.c", PC / "gpusoft" / "sweeps.c", PC / "gpusoft" / "words.h", PC / "gpusoft" / "scenes.h"]:
         text = strip_comments(f.read_text())
         assert not re.search(r"0x(80[0-9A-Fa-f]{6}|1[Ff]8[0-9A-Fa-f]{5})(?![0-9A-Fa-f])", text), f
@@ -102,8 +104,8 @@ def scenes_file(path, nscenes=1):
 
 @pytest.fixture(scope="module")
 def play_exe(tmp_path_factory):
-    if shutil.which("gcc") is None:
-        pytest.skip("needs the host gcc")
+    if shutil.which("gcc") is None or sys.platform == "darwin":
+        pytest.skip("needs the host gcc with GNU ld -T arena.ld (Linux host; make mac builds pc_gpusoft instead)")
     return compile_and_link(tmp_path_factory.mktemp("playexe"))
 
 

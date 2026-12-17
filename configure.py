@@ -253,7 +253,7 @@ def compiler_sources(compiler, version="us"):
     return frozenset(out)
 
 
-def validate_file_overrides(compilers, name, version="us"):
+def validate_file_overrides(compilers, name, version="us", sources=None):
     """Check the `files:` overrides of compilers.yaml unit `name` (the one validation of them; `unit_compiler` runs it
     on every load, so no consumer can skip it). Each entry is {repo-relative C file: {g: N, opt: "<cc1 flags>",
     absolute_externs: [SYM, ...], aspsx: "<version>"}} with at least one of them: N a plain integer (not a bool, a string or null) >= 0,
@@ -261,7 +261,9 @@ def validate_file_overrides(compilers, name, version="us"):
     non-empty list of distinct C identifiers (symbols whose `.extern` maspsx addresses absolutely, not through $gp:
     `EXTERN_ABSOLUTE`), `aspsx` a string like "2.34" (maspsx's --aspsx-version), and the file must be a C source that a link unit
     of this compiler builds: a typo, a stale path or a file of another unit would otherwise silently fall back to the
-    unit's settings. Exits with a diagnostic naming the unit and the file."""
+    unit's settings. Exits with a diagnostic naming the unit and the file. `sources` (a set of repo-relative C files)
+    is the metadata-snapshot source list (the native PC build without splat's link scripts); when omitted it comes from
+    `compiler_sources`."""
     files = compilers["units"][name].get("files")
     if files is None:
         return
@@ -298,12 +300,17 @@ def validate_file_overrides(compilers, name, version="us"):
             ver = over["aspsx"]
             if not isinstance(ver, str) or not re.fullmatch(r"[0-9]+\.[0-9]{2}", ver):  # unquoted, yaml reads a float
                 raise SystemExit(f"{where} file '{path}': aspsx must be a quoted version like \"2.34\", got {ver!r}")
-    sources = compiler_sources(name, version)
+    from_snapshot = sources is not None
+    if sources is None:
+        sources = compiler_sources(name, version)
     for path in files:
         if path not in sources:
-            others = [c for c in compilers["units"] if c != name and path in compiler_sources(c, version)]
-            why = f"it is a source of unit {others[0]!r}" if others else (
-                stale_split_hint(name, version, path) or "no such C source in its link units")
+            if from_snapshot:
+                why = "not in the PS1 metadata snapshot"
+            else:
+                others = [c for c in compilers["units"] if c != name and path in compiler_sources(c, version)]
+                why = f"it is a source of unit {others[0]!r}" if others else (
+                    stale_split_hint(name, version, path) or "no such C source in its link units")
             raise SystemExit(f"{where} file '{path}': not a C source this unit builds ({why})")
 
 
@@ -349,15 +356,16 @@ def stale_split_hint(compiler, version, path):
     return None
 
 
-def unit_compiler(compilers, name, source=None, version="us"):
+def unit_compiler(compilers, name, source=None, version="us", sources=None):
     """Effective compiler settings for a unit: the `default` block with the unit's keys on top. With `source` (a C
     file, repo-relative or absolute) the result is that file's: its `files:` override on top of that, and
     `g_provisional` dropped when it sets `g` (a fixed value is not provisional, so the -G tripwire skips the file).
     Every consumer that needs "the -G of this C file" goes through here; none reads the unit's `g` for a file. The
-    unit's `files:` are validated first (`validate_file_overrides`), on every call."""
+    unit's `files:` are validated first (`validate_file_overrides`), on every call; `sources` supplies the source list
+    for a consumer without splat's link scripts (the PC metadata snapshot)."""
     if name not in compilers["units"]:
         raise SystemExit(f"config/compilers.yaml has no unit '{name}'")
-    validate_file_overrides(compilers, name, version)
+    validate_file_overrides(compilers, name, version, sources)
     comp = {**compilers["default"], **compilers["units"][name]}
     over = (comp.get("files") or {}).get(file_key(source)) if source is not None else None
     if over:

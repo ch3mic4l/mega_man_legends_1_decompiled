@@ -4,8 +4,10 @@ The small integration tests use the user's read-only disc when a built game is a
 """
 import os
 from pathlib import Path
+import re
 import shlex
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -15,6 +17,8 @@ ROOT = Path(__file__).resolve().parents[1]
 PROGRAM = ROOT / "build/pc/pc_game"
 LAUNCHER_DEMO = ROOT / "build/pc/pc_launcher_demo"
 CHD = ROOT / "disks/us/MEGAMAN_LEGENDS.chd"
+APP_NAME = re.search(r'#define PC_APP_NAME "([^"]+)"', (ROOT / "src/pc/sdl/app_identity.h").read_text()).group(1)
+MACOS_APP_DIR = Path("Library/Application Support") / f"{APP_NAME} PC"
 
 
 def run(args, **kwargs):
@@ -37,6 +41,7 @@ def parser(tmp_path_factory):
     source.write_text(r'''
 #include "user_config.h"
 #include <signal.h>
+#include <stdlib.h>
 #include <string.h>
 #include <sys/resource.h>
 
@@ -49,7 +54,11 @@ int main(int argc, char **argv) {
     PcUserConfig config;
     char err[512];
     int i, created;
-    if (pc_user_paths(&paths, err, sizeof(err)) != 0) {
+    const char *platform_name = getenv("MML_TEST_PLATFORM");
+    PcUserPlatform platform = PC_USER_PLATFORM_NATIVE;
+    if (platform_name != NULL && strcmp(platform_name, "xdg") == 0) platform = PC_USER_PLATFORM_XDG;
+    if (platform_name != NULL && strcmp(platform_name, "macos") == 0) platform = PC_USER_PLATFORM_MACOS;
+    if (pc_user_paths_for(platform, &paths, err, sizeof(err)) != 0) {
         fprintf(stderr, "%s\n", err); return 2;
     }
     printf("config=%s\ndata=%s\ncard=%s\ncard2_default=%s\n", paths.config, paths.data, paths.card1, paths.card2);
@@ -113,6 +122,17 @@ def settings(env, text):
     return path
 
 
+def macos_env(player_env, platform="macos"):
+    env = {**player_env, "MML_TEST_PLATFORM": platform}
+    env.pop("XDG_CONFIG_HOME", None)
+    env.pop("XDG_DATA_HOME", None)
+    return env
+
+
+def macos_dir(env):
+    return Path(env["HOME"]) / MACOS_APP_DIR
+
+
 def parsed(parser, env):
     p = run([parser], env=env)
     assert p.returncode == 0, p.stderr
@@ -130,7 +150,7 @@ def test_xdg_resolution_has_no_side_effects(parser, player_env, tmp_path):
 
 @pytest.mark.parametrize("xdg", ["", "relative/path"])
 def test_home_fallback_and_first_use(parser, player_env, xdg):
-    player_env.update(XDG_CONFIG_HOME=xdg, XDG_DATA_HOME=xdg)
+    player_env.update(MML_TEST_PLATFORM="xdg", XDG_CONFIG_HOME=xdg, XDG_DATA_HOME=xdg)
     got, warnings = parsed(parser, player_env)
     assert got["config"] == player_env["HOME"] + "/.config/mml-pc/config.ini"
     assert got["card"] == player_env["HOME"] + "/.local/share/mml-pc/card1.mcd"
@@ -154,7 +174,7 @@ def test_absolute_xdg_does_not_require_home(parser, player_env):
 
 
 def test_missing_or_relative_home_without_xdg_is_an_error(parser, player_env):
-    player_env.update(HOME="relative", XDG_CONFIG_HOME="", XDG_DATA_HOME="")
+    player_env.update(MML_TEST_PLATFORM="xdg", HOME="relative", XDG_CONFIG_HOME="", XDG_DATA_HOME="")
     p = run([parser], env=player_env)
     assert p.returncode == 2 and "absolute HOME" in p.stderr
 
@@ -162,6 +182,104 @@ def test_missing_or_relative_home_without_xdg_is_an_error(parser, player_env):
 def test_long_paths_fail_without_truncation(parser, player_env):
     player_env["XDG_CONFIG_HOME"] = "/" + "x" * 4095
     assert run([parser], env=player_env).returncode == 2
+
+
+def test_native_platform_default_paths(parser, player_env):
+    """The compiled-in platform default: Application Support on macOS, XDG elsewhere."""
+    env = macos_env(player_env)
+    del env["MML_TEST_PLATFORM"]  # use PC_USER_PLATFORM_NATIVE
+    p = run([parser, "paths"], env=env, cwd=Path(player_env["HOME"]).parent)
+    assert p.returncode == 0, p.stderr
+    values = dict(line.split("=", 1) for line in p.stdout.splitlines())
+    if sys.platform == "darwin":
+        base = Path(player_env["HOME"]) / MACOS_APP_DIR
+    else:
+        base = Path(player_env["HOME"]) / ".config/mml-pc"
+        data = Path(player_env["HOME"]) / ".local/share/mml-pc"
+    if sys.platform == "darwin":
+        assert values == {"config": f"{base}/config.ini", "data": f"{base}",
+                          "card": f"{base}/card1.mcd", "card2_default": f"{base}/card2.mcd"}
+    else:
+        assert values == {"config": f"{base}/config.ini", "data": f"{data}",
+                          "card": f"{data}/card1.mcd", "card2_default": f"{data}/card2.mcd"}
+    assert not Path(player_env["HOME"]).exists()
+
+
+def test_macos_paths_resolve_under_application_support(parser, player_env, tmp_path):
+    env = macos_env(player_env)
+    p = run([parser, "paths"], env=env, cwd=tmp_path)
+    assert p.returncode == 0, p.stderr
+    values = dict(line.split("=", 1) for line in p.stdout.splitlines())
+    base = f"{player_env['HOME']}/Library/Application Support/{APP_NAME} PC"
+    assert values == {"config": f"{base}/config.ini", "data": base,
+                      "card": f"{base}/card1.mcd", "card2_default": f"{base}/card2.mcd"}
+    assert not list(tmp_path.iterdir())
+
+
+@pytest.mark.parametrize("xdg", ["", "relative/path"])
+def test_macos_first_use_creates_config_and_resolves_relative_paths(parser, player_env, tmp_path, xdg):
+    """Fresh macOS run makes the Application Support folder and config; relative disc/card paths stay beside it.
+    Empty or relative XDG values do not redirect macOS away from the native location."""
+    env = {**macos_env(player_env), "XDG_CONFIG_HOME": xdg, "XDG_DATA_HOME": xdg}
+    p = run([parser], env=env, cwd=tmp_path)
+    assert p.returncode == 0, p.stderr
+    got = dict(line.split("=", 1) for line in p.stdout.splitlines())
+    path = macos_dir(env) / "config.ini"
+    assert got["config"] == str(path) and got["card"] == str(path.parent / "card1.mcd")
+    assert got["created"] == "1" and got["scale"] == "2" and path.is_file()
+    assert path.parent.is_dir() and not (path.parent / "card1.mcd").exists()
+    before = path.read_bytes()
+    assert run([parser, "save"], env=env, cwd=tmp_path).returncode == 0
+    assert path.read_bytes() == before and parsed(parser, env)[0]["created"] == "0"
+
+    path.write_text(f"disc=images/my disc.chd\n[cards]\ncard1=\"saves/my card.mcd\"\n"
+                    f"card2_path=saves/card two.mcd\n")
+    got, warnings = parsed(parser, env)
+    assert not warnings
+    assert got["disc"] == str(path.parent / "images/my disc.chd")
+    assert got["card1"] == str(path.parent / "saves/my card.mcd")
+    assert got["card2_path"] == str(path.parent / "saves/card two.mcd")
+
+
+def test_macos_xdg_environment_overrides(parser, player_env, tmp_path):
+    env = {**macos_env(player_env),
+           "XDG_CONFIG_HOME": str(tmp_path / "xdg-config"),
+           "XDG_DATA_HOME": str(tmp_path / "xdg-data")}
+    p = run([parser, "paths"], env=env, cwd=tmp_path)
+    assert p.returncode == 0, p.stderr
+    values = dict(line.split("=", 1) for line in p.stdout.splitlines())
+    assert values == {"config": f"{tmp_path}/xdg-config/mml-pc/config.ini",
+                      "data": f"{tmp_path}/xdg-data/mml-pc",
+                      "card": f"{tmp_path}/xdg-data/mml-pc/card1.mcd",
+                      "card2_default": f"{tmp_path}/xdg-data/mml-pc/card2.mcd"}
+
+
+def test_macos_xdg_data_override_is_independent(parser, player_env, tmp_path):
+    env = {**macos_env(player_env), "XDG_DATA_HOME": str(tmp_path / "cards-only")}
+    p = run([parser, "paths"], env=env, cwd=tmp_path)
+    assert p.returncode == 0, p.stderr
+    values = dict(line.split("=", 1) for line in p.stdout.splitlines())
+    base = f"{player_env['HOME']}/Library/Application Support/{APP_NAME} PC"
+    assert values == {"config": f"{base}/config.ini", "data": f"{tmp_path}/cards-only/mml-pc",
+                      "card": f"{tmp_path}/cards-only/mml-pc/card1.mcd",
+                      "card2_default": f"{tmp_path}/cards-only/mml-pc/card2.mcd"}
+
+
+@pytest.mark.parametrize("home", [None, "relative"])
+def test_macos_missing_or_relative_home_without_xdg_is_an_error(parser, player_env, home):
+    env = macos_env(player_env)
+    if home is None:
+        env.pop("HOME")
+    else:
+        env["HOME"] = home
+    p = run([parser], env=env)
+    assert p.returncode == 2 and "absolute HOME" in p.stderr and "Application Support" in p.stderr
+
+
+def test_macos_long_paths_fail_without_truncation(parser, player_env):
+    env = {**macos_env(player_env), "HOME": "/" + "x" * 4080}
+    p = run([parser], env=env)
+    assert p.returncode == 2 and "shorter than" in p.stderr
 
 
 def test_settings_whitespace_relative_disc_and_all_buttons(parser, player_env):
@@ -399,10 +517,39 @@ int main(void) {
     flags = run(["pkg-config", "--static", "--libs", "sdl3"], env=env)
     assert flags.returncode == 0, flags.stderr
     program = tmp_path / "sdl_probe"
-    p = run(["gcc", "-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude",
-             "-Isrc/pc/runtime", "-Isrc/pc/sdl", f"-I{install}/include", source, "src/pc/sdl/video.c", "src/pc/sdl/pad_sdl.c",
-             "src/pc/sdl/app_identity.c",
-             "-o", program, *shlex.split(flags.stdout)], cwd=ROOT)
+    c_sources = [source, "src/pc/sdl/video.c", "src/pc/sdl/pad_sdl.c", "src/pc/sdl/app_identity.c",
+                 "src/pc/gpu/presenter.c", "src/pc/gpu/temporal.c"]
+    common = ["-std=gnu17", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-Iinclude",
+              "-Isrc/pc/runtime", "-Isrc/pc/sdl", f"-I{install}/include"]
+    if sys.platform == "darwin":
+        # Darwin video.c includes the C-only Metal presenter header, so the SDL probe links the presenter objects
+        # and the pure-C capability policy (with the runtime's arena/fatal stubs for gpu_front.c).
+        c_sources = c_sources + ["src/pc/gpu/cap_policy.c", "src/pc/gpu/gpu_front.c", "src/pc/gpu/flicker.c",
+                                 "src/pc/gpu/gpu_soft.c", "src/pc/gpu/gpu_classic.c"]
+        gpustub = tmp_path / "sdl_probe-gpustub.c"
+        gpustub.write_text('unsigned char g_arena[4];\nunsigned char g_arena_end[4];\n'
+                           'void ps1_fatal(const char *fmt, ...) { (void)fmt; __builtin_trap(); }\n')
+        objects = []
+        for i, src in enumerate(c_sources):
+            obj = tmp_path / f"sdl_probe-{i}.o"
+            r = run(["clang", *common, "-c", str(src), "-o", str(obj)], cwd=ROOT)
+            assert r.returncode == 0, r.stderr
+            objects.append(str(obj))
+        mm_obj = tmp_path / "sdl_probe-metal.o"
+        r = run(["clang++", "-Wall", "-Wextra", "-Werror", "-DVERSION_PC", "-DNON_MATCHING", "-funsigned-char",
+                 "-Iinclude", "-Isrc/pc/runtime", "-Isrc/pc/sdl", "-Isrc/pc/gpu", f"-I{install}/include",
+                 "-std=gnu++17", "-mmacosx-version-min=11.0",
+                 "-c", "src/pc/gpu/metal/metal_presenter.mm", "-o", str(mm_obj)], cwd=ROOT)
+        assert r.returncode == 0, r.stderr
+        objects.append(str(mm_obj))
+        stub_obj = tmp_path / "sdl_probe-gpustub.o"
+        r = run(["clang", *common, "-c", str(gpustub), "-o", str(stub_obj)], cwd=ROOT)
+        assert r.returncode == 0, r.stderr
+        objects.append(str(stub_obj))
+        p = run(["clang++", *objects, *shlex.split(flags.stdout), "-framework", "Metal", "-framework", "Foundation",
+                 "-framework", "QuartzCore", "-Wl,-weak_framework,MetalFX", "-lm", "-o", program], cwd=ROOT)
+    else:
+        p = run(["gcc", *common, *c_sources, "-o", program, *shlex.split(flags.stdout)], cwd=ROOT)
     assert p.returncode == 0, p.stderr
     p = run([program], cwd=tmp_path, env={**os.environ, "SDL_VIDEO_DRIVER": "dummy", "SDL_RENDER_DRIVER": "software"})
     assert p.returncode == 0, p.stderr
@@ -412,6 +559,8 @@ int main(void) {
 
 @pytest.fixture(scope="module")
 def disc_check(tmp_path_factory):
+    if sys.platform == "darwin":
+        pytest.skip("GNU ld --wrap/--gc-sections fixture is Linux-only")
     build = ROOT / "build/pc"
     archive = build / "libpcrt.a"
     chdr = build / "chdr/libchdr-static.a"
@@ -546,7 +695,7 @@ def test_first_run_line_compiles_with_a_percent_in_the_root(tmp_path):
     words = [f'-DPC_REPO_ROOT="{root}"' if w.startswith("-DPC_REPO_ROOT=") else w for w in words]
     i = words.index("-o")
     del words[i:i + 2]
-    words = [w for w in words if w not in ("-MMD",)]
+    words = [w for w in words if w not in ("-MMD", "-c")]
     i = words.index("-MF")
     del words[i:i + 2]
     assert any(w == f'-DPC_REPO_ROOT="{root}"' for w in words)
