@@ -63,13 +63,13 @@ void St19_step_flag_52_transition_42(StgRec *arg0);
 void St19_step_flag_34_transition_41(StgRec *arg0);
 void St19_step_area_02_idle(StgRec *arg0);
 void Scene_spawn_list(void *);
-extern u8 D_801171A8[];
+extern u8 St19_spawn_list_6BC0_2[];
 void St19_spawn_list_set_FF_6BC0_2(StgRec *arg0);
-extern u8 D_80117188[];
+extern u8 St19_spawn_list_6BC0_3[];
 void St19_spawn_list_set_FF_6BC0_3(StgRec *arg0);
-extern u8 D_801171B0[];
+extern u8 St19_spawn_list_6BD0_2[];
 void St19_spawn_list_set_FF_6BD0_2(StgRec *arg0);
-extern u8 D_80117190[];
+extern u8 St19_spawn_list_6BD0_3[];
 void St19_spawn_list_set_FF_6BD0_3(StgRec *arg0);
 extern u8 St19_spawn_list_flag_52_clear[];
 void St19_spawn_list_set_FF_6BE0_2(StgRec *arg0);
@@ -81,9 +81,9 @@ void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 St19_spawn_list_flag_52_set[];
 void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
 void St19_release_scene_actors_by_flag_52(StgRec *arg0);
-extern u8 D_801171C8[];
+extern u8 St19_spawn_list_6C00_2[];
 void St19_spawn_list_set_FF_6C00_2(StgRec *arg0);
-extern u8 D_801171A0[];
+extern u8 St19_spawn_list_6C00_3[];
 void St19_spawn_list_set_FF_6C00_3(StgRec *arg0);
 extern u32 St19_near_actor_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
@@ -695,14 +695,14 @@ void St19_turn_to_player_then_state_1(StgRec *r) {
 }
 
 extern u8 St19_proximity_return_script[];
-extern u8 D_80117C94[];
+extern u8 St19_proximity_script_rows[];
 extern u8 St19_proximity_home_half_widths_x[];
 extern u8 St19_proximity_home_half_widths_z[];
 
 /* Chases the player position shifted by f366 (x) and f368 (z): turns f56 (rate 0x20, or 0xC8 when fAC is 2), puts pos.y on the ground, copies
  * pos into f1C/f20/f24, moves by f44 and steps the sound script. Sets f08 to 1 when the squared distance to the target is below f364 squared.
  * Otherwise, when pos is outside the St19_pos_in_xz_box box around the StgPos at +0x348 (half-widths from the St19_proximity_home_half_widths_x and St19_proximity_home_half_widths_z rows at
- * f03 * 0x38), the words at +0x358 and +0x354 are pointed at tables St19_proximity_return_script and D_80117C94 and f08 is set to 1. */
+ * f03 * 0x38), the words at +0x358 and +0x354 are pointed at tables St19_proximity_return_script and St19_proximity_script_rows and f08 is set to 1. */
 void St19_chase_offset_player_position(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgPos target = pl->pos;
@@ -734,7 +734,7 @@ void St19_chase_offset_player_position(StgRec *r) {
     if (!(St19_pos_in_xz_box(r->pos, ((St19ProxRec *)r)->t.home, *(s16 *)(St19_proximity_home_half_widths_x + r->f03 * 0x38), *(s16 *)(St19_proximity_home_half_widths_z + r->f03 * 0x38)) & 0xFF)) {
         ((St19ProxRec *)r)->t.scr.cur = PS1_A(St19_proximity_return_script);
         r->f08 = 1;
-        ((St19ProxRec *)r)->t.scr.table = PS1_A(D_80117C94 + r->f03 * 0x38);
+        ((St19ProxRec *)r)->t.scr.table = PS1_A(St19_proximity_script_rows + r->f03 * 0x38);
     }
 }
 
@@ -749,7 +749,7 @@ extern u8 St19_proximity_actor_half_widths_z[];
  * the St19_proximity_hit_branches row f03 * 0x38, sets f08 to 1 and returns. Otherwise it returns when f09 is 5 or 6. With mask 1 of the byte +0x35C clear, it
  * sets that mask, points +0x358 and +0x354 at St19_proximity_enter_script and the St19_proximity_enter_branches row, and sets f08 to 1 (the last three only when the byte +0x35D
  * is not 0), if the player is inside the St19_pos_in_xz_box box around the StgPos at +0x348 and around pos and (fAC is not 0, or the player's f09 is
- * at least 7 or is 2 or 3). With the mask set, it clears it and repoints +0x354 at the D_80117C94 row when the player has left the +0x348 box. */
+ * at least 7 or is 2 or 3). With the mask set, it clears it and repoints +0x354 at the St19_proximity_script_rows row when the player has left the +0x348 box. */
 void Stg_select_proximity_actor_cues(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgScr348 *sub = &((St19ProxRec *)r)->t.scr;
@@ -787,7 +787,7 @@ void Stg_select_proximity_actor_cues(StgRec *r) {
     /* kept as written (formlint: the `& 0xFF` mask removed gives 6 differing lines, size 832 -> 828 B) */
     } else if (!(St19_pos_in_xz_box(pl->pos, ((St19ProxRec *)r)->t.home, *(s16 *)(St19_proximity_home_half_widths_x + r->f03 * 0x38), *(s16 *)(St19_proximity_home_half_widths_z + r->f03 * 0x38)) & 0xFF)) {
         ((St19ProxRec *)r)->t.scr.flags &= 0xFE;
-        ((St19ProxRec *)r)->t.scr.table = PS1_A(D_80117C94 + r->f03 * 0x38);
+        ((St19ProxRec *)r)->t.scr.table = PS1_A(St19_proximity_script_rows + r->f03 * 0x38);
     }
 }
 

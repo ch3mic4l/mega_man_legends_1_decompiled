@@ -15,7 +15,7 @@
 #include "debugtext.h"
 #include "stage_id.h"
 
-/* One kernel-thread slot (PS1-layout, 0x80 bytes, four at THREAD_SLOTS); D_801F8300 holds the address of the running
+/* One kernel-thread slot (PS1-layout, 0x80 bytes, four at THREAD_SLOTS); Thread_current_slot holds the address of the running
  * one. state: 0 free, 1 waiting val frames, 2 and 4 ready to run, 0x7F running. The first two fields are also how
  * Thread_yield_with_value hands a value to the scheduler. */
 typedef struct {
@@ -95,13 +95,13 @@ void Pad_double_tap_update(PadState *pad);
 void Pad_double_tap_button(PadState *pad, s32 mask, s32 i);
 
 extern s32 Thread_reopen_pending;
-extern u32 D_801F8300[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
+extern u32 Thread_current_slot[]; /* one word, the address of a ThreadSlot; incomplete array keeps absolute addressing */
 extern s32 Debug_trap_enabled; /* the debug flag; at gp itself */
 extern GameDB Display_buffers[]; /* the two display buffers */
 /* D1 amendment, user 2026-11-11 11:25 Q-F1: scalar display-buffer address,
  * reached absolutely through game.c absolute_externs. */
 extern u32 D_80098934; /* the address of the buffer being filled */
-extern u8 D_80098A8C;
+extern u8 Frame_skip_put_env;
 extern u32 D_80098158; /* a code address (the callback Thread_slots_run runs); PS1-layout, stored with PS1_FN_ADDR */
 /* vsyncs since the last frame ended: the VSync callback Frame_vsync_cb adds 1, the frame loop waits on it and clears it. volatile because an
  * interrupt writes it; reached by lui/%lo: `absolute_externs` in config/compilers.yaml (D1 amendment, user 2026-11-11 small Q1). */
@@ -164,7 +164,7 @@ void Game_run_frame_loop(void) {
         Draw_sync_last = DrawSync(1);
         DrawSync(0);
         ResetGraph(1);
-        if (D_80098A8C == 0) {
+        if (Frame_skip_put_env == 0) {
             PutDispEnv(PS1_P(GameDB, D_80098934));
             PutDrawEnv(&PS1_P(GameDB, D_80098934)->draw);
         }
@@ -222,7 +222,7 @@ void Game_system_init(void) {
     ResetCallback();
     Cd_loader_init();
     ResetGraph(3);
-    D_80098A8C = 1;
+    Frame_skip_put_env = 1;
     SetVideoMode(0);
     InitGeom();
     SetGeomOffset(0xA0, 0x78);
@@ -351,11 +351,11 @@ s32 Frame_vsync_cb(void) {
     return Frame_vsync_count;
 }
 
-extern u16 D_800C0C26[], D_800C0D8E[]; /* `now` (+0x26) of the two PadState records at D_800C0C00 and Pad_state_port2; [] keeps lui addressing (outside the gp window) */
+extern u16 D_800C0C26[], Pad_state_port2_now[]; /* `now` (+0x26) of the two PadState records at D_800C0C00 and Pad_state_port2; [] keeps lui addressing (outside the gp window) */
 /* Toggles the debug flag when pad 1 holds mask 0x0F00 and pad 2 holds mask 0x2000.
  * The caller of this pad chord check remains unknown. */
 void Debug_toggle_trap_flag(void) {
-    if ((D_800C0C26[0] & 0xF00) == 0xF00 && (D_800C0D8E[0] & 0x2000) != 0) {
+    if ((D_800C0C26[0] & 0xF00) == 0xF00 && (Pad_state_port2_now[0] & 0x2000) != 0) {
         Debug_trap_enabled ^= 1;
     }
 }
@@ -515,11 +515,11 @@ void Debug_install_crash_handler(void) {
 void Debug_move_memory_cursor(u32 *cursor) {
     u32 saved_address = *cursor;
     u32 step = 1;
-    if (D_800C0D8E[0] & 0x8000) { step = 0x10; }
-    if (D_800C0D8E[0] & 0x4000) { step = 0x100; }
-    if (D_800C0D8E[0] & 0x2000) { step = 0x1000; }
-    if (D_800C0D8E[0] & 0x10) { *cursor = saved_address - (step << 3); }
-    if (D_800C0D8E[0] & 0x40) { *cursor += step << 3; }
+    if (Pad_state_port2_now[0] & 0x8000) { step = 0x10; }
+    if (Pad_state_port2_now[0] & 0x4000) { step = 0x100; }
+    if (Pad_state_port2_now[0] & 0x2000) { step = 0x1000; }
+    if (Pad_state_port2_now[0] & 0x10) { *cursor = saved_address - (step << 3); }
+    if (Pad_state_port2_now[0] & 0x40) { *cursor += step << 3; }
     if (saved_address >= PS1_KSEG0_BASE) {
         if (*cursor >= PS1_KSEG0_BASE) { if (*cursor <= PS1_KSEG0_CURSOR_LIMIT) { return; } }
     } else {
@@ -589,7 +589,7 @@ void Thread_init_slots(void) {
     for (i = 0; i < 9; i++) {
         *routine_dst++ = Thread_routine_defaults[i];
     }
-    D_801F8300[0] = THREAD_SLOTS;
+    Thread_current_slot[0] = THREAD_SLOTS;
 }
 
 typedef void ThreadFn(void);
@@ -602,10 +602,10 @@ typedef void ThreadFn(void);
  * reopen request (Thread_reopen_pending, from Thread_request_reopen) closes the slot's thread and opens it again on D_80098158.
  * The running-slot word is reached through its address (CURRENT_SLOT_WORD) at every use but the first two (other forms: 28 differing lines). */
 void Thread_slots_run(void) {
-    D_801F8300[0] = THREAD_SLOTS;
+    Thread_current_slot[0] = THREAD_SLOTS;
     do {
         {
-            ThreadSlot *slot = PS1_P(ThreadSlot, D_801F8300[0]);
+            ThreadSlot *slot = PS1_P(ThreadSlot, Thread_current_slot[0]);
             s16 frames_left; /* the countdown is tested as a halfword: asm `sll 16; bnez` after `lhu; addiu -1; sh` (no `andi 0xffff`); as s32: 6 more differing lines, 392 vs 400 B */
 
             switch (slot->state) {
@@ -665,7 +665,7 @@ void Thread_open_slot(s32 slot_index, void (*entry)(void)) {
 /* Passes a value back to the main thread through the running slot.
  * Marks the slot as yielded and switches to the main thread. */
 void Thread_yield_with_value(s16 value) {
-    ThreadSlot *slot = PS1_P(ThreadSlot, D_801F8300[0]);
+    ThreadSlot *slot = PS1_P(ThreadSlot, Thread_current_slot[0]);
 
     slot->val = value;
     slot->state = 1;
@@ -758,7 +758,7 @@ void Thread_reload_current_program(char *filename) {
     }
     PCclose(file);
     FlushCache();
-    Thread_request_reopen(PS1_FN(LoadedFn, PS1_P(ThreadSlot, D_801F8300[0])->entry));
+    Thread_request_reopen(PS1_FN(LoadedFn, PS1_P(ThreadSlot, Thread_current_slot[0])->entry));
 }
 
 /* The running thread's slot seen as the original clears it (PS1-layout): eight halfwords from +0x60 and sixteen bytes from +0x71 (the last byte is
@@ -771,7 +771,7 @@ typedef struct {
 } ThreadSlotClear;
 PS1_LAYOUT(ThreadSlotClear, 0x82);
 
-/* Clears eight halfwords from +0x60 and sixteen bytes from +0x71 of the thread slot whose address D_801F8300 holds (the running thread's). Which fields
+/* Clears eight halfwords from +0x60 and sixteen bytes from +0x71 of the thread slot whose address Thread_current_slot holds (the running thread's). Which fields
  * they are is not known. No caller in main, LOGO or the overlays (no jal and no linked word). */
 void Thread_clear_slot_tail(void) {
     u32 *p, *q;

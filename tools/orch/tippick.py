@@ -22,7 +22,8 @@ Orchestrator only. Steps (each printed):
      and branch NAME and exits 1: no partial branch is left.
   c. docs/claims.md = BASE's file with the task's rows (the rows whose own task, `m7-NAME rN` at the start of the scope
      cell, is TASK) replaced, per lane, by the lane tip's final rows of that task (a row the base lacks is added after the
-     table's last row); one `[docs] claims:` commit when that differs from the picked file.
+     table's last row), plus other rows changed by the selected commits alone. Report missing old rows without restoring
+     them. One `[docs] claims:` commit when that differs from the picked file.
   d. Every other file the selected commits touch must be identical (mode and blob) to the lane tip (B). Each one that is
      not is listed `DIFF PATH`, and the run exits 1 (worktree and branch removed), unless --allow-diff names it and its
      change from BASE is additions only (shown).
@@ -38,6 +39,7 @@ import re
 import shutil
 import subprocess
 import sys
+from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))   # tools/
@@ -185,6 +187,70 @@ def append_merge(text):
         res += merged
         blocks += 1
     return "".join(res) if blocks else None
+
+
+def carry_claims(repo, chosen, base_text, name, attempt, chain):
+    """Replay other tasks' row deltas in pick order. Pair by lane and task attempt
+    so scope edits stay in place. Keep scope as the key for unidentified rows.
+    When several copies change together, only pair rows with the same scope."""
+    def others(text):
+        rows = {}
+        for _, line in cl.table_rows(text):
+            cells = cl.split_cells(line)
+            if len(cells) == 3 and not row_is_task(cells, name, attempt, chain):
+                task = cl.own_task(cells)
+                rows.setdefault((cells[0], task or cells[1]), []).append(line)
+        return rows
+
+    lines = base_text.split("\n")
+    for commit in chosen:
+        if not out("diff", "--name-only", commit + "^", commit, "--", CLAIMS, cwd=repo):
+            continue
+        before = others(out("show", f"{commit}^:{CLAIMS}", cwd=repo))
+        after = others(out("show", f"{commit}:{CLAIMS}", cwd=repo))
+        positions = {}
+        rows = cl.table_rows("\n".join(lines))
+        for n, line in rows:
+            positions.setdefault(tuple(cl.split_cells(line)), []).append(n - 1)
+        inserts = []
+        for key in dict.fromkeys([*before, *after]):
+            old, new = Counter(before.get(key, [])), Counter(after.get(key, []))
+            added = list((new - old).elements())
+            removed = list((old - new).elements())
+            ambiguous = len(removed) > 1 or len(added) > 1
+            for row in removed:
+                scope = cl.split_cells(row)[1]
+                replacement = next((line for line in added
+                                    if not ambiguous or cl.split_cells(line)[1] == scope), None)
+                if replacement:
+                    added.remove(replacement)
+                matches = positions.get(tuple(cl.split_cells(row)))
+                if not matches:
+                    if replacement and positions.get(tuple(cl.split_cells(replacement))):
+                        say(f"claims: {commit[:10]} already present: {replacement}")
+                    else:
+                        say(f"claims: {commit[:10]} missing on base, skipped: {row}")
+                    continue
+                i = matches.pop()
+                if replacement:
+                    lines[i] = replacement
+                    say(f"claims: {commit[:10]} changed: {replacement}")
+                else:
+                    lines[i] = None
+                    say(f"claims: {commit[:10]} removed: {row}")
+            for row in added:
+                if row in lines or row in inserts:
+                    say(f"claims: {commit[:10]} already present: {row}")
+                    continue
+                inserts.append(row)
+                say(f"claims: {commit[:10]} added: {row}")
+        if inserts:
+            if cl.HEADER not in lines:
+                raise Stop(1, f"{CLAIMS} at BASE has no claims table")
+            last = rows[-1][0] if rows else lines.index(cl.HEADER) + 2
+            lines[last:last] = inserts
+        lines = [line for line in lines if line is not None]
+    return "\n".join(lines)
 
 
 def claims_for_tip(base_text, tip_text, name, attempt, chain=False):
@@ -405,7 +471,8 @@ def main(argv=None):
 
         base_claims, tip_claims = show(repo, base, CLAIMS), show(repo, tip, CLAIMS)
         if base_claims is not None and tip_claims is not None:
-            new, notes = claims_for_tip(base_claims, tip_claims, name, attempt, args.chain)
+            carried = carry_claims(repo, chosen, base_claims, name, attempt, args.chain)
+            new, notes = claims_for_tip(carried, tip_claims, name, attempt, args.chain)
             for n in notes:
                 say(f"claims: {n}")
             cur = (wt / CLAIMS).read_text(encoding="utf-8")
@@ -413,10 +480,10 @@ def main(argv=None):
                 (wt / CLAIMS).write_text(new, encoding="utf-8")
                 run("add", "--", CLAIMS, cwd=wt)
                 run("commit", "-q", "-m", f"[docs] claims: the tip's {CLAIMS} is the base's ({base[:10]}) with the m7-{name}{' chain' if args.chain else ''} "
-                    f"rows at the lane tip's ({tip[:10]}) final state (tools/orch/tippick.py)", cwd=wt, env=env)
-                say(f"claims: committed {CLAIMS} = base's with the task's rows from the lane tip")
+                    f"rows at the lane tip's ({tip[:10]}) final state and picked changes to other rows (tools/orch/tippick.py)", cwd=wt, env=env)
+                say(f"claims: committed {CLAIMS} with picked changes and the task's rows from the lane tip")
             else:
-                say(f"claims: {CLAIMS} already is the base's with the task's rows from the lane tip")
+                say(f"claims: {CLAIMS} already includes picked changes and the task's rows from the lane tip")
 
         touched = set()
         for c in chosen:

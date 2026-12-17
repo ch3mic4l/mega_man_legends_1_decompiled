@@ -168,7 +168,7 @@ extern s32 Pool_class80_in_use[]; /* the 64-record pool's two in-use words */
 /* Native fixture: src/pc/functest/Pool_reset_actor_pools.c. */
 /* Empties the actor pools (the player pool only when with_players is nonzero) and numbers their slots: each slot's byte at +1 holds the
  * pool's kind in the high bits and its index in the low ones. Their allocation counters and pending bits are cleared too. */
-extern u32 Pool_child_effect_pending[], Pool_class20_pending[], Pool_class40_pending[], Pool_class60_pending[], Pool_class80_pending_high[], Pool_classC0_pending[], Pool_classE0_pending[], D_8009883C[]; /* one word each; [] externs: read by lui/lw (this file has no $gp access) */
+extern u32 Pool_child_effect_pending[], Pool_class20_pending[], Pool_class40_pending[], Pool_class60_pending[], Pool_class80_pending_high[], Pool_classC0_pending[], Pool_classE0_pending[], Pool_class80_in_use_high[]; /* one word each; [] externs: read by lui/lw (this file has no $gp access) */
 extern s32 Pool_class80_pending[];
 
 /* Numbers a pool's slots: byte +1 of record i (records of `size` bytes) = kind | i. */
@@ -208,7 +208,7 @@ void Pool_reset_actor_pools(s32 with_players) {
     kind = 0x80;
     Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
     Pool_class80_in_use[0] = 0;
-    D_8009883C[0] = 0;
+    Pool_class80_in_use_high[0] = 0;
     Pool_class80_pending[0] = 0;
     Pool_class80_pending_high[0] = 0;
     POOL_NUMBER_SLOTS(Pool_class80_records, 0x40, 0x48);

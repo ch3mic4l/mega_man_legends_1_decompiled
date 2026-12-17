@@ -524,3 +524,59 @@ def test_fix4_collect_checks_the_plan_line_against_the_requested_range():
             rj.collect(log, base=b, head=h)
     with pytest.raises(rj.Gap, match="no plan line"):
         rj.collect(log_for(ALL_CLEAN, build=None), base="B1", head="H")
+
+
+# --- m7-revlintcollect1: a collector a dispatcher stop or a reboot killed is re-adopted (Servbot runs this command again): the job the PENDING
+# file names is collected, never submitted a second time, and the wait counts from its first submit.
+
+class Killed(Exception):
+    """The collector dies while it waits (a systemd unit stop)."""
+
+
+def killed_first_run(tree, tmp_path, monkeypatch):
+    t, base, tip, _fix = tree
+    first = FakeMJS()
+
+    def dies(argv, timeout=None):
+        if argv[:2] == ["mjs", "wait"]:
+            raise Killed()
+        return FakeMJS.__call__(first, argv, timeout)
+    with pytest.raises(Killed):
+        run(monkeypatch, tmp_path, dies, "--tree", str(t), "--base", base, "--head", tip)
+    out = tmp_path / "reviewlint" / "mml-m7-x-r1-review.rangelint.txt"
+    assert f"state: PENDING: MJS job {JOB} submitted" in out.read_text() and len(first.submits()) == 1
+    second = FakeMJS(submit=lambda argv: (_ for _ in ()).throw(AssertionError("a second submit")))
+    second.log = second.log.replace("revlint: plan base=b head=h ", f"revlint: plan base={base} head={tip} ")
+    return t, base, tip, out, second
+
+
+def test_readopt_collects_the_job_the_pending_file_names_without_a_second_submit(tree, tmp_path, monkeypatch, capsys):
+    t, base, tip, out, second = killed_first_run(tree, tmp_path, monkeypatch)
+    capsys.readouterr()
+    rc, _ = run(monkeypatch, tmp_path, second, "--tree", str(t), "--base", base, "--head", tip)
+    assert rc == 0 and second.submits() == []
+    assert "re-adopted" in second.out_at_wait and f"PENDING: MJS job {JOB}" in second.out_at_wait
+    assert f"revlint-job: MJS job {JOB} key=" in capsys.readouterr().out          # Servbot's `job` regex finds the same id
+    text = out.read_text()
+    assert "state: COLLECTED" in text and f"MJS job: {JOB}" in text and "MJS GAP" not in text
+
+
+def test_readopt_waits_only_what_is_left_since_the_first_submit(tree, tmp_path, monkeypatch):
+    import datetime
+    t, base, tip, out, second = killed_first_run(tree, tmp_path, monkeypatch)
+    earlier = (datetime.datetime.now().astimezone() - datetime.timedelta(seconds=1000)).strftime(rj.TIME_FMT)
+    out.write_text(re.sub(r"submitted \S+ \S+ [+-]\d{4}", f"submitted {earlier}", out.read_text()))
+    run(monkeypatch, tmp_path, second, "--tree", str(t), "--base", base, "--head", tip)
+    waits = [c for c in second.calls if c[:2] == ["mjs", "wait"]]
+    assert len(waits) == 1 and rj.WAIT - 1010 <= int(waits[0][-1]) <= rj.WAIT - 1000
+    assert f"submitted {earlier}; re-adopted" in second.out_at_wait                 # a second re-adoption still counts from the first submit
+
+
+def test_readopt_a_pending_file_of_another_key_or_without_a_job_submits_as_usual(tree, tmp_path, monkeypatch):
+    t, base, tip, out, _second = killed_first_run(tree, tmp_path, monkeypatch)
+    out.write_text(out.read_text().replace("(key mml-revlint-", "(key mml-revlint-moved-"))
+    fresh = FakeMJS()
+    assert run(monkeypatch, tmp_path, fresh, "--tree", str(t), "--base", base, "--head", tip)[0] == 0 and len(fresh.submits()) == 1
+    out.write_text("reviewer range-lint batch\nstate: PENDING: submitting the MJS job (key k) since now\n")
+    fresh = FakeMJS()
+    assert run(monkeypatch, tmp_path, fresh, "--tree", str(t), "--base", base, "--head", tip)[0] == 0 and len(fresh.submits()) == 1

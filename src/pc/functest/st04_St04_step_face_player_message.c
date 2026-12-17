@@ -2,7 +2,7 @@
 /* Equivalence test of `St04_step_face_player_message` (MATCHING, test kept) of the st04 overlay (src/ovl/st04/text_801061D8.c; the C symbol of the PC build is st04__St04_step_face_player_message): the asm (744 bytes), step by step.
  * R = the record, pl = the player record (0xB51B0), P = byte D_800A395A (a counter), Q = byte D_800A395B. state = byte R+0xA; any state above 3: nothing happens.
  *   - 0: R+0xA = 1, byte R+0xAC = 1; v = func_80031BEC(R+0x14, pl+0x14, (s16)R+0x56, 0x800), called twice: the second call's result is used, negated when the first was negative;
- *     halfword R+0x64 = v >> 3 (logical); halfword R+0x386 = 0; a = P, P = 0x10, b = Q, Q = 0xF0; pl.byte0 &= 0xFD; D_800A39D0 = (s16)R+0x180; St04_saved_camera_f02 = a; St04_saved_camera_f03 = b;
+ *     halfword R+0x64 = v >> 3 (logical); halfword R+0x386 = 0; a = P, P = 0x10, b = Q, Q = 0xF0; pl.byte0 &= 0xFD; Camera_follow_blend_position = (s16)R+0x180; St04_saved_camera_f02 = a; St04_saved_camera_f03 = b;
  *     D_800A39D4 = (s16)R+0x182; D_800A3988 = 0x100; D_800A39D8 = (s16)R+0x184; Camera_follow_blend_yaw = Bearing_between_svec(pl+0x14, R+0x14) + 0x800; Camera_follow_blend_pitch = D_800A396C.
  *   - 1: P != 0: P--; v = func_80031BEC(R+0x14, pl+0x14, (s16)R+0x56, (s16)R+0x64); R+0x56 = (R+0x56 + v) & 0xFFF; (s16)v == 0 and P == 1: R+0xA = 2, R+0xAC = 8,
  *     func_80053A08(0, (s8)R+0xD), halfword R+0x34C = 0x78.

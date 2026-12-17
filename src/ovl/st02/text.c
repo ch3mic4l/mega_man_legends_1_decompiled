@@ -1199,7 +1199,7 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Cd_enqueue_2(s32, s32, s32);
 extern s16 Fade_timer;
-extern s32 D_800BC7D0;
+extern s32 Camera_view_offset_x;
 extern s32 D_800BC7D4;
 extern s16 St02_start_scene_camera_y_offsets[4];
 extern s16 St02_start_scene_camera_x_offsets[2];
@@ -1263,7 +1263,7 @@ void Stg_scene_step_start(StgHdlRec *scene) {
             D_800BC7D4 = St02_start_scene_camera_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] * 0x10000;
             break;
         case 2:
-            D_800BC7D0 = St02_start_scene_camera_x_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1] * 0x10000;
+            Camera_view_offset_x = St02_start_scene_camera_x_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1] * 0x10000;
             break;
         }
         Scene_step_script_record();

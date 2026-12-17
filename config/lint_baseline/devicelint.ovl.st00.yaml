@@ -89,6 +89,7 @@
 
 # m7-gname11 renamed the scale argument on this line. Use the original
 # ps1-split census body so D17 must prove the rename back to that cast.
+# Its own base is pinned in tests/test_lint_baseline.py (PINNED_RENAME_BASES, m7-baselinered1).
 - id: "bl-devicelint-ovl.st00-Stg_shootable_object_die-1"
   kind: "baseline"
   tool: "devicelint"

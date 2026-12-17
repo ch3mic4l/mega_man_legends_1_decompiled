@@ -1024,9 +1024,9 @@ Private native fixture. pc-functest: PASS (21701 checks, 1 function(s))
 +    last_tick = Draw_timer_last;
 +    *last_tick = VSync(1);
 @@ -3416,2 +3418,2 @@
--    D_800D9BF0[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_elapsed_pools_10C[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
 -    Draw_timer_last[0] = VSync(1);
-+    D_800D9BF0[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
++    Draw_elapsed_pools_10C[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3419,2 +3421,2 @@
 -    D_800D9BF4[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
@@ -1039,13 +1039,13 @@ Private native fixture. pc-functest: PASS (21701 checks, 1 function(s))
 +    D_800D9BF8[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3425,2 +3427,2 @@
--    D_800D9BEC[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_elapsed_models_or_shadows[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
 -    Draw_timer_last[0] = VSync(1);
-+    D_800D9BEC[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
++    Draw_elapsed_models_or_shadows[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3428 +3430 @@
--    D_800D9BE8[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
-+    D_800D9BE8[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
+-    Draw_elapsed_tiles_or_sprites[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
++    Draw_elapsed_tiles_or_sprites[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 ```
 
 ### timing-owner-after-draws
@@ -1066,9 +1066,9 @@ Private native fixture. pc-functest: PASS (21701 checks, 1 function(s))
 +    last_tick = Draw_timer_last;
 +    *last_tick = VSync(1);
 @@ -3416,2 +3418,2 @@
--    D_800D9BF0[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_elapsed_pools_10C[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
 -    Draw_timer_last[0] = VSync(1);
-+    D_800D9BF0[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
++    Draw_elapsed_pools_10C[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3419,2 +3421,2 @@
 -    D_800D9BF4[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
@@ -1081,13 +1081,13 @@ Private native fixture. pc-functest: PASS (21701 checks, 1 function(s))
 +    D_800D9BF8[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3425,2 +3427,2 @@
--    D_800D9BEC[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_elapsed_models_or_shadows[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
 -    Draw_timer_last[0] = VSync(1);
-+    D_800D9BEC[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
++    Draw_elapsed_models_or_shadows[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3428 +3430 @@
--    D_800D9BE8[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
-+    D_800D9BE8[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
+-    Draw_elapsed_tiles_or_sprites[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
++    Draw_elapsed_tiles_or_sprites[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 ```
 
 ## Moji_cmd_E4_answer_swap

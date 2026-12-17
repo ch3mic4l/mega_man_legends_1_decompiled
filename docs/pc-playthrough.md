@@ -836,7 +836,7 @@ each shop), then route zenny or the chests.
 
 ### Healing at chapter 1 (P22, m7-pcplay18)
 
-Every store to the player's life (`PL_WORK.life`, Player_work +0x6E, `D_800B521E`) in main, from the asm (`sh` to `%lo(D_800B521E)` or
+Every store to the player's life (`PL_WORK.life`, Player_work +0x6E, `Player_life`) in main, from the asm (`sh` to `%lo(Player_life)` or
 to +0x6E of the Player_work record; overlay stores to +0x6E of other records are actor fields, not traced one by one):
 
 | Writer | What it does | Open at chapter 1 after the raid? |
@@ -954,7 +954,7 @@ at 37800, hp 11, max 80). What a player can own by then, from the code and gdb o
   so no Energy Charge before the raid. The Flutter's door (st03 lock slot 8) is locked by chapter 0's entry 0 too, and entries 12-14
   do not open it.
 - **Splash Mine energy**: 0 (all 24 spent on the uptown boss; it refills only at New Game or from a save, pcplay29).
-- **Life on the way**: every life write on the route (watch on `D_800B521E`): cubes at 11297, 22472/22500 (robot 0: 49 -> 73 -> 80,
+- **Life on the way**: every life write on the route (watch on `Player_life`): cubes at 11297, 22472/22500 (robot 0: 49 -> 73 -> 80,
   the second one capped), 30151 (robot 1: 45 -> 61); the boss fight takes 61 -> 51 -> 47 -> 43 -> 11 (the last hit 32, at 35543).
 - **The raid's foes** (seven pool records, selectors 0x20/0x23, life 576/768) drop life cubes (+8 seen at full life).
 At **hp 11**: 18 KITE variants ({near 400, 700, 1000} x {far 1200, 1600, 2200} x strafe LEFT/RIGHT, `--foe-sel 0x20,0x23`) all
@@ -1113,7 +1113,7 @@ spawn (a jump, or the camera turned to the boss's far side); then flags 0x604, 0
 
 Live trials from `route-woods_boss_mines`'s end (pass 7700, same card), a scratch driver and a scratch probe (boss handler and
 state, f0F, f440, the part words, the Servbot records of `D_8009F108`, the player's shots in `Pool_child_effect_records`, the aim pitch +0x108
-and camera mode `D_800A3960`; none committed). Evidence under `build/pc/p23/` (a1, r300/r400, sd0/sd1, v620..v780, w500..w700,
+and camera mode `Camera_shot_pitch_enabled`; none committed). Evidence under `build/pc/p23/` (a1, r300/r400, sd0/sd1, v620..v780, w500..w700,
 x800..x900, f1/f2, t1/t2).
 
 **The loop, from the code** (st0a `text_80108794.c` boss frame, `text_80103168.c` Servbots, `StgFx_step_effect` effects):

@@ -9941,7 +9941,7 @@ Individual link 78 / 6547 / 384 of 432 B.
          if ((obj[0] & obj[6] & 2) != 0) {
              if (Game_stage[0] == STAGE_AIR_BATTLE) {
 @@ -4004,6 +4005,7 @@
-     D_800D9BFC[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
+     Draw_elapsed_jointed_5A4[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
      Draw_timer_last[0] = VSync(1);
 -    for (i = 15; i >= 0; i--) {
 -        obj = D_8009F108 + i * 0x3C0;
@@ -9963,7 +9963,7 @@ Individual link 62 / 6395 / 384 of 432 B.
 --- a/src/main/game_800203A8.c
 +++ b/src/main/game_800203A8.c
 @@ -3985,5 +3985,4 @@
-  * low 16 bits) go to D_800D9BFC and D_800D9C00, Draw_timer_last holds the last reading. */
+  * low 16 bits) go to Draw_elapsed_jointed_5A4 and Draw_elapsed_jointed_3C0, Draw_timer_last holds the last reading. */
  void Model_draw_jointed_pools(void) {
 -    s32 i;
      u8 *obj;
@@ -9979,7 +9979,7 @@ Individual link 62 / 6395 / 384 of 432 B.
          if ((obj[0] & obj[6] & 2) != 0) {
              if (Game_stage[0] == STAGE_AIR_BATTLE) {
 @@ -4004,6 +4004,7 @@
-     D_800D9BFC[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
+     Draw_elapsed_jointed_5A4[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
      Draw_timer_last[0] = VSync(1);
 -    for (i = 15; i >= 0; i--) {
 -        obj = D_8009F108 + i * 0x3C0;
@@ -10064,7 +10064,7 @@ Individual link 35 / 1970 / 436 of 432 B.
 +            Model_draw_jointed(obj);
          }
      }
-     D_800D9BFC[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
+     Draw_elapsed_jointed_5A4[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
      Draw_timer_last[0] = VSync(1);
 -    for (i = 15; i >= 0; i--) {
 +    i = 16;
@@ -10096,7 +10096,7 @@ Individual link 31 / 2410 / 436 of 432 B.
 --- a/src/main/game_800203A8.c
 +++ b/src/main/game_800203A8.c
 @@ -3985,5 +3985,5 @@
-  * low 16 bits) go to D_800D9BFC and D_800D9C00, Draw_timer_last holds the last reading. */
+  * low 16 bits) go to Draw_elapsed_jointed_5A4 and Draw_elapsed_jointed_3C0, Draw_timer_last holds the last reading. */
  void Model_draw_jointed_pools(void) {
 -    s32 i;
 +    s32 i, offset;
@@ -10125,7 +10125,7 @@ Individual link 31 / 2410 / 436 of 432 B.
 +            Model_draw_jointed(obj);
          }
      }
-     D_800D9BFC[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
+     Draw_elapsed_jointed_5A4[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
      Draw_timer_last[0] = VSync(1);
 -    for (i = 15; i >= 0; i--) {
 -        obj = D_8009F108 + i * 0x3C0;

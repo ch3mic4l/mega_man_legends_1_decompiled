@@ -353,7 +353,7 @@ void Effect_draw_queued_sprites(void) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued_sprites);
 #endif
 
-extern MATRIX D_80097CD4[];
+extern MATRIX Effect_square_matrix[];
 typedef struct {
     u32 tag;
     u32 colour; /* the first corner's colour and the primitive code; the fog-blended colour when drawn with fog */
@@ -406,8 +406,8 @@ void Effect_draw_queued_squares(void) {
         if (PS1_GET_SCRATCH_HALF(6) * 4 < depth || depth < 0xC0) {
             continue;
         }
-        gte_ctc2_rt(D_80097CD4);
-        gte_ctc2_tr(D_80097CD4);
+        gte_ctc2_rt(Effect_square_matrix);
+        gte_ctc2_tr(Effect_square_matrix);
         rec = PS1_P(EffectSquare, D_800BE6D8[i]);
         x = centre.vx;
         y = centre.vy;

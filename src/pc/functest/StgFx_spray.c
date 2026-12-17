@@ -5,7 +5,7 @@
  *   - step = the halfword StgFx_spray_angle_steps[count] (zero-extended), angle = rand() & 0xFFF (called even when count is 0), types = StgFx_spray_type_rows + row * 16.
  *   - count times: rec = func_80031618() (the 0x48-byte pool allocator, run for real); none: the step is skipped but the angle still grows by step. Else: byte 0 = 5, byte 3 = 0,
  *     byte 2 = 0x86; r = rand() & 0xFF compared unsigned (sltu) with the running sums of the odds bytes from the top (odds >> 24, + byte 2, + byte 1, + byte 0): the first sum above r
- *     picks bucket 0..3, none bucket 4 (which also sets byte 3 = 1); the word +0x44 = the address D_8009A5A0 / 5D0 / 600 / 630 / 660 of the bucket, byte 9 = the bucket.
+ *     picks bucket 0..3, none bucket 4 (which also sets byte 3 = 1); the word +0x44 = the address StgFx_spray_variant_entry_0 / 5D0 / 600 / 630 / 660 of the bucket, byte 9 = the bucket.
  *     The 8 bytes of pos to +0x38, r = rand(), type = types[r & 0xF]: byte +0xA = type, +0xC = r & 0xFFF, +0xE = r >> 4, +0x3E = the halfword StgFx_spray_scales[type],
  *     +0x2C = (rcos(angle) * (StgFx_spray_horizontal_speeds[type] (signed) + (r & 3))) >> 12, +0x2E = StgFx_spray_vertical_speeds[type] + (r & 3), +0x32 = +0x36 = 0, +0x34 = 5, +0x30 = (rsin(angle) * (the same
  *     factor)) >> 12; then rand() & 3 picks the word +0x40: 0x606060, 0x8080, 0x20, 0x200000. angle += step after each.
@@ -43,11 +43,11 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it
 #define TAB_7A 0x00097E7Au /* StgFx_spray_angle_steps */
 #define TAB_9C 0x00097E9Cu /* StgFx_spray_horizontal_speeds */
 #define TAB_A8 0x00097EA8u /* StgFx_spray_vertical_speeds */
-#define ENT0 0x0009A5A0u   /* D_8009A5A0 */
-#define ENT1 0x0009A5D0u   /* D_8009A5D0 */
-#define ENT2 0x0009A600u   /* D_8009A600 */
-#define ENT3 0x0009A630u   /* D_8009A630 */
-#define ENT4 0x0009A660u   /* D_8009A660 */
+#define ENT0 0x0009A5A0u   /* StgFx_spray_variant_entry_0 */
+#define ENT1 0x0009A5D0u   /* StgFx_spray_variant_entry_1 */
+#define ENT2 0x0009A600u   /* StgFx_spray_variant_entry_2 */
+#define ENT3 0x0009A630u   /* StgFx_spray_variant_entry_3 */
+#define ENT4 0x0009A660u   /* StgFx_spray_variant_entry_4 */
 #define USE0 0x00098838u   /* in-use words of the two banks */
 #define PEND0 0x000988C8u  /* pending words of the two banks */
 #define POOL 0x000A3B40u

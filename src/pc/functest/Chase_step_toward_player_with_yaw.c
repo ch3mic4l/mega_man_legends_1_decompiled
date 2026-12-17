@@ -1,12 +1,12 @@
 /* DATA-OK: test file, not game data (record offsets, masks and synthetic values only; the rows' numbers are hand-derived). */
 /* Equivalence test of `Chase_step_toward_player_with_yaw` (MATCHING since m7-lane6gap1) (src/main/game_800358F0.c; asm: asm/us/main/nonmatchings/game_800358F0/Chase_step_toward_player_with_yaw.s of the matching build's
  * split, 0x4CC bytes): the per-frame step of a chase record (m7-userpath17). B = the record (bytes +0..+0xF), O = the actor record it follows, P = the player work D_800B51B0
- * (the player's position is the halfwords D_800B51C4/C6/C8 = P+0x14..), ROW = the table D_800899AC (4 bytes per kind = B+6: +0 first timer, +1 reload, +2 limit):
+ * (the player's position is the halfwords D_800B51C4/C6/C8 = P+0x14..), ROW = the table Chase_initial_ticks_by_kind (4 bytes per kind = B+6: +0 first timer, +1 reload, +2 limit):
  *   - the limit: the word O+0x80 must be (unsigned) below ROW[kind][2] << 20, else B+7 := 0 and 0 is returned;
  *   - B+7 == 1 (state 1): the player's 8 bytes are copied (sp28, two words); sp30 = player - B per axis (halfwords, signed); an axis with sp30 + 0x687E above 0xD0FC (unsigned)
  *     clears B+7 and returns 0 (x, then y, then z, no call made yet); VectorNormalS(sp30, sp20); Math_steer_direction(sp18, sp20, B+8, 0x165, 0xFF069DA); B+8/A/C := sp18; sp20 := B+0/2/4;
- *     sp18 := sp18 * 25 >> 10; B+0/2/4 += sp18 (halfwords wrap); func_80049C54(B, B, D_80097D0C, 0xFFFF) nonzero clears B+7 and returns 0; sp20 += sp18 >> 1 (signed halfwords);
- *     func_80049C54(sp20, sp20, D_80097D0C, 0xFFFF) nonzero clears B+7 and returns 0; B+0xE -= 1, zero clears B+7 and returns 0; B + 0/2/4 within 100 of the player (u16 (new - player + 0x64)
+ *     sp18 := sp18 * 25 >> 10; B+0/2/4 += sp18 (halfwords wrap); func_80049C54(B, B, Chase_player_probe_vector, 0xFFFF) nonzero clears B+7 and returns 0; sp20 += sp18 >> 1 (signed halfwords);
+ *     func_80049C54(sp20, sp20, Chase_player_probe_vector, 0xFFFF) nonzero clears B+7 and returns 0; B+0xE -= 1, zero clears B+7 and returns 0; B + 0/2/4 within 100 of the player (u16 (new - player + 0x64)
  *     below 0xC8 per axis, x then y then z; a miss returns 0 with B+7 and the moved position kept); then, with the scratchpad byte 0x75 == 2, Sound_queue_command(0x9C, 0, 0);
  *     B+7 := 2, B+0xE := ROW[kind][1], return Player_get_camouflage_timer() < 1;
  *   - B+7 == 2: Player_get_camouflage_timer() > 0 (signed halfword Player_camouflage_timer): B+0xE := 0, B+7 := 0, return 0; else Hud_life_gauge_blink_once() (Hud_life_gauge_blink := 1), Actor_probe_player_direction(O, P, nines, sp30,

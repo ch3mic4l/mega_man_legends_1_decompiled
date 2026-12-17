@@ -675,7 +675,7 @@ shl_0d and the Splash Mine (slot 11) is shl_0b. These cannot break it:
 The shot must also get up to the slab:
 - Special weapons don't fire in the air (TRIANGLE in a jump leaves the energy unchanged).
 - A level shot from the ground stays far below the slab (a slot-10 shell peaks near -220).
-- With R2 held, the lock-on (`D_800A3960` = 3) aims at a flyer (pitch `D_800A396C` -448), and the shots climb.
+- With R2 held, the lock-on (`Camera_shot_pitch_enabled` = 3) aims at a flyer (pitch `D_800A396C` -448), and the shots climb.
 
 Shown on a diagnostic survey card (`story_card` with slot 6 at levels 3/3/3/0 forged on the area-6 card at (768,-1,-1490); not kept,
 not a route). The presses run from the Continue presses:

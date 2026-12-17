@@ -87,6 +87,78 @@ def test_clean_pick(repo, tmp_path, capsys):
     assert not wt.exists() and git(repo, "branch", "--show-current") == "mml1-1.0"
 
 
+def test_picked_claim_releases_other_row(repo, tmp_path, capsys):
+    """nearobjshape1: an already released copy and a stale live copy have the same lane and scope."""
+    live = OLD.replace("released", "live")
+    released = OLD.replace("released", "released (stale copy)")
+    other = "| lane2 | m7-bar r1: x | live |\n"
+    commit(repo, "shared claims", {"docs/claims.md": HEAD + OLD + live + other})
+    git(repo, "checkout", "-q", "lane9")
+    git(repo, "merge", "-q", "--no-edit", "mml1-1.0")
+    claim = HEAD + OLD + released + other + ROW.format("live")
+    sha = commit(repo, "[docs] m7-foo r1: claim", {"docs/claims.md": claim})
+    commit(repo, "[docs] m7-bar r1: release", {"docs/claims.md": claim.replace(other, other.replace("live", "released"))})
+    code, out, _ = pick(repo, tmp_path, capsys)
+    assert code == 0, out
+    assert show(repo, "tip-foo", "docs/claims.md") == claim
+    assert out.count(f"claims: {sha[:10]} changed: {released}") == 1
+
+
+def test_picked_claim_missing_on_base(repo, tmp_path, capsys):
+    git(repo, "checkout", "-q", "lane9")
+    commit(repo, "[docs] m7-foo r1: update", {"docs/claims.md": HEAD + OLD.replace("released", "released yesterday")
+                                            + ROW.format("live")})
+    git(repo, "checkout", "-q", "mml1-1.0")
+    commit(repo, "archive", {"docs/claims.md": HEAD})
+    code, out, _ = pick(repo, tmp_path, capsys)
+    assert code == 0, out
+    assert show(repo, "tip-foo", "docs/claims.md") == HEAD + ROW.format("live")
+    assert f"missing on base, skipped: {OLD}" in out
+
+
+def test_picked_claim_already_present(repo, tmp_path, capsys):
+    updated = OLD.replace("released", "released yesterday")
+    git(repo, "checkout", "-q", "lane9")
+    sha = commit(repo, "[docs] m7-foo r1: update", {"docs/claims.md": HEAD + updated + ROW.format("live")})
+    git(repo, "checkout", "-q", "mml1-1.0")
+    base = HEAD + updated.replace("| lane1 |", "|  lane1  |")
+    commit(repo, "manual update", {"docs/claims.md": base})
+    code, out, _ = pick(repo, tmp_path, capsys)
+    assert code == 0, out
+    assert show(repo, "tip-foo", "docs/claims.md") == base + ROW.format("live")
+    assert f"claims: {sha[:10]} already present: {updated}" in out
+    assert "missing on base" not in out
+
+
+def test_picked_claim_scope_and_state(repo, tmp_path, capsys):
+    updated = OLD.replace("src/b.c", "src/c.c").replace("released", "live")
+    git(repo, "checkout", "-q", "lane9")
+    sha = commit(repo, "[docs] m7-foo r1: update", {"docs/claims.md": HEAD + updated + ROW.format("live")})
+    git(repo, "checkout", "-q", "mml1-1.0")
+    following = OLD.replace("r1:", "r2:")
+    commit(repo, "another attempt", {"docs/claims.md": HEAD + OLD + following})
+    code, out, _ = pick(repo, tmp_path, capsys)
+    assert code == 0, out
+    assert show(repo, "tip-foo", "docs/claims.md") == HEAD + updated + following + ROW.format("live"), out
+    assert f"claims: {sha[:10]} changed: {updated}" in out
+    assert f"removed: {OLD}" not in out and f"added: {updated}" not in out
+
+
+def test_picked_claim_add_remove_and_release(repo, tmp_path, capsys):
+    other = "| lane2 | m7-bar r1: x | live |\n"
+    git(repo, "checkout", "-q", "lane9")
+    commit(repo, "[docs] m7-foo r1: swap claims", {"docs/claims.md": HEAD + other})
+    released = other.replace("live", "released")
+    commit(repo, "[docs] m7-foo r1: release", {"docs/claims.md": HEAD + released})
+    git(repo, "checkout", "-q", "mml1-1.0")
+    extra = "| lane3 | m7-extra r1: y | live |\n"
+    commit(repo, "move old row", {"docs/claims.md": HEAD + extra + OLD})
+    code, out, _ = pick(repo, tmp_path, capsys)
+    assert code == 0, out
+    assert show(repo, "tip-foo", "docs/claims.md") == HEAD + extra + released
+    assert f"removed: {OLD}" in out and f"added: {other}" in out and f"changed: {released}" in out
+
+
 def test_empty_pick_is_skipped(repo, tmp_path, capsys):
     lane_task(repo)
     commit(repo, "[main] m7-foo r1: landed early", {"src/a.c": "short a;\n"})   # the base already has the change
