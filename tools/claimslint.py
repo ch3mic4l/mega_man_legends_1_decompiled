@@ -684,11 +684,15 @@ def commit_task(cwd, sha, subject, own):
 # Task ids are lower case: `m7-NAME` and the like are placeholders in a subject, no task (m7-mergebase1: a claim-row subject
 # describing the attribution fix itself named `m7-NAME` and failed closed as a second task)
 MENTION_RE = re.compile(r"(?<![A-Za-z0-9_-])(m7-[a-z0-9-]*[a-z0-9])(?![A-Za-z0-9_])")
+# `m7-x` is the placeholder this file's own comments and messages use for "a task" (`(...; m7-x)`): a mention of it is no second
+# task (m7-orchtools1: the subject of b81b4d61e9, which describes the trailing-tag form, failed closed at the task's own tip gate).
+# Only a mention: a subject that starts with it (`[tools] m7-x r1: ...`) still names it as its task.
+PLACEHOLDER_TASKS = frozenset({"m7-x"})
 
 
 def mentioned(subject):
-    """The task names (`m7-NAME`, attempt suffix `-rN` dropped) a SUBJECT mentions anywhere."""
-    return {re.sub(r"-r\d+$", "", m) for m in MENTION_RE.findall(subject)}
+    """The task names (`m7-NAME`, attempt suffix `-rN` dropped) a SUBJECT mentions anywhere, the placeholder `m7-x` left out."""
+    return {re.sub(r"-r\d+$", "", m) for m in MENTION_RE.findall(subject)} - PLACEHOLDER_TASKS
 
 
 def _diff_paths(cwd, sha):

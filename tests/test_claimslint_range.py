@@ -165,6 +165,30 @@ def test_cli_own_attempt_mentioned_later_naming_a_second_task_fails_closed(tmp_p
     assert not _attributed(out, sha) and out.splitlines()[-1].endswith(", 1 finding(s)"), out
 
 
+def test_cli_own_subject_quoting_the_placeholder_task_is_no_second_task(tmp_path):
+    # m7-orchtools1: b81b4d61e9's subject describes the `(...; m7-x)` tag form; `m7-x` is the placeholder, not a second task
+    subject = "[tools] m7-demo r1: accepts the task tag as the last '; ' item ((...; m7-x): charged to the gated task)"
+    w, sha, (rc, out, err) = _own_two_task(tmp_path / "own", subject)
+    assert rc == 0 and findings(out) == [] and not _attributed(out, sha) and "ambiguous" not in out, out + err
+    assert out.splitlines()[-1].endswith("1 path edit(s), 0 finding(s)"), out
+    # the commit is still judged against the own row: the same subject on an unclaimed path is the plain own-row finding
+    (tmp_path / "unclaimed").mkdir()
+    w = Range(tmp_path / "unclaimed")
+    w.claim("`tools/a.py`")
+    w.commit(subject, {"tools/b.py": "b\n"})
+    rc, out, err = w.lint()
+    assert rc == 1 and len(findings(out)) == 1 and "tools/b.py" in findings(out)[0] and "ambiguous" not in out, out + err
+    # a real second task beside the placeholder, and a longer name that only starts like it, still fail closed
+    for i, (subject, also) in enumerate([("[tools] m7-demo r1: the (...; m7-x) form, with m7-sub r1", "m7-sub"),
+                                         ("[tools] m7-demo r1: repair with m7-x2", "m7-x2"),
+                                         ("[tools] m7-demo r1: repair with m7-x-fix", "m7-x-fix")]):
+        w, sha, (rc, out, err) = _own_two_task(tmp_path / f"two{i}", subject)
+        assert rc == 1 and findings(out) == [
+            "claimslint: range: " + f"{sha} {subject}"[:70] + ": ambiguous attribution: its subject names m7-demo r1 and also "
+            f"{also}" + AMBIG], (subject, out + err)
+    assert claimslint.mentioned("(m7-x) m7-x-r2 m7-x r1 m7-y") == {"m7-y"}
+
+
 def test_cli_subject_naming_only_the_gated_task_keeps_own_coverage(tmp_path):
     # neighbouring forms that keep today's result: only the own task (prefix, hyphen attempt, bare name), or no task at all
     for i, subject in enumerate(["[tools] m7-demo r1: repair a", "[tools] m7-demo-r1: repair a", "[tools] m7-demo: repair a",
