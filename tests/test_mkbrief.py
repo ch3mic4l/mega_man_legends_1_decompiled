@@ -129,3 +129,70 @@ def test_unknown_coder_raises_and_writes_nothing(tmp_path, bad):
     assert r.returncode != 0
     assert "ValueError" in r.stderr
     assert not team.exists() or list(team.iterdir()) == []
+
+
+# Contract matrix for tool briefs (m7-retrotool33; retro 2026-12-17 #1)
+
+def matrix_briefs(tmp_path, title="T", body="Do.", tool_arg="", subdir="team"):
+    r, team = run_mkbrief(tmp_path, f"brief('demo', None, {title!r}, {body!r}, 'pytest', 'Look.', True{tool_arg})\n", subdir=subdir)
+    assert r.returncode == 0, r.stderr
+    return (team / "m7-demo-r1-task.md").read_text(), (team / "m7-demo-r1-review-task.md").read_text()
+
+
+MATRIX_CASES = [
+    # (case, title, body, tool keyword, matrix expected)
+    ("plain", "T", "Do.", "", False),
+    ("body_path", "T", "Fix `tools/orch/mkbrief.py`.", "", True),
+    ("title_path", "tools/reportlint.py: one more rule", "Do.", "", True),
+    ("abs_path", "T", "Read ~/MML1/tools/next.py first.", "", True),
+    ("word_only", "T", "The tools are fine; mytools/x.py and my-tools/y are no tools path.", "", False),
+    ("none_plain", "T", "Do.", ", tool=None", False),
+    ("none_path", "T", "Fix tools/a.py.", ", tool=None", True),
+    ("forced_on", "T", "Do.", ", tool=True", True),
+    ("forced_off", "T", "Fix tools/a.py.", ", tool=False", False),
+]
+
+
+@pytest.mark.parametrize("case,title,body,tool_arg,expected", MATRIX_CASES, ids=[c[0] for c in MATRIX_CASES])
+def test_contract_matrix_only_in_tool_briefs(tmp_path, case, title, body, tool_arg, expected):
+    """Each input that selects the matrix (title, body, tool=) is changed alone: the other two stay at the plain brief's values."""
+    task, review = matrix_briefs(tmp_path, title, body, tool_arg, subdir=case)
+    assert ("## Contract matrix" in task) is expected
+    assert ("**Contract matrix (tool task):**" in review) is expected
+
+
+def test_contract_matrix_has_both_required_rows_between_body_and_checks(tmp_path):
+    task, review = matrix_briefs(tmp_path, body="Fix tools/a.py.\nLast body line.")
+    flat = " ".join(task.split())
+    assert task.index("Last body line.") < task.index("## Contract matrix") < task.index("\nChecks (ALL as MJS jobs")
+    for part in ("| (a) Identity |", "each resolved range endpoint", "the attempt", "the full task name",
+                 "One test per input: it changes only that input and asserts no reuse / no selection",
+                 "| (b) Fail closed |", "Each maps to a GAP line or a finding, never to clean",
+                 "The report holds a table headed `Contract matrix` with both rows"):
+        assert part in flat, part
+    assert "never as clean" in review and review.index("Focus: Look.") < review.index("**Contract matrix (tool task):**")
+    assert review.rstrip().endswith("then `REVIEW: DONE`.")
+
+
+def test_tool_brief_differs_from_the_plain_brief_only_by_the_matrix(tmp_path):
+    """tool=True adds the section and the review line and changes nothing else (the plain brief stays byte-identical)."""
+    plain_task, plain_review = matrix_briefs(tmp_path, subdir="plain")
+    tool_task, tool_review = matrix_briefs(tmp_path, tool_arg=", tool=True", subdir="tool")
+    norm = lambda text, sub: text.replace(str((tmp_path / sub).resolve()), "TEAM")  # noqa: E731
+    assert norm(tool_task, "tool").replace("\n" + mkbrief.MATRIX, "", 1) == norm(plain_task, "plain")
+    assert norm(tool_review, "tool").replace(mkbrief.MATRIX_REVIEW, "", 1) == norm(plain_review, "plain")
+    assert mkbrief.MATRIX in tool_task and mkbrief.MATRIX_REVIEW in tool_review
+
+
+@pytest.mark.parametrize("bad", ["'yes'", "'False'", "0", "1", "[]"])
+def test_unknown_tool_value_raises_and_writes_nothing(tmp_path, bad):
+    """Fail closed: a tool= value that is not True, False or None is refused, never read as "no matrix"."""
+    r, team = run_mkbrief(tmp_path, f"brief('demo', None, 'T', 'Fix tools/a.py.', 'pytest', 'Look.', True, tool={bad})\n", subdir="bad")
+    assert r.returncode != 0 and "ValueError: tool must be True, False or None" in r.stderr
+    assert not team.exists() or list(team.iterdir()) == []
+
+
+def test_is_tool_brief_reads_title_and_body_only_when_undecided():
+    assert mkbrief.is_tool_brief("tools/x.py", "Do.") and mkbrief.is_tool_brief("T", "see `tools/`")
+    assert not mkbrief.is_tool_brief("T", "Do.") and not mkbrief.is_tool_brief("T", "footools/x")
+    assert not mkbrief.is_tool_brief("tools/x.py", "tools/y.py", tool=False) and mkbrief.is_tool_brief("T", "Do.", tool=True)
