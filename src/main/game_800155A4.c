@@ -1019,9 +1019,10 @@ extern u16 Screen_curtain_gap; /* Game_work + 8: half the gap between the bars (
  * named by D_80098934, ahead of what that entry held. Called each frame from step 1 of Game_over_state's record handler (the step
  * that also counts its timer +8 down by 2), after Game_step_frame.
  *
- * FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/Screen_curtain_draw.c) against the asm. Not matched: 8 differing
- * lines at the exact size (m7-mainshape1, docs/hard/hard-m7-mainshape1.md); the gap is indexed through a local so the compiler
- * reloads it before each use, as the original does, instead of keeping its address in a saved register. */
+ * FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/Screen_curtain_draw.c) against the asm. This body builds
+ * byte-identical (tools/diff.py MATCH; m7-mainshape1, docs/hard/hard-m7-mainshape1.md) but stays FUNCTIONAL: it reads the gap
+ * through a hand cast view of Game_work ([P5]) indexed by a parked local, so the compiler reloads it before each use, as the
+ * original does, instead of keeping its address in a saved register. */
 #ifdef NON_MATCHING
 /* the gap halfword read as Game_work's halfword gap_index (4, = Screen_curtain_gap) */
 #define CURTAIN_GAP (((u16 *)&D_800C1B10)[gap_index]) /* PS1-layout */
