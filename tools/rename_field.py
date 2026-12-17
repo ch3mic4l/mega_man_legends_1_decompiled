@@ -180,7 +180,9 @@ def inventory(tree, work, args, sites, required):
     separate raw inventory so even a site removed by #if requires a verdict.
     """
     token = re.compile(rf"\b{args.old}\b")
-    access = re.compile(r"(?:\.|->)\s*$|\b(?:__builtin_offsetof|offsetof|PS1_LAYOUT)\s*\([^,()]+,\s*$")
+    # PS1-only wrappers such as STG_OFF(T, member) never reach the PC AST.
+    # Keep possible second-argument designators regardless of the wrapper name.
+    access = re.compile(r"(?:\.|->)\s*$|\b\w+\s*\([^,()]+,\s*$")
     prefix = "mml_field_" + secrets.token_hex(10) + "_"
     for rel in tree.files():
         if not rel.startswith(("src/", "include/", "tests/", "config/")):
@@ -204,7 +206,7 @@ def inventory(tree, work, args, sites, required):
             marker = prefix + str(len(sites))
             sites[marker] = (rel, pos)
             before = code[:pos]
-            if access.search(before):
+            if not is_c or access.search(before):
                 required.add(marker)
                 # A macro body can have consumers in units with no literal OLD.
                 # Never infer its type from the subset expanded here.

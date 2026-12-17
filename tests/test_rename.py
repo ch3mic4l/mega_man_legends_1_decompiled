@@ -1000,6 +1000,38 @@ def test_field_refuses_before_writing(fields):
     assert "a->count" in read(fields, "src/pc/access.c")
 
 
+@pytest.mark.parametrize("wrapper", ["STG_OFF", "OTHER_OFFSET"])
+def test_field_ps1_offset_assert(fields, wrapper):
+    path = fields / "include/part.h"
+    check = f"STATIC_ASSERT({wrapper}(A, f10) == 0, a_f10);"
+    path.write_text(path.read_text() + f"""#ifndef VERSION_PC
+#define {wrapper}(T, f) ((long)&((T *)0)->f)
+{check}
+#endif
+""")
+    args = ("field", "Part", "f10", "count")
+    before = {p: p.read_bytes() for p in fields.rglob("*") if p.is_file()}
+    rc, log = go(fields, *args)
+    assert rc == 1 and "unresolved include/part.h:6:" in log and check in log, log
+    assert all(p.read_bytes() == data for p, data in before.items())
+    rc, log = go(fields, *args, "--force-unresolved")
+    assert rc == 0 and "1 unresolved" in log and check in log, log
+    assert check in path.read_text() and "int count, used;" in path.read_text()
+
+
+def test_field_non_c_config_tokens(fields):
+    path = fields / "config/fields.yaml"
+    original = "member: f10\npath: A.f10\nother: f100\n"
+    path.write_text(original)
+    args = ("field", "A", "f10", "count")
+    rc, log = go(fields, *args)
+    assert rc == 1 and log.count("unresolved config/fields.yaml:") == 2, log
+    assert "int f10, used;" in read(fields, "include/part.h")
+    rc, log = go(fields, *args, "--force-unresolved")
+    assert rc == 0 and "2 unresolved" in log, log
+    assert path.read_text() == original
+
+
 def test_field_clash(fields):
     rc, log = go(fields, "field", "A", "f10", "used", "--force-unresolved")
     assert rc == 2 and "clash" in log, log
