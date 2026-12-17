@@ -393,7 +393,7 @@ void Actor_draw_all(void);
 void Stack_restore_scratchpad(void);
 void Model_draw_jointed_pools(void);
 extern u32 D_800A4D40[]; /* the big ordering tables, 0x4000 bytes each, one per buffer */
-extern u32 D_80098934[]; /* address of the current display buffer (its ordering table slots start at +0x70) */
+extern u32 D_80098934; /* address of the current display buffer (its ordering table slots start at +0x70) */
 
 /* Runs the stage's actor, camera, sound and effect updates for one frame.
  * Scratchpad byte 0 selects the big ordering table to link behind slot 4
@@ -427,7 +427,7 @@ void Game_step_frame(void) {
     Stack_restore_scratchpad();
     Model_draw_jointed_pools();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-    display = PS1_P(GameDB, D_80098934[0]);
+    display = PS1_P(GameDB, D_80098934);
     addPrims(&display->ot[4], (D_800A4D40 + buffer_index * 0x1000 + 0x1000) - 1,
              D_800A4D40 + buffer_index * 0x1000);
 }
@@ -984,7 +984,7 @@ void Game_over_draw(void) {
     quad_fill->x1 = 0x11F;
     quad_fill->x2 = 0x20;
     quad_fill->u0 = 0, quad_fill->v0 = 0, quad_fill->u1 = 0xFF, quad_fill->v1 = 0, quad_fill->u2 = 0, quad_fill->v2 = 0x80, quad_fill->u3 = 0xFF, quad_fill->v3 = 0x80;
-    disp_buf_slot = &D_80098934[0];
+    disp_buf_slot = &D_80098934;
     quad_fill->r0 = 0x80;
     quad_fill->g0 = 0x80;
     quad_fill->b0 = 0x80;
@@ -1019,49 +1019,32 @@ extern u16 Screen_curtain_gap; /* Game_work + 8: half the gap between the bars (
  * named by D_80098934, ahead of what that entry held. Called each frame from step 1 of Game_over_state's record handler (the step
  * that also counts its timer +8 down by 2), after Game_step_frame.
  *
- * FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/Screen_curtain_draw.c) against the asm. Not matched: 52 differing
- * lines after the time box, all scheduling (the compiler reads D_80098934 early into a spare register where the original loads
- * it last and fills the call's delay slot with the entry offset; the stores of the corner halfwords come in another order);
- * see docs/hard-ptrorder.md. */
+ * FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/Screen_curtain_draw.c) against the asm. Not matched: 36 differing
+ * lines at the exact size (m7-mainshape1, docs/hard/hard-m7-mainshape1.md): the compiler keeps the gap's address in a sixth saved
+ * register where the original reloads it by lui/lhu before each use; the rest is the register shift that follows. */
 #ifdef NON_MATCHING
+/* the gap halfword read as Game_work's halfword 4 (= Screen_curtain_gap): the original reloads it by lui/lhu before each use */
+#define CURTAIN_GAP (((u16 *)&D_800C1B10)[4]) /* PS1-layout */
+typedef union { POLY_F4 f4; u8 size[0x28]; } CurtainBar; /* a flat quad in a 0x28-byte packet slot */
+PS1_LAYOUT(CurtainBar, 0x28);
+
 void Screen_curtain_draw(void) {
-    u32 prim_addr = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)); /* a PS1 address, advanced as it is: the second packet ends at the last byte of RAM at the most */
-    POLY_F4 *bar = PS1_P(POLY_F4, prim_addr);
-    BarDB *disp_buf;
+    CurtainBar *bar;
 
-    setlen(bar, 5);
-    setcode(bar, 0x28);
-    bar->x0 = 0;
-    bar->y0 = 0;
-    bar->x1 = 0x140;
-    bar->y1 = 0;
-    bar->x2 = 0;
-    bar->x3 = 0x140;
-    bar->y2 = 0x78 - Screen_curtain_gap;
-    setRGB0(bar, 0, 0, 0);
-    setSemiTrans(bar, 0);
-    bar->y3 = 0x78 - Screen_curtain_gap;
-    disp_buf = PS1_P(BarDB, D_80098934[0]);
-    AddPrim(&disp_buf->ot1, bar);
-    bar = PS1_P(POLY_F4, prim_addr + 0x28); /* the packets are 0x28 bytes apart whatever their size */
-
-    setlen(bar, 5);
-    setcode(bar, 0x28);
-    bar->x0 = 0;
-    bar->x1 = 0x140;
-    bar->y0 = Screen_curtain_gap + 0x77;
-    setSemiTrans(bar, 0);
-    bar->x2 = 0;
-    bar->y2 = 0xF0;
-    bar->x3 = 0x140;
-    bar->y3 = 0xF0;
-    setRGB0(bar, 0, 0, 0);
-    bar->y1 = Screen_curtain_gap + 0x77;
-    disp_buf = PS1_P(BarDB, D_80098934[0]);
-    AddPrim(&disp_buf->ot1, bar);
-
-    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = prim_addr + 0x50;
+    bar = PS1_P(CurtainBar, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    setPolyF4(&bar->f4);
+    setXY4(&bar->f4, 0, 0, 0x140, 0, 0, 0x78 - CURTAIN_GAP, 0x140, 0x78 - CURTAIN_GAP);
+    setRGB0(&bar->f4, 0, 0, 0);
+    setSemiTrans(&bar->f4, 0);
+    AddPrim(&PS1_P(BarDB, D_80098934)->ot1, bar++);
+    setPolyF4(&bar->f4);
+    setXY4(&bar->f4, 0, CURTAIN_GAP + 0x77, 0x140, CURTAIN_GAP + 0x77, 0, 0xF0, 0x140, 0xF0);
+    setRGB0(&bar->f4, 0, 0, 0);
+    setSemiTrans(&bar->f4, 0);
+    AddPrim(&PS1_P(BarDB, D_80098934)->ot1, bar++);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(bar);
 }
+#undef CURTAIN_GAP
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Screen_curtain_draw);
 #endif
