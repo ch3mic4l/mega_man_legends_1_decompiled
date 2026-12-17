@@ -65,6 +65,30 @@ def test_selection_rules():
     assert mt.select(["tests/test_team_sh.py"], tests) == {"tests/test_team_sh.py": "changed"}
 
 
+def test_a_lint_baseline_change_selects_test_lint_baseline():
+    """t1146 (m7-baselinered1): the st00 baseline file changed; tests/test_lint_baseline.py names only the folder and the st05 file."""
+    path = "config/lint_baseline/devicelint.ovl.st00.yaml"
+    assert mt.select([path], real_tests()).get("tests/test_lint_baseline.py") == f"names config/lint_baseline/ (holds {path})"
+
+
+def test_directory_selection_rules():
+    tests = {
+        "tests/test_f.py": 'base = ROOT / "config/lint_baseline"\n',            # an existing folder, no trailing slash
+        "tests/test_g.py": "prefix = 'src/ovl/st05/'\n",                       # a trailing slash
+        "tests/test_h.py": 'p = "config/lint_baseline/one.yaml"\n',            # a file in it: not the folder
+        "tests/test_i.py": 'scan = "config/"\n',                               # a bare top folder: rule (c) only
+        "tests/test_j.py": 'sys.path.insert(0, str(ROOT / "config/lint_baseline"))\n',   # import folder
+        "tests/test_k.py": 'p = "config/lint_baselines/x"\n',                  # a longer name
+        "tests/test_team_sh.py": '"config/lint_baseline"\n',                   # gate-excluded
+    }
+    assert mt.select(["config/lint_baseline/two.yaml"], tests) == {
+        "tests/test_f.py": "names config/lint_baseline/ (holds config/lint_baseline/two.yaml)"}
+    assert mt.select(["src/ovl/st05/text.c"], tests) == {"tests/test_g.py": "names src/ovl/st05/ (holds src/ovl/st05/text.c)"}
+    # a file the test names keeps rule (b)'s reason
+    assert mt.select(["config/lint_baseline/one.yaml"], tests)["tests/test_h.py"] == "names config/lint_baseline/one.yaml"
+    assert mt.dir_tokens('x = f"{d}/a/b" + "c/d/" + "e"\n') == {"c/d"}
+
+
 def test_a_changed_pc_shutdown_test_is_selected():
     """review m7-mergetests1 #3: tests/test_pc_shutdown.py, changed, is in the selection (run with the gate's -k 'not san')."""
     assert mt.select(["tests/test_pc_shutdown.py"], real_tests()).get("tests/test_pc_shutdown.py") == "changed"
