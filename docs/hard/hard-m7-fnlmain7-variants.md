@@ -7327,7 +7327,7 @@ Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 +    } EyeActor;
 +    EyeCamera *obj = (EyeCamera *)D_800BC730;
 
-     /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / D_80098678[3] with whatever the stack held;
+     /* The original leaves this fourth stack word uninitialised, so eye[3] reaches Camera_follow_position / D_80098678[3] with whatever the stack held;
       * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
 -    eye[3] = 0;
 +    PS1_RESIDUE(eye[3]);
@@ -7385,7 +7385,7 @@ Linked comparison: 61/2373, 360/368. Normal ELF: 14/92 words, 360/368 B, differs
 --- BASE/src/main/game_8001DDE4.c
 +++ residue-control/src/main/game_8001DDE4.c
 @@ -7,5 +7,5 @@
-     /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / D_80098678[3] with whatever the stack held;
+     /* The original leaves this fourth stack word uninitialised, so eye[3] reaches Camera_follow_position / D_80098678[3] with whatever the stack held;
       * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
 -    eye[3] = 0;
 +    PS1_RESIDUE(eye[3]);
@@ -7421,7 +7421,7 @@ Linked comparison: 65/3519, 352/368. Normal ELF: 9/92 words, 352/368 B, differs.
 +    } EyeActor;
 +    EyeCamera *obj = (EyeCamera *)D_800BC730;
 
-     /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / D_80098678[3] with whatever the stack held;
+     /* The original leaves this fourth stack word uninitialised, so eye[3] reaches Camera_follow_position / D_80098678[3] with whatever the stack held;
       * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
 -    eye[3] = 0;
 +    PS1_RESIDUE(eye[3]);

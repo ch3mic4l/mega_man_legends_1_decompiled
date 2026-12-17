@@ -317,7 +317,7 @@ void Map_window_draw(void) {
  * promoted by m7-fp7symview1 on the user's ruling FP7-Q1 (b), docs/hard/hard-m7-fablepass7.md. Functest src/pc/functest/Map_draw_tiles.c.
  * The original leaves the stack vector's vy unset. Map_cell_cull writes it on both tile-sign paths before either lwc2 reads the vector. */
 extern u32 Map_tile_queue_count; /* the point count Map_draw_queued_tiles drains; a scalar addressed by lui in every function of the unit (absolute_externs) */
-extern s32 D_800A39A0[], D_800A39A8[];
+extern s32 Camera_follow_position[], Camera_follow_position_z[];
 extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the second starts three entries in) */
 /* The camera angles: Camera_view_angles is the SVECTOR that game_80037534.c's Camera_build_orbit_matrix and Camera_build_eye_matrix fill (vx, vy,
  * vz) and pass to RotMatrixYXZ, here as its halfwords: [0] the pitch, [1] the yaw, the halfword that has its own symbol Camera_view_yaw. */
@@ -336,7 +336,7 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
  * 0x78 bit 2 is set and the byte is below 3) to the halfword 0x76, and from the camera angles Camera_view_yaw (yaw) and Camera_view_angles (pitch) works
  * out the visible window of the map: the centre from the view (+0x28, +0x2C) shifted by the yaw's sine and cosine scaled by the pitch's cosine,
  * a half-width from the same cosine, both clamped to the map's origin and extent bytes +0x40..+0x43 (scratchpad 0x100..0x106 get the skip window
- * from D_800A39A0 / D_800A39A8 and the pitch's sine over 352). The per-row steps (0x108, 0x10A) are the ratios of the yaw -/+ 0x100 sines
+ * from Camera_follow_position / Camera_follow_position_z and the pitch's sine over 352). The per-row steps (0x108, 0x10A) are the ratios of the yaw -/+ 0x100 sines
  * and cosines, and Map_scan_columns (yaw bit 10 of Camera_view_yaw - 0x200 clear) or Map_scan_rows draws the map with them. Then every nonzero tile of
  * the skip window's rows and columns goes to Map_cell_cull with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
  * cleared (Memory_clear_mask_bits) and Map_draw_queued_tiles runs. */
@@ -388,7 +388,7 @@ void Map_draw_tiles(void) {
         z_hi = SP_U8(0x43);
     }
     col = ABS(rsin(Camera_view_angles[0]) / 352);
-    term = (D_800A39A0[0] + 0x100) / 512;
+    term = (Camera_follow_position[0] + 0x100) / 512;
     SP_S16(0x100) = term - col + 0x3D;
     if (SP_S16(0x100) < SP_U8(0x40)) {
         SP_S16(0x100) = SP_U8(0x40);
@@ -397,7 +397,7 @@ void Map_draw_tiles(void) {
     if (SP_U8(0x42) < SP_S16(0x104)) {
         SP_S16(0x104) = SP_U8(0x42);
     }
-    term = (D_800A39A8[0] + 0x100) / 512;
+    term = (Camera_follow_position_z[0] + 0x100) / 512;
     SP_S16(0x102) = term - col + 0x3D;
     if (SP_S16(0x102) < SP_U8(0x41)) {
         SP_S16(0x102) = SP_U8(0x41);
@@ -3579,7 +3579,7 @@ void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
  * holds its address in $s0 as a numeric constant (`lui` / `ori`) for all ten accesses (docs/hard/hard-m7-fablepass3.md, row F043). */
 extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, two buffers of 0x800 bytes each */
-extern s32 Draw_timer_last[], Draw_elapsed_tiles_or_sprites[], Draw_elapsed_models_or_shadows[], Draw_elapsed_pools_10C[], D_800D9BF4[], D_800D9BF8[];
+extern s32 Draw_timer_last[], Draw_elapsed_tiles_or_sprites[], Draw_elapsed_models_or_shadows[], Draw_elapsed_pools_10C[], Draw_elapsed_pool48_or_nearobj_pick[], Draw_elapsed_pool50_or_nearobj_total[];
 s32 Player_draw_prepare(void *player, u32 *ot);
 void Shadow_draw_queue(void);
 void Effect_draw_queued_sprites(void);
@@ -3620,10 +3620,10 @@ void Actor_draw_all(void) {
     Draw_elapsed_pools_10C[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
     PS1_DRAW_TIMER_LAST() = VSync(1);
     Actor_draw_pool_48();
-    D_800D9BF4[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
+    Draw_elapsed_pool48_or_nearobj_pick[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
     PS1_DRAW_TIMER_LAST() = VSync(1);
     Actor_draw_pool_50();
-    D_800D9BF8[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
+    Draw_elapsed_pool50_or_nearobj_total[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
     PS1_DRAW_TIMER_LAST() = VSync(1);
     Shadow_draw_queue();
     Draw_elapsed_models_or_shadows[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */

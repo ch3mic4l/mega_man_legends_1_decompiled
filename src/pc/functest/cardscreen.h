@@ -94,7 +94,7 @@ static void put_screen_data(void) {
         R32(k) = 0x8010A000u + k * 2u;
     }
     for (k = 0; k < 31u * 13u; k++) {
-        ps1ram[A_ROWS + k] = row_byte(k); /* the rows 0..30 end before D_8008D029 (0x8D029) */
+        ps1ram[A_ROWS + k] = row_byte(k); /* the rows 0..30 end before Moji_slot_and_weapon_glyphs (0x8D029) */
     }
     for (i = 0; i < 6; i++) {
         R32(A_B13 + 4 * i) = 0x80000000u + BUF13_AT + i * 0x20u + 2u;

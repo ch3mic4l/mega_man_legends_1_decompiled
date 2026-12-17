@@ -4053,7 +4053,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_8003450C.c
 @@ -47,5 +47,5 @@
      }
-     D_800D9BF4[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
+     Draw_elapsed_pool48_or_nearobj_pick[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
 -    keep[0] = keep[1] = keep[2] = keep[3] = 0;
 +    memset(keep, 0, sizeof(keep));
      for (i = 0; i < n - 1; i++) {

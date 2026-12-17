@@ -422,20 +422,20 @@ void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_build_orbit_matrix);
 #endif
 
-extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_follow_position[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Save the four-word orbit origin, then rebuild the view at the supplied
  * distance, yaw and pitch. The scene camera uses this path when its script
  * supplies angles instead of a target point. */
 void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch) {
-    memcpy(D_800A39A0, origin, 16);
+    memcpy(Camera_follow_position, origin, 16);
     Camera_build_orbit_matrix(origin, distance, yaw, pitch);
 }
 
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
 
-/* Aims the scene camera: copies the 16-byte vector eye to D_800A39A0, then hands Camera_build_orbit_matrix the horizontal distance to the target
+/* Aims the scene camera: copies the 16-byte vector eye to Camera_follow_position, then hands Camera_build_orbit_matrix the horizontal distance to the target
  * (the integer square root, refined once by a division), the yaw towards it (plus half a turn) and the negated pitch; the vectors are
  * (x, y, z, pad) word groups. */
 /* FAKEMATCH(frame-pad): the unused 0x60-byte array reserves the original's frame gap at sp+0x10..0x6F, with no same-file sibling (refused 2026-11-01 / 11-07) */
@@ -443,7 +443,7 @@ void Camera_aim_at_target(s32 *eye, s32 *target) {
     s32 dx, dz, sq, dist, yaw;
     u8 unused[0x60]; /* the original reserves 0x60 bytes of frame here */
 
-    memcpy(D_800A39A0, eye, 16);
+    memcpy(Camera_follow_position, eye, 16);
     dx = eye[0] - target[0];
     dz = eye[2] - target[2];
     sq = dx * dx + dz * dz;
@@ -460,7 +460,7 @@ void Camera_aim_at_target(s32 *eye, s32 *target) {
  * user 2026-12-15): the body never reads a2/a3, and the one caller's a2/a3 at
  * the jal are leftovers of its target sum (docs/hard/hard-m7-camhand1.md). */
 void Camera_aim_scene_at_point(s32 *eye, s32 *target) {
-    memcpy(D_800A39A0, eye, 16);
+    memcpy(Camera_follow_position, eye, 16);
     Camera_aim_at_target(eye, target);
 }
 
@@ -873,7 +873,7 @@ void Camera_scene_step(void) {
 #undef CAM_FOLLOW_TARGET
 
 
-extern s32 Camera_yaw[], D_800A39A4[], D_800A39A8[];
+extern s32 Camera_yaw[], Camera_follow_position_y[], Camera_follow_position_z[];
 extern u8 Camera_shot_pitch_enabled[];
 extern u16 D_800C0C2A[];
 extern s16 D_800B5206[];
@@ -888,9 +888,9 @@ extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_di
 void Camera_step_behind_player(void) {
     CameraWork *camera = &PS1_RAM_REF(CameraWork, Camera_work);
 
-    PS1_RAM_REF(s32, D_800A39A0[0]) = D_800B51C4[0];
-    PS1_RAM_REF(s32, D_800A39A4[0]) = D_800B51C6[0] - 0xD2;
-    PS1_RAM_REF(s32, D_800A39A8[0]) = D_800B51C8[0];
+    PS1_RAM_REF(s32, Camera_follow_position[0]) = D_800B51C4[0];
+    PS1_RAM_REF(s32, Camera_follow_position_y[0]) = D_800B51C6[0] - 0xD2;
+    PS1_RAM_REF(s32, Camera_follow_position_z[0]) = D_800B51C8[0];
     PS1_RAM_REF(s32, Camera_yaw[0]) = D_800B5206[0] + 0x800;
     if (Camera_distance_blend_active != 0) {
         s32 remaining = --Camera_distance_blend_frames;
@@ -946,7 +946,7 @@ extern s32 Camera_follow_distance;
 extern u8 D_800A395E[];
 extern s8 D_800A3961[];
 extern s32 Camera_yaw[], Camera_move_start_distance[], Camera_move_start_yaw[], Camera_move_start_pitch[], Camera_move_destination_distance[], Camera_move_destination_yaw[], Camera_move_destination_pitch[];
-extern s32 D_800A39A4[], D_800A39A8[];
+extern s32 Camera_follow_position_y[], Camera_follow_position_z[];
 /* A view of the camera's two position triples: the camera position at Camera_eye_target and the target at D_800A39E0 (0x20 further), in one block. The asm reaches them by lui/lw per
  * access, which an incomplete-array extern of this view gives; the view covers the 0x30 bytes the code uses (the 16-byte vector copies reach the target's fourth word tw), and the backing
  * object's extent is unknown. */
@@ -1061,7 +1061,7 @@ extern s8 D_800A3959[];
 
 /* Puts the camera back behind the player: the defaults of Camera_distances_reset (D_800A396C 0x30, Camera_follow_distance and D_800A3964 0x200, Camera_blend_ticks -1,
  * the player's byte Player_camera_probe_mode 0) plus D_800A3959 0 and the height offset D_800A39B4 0x96; the player's position (D_800B51C4/C6/C8) goes into
- * the camera's position, its target and the vector D_800A39A0, and the camera yaw Camera_yaw is the player's yaw D_800B5206 plus 0x800 (behind).
+ * the camera's position, its target and the vector Camera_follow_position, and the camera yaw Camera_yaw is the player's yaw D_800B5206 plus 0x800 (behind).
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. Its native
  * test src/pc/functest/Camera_reset_to_player.c is kept. */
@@ -1075,13 +1075,13 @@ void Camera_reset_to_player(void) {
     D_800A39B4[0] = 0x96;
     Camera_eye_target[0].tx = D_800B51C4[0];
     Camera_eye_target[0].x = D_800B51C4[0];
-    D_800A39A0[0] = D_800B51C4[0];
+    Camera_follow_position[0] = D_800B51C4[0];
     Camera_eye_target[0].ty = D_800B51C6[0];
     Camera_eye_target[0].y = D_800B51C6[0];
-    D_800A39A4[0] = D_800B51C6[0];
+    Camera_follow_position_y[0] = D_800B51C6[0];
     Camera_eye_target[0].tz = D_800B51C8[0];
     Camera_eye_target[0].z = D_800B51C8[0];
-    D_800A39A8[0] = D_800B51C8[0];
+    Camera_follow_position_z[0] = D_800B51C8[0];
     Camera_yaw[0] = D_800B5206[0] + 0x800;
 }
 
@@ -1202,7 +1202,7 @@ void Camera_set_follow_blend_weights(s8 follow_weight, s8 total_reduction) {
     D_800A395B[0] = total_reduction;
 }
 
-extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_follow_position[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3964[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 Camera_yaw[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A396C[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1210,7 +1210,7 @@ extern s32 D_800A396C[]; /* extent unknown; incomplete array preserves absolute 
 /* Copy the current follow position and store the distance, yaw and pitch
  * used to aim the camera each frame. */
 void Camera_set_follow_pose(s32 *position, s32 distance, s32 yaw, s32 pitch) {
-    memcpy(D_800A39A0, position, 16);
+    memcpy(Camera_follow_position, position, 16);
     D_800A3964[0] = distance;
     Camera_yaw[0] = yaw;
     D_800A396C[0] = pitch;

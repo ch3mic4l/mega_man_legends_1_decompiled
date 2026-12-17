@@ -1029,14 +1029,14 @@ Private native fixture. pc-functest: PASS (21701 checks, 1 function(s))
 +    Draw_elapsed_pools_10C[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3419,2 +3421,2 @@
--    D_800D9BF4[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_elapsed_pool48_or_nearobj_pick[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
 -    Draw_timer_last[0] = VSync(1);
-+    D_800D9BF4[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
++    Draw_elapsed_pool48_or_nearobj_pick[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3422,2 +3424,2 @@
--    D_800D9BF8[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_elapsed_pool50_or_nearobj_total[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
 -    Draw_timer_last[0] = VSync(1);
-+    D_800D9BF8[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
++    Draw_elapsed_pool50_or_nearobj_total[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3425,2 +3427,2 @@
 -    Draw_elapsed_models_or_shadows[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
@@ -1071,14 +1071,14 @@ Private native fixture. pc-functest: PASS (21701 checks, 1 function(s))
 +    Draw_elapsed_pools_10C[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3419,2 +3421,2 @@
--    D_800D9BF4[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_elapsed_pool48_or_nearobj_pick[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
 -    Draw_timer_last[0] = VSync(1);
-+    D_800D9BF4[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
++    Draw_elapsed_pool48_or_nearobj_pick[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3422,2 +3424,2 @@
--    D_800D9BF8[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
+-    Draw_elapsed_pool50_or_nearobj_total[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;
 -    Draw_timer_last[0] = VSync(1);
-+    D_800D9BF8[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
++    Draw_elapsed_pool50_or_nearobj_total[0] = ((u32)VSync(1) - (u32)*last_tick) & 0xFFFF;
 +    *last_tick = VSync(1);
 @@ -3425,2 +3427,2 @@
 -    Draw_elapsed_models_or_shadows[0] = ((u32)VSync(1) - (u32)Draw_timer_last[0]) & 0xFFFF;

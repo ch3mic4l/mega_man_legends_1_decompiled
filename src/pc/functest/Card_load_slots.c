@@ -316,7 +316,7 @@ static void lit_judge(const char *what) {
 
 /* Save_slots_init (with Save_header_build) on the five save records and buffers: Save_header_build: 53 43 11 01, the 0x40 bytes of Save_header_title at +4, 28 zeros from +0x44,
  * 0x20 bytes of Save_header_palette at +0x60, 0x80 of Save_header_icon at +0x80; then +0x109 and +0x100 cleared, the row 0 bytes to the 13-byte buffer, Save_slot_blank_time_glyphs to +0x101.. and
- * the 8-byte buffer, D_8008D029[i] to the byte before the 13-byte buffer's pointer */
+ * the 8-byte buffer, Moji_slot_and_weapon_glyphs[i] to the byte before the 13-byte buffer's pointer */
 static void d_setup_records(void) {
     u32 i, k;
 
@@ -465,7 +465,7 @@ static void literal_rows(void) {
     /* 9: step 0: Moji_work_stop_all clears the five text slots (halfword +0xC2 := 0xFF) and D_80098A58; texts 0 (state 1: Card_save_heading_message), 1 (Card_port_messages[Card_selected_port = 0]), 2
      * (Card_reading_slots_message) are started; the timer := 0xF, step 1; Save_slots_init sets the five save records up (Save_header_build: 53 43 11 01, the 0x40 bytes of Save_header_title,
      * 28 zeros from +0x44, 0x20 bytes of Save_header_palette at +0x60, 0x80 of Save_header_icon at +0x80; then +0x109 and +0x100 cleared, the row 0 bytes to the 13-byte buffer,
-     * Save_slot_blank_time_glyphs to +0x101.. and the 8-byte buffer, D_8008D029[i] to the byte before the 13-byte buffer's pointer), return 1 */
+     * Save_slot_blank_time_glyphs to +0x101.. and the 8-byte buffer, Moji_slot_and_weapon_glyphs[i] to the byte before the 13-byte buffer's pointer), return 1 */
     p = base();
     p.step = 0;
     p.timer = 77;

@@ -1,14 +1,14 @@
 /* Equivalence test of `Camera_reset_to_player` (src/main/game_80037534.c, MATCHING since m7-swfix17): resets the camera block's words and copies the player's position
  * (the three halfwords D_800B51C4, D_800B51C6, D_800B51C8) into the camera's three position triples (words D_800A39E0/E4/E8, Camera_eye_target/C4/C8,
- * D_800A39A0/A4/A8) and the player's yaw halfword D_800B5206 plus 0x800 into the camera yaw word Camera_yaw.
+ * Camera_follow_position/A4/A8) and the player's yaw halfword D_800B5206 plus 0x800 into the camera yaw word Camera_yaw.
  * The expectation comes from the original asm, read instruction by instruction (Camera_reset_to_player.s of the matching build's split):
  *
  *   - the four halfwords are loaded first, each with a sign-extending halfword load (x = D_800B51C4, y = D_800B51C6, z = D_800B51C8,
  *     w = D_800B5206), so a negative halfword gives a negative 32-bit value;
  *   - constants: D_800A396C = 0x30 and Camera_follow_distance = 0x200 and D_800A3964 = 0x200 and D_800A39B4 = 0x96 (words); Camera_blend_ticks = -1 (a byte store of 0xFF);
  *     D_800A3959 = 0 and Player_camera_probe_mode = 0 (byte stores of zero);
- *   - the sign-extended x goes as a word to D_800A39E0, Camera_eye_target and D_800A39A0; y to D_800A39E4, D_800A39C4, D_800A39A4; z to D_800A39E8,
- *     D_800A39C8, D_800A39A8 (the word at each: the triples are at offsets 0x40, 0x20 and 0 of a block starting at D_800A39A0);
+ *   - the sign-extended x goes as a word to D_800A39E0, Camera_eye_target and Camera_follow_position; y to D_800A39E4, D_800A39C4, Camera_follow_position_y; z to D_800A39E8,
+ *     D_800A39C8, Camera_follow_position_z (the word at each: the triples are at offsets 0x40, 0x20 and 0 of a block starting at Camera_follow_position);
  *   - the yaw word Camera_yaw is the sign-extended w plus 0x800 as a 32-bit word (addiu on the full register, stored with a word store: a w of
  *     0x7FFF gives 0x87FF, -0x8000 gives -0x7800, the sum is not truncated to 16 bits);
  *   - no input is written, nothing else is stored, nothing is returned.

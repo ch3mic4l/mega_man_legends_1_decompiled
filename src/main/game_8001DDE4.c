@@ -360,7 +360,7 @@ void Camera_build_eye(void) {
 
 extern u8 D_800A395C[]; /* [] as in game_800485E4.c (one declaration per global) */
 extern u8 Camera_aim_mode;
-extern s32 D_800A39A0, D_800A39A4, D_800A39A8, D_800A396C, Camera_yaw[], D_800A3964;
+extern s32 Camera_follow_position, Camera_follow_position_y, Camera_follow_position_z, D_800A396C, Camera_yaw[], D_800A3964;
 extern s32 Camera_view_offset_x, D_800BC7D4, Camera_view_offset_z, D_800BC748, D_800BC750, D_800BC754, D_800BC758, D_800BC770, D_800BC774, D_800BC778;
 extern s32 D_800BC740[], D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
 void Camera_set_shake_offset(s32 arg0);
@@ -384,9 +384,9 @@ void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z) {
     D_800BC7B4 = 0;
     D_800BC7B0 = 0;
     Camera_aim_mode = 0;
-    D_800BC740[0] = (u32)D_800A39A0 << 16;
-    D_800BC744[0] = (u32)D_800A39A4 << 16;
-    D_800BC748 = (u32)D_800A39A8 << 16;
+    D_800BC740[0] = (u32)Camera_follow_position << 16;
+    D_800BC744[0] = (u32)Camera_follow_position_y << 16;
+    D_800BC748 = (u32)Camera_follow_position_z << 16;
     D_800BC770 = (Camera_yaw[0] & 0xFFF) << 16;
     D_800BC774 = (D_800A396C & 0xFFF) << 16;
     D_800BC778 = (D_800A3964 & 0xFFF) << 16;

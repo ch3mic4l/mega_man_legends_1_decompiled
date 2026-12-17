@@ -8,7 +8,7 @@
  *     kept to 32 bits, the division truncating: the asm's multiply by 0x2AAAAAAB);
  *   - per record (pointer walk, eleven of them), bit 0 of the byte at +0: the words +4/+8 copied to +0x10/+0x14 and the word +0xC to +0x18 (an
  *     unaligned copy, lwl/lwr); the byte at +1 set: +4 += h20 << 8, +8 += h22 << 8; clear: +4 from the scroll formula (the halfwords +0x1C,
- *     +0x20, +0x24, Camera_view_yaw, Backdrop_frame_count, Backdrop_parallax_drift) and +8 = (h1E << 16) - ((Camera_view_angles * 0xF0 / 13 - D_800A39A4) << 11), Camera_view_angles taken
+ *     +0x20, +0x24, Camera_view_yaw, Backdrop_frame_count, Backdrop_parallax_drift) and +8 = (h1E << 16) - ((Camera_view_angles * 0xF0 / 13 - Camera_follow_position_y) << 11), Camera_view_angles taken
  *     as a signed angle below 0x800 and minus 0x1000 from there; then Title_wrap_background_scroll wraps them (into [0, h24 << 21) when the byte at +1 is set,
  *     into [0, h26 << 21) always) and copies their high halves to +0xC/+0xE;
  *   - bit 1 of the byte at +0 (read again): at the cursor a DR_MODE (tag len 2, the word h2A | byte +0x31 << 5 | 0xE1000000, a zero word; 0x14 bytes
@@ -48,7 +48,7 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin reads it, and 
 #define OFF_8934 0x00098934u /* D_80098934: the display buffer (a TextDB, its ordering table at +0x70) */
 #define OFF_8970 0x00098970u /* Backdrop_frame_count: the frame counter */
 #define OFF_8A78 0x00098A78u /* Backdrop_parallax_drift: the scroll */
-#define OFF_39A4 0x000A39A4u /* D_800A39A4 */
+#define OFF_39A4 0x000A39A4u /* Camera_follow_position_y */
 #define OFF_39F0 0x000A39F0u /* D_800A39F0: words 0 and 2 */
 #define OFF_3A00 0x000A3A00u /* D_800A3A00: words 0 and 2 */
 #define OFF_3A10 0x000A3A10u /* the halfword before Camera_view_yaw */

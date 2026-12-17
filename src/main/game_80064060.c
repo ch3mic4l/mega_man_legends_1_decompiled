@@ -1023,7 +1023,7 @@ extern u8 Save_location_labels[][13]; /* 13-byte rows, indexed by the slot's byt
 extern u8 Save_slot_no_space_label[];  /* the 13-byte rows of a card with another game's files, a card to be formatted and a bad one */
 extern u8 Save_slot_read_error_label[];
 extern u8 Save_slot_blank_time_glyphs[];  /* the 8 default bytes */
-extern u8 D_8008D029[];  /* per slot: the byte stored just before its 13-byte buffer */
+extern u8 Moji_slot_and_weapon_glyphs[];  /* per slot: the byte stored just before its 13-byte buffer */
 
 /* One step of the card screens: takes the mode, the pad edge word (D_800C0C2A) and the pad state word (D_800C0C26) into the work block and
  * runs the state's handler (the value it returns, 1 while the screen goes on, is the handler's).
@@ -1392,7 +1392,7 @@ s32 Save_image_check(void);
 /* Sub-state 5, the save slots are shown and one is picked (state 1: save, 2: load): step 0 starts the texts (the state's, the slot's, then Card_choose_slot_message's)
  * and the wait (0x1E); step 1 waits for a choice in D_80098A58 (bit 29 or 30 with the choice in the low byte: 5 is back, to sub-state 0 with the sound
  * 0x83): the record of the choice (Save_slot_records + 0x180 * choice) must have +0x109 0 (state 2) or under 3 (state 1), else the sound 0x83; with the
- * choice the record's 13- and 8-byte buffers go to the selected slot's pair, the byte before the 13-byte one comes from D_8008D029, the texts follow,
+ * choice the record's 13- and 8-byte buffers go to the selected slot's pair, the byte before the 13-byte one comes from Moji_slot_and_weapon_glyphs, the texts follow,
  * step 2, the sound 0x82; without one the wait counts down and at 0 the card is polled (Card_probe, 0 = no card: sub-state 2); step 2 waits for bit 30
  * (a nonzero choice leaves for sub-state 5; 0 shows the next text with the timer 0xF and step 3 (state 1) or step 10), else polls as step 1 does;
  * step 3 counts the timer down, packs and saves (Save_image_build, Save_image_seal, Card_file_write): 0 copies the ring's record buffers, step 4 and its
@@ -1437,7 +1437,7 @@ s32 Card_slot_save_load(ScreenWork *w) {
                 for (j = 0; j < 8; j++) {
                     PS1_P(u8, Save_slot_time_buffers[5])[j] = (rec + j)[0x101];
                 }
-                PS1_P(u8, Save_slot_label_buffers[5])[-2] = D_8008D029[Save_selected_slot];
+                PS1_P(u8, Save_slot_label_buffers[5])[-2] = Moji_slot_and_weapon_glyphs[Save_selected_slot];
                 Moji_start_slot_message(2, Card_chosen_slot_message[0], -1);
                 if (w->state == 1) {
                     Moji_start_slot_message(3, Card_save_confirm_prompt[0], -1);
@@ -1619,7 +1619,7 @@ void Save_slots_init(void) {
         for (byte_index = 0; byte_index < 8; byte_index++) {
             PS1_P(u8, Save_slot_time_buffers[slot])[byte_index] = (slot_record + byte_index)[0x101] = Save_slot_blank_time_glyphs[byte_index];
         }
-        PS1_P(u8, Save_slot_label_buffers[slot])[-2] = D_8008D029[slot];
+        PS1_P(u8, Save_slot_label_buffers[slot])[-2] = Moji_slot_and_weapon_glyphs[slot];
     }
 }
 

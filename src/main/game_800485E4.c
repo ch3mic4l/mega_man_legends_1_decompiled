@@ -6920,7 +6920,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_CE_name_entry);
 #endif
 
 extern u16 D_8008D8EC[];
-extern u8 D_8008D029[];
+extern u8 Moji_slot_and_weapon_glyphs[];
 extern u8 D_800B56A4[];
 extern u8 D_800B56AC[];
 extern u8 Moji_weapon_text_value[];
@@ -6949,7 +6949,7 @@ s32 Moji_cmd_D1_patch_weapon_text(MojiSlot *slot) {
         src = Moji_weapon_text_no_entry;
     } else {
         src = Moji_weapon_text_value;
-        Moji_weapon_text_value_glyph[0] = *PS1_P(u8, PS1_A(D_8008D029) + (u32)(s32)*pick);
+        Moji_weapon_text_value_glyph[0] = *PS1_P(u8, PS1_A(Moji_slot_and_weapon_glyphs) + (u32)(s32)*pick);
     }
     for (i = 0; i < 8; i++) {
         PS1_P(u8, slot->w6C)[2 + i] = src[i];

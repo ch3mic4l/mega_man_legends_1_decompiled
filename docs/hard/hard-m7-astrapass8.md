@@ -56,7 +56,7 @@ Trial `wrapped-fields-explicit-call-z`: 6 differing lines, 372/368 B, score 125.
 --- a/src/main/game_8001DDE4.c
 +++ b/src/main/game_8001DDE4.c
 @@ -315,3 +315,2 @@
--    /* The original leaves this fourth stack word uninitialised, so eye[3] reaches D_800A39A0 / Camera_orbit_vector[3] with whatever the stack held;
+-    /* The original leaves this fourth stack word uninitialised, so eye[3] reaches Camera_follow_position / Camera_orbit_vector[3] with whatever the stack held;
 -     * zero here is a deliberate value, and the boot RAM compare may see that word differ. */
 -    eye[3] = 0;
 +    /* The fourth copied word carries stack residue on PS1. */

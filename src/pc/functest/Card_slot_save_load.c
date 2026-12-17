@@ -13,7 +13,7 @@
  *   - step 1: with bit 29 or 30 of D_80098A58 (0x60000000): the byte Save_selected_slot := the low byte of D_80098A58; a choice of 5: sub := 0, the halfword +6 := 0 (step and flag
  *     byte), the sound (0x83, 1, 0), return 1; else the record R = Save_slot_records + 0x180 * choice: state 2 needs byte R[0x109] == 0, state 1 needs it below 3 (unsigned), any
  *     other state fails; a failure is the sound (0x83, 1, 0), return 1; else the 13 bytes of the row 13 * R[0x100] of Save_location_labels go to the buffer D_8008D17C, the 8 bytes
- *     R[0x101..8] to D_8008D198, the byte D_8008D029[Save_selected_slot] to the byte two before D_8008D17C, text 2 from Card_chosen_slot_message, text 3 from Card_save_confirm_prompt (state 1) or
+ *     R[0x101..8] to D_8008D198, the byte Moji_slot_and_weapon_glyphs[Save_selected_slot] to the byte two before D_8008D17C, text 2 from Card_chosen_slot_message, text 3 from Card_save_confirm_prompt (state 1) or
  *     Card_load_confirm_prompt, step + 1, the sound (0x82, 1, 0), return 1. Without them: the wait: nonzero is counted down (store the old - 1), return 1; at 0 the wait := 0x1E and
  *     Card_probe(Card_selected_port) (present?): nonzero return 1, zero sub := 2, the halfword +6 := 0, return 1;
  *   - step 2: bit 30 of D_80098A58 set: a nonzero low byte: sub := 5, the halfword +6 := 0, return 1; zero: state 1 text 3 from Card_save_wait_message and step + 1, else text 3
@@ -479,7 +479,7 @@ static void lit_judge(const char *what) {
     FT_CHECK(ri_control(oc.ram) == 0);
 }
 
-/* the selected slot's buffers from a 0x180-byte record or the ring: 13 bytes of the row 13 * rec[0x100], 8 bytes rec[0x101..]; the byte before the 13 (pre_byte) from D_8008D029[sel] */
+/* the selected slot's buffers from a 0x180-byte record or the ring: 13 bytes of the row 13 * rec[0x100], 8 bytes rec[0x101..]; the byte before the 13 (pre_byte) from Moji_slot_and_weapon_glyphs[sel] */
 static void l_buffers(const u8 *rec, int pre_byte, u32 sel) {
     u32 k;
 
@@ -602,7 +602,7 @@ static void literal_rows(void) {
     ri_set8(WORK + 6, 1);
     lit_judge("Card_slot_save_load literal 1b");
     /* 2: step 1, state 1, flags bit 30 and the choice c with the record's +0x109 below 3: Save_selected_slot := c, the selected buffers from record c, the byte before them from
-     * D_8008D029[c], texts 2 (Card_chosen_slot_message) and 3 (Card_save_confirm_prompt), step 2, the sound 0x82; rows c = 2 (row byte 7, +0x109 2) and the last record c = 4 (+0x109 = 0) */
+     * Moji_slot_and_weapon_glyphs[c], texts 2 (Card_chosen_slot_message) and 3 (Card_save_confirm_prompt), step 2, the sound 0x82; rows c = 2 (row byte 7, +0x109 2) and the last record c = 4 (+0x109 = 0) */
     for (k = 0; k < 2; k++) {
         u32 c = k == 0 ? 2u : 4u;
         u8 rec[0x180];
