@@ -479,11 +479,12 @@ def test_fallback_and_snapshot_routes_never_share_a_key(monkeypatch, order):
 def test_identity_revision_keeps_the_caller_key(monkeypatch):
     fake = fake_route(monkeypatch, [None])
     other = 'c' * 40
+    opts = OPTS[:-1]   # callers put the revision in their key (one key per command); the route adds only -plain
     for rev in (REV, other):
         monkeypatch.setattr(runner, 'git', lambda *a, rev=rev: rev)
-        assert runner.main([rev, '--code-only', *OPTS, '--', 'ninja']) == 0
+        assert runner.main([rev, '--code-only', *opts, f'mml-x-check-{rev}', '--', 'ninja']) == 0
     (k1, e1), (k2, e2) = fake.calls
-    assert k1 == k2 == 'mml-x-check-plain' and e1[1] == REV and e2[1] == other   # the caller's key names the revision
+    assert (k1, k2) == (f'mml-x-check-{REV}-plain', f'mml-x-check-{other}-plain') and e1[1] == REV and e2[1] == other
 
 
 def test_identity_snapshot_presence_alone_changes_the_key(monkeypatch):
