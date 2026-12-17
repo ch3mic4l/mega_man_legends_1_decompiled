@@ -7,6 +7,8 @@ import sys
 import pytest
 from test_claimslint import AHEAD, TOOL, Range, findings, g, run
 
+import claimslint  # noqa: E402  (test_claimslint put tools/ on the path)
+
 
 def other(w, scope, state="live", msg="[docs] claims: m7-sub r1 row"):
     """Add or replace the live row of task m7-sub r1 in the same lane as the gated task (m7-demo r1)."""
@@ -358,6 +360,44 @@ def test_cli_trailing_task_tag_attributes_the_commit(tmp_path):
     assert rc == 0 and findings(out) == [], out + err
     assert "2 commit(s) of other tasks" in out and f"{sha}" in out, out
     assert out.splitlines()[-1].endswith("1 own commit(s), 0 merge(s) skipped, 1 path edit(s), 0 finding(s)"), out
+
+
+# m7-orchtools1 (mainshape1 report 2026-12-17; b54d825ab9, bfc2e5b799): the tag as the last `; ` item of the closing parenthesis
+@pytest.mark.parametrize("subject,task", [
+    ("[main] game_80043F34: PS1-layout tags follow their views (m7-sub)", "m7-sub"),
+    ("[st1d] St1d_step_burst_then_fade: FUNCTIONAL body 42 -> 8 differing lines at the exact 520 B (spawn index read before the row "
+     "byte, point offset scaled first; m7-sub)", "m7-sub"),
+    ("[st1d] St1d_step: parenthesise sizeof(SVECTOR) so the import parses (no codegen change; m7-sub)", "m7-sub"),
+    ("[st1d] St1d_step: one form (the f00 mask (first) moved; m7-sub)  ", "m7-sub"),
+    ("[st1d] St1d_step: one form (see m7-sub)", None),
+    ("[st1d] St1d_step: one form (m7-sub; no codegen change)", None),
+    ("[st1d] St1d_step: one form (no codegen change, m7-sub)", None),
+    ("[st1d] St1d_step: one form (no codegen change; m7-sub) and more", None),
+    ("[st1d] St1d_step: one form (no codegen change; m7-SUB)", None),
+])
+def test_trailing_task_re_forms(subject, task):
+    m = claimslint.TRAILING_TASK_RE.search(subject)
+    assert (m.group(1) if m else None) == task
+
+
+def test_cli_trailing_task_tag_after_a_semicolon_attributes_the_commit(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    other(w, "`src/main/game.c`")
+    sha = w.commit("[main] game_80043F34: parenthesise sizeof(SVECTOR) (no codegen change; m7-sub)", {"src/main/game.c": "x\n"})
+    rc, out, err = w.lint()
+    assert rc == 0 and findings(out) == [], out + err
+    assert "2 commit(s) of other tasks" in out and f"{sha}" in out, out
+
+
+def test_cli_a_task_named_in_a_closing_parenthesis_but_not_as_its_tag_stays_the_gated_tasks(tmp_path):
+    w = Range(tmp_path)
+    w.claim("`tools/a.py`")
+    other(w, "`src/main/game.c`")
+    w.commit("[main] game_80043F34: one form (see m7-sub)", {"src/main/game.c": "x\n"})
+    rc, out, err = w.lint()
+    f = findings(out)
+    assert rc == 1 and len(f) == 1 and "src/main/game.c: not in m7-demo r1's LIVE row" in f[0], out + err
 
 
 def test_cli_a_placeholder_in_capitals_names_no_task(tmp_path):

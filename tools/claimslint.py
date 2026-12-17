@@ -611,8 +611,10 @@ TASK_ATTEMPT_RE = re.compile(r"\b(m7-[A-Za-z0-9-]+?)(?:\s+|-)(r\d+)\b")
 SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)*(m7-[A-Za-z0-9-]+?)(?:[ -](r\d+))?:")      # `[main] m7-x r2: ...`
 # `[docs] subrechdr1fix2: ...`: the project's usual bare-name subject (no `m7-`); a task only when docs/claims.md names it (m7-exrekey1fix1)
 BARE_SUBJECT_TASK_RE = re.compile(r"\s*(?:\[[^\]]*\]\s*)+([A-Za-z][A-Za-z0-9-]*?)(?:[ -](r\d+))?:")
-# `[main] game_x: ... (m7-x)`: the project's trailing task tag without an attempt (m7-mergebase1)
-TRAILING_TASK_RE = re.compile(r"\((m7-[a-z0-9-]*[a-z0-9])\)\s*$")
+# `[main] game_x: ... (m7-x)`: the project's trailing task tag without an attempt (m7-mergebase1), also as the last `; ` item of the
+# closing parenthesis, `[st1d] F: ... (no codegen change; m7-x)` (m7-orchtools1: b54d825ab9, bfc2e5b799 were charged to the gated task);
+# the text before the `;` may hold one level of parentheses. `(see m7-x)`, `(m7-x; later)` and `(a, m7-x)` are no tag.
+TRAILING_TASK_RE = re.compile(r"\((?:(?:[^()]|\([^()]*\))*;\s*)?(m7-[a-z0-9-]*[a-z0-9])\)\s*$")
 
 
 def _show(cwd, rev_path):
@@ -634,7 +636,7 @@ def named_task(cwd, sha, subject, own):
     """The task (`m7-NAME rN`) a commit SUBJECT names, or None when it names none: the one it starts with after its `[tag]`
     (`[main] m7-x: ...`, `m7-x r2: ...`), else an attempt named anywhere in it (OWN when that is one of them), else a bare name after
     the `[tag]` (`[docs] x: ...` is m7-x) when it is OWN's name or docs/claims.md at the commit's parent has a row of m7-x
-    (m7-exrekey1fix1), else the task of a trailing `(m7-NAME)` tag (`[main] game_x: ... (m7-x)`, no other task named) when that is OWN's
+    (m7-exrekey1fix1), else the task of a trailing `(m7-NAME)` or `(...; m7-NAME)` tag (`[main] game_x: ... (m7-x)`, no other task named) when that is OWN's
     name or docs/claims.md at the parent has a row of it (m7-mergebase1: subrec239's code commits on lane6 were charged to the gated
     task). A name without an attempt is OWN's attempt when it is OWN's name, else the latest attempt with a row in
     docs/claims.md at the commit's parent (r1 when none)."""
