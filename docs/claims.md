@@ -791,7 +791,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-stgfxshape1fix1 r1: `docs/claims.md` (own row), `docs/hard/hard-m7-stgfxshape1.md` (second permuter search), `src/main/game_80043F34.c` (function StgFx_step_effect only, only if the permuter improves it); BASE 4480424cd1; local test: lane tip (orchestrator) | released |
 | lane4 | m7-gname9 r1: st0d data names only: docs/claims.md (own row), config/symbols.us.ovl.st0d.txt, docs/naming/st0d.md (own section), docs/naming-log/st0d.md (own section), src/ovl/st0d/text.c, src/ovl/st0d/text_80104C9C.c, src/pc/functest/st0d_Stg_draw_slot_pair_spiral.c, src/pc/functest/stg_slot_emitter_spiral_step.c; local test: lane tip (orchestrator) | released |
 | lane6 | m7-scrollshape1 r1: m7-scrollshape1 r1 (mml-m7-scrollshape1-r1, 2026-12-16, BASE `222a27c1aa`): `docs/claims.md` (own row), `src/ovl/st1e/text_80102AFC.c` (`Stg_scroll_sprite_list` only), `src/pc/functest/` (the `Stg_scroll_sprite_list` functest only, if its body changes), `docs/hard/hard-m7-scrollshape1.md` (new) | released |
-| lane8 | m7-tippickclaims1 r1: tools/orch/tippick.py, tests/test_orch_tippick.py, docs/commands/orch.md (tippick row only) | live |
+| lane8 | m7-tippickclaims1 r1: tools/orch/tippick.py, tests/test_orch_tippick.py, docs/commands/orch.md (tippick row only); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
