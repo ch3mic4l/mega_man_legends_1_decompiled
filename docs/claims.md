@@ -887,6 +887,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-st19shape1 r1: `docs/claims.md` (own row), `src/ovl/st19/text.c` (St19_step_aim_release_child and its St19BodyWork type only), `src/pc/functest/st19_St19_step_aim_release_child.c` (its functest, if the body changes), `docs/naming/st19.md` (its rows, naming pass), `docs/hard/hard-m7-st19shape1.md` (trial log), `config/lint_baseline/` (only if a lint baseline row must move), local test: lane tip (orchestrator) | released |
 | decomp | m7-st19shape1fix1 r1: `docs/claims.md` (own row), `src/ovl/st19/text.c` (St19_step_aim_release_child body only: restore the BASE body), `docs/hard/hard-m7-st19shape1.md` (trial log), local test: lane tip (orchestrator) | released |
 | lane4 | m7-mergedep1fix1 r1: Servbot branch m7-mergedep1 (~/.cache/mml-tmp/servbot-mergedep1): servbot/core.py, tests/test_after_merged.py, README.md; MML1: docs/claims.md (this row) | live |
+| lane4 | m7-snapchain2fix2 r1: `docs/claims.md` (own row); evidence only (mergetests-range rerun in MJS, BASE `d1dd3a8318`), no code or test change; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
