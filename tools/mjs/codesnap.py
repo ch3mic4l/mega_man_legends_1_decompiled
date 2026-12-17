@@ -22,13 +22,19 @@ MAX_FILE = 64 * 1024 ** 2
 REV = re.compile(r'[0-9a-f]{40}')
 DIGEST = re.compile(r'[0-9a-f]{64}')
 # A split snapshot (m7-gatecode1) holds only what splat writes from the disc-pinned EXE/overlay payloads: the text assembly, the
-# full-disassembly split and splat's link metadata. Those change only when these inputs change (configure.splat_inputs: the splat
-# yaml and its symbol files; the payload bytes are fixed by the disc and the extract recipe), so one home producer serves every
-# revision with the same digest. Compiled objects and ELFs are left out: the job's ninja rebuilds them from REV's source.
-SPLIT_FORMAT = 1
+# full-disassembly split and splat's link metadata. Those change when these inputs change (configure.splat_inputs: the splat
+# yaml and its symbol files; the payload bytes are fixed by the disc and the extract recipe) AND when what splat reads from the
+# segment C files changes (m7-codesnapkey1): splat's C scan (do_c_func_detection) takes, per C file, the INCLUDE_ASM and
+# INCLUDE_RODATA targets (it writes a nonmatchings/*.s only for those) and the functions the C defines (with the INCLUDE_ASM set
+# they decide the undefined_*_auto.txt lists). So the digest covers SPLIT_INPUTS plus those three sets per C file (`c_scan`), never
+# the rest of the C text: one home producer serves every revision with the same digest. Compiled objects and ELFs are left out:
+# the job's ninja rebuilds them from REV's source.
+SPLIT_FORMAT = 2  # v1 keyed on SPLIT_INPUTS only and was reused across INCLUDE_ASM sets: retired
 SPLIT_INPUTS = ('config/splat.us.*', 'config/symbols.us.*', 'config/units.us.yaml', 'config/overlays.us.yaml',
                 'config/disc.us.yaml', 'tools/split_asm.py', 'tools/expected.py', 'tools/extract_ovl.py', 'tools/mmlarc.py',
                 'tools/disc', 'requirements.txt')
+# the C files splat scans: every splat yaml's src_path is src/main, src/logo or src/ovl/<overlay>
+SPLIT_C_DIRS = ('src/main/', 'src/logo/', 'src/ovl/')
 # ninja/configure outputs that sit beside splat's .ld scripts; the code-only graph regenerates them
 SPLIT_GENERATED = ('.aliases.ld', '.symbols.ld', '.undefined.ld')
 
@@ -79,8 +85,62 @@ def split_input(path):
     return any(fnmatch.fnmatchcase(path, spec) or path.startswith(spec + '/') for spec in SPLIT_INPUTS)
 
 
+# splat's C-scan patterns (splat64 0.50.0, segtypes/common/c.py STRIP_C_COMMENTS_RE / C_FUNC_RE), restated here because the
+# job entries import this module before any venv exists; tests/test_gatecode.py checks they still equal the pinned splat's.
+SPLAT_STRIP_C_COMMENTS = re.compile(r'//.*?$|/\*.*?\*/|\'(?:\\.|[^\\\'])*\'|"(?:\\.|[^\\"])*"', re.DOTALL | re.MULTILINE)
+SPLAT_C_FUNC = re.compile(r"^(?:static\s+)?[^\s]+\s+([^\s(]+)\(([^;)]*)\)[^;]+?{", re.MULTILINE)
+
+
+def c_scan(text):
+    """What splat's C scan (CommonSegC.scan; non-legacy INCLUDE_ASM form, as every splat yaml here) reads from one C file:
+    the sorted defined functions, INCLUDE_ASM targets and INCLUDE_RODATA targets of the comment-stripped text."""
+    text = SPLAT_STRIP_C_COMMENTS.sub(lambda m: ' ' if m.group(0).startswith('/') else m.group(0), text)
+
+    def targets(macro):
+        out, start = set(), 0
+        while (pos := text.find(macro + '(', start)) != -1:
+            start = pos + len(macro) + 1
+            depth, end = 0, start
+            while True:  # splat's get_close_parenthesis (an unclosed macro fails, as it does in splat)
+                if text[end] == '(':
+                    depth += 1
+                elif text[end] == ')':
+                    if depth == 0:
+                        break
+                    depth -= 1
+                end += 1
+            args = text[pos:end + 1].split(',')
+            if len(args) >= 2:
+                out.add(args[1].strip(' )'))
+        return sorted(out)
+
+    return sorted({m.group(1) for m in SPLAT_C_FUNC.finditer(text)}), targets('INCLUDE_ASM'), targets('INCLUDE_RODATA')
+
+
+def c_scan_listing(rev, root=ROOT):
+    """One line per segment C file at REV: its path and `c_scan` sets (read from git objects, not the work tree)."""
+    entries = [line.split(b'\t', 1) for line in subprocess.check_output(
+        ['git', 'ls-tree', '-r', '--full-tree', rev, '--', *(d.rstrip('/') for d in SPLIT_C_DIRS)], cwd=root).splitlines()]
+    entries = [(meta.split()[2].decode(), path.decode()) for meta, path in entries
+               if meta.split()[1] == b'blob' and path.endswith(b'.c') and path.decode().startswith(SPLIT_C_DIRS)]
+    if not entries:
+        return b''
+    data = subprocess.run(['git', 'cat-file', '--batch'], cwd=root, check=True, capture_output=True,
+                          input=''.join(blob + '\n' for blob, _ in entries).encode()).stdout
+    out, pos = [], 0
+    for blob, path in entries:
+        end = data.index(b'\n', pos)
+        size = int(data[pos:end].split()[2])
+        text = data[end + 1:end + 1 + size].decode('utf-8')
+        pos = end + 1 + size + 1
+        defined, asm, rodata = c_scan(text)
+        out.append(f'{path}\tD:{",".join(defined)}\tA:{",".join(asm)}\tR:{",".join(rodata)}\n')
+    return ''.join(sorted(out)).encode()
+
+
 def split_digest(rev, root=ROOT):
-    """SHA-256 of the split inputs' tree entries at REV (`git ls-tree`: mode, blob id, path), with the split format."""
+    """SHA-256 of the split inputs' tree entries at REV (`git ls-tree`: mode, blob id, path) and of splat's C scan of the
+    segment C files (`c_scan_listing`), with the split format."""
     if not REV.fullmatch(rev):
         raise ValueError('codesnap: expected a full revision')
     # ls-tree does not expand globs: list the tree and match here (a folder entry matches everything below it)
@@ -88,7 +148,7 @@ def split_digest(rev, root=ROOT):
     listing = b''.join(line for line in lines if split_input(line.split(b'\t', 1)[1].rstrip(b'\n').decode()))
     if not listing:
         raise ValueError('codesnap: no split inputs at ' + rev)
-    return sha256(b'mml-split-%d\n' % SPLIT_FORMAT + listing)
+    return sha256(b'mml-split-%d\n' % SPLIT_FORMAT + listing + b'c-scan\n' + c_scan_listing(rev, root))
 
 
 def split_snapshot(digest, base=None):

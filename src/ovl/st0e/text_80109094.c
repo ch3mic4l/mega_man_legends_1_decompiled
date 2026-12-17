@@ -498,10 +498,7 @@ void Stg_entry_object_step(StgRec *arg0);
  * sets f38.y and f0E = 8, or moves the player to f38 and starts func_8001A050(0x176). Other stages pick f10 from
  * f0F, then adjust f38.y and f05 from D_800C1CAA, D_800C1CA6 or D_800C1CA8. Always ends with f08 = 1, f40 =
  * 0x2C808080, f0D = 0x78, Stg_entry_object_step(rec). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: P-Q1 (2026-11-29) admits the register-only height copy w2. P-Q2 admits a typed matrix at +0x18.
- * This body retains pad[4] (frame-pad), the D_800C1CA4 address across three calls (addr-across-call), and the raw
- * +0x2C pointer (D7). PS1 build is INCLUDE_ASM. Functest: st0e_Stg_init_entry_object (entryinit.h). */
+/* PS1EXACT(M34/P4/D17/D7): The word at +0x28 writes matrix padding through the record view. Keep pad[4], the saved flag address and raw +0x2C pointer. */
 void Stg_init_entry_object(StgRec *rec) {
     PL_WORK *pl;
     u8 *p2c;
@@ -644,9 +641,6 @@ void Stg_init_entry_object(StgRec *rec) {
     rec->f0D = 0x78;
     Stg_entry_object_step(rec);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_init_entry_object);
-#endif
 
 /* Calls St0e_entry_object_phases[f09](rec) as a StgFn, then func_80051B68(rec, 5, -1, 0). */
 void Stg_entry_object_step(StgRec *rec) {

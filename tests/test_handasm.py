@@ -1,4 +1,5 @@
-"""The "hand-written assembly" tier (FM8-R R4, restored by TAIL-Q2 (a) + TAIL-Q2b, user 2026-12-15; m7-hasmtier1):
+"""The "hand-written assembly" tier (FM8-R R4, restored by TAIL-Q2 (a) + TAIL-Q2b, user 2026-12-15; m7-hasmtier1; the scratchpad
+pair of game_800155A4 joined by TAILPLAN-Q2c, user 2026-12-17; m7-hasmtier2):
 tools/handasm.py's fixed list, tools/progress.py's `handasm` tier (counted apart, not credited, not FUNCTIONAL), and the
 tier order tools/demotecheck.py and tools/reportfill.py read."""
 import shutil
@@ -34,32 +35,49 @@ void Memory_clear_mask_bits(void) {}
 '''
 
 
-def test_the_list_is_the_nine_of_the_block():
-    assert handasm.NAMES == {"Stack_switch_high", "Stack_restore_high", "Memory_copy_blocks16", "func_800176DC",
-                             "Cd_flush_marked_image_pages", "Memory_range_zero", "Memory_range_clear",
-                             "Memory_range_is_clear", "Memory_clear_mask_bits"}
+BLOCK_NINE = {"Stack_switch_high", "Stack_restore_high", "Memory_copy_blocks16", "func_800176DC",
+              "Cd_flush_marked_image_pages", "Memory_range_zero", "Memory_range_clear",
+              "Memory_range_is_clear", "Memory_clear_mask_bits"}
+SCRATCHPAD_PAIR = {"Stack_switch_scratchpad", "Stack_restore_scratchpad"}
+BLOCK_SOURCE = "src/main/game_80017618.c"
+PAIR_SOURCE = "src/main/game_800155A4.c"
+
+
+def test_the_list_is_the_nine_of_the_block_and_the_scratchpad_pair():
+    assert handasm.MEMBERS == {BLOCK_SOURCE: ("main/game_80017618", BLOCK_NINE),
+                               PAIR_SOURCE: ("main/game_800155A4", SCRATCHPAD_PAIR)}
+    assert handasm.NAMES == BLOCK_NINE | SCRATCHPAD_PAIR
     assert handasm.census_key("main/game_80017618:Memory_range_is_clear")
     assert not handasm.census_key("main/game_80017618:Fade_draw_overlay")      # the rest of the unit is open
     assert not handasm.census_key("main/game_80012345:Memory_range_zero")
-    assert handasm.in_source("src/main/game_80017618.c", "Stack_switch_high")
+    assert handasm.census_key("main/game_800155A4:Stack_switch_scratchpad")
+    assert handasm.census_key("main/game_800155A4:Stack_restore_scratchpad")
+    assert not handasm.census_key("main/game_800155A4:Screen_curtain_draw")    # the rest of game_800155A4 is open
+    assert not handasm.census_key("main/game_80017618:Stack_switch_scratchpad")  # each name only in its own file
+    assert not handasm.census_key("main/game_800155A4:Stack_switch_high")
+    assert handasm.in_source(BLOCK_SOURCE, "Stack_switch_high")
     assert handasm.in_source("/tmp/x/src/main/game_80017618.c", "Stack_switch_high")
-    assert not handasm.in_source("src/main/game_80017618.c", "Sound_init")
+    assert not handasm.in_source(BLOCK_SOURCE, "Sound_init")
     assert not handasm.in_source("src/main/game_8001.c", "Stack_switch_high")
+    assert handasm.in_source(PAIR_SOURCE, "Stack_restore_scratchpad")
+    assert not handasm.in_source(PAIR_SOURCE, "Stack_switch_high")
+    assert not handasm.in_source(BLOCK_SOURCE, "Stack_switch_scratchpad")
+    assert handasm.names_in("/w/" + PAIR_SOURCE) == SCRATCHPAD_PAIR and handasm.names_in("src/main/x.c") == frozenset()
 
 
 @needs_cpp
 def test_progress_counts_only_functional_block_functions_as_handasm(tmp_path):
-    src = tmp_path / handasm.SOURCE
+    src = tmp_path / BLOCK_SOURCE
     src.parent.mkdir(parents=True)
     src.write_text(BLOCK)
     flags = [*FLAGS, f"-I{tmp_path}"]
-    tiers = progress.source_tiers(handasm.SOURCE, flags, tmp_path, fakematch_tier=True)
+    tiers = progress.source_tiers(BLOCK_SOURCE, flags, tmp_path, fakematch_tier=True)
     assert tiers["Memory_range_zero"] == "handasm"          # FUNCTIONAL form, on the list
     assert tiers["Fade_draw_overlay"] == "functional"       # FUNCTIONAL form, not on the list
     assert tiers["Memory_range_clear"] == "asm"             # only the FUNCTIONAL form is relabelled
     assert tiers["Memory_clear_mask_bits"] == "matching"    # a match would show as such (R4 forbids it; the tier never hides it)
     # without the full tier split (tools/next.py's view) the form is plain FUNCTIONAL
-    assert progress.source_tiers(handasm.SOURCE, flags, tmp_path)["Memory_range_zero"] == "functional"
+    assert progress.source_tiers(BLOCK_SOURCE, flags, tmp_path)["Memory_range_zero"] == "functional"
     # the same names in another file are not the block
     other = tmp_path / "src/main/game_other.c"
     other.write_text(BLOCK)
@@ -102,7 +120,9 @@ def test_handasm_ranks_with_functional():
 
 
 @needs_cpp
-def test_the_real_block_is_nine_handasm_functions():
-    flags = progress.unit_cpp_flags(handasm.UNIT, handasm.SOURCE)
-    tiers = progress.source_tiers(handasm.SOURCE, flags, ROOT, fakematch_tier=True)
-    assert {n for n, t in tiers.items() if t == "handasm"} == handasm.NAMES
+@pytest.mark.parametrize("source", sorted(handasm.MEMBERS))
+def test_the_real_sources_hold_exactly_their_handasm_functions(source):
+    unit, names = handasm.MEMBERS[source]
+    flags = progress.unit_cpp_flags(unit, source)
+    tiers = progress.source_tiers(source, flags, ROOT, fakematch_tier=True)
+    assert {n for n, t in tiers.items() if t == "handasm"} == names

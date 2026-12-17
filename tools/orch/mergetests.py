@@ -113,6 +113,7 @@ SCANS = {
     "tests/test_branches.py": ("tools/",),                      # no operational "master" literal in tools/**.py, **.sh
     "tests/test_branches_servbot.py": ("config/branches.yaml", "config/servbot.yaml"),   # git.base = integration (m7-cutprep1)
     "tests/test_farm_placement.py": ("tools/",),                # no farm-host selection option in any tools/ file
+    "tests/test_gatecode.py": ("config/splat.us.",),           # every config/splat.us.*.yaml has the C scan codesnap keys (m7-codesnapkey1)
     "tests/test_mergetests_range.py": ("tools/orch/pytest_hook/",),   # copies the real hook files into its lane fixture
     "tests/test_orch_mergetests.py": ("tests/",),               # its guard reads every tests/test_*.py (m7-mergesel1fix1)
     "tests/test_namingsplit.py": ("docs/naming.md", "docs/naming-log.md", "docs/naming/", "docs/naming-log/"),   # the split, sizes

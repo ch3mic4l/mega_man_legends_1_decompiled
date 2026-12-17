@@ -896,6 +896,9 @@ still apply.
     `Memory_range_is_clear` reached a match under the lift and devicelint D4 refused it (m7-hasm1), so all nine stay out of
     every pool as their own "hand-written assembly" tier (TAIL-Q2 (a)): INCLUDE_ASM on the PS1, the PC C and functests kept, R4
     restored, the [M29] extension to `Stack_switch_high`/`Stack_restore_high` withdrawn.
+  - User 2026-12-17 (TAILPLAN-Q2c, 00:43; m7-hasmtier2): main `Stack_switch_scratchpad` and `Stack_restore_scratchpad`
+    (game_800155A4, F004/F005) join the hand-written assembly tier as its tenth and eleventh functions; no attempt, and the
+    withdrawn inline-asm macro is not revived.
 
 ### M30: User 2026-11-07, retry16d (STG_SET_SCALEZ_COLOUR)
 

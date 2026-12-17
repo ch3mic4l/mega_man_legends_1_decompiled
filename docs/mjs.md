@@ -499,7 +499,13 @@ is no cheaper per job (80 s bootstrap); its gain is placement off the two home h
 when splat's inputs change, so it is published once per **split digest**: the SHA-256 of the `git ls-tree` entries at REV of
 `config/splat.us.*`, `config/symbols.us.*`, `config/units.us.yaml`, `config/overlays.us.yaml`, `config/disc.us.yaml`,
 `tools/split_asm.py`, `tools/expected.py`, `tools/extract_ovl.py`, `tools/mmlarc.py`, `tools/disc/` and `requirements.txt`
-(`codesnap.SPLIT_INPUTS`; the payload bytes splat reads are fixed by the disc and checked by the extract recipe). It holds no
+(`codesnap.SPLIT_INPUTS`; the payload bytes splat reads are fixed by the disc and checked by the extract recipe), **plus what
+splat's C scan reads from each segment C file** (`src/main/`, `src/logo/`, `src/ovl/`; `codesnap.c_scan`): its `INCLUDE_ASM` and
+`INCLUDE_RODATA` targets and the functions it defines, comment-stripped with splat's own patterns (m7-codesnapkey1, `SPLIT_FORMAT`
+2). splat writes a `nonmatchings/*.s` only for a function the C still `INCLUDE_ASM`s, and the defined set feeds its
+`undefined_*_auto.txt`, so a snapshot made where a function was already C lacks the `.s` a revision that still includes it needs
+(MJS 261217-001645-0f5563: `Sound_stop_used_slots.s`, lane snapshot reused at mml1-1.0); format 1 keyed on the split inputs only and
+is retired. Other C edits (bodies, comments, types, `src/pc/`) keep the digest. It holds no
 compiled object, ELF, expected object or generated link script (`*.aliases.ld`, `*.symbols.ld`, `*.undefined.ld`): the job's
 `ninja` rebuilds those from REV's own source (a fresh checkout has no `.ninja_log`, so ninja rebuilds every output it has an edge
 for). The job recomputes the digest from its own checkout and refuses a snapshot whose name does not match it, then the usual
@@ -512,8 +518,9 @@ per digest, in a home job (about the cost of `make expected`):
 ```
 
 It publishes `/mjs/runs/mml-codesnap/split-<digest>/` (atomic, never replaced); `codesnap.py verify-split --rev REV` checks
-the one REV resolves to. On the integration branch 3 of 1,372 commits from 2026-12-06 to 12-09 changed a split input, so one
-snapshot serves most gates; a changed digest falls back home until someone produces its snapshot.
+the one REV resolves to. Before the C scan joined the key, 3 of 1,372 integration commits (2026-12-06 to 12-09) changed a split
+input; every promotion or demotion (an `INCLUDE_ASM` added or removed) now changes it too, and a changed digest falls back home
+until someone produces its snapshot.
 
 The PC build needs the matching build's main ELF, so build/check PS1 first in
 the same job, as above. MJS chooses the host. For asynchronous

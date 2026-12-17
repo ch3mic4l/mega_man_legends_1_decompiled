@@ -72,16 +72,84 @@ PS1_LAYOUT(StgDisp, 0x9A);
  * previous motion, display fields and distance; queues sound 0x127 and goes to state 3
  * on an immediate contact. The flags byte at +0 is stored back unchanged
  * (STG_REWRITE_FLAGS, user ruling 2026-11-10, question 25). */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: MATCH as written (linked, m7-fabletest1 r1) with the ps1-split macros PS1_RESIDUE and PS1_GET_S8_SCALAR; promoted
- * under the ps1-split marker it is lint-clean (docs/hard/hard-m7-fabletest1.md). Held on one question, as shl_09
- * Shl09_update_attachment_matrix: the signed player byte +0x51E (PlTail.f51E) indexes the eight-row D_80089C6C, and no write path
- * proves it 0..7 (user ruling 2026-11-29: FUNCTIONAL until the bound is proved). The PS1 build is INCLUDE_ASM; functest
- * shl_05_Shl05_initialize_shot. */
 typedef union { StgPos point; s16 values[4]; } Shl05Pos;
 typedef union { StgPos32 point; s32 values[4]; } Shl05Fix;
 typedef struct { u8 prefix[0x14]; Shl05Pos pos; Shl05Fix fix; Shl05Pos previous_pos; Shl05Fix previous_fix; } Shl05Motion;
 PS1_LAYOUT(Shl05Motion, 0x44);
+#ifdef NON_MATCHING
+/* FUNCTIONAL arm of a PS1-exact function ([P21] two-arm form; ZERODIFF-Q1 (a), user 2026-12-16): the text of the arm below is MATCH as
+ * written (linked, m7-fabletest1 r1) with the ps1-split macros PS1_RESIDUE and PS1_GET_S8_SCALAR (docs/hard/hard-m7-fabletest1.md), but
+ * the signed player byte +0x51E (PlTail.f51E) indexes the eight-row D_80089C6C, and no write path proves it 0..7 ([P5] bound-overrun,
+ * user ruling 2026-11-29; as shl_09 Shl09_update_attachment_matrix). So that indexed form builds for the PS1 only, and this PC body
+ * reads the scale halfword the original reads, at the table's address + 8 * level + 4 in the RAM image (inside main RAM for every
+ * signed byte: defined C; not a clamp). Functest shl_05_Shl05_initialize_shot (levels -128, -1, 8 and 127 beside 0..7). */
+/* PS1-layout: the velocity scale (+4) of row i of D_80089C6C through the RAM image, for any signed byte i (the extent past the eight rows is unproven). */
+#define SHOT_SCALE(i) (*PS1_P(s16, PS1_A(D_80089C6C) + (u32)((s32)(i) * 8 + 4)))
+void Shl05_initialize_shot(StgRec *shot) {
+    SVECTOR direction;
+    SVECTOR rotation;
+    VECTOR velocity;
+    MATRIX matrix;
+
+    PS1_RESIDUE(rotation.pad);
+    PS1_RESIDUE(direction.pad);
+    Nearobj_mask_clear(shot->f0C);
+    STG_REWRITE_FLAGS(shot->f00);
+    shot->f09 = 0;
+    shot->f0B = 0;
+    shot->state = 0;
+    shot->f0E = 0;
+    shot->fC4 = 0;
+    PS1_SET_HALF_BYTE_BYTE(shot->fC8, shot->fCA, shot->fCB, 0, 0, 0);
+    shot->f06 |= 0x20;
+    rotation.vx = Camera_get_shot_pitch();
+    rotation.vy = shot->f64 & 0xFFF;
+    rotation.vz = 0;
+    RotMatrixYXZ(&rotation, &matrix);
+    direction.vx = 0;
+    direction.vy = 0;
+    direction.vz = -0x1000;
+    ApplyMatrix(&matrix, &direction, &velocity);
+    direction.vx = velocity.vx;
+    direction.vy = velocity.vy;
+    direction.vz = velocity.vz;
+    /* the signed player byte is read for each axis, as the original loads it */
+    shot->vel_x = (direction.vx * SHOT_SCALE(((PL_WORK *)D_800B51B0)->f4F4.f51E)) >> 4;
+    shot->vel_y = (direction.vy * SHOT_SCALE(((PL_WORK *)D_800B51B0)->f4F4.f51E)) >> 4;
+    shot->vel_z = (direction.vz * SHOT_SCALE(((PL_WORK *)D_800B51B0)->f4F4.f51E)) >> 4;
+    shot->accel_x = 0;
+    shot->f50 = 0;
+    shot->f7C = 0;
+    shot->f88 = 0x3D48000E;
+    shot->f8C = 0x2C808080;
+    shot->accel_y = 0x200;
+    func_80030150(((Shl05Motion *)shot)->fix.values, ((Shl05Motion *)shot)->pos.values);
+    ((Shl05Motion *)shot)->previous_fix.point.x = (s32)((u32)((Shl05Motion *)shot)->fix.point.x - ((u32)(s32)shot->vel_x << 10));
+    ((Shl05Motion *)shot)->previous_fix.point.y = ((Shl05Motion *)shot)->fix.point.y;
+    ((Shl05Motion *)shot)->previous_fix.point.z = (s32)((u32)((Shl05Motion *)shot)->fix.point.z - ((u32)(s32)shot->vel_z << 10));
+    func_80030150(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
+    shot->f78 = (s32)PS1_A(Shl05_collision_bounds);
+    ((StgDisp *)shot)->f96 = Shl05_display_size_pairs[0]; /* PS1-layout */
+    ((StgDisp *)shot)->f97 = Shl05_display_heights[0]; /* PS1-layout */
+    ((StgDisp *)shot)->f98 = 0x18;
+    shot->f00 |= 2;
+    shot->f74 = 1;
+    Shl05_update_distance_value(shot);
+    ((StgDisp *)shot)->f90 = shot->pos.x;
+    ((StgDisp *)shot)->f92 = shot->pos.y - 8;
+    ((StgDisp *)shot)->f94 = shot->pos.z;
+    shot->f0E &= 0xFB;
+    shot->f08++;
+    func_8001A050(0x127, &shot->pos);
+    /* NEEDED: the asm tests only the low halfword of the result (sll 16); without the (s16): 3 differing lines, 616 -> 612 B (formlint) */
+    if ((s16)Shl05_resolve_shot_contact(shot) != 0) {
+        shot->f08 = 3;
+        shot->f0D = 0;
+    }
+}
+#undef SHOT_SCALE
+#else
+/* PS1EXACT(P5 bound-overrun): indexes the eight-row D_80089C6C by the unchecked signed player byte +0x51E, as the original */
 void Shl05_initialize_shot(StgRec *shot) {
     SVECTOR direction;
     SVECTOR rotation;
@@ -144,8 +212,6 @@ void Shl05_initialize_shot(StgRec *shot) {
         shot->f0D = 0;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/shl_05/nonmatchings/text", Shl05_initialize_shot);
 #endif
 
 extern s8 Game_stage[];

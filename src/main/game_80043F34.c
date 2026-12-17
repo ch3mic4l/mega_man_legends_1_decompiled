@@ -246,7 +246,6 @@ extern s16 Stage_fade_scale_bound_kind1[];  /* kind 1: the bound of f3E */
 extern s16 Stage_fade_scale_bound_kind2[];  /* kind 2: the bound of f3E */
 extern u8 Stage_fade_level_step_kind2[];   /* kind 2: the step added to f0A */
 
-#ifdef NON_MATCHING
 /* The fade colour word from a level: the grey `level` in all three bytes under the code 2 (a negative level is 0 where the kind clamps it first). */
 static inline u32 Stg_fx_color(s32 level) {
     u32 colour = ((u32)level << 8) | 0x02000000;
@@ -260,12 +259,13 @@ static inline u32 Stg_fx_color(s32 level) {
  * original's `break 7` trap; not run (-1 only traps with the dividend 0x80000000, `break 6`, which the 16-bit operands shifted by 7 cannot reach). What matched: the asm's
  * case order (the default first, the end block in kind 2), the rate pair through the one pointer `rate`, the limit and the level in one variable for all kinds (kind 5's is
  * its countdown times 16), each kind's default level in an else branch, the colour word inline, the matrix end in the body (m7-lane6big8, m7-fablepass7, m7-fablepass7fix1,
- * m7-fp7fixa1). FUNCTIONAL: functest src/pc/functest/Stage_fade_step.c. It stays behind the guard for its interface, not for its accesses: StgFx_step_effect calls it
+ * m7-fp7fixa1). PS1-exact ([P21], single-body form, TAIL-Q1b; ZERODIFF-Q1 (a), user 2026-12-16; was FUNCTIONAL): functest src/pc/functest/Stage_fade_step.c. It is neither MATCHING nor FAKEMATCH for its interface, not for its accesses: StgFx_step_effect calls it
  * through ObjFn, void(u8 *), so it takes the record as `u8 *rec` and converts it, a hand cast that a marked ps1-split body may not hold (devicelint D17), and a
  * `StgInitRec *` parameter instead is an incompatible call through ObjFn ([P5]; the m7-fp7fixa1 review, m7-fp7fixa1fix1). The accesses are in the forms ruling FP7FIX-Q1 (a)
  * (user 2026-12-03) names: the matrix area +0x18..+0x37 is declared as eight words (StgFx_init_effect resets them as words); the original stores the scale as three
  * halfwords on its diagonal (PS1_SET_WORD_HALF) and hands the area to RotMatrixY as a MATRIX (PS1_CALL_MATRIX_WORDS). With the typed parameter in place of the conversion
  * line these statements linked byte-identical (`aa729b7779`, `tools/diff.py Stage_fade_step`: MATCH). */
+/* PS1EXACT(P4/P5 D17): the measured exact C: the `u8 *` parameter of the ObjFn interface converted to the record by a hand cast beside the ps1-split macros */
 void Stage_fade_step(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
     StgFxRate *rate = &fx->rate; /* the asm keeps the pair's address in its own register through every kind */
@@ -410,9 +410,6 @@ void Stage_fade_step(u8 *rec) {
     PS1_SET_WORD_HALF(fx->f18, 0, scale); /* m[0][0] */
     PS1_CALL_MATRIX_WORDS(RotMatrixY, (s32)((u8)(turn + 1) << 7), fx->f18, fx->f1C, fx->f20, fx->f24, fx->f28, fx->f2C, fx->f30, fx->f34);
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_fade_step);
-#endif
 
 /* Row 1 of StgFx_state_handlers, the stage effect record's per-state handlers (index +9): an empty state.
  * The dispatcher passes the record through ObjFn; nothing is read. */
@@ -1615,11 +1612,43 @@ extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp wind
  * mode byte D_800C1B6B (signed) times 8 leaves Pickup_amounts (four halfwords; mode 1 reads 0x8008A688) and the fixture's mode -2 reads
  * before Pickup_life_amounts; the entry f0A is not bounded (kind 1 entry 4 reads 0x80097EFC, inside the angle-step table Stage_pickup_spray_angle_steps). No linked
  * object covers those reads, so the flat tables are not an honest extent (m7-retry41m r1 review, finding 1).
- * The assembly-derived fixture is src/pc/functest/Stage_effect_pickup_test.c. */
+ * So that indexed form builds for the PS1 only (the PS1-exact arm below, [P21] two-arm form; ZERODIFF-Q1 (a), user 2026-12-16), and this PC body reads the halfwords the original
+ * reads, at each table's address + 2 * index in the RAM image (inside main RAM for every kind, entry and mode byte: defined C; not a clamp).
+ * The assembly-derived fixture is src/pc/functest/Stage_effect_pickup_test.c (rows -128 to 127, kinds and entries past the tables). */
 /* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of Pickup_reach for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
  * Then the state byte f08 is 5 and the kind 0 takes the amount Pickup_amounts[row D_800C1B6B * 8 + f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of Pickup_life_amounts
  * with Player_change_life. */
+/* PS1-layout: the halfword at table + 2 * i through the RAM image, for any index i (the extent past the linked tables is unproven). */
+#define PICKUP_HALF(table, i) (*PS1_P(u16, PS1_A(table) + (u32)((s32)(i) * 2)))
+void Stage_effect_pickup_test(u8 *rec) {
+    StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
+    s32 kind = rec[3]; /* PS1-layout: the kind byte f03; four halfwords a kind */
+    s32 entry = rec[0xA]; /* PS1-layout: the entry byte f0A */
+    s32 dx = D_800B51C4[0] - pos->x;
+    u32 reach = PICKUP_HALF(Pickup_reach, kind * 4 + entry);
+    u32 rise;
+
+    if ((u32)(dx + reach + 0x32) > (u32)(reach * 2 + 0x64)) {
+        return;
+    }
+    if ((u32)(reach * 2 + 0x64) < (u32)(D_800B51C8[0] - pos->z + reach + 0x32)) {
+        return;
+    }
+    rise = (u32)(D_800B51C6[0] - pos->y + reach);
+    if (reach * 2 + 0x96 < rise) {
+        return;
+    }
+    rec[8] = 5; /* PS1-layout: the state byte f08 */
+    if (rec[3] == 0) { /* PS1-layout: the kind byte f03 */
+        Game_zenny_add(PICKUP_HALF(Pickup_amounts, D_800C1B6B[0] * 8 + entry), 0, 0);
+    } else {
+        Player_change_life(PICKUP_HALF(Pickup_life_amounts, D_800C1B6B[0] * 8 + entry), 0);
+    }
+}
+#undef PICKUP_HALF
+#else
+/* PS1EXACT(P5 bound-overrun): indexes Pickup_reach by the unbounded entry f0A and Pickup_amounts / Pickup_life_amounts by the signed mode byte D_800C1B6B, as the original */
 void Stage_effect_pickup_test(u8 *rec) {
     u16 *table = Pickup_reach;
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
@@ -1649,8 +1678,6 @@ void Stage_effect_pickup_test(u8 *rec) {
         Player_change_life(amounts[entry], 0);
     }
 }
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80043F34", Stage_effect_pickup_test);
 #endif
 
 
