@@ -396,6 +396,100 @@ def test_split_digest_follows_split_inputs_not_source(tmp_path):
     assert cs.split_digest(symbols, root) != d0
 
 
+def test_split_digest_follows_splats_c_scan(tmp_path):
+    """m7-codesnapkey1: splat writes a nonmatchings/*.s only for an INCLUDE_ASM target, so the INCLUDE_ASM set (and the
+    INCLUDE_RODATA and defined-function sets splat's C scan reads) is part of the key; the rest of the C text is not."""
+    root, git = repo(tmp_path)
+    asm = commit(root, git, "src/main/a.c", 'INCLUDE_ASM("asm/us/main/nonmatchings/a", f);\n')
+    d0 = cs.split_digest(asm, root)
+    body = commit(root, git, "src/main/a.c", '/* INCLUDE_ASM("x", g); */\nINCLUDE_ASM("asm/us/main/nonmatchings/a", f);\n')
+    assert cs.split_digest(body, root) == d0  # a comment is not scanned
+    promoted = commit(root, git, "src/main/a.c", "void f(void) {\n}\n")
+    assert cs.split_digest(promoted, root) != d0  # one INCLUDE_ASM became C: a different key
+    edited = commit(root, git, "src/main/a.c", "void f(void) {\n    int x = 1;\n}\n")
+    assert cs.split_digest(edited, root) == cs.split_digest(promoted, root)  # a body edit is not
+    rodata = commit(root, git, "src/main/a.c", 'void f(void) {\n}\nINCLUDE_RODATA("asm/us/main/nonmatchings/a", D_1);\n')
+    assert cs.split_digest(rodata, root) != cs.split_digest(promoted, root)
+    (root / "src/pc").mkdir(parents=True)
+    (root / "src/pc/p.c").write_text("void p(void) {\n}\n")
+    subprocess.run([*git, "-C", str(root), "add", "src/pc"], check=True)
+    subprocess.run([*git, "-C", str(root), "commit", "-q", "-m", "pc"], check=True)
+    pc = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+    assert cs.split_digest(pc, root) == cs.split_digest(rodata, root)  # src/pc is no splat segment
+
+
+def test_c_scan_reads_what_splat_reads():
+    text = ('// INCLUDE_ASM("a", commented);\nstatic s32 helper(s32 x) {\n    return x;\n}\n'
+            'INCLUDE_ASM("asm/us/main/nonmatchings/a", Sound_stop_used_slots);\n'
+            'INCLUDE_ASM("asm/us/main/nonmatchings/a", f(1));\nINCLUDE_RODATA("asm/us/main/nonmatchings/a", D_2);\n')
+    defined, asm, rodata = cs.c_scan(text)
+    assert defined == ["helper"] and asm == ["Sound_stop_used_slots", "f(1"] and rodata == ["D_2"]
+
+
+def test_c_scan_patterns_equal_the_pinned_splats():
+    c = pytest.importorskip("splat.segtypes.common.c")
+    assert (cs.SPLAT_STRIP_C_COMMENTS.pattern, cs.SPLAT_STRIP_C_COMMENTS.flags) == (
+        c.STRIP_C_COMMENTS_RE.pattern, c.STRIP_C_COMMENTS_RE.flags)
+    assert (cs.SPLAT_C_FUNC.pattern, cs.SPLAT_C_FUNC.flags) == (c.C_FUNC_RE.pattern, c.C_FUNC_RE.flags)
+    sample = 'INCLUDE_ASM("a/b", f);\nvoid g(void) {\n}\nINCLUDE_RODATA("a/b", D_1);\n'
+    seg = c.CommonSegC
+
+    class Opts:
+        use_legacy_include_asm = False
+    import splat.util.options as options
+    had = hasattr(options, "opts")
+    old = getattr(options, "opts", None)
+    options.opts = Opts()
+    try:
+        expect = (sorted(m.group(1) for m in c.C_FUNC_RE.finditer(seg.strip_c_comments(sample))),
+                  sorted(seg.find_include_asm(seg.strip_c_comments(sample))),
+                  sorted(seg.find_include_rodata(seg.strip_c_comments(sample))))
+    finally:
+        if had:
+            options.opts = old
+        else:
+            del options.opts
+    assert cs.c_scan(sample) == tuple(expect)
+
+
+def test_every_splat_yaml_uses_the_scanned_form_and_folders():
+    import yaml
+    for path in sorted((ROOT / "config").glob("splat.us.*.yaml")):
+        opts = yaml.safe_load(path.read_text())["options"]
+        assert opts.get("use_legacy_include_asm") is False, path.name
+        assert (opts["src_path"].rstrip("/") + "/").startswith(cs.SPLIT_C_DIRS), path.name
+
+
+def test_a_split_snapshot_never_serves_another_include_asm_set(tmp_path, monkeypatch):
+    """The 2026-12-17 failure: a snapshot produced where Sound_stop_used_slots was already C (no nonmatchings .s) was reused
+    for a revision that still INCLUDE_ASMs it. Now the two revisions have different keys: no reuse, and install refuses."""
+    root, git = repo(tmp_path)
+    still_asm = commit(root, git, "src/main/a.c", 'INCLUDE_ASM("asm/us/main/nonmatchings/a", Sound_stop_used_slots);\n')
+    producer = commit(root, git, "src/main/a.c", "void Sound_stop_used_slots(void) {\n}\n")
+    folder = cs.publish(root, producer, tmp_path / "snaps", split=cs.split_digest(producer, root))
+    _, digest = cs.verify(folder, producer, split=cs.split_digest(producer, root))
+    monkeypatch.setattr(cs, "SNAPSHOTS", tmp_path / "snaps")
+    assert cs.resolve(producer, root) == (folder, digest, "split")
+    assert cs.resolve(still_asm, root) is None  # falls back home until its own split snapshot exists
+    checkout = tmp_path / "checkout"
+    subprocess.run(["git", "clone", "-q", str(root), str(checkout)], check=True)
+    subprocess.run(["git", "-C", str(checkout), "checkout", "-q", still_asm], check=True)
+    with pytest.raises(ValueError, match="does not match the checkout"):
+        cs.install(folder, checkout, still_asm, digest, split=True)
+
+
+def test_a_format_1_split_snapshot_is_retired(tmp_path):
+    root, _git = repo(tmp_path)
+    rev = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
+    split = cs.split_digest(rev, root)
+    folder = cs.publish(root, rev, tmp_path / "snaps", split=split)
+    manifest = json.loads((folder / "manifest.json").read_text())
+    assert cs.SPLIT_FORMAT == 2 and manifest["split_format"] == 2
+    manifest["split_format"] = 1
+    with pytest.raises(ValueError, match="digest mismatch"):
+        cs.check_manifest(manifest, rev, split)
+
+
 def test_split_snapshot_holds_splat_outputs_only_and_resolves_for_a_matching_revision(tmp_path, monkeypatch):
     root, git = repo(tmp_path)
     rev = subprocess.check_output(["git", "-C", str(root), "rev-parse", "HEAD"], text=True).strip()
