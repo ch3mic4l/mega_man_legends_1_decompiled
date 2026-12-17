@@ -196,42 +196,42 @@ void St19_step_flag_34_transition_41(StgRec *r) {
 void St19_step_area_02_idle(StgRec *unused) {}
 
 void Scene_spawn_list(void *);
-extern u8 D_801171A8[];
+extern u8 St19_spawn_list_6BC0_2[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171A8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St19_spawn_list_6BC0_2 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St19_spawn_list_set_FF_6BC0_2(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801171A8);
+        Scene_spawn_list(St19_spawn_list_6BC0_2);
         obj->f04 = 0xFF;
     }
 }
 
-extern u8 D_80117188[];
+extern u8 St19_spawn_list_6BC0_3[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80117188 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St19_spawn_list_6BC0_3 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St19_spawn_list_set_FF_6BC0_3(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80117188);
+        Scene_spawn_list(St19_spawn_list_6BC0_3);
         obj->f04 = 0xFF;
     }
 }
 
-extern u8 D_801171B0[];
+extern u8 St19_spawn_list_6BD0_2[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171B0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St19_spawn_list_6BD0_2 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St19_spawn_list_set_FF_6BD0_2(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801171B0);
+        Scene_spawn_list(St19_spawn_list_6BD0_2);
         obj->f04 = 0xFF;
     }
 }
 
-extern u8 D_80117190[];
+extern u8 St19_spawn_list_6BD0_3[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_80117190 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St19_spawn_list_6BD0_3 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St19_spawn_list_set_FF_6BD0_3(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_80117190);
+        Scene_spawn_list(St19_spawn_list_6BD0_3);
         obj->f04 = 0xFF;
     }
 }
@@ -350,22 +350,22 @@ void St19_release_scene_actors_by_flag_52(StgRec *scene) {
     }
 }
 
-extern u8 D_801171C8[];
+extern u8 St19_spawn_list_6C00_2[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171C8 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St19_spawn_list_6C00_2 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St19_spawn_list_set_FF_6C00_2(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801171C8);
+        Scene_spawn_list(St19_spawn_list_6C00_2);
         obj->f04 = 0xFF;
     }
 }
 
-extern u8 D_801171A0[];
+extern u8 St19_spawn_list_6C00_3[];
 
-/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list D_801171A0 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
+/* Once-only spawn: while the record's byte f04 (offset 0x04) is 0, spawns the objects of the list St19_spawn_list_6C00_3 with Scene_spawn_list, then sets f04 to 0xFF so it does not run again. */
 void St19_spawn_list_set_FF_6C00_3(StgRec *obj) {
     if (obj->f04 == 0) {
-        Scene_spawn_list(D_801171A0);
+        Scene_spawn_list(St19_spawn_list_6C00_3);
         obj->f04 = 0xFF;
     }
 }
