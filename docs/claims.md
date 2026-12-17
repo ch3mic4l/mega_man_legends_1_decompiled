@@ -783,6 +783,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane9 | m7-ps1exact5 r1: src/ovl/st00/text.c (Stg_entry_setup), src/ovl/st1a/text_80103CB8.c (Stg_transition_step), docs/claims.md (own row) | live |
 | lane9 | m7-ps1exact5 r1: src/ovl/st00/text.c (Stg_entry_setup), src/ovl/st1a/text_80103CB8.c (Stg_transition_step), docs/claims.md (own row) | released |
 | lane9 | m7-ps1exact5 r1: src/ovl/st00/text.c (Stg_entry_setup), src/ovl/st1a/text_80103CB8.c (Stg_transition_step), docs/claims.md (own row), tools/orch/tippick.py, tests/test_orch_tippick.py | live |
+| lane9 | m7-ps1exact5 r1: src/ovl/st00/text.c (Stg_entry_setup), src/ovl/st1a/text_80103CB8.c (Stg_transition_step), docs/claims.md (own row), tools/orch/tippick.py, tests/test_orch_tippick.py | released |
 
 ## Coordination point: `game_80037534.c`
 
