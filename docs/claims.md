@@ -873,7 +873,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane7 | m7-handround2 r1: docs/claims.md (own row), docs/hard/hard-m7-handround2.md (hand attempts), src/ovl/st17/text_8011552C.c (Stg_spawn_linked_records only), src/ovl/st03/text.c (St03_step_area_2_scene_select only), src/main/game_800485E4.c (Hud_draw_weapon_gauge only), src/main/game_80017618.c (Sound_init only), docs/naming/st17.md, docs/naming/st03.md, docs/naming/main-80040000.md, docs/naming/main-80010000.md (own sections if promoted), local test: lane tip (orchestrator) | released |
 | lane6 | m7-taildocs1 r1: `docs/claims.md` (own row), `docs/hard/tail-census.md`, `docs/hard.md` (tail Final / candidate lists and totals), `docs/hard/hard-m7-handround3.md` (F117 summary), `docs/hard/hard-m7-tailtool1.md` (review leftovers); BASE `e268ee3c5d`; local test: lane tip (orchestrator) | released |
 | lane6 | m7-taildocs1 r1 (reportlint fix): `docs/claims.md` (own row), `docs/hard.md` (totals table split so each column sums); BASE `e268ee3c5d`; local test: lane tip (orchestrator) | released |
-| lane8 | m7-reapply238b r1: src/ovl/st1d/text.c (St1d_step_burst_then_fade only), src/pc/functest/st1d_St1d_step_burst_then_fade.c, docs/hard/hard-m7-reapply238.md, docs/hard/tail-census.md (F238 only), docs/claims.md (own row), local test: lane tip (orchestrator) | live |
+| lane8 | m7-reapply238b r1: src/ovl/st1d/text.c (St1d_step_burst_then_fade only), src/pc/functest/st1d_St1d_step_burst_then_fade.c, docs/hard/hard-m7-reapply238.md, docs/hard/tail-census.md (F238 only), docs/claims.md (own row), local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
