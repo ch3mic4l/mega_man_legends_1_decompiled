@@ -38,7 +38,7 @@ extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_6
 void Stg_install_kind_handlers(void);
 extern u32 St05_entry_backdrop_lists[], St05_entry_spawn_lists[], St05_entry_scratchpad50_words[], St05_entry_environment_indices[];
 extern u32 St05_entry_environment_records[], St05_environment_blocks[]; /* 40-byte and 8-byte records, passed on by address */
-extern s16 D_8012E44C[];
+extern s16 St05_entry_tile_swap_cells[];
 extern s8 D_800C1B61[], D_800C356D[];
 extern s8 D_800B5320[], D_800B5321[], D_800B55FE[];
 extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
@@ -178,7 +178,7 @@ void Sce_flag_clear(u32 n);
 void St05_run_scene_0E_with_slots(TitleCtl *c);
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
-extern u32 D_80130224[], D_801302AC[];
+extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
 void func_80042314(u8 *);
 void Scene_reset_script_counters(void);
@@ -217,14 +217,14 @@ extern StgEnt8 St05_area_lock_flag_rows[];
 extern s32 D_800989FC;
 extern s8 D_800C1B62[];
 void Stg_bind_window_node_to_tile(void);
-extern u32 St05_area_scene_handlers[], D_80130930[];
+extern u32 St05_area_scene_handlers[], St05_area_handler_rows[];
 extern TitleCtl D_800989F8;
 /* Run the handler the current entry D_800C1B61 selects on the title controller: from the stage's own table while the scene
  * flag 0x1FF is clear (a stage byte of 0xB sets the flag instead), then from the table the stage byte D_800C1B62 selects
  * once the flag is set. */
 void Stg_run_area_scene_handler(void);
-extern s32 D_80130A2C, D_80130A34;
-extern s16 D_80130A3C[];
+extern s32 St05_area_lock_flag_rows_active, St05_area_lock_flag_rows_clear;
+extern s16 St05_area_tile_swap_cell[];
 void St05_spawn_uptown_kind_32_pair(void);
 /* A title controller handler, a state machine on c->state: 0 starts the scene (flag 0x59 set: straight to 5, flag 9 set: to 3), 1 and 2 wait for the
  * flags 0x611 and 0x620, 3 applies a flag row, 4 waits for 0x660, 5 ends it (state 0xFF). The original has no jump table (cc1 makes
@@ -275,10 +275,10 @@ void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
 void St05_step_offset_actor_animation_21(StgRec *arg0);
-extern u32 D_80130B3C[];
+extern u32 St05_hopper_b_handlers[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
-extern u8 D_80130B60[];
+extern u8 St05_hopper_b_collision_bounds[];
 void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
@@ -893,11 +893,11 @@ void Stg_near_mode1_begin(StgRec *obj) {
 }
 
 extern u8 St05_near_mode1_delay_rows[][16];
-extern u8 D_80131194[];
+extern u8 St05_near_mode1_action_choices[];
 s32 Stg_near_walk_anim(u8);
 extern u8 D_801311F4[];
 /* State 1 of near-actor mode 1 (the table of Stg_near_mode1_run): picks the next step of the walk.
- * With a byte s = D_80131194[(f0D & 0x30) + (rand() & 0xF)] and the tail at +0x348 as t, s == 0: fAC =
+ * With a byte s = St05_near_mode1_action_choices[(f0D & 0x30) + (rand() & 0xF)] and the tail at +0x348 as t, s == 0: fAC =
  * Stg_near_walk_anim(f02) and f44 = Stg_near_move_speed(rec, 1). s == 1: fAC = Stg_near_stand_anim(f02), row = St05_near_mode1_delay_rows[1]. Any
  * other s: when f35E == (s16)f366, s = 0xFF and the arm is left; otherwise fAC = Stg_near_walk_anim(f02), f64 = f352
  * when f35C != 0 else (f352 + 0x800) & 0xFFF, row = D_801311F4. Then f350 = row[rand() & 0xF] (row is
@@ -905,7 +905,7 @@ extern u8 D_801311F4[];
 void Stg_near_mode1_pick(StgRec *rec) {
     StgSubTail *t;
     u8 *row = St05_near_mode1_delay_rows[0];
-    u8 *idx = D_80131194 + ((u8)rec->f0D & 0x30);
+    u8 *idx = St05_near_mode1_action_choices + ((u8)rec->f0D & 0x30);
     /* NEEDED: Widening the selector to u32 or s32 changes 14 lines (356 -> 352 B). */
     u8 s;
 

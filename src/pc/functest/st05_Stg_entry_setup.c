@@ -7,8 +7,8 @@
  *     bytes), the bytes 0x40 = D_80164004[o], 0x42 = D_80164006[o] + D_80164004[o], 0x41 = D_80164005[o], 0x43 = D_80164007[o] + D_80164005[o], the word 0x4C = 0x8015C000 and
  *     the word 0x48 = the word at D_80164008 + o;
  *   - i == 0: Sce_flag_test(0x208) != 0: D_800B5320 = 4, D_800B5321 = 0, D_800B55FE = -1; else Sce_flag_test(0x235) != 0: D_800B5321 = 1, D_800B5320 = 0, D_800B55FE = -1; else
- *     D_800B55FE = 0 (D_800B5320 and D_800B5321 stay); then, when Sce_flag_test(0x214) != 0 and Sce_flag_test(0x24A) == 0, Stage_idx_swap_node(Map_cell_tile(D_8012E44C), 0xF0000) and
- *     (D_8012E44C + 8 bytes, 0xF0100) -- those two calls are asm functions (stubs in this build, which stop the program), so the test never reaches them (flag 0x214 set with
+ *     D_800B55FE = 0 (D_800B5320 and D_800B5321 stay); then, when Sce_flag_test(0x214) != 0 and Sce_flag_test(0x24A) == 0, Stage_idx_swap_node(Map_cell_tile(St05_entry_tile_swap_cells), 0xF0000) and
+ *     (St05_entry_tile_swap_cells + 8 bytes, 0xF0100) -- those two calls are asm functions (stubs in this build, which stop the program), so the test never reaches them (flag 0x214 set with
  *     0x24A clear and i == 0 is excluded);
  *   - i == 1: Sce_flag_test(9) == 0: D_800B55FE = 1; any other i: nothing more of this kind;
  *   - then the word 0x50 = St05_entry_scratchpad50_words[i], func_8002EA50(St05_entry_spawn_lists[i], D_800C356D), Scene_apply_environment(St05_environment_blocks + St05_entry_environment_indices[i] * 8, St05_entry_environment_records + i * 40), Map_overlay_select_stage_row(0) and
