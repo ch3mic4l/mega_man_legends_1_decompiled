@@ -430,6 +430,5 @@ void functest_st1d_St1d_step_burst_then_fade(void) {
         FT_CHECK(seen[f] >= 3);
     }
     memcpy(ps1ram, old_ram, PS1_RAM_SIZE);
-    FT_CHECK(memcmp(ps1ram, old_ram, PS1_RAM_SIZE) == 0);
     free(old_ram);
 }

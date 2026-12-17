@@ -1340,10 +1340,10 @@ extern St1dFxRow Subcity_linked_actor_effect_point_offsets[8];
 /* State 0 counts the +0x42C timer down and every 4th frame spawns fx kind 5 at point f180[Subcity_linked_actor_effect_point_offsets[+0x432 & 7].idx] plus the row
  * offset. Then Hud_row_remove_object, a screen-fade request Fade_start_task(0xE), a wait for the fade timer Fade_timer and mask 0x02 of f00
  * cleared, fade request 6, a second wait and f08 = 2. Entry 2 of Subcity_damage_phase_handlers. */
-#ifdef NON_MATCHING
+/* FAKEMATCH(narrow-latch): row_index stays in a register and fits u8 because f52 & 7 is 0..7 (P-Q1, 2026-11-29). */
 void St1d_step_burst_then_fade(StgRec *rec) {
     St1dFxGrp *sub = (St1dFxGrp *)((u8 *)rec + 0x3E0); /* PS1-layout */
-    u8 row_index;
+    u8 row_index; /* NEEDED: widening to u32 or s32 changes 24 lines (520 -> 508 B). */
     s32 point_index;
     StgFx *fx;
     SVECTOR *point;
@@ -1394,9 +1394,6 @@ void St1d_step_burst_then_fade(StgRec *rec) {
         break;
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1d/nonmatchings/text", St1d_step_burst_then_fade);
-#endif
 
 /* A table of 10-byte rows indexed by the byte st1dFx.f58 (+0x438); pos.x, pos.z and the halfwords at +0x420 and +0x424 are set from
  * the rows, and the words f1C and f20 from pos.x and pos.y (shifted up by 16). */
