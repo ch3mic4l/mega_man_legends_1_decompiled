@@ -816,6 +816,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-snapchain2 r1: m7-snapchain2 r1: tools/mjs/run.py, tools/mjs/gate.py, tools/commitgate.py, tools/mjs/tip_test.py, tests/test_codesnap.py, tests/test_gateasync.py, tests/test_mjs_contract.py, tests/test_mjs_submit.py, docs/mjs.md, docs/commands.md (plain fallback gets its own MJS key; dry run predicts the real route; local test: lane tip (orchestrator)); tools/mjs/gateplan.py, tests/test_revlint_job.py, tests/test_gate_portable.py | released |
 | lane4 | m7-snapchain2fix1 r1: tests/test_codesnap.py (revision-only identity test; review m7-snapchain2 r1 P2); local test: lane tip (orchestrator) | live |
 | lane4 | m7-snapchain2fix1 r1: tests/test_codesnap.py (revision-only identity test; review m7-snapchain2 r1 P2); local test: lane tip (orchestrator) | released |
+| lane4 | m7-mergedep1fix1 r1: Servbot branch m7-mergedep1 (~/.cache/mml-tmp/servbot-mergedep1): servbot/core.py, tests/test_after_merged.py, README.md; MML1: docs/claims.md (this row) | live |
+| lane4 | m7-snapchain2fix2 r1: `docs/claims.md` (own row); evidence only (mergetests-range rerun in MJS, BASE `d1dd3a8318`), no code or test change; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
