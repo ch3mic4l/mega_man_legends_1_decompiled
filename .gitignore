@@ -35,7 +35,7 @@
 *.dump
 
 # Downloaded tools and Python environment
-/bin/
+/bin
 /.venv
 __pycache__/
 *.pyc

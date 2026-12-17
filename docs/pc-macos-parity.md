@@ -39,3 +39,14 @@ Known expected Linux-only/not-yet-run items on macOS:
 - Developer ID signing/notarization for public distribution (ad-hoc signing only in this pass; no keys in repo).
 
 No macOS-specific game-state deviations were observed in the runs above.
+
+## Rebased validation (2026-12-16)
+
+After rebasing the macOS port onto the latest `mml1-1.0` line (`d4cfa7da`) and resolving the `docs/commands` split, `Model_draw_billboard` hook, and test conflicts:
+
+- Refreshed `config/ps1_metadata.us.json` data-symbol names and new data slots from the latest `config/symbols.us.*.txt` (no game bytes; validation passes).
+- `make mac` (arm64, metadata snapshot): **PASS**.
+- `make mac-test`: **455 passed, 16 skipped**.
+- `make mac-universal`: **PASS**; `lipo -info` reports both `x86_64` and `arm64`; universal app ad-hoc signed and verified.
+- `make mac-app` and `make dist-macos DIST_VERSION=0.1-rebased`: **PASS** (arm64 zip 3,564,332 bytes, allow-list/path/Mach-O/sign checks passed).
+- `make mac-smoke DISC=<single-track US cue> PRESS_FILE=config/pc_frame_newgame.press FRAMES=6000 TRACE=1`: **PASS** (`frames 6000 reached`, presses 2/2 went down).
