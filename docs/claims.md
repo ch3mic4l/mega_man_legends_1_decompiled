@@ -817,6 +817,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-fieldname2 r1: docs/compiler.md (address shorthand at the D1 fifteenth amendment; carried gnamemain3 P3) | released |
 | lane4 | m7-mergedep1 r1: m7-mergedep1 r1: Servbot branch m7-mergedep1 (~/.cache/mml-tmp/servbot-mergedep1): servbot/dispatch.py, servbot/core.py, servbot/tips.py, tests/test_after_merged.py, tests/test_dispatch.py, README.md; MML1: docs/claims.md (this row); m7-mergedep1 r1: Servbot branch m7-mergedep1: tests/test_core.py | released |
 | lane4 | m7-mergedep1fix1 r1: Servbot branch m7-mergedep1 (~/.cache/mml-tmp/servbot-mergedep1): servbot/core.py, tests/test_after_merged.py, README.md; MML1: docs/claims.md (this row) | live |
+| lane4 | m7-mergedep1fix1 r1: Servbot branch m7-mergedep1 (~/.cache/mml-tmp/servbot-mergedep1): servbot/core.py, tests/test_after_merged.py, README.md; MML1: docs/claims.md (this row) | released |
+| lane4 | m7-snapchain2fix2 r1: `docs/claims.md` (own row); evidence only (mergetests-range rerun in MJS, BASE `d1dd3a8318`), no code or test change; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
