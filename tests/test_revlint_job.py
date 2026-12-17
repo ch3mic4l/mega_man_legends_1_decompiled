@@ -565,7 +565,7 @@ def test_readopt_waits_only_what_is_left_since_the_first_submit(tree, tmp_path, 
     import datetime
     t, base, tip, out, second = killed_first_run(tree, tmp_path, monkeypatch)
     earlier = (datetime.datetime.now().astimezone() - datetime.timedelta(seconds=1000)).strftime(rj.TIME_FMT)
-    out.write_text(re.sub(r"submitted \S+ \S+ \S+", f"submitted {earlier}", out.read_text()))
+    out.write_text(re.sub(r"submitted \S+ \S+ [+-]\d{4}", f"submitted {earlier}", out.read_text()))
     run(monkeypatch, tmp_path, second, "--tree", str(t), "--base", base, "--head", tip)
     waits = [c for c in second.calls if c[:2] == ["mjs", "wait"]]
     assert len(waits) == 1 and rj.WAIT - 1010 <= int(waits[0][-1]) <= rj.WAIT - 1000
