@@ -5197,11 +5197,11 @@ Within each row, a change number identifies one removed/added C fragment. Apply 
 -        if (((s32 *)rec)[17] == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
 +        if ((s32)PS1_GET_HALF_PAIR_WORD(rec->f44, rec->f46) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
 @@ change 3 near line 910 @@
--        D_800BE6D8[n] = a;
-+        *PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32)) = a;
+-        Effect_sprite_queue[n] = a;
++        *PS1_P(u32, PS1_A(Effect_sprite_queue) + (u32)n * sizeof(u32)) = a;
 @@ change 4 near line 912 @@
--        D_800988FC = n + 1;
-+        D_800988FC = (u32)n + 1;
+-        Effect_sprite_queue_count = n + 1;
++        Effect_sprite_queue_count = (u32)n + 1;
 @@ change 5 near line 915 @@
 -        x = D_8011C918[t];
 +        x = *PS1_P(u8, PS1_A(D_8011C918) + t);

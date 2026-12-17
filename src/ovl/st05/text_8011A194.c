@@ -7189,7 +7189,7 @@ extern s32 Camera_motion_pos_y[];
 extern s32 Camera_motion_pos_z[];
 extern s32 Camera_motion_angle_x[];
 extern s32 Camera_motion_angle_y[];
-extern s32 D_800BC778[];
+extern s32 Camera_motion_angle_z[];
 
 /* Cut to the actor once its hit sequence reaches step 4.
  * Place the scripted camera below the actor and turn it by
@@ -7204,7 +7204,7 @@ void St05_step_actor_camera_cut(StgRec *actor) {
         Camera_motion_pos_z[0] = (u32)(s32)actor->pos.z << 0x10;
         yaw = actor->f56 + 0x600; /* read before the two constant stores, as in the original */
         Camera_motion_angle_y[0] = 0x01000000;
-        D_800BC778[0] = 0x03000000;
+        Camera_motion_angle_z[0] = 0x03000000;
         Camera_motion_angle_x[0] = (u32)yaw << 0x10;
         *(u8 *)&actor->f0C += 1; /* f0C is s8 in StgRec, the original reads it unsigned (lbu) */
     }

@@ -19,8 +19,8 @@ void st17__St17_draw_sphere_quads(void *fx, s32 a1, s32 a2);
 #define REC 0x00140000u   /* the effect record */
 #define PRIMS 0x00150000u /* the primitive area the cursor starts at */
 #define SCENE 0x000C4C50u /* D_800C4C50 */
-#define COUNT 0x000988FCu /* D_800988FC */
-#define LIST 0x000BE6D8u  /* D_800BE6D8 */
+#define COUNT 0x000988FCu /* Effect_sprite_queue_count */
+#define LIST 0x000BE6D8u  /* Effect_sprite_queue */
 #define CURSOR_PS1 SCRATCHPAD(0x70)
 #define WIN 0x100u
 

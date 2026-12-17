@@ -168,12 +168,12 @@ s32 Math_pack_divmod_scaled(u32 value, s32 remainder_scale, s32 quotient_scale, 
     return (scaled_quotient << 24) | (scaled_remainder << 16) | (scaled_quotient << 8) | scaled_remainder;
 }
 
-extern u32 D_800BE6D8[]; /* the queued effect records (addresses; 256 entries) */
+extern u32 Effect_sprite_queue[]; /* the queued effect records (addresses; 256 entries) */
 
-/* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in D_800BE6D8 for Effect_draw_queued_sprites and returns
- * it; 0 when the queue (count D_800988FC) already holds 0x100. The queue is drawn and emptied by Effect_draw_queued_sprites. */
+/* Takes the next 0x28-byte primitive (the cursor at scratchpad 0x70, a PS1 address) for an effect record, queues its address in Effect_sprite_queue for Effect_draw_queued_sprites and returns
+ * it; 0 when the queue (count Effect_sprite_queue_count) already holds 0x100. The queue is drawn and emptied by Effect_draw_queued_sprites. */
 u32 *Effect_take_sprite_primitive(void) {
-    s32 count = D_800988FC;
+    s32 count = Effect_sprite_queue_count;
     u32 *cursor;
     u32 prim;
 
@@ -182,18 +182,18 @@ u32 *Effect_take_sprite_primitive(void) {
     }
     cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
     prim = *cursor;
-    D_800988FC = count + 1;
-    D_800BE6D8[count] = prim;
+    Effect_sprite_queue_count = count + 1;
+    Effect_sprite_queue[count] = prim;
     *cursor = prim + 0x28;
     return PS1_P(u32, prim);
 }
 
 /* Takes a 0x20-byte slot for a shaded line from the scratchpad cursor at 0x70.
- * Appends its address to D_800BE6D8 and advances the cursor and queue count.
+ * Appends its address to Effect_sprite_queue and advances the cursor and queue count.
  * When the queue holds 256 entries, returns the mapped PS1 address zero.
  * The trail and spark callers write through the result in either case. */
 u32 *Effect_take_line_primitive(void) {
-    s32 count = D_800988FC;
+    s32 count = Effect_sprite_queue_count;
     u32 *cursor;
     u32 primitive_address;
 
@@ -202,8 +202,8 @@ u32 *Effect_take_line_primitive(void) {
     }
     cursor = MEMMAP_PTR(SCRATCHPAD(0x70));
     primitive_address = *cursor;
-    D_800988FC = count + 1;
-    D_800BE6D8[count] = primitive_address;
+    Effect_sprite_queue_count = count + 1;
+    Effect_sprite_queue[count] = primitive_address;
     *cursor = primitive_address + 0x20;
     return PS1_P(u32, primitive_address);
 }
@@ -215,7 +215,7 @@ extern u8 Fog_depth_factors[]; /* a 32-entry byte table: the fog factor by depth
 
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
-/* Draws the effect records queued in D_800BE6D8 (count in D_800988FC, reset to 0) as primitives built in place in the records themselves. The
+/* Draws the effect records queued in Effect_sprite_queue (count in Effect_sprite_queue_count, reset to 0) as primitives built in place in the records themselves. The
  * identity matrix is stored at scratchpad 0x100 and the camera matrix and translation (scratchpad 0x08..0x24) loaded into the GTE. Per record:
  * type 1 (top three bits of byte 7): the position (words +8, +0x10) is rotated, dropped when its depth is beyond the limit (halfword at scratchpad 6,
  * times 4) or under 0xC0 or its projection is off the 0x400 x 0x400 window; otherwise the record becomes a POLY_FT4 whose corners come from
@@ -237,7 +237,7 @@ void Effect_draw_queued_sprites(void) {
     s32 r, x, y, z;
     u32 xy, zw;
 
-    n = D_800988FC;
+    n = Effect_sprite_queue_count;
     id = SPAD(0x100);
     id[0] = 0x1000;
     id[1] = 0;
@@ -247,11 +247,11 @@ void Effect_draw_queued_sprites(void) {
     id[5] = 0;
     id[6] = 0;
     id[7] = 0;
-    D_800988FC = 0;
+    Effect_sprite_queue_count = 0;
     gte_ctc2_rt(SPAD(8));
     gte_ctc2_tr(SPAD(8));
     for (i = 0; i < n; i++) {
-        rec = PS1_P(u8, D_800BE6D8[i]);
+        rec = PS1_P(u8, Effect_sprite_queue[i]);
         if ((rec[7] >> 5) == 1) {
             xy = *(u32 *)(rec + 8); /* PS1-layout */
             zw = *(u32 *)(rec + 0x10); /* PS1-layout */
@@ -381,13 +381,13 @@ void Effect_draw_queued_squares(void) {
     SVECTOR corners[3];
     EffectScreenXY sxy0, sxy1;
     u32 colour;
-    u32 count = D_800988FC;
+    u32 count = Effect_sprite_queue_count;
     u32 i;
 
     PS1_RESIDUE(corners[1].pad);
     PS1_RESIDUE(corners[2].pad);
 
-    D_800988FC = 0;
+    Effect_sprite_queue_count = 0;
     for (i = 0; i < count; i++) {
         EffectSquare *rec;
         s32 depth, x, y;
@@ -396,8 +396,8 @@ void Effect_draw_queued_squares(void) {
 
         gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
         gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
-        PS1_SET_HALF_PAIR_WORD(corners[0].vx, corners[0].vy, PS1_P(EffectSquare, D_800BE6D8[i])->xy);
-        PS1_SET_HALF_PAIR_WORD(corners[0].vz, corners[0].pad, PS1_P(EffectSquare, D_800BE6D8[i])->z);
+        PS1_SET_HALF_PAIR_WORD(corners[0].vx, corners[0].vy, PS1_P(EffectSquare, Effect_sprite_queue[i])->xy);
+        PS1_SET_HALF_PAIR_WORD(corners[0].vz, corners[0].pad, PS1_P(EffectSquare, Effect_sprite_queue[i])->z);
         gte_ldv0(&corners[0]);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
@@ -408,7 +408,7 @@ void Effect_draw_queued_squares(void) {
         }
         gte_ctc2_rt(Effect_square_matrix);
         gte_ctc2_tr(Effect_square_matrix);
-        rec = PS1_P(EffectSquare, D_800BE6D8[i]);
+        rec = PS1_P(EffectSquare, Effect_sprite_queue[i]);
         x = centre.vx;
         y = centre.vy;
         radius = rec->radius;
@@ -423,11 +423,11 @@ void Effect_draw_queued_squares(void) {
         gte_ld_wait();
         gte_rtpt();
         slot = PS1_P(u32, PS1_GET_SCRATCH_WORD(0x3C)) + (depth >> 3);
-        if (PS1_P(EffectSquare, D_800BE6D8[i])->flags & 8) {
+        if (PS1_P(EffectSquare, Effect_sprite_queue[i])->flags & 8) {
             PS1_ADD_PRIM_LEN(slot, rec, 9);
         } else {
             PS1_SET_SCRATCH_WORD(0xE0, (u32)Fog_depth_factors[(depth / 512) & 31] << 16);
-            gte_lwc2(6, &PS1_P(EffectSquare, D_800BE6D8[i])->colour, 0);
+            gte_lwc2(6, &PS1_P(EffectSquare, Effect_sprite_queue[i])->colour, 0);
             gte_ld_wait();
             gte_dpcs();
             PS1_ADD_PRIM_LEN(slot, rec, 9);

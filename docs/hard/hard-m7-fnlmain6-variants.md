@@ -11499,7 +11499,7 @@ Individual link 429 / 39086 / 1420 of 1740 B.
  /* Draws the tile at src at pos with Tile_faces, without the subdivision variant (Tile_draw_subdivided is the one with it). */
  void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
 -    Tile_faces(src, pos, flags, 0);
-+    extern u32 D_800BADB0[];
++    extern u32 Tile_cell_table[];
 +    TileHeader *tile = (TileHeader *)(src - 4);
 +    u32 w0 = tile->uvList;
 +    u32 w1 = tile->faceList;
@@ -11519,9 +11519,9 @@ Individual link 429 / 39086 / 1420 of 1740 B.
 +    } else {
 +        u32 k = ((flags << 1) & 0xF8) >> 2;
 +
-+        uv_cell = D_800BADB0[k] & 0xFF;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = D_800BADB0[k + 1];
++        uv_cell = Tile_cell_table[k] & 0xFF;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (Tile_cell_table[k] & 0xFFFF0000) | 0x1D;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = Tile_cell_table[k + 1];
 +    }
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C0))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) & 0xFFFF0000;
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C4))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) << 16;
@@ -11700,7 +11700,7 @@ Individual link 424 / 39265 / 1464 of 1740 B.
  /* Draws the tile at src at pos with Tile_faces, without the subdivision variant (Tile_draw_subdivided is the one with it). */
  void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
 -    Tile_faces(src, pos, flags, 0);
-+    extern u32 D_800BADB0[];
++    extern u32 Tile_cell_table[];
 +    TileHeader *tile = (TileHeader *)(src - 4);
 +    u32 w0 = tile->uvList;
 +    u32 w1 = tile->faceList;
@@ -11720,9 +11720,9 @@ Individual link 424 / 39265 / 1464 of 1740 B.
 +    } else {
 +        u32 k = ((flags << 1) & 0xF8) >> 2;
 +
-+        uv_cell = D_800BADB0[k] & 0xFF;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = D_800BADB0[k + 1];
++        uv_cell = Tile_cell_table[k] & 0xFF;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (Tile_cell_table[k] & 0xFFFF0000) | 0x1D;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = Tile_cell_table[k + 1];
 +    }
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C0))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) & 0xFFFF0000;
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C4))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) << 16;
@@ -11905,7 +11905,7 @@ Individual link 433 / 43977 / 1524 of 1848 B.
   * its primitives and moves the write pointer itself and returns the one that heads the chain. (Called from Map_draw_queued_tiles with the tile word as flags.) */
  void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
 -    Tile_faces(src, pos, flags, 1);
-+    extern u32 D_800BADB0[];
++    extern u32 Tile_cell_table[];
 +    TileHeader *tile = (TileHeader *)(src - 4);
 +    u32 w0 = tile->uvList;
 +    u32 w1 = tile->faceList;
@@ -11925,9 +11925,9 @@ Individual link 433 / 43977 / 1524 of 1848 B.
 +    } else {
 +        u32 k = ((flags << 1) & 0xF8) >> 2;
 +
-+        uv_cell = D_800BADB0[k] & 0xFF;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = D_800BADB0[k + 1];
++        uv_cell = Tile_cell_table[k] & 0xFF;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (Tile_cell_table[k] & 0xFFFF0000) | 0x1D;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = Tile_cell_table[k + 1];
 +    }
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C0))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) & 0xFFFF0000;
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C4))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) << 16;
@@ -12106,7 +12106,7 @@ Individual link 445 / 44434 / 1600 of 1848 B.
   * its primitives and moves the write pointer itself and returns the one that heads the chain. (Called from Map_draw_queued_tiles with the tile word as flags.) */
  void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
 -    Tile_faces(src, pos, flags, 1);
-+    extern u32 D_800BADB0[];
++    extern u32 Tile_cell_table[];
 +    TileHeader *tile = (TileHeader *)(src - 4);
 +    u32 w0 = tile->uvList;
 +    u32 w1 = tile->faceList;
@@ -12126,9 +12126,9 @@ Individual link 445 / 44434 / 1600 of 1848 B.
 +    } else {
 +        u32 k = ((flags << 1) & 0xF8) >> 2;
 +
-+        uv_cell = D_800BADB0[k] & 0xFF;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
-+        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = D_800BADB0[k + 1];
++        uv_cell = Tile_cell_table[k] & 0xFF;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) = (Tile_cell_table[k] & 0xFFFF0000) | 0x1D;
++        (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x180))) = Tile_cell_table[k + 1];
 +    }
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C0))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) & 0xFFFF0000;
 +    (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x1C4))) = (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x13C))) << 16;

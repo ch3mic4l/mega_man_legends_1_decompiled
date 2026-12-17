@@ -80,7 +80,7 @@ void Flutter_finish_uptown_departure(StgRec *scene) {
     }
 }
 
-extern s32 Camera_motion_pos_x, Camera_motion_pos_y, Camera_motion_pos_z, Camera_motion_angle_x, Camera_motion_angle_y, D_800BC778;
+extern s32 Camera_motion_pos_x, Camera_motion_pos_y, Camera_motion_pos_z, Camera_motion_angle_x, Camera_motion_angle_y, Camera_motion_angle_z;
 
 /* Saves the player transform, locks player control and positions the
  * camera before advancing to the first Flutter dialogue state. */
@@ -111,7 +111,7 @@ void Flutter_begin_scene_dialogue(StgRec *scene) {
         Camera_motion_pos_z = 0xFFCC0000;
         Camera_motion_angle_x = 0x10000000;
         Camera_motion_angle_y = 0;
-        D_800BC778 = 0;
+        Camera_motion_angle_z = 0;
         scene->f05 = 0;
         scene->f06 = 0;
         scene->f07 = 0;

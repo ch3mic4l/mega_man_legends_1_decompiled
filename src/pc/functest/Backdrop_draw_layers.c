@@ -3,7 +3,7 @@
  * The expectation comes from the original asm, read instruction by instruction (Backdrop_draw_layers.s of the matching build's split):
  *
  *   - with the word Frame_skip_scene_draw non-zero it returns at once: nothing is touched, not even the scratchpad word at 0x70 (the buffer cursor);
- *   - otherwise D_800D9BD8 = VSync(1); dx and dz are the differences of the words 0 and 2 of Camera_position_block and Camera_position_snapshot; dist = SquareRoot0(dx*dx + dz*dz),
+ *   - otherwise Draw_elapsed_backdrop_start = VSync(1); dx and dz are the differences of the words 0 and 2 of Camera_position_block and Camera_position_snapshot; dist = SquareRoot0(dx*dx + dz*dz),
  *     then (sq / dist + dist) >> 1 when it is not 0; Backdrop_frame_count += 1; Backdrop_parallax_drift -= dist * rsin(Camera_view_yaw - ratan2(dx, dz)) / 24 (the product
  *     kept to 32 bits, the division truncating: the asm's multiply by 0x2AAAAAAB);
  *   - per record (pointer walk, eleven of them), bit 0 of the byte at +0: the words +4/+8 copied to +0x10/+0x14 and the word +0xC to +0x18 (an
@@ -53,7 +53,7 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin reads it, and 
 #define OFF_3A00 0x000A3A00u /* Camera_position_snapshot: words 0 and 2 */
 #define OFF_3A10 0x000A3A10u /* the halfword before Camera_view_yaw */
 #define OFF_3A12 0x000A3A12u /* Camera_view_yaw */
-#define OFF_9BD8 0x000D9BD8u /* D_800D9BD8: the VSync(1) value */
+#define OFF_9BD8 0x000D9BD8u /* Draw_elapsed_backdrop_start: the VSync(1) value */
 #define OFF_RECS 0x000BBA90u /* D_800BBA90: 11 records of 0x38 bytes */
 #define REC_SIZE 0x38u
 #define NREC 11u

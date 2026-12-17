@@ -10,8 +10,8 @@ MATCHING (was FUNCTIONAL); functests kept, their headers say MATCHING:
   is now a union of its six `HudRec`s and six `HudRow`s (the field layout `Hud_row_take` and `func_8005D844` write: mode +0, bytes +0xC /
   +0xD, the word +0x10, halfwords +0x18 / +0x1A, the object address +0x20). Each store is `Hud_work[0].row[i + 2].field`, so cc1
   strength-reduces `(i + 2) * 0x24` into one running offset from 0x48, as the asm does, and keeps the symbol's `%hi` / `%lo` addressing.
-  The word +0x10 goes through `D_800BBDC0[i * 9 + 4]` (`extern s32 D_800BBDC0[]`, the row words `func_8005D7C0` clears through the
-  same symbol): the asm addresses that one store from `D_800BBDC0`, not from the loop's offset. Figures:
+  The word +0x10 goes through `Hud_row_words[i * 9 + 4]` (`extern s32 Hud_row_words[]`, the row words `func_8005D7C0` clears through the
+  same symbol): the asm addresses that one store from `Hud_row_words`, not from the loop's offset. Figures:
   - The row as a cast of the symbol, `((HudRow *)Hud_work)[i + 2]`: 39 lines (cc1 holds the base in a register).
   - The word as `.row[i + 2].w10` (or `.row[2 + i]`): 25 lines, 184 against 200 B.
   - The rows through an asm-label alias of `Hud_work` (a probe only): the loop's registers matched, which pointed at the array type.

@@ -361,7 +361,7 @@ void Camera_build_eye(void) {
 extern u8 D_800A395C[]; /* [] as in game_800485E4.c (one declaration per global) */
 extern u8 Camera_aim_mode;
 extern s32 Camera_follow_position, Camera_follow_position_y, Camera_follow_position_z, D_800A396C, Camera_yaw[], D_800A3964;
-extern s32 Camera_view_offset_x, D_800BC7D4, Camera_view_offset_z, Camera_motion_pos_z, D_800BC750, D_800BC754, D_800BC758, Camera_motion_angle_x, Camera_motion_angle_y, D_800BC778;
+extern s32 Camera_view_offset_x, D_800BC7D4, Camera_view_offset_z, Camera_motion_pos_z, D_800BC750, D_800BC754, D_800BC758, Camera_motion_angle_x, Camera_motion_angle_y, Camera_motion_angle_z;
 extern s32 Camera_motion_pos_x[], D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
 void Camera_set_shake_offset(s32 arg0);
 
@@ -389,7 +389,7 @@ void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z) {
     Camera_motion_pos_z = (u32)Camera_follow_position_z << 16;
     Camera_motion_angle_x = (Camera_yaw[0] & 0xFFF) << 16;
     Camera_motion_angle_y = (D_800A396C & 0xFFF) << 16;
-    D_800BC778 = (D_800A3964 & 0xFFF) << 16;
+    Camera_motion_angle_z = (D_800A3964 & 0xFFF) << 16;
     Camera_set_shake_offset(0);
 }
 
@@ -405,13 +405,13 @@ void Camera_set_motion_position(s32 x, s32 y, s32 z) {
 
 extern s32 Camera_motion_angle_x;
 extern s32 Camera_motion_angle_y;
-extern s32 D_800BC778;
+extern s32 Camera_motion_angle_z;
 
-/* Stores x, y and z as the 16.16 fixed-point triple at Camera_motion_angle_x / Camera_motion_angle_y / D_800BC778. */
+/* Stores x, y and z as the 16.16 fixed-point triple at Camera_motion_angle_x / Camera_motion_angle_y / Camera_motion_angle_z. */
 void Camera_set_motion_angles(s32 x, s32 y, s32 z) {
     Camera_motion_angle_x = (u32)x << 16;
     Camera_motion_angle_y = (u32)y << 16;
-    D_800BC778 = (u32)z << 16;
+    Camera_motion_angle_z = (u32)z << 16;
 }
 
 extern s32 Math_heading_quadrant_bases[]; /* the four base angles, 0x800 = half a turn */

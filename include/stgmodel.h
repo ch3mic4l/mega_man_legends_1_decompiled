@@ -24,6 +24,6 @@ void Mesh_draw_sequential_colours(u32 list, s32 colour_table, s32 shade, s32 fla
 
 /* The effect queue's length (read by the appenders and Effect_draw_queued_sprites in src/main/game_8002D004.c, cleared by Stage_reset_low_work in src/main/game_8002C794.c): one declaration
  * for both files. A scalar word: game_8002D004.c (-G32) reaches it by lui/%lo through its `absolute_externs` entry (config/compilers.yaml, D1); game_8002C794.c is -G0. */
-extern s32 D_800988FC;
+extern s32 Effect_sprite_queue_count;
 
 #endif

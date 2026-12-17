@@ -138,7 +138,7 @@ extern s32 Camera_motion_pos_y;
 extern s32 Camera_motion_pos_z;
 extern s32 Camera_motion_angle_x;
 extern s32 Camera_motion_angle_y;
-extern s32 D_800BC778;
+extern s32 Camera_motion_angle_z;
 void St0d_animation_preview_setup(StgRec *arg0);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);

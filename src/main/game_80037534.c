@@ -599,9 +599,9 @@ extern s8 Player_camera_probe_mode[];
 extern u8 Camera_turn_end_command[];
 extern s32 Camera_probe_vector[]; /* three words: the vector func_80049C54 takes the cell list for */
 #ifdef VERSION_PC
-extern SVECTOR D_80098660[]; /* one complete eight-byte probe input; no native pointer fields */
+extern SVECTOR Camera_probe_origin[]; /* one complete eight-byte probe input; no native pointer fields */
 #else
-extern s16 D_80098660, D_80098662, D_80098664;
+extern s16 Camera_probe_origin, D_80098662, D_80098664;
 #endif
 void Camera_build_eye(void);
 void Camera_run_queued_command(void);
@@ -733,8 +733,8 @@ void Camera_scene_step(void) {
                     cam->heading = Camera_yaw_limit(D_800B5206[0] + 0x800, Camera_turn_rate, 0x200);
                 }
                 if (Player_camera_probe_mode[0] == 1) {
-                    PS1_SET_CAMERA_PROBE(D_80098660, D_80098662, D_80098664, cam->f98, cam->f9C, cam->fA0);
-                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), Camera_probe_vector, 0xFFFF) == 0) {
+                    PS1_SET_CAMERA_PROBE(Camera_probe_origin, D_80098662, D_80098664, cam->f98, cam->f9C, cam->fA0);
+                    if (func_80049C54(PS1_P(u8, PS1_A(&Camera_probe_origin)), PS1_P(u8, PS1_A(&Camera_probe_origin)), Camera_probe_vector, 0xFFFF) == 0) {
                         Camera_distance_hold = 0x3C;
                         Camera_follow_distance += 0xA;
                     } else if (Camera_distance_hold == 0) {

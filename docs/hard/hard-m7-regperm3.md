@@ -13,19 +13,19 @@ FUNCTIONAL functions. Each got one farm permuter run (`tools/permute_farm.py FUN
 | `func_8002EE90` (`game_8002D004.c`, big stop) | 148 / 1,383 | `bqsh8iyf`, 25:15 (0 s queue, chris-box) | permuter 995 only by turning `Pool_player_in_use[0] &= ~mask` into a plain store (a behaviour change). The next ones: invented guards around `Pool_defer_classC0_free(rec)`, `b++; b--;`, `b = rec[2]` assigned inside a test | All devices or behaviour changes. |
 | `func_8002D50C` (`game_8002D004.c`, 1,172 B) | 78 / 1,884 | `bpokjbul`: **failed** after 1 s on white-box (exit 1) | none | The farm toolchain has no `tools/extern_absolute.py` (below). |
 
-## Q35 trial: `absolute_externs: [D_800988FC]` for `game_8002D004.c`
+## Q35 trial: `absolute_externs: [Effect_sprite_queue_count]` for `game_8002D004.c`
 
-- With the yaml line alone nothing changes (func_8002D50C 78 / 1,884): `D_800988FC` is declared `extern s32 D_800988FC[];` in
+- With the yaml line alone nothing changes (func_8002D50C 78 / 1,884): `Effect_sprite_queue_count` is declared `extern s32 Effect_sprite_queue_count[];` in
   `include/stgmodel.h`, which already has no size, so maspsx already addresses it absolutely. The setstudy1 figure (75 / 1,298) needs the
   scalar form too.
-- With the yaml line **and** the scalar extern (`extern s32 D_800988FC;`, every `D_800988FC[0]` in `game_8002D004.c` and
-  `game_8002C794.c` written `D_800988FC`; it is a 4-byte `.bss` object and every use is element 0, `docs/hard/hard-m7-retry25a.md`):
+- With the yaml line **and** the scalar extern (`extern s32 Effect_sprite_queue_count;`, every `Effect_sprite_queue_count[0]` in `game_8002D004.c` and
+  `game_8002C794.c` written `Effect_sprite_queue_count`; it is a 4-byte `.bss` object and every use is element 0, `docs/hard/hard-m7-retry25a.md`):
   - func_8002D50C: 75 / 1,298 (1,176 vs 1,172 B). Not a match.
   - **`func_8002D464` and `func_8002D4B8` (FUNCTIONAL, 5 / 225 each) MATCH** with their current NON_MATCHING bodies: the count's load
     and store each get their own `lui`, the residue lane4b and retry25a could not reach.
   - func_8002D9A0: 7,712 → 6,922. Every MATCHING function of both files still MATCHES, and `make check` was green on that tree.
 - The permuter run for func_8002D50C could not start: the package's `compile.sh` pipes cc1 through
-  `.venv/bin/python tools/extern_absolute.py --symbol D_800988FC -- ...maspsx...`, and the farm's toolchain folder
+  `.venv/bin/python tools/extern_absolute.py --symbol Effect_sprite_queue_count -- ...maspsx...`, and the farm's toolchain folder
   (`/farm/home/chris/mml`, its `tools/` holds only `decomp-permuter` and `maspsx`) has no `tools/extern_absolute.py`.
   `tools/permute_farm.py`'s `toolchain_manifest` does not list it either. So no file with `absolute_externs` can be permuted on the farm
   for now (`game.c` included).

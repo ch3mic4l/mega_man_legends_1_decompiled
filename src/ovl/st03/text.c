@@ -2198,7 +2198,7 @@ typedef struct {
 PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 
 extern StgPoolSlot0 D_8009F108[];
-extern s32 Camera_motion_pos_x, Camera_motion_pos_y, Camera_motion_pos_z, Camera_motion_angle_x, Camera_motion_angle_y, D_800BC778;
+extern s32 Camera_motion_pos_x, Camera_motion_pos_y, Camera_motion_pos_z, Camera_motion_angle_x, Camera_motion_angle_y, Camera_motion_angle_z;
 extern s8 St03_forest_north_scene_skipped;
 
 /* Set up Cardon Forest scene 0x1F. Find the live kind-9 actor,
@@ -2271,7 +2271,7 @@ void Stg_step_forest_north_scene(StgRec *rec) {
         Camera_motion_pos_z = 0xAEB90000;
         Camera_motion_angle_x = 0x08000000;
         Camera_motion_angle_y = 0;
-        D_800BC778 = 0;
+        Camera_motion_angle_z = 0;
         player->f00 &= 0xFD;
         ctl->sub++;
         break;

@@ -1143,7 +1143,7 @@ extern s32 Camera_motion_pos_y;
 extern s32 Camera_motion_pos_z;
 extern s32 Camera_motion_angle_x;
 extern s32 Camera_motion_angle_y;
-extern s32 D_800BC778;
+extern s32 Camera_motion_angle_z;
 
 /* Waits for the player and camera cues, then allocates the kind 0x55
  * preview actor if a slot is available and sets the camera and player state. */
@@ -1172,7 +1172,7 @@ void St0d_animation_preview_setup(StgRec *ctl) {
             Camera_motion_pos_z = 0xFF130000;
             Camera_motion_angle_x = 0x0C000000;
             Camera_motion_angle_y = 0x01500000;
-            D_800BC778 = 0x02000000;
+            Camera_motion_angle_z = 0x02000000;
             Fade_start_task(1U);
             ctl->f04 = ctl->f04 + 1;
         }

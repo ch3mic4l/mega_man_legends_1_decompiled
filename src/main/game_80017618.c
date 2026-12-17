@@ -1581,14 +1581,14 @@ void Music_request_area_sequence(void) {
     }
 }
 
-extern u8 D_800BE6D8[];
+extern u8 Effect_sprite_queue[];
 
 /* Appends a kind-0 command to the sound command queue (0x14-byte records from Sound_command_queue, tail Sound_queue_tail): command number `id` (+2) and the two words `word_a` (+4) and `word_b` (+8); dropped when the queue is full. Sound_frame_step runs the queue. */
 void Sound_queue_command(u16 id, s32 word_a, s32 word_b) {
     u8 *queue_tail = PS1_P(u8, Sound_queue_tail);
     u8 *rec;
 
-    if (queue_tail == D_800BE6D8) {
+    if (queue_tail == Effect_sprite_queue) {
         return;
     }
     queue_tail[0] = 0;
@@ -1609,7 +1609,7 @@ s32 func_8001A050(s32 id, StgPos *at) {
     u8 *rec;
     s32 *pos = (s32 *)at;
 
-    if (queue_tail != D_800BE6D8) {
+    if (queue_tail != Effect_sprite_queue) {
         queue_tail[0] = 1;
         rec = PS1_P(u8, Sound_queue_tail);
         *(s16 *)(rec + 2) = id;
@@ -2285,7 +2285,7 @@ extern s32 Cd_state;
 extern u8 D_800988D0;
 extern u8 Cd_error_flags;
 extern u8 Cd_result[8]; /* the 8-byte result buffer every CdControl / CdSync of the loader fills; byte 0 is the status */
-extern u8 D_80098AB8[];
+extern u8 Cd_last_status[];
 extern CdFileEntry Cd_file_table[];
 extern u8 Cd_ring_flags[10]; /* 1 = slot filled, indexed like Cd_sector_ring */
 
@@ -2525,11 +2525,11 @@ c2:
         Cd_control_b_retry(2, pos, Cd_result);
         Cd_control_b_retry(0x1B, NULL, Cd_result);
         Cd_state_ticks = 0;
-        D_80098AB8[0] = Cd_result[0];
+        Cd_last_status[0] = Cd_result[0];
     }
     Cd_state += 1;
 c3:
-    if (!(D_80098AB8[0] & 0x20)) {
+    if (!(Cd_last_status[0] & 0x20)) {
         Cd_state_ticks += 1;
         if ((u32)Cd_state_ticks >= 0x96) {
             Cd_error_flags |= 0x10;
@@ -2962,7 +2962,7 @@ typedef struct CdChunkRange {
     u32 start;
     u32 end;
 } CdChunkRange;
-extern CdChunkRange D_800989B8;
+extern CdChunkRange Cd_current_chunk_range;
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
@@ -2990,13 +2990,13 @@ void Cd_supervise(void) {
     }
     if (D_800988D0 == 2) {
         Cd_control_b_retry(1, NULL, Cd_result);
-        D_80098AB8[0] = Cd_result[0];
+        Cd_last_status[0] = Cd_result[0];
         if (Cd_result[0] & 0x20) {
             Cd_control_b_retry(0x11, NULL, Cd_result);
             Cd_play_sector = CdPosToInt(D_80098A9D);
             if (Cd_play_sector >= Cd_read_end_sector) {
-                if (D_800989B8.end & 0x40000000) {
-                    Cd_enqueue_4_id(D_800989B8.id);
+                if (Cd_current_chunk_range.end & 0x40000000) {
+                    Cd_enqueue_4_id(Cd_current_chunk_range.id);
                 } else {
                     Cd_pause_drive();
                 }
@@ -3042,7 +3042,7 @@ void Cd_pause_plain(void) {
 }
 
 
-/* Like Cd_pause_plain, but first fades the CD audio out (mix volume 0x7F down to 1) and sets bit 15 of Sound_mixer_flags[0]; also clears D_800988D0 and the status byte D_80098AB8[0]. */
+/* Like Cd_pause_plain, but first fades the CD audio out (mix volume 0x7F down to 1) and sets bit 15 of Sound_mixer_flags[0]; also clears D_800988D0 and the status byte Cd_last_status[0]. */
 void Cd_pause_drive(void) {
     s32 volume = 0x7F;
 
@@ -3056,7 +3056,7 @@ void Cd_pause_drive(void) {
     CdSyncCallback(Cd_sync_cb);
     Cd_control_retry(9, NULL, Cd_result);
     D_800988D0 = 0;
-    D_80098AB8[0] = 0;
+    Cd_last_status[0] = 0;
 }
 
 
@@ -3350,7 +3350,7 @@ void Cd_enqueue_2(s32 file, s32 routine, s32 extra) {
 extern u32 Cd_chunk_file_tables[];
 extern u32 Cd_chunk_record_tables[];
 
-/* Appends a kind-4 request for chunk id `id` (bits 28..29 pick the tables Cd_chunk_file_tables / Cd_chunk_record_tables, bits 16..27 the entry, the low 16 bits the record; bit 30 is kept as a flag in the end offset), and remembers the id and the range of the current request in D_800989B8. */
+/* Appends a kind-4 request for chunk id `id` (bits 28..29 pick the tables Cd_chunk_file_tables / Cd_chunk_record_tables, bits 16..27 the entry, the low 16 bits the record; bit 30 is kept as a flag in the end offset), and remembers the id and the range of the current request in Cd_current_chunk_range. */
 void Cd_enqueue_4_id(u32 id) {
     CdRequest *node = CD_TAIL();
     u32 sel = (id >> 28) & 3;
@@ -3358,7 +3358,7 @@ void Cd_enqueue_4_id(u32 id) {
     u32 flag = id & 0x40000000;
     u32 *words;
 
-    D_800989B8.id = id;
+    Cd_current_chunk_range.id = id;
     node->kind = 4;
     id &= 0xFFFF;
     words = PS1_P(u32, Cd_chunk_file_tables[sel]);
@@ -3366,9 +3366,9 @@ void Cd_enqueue_4_id(u32 id) {
     words = PS1_P(u32, PS1_P(u32, Cd_chunk_record_tables[sel])[idx]);
     node->arg8 = words[id * 2];
     node->argC = words[id * 2 + 1] | flag;
-    D_800989B8.start = CD_CUR()->arg8;
+    Cd_current_chunk_range.start = CD_CUR()->arg8;
     Cd_request_tail = PS1_A(node + 1);
-    D_800989B8.end = CD_CUR()->argC;
+    Cd_current_chunk_range.end = CD_CUR()->argC;
 }
 
 
@@ -3442,7 +3442,7 @@ void Sound_request_mix_fade(u8 directions) {
 /* Return the drive's reading bit (0x20) from the cached CD status.
  * The message parser uses it to resume once the queued read starts. */
 s32 Cd_is_reading(void) {
-    return D_80098AB8[0] & 0x20;
+    return Cd_last_status[0] & 0x20;
 }
 
 /* Title and stage loading hand control back to the main thread while

@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets and values derived by hand from the asm. */
 /* Equivalence test of `St19_sparks_step_draw(rec)` of the st19 overlay (src/ovl/st19/text_8010F628.c; the C symbol of the PC build is st19__St19_sparks_step_draw): sixteen iterations
  * i = 0..15 over the counter bytes rec[0x28 + 2i]. Each steps its counter (b < 0x80 ? b + 1 : 0 = nb, stored back), then takes a primitive p = Effect_take_sprite_primitive() (the real one: the cursor at
- * scratchpad 0x70, the count D_800988FC, the list D_800BE6D8; with the queue full it returns the RAM address 0) and stores, in the asm's order:
+ * scratchpad 0x70, the count Effect_sprite_queue_count, the list Effect_sprite_queue; with the queue full it returns the RAM address 0) and stores, in the asm's order:
  *   c = (0x40 - (nb >> 3 << 2)) & 0xFF;  r = (rsin((rec[0x0E] & 0x7F) << 5) * 0x3C >> 12) + 0x50;
  *   p[1] = 0x2E000000 | c << 16 | c << 8 | c;  p[2] = x | y << 16 with x = lhu rec+0x1C + (rsin(nb << 3) * r >> 12) and y = lhu rec+0x1E - (nb << 2) (both low halfwords);
  *   p[3] = 0x3D480040;  p[4] = lhu rec+0x20 (its high half, p + 0x12, is stack residue on the PS1; the PC build zeroes it with PS1_RESIDUE, so the model expects 0 there);  p[5] = 0x2E005F;
@@ -29,8 +29,8 @@
 void st19__St19_sparks_step_draw(StgRec *rec);
 s32 rsin(s32 a);
 
-#define COUNT 0x000988FCu /* D_800988FC */
-#define LIST 0x000BE6D8u  /* D_800BE6D8 */
+#define COUNT 0x000988FCu /* Effect_sprite_queue_count */
+#define LIST 0x000BE6D8u  /* Effect_sprite_queue */
 #define SINTAB 0x00092348u /* D_80092348: the quarter-wave table the PC's rsin reads (1,025 halfwords) */
 #define CUR_OFF 0x70u     /* the cursor in the scratchpad */
 #define REC 0x001F0000u   /* the record arg0 */

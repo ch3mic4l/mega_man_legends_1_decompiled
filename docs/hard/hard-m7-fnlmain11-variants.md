@@ -3483,7 +3483,7 @@ Private native fixture. pc-functest: PASS (17704 checks, 1 function(s))
 -    Tile_faces(src, pos, flags, 0);
 -}
 +    enum { sub = 0 };
-+    extern u32 D_800BADB0[];
++    extern u32 Tile_cell_table[];
 +    TileHeader *tile = (TileHeader *)(src - 4);
 +    u32 w0 = tile->uvList;
 +    u32 w1 = tile->faceList;
@@ -3503,9 +3503,9 @@ Private native fixture. pc-functest: PASS (17704 checks, 1 function(s))
 +    } else {
 +        u32 k = ((flags << 1) & 0xF8) >> 2;
 +
-+        uv_cell = D_800BADB0[k] & 0xFF;
-+        SW(0x13C) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
-+        SW(0x180) = D_800BADB0[k + 1];
++        uv_cell = Tile_cell_table[k] & 0xFF;
++        SW(0x13C) = (Tile_cell_table[k] & 0xFFFF0000) | 0x1D;
++        SW(0x180) = Tile_cell_table[k + 1];
 +    }
 +    SW(0x1C0) = SW(0x13C) & 0xFFFF0000;
 +    SW(0x1C4) = SW(0x13C) << 16;
@@ -3689,7 +3689,7 @@ Private native fixture. pc-functest: PASS (17704 checks, 1 function(s))
 -    Tile_faces(src, pos, flags, 1);
 -}
 +    enum { sub = 1 };
-+    extern u32 D_800BADB0[];
++    extern u32 Tile_cell_table[];
 +    TileHeader *tile = (TileHeader *)(src - 4);
 +    u32 w0 = tile->uvList;
 +    u32 w1 = tile->faceList;
@@ -3709,9 +3709,9 @@ Private native fixture. pc-functest: PASS (17704 checks, 1 function(s))
 +    } else {
 +        u32 k = ((flags << 1) & 0xF8) >> 2;
 +
-+        uv_cell = D_800BADB0[k] & 0xFF;
-+        SW(0x13C) = (D_800BADB0[k] & 0xFFFF0000) | 0x1D;
-+        SW(0x180) = D_800BADB0[k + 1];
++        uv_cell = Tile_cell_table[k] & 0xFF;
++        SW(0x13C) = (Tile_cell_table[k] & 0xFFFF0000) | 0x1D;
++        SW(0x180) = Tile_cell_table[k + 1];
 +    }
 +    SW(0x1C0) = SW(0x13C) & 0xFFFF0000;
 +    SW(0x1C4) = SW(0x13C) << 16;

@@ -9200,12 +9200,12 @@ found:
     Hud_work[0].row[row_index + 2].bD = 1;
 }
 
-extern s32 D_800BBDC0[]; /* the words of rows 2..4 (Hud_rows_clear clears them) */
+extern s32 Hud_row_words[]; /* the words of rows 2..4 (Hud_rows_clear clears them) */
 
 /* Takes a free row of rows 2..4 of the HUD block Hud_work (a row is free while its mode byte is 0; nothing happens when Hud_rows_taken, the count of rows
  * taken, is 3 or more, or when no row is free): counts it (Hud_rows_taken + 1), sets the row's mode to 3, its bytes +0xD to 1 and +0xC to bC, its halfwords
  * +0x18 / +0x1A to h18 / h1A, its word +0x10 to w10 and its word +0x20 to the address of obj (an object; the callers are the stage overlays' spawn
- * code). Hud_rows_clear clears the table; what the rows are in the game is not known. The word +0x10 is stored through the rows' word view D_800BBDC0, as
+ * code). Hud_rows_clear clears the table; what the rows are in the game is not known. The word +0x10 is stored through the rows' word view Hud_row_words, as
  * Hud_rows_clear writes it: as Hud_work[0].row[i + 2].w10, cc1 addresses it from the loop's row offset like the other fields (25 differing lines, 184
  * against 200 B; m7-swfix24). */
 void Hud_row_take(u8 *obj, s32 h18, s32 h1A, s32 bC, s32 w10) {
@@ -9227,7 +9227,7 @@ found:
     Hud_work[0].row[i + 2].mode = 3;
     Hud_work[0].row[i + 2].bD = 1;
     Hud_work[0].row[i + 2].bC = bC;
-    D_800BBDC0[i * 9 + 4] = w10;
+    Hud_row_words[i * 9 + 4] = w10;
     Hud_work[0].row[i + 2].obj = PS1_A(obj);
 }
 
@@ -9259,7 +9259,7 @@ found:
     }
 }
 
-extern s32 D_800BBDC0[];
+extern s32 Hud_row_words[];
 
 /* Reset the count of HUD rows taken and clear the first eight words of rows 2..4,
  * keeping their object words. Stage scene entry uses this before taking rows.
@@ -9269,14 +9269,14 @@ void Hud_rows_clear(void) {
 
     Hud_rows_taken = 0;
     for (row_index = 0; row_index < 3; row_index++) {
-        D_800BBDC0[row_index * 9 + 0] = 0;
-        D_800BBDC0[row_index * 9 + 1] = 0;
-        D_800BBDC0[row_index * 9 + 2] = 0;
-        D_800BBDC0[row_index * 9 + 3] = 0;
-        D_800BBDC0[row_index * 9 + 4] = 0;
-        D_800BBDC0[row_index * 9 + 5] = 0;
-        D_800BBDC0[row_index * 9 + 6] = 0;
-        D_800BBDC0[row_index * 9 + 7] = 0;
+        Hud_row_words[row_index * 9 + 0] = 0;
+        Hud_row_words[row_index * 9 + 1] = 0;
+        Hud_row_words[row_index * 9 + 2] = 0;
+        Hud_row_words[row_index * 9 + 3] = 0;
+        Hud_row_words[row_index * 9 + 4] = 0;
+        Hud_row_words[row_index * 9 + 5] = 0;
+        Hud_row_words[row_index * 9 + 6] = 0;
+        Hud_row_words[row_index * 9 + 7] = 0;
     }
 }
 

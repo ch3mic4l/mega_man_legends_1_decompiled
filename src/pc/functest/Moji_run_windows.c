@@ -7,7 +7,7 @@
  *   - For each slot i = 0..4 (R = Moji_work + i * 0xC4):
  *       flags (lw) >= 0: D_80098A58 &= ~(0x10000 >> (lh R+6)).
  *       else: v = D_80098A58 | 0x80000000 | (0x8000000 >> i), stored; v & 0x40000 clear and v & (0x10000 >> (lh R+6)) clear: hB8 := Pad_state_port1_now, hBA := Pad_state_port1_edge, else both 0.
- *         flags (reloaded) & 0x8000000 clear, hB8 & 0x1000, flags & 0x40000: Cd_is_reading() (bit 0x20 of D_80098AB8) nonzero: flags := flags & ~0x40000, Cd_enqueue_2(0, 1, 0).
+ *         flags (reloaded) & 0x8000000 clear, hB8 & 0x1000, flags & 0x40000: Cd_is_reading() (bit 0x20 of Cd_last_status) nonzero: flags := flags & ~0x40000, Cd_enqueue_2(0, 1, 0).
  *         The parse loop: c = the byte at R+0x6C. c >= 0x84: the handler Moji_command_handlers[c] (a word per opcode, from 0x84 entries below the table's first handler) with R; nonzero
  *         loops, zero leaves. c < 0x84: the halfword +4 lowered by 1; when it is <= 0 (signed): +4 := speed (+0x3F) >> 1 when flags & 0x8000000 is clear, hB8 & 0x1000 and flags
  *         & 0x40000 clear (the flags reloaded), else speed; +0x6C += 1; flags (reloaded) & 0x60000000 clear: Sound_queue_command(0x84, 0, 0x64) when flags & 0x40000 is clear, then
@@ -63,7 +63,7 @@ _Static_assert(FT_SAME_TYPE(Moji_run_windows, void (void)), "Moji_run_windows ta
 #define B2C 0x00098B2Cu   /* Moji_window_answers */
 #define W960 0x00098960u  /* Moji_frame_counter */
 #define DBP 0x00098934u   /* D_80098934: the display buffer's address */
-#define CDST 0x00098AB8u  /* D_80098AB8: the drive status byte Cd_is_reading tests */
+#define CDST 0x00098AB8u  /* Cd_last_status: the drive status byte Cd_is_reading tests */
 #define PAD26 0x000C0C26u /* Pad_state_port1_now */
 #define PAD2A 0x000C0C2Au /* Pad_state_port1_edge */
 #define TCMD 0x0008A91Cu  /* Moji_command_handlers: command handlers, by opcode */

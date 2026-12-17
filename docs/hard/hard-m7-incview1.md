@@ -39,7 +39,7 @@ Task m7-incview1 r1 (lane decomp, BASE `1d05185fa`, the merge of master). The po
 
 ## Types added or changed
 
-- `CdChunkRange` (main `game_80017618.c`, new): `D_800989B8` is now one 12-byte record. The former scalars `D_800989BC` and
+- `CdChunkRange` (main `game_80017618.c`, new): `Cd_current_chunk_range` is now one 12-byte record. The former scalars `D_800989BC` and
   `D_800989C0` are its `start` and `end`, and only this file used them.
 - `St05HomeRec` (st05 `text_80116F7C.c`, new kind type from the `STG_REC_*` region macros; `include/ovl/stgrec.h` unchanged).
 - `St05HomeRec.home` is a `StgPosArr` (m7-incview1fix r1).

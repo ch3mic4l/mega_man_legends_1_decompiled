@@ -1038,7 +1038,7 @@ Passes are the jev probe's (the pass at which `Cd_request_finish` is entered; `c
 | 22 | kind 6 | `cd` 22 by 6028 (step-2 log) | `cd` 22 from 6552 unpatched, by 6028 with the byte charge | (a) of finish 14, through the replay's divergence at 5206 |
 
 Each XA read issues Setfilter, Setloc and ReadS with `CdControlB`, and state 3 of `Cd_state_read_range` ends the request once the status byte of ReadS's own
-response (`D_80098AB8[0]`) has Read (0x20). On Redux it has it at once, and the finish follows the ReadS by ~28,300 cycles (7.5 ticks) in the same pass. On the
+response (`Cd_last_status[0]`) has Read (0x20). On Redux it has it at once, and the finish follows the ReadS by ~28,300 cycles (7.5 ticks) in the same pass. On the
 PC the response is 0x42 (Seek: psx-spx's implicit seek until the first sector), so state 3 waits for the next pass's Getstat (0x22). `Moji_cmd_8F_cd_load`
 tests the same byte (`Cd_is_reading`), so the text resumes a pass later too. The next clip's request is enqueued by the text one pass later than the time
 before, so the lag grows by one per clip: 1, 2, 3, 4, 5. Finish 20 is the Pause the text issues after clip 19 and carries its +5. Finish 21 is not tied to

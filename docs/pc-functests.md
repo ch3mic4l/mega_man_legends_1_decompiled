@@ -292,7 +292,7 @@ sentinel and miss row a literal image built from the initial snapshot, run throu
 rejected through the fixture runner; 27 checks. `func_801159F8` (84 bytes): 21 hand rows, 6,000 seeded cases, 9 flawed models; 13 checks. Mutants of the C: 9,
 11 and 10, all rejected. Both paths then stopped at `st00:func_80114774` (196 bytes of asm).
 m7-userpath6/7/8: twelve box-entry state handlers of `st00` matched (`func_80114774` ... `func_80115330`), `func_801137A4` matched, and `func_80112568`
-(372 bytes, a stage-object state handler: the tile gate and the effect record queued in `D_800BE6D8`) FUNCTIONAL (`docs/hard-ptrorder.md`): 14 hand-derived rows against
+(372 bytes, a stage-object state handler: the tile gate and the effect record queued in `Effect_sprite_queue`) FUNCTIONAL (`docs/hard-ptrorder.md`): 14 hand-derived rows against
 complete literal images (incl. the record whose +9 is on the count word, the counts 0x7FFF and 0x50649), a model in the asm's order (incl. the tile lookup of
 `Map_cell_tile`), a collateral-store control, 25 flawed-model controls, a seeded sweep of 8,000 cases with 24 path counters (queue slot, list store and effect
 record over the record's bytes, the count word and the table, the record's +9 on the count word, counts up to the last list word of ps1ram); 48 checks. 26 of 27

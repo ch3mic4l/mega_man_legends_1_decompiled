@@ -718,7 +718,7 @@ void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
  * tile's UVs with that row's cells. Culled faces are skipped. */
 /* FAKEMATCH(ps1-split, edited body): the tile's words behind the callers' byte pointer (PS1_GET_BYTE_QUAD_WORD), the scratchpad words (PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD) and two locals left unset on a path (PS1_RESIDUE): user 2026-11-19 R1/R2, 2026-12-02 FP6-Q1 (a); functest src/pc/functest/Tile_faces.c. */
 void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
-    extern TileCell D_800BADB0[];
+    extern TileCell Tile_cell_table[];
     TileWork *work = (TileWork *)MEMMAP_PTR(SCRATCHPAD(0x130));
     s32 nclip;
     s32 z0, z1, z2, z3; /* a face's corner words, then its depths, then (z2, z3) its UV words */
@@ -742,8 +742,8 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
     if (flags << 24 > 0x7FFFFFFF) {
         work->attr = PS1_GET_BYTE_QUAD_WORD(src[-4], src[-3], src[-2], src[-1]);
     } else {
-        tile_cell = D_800BADB0[flags >> 2 & 0x1F].attr;
-        work->uv[0] = D_800BADB0[flags >> 2 & 0x1F].cells;
+        tile_cell = Tile_cell_table[flags >> 2 & 0x1F].attr;
+        work->uv[0] = Tile_cell_table[flags >> 2 & 0x1F].cells;
         work->attr = (tile_cell & 0xFFFF0000) | 0x1D;
         tile_cell &= 0xFF;
     }
@@ -972,7 +972,7 @@ void Map_draw_queued_tiles(void) {
  * packets and returns the one that heads the chain. A culled one-sided quad ends the whole list. */
 /* FAKEMATCH(ps1-split, edited body): the tile's words behind the callers' byte pointer (PS1_GET_BYTE_QUAD_WORD), the scratchpad words (PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD) and two locals left unset on a path (PS1_RESIDUE): user 2026-11-19 R1/R2, 2026-12-02 FP6-Q1 (a); functest src/pc/functest/Tile_faces.c. */
 void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
-    extern TileCell D_800BADB0[];
+    extern TileCell Tile_cell_table[];
     TileWork *work = (TileWork *)MEMMAP_PTR(SCRATCHPAD(0x130));
     s32 nclip;
     s32 z0, z1, z2, z3; /* a face's corner words, then its depths, then (z2, z3) its UV words */
@@ -996,8 +996,8 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
     if (flags << 24 > 0x7FFFFFFF) {
         work->attr = PS1_GET_BYTE_QUAD_WORD(src[-4], src[-3], src[-2], src[-1]);
     } else {
-        tile_cell = D_800BADB0[flags >> 2 & 0x1F].attr;
-        work->uv[0] = D_800BADB0[flags >> 2 & 0x1F].cells;
+        tile_cell = Tile_cell_table[flags >> 2 & 0x1F].attr;
+        work->uv[0] = Tile_cell_table[flags >> 2 & 0x1F].cells;
         work->attr = (tile_cell & 0xFFFF0000) | 0x1D;
         tile_cell &= 0xFF;
     }
@@ -1431,12 +1431,12 @@ void Backdrop_load_layers(u32 *tables) {
  * Camera_position_block, byte reads of the flags and the slot, the tag set as a word before its link (the mode's command word read in between), w and h
  * as one word, the table pointer read once and the colour word once per tile. m7-retry10d (named const local ruling): the w/h word and the SPRT
  * command word as locals set once per tile row, 173 lines, score 4,300. The rest is register choice and where cc1 puts the loop constants. */
-extern s32 Camera_position_block[], Camera_position_snapshot[], D_800D9BD8[]; /* Camera_position_block/Camera_position_snapshot: two 16-byte blocks (words 0 and 2 used here) */
+extern s32 Camera_position_block[], Camera_position_snapshot[], Draw_elapsed_backdrop_start[]; /* Camera_position_block/Camera_position_snapshot: two 16-byte blocks (words 0 and 2 used here) */
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
 void Title_wrap_background_scroll(u8 *bg);
 
-/* The scrolling backdrop layers (Game_step_frame calls it each frame), unless Frame_skip_scene_draw is set: times the frame (D_800D9BD8 = VSync(1)) and moves Backdrop_parallax_drift by the speed
+/* The scrolling backdrop layers (Game_step_frame calls it each frame), unless Frame_skip_scene_draw is set: times the frame (Draw_elapsed_backdrop_start = VSync(1)) and moves Backdrop_parallax_drift by the speed
  * between the two position blocks (their x/z difference, its length by the library's square root plus one Newton step, times the sine of the
  * heading difference, over 24). Then, for each of the eleven 0x38-byte records of D_800BBA90: with bit 0 set it advances the scroll words at +4/+8
  * (from the record's own steps at +0x20/+0x22 when the byte at +1 is set, else from Backdrop_parallax_drift, Backdrop_frame_count and the camera halfwords) and wraps them
@@ -1459,7 +1459,7 @@ void Backdrop_draw_layers(void) {
     if (Frame_skip_scene_draw[0] != 0) {
         return;
     }
-    D_800D9BD8[0] = VSync(1);
+    Draw_elapsed_backdrop_start[0] = VSync(1);
     dx = Camera_position_block[0] - Camera_position_snapshot[0];
     dz = Camera_position_block[2] - Camera_position_snapshot[2];
     sq = dx * dx + dz * dz;

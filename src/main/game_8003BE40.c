@@ -1609,7 +1609,7 @@ void Actor_action_slide_from_hit(u8 *rec) {
     }
 }
 
-extern u8 D_80097D9C[];
+extern u8 Camera_ledge_command[];
 void Camera_replace_queued_command(s32 command_address);
 s32 Hud_check_or_open_life_gauge(s32 request_open);
 #include "distbyte.h"
@@ -1658,7 +1658,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
                 rec[0x112] = 0;
                 *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
                 *(u16 *)(rec + 0x116) = 0;
-                Camera_replace_queued_command(PS1_A(D_80097D9C));
+                Camera_replace_queued_command(PS1_A(Camera_ledge_command));
                 Hud_life_gauge_close();
                 rec[9] = 8;
                 rec[0xA] = 6;
@@ -1696,7 +1696,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
                 rec[0x112] = 0;
                 *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
                 *(u16 *)(rec + 0x116) = 0;
-                Camera_replace_queued_command(PS1_A(D_80097D9C));
+                Camera_replace_queued_command(PS1_A(Camera_ledge_command));
                 Hud_life_gauge_close();
                 rec[9] = 8;
                 rec[0xA] = 6;
@@ -2906,7 +2906,7 @@ s32 Actor_try_ledge_step(u8 *rec) {
     ((StgRec *)rec)->f56 = (u32)turn << 10;
     ((ActReset *)rec)->f116 = 0;
     ((ActReset *)rec)->f112 = 0;
-    Camera_replace_queued_command(PS1_A(D_80097D9C));
+    Camera_replace_queued_command(PS1_A(Camera_ledge_command));
     ((StgRec *)rec)->f09 = 0xD;
     *(s16 *)(rec + 0xA) = (u32)turn << 8; /* PS1-layout: actor mode angle */
     return 1;

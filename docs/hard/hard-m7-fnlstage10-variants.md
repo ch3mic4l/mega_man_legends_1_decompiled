@@ -945,11 +945,11 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 -        if (((s32 *)rec)[17] == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
 +        if (state->tile == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
 @@ -910 +912 @@
--        D_800BE6D8[n] = a;
-+        *PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32)) = a;
+-        Effect_sprite_queue[n] = a;
++        *PS1_P(u32, PS1_A(Effect_sprite_queue) + (u32)n * sizeof(u32)) = a;
 @@ -912 +914 @@
--        D_800988FC = n + 1;
-+        D_800988FC = (u32)n + 1;
+-        Effect_sprite_queue_count = n + 1;
++        Effect_sprite_queue_count = (u32)n + 1;
 @@ -918,5 +920,5 @@
 -        v[0] = 0x4F80;
 -        v[1] = -0x216;
@@ -981,11 +981,11 @@ BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Figures give differing lines / 
 -        if (((s32 *)rec)[17] == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
 +        if (state->tile == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
 @@ -683 +685 @@
--        D_800BE6D8[n] = a;
-+        *PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32)) = a;
+-        Effect_sprite_queue[n] = a;
++        *PS1_P(u32, PS1_A(Effect_sprite_queue) + (u32)n * sizeof(u32)) = a;
 @@ -685 +687 @@
--        D_800988FC = n + 1;
-+        D_800988FC = (u32)n + 1;
+-        Effect_sprite_queue_count = n + 1;
++        Effect_sprite_queue_count = (u32)n + 1;
 @@ -691,5 +693,5 @@
 -        v[0] = 0x4F80;
 -        v[1] = -0x216;
@@ -4721,9 +4721,9 @@ Prerequisites: `P009-961a0a95-typed-queue`
 --- src/ovl/st00/text_80111718.c
 +++ src/ovl/st00/text_80111718.c
 @@ -909,0 +910 @@
-+        u32 *queue_word = PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32));
++        u32 *queue_word = PS1_P(u32, PS1_A(Effect_sprite_queue) + (u32)n * sizeof(u32));
 @@ -912 +913 @@
--        *PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32)) = a;
+-        *PS1_P(u32, PS1_A(Effect_sprite_queue) + (u32)n * sizeof(u32)) = a;
 +        *queue_word = a;
 ```
 
@@ -4780,9 +4780,9 @@ Prerequisites: `P067-961a0a95-typed-queue`
 --- src/ovl/st09/text_801178B4.c
 +++ src/ovl/st09/text_801178B4.c
 @@ -682,0 +683 @@
-+        u32 *queue_word = PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32));
++        u32 *queue_word = PS1_P(u32, PS1_A(Effect_sprite_queue) + (u32)n * sizeof(u32));
 @@ -685 +686 @@
--        *PS1_P(u32, PS1_A(D_800BE6D8) + (u32)n * sizeof(u32)) = a;
+-        *PS1_P(u32, PS1_A(Effect_sprite_queue) + (u32)n * sizeof(u32)) = a;
 +        *queue_word = a;
 ```
 

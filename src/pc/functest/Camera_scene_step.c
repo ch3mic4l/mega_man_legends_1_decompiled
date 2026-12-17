@@ -13,7 +13,7 @@
  *        The follow (+0xA negative): only when +1 is 0; +8 == 3: +0x10 = yaw + 0x800. Else +0x48 / +0x4C / +0x50 = the player (y less +0x5C); then +0x10 = yaw + 0x800 when Camera_follow_frames is 1,
  *        else d = |the speed halfword D_800B5264| (stored in Camera_player_speed): d >= 0x48: Camera_turn_rate += 6, at most 0x48; 0 < d < 0x48: Camera_turn_rate = d * 7 / 8; d == 0: t = Camera_yaw_distance(yaw
  *        + 0x800) (the asm also passes +0x10 in a1), Camera_turn_rate = 0x80 when t >= 0x200, else t / 4, at least 0x18; then +0x10 = Camera_yaw_limit(yaw + 0x800, Camera_turn_rate, 0x200).
- *        Then, with the byte Player_camera_probe_mode == 1, the halfwords D_80098660/62/64 = the words +0x98/+0x9C/+0xA0 and func_80049C54(&D_80098660, &D_80098660, Camera_probe_vector, 0xFFFF): 0 gives
+ *        Then, with the byte Player_camera_probe_mode == 1, the halfwords Camera_probe_origin/62/64 = the words +0x98/+0x9C/+0xA0 and func_80049C54(&Camera_probe_origin, &Camera_probe_origin, Camera_probe_vector, 0xFFFF): 0 gives
  *        Camera_distance_hold = 0x3C and Camera_follow_distance += 10; otherwise (and without the byte) Camera_distance_hold counts down, or at 0 Camera_follow_distance -= 10. Camera_follow_distance is held to 0x200..0x300 and +0xC = it.
  *     1: the button bit 0x400 of Pad_state_port2_edge (lhu) sets +5 = 2.   2: the bit sets +5 = 3; with +0xE0 nonzero, +0x48 / +0x4C / +0x50 = the object's halfwords +0x14, +0x16 - +0x5C, +0x18 and
  *        +0x10 = its +0x56 + 0x800.   3: the bit sets +5 = 5 and goes to the player follow of 5; else, with +0xE0 nonzero, the same three without +0x10.

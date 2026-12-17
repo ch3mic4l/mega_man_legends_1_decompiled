@@ -4688,8 +4688,8 @@ Linked figure: 50/450, 2624/2616 B.
 +++ css-residue+pair+svector/src/main/game_80037534.c
 @@ -634,3 +634,3 @@
  extern s32 D_80097D60[]; /* three words: the vector func_80049C54 takes the cell list for */
--extern s16 D_80098660, D_80098662, D_80098664; /* PS1 small-data names kept for gp-relative stores; access through PS1_P/PS1_A hides their overlapping host extents. */
-+extern SVECTOR D_80098660; /* the collision probe's 8-byte input (small data: gp-relative stores): three halfwords and the fourth func_80049C54 also copies */
+-extern s16 Camera_probe_origin, D_80098662, D_80098664; /* PS1 small-data names kept for gp-relative stores; access through PS1_P/PS1_A hides their overlapping host extents. */
++extern SVECTOR Camera_probe_origin; /* the collision probe's 8-byte input (small data: gp-relative stores): three halfwords and the fourth func_80049C54 also copies */
  void Camera_build_eye(void);
 @@ -687,3 +687,3 @@
              if (Scene_work.f00 == 0) {
@@ -4698,14 +4698,14 @@ Linked figure: 50/450, 2624/2616 B.
                      cam->target.w[0] = D_800B51C4[0];
 @@ -759,6 +759,6 @@
                  if (D_800B55FD[0] == 1) {
--                    *PS1_P(s16, PS1_A(&D_80098660)) = cam->f98;
+-                    *PS1_P(s16, PS1_A(&Camera_probe_origin)) = cam->f98;
 -                    *PS1_P(s16, PS1_A(&D_80098662)) = cam->f9C;
 -                    *PS1_P(s16, PS1_A(&D_80098664)) = cam->fA0;
--                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
-+                    D_80098660.vx = cam->f98;
-+                    D_80098660.vy = cam->f9C;
-+                    D_80098660.vz = cam->fA0;
-+                    if (func_80049C54((u8 *)&D_80098660, (u8 *)&D_80098660, D_80097D60, 0xFFFF) == 0) {
+-                    if (func_80049C54(PS1_P(u8, PS1_A(&Camera_probe_origin)), PS1_P(u8, PS1_A(&Camera_probe_origin)), D_80097D60, 0xFFFF) == 0) {
++                    Camera_probe_origin.vx = cam->f98;
++                    Camera_probe_origin.vy = cam->f9C;
++                    Camera_probe_origin.vz = cam->fA0;
++                    if (func_80049C54((u8 *)&Camera_probe_origin, (u8 *)&Camera_probe_origin, D_80097D60, 0xFFFF) == 0) {
                          Camera_distance_hold = 0x3C;
 @@ -878,3 +878,3 @@
          vec[2] = pz;
@@ -4723,8 +4723,8 @@ Linked figure: 50/450, 2624/2616 B.
 +++ css-residue+pair+s16x4/src/main/game_80037534.c
 @@ -634,3 +634,3 @@
  extern s32 D_80097D60[]; /* three words: the vector func_80049C54 takes the cell list for */
--extern s16 D_80098660, D_80098662, D_80098664; /* PS1 small-data names kept for gp-relative stores; access through PS1_P/PS1_A hides their overlapping host extents. */
-+extern s16 D_80098660[4]; /* the collision probe's 8-byte input */
+-extern s16 Camera_probe_origin, D_80098662, D_80098664; /* PS1 small-data names kept for gp-relative stores; access through PS1_P/PS1_A hides their overlapping host extents. */
++extern s16 Camera_probe_origin[4]; /* the collision probe's 8-byte input */
  void Camera_build_eye(void);
 @@ -687,3 +687,3 @@
              if (Scene_work.f00 == 0) {
@@ -4733,14 +4733,14 @@ Linked figure: 50/450, 2624/2616 B.
                      cam->target.w[0] = D_800B51C4[0];
 @@ -759,6 +759,6 @@
                  if (D_800B55FD[0] == 1) {
--                    *PS1_P(s16, PS1_A(&D_80098660)) = cam->f98;
+-                    *PS1_P(s16, PS1_A(&Camera_probe_origin)) = cam->f98;
 -                    *PS1_P(s16, PS1_A(&D_80098662)) = cam->f9C;
 -                    *PS1_P(s16, PS1_A(&D_80098664)) = cam->fA0;
--                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), D_80097D60, 0xFFFF) == 0) {
-+                    D_80098660[0] = cam->f98;
-+                    D_80098660[1] = cam->f9C;
-+                    D_80098660[2] = cam->fA0;
-+                    if (func_80049C54((u8 *)D_80098660, (u8 *)D_80098660, D_80097D60, 0xFFFF) == 0) {
+-                    if (func_80049C54(PS1_P(u8, PS1_A(&Camera_probe_origin)), PS1_P(u8, PS1_A(&Camera_probe_origin)), D_80097D60, 0xFFFF) == 0) {
++                    Camera_probe_origin[0] = cam->f98;
++                    Camera_probe_origin[1] = cam->f9C;
++                    Camera_probe_origin[2] = cam->fA0;
++                    if (func_80049C54((u8 *)Camera_probe_origin, (u8 *)Camera_probe_origin, D_80097D60, 0xFFFF) == 0) {
                          Camera_distance_hold = 0x3C;
 @@ -878,3 +878,3 @@
          vec[2] = pz;
@@ -6758,9 +6758,9 @@ Linked figure: 35/765, 344/336 B.
  void Cd_supervise(void) {
 @@ -2974,4 +2975,4 @@
          Cd_control_b_retry(1, NULL, Cd_result);
--        D_80098AB8[0] = Cd_result[0];
+-        Cd_last_status[0] = Cd_result[0];
 -        if (Cd_result[0] & 0x20) {
-+        D_80098AB8[0] = Cd_result_r[0];
++        Cd_last_status[0] = Cd_result_r[0];
 +        if (Cd_result_r[0] & 0x20) {
              Cd_control_b_retry(0x11, NULL, Cd_result);
 ```
@@ -6780,7 +6780,7 @@ Linked figure: 31/305, 332/336 B.
      if (D_800988D0 == 2) {
 -        Cd_control_b_retry(1, NULL, Cd_result);
 +        Cd_control_b_retry(1, NULL, Cd_result_r);
-         D_80098AB8[0] = Cd_result[0];
+         Cd_last_status[0] = Cd_result[0];
 ```
 
 ### cds-second-call
@@ -6817,7 +6817,7 @@ Linked figure: 22/110, 336/336 B.
      if (D_800988D0 == 2) {
 -        Cd_control_b_retry(1, NULL, Cd_result);
 +        Cd_control_b_retry(1, NULL, Cd_result_r);
-         D_80098AB8[0] = Cd_result[0];
+         Cd_last_status[0] = Cd_result[0];
          if (Cd_result[0] & 0x20) {
 -            Cd_control_b_retry(0x11, NULL, Cd_result);
 +            Cd_control_b_retry(0x11, NULL, Cd_result_s);
@@ -6839,10 +6839,10 @@ Linked figure: 22/110, 336/336 B.
 @@ -2973,5 +2975,5 @@
      if (D_800988D0 == 2) {
 -        Cd_control_b_retry(1, NULL, Cd_result);
--        D_80098AB8[0] = Cd_result[0];
+-        Cd_last_status[0] = Cd_result[0];
 -        if (Cd_result[0] & 0x20) {
 +        Cd_control_b_retry(1, NULL, Cd_result_r);
-+        D_80098AB8[0] = Cd_result_s[0];
++        Cd_last_status[0] = Cd_result_s[0];
 +        if (Cd_result_s[0] & 0x20) {
              Cd_control_b_retry(0x11, NULL, Cd_result);
 ```
@@ -6861,10 +6861,10 @@ Linked figure: 22/110, 336/336 B.
  void Cd_supervise(void) {
 @@ -2974,5 +2976,5 @@
          Cd_control_b_retry(1, NULL, Cd_result);
--        D_80098AB8[0] = Cd_result[0];
+-        Cd_last_status[0] = Cd_result[0];
 -        if (Cd_result[0] & 0x20) {
 -            Cd_control_b_retry(0x11, NULL, Cd_result);
-+        D_80098AB8[0] = Cd_result_r[0];
++        Cd_last_status[0] = Cd_result_r[0];
 +        if (Cd_result_r[0] & 0x20) {
 +            Cd_control_b_retry(0x11, NULL, Cd_result_s);
              D_800989D8 = CdPosToInt(D_80098A9D);
@@ -6884,11 +6884,11 @@ Linked figure: 37/875, 340/336 B.
 @@ -2973,6 +2974,6 @@
      if (D_800988D0 == 2) {
 -        Cd_control_b_retry(1, NULL, Cd_result);
--        D_80098AB8[0] = Cd_result[0];
+-        Cd_last_status[0] = Cd_result[0];
 -        if (Cd_result[0] & 0x20) {
 -            Cd_control_b_retry(0x11, NULL, Cd_result);
 +        Cd_control_b_retry(1, NULL, Cd_result_r);
-+        D_80098AB8[0] = Cd_result_r[0];
++        Cd_last_status[0] = Cd_result_r[0];
 +        if (Cd_result_r[0] & 0x20) {
 +            Cd_control_b_retry(0x11, NULL, Cd_result_r);
              D_800989D8 = CdPosToInt(D_80098A9D);
@@ -10434,7 +10434,7 @@ Linked figure: 60/965, 1188/1172 B.
 +    s16 *proj;
 
 @@ -249,2 +250,3 @@
-     D_800988FC = 0;
+     Effect_sprite_queue_count = 0;
 +    proj = sxy;
      gte_ctc2_rt(SPAD(8));
 @@ -268,7 +270,7 @@
@@ -10463,7 +10463,7 @@ Linked figure: 70/1641, 1188/1172 B.
 +    u16 *far;
 
 @@ -249,2 +251,4 @@
-     D_800988FC = 0;
+     Effect_sprite_queue_count = 0;
 +    proj = sxy;
 +    far = (u16 *)SPAD(6);
      gte_ctc2_rt(SPAD(8));
@@ -10503,7 +10503,7 @@ Linked figure: 44/1110, 1184/1172 B.
 +    u16 *far;
 +
 +    far = (u16 *)SPAD(6);
-     n = D_800988FC;
+     n = Effect_sprite_queue_count;
 @@ -263,3 +265,3 @@
              gte_swc2_mac(mac);
 -            if ((s32)(*(u16 *)SPAD(6) << 2) < mac[2] || mac[2] < 0xC0) {
@@ -10528,7 +10528,7 @@ Linked figure: 62/740, 1180/1172 B.
 +    s16 *proj;
 
 @@ -249,2 +250,3 @@
-     D_800988FC = 0;
+     Effect_sprite_queue_count = 0;
 +    proj = proj;
      gte_ctc2_rt(SPAD(8));
 @@ -268,7 +270,7 @@
@@ -10569,9 +10569,9 @@ Linked figure: 72/1260, 1180/1172 B.
 +    s16 *proj;
 +
 +    far = (u16 *)SPAD(6);
-     n = D_800988FC;
+     n = Effect_sprite_queue_count;
 @@ -249,2 +252,3 @@
-     D_800988FC = 0;
+     Effect_sprite_queue_count = 0;
 +    proj = proj;
      gte_ctc2_rt(SPAD(8));
 @@ -263,3 +267,3 @@

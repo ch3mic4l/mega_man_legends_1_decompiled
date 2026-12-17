@@ -41,7 +41,7 @@ void Save_slots_init(void);
 #define A_TITLE 0x0008FA64u
 #define A_SNDQ 0x00098938u /* Sound_queue_tail, the sound queue's write pointer */
 #define SNDQ_AT 0x001FA000u
-#define SNDQ_END 0x000BE6D8u /* D_800BE6D8 */
+#define SNDQ_END 0x000BE6D8u /* Effect_sprite_queue */
 
 #define NAMES_AT 0x001F9000u
 #define BUF13_AT 0x001F9100u /* 0x20 bytes a buffer, the pointer word 2 bytes in */

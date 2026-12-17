@@ -3689,7 +3689,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +    if (D_800988D0 != 2) goto dispatch;
 +    {
          Cd_control_b_retry(1, NULL, Cd_result);
-         D_80098AB8[0] = Cd_result[0];
+         Cd_last_status[0] = Cd_result[0];
 -        if (Cd_result[0] & 0x20) {
 +        if (!(Cd_result[0] & 0x20)) goto dispatch;
 +        {
@@ -3713,11 +3713,11 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 @@ -2973,6 +2973,8 @@
      if (D_800988D0 == 2) {
          Cd_control_b_retry(1, NULL, Cd_result);
--        D_80098AB8[0] = Cd_result[0];
+-        Cd_last_status[0] = Cd_result[0];
 -        if (Cd_result[0] & 0x20) {
 +        {
 +            u8 status = Cd_result[0];
-+            D_80098AB8[0] = status;
++            Cd_last_status[0] = status;
 +            if (status & 0x20) {
              Cd_control_b_retry(0x11, NULL, Cd_result);
              D_800989D8 = CdPosToInt(D_80098A9D);
@@ -3738,9 +3738,9 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_80017618.c
 @@ -2974,5 +2974,5 @@
          Cd_control_b_retry(1, NULL, Cd_result);
-         D_80098AB8[0] = Cd_result[0];
+         Cd_last_status[0] = Cd_result[0];
 -        if (Cd_result[0] & 0x20) {
-+        if (D_80098AB8[0] & 0x20) {
++        if (Cd_last_status[0] & 0x20) {
              Cd_control_b_retry(0x11, NULL, Cd_result);
              D_800989D8 = CdPosToInt(D_80098A9D);
 ```
@@ -4766,7 +4766,7 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
      Cd_state += 1;
 -c3:
 +    case 3:
-     if (!(D_80098AB8[0] & 0x20)) {
+     if (!(Cd_last_status[0] & 0x20)) {
          Cd_state_ticks += 1;
 @@ -2525,4 +2514,5 @@
      D_800AD142[0] &= 0x7FFF;
@@ -5971,9 +5971,9 @@ Source BASE `961a0a95cf550ffadcf68ac4e189149ac7d15e32`. Each patch applies indep
 +++ b/src/main/game_8002D004.c
 @@ -362,4 +362,5 @@
  void Effect_draw_queued_squares(void) {
-     u32 count = (u32)D_800988FC, i;
+     u32 count = (u32)Effect_sprite_queue_count, i;
 +    SVECTOR corners[3];
-     D_800988FC = 0;
+     Effect_sprite_queue_count = 0;
      for (i = 0; i < count; i++) {
 @@ -368,5 +369,4 @@
          u32 radius, sxy0, sxy1, fog;
