@@ -199,6 +199,12 @@ code present (HOW_TO_CLEAR: U1, S1, T1, C1, O4, E1, H1, X1 first, m7-slpre1; the
                         ruling: a ruling cited on the line (an id like TC6-Q1 or SR7-Q1, `orchestrator|user YYYY-MM-DD`),
                         RETRO-Q1 (no make check for a documents-only range, no mergetests-range without config/ or tests/;
                         [C7]) and a brief's explicit farm waiver ([F1]). Words in backticks are quotations, not marks.
+  [H13] tip gate FAIL   (m7-retrotool34 r1, retro 2026-12-18 #2) --pre-review only, not for a BLOCKED report: every FAIL step
+                        (`gate: CHECK: FAIL`) in the log of the tip gate the report cites for the tip (MJS IDs on a line saying
+                        `tip gate` / `final gate` / `--kind tip|final`; `mjs logs ID`; a job at another revision is skipped, a step
+                        a later cited tip job passed counts as passed) is a finding unless a line naming the step cites a ruling
+                        ([H12] form); no ack. GAP findings: an unreadable or unparsed log (no revision, no step or total line), a
+                        report with a `Review range:` field that cites no tip gate, cited tip gates none of which ran at the tip.
   [Q1-Q4] review packet Check the packet files, task names and Tested commit before running report lint at that revision.
 
 Tests: tests/test_reportlint.py. The coder runs it last, before the STATUS line stays; reviewers take its output as findings.
@@ -1513,7 +1519,7 @@ class Runs:
 
 # --- [H7]-[H10] tip gates and run notes (m7-retrotool22 r1: retro 2026-12-06 #1 #2, retro 2026-12-05 #2b/c #3) -------------
 # [H8] and [H9] accept no `reportlint ack` (retro 2026-12-05 #2: a missing per-commit or tip `make check` is a hard failure).
-NO_ACK_RULES = frozenset({"H8", "H9", "H11"})
+NO_ACK_RULES = frozenset({"H8", "H9", "H11", "H13"})
 MERGETESTS_INPUTS = ("config/", "tests/")          # docs/lane-rules.md [C7]
 
 
@@ -2038,6 +2044,103 @@ def unruled_carries(lines, brief, in_fence, status, paths=None):
                         "(retro 2026-12-15 #3): do it, or cite the ruling (`orchestrator YYYY-MM-DD ...`, an id like `TC6-Q1`)"))
     return out
 
+
+
+# --- [H13] a FAIL step in the tip gate (m7-retrotool34 r1; retro 2026-12-18 #2) --------------------------------------------------
+# Evidence: snapchain2fix1-r1-review.md:5, fieldname3-r1-review.md:4 (a red mergetests-range / branchclash step of the tip gate
+# handed in as the tip). --pre-review only; no ack: only a ruling cited on a line that names the step waives it.
+H13_GATE_RE = re.compile(r"\b(?:tip|final)[- ]gate\b|--kind\s+(?:tip|final)\b", re.I)
+H13_PLAN_RE = re.compile(r"^gate: plan [0-9a-f]{12} task \S+ kind (\S+) rev ([0-9a-f]{40})\b", re.M)
+H13_STEP_RE = re.compile(r"^gate: (.+?): (PASS|FAIL)(?: \(exit (\d+)\))?\s*$", re.M)
+H13_TOTAL_RE = re.compile(r"^gate: (\d+)/(\d+) passed\b", re.M)
+
+
+def h13_gate_log(log, tree, tip):
+    """(state, rev, steps) of one cited gate job's LOG: state "gap: <why>" (the log fails closed: unreadable, no revision, no step
+    line, no `gate: N/M passed` total, a total that disagrees with its step lines), "other" (the job ran at another revision than
+    TIP: an earlier gate the report cites, not the tip's), or "ok"; steps [(name, PASS|FAIL, exit)] in log order. The revision
+    is the plan line's (`gate: plan ... rev SHA`), else the job's own `mjs-entry:` / `code-entry:` rev line; two different ones
+    fail closed."""
+    if log is None or not log.strip():
+        return "gap: `mjs logs` gave no log (unreadable, unknown job or empty)", None, []
+    revs = list(dict.fromkeys([m.group(2) for m in H13_PLAN_RE.finditer(log)] + checksummary.JOB_REV_RE.findall(log)))
+    if len(revs) != 1:
+        return ("gap: the log names no revision (no `gate: plan` or entry rev line)" if not revs else
+                f"gap: the log names {len(revs)} revisions ({', '.join(r[:10] for r in revs)})"), None, []
+    rev = revs[0]
+    if tip and tree:
+        full = checksummary.resolve(tree, rev) or rev
+        if full != tip:
+            return "other", rev, []
+    steps = [(m.group(1), m.group(2), m.group(3)) for m in H13_STEP_RE.finditer(log)]
+    if not steps:
+        return "gap: the log has no `gate: CHECK: PASS|FAIL` line (unparsed, or the job ended before its first check)", rev, []
+    totals = H13_TOTAL_RE.findall(log)
+    if not totals:
+        return "gap: the log has no `gate: N/M passed` line (the job is unfinished or was killed inside a check)", rev, steps
+    good, n = map(int, totals[-1])
+    if n != len(steps) or good != sum(w == "PASS" for _n, w, _e in steps):
+        return f"gap: the log's total `{good}/{n} passed` disagrees with its {len(steps)} step line(s)", rev, steps
+    return "ok", rev, steps
+
+
+def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None):
+    """[H13] (--pre-review; m7-retrotool34, retro 2026-12-18 #2): every FAIL step of the tip gate the report cites for the TIP is a
+    finding unless a report line that names the step cites a ruling (RULING_RE, the [H12] form). The cited gate jobs are the MJS
+    IDs on the lines that say `tip gate` / `final gate` / `--kind tip|final` (outside fences and pasted diagnostics); each one's log
+    is read with FETCH (default `mjs logs ID` through checksummary's client: `$CHECKSUMMARY_MJS` in tests). A job at another
+    revision than TIP is an earlier gate and is skipped; a step that FAILs in one tip job and PASSes in a later cited tip job
+    (a `--rerun-failed` of an infrastructure failure, by job id order) counts as passed. Fails closed: a log that cannot be read
+    or parsed, a report with a `Review range:` that cites no tip gate job, and cited tip gates none of which ran at TIP are each a
+    GAP finding. Not for a BLOCKED report."""
+    if status and status.group(1) == "BLOCKED":
+        return []
+    fetch = fetch or (lambda jid: checksummary.mjs_out("logs", jid))
+    if tree and tip:
+        tip = checksummary.resolve(tree, tip) or tip          # a short `Tested:` sha compares as the full one
+    cited = {}
+    for i, x in logical_lines(lines, in_fence):
+        x = diagnostic_cut(x)
+        if H13_GATE_RE.search(x):
+            for jid in MJS_ID_RE.findall(x):
+                cited.setdefault(jid, i)
+    field = range_field(lines)
+    if not cited:
+        if field[0] == "valid":
+            return [("H13", field[2], "GAP: the report cites no tip gate job (no line naming `tip gate` / `--kind tip` with an MJS "
+                     "ID), so the tip gate's steps cannot be read: cite the tip gate's MJS ID(s) on the line that reports it")]
+        return []
+    out, at_tip = [], []
+    for jid, i in sorted(cited.items()):
+        state, rev, steps = h13_gate_log(fetch(jid), tree, tip)
+        if state == "other":
+            continue
+        if state.startswith("gap: "):
+            out.append(("H13", i, f"GAP: tip gate job {jid}: {state[5:]}: no result is read as clean; cite a finished tip gate "
+                        "job of the tip whose log `mjs logs ID` can read"))
+            if not steps:
+                continue
+        at_tip.append((jid, i, steps))
+    if not at_tip and not out:
+        return [("H13", min(cited.values()), f"GAP: none of the cited tip gate jobs ({', '.join(sorted(cited))}) ran at the tip "
+                 f"{(tip or '?')[:10]}: cite the tip's own tip gate")]
+    passed = {}
+    for jid, _i, steps in at_tip:
+        for name, word, _e in steps:
+            if word == "PASS":
+                passed.setdefault(name, []).append(jid)
+    report = [(i, diagnostic_cut(x)) for i, x in logical_lines(lines, in_fence)]
+    for jid, i, steps in at_tip:
+        for name, word, code in steps:
+            if word != "FAIL" or any(later > jid for later in passed.get(name, ())):
+                continue
+            ruled = next((n for n, x in report if name.lower() in x.lower() and RULING_RE.search(x)), None)
+            if ruled:
+                continue
+            out.append(("H13", i, f"tip gate job {jid}: step `{name}` FAILED (exit {code or '?'}) at the tip and no line naming "
+                        "it cites a ruling: a red tip-gate step is never handed in as the tip; fix it and rerun the tip gate, or "
+                        "cite the orchestrator's ruling for that step on a line that names it"))
+    return out
 
 def u_name(tree, o):
     return checksummary.rel(tree, o["path"]) if tree else o["path"]
@@ -4272,7 +4375,8 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
     """-> [(rule, line number, text)] findings; NOTES, a list when given, gets the unchecked claims ([U1]/[U2]) as the same
     tuples (they are no findings, and no pass either); INFOS, a list when given, gets informational lines ([T1-info]).
     UNCHECKED_EVIDENCE: host paths (as the host names them) an MJS submit left out on purpose (--unchecked-evidence).
-    PRE_REVIEW (--pre-review) adds [Y1], the missing `Review range:` field of a report that lists commits."""
+    PRE_REVIEW (--pre-review) adds [Y1], the missing `Review range:` field of a report that lists commits, and [H13], a FAIL
+    step of the cited tip gate (m7-retrotool34)."""
     notes = [] if notes is None else notes
     infos = [] if infos is None else infos
     lines = report_lines(text)
@@ -4524,6 +4628,12 @@ def lint_text(text, brief, tree, revision=None, report_path=None, notes=None, in
             h_paths = None
     out += red_required(lines, runs, brief, in_fence, status, h_paths)
     out += unruled_carries(lines, brief, in_fence, status, h_paths)
+    if pre_review:
+        # m7-retrotool34 r1 (retro 2026-12-18 #2): [H13] a FAIL step in the tip gate the report cites for the tip
+        try:
+            out += tip_gate_fails(lines, tree, rtip or named_tip, in_fence, status)
+        except Exception as error:
+            out.append(("H13", 1, f"GAP: the tip gate's steps could not be checked: {type(error).__name__}: {error}"))
     out += o_farm_rows(lines, brief, o_rows_, runs, named_tip)
     if brief is not None:
         out += o_rows(lines, brief)
@@ -4737,6 +4847,8 @@ HOW_TO_CLEAR = {
            "cite the orchestrator's ruling on the line; a red, timed-out or unfinished required check is never a carried row",
     "H12": "do the brief step (or run the required check) in this task, or cite the orchestrator ruling that carries it on the "
            "same line (`orchestrator YYYY-MM-DD ...` or a ruling id such as `TC6-Q1`); quote a word in backticks to mention it",
+    "H13": "fix the failing step and rerun the tip gate at the tip in MJS (cite its job ID on the `tip gate` line), or cite the "
+           "orchestrator's ruling for that step on a line that names it; a GAP needs a readable, finished tip gate log of the tip",
     "K1": "copy the lane refs from one retained run's record (`tools/checksummary.py summary` prints them), not a mix of runs",
     "K2": "state each BASE and tip count from its own run's output: paste `tools/checksummary.py summary`'s lines",
     "K3": "make the count or exit status on that line the one the named output records: paste `tools/checksummary.py "
