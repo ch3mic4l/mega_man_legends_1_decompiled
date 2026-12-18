@@ -61,7 +61,7 @@ void Shl09_initialize_attached_effect(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->fB4 = 0x02808080;
-    Table_lookup_entry_stage((u8 *)rec, (u8 *)rec + 0x3);
+    Table_lookup_entry_stage((u8 *)rec, (u8 *)rec + 0x3); /* PS1-layout */
     Shl09_update_attachment_matrix(rec);
     Sound_queue_command_at(0x12E, &((StgMove *)rec)->pos);
     rec->f0F = 0xD;

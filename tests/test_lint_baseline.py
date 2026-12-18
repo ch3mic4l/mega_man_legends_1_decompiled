@@ -17,9 +17,9 @@ import lint_accepted  # noqa: E402
 
 TOOLS = ROOT / "tools"
 # The D7 shape (an address held across a call for one later read): devicelint flags it in every MATCHING function.
-BODY = ("    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        Table_lookup_entry_stage(a);\n        return;\n    }\n"
-        "    a->f56 = g[0];\n    Table_lookup_entry_stage(a);\n}\n")
-SRC = "/* st05 */\nvoid Table_lookup_entry_stage(StgRec *a);\n\nvoid func_80101000(StgRec *a) {\n" + BODY
+BODY = ("    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        func_8002F9C4(a);\n        return;\n    }\n"
+        "    a->f56 = g[0];\n    func_8002F9C4(a);\n}\n")
+SRC = "/* st05 */\nvoid func_8002F9C4(StgRec *a);\n\nvoid func_80101000(StgRec *a) {\n" + BODY
 UNIT = "src/ovl/st05/text.c"
 SYMS = "config/symbols.us.ovl.st05.txt"
 
@@ -45,7 +45,7 @@ def repo(tmp_path):
     run(tmp_path, "git", "init", "-q")
     (tmp_path / "include").mkdir()
     (tmp_path / "include/common.h").write_text("/* empty */\n")
-    base = commit(tmp_path, {UNIT: SRC, SYMS: "Table_lookup_entry_stage = 0x8002F9C4;\n"}, "base")
+    base = commit(tmp_path, {UNIT: SRC, SYMS: "func_8002F9C4 = 0x8002F9C4;\n"}, "base")
     return tmp_path, base
 
 
@@ -80,7 +80,7 @@ def test_a_rename_only_commit_skips_the_baseline_finding(repo):
     write_baseline(repo, base, "devicelint")
     # a [sym] naming pass: the function's own default name gets a name with its symbol row, and a comment above it
     head = commit(repo, {UNIT: SRC.replace("void func_80101000", "/* What it does. */\nvoid Stg_test_hold"),
-                         SYMS: "Table_lookup_entry_stage = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
+                         SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
     r = devicelint(repo, base, head)
     assert r.returncode == 0, r.stdout + r.stderr
     assert "BASELINE (bl-devicelint-ovl.st05-func_80101000-1): src/ovl/st05/text.c:" in r.stdout
@@ -101,7 +101,7 @@ def test_a_rename_plus_a_body_edit_counts(repo):
     repo, base = repo
     write_baseline(repo, base, "devicelint")
     head = commit(repo, {UNIT: SRC.replace("void func_80101000", "void Stg_test_hold").replace("== 2", "== 4"),
-                         SYMS: "Table_lookup_entry_stage = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
+                         SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
     r = devicelint(repo, base, head)
     assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
 
@@ -118,8 +118,8 @@ def test_an_unproven_rename_counts(repo):
 def test_a_callee_moved_to_another_symbol_counts(repo):
     repo, base = repo
     write_baseline(repo, base, "devicelint")
-    src = SRC.replace("void Table_lookup_entry_stage(StgRec *a);", "void Table_lookup_entry_stage(StgRec *a);\nvoid func_8002FA00(StgRec *a);")
-    head = commit(repo, {UNIT: src.replace("        Table_lookup_entry_stage(a);\n        return;", "        func_8002FA00(a);\n        return;")},
+    src = SRC.replace("void func_8002F9C4(StgRec *a);", "void func_8002F9C4(StgRec *a);\nvoid func_8002FA00(StgRec *a);")
+    head = commit(repo, {UNIT: src.replace("        func_8002F9C4(a);\n        return;", "        func_8002FA00(a);\n        return;")},
                   "[sym] st05: call")
     r = devicelint(repo, base, head)
     assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
@@ -141,7 +141,7 @@ def test_a_changed_finding_text_counts(repo):
     f = repo / "config/lint_baseline/devicelint.ovl.st05.yaml"
     f.write_text(f.read_text().replace("early address", "early addresses"))
     head = commit(repo, {UNIT: SRC.replace("void func_80101000", "void Stg_test_hold"),
-                         SYMS: "Table_lookup_entry_stage = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
+                         SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
     r = devicelint(repo, base, head)
     assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
 
@@ -154,7 +154,7 @@ def test_an_unchanged_body_hash_is_required(repo):
     old = json.loads(next(l for l in text.splitlines() if l.startswith("  body_sha256: ")).split(": ", 1)[1])
     f.write_text(text.replace(old, "0" * 64))
     head = commit(repo, {UNIT: SRC.replace("void func_80101000", "void Stg_test_hold"),
-                         SYMS: "Table_lookup_entry_stage = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
+                         SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
     r = devicelint(repo, base, head)
     assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
 
@@ -320,7 +320,7 @@ def history_repo(tmp_path):
     fun = (f"#ifdef NON_MATCHING\nvoid func_80101000(StgRec *a) {{\n    a->f04 = 1;\n{TAIL}}}\n#else\n"
            f"INCLUDE_ASM(\"x\", func_80101000);\n#endif\n")
     commit(tmp_path, {UNIT: fun, "src/pc/functest/main.c": '} tests[] = {\n    {"st05_func_80101000", t},\n    {"st05_Stg_test_hold", t},\n',
-                      SYMS: "Table_lookup_entry_stage = 0x8002F9C4;\n", "include/common.h": "\n"}, "base")
+                      SYMS: "func_8002F9C4 = 0x8002F9C4;\n", "include/common.h": "\n"}, "base")
     p = commit(tmp_path, {UNIT: MARK + f"void func_80101000(StgRec *a) {{\n    a->f04 = 2;\n{TAIL}}}\n"}, "promote")
     write_baseline(tmp_path, p, "fakematch")
     return p
@@ -355,7 +355,7 @@ def test_an_extentlint_hit_is_skipped_on_a_rename_only_commit(repo):
     write_baseline(repo, base, "extentlint")
     assert any(e["tool"] == "extentlint" for e in lint_accepted.Baseline(root=str(repo)).entries())
     head = commit(repo, {UNIT: src.replace("void func_80101000", "/* a comment */\nvoid Stg_test_hold").replace("arg0", "rec"),
-                         SYMS: "Table_lookup_entry_stage = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
+                         SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}, "[sym] st05: name it")
     r = py(repo, "extentlint.py", "--range", base, head)
     assert r.returncode == 0 and "BASELINE (bl-extentlint-ovl.st05-func_80101000-1): LINT src/ovl/st05/text.c: line " in r.stdout, \
         r.stdout + r.stderr
@@ -376,7 +376,7 @@ def member_repo(tmp_path):
     """The D7 finding of `repo`, with StgRec declared in a shared header and the overlay cpp config the rename proof preprocesses with."""
     run(tmp_path, "git", "init", "-q")
     base = commit(tmp_path, {
-        UNIT: INC_SRC, "include/rec.h": REC_H, SYMS: "Table_lookup_entry_stage = 0x8002F9C4;\n",
+        UNIT: INC_SRC, "include/rec.h": REC_H, SYMS: "func_8002F9C4 = 0x8002F9C4;\n",
         "config/units.us.yaml": "overlays: {compiler: overlays}\n",
         "config/compilers.yaml": ("default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
                                   "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n")}, "base")
@@ -411,7 +411,7 @@ def test_an_edit_then_a_restore_counts_again(member_repo):
     alone leave the endpoints equal, and devicelint --range lints no unchanged function; the rename alone is skipped: control.)"""
     repo, base = member_repo
     named = {UNIT: INC_SRC.replace("void func_80101000", "void Stg_test_hold"),
-             SYMS: "Table_lookup_entry_stage = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}
+             SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}
     alone = commit(repo, named, "[sym] st05: name it")
     r = devicelint(repo, base, alone)
     assert r.returncode == 0 and "BASELINE (bl-devicelint-ovl.st05-func_80101000-1)" in r.stdout, r.stdout + r.stderr
@@ -444,7 +444,7 @@ def test_a_history_finding_stays_baselined_over_a_proved_rename_step(tmp_path):
     fun = (f"#ifdef NON_MATCHING\nvoid func_80101000(StgRec *arg0) {{\n    arg0->f04 = 1;\n}}\n#else\n"
            f"INCLUDE_ASM(\"x\", func_80101000);\n#endif\n")
     commit(tmp_path, {UNIT: fun, "src/pc/functest/main.c": '} tests[] = {\n    {"st05_func_80101000", t},\n',
-                      SYMS: "Table_lookup_entry_stage = 0x8002F9C4;\n", "include/common.h": "\n"}, "base")
+                      SYMS: "func_8002F9C4 = 0x8002F9C4;\n", "include/common.h": "\n"}, "base")
     promoted = MARK + "void func_80101000(StgRec *arg0) {\n    arg0->f04 = 2;\n}\n"
     p = commit(tmp_path, {UNIT: promoted}, "promote")
     write_baseline(tmp_path, p, "fakematch")
@@ -487,7 +487,7 @@ def pc_member_repo(path, header):
     path.mkdir()
     run(path, "git", "init", "-q")
     base = commit(path, {
-        UNIT: INC_SRC, "include/rec.h": header, SYMS: "Table_lookup_entry_stage = 0x8002F9C4;\n",
+        UNIT: INC_SRC, "include/rec.h": header, SYMS: "func_8002F9C4 = 0x8002F9C4;\n",
         "config/units.us.yaml": "overlays: {compiler: overlays}\n",
         "config/compilers.yaml": ("default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
                                   "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n")}, "base")
@@ -526,7 +526,7 @@ def test_an_extentlint_hit_counts_after_an_edit_and_its_restore(repo):
     base = commit(repo, {UNIT: src}, "a byte view without its tag")
     write_baseline(repo, base, "extentlint")
     named = {UNIT: src.replace("void func_80101000", "/* a comment */\nvoid Stg_test_hold").replace("arg0", "rec"),
-             SYMS: "Table_lookup_entry_stage = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}
+             SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}
     alone = commit(repo, named, "[sym] st05: name it")
     r = py(repo, "extentlint.py", "--range", base, alone)
     assert r.returncode == 0 and "extentlint --range: 0 hit(s), 2 baseline finding(s) skipped" in r.stderr, r.stdout + r.stderr
@@ -542,7 +542,7 @@ def test_an_extentlint_hit_counts_after_an_edit_and_its_restore(repo):
 # --- GB-Q1 (user 2026-11-30, option (a)): a give-back that exactly undoes an earlier proved rename of the same walk ----------------
 
 CALLEE_SYMS = "Stg_step_helper = 0x8002F9C4;\n"
-NAMED_CALLEE = SRC.replace("Table_lookup_entry_stage", "Stg_step_helper")
+NAMED_CALLEE = SRC.replace("func_8002F9C4", "Stg_step_helper")
 
 
 def callee_rename(repo):
@@ -552,7 +552,7 @@ def callee_rename(repo):
 
 def callee_give_back(repo, src=SRC):
     """The rename's revert: the callee's default spelling back, a give-back step_map refuses on its own."""
-    return commit(repo, {UNIT: src, SYMS: "Table_lookup_entry_stage = 0x8002F9C4;\n"}, "[sym] st05: revert the callee name to a proposal")
+    return commit(repo, {UNIT: src, SYMS: "func_8002F9C4 = 0x8002F9C4;\n"}, "[sym] st05: revert the callee name to a proposal")
 
 
 def a_comment(repo):
@@ -718,7 +718,7 @@ def test_a_working_tree_outside_a_merge_still_needs_heads_definition(repo, monke
 BYTE_VIEW = (SRC.replace("    a->f56 = g[0];", "    a->f56 = *((u8 *)a + 0xEC);").replace("(StgRec *a) {", "(StgRec *arg0) {")
              .replace("a->", "arg0->").replace("(a)", "(arg0)").replace("(u8 *)a ", "(u8 *)arg0 "))
 NAMED = {UNIT: BYTE_VIEW.replace("void func_80101000", "/* a comment */\nvoid Stg_test_hold").replace("arg0", "rec"),
-         SYMS: "Table_lookup_entry_stage = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}
+         SYMS: "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"}
 NEW_FUNC = "\nvoid func_80101100(u8 *rec) {\n    rec[0x10] = 1;\n}\n"
 
 

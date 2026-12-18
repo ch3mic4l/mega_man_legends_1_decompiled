@@ -248,6 +248,7 @@ void Motion_step_object(u8 *rec, u8 *sub) {
         ((StgRec *)rec)->pos.y = y;
         ((StgRec *)rec)->pos.z = z;
     } else {
+        /* PS1-layout: signed movement components at +0x44, +0x46 and +0x48 */
         Actor_move_by_heading(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
     }
     *(u16 *)(rec + 0x56) += *(u16 *)(sub + 8);

@@ -93,6 +93,7 @@ static u32 asm_model(u8 *lo, u8 *hi) {
             put32(s, 0x10, 0);
             put32(s, 0x78, 0);
             put32(lo, INUSE_OFF - AREA_LO, v);
+            /* PS1-layout: slot header at +2, +4, +6, +8 and +0xC */
             memset(s + 2, 0, 2);
             put32(s, 4, 0);
             put32(s, 0xC, 0);
@@ -144,6 +145,7 @@ static int run_case(u32 in_use, u32 tag, int check_c) {
         u8 *s = want_hi + (POOL_OFF + STRIDE * (u32)want_slot - AREA_HI);
 
         put32(want_lo, INUSE_OFF - AREA_LO, in_use | ((1u << 31) >> want_slot));
+        /* PS1-layout: slot fields at +2, +4, +6, +8, +0xC, +0x10, +0x74 and +0x78 */
         memset(s + 0x10, 0, 4);
         memset(s + 0x78, 0, 4);
         memset(s + 0x74, 0, 4);

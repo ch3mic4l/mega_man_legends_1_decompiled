@@ -80,6 +80,7 @@ static u32 asm_model(u8 *lo, u8 *hi) {
 
                 v |= (1u << 31) >> i;
                 put32(lo, word, v);
+                /* PS1-layout: effect header at +2, +4, +6, +8, +0xC and +0x10 */
                 memset(s + 2, 0, 2);
                 put32(s, 4, 0);
                 put32(s, 0xC, 0);
@@ -129,6 +130,7 @@ static void run_case(u32 w0, u32 w1, u32 tag) {
         u32 off = W0_OFF - AREA_LO + (want_rec < 32 ? 0u : 4u);
 
         put32(want_lo, off, (want_rec < 32 ? w0 : w1) | ((1u << 31) >> (want_rec & 31)));
+        /* PS1-layout: effect header at +2, +4, +6, +8, +0xC and +0x10 */
         memset(s + 2, 0, 2);
         memset(s + 4, 0, 4);
         memset(s + 0xC, 0, 4);
