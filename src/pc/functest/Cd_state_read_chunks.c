@@ -509,6 +509,9 @@ static void base_state(void) {
     for (k = 0; k < 0x28; k++) {
         w8(SND + k, rnd(0));
     }
+    if (rnd(4) == 0) {
+        w16(SND + rnd(5) * 8, 0xFFFF); /* a closed bank slot (v == -1): the sound bank record then skips SsVabClose (m7-finalaudit1) */
+    }
     w32(CUR, REQ + K0);
     w32(REQ + 4, rnd(0));
     memset(ps1ram + FLAGS, 0, 10);
