@@ -287,6 +287,17 @@ def test_changed_resolved_sha_alone_changes_the_reuse_key(monkeypatch, tmp_path)
     assert keys == ["mml-source-pytest-" + "a" * 40, "mml-source-pytest-" + "b" * 40]
 
 
+def test_main_stops_on_a_failed_rev_parse(monkeypatch, tmp_path):
+    """Exit status: a revision git cannot resolve stops main before any show, stage, archive or submit."""
+    scratch, record = caller(monkeypatch, tmp_path)
+    def rev_parse(*a):
+        raise subprocess.CalledProcessError(128, ["git", *a])
+    monkeypatch.setattr(pyt.mjs_run, "git", rev_parse)
+    with pytest.raises(subprocess.CalledProcessError):
+        pyt.main()
+    assert record == dict(show=[], archive=[], submit=[]) and not scratch.exists()
+
+
 def test_main_stops_on_a_failed_git_show(monkeypatch, tmp_path):
     def show(argv):
         raise subprocess.CalledProcessError(128, argv)
