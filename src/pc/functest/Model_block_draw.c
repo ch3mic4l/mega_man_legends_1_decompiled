@@ -22,6 +22,7 @@
  * model against C, memory and all 64 GTE registers. NOT covered: scenes whose slot or primitive leaves the window (the model drops them); the vertex and index values the game never builds. */
 #include "rendtest.h"
 #include "memmap.h"
+#include "psyq/libgpu.h"
 
 void Model_block_draw(void *head);
 
@@ -79,7 +80,7 @@ u32 __real_ps1_arena_off(const void *p);
 u32 __wrap_ps1_arena_off(const void *p);
 u32 __wrap_ps1_arena_off(const void *p) {
     if (first_packet && (p == g_scratch + first_packet || p == g_scratch + 0xE8))
-        return SCRATCHPAD(p == g_scratch + first_packet ? first_packet : 0xE8) & 0xFFFFFFu;
+        return SCRATCHPAD(p == g_scratch + first_packet ? first_packet : 0xE8) & PSX_TAG_ADDR_MASK;
     return __real_ps1_arena_off(p);
 }
 
@@ -112,9 +113,9 @@ static int model_face(u32 f, int quad, u32 rgb, u32 colw) {
         return 0;
     }
     sw32(0x70, p + (MUT(quad ? M_STEPQ : M_STEPT) ? n : n + 4));
-    pc_gte_swc2(12, packet + 8);
-    pc_gte_swc2(13, packet + 0x10);
-    pc_gte_swc2(14, packet + 0x18);
+    pc_gte_swc2(12, packet + 8); /* PS1-layout */
+    pc_gte_swc2(13, packet + 0x10); /* PS1-layout */
+    pc_gte_swc2(14, packet + 0x18); /* PS1-layout */
     if (quad && MUT(M_CORNER))
         mt_wr32(packet, 0x20, sr32(SXY + b[3] * 4));
     if (quad) {
@@ -137,7 +138,7 @@ static int model_face(u32 f, int quad, u32 rgb, u32 colw) {
     }
     if (first_packet) {
         mt_wr32(packet, 0, mr32(slot) | (quad ? 0x09000000u : 0x07000000u));
-        mw32(slot, p & 0xFFFFFFu);
+        mw32(slot, p & PSX_TAG_ADDR_MASK);
     } else {
         rt_link(slot, p, p, MUT(quad ? M_TAGQ : M_TAGT) ? (quad ? 9u : 7u) : (quad ? 8u : 6u));
     }
