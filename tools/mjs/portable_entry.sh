@@ -32,14 +32,34 @@ else
     echo 'portable-entry: no MJS_SCRATCH (older MJS or a local run): work tree in the job folder' >&2
 fi
 [ -n "$parent" ] || parent=$job
-work=$(mktemp -d "$parent/portable-run.XXXXXX")
+(cd "$bundle"; printf '%s  SHA256SUMS\n' "$digest" | sha256sum -c -; sha256sum -c SHA256SUMS)
+# m7-farmtail1fix1: on a farm node the scratch is NFS; the game entry's `--workbase` rule (tools/mjs/game/entry.sh, in the verified
+# source.tar) then names a local folder (default /var/tmp; MML_ENTRY_LOCAL_DIRS) and the work tree goes to a private folder there,
+# removed on exit. Local scratch, no scratch, no bash or no rule in the bundle: the scratch (or job folder) as before.
+local_work=
+if [ "$parent" != "$job" ] && command -v bash >/dev/null; then
+    base=$(tar -xOf "$bundle/source.tar" tools/mjs/game/entry.sh 2>/dev/null \
+        | MML_ENTRY_LOCAL_MIN_KB=${MML_ENTRY_LOCAL_MIN_KB:-2097152} bash -s -- --workbase "$parent" ${MML_ENTRY_LOCAL_DIRS:-/var/tmp}) \
+        || base=
+    case "$base" in
+        /*) if [ "$base" != "$parent" ] && [ -d "$base" ]; then
+                local_work=$(mktemp -d "$base/portable-run.XXXXXX")
+                trap 'rm -rf "$local_work"' 0
+                trap 'exit 129' HUP
+                trap 'exit 130' INT
+                trap 'exit 143' TERM
+                echo "portable-entry: scratch $parent is a network filesystem: work tree in local $local_work" >&2
+            fi ;;
+    esac
+fi
+if [ -n "$local_work" ]; then work=$local_work; else work=$(mktemp -d "$parent/portable-run.XXXXXX"); fi
 mkdir "$work/tmp" "$work/home" "$work/source"
 export TMPDIR="$work/tmp" HOME="$work/home" XDG_CACHE_HOME="$work/home/cache"
 export MML_TMPDIR="$TMPDIR"
 unset CPATH C_INCLUDE_PATH CPLUS_INCLUDE_PATH LIBRARY_PATH COMPILER_PATH GCC_EXEC_PREFIX LD_PRELOAD LD_LIBRARY_PATH
-(cd "$bundle"; printf '%s  SHA256SUMS\n' "$digest" | sha256sum -c -; sha256sum -c SHA256SUMS)
 tar -xf "$bundle/source.tar" -C "$work/source"
 echo 'portable-entry: source-only pc-gte-unit; standard tools:'
 cc --version | head -1
 cd "$work/source"
-exec sh tools/mjs/portable_gte.sh
+[ -n "$local_work" ] || exec sh tools/mjs/portable_gte.sh
+sh tools/mjs/portable_gte.sh
