@@ -258,7 +258,7 @@ Shifts, asm and compiler settings:
   `include/ps1ops.h` (and `PS1_RESIDUE` for an unset local) before adding one. Typed sub-record views are left to the view rulings.
 - [P5] Never FAKEMATCH, stay FUNCTIONAL: any of those UB forms written by hand; `scalar-extern`, `bound-overrun`, `overlap`,
   `unprototyped-args`, `narrow-param`, `incompatible-call` (one exception: MC-Q2, below), and device-unruled codegen-only tricks.
-- FM8-R R1: asm-label alias extern views remain refused under P5/M27; Pool_flush_pending_frees, Camera_build_orbit_matrix and Actor_test_pool_room stay FUNCTIONAL (user 2026-11-30 FM8-R).
+- FM8-R R1: asm-label alias extern views remain refused under P5/M27; the refusal as FAKEMATCH and MATCHING stands (user 2026-11-30 FM8-R). Pool_flush_pending_frees, Camera_build_orbit_matrix and Actor_test_pool_room are PS1-exact since m7-ps1exact6: ZERODIFF-Q1 (b) (user 2026-12-17) admits the alias in a `PS1EXACT` arm only ([P21]); their PC arm keeps the FUNCTIONAL C.
 - FP8-Q1 (user FP8-Q1, 2026-12-02): `PS1_COPY_OVERLAP(dst, src)` (`include/ps1ops.h`, in its `ps1-split macros:` list) is the one
   registered overlap-safe copy: PS1 arm the plain struct assignment `*(dst) = *(src)` the original compiles, PC arm `memmove`
   (through `include/psyq/libc.h`, C4), objects of at most eight bytes. Admitted for the two 8-byte point copies of main
@@ -353,7 +353,7 @@ Shifts, asm and compiler settings:
   references included; a unit that does not preprocess refuses it, m7-fmloc1fix1) and `make check` is green at that commit.
 - [P8] `make progress` counts the tier apart and credits it in the %.
 
-## PS1-exact (pilot)
+## PS1-exact
 
 - [P21] PS1-exact (user TAIL-Q1 (a), 2026-12-15; reverses FC-Q1 for this tier only; FAKEMATCH and MATCHING rules unchanged): a
   FUNCTIONAL function whose byte-identical C was refused ([P5] UB forms, an M-rule) keeps its clean FUNCTIONAL C unchanged under
@@ -365,8 +365,13 @@ Shifts, asm and compiler settings:
   marker directly above it, not a duplicated arm; the PC build then compiles the marked text, exactly as it did before, and the
   functest covers it. Keep two arms wherever the exact form is unsafe natively (e.g. a table overrun: Player_step_request).
   `tools/progress.py` counts the tier apart (done for the PS1 bytes); `tools/fakematch.py --check` refuses the marker anywhere
-  but these two places; devicelint treats the marked arm or body as PS1-exact. Pilot: 5 functions (m7-ps1exact1); no rollout
-  without the user.
+  but these two places; devicelint treats the marked arm or body as PS1-exact. The tier began as a pilot of 5 functions (m7-ps1exact1) and
+  was rolled out by three user rulings: ZERODIFF-Q1 (a) (2026-12-16: the zero-difference rows, m7-ps1exact2 and m7-ps1exact3;
+  TAILCENSUS-Q1 (B), the same day: m7-ps1exact4), TAILPLAN-Q2b (2026-12-17: m7-ps1exact5) and ZERODIFF-Q1 (b) answered (a)
+  (2026-12-17: the 29 rows with a refused exact form, m7-ps1exact6, m7-ps1exact7 and m7-ps1exact8). It holds 54 functions at
+  the close of the FUNCTIONAL tail (m7-tailclose1, `docs/hard/tail-final.md`). A function joins it only under a user ruling
+  that names its row or its class; an exact form that needs more than C in the PS1 arm (a `config/compilers.yaml` change such
+  as `absolute_externs`, a linker script change, `INCLUDE_ASM`) is outside the tier.
 - [P9] A declared pad byte or halfword in a game record becomes a named field where a word clear or store proves its lane; untouched
   lanes stay padding.
 - [P10] Allowed in MATCHING: a local aggregate passed by address to a callee that copies it as a block, with one member never written,
