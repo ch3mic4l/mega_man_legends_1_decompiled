@@ -111,7 +111,8 @@ def allowed_path(name):
         return False
     if name in {'request.json', 'include/macro.inc', 'include/gte_macros.inc', 'tools/extern_absolute.py', 'tools/permute_guard.py',
                 'tools/maspsx/maspsx.py', 'tools/decomp-permuter/permuter.py',
-                'tools/decomp-permuter/default_weights.toml', 'tools/mjs/portable_permuter_entry.py'}:
+                'tools/decomp-permuter/default_weights.toml', 'tools/mjs/portable_permuter_entry.py',
+                WORKBASE}:  # m7-farmtail1fix1: the game entry, read only for its --workbase rule
         return True
     if re.fullmatch(r'bin/gcc-[A-Za-z0-9_.-]+/cc1', name):
         return True
