@@ -40,12 +40,15 @@ handoff shape: [orch-handoff-template](orch-handoff-template.md); status digest:
   `m7-lintasync1`; before it the submit's push to the MJS mirror, 2.5-14 min, held every dispatch). The prompt names the output
   file `<Servbot data dir>/reviewlint/<review>.txt`; it gets `exit:` and `job:` lines when the submit ends, or an `MJS GAP:` line
   when it gives no job id (the reviewer then runs the lint as its brief says). `servbot show REVIEW` prints the state.
-- **Review range-lint batch (Servbot `review_rangelint`, m7-revlintbatch1, RETRO1216-Q1 (a)):** at the same moment, also detached, the
+- **Review range-lint batch (Servbot `review_rangelint`, m7-revlintbatch1, RETRO1216-Q1 (a)):** since m7-retrotool34 (retro 2026-12-18 #3)
+  on the dispatcher's first pass after the coder's `servbot done` (a review waits, the pre-review check passed; else at review dispatch), detached, the
   dispatcher runs `tools/mjs/revlint_job.py`: ONE MJS job (key `mml-revlint-<review>-<HEAD sha>`) runs the Lean-reviews range lints
   over the report's review range, and the script collects them into `<Servbot data dir>/reviewlint/<review>.rangelint.txt` (PENDING
   with the job id while it runs, then per lint its exit code and last lines; `MJS GAP:` lines for a failed submit, a job that ended
   failed/lost/cancelled, a wait timeout or a missing lint). The reviewer reads the file (the reviewer sandbox cannot fetch MJS logs);
-  `servbot show REVIEW` prints a `reviewrangelint` line. Coders still run their own lints. A collector killed by a dispatcher restart or a
+  `servbot show REVIEW` prints a `reviewrangelint` line. While the file is PENDING the review prompt names ONE waiter on its job
+  (`review_rangelint_wait` in `config/servbot.yaml`: `mjswake.py JOB`), not the old `tail --pid` wait; no job id or no result after it is an
+  MJS GAP for the reviewer. Coders still run their own lints. A collector killed by a dispatcher restart or a
   reboot is re-adopted when the dispatcher starts (m7-revlintcollect1): the same job is collected (no second submit) within the 5400 s from the first start.
 - **Farm retired (user 2026-12-01):** `make pc-test` / `make pc-san-test` and every other heavy or long job run in MJS (C20; MJS
   decides placement, no local fallback); only the `mjswake.py` waiter uses `servbot job launch --kind local`. `make check` and

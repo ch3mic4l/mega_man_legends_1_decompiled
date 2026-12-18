@@ -4,9 +4,11 @@
     revlint_job.py REPORT --tree TREE --out FILE [--review ID] [--base REV --head REV] [--wait S] [--route auto|code|plain] [--dry-run]
     revlint_job.py REPORT --tree TREE --resolve [--base REV --head REV]
 
-Servbot runs this at review dispatch (`config/servbot.yaml` `review_rangelint`, a detached run beside the report lint's `review_lint`: the
-dispatch pass never waits on it), with `{out}` = `<Servbot data dir>/reviewlint/<review>.rangelint.txt`. The reviewer reads that file and
-runs no lint of its own except where the file shows an `MJS GAP:` line for it (docs/lane-rules.md, "Lean reviews").
+Servbot runs this (`config/servbot.yaml` `review_rangelint`, a detached run: the dispatch pass never waits on it) on its first pass after the
+coder's `servbot done` (m7-retrotool34, retro 2026-12-18 #3: a review waits on the task and its pre-review check passed), else at review
+dispatch, with `{out}` = `<Servbot data dir>/reviewlint/<review>.rangelint.txt`. The reviewer reads that file and runs no lint of its own
+except where the file shows an `MJS GAP:` line for it (docs/lane-rules.md, "Lean reviews"); while it is PENDING the review prompt names
+one waiter on the job id of the PENDING note (`review_rangelint_wait`: mjswake.py JOB).
 
 1. Range: --base/--head, else the report's review range (its `Review range:` field, else the first line that says "review range" and holds
    `A..B`: the same range the review brief names; a fix round's report names the fix round's range). Both ends resolve to full SHAs in
