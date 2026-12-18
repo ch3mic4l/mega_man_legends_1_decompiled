@@ -158,16 +158,15 @@ bounded_rm() {
         st=$?
         if ((st == 0)); then
             echo "$line" >&2
-        elif ((st > 128)); then
-            if ((SECONDS >= end)); then
-                exec {fd}<&-
-                kill -KILL "$pid" 2>/dev/null || true
-                echo "MJS GAP: cleanup: removing the work tree did not finish within ${secs}s; exiting with the command's rc" >&2
-                return 0
-            fi
-        else
+        elif ((st <= 128)); then
             [[ -n $line ]] && echo "$line" >&2
             break
+        fi
+        if ((SECONDS >= end)); then
+            exec {fd}<&-
+            kill -KILL "$pid" 2>/dev/null || true
+            echo "MJS GAP: cleanup: removing the work tree did not finish within ${secs}s; exiting with the command's rc" >&2
+            return 0
         fi
     done
     exec {fd}<&-

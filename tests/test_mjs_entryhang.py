@@ -24,13 +24,13 @@ def alive(pid):
     return state not in ('Z', 'X')
 
 
-def run(tmp_path, script, env=None):
+def run(tmp_path, script, env=None, timeout=LIMIT):
     """Run SCRIPT (bash) under the entry, stdout and stderr captured through pipes, as MJS's wrapper reads them."""
     work = tmp_path / 'work'
     work.mkdir()
     t0 = time.monotonic()
     res = subprocess.run(['bash', str(ENTRY), '--selftest-run', str(work), 'bash', '-c', script, 'job', str(tmp_path)],
-                         stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=LIMIT,
+                         stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=timeout,
                          env=dict(os.environ, **(env or {})))
     return res, time.monotonic() - t0, work
 
@@ -185,6 +185,17 @@ def test_a_blocked_rm_holding_the_scratch_is_bounded(tmp_path):
     finally:
         if (tmp_path / 'rmpid').exists():
             kill_all(pids(tmp_path, 'rmpid'))
+
+
+def test_continuous_rm_output_cannot_extend_the_cleanup_deadline(tmp_path):
+    # Keep each line inside the 0.2 s read timeout. Bound the buggy path too.
+    env = fake_rm(tmp_path, 'while :; do echo rm-error >&2; sleep 0.05; done\n')
+    res, wall, _ = run(tmp_path, 'exit 5', env=dict(env, MML_ENTRY_CLEANUP_SECS='2'), timeout=10)
+    assert wall < 6, wall
+    assert res.returncode == 5, res.stderr
+    assert res.stderr.count('rm-error') > 1
+    assert "MJS GAP: cleanup: removing the work tree did not finish within 2s; exiting with the command's rc" in res.stderr
+    assert 'mjs-entry-phase: cleaned' in res.stderr
 
 
 def test_the_cleanup_touches_no_scratch_file():
