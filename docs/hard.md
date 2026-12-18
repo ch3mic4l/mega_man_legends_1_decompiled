@@ -24,7 +24,10 @@ hasmtier2) were folded in by m7-taildocs1 (2026-12-17), which also gives every c
 `tools/progress.py` and all 52 remaining FUNCTIONAL functions by name, each with its best evidence and the reason it stays (19 final,
 29 PS1-exact candidates awaiting ZERODIFF-Q1 (b), 4 open with a lever a log names and nobody tried: F032, F109, F227, F241;
 m7-tailreport1fix1 re-checked every final row against its logs). m7-halfpair227 (2026-12-17) then tried F227's lever and it
-matched: 51 FUNCTIONAL functions remain, 3 of them open ([hard/hard-m7-halfpair227.md](hard/hard-m7-halfpair227.md)).
+matched: 51 FUNCTIONAL functions remain ([hard/hard-m7-halfpair227.md](hard/hard-m7-halfpair227.md)). m7-exitshape241 and
+m7-colourlife109 then tried the levers named for F241 and F109 without a match, and F032 is final too (m7-tailfinal2): of the 51,
+22 are final (32,292 B), 29 are PS1-exact candidates (16,224 B; ZERODIFF-Q1 (b) answered (a) for all 29 by the user on
+2026-12-17, m7-ps1exact6/7/8 build them) and none is open.
 
 **Totals of the 79 census rows (m7-taildocs1, lane6 BASE `e268ee3c5d`, perm-hard 2 ledger read 07:1x):**
 
@@ -41,10 +44,10 @@ The 51 FUNCTIONAL rows split as:
 
 | FUNCTIONAL row state | Rows |
 | --- | ---: |
-| final (this table) | 15 |
-| exact form refused, ZERODIFF-Q1 (b) candidates (next table) | 29 |
+| final (this table: the 15 rows of m7-taildocs1 and F032, F109, F241 since m7-tailfinal2) | 18 |
+| exact form refused, ZERODIFF-Q1 (b) candidates (next table); answered (a) for all 29 (user 2026-12-17), m7-ps1exact6/7/8 build them | 29 |
 | open: a lead named in its log and not tried (none now: F227 `Stg_step_scaled_motion`'s lead, [hardhand5](hard/hard-m7-hardhand5.md#L53), the fixed position typed as halfword pairs, was tried and matched: MATCHING, [halfpair227](hard/hard-m7-halfpair227.md)) | 0 |
-| permuter sweep over with no hit (perm-hard round 2: F032, F062, F094, F109, F134, F215, F241; F109's seed 6 still ran at 18:0x); four of them final (F062, F094, F134, F215), three open with a named lever (F032, F109, F241): [tail-final.md](hard/tail-final.md) | 7 |
+| permuter sweep over with no hit (perm-hard round 2), final: F062, F094, F134, F215 (the sweep's other three rows, F032, F109 and F241, are in the final table since m7-tailfinal2; all 6 seeds of each done, F109's seed 6 scored 31423): [tail-final.md](hard/tail-final.md) | 4 |
 | **Total** | **51** |
 
 | ID | Function | Unit | Class | Why final | Cites |
@@ -66,12 +69,17 @@ The 51 FUNCTIONAL rows split as:
 | F208 | `Stg_fx_sparks_update` | st14/text_801011D4 | ARG | As F194 (sparkabi1). | [sparkabi1](hard/hard-m7-sparkabi1.md) |
 | F232 | `Stg_fx_sparks_update` | st1a/text_80127AE4 | ARG | As F194 (sparkabi1). | [sparkabi1](hard/hard-m7-sparkabi1.md) |
 | F217 | `St19_step_aim_release_child` | st19/text | REG | One hand round (hardhand8, 609 trials, best 50 lines at size); perm-hard 2 seeds 1 to 6 done, best 3803. | [hardhand8](hard/hard-m7-hardhand8.md) |
+| F032 | `Backdrop_draw_layers` | main/game_800203A8 | ADDR | The measured byte-exact form (174 -> 0) needs three more `absolute_externs`, refused twice by the user (F032-Q1 (b), 2026-12-07; TAILPLAN-Q1's NOT list, 2026-12-16); its body text was not kept. Perm-hard 2 came back far (best 3792, best plain form 163 lines), so no hand attempt (TAILPLAN-Q1); the one lever bdlayers1 names cannot remove the last 38 lines. Reopens only on a user ruling that admits new absolute externs (m7-tailfinal2). | [fableswarm2](hard/hard-m7-fableswarm2.md#L42), [bdlayers1](hard/hard-m7-bdlayers1.md#L67) |
+| F109 | `Model_block_draw` | main/game_8002E3D0 | SCHED | The named lever (the colour lifetime under an overlapping packet) was tried by m7-colourlife109: the colour is sampled once per list (PC body fixed: 215 lines at 992 B against 984 B); 36 forms, none byte-identical; perm-hard 2 seeds 1 to 6 done, best 28477. No untried lever (m7-tailfinal2). | [colourlife109](hard/hard-m7-colourlife109.md), [modelblkshape1](hard/hard-m7-modelblkshape1.md#L42) |
+| F241 | `Stg_spawn_pass_nodes` | st1d/text_801108AC | SCHED | The named lever (the shape of group 0's exit) was tried by m7-exitshape241: 18 forms, none byte-identical (5 lines, +4 B left); only peeling group 0's loop fills the delay slot, at +200 B; one hand round (handround1) and perm-hard 2 (6 seeds, best 300) before it. No untried lever (m7-tailfinal2). | [exitshape241](hard/hard-m7-exitshape241.md), [handround1](hard/hard-m7-handround1.md) |
 
 ### Exact form exists (refused): ZERODIFF-Q1 (b) candidates, not final
 
 Orchestrator addition to m7-tailfinal1 (2026-12-17 01:1x): a row whose hard logs show a byte-identical form that the rules
 refuse is **not final** and has no untried lever either. It stays FUNCTIONAL and is not worked by rounds or sweeps; it is a
-candidate for the PS1-exact route if ZERODIFF-Q1 (b) is answered yes (the refused exact C kept in the PS1 arm, `PS1EXACT(rule)`).
+candidate for the PS1-exact route (the refused exact C kept in the PS1 arm, `PS1EXACT(rule)`). ZERODIFF-Q1 (b) was answered (a)
+for all 29 rows by the user on 2026-12-17: m7-ps1exact6, m7-ps1exact7 and m7-ps1exact8 build them; a row stays a candidate here
+until its task lands it (m7-tailclose1 records the end state).
 The fifth column names the refused construct of the exact form and the rule that refuses it.
 F218 `St19_step_point_fx_then_flag` left this table on 2026-12-17: FAKEMATCH(narrow-latch) by m7-pointrow1
 ([log](hard/hard-m7-pointrow1.md)), without the refused byte view.

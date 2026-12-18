@@ -11,7 +11,12 @@ be: F241 `Stg_spawn_pass_nodes`, F109 `Model_block_draw` and F227 `Stg_step_scal
 close a lever a log names: a seed does not try a structural change.
 
 m7-halfpair227 (2026-12-17, after that fix round) tried F227's lever and it matched: `Stg_step_scaled_motion` is MATCHING
-([hard-m7-halfpair227.md](hard-m7-halfpair227.md)). 51 FUNCTIONAL functions remain (48,516 B): 19 final, 29 candidates, 3 open.
+([hard-m7-halfpair227.md](hard-m7-halfpair227.md)). 51 FUNCTIONAL functions remain (48,516 B).
+m7-exitshape241 and m7-colourlife109 (2026-12-17) then tried the levers named for F241 and F109 and neither matched (18 exit-shape
+forms, [hard-m7-exitshape241.md](hard-m7-exitshape241.md); the colour sampled once per list and 36 forms,
+[hard-m7-colourlife109.md](hard-m7-colourlife109.md)); F032's one named lever cannot remove its last 38 lines and its exact form
+needs the refused `absolute_externs` route, so all three rows are final (m7-tailfinal2). Of the 51: 22 final (32,292 B), 29
+candidates (16,224 B), 0 open (m7-tailfinal2b, counted from the rows below by script).
 The tables measured by `tools/progress.py` below keep the figures of their job, which ran before this promotion: read stage
 overlays as FUNCTIONAL 23 (14,880 B) and MATCHING 8,353 (1,836,524 B), the totals as FUNCTIONAL 51 (48,516 B) and MATCHING 9,522
 (2,129,616 B); the F227 row stays in the table below, marked done.
@@ -53,14 +58,16 @@ No seed of any function scored 0.
 
 Status follows the stopping rule (TAILPLAN-Q2 (a)): a row is **final** only when no untried lever is named in any log;
 otherwise the lever is named. A **candidate** row has a known exact form that a rule refuses: it is not final and is not
-worked further; it waits for the user's answer to ZERODIFF-Q1 (b) (the PS1-exact route, [P21]), so it is listed as
-"candidate, awaiting the user", not as a final decision.
+worked further by rounds or sweeps. ZERODIFF-Q1 (b) (the PS1-exact route, [P21]) was answered (a) for all 29 on 2026-12-17:
+m7-ps1exact6, m7-ps1exact7 and m7-ps1exact8 build them. A row stays "candidate" until its task lands it, so the Status cells
+below keep the label "candidate, awaiting the user (ZERODIFF-Q1 (b))" they had before the answer; read it as "candidate,
+answered (a), being built".
 
 | Status | Rows | Bytes |
 |---|---:|---:|
-| final | 19 | 28,740 |
-| candidate, awaiting the user (ZERODIFF-Q1 (b)) | 29 | 16,224 |
-| open: a lever named in a cited log and not tried (F032, F109, F241; F227 matched in m7-halfpair227) | 3 | 3,552 |
+| final (19 after m7-tailreport1fix1, 28,740 B; F032, F109 and F241 since m7-tailfinal2, 3,552 B) | 22 | 32,292 |
+| candidate: ZERODIFF-Q1 (b) answered (a) for all 29 (user 2026-12-17); m7-ps1exact6/7/8 build them, the rows stay candidate until those tasks land | 29 | 16,224 |
+| open: a lever named in a cited log and not tried (none: F227 matched in m7-halfpair227; F241 and F109 tried without a match in m7-exitshape241 and m7-colourlife109; F032 final) | 0 | 0 |
 | **Total** | **51** | **48,516** |
 
 | ID | Unit | Function | B | Class | Best evidence | Why it stays FUNCTIONAL | Status | Cites |
@@ -75,7 +82,7 @@ worked further; it waits for the user's answer to ZERODIFF-Q1 (b) (the PS1-exact
 | F023 | `main/game_80017618` | `Cd_state_read_range` | 688 | ADDR | 53 differing lines (census) | As F022 (cdcall1). | **final** | [cdcall1](hard-m7-cdcall1.md) |
 | F024 | `main/game_80017618` | `Cd_state_read_chunks` | 3236 | ADDR | 233 differing lines (census) | As F022 (cdcall1). | **final** | [cdcall1](hard-m7-cdcall1.md) |
 | F025 | `main/game_80017618` | `Cd_supervise` | 336 | EXT | 36 differing lines (census) | The matching scalar extern changes the real array extent, refused by D1 [M6]; allocation and the retained `Cd_result` base remain (permuter 19). | candidate, awaiting the user (ZERODIFF-Q1 (b)) | [fnlmain4](hard-m7-fnlmain4.md#L72), [promo5](hard-m7-promo5.md#L59) |
-| F032 | `main/game_800203A8` | `Backdrop_draw_layers` | 1320 | ADDR | best plain form 163 lines at 1,316 B (bdlayers1); floor without the refused route 35 lines at 1,324 B (fablepass9, body not kept); perm-hard 2: best 3792 (6 of 6 seeds done; seeds 4213 / 3816 / 4213 / 3869 / 3792 / 4213) | The shared `[]` base addresses change the saved-register set; the last 38 lines go only with the refused `absolute_externs` route (F032-Q1 (b)). | **open: one lever named** ([bdlayers1](hard-m7-bdlayers1.md#L70): rebuild fablepass9's body, then try the delay-slot copy on it); the same log says it cannot remove the last 38 lines, so it can improve the body, not match | [bdlayers1](hard-m7-bdlayers1.md#L67), [fableswarm2](hard-m7-fableswarm2.md#L40) |
+| F032 | `main/game_800203A8` | `Backdrop_draw_layers` | 1320 | ADDR | best plain form 163 lines at 1,316 B (bdlayers1); floor without the refused route 35 lines at 1,324 B (fablepass9, body not kept); perm-hard 2: best 3792 (6 of 6 seeds done; seeds 4213 / 3816 / 4213 / 3869 / 3792 / 4213) | The shared `[]` base addresses change the saved-register set; the last 38 lines go only with the refused `absolute_externs` route (F032-Q1 (b)). | **final** (TAILPLAN-Q1: a hand attempt only on what the sweep brings back close; this row came back far, so none was spent). Not a candidate although a byte-exact form was measured (174 -> 0, `make check` green in a job tree, with three more `absolute_externs`: [fableswarm2](hard-m7-fableswarm2.md#L42)): the user refused that route twice (F032-Q1 (b), 2026-12-07; TAILPLAN-Q1's NOT list, 2026-12-16), and the exact body text was not kept ([bdlayers1](hard-m7-bdlayers1.md#L16), [L69](hard-m7-bdlayers1.md#L69)). The one lever a log names ([bdlayers1](hard-m7-bdlayers1.md#L70)) cannot remove the last 38 lines, so it could only give a better FUNCTIONAL body. Reopens only on a user ruling that admits new absolute externs | [bdlayers1](hard-m7-bdlayers1.md#L67), [fableswarm2](hard-m7-fableswarm2.md#L40) |
 | F057 | `main/game_80037534` | `Camera_build_orbit_matrix` | 880 | EXT | 40 differing lines (census) | Private linked MATCH 880/880 B with an asm-label alias of `D_800A39F0` and the `[0]` store reordered; asm-label aliases refused (FM8-R R1, user 2026-11-30); closerows3's round (two F1 forms) no match. | candidate, awaiting the user (ZERODIFF-Q1 (b)) | [fnlmain8](hard-m7-fnlmain8.md#L50), [fnlmain8 FM8-R](hard-m7-fnlmain8.md#L101), [closerows3](hard-m7-closerows3.md#L24) |
 | F060 | `main/game_80037534` | `Stage_idx_apply_choices` | 1068 | SET | 57 differing lines (census); perm-hard 2: best 511 (6 of 6 seeds done; seeds 745 / 713 / 745 / 713 / 713 / 511) | The doubled `do { } while (0)` around `k += 16` gives the exact form, refused under F060-Q1 (b); one hand round (handround3) best legal 56 lines at size. | candidate, awaiting the user (ZERODIFF-Q1 (b)) | [f060fm1](hard-m7-f060fm1.md#L59), [handround3](hard-m7-handround3.md) |
 | F062 | `main/game_80043F34` | `StgFx_step_effect` | 592 | ADDR | 7 lines at 592 / 592 B; one hand round (handround1): no new legal form; perm-hard 2: best none better than the start (6 of 6 seeds done; seeds none / none / none / none / none / none) | The first `D_800B5338` update is by symbol in the target: cc1 emits that only for a scalar declaration of a word this file declares as a record (an absolute extern or the refused second alias); the halving register is a local-alloc tie the searches did not move. | **final** (sweep and hand round done, no lever left) | [handround1](hard-m7-handround1.md#L68), [stgfxshape1](hard-m7-stgfxshape1.md#L13), [opusswarm2](hard-m7-opusswarm2.md#L169) |
@@ -86,7 +93,7 @@ worked further; it waits for the user's answer to ZERODIFF-Q1 (b) (the PS1-exact
 | F098 | `main/game_8005ECE0` | `Start_pair_digits_draw` | 236 | RED | 53 differing lines (census) | As F097 (P14 needs the same refused recompute); 22 forms + 10 measured variants. | candidate, awaiting the user (ZERODIFF-Q1 (b)) | [loopthresh1](hard-m7-loopthresh1.md#L64), [fnlmain8](hard-m7-fnlmain8.md#L51) |
 | F100 | `main/game_80064060` | `Score_records_init` | 396 | EXT | 79 differing lines (census) | Form (e) of cgen1b: `a` and `zero` typed, `b` and `c` through a flat word index over the `Rec16` records (`((u32 *)D_800C1B94)[i * 4 + 1]` / `[i * 4 + 2]`), loop 2 in the target's store order: MATCH, `make check` green, whole-build byte identity; refused as a cast word view across typed records ([M34], the 11-03/11-04 cast-word rulings). Best admitted typed form 34 lines (seven more 42, permuter `4qt5e47i` no hit). Moved from Final after the tailfinal1 review (P2, m7-tailfinal1fix1). | candidate, awaiting the user (ZERODIFF-Q1 (b)) | [cgen1b](hard-m7-cgen1b.md#L19), [cgen1b ruling](hard-m7-cgen1b.md#L53), [fablepass3](hard-m7-fablepass3.md#L21), [fnlcensus1](hard-m7-fnlcensus1.md#L26) |
 | F104 | `main/game_8002D004` | `Effect_draw_queued_sprites` | 1172 | SEQ | 75 differing lines (census) | The byte-identical body needs three `PS1_RESIDUE` reads of unset locals; FP5-Q5 answered (c) keep FUNCTIONAL (user 2026-12-01); all 32 GTE wait subsets gave the same result. | candidate, awaiting the user (ZERODIFF-Q1 (b)) | [fablepass5](hard-m7-fablepass5.md#L32), [gtewait1](hard-m7-gtewait1.md#L15) |
-| F109 | `main/game_8002E3D0` | `Model_block_draw` | 984 | SCHED | 214 lines, +8 B; 896 hand combinations: best 185 lines at 992 B, 189 at the exact 984 B; perm-hard 2: best 28477 (5 of 6 seeds done, seed 6 still running; seeds 29569 / 28477 / 29569 / 31472 / 28477 / running) | The GTE transfer waits and depth slots: no exact-size form keeps the AVSZ waits. | **open: one lever named** ([modelblkshape1](hard-m7-modelblkshape1.md#L63)): model the colour lifetime with a packet that overlaps the scratch colour word before moving the colour read; the same log says the present fixture (separate packet and scratch storage, colour read per face) cannot establish that distinction ([L36](hard-m7-modelblkshape1.md#L36)). Not tried. Sweep seed 6 was still running at 18:0x (third launch, search job `261217-175555-e82c3c`; the second, `261217-162306-3b0fb7`, timed out, exit 124); whatever it scores, the row stays open for the lever, and a 0 is a hit for a promotion task | [modelblkshape1](hard-m7-modelblkshape1.md#L42), [modelblkshape1 lever](hard-m7-modelblkshape1.md#L63) |
+| F109 | `main/game_8002E3D0` | `Model_block_draw` | 984 | SCHED | the body since m7-colourlife109 (colour sampled once per list): 215 lines at 992 B against the 984 B target, score 12652; its 36 forms (six set-up orders x three command spellings x two loop forms): 213 to 217 lines at 992 or 1,000 B, none byte-identical; the per-face body before it: 214 lines at 992 B, score 14197; 896 hand combinations on that older body (modelblkshape1): best 185 lines at 992 B, 189 at the exact 984 B; perm-hard 2: best 28477 (6 of 6 seeds done; seeds 29569 / 28477 / 29569 / 31472 / 28477 / 31423) | The GTE transfer waits and depth slots: no exact-size form keeps the AVSZ waits. | **final**: the one named lever ([modelblkshape1](hard-m7-modelblkshape1.md#L63), the colour lifetime under a packet that overlaps the scratch colour word) was tried by m7-colourlife109: the overlap fixture showed the colour is sampled once per list (the PC body was fixed to that), and none of 36 forms is byte-identical. Reopens only on new evidence about the object, the call or the exact access, or a user ruling (the stopping rule) | [colourlife109](hard-m7-colourlife109.md), [modelblkshape1](hard-m7-modelblkshape1.md#L42), [modelblkshape1 lever](hard-m7-modelblkshape1.md#L63) |
 | F114 | `main/game_80031618` | `Pool_flush_pending_frees` | 328 | EXT | 42 differing lines (census) | Matches only with scalar asm-label aliases over array storage (FM8-R R1 refused, [M6]/[P5]). | candidate, awaiting the user (ZERODIFF-Q1 (b)) | [fnlmain8](hard-m7-fnlmain8.md#L51) |
 | F116 | `main/game_8003450C` | `Nearobj_collide_pairs` | 416 | ABI | 51 differing lines (census) | The plain-link match needs four changes the rules refuse (two-argument call to the final F118, numeric timer address, absolute count extern, flag view). | candidate, awaiting the user (ZERODIFF-Q1 (b)) | [opusswarm2](hard-m7-opusswarm2.md#L106), [fp6sa1](hard-m7-fp6sa1.md#L45) |
 | F117 | `main/game_8003450C` | `Nearobj_pick_screen_centre` | 1444 | REG | 56 differing lines (census); perm-hard 2: best 11278 (6 of 6 seeds done; seeds 11427 / 11404 / 11278 / 11278 / 11278 / 11278) | `16_for_u32_plarr`: 0 real differences at 1,444 B, but only with the refused `__asm__` alias extern over `D_800B51B0` (or a shared retype); one hand round (handround3) ties at 40 lines; perm-hard 2 done. | candidate, awaiting the user (ZERODIFF-Q1 (b)) | [nearobj1](hard-m7-nearobj1.md#L8), [handround3](hard-m7-handround3.md) |
@@ -115,34 +122,38 @@ worked further; it waits for the user's answer to ZERODIFF-Q1 (b) (the PS1-exact
 | F230 | `st1a/text_8011C870` | `Stg_colour_fade_step_alt` | 436 | CALL | 8 differing lines (census) | As F229 (identical asm). | candidate, awaiting the user (ZERODIFF-Q1 (b)) | [closerows2](hard-m7-closerows2.md) |
 | F232 | `st1a/text_80127AE4` | `Stg_fx_sparks_update` | 864 | ARG | 103 differing lines (census) | As F194 (sparkabi1). | **final** | [sparkabi1](hard-m7-sparkabi1.md) |
 | F234 | `st1a/text_80127AE4` | `Stg_place_owner_orbit_sprite` | 536 | ADDR | 59 differing lines (census); perm-hard 2: best 2478 (6 of 6 seeds done; seeds 2668 / 2478 / 2641 / 2680 / 2688 / 2688) | The `SceneIdView` `u16` member over two scene bytes ([M34], OF8-Q1 (c)): 12 lines, names only; one hand round (handround3) best legal 16 lines at size; perm-hard 2 done. | candidate, awaiting the user (ZERODIFF-Q1 (b)) | [opusform8](hard-m7-opusform8.md#L122), [handround3](hard-m7-handround3.md) |
-| F241 | `st1d/text_801108AC` | `Stg_spawn_pass_nodes` | 1248 | SCHED | 5 real lines, 1,252 / 1,248 B; one hand round (handround1): 31 to 103 lines, none better; perm-hard 2: best 300 (6 of 6 seeds done; seeds 300 / 300 / 300 / 300 / 300 / 300) | reorg cannot move the group-one `i = 1` into the head compare's delay slot (s3 is live on the fall-through). | **open: one lever named** ([handround1](hard-m7-handround1.md#L65), carried at [L132](hard-m7-handround1.md#L132)): a different shape of group 0's exit, so that the slot is free and s3 is dead on the fall-through of the group-1 head. Not tried (handround1 had one attempt and spent it on the `i = 1` placement); the permuter seeds do not try it | [handround1](hard-m7-handround1.md#L32), [handround1 lever](hard-m7-handround1.md#L65), [hardhand4](hard-m7-hardhand4.md#L65) |
+| F241 | `st1d/text_801108AC` | `Stg_spawn_pass_nodes` | 1248 | SCHED | 5 real lines, 1,252 / 1,248 B; one hand round (handround1): 31 to 103 lines, none better; 18 exit-shape forms (exitshape241): none byte-identical, the body's own shape still best (1,252 B, score 300); perm-hard 2: best 300 (6 of 6 seeds done; seeds 300 / 300 / 300 / 300 / 300 / 300) | reorg cannot move the group-one `i = 1` into the head compare's delay slot (s3 is live on the fall-through). | **final**: the one named lever ([handround1](hard-m7-handround1.md#L65), a different shape of group 0's exit) was tried by m7-exitshape241: 18 forms of group 0's and group 1's exit, none byte-identical; only peeling group 0's loop fills the slot, at +200 B, so s3 stays live across the loop's back edge whatever the exit's spelling. Reopens only on new evidence about the object, the call or the exact access, or a user ruling (the stopping rule) | [exitshape241](hard-m7-exitshape241.md), [handround1](hard-m7-handround1.md#L32), [handround1 lever](hard-m7-handround1.md#L65), [hardhand4](hard-m7-hardhand4.md#L65) |
 | F247 | `support/text` | `Support_draw_weapon_list` | 2920 | FRAME | 580 differing lines (census) | FINAL NOW (TAILPLAN-Q2 adj. 1): 580 lines, -52 B, 0x98 vs 0x40 frame; the best form uses refused constructs, [M34] still applies. | **final** | [opusswarm2](hard-m7-opusswarm2.md#L242) |
 
 ## What is still open
 
-Four rows have a lever that a cited log names and nobody has tried (4,256 bytes). None is being worked; whether to spend a round
-on any of them is the orchestrator's call.
+No row has a lever that a cited log names and nobody has tried (0 rows, 0 bytes). The four rows the fix round m7-tailreport1fix1
+listed here are closed:
 
-- **F241 `Stg_spawn_pass_nodes`** (1,248 B, 5 lines, +4 B): a different shape of group 0's exit, so that s3 is dead on the
-  fall-through of the group-1 head and reorg can fill the head compare's delay slot ([handround1](hard-m7-handround1.md#L65),
-  carried at [L132](hard-m7-handround1.md#L132)). The six permuter seeds (all 300) rewrite expressions, not this structure.
-- **F109 `Model_block_draw`** (984 B): model the colour lifetime with a packet that overlaps the scratch colour word, then move
-  the colour read ([modelblkshape1](hard-m7-modelblkshape1.md#L63)); it needs a fixture that can tell the aliased case apart
-  first. Sweep seed 6 was still running when the ledger was read again (18:0x: third launch, search job `261217-175555-e82c3c`,
-  started 17:50; the second launch `261217-162306-3b0fb7` timed out). Its score does not close the row: any score but 0 leaves the
-  row open for the lever, a 0 is a hit and goes to a promotion task.
+- **F241 `Stg_spawn_pass_nodes`** (1,248 B, 5 lines, +4 B): closed, final. m7-exitshape241 tried the lever
+  ([handround1](hard-m7-handround1.md#L65), a different shape of group 0's exit): 18 forms of group 0's and group 1's exit, none
+  byte-identical; only peeling group 0's loop fills the head compare's delay slot, at +200 B
+  ([exitshape241](hard-m7-exitshape241.md)).
+- **F109 `Model_block_draw`** (984 B): closed, final. m7-colourlife109 tried the lever
+  ([modelblkshape1](hard-m7-modelblkshape1.md#L63), the colour lifetime under a packet that overlaps the scratch colour word): the
+  colour is sampled once per list (the PC body was fixed), and none of its 36 forms is byte-identical
+  ([colourlife109](hard-m7-colourlife109.md)). Sweep seed 6 is done: score 31423 (search job `261217-175555-e82c3c`, the third
+  launch), so all 6 seeds are done with no hit, best 28477.
 - **F227 `Stg_step_scaled_motion`** (704 B): closed. m7-halfpair227 tried the lead hardhand5 left (the fixed position typed as
   halfword pairs, read off the double pos.y store) and the function is MATCHING ([halfpair227](hard-m7-halfpair227.md)).
-- **F032 `Backdrop_draw_layers`** (1,320 B): one named lever ([bdlayers1](hard-m7-bdlayers1.md#L70)). The same log says it cannot
-  remove the last 38 lines, so it can only give a better FUNCTIONAL body.
-- **The 29 candidates:** each has a known exact form that a rule refuses. They are decided together by the user's answer to
-  ZERODIFF-Q1 (b); until then they stay FUNCTIONAL and are not worked further.
-- **The 19 final rows** reopen only on new evidence about the object, the call or the exact access, or a user ruling (the
+- **F032 `Backdrop_draw_layers`** (1,320 B): closed, final. Its one named lever ([bdlayers1](hard-m7-bdlayers1.md#L70)) cannot
+  remove the last 38 lines by the same log's account, and the measured exact form needs the `absolute_externs` route the user
+  refused twice (F032-Q1 (b)). It reopens only on a user ruling that admits new absolute externs.
+- **The 29 candidates:** each has a known exact form that a rule refuses. ZERODIFF-Q1 (b) was answered (a) for all 29 on
+  2026-12-17: m7-ps1exact6, m7-ps1exact7 and m7-ps1exact8 build them as PS1-exact ([P21]). Their rows stay "candidate" here until
+  those tasks land them; m7-tailclose1 records the end state.
+- **The 22 final rows** reopen only on new evidence about the object, the call or the exact access, or a user ruling (the
   stopping rule, [`docs/hard.md`](../hard.md)).
 
 ### The re-check of the final rows (m7-tailreport1fix1)
 
-Each of the 21 rows the first report marked final, and F109, read against every log its row cites. "Needs a ruling" is not an
+Each of the 21 rows the first report marked final, and F109, read against every log its row cites (the table is that fix
+round's record; the F241 and F109 levers it found open were tried afterwards, as its last two rows now say). "Needs a ruling" is not an
 untried lever: the route is refused or unruled, so no round may try it.
 
 | Rows | Cited logs read | Named lever that nobody tried? |
@@ -160,5 +171,5 @@ untried lever: the route is refused or unruled, so no round may try it.
 | F215 | sphquads2, sphquads1, opusswarm2 | No. sphquads1's future trial (a separate temporary for the command and middle byte) is what sphquads2 ran. opusswarm2 carries a condition for any lever, not a lever. |
 | F217 | hardhand8 | No. "A further retry would need a way to address both differences": none is named; the permuter run opusswarm2 carried was made. |
 | **F227** | hardhand5, astramax2, halfpair227 | The lever hardhand5's "Left" named (the halfword-pair typing of the fixed position) was tried by m7-halfpair227 and matched: MATCHING. |
-| **F241** | handround1, hardhand4 | **Yes**: the group-0 exit shape. Open. |
-| **F109** | modelblkshape1 | **Yes**: the colour-lifetime probe. Open. |
+| **F241** | handround1, hardhand4 | **Yes** at the fix round: the group-0 exit shape. Tried since by m7-exitshape241 (18 forms, no match): final. |
+| **F109** | modelblkshape1 | **Yes** at the fix round: the colour-lifetime probe. Tried since by m7-colourlife109 (36 forms, no match): final. |

@@ -30,7 +30,8 @@
 
 /* Draws one model block (a ModelHead) for Model_draw_jointed_unflagged: projects its vertices through the GTE into the
  * scratchpad (screen xy at 0x100, depth at 0x300), then adds each front-facing triangle (code 0x24) and quad (code 0x2C) to the ordering table
- * as a textured polygon in the primitive buffer. The polygon colour is the word at scratchpad 0xE4; the head's word w only carries texture state
+ * as a textured polygon in the primitive buffer. The polygon colour is the word at scratchpad 0xE4, sampled once at the start of each list
+ * (triangles, then quads); the head's word w only carries texture state
  * (its high half is or-ed into the CLUT field, its low half into the texture-page field). Nothing is drawn when the block has no vertices. */
 #ifdef NON_MATCHING
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
