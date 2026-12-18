@@ -848,7 +848,7 @@ def unit_of(path):
 
 
 def has_row(names, path, func):
-    u = unit_of(path)
+    u = "logo" if scope_of(path) == "logo" else unit_of(path)
     return func in names or (u is not None and f"{u}_{func}" in names) or (u is None and f"main_{func}" in names)
 
 

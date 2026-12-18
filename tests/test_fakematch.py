@@ -98,6 +98,12 @@ def test_registry_rows_by_unit():
     assert fakematch.has_row(names, "src/main/game.c", "B") and fakematch.has_row(names, "src/logo/logo.c", "C")
 
 
+def test_logo_registry_prefix_is_unit_specific():
+    assert fakematch.has_row({"logo_Fade"}, "src/logo/logo.c", "Fade")
+    assert not fakematch.has_row({"logo_Fade"}, "src/main/game.c", "Fade")
+    assert not fakematch.has_row({"main_Fade"}, "src/logo/logo.c", "Fade")
+
+
 def git(cwd, *args):
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True)
 
