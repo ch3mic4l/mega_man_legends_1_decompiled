@@ -12,6 +12,7 @@ import struct
 import subprocess
 import sys
 import tarfile
+import tempfile
 import time
 
 CAP = 96 * 1024**2
@@ -125,7 +126,12 @@ def allowed_path(name):
 
 
 LAYER = re.compile(r'tools-permuter-([0-9a-f]{64})')
-LAYER_FREE = ('package/', 'request.json', 'tools/mjs/portable_permuter_entry.py')   # per submission: never in the layer
+LAYER_FREE = ('package/', 'request.json', 'tools/mjs/portable_permuter_entry.py',   # per submission: never in the layer
+              'tools/mjs/game/entry.sh')
+# m7-farmtail1fix1: the game entry's `--workbase SCRATCH CANDIDATE...` rule (one copy, tools/mjs/game/entry.sh) names a local
+# folder when MJS's scratch is a network filesystem (the farm nodes' NFS /tmp); the portable entries' own room need is smaller.
+WORKBASE = 'tools/mjs/game/entry.sh'
+LOCAL_MIN_KB = '2097152'
 
 
 def read_members(data, expected, total=0):
@@ -360,9 +366,30 @@ def scratch_parent(job):
     return None
 
 
+def local_work(scratch, files):
+    """m7-farmtail1fix1: a private folder for the work tree on a local filesystem when the scratch SCRATCH is a network one (the
+    bundle's WORKBASE rule, run with bash), else None: the work tree stays in the scratch as before (also with no scratch, no
+    bash, or a bundle without the rule). Candidates: $MML_ENTRY_LOCAL_DIRS (space-separated, default /var/tmp)."""
+    body = files.get(WORKBASE, (None, 0))[0]
+    bash = shutil.which('bash', path='/usr/bin:/bin')
+    if scratch is None or body is None or bash is None:
+        return None
+    env = dict(os.environ, MML_ENTRY_LOCAL_MIN_KB=os.environ.get('MML_ENTRY_LOCAL_MIN_KB', LOCAL_MIN_KB))
+    dirs = os.environ.get('MML_ENTRY_LOCAL_DIRS', '/var/tmp').split()
+    r = subprocess.run([bash, '-s', '--', '--workbase', str(scratch), *dirs], input=body, capture_output=True, env=env,
+                       timeout=60)
+    base = Path(r.stdout.decode(errors='replace').strip() or '.')
+    if r.returncode != 0 or not base.is_absolute() or base == scratch or not base.is_dir():
+        return None
+    work = Path(tempfile.mkdtemp(prefix='permuter-work.', dir=base))
+    print(f'portable permuter: scratch {scratch} is a network filesystem: work tree in local {work}', file=sys.stderr)
+    return work
+
+
 def main(argv=None):
     args = sys.argv[1:] if argv is None else argv
     started = time.monotonic()
+    local = None
     try:
         if len(args) != 3 or args[2] != 'permuter' or Path(args[0]).name != args[0]:
             raise ValueError('expected own-folder bundle digest permuter')
@@ -385,8 +412,9 @@ def main(argv=None):
                     return 0
             shutil.rmtree(out)  # Only this worker's digest-marked partial output, never an input bundle.
         scratch = scratch_parent(Path.cwd())
-        root = out if scratch is None else scratch / 'permuter-work'
-        if root != out:
+        local = local_work(scratch, files)
+        root = local or (out if scratch is None else scratch / 'permuter-work')
+        if root not in (out, local):
             if root.is_symlink():
                 raise ValueError('linked portable work directory')
             if root.exists():
@@ -440,6 +468,9 @@ def main(argv=None):
     except (OSError, ValueError, KeyError, TypeError, tarfile.TarError, subprocess.SubprocessError) as error:
         print('portable permuter: ' + str(error), file=sys.stderr)
         return 2
+    finally:
+        if local is not None:  # the private local work folder (m7-farmtail1fix1); result/ is in OUT, the job folder
+            shutil.rmtree(local, ignore_errors=True)
 
 
 if __name__ == '__main__':
