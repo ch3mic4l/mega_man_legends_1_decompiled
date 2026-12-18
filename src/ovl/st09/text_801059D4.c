@@ -26,11 +26,11 @@ void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 void Table_lookup_entry_stage(u8 *, u8 *);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 St09_pool_20_handler_rows[];
 extern u8 St09_pool_40_handler_rows[];
 extern u8 St09_pool_60_handlers[];
@@ -155,7 +155,7 @@ void St09_mode_actor_run(StgRec *r) {
         case 5:
         case 8:
             Stage_pickup_drop_first(r, r->f180);
-            func_80031824((u8 *)r);
+            Pool_defer_class20_free((u8 *)r);
             break;
         case 6:
         case 9:
@@ -195,9 +195,9 @@ void St09_mode_actor_run(StgRec *r) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St09_defer_record_3C0_free_5D20(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 extern s16 St09_sink_sub38_steps[];
@@ -411,7 +411,7 @@ void St09_hit_pause_4_frames(StgRec *r) {
     }
 }
 
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 s32 func_8004B414(u8 *rec);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 
@@ -442,7 +442,7 @@ void St09_step_actor_impact_lunge(StgRec *actor) {
         actor->vel_y = (u32)step << 6;
         Actor_move_by_heading((u8 *)actor, actor->vel_x, (s16)((u32)step << 6), 0);
         if (func_8004B414((u8 *)actor) != 0) {
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -455,7 +455,7 @@ void St09_step_actor_impact_lunge(StgRec *actor) {
     }
 }
 
-/* State 0: state = 1, fAC = 1, countdown 0x3C, f350 = 0, sub flags |= 0x200. State 1: Hud_life_gauge_blink_once, sound 0xBD when fA6 is 1, f56 turned toward the player with func_80031BEC (step 0x20), Actor_move_by_heading with 0x80, func_8004B414 gives the hit mask, pos.y = func_80048E6C; when |pos.y - pos2.y| >= 0x21 or the mask has 0xF00, f56 += 0x800 and pos/fix are restored from pos2/fix2. The countdown running out (or sub f14 mask 0x2000000) leads to state 2: fAC = 4, countdown 0xA; state 2 counts down; when the countdown is negative func_80031618 is asked for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180), sub flags |= 9 whether or not it got one, and the frame ends; otherwise sound 0xBE (fA6 is 1), Actor_move_by_heading with 0/0x200 and func_8004B414 run each frame. */
+/* State 0: state = 1, fAC = 1, countdown 0x3C, f350 = 0, sub flags |= 0x200. State 1: Hud_life_gauge_blink_once, sound 0xBD when fA6 is 1, f56 turned toward the player with func_80031BEC (step 0x20), Actor_move_by_heading with 0x80, func_8004B414 gives the hit mask, pos.y = func_80048E6C; when |pos.y - pos2.y| >= 0x21 or the mask has 0xF00, f56 += 0x800 and pos/fix are restored from pos2/fix2. The countdown running out (or sub f14 mask 0x2000000) leads to state 2: fAC = 4, countdown 0xA; state 2 counts down; when the countdown is negative Pool_take_small_effect is asked for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180), sub flags |= 9 whether or not it got one, and the frame ends; otherwise sound 0xBE (fA6 is 1), Actor_move_by_heading with 0/0x200 and func_8004B414 run each frame. */
 void St09_chase_player_then_spawn_fx(StgRec *r) {
     Stg09Tail *sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record with its tail (f44 is the halfword at 0x38C) */
     s32 mask;
@@ -495,7 +495,7 @@ void St09_chase_player_then_spawn_fx(StgRec *r) {
     case 2:
             sub->f4 = sub->f4 - 1;
             if (sub->f4 < 0) {
-                obj = (StgFx *)func_80031618();
+                obj = (StgFx *)Pool_take_small_effect();
                 if (obj != NULL) {
                     obj->kind = 5;
                     obj->f2 = 0x80;
@@ -598,12 +598,12 @@ void St09_step_chase_player_hop_at_drop(StgRec *r) {
     }
 }
 
-/* f350 = 0; asks func_80031618 for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180) and in any case sets sub flags |= 1. */
+/* f350 = 0; asks Pool_take_small_effect for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180) and in any case sets sub flags |= 1. */
 void St09_spawn_fx_and_finish(StgRec *r) {
     StgFx *fx;
 
     r->f350 = 0;
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -814,8 +814,8 @@ u8 *Pool_take_class20_actor(void);
 extern u8 St09_actor_with_children_collision_bounds[];
 
 /* Sets up an actor of this stage (`rec` is its record; the set-up half of the per-frame steps above, caller not traced; g = the group at +0x328). Unless flag
- * 0x40 of the byte +0xF is set it first takes four child records (func_80031618) into the slots g + 0x50 (+0x378..+0x384), each marked 9 with the bytes +2 / +3
- * set to 0xF / 1 and +0xC to the high nibble of the actor's byte +3; on failure it calls func_80031824 and leaves, releasing slot 0 only if the first take failed. It reads
+ * 0x40 of the byte +0xF is set it first takes four child records (Pool_take_small_effect) into the slots g + 0x50 (+0x378..+0x384), each marked 9 with the bytes +2 / +3
+ * set to 0xF / 1 and +0xC to the high nibble of the actor's byte +3; on failure it calls Pool_defer_class20_free and leaves, releasing slot 0 only if the first take failed. It reads
  * the bytes +0xD / +0xE from the records in the slots at g + 0x58 / g + 0x5C, takes one more record (Pool_take_class20_actor) into g + 0x4C (+0x374) and fills it from
  * the table row St09_actor_with_children_kind_rows[byte +0xC * 0x14] (byte and word copies, the position halfwords widened to words at +0x1C..+0x3C, the clears at +0x54..+0x60);
  * a failed take gives everything back here too. Then it clears the motion words and the group's words, sets the hit points f6E / fB0 / fB2 from byte +8 of
@@ -870,7 +870,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
     if (!(rec->f0F & 0x40)) {
         i = 0;
         do {
-            o = func_80031618();
+            o = Pool_take_small_effect();
             (&g->slots[1])[i] = PS1_A(o); /* PS1-layout */
             if (o != NULL) {
                 *o = 9;
@@ -878,10 +878,10 @@ void Stg_init_actor_with_children(StgRec *rec) {
                 PS1_P(u8, (&g->slots[1])[i])[3] = 1; /* PS1-layout */
                 PS1_P(u8, (&g->slots[1])[i])[0xC] = rec->f03 >> 4; /* PS1-layout */
             } else {
-                func_80031824((u8 *)rec);
+                Pool_defer_class20_free((u8 *)rec);
                 while (i == 0) {
                     i = i - 1;
-                    func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
+                    Pool_release_small_effect(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
                 }
                 return;
             }
@@ -910,10 +910,10 @@ void Stg_init_actor_with_children(StgRec *rec) {
             PS1_P(StgMove, g->slots[0])->rot.z = PS1_P(StgMove, g->slots[0])->rot2.z = 0;
             PS1_P(u8, g->slots[0])[0xD] = rec->f01; /* PS1-layout */
         } else {
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
             i = 0;
             do {
-                func_80031988(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
+                Pool_release_small_effect(PS1_P(u8, (&g->slots[1])[i])); /* PS1-layout */
                 i = i + 1;
             } while (i < 4);
             return;
@@ -982,19 +982,19 @@ void Stg_actor_with_children_step(StgRec *r) {
     }
 }
 
-/* Mode slot 2 of the actor with children (st09 St09_actor_with_children_handlers): hands the record back to the actor pool (func_80031824) and, unless
- * f0F mask 0x40, its children at +0x378 and +0x37C (func_80031988); with f0F mask 0x02 also clear, the linked record at +0x374
- * (func_80031824) and the children at +0x380 and +0x384. */
+/* Mode slot 2 of the actor with children (st09 St09_actor_with_children_handlers): hands the record back to the actor pool (Pool_defer_class20_free) and, unless
+ * f0F mask 0x40, its children at +0x378 and +0x37C (Pool_release_small_effect); with f0F mask 0x02 also clear, the linked record at +0x374
+ * (Pool_defer_class20_free) and the children at +0x380 and +0x384. */
 void Stg_actor_with_children_release(StgRec *r) {
-    func_80031824((u8 *)r);
+    Pool_defer_class20_free((u8 *)r);
     if (!(r->f0F & 0x40)) {
-        func_80031988(PS1_P(u8, *(u32 *)&r->f378));
-        func_80031988(PS1_P(u8, *(u32 *)&r->f37C));
+        Pool_release_small_effect(PS1_P(u8, *(u32 *)&r->f378));
+        Pool_release_small_effect(PS1_P(u8, *(u32 *)&r->f37C));
         if (!(r->f0F & 2)) {
-            func_80031824(PS1_P(u8, *(u32 *)&r->f374));
-            func_80031988(PS1_P(u8, *(u32 *)&r->f380));
+            Pool_defer_class20_free(PS1_P(u8, *(u32 *)&r->f374));
+            Pool_release_small_effect(PS1_P(u8, *(u32 *)&r->f380));
             /* PS1-layout: +0x384 */
-            func_80031988(PS1_P(u8, *(u32 *)((u8 *)r + 0x384))); /* PS1-layout */
+            Pool_release_small_effect(PS1_P(u8, *(u32 *)((u8 *)r + 0x384))); /* PS1-layout */
         }
     }
 }
@@ -1036,7 +1036,7 @@ void Stg_actor_with_children_launch_pair(StgRec *obj) {
             if (grp->f04 < 0) {
                 i = 0;
                 do {
-                    fx = (StgRec *)func_80031518();
+                    fx = (StgRec *)Pool_take_class60_actor();
                     if (fx != NULL) {
                         fx->f00 = 1;
                         fx->f02 = 9;
@@ -1077,7 +1077,7 @@ void Stg_actor_with_children_defeat(StgRec *r) {
         r->state = 1;
         r->vel_y = -0x1E;
         r->accel_y = 3;
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
@@ -1095,7 +1095,7 @@ void Stg_actor_with_children_defeat(StgRec *r) {
             r->state = 2;
             r->f00 &= 0xFD;
             r->f0F |= 4;
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -1115,12 +1115,12 @@ void Stg_actor_with_children_defeat(StgRec *r) {
     case 2:
         if (!(r->f0F & 0x40)) {
             if (r->f0F & 2) {
-                func_80031824((u8 *)r);
-                func_80031988(PS1_P(u8, g->child0));
-                func_80031988(PS1_P(u8, g->child1));
+                Pool_defer_class20_free((u8 *)r);
+                Pool_release_small_effect(PS1_P(u8, g->child0));
+                Pool_release_small_effect(PS1_P(u8, g->child1));
             }
         } else {
-            func_80031824((u8 *)r);
+            Pool_defer_class20_free((u8 *)r);
         }
         break;
     }
@@ -1211,7 +1211,7 @@ void St09_init_group_actor(StgRec *actor) {
 extern u32 St09_husband_scene_mode_handlers[];
 void Sce_flag_set(u32 n);
 
-/* Per-frame update. fAD = fAC; pos2, fix2 and rot2 take pos, fix and rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls St09_husband_scene_mode_handlers[f09]. With sub flags mask 1: f09 0 becomes 1, 1 becomes 2, and 2 frees the record (func_80031824) and calls Sce_flag_set(0xC) (sets scene flag 0xC); the halfword at +0xA = 0 and the flag mask 1 is cleared. If fAD differs from fAC, func_800322A8 with fAC and 0, else func_80032488. With f00 mask 2, Shadow_queue_actor (0x30, 0x200, 0). With f00 mask 1: func_80051B68 (3, -1, 0); if f00 mask 1 is still set and sub flags mask 2 is set, pos is copied to the sub field at +0x354, its b field is lowered by 0x50 and func_800341BC runs on it (0x50, 0, 0x8000, f01, sub +0x14, 0x4000000, 0x800000, 0x80). */
+/* Per-frame update. fAD = fAC; pos2, fix2 and rot2 take pos, fix and rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls St09_husband_scene_mode_handlers[f09]. With sub flags mask 1: f09 0 becomes 1, 1 becomes 2, and 2 frees the record (Pool_defer_class20_free) and calls Sce_flag_set(0xC) (sets scene flag 0xC); the halfword at +0xA = 0 and the flag mask 1 is cleared. If fAD differs from fAC, func_800322A8 with fAC and 0, else func_80032488. With f00 mask 2, Shadow_queue_actor (0x30, 0x200, 0). With f00 mask 1: func_80051B68 (3, -1, 0); if f00 mask 1 is still set and sub flags mask 2 is set, pos is copied to the sub field at +0x354, its b field is lowered by 0x50 and func_800341BC runs on it (0x50, 0, 0x8000, f01, sub +0x14, 0x4000000, 0x800000, 0x80). */
 void St09_three_mode_actor_run(StgRec *r) {
     Stg09Tail *s;
 
@@ -1226,7 +1226,7 @@ void St09_three_mode_actor_run(StgRec *r) {
     if (s->flags & 1) {
         switch (r->f09) {
         case 2:
-            func_80031824((u8 *)r);
+            Pool_defer_class20_free((u8 *)r);
             Sce_flag_set(0xC);
             break;
         case 1:
@@ -1257,9 +1257,9 @@ void St09_three_mode_actor_run(StgRec *r) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St09_defer_record_3C0_free_8098(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 s32 func_80053A08(s32, s32);
@@ -1386,7 +1386,7 @@ extern s16 St09_husband_effect_offsets[4][4];
 extern StgPos St09_husband_effect_pos[1];
 extern StgPos32 St09_husband_effect_fix[1];
 
-/* State 0: state 1, fAC = 2, f44 = f46 = 0x180, f4E = 0xC0, sub f4 = 8, Sce_flag_set(0x60D); falls through. State 1: f56 += func_80031BEC (pos, the point at sub +0x34, f56, 0x60), masked 0xFFF; Actor_move_by_heading (f44, f46, 0); func_8004B414; f46 += f4E when pos.y differs from pos2.y; when the result has mask 0x1000, sound 0x117 unless f46 is already 0x180, and f46 = 0x180. When sub f4 is 0 or counts down to 0, an effect record from func_80031618 (when it gets one: kind 3, f2 = 0x83, f3 = 0) is placed with Position_add_rotated_offset from pos and fix, angle f56 + 0x800 and values from St09_husband_effect_offsets[halfword at sub +2 & 3] and a random height. Sub flags |= 1 when the squared x and z distance to the point at sub +0x34 and +0x38 is under 0x800. After the switch (in every state) sound 0x116 when fA6 is 1. */
+/* State 0: state 1, fAC = 2, f44 = f46 = 0x180, f4E = 0xC0, sub f4 = 8, Sce_flag_set(0x60D); falls through. State 1: f56 += func_80031BEC (pos, the point at sub +0x34, f56, 0x60), masked 0xFFF; Actor_move_by_heading (f44, f46, 0); func_8004B414; f46 += f4E when pos.y differs from pos2.y; when the result has mask 0x1000, sound 0x117 unless f46 is already 0x180, and f46 = 0x180. When sub f4 is 0 or counts down to 0, an effect record from Pool_take_small_effect (when it gets one: kind 3, f2 = 0x83, f3 = 0) is placed with Position_add_rotated_offset from pos and fix, angle f56 + 0x800 and values from St09_husband_effect_offsets[halfword at sub +2 & 3] and a random height. Sub flags |= 1 when the squared x and z distance to the point at sub +0x34 and +0x38 is under 0x800. After the switch (in every state) sound 0x116 when fA6 is 1. */
 void Stg_step_husband_scene_approach(StgRec *r) {
     Stg09Tail *s;
     StgFx *fx;
@@ -1421,7 +1421,7 @@ void Stg_step_husband_scene_approach(StgRec *r) {
         dx = r->pos.x - s->f34;
         dz = r->pos.z - s->f38;
         if (s->f4 == 0 || --s->f4 == 0) {
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 fx->kind = 3;
                 fx->f2 = 0x83;
@@ -1601,23 +1601,23 @@ void Stg_kind_actor_update(u8 *hdr) {
     if (tail->flags & 0x80) {
         *(u16 *)&tail->f36 -= 1;
         if (tail->f36 < 0) {
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
                 fx->f3 = 0x41;
                 fx->f38 = rec->pos;
             }
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
             Stage_pickup_drop_first(rec, rec->f180);
             Sound_queue_command_at(0xA1, (StgPos *)rec->f180);
         }
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St09_defer_record_3C0_free_8C70(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 /* State 0 of the kind actor's f09 table (st09 St09_kind_actor_mode_handlers; the update calls it each frame). Waits: sets animation 0, the group

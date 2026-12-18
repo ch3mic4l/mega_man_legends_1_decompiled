@@ -74,7 +74,7 @@ typedef struct {
     s32 f48;
     s32 f4C;
     u32 child0;     /* the first two of the four child record slots (StgRec f378 and f37C): addresses (PS1_P) st09 and st1d
-                     * Stg_actor_with_children_defeat hands to func_80031988 (both lw; m7-subrechdr2) */
+                     * Stg_actor_with_children_defeat hands to Pool_release_small_effect (both lw; m7-subrechdr2) */
     u32 child1;
     u32 target;     /* 0x58 (StgRec f380/f382 as one word): address of the object the charge and the timed turn aim at (st09 and st1d set it to
                      * the player work; read with PS1_P; m7-subrechdr1) */
@@ -1377,7 +1377,7 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgStateHw) == 0x0C, stgstatehw_size);
 
 /* The short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the comments; the slot of the 64-record pool
- * Pool_class80_records that func_80031618 returns, 0x48 bytes; only the fields seen are named). */
+ * Pool_class80_records that Pool_take_small_effect returns, 0x48 bytes; only the fields seen are named). */
 typedef struct {
     u8 kind;       /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
@@ -1413,7 +1413,7 @@ typedef struct {
     u32 anchor;    /* 0x44, address (PS1_P) of the StgPos an attached effect follows: st17 St17_emit_sparks_below and
                     * St17_emit_sparks_negative_z read it (lw), Stg_update_attachment_spawns stores it (m7-subrechdr2) */
 } StgFx;
-STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool func_80031618 hands out */
+STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool Pool_take_small_effect hands out */
 
 /* The 0x24-byte pool record that Pool_take_classC0_object hands out (16 slots; not the 0x48-byte StgFx pool), as the spawners that fill it see the word at 0x1C: the
  * address of a HED node (func_8003AC24's result) (PS1-layout, 0x24 bytes). */
@@ -1455,7 +1455,7 @@ typedef void StgFnRec2(StgRec *, StgRec *);
 typedef void StgFnRec3(StgRec *, StgRec *, StgRec *);
 
 /* Main's allocator of effect records (src/main/game_8001F23C.c defines it as returning u8 *): cast the result to StgFx *. */
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 /* The same allocator's other entry (takes the first free slot of a 16-slot pool of 0x24-byte records; src/main/game_8001F23C.c). */
 u8 *Pool_take_classC0_object(void);
 

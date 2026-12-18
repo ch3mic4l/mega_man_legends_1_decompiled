@@ -1355,7 +1355,7 @@ void St1d_step_burst_then_fade(StgRec *rec) {
                 point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
                 row_index = sub->f52 & 7;
                 sub->f38 = Subcity_linked_actor_effect_point_offsets[row_index].pos;
-                fx = (StgFx *)func_80031618();
+                fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x80;

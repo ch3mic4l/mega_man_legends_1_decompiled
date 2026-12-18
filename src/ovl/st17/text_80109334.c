@@ -21,7 +21,7 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void Pool_defer_classC0_free(u8 *arg0);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
@@ -1376,11 +1376,11 @@ void St17_cursor_effect_start(StgRec *obj) {
 #endif
 extern u8 St17_cursor_effect_delays[8];
 extern u8 St17_cursor_effect_point_indices[16];
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 
 
 /* Per-frame step of a cursor effect group: calls Actor_move_by_heading with f44/f46/f48; when the countdown f04 of the block at +0x4E0 is 0 it is
- * reloaded from St17_cursor_effect_delays[rand & 7] and up to three records are made with func_80031618 (kind 5, f3 = 2, f0D = 2) with a position taken
+ * reloaded from St17_cursor_effect_delays[rand & 7] and up to three records are made with Pool_take_small_effect (kind 5, f3 = 2, f0D = 2) with a position taken
  * from the point table by St17_cursor_effect_point_indices[rand & 0xF], otherwise f04 is decremented. Then sets the position (f1C/f1E/f20) of the four records
  * whose addresses are held at +0x504.. from the point St17_cursor_effect_picks[i].point, with y lowered by St17_cursor_effect_picks[i].drop. */
 void St17_step_cursor_effect_group(u8 *record_bytes) {
@@ -1395,7 +1395,7 @@ void St17_step_cursor_effect_group(u8 *record_bytes) {
         cursor->f04 = (s8)St17_cursor_effect_delays[rand() & 7];
         for (i = 0; i < 3; i++) {
             u32 point = St17_cursor_effect_point_indices[rand() & 0xF];
-            StgFx *fx = (StgFx *)func_80031618();
+            StgFx *fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -1450,7 +1450,7 @@ void St17_step_kind_01_spread_spawns(StgRec *actor) {
     }
 }
 
-u8 *func_80031518(void);
+u8 *Pool_take_class60_actor(void);
 extern u8 St17_spread_joint_indices[4];
 extern s16 St17_spread_yaw_offsets[4];
 /* The two (forward, side) halfword pairs at 0x8011BD6C (8 bytes) that the data split cuts into St17_spread_forward_offsets and St17_spread_side_offsets (the side of pair v is read through the second symbol): v is 0 or 1. */
@@ -1471,7 +1471,7 @@ void St17_spawn_kind_01_spread_record(StgRec *actor, s32 slot, s32 spread) {
         Offset_rotate_y(offset.values, (actor->f56 + St17_spread_yaw_offsets[spread]) & 0xFFF, 0x400, 0, 0);
     }
     Math_round_fixed_to_s16(offset.values, velocity.values);
-    spawned = (StgRec *)func_80031518();
+    spawned = (StgRec *)Pool_take_class60_actor();
     if (spawned != NULL) {
         spawned->f00 = 3;
         spawned->f02 = 1;
@@ -1529,7 +1529,7 @@ void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement) {
 
     Offset_rotate_y(offset.values, (actor->f56 + St17_point_5_yaw_offsets[rand() & 7]) & 0xFFF, 0x400, 0, 0);
     Math_round_fixed_to_s16(offset.values, velocity.values);
-    spawned = (StgRec *)func_80031518();
+    spawned = (StgRec *)Pool_take_class60_actor();
     if (spawned != NULL) {
         spawned->f00 = 3;
         spawned->f02 = 1;
@@ -1560,7 +1560,7 @@ void St17_spawn_orbit_homing_shot(StgRec *actor) {
     MATRIX *matrix;
     StgRec *shot;
 
-    shot = (StgRec *)func_80031518();
+    shot = (StgRec *)Pool_take_class60_actor();
     if (shot != NULL) {
         shot->f00 = 1;
         shot->f03 = 6;

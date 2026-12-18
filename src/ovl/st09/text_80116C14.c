@@ -21,10 +21,10 @@ void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 St09_pool_20_handler_rows[];
 extern u8 St09_pool_40_handler_rows[];
 extern u8 St09_pool_60_handlers[];
@@ -52,7 +52,7 @@ extern u8 St09_turn_choice_weights[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
 void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 s32 func_8004B414(u8 *rec);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
@@ -245,12 +245,12 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
-/* f0B--; when it reaches 0 the record is freed with func_80031988. Otherwise the word at +0x18 -= 0x202020 (added as 0xFFDFDFE0) and the halfword at +0x24 += 8.
+/* f0B--; when it reaches 0 the record is freed with Pool_release_small_effect. Otherwise the word at +0x18 -= 0x202020 (added as 0xFFDFDFE0) and the halfword at +0x24 += 8.
  * Slot 1 of the sprite effect's state table (by f08) St09_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
     if (r->f0B == 0) {
-        func_80031988((u8 *)r);
+        Pool_release_small_effect((u8 *)r);
         return;
     }
     ((StgFx *)r)->f18 += 0xFFDFDFE0;
@@ -298,22 +298,22 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     obj->f18 += obj->f26;
 }
 
-/* When f24 is 0 or less, the record is freed with func_80031988. Otherwise f24 -= 8 and f18 -= f26.
+/* When f24 is 0 or less, the record is freed with Pool_release_small_effect. Otherwise f24 -= 8 and f18 -= f26.
  * Slot 3 of the sprite effect's state table (by f08) St09_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        func_80031988((u8 *)h);
+        Pool_release_small_effect((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0, the record is freed with func_80031988. Otherwise the word at +0x18 -= 0xA0A0A (added as 0xFFF5F5F6), the halfword at +0x24 += f0C and f09--.
+/* When f09 is 0, the record is freed with Pool_release_small_effect. Otherwise the word at +0x18 -= 0xA0A0A (added as 0xFFF5F5F6), the halfword at +0x24 += f0C and f09--.
  * Slot 4 of the sprite effect's state table (by f08) St09_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
-        func_80031988((u8 *)r);
+        Pool_release_small_effect((u8 *)r);
         return;
     }
     ((StgFx *)r)->f18 += 0xFFF5F5F6;

@@ -27,9 +27,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
-void func_80031988(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 extern u8 St12_pool_20_handler_rows[];
 extern u8 St12_pool_40_handler_rows[];
 extern u8 St12_pool_60_handlers[];
@@ -361,7 +361,7 @@ void Stg_intro_step(StgRec *rec) {
             pl->fBD &= 0xBF;
             Sce_flag_set(0x238U);
             pl->f00 |= 2;
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
         }
         break;
     }
@@ -777,9 +777,9 @@ void Stg_route_actor_step(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St12_defer_record_10C_free_6BFC(StgRec *rec) {
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 void Fade_start_task(u32);

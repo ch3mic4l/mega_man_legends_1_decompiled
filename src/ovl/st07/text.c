@@ -39,11 +39,11 @@ PS1_LAYOUT(St07VertexStep, 0x4);
 
 void func_800322A8(u8 *, s32, s32);
 
-void func_80031988(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
 
 void Pool_defer_class40_free(u8 *rec);
 
-void func_80031824(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 
 void Math_round_fixed_to_s16(s32 *fix, s16 *pos);
 extern u32 St07_animated_actor_mode_handlers[], St07_animated_actor_b_mode_handlers[];
@@ -396,7 +396,7 @@ void Title_spawn_four_effects(StgHdlRec *h) {
     }
     if (c->f10 == 0x82) {
         do {
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             k = i;
             i++;
             fx->kind = 1;
@@ -417,7 +417,7 @@ void Title_spawn_four_effects(StgHdlRec *h) {
 extern u8 St07_title_group_1_spawn_records[];
 void Stg_request_stage_7_entry(s32);
 
-/* A title controller handler: while the word at +0x10 is 0 return the sprite object's slot (+0x24) to its pool (func_80031824), clear
+/* A title controller handler: while the word at +0x10 is 0 return the sprite object's slot (+0x24) to its pool (Pool_defer_class20_free), clear
  * title record 1's first byte, call Scene_spawn_record on the three 0x14-byte entries from St07_title_group_1_spawn_records (PS1-layout stride) and then
  * Stg_request_stage_7_entry(1). */
 /* At counter zero releases the linked object, loads three St07_title_group_1_spawn_records records and resets entry control to
@@ -430,7 +430,7 @@ void Title_load_record_group_1(StgHdlRec *h) {
     if (c->f10 == 0) {
         i = 1;
         p = St07_title_group_1_spawn_records;
-        func_80031824(PS1_P(u8, c->obj));
+        Pool_defer_class20_free(PS1_P(u8, c->obj));
         D_800BBAC8[0] = 0;
         do {
             Scene_spawn_record(p);
@@ -445,7 +445,7 @@ extern u8 Pool_class80_records[];
 extern u8 St07_title_group_2_spawn_records[];
 
 /* A title controller handler: while the word at +0x10 is 0 return the three objects' slots at +0x24, +0x28, +0x2C to their pool
- * (func_80031824), return the 64 records of Pool_class80_records (0x48-byte stride) with func_80031988, call Scene_spawn_record on three 0x14-byte
+ * (Pool_defer_class20_free), return the 64 records of Pool_class80_records (0x48-byte stride) with Pool_release_small_effect, call Scene_spawn_record on three 0x14-byte
  * entries from St07_title_group_2_spawn_records and then Stg_request_stage_7_entry(2); at 0x82 spawn two effect records (kind 1, f2 8, f3 1, bit 5
  * of f06 set, f1E -0x4F, f20 0xC8; f1C -0x12 and f09 8, then f1C 0x1C and f09 4). */
 /* At counter zero releases linked objects and effect slots, loads St07_title_group_2_spawn_records; frame 0x82 spawns two
@@ -458,10 +458,10 @@ void Title_load_record_group_2(StgHdlRec *h) {
 
     if (c->f10 == 0) {
         for (i = 0; i < 3; i++) {
-            func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
+            Pool_defer_class20_free(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
         }
         for (i = 0; i < 0x40; i++) {
-            func_80031988(&Pool_class80_records[i * 0x48]); /* PS1-layout: 64 records, 0x48-byte stride */
+            Pool_release_small_effect(&Pool_class80_records[i * 0x48]); /* PS1-layout: 64 records, 0x48-byte stride */
         }
         i = 4;
         p = St07_title_group_2_spawn_records;
@@ -473,7 +473,7 @@ void Title_load_record_group_2(StgHdlRec *h) {
         Stg_request_stage_7_entry(2);
     }
     if (c->f10 == 0x82) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         fx->kind = 1;
         fx->f2 = 8;
         fx->f3 = 1;
@@ -484,7 +484,7 @@ void Title_load_record_group_2(StgHdlRec *h) {
         fx->f20 = 0xC8;
         fx->f09 = 8;
         fx->f06 |= 0x20;
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         fx->kind = 1;
         fx->f2 = 8;
         fx->f3 = 1;
@@ -501,7 +501,7 @@ void Title_load_record_group_2(StgHdlRec *h) {
 extern u8 St07_title_group_3_spawn_records[];
 
 /* A title controller handler (the sibling of Title_load_record_group_2): while the word at +0x10 is 0 return the three objects' slots at +0x24,
- * +0x28, +0x2C to their pool (func_80031824), call Scene_spawn_record on five 0x14-byte entries from St07_title_group_3_spawn_records and then Stg_request_stage_7_entry(3). */
+ * +0x28, +0x2C to their pool (Pool_defer_class20_free), call Scene_spawn_record on five 0x14-byte entries from St07_title_group_3_spawn_records and then Stg_request_stage_7_entry(3). */
 /* At counter zero releases three linked objects, loads five St07_title_group_3_spawn_records records and resets entry control to
  * 3. */
 void Title_load_record_group_3(StgHdlRec *h) {
@@ -511,7 +511,7 @@ void Title_load_record_group_3(StgHdlRec *h) {
 
     if (c->f10 == 0) {
         for (i = 0; i < 3; i++) {
-            func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
+            Pool_defer_class20_free(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24, +0x28, +0x2C */
         }
         i = 7;
         p = St07_title_group_3_spawn_records;
@@ -527,7 +527,7 @@ void Title_load_record_group_3(StgHdlRec *h) {
 extern u8 St07_title_group_4_spawn_records[];
 
 /* A title controller handler (the sibling of Title_load_record_group_2): while the word at +0x10 is 0 return the five objects' slots at +0x24..+0x34
- * to their pool (func_80031824), return the 64 records of Pool_class80_records (0x48-byte stride) with func_80031988, set the byte D_800BBA90 to 3,
+ * to their pool (Pool_defer_class20_free), return the 64 records of Pool_class80_records (0x48-byte stride) with Pool_release_small_effect, set the byte D_800BBA90 to 3,
  * call Scene_spawn_record on three 0x14-byte entries from St07_title_group_4_spawn_records and then Stg_request_stage_7_entry(4). */
 /* At counter zero releases five linked objects and effect slots, loads St07_title_group_4_spawn_records and resets entry control
  * to 4. */
@@ -538,10 +538,10 @@ void Title_load_record_group_4(StgHdlRec *h) {
 
     if (c->f10 == 0) {
         for (i = 0; i < 5; i++) {
-            func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24..+0x34 */
+            Pool_defer_class20_free(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[i])); /* PS1-layout: the words at +0x24..+0x34 */
         }
         for (i = 0; i < 0x40; i++) {
-            func_80031988(&Pool_class80_records[i * 0x48]); /* PS1-layout: 64 records, 0x48-byte stride */
+            Pool_release_small_effect(&Pool_class80_records[i * 0x48]); /* PS1-layout: 64 records, 0x48-byte stride */
         }
         D_800BBA90[0] = 3;
         i = 12;
@@ -558,7 +558,7 @@ void Title_load_record_group_4(StgHdlRec *h) {
 extern u8 St07_title_group_5_spawn_records[];
 
 /* A title controller handler (the sibling of Title_load_record_group_3): while the word at +0x10 is 0 return the three objects' slots at +0x24,
- * +0x28, +0x2C to their pool (func_80031824), then call Scene_spawn_record on fourteen 0x14-byte entries from St07_title_group_5_spawn_records. */
+ * +0x28, +0x2C to their pool (Pool_defer_class20_free), then call Scene_spawn_record on fourteen 0x14-byte entries from St07_title_group_5_spawn_records. */
 /* At counter zero releases three linked objects and loads fourteen St07_title_group_5_spawn_records title records; no entry-
  * control reset. */
 void Title_load_record_group_5(StgHdlRec *h) {
@@ -568,9 +568,9 @@ void Title_load_record_group_5(StgHdlRec *h) {
 
     if (c->f10 == 0) {
         i = 15;
-        func_80031824(PS1_P(u8, c->obj));
-        func_80031824(PS1_P(u8, c->f28));
-        func_80031824(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[2])); /* PS1-layout: the word at +0x2C */
+        Pool_defer_class20_free(PS1_P(u8, c->obj));
+        Pool_defer_class20_free(PS1_P(u8, c->f28));
+        Pool_defer_class20_free(PS1_P(u8, ((u32 *)((u8 *)c + 0x24))[2])); /* PS1-layout: the word at +0x2C */
         p = St07_title_group_5_spawn_records;
         do {
             Scene_spawn_record(p);
@@ -1689,10 +1689,10 @@ void Stg_step_optional_actor_animation(StgRec *actor) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-/* Proposed Stg_release_actor_slot. Releases a 0x3C0 actor slot through func_80031824. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Proposed Stg_release_actor_slot. Releases a 0x3C0 actor slot through Pool_defer_class20_free. */
 void St07_defer_record_3C0_free_2A90(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 extern u32 St07_optional_animated_actor_handlers[];
@@ -2667,7 +2667,7 @@ void Stg_emit_expanding_effect(StgFx *a) {
     StgFx *e;
 
     if ((a->f09 & 7) == 0) {
-        e = (StgFx *)func_80031618();
+        e = (StgFx *)Pool_take_small_effect();
         if (e != NULL) {
             e->kind = 3;
             e->f2 = 8;
@@ -2713,7 +2713,7 @@ void Stg_step_expanding_effect(StgFx *fx) {
         fx->f24 = fx->f24 + 1 + (s8)fx->f0E / 6;
         fx->f0E--;
     } else {
-        func_80031988((u8 *)fx);
+        Pool_release_small_effect((u8 *)fx);
     }
 }
 
@@ -2724,7 +2724,7 @@ void Stg_emit_fading_effect(StgFx *a) {
     StgFx *e;
 
     if ((a->f09 & 7) == 0) {
-        e = (StgFx *)func_80031618();
+        e = (StgFx *)Pool_take_small_effect();
         if (e != NULL) {
             e->kind = 3;
             e->f2 = 8;
@@ -2747,7 +2747,7 @@ void Stg_emit_fading_effect(StgFx *a) {
 
 /* Effect handler (St07_expand_fade_step_handlers entry 1, StgFxFn, the sibling of Stg_step_expanding_effect): bit 1 of the flags byte follows D_800C4C50 == 3 with
  * D_800C4C58 > 0; while f0E (n, signed) > 0 pull f18 down by 0x20202, f1E by 1 (n above 0x10) or 2, and count n down; at 0 hand the
- * record to func_80031988. */
+ * record to Pool_release_small_effect. */
 /* Mirrors scene mode 3 with a positive counter into mask 0x02, reduces colour and height until releasing
  * the effect. */
 void Stg_step_fading_effect(StgFx *a) {
@@ -2765,7 +2765,7 @@ void Stg_step_fading_effect(StgFx *a) {
         }
         a->f0E--;
     } else {
-        func_80031988((u8 *)a);
+        Pool_release_small_effect((u8 *)a);
     }
 }
 
@@ -2823,10 +2823,10 @@ void Stg_step_bobbing_effect(StgRec *r) {
     a->f26 = (s32)((u32)(u16)a->f38.z << 0x10) >> 0x18;
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-/* Proposed Stg_release_effect_slot. Releases a 0x48 effect slot through func_80031988. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of Pool_release_small_effect, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Proposed Stg_release_effect_slot. Releases a 0x48 effect slot through Pool_release_small_effect. */
 void St07_defer_record_48_free_4CD4(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_release_small_effect((u8 *)rec);
 }
 
 /* f0D = (rand() & 7) + 0x1E, f08 += 1. */
@@ -2836,7 +2836,7 @@ void Stg_init_effect_delay(StgRec *r) {
     r->f08++;
 }
 
-/* f0D counts down; at 0 a new record from func_80031618() (when not NULL) gets kind = 1, f2 = 0xD, f3 = 1, f0C = 0xD, f28 = this record, mask 0x20 ORed into f06, f2C/f30/f34 = this record's f1C/f1E/f20 << 16; f0D is then reloaded with (rand() & 7) + 0x1E, whether or not a record was returned. */
+/* f0D counts down; at 0 a new record from Pool_take_small_effect() (when not NULL) gets kind = 1, f2 = 0xD, f3 = 1, f0C = 0xD, f28 = this record, mask 0x20 ORed into f06, f2C/f30/f34 = this record's f1C/f1E/f20 << 16; f0D is then reloaded with (rand() & 7) + 0x1E, whether or not a record was returned. */
 /* Counts down to emission and tries to allocate a linked effect at the
  * emitter's position. Resets the 30–37 frame delay even if the pool is full. */
 void Stg_step_effect_emitter(StgRec *emitter) {
@@ -2846,7 +2846,7 @@ void Stg_step_effect_emitter(StgRec *emitter) {
     frames_left = ((StgFx *)emitter)->f0D - 1;
     ((StgFx *)emitter)->f0D = frames_left;
     if (((u32)frames_left << 24) == 0) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 0xD;
@@ -2862,10 +2862,10 @@ void Stg_step_effect_emitter(StgRec *emitter) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
-/* Proposed Stg_release_effect_slot. Releases a 0x48 effect slot through func_80031988. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of Pool_release_small_effect, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Proposed Stg_release_effect_slot. Releases a 0x48 effect slot through Pool_release_small_effect. */
 void St07_defer_record_48_free_4DF0(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_release_small_effect((u8 *)rec);
 }
 
 extern u32 St07_delayed_emitter_effect_handlers[], St07_bobbing_effect_handlers[];
@@ -2887,7 +2887,7 @@ void St07_effect_0D_dispatch(ObjHdr *h) {
 StgFx *Stg_spawn_effect_0D(s16 *position) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0xD;

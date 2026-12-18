@@ -14,7 +14,7 @@ import wrappers  # noqa: E402
 
 FOLDER = "asm/us/ovl/st99/nonmatchings/text"
 SIGS = """callees:
-  func_80031824: {ret: void, args: ["u8 *"], source: "test"}
+  Pool_defer_class20_free: {ret: void, args: ["u8 *"], source: "test"}
   func_80032000: {ret: s32, args: ["s32", "u8 *"], source: "test"}
   func_80032100: {ret: u8 *, args: [], source: "test"}
 """
@@ -47,12 +47,12 @@ def tree(tmp_path):
         {"name": "other", "base_path": "build/other.o", "metadata": {}}]}))
     d = tmp_path / FOLDER
     d.mkdir(parents=True)
-    (d / "func_80100000.s").write_text(wrapper_s("func_80100000", "func_80031824"))
-    (d / "func_80100020.s").write_text(wrapper_s("func_80100020", "func_80031824"))
+    (d / "func_80100000.s").write_text(wrapper_s("func_80100000", "Pool_defer_class20_free"))
+    (d / "func_80100020.s").write_text(wrapper_s("func_80100020", "Pool_defer_class20_free"))
     (d / "func_80100040.s").write_text(wrapper_s("func_80100040", "func_80032000"))
     (d / "func_80100060.s").write_text(wrapper_s("func_80100060", "func_80032100"))
     (d / "func_80100080.s").write_text(wrapper_s("func_80100080", "func_80099999"))
-    (d / "func_801000A0.s").write_text(wrapper_s("func_801000A0", "func_80031824", extra="move       $a1, $zero"))
+    (d / "func_801000A0.s").write_text(wrapper_s("func_801000A0", "Pool_defer_class20_free", extra="move       $a1, $zero"))
     (d / "func_801000C0.s").write_text("glabel func_801000C0\n    /* 0 80100000 00000000 */  jr $ra\n"
                                        "    /* 4 80100004 00000000 */   nop\n")
     lines = ['#include "common.h"', ""]
@@ -64,8 +64,8 @@ def tree(tmp_path):
 
 
 def test_wrapper_callee_shape():
-    assert wrapper_callee_of("func_x", "func_80031824") == "func_80031824"
-    assert wrapper_callee_of("func_x", "func_80031824", extra="move       $a1, $zero") is None
+    assert wrapper_callee_of("func_x", "Pool_defer_class20_free") == "Pool_defer_class20_free"
+    assert wrapper_callee_of("func_x", "Pool_defer_class20_free", extra="move       $a1, $zero") is None
     assert wrappers.wrapper_callee("glabel f\n") is None
 
 
@@ -77,7 +77,7 @@ def test_candidates_and_dry_run(tree, capsys):
     sigs = wrappers.load_sigs(tree)
     cands = wrappers.find_candidates(tree, wrappers.load_units(tree))
     assert [(c["func"], c["callee"]) for c in cands] == [
-        ("func_80100000", "func_80031824"), ("func_80100020", "func_80031824"),
+        ("func_80100000", "Pool_defer_class20_free"), ("func_80100020", "Pool_defer_class20_free"),
         ("func_80100040", "func_80032000"), ("func_80100060", "func_80032100"),
         ("func_80100080", "func_80099999")]
     assert [c["func"] for c in wrappers.select(cands, sigs)] == ["func_80100000", "func_80100020",
@@ -97,9 +97,9 @@ def test_generated_c_and_prototypes(tree):
     cands = wrappers.select(wrappers.find_candidates(tree, wrappers.load_units(tree)), sigs)
     text = wrappers.apply(tree, (tree / "src/ovl/st99/text.c").read_text(), cands, sigs)
     assert text.startswith('#include "common.h"\n\nu8 *func_80032100(void);\n\ns32 func_80032000(s32 arg0, u8 *arg1);\n'
-                           '\nvoid func_80031824(u8 *arg0);\n')
-    assert "void func_80100000(u8 *arg0) {\n    func_80031824(arg0);\n}\n" in text
-    assert text.count("void func_80031824(u8 *arg0);") == 1
+                           '\nvoid Pool_defer_class20_free(u8 *arg0);\n')
+    assert "void func_80100000(u8 *arg0) {\n    Pool_defer_class20_free(arg0);\n}\n" in text
+    assert text.count("void Pool_defer_class20_free(u8 *arg0);") == 1
     assert "s32 func_80100040(s32 arg0, u8 *arg1) {\n    return func_80032000(arg0, arg1);\n}\n" in text
     assert "u8 *func_80100060(void) {\n    return func_80032100();\n}\n" in text
     # a header's declaration (here common.h's, or unused.h's, which the source never includes) is never relied on
@@ -113,13 +113,13 @@ def test_prototype_is_always_emitted_once_per_callee(tree):
     cands = wrappers.select(wrappers.find_candidates(tree, wrappers.load_units(tree)), sigs)
     src = (tree / "src/ovl/st99/text.c").read_text()
     # an active, a commented, an inactive (#if 0) and a later declaration all leave the prototype in
-    for above in ("void func_80031824(u8 *p);", "void func_80031824(u8 *p) {}", "/* void func_80031824(u8 *p); */",
-                  "#if 0\nvoid func_80031824(u8 *p);\n#endif"):
+    for above in ("void Pool_defer_class20_free(u8 *p);", "void Pool_defer_class20_free(u8 *p) {}", "/* void Pool_defer_class20_free(u8 *p); */",
+                  "#if 0\nvoid Pool_defer_class20_free(u8 *p);\n#endif"):
         text = wrappers.apply(tree, src.replace('#include "common.h"\n', f'#include "common.h"\n{above}\n', 1),
                               cands, sigs)
-        assert text.count("void func_80031824(u8 *arg0);") == 1
-    text = wrappers.apply(tree, src + "void func_80031824(u8 *p) {}\n", cands, sigs)
-    assert text.count("void func_80031824(u8 *arg0);") == 1
+        assert text.count("void Pool_defer_class20_free(u8 *arg0);") == 1
+    text = wrappers.apply(tree, src + "void Pool_defer_class20_free(u8 *p) {}\n", cands, sigs)
+    assert text.count("void Pool_defer_class20_free(u8 *arg0);") == 1
 
 
 def test_inactive_declaration_does_not_hide_the_prototype_from_the_host_compiler(tree, tmp_path):
@@ -241,13 +241,13 @@ def test_unknown_unit(tree):
 def test_unit_scoped_entry(tree, capsys):
     (tree / "config/wrapper_sigs.yaml").write_text(
         'callees:\n  "st99/text:func_80099999": {ret: void, args: ["void *"], source: t}\n'
-        '  "st98/text:func_80031824": {ret: s32, args: [], source: t}\n'
-        "  func_80031824: {ret: void, args: [\"u8 *\"], source: t}\n")
+        '  "st98/text:Pool_defer_class20_free": {ret: s32, args: [], source: t}\n'
+        "  Pool_defer_class20_free: {ret: void, args: [\"u8 *\"], source: t}\n")
     sigs = wrappers.load_sigs(tree)
     assert wrappers.lookup(sigs, "st99/text", "func_80099999")["args"] == ["void *"]
     assert wrappers.lookup(sigs, "st98/text", "func_80099999") is None
-    assert wrappers.lookup(sigs, "st98/text", "func_80031824")["ret"] == "s32"  # the scoped entry wins
-    assert wrappers.lookup(sigs, "st99/text", "func_80031824")["ret"] == "void"
+    assert wrappers.lookup(sigs, "st98/text", "Pool_defer_class20_free")["ret"] == "s32"  # the scoped entry wins
+    assert wrappers.lookup(sigs, "st99/text", "Pool_defer_class20_free")["ret"] == "void"
     rc, _ = run(tree, lambda root, f, u: True, argv=["--per-unit", "9"])
     text = (tree / "src/ovl/st99/text.c").read_text()
     assert "void func_80100080(void *arg0) {\n    func_80099999(arg0);\n}\n" in text
@@ -270,13 +270,13 @@ def test_constant_argument_and_return_zero_shapes():
 
 def test_constant_wrappers_end_to_end(tree):
     d = tree / FOLDER
-    (d / "func_80100080.s").write_text(wrapper_s("func_80100080", "func_80031824", delay=" addiu      $a1, $zero, 0x1"))
+    (d / "func_80100080.s").write_text(wrapper_s("func_80100080", "Pool_defer_class20_free", delay=" addiu      $a1, $zero, 0x1"))
     (tree / "config/wrapper_sigs.yaml").write_text(
-        'callees:\n  func_80031824: {ret: void, args: ["s32", "s32"], source: t}\n')
+        'callees:\n  Pool_defer_class20_free: {ret: void, args: ["s32", "s32"], source: t}\n')
     rc, _ = run(tree, lambda root, f, u: True, argv=["--per-unit", "9"])
     assert rc == 0
     text = (tree / "src/ovl/st99/text.c").read_text()
-    assert "void func_80100080(s32 arg0) {\n    func_80031824(arg0, 0x1);\n}\n" in text
+    assert "void func_80100080(s32 arg0) {\n    Pool_defer_class20_free(arg0, 0x1);\n}\n" in text
 
 
 PAYLOAD = "Error: SECRET_ASM_PAYLOAD addiu $sp, $sp, -0x18 /tmp/x.s:12"
@@ -284,7 +284,7 @@ PAYLOAD = "Error: SECRET_ASM_PAYLOAD addiu $sp, $sp, -0x18 /tmp/x.s:12"
 
 @pytest.mark.parametrize("build_ok", [
     lambda text: False,                                                  # nothing builds
-    lambda text: "func_80031824(arg0);" not in text or "func_80032000" not in text,  # builds alone, not together
+    lambda text: "Pool_defer_class20_free(arg0);" not in text or "func_80032000" not in text,  # builds alone, not together
 ])
 def test_build_failure_message_has_no_compiler_text(tree, capsys, build_ok):
     def build(root, obj):

@@ -118,12 +118,12 @@ void Stg_actor_knockback_step(StgRec *rec) {
     }
 }
 
-/* Allocates an effect with func_80031618; when it is non-NULL sets kind 5, f2 0x80, f3 0x40, f38 =
+/* Allocates an effect with Pool_take_small_effect; when it is non-NULL sets kind 5, f2 0x80, f3 0x40, f38 =
  * the StgPos at +0x180 and calls Stage_pickup_drop_first(rec, +0x180). Always f08 = 2 and f00 &= 0xFD. */
 void Stg_actor_defeat_release(StgRec *rec) {
     StgFx *effect;
 
-    effect = (StgFx *)func_80031618();
+    effect = (StgFx *)Pool_take_small_effect();
     if (effect != NULL) {
         effect->kind = 5;
         effect->f2 = 0x80;
@@ -515,9 +515,9 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
     Actor_joint_pose_build((u8 *)part, &part->root_matrix);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1d_defer_record_3C0_free_B5B4(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 /* Selects a clip from the linked record's low flag bit and f0E.
@@ -620,7 +620,7 @@ void St1d_step_countdown_point_fx(StgRec *rec) {
             slot = Subcity_timed_effect_point_offsets[work->selector & 7].idx;
             position_row = work->selector & 7;
             PS1_COPY_BYTES8(work->offset, Subcity_timed_effect_point_offsets[position_row].pos); /* PS1-layout: an unaligned 8-byte copy from the table entry's +2 to +0x340 */
-            fx = func_80031618();
+            fx = Pool_take_small_effect();
             if (fx != NULL) {
                 fx[0] = 5; /* PS1-layout */
                 fx[2] = 0x80; /* PS1-layout */
@@ -836,9 +836,9 @@ void Stg_gunner_update(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1d_defer_record_3C0_free_BE74(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* The gunner's idle state (entry 0 of its f09 table): while mask 0x20 of f3B4 is set, every 0x78 frames it picks from
@@ -1220,7 +1220,7 @@ void Stg_gunner_defeat_bursts(StgRec *r) {
     if (r->f1D8 == 0) {
         animation_marker = r->f1DD;
         if (animation_marker == 8) {
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -1234,7 +1234,7 @@ void Stg_gunner_defeat_bursts(StgRec *r) {
             r->f08 = 2;
         } else {
             point_index = St1d_gunner_burst_point_indices[animation_marker * 2];
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -1252,7 +1252,7 @@ void Stg_gunner_defeat_bursts(StgRec *r) {
     r->f1D8 = r->f1D8 - 1;
 }
 
-/* Fires one gunner shot: takes a kind 3 record from func_80031518, aims it from the gun point f180[0] or f180[1] on f56
+/* Fires one gunner shot: takes a kind 3 record from Pool_take_class60_actor, aims it from the gun point f180[0] or f180[1] on f56
  * plus an angle chosen by `pattern` (0 single, 1 burst, 2 volley), with sound 0x1BE unless mask 2 of `pattern`, and
  * starts it toward the player. Called by Stg_gunner_attack_step. Also in st1a. */
 void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
@@ -1269,7 +1269,7 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
 
     sinv = 0; /* one variable for the angle offset and then the sine (separate ones take other registers) */
     len = SquareRoot0(rec->f80);
-    tmp = (StgBurst *)func_80031518(); /* o = tmp comes after the locals below: assigning o here schedules its register copy before them */
+    tmp = (StgBurst *)Pool_take_class60_actor(); /* o = tmp comes after the locals below: assigning o here schedules its register copy before them */
     flags = mode;
     sub = (StgBurstSub *)((u8 *)rec + 0x348); /* PS1-layout */
     pl = (PL_WORK *)D_800B51B0;
@@ -1440,9 +1440,9 @@ void Stg_object_with_children_step(u8 *rec_bytes) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1d_defer_record_3C0_free_D084(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 /* Copies a group of fields (8 bytes +0x14 to +0x2C, f1C to f34, f20 and f24 to fix2.y and fix2.z,
@@ -1772,9 +1772,9 @@ void Stg_actor_variant_step_alt(u8 *h) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1d_defer_record_3C0_free_DD38(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 /* When f80 <= 0x120000 (unsigned) or the halfword Game_stage is 0x21D, sets f08 = 1, f09 = 5,

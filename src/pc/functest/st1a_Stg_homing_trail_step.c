@@ -79,7 +79,7 @@ void functest_st1a_Stg_homing_trail_step(void){
     static const s32 hits[]={0,1,-1,0x7FFE,0x7FFF,0x8000};
     u8 *save=malloc(PS1_RAM_SIZE);u32 i,j;int want;
     FT_CHECK(save!=NULL);if(!save)return;memcpy(save,ps1ram,PS1_RAM_SIZE);
-    ft_gen_hook=hook;ft_hook_hit37694=hit;ft_hook_func_80031518=alloc;ft_hook_VectorNormalS=normal;ft_hook_Math_steer_direction=steer;
+    ft_gen_hook=hook;ft_hook_hit37694=hit;ft_hook_Pool_take_class60_actor=alloc;ft_hook_VectorNormalS=normal;ft_hook_Math_steer_direction=steer;
     for(i=0;i<3456;i++){
         ram=initial;memset(ram,0xA6,PS1_RAM_SIZE);for(j=0;j<0x500;j++){ram[REC+j]=(u8)rnd();ram[CHILD+j]=(u8)rnd();}
         ram[REC+10]=ages[i%12];ram[REC+8]=(u8)(i%3?rnd():255);ram[REC+11]=(u8)(i%5?rnd():255);sw(REC+0xB8,PS1_KSEG0_BASE+TARGET);
@@ -91,5 +91,5 @@ void functest_st1a_Stg_homing_trail_step(void){
         memcpy(ps1ram,initial,PS1_RAM_SIZE);ram=ps1ram;which=1;nlog=0;st1a__Stg_homing_trail_step((StgRec *)(ps1ram+REC));
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);FT_CHECK(memcmp(expected,ps1ram,PS1_RAM_SIZE)==0);
     }
-    ft_gen_hook=NULL;ft_hook_hit37694=NULL;ft_hook_func_80031518=NULL;ft_hook_VectorNormalS=NULL;ft_hook_Math_steer_direction=NULL;memcpy(ps1ram,save,PS1_RAM_SIZE);free(save);
+    ft_gen_hook=NULL;ft_hook_hit37694=NULL;ft_hook_Pool_take_class60_actor=NULL;ft_hook_VectorNormalS=NULL;ft_hook_Math_steer_direction=NULL;memcpy(ps1ram,save,PS1_RAM_SIZE);free(save);
 }

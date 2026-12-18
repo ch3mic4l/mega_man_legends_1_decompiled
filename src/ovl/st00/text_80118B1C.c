@@ -87,11 +87,11 @@ void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 Pool_player_in_use;
 extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
@@ -216,8 +216,8 @@ void Stg_actor_approach_pick_attack(StgRec *rec);
  * +0x4 down (at or below 0: +0x36 = 0x2D and flag 1), turns +0x56 by func_80031BEC's angle (limit 0x20, kept in +0x44), moves the record, takes func_8004B414's result into
  * +0x48 and the height +0x16 from func_80048E6C; a height more than 0x20 from +0x2E restores the motion block from its second copy. */
 void Stg_actor_walk_at_player_timed(StgRec *rec);
-u8 *func_80031518(void);
-/* Starts the effect of an actor slot (PS1-layout): an actor of func_80031518 (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
+u8 *Pool_take_class60_actor(void);
+/* Starts the effect of an actor slot (PS1-layout): an actor of Pool_take_class60_actor (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
  * halfword +6 (+0x32E): 0: byte +2 = 6, +3 = 0, the height word +0x20 = the record's less 0x3C0000, +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else byte +2 = 9, +3 = 3 and the height
  * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), Math_round_fixed_to_s16 on its +0x1C / +0x14 and Position_add_rotated_offset (yaw, 0x6E0). */
 void Stg_actor_spawn_shot(StgRec *rec);
@@ -293,7 +293,7 @@ void Sound_queue_command(u16, s32, s32);
 void St00_step_actor_z_walk_with_pose_sound(StgRec *rec);
 void St00_start_anim_16_once_a(StgRec *rec);
 void St00_start_anim_17_and_set_f108_f114(StgRec *rec);
-extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to func_80031988 */
+extern u32 D_800C4C70; /* addresses of three scene objects: two StgRec, one handed to Pool_release_small_effect */
 extern u32 D_800C4CA8;
 extern u32 D_800C4CAC;
 void St00_step_pose_linked_actor_transition(StgRec *rec);
@@ -354,7 +354,7 @@ void Stg_throwable_launch(StgRec *rec);
 void Stg_throwable_set_break_fx(StgRec *, StgFx *);
 /* State 1 of the record's handler row (see Stg_throwable_launch): the flags +0x9C decide. Bit 0x20000000 starts a throw along the player's yaw (speeds +0x44/+0x48
  * = -sin/-cos * 32 >> 4, +0x46 = -0x1000, state 1). Else any of the hit flags (0x1C000000 in state 1, 0x1A000000 in state 0) or, with flag 1 of byte +3
- * clear, a set +0x7C ends the record: effect Stg_throwable_set_break_fx, byte +0 = 0 and func_800318D8. Otherwise +0x34 takes the fixed position +0x1C and +0x2C the
+ * clear, a set +0x7C ends the record: effect Stg_throwable_set_break_fx, byte +0 = 0 and Pool_defer_class60_free. Otherwise +0x34 takes the fixed position +0x1C and +0x2C the
  * 16-bit one, the shape bytes +0x96/+0x97 come from the frame tables as in Stg_throwable_launch, Stg_integrate_clamped_velocity steps, Stg_throwable_hit_bounce and the counter +0xC (0x96
  * steps, then state 3) may end the motion, and +0x90..+0x94 get the position (+0x92 less 0x10). */
 void Stg_throwable_fly(StgRec *rec);
@@ -363,7 +363,7 @@ PS1_LAYOUT(StgBlk52, 0x34);
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* The hit handler of the record: func_8004B414's hit mask (0: nothing happens). With mask bit 0x1000 (a bounce) a vertical speed +0x46 within
  * +-0xA00 stops the record (the six speed halfwords cleared, returns 1), else +0x46 becomes |v * 0xA0| >> 8 and +0x44/+0x48 are halved. The hit
- * effect: in stage 0xB with the height +0x16 = -1 (bounce only) Pool_defer_child_effect_free, sound 0x102 and the effect Stg_fill_position_effect_19 (given func_80031618's
+ * effect: in stage 0xB with the height +0x16 = -1 (bounce only) Pool_defer_child_effect_free, sound 0x102 and the effect Stg_fill_position_effect_19 (given Pool_take_small_effect's
  * record even when it is 0); else sound 0xB3 (not for the other mask in that stage case) and an effect record (kind 1, 0x83) that takes the 0x34
  * bytes at +0x88. Contact_reflect_speed gets the speeds and the mask. */
 /* Steps the record's speeds and position: the speed halfwords +0x44/+0x46/+0x48 grow by the accelerations +0x4C/+0x4E/+0x50, are clamped to +-0x6000, and the
@@ -602,7 +602,7 @@ void Stg_particle_emitter_run(ObjHdr *h);
 void StgFx_dispatch_source_or_child_a(ObjHdr *h);
 void St00_emit_jittered_fx_every_fourth_call(StgFx *a);
 /* Every eighth call (f0B counts them) spawns a kind-3 effect at the object's position with the colour word picked by f0E == 7 and
- * the table step St00_pulse_effect_steps[f0E] in f18; after 0x10 calls it hands the object to func_80031988. */
+ * the table step St00_pulse_effect_steps[f0E] in f18; after 0x10 calls it hands the object to Pool_release_small_effect. */
 void St00_emit_fx_every_eighth_call_then_free(StgFx *a);
 void St00_step_pulse_effect_piece(StgFx *a);
 void St00_defer_record_48_free_72DC(StgFx *a);
@@ -720,12 +720,12 @@ void Stg_sprite_fx_init(StgRec *h) {
 
 /* The same function as st09's Stg_sprite_fx_fade_grow (identical asm: tools/families.py). */
 /* Ticks the effect countdown and adjusts colour and f24 while active.
- * Releases the effect through func_80031988 when the countdown expires.
+ * Releases the effect through Pool_release_small_effect when the countdown expires.
  * Slot 1 of the sprite effect's state table (by f08) St00_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
         return;
     }
     ((StgFx *)rec)->f18 += 0xFFDFDFE0;
@@ -775,11 +775,11 @@ void Stg_sprite_fx_brighten(StgRec *rec) {
     fx->f18 += fx->f26;
 }
 
-/* When f24 is <= 0 it calls func_80031988(slot); otherwise f24 -= 8 and f18 -= f26.
+/* When f24 is <= 0 it calls Pool_release_small_effect(slot); otherwise f24 -= 8 and f18 -= f26.
  * Slot 3 of the sprite effect's state table (by f08) St00_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *rec) { /* a St00_sprite_fx_handlers handler, called through StgFn; the slot is an effect (StgFx) */
     if (((StgFx *)rec)->f24 <= 0) {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
         return;
     }
     ((StgFx *)rec)->f24 -= 8;
@@ -788,11 +788,11 @@ void Stg_sprite_fx_fade_shrink(StgRec *rec) { /* a St00_sprite_fx_handlers handl
 
 /* The same function as st09's Stg_sprite_fx_fade_spread (identical asm: tools/families.py). */
 /* Adjusts the effect's colour and f24 and ticks f09. Releases the
- * effect through func_80031988 when f09 has reached zero.
+ * effect through Pool_release_small_effect when f09 has reached zero.
  * Slot 4 of the sprite effect's state table (by f08) St00_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
         return;
     }
     ((StgFx *)rec)->f18 += 0xFFF5F5F6;
@@ -939,9 +939,9 @@ void St00_dispatch_animation_script_switch(ObjHdr *h) {
     PS1_FN(StgAnimFn, St00_anim_script_switch_handlers[((StgAnim *)h)->mode])((StgAnim *)h);
 }
 
-/* The Stg_anim_start family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e and st00's own Stg_anim_start. The second copy in st00 (the suffix rule, docs/naming.md), for the St00_anim_scripts_b scripts: it calls Stg_anim_advance_b and frees a finished slot with func_80031988 (the 0x48-byte pool) where the named copies call Pool_defer_classC0_free. */
+/* The Stg_anim_start family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e and st00's own Stg_anim_start. The second copy in st00 (the suffix rule, docs/naming.md), for the St00_anim_scripts_b scripts: it calls Stg_anim_advance_b and frees a finished slot with Pool_release_small_effect (the 0x48-byte pool) where the named copies call Pool_defer_classC0_free. */
 /* Sets script and entry to St00_anim_scripts_b[script_id], entry_ticks to the entry's dur, ticks_shown to 0 and cur_image to D_800AD168 + 2 * (lo + (hi << 8))
- * of the first command; calls Stg_anim_advance_b(a) and, when it is not 0, func_80031988(slot); sets f08 = 1. */
+ * of the first command; calls Stg_anim_advance_b(a) and, when it is not 0, Pool_release_small_effect(slot); sets f08 = 1. */
 void Stg_anim_start_b(StgAnim *a) {
     StgAnimCmd *c;
 
@@ -951,7 +951,7 @@ void Stg_anim_start_b(StgAnim *a) {
     c = PS1_P(StgAnimCmd, a->script);
     a->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     if (Stg_anim_advance_b(a) != 0) {
-        func_80031988((u8 *)a);
+        Pool_release_small_effect((u8 *)a);
     }
     a->mode = 1;
 }
@@ -963,7 +963,7 @@ void St00_step_animation_script_switch(StgAnim *anim) {
     StgAnimCmd *command = PS1_P(StgAnimCmd, anim->entry);
     anim->ticks_shown++;
     if (anim->entry_ticks < anim->ticks_shown && Stg_anim_advance_b(anim) != 0) {
-        func_80031988((u8 *)anim);
+        Pool_release_small_effect((u8 *)anim);
     }
     if (anim->script_id == 1 && command->lo == 0x70) {
         u32 next_script = D_8011CF2C;
@@ -974,12 +974,12 @@ void St00_step_animation_script_switch(StgAnim *anim) {
     Stg_anim_palette16_step(anim);
 }
 
-/* The Stg_anim_update family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e and st00's own Stg_anim_update. The second copy in st00 (the suffix rule, docs/naming.md), for the St00_anim_scripts_b scripts: it frees a finished slot with func_80031988 (the 0x48-byte pool) where the named copies call Pool_defer_classC0_free, and calls Stg_anim_palette16_step. */
-/* ticks_shown += 1; when entry_ticks < ticks_shown and Stg_anim_advance_b(a) is not 0 it calls func_80031988(slot); then Stg_anim_palette16_step(a). */
+/* The Stg_anim_update family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e and st00's own Stg_anim_update. The second copy in st00 (the suffix rule, docs/naming.md), for the St00_anim_scripts_b scripts: it frees a finished slot with Pool_release_small_effect (the 0x48-byte pool) where the named copies call Pool_defer_classC0_free, and calls Stg_anim_palette16_step. */
+/* ticks_shown += 1; when entry_ticks < ticks_shown and Stg_anim_advance_b(a) is not 0 it calls Pool_release_small_effect(slot); then Stg_anim_palette16_step(a). */
 void Stg_anim_update_b(StgAnim *a) {
     a->ticks_shown++;
     if (a->entry_ticks < a->ticks_shown && Stg_anim_advance_b(a) != 0) {
-        func_80031988((u8 *)a);
+        Pool_release_small_effect((u8 *)a);
     }
     Stg_anim_palette16_step(a);
 }
@@ -1017,7 +1017,7 @@ void Stg_anim_palette16_step(StgAnim *anim) {
     }
 }
 
-/* The Stg_anim_advance family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e and st00's own Stg_anim_advance. The second copy in st00 (the suffix rule, docs/naming.md): the script step of the St00_anim_scripts_b animation slots, whose start Stg_anim_start_b and update Stg_anim_update_b free a finished slot through func_80031988 (the 0x48-byte pool) where the named copies' callers use Pool_defer_classC0_free. */
+/* The Stg_anim_advance family (same asm, tools/families.py --extent; m7-extfam3 r1): also st02, st03, st05, st07, st08, st0b, st0d, st13, st14, st15, st16, st17, st1a, st1d, st1e and st00's own Stg_anim_advance. The second copy in st00 (the suffix rule, docs/naming.md): the script step of the St00_anim_scripts_b animation slots, whose start Stg_anim_start_b and update Stg_anim_update_b free a finished slot through Pool_release_small_effect (the 0x48-byte pool) where the named copies' callers use Pool_defer_classC0_free. */
 /* Steps the animation script of a: prev_image = cur_image. With ctl the signed control byte of the
  * current entry: -1 returns -1 if entry_ticks == ticks_shown (otherwise the entry stays), another
  * negative value sets entry = script + (ctl & 0x7F) * 4, a non-negative one advances entry by 4.

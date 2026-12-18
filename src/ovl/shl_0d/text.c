@@ -275,10 +275,10 @@ void Shl_append_beam_segments(StgRec *rec) {
 }
 
 s32 func_80049C54(u8 *pos, u8 *pos2, s32 *vec, u32 arg3);
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 
 /* Steps along the shot's path: for each of the beam_bytes->count segments the point at step j (fix + step * j, the 16.16 upper halves) is probed from the point at
- * step segment = j - 1 (func_80049C54, the vector Shl0d_beam_probe_vector, every class); on a hit a kind-1 effect record (func_80031618) of type 0x8A is placed at the
+ * step segment = j - 1 (func_80049C54, the vector Shl0d_beam_probe_vector, every class); on a hit a kind-1 effect record (Pool_take_small_effect) of type 0x8A is placed at the
  * segment's start unless the scratchpad word's bits 0-1 are set, and the segment number segment + 1 is returned; 0 when nothing is hit. */
 s32 Shl_probe_beam_path(StgRec *rec) {
     Shl0dBeamLevel *beam_bytes;
@@ -311,7 +311,7 @@ s32 Shl_probe_beam_path(StgRec *rec) {
         start_pos.z = (((StgMove *)rec)->fix.z + step_z * segment) >> 16;
         if (func_80049C54((u8 *)&end_pos, (u8 *)&start_pos, (s32 *)Shl0d_beam_probe_vector, 0xFFFF) != 0) {
             if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3)) {
-                fx = (StgFx *)func_80031618();
+                fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
                     fx->kind = 1;
                     fx->f2 = 0x8A;

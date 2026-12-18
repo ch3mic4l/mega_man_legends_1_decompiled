@@ -20,9 +20,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
-void func_80031988(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 extern u8 St12_pool_20_handler_rows[];
 extern u8 St12_pool_40_handler_rows[];
 extern u8 St12_pool_60_handlers[];
@@ -457,12 +457,12 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
 
 s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* Actor_move_by_heading(obj, f44, f46, 0) (the whole record as bytes). When Map_test_point_outside(&pos) is non-zero: func_80031824(obj) and return 1. Otherwise *out = func_8004B414(obj) and return 0.
+/* Actor_move_by_heading(obj, f44, f46, 0) (the whole record as bytes). When Map_test_point_outside(&pos) is non-zero: Pool_defer_class20_free(obj) and return 1. Otherwise *out = func_8004B414(obj) and return 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
     Actor_move_by_heading((u8 *)obj, (s32) obj->vel_x, (s32) obj->vel_y, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
-        func_80031824((u8 *)obj);
+        Pool_defer_class20_free((u8 *)obj);
         return 1;
     }
     *out = func_8004B414((u8 *) obj);
@@ -515,7 +515,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     Sound_queue_command_at(0x109, &obj->pos);
 }
 
-/* temp = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below temp (unsigned): func_80031824(r). f46 -= 0x10. When the low byte of Stg_npc_move_or_free(r, &result) is 0: func_80032488(r).
+/* temp = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below temp (unsigned): Pool_defer_class20_free(r). f46 -= 0x10. When the low byte of Stg_npc_move_or_free(r, &result) is 0: func_80032488(r).
  * Slot 1 of the rise-away actor's two-entry state table St12_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 result;
@@ -526,7 +526,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     height_limit = (s16) func_80048E6C((u8 *)r) - 0x7D0;
     result = height_limit;
     if ((u32) r->pos.y < height_limit) {
-        func_80031824((u8 *)r);
+        Pool_defer_class20_free((u8 *)r);
     }
     r->vel_y = (s16) (r->vel_y - 0x10);
     /* NEEDED (formlint plain variants): mask & 0xFF removed: 1 differing lines, size 120 -> 116 B.
@@ -640,9 +640,9 @@ reset_state:
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_leash_obj_release(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 extern u16 St12_ground_height_jitter[];
@@ -661,7 +661,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
 
     Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
-        func_80031824((u8 *)obj);
+        Pool_defer_class20_free((u8 *)obj);
         return;
     }
     ground = func_80048E6C((u8 *)obj);
@@ -799,7 +799,7 @@ void Stg_walker_init(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St12_defer_record_3C0_free_5974(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }

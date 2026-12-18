@@ -49,11 +49,11 @@ extern s8 D_800C1B10[];
 
 void Pool_defer_classE0_free(u8 *arg0);
 
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 
 void Pool_defer_class40_free(u8 *arg0);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 
 extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_60_handlers[], St05_effect_kind_handlers[], St05_pool_C0_handlers[], St05_pool_E0_handlers[];
 
@@ -156,7 +156,7 @@ extern u32 St05_player_work_addr;
  * Set the player action byte and open message 7 at frame 0xF. */
 void Title_step_message_07_player_placement(TitleCtl *controller) {
     if (controller->f10 == 0) {
-        func_80031824(PS1_P(u8, controller->f28));
+        Pool_defer_class20_free(PS1_P(u8, controller->f28));
         controller->f0A = controller->f0A | 0x20;
         PS1_P(PL_WORK, St05_player_work_addr)->savedFix.x = 0x072C0000;
         PS1_P(PL_WORK, St05_player_work_addr)->savedFix.y = 0xFFFF0000;
@@ -483,7 +483,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
             Pool_defer_class40_free(PS1_P(u8, rec->f24));
         }
         if (!(rec->state & 0x20)) {
-            func_80031824(PS1_P(u8, rec->f28));
+            Pool_defer_class20_free(PS1_P(u8, rec->f28));
         }
         D_800AD146 = 0x7F;
         Actor_work_clear(PL_BASE_FROM_F09((PL_WORK *)D_800B51B0, player_mode));
@@ -1498,7 +1498,7 @@ void St05_step_cursor_cue_scripts(u8 *);
 void St05_finish_intro_scene(StgRec *obj) {
     switch (obj->f06) {
     case 0:
-        func_80031824(PS1_P(u8, obj->f28));
+        Pool_defer_class20_free(PS1_P(u8, obj->f28));
         goto finish;
     case 1:
         switch (obj->f05) {
@@ -1736,7 +1736,7 @@ void St05_finish_intro_cursor_cues(TitleCtl *header) {
     }
 }
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 extern u8 Pool_class80_records[];
 extern u8 St05_intro_pool_release_spawn_record[0x14];
 
@@ -1750,7 +1750,7 @@ void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *scene) {
     if (((StgRec *)scene)->f10 == 0) {
         entry = Pool_class80_records;
         do {
-            func_80031988(entry);
+            Pool_release_small_effect(entry);
             entry_index += 1;
             entry += 0x48;
         } while (entry_index < 0x40);

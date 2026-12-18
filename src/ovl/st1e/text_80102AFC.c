@@ -26,7 +26,7 @@ extern s16 Ending_slot6_pair_10_elapsed_ticks;
 void Stg_actor_run_step_and_animate(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void Table_lookup_entry_stage(u8 *, u8 *);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern s8 D_800B5320;
 extern u32 Ending_pool_20_handler_rows[], Ending_pool_40_handler_rows[], Ending_pool_60_handlers[], Ending_stage_effect_kind_handlers[], Ending_pool_C0_handlers[], Ending_pool_E0_handlers[];
 void Stg_install_object_tables(void);
@@ -386,11 +386,11 @@ void Stg_scroll_sprite_list(StgRec *obj) {
 }
 #endif
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 extern u8 D_800C4C4D;
 
 /* State 2 of St1e_sprite_scroll_handlers completes the sprite scroll: increments the scene byte
- * D_800C4C4D and requests release of this record through func_80031988.
+ * D_800C4C4D and requests release of this record through Pool_release_small_effect.
  * The preceding scroll handler selects this state after row 0xA4. */
 void Stg_finish_sprite_scroll(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec;
@@ -398,7 +398,7 @@ void Stg_finish_sprite_scroll(StgRec *rec) {
 
     counter = &D_800C4C4D;
     *counter += 1;
-    func_80031988(record_bytes);
+    Pool_release_small_effect(record_bytes);
 }
 
 /* The display buffer D_80098934 points at (PS1-layout, partial): the ordering-table entry the sprite is linked into at 0x78. */

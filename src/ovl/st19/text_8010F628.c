@@ -35,9 +35,9 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_80031988(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern s8 D_800B5320[];
 extern u8 St19_pool_20_handler_rows[];
 extern u8 St19_pool_40_handler_rows[];
@@ -373,13 +373,13 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
-/* Subtracts 1 from f0B; at 0 calls func_80031988(record) and returns. Otherwise subtracts 0x202020 from the colour word f18 and adds 8
+/* Subtracts 1 from f0B; at 0 calls Pool_release_small_effect(record) and returns. Otherwise subtracts 0x202020 from the colour word f18 and adds 8
  * to the halfword at +0x24 (kept raw: its unsigned lhu readers both hold the record in $s0).
  * Slot 1 of the sprite effect's state table (by f08) St19_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *r) {
     r->f0B--;
     if (r->f0B == 0) {
-        func_80031988((u8 *)r);
+        Pool_release_small_effect((u8 *)r);
         return;
     }
     ((StgFx *)r)->f18 += 0xFFDFDFE0;
@@ -429,23 +429,23 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* When f24 is 0 or less calls func_80031988(record) and returns; otherwise subtracts 8 from f24 and f26 from f18.
+/* When f24 is 0 or less calls Pool_release_small_effect(record) and returns; otherwise subtracts 8 from f24 and f26 from f18.
  * Slot 3 of the sprite effect's state table (by f08) St19_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        func_80031988((u8 *)h);
+        Pool_release_small_effect((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0 calls func_80031988(record) and returns; otherwise subtracts 0x0A0A0A from the colour word f18, adds f0C to the
+/* When f09 is 0 calls Pool_release_small_effect(record) and returns; otherwise subtracts 0x0A0A0A from the colour word f18, adds f0C to the
  * halfword at +0x24 (kept raw, see Stg_sprite_fx_fade_grow) and subtracts 1 from f09.
  * Slot 4 of the sprite effect's state table (by f08) St19_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *r) {
     if (r->f09 == 0) {
-        func_80031988((u8 *)r);
+        Pool_release_small_effect((u8 *)r);
         return;
     }
     ((StgFx *)r)->f18 += 0xFFF5F5F6;
@@ -535,7 +535,7 @@ void St19_sparks_wait_scene_byte(StgRec *r) {
 
 void St19_sparks_step_draw(StgRec *);
 
-/* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set, calls St19_sparks_step_draw(record), and calls func_80031988(record)
+/* Adds 1 to f0E when mask 0x01 of the scratchpad halfword at +0x2 is set, calls St19_sparks_step_draw(record), and calls Pool_release_small_effect(record)
  * when D_800C4C50 equals St19_spark_scene_keys[f0C * 2 + 1]. */
 void St19_step_timed_sparks(StgRec *rec) {
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 1) {
@@ -543,7 +543,7 @@ void St19_step_timed_sparks(StgRec *rec) {
     }
     St19_sparks_step_draw(rec);
     if (D_800C4C50 == St19_spark_scene_keys[rec->f0C * 2 + 1]) {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
     }
 }
 
@@ -676,10 +676,10 @@ void St19_table_model_wait_scene_key_then_step_2(StgRec *r) {
 
 extern u8 St19_scene_model_release_keys[];
 
-/* Calls func_80031988(record) when D_800C4C50 equals St19_scene_model_release_keys[f0C * 2]. */
+/* Calls Pool_release_small_effect(record) when D_800C4C50 equals St19_scene_model_release_keys[f0C * 2]. */
 void St19_table_model_release_at_scene_key(StgRec *r) {
     if (D_800C4C50 == St19_scene_model_release_keys[r->f0C * 2]) {
-        func_80031988((u8 *)r);
+        Pool_release_small_effect((u8 *)r);
     }
 }
 
@@ -708,7 +708,7 @@ void St19_emit_kind_03_particles(StgRec *emitter) {
 
     if (*(s8 *)&emitter->f0F == 1) {
         if (!(emitter->f09 & 7)) {
-            particle = (StgFx *)func_80031618();
+            particle = (StgFx *)Pool_take_small_effect();
             if (particle != NULL) {
                 /* f0C and f03 are read again below, not cached: caching either changes 4-8 lines and shrinks the function from 340 to 336 bytes */
                 variant = emitter->f0C + emitter->f03 * 2;
@@ -733,10 +733,10 @@ void St19_emit_kind_03_particles(StgRec *emitter) {
     }
 }
 
-/* Calls func_80031988(record). */
+/* Calls Pool_release_small_effect(record). */
 void St19_defer_record_48_free_0200(StgRec *h) {
     u8 *p = (u8 *)h;
-    func_80031988(p);
+    Pool_release_small_effect(p);
 }
 
 extern s8 St19_kind_03_particle_x_step[];
@@ -763,13 +763,13 @@ void St19_step_kind_03_particle_motion_and_fade(StgRec *header) {
         particle->f0E--;
         return;
     }
-    func_80031988((u8 *)header);
+    Pool_release_small_effect((u8 *)header);
 }
 
-/* Calls func_80031988(record). */
+/* Calls Pool_release_small_effect(record). */
 void St19_defer_record_48_free_0380(StgRec *h) {
     u8 *p = (u8 *)h;
-    func_80031988(p);
+    Pool_release_small_effect(p);
 }
 
 extern u32 St19_cd_scene_phases[];

@@ -281,7 +281,7 @@ void Stg_watch_update(StgRec *rec) {
 #define OH(o, off) (*(u16 *)((o) + (off)))
 /* Spawns objects from the list the word at +0x18 points to (hdr = that address, entries from
  * hdr->list, until an entry with id == -1). For each entry with Sce_flag_test(flag) == 0, by cls:
- * 0x20 allocates with Pool_take_class20_actor, 0x40 with Pool_take_class40_actor, 0x60 with func_80031518, 0xE0 with
+ * 0x20 allocates with Pool_take_class20_actor, 0x40 with Pool_take_class40_actor, 0x60 with Pool_take_class60_actor, 0xE0 with
  * Pool_take_classE0_object; other classes are skipped. A non-NULL object is filled from the entry (which
  * fields depends on the class) and the pair (entry index, the object's byte +1) is appended at
  * St1a_watch_spawn_pairs. After the loop: the next pair slot gets -1 and 0xFF, the byte at +0x1C =
@@ -325,7 +325,7 @@ void Stg_watch_spawn_list(StgRec *record) {
                     break;
                 }
                 case 0x60: {
-                    u8 *o = func_80031518();
+                    u8 *o = Pool_take_class60_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -781,12 +781,12 @@ void MainGate_draw_timed_red_quad(StgRec *actor, StgRec *linked) {
     packet[8] = 8;
 }
 
-/* fx = func_80031618(); when non-NULL: flag = 1, kind = 0x1C, f3 = 0, f0C = rec f01, f0D = rec
+/* fx = Pool_take_small_effect(); when non-NULL: flag = 1, kind = 0x1C, f3 = 0, f0C = rec f01, f0D = rec
  * f03. */
 void MainGate_spawn_kind_1C_effect(StgRec *record) {
     StgFx *spawned;
 
-    spawned = (StgFx *)func_80031618();
+    spawned = (StgFx *)Pool_take_small_effect();
     if (spawned != NULL) {
         ((ObjHdr *)spawned)->flag = 1;
         ((ObjHdr *)spawned)->kind = 0x1C;
@@ -1920,7 +1920,7 @@ void MainGate_init_kind_37_particle_source(StgFx *h) {
     MainGate_spawn_kind_37_variant_3_partner(record);
     slot = 0;
     do {
-        particle = (StgFx *)func_80031618();
+        particle = (StgFx *)Pool_take_small_effect();
         if (particle != NULL) {
             particle->kind = 1;
             particle->f2 = 0x18;

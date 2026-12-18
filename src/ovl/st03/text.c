@@ -40,11 +40,11 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
 
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 
 extern u8 St03_pool_20_handler_rows[];
 extern u8 St03_pool_40_handler_rows[];
@@ -284,7 +284,7 @@ extern u32 Scene_slot_actors[];
  * 3 instead; the flag 0xC branch also calls Stg_run_queued_obj_slot(0) and Scene_spawn_record when flag 0x22 is set and flag 0x45 is clear), then sets the
  * state to 2 or 0xFF (the last three branches call Sce_flag_set(0x60A) first). State 2 sets 0xFF on flag 6, or on flag 0x604 clears it,
  * calls Scene_start_transition(8) and sets SCENE_STATE_BYTE to 4. State 3 acts on flag 0x1A (func_80053A08, Stg_run_queued_obj_handlers, Stg_spawn_list_by_index(0xA), state
- * 0xFF). State 4 keeps Scene_slot_actors[0] across Scene_start_transition(0x60) and goes to state 5. State 5, on flag 0x45, calls func_80031824 on the
+ * 0xFF). State 4 keeps Scene_slot_actors[0] across Scene_start_transition(0x60) and goes to state 5. State 5, on flag 0x45, calls Pool_defer_class20_free on the
  * record that slot points to when its first byte is nonzero, calls Scene_start_transition(0x61), Sce_flag_set(0x46) and goes to state 0xFF. State
  * 0xFF does nothing. */
 #ifdef NON_MATCHING
@@ -379,7 +379,7 @@ void St03_step_area_2_scene_select(TitleCtl *ctl) {
         if (Sce_flag_test(0x45) != 0) {
             actor = PS1_P(ObjHdr, Scene_slot_actors[0]);
             if (actor->flag != 0) {
-                func_80031824((u8 *)actor);
+                Pool_defer_class20_free((u8 *)actor);
             }
             Scene_start_transition(0x61);
             Sce_flag_set(0x46);
@@ -2296,7 +2296,7 @@ void Stg_step_forest_north_scene(StgRec *rec) {
                 reloaded_actor->f56 = 0xC00;
             }
         } else if (actor->pos.x >= 0x12D) {
-            func_80031824((u8 *)actor);
+            Pool_defer_class20_free((u8 *)actor);
         }
         if ((s8)PS1_P(StgRec, ctl->obj)->f00 == 0) {
             ctl->sub = 0;
@@ -2334,7 +2334,7 @@ void Stg_finish_forest_north_scene(StgRec *rec) {
             player->savedRot.z = 0;
             player->f00 |= 2;
             player->fBD |= 0x10;
-            func_80031824(PS1_P(u8, ctl->obj));
+            Pool_defer_class20_free(PS1_P(u8, ctl->obj));
             D_800A395C = 1;
             Camera_reset_to_player();
         }

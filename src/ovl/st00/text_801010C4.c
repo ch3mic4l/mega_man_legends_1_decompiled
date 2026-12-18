@@ -89,11 +89,11 @@ void St00_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 Pool_player_in_use;
 extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
@@ -339,7 +339,7 @@ void Title_step_cue_05_spawn_effect(TitleCtl *scene) {
     StgFx *effect;
 
     if (scene->f10 == 0) {
-        effect = (StgFx *)func_80031618();
+        effect = (StgFx *)Pool_take_small_effect();
         if (effect != 0) {
             effect->kind = 1;
             effect->f2 = 5;
@@ -756,14 +756,14 @@ void Stg_ruin_scene_replace_effects(TitleCtl *ctl) {
         /* NEEDED: the original also reloads ctl->obj. Caching the field shrinks 268 -> 260 B (formlint). */
         PS1_P(StgRec, ctl->obj)->f09 = 0;
         PS1_P(StgRec, ctl->obj)->state = 0;
-        func_80031988(PS1_P(u8, St00_ruin_target_emitter_E6));
-        func_80031988(PS1_P(u8, St00_ruin_target_emitter_F0));
-        func_80031988(PS1_P(u8, St00_ruin_target_emitter_F5));
-        func_80031988(PS1_P(u8, St00_ruin_target_emitter_104));
-        func_80031988(PS1_P(u8, St00_ruin_fixed_emitter));
+        Pool_release_small_effect(PS1_P(u8, St00_ruin_target_emitter_E6));
+        Pool_release_small_effect(PS1_P(u8, St00_ruin_target_emitter_F0));
+        Pool_release_small_effect(PS1_P(u8, St00_ruin_target_emitter_F5));
+        Pool_release_small_effect(PS1_P(u8, St00_ruin_target_emitter_104));
+        Pool_release_small_effect(PS1_P(u8, St00_ruin_fixed_emitter));
     }
     if (ctl->f10 == 0x3C) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != 0) {
             fx->kind = 1;
             fx->f2 = 5;
@@ -1089,7 +1089,7 @@ void Stg_actor_mode_update(StgRec *rec) {
     if (((StgGrp328 *)s)->f00 & 0x40) {
         ((StgGrp328 *)s)->f38 -= 1;
         if (*(s16 *)(s + 0x38) < 0) {
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             ((StgGrp328 *)s)->f40 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
@@ -1097,7 +1097,7 @@ void Stg_actor_mode_update(StgRec *rec) {
                 PS1_P(StgFx, ((StgGrp328 *)s)->f40)->f3 = 0x41;
                 PS1_P(StgFx, ((StgGrp328 *)s)->f40)->f38 = rec->pos;
             }
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
             /* PS1-layout: rec + 0x180, s16 at s + 0x6 */
             Stage_pickup_drop_row(rec, (u8 *)rec + 0x180, ((StgGrp328 *)s)->f06);
             Sound_queue_command_at(0xA1, (StgPos *)((u8 *)rec + 0x180)); /* PS1-layout */
@@ -1105,10 +1105,10 @@ void Stg_actor_mode_update(StgRec *rec) {
     }
 }
 
-/* Calls func_80031824 with the record pointer. */
+/* Calls Pool_defer_class20_free with the record pointer. */
 void St00_defer_record_3C0_free_2864(StgRec *h) {
     u8 *p = (u8 *)h;
-    func_80031824(p);
+    Pool_defer_class20_free(p);
 }
 
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as Stg_actor_wander_walk's): phase 0 takes +0xA = 1 (2 when bit 7 of +0x3 is set; the phase 1 code runs either way),

@@ -21,7 +21,7 @@ void st17__St17_apply_first_hit(StgRec *r);
 #define REC 0x00140000u
 #define TAB 0x00122AC8u /* St17_orbit_near_hit_entries */
 
-#define POOL 0x00150000u /* fake pool records for func_80031618, POOL + 0x80 * k */
+#define POOL 0x00150000u /* fake pool records for Pool_take_small_effect, POOL + 0x80 * k */
 #define T8 0x0011BCC8u /* St17_cursor_effect_picks / D_8011BCC9, 16 bytes read by St17_cursor_effect_start */
 
 static u32 n_snd, n_b68c, n_pool;

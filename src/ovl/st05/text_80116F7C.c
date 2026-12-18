@@ -32,9 +32,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_60_handlers[], St05_effect_kind_handlers[], St05_pool_C0_handlers[], St05_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern u32 St05_entry_backdrop_lists[], St05_entry_spawn_lists[], St05_entry_scratchpad50_words[], St05_entry_environment_indices[];
@@ -140,7 +140,7 @@ void St05_step_cursor_cue_scripts(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 extern u8 Pool_class80_records[];
 extern u8 St05_intro_pool_release_spawn_record[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
@@ -372,7 +372,7 @@ extern u8 St05_near_walk_speeds[];
 extern u32 St05_mode_object_handlers[];
 void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 St05_mode_object_mode_handlers[];
-void func_80031824(u8 *);
+void Pool_defer_class20_free(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -669,9 +669,9 @@ void St05_offset_actor_frame_update_b(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St05_defer_record_3C0_free_75C8(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
@@ -1361,7 +1361,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
             rec->vel_y = *PS1_P(s16, PS1_A(St05_tossed_bounce_speeds) + (u32)((s32)(s8)rec->f0E * 2));
             rec->vel_x = (rec->vel_x * 1024) >> 12;
             rec->vel_z = (rec->vel_z * 1024) >> 12;
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 fx->kind = 1;
                 fx->f2 = 0x83;
@@ -1404,7 +1404,7 @@ void St05_step_paprika_turning_trail(StgRec *rec) {
     } else if (frame >= 0xA) {
         rec->f56 = rec->f56 + *(u16 *)&rec->fB4;
         Actor_move_by_heading((u8 *)rec, 0x500, 0, 0);
-        effect = (StgFx *)func_80031618();
+        effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
             effect->kind = 1;
             effect->f2 = 0x83;
@@ -1923,7 +1923,7 @@ void St05_step_turn_angle_ramp(u8 *rec, u16 *s) {
     }
 }
 
-/* Spawns two kind-0x24 records (pool func_80031518) 0xC80 ahead of the record, 0x1900 below it (Offset_rotate_y's
+/* Spawns two kind-0x24 records (pool Pool_take_class60_actor) 0xC80 ahead of the record, 0x1900 below it (Offset_rotate_y's
  * vertical argument: positive Y is down) and 0x480 to either side, turned by the heading f56; f44/f48 come from a 0x600
  * forward vector (Math_round_fixed_to_s16) and f46 = 0x6000. Sound 0xD0 when either came out. Called every fourth tick by St05_step_turn_angle_ramp. */
 void Stg_spawn_effect_pair_below(StgRec *rec, u16 *unused) {
@@ -1936,7 +1936,7 @@ void Stg_spawn_effect_pair_below(StgRec *rec, u16 *unused) {
 
     Offset_rotate_y(forward, rec->f56, 0x600, 0, 0);
     Math_round_fixed_to_s16(forward, angles.values);
-    first = (StgRec *)func_80031518();
+    first = (StgRec *)Pool_take_class60_actor();
     if (first != NULL) {
         first->f00 = 3;
         first->f02 = 1;
@@ -1957,7 +1957,7 @@ void Stg_spawn_effect_pair_below(StgRec *rec, u16 *unused) {
         first->accel_y = 0;
         first->accel_x = 0;
     }
-    second = (StgRec *)func_80031518();
+    second = (StgRec *)Pool_take_class60_actor();
     if (second != NULL) {
         second->f00 = 3;
         second->f02 = 1;

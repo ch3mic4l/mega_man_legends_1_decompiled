@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are pool placements, in-use words and expected values derived by hand from the asm. */
 /* Equivalence test of `Pool_take_child_effect_slot` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays; 128 bytes, the play path's stop after Player_start_hit_effect, m7-userpath23): takes the first free slot of the
  * 16-slot pool Pool_child_effect_records (slots of 0x10C bytes), in-use word Pool_child_effect_in_use (bit 31 - n: slot n): the first slot whose bit is clear is marked in use and its header fields are cleared,
- * its address is returned; 0 when all 16 are in use. A sibling of func_80031518 (32 slots, Pool_class60_records, Pool_class60_in_use), whose test it follows.
+ * its address is returned; 0 when all 16 are in use. A sibling of Pool_take_class60_actor (32 slots, Pool_class60_records, Pool_class60_in_use), whose test it follows.
  * The expectation comes from the original asm, read instruction by instruction (Pool_take_child_effect_slot.s of the matching build's split):
  *
  *   - the in-use word is loaded once before the loop; the index i runs 0..15, the slot cursor starts at Pool_child_effect_records and advances 0x10C per index (in the delay slot of the loop branch);

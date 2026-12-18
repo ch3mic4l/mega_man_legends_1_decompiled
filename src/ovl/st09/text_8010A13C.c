@@ -34,11 +34,11 @@ void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 St09_pool_20_handler_rows[];
 extern u8 St09_pool_40_handler_rows[];
 extern u8 St09_pool_60_handlers[];
@@ -66,7 +66,7 @@ extern u8 St09_turn_choice_weights[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
 void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 s32 func_8004B414(u8 *rec);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
@@ -367,11 +367,11 @@ void Stg_interactive_object_spawn_three(u8 *h) {
 
 void Stage_pickup_drop_first(void *, void *);
 
-/* Creates an effect record with func_80031618; when it exists: kind = 5, f2 = 0x80, f3 = 0, f38 = the position at +0x310 of this record; Stage_pickup_drop_first (record, pos); func_80031824 on this record.
+/* Creates an effect record with Pool_take_small_effect; when it exists: kind = 5, f2 = 0x80, f3 = 0, f38 = the position at +0x310 of this record; Stage_pickup_drop_first (record, pos); Pool_defer_class20_free on this record.
  * Slot 4 of the interactive object's f08 table St09_interactive_object_handlers; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(u8 *h) {
     StgRec *rec = (StgRec *)h; /* the table passes the record as u8 * */
-    StgFx *fx = (StgFx *)func_80031618();
+    StgFx *fx = (StgFx *)Pool_take_small_effect();
 
     if (fx != 0) {
         fx->kind = 5;
@@ -379,13 +379,13 @@ void Stg_interactive_object_destroy(u8 *h) {
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
         Stage_pickup_drop_first(rec, &rec->pos);
-        func_80031824((u8 *)rec);
+        Pool_defer_class20_free((u8 *)rec);
     }
 }
 
-/* Handler: func_80031824 on the record. */
+/* Handler: Pool_defer_class20_free on the record. */
 void St09_defer_record_3C0_free_A9B0(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
@@ -470,7 +470,7 @@ void *Stg_turn_offset_by_heading(void *dst, s32 yaw, s16 fwd, s16 up, s32 side) 
     return dst;
 }
 
-/* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
+/* Takes a record from Pool_take_class60_actor and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
  * Sound_queue_command_at(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
@@ -480,7 +480,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgMove *rec_move;
     StgMove *spawned_move;
 
-    spawned = (StgRec *)func_80031518();
+    spawned = (StgRec *)Pool_take_class60_actor();
     if (spawned != NULL) {
         spawned_move = (StgMove *)spawned;
         rec_move = (StgMove *)rec;
@@ -839,9 +839,9 @@ void Stg_actor_variant_step(u8 *h) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St09_defer_record_3C0_free_B998(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 extern s8 Game_stage[];
@@ -1655,7 +1655,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
 void Stg_actor_defeat_release(StgRec *rec) {
     StgFx *effect;
 
-    effect = (StgFx *)func_80031618();
+    effect = (StgFx *)Pool_take_small_effect();
     if (effect != NULL) {
         ((ObjHdr *)effect)->flag = 5;
         ((ObjHdr *)effect)->kind = 0x80;
@@ -1959,7 +1959,7 @@ void Stg_take_hit_stun_threshold(StgRec *r) {
         Sound_queue_command_at(0xA0, &r->pos);
         r->f15E = 0x7FFF;
         if (r->f6E <= 0) {
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -2382,9 +2382,9 @@ void Stg_actor_start_back_off(StgRec *r) {
     r->state = 0;
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St09_defer_record_3C0_free_E460(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 extern u32 St09_ground_object_modes[];
@@ -2649,13 +2649,13 @@ block_7:
     }
 }
 
-/* When fA7 is negative and f350 is 0: func_80031518 returns a record; when it is not NULL its bytes 0, 2 and 3 = 1, 9 and 3, its pos = the vector at +0x188 of this record, its fix = pos << 16, Position_add_rotated_offset (its pos, its fix, f56 & 0xFFF, 0x800, 0x140, 0) and its halfword at +0x64 = f56. Either way then f350 = 0xF, fAC = 4, f09 += 1. */
+/* When fA7 is negative and f350 is 0: Pool_take_class60_actor returns a record; when it is not NULL its bytes 0, 2 and 3 = 1, 9 and 3, its pos = the vector at +0x188 of this record, its fix = pos << 16, Position_add_rotated_offset (its pos, its fix, f56 & 0xFFF, 0x800, 0x140, 0) and its halfword at +0x64 = f56. Either way then f350 = 0xF, fAC = 4, f09 += 1. */
 void Stg_ground_obj_mode2_fire_shot(StgRec *r) {
     StgRec *fx;
     StgMove *m;
 
     if ((r->fA7 < 0) && (r->f350 == 0)) {
-        fx = (StgRec *)func_80031518();
+        fx = (StgRec *)Pool_take_class60_actor();
         if (fx != NULL) {
             m = (StgMove *)fx;
             fx->f00 = 1;
@@ -2869,7 +2869,7 @@ void Stg_ground_obj_mode5_hop_back(StgRec *rec) {
 }
 
 /* Forward drift: pos.x / pos.z move by 5 along the heading word at +0x354 (rsin / rcos). When the animation ends (fA7 < 0):
- * with f6E zero it spawns a kind-5 effect at pos (func_80031618) and sets f08 = 7, f09 = 0; otherwise fAC = 0xC, or 0xF
+ * with f6E zero it spawns a kind-5 effect at pos (Pool_take_small_effect) and sets f08 = 7, f09 = 0; otherwise fAC = 0xC, or 0xF
  * with sub flags mask 0x08, sub.f4 = 0 and f09 advances. Twins: st13 Stg_ground_obj_mode5_slide, st1a Stg_ground_obj_mode5_slide. */
 void Stg_ground_obj_mode5_slide(StgRec *r) {
     StgSub *sub = &r->sub; /* typed sub-record, two fields (flags, f4) used through it (10-26 rule) */
@@ -2879,7 +2879,7 @@ void Stg_ground_obj_mode5_slide(StgRec *r) {
     r->pos.z = r->pos.z + ((rcos(*(s32 *)&r->f354 + 0x800) * 5) >> 0xC);
     if (r->fA7 < 0) {
         if (r->f6E == 0) {
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != 0) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -3095,11 +3095,11 @@ void Stg_ground_obj_mode6_end(StgRec *rec) {
 }
 
 /* Mode 7 of the ground object (after Stg_ground_obj_mode5_slide's defeat): Stage_pickup_drop_first (record, record + 0x180), then hands
- * the record back to its pool (func_80031824, the deferred release). */
+ * the record back to its pool (Pool_defer_class20_free, the deferred release). */
 void Stg_ground_obj_mode7_release(StgRec *rec) {
     u8 *raw = (u8 *)rec;
     Stage_pickup_drop_first(raw, raw + 0x180); /* PS1-layout */
-    func_80031824(raw);
+    Pool_defer_class20_free(raw);
 }
 
 /* Hit step of a stage enemy (rec): when the word at +0x368 has a step (low 24 bits) and a bit of mask 0x38000000, it adds
@@ -3268,8 +3268,8 @@ extern u32 Stage_class_40_kind_table;
 extern u8 St09_two_child_actor_collision_bounds[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
-/* Init of the two-child actor: takes two type 0x25 child records (func_80031518) into its +0x4E0 group (on a failed
- * take it lets the first go: Pool_defer_class40_free, func_800318D8), sets its flags, draw words, life and ground height; f03 nonzero
+/* Init of the two-child actor: takes two type 0x25 child records (Pool_take_class60_actor) into its +0x4E0 group (on a failed
+ * take it lets the first go: Pool_defer_class40_free, Pool_defer_class60_free), sets its flags, draw words, life and ground height; f03 nonzero
  * starts it in mode 1 with a HUD row (Hud_row_take), else mode 4 with f09 0xE. Also in st00. */
 void Stg_two_child_actor_init(StgRec *obj) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)obj + 0x4E0); /* PS1-layout */
@@ -3277,7 +3277,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
     s32 life;
     s32 height;
 
-    child = func_80031518();
+    child = Pool_take_class60_actor();
     grp->link34 = PS1_A(child);
     if (child != 0) {
         PS1_P(StgRec, grp->link34)->f00 = 0x25;
@@ -3290,7 +3290,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
     } else {
         Pool_defer_class40_free((u8 *)obj);
     }
-    child = func_80031518();
+    child = Pool_take_class60_actor();
     grp->link38 = PS1_A(child);
     if (child != 0) {
         /* NEEDED: the child is reached through the group's link word (PS1_P(..., grp->link38)) at each store; a local holding the pointer is 34 lines off and 28 B shorter (656 -> 628 B). */
@@ -3306,7 +3306,7 @@ void Stg_two_child_actor_init(StgRec *obj) {
         }
     } else {
         Pool_defer_class40_free((u8 *)obj);
-        func_800318D8(PS1_P(u8, grp->link34));
+        Pool_defer_class60_free(PS1_P(u8, grp->link34));
     }
     obj->rot_x = 0;
     obj->rot_z = 0;
@@ -3478,13 +3478,13 @@ void Stg_two_child_actor_step(StgRec *r) {
 
 
 /* Entry 2 of the two-child actor's mode table: returns the actor (Pool_defer_class40_free) and its two linked child records
- * (func_800318D8) to their pools. Also in st00. */
+ * (Pool_defer_class60_free) to their pools. Also in st00. */
 void Stg_two_child_actor_release(StgRec *r) {
     Stg4E0Grp *grp = (Stg4E0Grp *)((u8 *)r + 0x4E0); /* PS1-layout: the group that holds the two child links (Stg_two_child_actor_init sets them) */
 
     Pool_defer_class40_free((u8 *)r);
-    func_800318D8(PS1_P(u8, grp->link34));
-    func_800318D8(PS1_P(u8, grp->link38));
+    Pool_defer_class60_free(PS1_P(u8, grp->link34));
+    Pool_defer_class60_free(PS1_P(u8, grp->link38));
 }
 
 /* Entry 0 of the two-child actor's f09 table: idle with animation 0 until its contact flag (group mask 0x20) or a hit
@@ -3729,7 +3729,7 @@ void Stg_charge_forward(StgRec *obj) {
         }
         if (obj->fA6 == 1) {
             for (i = 0; i < 3; i++) {
-                fx = (StgFx *)func_80031618();
+                fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
@@ -3834,7 +3834,7 @@ void Stg_follow_four_point_route(StgRec *r) {
         }
         if (r->fA6 & 1) {
             for (i = 0; i < 3; i++) {
-                fx = (StgFx *)func_80031618();
+                fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
@@ -3860,7 +3860,7 @@ step_fall:
         r->f20 = (u32)y << 16;
         if (r->fA6 & 1) {
             for (i = 0; i < 3; i++) {
-                fx = (StgFx *)func_80031618();
+                fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x80;

@@ -47,7 +47,7 @@ void Scene_step_script_record(void);
 void Pool_apply_flags(s32, s32);
 void Map_overlay_select_stage_row(s32);
 void Camera_reset_to_player(void);
-void func_80031824(u8 *);
+void Pool_defer_class20_free(u8 *);
 void Table_lookup_entry_stage(u8 *, u8 *);
 void func_800322A8(StgRec *, s32, s32);
 void Pool_defer_classC0_free(u8 *);
@@ -260,7 +260,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
 void St01_idle_title_sprite_0(StgRec *rec) {}
 
 /* The sprite object's slide animation (state f0A = 0..3): 0 starts it, 1 and 2 count f0C/f0D down and move pos.x / pos.y one
- * step each time they reach zero, 3 waits out f0C and then calls func_80031824. */
+ * step each time they reach zero, 3 waits out f0C and then calls Pool_defer_class20_free. */
 void Stg_title_sprite_slide(StgRec *sprite) {
     switch (sprite->state) {
     case 0:
@@ -293,7 +293,7 @@ void Stg_title_sprite_slide(StgRec *sprite) {
         break;
     case 3:
         if (--sprite->f0C <= 0) {
-            func_80031824((u8 *)sprite);
+            Pool_defer_class20_free((u8 *)sprite);
         }
         break;
     }

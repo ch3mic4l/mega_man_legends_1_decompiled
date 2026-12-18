@@ -33,7 +33,7 @@ void Effect_88_dispatch(u8 *effect) {
 void Effect_scale_spray_init(u8 *rec);
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
 void Table_lookup_entry_stage(u8 *rec, u8 *mode);
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 void Camera_set_shake_offset(s32 power);
 s32 Map_ground_height(s16 *pos);
 s32 Math_distance_3s16(s16 *a, s16 *b);
@@ -111,14 +111,14 @@ void Effect_scale_start(u8 *rec) {
         entry = 2;
         Table_lookup_entry_stage(rec, (u8 *)&entry);
         Camera_set_shake_offset(30);
-        child = func_80031618();
+        child = Pool_take_small_effect();
         if (child != 0) {
             child[0] /* PS1-layout */ = 5;
             child[2] /* PS1-layout */ = 0x80;
             child[3] /* PS1-layout */ = 5;
             PS1_COPY_OVERLAP((SVECTOR *)(child + 0x38 /* PS1-layout */), (SVECTOR *)(rec + 0x38 /* PS1-layout: the records may overlap */));
         }
-        child = func_80031618();
+        child = Pool_take_small_effect();
         if (child != 0) {
             child[0] /* PS1-layout */ = 5;
             child[2] /* PS1-layout */ = 0x80;
@@ -327,12 +327,12 @@ void Effect_scale_noop_substate_1(void) {
 void Effect_scale_noop_substate_2(void) {
 }
 
-void func_80031988(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
 
 /* Releases effect kind 0x88 during phase 2.
  * Returns its 0x48-byte record to the pool. */
 void Effect_scale_release(u8 *effect) {
-    func_80031988(effect);
+    Pool_release_small_effect(effect);
 }
 
 /* The distance between two points of three halfwords each: SquareRoot0 of the sum of the squared differences. */
@@ -384,7 +384,7 @@ void Effect_scale_spray_step(u8 *effect) {
         fx->f09 = step;
         fx->f0A = Effect_scale_spray_row_ticks[step * 8];
         if (fx->f0A == 0) {
-            func_80031988(effect);
+            Pool_release_small_effect(effect);
             return;
         }
         fx->f14 = Effect_scale_spray_row_word14[step * 2]; /* The 8-byte row spans two words. */
@@ -512,7 +512,7 @@ void Effect_draw_radial_lines(u8 *rec) {
 void Effect_radial_release(u8 *effect) {
     Sound_queue_command(0x8F, 0, 0);
     ((StgFx *)effect)->kind = 0;
-    func_80031988(effect);
+    Pool_release_small_effect(effect);
 }
 
 extern u8 D_800B51B9[];
@@ -617,7 +617,7 @@ void Effect_8A_step_rows(u8 *effect) {
 }
 
 /* Releases effect 0x8A after the row list ends.
- * func_80031988 returns its slot to the 0x48-byte effect pool. */
+ * Pool_release_small_effect returns its slot to the 0x48-byte effect pool. */
 void Effect_8A_release(u8 *effect) {
-    func_80031988(effect);
+    Pool_release_small_effect(effect);
 }

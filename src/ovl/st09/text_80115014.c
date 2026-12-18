@@ -23,10 +23,10 @@ void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 St09_pool_20_handler_rows[];
 extern u8 St09_pool_40_handler_rows[];
 extern u8 St09_pool_60_handlers[];
@@ -54,7 +54,7 @@ extern u8 St09_turn_choice_weights[];
 s32 Stg_turn_pick_weighted(StgRec *arg0);
 void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 s32 func_8004B414(u8 *rec);
 void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
@@ -312,7 +312,7 @@ move_step:
     }
     if (r->state < 5) {
         if (!(blk->f06++ & 1)) {
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 savePos = r->pos;
                 saveFix = ((StgMove *)r)->fix;
@@ -457,9 +457,9 @@ void St09_update_pacing_object(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St09_defer_record_10C_free_5BD0(StgRec *rec) {
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 typedef struct {
@@ -997,7 +997,7 @@ void Stg_leaper_leap_rebound_fall(StgRec *r) {
 }
 
 void Stage_pickup_drop_first(void *, void *);
-/* The halfword at fD4 is decremented (done when it reaches 0), f54 = (f54 + 0x200) & 0xFFF; done is also set when fEC has mask 1 or (s8)f74 is 0. When done: a record from func_80031618 (if any) gets kind 5, f2 = 0x80, f3 = 0 and f38 = pos; Stage_pickup_drop_first(rec, pos); f08 = 2, f09 = 0, state = 0. Otherwise Actor_move_by_heading(rec, f44, f46, f48) and f46 += f4E. */
+/* The halfword at fD4 is decremented (done when it reaches 0), f54 = (f54 + 0x200) & 0xFFF; done is also set when fEC has mask 1 or (s8)f74 is 0. When done: a record from Pool_take_small_effect (if any) gets kind 5, f2 = 0x80, f3 = 0 and f38 = pos; Stage_pickup_drop_first(rec, pos); f08 = 2, f09 = 0, state = 0. Otherwise Actor_move_by_heading(rec, f44, f46, f48) and f46 += f4E. */
 void Stg_leaper_hit_spin_and_explode(StgRec *r) {
     u16 cnt;
     s32 done;
@@ -1014,7 +1014,7 @@ void Stg_leaper_hit_spin_and_explode(StgRec *r) {
         done = 1;
     }
     if (done) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != 0) {
             fx->kind = 5;
             fx->f2 = 0x80;
@@ -1031,9 +1031,9 @@ void Stg_leaper_hit_spin_and_explode(StgRec *r) {
     r->vel_y = (u16)r->vel_y + r->accel_y;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St09_defer_record_10C_free_6BB8(StgRec *rec) {
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 extern u32 St09_sprite_fx_handlers[];

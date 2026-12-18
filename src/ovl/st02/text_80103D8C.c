@@ -21,8 +21,8 @@ void St02_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *emitter);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80031988(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 St02_pool_20_handler_rows[];
 extern u8 St02_pool_40_handler_rows[];
 extern u8 St02_pool_60_handlers[];
@@ -375,9 +375,9 @@ void Stg_particle_start(StgRec *rec) {
     Stg_particle_fade_step(rec);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of Pool_release_small_effect, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St02_defer_record_48_free_4244(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_release_small_effect((u8 *)rec);
 }
 
 extern u32 St02_particle_handlers[];
@@ -397,7 +397,7 @@ void Stg_particle_emitter_step(StgRec *emitter) {
     s32 spread_z;
 
     if (++emitter->f0B == 8) {
-        child = func_80031618();
+        child = Pool_take_small_effect();
         if (child != NULL) {
             ((StgFx *)child)->kind = 1;
             ((StgFx *)child)->f3 = 1;
@@ -426,7 +426,7 @@ void Stg_particle_emitter_step(StgRec *emitter) {
 }
 
 /* Object-loop slot 0x64: steps subtype-1 children, emits children for other live records,
- * or releases a state-2 emitter through func_80031988. The visible effect identity is unknown. */
+ * or releases a state-2 emitter through Pool_release_small_effect. The visible effect identity is unknown. */
 void Stg_particle_emitter_run(ObjHdr *h) {
     if (((StgRec *)h)->f03 == 1) {
         St02_dispatch_particle((StgRec *)h);
@@ -436,14 +436,14 @@ void Stg_particle_emitter_run(ObjHdr *h) {
         Stg_particle_emitter_step((StgRec *)h);
         return;
     }
-    func_80031988((u8 *)h);
+    Pool_release_small_effect((u8 *)h);
 }
 
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 /* Allocates an emitter at pos, stores child initial size, growth and vertical step and mask 0x20,
  * then warms it up through Stg_particle_emitter_step. Returns NULL when full; scene-pair setup uses it, but effect identity is unknown. */
 u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 initial_size, u8 size_step, s16 warmup_ticks, u32 vertical_step, u8 draw_flag) {
-    u8 *emitter = func_80031618();
+    u8 *emitter = Pool_take_small_effect();
     s32 tick;
 
     if (emitter != NULL) {
@@ -605,7 +605,7 @@ void Stg_glow_update(ObjHdr *header) {
 }
 
 /* Per frame: f34 += 0x8000; fix2.y -= 0x147A; pos2.y += fix2.y >> 16; pos2.x = (pos2.x + (fix2.x
- * >> 16)) & 0xFFF. When pos2.y < 0 calls func_80031988(rec) and returns. Otherwise builds local_offset =
+ * >> 16)) & 0xFFF. When pos2.y < 0 calls Pool_release_small_effect(rec) and returns. Otherwise builds local_offset =
  * (rcos(pos2.x) * pos2.y >> 12, rsin(pos2.x) * pos2.y >> 12, 0), rotates it by RotMatrixY(pos2.z)
  * / ApplyMatrixSV, and sets the halfwords f1C, f1E, f20 to the same fields of the record whose
  * address is in f28 plus the rotated x, y, z. */
@@ -628,7 +628,7 @@ void StgFx_step_radial_fall(StgRec *rec) {
     angular_step = motion->fix2.x >> 16;
     motion->pos2.x = (motion->pos2.x + angular_step) & 0xFFF;
     if (motion->pos2.y < 0) {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
         return;
     }
     local_offset.vx = (rcos(motion->pos2.x) * motion->pos2.y) >> 12;
@@ -728,7 +728,7 @@ void StgFx_step_particle_emitter(StgFx *fx) {
     fx->f23 = St02_particle_emitter_frames_second[fx->f26 * 4];
     fx->f0E++;
     if ((s8)fx->f0E == 4) { /* NEEDED: cast (s8) removed (expression); 18 differing lines (formlint). */
-        StgFx *child = (StgFx *)func_80031618();
+        StgFx *child = (StgFx *)Pool_take_small_effect();
         if (child != NULL) {
             child->kind = 1;
             child->f2 = 6;
@@ -849,7 +849,7 @@ void StgFx_step_growing_fade(StgRec *rec) {
     ((StgFx *)rec)->f0F = ((StgFx *)rec)->f0F + 1;
     frame = ((StgFx *)rec)->f0F;
     if (frame == 8) {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
     } else {
         ((StgFx *)rec)->f18 = St02_growing_fade_frame_values[frame];
         ((StgFx *)rec)->f24 = ((StgFx *)rec)->f24 + 0x10;
@@ -879,7 +879,7 @@ void Stg_advance_record_state(u8 *record) {
 
 /* Takes local_offset = pos2 (x, y, z) of this record, rotates it with RotMatrixY(halfword at rot.y of the
  * record whose address is in f28) and ApplyMatrixSV. Then allocates two nodes with
- * func_80031618(); each, when non-NULL, gets kind = 1, f2 = 6, f3 = 2, f0C = 6, f0D = 1, f0F = 0,
+ * Pool_take_small_effect(); each, when non-NULL, gets kind = 1, f2 = 6, f3 = 2, f0C = 6, f0D = 1, f0F = 0,
  * f14 = 0x3CC80027 (Game_stage 0x16) or 0x3C880026, f22 = 0xA0, f23 = 0x20, f18 = 0x2E808080, and
  * f1C, f1E, f20 = the rotated x, y, z plus the upper halves of that record's fix.x, fix.y, fix.z.
  * The first node has f0E = 0 and f24 = 0x90, the second f0E = 1 and f24 = 0x24. */
@@ -907,7 +907,7 @@ void StgFx_spawn_sprite_pair(StgRec *rec) {
     yaw_matrix[7] = 0;
     RotMatrixY((s16)yaw, (MATRIX *)yaw_matrix); /* NEEDED: cast (s16) removed (expression); 11 differing lines, size 500 -> 496 B (formlint). */
     ApplyMatrixSV((MATRIX *)yaw_matrix, &local_offset, &world_offset);
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
@@ -929,7 +929,7 @@ void StgFx_spawn_sprite_pair(StgRec *rec) {
         fx->f20 = world_offset.vz + (s16)(parent->fix.z >> 0x10);
         fx->f18 = 0x2E808080;
     }
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
@@ -986,7 +986,7 @@ extern u32 St02_fx6_handlers[];
 /* Releases kind-6 records in state 2; otherwise dispatches St02_fx6_handlers by subtype f03. */
 void Stg_fx6_dispatch(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 2) {
-        func_80031988((u8 *)(StgRec *)h);
+        Pool_release_small_effect((u8 *)(StgRec *)h);
         return;
     }
     PS1_FN(StgFn, St02_fx6_handlers[((StgRec *)h)->f03])((StgRec *)h);
@@ -997,7 +997,7 @@ void Stg_fx6_dispatch(ObjHdr *h) {
 StgFx *StgFx_spawn_attached(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z, u8 subtype) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
@@ -1030,7 +1030,7 @@ void Stg_fx_fade_expand(StgFx *fx) {
     timer = fx->f26;
     timer -= 0x80;
     if (timer == 0) {
-        func_80031988((u8 *)fx);
+        Pool_release_small_effect((u8 *)fx);
         return;
     }
     fx->f18 = ((timer >> 8) * 0x10101) | 0x2E000000;
@@ -1058,7 +1058,7 @@ void Stg_fx_fade_expand_fast(StgFx *fx) {
     fx->f24 += 8;
     fx->f1E -= 8;
     if (timer == 0) {
-        func_80031988((u8 *)fx);
+        Pool_release_small_effect((u8 *)fx);
         return;
     }
     fx->f26 = timer;
@@ -1080,7 +1080,7 @@ void Stg_fx_follow_parent(StgFx *fx) {
         fx->f08++;
     }
     if (fx->f08 == 2) {
-        func_80031988((u8 *)fx);
+        Pool_release_small_effect((u8 *)fx);
         return;
     }
     parent = PS1_P(StgRec, fx->f28);
@@ -1112,7 +1112,7 @@ void Stg_burst_step(StgFx *fx) {
 
     fx->f1E = fx->f1E - 1;
     if (fx->f1E <= 0) {
-        func_80031988((u8 *)fx);
+        Pool_release_small_effect((u8 *)fx);
         return;
     }
     entry = St02_burst_entries;
@@ -1154,7 +1154,7 @@ StgFx *Stg_fx7_spawn(u32 parent_address, s32 offset_x, s32 offset_y, s32 offset_
     s16 z = offset_z; /* narrow: an s32 copy changes 21 lines and shrinks the function from 352 to 340 bytes */ /* NEEDED: local z; s16 -> s32: 21 differing lines, size 352 -> 340 B (formlint). */
     s16 y = offset_y; /* narrow: an s32 copy swaps the s5/s6 registers of y and z (9 lines) */ /* NEEDED: local y; s16 -> s32: 9 differing lines (formlint). */
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 7;
@@ -1196,7 +1196,7 @@ StgFx *Stg_fx7_spawn(u32 parent_address, s32 offset_x, s32 offset_y, s32 offset_
 StgFx *Stg_fx_follow_spawn(s32 parent_address, s16 offset_x, s16 offset_y, s16 offset_z) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 7;
@@ -1244,14 +1244,14 @@ void Stg_burst_draw(StgBurst *burst) {
     addPrim(ot, prim);
 }
 
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 
 /* Allocates a kind-7 subtype-3 burst at x/y, stores aux_value in f26 and returns
  * without a result when the pool is full. Its subtype is stepped by Stg_burst_step. */
 void Stg_burst_spawn(s16 x, s16 y, s16 aux_value) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 7;

@@ -797,7 +797,7 @@ void Actor_turn_by_buttons(u8 *rec, s16 idx) {
     Actor_move_local(rec, z, 0, x);
 }
 
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 struct PosSrc;
 struct PosDst;
 void Actor_init_effect_83(struct PosSrc *actor, struct PosDst *effect, s16 position_mode);
@@ -830,7 +830,7 @@ void Actor_action_steer_forward(u8 *rec) {
         break;
     case 1:
         if (((PL_WORK *)rec)->btn_turn_left & held) {
-            command = func_80031618();
+            command = Pool_take_small_effect();
             if (command != 0) {
                 command[0] = 1; /* PS1-layout */
                 command[2] = 0x89; /* PS1-layout */
@@ -838,7 +838,7 @@ void Actor_action_steer_forward(u8 *rec) {
             }
         }
         if (((PL_WORK *)rec)->btn_turn_right & held) {
-            command = func_80031618();
+            command = Pool_take_small_effect();
             if (command != 0) {
                 command[0] = 1; /* PS1-layout */
                 command[2] = 0x89; /* PS1-layout */
@@ -874,11 +874,11 @@ void Actor_action_steer_forward(u8 *rec) {
                 turn_side = Actor_turn_accel_from_input(rec, 0x20, 0x20);
                 ((StgRec *)rec)->vel_x = 0x280;
                 *(u16 *)(rec + 0x48) = 0x140; /* PS1-layout */
-                command = func_80031618();
+                command = Pool_take_small_effect();
                 if (command != 0) {
                     Actor_init_effect_83((struct PosSrc *)rec, (struct PosDst *)command, 1);
                 }
-                command = func_80031618();
+                command = Pool_take_small_effect();
                 if (command != 0) {
                     Actor_init_effect_83((struct PosSrc *)rec, (struct PosDst *)command, 2);
                 }
@@ -952,7 +952,7 @@ void Actor_action_steer_forward(u8 *rec) {
     }
     if ((u32)(((StgRec *)rec)->state - 3) < 2) {
         if (((PL_WORK *)rec)->btn_turn_right & pressed_buttons) {
-            command = func_80031618();
+            command = Pool_take_small_effect();
             if (command != 0) {
                 command[0] = 1; /* PS1-layout */
                 command[2] = 0x89; /* PS1-layout */
@@ -960,7 +960,7 @@ void Actor_action_steer_forward(u8 *rec) {
             }
         }
         if (((PL_WORK *)rec)->btn_turn_left & pressed_buttons) {
-            command = func_80031618();
+            command = Pool_take_small_effect();
             if (command != 0) {
                 command[0] = 1; /* PS1-layout */
                 command[2] = 0x89; /* PS1-layout */
@@ -1527,7 +1527,7 @@ void Actor_action_clear_obstruction(u8 *rec) {
             *(s32 *)(rec + 0x20) += 0x200000; /* PS1-layout */
             break;
         }
-        effect_record = func_80031618();
+        effect_record = Pool_take_small_effect();
         if (effect_record != 0) {
             Actor_init_effect_83((struct PosSrc *)rec, (struct PosDst *)effect_record, 0);
         }

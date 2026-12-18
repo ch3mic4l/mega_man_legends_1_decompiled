@@ -283,7 +283,7 @@ void Stg_watch_update(StgRec *rec) {
 #define OH(o, off) (*(u16 *)((o) + (off)))
 /* Walks the StgSpawnEnt list whose address is at hdr+8 (hdr is the record's word at +0x18) until id == -1. For
  * each entry whose flag Sce_flag_test(e->flag) is 0, switch on e->cls: 0x20 Pool_take_class20_actor, 0x40 Pool_take_class40_actor,
- * 0x60 func_80031518, 0xE0 Pool_take_classE0_object allocate an object; when non-NULL it is filled from the entry and the
+ * 0x60 Pool_take_class60_actor, 0xE0 Pool_take_classE0_object allocate an object; when non-NULL it is filled from the entry and the
  * pair (entry index, object byte 1) is appended at St0e_watch_spawn_pairs. After the loop it writes -1 and 0xFF at the current
  * pair slot, copies hdr->h2 to byte 0x1C and hdr->h0 to byte 0x1D, and sets f08 = 1.
  * Slot 2 of the watch record's state table St0e_watch_handlers (indexed by f08; slot 1 Stg_watch_update). */
@@ -325,7 +325,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0x60: {
-                    u8 *o = func_80031518();
+                    u8 *o = Pool_take_class60_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -383,7 +383,7 @@ void St0e_dispatch_spinning_object(ObjHdr *hdr) {
 }
 
 /* f00 |= 6, Table_lookup_entry_stage(rec, rec + 3), f40 = 0x02808080, the word at +0x4C = 0. When f03 == 0: 7 times
- * func_80031618(); each non-NULL object address goes to St0e_spinning_object_effect_slots[i] and its bytes 0, 2, 3 and 0xC are set to 1,
+ * Pool_take_small_effect(); each non-NULL object address goes to St0e_spinning_object_effect_slots[i] and its bytes 0, 2, 3 and 0xC are set to 1,
  * 0x18, 0 and f01. Then o = Pool_take_classE0_object(); when non-NULL it is set up from f00, f02, f38 and colour 0x2C808080,
  * o[8]++, f0D++ and the record's child word (StgChildLinkRec.child, +0x48) = its address. f08++ runs in every case. */
 void Stg_spin_object_init(StgRec *rec) {
@@ -398,7 +398,7 @@ void Stg_spin_object_init(StgRec *rec) {
     if (rec->f03 == 0) {
         i = 0;
         do {
-            o = func_80031618();
+            o = Pool_take_small_effect();
             if (o != NULL) {
                 /* PS1-layout: the effect slot's bytes at 0, 2, 3 and 0xC */
                 St0e_spinning_object_effect_slots[i] = PS1_A(o);
@@ -455,7 +455,7 @@ void Stg_spin_object_turn_step(StgRec *h) {
 }
 
 /* Pool_defer_classE0_free(rec); when f0D != 0 also Pool_defer_classE0_free on the record whose address is at +0x48. Then for i in
- * 0..6: func_80031988 on the object at St0e_spinning_object_effect_slots[i]. */
+ * 0..6: Pool_release_small_effect on the object at St0e_spinning_object_effect_slots[i]. */
 void Stg_spin_object_release(StgRec *rec) {
     u32 i;
 
@@ -465,7 +465,7 @@ void Stg_spin_object_release(StgRec *rec) {
     }
     i = 0;
     do {
-        func_80031988(PS1_P(u8, St0e_spinning_object_effect_slots[i]));
+        Pool_release_small_effect(PS1_P(u8, St0e_spinning_object_effect_slots[i]));
         i++;
     } while (i < 7);
 }
@@ -1881,7 +1881,7 @@ call_last:
 }
 
 /* Makes one object per row of the spawn-row list at `table` (0x14-byte rows, ended by a row whose first byte is -1), copying the
- * row's fields in: kinds 0x20 and 0x60 from the actor pools (Pool_take_class20_actor / func_80031518), kind 0xE0 from Pool_take_classE0_object. Scene flags
+ * row's fields in: kinds 0x20 and 0x60 from the actor pools (Pool_take_class20_actor / Pool_take_class60_actor), kind 0xE0 from Pool_take_classE0_object. Scene flags
  * skip rows: rec f34 for a 0x20 row of sub-kind 0x35 (latched: see below), f2C / f30 for a 0x60 row of sub-kind 0x2A.
  * Runs on stage 0xE from the stage's setup function. The same asm as the copies in st13 and st14 (include/ovl/stgrowspawn.h).
  * Skip latch: a 0x20 row inherits the latch of the row before it, whatever its kind; every other kind clears it on entry, and a 0x60
@@ -1940,7 +1940,7 @@ void Stg_row_spawn_walk(StgRec *rec, s32 table) {
                 if (skip != 0) {
                     continue;
                 }
-                obj = (StgRowObj *)func_80031518();
+                obj = (StgRowObj *)Pool_take_class60_actor();
 
                 if (obj != NULL) {
                     obj->flag = row->flag;
@@ -2440,9 +2440,9 @@ void Stg_effect_fade_step(StgRec *h) {
     ((St0eRiseFx *)h)->z = ((St0eRiseFx *)h)->z + ((St0eRiseFx *)h)->vel_z;
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of Pool_release_small_effect, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0e_defer_record_48_free_D9D8(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_release_small_effect((u8 *)rec);
 }
 
 /* Spark rows share the first twelve bytes. Kind zero adds two bytes and padding,
@@ -2492,7 +2492,7 @@ extern StgSparkRowB St0e_spark_burst_nonzero_kind_rows[];
 
 /* Spawn a ring of sparks at pos, starting at a random angle. Kind zero selects a 16-byte row,
  * other kinds a 20-byte row. The shared speed sets horizontal velocity through rsin and rcos.
- * Even when func_80031618 has no free slot, advance by a full turn divided by count plus jitter. */
+ * Even when Pool_take_small_effect has no free slot, advance by a full turn divided by count plus jitter. */
 void Stg_fx_spawn_radial_burst(s32 kind, s32 row_index, s32 count, void *pos) {
     s16 *origin = pos;
     s32 angle = rand() & 0xFFF;
@@ -2507,7 +2507,7 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 row_index, s32 count, void *pos) {
     }
     step = 0x1000 / count;
     for (i = 0; i < count; i++) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 0x11;
@@ -2541,7 +2541,7 @@ void Stg_fx_spawn_radial_burst(s32 kind, s32 row_index, s32 count, void *pos) {
 
 /* An arc of `count` sparks (the partial-ring sibling of Stg_fx_spawn_radial_burst; nothing in st0b or st0e calls it, no jal and no
  * table word) around the position `pos` (three halfwords), the angle running from `start` by (end - start) / count plus rand() & 0x3F per spark (drawn after a missing record too); the same
- * spawner as st0b's Stg_fx_spawn_arc_burst. Each spark takes a record from func_80031618 (none: skipped); `kind` 0 reads row `idx` of the 0x10-byte table St0e_spark_burst_kind_0_rows, any other kind the 0x14-byte table St0e_spark_burst_nonzero_kind_rows.
+ * spawner as st0b's Stg_fx_spawn_arc_burst. Each spark takes a record from Pool_take_small_effect (none: skipped); `kind` 0 reads row `idx` of the 0x10-byte table St0e_spark_burst_kind_0_rows, any other kind the 0x14-byte table St0e_spark_burst_nonzero_kind_rows.
  * Both rows begin with the head speed, three halfwords and a word, so one row pointer serves both arms (the target keeps only idx * 0x14 hoisted). count 0 divides by zero (the asm traps). */
 void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s32 end) {
     s32 angle = start;
@@ -2551,7 +2551,7 @@ void Stg_fx_spawn_arc_burst(s32 kind, s32 idx, s32 count, s16 *pos, s32 start, s
     StgSparkRow *row;
 
     for (i = 0; i < count; i++) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 0x11;
@@ -2676,9 +2676,9 @@ void Stg_fx_sparks_update(StgRec *effect) {
 INCLUDE_ASM("asm/us/ovl/st0e/nonmatchings/text_80109094", Stg_fx_sparks_update);
 #endif
 
-/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of Pool_release_small_effect, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0e_defer_record_48_free_E2B4(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_release_small_effect((u8 *)rec);
 }
 
 /* Spark-line effect: queues one shaded 3D line in a slot of Effect_take_line_primitive's buffer, from start to end (each an x/y word and a

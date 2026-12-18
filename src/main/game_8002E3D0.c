@@ -239,8 +239,8 @@ extern u32 Pool_player_in_use; /* bit 31 - n: the player n has been placed */
 extern s8 Game_stage[];
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-u8 *func_80031518(void);
-u8 *func_80031618(void);
+u8 *Pool_take_class60_actor(void);
+u8 *Pool_take_small_effect(void);
 u8 *Pool_take_classC0_object(void);
 u8 *Pool_take_classE0_object(void);
 
@@ -371,14 +371,14 @@ void Stage_spawn_entry_list(u8 *list, s32 place) {
                  (s32)(((GameStageMark *)D_800C1B88)->word << 8) >> 16 != (s16)PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]))) {
                 break;
             }
-            actor = (SpawnActor *)func_80031518();
+            actor = (SpawnActor *)Pool_take_class60_actor();
             if (actor != NULL) {
                 Spawn_head(&actor->head, entry);
                 Spawn_pose(actor, entry);
             }
             break;
         case 0x80:
-            object = (SpawnObject *)func_80031618();
+            object = (SpawnObject *)Pool_take_small_effect();
             if (object != NULL) {
                 Spawn_head(&object->head, entry);
                 Spawn_place(object, entry);
@@ -404,8 +404,8 @@ void Stage_spawn_entry_list(u8 *list, s32 place) {
 }
 
 void Pool_defer_class40_free(u8 *rec);
-void func_800318D8(u8 *rec);
-void func_80031988(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
 void Pool_defer_classE0_free(u8 *rec);
 
 /* Native fixture: src/pc/functest/Pool_apply_flags.c. */
@@ -453,7 +453,7 @@ void Pool_apply_flags(s32 pool_mask, s32 flags) {
             if ((s32)(occupied << i) < 0) {
                 if (flags & 0x80) {
                     Contact_clear_carry_links(PS1_A(actor));
-                    func_80031824(actor);
+                    Pool_defer_class20_free(actor);
                 } else {
                     Pool_apply_hold_flags(actor, flags);
                 }
@@ -496,7 +496,7 @@ void Pool_apply_flags(s32 pool_mask, s32 flags) {
             if (((s32)(occupied << i) < 0) || (flagged[0] & 3)) {
                 if (flags & 0x80) {
                     Contact_clear_carry_links(PS1_A(flagged));
-                    func_800318D8(flagged);
+                    Pool_defer_class60_free(flagged);
                 } else {
                     Pool_apply_hold_flags(flagged, flags);
                 }
@@ -513,7 +513,7 @@ void Pool_apply_flags(s32 pool_mask, s32 flags) {
                 /* PS1-layout: byte +2 selects the upper class in each 0x48-byte record. */
                 if (((s32)(occupied << g) < 0) && class80[2] >= 0x80) {
                     if (flags & 0x80) {
-                        func_80031988(class80);
+                        Pool_release_small_effect(class80);
                     } else {
                         Pool_apply_hold_flags(class80, flags);
                     }
@@ -531,7 +531,7 @@ void Pool_apply_flags(s32 pool_mask, s32 flags) {
                 /* PS1-layout: byte +2 selects the lower class in each 0x48-byte record. */
                 if (((s32)(occupied << g) < 0) && class80[2] < 0x80) {
                     if (flags & 0x80) {
-                        func_80031988(class80);
+                        Pool_release_small_effect(class80);
                     } else {
                         Pool_apply_hold_flags(class80, flags);
                     }
@@ -641,7 +641,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_dual_positions(rec02, offset);
                     }
                 } else {
-                    func_80031824(rec02);
+                    Pool_defer_class20_free(rec02);
                 }
             }
         }
@@ -686,7 +686,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_dual_positions(rec10, offset);
                     }
                 } else {
-                    func_800318D8(rec10);
+                    Pool_defer_class60_free(rec10);
                 }
             }
         }
@@ -702,7 +702,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                             Pool_shift_selected_position(rec64, offset);
                         }
                     } else {
-                        func_80031988(rec64);
+                        Pool_release_small_effect(rec64);
                     }
                 }
             }
@@ -719,7 +719,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                             Pool_shift_selected_position(rec64, offset);
                         }
                     } else {
-                        func_80031988(rec64);
+                        Pool_release_small_effect(rec64);
                     }
                 }
             }
@@ -882,7 +882,7 @@ s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key) {
 
 
 void Contact_clear_carry_links(s32 arg0);
-void func_80031824(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 void Pool_defer_child_effect_free(u8 *rec);
 
 /* Frees the live records of the actor pools whose pointer word (+0x88 in the four big pools, +0x14 in the two small ones) does not lie in the entry area
@@ -901,7 +901,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     for (i = 0; i < 0x10; i++, rec += 0x3C0) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             Contact_clear_carry_links(PS1_A(rec));
-            func_80031824(rec);
+            Pool_defer_class20_free(rec);
         }
     }
     rec = Pool_class40_records;
@@ -925,7 +925,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     for (i = 0; i < 0x20; i++, rec += 0x10C) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             Contact_clear_carry_links(PS1_A(rec));
-            func_800318D8(rec);
+            Pool_defer_class60_free(rec);
         }
     }
     bank_rec = Pool_class80_records;
@@ -933,7 +933,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
         bits = Pool_class80_in_use[i];
         for (j = 0; j < 0x20; j++, bank_rec += 0x48) {
             if ((s32)(bits << j) < 0 && *(u32 *)(bank_rec + 0x14) <= ENTRY_AREA_BELOW) { /* PS1-layout */
-                func_80031988(bank_rec);
+                Pool_release_small_effect(bank_rec);
             }
         }
     }

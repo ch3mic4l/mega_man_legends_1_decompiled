@@ -31,8 +31,8 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10[];
 void Stg_update_score_scene(void *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 St08_pool_20_handler_rows[];
 extern u8 St08_pool_40_handler_rows[];
 extern u8 St08_pool_60_handlers[];
@@ -93,7 +93,7 @@ typedef struct {
     u8 f3;   /* 0x03 */
 } St08Obj;
 u8 *Pool_take_class20_actor(void);
-u8 *func_80031518(void);
+u8 *Pool_take_class60_actor(void);
 u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
@@ -685,9 +685,9 @@ void Stg_facing_actor_select_request(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St08_defer_record_10C_free_BC9C(StgRec *rec) {
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 /* Copies 8 bytes from +0x14 to +0xAC and builds RotMatrixYXZ from the angles at +0x54 into the matrix at +0x8C, scaled by factor on each axis. */
@@ -749,7 +749,7 @@ extern s32 D_800C4C58;
 
 /* The twin of Stg_react_or_slide_actor for this record (hit word at +0xBC, state
  * f08): on a hit, sound 0x160 and the D_800C4C58 count; every fifth count spawns
- * a Pool_take_class20_actor record (kind 8), the others a func_80031518 one (kind 0x21).
+ * a Pool_take_class20_actor record (kind 8), the others a Pool_take_class60_actor one (kind 0x21).
  * Otherwise slide pos.x down by 0x14 to 0 (f58 -= 0x100). Then matrix and draw. */
 void Stg_react_with_periodic_effect(StgRec *rec) {
     s32 *count;
@@ -773,7 +773,7 @@ void Stg_react_with_periodic_effect(StgRec *rec) {
                 ((StgRec *)spark)->f08 = 1;
             }
         } else {
-            spark2 = func_80031518(); /* a second local; with one shared pointer 4 lines differ (score 20) */
+            spark2 = Pool_take_class60_actor(); /* a second local; with one shared pointer 4 lines differ (score 20) */
             if (spark2 != NULL) {
                 ((StgRec *)spark2)->f00 = 1;
                 ((StgRec *)spark2)->f02 = 0x21;
@@ -856,7 +856,7 @@ void Stg_step_launched_scene_object(StgRec *obj) {
     motion->fix.y = (u32)(s32)obj->pos.y << 0x10; /* NEEDED: caching pos.y changes 23 lines, 276 -> 272 B. */
     motion->fix.z = (u32)(s32)obj->pos.z << 0x10;
     if (obj->pos.y < -0x257) {
-        func_800318D8((u8 *)obj);
+        Pool_defer_class60_free((u8 *)obj);
         return;
     }
     Stg_fx_matrix_build((StgFx *)obj, 0x200);
@@ -864,12 +864,12 @@ void Stg_step_launched_scene_object(StgRec *obj) {
 }
 
 extern u32 St08_struck_object_handlers[];
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 
-/* Frees the record with func_800318D8 when SCENE_STATE_BYTE is 0xB; otherwise calls the handler St08_struck_object_handlers[f08](rec). */
+/* Frees the record with Pool_defer_class60_free when SCENE_STATE_BYTE is 0xB; otherwise calls the handler St08_struck_object_handlers[f08](rec). */
 void Stg_run_scene_object_until_phase_B_b(ObjHdr *h) {
     if (SCENE_STATE_BYTE == 0xB) {
-        func_800318D8((u8 *)h);
+        Pool_defer_class60_free((u8 *)h);
         return;
     }
     PS1_FN(StgFn, St08_struck_object_handlers[((StgRec *)h)->f08])((StgRec *)h);
@@ -909,7 +909,7 @@ void Stg_spawn_trial_split_object(StgRec *source, s32 bearing) {
     StgRec *spawn;
     s32 heading;
 
-    spawn = (StgRec *)func_80031518();
+    spawn = (StgRec *)Pool_take_class60_actor();
     if (spawn != NULL) {
         spawn->f00 = 1;
         spawn->f02 = 0x26;
@@ -1008,7 +1008,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
                 *(s32 *)(near_obj + 0x48) += 0x1E; /* PS1-layout */
                 func_80053A08(4, 0x2C);
             }
-            func_800318D8((u8 *)thrown);
+            Pool_defer_class60_free((u8 *)thrown);
             return;
         }
         thrown->f0D++;
@@ -1574,7 +1574,7 @@ extern s16 St08_chance_event_x_offsets[4][2];
 extern u32 D_8008CE0C;
 void Stg_flags_220_advance(void);
 /* The same function as st10's Stg_chance_event_step (identical asm: tools/families.py). */
-/* Event run once Actor_has_weapon_action holds the player. With f0C mask 0x02 set it spawns a record (func_80031618) and calls
+/* Event run once Actor_has_weapon_action holds the player. With f0C mask 0x02 set it spawns a record (Pool_take_small_effect) and calls
  * Scene_add_fade_step(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
  * Moji_start_slot_message) ending in Scene_add_fade_step(0). It then releases the player; f0C mask 0x04 frees the record (Pool_defer_classE0_free).
  * Player f09 0xB or 0xC aborts it (Moji_work_stop_all).
@@ -1682,7 +1682,7 @@ void Stg_chance_event_step(StgRec *r) {
         Sound_queue_command_at(0xA4, &r->f38);
         break;
     case 21:
-        p = (StgRec *)func_80031618();
+        p = (StgRec *)Pool_take_small_effect();
         if (p != NULL) {
             p->f00 = 1;
             p->f02 = 0xB;
@@ -1721,7 +1721,7 @@ void Stg_chance_event_step(StgRec *r) {
         }
         break;
     case 30:
-        p = (StgRec *)func_80031618();
+        p = (StgRec *)Pool_take_small_effect();
         if (p != NULL) {
             p->f00 = 5;
             p->f02 = 0x80;
@@ -1894,9 +1894,9 @@ void Stg_award_a_update(StgRec *rec) {
     }
 }
 
-/* Takes a record from func_80031618; when there is one: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this record's f38 with y lowered by 0x28, and this record is freed with Pool_defer_classE0_free. */
+/* Takes a record from Pool_take_small_effect; when there is one: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this record's f38 with y lowered by 0x28, and this record is freed with Pool_defer_classE0_free. */
 void Stg_award_a_end(StgRec *r) {
-    StgRec *p = (StgRec *)func_80031618();
+    StgRec *p = (StgRec *)Pool_take_small_effect();
 
     if (p != 0) {
         p->f00 = 5;
@@ -2328,9 +2328,9 @@ void Stg_award_b_give(StgRec *r) {
     }
 }
 
-/* Takes a record from func_80031618; when there is one: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this record's f38 with y lowered by 0x28, and this record is freed with Pool_defer_classE0_free. */
+/* Takes a record from Pool_take_small_effect; when there is one: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this record's f38 with y lowered by 0x28, and this record is freed with Pool_defer_classE0_free. */
 void Stg_award_b_end(StgRec *r) {
-    StgRec *p = (StgRec *)func_80031618();
+    StgRec *p = (StgRec *)Pool_take_small_effect();
 
     if (p != 0) {
         p->f00 = 5;
@@ -2427,7 +2427,7 @@ void Stg_stage_slots_create(StgRec *rec) {
         return;
     }
     for (index = 0; index < St08_route_group_counts[rec->f03].count; index++) {
-        slot = (StgRec *)func_80031518();
+        slot = (StgRec *)Pool_take_class60_actor();
         if (slot == NULL) {
             continue;
         }
@@ -2453,12 +2453,12 @@ void Stg_route_group_step(StgRec *r) {
 
 extern u8 St08_route_group_pool_indices[];
 
-/* For i below St08_route_group_counts[f03].count: func_800318D8 on the record at the PS1 address St08_route_group_actors[i]. Then this record is freed with Pool_defer_classE0_free. */
+/* For i below St08_route_group_counts[f03].count: Pool_defer_class60_free on the record at the PS1 address St08_route_group_actors[i]. Then this record is freed with Pool_defer_classE0_free. */
 void Stg_group_release_members(StgRec *r) {
     s16 i; /* asm: `sll v0,v0,16; sra v0,v0,16` narrows the counter (v0/v0) that an addiu steps */
 
     for (i = 0; i < St08_route_group_counts[r->f03].count; i++) {
-        func_800318D8(PS1_P(u8, St08_route_group_actors[i]));
+        Pool_defer_class60_free(PS1_P(u8, St08_route_group_actors[i]));
     }
     Pool_defer_classE0_free((u8 *)r);
 }
@@ -2921,7 +2921,7 @@ void Stg_spawn_trial_round_objects(void *trial_arg) {
     s32 speed;
 
     for (entry_index = 0; entry_index < spawn_set->count; entry_index++, entry++) {
-        spawn = (StgRec *)func_80031518();
+        spawn = (StgRec *)Pool_take_class60_actor();
         if (spawn != NULL) {
             spawn->f00 = 1;
             spawn->f02 = 0x26;

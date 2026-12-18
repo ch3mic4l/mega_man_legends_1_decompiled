@@ -274,7 +274,7 @@ void Stg_watch_update(StgRec *rec) {
 /* Walks the spawn list whose header address is the word at +0x18 (entries at hdr->list), from
  * the first entry to the one with id -1. For each entry whose scene flag is clear
  * (Sce_flag_test(e->flag) == 0), the class e->cls 0x20, 0x40, 0x60 or 0xE0 takes an object from
- * Pool_take_class20_actor, Pool_take_class40_actor, func_80031518 or Pool_take_classE0_object; when that is nonzero it is
+ * Pool_take_class20_actor, Pool_take_class40_actor, Pool_take_class60_actor or Pool_take_classE0_object; when that is nonzero it is
  * filled from the entry (id, b2, b3, w8, the position, and b4, b5 for 0x20 and 0x40) and the
  * pair (entry index i, the object's byte 1) is appended to St1d_watch_spawn_pairs. Other classes are
  * skipped; i counts every entry. After the loop the pair list is ended with -1, 0xFF, the record
@@ -319,7 +319,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0x60: {
-                    u8 *o = func_80031518();
+                    u8 *o = Pool_take_class60_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -917,12 +917,12 @@ void Stg_sprite_fx_init(StgRec *rec) {
     }
 }
 
-/* Decrements f0B; at 0 calls func_80031988(rec) and returns. Otherwise adds 0xFFDFDFE0 to the word at +0x18 and 8 to the halfword at +0x24.
+/* Decrements f0B; at 0 calls Pool_release_small_effect(rec) and returns. Otherwise adds 0xFFDFDFE0 to the word at +0x18 and 8 to the halfword at +0x24.
  * Slot 1 of the sprite effect's state table (by f08) St1d_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
         return;
     }
     ((StgFx *)rec)->f18 += 0xFFDFDFE0;
@@ -970,22 +970,22 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* When f24 is 0 or below, calls func_80031988(rec) and returns. Otherwise f24 -= 8 and f18 -= f26.
+/* When f24 is 0 or below, calls Pool_release_small_effect(rec) and returns. Otherwise f24 -= 8 and f18 -= f26.
  * Slot 3 of the sprite effect's state table (by f08) St1d_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        func_80031988((u8 *)h);
+        Pool_release_small_effect((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0, calls func_80031988(rec) and returns. Otherwise adds 0xFFF5F5F6 to the word at +0x18 and f0C to the halfword at +0x24, and decrements f09.
+/* When f09 is 0, calls Pool_release_small_effect(rec) and returns. Otherwise adds 0xFFF5F5F6 to the word at +0x18 and f0C to the halfword at +0x24, and decrements f09.
  * Slot 4 of the sprite effect's state table (by f08) St1d_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
         return;
     }
     ((StgFx *)rec)->f18 += 0xFFF5F5F6;

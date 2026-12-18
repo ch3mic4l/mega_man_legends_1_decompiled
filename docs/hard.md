@@ -194,7 +194,7 @@ divided by 0x10C, unsigned) selects a bit counted from the top of a word; the bi
 is then masked with a second word, and the record's first byte is cleared. The two functions differ only in the three
 globals (`Pool_child_effect_records`/`Pool_child_effect_pending`/`Pool_child_effect_in_use` and `Pool_class60_records`/`Pool_class60_pending`/`Pool_class60_in_use`). The original builds the status
 word's address separately for the read and for each of the two writes (the final write repeats it) and the mask word's
-address for its read. `tools/diff.py func_80031930 -G 0` and `tools/diff.py func_800318D8 -G 0`: MATCH with the two words
+address for its read. `tools/diff.py func_80031930 -G 0` and `tools/diff.py Pool_defer_class60_free -G 0`: MATCH with the two words
 declared as plain scalars (`extern s32`) and the table base as `extern u8 Pool_child_effect_records[]` (indexing and the unsigned
 division as `(u32)(arg0 - base) / 268`). At `-G32` the scalars are small-data-relative (8 differing lines, 72 bytes
 against 88), and the incomplete-array form (`extern s32 Pool_child_effect_pending[]`, accessed as element 0) stays absolute but cc1 builds
@@ -205,7 +205,7 @@ declaration and expression forms tried matched at `-G32`; `-G64` was not run. An
 translation-unit configuration remains possible. Same cause as the other `-G32` entries here; keep both as
 `INCLUDE_ASM`.
 
-### func_800318D8 (`src/main/game_8001F23C.c`, 0x58 bytes)
+### Pool_defer_class60_free (`src/main/game_8001F23C.c`, 0x58 bytes)
 
 Near-copy of `func_80031930` (same file) with different globals; same findings and status as that entry. Keep as
 `INCLUDE_ASM`.

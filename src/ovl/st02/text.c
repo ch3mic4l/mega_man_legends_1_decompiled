@@ -31,9 +31,9 @@ void Stg_particle_fade_step(StgRec *);
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 
 extern u8 St02_pool_20_handler_rows[];
 extern u8 St02_pool_40_handler_rows[];
@@ -1133,7 +1133,7 @@ extern u8 St02_start_scene_spawn_records[5 * 0x14];
 extern u32 St02_start_scene_cues[];
 
 /* Calls Camera_init_scene_motion(0, 0, 0); D_800BC7F0 = the PS1 address of St02_start_scene_camera_commands; Scene_spawn_record on the five 0x14-byte entries of St02_start_scene_spawn_records. The record
- * from func_80031618 (when not NULL) is kept as St02_start_scene_effect and gets kind = 1, f2 = 1, f0C = f0D = 1, f1C = 0x50, f1E = 0x40. The record from
+ * from Pool_take_small_effect (when not NULL) is kept as St02_start_scene_effect and gets kind = 1, f2 = 1, f0C = f0D = 1, f1C = 0x50, f1E = 0x40. The record from
  * Pool_take_classC0_object (when not NULL) gets kind = 1, f2 = 6, f0F = 0 and mask 0x20 of f06 set; four more from Pool_take_classC0_object get kind = 1, f2 = 4, f3 = 0xA..0xD
  * and mask 0x20 of f06 set. Then St02_start_scene_camera_offset_mode = 0 and fA4 = the PS1 address of St02_start_scene_cues. */
 /* FAKEMATCH(frame-pad): inherited unused 8-byte frame slot; siblings in other overlays (refused for MATCHING, user 2026-11-07). */
@@ -1151,7 +1151,7 @@ void Stg_scene_init_script(StgHdlRec *scene) {
     Scene_spawn_record(St02_start_scene_spawn_records + 0x28);
     Scene_spawn_record(St02_start_scene_spawn_records + 0x3C);
     Scene_spawn_record(St02_start_scene_spawn_records + 0x50);
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         St02_start_scene_effect = PS1_A(fx);
         fx->kind = 1;
@@ -1702,10 +1702,10 @@ void St02_scene_reload_entry_on_key_change(StgRec *rec) {
     rec->f0D = rec->f0C;
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed: Stg_release_scene_actor. */
 void St02_defer_record_3C0_free_2970(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 extern u32 St02_animated_actor_frame_handlers[];

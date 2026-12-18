@@ -18,16 +18,16 @@
 #include "stgreq_ids.h"
 #include "stage_id.h"
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
 void Pool_defer_classC0_free(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 extern u8 St13_pool_20_handler_rows[];
 extern u8 St13_pool_40_handler_rows[];
@@ -214,7 +214,7 @@ void Stg_ground_obj_mode5_run(StgRec *arg0);
 void St13_defer_record_3C0_free_09F0(StgRec *arg0);
 void Stg_walker_enter_step(StgRec *arg0);
 s32 func_8003648C(void *, u8 *);
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 s32 Stg_actor4e0_pick_wander(StgRec *);
 s32 Stg_take_hit_stagger_or_defeat(StgRec *);
 s32 Sce_flag_test(u32 arg0);
@@ -299,7 +299,7 @@ void Stg_actor4e0_step(StgRec *rec) {
                 rec->f09 = 5;
                 goto clear_state;
             }
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -514,7 +514,7 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
             break;
         }
         if (grp->f34 == 0 && (u32)obj->f80 <= 0x1FFFFF) {
-            spawned = (StgRec *)func_80031518();
+            spawned = (StgRec *)Pool_take_class60_actor();
             if (spawned != 0) {
                 spawned->f00 = 1;
                 spawned->f02 = 6;
@@ -1102,7 +1102,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                         } else if (rec->pos.y == Map_probe_record_ceiling((u8 *)rec)) {
                             rec->f09 = 7;
                         } else {
-                            fx = (StgFx *)func_80031618();
+                            fx = (StgFx *)Pool_take_small_effect();
                             if (fx != NULL) {
                                 fx->kind = 5;
                                 fx->f2 = 0x80;

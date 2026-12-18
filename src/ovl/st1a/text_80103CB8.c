@@ -22,7 +22,7 @@ extern s16 D_800B55EA;
 /* Steps the staged transition through music, owner release and disc readiness.
  * Spawns one of fourteen owner points every fourth frame after age 200.
  * The point copy is one whole StgPos assignment: the effect is a 0x48-byte record
- * of the pool at Pool_class80_records (func_80031618) and the owner f24 a 0x5A4-byte record
+ * of the pool at Pool_class80_records (Pool_take_small_effect) and the owner f24 a 0x5A4-byte record
  * of the pool at Pool_class40_records (Pool_defer_class40_free releases it in case 2), two distinct
  * arrays, so the source and destination never overlap (m7-ubmisc1) when the owner
  * is populated. As noted in m7-ubmisc1fix, f24 is the scene's actor slot 0
@@ -57,7 +57,7 @@ void Stg_transition_step(StgRec *record) {
             if ((frame & 3) == 0) {
                 source_address = record->f24;
                 slot = (frame >> 2) % 14;
-                effect = (StgFx *)func_80031618();
+                effect = (StgFx *)Pool_take_small_effect();
                 if (effect != NULL) {
                     effect->kind = 5;
                     effect->f2 = 0x80;
@@ -174,7 +174,7 @@ void Stg_intro_effect_step(StgRec *obj) {
     if (frame - 31 < 59) {
         PS1_P(StgFx, obj->fA0)->f0D++;
     } else if (frame == 90) {
-        func_80031988(PS1_P(u8, obj->fA0));
+        Pool_release_small_effect(PS1_P(u8, obj->fA0));
     }
 }
 
@@ -211,8 +211,8 @@ void MainGate_title_cue_03_step_effect_pair(StgRec *scene) {
         effect = PS1_P(StgFx, scene->f98);
         effect->f0D = effect->f0D + 1;
     } else if (scene->f10 == 0x40) {
-        func_80031988(PS1_P(u8, scene->f9C));
-        func_80031988(PS1_P(u8, scene->f98));
+        Pool_release_small_effect(PS1_P(u8, scene->f9C));
+        Pool_release_small_effect(PS1_P(u8, scene->f98));
     }
 }
 
@@ -391,7 +391,7 @@ void MainGate_title_cue_09_shift_tiles(StgRec *scene) {
     switch (scene->f06) {
     case 0:
         Pool_defer_classE0_free(PS1_P(u8, scene->f28));
-        func_80031824(PS1_P(u8, scene->f24));
+        Pool_defer_class20_free(PS1_P(u8, scene->f24));
         Scene_spawn_record(St1a_title_cue_09_spawn_record);
         scene->f06 = scene->f06 + 1;
         return;

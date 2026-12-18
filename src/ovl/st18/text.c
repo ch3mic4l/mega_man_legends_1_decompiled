@@ -37,7 +37,7 @@ void Stg_step_slot5_actor_and_brightness(StgRec *);
 void func_800322A8(u8 *, s32, s32);
 void Table_lookup_entry_stage(u8 *, u8 *);
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 
 #include "memmap.h"
 #include "stgmove.h"
@@ -266,10 +266,10 @@ void St18_step_type_0E_frame_pairs(StgRec *h) {
     ((StgFx *)h)->f23 = pair[(s8)((StgFx *)h)->f0E * 2 + 1];
 }
 
-/* Calls func_80031988 with the record. */
+/* Calls Pool_release_small_effect with the record. */
 void St18_defer_record_48_free_05B0(StgRec *h) {
     u8 *p = (u8 *)h;
-    func_80031988(p);
+    Pool_release_small_effect(p);
 }
 
 /* St18_type_0E_object_states[0], the first state of the emitter record (St18_run_type_0E_object runs St18_type_0E_object_states[f08] while f0C
@@ -282,7 +282,7 @@ void St18_begin_type_0E_emission(StgRec *emitter) {
 
 
 /* St18_type_0E_object_states[1], the emitter's active state: counts f0D down and, every fifth tick, allocates a
- * type-0x0E child (func_80031618) that inherits the variant f03, links back through f28 and takes a
+ * type-0x0E child (Pool_take_small_effect) that inherits the variant f03, links back through f28 and takes a
  * random +0x3E halfword and the emitter's f28 and f1E halfwords as its f40 and f30 (16.16). Reloads
  * the countdown even when the pool is full. */
 void St18_emit_type_0E_child_every_5_ticks(StgRec *emitter) {
@@ -293,7 +293,7 @@ void St18_emit_type_0E_child_every_5_ticks(StgRec *emitter) {
     countdown = emitter->f0D - 1;
     emitter->f0D = countdown;
     if (((u32)countdown << 24) == 0) {
-        child = (StgRec *)func_80031618();
+        child = (StgRec *)Pool_take_small_effect();
         if (child != NULL) {
             child->f00 = 1;
             child->f02 = 0xE;
@@ -310,10 +310,10 @@ void St18_emit_type_0E_child_every_5_ticks(StgRec *emitter) {
     }
 }
 
-/* Calls func_80031988 with the record. */
+/* Calls Pool_release_small_effect with the record. */
 void St18_defer_record_48_free_06A0(StgRec *h) {
     u8 *p = (u8 *)h;
-    func_80031988(p);
+    Pool_release_small_effect(p);
 }
 
 /* Calls the handler at index f08 of St18_type_0E_object_states when f0C is 0, otherwise of St18_type_0E_child_states, with the
@@ -330,7 +330,7 @@ void St18_run_type_0E_object(ObjHdr *h) {
     fn(r);
 }
 
-/* Spawns an effect record of kind 1 / type 0xE (func_80031618; returns NULL when the pool is full, else the record): its position halfwords f1C/f1E/f20 are the three
+/* Spawns an effect record of kind 1 / type 0xE (Pool_take_small_effect; returns NULL when the pool is full, else the record): its position halfwords f1C/f1E/f20 are the three
  * halfwords at pos, f0C is 0, f3 is variant (picks the sub-handler), f06 gets bit 0x20 and the low halfword of f28 is radius (meaning unknown).
  * Arguments: pointer to an x/y/z halfword triple, a parameter, a variant byte. Returns the new record or NULL. */
 /* Spawns a kind 1/type 0x0E effect at pos, with radius and sub-handler variant.
@@ -339,7 +339,7 @@ void St18_run_type_0E_object(ObjHdr *h) {
 
 StgFx *StgFx_spawn_type_0E(u16 *pos, s16 radius, s8 variant) {
     u32 pos_z;
-    StgFx *fx = (StgFx *)func_80031618();
+    StgFx *fx = (StgFx *)Pool_take_small_effect();
 
     if (fx != NULL) {
         fx->kind = 1;
