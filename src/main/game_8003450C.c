@@ -217,13 +217,6 @@ void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_pair_collide);
 #endif
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL; equivalence test: src/pc/functest/Nearobj_pick_screen_centre.c. 56 differing lines, score 470, 1,444 B (the exact size) in a full
- * build (40, score 390 with only the expected object built; before m7-nearobjshape1 173 / 167 lines at 1,420 B), the hard log's best rule-clean
- * form 04_w2_pad_idxA_ps1ops: docs/hard/hard-m7-nearobj1.md, recipes in docs/hard/hard-m7-nearobjshape1.md. The
- * player record is walked as the asm does, a byte offset from 0 on D_800B51B0 beside a flag-byte pointer (flp) that ends the loop after one record.
- * Still off (4 real lines): cc1 sets s1/s0 before s6/s7/s3 in the record's set-up. Style devices kept only for the shape (this body is PC-only):
- * pad_after (8 frame bytes) and the one-use flags pointer fp (D7); the 0-real-diff form needs a refused __asm__ alias extern (hard-m7-nearobjshape1). */
 typedef struct { s16 zmax, xmin, xmax, ymin, ymax, pad; } NearobjWindow; /* per mode: depth limit, then x min / max and y min / max of the window */
 PS1_LAYOUT(NearobjWindow, 12);
 extern NearobjWindow Nearobj_pick_windows[];
@@ -240,6 +233,7 @@ void Nearobj_project_and_clear_vertices(void);
  * (x 0x83..0xBD, y 1..0xEF), the second inside the window Nearobj_pick_windows for the mode (Player_mode8_pick_window while D_800B5320 is 8) -- both deeper than the
  * player plus 0x32 and not skipped by their link record's bit 7, and the class bit from Nearobj_class_mask_mode0 / Nearobj_class_mask_mode1. Then Player_start_hit_effect is told
  * about each choice (or none) under the record's flag bits 5 and 4. The call gets the last tested point, not the kept one (as in the original). */
+#ifdef NON_MATCHING
 void Nearobj_pick_screen_centre(void) {
     u32 off;  /* byte offset of the player record in D_800B51B0 (0 for the one record) */
     s8 *flp;  /* that record's flag byte f174: the loop's second walker, as in the asm */
@@ -337,9 +331,101 @@ void Nearobj_pick_screen_centre(void) {
         off += sizeof(PL_WORK);
     } while (flp == (s8 *)&((PL_WORK *)D_800B51B0)->f174);
 }
+#else
+extern PL_WORK Player_work_arr[] __asm__("D_800B51B0");
+/* PS1EXACT(FM8-R R1 / D7): index a typed player alias and keep the one-use flags pointer and frame padding. */
+void Nearobj_pick_screen_centre(void) {
+    u32 i;
+    u32 n;
+    s32 mode;
+    s32 zbase, zcur, bestA, bestB, idxA, idxB;
+    u32 j;
+    u8 cls;
+    SVECTOR unused[4]; /* never read or written: the original's frame has these 0x20 bytes below sxy */
+    s16 sxy[2];
+    SVECTOR keepA, keepB, cur;
 
+    Nearobj_project_and_clear_vertices();
+    n = Nearobj_count[0]; /* after the call, as the asm: it zeroes the two words at +0xBC / +0xC0 of the marked objects (the counter can be one) */
+    if (D_800B5320[0] == 8) {
+        mode = Player_mode8_pick_window[0];
+    } else {
+        mode = 0;
+    }
+    for (i = 0; i < 1; i++) {
+        if (Player_work_arr[i].f00 & 1) {
+            bestB = 0x7FFFFFFF;
+            bestA = 0x7FFFFFFF;
+            idxB = -1;
+            idxA = -1;
+            gte_ctc2_rt(SPAD(0x08));
+            gte_ctc2_tr(SPAD(0x08));
+            if (i != 0) {
+                cls = Nearobj_class_mask_mode1;
+            } else {
+                cls = Nearobj_class_mask_mode0;
+            }
+            gte_ldv0(&Player_work_arr[i].pos);
+            gte_ld_wait();
+            gte_rtps();
+            gte_mfc2_sz3q(&zbase);
+            zbase += 0x32;
+            j = 0;
+            if (n != 0) {
+                do {
+                    u16 *fp = &Nearobj_table[j].flags; /* D7: the asm holds &flags in a register; the halfword is unsigned */
+                    if ((((u32)cls << (*fp >> 13)) & 0x80) != 0) {
+                        if ((Nearobj_table[j].flags & 0x600) != 0) {
+                            cur.vx = (Nearobj_table[j].x + Nearobj_table[j + 1].x) >> 1;
+                            cur.vy = (Nearobj_table[j].y + Nearobj_table[j + 1].y) >> 1;
+                            cur.vz = (Nearobj_table[j].z + Nearobj_table[j + 1].z) >> 1;
+                            j++;
+                        } else {
+                            cur = *(SVECTOR *)&Nearobj_table[j];
+                        }
+                        if (((PS1_KUSEG_P(u32, Nearobj_table[j].link & 0x7FFFFF)[1]) & 0x80) == 0) { /* PS1-layout: the link record's word +4 */
+                            gte_ldv0(&cur);
+                            gte_ld_wait();
+                            gte_rtps();
+                            gte_mfc2_sz3q(&zcur);
+                            gte_swc2(14, sxy, 0);
+                            if (zcur > zbase && zcur < 0x500 && (u32)((u16)sxy[0] - 0x83) < 0x3B && (u32)((u16)sxy[1] - 1) < 0xEF) {
+                                if (ABS(0xA0 - bestA) > ABS(0xA0 - sxy[0])) {
+                                    idxA = j;
+                                    bestA = sxy[0];
+                                    keepA = cur;
+                                }
+                            }
+                            if (zcur > zbase && zcur < Nearobj_pick_windows[mode].zmax && sxy[0] > Nearobj_pick_windows[mode].xmin && sxy[0] < Nearobj_pick_windows[mode].xmax && sxy[1] > Nearobj_pick_windows[mode].ymin && sxy[1] < Nearobj_pick_windows[mode].ymax) {
+                                if (ABS(0xA0 - bestB) > ABS(0xA0 - sxy[0])) {
+                                    idxB = j;
+                                    bestB = sxy[0];
+                                    keepB = cur;
+                                }
+                            }
+                        }
+                    }
+                    j++;
+                } while (j < n);
+            }
+            if (idxA >= 0) {
+                s32 pad_after[2]; /* frame-pad: 8 unused bytes, only for the original's frame */
+                if (Player_work_arr[i].f174 & 0x20) {
+                    Player_start_hit_effect(&cur, 1, (u8 *)&Player_work_arr[i], idxA, 0);
+                }
+            } else if (Player_work_arr[i].f174 & 0x20) {
+                Player_start_hit_effect(&cur, 0, (u8 *)&Player_work_arr[i], -1, 0);
+            }
+            if (idxB >= 0) {
+                if (Player_work_arr[i].f174 & 0x10) {
+                    Player_start_hit_effect(&cur, 1, (u8 *)&Player_work_arr[i], idxB, 1);
+                }
+            } else if (Player_work_arr[i].f174 & 0x10) {
+                Player_start_hit_effect(&cur, 0, (u8 *)&Player_work_arr[i], -1, 1);
+            }
+        }
+    }
+}
+#endif
 #undef SPAD
 #undef ABS
-#else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_pick_screen_centre);
-#endif
