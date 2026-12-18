@@ -482,7 +482,7 @@ void Weapon_kick_init(u8 *rec) {
     }
     *(StgPos *)(rec + 0x14) = *(StgPos *)(rec + 0x2C);
     Weapon_kick_queue_contact(rec);
-    func_8001A050(0x96, (StgPos *)(rec + 0x14));
+    Sound_queue_command_at(0x96, (StgPos *)(rec + 0x14));
 }
 
 /* Tracks the target during the kick and expires when the countdown reaches zero.
@@ -660,7 +660,7 @@ void Projectile_init_homing(u8 *projectile) {
         ((WeaponObj *)projectile)->f03 = 0;
     }
     Projectile_queue_homing_contact(projectile);
-    func_8001A050(0x9A, (StgPos *)(projectile + 0x14)); /* PS1-layout: launch position. */
+    Sound_queue_command_at(0x9A, (StgPos *)(projectile + 0x14)); /* PS1-layout: launch position. */
 }
 
 extern s8 Player_homing_speed_index[]; /* not $gp in the asm: size over 32 or unsized */

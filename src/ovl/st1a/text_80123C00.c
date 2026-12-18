@@ -50,7 +50,7 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
         step->f4 = Math_horizontal_distance(PS1_P(StgMotionArr, step->f34)->pos.values,
                                 ((StgPosArr *)&((PL_WORK *)D_800B51B0)->pos)->values) /
                    (part->accel_x + 0x10);
-        func_8001A050(0x1DA, &part->pos);
+        Sound_queue_command_at(0x1DA, &part->pos);
         /* fallthrough */
     case 1:
         motion = (StgMotionArr *)part;
@@ -74,7 +74,7 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
             part->f00 &= 0xFD;
             owner = PS1_P(StgRec, step->f34);
             owner->f0C++;
-            func_8001A050(0x1DB, &part->pos);
+            Sound_queue_command_at(0x1DB, &part->pos);
         }
         return;
     case 3:

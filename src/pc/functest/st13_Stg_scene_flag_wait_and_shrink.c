@@ -11,15 +11,15 @@
  *   - then Game_stage (re-read) picks 0x60B (0xE) or 0x608; the state (re-read) must be 1 and the word D_80098A58 not negative (read before
  *     the call), else return. Sce_flag_test(flag) zero, or the low byte of D_80098A58 (read after the call) nonzero: the player's byte
  *     +0xBD &= 0xBF, state = 0, then Game_stage (re-read) 0xE: Sce_flag_clear(0x608), 0x14: Sce_flag_clear(0x605), else no call;
- *   - otherwise: the byte +0xB zero: func_8001A050(0x17A, rec + 0x38) and +0xB = +0xB (re-read) + 1; the word +0x2C nonzero: -= 0x40,
- *     return; zero: +8 = 2, the player's +0xBD &= 0xBF, func_8001DA8C(Game_stage (re-read) == 0xE ? 0x1E : 0x27), then the word +0x48
+ *   - otherwise: the byte +0xB zero: Sound_queue_command_at(0x17A, rec + 0x38) and +0xB = +0xB (re-read) + 1; the word +0x2C nonzero: -= 0x40,
+ *     return; zero: +8 = 2, the player's +0xBD &= 0xBF, Sce_flag_set(Game_stage (re-read) == 0xE ? 0x1E : 0x27), then the word +0x48
  *     (read after that call) is an object's PS1 address whose byte +8 = 2 (stored in the delay slot, before) Fade_start_task(8).
- * Each callee is a recording double (the generic hook, and the own hooks of Sce_flag_test, func_8001A050 and func_800341BC): the call's
+ * Each callee is a recording double (the generic hook, and the own hooks of Sce_flag_test, Sound_queue_command_at and func_800341BC): the call's
  * kind and arguments and a snapshot of the record window, the player and the globals are compared with the model's plan. In the
  * `change` pass some calls poke what the asm reads after them, so a read moved before the call sees another value: func_800341BC
  * the state; func_80053A08 Game_stage and the player's +0xBD; Sce_flag_test D_80098A58's low byte and the player's +0xBD;
- * func_8001A050 +0xB, Game_stage and the word timer +0x2C (^ 0x40: zero <-> 0x40, so an early timer read takes the other path);
- * func_8001DA8C the word +0x48. Moji_work_stop_all, Sce_flag_clear and Fade_start_task poke nothing.
+ * Sound_queue_command_at +0xB, Game_stage and the word timer +0x2C (^ 0x40: zero <-> 0x40, so an early timer read takes the other path);
+ * Sce_flag_set the word +0x48. Moji_work_stop_all, Sce_flag_clear and Fade_start_task poke nothing.
  * A few hand-written rows check the model itself; one has a zero word +0x48 (the 32-slot allocator Pool_take_classE0_object full: the parent's
  * initializer stores no link), where the asm's unchecked follow stores 2 at low RAM +8 (PS1_P_LOW: the start of the RAM image). */
 #include "fullmem.h"
@@ -215,7 +215,7 @@ static void run_fixture(SceneStep step) {
     (void)fm_copy; (void)fm_pattern; (void)fm_cmp; (void)fm_far_controls;
     fm_save(&entry_image);
     memcpy(saved, ps1ram + BASE, WIN); memcpy(pl_saved, D_800B51B0, sizeof(player));
-    ft_gen_hook = generic; ft_hook_Sce_flag_test = flag; ft_hook_func_8001A050 = sound; ft_hook_func_800341BC = effect;
+    ft_gen_hook = generic; ft_hook_Sce_flag_test = flag; ft_hook_Sound_queue_command_at = sound; ft_hook_func_800341BC = effect;
     {   /* state 0, Cardon Ruins, both flags set, timer 0: the whole first path */
         static const Case c = {0, 0, 0xE, 0, 0, 1, 1};
         static const int k[] = {EFFECT, FLAG, FTG_53A30, FTG_53A08, FLAG, SOUND, FTG_DA8C, FTG_17C30};
@@ -266,7 +266,7 @@ static void run_fixture(SceneStep step) {
         c.state = states[s]; c.f0B = f0Bs[f]; c.stage = stages[g]; c.msg = msgs[m]; c.timer = timers[t]; c.a0 = flags[a]; c.a1 = flags[b];
         run(step, &c, seed++);
     }
-    ft_gen_hook = NULL; ft_hook_Sce_flag_test = NULL; ft_hook_func_8001A050 = NULL; ft_hook_func_800341BC = NULL;
+    ft_gen_hook = NULL; ft_hook_Sce_flag_test = NULL; ft_hook_Sound_queue_command_at = NULL; ft_hook_func_800341BC = NULL;
     Game_stage[0] = stage_saved; D_80098A58 = msg_saved; ps1ram[8] = low_saved;
     memcpy(ps1ram + BASE, saved, WIN); memcpy(D_800B51B0, pl_saved, sizeof(player));
     fm_load(&entry_image); fm_save(&restored_image); FT_CHECK(fm_equal(&entry_image, &restored_image));

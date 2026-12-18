@@ -1206,12 +1206,12 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
                             break;
                         }
                     }
-                    func_8001A050(0xA0, point);
+                    Sound_queue_command_at(0xA0, point);
                     St17_set_point_brightness(actor, (u8 *)points, slot, 0x7FFF);
                     break;
                 }
             } else {
-                func_8001A050(0x9B, point);
+                Sound_queue_command_at(0x9B, point);
             }
         }
         slot++;
@@ -1226,7 +1226,7 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
             linked_record->f0C |= 2;
         }
         points->point_life[10] = points->point_life[0];
-        func_8001A050(0xA0, &points->pts[10]);
+        Sound_queue_command_at(0xA0, &points->pts[10]);
         St17_set_point_brightness(actor, (u8 *)points, 0, 0x7FFF);
     }
     if (amount_for_1 != 0) {
@@ -1239,7 +1239,7 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
             linked_record->f0C |= 4;
         }
         points->point_life[11] = points->point_life[1];
-        func_8001A050(0xA0, &points->pts[11]);
+        Sound_queue_command_at(0xA0, &points->pts[11]);
         St17_set_point_brightness(actor, (u8 *)points, 1, 0x7FFF);
     }
     if (amount_for_9 != 0) {
@@ -1252,9 +1252,9 @@ void St17_step_point_timers(ObjHdr *header, s32 *buffer) {
                 points->f14 |= 0x100;
             }
             St17_set_point_brightness(actor, (u8 *)points, 9, 0x7FFF);
-            func_8001A050(0xA0, &points->pts[9]);
+            Sound_queue_command_at(0xA0, &points->pts[9]);
         } else {
-            func_8001A050(0x9B, point);
+            Sound_queue_command_at(0x9B, point);
         }
     }
     actor->fB2 = actor->f6E;
@@ -1281,7 +1281,7 @@ PS1_LAYOUT(StgRecF8, 0x124);
  * non-NULL, sets its kind to 1 and byte +4 to 0, then switches on point_index (2, 0, 1 and 9 set f2 = 0x14,
  * f3 = 1, 2, 3 and 4 respectively, f0E = 0 and the word at +0x44 to the address of points->pts[point_index]; any
  * other point_index sets kind = 5, f2 = 0x80, f3 = 0x41, copies points->pts[point_index] to f38, sets f0D = 1, sets slot[point_index +
- * 1][3] of the record to -1 and calls func_8001A050(0xA1, &points->pts[point_index])); f130[point_index] = 1 is set whether or
+ * 1][3] of the record to -1 and calls Sound_queue_command_at(0xA1, &points->pts[point_index])); f130[point_index] = 1 is set whether or
  * not the allocation succeeded. Else when f130[point_index] is 1 and point_index is 0, 1 or 2 it counts active_count. After the
  * loop, when active_count == 3 and mask 0x10 of f141 is clear it ORs f140 with 0x10, else when active_count == 1 and mask
  * 0x08 of f141 is clear it ORs f140 with 8. Then, when f142 has mask 0x01, each f130[point_index] for point_index = 3
@@ -1337,7 +1337,7 @@ void Stg_update_attachment_spawns(StgRec *actor, StgPoints *points) {
                     spawn->f38 = points->pts[point_index];
                     spawn->f0D = 1;
                     ((StgRecF8 *)actor)->slot[point_index + 1][3] = -1;
-                    func_8001A050(0xA1, &points->pts[point_index]);
+                    Sound_queue_command_at(0xA1, &points->pts[point_index]);
                     break;
                 }
             }
@@ -1722,7 +1722,7 @@ void St17_choose_effect_cycle_flags(StgRec *actor, StgCounters *counters) {
  * 0, f03 = source pos.y & 1, f0C = 0 when f09 is 8 else 1, f0E = 1, f0D = ((s16)pos.y >> 4) % 3, f0F
  * = the byte at source + 0x1E, pos = the StgPos at source + 0x20 + idx * 8, and f1C, f20, f24 = pos x,
  * y, z << 16. It allocates an entry with func_80031618 and, if non-NULL, sets kind = 1, f2 = 0x14,
- * byte +4 = 0, f3 = 0 and f1C, f1E, f20 = o pos x, y, z; then it calls func_8001A050(0x1A2,
+ * byte +4 = 0, f3 = 0 and f1C, f1E, f20 = o pos x, y, z; then it calls Sound_queue_command_at(0x1A2,
  * &o->pos) and adds 1 to the word at source + 0x144 (these two run whenever o was allocated). */
 void St17_spawn_kind_07_at_selected_point(StgRec *obj, StgRec *source, s32 index) {
     s32 idx;
@@ -1768,7 +1768,7 @@ void St17_spawn_kind_07_at_selected_point(StgRec *obj, StgRec *source, s32 index
                 fx->f1E = o->pos.y;
                 fx->f20 = o->pos.z;
             }
-            func_8001A050(0x1A2, &o->pos);
+            Sound_queue_command_at(0x1A2, &o->pos);
             ((StgPointsExt *)source)->f144 += 1;
         }
     }
@@ -1782,7 +1782,7 @@ extern u16 St17_kind_07_spawn_offset_z;
 /* Allocates o with func_80031518 and, if non-NULL, sets f00 = 1, f02 = 7, f03 = 2, f0C = index, f0D
  * = ((u16)source pos.y >> 2) & 1, f0E = 1, f0F = the byte at source + 0x1E, fCC = the address of
  * D_800B5558, pos.x = obj pos.x + St17_kind_07_spawn_offset_x + (s16)(index % 4) * 0xC8, pos.y = obj pos.y +
- * St17_kind_07_spawn_offset_y, pos.z = obj pos.z + St17_kind_07_spawn_offset_z, and calls func_8001A050(0x1A1, &o->pos). */
+ * St17_kind_07_spawn_offset_y, pos.z = obj pos.z + St17_kind_07_spawn_offset_z, and calls Sound_queue_command_at(0x1A1, &o->pos). */
 void St17_spawn_kind_07_effect_in_row_slot(StgRec *obj, StgRec *source, s32 index) {
     StgRec *o = (StgRec *)func_80031518();
 
@@ -1798,7 +1798,7 @@ void St17_spawn_kind_07_effect_in_row_slot(StgRec *obj, StgRec *source, s32 inde
         o->pos.x = obj->pos.x + St17_kind_07_spawn_offset_x + ((s16)(index - ((index / 4) * 4)) * 0xC8);
         o->pos.y = obj->pos.y + St17_kind_07_spawn_offset_y;
         o->pos.z = obj->pos.z + St17_kind_07_spawn_offset_z;
-        func_8001A050(0x1A1, &o->pos);
+        Sound_queue_command_at(0x1A1, &o->pos);
     }
 }
 PS1_LAYOUT(StgFxPair, 0xC);
@@ -2297,28 +2297,28 @@ done:
  * St17_homing_shot_states word 2. */
 void Stg_idle_homing_shot_2(StgRec *unused_0) {}
 
-/* Calls func_8001A050(0x144, &pos). */
+/* Calls Sound_queue_command_at(0x144, &pos). */
 void Stg_play_sound_144_at_pos(StgRec *obj) {
-    func_8001A050(0x144, &obj->pos);
+    Sound_queue_command_at(0x144, &obj->pos);
 }
 
-/* Sets f0C = 0xA and calls func_8001A050(0x141, &pos). */
+/* Sets f0C = 0xA and calls Sound_queue_command_at(0x141, &pos). */
 void Stg_homing_shot_launch_sound_141(StgRec *obj) {
     obj->f0C = 0xA;
-    func_8001A050(0x141, &obj->pos);
+    Sound_queue_command_at(0x141, &obj->pos);
 }
 
 /* The homing shot sound mode table selects this empty callback.
  * St17_homing_shot_flight_cues word 0. */
 void Stg_idle_homing_shot_sound_0(StgRec *unused_0) {}
 
-/* When f0C is nonzero: calls func_8001A050(0x142, &pos) if f0C is 1, then decrements f0C. */
+/* When f0C is nonzero: calls Sound_queue_command_at(0x142, &pos) if f0C is 1, then decrements f0C. */
 void Stg_homing_shot_delayed_sound_142(StgRec *obj) {
     s32 delay = obj->f0C;
 
     if (delay != 0) {
         if (delay == 1) {
-            func_8001A050(0x142, &obj->pos);
+            Sound_queue_command_at(0x142, &obj->pos);
         }
         obj->f0C--;
     }
@@ -2638,7 +2638,7 @@ void St17_dispatch_homing_orb(ObjHdr *hdr) {
 /* Sets f08 = 1, f0B = 0x18, the bytes at +0x96 and +0x97 to 0x60 and 0x20, the halfword at +0x98 to
  * 8, ORs f00 with 2, f88 = 0x3D48002E and f8C = 0x2E40E040. Clears f09, state, f0C, f0E, f0F, fCC
  * and f9C; sets pos to the halfwords at +0x1E, +0x22, +0x26 and copies it to the halfwords at
- * +0x90, +0x92, +0x94; sets fix2 = fix and pos2 = pos; calls func_8001A050(0xF0, &pos).
+ * +0x90, +0x92, +0x94; sets fix2 = fix and pos2 = pos; calls Sound_queue_command_at(0xF0, &pos).
  * Slot 0 of the homing orb's four-entry f08 table St17_homing_orb_handlers (slots 1-3 grow, fly, fade). */
 void Stg_homing_orb_init(StgRec *obj) {
     s32 x;
@@ -2671,14 +2671,14 @@ void Stg_homing_orb_init(StgRec *obj) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->pos2 = ((StgMove *)obj)->pos;
     obj->f9C = 0;
-    func_8001A050(0xF0, &obj->pos);
+    Sound_queue_command_at(0xF0, &obj->pos);
 }
 
 StgPos *Stg_unit_dir_to_player(StgPos *arg0, StgRec *arg1);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 /* Increments fCC and copies pos x, y, z to the halfwords at +0x90, +0x92, +0x94. When f0B is 0:
  * sets f0C = 1, does f08++, stores the StgPos from Stg_unit_dir_to_player(rec) at +0xA4, calls
- * func_8001A050(0xF1, &pos) and returns; otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B).
+ * Sound_queue_command_at(0xF1, &pos) and returns; otherwise calls Stg_ring_rows_emit_expand(rec, pos.z, f0B).
  * Slot 1 of the homing orb's f08 table St17_homing_orb_handlers: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *obj) {
     StgPos out;
@@ -2697,7 +2697,7 @@ void Stg_homing_orb_grow(StgRec *obj) {
         obj->f08 = obj->f08 + 1;
         Stg_unit_dir_to_player(&out, obj);
         ((St17SpriteRec *)obj)->dir = out;
-        func_8001A050(0xF1, &obj->pos);
+        Sound_queue_command_at(0xF1, &obj->pos);
         return;
     }
     Stg_ring_rows_emit_expand(obj, pos_z, obj->f0B);
@@ -2716,7 +2716,7 @@ PS1_LAYOUT(StgTrail, 0x104);
 
 /* Calls Contact_probe_actor on the record; a nonzero hit also calls Stage_idx_damage_hit_mask(hit, St17_homing_orb_damage[f0D]).
  * When hit is nonzero or the mask 0x02000000 of f9C is set: f0B = 0x18, fCC = 0, f08++,
- * func_8001A050(0xF2, &pos) and return. Otherwise saves fix and pos to fix2 and pos2. When the
+ * Sound_queue_command_at(0xF2, &pos) and return. Otherwise saves fix and pos to fix2 and pos2. When the
  * signed byte f0C is >= 0, copies pos to the halfwords at +0x90..+0x94 and fills all six trail
  * entries at 0xD4 with pos, then returns. Else decrements f0B: at 0 calls func_800318D8; else calls
  * Math_steer_direction(&dir, Stg_unit_dir_to_player's result, the vector at +0xA4, 0x32, 0x0FFFB10B), stores dir at
@@ -2741,7 +2741,7 @@ void Stg_homing_orb_fly(StgRec *r) {
         r->f0B = 0x18;
         r->fCC = 0;
         r->f08 = r->f08 + 1;
-        func_8001A050(0xF2, &r->pos);
+        Sound_queue_command_at(0xF2, &r->pos);
         return;
     }
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
@@ -3441,7 +3441,7 @@ PS1_LAYOUT(St17P16, 16);
  * jitter whose range depends on f03 bit 6 and D_800B56B8[0], builds the matrix at +0x8C (RotMatrixYXZ, ScaleMatrix), turns the vector (0,
  * 0, -0x1000) with it (ApplyMatrix) into the velocity words f44/f46/f48 (scaled by 0xF/2 when bit 6 of f03 is clear and D_800B56B7[0] >= 3,
  * else by 0x19/4), copies the high halfwords of the fixed-point words into pos, sets fB4 = 0x02808080, calls func_8002F9C4, sets f0B with
- * Weapon_get_slot_range, advances f08, calls Stg_near_obj_register and func_8001A050(0x120, &pos). */
+ * Weapon_get_slot_range, advances f08, calls Stg_near_obj_register and Sound_queue_command_at(0x120, &pos). */
 void Stg_shot_init(StgRec *r) {
     SVECTOR rot;
     VECTOR vec;
@@ -3530,7 +3530,7 @@ void Stg_shot_init(StgRec *r) {
     r->f08++;
     Stg_shot_fx_spawn(r, 0);
     Stg_near_obj_register(r);
-    func_8001A050(0x120, &r->pos);
+    Sound_queue_command_at(0x120, &r->pos);
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
@@ -4328,7 +4328,7 @@ extern u16 St17_anim_palette_fades[];
 /* Per-frame step of an animation slot (called by Stg_anim_update): the script number (byte +3) selects a row of three halfwords in St17_anim_palette_bases: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
- * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
+ * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (Memory_copy_blocks32), only when the tick ticks_shown is 0. */
 /* FAKEMATCH(frame-pad): the unused frame local gives the original's 48 B frame (ra at sp+40, nothing else live in it); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
@@ -4356,7 +4356,7 @@ void Stg_anim_palette_step(StgAnim *a) {
         return;
     }
     if (a->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
+        Memory_copy_blocks32(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
 

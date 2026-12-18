@@ -49,7 +49,7 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
@@ -127,7 +127,7 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
@@ -184,7 +184,7 @@ s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -271,7 +271,7 @@ void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
@@ -397,7 +397,7 @@ void St05_init_mode_actor_anim_9(StgRec *arg0);
 void St05_step_actor_walk_hold_turn(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 St05_actor_slot_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_npc_pick_mode_by_distance(u8 *);
 
@@ -410,7 +410,7 @@ s32 Stg_npc_move_or_free(StgRec *, u32 *);
 /* Switch on f08, with the halfwords at +0x360/+0x362/+0x364 added to f54/f56/f58 in state 1 (f56 only in state 6). Common step of states 1, 3, 4, 5, 6: Stg_npc_move_or_free(rec, &hit) returns nonzero (low byte) -> return;
  * otherwise (states 1, 3, 4 only) pos.y = func_80048E6C(rec), f20 = pos.y << 16, then (states 1, 3, 4, 5) Stg_npc_set_turn_rate(rec, hit) when hit != 0. 0: Stg_talk_npc_setup, func_800322A8(rec, 1, 0), Stg_set_slot01_flags(rec, 0),
  * Stg_set_slot2_flag(rec, 1), f08 = 1. 1: Stg_npc_pick_mode_by_distance, func_80032488; f09 == 0 -> f08 = 2, else f09--. 2: at f09 == 0xA: Stg_npc_set_turn_rate(rec, 0), f08 = 1, f09 = rand() & 0x3F; then in either case Stg_npc_pick_mode_by_distance, f09++.
- * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), Stg_npc_pick_mode_by_distance, func_80032488. 4: when fA4 is 0 or 8: func_8001A050(0x109, pos), func_800322A8(rec, 4, 0), Stg_set_slot01_flags(rec, 1),
+ * 3: f56 turns toward the player (func_80031BEC with pos, f56, f64), Stg_npc_pick_mode_by_distance, func_80032488. 4: when fA4 is 0 or 8: Sound_queue_command_at(0x109, pos), func_800322A8(rec, 4, 0), Stg_set_slot01_flags(rec, 1),
  * Stg_set_slot2_flag(rec, 1), f46 = -0x100, f74 = 1, f08++, else func_80032488. 5: when fA7 < 0: func_800322A8(rec, 3, 0), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++, else func_80032488.
  * 6: f56 += the halfword at +0x362; f46 = -0x100 / 0x40 / 0 as pos.y (unsigned compare) is greater than / less than / equal to func_80048E6C(rec) - 0x258; Stg_npc_set_turn_rate when hit != 0 or (f09 & 0x3F) == 0; Stg_npc_turn_back_after_hits(rec, hit), f09++, func_80032488.
  * 8: f56 turns by Bearing_step_toward_angle(f66, f56, f64), f08 = 6 when that is 0, func_80032488. Ends by clearing the word at +0x348 (the returns above skip it). */
@@ -484,7 +484,7 @@ void Stg_roaming_npc_step(StgRec *obj, s32 *unused_context) {
     case 4:
         fa4 = obj->fA4;
         if (fa4 == 0 || fa4 == 8) {
-            func_8001A050(0x109, &obj->pos);
+            Sound_queue_command_at(0x109, &obj->pos);
             func_800322A8((u8 *)obj, 4, 0);
             Stg_set_slot01_flags((u8 *)obj, 1);
             Stg_set_slot2_flag((u8 *)obj, 1);
@@ -789,7 +789,7 @@ void Stg_npc_rise_away_run(StgRec *obj) {
     PS1_FN(StgFn, St05_npc_rise_away_handlers[obj->f08])(obj);
 }
 
-/* Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, func_8001A050(0x109, pos).
+/* Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0), f08++, f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, Sound_queue_command_at(0x109, pos).
  * Slot 0 of the rise-away actor's two-entry state table St05_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
 void Stg_npc_rise_away_init(StgRec *obj) {
     u16 y;
@@ -806,7 +806,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     obj->pos.y = y;
     obj->f20 = (u32) y << 0x10;
     obj->f08 = next_step;
-    func_8001A050(0x109, &obj->pos);
+    Sound_queue_command_at(0x109, &obj->pos);
 }
 
 /* func_80031824 when pos.y < func_80048E6C(rec) - 0x7D0; f46 -= 0x10; func_80032488 unless Stg_npc_move_or_free(rec, &hit) returns nonzero.
@@ -837,7 +837,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
  * +0x54 -> +0x5C) as the "previous frame" values, sets the colour f15E to 0x4210 (0x7FFF for one frame when bit 1 of f0F was set) and the sub-record's f2 to a random number.
  * With bit 5 of the sub-record's flags the object follows the near-object entry at sub-record +0x34 (its position +0x180 and its heading change). After the mode routine it
  * animates (Actor_anim_select_no_yaw_pose when the animation byte fAC changed, else Actor_anim_step_pose). Bit 2 of the flags turns two of the parts (the angles at the scratchpad words 0x120 + 8 * n for
- * n = 3 and 5, from the halfwords at sub-record +0x40) into the matrices +0x1E8 + 32 * n; bit 1 of f00 starts an effect (func_8002C8CC); the flags' bit 6 clear starts func_80051B68;
+ * n = 3 and 5, from the halfwords at sub-record +0x40) into the matrices +0x1E8 + 32 * n; bit 1 of f00 starts an effect (Shadow_queue_actor); the flags' bit 6 clear starts func_80051B68;
  * bit 7 moves the companion to the position +0x180 (x and z); bit 0 of f00 with bit 3 of the flags queues the shadow record func_800341BC at +0x180 raised by 0x38. The word at
  * sub-record +0x14 is cleared at the end. Which objects use it was not seen on screen (it runs when the Leave choice of the SUPPORT screen is picked on the reference card). */
 /* Run the actor's mode, update its animation and apply its per-part transforms.
@@ -890,7 +890,7 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
     }
     Actor_pose_build_yaw((u8 *)actor);
     if (actor->f00 & 2) {
-        func_8002C8CC((u8 *)actor, 0x80, 0x200, 1);
+        Shadow_queue_actor((u8 *)actor, 0x80, 0x200, 1);
     }
     if (!(work->flags & 0x40)) {
         func_80051B68((u8 *)actor, 1, -1, 0x1000008);

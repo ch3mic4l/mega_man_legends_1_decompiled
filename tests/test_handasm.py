@@ -35,7 +35,7 @@ void Memory_clear_mask_bits(void) {}
 '''
 
 
-BLOCK_NINE = {"Stack_switch_high", "Stack_restore_high", "Memory_copy_blocks16", "func_800176DC",
+BLOCK_NINE = {"Stack_switch_high", "Stack_restore_high", "Memory_copy_blocks16", "Memory_copy_blocks32",
               "Cd_flush_marked_image_pages", "Memory_range_zero", "Memory_range_clear",
               "Memory_range_is_clear", "Memory_clear_mask_bits"}
 SCRATCHPAD_PAIR = {"Stack_switch_scratchpad", "Stack_restore_scratchpad"}

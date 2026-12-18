@@ -71,9 +71,9 @@ void functest_st06_St06_step_damage_and_death_fx(void) {
     StgRec *r=(StgRec *)(ps1ram+0x1e0000), saved, expected;
     Hit hit, want; StgFx wantfx; int expected_events[16], n, state, t, hitcase, permit, bit;
     FtGenHook *oldgen=ft_gen_hook, *oldalloc=ft_hook_debris;
-    FtTurnVec *oldrot=ft_hook_Offset_rotate_y; FtSound *oldsound=ft_hook_func_8001A050;
+    FtTurnVec *oldrot=ft_hook_Offset_rotate_y; FtSound *oldsound=ft_hook_Sound_queue_command_at;
     int oldevent=ft_st06_event_wrap;
-    memcpy(&saved,r,sizeof saved); ft_gen_hook=gen; ft_hook_debris=alloc_hook; ft_hook_Offset_rotate_y=rotate; ft_hook_func_8001A050=sound; active=r;
+    memcpy(&saved,r,sizeof saved); ft_gen_hook=gen; ft_hook_debris=alloc_hook; ft_hook_Offset_rotate_y=rotate; ft_hook_Sound_queue_command_at=sound; active=r;
     ft_st06_event_wrap=1;
     for(state=0;state<4;state++) for(t=0;t<8;t++) for(hitcase=0;hitcase<5;hitcase++) for(permit=0;permit<2;permit++) for(bit=0;bit<2;bit++) {
         memset(r,0,sizeof *r); memset(&hit,0,sizeof hit); memset(&effect,0x5a,sizeof effect);
@@ -87,6 +87,6 @@ void functest_st06_St06_step_damage_and_death_fx(void) {
         FT_CHECK(memcmp(&effect,&wantfx,sizeof effect)==0); FT_CHECK(count==n);
         if(count==n) FT_CHECK(memcmp(events,expected_events,n*sizeof(int))==0);
     }
-    ft_gen_hook=oldgen; ft_hook_debris=oldalloc; ft_hook_Offset_rotate_y=oldrot; ft_hook_func_8001A050=oldsound; memcpy(r,&saved,sizeof saved);
+    ft_gen_hook=oldgen; ft_hook_debris=oldalloc; ft_hook_Offset_rotate_y=oldrot; ft_hook_Sound_queue_command_at=oldsound; memcpy(r,&saved,sizeof saved);
     ft_st06_event_wrap=oldevent;
 }

@@ -80,7 +80,7 @@ PS1_LAYOUT(StgSwayRec, 0x20);
  * 0), (4, 0), (-4, 4), (8, 4) or (-8, 8) for f0C 0 to 4, f0B++. Case 9 either (st fE is 0) zeroes
  * f44, f48 and f46 and increments f0B, or adds f44, f46 and f48 to pos.x, y and z and decrements st
  * fE. Case 10 sets the mask 0x0002 in st f4, zeroes f48, f46, f44, st f16, f14, f12 and fE, sets st
- * f10 to f0C * 64 and increments f0B. Case 11, when st f10 is 0: func_8001A050(0x1A0, &pos), f48 =
+ * f10 to f0C * 64 and increments f0B. Case 11, when st f10 is 0: Sound_queue_command_at(0x1A0, &pos), f48 =
  * 0, st f1C = st f6 & 0xF00, f0B = 0, state++; else f48 = -8 and st f10--; either way pos.z += f48.
  * After the switch, f1C, f20 and f24 get pos.x, y and z shifted left 16. */
 /* Place each linked part by index when the source enters its starting phase.
@@ -240,7 +240,7 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
         break;
     case 11:
         if (motion->f10 == 0) {
-            func_8001A050(0x1A0, &part->pos);
+            Sound_queue_command_at(0x1A0, &part->pos);
             part->vel_z = 0;
             motion->f1C = motion->f6 & 0xF00;
             part->f0B = 0;
@@ -374,7 +374,7 @@ void St17_step_part_spiral(StgRec *obj, s32 *sub_words) {
     if ((u32)obj->f80 <= 0x8FFFFU) {
         if (!(part_state->f4 & 0x80)) {
             part_state->f4 |= 0x80;
-            func_8001A050(0x150, &obj->pos);
+            Sound_queue_command_at(0x150, &obj->pos);
         }
     }
     if ((u32)obj->f80 > 0x240000U) {
@@ -553,7 +553,7 @@ void St17_run_part_velocity_script_1(StgRec *arg0, s32 *arg1);
  * or more: zeroes f12, f14, f16 and fE, sets the mask 0x0040 in st f4 and f0B = 0. After the
  * switch, f44 += f12, f46 += f14, f48 += f16, pos += (f44, f46, f48); when the mask 0x0040 of st f4
  * is set, pos = (st f20, f22, f24) and the mask is cleared. Then f1C, f20 and f24 get pos shifted
- * left 16, and the f80 and mask 0x0080 test (func_8001A050(0x150, &pos), cleared again when
+ * left 16, and the f80 and mask 0x0080 test (Sound_queue_command_at(0x150, &pos), cleared again when
  * (u32)f80 is above 0x240000) runs as in St17_step_part_spiral. */
 /* Per-frame step of a part moved by velocity steps, driven by the record sub_words (st). Case 0 of f0B
  * zeroes st fE, f12, f14 and f16; when pos.x is below 0, st f20 = 0x300 and st f22 = pos.y - 0x200,
@@ -567,7 +567,7 @@ void St17_run_part_velocity_script_1(StgRec *arg0, s32 *arg1);
  * or more: zeroes f12, f14, f16 and fE, sets the mask 0x0040 in st f4 and f0B = 0. After the
  * switch, f44 += f12, f46 += f14, f48 += f16, pos += (f44, f46, f48); when the mask 0x0040 of st f4
  * is set, pos = (st f20, f22, f24) and the mask is cleared. Then f1C, f20 and f24 get pos shifted
- * left 16, and the f80 and mask 0x0080 test (func_8001A050(0x150, &pos), cleared again when
+ * left 16, and the f80 and mask 0x0080 test (Sound_queue_command_at(0x150, &pos), cleared again when
  * (u32)f80 is above 0x240000) runs as in St17_step_part_spiral. */
 void St17_step_part_velocity_moves(StgRec *obj, s32 *sub_words) {
     StgStepRec *st = (StgStepRec *)sub_words;
@@ -675,7 +675,7 @@ void St17_step_part_velocity_moves(StgRec *obj, s32 *sub_words) {
     if ((u32)obj->f80 <= 0x8FFFFU) {
         if (!(st->f4 & 0x80)) {
             st->f4 |= 0x80;
-            func_8001A050(0x150, &obj->pos);
+            Sound_queue_command_at(0x150, &obj->pos);
         }
     }
     if ((u32)obj->f80 > 0x240000U) {
@@ -703,10 +703,10 @@ void St17_apply_hit_damage_and_flash(StgRec *obj, u8 *blk) {
             if ((s16)hp <= 0) {
                 *(u16 *)(blk + 4) = (*(u16 *)(blk + 4) & 0xFFF5) | 0x11; /* PS1-layout */
             }
-            func_8001A050(0xA0, &obj->pos);
+            Sound_queue_command_at(0xA0, &obj->pos);
             obj->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &obj->pos);
+            Sound_queue_command_at(0xA3, &obj->pos);
         }
         flags = *(u16 *)(blk + 4) | 4; /* PS1-layout */
     } else {
@@ -723,7 +723,7 @@ void St17_queue_textured_quad_at_point(s16 *arg0);
  * non-NULL it gets f00 = 3, f02 = 1, f04 = 0, f0F = 0x34, the rotated offset copied to the four words at
  * +0x1C, src's f1C, f20 and f24 added to its f1C, f20 and f24, func_80030150 from those words into
  * its pos, f44 = (u16)pos[0] << 8, f46 = 0, f48 = (u16)pos[2] << 8, f4A, f50, f4E and f4C = 0, and
- * St17_queue_textured_quad_at_point(&pos). When either allocation succeeded, calls func_8001A050(0xD0, &o->pos) with o
+ * St17_queue_textured_quad_at_point(&pos). When either allocation succeeded, calls Sound_queue_command_at(0xD0, &o->pos) with o
  * the second allocation, which is NULL when that one failed. */
 void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
     s32 fix[4];
@@ -783,7 +783,7 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
     if (made != 0) {
         /* o is the second spawn (NULL if only the first succeeded): the original passes o + 0x14 unchecked, so a failed second
          * spawn reads the position from RAM 0x14 (PS1_LOW_IF_NULL; m7-sanplay1) */
-        func_8001A050(0xD0, &PS1_LOW_IF_NULL(StgRec, o)->pos);
+        Sound_queue_command_at(0xD0, &PS1_LOW_IF_NULL(StgRec, o)->pos);
     }
 }
 

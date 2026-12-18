@@ -202,7 +202,7 @@ typedef void StgFnRecRec(StgRec *, StgRec *);
 
 /* Handler of the table St1a_kind_13_variant_0_states (StgFnSub shape: record and sub-record): when St1a_kind_13_scene_mode_handlers has an entry for the stage
  * D_800C4C51, saves the previous position, fixed-point position and rotation, runs that entry with the sub-record,
- * then MainGate_step_kind_13_script_pair, and calls func_8002C8CC with 0x64 and 0x200. */
+ * then MainGate_step_kind_13_script_pair, and calls Shadow_queue_actor with 0x64 and 0x200. */
 void MainGate_step_kind_13_scene_indexed_mode(void *h, void *owner) {
     StgRec *record = (StgRec *)h;
     StgMove *m = (StgMove *)record;
@@ -214,7 +214,7 @@ void MainGate_step_kind_13_scene_indexed_mode(void *h, void *owner) {
         m->rot2 = m->rot;
         PS1_FN(StgFnRecRec, St1a_kind_13_scene_mode_handlers[*stage_idx])(record, (StgRec *)owner);
         MainGate_step_kind_13_script_pair(record, PS1_A(owner));
-        func_8002C8CC((u8 *)record, 0x64, 0x200, 0);
+        Shadow_queue_actor((u8 *)record, 0x64, 0x200, 0);
     }
 }
 
@@ -289,7 +289,7 @@ PS1_LAYOUT(StgAnimCursorBlock, 0x14);
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and fAD = fAC. Calls the function at
  * St1a_scene_synced_actor_states[f08] with (rec, D_800C4C48, f4E0), then St1a_step_model_row_script_pair_rows_0D_0F(rec, f4E0). When fAC != fAD
  * it calls func_800322A8(rec, fAC, the halfword f02 of the sub-record), else func_80032488(rec).
- * When the byte at +0x12 of the sub-record is nonzero, calls func_8002C8CC(rec, 0x80, 0x200, 0). St1a_pool_40_kind_13_handlers[1]: class-0x40 kind 0x13, sub 1. */
+ * When the byte at +0x12 of the sub-record is nonzero, calls Shadow_queue_actor(rec, 0x80, 0x200, 0). St1a_pool_40_kind_13_handlers[1]: class-0x40 kind 0x13, sub 1. */
 void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
     StgRec *obj = (StgRec *)header;
 
@@ -312,7 +312,7 @@ void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
         func_80032488(obj);
     }
     if (cursor_block->f12 != 0) {
-        func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x80, 0x200, 0);
     }
 }
 
@@ -768,7 +768,7 @@ void MainGate_step_kind_13_sub_2_actor(ObjHdr *h) {
             if (!(sub->flags.w & 0x10200)) {
                 sub->f7A = 2;
                 *(s16 *)((u8 *)h + 0x4B8) = 0x3C; /* PS1-layout */
-                func_8001A050(0x1E9, &((StgMove *)h)->pos);
+                Sound_queue_command_at(0x1E9, &((StgMove *)h)->pos);
             }
             sub->flags.h |= 0x200;
         } else {
@@ -949,7 +949,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
  * setting 7 depending on the life f6E), zeroes the state/f0B halfword and clears the bit. It decrements the block's fA and f78 while they
  * are nonzero (f7A = -1 when f78 is 0). When bit 5 of the block's f00 is set it calls func_800322A8(rec, fAC, 0) if fAC differs from fAD,
  * else func_80032488(rec); when the bit is clear it calls Actor_anim_unpack_pose and Actor_pose_build_yaw. It sets f44/f46/f48 to 16 times the change of
- * pos.x/y/z since pos2, calls func_8002C8CC when bit 1 of f00 is set and the first pad halfword is 0x4210, and, when bit 0 of f00 and bit 1
+ * pos.x/y/z since pos2, calls Shadow_queue_actor when bit 1 of f00 is set and the first pad halfword is 0x4210, and, when bit 0 of f00 and bit 1
  * of the block's f00 are set, rotates a vector (0, +-0x200, 0) by the matrix at +0x240 and calls func_800341BC with the first pad vector
  * plus the result. */
 /* Update the foe once per tick. Dispatch its attack, consume hit flags
@@ -1031,7 +1031,7 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
     foe->vel_y = ((u16)((StgMove *)foe)->pos.y - (u16)((StgMove *)foe)->pos2.y) * 0x10;
     foe->vel_z = ((u16)((StgMove *)foe)->pos.z - (u16)((StgMove *)foe)->pos2.z) * 0x10;
     if ((foe->f00 & 2) && foe->f180[0].pad == 0x4210) {
-        func_8002C8CC((u8 *)foe, 0x80, 0x200, 0);
+        Shadow_queue_actor((u8 *)foe, 0x80, 0x200, 0);
     }
     if ((foe->f00 & 1) && (combat->f00 & 2)) {
         combat->f38.vx = 0;
@@ -1166,11 +1166,11 @@ PS1_LAYOUT(StgHopSub, 0x7C);
 
 /* State switch on the sub-record at +0x440. 0 sets fAC = 0xD and f08 from byte +0xB of the
  * Stage_class_40_kind_table entry, and when f7A <= 0 and (f02 & 3) == 0 sets f7A and f78 and calls
- * func_8001A050(0x1E4). 1 waits for fA7 < 0, then fAC = 0xE, f04 = 0x10. 2 turns f56 toward the
+ * Sound_queue_command_at(0x1E4). 1 waits for fA7 < 0, then fAC = 0xE, f04 = 0x10. 2 turns f56 toward the
  * player, bobs with D_800BBD38[f04] while f04 counts down, and on f04 < 0 sets fAC = 0xF, f54 =
  * 0x78, mask 0x400 in f00. 3 bobs with D_800BBCF8, f04 += 2 (mod 0x40) and counts f54 down while
  * (fC & 0xF00) == 0; once f54 < 0 or (fC & 0xF00) != 0 it sets fAC = 0x10, f08 from byte +0xA
- * and func_8001A050(0x1D4). 4 bobs down; on f04 < 0 sets mask 0x01 and clears mask 0x400 in f00. */
+ * and Sound_queue_command_at(0x1D4). 4 bobs down; on f04 < 0 sets mask 0x01 and clears mask 0x400 in f00. */
 /* Turn toward the player and follow the hop curves. Start the landing
  * phase when the countdown expires or the collision flags are set. */
 void Stg_foe_step_hop_attack(StgRec *foe) {
@@ -1189,7 +1189,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
         if (hop->f7A <= 0 && (hop->f02 & 3) == 0) {
             hop->f7A = 1;
             hop->f78 = 0x3C;
-            func_8001A050(0x1E4, &foe->pos);
+            Sound_queue_command_at(0x1E4, &foe->pos);
         }
         break;
     case 1:
@@ -1215,7 +1215,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
             hop->f04 = 0;
             hop->f06 = 0;
             hop->f52 = 1;
-            func_8001A050(0x1D3, &foe->pos);
+            Sound_queue_command_at(0x1D3, &foe->pos);
             hop->f00 |= 0x400;
         }
         break;
@@ -1243,7 +1243,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
         hop->f50 = -0x180;
         hop->f52 = 0;
         hop->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
-        func_8001A050(0x1D4, &foe->pos);
+        Sound_queue_command_at(0x1D4, &foe->pos);
         break;
     case 4:
         height_delta = foe->pos.y - (hop->f50 + func_80048E6C((u8 *)foe));
@@ -1298,10 +1298,10 @@ PS1_LAYOUT(StgTail440B, 0x52);
 
 /* State switch with the sub-record at +0x440. 0 sets fAC = 0xD, f66 = func_80031BEC(...) toward
  * the player, f64 and f66 = +-0x40 by its sign, and sub-record f490, f444, f448 and f493, then
- * func_8001A050(0x1DC). 1 spins f56 by f66, bobs, writes 16 halfword colours at +0x186 (stride
+ * Sound_queue_command_at(0x1DC). 1 spins f56 by f66, bobs, writes 16 halfword colours at +0x186 (stride
  * 8) from f04 & 0x1F, counts f04 down and on f04 < 0 goes to state 2 with f04 = 0xF. 2 counts
  * f444 down; at < 0 it sets f480 and fAC = 0, calls func_80030150 and Position_add_rotated_offset, copies
- * f478/f480 to pos/fix, aims f56 at the player, plays func_8001A050(0x20B) and falls into state
+ * f478/f480 to pos/fix, aims f56 at the player, plays Sound_queue_command_at(0x20B) and falls into state
  * 3, which bobs, fades the colours by (0x10 - f04) & 0x1F, and on f04 < 0 sets mask 0x03 in the
  * sub-record f00. */
 /* Spin out and fade the foe, then move it to the saved destination.
@@ -1332,7 +1332,7 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
         fade->f493 = 2;
         fade->f492 = 0;
         fade->f440 &= 0xFFFD;
-        func_8001A050(0x1DC, &foe->pos);
+        Sound_queue_command_at(0x1DC, &foe->pos);
         break;
     case 1:
         foe->f56 = (foe->f56 + foe->f66) & 0xFFF;
@@ -1371,7 +1371,7 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
         ((StgMove *)foe)->pos = fade->f478;
         ((StgMove *)foe)->fix = fade->f480;
         foe->f56 = Bearing_between_svec((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos) & 0xFFF;
-        func_8001A050(0x20B, &foe->pos);
+        Sound_queue_command_at(0x20B, &foe->pos);
         /* fall through */
     case 3:
         height_delta = tint->f50 + func_80048E6C((u8 *)foe) - foe->pos.y;
@@ -1431,7 +1431,7 @@ STATIC_ASSERT(STG_OFF(StgTail440CMotionArr, fix) == 0x40, stgtail440cmotionarr_f
 
 
 /* State switch with the sub-record at +0x440. 0 sets fAC = 6, f50 = 0x60, f08 from byte +0xA of
- * the Stage_class_40_kind_table entry, f72 = f73 = 0, plays func_8001A050(0x1D7), and when f7A <= 0 sets
+ * the Stage_class_40_kind_table entry, f72 = f73 = 0, plays Sound_queue_command_at(0x1D7), and when f7A <= 0 sets
  * f7A/f78 and plays 0x1E3. 1 aims f56 at the player and bobs (f04 += 2 mod 0x40); on fA7 < 0 it
  * sets fAC = 7, sets masks 0x80/0x100 of f00 by Stg_foe_take_kind_30_effect(rec, 0/1), f64 = +-2 by f02 & 1
  * and f0F mask 0x40; every pass of state 1 calls Stg_draw_radial_bands(rec, 0/1) and increments f72 and
@@ -1456,11 +1456,11 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
         work->f52 = 0;
         work->f72 = 0;
         work->f73 = 0;
-        func_8001A050(0x1D7, &record->pos);
+        Sound_queue_command_at(0x1D7, &record->pos);
         if (work->f7A <= 0) {
             work->f7A = 1;
             work->f78 = 0x3C;
-            func_8001A050(0x1E3, &record->pos);
+            Sound_queue_command_at(0x1E3, &record->pos);
         }
         break;
     case 1:
@@ -1480,7 +1480,7 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
                 work->f00 |= 0x100;
             }
             if (work->f00 & 0x180) {
-                func_8001A050(0x1D8, &record->pos);
+                Sound_queue_command_at(0x1D8, &record->pos);
             }
             record->f66 = 0;
             yaw_step = -2;
@@ -1587,7 +1587,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
             work->f04 = 0x10;
             work->f50 = 0x60;
             work->f00 &= 0xFFFD;
-            func_8001A050(0x1DC, &record->pos);
+            Sound_queue_command_at(0x1DC, &record->pos);
         }
         break;
     case 2:
@@ -1612,7 +1612,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
             ((StgMove *)record)->fix.x = 0;
             ((StgMove *)record)->fix.z = 0x04000000;
             func_80030150(((StgMotionArr *)record)->fix.values, ((StgMotionArr *)record)->pos.values);
-            func_8001A050(0x1DD, &record->pos);
+            Sound_queue_command_at(0x1DD, &record->pos);
         }
         break;
     case 3:
@@ -1652,8 +1652,8 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
             }
             record->f66 = step_value;
             record->f64 = step_value >> 3;
-            func_8001A050(0x20A, &record->pos);
-            func_8001A050(0x1DE, &record->pos);
+            Sound_queue_command_at(0x20A, &record->pos);
+            Sound_queue_command_at(0x1DE, &record->pos);
     case 4: /* case 3 continues into the case 4 body when its counter runs out (the label sits in the branch) */
             if (work->f04 % 3 == 0) {
                 work->f06 += 1;
@@ -1692,7 +1692,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
                 record->state += 1;
                 work->f00 |= 2;
                 record->f0F = (record->f0F | 8) & 0xEF;
-                func_8001A050(0x1DF, &record->pos);
+                Sound_queue_command_at(0x1DF, &record->pos);
             }
         }
         break;
@@ -1704,7 +1704,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
             if (work->f7A <= 0) {
                 work->f7A = 1;
                 work->f78 = 0x3C;
-                func_8001A050(0x1E8, &record->pos);
+                Sound_queue_command_at(0x1E8, &record->pos);
             }
         }
         break;
@@ -1761,7 +1761,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
         obj_pos = &obj->pos;
         obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)obj_pos, (SVECTOR *)&tail->f38, obj->f56, 0x800)) & 0xFFF;
         obj->accel_x = Math_horizontal_distance((s16 *)obj_pos, (s16 *)&tail->f38) / (tail->f04 + 2);
-        func_8001A050(0x1D5, obj_pos);
+        Sound_queue_command_at(0x1D5, obj_pos);
         break;
     case 1:
         /* the countdown is unsigned: both reads are lhu, and the second comes after the f4E store (different base, so no merge) */
@@ -1796,8 +1796,8 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
                 effect->f0F = 2;
                 effect->f38 = obj->pos;
                 effect->f38.y = func_80048E6C((u8 *)obj);
-                func_8001A050(0x1E0, &obj->pos);
-                func_8001A050(0x1D6, &obj->pos);
+                Sound_queue_command_at(0x1E0, &obj->pos);
+                Sound_queue_command_at(0x1D6, &obj->pos);
             }
         }
         break;
@@ -1863,7 +1863,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (work->f7A <= 0) {
             work->f7A = 1;
             work->f78 = 0x3C;
-            func_8001A050(0x1E2, &record->pos);
+            Sound_queue_command_at(0x1E2, &record->pos);
         }
         break;
     case 1:
@@ -1881,7 +1881,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
             work->f72 = 0;
             work->f73 = 0;
             record->f66 = 0;
-            func_8001A050(0x1D9, &record->pos);
+            Sound_queue_command_at(0x1D9, &record->pos);
         }
         break;
     case 2:
@@ -1921,13 +1921,13 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
                 work->f00 |= 0x80;
             }
             if (work->f00 & 0x80) {
-                func_8001A050(0x1D8, &record->pos);
+                Sound_queue_command_at(0x1D8, &record->pos);
             }
         }
         break;
     case 4:
         if (record->f0C == 2) {
-            func_8001A050(0x1D9, &record->pos);
+            Sound_queue_command_at(0x1D9, &record->pos);
             record->state += 1;
             if (work->f00 & 0x80) {
                 PS1_P(u8, work->f68)[0xE] = 1;
@@ -1970,7 +1970,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
                 work->f00 |= 0x100;
             }
             if (work->f00 & 0x100) {
-                func_8001A050(0x1D8, &record->pos);
+                Sound_queue_command_at(0x1D8, &record->pos);
             }
         }
         break;
@@ -2088,7 +2088,7 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
             func_800318D8(PS1_P(u8, actor->f5C));
             func_800318D8(PS1_P(u8, actor->f60));
             func_800318D8(PS1_P(u8, actor->f64));
-            func_8001DA8C(0x58);
+            Sce_flag_set(0x58);
         }
         actor->f04 = (actor->f04 + 1) & 0x3F;
     }
@@ -2352,7 +2352,7 @@ s32 St1a_foe_apply_hit_damage(StgRec *rec) {
                     hit->f7A = 0;
                     hit->f78 = 0x3C;
                     hit->f74 += 4;
-                    func_8001A050(0x1E1, &rec->pos);
+                    Sound_queue_command_at(0x1E1, &rec->pos);
                 }
                 under_threshold = hit->f7A < 3;
             } else {
@@ -2363,17 +2363,17 @@ s32 St1a_foe_apply_hit_damage(StgRec *rec) {
                     hit->f7A = 3;
                     hit->f78 = 0x3C;
                     hit->f00 |= 0x800;
-                    func_8001A050(0x1E5, &rec->pos);
+                    Sound_queue_command_at(0x1E5, &rec->pos);
                 } else if (rec->f6E < (rec->fB0 / 10) * 5 && !(hit->f00 & 0x1000)) {
                     hit->f7A = 3;
                     hit->f78 = 0x3C;
                     hit->f00 |= 0x1000;
-                    func_8001A050(0x1E6, &rec->pos);
+                    Sound_queue_command_at(0x1E6, &rec->pos);
                 } else if (rec->f6E < (rec->fB0 / 10) * 2 && !(hit->f00 & 0x2000)) {
                     hit->f7A = 3;
                     hit->f78 = 0x3C;
                     hit->f00 |= 0x2000;
-                    func_8001A050(0x1E7, &rec->pos);
+                    Sound_queue_command_at(0x1E7, &rec->pos);
                 }
             }
             /* NEEDED (formlint): caching fA changes 7 lines, 868 -> 872 B. */
@@ -2381,11 +2381,11 @@ s32 St1a_foe_apply_hit_damage(StgRec *rec) {
                 hit->fA = hit->fA + damage;
                 /* NEEDED (formlint): signed fA comparison; dropping its cast changes 5 lines. */
                 if ((hit->f18 & 0x20000000) || (s16)hit->fA >= (s32)PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[9]) { /* PS1-layout */
-                    func_8001A050(0xA2, &rec->pos);
+                    Sound_queue_command_at(0xA2, &rec->pos);
                     hit->fA = 0;
                 }
             } else {
-                func_8001A050(0xA0, &rec->pos);
+                Sound_queue_command_at(0xA0, &rec->pos);
             }
             {
                 /* Pad fill value: const changes 6 lines (score 95); the asm holds it ahead of the loop. */
@@ -2400,18 +2400,18 @@ s32 St1a_foe_apply_hit_damage(StgRec *rec) {
             }
             rec->f0F |= 2;
         } else {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
     }
     return 1;
 }
 
-/* Calls the function at St1a_kind_16_actor_states[f08] with the record, then func_8002C8CC(rec, 0x100, 0x200,
+/* Calls the function at St1a_kind_16_actor_states[f08] with the record, then Shadow_queue_actor(rec, 0x100, 0x200,
  * 0). */
 void MainGate_step_kind_16_actor(ObjHdr *h) {
     StgRec *record = (StgRec *)h;
     PS1_FN(StgFn, St1a_kind_16_actor_states[record->f08])(record);
-    func_8002C8CC((u8 *)record, 0x100, 0x200, 0);
+    Shadow_queue_actor((u8 *)record, 0x100, 0x200, 0);
 }
 
 void Memory_range_zero(void *, void *);

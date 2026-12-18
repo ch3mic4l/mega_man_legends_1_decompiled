@@ -50,7 +50,7 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
@@ -128,7 +128,7 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
@@ -185,7 +185,7 @@ s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -272,7 +272,7 @@ void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
@@ -399,7 +399,7 @@ void St05_init_mode_actor_anim_9(StgRec *arg0);
 void St05_step_actor_walk_hold_turn(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 St05_actor_slot_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
@@ -563,7 +563,7 @@ typedef void St05PhaseFn(u8 *, u16 *);
  * +0xA7 is -1, 2 -> 3 then), runs the phase handler St05_phase_object_mode_handlers[+9], and on the phase-change bit moves the phase on (0 and 2: 3 on hold else 1; 1: 3 on hold else 2; 3: the
  * counter +8 = 2 and phase 0; else only +0xA = 0) and clears the bit. */
 void St05_step_phase_object_modes(u8 *rec, u8 *sub);
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 /* Applies the damage word of the sub-block to the object: with a nonzero amount (low 24 bits of +0x20) and a hurting kind (0x18000000) the hit points +0x6E go down by the
  * amount (the old value to +0xB2; at or below zero the flags get bit 9 and bit 0 set, bits 1, 5, 6 and 7 cleared), the effect 0xA0 starts at the position and the colour +0x15E
  * becomes 0x7FFF; a nonzero amount of another kind starts the effect 0xA3; either way flag bit 2 is set. With a zero amount flag bit 2 is cleared. */
@@ -958,7 +958,7 @@ void St05_step_timed_trial(StgRec *obj) {
         ((St05TrialRec *)obj)->timer += 1;
     } else {
         if (countdown % 7 == 0) {
-            func_8001A050(0x169, &((PL_WORK *)D_800B51B0)->pos);
+            Sound_queue_command_at(0x169, &((PL_WORK *)D_800B51B0)->pos);
         }
         obj->f0D -= 1;
     }
@@ -968,7 +968,7 @@ void St05_step_timed_trial(StgRec *obj) {
         obj->f09 += 1;
         break;
     case 2:
-        func_8001A050(0x16A, &((PL_WORK *)D_800B51B0)->pos);
+        Sound_queue_command_at(0x16A, &((PL_WORK *)D_800B51B0)->pos);
         St05_trial_time_rank = St05_insert_trial_time(obj);
         obj->f09 += 1;
         if (St05_trial_time_rank != 0) {
@@ -990,7 +990,7 @@ void St05_step_timed_trial(StgRec *obj) {
         }
         break;
     case 3:
-        func_8001A050(0x167, &((PL_WORK *)D_800B51B0)->pos);
+        Sound_queue_command_at(0x167, &((PL_WORK *)D_800B51B0)->pos);
         /* fall through */
     case 0:
         /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
@@ -1110,7 +1110,7 @@ void St05_step_message_36(StgRec *trial) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8001DA8C((s8)trial->f0F + 0x201);
+            Sce_flag_set((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             Moji_set_call_index(St05_timed_trial_courses[(s8)trial->f0F].call_index);
             Scene_add_fade_step(7);
@@ -1140,7 +1140,7 @@ void St05_step_message_36(StgRec *trial) {
     case 3:
         if (!(D_80098A58 & 0x08000000) && (Sound_seq_slot_is_playing(0) == 0)) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8001DA8C((s8)trial->f0F + 0x201);
+            Sce_flag_set((s8)trial->f0F + 0x201);
             St05_end_message_step(trial);
         }
         break;
@@ -1200,7 +1200,7 @@ void St05_step_message_4D(StgRec *trial) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-            func_8001DA8C((s8)trial->f0F + 0x201);
+            Sce_flag_set((s8)trial->f0F + 0x201);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
             Moji_set_call_index(St05_timed_trial_courses[(s8)trial->f0F].call_index); /* u8 table byte, widened by the s32 parameter */
             Scene_add_fade_step(7);
@@ -1603,7 +1603,7 @@ extern u16 St05_anim_palette_fades[];
 
 /* The palette step of an animation slot (called by Stg_anim_update after the tick): the table entry St05_anim_palette_bases[script_id * 3] is three halfwords: the first word of the image-word table D_800AD168 to
  * write, how many words, and the mode. Mode nonzero: each of the words is blended per 5-bit colour channel from the word at prev_image towards the word at cur_image by ticks_shown / entry_ticks (integer division towards
- * zero), with bit 15 set. Mode 0: on the first tick of the entry (ticks_shown is 0) the words at prev_image are copied there, count / 16 blocks of 32 bytes (func_800176DC). A zero entry_ticks traps (break 7) in the asm; the game never gives one. */
+ * zero), with bit 15 set. Mode 0: on the first tick of the entry (ticks_shown is 0) the words at prev_image are copied there, count / 16 blocks of 32 bytes (Memory_copy_blocks32). A zero entry_ticks traps (break 7) in the asm; the game never gives one. */
 void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
@@ -1630,7 +1630,7 @@ void Stg_anim_palette_step(StgAnim *a) {
         return;
     }
     if (a->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
+        Memory_copy_blocks32(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
 

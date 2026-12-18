@@ -29,7 +29,7 @@ void Stg_dispatch_f04(StgRec *rec) {
     PS1_FN(StgFn, St0c_subgate_entry_scene_phases[rec->f04])(rec);
 }
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 void Camera_init_scene_motion(s32, s32, s32);
 u8 *Pool_take_class20_actor(void);
 void Camera_reset_to_player(void);
@@ -67,7 +67,7 @@ extern StgSpawnInit St0c_subgate_scene_actor_rows[4];
 extern StgSpawnInit St0c_subgate_scene_lead_child_rows[4];
 
 /* Step machine on the byte f05 (cases 0..11), then always Camera_step_scene_script() and Scene_step_script_record().
- * Afterwards, when Scene_check_skip_request() != 0 and f05 >= 2: func_8001A050(0x188, position of the record
+ * Afterwards, when Scene_check_skip_request() != 0 and f05 >= 2: Sound_queue_command_at(0x188, position of the record
  * at St0c_subgate_scene_lead_actor), Moji_stop_slot(0), D_800A395C = 1, Camera_reset_to_player(), f04 = 2, f05 = 0. Case 0 sets
  * D_800BC7F0 and fA4, clears the word at +0xC and, when func_80042238(player) != 0, creates a
  * record with func_80031518 (its address goes to St0c_subgate_scene_lead_actor, position (-0x1AFF, -1, 0x21DF)) and
@@ -243,9 +243,9 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
     case 9:
         if (!(D_80098A58 & 0x08000000)) {
             PS1_P(StgRec, St0c_subgate_scene_lead_actor)->f0C = 0;
-            func_8001A050(0x17B, &PS1_P(StgRec, St0c_subgate_scene_lead_actor)->pos);
+            Sound_queue_command_at(0x17B, &PS1_P(StgRec, St0c_subgate_scene_lead_actor)->pos);
             controller->f05 = controller->f05 + 1;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     case 10:
@@ -256,7 +256,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
         }
         break;
     case 11:
-        func_8001A050(0x17D, &PS1_P(StgRec, St0c_subgate_scene_lead_actor)->pos);
+        Sound_queue_command_at(0x17D, &PS1_P(StgRec, St0c_subgate_scene_lead_actor)->pos);
         Actor_work_clear(D_800B51B0); /* the address is formed again here, not taken from pl: passing pl adds a move and shrinks nothing (the original reloads it) */
         func_8002EE90(8, 2);
         D_800A395C = 1;
@@ -267,7 +267,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
     Camera_step_scene_script();
     Scene_step_script_record();
     if (Scene_check_skip_request() != 0 && controller->f05 >= 2) {
-        func_8001A050(0x188, &PS1_P(StgRec, St0c_subgate_scene_lead_actor)->pos);
+        Sound_queue_command_at(0x188, &PS1_P(StgRec, St0c_subgate_scene_lead_actor)->pos);
         Moji_stop_slot(0);
         D_800A395C = 1;
         Camera_reset_to_player();
@@ -580,13 +580,13 @@ s32 St0c_flag_1FF_set_with_flag_21B_spawn(StgRec *area) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21B) != 0) && (Sce_flag_test(0x22A) == 0)) {
         Scene_spawn_preserving_slot(St0c_flag_21B_spawn_record);
     }
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
-/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
+/* An area handler (TitleCtl): sets scene flag 0x1FF (Sce_flag_set), which switches Stg_area_handler_run to its second table, and returns 0. */
 s32 Stg_flag_1FF_set(StgRec *h) {
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
@@ -999,7 +999,7 @@ void Stg_hopper_init(u8 *hdr) {
 }
 
 void func_80032488(void *);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St0c_shadow_actor_mode_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
@@ -1039,7 +1039,7 @@ void Stg_actor_shadow_step(u8 *object) {
     else
         func_80032488(actor);
     if (actor->f00 & 2)
-        func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
         /* Keep the position read in each F2 arm. Hoisting it changes 21 lines and grows 644 B to 676 B. */
         if (actor->f01) {
@@ -1288,7 +1288,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
         obj->vel_x = 0x100;
         obj->vel_y = -0x300;
         obj->accel_y = 0x80;
-        func_8001A050(0xA2, &obj->pos);
+        Sound_queue_command_at(0xA2, &obj->pos);
         /* fall through */
     case 1:
     case 2:
@@ -1310,7 +1310,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                     }
                     sub->flags |= 0x80;
                 }
-                func_8001A050(0xDA, &obj->pos);
+                Sound_queue_command_at(0xDA, &obj->pos);
                 obj->vel_x = 0x60;
                 obj->vel_y = -0x200;
                 obj->state++;
@@ -1380,11 +1380,11 @@ void Stg_hopper_chase_player(StgRec *rec) {
  * vx/vy/vz with f1E lowered by i * 0xC; the loop stops when the call returns NULL), then f09 = 3
  * and the halfword at +0xA = 0. Next, still inside mask 0x38000000: when mask 0x08 of the halfword
  * at +0x348 is set: the halfword at +0x352 += amount and, when mask 0x20000000 of the word at +0x35C
- * is set or that halfword (as s16) >= the same +0x19 byte: func_8001A050(0xA2, &pos), r =
+ * is set or that halfword (as s16) >= the same +0x19 byte: Sound_queue_command_at(0xA2, &pos), r =
  * func_80031F84(...), f56 = r + 0x800, f09 = 1 if r has any of mask 0xFFFF0000 else 2, the +0x352
  * halfword = 0; then the halfword at +0xA = 0 regardless. When mask 0x08 is clear:
- * func_8001A050(0xA0, &pos). After either, f15E = 0x7FFF. When mask 0x38000000 is clear:
- * func_8001A050(0xA3, &pos). */
+ * Sound_queue_command_at(0xA0, &pos). After either, f15E = 0x7FFF. When mask 0x38000000 is clear:
+ * Sound_queue_command_at(0xA3, &pos). */
 s32 Stg_actor_shadow_take_hit(StgRec *rec) {
     StgDamageTail *t = (StgDamageTail *)((u8 *)rec + 0x348); /* PS1-layout */
     s32 amount;
@@ -1426,7 +1426,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                 /* matching form: `t->fA` read twice (cached in a local: 7 differing lines, 600 -> 604 B) */
                 t->fA = t->fA + amount;
                 if ((*(u32 *)((u8 *)t + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)t->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * 4))[0x19] /* PS1-layout */)) {
-                    func_8001A050(0xA2, &rec->pos);
+                    Sound_queue_command_at(0xA2, &rec->pos);
                     r = func_80031F84(&rec->pos, (u8 *)t + 0x1C /* PS1-layout */, rec->f56, 0);
                     rec->f56 = r + 0x800;
                     if (r & 0xFFFF0000) {
@@ -1438,11 +1438,11 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                 }
                 STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             } else {
-                func_8001A050(0xA0, &rec->pos);
+                Sound_queue_command_at(0xA0, &rec->pos);
             }
             rec->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
     }
     return 1;
@@ -1521,7 +1521,7 @@ void Stg_near_actor_init(StgRec *actor) {
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St0c_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St0c_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St0c_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -1551,7 +1551,7 @@ void Stg_near_actor_step(StgRec *actor) {
             func_80032488(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+            Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         /* matching form: the call is written in each arm (one call with a conditional second argument changes six lines) */
         if (sub->flags & 2) {
@@ -2784,7 +2784,7 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 
 /* The Stg_actor_slot_run family (same asm, tools/families.py --extent; m7-extfam1 r1): also st00, st03, st05, st06, st08, st09, st0a, st0e, st10, st11, st12, st13, st14, st1a, st1b, st1d. */
 /* Copies pos, fix and rot into pos2, fix2 and rot2, calls St0c_actor_slot_handlers[f03] with the record, then
- * when mask 0x02 of f00 is set: func_8002C8CC(rec, 0xC, 0x200, 0). */
+ * when mask 0x02 of f00 is set: Shadow_queue_actor(rec, 0xC, 0x200, 0). */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
 
@@ -2793,7 +2793,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     PS1_FN(StgFn, St0c_actor_slot_handlers[rec->f03])(rec);
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0xC, 0x200, 0);
     }
 }
 

@@ -53,7 +53,7 @@ typedef struct {
 extern Ent4 St00_event_transitions[]; /* the flag 0xFFFF ends the list */
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_8002F9C4(u8 *, u8 *);
 
 extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses */
@@ -66,7 +66,7 @@ void Stg_anim_palette_step(StgAnim *);
 extern u16 St00_anim_palette_bases[], St00_anim_palette_counts[], St00_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
 void Stg_anim_palette16_step(StgAnim *);
-void func_800176DC(void *, void *, s32);
+void Memory_copy_blocks32(void *, void *, s32);
 extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
@@ -116,7 +116,7 @@ void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 Pool_player_in_use;
 extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 void Backdrop_load_layers(u32 *);
 void func_8002EA50(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
@@ -193,7 +193,7 @@ void Stg_entry_setup(void) {
         Pool_player_in_use = 1u << 31; /* bit 31 (not an address) */
         PS1_SET_BYTE_QUAD(pl->kind, pl->f09, pl->f0A, pl->f0B, 0, 0, 0, 0);
         pl->f00 &= 0xFC;
-        func_8001DA8C(0x604);
+        Sce_flag_set(0x604);
         break;
     case 1:
         pl->f44E = 1;
@@ -206,7 +206,7 @@ void Stg_entry_setup(void) {
     case 4:
         PS1_SET_BYTE_QUAD(pl->kind, pl->f09, pl->f0A, pl->f0B, 0, 0, 0, 0);
         pl->f00 &= 0xFC;
-        func_8001DA8C(0x605);
+        Sce_flag_set(0x605);
         break;
     default:
         break;

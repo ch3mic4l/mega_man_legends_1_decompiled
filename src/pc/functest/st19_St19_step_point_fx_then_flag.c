@@ -1,19 +1,19 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the FAKEMATCH(narrow-latch) `St19_step_point_fx_then_flag(rec)` of the st19 overlay (src/ovl/st19/text.c; the C symbol of the PC build is st19__St19_step_point_fx_then_flag): the idle step of a record
  * with fA7 (the signed byte 0xA7) == -1. The asm (440 bytes), s0 = the record:
- *   - fA7 != -1: nothing. Else if the byte 0x36A is 0: func_8001A050(0x1B5, rec + 0x14) and the byte = 1.
+ *   - fA7 != -1: nothing. Else if the byte 0x36A is 0: Sound_queue_command_at(0x1B5, rec + 0x14) and the byte = 1.
  *   - the halfword f35E != 0: when (f35E & 3) == 0 (the sign-extended halfword): i = (byte 0x360 & 7) * 10, slot = byte D_80117B84[i], the 8 bytes D_80117B86[i..i+7] are copied (unaligned) to
  *     rec + 0x30C, then fx = func_80031618() (the real pool allocator) and, when it is not 0: fx[0] = 5, fx[2] = 0x80, fx[3] = 0x40, fx[0xD] = byte 0x360 & 3 and the halfwords
  *     fx + 0x38/0x3A/0x3C = the halfwords rec + 0x180 + 8 * slot (+0, +2, +4) plus the halfwords rec + 0x30C/0x30E/0x310 (just copied); then f35E - 1 is stored (halfword).
- *   - f35E == 0: Player_disable_hits_if_alive() (the real one: the halfword Player_life >= 0 sets the byte D_800B55F9 = 1 and returns 1) != 0: func_8001DA8C(0x52), func_8001A050(0xA4, rec + 0x14), byte 9 + 1;
+ *   - f35E == 0: Player_disable_hits_if_alive() (the real one: the halfword Player_life >= 0 sets the byte D_800B55F9 = 1 and returns 1) != 0: Sce_flag_set(0x52), Sound_queue_command_at(0xA4, rec + 0x14), byte 9 + 1;
  *     else f35E = 0x78.
  *
- * Expectations. `model()` replays that on the synthetic image as a log of the three callees that are **recording doubles** (wraps.h: the per-function hook for func_8001A050 and the generic hook
- * `ft_gen_hook` for func_8001DA8C; test doubles of pc_functest only) and stores into an image: the pool bookkeeping of func_80031618 (first free bit of the two words at Pool_class80_in_use, set; the
+ * Expectations. `model()` replays that on the synthetic image as a log of the three callees that are **recording doubles** (wraps.h: the per-function hook for Sound_queue_command_at and the generic hook
+ * `ft_gen_hook` for Sce_flag_set; test doubles of pc_functest only) and stores into an image: the pool bookkeeping of func_80031618 (first free bit of the two words at Pool_class80_in_use, set; the
  * record's halfword 2, words 4, 8, 0xC and 0x10 cleared, byte 6 = 3) is replayed by the model itself. The C's call log and the compared ranges of ps1ram (the record and its table, the gauge and
  * flag, the pool words, the pool) must equal the model's. Model-only controls (each must differ from the asm model on at least three cases): the sound played every time, sound 0x1B4, the byte
  * set to 2, the spark gate & 7, the table index & 3, the stride 9, the copy from +3, the slot from +1, fx kind 4, 0x81, 0x41, fx[0xD] = & 7, y with f30C, f35E not stepped, f35E stepped only on
- * the spark branch, the gauge test > 0, sound 0xA5, func_8001DA8C(0x53), byte 9 + 2, the re-arm 0x79, the gate fA7 == 1, the flag not set, f35E tested as a byte, the sound at rec + 0x18, the copy
+ * the spark branch, the gauge test > 0, sound 0xA5, Sce_flag_set(0x53), byte 9 + 2, the re-arm 0x79, the gate fA7 == 1, the flag not set, f35E tested as a byte, the sound at rec + 0x18, the copy
  * of only six bytes, z with f30E, the two calls of the idle exit swapped. */
 #include "functest.h"
 #include "wraps.h"
@@ -250,7 +250,7 @@ void functest_st19_St19_step_point_fx_then_flag(void) {
     }
     memcpy(saved, ps1ram, PS1_RAM_SIZE);
     ft_gen_hook = gen;
-    ft_hook_func_8001A050 = h_snd;
+    ft_hook_Sound_queue_command_at = h_snd;
 
     for (c = 0; c < 618; c++) {
         Log lg, ml, cl;
@@ -356,7 +356,7 @@ void functest_st19_St19_step_point_fx_then_flag(void) {
     }
     FT_CHECK(selected_rows == 0xFFu);
     ft_gen_hook = NULL;
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
     free(saved);
     free(exp);

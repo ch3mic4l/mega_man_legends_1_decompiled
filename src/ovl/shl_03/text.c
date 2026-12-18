@@ -100,7 +100,7 @@ void Shl03_initialize_shot(u8 *record) {
         *(u16 *)((u8 *)shot + 0x32) = 0x4208; /* PS1-layout */
     }
     Shl03_register_collision(shot);
-    func_8001A050(0x122, &shot->pos);
+    Sound_queue_command_at(0x122, &shot->pos);
 }
 
 #include "distbyte.h"

@@ -50,14 +50,14 @@ void functest_st14_St14_boss_apply_hits(void) {
     static const u16 halves[] = {0, 1, 2, 3, 4, 12, 0x7FFF, 0x8000, 0xFFFF};
     static const u32 damages[] = {0, 1, 3, 0x8000, 0xFFFF, 0x10000, (1u << 24) - 1, (0xFFu << 24)};
     u8 saved[SIZE], tables[0x1400], global[4], scratch[2];
-    FtGenHook *old = ft_gen_hook; FtSound *oldsound = ft_hook_func_8001A050;
+    FtGenHook *old = ft_gen_hook; FtSound *oldsound = ft_hook_Sound_queue_command_at;
     unsigned row, d, a, b, g, t, i, j; u16 tick;
     memcpy(saved, ps1ram + BASE, SIZE); memcpy(tables, ps1ram + PT, 0x400); memcpy(tables + 0x400, ps1ram + DB, 0x1000);
     memcpy(global, ps1ram + 0x9884C, 4); memcpy(scratch, g_scratch + 2, 2);
     for (i = 0; i < 256; i++) { u32 ptr = PS1_A(ps1ram + DB + i * 16); memcpy(ps1ram + PT + i * 4, &ptr, 4);
         for (j = 0; j < 16; j++) ps1ram[DB + i * 16 + j] = (u8)(i + j); }
     { u32 ptr = PS1_A(ps1ram + PT); memcpy(ps1ram + 0x9884C, &ptr, 4); }
-    ft_gen_hook = hook; ft_hook_func_8001A050 = sound;
+    ft_gen_hook = hook; ft_hook_Sound_queue_command_at = sound;
     for (row = 0; row < 7; row++) for (d = 0; d < 8; d++) for (a = 0; a < 9; a++)
     for (b = 0; b < 9; b++) for (g = 0; g < 4; g++) for (t = 0; t < 4; t++) {
         unsigned seed = row + d + a + b + g + t;
@@ -83,7 +83,7 @@ void functest_st14_St14_boss_apply_hits(void) {
         __real_st14__St14_boss_apply_hits((StgRec *)(ps1ram + BASE));
         FT_CHECK(seen == count && memcmp(ps1ram + BASE, expected, SIZE) == 0);
     }
-    ft_gen_hook = old; ft_hook_func_8001A050 = oldsound;
+    ft_gen_hook = old; ft_hook_Sound_queue_command_at = oldsound;
     memcpy(ps1ram + BASE, saved, SIZE); memcpy(ps1ram + PT, tables, 0x400); memcpy(ps1ram + DB, tables + 0x400, 0x1000);
     memcpy(ps1ram + 0x9884C, global, 4); memcpy(g_scratch + 2, scratch, 2);
 }

@@ -182,7 +182,7 @@ void St14_step_scenes_25_and_28(StgRec *scene) {
         break;
     case 2:
         if (St14_test_player_in_cell_box(St14_scene28_player_cell_box) != 0) {
-            func_8001DA8C(0x41);
+            Sce_flag_set(0x41);
             Scene_start_transition(0x28);
             Scene_apply_area_lock_rows(St14_scene_lock_slot_ids, St14_scene28_lock_flags);
             scene->f04 += 1;
@@ -347,7 +347,7 @@ void Camera_reset_to_player(void);
 void Actor_work_clear(u8 *);
 extern u8 D_800A395C;
 
-/* When Fade_timer[0] is 0, switch on f05. 0: Pool_defer_class40_free(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); Actor_work_clear(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); Scene_add_fade_step(0xE); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2). Then, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
+/* When Fade_timer[0] is 0, switch on f05. 0: Pool_defer_class40_free(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); Actor_work_clear(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); Sce_flag_set(0x529); Scene_add_fade_step(0xE); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2). Then, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
 void St14_finish_scene_25_and_set_flag_529(StgRec *rec) {
     s32 step;
 
@@ -369,7 +369,7 @@ void St14_finish_scene_25_and_set_flag_529(StgRec *rec) {
             break;
         case 2:
             func_8002EE90(0x56, 0xA);
-            func_8001DA8C(0x529U);
+            Sce_flag_set(0x529U);
             Scene_add_fade_step(0xE);
             Sound_request_mix_fade(0x20);
             rec->f00 = 0;
@@ -383,7 +383,7 @@ void St14_finish_scene_25_and_set_flag_529(StgRec *rec) {
     }
 }
 
-/* Switch on f10. 0x5: on the record at f24: f09 = 1, state = 0. 0x43: the same with f09 = 2. 0x8D: the same with f09 = 3. 0xCD: state &= 1; the record at f28: f08 = 2. 0x39, 0x55, 0x48, 0x9, 0x19, 0x29: func_8001A050(0x90, &pos of the record at f24). */
+/* Switch on f10. 0x5: on the record at f24: f09 = 1, state = 0. 0x43: the same with f09 = 2. 0x8D: the same with f09 = 3. 0xCD: state &= 1; the record at f28: f08 = 2. 0x39, 0x55, 0x48, 0x9, 0x19, 0x29: Sound_queue_command_at(0x90, &pos of the record at f24). */
 void Stg_cue_linked_actor_phases_1_to_3(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     StgRec *obj;
@@ -415,7 +415,7 @@ void Stg_cue_linked_actor_phases_1_to_3(StgHdlRec *h) {
     case 0x19:
     case 0x29:
         obj = PS1_P(StgRec, rec->f24);
-        func_8001A050(0x90, &obj->pos);
+        Sound_queue_command_at(0x90, &obj->pos);
         return;
     }
 }

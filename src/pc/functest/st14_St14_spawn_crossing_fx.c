@@ -3,7 +3,7 @@
  * the 0x38 tail St14_stop_at_crossing_fx_tail it runs on into. The asm, in order (s0 = rec, s1 = s2 = arg):
  *   fx = func_80031618(); when fx is 0 skip to the tail's sound call; else byte 0 = 5, byte 2 = 0x17,
  *   byte 3 = 0, byte 0xC = arg, halfword 0x38 = (arg & 2) ? 0 : -0x400, halfword 0x3A = (lhu rec+0x16) - 0x80,
- *   halfword 0x3C = lhu rec+0x18 (the tail's first word); then func_8001A050((arg & 1) ? 0x195 : 0x192, rec+0x14).
+ *   halfword 0x3C = lhu rec+0x18 (the tail's first word); then Sound_queue_command_at((arg & 1) ? 0x195 : 0x192, rec+0x14).
  * Checked: every fx byte and halfword (and that nothing else of the 0x48-byte fx changes), the sound id and
  * position pointer, alloc before sound, one call each, for arg 0..3 and 0xFF, with fx NULL and not NULL. */
 #include "functest.h"
@@ -45,9 +45,9 @@ void functest_st14_St14_spawn_crossing_fx(void) {
             memcpy(want + 0x38, &hx, 2); memcpy(want + 0x3A, &hy, 2); memcpy(want + 0x3C, &z, 2);
         }
         seq = alloc_at = sound_at = 0; snd_id = -1; snd_pos = NULL; fx_live = live;
-        ft_hook_debris = h_alloc; ft_hook_func_8001A050 = h_sound;
+        ft_hook_debris = h_alloc; ft_hook_Sound_queue_command_at = h_sound;
         st14__St14_spawn_crossing_fx(r, a);
-        ft_hook_debris = NULL; ft_hook_func_8001A050 = NULL;
+        ft_hook_debris = NULL; ft_hook_Sound_queue_command_at = NULL;
         FT_CHECK(seq == 2 && alloc_at == 1 && sound_at == 2);
         FT_CHECK(snd_id == ((a & 1) ? 0x195 : 0x192) && snd_pos == (void *)&r->pos);
         FT_CHECK(memcmp(f, want, sizeof want) == 0);

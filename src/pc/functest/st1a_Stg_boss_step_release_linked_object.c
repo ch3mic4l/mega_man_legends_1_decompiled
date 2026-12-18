@@ -9,11 +9,11 @@
  *     word o+0xB8 = &D_800B5558, word o+0xD4 = rec;
  *   - 2: v = func_80031BEC(rec + 0x14, &D_800B51C4, halfword +0x56 & 0xFFF, 0x80); halfword +0x56 = (loaded after the call) + v; signed byte +0xA7 (lb) < 0:
  *     s1+0x98 = 1, s1+0x9A = 0x10, s1+0x9B = 0, byte +0xA += 1;
- *   - 3: byte +0xA4 == 9: func_8001A050(0x1FD, rec + 0x14), then byte (word s1+0xD8, loaded after the call)+0xC = 1; then +0xA7 < 0: s1+0x98 = 1, s1+0x9A = 0,
+ *   - 3: byte +0xA4 == 9: Sound_queue_command_at(0x1FD, rec + 0x14), then byte (word s1+0xD8, loaded after the call)+0xC = 1; then +0xA7 < 0: s1+0x98 = 1, s1+0x9A = 0,
  *     s1+0x9B = 0, byte +0xA += 1;
  *   - 4: byte +9 = 1, byte +0xA = 0, byte +0xB = 0;  5..8: nothing.
  *
- * The three callees are recording doubles through their own hooks (wraps.h: ft_hook_func_80031BEC, ft_hook_func_80031518, ft_hook_func_8001A050), each call
+ * The three callees are recording doubles through their own hooks (wraps.h: ft_hook_func_80031BEC, ft_hook_func_80031518, ft_hook_Sound_queue_command_at), each call
  * logged with its arguments and a snapshot of the record and sub-record at the call; the turn double returns a scripted step and may rewrite +0x56 (so the
  * halfword must be loaded again after the call; only in state 1, where the C sequences the call first: state 2's `f56 = f56 + call` leaves the order to the
  * compiler, which is sound because the real func_80031BEC (src/main/game_80031618.c) writes no memory); the allocation double returns a scripted object (or none), also one lying on s1+0xD8; the sound double may
@@ -319,7 +319,7 @@ void functest_st1a_Stg_boss_step_release_linked_object(void) {
     memcpy(ssaved, g_scratch, PS1_SCRATCH_SIZE);
     ft_hook_func_80031BEC = h_turn;
     ft_hook_func_80031518 = h_alloc;
-    ft_hook_func_8001A050 = h_sound;
+    ft_hook_Sound_queue_command_at = h_sound;
 
     /* 1. literal rows */
     {
@@ -454,7 +454,7 @@ void functest_st1a_Stg_boss_step_release_linked_object(void) {
 
     ft_hook_func_80031BEC = NULL;
     ft_hook_func_80031518 = NULL;
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     memcpy(ps1ram, saved, PS1_RAM_SIZE);
     memcpy(g_scratch, ssaved, PS1_SCRATCH_SIZE);
     FT_CHECK(memcmp(ps1ram, saved, PS1_RAM_SIZE) == 0 && memcmp(g_scratch, ssaved, PS1_SCRATCH_SIZE) == 0);

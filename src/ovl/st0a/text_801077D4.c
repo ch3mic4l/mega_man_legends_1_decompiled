@@ -147,7 +147,7 @@ extern u32 St0a_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 St0a_woods_scene_actor_mode_handlers[];
 /* The state handlers of St0a_woods_scene_actor_mode_handlers and St0a_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
@@ -338,7 +338,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
     case 4:
         fa4 = actor->fA4;
         if (fa4 == 0 || fa4 == 8) {
-            func_8001A050(0x109, &actor->pos);
+            Sound_queue_command_at(0x109, &actor->pos);
             func_800322A8((u8 *)actor, 4, 0);
             Stg_set_slot01_flags((u8 *)actor, 1U);
             Stg_set_slot2_flag((u8 *)actor, 1U);
@@ -615,7 +615,7 @@ void Stg_npc_rise_away_run(StgRec *rec) {
     PS1_FN(StgFn, St0a_npc_rise_away_handlers[rec->f08])(rec);
 }
 
-/* Stg_talk_npc_setup (record); func_800322A8 (record, 3, rand () & 3); Stg_set_slot01_flags (record, 1); Stg_set_slot2_flag (record, 0); f46 = -0x10, f74 = 1; pos.y -= 0x50 and f20 = pos.y << 16; f08 advances; func_8001A050 (0x109, pos).
+/* Stg_talk_npc_setup (record); func_800322A8 (record, 3, rand () & 3); Stg_set_slot01_flags (record, 1); Stg_set_slot2_flag (record, 0); f46 = -0x10, f74 = 1; pos.y -= 0x50 and f20 = pos.y << 16; f08 advances; Sound_queue_command_at (0x109, pos).
  * Slot 0 of the rise-away actor's two-entry state table St0a_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *r) {
     u16 new_y;
@@ -632,7 +632,7 @@ void Stg_npc_rise_away_init(StgRec *r) {
     r->pos.y = new_y;
     r->f20 = (u32) new_y << 0x10;
     r->f08 = next;
-    func_8001A050(0x109, &r->pos);
+    Sound_queue_command_at(0x109, &r->pos);
 }
 
 s32 func_80048E6C(u8 *arg0);

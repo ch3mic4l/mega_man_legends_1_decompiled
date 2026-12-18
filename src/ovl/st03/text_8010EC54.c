@@ -111,7 +111,7 @@ void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 St03_roamer_frame_handlers[];
 extern u16 Game_stage;
@@ -219,10 +219,10 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St03_trigger_north_forest_scene(StgRec *actor);
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
 extern u32 St03_north_forest_scene_actor_handlers[];
 void St03_dispatch_north_forest_scene_actor(ObjHdr *h);
@@ -239,7 +239,7 @@ extern u32 St03_slow_walk_actor_mode_handlers[];
 void St03_slow_walk_actor_frame_update(StgRec *rec);
 void St03_defer_record_3C0_free_C934(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec);
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
 void St03_init_forest_dialog_lead(StgRec *rec);
 void St03_play_lead_walk_sound(StgRec *rec);
@@ -468,7 +468,7 @@ void Stg_intro_step(StgRec *rec) {
     case 22:
         if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
-            func_8001DA8C(0x238U);
+            Sce_flag_set(0x238U);
             pl->f00 |= 2;
             func_80031824((u8 *)rec);
         }
@@ -554,7 +554,7 @@ extern s16 Fade_timer;
 /* Switch on f09 with pl = the player record. 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC (f0C, f0D, two pad bytes) cleared, f09++.
  * 1: pl->f448 = 0x30, f09++, falls into 2. 2: when Fade_timer == 0: Player_post_request on pos with (2, 0, 5), f44 = 0x200, f56 = 0xA8C, f00 |= 2, the steering countdown (StgSteerSub countdown, at +0x34C) = 0xB4,
  * pos/pos2/the steering target (at +0x36C) and fix/fix2 are set from the player's pos and fix, pos.y -= 0x32, f09++. 3: countdown--, f09++ when it reaches 0, falls into 4.
- * 4: func_8002FEA4(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] == 0: Actor_work_clear(pl), pl->f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+ * 4: func_8002FEA4(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] == 0: Actor_work_clear(pl), pl->f00 |= 2, Sce_flag_set(0x239), f08 = 1, f09 = 0.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the countdown == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -601,7 +601,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         if (D_800987B0[0] == 0) {
             Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
-            func_8001DA8C(0x239);
+            Sce_flag_set(0x239);
             rec->f08 = 1;
             rec->f09 = 0;
         }
@@ -872,7 +872,7 @@ extern u32 St03_forest_actor_handlers[];
 /* The forest actor's per-frame class handler (entry 12 of St03_pool_60_handlers; the twin of St03_eighth_scale_actor_run): copies its position (+0x14) to +0x2C, the 16 bytes at
  * +0x1C to +0x34 and the angles at +0x54 to +0x5C (the previous-frame copies), sets the colour 0x808080 and a random halfword at +0xBE, runs the mode
  * St03_forest_actor_handlers[f08] (0 St03_forest_actor_init, then St03_forest_waypoint_actor_update, St03_defer_record_10C_free_0128), builds the matrix at +0x8C from the angles with a scale of 0x200,
- * calls func_8002C8CC(obj, 0x80, 0x200, 0) when bit 1 of the flag byte is set, and queues the hit test func_80051B68(obj, 1, -1, 0x1000008). */
+ * calls Shadow_queue_actor(obj, 0x80, 0x200, 0) when bit 1 of the flag byte is set, and queues the hit test func_80051B68(obj, 1, -1, 0x1000008). */
 void St03_forest_actor_run(ObjHdr *obj) {
     s32 scale[3];
 
@@ -888,7 +888,7 @@ void St03_forest_actor_run(ObjHdr *obj) {
     scale[2] = 0x200;
     ScaleMatrix(&((St03DrawRec *)obj)->mat, (VECTOR *)scale);
     if (((StgRec *)obj)->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x80, 0x200, 0);
     }
     func_80051B68((u8 *)obj, 1, -1, 0x1000008U);
 }
@@ -1378,7 +1378,7 @@ void Stg_route_actor_run(StgFx *fx) {
         func_80051B68((u8 *)fx, 1, -1, 0x01000008U);
     }
     if (((StgRec *)fx)->f00 & 2) {
-        func_8002C8CC((u8 *)fx, 0x104, 0x200, 1);
+        Shadow_queue_actor((u8 *)fx, 0x104, 0x200, 1);
     }
 }
 
@@ -1544,7 +1544,7 @@ void Stg_route_aim_point(StgRec *rec) {
 
 void Stg_route_actor_hit_on_contact(StgMove *mv);
 /* When f44 differs from the halfword at +0xEA it grows by f4C (once per call). Calls func_8002FEA4(rec, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec), moves the word at +0xDC to +0xE0 and stores
- * Math_distance_3s16_rec(pos, St03_route_points + i * 8) at +0xDC (i = the byte at +0xEC). When the old value is below the new one, i++: when i is then 0xD, f09 = 3, f4C = 0x200 and func_8001A050(0x180, pos);
+ * Math_distance_3s16_rec(pos, St03_route_points + i * 8) at +0xDC (i = the byte at +0xEC). When the old value is below the new one, i++: when i is then 0xD, f09 = 3, f4C = 0x200 and Sound_queue_command_at(0x180, pos);
  * otherwise (i not 0xD) f09 = 2, the halfword at +0xE4 = Bearing_between_svec(pos, St03_route_points + i * 8) & 0xFFF, the halfword at +0xE6 = |f56 - that| & 0xFFF (0x1000 minus it from 0x800 up)
  * and the halfword at +0xE8 = half of the one at +0xE6.
  * Slot 1 of the route actor's mode table St03_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -1577,7 +1577,7 @@ void Stg_route_walk_to_point(StgRec *rec) {
         if (i == 0xD) {
             rec->f09 = 3;
             rec->accel_x = 0x200;
-            func_8001A050(0x180, (StgPos *) pos);
+            Sound_queue_command_at(0x180, (StgPos *) pos);
             return;
         }
         rec->f09 = 2;

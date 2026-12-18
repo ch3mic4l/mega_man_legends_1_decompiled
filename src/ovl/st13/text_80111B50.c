@@ -308,7 +308,7 @@ void Stg_actor4e0_step(StgRec *rec) {
             }
             Pool_defer_class40_free((u8 *)rec);
             Stage_pickup_drop_row(rec, &rec->pos, rec->f0D);
-            func_8001A050(0xA1, &rec->pos);
+            Sound_queue_command_at(0xA1, &rec->pos);
             ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B; separate byte stores change 27 lines and the size */
             break;
         default:
@@ -483,7 +483,7 @@ void Stg_actor4e0_wander(StgRec *rec) {
             rec->f56 = (rec->f56 + 0x800) & 0xFFF;
         }
         if (rec->fA6 != 0) {
-            func_8001A050(0xD5, &rec->pos);
+            Sound_queue_command_at(0xD5, &rec->pos);
         }
         return;
     }
@@ -526,7 +526,7 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
                 spawned->f64 = grp->f02 & 0xFFF;
                 spawned->f9C = 0;
                 spawned->fA0 = 0;
-                func_8001A050(0xB2, &obj->pos);
+                Sound_queue_command_at(0xB2, &obj->pos);
             }
             if (obj->f0B < PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 0xB]) {
                 obj->f0B = obj->f0B + 1;
@@ -547,7 +547,7 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
         func_8002FEA4((u8 *)obj, 0x100, 0, 0);
         hit = func_8004B414((u8 *)obj);
         if (obj->fA6 != 0) {
-            func_8001A050(0xD5, &obj->pos);
+            Sound_queue_command_at(0xD5, &obj->pos);
         }
         if (hit & 0xF00) {
             obj->f09 = 9;
@@ -610,7 +610,7 @@ void Stg_actor4e0_drop_and_land(StgRec *obj) {
             obj->pos.y = top;
             obj->f20 = (u32)top << 16;
             grp->f04 = 3;
-            func_8001A050(0xD3, &obj->pos);
+            Sound_queue_command_at(0xD3, &obj->pos);
         } else {
             obj->pos.y = y;
             obj->f20 = (u32)(u16)y << 16;
@@ -661,7 +661,7 @@ void Stg_actor4e0_jump_up_and_land(StgRec *rec) {
             rec->pos.y -= 0x15E;
             rec->f180[0].vy -= 0x15E;
             rec->f20 = (u32)(s32)rec->pos.y << 16;
-            func_8001A050(0xD1, &rec->pos);
+            Sound_queue_command_at(0xD1, &rec->pos);
         }
         return;
     case 2:
@@ -678,7 +678,7 @@ void Stg_actor4e0_jump_up_and_land(StgRec *rec) {
             tab->timer = 0x2D;
             rec->pos.y = *(u16 *)((u8 *)rec + 0x51E) /* PS1-layout */;
             rec->f20 = (u32)(s32)rec->pos.y << 16;
-            func_8001A050(0xD2, &rec->pos);
+            Sound_queue_command_at(0xD2, &rec->pos);
         } else {
             rec->pos.y = oldY;
             rec->f20 = (u32)oldY << 16;
@@ -687,7 +687,7 @@ void Stg_actor4e0_jump_up_and_land(StgRec *rec) {
         /* fallthrough */
     case 3:
         if (rec->fA6 != 0) {
-            func_8001A050(0xD4, &rec->pos);
+            Sound_queue_command_at(0xD4, &rec->pos);
         }
         tab->timer--;
         if (tab->timer < 0) {
@@ -785,7 +785,7 @@ void Stg_actor4e0_hit_knock_up(StgRec *rec) {
             rec->f20 = (u32)ground << 0x10;
             if (rec->f6E <= 0) {
                 sub->flags |= 5;
-                func_8001A050(0xD3, (StgPos *)&rec->pos);
+                Sound_queue_command_at(0xD3, (StgPos *)&rec->pos);
                 return;
             }
             rec->state = 3;
@@ -861,7 +861,7 @@ void Stg_actor4e0_hit_bounce(StgRec *rec) {
         if (rec->f6E <= 0) {
             rec->f180[0].vy = rec->pos.y;
             sub->flags |= 5;
-            func_8001A050(0xD3, &rec->pos);
+            Sound_queue_command_at(0xD3, &rec->pos);
             return;
         }
         rec->state = 3;
@@ -912,7 +912,7 @@ void Stg_actor4e0_turn_to_player(StgRec *rec) {
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
         if (rec->fA6 != 0) {
-            func_8001A050(0xD5, &rec->pos);
+            Sound_queue_command_at(0xD5, &rec->pos);
         }
         return;
     }
@@ -939,7 +939,7 @@ void Stg_actor4e0_hop_to_player(StgRec *rec) {
         rec->accel_y = 0x40;
         sub->timer = 0x10;
         sub->f08 = 0;
-        func_8001A050(0xD1, &rec->pos);
+        Sound_queue_command_at(0xD1, &rec->pos);
         *(s16 *)((u8 *)rec + 0x51E) = func_80048E6C((u8 *)rec); /* PS1-layout */
         /* fall through */
     case 1:
@@ -953,7 +953,7 @@ void Stg_actor4e0_hop_to_player(StgRec *rec) {
             rec->pos.y = ground;
             rec->f20 = (u32)ground << 0x10;
             sub->timer = 0xD;
-            func_8001A050(0xD3, &rec->pos);
+            Sound_queue_command_at(0xD3, &rec->pos);
         } else {
             return;
         }
@@ -1005,7 +1005,7 @@ void Stg_actor4e0_return_to_area(StgRec *rec) {
         func_8002FEA4((u8 *)rec, 0x70, 0, 0);
         func_8004B414((u8 *)rec);
         if (rec->fA6 != 0) {
-            func_8001A050(0xD5, &rec->pos);
+            Sound_queue_command_at(0xD5, &rec->pos);
         }
         dx = rec->pos.x - St13_actor4e0_home_box_origin[0];
         dy = rec->pos.z - St13_actor4e0_home_box_origin[1];
@@ -1082,7 +1082,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
             if (sub->flags & 4) {
                 sub->f0A += dmg;
                 if (sub->f0A >= PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[rec->f0D * 16 + 9] * 16) { /* PS1-layout */
-                    func_8001A050(0xA2, &rec->pos);
+                    Sound_queue_command_at(0xA2, &rec->pos);
                     switch (rec->f09) {
                     case 0:
                         rec->f09 = 6;
@@ -1111,25 +1111,25 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                             }
                             Pool_defer_class40_free((u8 *)rec);
                             Stage_pickup_drop_row(rec, &rec->pos, rec->f0D);
-                            func_8001A050(0xA1, &rec->pos);
+                            Sound_queue_command_at(0xA1, &rec->pos);
                         }
                         break;
                     }
                     ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: one halfword over state and f0B */
                     sub->f0A = 0;
                 } else {
-                    func_8001A050(0xA0, &rec->pos);
+                    Sound_queue_command_at(0xA0, &rec->pos);
                 }
             } else {
                 id = 0xA0;
                 if (sub->f0A >= PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[rec->f0D * 16 + 9] * 16) { /* PS1-layout */
                     id = 0xA2;
                 }
-                func_8001A050(id, &rec->pos);
+                Sound_queue_command_at(id, &rec->pos);
             }
             rec->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
     }
     return 1;
@@ -1351,7 +1351,7 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
     case 5:
         if (Fade_timer == 0 && (*PS1_P(u8, gate->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
-            func_8001DA8C(0x21);
+            Sce_flag_set(0x21);
             gate->step = 0xA;
         }
         /* fallthrough */
@@ -1462,7 +1462,7 @@ void Stg_anim_palette_step(StgAnim *a) {
         return;
     }
     if (a->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
+        Memory_copy_blocks32(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
 

@@ -17,7 +17,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -114,7 +114,7 @@ extern u32 St09_two_child_actor_handlers[];
 void Stg_two_child_actor_update(ObjHdr *h);
 void Hud_row_remove_object(void *);
 s32 Stg_take_hit_mark_children(StgRec *);
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 extern u32 St09_two_child_actor_mode_handlers[];
 extern s8 Game_stage[];
 void Stg_two_child_actor_step_hud(StgRec *arg0);

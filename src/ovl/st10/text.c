@@ -109,10 +109,10 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     if (Sce_flag_test(0x21B) == 0 && Sce_flag_test(0x21A) != 0 && D_800C1B72 >= 0xB) {
-        func_8001DA8C(0x21B);
+        Sce_flag_set(0x21B);
     }
     if (Sce_flag_test(0x218) == 0 && Sce_flag_test(0x217) != 0 && D_800C1B72 >= 0xB) {
-        func_8001DA8C(0x218);
+        Sce_flag_set(0x218);
     }
     if (D_800C1B61[0] == 0) {
         if (Sce_flag_test(0x21B) != 0) {
@@ -178,7 +178,7 @@ void Stg_setup_yass_entry_flag_48(TitleCtl *entry) {
         Scene_spawn_list(St10_yass_entry_spawn_list);
         if (Sce_flag_test(0x48U) == 0) {
             Scene_start_transition(0x63);
-            func_8001DA8C(0x48U);
+            Sce_flag_set(0x48U);
         } else {
             actor = (StgRec *)Scene_spawn_record(St10_yass_later_visit_spawn_record);
             actor->f06 = actor->f06 & 0xDF;
@@ -293,7 +293,7 @@ s32 St10_flag_1FF_set_with_flag_21B_spawn(TitleCtl *h) {
     if ((*(u8 *)&D_800989FC == 0) && (Sce_flag_test(0x21BU) != 0) && (Sce_flag_test(0x229U) == 0)) {
         Scene_spawn_preserving_slot(St10_flag_21B_spawn_record);
     }
-    func_8001DA8C(0x1FFU);
+    Sce_flag_set(0x1FFU);
     return 0;
 }
 
@@ -307,21 +307,21 @@ s32 Stg_spawn_yass_flag_1E_records(TitleCtl *unused) {
         Scene_spawn_preserving_slot(St10_yass_flag_1E_spawn_records + 0x14);
         Scene_spawn_preserving_slot(St10_yass_flag_1E_spawn_records + 0x28);
     }
-    func_8001DA8C(0x1FFU);
+    Sce_flag_set(0x1FFU);
     return 0;
 }
 
 /* The area handler in slots 2 and 3 of St10_entry_scene_handlers (Stg_area_handler_run, by area D_800C1B61[0]): sets scene flag 0x1FF
  * (the flag that switches Stg_area_handler_run to its second table) and returns 0. Same code as the other slot pair. */
 s32 Stg_flag_1FF_set_areas_2_3(TitleCtl *h) {
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
 /* The area handler in slots 4 and 5 of St10_entry_scene_handlers (Stg_area_handler_run, by area D_800C1B61[0]): sets scene flag 0x1FF
  * (the flag that switches Stg_area_handler_run to its second table) and returns 0. Same code as the other slot pair. */
 s32 Stg_flag_1FF_set_areas_4_5(TitleCtl *h) {
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
@@ -430,7 +430,7 @@ void Stg_step_camera_and_scene_scripts(StgHdlRec *obj) {
 /* Stg_init_yass_scene_controller installs St10_yass_scene_cues. Its first two cue rows share this empty callback. */
 void St10_idle_yass_scene_cue(StgHdlRec *unused) {}
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 void func_800318D8(u8 *);
 extern s16 Fade_timer;
 extern u32 Scene_slot_actors[]; /* main's table of actor addresses */
@@ -507,7 +507,7 @@ void Stg_step_yass_player_cue_sequence(StgRec *record) {
         return;
     case 8:
         player->f0D++;
-        func_8001F158();
+        Scene_advance_script_record();
         return;
     }
 }
@@ -689,7 +689,7 @@ void Stg_hopper_init(u8 *hdr) {
 }
 
 void func_80032488(void *);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St10_shadow_actor_mode_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
@@ -728,7 +728,7 @@ void Stg_actor_shadow_step(u8 *object) {
     else
         func_80032488(actor);
     if (actor->f00 & 2)
-        func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
         /* Keep the position read in each F2 arm. Hoisting it changes 21 lines and grows 644 B to 676 B. */
         if (actor->f01) {
@@ -940,7 +940,7 @@ PS1_LAYOUT(St10Tail348b, 0x38);
  * and f0B and enters case 0,
  * which falls into 1/2. 0: fAC = 4, f110 = 7, f0B = 0, state++, sub f8 and f4 = 0, sub flags = (flags | 0x20) &
  * 0xFFB3, f44 = 0x100, f46 = -0x300, f4E = 0x80, plays
- * func_8001A050(0xA2). 1/2: func_8002FEA4, f46 += f4E, func_8004B414; a hit mask 0xF00 adds 0x800 to f56; a
+ * Sound_queue_command_at(0xA2). 1/2: func_8002FEA4, f46 += f4E, func_8004B414; a hit mask 0xF00 adds 0x800 to f56; a
  * hit mask 0x1000 plays 0xDA, sets f44 = 0x60, f46 = -0x200 and state++, and only when sub flags mask 0x40 is clear it
  * also
  * sets that mask and, when mask 0x80 was already set and f34 < 3, does f34++ and Stage_pickup_drop_row, then sets mask 0x80.
@@ -1000,7 +1000,7 @@ enter_fall:
         obj->vel_x = 0x100;
         obj->vel_y = -0x300;
         obj->accel_y = 0x80;
-        func_8001A050(0xA2, &obj->pos);
+        Sound_queue_command_at(0xA2, &obj->pos);
         /* fall through */
     case 1:
     case 2:
@@ -1022,7 +1022,7 @@ enter_fall:
                     }
                     t->flags = t->flags | 0x80;
                 }
-                func_8001A050(0xDA, &obj->pos);
+                Sound_queue_command_at(0xDA, &obj->pos);
                 obj->vel_x = 0x60;
                 obj->vel_y = -0x200;
                 obj->state++;
@@ -1136,7 +1136,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                  */
                 tail->fA = tail->fA + amount;
                 if ((*(u32 *)((u8 *)tail + 0x14) /* PS1-layout */ & 0x20000000) || ((s16)tail->fA >= PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[0x19] /* PS1-layout */)) {
-                    func_8001A050(0xA2, &obj->pos);
+                    Sound_queue_command_at(0xA2, &obj->pos);
                     turn = func_80031F84(&obj->pos, (u8 *)tail + 0x1C /* PS1-layout */, obj->f56, 0);
                     obj->f56 = turn + 0x800;
                     if (turn & 0xFFFF0000) {
@@ -1148,11 +1148,11 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                 }
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             } else {
-                func_8001A050(0xA0, &obj->pos);
+                Sound_queue_command_at(0xA0, &obj->pos);
             }
             obj->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &obj->pos);
+            Sound_queue_command_at(0xA3, &obj->pos);
         }
     }
     return 1;
@@ -1257,7 +1257,7 @@ void func_80051B68(u8 *, s32, s32, u32);
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St10_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St10_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St10_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -1291,7 +1291,7 @@ void Stg_near_actor_step(StgRec *actor) {
             func_80032488(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+            Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         if (sub->flags & 2) { /* matching form: the call is repeated in both arms (one call with a selected argument changes the code) */
             func_80051B68((u8 *)actor, 1, -1, 0);
@@ -2673,7 +2673,7 @@ extern u32 St10_watcher_mode_handlers[];
 /* Slot 1 of the watcher's kind table St10_watcher_handlers (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
  * and a rand() seed over sub.f2/sub.cnt, calls Stg_watcher_clear_player_selection on sub mask 0x0002, then the state handler St10_watcher_mode_handlers[f09] (0
  * Stg_watch_turn_to_home_facing, 1 Stg_watch_player_fidget); sub mask 0x0001 resets f09 (when below 2), state and f0B. Then the animation restart
- * or step, func_8002C8CC on f00 mask 0x02, func_80051B68 on f00 mask 0x01. Same family as st04's copy (relocation-masked match). */
+ * or step, Shadow_queue_actor on f00 mask 0x02, func_80051B68 on f00 mask 0x01. Same family as st04's copy (relocation-masked match). */
 void Stg_watcher_frame_update(StgRec *obj) {
     StgSub *sub = &obj->sub; /* kept in a register for the last flags update: the original reaches it through this pointer */
     u8 animation;
@@ -2707,7 +2707,7 @@ void Stg_watcher_frame_update(StgRec *obj) {
         func_80032488(obj);
     }
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     if (obj->f00 & 1) {
         func_80051B68((u8 *)obj, 1, -1, 0);
@@ -2832,7 +2832,7 @@ s32 Stg_watcher_clear_player_selection(StgRec *record) {
 extern u32 St10_actor_slot_handlers[];
 
 /* pos2/fix2/rot2 = pos/fix/rot, calls St10_actor_slot_handlers[f03](obj), and when f00 has mask 0x02 calls
- * func_8002C8CC(obj, 0xC, 0x200, 0).
+ * Shadow_queue_actor(obj, 0xC, 0x200, 0).
  * Entry of the kind table St10_pool_20_kind_10_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -2843,7 +2843,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     m->rot2 = m->rot;
     PS1_FN(StgFn, St10_actor_slot_handlers[obj->f03])(obj);
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0xC, 0x200, 0);
     }
 }
 

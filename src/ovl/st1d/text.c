@@ -272,18 +272,18 @@ void St1d_step_damage_dispatch(StgRec *rec) {
                     sound_id = 0xA0;
                     sound_pos = &rec->pos;
                 }
-                func_8001A050(sound_id, sound_pos);
+                Sound_queue_command_at(sound_id, sound_pos);
             }
             rec->f15E = 0x7FFF;
         } else {
             if (fx->eff18.word & 0x00FFFFFF) { /* PS1-layout */
-                func_8001A050(0xA3, &rec->pos);
+                Sound_queue_command_at(0xA3, &rec->pos);
             }
             if (fx->eff28.word & 0x00FFFFFF) { /* PS1-layout */
-                func_8001A050(0xA3, &rec->pos);
+                Sound_queue_command_at(0xA3, &rec->pos);
             }
             if (fx->eff30.word & 0x00FFFFFF) { /* PS1-layout */
-                func_8001A050(0xA3, &rec->pos);
+                Sound_queue_command_at(0xA3, &rec->pos);
             }
         }
     } else if ((s8)rec->f0F != 0) {
@@ -291,16 +291,16 @@ void St1d_step_damage_dispatch(StgRec *rec) {
         rec->f0F = rec->f0F - 1;
     } else {
         if (fx->eff20.word & 0x00FFFFFF) {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
         if (fx->eff18.word & 0x00FFFFFF) {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
         if (fx->eff28.word & 0x00FFFFFF) {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
         if (fx->eff30.word & 0x00FFFFFF) {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
     }
     if ((fx->f5B != 2) && (rec->f0C & 0x40)) {
@@ -344,7 +344,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
         Position_add_rotated_offset(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, 0);
         func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff20, (s8)rec->f73 | 0x04080000, 0, 0);
         if (!(rec->f0C & 1) && (rec->fA6 & 2)) {
-            func_8001A050(0x1C3, &rec->pos);
+            Sound_queue_command_at(0x1C3, &rec->pos);
         }
     }
     func_80032488(rec);
@@ -895,7 +895,7 @@ void St1d_path_start_link_wait(StgRec *rec) {
 }
 
 /* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
- * (fA6 bit 2: func_8001A050 sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6
+ * (fA6 bit 2: Sound_queue_command_at sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6
  * (func_800322A8) and advances its state. With one that is also the object bytes f0E / f0D name, the same flags are handled on that object
  * (func_80036294 looks it up) and, once its fA7 is -1, the record advances and the object gets bit 4 set and bit 3 cleared in its flag byte at +0xE.
  * With any other object the state just advances. What the object is is not read yet. */
@@ -906,7 +906,7 @@ void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
     id = rec->st1dFx.f5A;
     if (id == 0xFF) {
         if (rec->fA6 & 4) {
-            func_8001A050(0x1C4, &rec->pos);
+            Sound_queue_command_at(0x1C4, &rec->pos);
         }
         if (rec->fA6 & 1) {
             rec->f0C = rec->f0C & 0xFD;
@@ -919,7 +919,7 @@ void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
     } else if (((s8)rec->f0E == id) || (rec->f0D == id)) {
         target = (StgRec *)func_80036294(id);
         if (target->fA6 & 4) {
-            func_8001A050(0x1C4, &target->pos);
+            Sound_queue_command_at(0x1C4, &target->pos);
         }
         if (target->fA6 & 1) {
             target->f0E = target->f0E & 0xFD;
@@ -1146,7 +1146,7 @@ void Stg_link_wait_step(StgRec *rec) {
 }
 
 /* Step handler of a stage object that is linked to one other object by a byte at record +0x43A (0xFF: no link). Without a
- * link: when bit 8 of fA6 is set it plays sound 0x1C5 (func_8001A050) at the object's position and, once fA7 is -1, clears the
+ * link: when bit 8 of fA6 is set it plays sound 0x1C5 (Sound_queue_command_at) at the object's position and, once fA7 is -1, clears the
  * byte at +0x0A and the halfword at +0x42E, sets fAC to 1, clears bit 0 of f0C and calls func_800322A8(rec, 1, 0). With a link
  * that is the object's own f0D/f0E (as a signed byte) it does the same for the linked object: plays the sound at that
  * object's position, and when its byte +0xA7 is -1 clears its bit 0x20 of +0xE and then does the unlinking above, clearing
@@ -1160,7 +1160,7 @@ void Stg_path_step_clear_link(StgRec *record) {
 
     if (record->st1dFx.f5A == 0xFF) {
         if (record->fA6 & 8) {
-            func_8001A050(0x1C5, &record->pos);
+            Sound_queue_command_at(0x1C5, &record->pos);
         }
         if (record->fA7 == -1) {
             record->state = 0;
@@ -1172,7 +1172,7 @@ void Stg_path_step_clear_link(StgRec *record) {
     } else if (((s8)record->f0E == record->st1dFx.f5A) || (record->f0D == record->st1dFx.f5A)) {
         linked_actor = (StgRec *)func_80036294(record->st1dFx.f5A);
         if (linked_actor->fA6 & 8) {
-            func_8001A050(0x1C5, &linked_actor->pos);
+            Sound_queue_command_at(0x1C5, &linked_actor->pos);
         }
         if (linked_actor->fA7 == -1) {
             linked_actor->f0E = linked_actor->f0E & 0xDF;
@@ -1228,7 +1228,7 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
     s32 completion_marker;
 
     if (rec->fA6 & 8) {
-        func_8001A050(0x1C5, &rec->pos);
+        Sound_queue_command_at(0x1C5, &rec->pos);
     }
     completion_marker = rec->fA7;
     if (completion_marker == -1) {
@@ -1236,7 +1236,7 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
         if ((s8)rec->f0E == rec->st1dFx.f5A || rec->f0D == rec->st1dFx.f5A) {
             linked_record = (StgRec *)func_80036294(rec->st1dFx.f5A);
             if (linked_record->fA6 & 8) {
-                func_8001A050(0x1C5, &linked_record->pos);
+                Sound_queue_command_at(0x1C5, &linked_record->pos);
             }
             if (linked_record->fA7 == completion_marker) {
                 rec->anim_id = 3;
@@ -1463,7 +1463,7 @@ void Stg_obj_links_update(ObjHdr *h) {
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13A)) = sub->f3C;
     Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     for (sub->f4C = 0; sub->f4C < 2; sub->f4C++) { /* the index lives in the record, as the asm tests memory each time */
         Subcity_child_step_saved_position = ((StgMove *)obj)->pos;

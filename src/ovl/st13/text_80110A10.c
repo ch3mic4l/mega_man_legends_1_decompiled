@@ -427,7 +427,7 @@ void Stg_intro_step(StgRec *rec) {
     case 22:
         if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
-            func_8001DA8C(0x238U);
+            Sce_flag_set(0x238U);
             pl->f00 |= 2;
             func_80031824((u8 *)rec);
         }
@@ -565,7 +565,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         if (D_800987B0[0] == 0) {
             Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
-            func_8001DA8C(0x239U);
+            Sce_flag_set(0x239U);
             rec->f08 = 1;
             rec->f09 = 0;
         }
@@ -709,7 +709,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
     return 1;
 }
 
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_anim_step_pose(void *);
 void Actor_pose_build_yaw(u8 *);
@@ -718,7 +718,7 @@ extern u32 St13_actor4e0_frame_handlers[];
 
 /* Per-frame step of the +0x4E0 actor (the one-slot ObjCall table D_80116070): saves fAC into fAD, snapshots pos/fix/rot, sets
  * colour 0x4210 and a rand() halfword at +0x4E2, runs the state handler St13_actor4e0_frame_handlers[f08] (0 Stg_actor4e0_init, 1
- * Stg_actor4e0_step), restarts or steps the animation, then the common tail (Actor_pose_build_yaw, func_8002C8CC); with f00 mask 0x01 and
+ * Stg_actor4e0_step), restarts or steps the animation, then the common tail (Actor_pose_build_yaw, Shadow_queue_actor); with f00 mask 0x01 and
  * group flag 8 it queues a near object from +0x180, and it clears the word +0x4F4. Same family as st00's copy (relocation-masked
  * match). The +0x4E0 area is the typed StgNear4E0 (D7 typed sub-record ruling, 2026-10-26). */
 void Stg_actor4e0_frame_update(ObjHdr *h) {
@@ -742,7 +742,7 @@ void Stg_actor4e0_frame_update(ObjHdr *h) {
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13C)) = near->f38;
     Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x80, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x80, 0x200, 0);
     }
     if ((obj->f00 & 1) && (near->flags & 8)) {
         near->pos = obj->f180[0];

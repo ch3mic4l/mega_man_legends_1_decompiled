@@ -915,7 +915,7 @@ void Actor_work_clear(u8 *);
    4: when Fade_timer == 0 and (the byte at c->cb is 0xFF or Scene_check_skip_request() != 0): Fade_start_task(0xA), state++; falls to 5.
    5: Stg_run_row_handler(c), Camera_step_scene_script(), Scene_step_script_record(); then, if state is 5 by then and Fade_timer == 0, the D_800C3560..D_800C3571 block is set
    (D_800C356C = 2, Stage_request_stage = 6, Stage_request_entry = 1 if Stage_choice_get_for_stage(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
-   c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, Actor_work_clear(pl), func_8001DA8C(0x19). */
+   c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, Actor_work_clear(pl), Sce_flag_set(0x19). */
 /* Advances the title scene after requesting disc cue 0x20000008.
  * Restores player control and sets scene flag 0x19 on completion. */
 void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
@@ -981,7 +981,7 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
             Cd_enqueue_2(0, 1, 0);
             player->f00 |= 1;
             Actor_work_clear((u8 *)player);
-            func_8001DA8C(0x19);
+            Sce_flag_set(0x19);
         }
         break;
     }
@@ -1299,7 +1299,7 @@ void Stg_run_row_handler_b(StgHdlRec *h) {
 
 /* Same state machine as Stg_step_scene_disc_cue_08 (states 0-5), calling Title_load_scene_records_alt and Stg_run_row_handler_b, with Cd_enqueue_4_id(0x20000011) in state 0. The final block (state 5, Fade_timer == 0)
    sets D_800C356C = 2, Stage_request_stage = 0xD, D_800C3560 = 0x708, D_800C3562 = -0x81, D_800C3564 = 0x50, D_800C356A = 0x800, Stage_request_entry = 0, D_800C3570 = 2, D_800C3571 = 0xFF;
-   then c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, Actor_work_clear(pl), func_8001DA8C(0x54). */
+   then c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, Actor_work_clear(pl), Sce_flag_set(0x54). */
 /* Loads CD request 0x20000011, runs the scene callbacks, restores player control and sets scene flag 0x54. */
 void Title_step_scene_54_exit(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1359,7 +1359,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
             Cd_enqueue_2(0, 1, 0);
             pl->f00 |= 1;
             Actor_work_clear((u8 *)D_800B51B0); /* reloaded, as above */
-            func_8001DA8C(0x54);
+            Sce_flag_set(0x54);
         }
         break;
     }
@@ -1430,11 +1430,11 @@ void Stg_step_selected_animation(StgRec *a) {
     }
 }
 
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* A handler of St07_scene_actor_handlers (StgFn, f0C selects it): the first time (byte +9 == 0) starts the animation the signed byte +0xD names and
- * counts it, afterwards runs func_80032488; then calls func_8002C8CC with 0x50 when the halfword +0x158 is 0x400, else 0x28. */
-/* Steps animation f0D and calls func_8002C8CC with radius 0x50 for scale 0x400, otherwise 0x28. */
+ * counts it, afterwards runs func_80032488; then calls Shadow_queue_actor with 0x50 when the halfword +0x158 is 0x400, else 0x28. */
+/* Steps animation f0D and calls Shadow_queue_actor with radius 0x50 for scale 0x400, otherwise 0x28. */
 void Stg_step_scaled_actor_radius(StgRec *a) {
     s32 n;
 
@@ -1448,13 +1448,13 @@ void Stg_step_scaled_actor_radius(StgRec *a) {
     if ((s16)a->scale_xy == 0x400) { /* NEEDED: removing s16 gives 1 differing line. */
         n = 0x50;
     }
-    func_8002C8CC((u8 *)a, n, 0x200, 0);
+    Shadow_queue_actor((u8 *)a, n, 0x200, 0);
 }
 
 extern s32 D_800C4C58;
 
 /* A handler of St07_scene_actor_handlers (StgFn): while the counter D_800C4C58 is below 0x14 it moves pos.z by -3 and fix.z by -0x39581, below 0x28 it
- * moves pos.x by +1, pos.z by -1, fix.x by +0x19581 and fix.z by -0x19581; then the same first-call/step/func_8002C8CC tail as Stg_step_scaled_actor_radius
+ * moves pos.x by +1, pos.z by -1, fix.x by +0x19581 and fix.z by -0x19581; then the same first-call/step/Shadow_queue_actor tail as Stg_step_scaled_actor_radius
  * (always 0x28). */
 /* Moves along two segments selected by D_800C4C58, then advances animation and applies radius 0x28. */
 void Stg_step_scene_actor_path(StgRec *a) {
@@ -1473,12 +1473,12 @@ void Stg_step_scene_actor_path(StgRec *a) {
     } else {
         func_80032488(a);
     }
-    func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
+    Shadow_queue_actor((u8 *)a, 0x28, 0x200, 0);
 }
 
 
 /* A handler of St07_scene_actor_handlers (StgFn): func_8002FEA4 with 0x80, 0 and 0 on the record, then the tail of Stg_step_scene_actor_path (first call / step,
- * func_8002C8CC with 0x28). */
+ * Shadow_queue_actor with 0x28). */
 /* Applies func_8002FEA4 with 0x80, then advances animation f0D and applies radius 0x28. */
 void Stg_step_actor_motion_80(StgRec *a) {
     func_8002FEA4((u8 *)a, 0x80, 0, 0);
@@ -1488,11 +1488,11 @@ void Stg_step_actor_motion_80(StgRec *a) {
     } else {
         func_80032488(a);
     }
-    func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
+    Shadow_queue_actor((u8 *)a, 0x28, 0x200, 0);
 }
 
 /* A handler of St07_scene_actor_handlers (StgFn): while D_800C4C58 is below 0x14 move pos and fix by -3 / -0x39581 in x and z, below 0x28 by -1 /
- * -0x19581 in z only; then the tail of Stg_step_scene_actor_path (first call / step, func_8002C8CC with 0x50 as the radius). */
+ * -0x19581 in z only; then the tail of Stg_step_scene_actor_path (first call / step, Shadow_queue_actor with 0x50 as the radius). */
 /* Moves diagonally then along z according to D_800C4C58, advances animation and applies radius 0x50. */
 void Stg_step_large_actor_path(StgRec *a) {
     if (D_800C4C58 < 0x14) {
@@ -1510,11 +1510,11 @@ void Stg_step_large_actor_path(StgRec *a) {
     } else {
         func_80032488(a);
     }
-    func_8002C8CC((u8 *)a, 0x50, 0x200, 0);
+    Shadow_queue_actor((u8 *)a, 0x50, 0x200, 0);
 }
 
 /* A handler of St07_scene_actor_handlers (StgFn): once D_800C4C58 is 0x4C or more func_8002FEA4 with 0x100, 0 and 0 on the record, then the tail of
- * Stg_step_large_actor_path (first call / step, func_8002C8CC with 0x50 as the radius). */
+ * Stg_step_large_actor_path (first call / step, Shadow_queue_actor with 0x50 as the radius). */
 /* After scene counter 0x4B applies func_8002FEA4 with 0x100, then advances animation and applies radius
  * 0x50. */
 void Stg_step_delayed_actor_motion(StgRec *a) {
@@ -1527,12 +1527,12 @@ void Stg_step_delayed_actor_motion(StgRec *a) {
     } else {
         func_80032488(a);
     }
-    func_8002C8CC((u8 *)a, 0x50, 0x200, 0);
+    Shadow_queue_actor((u8 *)a, 0x50, 0x200, 0);
 }
 
 /* A handler of St07_scene_actor_handlers (StgFn): first call (byte +9 == 0): func_800322A8 with the signed byte +0xD and 0, then count it. Afterwards,
  * by D_800C4C58: 0x51..0x7C func_8002FEA4 with 0x80, 0 and 0 then func_80032488; 0x7D..0x8A the same call, then func_800322A8 with 0x13
- * instead of func_80032488 when the counter (read again) is exactly 0x7D; otherwise func_80032488 alone. Ends with func_8002C8CC and
+ * instead of func_80032488 when the counter (read again) is exactly 0x7D; otherwise func_80032488 alone. Ends with Shadow_queue_actor and
  * 0x28. */
 /* Uses scene frame ranges to apply motion 0x80 and animation 0x13 at frame 0x7D, then applies radius 0x28. */
 void Stg_step_scene_actor_animation(StgRec *a) {
@@ -1554,11 +1554,11 @@ void Stg_step_scene_actor_animation(StgRec *a) {
     } else {
         func_80032488(a);
     }
-    func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
+    Shadow_queue_actor((u8 *)a, 0x28, 0x200, 0);
 }
 
 /* A handler of St07_scene_actor_handlers (StgFn, entry 0x8010669C): func_8002FEA4 with 0x40, 0 and 0; first call (byte +9 == 0) func_800322A8 with the
- * signed byte +0xD and 0, then count it; afterwards func_80032488. Ends with func_8002C8CC and 0x28. */
+ * signed byte +0xD and 0, then count it; afterwards func_80032488. Ends with Shadow_queue_actor and 0x28. */
 /* Applies func_8002FEA4 with 0x40, advances animation f0D and applies radius 0x28. */
 void Stg_step_actor_motion_40(StgRec *a) {
     func_8002FEA4((u8 *)a, 0x40, 0, 0);
@@ -1568,7 +1568,7 @@ void Stg_step_actor_motion_40(StgRec *a) {
     } else {
         func_80032488(a);
     }
-    func_8002C8CC((u8 *)a, 0x28, 0x200, 0);
+    Shadow_queue_actor((u8 *)a, 0x28, 0x200, 0);
 }
 
 void Stg_step_optional_actor_animation(StgRec *actor);
@@ -1788,7 +1788,7 @@ void St07_dispatch_animated_actor(ObjHdr *hdr) {
 /* An actor slot's handler (ObjCall: St07_pool_20_handler_rows[40][10], by kind 40 / sub 10, the table at scratchpad 0x58 of main's first object loop,
  * row St07_pool_20_kind_28_subhandlers): on the first call (byte +8 == 0) the set-up of Stg_step_scripted_actor (flag bit 1, animation 0, size words 0x200, colour
  * 0x4210, the height func_80048E6C finds into pos.y and fix.y), then func_800322A8 with 0x13 and 0, and counts it. Afterwards it copies
- * the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and runs func_80032488. Ends with func_8002C8CC and 0x30. */
+ * the motion block (pos2 = pos, fix2 = fix, rot2 = rot) and runs func_80032488. Ends with Shadow_queue_actor and 0x30. */
 /* Neutral name (m7-stgapply25fix r1): the first call sets pos.y = incoming pos.y + func_80048E6C's result, so the actor is
  * not shown to start on the floor; animation 0x13, later frames copy the motion block and step the animation; radius 0x30. */
 void St07_step_actor_anim_13(ObjHdr *h) {
@@ -1816,7 +1816,7 @@ void St07_step_actor_anim_13(ObjHdr *h) {
         ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
         func_80032488(a);
     }
-    func_8002C8CC((u8 *)a, 0x30, 0x200, 0);
+    Shadow_queue_actor((u8 *)a, 0x30, 0x200, 0);
 }
 
 /* An actor slot's handler (ObjCall: St07_pool_20_handler_rows[43][10], by kind 43 / sub 10, row St07_pool_20_kind_2B_subhandlers): the same as St07_step_actor_anim_13 with animation 0
@@ -1848,7 +1848,7 @@ void St07_step_actor_anim_0(ObjHdr *h) {
         ((StgMove *)a)->rot2 = ((StgMove *)a)->rot;
         func_80032488(a);
     }
-    func_8002C8CC((u8 *)a, 0x30, 0x200, 0);
+    Shadow_queue_actor((u8 *)a, 0x30, 0x200, 0);
 }
 
 void Stg_step_actor_animation_b(StgRec *actor);
@@ -2955,9 +2955,9 @@ void Stg_anim_update(StgRec *r) {
 extern u16 St07_anim_palette_bases[];
 extern u16 St07_anim_palette_counts[];
 extern u16 St07_anim_palette_fades[];
-void func_800176DC(void *, void *, s32);
+void Memory_copy_blocks32(void *, void *, s32);
 
-/* With k = f03 * 3 selecting base St07_anim_palette_bases[k], count St07_anim_palette_counts[k] and mode St07_anim_palette_fades[k]: when the mode is nonzero, writes count colours into D_800AD168[base + i], each channel (5-bit R, G, B of a 16-bit colour) linearly interpolated from prev_image to cur_image by f0D / f0C, with the top bit set; when the mode is 0 and f0D == 0, copies count / 16 units from prev_image to D_800AD168 + base via func_800176DC. */
+/* With k = f03 * 3 selecting base St07_anim_palette_bases[k], count St07_anim_palette_counts[k] and mode St07_anim_palette_fades[k]: when the mode is nonzero, writes count colours into D_800AD168[base + i], each channel (5-bit R, G, B of a 16-bit colour) linearly interpolated from prev_image to cur_image by f0D / f0C, with the top bit set; when the mode is 0 and f0D == 0, copies count / 16 units from prev_image to D_800AD168 + base via Memory_copy_blocks32. */
 /* The palette step of the animation record (called by Stg_anim_update).
  * Interpolates five-bit colour channels between palette images, or copies
  * the prior palette in copy mode. */
@@ -2990,7 +2990,7 @@ void Stg_anim_palette_step(StgRec *actor) {
         }
     } else {
         if (actor->f0D == 0) {
-            func_800176DC(PS1_P(u16, ((StgAnim *)actor)->prev_image), (u16 *)D_800AD168 + base, count / 16);
+            Memory_copy_blocks32(PS1_P(u16, ((StgAnim *)actor)->prev_image), (u16 *)D_800AD168 + base, count / 16);
         }
     }
 }

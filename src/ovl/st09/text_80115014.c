@@ -19,7 +19,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -116,7 +116,7 @@ extern u32 St09_two_child_actor_handlers[];
 void Stg_two_child_actor_update(ObjHdr *h);
 void Hud_row_remove_object(void *);
 s32 Stg_take_hit_mark_children(StgRec *);
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 extern u32 St09_two_child_actor_mode_handlers[];
 extern s8 Game_stage[];
 void Stg_two_child_actor_step_hud(StgRec *arg0);
@@ -174,7 +174,7 @@ void Stg_child_dash_and_return(StgRec *r) {
         blk->f04 = 0xA;
         blk->f06 = 0;
         blk->f00 = (blk->f00 & 0xFFEF) | 0x48;
-        func_8001A050(0xC5, &r->pos);
+        Sound_queue_command_at(0xC5, &r->pos);
     case 1:
         t = blk->f04 - 1;
         blk->f04 = t;
@@ -219,7 +219,7 @@ void Stg_child_dash_and_return(StgRec *r) {
                 r->state = 5;
                 r->f0E |= 4;
                 Camera_set_shake_offset(0xA);
-                func_8001A050(0xC6, &r->pos);
+                Sound_queue_command_at(0xC6, &r->pos);
             }
         }
         if (Bearing_in_windows_vec((VECTOR *)&pl->fix, (s32)pl->rot.y, 0x800, (VECTOR *)&((StgMove *)r)->fix, r->f56, 0x400) != 0) {
@@ -234,7 +234,7 @@ void Stg_child_dash_and_return(StgRec *r) {
             r->state = 5;
             r->f0E |= 4;
             Camera_set_shake_offset(0xA);
-            func_8001A050(0xC6, &r->pos);
+            Sound_queue_command_at(0xC6, &r->pos);
         }
         if (r->vel_x == 0) {
             r->state = 5;
@@ -293,7 +293,7 @@ move_step:
         }
         r->state = 8;
         blk->f04 = 4;
-        func_8001A050(0xC7, &r->pos);
+        Sound_queue_command_at(0xC7, &r->pos);
     case 8:
         t = blk->f04 - 1;
         blk->f04 = t;
@@ -345,13 +345,13 @@ s32 Stg_child_take_hit(StgRec *r) {
             if (r->f6E <= 0) {
                 r->f09 = 1;
                 STG_SET_BYTE_PAIR(r->state, r->f0B, 0, 0);
-                func_8001A050(0xA2, &r->pos);
+                Sound_queue_command_at(0xA2, &r->pos);
             } else {
-                func_8001A050(0xA0, &r->pos);
+                Sound_queue_command_at(0xA0, &r->pos);
             }
             r->fB4 = 0x00FFFFFF;
         } else {
-            func_8001A050(0xA3, &r->pos);
+            Sound_queue_command_at(0xA3, &r->pos);
         }
     }
     return 1;
@@ -429,7 +429,7 @@ extern s32 St09_pacing_object_scale_vz;
 
 /* Per-frame step of one st09 object kind: saves pos/fix/rot to their copies, sets the colour and a rand() noise halfword, plays
  * sound 0xA3 on flag bits 0x39000000, runs the handler St09_pacing_object_mode_handlers[f09], then copies pos for drawing, builds the scaled matrix
- * and, by f00 mask 2 / mask 1, calls func_8002C8CC and adds a near-object record (func_800341BC). */
+ * and, by f00 mask 2 / mask 1, calls Shadow_queue_actor and adds a near-object record (func_800341BC). */
 void St09_update_pacing_object(StgRec *rec) {
     StgMove *move = (StgMove *)rec;
     St09Tail8C *kind = (St09Tail8C *)rec; /* PS1-layout */
@@ -440,7 +440,7 @@ void St09_update_pacing_object(StgRec *rec) {
     rec->fB4 = 0x808080;
     kind->noise = rand();
     if (kind->near[0] & 0x39000000) {
-        func_8001A050(0xA3, &move->pos);
+        Sound_queue_command_at(0xA3, &move->pos);
     }
     PS1_FN(StgFn, St09_pacing_object_mode_handlers[rec->f09])(rec);
     kind->pos_draw = *(Bytes8 *)&move->pos;
@@ -450,7 +450,7 @@ void St09_update_pacing_object(StgRec *rec) {
     PS1_RAM_REF(s32, St09_pacing_object_scale_vz) = 0x200;
     ScaleMatrix(&kind->mat, (VECTOR *)&PS1_RAM_REF(s32, St09_pacing_object_scale[0]));
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x50, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0x50, 0x200, 0);
     }
     if (rec->f00 & 1) {
         func_800341BC((u8 *)&move->pos, 0x50, 0, 0xE000, rec->f01, (u8 *)kind->near, ((rec->f03 & 0x7F) * 2) | 0x29000000, 0, 0x80);
@@ -561,7 +561,7 @@ extern u16 St09_leaper_bob_steps[];
  * to 0x808080, copies f74 to the byte after it, runs Stg_start_hit_knockback and stores func_8003648C's result at fE8, runs the state
  * handler St09_leaper_mode_handlers[f09]. Unless f08 is 2 it copies the position to +0xAC, steps a 32-entry phase byte at +0xCC through
  * St09_leaper_bob_steps into fAE, builds the matrix at +0x8C from the rotation (RotMatrixYXZ) scaled by 0x200, calls Stg_leaper_check_wall_and_ground,
- * Stg_leaper_queue_hit_test (not in state 6) and func_8002C8CC with 0x28 when f00 bit 1 is set. */
+ * Stg_leaper_queue_hit_test (not in state 6) and Shadow_queue_actor with 0x28 when f00 bit 1 is set. */
 void Stg_leaper_frame_update(StgRec *obj) {
     StgMove *m = (StgMove *)obj;
     MATRIX *mat;
@@ -593,7 +593,7 @@ void Stg_leaper_frame_update(StgRec *obj) {
             Stg_leaper_queue_hit_test((StgRec *)obj);
         }
         if (((StgRec *)obj)->f00 & 2) {
-            func_8002C8CC((u8 *)obj, 0x28, 0x200, 0);
+            Shadow_queue_actor((u8 *)obj, 0x28, 0x200, 0);
         }
     }
 }
@@ -812,7 +812,7 @@ void Stg_leaper_leap_start(StgRec *r) {
     r->vel_y = -0x200;
     r->accel_y = 0x50;
     r->rot_x = 0xE80;
-    func_8001A050(0x15C, &r->pos);
+    Sound_queue_command_at(0x15C, &r->pos);
     r->f74 = 1;
     func_8002FEA4((u8 *)r, (s32)r->vel_x, (s32)r->vel_y, (s32)r->vel_z);
     r->vel_y += r->accel_y;

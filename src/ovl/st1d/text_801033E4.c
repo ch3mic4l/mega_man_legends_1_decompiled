@@ -106,7 +106,7 @@ void Stg_obj_links_step_head_track(StgRec *rec) {
             func_80031988(PS1_P(u8, s->f48));
             PS1_P(StgRec, s->f40)->f0F |= 2;
             Stage_pickup_drop_row(rec, rec->f180, 0);
-            func_8001A050(0xA1, (StgPos *)rec->f180);
+            Sound_queue_command_at(0xA1, (StgPos *)rec->f180);
         }
     }
 }
@@ -157,7 +157,7 @@ void Stg_obj_links_step_spin(StgRec *rec) {
             func_80031988(PS1_P(u8, grp->f48));
             PS1_P(StgRec, grp->f40)->f0F |= 2;
             Stage_pickup_drop_row(rec, rec->f180, 1);
-            func_8001A050(0xA1, (StgPos *)rec->f180);
+            Sound_queue_command_at(0xA1, (StgPos *)rec->f180);
         }
     }
 }
@@ -235,7 +235,7 @@ void Stg_walk_chase_player(StgRec *rec) {
         }
     case 1:
         if (rec->fA6 == 2) {
-            func_8001A050(0xB6, &rec->pos);
+            Sound_queue_command_at(0xB6, &rec->pos);
         }
         rec->f64 = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&PS1_P(PL_WORK, g->f58)->pos, rec->f56, 0x10);
         rec->f56 = ((u16)rec->f56 + rec->f64) & 0xFFF;
@@ -334,7 +334,7 @@ void Stg_obj_links_charge_forward(StgRec *rec) {
         rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0xA]; /* PS1-layout: per-kind descriptor byte +0xA */
     case 1:
         if (rec->fA6 == 2) {
-            func_8001A050(0xB6, &rec->pos);
+            Sound_queue_command_at(0xB6, &rec->pos);
         }
         if (!(*(u16 *)group & 0x100)) {
             *(u16 *)group |= 1;
@@ -892,7 +892,7 @@ void Stg_dash_and_slide_attack(StgRec *rec) {
             rec->state = 2;
             rec->anim_id = rec->anim_id + 1;
             g->f04 = 0xA;
-            func_8001A050(0xB7, &rec->pos);
+            Sound_queue_command_at(0xB7, &rec->pos);
             return;
         }
         func_8002FEA4((u8 *)rec, 0x200, 0, 0);
@@ -924,7 +924,7 @@ snap_back:
         rec->vel_y = n * 4;
         func_8002FEA4((u8 *)rec, 0, (s32)((u32)n << 18) >> 12, rec->vel_z * 0x10);
         if (func_8004B414((u8 *)rec) & 0x1000) {
-            func_8001A050(0xB8, &rec->pos);
+            Sound_queue_command_at(0xB8, &rec->pos);
             if (g->flags & 0x200) {
                 PL_WORK *pl = PS1_P(PL_WORK, g->player);
 
@@ -1097,7 +1097,7 @@ s32 Stg_obj_links_check_hit(StgRec *rec) {
             if (group->f00 & 0x20) {
                 rec->f332 += ((StgRecWords *)rec)->w374; /* PS1-layout */
                 if ((rec->f33C & 0x20000000) || !(rec->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
-                    func_8001A050(0xA2, &rec->pos);
+                    Sound_queue_command_at(0xA2, &rec->pos);
                     if (group->f22 & 1) {
                         rec->f64 = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0x344)); /* PS1-layout */
                         if ((((rec->f56 - rec->f64) + 0x400) & 0xFFF) < 0x800) {
@@ -1120,7 +1120,7 @@ s32 Stg_obj_links_check_hit(StgRec *rec) {
                     STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                     group->f0A = 0;
                 } else {
-                    func_8001A050(0xA0, &rec->pos);
+                    Sound_queue_command_at(0xA0, &rec->pos);
                 }
             } else {
                 if ((rec->f33C & 0x20000000) || !(rec->f332 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9])) { /* PS1-layout: per-kind descriptor byte +9 */
@@ -1128,11 +1128,11 @@ s32 Stg_obj_links_check_hit(StgRec *rec) {
                 } else {
                     id = 0xA0;
                 }
-                func_8001A050(id, &rec->pos);
+                Sound_queue_command_at(id, &rec->pos);
             }
             rec->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
     }
     return 1;
@@ -1142,7 +1142,7 @@ extern u32 St1d_actor_frame_handlers[];
 
 /* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
  * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st1d St1d_actor_frame_handlers[f08] (init, modes, ...), then restarts
- * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
+ * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (Shadow_queue_actor, 0x30,
  * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
  * The hit word +0x33C is cleared every frame. */
 void Stg_actor_frame_update(ObjHdr *h) {
@@ -1162,7 +1162,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
         func_80032488(obj);
     }
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     if ((obj->f00 & 1) && (grp->flags & 4)) {
         grp->pos = *(StgPos *)&obj->f180[0]; /* PS1-layout */
@@ -1303,7 +1303,7 @@ void Stg_actor_mode_update(StgRec *rec) {
             }
             func_80031824((u8 *)rec);
             Stage_pickup_drop_row(rec, rec->f180, grp->f06);
-            func_8001A050(0xA1, (StgPos *)rec->f180);
+            Sound_queue_command_at(0xA1, (StgPos *)rec->f180);
         }
     }
 }
@@ -1403,7 +1403,7 @@ void Stg_actor_wander_walk(StgRec *rec) {
         rec->f330 = 0;
     case 1:
         if (rec->fA6 == 1) {
-            func_8001A050(0xB0, &rec->pos);
+            Sound_queue_command_at(0xB0, &rec->pos);
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);

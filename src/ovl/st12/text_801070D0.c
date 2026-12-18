@@ -145,7 +145,7 @@ extern u32 St12_actor_subtype_handlers[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 void St12_defer_record_10C_free_6BFC(StgRec *arg0);
 void Cd_enqueue_7_id(u32);
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 void Stg_route_aim_point(StgRec *);
 extern u8 St12_route_segment_origins[];
 s32 Math_distance_3s16_rec(u8 *, u8 *);
@@ -175,7 +175,7 @@ void Stg_route_point_event(StgRec *obj) {
         } else if (st == 3) {
             if (!(D_80098A58 & 0x08000000)) {
                 obj->f09 = 0;
-                func_8001A050(0x17C, &obj->pos);
+                Sound_queue_command_at(0x17C, &obj->pos);
                 obj->vel_x = 0;
                 Stg_route_aim_point(obj);
                 obj->state = 0;
@@ -187,7 +187,7 @@ void Stg_route_point_event(StgRec *obj) {
             obj->state = obj->state + 1;
         } else {
             if (((u8 *)sub)[0x23] == 0) { /* PS1-layout */
-                func_8001A050(0x17D, &obj->pos);
+                Sound_queue_command_at(0x17D, &obj->pos);
                 ((u8 *)sub)[0x23] = 1; /* PS1-layout */
             }
             obj->vel_x = 0;
@@ -195,7 +195,7 @@ void Stg_route_point_event(StgRec *obj) {
         if (obj->state != 0) {
             obj->f09 = 0;
             if (obj->vel_x == 0) {
-                func_8001A050(0x17C, &obj->pos);
+                Sound_queue_command_at(0x17C, &obj->pos);
             }
             ((u8 *)sub)[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
@@ -207,7 +207,7 @@ void Stg_route_point_event(StgRec *obj) {
             obj->state = obj->state + 1;
         } else {
             if (((u8 *)sub)[0x23] == 0) { /* PS1-layout */
-                func_8001A050(0x17D, &obj->pos);
+                Sound_queue_command_at(0x17D, &obj->pos);
                 ((u8 *)sub)[0x23] = 1; /* PS1-layout */
             }
             obj->vel_x = 0;
@@ -215,7 +215,7 @@ void Stg_route_point_event(StgRec *obj) {
         if (obj->state != 0) {
             obj->f09 = 0;
             if (obj->vel_x == 0) {
-                func_8001A050(0x17C, &obj->pos);
+                Sound_queue_command_at(0x17C, &obj->pos);
             }
             ((u8 *)sub)[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
@@ -227,7 +227,7 @@ void Stg_route_point_event(StgRec *obj) {
             obj->state = obj->state + 1;
         } else {
             if (((u8 *)sub)[0x23] == 0) { /* PS1-layout */
-                func_8001A050(0x17D, &obj->pos);
+                Sound_queue_command_at(0x17D, &obj->pos);
                 ((u8 *)sub)[0x23] = 1; /* PS1-layout */
             }
             obj->vel_x = 0;
@@ -235,7 +235,7 @@ void Stg_route_point_event(StgRec *obj) {
         if (obj->state != 0) {
             obj->f09 = 0;
             if (obj->vel_x == 0) {
-                func_8001A050(0x17C, &obj->pos);
+                Sound_queue_command_at(0x17C, &obj->pos);
             }
             ((u8 *)sub)[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(obj);
@@ -246,7 +246,7 @@ void Stg_route_point_event(StgRec *obj) {
     case 12:
         if (obj->state == 0) {
             if (((u8 *)sub)[0x23] == 0) { /* PS1-layout */
-                func_8001A050(0x17D, &obj->pos);
+                Sound_queue_command_at(0x17D, &obj->pos);
                 ((u8 *)sub)[0x23] = 1; /* PS1-layout */
             }
             if (!(D_80098A58 & 0x08000000)) {
@@ -261,7 +261,7 @@ void Stg_route_point_event(StgRec *obj) {
         } else if (obj->state == 1) {
             if (!(D_80098A58 & 0x08000000)) {
                 obj->f09 = 4;
-                func_8001A050(0x17B, &obj->pos);
+                Sound_queue_command_at(0x17B, &obj->pos);
                 obj->state = obj->state + 1;
             }
         } else {
@@ -270,7 +270,7 @@ void Stg_route_point_event(StgRec *obj) {
             } else {
                 obj->f09 = 1;
                 obj->accel_x = 0xF;
-                func_8001A050(0x17E, &obj->pos);
+                Sound_queue_command_at(0x17E, &obj->pos);
                 obj->state = 0;
             }
         }
@@ -330,20 +330,20 @@ void Stg_route_curve_to_point(StgRec *r) {
 }
 
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
-void func_8001DA8C(u32 n);
-/* temp = Contact_probe_actor(obj); when non-zero: Stage_idx_hit_mask_hp(obj), Stage_idx_damage_hit_mask(temp, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, &obj->pos). */
+void Sce_flag_set(u32 n);
+/* temp = Contact_probe_actor(obj); when non-zero: Stage_idx_hit_mask_hp(obj), Stage_idx_damage_hit_mask(temp, 0x8000), Sce_flag_set(0x30), Sce_flag_set(0x31C), Sound_queue_command_at(0x17F, &obj->pos). */
 void Stg_route_actor_hit_on_contact(StgMove *obj) {
     s32 object_rec;
 
-    s32 func_8001A050(s32 id, StgPos *pos);
+    s32 Sound_queue_command_at(s32 id, StgPos *pos);
 
     object_rec = Contact_probe_actor((u8 *)obj);
     if (object_rec != 0) {
         Stage_idx_hit_mask_hp(PS1_A(obj)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         Stage_idx_damage_hit_mask(object_rec, 0x8000);
-        func_8001DA8C(0x30U);
-        func_8001DA8C(0x31CU);
-        func_8001A050(0x17F, &obj->pos);
+        Sce_flag_set(0x30U);
+        Sce_flag_set(0x31CU);
+        Sound_queue_command_at(0x17F, &obj->pos);
     }
 }
 
@@ -369,7 +369,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 extern u32 St12_facing_actor_handlers[];
 void func_80051B68(u8 *, s32, s32, u32);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* The same function as st03's Stg_facing_actor_run (identical asm: tools/families.py).
  * Kind 1 of the two-entry kind table St12_actor_subtype_handlers (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgFx *obj) {
@@ -402,7 +402,7 @@ void Stg_facing_actor_run(StgFx *obj) {
         func_80051B68((u8 *)obj, 1, -1, 0x20000008U);
     }
     if (((StgRec *)obj)->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x104, 0x200, 1);
+        Shadow_queue_actor((u8 *)obj, 0x104, 0x200, 1);
     }
 }
 

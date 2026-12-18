@@ -48,7 +48,7 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
@@ -126,7 +126,7 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
@@ -183,7 +183,7 @@ s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -270,7 +270,7 @@ void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
@@ -440,7 +440,7 @@ void St05_step_two_bounce_leap(StgRec *obj) {
         obj->vel_x = 0x100;
         obj->vel_y = -0x300;
         obj->accel_y = 0x80;
-        func_8001A050(0xA2, &((StgMove *)obj)->pos);
+        Sound_queue_command_at(0xA2, &((StgMove *)obj)->pos);
         /* fall through */
     case 1:
     case 2:
@@ -462,7 +462,7 @@ void St05_step_two_bounce_leap(StgRec *obj) {
                     }
                     tail->flags |= 0x80;
                 }
-                func_8001A050(0xDA, &((StgMove *)obj)->pos);
+                Sound_queue_command_at(0xDA, &((StgMove *)obj)->pos);
                 obj->vel_x = 0x60;
                 obj->vel_y = -0x200;
                 obj->state = obj->state + 1;
@@ -526,7 +526,7 @@ void St05_steer_with_ground_limit(StgRec *rec) {
     }
     frame = rec->fA4;
     if (frame == 0 || frame == 8) {
-        func_8001A050(0xD7, &rec->pos);
+        Sound_queue_command_at(0xD7, &rec->pos);
     }
 }
 
@@ -650,7 +650,7 @@ s32 Stg_actor_shadow_take_hit_b(StgRec *obj) {
                 damage_total = sub->fA + damage;
                 sub->fA = damage_total;
                 if ((sub->hit_flags & 0x20000000) || !(damage_total < PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19])) {
-                    func_8001A050(0xA2, &((StgMove *)obj)->pos);
+                    Sound_queue_command_at(0xA2, &((StgMove *)obj)->pos);
                     turn_result = func_80031F84(&((StgMove *)obj)->pos, (u8 *)sub + 0x1C /* PS1-layout */, obj->f56, 0);
                     obj->f56 = turn_result + 0x800;
                     obj->f09 = (turn_result & 0xFFFF0000) ? 1 : 2;
@@ -658,11 +658,11 @@ s32 Stg_actor_shadow_take_hit_b(StgRec *obj) {
                 }
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             } else {
-                func_8001A050(0xA0, &((StgMove *)obj)->pos);
+                Sound_queue_command_at(0xA0, &((StgMove *)obj)->pos);
             }
             obj->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &((StgMove *)obj)->pos);
+            Sound_queue_command_at(0xA3, &((StgMove *)obj)->pos);
         }
     }
     return 1;
@@ -763,7 +763,7 @@ void func_80051B68(u8 *, s32, s32, u32);
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St05_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St05_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St05_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -795,7 +795,7 @@ void Stg_near_actor_step(StgRec *actor) {
             func_80032488(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+            Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         if (sub->flags & 2) {
             func_80051B68((u8 *)actor, 1, -1, 0U); /* matching: two calls; a `mode` local or a ternary argument gives 5 differing lines and 440 B for 444 */
@@ -2159,12 +2159,12 @@ void Actor_pose_build_yaw(u8 *);
 /* St05_update_mode_object, the per-frame step of this stage object (entry 1 of St05_mode_object_handlers, run by St05_dispatch_mode_object after the
  * init St05_init_mode_object, which also runs it once): saves the motion, runs the mode handler St05_mode_object_mode_handlers[f09], releases the record
  * when the handler asks, then runs the animation and the calls func_8003346C,
- * func_8002C8CC (with mask 0x02 of f00) and func_80051B68. */
+ * Shadow_queue_actor (with mask 0x02 of f00) and func_80051B68. */
 /* fAD = (u8)fAC; copies pos, fix and rot into pos2, fix2 and rot2 (as St05_offset_actor_frame_update); f15E = 0x4210; the
  * f36A/f36B halfword = rand(); calls
  * St05_mode_object_mode_handlers[f09](rec). When mask 0x0001 of f368 is set: func_80031824(rec), the halfword at +0x0A (state and f0B)
  * = 0, clears that mask. Then Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAD != fAC, else Actor_anim_step_pose(rec). Then scratchpad
- * halfword 0x132 = the halfword at +0x372, Actor_pose_build_yaw(rec), func_8002C8CC(rec, 0x30, 0x200, 0) when mask 0x02
+ * halfword 0x132 = the halfword at +0x372, Actor_pose_build_yaw(rec), Shadow_queue_actor(rec, 0x30, 0x200, 0) when mask 0x02
  * of f00 is set, and func_80051B68(rec, 1, -1, 0). */
 void St05_update_mode_object(StgRec *obj) {
     /* NEEDED (formlint): local `animation`: u8 -> u32: 2 differing lines. */
@@ -2192,7 +2192,7 @@ void St05_update_mode_object(StgRec *obj) {
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = *(u16 *)((u8 *)obj + 0x372); /* PS1-layout */
     Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     func_80051B68((u8 *)obj, 1, -1, 0U);
 }
@@ -2251,7 +2251,7 @@ void St05_step_raid_actor_animation_11(StgRec *actor) {
         if (actor->fA7 < 0) {
             actor->state = step + 1;
             actor->anim_id = 0;
-            func_8001DA8C(0x61F);
+            Sce_flag_set(0x61F);
         }
         break;
     case 2: /* nothing to do in step 2; the empty case is also what gives the original's dispatch (a search tree, not a chain) */

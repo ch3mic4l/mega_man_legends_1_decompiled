@@ -20,7 +20,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -111,7 +111,7 @@ void Stg_actor_charge_at_player(StgRec *r) {
             return;
         }
         r->state = 3;
-        func_8001A050(0xB4, &r->pos);
+        Sound_queue_command_at(0xB4, &r->pos);
         if (g->flags & 0x20) {
             g->timer = r->f0D;
             g->flags &= 0xFFDF;
@@ -193,7 +193,7 @@ void Stg_actor_back_off_and_fire(StgRec *r) {
         r->anim_id = 0x15;
         g->timer = 0xD;
         g->f08 = 0;
-        func_8001A050(0xB1, &r->pos);
+        Sound_queue_command_at(0xB1, &r->pos);
         /* fallthrough */
     case 1:
         g->timer--;
@@ -301,7 +301,7 @@ void Stg_bounce_update(StgRec *rec) {
         grp->f00 &= 0xFFF7;
     case 1:
         if (rec->fA6 == 1) {
-            func_8001A050(0xB5, &rec->pos);
+            Sound_queue_command_at(0xB5, &rec->pos);
         }
         grp->f04 -= 1;
         count = grp->f04;
@@ -333,7 +333,7 @@ void Stg_bounce_update(StgRec *rec) {
             break;
         }
         if (hit & 0xF00) {
-            func_8001A050(0xDE, &rec->pos);
+            Sound_queue_command_at(0xDE, &rec->pos);
         }
         hit_x = grp->f48; /* one lw for the 0x100/0x200 tests, reread for 0x400/0x800 */
         if (hit_x & 0x100) {
@@ -439,7 +439,7 @@ void Stg_actor_hops_back(StgRec *rec) {
             rec->vel_x = 0;
         }
         if (grp->f48 & 0x1000) {
-            func_8001A050(0xDE, &rec->pos);
+            Sound_queue_command_at(0xDE, &rec->pos);
             rec->f0B += 2;
             if (rec->f0B < 0xA) {
                 rec->state = 1;
@@ -524,7 +524,7 @@ void Stg_actor_hops_forward(StgRec *rec) {
             rec->vel_x = 0;
         }
         if (grp->f48 & 0x1000) {
-            func_8001A050(0xDE, &rec->pos);
+            Sound_queue_command_at(0xDE, &rec->pos);
             rec->f0B += 2;
             if (rec->f0B < 0xA) {
                 rec->state = 1;
@@ -594,7 +594,7 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);
         grp->f48 = func_8004B414((u8 *)rec);
         if (rec->fA6 == 1) {
-            func_8001A050(0xB0, &rec->pos);
+            Sound_queue_command_at(0xB0, &rec->pos);
         }
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
@@ -657,7 +657,7 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
         rec->f330 = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[(s16)rec->f32E * 16 + 0xA];
     case 1:
         if (rec->fA6 == 1) {
-            func_8001A050(0xB5, &rec->pos);
+            Sound_queue_command_at(0xB5, &rec->pos);
         }
         grp->f04 -= 1;
         if ((s16)(u16)grp->f04 <= 0) {
@@ -739,7 +739,7 @@ void Stg_actor_spawn_shot(StgRec *rec) {
             *(s32 *)(PS1_P(u8, *(u32 *)((u8 *)rec + 0x374)) + 0x20) = *(s32 *)((u8 *)rec + 0x20) + 0xFFC40000; /* PS1-layout */
             *(s32 *)(PS1_P(u8, ((StgRecWords *)rec)->w374) + 0x9C) = 0x20; /* PS1-layout */
             *(s32 *)(PS1_P(u8, ((StgRecWords *)rec)->w374) + 0xA0) = 0x10; /* PS1-layout */
-            func_8001A050(0xB2, &rec->pos);
+            Sound_queue_command_at(0xB2, &rec->pos);
         } else {
             PS1_P(u8, ((StgRecWords *)rec)->w374)[2] = 9; /* PS1-layout */
             PS1_P(u8, ((StgRecWords *)rec)->w374)[3] = 3; /* PS1-layout */
@@ -793,7 +793,7 @@ s32 Stg_actor_take_hit(StgRec *rec) {
                 if (rec->f09 == 5) {
                     goto call_a0;
                 }
-                func_8001A050(0xA2, &rec->pos);
+                Sound_queue_command_at(0xA2, &rec->pos);
                 if (grp->f22 & 1) {
                     grp->f44 = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)grp + 0x1C) /* PS1-layout: the vector at +0x1C of the group */);
                     if ((((rec->f56 - grp->f44) + 0x400) & 0xFFF) < 0x800) {
@@ -824,12 +824,12 @@ call_a0:
                         sound = 0xA0;
                     }
                 }
-                func_8001A050(sound, &rec->pos);
+                Sound_queue_command_at(sound, &rec->pos);
             }
             rec->f15E = 0x7FFF;
             rec->f03 &= 0xBF;
         } else {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
     }
     return 1;
@@ -851,7 +851,7 @@ PS1_LAYOUT(Stg09Tail, 0x48);
  * logical y, negative Y being up): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, sets the colour halfword f15E to 0x4210 and a random halfword at +0x34A, runs the
  * state handler St09_ground_offset_actor_handlers[f08], restarts the animation when fAC changed or steps it. With tail flag 0x20 it rescales the
- * three matrices at +0x208, +0x228 and +0x248 by the vector at tail+0x34; with f00 bit 1 it draws func_8002C8CC (0x30, 0x200)
+ * three matrices at +0x208, +0x228 and +0x248 by the vector at tail+0x34; with f00 bit 1 it draws Shadow_queue_actor (0x30, 0x200)
  * with y raised by the tail's f44; with f00 bit 0 and tail flag 4 it fires func_800341BC (0x30) from the tail position. The
  * tail word +0x14 is cleared every frame. */
 void St09_step_ground_offset_actor(ObjHdr *obj) {
@@ -878,7 +878,7 @@ void St09_step_ground_offset_actor(ObjHdr *obj) {
     if (((StgRec *)obj)->f00 & 2) {
         ((StgRec *)obj)->pos.y += tail->f44;
         ((StgRec *)obj)->f20 = (u32)((StgRec *)obj)->pos.y << 16;
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
         ((StgRec *)obj)->pos.y -= tail->f44;
         ((StgRec *)obj)->f20 = (u32)((StgRec *)obj)->pos.y << 16;
     }

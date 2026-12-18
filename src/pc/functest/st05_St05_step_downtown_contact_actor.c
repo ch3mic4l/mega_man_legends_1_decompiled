@@ -5,9 +5,9 @@
  *
  *   halfword +0x15E = 0x4210; the 8 bytes +0x54..+0x5B to +0x5C (lwl/lwr pairs, both words loaded before they are stored); the 16 bytes +0x1C..+0x2B to
  *   +0x34 (four lw, then four sw); the 8 bytes +0x14..+0x1B to +0x2C; then the handler St05_downtown_contact_actor_handlers[byte +8] (lbu) is called with the record (jalr); then
- *   byte +0 (loaded after the call) & 2: func_8002C8CC(rec, 0x30, 0x100, 0); in every case func_80051B68(rec, 3, -1, 0).
+ *   byte +0 (loaded after the call) & 2: Shadow_queue_actor(rec, 0x30, 0x100, 0); in every case func_80051B68(rec, 3, -1, 0).
  *
- * The handler is a stand-in through a private R4 table (decoys at every other entry); func_8002C8CC and func_80051B68 are recording doubles (wraps.h: the
+ * The handler is a stand-in through a private R4 table (decoys at every other entry); Shadow_queue_actor and func_80051B68 are recording doubles (wraps.h: the
  * generic hook `ft_gen_hook`, FTG_C8CC and FTG_51B68). Every call is logged with its arguments and a snapshot of the whole record at the call, so the
  * copies must be done before the handler runs; the stand-in sets or clears bit 1 of byte +0 (so the flag must be loaded after it). Two independent
  * expectations: literal rows (the copied words written out, the call list by hand) and `model()`, the asm in its order over an image of ps1ram, for a seeded

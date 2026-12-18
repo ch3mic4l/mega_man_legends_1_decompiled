@@ -88,7 +88,7 @@ static void fixture(void (*step)(StgRec *)) {
     static const u8 increments[]={0,1,0x7F,0x80,0xFF};
     unsigned st,y,t,inc,hi,heading,count=0,controls=0;
     fm_save(&saved);fm_pattern();fm_save(&base);
-    ft_gen_hook=generic;ft_hook_func_8001A050=sound;
+    ft_gen_hook=generic;ft_hook_Sound_queue_command_at=sound;
     for(mutate=0;mutate<2;mutate++)for(st=0;st<6;st++)for(y=0;y<7;y++)
     for(t=0;t<6;t++)for(inc=0;inc<5;inc++)for(hi=0;hi<2;hi++)for(heading=0;heading<2;heading++) {
         fm_load(&base);rec=0x140000+(count&1)*0x10004;
@@ -102,7 +102,7 @@ static void fixture(void (*step)(StgRec *)) {
     }
     FT_CHECK(count==10080);fm_copy(&calls[0],&got);
     FT_CHECK(fm_far_controls(&want,&got,&calls[0],&controls)==2 && controls==2);
-    ft_gen_hook=NULL;ft_hook_func_8001A050=NULL;
+    ft_gen_hook=NULL;ft_hook_Sound_queue_command_at=NULL;
     fm_load(&saved);fm_save(&got);FT_CHECK(fm_equal(&saved,&got));
     (void)fm_cmp;
 }

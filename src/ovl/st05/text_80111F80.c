@@ -53,7 +53,7 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
@@ -131,7 +131,7 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
@@ -188,7 +188,7 @@ s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -275,7 +275,7 @@ void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
@@ -402,7 +402,7 @@ void St05_init_mode_actor_anim_9(StgRec *arg0);
 void St05_step_actor_walk_hold_turn(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 St05_actor_slot_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
@@ -576,7 +576,7 @@ void Stg_step_companion_throw(StgRec *obj) {
             PS1_P_LOW(StgRec, sub->companion)->f20 = (u32)PS1_P_LOW(StgRec, sub->companion)->pos.y << 16;
             PS1_P_LOW(StgRec, sub->companion)->f24 = (u32)PS1_P_LOW(StgRec, sub->companion)->pos.z << 16;
             func_8002FEA4(PS1_P_LOW(u8, sub->companion), -0x300, -0x400, 0);
-            func_8001A050(0xE4, &obj->pos);
+            Sound_queue_command_at(0xE4, &obj->pos);
         }
         sub->f4.h--;
         if (sub->f4.h < 0) {
@@ -684,7 +684,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
                 PS1_P(StgRec, sub->shot)->f20 = (u32)PS1_P(StgRec, sub->shot)->pos.y << 16;
                 PS1_P(StgRec, sub->shot)->f24 = (u32)PS1_P(StgRec, sub->shot)->pos.z << 16;
                 sub->f38 = 5;
-                func_8001A050(0xE3, &obj->pos);
+                Sound_queue_command_at(0xE3, &obj->pos);
             }
         }
         if (sub->f4.h != 0) {
@@ -778,7 +778,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
                 PS1_P(StgRec, sub->shot)->f20 = (u32)PS1_P(StgRec, sub->shot)->pos.y << 16;
                 PS1_P(StgRec, sub->shot)->f24 = (u32)PS1_P(StgRec, sub->shot)->pos.z << 16;
                 sub->f38 = 5;
-                func_8001A050(0xE3, &obj->pos);
+                Sound_queue_command_at(0xE3, &obj->pos);
             }
         }
         sub->f4.h--;
@@ -809,7 +809,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
             obj->f0B = 2;
             obj->f0C = 8;
             obj->anim_id = 1;
-            func_8001A050(0xDF, &obj->pos);
+            Sound_queue_command_at(0xDF, &obj->pos);
         case 2:
             obj->f0C--;
             if (obj->f0C != 0) {
@@ -978,8 +978,8 @@ void St05_step_near_object_face_player(StgRec *obj) {
         sub->f38 = 7;
         sub->f8 = 0;
         sub->flags |= 4;
-        func_8001A050(0xE1, &obj->pos);
-        func_8001A050(0xE2, &obj->pos);
+        Sound_queue_command_at(0xE1, &obj->pos);
+        Sound_queue_command_at(0xE2, &obj->pos);
         /* fall through */
     case 2:
         yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x80);
@@ -1025,7 +1025,7 @@ void St05_step_linked_signal_sounds(StgRec *obj) {
         sub->f4.h = 8;
         sub->f8 = 0;
         PS1_P(u8, sub->near_entry)[0xF] &= 0xEF;
-        func_8001A050(0xDF, &obj->pos);
+        Sound_queue_command_at(0xDF, &obj->pos);
         /* fall through */
     case 2:
         if (!(PS1_P(u8, sub->near_entry)[0xF] & 0x10)) {
@@ -1038,7 +1038,7 @@ void St05_step_linked_signal_sounds(StgRec *obj) {
         obj->anim_id = 2;
         sub->f4.h = 8;
         sub->f8 = 0;
-        func_8001A050(0xE0, &obj->pos);
+        Sound_queue_command_at(0xE0, &obj->pos);
         /* fall through */
     case 4:
         sub->f4.h--;
@@ -1088,7 +1088,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
  * the object's mode routine St05_paired_actor_frame_handlers[f08] (also once ahead of the first frame, when the mode is 0), copies the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
  * +0x54 -> +0x5C) as the "previous frame" values, sets f15E to 0x4210 and f30A to a random number, then animates (Actor_anim_select_no_yaw_pose when the animation byte
  * fAC changed, else Actor_anim_step_pose), turns the angle at +0x4E of the sub-record by a quarter of the turn rate f44 (negated when bit 8 of the sub-record's flags is set),
- * and publishes that angle (and its double) in the scratchpad words 0x138 / 0x148 for the draw. Bit 1 of f00 starts an effect (func_8002C8CC); bit 0 with bit 3 of
+ * and publishes that angle (and its double) in the scratchpad words 0x138 / 0x148 for the draw. Bit 1 of f00 starts an effect (Shadow_queue_actor); bit 0 with bit 3 of
  * the flags queues the shadow record func_800341BC at the position +0x180 lowered by 0x40. The word at +0x14 of the sub-record is cleared at the end. Which
  * objects use it was not seen on screen. */
 void St05_step_paired_actor_frame(ObjHdr *h) {
@@ -1121,7 +1121,7 @@ void St05_step_paired_actor_frame(ObjHdr *h) {
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)((u8 *)sub + 0x4E) * 2; /* PS1-layout: same codegen constraint. */
     Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x80, 0x200, 1);
+        Shadow_queue_actor((u8 *)obj, 0x80, 0x200, 1);
     }
     if ((obj->f00 & 1) && (sub->flags & 8)) {
         sub->pos = *(P8 *)((u8 *)obj + 0x180); /* PS1-layout */

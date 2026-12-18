@@ -222,7 +222,7 @@ void functest_st06_Stg_route_turn_advance(void) {
 
     FT_CHECK(keep != NULL);
     fm_save(keep);
-    ft_hook_func_8001A050 = h_snd;
+    ft_hook_Sound_queue_command_at = h_snd;
     fm_pattern();
     /* the map of flat tiles (as st06_Stg_track_actor_tilt_to_ground), and a random table of 8-byte entries from one entry before St06_route_points on */
     g_scratch[0x40] = 0x40;
@@ -260,7 +260,7 @@ void functest_st06_Stg_route_turn_advance(void) {
             fprintf(stderr, "st06 Stg_route_turn_advance: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     fm_load(keep);
     free(keep);
 }

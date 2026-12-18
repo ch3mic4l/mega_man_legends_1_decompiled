@@ -33,7 +33,7 @@ void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
 void Fade_start_task(u32);
 s32 Sce_flag_test(u32 arg0);
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 void Sce_flag_select_in_group(u32);
 extern u8 St0d_pool_20_handler_rows[];
 extern u8 St0d_pool_40_handler_rows[];
@@ -250,7 +250,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s32 *unused) {
         break;
     case 5:
         if ((set_flag_id != 0x7FFFFFFF) && ((test_flag_id == 0x7FFFFFFF) || (Sce_flag_test(test_flag_id) != 0))) {
-            func_8001DA8C(set_flag_id);
+            Sce_flag_set(set_flag_id);
         }
         /* NEEDED (formlint): removing this signed-byte cast changes 1 instruction line. */
         if ((s8)rec->f0E == 1) {
@@ -500,13 +500,13 @@ extern s32 St0d_near_actor_draw_parameters[];
 extern u32 St0d_near_actor_mode_handlers[];
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *arg0);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* An actor's per-frame step while the player is near (state 1 of the state table; Stg_near_actor_init runs it once at the end of its set-up): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St0d_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St0d_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St0d_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -538,7 +538,7 @@ void Stg_near_actor_step(StgRec *actor) {
             func_80032488(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+            Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         /* the two calls stay in separate arms: one call with a selected second argument changes six lines */
         if (sub->flags & 2) {
@@ -1855,7 +1855,7 @@ void Stg_camera_scene_step(void *, void *);
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and sets fAD = fAC. Calls St0d_init_camera_scene_actor(rec,
  * rec + 0x348) when f08 == 0, else Stg_camera_scene_step; then func_80051B68(rec, 1, -1, 0). When mask
- * 0x02 of f00 is set: func_8002C8CC(rec, 0x30, 0x200, 0). Then when fAC != fAD:
+ * 0x02 of f00 is set: Shadow_queue_actor(rec, 0x30, 0x200, 0). Then when fAC != fAD:
  * func_800322A8(rec, fAC, 0) and return, else func_80032488(rec). */
 void St0d_run_camera_scene_actor(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -1873,7 +1873,7 @@ void St0d_run_camera_scene_actor(ObjHdr *h) {
     }
     func_80051B68((u8 *)rec, 1, -1, 0);
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
     }
     anim = rec->anim_id;
     if (anim != rec->prev_anim_id) {
@@ -2044,9 +2044,9 @@ void Stg_camera_scene_step(void *object, void *args) {
             u32 flag = scene->condition;
             /* One release call after a combined guard changes 22 linked lines (1052/1064 B). */
             if (flag != 0x7fffffff) {
-                if (Sce_flag_test(flag)) func_8001DA8C(scene->on_release);
+                if (Sce_flag_test(flag)) Sce_flag_set(scene->on_release);
             } else {
-                func_8001DA8C(set_flag);
+                Sce_flag_set(set_flag);
             }
         }
         if (scene->latch == 1) {
@@ -2913,7 +2913,7 @@ extern u16 St0d_anim_palette_fades[];
 /* k = f03 * 3; base = St0d_anim_palette_bases[k]; count = St0d_anim_palette_counts[k]. When St0d_anim_palette_fades[k] != 0: for i <
  * count, blends each 5-bit channel of prev_image[i] and cur_image[i] by f0D / f0C into the
  * halfword D_800AD168[base + i], with mask 0x8000 set. Otherwise, when f0D == 0,
- * func_800176DC(prev_image, D_800AD168 + base, count / 16). */
+ * Memory_copy_blocks32(prev_image, D_800AD168 + base, count / 16). */
 void Stg_anim_palette_step(StgRec *rec) {
     s32 k = rec->f03 * 3;
     s32 base = St0d_anim_palette_bases[k];
@@ -2941,7 +2941,7 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     } else {
         if (rec->f0D == 0) {
-            func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + base, count / 16);
+            Memory_copy_blocks32(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + base, count / 16);
         }
     }
 }
@@ -3089,11 +3089,11 @@ void Stg_award_a_state_run(StgRec *obj) {
 #define W48(r) (*(s32 *)((u8 *)(r) + 0x48))
 s32 Stg_award_a_ready(StgRec *arg0);
 void Stg_award_a_part_spawn(StgRec *arg0);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32, StgPos *);
 /* When D_800B5334 equals the record's address: f09 = 1, state = 0 and return. w = the word at
  * +0x48. When mask 0x20000000 of w is set: if (u8)Stg_award_a_ready(rec) != 0, f09 = 2 and return;
- * otherwise Stg_award_a_part_spawn(rec), func_8001A050(0x13D, &f38) and return. Else when w < 0
+ * otherwise Stg_award_a_part_spawn(rec), Sound_queue_command_at(0x13D, &f38) and return. Else when w < 0
  * (signed), f09 = 0 and f08++. */
 void Stg_award_a_wait(StgRec *rec) {
     s32 w;
@@ -3111,7 +3111,7 @@ void Stg_award_a_wait(StgRec *rec) {
             return;
         }
         Stg_award_a_part_spawn(rec);
-        func_8001A050(0x13D, &rec->f38);
+        Sound_queue_command_at(0x13D, &rec->f38);
         return;
     }
     if (w < 0) {
@@ -3150,10 +3150,10 @@ void Stg_award_a_give(StgRec *rec) {
                     n = ((u32)(v & 0x7F) << 8) | rec->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     Moji_start_row_message(0, 1, scaled / 10, 0);
-                    func_8001DA8C((s8)rec->f0C + 0x400);
+                    Sce_flag_set((s8)rec->f0C + 0x400);
                 } else if ((s8)rec->f0E != -1) {
                     Moji_start_row_message(0, 0, rec->f0E, 0);
-                    func_8001DA8C((s8)rec->f0C + 0x400);
+                    Sce_flag_set((s8)rec->f0C + 0x400);
                 } else {
                     Moji_start_row_message(0, 2, 0, 0);
                 }
@@ -3177,7 +3177,7 @@ void Stg_award_a_give(StgRec *rec) {
 
 extern s16 St0d_award_a_roll_angles[];
 
-/* Switch on state. Case 0 calls func_8001A050(0x13C, &f38) when f0D != 1, sets f0F = (f0B +
+/* Switch on state. Case 0 calls Sound_queue_command_at(0x13C, &f38) when f0D != 1, sets f0F = (f0B +
  * 0x10) & 0x3F and state++, then falls through to case 1 (state++) and case 2. Case 2, when
  * (s8)f0F != f0B, builds a matrix at +0x18 with RotMatrixZ from St0d_award_a_roll_angles[f0B & 7] >> 2 and
  * RotMatrixY(f0B << 6), then f0B = (f0B + 1) & 0x3F and returns; otherwise when state == 2,
@@ -3188,7 +3188,7 @@ void Stg_award_a_turn(StgRec *rec) {
     switch (rec->state) {
     case 0:
         if (rec->f0D != 1) {
-            func_8001A050(0x13C, &rec->f38);
+            Sound_queue_command_at(0x13C, &rec->f38);
         }
         {
             u8 st = rec->state + 1; /* the increment is computed before the f0F store, kept in a local for the match */
@@ -3506,10 +3506,10 @@ void Stg_award_b_give(StgRec *rec) {
                     n = ((u32)(v & 0x7F) << 8) | rec->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     Moji_start_row_message(1, 1, scaled / 10, 0);
-                    func_8001DA8C(rec->f0C + 0x400);
+                    Sce_flag_set(rec->f0C + 0x400);
                 } else if ((s8)rec->f0E != -1) {
                     Moji_start_row_message(1, 0, rec->f0E, 0);
-                    func_8001DA8C(rec->f0C + 0x400);
+                    Sce_flag_set(rec->f0C + 0x400);
                 } else {
                     Moji_start_row_message(1, 2, 0, 0);
                 }

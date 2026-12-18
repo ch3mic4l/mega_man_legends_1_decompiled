@@ -12,7 +12,7 @@
 #include "ovl/titlectl.h"
 #include "psyq/libgpu.h"
 #include "stage_id.h"
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 Ending_slot5_pair_12_script_cursor;
 extern s16 Ending_slot5_pair_12_elapsed_ticks;
 extern u32 Ending_slot5_pair_10_script_cursor;
@@ -188,7 +188,7 @@ void Stg_step_scheduled_animation_b(StgRec *rec) {
 void Stg_init_vertex_schedules_b(StgRec *arg0);
 /* Frame update of the track actor, the only entry of its f03 table (Ending_pool_40_kind_06_subhandlers[0]): the first frame (f08 0) runs the init
  * Stg_init_vertex_schedules_b, then every frame the step Stg_step_scheduled_animation_b (f09 phase, fix to pos, Stg_trigger_slot6_vertex_scripts); in any phase but 0 and 5 it
- * queues the shadow func_8002C8CC(rec, 0x32, 0x2AB, 0). Same family as st1b Stg_track_actor_frame_update. */
+ * queues the shadow Shadow_queue_actor(rec, 0x32, 0x2AB, 0). Same family as st1b Stg_track_actor_frame_update. */
 void Stg_track_actor_frame_update(ObjHdr *h) {
     u32 phase;
 
@@ -198,7 +198,7 @@ void Stg_track_actor_frame_update(ObjHdr *h) {
     Stg_step_scheduled_animation_b((StgRec *)h);
     phase = ((StgRec *)h)->f09;
     if ((phase != 0) && (phase != 5)) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
     }
 }
 
@@ -562,7 +562,7 @@ void Stg_anim_palette_step(StgAnim *anim) {
         return;
     }
     if (anim->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, anim->prev_image), D_800AD168 + palette_base * 2, colour_count / 16);
+        Memory_copy_blocks32(PS1_P(u8, anim->prev_image), D_800AD168 + palette_base * 2, colour_count / 16);
     }
 }
 

@@ -6,9 +6,9 @@
  *     t = (s16)(r / 12) (the multiply by 0x2AAAAAAB, rounded towards zero); halfword +0x66 = |t| (negu on the sign-extended value);
  *   - second block: halfword +0x4E4 = (lhu +0x4E4) - 1; when the new value, taken as a signed halfword, is <= 0: halfword +0x4E0 |= 1;
  *     r = func_80031BEC(rec + 0x14, D_800B51C4, lh +0x56, lh +0x66); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;
- *     when byte +0xA4 has bit 0: func_8001A050(0xC8, rec + 0x14).
+ *     when byte +0xA4 has bit 0: Sound_queue_command_at(0xC8, rec + 0x14).
  *
- * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, func_80031BEC and func_8001A050 as **recording doubles** (wraps.h: ft_hook_func_80031BEC, ft_hook_func_8001A050;
+ * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, func_80031BEC and Sound_queue_command_at as **recording doubles** (wraps.h: ft_hook_func_80031BEC, ft_hook_Sound_queue_command_at;
  * test doubles of pc_functest only): one log record per call (arguments as RAM offsets and values, a snapshot of the record at the call); the turn double returns the case's value (one per call) and may
  * overwrite +0x56 on every call (to show the halfword is read after the call). The C's call log and the whole of ps1ram must equal the model's. (2) By construction (independent of the model):
  * literal rows of the division, the absolute value, the counter and the flag. Model-only controls (each must differ from the asm model on at least three cases): the divisor 6, no absolute value,
@@ -173,10 +173,10 @@ static int run_case(const char *what, u32 seed, const In *in, unsigned seen[NFLA
     clog.n = 0;
     turn_calls = 0;
     ft_hook_func_80031BEC = h_turn;
-    ft_hook_func_8001A050 = h_sound;
+    ft_hook_Sound_queue_command_at = h_sound;
     st09__Stg_timed_turn_to_player((StgRec *)(ps1ram + REC));
     ft_hook_func_80031BEC = NULL;
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
 
     if (clog.n != mlog.n || memcmp(clog.c, mlog.c, sizeof(Call) * (size_t)(mlog.n < MAXCALL ? mlog.n : MAXCALL)) != 0) {
         fprintf(stderr, "st09 Stg_timed_turn_to_player (%s): the call log differs (%d calls, model %d)\n", what, clog.n, mlog.n);

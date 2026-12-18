@@ -102,7 +102,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
     case 4:
         fa4 = actor->fA4;
         if (fa4 == 0 || fa4 == 8) {
-            func_8001A050(0x109, &actor->pos);
+            Sound_queue_command_at(0x109, &actor->pos);
             func_800322A8((u8 *)actor, 4, 0);
             Stg_set_slot01_flags((u8 *)actor, 1U);
             Stg_set_slot2_flag((u8 *)actor, 1U);
@@ -388,7 +388,7 @@ void Stg_npc_rise_away_run(StgRec *obj) {
     PS1_FN(StgFn, St1b_npc_rise_away_handlers[obj->f08])(obj);
 }
 
-/* Stg_talk_npc_setup(rec), func_800322A8(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0). f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++. Then func_8001A050(0x109, rec pos).
+/* Stg_talk_npc_setup(rec), func_800322A8(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1), Stg_set_slot2_flag(rec, 0). f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++. Then Sound_queue_command_at(0x109, rec pos).
  * Slot 0 of the rise-away actor's two-entry state table St1b_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *obj) {
     u16 pos_y;
@@ -408,7 +408,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     obj->pos.y = pos_y;
     obj->f20 = (u32) pos_y << 0x10;
     obj->f08 = next_step;
-    func_8001A050(0x109, &obj->pos);
+    Sound_queue_command_at(0x109, &obj->pos);
 }
 
 /* limit = (s16)func_80048E6C(rec) - 0x7D0; if pos.y < limit (unsigned): func_80031824(rec). f46 -= 0x10. If Stg_npc_move_or_free(rec, &limit) returns 0: func_80032488(rec).
@@ -593,7 +593,7 @@ void St1b_step_scene_cue_actor(ObjHdr *h) {
         Flutter_init_actor_model_a((StgRec *)h);
     }
     Flutter_step_scene_actor_cue((StgRec *)h);
-    func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
+    Shadow_queue_actor((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 
 /* Saves the actor's transforms, runs its current mode and
@@ -604,7 +604,7 @@ void Flutter_update_facing_dialogue_actor(ObjHdr *header) {
     ((StgMove *)((StgRec *)header))->rot2 = ((StgMove *)((StgRec *)header))->rot;
     PS1_FN(StgFnU8, Flutter_facing_dialogue_actor_handlers[((StgRec *)header)->f08])((u8 *)((StgRec *)header));
     if (((StgRec *)header)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)header), 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)header), 0x30, 0x200, 0);
     }
     if (((StgRec *)header)->f09 != 0) {
         func_80032488(((StgRec *)header));

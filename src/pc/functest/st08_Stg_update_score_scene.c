@@ -98,7 +98,7 @@ void functest_st08_Stg_update_score_scene(void){
     u8 *save=malloc(PS1_RAM_SIZE);u32 i,j,k;int want;
     FtGenHook *old_gen=ft_gen_hook;int old_wrap=ft_st08_wrap;
     FT_CHECK(save!=NULL);if(!save)return;memcpy(save,ps1ram,PS1_RAM_SIZE);
-    ft_gen_hook=hook;ft_st08_wrap=1;ft_hook_func_8001A050=sound;ft_hook_Sce_flag_test=query;
+    ft_gen_hook=hook;ft_st08_wrap=1;ft_hook_Sound_queue_command_at=sound;ft_hook_Sce_flag_test=query;
     for(i=0;i<3212;i++){
         ram=initial;for(j=0;j<PS1_RAM_SIZE;j++)ram[j]=(u8)(j*19u+i);
         ram[REC+4]=(u8)(i%17);ram[REC+5]=(u8)((i/17)%2);ram[REC]=255;
@@ -123,5 +123,5 @@ void functest_st08_Stg_update_score_scene(void){
         FT_CHECK(nlog==want);FT_CHECK(memcmp(logs[0],logs[1],sizeof logs[0])==0);
         k=0;while(k<PS1_RAM_SIZE&&expected[k]==ps1ram[k])k++;FT_CHECK(k==PS1_RAM_SIZE);
     }
-    ft_gen_hook=old_gen;ft_st08_wrap=old_wrap;ft_hook_func_8001A050=NULL;ft_hook_Sce_flag_test=NULL;memcpy(ps1ram,save,PS1_RAM_SIZE);free(save);
+    ft_gen_hook=old_gen;ft_st08_wrap=old_wrap;ft_hook_Sound_queue_command_at=NULL;ft_hook_Sce_flag_test=NULL;memcpy(ps1ram,save,PS1_RAM_SIZE);free(save);
 }

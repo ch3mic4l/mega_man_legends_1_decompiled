@@ -34,11 +34,11 @@ static void test_copy(void (*copy)(StgRec *)){
     static const u8 a7s[]={0,0x7f,0x80,0xff};
     static const u16 xs[]={0,0xffff,0x8000,0x1234};
     u8 *saved=malloc(PS1_RAM_SIZE),*r=ps1ram+REC,want[sizeof(StgRec)];
-    FtSound *old_sound=ft_hook_func_8001A050;
+    FtSound *old_sound=ft_hook_Sound_queue_command_at;
     unsigned a,b,h,k,m,x;
     int i;
     FT_CHECK(saved!=NULL);if(!saved)return;
-    memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_hook_func_8001A050=sound;
+    memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_hook_Sound_queue_command_at=sound;
     for(i=0;i<=1024;i++)D_80092348[i]=(s16)lround(4096.0*sin((double)i*2.0*M_PI/4096.0));
     FT_CHECK(rsin(0x400)==4096&&rcos(0x923)!=0);
     for(a=0;a<3;a++)for(b=0;b<6;b++)for(h=0;h<7;h++)for(k=0;k<9;k++)for(m=0;m<4;m++)for(x=0;x<4;x++){
@@ -63,7 +63,7 @@ static void test_copy(void (*copy)(StgRec *)){
         FT_CHECK(sounds==(unsigned)snd);
         FT_CHECK(memcmp(r,want,sizeof want)==0);
     }
-    ft_hook_func_8001A050=old_sound;memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);
+    ft_hook_Sound_queue_command_at=old_sound;memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);
 }
 
 void functest_st09_Stg_ground_obj_mode6_walk(void) {

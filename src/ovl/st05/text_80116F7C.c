@@ -49,7 +49,7 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
@@ -127,7 +127,7 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
@@ -184,7 +184,7 @@ s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -271,7 +271,7 @@ void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
@@ -398,7 +398,7 @@ void St05_init_mode_actor_anim_9(StgRec *arg0);
 void St05_step_actor_walk_hold_turn(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 St05_actor_slot_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
@@ -440,7 +440,7 @@ s32 St05_select_talk_message(void);
  * f64)) & 0xFFF); when the turn is 0 as an s16 and Camera_is_blending() is 0: Player_post_request(&pos, 3,
  * 0, St05_select_talk_message()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
  * 0: Camera_move_end_scene_restore(); when D_800987B5 is 0x48 also Sce_flag_clear(0x546),
- * Sce_flag_clear(0x235), func_8001DA8C(0x213), f08 = 0xA; then f08++. Case 4: when
+ * Sce_flag_clear(0x235), Sce_flag_set(0x213), f08 = 0xA; then f08++. Case 4: when
  * Camera_is_blending() is 0: pl->fBD &= 0xBF, pl->f00 |= 2, f08 = 1. Always ends with
  * func_80051B68(rec, 1, -1, 0). */
 void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
@@ -476,7 +476,7 @@ void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
             if (D_800987B5 == 0x48) {
                 Sce_flag_clear(0x546U);
                 Sce_flag_clear(0x235U);
-                func_8001DA8C(0x213U);
+                Sce_flag_set(0x213U);
                 obj->f08 = 0xA;
             }
             obj->f08 = obj->f08 + 1;
@@ -642,7 +642,7 @@ extern u32 St05_offset_actor_b_mode_handlers[];
 /* Per frame: fAD = fAC; pos2, fix2, rot2 = pos, fix, rot; f15E = 0x4210; f36A = rand(); calls
  * St05_offset_actor_b_mode_handlers[f09](rec). When f368 has mask 0x0001 set: f09 = 0, the halfword at state (+0xA) =
  * 0, mask 0x0001 of f368 cleared. Then func_800322A8(rec, fAC, 0) when fAD differs from fAC,
- * otherwise func_80032488(rec); when f00 has mask 0x02 set: func_8002C8CC(rec, 0x30, 0x200, 0). */
+ * otherwise func_80032488(rec); when f00 has mask 0x02 set: Shadow_queue_actor(rec, 0x30, 0x200, 0). */
 void St05_offset_actor_frame_update_b(StgRec *obj) {
     u8 anim;
 
@@ -665,7 +665,7 @@ void St05_offset_actor_frame_update_b(StgRec *obj) {
         func_80032488(obj);
     }
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
 }
 
@@ -803,7 +803,7 @@ void St05_step_downtown_contact_actor(ObjHdr *header) {
     ((StgMove *)header)->pos2 = ((StgMove *)header)->pos;
     PS1_FN(StgFn, St05_downtown_contact_actor_handlers[actor->f08])(actor);
     if (actor->f00 & 2) {
-        func_8002C8CC((u8 *)header, 0x30, 0x100, 0);
+        Shadow_queue_actor((u8 *)header, 0x30, 0x100, 0);
     }
     func_80051B68((u8 *)header, 3, -1, 0);
 }
@@ -892,7 +892,7 @@ void St05_step_paprika_idle(StgRec *obj) {
             obj->f0D = 0;
             func_800322A8((u8 *)obj, St05_paprika_anim_rows[0], 0);
 call_sound:
-            func_8001A050(0x16F, &obj->pos);
+            Sound_queue_command_at(0x16F, &obj->pos);
             obj->f0E = 0;
             break;
         default:
@@ -901,7 +901,7 @@ call_sound:
         }
     } else {
         if ((*(u32 *)((u8 *)obj + 0xC) & 0xFFFF00) /* PS1-layout: the bytes f0D, f0E compared as one word */ == 0x80200) {
-            func_8001A050(0x171, &obj->pos);
+            Sound_queue_command_at(0x171, &obj->pos);
         }
         func_80032488(obj);
     }
@@ -932,7 +932,7 @@ void St05_step_actor_hop_with_sound(StgRec *actor) {
     actor->pos.y = actor->pos.y + actor->vel_y;
     /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
     if ((s8)actor->f0E == 8) {
-        func_8001A050(0x171, &actor->pos);
+        Sound_queue_command_at(0x171, &actor->pos);
     }
     /* NEEDED (formlint): cast `(s8)` removed (expression): 5 differing lines, size 256 -> 252 B. */
     if ((s8)actor->f0E == St05_paprika_pose_ticks[actor->f0D * 2]) {
@@ -1199,11 +1199,11 @@ void St05_step_paprika_hop(StgRec *obj) {
 }
 
 /* Paprika scene step: while mask 0x08000000 is clear, advances f09
- * and requests scene flag 0x641 through func_8001DA8C. */
+ * and requests scene flag 0x641 through Sce_flag_set. */
 void St05_step_paprika_scene_flag(StgRec *obj) {
     if (!(D_80098A58 & 0x08000000)) {
         obj->f09 = obj->f09 + 1;
-        func_8001DA8C(0x641U);
+        Sce_flag_set(0x641U);
     }
 }
 
@@ -1304,7 +1304,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
 
     switch ((s8)rec->f0F) {
     case 0:
-        func_8001DA8C(0x42);
+        Sce_flag_set(0x42);
         func_800322A8((u8 *)rec, 0x16, 0);
         rec->vel_z = (-(rcos(pl->rot.y) * 1024) >> 12);
         rec->vel_x = (-(rsin(pl->rot.y) * 1024) >> 12);
@@ -1341,7 +1341,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
     }
     hit = func_8004B414((u8 *)rec);
     if (hit != 0) {
-        func_8001A050(0x129, &rec->pos);
+        Sound_queue_command_at(0x129, &rec->pos);
         if (hit & 0x1000) {
             /* NEEDED: compare the signed bounce count. Removing the cast changes 16 lines, 784 to 780 bytes. */
             count = (s8)rec->f0E;
@@ -1374,7 +1374,7 @@ void St05_step_tossed_bounce(StgRec *rec) {
         Contact_reflect_speed(PS1_P(SVECTOR, PS1_A(rec) + 0x44), hit);
     }
     if ((s8)rec->f0E >= 3 && (s8)rec->f0F >= 2) {
-        func_8001DA8C(0x642);
+        Sce_flag_set(0x642);
         pl->fBD &= 0xDF;
     }
 }
@@ -1745,7 +1745,7 @@ void St05_step_phase_object_modes(u8 *rec, u8 *state_data) {
     }
 }
 
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 
 /* Applies the damage word of the sub-block to the object: with a nonzero amount (low 24 bits of +0x20) and a hurting kind (0x18000000) the hit points +0x6E go down by the
  * amount (the old value to +0xB2; at or below zero the flags get bit 9 and bit 0 set, bits 1, 5, 6 and 7 cleared), the effect 0xA0 starts at the position and the colour +0x15E
@@ -1762,10 +1762,10 @@ void St05_apply_hit_damage(St05Hit *o, St05HitSub *s) {
             if ((s32)((u32)o->f6E << 16) <= 0) {
                 s->flags = (s->flags & 0xFF1D) | 0x201;
             }
-            func_8001A050(0xA0, &o->pos);
+            Sound_queue_command_at(0xA0, &o->pos);
             o->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &o->pos);
+            Sound_queue_command_at(0xA3, &o->pos);
         }
         f = s->flags | 4;
     } else {
@@ -1915,7 +1915,7 @@ void St05_step_turn_angle_ramp(u8 *rec, u16 *s) {
     if ((u32)((StgRec *)rec)->f80 <= 0x8FFFF) {
         if (!(s[0] & 0x800)) {
             s[0] |= 0x800;
-            func_8001A050(0x150, &((StgRec *)rec)->pos);
+            Sound_queue_command_at(0x150, &((StgRec *)rec)->pos);
         }
     }
     if ((u32)((StgRec *)rec)->f80 > 0x240000) {
@@ -1980,7 +1980,7 @@ void Stg_spawn_effect_pair_below(StgRec *rec, u16 *unused) {
     }
     if (spawned != 0) {
         /* second is NULL when only the first spawn succeeded: the original passes second + 0x14 unchecked (RAM 0x14; m7-sanplay1) */
-        func_8001A050(0xD0, &PS1_LOW_IF_NULL(StgMove, (StgMove *)second)->pos);
+        Sound_queue_command_at(0xD0, &PS1_LOW_IF_NULL(StgMove, (StgMove *)second)->pos);
     }
 }
 

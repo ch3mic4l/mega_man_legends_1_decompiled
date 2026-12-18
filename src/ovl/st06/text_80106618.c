@@ -167,7 +167,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
         Cd_enqueue_2(0, 1, 0);
         D_800A395C = 1;
         Camera_reset_to_player();
-        func_8001DA8C(0x52BU);
+        Sce_flag_set(0x52BU);
         scene->pad0[4] += 1;
         break;
     case 11:
@@ -204,7 +204,7 @@ extern s8 D_800C1B88;
 /* When func_80042238(Player_work) is non-zero: scans the 16 slots of D_8009F108 (0x3C0 bytes each) for the first with a
  * non-zero first byte and byte 2 == 5 and stores the slot's address in f24 (+0x24) (the address past the 16th slot if none
  * matches). Then D_800C1B88 = 1, D_800C1B89[0] = 6, D_800C1B8A[0] = 0, ORs 0x20 into D_800B526D and clears 0x40, calls
- * func_8001DA8C with 0x318, 0x319 and 0x31A, sets St06_scene_camera_moved = 0, clears f05, f06 and f07 and steps f04. */
+ * Sce_flag_set with 0x318, 0x319 and 0x31A, sets St06_scene_camera_moved = 0, clears f05, f06 and f07 and steps f04. */
 void St06_setup_city_hall_scene(StgRec *r) {
     s32 i;
     u8 *slot;
@@ -224,9 +224,9 @@ void St06_setup_city_hall_scene(StgRec *r) {
         D_800C1B89[0] = 6;
         D_800C1B8A[0] = 0;
         D_800B526D = (D_800B526D | 0x20) & 0xBF;
-        func_8001DA8C(0x318);
-        func_8001DA8C(0x319);
-        func_8001DA8C(0x31A);
+        Sce_flag_set(0x318);
+        Sce_flag_set(0x319);
+        Sce_flag_set(0x31A);
         St06_scene_camera_moved = 0;
         r->f05 = 0;
         r->f06 = 0;
@@ -550,7 +550,7 @@ void Stg_dispatch_f04_d(StgRec *obj) {
 }
 
 /* At f10 (+0x10) == 0: Sce_flag_clear(f06 + 0x243) and func_80053A08(0, 0x49). Once mask 0x08000000 of D_80098A58 is clear:
- * Fade_start_task(9), clears the state byte (+0x0A) and calls func_8001F158(). */
+ * Fade_start_task(9), clears the state byte (+0x0A) and calls Scene_advance_script_record(). */
 void St06_cue_message_49_then_advance(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         Sce_flag_clear(((StgRec *)h)->f06 + 0x243);
@@ -559,14 +559,14 @@ void St06_cue_message_49_then_advance(StgHdlRec *h) {
     if (!(D_80098A58 & 0x08000000)) {
         Fade_start_task(9);
         ((StgRec *)h)->state = 0;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* When Fade_timer is 0: Scene_spawn_record(St06_selection_scene_spawn_records + f06 * 0x14); loads D_800B55E8/EA/EC from the 0x10-byte entry f06 of
  * the tables at St06_selection_scene_player_x/St06_selection_scene_player_y/St06_selection_scene_player_z, D_800B55D8/DC/E0 from the same words shifted left 16, and D_800B55F2 from
  * the entry in St06_selection_scene_player_yaw. Then f07 = 1, Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = St06_selection_scene_camera_commands[f06], Fade_start_task(1) and
- * func_8001F158(). */
+ * Scene_advance_script_record(). */
 /* Load the scene entry selected by the controller.
  * Use its spawn coordinates, heading and camera before advancing the script. */
 void Stg_city_hall_load_scene_entry(StgHdlRec *controller) {
@@ -583,21 +583,21 @@ void Stg_city_hall_load_scene_entry(StgHdlRec *controller) {
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = St06_selection_scene_camera_commands[((StgRec *)controller)->f06];
         Fade_start_task(1U);
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
-/* When Fade_timer is 0 sets the state byte (+0x0A) = 1 and calls func_8001F158(). State 1 lets phase 3 of
+/* When Fade_timer is 0 sets the state byte (+0x0A) = 1 and calls Scene_advance_script_record(). State 1 lets phase 3 of
  * St06_step_scene_selection_script end the scene on a skip press (Scene_check_skip_request). */
 void Stg_scene_cue_arm_skip_after_fade(StgHdlRec *h) {
     if (Fade_timer == 0) {
         ((StgRec *)h)->state = 1;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* At f10 (+0x10) == 1: func_80053A08(0, 0x4A) and f0E = 8, f0D = 1 on the record whose pointer is word f06 of the table at
- * +0x24. At f10 == 0x3D calls func_8001F158(). */
+ * +0x24. At f10 == 0x3D calls Scene_advance_script_record(). */
 void St06_cue_actor_text_at_start(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 1) {
         func_80053A08(0, 0x4A);
@@ -605,21 +605,21 @@ void St06_cue_actor_text_at_start(StgHdlRec *h) {
         PS1_P(StgRec, *(u32 *)((u8 *)h + 0x24 + ((StgRec *)h)->f06 * 4))->f0D = 1; /* PS1-layout */
     }
     if (((StgRec *)h)->f10 == 0x3D) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
-/* From f10 (+0x10) >= 0xB6 on, once mask 0x08000000 of D_80098A58 is clear, calls func_8001F158(). */
+/* From f10 (+0x10) >= 0xB6 on, once mask 0x08000000 of D_80098A58 is clear, calls Scene_advance_script_record(). */
 void St06_wait_message_from_B6_then_advance_script(StgHdlRec *h) {
     StgRec *stg = (StgRec *)h;
     if (!(D_80098A58 & 0x08000000) && (stg->f10 >= 0xB6)) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* At f10 (+0x10) == 1: if (s8)St06_find_set_flag_243_to_245() is not -1, func_80053A08(0, 0x4B) and f0E = 8, f0D = 1 on the record whose
  * pointer is word f06 of the table at +0x24; otherwise Fade_start_task(9), state byte (+0x0A) = 0 and f04 = 4. At any other
- * f10, once mask 0x08000000 of D_80098A58 is clear: Fade_start_task(9), state byte = 0 and func_8001F158(). */
+ * f10, once mask 0x08000000 of D_80098A58 is clear: Fade_start_task(9), state byte = 0 and Scene_advance_script_record(). */
 void St06_step_message_4B_cue(StgHdlRec *h) {
     u8 *rec;
 
@@ -639,7 +639,7 @@ void St06_step_message_4B_cue(StgHdlRec *h) {
     if (!(D_80098A58 & 0x08000000)) {
         Fade_start_task(9);
         ((StgRec *)h)->state = 0;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 

@@ -153,13 +153,13 @@ s32 func_80042238(u8 *);
 void Stg_spawn_queue_run_slot(s8);
 extern u8 St04_z_trigger_spawn_records[0x50];
 
-/* Switch on f04. Case 0: calls func_8001DA8C(0xD) and Sce_flag_clear(0x16), and func_8001DA8C for 0x609 to 0x60D if
+/* Switch on f04. Case 0: calls Sce_flag_set(0xD) and Sce_flag_clear(0x16), and Sce_flag_set for 0x609 to 0x60D if
  * Sce_flag_test(0xC); then the first matching Sce_flag_test picks Stg_spawn_list_by_index(N) and f04 = 0xFF (flag 9 returns
  * early after also calling Stg_spawn_queue_run_slot(1); 0xF gives 4, 6 gives 3, 1 gives 0x21, 0x20 gives 0x22 plus
  * Stg_spawn_queue_run_slot(2) and (3); 0x46 gives 2 and then f04 = 0xFF if flag 0x20 else Scene_spawn_preserving_slot on St04_z_trigger_spawn_records, +0x14,
  * +0x28, +0x3C, copying the first one's pos to the +0xC4 of the second and third, f04 = 0xA; none gives 1 if flag
  * 0xC else 0, f04 = 0xFF). Case 10: when pl->pos.z < 0xE00 sets f04 = 0xB and f05 = (pl->f09 != 1). Case 11: when
- * func_80042238(pl) != 0 sets pl kind 3, f09 0, f448 0x30, the word at +0xC to 0, calls func_8001DA8C(0x60F if f05
+ * func_80042238(pl) != 0 sets pl kind 3, f09 0, f448 0x30, the word at +0xC to 0, calls Sce_flag_set(0x60F if f05
  * == 0 else 0x610), f04 = 0xC. Case 12: if both Sce_flag_test(0x60F) and (0x610) are 0 sets f04 = 0xA and f05 = 0;
  * else if Sce_flag_test(0x20): Stg_spawn_queue_run_slot(2) and (3), Stg_spawn_list_by_index(0x1C), f04 = 0xFF. Case 0xFF does nothing. */
 void St04_spawn_area_list_by_flags_z_trigger(StgRec *obj) {
@@ -170,14 +170,14 @@ void St04_spawn_area_list_by_flags_z_trigger(StgRec *obj) {
 
     switch (obj->f04) {
     case 0:
-        func_8001DA8C(0xD);
+        Sce_flag_set(0xD);
         Sce_flag_clear(0x16);
         if (Sce_flag_test(0xC) != 0) {
-            func_8001DA8C(0x609);
-            func_8001DA8C(0x60A);
-            func_8001DA8C(0x60B);
-            func_8001DA8C(0x60C);
-            func_8001DA8C(0x60D);
+            Sce_flag_set(0x609);
+            Sce_flag_set(0x60A);
+            Sce_flag_set(0x60B);
+            Sce_flag_set(0x60C);
+            Sce_flag_set(0x60D);
         }
         if (Sce_flag_test(9) != 0) {
             Stg_spawn_list_by_index(4);
@@ -237,7 +237,7 @@ void St04_spawn_area_list_by_flags_z_trigger(StgRec *obj) {
             if (obj->f05 == 0) {
                 flag = 0x60F;
             }
-            func_8001DA8C(flag);
+            Sce_flag_set(flag);
             obj->f04 = 0xC;
         }
         break;
@@ -689,7 +689,7 @@ void St04_spawn_actor_list_32_AE5C_5(StgRec *obj) {
     }
 }
 
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 
 /* Area 0 handler of the Apple Market area table St04_chapter_8_area_handlers (St04_area_handler_rows[8]): on its first step (f04 = 0) spawns list
  * 0x1D through Stg_spawn_list_by_index; with scene flag 0x22E set it also runs the pending record of slot 3 (Stg_spawn_queue_run_slot).
@@ -886,23 +886,23 @@ void St04_spawn_area_list_39(StgRec *area) {
 }
 
 /* Area 0 handler of the Apple Market flag table St04_flag_1FF_clear_entry_handlers, whose other areas are Stg_flag_1FF_set. With scene flag 0x235
- * set it first sets flags 0x7E2 to 0x7E7 (func_8001DA8C); it always sets flag 0x1FF and returns 0. */
+ * set it first sets flags 0x7E2 to 0x7E7 (Sce_flag_set); it always sets flag 0x1FF and returns 0. */
 s32 St04_flag_1FF_set_with_flags_7E2_7E7(StgRec *area) {
     if (Sce_flag_test(0x235U) != 0) {
-        func_8001DA8C(0x7E2U);
-        func_8001DA8C(0x7E3U);
-        func_8001DA8C(0x7E4U);
-        func_8001DA8C(0x7E5U);
-        func_8001DA8C(0x7E6U);
-        func_8001DA8C(0x7E7U);
+        Sce_flag_set(0x7E2U);
+        Sce_flag_set(0x7E3U);
+        Sce_flag_set(0x7E4U);
+        Sce_flag_set(0x7E5U);
+        Sce_flag_set(0x7E6U);
+        Sce_flag_set(0x7E7U);
     }
-    func_8001DA8C(0x1FFU);
+    Sce_flag_set(0x1FFU);
     return 0;
 }
 
-/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
+/* An area handler (TitleCtl): sets scene flag 0x1FF (Sce_flag_set), which switches Stg_area_handler_run to its second table, and returns 0. */
 s32 Stg_flag_1FF_set(StgRec *h) {
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
@@ -1198,7 +1198,7 @@ extern u32 St04_near_actor_draw_parameters[][3];
 extern u32 St04_near_actor_mode_handlers[];
 void Stg_near_selected_mode_set(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 s32 func_80048E6C(u8 *);
@@ -1207,7 +1207,7 @@ s32 func_80048E6C(u8 *);
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St04_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St04_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St04_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. Two calls with the two kinds, not a
  * conditional kind: the single call with a ternary or a variable for the kind is 5 differing lines, 440 B vs 444 B. */
 void Stg_near_actor_step(StgRec *actor) {
@@ -1239,7 +1239,7 @@ void Stg_near_actor_step(StgRec *actor) {
             func_80032488(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+            Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         if (sub->flags & 2) {
             func_80051B68((u8 *)actor, 1, -1, 0);
@@ -2579,7 +2579,7 @@ PS1_LAYOUT(St04Sub368, 0x14);
  * (mode table St04_scene_mark_walker_mode_handlers, whose one entry is St04_step_walk_to_scene_mark) and is freed once it arrives. Twin of st05
  * func_8010FE4C. Sets mask 0x02 of f00, func_8002F9C4 (key f03 when nonzero),
  * the scale words and colour 0x4210, sub-record +0x368 cleared with its position at (-0xDFC, 0, 0xB90), the motion words cleared,
- * f08 = 1, f09 = 0, animation 2, func_8001DA8C(0xF) and one frame (St04_step_scene_mark_walker). The dead copy of fix is the original's. */
+ * f08 = 1, f09 = 0, animation 2, Sce_flag_set(0xF) and one frame (St04_step_scene_mark_walker). The dead copy of fix is the original's. */
 void St04_init_scene_mark_walker(StgRec *obj) {
     St04Sub368 *sub = (St04Sub368 *)((u8 *)obj + 0x368); /* PS1-layout */
     StgPos32 unused_fix;
@@ -2612,7 +2612,7 @@ void St04_init_scene_mark_walker(StgRec *obj) {
     obj->f09 = 0;
     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
     func_800322A8((u8 *)obj, 2, 0);
-    func_8001DA8C(0xF);
+    Sce_flag_set(0xF);
     St04_step_scene_mark_walker(obj);
 }
 
@@ -2623,7 +2623,7 @@ extern u32 St04_scene_mark_walker_mode_handlers[];
  * and releases the actor once the mode sets the arrival bit 0x0001 of f368. In detail: sets fAD = fAC, copies pos, fix and rot into pos2, fix2 and rot2, sets f15E = 0x4210 and f36A =
  * rand(), then calls St04_scene_mark_walker_mode_handlers[f09](obj). When mask 0x0001 of f368 is set, calls func_80031824(obj), zeroes the
  * halfword over state and f0B and clears that mask. Then func_800322A8(obj, fAC, 0) if fAC differs from fAD, else
- * func_80032488(obj); func_8002C8CC(obj, 0x30, 0x200, 0) when mask 0x02 of f00 is set; finally
+ * func_80032488(obj); Shadow_queue_actor(obj, 0x30, 0x200, 0) when mask 0x02 of f00 is set; finally
  * func_80051B68(obj, 1, -1, 0x01000000). */
 void St04_step_scene_mark_walker(StgRec *obj) {
     u8 anim;
@@ -2647,7 +2647,7 @@ void St04_step_scene_mark_walker(StgRec *obj) {
         func_80032488(obj);
     }
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     func_80051B68((u8 *)obj, 1, -1, 0x01000000);
 }
@@ -2694,7 +2694,7 @@ void St04_step_walk_to_scene_mark(StgRec *obj) {
 
 extern u32 St04_talk_npc_subtype_handlers[];
 
-/* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls St04_talk_npc_subtype_handlers[f03](h), calls func_8002C8CC(h,
+/* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls St04_talk_npc_subtype_handlers[f03](h), calls Shadow_queue_actor(h,
  * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
 void Stg_kind_dispatch_frame_update_a(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -2702,7 +2702,7 @@ void Stg_kind_dispatch_frame_update_a(ObjHdr *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     PS1_FN(StgFn, St04_talk_npc_subtype_handlers[((StgRec *)h)->f03])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->f09 != 0) {
         func_80032488(h);
@@ -2852,7 +2852,7 @@ s32 St04_select_talk_message(void) {
         if (Sce_flag_test(0x211) == 0) {
             if (Sce_flag_test(0x20B) != 0) {
                 code = 0x20;
-                func_8001DA8C(0x20C);
+                Sce_flag_set(0x20C);
             } else {
                 code = 0; /* matching: the repeated zero stores of both arms (the original re-stores s0 after each test; without them 10 lines differ, 184 -> 176 B) */
             }
@@ -2922,7 +2922,7 @@ s32 Stg_watcher_clear_player_selection(s32 arg0);
 /* Slot 1 of the watcher's kind table St04_watcher_handlers (after Stg_watcher_init), every frame: snapshots pos/fix/rot, sets colour 0x4210
  * and a rand() seed over sub.f2/sub.cnt, calls Stg_watcher_clear_player_selection on sub mask 0x0002, then the state handler St04_watcher_mode_handlers[f09] (0
  * Stg_watch_turn_to_home_facing, 1 Stg_watch_player_fidget); sub mask 0x0001 resets f09 (when below 2), state and f0B. Then the animation restart
- * or step, func_8002C8CC on f00 mask 0x02, func_80051B68 on f00 mask 0x01. Same family as st10's copy (relocation-masked match). */
+ * or step, Shadow_queue_actor on f00 mask 0x02, func_80051B68 on f00 mask 0x01. Same family as st10's copy (relocation-masked match). */
 void Stg_watcher_frame_update(StgRec *obj) {
     /* NEEDED (formlint): local `anim`: u8 -> u32: 2 differing lines. */
     /* NEEDED (formlint): local `anim`: u8 -> s32: 2 differing lines. */
@@ -2960,7 +2960,7 @@ void Stg_watcher_frame_update(StgRec *obj) {
         func_80032488(obj);
     }
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     if (obj->f00 & 1) {
         func_80051B68((u8 *)obj, 1, -1, 0);
@@ -3088,7 +3088,7 @@ s32 Stg_watcher_clear_player_selection(s32 record_address) {
 
 extern u32 St04_north_gate_actor_subtype_handlers[];
 
-/* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls St04_north_gate_actor_subtype_handlers[f03](h), calls func_8002C8CC(h,
+/* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls St04_north_gate_actor_subtype_handlers[f03](h), calls Shadow_queue_actor(h,
  * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
 void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -3096,7 +3096,7 @@ void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     PS1_FN(StgFn, St04_north_gate_actor_subtype_handlers[((StgRec *)h)->f03])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->f09 != 0) {
         func_80032488(h);
@@ -3105,7 +3105,7 @@ void Stg_kind_dispatch_frame_update_b(ObjHdr *h) {
     }
 }
 
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 void St04_init_north_gate_actor(StgRec *arg0);
 
 /* First sets f08 = 0x1A when Sce_flag_test(0x618) is nonzero, then switches on f08. Case 0 runs St04_init_north_gate_actor and
@@ -3189,7 +3189,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
         if ((s16)turn_delta == 0 && Camera_is_blending() == 0) {
             Actor_work_clear((u8 *)player);
             Sce_flag_clear(0x610U);
-            func_8001DA8C(0x60EU);
+            Sce_flag_set(0x60EU);
             actor->f08 = 1;
         }
         break;
@@ -3203,7 +3203,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
         break;
     case 21:
         if (D_800987B0[0] == 0) {
-            func_8001DA8C(0x613U);
+            Sce_flag_set(0x613U);
             actor->f08++;
         }
         break;
@@ -3217,7 +3217,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
         break;
     case 23:
         if (D_800987B0[0] == 0) {
-            func_8001DA8C(0x615U);
+            Sce_flag_set(0x615U);
             actor->f08++;
         }
         break;
@@ -3244,7 +3244,7 @@ void Stg_step_north_gate_actor(StgRec *actor) {
             func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
             animation_frame = actor->fA4;
             if (animation_frame == 3 || animation_frame == 0xA) {
-                func_8001A050(0x10C, &actor->pos);
+                Sound_queue_command_at(0x10C, &actor->pos);
             }
         }
         break;
@@ -3281,7 +3281,7 @@ void St04_init_north_gate_actor(StgRec *obj) {
 
 extern u32 St04_north_gate_camera_subtype_handlers[];
 
-/* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls St04_north_gate_camera_subtype_handlers[f03](h), calls func_8002C8CC(h,
+/* Per frame: copies pos, fix and rot into pos2, fix2 and rot2, calls St04_north_gate_camera_subtype_handlers[f03](h), calls Shadow_queue_actor(h,
  * 0x30, 0x200, 0) when mask 0x02 of f00 is set, and then calls func_80032488(h) if f09 != 0, else increments f09. */
 void Stg_kind_dispatch_frame_update_c(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -3289,7 +3289,7 @@ void Stg_kind_dispatch_frame_update_c(ObjHdr *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     PS1_FN(StgFn, St04_north_gate_camera_subtype_handlers[((StgRec *)h)->f03])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->f09 != 0) {
         func_80032488(h);

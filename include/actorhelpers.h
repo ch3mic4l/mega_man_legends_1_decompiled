@@ -70,7 +70,7 @@ void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
  * every caller. Definers: Camera_get_shot_pitch game_80037534.c; Hud_row1_reset_refill_counter, Player_get_camouflage_timer, Hud_life_gauge_blink_once game_800485E4.c; Nearobj_mask_clear game_8003545C.c;
- * Pool_defer_child_effect_free game_80031618.c; Math_test_horizontal_view game_8002E3D0.c; Sound_queue_command, func_800176DC (asm) game_80017618.c. */
+ * Pool_defer_child_effect_free game_80031618.c; Math_test_horizontal_view game_8002E3D0.c; Sound_queue_command, Memory_copy_blocks32 (asm) game_80017618.c. */
 s32 Camera_get_shot_pitch(void);
 void Hud_row1_reset_refill_counter(void);
 void Nearobj_mask_clear(s8);
@@ -79,7 +79,7 @@ s32 Player_get_camouflage_timer(void);
 void Hud_life_gauge_blink_once(void);
 s32 Math_test_horizontal_view(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 s32 Math_bearing_between_positions(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8002E3D0.c) */
 s32 Math_pitch_between_positions(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002E3D0.c) */
 void Camera_set_aim_pitch(s32 pitch, s32 unused);

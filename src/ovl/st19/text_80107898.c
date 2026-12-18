@@ -76,7 +76,7 @@ void St19_spawn_list_set_FF_6BE0_2(StgRec *arg0);
 void Scene_release_spawned_actor(s32 arg0);
 extern u8 St19_actor_release_spawn_list[];
 void St19_spawn_scene_actors_release_0A_0B(StgRec *arg0);
-void func_8001DA8C(u32 arg0);
+void Sce_flag_set(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 St19_spawn_list_flag_52_set[];
 void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
@@ -208,7 +208,7 @@ void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void St19_start_clip_05_or_04_on_fA6_bits(StgRec *arg0);
 void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *arg0);
 void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *arg0);
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 void St19_start_clip_06_with_sound_1B4(StgRec *arg0);
 void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *arg0);
 void Hud_row_remove_object(void *);
@@ -366,8 +366,8 @@ void St19_read_actor_script_commands(StgRec *actor) {
             actor->f09 = 4;
             break;
         case 5:
-            func_8001A050(0x1AD, &actor->pos);
-            func_8001A050(0x1AE, &actor->pos);
+            Sound_queue_command_at(0x1AD, &actor->pos);
+            Sound_queue_command_at(0x1AE, &actor->pos);
             actor->f09 = 5;
             actor->state = 0;
             break;
@@ -431,7 +431,7 @@ void St19_read_actor_script_commands(StgRec *actor) {
 extern u32 St19_proximity_actor_phases[];
 extern u8 D_8011F494;
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 u8 St19_restore_blocked_actor_axes(StgRec *);
 void Stg_select_proximity_actor_cues(StgRec *arg0);
 
@@ -468,7 +468,7 @@ void St19_update_proximity_actor(StgRec *actor) {
             tail->status |= St19_restore_blocked_actor_axes(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+            Shadow_queue_actor((u8 *)actor, 0x30, 0x200, 0);
         }
     }
 }
@@ -811,7 +811,7 @@ void St19_step_sound_script(StgRec *r) {
     if (r->f378 == 0) {
         script = PS1_P(u16, *cursor_word);
         if (script[0] != 0) {
-            func_8001A050(script[0], &r->pos);
+            Sound_queue_command_at(script[0], &r->pos);
             script = PS1_P(u16, *cursor_word);
         }
         frames = script[1];
@@ -1063,15 +1063,15 @@ done:
  * St19_homing_shot_states word 2. */
 void Stg_idle_homing_shot_2(StgRec *unused) {}
 
-/* Plays sound 0x144 at the record's position (func_8001A050). */
+/* Plays sound 0x144 at the record's position (Sound_queue_command_at). */
 void Stg_play_sound_144_at_pos(StgRec *r) {
-    func_8001A050(0x144, &r->pos);
+    Sound_queue_command_at(0x144, &r->pos);
 }
 
 /* Sets f0C to 0xA and plays sound 0x141 at the record's position. */
 void Stg_homing_shot_launch_sound_141(StgRec *r) {
     r->f0C = 0xA;
-    func_8001A050(0x141, &r->pos);
+    Sound_queue_command_at(0x141, &r->pos);
 }
 
 /* The homing shot sound mode table selects this empty callback.
@@ -1084,7 +1084,7 @@ void Stg_homing_shot_delayed_sound_142(StgRec *r) {
 
     if (delay != 0) {
         if (delay == 1) {
-            func_8001A050(0x142, &r->pos);
+            Sound_queue_command_at(0x142, &r->pos);
         }
         r->f0C--;
     }
@@ -1455,7 +1455,7 @@ void Stg_homing_orb_init(StgRec *r) {
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     r->f9C = 0;
-    func_8001A050(0xF0, &r->pos);
+    Sound_queue_command_at(0xF0, &r->pos);
 }
 
 StgPos *Stg_unit_dir_to_player(StgPos *arg0, StgRec *arg1);
@@ -1481,7 +1481,7 @@ void Stg_homing_orb_grow(StgRec *r) {
         r->f08 = r->f08 + 1;
         Stg_unit_dir_to_player(&out, r);
         ((St19OrbRec *)r)->dir = out;
-        func_8001A050(0xF1, &r->pos);
+        Sound_queue_command_at(0xF1, &r->pos);
         return;
     }
     Stg_ring_rows_emit_expand(r, posz, r->f0B);
@@ -1508,7 +1508,7 @@ void Stg_homing_orb_fly(StgRec *rec) {
         rec->f0B = 0x18;
         rec->fCC = 0;
         rec->f08 = rec->f08 + 1;
-        func_8001A050(0xF2, &rec->pos);
+        Sound_queue_command_at(0xF2, &rec->pos);
         return;
     }
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
@@ -1802,7 +1802,7 @@ typedef void StgRawFn(u8 *);
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler St19_route_actor_handlers[f08]. Then
  * builds the matrix at +0x8C from rot (RotMatrixYXZ, ScaleMatrix with 0x200 on each axis) and
  * copies pos to +0xAC. If f00 has mask 1 calls func_80051B68(rec, 1, -1, 0x01000008), and if it
- * has mask 2 calls func_8002C8CC(rec, 0x104, 0x200, 1).
+ * has mask 2 calls Shadow_queue_actor(rec, 0x104, 0x200, 1).
  * Kind 0 of the two-entry kind table St19_route_and_facing_actor_subtypes (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *h) {
     s32 scale[3];
@@ -1823,7 +1823,7 @@ void Stg_route_actor_run(StgFx *h) {
         func_80051B68((u8 *)h, 1, -1, 0x01000008);
     }
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x104, 0x200, 1);
+        Shadow_queue_actor((u8 *)h, 0x104, 0x200, 1);
     }
 }
 
@@ -2033,7 +2033,7 @@ void Stg_route_walk_to_point(StgRec *r) {
         if (idx == 0xD) {
             r->f09 = 3;
             r->accel_x = 0x200;
-            func_8001A050(0x180, (StgPos *) here);
+            Sound_queue_command_at(0x180, (StgPos *) here);
             return;
         }
         r->f09 = 2;

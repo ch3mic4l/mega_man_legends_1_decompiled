@@ -21,9 +21,9 @@
  * and Camera_is_blending() == 0: func_80053A08(0, 0x2A / 0x2D / 0x2F / 0x32), then the settle below (12 and 15 clear mask
  * 0x02 of the player's f00 as well). 4/6/10/19/21/23/25: func_80053A08(0, 0x2B / 0x2C / 0x2E / 0x33 / 0x34 / 0x35 / 0x36),
  * then settle: func_800322A8(rec, 8, 0), f09 = 0, advance. 17: func_80053A08(0, 0x59), advance. 3/5/9/16/18/20/22/24:
- * advance once mask 0x08000000 of D_80098A58 is clear. 7/13/26: once it is clear, func_8001F158(), sets mask 0x02 of
+ * advance once mask 0x08000000 of D_80098A58 is clear. 7/13/26: once it is clear, Scene_advance_script_record(), sets mask 0x02 of
  * the player's f00, advance. 11: once it is clear, with t = the scene word +0x1C: t >= 0x103 advances, calls
- * func_8001F158 and sets mask 0x02 of the player's f00; t < 0x100 stores 0x100 there. 14: advance when scene byte 9 == 6.
+ * Scene_advance_script_record and sets mask 0x02 of the player's f00; t < 0x100 stores 0x100 there. 14: advance when scene byte 9 == 6.
  * 27: f02 = 0x14, f04 = 2, f03 = 0x80 and zeroes the words at +0x8 and +0xC. */
 /* Advance the City Hall conversation with the scripted scene markers.
  * Turn the actor toward the player and wait for each message to clear.
@@ -80,7 +80,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
     case 13:
     case 26:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001F158();
+            Scene_advance_script_record();
             player->f00 |= 2;
             next_step = actor->f08 + 1;
             goto store;
@@ -102,7 +102,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
             s32 scene_tick = scene->f1C;
             if (scene_tick >= 0x103) {
                 actor->f08++;
-                func_8001F158();
+                Scene_advance_script_record();
                 player->f00 |= 2;
             } else if (scene_tick < 0x100) {
                 scene->f1C = 0x100;
@@ -276,13 +276,13 @@ s32 Stg_talk_npc_wait_select_b(StgRec *r) {
 
 extern u32 St06_talker_subtype_handlers_b[];
 
-/* Sets f15E = 0x4210; when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
+/* Sets f15E = 0x4210; when mask 0x02 of f00 is set Shadow_queue_actor(record, 0x30, 0x200, 0); calls the handler
  * St06_talker_subtype_handlers_b[f03] (f03 at +0x03); then func_80051B68(record, 3, -1, 0) when f09 (+0x09) is non-zero, else
  * func_80051B68(record, 1, -1, 0). */
 void Stg_talker_frame_update_1AFC(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
     PS1_FN(StgFn, St06_talker_subtype_handlers_b[((StgRec *)h)->f03])((StgRec *)h);
     /* one call per arm: a shared a1 local compiles to the other branch layout */
@@ -488,13 +488,13 @@ void Stg_talker_turn_back_release_51A4(StgRec *r) {
 
 extern u32 St06_contribution_dialogue_subtype_handlers[];
 
-/* Sets f15E = 0x4210; when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
+/* Sets f15E = 0x4210; when mask 0x02 of f00 is set Shadow_queue_actor(record, 0x30, 0x200, 0); calls the handler
  * St06_contribution_dialogue_subtype_handlers[f03 & 0xF] (f03 at +0x03); then func_80051B68(record, 3, -1, 0) when f0B (+0x0B) is non-zero, else
  * func_80051B68(record, 1, -1, 0). */
 void St06_step_mode_actor_with_shadow(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
     PS1_FN(StgFn, St06_contribution_dialogue_subtype_handlers[((StgRec *)h)->f03 & 0xF])((StgRec *)h);
     /* one call per arm: a shared a1 local compiles to the other branch layout */

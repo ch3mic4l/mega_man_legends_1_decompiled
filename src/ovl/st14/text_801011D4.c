@@ -115,7 +115,7 @@ extern u32 St14_watch_prev_class40_mask, St14_watch_prev_class20_mask, St14_watc
 /* The same function as st00's Stg_watch_update, st13's Stg_watch_update, st1d's Stg_watch_update and st09's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (StgWatchArea `list`, the word +0x14; entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St14_watch_spawn_pairs
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is St14_watch_first_spawn_id, which is 0xFF for an empty list):
  *   - an entry whose key is the area's `key` (the record's signed byte +0x1C): for each pair whose code names one of the four pad classes and whose bit changed
- *     (set in the copy and different now: the bit 31 - (code & 0x1F)), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
+ *     (set in the copy and different now: the bit 31 - (code & 0x1F)), the flag number at +0x14 of the entry's target record `slot` is set (Sce_flag_set);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the area's `current` (the record's word +0x18) = the entry's address and
  *     its byte +8 = 2 and, unless byte +0x1C is -1 or St14_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
@@ -149,7 +149,7 @@ void Stg_watch_update(StgRec *rec) {
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                                     break;
                                 }
                                 object->f08 = 2;
@@ -164,7 +164,7 @@ void Stg_watch_update(StgRec *rec) {
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                                     break;
                                 }
                                 object->f08 = 2;
@@ -179,7 +179,7 @@ void Stg_watch_update(StgRec *rec) {
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                                     break;
                                 }
                                 object->f08 = 2;
@@ -194,7 +194,7 @@ void Stg_watch_update(StgRec *rec) {
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                                     break;
                                 }
                                 object->f08 = 2;
@@ -220,7 +220,7 @@ void Stg_watch_update(StgRec *rec) {
                         work_b = (Pool_class20_in_use ^ St14_watch_prev_class20_mask) & St14_watch_prev_class20_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
-                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                            Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                         }
                         code += 2;
                         break;
@@ -228,7 +228,7 @@ void Stg_watch_update(StgRec *rec) {
                         work_b = (Pool_class40_in_use[0] ^ St14_watch_prev_class40_mask) & St14_watch_prev_class40_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
-                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                            Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                         }
                         code += 2;
                         break;
@@ -236,7 +236,7 @@ void Stg_watch_update(StgRec *rec) {
                         work_b = (Pool_class60_in_use ^ St14_watch_prev_class60_mask) & St14_watch_prev_class60_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
-                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                            Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                         }
                         code += 2;
                         break;
@@ -244,7 +244,7 @@ void Stg_watch_update(StgRec *rec) {
                         work_b = (Pool_classE0_in_use ^ St14_watch_prev_classE0_mask) & St14_watch_prev_classE0_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
-                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                            Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                         }
                         code += 2;
                         break;
@@ -655,7 +655,7 @@ void Stg_init_entry_object(StgRec *obj) {
                 obj->f0E = 8;
                 obj->f09 = 2;
                 *(u32 *)p2c = func_80048EA4(pos, St14_entry_object_ground_probe_vector, 0, 0xFFFF);
-                func_8001A050(0x176, (StgPos *)pos);
+                Sound_queue_command_at(0x176, (StgPos *)pos);
                 *flag = 1;
             } else {
                 obj->f09 = 0;
@@ -770,7 +770,7 @@ void Stg_entry_object_wait_player_use(StgRec *obj) {
                     obj->f0D = -0x61;
                     dir = *(s8 *)&obj->f0E; /* matching form: the signed byte loaded into a local (a direct negate of the view loads it unsigned) */
                     obj->f0E = -dir;
-                    func_8001A050(0x178, &obj->f38);
+                    Sound_queue_command_at(0x178, &obj->f38);
                     return;
                 }
                 if (Sce_flag_test(0x49) != 0) {
@@ -798,11 +798,11 @@ void Stg_entry_object_wait_player_use(StgRec *obj) {
                                 obj->f0E = 4;
                                 obj->f09 = 2;
                                 pl->savedRot.y = 0x7FF;
-                                func_8001A050(0x176, &obj->f38);
+                                Sound_queue_command_at(0x176, &obj->f38);
                                 return;
                             }
                             obj->f0E = 0xC;
-                            func_8001DA8C(0x6B);
+                            Sce_flag_set(0x6B);
                             func_80053A08(0, 0x13);
                             obj->f09 = 5;
                             pl->savedRot.y = 0x7FF;
@@ -817,7 +817,7 @@ void Stg_entry_object_wait_player_use(StgRec *obj) {
                         phase = 1;
                     }
                     obj->f09 = phase;
-                    func_8001A050(heading_sfx, snd_pos);
+                    Sound_queue_command_at(heading_sfx, snd_pos);
                     return;
                 }
             }
@@ -860,7 +860,7 @@ void Stg_lift_slide_to_limit(StgRec *obj) {
             obj->f09 = 0;
             D_800B526D &= 0xBF;
             obj->state = 0;
-            func_8001A050(0x179, &obj->f38);
+            Sound_queue_command_at(0x179, &obj->f38);
             obj->f05 = (obj->f05 & 0xF0) | 2;
             if (obj->f0B == 0) {
                 D_800C1CA6 = *(u16 *)((u8 *)obj + 0x3A); /* PS1-layout */
@@ -874,7 +874,7 @@ void Stg_lift_slide_to_limit(StgRec *obj) {
             obj->f09 = 0;
             D_800B526D &= 0xBF;
             obj->state = 0;
-            func_8001A050(0x179, &obj->f38);
+            Sound_queue_command_at(0x179, &obj->f38);
             obj->f05 = (obj->f05 & 0xF0) | 2;
             D_800C1CAA = 0;
         }
@@ -904,7 +904,7 @@ void Stg_lift_carry_player(StgRec *rec) {
             *(s16 *)((u8 *)rec + 0x3A) = *p2c; /* PS1-layout */
             rec->f09 = 0;
             rec->state = 0;
-            func_8001A050(0x177, &rec->f38);
+            Sound_queue_command_at(0x177, &rec->f38);
         }
     } else if (!(rec->f05 & 0xF0)) {
         /* (s8) needed: without it 35 lines differ, 676 -> 668 B */
@@ -916,7 +916,7 @@ void Stg_lift_carry_player(StgRec *rec) {
             PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
             rec->state = 0;
             rec->f05 = (rec->f05 & 0xF0) | 1;
-            func_8001A050(0x177, &rec->f38);
+            Sound_queue_command_at(0x177, &rec->f38);
             if (rec->f0B == 0) {
                 D_800C1CA6 = 0;
                 return;
@@ -937,7 +937,7 @@ void Stg_lift_carry_player(StgRec *rec) {
             rec->state = 0;
             D_800C1CAA = *(u16 *)((u8 *)rec + 0x3A); /* PS1-layout */
             rec->f05 = (rec->f05 & 0xF0) | 1;
-            func_8001A050(0x177, &rec->f38);
+            Sound_queue_command_at(0x177, &rec->f38);
         }
     }
 }
@@ -963,7 +963,7 @@ void Stg_set_camera_by_stage(StgRec *rec) {
     St13Req *req = (St13Req *)Stage_request;
 
     D_800C356C = 1;
-    func_8001A050(0x179, &rec->f38);
+    Sound_queue_command_at(0x179, &rec->f38);
     if (Game_stage[0] == STAGE_CARDON_RUINS) {
         Stage_request_stage = 0xC;
         D_800C3560[0] = 0xBEC;
@@ -1008,12 +1008,12 @@ void Stg_entry_object_wait_camera_reset_player(StgRec *rec) {
     }
 }
 
-/* If D_80098A58 & 0x08000000 is clear: f0E = 4, f09 = 2, func_8001A050(0x176, &f38), func_80053A08(0, 0x1B). */
+/* If D_80098A58 & 0x08000000 is clear: f0E = 4, f09 = 2, Sound_queue_command_at(0x176, &f38), func_80053A08(0, 0x1B). */
 void Stg_entry_object_wait_text_start_carry(StgRec *rec) {
     if (!(D_80098A58 & 0x08000000)) {
         rec->f0E = 4;
         rec->f09 = 2;
-        func_8001A050(0x176, &rec->f38);
+        Sound_queue_command_at(0x176, &rec->f38);
         func_80053A08(0, 0x1B);
     }
 }
@@ -1067,13 +1067,13 @@ void St14_defer_classE0_free_2EC4(StgRec *rec) {
 
 extern s8 D_800B5226;
 extern u32 D_800B5270;
-/* If D_800B5226 != 0 and D_800B5270 equals this record's address: f09 = 1, f03 = 2, func_8001A050(0x113, &f38), func_8002F9C4(rec, &f03), f0D = 0x1E. Always func_80051B68(rec, 5, -1, 0). */
+/* If D_800B5226 != 0 and D_800B5270 equals this record's address: f09 = 1, f03 = 2, Sound_queue_command_at(0x113, &f38), func_8002F9C4(rec, &f03), f0D = 0x1E. Always func_80051B68(rec, 5, -1, 0). */
 void Stg_burst_object_wait_hold(StgRec *rec) {
     if (D_800B5226 != 0) {
         if (D_800B5270 == PS1_A(rec)) {
             rec->f09 = 1;
             rec->f03 = 2;
-            func_8001A050(0x113, &rec->f38);
+            Sound_queue_command_at(0x113, &rec->f38);
             func_8002F9C4((u8 *)rec, &rec->f03);
             rec->f0D = 0x1E;
         }
@@ -1148,10 +1148,10 @@ void St14_call_stale_tail_at_square_offsets(StgRec *rec) {
 
     Contact_clear_carry_links((s32)PS1_A(rec));
     if (rec->f05 != 0) {
-        func_8001DA8C(0x60CU);
+        Sce_flag_set(0x60CU);
     }
     rec->f08 = 2;
-    func_8001A050(0x114, &rec->f38);
+    Sound_queue_command_at(0x114, &rec->f38);
 }
 
 
@@ -1248,7 +1248,7 @@ void Stg_player_contact(StgRec *obj) {
                 fx_offset[2] = -0x2300;
                 Stage_idx_swap_node(Map_tile_in_stage_rect(2, fx_offset), 0x60402);
             }
-            func_8001A050(0x175, &obj->f38);
+            Sound_queue_command_at(0x175, &obj->f38);
         }
     }
 }
@@ -1356,26 +1356,26 @@ void St14_idle_hit_switch_phase_0(StgRec *unused) {}
 /* The hit switch's press state: f09 slot 1 of St14_hit_switch_phases; f09 = 2 hands over to Stg_hit_switch_hold_release at once,
  * which counts f0B down on the later dispatches (m7-stgapply53 r1; same code as the st0e and st13 copies). */
 /* Equivalence test (kept): src/pc/functest/st14_Stg_hit_switch_press.c (the three flags, the sound only on a clear flag, the call order, the final stores). */
-/* FAKEMATCH(D7): the &rec->f2C pointer formed at entry is held across up to three calls (Sce_flag_test, func_8001A050, func_8001DA8C) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
+/* FAKEMATCH(D7): the &rec->f2C pointer formed at entry is held across up to three calls (Sce_flag_test, Sound_queue_command_at, Sce_flag_set) to its one store (D7, refused 2026-11-02; R2 scope: exactly one call, 2026-11-11 11:25) */
 void Stg_hit_switch_press(StgRec *rec) {
     u32 *scale_word = &rec->f2C; /* D7 R2 (2026-11-11): real u32 member; addiu s1, s0, 0x2C at 0x80103830 precedes Sce_flag_test. */
     u32 variant = rec->f05;
 
     if (variant == 0) {
         if (Sce_flag_test(0x605) == 0) {
-            func_8001A050(0x11E, &rec->f38);
+            Sound_queue_command_at(0x11E, &rec->f38);
         }
-        func_8001DA8C(0x605);
+        Sce_flag_set(0x605);
     } else if (variant == 1) {
         if (Sce_flag_test(0x606) == 0) {
-            func_8001A050(0x11E, &rec->f38);
+            Sound_queue_command_at(0x11E, &rec->f38);
         }
-        func_8001DA8C(0x606);
+        Sce_flag_set(0x606);
     } else if (variant == 2) {
         if (Sce_flag_test(0x604) == 0) {
-            func_8001A050(0x11E, &rec->f38);
+            Sound_queue_command_at(0x11E, &rec->f38);
         }
-        func_8001DA8C(0x604);
+        Sce_flag_set(0x604);
     }
     *scale_word = 0x10;
     rec->f09 = 2;
@@ -1522,7 +1522,7 @@ void Stg_scene_flag_wait_and_shrink(u8 *rec_raw) {
         if (Sce_flag_test(scene_flag) != 0) {
             if ((u8)D_80098A58 == 0) { /* NEEDED: low-byte test; removing (u8) changes 1 line. */
                 if (rec->f0B == 0) {
-                    func_8001A050(0x17A, &rec->f38);
+                    Sound_queue_command_at(0x17A, &rec->f38);
                     rec->f0B++;
                 }
                 if (*scale_word != 0) {
@@ -1532,9 +1532,9 @@ void Stg_scene_flag_wait_and_shrink(u8 *rec_raw) {
                 rec->f08 = 2;
                 player->fBD &= 0xBF;
                 if (Game_stage[0] == STAGE_CARDON_RUINS) {
-                    func_8001DA8C(0x1E);
+                    Sce_flag_set(0x1E);
                 } else {
-                    func_8001DA8C(0x27);
+                    Sce_flag_set(0x27);
                 }
                 PS1_P_LOW(StgRec, ((StgChildLinkRec *)rec)->child)->f08 = 2; /* no null test in the asm: a zero link (Pool_take_classE0_object full) stores to low RAM +8 */
                 Fade_start_task(8);
@@ -1570,8 +1570,8 @@ void Stg_row_spawn_walk_all(StgRec *arg0, u32 arg1);
 extern s32 St14_cardon_spawn_row_lists[];
 extern s32 St14_lake_spawn_row_lists[];
 
-/* By Game_stage[0] (0xE, 0x14, otherwise) it picks a flag a0 (0x1E, 0x27, 0x44), three func_8001DA8C ids s2, s3, s5 (0x609..0x60B, 0x606..0x608, 0x63E..0x640) and stores three flag ids in f2C, f30, f34 (0x52E..0x530, 0x531..0x533, 0x534..0x536).
- * If Sce_flag_test(a0) == 0: n = number of set Sce flags among f2C, f30, f34. n == 1: func_8001DA8C(s2), and on stage 0x13 when Sce_flag_test(0x4B) == 0 and D_80098A58 has no mask 0x800000: func_8001DA8C(0x4B), func_80053A08(4, 0xE), f08++. n == 2: s2, s3. n == 3: s2, s3, s5.
+/* By Game_stage[0] (0xE, 0x14, otherwise) it picks a flag a0 (0x1E, 0x27, 0x44), three Sce_flag_set ids s2, s3, s5 (0x609..0x60B, 0x606..0x608, 0x63E..0x640) and stores three flag ids in f2C, f30, f34 (0x52E..0x530, 0x531..0x533, 0x534..0x536).
+ * If Sce_flag_test(a0) == 0: n = number of set Sce flags among f2C, f30, f34. n == 1: Sce_flag_set(s2), and on stage 0x13 when Sce_flag_test(0x4B) == 0 and D_80098A58 has no mask 0x800000: Sce_flag_set(0x4B), func_80053A08(4, 0xE), f08++. n == 2: s2, s3. n == 3: s2, s3, s5.
  * sel = St14_cardon_spawn_row_lists[D_800C1B61[0]] on stage 0xE, St14_lake_spawn_row_lists[D_800C1B61[0]] on stage 0x14, else 0. Stage 0xE: Stg_row_spawn_walk(rec, sel), Pool_defer_classE0_free(rec). Stage 0x14: if f09 == 0, Stg_row_spawn_walk_all(rec, sel), f09 = 1.
  * If the a0 flag is already set: Pool_defer_classE0_free(rec). */
 void Stg_flag_tally_spawn_rows(ObjHdr *h) {
@@ -1622,21 +1622,21 @@ void Stg_flag_tally_spawn_rows(ObjHdr *h) {
         }
         cnt = n & 0xFF; /* the count is a byte: the mask is kept as the original computes it after the last test */
         if (cnt == 1) {
-            func_8001DA8C(s2);
+            Sce_flag_set(s2);
             if (Game_stage[0] == STAGE_CLOZER_RUINS) {
                 if (Sce_flag_test(0x4B) == 0 && !(D_80098A58 & 0x800000)) {
-                    func_8001DA8C(0x4B);
+                    Sce_flag_set(0x4B);
                     func_80053A08(4, 0xE);
                     rec->f08++;
                 }
             }
         } else if (cnt == 2) {
-            func_8001DA8C(s2);
-            func_8001DA8C(s3);
+            Sce_flag_set(s2);
+            Sce_flag_set(s3);
         } else if (cnt == 3) {
-            func_8001DA8C(s2);
-            func_8001DA8C(s3);
-            func_8001DA8C(s5);
+            Sce_flag_set(s2);
+            Sce_flag_set(s3);
+            Sce_flag_set(s5);
         }
         if (Game_stage[0] == STAGE_CARDON_RUINS) {
             sel = St14_cardon_spawn_row_lists[D_800C1B61[0]];
@@ -1937,7 +1937,7 @@ void Stg_obj_squash_init(StgRec *rec) {
     rec->f08++;
 }
 
-/* If Sce_flag_test(0x7B1) != 0 and the word at +0x44 equals Map_cell_tile of the player position (PL_WORK pos): f08 = 2, f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
+/* If Sce_flag_test(0x7B1) != 0 and the word at +0x44 equals Map_cell_tile of the player position (PL_WORK pos): f08 = 2, f0B = 0x10, Sce_flag_set(0x7B2), Sound_queue_command_at(0x105, &f38). */
 /* FAKEMATCH(frame-pad): the unused pad[14] gives the original's 80 B frame (sp+16..71 unused); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:Stg_door_open_on_flag_7B1_at_tile, st09:Stg_door_open_on_flag_7B1_at_tile_b, st0e:Stg_door_open_on_flag_7B1_at_tile (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
@@ -1946,8 +1946,8 @@ void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
     if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)rec + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
         rec->f08 = 2;
         rec->f0B = 0x10;
-        func_8001DA8C(0x7B2U);
-        func_8001A050(0x105, &rec->f38);
+        Sce_flag_set(0x7B2U);
+        Sound_queue_command_at(0x105, &rec->f38);
     }
 }
 
@@ -1973,7 +1973,7 @@ void Stg_obj_squash_x_hide(StgRec *door) {
     }
 }
 
-/* If Sce_flag_test(0x7B0) != 0 and Sce_flag_test(0x7B1) == 0, or if it is 0 and the word at +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10; matrix at +0x18 = diagonal 0x1000 with the halfword +0x18 = 0 and words 0x1C, 0x24 = 0; f08++; RotMatrixY(f0C << 10, matrix); f00 |= 2; func_8001DA8C(0x7B2); func_8001A050(0x106, &f38). The second case also calls Sce_flag_clear(0x7B1). */
+/* If Sce_flag_test(0x7B0) != 0 and Sce_flag_test(0x7B1) == 0, or if it is 0 and the word at +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10; matrix at +0x18 = diagonal 0x1000 with the halfword +0x18 = 0 and words 0x1C, 0x24 = 0; f08++; RotMatrixY(f0C << 10, matrix); f00 |= 2; Sce_flag_set(0x7B2); Sound_queue_command_at(0x106, &f38). The second case also calls Sce_flag_clear(0x7B1). */
 void Stg_obj_regrow_start_on_flags(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
@@ -1993,8 +1993,8 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
             r->f00 = (r->f00 | 2);
-            func_8001DA8C(0x7B2U);
-            func_8001A050(0x106, &r->f38);
+            Sce_flag_set(0x7B2U);
+            Sound_queue_command_at(0x106, &r->f38);
         }
     } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
         /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
@@ -2013,8 +2013,8 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         r->f00 = (r->f00 | 2);
-        func_8001DA8C(0x7B2U);
-        func_8001A050(0x106, &r->f38);
+        Sce_flag_set(0x7B2U);
+        Sound_queue_command_at(0x106, &r->f38);
         Sce_flag_clear(0x7B1U);
     }
 }
@@ -2582,14 +2582,14 @@ void Stg_fx_spark_line(StgSparkPt end, StgSparkPt start, u8 bright) {
     line->tpage = 0xE1000020;
 }
 
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_800322A8(u8 *, s32, s32);
 extern u32 St14_actor_frame_handlers[];
 
 /* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
  * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st14 St14_actor_frame_handlers[f08] (init, modes, ...), then restarts
- * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
+ * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (Shadow_queue_actor, 0x30,
  * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
  * The hit word +0x33C is cleared every frame. */
 void Stg_actor_frame_update(ObjHdr *h) {
@@ -2610,7 +2610,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
         func_80032488(rec);
     }
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
     }
     if ((rec->f00 & 1) && (((StgGrp328 *)grp)->f00 & 4)) {
         *(SVECTOR *)(grp + 0xC) = rec->f180[0]; /* PS1-layout: an 8-byte copy into the group's bytes at +0xC (no typed member) */
@@ -2761,7 +2761,7 @@ void Stg_actor_mode_update(u8 *h) {
             }
             func_80031824((u8 *)rec);
             Stage_pickup_drop_row(rec, (u8 *)rec + 0x180 /* PS1-layout */, ((StgGrp328 *)grp)->f06);
-            func_8001A050(0xA1, (StgPos *)((u8 *)rec + 0x180) /* PS1-layout */);
+            Sound_queue_command_at(0xA1, (StgPos *)((u8 *)rec + 0x180) /* PS1-layout */);
         }
     }
 }
@@ -2851,7 +2851,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 }
 
 /* Switch on state. 0: state = 1; fAC = 1; the halfword at +0x330 = 0; falls into 1.
- * 1: if fA6 == 1: func_8001A050(0xB0, &pos). f56 = (f56 + f66) & 0xFFF; func_8002FEA4(rec, 0x34, 0, 0); the word at +0x370 = func_8004B414(rec); pos.y = func_80048E6C(rec), fix.y = pos.y << 16.
+ * 1: if fA6 == 1: Sound_queue_command_at(0xB0, &pos). f56 = (f56 + f66) & 0xFFF; func_8002FEA4(rec, 0x34, 0, 0); the word at +0x370 = func_8004B414(rec); pos.y = func_80048E6C(rec), fix.y = pos.y << 16.
  * Then: if |pos.y - pos2.y| > 0x20: pos = pos2, fix = fix2, f09 = 1, the halfword at +0xA = 0, f0E = 4 if the halfword at +0x328 has mask 0x10 else 2. Else if the word at +0x370 has a mask in 0xF00: f09 = 1, the halfword at +0xA = 0, f0E = 4 or 2 the same way (pos kept). Else if the halfword at +0x328 has mask 0x10: it |= 1. */
 void Stg_actor_wander_walk(StgRec *rec) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -2865,7 +2865,7 @@ void Stg_actor_wander_walk(StgRec *rec) {
         rec->f330 = 0;
     case 1:
         if (rec->fA6 == 1) {
-            func_8001A050(0xB0, &rec->pos);
+            Sound_queue_command_at(0xB0, &rec->pos);
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);

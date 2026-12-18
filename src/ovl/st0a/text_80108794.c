@@ -150,7 +150,7 @@ extern u32 St0a_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 St0a_woods_scene_actor_mode_handlers[];
 /* The state handlers of St0a_woods_scene_actor_mode_handlers and St0a_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
@@ -854,7 +854,7 @@ void Stg_turning_actor_update(u8 *h) { /* the type St0a_turning_actor_handlers i
             } else {
                 id = 0xA0;
             }
-            func_8001A050(id, &rec->pos);
+            Sound_queue_command_at(id, &rec->pos);
             rec->f15E = 0x7FFF;
         }
     }
@@ -868,7 +868,7 @@ void Stg_turning_actor_update(u8 *h) { /* the type St0a_turning_actor_handlers i
         func_80051B68((u8 *)rec, 1, -1, 0x01000008);
     }
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0xA0, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0xA0, 0x200, 0);
     }
     if (s->f4A & 8) {
         s->f0 = rec->f180[0].vx;
@@ -920,7 +920,7 @@ void Stg_turning_actor_step(StgRec *actor) {
             actor->f56 = (actor->f56 + turn) & 0xFFF;
             if (turn != 0) {
                 if (sub->sound_timer == 0) {
-                    func_8001A050(0xDB, &actor->pos);
+                    Sound_queue_command_at(0xDB, &actor->pos);
                     sub->sound_timer = 0x18;
                 } else {
                     sub->sound_timer--;
@@ -930,7 +930,7 @@ void Stg_turning_actor_step(StgRec *actor) {
             }
             if (side != 0) {
                 if (sub->side_sound_timer == 0) {
-                    func_8001A050(0xDC, &actor->pos);
+                    Sound_queue_command_at(0xDC, &actor->pos);
                     sub->side_sound_timer = 8;
                 } else {
                     sub->side_sound_timer--;
@@ -960,7 +960,7 @@ void Stg_turning_actor_step(StgRec *actor) {
             side = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0xC);
             if (turn != 0) {
                 if (sub->sound_timer == 0) {
-                    func_8001A050(0xDB, &actor->pos);
+                    Sound_queue_command_at(0xDB, &actor->pos);
                     sub->sound_timer = 0x18;
                 } else {
                     sub->sound_timer--;
@@ -970,7 +970,7 @@ void Stg_turning_actor_step(StgRec *actor) {
             }
             if (side != 0) {
                 if (sub->side_sound_timer == 0) {
-                    func_8001A050(0xDC, &actor->pos);
+                    Sound_queue_command_at(0xDC, &actor->pos);
                     sub->side_sound_timer = 8;
                 } else {
                     sub->side_sound_timer--;
@@ -990,7 +990,7 @@ void Stg_turning_actor_step(StgRec *actor) {
             sub->f44 = (sub->f44 + side) & 0xFFF;
             actor->vel_x = 0xA0;
             if (sub->sound_timer == 0) {
-                func_8001A050(0xDB, &actor->pos);
+                Sound_queue_command_at(0xDB, &actor->pos);
                 sub->sound_timer = 0x10;
             } else {
                 sub->sound_timer--;
@@ -1015,7 +1015,7 @@ void Stg_turning_actor_step(StgRec *actor) {
         side = func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, ang, 0xC);
         if (side != 0) {
             if (sub->side_sound_timer == 0) {
-                func_8001A050(0xDC, &actor->pos);
+                Sound_queue_command_at(0xDC, &actor->pos);
                 sub->side_sound_timer = 8;
             } else {
                 sub->side_sound_timer--;
@@ -1033,7 +1033,7 @@ void Stg_turning_actor_step(StgRec *actor) {
         sub->f44 = (sub->f44 + side) & 0xFFF;
         actor->vel_x = 0xA0;
         if (sub->sound_timer == 0) {
-            func_8001A050(0xDB, &actor->pos);
+            Sound_queue_command_at(0xDB, &actor->pos);
             sub->sound_timer = 0x18;
         } else {
             sub->sound_timer--;
@@ -1055,7 +1055,7 @@ void Stg_turning_actor_approach(StgRec *r) {
 
     if (*(s16 *)&r->f32E != 0) { /* lh: the timer is tested signed */
         if ((*((u8 *)r + 0x333) /* PS1-layout */ & 0x18) == 0x18) {
-            func_8001A050(0xDB, &r->pos);
+            Sound_queue_command_at(0xDB, &r->pos);
         }
         pos = (SVECTOR *)&r->pos;
         turn = func_80031BEC(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f56 & 0xFFF, 0xC);
@@ -1109,7 +1109,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
             actor->prev_anim_id = actor->anim_id;
             shot = (StgRec *)func_80031518();
             if (shot != NULL) {
-                func_8001A050(0xDD, &actor->pos);
+                Sound_queue_command_at(0xDD, &actor->pos);
                 shot->f00 = 3;
                 shot->f02 = 1;
                 shot->f04 = 0;
@@ -1168,7 +1168,7 @@ void Stg_turning_actor_fire_burst(StgRec *actor) {
 }
 
 
-/* While f32E is nonzero: counts the byte f330 down (at 0 calls func_8001A050 with sound id 0xDB and pos, and reloads 0x30), moves by f44 along the
+/* While f32E is nonzero: counts the byte f330 down (at 0 calls Sound_queue_command_at with sound id 0xDB and pos, and reloads 0x30), moves by f44 along the
  * heading f56 + 0x800 (Position_add_rotated_offset), puts pos.y on the ground (func_80048E6C) unless func_8004B414 returns 0x3000 bits, and decrements f32E.
  * When f32E is 0 it sets f09 to 1 and clears f336 and +0x33B. */
 void Stg_timed_retreat_step(StgRec *rec) {
@@ -1178,7 +1178,7 @@ void Stg_timed_retreat_step(StgRec *rec) {
     if ((s16)sub->countdown != 0) { /* NEEDED: unsigned test changes 1 listing line; 212 B. Countdown wraps 16 bits. */
         s8 timer = sub->sound_timer; /* NEEDED: widening changes 13 listing lines, 212 -> 204 B. */
         if (timer == 0) {
-            func_8001A050(0xDB, &rec->pos);
+            Sound_queue_command_at(0xDB, &rec->pos);
             sub->sound_timer = 0x30;
         } else {
             sub->sound_timer = timer - 1;
@@ -1360,7 +1360,7 @@ void Stg_turning_actor_throw_fragments(StgRec *r) {
                     do {
                         o = (StgRec *)func_80031518();
                         if (o != NULL) {
-                            func_8001A050(0xEB, &r->pos);
+                            Sound_queue_command_at(0xEB, &r->pos);
                             o->f00 = 1;
                             o->f02 = 0x2E;
                             o->f03 = 0x42;
@@ -1409,7 +1409,7 @@ void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 extern u32 St0a_shooter_handlers[];
 
 /* Per-frame entry of a record: copies pos and fix to pos2 and fix2, the point at 0x320 to rot2, sets f15E to 0x4210 and calls the handler
- * St0a_shooter_handlers[f08]. It then calls Memory_copy_words on the words at 0x310 with a scratchpad area (0x120, 8), Actor_pose_build_yaw, and func_8002C8CC(rec, 0x50,
+ * St0a_shooter_handlers[f08]. It then calls Memory_copy_words on the words at 0x310 with a scratchpad area (0x120, 8), Actor_pose_build_yaw, and Shadow_queue_actor(rec, 0x50,
  * 0x200, 0) when mask 0x02 of f00 is set. With mask 0x08 of f36A set: when the word at 0x5C differs from the word at f320 it plays sound 0x147 (every
  * 0xB calls, counted down in f370), else f370 is cleared; then the point at 0x190 is copied to 0x308 and func_800341BC is called. The word at 0x330 is cleared at the end. */
 void Stg_shooter_run(StgRec *r) {
@@ -1423,12 +1423,12 @@ void Stg_shooter_run(StgRec *r) {
     Memory_copy_words((s32 *)((u8 *)r + 0x310), (s32 *)MEMMAP_PTR(SCRATCHPAD(0x120)), 8); /* PS1-layout */
     Actor_pose_build_yaw((u8 *)r);
     if (r->f00 & 2) {
-        func_8002C8CC((u8 *)r, 0x50, 0x200, 0);
+        Shadow_queue_actor((u8 *)r, 0x50, 0x200, 0);
     }
     if (r->f36A & 8) {
         if (*(s32 *)&r->prev_rot_x != *(s32 *)&r->f320) {
             if (*(s8 *)&r->f370 == 0) {
-                func_8001A050(0x147, &r->pos);
+                Sound_queue_command_at(0x147, &r->pos);
                 *(s8 *)&r->f370 = 0xA;
             } else {
                 *(s8 *)&r->f370 = *(s8 *)&r->f370 - 1;
@@ -1511,7 +1511,7 @@ void Stg_shooter_step(StgRec *r) {
             r->state = 0;
             sub[0x62] &= 0xF7; /* PS1-layout */
         } else {
-            func_8001A050(0xA0, &r->pos);
+            Sound_queue_command_at(0xA0, &r->pos);
         }
     }
     PS1_FN(StgFn, St0a_shooter_mode_handlers[r->f09])(r);
@@ -1578,7 +1578,7 @@ void Stg_shooter_fire(StgRec *r) {
     r->f320.vy = (r->f320.vy + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, heading & 0xFFF, 0x10)) & 0xFFF;
     shot = (StgRec *)func_80031518();
     if (shot != NULL) {
-        func_8001A050(0x148, &r->pos);
+        Sound_queue_command_at(0x148, &r->pos);
         shot->f00 = 3;
         shot->f02 = 1;
         shot->f04 = 0;
@@ -1814,7 +1814,7 @@ void Stg_retarget_angle_toward(StgRec *r, s16 target, s16 current) {
 extern u32 St0a_leash_obj_handlers[];
 
 /* Per-frame entry of a record: copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler St0a_leash_obj_handlers[f08]. With mask 0x02 of f00 set it calls
- * func_8002C8CC(rec, 0xC, 0x200, 0). Then, when f0B is not 0, it calls func_80032488 and returns; when it is 0 it sets f0B to 1.
+ * Shadow_queue_actor(rec, 0xC, 0x200, 0). Then, when f0B is not 0, it calls func_80032488 and returns; when it is 0 it sets f0B to 1.
  * The leashed object's per-frame wrapper (entry of St0a_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     u8 f0b;
@@ -1824,7 +1824,7 @@ void Stg_leash_obj_run(ObjHdr *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     PS1_FN(StgFn, St0a_leash_obj_handlers[((StgRec *)h)->f08])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)h, 0xC, 0x200, 0);
     }
     f0b = ((StgRec *)h)->f0B;
     if (f0b != 0) {
@@ -2180,7 +2180,7 @@ extern SVECTOR St0a_woods_boss_near_point_offsets[];
  * St0a_woods_boss_update_turn_from_player and f09 = 6), the halfword at 0x0A is cleared and mask 1 is cleared. v->f40 and v->fA count down to 0. Then Actor_anim_select_no_yaw_pose(rec, fAC, 0) if
  * fAD differs from fAC, else Actor_anim_step_pose(rec); scratchpad halfword 0x182 = v->f42; Actor_pose_build_yaw; St0a_woods_boss_place_child_by_matrix(rec, 3) when v->f80 is set and
  * (rec, 8) when v->f84 is set. Mask 1 of v->fF2 plays sound 0xF3 on its first frame and 0xF4 each time fF0 (counted up from 1) reaches 0x1F, i.e. every 0x1E frames, else fF0 = 0; the mask is
- * cleared in any case. f44, f46 and f48 are the position change since pos2, times 16. Unless mask 0x200 of v->f0 is set (it is tested again after those two calls): func_8002C8CC and func_80051B68 (with f00 mask 2);
+ * cleared in any case. f44, f46 and f48 are the position change since pos2, times 16. Unless mask 0x200 of v->f0 is set (it is tested again after those two calls): Shadow_queue_actor and func_80051B68 (with f00 mask 2);
  * with f00 mask 1, calls to func_800341BC for v->f0 masks 0x02, 0x800 (six points from the table St0a_woods_boss_near_point_offsets; for the first two, with mask 0x1000 clear: when mask 0x8000 is set it is cleared and an effect record of kind 5 is asked from func_80031618
  * (filled when it gets one), and the point goes to the record v->fE8[i]), 0x20 and 0x40; and, with or without f00 mask 1, when D_80098A58 is not negative, six checks of fB0 / f46 against fF8 / fF4 (a half, a quarter, any change) that set masks
  * of v->fF2 and call func_80053A08(4, n) once each. */
@@ -2308,12 +2308,12 @@ void Stg_woods_boss_step(StgRec *record) {
     }
     if (boss->fF2 & 1) {
         if (boss->fF0 == 0) {
-            func_8001A050(0xF3, &record->pos);
+            Sound_queue_command_at(0xF3, &record->pos);
         }
         boss->fF0 += 1;
         if (boss->fF0 >= 0x1F) {
             boss->fF0 = 1;
-            func_8001A050(0xF4, &record->pos);
+            Sound_queue_command_at(0xF4, &record->pos);
         }
     } else {
         boss->fF0 = 0;
@@ -2325,7 +2325,7 @@ void Stg_woods_boss_step(StgRec *record) {
     record->vel_z = ((u32)(u16)record->pos.z - (u16)((StgMove *)record)->pos2.z) << 4;
     if (!(boss->f0 & 0x200)) {
         if (record->f00 & 2) {
-            func_8002C8CC((u8 *)record, 0x200, 0x200, 1);
+            Shadow_queue_actor((u8 *)record, 0x200, 0x200, 1);
             func_80051B68((u8 *)record, 1, 0, PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xC] | 0x01000000); /* PS1-layout: entry of the table, byte +0xC */
         }
         if (!(boss->f0 & 0x200)) {
@@ -2605,7 +2605,7 @@ void Stg_woods_boss_step_orbit(StgRec *rec) {
         rec->state++;
         r->f4 = 7;
         r->f0 = (r->f0 | 0x20) & 0xFFBF;
-        func_8001A050(0xFC, &rec->pos);
+        Sound_queue_command_at(0xFC, &rec->pos);
         break;
     case 1:
         cnt = r->f4 - 1;
@@ -2622,7 +2622,7 @@ void Stg_woods_boss_step_orbit(StgRec *rec) {
             rec->state++;
             r->f4 = 0x10;
             r->f0 = (r->f0 | 0x40) & 0xFFDF;
-            func_8001A050(0xFC, &rec->pos);
+            Sound_queue_command_at(0xFC, &rec->pos);
         }
         rec->f56 = (rec->f56 + 0x1E) & 0xFFF;
         r->f42 = (r->f42 - 0x1E) & 0xFFF;
@@ -2699,7 +2699,7 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
         rec->state++;
         r->f4 = 0xB;
         r->f0 |= 2;
-        func_8001A050(0xF7, &rec->pos);
+        Sound_queue_command_at(0xF7, &rec->pos);
         return;
     case 2:
         cnt = r->f4 - 1;
@@ -2744,7 +2744,7 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
             if ((s16)cnt < 0) {
                 rec->state++;
                 r->f4 = 0xB;
-                func_8001A050(0xF8, &rec->pos);
+                Sound_queue_command_at(0xF8, &rec->pos);
                 return;
             }
         }
@@ -2806,7 +2806,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
         record->state++;
         boss->f4 = 0xB;
         boss->f0 |= 2;
-        func_8001A050(0xF7, &record->pos);
+        Sound_queue_command_at(0xF7, &record->pos);
         return;
     case 2:
         frames_left = boss->f4 - 1;
@@ -2854,7 +2854,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
         if ((s16)frames_left < 0) {
             record->state++;
             boss->f4 = 0xB;
-            func_8001A050(0xF8, &record->pos);
+            Sound_queue_command_at(0xF8, &record->pos);
             return;
         }
         break;
@@ -2881,8 +2881,8 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
 #include "distbyte.h"
 
 /* Switch on state. 0: state++, fAC = 0xC, return. 1: when fA7 < 0: state++, fAC = 8,
- * func_8001A050(0xA1, &pos), func_8001A050(0xA2, &pos), f440 |= 0x400; return. 2: when fA6 != 0,
- * func_8001A050(0x151, &pos), Camera_set_shake_from_distance(0x10, 0x400, 0x2000, &pos); when fA7 < 0: fAC =
+ * Sound_queue_command_at(0xA1, &pos), Sound_queue_command_at(0xA2, &pos), f440 |= 0x400; return. 2: when fA6 != 0,
+ * Sound_queue_command_at(0x151, &pos), Camera_set_shake_from_distance(0x10, 0x400, 0x2000, &pos); when fA7 < 0: fAC =
  * 0xB, state++; then in every case 2 pass it stores 0x7FFF into the 15 halfwords at +0x186,
  * +0x18E ... +0x1F6 (8 bytes apart); return. 3: when fA7 < 0: the halfword at +0x480 = 0x78
  * and f440 |= 1. */
@@ -2900,14 +2900,14 @@ void St0a_step_woods_part_flash(StgRec *r) {
         if (r->fA7 < 0) {
             r->state++;
             r->anim_id = 8;
-            func_8001A050(0xA1, &r->pos);
-            func_8001A050(0xA2, &r->pos);
+            Sound_queue_command_at(0xA1, &r->pos);
+            Sound_queue_command_at(0xA2, &r->pos);
             r->f440 |= 0x400;
         }
         return;
     case 2:
         if (r->fA6 != 0) {
-            func_8001A050(0x151, &r->pos);
+            Sound_queue_command_at(0x151, &r->pos);
             Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&r->pos);
         }
         if (r->fA7 < 0) {
@@ -2950,7 +2950,7 @@ void St0a_step_woods_boss_cued_animation(StgRec *boss) {
         return;
     case 2:
         if (boss->fA6 != 0) {
-            func_8001A050(0x151, &boss->pos);
+            Sound_queue_command_at(0x151, &boss->pos);
             Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&boss->pos);
         }
         if (boss->fA7 < 0) {
@@ -3065,7 +3065,7 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
         break;
     }
     if (rec->fA6 != 0) {
-        func_8001A050(0xF6, &rec->pos);
+        Sound_queue_command_at(0xF6, &rec->pos);
     }
 }
 #else
@@ -3160,7 +3160,7 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
         break;
     }
     if (rec->fA6 != 0) {
-        func_8001A050(0xF6, &rec->pos);
+        Sound_queue_command_at(0xF6, &rec->pos);
     }
 }
 #endif
@@ -3182,7 +3182,7 @@ void St0a_woods_boss_step_pick_side_anim(StgRec *r) {
             r->anim_id = 7;
             r->f440 = (r->f440 | 0x20) & 0xFFBF;
         }
-        func_8001A050(0xFC, &r->pos);
+        Sound_queue_command_at(0xFC, &r->pos);
         return;
     case 1:
         if (r->fA7 < 0) {
@@ -3200,7 +3200,7 @@ extern s16 St0a_woods_boss_defeat_effect_up_offsets[];
  * (r->f4 counts down below 0 and is set to 2): the point pos68 / fix70 (pos and fix moved by Position_add_rotated_offset(.., f56, 0xD00, -(f6 << 9), 0) and then by (f6 << 9,
  * St0a_woods_boss_defeat_effect_forward_offsets[f0B * 4], St0a_woods_boss_defeat_effect_up_offsets[f0B * 4], 0)) is given to an effect record asked from func_80031618 (when it gets one: kind 5, f2 0x80, f3 0x41, f0C 1, f0D 0, f38 = pos68); in any case f6 counts to 8, then f0B
  * counts up to 4, then fAC = 8, state 2 and mask 0x0802 of r->f0 cleared. State 2: sound 0x151 and Camera_set_shake_from_distance(0x10, 0x400, 0x2000, pos) when fA6 is not 0;
- * when fA7 is negative, fAC = 9 and state 3. State 3: while mask 0x08000000 of D_80098A58 is clear: f09 = 9, func_8001DA8C(0x604), Contact_clear_carry_links(rec), r->f0 = 0x200,
+ * when fA7 is negative, fAC = 9 and state 3. State 3: while mask 0x08000000 of D_80098A58 is clear: f09 = 9, Sce_flag_set(0x604), Contact_clear_carry_links(rec), r->f0 = 0x200,
  * Hud_row_remove_object(rec); else when fA7 is negative, fAC = 8 and back to state 2. Every frame: f15E = 0x7FFF when r->fF6 >= 8 else 0x4210; fF6 = (fF6 + 1) & 0xF. */
 void Stg_woods_boss_step_defeat(StgRec *record) {
     StgWoodsBossBlk *boss = (StgWoodsBossBlk *)((u8 *)record + 0x440); /* PS1-layout */
@@ -3249,7 +3249,7 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
         break;
     case 2:
         if (record->fA6 != 0) {
-            func_8001A050(0x151, &record->pos);
+            Sound_queue_command_at(0x151, &record->pos);
             Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)&record->pos);
         }
         if (record->fA7 < 0) {
@@ -3260,7 +3260,7 @@ void Stg_woods_boss_step_defeat(StgRec *record) {
     case 3:
         if (!(D_80098A58 & 0x08000000)) {
             record->f09 = 9;
-            func_8001DA8C(0x604);
+            Sce_flag_set(0x604);
             Contact_clear_carry_links(PS1_A(record));
             boss->f0 = 0x200;
             Hud_row_remove_object(record);
@@ -3536,11 +3536,11 @@ s32 St0a_woods_boss_damage_take(StgRec *r) {
                     u32 t = (u16)blk->fA + dmg; /* read unsigned (lhu) here; Stg_woods_boss_step reads fA signed (lh) */
                     blk->fA = t;
                     if ((blk->f14 & 0x20000000) || ((s16)t >= PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[9])) { /* PS1-layout */
-                        func_8001A050(0xA2, &r->pos);
+                        Sound_queue_command_at(0xA2, &r->pos);
                         blk->fA = 0;
                     }
                 } else {
-                    func_8001A050(0xA0, &r->pos);
+                    Sound_queue_command_at(0xA0, &r->pos);
                 }
                 {
                     /* the value every slot halfword gets: a named constant local set once at its declaration (user 2026-11-01; the asm
@@ -3553,7 +3553,7 @@ s32 St0a_woods_boss_damage_take(StgRec *r) {
                 }
                 blk->fF8 = r->f6E;
             } else {
-                func_8001A050(0xA3, &r->pos);
+                Sound_queue_command_at(0xA3, &r->pos);
             }
         }
     }
@@ -3656,10 +3656,10 @@ s32 St0a_apply_woods_boss_damage(StgRec *rec) {
                     ((StgWoodsBossBlk *)blk)->f0 |= 0x4000;
                 }
             }
-            func_8001A050(0xA2, &rec->pos);
+            Sound_queue_command_at(0xA2, &rec->pos);
             STG_SET_BYTE_PAIR(rec->f1DE, rec->f1DF, 0xff, 0x7f);
         } else {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
     }
     return 1;

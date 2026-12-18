@@ -51,7 +51,7 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
@@ -129,7 +129,7 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
@@ -186,7 +186,7 @@ s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -273,7 +273,7 @@ void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
@@ -400,7 +400,7 @@ void St05_init_mode_actor_anim_9(StgRec *arg0);
 void St05_step_actor_walk_hold_turn(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 St05_actor_slot_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
@@ -563,7 +563,7 @@ typedef void St05PhaseFn(u8 *, u16 *);
  * +0xA7 is -1, 2 -> 3 then), runs the phase handler St05_phase_object_mode_handlers[+9], and on the phase-change bit moves the phase on (0 and 2: 3 on hold else 1; 1: 3 on hold else 2; 3: the
  * counter +8 = 2 and phase 0; else only +0xA = 0) and clears the bit. */
 void St05_step_phase_object_modes(u8 *rec, u8 *sub);
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 /* Applies the damage word of the sub-block to the object: with a nonzero amount (low 24 bits of +0x20) and a hurting kind (0x18000000) the hit points +0x6E go down by the
  * amount (the old value to +0xB2; at or below zero the flags get bit 9 and bit 0 set, bits 1, 5, 6 and 7 cleared), the effect 0xA0 starts at the position and the colour +0x15E
  * becomes 0x7FFF; a nonzero amount of another kind starts the effect 0xA3; either way flag bit 2 is set. With a zero amount flag bit 2 is cleared. */
@@ -828,7 +828,7 @@ void St05_wait_object_interaction_target(StgRec *arg0);
  * kind = 3, pl f09 = 0, the word at pl+0xC = 0, state = 0, f09++. Case 1 sets pl f448 = 0x34,
  * state = 0, f09++. Case 2 counts state up; once it is >= 0x11 (unsigned) it clears state and
  * mask 0x02 of f00 and does f09++. Case 3, when pl's signed byte fA7 is negative, calls
- * Player_post_request(&f38 (the position at +0x38), 2, 0, 0x45) and func_8001DA8C(0x546), then f09++. Case 4, when
+ * Player_post_request(&f38 (the position at +0x38), 2, 0, 0x45) and Sce_flag_set(0x546), then f09++. Case 4, when
  * D_80098A58 & 0x08000000 is clear, calls Actor_work_clear(pl) and Pool_defer_classE0_free(rec). */
 void St05_step_player_request_45_then_free(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -864,7 +864,7 @@ void St05_step_player_request_45_then_free(StgRec *obj) {
     case 3:
         if (pl->fA7 < 0) {
             Player_post_request((s32)PS1_A(&obj->f38), 2, 0, 0x45);
-            func_8001DA8C(0x546);
+            Sce_flag_set(0x546);
             obj->f09 = obj->f09 + 1;
         }
         break;
@@ -1158,7 +1158,7 @@ extern u8 D_80098788;
 extern s16 Fade_timer;
 extern s16 D_800AD146;
 
-/* Switch on f09. Case 0 calls Sound_request_mix_fade(0x10), func_8001DA8C(0x7E0) and St05_free_pool_kinds_0E_18_19_21(),
+/* Switch on f09. Case 0 calls Sound_request_mix_fade(0x10), Sce_flag_set(0x7E0) and St05_free_pool_kinds_0E_18_19_21(),
  * then f09++. Case 1 does f09++ once func_80042238(D_800B51B0) is nonzero. Case 2, when
  * Fade_timer and D_80098788 are both 0, sets D_800AD146 = 0x50, calls Sound_queue_command(0x1D, 1, 0)
  * and func_80053A08(0, 0x2F), then f09++. Case 3, when D_80098A58 & 0x08000000 is clear, sets
@@ -1167,7 +1167,7 @@ void St05_step_timed_trial_opening(StgRec *obj) {
     switch (obj->f09) {
     case 0:
         Sound_request_mix_fade(0x10);
-        func_8001DA8C(0x7E0);
+        Sce_flag_set(0x7E0);
         St05_free_pool_kinds_0E_18_19_21();
         obj->f09 = obj->f09 + 1;
         return;

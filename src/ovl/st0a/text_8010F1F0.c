@@ -152,7 +152,7 @@ extern u32 St0a_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 St0a_woods_scene_actor_mode_handlers[];
 /* The state handlers of St0a_woods_scene_actor_mode_handlers and St0a_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
@@ -459,7 +459,7 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
     }
 }
 
-/* Scripted step, state in f08, driven by the owner record owner and the timer record timer. 0: mask 2 set in f00; func_8002F9C4 (record, NULL); f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; fAC = 0x10, f78 = 0, fAD = 0xFF; St0a_reset_timer_from_table (record, timer, 1); St0a_init_scripted_actor_timer_rows (record, timer); f09, state and f0B = 0; advance. 1: at owner f9 = 0: f10 = 0x2D or 0x5F row 0, 0x41 or 0xEB row 1; at f9 = 1 and f7 = 1: row 0, timer f0 = 0, advance. 2: fAC = 0x11, advance into 3. 3: when owner f7 = 2 advance. 4: timer f0 = 0, fAC = 0x12, advance. 5: when timer f0 >= 0x1F owner f7 = 3; f0 counts up; at fA7 = -1 advance; when fA4 >= 0x10 func_8002FEA4 (record, -0x37, 0, 0). 6: fAC = 0x13, row 2, advance. 7: func_80031824 on the record at timer f14, advance. 8: nothing. After the switch, while f08 (as updated) is below 6: func_8002C8CC (record, 0x40, 0x200, 0). */
+/* Scripted step, state in f08, driven by the owner record owner and the timer record timer. 0: mask 2 set in f00; func_8002F9C4 (record, NULL); f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210; fAC = 0x10, f78 = 0, fAD = 0xFF; St0a_reset_timer_from_table (record, timer, 1); St0a_init_scripted_actor_timer_rows (record, timer); f09, state and f0B = 0; advance. 1: at owner f9 = 0: f10 = 0x2D or 0x5F row 0, 0x41 or 0xEB row 1; at f9 = 1 and f7 = 1: row 0, timer f0 = 0, advance. 2: fAC = 0x11, advance into 3. 3: when owner f7 = 2 advance. 4: timer f0 = 0, fAC = 0x12, advance. 5: when timer f0 >= 0x1F owner f7 = 3; f0 counts up; at fA7 = -1 advance; when fA4 >= 0x10 func_8002FEA4 (record, -0x37, 0, 0). 6: fAC = 0x13, row 2, advance. 7: func_80031824 on the record at timer f14, advance. 8: nothing. After the switch, while f08 (as updated) is below 6: Shadow_queue_actor (record, 0x40, 0x200, 0). */
 /* Run the second scripted actor's cues and animation.
  * Advance on the owner's phase and handshake, then release the linked record. */
 void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *timer) {
@@ -537,7 +537,7 @@ void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         break;
     }
     if (actor->f08 < 6) {
-        func_8002C8CC((u8 *)actor, 0x40, 0x200, 0);
+        Shadow_queue_actor((u8 *)actor, 0x40, 0x200, 0);
     }
 }
 
@@ -871,7 +871,7 @@ void St0a_dispatch_homing_orb(ObjHdr *hdr) {
     PS1_FN(StgFn, St0a_homing_orb_handlers[obj->f08])(obj);
 }
 
-/* Init. f08 = 1, f0B = 0x18; the bytes at +0x96 = 0x60 and +0x97 = 0x20, the halfword at +0x98 = 8; mask 2 set in f00; f88 = 0x3D48002E, f8C = 0x2E40E040; f09, state, f0C, f0E, f0F, fCC, f9C = 0. pos and the halfwords at +0x90, +0x92 and +0x94 = the halfwords at +0x1E, +0x22 and +0x26 (x, y, z); pos2 and fix2 = pos and fix; func_8001A050 (0xF0, pos).
+/* Init. f08 = 1, f0B = 0x18; the bytes at +0x96 = 0x60 and +0x97 = 0x20, the halfword at +0x98 = 8; mask 2 set in f00; f88 = 0x3D48002E, f8C = 0x2E40E040; f09, state, f0C, f0E, f0F, fCC, f9C = 0. pos and the halfwords at +0x90, +0x92 and +0x94 = the halfwords at +0x1E, +0x22 and +0x26 (x, y, z); pos2 and fix2 = pos and fix; Sound_queue_command_at (0xF0, pos).
  * Slot 0 of the homing orb's four-entry f08 table St0a_homing_orb_handlers (slots 1-3 grow, fly, fade). */
 void Stg_homing_orb_init(StgRec *r) {
     s32 x;
@@ -904,12 +904,12 @@ void Stg_homing_orb_init(StgRec *r) {
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     r->f9C = 0;
-    func_8001A050(0xF0, &r->pos);
+    Sound_queue_command_at(0xF0, &r->pos);
 }
 
 StgPos *Stg_unit_dir_to_player(StgPos *arg0, StgRec *arg1);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
-/* fCC counts up; the halfwords at +0x90, +0x92 and +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08 advances, Stg_unit_dir_to_player gives a vector stored at +0xA4, func_8001A050 (0xF1, pos). Otherwise Stg_ring_rows_emit_expand (record, pos.z, f0B).
+/* fCC counts up; the halfwords at +0x90, +0x92 and +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08 advances, Stg_unit_dir_to_player gives a vector stored at +0xA4, Sound_queue_command_at (0xF1, pos). Otherwise Stg_ring_rows_emit_expand (record, pos.z, f0B).
  * Slot 1 of the homing orb's f08 table St0a_homing_orb_handlers: expands its rings while f0B counts, then aims (Stg_unit_dir_to_player) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *r) {
     StgPos out;
@@ -928,7 +928,7 @@ void Stg_homing_orb_grow(StgRec *r) {
         r->f08 = r->f08 + 1;
         Stg_unit_dir_to_player(&out, r);
         ((St0aRecView *)r)->fA4 = out;
-        func_8001A050(0xF1, &r->pos);
+        Sound_queue_command_at(0xF1, &r->pos);
         return;
     }
     Stg_ring_rows_emit_expand(r, pos_z, r->f0B);
@@ -938,7 +938,7 @@ extern u32 St0a_homing_orb_near_entry_bits[3];
 extern u32 St0a_homing_orb_damage[3];
 void Stg_row_prims_emit(u8 *obj);
 
-/* Per-frame handler. Contact_probe_actor (record) gives ret; when it is not 0, Stage_idx_damage_hit_mask (ret, St0a_homing_orb_damage[f0D]). When ret is not 0 or f9C has mask 0x02000000: f0B = 0x18, fCC = 0, f08 advances, func_8001A050 (0xF2, pos), return. Otherwise pos2 and fix2 = pos and fix. While f0C is not negative: the halfwords at +0x90..+0x94 = pos and the pos is copied into the six history slots +0xD4..+0xFC; return. Otherwise f0B counts down: at 0 func_800318D8 (record); else Stg_unit_dir_to_player (&vec, record) and Math_steer_direction (&out, vec, +0xA4, 0x32, 0x0FFFB10B) update +0xA4, f44, f46 and f48 = out * 0x19 >> 2, f1C, f20 and f24 += f44, f46 and f48 << 8, func_80030150 (fix, pos), Stg_row_prims_emit (record), the history slots at +0xD4..+0xFC shift by one with pos into +0xD4, and the halfwords at +0x90..+0x94 = pos. When f00 has mask 1: func_800341BC (pos, 0xC0, 0, 0xA000, f01, +0x9C, St0a_homing_orb_near_entry_bits[f0D] | 0x49000000, 0, 0x80). f9C = 0.
+/* Per-frame handler. Contact_probe_actor (record) gives ret; when it is not 0, Stage_idx_damage_hit_mask (ret, St0a_homing_orb_damage[f0D]). When ret is not 0 or f9C has mask 0x02000000: f0B = 0x18, fCC = 0, f08 advances, Sound_queue_command_at (0xF2, pos), return. Otherwise pos2 and fix2 = pos and fix. While f0C is not negative: the halfwords at +0x90..+0x94 = pos and the pos is copied into the six history slots +0xD4..+0xFC; return. Otherwise f0B counts down: at 0 func_800318D8 (record); else Stg_unit_dir_to_player (&vec, record) and Math_steer_direction (&out, vec, +0xA4, 0x32, 0x0FFFB10B) update +0xA4, f44, f46 and f48 = out * 0x19 >> 2, f1C, f20 and f24 += f44, f46 and f48 << 8, func_80030150 (fix, pos), Stg_row_prims_emit (record), the history slots at +0xD4..+0xFC shift by one with pos into +0xD4, and the halfwords at +0x90..+0x94 = pos. When f00 has mask 1: func_800341BC (pos, 0xC0, 0, 0xA000, f01, +0x9C, St0a_homing_orb_near_entry_bits[f0D] | 0x49000000, 0, 0x80). f9C = 0.
  * Slot 2 of the homing orb's f08 table St0a_homing_orb_handlers: steers toward its target with a six-slot trail until it hits (damage) or runs out. */
 void Stg_homing_orb_fly(StgRec *r) {
     SVECTOR out;
@@ -953,7 +953,7 @@ void Stg_homing_orb_fly(StgRec *r) {
         r->f0B = 0x18;
         r->fCC = 0;
         r->f08 = r->f08 + 1;
-        func_8001A050(0xF2, &r->pos);
+        Sound_queue_command_at(0xF2, &r->pos);
         return;
     }
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
@@ -1257,7 +1257,7 @@ void Stg_init_woods_homing_object(StgRec *rec) {
     rec->f0C = (rand() & 0x1F) + 0xA;
     rec->f7C = 0;
     St0a_register_woods_homing_object_near(rec);
-    func_8001A050(0xF9, &rec->pos);
+    Sound_queue_command_at(0xF9, &rec->pos);
 }
 
 /* Integrates the Woods homing object's launch velocity and gravity and cycles its first three
@@ -1313,7 +1313,7 @@ void Stg_step_woods_homing_object_turn(StgRec *obj) {
         obj->state = 0;
     }
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 2) {
-        func_8001A050(0xFA, &obj->pos);
+        Sound_queue_command_at(0xFA, &obj->pos);
     }
 }
 
@@ -1347,14 +1347,14 @@ void Stg_step_woods_homing_object(StgRec *obj) {
         obj->accel_y = 0x180;
         obj->f50 = 0;
         obj->f08++;
-        func_8001A050(0xFB, &obj->pos);
+        Sound_queue_command_at(0xFB, &obj->pos);
     }
     obj->state++;
     if (obj->state >= 3) {
         obj->state = 0;
     }
     if (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 2) {
-        func_8001A050(0xFA, &obj->pos);
+        Sound_queue_command_at(0xFA, &obj->pos);
     }
 }
 
@@ -1445,7 +1445,7 @@ void St0a_spawn_kind_5_fx_at_actor(StgRec *r) {
 
 extern u32 St0a_throwable_handlers[];
 /* An object handler (row of D_8011A5D4): runs the state handler (the row St0a_throwable_handlers by byte +8), steps the animation frame +0xF (0..5) unless flag 1 of byte +3 is set and, with the flag
- * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls Hit_queue_target, then func_8002C8CC.
+ * clear, starts the effect func_800341BC at the three halfwords +0x90 (0x4000 when the state +0xA is set, else 0x8000) and calls Hit_queue_target, then Shadow_queue_actor.
  * The same function as st00's Stg_throwable_run (identical asm: tools/families.py).
  * The throwable object's per-frame wrapper: runs its five-entry handler row St0a_throwable_handlers (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
@@ -1471,7 +1471,7 @@ void Stg_throwable_run(ObjHdr *h) {
         }
         Hit_queue_target((u8 *)r);
     }
-    func_8002C8CC((u8 *)r, 0x3C, 0x200, 0);
+    Shadow_queue_actor((u8 *)r, 0x3C, 0x200, 0);
 }
 
 extern u16 St0a_launched_mask80_shape_u[];
@@ -1782,7 +1782,7 @@ PS1_LAYOUT(StgBlk52, 0x34);
 s32 func_8004B414(u8 *);
 extern s8 Game_stage[];
 void Stg_fill_position_effect_19(StgRec *, StgFx *);
-/* Collision response; returns 1 when it comes to rest, else 0. hit = func_8004B414 (record); when it is not 0: with mask 0x1000 in hit, when |f46| <= 0xA00 ret = 1 and f44, f46, f48, f4C, f4E and f50 = 0, else f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved; then, when Game_stage[0] is 0xB and pos.y is -1: Pool_defer_child_effect_free (record), func_8001A050 (0x102, pos), func_80031618 gives an effect (when it gets one, it gets the block at +0x88 copied to +0x14), then in any case Stg_fill_position_effect_19 (record, effect); else func_8001A050 (0xB3, pos) and, when func_80031618 gives an effect, one with kind = 1, f2 = 0x83, f3 = 0 and that block. Without mask 0x1000 the effect is made the same way, with the sound only unless Game_stage[0] is 0xB and pos.y is -1. Still when hit is not 0, at the end Contact_reflect_speed (record + 0x44, hit).
+/* Collision response; returns 1 when it comes to rest, else 0. hit = func_8004B414 (record); when it is not 0: with mask 0x1000 in hit, when |f46| <= 0xA00 ret = 1 and f44, f46, f48, f4C, f4E and f50 = 0, else f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved; then, when Game_stage[0] is 0xB and pos.y is -1: Pool_defer_child_effect_free (record), Sound_queue_command_at (0x102, pos), func_80031618 gives an effect (when it gets one, it gets the block at +0x88 copied to +0x14), then in any case Stg_fill_position_effect_19 (record, effect); else Sound_queue_command_at (0xB3, pos) and, when func_80031618 gives an effect, one with kind = 1, f2 = 0x83, f3 = 0 and that block. Without mask 0x1000 the effect is made the same way, with the sound only unless Game_stage[0] is 0xB and pos.y is -1. Still when hit is not 0, at the end Contact_reflect_speed (record + 0x44, hit).
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
@@ -1813,14 +1813,14 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             }
             if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 Pool_defer_child_effect_free((u8 *)rec);
-                func_8001A050(0x102, &rec->pos);
+                Sound_queue_command_at(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != 0) {
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
                 Stg_fill_position_effect_19(rec, fx);
             } else {
-                func_8001A050(0xB3, &rec->pos);
+                Sound_queue_command_at(0xB3, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != 0) {
                     fx->kind = 1;
@@ -1831,7 +1831,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             }
         } else {
             if (!(Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1)) {
-                func_8001A050(0xB3, &rec->pos);
+                Sound_queue_command_at(0xB3, &rec->pos);
             }
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
@@ -1905,7 +1905,7 @@ void St0a_dispatch_enemy_shot(ObjHdr *hdr) {
     PS1_FN(StgFn, St0a_enemy_shot_handlers[obj->f08])(obj);
 }
 
-/* Init, by f03. f88 = 0x3D08000E, f8C = 0x2C808080, f10 and f78 = 0, mask 0x22 set in f00; pos and the halfwords at +0x90, +0x92 and +0x94 = the halfwords at +0x1E, +0x22 and +0x26; fix2 and pos2 = fix and pos; the bytes at +0x96 = 0xE0 and +0x97 = 0x20, the halfword at +0x98 = 0x20, f0D = 0x14, the halfword at +0x9A = 0. f03 = 3: the halfword at +0x98 = 0x30, f8C = 0x2C8080FF, f0D = 0x28, then as 0. f03 = 0: f08 = 1, f09, state and f0E = 0, f0B = 0x78; f44 = -rsin (f64) * 9 >> 10, f46 = (player f3EA - pos.y) / ((Actor_position_distance (record, player) + 0x24) / 36), f48 = -rcos (f64) * 9 >> 10; f4C, f4E and f50 = 0. f03 = 1: f08 = 2, f0B = 0x3C, f09, state and f0E = 0, f44 = 0x200, f46, f48, f4C, f4E, f50, f54 and f58 = 0, f56 = f64. f03 = 2: f08 = 3, f0B = 0x3C, f09, state, f0E, f46, f48, f4C, f4E, f50, f54 and f58 = 0, f44 = the signed byte f0C * 16, f56 = f64. Then func_800318D8 (record) when Contact_probe_actor (record) is not 0; f9C = 0; func_8001A050 (0x1AF, pos).
+/* Init, by f03. f88 = 0x3D08000E, f8C = 0x2C808080, f10 and f78 = 0, mask 0x22 set in f00; pos and the halfwords at +0x90, +0x92 and +0x94 = the halfwords at +0x1E, +0x22 and +0x26; fix2 and pos2 = fix and pos; the bytes at +0x96 = 0xE0 and +0x97 = 0x20, the halfword at +0x98 = 0x20, f0D = 0x14, the halfword at +0x9A = 0. f03 = 3: the halfword at +0x98 = 0x30, f8C = 0x2C8080FF, f0D = 0x28, then as 0. f03 = 0: f08 = 1, f09, state and f0E = 0, f0B = 0x78; f44 = -rsin (f64) * 9 >> 10, f46 = (player f3EA - pos.y) / ((Actor_position_distance (record, player) + 0x24) / 36), f48 = -rcos (f64) * 9 >> 10; f4C, f4E and f50 = 0. f03 = 1: f08 = 2, f0B = 0x3C, f09, state and f0E = 0, f44 = 0x200, f46, f48, f4C, f4E, f50, f54 and f58 = 0, f56 = f64. f03 = 2: f08 = 3, f0B = 0x3C, f09, state, f0E, f46, f48, f4C, f4E, f50, f54 and f58 = 0, f44 = the signed byte f0C * 16, f56 = f64. Then func_800318D8 (record) when Contact_probe_actor (record) is not 0; f9C = 0; Sound_queue_command_at (0x1AF, pos).
  * Slot 0 of the enemy shot's state table (by f08) St0a_enemy_shot_handlers. */
 void Stg_enemy_shot_init(StgRec *r) {
     u32 x, y, z;
@@ -1991,7 +1991,7 @@ void Stg_enemy_shot_init(StgRec *r) {
         func_800318D8((u8 *)r);
     }
     r->f9C = 0;
-    func_8001A050(0x1AF, &r->pos);
+    Sound_queue_command_at(0x1AF, &r->pos);
 }
 
 extern u8 St0a_enemy_shot_frame_bytes_96[];
@@ -2271,7 +2271,7 @@ void Stg_shot_init(StgRec *r) {
     r->f08++;
     Stg_shot_fx_spawn(r, 0);
     Stg_near_obj_register(r);
-    func_8001A050(0x120, &r->pos);
+    Sound_queue_command_at(0x120, &r->pos);
 }
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
  * If Contact_probe_and_damage(r, 0) != 0 or f7C != 0: func_800318D8(r) if f03 & 0x40 else Pool_defer_child_effect_free(r),

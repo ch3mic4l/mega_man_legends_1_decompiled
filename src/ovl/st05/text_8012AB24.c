@@ -49,7 +49,7 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
@@ -127,7 +127,7 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
@@ -184,7 +184,7 @@ s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -271,7 +271,7 @@ void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
@@ -398,7 +398,7 @@ void St05_init_mode_actor_anim_9(StgRec *arg0);
 void St05_step_actor_walk_hold_turn(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 St05_actor_slot_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
@@ -561,7 +561,7 @@ typedef void St05PhaseFn(u8 *, u16 *);
  * +0xA7 is -1, 2 -> 3 then), runs the phase handler St05_phase_object_mode_handlers[+9], and on the phase-change bit moves the phase on (0 and 2: 3 on hold else 1; 1: 3 on hold else 2; 3: the
  * counter +8 = 2 and phase 0; else only +0xA = 0) and clears the bit. */
 void St05_step_phase_object_modes(u8 *rec, u8 *sub);
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 /* Applies the damage word of the sub-block to the object: with a nonzero amount (low 24 bits of +0x20) and a hurting kind (0x18000000) the hit points +0x6E go down by the
  * amount (the old value to +0xB2; at or below zero the flags get bit 9 and bit 0 set, bits 1, 5, 6 and 7 cleared), the effect 0xA0 starts at the position and the colour +0x15E
  * becomes 0x7FFF; a nonzero amount of another kind starts the effect 0xA3; either way flag bit 2 is set. With a zero amount flag bit 2 is cleared. */
@@ -892,11 +892,11 @@ void St05_step_scene_670(StgRec *record) {
                 Stage_idx_damage_hit_mask(Map_cell_tile((s16 *)&record->f38) | 0xF0000, 0x2710);
             } else if (record->f03 == 1) {
                 Stage_idx_damage_hit_mask(Map_cell_tile((s16 *)&record->f38) | 0xF0000, 0x2710);
-                func_8001DA8C(0x671);
+                Sce_flag_set(0x671);
             } else if (record->f03 == 2) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
                 Stage_idx_damage_hit_mask(Map_cell_tile(St05_scene_670_tile_points + (s8)record->f0E * 4) | 0xF0000, 0x2710);
-                func_8001DA8C(0x672);
+                Sce_flag_set(0x672);
             }
             St05_finish_scene_from_flags();
             STG_SET_HALF_PAIR_WORD(record->vel_x, record->vel_y, PS1_A(fx));
@@ -955,9 +955,9 @@ void St05_step_scene_670(StgRec *record) {
         if (!(D_80098A58 & 0x08000000)) {
             kind = record->f03;
             if (kind == 1) {
-                func_8001DA8C(0x671);
+                Sce_flag_set(0x671);
             } else if (record->f03 == 2) {
-                func_8001DA8C(0x672);
+                Sce_flag_set(0x672);
             }
             St05_finish_scene_from_flags();
             record->f09 = record->f09 + 1;
@@ -1004,7 +1004,7 @@ s32 St05_finish_scene_from_flags(void) {
         } else {
             Scene_add_fade_step(4);
         }
-        func_8001DA8C(0x205);
+        Sce_flag_set(0x205);
         Sce_flag_select_in_group(0x2E6);
     } else {
         Scene_add_fade_step(8);
@@ -1012,7 +1012,7 @@ s32 St05_finish_scene_from_flags(void) {
     }
     Sce_flag_clear(0x7E0);
     Sce_flag_clear(0x236);
-    func_8001DA8C(0x206);
+    Sce_flag_set(0x206);
     D_800C1B88 = 1;
     return 1;
 }

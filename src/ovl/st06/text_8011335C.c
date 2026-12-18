@@ -121,12 +121,12 @@ s32 St06_talk_npc_13_wait_select(StgRec *r) {
 
 extern u32 St06_talk_npc_subtype_handlers[];
 
-/* Per-frame handler: f15E = 0x4210; when mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
+/* Per-frame handler: f15E = 0x4210; when mask 2 of f00 is set calls Shadow_queue_actor(record, 0x30, 0x200, 0); calls the handler
  * St06_talk_npc_subtype_handlers[f03](record); then func_80051B68(record, 3, -1, 0) when f09 is non-zero, else func_80051B68(record, 1, -1, 0). */
 void Stg_talker_frame_update_1B78(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
     PS1_FN(StgFn, St06_talk_npc_subtype_handlers[((StgRec *)h)->f03])(((StgRec *)h));
     /* Matching form: the call is repeated in each arm (a shared kind local puts the li/move in the other order). */
@@ -327,7 +327,7 @@ extern u32 St06_grounded_scene_actor_states[];
 
 /* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter gives 12 differing lines, size 252 vs 240 B. */
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
- * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler St06_grounded_scene_actor_states[f08], calls func_8002C8CC
+ * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler St06_grounded_scene_actor_states[f08], calls Shadow_queue_actor
  * with 0x30 and 0x200 when f00 bit 1 is set, and after the first frame (state 0, which only sets state to 1) calls
  * func_80032488 each frame. */
 void Stg_state_dispatch_frame_update_a(ObjHdr *obj) {
@@ -338,7 +338,7 @@ void Stg_state_dispatch_frame_update_a(ObjHdr *obj) {
     m->rot2 = m->rot;
     PS1_FN(StgFn, St06_grounded_scene_actor_states[((StgRec *)obj)->f08])((StgRec *)obj);
     if (((StgRec *)obj)->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     if (((StgRec *)obj)->state != 0) {
         func_80032488((StgRec *)obj);

@@ -140,7 +140,7 @@ void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 s32 func_80048E6C(u8 *arg0);
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 
 /* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
  * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by Bearing_step_toward_angle). `probe` is the value the probe helper fills in and its consumer reads; its meaning
@@ -213,7 +213,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
     case 4:
         fa4 = actor->fA4;
         if (fa4 == 0 || fa4 == 8) {
-            func_8001A050(0x109, &actor->pos);
+            Sound_queue_command_at(0x109, &actor->pos);
             func_800322A8((u8 *)actor, 4, 0);
             Stg_set_slot01_flags((u8 *)actor, 1U);
             Stg_set_slot2_flag((u8 *)actor, 1U);
@@ -495,7 +495,7 @@ void Stg_npc_rise_away_run(StgRec *obj) {
     PS1_FN(StgFn, St12_npc_rise_away_handlers[obj->f08])(obj);
 }
 
-/* Stg_talk_npc_setup(obj); func_800322A8(&f00, 3, rand() & 3); Stg_set_slot01_flags(&f00, 1); Stg_set_slot2_flag(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; func_8001A050(0x109, &pos).
+/* Stg_talk_npc_setup(obj); func_800322A8(&f00, 3, rand() & 3); Stg_set_slot01_flags(&f00, 1); Stg_set_slot2_flag(&f00, 0); f46 = -0x10; f74 = 1; new_y = pos.y - 0x50 (u16) is stored in pos.y and f20 = (u32)new_y << 16; f08++; Sound_queue_command_at(0x109, &pos).
  * Slot 0 of the rise-away actor's two-entry state table St12_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *obj) {
     u16 new_y;
@@ -512,7 +512,7 @@ void Stg_npc_rise_away_init(StgRec *obj) {
     obj->pos.y = new_y;
     obj->f20 = (u32) new_y << 0x10;
     obj->f08 = next_state;
-    func_8001A050(0x109, &obj->pos);
+    Sound_queue_command_at(0x109, &obj->pos);
 }
 
 /* temp = (s16)func_80048E6C(r) - 0x7D0; when pos.y is below temp (unsigned): func_80031824(r). f46 -= 0x10. When the low byte of Stg_npc_move_or_free(r, &result) is 0: func_80032488(r).
@@ -536,11 +536,11 @@ void Stg_npc_rise_away_step(StgRec *r) {
     }
 }
 
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 St12_leash_obj_handlers[];
 
 /* The per-frame step of a stage object of this overlay with a one-step delay (`obj` is its record; run through the object table, caller not traced): it keeps the
- * previous motion block (pos2 = pos, fix2 = fix, rot2 = rot), runs the state handler St12_leash_obj_handlers[byte +8] on it, calls func_8002C8CC (0xC, 0x200) when
+ * previous motion block (pos2 = pos, fix2 = fix, rot2 = rot), runs the state handler St12_leash_obj_handlers[byte +8] on it, calls Shadow_queue_actor (0xC, 0x200) when
  * the record's flag 2 is set, and then steps the animation (func_80032488) only from the second step on: the first step sets the byte +0xB to 1 instead.
  * Matching form: the casts of the ObjHdr at each use (an `StgRec *rec = (StgRec *)obj` local: 12 differing lines, 252 vs 240 B).
  * The leashed object's per-frame wrapper (entry of D_80107E2C): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
@@ -550,7 +550,7 @@ void Stg_leash_obj_run(ObjHdr *obj) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     PS1_FN(StgFn, St12_leash_obj_handlers[((StgRec *)obj)->f08])((StgRec *)obj);
     if (((StgRec *)obj)->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0xC, 0x200, 0);
     }
     if (((StgRec *)obj)->f0B != 0) {
         func_80032488((StgRec *)obj);
@@ -704,7 +704,7 @@ extern u32 St12_walker_handlers[];
 
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, runs the state handler St12_walker_handlers[f08]; the first frame only sets f0B to 1, later
- * frames call func_80032488; calls func_8002C8CC with 0x30 when f00 bit 1 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
+ * frames call func_80032488; calls Shadow_queue_actor with 0x30 when f00 bit 1 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
  * In state 1 it copies the position into the tail at +0x348 and lowers its y by 0x1E; the tail word fC is cleared every frame.
  * The walker's per-frame wrapper (the one entry of its kind table): runs its eight-entry state table St12_walker_handlers (slot 0 Stg_walker_init, slot 1 Stg_walker_step, slot 4 Stg_intro_step). */
 void Stg_walker_run(ObjHdr *h) {
@@ -723,7 +723,7 @@ void Stg_walker_run(ObjHdr *h) {
         obj->f0B++;
     }
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     if (obj->f08 != 7) {
         func_80051B68((u8 *)obj, 2, -1, 0);

@@ -141,7 +141,7 @@ s32 Cd_is_busy(void);
 s32 Cd_is_reading(void);
 void Fade_start_task(u32);
 void func_8002EE90(s32 a, s32 b);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 extern s16 Fade_timer;
 
 /* Positions and hides linked actors on timed steps of the scene.
@@ -204,7 +204,7 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
         if (Cd_is_reading() != 0) {
             controller->f06 = 0;
             Fade_start_task(7);
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -594,7 +594,7 @@ void St17_step_scene_handoff_wait(StgRec *record) {
         Scene_spawn_record(St17_scene_handoff_spawn_records + 0x14);
         Fade_start_task(7);
         record->f06 = 0;
-        func_8001F158();
+        Scene_advance_script_record();
         break;
     }
 }
@@ -798,7 +798,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
 
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void Actor_work_clear(u8 *);
@@ -840,7 +840,7 @@ void St17_finish_scene_and_set_flag_2A(StgRec *scene) {
             Camera_reset_to_player();
             D_800C356C[0] = D_800C356C[0] + 1;
             Game_advance_pending_chapter();
-            func_8001DA8C(0x2A);
+            Sce_flag_set(0x2A);
             scene->f00 = 0;
         }
         return;

@@ -5,7 +5,7 @@
  *   - the state byte (+0xA) is compared with 5 (sltiu: a value of 5 or more, so also 0x80..0xFF, leaves at once) and picks one of five blocks by the jump table jtbl_8010008C
  *     of the overlay's head data (the slots: 0 -> the start block, 1 -> 0x302C, 2 -> 0x30B8, 3 -> 0x30FC, 4 -> 0x313C, decoded from the .word list, not from the C);
  *   - the counter C is the group halfword +4 (record +0x32C), counted down in each block (lhu, -1, sh) and tested as a signed halfword;
- *   - state 0: +0xA = 1, +0xAC = 0x15, C = 0xD, the group +8 (+0x330) = 0 (stored in the delay slot of the call, so before it), func_8001A050(0xB1, record + 0x14), then block 1;
+ *   - state 0: +0xA = 1, +0xAC = 0x15, C = 0xD, the group +8 (+0x330) = 0 (stored in the delay slot of the call, so before it), Sound_queue_command_at(0xB1, record + 0x14), then block 1;
  *   - block 1: C - 1; >= 0: func_8002FEA4(record, -0x70, 0, 0) and the height block; else +0xA = 2 and C = (group +6 nonzero ? 0 : 0x10), then block 2;
  *   - block 2: C - 1; > 0 (bgtz) leaves; else +0xA = 3, +0xAC += 1, C = 0xB (stored in the delay slot of the call, before it), Stg_actor_spawn_shot(record), which asks func_80031518 for an actor (the double: none) and stores 0 to +0x374;
  *   - block 3: C - 1; >= 0: func_8002FEA4(record, -(C) << 5, 0, 0) and the height block; else +0xA = 4, C = 6, then block 4;
@@ -15,7 +15,7 @@
  *     reloaded, lh) - (+0x2E); d >= 0x21 or d <= -0x21 (a signed compare with 0x21 on d, or on -d for a negative d) copies the 8 bytes at +0x2C to +0x14 and the 16 bytes at
  *     +0x34 to +0x1C.
  *
- * The callees are recording doubles (wraps.h: func_8001A050, func_8002FEA4, func_8004B414, func_80048E6C and, as the call inside the real Stg_actor_spawn_shot, func_80031518): each call is logged with the
+ * The callees are recording doubles (wraps.h: Sound_queue_command_at, func_8002FEA4, func_8004B414, func_80048E6C and, as the call inside the real Stg_actor_spawn_shot, func_80031518): each call is logged with the
  * arguments and a snapshot of the record's state byte, +0xAC, the counter, the group +8, the group flags and the group +0x34 at the call, so a store moved across a call shows.
  * func_80048E6C returns the case's height (all 32 bits, also values beyond a halfword).
  *
@@ -51,7 +51,7 @@ typedef struct {
     s32 a, b, c;
     u32 snap[6]; /* state, fAC, counter, group +8, group flags, group +0x34 */
     u8 rec[REC_LEN]; /* the whole record at the call: every byte a callee may read through the pointer it gets */
-    u8 posb[8];      /* func_8001A050's call: the eight bytes at the position pointer it was given (what the real function copies) */
+    u8 posb[8];      /* Sound_queue_command_at's call: the eight bytes at the position pointer it was given (what the real function copies) */
 } Ev;
 #define MAXEV 8
 
@@ -477,7 +477,7 @@ void functest_st00_Stg_actor_back_off_and_fire(void) {
     memcpy(ram_save, ps1ram, PS1_RAM_SIZE);
     memcpy(sp_save, g_scratch, PS1_SCRATCH_SIZE);
     sf_snapshot();
-    ft_hook_func_8001A050 = h_sound;
+    ft_hook_Sound_queue_command_at = h_sound;
     ft_hook_func_8002FEA4 = h_move;
     ft_hook_func_8004B414 = h_probe;
     ft_hook_func_80048E6C = h_height;
@@ -549,7 +549,7 @@ void functest_st00_Stg_actor_back_off_and_fire(void) {
                 c_paths[6]);
     }
     FT_CHECK(c_paths[0] > 20 && c_paths[1] > 100 && c_paths[2] > 100 && c_paths[3] > 100 && c_paths[4] > 100 && c_paths[5] > 100 && c_paths[6] > 500);
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     ft_hook_func_8002FEA4 = NULL;
     ft_hook_func_8004B414 = NULL;
     ft_hook_func_80048E6C = NULL;

@@ -24,7 +24,7 @@ void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -107,7 +107,7 @@ void Scene_step_script_record(void);
 void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void St08_idle_fade_cue(StgRec *arg0);
-void func_8001F158();
+void Scene_advance_script_record();
 extern s16 Fade_timer;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -254,7 +254,7 @@ extern u8 Camera_eye_object[]; /* an object record (PS1-layout) */
  * 2: places the player (savedPos 0x64, -1, -0xDE, savedRot.y 0x800, f448 = 0x30). 3: waits for Fade_timer == 0. 4: turns both towards
  * each other with func_80031BEC until both turns are 0 (func_80053A08(0, 0x2A)). 5: moves 0x28 frames with func_8002FEA4(0x80). 6 and 7
  * wait for D_80098A58 mask 0x08000000 (bit 27) clear; 7 sets D_800A395C = 1, f0C = 0x2C, zeroes f04, f08, f09, state, f0B, f0D..f0F and
- * calls func_8001DA8C(0x234), Sce_flag_select_in_group(0x2E9). unused is never read. */
+ * calls Sce_flag_set(0x234), Sce_flag_select_in_group(0x2E9). unused is never read. */
 void Stg_step_actor_introduction(StgRec *r, u32 unused) {
     u8 *obj = Camera_eye_object; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -351,7 +351,7 @@ void Stg_step_actor_introduction(StgRec *r, u32 unused) {
             r->f09 = 0;
             r->state = 0;
             r->f0B = 0;
-            func_8001DA8C(0x234U);
+            Sce_flag_set(0x234U);
             Sce_flag_select_in_group(0x2E9);
         }
         break;
@@ -386,7 +386,7 @@ extern u32 St08_leash_obj_handlers[];
 /* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter gives 12 differing lines, size 252 vs 240 B (formlint-style probe). */
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation (the fix words are read first, with f28 alongside, as the original does) and copies f28 to f40; runs
- * the state handler St08_leash_obj_handlers[f08], which also gets f28 (StgFnPA); calls func_8002C8CC with 0xC and 0x200 when mask 2 of f00 is
+ * the state handler St08_leash_obj_handlers[f08], which also gets f28 (StgFnPA); calls Shadow_queue_actor with 0xC and 0x200 when mask 2 of f00 is
  * set; the first frame (f0B 0) only sets f0B to 1, later frames call func_80032488.
  * The leashed object's per-frame wrapper (entry of D_80112060): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *obj) {
@@ -409,7 +409,7 @@ void Stg_leash_obj_run(ObjHdr *obj) {
     m->rot2 = m->rot;
     PS1_FN(StgFnPA, St08_leash_obj_handlers[((StgRec *)obj)->f08])((StgRec *)obj, f28_word);
     if (((StgRec *)obj)->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0xC, 0x200, 0);
     }
     frame_count = ((StgRec *)obj)->f0B;
     if (frame_count != 0) {
@@ -767,15 +767,15 @@ void St08_defer_record_3C0_free_857C(StgRec *rec) {
     func_80031824((u8 *)rec);
 }
 
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 St08_painter_handlers[];
 
-/* Calls the handler St08_painter_handlers[f08] with the record; when mask 2 of f00 is set, calls func_8002C8CC(rec, 0x3C, 0x200, 0). */
+/* Calls the handler St08_painter_handlers[f08] with the record; when mask 2 of f00 is set, calls Shadow_queue_actor(rec, 0x3C, 0x200, 0). */
 void Stg_actor_run_state_queue_shadow(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     PS1_FN(StgFn, St08_painter_handlers[rec->f08])(rec);
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x3C, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0x3C, 0x200, 0);
     }
 }
 
@@ -784,7 +784,7 @@ extern u32 St08_walker_handlers[];
 /* An outer handler (ObjCall): the record is viewed in place from the ObjHdr parameter. */
 /* Per-frame step of a stage object (an outer ObjCall handler; kind not shown): saves the previous position, fixed-point
  * position and rotation, copies fAC to fAD, runs the state handler St08_walker_handlers[f08]; the first frame only sets f0B to 1, later
- * frames call func_80032488; calls func_8002C8CC with 0x30 when mask 2 of f00 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
+ * frames call func_80032488; calls Shadow_queue_actor with 0x30 when mask 2 of f00 is set and func_80051B68 (2, -1, 0) unless f08 is 7.
  * In state 1 it copies the position into the tail at +0x348 (+0x14) and lowers its y by 0x1E; the tail word +0xC is cleared
  * every frame.
  * The same function as st10's Stg_walker_run (identical asm: tools/families.py). */
@@ -805,7 +805,7 @@ void Stg_walker_run(ObjHdr *obj) {
         ((StgRec *)obj)->f0B = frame_count + 1;
     }
     if (((StgRec *)obj)->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     if (((StgRec *)obj)->f08 != 7) {
         func_80051B68((u8 *)obj, 2, -1, 0U);
@@ -1041,7 +1041,7 @@ void Stg_walker_wake_when_near(StgRec *r) {
  * clear it sets f09 = 0x14 if Game_stage is 0x12, f0C is 0 and the low byte of D_80098A58 is 0, else adds 1 to f09. Cases 3 and 21: call
  * Camera_move_end_scene_restore and add 1 to f09. Case 4: when Camera_is_blending() is 0 it clears mask 0x40 of PL_WORK's fBD, sets mask 2 of its f00 and,
  * if fAC is not 3, sets f08 = 1 and f09 = 0. Case 20: clears mask 2 of f00 and adds 1 to f09. Case 22: when Camera_is_blending() is 0 it clears mask 0x40
- * of fBD, sets scene flag 0x238 (func_8001DA8C), sets mask 2 of PL_WORK's f00 and releases the record (func_80031824).
+ * of fBD, sets scene flag 0x238 (Sce_flag_set), sets mask 2 of PL_WORK's f00 and releases the record (func_80031824).
  * Slot 2 of st08's intro table (as st10's Stg_intro_step): the copy of Stg_intro_step. */
 /* FAKEMATCH(parked-const): the zero turn is parked in an s16 local that the switch adds to f56 and tests (a constant parked in a local, refused 2026-11-01) */
 void Stg_intro_step(StgRec *rec) {
@@ -1099,7 +1099,7 @@ void Stg_intro_step(StgRec *rec) {
     case 22:
         if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
-            func_8001DA8C(0x238U);
+            Sce_flag_set(0x238U);
             pl->f00 |= 2;
             func_80031824((u8 *)rec);
         }
@@ -1176,7 +1176,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
     }
 }
 
-/* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when Fade_timer is 0, Player_post_request(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] is 0: Actor_work_clear(player), ORs mask 2 into player f00, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+/* Per-frame, switch on f09. 0: when func_80042238(player) is non-zero, player kind = 3, player f09 = 0, the word at player +0xC = 0, f09++. 1: player f448 = 0x30, f09++, then falls into 2. 2: when Fade_timer is 0, Player_post_request(&rec +0x14, 2, 0, 5), f44 = 0x200, f56 = 0xA8C, ORs mask 2 into f00, the timer at +0x34C = 0xB4, copies the player's position and fix words into the record (pos, pos2, the copy at +0x36C, fix, fix2), pos.y -= 0x32, f09++. 3: counts the +0x34C timer down and on 0 does f09++, then falls into 4. 4: func_8002FEA4(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] is 0: Actor_work_clear(player), ORs mask 2 into player f00, Sce_flag_set(0x239), f08 = 1, f09 = 0.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *rec) {
     PL_WORK *pl;
@@ -1230,7 +1230,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         if (D_800987B0[0] == 0) {
             Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
-            func_8001DA8C(0x239U);
+            Sce_flag_set(0x239U);
             rec->f08 = 1;
             rec->f09 = 0;
         }
@@ -1974,7 +1974,7 @@ extern u32 St08_route_actor_handlers[];
  * (a StgRec * local copy of the parameter gives 4 differing lines, size 332 vs 328 B). */
 /* Per-frame step of an effect record (StgFx): saves the previous position, fixed-point position and rotation, runs the state
  * handler St08_route_actor_handlers[f08], builds the matrix at +0x8C from the rotation at +0x54, scales it by 0x200 on all axes, copies the
- * position to +0xAC, and draws with func_80051B68 (f00 mask 1) and func_8002C8CC with 0x104, 0x200 and 1 (mask 2).
+ * position to +0xAC, and draws with func_80051B68 (f00 mask 1) and Shadow_queue_actor with 0x104, 0x200 and 1 (mask 2).
  * Kind 0 of the two-entry kind table St08_route_and_facing_actor_subtypes (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *fx) {
     VECTOR scale;
@@ -1995,7 +1995,7 @@ void Stg_route_actor_run(StgFx *fx) {
         func_80051B68((u8 *)fx, 1, -1, 0x01000008U);
     }
     if (((StgRec *)fx)->f00 & 2) {
-        func_8002C8CC((u8 *)fx, 0x104, 0x200, 1);
+        Shadow_queue_actor((u8 *)fx, 0x104, 0x200, 1);
     }
 }
 
@@ -2142,8 +2142,8 @@ void Stg_route_aim_point(StgRec *r) {
 }
 
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
-s32 func_8001A050(s32 id, StgPos *pos);
-/* Per-frame: f44 steps by f4C until it equals the halfword at +0xEA; func_8002FEA4(rec, f44, 0, 0), Stg_route_actor_hit_on_contact(rec). +0xE0 takes the old +0xDC and +0xDC the new Math_distance_3s16_rec distance from pos to waypoint St08_route_points[byte +0xEC] (8-byte entries). When the distance has grown (+0xE0 < +0xDC) the waypoint index advances: at 0xD it sets f09 = 3, f4C = 0x200, calls func_8001A050(0x180, &pos) and returns; otherwise f09 = 2, +0xE4 = bearing to the new waypoint (& 0xFFF), +0xE6 = |f56 - +0xE4| & 0xFFF folded to 0x1000 - x when it is 0x800 or more, and +0xE8 = +0xE6 / 2.
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
+/* Per-frame: f44 steps by f4C until it equals the halfword at +0xEA; func_8002FEA4(rec, f44, 0, 0), Stg_route_actor_hit_on_contact(rec). +0xE0 takes the old +0xDC and +0xDC the new Math_distance_3s16_rec distance from pos to waypoint St08_route_points[byte +0xEC] (8-byte entries). When the distance has grown (+0xE0 < +0xDC) the waypoint index advances: at 0xD it sets f09 = 3, f4C = 0x200, calls Sound_queue_command_at(0x180, &pos) and returns; otherwise f09 = 2, +0xE4 = bearing to the new waypoint (& 0xFFF), +0xE6 = |f56 - +0xE4| & 0xFFF folded to 0x1000 - x when it is 0x800 or more, and +0xE8 = +0xE6 / 2.
  * Slot 1 of the route actor's mode table St08_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *r) {
     s32 new_bearing;
@@ -2173,7 +2173,7 @@ void Stg_route_walk_to_point(StgRec *r) {
         if (wp == 0xD) {
             r->f09 = 3;
             r->accel_x = 0x200;
-            func_8001A050(0x180, (StgPos *) cur_pos);
+            Sound_queue_command_at(0x180, (StgPos *) cur_pos);
             return;
         }
         r->f09 = 2;

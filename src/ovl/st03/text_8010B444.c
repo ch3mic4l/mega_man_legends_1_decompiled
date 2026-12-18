@@ -105,7 +105,7 @@ void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 St03_roamer_frame_handlers[];
 extern u16 Game_stage;
@@ -213,7 +213,7 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C51;
 extern u32 Scene_slot_actors[]; /* main's table of actor addresses */
@@ -271,7 +271,7 @@ void Stg_step_forest_dialog_partner(u8 *rec) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        func_8001F158();
+        Scene_advance_script_record();
         obj->f08 += 1;
         break;
     case 8:
@@ -347,7 +347,7 @@ void Stg_init_fixed_position_object(StgRec *object) {
     object->f08 = object->f08 + 1;
 }
 
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 
@@ -360,11 +360,11 @@ void St03_trigger_north_forest_scene(StgRec *actor) {
         actor->f08 = actor->f08 + 1;
     }
     func_80032488(actor);
-    func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+    Shadow_queue_actor((u8 *)actor, 0x30, 0x200, 0);
     func_80051B68((u8 *)actor, 1, -1, 0);
 }
 
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 
 /* After scene 0x1F starts, moves the actor along its heading and samples
  * ground height. While moving, plays cue 0x10D every eight ticks.
@@ -374,7 +374,7 @@ void Stg_step_forest_actor_footsteps(StgRec *actor) {
 
     if (actor->vel_x != 0) {
         if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7)) {
-            func_8001A050(0x10D, &actor->pos);
+            Sound_queue_command_at(0x10D, &actor->pos);
         }
         func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
         ground_y = func_80048E6C((u8 *)actor);
@@ -389,7 +389,7 @@ void Stg_step_forest_actor_footsteps(StgRec *actor) {
         func_800322A8((u8 *)actor, (s8)actor->f0E, 0);
         actor->f0D = 0;
     }
-    func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+    Shadow_queue_actor((u8 *)actor, 0x30, 0x200, 0);
 }
 
 extern u32 St03_north_forest_scene_actor_handlers[];
@@ -409,7 +409,7 @@ typedef void StgFnV1(StgRec *, s32);
 extern u32 St03_actor_slot_handlers[];
 
 /* Per-frame update: copies 8 bytes from +0x14 to +0x2C, fix to fix2 (all four words) and 8 bytes from +0x54 to +0x5C, calls the handler that the table
- * St03_actor_slot_handlers holds at f03 (second argument fix.w), and with f00 mask 0x02 set func_8002C8CC(rec, 0xC, 0x200, 0).
+ * St03_actor_slot_handlers holds at f03 (second argument fix.w), and with f00 mask 0x02 set Shadow_queue_actor(rec, 0xC, 0x200, 0).
  * Entry of the kind table St03_pool_20_kind_10_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -425,7 +425,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     m->rot2 = m->rot;
     PS1_FN(StgFnV1, St03_actor_slot_handlers[rec->f03])(rec, fix_w);
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0xC, 0x200, 0);
     }
 }
 

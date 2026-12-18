@@ -22,7 +22,7 @@ typedef struct {
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
@@ -217,7 +217,7 @@ void St09_step_actor_sink_below_ground(StgRec *r) {
         sub->f8 = 0; /* stored before f4 to keep the original store order */
         sub->f4 = 0xB;
         sub->flags &= 0xFFF7;
-        func_8001A050(0xBC, &r->pos);
+        Sound_queue_command_at(0xBC, &r->pos);
     case 1:
         sub->f4--;
         if (sub->f4 < 0) {
@@ -236,7 +236,7 @@ void St09_step_actor_sink_below_ground(StgRec *r) {
             }
             r->state = 3;
             sub->f4 = 3;
-            func_8001A050(0xBB, &r->pos);
+            Sound_queue_command_at(0xBB, &r->pos);
     case 3:
             sub->f4--;
             if (sub->f4 >= 0) {
@@ -284,7 +284,7 @@ void St09_step_actor_rise_and_face_player(StgRec *r) {
         sub->f4 = 3;
         sub->flags |= 0x100;
         Chase_reset((u8 *)sub + 0x24); /* PS1-layout */
-        func_8001A050(0xBB, &r->pos);
+        Sound_queue_command_at(0xBB, &r->pos);
     case 1:
         sub->f4--;
         if (sub->f4 >= 0) {
@@ -317,7 +317,7 @@ void St09_step_actor_rise_and_face_player(StgRec *r) {
         r->state = 4;
         sub->f4 = 0xB;
         r->anim_id = 0;
-        func_8001A050(0xBC, &r->pos);
+        Sound_queue_command_at(0xBC, &r->pos);
         sub->flags = (sub->flags | 8) & 0xFBDF;
     case 4:
         sub->f4--;
@@ -473,7 +473,7 @@ void St09_chase_player_then_spawn_fx(StgRec *r) {
     case 1:
         Hud_life_gauge_blink_once();
         if (r->fA6 == 1) {
-            func_8001A050(0xBD, &r->pos);
+            Sound_queue_command_at(0xBD, &r->pos);
         }
         r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f56, 0x20)) & 0xFFF;
         func_8002FEA4((u8 *)r, 0x80, 0, 0);
@@ -506,7 +506,7 @@ void St09_chase_player_then_spawn_fx(StgRec *r) {
                 return;
             }
             if (r->fA6 == 1) {
-                func_8001A050(0xBE, &r->pos);
+                Sound_queue_command_at(0xBE, &r->pos);
             }
             func_8002FEA4((u8 *)r, 0, 0x200, 0);
             func_8004B414((u8 *)r);
@@ -697,13 +697,13 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
                 rec->f352 = sum;
                 if (!(rec->sub.flags & 0x200) && !(((StgTail348 *)((u8 *)rec + 0x348))->hit_flags /* PS1-layout: the hit word StgTail348.hit_flags (StgRec 0x35C) */ & 0x20000000)
                     && (s16)sum < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) { /* PS1-layout: byte +9 of the translated per-kind record */
-                    func_8001A050(0xA0, &rec->pos);
+                    Sound_queue_command_at(0xA0, &rec->pos);
                     if (rec->f09 != 3) {
                         rec->f09 = 3;
                         STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
                     }
                 } else {
-                    func_8001A050(0xA2, &rec->pos);
+                    Sound_queue_command_at(0xA2, &rec->pos);
                     if (*(u16 *)(s + 0x22) & 1) { /* PS1-layout */
                         ang = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(s + 0x1C)); /* PS1-layout */
                         if ((((rec->f56 - ang) + 0x400) & 0xFFF) < 0x800) {
@@ -729,12 +729,12 @@ s32 St09_damage_take_with_stun(StgRec *rec) {
                     && (s16)rec->f352 < PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) { /* PS1-layout: byte +9 of the translated per-kind record */
                     id = 0xA0;
                 }
-                func_8001A050(id, &rec->pos);
+                Sound_queue_command_at(id, &rec->pos);
             }
             rec->f15E = 0x7FFF;
             rec->f108 = 6;
         } else {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
     }
     return 1;
@@ -749,7 +749,7 @@ extern StgPos St09_link_step_saved_position;
 extern StgPos32 St09_link_step_saved_fixed_position;
 
 /* The per-frame kind entry of the actor with children (kind table word St09_pool_20_kind_0E_subhandlers): saves the motion block, runs its mode
- * handler (St09_actor_with_children_handlers[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (Actor_pose_build_yaw, func_8002C8CC).
+ * handler (St09_actor_with_children_handlers[f08]; slot 0 Stg_init_actor_with_children), steps its animation and draws it (Actor_pose_build_yaw, Shadow_queue_actor).
  * With f00 mask 0x02 it queues func_800341BC on +0x188, runs Stg_obj_links_update on the linked record at +0x374 and moves the two
  * children at +0x378 and +0x37C to the points St09_linked_child_forward_offsets turned by its heading. */
 void Stg_actor_with_children_frame(ObjHdr *h) {
@@ -769,7 +769,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
     Actor_pose_build_yaw((u8 *)rec);
     grp = (u8 *)rec + 0x328; /* PS1-layout */
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
     }
     if (rec->f00 & 1) {
         if (rec->f328 & 4) {
@@ -1147,10 +1147,10 @@ s32 Stg_actor_damage_take(StgRec *r) {
                 sound = 0xA0;
                 at = &r->pos;
             }
-            func_8001A050(sound, at);
+            Sound_queue_command_at(sound, at);
             r->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &r->pos);
+            Sound_queue_command_at(0xA3, &r->pos);
         }
     }
     return 1;
@@ -1209,9 +1209,9 @@ void St09_init_group_actor(StgRec *actor) {
 }
 
 extern u32 St09_husband_scene_mode_handlers[];
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 
-/* Per-frame update. fAD = fAC; pos2, fix2 and rot2 take pos, fix and rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls St09_husband_scene_mode_handlers[f09]. With sub flags mask 1: f09 0 becomes 1, 1 becomes 2, and 2 frees the record (func_80031824) and calls func_8001DA8C(0xC) (sets scene flag 0xC); the halfword at +0xA = 0 and the flag mask 1 is cleared. If fAD differs from fAC, func_800322A8 with fAC and 0, else func_80032488. With f00 mask 2, func_8002C8CC (0x30, 0x200, 0). With f00 mask 1: func_80051B68 (3, -1, 0); if f00 mask 1 is still set and sub flags mask 2 is set, pos is copied to the sub field at +0x354, its b field is lowered by 0x50 and func_800341BC runs on it (0x50, 0, 0x8000, f01, sub +0x14, 0x4000000, 0x800000, 0x80). */
+/* Per-frame update. fAD = fAC; pos2, fix2 and rot2 take pos, fix and rot; f15E = 0x4210; the halfword at +0x34A = rand(); calls St09_husband_scene_mode_handlers[f09]. With sub flags mask 1: f09 0 becomes 1, 1 becomes 2, and 2 frees the record (func_80031824) and calls Sce_flag_set(0xC) (sets scene flag 0xC); the halfword at +0xA = 0 and the flag mask 1 is cleared. If fAD differs from fAC, func_800322A8 with fAC and 0, else func_80032488. With f00 mask 2, Shadow_queue_actor (0x30, 0x200, 0). With f00 mask 1: func_80051B68 (3, -1, 0); if f00 mask 1 is still set and sub flags mask 2 is set, pos is copied to the sub field at +0x354, its b field is lowered by 0x50 and func_800341BC runs on it (0x50, 0, 0x8000, f01, sub +0x14, 0x4000000, 0x800000, 0x80). */
 void St09_three_mode_actor_run(StgRec *r) {
     Stg09Tail *s;
 
@@ -1227,7 +1227,7 @@ void St09_three_mode_actor_run(StgRec *r) {
         switch (r->f09) {
         case 2:
             func_80031824((u8 *)r);
-            func_8001DA8C(0xC);
+            Sce_flag_set(0xC);
             break;
         case 1:
             r->f09 = 2;
@@ -1245,7 +1245,7 @@ void St09_three_mode_actor_run(StgRec *r) {
         func_80032488(r);
     }
     if (r->f00 & 2) {
-        func_8002C8CC((u8 *)r, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)r, 0x30, 0x200, 0);
     }
     if (r->f00 & 1) {
         func_80051B68((u8 *)r, 3, -1, 0);
@@ -1330,7 +1330,7 @@ void Stg_step_husband_area_dialogue(StgRec *actor) {
         player->f184 = 0;
         if (tail->flags & 8) {
             if (D_80098A58 >= 0) {
-                func_8001DA8C(0x60C);
+                Sce_flag_set(0x60C);
                 actor->f56 = 0x5D4;
             }
         } else if (D_80098A58 >= 0) {
@@ -1386,7 +1386,7 @@ extern s16 St09_husband_effect_offsets[4][4];
 extern StgPos St09_husband_effect_pos[1];
 extern StgPos32 St09_husband_effect_fix[1];
 
-/* State 0: state 1, fAC = 2, f44 = f46 = 0x180, f4E = 0xC0, sub f4 = 8, func_8001DA8C(0x60D); falls through. State 1: f56 += func_80031BEC (pos, the point at sub +0x34, f56, 0x60), masked 0xFFF; func_8002FEA4 (f44, f46, 0); func_8004B414; f46 += f4E when pos.y differs from pos2.y; when the result has mask 0x1000, sound 0x117 unless f46 is already 0x180, and f46 = 0x180. When sub f4 is 0 or counts down to 0, an effect record from func_80031618 (when it gets one: kind 3, f2 = 0x83, f3 = 0) is placed with Position_add_rotated_offset from pos and fix, angle f56 + 0x800 and values from St09_husband_effect_offsets[halfword at sub +2 & 3] and a random height. Sub flags |= 1 when the squared x and z distance to the point at sub +0x34 and +0x38 is under 0x800. After the switch (in every state) sound 0x116 when fA6 is 1. */
+/* State 0: state 1, fAC = 2, f44 = f46 = 0x180, f4E = 0xC0, sub f4 = 8, Sce_flag_set(0x60D); falls through. State 1: f56 += func_80031BEC (pos, the point at sub +0x34, f56, 0x60), masked 0xFFF; func_8002FEA4 (f44, f46, 0); func_8004B414; f46 += f4E when pos.y differs from pos2.y; when the result has mask 0x1000, sound 0x117 unless f46 is already 0x180, and f46 = 0x180. When sub f4 is 0 or counts down to 0, an effect record from func_80031618 (when it gets one: kind 3, f2 = 0x83, f3 = 0) is placed with Position_add_rotated_offset from pos and fix, angle f56 + 0x800 and values from St09_husband_effect_offsets[halfword at sub +2 & 3] and a random height. Sub flags |= 1 when the squared x and z distance to the point at sub +0x34 and +0x38 is under 0x800. After the switch (in every state) sound 0x116 when fA6 is 1. */
 void Stg_step_husband_scene_approach(StgRec *r) {
     Stg09Tail *s;
     StgFx *fx;
@@ -1403,7 +1403,7 @@ void Stg_step_husband_scene_approach(StgRec *r) {
         r->vel_y = 0x180;
         r->accel_y = 0xC0;
         s->f4 = 8;
-        func_8001DA8C(0x60D);
+        Sce_flag_set(0x60D);
         /* fall through */
     case 1:
         r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)s + 0x34), r->f56, 0x60)) & 0xFFF; /* PS1-layout */
@@ -1449,7 +1449,7 @@ extern u32 St09_kind_actor_handlers[];
 typedef void StgU8Fn(u8 *);
 /* The per-frame wrapper of an actor slot whose group sits at +0x348 (the twin of st00 Stg_kind_actor_step with the state handler row St09_kind_actor_handlers): remembers the
  * animation (byte +0xAC into +0xAD), copies the motion block (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x34A,
- * runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs func_8002C8CC with 0x30 and 0x200 with
+ * runs the handler, restarts the animation (func_800322A8) if it changed it or else steps it (func_80032488), runs Shadow_queue_actor with 0x30 and 0x200 with
  * record flag bit 2 and, with record flag bit 1 and group flag 4, copies the 8 bytes at +0x180 to +0x354 and starts the effect func_800341BC on them.
  * Clears the word +0x35C. */
 void Stg_kind_actor_step(ObjHdr *h) {
@@ -1470,7 +1470,7 @@ void Stg_kind_actor_step(ObjHdr *h) {
         func_80032488(rec);
     }
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
     }
     if ((rec->f00 & 1) && (s->flags & 4)) {
         s->fC = *(P8 *)rec->f180;
@@ -1610,7 +1610,7 @@ void Stg_kind_actor_update(u8 *hdr) {
             }
             func_80031824((u8 *)rec);
             Stage_pickup_drop_first(rec, rec->f180);
-            func_8001A050(0xA1, (StgPos *)rec->f180);
+            Sound_queue_command_at(0xA1, (StgPos *)rec->f180);
         }
     }
 }
@@ -1983,7 +1983,7 @@ void Stg_kind_actor_leap(StgRec *rec) {
         sub->f4 = -3;
         func_8002FEA4((u8 *)rec, 0x640, -0x5A0, 0);
         func_8004B414((u8 *)rec);
-        func_8001A050(0xBA, &rec->pos);
+        Sound_queue_command_at(0xBA, &rec->pos);
         return;
     case 3:
         sub->f4++;
@@ -2098,9 +2098,9 @@ s32 Stg_slot_hit_reaction(StgRec *rec) {
             if (grp->flags & 8) {
                 rec->f352 += damage;
                 if ((PS1_GET_HALF_PAIR_WORD(rec->f35C, rec->f35E) & 0x20000000) == 0 && (s16)rec->f352 < PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * sizeof(u32)))[9]) {
-                    func_8001A050(0xA0, &rec->pos);
+                    Sound_queue_command_at(0xA0, &rec->pos);
                 } else {
-                    func_8001A050(0xA2, &rec->pos);
+                    Sound_queue_command_at(0xA2, &rec->pos);
                     if (PS1_GET_BYTE_PAIR_HALF(rec->f36A, rec->f36B) & 1) {
                         bearing = Bearing_between_svec(&((ReactionActor *)rec)->position, &((ReactionActor *)rec)->impact);
                         if ((((rec->f56 - bearing) + 0x400) & 0xFFF) < 0x800) {
@@ -2125,11 +2125,11 @@ s32 Stg_slot_hit_reaction(StgRec *rec) {
                         sound = 0xA2;
                     }
                 }
-                func_8001A050(sound, &rec->pos);
+                Sound_queue_command_at(sound, &rec->pos);
             }
             rec->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
     }
     return 1;
@@ -2138,7 +2138,7 @@ s32 Stg_slot_hit_reaction(StgRec *rec) {
 extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 
-/* Per-frame update: pos2, fix2 and rot2 take pos, fix and rot; calls the handler St09_actor_slot_handlers[f03] with the record and fix.w; with f00 mask 2, func_8002C8CC (0xC, 0x200, 0).
+/* Per-frame update: pos2, fix2 and rot2 take pos, fix and rot; calls the handler St09_actor_slot_handlers[f03] with the record and fix.w; with f00 mask 2, Shadow_queue_actor (0xC, 0x200, 0).
  * Entry of the kind table St09_pool_20_kind_35_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -2154,7 +2154,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot;
     PS1_FN(StgFnV1, St09_actor_slot_handlers[rec->f03])(rec, fixw);
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0xC, 0x200, 0);
     }
 }
 

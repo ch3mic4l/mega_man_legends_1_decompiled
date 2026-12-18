@@ -30,7 +30,7 @@ extern u8 St02_effect_kind_handlers[];
 extern u8 St02_pool_C0_handlers[];
 extern u8 St02_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
-void func_8001DA8C(u32 arg0);
+void Sce_flag_set(u32 arg0);
 extern u8 D_800989FC;
 void St02_set_scene_flag_600(void);
 s32 Sce_flag_test(u32 arg0);
@@ -1445,7 +1445,7 @@ void Stg_anim_palette_step(StgRec *rec) {
         return;
     }
     if (((StgAnim *)rec)->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, ((StgAnim *)rec)->prev_image), D_800AD168 + palette_base * 2, colour_count / 16);
+        Memory_copy_blocks32(PS1_P(u8, ((StgAnim *)rec)->prev_image), D_800AD168 + palette_base * 2, colour_count / 16);
     }
 }
 

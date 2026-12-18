@@ -18,7 +18,7 @@
 #include "ovl/st08_subhit.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -101,7 +101,7 @@ void Scene_step_script_record(void);
 void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void St08_idle_fade_cue(StgRec *arg0);
-void func_8001F158();
+void Scene_advance_script_record();
 extern s16 Fade_timer;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -322,7 +322,7 @@ extern u8 D_800A395C;
 /* Per frame: a switch on f05. Case 0 sets mask 0x10 of the player's fBD; when the byte at
  * D_80118514 is nonzero it sets the player's saved position and fix to fixed values and calls
  * func_80031824 on the records at f24 and f28; then sets the saved rotation y to 0x400 and
- * f05++. Case 1 calls Cd_enqueue_2, Sce_flag_clear, func_8001DA8C, Scene_add_fade_step, Sce_flag_select_in_group
+ * f05++. Case 1 calls Cd_enqueue_2, Sce_flag_clear, Sce_flag_set, Scene_add_fade_step, Sce_flag_select_in_group
  * and Actor_work_clear(player), sets D_800A395C = 1, increments the player's byte at +0xA, calls
  * Camera_reset_to_player() and sets f00 = 0. */
 void St08_finish_painter_lipstick_scene(StgRec *r) {
@@ -344,7 +344,7 @@ void St08_finish_painter_lipstick_scene(StgRec *r) {
     case 1:
         Cd_enqueue_2(0, 1, 0);
         Sce_flag_clear(0x549);
-        func_8001DA8C(0x37);
+        Sce_flag_set(0x37);
         Scene_add_fade_step(0x18);
         Sce_flag_select_in_group(0x2E8);
         Actor_work_clear(D_800B51B0);
@@ -460,7 +460,7 @@ void func_80051B68(u8 *, s32, s32, u32);
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St08_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St08_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St08_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -492,7 +492,7 @@ void Stg_near_actor_step(StgRec *actor) {
             func_80032488(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+            Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         if (sub->flags & 2) {
             func_80051B68((u8 *)actor, 1, -1, 0);
@@ -1946,7 +1946,7 @@ void Stg_step_looping_scene_actor(StgRec *actor) {
     func_800341BC((u8 *)&contact_pos, 0x4B, 0, 0x8000, actor->f01, tail + 8, 0x04800000, 0, 0x80); /* PS1-layout: tail + 8 is the flag word at 0x350 */
     *(u32 *)(tail + 8) = 0; /* PS1-layout */
     func_80032488(actor);
-    func_8002C8CC((u8 *)actor, 0x50, 0x200, 0);
+    Shadow_queue_actor((u8 *)actor, 0x50, 0x200, 0);
 }
 
 extern u32 St08_paired_mover_states[];
@@ -2025,7 +2025,7 @@ void St08_init_react_or_slide_actor(StgRec *actor) {
 
 extern u8 D_800C4C53;
 extern s32 D_800C4C58;
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 
 /* One frame of a waiting object: copy the motion history; on bit 0x20000000 of the
  * word at +0x350, play sound 0x160, count the event in D_800C4C58, spawn a pool
@@ -2041,7 +2041,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     if (hit->hits & 0x20000000) {
-        func_8001A050(0x160, &rec->pos);
+        Sound_queue_command_at(0x160, &rec->pos);
         count = &D_800C4C58;
         *count = (s32)((u32)*count + 1u); /* add modulo 32 bits as the MIPS addiu does */
         child = func_80031518();
@@ -2067,7 +2067,7 @@ void Stg_react_or_slide_actor(StgRec *rec) {
     ((StgMove *)rec)->fix.y = (u32)(s32)rec->pos.y << 0x10;
     St08_add_actor_near_entry_raised(rec, hit);
     func_80032488(rec);
-    func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
+    Shadow_queue_actor((u8 *)rec, 0x28, 0x200, 0);
 }
 
 void Actor_pose_build_yaw(u8 *);
@@ -2093,9 +2093,9 @@ void Stg_update_bouncing_actor(StgRec *rec) {
     /* The sound branch rereads hits. Caching it gives 12 differing lines, 416 B. */
     if (rec->pos.z >= 0x400 || (hit->hits & 0x04000000)) {
         if (hit->hits & 0x04000000) {
-            func_8001A050(0x162, &rec->pos);
+            Sound_queue_command_at(0x162, &rec->pos);
         } else {
-            func_8001A050(0x161, &rec->pos);
+            Sound_queue_command_at(0x161, &rec->pos);
         }
         if (rec->vel_x < 0) {
             rec->vel_x = -0x50;
@@ -2113,7 +2113,7 @@ void Stg_update_bouncing_actor(StgRec *rec) {
     Actor_anim_unpack_pose((u8 *)rec);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x12C)) = rec->rot_z;
     Actor_pose_build_yaw((u8 *)rec);
-    func_8002C8CC((u8 *)rec, 0x28, 0x200, 0);
+    Shadow_queue_actor((u8 *)rec, 0x28, 0x200, 0);
 }
 
 /* Moves the departing object and frees it below Y = -599. Turns it about X in the
@@ -2141,7 +2141,7 @@ void Stg_step_spinning_scene_departure(StgRec *obj) {
     Actor_anim_unpack_pose((u8 *)obj);
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x128)) = obj->rot_x;
     Actor_pose_build_yaw((u8 *)obj);
-    func_8002C8CC((u8 *)obj, 0x28, 0x200, 0);
+    Shadow_queue_actor((u8 *)obj, 0x28, 0x200, 0);
 }
 
 extern u32 St08_react_or_slide_states[];
@@ -2248,7 +2248,7 @@ extern s32 D_800C4C54[];
  * flag record at +0x348 and, while the wobble counter (f0D) runs, swings the yaw by +-0x100 plus a per-frame term. When the
  * record's flag word (+0x350) has bit 27 set it advances the scene's byte counter (D_800C4C52 += 2 + D_800C4C53) and restarts
  * the wobble (f0D = 0x10). Then it registers a hit box at the position (func_800341BC, flag word as the out-flags), clears the
- * flag word and calls the two draw steps func_80032488 and func_8002C8CC. What the object is on screen was not seen, so no name.
+ * flag word and calls the two draw steps func_80032488 and Shadow_queue_actor. What the object is on screen was not seen, so no name.
  */
 void Stg_step_inward_slide(StgRec *obj) {
     StgPos hit_pos;
@@ -2302,7 +2302,7 @@ void Stg_step_inward_slide(StgRec *obj) {
     func_800341BC((u8 *)&hit_pos, 0x4B, 0, 0x8000, obj->f01, flag_rec + 8, 0x04800000, 0, 0x80); /* PS1-layout: flag_rec + 8 is the flag word at 0x350 */
     *(u32 *)(flag_rec + 8) = 0; /* PS1-layout */
     func_80032488(obj);
-    func_8002C8CC((u8 *)obj, 0x50, 0x200, 0);
+    Shadow_queue_actor((u8 *)obj, 0x50, 0x200, 0);
 }
 
 extern u32 St08_inward_slide_states[];
@@ -2329,7 +2329,7 @@ extern u32 St08_actor_slot_handlers[];
 
 /* Copies the eight bytes at +0x14 to +0x2C, the words f1C, f20 and f24 to +0x34, +0x38 and
  * +0x3C, f28 to f40 and the eight bytes at +0x54 to +0x5C. Calls St08_actor_slot_handlers[f03](rec, f28), then
- * when mask 0x02 of f00 is set func_8002C8CC(rec, 0xC, 0x200, 0).
+ * when mask 0x02 of f00 is set Shadow_queue_actor(rec, 0xC, 0x200, 0).
  * Entry of the kind table D_80112068: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -2345,7 +2345,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     *(StgBytes8 *)((u8 *)rec + 0x5C) = *(StgBytes8 *)((u8 *)rec + 0x54);
     PS1_FN(StgFnRecU32, St08_actor_slot_handlers[rec->f03])(rec, w28);
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0xC, 0x200, 0);
     }
 }
 
@@ -2466,7 +2466,7 @@ void Stg_roaming_npc_step(StgRec *actor, u32 unused) {
     case 4:
         fa4 = actor->fA4;
         if (fa4 == 0 || fa4 == 8) {
-            func_8001A050(0x109, &actor->pos);
+            Sound_queue_command_at(0x109, &actor->pos);
             func_800322A8((u8 *)actor, 4, 0);
             Stg_set_slot01_flags((u8 *)actor, 1U);
             Stg_set_slot2_flag((u8 *)actor, 1U);
@@ -2761,7 +2761,7 @@ void Stg_npc_rise_away_run(StgRec *rec) {
 
 /* Calls Stg_talk_npc_setup, func_800322A8(rec, 3, rand() & 3), Stg_set_slot01_flags(rec, 1) and
  * Stg_set_slot2_flag(rec, 0). Then f46 = -0x10, f74 = 1, pos.y -= 0x50, f20 = pos.y << 16, f08++ and
- * func_8001A050(0x109, &pos).
+ * Sound_queue_command_at(0x109, &pos).
  * Slot 0 of the rise-away actor's two-entry state table St08_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109. */
 void Stg_npc_rise_away_init(StgRec *rec) {
     u16 lowered_y;
@@ -2778,7 +2778,7 @@ void Stg_npc_rise_away_init(StgRec *rec) {
     rec->pos.y = lowered_y;
     rec->f20 = (u32) lowered_y << 0x10;
     rec->f08 = next_step;
-    func_8001A050(0x109, &rec->pos);
+    Sound_queue_command_at(0x109, &rec->pos);
 }
 
 /* Per frame: calls func_80031824(rec) when pos.y, compared as unsigned, is below
@@ -2802,7 +2802,7 @@ void Stg_npc_rise_away_step(StgRec *rec) {
 
 extern u32 St08_fade_message_actor_states[];
 /* Copies pos, fix and rot to pos2, fix2 and rot2, calls St08_fade_message_actor_states[f08](rec) and, when mask 0x02
- * of f00 is set, func_8002C8CC(rec, 0x30, 0x200, 0). Then when state is nonzero calls
+ * of f00 is set, Shadow_queue_actor(rec, 0x30, 0x200, 0). Then when state is nonzero calls
  * func_80032488(rec); else state++. */
 void Stg_state_dispatch_frame_update_a(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -2810,7 +2810,7 @@ void Stg_state_dispatch_frame_update_a(ObjHdr *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     PS1_FN(StgFn, St08_fade_message_actor_states[((StgRec *)h)->f08])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)(StgRec *)h, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)(StgRec *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->state != 0) {
         func_80032488((StgRec *)h);
@@ -2871,12 +2871,12 @@ void St08_init_fade_message_actor(StgRec *r) {
 extern u32 St08_introduction_actor_states[];
 
 typedef void StgFnPA(StgRec *, u32);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *);
 
 /* Copies the eight bytes at +0x14 to +0x2C, fix to fix2, f28 to f40 and the eight bytes at +0x54
  * to +0x5C. Calls St08_introduction_actor_states[f08](rec, f28), then when mask 0x02 of f00 is set
- * func_8002C8CC(rec, 0x30, 0x200, 0). Then when state is nonzero calls func_80032488(rec); else
+ * Shadow_queue_actor(rec, 0x30, 0x200, 0). Then when state is nonzero calls func_80032488(rec); else
  * state++. */
 void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     u32 param;
@@ -2898,7 +2898,7 @@ void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     PS1_FN(StgFnPA, St08_introduction_actor_states[((StgRec *)obj)->f08])((StgRec *)obj, param);
     if (((StgRec *)obj)->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     state = ((StgRec *)obj)->state;
     if (state != 0) {

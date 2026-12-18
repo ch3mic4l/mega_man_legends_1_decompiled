@@ -114,7 +114,7 @@ void Stg_dispatch_subtype_c(StgRec *arg0);
 void St17_defer_record_24_free_5014(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 void Moji_stop_slot(s32);
 void Hud_row_remove_object(void *);
 void Hud_row5_clear(void);
@@ -205,7 +205,7 @@ void St17_step_air_battle_605(StgFx *header) {
         Hud_row5_clear();
         player->carry = 0;
         player->f00 &= 0xFE;
-        func_8001DA8C(0x605);
+        Sce_flag_set(0x605);
         battle->f08 = 3;
         battle->f09 = 0;
         battle->state = 0;
@@ -287,7 +287,7 @@ void St17_step_air_battle_606(StgFx *header) {
         Hud_row_remove_object(PS1_P(void, St17_air_battle_pod_record_ptr));
         player->carry = 0;
         player->f00 &= 0xFE;
-        func_8001DA8C(0x606);
+        Sce_flag_set(0x606);
         battle->f08 = 3;
         battle->f09 = 0;
         battle->state = 0;
@@ -352,7 +352,7 @@ void St17_step_air_battle_607(StgFx *header) {
         Hud_row_remove_object(PS1_P(void, St17_air_battle_pod_record_ptr));
         player->carry = 0;
         player->f00 &= 0xFE;
-        func_8001DA8C(0x607);
+        Sce_flag_set(0x607);
         battle->f08 = 3;
         battle->f09 = 0;
         battle->state = 0;
@@ -1900,7 +1900,7 @@ void St17_step_scene_03_timeline_cue_04_idle(StgRec *unused_0) {}
  * St17_scene_03_after_load_cues word 11. */
 void St17_step_scene_03_timeline_cue_05_idle(StgRec *unused_0) {}
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 
 /* Releases two linked records, then queues CD cue 0xB0 on tick 0x14.
  * Later queues CD data 0x20010004 and waits for completion. */
@@ -1954,7 +1954,7 @@ void St17_step_timeline_release_and_cue_B0(StgRec *scene) {
             Sound_queue_command(0x182, 0, 0);
             Sound_queue_command(0x184, 0, 0);
             scene->f06 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }

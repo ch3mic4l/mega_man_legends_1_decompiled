@@ -15,7 +15,7 @@
 extern u32 Shl05_player_distance;
 u32 Shl05_distance_3s16(StgPos *pos_a, StgPos *pos_b);
 
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Hit_queue_target(u8 *);
 /* Eight-byte tuning rows: signed rendering value at +0 and velocity scale at +4. */
 typedef struct { s16 f0, f2, scale, f6; } Shl05Tuning;
@@ -27,7 +27,7 @@ extern s8 D_800B56CC;
 /* Calls Shl05_state_handlers[f08](rec), copies the halfwords x, y, z of the position at +0x90 into a
  * local, then calls func_800341BC(local, 8, 0, 0x6000 if f0C != 0 else 0x4000, f01, rec +
  * 0xC4, the halfword at D_80089C6C + D_800B56CC * 8 | 0x08000000, 0, 0x80); finally
- * func_8002C8CC(rec, 0x18, 0x200, 0) and Hit_queue_target(rec), whichever branch ran. */
+ * Shadow_queue_actor(rec, 0x18, 0x200, 0) and Hit_queue_target(rec), whichever branch ran. */
 /* Runs the shot state, then registers its display position for contact.
  * Uses D_80089C6C's selected contact value, updates its display and queues the contact target.
  * Called by the shell overlay entry table. */
@@ -45,7 +45,7 @@ void Shl05_dispatch_and_register_shot(StgRec *rec) {
         func_800341BC((u8 *)contact_pos, 8, 0, 0x4000, rec->f01, (u8 *)rec + 0xC4, /* PS1-layout */
                       D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
     }
-    func_8002C8CC((u8 *)rec, 0x18, 0x200, 0);
+    Shadow_queue_actor((u8 *)rec, 0x18, 0x200, 0);
     Hit_queue_target((u8 *)rec);
 }
 
@@ -140,7 +140,7 @@ void Shl05_initialize_shot(StgRec *shot) {
     ((StgDisp *)shot)->f94 = shot->pos.z;
     shot->f0E &= 0xFB;
     shot->f08++;
-    func_8001A050(0x127, &shot->pos);
+    Sound_queue_command_at(0x127, &shot->pos);
     /* NEEDED: the asm tests only the low halfword of the result (sll 16); without the (s16): 3 differing lines, 616 -> 612 B (formlint) */
     if ((s16)Shl05_resolve_shot_contact(shot) != 0) {
         shot->f08 = 3;
@@ -205,7 +205,7 @@ void Shl05_initialize_shot(StgRec *shot) {
     ((StgDisp *)shot)->f94 = shot->pos.z;
     shot->f0E &= 0xFB;
     shot->f08++;
-    func_8001A050(0x127, &shot->pos);
+    Sound_queue_command_at(0x127, &shot->pos);
     /* NEEDED: the asm tests only the low halfword of the result (sll 16); without the (s16): 3 differing lines, 616 -> 612 B (formlint) */
     if ((s16)Shl05_resolve_shot_contact(shot) != 0) {
         shot->f08 = 3;
@@ -413,11 +413,11 @@ PS1_LAYOUT(StgCopy34, 0x34);
  * func_8004B414(rec); nothing more happens when contact_mask == 0. When contact_mask & 0x1000 is set: if
  * |f46| < 0x1001, settled = 1 and f44, f46, f48, f4C, f4E, f50 are cleared; else f46 = |f46 *
  * 0xA0| >> 8 and f44, f48 are halved (arithmetic shift). Then if Game_stage[0] == STAGE_LAKE_JYUN and
- * pos.y == -1: Pool_defer_child_effect_free(rec), func_8001A050(0x102, &pos), fx = func_80031618(), copy the
+ * pos.y == -1: Pool_defer_child_effect_free(rec), Sound_queue_command_at(0x102, &pos), fx = func_80031618(), copy the
  * 0x34 bytes at +0x88 into fx + 0x14 when fx is non-NULL, then Stg_fill_position_effect_19(rec, fx) (even
- * when fx is NULL); otherwise func_8001A050(0x129, &pos), fx = func_80031618() and, when non-
+ * when fx is NULL); otherwise Sound_queue_command_at(0x129, &pos), fx = func_80031618() and, when non-
  * NULL, kind = 1, f2 = 0x83, f3 = 0 and the same copy. When contact_mask & 0x1000 is clear:
- * func_8001A050(0x129, &pos) unless (Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1), then the same fx
+ * Sound_queue_command_at(0x129, &pos) unless (Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1), then the same fx
  * fill as above. When contact_mask != 0, Contact_reflect_speed(rec + 0x44, mask) runs last. */
 /* Tests terrain contact, reflects or stops the shot and returns whether it settled.
  * Emits the contact sound and effect, with a special release at stage 0x0B's floor.
@@ -458,14 +458,14 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
             }
             if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 Pool_defer_child_effect_free((u8 *)rec);
-                func_8001A050(0x102, &rec->pos);
+                Sound_queue_command_at(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     *(StgCopy34 *)((u8 *)fx + 0x14) = *(StgCopy34 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
                 Stg_fill_position_effect_19(rec, fx);
             } else {
-                func_8001A050(0x129, &rec->pos);
+                Sound_queue_command_at(0x129, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 1;
@@ -476,7 +476,7 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
             }
         } else {
             if (Game_stage[0] != STAGE_LAKE_JYUN || rec->pos.y != -1) {
-                func_8001A050(0x129, &rec->pos);
+                Sound_queue_command_at(0x129, &rec->pos);
             }
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {

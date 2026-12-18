@@ -355,7 +355,7 @@ PS1_LAYOUT(StgArea308, 0x8);
     MATRIX root_matrix; /* 0x160, the root rotation matrix: main Actor_joint_pose_build keeps its matrix argument here and builds joint 0 from it (st1d hands &root_matrix to it; st06 passes it to ApplyMatrix) */
 /* StgRec 0x180..0x2C7 in the generic layout. */
 #define STG_REC_180_GENERIC \
-    SVECTOR f180[11]; /* 0x180, 8-byte vectors (vx, vy, vz, pad); copied whole (lwl/lwr pairs) and read as halfwords; the pad halfword of [0..4] (0x186 + 8 * i) is a brightness (0x4210 or 0x7FFF), and func_8001A050 is handed the 16-byte pairs at 0x188 and 0x198 */ \
+    SVECTOR f180[11]; /* 0x180, 8-byte vectors (vx, vy, vz, pad); copied whole (lwl/lwr pairs) and read as halfwords; the pad halfword of [0..4] (0x186 + 8 * i) is a brightness (0x4210 or 0x7FFF), and Sound_queue_command_at is handed the 16-byte pairs at 0x188 and 0x198 */ \
     s16 f1D8;       /* 0x1D8 */ \
     s16 f1DA;       /* 0x1DA */ \
     u8 f1DC;        /* 0x1DC */ \

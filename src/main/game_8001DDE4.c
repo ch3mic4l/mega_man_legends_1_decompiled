@@ -226,7 +226,7 @@ void Sce_flag_select_in_group(u32 selected_flag) {
 
     for (group_flag = 0x2E0; group_flag < 0x2EC; group_flag++) {
         if (selected_flag == group_flag) {
-            func_8001DA8C(group_flag);
+            Sce_flag_set(group_flag);
         } else {
             Sce_flag_clear(group_flag);
         }
@@ -257,9 +257,9 @@ void Scene_add_fade_step(s32 step_index) {
  * of the second byte as those enables. */
 void Scene_update_paired_slot_flags(s32 slot, s32 enable_primary, s32 enable_secondary) {
     if (enable_primary != 0) {
-        func_8001DA8C(slot + 0x7E0);
+        Sce_flag_set(slot + 0x7E0);
         if (enable_secondary != 0) {
-            func_8001DA8C(slot + 0x7C0);
+            Sce_flag_set(slot + 0x7C0);
             return;
         }
     } else {
@@ -708,7 +708,7 @@ void Scene_step_script_record(void) {
 /* Forces the next eight-byte scene script record and clears its frame count.
  * If the first selector changes, both selector counters reset. If only the
  * second selector changes, only Scene_script_second_selector_frames resets. */
-void func_8001F158(void) {
+void Scene_advance_script_record(void) {
     u8 *current_record = PS1_P(u8, Scene_script_record_address);
 
     Scene_script_record_address = PS1_A(current_record + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */

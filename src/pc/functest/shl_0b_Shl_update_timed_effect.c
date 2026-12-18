@@ -35,7 +35,7 @@ void functest_shl_0b_Shl_update_timed_effect(void) {
     u8 saved[SIZE], expected[SIZE], scratch[2];
     unsigned h, pad, color, t, j, k;
     memcpy(saved, ps1ram + REC, SIZE); memcpy(scratch, g_scratch + 2, 2);
-    ft_gen_hook = gen; ft_hook_pool = pool; ft_hook_func_8001A050 = sound;
+    ft_gen_hook = gen; ft_hook_pool = pool; ft_hook_Sound_queue_command_at = sound;
     for (h = 0; h < 2; h++) for (pad = 0; pad < 4; pad++) for (color = 0; color < 2; color++) for (t = 0; t < 4; t++) {
         int seq[12], count = 0;
         for (j = 0; j < SIZE; j++) expected[j] = (u8)(j * 31u + h + pad);
@@ -60,6 +60,6 @@ void functest_shl_0b_Shl_update_timed_effect(void) {
         FT_CHECK(n == count);
         for (k = 0; k < (unsigned)n && k < (unsigned)count; k++) FT_CHECK(events[k] == seq[k]);
     }
-    ft_gen_hook = NULL; ft_hook_pool = NULL; ft_hook_func_8001A050 = NULL;
+    ft_gen_hook = NULL; ft_hook_pool = NULL; ft_hook_Sound_queue_command_at = NULL;
     memcpy(ps1ram + REC, saved, SIZE); memcpy(g_scratch + 2, scratch, 2);
 }

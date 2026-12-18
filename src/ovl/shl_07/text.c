@@ -18,7 +18,7 @@ void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, Shl07_state_handlers[obj->f08])(obj);
 }
 
-/* Calls Nearobj_mask_clear(f0D); f0B = 0; f08 += 1; func_8001A050(0x12B, &pos). */
+/* Calls Nearobj_mask_clear(f0D); f0B = 0; f08 += 1; Sound_queue_command_at(0x12B, &pos). */
 /* Clears the near-object mask and frame counter, then enters the attraction state.
  * Queues the start sound; runs as state 0 of Shl07_state_handlers. Name source: behaviour (the m7-solsw92 r1 proposal). */
 /* FAKEMATCH(frame-pad): the unused shared_frame_slot[6] gives the original's 48 B frame (sp+16..39 unused); its only witness is shl_04 Shl04_initialize_follow in another overlay, no same-file sibling (refused 2026-11-04, 2026-11-07) */
@@ -29,7 +29,7 @@ void Shl07_initialize_attraction(StgRec *rec) {
     Nearobj_mask_clear(rec->f0D);
     rec->f0B = 0;
     rec->f08 = rec->f08 + 1;
-    func_8001A050(0x12B, &rec->pos);
+    Sound_queue_command_at(0x12B, &rec->pos);
 }
 
 extern u8 D_80089ADA;

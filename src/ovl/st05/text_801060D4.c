@@ -50,7 +50,7 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
@@ -121,7 +121,7 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
@@ -178,7 +178,7 @@ s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -229,7 +229,7 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
 
     switch (scene->f04) {
     case 0:
-        func_8001DA8C(0x7E0);
+        Sce_flag_set(0x7E0);
         scene->f04++;
         break;
     case 1:
@@ -373,10 +373,10 @@ void Title_intro_camera_request(TitleCtl *h) {
     }
 }
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 
 /* The first cue of the scene table St05_message_78_scene_cues: when f10 == 0 it opens message 0x78 (func_80053A08(0, 0x78)); once the message bit 0x08000000
- * of D_80098A58 is clear: the fade Fade_start_task(9), state = 0, and func_8001F158() advances the script record. */
+ * of D_80098A58 is clear: the fade Fade_start_task(9), state = 0, and Scene_advance_script_record() advances the script record. */
 void St05_scene_cue_message_78_then_fade(TitleCtl *h) {
     if (((StgRec *)h)->f10 == 0) {
         func_80053A08(0, 0x78);
@@ -384,7 +384,7 @@ void St05_scene_cue_message_78_then_fade(TitleCtl *h) {
     if (!(D_80098A58 & 0x08000000)) {
         Fade_start_task(9);
         ((StgRec *)h)->state = 0;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -408,22 +408,22 @@ void St05_start_scene_camera_script_after_fade(TitleCtl *scene) {
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St05_after_fade_camera_commands);
         Fade_start_task(1);
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 
-/* When Fade_timer == 0: state = 1, func_8001F158(). State 1 lets phase 3 of the controller (St05_step_cue_script_scene) end the scene
+/* When Fade_timer == 0: state = 1, Scene_advance_script_record(). State 1 lets phase 3 of the controller (St05_step_cue_script_scene) end the scene
  * on a skip press (Scene_check_skip_request). */
 void Stg_scene_cue_arm_skip_after_fade(TitleCtl *h) {
     if (Fade_timer == 0) {
         ((StgRec *)h)->state = 1;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 /* The fourth cue of St05_message_78_scene_cues (after Stg_scene_cue_arm_skip_after_fade): when f10 == 1 it opens message 0x79 (func_80053A08(0, 0x79)) and asks
- * the record at f24 for animation 8 (f0E = 8, its request flag f0D = 1); when f10 == 0x3D func_8001F158() advances the script record. */
+ * the record at f24 for animation 8 (f0E = 8, its request flag f0D = 1); when f10 == 0x3D Scene_advance_script_record() advances the script record. */
 void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h) {
     if (((StgRec *)h)->f10 == 1) {
         func_80053A08(0, 0x79);
@@ -431,21 +431,21 @@ void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h) {
         PS1_P(StgRec, ((StgRec *)h)->f24)->f0D = 1;
     }
     if (((StgRec *)h)->f10 == 0x3D) {
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 extern u32 D_80098A58;
 
-/* When mask 0x08000000 of D_80098A58 is clear and f10 >= 0xB6: Fade_start_task(9), state = 0, func_8001F158(). */
+/* When mask 0x08000000 of D_80098A58 is clear and f10 >= 0xB6: Fade_start_task(9), state = 0, Scene_advance_script_record(). */
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h) {
     StgRec *obj = (StgRec *)h;
     if (!(D_80098A58 & 0x08000000) && (obj->f10 >= 0xB6)) {
         Fade_start_task(9);
         obj->state = 0;
-        func_8001F158();
+        Scene_advance_script_record();
     }
 }
 
@@ -579,7 +579,7 @@ void Stg_run_area_scene_handler(void) {
         if (D_800C1B62[0] != 0xB) {
             PS1_FN(TitleFnR, St05_area_scene_handlers[D_800C1B61[0]])(&D_800989F8);
         } else {
-            func_8001DA8C(0x1FF);
+            Sce_flag_set(0x1FF);
         }
     }
     if (Sce_flag_test(0x1FF) != 0) {
@@ -632,7 +632,7 @@ void St05_step_tron_paprika_area(TitleCtl *ctl) {
     }
     if ((Sce_flag_test(0x641) != 0) || (Sce_flag_test(0x642) != 0)) {
         Scene_start_transition(5);
-        func_8001DA8C(1);
+        Sce_flag_set(1);
         Scene_apply_area_lock_rows((u8 *)&PS1_RAM_REF(s32, St05_area_lock_ids), St05_tron_paprika_lock_flags);
         ctl->state = 0xFF;
         Stg_run_queued_obj_slot_a(1);
@@ -693,7 +693,7 @@ s1:
     return;
 s2:
     if (Sce_flag_test(0x620) != 0) {
-        func_8001DA8C(0x621);
+        Sce_flag_set(0x621);
         Scene_start_transition(6);
         ctl->state++;
     }
@@ -704,7 +704,7 @@ s3:
     return;
 s4:
     if (Sce_flag_test(0x660) != 0) {
-        func_8001DA8C(0x59);
+        Sce_flag_set(0x59);
         Scene_start_transition(7);
         ctl->state++;
     }
@@ -1034,7 +1034,7 @@ void St05_spawn_actor_list_1B_08F4_4(TitleCtl *h) {
 
 /* Slot 0 of the area step table St05_chapter_11_area_handlers (the other four slots are Scene_idle_handler). Once (byte 4 0 -> 0xFF) it spawns
  * actor list 0x15 (Stg_spawn_list_by_index), runs the queued object slots 5 and 7 with scene flag 0x234 set, else 4 and 6
- * (Stg_run_queued_obj_slot_a), and calls func_8001DA8C(0x6F). Named in the form of its siblings (list, table, slot). */
+ * (Stg_run_queued_obj_slot_a), and calls Sce_flag_set(0x6F). Named in the form of its siblings (list, table, slot). */
 void St05_spawn_actor_list_15_0908_0(TitleCtl *h) {
     s32 entry_index;
 
@@ -1048,7 +1048,7 @@ void St05_spawn_actor_list_15_0908_0(TitleCtl *h) {
             entry_index = 6;
         }
         Stg_run_queued_obj_slot_a(entry_index);
-        func_8001DA8C(0x6FU);
+        Sce_flag_set(0x6FU);
         h->state = 0xFFU;
     }
 }
@@ -1075,7 +1075,7 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             Scene_spawn_preserving_slot(St05_flag_204_random_spawn_records_a + (*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3) * 0x14);
             Scene_spawn_preserving_slot(St05_flag_204_random_spawn_records_b + ((*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 0x30) >> 4) * 0x14);
             Stg_spawn_list_by_index(0x16);
-            func_8001DA8C(0x7E0);
+            Sce_flag_set(0x7E0);
             title->state = 0xFE;
             return 1;
         }
@@ -1083,8 +1083,8 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             scene_record = Scene_spawn_preserving_slot(St05_flag_212_spawn_records);
             *(u32 *)(scene_record + 0xB8) = PS1_A(Scene_spawn_preserving_slot(St05_flag_212_spawn_records + 0x14)); /* PS1-layout: a 4-byte PS1 address */
             Stg_spawn_list_by_index(0x17);
-            func_8001DA8C(0x235);
-            func_8001DA8C(0x7E0);
+            Sce_flag_set(0x235);
+            Sce_flag_set(0x7E0);
             title->state = 0xA;
             return 1;
         }
@@ -1112,9 +1112,9 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
             if ((D_80098A58 & 0xFF) == 0) {
                 Sce_flag_clear(0x7E0);
                 Sce_flag_clear(0x235);
-                func_8001DA8C(0x24A);
-                func_8001DA8C(0x213);
-                func_8001DA8C(0x214);
+                Sce_flag_set(0x24A);
+                Sce_flag_set(0x213);
+                Sce_flag_set(0x214);
                 Sce_flag_select_in_group(0x2E4);
                 Scene_add_fade_step(6);
                 D_800C1B88 = 1;
@@ -1130,20 +1130,20 @@ s32 Stg_step_downtown_title_scenarios(TitleCtl *title) {
         }
         return 1;
     case 0xFF:
-        func_8001DA8C(0x1FF);
+        Sce_flag_set(0x1FF);
         break;
     default:
         break;
     }
     title->state = 0;
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
 /* A title controller handler: back to state 0 and the scene flag 0x1FF set. */
 s32 St05_reset_title_scenario_set_flag_1FF(TitleCtl *c) {
     c->state = 0;
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
@@ -1198,12 +1198,12 @@ PS1_LAYOUT(P8, 8);
 extern u32 St05_roamer_frame_handlers[];
 void Stg_near_actor_run(ObjHdr *arg0);
 void func_800322A8(u8 *, s32, s32);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* Per-frame wrapper of a stage object with the sub-record at +0x348 (the twin of st00's Stg_actor_frame_update): in stage 5 only Stg_near_actor_run runs. Otherwise the previous position, fixed position and
  * heading are saved to the +0x2C/+0x34/+0x5C copies, the colour halfword is set to 0x4210 and a random halfword is stored at +0x34A; the mode handler St05_roamer_frame_handlers[f08] runs, then the animation is
  * advanced (func_80032488), or restarted with func_800322A8 if the animation number was changed by the handler. If bit 1 of f00 is set and bit 0x20 of the sub-record flags is clear a sound/effect
- * is started (func_8002C8CC), and if bit 0 of f00 and bit 2 of the flags are set a shadow primitive is queued with func_800341BC; the word at +0x14 of the sub-record is cleared in the end. */
+ * is started (Shadow_queue_actor), and if bit 0 of f00 and bit 2 of the flags are set a shadow primitive is queued with func_800341BC; the word at +0x14 of the sub-record is cleared in the end. */
 void Stg_roamer_frame(ObjHdr *h) {
     StgRec *obj = (StgRec *)h; /* the slot viewed as its own record */
     u8 *sub;
@@ -1226,7 +1226,7 @@ void Stg_roamer_frame(ObjHdr *h) {
         func_80032488(obj);
     }
     if ((obj->f00 & 2) && !(*(u16 *)sub & 0x20)) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     if ((obj->f00 & 1) && (*(u16 *)sub & 2)) {
         *(P8 *)(sub + 0xC) = *(P8 *)((u8 *)obj + 0x14); /* PS1-layout */
@@ -2757,7 +2757,7 @@ void St05_actor_shadow_step(StgRec *actor) {
     else
         func_80032488(actor);
     if (actor->f00 & 2)
-        func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
         /* Keep the position read in each F2 arm. Hoisting it changes 20 lines and grows 644 B to 676 B. */
         if (actor->f01) {

@@ -255,8 +255,8 @@ def test_unit_scoped_entry(tree, capsys):
 
 
 def test_constant_argument_and_return_zero_shapes():
-    s = wrapper_s("f", "func_8001DA8C", delay=" addiu      $a0, $zero, 0x1FF", ret0=True)
-    assert wrappers.wrapper_info(s) == ("func_8001DA8C", {0: "0x1FF"}, True)
+    s = wrapper_s("f", "Sce_flag_set", delay=" addiu      $a0, $zero, 0x1FF", ret0=True)
+    assert wrappers.wrapper_info(s) == ("Sce_flag_set", {0: "0x1FF"}, True)
     assert wrappers.wrapper_info(wrapper_s("f", "g", delay=" addiu      $a1, $zero, 0x2")) == ("g", {1: "0x2"}, False)
     assert wrappers.wrapper_info(wrapper_s("f", "g", delay=" addiu      $a1, $a1, 0x2")) is None
     assert wrappers.wrapper_info(wrapper_s("f", "g", delay=" addiu      $t0, $zero, 0x2")) is None

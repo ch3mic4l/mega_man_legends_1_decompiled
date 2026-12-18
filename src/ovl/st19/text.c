@@ -85,7 +85,7 @@ extern s8 D_800C356D[];
 
 /* Draw set-up of the title entry D_800C1B61 selects (st19's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup): the entry's rectangle (include/ovl/stgrect.h)
  * goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list. Entry 0 sets D_800B55FE to 1;
- * the others clear the player's byte f44E (entry 3 first requests flag 0x31D with func_8001DA8C); then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0)
+ * the others clear the player's byte f44E (entry 3 first requests flag 0x31D with Sce_flag_set); then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0)
  * and the controller's next step Stg_entry_finish_tracking_and_flags follow. */
 void Stg_entry_setup(void) {
     s32 w;
@@ -117,7 +117,7 @@ void Stg_entry_setup(void) {
         PS1_RAM_REF(s8, D_800B55FE[0]) = 1;
         break;
     case 3:
-        func_8001DA8C(0x31D);
+        Sce_flag_set(0x31D);
         /* falls through: entry 3 requests the flag, then clears the byte like the other entries */
     default:
         pl->f44E = 0;
@@ -303,12 +303,12 @@ void St19_step_flag_34_transition_42(StgRec *scene) {
     }
 }
 
-void func_8001DA8C(u32 arg0);
+void Sce_flag_set(u32 arg0);
 
-/* When f04 is 0 and Sce_flag_test(0x34) is 0: func_8001DA8C(0x34), Scene_start_transition(0x41), f04 += 1. */
+/* When f04 is 0 and Sce_flag_test(0x34) is 0: Sce_flag_set(0x34), Scene_start_transition(0x41), f04 += 1. */
 void St19_set_flag_34_transition_41(StgRec *r) {
     if (r->f04 == 0 && Sce_flag_test(0x34) == 0) {
-        func_8001DA8C(0x34);
+        Sce_flag_set(0x34);
         Scene_start_transition(0x41);
         r->f04++;
     }
@@ -456,7 +456,7 @@ void Stg_near_actor_init(StgRec *actor) {
     Stg_near_actor_step(actor);
 }
 
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *arg0);
@@ -467,7 +467,7 @@ extern u32 St19_near_actor_mode_handlers[];
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St19_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St19_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St19_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -496,7 +496,7 @@ void Stg_near_actor_step(StgRec *actor) {
             func_80032488(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+            Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         if (sub->flags & 2) {
             func_80051B68((u8 *)actor, 1, -1, 0);
@@ -2292,7 +2292,7 @@ void St19_step_paired_shot_volley(St19Rec344 *obj) {
     }
     if (work->timer == 0) {
         side = 1;
-        func_8001A050(0x1B3, &rec->pos);
+        Sound_queue_command_at(0x1B3, &rec->pos);
         do {
             if (work->hp[side] > 0) {
                 shot = (StgRec *)func_80031518();
@@ -2436,7 +2436,7 @@ void St19_step_part_damage(StgRec *rec) {
     for (part_index = 1; part_index < 3; part_index++) {
         damage = sub->row[part_index].timer & 0x00FFFFFF; /* the damage in the low 24 bits (not an OT link) */
         if (damage != 0) {
-            func_8001A050(0xA0, (StgPos *)&rec->f180[part_index * 2 - 1]);
+            Sound_queue_command_at(0xA0, (StgPos *)&rec->f180[part_index * 2 - 1]);
             sub->hp[part_index - 1] = sub->hp[part_index - 1] - damage;
             rec->f180[part_index * 2 - 1].pad = 0x7FFF;
         }
@@ -2509,7 +2509,7 @@ void St19_start_clip_01_with_sound_1B4(StgRec *actor) {
     actor->anim_id = 1;
     func_800322A8((u8 *)actor, 1, 0);
     actor->f09++;
-    func_8001A050(0x1B4, &actor->pos);
+    Sound_queue_command_at(0x1B4, &actor->pos);
     if (((Stg19ReleaseState *)((u8 *)actor + 0x348))->release_flags & 1) { /* PS1-layout */
         func_800318D8(PS1_P(u8, *(u32 *)((u8 *)actor + 0x310))); /* PS1-layout */
     }
@@ -2537,7 +2537,7 @@ void St19_step_actor_fall_and_impact(StgRec *actor) {
     actor->vel_y = ((u16) actor->vel_y + (u16) actor->accel_y);
     if (func_8004B414((u8 *)actor) & 0x3000) {
         impact_pos = &actor->pos;
-        func_8001A050(0x1B5, impact_pos);
+        Sound_queue_command_at(0x1B5, impact_pos);
         actor->anim_id = 2;
         actor->f09++;
         func_800322A8((u8 *)actor, 2, 0);
@@ -2890,15 +2890,15 @@ typedef struct {
     u8 f7B;         /* 0x7B (0x363), flags */
 } St19Sub2E8;
 
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 
 /* Per frame: calls St19_apply_body_and_part_damage; when f08 is not 3: St19_damage_probed_hit_8000 when mask 0x04 of the byte at
  * +0x363, func_8003648C(rec + 0x334, rec), St19_eight_point_actor_phases[f09], St19_eight_point_muzzle_handlers[byte 0x365] when (s8)f366
  * != -1 and mask 0x04 of the byte at +0x363, Actor_anim_step_pose, scratchpad 0x14A/0x162 from the sub
  * halfwords, Actor_pose_build_yaw, then func_800341BC calls at f180[0..7] (y offsets, two rotated by
  * Position_add_rotated_offset; f180[4] and f180[7] only when sub f70 / f72 > 0), and a sound/effect step on mask
- * 0x01 of fA6 or of sub f7B (func_8001A050(0x1B0), Camera_set_shake_from_distance). When f08 is 3 only
- * Actor_anim_step_pose and Actor_pose_build_yaw. Always: func_8002C8CC when mask 0x02 of f00, and clears the
+ * 0x01 of fA6 or of sub f7B (Sound_queue_command_at(0x1B0), Camera_set_shake_from_distance). When f08 is 3 only
+ * Actor_anim_step_pose and Actor_pose_build_yaw. Always: Shadow_queue_actor when mask 0x02 of f00, and clears the
  * first word of the four sub.grp entries. */
 /* Dispatch the actor state and update its model.
  * Queue contacts from its eight model points and clear their transient results. */
@@ -2965,7 +2965,7 @@ void St19_update_eight_point_actor(u8 *record) {
                     Camera_set_shake_from_distance(0xF, 0x7D0, 0x1388, (s16 *)&actor->pos);
                 }
             } else {
-                func_8001A050(0x1B0, &actor->pos);
+                Sound_queue_command_at(0x1B0, &actor->pos);
                 Camera_set_shake_from_distance(0xF, 0x7D0, 0x1388, (s16 *)&actor->pos);
             }
             contact->f7B |= 1;
@@ -2978,7 +2978,7 @@ void St19_update_eight_point_actor(u8 *record) {
         Actor_pose_build_yaw((u8 *)actor);
     }
     if (actor->f00 & 2) {
-        func_8002C8CC((u8 *)actor, 0x12C, 0x200, 1);
+        Shadow_queue_actor((u8 *)actor, 0x12C, 0x200, 1);
     }
     contact->grp[0].f0 = 0;
     contact->grp[1].f0 = 0;
@@ -3084,7 +3084,7 @@ void St19_fire_muzzle(StgRec *actor) {
     }
     piece = (St19MuzzlePiece *)func_80031518();
     if (piece != NULL) {
-        func_8001A050(0x1B1, &actor->pos);
+        Sound_queue_command_at(0x1B1, &actor->pos);
         piece->f00 = 3;
         piece->f02 = 1;
         piece->f04 = 0;
@@ -3247,7 +3247,7 @@ void St19_spawn_breakaway_pieces(StgRec *obj) {
         obj->anim_id = 1;
         obj->f09 = obj->f09 + 1;
         Actor_anim_select_no_yaw_pose((u8 *)obj, 1, 0);
-        func_8001A050(0x1B2, &obj->pos);
+        Sound_queue_command_at(0x1B2, &obj->pos);
         for (i = 0; i < 2; i++) {
             piece = (StgRec *)func_80031518();
             if (piece != NULL) {
@@ -3431,7 +3431,7 @@ void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *r) {
     }
 }
 
-/* Only when fA7 == -1: f09 = 0; when f35C is 0: func_8001A050(0x1B2, &pos) and twice (i = 0, 1)
+/* Only when fA7 == -1: f09 = 0; when f35C is 0: Sound_queue_command_at(0x1B2, &pos) and twice (i = 0, 1)
  * fills a record from func_80031518() when non-NULL (pos from f180[i * 3 + 2] with y - 0x50, fix
  * from it << 16, Position_add_rotated_offset with +0xB0 or -0xB0, a random rotation matrix via rand() and
  * RotMatrixYXZ, ScaleMatrix by 0x200) and a record from func_80031618() when non-NULL (kind 3, f2
@@ -3446,7 +3446,7 @@ void St19_respawn_breakaway_pieces(StgRec *r) {
     if (r->fA7 == -1) {
         r->f09 = 0;
         if (r->f35C == 0) {
-            func_8001A050(0x1B2, &r->pos);
+            Sound_queue_command_at(0x1B2, &r->pos);
             for (i = 0; i < 2; i++) {
                 e = (StgRec *)func_80031518();
                 if (e != NULL) {
@@ -3540,7 +3540,7 @@ void St19_apply_body_and_part_damage(StgRec *r) {
             r->f180[row].pad = 0x7FFF;
         }
         owner->f0E = 1;
-        func_8001A050(0xA0, &r->pos);
+        Sound_queue_command_at(0xA0, &r->pos);
     }
     if (r->f6E < 0) {
 body:
@@ -3572,7 +3572,7 @@ body:
         dmg = sub->row[row].timer & 0xFFFFFF;
         if (dmg != 0) {
             if (sub->hp[row] >= 0) {
-                func_8001A050(0xA0, (StgPos *)&r->f180[row * 2 + 4]);
+                Sound_queue_command_at(0xA0, (StgPos *)&r->f180[row * 2 + 4]);
                 sub->hp[row] = sub->hp[row] - dmg;
                 r->f180[row * 3 + 4].pad = 0x7FFF;
             }
@@ -3639,12 +3639,12 @@ void St19_step_eight_point_actor_state_and_pose(u8 *h) {
     STG_SET_HALF_PAIR(r->f32C, r->f32E, 0, 0);
 }
 
-/* fAC = 6, Actor_anim_select_no_yaw_pose(rec, 6, 0), f09 += 1, func_8001A050(0x1B4, &pos). */
+/* fAC = 6, Actor_anim_select_no_yaw_pose(rec, 6, 0), f09 += 1, Sound_queue_command_at(0x1B4, &pos). */
 void St19_start_clip_06_with_sound_1B4(StgRec *r) {
     r->anim_id = 6;
     Actor_anim_select_no_yaw_pose((u8 *)r, 6, 0);
     r->f09 = r->f09 + 1;
-    func_8001A050(0x1B4, &r->pos);
+    Sound_queue_command_at(0x1B4, &r->pos);
 }
 
 /* When mask 0x01 of fA6 is set: f44 = 0x4C and f09 += 1. */
@@ -3708,7 +3708,7 @@ s32 Player_disable_hits_if_alive(void);
 
 /* Runs only when fA7 is -1: plays sound 0x1B5 once (sound_played), then while the countdown runs spawns kind 5 effects
  * (func_80031618) every 4th tick at the f180 point of row selector & 7 of D_80117B84 plus that row's offset. When it ends,
- * Player_disable_hits_if_alive decides: either func_8001DA8C(0x52), sound 0xA4 and f09 advances, or the countdown restarts.
+ * Player_disable_hits_if_alive decides: either Sce_flag_set(0x52), sound 0xA4 and f09 advances, or the countdown restarts.
  * The asm never loads or stores a byte for position_row. Functest st19_St19_step_point_fx_then_flag retained (selectors 0 and 7,
  * point slots 0, 10, 11, 255, a failed allocation, the end transition). */
 /* FAKEMATCH(narrow-latch): register-only u8 position_row copy of the selector byte & 7, range 0..7 (P-Q1, 2026-11-29 09:4x). */
@@ -3722,7 +3722,7 @@ void St19_step_point_fx_then_flag(StgRec *r) {
 
     if (r->fA7 == -1) {
         if (work->sound_played == 0) {
-            func_8001A050(0x1B5, &r->pos);
+            Sound_queue_command_at(0x1B5, &r->pos);
             work->sound_played = 1;
         }
         countdown = work->countdown;
@@ -3745,8 +3745,8 @@ void St19_step_point_fx_then_flag(StgRec *r) {
             }
             work->countdown--;
         } else if (Player_disable_hits_if_alive() != 0) {
-            func_8001DA8C(0x52);
-            func_8001A050(0xA4, &r->pos);
+            Sce_flag_set(0x52);
+            Sound_queue_command_at(0xA4, &r->pos);
             r->f09++;
         } else {
             work->countdown = 0x78;

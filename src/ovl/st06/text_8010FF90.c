@@ -40,7 +40,7 @@ void Stg_step_charge_attack(StgRec *actor) {
         case 1:
             actor->anim_id = 8;
             actor->f330 = 0xE;
-            func_8001A050(0xED, &actor->pos);
+            Sound_queue_command_at(0xED, &actor->pos);
             return;
         case 3:
             actor->anim_id = 9;
@@ -102,7 +102,7 @@ void Stg_step_charge_attack(StgRec *actor) {
                 actor->f0B = 0;
                 actor->state = actor->state + 1;
                 Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)sound_pos);
-                func_8001A050(0xEE, (StgPos *)sound_pos);
+                Sound_queue_command_at(0xEE, (StgPos *)sound_pos);
                 return;
             }
             break;
@@ -224,7 +224,7 @@ void St06_step_actor_landing(StgRec *rec) {
             rec->vel_x = 0;
             rec->f0B = rec->f0B + 1;
             Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)pos);
-            func_8001A050(0xEF, (StgPos *)pos);
+            Sound_queue_command_at(0xEF, (StgPos *)pos);
         }
         return;
     case 2:
@@ -403,7 +403,7 @@ s32 St06_apply_hit_damage_step_2(StgRec *r) {
     if (damage != 0 && (hit & 0x18000000)) {
         r->f15E = 0x7FFF;
         r->f6E -= damage;
-        func_8001A050(0xA0, &r->pos);
+        Sound_queue_command_at(0xA0, &r->pos);
     }
     if (r->f6E <= 0) {
         group->f04 = (group->f04 & 0xFFFD) | 4;
@@ -630,7 +630,7 @@ void St06_set_f32C_flag_1(StgRec *r) {
 
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 
-/* Switch on f0B. 0: when fAC (read unsigned) is not 5: fAC = 5, func_8001A050(0xE9, &pos), return; when fA7 is -1: fAC = 0xA, f0B = 1.
+/* Switch on f0B. 0: when fAC (read unsigned) is not 5: fAC = 5, Sound_queue_command_at(0xE9, &pos), return; when fA7 is -1: fAC = 0xA, f0B = 1.
  * 1: copies 8 bytes from +0x180 to +0xC4 and Player_work pos to its fC4, then Actor_probe_target_direction(record, Player_work, {2, 9, 4}, out);
  * when mask 0x01 of the result is set f56 -= 0x10 + 4 * (signed byte f0D), else when mask 0x02 is clear f56 += 0x10 + 4 * (signed byte f0D);
  * f44 = 0x200, f56 &= 0xFFF, func_8002FEA4(record, 0x200, 0, 0). Group at +0x328: counts f08 down, else f08 = (f06 & 0xF) + 0x18 and
@@ -648,7 +648,7 @@ void St06_steer_by_player_side_and_spawn_kind_6(StgRec *r) {
     case 0:
         if ((u8)r->anim_id != 5) { /* lbu: the asm reads the byte unsigned */
             r->anim_id = 5;
-            func_8001A050(0xE9, &r->pos);
+            Sound_queue_command_at(0xE9, &r->pos);
             return;
         }
         if (r->fA7 == -1) {

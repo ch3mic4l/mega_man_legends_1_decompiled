@@ -77,7 +77,7 @@ void Shl06_initialize_spread_shots(StgHdlRec *header) {
             Shl06_spawn_spread_shot(&rotation, shot, -0x180);
         }
     }
-    func_8001A050(0x12A, &shot->pos);
+    Sound_queue_command_at(0x12A, &shot->pos);
 }
 
 /* Six {u, v} pairs, the size bytes of the shot's display position at 0x90 (one pair per value of f09, which cycles 0..5). */

@@ -194,7 +194,7 @@ extern s8 D_800C1B91;
  * f04 = 0xB if f04 is still 2. Case 10 calls Moji_stop_slot(0), Cd_enqueue_2(0, 1, 0),
  * Fog_first_setup(), sets D_800A395C = 1, calls Camera_reset_to_player(), clears mask 0x01 of f06 in the
  * record at f24 and adds 1 to f04. Case 11 calls Actor_work_clear(D_800B51B0), sets D_800C1B91 = 1
- * and f00 = 0, and calls func_8001DA8C(0x45). */
+ * and f00 = 0, and calls Sce_flag_set(0x45). */
 void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
     /* the state byte f04, the flag byte f00 and the link f24 are StgRec fields of the same record: cast at each use (no second pointer local) */
     switch (((StgRec *)scene)->f04) {
@@ -234,7 +234,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
         Actor_work_clear(D_800B51B0);
         D_800C1B91 = 1;
         ((StgRec *)scene)->f00 = 0;
-        func_8001DA8C(0x45);
+        Sce_flag_set(0x45);
         break;
     }
 }
@@ -242,7 +242,7 @@ void St03_step_skippable_scene_end_flag_45(StgHdlRec *scene) {
 /* St03_init_skip_52A_scene_scripts_and_actors installs St03_skip_52A_scene_cues, whose cue rows share this empty callback. */
 void St03_idle_flag_52A_scene_cue(StgHdlRec *scene) {}
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 extern u32 Scene_slot_actors[];
 extern u32 D_800C4C70;
 extern u32 D_80098A58;
@@ -294,7 +294,7 @@ void Stg_step_forest_dialog_player(StgRec *rec) {
     case 6:
         if (!(D_80098A58 & 0x08000000)) {
             player->f0D++;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -346,7 +346,7 @@ void Camera_reset_behind_player(void);
  * St03_init_skip_52A_scene_scripts_and_actors and Camera_step_scene_script and goes on; state 1 goes on when the callback's first byte is 0xFF and jumps to state 10
  * when Scene_check_skip_request reports an input, and falls into state 2, which runs Stg_run_row_handler_b, Stg_cue_player_run_b for the player,
  * Camera_step_scene_script and Scene_step_script_record and moves to state 11 if the state is still 2; state 10 starts the leave (Moji_stop_slot,
- * Cd_enqueue_2, Camera_reset_to_player, func_80031824 for the object at f28, f08 = 8 on the one at f24, func_8001DA8C with 0x52A);
+ * Cd_enqueue_2, Camera_reset_to_player, func_80031824 for the object at f28, f08 = 8 on the one at f24, Sce_flag_set with 0x52A);
  * state 11 hands the player back (Actor_work_clear), runs Camera_reset_behind_player and clears f00. */
 void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
     u32 link; /* one local holds each linked object's address in turn (f28, then f24); two reads straight into the calls give 3 differing lines */
@@ -385,7 +385,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
         func_80031824(PS1_P(u8, link));
         link = ((StgRec *)ctl)->f24;
         PS1_P(StgRec, link)->f08 = 8;
-        func_8001DA8C(0x52A);
+        Sce_flag_set(0x52A);
         ((StgRec *)ctl)->f04++;
         break;
     case 11:
@@ -399,7 +399,7 @@ void St03_step_skippable_scene_skip_flag_52A(StgHdlRec *ctl) {
 
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 St03_roamer_frame_handlers[];
 extern u16 Game_stage;
@@ -407,7 +407,7 @@ extern u16 Game_stage;
 /* Per frame: when Game_stage is 5, calls Stg_face_near_obj_step(rec) and returns. Otherwise copies fAC to
  * fAD, saves pos, fix and rot into pos2, fix2 and rot2, sets f15E = 0x4210, stores rand() in the
  * halfword sub.f2 and calls St03_roamer_frame_handlers[f08](rec). Then calls func_800322A8(rec, fAC, 0) if fAD
- * differs from fAC, else func_80032488(rec). Calls func_8002C8CC(rec, 0x30, 0x200, 0) when f00
+ * differs from fAC, else func_80032488(rec). Calls Shadow_queue_actor(rec, 0x30, 0x200, 0) when f00
  * mask 0x02 is set and tail flags mask 0x20 is clear. When f00 mask 0x01 and tail flags mask
  * 0x02 are set, copies pos to the tail position at +0x354, lowers its y by 0x28 and calls
  * func_800341BC. Finally clears the word at +0x35C. */
@@ -435,7 +435,7 @@ void Stg_roamer_frame(StgRec *rec) {
         func_80032488(rec);
     }
     if ((rec->f00 & 2) && !(sub->flags & 0x20)) {
-        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
     }
     if ((rec->f00 & 1) && (sub->flags & 2)) {
         tp = (StgPos *)((u8 *)sub + 0xC);
@@ -1938,7 +1938,7 @@ void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St03_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St03_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St03_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -1970,7 +1970,7 @@ void Stg_near_actor_step(StgRec *actor) {
             func_80032488(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+            Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         if (sub->flags & 2) {
             func_80051B68((u8 *)actor, 1, -1, 0);

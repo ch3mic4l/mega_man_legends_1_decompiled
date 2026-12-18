@@ -104,7 +104,7 @@ void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *rec);
 extern u32 St03_roamer_frame_handlers[];
 extern u16 Game_stage;
@@ -212,10 +212,10 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St03_trigger_north_forest_scene(StgRec *actor);
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
 extern u32 St03_north_forest_scene_actor_handlers[];
 void St03_dispatch_north_forest_scene_actor(ObjHdr *h);
@@ -235,9 +235,9 @@ extern u32 St03_slow_walk_actor_mode_handlers[];
 void St03_slow_walk_actor_frame_update(StgRec *rec);
 void St03_defer_record_3C0_free_C934(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec);
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 void St03_init_forest_dialog_lead(StgRec *rec);
 void St03_play_lead_walk_sound(StgRec *rec);
 extern u8 D_800C4C51;
@@ -280,7 +280,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         break;
     case 3: /* cases 3 and 5 stay separate copies: one shared body (grouped labels) shrinks the function from 696 to 608 bytes */
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001F158();
+            Scene_advance_script_record();
             ((StgRec *)rec)->f08++;
         }
         break;
@@ -294,7 +294,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         break;
     case 5: /* a copy of case 3, kept separate for the match */
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001F158();
+            Scene_advance_script_record();
             ((StgRec *)rec)->f08++;
         }
         break;
@@ -326,7 +326,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         St03_play_lead_walk_sound((StgRec *)rec);
         ((StgRec *)rec)->state--;
         if (((StgRec *)rec)->state == 0) {
-            func_8001F158();
+            Scene_advance_script_record();
             ((StgRec *)rec)->f08 = 0xA;
         }
         break;
@@ -365,13 +365,13 @@ void St03_init_forest_dialog_lead(StgRec *rec) {
     rec->f09 = 0;
 }
 
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 
-/* When fA4 is 7 or 0x17: func_8001A050(0x10C, &pos). */
+/* When fA4 is 7 or 0x17: Sound_queue_command_at(0x10C, &pos). */
 void St03_play_lead_walk_sound(StgRec *rec) {
     u32 fa4 = rec->fA4;
     if (fa4 == 7 || fa4 == 0x17) {
-        func_8001A050(0x10C, &rec->pos);
+        Sound_queue_command_at(0x10C, &rec->pos);
     }
 }
 
@@ -431,7 +431,7 @@ extern u32 St03_fast_walk_substate_handlers[];
 /* Per-frame update of an st03 record: saves pos/fix/rot as pos2/fix2/rot2, seeds sub.f2/sub.cnt with rand() and runs the
  * f09 handler of St03_fast_walk_substate_handlers; sub.flags mask 0x01 resets state and f0B and is dropped (f09 is stored
  * again only when it is 0, as in the original). Then restarts the animation when fAC
- * changed (else func_80032488), calls func_8002C8CC when f00 mask 0x02 is set, and ends with func_80051B68(rec, 3, -1, 0). */
+ * changed (else func_80032488), calls Shadow_queue_actor when f00 mask 0x02 is set, and ends with func_80051B68(rec, 3, -1, 0). */
 void St03_fast_walk_actor_frame_update(StgRec *rec) {
     rec->prev_anim_id = rec->anim_id;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
@@ -454,7 +454,7 @@ void St03_fast_walk_actor_frame_update(StgRec *rec) {
         func_80032488(rec);
     }
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
     }
     func_80051B68((u8 *)rec, 3, -1, 0);
 }
@@ -576,7 +576,7 @@ void St03_step_fast_walk_to_near_object(StgRec *rec) {
         rec->vel_x = 0;
         rec->f64 = 0;
         rec->state++;
-        func_8001DA8C(0x606);
+        Sce_flag_set(0x606);
     }
 }
 
@@ -618,7 +618,7 @@ void Stg_step_landing_flutter_dialog(StgRec *obj) {
         if (D_800B5334 != PS1_A(obj)) {
             break;
         }
-        func_8001DA8C(0x604);
+        Sce_flag_set(0x604);
         D_800B5334 = 0;
         obj->f0B = 0x10;
         obj->anim_id = 0;
@@ -708,7 +708,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 /* Slot 1 of the fixed-point walk actor's kind table St03_fixed_point_walk_actor_handlers (after its init St03_init_fixed_point_walk_actor), every frame: snapshots
  * pos/fix/rot, sets colour 0x4210 and a rand() seed over sub.f2/sub.cnt, runs the f09 handler of St03_fixed_point_walk_actor_mode_handlers (1
  * St03_walk_to_fixed_point_set_flag_606); sub mask 0x01 resets f09, state and f0B. Then the animation restart or step,
- * func_8002C8CC on f00 mask 0x02 and func_80051B68(rec, 3, -1, 0). Same family as St03_slow_walk_actor_frame_update. */
+ * Shadow_queue_actor on f00 mask 0x02 and func_80051B68(rec, 3, -1, 0). Same family as St03_slow_walk_actor_frame_update. */
 void St03_fixed_point_walk_actor_frame_update(StgRec *rec) {
     u8 anim; /* NEEDED: u8 (fAC is a byte); a u32 or s32 local is 2 differing lines (formlint) */
 
@@ -731,7 +731,7 @@ void St03_fixed_point_walk_actor_frame_update(StgRec *rec) {
         func_80032488(rec);
     }
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
     }
     func_80051B68((u8 *)rec, 3, -1, 0);
 }
@@ -753,7 +753,7 @@ void Stg_advance_from_state_0_clear_fAC_c(StgRec *rec) {
 /* State machine on state. 0: state++, fAC = 1, f44 = 0x3C, f64 = 0x20, f354 = (-0xBBB, -1, 0x53B), falls into 1.
  * 1: turns f56 toward the point at +0x354 (func_80031BEC with f56 and f64; f56 is advanced by the result, & 0xFFF), func_8002FEA4(rec, f44, 0, 0);
  * Sound_queue_command(0x10C, 0, 0) when fA6 == 1; when the squared x/z distance from pos to that point is below 0x800: fAC, f44, f64 = 0, state++,
- * func_8001DA8C(0x606). 2: when mask 0x200000 of D_80098A58 is set: state++, fAC = 8. 3: when fA7 is negative: state--, fAC = 0. */
+ * Sce_flag_set(0x606). 2: when mask 0x200000 of D_80098A58 is set: state++, fAC = 8. 3: when fA7 is negative: state--, fAC = 0. */
 void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
     s32 dx;
     s32 dz;
@@ -787,7 +787,7 @@ void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
             rec->vel_x = 0;
             rec->f64 = 0;
             rec->state = rec->state + 1;
-            func_8001DA8C(0x606U);
+            Sce_flag_set(0x606U);
             return;
         }
         return;

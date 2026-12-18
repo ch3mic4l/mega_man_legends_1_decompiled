@@ -184,7 +184,7 @@ void MainGate_cue_00_start_intro_actors(StgRec *scene) {
         if (scene->f10 >= 0x78) {
             Scene_spawn_record(St1a_finale_spawn_records);
             scene->f06 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -571,7 +571,7 @@ void MainGate_cue_14_replace_scene_actor(StgRec *rec) {
         if (Cd_is_reading() != 0) {
             rec->f05 = 2;
             rec->f06 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -1146,7 +1146,7 @@ extern u32 St1a_actor_frame_handlers[];
 
 /* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
  * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st1a St1a_actor_frame_handlers[f08] (init, modes, ...), then restarts
- * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
+ * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (Shadow_queue_actor, 0x30,
  * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
  * The hit word +0x33C is cleared every frame. */
 void Stg_actor_frame_update(ObjHdr *h) {
@@ -1166,7 +1166,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
         func_80032488(obj);
     }
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     if ((obj->f00 & 1) && (grp->f00 & 4)) {
         *(SVECTOR *)((u8 *)grp + 0xC) = obj->f180[0]; /* PS1-layout */
@@ -1308,7 +1308,7 @@ void Stg_actor_mode_update(StgRec *rec) {
             }
             func_80031824((u8 *)rec);
             Stage_pickup_drop_row(rec, (u8 *)&rec->f180[0], group->f06);
-            func_8001A050(0xA1, (StgPos *)&rec->f180[0]);
+            Sound_queue_command_at(0xA1, (StgPos *)&rec->f180[0]);
         }
     }
 }
@@ -1413,7 +1413,7 @@ void Stg_actor_wander_walk(StgRec *rec) {
         *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
     case 1:
         if (rec->fA6 == 1) {
-            func_8001A050(0xB0, &rec->pos);
+            Sound_queue_command_at(0xB0, &rec->pos);
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
         func_8002FEA4((u8 *)rec, 0x34, 0, 0);

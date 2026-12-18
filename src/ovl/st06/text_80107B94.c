@@ -185,7 +185,7 @@ void St06_step_player_message_13_cue(StgRec *player) {
     case 4:
         /* the timer is tested as a signed byte (sll 24 / bnez in the original) */
         if (--*(s8 *)&player->f0E == 0) {
-            func_8001F158();
+            Scene_advance_script_record();
             PL(player)->f0D++;
         }
         break;
@@ -349,7 +349,7 @@ void Stg_hopper_init(StgRec *obj) {
 }
 
 void func_80032488(void *);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St06_shadow_actor_mode_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
@@ -388,7 +388,7 @@ void Stg_actor_shadow_step(StgRec *object) {
     else
         func_80032488(actor);
     if (actor->f00 & 2)
-        func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
         /* Keep the position read in each F2 arm. Hoisting it changes 21 lines and grows 644 B to 676 B. */
         if (actor->f01) {
@@ -586,11 +586,11 @@ void Stg_hopper_hop_back(StgRec *obj) {
  * St06_hopper_puff_frames[f0B] and the halfword at sub + 0x34 is below 3 (then f0B = (f0B + 1) & 3), and always
  * sets sub f4 = (sub f4 + 1) & 0x3F; when the mask is set, sets f56 from func_80031F84, clears
  * state and f0B and falls into case 0. Case 0: fAC = 4, f44 = 0x100, f46 = -0x300, f4E = 0x80, f0B
- * = 0, f110 = 7, state++, sub f4 = sub f8 = 0, calls func_8001A050(0xA2, pos), then falls into
+ * = 0, f110 = 7, state++, sub f4 = sub f8 = 0, calls Sound_queue_command_at(0xA2, pos), then falls into
  * cases 1 and 2: func_8002FEA4 step, f46 += f4E, hit = func_8004B414; hit & 0xF00 adds 0x800 to
  * f56; hit & 0x1000 sets the sub flags masks 0x40 and 0x80 only when 0x40 was clear (first, if 0x80 was set and the
  * halfword at sub + 0x34 is below 3, adds 1 to that halfword and calls Stage_pickup_drop_row(rec, pos, 1)), then
- * always calls func_8001A050(0xDA, pos) and sets f44 = 0x60, f46 = -0x200, state++ (all only when
+ * always calls Sound_queue_command_at(0xDA, pos) and sets f44 = 0x60, f46 = -0x200, state++ (all only when
  * hit & 0x1000 is nonzero). Case 3: when fA4 is 0, f0B = 0, fAC = 5, state++.
  * Mode 3 of the hopping actor's mode table St06_shadow_actor_mode_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
 void Stg_hopper_bounce_drop(StgRec *rec) {
@@ -654,7 +654,7 @@ void Stg_hopper_bounce_drop(StgRec *rec) {
         rec->vel_x = 0x100;
         rec->vel_y = -0x300;
         rec->accel_y = 0x80;
-        func_8001A050(0xA2, &rec->pos);
+        Sound_queue_command_at(0xA2, &rec->pos);
         /* fallthrough */
     case 1:
     case 2:
@@ -678,7 +678,7 @@ void Stg_hopper_bounce_drop(StgRec *rec) {
                     }
                     sub->flags |= 0x80;
                 }
-                func_8001A050(0xDA, &rec->pos);
+                Sound_queue_command_at(0xDA, &rec->pos);
                 rec->vel_x = 0x60;
                 rec->vel_y = -0x200;
                 rec->state += 1;
@@ -816,7 +816,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                 sub->fA += amount;
                 if ((sub->hit_flags & 0x20000000) ||
                     (s16)sub->fA >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19]) {
-                    func_8001A050(0xA2, &rec->pos);
+                    Sound_queue_command_at(0xA2, &rec->pos);
                     turn = func_80031F84(&rec->pos, (u8 *)sub + 0x1C, rec->f56, 0); /* PS1-layout */
                     rec->f56 = turn + 0x800;
                     if (turn & 0xFFFF0000) {
@@ -828,11 +828,11 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                 }
                 ((StgStateHw *)rec)->state_f0B = 0; /* PS1-layout: the halfword at 0xA */
             } else {
-                func_8001A050(0xA0, &rec->pos);
+                Sound_queue_command_at(0xA0, &rec->pos);
             }
             rec->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
     }
     return 1;
@@ -914,7 +914,7 @@ extern u32 St06_near_actor_mode_handlers[];
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls func_80051B68 when the sub-record's flag 2 is set, runs the
  * mode handler St06_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St06_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St06_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -946,7 +946,7 @@ void Stg_near_actor_step(StgRec *actor) {
             func_80032488(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+            Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         if (sub->flags & 2) {
             func_80051B68((u8 *)actor, 1, -1, 0);
@@ -2178,13 +2178,13 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 
 extern u32 St06_talker_subtype_handlers_a[];
 
-/* Sets f15E = 0x4210. When the mask 0x02 of f00 is set, calls func_8002C8CC(h, 0x30, 0x200, 0).
+/* Sets f15E = 0x4210. When the mask 0x02 of f00 is set, calls Shadow_queue_actor(h, 0x30, 0x200, 0).
  * Calls the handler St06_talker_subtype_handlers_a[f03] with h, then func_80051B68(h, 3, -1, 0) when f09 is nonzero,
  * else func_80051B68(h, 1, -1, 0). */
 void Stg_talker_frame_update_1AD8(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
     PS1_FN(StgFn, St06_talker_subtype_handlers_a[((StgRec *)h)->f03])(((StgRec *)h));
     if (((StgRec *)h)->f09 != 0) {
@@ -2419,7 +2419,7 @@ void Stg_step_actor_motion_snapshot(StgFx *h) {
 
 /* Copies pos to pos2 (8 bytes), fix x, y and z to fix2 and the word f28 to fix2.w, and rot to rot2
  * (8 bytes). Calls the handler St06_actor_slot_handlers[f03] with (r, f28), then, when the mask 0x02 of f00 is
- * set, func_8002C8CC(r, 0xC, 0x200, 0).
+ * set, Shadow_queue_actor(r, 0xC, 0x200, 0).
  * Entry of the kind table St06_pool_20_kind_10_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
@@ -2436,7 +2436,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     *(Bytes8 *)&m->rot2 = *(Bytes8 *)&m->rot; /* PS1-layout */
     PS1_FN(StgFn3, St06_actor_slot_handlers[r->f03])(r, t);
     if (r->f00 & 2) {
-        func_8002C8CC((u8 *)r, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)r, 0xC, 0x200, 0);
     }
 }
 

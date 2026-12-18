@@ -168,7 +168,7 @@ void Scene_door_phase1(u8 *rec) {
     case 1:
     case 9:
         rec[5] = rec[5] + 1;  /* PS1-layout */
-        func_8001DA8C(0x7B1);
+        Sce_flag_set(0x7B1);
         break;
     case 10:
         if (Sce_flag_test(0x7B2) == 0) {
@@ -188,7 +188,7 @@ void Scene_door_phase1(u8 *rec) {
     case 13:
         if (Sce_flag_test(0x7B2) == 0) {
             Sce_flag_clear(0x7B0);
-            func_8001DA8C(0x7B3);
+            Sce_flag_set(0x7B3);
             rec[5] = 0;  /* PS1-layout */
             rec[4] = rec[4] + 1;  /* PS1-layout */
         }
@@ -3319,7 +3319,7 @@ u16 Stage_trigger_test(u8 *rec) {
                 if (ent->flags & 0x8000) {
                     goto transfer;
                 }
-                func_8001DA8C(0x7B1);
+                Sce_flag_set(0x7B1);
                 break;
             }
         } while (0);
@@ -3398,10 +3398,10 @@ u16 Stage_trigger_test(u8 *rec) {
                 Player_post_request(0, 0, 0, 6);
             } else if (Game_stage[0] == STAGE_CARDON_RUINS) {
                 if (Sce_flag_test(0x1E) == 0) {
-                    func_8001DA8C(0x608);
+                    Sce_flag_set(0x608);
                 }
             } else if (Sce_flag_test(0x27) == 0) {
-                func_8001DA8C(0x605);
+                Sce_flag_set(0x605);
             }
         }
         break;
@@ -3457,7 +3457,7 @@ u16 Stage_trigger_test(u8 *rec) {
         Stage_request[0].b15 = 0;
         Stage_request[0].b18 = 2;
         func_8002EE90(0x56, 5);
-        func_8001DA8C(0x7B0);
+        Sce_flag_set(0x7B0);
         Stage_queue_sound_file();
         break;
     case 0x60:
@@ -3670,14 +3670,14 @@ s32 Stage_trigger_request_scene(Stg_ent *trigger) {
         if (Sce_flag_test(0x28) != 0) {
             return 0;
         }
-        func_8001DA8C(0x28);
+        Sce_flag_set(0x28);
         Scene_start_transition(0x18);
         return 1;
     case 3:
         if (Sce_flag_test(0x29) != 0) {
             return 0;
         }
-        func_8001DA8C(0x29);
+        Sce_flag_set(0x29);
         Scene_start_transition(0x27);
         return 1;
     }
@@ -5378,7 +5378,7 @@ s32 Moji_cmd_99_text_request(MojiSlot *slot) {
 
 /* A MojiCmdFn: sets the scene flag whose number is the halfword after the command byte; the parse position steps by 3. Returns 1. */
 s32 Moji_cmd_9A_sce_flag_set(MojiSlot *slot) {
-    func_8001DA8C((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1)));
+    Sce_flag_set((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1)));
     slot->w6C += 3;
     return 1;
 }
@@ -6397,7 +6397,7 @@ s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
             Game_start_count_limit[0] = new_count;
             Game_start_count[0] = new_count;
         }
-        func_8001DA8C(Moji_price_item | 0x500);
+        Sce_flag_set(Moji_price_item | 0x500);
     }
     slot->w6C++;
     return 1;
@@ -6595,14 +6595,14 @@ s32 Moji_cmd_call_selected(MojiSlot *slot) {
     u16 depth = slot->hC0++;
     /* PS1-layout: the unchecked depth addresses words from +0x4C, including beyond stack2. */
     *PS1_P(s32, PS1_A(slot) + 0x4C + (u32)depth * 4) = (s32)((u32)slot->w6C + 1);
-    func_8001DA8C(Moji_call_index | 0x500);
+    Sce_flag_set(Moji_call_index | 0x500);
     slot->w6C = Moji_call_texts[Moji_call_index];
     return 1;
 }
 #else
 /* PS1EXACT(M11/P5 incompatible-call, bound-overrun): assume a result from the void flag setter and index stack2 unchecked. */
 s32 Moji_cmd_call_selected(MojiSlot *slot) {
-    extern s32 set_scene_flag(u32) __asm__("func_8001DA8C");
+    extern s32 set_scene_flag(u32) __asm__("Sce_flag_set");
 
     slot->stack2[slot->hC0++] = slot->w6C + 1;
     set_scene_flag(Moji_call_index | 0x500);
@@ -9478,7 +9478,7 @@ void Map_visit_init(s32 restore) {
             *bitmap_word-- = fill;
         } while (--words_left >= 0);
     } else {
-        func_800176DC(Save_image_map_visit, Map_visit_words, 0x50);
+        Memory_copy_blocks32(Save_image_map_visit, Map_visit_words, 0x50);
     }
 }
 

@@ -144,7 +144,7 @@ extern u32 St0a_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 St0a_woods_scene_actor_mode_handlers[];
 /* The state handlers of St0a_woods_scene_actor_mode_handlers and St0a_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
@@ -424,12 +424,12 @@ void Stg_step_woods_actor_retreat(StgRec *actor, u8 *unused, s16 *counters) {
 extern u32 St0a_woods_partner_mode_handlers[];
 
 /* Entry St0a_woods_scene_actor_subtype_handlers[3]: runs the woods partner's f08 mode from St0a_woods_partner_mode_handlers (the climb, turn-away and descent steps) with
- * the owner bytes and counters, then queues its shadow (func_8002C8CC(rec, 0x28, 0x200, 0)) when counters[1] is nonzero.
+ * the owner bytes and counters, then queues its shadow (Shadow_queue_actor(rec, 0x28, 0x200, 0)) when counters[1] is nonzero.
  * Same family as St0a_step_woods_scene_actor_mode (entry 2). */
 void St0a_step_woods_partner_mode(StgRec *r, u8 *owner_bytes, s16 *counters) {
     PS1_FN(StgFn3, St0a_woods_partner_mode_handlers[r->f08])(r, owner_bytes, counters);
     if (counters[1] != 0) {
-        func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
+        Shadow_queue_actor((u8 *)r, 0x28, 0x200, 0);
     }
 }
 
@@ -787,7 +787,7 @@ extern u32 St0a_servbot_run_states[];
  * (pos2 = pos, fix2 = fix, rot2 = rot), sets the colour word 0x4210 and a random halfword at +0x32A, follows func_8003648C on +0x34C into group flag 0x10, runs
  * St0a_servbot_damage_take with group flag 4, the state handler (row St0a_servbot_run_states), and with group flag 1 (state done) state 0 stays 0 and states 1 and 2 free the record
  * (func_80031824); then +0xA = 0 and the flag clears. Counts the halfword +0x332 down, restarts the animation (func_800322A8) if it changed or else steps it
- * (func_80032488), runs func_8002C8CC with 0x30 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 2, copies the position to +0x334
+ * (func_80032488), runs Shadow_queue_actor with 0x30 and 0x200 with record flag bit 2 and, with record flag bit 1 and group flag 2, copies the position to +0x334
  * and starts the effect func_800341BC on it. */
 void St0a_servbot_run(u8 *record_bytes) {
     u8 *s;
@@ -830,7 +830,7 @@ void St0a_servbot_run(u8 *record_bytes) {
         func_80032488(record_bytes);
     }
     if (((StgRec *)record_bytes)->f00 & 2) {
-        func_8002C8CC((u8 *)record_bytes, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)record_bytes, 0x30, 0x200, 0);
     }
     if ((((StgRec *)record_bytes)->f00 & 1) && (*(u16 *)s & 2)) {
         *(P8 *)(s + 0xC) = *(P8 *)((u8 *)record_bytes + 0x14); /* PS1-layout */
@@ -947,7 +947,7 @@ void Stg_step_servbot_bomb_throw(StgRec *servbot) {
         break;
     }
     if (servbot->fA6 != 0) {
-        func_8001A050(0xD7, &servbot->pos);
+        Sound_queue_command_at(0xD7, &servbot->pos);
     }
 }
 
@@ -974,7 +974,7 @@ void Stg_step_servbot_hit_reaction(StgRec *rec) {
         rec->f110 = 7;
         rec->f328 &= ~8;
         rec->f32C = 4;
-        func_8001A050(0xDA, &rec->pos);
+        Sound_queue_command_at(0xDA, &rec->pos);
         break;
     case 1:
         rec->f32C--;
@@ -1011,11 +1011,11 @@ void Stg_step_servbot_hit_reaction(StgRec *rec) {
 
 /* Reads the word f33C. When its low 24 bits (amt) are nonzero: if mask 0x38000000 is set and
  * f328 has mask 8, f332 += amt; then if f33C has mask 0x20000000 or f332 >= byte 0x29 of the
- * record found through D_80098844[0] at index f02, it plays func_8001A050(0xA2, &pos), sets f09
+ * record found through D_80098844[0] at index f02, it plays Sound_queue_command_at(0xA2, &pos), sets f09
  * = 1, the halfword at +0xA = 0, f332 = 0 and f56 = (f56 of the record at the word +0x368, plus
- * 0x800) & 0xFFF; otherwise it plays func_8001A050(0xA0, &pos). With mask 0x38000000 set but
+ * 0x800) & 0xFFF; otherwise it plays Sound_queue_command_at(0xA0, &pos). With mask 0x38000000 set but
  * f328 lacking mask 8 it also plays 0xA0, and in both cases f15E = 0x7FFF. With no 0x38000000
- * bits it plays func_8001A050(0xA3, &pos). Returns 1. */
+ * bits it plays Sound_queue_command_at(0xA3, &pos). Returns 1. */
 s32 St0a_servbot_damage_take(u8 *record_bytes) {
     u32 w = ((StgRec *)record_bytes)->f33C;
     u32 amt = w & 0x00FFFFFF;
@@ -1026,21 +1026,21 @@ s32 St0a_servbot_damage_take(u8 *record_bytes) {
             if (((StgRec *)record_bytes)->f328 & 8) {
                 ((StgRec *)record_bytes)->f332 = ((StgRec *)record_bytes)->f332 + amt;
                 if ((((StgRec *)record_bytes)->f33C & 0x20000000) || (((StgRec *)record_bytes)->f332 >= PS1_P(u8, PS1_P(u32, D_80098844)[((StgRec *)record_bytes)->f02])[0x29] /* PS1-layout */)) {
-                    func_8001A050(0xA2, &((StgRec *)record_bytes)->pos);
+                    Sound_queue_command_at(0xA2, &((StgRec *)record_bytes)->pos);
                     face = PS1_P(StgRec, ((St0aServbotLinks *)record_bytes)->link)->f56;
                     ((StgRec *)record_bytes)->f09 = 1;
                     *(u16 *)(record_bytes + 0xA) = 0; /* PS1-layout */
                     ((StgRec *)record_bytes)->f332 = 0;
                     ((StgRec *)record_bytes)->f56 = (face + 0x800) & 0xFFF;
                 } else {
-                    func_8001A050(0xA0, &((StgRec *)record_bytes)->pos);
+                    Sound_queue_command_at(0xA0, &((StgRec *)record_bytes)->pos);
                 }
             } else {
-                func_8001A050(0xA0, &((StgRec *)record_bytes)->pos);
+                Sound_queue_command_at(0xA0, &((StgRec *)record_bytes)->pos);
             }
             ((StgRec *)record_bytes)->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &((StgRec *)record_bytes)->pos);
+            Sound_queue_command_at(0xA3, &((StgRec *)record_bytes)->pos);
         }
     }
     return 1;
@@ -1146,7 +1146,7 @@ extern u32 St0a_near_actor_mode_handlers[];
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St0a_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St0a_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St0a_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -1178,7 +1178,7 @@ void Stg_near_actor_step(StgRec *actor) {
             func_80032488(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+            Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         if (sub->flags & 2) {
             func_80051B68((u8 *)actor, 1, -1, 0);
@@ -2554,7 +2554,7 @@ void Stg_step_woods_rising_actor(ObjHdr *header) {
 extern u32 St0a_actor_slot_handlers[];
 
 /* Copies pos, fix and rot to pos2, fix2 and rot2, calls the function St0a_actor_slot_handlers[f03] holds with
- * the record, then, when mask 0x02 of f00 is set, func_8002C8CC(rec, 0xC, 0x200, 0).
+ * the record, then, when mask 0x02 of f00 is set, Shadow_queue_actor(rec, 0xC, 0x200, 0).
  * Entry of the kind table St0a_pool_20_kind_10_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -2565,7 +2565,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     PS1_FN(StgFn, St0a_actor_slot_handlers[rec->f03])(rec);
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0xC, 0x200, 0);
     }
 }
 

@@ -78,7 +78,7 @@ void Stg_dispatch_and_queue_contact(u8 *rec) {
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void Shl_update_effect_contact(ShlFxRec *rec, s32 flags);
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 extern u8 Shl0b_collision_bounds[0xC];
 
 /* Handler 0 clears the SHL effect's near-object mask, stores the address of Shl0b_collision_bounds at +0x78 and sets
@@ -157,7 +157,7 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
     }
     func_8002F9C4((u8 *)effect, NULL);
     Shl_update_effect_contact((ShlFxRec *)effect, 0x4000);
-    func_8001A050(0x132, &((StgMove *)effect)->pos);
+    Sound_queue_command_at(0x132, &((StgMove *)effect)->pos);
     effect->f08 = 1;
 }
 
@@ -281,7 +281,7 @@ void Shl_update_timed_effect(u8 *fx) {
         pad = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
         if (pad & 2) {
             if (pad & 1) {
-                func_8001A050(0x133, pos);
+                Sound_queue_command_at(0x133, pos);
             }
             effect->fB4 = 0xE0E0E0;
         } else if (tail->alternate != 0) {

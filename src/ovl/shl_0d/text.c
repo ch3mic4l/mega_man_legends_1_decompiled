@@ -18,7 +18,7 @@ void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, Shl0d_state_handlers[obj->f08])(obj);
 }
 
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 s32 Shl_test_player_effect_end(StgRec *rec);
 void Shl_update_beam_transform(StgRec *rec);
 void Shl_append_beam_segments(StgRec *rec);
@@ -46,7 +46,7 @@ PS1_LAYOUT(Shl0dBeamLevel, 0x4);
  * variant = byte 2 of the player's row 0xD: byte +0xBD = 8, +0xBE = Shl0d_beam_length_scales[variant], +0xBF = Shl0d_beam_step_factors[variant],
  * fC0 = Shl0d_beam_contact_radii[variant], fC4 = Weapon_get_slot_hit_value(D_800B51B0, 0xD), word +0xC8 = Shl0d_beam_width_scales[variant]. Then Shl_update_beam_transform(rec),
  * fB4 = 0x02808080, func_8002F9C4(rec, 0), clears the 16 words from +0xCC, f78 = Shl0d_beam_probe_vector, Shl_append_beam_segments(rec) and
- * func_8001A050(0x136, &pos). */
+ * Sound_queue_command_at(0x136, &pos). */
 /* State 0: seeds the beam from the variant in the player's slot-0xD row (widths,
  * lengths, contact value), builds its transform and contact segments, registers the
  * record and plays sound 0x136. */
@@ -86,7 +86,7 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
     }
     rec->f78 = PS1_A(Shl0d_beam_probe_vector); /* Collision bounds also passed directly to each beam segment's map probe. */
     Shl_append_beam_segments(rec);
-    func_8001A050(0x136, &rec->pos);
+    Sound_queue_command_at(0x136, &rec->pos);
 }
 
 
@@ -106,7 +106,7 @@ void Shl_update_segmented_beam(StgRec *rec) {
     level = pair[1]; /* PS1-layout */
     pair[1] = (level < 0x40) ? level + 8 : 0x40; /* PS1-layout */
     if ((Shl_test_player_effect_end(rec) & 0xFF) != 0) { /* the result is tested as a byte: without the mask 8 lines differ and the function shrinks from 228 to 224 bytes */
-        func_8001A050(0x137, &rec->pos);
+        Sound_queue_command_at(0x137, &rec->pos);
         Pool_defer_child_effect_free((u8 *)rec);
     } else {
         new_level = Shl_probe_beam_path(rec);
@@ -118,7 +118,7 @@ void Shl_update_segmented_beam(StgRec *rec) {
         }
         timer = (s16 *)((u8 *)(PL_WORK *)D_800B51B0 + 0x562); /* PS1-layout */
         if (*timer == 0) {
-            func_8001A050(0x137, &rec->pos);
+            Sound_queue_command_at(0x137, &rec->pos);
             Pool_defer_child_effect_free((u8 *)rec);
         } else {
             if (*timer != 0x7FFF) {

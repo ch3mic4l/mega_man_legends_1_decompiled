@@ -72,7 +72,7 @@ void St19_spawn_list_set_FF_6BE0_2(StgRec *arg0);
 void Scene_release_spawned_actor(s32 arg0);
 extern u8 St19_actor_release_spawn_list[];
 void St19_spawn_scene_actors_release_0A_0B(StgRec *arg0);
-void func_8001DA8C(u32 arg0);
+void Sce_flag_set(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 St19_spawn_list_flag_52_set[];
 void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
@@ -204,7 +204,7 @@ void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void St19_start_clip_05_or_04_on_fA6_bits(StgRec *arg0);
 void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *arg0);
 void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *arg0);
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 void St19_start_clip_06_with_sound_1B4(StgRec *arg0);
 void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *arg0);
 void Hud_row_remove_object(void *);
@@ -451,7 +451,7 @@ void St19_phase_00_cue_00_slide_player(StgHdlRec *header) {
     player->savedFix.x = (u32)slide_x << 16;
     frame = *frame_source;
     if (frame >= 0xEC && (frame & 0xF) == 0) {
-        func_8001A050(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
+        Sound_queue_command_at(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
     }
     Stg_script_pair_advance_player((u8 *)player);
 }
@@ -494,7 +494,7 @@ void St19_phase_00_cue_01_slide_player(StgHdlRec *header) {
     player->savedPos.x = slide_x;
     player->savedFix.x = (u32)slide_x << 16;
     if ((scene->f10 & 0xF) == 0) {
-        func_8001A050(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
+        Sound_queue_command_at(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
     }
     Stg_script_pair_advance_player((u8 *)player);
 }
@@ -521,7 +521,7 @@ void St19_phase_00_cue_03_set_player_script(StgHdlRec *header) {
         break;
     case 2:
     case 8:
-        func_8001A050(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
+        Sound_queue_command_at(0x90, &((PL_WORK *)D_800B51B0)->savedPos);
         break;
     case 0xA:
         Stg_select_script_pair(6);
@@ -960,7 +960,7 @@ void St19_step_phase_04_stage_request(StgHdlRec *h) {
         pl->savedFix.z = (s32)((u32)pl->savedPos.z << 16);
     }
 }
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 void St19_spawn_kind_1F_pair(s32 mode);
 
 /* Queues the phase 5 sequence and waits for its data before spawning two actors.
@@ -1014,7 +1014,7 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
         break;
     case 4:
         if (scene->f10 == 0x8C) {
-            func_8001F158();
+            Scene_advance_script_record();
             func_8002EE90(0x60, 0x80);
             scene->f05 = 0;
         }

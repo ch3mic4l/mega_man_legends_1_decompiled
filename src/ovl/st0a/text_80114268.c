@@ -145,7 +145,7 @@ extern u32 St0a_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 St0a_woods_scene_actor_mode_handlers[];
 /* The state handlers of St0a_woods_scene_actor_mode_handlers and St0a_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
@@ -319,7 +319,7 @@ void Stg_sprite_fx_fade_shrink(StgRec *arg0);
 extern u32 St0a_woods_boss_exit_kinds[];
 void Stg_dispatch_subtype(ObjHdr *arg0);
 void Sound_request_mix_fade(u8);
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 
 void Fade_start_task(u32);
 void Pool_defer_classC0_free(u8 *);
@@ -334,7 +334,7 @@ extern s8 D_800C356D[];
 extern u8 D_800C3570[];
 extern u8 D_800C3571[];
 
-/* Scripted step, state in f08. 0: f1C = 0, advances. 1: when the player's pos.x is below -0x900: Player_disable_hits_if_alive nonzero sets mask 0x40 in the player's fBD, calls Sound_request_mix_fade (0x10) and func_8001DA8C (0x26) and advances; zero releases the record (Pool_defer_classC0_free). 2: when Sce_flag_test (0x604) is nonzero: sets mask 0x40 in fBD, Moji_work_stop_all (), advances. 3: Fade_start_task (0xE), Sound_request_mix_fade (0x10), advances and falls through to run 4 in the same pass. 4: every fifth count of f1C (0, 5, ...) Sound_queue_command (0xA1, 0, 0); f1C counts up and at 0x2E advances. 5: when Fade_timer and D_80098788 are both 0: func_8001DA8C (0x10) and the record is released. */
+/* Scripted step, state in f08. 0: f1C = 0, advances. 1: when the player's pos.x is below -0x900: Player_disable_hits_if_alive nonzero sets mask 0x40 in the player's fBD, calls Sound_request_mix_fade (0x10) and Sce_flag_set (0x26) and advances; zero releases the record (Pool_defer_classC0_free). 2: when Sce_flag_test (0x604) is nonzero: sets mask 0x40 in fBD, Moji_work_stop_all (), advances. 3: Fade_start_task (0xE), Sound_request_mix_fade (0x10), advances and falls through to run 4 in the same pass. 4: every fifth count of f1C (0, 5, ...) Sound_queue_command (0xA1, 0, 0); f1C counts up and at 0x2E advances. 5: when Fade_timer and D_80098788 are both 0: Sce_flag_set (0x10) and the record is released. */
 void Stg_step_woods_boss_exit_cue(StgFx *fx) {
     StgRec *rec = (StgRec *)fx;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -349,7 +349,7 @@ void Stg_step_woods_boss_exit_cue(StgFx *fx) {
             if (Player_disable_hits_if_alive() != 0) {
                 pl->fBD |= 0x40;
                 Sound_request_mix_fade(0x10);
-                func_8001DA8C(0x26);
+                Sce_flag_set(0x26);
                 rec->f08++;
                 return;
             }
@@ -379,7 +379,7 @@ void Stg_step_woods_boss_exit_cue(StgFx *fx) {
         return;
     case 5:
         if (Fade_timer == 0 && D_80098788 == 0) {
-            func_8001DA8C(0x10);
+            Sce_flag_set(0x10);
             Pool_defer_classC0_free((u8 *)rec);
         }
         return;

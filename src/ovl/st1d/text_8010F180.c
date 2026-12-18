@@ -467,7 +467,7 @@ void St1d_dispatch_enemy_shot(ObjHdr *hdr) {
     PS1_FN(StgFn, St1d_enemy_shot_handlers[obj->f08])(obj);
 }
 
-/* Init: f88 = 0x3D08000E; f8C = 0x2C808080; f10 = 0; f78 = 0; f00 |= 0x22; pos.x, y, z = the upper halves of the words at f1C, f20, f24 (also copied to f90, f92, f94); fix2 = fix; pos2 = pos; f96 = 0xE0; f97 = 0x20; f98 = 0x20; f0D = 0x14; f9A = 0. Switch on f03. 3: f98 = 0x30, f8C = 0x2C8080FF, f0D = 0x28, then falls into 0. 0: f08 = 1; f09, state = 0; f0B = 0x78; f0E = 0; f44 = (-rsin(f64) * 9) >> 10 (unsigned shift); f46 = (pl f3EA - pos.y) / ((Actor_position_distance(rec, pl) + 0x24) / 36); f48 = (-rcos(f64) * 9) >> 10 (unsigned shift); f4C, f4E, f50 = 0. 1: f08 = 2; f0B = 0x3C; f09, state, f0E = 0; f44 = 0x200; f46, f48, f4C, f4E, f50, f54, f58 = 0; f56 = f64. 2: f08 = 3; f0B = 0x3C; f09, state, f0E = 0; f46, f48, f4C, f4E, f50, f54, f58 = 0; f44 = (s8)f0C * 16; f56 = f64. After the switch: if Contact_probe_actor(rec) != 0: func_800318D8(rec). f9C = 0; func_8001A050(0x1AF, &pos).
+/* Init: f88 = 0x3D08000E; f8C = 0x2C808080; f10 = 0; f78 = 0; f00 |= 0x22; pos.x, y, z = the upper halves of the words at f1C, f20, f24 (also copied to f90, f92, f94); fix2 = fix; pos2 = pos; f96 = 0xE0; f97 = 0x20; f98 = 0x20; f0D = 0x14; f9A = 0. Switch on f03. 3: f98 = 0x30, f8C = 0x2C8080FF, f0D = 0x28, then falls into 0. 0: f08 = 1; f09, state = 0; f0B = 0x78; f0E = 0; f44 = (-rsin(f64) * 9) >> 10 (unsigned shift); f46 = (pl f3EA - pos.y) / ((Actor_position_distance(rec, pl) + 0x24) / 36); f48 = (-rcos(f64) * 9) >> 10 (unsigned shift); f4C, f4E, f50 = 0. 1: f08 = 2; f0B = 0x3C; f09, state, f0E = 0; f44 = 0x200; f46, f48, f4C, f4E, f50, f54, f58 = 0; f56 = f64. 2: f08 = 3; f0B = 0x3C; f09, state, f0E = 0; f46, f48, f4C, f4E, f50, f54, f58 = 0; f44 = (s8)f0C * 16; f56 = f64. After the switch: if Contact_probe_actor(rec) != 0: func_800318D8(rec). f9C = 0; Sound_queue_command_at(0x1AF, &pos).
  * Slot 0 of the enemy shot's state table (by f08) St1d_enemy_shot_handlers. */
 void Stg_enemy_shot_init(StgRec *rec) {
     u32 x, y, z;
@@ -553,7 +553,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         func_800318D8((u8 *)rec);
     }
     rec->f9C = 0;
-    func_8001A050(0x1AF, &rec->pos);
+    Sound_queue_command_at(0x1AF, &rec->pos);
 }
 
 /* pos2 = pos; fix2 = fix; f0B--. If f0B == 0: func_800318D8(rec). Otherwise: state = 0 if it was 6, else state + 2; f96 = St1d_enemy_shot_frame_bytes_96[state], f97 = St1d_enemy_shot_frame_bytes_97[state]; f9A = (f9A + 8) & 0x3F; f1C += (f44 + f4C) << 16; f20 += f46 << 16; f24 += (f48 + f50) << 16; func_80030150(fix, pos); then if f0E is 0, or becomes 0 after being decremented: fx = func_80031618(); if not NULL: fx kind = 1, f2 = 0xF, f3 = 4, f0C = 0, f1C, f1E, f20 = f90, f92, f94; f0E = 2. Then f90, f92, f94 = pos.x, y, z. After that, whether or not f0B was 0: if Contact_probe_actor(rec) != 0 or f9C has the mask 0x02000000: f08 = 4, f96 = 0, f97 = 0x40; else if f00 has the mask 1: func_800341BC(&pos, the halfword at f98 + 0x10, 0, 0xA000, f01, the address rec + 0x9C, f0D | 0x08000000, 0, 0x80). f9C = 0 at the end.

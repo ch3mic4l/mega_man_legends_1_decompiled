@@ -33,7 +33,7 @@ void Moji_set_price(s32 value);
  * message 0x73; then f09 = 0xFF, f0E = 8, f0D = 1 regardless. Case 8 - choice 0 message 0x62, 1
  * message 0x63 (both f09 = 0xFF), 2 as case 0 choice 2. Case 9 - a nonzero choice gives message
  * 0x6A and f09 = 0xFF; else 0x68 and f09 = 0xFF when Game_zenny_cannot_pay(-0x5DC) is -1, else message
- * 0x69, Game_zenny_add(-0x5DC, 0, 1), func_8001DA8C(0x233) and f09 = 0xFF. Case 10 - choice 0 as
+ * 0x69, Game_zenny_add(-0x5DC, 0, 1), Sce_flag_set(0x233) and f09 = 0xFF. Case 10 - choice 0 as
  * case 0 choice 0, choice 1 message 0x57 and f09 = 0xFF. Case 0xFF -
  * Camera_move_end_scene_restore(), f0E = 1, f0D = 1, f08 += 1. */
 /* Handle contribution choices, payment amounts and dialogue exit.
@@ -236,7 +236,7 @@ void Stg_city_hall_step_contribution_dialogue(StgRec *actor) {
                 actor->f0E = 8;
                 actor->f0D = 1;
                 Game_zenny_add(-0x5DC, 0, 1);
-                func_8001DA8C(0x233);
+                Sce_flag_set(0x233);
                 actor->f09 = 0xFF;
             }
         }
@@ -314,7 +314,7 @@ void St06_end_city_hall_contribution_dialogue(StgRec *r) {
 
 s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
 
-/* Returns 1 when any of six checks fails, else 0. Each check that fails calls func_8001DA8C with its id: Stage_choice_get_for_stage(6, 0x205)
+/* Returns 1 when any of six checks fails, else 0. Each check that fails calls Sce_flag_set with its id: Stage_choice_get_for_stage(6, 0x205)
  * != 3 and Game_project_total_0[0] != 0x1F4 (0x23D); Stage_choice_get_for_stage(6, 0xFC) != 3 and Game_project_total_1[0] != 0xC8 (0x23E);
  * Stage_choice_get_for_stage(6, 0x120) != 3 and Game_project_total_2[0] != 0xFA (0x23F); Stage_choice_get_for_stage(5, 0x26) != 3 and Game_project_total_3[0] != 0xC8
  * (0x240); Game_project_total_4[0] != Game_city_hall_unit_count * 0xB4 (0x241); Game_project_total_5[0] != Game_downtown_unit_count * 0x96 (0x242). */
@@ -326,32 +326,32 @@ s32 Stg_city_hall_flag_contribution_options(void) {
     if (Stage_choice_get_for_stage(6, 0x205) != 3) {
         if (Game_project_total_0[0] != 0x1F4) {
             has_option = 1;
-            func_8001DA8C(0x23DU);
+            Sce_flag_set(0x23DU);
         }
     }
     if (Stage_choice_get_for_stage(6, 0xFC) != 3) {
         if (Game_project_total_1[0] != 0xC8) {
             has_option = 1;
-            func_8001DA8C(0x23EU);
+            Sce_flag_set(0x23EU);
         }
     }
     if (Stage_choice_get_for_stage(6, 0x120) != 3) {
         if (Game_project_total_2[0] != 0xFA) {
             has_option = 1;
-            func_8001DA8C(0x23FU);
+            Sce_flag_set(0x23FU);
         }
     }
     if ((Stage_choice_get_for_stage(5, 0x26) != 3) && (Game_project_total_3[0] != 0xC8)) {
         has_option = 1;
-        func_8001DA8C(0x240U);
+        Sce_flag_set(0x240U);
     }
     if (Game_project_total_4[0] != (Game_city_hall_unit_count * 0xB4)) {
         has_option = 1;
-        func_8001DA8C(0x241U);
+        Sce_flag_set(0x241U);
     }
     if (Game_project_total_5[0] != (Game_downtown_unit_count * 0x96)) {
         has_option = 1;
-        func_8001DA8C(0x242U);
+        Sce_flag_set(0x242U);
     }
     return has_option;
 }
@@ -360,7 +360,7 @@ extern u32 St06_talk_npc_14_subtype_handlers[];
 
 /* The per-frame handler of talk NPC 14: saves the position, the fixed-point position and the rotation (pos2, fix2, rot2), runs the
  * step the state byte f03 picks from St06_talk_npc_14_subtype_handlers (St06_talk_npc_14_init_mode, St06_step_talk_npc_message_14), then starts the
- * animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2, calls func_8002C8CC with the
+ * animation the byte fAC names when it changed from fAD, else steps it, and, when f00 has bit 2, calls Shadow_queue_actor with the
  * radius 0x30 (and 0x200). */
 void St06_step_talk_npc_14(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -377,7 +377,7 @@ void St06_step_talk_npc_14(ObjHdr *h) {
         func_80032488(rec);
     }
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
     }
     rec->prev_anim_id = rec->anim_id;
 }

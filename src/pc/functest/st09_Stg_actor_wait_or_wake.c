@@ -186,12 +186,12 @@ void functest_st09_Stg_actor_wander_walk(void) {
     static const s16 y2s[] = {0, 0x100, -0x100};
     u8 saved[FA_WIN];
     FtMove *o1 = ft_hook_func_8002FEA4; FtProbeRec *o2 = ft_hook_func_8004B414, *o3 = ft_hook_func_80048E6C;
-    FtSound *o4 = ft_hook_func_8001A050;
+    FtSound *o4 = ft_hook_Sound_queue_command_at;
     unsigned s, a, p, d, f, y, sites = 0;
 
     memcpy(saved, ps1ram + FA_REC, FA_WIN);
     ft_hook_func_8002FEA4 = fa_move_hook; ft_hook_func_8004B414 = fa_probe_hook; ft_hook_func_80048E6C = fa_ground_hook;
-    ft_hook_func_8001A050 = fa_sound_hook;
+    ft_hook_Sound_queue_command_at = fa_sound_hook;
     for (s = 0; s < 3; s++)
     for (a = 0; a < sizeof fA6s; a++)
     for (p = 0; p < sizeof probes / sizeof probes[0]; p++)
@@ -206,6 +206,6 @@ void functest_st09_Stg_actor_wander_walk(void) {
         fa_check(st09__Stg_actor_wander_walk, fa_model_3CC4, &sites);
     }
     FT_CHECK(sites > 0);
-    ft_hook_func_8002FEA4 = o1; ft_hook_func_8004B414 = o2; ft_hook_func_80048E6C = o3; ft_hook_func_8001A050 = o4;
+    ft_hook_func_8002FEA4 = o1; ft_hook_func_8004B414 = o2; ft_hook_func_80048E6C = o3; ft_hook_Sound_queue_command_at = o4;
     memcpy(ps1ram + FA_REC, saved, FA_WIN);
 }

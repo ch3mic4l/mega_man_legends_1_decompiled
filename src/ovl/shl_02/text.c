@@ -21,7 +21,7 @@ void Stg_dispatch_and_queue_contact(StgRec *rec) {
     Hit_queue_target((u8 *)rec);
 }
 
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 void func_8002F9C4(u8 *, u8 *);
 extern u8 Shl02_collision_bounds[];
 void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
@@ -122,7 +122,7 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
     shot->f08++;
     Stg_shot_fx_spawn(shot, 0);
     Stg_near_obj_register(shot);
-    func_8001A050(0x120, &shot->pos);
+    Sound_queue_command_at(0x120, &shot->pos);
 }
 
 void func_800318D8(u8 *arg0);

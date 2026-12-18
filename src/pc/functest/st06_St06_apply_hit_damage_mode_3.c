@@ -32,11 +32,11 @@ void functest_st06_St06_apply_hit_damage_mode_3(void) {
     static const u32 masks[]={0,0x08000000,0x10000000,0x18000000,(1u<<31),0x98000000};
     static const u16 flags[]={0,2,4,6,0x7fff,0x8000,0xffff,0x1234};
     u8 *saved=malloc(PS1_RAM_SIZE);
-    FtSoundWord *old=ft_hook_func_8001A050_word;
+    FtSoundWord *old=ft_hook_Sound_queue_command_at_word;
     unsigned h,a,m,f,i,expected;u32 hit;
     want=malloc(PS1_RAM_SIZE);FT_CHECK(saved&&want);
     if(!saved||!want){free(saved);free(want);return;}
-    memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_hook_func_8001A050_word=sound;
+    memcpy(saved,ps1ram,PS1_RAM_SIZE);ft_hook_Sound_queue_command_at_word=sound;
     for(h=0;h<8;h++) for(a=0;a<8;a++) for(m=0;m<6;m++)
     for(f=0;f<8;f++) for(mutation=0;mutation<3;mutation++) {
         for(i=OBJ;i<OBJ+0x600;i++)ps1ram[i]=(u8)(i*37+f);
@@ -55,7 +55,7 @@ void functest_st06_St06_apply_hit_damage_mode_3(void) {
         }
         FT_CHECK(calls==expected);FT_CHECK(!memcmp(ps1ram,want,PS1_RAM_SIZE));
     }
-    FT_CHECK(ft_hook_func_8001A050_word==sound);
-    ft_hook_func_8001A050_word=old;memcpy(ps1ram,saved,PS1_RAM_SIZE);
+    FT_CHECK(ft_hook_Sound_queue_command_at_word==sound);
+    ft_hook_Sound_queue_command_at_word=old;memcpy(ps1ram,saved,PS1_RAM_SIZE);
     free(want);free(saved);want=NULL;
 }

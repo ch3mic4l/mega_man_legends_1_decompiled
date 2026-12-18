@@ -319,7 +319,7 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
  * When Fade_timer is 0, a state machine on f05:
  * case 0: Pool_defer_class40_free(the record at f24), f05++.
  * case 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); Actor_work_clear(player); the player's f00 |= 3; f05++.
- * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2).
+ * case 2: func_8002EE90(0x56, 0xA); Sce_flag_set(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2).
  * Then, whether or not Fade_timer was 0, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
 void St0e_finish_cutscene_and_advance_chapter(StgRec *rec) {
     s32 step;
@@ -342,7 +342,7 @@ advance_state:
             break;
         case 2:
             func_8002EE90(0x56, 0xA);
-            func_8001DA8C(0x528U);
+            Sce_flag_set(0x528U);
             Scene_add_fade_step(0xD);
             Game_advance_pending_chapter();
             Sound_request_mix_fade(0x20);
@@ -360,7 +360,7 @@ advance_state:
 /* Switch on f10, with obj = the record at f24:
  * 0x5: obj f09 = 1, state = 0. 0x43: obj f09 = 2, state = 0. 0x8D: obj f09 = 3, state = 0.
  * 0xCD: state &= 1; the record at f28 gets f08 = 2.
- * 0x39, 0x55, 0x48, 0x9, 0x19, 0x29: func_8001A050(0x90, &obj->pos). */
+ * 0x39, 0x55, 0x48, 0x9, 0x19, 0x29: Sound_queue_command_at(0x90, &obj->pos). */
 void Stg_cue_linked_actor_phases_1_to_3(StgRec *rec) {
     StgRec *obj;
 
@@ -392,7 +392,7 @@ void Stg_cue_linked_actor_phases_1_to_3(StgRec *rec) {
     case 0x19:
     case 0x29:
         obj = PS1_P(StgRec, rec->f24);
-        func_8001A050(0x90, &obj->pos);
+        Sound_queue_command_at(0x90, &obj->pos);
         return;
     }
 }
@@ -651,7 +651,7 @@ void Stg_step_model_row_sequence_pair(void *obj, void *blk) {
     r->f8 = r->f6;
 }
 
-/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls St0e_actor_slot_handlers[f03](rec, f28); when the byte at 0 has mask 2: func_8002C8CC(rec, 0xC, 0x200, 0).
+/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls St0e_actor_slot_handlers[f03](rec, f28); when the byte at 0 has mask 2: Shadow_queue_actor(rec, 0xC, 0x200, 0).
  * Entry of the kind table St0e_pool_20_kind_35_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -672,7 +672,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     PS1_FN(StgFnV1, St0e_actor_slot_handlers[rec->f03])(rec, w28);
     if (*((u8 *)rec) & 2) {
-        func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0xC, 0x200, 0);
     }
 }
 

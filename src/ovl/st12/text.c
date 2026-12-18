@@ -54,14 +54,14 @@ void Stg_install_kind_handlers(void) {
 }
 
 void Stg_clear_entry_word(void);
-void func_8001DA8C(u32 arg0);
+void Sce_flag_set(u32 arg0);
 extern u32 St12_entry_backdrop_lists[], St12_entry_spawn_lists[], St12_entry_scratchpad50_words[], St12_entry_environment_block_indices[];
 extern u8 St12_entry_environment_records[], St12_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D[];
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
- * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. Entry 0 also sets scene flag 0x31F (func_8001DA8C) and D_800B55FE is cleared.
+ * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. Entry 0 also sets scene flag 0x31F (Sce_flag_set) and D_800B55FE is cleared.
  * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs and the controller's next step Stg_clear_entry_word follows. */
 void Stg_entry_setup(void) {
     s32 off;
@@ -84,7 +84,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     if (entry == 0) {
-        func_8001DA8C(0x31F);
+        Sce_flag_set(0x31F);
     }
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St12_entry_scratchpad50_words[D_800C1B61[0]];
@@ -160,7 +160,7 @@ void St12_step_transition_33(StgRec *scene) {
         Scene_release_spawned_actor(0);
         Scene_start_transition(0x33);
         scene->f04++;
-        func_8001DA8C(0x6A);
+        Sce_flag_set(0x6A);
     }
 }
 
@@ -221,7 +221,7 @@ s32 St12_spawn_flag_gated_entry_record(StgRec *controller) { /* called through S
     if (((Sce_flag_test(0x21) == 0) || (Sce_flag_test(0x6A) != 0) || (D_800C1B62[0] != 7)) && (Sce_flag_test(0x238) == 0)) {
         Scene_spawn_preserving_slot(St12_flag_gated_entry_record);
     }
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 

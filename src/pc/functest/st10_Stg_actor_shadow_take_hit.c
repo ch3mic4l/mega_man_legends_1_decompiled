@@ -129,13 +129,13 @@ void functest_st10_Stg_actor_shadow_take_hit(void) {
     static const u8 limits[] = {0, 0x20, 0xFF};
     u8 saved[SH_WIN], savefx[4 * SH_FXSZ], savetab[0x20], savekind[0x20], saveidx[4], alt[SH_WIN];
     u32 save44 = D_80098844;
-    FtBearingTurn *o1 = ft_hook_func_80031F84; FtSound *o2 = ft_hook_func_8001A050; FtGenHook *o3 = ft_hook_debris;
+    FtBearingTurn *o1 = ft_hook_func_80031F84; FtSound *o2 = ft_hook_Sound_queue_command_at; FtGenHook *o3 = ft_hook_debris;
     unsigned w, l, f, a, t, m, i, seed = 0, st_ctl = 0, b_ctl = 0, word_ctl = 0;
 
     memcpy(saved, ps1ram + SH_REC, SH_WIN); memcpy(savefx, ps1ram + SH_FX, sizeof savefx);
     memcpy(savetab, ps1ram + SH_TAB, sizeof savetab); memcpy(savekind, ps1ram + SH_KIND, sizeof savekind);
     memcpy(saveidx, St10_hopper_burst_points, 4);
-    ft_hook_func_80031F84 = sh_turn_hook; ft_hook_func_8001A050 = sh_sound_hook; ft_hook_debris = sh_pool;
+    ft_hook_func_80031F84 = sh_turn_hook; ft_hook_Sound_queue_command_at = sh_sound_hook; ft_hook_debris = sh_pool;
     for (w = 0; w < sizeof words / sizeof words[0]; w++)
     for (l = 0; l < sizeof lifes / sizeof lifes[0]; l++)
     for (f = 0; f < sizeof flagset / sizeof flagset[0]; f++)
@@ -174,7 +174,7 @@ void functest_st10_Stg_actor_shadow_take_hit(void) {
         }
     }
     FT_CHECK(st_ctl > 0 && b_ctl > 0 && word_ctl > 0);
-    ft_hook_func_80031F84 = o1; ft_hook_func_8001A050 = o2; ft_hook_debris = o3; D_80098844 = save44;
+    ft_hook_func_80031F84 = o1; ft_hook_Sound_queue_command_at = o2; ft_hook_debris = o3; D_80098844 = save44;
     memcpy(ps1ram + SH_REC, saved, SH_WIN); memcpy(ps1ram + SH_FX, savefx, sizeof savefx);
     memcpy(ps1ram + SH_TAB, savetab, sizeof savetab); memcpy(ps1ram + SH_KIND, savekind, sizeof savekind);
     memcpy(St10_hopper_burst_points, saveidx, 4);

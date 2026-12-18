@@ -39,7 +39,7 @@ void Stg_fx_spawn_kind5_at_pos(void *arg0);
 
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 
 void Pool_defer_classC0_free(u8 *arg0);
 

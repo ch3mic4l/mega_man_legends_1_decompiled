@@ -359,7 +359,7 @@ void Stg_intro_step(StgRec *rec) {
     case 22:
         if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
-            func_8001DA8C(0x238U);
+            Sce_flag_set(0x238U);
             pl->f00 |= 2;
             func_80031824((u8 *)rec);
         }
@@ -494,7 +494,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         if (D_800987B0[0] == 0) {
             Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
-            func_8001DA8C(0x239U);
+            Sce_flag_set(0x239U);
             obj->f08 = 1;
             obj->f09 = 0;
         }
@@ -657,7 +657,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
 
 extern u32 St12_route_actor_handlers[];
 void func_80051B68(u8 *, s32, s32, u32);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler St12_route_actor_handlers[f08], rebuilds the
  * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
  * The same function as st05's Stg_route_actor_run (identical asm: tools/families.py).
@@ -681,7 +681,7 @@ void Stg_route_actor_run(StgFx *h) {
         func_80051B68((u8 *)h, 1, -1, 0x01000008);
     }
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x104, 0x200, 1);
+        Shadow_queue_actor((u8 *)h, 0x104, 0x200, 1);
     }
 }
 
@@ -841,12 +841,12 @@ void Stg_route_aim_point(StgRec *obj) {
 }
 
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 /* If f44 differs from the halfword at +0xEA, adds f4C to it. Calls func_8002FEA4(obj, f44, 0, 0)
  * and Stg_route_actor_hit_on_contact(obj), copies the word +0xDC to +0xE0, and sets +0xDC to Math_distance_3s16_rec(pos at
  * +0x14, St12_route_points + 8 * k) (k = the byte at +0xEC). When the old +0xE0 is less than the new
  * +0xDC (signed): k is incremented; if it reaches 0xD, sets f09 to 3 and f4C to 0x200, calls
- * func_8001A050(0x180, pos) and returns. Otherwise sets f09 to 2, stores a = Bearing_between_svec(pos,
+ * Sound_queue_command_at(0x180, pos) and returns. Otherwise sets f09 to 2, stores a = Bearing_between_svec(pos,
  * St12_route_points + 8 * k) & 0xFFF into the halfword +0xE4, stores |f56 - a| & 0xFFF into the halfword
  * +0xE6 (replaced by 0x1000 minus it when it is >= 0x800), and stores half of the halfword +0xE6
  * into +0xE8.
@@ -881,7 +881,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
         if (next_point == 0xD) {
             obj->f09 = 3;
             obj->accel_x = 0x200;
-            func_8001A050(0x180, (StgPos *) pos_bytes);
+            Sound_queue_command_at(0x180, (StgPos *) pos_bytes);
             return;
         }
         obj->f09 = 2;

@@ -90,14 +90,14 @@ void Stg_entry_setup(void) {
     Map_overlay_select_stage_row(0);
 }
 
-void func_8001DA8C(u32 arg0);
+void Sce_flag_set(u32 arg0);
 extern u8 D_800989FC;
 
-/* Calls func_8001DA8C(0x600), then adds 1 to the byte D_800989FC. */
+/* Calls Sce_flag_set(0x600), then adds 1 to the byte D_800989FC. */
 void St02_set_scene_flag_600(void) {
     u8 *entry_flag;
 
-    func_8001DA8C(0x600);
+    Sce_flag_set(0x600);
     entry_flag = &D_800989FC;
     *entry_flag += 1;
 }

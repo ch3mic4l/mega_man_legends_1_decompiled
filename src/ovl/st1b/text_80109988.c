@@ -82,7 +82,7 @@ void Flutter_init_scene_animation_tracks(StgRec *arg0);
 
 /* Frame update of the track actor, variant 0 of its f03 table (Flutter_pool_40_kind_06_subhandlers[0]): the first frame (f08 0) runs the init
  * Flutter_init_scene_animation_tracks, then every frame the step Stg_step_scheduled_animation_b (f09 phase, fix to pos, the tracks); in any
- * phase but 0 and 5 it queues the shadow func_8002C8CC(rec, 0x32, 0x2AB, 0). Same family as st1e Stg_track_actor_frame_update. */
+ * phase but 0 and 5 it queues the shadow Shadow_queue_actor(rec, 0x32, 0x2AB, 0). Same family as st1e Stg_track_actor_frame_update. */
 void Stg_track_actor_frame_update(ObjHdr *h) {
     u32 phase;
 
@@ -92,7 +92,7 @@ void Stg_track_actor_frame_update(ObjHdr *h) {
     Stg_step_scheduled_animation_b((StgRec *)h);
     phase = ((StgRec *)h)->f09;
     if ((phase != 0) && (phase != 5)) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
     }
 }
 
@@ -102,7 +102,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
     PS1_FN(StgFxFn, Flutter_route_and_facing_actor_kinds[obj->f3])(obj);
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls St1b_route_actor_handlers[f08](rec). RotMatrixYXZ(the angles at +0x54, the matrix at +0x8C); ScaleMatrix(that matrix, (0x200, 0x200, 0x200)); pos is copied to +0xAC. If f00 mask 0x01 is set: func_80051B68(rec, 1, -1, 0x01000008). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x104, 0x200, 1).
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls St1b_route_actor_handlers[f08](rec). RotMatrixYXZ(the angles at +0x54, the matrix at +0x8C); ScaleMatrix(that matrix, (0x200, 0x200, 0x200)); pos is copied to +0xAC. If f00 mask 0x01 is set: func_80051B68(rec, 1, -1, 0x01000008). If f00 mask 0x02 is set: Shadow_queue_actor(rec, 0x104, 0x200, 1).
  * Kind 0 of the two-entry kind table Flutter_route_and_facing_actor_kinds (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *fx) {
     s32 scale[3];
@@ -121,7 +121,7 @@ void Stg_route_actor_run(StgFx *fx) {
         func_80051B68((u8 *)fx, 1, -1, 0x01000008U);
     }
     if (((StgRec *)fx)->f00 & 2) {
-        func_8002C8CC((u8 *)fx, 0x104, 0x200, 1);
+        Shadow_queue_actor((u8 *)fx, 0x104, 0x200, 1);
     }
 }
 
@@ -262,7 +262,7 @@ void Stg_route_aim_point(StgRec *obj) {
 }
 
 /* If f44 != the halfword at +0xEA: f44 += f4C. func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at +0xE0 = the word at +0xDC; the word at +0xDC = d = Math_distance_3s16_rec(rec+0x14, St1b_route_points + route->point * 8) (St1bRoute at +0xCC).
- If the old +0xE0 < d: i = ++route->point. If i == 0xD: f09 = 3, f4C = 0x200, func_8001A050(0x180, rec+0x14), return.
+ If the old +0xE0 < d: i = ++route->point. If i == 0xD: f09 = 3, f4C = 0x200, Sound_queue_command_at(0x180, rec+0x14), return.
  Otherwise f09 = 2; a = Bearing_between_svec(rec+0x14, St1b_route_points + i * 8) & 0xFFF, stored in route->heading; h = |f56 - a| & 0xFFF, stored in route->f1A, and if h >= 0x800 it becomes 0x1000 - h; route->f1C = route->f1A / 2.
  * Slot 1 of the route actor's mode table St1b_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *obj) {
@@ -296,7 +296,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
         if (next_point == 0xD) {
             obj->f09 = 3;
             obj->accel_x = 0x200;
-            func_8001A050(0x180, (StgPos *) pos_bytes);
+            Sound_queue_command_at(0x180, (StgPos *) pos_bytes);
             return;
         }
         obj->f09 = 2;

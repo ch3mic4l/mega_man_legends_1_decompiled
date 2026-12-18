@@ -347,10 +347,10 @@ void St17_apply_row_hit_to_stage_health(StgRec *obj, u8 *record_bytes) {
                     D_800C1B6C = 0;
                     *(u16 *)(record_bytes + 4) &= 0xFFFE; /* PS1-layout */
                 }
-                func_8001A050(0xA0, &((StgMove *)obj)->pos);
+                Sound_queue_command_at(0xA0, &((StgMove *)obj)->pos);
             }
         } else {
-            func_8001A050(0xA3, &((StgMove *)obj)->pos);
+            Sound_queue_command_at(0xA3, &((StgMove *)obj)->pos);
         }
     }
 }

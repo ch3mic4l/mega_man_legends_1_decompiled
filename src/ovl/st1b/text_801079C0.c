@@ -220,7 +220,7 @@ void Stg_intro_step(StgRec *rec) {
     case 22:
         if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
-            func_8001DA8C(0x238U);
+            Sce_flag_set(0x238U);
             pl->f00 |= 2;
             func_80031824((u8 *)rec);
         }
@@ -306,7 +306,7 @@ extern s16 Fade_timer;
  1: player f448 = 0x30, f09++, then continues into 2.
  2: if Fade_timer == 0: Player_post_request(rec pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; the halfword at +0x34C = 0xB4; pos = player pos; pos2 = pos; the 6 bytes at +0x36C = pos2; fix = player fix; fix2 = fix; pos.y -= 0x32; f09++.
  3: the halfword at +0x34C -= 1; if it is 0: f09++; continues into 4.
- 4: func_8002FEA4(rec, f44, 0, 0); Stg_walker_fall_to_ground(rec, func_8004B414(rec)); if D_800987B0[0] == 0: Actor_work_clear(player), player f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+ 4: func_8002FEA4(rec, f44, 0, 0); Stg_walker_fall_to_ground(rec, func_8004B414(rec)); if D_800987B0[0] == 0: Actor_work_clear(player), player f00 |= 2, Sce_flag_set(0x239), f08 = 1, f09 = 0.
  Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *obj) {
     PL_WORK *pl;
@@ -371,7 +371,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         if (D_800987B0[0] == 0) {
             Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
-            func_8001DA8C(0x239);
+            Sce_flag_set(0x239);
             obj->f08 = 1;
             obj->f09 = 0;
         }
@@ -661,13 +661,13 @@ void Stg_step_scheduled_animation(StgRec *obj) {
     Stg_trigger_slot5_vertex_scripts(obj);
 }
 
-/* If f08 == 0: Flutter_init_actor_vertex_cues(rec). Then Stg_step_scheduled_animation(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
+/* If f08 == 0: Flutter_init_actor_vertex_cues(rec). Then Stg_step_scheduled_animation(rec), Shadow_queue_actor(rec, 0x32, 0x2AB, 0). */
 void St1b_step_vertex_cue_actor(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Flutter_init_actor_vertex_cues((StgRec *)h);
     }
     Stg_step_scheduled_animation((StgRec *)h);
-    func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
+    Shadow_queue_actor((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 
 /* Runs the talk actor's lifecycle handler and copies vertex
@@ -731,7 +731,7 @@ void Flutter_step_talk_actor(StgRec *obj) {
         func_80032488(obj);
     }
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x32, 0x2AB, 0);
+        Shadow_queue_actor((u8 *)obj, 0x32, 0x2AB, 0);
     }
     if (!(PS1_GET_BYTES_HALF(tab) & 4)) {
         func_80051B68((u8 *)obj, 1, -1, 0);

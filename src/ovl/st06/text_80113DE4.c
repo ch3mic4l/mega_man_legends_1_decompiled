@@ -69,15 +69,15 @@ void Stg_step_scene_walk_cues(StgRec *actor) {
     case 2:
         actor->f0C = actor->f0C - 1;
         if (actor->f0C == 0) {
-            func_8001F158();
+            Scene_advance_script_record();
             actor->f0C = 3;
             actor->vel_x = 0;
             actor->f09 = actor->f09 + 1;
         }
         if (actor->fA6 != 0) {
-            func_8001A050(0x112, &actor->pos);
+            Sound_queue_command_at(0x112, &actor->pos);
             if (!(rand() & 3)) {
-                func_8001A050(0x171, &actor->pos);
+                Sound_queue_command_at(0x171, &actor->pos);
             }
         }
         /* fallthrough */
@@ -120,7 +120,7 @@ void St06_defer_record_3C0_free_40DC(StgRec *rec) {
 }
 
 /* Per-frame handler. Copies pos to pos2, fix.x/y/z/w to fix2 and rot to rot2; calls the handler St06_grounded_scene_actor_b_states[f08](record, fix.w).
- * When mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0). When state is non-zero calls func_80032488(record),
+ * When mask 2 of f00 is set calls Shadow_queue_actor(record, 0x30, 0x200, 0). When state is non-zero calls func_80032488(record),
  * else state = 1. */
 void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     s32 fx, fy, fz;
@@ -139,7 +139,7 @@ void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     ((StgMove *)((StgRec *)obj))->rot2 = ((StgMove *)((StgRec *)obj))->rot;
     PS1_FN(StgFn3, St06_grounded_scene_actor_b_states[((StgRec *)obj)->f08])(((StgRec *)obj), fix_w);
     if (((StgRec *)obj)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)obj), 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)obj), 0x30, 0x200, 0);
     }
     st = ((StgRec *)obj)->state;
     if (st != 0) {

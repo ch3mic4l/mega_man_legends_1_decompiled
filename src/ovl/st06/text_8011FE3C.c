@@ -43,7 +43,7 @@ typedef struct {
 } St06RouteEventRec;
 PS1_LAYOUT(St06RouteEventRec, 0xF0);
 
-/* Switch on the byte at record +0xEC (fEC; sub = record +0xCC, so sub+0x20 is fEC, sub+0x22 and +0x23 are bytes at +0xEE and +0xEF); the state byte is the step counter. Case 2: step 0 waits for D_80098A58 to have no 0x08000000, then func_80053A08(0, 0x17), f44 = 0; step 1 waits for +0xEE mask 1 clear and the same flag clear, then Cd_enqueue_7_id(0x140006); step 2 func_80053A08(0, 0x16); step 3 waits for the flag clear, then f09 = 0, func_8001A050(0x17C, pos), f44 = 0, Stg_route_aim_point(r), state = 0. Cases 5, 7 and 10: when the +0xEE mask (2, 4 or 8) is clear the state advances, otherwise func_8001A050(0x17D, pos) once (guarded by the byte at +0xEF) and f44 = 0; when the state is nonzero afterwards: f09 = 0, func_8001A050(0x17C, pos) when f44 is 0, +0xEF = 0, Stg_route_aim_point(r), state = 0 (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: step 0 plays 0x17D once, then waits for the flag clear, func_80053A08(0, 0x18) and sets the words at +0xDC and +0xE0 from Math_distance_3s16_rec on two rows of St06_route_segment_origins; step 1 f09 = 4, func_8001A050(0x17B, pos); later steps count the byte at +0xED down, then f09 = 1, f4C = 0xF, func_8001A050(0x17E, pos), state = 0. Case 13: while f44 > 0, func_8002FEA4(r, f44, 0, 0) and f44 -= f4C; then f03 = 1, f44/f08/f09/state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0. Default: f09 = 0, Stg_route_aim_point(r).
+/* Switch on the byte at record +0xEC (fEC; sub = record +0xCC, so sub+0x20 is fEC, sub+0x22 and +0x23 are bytes at +0xEE and +0xEF); the state byte is the step counter. Case 2: step 0 waits for D_80098A58 to have no 0x08000000, then func_80053A08(0, 0x17), f44 = 0; step 1 waits for +0xEE mask 1 clear and the same flag clear, then Cd_enqueue_7_id(0x140006); step 2 func_80053A08(0, 0x16); step 3 waits for the flag clear, then f09 = 0, Sound_queue_command_at(0x17C, pos), f44 = 0, Stg_route_aim_point(r), state = 0. Cases 5, 7 and 10: when the +0xEE mask (2, 4 or 8) is clear the state advances, otherwise Sound_queue_command_at(0x17D, pos) once (guarded by the byte at +0xEF) and f44 = 0; when the state is nonzero afterwards: f09 = 0, Sound_queue_command_at(0x17C, pos) when f44 is 0, +0xEF = 0, Stg_route_aim_point(r), state = 0 (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: step 0 plays 0x17D once, then waits for the flag clear, func_80053A08(0, 0x18) and sets the words at +0xDC and +0xE0 from Math_distance_3s16_rec on two rows of St06_route_segment_origins; step 1 f09 = 4, Sound_queue_command_at(0x17B, pos); later steps count the byte at +0xED down, then f09 = 1, f4C = 0xF, Sound_queue_command_at(0x17E, pos), state = 0. Case 13: while f44 > 0, func_8002FEA4(r, f44, 0, 0) and f44 -= f4C; then f03 = 1, f44/f08/f09/state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0. Default: f09 = 0, Stg_route_aim_point(r).
  * Slot 3 of the route actor's mode table St06_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *r) {
     St06RouteEventCC *route;
@@ -70,7 +70,7 @@ void Stg_route_point_event(StgRec *r) {
         } else if (st == 3) {
             if (!(D_80098A58 & 0x08000000)) {
                 r->f09 = 0;
-                func_8001A050(0x17C, &r->pos);
+                Sound_queue_command_at(0x17C, &r->pos);
                 r->vel_x = 0;
                 Stg_route_aim_point(r);
                 r->state = 0;
@@ -92,7 +92,7 @@ advance_state:
         goto settle;
 latch_wait:
         if (((u8 *)route)[0x23] == 0) /* PS1-layout */ {
-            func_8001A050(0x17D, &r->pos);
+            Sound_queue_command_at(0x17D, &r->pos);
             ((u8 *)route)[0x23] = 1; /* PS1-layout */
         }
         r->vel_x = 0;
@@ -100,7 +100,7 @@ settle:
         if (r->state != 0) {
             r->f09 = 0;
             if (r->vel_x == 0) {
-                func_8001A050(0x17C, &r->pos);
+                Sound_queue_command_at(0x17C, &r->pos);
             }
             ((u8 *)route)[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(r);
@@ -113,7 +113,7 @@ settle:
             r->state = r->state + 1;
         } else {
             if (((u8 *)route)[0x23] == 0) /* PS1-layout */ {
-                func_8001A050(0x17D, &r->pos);
+                Sound_queue_command_at(0x17D, &r->pos);
                 ((u8 *)route)[0x23] = 1; /* PS1-layout */
             }
             r->vel_x = 0;
@@ -121,7 +121,7 @@ settle:
         if (r->state != 0) {
             r->f09 = 0;
             if (r->vel_x == 0) {
-                func_8001A050(0x17C, &r->pos);
+                Sound_queue_command_at(0x17C, &r->pos);
             }
             ((u8 *)route)[0x23] = 0; /* PS1-layout */
             Stg_route_aim_point(r);
@@ -132,7 +132,7 @@ settle:
     case 12:
         if (r->state == 0) {
             if (((u8 *)route)[0x23] == 0) /* PS1-layout */ {
-                func_8001A050(0x17D, &r->pos);
+                Sound_queue_command_at(0x17D, &r->pos);
                 ((u8 *)route)[0x23] = 1; /* PS1-layout */
             }
             if (!(D_80098A58 & 0x08000000)) {
@@ -148,7 +148,7 @@ settle:
         } else if (r->state == 1) {
             if (!(D_80098A58 & 0x08000000)) {
                 r->f09 = 4;
-                func_8001A050(0x17B, &r->pos);
+                Sound_queue_command_at(0x17B, &r->pos);
                 r->state = r->state + 1;
             }
         } else {
@@ -157,7 +157,7 @@ settle:
             } else {
                 r->f09 = 1;
                 r->accel_x = 0xF;
-                func_8001A050(0x17E, &r->pos);
+                Sound_queue_command_at(0x17E, &r->pos);
                 r->state = 0;
             }
         }
@@ -214,19 +214,19 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
 }
 
-/* When Contact_probe_actor(mv) returns nonzero (v): Stage_idx_hit_mask_hp(mv), Stage_idx_damage_hit_mask(v, 0x8000), func_8001DA8C(0x30), func_8001DA8C(0x31C), func_8001A050(0x17F, pos). */
+/* When Contact_probe_actor(mv) returns nonzero (v): Stage_idx_hit_mask_hp(mv), Stage_idx_damage_hit_mask(v, 0x8000), Sce_flag_set(0x30), Sce_flag_set(0x31C), Sound_queue_command_at(0x17F, pos). */
 void Stg_route_actor_hit_on_contact(StgMove *mv) {
     s32 hit_val;
 
-    s32 func_8001A050(s32 id, StgPos *pos);
+    s32 Sound_queue_command_at(s32 id, StgPos *pos);
 
     hit_val = Contact_probe_actor((u8 *)mv);
     if (hit_val != 0) {
         Stage_idx_hit_mask_hp(PS1_A(mv)); /* the original passes the record where the definition takes a hit word (its result is dropped) */
         Stage_idx_damage_hit_mask(hit_val, 0x8000);
-        func_8001DA8C(0x30U);
-        func_8001DA8C(0x31CU);
-        func_8001A050(0x17F, &mv->pos);
+        Sce_flag_set(0x30U);
+        Sce_flag_set(0x31CU);
+        Sound_queue_command_at(0x17F, &mv->pos);
     }
 }
 
@@ -261,7 +261,7 @@ typedef struct {
 } St06PoseRec;
 PS1_LAYOUT(St06PoseRec, 0xAC);
 
-/* Copies pos (+0x14) to pos2 (+0x2C), fix to fix2 (the three words) and f28 to f40, rot (+0x54) to rot2 (+0x5C); calls the handler St06_facing_actor_handlers[f08](r); then RotMatrixYXZ(rot, matrix at +0x8C), ScaleMatrix with 0x200 on each axis, the pair at +0xAC = the pair at +0x14; when f00 has mask 1, func_80051B68(r, 1, -1, 0x20000008); when mask 2, func_8002C8CC(r, 0x104, 0x200, 1).
+/* Copies pos (+0x14) to pos2 (+0x2C), fix to fix2 (the three words) and f28 to f40, rot (+0x54) to rot2 (+0x5C); calls the handler St06_facing_actor_handlers[f08](r); then RotMatrixYXZ(rot, matrix at +0x8C), ScaleMatrix with 0x200 on each axis, the pair at +0xAC = the pair at +0x14; when f00 has mask 1, func_80051B68(r, 1, -1, 0x20000008); when mask 2, Shadow_queue_actor(r, 0x104, 0x200, 1).
  * Kind 1 of the two-entry kind table St06_route_and_facing_actor_subtypes (by f3): the per-frame wrapper of the standing actor whose state table holds Stg_facing_check. */
 void Stg_facing_actor_run(StgRec *r) {
     VECTOR scale;
@@ -294,7 +294,7 @@ void Stg_facing_actor_run(StgRec *r) {
         func_80051B68((u8 *)r, 1, -1, 0x20000008U);
     }
     if (r->f00 & 2) {
-        func_8002C8CC((u8 *)r, 0x104, 0x200, 1);
+        Shadow_queue_actor((u8 *)r, 0x104, 0x200, 1);
     }
 }
 

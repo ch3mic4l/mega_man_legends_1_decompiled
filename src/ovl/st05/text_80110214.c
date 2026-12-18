@@ -48,7 +48,7 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
@@ -126,7 +126,7 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
@@ -183,7 +183,7 @@ s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -270,7 +270,7 @@ void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
@@ -471,7 +471,7 @@ extern u8 D_800C4C48[];
 
 /* Per-frame step of a stage object with a mode handler table (St05_objcall_counter_object_handlers, indexed by the byte at +0x08), the sibling of St05_update_objcall_mode_object: copies the position (+0x14), the fixed-point
  * position (+0x1C) and the heading (+0x54) to their previous-frame copies, calls the mode's handler with the scene record (D_800C4C48) and the group at +0x348, and queues a shadow
- * (func_8002C8CC, 0x100, 0x200). Called through the object call table by Actor_step_pool_20. */
+ * (Shadow_queue_actor, 0x100, 0x200). Called through the object call table by Actor_step_pool_20. */
 void St05_update_objcall_counter_object(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
 
@@ -479,7 +479,7 @@ void St05_update_objcall_counter_object(ObjHdr *h) {
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     PS1_FN(StgFnS, St05_objcall_counter_object_handlers[obj->f08])(obj, (StgRec *)D_800C4C48, (StgCnt *)((u8 *)obj + 0x348)); /* PS1-layout: the group at +0x348 seen as a counter record */
-    func_8002C8CC((u8 *)obj, 0x100, 0x200, 0);
+    Shadow_queue_actor((u8 *)obj, 0x100, 0x200, 0);
 }
 
 void func_8002F9C4(u8 *, u8 *);
@@ -626,7 +626,7 @@ extern u32 St05_objcall_mode_object_handlers[];
  * animation number (+0xAC into +0xAD), copies the position (+0x14), the fixed-point position (+0x1C) and the heading (+0x54) to their previous-frame
  * copies, sets the colour halfword (+0x15E) to 0x4210 and the halfword at +0x34A to a random number, and calls the mode's handler. Then the
  * animation is restarted (func_800322A8, with 0 for the sub-frame) if the handler changed the number, stepped (func_80032488) if the flag 1 of
- * the group at +0x348 is set, and otherwise restarted at the byte +0xA4; last a shadow is queued (func_8002C8CC, 0x30, 0x200). Called through the
+ * the group at +0x348 is set, and otherwise restarted at the byte +0xA4; last a shadow is queued (Shadow_queue_actor, 0x30, 0x200). Called through the
  * object call table by Actor_step_pool_20. What the object is in the game is not known. */
 void St05_update_objcall_mode_object(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -645,7 +645,7 @@ void St05_update_objcall_mode_object(ObjHdr *h) {
     } else {
         func_800322A8((u8 *)obj, obj->prev_anim_id, obj->fA4);
     }
-    func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+    Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
 }
 
 /* Init: f02 = 0, f00 |= 2, func_8002F9C4, then f02 = 0xC; f15C = 0x200, f54 = f58 = 0, word at +0x64 = 0, f158 = 0x02000200, sub flags = 1, sub f4/f6 = 0; func_800322A8(rec, 9, 0); f08++. */
@@ -728,9 +728,9 @@ void St05_defer_class40_free_0B78(StgRec *rec) {
 }
 
 extern u32 St05_actor_slot_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
-/* Saves pos2, fix2 and rot2; calls St05_actor_slot_handlers[f03](rec, f28); if f00 & 2, func_8002C8CC(rec, 0xC, 0x200, 0).
+/* Saves pos2, fix2 and rot2; calls St05_actor_slot_handlers[f03](rec, f28); if f00 & 2, Shadow_queue_actor(rec, 0xC, 0x200, 0).
  * Entry of the kind table St05_pool_20_kind_10_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -745,7 +745,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     PS1_FN(StgFn2, St05_actor_slot_handlers[obj->f03])(obj, PS1_P(s32, context_address));
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0xC, 0x200, 0);
     }
 }
 

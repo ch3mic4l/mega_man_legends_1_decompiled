@@ -72,7 +72,7 @@ void Stg_interactive_object_state(StgRec *rec) {
     case 5:
         if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)rec, 1, 0);
-            func_8001A050(0x103, &rec->pos);
+            Sound_queue_command_at(0x103, &rec->pos);
         } else {
             rec->f08 = rec->f08 + 1;
         }
@@ -90,7 +90,7 @@ void Stg_interactive_object_state(StgRec *rec) {
                 s32 amount = (((u32)(v & 0x7F) << 8) | rec->f0E) * 10; /* multiplied by 10 here and divided back at the call, as the original does (ruling FP5-Q1 (a), user 2026-12-01) */
 
                 Moji_start_row_message(2, 1, amount / 10, 0);
-                func_8001DA8C((s8)rec->f0C + 0x400);
+                Sce_flag_set((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
                 Moji_start_row_message(2, 2, 0, 0);
             } else {
@@ -101,7 +101,7 @@ void Stg_interactive_object_state(StgRec *rec) {
                 } else {
                     Moji_start_row_message(2, 0, rec->f0E, 0);
                 }
-                func_8001DA8C((s8)rec->f0C + 0x400);
+                Sce_flag_set((s8)rec->f0C + 0x400);
                 pl->f448 = 0x35;
             }
         } else {
@@ -115,7 +115,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         }
         if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)rec, 2, 0);
-            func_8001A050(0x104, &rec->pos);
+            Sound_queue_command_at(0x104, &rec->pos);
         } else {
             rec->f08 = rec->f08 + 1;
         }
@@ -202,7 +202,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
     case 3:
         Moji_start_slot_message(4, D_8008CE74, -1);
         func_800322A8((u8 *)rec, 1, 0);
-        func_8001A050(0x103, &rec->pos);
+        Sound_queue_command_at(0x103, &rec->pos);
         rec->f09 += 1;
         /* fallthrough */
     case 4:
@@ -400,7 +400,7 @@ void *Stg_turn_offset_by_heading(void *out_position, s32 yaw, s16 z_extent, s16 
 /* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
- * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
+ * Sound_queue_command_at(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
  * Called by Stg_interactive_object_spawn_three (slot 3 of the interactive object's f08 table) once per spawn. */
 s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgRec *spawned;
@@ -425,7 +425,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
         spawned->fA0 = 0x10;
         rec_move->pos = rec_move->pos2;
         rec_move->fix = rec_move->fix2;
-        func_8001A050(0xB2, &rec_move->pos);
+        Sound_queue_command_at(0xB2, &rec_move->pos);
     }
     return spawned != NULL;
 }

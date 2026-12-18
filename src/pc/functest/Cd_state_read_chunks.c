@@ -8,7 +8,7 @@
  *     1; 4 finishes the request;
  *   - the consumer: the sub-state Cd_chunk_substate (`sltiu 10`, others only step the ring) 0 reads the record header (type -1: Cd_state 4 and return, the flag left
  *     set), stores the type, the byte and sector counts and per type the parameters, sets the sub-state to type + 1 (types 4, 9, 10: the image goes out at once,
- *     sub-state 0); 1, 8, 9 copy data (0x800 bytes by func_800176DC, the rest byte by byte, 8 and 9 only when their flag byte is set); 2 and 4 send one 32 x 32
+ *     sub-state 0); 1, 8, 9 copy data (0x800 bytes by Memory_copy_blocks32, the rest byte by byte, 8 and 9 only when their flag byte is set); 2 and 4 send one 32 x 32
  *     block per sector by LoadImage; 6 is the sound bank (header copy by Memory_copy_words and SsVabOpenHeadSticky, then SsVabTransBodyPartly until it answers the
  *     bank's own id, SsVabTransCompleted(1) after each); every sector clears its flag and steps Cd_ring_read_slot (10 wraps to 0).
  *
@@ -30,7 +30,7 @@
 void Cd_state_read_chunks(void);
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
 void Memory_copy_blocks16(void *src, void *dst, s32 count);
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 
 #define D7A8 0x0987A8u   /* Cd_ring_read_slot: the ring slot being consumed */
 #define D828 0x098828u   /* Cd_state_ticks: the delay / timeout counter */
@@ -318,7 +318,7 @@ static void model(void) {
                 break;
             case 1:
                 if (r32(W) >= 0x800) {
-                    func_800176DC(host(rec), host(r32(W + 8)), 0x40);
+                    Memory_copy_blocks32(host(rec), host(r32(W + 8)), 0x40);
                     w32(W, r32(W) - 0x800);
                     w32(W + 8, r32(W + 8) + 0x800);
                 } else {
@@ -366,7 +366,7 @@ static void model(void) {
                         w32(SUB, 0);
                     }
                 } else if ((s32)r32(W + 0x14) >= 0x800) {
-                    func_800176DC(host(rec), host(r32(W + 0x18)), 0x40);
+                    Memory_copy_blocks32(host(rec), host(r32(W + 0x18)), 0x40);
                     w32(W + 0x18, r32(W + 0x18) + 0x800);
                     w32(W + 0x14, r32(W + 0x14) - 0x800);
                 } else if (r32(W + 0x14) != 0) {
@@ -389,7 +389,7 @@ static void model(void) {
                 n = r32(SUB) == 8 ? W + 0x10 : W + 0x14; /* the target word; its flag byte follows it */
                 if (r32(W) >= 0x800) {
                     if (r8(n + 4) != 0) {
-                        func_800176DC(host(rec), host(r32(n)), 0x40);
+                        Memory_copy_blocks32(host(rec), host(r32(n)), 0x40);
                     }
                     w32(W, r32(W) - 0x800);
                     w32(n, r32(n) + 0x800);

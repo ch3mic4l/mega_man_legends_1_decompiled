@@ -13,7 +13,7 @@
  *   - 3: the pitch turn and angle update as in 2 (no yaw); then, when the word St05_shooting_turn_kind equals the byte O+3, S+0x38 is 0 and the word O+0x80 is not above 0xC7FFFF (unsigned): q = func_80031518(); the word
  *     S+0x50 = q; q != 0: the byte q+0 = 1, q+2 = 0x2E, q+3 = 0x40 (S+0x3A == 3) or 0x41, the halfword q+0x64 = O+0x56, q+0x66 = ([S+0x3C] halfword + 0x400) & 0xFFF, the 8 bytes at q+0x14 = the 8 bytes at
  *     O + 8 * [S+0x3A] + 0x180 (both loaded before either is stored), the words q+0x1C / 0x20 / 0x24 = the halfwords q+0x14 / 0x16 / 0x18 << 16 (each read back from memory, q read again from S+0x50 each time),
- *     the halfword S+0x38 = 5 (before the call), func_8001A050(0xE3, O + 0x14). Then the halfword S+4 (lh): nonzero: minus 1, done; zero: St05_shooting_turn_kind == the byte O+3: O+0xA + 1 and S+4 = 0x1E; else the halfword S+0 | 1 and
+ *     the halfword S+0x38 = 5 (before the call), Sound_queue_command_at(0xE3, O + 0x14). Then the halfword S+4 (lh): nonzero: minus 1, done; zero: St05_shooting_turn_kind == the byte O+3: O+0xA + 1 and S+4 = 0x1E; else the halfword S+0 | 1 and
  *     the byte O+0xF & 0xFE.
  *   - 4: S+4 = S+4 - 1 (halfword); when the new halfword is negative: the halfword S+0 | 1; St05_shooting_turn_kind = (St05_shooting_turn_kind + 1) % 3 (the signed remainder, from the compiler's multiply by 0x55555556); the byte O+0xF & 0xFE.
  *
@@ -605,12 +605,12 @@ static int run_case(const Case *c, int controls) {
     ft_gen_hook = gen_hook;
     ft_hook_func_80031BEC = h_turn;
     ft_hook_func_80031518 = h_alloc;
-    ft_hook_func_8001A050 = h_snd;
+    ft_hook_Sound_queue_command_at = h_snd;
     st05__Stg_turn_shoot_substate((StgRec *)(ps1ram + O_OBJ));
     ft_gen_hook = NULL;
     ft_hook_func_80031BEC = NULL;
     ft_hook_func_80031518 = NULL;
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     spd = sp_find();
     sp_restore();
 
@@ -736,12 +736,12 @@ void functest_st05_Stg_turn_shoot_substate(void) {
     ft_gen_hook = gen_hook;
     ft_hook_func_80031BEC = h_turn;
     ft_hook_func_80031518 = h_alloc;
-    ft_hook_func_8001A050 = h_snd;
+    ft_hook_Sound_queue_command_at = h_snd;
     st05__Stg_turn_shoot_substate((StgRec *)(ps1ram + O_OBJ));
     ft_gen_hook = NULL;
     ft_hook_func_80031BEC = NULL;
     ft_hook_func_80031518 = NULL;
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     FT_CHECK(memcmp(ps1ram, shadow, PS1_RAM_SIZE) == 0);
     FT_CHECK(sp_find() == 0);
     g_scratch[0x1FFF] ^= 0x10; /* the controls of the whole-scratchpad comparison itself */

@@ -291,7 +291,7 @@ FtPosMove *ft_hook_Position_add_rotated_offset;
 FtProbeRec *ft_hook_func_8004B414;
 FtProbeRec *ft_hook_func_80048E6C;
 FtProbeRec *ft_hook_Contact_probe_actor;
-FtSound *ft_hook_func_8001A050;
+FtSound *ft_hook_Sound_queue_command_at;
 FtHeight *ft_hook_func_80048EA4;
 FtAlloc *ft_hook_func_80031518;
 FtLaunchAim *ft_hook_Math_aim_at_target_with_lead;
@@ -314,7 +314,7 @@ s32 __real_func_8004B414(u8 *rec);
 s32 __real_func_80048E6C(u8 *rec);
 s32 __real_Contact_probe_actor(u8 *rec);
 s32 __real_func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3);
-s32 __real_func_8001A050(s32 id, StgPos *pos);
+s32 __real_Sound_queue_command_at(s32 id, StgPos *pos);
 u8 *__real_func_80031518(void);
 
 void __wrap_func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c) {
@@ -333,14 +333,14 @@ void __wrap_Position_add_rotated_offset(s16 *pos, s32 *fix, s32 ang, s32 a, s32 
     }
 }
 
-/* st00 Stg_anim_palette16_step's image copy (st00_Stg_anim_palette16_step.c): the hook records the call and may forward to __real_func_800176DC */
-FtBlockCopy *ft_hook_func_800176DC;
-void __real_func_800176DC(void *src, void *dst, s32 blocks);
-void __wrap_func_800176DC(void *src, void *dst, s32 blocks) {
-    if (ft_hook_func_800176DC != NULL) {
-        ft_hook_func_800176DC(src, dst, blocks);
+/* st00 Stg_anim_palette16_step's image copy (st00_Stg_anim_palette16_step.c): the hook records the call and may forward to __real_Memory_copy_blocks32 */
+FtBlockCopy *ft_hook_Memory_copy_blocks32;
+void __real_Memory_copy_blocks32(void *src, void *dst, s32 blocks);
+void __wrap_Memory_copy_blocks32(void *src, void *dst, s32 blocks) {
+    if (ft_hook_Memory_copy_blocks32 != NULL) {
+        ft_hook_Memory_copy_blocks32(src, dst, blocks);
     } else {
-        __real_func_800176DC(src, dst, blocks);
+        __real_Memory_copy_blocks32(src, dst, blocks);
     }
 }
 
@@ -364,13 +364,13 @@ s32 __wrap_func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3) {
     return ft_hook_func_80048EA4 != NULL ? ft_hook_func_80048EA4(pos, vec, arg2, arg3) : __real_func_80048EA4(pos, vec, arg2, arg3);
 }
 
-s32 __wrap_func_8001A050(s32 id, StgPos *pos) {
-    if (ft_hook_func_8001A050_word != NULL) { ft_hook_func_8001A050_word(id, pos); return 0; }
-    if (ft_hook_func_8001A050 != NULL) {
-        ft_hook_func_8001A050(id, pos);
+s32 __wrap_Sound_queue_command_at(s32 id, StgPos *pos) {
+    if (ft_hook_Sound_queue_command_at_word != NULL) { ft_hook_Sound_queue_command_at_word(id, pos); return 0; }
+    if (ft_hook_Sound_queue_command_at != NULL) {
+        ft_hook_Sound_queue_command_at(id, pos);
         return 0;
     }
-    __real_func_8001A050(id, pos);
+    __real_Sound_queue_command_at(id, pos);
     return 0;
 }
 
@@ -714,7 +714,7 @@ FTG_V(FTG_ENQ2, Cd_enqueue_2, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 FTG_V(FTG_B314, Sound_key_off_voices_15_to_23, (void), (), 0, 0, 0)
 FTG_R(FTG_53A08, func_80053A08, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_V(FTG_53A30, Moji_work_stop_all, (void), (), 0, 0, 0)
-FTG_V(FTG_DA8C, func_8001DA8C, (u32 n), (n), n, 0, 0)
+FTG_V(FTG_DA8C, Sce_flag_set, (u32 n), (n), n, 0, 0)
 /* The message-window test runs this query for real with its generic hook set. */
 FtCdReady *ft_hook_cd_ready;
 s32 __real_Cd_is_reading(void);
@@ -722,7 +722,7 @@ s32 __wrap_Cd_is_reading(void) {
     return ft_hook_cd_ready ? ft_hook_cd_ready() : __real_Cd_is_reading();
 }
 FTG_V(FTG_DCD0, Sce_flag_clear, (u32 n), (n), n, 0, 0)
-FTG_V(FTG_F158, func_8001F158, (void), (), 0, 0, 0)
+FTG_V(FTG_F158, Scene_advance_script_record, (void), (), 0, 0, 0)
 /* C functions called from func_80103B10's own overlay: no --wrap reaches them (tools/pc/configure_pc.py, FUNCTEST_OVL_DOUBLES); the weakened
  * original is `__real_<name>`, this definition replaces the symbol */
 FTG_D(FTG_5C18, st05__Stg_spawn_list_by_index, (s32 a), (a), a, 0, 0)
@@ -825,16 +825,16 @@ FTG_R(FTG_4327C, Game_zenny_cannot_pay, (s32 cost), (cost), cost, 0, 0)
 
 /* St05_actor_shadow_step's two callees that no test replaced before (st05_func_8010A9EC.c; its other callees have their hooks above): main's effect starter, whose fourth argument rides in the upper half of the
  * hook's third (the generic hook has three), and the overlay's damage handler Stg_actor_shadow_take_hit (C now, called inside its overlay: a double like FTG_D's, but returning s32; with the hook set it records the call and returns 1) */
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void __real_func_8002C8CC(u8 *a, s32 b, s32 c, s32 d);
-void __wrap_func_8002C8CC(u8 *a, s32 b, s32 c, s32 d) {
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void __real_Shadow_queue_actor(u8 *a, s32 b, s32 c, s32 d);
+void __wrap_Shadow_queue_actor(u8 *a, s32 b, s32 c, s32 d) {
     if (ft_gen_hook != NULL) {
         ft_gen_hook(FTG_C8CC, FTG_ARG(a), FTG_ARG(b), FTG_ARG(((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32)));
     } else {
-        __real_func_8002C8CC(a, b, c, d);
+        __real_Shadow_queue_actor(a, b, c, d);
     }
 }
-_Static_assert(FT_SAME_TYPE(__wrap_func_8002C8CC, func_8002C8CC), "__wrap_func_8002C8CC vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Shadow_queue_actor, Shadow_queue_actor), "__wrap_Shadow_queue_actor vs its declaration");
 s32 __real_st05__Stg_actor_shadow_take_hit(StgRec *a);
 s32 st05__Stg_actor_shadow_take_hit(StgRec *a) {
     if (ft_gen_hook != NULL) {
@@ -846,7 +846,7 @@ s32 st05__Stg_actor_shadow_take_hit(StgRec *a) {
 _Static_assert(FT_SAME_TYPE(st05__Stg_actor_shadow_take_hit, Stg_actor_shadow_take_hit), "st05__Stg_actor_shadow_take_hit vs Stg_actor_shadow_take_hit (include/ovl/st05obj.h)");
 _Static_assert(FT_SAME_TYPE(__real_st05__Stg_actor_shadow_take_hit, Stg_actor_shadow_take_hit), "__real_st05__Stg_actor_shadow_take_hit vs Stg_actor_shadow_take_hit");
 
-/* Stg_turn_shoot_substate's two callees that no test replaced before (st05_Stg_turn_shoot_substate.c; its other three, func_80031BEC, func_80031518 and func_8001A050, have their own hooks above): the pitch turn (the hook gets the two
+/* Stg_turn_shoot_substate's two callees that no test replaced before (st05_Stg_turn_shoot_substate.c; its other three, func_80031BEC, func_80031518 and Sound_queue_command_at, have their own hooks above): the pitch turn (the hook gets the two
  * vectors as host pointers and the base angle and the limit packed into one word) and the model-block routine */
 s32 __real_Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim);
 s32 __wrap_Bearing_step_pitch(SVECTOR *a, SVECTOR *b, s16 base, s16 lim) {
@@ -1315,9 +1315,9 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_8002FEA4, func_8002FEA4), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_Position_add_rotated_offset, Position_add_rotated_offset), "__real_Position_add_rotated_offset vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_Position_add_rotated_offset, Position_add_rotated_offset), "__wrap_Position_add_rotated_offset vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Position_add_rotated_offset, Position_add_rotated_offset), "the position hook vs the declaration of Position_add_rotated_offset");
-_Static_assert(FT_SAME_TYPE(__real_func_800176DC, func_800176DC), "__real_func_800176DC vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800176DC, func_800176DC), "__wrap_func_800176DC vs its declaration");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_800176DC, func_800176DC), "the block copy hook vs the declaration of func_800176DC");
+_Static_assert(FT_SAME_TYPE(__real_Memory_copy_blocks32, Memory_copy_blocks32), "__real_Memory_copy_blocks32 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Memory_copy_blocks32, Memory_copy_blocks32), "__wrap_Memory_copy_blocks32 vs its declaration");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Memory_copy_blocks32, Memory_copy_blocks32), "the block copy hook vs the declaration of Memory_copy_blocks32");
 _Static_assert(FT_SAME_TYPE(__real_func_8004B414, func_8004B414), "__real_func_8004B414 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_8004B414, func_8004B414), "__wrap_func_8004B414 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_800341BC, func_800341BC), "__real_func_800341BC vs its declaration");
@@ -1329,8 +1329,8 @@ _Static_assert(FT_SAME_TYPE(__wrap_func_80048E6C, func_80048E6C), "__wrap_func_8
 _Static_assert(FT_SAME_TYPE(__real_func_80048EA4, func_80048EA4), "__real_func_80048EA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80048EA4, func_80048EA4), "__wrap_func_80048EA4 vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80048EA4, func_80048EA4), "the height hook vs the declaration of func_80048EA4");
-_Static_assert(FT_SAME_TYPE(__real_func_8001A050, func_8001A050), "__real_func_8001A050 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8001A050, func_8001A050), "__wrap_func_8001A050 vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Sound_queue_command_at, Sound_queue_command_at), "__real_Sound_queue_command_at vs its declaration");
+_Static_assert(FT_SAME_TYPE(__wrap_Sound_queue_command_at, Sound_queue_command_at), "__wrap_Sound_queue_command_at vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80031BEC, func_80031BEC), "__real_func_80031BEC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031BEC, func_80031BEC), "__wrap_func_80031BEC vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_Mesh_draw_indexed_colours, Mesh_draw_indexed_colours), "__real_Mesh_draw_indexed_colours vs its declaration");
@@ -2715,7 +2715,7 @@ u32 * __wrap_ClearOTagR(u32 *a,s32 b) { return ft_hook_solsw105?(u32 *)(intptr_t
 void __real_pc_hook_idle(int a);
 void __wrap_pc_hook_idle(int a) { if(ft_hook_solsw105)ft_hook_solsw105(FTG_FRAME_IDLE,a,0,0);else __real_pc_hook_idle(a); }
 
-FtSoundWord *ft_hook_func_8001A050_word;
+FtSoundWord *ft_hook_Sound_queue_command_at_word;
 
 int ft_stage_event_wrap;
 

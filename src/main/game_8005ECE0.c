@@ -1850,16 +1850,16 @@ void Player_resume_sounds(u8 *player) {
     bits = pl->f174 & 0xC0;
     if (bits != 0 && bits == 0x40) {
         if (pl->f170 == 4 && pl->attack_phase == 2) {
-            func_8001A050(0x123, &pl->weapon_pos);
+            Sound_queue_command_at(0x123, &pl->weapon_pos);
         }
         if (pl->f170 == 7 && pl->attack_phase == 2) {
-            func_8001A050(0x12B, &pl->weapon_pos);
+            Sound_queue_command_at(0x12B, &pl->weapon_pos);
         }
         if (pl->f170 == 0xC && pl->attack_phase == 2) {
-            func_8001A050(0x134, &pl->weapon_pos);
+            Sound_queue_command_at(0x134, &pl->weapon_pos);
         }
         if (pl->f170 == 0xD && pl->attack_phase == 2) {
-            func_8001A050(0x136, &pl->weapon_pos);
+            Sound_queue_command_at(0x136, &pl->weapon_pos);
         }
     }
 }

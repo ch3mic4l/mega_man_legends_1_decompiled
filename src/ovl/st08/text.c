@@ -25,7 +25,7 @@
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 
 s32 func_80048E6C(u8 *arg0);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 extern u16 Game_stage;
 
@@ -98,7 +98,7 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = rect_off;
     switch (entry) {
     case 0:
-        func_8001DA8C(0x31B);
+        Sce_flag_set(0x31B);
         PS1_RAM_REF(s8, D_800B55FE[0]) = 0;
         if (D_800C1B62[0] >= 5) {
             Stage_idx_swap_node(Map_cell_tile(D_80112974), 0x93300);
@@ -237,14 +237,14 @@ void Stg_step_area_entry_requests(StgRec *controller) {
                 St08_set_stage_entry_request(8, 4, 0, 0, 0);
             } else if (Sce_flag_test(0x606) != 0) {
                 D_800C1B88 = 0;
-                func_8001DA8C(0x200);
+                Sce_flag_set(0x200);
                 St08_set_stage_entry_request(5, 0, 0x426, -1, 0x239F);
             }
             Sce_flag_clear(0x604);
             Sce_flag_clear(0x605);
         }
         if (player->f16B & 2) {
-            func_8001DA8C(0x607);
+            Sce_flag_set(0x607);
         } else {
             Sce_flag_clear(0x607);
         }
@@ -591,9 +591,9 @@ void St08_area_spawn_then_unlock_museum_door_b(StgRec *r) {
  * with scene flag 0x22E set and 0x22F clear, it sets 0x22F. It always sets 0x1FF and returns 0. */
 s32 St08_flag_1FF_set_with_flag_22F(StgRec *r) {
     if ((r->f04 == 0) && (Sce_flag_test(0x22E) != 0) && (Sce_flag_test(0x22F) == 0)) {
-        func_8001DA8C(0x22F);
+        Sce_flag_set(0x22F);
     }
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
@@ -618,9 +618,9 @@ s32 St08_flag_1FF_set_with_flag_7E6(StgRec *r) {
         if ((Sce_flag_test(0x55U) != 0) && (Sce_flag_test(0x233U) == 0)) {
             Scene_spawn_preserving_slot(&PS1_RAM_REF(u8, St08_area_1_spawn_flag_55));
         }
-        func_8001DA8C(0x7E6U);
+        Sce_flag_set(0x7E6U);
     }
-    func_8001DA8C(0x1FFU);
+    Sce_flag_set(0x1FFU);
     return 0;
 }
 
@@ -643,13 +643,13 @@ s32 St08_flag_1FF_set_with_flag_233_spawns(StgRec *r) {
         Scene_spawn_preserving_slot(St08_area_5_spawn_pair);
         Scene_spawn_preserving_slot(St08_area_5_spawn_pair + 0x14);
     }
-    func_8001DA8C(0x1FFU);
+    Sce_flag_set(0x1FFU);
     return 0;
 }
 
-/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
+/* An area handler (TitleCtl): sets scene flag 0x1FF (Sce_flag_set), which switches Stg_area_handler_run to its second table, and returns 0. */
 s32 Stg_flag_1FF_set(StgRec *r) {
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
@@ -942,7 +942,7 @@ void Stg_update_score_scene(void *record) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
-            func_8001A050(0x163, &((PL_WORK *)D_800B51B0)->pos); D_800AD146 = 0x1E;
+            Sound_queue_command_at(0x163, &((PL_WORK *)D_800B51B0)->pos); D_800AD146 = 0x1E;
             Cd_enqueue_4_id(0x2001000F); D_800C4C52[0] = 0;
             D_800C4C58 = 0; D_800C4C54[0] = 0; Actor_work_clear(D_800B51B0);
             func_80053A08(2, 0x1A); func_80053A08(1, 0x23);
@@ -952,7 +952,7 @@ void Stg_update_score_scene(void *record) {
     case 5: Stg_step_score_round(controller); break;
     case 6:
         if (func_80042238(D_800B51B0)) {
-            func_8001A050(0x163, &((PL_WORK *)D_800B51B0)->pos); Sound_request_mix_fade(0x40);
+            Sound_queue_command_at(0x163, &((PL_WORK *)D_800B51B0)->pos); Sound_request_mix_fade(0x40);
             Moji_stop_slot(2); Moji_stop_slot(3); Moji_stop_slot(1);
             func_80053A08(0, 0x1F); controller->f04 = 7;
         }
@@ -968,17 +968,17 @@ void Stg_update_score_scene(void *record) {
                 if (Sce_flag_test(0x314) == 0) {
                     if (St08_score_rank == 0) {
                         if (*round != 3) goto first_plain;
-                        Moji_set_call_index(100); func_80053A08(0, 7); func_8001DA8C(0x314);
-                        Sound_queue_command(0x1C, 1, 0); func_8001A050(0x164, &((PL_WORK *)D_800B51B0)->pos);
+                        Moji_set_call_index(100); func_80053A08(0, 7); Sce_flag_set(0x314);
+                        Sound_queue_command(0x1C, 1, 0); Sound_queue_command_at(0x164, &((PL_WORK *)D_800B51B0)->pos);
                     } else {
                         if (*round != 3) goto other_plain;
-                        Moji_set_call_index(100); func_8001DA8C(0x314); func_80053A08(0, 5);
+                        Moji_set_call_index(100); Sce_flag_set(0x314); func_80053A08(0, 5);
                         Sound_queue_command(0x1B, 1, 0);
                     }
                 } else if (St08_score_rank == 0) {
                 first_plain:
                     St08_set_message_value_by_count(controller); func_80053A08(0, 6);
-                    Sound_queue_command(0x1C, 1, 0); func_8001A050(0x164, &((PL_WORK *)D_800B51B0)->pos);
+                    Sound_queue_command(0x1C, 1, 0); Sound_queue_command_at(0x164, &((PL_WORK *)D_800B51B0)->pos);
                 } else {
                 other_plain:
                     St08_set_message_value_by_count(controller); func_80053A08(0, 4);
@@ -1047,9 +1047,9 @@ extern u32 D_800BC7F0;
 extern u8 St08_scene_actor_spawn_record[];
 extern u8 D_8011324C[];
 extern u8 D_801132EC[];
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 
-/* State byte f05. 0: Scene_spawn_record(St08_scene_actor_spawn_record) returns an object whose byte 6 has mask 0x20 cleared; Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and func_8001F158(). */
+/* State byte f05. 0: Scene_spawn_record(St08_scene_actor_spawn_record) returns an object whose byte 6 has mask 0x20 cleared; Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = address of D_8011324C, fA4 = address of D_801132EC, f05 = 1 and falls into case 1. 1: when func_80042238(player) is non-zero: player kind = 3, player f09 = 0, mask 2 cleared from player f00, f05 = f06 = f07 = 0, f04++ and Scene_advance_script_record(). */
 void St08_step_scene_actor_setup(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgRec *obj;
@@ -1072,7 +1072,7 @@ void St08_step_scene_actor_setup(StgRec *r) {
             r->f06 = 0;
             r->f07 = 0;
             r->f04 = r->f04 + 1;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -1147,7 +1147,7 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
         *(u8 *)&D_800C3571 = 0xFF;
         D_800C3570 = 2;
         player->f00 |= 3;
-        func_8001DA8C(0x22E);
+        Sce_flag_set(0x22E);
         scene->f00 = 0;
         break;
     }
@@ -1157,7 +1157,7 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
 void St08_idle_fade_cue(StgRec *r) {}
 
 
-/* State byte f06. 0: Fade_start_task(0xA), f06 = 1. 1: when Fade_timer is 0 it calls func_8001F158(). */
+/* State byte f06. 0: Fade_start_task(0xA), f06 = 1. 1: when Fade_timer is 0 it calls Scene_advance_script_record(). */
 void St08_fade_and_advance_scene_script(StgRec *r) {
     u32 state;
 
@@ -1169,7 +1169,7 @@ void St08_fade_and_advance_scene_script(StgRec *r) {
         break;
     case 1:
         if (Fade_timer == 0) {
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }

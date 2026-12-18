@@ -28,7 +28,7 @@ u8 *func_80031618(void);
  * effects per frame at positions from the table at record offset 0x180 (index from the 0x50E
  * cursor times 3), each coordinate jittered by (rand() & 0xFF) - 0x80; it bumps the cursor
  * (reset to 0 at 5 or more), decrements f0B, advances f09 when f0B reaches 0 and calls
- * func_8001DA8C(0x6C) when f0B is 0xA. Cases 2 to 7 each advance f09; case 8 does nothing. */
+ * Sce_flag_set(0x6C) when f0B is 0xA. Cases 2 to 7 each advance f09; case 8 does nothing. */
 void MainGate_step_kind_16_joint_bursts(StgRec *rec) {
     s32 n;
     s32 i;
@@ -80,7 +80,7 @@ void MainGate_step_kind_16_joint_bursts(StgRec *rec) {
             rec->f09 = rec->f09 + 1;
         }
         if (rec->f0B == 0xA) {
-            func_8001DA8C(0x6C);
+            Sce_flag_set(0x6C);
             return;
         }
         break;
@@ -289,11 +289,11 @@ STATIC_ASSERT(STG_OFF(St1aCarrier, attachment) == 0x1F8, st1a_carrier_attachment
 
 /* Per frame, switch on state, with the sub-record at record offset 0x440. State 0 copies the
  * player pos into it; 1 turns toward it with func_80031BEC (adding the step to f56) and, once
- * the step is 0, sets sub fields and calls func_8001A050(0x1EB) (plus 0x1FC one time in four by
+ * the step is 0, sets sub fields and calls Sound_queue_command_at(0x1EB) (plus 0x1FC one time in four by
  * rand() & 3); 2 turns toward the player and adds D_80132F10[fA4] to pos.y; 3 waits for fA7 < 0
- * (func_8001A050(0x1EC)); 4 turns toward the player for the first 9 counts of the halfword at
+ * (Sound_queue_command_at(0x1EC)); 4 turns toward the player for the first 9 counts of the halfword at
  * sub+0xC8, calls func_8002FEA4(record, 0x400, 0, 0), ends when St1a_pos_in_octagon_inner(&pos) is 0
- * (func_8001A050(0x1ED)) and spawns a func_80031618 effect at the position at record offset
+ * (Sound_queue_command_at(0x1ED)) and spawns a func_80031618 effect at the position at record offset
  * 0x1D8 or 0x1F8 (by mask 0x01 of the scratchpad halfword at +2), with y -0x1F; 5 sets sub
  * fields; 6 lowers pos.y by 0xA (floor -0x33) and turns toward a target built from the pos; 7
  * calls func_8002FEA4(record, -0x1E0, 0, 0) until MainGate_pos_in_circle_900_at_z_400(&pos) is nonzero; 8 sets f09 to 1,
@@ -317,9 +317,9 @@ void Stg_boss_step_charge_attack(StgRec *record) {
             ((StgSub440 *)attack)->f9A = 1;
             ((StgSub440 *)attack)->f9B = 0;
             if (!(rand() & 3)) {
-                func_8001A050(0x1FC, &record->pos);
+                Sound_queue_command_at(0x1FC, &record->pos);
             }
-            func_8001A050(0x1EB, &record->pos);
+            Sound_queue_command_at(0x1EB, &record->pos);
             record->state = record->state + 1;
             return;
         }
@@ -339,7 +339,7 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         return;
     case 3:
         if (record->fA7 < 0) {
-            func_8001A050(0x1EC, &record->pos);
+            Sound_queue_command_at(0x1EC, &record->pos);
             *(u16 *)(attack + 0x98) = 1; /* PS1-layout */
             ((StgSub440 *)attack)->f9A = 3;
             ((StgSub440 *)attack)->f9B = 0;
@@ -356,7 +356,7 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         }
         func_8002FEA4((u8 *)record, 0x400, 0, 0);
         if (St1a_pos_in_octagon_inner(&record->pos) == 0) {
-            func_8001A050(0x1ED, &record->pos);
+            Sound_queue_command_at(0x1ED, &record->pos);
             record->state = record->state + 1;
         }
         effect = (StgFx *)func_80031618();
@@ -455,7 +455,7 @@ PS1_LAYOUT(StgChaseShot, 0xB4);
 
 /* Per frame, switch on state, with the sub-record at record offset 0x440. State 0 clears its fA4
  * and fA6; 1 copies the player pos into it; 2 turns toward it with func_80031BEC (step added to
- * f56) and, once the step is 0, sets sub fields (func_8001A050(0x200) one time in four). State 3
+ * f56) and, once the step is 0, sets sub fields (Sound_queue_command_at(0x200) one time in four). State 3
  * with fA4 >= 0x10 turns toward the player; at fA4 == 0x10 it sets sub fields and returns, else
  * it counts the sub's fC0 up (once it reaches 0x14 it picks the next state: state + 1, 6 or 5)
  * and blends f1C/f20/f24 and pos from sub.pos and sub.fA8 on every such frame; with
@@ -495,7 +495,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
             return;
         }
         if (!(rand() & 3)) {
-            func_8001A050(0x200, &record->pos);
+            Sound_queue_command_at(0x200, &record->pos);
         }
         sub->f98 = 1;
         sub->f9A = 0x11;
@@ -506,7 +506,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
         if (record->fA4 >= 0x10) {
             record->f56 = record->f56 + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x80);
             if (record->fA4 == 0x10) {
-                func_8001A050(0x1EE, &record->pos);
+                Sound_queue_command_at(0x1EE, &record->pos);
                 aim_vector.vx = sub->pos.x - record->pos.x;
                 aim_vector.vy = sub->pos.y - record->pos.y;
                 aim_vector.vz = sub->pos.z - record->pos.z;
@@ -520,7 +520,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
             if (sub->fC0 >= 0x14) {
                 sub->fA4 = sub->fA4 + 1;
                 if (MainGate_pos_in_circle_900_at_z_400((s16 *)&record->pos) != 0) {
-                    func_8001A050(0x1F0, &record->pos);
+                    Sound_queue_command_at(0x1F0, &record->pos);
                     sub->f98 = 1;
                     sub->f9A = 0x12;
                     sub->f9B = 0;
@@ -528,7 +528,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
                     sub->f9C = 2;
                     record->state = record->state + 1;
                 } else if (sub->fA4 == 2) { /* the three arms repeat the same calls and stores: one shared copy compiles differently (kept apart for the match) */
-                    func_8001A050(0x1EF, &record->pos);
+                    Sound_queue_command_at(0x1EF, &record->pos);
                     sub->f98 = 1;
                     sub->f9A = 0x13;
                     sub->f9B = 0;
@@ -536,7 +536,7 @@ void Stg_boss_step_leap_attack(StgRec *record) {
                     sub->f9C = 2;
                     record->state = 6;
                 } else {
-                    func_8001A050(0x1EF, &record->pos);
+                    Sound_queue_command_at(0x1EF, &record->pos);
                     sub->f98 = 1;
                     sub->f9A = 0x13;
                     sub->f9B = 0;
@@ -650,9 +650,9 @@ void Stg_boss_step_leap_attack(StgRec *record) {
 
 /* Per frame, switch on state, with the sub-record at record offset 0x440. State 0 copies the
  * player pos into it; 1 turns toward it with func_80031BEC (step added to f56) and, once the
- * step is 0, calls func_8001A050(0x1F1, &pos) and sets sub fields; 2 turns toward the player,
- * adds D_80132F3C[fA4] to pos.y (synced into f20) and, when fA7 < 0, calls func_8001A050 with
- * 0x1FF and 0x1F2; 3 calls func_8001A050(0x1F3) when fA4 is 2 and, for an even fA4 from 2 to 10,
+ * step is 0, calls Sound_queue_command_at(0x1F1, &pos) and sets sub fields; 2 turns toward the player,
+ * adds D_80132F3C[fA4] to pos.y (synced into f20) and, when fA7 < 0, calls Sound_queue_command_at with
+ * 0x1FF and 0x1F2; 3 calls Sound_queue_command_at(0x1F3) when fA4 is 2 and, for an even fA4 from 2 to 10,
  * spawns a func_80031518 object from the position at record offset 0x1D8 (y -2) with a
  * normalized x/z direction toward the pos, then on fA7 < 0 sets sub fields; 4 waits for fA7 < 0;
  * 5 sets f09 to 1, state to 0, f0B to 0 once MainGate_add_height_clamp_at_minus_33(rec, -5) is nonzero; each of states
@@ -681,7 +681,7 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
             rec->f56 = rec->f56 + step;
             return;
         }
-        func_8001A050(0x1F1, &rec->pos);
+        Sound_queue_command_at(0x1F1, &rec->pos);
         sub->f98 = 1;
         sub->f9A = 5;
         sub->f9B = 0;
@@ -693,8 +693,8 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
         rec->pos.y = y;
         rec->f20 = (u32)(s32)y << 0x10;
         if (rec->fA7 < 0) {
-            func_8001A050(0x1FF, &rec->pos);
-            func_8001A050(0x1F2, &rec->pos);
+            Sound_queue_command_at(0x1FF, &rec->pos);
+            Sound_queue_command_at(0x1F2, &rec->pos);
             sub->f98 = 1;
             sub->f9A = 6;
             sub->f9B = 0;
@@ -703,7 +703,7 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
         return;
     case 3:
         if (rec->fA4 == 2) {
-            func_8001A050(0x1F3, &rec->pos);
+            Sound_queue_command_at(0x1F3, &rec->pos);
         }
         a4 = rec->fA4;
         if (((u32)(a4 - 2) < 9U) && !(a4 & 1)) {
@@ -754,7 +754,7 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
  * StgPos at D_800B51C4 into it; 1 turns toward it with func_80031BEC (step added to f56) and,
  * once the step is 0, sets sub fields and spawns a func_80031518 object that is stored in
  * sub.fD8 and given the addresses of D_800B5558 and record; 2 turns toward D_800B51C4 and waits
- * for fA7 < 0; 3 when fA4 is 9 calls func_8001A050(0x1FD) and sets fC to 1 on the object in
+ * for fA7 < 0; 3 when fA4 is 9 calls Sound_queue_command_at(0x1FD) and sets fC to 1 on the object in
  * sub.fD8, then waits for fA7 < 0; 4 sets f09 to 1, state to 0, f0B to 0. States 0 to 3 end by
  * advancing state. States 5 to 8 do nothing. */
 /* FAKEMATCH(frame-pad): the unused pad[4] gives the original's 48 B frame (sp+16..31 unused); its frame siblings are in other files (refused 2026-11-04, 2026-11-07: same-file sibling only) */
@@ -805,7 +805,7 @@ void Stg_boss_step_release_linked_object(StgRec *record) {
         break;
     case 3:
         if (record->fA4 == 9) {
-            func_8001A050(0x1FD, &record->pos);
+            Sound_queue_command_at(0x1FD, &record->pos);
             PS1_P(StgEffObj, sub->fD8)->fC = 1;
         }
         if (record->fA7 < 0) {
@@ -886,8 +886,8 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
             PS1_P(StgFx, attack->fD0)->f38.y = (record->f1DA + ((St1aCarrier *)record)->attachment.y) >> 1;
             PS1_P(StgFx, attack->fD0)->f38.z = (((St1aCarrier *)record)->point_a.z + ((St1aCarrier *)record)->attachment.z) >> 1;
         }
-        func_8001A050(0x1FE, &record->pos);
-        func_8001A050(0x1F7, &record->pos);
+        Sound_queue_command_at(0x1FE, &record->pos);
+        Sound_queue_command_at(0x1F7, &record->pos);
         attack->f98 = 1;
         attack->f9A = 8;
         attack->f9B = 0;
@@ -927,7 +927,7 @@ void Stg_boss_step_alternating_quakes(StgRec *record) {
         anim_frame = record->fA4;
         if (anim_frame >= 0x2B) {
             if (anim_frame == 0x2B) {
-                func_8001A050(0x1F8, &record->pos);
+                Sound_queue_command_at(0x1F8, &record->pos);
                 secondary_effect = (StgFx *)func_80031518();
                 if (secondary_effect != NULL) {
                     secondary_effect->kind = 1;
@@ -1261,7 +1261,7 @@ void Stg_boss_apply_hit_damage(StgRec *record) {
             record->f6E = 0;
         }
     } else if (damage != 0) {
-        func_8001A050(0xA0, &record->pos);
+        Sound_queue_command_at(0xA0, &record->pos);
         record->f15E = 0x7FFF;
         record->f6E -= damage;
     } else {
@@ -1276,32 +1276,32 @@ void Stg_boss_apply_hit_damage(StgRec *record) {
             return;
         }
         *(u32 *)(hit_work + 0xDC) |= 1; /* PS1-layout */
-        func_8001A050(0x204, &record->pos);
+        Sound_queue_command_at(0x204, &record->pos);
     } else if (record->f6E <= life_unit * 12) {
         if ((*(u32 *)(hit_work + 0xDC) >> 1) & 1) { /* PS1-layout; matching form: the bit is tested shifted down (srl/andi); `& 2` changes 31 lines */
             return;
         }
         *(u32 *)(hit_work + 0xDC) |= 2; /* PS1-layout */
         if (rand() & 1) {
-            func_8001A050(0x1FA, &record->pos);
+            Sound_queue_command_at(0x1FA, &record->pos);
         } else {
-            func_8001A050(0x1FB, &record->pos);
+            Sound_queue_command_at(0x1FB, &record->pos);
         }
     } else if (record->f6E <= life_unit * 16) {
         if ((*(u32 *)(hit_work + 0xDC) >> 2) & 1) { /* PS1-layout */
             return;
         }
         *(u32 *)(hit_work + 0xDC) |= 4; /* PS1-layout */
-        func_8001A050(0x203, &record->pos);
+        Sound_queue_command_at(0x203, &record->pos);
     } else if (record->f6E <= life_unit * 19) {
         if ((*(u32 *)(hit_work + 0xDC) >> 3) & 1) { /* PS1-layout */
             return;
         }
         *(u32 *)(hit_work + 0xDC) |= 8; /* PS1-layout */
         if (rand() & 1) {
-            func_8001A050(0x1FA, &record->pos);
+            Sound_queue_command_at(0x1FA, &record->pos);
         } else {
-            func_8001A050(0x1FB, &record->pos);
+            Sound_queue_command_at(0x1FB, &record->pos);
         }
     } else if (record->f6E <= life_unit * 25) {
         if ((*(u32 *)(hit_work + 0xDC) >> 4) & 1) { /* PS1-layout */
@@ -1309,25 +1309,25 @@ void Stg_boss_apply_hit_damage(StgRec *record) {
         }
         *(u32 *)(hit_work + 0xDC) |= 0x10; /* PS1-layout */
         if (rand() & 1) {
-            func_8001A050(0x1FA, &record->pos);
+            Sound_queue_command_at(0x1FA, &record->pos);
         } else {
-            func_8001A050(0x1FB, &record->pos);
+            Sound_queue_command_at(0x1FB, &record->pos);
         }
     } else if (record->f6E <= life_unit * 32) {
         if ((*(u32 *)(hit_work + 0xDC) >> 5) & 1) { /* PS1-layout */
             return;
         }
         *(u32 *)(hit_work + 0xDC) |= 0x20; /* PS1-layout */
-        func_8001A050(0x202, &record->pos);
+        Sound_queue_command_at(0x202, &record->pos);
     } else if (record->f6E <= life_unit * 38) {
         if ((*(u32 *)(hit_work + 0xDC) >> 6) & 1) { /* PS1-layout */
             return;
         }
         *(u32 *)(hit_work + 0xDC) |= 0x40; /* PS1-layout */
         if (rand() & 1) {
-            func_8001A050(0x1FA, &record->pos);
+            Sound_queue_command_at(0x1FA, &record->pos);
         } else {
-            func_8001A050(0x1FB, &record->pos);
+            Sound_queue_command_at(0x1FB, &record->pos);
         }
     } else if (record->f6E <= life_unit * 44) {
         if ((*(u32 *)(hit_work + 0xDC) >> 7) & 1) { /* PS1-layout */
@@ -1335,25 +1335,25 @@ void Stg_boss_apply_hit_damage(StgRec *record) {
         }
         *(u32 *)(hit_work + 0xDC) |= 0x80; /* PS1-layout */
         if (rand() & 1) {
-            func_8001A050(0x1FA, &record->pos);
+            Sound_queue_command_at(0x1FA, &record->pos);
         } else {
-            func_8001A050(0x1FB, &record->pos);
+            Sound_queue_command_at(0x1FB, &record->pos);
         }
     } else if (record->f6E <= life_unit * 48) {
         if ((*(u32 *)(hit_work + 0xDC) >> 8) & 1) { /* PS1-layout */
             return;
         }
         *(u32 *)(hit_work + 0xDC) |= 0x100; /* PS1-layout */
-        func_8001A050(0x201, &record->pos);
+        Sound_queue_command_at(0x201, &record->pos);
     } else if (record->f6E <= life_unit * 51) {
         if ((*(u32 *)(hit_work + 0xDC) >> 9) & 1) { /* PS1-layout */
             return;
         }
         *(u32 *)(hit_work + 0xDC) |= 0x200; /* PS1-layout */
         if (rand() & 1) {
-            func_8001A050(0x1FA, &record->pos);
+            Sound_queue_command_at(0x1FA, &record->pos);
         } else {
-            func_8001A050(0x1FB, &record->pos);
+            Sound_queue_command_at(0x1FB, &record->pos);
         }
     } else if (record->f6E <= life_unit * 57) {
         if ((*(u32 *)(hit_work + 0xDC) >> 10) & 1) { /* PS1-layout */
@@ -1361,9 +1361,9 @@ void Stg_boss_apply_hit_damage(StgRec *record) {
         }
         *(u32 *)(hit_work + 0xDC) |= 0x400; /* PS1-layout */
         if (rand() & 1) {
-            func_8001A050(0x1FA, &record->pos);
+            Sound_queue_command_at(0x1FA, &record->pos);
         } else {
-            func_8001A050(0x1FB, &record->pos);
+            Sound_queue_command_at(0x1FB, &record->pos);
         }
     }
 }
@@ -1792,7 +1792,7 @@ void St1a_dispatch_enemy_shot(ObjHdr *hdr) {
  * and f46 from the player's f3EA (case 3 first changes the halfword at 0x98, f8C and f0D); case
  * 1 sets f08 to 2, f0B to 0x3C and f56 from f64; case 2 sets f08 to 3, f0B to 0x3C, f44 from f0C
  * and f56 from f64. Ends with Contact_probe_actor (nonzero calls func_800318D8), f9C = 0 and
- * func_8001A050(0x1AF, &pos).
+ * Sound_queue_command_at(0x1AF, &pos).
  * Slot 0 of the enemy shot's state table (by f08) St1a_enemy_shot_handlers. */
 void Stg_enemy_shot_init(StgRec *rec) {
     u32 x, y, z;
@@ -1878,7 +1878,7 @@ void Stg_enemy_shot_init(StgRec *rec) {
         func_800318D8((u8 *)rec);
     }
     rec->f9C = 0;
-    func_8001A050(0x1AF, &rec->pos);
+    Sound_queue_command_at(0x1AF, &rec->pos);
 }
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_Stg_enemy_shot_fly_aimed.c). The best plain form is 13 differing lines (600 B against 604 B, permuter score 515):
@@ -2692,7 +2692,7 @@ void Stg_step_scaled_motion(StgRec *record) {
     if (record->f03 == 0) {
         if (((StgMove *)record)->pos.y < -2001) { record->state = 8; record->f08++; }
     } else if (((StgMove *)record)->pos.y >= 0) {
-        func_8001A050(0x1F9, &((StgMove *)record)->pos);
+        Sound_queue_command_at(0x1F9, &((StgMove *)record)->pos);
         record->state = 8; record->f08++;
         effect = (StgFx *)func_80031618();
         if (effect != NULL) {
@@ -2977,7 +2977,7 @@ void St1a_init_carrier_attachment(StgRec *rec) {
         rec->f08++;
         rec->f0B++;
         MainGate_set_matrix_from_velocity(rec);
-        func_8001A050(0x1F4, &motion->pos);
+        Sound_queue_command_at(0x1F4, &motion->pos);
     }
 }
 
@@ -3012,7 +3012,7 @@ void St1a_step_carried_shot(StgRec *record) {
     m->fix.y = (u32)m->pos.y << 16;
     m->fix.z = (u32)m->pos.z << 16;
     if (record->f0C != 0) {
-        func_8001A050(0x1F5, &m->pos);
+        Sound_queue_command_at(0x1F5, &m->pos);
         record->f0C = 0;
         record->state = 0;
         record->f08 = 5;
@@ -3216,7 +3216,7 @@ void St1a_spawn_heading_effects_and_fade(StgRec *rec) {
         rec->state = 0x10;
         rec->f09++;
         if (rec->pos.y >= -30) {
-            func_8001A050(0x1F6, &rec->pos);
+            Sound_queue_command_at(0x1F6, &rec->pos);
             effect_count = 3;
             heading = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
             if (Game_stage_mode[0] >= 2) effect_count = 5;
@@ -3646,7 +3646,7 @@ void Stg_step_part_drop_and_rise(StgRec *part) {
                         effect->f0F = 2;
                         effect->f38 = PS1_P(StgRec, part_state->owner)->pos;
                         effect->f38.y = func_80048E6C((u8 *)part);
-                        func_8001A050(0x1E0, &part->pos);
+                        Sound_queue_command_at(0x1E0, &part->pos);
                     }
                 }
             }

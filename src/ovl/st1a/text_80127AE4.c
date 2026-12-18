@@ -37,7 +37,7 @@ u32 *Effect_take_sprite_primitive(void);
  * falls into case 9: D_800C0F96[0] = pl->btn_forward; when the s16 pl->pos.z >= 0x301: D_800C0F96[0] = 0,
  * f09++. Case 10: D_800C0F96[0] = 0; f0F++; when (s8)f0F == 0xF: f0E = 0x20,
  * Stage_idx_swap_node(Map_cell_tile(St1a_intro_swap_tile_points), 0x60400), the same with St1a_intro_swap_tile_points + 8 and 0x60500,
- * f09++. Case 11: when D_80098788 == 0: func_8001DA8C(0x57), f09 = 0xFF. */
+ * f09++. Case 11: when D_80098788 == 0: Sce_flag_set(0x57), f09 = 0xFF. */
 /* Wait for the first Main Gate entry and take control of the player.
  * Open the gate, turn the player and walk them through before closing it.
  * Set the story flag after the entrance sequence finishes. */
@@ -160,7 +160,7 @@ void Stg_step_maingate_intro(StgFx *entry_effect) {
         return;
     case 11:
         if (D_80098788 == 0) {
-            func_8001DA8C(0x57U);
+            Sce_flag_set(0x57U);
             scene->f09 = 0xFF;
             return;
         }
@@ -1443,7 +1443,7 @@ void MainGate_init_indexed_near_effect(StgRec *h) {
     fx->f0B = 0;
     fx->f08++;
     if (fx->f0C != 0) {
-        func_8001A050(0xA1, (StgPos *)((u8 *)fx + 0x38 /* PS1-layout */));
+        Sound_queue_command_at(0xA1, (StgPos *)((u8 *)fx + 0x38 /* PS1-layout */));
     }
 }
 
@@ -2007,7 +2007,7 @@ void Stg_anim_update(StgRec *record) {
  * tables at the addresses in the words at +0x14 and +0x18; each 5-bit colour channel (masks 0x1F,
  * 0x3E0 and 0x7C00) is blended as a + (b - a) * f0D / f0C, and the halfword at D_800AD168 + (start
  * + i) * 2 is set to the channels repacked, ORed with ~0x7FFF. When D_8013961C[kind * 3] == 0:
- * only when f0D == 0, func_800176DC(the table at the address in the word at +0x14, D_800AD168 +
+ * only when f0D == 0, Memory_copy_blocks32(the table at the address in the word at +0x14, D_800AD168 +
  * start * 2, count / 16). */
 /* FAKEMATCH(frame-pad): the unused frame local gives the original's 48 B frame (ra at sp+40, nothing else live in it); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_anim_palette_step(StgRec *rec) {
@@ -2058,7 +2058,7 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     } else {
         if (rec->f0D == 0) {
-            func_800176DC(PS1_P(u8, *(u32 *)&rec->pos.x), D_800AD168 + start * 2, count / 16); /* PS1-layout */
+            Memory_copy_blocks32(PS1_P(u8, *(u32 *)&rec->pos.x), D_800AD168 + start * 2, count / 16); /* PS1-layout */
         }
     }
 }

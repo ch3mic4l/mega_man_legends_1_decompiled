@@ -8,15 +8,15 @@
  *   - state 0 sets +0xA = 1 and +0xAC = 4, calls rsin(+0x56): +0x44 = (-rsin) >> 7 (a logical shift of the negated 32-bit value, the low 16 bits stored), +0x46 = 0x20 and +0x4E = 0x10 (both stored
  *     in the delay slots around the calls), rcos(+0x56): +0x48 = (-rcos) >> 7; +0x32C = 0x73; then the byte at (the word at D_80098844)[byte +2] + (signed halfword +0x32E) * 16 + 0xA is loaded (lbu),
  *     the halfword +0x328 is stored with bit 3 cleared, and last +0x330 = the byte; then state 1's block;
- *   - state 1: when the signed byte +0xA6 is 1, func_8001A050(0xB5, record + 0x14); the counter (group +4, record +0x32C) counts down (lhu, -1, sh) and is tested as a signed halfword: below 0 or bit 25 of the
+ *   - state 1: when the signed byte +0xA6 is 1, Sound_queue_command_at(0xB5, record + 0x14); the counter (group +4, record +0x32C) counts down (lhu, -1, sh) and is tested as a signed halfword: below 0 or bit 25 of the
  *     group word +0x14 gives group +8 = 0, state 2, counter 2 and then state 2's block; else the signed halfword +0x6E at most 0 sets bit 0 of the group flags (+0x328) and leaves; else a counter below
  *     0x64 (signed) moves the record: +0x1C += +0x44 << 16 (stored before the call), func_80048E6C(record) answers a height h; with the halfword +0x16 (y, sign-extended, loaded before the call) not equal to h
  *     (all 32 bits) +0x20 += +0x46 << 16 and +0x46 = +0x46 + +0x4E (16 bits), else +0x46 = 0x20; +0x24 += +0x48 << 16; func_80030150(record + 0x1C, record + 0x14). Then func_8004B414(record) answers the hit
- *     mask, stored to the group word +0x48 (record +0x370) in the delay slot after the call; 0 leaves; a mask with a bit of 0xF00 calls func_8001A050(0xDE, record + 0x14); the group word +0x48 is reloaded
+ *     mask, stored to the group word +0x48 (record +0x370) in the delay slot after the call; 0 leaves; a mask with a bit of 0xF00 calls Sound_queue_command_at(0xDE, record + 0x14); the group word +0x48 is reloaded
  *     (the call may have changed it): bit 8 gives +0x44 = -|+0x44|, else bit 9 gives +0x44 = |+0x44|; the word is reloaded again: bit 10 gives +0x48 = -|+0x48| and leaves, else bit 11 gives +0x48 = |+0x48|;
  *   - state 2: the counter counts down; negative (signed) gives +0x6E = 0, the group +0x38 = 0 and the group flags |= 0x41.
  *
- * The callees are recording doubles (wraps.h): func_8001A050, func_80048E6C and func_8004B414 by their own hooks and func_80030150 by the generic one (FTG_30150); each call is logged with the arguments and
+ * The callees are recording doubles (wraps.h): Sound_queue_command_at, func_80048E6C and func_8004B414 by their own hooks and func_80030150 by the generic one (FTG_30150); each call is logged with the arguments and
  * the whole record as it is at the call, so a store moved across a call shows. rsin and rcos run for real (the model calls them too, with the same argument).
  *
  * Expectations. (1) The literal rows: the fields and the events written down by hand from the list above (`rows`), every other byte of the record and of the windows unchanged, and a few bytes of the record
@@ -69,7 +69,7 @@ typedef struct {
     s32 a, b;
     u32 snap[6]; /* state, fAC, counter, group +8, group flags, group +0x48 */
     u8 rec[REC_LEN]; /* the whole record at the call: every byte a callee may read through the pointer it gets */
-    u8 posb[8];      /* func_8001A050's call: the eight bytes at the position pointer it was given */
+    u8 posb[8];      /* Sound_queue_command_at's call: the eight bytes at the position pointer it was given */
 } Ev;
 #define MAXEV 8
 
@@ -782,7 +782,7 @@ void functest_st00_Stg_bounce_update(void) {
         g_scratch[i] = (u8)(i * 37u + 11u); /* a pattern, not zeros: a store of zero into the scratchpad shows */
     }
     sf_snapshot();
-    ft_hook_func_8001A050 = h_sound;
+    ft_hook_Sound_queue_command_at = h_sound;
     ft_hook_func_8004B414 = h_probe;
     ft_hook_func_80048E6C = h_height;
     ft_gen_hook = h_gen;
@@ -790,7 +790,7 @@ void functest_st00_Stg_bounce_update(void) {
     for (i = 0; i < sizeof(units) / sizeof(units[0]); i++) {
         run_unit(units[i]);
     }
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     ft_hook_func_8004B414 = NULL;
     ft_hook_func_80048E6C = NULL;
     ft_gen_hook = NULL;

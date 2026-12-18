@@ -191,7 +191,7 @@ static void ei_run(const EiCopy *c) {
     memcpy(save_fl, ps1ram + EI_FLAGS, EI_FSIZE); memcpy(save_st, ps1ram + EI_STAGE, 2); memcpy(save_states, ps1ram + c->states, 12);
     for (i = 0; i < 3; i++) ei_w32(ps1ram + c->states, 4 * i, EI_FN0 + 4 * i);
     pc_r4_install(&ft);
-    ft_gen_hook = ei_generic; ft_hook_RotMatrixYXZ = ei_rot; ft_hook_func_80048EA4 = ei_height; ft_hook_func_8001A050 = ei_sound;
+    ft_gen_hook = ei_generic; ft_hook_RotMatrixYXZ = ei_rot; ft_hook_func_80048EA4 = ei_height; ft_hook_Sound_queue_command_at = ei_sound;
     for (s = 0; s < 8; s++) for (m = 0; m < 6; m++) for (a = 0; a < 2; a++) for (pos = 0; pos < 3; pos++) for (rt = 0; rt < 3; rt++)
     for (k = 0; k < 2; k++) for (h = 0; h < 3; h++) for (d = 0; d < 2; d++) for (g = 0; g < sizeof(caas) / sizeof(caas[0]); g++) {
         for (i = 0; i < EI_SIZE; i++) ei_r[i] = (u8)(i * 29 + s + 3 * g);
@@ -214,7 +214,7 @@ static void ei_run(const EiCopy *c) {
         FT_CHECK(memcmp(ps1ram + EI_PLAYER, ei_p, EI_PSIZE) == 0);
         FT_CHECK(memcmp(ps1ram + EI_FLAGS, ei_f, EI_FSIZE) == 0);
     }
-    ft_gen_hook = NULL; ft_hook_RotMatrixYXZ = NULL; ft_hook_func_80048EA4 = NULL; ft_hook_func_8001A050 = NULL;
+    ft_gen_hook = NULL; ft_hook_RotMatrixYXZ = NULL; ft_hook_func_80048EA4 = NULL; ft_hook_Sound_queue_command_at = NULL;
     pc_r4_install(NULL);
     memcpy(ps1ram + EI_BASE, save_rec, EI_SIZE); memcpy(ps1ram + EI_PLAYER, save_pl, EI_PSIZE);
     memcpy(ps1ram + EI_FLAGS, save_fl, EI_FSIZE); memcpy(ps1ram + EI_STAGE, save_st, 2); memcpy(ps1ram + c->states, save_states, 12);

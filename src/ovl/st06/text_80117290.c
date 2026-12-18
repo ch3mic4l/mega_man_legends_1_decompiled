@@ -222,7 +222,7 @@ void Stg_step_flyer_attack(StgRec *actor) {
         actor->state = actor->state + 1;
         tail->f04 = 0x1E;
         tail->f00 = tail->f00 | 0x20;
-        func_8001A050(0xFD, &actor->pos);
+        Sound_queue_command_at(0xFD, &actor->pos);
         tail->f88 = 0;
         /* fall through */
     case 1:
@@ -264,7 +264,7 @@ void Stg_step_flyer_attack(StgRec *actor) {
         break;
     case 3:
         if (actor->fA6 != 0) {
-            func_8001A050(0xFE, &actor->pos);
+            Sound_queue_command_at(0xFE, &actor->pos);
         }
         if (actor->fA7 < 0) {
             actor->anim_id = 0;
@@ -333,11 +333,11 @@ void St06_step_flyer_launch_child(StgRec *obj) {
         obj->anim_id = 4;
         tail->flags |= 0x20;
         tail->count++;
-        func_8001A050(0x141, &obj->pos);
+        Sound_queue_command_at(0x141, &obj->pos);
         return;
     case 1:
         if (obj->fA6 != 0) {
-            func_8001A050(0x154, &obj->pos);
+            Sound_queue_command_at(0x154, &obj->pos);
         }
         turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos, obj->f56, 0x40);
         obj->f56 = (obj->f56 + turn) & 0xFFF;
@@ -851,7 +851,7 @@ s32 St06_spawn_flyer_pieces(StgRec *owner) {
     return 0;
 }
 
-/* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry Stage_class_40_kind_table[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and Player_disable_hits_if_alive() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, func_8001A050(0xA2, pos) and the halfword = 0; without mask 8, func_8001A050(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: func_8001A050(0xA3, pos). Returns 1. */
+/* hit = the word at +0x458 (t = +0x440), step = its low 24 bits; descriptor = the table entry Stage_class_40_kind_table[f02]; f440 &= 0xF6FF. When step is nonzero: if hit has mask 0x38000000: the halfword at t+0xC = 0, f440 &= 0xFBFF when t+0xE is 0, f440 |= 0x900, fB2 = f6E, f6E -= step; when f6E <= 0: if f09 is not 2 and Player_disable_hits_if_alive() is nonzero, f440 &= 0xFFF3, fB2 = 0, f6E = 0, step = descriptor byte +9, f09 = 4, the state halfword = 0, else f6E = 1. Then when f440 has mask 8, the halfword at t+0xA += step, and when hit has 0x20000000 or the sum reaches descriptor byte +9, Sound_queue_command_at(0xA2, pos) and the halfword = 0; without mask 8, Sound_queue_command_at(0xA0, pos). f15E = 0x7FFF. When hit lacks 0x38000000: Sound_queue_command_at(0xA3, pos). Returns 1. */
 s32 St06_apply_hit_damage_mode_4(StgRec *r) {
     u8 *s2;
     u32 hit;
@@ -888,15 +888,15 @@ s32 St06_apply_hit_damage_mode_4(StgRec *r) {
                 t = *(u16 *)(s2 + 0xA) + step; /* PS1-layout */
                 *(u16 *)(s2 + 0xA) = t; /* PS1-layout */
                 if ((*(u32 *)(s2 + 0x18) & 0x20000000) || (s16)t >= PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[9]) { /* PS1-layout */
-                    func_8001A050(0xA2, &((StgMove *)r)->pos);
+                    Sound_queue_command_at(0xA2, &((StgMove *)r)->pos);
                     *(u16 *)(s2 + 0xA) = 0; /* PS1-layout */
                 }
             } else {
-                func_8001A050(0xA0, &((StgMove *)r)->pos);
+                Sound_queue_command_at(0xA0, &((StgMove *)r)->pos);
             }
             r->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &((StgMove *)r)->pos);
+            Sound_queue_command_at(0xA3, &((StgMove *)r)->pos);
         }
     }
     return 1;
@@ -1329,7 +1329,7 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
         }
     }
     if (St06_linked_slot_kind_20_count == 3 && (u8)St06_linked_slot_mask_04_count < 3) {
-        func_8001DA8C(0x627);
+        Sce_flag_set(0x627);
     }
     if (St06_linked_slot_mask == 0) {
         rec->f09 = 0;
@@ -1337,7 +1337,7 @@ void Stg_step_city_hall_linked_slots(StgRec *rec) {
     }
 }
 
-/* When f09 is 0: D_800AD146 = 0x7F, Sound_request_mix_fade(0x10), the word at pos = 0x12C, f09 += 1. Otherwise that word counts down by 1 and when it reaches 0: func_8001DA8C(0x628), Pool_defer_classE0_free(r). */
+/* When f09 is 0: D_800AD146 = 0x7F, Sound_request_mix_fade(0x10), the word at pos = 0x12C, f09 += 1. Otherwise that word counts down by 1 and when it reaches 0: Sce_flag_set(0x628), Pool_defer_classE0_free(r). */
 void St06_wait_music_10_then_set_flag_628(StgRec *r) {
     s32 count;
 
@@ -1353,7 +1353,7 @@ void St06_wait_music_10_then_set_flag_628(StgRec *r) {
     count = *(s32 *)&r->pos - 1;
     STG_SET_HALF_PAIR_WORD(r->pos.x, r->pos.y, count);
     if (count == 0) {
-        func_8001DA8C(0x628U);
+        Sce_flag_set(0x628U);
         Pool_defer_classE0_free((u8 *)r);
     }
 }
@@ -2039,35 +2039,35 @@ void Stg_step_raid_progress_cues(StgRec *scene) {
     if (scene->f09 == 0) {
         if (*D_800C4C48 == 0) {
             if (Sce_flag_test(0x627) != 0 && Sce_flag_test(0x622) == 0 && Player_disable_hits_if_alive() != 0) {
-                func_8001DA8C(0x621);
-                func_8001DA8C(0x622);
+                Sce_flag_set(0x621);
+                Sce_flag_set(0x622);
                 return;
             }
             if (progress < 0x7E && Sce_flag_test(0x623) == 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
-                func_8001DA8C(0x621);
-                func_8001DA8C(0x623);
+                Sce_flag_set(0x621);
+                Sce_flag_set(0x623);
                 return;
             }
             if (progress < 0x3F && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) == 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
-                func_8001DA8C(0x621);
-                func_8001DA8C(0x624);
+                Sce_flag_set(0x621);
+                Sce_flag_set(0x624);
                 return;
             }
             if (progress == 0 && Sce_flag_test(0x623) != 0 && Sce_flag_test(0x624) != 0 && Sce_flag_test(0x625) == 0 && Player_disable_hits_if_alive() != 0) {
-                func_8001DA8C(0x621);
-                func_8001DA8C(0x625);
+                Sce_flag_set(0x621);
+                Sce_flag_set(0x625);
                 if (Sce_flag_test(0x629) == 0) {
-                    func_8001DA8C(0x629);
+                    Sce_flag_set(0x629);
                 }
             } else if (Sce_flag_test(0x628) != 0 && Sce_flag_test(0x626) == 0 && Player_disable_hits_if_alive() != 0) {
-                func_8001DA8C(0x621);
-                func_8001DA8C(0x626);
+                Sce_flag_set(0x621);
+                Sce_flag_set(0x626);
                 scene->f09 = scene->f09 + 1;
             }
         }
     } else {
         if (Sce_flag_test(0x629) == 0 && progress == 0) {
-            func_8001DA8C(0x629);
+            Sce_flag_set(0x629);
         }
         if (Sce_flag_test(0x640) != 0) {
             Sound_request_mix_fade(0x10);
@@ -2305,28 +2305,28 @@ done:
  * St06_homing_shot_states word 2. */
 void Stg_idle_homing_shot_2(StgRec *unused) {}
 
-/* func_8001A050(0x144, pos). */
+/* Sound_queue_command_at(0x144, pos). */
 void Stg_play_sound_144_at_pos(StgRec *r) {
-    func_8001A050(0x144, &r->pos);
+    Sound_queue_command_at(0x144, &r->pos);
 }
 
-/* f0C = 0xA, func_8001A050(0x141, pos). */
+/* f0C = 0xA, Sound_queue_command_at(0x141, pos). */
 void Stg_homing_shot_launch_sound_141(StgRec *r) {
     r->f0C = 0xA;
-    func_8001A050(0x141, &r->pos);
+    Sound_queue_command_at(0x141, &r->pos);
 }
 
 /* The homing shot sound mode table selects this empty callback.
  * St06_homing_shot_flight_cues word 0. */
 void Stg_idle_homing_shot_sound_0(StgRec *unused) {}
 
-/* When f0C is nonzero: func_8001A050(0x142, pos) if it is 1, then f0C -= 1. */
+/* When f0C is nonzero: Sound_queue_command_at(0x142, pos) if it is 1, then f0C -= 1. */
 void Stg_homing_shot_delayed_sound_142(StgRec *r) {
     s32 delay = r->f0C;
 
     if (delay != 0) {
         if (delay == 1) {
-            func_8001A050(0x142, &r->pos);
+            Sound_queue_command_at(0x142, &r->pos);
         }
         r->f0C--;
     }
@@ -2934,7 +2934,7 @@ void Stg_cell_select_next(StgRec *rec) {
 
 
 
-/* Calls the handler St06_throwable_handlers[f08](r). When f03 has mask 1 clear, f0F += 1; f0F wraps to 0 at 6. halves = the halfwords at +0x90, +0x92, +0x94. When f03 has mask 1 clear: func_800341BC(halves, 0x20, 0, 0x4000 when state is nonzero or else 0x8000, f01, the buffer at +0x9C, 0x08000000, 0, 0x80), then Hit_queue_target(r). Finally func_8002C8CC(r, 0x3C, 0x200, 0).
+/* Calls the handler St06_throwable_handlers[f08](r). When f03 has mask 1 clear, f0F += 1; f0F wraps to 0 at 6. halves = the halfwords at +0x90, +0x92, +0x94. When f03 has mask 1 clear: func_800341BC(halves, 0x20, 0, 0x4000 when state is nonzero or else 0x8000, f01, the buffer at +0x9C, 0x08000000, 0, 0x80), then Hit_queue_target(r). Finally Shadow_queue_actor(r, 0x3C, 0x200, 0).
  * The throwable object's per-frame wrapper: runs its five-entry handler row St06_throwable_handlers (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *stg = (StgRec *)h;
@@ -2960,7 +2960,7 @@ void Stg_throwable_run(ObjHdr *h) {
         }
         Hit_queue_target((u8 *)stg);
     }
-    func_8002C8CC((u8 *)stg, 0x3C, 0x200, 0);
+    Shadow_queue_actor((u8 *)stg, 0x3C, 0x200, 0);
 }
 
 /* Setup: f0B, state, f0C, f0E, f0F, f7C = 0; f44/f48 = -rsin/-rcos(f64) * f9C >> 4, f46 = -fA0 << 8, f4C = f50 = f9C = 0, f4E = 0x200, f88 = 0x3D48000E, f8C = 0x2C808080; func_80030150 turns fix into pos; fix2 = fix minus (f44, 0, f48) << 10, then func_80030150 for pos2; f78 = 0. The bytes at +0x96/+0x97 come from St06_launched_mask80_shape_u/St06_launched_mask80_shape_v (when f03 has mask 0x80) or St06_launched_shape_u/St06_launched_shape_v, indexed by f0F * 2; the halfword at +0x98 = 0x20, f74 = 1, f00 |= 2. When Stg_throwable_hit_bounce(r) is nonzero (low halfword): f08 = 3, f0D = 0. The halfwords at +0x90/+0x92/+0x94 = pos.x, pos.y - 0x10, pos.z; f0E &= 0xFB; f08 += 1.
@@ -3243,7 +3243,7 @@ void Stg_throwable_draw_still(StgRec *r) {
     r->f00 |= 2;
 }
 
-/* hit = func_8004B414(r); returns 0 unless hit is nonzero and hit has mask 0x1000 with |f46| <= 0xA00, where it returns 1 and zeroes f44/f46/f48/f4C/f4E/f50. With mask 0x1000 and |f46| > 0xA00, f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved. When Game_stage[0] is 0xB and pos.y is -1 (and mask 0x1000 is set): Pool_defer_child_effect_free(r), func_8001A050(0x102, pos), a record from func_80031618() gets the 0x34 bytes at +0x88 copied to its +0x14, then Stg_fill_position_effect_19(r, fx). Otherwise: func_8001A050(0xB3, pos), skipped when mask 0x1000 is clear and Game_stage[0] is 0xB with pos.y -1, and a record from func_80031618() (when non-NULL) gets kind = 1, f2 = 0x83, f3 = 0 and the same copy. For any nonzero hit: Contact_reflect_speed(the vector at +0x44, hit).
+/* hit = func_8004B414(r); returns 0 unless hit is nonzero and hit has mask 0x1000 with |f46| <= 0xA00, where it returns 1 and zeroes f44/f46/f48/f4C/f4E/f50. With mask 0x1000 and |f46| > 0xA00, f46 = |f46 * 0xA0| >> 8 and f44 and f48 are halved. When Game_stage[0] is 0xB and pos.y is -1 (and mask 0x1000 is set): Pool_defer_child_effect_free(r), Sound_queue_command_at(0x102, pos), a record from func_80031618() gets the 0x34 bytes at +0x88 copied to its +0x14, then Stg_fill_position_effect_19(r, fx). Otherwise: Sound_queue_command_at(0xB3, pos), skipped when mask 0x1000 is clear and Game_stage[0] is 0xB with pos.y -1, and a record from func_80031618() (when non-NULL) gets kind = 1, f2 = 0x83, f3 = 0 and the same copy. For any nonzero hit: Contact_reflect_speed(the vector at +0x44, hit).
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
     s32 ret = 0;
@@ -3274,14 +3274,14 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             }
             if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 Pool_defer_child_effect_free((u8 *)rec);
-                func_8001A050(0x102, &rec->pos);
+                Sound_queue_command_at(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != 0) {
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
                 Stg_fill_position_effect_19(rec, fx);
             } else {
-                func_8001A050(0xB3, &rec->pos);
+                Sound_queue_command_at(0xB3, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != 0) {
                     fx->kind = 1;
@@ -3292,7 +3292,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             }
         } else {
             if (!(Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1)) {
-                func_8001A050(0xB3, &rec->pos);
+                Sound_queue_command_at(0xB3, &rec->pos);
             }
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
@@ -3647,7 +3647,7 @@ void Stg_wait_city_hall_bobbing_path(StgRec *actor, s32 *path) {
     ((StgMove *)actor)->fix.z = (u32)(s32)actor->pos.z << 16;
     St06_update_bobbing_actor_matrix(actor);
     ((St06ModelRec *)actor)->fAC = actor->pos;
-    func_8002C8CC((u8 *)actor, 0x12C, 0x200, 0);
+    Shadow_queue_actor((u8 *)actor, 0x12C, 0x200, 0);
 }
 
 void St06_step_damage_and_death_fx(StgRec *, void *);
@@ -3754,7 +3754,7 @@ typedef struct {
 PS1_LAYOUT(StgHitSub, 0x14);
 
 /* When low24 = hit & 0x00FFFFFF is not 0 and hit has mask 0x38000000: with flags mask 1, prev = hp, hp -= low24 (at 0 or below: clears mask 1,
- * f0C = 0, state = 1, Scene_add_fade_step(0x1B)), func_8001A050(0xA0, &pos), fB4 = 0x00FFFFFF; without it func_8001A050(0x9B, &pos). State 1: when
+ * f0C = 0, state = 1, Scene_add_fade_step(0x1B)), Sound_queue_command_at(0xA0, &pos), fB4 = 0x00FFFFFF; without it Sound_queue_command_at(0x9B, &pos). State 1: when
  * f0C % 5 is 0, an fx from func_80031618 (kind 5, f2 0x80, f3 0x41, f0D 1) at pos + the Offset_rotate_y(f56, -0x2000) offset + rand() bits;
  * f0C += 1, state += 1 at 0x15. State 2: an fx (kind 1, f2 0xB, f3 3, f0E 0x28, f0C 0, f0D 0, f0F 0xC, f09 = rand() & 0xF) at that offset. */
 /* FAKEMATCH(D12, edited body): the four offset statements of state 1 duplicated in both arms of a test on rnd and pos.x, the m7-permhits1 farm permuter hit (F2, 2026-11-18 ruling). */
@@ -3778,10 +3778,10 @@ void St06_step_damage_and_death_fx(StgRec *rec, void *opaque) {
                 rec->state = 1;
                 Scene_add_fade_step(0x1B);
             }
-            func_8001A050(0xA0, &rec->pos);
+            Sound_queue_command_at(0xA0, &rec->pos);
             rec->fB4 = 0x00FFFFFF;
         } else {
-            func_8001A050(0x9B, &rec->pos);
+            Sound_queue_command_at(0x9B, &rec->pos);
         }
     }
     switch (rec->state) {
@@ -3935,7 +3935,7 @@ void Stg_dispatch_subtype_d(ObjHdr *h) {
     PS1_FN(StgFn, St06_route_and_facing_actor_subtypes[fx_rec->f3])((StgRec *)fx_rec); /* the same record seen as an effect (its kind byte) */
 }
 
-/* +0x2C = the 8 bytes at +0x14, fix2 = fix, f40 = f28, +0x5C = the 8 bytes at +0x54; calls the handler St06_route_actor_handlers[f08](r); RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)); +0xAC = the 8 bytes at +0x14. When f00 has mask 1: func_80051B68(r, 1, -1, 0x01000008). When f00 has mask 2: func_8002C8CC(r, 0x104, 0x200, 1).
+/* +0x2C = the 8 bytes at +0x14, fix2 = fix, f40 = f28, +0x5C = the 8 bytes at +0x54; calls the handler St06_route_actor_handlers[f08](r); RotMatrixYXZ of the vector at +0x54 into the matrix at +0x8C, ScaleMatrix(matrix, (0x200, 0x200, 0x200)); +0xAC = the 8 bytes at +0x14. When f00 has mask 1: func_80051B68(r, 1, -1, 0x01000008). When f00 has mask 2: Shadow_queue_actor(r, 0x104, 0x200, 1).
  * Kind 0 of the two-entry kind table St06_route_and_facing_actor_subtypes (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgRec *r) {
     VECTOR scale;
@@ -3967,7 +3967,7 @@ void Stg_route_actor_run(StgRec *r) {
         func_80051B68((u8 *)r, 1, -1, 0x01000008U);
     }
     if (r->f00 & 2) {
-        func_8002C8CC((u8 *)r, 0x104, 0x200, 1);
+        Shadow_queue_actor((u8 *)r, 0x104, 0x200, 1);
     }
 }
 
@@ -4109,7 +4109,7 @@ void Stg_route_aim_point(StgRec *r) {
 
 /* f09 handler: f44 steps by f4C until it equals the s16 at +0xEA; func_8002FEA4(r, f44, 0, 0), Stg_route_actor_hit_on_contact(r); +0xE0 = old +0xDC,
    +0xDC = Math_distance_3s16_rec(+0x14, St06_route_points + byte[+0xEC] * 8). When +0xE0 < +0xDC: byte[+0xEC]++. At 0xD: f09 = 3, f4C = 0x200,
-   func_8001A050(0x180, +0x14). Else f09 = 2, +0xE4 = Bearing_between_svec(+0x14, St06_route_points + n*8) & 0xFFF, +0xE6 = |f56 - +0xE4| & 0xFFF
+   Sound_queue_command_at(0x180, +0x14). Else f09 = 2, +0xE4 = Bearing_between_svec(+0x14, St06_route_points + n*8) & 0xFFF, +0xE6 = |f56 - +0xE4| & 0xFFF
    (0x1000 - it when >= 0x800), +0xE8 = +0xE6 / 2.
  * Slot 1 of the route actor's mode table St06_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_walk_to_point(StgRec *r) {
@@ -4141,7 +4141,7 @@ void Stg_route_walk_to_point(StgRec *r) {
         if (new_idx == 0xD) {
             r->f09 = 3;
             r->accel_x = 0x200;
-            func_8001A050(0x180, (StgPos *) pos_ptr);
+            Sound_queue_command_at(0x180, (StgPos *) pos_ptr);
             return;
         }
         r->f09 = 2;

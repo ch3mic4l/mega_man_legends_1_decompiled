@@ -221,7 +221,7 @@ void St06_select_city_hall_scene_branch(StgRec *scene) {
             scene->f04 = 4;
         } else {
             if ((Sce_flag_test(0x622U) != 0) && (Sce_flag_test(0x62AU) == 0)) {
-                func_8001DA8C(0x62AU);
+                Sce_flag_set(0x62AU);
                 scene->f0B = 0;
             } else {
                 if (Sce_flag_test(0x623U) != 0) {
@@ -416,7 +416,7 @@ void St06_step_city_hall_scene_cd_cue(StgRec *scene) {
     case 2:
         if (Cd_is_reading() != 0) {
             scene->f06 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }

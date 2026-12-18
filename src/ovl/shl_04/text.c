@@ -19,7 +19,7 @@ void Stg_dispatch_state(StgRec *obj) {
 void Shl04_register_follow_collision(void *);
 
 /* Calls Nearobj_mask_clear(f0D), sets the byte f0B to 0, adds 1 to the byte f08, calls Shl04_register_follow_collision(record), then
- * func_8001A050(0x123, &pos). */
+ * Sound_queue_command_at(0x123, &pos). */
 /* Clears the near-object mask and frame counter, then enters the follow state.
  * Registers the collision span and queues the start sound; runs as state 0. */
 void Shl04_initialize_follow(StgRec *rec) {
@@ -32,7 +32,7 @@ void Shl04_initialize_follow(StgRec *rec) {
     rec->f0B = 0;
     rec->f08 = rec->f08 + 1;
     Shl04_register_follow_collision(rec);
-    func_8001A050(0x123, &rec->pos);
+    Sound_queue_command_at(0x123, &rec->pos);
 }
 
 extern u8 D_80089AB6;

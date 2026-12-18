@@ -95,7 +95,7 @@ static void run_case(Fn *fn) {
     memcpy(saved, ps1ram, sizeof(saved));
     rng_state = 0x6b2e19d5u;
     for (i = 0; i < sizeof(initial); i++) initial[i] = (u8)rng();
-    ft_hook_func_80031518 = h_alloc; ft_hook_func_8002FEA4 = h_move; ft_hook_func_8001A050_word = h_sound;
+    ft_hook_func_80031518 = h_alloc; ft_hook_func_8002FEA4 = h_move; ft_hook_Sound_queue_command_at_word = h_sound;
     for (n = 0; n < 2400; n++) {
         unsigned mode = n % 60; /* 0: NULL; 1..3: apart; 4..59: obj = rec + 4 * (mode - 4) - 0xa4 (-0xa4 .. +0x58) */
         s32 r, e;
@@ -110,7 +110,7 @@ static void run_case(Fn *fn) {
         FT_CHECK(memcmp(&got, &want, sizeof(got)) == 0);
         FT_CHECK(memcmp(ps1ram, expected, sizeof(expected)) == 0);
     }
-    ft_hook_func_80031518 = NULL; ft_hook_func_8002FEA4 = NULL; ft_hook_func_8001A050_word = NULL;
+    ft_hook_func_80031518 = NULL; ft_hook_func_8002FEA4 = NULL; ft_hook_Sound_queue_command_at_word = NULL;
     memcpy(ps1ram, saved, sizeof(saved));
 }
 

@@ -48,7 +48,7 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
@@ -126,7 +126,7 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
@@ -183,7 +183,7 @@ s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -351,9 +351,9 @@ void Stg_hopper_hop_back(StgRec *obj) {
 /* Switch on state, with t = the group at +0x348. State 4: when the word at +0x35C has no mask 0x20000000: if t f4 (+0x34C) == St05_hopper_puff_frames[f0B] and the halfword at +0x37C is < 3, up to 4 records
  * from func_80031618 (kind 3, f2 = 0x83, f3 = 0) are placed at the vertex f180[St05_hopper_puff_points[f0B][i]] with y - i * 0xC, then f0B = (f0B + 1) & 3 (both tests gate the records and f0B only); t f4 = (t f4 + 1) & 0x3F runs whenever that mask is clear. With the mask set:
  * f56 turns toward the point at +0x364 (func_80031F84), the halfword at +0xA is cleared and state 0 follows. State 0: fAC = 4, f0B = 0, f110 = 7, state++, t f8 = t f4 = 0, t flags = (t flags | 0x20) & 0xFFB3,
- * f44 = 0x100, f46 = -0x300, f4E = 0x80, func_8001A050(0xA2, pos), then the body shared by states 1 and 2 in the same call. States 1 and 2: func_8002FEA4(rec, f44, f46, 0), f46 += f4E, func_8004B414 hit mask: hit & 0xF00 turns f56 by 0x800;
+ * f44 = 0x100, f46 = -0x300, f4E = 0x80, Sound_queue_command_at(0xA2, pos), then the body shared by states 1 and 2 in the same call. States 1 and 2: func_8002FEA4(rec, f44, f46, 0), f46 += f4E, func_8004B414 hit mask: hit & 0xF00 turns f56 by 0x800;
  * hit & 0x1000: when t flag 0x40 is clear, sets it and, if t flag 0x80 is set and the halfword at +0x37C is < 3, increments that halfword and calls Stage_pickup_drop_row(rec, pos, 1), then sets t flag 0x80;
- * in either case func_8001A050(0xDA, pos), f44 = 0x60, f46 = -0x200, state++. State 3: when fA4 == 0: f0B = 0, fAC = 5, state++. Always f15E = 0x190C.
+ * in either case Sound_queue_command_at(0xDA, pos), f44 = 0x60, f46 = -0x200, state++. State 3: when fA4 == 0: f0B = 0, fAC = 5, state++. Always f15E = 0x190C.
  * Mode 3 of the hopping actor's mode table St05_shadow_actor_mode_handlers: bounces high (f46 -0x300), dropping a pickup (Stage_pickup_drop_row) on landings, up to three. */
 void Stg_hopper_bounce_drop(StgRec *obj) {
     StgTail348 *t = (StgTail348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -408,7 +408,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
         obj->vel_x = 0x100;
         obj->vel_y = -0x300;
         obj->accel_y = 0x80;
-        func_8001A050(0xA2, &((StgMove *)obj)->pos);
+        Sound_queue_command_at(0xA2, &((StgMove *)obj)->pos);
         /* fall through */
     case 1:
     case 2:
@@ -430,7 +430,7 @@ void Stg_hopper_bounce_drop(StgRec *obj) {
                     }
                     t->flags |= 0x80;
                 }
-                func_8001A050(0xDA, &((StgMove *)obj)->pos);
+                Sound_queue_command_at(0xDA, &((StgMove *)obj)->pos);
                 obj->vel_x = 0x60;
                 obj->vel_y = -0x200;
                 obj->state = obj->state + 1;
@@ -553,7 +553,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                 damage_total = sub->fA + damage;
                 sub->fA = damage_total;
                 if ((sub->hit_flags & 0x20000000) || !(damage_total < PS1_P(u8, PS1_P(u32, D_80098844)[obj->f02])[0x19])) {
-                    func_8001A050(0xA2, &((StgMove *)obj)->pos);
+                    Sound_queue_command_at(0xA2, &((StgMove *)obj)->pos);
                     turn_result = func_80031F84(&((StgMove *)obj)->pos, (u8 *)sub + 0x1C /* PS1-layout */, obj->f56, 0);
                     obj->f56 = turn_result + 0x800;
                     obj->f09 = (turn_result & 0xFFFF0000) ? 1 : 2;
@@ -561,11 +561,11 @@ s32 Stg_actor_shadow_take_hit(StgRec *obj) {
                 }
                 STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
             } else {
-                func_8001A050(0xA0, &((StgMove *)obj)->pos);
+                Sound_queue_command_at(0xA0, &((StgMove *)obj)->pos);
             }
             obj->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &((StgMove *)obj)->pos);
+            Sound_queue_command_at(0xA3, &((StgMove *)obj)->pos);
         }
     }
     return 1;
@@ -760,10 +760,10 @@ void St05_init_offset_actor(StgRec *obj) {
 }
 
 extern u32 St05_offset_actor_mode_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 /* fAD = fAC; saves pos2, fix2 and rot2; f15E = 0x4210; f36A = rand(); calls St05_offset_actor_mode_handlers[f09]; when f368 & 1: f09 = 0, the state halfword and that bit cleared. Then func_800322A8(rec, fAC, 0) if fAC
- * changed, else func_80032488; if f00 & 2, func_8002C8CC(rec, 0x30, 0x200, 0). */
+ * changed, else func_80032488; if f00 & 2, Shadow_queue_actor(rec, 0x30, 0x200, 0). */
 void St05_offset_actor_frame_update(StgRec *obj) {
     u8 anim;
 
@@ -786,7 +786,7 @@ void St05_offset_actor_frame_update(StgRec *obj) {
         func_80032488(obj);
     }
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
 }
 
@@ -849,7 +849,7 @@ void St05_step_offset_actor_animation_13(StgRec *actor) {
 
 /* Mode 3 of St05_offset_actor_mode_handlers (beside St05_step_offset_actor_animation_13): on its first frame starts animation 0x21 and
  * sound 0xDA at the actor's position and sets the group f110 = 7.
- * State 0: state = 1, fAC = 0x21, func_8001A050(0xDA, pos), f110 = 7. */
+ * State 0: state = 1, fAC = 0x21, Sound_queue_command_at(0xDA, pos), f110 = 7. */
 void St05_step_offset_actor_animation_21(StgRec *obj) {
     /* NEEDED (formlint): local `state`: u8 -> u32: 1 differing line. */
     /* NEEDED (formlint): local `state`: u8 -> s32: 1 differing line. */
@@ -859,7 +859,7 @@ void St05_step_offset_actor_animation_21(StgRec *obj) {
     if (state == 0) {
         obj->state = state + 1;
         obj->anim_id = 0x21;
-        func_8001A050(0xDA, &((StgMove *)obj)->pos);
+        Sound_queue_command_at(0xDA, &((StgMove *)obj)->pos);
         obj->f110 = 7;
     }
 }
@@ -900,7 +900,7 @@ void St05_step_flag_waypoint_walk(StgRec *obj) {
         }
     }
     if (obj->fA6 != 0) {
-        func_8001A050(0xD7, &obj->pos);
+        Sound_queue_command_at(0xD7, &obj->pos);
     }
     obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&St05_flag_walk_waypoints[obj->f03], obj->f56, obj->f64)) & 0xFFF;
     func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, obj->vel_z);
@@ -910,7 +910,7 @@ void St05_step_flag_waypoint_walk(StgRec *obj) {
         obj->anim_id = 0;
         obj->vel_x = 0;
         obj->state++;
-        func_8001DA8C(0x61A + obj->f03); /* operand order kept: `obj->f03 + 0x61A` loads f03 before the state byte (4 lines) */
+        Sce_flag_set(0x61A + obj->f03); /* operand order kept: `obj->f03 + 0x61A` loads f03 before the state byte (4 lines) */
     }
 }
 
@@ -993,7 +993,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
  * saves the last animation index and the position, vector and rotation (pos2, fix2, rot2), re-seeds the halfword at +0x34A from rand(), sets or clears flag 0x10
  * by the block test func_8003648C on the record at +0x36C (only while flag 0x20 is clear), runs Stg_actor_shadow_take_hit_b when flag 4 is set, and then the handler of
  * D_80130B48[f09]. Flag 1 (the handler finished) puts sub-states 0..2, 4 and 5 back to 4, clears state/f0B and the flag; the countdown at +0xA runs down.
- * A changed animation index is applied with func_800322A8, else func_80032488 steps the animation; bit 1 of f00 starts the effect func_8002C8CC; with bit 0 of
+ * A changed animation index is applied with func_800322A8, else func_80032488 steps the animation; bit 1 of f00 starts the effect Shadow_queue_actor; with bit 0 of
  * f00 and flag 2 the shadow record (position raised by 0x28) is queued with func_800341BC (flag 0x20 selects its last argument). Called by the init St05_init_variant_actor
  * and through the state table St05_hopper_b_handlers. */
 void St05_hopper_b_shadow_step(StgRec *obj) {
@@ -1040,7 +1040,7 @@ void St05_hopper_b_shadow_step(StgRec *obj) {
         func_80032488(obj);
     }
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     if ((obj->f00 & 1) && (tail->flags & 2)) {
         shadow_pos = (StgPos *)((u8 *)tail + 0xC); /* PS1-layout */

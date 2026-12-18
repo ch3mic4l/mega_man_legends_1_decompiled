@@ -33,7 +33,7 @@ void Shl09_dispatch_attached_state(StgFx *header) {
 }
 
 void Shl09_copy_attachment_position(StgRec *rec);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 void func_8002F9C4(u8 *arg0, u8 *arg1);
 void Shl09_update_attachment_matrix(StgRec *);
 void Shl09_register_flying_collision(StgRec *rec);
@@ -43,7 +43,7 @@ extern u8 D_800B5578[];
 
 /* Sets the word f78 to the address of Shl09_collision_bounds, clears the words at +0xBC, fC0, fC4 and +0xC8, ORs 6 into f00 and 0x20 into f06,
  * calls Nearobj_mask_clear(f0D) and Shl09_copy_attachment_position, copies fix to fix2 and pos to pos2, sets fB4 = 0x02808080, calls func_8002F9C4
- * (record, record + 3), Shl09_update_attachment_matrix and func_8001A050(0x12E, &pos), then sets f0F = 0xD, f0E = 0 and f08 = 1. */
+ * (record, record + 3), Shl09_update_attachment_matrix and Sound_queue_command_at(0x12E, &pos), then sets f0F = 0xD, f0E = 0 and f08 = 1. */
 /* Initializes an effect at the player attachment position and copies its motion history.
  * Builds its player-relative matrix and collision entry, queues the sound and starts a 13-frame timer.
  * Runs as state 0 of the first effect mode.
@@ -63,7 +63,7 @@ void Shl09_initialize_attached_effect(StgRec *rec) {
     rec->fB4 = 0x02808080;
     func_8002F9C4((u8 *)rec, (u8 *)rec + 0x3);
     Shl09_update_attachment_matrix(rec);
-    func_8001A050(0x12E, &((StgMove *)rec)->pos);
+    Sound_queue_command_at(0x12E, &((StgMove *)rec)->pos);
     rec->f0F = 0xD;
     rec->f0E = 0;
     rec->f08 = 1;

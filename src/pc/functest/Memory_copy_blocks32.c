@@ -1,5 +1,5 @@
-/* Equivalence test of the FUNCTIONAL `func_800176DC` (src/main/game_80017618.c): copies `blocks` blocks of 32 bytes from `src` to `dst`.
- * The expectation comes from the original asm, read instruction by instruction (func_800176DC.s of the matching build's split):
+/* Equivalence test of the FUNCTIONAL `Memory_copy_blocks32` (src/main/game_80017618.c): copies `blocks` blocks of 32 bytes from `src` to `dst`.
+ * The expectation comes from the original asm, read instruction by instruction (Memory_copy_blocks32.s of the matching build's split):
  *
  *   - a block is eight word loads from a0 + 0x00..0x1C into eight registers, then eight word stores to a1 + 0x00..0x1C: the whole block
  *     is read before any of it is stored, so a destination that overlaps the source block gets the old words (memmove semantics inside
@@ -22,7 +22,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 
 #define REGION 0x00180000u /* RAM offset of the test region */
 #define REGION_LEN 0x2000u
@@ -75,7 +75,7 @@ static void report_diff(const char *what, const u8 *got, const u8 *want, u32 src
     u32 i;
     for (i = 0; i < REGION_LEN; i++)
         if (got[i] != want[i]) {
-            fprintf(stderr, "func_800176DC(src +0x%X, dst +0x%X, %u): %s: first difference at region offset 0x%X: got 0x%02X, want 0x%02X\n", src_off,
+            fprintf(stderr, "Memory_copy_blocks32(src +0x%X, dst +0x%X, %u): %s: first difference at region offset 0x%X: got 0x%02X, want 0x%02X\n", src_off,
                     dst_off, blocks, what, i, got[i], want[i]);
             return;
         }
@@ -92,7 +92,7 @@ static void run_case(u32 src_off, u32 dst_off, u32 blocks, u32 tag, int construc
     memcpy(shadow, got, REGION_LEN);
     asm_model(shadow, src_off, dst_off, blocks);
 
-    func_800176DC(got + src_off, got + dst_off, (s32)blocks);
+    Memory_copy_blocks32(got + src_off, got + dst_off, (s32)blocks);
 
     ok = memcmp(got, shadow, REGION_LEN) == 0;
     if (!ok)
@@ -111,7 +111,7 @@ static void run_case(u32 src_off, u32 dst_off, u32 blocks, u32 tag, int construc
     }
 }
 
-void functest_func_800176DC(void) {
+void functest_Memory_copy_blocks32(void) {
     static const u32 COUNTS[] = {1, 2, 3, 4, 15, 16, 17, 64};
     static const int DELTAS[] = {-0x100, -0x24, -0x20, -0x1C, -0x10, -0x4, 0, 4, 0x10, 0x1C, 0x20, 0x24, 0x40, 0x100};
     unsigned c, d, k;

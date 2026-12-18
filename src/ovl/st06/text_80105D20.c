@@ -96,7 +96,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         D_800C0F96[0] = 0;
         pl->fBD |= 0x20;
         rec->state = 1;
-        func_8001F158();
+        Scene_advance_script_record();
         rec->f04 += 1;
         Camera_step_scene_script();
         Scene_step_script_record();
@@ -131,7 +131,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
             Fade_start_task(2);
             Camera_init_scene_motion(0, 0, 0);
             rec->f04 += 1;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         Stg_run_row_handler_b((StgHdlRec *)rec);
         Camera_step_scene_script();
@@ -139,13 +139,13 @@ void St06_cutscene_stage_step(StgRec *rec) {
         return;
     case 7:
         rec->f04 += 1;
-        func_8001F158();
+        Scene_advance_script_record();
         return;
     case 8:
         if (Fade_timer == 0) {
             rec->state = 1;
             rec->f04 += 1;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         Stg_run_row_handler_b((StgHdlRec *)rec);
         Camera_step_scene_script();
@@ -193,7 +193,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         func_80031824(PS1_P(u8, rec->f30));
         Scene_spawn_record(St06_cutscene_spawn_records + 0x50); /* PS1-layout: spawn record 4 of 0x14 bytes */
         Scene_spawn_record(St06_cutscene_spawn_records + 0x64); /* PS1-layout: spawn record 5 of 0x14 bytes */
-        func_8001DA8C(0x2C);
+        Sce_flag_set(0x2C);
         Sce_flag_clear(0x7E0);
         Game_advance_pending_chapter();
         rec->f00 = 0;
@@ -273,7 +273,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         return;
     case 15:
         if (Fade_timer == 0) {
-            func_8001DA8C(0x2C);
+            Sce_flag_set(0x2C);
             Actor_work_clear(D_800B51B0);
             func_80031824(PS1_P(u8, rec->f34));
             func_80031824(PS1_P(u8, ((St06CutsceneRec *)rec)->f38));
@@ -314,7 +314,7 @@ void St06_cutscene_stage_step(StgRec *rec) {
         PS1_P(StgRec, rec->f30)->f0C = 0x47;
         PS1_P(StgRec, rec->f30)->f56 = 0x800;
         PS1_P(StgRec, rec->f30)->vel_x = 0;
-        func_8001DA8C(0x2C);
+        Sce_flag_set(0x2C);
         Actor_work_clear(D_800B51B0);
         func_80031824(PS1_P(u8, rec->f28));
         func_80031824(PS1_P(u8, rec->f2C));

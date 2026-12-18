@@ -83,18 +83,18 @@ extern FtNone *ft_hook_st05__Stg_bind_window_node_to_tile;
 typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* func_8002FEA4 */
 typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* Position_add_rotated_offset (st05_Stg_init_support_choice_actor.c) */
 typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E6C */
-typedef void FtSound(s16 id, void *pos);           /* func_8001A050 */
+typedef void FtSound(s16 id, void *pos);           /* Sound_queue_command_at */
 typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* func_80048EA4, the height probe (Shadow_queue_at_ground.c) */
 typedef u8 *FtAlloc(void);                         /* func_80031518 */
 extern FtMove *ft_hook_func_8002FEA4;
 extern FtPosMove *ft_hook_Position_add_rotated_offset;
-/* func_800176DC (include/actorhelpers.h), the 32-byte block copy, as st00 Stg_anim_palette16_step's test records it (st00_Stg_anim_palette16_step.c): a NULL hook calls the production function */
+/* Memory_copy_blocks32 (include/actorhelpers.h), the 32-byte block copy, as st00 Stg_anim_palette16_step's test records it (st00_Stg_anim_palette16_step.c): a NULL hook calls the production function */
 typedef void FtBlockCopy(void *src, void *dst, s32 blocks);
-extern FtBlockCopy *ft_hook_func_800176DC;
+extern FtBlockCopy *ft_hook_Memory_copy_blocks32;
 extern FtProbeRec *ft_hook_func_8004B414;
 extern FtProbeRec *ft_hook_func_80048E6C;
 extern FtProbeRec *ft_hook_Contact_probe_actor; /* st1a_Stg_enemy_shot_fly_aimed.c */
-extern FtSound *ft_hook_func_8001A050;
+extern FtSound *ft_hook_Sound_queue_command_at;
 extern FtHeight *ft_hook_func_80048EA4;
 extern FtAlloc *ft_hook_func_80031518;
 typedef void FtPlSort(u8 *p);                      /* Buster_sort_parts_by_stat4 and its three siblings (Moji_cmd_97_choice_select's test) */
@@ -820,7 +820,7 @@ extern FtNumFmtHook *ft_hook_numfmt;
 
 /* Optional word-wide sound-ID recorder; NULL preserves the legacy hook. */
 typedef void FtSoundWord(s32 id, void *pos);
-extern FtSoundWord *ft_hook_func_8001A050_word;
+extern FtSoundWord *ft_hook_Sound_queue_command_at_word;
 
 extern int ft_solsw109_wrap;
 

@@ -32,7 +32,7 @@ void Stg_actor_run_step_and_animate(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 void func_80031824(u8 *arg0);
 u8 *Pool_take_classE0_object(void);
@@ -849,7 +849,7 @@ void Ending_step_kind_09_effect(ObjHdr *effect) {
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
-        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
+        Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
@@ -867,7 +867,7 @@ void Ending_step_kind_13_effect(ObjHdr *effect) {
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
-        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
+        Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
@@ -885,7 +885,7 @@ void Ending_step_kind_17_effect(ObjHdr *effect) {
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
-        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
+        Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
@@ -903,7 +903,7 @@ void Ending_step_kind_26_effect(ObjHdr *effect) {
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
-        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
+        Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
@@ -934,7 +934,7 @@ void Ending_step_kind_2D_effect(ObjHdr *header) {
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488(effect);
     if (effect->f00 & 2) {
-        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
+        Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
@@ -952,7 +952,7 @@ void Ending_step_kind_34_effect(ObjHdr *effect) {
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
-        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
+        Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
@@ -970,7 +970,7 @@ void Ending_step_kind_38_effect(ObjHdr *effect) {
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
-        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
+        Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
@@ -1001,7 +1001,7 @@ void Ending_step_kind_5C_effect(ObjHdr *header) {
     func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488(effect);
     if (effect->f00 & 2) {
-        func_8002C8CC((u8 *)effect, 0x32, 0x2AB, 0);
+        Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
     }
 }
 
@@ -1481,16 +1481,16 @@ void Stg_step_scheduled_animation(StgRec *rec) {
 }
 
 void Stg_init_vertex_schedules_a(StgRec *);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-/* When f08 is 0, runs Stg_init_vertex_schedules_a. Regardless, then calls Stg_step_scheduled_animation and func_8002C8CC(rec,
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
+/* When f08 is 0, runs Stg_init_vertex_schedules_a. Regardless, then calls Stg_step_scheduled_animation and Shadow_queue_actor(rec,
  * 0x32, 0x2AB, 0). */
 void St1e_step_vertex_schedule_actor(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Stg_init_vertex_schedules_a((StgRec *)h);
     }
     Stg_step_scheduled_animation((StgRec *)h);
-    func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
+    Shadow_queue_actor((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 
 /* The copy of st18 Stg_apply_slot6_vertex_pair_10.

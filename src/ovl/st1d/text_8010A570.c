@@ -426,19 +426,19 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
                         sound_id = 0xA0;
                         impact_pos = &part->pos;
                     }
-                    func_8001A050(sound_id, impact_pos);
+                    Sound_queue_command_at(sound_id, impact_pos);
                 }
                 part->f15E = 0x7FFF;
             } else {
                 /* the three hit tests are written out here and again below: cc1 merges their tails */
                 if (*(u32 *)&part->f320 & 0x00FFFFFF) {
-                    func_8001A050(0xA3, &part->pos);
+                    Sound_queue_command_at(0xA3, &part->pos);
                 }
                 if (*(u32 *)((u8 *)part + 0x330) & 0x00FFFFFF) { /* PS1-layout: a word over f330 and f332 */
-                    func_8001A050(0xA3, &part->pos);
+                    Sound_queue_command_at(0xA3, &part->pos);
                 }
                 if (part->f338 & 0x00FFFFFF) {
-                    func_8001A050(0xA3, &part->pos);
+                    Sound_queue_command_at(0xA3, &part->pos);
                 }
             }
         } else if ((s8)owner->f0F != 0) {
@@ -446,16 +446,16 @@ void Stg_step_linked_part_damage(u8 *part_bytes) {
             owner->f0F--;
         } else {
             if (*(u32 *)((u8 *)part + 0x328) & 0x00FFFFFF) { /* PS1-layout: a word over f328 and f32A */
-                func_8001A050(0xA3, &part->pos);
+                Sound_queue_command_at(0xA3, &part->pos);
             }
             if (*(u32 *)&part->f320 & 0x00FFFFFF) {
-                func_8001A050(0xA3, &part->pos);
+                Sound_queue_command_at(0xA3, &part->pos);
             }
             if (*(u32 *)((u8 *)part + 0x330) & 0x00FFFFFF) { /* PS1-layout: a word over f330 and f332 */
-                func_8001A050(0xA3, &part->pos);
+                Sound_queue_command_at(0xA3, &part->pos);
             }
             if (part->f338 & 0x00FFFFFF) {
-                func_8001A050(0xA3, &part->pos);
+                Sound_queue_command_at(0xA3, &part->pos);
             }
         }
         if (part->f09 != 2) {
@@ -737,7 +737,7 @@ void Stg_init_actor_record(StgRec *actor) {
 /* Slot 1 (the per-frame update) of the gunner's mode table (st1d St1d_gunner_handlers; slot 0 Stg_init_actor_record). Takes the hit damage
  * at +0x350 from f6E: at 0 or below it goes to Stg_gunner_defeat_bursts (f09 5); else a build-up past 0x10 x descriptor byte 9
  * sends it to Stg_gunner_recover_to_attack (f09 4, sound 0xA2), a lighter hit to Stg_gunner_face_player (f09 3, sound 0xA0). Then
- * runs its f09 state (St1d_gunner_mode_handlers), steps its animation and ground height, and calls func_8002C8CC (f00 mask 0x02) and the near-
+ * runs its f09 state (St1d_gunner_mode_handlers), steps its animation and ground height, and calls Shadow_queue_actor (f00 mask 0x02) and the near-
  * object append func_800341BC (+0x3B4 mask 0x08). */
 void Stg_gunner_update(StgRec *rec) {
     StgActTail *s;
@@ -786,9 +786,9 @@ void Stg_gunner_update(StgRec *rec) {
                 rec->state = 0;
                 rec->prev_anim_id = 9;
                 func_800322A8((u8 *)rec, (u8)rec->anim_id, 0);
-                func_8001A050(0xA2, &rec->pos);
+                Sound_queue_command_at(0xA2, &rec->pos);
             } else {
-                func_8001A050(0xA0, &rec->pos);
+                Sound_queue_command_at(0xA0, &rec->pos);
                 st = rec->f09;
                 if (st != 2 && st != 4) {
                     rec->f09 = 3;
@@ -811,7 +811,7 @@ void Stg_gunner_update(StgRec *rec) {
     PS1_FN(StgFn, St1d_gunner_mode_handlers[rec->f09])(rec);
     func_80032488(rec);
     if (rec->fA6 & 0x40) {
-        func_8001A050(0x1BD, &rec->pos);
+        Sound_queue_command_at(0x1BD, &rec->pos);
     }
     s->contact = func_8004B414((u8 *)rec);
     y = func_80048E6C((u8 *)rec);
@@ -826,7 +826,7 @@ void Stg_gunner_update(StgRec *rec) {
         }
     }
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0xA0, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0xA0, 0x200, 0);
     }
     if (s->f6C & 8) {
         s->near_x = rec->f180[0].vx;
@@ -1008,7 +1008,7 @@ void Stg_gunner_attack_step(StgRec *rec) {
                 id = 0x1BF;
                 /* the sound id is chosen inside the condition so one call serves the three flag tests (separate arms compile to three calls) */
                 if ((f & 8) || (id = 0x1C0, (f & 0x10)) || (id = 0x1C1, (f & 0x20))) {
-                    func_8001A050(id, &rec->pos);
+                    Sound_queue_command_at(id, &rec->pos);
                 }
                 k3 = rec->f0E;
                 if (k3 == 0) {
@@ -1025,7 +1025,7 @@ void Stg_gunner_attack_step(StgRec *rec) {
                     if (t3 != 0) {
                         if (t3 != 1) {
                             if (e->f4 == 0) {
-                                func_8001A050(0x1C2, &rec->pos);
+                                Sound_queue_command_at(0x1C2, &rec->pos);
                                 Stg_gunner_fire_shot(rec, 2);
                                 e->f2--;
                                 e->f6 = e->f6 + 1;
@@ -1280,7 +1280,7 @@ void Stg_gunner_fire_shot(StgRec *rec, s32 mode) {
         o->f2 = 1;
         o->f4 = 0;
         if (!(mode & 2)) {
-            func_8001A050(0x1BE, &rec->pos);
+            Sound_queue_command_at(0x1BE, &rec->pos);
             v = 0x10;
         } else {
             v = 9;
@@ -1473,11 +1473,11 @@ void Stg_actor_variant_run_alt(ObjHdr *h) {
     if (rec->f03 == 2) {
         if (rec->f08 != 0) {
             if (channels->f3 != 0 && channels->f0 == 0) {
-                func_8001A050(0x190, &((StgMove *)rec)->pos);
+                Sound_queue_command_at(0x190, &((StgMove *)rec)->pos);
                 channels->f3 = 0;
             }
             if (channels->f3 == 0 && channels->f0 > 0) {
-                func_8001A050(0x191, &((StgMove *)rec)->pos);
+                Sound_queue_command_at(0x191, &((StgMove *)rec)->pos);
                 channels->f3 = 1;
             }
             if ((*(s16 *)&rec->f15E & 0x8000) && (channels->f2 == 0)) { /* the signed halfword read (lh) */
@@ -1564,7 +1564,7 @@ void Stg_actor_ground_follow_b(StgRec *arg0);
  * mask 0x10 of fCA clear, picks f09 and state from f80 and Bearing_in_opposed_windows_vec. Then
  * Subcity_alt_variant_mode_handlers[f09](rec), sounds 0x159/0x15A from masks 0x04/0x08 of fA6, Stg_actor_ground_follow_b unless f09
  * is 5, 6 or 7, func_800341BC spawns at f180[0] (two more through ApplyMatrix when mask 0x02 of
- * fCA is set), and func_8002C8CC when f03 != 2 and mask 0x02 of f00 is set. */
+ * fCA is set), and Shadow_queue_actor when f03 != 2 and mask 0x02 of f00 is set. */
 void Stg_actor_variant_step_alt(u8 *h) {
     StgRec *rec = (StgRec *)h;
     SVECTOR sv;
@@ -1603,7 +1603,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
             rec->f15E = 0x7FFF;
             if ((!(rec->fCA & 0x10) && (u16)rec->f1D8 >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9]) || (*(u32 *)((u8 *)rec + 0x350) /* PS1-layout: a word over f350 and f352 */ & 0x20000000)) {
                 if (rec->f09 != 5) {
-                    func_8001A050(0xA2, &rec->pos);
+                    Sound_queue_command_at(0xA2, &rec->pos);
                     c4->f6 = (c4->f6 | 0x10) & 0xDF;
                     *(s16 *)cnt = 0; /* PS1-layout */
                     cnt[4] = 0; /* PS1-layout */
@@ -1625,7 +1625,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
                     }
                 }
             } else {
-                func_8001A050(0xA0, &rec->pos);
+                Sound_queue_command_at(0xA0, &rec->pos);
                 if (rec->f1DD != 0) {
                     if (rec->f1DC == 2 && rec->f09 != 5) {
                         rec->f09 = 5;
@@ -1730,9 +1730,9 @@ void Stg_actor_variant_step_alt(u8 *h) {
     PS1_FN(StgFn, Subcity_alt_variant_mode_handlers[rec->f09])(rec);
     a6 = rec->fA6;
     if (a6 & 4) {
-        func_8001A050(0x159, &rec->pos);
+        Sound_queue_command_at(0x159, &rec->pos);
     } else if (a6 & 8) {
-        func_8001A050(0x15A, &rec->pos);
+        Sound_queue_command_at(0x15A, &rec->pos);
     }
     if (rec->f09 != 5 && rec->f09 != 6 && rec->f09 != 7) {
         Stg_actor_ground_follow_b(rec);
@@ -1768,7 +1768,7 @@ void Stg_actor_variant_step_alt(u8 *h) {
         func_800341BC(sub, 0x3C, 0, 0x8000, rec->f01, sub + 0x18 /* PS1-layout */, c4->f4 | 0x05080000, 0, 0x80);
     }
     if (rec->f03 != 2 && (rec->f00 & 2)) {
-        func_8002C8CC((u8 *)rec, 0xA0, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0xA0, 0x200, 0);
     }
 }
 
@@ -2489,13 +2489,13 @@ void Stg_actor_hop_step_alt(StgRec *obj) {
 }
 
 /* When fA6 == 1, sets f46 = -0x300, state = 1, f74 = 1 and plays sound 0x15F at pos with
- * func_8001A050. */
+ * Sound_queue_command_at. */
 void St1d_actor_hop_launch_on_fa6(StgRec *rec) {
     if (rec->fA6 == 1) {
         rec->vel_y = -0x300;
         rec->state = 1;
         rec->f74 = 1;
-        func_8001A050(0x15F, &rec->pos);
+        Sound_queue_command_at(0x15F, &rec->pos);
     }
 }
 

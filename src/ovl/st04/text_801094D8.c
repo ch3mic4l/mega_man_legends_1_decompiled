@@ -12,7 +12,7 @@
 #include "playerpos.h"
 #include "plwork.h"
 void Stg_spawn_list_by_index(s32);
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -86,7 +86,7 @@ void St04_spawn_actor_list_1B_AE5C_2(StgRec *arg0);
 void St04_spawn_actor_list_12_AE5C_3(StgRec *arg0);
 void St04_spawn_actor_list_16_AE5C_4(StgRec *arg0);
 void St04_spawn_actor_list_32_AE5C_5(StgRec *arg0);
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 void St04_spawn_area_list_1D_and_run_slot_3(StgRec *arg0);
 void St04_spawn_actor_list_23_AE74_1(StgRec *arg0);
 void St04_spawn_area_list_26(StgRec *arg0);
@@ -202,7 +202,7 @@ void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 St04_near_walk_speeds[];
 extern u32 St04_scene_mark_walker_handlers[];
 void St04_dispatch_scene_mark_walker(ObjHdr *h);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -249,7 +249,7 @@ void Stg_award_a_turn(StgRec *obj) {
     switch (obj->state) {
     case 0:
         if (obj->f0D != 1) {
-            func_8001A050(0x13C, &obj->f38);
+            Sound_queue_command_at(0x13C, &obj->f38);
         }
         obj->f0F = (obj->f0B + 0x10) & 0x3F;
         obj->state++;
@@ -556,11 +556,11 @@ void Stg_award_b_give(StgRec *obj) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     Moji_start_row_message(1, 1, scaled / 10, 0);
-                    func_8001DA8C(obj->f0C + 0x400);
+                    Sce_flag_set(obj->f0C + 0x400);
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 51 differing lines, size 492 -> 472 B. */
                 } else if ((s8)obj->f0E != -1) {
                     Moji_start_row_message(1, 0, obj->f0E, 0);
-                    func_8001DA8C(obj->f0C + 0x400);
+                    Sce_flag_set(obj->f0C + 0x400);
                 } else {
                     Moji_start_row_message(1, 2, 0, 0);
                 }

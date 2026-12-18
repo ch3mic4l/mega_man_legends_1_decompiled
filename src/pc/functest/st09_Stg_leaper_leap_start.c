@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic fixtures. st09 Stg_leaper_leap_start (was func_8011656C; 176 B asm, MATCHING; family 532 with the st0e
  * and st13 copies of the same name; its formlint repair, m7-stgunblock2 r1). From the asm: sh 0x180 +0x44, -0x200 +0x46, 0x50 +0x4E,
- * 0xE80 +0x54 (delay slot), func_8001A050(0x15C, rec + 0x14); lh +0x44/+0x46/+0x48 after it, sb 1 +0x74 (delay slot),
+ * 0xE80 +0x54 (delay slot), Sound_queue_command_at(0x15C, rec + 0x14); lh +0x44/+0x46/+0x48 after it, sb 1 +0x74 (delay slot),
  * func_8002FEA4(rec, those); lhu +0x46 + lhu +0x4E after it, sh +0x46; lbu +0x02 indexes the word table that
  * Stage_class_60_kind_table holds, lbu +0x0A of that record; sb 5 +0x09, sb 0 +0x0A, sh that byte (zero-extended) at +0x108.
  * Cases: every +0x02 index reaches a different record; the doubles rewrite f44..f4E so each reload shows. */

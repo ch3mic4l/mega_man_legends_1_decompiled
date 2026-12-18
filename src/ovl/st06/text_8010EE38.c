@@ -381,7 +381,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
 
     actor->anim_id = 1;
     if (actor->f332 == 0) {
-        func_8001A050(0xEA, &actor->pos);
+        Sound_queue_command_at(0xEA, &actor->pos);
         actor->f332 = 9;
     } else {
         actor->f332 = actor->f332 - 1;
@@ -536,7 +536,7 @@ void Stg_step_city_hall_terrain_probe(StgRec *obj) {
                                 } else {
                                     finished = 1;
                                 }
-                                func_8001A050(0xEC, &((StgMove *)obj)->pos);
+                                Sound_queue_command_at(0xEC, &((StgMove *)obj)->pos);
                             } else {
                                 finished = 1;
                             }

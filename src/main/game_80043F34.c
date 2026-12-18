@@ -119,7 +119,7 @@ void StgFx_init_effect(u8 *rec) {
     fx->rate.accel = fade_accel;
     if (!(flags & 0x80)) {
         if (flags & 0x20) {
-            func_8001A050(0xA4, &fx->f38);
+            Sound_queue_command_at(0xA4, &fx->f38);
             fx->f0C = 0;
             mode = 2;
             Camera_set_shake_offset(0x1E);
@@ -161,7 +161,7 @@ clear_state:
     fx->f0B = 0;
     fx->f08++;
     if (fx->f0C != 0) {
-        func_8001A050(0xA1, &fx->f38);
+        Sound_queue_command_at(0xA1, &fx->f38);
     }
 }
 
@@ -522,7 +522,7 @@ void StgFx_init_animated_sprite(u8 *rec) {
     fx->f09 = 0;
     fx->f08++;
     if (*(s8 *)(rec + 0xC) != 0) { /* PS1-layout: the sound flag */
-        func_8001A050(0x9B, (StgPos *)(rec + 0x1C)); /* PS1-layout */
+        Sound_queue_command_at(0x9B, (StgPos *)(rec + 0x1C)); /* PS1-layout */
     }
 }
 
@@ -941,7 +941,7 @@ void StgFx_begin_shot_sprite(u8 *record) {
     effect->f22 = *(u16 *)(StgFx_shot_sprite_u + (effect->state - 5 << 2));
     effect->f23 = *(u16 *)(StgFx_shot_sprite_v + (effect->state - 5 << 2));
     effect->state++;
-    func_8001A050(0x121, (StgPos *)&record[0x1C]); /* PS1-layout: the position at +0x1C */
+    Sound_queue_command_at(0x121, (StgPos *)&record[0x1C]); /* PS1-layout: the position at +0x1C */
 }
 
 /* State 6 loads the middle texture origin and advances to state 7. */
@@ -988,7 +988,7 @@ void StgFx_spray_start(u8 *rec) {
     }
     func_8002F9C4(rec, rec + 3); /* PS1-layout */
     fx->f08++;
-    func_8001A050(0x9B, (StgPos *)(rec + 0x38)); /* PS1-layout */
+    Sound_queue_command_at(0x9B, (StgPos *)(rec + 0x38)); /* PS1-layout */
     StgFx_spray_tumble(rec);
     StgFx_spray_test_reach(rec);
 }
@@ -1133,9 +1133,9 @@ void StgFx_spray_hop(u8 *rec) {
     }
 }
 
-/* Plays sound 0xCF at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (func_80031988). */
+/* Plays sound 0xCF at the record's own position (+0x38, a StgPos) with Sound_queue_command_at, then frees the record (func_80031988). */
 void StgFx_spray_finish(u8 *rec) {
-    func_8001A050(0xCF, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
+    Sound_queue_command_at(0xCF, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
     func_80031988(rec);
 }
 
@@ -1367,7 +1367,7 @@ void Stage_pickup_start(u8 *rec) {
     rec[0] |= 2;
     func_8002F9C4(rec, rec + 3);
     rec[8]++;
-    func_8001A050(0x9B, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
+    Sound_queue_command_at(0x9B, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
     if (rec[3] != 0) {
         Stage_pickup_tumble(rec);
     } else {
@@ -1540,14 +1540,14 @@ void Stage_pickup_take_rise(u8 *rec) {
     }
 }
 
-/* Starts the effect 0x9D (0x9E when the byte at +3 is not 0) at the record's own position (+0x38, a StgPos) with func_8001A050, then frees the record (func_80031988). */
+/* Starts the effect 0x9D (0x9E when the byte at +3 is not 0) at the record's own position (+0x38, a StgPos) with Sound_queue_command_at, then frees the record (func_80031988). */
 void Stage_pickup_take_end(u8 *rec) {
     s32 id = 0x9D;
 
     if (((StgFxSpray *)rec)->f03 != 0) {
         id = 0x9E;
     }
-    func_8001A050(id, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
+    Sound_queue_command_at(id, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
     func_80031988(rec);
 }
 

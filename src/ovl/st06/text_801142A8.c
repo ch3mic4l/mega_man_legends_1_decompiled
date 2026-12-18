@@ -98,7 +98,7 @@ void Stg_dispatch_and_queue_contact(StgFx *h) {
  * t = St06_scene_actor_anim_rows + f08 * 4, sets f0D = 0, f0E = 1, f0F = 0 and f09 += 1.
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at f1C to +0x34 and the 8 bytes at +0x54 to +0x5C, calls
  * func_80032488(r); when D_800C4C51 == 1 sets f09 = 0 and f08 += 1.
- * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
+ * Always ends with Shadow_queue_actor(r, 0x30, 0x200, 0). */
 void St06_init_scene_actor_wait_selector_1(StgRec *r) {
     u32 new_y;
     u8 *row;
@@ -131,14 +131,14 @@ void St06_init_scene_actor_wait_selector_1(StgRec *r) {
             r->f08 = r->f08 + 1;
         }
     }
-    func_8002C8CC((u8 *)r, 0x30, 0x200, 0);
+    Shadow_queue_actor((u8 *)r, 0x30, 0x200, 0);
 }
 
 /* Handler with two phases on f09.
  * f09 == 0: calls func_800322A8(r, t[0], t[1]) with t = St06_scene_actor_anim_rows + f08 * 4, sets f0C = t[2] and f09 += 1.
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at f1C to +0x34 and the 8 bytes at +0x54 to +0x5C; when f08 == 2 and
  * fA4 == 0x17 sets f10C = 0xC; when fA7 == -1 it counts f0C down and, once f0C is 0, sets f09 = 0 and f08 += 1; then calls func_80032488(r).
- * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
+ * Always ends with Shadow_queue_actor(r, 0x30, 0x200, 0). */
 void St06_step_timed_animation_row(StgRec *r) {
     u8 *row;
     u8 count; /* formlint: local `count` as u32 would give 1 differing line, as s32 1 differing line */
@@ -166,13 +166,13 @@ void St06_step_timed_animation_row(StgRec *r) {
         }
         func_80032488((u8 *)r);
     }
-    func_8002C8CC((u8 *)r, 0x30, 0x200, 0);
+    Shadow_queue_actor((u8 *)r, 0x30, 0x200, 0);
 }
 
 /* Handler with two phases on f09.
  * f09 == 0: calls func_800322A8(r, t[0], t[1]) with t = St06_scene_actor_anim_rows + f08 * 4 and sets f09 += 1.
  * Otherwise: copies the 8 bytes at +0x14 to +0x2C, the 16 bytes at +0x1C to +0x34 and the 8 bytes at +0x54 to +0x5C, then calls func_80032488(r).
- * Always ends with func_8002C8CC(r, 0x30, 0x200, 0). */
+ * Always ends with Shadow_queue_actor(r, 0x30, 0x200, 0). */
 void St06_play_scene_actor_last_anim(StgRec *r) {
     u8 *row;
 
@@ -186,7 +186,7 @@ void St06_play_scene_actor_last_anim(StgRec *r) {
         ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
         func_80032488((u8 *)r);
     }
-    func_8002C8CC((u8 *)r, 0x30, 0x200, 0);
+    Shadow_queue_actor((u8 *)r, 0x30, 0x200, 0);
 }
 
 typedef struct StgTrig {
@@ -282,10 +282,10 @@ void Stg_advance_record_state(StgRec *r) {
     r->f08++;
 }
 
-/* f08 += 1, then func_8001A050(0xFF, &pos). */
+/* f08 += 1, then Sound_queue_command_at(0xFF, &pos). */
 void St06_advance_mode_with_sound_FF(StgRec *r) {
     r->f08++;
-    func_8001A050(0xFF, &r->pos);
+    Sound_queue_command_at(0xFF, &r->pos);
 }
 
 /* Advances from the saved origin and attempts to allocate a marker at each step.
@@ -307,7 +307,7 @@ void Stg_step_contact_approach(StgRec *rec) {
     Actor_pose_build_yxz((u8 *)rec);
     if (St06_test_hit_or_collision(rec) != 0) {
         Sound_key_off_voice(0x12);
-        func_8001A050(0x140, &rec->pos);
+        Sound_queue_command_at(0x140, &rec->pos);
         ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
         rec->f08 += 2;
         Actor_anim_select_no_yaw_pose((u8 *)rec, 2, 0);
@@ -327,7 +327,7 @@ void Stg_step_contact_approach(StgRec *rec) {
 }
 
 /* Mode 4 of St06_contact_approach_handlers (after Stg_step_contact_approach, which sets the count; mode 5 is Stg_step_saved_path_return). When fA7 is
- * negative (an animation end) it decrements state; at 0 it calls func_8001A050(0x140, &pos), copies pos to pos2, f08 += 1 (to mode 5),
+ * negative (an animation end) it decrements state; at 0 it calls Sound_queue_command_at(0x140, &pos), copies pos to pos2, f08 += 1 (to mode 5),
  * Actor_anim_select_no_yaw_pose(r, 2, 0) (animation 2), Actor_pose_build_yxz(r), f0B *= 2 and returns. Otherwise (or while state is nonzero) it calls
  * Actor_anim_step_pose(r), Actor_pose_build_yxz(r) and St06_queue_joint_4_near_entry(r). */
 void St06_wait_anim_then_start_path_return(StgRec *r) {
@@ -337,7 +337,7 @@ void St06_wait_anim_then_start_path_return(StgRec *r) {
     if (r->fA7 < 0) {
         r->state = r->state - 1; /* r->state read again below: a local changes 7 lines, 200 -> 196 B (formlint) */
         if (r->state == 0) {
-            func_8001A050(0x140, &r->pos);
+            Sound_queue_command_at(0x140, &r->pos);
             m->pos2 = m->pos;
             r->f08 = r->f08 + 1;
             Actor_anim_select_no_yaw_pose((u8 *)r, 2, 0);
@@ -439,7 +439,7 @@ extern u32 St06_bouncing_actor_handlers[];
  * in place of the repeated views moves the a0 save by five lines. */
 void St06_step_bouncing_actor(ObjHdr *actor) {
     if (((StgRec *)actor)->f00 & 2) {
-        func_8002C8CC((u8 *)actor, 0x30, 0x100, 0);
+        Shadow_queue_actor((u8 *)actor, 0x30, 0x100, 0);
     }
     PS1_FN(StgFn, St06_bouncing_actor_handlers[((StgRec *)actor)->f08])((StgRec *)actor);
     ((StgRec *)actor)->f0E++;
@@ -571,7 +571,7 @@ void St06_step_actor_three_bounces(StgRec *actor) {
     func_8002FEA4((u8 *)actor, (s16)((u16)actor->vel_x * 0x10), (s16)((u16)actor->vel_y * 0x10), 0);
     actor->vel_y = actor->vel_y + actor->accel_y;
     if (func_8004B414((u8 *)actor) & 0x1000) {
-        func_8001A050(0x155, &actor->pos);
+        Sound_queue_command_at(0x155, &actor->pos);
         cnt = actor->f0B - 1;
         actor->vel_y = -0x40;
         actor->accel_y = (u16)actor->accel_y * 2;
@@ -581,8 +581,8 @@ void St06_step_actor_three_bounces(StgRec *actor) {
         }
     }
     if (actor->state == 0) {
-        func_8001DA8C(0x640);
-        func_8001DA8C(0x51);
+        Sce_flag_set(0x640);
+        Sce_flag_set(0x51);
         actor->state = actor->state + 1;
     } else {
         actor->state = actor->state - 1;
@@ -702,12 +702,12 @@ void St06_step_scene_effect_model(StgFx *effect) {
 
 extern u32 St06_shadow_and_hit_actor_states[];
 
-/* Sets f15E = 0x4210; when f00 has the mask 0x02 set it calls func_8002C8CC(r, 0x30, 0x200, 0); calls the handler St06_shadow_and_hit_actor_states[f08](record);
+/* Sets f15E = 0x4210; when f00 has the mask 0x02 set it calls Shadow_queue_actor(r, 0x30, 0x200, 0); calls the handler St06_shadow_and_hit_actor_states[f08](record);
  * then calls func_80051B68(r, 3, -1, 0) when f09 is nonzero and func_80051B68(r, 1, -1, 0) otherwise. */
 void Stg_actor_step_shadow_and_hit(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
     PS1_FN(StgFn, St06_shadow_and_hit_actor_states[((StgRec *)h)->f08])(((StgRec *)h));
     /* the call sits in both arms: one call with a selected a1 (s32 local) moves the a0 copy out of the branch delay slot (4 lines differ) */
@@ -769,7 +769,7 @@ void Stg_move_forward_and_animate_e(StgRec *r) {
 }
 
 /* Per-frame handler. Copies pos to pos2, fix.x/y/z/w to fix2 and rot to rot2; calls the handler St06_leash_obj_handlers[f08](record, fix.w);
- * when f00 has the mask 0x02 set calls func_8002C8CC(r, 0xC, 0x200, 0). When f0B is nonzero calls func_80032488(r); otherwise sets f0B = 1.
+ * when f00 has the mask 0x02 set calls Shadow_queue_actor(r, 0xC, 0x200, 0). When f0B is nonzero calls func_80032488(r); otherwise sets f0B = 1.
  * The leashed object's per-frame wrapper (entry of St06_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *obj) {
     s32 fx, fy, fz;
@@ -788,7 +788,7 @@ void Stg_leash_obj_run(ObjHdr *obj) {
     ((StgMove *)((StgRec *)obj))->rot2 = ((StgMove *)((StgRec *)obj))->rot;
     PS1_FN(StgFn3, St06_leash_obj_handlers[((StgRec *)obj)->f08])(((StgRec *)obj), fw);
     if (((StgRec *)obj)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)obj), 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)obj), 0xC, 0x200, 0);
     }
     started = ((StgRec *)obj)->f0B;
     if (started != 0) {
@@ -1311,7 +1311,7 @@ void Stg_step_model_row_halfword_script_pair_2A_40(void *owner_rec, void *tab_pt
     t->f08 = t->f06;
 }
 
-/* Copies pos/fix/rot to pos2/fix2/rot2 and fAC to fAD, then calls the handler St06_scene_flight_actor_handlers[f08](r, D_800C4C48, r + 0x440). When fAC changed, func_800322A8(r, fAC, 0), else func_80032488(r). When pos.y >= -0x7FF, func_8002C8CC(r, 0x100, 0x200, 0). */
+/* Copies pos/fix/rot to pos2/fix2/rot2 and fAC to fAD, then calls the handler St06_scene_flight_actor_handlers[f08](r, D_800C4C48, r + 0x440). When fAC changed, func_800322A8(r, fAC, 0), else func_80032488(r). When pos.y >= -0x7FF, Shadow_queue_actor(r, 0x100, 0x200, 0). */
 void St06_update_scene_flight_actor(ObjHdr *h) {
     StgRec *stg_rec = (StgRec *)h;
     u8 anim_id; /* u8: u32 or s32 differ in 1 line */
@@ -1328,7 +1328,7 @@ void St06_update_scene_flight_actor(ObjHdr *h) {
         func_80032488((u8 *)stg_rec);
     }
     if (stg_rec->pos.y >= -0x7FF) {
-        func_8002C8CC((u8 *)stg_rec, 0x100, 0x200, 0);
+        Shadow_queue_actor((u8 *)stg_rec, 0x100, 0x200, 0);
     }
 }
 

@@ -1214,7 +1214,7 @@ extern u16 St15_anim_palette_fades[];
  * 0x3E0, 0x7C00) of the halfwords prev_image[i] (c0) and cur_image[i] (c1) is blended as c0 + (c1
  * - c0) * f0D / f0C (signed division), and the result is stored with mask 0x8000 set in the
  * halfword D_800AD168[base + i]. When St15_anim_palette_fades[k] is 0 instead: only if f0D == 0,
- * func_800176DC(prev_image, D_800AD168 + base, count / 16). */
+ * Memory_copy_blocks32(prev_image, D_800AD168 + base, count / 16). */
 /* FAKEMATCH(frame-pad): the unused frame local gives the original's 48 B frame (ra at sp+40, nothing else live in it); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_anim_palette_step(StgRec *rec) {
     s32 k = rec->f03 * 3;
@@ -1244,7 +1244,7 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     } else {
         if (rec->f0D == 0) {
-            func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + base, count / 16);
+            Memory_copy_blocks32(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + base, count / 16);
         }
     }
 }

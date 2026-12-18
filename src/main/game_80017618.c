@@ -22,7 +22,7 @@
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by the native test src/pc/functest/Stack_switch_high.c. The original saves the
- * stack pointer in Stack_high_saved_sp and moves the stack to 0x80280800, copying the live stack around it there with func_800176DC (the whole
+ * stack pointer in Stack_high_saved_sp and moves the stack to 0x80280800, copying the live stack around it there with Memory_copy_blocks32 (the whole
  * scratchpad when the stack is on it, else 0x1000 bytes around the old $sp); its partner Stack_restore_high reloads $sp. C cannot move $sp, so the
  * native build stays on its own stack: both are empty here (no other code reads Stack_high_saved_sp, and neither has a caller). */
 void Stack_switch_high(void) {
@@ -75,10 +75,10 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_copy_blocks16);
 #endif
 
 #ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/func_800176DC.c
+/* FUNCTIONAL: equivalence checked against the asm by hand, by make nonmatching-check and by the native test src/pc/functest/Memory_copy_blocks32.c
  * (pc_functest: block counts and overlaps against the asm's loads and stores). Copies
  * `blocks` blocks of 32 bytes (a do-while: at least one block); no match found, docs/hard.md. */
-void func_800176DC(void *src, void *dst, s32 blocks) {
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks) {
     u32 *s = src;
     u32 *d = dst;
     u32 w0, w1, w2, w3, w4, w5, w6, w7;
@@ -106,7 +106,7 @@ void func_800176DC(void *src, void *dst, s32 blocks) {
     } while (--blocks != 0);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", func_800176DC);
+INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_copy_blocks32);
 #endif
 
 extern u32 Cd_image_marked_pages;
@@ -124,7 +124,7 @@ void Cd_flush_marked_image_pages(void) {
 
     for (i = 0; i < 32; i++) {
         if (mask & 1) {
-            func_800176DC(page, page + 0x4000, 0x10);
+            Memory_copy_blocks32(page, page + 0x4000, 0x10);
         }
         page += 0x200;
         mask >>= 1;
@@ -281,9 +281,9 @@ extern u8 D_800AD168[], D_80098B70[]; /* extents unknown; incomplete arrays pres
  * buffer occupy successive slots in D_80098B70. The copy count is in
  * units of 32 bytes. */
 void Title_copy_image_blocks(void) {
-    func_800176DC(D_800AD168, D_80098B70, 8);
-    func_800176DC(D_800AD168 + 0x100, D_80098B70 + 0x100, 8);
-    func_800176DC(D_800AD168 + 0x1300, D_80098B70 + 0x200, 8);
+    Memory_copy_blocks32(D_800AD168, D_80098B70, 8);
+    Memory_copy_blocks32(D_800AD168 + 0x100, D_80098B70 + 0x100, 8);
+    Memory_copy_blocks32(D_800AD168 + 0x1300, D_80098B70 + 0x200, 8);
 }
 
 extern u16 Game_fade_level[];     /* the fade level, a signed halfword (read as s16); extent unknown, an incomplete array keeps absolute addressing */
@@ -1454,7 +1454,7 @@ extern s32 Sound_reverb_presets[]; /* 2 four-byte presets before D_80082200; [] 
 extern u32 Sound_reverb_preset_address[]; /* extent unknown; incomplete array preserves absolute addressing; aliases SndCtl.reverb, a PS1 address */
 extern u32 D_80098958;
 extern u32 Sound_queue_tail; /* the address of the write end: a u32 (a PS1 address), not a `u8 *`, so it keeps its 4 bytes on the PC */
-extern u8 Sound_command_queue[]; /* the 0x14-byte command records Sound_queue_command/func_8001A050 append; Sound_queue_tail is the write end */
+extern u8 Sound_command_queue[]; /* the 0x14-byte command records Sound_queue_command/Sound_queue_command_at append; Sound_queue_tail is the write end */
 
 /* One 8-byte sound-channel slot at Sound_bank_slots: a halfword (-1 = free) and a byte (0xFF = none). */
 typedef struct {
@@ -1605,7 +1605,7 @@ void Sound_queue_command(u16 id, s32 word_a, s32 word_b) {
  * Declared s32 because the stage overlays hand its v0 on (st14's St14_spawn_crossing_fx returns the call's result). The original leaves v0 as it happens to be (1 when
  * the queue was full, the address after the new record otherwise) and nothing is known to read it, so no value is returned on purpose: the function ends without a
  * `return`, the same code as a void function (a bare `return;` is an error on the host compiler, `make pc-check`). */
-s32 func_8001A050(s32 id, StgPos *at) {
+s32 Sound_queue_command_at(s32 id, StgPos *at) {
     u8 *queue_tail = PS1_P(u8, Sound_queue_tail);
     u8 *rec;
     s32 *pos = (s32 *)at;
@@ -1884,7 +1884,7 @@ s32 Sound_voice_can_start(u8 *cmd, u8 *sreq) {
         return 1;
     }
     {
-        /* PS1-layout: func_8001A050 copies a StgPos into the kind-1 request at +4. */
+        /* PS1-layout: Sound_queue_command_at copies a StgPos into the kind-1 request at +4. */
         StgPos *pos = (StgPos *)((u8 *)sreq + 4);
         PL_WORK *pl = PS1_P(PL_WORK, Sound_listener_actor);
         u32 dx, dz;
@@ -2764,7 +2764,7 @@ void Cd_state_read_chunks(void) {
                 break;
             case 1: /* plain data: w[0] bytes to the address in w[2] */
                 if ((u32)w[0] >= 0x800) {
-                    func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, w[2]), 0x40);
+                    Memory_copy_blocks32(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, w[2]), 0x40);
                     PC_HOOK(cpu_sector_copy);
                     w[0] -= 0x800;
                     w[2] += 0x800;
@@ -2820,7 +2820,7 @@ void Cd_state_read_chunks(void) {
                         Cd_chunk_substate = 0;
                     }
                 } else if (r[-2] >= 0x800) {
-                    func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, r[-1]), 0x40);
+                    Memory_copy_blocks32(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, r[-1]), 0x40);
                     PC_HOOK(cpu_sector_copy);
                     r[-1] += 0x800;
                     r[-2] -= 0x800;
@@ -2839,7 +2839,7 @@ void Cd_state_read_chunks(void) {
             case 8: /* sequence data (type 7): w[0] bytes to the address in w[4], when w[5] says so */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[5] != 0) {
-                        func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, w[4]), 0x40);
+                        Memory_copy_blocks32(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, w[4]), 0x40);
                         PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
@@ -2862,7 +2862,7 @@ void Cd_state_read_chunks(void) {
             case 9: /* the same for type 8: address w[5], flag w[6] */
                 if ((u32)w[0] >= 0x800) {
                     if (*(u8 *)&w[6] != 0) {
-                        func_800176DC(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, w[5]), 0x40);
+                        Memory_copy_blocks32(Cd_sector_ring.sectors[Cd_ring_read_slot].data, PS1_P(u8, w[5]), 0x40);
                         PC_HOOK(cpu_sector_copy);
                     }
                     w[0] -= 0x800;
@@ -3501,7 +3501,7 @@ void Sce_flag_init(s32 restore) {
         Sce_flag_init_new_game_work();
         Sce_flag_enable_initial_weapon();
     } else {
-        func_800176DC(Save_image_scene_flags, Sce_flag, 8);
+        Memory_copy_blocks32(Save_image_scene_flags, Sce_flag, 8);
     }
 }
 
@@ -3563,7 +3563,7 @@ void Scene_step_transition(void) {
         PS1_FN(RecFn, Scene_mode_handlers[scene[1]])(scene);
     }
     if (scene[0] == 0) {
-        func_8001DA8C(scene[1] + 0x380);
+        Sce_flag_set(scene[1] + 0x380);
     }
 }
 
@@ -3588,10 +3588,9 @@ extern s8 D_800B531C[]; /* mode 12's byte */
  * append their encoded byte to the first free slot in Moji_scenario_list,
  * which the message parser uses to pick a text entry. IDs 0x53A..0x53C
  * also recompute the mode 12 byte. */
-/* Native fixture: src/pc/functest/func_8001DA8C.c. */
-/* Proposed name: Sce_flag_set. */
+/* Native fixture: src/pc/functest/Sce_flag_set.c. */
 /* FAKEMATCH(parked-const, edited body): 0x80 held in a local before the shift (ruling 2026-11-01). */
-void func_8001DA8C(u32 n) {
+void Sce_flag_set(u32 n) {
     s32 i;
     u32 v;
     s8 *sum;
@@ -3619,47 +3618,47 @@ void func_8001DA8C(u32 n) {
     }
     if ((n - 0x500) < 0x80) {
         if ((n - 0x500) < 0x20) {
-            func_8001DA8C(n + 0x80);
+            Sce_flag_set(n + 0x80);
         } else if ((n - 0x520) < 0x20) {
             if (n == 0x528) {
-                func_8001DA8C(0x582);
-                func_8001DA8C(0x583);
-                func_8001DA8C(0x584);
-                func_8001DA8C(0x585);
-                func_8001DA8C(0x586);
-                func_8001DA8C(0x587);
-                func_8001DA8C(0x5C1);
-                func_8001DA8C(0x5C2);
+                Sce_flag_set(0x582);
+                Sce_flag_set(0x583);
+                Sce_flag_set(0x584);
+                Sce_flag_set(0x585);
+                Sce_flag_set(0x586);
+                Sce_flag_set(0x587);
+                Sce_flag_set(0x5C1);
+                Sce_flag_set(0x5C2);
             }
             if (n == 0x53A) {
                 Sce_flag_clear(0x5BA);
-                func_8001DA8C(0x5BB);
+                Sce_flag_set(0x5BB);
             }
             if (n == 0x53B) {
                 Sce_flag_clear(0x5BB);
-                func_8001DA8C(0x5BC);
+                Sce_flag_set(0x5BC);
             }
             if (n == 0x53C) {
                 Sce_flag_clear(0x5BC);
             }
             return;
         } else if ((n - 0x540) < 4) {
-            func_8001DA8C(n + 0x80);
+            Sce_flag_set(n + 0x80);
         } else if ((n - 0x544) < 0x14) {
             return;
         } else if ((n - 0x558) < 0x28) {
-            func_8001DA8C(n + 0x80);
+            Sce_flag_set(n + 0x80);
         }
     }
     if (n == 0x2A) {
-        func_8001DA8C(0x580);
-        func_8001DA8C(0x581);
-        func_8001DA8C(0x5C3);
+        Sce_flag_set(0x580);
+        Sce_flag_set(0x581);
+        Sce_flag_set(0x5C3);
     }
     if (n == 0x51) {
-        func_8001DA8C(0x5BA);
-        func_8001DA8C(0x588);
-        func_8001DA8C(0x589);
+        Sce_flag_set(0x5BA);
+        Sce_flag_set(0x588);
+        Sce_flag_set(0x589);
     }
 }
 

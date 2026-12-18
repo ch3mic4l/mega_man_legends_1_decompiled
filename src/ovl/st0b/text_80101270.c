@@ -34,7 +34,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 void Pool_defer_classC0_free(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -452,7 +452,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
     case 3:
         if (r->f10 == 0x1F4) {
             r->f05 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
             for (i = 0; i < 4; i++) {
                 func_80031824(PS1_P(u8, *(u32 *)((u8 *)r + 0x24 + i * 4))); /* PS1-layout */
             }
@@ -808,7 +808,7 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
             if (scene->state & 1) {
                 Fog_first_setup();
             }
-            func_8001F158();
+            Scene_advance_script_record();
             Actor_work_clear(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
@@ -839,9 +839,9 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
     }
 }
 
-/* Calls func_8001F158. */
+/* Calls Scene_advance_script_record. */
 void St0b_advance_scene_script_record_26E4(StgHdlRec *handler) {
-    func_8001F158();
+    Scene_advance_script_record();
 }
 
 
@@ -895,7 +895,7 @@ void St0b_step_scene_offset_with_cues(StgHdlRec *handler) {
         break;
     case 3:
         if (Fade_timer == 0) {
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -2351,8 +2351,8 @@ void Stg_advance_from_state_0_clear_fAC(StgRec *rec) {
 /* Switch on state. State 0 increments state, sets fAC to 3 and sets mask 0x200 and clears mask
  * 0x400 of f380, then falls into state 1. State 1: when mask 0xC of f380 is set, sets mask 1 if
  * Bearing_in_opposed_windows_svec (pos, f56, 0x100, player pos, player rot.y, 0x800) is nonzero; else when mask 0x3C
- * is clear, sets mask 0x400. After the switch, in every state, calls func_8001A050(0x143, pos)
- * when mask 4 of f380 is set and fA6 is 1, and func_8001A050(0x146, pos) when mask 8 is set and
+ * is clear, sets mask 0x400. After the switch, in every state, calls Sound_queue_command_at(0x143, pos)
+ * when mask 4 of f380 is set and fA6 is 1, and Sound_queue_command_at(0x146, pos) when mask 8 is set and
  * fA6 is 2. */
 void St0b_step_multipart_actor_approach_cues(StgRec *rec) {
     u16 *flags = (u16 *)&rec->f380;
@@ -2379,10 +2379,10 @@ void St0b_step_multipart_actor_approach_cues(StgRec *rec) {
         break;
     }
     if ((*flags & 4) && (rec->fA6 == 1)) {
-        func_8001A050(0x143, &((StgMove *)rec)->pos);
+        Sound_queue_command_at(0x143, &((StgMove *)rec)->pos);
     }
     if ((*flags & 8) && (rec->fA6 == 2)) {
-        func_8001A050(0x146, &((StgMove *)rec)->pos);
+        Sound_queue_command_at(0x146, &((StgMove *)rec)->pos);
     }
 }
 
@@ -2396,8 +2396,8 @@ void St0b_spawn_burst_near_player(StgRec *);
  * 8-byte entry that nibble selects, when non-NULL), calls St0b_spawn_burst_near_player, increments state and
  * calls func_800341BC. State 3: when fA7 is negative, sets mask 1 of f380 if Bearing_in_opposed_windows_svec (pos,
  * f56, 0x100, player pos, player rot.y, 0x800) is 0, else sets state 1 and clears fAC. After the
- * switch, in every state, calls func_8001A050(0x152, pos) when the low nibble of fA6 is 1 and
- * func_8001A050(0x153, pos) when it is 2. */
+ * switch, in every state, calls Sound_queue_command_at(0x152, pos) when the low nibble of fA6 is 1 and
+ * Sound_queue_command_at(0x153, pos) when it is 2. */
 void Stg_step_lake_actor_animation_attack(StgRec *rec) {
     StgSub380 *t = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout: the sub-block at 0x380 (flags f00, toggle byte f0F) */
     u32 fl;
@@ -2454,10 +2454,10 @@ void Stg_step_lake_actor_animation_attack(StgRec *rec) {
         break;
     }
     if ((rec->fA6 & 0xF) == 1) {
-        func_8001A050(0x152, &((StgMove *)rec)->pos);
+        Sound_queue_command_at(0x152, &((StgMove *)rec)->pos);
     }
     if ((rec->fA6 & 0xF) == 2) {
-        func_8001A050(0x153, &((StgMove *)rec)->pos);
+        Sound_queue_command_at(0x153, &((StgMove *)rec)->pos);
     }
 }
 
@@ -2746,7 +2746,7 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
                         ((StgRec *)shot)->f9C = Math_horizontal_distance((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
                         player_y = pl->pos.y; /* rec->pos.y is reread at each use: cached in a local too, 19 lines off, 736 B */
                         ((StgRec *)shot)->fA0 = ((player_y - rec->pos.y) < 0 ? -(player_y - rec->pos.y) : (player_y - rec->pos.y)) / 20;
-                        func_8001A050(0x145, &shot->pos);
+                        Sound_queue_command_at(0x145, &shot->pos);
                     }
                 }
             } else {
@@ -2922,7 +2922,7 @@ extern u8 St0b_part_damage_flash_points[5];
  * damage (low 24 bits of f08) other than 0: when mask 0x38000000 of f08 is set, subtracts the
  * damage from f10 (at 0 or below, zeroes it, clears mask (2 << i) of f380, calls
  * St0b_part_destroyed_handlers[i](rec)), steps the counter at +0x45E while mask 0x800 of f380 is set, and plays
- * func_8001A050(0xA2 or 0xA0, pos); else it plays func_8001A050(0xA3, pos). */
+ * Sound_queue_command_at(0xA2 or 0xA0, pos); else it plays Sound_queue_command_at(0xA3, pos). */
 s32 St0b_apply_multi_part_damage(StgRec *rec) {
     StgPart *part[5] = {
         (StgPart *)((u8 *)rec + 0x410), /* PS1-layout */
@@ -2971,13 +2971,13 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                         a = *(u16 *)(base + 0xA) + amt; /* PS1-layout */
                         *(u16 *)(base + 0xA) = a; /* PS1-layout */
                         if ((p->f08 & 0x20000000) || ((s16)a >= PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[9] /* PS1-layout: byte 9 of the descriptor */)) {
-                            func_8001A050(0xA2, &rec->pos);
+                            Sound_queue_command_at(0xA2, &rec->pos);
                             *(u16 *)(base + 0xA) = 0; /* PS1-layout */
                         } else {
-                            func_8001A050(0xA0, &rec->pos);
+                            Sound_queue_command_at(0xA0, &rec->pos);
                         }
                     } else {
-                        func_8001A050(0xA0, &rec->pos);
+                        Sound_queue_command_at(0xA0, &rec->pos);
                     }
                     if (i != 0) {
                         fl = ((StgSub380 *)base)->f00;
@@ -2996,7 +2996,7 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                         rec->f6E = ((StgSub380 *)base)->fA0;
                     }
                 } else {
-                    func_8001A050(0xA3, &rec->pos);
+                    Sound_queue_command_at(0xA3, &rec->pos);
                 }
             }
         }
@@ -3143,7 +3143,7 @@ s32 St0b_spawn_offset_child(StgRec *rec, s32 positive_z) {
         ((StgSub380 *)transform)->fx_fix.z = 0x200;
         ((StgSub380 *)transform)->fx_fix.w = 0;
         ScaleMatrix((MATRIX *)matrix, (VECTOR *)(transform + 0x50)); /* PS1-layout */
-        func_8001A050(0x144, &rec->pos);
+        Sound_queue_command_at(0x144, &rec->pos);
         return 1;
     }
     return 0;
@@ -3411,7 +3411,7 @@ void Stg_near_actor_init(StgRec *actor) {
     Stg_near_actor_step(actor);
 }
 
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *);
 s32 func_80048E6C(u8 *);
@@ -3422,7 +3422,7 @@ extern u32 St0b_near_actor_mode_handlers[];
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St0b_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St0b_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St0b_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -3451,7 +3451,7 @@ void Stg_near_actor_step(StgRec *actor) {
             func_80032488(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+            Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         /* the call is repeated in both arms: one call with a selected second argument changes five lines and the size */
         if (sub->flags & 2) {

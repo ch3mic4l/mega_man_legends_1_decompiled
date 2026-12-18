@@ -20,7 +20,7 @@
 #include "sndseq.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -103,7 +103,7 @@ void Scene_step_script_record(void);
 void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void St08_idle_fade_cue(StgRec *arg0);
-void func_8001F158();
+void Scene_advance_script_record();
 extern s16 Fade_timer;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -259,7 +259,7 @@ void St08_step_painter_move_and_anim(StgRec *arg0);
 extern u32 St08_painter_mode1_states[];
 void Stg_animated_object_mode1_run(StgRec *arg0);
 void St08_defer_record_3C0_free_857C(StgRec *h);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 St08_painter_handlers[];
 void Stg_actor_run_state_queue_shadow(ObjHdr *h);
 void St08_defer_record_3C0_free_88EC(StgRec *arg0);
@@ -369,7 +369,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             player = (PL_WORK *)D_800B51B0;
             Actor_work_clear((u8 *)player);
-            func_8001A050(0x16D, &player->pos);
+            Sound_queue_command_at(0x16D, &player->pos);
             D_800AD146 = 0x50;
             Cd_enqueue_4_id(0x2001000E);
             STG_SET_HALF_PAIR(trial->vel_z, trial->f4A, 0, 0);
@@ -390,7 +390,7 @@ void Stg_step_timed_trial(StgRec *trial) {
     case 3:
         player = (PL_WORK *)D_800B51B0;
         if (func_80042238((u8 *)player) != 0) {
-            func_8001A050(0x16D, &player->pos);
+            Sound_queue_command_at(0x16D, &player->pos);
             Sound_request_mix_fade(0x40);
             Moji_stop_slot(2);
             Moji_stop_slot(3);
@@ -416,7 +416,7 @@ void Stg_step_timed_trial(StgRec *trial) {
                     if (*round_ptr == 3) {
                         Moji_set_call_index(0x5C);
                         func_80053A08(0, 0x12);
-                        func_8001DA8C(0x315);
+                        Sce_flag_set(0x315);
                     } else {
                         St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x11);
@@ -430,7 +430,7 @@ void Stg_step_timed_trial(StgRec *trial) {
                         St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x13);
                         Sound_queue_command(0x24, 1, 0);
-                        func_8001A050(0x16E, (StgPos *)&PS1_RAM_REF(s16, D_800B51C4[0]));
+                        Sound_queue_command_at(0x16E, (StgPos *)&PS1_RAM_REF(s16, D_800B51C4[0]));
                     } else {
                         St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x11);
@@ -918,7 +918,7 @@ extern u16 St08_anim_palette_fades[];
 /* Per-frame step of an animation slot (the same as st17 Stg_anim_palette_step): the script number (byte +3) selects a row of three halfwords in St08_anim_palette_bases: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
- * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
+ * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (Memory_copy_blocks32), only when the tick ticks_shown is 0. */
 void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
@@ -945,7 +945,7 @@ void Stg_anim_palette_step(StgAnim *a) {
         return;
     }
     if (a->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
+        Memory_copy_blocks32(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
 

@@ -4,7 +4,7 @@
  *
  *   - the player's x, z and y halfwords (D_800B51C4, D_800B51C8, D_800B51C6, signed) minus the record's halfwords at +0x38, +0x3C and +0x3A, plus 0x3C
  *     (x, z) or 0xA (y), as an unsigned 32-bit number, must be at most 0x78, 0x78 and 0xAA (the tests are made in that order; none has a side effect);
- *   - if all three hold: scene flag 0x607 is set (bit 0 of the byte at Sce_flag + 0xC0), `func_8001A050(0x11E, record + 0x38)` writes the queue record
+ *   - if all three hold: scene flag 0x607 is set (bit 0 of the byte at Sce_flag + 0xC0), `Sound_queue_command_at(0x11E, record + 0x38)` writes the queue record
  *     (unless the write pointer Sound_queue_tail is the sentinel Effect_sprite_queue: byte 1, halfword 0x11E at +2, the words at record+0x38 and +0x3C at +4 and +8,
  *     pointer + 0x14), byte +0x0B = 0x10 and byte +0x08 += 1 (wraps at 0x100). Otherwise nothing at all.
  *

@@ -15,7 +15,7 @@ void Stg_dispatch_and_queue_contact(StgHdlRec *rec) {
     Hit_queue_target((u8 *)rec);
 }
 
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 void Shl_update_shell_contact(StgRec *shell);
 extern u8 Shl0a_collision_bounds[0xC];
 extern u16 Shl_shell_widths[8];
@@ -83,7 +83,7 @@ void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
     shell->f09 = 0;
     shell->f08++;
     Shl_update_shell_contact(shell);
-    func_8001A050(0x12F, &shell->pos);
+    Sound_queue_command_at(0x12F, &shell->pos);
 }
 
 void Shl_spawn_shell_burst(StgRec *shell);
@@ -135,11 +135,11 @@ void Shl_update_ballistic_shell(StgHdlRec *header) {
         /* device: identical if/else arms (D12), refused 2026-11-02 */
         if (hit == 0x7FFF) { /* matching: the shell template tells a 0x7FFF hit (the record's byte +0xC7 set) from a mask hit, as main's func_80043A8C does; here both arms do the same, and the identical arms are kept apart because merging them into their single common body changes 9 lines and shrinks the function from 352 to 348 bytes */
             Shl_spawn_shell_burst(shell);
-            func_8001A050(0x130, &shell->pos);
+            Sound_queue_command_at(0x130, &shell->pos);
             Pool_defer_child_effect_free((u8 *)shell);
         } else {
             Shl_spawn_shell_burst(shell);
-            func_8001A050(0x130, &shell->pos);
+            Sound_queue_command_at(0x130, &shell->pos);
             Pool_defer_child_effect_free((u8 *)shell);
         }
         return;

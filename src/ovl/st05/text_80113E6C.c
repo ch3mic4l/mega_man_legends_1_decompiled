@@ -48,7 +48,7 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
@@ -126,7 +126,7 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
@@ -183,7 +183,7 @@ s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -270,7 +270,7 @@ void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
@@ -397,7 +397,7 @@ void St05_init_mode_actor_anim_9(StgRec *arg0);
 void St05_step_actor_walk_hold_turn(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 St05_actor_slot_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
@@ -1562,7 +1562,7 @@ s32 St05_paired_actor_take_hit(StgRec *obj) {
             PS1_P(u8, obj->f33C)[0xF] |= 1;
             if (obj->f6E <= 0 || (obj->fB2 = obj->f6E, obj->f6E = (u16)obj->f6E - dmg, obj->f6E <= 0)) {
                 if (!(*(s8 *)(PS1_P(u8, obj->f33C) + 0xE) & 0x80)) {
-                    func_8001A050(0xA2, &obj->pos);
+                    Sound_queue_command_at(0xA2, &obj->pos);
                     obj->f09 = 8;
                     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                     sub->flags = (sub->flags & 0xFFFD) | 4;
@@ -1570,12 +1570,12 @@ s32 St05_paired_actor_take_hit(StgRec *obj) {
                     goto done;
                 }
             }
-            func_8001A050(0xA0, &obj->pos);
+            Sound_queue_command_at(0xA0, &obj->pos);
 done:
             obj->f15E = 0x7FFF;
             PS1_P(StgRec, sub->companion)->f0F |= 2;
         } else {
-            func_8001A050(0xA3, &obj->pos);
+            Sound_queue_command_at(0xA3, &obj->pos);
         }
     }
     return 1;
@@ -1606,22 +1606,22 @@ s32 St05_paired_actor_take_counted_hit(StgRec *obj) {
             left = *(s32 *)((u8 *)obj + 0x35C) - dmg; /* PS1-layout */
             STG_SET_HALF_PAIR_WORD(obj->f35C, obj->f35E, left);
             if (left <= 0 && !(*(s8 *)(PS1_P(u8, obj->f33C) + 0xE) & 0x80)) {
-                func_8001A050(0xA2, &obj->pos);
-                func_8001DA8C(0x605);
+                Sound_queue_command_at(0xA2, &obj->pos);
+                Sce_flag_set(0x605);
                 if (Sce_flag_test(0x610) == 0) {
                     func_80053A08(4, 5);
-                    func_8001DA8C(0x610);
+                    Sce_flag_set(0x610);
                     St05_pair_action_on = 0;
                     St05_pair_check_delay = 8;
                     St05_pair_check_frame = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
                 }
             } else {
-                func_8001A050(0xA0, &obj->pos);
+                Sound_queue_command_at(0xA0, &obj->pos);
             }
             obj->f15E = 0x7FFF;
             PS1_P(StgRec, *(u32 *)(sub + 0x34))->f0F |= 2; /* PS1-layout: companion address */
         } else {
-            func_8001A050(0xA3, &obj->pos);
+            Sound_queue_command_at(0xA3, &obj->pos);
         }
     }
     if (Sce_flag_test(0x605) != 0) {
@@ -1665,7 +1665,7 @@ extern u32 St05_leash_obj_handlers[];
 typedef void StgFnW(StgRec *, u32);
 
 /* Per-frame wrapper of the stage object St05_pool_20_kind_4E_subhandlers names (the st03 Stg_leash_obj_run body): keeps last frame's position, fix and turn (pos2, fix2,
- * rot2), runs the state handler St05_leash_obj_handlers[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
+ * rot2), runs the state handler St05_leash_obj_handlers[f08], the shadow (Shadow_queue_actor, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
  * The leashed object's per-frame wrapper (entry of St05_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
@@ -1674,7 +1674,7 @@ void Stg_leash_obj_run(ObjHdr *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     PS1_FN(StgFn, St05_leash_obj_handlers[((StgRec *)h)->f08])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)h, 0xC, 0x200, 0);
     }
     if (((StgRec *)h)->f0B != 0) {
         func_80032488(h);
@@ -1913,9 +1913,9 @@ void func_80051B68(u8 *, s32, s32, u32);
 /* St05_update_support_choice_actor, the per-frame step of the support-choice actor (St05_support_choice_actor_handlers[1], after its init
  * Stg_init_support_choice_actor, which also runs it once): saves the motion, runs the mode handler St05_support_choice_actor_mode_handlers[f09], resets the
  * mode when the handler asks, then runs the animation and the calls func_8003346C,
- * func_8002C8CC (with mask 0x02 of f00) and func_80051B68. */
+ * Shadow_queue_actor (with mask 0x02 of f00) and func_80051B68. */
 /* fAD = fAC; copies pos to +0x2C, f1C to f34, f20 to +0x38, f24 to +0x3C, f28 to f40 and the position at +0x54 to +0x5C; f15E = 0x4210; the halfword at +0x34A = rand(). Calls St05_support_choice_actor_mode_handlers[f09](rec). When mask 0x01 of the
- * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and that mask cleared. Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAC != fAD, else Actor_anim_step_pose(rec). Scratchpad 0x132 halfword = f352, Actor_pose_build_yaw(rec), func_8002C8CC(rec, 0x30,
+ * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and that mask cleared. Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAC != fAD, else Actor_anim_step_pose(rec). Scratchpad 0x132 halfword = f352, Actor_pose_build_yaw(rec), Shadow_queue_actor(rec, 0x30,
  * 0x200, 0) when f00 & 2, then func_80051B68(rec, 3, -1, 0). */
 void St05_update_support_choice_actor(StgRec *rec) {
     u8 animation;
@@ -1944,7 +1944,7 @@ void St05_update_support_choice_actor(StgRec *rec) {
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = rec->f352;
     Actor_pose_build_yaw((u8 *)rec);
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
     }
     func_80051B68((u8 *)rec, 3, -1, 0U);
 }
@@ -2021,14 +2021,14 @@ void St05_step_support_choice_actor_face_player(StgRec *obj) {
 
 extern u32 St05_talk_npc_kind_handlers[];
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2. Calls St05_talk_npc_kind_handlers[f03](rec). When f00 & 2: func_8002C8CC(rec, 0x30, 0x200, 0). When f09 != 0: func_80032488(rec), else f09++. */
+/* Copies pos, fix and rot to pos2, fix2 and rot2. Calls St05_talk_npc_kind_handlers[f03](rec). When f00 & 2: Shadow_queue_actor(rec, 0x30, 0x200, 0). When f09 != 0: func_80032488(rec), else f09++. */
 void Stg_kind_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     PS1_FN(StgFn, St05_talk_npc_kind_handlers[((StgRec *)h)->f03])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->f09 != 0) {
         func_80032488(h);

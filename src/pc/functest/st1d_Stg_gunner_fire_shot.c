@@ -2,7 +2,7 @@
 /* Test of st1d `Stg_gunner_fire_shot` (src/ovl/st1d/text_8010A570.c, MATCHING; PC symbol st1d__Stg_gunner_fire_shot), written
  * for m7-mainname15fix r1: it drives the path of the shot's kind byte +0xF (local `v`, retyped s8 -> s32 in c6a119e433):
  *   - func_80031518 (the double) gives no record: nothing is written, no sound;
- *   - else the record gets kind 3, +2 = 1, +4 = 0; mode mask 0x02 clear: func_8001A050(0x1BE, &rec->pos) (the gunner's own
+ *   - else the record gets kind 3, +2 = 1, +4 = 0; mode mask 0x02 clear: Sound_queue_command_at(0x1BE, &rec->pos) (the gunner's own
  *     position) and +0xF = 0x10, then the position is f180[0] and the aim goes through Effect_set_velocity_toward_point (no
  *     Math_aim_at_target_with_lead call); mask 0x02 set: no sound, +0xF = 9, the position is f180[1] and
  *     Math_aim_at_target_with_lead(record, player, 0x14, 0, 0xFF).
@@ -49,7 +49,7 @@ void functest_st1d_Stg_gunner_fire_shot(void) {
     memcpy(shot_saved, ps1ram + SHOT, SHOT_LEN);
     memcpy(pl_saved, D_800B51B0, sizeof(pl_saved));
     ft_hook_func_80031518 = fake_alloc;
-    ft_hook_func_8001A050 = fake_sound;
+    ft_hook_Sound_queue_command_at = fake_sound;
     ft_hook_Position_add_rotated_offset = fake_posmove;
     ft_hook_Math_aim_at_target_with_lead = fake_aim;
     for (none = 0; none < 2; none++) for (m = 0; m < sizeof(modes) / sizeof(modes[0]); m++) for (nib = 0; nib < 4; nib++) {
@@ -89,7 +89,7 @@ void functest_st1d_Stg_gunner_fire_shot(void) {
         if (alt) FT_CHECK(g_aim_rec == shot && g_aim_pl == (PL_WORK *)D_800B51B0 && g_aim_a == 0x14 && g_aim_b == 0 && g_aim_c == 0xFF);
     }
     ft_hook_func_80031518 = NULL;
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     ft_hook_Position_add_rotated_offset = NULL;
     ft_hook_Math_aim_at_target_with_lead = NULL;
     memcpy(ps1ram + REC, rec_saved, REC_LEN);

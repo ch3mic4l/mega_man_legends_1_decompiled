@@ -1152,7 +1152,7 @@ void Stg_hopper_init(u8 *h) {
 }
 
 void func_80032488(void *);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St0a_shadow_actor_mode_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
@@ -1191,7 +1191,7 @@ void Stg_actor_shadow_step(u8 *object) {
     else
         func_80032488(actor);
     if (actor->f00 & 2)
-        func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
         /* Keep the position read in each F2 arm. Hoisting it changes 21 lines and grows 644 B to 676 B. */
         if (actor->f01) {
@@ -1443,7 +1443,7 @@ void Stg_hopper_bounce_drop(StgRec *r) {
         r->vel_x = 0x100;
         r->vel_y = -0x300;
         r->accel_y = 0x80;
-        func_8001A050(0xA2, &r->pos);
+        Sound_queue_command_at(0xA2, &r->pos);
         /* fall through */
     case 1:
     case 2:
@@ -1465,7 +1465,7 @@ void Stg_hopper_bounce_drop(StgRec *r) {
                     }
                     sub->flags = sub->flags | 0x80;
                 }
-                func_8001A050(0xDA, &r->pos);
+                Sound_queue_command_at(0xDA, &r->pos);
                 r->vel_x = 0x60;
                 r->vel_y = -0x200;
                 r->state = r->state + 1;
@@ -1573,7 +1573,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                 if ((sub->hit_flags & 0x20000000) ||
                     sub->fA >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19]) {
                     pos = &rec->pos;
-                    func_8001A050(0xA2, pos);
+                    Sound_queue_command_at(0xA2, pos);
                     turn = func_80031F84(pos, (u8 *)sub + 0x1C, rec->f56, 0); /* PS1-layout */
                     rec->f56 = turn + 0x800;
                     rec->f09 = (turn & 0xFFFF0000) ? 1 : 2;
@@ -1581,11 +1581,11 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                 }
                 STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             } else {
-                func_8001A050(0xA0, &rec->pos);
+                Sound_queue_command_at(0xA0, &rec->pos);
             }
             rec->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
     }
     return 1;
@@ -1617,7 +1617,7 @@ void St0a_step_woods_scene_actor(ObjHdr *h) {
 
 
 /* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x19, f78 0, fAD 0xFF and adds 1 to f08; f08 1 sets fAD 0xFF
- * and adds 1 to f08 when owner_bytes[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
+ * and adds 1 to f08 when owner_bytes[9] is 5. Every call ends with Shadow_queue_actor(rec, 0x28, 0x200, 0). */
 void St0a_set_woods_actor_anim_19_wait_scene_5(StgRec *r, u8 *owner_bytes, s16 *unused) {
     s32 state = r->f08; /* signed: the original's slti; a u8 makes it sltiu */
 
@@ -1643,11 +1643,11 @@ void St0a_set_woods_actor_anim_19_wait_scene_5(StgRec *r, u8 *owner_bytes, s16 *
             r->f08++;
         }
     }
-    func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
+    Shadow_queue_actor((u8 *)r, 0x28, 0x200, 0);
 }
 
 /* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 9, f78 0, fAD 0xFF and adds 1 to f08; f08 1 calls func_8002FEA4(rec, 0x80, 0, 0)
- * when owner_bytes[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
+ * when owner_bytes[9] is 5. Every call ends with Shadow_queue_actor(rec, 0x28, 0x200, 0). */
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f08) {
     case 0:
@@ -1667,7 +1667,7 @@ void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *r, u8 *owner_bytes, s16
         }
         break;
     }
-    func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
+    Shadow_queue_actor((u8 *)r, 0x28, 0x200, 0);
 }
 
 extern u32 St0a_woods_scene_actor_mode_handlers[];
@@ -1681,7 +1681,7 @@ typedef void StgFn3(StgRec *, u8 *, s16 *);
 void St0a_step_woods_scene_actor_mode(StgRec *actor, u8 *owner_bytes, s16 *counters) {
     PS1_FN(StgFn3, St0a_woods_scene_actor_mode_handlers[actor->f08])(actor, owner_bytes, counters);
     if (counters[1] != 0) {
-        func_8002C8CC((u8 *)actor, 0x28, 0x200, 0);
+        Shadow_queue_actor((u8 *)actor, 0x28, 0x200, 0);
     }
 }
 

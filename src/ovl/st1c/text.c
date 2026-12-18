@@ -264,13 +264,13 @@ u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *r);
 extern u32 St1c_near_actor_mode_handlers[];
 void func_80032488(void *rec);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80051B68(u8 *, s32, s32, u32);
 /* An actor's per-frame step while the player is near (state 1 of St1c_near_actor_handlers, also called by Stg_near_actor_init at the end of setup): only when the player
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St1c_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row Museum_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row Museum_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. Two calls with the two kinds, not a
  * conditional kind: the single call with a ternary or a variable for the kind is 5 differing lines, 440 B vs 444 B.
  * The same function as st04's Stg_near_actor_step (identical asm: tools/families.py). */
@@ -303,7 +303,7 @@ void Stg_near_actor_step(StgRec *actor) {
             func_80032488(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+            Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         if (sub->flags & 2) {
             func_80051B68((u8 *)actor, 1, -1, 0);
@@ -1735,7 +1735,7 @@ void Museum_step_receptionist_intro(StgRec *receptionist) {
         if (Camera_is_blending() == 0) {
             D_800B526D &= 0xBF;
             func_800322A8((u8 *)receptionist, 0, 0);
-            func_8001DA8C(0x40);
+            Sce_flag_set(0x40);
             done = 1;
             receptionist->state = 0;
             receptionist->f09--;
@@ -1804,7 +1804,7 @@ void Museum_step_relic_donation(StgRec *receptionist) {
             Camera_move_end_scene_restore();
             relic_index = St1c_first_set_flag_index_54B() & 0xFF;
             if (relic_index != 0xFF && *(u8 *)&D_80098A58 == 0) { /* low byte of the message-window flags (lbu) */
-                func_8001DA8C(relic_index + 0x38);
+                Sce_flag_set(relic_index + 0x38);
                 Sce_flag_clear(relic_index + 0x54B);
                 Scene_add_fade_step(0x19);
             }
@@ -1817,7 +1817,7 @@ void Museum_step_relic_donation(StgRec *receptionist) {
             player->fBD &= 0xBF;
             func_800322A8((u8 *)receptionist, 0, 0);
             done = 1;
-            func_8001DA8C(0x40);
+            Sce_flag_set(0x40);
             receptionist->f09 = 0;
             receptionist->state = 0;
         }
@@ -1843,13 +1843,13 @@ void St1c_defer_record_3C0_free_343C(StgRec *rec) {
 
 extern u32 Museum_receptionist_handlers[];
 
-/* Call Museum_receptionist_handlers[f08] with the record, then call func_8002C8CC(r, 0x3C, 0x200, 0) when mask
+/* Call Museum_receptionist_handlers[f08] with the record, then call Shadow_queue_actor(r, 0x3C, 0x200, 0) when mask
  * 0x02 of f00 is set. */
 void Stg_actor_run_state_queue_shadow(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(StgFn, Museum_receptionist_handlers[r->f08])(r);
     if (r->f00 & 2) {
-        func_8002C8CC((u8 *)r, 0x3C, 0x200, 0);
+        Shadow_queue_actor((u8 *)r, 0x3C, 0x200, 0);
     }
 }
 

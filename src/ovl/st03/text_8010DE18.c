@@ -103,7 +103,7 @@ void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 St03_roamer_frame_handlers[];
 extern u16 Game_stage;
@@ -211,10 +211,10 @@ void func_8002F9C4(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St03_trigger_north_forest_scene(StgRec *actor);
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 void Stg_step_forest_actor_footsteps(StgRec *actor);
 extern u32 St03_north_forest_scene_actor_handlers[];
 void St03_dispatch_north_forest_scene_actor(ObjHdr *h);
@@ -234,7 +234,7 @@ extern u32 St03_slow_walk_actor_mode_handlers[];
 void St03_slow_walk_actor_frame_update(StgRec *rec);
 void St03_defer_record_3C0_free_C934(StgRec *rec);
 void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec);
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 void Stg_step_forest_cued_actor(ObjHdr *rec);
 void St03_init_forest_dialog_lead(StgRec *rec);
 void St03_play_lead_walk_sound(StgRec *rec);
@@ -273,7 +273,7 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
             Sound_queue_command(0x10C, 0, 0);
         }
         if ((s16)turn == 0) {
-            func_8001DA8C(0x606U);
+            Sce_flag_set(0x606U);
             rec->state = rec->state + 1;
         }
         break;
@@ -295,7 +295,7 @@ void Stg_turn_then_walk_to_actor(StgRec *rec) {
             rec->vel_x = 0;
             rec->f64 = 0;
             rec->state = rec->state + 1;
-            func_8001DA8C(0x606U);
+            Sce_flag_set(0x606U);
         }
         break;
     case 4:
@@ -332,16 +332,16 @@ void Stg_anim_8_on_window_flag_d(StgRec *r) {
 extern u32 St03_talk_object_state_handlers[];
 
 /* The per-frame update of this stage's object record: keeps the position, fix and rotation blocks in their previous-frame copies, runs the
- * handler of the state byte +8 (St03_talk_object_state_handlers), then, when bit 1 of the flags is set, func_8002C8CC; steps the animation (func_80032488) once
+ * handler of the state byte +8 (St03_talk_object_state_handlers), then, when bit 1 of the flags is set, Shadow_queue_actor; steps the animation (func_80032488) once
  * the animation state byte +0xA is non-zero, else sets it to 1. Called through St03_pool_20_kind_39_subhandlers as an ObjHdr handler; the record is cast at
- * each use: a `StgRec *r` local is copied into a second register (s1) before the func_8002C8CC call and the function grows by 12 bytes. */
+ * each use: a `StgRec *r` local is copied into a second register (s1) before the Shadow_queue_actor call and the function grows by 12 bytes. */
 void Stg_state_dispatch_frame_update(ObjHdr *hdr) {
     ((StgMove *)hdr)->pos2 = ((StgMove *)hdr)->pos;
     ((StgMove *)hdr)->fix2 = ((StgMove *)hdr)->fix;
     ((StgMove *)hdr)->rot2 = ((StgMove *)hdr)->rot;
     PS1_FN(StgFn, St03_talk_object_state_handlers[((StgRec *)hdr)->f08])((StgRec *)hdr);
     if (((StgRec *)hdr)->f00 & 2) {
-        func_8002C8CC((u8 *)hdr, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)hdr, 0x30, 0x200, 0);
     }
     if (((StgRec *)hdr)->state != 0) {
         func_80032488(hdr);

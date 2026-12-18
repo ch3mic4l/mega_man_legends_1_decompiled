@@ -91,7 +91,7 @@ void Stg_transition_step(StgRec *record) {
     case 6:
         if (Cd_is_reading() != 0) {
             Fade_start_task(7);
-            func_8001F158();
+            Scene_advance_script_record();
             record->f06 = 0;
         }
         return;

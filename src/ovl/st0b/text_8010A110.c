@@ -35,7 +35,7 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 void Pool_defer_classC0_free(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
@@ -1160,11 +1160,11 @@ void St0b_apply_hit_damage_and_flash(StgRec *rec, StgRec *other) {
             if (rec->f6E <= 0) {
                 *(u16 *)&((StgMove *)other)->pos.x = (*(u16 *)&((StgMove *)other)->pos.x & 0xFFC9) | 0x801;
             }
-            func_8001A050(0xA0, &((StgMove *)other)->pos2);
+            Sound_queue_command_at(0xA0, &((StgMove *)other)->pos2);
             St0b_set_actor_or_parts_tint(rec, 0x7FFF);
             return;
         }
-        func_8001A050(0xA3, &((StgMove *)other)->pos2);
+        Sound_queue_command_at(0xA3, &((StgMove *)other)->pos2);
     }
 }
 
@@ -1303,7 +1303,7 @@ void St0b_step_lake_actor_rise_through_y0(StgRec *rec, s32 *blk) {
             PS1_P(StgFx, blk[1])->f38.x = rec->pos.x;
             PS1_P(StgFx, blk[1])->f38.y = 0;
             PS1_P(StgFx, blk[1])->f38.z = rec->pos.z;
-            func_8001A050(0x149, &rec->pos);
+            Sound_queue_command_at(0x149, &rec->pos);
         }
         rec->state = rec->state + 1;
         /* fallthrough */
@@ -1430,7 +1430,7 @@ void St0b_step_lake_actor_pair_spawn(StgRec *obj, StgChase *sub) {
                 spawned->f56 = obj->f56 + yaw;
             }
         }
-        func_8001A050(0x14A, &obj->pos);
+        Sound_queue_command_at(0x14A, &obj->pos);
         obj->state++;
         break;
     case 2:
@@ -1503,7 +1503,7 @@ void Stg_step_lake_actor_sweeping_shot(u8 *obj, u8 *chase) {
                 scale.vy = 0x200;
                 scale.vx = 0x200;
                 ScaleMatrix((MATRIX *)((u8 *)shot + 0x8C) /* PS1-layout */, &scale);
-                func_8001A050(0x14C, (StgPos *)&((StgRec *)obj)->f180[3]);
+                Sound_queue_command_at(0x14C, (StgPos *)&((StgRec *)obj)->f180[3]);
             }
         }
         ((StgChase *)chase)->f18++;
@@ -1653,12 +1653,12 @@ void Stg_step_lake_actor_rise_fade(StgRec *rec, s32 *rise) {
             PS1_P(StgFx, rise[3])->f3 = 4;
             PS1_P(StgFx, rise[3])->f38 = rec->pos;
         }
-        func_8001A050(0x14D, &rec->pos);
+        Sound_queue_command_at(0x14D, &rec->pos);
         rec->state += 1;
         break;
     case 1:
         if (rec->fA7 == -1 && (u32)rec->f80 > 0x240000) {
-            func_8001A050(0x14E, &rec->pos);
+            Sound_queue_command_at(0x14E, &rec->pos);
             rec->vel_y = 8;
             rec->state += 1;
         }
@@ -2012,7 +2012,7 @@ clear_mode:
 
 /* w = the word at grp+0x38; dmg = w & 0xFFFFFF. dmg != 0: when w mask 0x18000000 is set (any),
  * fB2 = f6E, f6E -= dmg, and when f6E <= 0 the halfword at grp+0x14 = (it & 0xFFC5) | 0x81;
- * func_8001A050(0xA0, rec pos); f15E = 0x7FFF; with the mask clear, func_8001A050(0xA3, rec
+ * Sound_queue_command_at(0xA0, rec pos); f15E = 0x7FFF; with the mask clear, Sound_queue_command_at(0xA3, rec
  * pos) instead. Either way the halfword at grp+0x14 then gets mask 0x04 set; with dmg == 0 it
  * has mask 0x04 cleared. */
 void St0b_apply_pending_damage(StgRec *rec, StgRec *grp) {
@@ -2029,10 +2029,10 @@ void St0b_apply_pending_damage(StgRec *rec, StgRec *grp) {
             if (rec->f6E <= 0) {
                 *(u16 *)&grp->pos.x = (*(u16 *)&grp->pos.x & 0xFFC5) | 0x81;
             }
-            func_8001A050(0xA0, &rec->pos);
+            Sound_queue_command_at(0xA0, &rec->pos);
             rec->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
         flags = *(u16 *)&grp->pos.x | 4;
     } else {
@@ -2048,7 +2048,7 @@ void Stg_spawn_effect_pair_below(StgRec *, StgRec *);
  * when counter & 3 is 0, then counter++; without it, f54 >= 0x200 sets f54 = 0x200 and mask
  * 0x40, else f54 += 0x20. Mask 0x20 clear: counter = 0, clears mask 0x40, f54 -= 0x20 while f54
  * > 0. Then, when (u32)f80 <= 0x8FFFF and mask 0x200 is clear, sets mask 0x200 and calls
- * func_8001A050(0x150, &pos); when (u32)f80 > 0x240000, clears mask 0x200. */
+ * Sound_queue_command_at(0x150, &pos); when (u32)f80 > 0x240000, clears mask 0x200. */
 void St0b_ramp_f54_and_spawn_effect_pairs(StgRec *rec, StgRec *other) {
 
     if ((u8)rec->anim_id == 1) {
@@ -2076,7 +2076,7 @@ void St0b_ramp_f54_and_spawn_effect_pairs(StgRec *rec, StgRec *other) {
     if ((u32)rec->f80 <= 0x8FFFFU) {
         if (!(*(u16 *)&((StgMove *)other)->pos.x & 0x200)) {
             *(u16 *)&((StgMove *)other)->pos.x = *(u16 *)&((StgMove *)other)->pos.x | 0x200;
-            func_8001A050(0x150, &rec->pos);
+            Sound_queue_command_at(0x150, &rec->pos);
         }
     }
     if ((u32)rec->f80 > 0x240000U) {
@@ -2141,7 +2141,7 @@ void Stg_spawn_effect_pair_below(StgRec *rec, StgRec *unused) {
     }
     if (spawned != 0) {
         /* second is NULL when only the first spawn succeeded: the original passes second + 0x14 unchecked (RAM 0x14; m7-sanplay1) */
-        func_8001A050(0xD0, &PS1_LOW_IF_NULL(StgMove, (StgMove *)second)->pos);
+        Sound_queue_command_at(0xD0, &PS1_LOW_IF_NULL(StgMove, (StgMove *)second)->pos);
     }
 }
 
@@ -2342,7 +2342,7 @@ void Stg_step_lake_actor_descent_burst(StgRec *rec, u8 *state_data) {
             fx->f3 = 0x41;
             fx->f38 = rec->pos;
         }
-        func_8001A050(0xA1, &rec->pos);
+        Sound_queue_command_at(0xA1, &rec->pos);
         sub->f18 = 0x78;
         sub->f24 = 8;
         sub->f1C = 0;
@@ -2386,7 +2386,7 @@ void Stg_step_lake_actor_descent_burst(StgRec *rec, u8 *state_data) {
                     fx->f38.z = rec->pos.z + (rand() & 0x3F);
                 }
                 /* the original calls this unconditionally: with no effect allocated fx is 0 and the position read is low RAM at +0x38, which the PC maps explicitly */
-                func_8001A050(0xA1, &PS1_P_LOW(StgFx, PS1_A(fx))->f38);
+                Sound_queue_command_at(0xA1, &PS1_P_LOW(StgFx, PS1_A(fx))->f38);
             }
         } else if (sub->f18 == 0) {
             fx = (StgFx *)func_80031618();
@@ -2409,7 +2409,7 @@ void Stg_step_lake_actor_descent_burst(StgRec *rec, u8 *state_data) {
                 PS1_P(StgFx, sub->f04)->f38.z = rec->pos.z;
             }
             /* the original calls this unconditionally: with no effect allocated fx is 0 and the position read is low RAM at +0x38, which the PC maps explicitly */
-            func_8001A050(0x14D, &PS1_P_LOW(StgFx, PS1_A(fx))->f38);
+            Sound_queue_command_at(0x14D, &PS1_P_LOW(StgFx, PS1_A(fx))->f38);
         }
         if (sub->f18 == 2) {
             rec->f00 &= 0xFD;
@@ -2778,27 +2778,27 @@ done:
 /* Slot 2 of the homing shot table St0b_homing_shot_states returns without updating the record. */
 void Stg_idle_homing_shot_2(StgRec *unused) {}
 
-/* Calls func_8001A050(0x144, &pos). */
+/* Calls Sound_queue_command_at(0x144, &pos). */
 void Stg_play_sound_144_at_pos(StgRec *rec) {
-    func_8001A050(0x144, &rec->pos);
+    Sound_queue_command_at(0x144, &rec->pos);
 }
 
-/* Sets f0C = 0xA, calls func_8001A050(0x141, &pos). */
+/* Sets f0C = 0xA, calls Sound_queue_command_at(0x141, &pos). */
 void Stg_homing_shot_launch_sound_141(StgRec *rec) {
     rec->f0C = 0xA;
-    func_8001A050(0x141, &rec->pos);
+    Sound_queue_command_at(0x141, &rec->pos);
 }
 
 /* Slot 0 of the homing shot sound table St0b_homing_shot_flight_cues returns without updating the record. */
 void Stg_idle_homing_shot_sound_0(StgRec *unused) {}
 
-/* When f0C is nonzero: func_8001A050(0x142, &pos) if it is 1, then f0C--. */
+/* When f0C is nonzero: Sound_queue_command_at(0x142, &pos) if it is 1, then f0C--. */
 void Stg_homing_shot_delayed_sound_142(StgRec *rec) {
     s32 delay = rec->f0C;
 
     if (delay != 0) {
         if (delay == 1) {
-            func_8001A050(0x142, &rec->pos);
+            Sound_queue_command_at(0x142, &rec->pos);
         }
         rec->f0C--;
     }
@@ -3124,7 +3124,7 @@ void St0b_dispatch_homing_orb(ObjHdr *hdr) {
 /* Init: f08 = 1, f0B = 0x18, bytes +0x96 = 0x60, +0x97 = 0x20, halfword +0x98 = 8, f00 |= 2, f88
  * = 0x3D48002E, f8C = 0x2E40E040; f09, state, f0C, f0E, f0F, fCC, f9C = 0. pos and the halfwords
  * at +0x90, +0x92, +0x94 = the halfwords at +0x1E, +0x22, +0x26; fix2 = fix, pos2 = pos;
- * func_8001A050(0xF0, &pos).
+ * Sound_queue_command_at(0xF0, &pos).
  * Slot 0 of the homing orb's four-entry f08 table St0b_homing_orb_handlers (slots 1-3 grow, fly, fade). */
 void Stg_homing_orb_init(StgRec *rec) {
     s32 x;
@@ -3157,14 +3157,14 @@ void Stg_homing_orb_init(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->f9C = 0;
-    func_8001A050(0xF0, &rec->pos);
+    Sound_queue_command_at(0xF0, &rec->pos);
 }
 
 StgPos *Stg_unit_dir_to_player(StgPos *, StgRec *);
 void Stg_ring_rows_emit_expand(StgRec *, u16, u8);
 
 /* fCC++; the halfwords at +0x90, +0x92, +0x94 = pos x, y, z. When f0B is 0: f0C = 1, f08++,
- * Stg_unit_dir_to_player(&out, rec) with out copied to +0xA4, func_8001A050(0xF1, &pos), return.
+ * Stg_unit_dir_to_player(&out, rec) with out copied to +0xA4, Sound_queue_command_at(0xF1, &pos), return.
  * Otherwise Stg_ring_rows_emit_expand(rec, pos.z, f0B).
  * Slot 1 of the homing orb's f08 table St0b_homing_orb_handlers: expands its rings while f0B counts, then aims (func_8011092C) and moves to the flight slot. */
 void Stg_homing_orb_grow(StgRec *rec) {
@@ -3184,7 +3184,7 @@ void Stg_homing_orb_grow(StgRec *rec) {
         rec->f08 = rec->f08 + 1;
         Stg_unit_dir_to_player(&out, rec);
         *(StgPos *)((u8 *)rec + 0xA4) = out; /* PS1-layout */
-        func_8001A050(0xF1, &rec->pos);
+        Sound_queue_command_at(0xF1, &rec->pos);
         return;
     }
     Stg_ring_rows_emit_expand(rec, pz, rec->f0B);
@@ -3214,7 +3214,7 @@ void Stg_homing_orb_fly(StgRec *obj) {
         obj->f0B = 0x18;
         obj->fCC = 0;
         obj->f08 += 1;
-        func_8001A050(0xF2, &obj->pos);
+        Sound_queue_command_at(0xF2, &obj->pos);
         return;
     }
     ((StgMove *)obj)->fix2 = ((StgMove *)obj)->fix;
@@ -3455,14 +3455,14 @@ void Stg_ring_rows_emit_fade(u8 *obj) {
 }
 
 
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Hit_queue_target(u8 *);
 extern u32 St0b_throwable_handlers[];
 
 /* Calls St0b_throwable_handlers[f08](rec). When f03 mask 0x01 is clear, f0F++; when (s8)f0F == 6, f0F = 0.
  * With f03 mask 0x01 clear: func_800341BC(the halfwords at +0x90, +0x92, +0x94, 0x20, 0, 0x4000
  * if state != 0 else 0x8000, f01, rec + 0x9C, 0x08000000, 0, 0x80), then Hit_queue_target(rec).
- * Always ends with func_8002C8CC(rec, 0x3C, 0x200, 0).
+ * Always ends with Shadow_queue_actor(rec, 0x3C, 0x200, 0).
  * The throwable object's per-frame wrapper: runs its five-entry handler row St0b_throwable_handlers (slot 0 Stg_throwable_launch). */
 void Stg_throwable_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -3489,7 +3489,7 @@ void Stg_throwable_run(ObjHdr *h) {
         }
         Hit_queue_target((u8 *)rec);
     }
-    func_8002C8CC((u8 *)rec, 0x3C, 0x200, 0);
+    Shadow_queue_actor((u8 *)rec, 0x3C, 0x200, 0);
 }
 
 extern u16 St0b_launched_mask80_shape_u[];
@@ -3796,11 +3796,11 @@ void Stg_fill_position_effect_19(StgRec *, StgFx *);
 /* Returns 1 only in the first case below, else 0; does nothing when func_8004B414(rec) gives 0
  * (hit). Hit mask 0x1000: when |f46| <= 0xA00, ret = 1 and f44, f46, f48, f4C, f4E, f50 = 0;
  * otherwise f46 = |f46 * 0xA0| >> 8 and f44, f48 are halved. Then, when Game_stage[0] == STAGE_LAKE_JYUN and
- * pos.y == -1: Pool_defer_child_effect_free(rec), func_8001A050(0x102, &pos), a func_80031618() record gets the
+ * pos.y == -1: Pool_defer_child_effect_free(rec), Sound_queue_command_at(0x102, &pos), a func_80031618() record gets the
  * StgBlk52 block at rec + 0x88 copied to +0x14 when non-NULL, and Stg_fill_position_effect_19(rec, it) is
- * called even when it is NULL; otherwise func_8001A050(0xB3, &pos) and a new record (when non-
+ * called even when it is NULL; otherwise Sound_queue_command_at(0xB3, &pos) and a new record (when non-
  * NULL) gets kind = 1, f2 = 0x83, f3 = 0 and the same copy. Hit mask 0x1000 clear:
- * func_8001A050(0xB3, &pos) unless stage 0xB and pos.y == -1, then the same kind-1 record. With
+ * Sound_queue_command_at(0xB3, &pos) unless stage 0xB and pos.y == -1, then the same kind-1 record. With
  * any hit, Contact_reflect_speed(rec + 0x44, hit) follows.
  * The bounce hit test of a throwable object (called from Stg_throwable_launch and the flight states). */
 s32 Stg_throwable_hit_bounce(StgRec *rec) {
@@ -3832,14 +3832,14 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             }
             if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 Pool_defer_child_effect_free((u8 *)rec);
-                func_8001A050(0x102, &rec->pos);
+                Sound_queue_command_at(0x102, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != 0) {
                     *(StgBlk52 *)((u8 *)fx + 0x14) = *(StgBlk52 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
                 Stg_fill_position_effect_19(rec, fx);
             } else {
-                func_8001A050(0xB3, &rec->pos);
+                Sound_queue_command_at(0xB3, &rec->pos);
                 fx = (StgFx *)func_80031618();
                 if (fx != 0) {
                     fx->kind = 1;
@@ -3850,7 +3850,7 @@ s32 Stg_throwable_hit_bounce(StgRec *rec) {
             }
         } else {
             if (!(Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1)) {
-                func_8001A050(0xB3, &rec->pos);
+                Sound_queue_command_at(0xB3, &rec->pos);
             }
             fx = (StgFx *)func_80031618();
             if (fx != 0) {
@@ -4471,7 +4471,7 @@ INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", St0b_lake_sway_base
 INCLUDE_RODATA("asm/us/ovl/st0b/nonmatchings/text_8010A110", St0b_shared_actor_scale);
 
 void Contact_clear_carry_links(s32 arg0);
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 extern s32 St0b_stage_exit_message_ids[5];
 extern s32 St0b_stage_exit_set_flags[5];
 extern s32 St0b_stage_exit_entries[5];
@@ -4483,7 +4483,7 @@ extern s32 St0b_stage_exit_test_flags[5];
  * D_80098A58 has mask 0x08000000; then when a0 is set, Sce_flag_test(a0) nonzero gives
  * Fade_start_task(0xA), f09 = 3, otherwise f0E = 0, f09 = 4; with a0 not set, f09 = 4 (the a1 not
  * set case does the same test with a0 != a1). 3: waits while Fade_timer != 0, then f09++. 4:
- * clears mask 0x40 in the player's fBD, f09++. 5: func_8001DA8C(s1) when s1 is set and (a0 is
+ * clears mask 0x40 in the player's fBD, f09++. 5: Sce_flag_set(s1) when s1 is set and (a0 is
  * not set or Sce_flag_test(a0) != 0); when (s8)f0E == 1: with an entry col = St0b_stage_exit_entries[f0D]
  * that is set, copies its halfwords at +0, +2, +4, +6 to D_800C3560, D_800C3562, D_800C3564,
  * D_800C356A and its bytes at +8, +9, +0xA to D_800C356C, Stage_request_stage, Stage_request_entry, sets
@@ -4553,7 +4553,7 @@ void Stg_step_stage_exit_when_bound(StgRec *rec, s16 *unused) {
         return;
     case 5:
         if ((sequence_id != 0x7FFFFFFF) && ((flag_id == 0x7FFFFFFF) || (Sce_flag_test(flag_id) != 0))) {
-            func_8001DA8C(sequence_id);
+            Sce_flag_set(sequence_id);
         }
         if (*(s8 *)&rec->f0E == 1) {
             u32 exit_address = St0b_stage_exit_entries[rec->f0D];
@@ -4733,7 +4733,7 @@ void St0b_step_homing_trail(StgRec *rec) {
         rec->state += 1;
         if (rec->state >= 0xA) {
             rec->state = 0;
-            func_8001A050(0x14B, &rec->pos);
+            Sound_queue_command_at(0x14B, &rec->pos);
         }
     }
     St0b_draw_homing_trail_quads(rec);
@@ -5561,7 +5561,7 @@ void St0b_init_matrix_effect(StgRec *rec) {
         ((StgMove *)rec)->pos2.w = St0b_matrix_effect_scale_y_speeds[rec->f0C];
         *(u16 *)((u8 *)rec + 0x34) = St0b_matrix_effect_scale_y_accelerations[rec->f03][rec->f0C]; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x36) = 0; /* PS1-layout */
-        func_8001A050(0x14F, &rec->f38);
+        Sound_queue_command_at(0x14F, &rec->f38);
     }
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
     *(u32 *)((u8 *)rec + 0x18) = 0x1000; /* PS1-layout */
@@ -6405,7 +6405,7 @@ void St0b_start_phased_sprite_fx(StgRec *r) {
     ((StgFx *)r)->f09 = 0;
     ((StgFx *)r)->f08 = ((StgFx *)r)->f08 + 1;
     if (*(s8 *)&((StgFx *)r)->f0C != 0) {
-        func_8001A050(0x9B, (StgPos *)((u8 *)r + 0x1C)); /* PS1-layout */
+        Sound_queue_command_at(0x9B, (StgPos *)((u8 *)r + 0x1C)); /* PS1-layout */
     }
     ((StgFx *)r)->f0D = ((StgFx *)r)->f1E;
 }
@@ -6489,7 +6489,7 @@ extern u16 St0b_anim_palette_fades[];
 /* Per-frame step of an animation slot (called by Stg_anim_update): the script number (byte +3) selects a row of three halfwords in St0b_anim_palette_bases: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by fD of fC ticks, and the result is stored with bit 15 set. With the flag clear
- * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick fD is 0. */
+ * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (Memory_copy_blocks32), only when the tick fD is 0. */
 void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
@@ -6516,7 +6516,7 @@ void Stg_anim_palette_step(StgAnim *a) {
         return;
     }
     if (a->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
+        Memory_copy_blocks32(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
 
@@ -6585,7 +6585,7 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
         } else {
             if (Sce_flag_test(0x1C) == 0) {
                 rec->f03 = 1;
-                func_8001DA8C(0x1C);
+                Sce_flag_set(0x1C);
                 Fade_start_task(2);
             } else {
                 rec->f03 = 2;

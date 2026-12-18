@@ -747,7 +747,7 @@ PS1_LAYOUT(Blk28, 0x28);
  * near distance and copies the scene's flag byte to scratchpad +0x78. */
 void Scene_apply_environment(u8 *tile_texture_rows, u8 *fog_record) {
     /* PS1-layout: the record's raw byte offsets */
-    func_800176DC(tile_texture_rows, Tile_cell_table, 8);
+    Memory_copy_blocks32(tile_texture_rows, Tile_cell_table, 8);
     *(Blk28 *)Fog_stage_record = *(Blk28 *)fog_record;
     *(Blk28 *)Fog_active_record = *(Blk28 *)Fog_stage_record;
     SetFarColor(fog_record[0x20], fog_record[0x21], fog_record[0x22]);

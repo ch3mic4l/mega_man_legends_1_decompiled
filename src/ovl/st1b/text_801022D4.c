@@ -184,7 +184,7 @@ void Stg_near_actor_init(StgRec *actor) {
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St1b_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row Flutter_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row Flutter_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -216,7 +216,7 @@ void Stg_near_actor_step(StgRec *actor) {
             func_80032488(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+            Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         if (sub->flags & 2) {
             func_80051B68((u8 *)actor, 1, -1, 0);
@@ -1645,7 +1645,7 @@ void Stg_init_and_run_object(ObjHdr *header) {
 
 /* Copies pos, fix and rot of the motion block to pos2, fix2 and rot2 and calls
  * St1b_npc_variant_handlers[f03](record, the fourth word of fix). Then when mask 0x02 of f00 is set, calls
- * func_8002C8CC(record, 0xC, 0x200, 0).
+ * Shadow_queue_actor(record, 0xC, 0x200, 0).
  * Entry of the kind table Flutter_pool_20_kind_10_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     u32 sub_addr;
@@ -1666,7 +1666,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     ((StgMove *)((StgRec *)h))->rot2 = ((StgMove *)((StgRec *)h))->rot;
     PS1_FN(StgFn2, St1b_npc_variant_handlers[((StgRec *)h)->f03])(((StgRec *)h), PS1_P(s32, sub_addr));
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)h), 0xC, 0x200, 0);
     }
 }
 
