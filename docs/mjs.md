@@ -575,8 +575,16 @@ command 233 s, the EXIT trap's `rm -rf` 150 s, then 150 s more until MJS ended t
 SCRATCH CAND...`) puts the checkout, extract copy, temp and cache in `mktemp -d /var/tmp/mml-entry.XXXXXX` when
 the scratch's filesystem is a network one and `/var/tmp` is local, not tmpfs and has 30 GiB free, and removes
 that folder on exit; on the home hosts (local scratch) nothing changes. The input checks (DUALPATH) are unchanged.
-`portable_code_entry.sh` and the other portable entries build in `$MJS_SCRATCH` too and so share the cost on a farm
-node; they are not changed here (carried). After the fix (a763a7310b, newfarm): probe 261214-233540-3625b8 inputs 6 s,
+The four portable entries (`portable_code_entry.sh`, `portable_entry.sh` (pc-gte-unit), `portable_permuter_entry.py`,
+`portable_pytest.py`) apply the same rule since m7-farmtail1fix1: each ships or reads `tools/mjs/game/entry.sh` and asks
+its `--workbase` for the scratch (or, with no usable scratch, the job folder); on a network one the tree goes to a private
+`/var/tmp` folder removed on exit, outputs still go to the job folder, and local scratch is unchanged. Farm figures
+(438a277506): code half 261217-223852-921ac9 (big-box, NFS scratch -> `/var/tmp/code-work.*`) bootstrap 24.8 s, command
+14.7 s, MJS run 47 s; the permuter search 261217-222203-221600 (newfarm, NFS -> `/var/tmp/permuter-work.*`) a 300 s
+search, MJS run 309 s; pc-gte-unit 261217-215929-a39ff5 (big-box) MJS run 8 s; the pytest shard 261217-215930-f14221
+(newfarm) found no usable scratch and a job folder the rule did not call network, so it ran there (MJS run 12 s). No
+before figure on a farm node for the code half (the base probe 261217-223455-a9b380 was placed on a home host: bootstrap
+51.2 s, command 26.9 s). After the fix (a763a7310b, newfarm): probe 261214-233540-3625b8 inputs 6 s,
 clone 31 s, submodules 13 s, set-up 10 s, the command 134 s, cleanup 1 s (entry 195 s against ~1,250 s before), and
 the gate 261214-233338-db121a make check PASS in an entry of 153 s; the job folder stays untouched by the entry. What
 remains is MJS's side, outside the entry: 7-8 min from MJS start to the entry's first line (probe 491 s, gate 465 s;
