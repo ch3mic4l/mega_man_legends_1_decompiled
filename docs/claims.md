@@ -874,6 +874,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | farmhits | m7-protonames1 r1: m7-protonames1 r1: `tools/protonames.py`, `tests/test_protonames.py`, `docs/commands.md`, `docs/commands/` (tool rows), `docs/claims.md` | released 2026-12-18: tools/protonames.py + tests/test_protonames.py + docs/commands.md row; dry run only, real run is a later task |
 | lane4 | m7-retrotool34fix1 r1: m7-retrotool34fix1 r1: `docs/claims.md` (own row), `tools/reportlint.py` ([H13] FAIL supersede by MJS submitted time, fail closed), `tests/test_reportlint_tipfail.py` (same-second order tests), `docs/commands/reports.md` ([H13] row); servbot repo (not tracked here): servbot/core.py + its tests (pending-job regex exactly one group); BASE `803019c0b9`; local test: lane tip (orchestrator) | released |
 | farmhits | m7-fieldreshdr1 r1: m7-fieldreshdr1 r1 (mml-m7-fieldreshdr1-r1, 2026-12-18, BASE `fcf0d70052`): `docs/claims.md` (own row) only; report-only field research on include/ovl/st06_decls.h, no source edits; local test: lane tip (orchestrator) | released |
+| farmhits | m7-protonames1fix1 r1: `tools/protonames.py`, `tests/test_protonames.py`, `docs/commands.md`, `docs/claims.md` | live |
 
 ## Coordination point: `game_80037534.c`
 
