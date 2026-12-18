@@ -1093,7 +1093,25 @@ void Stg_scaling_object_init(StgRec *obj) {
     obj->f08 += 1;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st00/nonmatchings/text_80111718", Stg_scaling_object_init);
+/* PS1EXACT(M26): advance the f08 read across independent stores. */
+void Stg_scaling_object_init(StgRec *obj) {
+    obj->f00 |= 6;
+    func_8002F9C4((u8 *)obj, &obj->f03);
+    obj->f38.x = St00_scaling_object_point_x[obj->f03 * 3];
+    obj->f38.y = St00_scaling_object_point_y[obj->f03 * 3];
+    obj->f38.z = St00_scaling_object_point_z[obj->f03 * 3];
+    obj->f40 = 0x2C808080;
+    obj->f08++;
+    obj->f0D = 100;
+    PS1_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0); /* one word store on the PS1 */
+    obj->f1C = 0;
+    obj->f20 = 0x1000;
+    obj->f24 = 0;
+    obj->f28 = 0x1000;
+    obj->f2C = 0;
+    obj->f30 = 0;
+    obj->f34 = 0;
+}
 #endif
 
 /* Entry 0 of St00_scaling_object_mode_handlers (the sub-state table of the scaling object, indexed by f09): the object takes the sub-state its controller left in f0C. */
