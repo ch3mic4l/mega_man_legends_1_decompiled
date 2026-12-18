@@ -1328,10 +1328,8 @@ PS1_LAYOUT(StgEffectPoints, 0x1F8);
  * 0x11 and 0x13, then makes four records (Stg_particle_emitter_spawn_warmed) at the effect points named by St17_cursor_effect_picks[i].point, lowered by .drop, and keeps
  * their addresses at +0x504. Leaves f09 = 3 and state = 0. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: 4 differing lines, 284 / 280 B (m7-fablepass13): the one difference is the store of the sixth argument. The
- * original passes five, but this overlay's Stg_particle_emitter_spawn_warmed reads its sixth (the flag), so [M43] does not
- * apply and a five-argument call is refused ([M7], [P5]): question F213-Q1, docs/hard/hard-m7-fablepass13.md. With five
- * arguments the body builds byte-identical. Equivalence test: src/pc/functest/st17_St17_cursor_effect_start.c. */
+/* The PC passes zero for the flag read by Stg_particle_emitter_spawn_warmed, so [M43] does not apply.
+ * Equivalence test: src/pc/functest/st17_St17_cursor_effect_start.c. */
 void St17_cursor_effect_start(StgRec *obj) {
     u16 point[4]; /* working copy of an effect point */
     u32 i;
@@ -1353,7 +1351,7 @@ void St17_cursor_effect_start(StgRec *obj) {
     obj->state = 0;
 }
 #else
-/* PS1EXACT(M43/P5): Pass five arguments even though the emitter reads a sixth flag. */
+/* PS1EXACT(M7/P5): Pass five arguments even though the emitter reads a sixth flag. */
 void St17_cursor_effect_start(StgRec *obj) {
     extern u8 *spawn_five(u16 *, u8, u8, s16, u32) __asm__("Stg_particle_emitter_spawn_warmed");
     u16 point[4]; /* working copy of an effect point */

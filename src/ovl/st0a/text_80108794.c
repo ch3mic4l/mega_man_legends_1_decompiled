@@ -2573,7 +2573,7 @@ void Stg_woods_boss_step_spawn_attack(StgRec *rec) {
 }
 
 
-/* The name the FUNCTIONAL body of Stg_woods_boss_step_circle uses for StgWoodsBossBlk (that body is kept as it is). */
+/* The name Stg_woods_boss_step_circle uses for StgWoodsBossBlk. */
 typedef StgWoodsBossBlk StgRecC440;
 
 extern StgPos St0a_woods_boss_orbit_center[1];

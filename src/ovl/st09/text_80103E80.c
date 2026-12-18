@@ -900,7 +900,7 @@ extern u8 St09_ground_offset_actor_collision_bounds[];
  * record, then places it 0x32 above the ground and starts animation 0x0C.
  * It also records the scratchpad byte in the per-slot stage table. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: The scratchpad-driven slot writes use signed indices through split table symbols. */
+/* The PC uses signed indices through split table symbols for the scratchpad-driven slot writes. */
 void St09_init_ground_offset_actor(StgRec *actor) {
     s32 hit_points;
 
