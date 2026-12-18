@@ -111,6 +111,12 @@ def test_ps1exact_shared_registry_rows():
         assert not fakematch.has_row({row}, path, func)
 
 
+def test_logo_registry_prefix_is_unit_specific():
+    assert fakematch.has_row({"logo_Fade"}, "src/logo/logo.c", "Fade")
+    assert not fakematch.has_row({"logo_Fade"}, "src/main/game.c", "Fade")
+    assert not fakematch.has_row({"main_Fade"}, "src/logo/logo.c", "Fade")
+
+
 def git(cwd, *args):
     return subprocess.run(["git", *args], cwd=cwd, check=True, capture_output=True, text=True)
 
