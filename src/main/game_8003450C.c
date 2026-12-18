@@ -1,6 +1,7 @@
 #include "common.h"
 #include "memmap.h"
 #include "ps1ptr.h"
+#include "ps1ops.h"
 #include "gte.h"
 #include "psyq/libgte.h"
 #include "psyq/libetc.h"
@@ -14,16 +15,12 @@
 
 extern s32 Nearobj_count[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: direct asm-derived fixture src/pc/functest/Nearobj_collide_pairs.c checks
- * pair filtering, mutable indices, timer wrap and the real three-argument call.
- * Guard continues reduced 51 to 45 differing lines, 416/416 B (m7-mainfix1).
- * Initial keep slots retain the explicit zero policy described below. */
 extern s32 Nearobj_target;
 extern u8 Nearobj_pair_records[], Nearobj_pair_class_masks[]; /* Nearobj_pair_records: the 12-byte records of the pairing below (PS1-layout) */
 extern s32 Draw_timer_last[], Draw_elapsed_pool48_or_nearobj_pick[], Draw_elapsed_pool50_or_nearobj_total[];
 void Nearobj_pick_screen_centre(void);
 u32 Nearobj_pick_nearest(u8 *arg0); /* the PS1 address of an object, 0 for none */
+#ifdef NON_MATCHING
 void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep); /* keep: the 4 halfwords of Nearobj_pair_collide's stack slots +8..+0xE, see there */
 
 /* Runs Nearobj_pick_screen_centre and Nearobj_pick_nearest (its result goes to Nearobj_target), then, when Nearobj_count (the record count, cleared here) is 2 or more,
@@ -64,7 +61,37 @@ void Nearobj_collide_pairs(void) {
     Draw_elapsed_pool50_or_nearobj_total[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_collide_pairs);
+/* The PS1 callee uses its own stack slots across calls. Only the PC passes keep explicitly. */
+void Nearobj_pair_collide(u32 *pi, u32 *pj);
+extern s32 Nearobj_clear_count[] __asm__("Nearobj_count");
+/* PS1EXACT(M11 / M10 / P5 / FM8-R R1): pass two indices, keep the ID mask in a local, read flag halfwords and clear through a count alias. */
+void Nearobj_collide_pairs(void) {
+    u32 i, j;
+    u32 n;
+    u32 id_mask = 0xFF000000;
+
+    PS1_DRAW_TIMER_LAST() = VSync(1);
+    Nearobj_pick_screen_centre();
+    Nearobj_target = Nearobj_pick_nearest(D_800B51B0);
+    n = Nearobj_count[0];
+    Nearobj_clear_count[0] = 0;
+    if (n < 2) {
+        return;
+    }
+    Draw_elapsed_pool48_or_nearobj_pick[0] = (VSync(1) - PS1_DRAW_TIMER_LAST()) & 0xFFFF;
+    for (i = 0; i < n - 1; i++) {
+        for (j = i + 1; j < n; j++) {
+            u32 ci = *(u16 *)(Nearobj_pair_records + i * 12) >> 13; /* PS1-layout */
+            u32 cj = *(u16 *)(Nearobj_pair_records + j * 12) >> 13;
+
+            if (((Nearobj_pair_class_masks[ci] << cj) & 0x80) != 0
+                && ((Nearobj_table[i].link ^ Nearobj_table[j].link) & id_mask) != 0) {
+                Nearobj_pair_collide(&i, &j);
+            }
+        }
+    }
+    Draw_elapsed_pool50_or_nearobj_total[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
+}
 #endif
 
 #ifdef NON_MATCHING
