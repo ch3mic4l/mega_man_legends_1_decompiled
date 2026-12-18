@@ -203,20 +203,20 @@ void Stg_cue_linked_flight_phase_2(StgStepHdl *step) {
 
 /* At tick zero, posts request 0, clears the linked f28 and f2C flags and starts phase 1 on the f24 record. */
 void Stg_cue_flight_request_0(StgStepHdl *step) {
-    u8 *linked_bytes;
+    StgRec *linked_bytes;
     u8 *flags_28;
 
     if (((StgRec *)step)->f10 == 0) {
         Stg_request_10(0);
         flags_28 = PS1_P(u8, ((StgRec *)step)->f28);
         *flags_28 &= 0xFC;
-        linked_bytes = PS1_P(u8, ((StgRec *)step)->f2C);
-        *linked_bytes &= 0xFD;
-        linked_bytes = PS1_P(u8, ((StgRec *)step)->f24);
-        linked_bytes[0x8] = 2; /* PS1-layout: linked record at f24 */
-        linked_bytes[0x9] = 1; /* PS1-layout: linked record at f24 */
-        linked_bytes[0xA] = 2; /* PS1-layout: linked record at f24 */
-        *linked_bytes = *linked_bytes | 3;
+        linked_bytes = PS1_P(StgRec, ((StgRec *)step)->f2C);
+        linked_bytes->f00 &= 0xFD;
+        linked_bytes = PS1_P(StgRec, ((StgRec *)step)->f24);
+        linked_bytes->f08 = 2;
+        linked_bytes->f09 = 1;
+        linked_bytes->state = 2;
+        linked_bytes->f00 = linked_bytes->f00 | 3;
     }
 }
 
@@ -233,7 +233,7 @@ void Stg_cue_flight_request_2(StgStepHdl *step) {
         linked_24 = PS1_P(StgRec, ((StgRec *)step)->f24);
         linked_24->f08 = 2;
         linked_24->f09 = 1;
-        *(u8 *)((u8 *)linked_24 + 0xA) = 5; /* PS1-layout */
+        linked_24->state = 5;
         ((StgRec *)step)->f05 = ((StgRec *)step)->f05 + 1;
     }
 }
