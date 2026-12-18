@@ -38,6 +38,150 @@ workbase() {
     done
     echo "$scratch"
 }
+# m7-entryhang1: the entry must return right after its `mjs-entry: exit=` line. A job (t1051's gate, MJS 261215-012533-bef532)
+# printed it and never returned: something the command left behind, or the cleanup, kept the job alive until it was cancelled.
+# The command therefore runs in a session of its own with a token in its environment; the EXIT trap reports and kills every
+# process that carries the token or sits in that session (a child that started its own session keeps the token; one that
+# cleared its environment stays in the session unless it also called setsid), then removes the work tree in the background,
+# bounded: past MML_ENTRY_CLEANUP_SECS (default 300) it prints `MJS GAP: cleanup ...` and exits with the command's rc anyway.
+# `entry.sh --selftest-run WORK CMD...` runs CMD with the same session, reap and cleanup (tests only).
+entry_token=
+cmd_sid=
+cmd_pidfile=
+_ancestor() {
+    local pid=$$ stat rest
+    while [[ $pid =~ ^[0-9]+$ ]] && ((pid > 1)); do
+        [[ $pid == "$1" ]] && return 0
+        read -r stat < "/proc/$pid/stat" 2>/dev/null || return 1
+        rest=${stat##*) }
+        read -r _ pid _ <<<"$rest"
+    done
+    return 1
+}
+# Pids of the processes the command left: its token in their environment, or its session. Pure Bash: a helper process
+# started here would carry neither, but reading /proc in Bash is what keeps the scan free of side effects.
+leftovers() {
+    local d pid stat rest sid var
+    [[ -n $entry_token || -n $cmd_sid ]] || return 0
+    for d in /proc/[0-9]*; do
+        pid=${d#/proc/}
+        [[ $pid == "$$" || $pid == "$BASHPID" ]] && continue
+        read -r stat < "$d/stat" 2>/dev/null || continue
+        rest=${stat##*) }
+        read -r _ _ _ _ sid _ <<<"$rest"
+        if [[ -n $cmd_sid && $sid == "$cmd_sid" ]] && ! _ancestor "$pid"; then
+            echo "$pid"
+            continue
+        fi
+        [[ -n $entry_token ]] || continue
+        while IFS= read -r -d '' var; do
+            if [[ $var == "MML_ENTRY_TOKEN=$entry_token" ]]; then
+                _ancestor "$pid" || echo "$pid"
+                break
+            fi
+        done < "$d/environ" 2>/dev/null
+    done
+}
+# One line per left process: ids, state, command, and the descriptors that are pipes/sockets (`job-stdout` marks the
+# pipe this entry writes to, the one that keeps MJS's wrapper waiting).
+describe() {
+    local pid=$1 stat rest state ppid pgid sid cmd fd t fds="" out err
+    out=$(readlink /proc/$$/fd/1 2>/dev/null) || out=
+    err=$(readlink /proc/$$/fd/2 2>/dev/null) || err=
+    read -r stat < "/proc/$pid/stat" 2>/dev/null || return 0
+    rest=${stat##*) }
+    read -r state ppid pgid sid _ <<<"$rest"
+    cmd=$(tr '\0' ' ' < "/proc/$pid/cmdline" 2>/dev/null) || cmd=
+    for fd in /proc/$pid/fd/*; do
+        t=$(readlink "$fd" 2>/dev/null) || continue
+        case $t in pipe:*|socket:*) ;; *) continue;; esac
+        [[ -n $out && $t == "$out" ]] && t="$t(job-stdout)"
+        [[ -n $err && $t == "$err" && $out != "$err" ]] && t="$t(job-stderr)"
+        fds+=" ${fd##*/}=$t"
+    done
+    echo "mjs-entry: left behind: pid=$pid ppid=$ppid pgid=$pgid sid=$sid state=$state cmd=${cmd:0:200} fds:${fds:- none}" >&2
+}
+reap() {
+    local round pid pids=() t
+    mapfile -t pids < <(leftovers)
+    ((${#pids[@]})) || return 0
+    for pid in "${pids[@]}"; do describe "$pid"; done
+    for round in 1 2 3 4 5; do
+        for pid in "${pids[@]}"; do kill -KILL "$pid" 2>/dev/null || true; done
+        for t in 1 2 3 4 5 6 7 8 9 10; do
+            mapfile -t pids < <(leftovers)
+            ((${#pids[@]})) || break 2
+            sleep 0.2
+        done
+    done
+    if ((${#pids[@]})); then
+        echo "MJS GAP: cleanup: ${#pids[@]} process(es) the command left survived SIGKILL (${pids[*]}); exiting anyway" >&2
+    else
+        echo "mjs-entry: left-behind processes killed" >&2
+    fi
+}
+# rm in the background with its output in a file, so a stuck rm (NFS, D state) holds no job pipe and cannot keep the
+# entry from exiting.
+bounded_rm() {
+    local secs=${MML_ENTRY_CLEANUP_SECS:-300} log pid end
+    [[ $secs =~ ^[0-9]+$ ]] || secs=300
+    log=$(mktemp "$scratch/mml-entry-rm.XXXXXX" 2>/dev/null) || log=/dev/null
+    rm -rf -- "$@" < /dev/null > "$log" 2>&1 &
+    pid=$!
+    end=$((SECONDS + secs))
+    while kill -0 "$pid" 2>/dev/null; do
+        if ((SECONDS >= end)); then
+            kill -KILL "$pid" 2>/dev/null || true
+            echo "MJS GAP: cleanup: removing the work tree did not finish within ${secs}s; exiting with the command's rc" >&2
+            disown "$pid" 2>/dev/null || true
+            return 0
+        fi
+        sleep 0.2
+    done
+    wait "$pid" 2>/dev/null || cat "$log" >&2 2>/dev/null || true
+    [[ $log == /dev/null ]] || rm -f -- "$log"
+}
+on_exit() {
+    local rc=$1
+    trap - EXIT
+    set +e
+    phase cleanup
+    [[ -n $cmd_sid || -z $cmd_pidfile ]] || read -r cmd_sid < "$cmd_pidfile" 2>/dev/null || cmd_sid=
+    reap
+    cleanup
+    phase cleaned
+    exit "$rc"
+}
+# The command in a session of its own (setsid execs in place: this child is no group leader; --wait covers the fork), its pid (= the session id)
+# written to PIDFILE. rc as before: the command's exit status, 128+N when signal N ended it (`exit` keeps Bash from
+# exec'ing nice, so the status is Bash's). stdin and the output descriptors are inherited unchanged.
+run_command() {
+    local pidfile=$1
+    shift
+    entry_token="mml-entry-$$-$RANDOM$RANDOM$RANDOM"
+    cmd_pidfile=$pidfile
+    setsid --wait env MML_ENTRY_TOKEN="$entry_token" bash -c 'echo "$$" > "$0"; nice -n 19 "$@"; exit "$?"' "$pidfile" "$@"
+}
+phase() { local now; now=$(date +%s); echo "mjs-entry-phase: $1 t=$now +$((now - entry_t0))s" >&2; }
+cleanup() {
+    if [[ $work == "$scratch" ]]; then
+        bounded_rm "$work/repo" "$work/extract" "$work/t" "$work/cache"
+    else
+        bounded_rm "$work"
+    fi
+}
+if [[ ${1:-} == --selftest-run ]]; then
+    work=${2:?entry.sh --selftest-run WORK CMD...} scratch=$2
+    shift 2
+    entry_t0=$(date +%s)
+    trap 'on_exit "$?"' EXIT
+    mkdir -p "$work/t"
+    rc=0
+    run_command "$work/t/cmd.pid" "$@" || rc=$?
+    read -r cmd_sid < "$work/t/cmd.pid" 2>/dev/null || cmd_sid=
+    echo "mjs-entry: exit=$rc"
+    exit "$rc"
+fi
 if [[ ${1:-} == --workbase ]]; then
     shift
     workbase "$@"
@@ -65,7 +209,6 @@ rev=$1; shift
 # m7-farmtail1: phase stamps on stderr (epoch seconds and seconds since this uid's entry began), so a farm log shows
 # where a job's time goes: inputs, clone, submodules, set-up, command, cleanup.
 entry_t0=$(date +%s)
-phase() { local now; now=$(date +%s); echo "mjs-entry-phase: $1 t=$now +$((now - entry_t0))s" >&2; }
 phase start
 case "${MJS_CPUS:-}" in ''|*[!0-9]*) echo 'entry: invalid MJS_CPUS' >&2; exit 2;; esac
 cpus=$((10#$MJS_CPUS)); ((cpus >= 1)) || exit 2
@@ -103,11 +246,7 @@ if [[ $base != "$scratch" ]]; then
     work=$(mktemp -d "$base/mml-entry.XXXXXX")
     echo "mjs-entry: scratch $scratch is $(stat -f -c %T "$scratch" 2>/dev/null || echo ?); work tree in local $work" >&2
 fi
-cleanup() {
-    rm -rf -- "$work/repo" "$work/extract" "$work/t" "$work/cache"
-    [[ $work == "$scratch" ]] || rm -rf -- "$work"
-}
-trap 'rc=$?; phase cleanup; cleanup; phase cleaned; exit "$rc"' EXIT
+trap 'on_exit "$?"' EXIT
 mkdir -p "$work/t"
 export TMPDIR="$work/t" XDG_CACHE_HOME="$work/cache" MML_TMPDIR="$work/t"
 # A generic, non-personal identity for tests that merge or commit in scratch repos (m7-mjsenv1).
@@ -153,7 +292,8 @@ phase setup
 echo "mjs-entry: rev=$rev cpus=$cpus uid=$EUID scratch=$scratch work=$work"
 start=$SECONDS
 rc=0
-nice -n 19 "$@" || rc=$?
+run_command "$work/t/cmd.pid" "$@" || rc=$?
+read -r cmd_sid < "$work/t/cmd.pid" 2>/dev/null || cmd_sid=
 echo "mjs-entry: exit=$rc wall=$((SECONDS-start))s rev=$rev"
 phase command
 exit "$rc"
