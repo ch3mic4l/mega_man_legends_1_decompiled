@@ -239,3 +239,142 @@ def test_sign_check_runs_in_the_hook_and_in_sym_commits(repo):
     sh(repo, "git", "commit", "-qm", "[st0e] typing", env={**os.environ, "MML_KEEPNAME_SKIP": "test"})
     p = run(repo, "--range", f"{base}..HEAD")
     assert p.returncode == 1 and "sign: the store" in p.stdout and "(commit `[st0e] typing`) at " in p.stdout
+
+
+# ---- scan cost (m7-orchtools1: the hook ran 39 min at 100% CPU on a 244-file [sym] commit, fnname16) ------------------------------
+# Two repeated walks were the cost: check_change stripped the new text once per LINE of the old one, and subreclint.global_types walked
+# the same file-scope text once per FUNCTION. Synthetic files only (no game bytes).
+def big_file(k, callee, functions=250):
+    decls = "".join(f"extern s32 *D_{k:02d}_{i:04d};\n" for i in range(200))
+    body = ("    s32 i;\n    for (i = 0; i < 4; i++) {\n"
+            f"        *(s32 *)((u8 *)rec + 0xC) = {callee}(i); /* PS1-layout */\n"
+            "        g(*(s16 *)((u8 *)rec + 2));\n    }\n    rec->kind = 1;\n    rec->f1 = 2;\n    rec->b6 = 3;\n")
+    return "#include \"rec.h\"\n" + decls + "".join(f"void Stg_rec_step_{k:02d}_{i:04d}(Rec *rec) {{\n{body}}}\n\n" for i in range(functions))
+
+
+def test_a_many_file_sym_commit_is_scanned_in_seconds(repo):
+    import time
+    (repo / "include").mkdir()
+    (repo / "include" / "rec.h").write_text(HDR["include/rec.h"])
+    for k in range(8):                                    # 8 files of 250 functions, about 2,500 lines each
+        (repo / "src" / f"big{k}.c").write_text(big_file(k, "Old_callee_name"))
+    sh(repo, "git", "add", "-A")
+    sh(repo, "git", "commit", "-qm", "[st0e] big")
+    for k in range(8):                                    # the rename touches every raw-view line: the signedness half reads every function
+        (repo / "src" / f"big{k}.c").write_text(big_file(k, "New_callee_name"))
+    sh(repo, "git", "add", "-A")
+    msg = repo / "MSG"
+    msg.write_text("[sym] m7-x r1: one function name, many files\n")
+    start = time.monotonic()
+    p = run(repo, "--staged", "--msg", str(msg))
+    elapsed = time.monotonic() - start
+    assert p.returncode == 0 and "keepname: 0 finding(s)" in p.stdout, p.stdout + p.stderr
+    # loose on purpose: seconds after the fix on any host, many minutes before it (one strip of the new text per line of the old one)
+    assert elapsed < 120, f"keepname --staged took {elapsed:.0f} s on 8 synthetic files"
+
+
+def test_file_scope_declarations_are_read_once_per_text(monkeypatch):
+    import subreclint
+    calls = []
+    real = subreclint._read_global_types
+    monkeypatch.setattr(subreclint, "_read_global_types", lambda text: calls.append(len(text)) or real(text))
+    old = big_file(90, "Old_callee_name", functions=40)
+    new = old.replace("*(s32 *)((u8 *)rec + 0xC) = Old_callee_name(i); /* PS1-layout */", "rec->wC = New_callee_name(i);")
+    found = keepname.sign_changes(old, new, HDR, HDR)
+    assert len(found) == 40 and all("sign: the store" in m for _f, m in found), found[:2]   # the check still reads every function
+    assert len(calls) <= 3, calls                         # the file-scope text of each revision and the headers: not once per function
+
+
+def test_global_types_gives_each_caller_its_own_dict():
+    import subreclint
+    text = "extern s32 *D_orchtools_a;\nvoid f(void) {\n}\n"
+    first = subreclint.global_types(text)
+    assert first == {"D_orchtools_a": "s32"} or "D_orchtools_a" in first
+    first["local_only"] = "u8"
+    assert "local_only" not in subreclint.global_types(text)
+
+
+def test_only_changed_functions_are_parsed(monkeypatch):
+    import subreclint
+    built = []
+    real = subreclint.Func
+
+    class Counting(real):
+        def __init__(self, name, *args, **kw):
+            built.append(name)
+            super().__init__(name, *args, **kw)
+    monkeypatch.setattr(subreclint, "Func", Counting)
+    old = big_file(91, "Old_callee_name", functions=40)
+    one = "void Stg_rec_step_91_0007(Rec *rec) {"
+    at = old.index(one)
+    new = old[:at] + old[at:].replace("*(s32 *)((u8 *)rec + 0xC) = Old_callee_name(i); /* PS1-layout */", "rec->wC = New_callee_name(i);", 1)
+    found = keepname.sign_changes(old, new, HDR, HDR)
+    assert [f for f, _m in found] == ["Stg_rec_step_91_0007"], found
+    assert built == ["Stg_rec_step_91_0007"] * 2, built   # its old and its new text; the 39 unchanged functions are not parsed
+    built.clear()
+    edited = old.replace("    rec->f1 = 2;", "    rec->f1 = 5;")
+    assert keepname.sign_changes(old, edited, HDR, HDR) == []
+    assert len(built) == 40, built                        # no raw view on a removed line: the old text of each, no new-revision parse
+
+
+def _strip_c_loop(text):
+    """The character loop strip_c used before m7-orchtools1 (the reference its one-pass regex must equal)."""
+    import re
+    out, i, n = [], 0, len(text)
+    while i < n:
+        c = text[i]
+        if text.startswith("/*", i):
+            j = text.find("*/", i + 2)
+            j = n if j < 0 else j + 2
+            out.append(re.sub(r"[^\n]", " ", text[i:j]))
+            i = j
+        elif text.startswith("//", i):
+            j = text.find("\n", i)
+            j = n if j < 0 else j
+            out.append(" " * (j - i))
+            i = j
+        elif c in "\"'":
+            j = i + 1
+            while j < n and text[j] != c and text[j] != "\n":
+                j += 2 if text[j] == "\\" else 1
+            j = min(j, n)
+            if j < n and text[j] == c:
+                j += 1
+            out.append(re.sub(r"[^\n]", " ", text[i:j]))
+            i = j
+        else:
+            out.append(c)
+            i += 1
+    lines, cont = [], False
+    for ln in "".join(out).split("\n"):
+        if cont or ln.lstrip().startswith("#"):
+            cont = ln.rstrip().endswith("\\")
+            lines.append("")
+        else:
+            lines.append(ln)
+    return "\n".join(lines)
+
+
+STRIP_CASES = [
+    "", "a /* b */ c", "a /*/ b */ c", "a /* open\nto the end", "x // line\ny", "x // last", 's = "a\\"b" + c;', "c = '\\'';", 'u = "open\nnext";',
+    'v = "esc\\\nnext" z;', 'w = "tail\\', "q = 'x", '"/* not a comment */" /* "not a string" */ k', "// /* line\n*/ m", "/* // */ n",
+    "#define A \"s\" \\\n  more\nint a;", "a / b; a /= 2; *p / *q", "'\"' \"'\" t", "\"\\\\\" u", "/**/v/***/w", "e = \"\"; f = '';\n# if 1\n", "/",
+    "\"", "'", "\\", "a\\\"b\"c",
+]
+
+
+def test_strip_c_equals_the_loop_it_replaced():
+    for text in STRIP_CASES:
+        assert keepname.strip_c(text) == _strip_c_loop(text), text
+    import random
+    rnd = random.Random(7)
+    for _ in range(3000):                                    # short random texts over the characters the scanner branches on
+        text = "".join(rnd.choice("/*\"'\\\n#a ;") for _ in range(rnd.randrange(1, 24)))
+        assert keepname.strip_c(text) == _strip_c_loop(text), repr(text)
+    # named files, no walk of the tree (tests/test_orch_mergetests.py's guard: a ROOT glob makes a test file a scanner)
+    names = ("src/main/game_800485E4.c", "src/main/game_800203A8.c", "src/main/game_8003BE40.c", "src/main/game_80017618.c",
+             "tools/keepname.py", "tools/subreclint.py", "tools/claimslint.py", "tools/flowreport.py")
+    for name in names:
+        path = ROOT / name
+        text = path.read_text(errors="replace")
+        assert keepname.strip_c(text) == _strip_c_loop(text), str(path)

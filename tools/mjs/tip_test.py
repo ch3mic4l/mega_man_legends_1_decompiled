@@ -344,7 +344,7 @@ def retry_reason(rec, half):
     record = status(job)
     if record.get('active') or record.get('state') not in ('failed', 'lost'):
         return None
-    if record.get('id') != job or record.get('key') != half['key']:
+    if record.get('id') != job or not gateplan.key_matches(record.get('key'), half['key']):
         raise ValueError(f'MJS record does not match {half["half"]} half {job}')
     # A log read error must never look like an empty pre-entry timeout log.
     state, reason = gateplan.judge_job(rec, half, record, _plan_log(job))

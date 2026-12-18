@@ -25,6 +25,13 @@ job id(s) as soon as the client prints them, start and end, the best score (`0` 
 folder, the attempts, a note and the attempt folder. States: `pending`, `running` (a client, or a recorded job whose end is not known yet), `done`, `failed`
 (retried on a rerun while attempts are left), `stopped` (ended by a signal with the cleanup confirmed; a rerun runs it again).
 
+A failed job is a finished attempt (m7-sweepretry1): when a row's job has no whole result to collect and its status shows a final state that is
+not success (`failed`, `cancelled`, `lost`), the attempt is recorded in the row's `fails` column (`a<N> job ID ...: job state S (reason): first
+error line of its log`, attempts joined by ` || `) and the row is launched again in the same run, in a new folder under a new submit key, while
+its attempts are below `--attempts`; past that it is `failed` for good (`final: out of attempts` in its note). A job still active keeps its row
+`running`. A state this sweep does not know, or a status that cannot be read, is no answer: the row stays `running` (a `GAP:` line is printed for
+an unknown state), never relaunched and never `done`. A whole collected result is `done` whatever the status says.
+
 Resumable: a rerun skips `done` rows and rows out of attempts. A `running` row from a sweep that died (kill -9) is adopted: its client, still
 alive in its own session, is watched through its log until it ends; a client that is gone leaves its log: the result line decides, else the
 recorded job is collected (`permute_farm.py --collect JOB --out <result>`: `partial` = no job.txt yet, asked again while the farm shows the job
@@ -44,7 +51,7 @@ ended another way first is
 left `running` with its id for the next run to collect. A row whose job could not be confirmed ended stays `running` with its job id (the ledger keeps it until a terminal state), and the
 exit is 2. A client gone during its submit (its log names the attempt's key, announced before `farm run`, and no id for it) leaves the key in the
 row (`key`: KEY RUNFOLDER): its job is found by the key in the farm's records before it is collected or cancelled, never run again while unresolved.
-`--status` prints the counts per state, the hits and the active jobs.
+`--status` prints the counts per state, the hits, the active jobs and the failed rows with their reasons (the note and each recorded attempt).
 
 Exit 0 every row reached `done` or `failed` (see the ledger), 2 setup error, a stop that left a recorded job unconfirmed, or rows left `running` after
 `--collect-tries` inconclusive collects, 130 stopped cleanly.
@@ -73,7 +80,7 @@ sys.path.insert(0, str(ROOT / "tools" / "pc"))
 import farm_gate  # noqa: E402
 
 FIELDS = ["row", "unit", "func", "seed", "objunit", "state", "pid", "job", "jobs", "start", "end", "score", "result", "attempts", "note", "work", "key",
-          "startfile"]
+          "startfile", "fails"]
 POOL_RE = re.compile(r"^\s*-?\s*([A-Za-z0-9_]+):([A-Za-z_][A-Za-z0-9_]*)(?:\s+start=(\S+))?\s*$")
 JOB_SUBMIT_RE = re.compile(r"permute_farm: job (\S+) submitted")
 JOB_RESUB_RE = re.compile(r"permute_farm: resubmitted once: job (\S+)[,;]")
@@ -88,6 +95,9 @@ PREP_RE = re.compile(r"^permute: \S+ \(.*\): permuter directory (\S+)", re.M)
 COLLECT_RE = re.compile(r"^\S+ (\S+) score (\d+|none)( partial)?$", re.M)
 MAX_DEADLINE = 1800
 ACTIVE = frozenset(("queued", "starting", "running"))
+# a job's final states that are not success (m7-sweepretry1): a finished attempt, relaunched while attempts are left
+FAILED_FINAL = frozenset(("failed", "cancelled", "lost"))
+ERROR_LINE_RE = re.compile(r"error|No such file|Traceback|fatal|FAILED|cannot ", re.I)
 # the launch gate: the client's process waits for GO (written once its pid is in the ledger), so a sweep that dies between the process creation and
 # that record leaves a client that never started its work (it gives up after the gate wait; the next sweep stops it and launches a new attempt)
 GATE = ('go=$1; n=$2; shift 2; i=0; while [ ! -e "$go" ]; do i=$((i+1)); if [ "$i" -gt "$n" ]; then '
@@ -188,7 +198,18 @@ class Farm:
             return None, None
         if r is None:
             return True, None
+        if not isinstance(r, dict):
+            say(f"farm status {job}: not a record")
+            return None, None
         return not (bool(r.get("active")) or r.get("state") in ACTIVE), r.get("state")
+
+    def failure_detail(self, job):
+        """The record's own reason of a job that ended without success (`exit code 2`, `time limit`), or empty."""
+        try:
+            r = self.rem.statuses("/", [job]).get(job)
+        except self.ff.FarmError:
+            return ""
+        return one_line(r.get("reason") or "")[:80] if isinstance(r, dict) else ""
 
     def ended(self, job):
         return self.state(job)[0]
@@ -220,14 +241,36 @@ class Farm:
 class MJSFarm:
     """Scheduler operations for the default MJS client; never uses SSH/farm."""
     def state(self, job):
+        """(ended, state) as Farm.state; a job MJS has no record of is unreadable (None), never ended."""
         sys.path.insert(0, str(ROOT / 'tools/mjs'))
         from tip_test import status
         try:
             r = status(job)
+            if not isinstance(r.get('state'), str):
+                say(f'MJS status {job}: the record names no state')
+                return None, None
             return not (r.get('active') or r.get('state') in ACTIVE), r.get('state')
         except (OSError, ValueError, subprocess.SubprocessError) as error:
             say(f'MJS status {job}: {error}')
             return None, None
+
+    def failure_detail(self, job):
+        """`(the record's reason): the first line of the job's log that names an error` (else the log's last line); either part is left out when
+        it cannot be read."""
+        sys.path.insert(0, str(ROOT / 'tools/mjs'))
+        from tip_test import status
+        reason = line = ''
+        try:
+            reason = one_line(status(job).get('reason') or '')[:80]
+        except (OSError, ValueError, subprocess.SubprocessError):
+            pass
+        try:
+            p = subprocess.run(['mjs', 'logs', job], text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, timeout=60)
+            if p.returncode == 0:
+                line = first_error_line(p.stdout)
+        except (OSError, subprocess.SubprocessError):
+            pass
+        return ': '.join(x for x in (f'({reason})' if reason else '', line) if x)
 
     def ended(self, job):
         return self.state(job)[0]
@@ -254,6 +297,33 @@ class MJSFarm:
                 return 'unconfirmed'
             ended, state = self.state(job)
         return ('cancelled' if state == 'cancelled' else 'ended') if ended else 'unconfirmed'
+
+
+def first_error_line(text):
+    """The first line of a job log that names an error, else its last non-empty line; one line, at most 200 characters."""
+    lines = [x.strip() for x in text.splitlines() if x.strip()]
+    hit = next((x for x in lines if ERROR_LINE_RE.search(x)), lines[-1] if lines else "")
+    return one_line(hit)[:200]
+
+
+def one_line(text):
+    return re.sub(r"\s+", " ", str(text)).strip()
+
+
+def classify(ended, state):
+    """A job's end from its status read (the contract of m7-sweepretry1): `unreadable` (no answer), `active`, `done`, `failed` (a final state that
+    is not success: FAILED_FINAL), `gone` (ended and forgotten: no state), `unknown` (any other state: never treated as an end)."""
+    if ended is None:
+        return "unreadable"
+    if ended is False:
+        return "active"
+    if state is None:
+        return "gone"
+    if state == "done":
+        return "done"
+    if state in FAILED_FINAL:
+        return "failed"
+    return "unknown"
 
 
 # --- one client -----------------------------------------------------------------------------------------
@@ -520,6 +590,8 @@ class Sweep:
         self.inconclusive = {}      # row -> collects that could not decide (exit 2: a side not searched, a transport error)
         self.kept = set()           # rows whose job ended before the stop: left `running` with the job id, collected on the next run
         self.retained = set()       # rows whose client kept its run folder (`kept for --collect`): collected, never cancelled
+        self.requeue = []           # rows whose job ended failed, cancelled or lost with attempts left: launched again in this run
+        self.gaps = set()           # rows whose GAP (an unknown job state) was printed
         self.stop = 0
         self._farm = None
 
@@ -700,13 +772,24 @@ class Sweep:
             return True
 
         if p.returncode == 0 and m and not m.group(3):
-            return settle_done("collected")
+            return settle_done("collected")             # a whole result is present: done, whatever the status says
+        # no whole result: the job's own state decides (m7-sweepretry1). Unknown or unreadable = no answer: never relaunched, never done.
+        try:
+            ended, st = self.farm().state(r["job"])
+        except Exception as e:  # noqa: BLE001  (a status reader that breaks is an unreadable status, not a crash of the sweep)
+            say(f"{row}: status of job {r['job']}: {one_line(e)[:200]}")
+            ended, st = None, None
+        kind = classify(ended, st)
+        if kind == "unknown":
+            if row not in self.gaps:
+                self.gaps.add(row)
+                say(f"GAP: {row}: job {r['job']} is in a state this sweep does not know ({st!r}): kept `running`, not relaunched, not settled")
+            return unsure(f"GAP: unknown job state {st!r}")
         if p.returncode == 0 and m:
             # partial = the package has no job.txt: the job still runs, or it ended before writing it (a staging package that survived). The farm decides.
-            ended = self.farm().ended(r["job"])
-            if ended is None:
+            if kind == "unreadable":
                 return unsure("partial, and the farm status cannot be read")
-            if ended is False:
+            if kind == "active":
                 self.partial_ended.pop(row, None)
                 return False
             k = self.partial_ended[row] = self.partial_ended.get(row, 0) + 1
@@ -714,20 +797,44 @@ class Sweep:
                 return False                    # ask once more: the node's copy may still be on its way
             if m.group(2) != "none":
                 return settle_done(f"collected; job {r['job']} ended without job.txt (its partial result)")
-            self.ledger.set(row, state="failed", pid="", end=now(), note=f"job {r['job']} ended without job.txt and without an output")
-            return True
+            return self.attempt_failed(row, kind, st, f"job {r['job']} ended without job.txt and without an output")
         if p.returncode == 1:
             # gone or unknown (permute_farm --collect exit 1: every side searched): failed once the farm shows the job ended
-            ended = self.farm().ended(r["job"])
-            if ended is True:
-                self.ledger.set(row, state="failed", pid="", end=now(), note=f"job {r['job']} ended without a result to collect (collect exit 1)")
-                return True
-            if ended is None:
+            if kind == "active":
+                return False
+            if kind == "unreadable":
                 return unsure("gone, and the farm status cannot be read")
-            return False
-        # exit 2 (a side not searched, a transport error) or anything else: no answer; the job id stays, asked again later
+            return self.attempt_failed(row, kind, st, f"job {r['job']} ended without a result to collect (collect exit 1)")
+        # exit 2 (a side not searched, a transport error) or anything else: no answer from the collect
         tail = " | ".join((p.stderr or p.stdout).strip().splitlines()[-1:])[:200]
+        if kind == "failed":
+            # the job itself ended failed, cancelled or lost: nothing will ever be there to collect; a finished attempt
+            return self.attempt_failed(row, kind, st, f"job {r['job']} has no result to collect (collect exit {p.returncode})")
         return unsure(f"exit {p.returncode}: {tail}")
+
+    def attempt_failed(self, row, kind, st, what):
+        """A finished attempt without a result. The row becomes `failed` with the reason, and the attempt is added to its `fails` record (job id,
+        final state, the job's first error line). A job that ended failed, cancelled or lost (`kind` failed) is launched again in this run while
+        attempts are left; past --attempts the failure is final. Other ends (done or forgotten without a result) keep the older rule: `failed`,
+        run again by a rerun while attempts are left. Always True (the row is settled)."""
+        r = self.ledger.rows[row]
+        n, att = int(r["attempts"] or 0), self.a.attempts
+        reason = what
+        if kind == "failed":
+            try:
+                detail = one_line(self.farm().failure_detail(r["job"]))[:300]
+            except Exception:  # noqa: BLE001  (the log is a detail of the record, never a reason to lose the result)
+                detail = ""
+            reason = f"{what}: job state {st}" + (f" {detail}" if detail else "")
+        left = n < att and bool(r["objunit"])
+        again = kind == "failed" and left and not self.stop
+        tail = "relaunched" if again else ("a rerun launches it again" if left else "final: out of attempts")
+        fails = (r["fails"] + " || " if r["fails"] else "") + f"a{n} {reason}"
+        self.ledger.set(row, state="failed", pid="", end=now(), note=f"{reason}; attempt {n} of {att}: {tail}", fails=fails)
+        say(f"{row}: {reason}; attempt {n} of {att}: {tail}")
+        if again:
+            self.requeue.append(row)
+        return True
 
     def resolve_key(self, row):
         """A row's unconfirmed submit (`key` = KEY RUNFOLDER): its job found in the farm's records becomes the row's job (True), else False."""
@@ -789,6 +896,9 @@ class Sweep:
                         del self.orphans[row]
                     else:
                         self.orphans[row] = time.monotonic() + a.collect_every
+            if self.requeue:                    # attempts whose job ended failed, cancelled or lost: launched again, in a new folder
+                queue += [row for row in self.requeue if row not in queue]
+                self.requeue = []
             preparing = sum(1 for c in self.clients.values() if not c.started)
             while queue and len(self.clients) < a.jobs and preparing < a.prepare_slots and not self.stop:
                 self.launch(queue.pop(0))
@@ -863,6 +973,11 @@ def status(ledger):
     for r in led.rows.values():
         if r["state"] == "running":
             print(f"  running {r['row']} pid {r['pid'] or '-'} job {r['job'] or '-'} since {r['start']}")
+    for r in led.rows.values():
+        if r["state"] == "failed":
+            print(f"  failed {r['row']} attempts {r['attempts'] or '0'} job {r['job'] or '-'}: {r['note'] or 'no reason recorded'}")
+            for one in filter(None, (x.strip() for x in r["fails"].split(" || "))):
+                print(f"    attempt {one}")
     return 0
 
 

@@ -1001,13 +1001,13 @@ def test_field_refuses_before_writing(fields):
 
 
 @pytest.mark.parametrize("wrapper, call", [
-    ("STG_OFF", "STG_OFF(A, f10)"),
-    ("OTHER_OFFSET", "OTHER_OFFSET(A, f10)"),
     ("IO", "IO(f10, 0)"),
     ("STG_OFF", "STG_OFF(struct (A), f10)"),
     ("WRAP3", "WRAP3(a, (b), f10)"),
 ])
-def test_field_ps1_offset_assert(fields, wrapper, call):
+def test_field_offset_wrapper_other_arg_shapes_stay_unresolved(fields, wrapper, call):
+    """m7-fieldname1: OLD as a wrapper argument in any position (nested parens in an earlier argument) is a required site; a
+    shape the probe cannot type (member in the type position, parenthesised type, three arguments) stays unresolved."""
     path = fields / "include/part.h"
     check = f"STATIC_ASSERT({call} == 0, a_f10);"
     path.write_text(path.read_text() + f"""#ifndef VERSION_PC
@@ -1023,6 +1023,59 @@ def test_field_ps1_offset_assert(fields, wrapper, call):
     rc, log = go(fields, *args, "--force-unresolved")
     assert rc == 0 and "1 unresolved" in log and check in log, log
     assert check in path.read_text() and "int count, used;" in path.read_text()
+
+
+@pytest.mark.parametrize("wrapper,body", [("STG_OFF", "((long)__builtin_offsetof(T, f))"),
+                                          ("OTHER_OFFSET", "((long)&((T *)0)->f)")])
+def test_field_ps1_offset_assert(fields, wrapper, body):
+    """m7-fieldtool2: an offset wrapper's member argument inside `#ifndef VERSION_PC` (dropped by the PC view) is typed by a
+    probe unit: renamed for A, left for B, never unresolved."""
+    path = fields / "include/part.h"
+    path.write_text(path.read_text() + f"""#ifndef VERSION_PC
+#define {wrapper}(T, f) {body}
+STATIC_ASSERT({wrapper}(A, f10) == 0, a_f10);
+STATIC_ASSERT({wrapper}(B, f10) == 0, b_f10);
+#endif
+""")
+    rc, log = go(fields, "field", "Part", "f10", "count")
+    assert rc == 0 and "0 unresolved" in log, log
+    text = path.read_text()
+    assert f"{wrapper}(A, count) == 0" in text and f"{wrapper}(B, f10) == 0" in text and "int count, used;" in text
+
+
+def test_field_non_offset_wrapper_in_a_dropped_arm_stays_unresolved(fields):
+    path = fields / "include/part.h"
+    check = "STATIC_ASSERT(SIZE_OF(A, f10) == 4, a_f10);"
+    path.write_text(path.read_text() + f"#ifndef VERSION_PC\n#define SIZE_OF(T, f) sizeof(((T *)0)->f)\n{check}\n#endif\n")
+    before = {p: p.read_bytes() for p in fields.rglob("*") if p.is_file()}
+    rc, log = go(fields, "field", "Part", "f10", "count")
+    assert rc == 1 and "unresolved include/part.h:6:" in log and check in log, log
+    assert all(p.read_bytes() == data for p, data in before.items())
+    rc, log = go(fields, "field", "Part", "f10", "count", "--force-unresolved")
+    assert rc == 0 and "1 unresolved" in log and check in path.read_text() and "int count, used;" in path.read_text(), log
+
+
+def test_field_src_pc_user_takes_the_pc_build_include_path(fields):
+    """m7-fieldtool2: a src/pc/ file preprocesses with configure_pc.PC_SRC_INCLUDES (here src/pc/runtime/)."""
+    (fields / "src/pc/runtime").mkdir(parents=True)
+    (fields / "src/pc/runtime/rt.h").write_text('#include "part.h"\n')
+    user = fields / "src/pc/game/user.c"
+    user.parent.mkdir(parents=True)
+    user.write_text('#include "rt.h"\nint peek(A *a, B *b) { return a->f10 + b->f10; }\n')
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 0 and "0 unresolved" in log, log
+    assert "return a->count + b->f10;" in user.read_text()
+
+
+def test_field_baseline_yaml_is_kept_not_unresolved(fields):
+    """m7-fieldtool2: config/lint_baseline/ keeps BASE text (lint_accepted maps a proved rename); listed, never edited."""
+    path = fields / "config/lint_baseline/formlint.x.yaml"
+    path.parent.mkdir(parents=True)
+    original = 'text: "reread `a->f10` x3"\n'
+    path.write_text(original)
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 0 and "0 unresolved" in log and "kept config/lint_baseline/formlint.x.yaml:1:" in log, log
+    assert path.read_text() == original and "int count, used;" in read(fields, "include/part.h")
 
 
 def test_field_non_c_config_tokens(fields):
@@ -1045,8 +1098,139 @@ def test_field_clash(fields):
 
 
 def test_field_macro_is_not_proved_by_one_expansion(fields):
+    """An unused macro body has no expansion to type it: unresolved."""
     path = fields / "src/macro.c"
-    path.write_text('#include "part.h"\n#define GET(x) ((x)->f10)\nint g(A *a) { return GET(a); }\n')
+    path.write_text('#include "part.h"\n#define GET(x) ((x)->f10)\nint g(A *a) { return 0; }\n')
     rc, log = go(fields, "field", "A", "f10", "count")
     assert rc == 1 and "unresolved src/macro.c:2:" in log, log
     assert "int f10, used;" in read(fields, "include/part.h")
+
+
+def macro_fields(fields, other):
+    (fields / "include/get.h").write_text('#include "part.h"\n#define GET(x) ((x)->f10)\n#define GET2(x) GET(x)\n')
+    (fields / "src/one.c").write_text('#include "get.h"\nint one(A *a) { return GET(a); }\n')
+    (fields / "src/two.c").write_text('#include "get.h"\n' + other)
+
+
+def test_field_macro_every_expansion_in_every_unit_votes(fields):
+    """m7-fieldtool2: units naming the macro (or a macro over it), with no literal OLD, are read too; all agree: renamed."""
+    macro_fields(fields, "int two(A *a) { return GET2(a); }\n")
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 0 and "0 unresolved" in log, log
+    assert "#define GET(x) ((x)->count)" in read(fields, "include/get.h")
+
+
+def test_field_macro_with_a_foreign_expansion_is_unresolved(fields):
+    macro_fields(fields, "int two(B *b) { return GET2(b); }\n")
+    before = read(fields, "include/get.h")
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved include/get.h:2:" in log, log
+    assert read(fields, "include/get.h") == before
+
+
+def test_field_macro_with_an_unreadable_consumer_is_unresolved(fields):
+    macro_fields(fields, '#include "missing.h"\nint two(A *a) { return GET2(a); }\n')
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved include/get.h:2:" in log and "src/two.c" in log, log
+
+
+def test_field_ps1_exact_arm_is_read_without_non_matching(fields):
+    """m7-fieldtool2: the PS1-exact `#else` of `#ifdef NON_MATCHING` (TAIL-Q1) is typed by a second read without NON_MATCHING."""
+    path = fields / "src/exact.c"
+    path.write_text('#include "part.h"\n#ifdef NON_MATCHING\nint f(A *a) { return a->f10; }\n'
+                    '#else\nint f(A *a) { return a->f10 + 1; }\n#endif\nint g(B *b) { return b->f10; }\n')
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 0 and "0 unresolved" in log, log
+    text = path.read_text()
+    assert "return a->count;" in text and "return a->count + 1;" in text and "return b->f10;" in text
+
+
+def arm_unit(live, exact):
+    """A consumer whose `#ifdef NON_MATCHING` arm holds `live` and whose PS1-exact `#else` holds `exact` (no literal f10)."""
+    return f"#ifdef NON_MATCHING\n{live}\n#else\n{exact}\n#endif\n"
+
+
+# m7-fieldtool2fix1 contract matrix: each input that decides the rewrite set of a macro site (the arm an expansion sits in,
+# the file that owns the macro, the consumer kind) gets its own case; an arm that is not read or not typed is unresolved.
+@pytest.mark.parametrize("live, exact", [
+    ("int f(A *a) { return GET(a); }", "int f(B *b) { return GET(b); }"),     # foreign record in the PS1-exact arm
+    ("int f(B *b) { return GET(b); }", "int f(A *a) { return GET(a); }"),     # foreign record in the PC arm
+    ("int f(A *a) { return GET2(a); }", "int f(B *b) { return GET2(b); }"),   # through a macro over the macro
+], ids=["exact-arm", "pc-arm", "wrapper-macro"])
+def test_field_header_macro_with_another_record_in_one_arm_refuses(fields, live, exact):
+    (fields / "include/get.h").write_text('#include "part.h"\n#define GET(x) ((x)->f10)\n#define GET2(x) GET(x)\n')
+    (fields / "src/arms.c").write_text('#include "get.h"\n' + arm_unit(live, exact))
+    before = {p: p.read_bytes() for p in fields.rglob("*") if p.is_file()}
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved include/get.h:2:" in log and "nothing written" in log, log
+    assert all(p.read_bytes() == data for p, data in before.items())
+
+
+def test_field_header_macro_with_the_same_record_in_both_arms_is_renamed(fields):
+    """Control: both arms expand the header macro on A, so the alternate read agrees and the macro is renamed."""
+    (fields / "include/get.h").write_text('#include "part.h"\n#define GET(x) ((x)->f10)\n')
+    (fields / "src/arms.c").write_text('#include "get.h"\n' + arm_unit("int f(A *a) { return GET(a); }",
+                                                                         "int f(A *a) { return GET(a) + 1; }"))
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 0 and "0 unresolved" in log, log
+    assert "#define GET(x) ((x)->count)" in read(fields, "include/get.h")
+
+
+def test_field_macro_owned_by_the_consumer_with_another_record_in_one_arm_refuses(fields):
+    """The macro defined in the consumer .c itself (its #define line is the only literal site, owned in the PC arm)."""
+    path = fields / "src/arms.c"
+    path.write_text('#include "part.h"\n#define GET(x) ((x)->f10)\n'
+                    + arm_unit("int f(A *a) { return GET(a); }", "int f(B *b) { return GET(b); }"))
+    before = path.read_bytes()
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved src/arms.c:2:" in log and "nothing written" in log, log
+    assert path.read_bytes() == before and "int f10, used;" in read(fields, "include/part.h")
+
+
+def test_field_header_consumer_with_another_record_in_one_arm_refuses(fields):
+    """The consumer is a header (read as its own unit), its arms expanding the macro on A and B."""
+    (fields / "include/get.h").write_text('#include "part.h"\n#define GET(x) ((x)->f10)\n')
+    (fields / "include/arms.h").write_text('#include "get.h"\n' + arm_unit(
+        "static inline int f(A *a) { return GET(a); }", "static inline int f(B *b) { return GET(b); }"))
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved include/get.h:2:" in log, log
+    assert "#define GET(x) ((x)->f10)" in read(fields, "include/get.h")
+
+
+@pytest.mark.parametrize("exact", [
+    "int f(void) { return GET(nowhere); }",          # untyped: the expansion's base has no known record
+    "int f(B *b) { return GET(b) +; }",              # unparsed: the C parser rejects the alternate unit
+    '#include "missing.h"\nint f(A *a) { return GET(a); }',  # unread: the preprocessor fails on the alternate unit
+], ids=["untyped", "unparsed", "unread"])
+def test_field_macro_with_an_unusable_exact_arm_is_unresolved(fields, exact):
+    """Contract (b): an alternate arm that cannot be typed leaves the macro unresolved, never clean; nothing written."""
+    (fields / "include/get.h").write_text('#include "part.h"\n#define GET(x) ((x)->f10)\n')
+    (fields / "src/arms.c").write_text('#include "get.h"\n' + arm_unit("int f(A *a) { return GET(a); }", exact))
+    before = read(fields, "include/get.h")
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved include/get.h:2:" in log and "nothing written" in log, log
+    assert read(fields, "include/get.h") == before
+
+
+def test_field_type_compare_assert_does_not_stop_the_unit(fields):
+    """m7-fieldtool2: functest.h's FT_SAME_TYPE (`__builtin_types_compatible_p(__typeof__ ...)`) parses."""
+    path = fields / "src/pc/functest/same.c"
+    path.parent.mkdir(parents=True)
+    path.write_text('#include "part.h"\n#define SAME(a, b) __builtin_types_compatible_p(__typeof__(a), __typeof__(b))\n'
+                    'int h(A *a);\n_Static_assert(SAME(h, h), "h");\nint h(A *a) { return a->f10; }\n')
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 0 and "0 unresolved" in log, log
+    assert "return a->count;" in path.read_text()
+
+
+def test_field_test_script_naming_no_type_is_kept(fields):
+    """m7-fieldtool2: a tests/ script that never names TYPE is a self-contained fixture: kept; one that names it stays unresolved."""
+    kept = fields / "tests/test_other.py"
+    kept.write_text('SRC = "typedef struct { int f10; } Local; int g(Local *a) { return a->f10; }"\n')
+    rc, log = go(fields, "field", "A", "f10", "count", "--dry-run")  # a dry run: a write would rename A.f10 and the second call would clash
+    assert rc == 0 and "kept tests/test_other.py:1:" in log and "0 unresolved" in log, log
+    assert "a->f10" in kept.read_text()
+    named = fields / "tests/test_named.py"
+    named.write_text('SRC = "A *a; a->f10"\n')
+    rc, log = go(fields, "field", "A", "f10", "count")
+    assert rc == 1 and "unresolved tests/test_named.py:1:" in log, log

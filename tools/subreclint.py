@@ -1027,8 +1027,23 @@ def functions(text, db):
 
 
 # --- the checks -----------------------------------------------------------------------------------------------------
+_GLOBAL_TYPES = {}                                        # text -> its top-level pointer declarations, read once per run
+
+
 def global_types(text):
-    """Read top-level declarations, excluding record members and function bodies."""
+    """Read top-level declarations, excluding record members and function bodies. One read per distinct TEXT (m7-orchtools1): every
+    function of a file asks for the same file-scope text and every file for the same headers, and the character walk over them was
+    the whole cost of keepname's hook on a many-file commit. The caller gets its own dict."""
+    cached = _GLOBAL_TYPES.pop(text, None)
+    if cached is None:
+        if len(_GLOBAL_TYPES) >= 16:                      # a file's two revisions and the headers' two: a handful live at a time
+            _GLOBAL_TYPES.pop(next(iter(_GLOBAL_TYPES)))  # the least recently asked (a hit moves its text to the end)
+        cached = _read_global_types(text)
+    _GLOBAL_TYPES[text] = cached
+    return dict(cached)
+
+
+def _read_global_types(text):
     text = re.sub(r"^\s*#.*$", "", strip(ps1_branch(text)), flags=re.M)
     depth, chunk, types = 0, "", {}
     for char in text:

@@ -10,6 +10,7 @@ import sqlite3
 import subprocess
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -1842,6 +1843,64 @@ def test_coder_idle_not_while_the_pane_runs_a_task_nor_for_blocked_reviews_or_pa
     # the pane finished 5 minutes ago: free for 5 minutes, whatever the task's age
     f, a = run_idle(data(coders=CODERS, tasks=[free, coder_task("q", created=old)]))
     assert not a and f["free_coders"][0]["idle"] == 5 * M
+
+
+# ---- m7-orchtools1: a resumed parked task is work on the pane (mml-coder2 "free for 2h32m" at 03:3x on 2026-12-17 while it worked the
+# resumed st19shape1 and cdshape1; a parked row keeps neither its pane nor a finish time) ------------------------------------------------
+def iso_stamp(t):
+    return datetime.fromtimestamp(t).astimezone().isoformat(timespec="seconds")
+
+
+def resumed_log(tmp_path, *lines):
+    path = tmp_path / "events.log"
+    path.write_text("".join(f"{iso_stamp(t)} {rest}\n" for t, rest in lines))
+    return path
+
+
+def test_pane_work_reads_first_and_resumed_starts_until_the_park_or_finish(tmp_path):
+    path = resumed_log(
+        tmp_path,
+        (NOW - 3 * H, "task-start queue=mml id=old pane=mml-coder2 lane=decomp"),
+        (NOW - 152 * M, "task-done queue=mml id=old"),
+        (NOW - 20 * M, "task-start queue=mml id=p1 pane=mml-coder2 lane=decomp resumed"),
+        (NOW - 20 * M + 5, "dispatch-sent queue=mml id=p1 pane=mml-coder2 model=opus effort=medium resumed"),
+        (NOW - 8 * M, "task-park queue=mml id=p1 jobs=j2 lane=decomp"),
+        (NOW - 7 * M, "task-start queue=other id=zz pane=mml-coder2 lane=decomp"),
+        (NOW - 6 * M, "task-start queue=mml id=p2 pane=mml-coder3 lane=lane3 resumed"),
+        (NOW - 5 * M, "task-park queue=mml id=p1 jobs=j3 lane=decomp"),           # not on a pane any more: changes nothing
+    )
+    w = fr.pane_work(path, "mml")
+    assert w == {"mml-coder2": {"task": "p1", "since": NOW - 20 * M, "until": NOW - 8 * M},
+                 "mml-coder3": {"task": "p2", "since": NOW - 6 * M, "until": None}}
+    assert fr.pane_work(tmp_path / "missing", "mml") == {}
+
+
+def test_coder_idle_counts_a_resumed_task_as_work_until_it_parks_or_finishes(tmp_path):
+    # the pane's last FINISHED task ended 2h32m ago and a ready task has waited as long; since then the pane worked resumed task p1
+    done = dict(coder_task("old", state="done", started=NOW - 3 * H, finished=NOW - 152 * M), pane="mml-coder2")
+    waits = coder_task("q", created=NOW - 152 * M)
+    parked = coder_task("p1", lane="decomp", state="parked", started=NOW - 20 * M)       # parked again: no pane, no finish time
+    start = (NOW - 20 * M, "task-start queue=mml id=p1 pane=mml-coder2 lane=decomp resumed")
+    # before: the rows alone say free for 2h32m
+    f, a = run_idle(data(coders=CODERS, tasks=[done, waits, parked]))
+    assert keys(a) == ["coder_idle_minutes"] and "free for 2h32m" in a[0][2]
+    # parked again 8 minutes ago: free for 8 minutes, no alert
+    log = resumed_log(tmp_path, start, (NOW - 8 * M, "task-park queue=mml id=p1 jobs=j2 lane=decomp"))
+    f, a = run_idle(data(coders=CODERS, tasks=[done, waits, parked], pane_work=fr.pane_work(log, "mml")))
+    assert not a and f["free_coders"][0]["idle"] == 8 * M
+    # the same once it has been free past the limit: the alert counts from the park
+    log = resumed_log(tmp_path, (NOW - 50 * M, start[1]), (NOW - 25 * M, "task-park queue=mml id=p1 jobs=j2 lane=decomp"))
+    f, a = run_idle(data(coders=CODERS, tasks=[done, waits, parked], pane_work=fr.pane_work(log, "mml")))
+    assert keys(a) == ["coder_idle_minutes"] and "free for 25m" in a[0][2]
+    # still working the resumed task (the row runs, whatever pane it names): busy, not listed
+    log = resumed_log(tmp_path, start)
+    running = dict(parked, state="running", pane=None)
+    f, a = run_idle(data(coders=CODERS, tasks=[done, waits, running], pane_work=fr.pane_work(log, "mml")))
+    assert not a and f["free_coders"] == []
+    # a stale open stay (the log never saw the task leave, the row is done): the pane is not hidden
+    gone = dict(parked, state="done", finished=NOW - 152 * M)
+    f, a = run_idle(data(coders=CODERS, tasks=[done, waits, gone], pane_work=fr.pane_work(log, "mml")))
+    assert keys(a) == ["coder_idle_minutes"] and "free for 2h32m" in a[0][2]
 
 
 def test_coder_idle_counts_from_ready_at_and_the_last_dependency():

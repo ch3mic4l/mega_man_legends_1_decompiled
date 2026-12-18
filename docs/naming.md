@@ -135,7 +135,7 @@ by these names, never by a raw number.
 
 ## Renaming a symbol (what the build does)
 
-Use `.venv/bin/python tools/rename.py field TYPE OLD NEW --dry-run` to review member edits by declaring type, resolve any uncertain sites, then omit `--dry-run` to apply.
+Use `.venv/bin/python tools/rename.py field TYPE OLD NEW --dry-run` to review member edits by declaring type, resolve any uncertain sites, then omit `--dry-run` to apply. What it resolves (offset asserts in PS1-only arms, `src/pc/` users, macro bodies) and what it keeps (`config/lint_baseline/`): `docs/commands.md`, the rename row.
 
 1. Add the line to the symbols file. `configure.py` re-runs splat when that file's mtime is newer than splat's stamp
    (`splat_inputs`: the yaml, the symbol files, the EXE), so a plain `make` does it, for the main unit and every overlay.

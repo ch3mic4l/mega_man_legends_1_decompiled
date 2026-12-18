@@ -632,6 +632,174 @@ def test_range_label_warning_is_advisory(tree, capsys, pre_review):
     assert not any("uses `Range:`" in msg for msg in infos)
 
 
+# [Y1] (m7-retrotool33; retro 2026-12-17 #2): --pre-review wants a `Review range:` field in a report that lists commits
+
+Y1_SHA = "1a2b3c4d5e"
+
+
+def y1(text):
+    """The [Y1] findings of TEXT (the rule reads the report's lines only: no tree, no brief)."""
+    found = rp.missing_range_field(rp.report_lines(text))
+    assert all(rule == "Y1" for rule, _line, _message in found)
+    return found
+
+
+def y1_report(extra=""):
+    return f"# m7-x r1 report\n## Summary\n- done\n{extra}## Commits\n- `{Y1_SHA}` [tools] a change\n\nTested: {Y1_SHA} (make check)\nSTATUS: DONE\n"
+
+
+def test_y1_commits_without_a_review_range_field():
+    found = y1(y1_report())
+    assert len(found) == 1 and found[0][1] == 5, found
+    assert "lists 1 commit line(s) (the first: `1a2b3c4d5e`)" in found[0][2] and "no `Review range:` line" in found[0][2]
+
+
+@pytest.mark.parametrize("line,finding", [
+    ("Review range: `aaaa111..bbbb222`\n", None),
+    ("**Review range:** aaaa111..bbbb222\n", None),
+    ("- Review range: `aaaa111..bbbb222`.\n", None),
+    ("Review range: ..bbbb222\n", None),                     # an invalid field is [M1]'s finding (with a tree), never a second one here
+    ("Review range:\n", None),
+    ("Range: `aaaa111..bbbb222`\n", "only a `Range:` line (line 4)"),
+    ("- **Range**: aaaa111..bbbb222\n", "only a `Range:` line (line 4)"),
+    ("The review range is `aaaa111..bbbb222`.\n", "a range named in prose is not the field"),
+    ("BASE aaaa111, tip bbbb222.\n", "no `Review range:` line"),
+])
+def test_y1_only_the_field_counts(line, finding):
+    """One input changes per case: the line that names the range; the commit list stays."""
+    found = y1(y1_report(line))
+    if finding is None:
+        assert found == []
+    else:
+        assert len(found) == 1 and finding in found[0][2] and found[0][1] == 6 and "lists 1 commit line(s)" in found[0][2], found
+
+
+def test_y1_a_report_that_lists_no_commit_has_no_finding():
+    text = ("# r\n## Summary\n- survey only, no commit; commit `1a2b3c4d5e` of lane3 was read\n## Commits\n- none (the range holds no commit)\n"
+            "## Checks\n- 20261217 rows, 1048576 B\n| 1048576 | bytes |\n- defaced\n```\n- `1a2b3c4d5e` pasted log outside a commit section\n```\n"
+            "Tested: 1a2b3c4d5e (make check)\nSTATUS: DONE\n")
+    assert rp.listed_commits(rp.report_lines(text)) == [] and y1(text) == []
+
+
+def test_y1_listed_commits_shapes():
+    full = "0123456789" * 4
+    lines = ["- `1a2b3c4d5e` subject", "* 1a2b3c4 subject", "1. **`1a2b3c4d5e`** subject", "| `1a2b3c4d5e` | subject |", f"- {full}: all digits, full length",
+             "1a2b3c4 a bare line outside a commit section", "- see 1a2b3c4d5e mid-line", "- 1a2b3c4d5ez not a sha", "- 1234567 a size",
+             "### Own commits (3)", "1a2b3c4 subject", "```", "2b3c4d5 pasted git log", "# 3c4d5e6 a comment in the fence, no heading", "```",
+             "## Checks", "4d5e6f7 bare again"]
+    assert rp.listed_commits(lines) == [(1, "1a2b3c4d5e"), (2, "1a2b3c4"), (3, "1a2b3c4d5e"), (4, "1a2b3c4d5e"), (5, full),
+                                        (11, "1a2b3c4"), (13, "2b3c4d5")]
+
+
+# m7-retrotool33fix1 (retrotool33 review P2): in a commit context any hex run is a sha: git abbreviates to letters only
+# (`dddeacbbfb`, `ddfceecdee` are commits of this repository) and to digits only (`7172167518`).
+
+Y1_ODD_SHAS = ["dddeacbbfb", "ddfceec", "7172167518", "4393313", "abcdefa" * 5 + "bcdef"]   # letters, digits; the last a full 40 of letters
+
+
+def y1_odd_report(sha, extra=""):
+    return f"# m7-x r1 report\n## Summary\n- done\n{extra}## Commits\n- `{sha}` [sym] a change\n\nTested: {sha} (make check)\nSTATUS: DONE\n"
+
+
+@pytest.mark.parametrize("sha", Y1_ODD_SHAS)
+def test_y1_letter_only_and_digit_only_shas_with_no_range_field(sha):
+    found = y1(y1_odd_report(sha))
+    assert len(found) == 1 and found[0][1] == 5, found
+    assert f"lists 1 commit line(s) (the first: `{sha}`)" in found[0][2] and "no `Review range:` line" in found[0][2]
+
+
+@pytest.mark.parametrize("sha", Y1_ODD_SHAS)
+def test_y1_letter_only_and_digit_only_shas_with_only_a_range_line(sha):
+    """The `Range:` line names no sha range here, so the commit list alone decides the finding."""
+    found = y1(y1_odd_report(sha, "Range: the Step 0 merge to the tip\n"))
+    assert len(found) == 1 and found[0][1] == 6, found
+    assert f"lists 1 commit line(s) (the first: `{sha}`)" in found[0][2] and "only a `Range:` line (line 4)" in found[0][2]
+
+
+@pytest.mark.parametrize("sha", Y1_ODD_SHAS)
+def test_y1_letter_only_and_digit_only_shas_clear_with_a_valid_review_range(sha):
+    assert y1(y1_odd_report(sha, f"Review range: `ddfceecdee..{sha}`\n")) == []
+    assert rp.listed_commits(rp.report_lines(y1_odd_report(sha))) == [(5, sha)]
+
+
+# Contract matrix (a): one case per input that decides whether a line lists a commit. Each case is a heading at line 1 and
+# the body lines after it; `want` is the [(line, sha)] listed_commits must return.
+@pytest.mark.parametrize("heading,body,want", [
+    # context 1: under a commit heading every row shape, a bare line and a fenced line count, whatever the hex digits
+    ("## Commits", ["- dddeacbbfb [sym] x"], [(2, "dddeacbbfb")]),                    # list item, letters, no backticks
+    ("## Commits", ["- 7172167518 [sym] x"], [(2, "7172167518")]),                    # list item, digits, no backticks
+    ("## Commits", ["1. **`ddfceec`** x"], [(2, "ddfceec")]),                         # numbered, bold, backticked
+    ("## Commits", ["| `4393313` | [docs] x |"], [(2, "4393313")]),                   # table row, digits
+    ("## Commits", ["ddfceecdee [tools] x"], [(2, "ddfceecdee")]),                    # bare line (git log --oneline)
+    ("### Own commits (2)", ["```", "dddeacb x", "7172167 y", "```"], [(3, "dddeacb"), (4, "7172167")]),   # fenced paste
+    ("## Commits", ["- none (the range holds no commit)"], []),                       # no sha at the start
+    ("## Commits", ["- see dddeacbbfb mid-line"], []),                                # not at the start of the row
+    ("## Commits", ["- dddeac too short"], []),                                       # 6 digits
+    ("## Commits", ["- dddeacbbfbz not hex"], []),
+    ("## Commits", ["- DDDEACBBFB upper case"], []),                                  # git prints lower case
+    ("## Commits", ["## Checks", "dddeacbbfb bare after the next heading"], []),      # the section ends at a heading
+    # context 2: elsewhere, backticks mark the run as a revision
+    ("## Notes", ["- `dddeacbbfb` [sym] x"], [(2, "dddeacbbfb")]),
+    ("## Notes", ["| `7172167518` | namepass | green |"], [(2, "7172167518")]),
+    ("## Notes", ["* **`ddfceec`**: x"], [(2, "ddfceec")]),
+    ("## Notes", ["- the fix is `dddeacbbfb`"], []),                                  # backticked, but mid-line prose
+    ("## Notes", ["`dddeacbbfb` a bare line outside a commit section"], []),          # no row marker
+    ("## Notes", ["```", "- `dddeacbbfb` pasted outside a commit section", "```"], []),
+    ("## Notes", ["Range: `dddeacbbfb..ddfceecdee`"], []),                            # a `Range:` line lists no commit (m7-p3sweep5)
+    ("## Notes", ["Range: 7172167518..4393313"], []),
+    ("## Notes", ["- **Range**: `7172167518..4393313`"], []),
+    ("## Commits", ["Range: `dddeacbbfb..ddfceecdee`"], []),                          # nor under a commit heading
+    ("## Notes", ["Range: `mml1-1.0..HEAD`"], []),                                    # names, no shas
+    ("## Notes", ["Range: `dddeacbbfb`"], []),                                        # one revision is no range
+    ("## Notes", ["Range: the Step 0 merge to the tip"], []),
+    ("## Notes", ["The range dddeacbbfb..ddfceecdee was reviewed."], []),             # prose, no label
+    # context 3: elsewhere without backticks only a mixed run or a full 40 is taken for a sha
+    ("## Notes", ["- 1a2b3c4 [sym] x"], [(2, "1a2b3c4")]),
+    ("## Notes", ["- " + "0123456789" * 4 + " x"], [(2, "0123456789" * 4)]),
+    ("## Notes", ["- " + "abcdefabcd" * 4 + " x"], [(2, "abcdefabcd" * 4)]),
+    ("## Notes", ["- defaced the old row"], []),                                      # a word
+    ("## Notes", ["- 20261217 rows"], []),                                            # a date
+    ("## Notes", ["| 1048576 | bytes |"], []),                                        # a size
+    ("## Notes", ["| 80110850 | `st05:func_8012D518` |"], []),                        # an address
+])
+def test_y1_listed_commits_contract_matrix(heading, body, want):
+    assert rp.listed_commits([heading, *body]) == want
+
+
+@pytest.mark.parametrize("value", ["`dddeacbbfb..ddfceecdee`", "7172167518..4393313", "`1a2b3c4d5e..2b3c4d5e6f`"])
+def test_y1_a_sha_range_on_a_range_line_alone_lists_no_commit(value):
+    """A report whose only commit mention is `Range: A..B` lists no commit: no [Y1]; the advisory `Range:` warning is its
+    whole answer (m7-p3sweep5, test_range_label_warning_is_advisory). The same line beside a commit list: the list decides."""
+    text = f"# r\n## Summary\n- done\nRange: {value}\nTested: ddfceecdee (make check)\nSTATUS: DONE\n"
+    assert y1(text) == [] and y1(text.replace("Range:", "Review range:")) == []
+    found = y1(text.replace("Tested:", "## Commits\n- dddeacbbfb [sym] x\n\nTested:"))
+    assert len(found) == 1 and found[0][1] == 6 and "(the first: `dddeacbbfb`)" in found[0][2] and "only a `Range:` line (line 4)" in found[0][2]
+
+
+def test_y1_pre_review_exit_and_ack(tree, capsys):
+    """The whole path: --pre-review fails on [Y1] with its how-to-clear line; the field or an ack of its own clears it; without
+    --pre-review the same report has no [Y1]."""
+    head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
+    evidence(tree, "run-abc", head)
+    listed = f"- street 3 cleared by inputs, carded\n- `{head}` the commit"
+    p = report(tree, head, summary=listed)
+    assert rp.main([str(p), "--pre-review"]) == 1
+    out = capsys.readouterr().out
+    assert f"reportlint: [Y1] {p}:4: the report lists 1 commit line(s)" in out
+    assert f"reportlint: how to clear [Y1]: {rp.HOW_TO_CLEAR['Y1']}" in out
+    assert "reportlint: pre-review: 1 not accounted for (0 accounted)" in out
+    assert rp.main([str(p)]) == 0 and "[Y1]" not in capsys.readouterr().out
+    p = report(tree, head, summary=listed + f"\nRange: {base}..{head}")
+    assert rp.main([str(p), "--pre-review"]) == 1
+    assert "only a `Range:` line (line 5)" in capsys.readouterr().out
+    p = report(tree, head, summary=listed + "\n- reportlint ack [Y1] `the report lists 1 commit line(s)`: the listed commit belongs to another task")
+    assert rp.main([str(p), "--pre-review"]) == 0
+    assert "reportlint: pre-review: 0 not accounted for (1 accounted)" in capsys.readouterr().out
+    p = report(tree, head, summary=listed + f"\nReview range: `{base}..{head}`")
+    rp.main([str(p), "--pre-review"])
+    assert "[Y1]" not in capsys.readouterr().out
+
+
 def test_status_and_tested_revision(tree):
     head, base = git(tree, "rev-parse", "HEAD"), git(tree, "rev-parse", "HEAD~1")
     evidence(tree, "run-abc", head)
