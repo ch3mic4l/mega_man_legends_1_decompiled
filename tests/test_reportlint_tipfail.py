@@ -63,11 +63,18 @@ def report(tree, body, status="DONE", field=True):
             + f"## Checks\n{body}\nTested: {tip}\nSTATUS: {status}\n")
 
 
-def h13(tree, body, logs, status="DONE", field=True):
-    """[H13] findings of tip_gate_fails with LOGS {job id: log text or None} as the `mjs logs` oracle."""
+# MJS `submitted` times by job: the real submission order (m7-retrotool34fix1), deliberately unlike the ids' order for OLD
+TIMES = {OLD: 1797600000.0, JOB: 1797603600.5, JOB2: 1797607200.25}
+
+
+def h13(tree, body, logs, status="DONE", field=True, times=None):
+    """[H13] findings of tip_gate_fails with LOGS {job id: log text or None} as the `mjs logs` oracle and TIMES {job id:
+    submitted time or None} as the job-record oracle."""
     lines = rp.report_lines(report(tree, body, status, field))
     st = rp.STATUS_RE.match(lines[-1])
-    return [m for _r, _n, m in rp.tip_gate_fails(lines, tree, revs(tree)[1], lambda _i: False, st, fetch=logs.get)]
+    times = TIMES if times is None else times
+    return [m for _r, _n, m in rp.tip_gate_fails(lines, tree, revs(tree)[1], lambda _i: False, st, fetch=logs.get,
+                                                   submitted=times.get)]
 
 
 # ---- findings ---------------------------------------------------------------------------------------------------------------------
@@ -119,6 +126,59 @@ def test_an_earlier_pass_does_not_clear_a_later_fail(tree):
     body = f"- Tip gate: MJS {JOB} 3/3, then tip gate MJS {JOB2}"
     found = h13(tree, body, {JOB: gatelog(tip, GREEN), JOB2: gatelog(tip, RED)})
     assert len(found) == 1 and JOB2 in found[0]
+
+
+# ---- supersede by real submission order, never by id (m7-retrotool34fix1, review of m7-retrotool34 r1 :5) -------------------------
+
+SAME_LO = "261218-100000-000001"   # two jobs of one second: the 6-hex suffix is random, so the ids carry no order
+SAME_HI = "261218-100000-ffffff"
+
+
+def test_same_second_earlier_pass_with_the_higher_suffix_does_not_clear_a_later_fail(tree):
+    tip = revs(tree)[1]
+    body = f"- Tip gate: MJS {SAME_HI} 3/3, then tip gate MJS {SAME_LO}"
+    found = h13(tree, body, {SAME_HI: gatelog(tip, GREEN), SAME_LO: gatelog(tip, RED)},
+                times={SAME_HI: 1797606000.1, SAME_LO: 1797606000.7})
+    assert len(found) == 1 and SAME_LO in found[0] and "mergetests-range" in found[0]
+
+
+def test_same_second_later_pass_with_the_lower_suffix_clears_the_fail(tree):
+    tip = revs(tree)[1]
+    body = f"- Tip gate: MJS {SAME_HI} (MJS GAP: timed out), rerun `--rerun-failed` tip gate MJS {SAME_LO}: 3/3 passed"
+    assert h13(tree, body, {SAME_HI: gatelog(tip, RED), SAME_LO: gatelog(tip, GREEN)},
+               times={SAME_HI: 1797606000.1, SAME_LO: 1797606000.7}) == []
+
+
+@pytest.mark.parametrize("case,times", [
+    ("pass_time_missing", {SAME_HI: 1797606000.1}),
+    ("fail_time_missing", {SAME_LO: 1797606000.7}),
+    ("no_records", {}),
+    ("equal_times", {SAME_HI: 1797606000.5, SAME_LO: 1797606000.5}),
+    ("unparsed_time", {SAME_HI: 1797606000.1, SAME_LO: "later"}),
+])
+def test_an_order_that_cannot_be_told_keeps_the_fail(tree, case, times):
+    tip = revs(tree)[1]
+    body = f"- Tip gate: MJS {SAME_HI}, rerun tip gate MJS {SAME_LO}: 3/3 passed"
+    found = h13(tree, body, {SAME_HI: gatelog(tip, RED), SAME_LO: gatelog(tip, GREEN)}, times=times)
+    assert len(found) == 1 and SAME_HI in found[0] and "cannot be ordered" in found[0] and SAME_LO in found[0], (case, found)
+
+
+def test_a_pass_submitted_before_the_fail_is_no_rerun_whatever_the_ids_say(tree):
+    tip = revs(tree)[1]   # JOB2's id sorts after JOB's, but JOB2 was submitted first
+    found = h13(tree, f"- Tip gate: MJS {JOB}, tip gate MJS {JOB2}", {JOB: gatelog(tip, RED), JOB2: gatelog(tip, GREEN)},
+                times={JOB: 1797607200.0, JOB2: 1797603600.0})
+    assert len(found) == 1 and JOB in found[0] and "cannot be ordered" not in found[0]
+
+
+def test_the_default_order_oracle_reads_the_job_record(tree, monkeypatch):
+    tip = revs(tree)[1]
+    recs = {SAME_HI: {"id": SAME_HI, "submitted": 1797606000.1}, SAME_LO: {"id": SAME_LO, "submitted": 1797606000.7}}
+    monkeypatch.setattr(rp.checksummary, "mjs_job", recs.get)
+    lines = rp.report_lines(report(tree, f"- Tip gate: MJS {SAME_HI}, rerun tip gate MJS {SAME_LO}: 3/3 passed"))
+    logs = {SAME_HI: gatelog(tip, RED), SAME_LO: gatelog(tip, GREEN)}
+    assert rp.tip_gate_fails(lines, tree, tip, lambda _i: False, rp.STATUS_RE.match(lines[-1]), fetch=logs.get) == []
+    monkeypatch.setattr(rp.checksummary, "mjs_job", lambda _j: None)   # the client gives no record: the FAIL stands
+    assert len(rp.tip_gate_fails(lines, tree, tip, lambda _i: False, rp.STATUS_RE.match(lines[-1]), fetch=logs.get)) == 1
 
 
 def test_a_gate_of_another_revision_is_skipped(tree):

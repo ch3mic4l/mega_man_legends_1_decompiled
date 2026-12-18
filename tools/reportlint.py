@@ -2084,18 +2084,22 @@ def h13_gate_log(log, tree, tip):
     return "ok", rev, steps
 
 
-def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None):
+def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None, submitted=None):
     """[H13] (--pre-review; m7-retrotool34, retro 2026-12-18 #2): every FAIL step of the tip gate the report cites for the TIP is a
     finding unless a report line that names the step cites a ruling (RULING_RE, the [H12] form). The cited gate jobs are the MJS
     IDs on the lines that say `tip gate` / `final gate` / `--kind tip|final` (outside fences and pasted diagnostics); each one's log
     is read with FETCH (default `mjs logs ID` through checksummary's client: `$CHECKSUMMARY_MJS` in tests). A job at another
-    revision than TIP is an earlier gate and is skipped; a step that FAILs in one tip job and PASSes in a later cited tip job
-    (a `--rerun-failed` of an infrastructure failure, by job id order) counts as passed. Fails closed: a log that cannot be read
-    or parsed, a report with a `Review range:` that cites no tip gate job, and cited tip gates none of which ran at TIP are each a
-    GAP finding. Not for a BLOCKED report."""
+    revision than TIP is an earlier gate and is skipped; a step that FAILs in one tip job and PASSes in a cited tip job submitted
+    later (a `--rerun-failed` of an infrastructure failure) counts as passed. "Later" is the real submission order: the job
+    records' `submitted` times (SUBMITTED, default `mjs status ID --json` through checksummary.mjs_job), never the job ids (their
+    6-hex suffix is random, so two jobs of one second have no order by id; m7-retrotool34fix1). When the order cannot be told (a
+    record or its time missing, or equal times) the FAIL stands (fail closed) and its finding says why. Fails closed: a log that
+    cannot be read or parsed, a report with a `Review range:` that cites no tip gate job, and cited tip gates none of which ran
+    at TIP are each a GAP finding. Not for a BLOCKED report."""
     if status and status.group(1) == "BLOCKED":
         return []
     fetch = fetch or (lambda jid: checksummary.mjs_out("logs", jid))
+    submitted = submitted or (lambda jid: (checksummary.mjs_job(jid) or {}).get("submitted"))
     if tree and tip:
         tip = checksummary.resolve(tree, tip) or tip          # a short `Tested:` sha compares as the full one
     cited = {}
@@ -2130,16 +2134,36 @@ def tip_gate_fails(lines, tree, tip, in_fence, status, fetch=None):
             if word == "PASS":
                 passed.setdefault(name, []).append(jid)
     report = [(i, diagnostic_cut(x)) for i, x in logical_lines(lines, in_fence)]
+    times = {}
+
+    def when(jid):
+        if jid not in times:
+            t = submitted(jid)
+            times[jid] = float(t) if isinstance(t, (int, float)) and not isinstance(t, bool) else None
+        return times[jid]
+
     for jid, i, steps in at_tip:
         for name, word, code in steps:
-            if word != "FAIL" or any(later > jid for later in passed.get(name, ())):
+            if word != "FAIL":
                 continue
-            ruled = next((n for n, x in report if name.lower() in x.lower() and RULING_RE.search(x)), None)
-            if ruled:
-                continue
-            out.append(("H13", i, f"tip gate job {jid}: step `{name}` FAILED (exit {code or '?'}) at the tip and no line naming "
-                        "it cites a ruling: a red tip-gate step is never handed in as the tip; fix it and rerun the tip gate, or "
-                        "cite the orchestrator's ruling for that step on a line that names it"))
+            unordered = []
+            for other in passed.get(name, ()):
+                if other == jid:
+                    continue
+                t_fail, t_pass = when(jid), when(other)
+                if t_fail is not None and t_pass is not None and t_pass > t_fail:
+                    break
+                if t_fail is None or t_pass is None or t_pass == t_fail:
+                    unordered.append(other)
+            else:
+                ruled = next((n for n, x in report if name.lower() in x.lower() and RULING_RE.search(x)), None)
+                if ruled:
+                    continue
+                why = (f" (its PASS in job(s) {', '.join(unordered)} cannot be ordered after this job: no MJS `submitted` time "
+                       "or the same one, so the FAIL stands)" if unordered else "")
+                out.append(("H13", i, f"tip gate job {jid}: step `{name}` FAILED (exit {code or '?'}) at the tip{why} and no "
+                            "line naming it cites a ruling: a red tip-gate step is never handed in as the tip; fix it and rerun "
+                            "the tip gate, or cite the orchestrator's ruling for that step on a line that names it"))
     return out
 
 def u_name(tree, o):
