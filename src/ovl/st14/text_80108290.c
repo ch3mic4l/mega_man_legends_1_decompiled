@@ -23,7 +23,7 @@
 s32 func_8003648C(void *, u8 *);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void St14_boss_enter_state_1(StgRec *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -84,8 +84,8 @@ extern u32 St14_spark_states[];
 void St14_dispatch_sparks(ObjHdr *arg0);
 void St14_defer_record_48_free_5D08(StgRec *arg0);
 void St14_defer_record_3C0_free_6418(u8 *arg0);
-void func_80063BC8(s32, s32, s32, s32);
-void func_80042314(u8 *);
+void Player_post_request(s32, s32, s32, s32);
+void Actor_work_clear(u8 *);
 void Stg_interactive_object_setup(StgRec *);
 s32 Stg_interactive_object_available(StgRec *);
 s32 Stg_interactive_object_facing_test(StgRec *arg0);
@@ -156,9 +156,9 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
             s8 v = obj->f0D; /* matching form: a signed byte copy; an s32 local changes 36 listing lines and shrinks the function from 1080 to 1072 bytes */
 
             if (v == 0) {
-                func_80063BC8(PS1_A(&obj->pos), 2, 0, (s8)obj->f0E);
+                Player_post_request(PS1_A(&obj->pos), 2, 0, (s8)obj->f0E);
             } else if (v == 1) {
-                func_80063BC8(PS1_A(&obj->pos), 2, 0, 0);
+                Player_post_request(PS1_A(&obj->pos), 2, 0, 0);
             } else if (v & 0x80) {
                 s32 n = ((u32)(v & 0x7F) << 8) | obj->f0E;
 
@@ -172,7 +172,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
                 s32 c = obj->f0C;
 
                 if (c == 0x40 || c == 0x42) {
-                    func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);
+                    Player_post_request(PS1_A(&obj->pos), 2, 0, 0xC);
                 } else {
                     Moji_start_row_message(2, 0, obj->f0E, 0);
                 }
@@ -205,7 +205,7 @@ void Stg_interactive_object_state(StgRec *obj, s32 *unused) /* the handler table
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
-        func_80042314((u8 *)pl);
+        Actor_work_clear((u8 *)pl);
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
         grp->f308 = grp->f308 & 0xFFFD;
@@ -280,7 +280,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
         rec->f09 = rec->f09 + 1;
         break;
     case 3:
-        func_8005382C(4, D_8008CE74, -1);
+        Moji_start_slot_message(4, D_8008CE74, -1);
         func_800322A8((u8 *)rec, 1, 0);
         func_8001A050(0x103, &rec->pos);
         rec->f09 = rec->f09 + 1;

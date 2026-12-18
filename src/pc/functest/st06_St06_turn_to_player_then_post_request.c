@@ -50,11 +50,11 @@ void functest_st06_St06_turn_to_player_then_post_request(void) {
     u8 saved[WIN];
     s16 oldtarget = St06_talker_5418_player_bearing;
     FtGenHook *oldhook = ft_gen_hook;
-    FtBusyQuery *oldbusy = ft_hook_func_8003A13C;
+    FtBusyQuery *oldbusy = ft_hook_Camera_is_blending;
     unsigned t, b, an, tg, i;
     active = ps1ram + REC;
     memcpy(saved, active, WIN);
-    ft_gen_hook = call; ft_hook_func_8003A13C = busy_call;
+    ft_gen_hook = call; ft_hook_Camera_is_blending = busy_call;
     for (t = 0; t < 8; t++) for (b = 0; b < 3; b++) for (an = 0; an < 6; an++) for (tg = 0; tg < 3; tg++)
         for (mode = 0; mode < 3; mode++) {
             u8 *e = expected;
@@ -80,6 +80,6 @@ void functest_st06_St06_turn_to_player_then_post_request(void) {
             st06__St06_turn_to_player_then_post_request((StgRec *)active);
             FT_CHECK(cursor == count && memcmp(active, expected, WIN) == 0);
         }
-    ft_gen_hook = oldhook; ft_hook_func_8003A13C = oldbusy; St06_talker_5418_player_bearing = oldtarget;
+    ft_gen_hook = oldhook; ft_hook_Camera_is_blending = oldbusy; St06_talker_5418_player_bearing = oldtarget;
     memcpy(active, saved, WIN);
 }

@@ -1107,7 +1107,7 @@ void Stg_build_object_matrix(ObjHdr *obj) {
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 extern s32 St18_four_frame_uv_rows[4][2]; /* four 8-byte rows, next label D_80102814 */
 
 /* Class C0 kind 0x0B owns a complete 0x24-byte pool record. */
@@ -1116,7 +1116,7 @@ PS1_LAYOUT(St18UvOwned24, 0x24);
 STATIC_ASSERT(STG_OFF(St18UvOwned24, f1C) == 0x1C, uv_node_key_offset);
 
 /* Steps a stage record's 4x4 counter: tick counts 0..3, then step advances; at step 4 the record is
- * released (func_800319F4). Otherwise it looks up step's table entry and passes it, with the word-2
+ * released (Pool_defer_classC0_free). Otherwise it looks up step's table entry and passes it, with the word-2
  * address of the Stage_node_pair_read buffer built from the record's key, to Table_set_row8.
  * The (s8) casts on tick/step are needed: without them the compares and the table index change
  * (5, 4 and 1 differing lines; 172 -> 168 B). */
@@ -1130,7 +1130,7 @@ void St18_play_four_frame_uv_anim_once(ObjHdr *h) {
         rec->f0C = 0;
         rec->f0D++;
         if ((s8)rec->f0D == 4) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
             return;
         }
     }

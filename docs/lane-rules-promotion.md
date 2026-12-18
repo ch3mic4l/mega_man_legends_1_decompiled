@@ -212,7 +212,7 @@ Shifts, asm and compiler settings:
   `absolute_externs`, `extern volatile`) only for the functions named there, measure first, kept only on an exact MATCH with `make
   check` green and no neighbour changed; report the figures.
 - BOOTG-Q1 (a) (user 2026-12-15) reverses F-Q1 (2026-11-28) only for `Boot_start_title_task` in `src/main/game.c`.
-  Allow `absolute_externs` for `D_80098AA8` with `PS1_SET_BYTE_QUAD` and the two TaskRec field stores at +4 and +8.
+  Allow `absolute_externs` for `Title_task_rec` with `PS1_SET_BYTE_QUAD` and the two TaskRec field stores at +4 and +8.
   No first-word cast, word array or alias externs. Require a linked MATCH and green `make check` at promotion,
   a 12-byte PC TaskRec, the `main_task_controls.c` functest and `make pc-san-test`.
 
@@ -241,7 +241,7 @@ Shifts, asm and compiler settings:
   parameter save order; narrow or changed-value copies stay refused under [M14].
   `column-view` (user 2026-12-08 F091-Q1 (b)): row views (`u8 [][4]` externs) that start inside one table at the original's own
   relocation targets, read for that table's columns: main `Moji_build_window_prims` alone (gradient columns 1 and 2 through
-  `D_80097F79` / `D_80097F7A` inside `Moji_window_gradients`; `tools/fakematch.py` `SCOPED`), functest kept; it accepts no devicelint
+  `Moji_window_gradients_col1` / `Moji_window_gradients_col2` inside `Moji_window_gradients`; `tools/fakematch.py` `SCOPED`), functest kept; it accepts no devicelint
   rule. Everywhere else [M1]'s overlapping view stays a device.
   `self-assign` (user 2026-12-13 RULES-Q1 (a), a SCOPED class): the rotation copied onto itself after the last call
   (`((StgMove *)rec)->rot = ((StgMove *)rec)->rot;`), which keeps the record in s0: the `Stg_launch_from_third_point` family

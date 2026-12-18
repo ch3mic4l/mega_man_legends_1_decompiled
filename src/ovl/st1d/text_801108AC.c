@@ -67,8 +67,8 @@ void Stg_watch_init(StgRec *obj) {
 }
 
 /* MATCHING since m7-fableswarm1 (FUNCTIONAL before); its functest is kept (src/pc/functest/st00_Stg_watch_update.c, its third unit). */
-extern u32 D_800987E8, D_800987CC, D_800989CC;
-extern u32 D_80098B20[]; /* declared again below */
+extern u32 Pool_class20_in_use, Pool_class60_in_use, Pool_classE0_in_use;
+extern u32 Pool_class40_in_use[]; /* declared again below */
 extern u32 St1d_watch_previous_pool_40_mask, St1d_watch_previous_pool_20_mask, St1d_watch_previous_pool_60_mask, St1d_watch_previous_pool_E0_mask;
 void func_8001DA8C(u32);
 
@@ -105,7 +105,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x20: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800987E8 ^ St1d_watch_previous_pool_20_mask) & St1d_watch_previous_pool_20_mask;
+                                work_b = (Pool_class20_in_use ^ St1d_watch_previous_pool_20_mask) & St1d_watch_previous_pool_20_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -120,7 +120,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x40: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_80098B20[0] ^ St1d_watch_previous_pool_40_mask) & St1d_watch_previous_pool_40_mask;
+                                work_b = (Pool_class40_in_use[0] ^ St1d_watch_previous_pool_40_mask) & St1d_watch_previous_pool_40_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -135,7 +135,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x60: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800987CC ^ St1d_watch_previous_pool_60_mask) & St1d_watch_previous_pool_60_mask;
+                                work_b = (Pool_class60_in_use ^ St1d_watch_previous_pool_60_mask) & St1d_watch_previous_pool_60_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -150,7 +150,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0xE0: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800989CC ^ St1d_watch_previous_pool_E0_mask) & St1d_watch_previous_pool_E0_mask;
+                                work_b = (Pool_classE0_in_use ^ St1d_watch_previous_pool_E0_mask) & St1d_watch_previous_pool_E0_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -177,7 +177,7 @@ void Stg_watch_update(StgRec *rec) {
                 do {
                     switch (Pool_class_of_id(*code)) {
                     case 0x20:
-                        work_b = (D_800987E8 ^ St1d_watch_previous_pool_20_mask) & St1d_watch_previous_pool_20_mask;
+                        work_b = (Pool_class20_in_use ^ St1d_watch_previous_pool_20_mask) & St1d_watch_previous_pool_20_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -185,7 +185,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0x40:
-                        work_b = (D_80098B20[0] ^ St1d_watch_previous_pool_40_mask) & St1d_watch_previous_pool_40_mask;
+                        work_b = (Pool_class40_in_use[0] ^ St1d_watch_previous_pool_40_mask) & St1d_watch_previous_pool_40_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -193,7 +193,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0x60:
-                        work_b = (D_800987CC ^ St1d_watch_previous_pool_60_mask) & St1d_watch_previous_pool_60_mask;
+                        work_b = (Pool_class60_in_use ^ St1d_watch_previous_pool_60_mask) & St1d_watch_previous_pool_60_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -201,7 +201,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0xE0:
-                        work_b = (D_800989CC ^ St1d_watch_previous_pool_E0_mask) & St1d_watch_previous_pool_E0_mask;
+                        work_b = (Pool_classE0_in_use ^ St1d_watch_previous_pool_E0_mask) & St1d_watch_previous_pool_E0_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -218,10 +218,10 @@ void Stg_watch_update(StgRec *rec) {
             entry_addr += sizeof(StgWatch);
         } while (PS1_P(StgWatch, entry_addr)->end != -1);
     }
-    St1d_watch_previous_pool_20_mask = D_800987E8;
-    St1d_watch_previous_pool_40_mask = D_80098B20[0];
-    St1d_watch_previous_pool_60_mask = D_800987CC;
-    St1d_watch_previous_pool_E0_mask = D_800989CC;
+    St1d_watch_previous_pool_20_mask = Pool_class20_in_use;
+    St1d_watch_previous_pool_40_mask = Pool_class40_in_use[0];
+    St1d_watch_previous_pool_60_mask = Pool_class60_in_use;
+    St1d_watch_previous_pool_E0_mask = Pool_classE0_in_use;
 }
 
 #define SPAWN_B0(o)         \
@@ -534,8 +534,8 @@ void Subcity_init_key_door(StgRec *door) {
 }
 
 
-extern u32 D_800987E8;
-extern u32 D_80098B20[];
+extern u32 Pool_class20_in_use;
+extern u32 Pool_class40_in_use[];
 
 /* The outer key door unlocks after its delay and the street's enemy
  * pools clear. Player interaction with the inner door sets flag 0x5F
@@ -545,7 +545,7 @@ void Subcity_step_key_door(StgRec *door) {
     u32 clear_flag = 0;
     s8 delay; /* s8: an s32 gives 17 differing lines (528 -> 524 B) */
 
-    if ((s8)door->f0E == 0 && D_800987E8 == 0 && D_80098B20[0] == 0) {
+    if ((s8)door->f0E == 0 && Pool_class20_in_use == 0 && Pool_class40_in_use[0] == 0) {
         switch (D_800C1B61[0]) {
         case 0:
             func_8001DA8C(0x616);
@@ -575,7 +575,7 @@ void Subcity_step_key_door(StgRec *door) {
         }
         delay = door->f0E;
         if (delay == 0) {
-            if ((D_800987E8 == 0 && D_80098B20[0] == 0) || Sce_flag_test(clear_flag) != 0) {
+            if ((Pool_class20_in_use == 0 && Pool_class40_in_use[0] == 0) || Sce_flag_test(clear_flag) != 0) {
                 door->f08 = 3;
                 door->f0B = 0x10;
                 func_8001A050(0x105, &door->f38);
@@ -643,7 +643,7 @@ void Subcity_restore_key_door_node(StgRec *door) {
     door->f08 = 2;
 }
 
-/* f09 == 0: D_800C356C = 1, Stage_request_stage = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from Subcity_reentry_x, Subcity_reentry_y, Subcity_reentry_z and Subcity_reentry_angle at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, Stage_request_entry = Subcity_reentry_entry[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, func_80042314(D_800B51B0) and f08 = 2. */
+/* f09 == 0: D_800C356C = 1, Stage_request_stage = 0x1D; with temp = D_800C1B61[0] * 10 the halfwords D_800C3560[0], D_800C3562[0], D_800C3564[0] and D_800C356A[0] are loaded from Subcity_reentry_x, Subcity_reentry_y, Subcity_reentry_z and Subcity_reentry_angle at offset temp, D_800C3571[0] = 0xFF, D_800C356D[0] = 0, D_800C3570[0] = 2, Stage_request_entry = Subcity_reentry_entry[temp], f09 += 1 and it returns. Otherwise, when D_800C356C is 2: D_800C356C = 3, Actor_work_clear(D_800B51B0) and f08 = 2. */
 /* PS1-layout: the signed selector advances each field address in ten-byte steps. */
 /* FAKEMATCH(ps1-split, edited body): PS1_GET_BYTES_HALF reads the four aligned halfwords from byte data (R1, 2026-11-19). */
 void Subcity_request_area_reentry(StgRec *rec) {
@@ -666,7 +666,7 @@ void Subcity_request_area_reentry(StgRec *rec) {
     }
     if (D_800C356C == 2) {
         D_800C356C += 1;
-        func_80042314(D_800B51B0);
+        Actor_work_clear(D_800B51B0);
         rec->f08 = 2;
     }
 }
@@ -1004,7 +1004,7 @@ extern u32 St1d_anim_scripts[];
 
 /* Starts the animation script of the object (the script table St1d_anim_scripts, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
  * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the entry's frame index (the first step of Stg_anim_advance, which then runs once; a non-zero result
- * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view.) */
+ * hands the object to Pool_defer_classC0_free), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view.) */
 void Stg_anim_start(StgRec *obj) {
     /* The statement order is needed for the match: store the duration entry_ticks, read the script's first entry, then clear ticks_shown; clearing ticks_shown before the duration store gives 4 differing lines and 160 B instead of 156. */
     StgAnimCmd *cur, *first; /* the entry (for its duration) and the script's first entry (for its frame index): the same record read twice */
@@ -1015,18 +1015,18 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->ticks_shown = 0;
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)obj)) {
-        func_800319F4((u8 *)obj);
+        Pool_defer_classC0_free((u8 *)obj);
     }
     ((StgAnim *)obj)->mode = 1;
 }
 
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * Increments f0D; once f0C is below the signed f0D, a non-zero Stg_anim_advance(rec) calls func_800319F4(rec). Then Stg_anim_palette_step(rec). */
+ * Increments f0D; once f0C is below the signed f0D, a non-zero Stg_anim_advance(rec) calls Pool_defer_classC0_free(rec). Then Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
     }
     Stg_anim_palette_step((StgAnim *)rec);
@@ -1113,7 +1113,7 @@ void Stg_dispatch_subtype(StgRec *h) {
     PS1_FN(StgFxFn, Subcity_street_controller_kinds[fx->f3])(fx);
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of Pool_defer_classC0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1d_defer_record_24_free_2B90(StgRec *rec) {
-    func_800319F4((u8 *)rec);
+    Pool_defer_classC0_free((u8 *)rec);
 }

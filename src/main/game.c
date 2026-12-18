@@ -89,7 +89,7 @@ typedef struct {
 } PadState;
 PS1_LAYOUT(PadState, 0x168);
 
-extern u8 D_800C0C00[], Pad_state_port2[]; /* two PadState; incomplete arrays keep absolute addressing */
+extern u8 Pad_state_port1[], Pad_state_port2[]; /* two PadState; incomplete arrays keep absolute addressing */
 void Pad_double_tap_update(PadState *pad);
 
 void Pad_double_tap_button(PadState *pad, s32 mask, s32 i);
@@ -114,7 +114,7 @@ extern volatile s32 Draw_sync_last; /* the last DrawSync(1) result; volatile onl
 extern s32 Frame_skip_draw_otag[];                 /* nonzero: skip DrawOTag */
 extern s32 Frame_prim_bank[];                 /* the row of Frame_prim_starts the frame takes (1 while a loading screen runs) */
 extern u32 Frame_prim_starts[];                 /* rows of 8 bytes, two words each: the primitive area start per display buffer */
-extern u32 D_800A4D40[], Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, ClearOTagR'd (two buffers each) */
+extern u32 Main_ordering_tables[], Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, ClearOTagR'd (two buffers each) */
 void __main(void);
 void Debug_install_crash_handler(void);
 void Thread_open_slot(s32 slot_index, void (*entry)(void));
@@ -178,9 +178,9 @@ void Game_run_frame_loop(void) {
         db = &Display_buffers[buf];
         *cur_buf = buf;
         D_80098934 = PS1_A(db);
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + ((u32)buf << 12));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(Main_ordering_tables + ((u32)buf << 12));
         ClearOTagR(db->ot, 8);
-        ClearOTagR(D_800A4D40 + (*cur_buf << 12), 0x1000);
+        ClearOTagR(Main_ordering_tables + (*cur_buf << 12), 0x1000);
         ClearOTagR(Player0_ordering_tables + (*cur_buf << 9), 0x200);
         ClearOTagR(Player1_ordering_tables + (*cur_buf << 9), 0x200);
         row = Frame_prim_starts + Frame_prim_bank[0] * 2;
@@ -227,10 +227,10 @@ void Game_system_init(void) {
     InitGeom();
     SetGeomOffset(0xA0, 0x78);
     SetGeomScreen(0x180);
-    Memory_range_zero(D_800C0C00, D_800C0C00 + 0x4C8);
+    Memory_range_zero(Pad_state_port1, Pad_state_port1 + 0x4C8);
     Memory_range_zero(Pad_state_port2, Pad_state_port2 + 0x4C8);
     Memory_range_zero(D_800C0FC0, D_800C0FC0 + 0x4C8);
-    InitPAD(D_800C0C00, 8, Pad_state_port2, 8);
+    InitPAD(Pad_state_port1, 8, Pad_state_port2, 8);
     D_800C0C34[0] = 0x4001;
     D_800C0D9C[0] = 0x4001;
     angle = 0;
@@ -312,7 +312,7 @@ void Pad_update(PadState *pad) {
 /* Updates both pads (Pad_update). */
 void Pads_update(void) {
     PC_HOOK(pads_update);
-    Pad_update((PadState *)D_800C0C00);
+    Pad_update((PadState *)Pad_state_port1);
     Pad_update((PadState *)Pad_state_port2);
 }
 
@@ -351,11 +351,11 @@ s32 Frame_vsync_cb(void) {
     return Frame_vsync_count;
 }
 
-extern u16 D_800C0C26[], Pad_state_port2_now[]; /* `now` (+0x26) of the two PadState records at D_800C0C00 and Pad_state_port2; [] keeps lui addressing (outside the gp window) */
+extern u16 Pad_state_port1_now[], Pad_state_port2_now[]; /* `now` (+0x26) of the two PadState records at Pad_state_port1 and Pad_state_port2; [] keeps lui addressing (outside the gp window) */
 /* Toggles the debug flag when pad 1 holds mask 0x0F00 and pad 2 holds mask 0x2000.
  * The caller of this pad chord check remains unknown. */
 void Debug_toggle_trap_flag(void) {
-    if ((D_800C0C26[0] & 0xF00) == 0xF00 && (Pad_state_port2_now[0] & 0x2000) != 0) {
+    if ((Pad_state_port1_now[0] & 0xF00) == 0xF00 && (Pad_state_port2_now[0] & 0x2000) != 0) {
         Debug_trap_enabled ^= 1;
     }
 }
@@ -384,7 +384,7 @@ PS1_LAYOUT(CrashTcb, 0xC0);
 extern CrashRow Debug_crash_register_labels[]; /* the 37 fixed labels of the register page */
 extern CrashRow Debug_crash_header_rows[]; /* the title row, then the two break-code messages (0x1C00, 0x1800) */
 extern u8 Debug_crash_hex_format[]; /* "%08x" */
-extern u16 D_800C0D92[];      /* pad bits of the second PadState record (Pad_state_port2 + 0x2A): bit 0 pages, bit 0x1000 toggles */
+extern u16 Pad_state_port2_edge[];      /* pad bits of the second PadState record (Pad_state_port2 + 0x2A): bit 0 pages, bit 0x1000 toggles */
 extern s8 Debug_text_page[];
 extern CrashNames Debug_exception_name_table[];      /* one record: the 16 PS1 addresses of the exception-code names */
 void func_80020A40(void);
@@ -443,16 +443,16 @@ s32 Debug_draw_crash_screen(void) {
         db = &Display_buffers[buf];
         *(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) = buf;
         D_80098934 = PS1_A(db);
-        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(D_800A4D40 + ((u32)buf << 12));
+        *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x3C)) = PS1_A(Main_ordering_tables + ((u32)buf << 12));
         ClearOTagR(db->ot, 8);
-        ClearOTagR(D_800A4D40 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12), 0x1000);
+        ClearOTagR(Main_ordering_tables + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 12), 0x1000);
         *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = CRASH_PRIM_BUF + ((u32)*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 17);
         Debug_draw_text();
         pos = CRASH_POS(Debug_crash_header_rows[0]);
         name = names.name[CRASH_EXC_CODE(cause)];
         Debug_text_page[0] = 0;
         Debug_text_append(pos, PS1_P(u8, Debug_crash_header_rows[0].str), (s32)name);
-        pad = D_800C0D92[0];
+        pad = Pad_state_port2_edge[0];
         if (pad & 1) {
             page = (page + 1) & 3;
         }
@@ -805,11 +805,11 @@ void Boot_run_task(void) {
  * from a 15-min farm permuter hit). The old note had the bias the wrong way round: it is our pointer form that cc1 biases by 0xE, not the original's. */
 extern DR_MODE Fade_overlay_draw_modes[]; /* two draw-mode packets, then the two TILEs below (incomplete arrays keep absolute addressing) */
 extern TILE Fade_overlay_tiles[];
-extern s32 D_800C1B20[], D_800C1B24[];
-extern u16 D_800C1B28[];
-extern s16 D_800C1B2A[], Game_sound_last_headwear[], Game_sound_last_mode[], Game_sound_last_slot[], D_800C1B86[];
+extern s32 D_800C1B20[], Game_clear_frames[];
+extern u16 Game_clear_count[];
+extern s16 Game_ending_flag[], Game_sound_last_headwear[], Game_sound_last_mode[], Game_sound_last_slot[], D_800C1B86[];
 extern u8 Game_aim_pitch_button_select[], Game_sound_mono[], Game_map_marker_hidden[];
-extern s8 D_800C1B6B[]; /* Game_work's mode byte (signed, as in the other main files) */
+extern s8 Game_stage_mode[]; /* Game_work's mode byte (signed, as in the other main files) */
 void Moji_work_reset(void);
 void Card_clear_screen_work(void);
 void Cd_enqueue_6(s32 file);
@@ -836,13 +836,13 @@ void Boot_init_task(TaskStateRec *rec) {
     Moji_work_reset();
     Card_clear_screen_work();
     Cd_enqueue_6(0x1D);
-    D_800C1B6B[0] = 1;
+    Game_stage_mode[0] = 1;
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)) = 0;
     D_800C1B20[0] = 0;
-    D_800C1B24[0] = 0;
-    D_800C1B28[0] = 0;
-    D_800C1B2A[0] = 0;
-    D_800C1B64[0] = 0;
+    Game_clear_frames[0] = 0;
+    Game_clear_count[0] = 0;
+    Game_ending_flag[0] = 0;
+    Game_pad_mask_selection[0] = 0;
     Game_aim_pitch_button_select[0] = 0;
     Game_sound_mono[0] = 0;
     Game_map_marker_hidden[0] = 0;
@@ -859,9 +859,9 @@ void Title_run_task(void);
  * so Title_run_task starts in state 0 at substep 0.
  * Thread_request_reopen restarts the calling slot at Title_run_task. */
 void Boot_start_title_task(TaskStateRec *unused) {
-    PS1_SET_BYTE_QUAD(D_80098AA8.b.state, D_80098AA8.b.sub, D_80098AA8.b.f02, D_80098AA8.b.f03, 0, 0, 0, 0);
-    D_80098AA8.b.f04 = 0;
-    D_80098AA8.b.f08 = 0;
+    PS1_SET_BYTE_QUAD(Title_task_rec.b.state, Title_task_rec.b.sub, Title_task_rec.b.f02, Title_task_rec.b.f03, 0, 0, 0, 0);
+    Title_task_rec.b.f04 = 0;
+    Title_task_rec.b.f08 = 0;
     Thread_request_reopen(Title_run_task);
 }
 
@@ -878,7 +878,7 @@ extern s32 D_80098AB4[];     /* incomplete arrays: the original addresses these 
 extern s16 Fade_overlay_enable[];
 extern s16 Fade_timer[]; /* the fade-in countdown the title states wait on (also below) */
 /* beyond the gp window: scalars would be gp-relative and fail to link, so these stay incomplete arrays (linking only, not a layout claim) */
-extern u16 D_800C0C2A[];
+extern u16 Pad_state_port1_edge[];
 void Hud_reset_work(void);
 void Cd_yield_until_idle(s32 arg0);
 void Music_request_area_sequence(void);
@@ -895,7 +895,7 @@ typedef void TaskFn(u8 *r);
  * MATCHING (m7-swfix20; was FUNCTIONAL): the C unchanged but for D_80098AB4 and Fade_overlay_enable as incomplete arrays (8 differing lines as
  * scalars, the two gp-relative accesses; every main file declares Fade_overlay_enable so since m7-swfix21). */
 void Title_run_task(void) {
-    TaskRec *task = &D_80098AA8;
+    TaskRec *task = &Title_task_rec;
 
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(1)) = 2;
     D_80098AB4[0] = 0;
@@ -911,7 +911,7 @@ void Title_run_task(void) {
     Screen_fx_clear_slots();
     Title_copy_image_blocks();
     for (;;) {
-        if (task->b.state == 2 && (D_800C0C2A[0] & 0x4008)) {
+        if (task->b.state == 2 && (Pad_state_port1_edge[0] & 0x4008)) {
             Sound_queue_command(0x82, 1, 0);
             if (Fade_timer[0] > 0 || (Fade_timer[0] == 0 && Fade_overlay_enable[0] == 0)) {
                 task->b.sub = 1;
@@ -1028,7 +1028,7 @@ void Title_step_scene_hold(u8 *task) {
 }
 
 extern u8 Title_scene_camera_eye[], Title_scene_camera_target[]; /* linked four-word camera vectors */
-extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
+extern u32 Main_ordering_tables[]; /* the big ordering tables, 0x1000 words each (two buffers) */
 void Stack_switch_scratchpad(void);
 void Stack_restore_scratchpad(void);
 void Actor_step_pool_20(void);
@@ -1043,14 +1043,14 @@ void Title_update_scene_frame(void) {
     GameDB *db;
 
     Stack_switch_scratchpad();
-    Title_step_scene_objects((u8 *)&D_80098AA8); /* the TaskRec above */
+    Title_step_scene_objects((u8 *)&Title_task_rec); /* the TaskRec above */
     Actor_step_pool_20();
     Camera_aim_at_target((s32 *)Title_scene_camera_eye, (s32 *)Title_scene_camera_target); /* PS1-layout: view uses the first three words of each vector */
     Stack_restore_scratchpad();
     Model_draw_jointed_pools();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     db = PS1_P(GameDB, D_80098934);
-    addPrims(&db->ot[4], (D_800A4D40 + buffer_index * 0x1000 + 0x1000) - 1, D_800A4D40 + buffer_index * 0x1000);
+    addPrims(&db->ot[4], (Main_ordering_tables + buffer_index * 0x1000 + 0x1000) - 1, Main_ordering_tables + buffer_index * 0x1000);
 }
 
 /* Clears the task kind and step so the next title update runs kind 0. */
@@ -1060,7 +1060,7 @@ void Title_reset_task_state(u8* rec) {
 }
 
 extern u8 D_800C1B10[]; /* Game_work, read here by byte offset (PS1-layout); [] keeps lui addressing (outside the gp window) */
-extern u16 D_800C0C26[], D_800C0C2A[];
+extern u16 Pad_state_port1_now[], Pad_state_port1_edge[];
 void Title_menu_tabs_draw(s32 tab);
 #define GW_U8(o) (gw[o])
 #define GW_U16(o) (*(u16 *)(gw + (o)))
@@ -1104,12 +1104,12 @@ void Title_menu_step(u8 *obj) {
     case 3:
         Title_draw_backdrop();
         Title_menu_tabs_draw((s8)obj[0xC]); /* PS1-layout */
-        if ((D_800C0C2A[0] & 0x10) && (s8)obj[0xC] > 0) { /* PS1-layout */
+        if ((Pad_state_port1_edge[0] & 0x10) && (s8)obj[0xC] > 0) { /* PS1-layout */
             Sound_queue_command(0x81, 1, 0);
             obj[0xC]--; /* PS1-layout */
             return;
         }
-        if (D_800C0C2A[0] & 0x40) {
+        if (Pad_state_port1_edge[0] & 0x40) {
             /* the cursor as a signed byte: without the (s8) cast, 1 differing line (formlint) */
             s32 cur = (s8)obj[0xC]; /* PS1-layout */
 
@@ -1119,7 +1119,7 @@ void Title_menu_step(u8 *obj) {
                 return;
             }
         }
-        if ((D_800C0C2A[0] & 0x80) && (s8)obj[0xC] == 3) { /* PS1-layout */
+        if ((Pad_state_port1_edge[0] & 0x80) && (s8)obj[0xC] == 3) { /* PS1-layout */
             Sound_queue_command(0x81, 1, 0);
             GW_U8(0x5B)--;
             /* the byte read back signed: without the (s8) cast, 29 differing lines, size 1028 -> 1024 B (formlint) */
@@ -1128,7 +1128,7 @@ void Title_menu_step(u8 *obj) {
                 GW_U8(0x5B) = 2;
             }
         }
-        if ((D_800C0C2A[0] & 0x20) && (s8)obj[0xC] == 3) { /* PS1-layout */
+        if ((Pad_state_port1_edge[0] & 0x20) && (s8)obj[0xC] == 3) { /* PS1-layout */
             Sound_queue_command(0x81, 1, 0);
             GW_U8(0x5B)++;
             if ((s8)GW_U8(0x5B) >= 3) {
@@ -1139,7 +1139,7 @@ void Title_menu_step(u8 *obj) {
                 }
             }
         }
-        if (D_800C0C2A[0] & 0x4008) {
+        if (Pad_state_port1_edge[0] & 0x4008) {
             switch ((s8)obj[0xC]) { /* PS1-layout */
             case 0:
                 obj[1] += 2; /* PS1-layout */
@@ -1172,7 +1172,7 @@ void Title_menu_step(u8 *obj) {
                 Sound_queue_command(sound, 1, 0);
                 break;
             }
-        } else if (D_800C0C2A[0] & 0x1000) {
+        } else if (Pad_state_port1_edge[0] & 0x1000) {
             Sound_queue_command(0x83, 1, 0);
             *(u16 *)(obj + 0xE) = 1; /* PS1-layout */
             obj[0] = 2; /* PS1-layout */
@@ -1217,8 +1217,8 @@ void Title_continue_step(u8 *task) {
         task[1]++; /* PS1-layout: step at +1 */
         break;
     case 2:
-        D_800C0C2A[0] = 0;
-        D_800C0C26[0] = 0;
+        Pad_state_port1_edge[0] = 0;
+        Pad_state_port1_now[0] = 0;
         Card_screen_step(0);
         Title_update_scene_frame();
         Title_advance_step_after_fade(task);
@@ -1244,7 +1244,7 @@ void Title_continue_step(u8 *task) {
 }
 
 extern s32 D_80098A58[]; /* the debug/option flag word (bit 0x40000000 ends the wait of step 2) */
-extern u32 Pad_layout_message[]; /* the text handed to func_8005382C */
+extern u32 Pad_layout_message[]; /* the text handed to Moji_start_slot_message */
 
 /* The object of a message screen: step 0 waits for the fade Fade_timer to be 0 (the fade step and the cursor of Title_menu_tabs_draw run while it is not), then closes the message windows and starts
  * the text Pad_layout_message in slot 0 (entry -1) with the hold timer (u16 at +4) at 0x384; step 2 ends the screen (step 0, object kind 4) when D_80098A58 bit 0x40000000 or a button bit 8 is set,
@@ -1262,14 +1262,14 @@ void Title_message_step(u8 *task) {
         /* fall through */
     case 1:
         Moji_work_stop_all();
-        func_8005382C(0, Pad_layout_message[0], -1);
+        Moji_start_slot_message(0, Pad_layout_message[0], -1);
         *(u16 *)(task + 4) = 0x384; /* PS1-layout */
         task[1]++; /* PS1-layout */
         Title_update_scene_frame();
         break;
     case 2:
-        if ((D_80098A58[0] & 0x40000000) || (D_800C0C2A[0] & 8)) {
-            if (D_800C0C2A[0] & 8) {
+        if ((D_80098A58[0] & 0x40000000) || (Pad_state_port1_edge[0] & 8)) {
+            if (Pad_state_port1_edge[0] & 8) {
                 Sound_queue_command(0x83, 1, 0);
             }
             Fade_start_task(9);

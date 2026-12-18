@@ -363,7 +363,7 @@ void Stage_idx_drain_break_cells(void) {
 }
 
 extern SVECTOR Camera_view_angles[]; /* the camera angles, passed to RotMatrixYXZ */
-extern s32 D_800A39F0[], D_800A3A00[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
+extern s32 Camera_position_block[], Camera_position_snapshot[]; /* two 16-byte blocks; the first receives the negated offset after the copy to the second */
 
 extern s32 Camera_orbit_vector[4]; /* the vector (16 bytes, .sbss) the last Camera_build_orbit_matrix call was given */
 extern s32 Camera_orbit_distance, Camera_orbit_yaw, Camera_orbit_pitch;
@@ -378,7 +378,7 @@ s32 rcos(s32 a);
 
 /* Builds the view matrix for the camera at the vector vec (x, y, z, pad) looking along the angles `yaw` and `pitch` from the distance
  * `cam_dist`: stores the angles, the rotation (scratchpad 0xC0, its transpose at 0xE0, copied to 0x08), the camera's offset rotated into view
- * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, D_800A39F0..F8). */
+ * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, Camera_position_block..F8). */
 void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     s32 dist;
     VECTOR p;
@@ -405,13 +405,13 @@ void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     p.vx = MUL12(MUL12(cam_dist, rsin(yaw)), rcos(pitch)) - (u32)vec[0];
     p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
     p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
-    *(VECTOR *)D_800A3A00 = *(VECTOR *)D_800A39F0;
+    *(VECTOR *)Camera_position_snapshot = *(VECTOR *)Camera_position_block;
     neg[0] = (0u - (u32)p.vx);
     neg[1] = (0u - (u32)p.vy);
-    D_800A39F0[0] = (s16)(0u - (u32)p.vx);
-    D_800A39F0[1] = (s16)(0u - (u32)p.vy);
+    Camera_position_block[0] = (s16)(0u - (u32)p.vx);
+    Camera_position_block[1] = (s16)(0u - (u32)p.vy);
     neg[2] = (0u - (u32)p.vz);
-    D_800A39F0[2] = (s16)(0u - (u32)p.vz);
+    Camera_position_block[2] = (s16)(0u - (u32)p.vz);
     ApplyMatrixLV(inv, &p, &p);
     sp[0] = p.vx;
     sp[1] = p.vy;
@@ -422,20 +422,20 @@ void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_build_orbit_matrix);
 #endif
 
-extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_follow_position[]; /* extent unknown; incomplete array preserves absolute addressing */
 
 /* Save the four-word orbit origin, then rebuild the view at the supplied
  * distance, yaw and pitch. The scene camera uses this path when its script
  * supplies angles instead of a target point. */
 void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch) {
-    memcpy(D_800A39A0, origin, 16);
+    memcpy(Camera_follow_position, origin, 16);
     Camera_build_orbit_matrix(origin, distance, yaw, pitch);
 }
 
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
 
-/* Aims the scene camera: copies the 16-byte vector eye to D_800A39A0, then hands Camera_build_orbit_matrix the horizontal distance to the target
+/* Aims the scene camera: copies the 16-byte vector eye to Camera_follow_position, then hands Camera_build_orbit_matrix the horizontal distance to the target
  * (the integer square root, refined once by a division), the yaw towards it (plus half a turn) and the negated pitch; the vectors are
  * (x, y, z, pad) word groups. */
 /* FAKEMATCH(frame-pad): the unused 0x60-byte array reserves the original's frame gap at sp+0x10..0x6F, with no same-file sibling (refused 2026-11-01 / 11-07) */
@@ -443,7 +443,7 @@ void Camera_aim_at_target(s32 *eye, s32 *target) {
     s32 dx, dz, sq, dist, yaw;
     u8 unused[0x60]; /* the original reserves 0x60 bytes of frame here */
 
-    memcpy(D_800A39A0, eye, 16);
+    memcpy(Camera_follow_position, eye, 16);
     dx = eye[0] - target[0];
     dz = eye[2] - target[2];
     sq = dx * dx + dz * dz;
@@ -460,7 +460,7 @@ void Camera_aim_at_target(s32 *eye, s32 *target) {
  * user 2026-12-15): the body never reads a2/a3, and the one caller's a2/a3 at
  * the jal are leftovers of its target sum (docs/hard/hard-m7-camhand1.md). */
 void Camera_aim_scene_at_point(s32 *eye, s32 *target) {
-    memcpy(D_800A39A0, eye, 16);
+    memcpy(Camera_follow_position, eye, 16);
     Camera_aim_at_target(eye, target);
 }
 
@@ -470,7 +470,7 @@ typedef struct {
 
 /* Builds a camera rotation and its transpose from pitch and negated yaw in Camera_view_angles.
  * Applies the transpose to the negated eye vector, storing the result at scratchpad +0xF4.
- * The original eye coordinates are narrowed into scratchpad +0x28 and D_800A39F0.
+ * The original eye coordinates are narrowed into scratchpad +0x28 and Camera_position_block.
  * Copies the scratchpad matrix at +0xE0 to +0x08 after writing the translation. Camera_build_orbit_matrix's
  * form with the eye given directly (no distance); nothing in main or the overlays calls it. */
 void Camera_build_eye_matrix(s32 *eye, s32 pitch, s32 yaw) {
@@ -493,9 +493,9 @@ void Camera_build_eye_matrix(s32 *eye, s32 pitch, s32 yaw) {
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2A)) = y;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x2C)) = z;
     *(Words32 *)MEMMAP_PTR(SCRATCHPAD(8)) = *(Words32 *)MEMMAP_PTR(SCRATCHPAD(0xE0));
-    D_800A39F0[0] = (s16)x; /* codegen: the cast is needed: without it 15 differing lines, 344 -> 336 B */
-    D_800A39F0[1] = (s16)y; /* codegen: the cast is needed: without it 11 differing lines, 344 -> 336 B */
-    D_800A39F0[2] = (s16)z; /* codegen: the cast is needed: without it 4 differing lines, 344 -> 336 B */
+    Camera_position_block[0] = (s16)x; /* codegen: the cast is needed: without it 15 differing lines, 344 -> 336 B */
+    Camera_position_block[1] = (s16)y; /* codegen: the cast is needed: without it 11 differing lines, 344 -> 336 B */
+    Camera_position_block[2] = (s16)z; /* codegen: the cast is needed: without it 4 differing lines, 344 -> 336 B */
 }
 
 extern s32 Camera_follow_frames, Camera_held_lock, Camera_player_speed;
@@ -594,14 +594,14 @@ void Camera_scene_reset(void) {
 
 /* Native equivalence fixture retained: src/pc/functest/Camera_scene_step.c. */
 extern s16 D_800B5264[], D_800B5206[];
-extern u16 D_800C0D92[];
+extern u16 Pad_state_port2_edge[];
 extern s8 Player_camera_probe_mode[];
 extern u8 Camera_turn_end_command[];
 extern s32 Camera_probe_vector[]; /* three words: the vector func_80049C54 takes the cell list for */
 #ifdef VERSION_PC
-extern SVECTOR D_80098660[]; /* one complete eight-byte probe input; no native pointer fields */
+extern SVECTOR Camera_probe_origin[]; /* one complete eight-byte probe input; no native pointer fields */
 #else
-extern s16 D_80098660, D_80098662, D_80098664;
+extern s16 Camera_probe_origin, D_80098662, D_80098664;
 #endif
 void Camera_build_eye(void);
 void Camera_run_queued_command(void);
@@ -626,7 +626,7 @@ s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
  * blend byte +0xA toward the player (stepped by +9; -1 = settled) or, settled and not locked (+1), follows the player with a speed-dependent
  * turn (Camera_turn_rate, from D_800B5264 and Camera_yaw_limit / Camera_yaw_distance) and a distance word Camera_follow_distance (0x200..0x300, grown by 10 while the
  * collision probe func_80049C54 on the +0x98 vector says clear, held 0x3C frames, shrunk otherwise); 1, 2, 3 and 5 wait for the button bit
- * 0x400 of D_800C0D92 to go to the next state (2 and 3 follow the object whose address is at +0xE0, 3 and 5 the player); 4 turns the angle
+ * 0x400 of Pad_state_port2_edge to go to the next state (2 and 3 follow the object whose address is at +0xE0, 3 and 5 the player); 4 turns the angle
  * toward the player's by at most 0x60 a frame and then calls Camera_replace_queued_command; 6 does nothing. Then the camera is aimed with Camera_build_orbit_matrix:
  * blended by the fade bytes +2 / +3 (0x100 - +3 steps, +2 of them) with the second goal set (+0x30, +0x34, +0x38, +0x78..+0x80), the angle
  * taking the short way round, or plain with the shake word +7 taken off the height and counted down by 10. */
@@ -733,8 +733,8 @@ void Camera_scene_step(void) {
                     cam->heading = Camera_yaw_limit(D_800B5206[0] + 0x800, Camera_turn_rate, 0x200);
                 }
                 if (Player_camera_probe_mode[0] == 1) {
-                    PS1_SET_CAMERA_PROBE(D_80098660, D_80098662, D_80098664, cam->f98, cam->f9C, cam->fA0);
-                    if (func_80049C54(PS1_P(u8, PS1_A(&D_80098660)), PS1_P(u8, PS1_A(&D_80098660)), Camera_probe_vector, 0xFFFF) == 0) {
+                    PS1_SET_CAMERA_PROBE(Camera_probe_origin, D_80098662, D_80098664, cam->f98, cam->f9C, cam->fA0);
+                    if (func_80049C54(PS1_P(u8, PS1_A(&Camera_probe_origin)), PS1_P(u8, PS1_A(&Camera_probe_origin)), Camera_probe_vector, 0xFFFF) == 0) {
                         Camera_distance_hold = 0x3C;
                         Camera_follow_distance += 0xA;
                     } else if (Camera_distance_hold == 0) {
@@ -758,12 +758,12 @@ void Camera_scene_step(void) {
         }
         break;
     case 1:
-        if (D_800C0D92[0] & 0x400) {
+        if (Pad_state_port2_edge[0] & 0x400) {
             cam->follow_state = 2;
         }
         break;
     case 2:
-        if (D_800C0D92[0] & 0x400) {
+        if (Pad_state_port2_edge[0] & 0x400) {
             cam->follow_state = 3;
         }
         /* Reread fE0: caching misses by 84 lines, 2616 -> 2624 B (formlint); keep the asm target loads. */
@@ -773,7 +773,7 @@ void Camera_scene_step(void) {
         }
         break;
     case 3:
-        if (D_800C0D92[0] & 0x400) {
+        if (Pad_state_port2_edge[0] & 0x400) {
             cam->follow_state = 5;
             goto follow;
         }
@@ -810,7 +810,7 @@ void Camera_scene_step(void) {
     case 6:
         break;
     default:
-        if (D_800C0D92[0] & 0x400) {
+        if (Pad_state_port2_edge[0] & 0x400) {
             cam->follow_state = 0;
         }
     follow:
@@ -873,9 +873,9 @@ void Camera_scene_step(void) {
 #undef CAM_FOLLOW_TARGET
 
 
-extern s32 Camera_yaw[], D_800A39A4[], D_800A39A8[];
+extern s32 Camera_yaw[], Camera_follow_position_y[], Camera_follow_position_z[];
 extern u8 Camera_shot_pitch_enabled[];
-extern u16 D_800C0C2A[];
+extern u16 Pad_state_port1_edge[];
 extern s16 D_800B5206[];
 extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_distance_blend_target;
 
@@ -888,9 +888,9 @@ extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_di
 void Camera_step_behind_player(void) {
     CameraWork *camera = &PS1_RAM_REF(CameraWork, Camera_work);
 
-    PS1_RAM_REF(s32, D_800A39A0[0]) = D_800B51C4[0];
-    PS1_RAM_REF(s32, D_800A39A4[0]) = D_800B51C6[0] - 0xD2;
-    PS1_RAM_REF(s32, D_800A39A8[0]) = D_800B51C8[0];
+    PS1_RAM_REF(s32, Camera_follow_position[0]) = D_800B51C4[0];
+    PS1_RAM_REF(s32, Camera_follow_position_y[0]) = D_800B51C6[0] - 0xD2;
+    PS1_RAM_REF(s32, Camera_follow_position_z[0]) = D_800B51C8[0];
     PS1_RAM_REF(s32, Camera_yaw[0]) = D_800B5206[0] + 0x800;
     if (Camera_distance_blend_active != 0) {
         s32 remaining = --Camera_distance_blend_frames;
@@ -898,7 +898,7 @@ void Camera_step_behind_player(void) {
             Camera_distance_blend_active = 0;
         }
         CAMW4(0xC) = (CAMW4(0xC) * remaining + Camera_distance_blend_target * (16 - remaining)) >> 4;
-    } else if (D_800C0C2A[0] & 1) {
+    } else if (Pad_state_port1_edge[0] & 1) {
         if (++CAMB4(6) >= 3) {
             CAMB4(6) = 1;
         }
@@ -946,7 +946,7 @@ extern s32 Camera_follow_distance;
 extern u8 D_800A395E[];
 extern s8 D_800A3961[];
 extern s32 Camera_yaw[], Camera_move_start_distance[], Camera_move_start_yaw[], Camera_move_start_pitch[], Camera_move_destination_distance[], Camera_move_destination_yaw[], Camera_move_destination_pitch[];
-extern s32 D_800A39A4[], D_800A39A8[];
+extern s32 Camera_follow_position_y[], Camera_follow_position_z[];
 /* A view of the camera's two position triples: the camera position at Camera_eye_target and the target at D_800A39E0 (0x20 further), in one block. The asm reaches them by lui/lw per
  * access, which an incomplete-array extern of this view gives; the view covers the 0x30 bytes the code uses (the 16-byte vector copies reach the target's fourth word tw), and the backing
  * object's extent is unknown. */
@@ -1061,7 +1061,7 @@ extern s8 D_800A3959[];
 
 /* Puts the camera back behind the player: the defaults of Camera_distances_reset (D_800A396C 0x30, Camera_follow_distance and D_800A3964 0x200, Camera_blend_ticks -1,
  * the player's byte Player_camera_probe_mode 0) plus D_800A3959 0 and the height offset D_800A39B4 0x96; the player's position (D_800B51C4/C6/C8) goes into
- * the camera's position, its target and the vector D_800A39A0, and the camera yaw Camera_yaw is the player's yaw D_800B5206 plus 0x800 (behind).
+ * the camera's position, its target and the vector Camera_follow_position, and the camera yaw Camera_yaw is the player's yaw D_800B5206 plus 0x800 (behind).
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. Its native
  * test src/pc/functest/Camera_reset_to_player.c is kept. */
@@ -1075,13 +1075,13 @@ void Camera_reset_to_player(void) {
     D_800A39B4[0] = 0x96;
     Camera_eye_target[0].tx = D_800B51C4[0];
     Camera_eye_target[0].x = D_800B51C4[0];
-    D_800A39A0[0] = D_800B51C4[0];
+    Camera_follow_position[0] = D_800B51C4[0];
     Camera_eye_target[0].ty = D_800B51C6[0];
     Camera_eye_target[0].y = D_800B51C6[0];
-    D_800A39A4[0] = D_800B51C6[0];
+    Camera_follow_position_y[0] = D_800B51C6[0];
     Camera_eye_target[0].tz = D_800B51C8[0];
     Camera_eye_target[0].z = D_800B51C8[0];
-    D_800A39A8[0] = D_800B51C8[0];
+    Camera_follow_position_z[0] = D_800B51C8[0];
     Camera_yaw[0] = D_800B5206[0] + 0x800;
 }
 
@@ -1202,7 +1202,7 @@ void Camera_set_follow_blend_weights(s8 follow_weight, s8 total_reduction) {
     D_800A395B[0] = total_reduction;
 }
 
-extern s32 D_800A39A0[]; /* extent unknown; incomplete array preserves absolute addressing */
+extern s32 Camera_follow_position[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A3964[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 Camera_yaw[]; /* extent unknown; incomplete array preserves absolute addressing */
 extern s32 D_800A396C[]; /* extent unknown; incomplete array preserves absolute addressing */
@@ -1210,7 +1210,7 @@ extern s32 D_800A396C[]; /* extent unknown; incomplete array preserves absolute 
 /* Copy the current follow position and store the distance, yaw and pitch
  * used to aim the camera each frame. */
 void Camera_set_follow_pose(s32 *position, s32 distance, s32 yaw, s32 pitch) {
-    memcpy(D_800A39A0, position, 16);
+    memcpy(Camera_follow_position, position, 16);
     D_800A3964[0] = distance;
     Camera_yaw[0] = yaw;
     D_800A396C[0] = pitch;
@@ -1417,7 +1417,7 @@ extern s8 Camera_blend_ticks[]; /* extent unknown; incomplete array preserves ab
  * is 0; Camera_reset_follow_state and Camera_distances_reset store -1.
  * Stage and scene handlers wait for 0 before their next step. Proposed name `Camera_is_blending`, not applied: callers in other lanes'
  * live functions and their devicelint findings (docs/naming-log.md, m7-mainname25 r1). */
-u32 func_8003A13C(void) {
+u32 Camera_is_blending(void) {
     return (u32) ~Camera_blend_ticks[0] >> 31;
 }
 
@@ -1819,7 +1819,7 @@ void Stage_idx_set_node(s32 rec, u32 node) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[rec].node = node;
 }
 
-extern u32 D_80089F64[], Stage_downtown_choice_tag[], Stage_city_hall_level_tag_0[], Stage_city_hall_level_tag_1[], Stage_city_hall_level_tag_2[], Stage_city_hall_choice_tag[]; /* outside the gp window: [] */
+extern u32 Stage_downtown_level_tag[], Stage_downtown_choice_tag[], Stage_city_hall_level_tag_0[], Stage_city_hall_level_tag_1[], Stage_city_hall_level_tag_2[], Stage_city_hall_choice_tag[]; /* outside the gp window: [] */
 void Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 Stage_choice_get(s32 rec);

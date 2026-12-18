@@ -278,7 +278,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
  * Stg_interactive_object_facing_test says so, 3 waits for the player's record, puts it in pose 3 (f448 0x30) and holds it, 5 and 8 start the second and third animations and wait
  * for the scene flag, 6 and 9 run an animation to its end (fA7 negative), 7 leaves through the door selected by f0D (0: a map jump with the byte f0E,
  * 1: a jump with 0, bit 0x80: a timed leave of ((f0D & 0x7F) << 8 | f0E) frames, else a leave to the place f0E unless it is -1, after the sound 0x400 + f0C), and 10
- * frees the player (func_80042314) and goes back to state 1. After the switch the object's draw record is queued (func_800341BC) and the word at +0x320 cleared. */
+ * frees the player (Actor_work_clear) and goes back to state 1. After the switch the object's draw record is queued (func_800341BC) and the word at +0x320 cleared. */
 void Stg_interactive_object_state(StgRec *rec) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -336,9 +336,9 @@ void Stg_interactive_object_state(StgRec *rec) {
             s8 v = rec->f0D; /* a signed byte (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
 
             if (v == 0) {
-                func_80063BC8(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
+                Player_post_request(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
             } else if (v == 1) {
-                func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
+                Player_post_request(PS1_A(&rec->pos), 2, 0, 0);
             } else if (v & 0x80) {
                 s32 amount = (((v & 0x7F) << 8) | rec->f0E) * 10; /* multiplied by 10 here and divided back at the call, as the original does (ruling FP5-Q1 (a), user 2026-12-01) */
 
@@ -350,7 +350,7 @@ void Stg_interactive_object_state(StgRec *rec) {
                 s32 c = rec->f0C;
 
                 if (c == 0x40 || c == 0x42) {
-                    func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
+                    Player_post_request(PS1_A(&rec->pos), 2, 0, 0xC);
                 } else {
                     Moji_start_row_message(2, 0, rec->f0E, 0);
                 }
@@ -383,7 +383,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
-        func_80042314((u8 *)pl);
+        Actor_work_clear((u8 *)pl);
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
         grp->f308 &= 0xFFFD;
@@ -454,7 +454,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
         rec->f09 = rec->f09 + 1;
         break;
     case 3:
-        func_8005382C(4, D_8008CE74, -1);
+        Moji_start_slot_message(4, D_8008CE74, -1);
         func_800322A8((u8 *)rec, 1, 0);
         func_8001A050(0x103, &rec->pos);
         rec->f09 = rec->f09 + 1;
@@ -1385,8 +1385,8 @@ void Stg_ground_obj_init(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0x398) = rec->pos; /* PS1-layout */
 }
 
-s32 func_800302E4(u8 *, u8 *);
-/* When f03 is nonzero and func_800302E4 between pos and the point saved at +0x398 is 0xB or more: f08 = 6, f09 = 0. Otherwise Stg_enemy_hit_step
+s32 Math_distance_3s16_rec(u8 *, u8 *);
+/* When f03 is nonzero and Math_distance_3s16_rec between pos and the point saved at +0x398 is 0xB or more: f08 = 6, f09 = 0. Otherwise Stg_enemy_hit_step
  * decides: a negative result gives f08 = 5, a positive one f08 = 2 and fAC = 0, both with f09 = 0. With a zero result and sub-record flag
  * 0x20 set, it adds func_80031BEC(own pos, player pos, f56, 0x34) to f56 (mod 0x1000) and, when fA7 is negative, clears fAC and increments
  * f08. */
@@ -1395,7 +1395,7 @@ void Stg_ground_obj_mode1_watch(StgRec *rec) {
     StgSub *sub = &rec->sub;
     s8 verdict; /* matching: verdict stays a signed byte (widening it removes the original sign extension of the call result, changes six listing lines and shrinks the function from 232 to 224 bytes) */
 
-    if (rec->f03 != 0 && func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x398 /* PS1-layout */) >= 0xB) {
+    if (rec->f03 != 0 && Math_distance_3s16_rec((u8 *)&rec->pos, (u8 *)rec + 0x398 /* PS1-layout */) >= 0xB) {
         rec->f08 = 6;
         rec->f09 = 0;
         return;

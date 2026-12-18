@@ -60,7 +60,7 @@ extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses 
 extern u8 St00_texture_frame_u[], St00_texture_frame_v[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 St00_anim_palette_bases[], St00_anim_palette_counts[], St00_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
@@ -100,7 +100,7 @@ void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
-extern u32 D_8009888C;
+extern u32 Pool_player_in_use;
 extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
 /* The table at D_80164004 (outside this overlay's own data, loaded with the stage chunk): 8-byte entries of x, y, w, h and a
  * word; the original addresses each field as a symbol of its own. */
@@ -126,7 +126,7 @@ extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern u8 D_800C3571[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_reading(void);
@@ -272,7 +272,7 @@ s32 Stg_interactive_object_available(StgRec *);
 s32 Stg_interactive_object_facing_test(u8 *);
 s32 func_8001A050(s32, StgPos *);
 void func_8002EE90(s32, s32);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void func_80051B68(u8 *, s32, s32, u32);
 extern u32 D_80098A58;
 
@@ -280,10 +280,10 @@ extern u32 D_80098A58;
  * animation 0 when Stg_interactive_object_available answers nonzero, else animation 2 (speed 0x10) and sets group flag 2; 2 waits for the player to be bound to the record (PL_WORK f184) and
  * lets Stg_interactive_object_facing_test end the wait (nonzero: next state; zero: the player is released); 3 waits for func_80042238 on the player, then puts the player in state 3 with the
  * animation 0x30, clears his word +0xC, func_8002EE90(0x3FE, 1) and marks the record (flag bits 1); 4 goes on; 5 starts the animation 1 and sound 0x103 until the group
- * flag 2 comes up; 7 (nonzero Stg_interactive_object_available) acts by the signed bytes +0xD, +0xE and +0xC: kind 0 / 1 func_80063BC8, bit 0x80 Moji_start_row_message and scene flag 0x400 + byte +0xC,
- * else Moji_start_row_message / func_80063BC8 (+0xC = 0x40 or 0x42) and scene flag 0x400 + byte +0xC and the player's animation 0x35; zero: Moji_start_row_message(2, 2, 0, 0); 8 (unless
+ * flag 2 comes up; 7 (nonzero Stg_interactive_object_available) acts by the signed bytes +0xD, +0xE and +0xC: kind 0 / 1 Player_post_request, bit 0x80 Moji_start_row_message and scene flag 0x400 + byte +0xC,
+ * else Moji_start_row_message / Player_post_request (+0xC = 0x40 or 0x42) and scene flag 0x400 + byte +0xC and the player's animation 0x35; zero: Moji_start_row_message(2, 2, 0, 0); 8 (unless
  * D_80098A58 has bit 0x08000000) animation 2 and sound 0x104 until the group flag 2; 6 and 9 step the animation, moving on when the signed byte +0xA7 goes negative; 10
- * releases the player (func_8002EE90(0x3FE, 2), func_80042314, f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the
+ * releases the player (func_8002EE90(0x3FE, 2), Actor_work_clear, f184 = 0, his flag 2) and clears group flag 2, back to state 1. Every call ends with func_80051B68 and the
  * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
 void Stg_interactive_object_state(StgRec *obj) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)obj + 0x308); /* PS1-layout: group flags and effect vector */
@@ -342,9 +342,9 @@ void Stg_interactive_object_state(StgRec *obj) {
             s8 v = obj->f0D; /* s8: as an s32, 36 differing lines, 1072 B (tools/formlint.py) */
 
             if (v == 0) {
-                func_80063BC8(PS1_A(&obj->pos), 2, 0, (s8)obj->f0E);
+                Player_post_request(PS1_A(&obj->pos), 2, 0, (s8)obj->f0E);
             } else if (v == 1) {
-                func_80063BC8(PS1_A(&obj->pos), 2, 0, 0);
+                Player_post_request(PS1_A(&obj->pos), 2, 0, 0);
             } else if (v & 0x80) {
                 s32 amount = (((v & 0x7F) << 8) | obj->f0E) * 10; /* multiplied by 10 here and divided back at the call, as the original does (ruling FP5-Q1 (a), user 2026-12-01) */
 
@@ -356,7 +356,7 @@ void Stg_interactive_object_state(StgRec *obj) {
                 s32 c = obj->f0C;
 
                 if (c == 0x40 || c == 0x42) {
-                    func_80063BC8(PS1_A(&obj->pos), 2, 0, 0xC);
+                    Player_post_request(PS1_A(&obj->pos), 2, 0, 0xC);
                 } else {
                     Moji_start_row_message(2, 0, obj->f0E, 0);
                 }
@@ -389,7 +389,7 @@ void Stg_interactive_object_state(StgRec *obj) {
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
-        func_80042314((u8 *)pl);
+        Actor_work_clear((u8 *)pl);
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
         grp->f308 &= 0xFFFD;
@@ -467,7 +467,7 @@ void Stg_interactive_object_talk(u8 *obj) {
         rec->f09 = rec->f09 + 1;
         break;
     case 3:
-        func_8005382C(4, D_8008CE74, -1);
+        Moji_start_slot_message(4, D_8008CE74, -1);
         func_800322A8((u8 *)rec, 1, 0);
         func_8001A050(0x103, &rec->pos);
         rec->f09 = rec->f09 + 1;
@@ -774,7 +774,7 @@ typedef struct {
 } Stg4E0Grp;
 PS1_LAYOUT(Stg4E0Grp, 0x3C);
 
-extern u32 D_8009884C;
+extern u32 Stage_class_40_kind_table;
 extern u8 D_8011C0A4[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
@@ -831,8 +831,8 @@ void Stg_two_child_actor_init(StgRec *obj) {
     grp->f14 = 0;
     grp->f18 = 0;
     /* NEEDED: the table row is read again through obj->f02 / obj->f03 for the descriptor bytes +0xF and +8; caching obj->f02 in a local is 75 lines off (656 -> 648 B). */
-    Chase_init((u8 *)grp + 0x24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
-    life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
+    Chase_init((u8 *)grp + 0x24, PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
+    life = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
     obj->f78 = PS1_A(D_8011C0A4);
     obj->f10 = 0;
     obj->f6E = life;
@@ -2183,7 +2183,7 @@ void func_8010FBB8(ObjHdr *h);
 s32 func_80112918(StgRec *);
 extern u32 D_8011E168[];
 void func_80110018(StgRec *arg0);
-#define HIT_TAB_BYTE9(rec) (PS1_P(u8, *PS1_P(u32, D_8009884C + (rec)->f02 * 4))[(rec)->f03 * 0x10 + 9]) /* PS1-layout: byte +9 of the 16-byte entry (f03) of the table (f02) */
+#define HIT_TAB_BYTE9(rec) (PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + (rec)->f02 * 4))[(rec)->f03 * 0x10 + 9]) /* PS1-layout: byte +9 of the 16-byte entry (f03) of the table (f02) */
 s32 Player_disable_hits_if_alive(void);
 /* Hit test of the two-child actor (its +0x4E0 group): a hit word whose low 24 bits are the damage and with mask
  * 0x18000000 takes it from f6E (f09 4 at 0, except in the opening ruin where Player_disable_hits_if_alive keeps it alive), flashes it
@@ -2334,11 +2334,11 @@ void Stg_actor4e0_init(StgRec *obj) {
     grp->f14 = 0;
     grp->f18 = 0;
     /* codegen: obj->f02 and obj->f0D are read at each use (f02 cached in a local: 67 differing lines; f0D: 69, 388 -> 392 B) */
-    Chase_init(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xF], -0x60);
+    Chase_init(grp->f24, PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 0xF], -0x60);
     STG_SET_HALF_PAIR(grp->f34, grp->f36, 0, 0);
     STG_SET_HALF_PAIR(grp->f38, grp->f3A, 0, 0);
     grp->f3C = obj->pos.w;
-    life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 8] << 4;
+    life = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 8] << 4;
     obj->f78 = PS1_A(D_8011C1B4);
     obj->f10 = 0;
     obj->f6E = life;

@@ -9,7 +9,7 @@
 #include <stdint.h>
 #include <string.h>
 void st1d__St1d_init_actor_and_child(StgRec *);
-extern u32 D_80098844, D_8009884C;
+extern u32 D_80098844, Stage_class_40_kind_table;
 #define BASE 0x140000u
 #define SIZE 0xA20u
 #define TABLE 0x143000u
@@ -61,7 +61,7 @@ static void hud(u8 *r,s32 a,s32 b,s32 c,s32 d) {
 }
 void functest_st1d_St1d_init_actor_and_child(void) {
     static const u8 values[]={0,1,127,128,255};
-    u8 saved[SIZE],tables[0x4000]; u32 globals[]={D_80098844,D_8009884C},address;
+    u8 saved[SIZE],tables[0x4000]; u32 globals[]={D_80098844,Stage_class_40_kind_table},address;
     unsigned i,j,k;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(tables,ps1ram+TABLE,sizeof(tables));
     for(i=0;i<256;i++) {
@@ -70,7 +70,7 @@ void functest_st1d_St1d_init_actor_and_child(void) {
         for(j=0;j<16;j++) { ps1ram[DESC+i*16+j]=(u8)(i*19+j); ps1ram[DESC+0x2000+i*16+j]=(u8)(i*29+j); }
     }
     ft_gen_hook=call; ft_hook_st08_hit=allocate; ft_hook_Hud_row_take=hud;
-    D_80098844=PS1_KSEG0_BASE+TABLE+0x2000; D_8009884C=PS1_KSEG0_BASE+TABLE;
+    D_80098844=PS1_KSEG0_BASE+TABLE+0x2000; Stage_class_40_kind_table=PS1_KSEG0_BASE+TABLE;
     for(change=0;change<2;change++) for(alloc_ok=0;alloc_ok<2;alloc_ok++) for(i=0;i<5;i++) for(j=0;j<5;j++) {
         for(k=0;k<SIZE;k++) expected[k]=(u8)(k*37+i*13+j*7);
         e()[2]=values[i]; e()[0]=values[j];
@@ -81,6 +81,6 @@ void functest_st1d_St1d_init_actor_and_child(void) {
         pending=0; st1d__St1d_init_actor_and_child((StgRec *)R); FT_CHECK(pending==4); image();
     }
     ft_gen_hook=NULL; ft_hook_st08_hit=NULL; ft_hook_Hud_row_take=NULL;
-    D_80098844=globals[0]; D_8009884C=globals[1];
+    D_80098844=globals[0]; Stage_class_40_kind_table=globals[1];
     memcpy(ps1ram+BASE,saved,SIZE); memcpy(ps1ram+TABLE,tables,sizeof(tables));
 }

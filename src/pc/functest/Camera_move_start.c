@@ -3,7 +3,7 @@
  * the camera) and `st03__Stg_step_city_gate_unlock_scene` (the title controller's state 0). Both build a target vector of three words on their stack and pass it; the helper copies FOUR words (a Vec16, the
  * struct assignment at CAMW(0x88)), so a three-word buffer is a stack over-read (AddressSanitizer: stack-buffer-overflow, READ of size 16) and the fourth camera word comes from unrelated host
  * stack storage. The callers now declare four words and set the fourth through PS1_RESIDUE (zero on the host; the PS1 keeps its residue). This test runs the real callers into the real helper
- * on synthetic data (the real Bearing_between_svec, func_8003A13C and Moji_read_u16 too; no double) and checks the camera block they leave:
+ * on synthetic data (the real Bearing_between_svec, Camera_is_blending and Moji_read_u16 too; no double) and checks the camera block they leave:
  *
  *   - CAMW(0x88..0x90) = the target's three words, CAMW(0x94) = 0 (the residue word, zero on the host: on the old code it is whatever the host stack held, normally not zero);
  *   - CAMW(0x3C) = the distance, CAMW(0x40) / CAMW(0x28) = the goal yaw and the current yaw after the short-way-round rule, CAMW(0x44) = the pitch;
@@ -173,7 +173,7 @@ static void run_moji(u32 cur_yaw_word) {
     wr32(SLOT + 0x6C, PS1_KSEG0_BASE | SCRIPT);
 
     ret = Moji_cmd_A5_aim_camera(slot);
-    FT_CHECK(ret == 0); /* func_8003A13C: the helper sets the byte +0xA to 0x40 (bit 7 clear), so the move is not finished */
+    FT_CHECK(ret == 0); /* Camera_is_blending: the helper sets the byte +0xA to 0x40 (bit 7 clear), so the move is not finished */
     check_camera("Moji_cmd_A5_aim_camera", 100, -64 - 0x50, 50, 0x200, 0x830, 0x30 + 0x10, cur);
     FT_CHECK(ps1ram[Q + 1] == 0xA5);
     FT_CHECK(rd32(SLOT) == 0x11010000u);

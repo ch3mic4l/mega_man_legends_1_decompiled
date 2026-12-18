@@ -45,7 +45,7 @@ extern s16 Island_map_page_files[]; /* the same for the three-page mode */
 
 /* The island map screen's step machine (main state 8, step 2; proposed name Island_map_step): returns 1 when the screen is left, else 0. The screen shows a picture of the island (one of its pages: the town
  * with its districts, the gates and portals; seen on the PC build, 2026-10-18) with a blinking marker. Step 0 draws the picture and the marker (Island_map_draw, Island_map_marker_draw) and reads the pad word once
- * (D_800C0C2A, before the calls): TRIANGLE, START or SELECT (0x1009) plays sound 0x83 and leaves (the step stays 0); CROSS, R1 or RIGHT (0x4828, START aside, and none of 0x480) turn to the next page,
+ * (Pad_state_port1_edge, before the calls): TRIANGLE, START or SELECT (0x1009) plays sound 0x83 and leaves (the step stays 0); CROSS, R1 or RIGHT (0x4828, START aside, and none of 0x480) turn to the next page,
  * wrapping to page 0 after the last (3 pages when the mode is above 0, else 2), L1 or LEFT (0x480, none of 0x4828) to the previous one, wrapping to the last when it goes below 0, both with sound 0x82 and on to
  * step 1; both groups together or neither do nothing. Step 1 queues the CD file of the new page (Island_map_page_files_mode0 for mode 0, Island_map_page_files otherwise) and goes to step 2, which waits for the CD to be idle and clears the
  * step (the page picture is redrawn by step 0). Any other step returns 0 and does nothing.
@@ -54,7 +54,7 @@ extern s16 Island_map_page_files[]; /* the same for the three-page mode */
  * store of a conditional value, and the turned-forward page in an s32 (the asm sign-extends it once, before the mode test). Tested with src/pc/functest/Island_map_step.c. */
 s32 Island_map_step(void) {
     IslandMap *map = &Island_map_work;
-    s32 pad = D_800C0C2A[0];
+    s32 pad = Pad_state_port1_edge[0];
 
     switch (map->step) {
     case 0:
@@ -251,7 +251,7 @@ typedef struct {
 } ChannelBlock;
 PS1_LAYOUT(ChannelBlock, 0x38);
 
-extern u16 D_800C0C26[]; /* PadState `now` (+0x26) of the first pad record (D_800C0C2A, the edge word at +0x2A, is declared in startscr.h); [] keeps lui addressing */
+extern u16 Pad_state_port1_now[]; /* PadState `now` (+0x26) of the first pad record (Pad_state_port1_edge, the edge word at +0x2A, is declared in startscr.h); [] keeps lui addressing */
 extern u16 Debug_menu_pad_edges[], Debug_menu_pad_held[]; /* [] keeps lui addressing (outside the gp window) */
 extern s8 Debug_menu_phase[];
 extern u32 Debug_menu_phase_handlers[]; /* code addresses of the handlers picked by the mode byte Debug_menu_phase (PS1_FN) */
@@ -261,15 +261,15 @@ typedef s32 BlockFn(ChannelBlock *);
  * Dispatches on the mode byte at +8 and passes the whole block to
  * the selected open, select or close handler. */
 void Debug_menu_step(void) {
-    PS1_RAM_REF(u16, Debug_menu_pad_edges[0]) = D_800C0C2A[0];
-    PS1_RAM_REF(u16, Debug_menu_pad_held[0]) = D_800C0C26[0];
+    PS1_RAM_REF(u16, Debug_menu_pad_edges[0]) = Pad_state_port1_edge[0];
+    PS1_RAM_REF(u16, Debug_menu_pad_held[0]) = Pad_state_port1_now[0];
     PS1_FN(BlockFn, Debug_menu_phase_handlers[PS1_RAM_REF(s8, Debug_menu_phase[0])])((ChannelBlock *)Debug_menu_work);
 }
 
 extern u32 Debug_menu_panel_handlers[5]; /* code addresses of the five panel handlers (Dbg_menu_step_*), run in order at open (PS1_FN) */
 typedef s32 InitFn(ChannelBlock *);
 
-extern s32 D_8008CACC[], D_8008CAD0[]; /* stage text addresses; [] keeps lui addressing */
+extern s32 Moji_script_table[], D_8008CAD0[]; /* stage text addresses; [] keeps lui addressing */
 
 /* Opens the debug menu at dispatch step 0. Resets the five panels
  * and runs their handlers, then starts the two menu text slots. */
@@ -288,8 +288,8 @@ s32 Debug_menu_open(ChannelBlock *rec) {
         PS1_FN(InitFn, Debug_menu_panel_handlers[panel])(rec);
     }
     rec->w8.byte = 1;
-    func_8005382C(0, D_8008CACC[0], -1);
-    func_8005382C(1, D_8008CAD0[0], -1);
+    Moji_start_slot_message(0, Moji_script_table[0], -1);
+    Moji_start_slot_message(1, D_8008CAD0[0], -1);
     return 0;
 }
 

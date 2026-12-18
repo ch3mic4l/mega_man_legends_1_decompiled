@@ -285,7 +285,7 @@ void Title_copy_image_blocks(void) {
     func_800176DC(D_800AD168 + 0x1300, D_80098B70 + 0x200, 8);
 }
 
-extern u16 D_800C1B70[];     /* the fade level, a signed halfword (read as s16); extent unknown, an incomplete array keeps absolute addressing */
+extern u16 Game_fade_level[];     /* the fade level, a signed halfword (read as s16); extent unknown, an incomplete array keeps absolute addressing */
 extern u16 Fade_palette_image[];     /* 16-bit (5-5-5, bit 15 the mask) colours, 256 per row; the darkened copy is 0x2000 colours further */
 typedef struct {
     u16 x; /* of a 128-colour run in Fade_palette_image */
@@ -301,7 +301,7 @@ extern PalRun Fade_palette_runs[]; /* two runs */
  * every 5-bit channel loses 8, and at 0..0x20 it loses 0x12 (never below 0). Other levels copy the colours unchanged.
  * Bit 15 is preserved. */
 void Fade_build_darkened_palettes(void) {
-    s32 fade_level = (s16)D_800C1B70[0];
+    s32 fade_level = (s16)Game_fade_level[0];
     u32 run_index;
     u32 colour_index;
     u16 *palette = Fade_palette_image;
@@ -372,12 +372,12 @@ void Fade_draw_overlay(void) {
 }
 
 /* The head of the block at Fade_ctl (PS1-layout): the fade task's control record. The mode and the other fields are also reached by the
- * single-symbol names D_80098A69 .. Fade_overlay_colour below; the record is the declared object so that an access through it has its extent. */
+ * single-symbol names Fade_ctl_phase .. Fade_overlay_colour below; the record is the declared object so that an access through it has its extent. */
 typedef struct {
     s8 kind; /* +0, the routine the task runs (Fade_task_handlers) / the request's mode */
     s8 mode; /* +1, the phase */
     u8 pad2[2];
-    u8 b4;   /* +4, the stage-load steps' counter (D_80098A6C); Fade_start_task clears it with the three bytes after it as one word */
+    u8 b4;   /* +4, the stage-load steps' counter (Fade_ctl_counter); Fade_start_task clears it with the three bytes after it as one word */
     u8 b5;   /* +5..+7 are cleared with the counter */
     u8 b6;
     u8 b7;
@@ -389,11 +389,11 @@ typedef struct {
 PS1_LAYOUT(FadeCtl, 0x10);
 extern FadeCtl Fade_ctl;
 
-extern s8 D_80098A6A, D_80098A6B;
-extern s8 D_80098A6C; /* the stage-load steps' counter: FadeCtl.b4, the low byte of the word Fade_start_task clears whole */
+extern s8 Fade_ctl_step, Fade_ctl_substep;
+extern s8 Fade_ctl_counter; /* the stage-load steps' counter: FadeCtl.b4, the low byte of the word Fade_start_task clears whole */
 extern s16 Fade_timer[];
 
-extern u8 D_80098A69;
+extern u8 Fade_ctl_phase;
 extern u16 Fade_rate;
 extern s16 Fade_request_times[]; /* the fade time for each group of eight requests */
 extern u16 Fade_request_rates[]; /* the rate for each of the four requests of a group */
@@ -426,57 +426,57 @@ void Fade_start_task(u32 request) {
         break;
     case 16: case 17: case 18:
         Fade_ctl.kind = 2;
-        D_80098A6B = request - 0x10;
-        D_80098A69 = 0;
-        D_80098A6A = 0;
+        Fade_ctl_substep = request - 0x10;
+        Fade_ctl_phase = 0;
+        Fade_ctl_step = 0;
         PS1_SET_BYTE_QUAD(Fade_ctl.b4, Fade_ctl.b5, Fade_ctl.b6, Fade_ctl.b7, 0, 0, 0, 0);
         Fade_timer[0] = -1;
         break;
     case 19:
         Fade_ctl.kind = 2;
-        D_80098A69 = 1;
-        D_80098A6A = 0;
-        D_80098A6B = 0;
+        Fade_ctl_phase = 1;
+        Fade_ctl_step = 0;
+        Fade_ctl_substep = 0;
         PS1_SET_BYTE_QUAD(Fade_ctl.b4, Fade_ctl.b5, Fade_ctl.b6, Fade_ctl.b7, 0, 0, 0, 0);
         Fade_timer[0] = -1;
         break;
     case 20:
         Fade_ctl.kind = 2;
-        D_80098A69 = 2;
-        D_80098A6A = 0;
-        D_80098A6B = 0;
+        Fade_ctl_phase = 2;
+        Fade_ctl_step = 0;
+        Fade_ctl_substep = 0;
         PS1_SET_BYTE_QUAD(Fade_ctl.b4, Fade_ctl.b5, Fade_ctl.b6, Fade_ctl.b7, 0, 0, 0, 0);
         Fade_timer[0] = -1;
         break;
     case 21:
         Fade_ctl.kind = 2;
-        D_80098A69 = 3;
-        D_80098A6A = 0;
-        D_80098A6B = 0;
+        Fade_ctl_phase = 3;
+        Fade_ctl_step = 0;
+        Fade_ctl_substep = 0;
         PS1_SET_BYTE_QUAD(Fade_ctl.b4, Fade_ctl.b5, Fade_ctl.b6, Fade_ctl.b7, 0, 0, 0, 0);
         Fade_timer[0] = -1;
         break;
     case 22:
         Fade_ctl.kind = 2;
-        D_80098A69 = 4;
-        D_80098A6A = 0;
-        D_80098A6B = 0;
+        Fade_ctl_phase = 4;
+        Fade_ctl_step = 0;
+        Fade_ctl_substep = 0;
         PS1_SET_BYTE_QUAD(Fade_ctl.b4, Fade_ctl.b5, Fade_ctl.b6, Fade_ctl.b7, 0, 0, 0, 0);
         Fade_timer[0] = -1;
         break;
     case 23:
         Fade_ctl.kind = 2;
-        D_80098A69 = 5;
-        D_80098A6A = 0;
-        D_80098A6B = 0;
+        Fade_ctl_phase = 5;
+        Fade_ctl_step = 0;
+        Fade_ctl_substep = 0;
         PS1_SET_BYTE_QUAD(Fade_ctl.b4, Fade_ctl.b5, Fade_ctl.b6, Fade_ctl.b7, 0, 0, 0, 0);
         Fade_timer[0] = -1;
         break;
     default:
         Fade_ctl.kind = 2;
-        D_80098A69 = 0;
-        D_80098A6A = 0;
-        D_80098A6B = 0;
+        Fade_ctl_phase = 0;
+        Fade_ctl_step = 0;
+        Fade_ctl_substep = 0;
         PS1_SET_BYTE_QUAD(Fade_ctl.b4, Fade_ctl.b5, Fade_ctl.b6, Fade_ctl.b7, 0, 0, 0, 0);
         Fade_timer[0] = -1;
         break;
@@ -502,7 +502,7 @@ void Fade_dispatch_task(void) {
     PS1_FN(ModeFn, Fade_task_handlers[Fade_ctl.kind])();
 }
 
-extern u8 D_80098A69;
+extern u8 Fade_ctl_phase;
 void Thread_yield_with_value(s16 arg0);
 
 /* MATCHING (m7-swfix19; was FUNCTIONAL): the C was already byte for byte the asm (`tools/diff.py Fade_task` with the #ifdef dropped:
@@ -559,19 +559,19 @@ void Fade_task(void) {
 }
 
 extern u32 Load_screen_step_handlers[]; /* code addresses of the stage-load steps */
-extern u8 Load_screen_phase_steps[];  /* step numbers, four per phase D_80098A69, indexed by D_80098A6A */
+extern u8 Load_screen_phase_steps[];  /* step numbers, four per phase Fade_ctl_phase, indexed by Fade_ctl_step */
 
 /* MATCHING (m7-swfix19; was FUNCTIONAL, 2 lines off): the step table is held in a local and its phase row formed first, (steps + phase * 4)[step];
  * indexing Load_screen_phase_steps[phase * 4 + step] directly adds the step to the row offset before the table (the two addu swapped). Never returns (a task
  * entry). */
 
-/* The stage-load task (never returns): runs the step routine the tables name for the phase (D_80098A69) and step (D_80098A6A), then yields a frame.
+/* The stage-load task (never returns): runs the step routine the tables name for the phase (Fade_ctl_phase) and step (Fade_ctl_step), then yields a frame.
  * Name source: behaviour (the loading task that runs the Load_screen_* steps of Load_screen_step_handlers; m7-swfix19). */
 void Load_screen_task(void) {
     u8 *steps = Load_screen_phase_steps;
 
     for (;;) {
-        PS1_FN(ModeFn, Load_screen_step_handlers[(steps + (s8)D_80098A69 * 4)[D_80098A6A]])();
+        PS1_FN(ModeFn, Load_screen_step_handlers[(steps + (s8)Fade_ctl_phase * 4)[Fade_ctl_step]])();
         Thread_yield_with_value(1);
     }
 }
@@ -589,9 +589,9 @@ void Load_screen_quads_init(void);
 /* Entry 0 of the loading task's step table Load_screen_step_handlers, the same code as entry 7, Load_screen_begin_step (hence the name).
  * Stage-load step 0 of the phase: once the frame's buffer byte (scratchpad 0) is nonzero it zeroes the two display buffers' drawing offsets
  * and flags, calls Moji_work_stop_all, sets the three flags Frame_skip_draw_otag / Frame_skip_scene_draw / Frame_prim_bank, builds the loading-screen primitives with
- * Load_screen_quads_init and goes to sub-step 1; sub-step 1 returns to 0 and advances the step D_80098A6A. */
+ * Load_screen_quads_init and goes to sub-step 1; sub-step 1 returns to 0 and advances the step Fade_ctl_step. */
 void Load_screen_begin_step0(void) {
-    switch (D_80098A6B) {
+    switch (Fade_ctl_substep) {
     case 0:
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) != 0) {
             D_800C0C66 = 0;
@@ -608,26 +608,26 @@ void Load_screen_begin_step0(void) {
             Frame_skip_draw_otag = 1;
             Frame_skip_scene_draw = 1;
             Frame_prim_bank = 1;
-            D_80098A6B = D_80098A6B + 1;
+            Fade_ctl_substep = Fade_ctl_substep + 1;
             Load_screen_quads_init();
         }
         break;
     case 1:
-        D_80098A6B = 0;
-        D_80098A6A += 1;
+        Fade_ctl_substep = 0;
+        Fade_ctl_step += 1;
         break;
     }
 }
 
 /* Loading-screen step (entry 7 of the step table Load_screen_step_handlers, which the loading task Load_screen_task runs once per frame): waits until the frame's buffer byte (scratchpad 0) is
  * non-zero, then clears the drawing offsets and clip flags of the two display records, calls Moji_work_stop_all (closes the message windows), sets the three busy flags Frame_skip_draw_otag,
- * Frame_skip_scene_draw and Frame_prim_bank, builds the loading screen's primitives (Load_screen_quads_init) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte D_80098A6A.
+ * Frame_skip_scene_draw and Frame_prim_bank, builds the loading screen's primitives (Load_screen_quads_init) and goes to sub-state 1; sub-state 1 returns to 0 and advances the step byte Fade_ctl_step.
  * No arguments, no result. The same code as entry 0, Load_screen_begin_step0 (named for it when it matched, m7-swfix18; the compiler makes a jump table for that copy only). The names of the
- * step, sub-step and phase bytes (D_80098A6A, D_80098A6B, D_80098A69) are not given: the same bytes are the state of the fade effect (Fade_start_task) and the writers of Fade_ctl
+ * step, sub-step and phase bytes (Fade_ctl_step, Fade_ctl_substep, Fade_ctl_phase) are not given: the same bytes are the state of the fade effect (Fade_start_task) and the writers of Fade_ctl
  * are not all traced.
  * Name source: behaviour (it starts a loading screen: the busy flags, the cleared display records and the screen's primitives). */
 void Load_screen_begin_step(void) {
-    switch (D_80098A6B) {
+    switch (Fade_ctl_substep) {
     case 0:
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) != 0) {
             D_800C0C66 = 0;
@@ -644,18 +644,18 @@ void Load_screen_begin_step(void) {
             Frame_skip_draw_otag = 1;
             Frame_skip_scene_draw = 1;
             Frame_prim_bank = 1;
-            D_80098A6B = D_80098A6B + 1;
+            Fade_ctl_substep = Fade_ctl_substep + 1;
             Load_screen_quads_init();
         }
         break;
     case 1:
-        D_80098A6B = 0;
-        D_80098A6A += 1;
+        Fade_ctl_substep = 0;
+        Fade_ctl_step += 1;
         break;
     }
 }
 
-/* MATCHING (m7-swfix19; was FUNCTIONAL): the sub-step advance written `D_80098A6B++` (found by a 15-min farm permuter run, reduced by hand);
+/* MATCHING (m7-swfix19; was FUNCTIONAL): the sub-step advance written `Fade_ctl_substep++` (found by a 15-min farm permuter run, reduced by hand);
  * the switch compiles to branches, so the recorded jump-table blocker (docs/rodata.md) never applied (`make check` byte-identical). */
 /* Stage-load step: waits for the buffer byte (scratchpad 0) to be 0 and the flags Frame_skip_scene_draw / Frame_prim_bank to clear, then, with the byte
  * nonzero and Frame_skip_scene_draw clear, sets the two display buffers' drawing offsets (0x100) and flags, clears Frame_skip_draw_otag and goes to sub-step 1;
@@ -663,7 +663,7 @@ void Load_screen_begin_step(void) {
  * Name source: behaviour, and its slot: entry 1 of the step table Load_screen_step_handlers, a near twin of entry 8 (Load_screen_end_step, proposed
  * Load_screen_end_step) that also clears Frame_prim_bank (m7-swfix19; the suffix as Load_screen_begin_step0's). */
 void Load_screen_end_step1(void) {
-    switch (D_80098A6B) {
+    switch (Fade_ctl_substep) {
     case 0:
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) == 0) {
             if (Frame_skip_scene_draw != 0) {
@@ -686,7 +686,7 @@ void Load_screen_end_step1(void) {
             Frame_skip_draw_otag = 0;
             Frame_skip_scene_draw = 0;
             Frame_prim_bank = 0;
-            D_80098A6B++; /* codegen: with `+= 1` the add is scheduled after the 0x100 stores, which then come first: 22 differing lines, score 820 */
+            Fade_ctl_substep++; /* codegen: with `+= 1` the add is scheduled after the 0x100 stores, which then come first: 22 differing lines, score 820 */
         }
         break;
     case 1:
@@ -708,7 +708,7 @@ void Load_screen_end_step1(void) {
 /* MATCHING (m7-swfix21; was FUNCTIONAL, 16 differing lines): the sub-state step is the block's last statement and written `++` (cc1 still adds early, from the
  * switch's load, and stores last; `+= 1` there is 22 lines). Native test src/pc/functest/Load_screen_end_step.c (kept). */
 void Load_screen_end_step(void) {
-    switch (D_80098A6B) {
+    switch (Fade_ctl_substep) {
     case 0:
         if (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) == 0) {
             if (Frame_skip_scene_draw != 0) {
@@ -731,7 +731,7 @@ void Load_screen_end_step(void) {
             D_800C0D03 = 1;
             Frame_skip_draw_otag = 0;
             Frame_skip_scene_draw = 0;
-            D_80098A6B++;
+            Fade_ctl_substep++;
         }
         break;
     case 1:
@@ -776,10 +776,10 @@ void Load_screen_spin_step(void) {
     u8 (*corner)[4];
 
     corner = (u8 (*)[4])&Load_screen_source_points[18]; /* PS1-layout: the corner table right after the 18 points */
-    step = D_80098A6C;
+    step = Fade_ctl_counter;
     Frame_skip_draw_otag = 0;
     quad = Load_screen_quads[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))];
-    pic = D_80098A6B;
+    pic = Fade_ctl_substep;
     if ((step & 3) == 0) {
         col = Load_screen_picture_colours[pic][0];
     } else {
@@ -809,13 +809,13 @@ void Load_screen_spin_step(void) {
         quad->y3 = Load_screen_points[corner[i][3]].y;
         addPrim(&PS1_P(ShadeDB, D_80098934[0])->ot2, quad);
     }
-    D_80098A6C++;
-    if (D_80098A6C >= 0x40) {
+    Fade_ctl_counter++;
+    if (Fade_ctl_counter >= 0x40) {
         Fade_overlay_enable[0] = 1;
         Fade_ctl.kind = 0;
-        D_80098A6B = 0;
+        Fade_ctl_substep = 0;
         Fade_overlay_colour = 0xFF;
-        D_80098A6A++;
+        Fade_ctl_step++;
     }
 }
 #else
@@ -844,7 +844,7 @@ void Load_screen_expand_ring(void) {
     ShadeDB *ot_head;
     ShadeDB *ot_end;
 
-    switch (D_80098A6B) {
+    switch (Fade_ctl_substep) {
     case 0:
         for (i = 0; i < 32; i++) {
             Load_screen_ring_sincos[i].cos = rcos((u32)i << 7);
@@ -861,11 +861,11 @@ void Load_screen_expand_ring(void) {
             }
             SetDrawMode(&Load_screen_draw_modes[scale], 1, 1, 0x140, NULL);
         }
-        D_80098A6B = D_80098A6B + 1;
+        Fade_ctl_substep = Fade_ctl_substep + 1;
         break;
     case 1:
         ot_head = PS1_P(ShadeDB, D_80098934[0]);
-        scale = PS1_RAM_REF(s8, D_80098A6C) * 4;
+        scale = PS1_RAM_REF(s8, Fade_ctl_counter) * 4;
         Frame_skip_draw_otag = 0;
         for (i = 0; i < 32; i++) {
             next_vertex = i + 1;
@@ -883,13 +883,13 @@ void Load_screen_expand_ring(void) {
         }
         ot_end = PS1_P(ShadeDB, D_80098934[0]);
         addPrim(&ot_end->ot2, &Load_screen_draw_modes[buf_idx]);
-        PS1_RAM_REF(s8, D_80098A6C) = PS1_RAM_REF(FadeCtl, Fade_ctl).b4 + 1;
-        if (PS1_RAM_REF(s8, D_80098A6C) >= 0x40) {
+        PS1_RAM_REF(s8, Fade_ctl_counter) = PS1_RAM_REF(FadeCtl, Fade_ctl).b4 + 1;
+        if (PS1_RAM_REF(s8, Fade_ctl_counter) >= 0x40) {
             Fade_overlay_enable[0] = 1;
             PS1_RAM_REF(FadeCtl, Fade_ctl).kind = 0;
-            D_80098A6B = 0;
+            Fade_ctl_substep = 0;
             Fade_overlay_colour = 0xFF;
-            D_80098A6A = D_80098A6A + 1;
+            Fade_ctl_step = Fade_ctl_step + 1;
         }
         break;
     }
@@ -903,11 +903,11 @@ void Load_screen_expand_ring(void) {
 
 /* Stage-load step (a ModeFn; entry 4 of Load_screen_step_handlers, step 1 of phase 2 in Load_screen_phase_steps): a ring of 32 quads around the screen centre (0xA0,
  * 0x78), black at the inner edge and white at the outer, linked into the third ordering-table entry of the current buffer. Sub-state 0
- * (D_80098A6B) fills the cos/sin table, sets up both buffers' quads (POLY_G4, semi-transparent code 0x3A, inner colours 0, outer 0xFFFFFF)
- * and draw-mode packets, sets the counter (a byte of D_80098A6C) to 0x3C and goes on. Sub-state 1 puts the inner edge at four times the
+ * (Fade_ctl_substep) fills the cos/sin table, sets up both buffers' quads (POLY_G4, semi-transparent code 0x3A, inner colours 0, outer 0xFFFFFF)
+ * and draw-mode packets, sets the counter (a byte of Fade_ctl_counter) to 0x3C and goes on. Sub-state 1 puts the inner edge at four times the
  * counter pixels and the outer at 210, links the quads and counts the counter down; at 0 it sets it to 5 and advances the sub-state.
  * Sub-state 2 counts it down again, inner radius four times the counter, outer sixteen times it plus 16; at 0 it also sets the fade overlay
- * (Fade_overlay_enable = 1, Fade_overlay_colour = 0xFF), clears the mode Fade_ctl and the sub-state and advances the step D_80098A6A. */
+ * (Fade_overlay_enable = 1, Fade_overlay_colour = 0xFF), clears the mode Fade_ctl and the sub-state and advances the step Fade_ctl_step. */
 void Load_screen_close_ring(void) {
     s32 i;
     s32 buf; /* sub-state 2: the buffer byte */
@@ -919,7 +919,7 @@ void Load_screen_close_ring(void) {
     s32 cnt, buf1; /* sub-state 2: the counter; sub-state 1: the buffer byte */
     ShadeDB *db2, *last_db1, *last_db2; /* sub-state 2 loop db; each sub-state's reload for the draw-mode packet */
 
-    switch (D_80098A6B) {
+    switch (Fade_ctl_substep) {
     case 0:
         for (i = 0; i < 32; i++) {
             Load_screen_ring_sincos[i].cos = rcos((u32)i << 7);
@@ -938,12 +938,12 @@ void Load_screen_close_ring(void) {
             }
             SetDrawMode(&Load_screen_draw_modes[k], 1, 1, 0x140, NULL);
         }
-        D_80098A6C = 0x3C;
-        D_80098A6B++;
+        Fade_ctl_counter = 0x3C;
+        Fade_ctl_substep++;
         break;
     case 1:
         db = PS1_P(ShadeDB, D_80098934[0]);
-        k = *(s8 *)&D_80098A6C * 4;
+        k = *(s8 *)&Fade_ctl_counter * 4;
         Frame_skip_draw_otag = 0;
         for (i = 0; i < 32; i++) {
             buf1 = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
@@ -961,22 +961,22 @@ void Load_screen_close_ring(void) {
         last_db1 = PS1_P(ShadeDB, D_80098934[0]);
         addPrim(&last_db1->ot2, &Load_screen_draw_modes[buf1]);
         if (--*(s8 *)&PS1_RAM_REF(FadeCtl, Fade_ctl).b4 == 0) {
-            D_80098A6C = 5;
-            D_80098A6B++;
+            Fade_ctl_counter = 5;
+            Fade_ctl_substep++;
         }
         break;
     case 2:
-        left = (u8)D_80098A6C - 1;
-        *(u8 *)&D_80098A6C = left;
+        left = (u8)Fade_ctl_counter - 1;
+        *(u8 *)&Fade_ctl_counter = left;
         left = (s8)left;
         cnt = left;
         k = cnt * 4;
         if (cnt == 0) {
             Fade_overlay_enable[0] = 1;
             Fade_ctl.kind = 0;
-            D_80098A6B = 0;
+            Fade_ctl_substep = 0;
             Fade_overlay_colour = 0xFF;
-            D_80098A6A = (u8)D_80098A6A + 1;
+            Fade_ctl_step = (u8)Fade_ctl_step + 1;
         }
         outer = cnt * 16 + 0x10;
         db2 = PS1_P(ShadeDB, D_80098934[0]);
@@ -1016,7 +1016,7 @@ void Load_screen_bands_close(void) {
     ShadeDB *shade_db;
     u32 *display_address;
 
-    switch (D_80098A6B) {
+    switch (Fade_ctl_substep) {
     case 0:
         for (buf_or_edge = 0; buf_or_edge < 2; buf_or_edge++) {
             for (band_no = 0; band_no < 2; band_no++) {
@@ -1029,12 +1029,12 @@ void Load_screen_bands_close(void) {
             }
             SetDrawMode(&Load_screen_draw_modes[buf_or_edge], 1, 1, 0x140, NULL);
         }
-        D_80098A6C = 0x3C;
-        D_80098A6B = (u8)D_80098A6B + 1;
+        Fade_ctl_counter = 0x3C;
+        Fade_ctl_substep = (u8)Fade_ctl_substep + 1;
         break;
     case 1:
         disp_buf = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
-        buf_or_edge = (0x3C - D_80098A6C) * 3;
+        buf_or_edge = (0x3C - Fade_ctl_counter) * 3;
         display_address = D_80098934;
         shade_db = PS1_P(ShadeDB, *display_address);
         Frame_skip_draw_otag = 0;
@@ -1058,13 +1058,13 @@ void Load_screen_bands_close(void) {
         active_band->y3 = 0xF0;
         addPrim(&shade_db->ot2, active_band);
         addPrim(&shade_db->ot2, &Load_screen_draw_modes[disp_buf]);
-        D_80098A6C = *(u8 *)&D_80098A6C - 1;
-        if (D_80098A6C == 0) {
+        Fade_ctl_counter = *(u8 *)&Fade_ctl_counter - 1;
+        if (Fade_ctl_counter == 0) {
             Fade_overlay_enable[0] = 1;
             Fade_ctl.kind = 0;
-            D_80098A6B = 0;
+            Fade_ctl_substep = 0;
             Fade_overlay_colour = 0xFF;
-            D_80098A6A = (u8)D_80098A6A + 1;
+            Fade_ctl_step = (u8)Fade_ctl_step + 1;
         }
         break;
     }
@@ -1077,7 +1077,7 @@ extern TILE Load_screen_grey_tiles[];
 void Load_screen_step_grey_overlay(void) {
     s32 buffer_index;
 
-    switch (D_80098A6B) {
+    switch (Fade_ctl_substep) {
     case 0:
         for (buffer_index = 0; buffer_index < 2; buffer_index++) {
             u32 *words = (u32 *)&Load_screen_grey_tiles[buffer_index]; /* PS1-layout: the TILE's tag, rgb+code, xy and wh words, written as the asm does */
@@ -1087,8 +1087,8 @@ void Load_screen_step_grey_overlay(void) {
             words[3] = 0x00F00140;
             SetDrawMode(&Load_screen_draw_modes[buffer_index], 1, 1, 0x140, NULL);
         }
-        PS1_RAM_REF(s8, D_80098A6C) = 0x3F;
-        D_80098A6B = D_80098A6B + 1;
+        PS1_RAM_REF(s8, Fade_ctl_counter) = 0x3F;
+        Fade_ctl_substep = Fade_ctl_substep + 1;
         break;
     case 1: {
         u32 buffer = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
@@ -1097,13 +1097,13 @@ void Load_screen_step_grey_overlay(void) {
         addPrim(&db->ot2, &Load_screen_grey_tiles[buffer]);
         addPrim(&db->ot2, &Load_screen_draw_modes[buffer]);
         Frame_skip_draw_otag = 0;
-        PS1_RAM_REF(s8, D_80098A6C) = PS1_RAM_REF(FadeCtl, Fade_ctl).b4 - 1;
-        if (PS1_RAM_REF(s8, D_80098A6C) == 0) {
+        PS1_RAM_REF(s8, Fade_ctl_counter) = PS1_RAM_REF(FadeCtl, Fade_ctl).b4 - 1;
+        if (PS1_RAM_REF(s8, Fade_ctl_counter) == 0) {
             Fade_overlay_enable[0] = 1;
             PS1_RAM_REF(FadeCtl, Fade_ctl).kind = 0;
-            D_80098A6B = 0;
+            Fade_ctl_substep = 0;
             Fade_overlay_colour = 0xFF;
-            D_80098A6A += 1;
+            Fade_ctl_step += 1;
         }
         break;
     }
@@ -1502,7 +1502,7 @@ extern s16 D_800AD144[], Sound_source_level[], Sound_sequence_level[], Sound_mas
 extern s16 Sound_source_fade;
 extern u8 Sound_reserved_voices[], Sound_previous_reserved_voices[], Sound_reverb_step[];
 extern u32 Sound_current_reverb[];
-extern u8 D_80098840; /* gp-relative */
+extern u8 Sound_fade_step; /* gp-relative */
 extern u32 Sound_listener_actor;            /* the address of the player's actor record */
 extern s8 Sound_player_slot_mode[]; /* as declared below */
 
@@ -1526,7 +1526,7 @@ void Sound_init(void) {
     Sound_queue_tail = PS1_A(Sound_command_queue);
     Sound_source_level[0] = 0x40;
     Sound_sequence_level[0] = 0x64;
-    D_80098840 = 4;
+    Sound_fade_step = 4;
     D_80098788 = 0;
     D_80098958 = 0;
     D_800AD144[0] = 0x7F;
@@ -1581,14 +1581,14 @@ void Music_request_area_sequence(void) {
     }
 }
 
-extern u8 D_800BE6D8[];
+extern u8 Effect_sprite_queue[];
 
 /* Appends a kind-0 command to the sound command queue (0x14-byte records from Sound_command_queue, tail Sound_queue_tail): command number `id` (+2) and the two words `word_a` (+4) and `word_b` (+8); dropped when the queue is full. Sound_frame_step runs the queue. */
 void Sound_queue_command(u16 id, s32 word_a, s32 word_b) {
     u8 *queue_tail = PS1_P(u8, Sound_queue_tail);
     u8 *rec;
 
-    if (queue_tail == D_800BE6D8) {
+    if (queue_tail == Effect_sprite_queue) {
         return;
     }
     queue_tail[0] = 0;
@@ -1609,7 +1609,7 @@ s32 func_8001A050(s32 id, StgPos *at) {
     u8 *rec;
     s32 *pos = (s32 *)at;
 
-    if (queue_tail != D_800BE6D8) {
+    if (queue_tail != Effect_sprite_queue) {
         queue_tail[0] = 1;
         rec = PS1_P(u8, Sound_queue_tail);
         *(s16 *)(rec + 2) = id;
@@ -1990,7 +1990,7 @@ void Sound_command_start_sequence(u8 *request) {
     }
 }
 
-extern u8 D_80098AD1[]; /* the SeqSlot table's b1 byte at its own linker label */
+extern u8 Sound_sequence_slot_counts[]; /* the SeqSlot table's b1 byte at its own linker label */
 s16 SsSepOpen(u32 addr, s16 vab_id, s16 seq_num);
 void SsSepPlay(s16 access_num, s16 seq_num, s8 play_mode, s16 l_count);
 
@@ -2032,7 +2032,7 @@ void Sound_command_start_sep(u8 *request) {
         }
     }
     sep_offset = sep_index * 8;
-    slot->acc = SsSepOpen(*(u32 *)(Sound_sequence_slot_data + sep_offset), Sound_bank_slots[bank_index].v, D_80098AD1[sep_offset]);
+    slot->acc = SsSepOpen(*(u32 *)(Sound_sequence_slot_data + sep_offset), Sound_bank_slots[bank_index].v, Sound_sequence_slot_counts[sep_offset]);
     slot->prio = cmd[2] & 0xF;
     slot->mode = 1;
     if (slot->acc != -1) {
@@ -2047,7 +2047,7 @@ void Sound_command_start_sep(u8 *request) {
     }
 }
 
-extern u8 D_80098840;
+extern u8 Sound_fade_step;
 
 /* Applies one mix fade step, down with bit 0 or up with bit 1.
  * Clamps the level at 0 or 0x7F respectively. Returns 1 while
@@ -2058,13 +2058,13 @@ s32 Sound_step_mix_fade(s32 direction, u16 *level) {
     if (direction & 3) {
         moving = 1;
         if (direction & 1) {
-            *level -= D_80098840;
+            *level -= Sound_fade_step;
             if ((s16)*level <= 0) {
                 *level = 0;
                 moving = 0;
             }
         } else {
-            *level += D_80098840;
+            *level += Sound_fade_step;
             if ((s16)*level >= 0x7F) {
                 *level = 0x7F;
                 moving = 0;
@@ -2285,7 +2285,7 @@ extern s32 Cd_state;
 extern u8 D_800988D0;
 extern u8 Cd_error_flags;
 extern u8 Cd_result[8]; /* the 8-byte result buffer every CdControl / CdSync of the loader fills; byte 0 is the status */
-extern u8 D_80098AB8[];
+extern u8 Cd_last_status[];
 extern CdFileEntry Cd_file_table[];
 extern u8 Cd_ring_flags[10]; /* 1 = slot filled, indexed like Cd_sector_ring */
 
@@ -2525,11 +2525,11 @@ c2:
         Cd_control_b_retry(2, pos, Cd_result);
         Cd_control_b_retry(0x1B, NULL, Cd_result);
         Cd_state_ticks = 0;
-        D_80098AB8[0] = Cd_result[0];
+        Cd_last_status[0] = Cd_result[0];
     }
     Cd_state += 1;
 c3:
-    if (!(D_80098AB8[0] & 0x20)) {
+    if (!(Cd_last_status[0] & 0x20)) {
         Cd_state_ticks += 1;
         if ((u32)Cd_state_ticks >= 0x96) {
             Cd_error_flags |= 0x10;
@@ -2553,7 +2553,7 @@ INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_state_read_range);
  * order on the typed names: 470 differing lines, score 21,803, 2,840 B to 252 lines, 3,640, 3,232 B against 3,236 (tools/diff.py --nonmatching):
  * the work block through pointers made at the top of the loop body (w, its parameters q = w + 2, the bank words r = w + 7) and, where the asm uses
  * the absolute address, through Cd_chunk_work itself; the sector address as `(Cd_ring_read_slot << 11) + ring`; the texture-page row written out twice; the
- * sequence table through its own symbols (Sound_sequence_slot_data, D_80098AD1). m7-bigcodegen3b: the scoped sequence offsets take the linked comparison
+ * sequence table through its own symbols (Sound_sequence_slot_data, Sound_sequence_slot_counts). m7-bigcodegen3b: the scoped sequence offsets take the linked comparison
  * from 237 to 228 differing lines (score 3890 to 2480), at 3232 B against 3236 B. Left: the record pointer and x in each other's registers, the shared 0x20
  * of type 1 and the sequence table's index reloads. The loader's chunk dispatcher: Cd_state 0..2 start the read (as
  * Cd_state_read_buffer does), state 3 consumes the sectors the ring holds, one by one: sub-state Cd_chunk_substate 0 reads a record header (type,
@@ -2753,7 +2753,7 @@ void Cd_state_read_chunks(void) {
                     offset = rec[3] * 8;
                     if (((u8 *)&Sound_sequence_slots)[offset] != rec[4]) { /* PS1-layout */
                         ((u8 *)&Sound_sequence_slots)[offset] = rec[4]; /* PS1-layout */
-                        D_80098AD1[offset] = rec[5];
+                        Sound_sequence_slot_counts[offset] = rec[5];
                         *(u8 *)&Cd_chunk_work[6] = 1;
                     }
                     break;
@@ -2962,7 +2962,7 @@ typedef struct CdChunkRange {
     u32 start;
     u32 end;
 } CdChunkRange;
-extern CdChunkRange D_800989B8;
+extern CdChunkRange Cd_current_chunk_range;
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
@@ -2990,13 +2990,13 @@ void Cd_supervise(void) {
     }
     if (D_800988D0 == 2) {
         Cd_control_b_retry(1, NULL, Cd_result);
-        D_80098AB8[0] = Cd_result[0];
+        Cd_last_status[0] = Cd_result[0];
         if (Cd_result[0] & 0x20) {
             Cd_control_b_retry(0x11, NULL, Cd_result);
             Cd_play_sector = CdPosToInt(D_80098A9D);
             if (Cd_play_sector >= Cd_read_end_sector) {
-                if (D_800989B8.end & 0x40000000) {
-                    Cd_enqueue_4_id(D_800989B8.id);
+                if (Cd_current_chunk_range.end & 0x40000000) {
+                    Cd_enqueue_4_id(Cd_current_chunk_range.id);
                 } else {
                     Cd_pause_drive();
                 }
@@ -3042,7 +3042,7 @@ void Cd_pause_plain(void) {
 }
 
 
-/* Like Cd_pause_plain, but first fades the CD audio out (mix volume 0x7F down to 1) and sets bit 15 of Sound_mixer_flags[0]; also clears D_800988D0 and the status byte D_80098AB8[0]. */
+/* Like Cd_pause_plain, but first fades the CD audio out (mix volume 0x7F down to 1) and sets bit 15 of Sound_mixer_flags[0]; also clears D_800988D0 and the status byte Cd_last_status[0]. */
 void Cd_pause_drive(void) {
     s32 volume = 0x7F;
 
@@ -3056,7 +3056,7 @@ void Cd_pause_drive(void) {
     CdSyncCallback(Cd_sync_cb);
     Cd_control_retry(9, NULL, Cd_result);
     D_800988D0 = 0;
-    D_80098AB8[0] = 0;
+    Cd_last_status[0] = 0;
 }
 
 
@@ -3350,7 +3350,7 @@ void Cd_enqueue_2(s32 file, s32 routine, s32 extra) {
 extern u32 Cd_chunk_file_tables[];
 extern u32 Cd_chunk_record_tables[];
 
-/* Appends a kind-4 request for chunk id `id` (bits 28..29 pick the tables Cd_chunk_file_tables / Cd_chunk_record_tables, bits 16..27 the entry, the low 16 bits the record; bit 30 is kept as a flag in the end offset), and remembers the id and the range of the current request in D_800989B8. */
+/* Appends a kind-4 request for chunk id `id` (bits 28..29 pick the tables Cd_chunk_file_tables / Cd_chunk_record_tables, bits 16..27 the entry, the low 16 bits the record; bit 30 is kept as a flag in the end offset), and remembers the id and the range of the current request in Cd_current_chunk_range. */
 void Cd_enqueue_4_id(u32 id) {
     CdRequest *node = CD_TAIL();
     u32 sel = (id >> 28) & 3;
@@ -3358,7 +3358,7 @@ void Cd_enqueue_4_id(u32 id) {
     u32 flag = id & 0x40000000;
     u32 *words;
 
-    D_800989B8.id = id;
+    Cd_current_chunk_range.id = id;
     node->kind = 4;
     id &= 0xFFFF;
     words = PS1_P(u32, Cd_chunk_file_tables[sel]);
@@ -3366,9 +3366,9 @@ void Cd_enqueue_4_id(u32 id) {
     words = PS1_P(u32, PS1_P(u32, Cd_chunk_record_tables[sel])[idx]);
     node->arg8 = words[id * 2];
     node->argC = words[id * 2 + 1] | flag;
-    D_800989B8.start = CD_CUR()->arg8;
+    Cd_current_chunk_range.start = CD_CUR()->arg8;
     Cd_request_tail = PS1_A(node + 1);
-    D_800989B8.end = CD_CUR()->argC;
+    Cd_current_chunk_range.end = CD_CUR()->argC;
 }
 
 
@@ -3442,7 +3442,7 @@ void Sound_request_mix_fade(u8 directions) {
 /* Return the drive's reading bit (0x20) from the cached CD status.
  * The message parser uses it to resume once the queued read starts. */
 s32 Cd_is_reading(void) {
-    return D_80098AB8[0] & 0x20;
+    return Cd_last_status[0] & 0x20;
 }
 
 /* Title and stage loading hand control back to the main thread while

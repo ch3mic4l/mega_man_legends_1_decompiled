@@ -181,7 +181,7 @@ extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
@@ -308,7 +308,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -334,7 +334,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St05_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
 void Stg_near_mode4_face_track(StgRec *arg0);
@@ -353,7 +353,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St05_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -437,11 +437,11 @@ s32 St05_select_talk_message(void);
 
 /* Switch on f08. Case 0: St05_init_talk_npc_on_ground(rec), f08++. Case 1: f08++ when Stg_talk_npc_wait_select_b(rec) is
  * nonzero. Case 2: turns f56 toward the player (f56 = (f56 + func_80031BEC(&pos, &pl->pos, f56,
- * f64)) & 0xFFF); when the turn is 0 as an s16 and func_8003A13C() is 0: func_80063BC8(&pos, 3,
+ * f64)) & 0xFFF); when the turn is 0 as an s16 and Camera_is_blending() is 0: Player_post_request(&pos, 3,
  * 0, St05_select_talk_message()), func_800322A8(rec, 8, 0), f09 = 0, f08++. Case 3: when D_800987B0[0] is
  * 0: Camera_move_end_scene_restore(); when D_800987B5 is 0x48 also Sce_flag_clear(0x546),
  * Sce_flag_clear(0x235), func_8001DA8C(0x213), f08 = 0xA; then f08++. Case 4: when
- * func_8003A13C() is 0: pl->fBD &= 0xBF, pl->f00 |= 2, f08 = 1. Always ends with
+ * Camera_is_blending() is 0: pl->fBD &= 0xBF, pl->f00 |= 2, f08 = 1. Always ends with
  * func_80051B68(rec, 1, -1, 0). */
 void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -462,8 +462,8 @@ void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
         obj->f56 = (obj->f56 + turn) & 0xFFF;
         /* NEEDED (formlint): cast `(s16)` removed (expression): 12 differing lines, size 436 -> 432 B. */
         if ((s16)turn == 0) {
-            if (func_8003A13C() == 0) {
-                func_80063BC8((s32)PS1_A(&obj->pos), 3, 0, St05_select_talk_message());
+            if (Camera_is_blending() == 0) {
+                Player_post_request((s32)PS1_A(&obj->pos), 3, 0, St05_select_talk_message());
                 func_800322A8((u8 *)obj, 8, 0);
                 obj->f09 = 0;
                 obj->f08 = obj->f08 + 1;
@@ -483,7 +483,7 @@ void St05_step_talk_npc_turn_and_talk(StgRec *obj) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->fBD = pl->fBD & 0xBF;
             pl->f00 |= 2;
             obj->f08 = 1;
@@ -554,7 +554,7 @@ s32 Stg_talk_npc_wait_select_b(StgRec *obj) {
     return 0;
 }
 
-/* Picks the talk message St05_step_talk_npc_turn_and_talk passes to func_80063BC8, by story flags.
+/* Picks the talk message St05_step_talk_npc_turn_and_talk passes to Player_post_request, by story flags.
  * Returns 0x4A when Sce_flag_test(0x679) is nonzero; otherwise 0x48 when Sce_flag_test(0x546) is
  * nonzero, else 0x46. */
 s32 St05_select_talk_message(void) {
@@ -986,7 +986,7 @@ void St05_step_message_0B_camera(StgRec *obj) {
         obj->f09 = obj->f09 + 1;
         break;
     case 1:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             func_80053A08(0, 0xB);
             obj->f09 = obj->f09 + 1;
         }
@@ -998,7 +998,7 @@ void St05_step_message_0B_camera(StgRec *obj) {
         }
         break;
     case 3:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             D_800A395A = St05_restore_camera_follow_weight;
             D_800A395B = St05_restore_camera_total_reduction;
             D_800A3988 = D_800A3964;
@@ -1088,7 +1088,7 @@ void St05_step_paprika_player_spacing(StgRec *obj) {
     PL_WORK *player;
 
     player = (PL_WORK *)D_800B51B0;
-    if (func_8003A13C() == 0 && Stg_distance_3s16(&player->pos, &obj->pos) >= 0x80) {
+    if (Camera_is_blending() == 0 && Stg_distance_3s16(&player->pos, &obj->pos) >= 0x80) {
         obj->f09 = obj->f09 + 1;
         PS1_RAM_REF(u8, D_800B55F8) = 0x82;
         obj->f0F = 0;
@@ -1097,7 +1097,7 @@ void St05_step_paprika_player_spacing(StgRec *obj) {
         obj->f56 = PS1_RAM_REF(u16, D_800B55F2) - 0x800;
         return;
     }
-    if (func_8003A13C() != 0) {
+    if (Camera_is_blending() != 0) {
         if (obj->f56 - Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) < 0) {
             if (((Bearing_between_svec((SVECTOR *)&obj->pos, (SVECTOR *)&player->pos) - obj->f56) & 0xFFF) < 0x83) {
                 goto track; /* the original's two near tests share one arm; a flag or a duplicated arm changes the layout */
@@ -1207,10 +1207,10 @@ void St05_step_paprika_scene_flag(StgRec *obj) {
     }
 }
 
-/* When func_8003A13C() is 0: D_800B526D &= 0xDF, f08 = 1, f0E = St05_paprika_pose_ticks[f0D * 2], Scene_mode
+/* When Camera_is_blending() is 0: D_800B526D &= 0xDF, f08 = 1, f0E = St05_paprika_pose_ticks[f0D * 2], Scene_mode
  * = 0, D_800C4C48[0] = 0. */
 void St05_finish_paprika_scene(StgRec *obj) {
-    if (func_8003A13C() == 0) {
+    if (Camera_is_blending() == 0) {
         D_800B526D &= 0xDF;
         obj->f08 = 1;
         obj->f0E = (u8) St05_paprika_pose_ticks[obj->f0D * 2];

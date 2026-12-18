@@ -16,7 +16,7 @@
 #include "actorhelpers.h"
 #include "ovl/st1b_decls.h"
 
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern s16 Fade_timer;
 
 /* Facing-dialogue mode holds the scene camera and turns the actor and
@@ -59,7 +59,7 @@ void Flutter_step_facing_dialogue(u8 *header) {
         pl_add = func_80031BEC(player_pos, actor_pos, pl->rot.y, obj->f64);
         obj->f56 = (obj->f56 + obj_add) & 0xFFF;
         pl->savedRot.y = ((u16)pl->savedRot.y + pl_add) & 0xFFF;
-        if (((s16)obj_add + (s16)pl_add) == 0 && func_8003A13C() == 0) {
+        if (((s16)obj_add + (s16)pl_add) == 0 && Camera_is_blending() == 0) {
             func_80053A08(0, 0x35);
             func_800322A8((u8 *)obj, 8, 0);
             obj->f09 = 0;
@@ -73,8 +73,8 @@ void Flutter_step_facing_dialogue(u8 *header) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
-            func_80042314((u8 *)pl);
+        if (Camera_is_blending() == 0) {
+            Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
             obj->f0B = 0;
             obj->state = 0;

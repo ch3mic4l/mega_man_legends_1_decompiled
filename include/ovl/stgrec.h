@@ -746,7 +746,7 @@ STATIC_ASSERT(STG_OFF(StgDamageRec, group) == 0x328, stgdamage_group_offset);
  * is reached through the scratchpad +0x58 dispatcher, which walks 0x3C0-byte slots. */
 typedef struct StgLeashRec {
     STG_REC_HEAD
-    s32 home_dist;  /* 0x350, func_800302E4(&pos, &home) >> 7 */
+    s32 home_dist;  /* 0x350, Math_distance_3s16_rec(&pos, &home) >> 7 */
     STG_REC_354
     StgPos home;    /* 0x364, pos at spawn */
 } StgLeashRec;

@@ -21,7 +21,7 @@ extern s32 Nearobj_count[]; /* [] for the NON_MATCHING link (outside the gp wind
  * Initial keep slots retain the explicit zero policy described below. */
 extern s32 Nearobj_target;
 extern u8 Nearobj_pair_records[], Nearobj_pair_class_masks[]; /* Nearobj_pair_records: the 12-byte records of the pairing below (PS1-layout) */
-extern s32 Draw_timer_last[], D_800D9BF4[], D_800D9BF8[];
+extern s32 Draw_timer_last[], Draw_elapsed_pool48_or_nearobj_pick[], Draw_elapsed_pool50_or_nearobj_total[];
 void Nearobj_pick_screen_centre(void);
 u32 Nearobj_pick_nearest(u8 *arg0); /* the PS1 address of an object, 0 for none */
 void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep); /* keep: the 4 halfwords of Nearobj_pair_collide's stack slots +8..+0xE, see there */
@@ -29,7 +29,7 @@ void Nearobj_pair_collide(u32 *pi, u32 *pj, s16 *keep); /* keep: the 4 halfwords
 /* Runs Nearobj_pick_screen_centre and Nearobj_pick_nearest (its result goes to Nearobj_target), then, when Nearobj_count (the record count, cleared here) is 2 or more,
  * pairs every record i with every later j: when the table Nearobj_pair_class_masks lets the class (halfword +0 >> 13) of i, shifted by the class of j,
  * set bit 7 and the high bytes of the words at +2 differ, calls Nearobj_pair_collide with the two indices (it may move them). The frame counts
- * of the two passes (VSync(1) differences) go to D_800D9BF4 and D_800D9BF8. The loop calls Nearobj_pair_collide at one stack depth with no other call in between, so
+ * of the two passes (VSync(1) differences) go to Draw_elapsed_pool48_or_nearobj_pick and Draw_elapsed_pool50_or_nearobj_total. The loop calls Nearobj_pair_collide at one stack depth with no other call in between, so
  * the asm's call leaves its A1 slots (+8..+0xE of its frame, written only when the first record is merged) for the next call: keep carries them through the
  * loop; at the start of a pass they hold whatever the earlier callees at that depth (VSync, Nearobj_pick_screen_centre, Nearobj_pick_nearest) left, taken as 0 here. */
 void Nearobj_collide_pairs(void) {
@@ -45,7 +45,7 @@ void Nearobj_collide_pairs(void) {
     if (n < 2) {
         return;
     }
-    D_800D9BF4[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
+    Draw_elapsed_pool48_or_nearobj_pick[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
     keep[0] = keep[1] = keep[2] = keep[3] = 0;
     for (i = 0; i < n - 1; i++) {
         for (j = i + 1; j < n; j++) {
@@ -61,7 +61,7 @@ void Nearobj_collide_pairs(void) {
             Nearobj_pair_collide(&i, &j, keep);
         }
     }
-    D_800D9BF8[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
+    Draw_elapsed_pool50_or_nearobj_total[0] = (VSync(1) - Draw_timer_last[0]) & 0xFFFF;
 }
 #else
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8003450C", Nearobj_collide_pairs);

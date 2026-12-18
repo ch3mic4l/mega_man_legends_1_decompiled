@@ -10,7 +10,7 @@
  *   - packet = Effect_take_sprite_primitive(): [1] = 0x2EF0A0A0, [3] = 0x3D484080, [5] = 0x000E409F, [7] = 0x5F80, [9] = 0x5F9F, [2] = the word at sp+0x10, [4] = the word at sp+0x14,
  *     [6] = 0x80 - 4 * step, [8] = 0.
  * The high half of word [4] is the never-written halfword sp+0x16: the model sets it from a poisoned stack and both sides are masked there, so only defined outputs are
- * compared. The allocator is the real one (the cursor at the scratchpad and the count D_800988FC are set up): it queues the packet's address at D_800BE6D8 + 4 * count, counts
+ * compared. The allocator is the real one (the cursor at the scratchpad and the count Effect_sprite_queue_count are set up): it queues the packet's address at Effect_sprite_queue + 4 * count, counts
  * and moves the cursor by 0x28.
  *
  * Expectations. (1) By construction (neither the C nor the model): the count is up by two, the cursor up by 0x50, the two list entries are the packets' PS1 addresses, and
@@ -33,8 +33,8 @@
 void st0b__Stg_draw_slot_pair_spread(u8 *rec, s32 ang, s8 step);
 
 
-#define COUNT_OFF 0x000988FCu /* D_800988FC: the allocator's count */
-#define LIST_OFF 0x000BE6D8u  /* D_800BE6D8: the allocator's list of queued primitives */
+#define COUNT_OFF 0x000988FCu /* Effect_sprite_queue_count: the allocator's count */
+#define LIST_OFF 0x000BE6D8u  /* Effect_sprite_queue: the allocator's list of queued primitives */
 #define PRIM_OFF 0x001F1000u  /* the first packet: a synthetic offset in ps1ram */
 #define PKT 0x28u
 #define CUR_OFF (SCRATCHPAD(0x70) - PS1_SCRATCH_BASE) /* the allocator's cursor word in the scratchpad */

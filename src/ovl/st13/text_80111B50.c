@@ -24,7 +24,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -136,7 +136,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -162,7 +162,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St13_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -182,7 +182,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St13_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -335,7 +335,7 @@ void Stg_actor4e0_step(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St13_defer_class40_free_1E70(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
@@ -489,7 +489,7 @@ void Stg_actor4e0_wander(StgRec *rec) {
     }
 }
 
-extern u32 D_8009884C; /* the descriptor table: a stored address per type byte */
+extern u32 Stage_class_40_kind_table; /* the descriptor table: a stored address per type byte */
 /* Entry 3 of the f09 table of the +0x4E0 actor (init Stg_actor4e0_init): walks toward the player while the group's contact flag is set,
  * firing an effect actor (sound 0xB2) on the f34 timer; f09 4 when f36 runs out, 9 on a wall. Also in st00. */
 void Stg_actor4e0_chase_player(StgRec *obj) {
@@ -528,7 +528,7 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
                 spawned->fA0 = 0;
                 func_8001A050(0xB2, &obj->pos);
             }
-            if (obj->f0B < PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xB]) {
+            if (obj->f0B < PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 0xB]) {
                 obj->f0B = obj->f0B + 1;
                 grp->f34 = 0x1E;
             } else {
@@ -581,7 +581,7 @@ void Stg_actor4e0_drop_and_land(StgRec *obj) {
         obj->vel_y = 0x100;
         obj->accel_y = 0x100;
         grp->f04 = 0x14;
-        grp->f08 = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f0D * 16 + 0xA];
+        grp->f08 = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f0D * 16 + 0xA];
         grp->f3E = func_80048E6C((u8 *)obj);
     case 1:
         count = grp->f04 - 1;
@@ -1076,12 +1076,12 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
             rec->f6E = left;
             if (left <= 0) {
                 sub->flags = (sub->flags & 0xFFFD) | 4;
-                dmg = PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[rec->f0D * 16 + 9] * 16; /* PS1-layout */
+                dmg = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[rec->f0D * 16 + 9] * 16; /* PS1-layout */
             }
             /* sub->flags is read again here: caching it from the update above changes 32 lines and shrinks the function to 616 B */
             if (sub->flags & 4) {
                 sub->f0A += dmg;
-                if (sub->f0A >= PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[rec->f0D * 16 + 9] * 16) { /* PS1-layout */
+                if (sub->f0A >= PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[rec->f0D * 16 + 9] * 16) { /* PS1-layout */
                     func_8001A050(0xA2, &rec->pos);
                     switch (rec->f09) {
                     case 0:
@@ -1122,7 +1122,7 @@ s32 Stg_take_hit_stagger_or_defeat(StgRec *rec) {
                 }
             } else {
                 id = 0xA0;
-                if (sub->f0A >= PS1_P(u8, PS1_P(u32, D_8009884C)[rec->f02])[rec->f0D * 16 + 9] * 16) { /* PS1-layout */
+                if (sub->f0A >= PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[rec->f02])[rec->f0D * 16 + 9] * 16) { /* PS1-layout */
                     id = 0xA2;
                 }
                 func_8001A050(id, &rec->pos);
@@ -1287,7 +1287,7 @@ s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern s16 Fade_timer;
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern s8 D_800C356C;
@@ -1374,7 +1374,7 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
             player->f170 = St13_saved_player_byte_170;
             player->f171 = St13_saved_player_byte_171;
             Cd_enqueue_2(0, 1, 0);
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             gate->step = 0;
         }
         break;
@@ -1396,7 +1396,7 @@ s32 Stg_anim_advance(StgAnim *a);
 
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
  * Starts the animation script of an st13 object: script and entry are loaded from St13_anim_scripts[script_id], the tick counters are reset, the current image address
- * comes from the first command and the image table D_800AD168; if Stg_anim_advance says the script is already over, the object is freed (func_800319F4). Sets f08 to 1.
+ * comes from the first command and the image table D_800AD168; if Stg_anim_advance says the script is already over, the object is freed (Pool_defer_classC0_free). Sets f08 to 1.
  * Argument: the object record. No return value. */
 void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *cur, *first;
@@ -1407,7 +1407,7 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->ticks_shown = 0;
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)obj)) {
-        func_800319F4((u8 *)obj);
+        Pool_defer_classC0_free((u8 *)obj);
     }
     ((StgAnim *)obj)->mode = 1;
 }
@@ -1415,12 +1415,12 @@ void Stg_anim_start(StgRec *obj) {
 void Stg_anim_palette_step(StgAnim *);
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
  * Increments f0D; when f0C < (s8)f0D, calls Stg_anim_advance(rec) and, if it is nonzero,
- * func_800319F4(rec). Always then calls Stg_anim_palette_step(rec). */
+ * Pool_defer_classC0_free(rec). Always then calls Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
     }
     Stg_anim_palette_step((StgAnim *)rec);
@@ -1510,7 +1510,7 @@ extern s32 St13_tile_script_node_keys[];
 extern u32 St13_tile_scripts[];
 
 /* Initial phase of an st13 object (reached through the table St13_tile_variant_state_rows[f03][f08]): looks up a node with func_8003AC24 for St13_tile_script_node_keys[f03] and stores it in f20; with none the object
- * is freed (func_800319F4). Otherwise sets f0C by kind f03 (0 -> 0, 2 -> 3, else 1), clears f0D, takes f0E from the first byte of St13_tile_scripts[f0C] and moves to the next phase (f08++).
+ * is freed (Pool_defer_classC0_free). Otherwise sets f0C by kind f03 (0 -> 0, 2 -> 3, else 1), clears f0D, takes f0E from the first byte of St13_tile_scripts[f0C] and moves to the next phase (f08++).
  * Argument: the object record. No return value. */
 void Stg_tile_script_init(StgRec *obj) {
     s32 node;
@@ -1518,7 +1518,7 @@ void Stg_tile_script_init(StgRec *obj) {
     node = func_8003AC24(St13_tile_script_node_keys[obj->f03]);
     obj->f20 = node;
     if (node == 0) {
-        func_800319F4((u8 *)obj);
+        Pool_defer_classC0_free((u8 *)obj);
         return;
     }
     if (obj->f03 == 0) {

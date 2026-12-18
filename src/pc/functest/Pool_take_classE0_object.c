@@ -1,5 +1,5 @@
 /* Equivalence test of the FUNCTIONAL `Pool_take_classE0_object` (src/main/game_80031618.c): takes the first free record of the 32-record pool Pool_classE0_records (records of
- * 0x50 bytes), in-use word D_800989CC: the first record whose bit is clear is marked in use and its header fields are cleared, its address is
+ * 0x50 bytes), in-use word Pool_classE0_in_use: the first record whose bit is clear is marked in use and its header fields are cleared, its address is
  * returned; 0 when all 32 are in use.
  * The expectation comes from the original asm, read instruction by instruction (Pool_take_classE0_object.s of the matching build's split):
  *
@@ -35,7 +35,7 @@ u8 *Pool_take_classE0_object(void);
 #define STRIDE 0x50u
 #define POOL_OFF 0x000BF118u       /* Pool_classE0_records: 32 records of 0x50 bytes */
 #define POOL_LEN (NSLOT * STRIDE)
-#define INUSE_OFF 0x000989CCu     /* D_800989CC */
+#define INUSE_OFF 0x000989CCu     /* Pool_classE0_in_use */
 #define AREA_LO (INUSE_OFF & ~0xFFu) /* the words around the in-use word */
 #define AREA_LO_LEN 0x200u
 #define AREA_HI ((POOL_OFF - 0x100u) & ~0xFu) /* the pool with margins on both sides */

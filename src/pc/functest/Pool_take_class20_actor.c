@@ -1,5 +1,5 @@
 /* Equivalence test of `Pool_take_class20_actor` (src/main/pool_alloc.c, MATCHING since m7-userpath24 r3, the test stays): allocates a slot of the 16-slot pool D_8009F108 (slots of
- * 0x3C0 bytes): the first one whose bit in the in-use word D_800987E8 is clear is marked in use and initialised, and its address is returned;
+ * 0x3C0 bytes): the first one whose bit in the in-use word Pool_class20_in_use is clear is marked in use and initialised, and its address is returned;
  * 0 when all 16 are in use.
  * The expectation comes from the original asm, read instruction by instruction (Pool_take_class20_actor.s of the matching build's split):
  *
@@ -28,7 +28,7 @@ u8 *Pool_take_class20_actor(void);
 
 #define POOL_OFF 0x0009F108u /* D_8009F108: 16 slots of 0x3C0 bytes */
 #define POOL_LEN 0x3C00u
-#define INUSE_OFF 0x000987E8u /* D_800987E8 */
+#define INUSE_OFF 0x000987E8u /* Pool_class20_in_use */
 #define AREA_LO 0x00098700u   /* the words around the in-use word (the other pools' words are there) */
 #define AREA_LO_LEN 0x200u
 #define AREA_HI 0x0009F000u   /* the pool with margins on both sides */

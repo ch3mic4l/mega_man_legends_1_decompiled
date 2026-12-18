@@ -41,7 +41,7 @@ void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 
 void func_8001F158(void);
 
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 
 void func_80031988(u8 *arg0);
 
@@ -337,12 +337,12 @@ skip_reset:
 void Cd_enqueue_2(s32, s32, s32);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
-void func_80042314(u8 *arg0);
+void Actor_work_clear(u8 *arg0);
 extern u8 D_800A395C;
 extern u8 D_800B5226;
 
 /* While Fade_timer is 0, steps by f05. 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80), Cd_enqueue_6(0x7E), f05++. 1: when Cd_is_busy() is 0: Fog_first_setup(), f05++.
- * 2: D_800A395C = 1, Camera_reset_to_player(), func_80042314(D_800B51B0), D_800B5226 = 0, mask 3 of the player's byte 0 set, f05++. 3: St0b_load_lake_stage_request_placed(1, 2) and f00 = 0.
+ * 2: D_800A395C = 1, Camera_reset_to_player(), Actor_work_clear(D_800B51B0), D_800B5226 = 0, mask 3 of the player's byte 0 set, f05++. 3: St0b_load_lake_stage_request_placed(1, 2) and f00 = 0.
  * When state is not 0 it ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void St0b_step_lake_stage_reload_request(StgRec *rec) {
     if (Fade_timer == 0) {
@@ -361,7 +361,7 @@ void St0b_step_lake_stage_reload_request(StgRec *rec) {
         case 2:
             D_800A395C = 1;
             Camera_reset_to_player();
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             D_800B5226 = 0;
             ((PL_WORK *)D_800B51B0)->f00 |= 3;
         advance:

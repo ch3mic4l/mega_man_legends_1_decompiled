@@ -3,7 +3,7 @@
  * The C takes two StgSparkPt by value (include/ovl/stgsparkline.h): end = {arg0, arg1} in a0/a1, start = {arg2, arg3} in a2/a3
  * (the upper halves of a1/a3 are the pads, never read). The asm (Stg_fx_spark_line.s of the matching build's split, 248 bytes), in order; a0 = arg0, a1 = arg1 (a halfword, lhu), a2 = arg2, a3 = arg3 (a halfword, lh), arg4 = the byte at 0x30(sp) (lbu):
  *   - three calls of rand(), the k-th giving m_k = ((rand() & 7) + 6) * arg4 (arg4 masked to a byte once, before the first multiply); m_1 is kept first, m_2, m_3 follow;
- *   - slot = Effect_take_line_primitive() (no NULL check: the real function runs here, it queues the slot at D_800BE6D8[D_800988FC], counts it and moves the scratchpad cursor at 0x70 on by 0x20);
+ *   - slot = Effect_take_line_primitive() (no NULL check: the real function runs here, it queues the slot at Effect_sprite_queue[Effect_sprite_queue_count], counts it and moves the scratchpad cursor at 0x70 on by 0x20);
  *   - stores in the slot: +0x00 = arg2; +0x0C = 0x10101; +0x08 = arg0; +0x04 = ((m_1 & 0xFF) << 16) | ((m_2 & 0xFF) << 8) | 0x52000000 | (m_3 & 0xFF); +0x18 = 0xE1000020;
  *     +0x10 = ((s16)arg3 << 16) + (u16)arg1.
  *
@@ -35,8 +35,8 @@ static void call_line(void (*fn)(StgSparkPt, StgSparkPt, u8), u32 a0, u16 a1, u3
     fn(end, start, a4);
 }
 
-#define COUNT 0x000988FCu /* D_800988FC */
-#define LIST 0x000BE6D8u  /* D_800BE6D8 */
+#define COUNT 0x000988FCu /* Effect_sprite_queue_count */
+#define LIST 0x000BE6D8u  /* Effect_sprite_queue */
 #define SLOT0 0x001F1000u /* the first slot: a synthetic offset in ps1ram */
 #define NFLAW 13
 

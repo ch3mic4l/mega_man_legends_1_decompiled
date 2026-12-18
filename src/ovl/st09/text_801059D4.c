@@ -1264,7 +1264,7 @@ void St09_defer_record_3C0_free_8098(StgRec *rec) {
 
 s32 func_80053A08(s32, s32);
 void Sce_flag_clear(u32 n);
-extern u32 D_800987E8; /* the pool's in-use bits, as main declares it */
+extern u32 Pool_class20_in_use; /* the pool's in-use bits, as main declares it */
 extern s32 D_80098A58;
 extern u8 St09_husband_area_box[4];
 
@@ -1309,7 +1309,7 @@ void Stg_step_husband_area_dialogue(StgRec *actor) {
     }
     slot = (Stg09PoolSlot *)D_8009F108; /* PS1-layout: the 16-slot pool, from its byte-array base */
     for (slot_index = 0; slot_index < 16; slot_index++) {
-        if ((D_800987E8 & ((1U << 31) >> slot_index)) && (slot->f2 != 0x13)
+        if ((Pool_class20_in_use & ((1U << 31) >> slot_index)) && (slot->f2 != 0x13)
             && ((u8)((slot->pos.x >> 9) - St09_husband_area_box[0]) < St09_husband_area_box[2])
             && ((u8)((slot->pos.z >> 9) - St09_husband_area_box[1]) < St09_husband_area_box[3])) {
             break;
@@ -1356,7 +1356,7 @@ void Stg_step_husband_area_dialogue(StgRec *actor) {
     }
 }
 
-void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
+void Player_post_request(s32 a, s32 b, s32 c, s32 d);
 
 /* Waits for animation byte 0x0F or 0x23, then sets animation 0x15 and
  * posts the message request at f0C + 6. Signals completion once the message gate clears. */
@@ -1371,7 +1371,7 @@ void Stg_step_husband_dialogue_cue(StgRec *actor) {
         if ((anim_step == 0xF) || (anim_step == 0x23)) {
             actor->state = state + 1;
             actor->anim_id = 0x15;
-            func_80063BC8(PS1_A(&actor->pos), 2, 0, actor->f0C + 6);
+            Player_post_request(PS1_A(&actor->pos), 2, 0, actor->f0C + 6);
         }
         return;
     case 1:

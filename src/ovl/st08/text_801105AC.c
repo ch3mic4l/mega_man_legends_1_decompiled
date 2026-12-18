@@ -147,7 +147,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -173,7 +173,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St08_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -193,7 +193,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St08_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -316,7 +316,7 @@ extern u32 St08_route_group_actors[];
 void Stg_group_release_members(StgRec *arg0);
 void Stg_idle_route_group_3(StgRec *arg0);
 void Stg_route_member_check_stop(StgRec *);
-extern u8 D_8009CF88[];
+extern u8 Pool_class60_records[];
 extern u8 St08_route_group_pool_indices[];
 void Stg_route_group_check_stops(StgRec *arg0);
 void St08_init_static_model_once(StgFx *h);
@@ -333,7 +333,7 @@ extern s32 D_800C1C60[];
 extern s32 St08_trial_round_time_limits[]; /* the second word of the 8-byte entries of St08_trial_round_prices */
 extern u8 St08_trial_time_rank;
 void Cd_enqueue_4_id(u32);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Moji_set_timer_value(s32);
 u8 St08_insert_trial_time_rank(u32 *, u32);
 void St08_set_trial_message_value(StgRec *);
@@ -368,7 +368,7 @@ void Stg_step_timed_trial(StgRec *trial) {
     case 1:
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             player = (PL_WORK *)D_800B51B0;
-            func_80042314((u8 *)player);
+            Actor_work_clear((u8 *)player);
             func_8001A050(0x16D, &player->pos);
             D_800AD146 = 0x50;
             Cd_enqueue_4_id(0x2001000E);
@@ -519,7 +519,7 @@ void St08_step_trial_exit_request(StgRec *obj) {
     case 2:
         if (D_800C356C == 2) {
             D_800C356C++;
-            func_80042314((u8 *)(PL_WORK *)D_800B51B0);
+            Actor_work_clear((u8 *)(PL_WORK *)D_800B51B0);
             D_800AD146 = 0x7F;
             Pool_defer_classE0_free((u8 *)obj);
         }
@@ -873,11 +873,11 @@ void Stg_anim_run(ObjHdr *hdr) {
 extern u8 D_800AD168[]; /* main's image-word table */
 extern u32 St08_anim_scripts[];
 s32 Stg_anim_advance(StgAnim *a);
-void func_800319F4(u8 *);
+void Pool_defer_classC0_free(u8 *);
 
 /* Starts the animation script of the object (the script table St08_anim_scripts, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
  * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the first entry's frame index (Stg_anim_advance then runs the first step; a non-zero result
- * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view. The cleared ticks_shown comes before the
+ * hands the object to Pool_defer_classC0_free), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view. The cleared ticks_shown comes before the
  * duration store: the matching form keeps the duration in a local.) */
 void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *first;
@@ -893,19 +893,19 @@ void Stg_anim_start(StgRec *obj) {
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)obj)) {
-        func_800319F4((u8 *)obj);
+        Pool_defer_classC0_free((u8 *)obj);
     }
     ((StgAnim *)obj)->mode = 1;
 }
 
 void Stg_anim_palette_step(StgAnim *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * Increments f0D; when f0C is below the signed f0D and Stg_anim_advance(rec) returns non-zero, frees the record with func_800319F4. Then calls Stg_anim_palette_step(rec). */
+ * Increments f0D; when f0C is below the signed f0D and Stg_anim_advance(rec) returns non-zero, frees the record with Pool_defer_classC0_free. Then calls Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
     }
     Stg_anim_palette_step((StgAnim *)rec);
@@ -993,7 +993,7 @@ extern u8 D_801183B9[];
 extern u8 D_801183F3[];
 extern u8 D_8011842D[];
 
-/* Init: func_8003AC24(0x40100) is stored at +0x20; a 0 result frees the record with func_800319F4 and returns. Otherwise clears bytes +0x14..+0x18, sets +0x19 = D_80118345 and +0x1A..+0x1D from the tables D_8011837F, D_801183B9, D_801183F3, D_8011842D indexed by twice bytes +0x15..+0x18, and advances f08. */
+/* Init: func_8003AC24(0x40100) is stored at +0x20; a 0 result frees the record with Pool_defer_classC0_free and returns. Otherwise clears bytes +0x14..+0x18, sets +0x19 = D_80118345 and +0x1A..+0x1D from the tables D_8011837F, D_801183B9, D_801183F3, D_8011842D indexed by twice bytes +0x15..+0x18, and advances f08. */
 void Stg_five_tile_anim_init(StgRec *h) {
     s32 node;
     u32 frame_ticks;
@@ -1001,7 +1001,7 @@ void Stg_five_tile_anim_init(StgRec *h) {
     node = func_8003AC24(0x40100);
     *(s32 *)((u8 *)h + 0x20) = node; /* PS1-layout: HED node word at +0x20 */
     if (node == 0) {
-        func_800319F4((u8 *)h);
+        Pool_defer_classC0_free((u8 *)h);
         return;
     }
     ((u8 *)h)[0x15] = 0;
@@ -1080,7 +1080,7 @@ void Stg_two_tile_anim_init(StgRec *h) {
     node = func_8003AC24(0x30100);
     h->f1C = node;
     if (node == 0) {
-        func_800319F4((u8 *)h);
+        Pool_defer_classC0_free((u8 *)h);
         return;
     }
     ((u8 *)h)[0x15] = 0;

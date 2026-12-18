@@ -200,13 +200,13 @@ void Scene_step_script_record(void);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Shadow_queue_at_ground(void *, s32, s32, s32);
 void func_8002F9C4(u8 *, u8 *);
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 void func_80031824(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
@@ -215,9 +215,9 @@ void Stage_idx_damage_hit_mask(s32 a, s32 b);
 void Stage_idx_clear_hp(u16);
 s32 Camera_move_end_scene_restore(void);
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 s32 Map_test_point_outside(StgPos *);
 s32 func_80048E6C(u8 *);
 s32 func_8004B414(u8 *);
@@ -225,7 +225,7 @@ void func_80051B68(u8 *, s32, s32, u32);
 void Hit_queue_target(u8 *rec);
 s32 func_80053A08(s32, s32);
 void Moji_work_stop_all(void);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_install_kind_handlers(void);
 void Stg_entry_finish_tracking_and_flags(void);
 void Stg_area_handler_run(void);
@@ -395,14 +395,14 @@ void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_4_id(u32);
 /* Stg_facing_check: handler of a stage record (obj) that is the player's current selection (D_800B5334 holds its address), reached through the overlay's handler
  * table. In stage 0x1B (Game_stage[0]): while the state byte is 0 and obj is the selection, the selection is cleared and, if the player's heading D_800B5206 is
- * within 0x180 of obj's heading f56 (the difference plus 0x180 below 0x300, modulo 0x1000) and D_80098A58 does not have bit 27 set, func_80063BC8 is called for
+ * within 0x180 of obj's heading f56 (the difference plus 0x180 below 0x300, modulo 0x1000) and D_80098A58 does not have bit 27 set, Player_post_request is called for
  * the player record (0, 0, 0xD2) and the state becomes 1. When the state is nonzero (whether or not obj is still the selection) and bit 27 of D_80098A58 is clear, the low byte of D_80098A58: 0 sets D_800C1B91 = 1 and state 0;
  * 1 just sets state 0 (no other value changes anything). In every other stage: if obj is the selection, the selection is cleared and the same heading test sets D_800C1B91 = 1. What
  * D_800B5334, D_80098A58 bit 27 and D_800C1B91 stand for is not known. */
 void Stg_facing_check(StgRec *obj);
 void Stg_near_obj_register(StgRec *obj);
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
- * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
+ * Bearing_step_toward_angle returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
  * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets Stg_near_stand_anim(f02),
  * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,

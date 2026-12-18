@@ -78,7 +78,7 @@ void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 St09_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void St09_defer_record_3C0_free_8098(StgRec *h);
-void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
+void Player_post_request(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
 void Stg_step_husband_dialogue_cue(StgRec *arg0);
 void St09_defer_record_3C0_free_8C70(u8 *arg0);
@@ -88,14 +88,14 @@ extern u32 St09_actor_slot_handlers[];
 typedef void StgFnV1(StgRec *, s32);
 void Stg_actor_slot_run(ObjHdr *h);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Stg_interactive_object_setup(StgRec *);
 s32 Stg_interactive_object_available(StgRec *);
 s32 Stg_interactive_object_facing_test(StgRec *);
 
 /* Per-tick state machine of a stage object (f08 0..10): sets up its animation (Stg_interactive_object_setup, func_800322A8), waits until the player's f184 holds
  * this record and Stg_interactive_object_facing_test accepts, then (func_80042238 true) sets the player's kind to 3 and f448 to 48; state 7 acts on f0D / f0E
- * (func_80063BC8, Moji_start_row_message, func_8001DA8C(f0C + 0x400)); state 10 calls func_80042314 on the player, clears f184 and sets bit 1 of its f00.
+ * (Player_post_request, Moji_start_row_message, func_8001DA8C(f0C + 0x400)); state 10 calls Actor_work_clear on the player, clears f184 and sets bit 1 of its f00.
  * Ends with func_80051B68 and one func_800341BC call. What the object is is not known. */
 void Stg_interactive_object_state(StgRec *rec, s32 unused) {
     StgEffect308 *grp = (StgEffect308 *)((u8 *)rec + 0x308); /* PS1-layout: group flags and effect vector */
@@ -154,9 +154,9 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
             s8 v = rec->f0D; /* a signed byte (tools/formlint.py; figures at st00 Stg_interactive_object_state) */
 
             if (v == 0) {
-                func_80063BC8(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
+                Player_post_request(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
             } else if (v == 1) {
-                func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
+                Player_post_request(PS1_A(&rec->pos), 2, 0, 0);
             } else if (v & 0x80) {
                 s32 amount = (((v & 0x7F) << 8) | rec->f0E) * 10; /* multiplied by 10 here and divided back at the call, as the original does (ruling FP5-Q1 (a), user 2026-12-01) */
 
@@ -168,7 +168,7 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
                 s32 c = rec->f0C;
 
                 if (c == 0x40 || c == 0x42) {
-                    func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
+                    Player_post_request(PS1_A(&rec->pos), 2, 0, 0xC);
                 } else {
                     Moji_start_row_message(2, 0, rec->f0E, 0);
                 }
@@ -201,7 +201,7 @@ void Stg_interactive_object_state(StgRec *rec, s32 unused) {
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
-        func_80042314((u8 *)pl);
+        Actor_work_clear((u8 *)pl);
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
         grp->f308 &= 0xFFFD;
@@ -278,7 +278,7 @@ void Stg_interactive_object_talk(u8 *h) { /* u8 *: the handler table St09_intera
         rec->f09 = rec->f09 + 1;
         break;
     case 3:
-        func_8005382C(4, D_8008CE74, -1);
+        Moji_start_slot_message(4, D_8008CE74, -1);
         func_800322A8((u8 *)rec, 1, 0);
         func_8001A050(0x103, &rec->pos);
         rec->f09 += 1;
@@ -2526,20 +2526,20 @@ void Stg_ground_obj_init(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0x398) = rec->pos; /* PS1-layout */
 }
 
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 s32 Stg_enemy_hit_step(StgRec *);
-/* State step of a record: if f03 is nonzero and func_800302E4(&pos, +0x398) returns 0xB or more, sets f08 = 6 and f09 = 0. Otherwise calls
+/* State step of a record: if f03 is nonzero and Math_distance_3s16_rec(&pos, +0x398) returns 0xB or more, sets f08 = 6 and f09 = 0. Otherwise calls
  * Stg_enemy_hit_step: a negative result sets f08 = 5 and f09 = 0, a positive one f08 = 2, f09 = 0 and fAC = 0, and both return. With a result of
  * 0 and bit 5 of the sub-record's flags set, it adds the step from func_80031BEC(pos, player's pos, f56, 0x34) to the heading f56 and, when
  * fA7 is negative, sets fAC = 0 and advances f08. */
 
 /* FAKEMATCH(D7): early address retained across calls, refused 2026-10-26. */
 void Stg_ground_obj_mode1_watch(StgRec *rec) {
-    StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (flags) after the calls; the asm forms this address before func_800302E4 (addiu s1, s0, 0x348) */
+    StgSub *sub = &rec->sub; /* D7 R2 (2026-11-11): a real member of its own type, set here and used once (flags) after the calls; the asm forms this address before Math_distance_3s16_rec (addiu s1, s0, 0x348) */
     s8 res; /* matching: res stays a signed byte, the conversion of the call result (an uncast s32 result changes six listing lines and shrinks the function by 8 bytes) */
     s32 next;
 
-    if (rec->f03 != 0 && func_800302E4((u8 *)&rec->pos, (u8 *)rec + 0x398 /* PS1-layout */) >= 0xB) {
+    if (rec->f03 != 0 && Math_distance_3s16_rec((u8 *)&rec->pos, (u8 *)rec + 0x398 /* PS1-layout */) >= 0xB) {
         next = 6;
         goto set_state;
     }
@@ -3264,7 +3264,7 @@ typedef struct {
 } Stg4E0Grp;
 PS1_LAYOUT(Stg4E0Grp, 0x3C);
 
-extern u32 D_8009884C;
+extern u32 Stage_class_40_kind_table;
 extern u8 St09_two_child_actor_collision_bounds[];
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
@@ -3321,8 +3321,8 @@ void Stg_two_child_actor_init(StgRec *obj) {
     grp->f14 = 0;
     grp->f18 = 0;
     /* NEEDED: the table row is read again through obj->f02 / obj->f03 for the descriptor bytes +0xF and +8; caching obj->f02 in a local is 75 lines off (656 -> 648 B). */
-    Chase_init(grp->f24, PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
-    life = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
+    Chase_init(grp->f24, PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f03 * 0x10 + 0xF], -0x60); /* PS1-layout */
+    life = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[obj->f03 * 0x10 + 8] << 5;
     obj->f78 = PS1_A(St09_two_child_actor_collision_bounds);
     obj->f10 = 0;
     obj->f6E = life;

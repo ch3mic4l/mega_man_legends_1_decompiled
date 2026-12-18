@@ -23,7 +23,7 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
@@ -135,7 +135,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -161,7 +161,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St13_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -181,7 +181,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St13_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -236,12 +236,12 @@ s32 func_80042238(u8 *);
 void Stg_tile_event_post_request(void);
 extern u32 St13_tile_scripts[];
 void Stg_tile_script_step(StgRec *arg0);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 /* The same function as the st1b and st03 copies of Stg_tile_script_event_run: one masked instruction fingerprint (tools/families.py),
  * 344 bytes each; not byte-identical (the three raw hashes differ in their call and data addresses). */
 /* Runs the player and actor sequence through Stg_tile_script_step and waits
  * on D_80098A58 before picking a script from St13_tile_scripts. Calls
- * func_80042314 for the player and clears event flag 0x60D at the end. */
+ * Actor_work_clear for the player and clears event flag 0x60D at the end. */
 void Stg_tile_script_event_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -275,7 +275,7 @@ void Stg_tile_script_event_run(StgRec *rec) {
         }
         return;
     case 5:
-        func_80042314((u8 *)pl);
+        Actor_work_clear((u8 *)pl);
         pl->f00 |= 2;
         Sce_flag_clear(0x60DU);
         rec->f0C = 1;
@@ -336,14 +336,14 @@ s32 Stg_tile_event_choices_done(void);
 s32 Sce_flag_test(u32 arg0);
 void func_8001DA8C(u32 n);
 extern s8 D_800C1B88;
-/* If Stg_tile_event_choices_done() (low byte) is nonzero: when Sce_flag_test(0x235) is 0, func_80063BC8(0, 2, 0,
+/* If Stg_tile_event_choices_done() (low byte) is nonzero: when Sce_flag_test(0x235) is 0, Player_post_request(0, 2, 0,
  * 1), func_8001DA8C with 0x7E5, 0x7E6, 0x7E7, 0x235 and 0x212, D_800C1B88 = 0 and return; when
- * that flag is set, func_80063BC8(0, 2, 0, 2). If it is zero, func_80063BC8(0, 2, 0, 0x22). */
+ * that flag is set, Player_post_request(0, 2, 0, 2). If it is zero, Player_post_request(0, 2, 0, 0x22). */
 void Stg_tile_event_post_request(void) {
     /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
     if (Stg_tile_event_choices_done() & 0xFF) {
         if (Sce_flag_test(0x235U) == 0) {
-            func_80063BC8(0, 2, 0, 1);
+            Player_post_request(0, 2, 0, 1);
             func_8001DA8C(0x7E5U);
             func_8001DA8C(0x7E6U);
             func_8001DA8C(0x7E7U);
@@ -352,9 +352,9 @@ void Stg_tile_event_post_request(void) {
             D_800C1B88 = 0;
             return;
         }
-        func_80063BC8(0, 2, 0, 2);
+        Player_post_request(0, 2, 0, 2);
     } else {
-        func_80063BC8(0, 2, 0, 0x22);
+        Player_post_request(0, 2, 0, 0x22);
     }
 }
 
@@ -401,7 +401,7 @@ extern u8 St13_tile_strip_3_ticks[];
 extern u8 St13_tile_strip_4_ticks[];
 
 /* Mode 0 of the five-tile animation (f08 table St13_five_tile_animation_handlers): resolves HED nodes 0x130000 (f1C) and 0x130200 (f20)
- * with func_8003AC24, releasing the record (func_800319F4) when either is missing; else clears the five frame
+ * with func_8003AC24, releasing the record (Pool_defer_classC0_free) when either is missing; else clears the five frame
  * indices +0x0C..+0x10, seeds the tick counters +0x11..+0x15 from each strip's first entry and steps to mode 1. */
 void Stg_five_tile_anim_init(StgRec *rec) {
     u8 *record_bytes;
@@ -412,7 +412,7 @@ void Stg_five_tile_anim_init(StgRec *rec) {
     first_node = func_8003AC24(0x130000);
     rec->f1C = first_node;
     if ((first_node == 0) || (second_node = func_8003AC24(0x130200), rec->f20 = second_node, (second_node == 0))) {
-        func_800319F4((u8 *)rec);
+        Pool_defer_classC0_free((u8 *)rec);
         return;
     }
     /* PS1-layout: record offsets 0x0C, 0x0D and 0x10..0x15 stay raw (f0C/f0D are s8 in StgRec and 0x10..0x15 lie over f10 and pos; unsigned bytes here). */
@@ -498,12 +498,12 @@ void Stg_life_refill_wait_flag(StgRec *rec) {
 
 void Player_change_life(s32 arg0, s32 arg1);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
-s32 func_8005382C(s32 slot, u32 text, s32 entry);
+s32 Moji_start_slot_message(s32 slot, u32 text, s32 entry);
 extern s32 D_8008CE04;
 extern s32 D_8008CE3C;
 
 /* Mode 2 of the life-refill event (f08 table St13_life_refill_handlers): takes the player into a scripted state (kind 3), plays its animations
- * 0x30, 0x36 and 0x35 around two messages (func_8005382C, sound 0x13F) and refills its life to the maximum fB0
+ * 0x30, 0x36 and 0x35 around two messages (Moji_start_slot_message, sound 0x13F) and refills its life to the maximum fB0
  * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
 void Stg_life_refill_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -524,7 +524,7 @@ void Stg_life_refill_run(StgRec *rec) {
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
             pl->f448 = 0x36;
-            func_8005382C(0, D_8008CE04, -1);
+            Moji_start_slot_message(0, D_8008CE04, -1);
             Sound_queue_command(0x13F, 0, 0);
             rec->f09++;
         }
@@ -537,7 +537,7 @@ void Stg_life_refill_run(StgRec *rec) {
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005382C(0, D_8008CE3C, -1);
+            Moji_start_slot_message(0, D_8008CE3C, -1);
             pl->f448 = 0x35;
             rec->f09++;
         }
@@ -548,8 +548,8 @@ void Stg_life_refill_run(StgRec *rec) {
         }
         break;
     case 6:
-        if (func_8003A13C() == 0) {
-            func_80042314((u8 *)D_800B51B0);
+        if (Camera_is_blending() == 0) {
+            Actor_work_clear((u8 *)D_800B51B0);
             pl->f184 = 0;
             pl->f00 |= 2;
             rec->f08 = 1;
@@ -670,7 +670,7 @@ extern s32 St13_boss_trio_actor_2_hud_w10;
  * Assigns their HUD rows at Y positions 0, 0x14 and 0x28. */
 void St13_activate_boss_actor_trio(StgRec *controller) {
     if (!(D_80098A58 & 0x08000000)) {
-        func_80042314(D_800B51B0);
+        Actor_work_clear(D_800B51B0);
         ((PL_WORK *)D_800B51B0)->fBD &= 0xBF;
         PS1_P(StgRec, St13_boss_trio_actors[0])->f0D = 1;
         PS1_P(StgRec, St13_boss_trio_actor_1)->f0D = 1;
@@ -733,9 +733,9 @@ void St13_finish_boss_controller(StgRec *controller) {
     }
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of Pool_defer_classC0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St13_defer_record_24_free_50D4(StgRec *rec) {
-    func_800319F4((u8 *)rec);
+    Pool_defer_classC0_free((u8 *)rec);
 }
 
 void Fade_start_task(u32 arg0);
@@ -749,7 +749,7 @@ extern u32 St13_stage16_exit_flags[];
  * D_80098A58 mask 0x08000000 is clear: Fade_start_task(0xA), Sound_request_mix_fade(0x10), f08++. 2: if
  * Fade_timer == 0 and D_80098788 == 0: D_800C356C = 2, Stage_request_stage = 0x16, Stage_request_entry = 2 if f03 ==
  * 0 else 0, D_800C3560, D_800C3562, D_800C3564, D_800C356A and D_800C356D = 0, D_800C3571 and
- * D_800C3570 = 0xFF, func_800319F4(rec). */
+ * D_800C3570 = 0xFF, Pool_defer_classC0_free(rec). */
 void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u8 *flags;
@@ -782,7 +782,7 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
             D_800C356D[0] = 0;
             *(u8 *)D_800C3571 = 0xFF; /* u8 store: an s8 store of 0xFF would load -1 */
             *(u8 *)D_800C3570 = 0xFF;
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
         break;
     }
@@ -790,7 +790,7 @@ void Stg_step_exit_to_stage16_on_scene_flag(ObjHdr *h) {
 
 u8 *Pool_take_classE0_object_at(s32 arg0);
 /* Calls Pool_take_classE0_object_at(i) for i = 0x1F down to 0, stopping at the first nonzero result p, where
- * p[0] = 1 and p[2] = 0. Then, in every case, func_800319F4(hdr). */
+ * p[0] = 1 and p[2] = 0. Then, in every case, Pool_defer_classC0_free(hdr). */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
@@ -803,5 +803,5 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
             break;
         }
     } while (--i >= 0);
-    func_800319F4((u8 *)hdr);
+    Pool_defer_classC0_free((u8 *)hdr);
 }

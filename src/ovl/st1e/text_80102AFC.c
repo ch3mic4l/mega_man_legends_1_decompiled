@@ -490,7 +490,7 @@ void Stg_anim_run(ObjHdr *hdr) {
 }
 
 s32 Stg_anim_advance(StgAnim *a);
-void func_800319F4(u8 *);
+void Pool_defer_classC0_free(u8 *);
 extern u32 St1e_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 
@@ -507,7 +507,7 @@ void Stg_anim_start(StgRec *obj) {
     ((StgAnim *)obj)->ticks_shown = 0;
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)obj)) {
-        func_800319F4((u8 *)obj);
+        Pool_defer_classC0_free((u8 *)obj);
     }
     ((StgAnim *)obj)->mode = 1;
 }
@@ -520,7 +520,7 @@ void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
     }
     Stg_anim_palette_step((StgAnim *)rec);
@@ -600,7 +600,7 @@ extern u32 St1e_texture_node_keys[];
 /* The texture animator's one-time spawn, run by Stg_texture_update while the parent's f0F is 0: takes up to five class-0xC0
  * records (a NULL take is skipped) and sets kind 1, f2 = 6, subtype f3 = 0..4, f0F = 1 and the HED node
  * f1C = func_8003AC24(St1e_texture_node_keys[i + base]) (base 0 in STAGE_OPENING_FLIGHT, else 5), copying mask 0x20 of f06; then
- * releases the parent (func_800319F4, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
+ * releases the parent (Pool_defer_classC0_free, the deferred class-0xC0 free). Same family in st02, st17 and st1e. */
 void Stg_texture_spawn_set(StgRec *r) {
     StgFxNode *fx;
     s32 i;
@@ -624,7 +624,7 @@ void Stg_texture_spawn_set(StgRec *r) {
             }
         }
     }
-    func_800319F4((u8 *)r);
+    Pool_defer_classC0_free((u8 *)r);
 }
 
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);

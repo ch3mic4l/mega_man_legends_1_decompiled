@@ -368,7 +368,7 @@ void Sound_queue_command(u16, s32, s32);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void Camera_reset_behind_player(void);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 s32 Stg_spawn_woods_boss(void);
 void Pool_defer_class40_free(u8 *);
 extern u8 D_80098788;
@@ -423,7 +423,7 @@ void Stg_finish_woods_entry_scene(StgRec *scene) {
         scene->f05 = scene->f05 + 1;
         break;
     case 1:
-        func_80042314(D_800B51B0);
+        Actor_work_clear(D_800B51B0);
         D_800A395C = 1;
         if (scene->state & 1) {
             Camera_reset_to_player();
@@ -709,7 +709,7 @@ void St0a_step_woods_scene_player_restore(StgRec *scene) {
         }
         goto advance;
     case 1:
-        func_80042314(D_800B51B0);
+        Actor_work_clear(D_800B51B0);
         D_800A395C = 1;
         if (scene->state & 1) {
             Camera_reset_to_player();

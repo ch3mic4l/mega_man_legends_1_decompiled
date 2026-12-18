@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are ps1ram offsets of the pools and the players (docs/key-facts.md), record offsets, kinds and field values of the rows. */
 /* Test of the MATCHING `func_8002EA50` (src/main/game_8002E3D0.c): walks a spawn list of 0x14-byte entries (until a flag byte of -1) and fills a record per
  * entry. From the original asm (func_8002EA50.s of the matching build's split): the kind byte at +1 picks the record by a compare tree: 0x00 the player's
- * record (only when `place` is not 0; the byte at +3 picks Player_work's first record or the one 0x5F4 bytes on, and sets bit 31 - that byte of D_8009888C),
+ * record (only when `place` is not 0; the byte at +3 picks Player_work's first record or the one 0x5F4 bytes on, and sets bit 31 - that byte of Pool_player_in_use),
  * 0x20 / 0x40 / 0x60 / 0x80 / 0xC0 / 0xE0 the first free slot of a pool (Pool_take_class20_actor, Pool_take_class40_actor, func_80031518, func_80031618, Pool_take_classC0_object,
  * Pool_take_classE0_object); a kind-0x60 entry whose byte +2 is 0x11 is skipped while the byte at D_800C1B88 is 0 or the halfword in bits 8..23 of its word is not the
  * stage halfword at 0x800C1B60. The head (every record): byte +0 the flag, halfwords +2 / +4 the entry's +2 / +4, word +0xC the entry's word +8 (a player's

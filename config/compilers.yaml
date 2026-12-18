@@ -94,7 +94,7 @@ units:
       src/main/game_8003545C.c: {g: 0}
       # Start_select_main_step..Player_resume_sounds reach D_80098A58 (and the globals around it) by lui/lw per access, while Map_view_draw_cells before and Island_map_reset after use $gp: D1 amendment 2026-10-14 (seventh), docs/compiler.md.
       src/main/game_8005ECE0.c: {g: 0}
-      # Stage_choice_setup reads Stage_downtown_setup_request/5, D_80089F64.. and D_8015C008 by lui/lw per access, while the functions around it (Stage_choice_set before, func_8003B8B0 after) are neutral and Light_fixed_models and earlier use $gp: D1 amendment 2026-10-18 (eighth), docs/compiler.md.
+      # Stage_choice_setup reads Stage_downtown_setup_request/5, Stage_downtown_level_tag.. and D_8015C008 by lui/lw per access, while the functions around it (Stage_choice_set before, func_8003B8B0 after) are neutral and Light_fixed_models and earlier use $gp: D1 amendment 2026-10-18 (eighth), docs/compiler.md.
       src/main/game_8003B5B4.c: {g: 0}
       # Debug_text_append (the debug-text formatter) reaches the cursor Debug_text_queue_end and the switches Debug_text_page/Debug_text_page_shown (scalars of the gp window at -G32) by lui/%lo per access, while Stage_set_cardon_forest_flutter_sound_ids before it uses $gp: D1 amendment 2026-10-25 (twelfth, user), docs/compiler.md.
       src/main/game_8001FE38.c: {g: 0}
@@ -102,7 +102,7 @@ units:
       src/main/game_8002037C.c: {g: 0}
       # Shadow_queue_actor_unclamped..Stage_reset_low_work (the shadow-record queue) read the queue length Shadow_queue_count by lui/lw per access, and they have no $gp reference: D1 amendment 2026-10-18 (ninth), docs/compiler.md.
       src/main/game_8002C794.c: {g: 0}
-      # func_80031824, Pool_defer_class40_free, func_800319F4 and Pool_defer_classE0_free (and 3 more of the unit) reach their globals by lui/lw per access, which only -G0 produces: D1 amendment 2026-10-26 (thirteenth, user), docs/compiler.md.
+      # func_80031824, Pool_defer_class40_free, Pool_defer_classC0_free and Pool_defer_classE0_free (and 3 more of the unit) reach their globals by lui/lw per access, which only -G0 produces: D1 amendment 2026-10-26 (thirteenth, user), docs/compiler.md.
       src/main/game_80031618.c: {g: 0}
       # Title_draw_backdrop (the title backdrop) reads the display-buffer pointer D_80098934 by an absolute lui/lw before each of its five AddPrims, which at -G32 cc1 keeps in a saved register ([] extern) or reaches through $gp (scalar): D1 amendment 2026-10-27 (fourteenth, user), docs/compiler.md.
       src/main/game_80013FB8.c: {g: 0}
@@ -114,22 +114,22 @@ units:
       # Frame_vsync_cb (the VSync callback) adds 1 to the interrupt counter Frame_vsync_count (extern volatile s32) by lui/%lo: added to the same list (D1 amendment 2026-11-11, twenty-fourth, user approval 2026-11-11 small Q1), docs/compiler.md.
       # Game_run_frame_loop reads the scalar display-buffer address D_80098934 by lui/lw per access: D1 amendment 2026-11-11 (twenty-fifth, user 2026-11-11 11:25 Q-F1); every game.c neighbour remains byte-identical.
       # BOOTG-Q1 (user 2026-12-15) reverses F-Q1 only for Boot_start_title_task with PS1_SET_BYTE_QUAD and two TaskRec fields.
-      src/main/game.c: {absolute_externs: [D_80098934, D_80098AA8, Boot_task_state, Frame_vsync_count]}
+      src/main/game.c: {absolute_externs: [D_80098934, Title_task_rec, Boot_task_state, Frame_vsync_count]}
       # Stage_pickup_drop_first and Stage_pickup_drop_row (the per-kind table readers) load the scalar D_80098844 (one word holding the per-kind table's address, user ruling 2026-11-10 question 29) by lui/lw, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-10 (twenty-second, user approval 2026-11-10 question 30), docs/compiler.md.
       src/main/game_80043F34.c: {absolute_externs: [D_80098844]}
-      # Effect_take_sprite_primitive and Effect_take_line_primitive (the effect-queue appenders) load and store the scalar queue count D_800988FC by lui/%lo, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-11 (twenty-third, user approval 2026-11-11 small Q2 under Q35), docs/compiler.md.
-      src/main/game_8002D004.c: {absolute_externs: [D_800988FC]}
-      # func_8002EA50 and func_8002EE90 (the spawn list and the hold flags) load and store the scalar D_8009888C, the player membership word, by lui/%lo,
+      # Effect_take_sprite_primitive and Effect_take_line_primitive (the effect-queue appenders) load and store the scalar queue count Effect_sprite_queue_count by lui/%lo, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-11 (twenty-third, user approval 2026-11-11 small Q2 under Q35), docs/compiler.md.
+      src/main/game_8002D004.c: {absolute_externs: [Effect_sprite_queue_count]}
+      # func_8002EA50 and func_8002EE90 (the spawn list and the hold flags) load and store the scalar Pool_player_in_use, the player membership word, by lui/%lo,
       # which a sized extern only reaches through $gp and an array extern holds in a register: only that symbol is addressed absolutely: D1 amendment 2026-12-04 (thirty-first, user OF6-Q1), docs/compiler.md.
-      src/main/game_8002E3D0.c: {absolute_externs: [D_8009888C]}
+      src/main/game_8002E3D0.c: {absolute_externs: [Pool_player_in_use]}
       # Model_draw_jointed_pools_unflagged and Model_draw_jointed_unflagged load small constants by `ori r, $zero, n` and one byte table by `lui/ori $at`, which only an aspsx below 2.50 does; no other function of the game has either: D1 amendment 2026-12-03 (thirtieth, user TG1-Q1 (b)), docs/compiler.md.
       src/main/model_jointed_unflagged.c: {aspsx: "2.34"}
       # Load_read_stream_halfword loads and stores the stream address by lui/%lo (user approval 2026-11-10, Q35; see docs/compiler.md).
-      src/main/game_8001DD88.c: {absolute_externs: [D_80098B60]}
+      src/main/game_8001DD88.c: {absolute_externs: [Load_stream_cursor]}
       # Debug_draw_text accesses the debug cursor and queue end by lui/%lo (user Q35; see docs/compiler.md).
       # Tile_draw_by_depth (the tile queue appender) loads and stores the scalar queue count Map_tile_queue_count by its own lui/%lo per access, which a sized extern only reaches through $gp and the [] form shares one address register for: added to the same list (D1 amendment 2026-12-02, twenty-ninth, user 2026-12-02 FP8-Q2 (b)); Map_draw_tiles, Map_window_draw and Map_draw_queued_tiles use the scalar too, every neighbour byte-identical (make check), docs/compiler.md.
       src/main/game_800203A8.c: {absolute_externs: [Debug_text_page_shown, Debug_text_queue_end, Map_tile_queue_count]}
-      # func_80063BC8 (the request post) stores the active byte of the request record D_800987B0 (a sized ReqRec) by its own lui/%lo, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-19 (twenty-seventh, user 2026-11-19), docs/compiler.md.
+      # Player_post_request (the request post) stores the active byte of the request record D_800987B0 (a sized ReqRec) by its own lui/%lo, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-19 (twenty-seventh, user 2026-11-19), docs/compiler.md.
       src/main/game_80063BA8.c: {absolute_externs: [D_800987B0]}
       # Moji_sub_0A_frame_flash (the window-frame flash) loads the display-buffer address D_80098934 once for both reads of its last addPrim, which only the scalar extern gives (cc1 keeps a fixed scalar across the store into the primitive; the [] form reloads it or holds its address in a saved register); the scalar needs lui/%lo addressing, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-27 (twenty-eighth, user 2026-11-27 mainq1 Q1 (a): the file's other readers spell it as the scalar, a per-case spelling change of four FAKEMATCH bodies accepted in config/lint_accepted.yaml; m7-mainq1, m7-mainq2), docs/compiler.md.
       src/main/game_800485E4.c: {absolute_externs: [D_80098934]}

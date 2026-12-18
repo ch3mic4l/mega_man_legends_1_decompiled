@@ -181,7 +181,7 @@ extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
@@ -308,7 +308,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -334,7 +334,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St05_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
 void Stg_near_mode4_face_track(StgRec *arg0);
@@ -353,7 +353,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St05_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -689,7 +689,7 @@ void St05_step_hit_spin_slowdown(StgRec *arg0);
 void St05_wait_hit_and_set_spin_speed(StgRec *arg0);
 void Camera_reset_to_player(void);
 void St05_wait_burst_effect_free(StgRec *arg0);
-void func_80042314(u8 *arg0);
+void Actor_work_clear(u8 *arg0);
 void St05_finish_hit_spin_and_reset_player(StgRec *arg0);
 void Hit_queue_target(u8 *rec);
 extern u32 St05_aimed_shot_handlers[];
@@ -822,25 +822,25 @@ void St05_step_actor_flag_670_wait(StgRec *arg0);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 St05_finish_scene_from_flags(void);
 u8 *func_80031618(void);
-extern u8 D_800BC730[]; /* an object record (PS1-layout) */
+extern u8 Camera_eye_object[]; /* an object record (PS1-layout) */
 extern s16 St05_scene_670_tile_points[]; /* 8-byte entries */
 /* Three tables of 0x20 bytes of 8-byte entries (PS1-layout); the three halfwords of an entry are read through three symbols (St05_scene_670_camera_yaws/pitches/distances) as the original does: one array
  * indexed at +2 and +4 makes the compiler grow the frame by 16 bytes. */
 extern u8 St05_scene_670_camera_yaws[], St05_scene_670_camera_pitches[], St05_scene_670_camera_distances[];
 
 /* Per frame: a switch on f09 (cases 0 to 20), advancing f09 by 1 as each step finishes. Case 0
- * waits for func_80042238(player) nonzero and func_8003A13C() == 0; case 1 stores the record's
+ * waits for func_80042238(player) nonzero and Camera_is_blending() == 0; case 1 stores the record's
  * f38 position and a table entry (St05_scene_670_camera_yaws/pitches/distances, indexed by f0E and f03) as 16.16 values into
- * the object at D_800BC730; case 4 gets a record from func_80031618() and, when it is non-NULL, fills it as an effect;
+ * the object at Camera_eye_object; case 4 gets a record from func_80031618() and, when it is non-NULL, fills it as an effect;
  * the later cases wait on D_800987B0[0], player fA7 < 0 or D_80098A58 mask 0x08000000 and call
- * func_80063BC8, St05_finish_scene_from_flags and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
- * func_80042314(player), set mask 0x02 in the player's f00, then Pool_defer_classE0_free(rec) and
- * Sce_flag_clear(0x670), but only once func_8003A13C() == 0; cases 8, 9 and 16 to 20 do nothing. */
+ * Player_post_request, St05_finish_scene_from_flags and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
+ * Actor_work_clear(player), set mask 0x02 in the player's f00, then Pool_defer_classE0_free(rec) and
+ * Sce_flag_clear(0x670), but only once Camera_is_blending() == 0; cases 8, 9 and 16 to 20 do nothing. */
 /* Step the scene from St05_hold_marker_handlers row 2. Position the linked object and start the effect.
  * Use the scene flags to select a branch and wait for its cue before restoring the player.
  * The scene's identity is still open. */
 void St05_step_scene_670(StgRec *record) {
-    u8 *obj = D_800BC730; /* PS1-layout */
+    u8 *obj = Camera_eye_object; /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgFx *fx;
     s32 a3_2;
@@ -849,7 +849,7 @@ void St05_step_scene_670(StgRec *record) {
     switch (record->f09) {
     case 0:
         if (func_80042238((u8 *)pl) != 0) {
-            if (func_8003A13C() == 0) {
+            if (Camera_is_blending() == 0) {
                 record->f09 = record->f09 + 1;
             }
         }
@@ -868,7 +868,7 @@ void St05_step_scene_670(StgRec *record) {
         record->f09 = record->f09 + 1;
         break;
     case 2:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             record->f0C = 0x1E;
             record->f09 = record->f09 + 1;
         }
@@ -907,7 +907,7 @@ void St05_step_scene_670(StgRec *record) {
     case 5:
         fx = PS1_P(StgFx, ((StgRecWords *)record)->w44 /* PS1-layout */);
         if (*(s8 *)&fx->kind == 0) {
-            func_80063BC8((s32)PS1_A(&record->f38), 2, 0, record->f03 != 0 ? 0x41 : 0x3E);
+            Player_post_request((s32)PS1_A(&record->f38), 2, 0, record->f03 != 0 ? 0x41 : 0x3E);
             record->f09 = record->f09 + 1;
         }
         break;
@@ -948,7 +948,7 @@ void St05_step_scene_670(StgRec *record) {
         } else {
             a3_2 = 0x3F;
         }
-        func_80063BC8((s32)PS1_A(&record->f38), 2, 0, a3_2);
+        Player_post_request((s32)PS1_A(&record->f38), 2, 0, a3_2);
         record->f09 = record->f09 + 1;
         break;
     case 14:
@@ -965,8 +965,8 @@ void St05_step_scene_670(StgRec *record) {
         break;
     case 7:
     case 15:
-        if (func_8003A13C() == 0) {
-            func_80042314((u8 *)pl);
+        if (Camera_is_blending() == 0) {
+            Actor_work_clear((u8 *)pl);
             pl->f00 = pl->f00 | 2;
             Pool_defer_classE0_free((u8 *)record);
             Sce_flag_clear(0x670);

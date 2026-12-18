@@ -5,7 +5,7 @@
  *   - packet = Effect_take_sprite_primitive() (no argument; the result is used without a NULL test);
  *   - words (packet is read as a u32 array): [1] = 0x2E808080, [2] = word at record + 0xD4 + 8i, [3] = 0x3D480000 | u | (v << 8), [4] = word at record + 0xD8 + 8i,
  *     [5] = (v << 8) | (u + 0x1F) | 0x2E0000, [6] = 0x14, [7] = ((v + 0x1F) << 8) | u, [9] = ((v + 0x1F) << 8) | (u + 0x1F); word [8] and word [0] are not written.
- * The allocator is the real one (in the test the cursor at the scratchpad and the count D_800988FC are set up): it queues the packet's address at D_800BE6D8 + 4 * count, counts and moves the cursor
+ * The allocator is the real one (in the test the cursor at the scratchpad and the count Effect_sprite_queue_count are set up): it queues the packet's address at Effect_sprite_queue + 4 * count, counts and moves the cursor
  * by 0x28.
  *
  * Expectations. (1) By construction (neither the C nor the model): after the call the count is up by four, the cursor up by 0xA0, the four list entries are the packets' PS1 addresses; word [1] is
@@ -26,8 +26,8 @@
 void st06__Stg_homing_shot_draw_quads(u8 *obj);
 
 #define TAB_OFF 0x0012B224u /* St06_homing_shot_quad_uvs: four (u, v) byte pairs */
-#define COUNT_OFF 0x000988FCu /* D_800988FC: the allocator's count */
-#define LIST_OFF 0x000BE6D8u  /* D_800BE6D8: the allocator's list of queued primitives */
+#define COUNT_OFF 0x000988FCu /* Effect_sprite_queue_count: the allocator's count */
+#define LIST_OFF 0x000BE6D8u  /* Effect_sprite_queue: the allocator's list of queued primitives */
 #define PRIM_OFF 0x001F1000u  /* the first packet: a synthetic offset in ps1ram */
 #define PKT 0x28u
 #define CUR_OFF (SCRATCHPAD(0x70) - PS1_SCRATCH_BASE) /* the allocator's cursor word in the scratchpad */

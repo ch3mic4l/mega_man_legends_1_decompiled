@@ -1033,7 +1033,7 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
       - `Stage_downtown_setup_request` and `Stage_city_hall_setup_request` are two `u8` objects (splat's separate bss labels), not a word array.
       - D1 (measure first, kept only on a MATCH with every neighbour): per-symbol `absolute_externs` for `game_800203A8.c`
         [`Debug_text_page_shown`, `Debug_text_queue_end`], `game_8002D004.c` [the symbols of 8002E7A8/8002EE90/8002D50C], `game_8001DD88.c`
-        [`D_80098B60`] and `game_800485E4.c` [`D_80098934`].
+        [`Load_stream_cursor`] and `game_800485E4.c` [`D_80098934`].
 
 ### M37: User 2026-11-11 (D7 R1/R2, carry Q1/Q2, frame R1-R3, small Q1-Q5)
 
@@ -1061,8 +1061,8 @@ functest and byte-identical rebuild; an excluded body or refused marker stays FU
     - Frame R3, refused: an in-loop scheduling temp (main `Stage_idx_break_cell_step`'s `int roff = rec * 12`); it stays FUNCTIONAL.
     - Small Q1 (D1 amendment): `Frame_vsync_count` is `extern volatile s32` (a scalar: the vsync interrupt counter) and joins game.c's
       `absolute_externs` (with `Boot_task_state`); `Frame_vsync_cb` MATCHING.
-    - Small Q2 (Q35 covers it, measure first, kept on a MATCH with every neighbour): `D_800988FC` as `extern s32` +
-      `game_8002D004.c` `absolute_externs: [D_800988FC]` (8002D4B8, 8002D464).
+    - Small Q2 (Q35 covers it, measure first, kept on a MATCH with every neighbour): `Effect_sprite_queue_count` as `extern s32` +
+      `game_8002D004.c` `absolute_externs: [Effect_sprite_queue_count]` (8002D4B8, 8002D464).
     - Small Q3, allowed narrowly: an if/else whose arms are the same statement when the asm keeps the test (a real branch with each
       arm's own code, main `func_8003D6DC`). D12 (11-02) still refuses arms cc1 could merge or a test it could drop.
     - Small Q4, refused: a cast store at a real field's own offset and type chosen for its alias class (st0b `func_801045F8`), as 11-04.

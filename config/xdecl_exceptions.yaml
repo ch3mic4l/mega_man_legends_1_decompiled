@@ -2,7 +2,7 @@
 # compiler settings, not by carelessness. A listed pair of files over a listed global prints as `XDECL-OK (exception: <reason>)` and does not fail;
 # anything unlisted still fails. Ruling 2026-10-23 (lane6big1). Each entry: `globals`, `files` (repo-relative; both files of a pair must be listed), `reason`.
 exceptions:
-  - globals: [D_800989CC, Pool_child_effect_in_use, D_800987E8, D_80098B20, D_800987CC, Pool_classC0_in_use, Pool_class80_in_use_high]
+  - globals: [Pool_classE0_in_use, Pool_child_effect_in_use, Pool_class20_in_use, Pool_class40_in_use, Pool_class60_in_use, Pool_classC0_in_use, Pool_class80_in_use_high]
     files:
       - src/main/game_8002E3D0.c
       - src/main/game_800485E4.c
@@ -50,7 +50,7 @@ exceptions:
       a byte of the gp window: the -G32 units game_800485E4.c and game_8006259C.c (Dbg_menu_step_special_weapon: the scalar gives 13 differing lines, 868 vs 872 B) need the unsized-array form to reach it absolutely (a scalar is $gp-relative there);
       the -G0 blocks game_8002037C.c, game_8001FE38.c and game_80063058.c reach it absolutely as the plain s8 scalar (D1 amendments 2026-10-19, 2026-10-25 and 2026-10-28);
       the -G32 unit game.c declares it in the same unsized form for the memory viewer (m7-structural1)
-  - globals: [D_800C0C2A]
+  - globals: [Pad_state_port1_edge]
     files:
       - src/main/game_80037534.c
       - src/main/game_800155A4.c
@@ -108,7 +108,7 @@ exceptions:
     reason: >-
       the display-buffer pointer: st0b's text.c and text_80101270.c keep `u32 D_80098934[]`; Stg_scroll_vram_strips in text_80116A88.c (FUNCTIONAL) needs the
       scalar, as in the -G0 main files above (every read its own lui/lw; the [] form keeps the address in a saved register: 120 lines differ, the scalar 87)
-  - globals: [D_800B531A, D_800B531B, D_800B5321]
+  - globals: [Player_headgear_setting, Player_start_setting_flags, D_800B5321]
     files:
       - src/main/game_80063058.c
       - src/main/game_8001F23C.c
@@ -197,7 +197,7 @@ exceptions:
       scalar (lui/lw per access); with [] func_800341BC differs in 24 lines (332 vs 336 B), Nearobj_append_pair in 39 (516 vs 512 B),
       Nearobj_slot_take in 7, Nearobj_mask_clear in 11 (36 vs 40 B), Player_start_hit_effect in 5. The -G32 units need [] for absolute
       addressing: Nearobj_state_clear (actor_anim.c) with the scalar differs in 4 lines (64 vs 72 B). Measured with tools/diff.py, m7-namepass18fix1 r1.
-  - globals: [D_800A4D40]
+  - globals: [Main_ordering_tables]
     files:
       - src/main/game_800203A8.c
       - src/main/game.c
@@ -205,11 +205,11 @@ exceptions:
       - src/main/game_800155A4.c
     reason: >-
       the big ordering tables (0x800A4D40, two buffers of 0x1000 words): Player_draw_prepare (game_800203A8.c) builds byte-identical only
-      with the two-dimensional `u32 D_800A4D40[][0x1000]` indexed [buffer][slot] (cc1 adds the two scaled offsets, then the base); with the
-      flat `u32 D_800A4D40[]` and the index (buffer << 12) + slot it differs in 29 lines (940 vs 932 B). The other three files do flat
-      pointer arithmetic on the table in MATCHING functions (`D_800A4D40 + (buffer << 12)`), which the two-dimensional type would change.
+      with the two-dimensional `u32 Main_ordering_tables[][0x1000]` indexed [buffer][slot] (cc1 adds the two scaled offsets, then the base); with the
+      flat `u32 Main_ordering_tables[]` and the index (buffer << 12) + slot it differs in 29 lines (940 vs 932 B). The other three files do flat
+      pointer arithmetic on the table in MATCHING functions (`Main_ordering_tables + (buffer << 12)`), which the two-dimensional type would change.
       Measured with tools/diff.py, m7-fablepass7 r1.
-  - globals: [D_8009888C]
+  - globals: [Pool_player_in_use]
     files:
       - src/main/game_8002E3D0.c
       - src/main/game_8003BE40.c

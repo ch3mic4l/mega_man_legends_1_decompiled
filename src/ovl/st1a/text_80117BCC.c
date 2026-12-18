@@ -838,7 +838,7 @@ static inline void Foe_set_tint(StgRec *rec, u16 c) {
 
 /* Set-up of a foe record: f00 mask 0x02, the model (func_8002F9C4) and scale, the grey tint 0x4210 on the 16 vectors from 0x180, and
  * clears of the record and its block at +0x440. Takes four effect objects (func_80031518) into the block, hit points from byte 8 of
- * D_8009884C[f02] (<< 7) into f6E/fB0/fB2 and their 90/60/40/10 % thresholds into St1a_foe_combat_thresholds (block f74); sets f08 = 1, then calls
+ * Stage_class_40_kind_table[f02] (<< 7) into f6E/fB0/fB2 and their 90/60/40/10 % thresholds into St1a_foe_combat_thresholds (block f74); sets f08 = 1, then calls
  * func_800322A8, Hud_row_take and Stg_foe_step_combat_actor. The caller is not in C yet and the foe kind is unknown. */
 /* Initialize the foe's model and tint, allocate its four effects,
  * set its HP thresholds, and register the HUD row before its first update. */
@@ -921,7 +921,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
         foe->f127 = -1;
         PS1_P(StgFoeEff, combat->f64)->f06 |= 0x20;
     }
-    hit_points = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + foe->f02 * 4))[8] << 7; /* PS1-layout: entry of the table, byte +8 */
+    hit_points = (u32)PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[8] << 7; /* PS1-layout: entry of the table, byte +8 */
     foe->f6E = hit_points;
     foe->f78 = 0;
     foe->f10 = 0;
@@ -1050,7 +1050,7 @@ void Stg_foe_step_combat_actor(StgRec *foe) {
     }
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_class40_free_9AF8(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
@@ -1092,7 +1092,7 @@ PS1_LAYOUT(StgBobEff, 0x34);
 extern s16 D_800BBCF8[];
 
 /* State switch on the sub-record at +0x440. State 0 sets up the sub-record (f50 = -0x60, f04 =
- * 0, mask 0x20 into f00, f08 from byte +0xA of the D_8009884C entry for f02), takes a slot from
+ * 0, mask 0x20 into f00, f08 from byte +0xA of the Stage_class_40_kind_table entry for f02), takes a slot from
  * func_80031518() and fills it when non-NULL, then falls into state 1: sets f4E from f50 +
  * func_80048E6C(rec) - pos.y, calls func_8002FEA4 with the D_800BBCF8[f04] bob, sets mask 0x01
  * in f00 when f04 is 0x3F, then f04 = (f04 + 1) & 0x3F. */
@@ -1110,7 +1110,7 @@ void Stg_foe_step_idle_bob(StgRec *foe) {
         foe->anim_id = 0;
         bob->f04 = 0;
         bob->f00 |= 0x20;
-        bob->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + foe->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
+        bob->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
         bob->f53 = 0;
         bob->f52 = 0;
         effect = (StgBobEff *)func_80031518();
@@ -1165,7 +1165,7 @@ typedef struct {
 PS1_LAYOUT(StgHopSub, 0x7C);
 
 /* State switch on the sub-record at +0x440. 0 sets fAC = 0xD and f08 from byte +0xB of the
- * D_8009884C entry, and when f7A <= 0 and (f02 & 3) == 0 sets f7A and f78 and calls
+ * Stage_class_40_kind_table entry, and when f7A <= 0 and (f02 & 3) == 0 sets f7A and f78 and calls
  * func_8001A050(0x1E4). 1 waits for fA7 < 0, then fAC = 0xE, f04 = 0x10. 2 turns f56 toward the
  * player, bobs with D_800BBD38[f04] while f04 counts down, and on f04 < 0 sets fAC = 0xF, f54 =
  * 0x78, mask 0x400 in f00. 3 bobs with D_800BBCF8, f04 += 2 (mod 0x40) and counts f54 down while
@@ -1183,7 +1183,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
         foe->state++;
         hop->f04 = 0;
         hop->f00 |= 0x20;
-        hop->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + foe->f02 * 4))[0xB]; /* PS1-layout: entry of the table, byte +0xB */
+        hop->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[0xB]; /* PS1-layout: entry of the table, byte +0xB */
         hop->f53 = 1;
         hop->f52 = 0;
         if (hop->f7A <= 0 && (hop->f02 & 3) == 0) {
@@ -1242,7 +1242,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
         hop->f04 = 0x10;
         hop->f50 = -0x180;
         hop->f52 = 0;
-        hop->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + foe->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
+        hop->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
         func_8001A050(0x1D4, &foe->pos);
         break;
     case 4:
@@ -1328,7 +1328,7 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
         fade->f490 = 0x60;
         fade->f444 = 0x10;
         fade->f440 |= 0x20;
-        fade->f448 = PS1_P(u8, *PS1_P(u32, D_8009884C + foe->f02 * 4))[0xA]; /* stored before f493/f492/f440 on purpose: the original loads the table entry first */
+        fade->f448 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[0xA]; /* stored before f493/f492/f440 on purpose: the original loads the table entry first */
         fade->f493 = 2;
         fade->f492 = 0;
         fade->f440 &= 0xFFFD;
@@ -1431,7 +1431,7 @@ STATIC_ASSERT(STG_OFF(StgTail440CMotionArr, fix) == 0x40, stgtail440cmotionarr_f
 
 
 /* State switch with the sub-record at +0x440. 0 sets fAC = 6, f50 = 0x60, f08 from byte +0xA of
- * the D_8009884C entry, f72 = f73 = 0, plays func_8001A050(0x1D7), and when f7A <= 0 sets
+ * the Stage_class_40_kind_table entry, f72 = f73 = 0, plays func_8001A050(0x1D7), and when f7A <= 0 sets
  * f7A/f78 and plays 0x1E3. 1 aims f56 at the player and bobs (f04 += 2 mod 0x40); on fA7 < 0 it
  * sets fAC = 7, sets masks 0x80/0x100 of f00 by Stg_foe_take_kind_30_effect(rec, 0/1), f64 = +-2 by f02 & 1
  * and f0F mask 0x40; every pass of state 1 calls Stg_draw_radial_bands(rec, 0/1) and increments f72 and
@@ -1451,7 +1451,7 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
         work->f50 = 0x60;
         work->f04 = 0;
         work->f00 |= 0x20;
-        work->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xA];
+        work->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xA];
         work->f53 = 0;
         work->f52 = 0;
         work->f72 = 0;
@@ -1540,7 +1540,7 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
 }
 
 /* State switch with the sub-record at +0x440. 0 sets fAC = 0, f04 = 0x10, f50 = -0x180, f08 from
- * byte +0xE of the D_8009884C entry. 1 bobs down with D_800BBD38; on f04 < 0 sets fAC = 0xD,
+ * byte +0xE of the Stage_class_40_kind_table entry. 1 bobs down with D_800BBD38; on f04 < 0 sets fAC = 0xD,
  * f66/f64 = +-0x40 toward the player, f53 = 2, f50 = 0x60, plays 0x1DC. 2 spins f56, bobs,
  * writes 16 halfword colours at +0x186 from f04 & 0x1F; on f04 < 0 sets f04 = 0x40, fix = (0,
  * 0xFFBF0000, 0x04000000), calls func_80030150 and plays 0x1DD. 3 calls Camera_set_shake_from_distance every
@@ -1564,7 +1564,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
         work->f04 = 0x10;
         work->f50 = -0x180;
         work->f00 |= 0x20;
-        work->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xE];
+        work->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xE];
         work->f53 = 0;
         work->f52 = 0;
         break;
@@ -1746,7 +1746,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
         tail->f50 = -0x60;
         tail->f04 = 0x1E;
         tail->f00 |= 0x20;
-        tail->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xA];
+        tail->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * 4))[0xA];
         tail->f53 = 0;
         tail->f52 = 0;
         if (St1a_pos_in_octagon_inner((StgPos *)D_800B51C4) != 0) {
@@ -1774,7 +1774,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
             if (*(u8 *)&obj->anim_id != 4) {
                 *(u8 *)&obj->anim_id += 1;
                 if (*(u8 *)&obj->anim_id == 4) {
-                    tail->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xC];
+                    tail->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * 4))[0xC];
                     tail->f52 = 1;
                 }
             }
@@ -1786,7 +1786,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
             obj->anim_id = 5;
             obj->state += 1;
             tail->f04 = 0;
-            tail->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + obj->f02 * 4))[0xA];
+            tail->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * 4))[0xA];
             tail->f52 = 0;
             effect = (StgFx *)func_80031618();
             if (effect != NULL) {
@@ -1836,7 +1836,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
 }
 
 /* State switch with the sub-record at +0x440. 0 sets fAC = 0, f50 = -0x180, f04 = 0, f06 = 0x10,
- * f08 from byte +0xD of the D_8009884C entry, f0C = 0, and plays 0x1E2 when f7A <= 0. 1 bobs
+ * f08 from byte +0xD of the Stage_class_40_kind_table entry, f0C = 0, and plays 0x1E2 when f7A <= 0. 1 bobs
  * (f04 += 2 mod 0x40) and counts f06 down; at < 0 sets fAC = 9, f04 = 0x15, f06 = 7, plays
  * 0x1D9. 2 and 3 turn f56 toward the player (f66 ramps up to 0x80), run Stg_draw_radial_bands(rec, 0)
  * with f72 counters; 3 on f04 < 0 sets f0E mask 0x02 and mask 0x80 of f00 by Stg_foe_take_kind_30_effect(rec,
@@ -1856,7 +1856,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         work->f04 = 0;
         work->f06 = 0x10;
         work->f00 |= 0x20;
-        work->f08 = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xD];
+        work->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xD];
         work->f53 = 0;
         work->f52 = 0;
         record->f0C = 0;
@@ -2031,7 +2031,7 @@ typedef struct {
 PS1_LAYOUT(StgHalFx, 0x34);
 
 /* State 0 sets up the sub-record at +0x440 (offset f50 = -0x60, step f04 = 0, mask 0x20, f08 from byte +0xA of the record's
- * D_8009884C entry), spawns one effect (func_80031518) and queues fade direction 0x10 (Sound_request_mix_fade: queued only when no fade
+ * Stage_class_40_kind_table entry), spawns one effect (func_80031518) and queues fade direction 0x10 (Sound_request_mix_fade: queued only when no fade
  * is pending; 0x10 lowers sequence volume). Every frame it moves to the ground height plus f50 and sine entry f04 of 64
  * (func_8002FEA4). At entry 0x3F it marks the f68 / f6C children (masks
  * 0x80 / 0x100), releases itself (Pool_defer_class40_free) and its four effects f58..f64 (func_800318D8) and sets scene flag 0x58. */
@@ -2049,7 +2049,7 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
         record->anim_id = 0;
         actor->f04 = 0;
         record->f440 |= 0x20;
-        *(s16 *)((u8 *)record + 0x448) = PS1_P(u8, *PS1_P(u32, D_8009884C + record->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
+        *(s16 *)((u8 *)record + 0x448) = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
         *((u8 *)record + 0x493) = 0; /* PS1-layout */
         *((u8 *)record + 0x492) = 0; /* PS1-layout */
         effect = (StgHalFx *)func_80031518();
@@ -2317,7 +2317,7 @@ s32 St1a_choose_next_state(StgRec *rec) {
 }
 
 /* Applies the hit word at +0x458 (low 24 bits: damage) to life f6E when a hit class bit is set, with one-shot sounds when life
- * drops below 7/10, 5/10 and 2/10 of fB0, counts the damage in fA up to the D_8009884C entry's byte +9, sets the 16 vector pad
+ * drops below 7/10, 5/10 and 2/10 of fB0, counts the damage in fA up to the Stage_class_40_kind_table entry's byte +9, sets the 16 vector pad
  * halfwords from 0x180 to 0x7FFF (the per-tick update resets them to 0x4210) and mask 0x02 of f0F. Called by the foe's
  * per-tick update when mask 0x04 of the +0x440 block is set. Returns 1. */
 s32 St1a_foe_apply_hit_damage(StgRec *rec) {
@@ -2341,7 +2341,7 @@ s32 St1a_foe_apply_hit_damage(StgRec *rec) {
                     hit->f00 &= 0xFFF3;
                     rec->fB2 = 0;
                     rec->f6E = 0;
-                    damage = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */
+                    damage = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[9]; /* PS1-layout: entry of the table, byte +9 */
                 } else {
                     rec->f6E = 1;
                 }
@@ -2380,7 +2380,7 @@ s32 St1a_foe_apply_hit_damage(StgRec *rec) {
             if (hit->f00 & 8) {
                 hit->fA = hit->fA + damage;
                 /* NEEDED (formlint): signed fA comparison; dropping its cast changes 5 lines. */
-                if ((hit->f18 & 0x20000000) || (s16)hit->fA >= (s32)PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9]) { /* PS1-layout */
+                if ((hit->f18 & 0x20000000) || (s16)hit->fA >= (s32)PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[9]) { /* PS1-layout */
                     func_8001A050(0xA2, &rec->pos);
                     hit->fA = 0;
                 }
@@ -2429,7 +2429,7 @@ typedef struct {
 PS1_LAYOUT(St1aRecTail, 0x524);
 
 /* Init of a stage record: f00 mask 0x42, func_8002F9C4, Actor_reset_24_joint_scales, zeroes 0x440..0x520 (Memory_range_zero); then scale/colour,
- * flags 0, row 1 when D_800C1B6B >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
+ * flags 0, row 1 when Game_stage_mode >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
  * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Mode 0 of St1a_kind_16_actor_states (MainGate_step_kind_16_actor). */
 void MainGate_kind_16_mode_0_init(StgRec *record) {
     StgSub440 *sub = &((St1aRecTail *)record)->sub;
@@ -2441,7 +2441,7 @@ void MainGate_kind_16_mode_0_init(StgRec *record) {
     record->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(record, 0x200, 0x4210);
     ((St1aRecTail *)record)->flags = 0;
-    if (D_800C1B6B[0] >= 2) {
+    if (Game_stage_mode[0] >= 2) {
         ((St1aRecTail *)record)->row = 1;
     } else {
         ((St1aRecTail *)record)->row = 0;

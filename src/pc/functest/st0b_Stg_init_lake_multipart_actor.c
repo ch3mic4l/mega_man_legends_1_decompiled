@@ -18,7 +18,7 @@ void st0b__Stg_init_lake_multipart_actor(StgRec *);
 #define ACT 0x1B0000u            /* the record; its sub-block at +0x380 */
 #define SUB (ACT + 0x380u)
 #define LINK 0x1B0800u           /* the record Pool_take_class20_actor hands back */
-#define TAB 0x1C1000u            /* D_8009884C's table of descriptor addresses */
+#define TAB 0x1C1000u            /* Stage_class_40_kind_table's table of descriptor addresses */
 #define DESC 0x1C2000u           /* 256 16-byte descriptors */
 #define FOUND 0x1D0000u          /* func_80036294's results */
 #define KLOOK 2001

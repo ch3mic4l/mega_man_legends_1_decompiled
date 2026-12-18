@@ -126,7 +126,7 @@ void functest_st17_St17_step_type_1A_effect_group_setup(void);
 
 void functest_main_Moji_cmd_A5_aim_camera(void);
 void functest_main_Player_clear_request(void);
-void functest_main_func_80063BC8(void);
+void functest_main_Player_post_request(void);
 void functest_st1a_MainGate_step_object_kind_5a(void);
 void functest_st1b_Flutter_init_actor_vertex_cues(void);
 void functest_st1b_Flutter_init_talk_actor(void);
@@ -430,7 +430,7 @@ static const struct {
     {"Camera_reset_to_player", functest_Camera_reset_to_player},
     {"st00_Stg_spawn_effect_rows", functest_st00_Stg_spawn_effect_rows},
     {"Pool_flush_pending_frees", functest_Pool_flush_pending_frees},
-    {"func_80031D5C", functest_func_80031D5C},
+    {"Bearing_step_toward_angle", functest_Bearing_step_toward_angle},
     {"Load_screen_quads_init", functest_Load_screen_quads_init},
     {"Map_clip_box", functest_Map_clip_box},
     {"Camera_yaw_limit", functest_Camera_yaw_limit},
@@ -481,7 +481,7 @@ static const struct {
     {"Map_trigger_lookup", functest_Map_trigger_lookup},
     {"main_Moji_cmd_A5_aim_camera", functest_main_Moji_cmd_A5_aim_camera},
     {"main_Player_clear_request", functest_main_Player_clear_request},
-    {"main_func_80063BC8", functest_main_func_80063BC8},
+    {"main_Player_post_request", functest_main_Player_post_request},
     {"Stage_trigger_test", functest_Stage_trigger_test},
     {"Stage_trigger_request_scene", functest_Stage_trigger_request_scene},
     {"Map_collide_move", functest_Map_collide_move},
@@ -512,7 +512,7 @@ static const struct {
     {"Stage_pickup_spray", functest_Stage_pickup_spray},
     {"Player_step_request", functest_Player_step_request},
     {"Actor_action_step", functest_Actor_action_step},
-    {"func_800319F4", functest_func_800319F4},
+    {"Pool_defer_classC0_free", functest_Pool_defer_classC0_free},
     {"Pool_defer_classE0_free", functest_Pool_defer_classE0_free},
     {"Model_draw_jointed_block", functest_Model_draw_jointed_block},
     {"Model_draw_block_bounded", functest_Model_draw_block_bounded},
@@ -757,7 +757,7 @@ static const struct {
     {"st08_Stg_route_walk_to_point", functest_st08_Stg_route_walk_to_point},
     {"st12_Stg_route_walk_to_point", functest_st12_Stg_route_walk_to_point},
     {"st19_Stg_route_walk_to_point", functest_st19_Stg_route_walk_to_point},
-    {"func_8005382C", functest_func_8005382C},
+    {"Moji_start_slot_message", functest_Moji_start_slot_message},
     {"Card_choose_card", functest_Card_choose_card},
     {"Card_load_slots", functest_Card_load_slots},
     {"Save_image_seal", functest_Save_image_seal},

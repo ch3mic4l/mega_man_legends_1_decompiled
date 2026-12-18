@@ -41,7 +41,7 @@ void Save_slots_init(void);
 #define A_TITLE 0x0008FA64u
 #define A_SNDQ 0x00098938u /* Sound_queue_tail, the sound queue's write pointer */
 #define SNDQ_AT 0x001FA000u
-#define SNDQ_END 0x000BE6D8u /* D_800BE6D8 */
+#define SNDQ_END 0x000BE6D8u /* Effect_sprite_queue */
 
 #define NAMES_AT 0x001F9000u
 #define BUF13_AT 0x001F9100u /* 0x20 bytes a buffer, the pointer word 2 bytes in */
@@ -94,7 +94,7 @@ static void put_screen_data(void) {
         R32(k) = 0x8010A000u + k * 2u;
     }
     for (k = 0; k < 31u * 13u; k++) {
-        ps1ram[A_ROWS + k] = row_byte(k); /* the rows 0..30 end before D_8008D029 (0x8D029) */
+        ps1ram[A_ROWS + k] = row_byte(k); /* the rows 0..30 end before Moji_slot_and_weapon_glyphs (0x8D029) */
     }
     for (i = 0; i < 6; i++) {
         R32(A_B13 + 4 * i) = 0x80000000u + BUF13_AT + i * 0x20u + 2u;

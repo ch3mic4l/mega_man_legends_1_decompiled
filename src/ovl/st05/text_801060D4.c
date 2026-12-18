@@ -175,7 +175,7 @@ extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
@@ -198,10 +198,10 @@ extern u8 Stage_request_stage;
 extern u8 Stage_request_entry;
 extern s16 Fade_timer;
 extern u32 D_80098A58;
-extern u8 D_800BC730[]; /* the camera object (PS1-layout) */
+extern u8 Camera_eye_object[]; /* the camera object (PS1-layout) */
 
-/* A view of the camera object D_800BC730 with its eye words at 0x10..0x18 (16.16 fixed point; m7-subrec38): read as words by main
- * Camera_build_eye (lw D_800BC740/D_800BC744/D_800BC748) and st1b Flutter_step_scene_dialogue (lw/sw +=), as st06's StgCamObj views them. The
+/* A view of the camera object Camera_eye_object with its eye words at 0x10..0x18 (16.16 fixed point; m7-subrec38): read as words by main
+ * Camera_build_eye (lw Camera_motion_pos_x/Camera_motion_pos_y/Camera_motion_pos_z) and st1b Flutter_step_scene_dialogue (lw/sw +=), as st06's StgCamObj views them. The
  * target words at 0x40..0x48 stay padding: no second word-width reader (Camera_build_eye reads their high halves with lh). */
 typedef struct {
     u8 pad00[0x10];
@@ -215,14 +215,14 @@ void Camera_reset_to_player(void);
 /* A cut-scene controller (state byte scene->f04): state 0 sets scene flag 0x7E0; state 1 waits for func_80042238 on the player, then gives it
  * kind 3, saves the position (0x400, -1, 0x1D1F) with a zero rotation, sets bit 0x10 of fBD and puts the camera object 0x3840 behind the
  * player's heading; state 2 waits for the fade (Fade_timer); states 3 and 4 start messages 0x2F and 0x31 (4 once the pad word's bit
- * 0x08000000 is clear); state 5 releases the player (func_80042314) and picks D_80137E78 at random below 24; state 6 keeps the camera
+ * 0x08000000 is clear); state 5 releases the player (Actor_work_clear) and picks D_80137E78 at random below 24; state 6 keeps the camera
  * behind the player (it stays there); state 7 starts message 0x35; state 8 fills the camera request (D_800C3560..D_800C3571, mode 1);
  * state 9 waits for request mode 2, moves it to 3, clears flags 0x7E0 and 0x208, releases the player and ends the controller. */
 /* Lock the Downtown scene while the camera follows behind the player.
  * Queue the three messages and submit the closing camera request.
  * Clear the scene lock and release the player once the request advances. */
 void Stg_step_downtown_camera_scene(StgRec *scene) {
-    St05CamObj *camera = (St05CamObj *)D_800BC730; /* PS1-layout */
+    St05CamObj *camera = (St05CamObj *)Camera_eye_object; /* PS1-layout */
     u16 camera_yaw; /* stays u16: widening it to s32 or u32 changes 61 lines and grows the function from 1088 to 1096 bytes (formlint) */
     s32 cos_yaw;
     s8 *request_mode;
@@ -277,7 +277,7 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
         break;
     case 5:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             D_80137E78 = rand() % 24;
             scene->f04++;
         }
@@ -318,7 +318,7 @@ void Stg_step_downtown_camera_scene(StgRec *scene) {
             (*request_mode)++;
             Sce_flag_clear(0x7E0);
             Sce_flag_clear(0x208);
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
             scene->f00 = 0;
@@ -481,7 +481,7 @@ void Scene_add_fade_step(s32);
 /* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: St05_init_scene_cue_script(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, Fade_start_task(1). 2: waits for Fade_timer == 0.
  * 3: f08 == 0xFF advances; when Scene_check_skip_request() != 0, state == 1 and Fade_timer == 0: Moji_stop_slot(0), Fade_start_task(9), advance; else Stg_run_row_handler_d(rec), Camera_step_scene_script() when f07 != 0, Scene_step_script_record(). 4: when
  * Fade_timer == 0: Fade_start_task(1), D_800A395C = 1, Camera_reset_to_player(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), Camera_reset_to_player(). 5: when Fade_timer == 0:
- * func_80042314(player) and f00 = 0. */
+ * Actor_work_clear(player) and f00 = 0. */
 void St05_step_cue_script_scene(StgRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
     switch (h->f04) {
@@ -535,7 +535,7 @@ void St05_step_cue_script_scene(StgRec *h) {
         break;
     case 5:
         if (Fade_timer == 0) {
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             h->f00 = 0;
         }
         break;

@@ -138,7 +138,7 @@ void MainGate_finish_finale_scene(StgRec *event) {
     case 0:
         if (Fade_timer == 0) {
             func_8002EE90(0x156, 0x80);
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             D_800B525C = 0;
             D_800B5318 = 0;
             D_800B5319 = 0;

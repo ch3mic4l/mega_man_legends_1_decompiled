@@ -82,20 +82,20 @@ typedef struct {
 } SaveStage;
 PS1_LAYOUT(SaveStage, 0x22C); /* the view's extent (up to the last word copied out), not the size of the staged save image */
 
-extern u32 D_8009888C[]; /* outside the gp window: [] */
+extern u32 Pool_player_in_use[]; /* outside the gp window: [] */
 extern u8 D_80097D90[];
 extern s8 D_800C1B92[]; /* inside Game_work; [] keeps it outside the gp window */
 void Memory_range_zero(void *first, void *last);
 void func_800176DC(void *src, void *dst, s32 blocks);
 void Player_reset_weapon_slots(u8 *player);
 
-/* Reset an actor for a new stage; copy row D_800C1B64 of Actor_pad_mask_rows into it with Actor_pad_masks_load.
+/* Reset an actor for a new stage; copy row Game_pad_mask_selection of Actor_pad_mask_rows into it with Actor_pad_masks_load.
  * Use defaults when restore_save is zero; otherwise read Cd_sector_ring.
  * Call Player_reset_weapon_slots for defaults or Player_refill_selected_weapon after restoration. */
 void Actor_stage_reset(void *actor, s32 restore_save) {
     SaveStage *save_image;
 
-    D_8009888C[0] = 1u << 31; /* a flag word; bit 31 only */
+    Pool_player_in_use[0] = 1u << 31; /* a flag word; bit 31 only */
     save_image = (SaveStage *)Cd_sector_ring.bytes;
     if (D_800C1B92[0] & 0x80) {
         ((ActorInit *)actor)->b0 = 0;
@@ -123,7 +123,7 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
     } else {
         ((ActorInit *)actor)->h2.b[0] = 1;
     }
-    Actor_pad_masks_load((CornerRec *)actor, D_800C1B64[0]);
+    Actor_pad_masks_load((CornerRec *)actor, Game_pad_mask_selection[0]);
     if (restore_save == 0) {
         ((ActorInit *)actor)->hB0 = 0x50;
         ((ActorInit *)actor)->h6E = 0x50;
@@ -160,7 +160,7 @@ void Actor_stage_reset(void *actor, s32 restore_save) {
     }
 }
 
-extern u16 D_800C0C26[], D_800C0F96[], D_800C0FE6[]; /* first pad input and two scripted input rows; [] keeps absolute addressing */
+extern u16 Pad_state_port1_now[], D_800C0F96[], Player_second_scripted_input[]; /* first pad input and two scripted input rows; [] keeps absolute addressing */
 void Actor_mode_step(void *rec);
 
 /* Player record i of D_800B51B0, and its input halfwords +0x11C..+0x122 (not named in PL_WORK yet). */
@@ -187,7 +187,7 @@ void Player_step_input(void) {
         input_flags = PL(0).fBD;
         if (!(input_flags & 0x40)) {
             if (!(input_flags & 0x20)) {
-                SET_INPUT(0, D_800C0C26);
+                SET_INPUT(0, Pad_state_port1_now);
             } else {
                 SET_INPUT(0, D_800C0F96);
                 if (input_flags & 0x10) {
@@ -204,7 +204,7 @@ void Player_step_input(void) {
     }
     if ((s8)PL(1).f00 & PL(1).f06 & 1) {
         if (!(PL(1).fBD & 0x40)) {
-            SET_INPUT(1, D_800C0FE6);
+            SET_INPUT(1, Player_second_scripted_input);
         } else {
             CLEAR_INPUT(1);
         }
@@ -1609,7 +1609,7 @@ void Actor_action_slide_from_hit(u8 *rec) {
     }
 }
 
-extern u8 D_80097D9C[];
+extern u8 Camera_ledge_command[];
 void Camera_replace_queued_command(s32 command_address);
 s32 Hud_check_or_open_life_gauge(s32 request_open);
 #include "distbyte.h"
@@ -1658,7 +1658,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
                 rec[0x112] = 0;
                 *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
                 *(u16 *)(rec + 0x116) = 0;
-                Camera_replace_queued_command(PS1_A(D_80097D9C));
+                Camera_replace_queued_command(PS1_A(Camera_ledge_command));
                 Hud_life_gauge_close();
                 rec[9] = 8;
                 rec[0xA] = 6;
@@ -1696,7 +1696,7 @@ void Actor_action_reel_from_hit(u8 *rec) {
                 rec[0x112] = 0;
                 *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
                 *(u16 *)(rec + 0x116) = 0;
-                Camera_replace_queued_command(PS1_A(D_80097D9C));
+                Camera_replace_queued_command(PS1_A(Camera_ledge_command));
                 Hud_life_gauge_close();
                 rec[9] = 8;
                 rec[0xA] = 6;
@@ -2906,7 +2906,7 @@ s32 Actor_try_ledge_step(u8 *rec) {
     ((StgRec *)rec)->f56 = (u32)turn << 10;
     ((ActReset *)rec)->f116 = 0;
     ((ActReset *)rec)->f112 = 0;
-    Camera_replace_queued_command(PS1_A(D_80097D9C));
+    Camera_replace_queued_command(PS1_A(Camera_ledge_command));
     ((StgRec *)rec)->f09 = 0xD;
     *(s16 *)(rec + 0xA) = (u32)turn << 8; /* PS1-layout: actor mode angle */
     return 1;
@@ -3124,8 +3124,8 @@ s32 Actor_weapon_blocks_turn_movement(u8 *actor) {
     return 0;
 }
 
-extern u8 D_8009F108[], D_800C3580[], D_8009CF88[], Pool_classE0_records[]; /* actor pools: 16 x 0x3C0, 4 x 0x5A4, 32 x 0x10C, 32 x 0x50 (PS1-layout) */
-u32 func_8003A13C(void);
+extern u8 D_8009F108[], Pool_class40_records[], Pool_class60_records[], Pool_classE0_records[]; /* actor pools: 16 x 0x3C0, 4 x 0x5A4, 32 x 0x10C, 32 x 0x50 (PS1-layout) */
+u32 Camera_is_blending(void);
 
 /* The head every pool record shares (PS1-layout): the live bits (+0, mask 3 = in use), the kind byte (+2), the owner word (+0x10), two positions (+0x14,
  * +0x1C, +0x38 as halfword triples) and the angle triple (+0x54). */
@@ -3175,7 +3175,7 @@ s32 Actor_seek_target(u8 *actor_bytes) {
     u32 slot_flags;
 
     target_address = 0;
-    if (func_8003A13C() != 0 || (actor->b174 & 0xC0) != 0 || actor->b177 != 0) {
+    if (Camera_is_blending() != 0 || (actor->b174 & 0xC0) != 0 || actor->b177 != 0) {
         return 0;
     }
     held_buttons = actor->held;
@@ -3197,7 +3197,7 @@ s32 Actor_seek_target(u8 *actor_bytes) {
                 }
             }
         }
-        candidate = (PoolHead *)D_800C3580;
+        candidate = (PoolHead *)Pool_class40_records;
         for (i = 0; i < 4; i++, candidate = (PoolHead *)((u8 *)candidate + 0x5A4)) {
             if ((candidate->flag & 3) == 3 && candidate->owner != 0) {
                 distance = Actor_probe_reach_box(actor, candidate->pos, &candidate->ang, candidate->owner);
@@ -3207,7 +3207,7 @@ s32 Actor_seek_target(u8 *actor_bytes) {
                 }
             }
         }
-        candidate = (PoolHead *)D_8009CF88;
+        candidate = (PoolHead *)Pool_class60_records;
         for (i = 0; i < 0x20; i++, candidate = (PoolHead *)((u8 *)candidate + 0x10C)) {
             if ((candidate->flag & 3) == 3 && candidate->kind < 0x80 && candidate->owner != 0) {
                 distance = Actor_probe_reach_box(actor, candidate->pos, &candidate->ang, candidate->owner);
@@ -3784,7 +3784,7 @@ done:
 /* Scene transitions reset the actor's texture-cell selection and work fields here.
  * For a live actor, sets bytes +0 and +6 to 3. If it is also in state 3,
  * sets action 3 and returns. All other paths write 0x08 to +0xBD. */
-void func_80042314(u8 *actor) {
+void Actor_work_clear(u8 *actor) {
     Actor_texture_select_cells((s32)PS1_A(actor), 0, 0);
     actor[0x449] = 0; /* PS1-layout */
     actor[0x111] = 0; /* PS1-layout */

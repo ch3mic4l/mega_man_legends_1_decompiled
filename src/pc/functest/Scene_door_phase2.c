@@ -2,7 +2,7 @@
 /* Equivalence test of `Scene_door_phase2` (MATCHING since m7-swfix23; src/main/game_800485E4.c; m7-card-t9zo): phase 2 of the door transition, `void Scene_door_phase2(u8 *rec)`. The expectation comes from the
  * original asm (Scene_door_phase2.s of the matching build's split), read instruction by instruction:
  *
- *   - the argument is kept (s0); func_80042314 is called with the player record, the address of D_800B51B0 (the first call, before any store);
+ *   - the argument is kept (s0); Actor_work_clear is called with the player record, the address of D_800B51B0 (the first call, before any store);
  *   - the WORD at D_800B51B8 (the record's bytes +8..+0xB) is set to 0 (one word store), the byte D_800A395C is set to 1;
  *   - Camera_reset_to_player is called (no arguments), then Sce_flag_clear with 0x7B3;
  *   - last, the byte `rec[0]` is set to 0. Nothing else is written, nothing is returned.
@@ -87,7 +87,7 @@ typedef enum {
     F_NO_BYTE,     /* D_800A395C not written */
     F_SWAP_CALLS,  /* Sce_flag_clear before Camera_reset_to_player */
     F_SOUND_B2,    /* 0x7B2 */
-    F_ARG_REC,     /* func_80042314 gets rec */
+    F_ARG_REC,     /* Actor_work_clear gets rec */
     F_WORD_LATE,   /* the word cleared after Camera_reset_to_player */
     F_NFLAW
 } Flaw;

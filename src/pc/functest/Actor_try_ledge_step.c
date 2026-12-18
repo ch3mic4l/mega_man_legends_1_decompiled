@@ -14,7 +14,7 @@
  *   - |dist| >= 0x41: return 0; both probes' heights -= 0x98 (halfwords), floor = func_80048EA4(b1, 0, 0, R+1), func_80048EA4(b2, 0, 0, R+1) must give the same
  *     answer, which must lie strictly between y - 0x98 and y - 0x68, else return 0;
  *   - the success: R+0x14 += step.x, R+0x16 = floor + 0x98, the word R+0x20 = (floor + 0x98) << 16, R+0x56 = turn << 10, R+0x116 = 0, R+0x112 = 0, R+0x18 += step.z,
- *     Camera_replace_queued_command(D_80097D9C) (real: the ring Camera_command_head, Camera_command_count, Camera_command_addresses holds the record's address), R+9 = 0xD, R+0xA = turn << 8, return 1.
+ *     Camera_replace_queued_command(Camera_ledge_command) (real: the ring Camera_command_head, Camera_command_count, Camera_command_addresses holds the record's address), R+9 = 0xD, R+0xA = turn << 8, return 1.
  *
  * Two independent expectations: (1) the truth table `fixtures` (literal scenes whose answers are derived by hand from the callees' descriptions: the wall box
  * [-20, 20] x [-40, -10] behind the actor for dir 0 and the three turned walls, parts whose bottom lies 0x18 above the probes' height, the boundaries of every
@@ -64,7 +64,7 @@ s32 Map_clip_octagon(s16 *box);
 #define REC_LEN 0x180u
 #define RING_HEAD 0x00097D6Cu /* Camera_command_head, Camera_command_count follow */
 #define RING_BUF 0x0009869Cu  /* Camera_command_addresses: 8 words */
-#define RING_ADDR (PS1_KSEG0_BASE + 0x97D9Cu) /* D_80097D9C, what the success queues */
+#define RING_ADDR (PS1_KSEG0_BASE + 0x97D9Cu) /* Camera_ledge_command, what the success queues */
 #define SP_LO 0x30u
 #define SP_LEN 0x110u
 #define SC_OFF (REC_LEN + 8u + 32u) /* the scratchpad window follows the record and the ring in the image */

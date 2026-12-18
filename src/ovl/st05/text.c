@@ -390,7 +390,7 @@ void Stg_run_row_handler(StgHdlRec *handler) {
 
 s32 func_80042238(u8 *);
 s32 Scene_check_skip_request(void);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern u32 D_80098A58;
 extern u8 D_800A395C;
 void Sound_queue_command(u16, s32, s32);
@@ -408,7 +408,7 @@ void Camera_set_move_start(VECTOR *, s32, s32, s32);
 /* Advance title setup through player creation, CD completion and scene gates.
  * The final state places the player, restores the camera and frees owned
  * children during the title-to-player handoff. */
-/* FAKEMATCH(ps1-split, edited body): the record base for func_80042314 through PL_BASE_FROM_F09 (PS1 the interior f09 pointer, held across the calls, minus 9; PC the record; user 2026-11-20 09:35, this function only); camera_position.pad through PS1_RESIDUE (R2); functest st05_St05_finish_title_player_handoff */
+/* FAKEMATCH(ps1-split, edited body): the record base for Actor_work_clear through PL_BASE_FROM_F09 (PS1 the interior f09 pointer, held across the calls, minus 9; PC the record; user 2026-11-20 09:35, this function only); camera_position.pad through PS1_RESIDUE (R2); functest st05_St05_finish_title_player_handoff */
 void St05_finish_title_player_handoff(StgRec *rec) {
     u8 *player_mode;
     VECTOR camera_position;
@@ -486,7 +486,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
             func_80031824(PS1_P(u8, rec->f28));
         }
         D_800AD146 = 0x7F;
-        func_80042314(PL_BASE_FROM_F09((PL_WORK *)D_800B51B0, player_mode));
+        Actor_work_clear(PL_BASE_FROM_F09((PL_WORK *)D_800B51B0, player_mode));
         break;
     }
 }
@@ -715,7 +715,7 @@ extern u8 St05_place_player_camera_commands[];
 /* A state handler of the title (case 6 of Title_step_disc_loader's switch; f06 is its step, stepped at the end of steps 0 and 1). Step 0 waits or queues a CD command: with f05 == 0 it starts
  * sound 10 and Sound_request_mix_fade(0x40) once (f07), then waits for Fade_timer and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
  * func_8002EE90(0x156, 0x80), D_800BC7F0 = St05_place_player_camera_commands, and the player's saved position (0x400, -1, 0x1BE0) and saved fix words, saved rotation y 0x800, flags f00 bit 1 and fBD bit 4,
- * f09 stepped. Step 2 spawns an object (Pool_take_class40_actor; position (0x400, -1, 0x2100), fix words from it), hands it to Hud_row_take and the player to func_80042314, sets D_800A395C, copies f0B
+ * f09 stepped. Step 2 spawns an object (Pool_take_class40_actor; position (0x400, -1, 0x2100), fix words from it), hands it to Hud_row_take and the player to Actor_work_clear, sets D_800A395C, copies f0B
  * and f0A to D_800A395A / D_800A395B and calls Sound_queue_command(6, 0, 0) after clearing f00. What the scene is is not known. The stores to the object's fB0 and f6E are not guarded in the original
  * (a null object would write to low RAM); the pool does not run out here. */
 void Title_step_place_player_after_load(StgRec *record) {
@@ -788,7 +788,7 @@ void Title_step_place_player_after_load(StgRec *record) {
         obj->fB0 = 0;
         obj->f6E = 0;
         Hud_row_take((u8 *)obj, 0, 0, 0x60, 0x2C203080);
-        func_80042314((u8 *)pl);
+        Actor_work_clear((u8 *)pl);
         D_800A395C = 1;
         Camera_reset_to_player();
         D_800A395A = record->f0B;
@@ -1542,7 +1542,7 @@ void St05_finish_intro_scene(StgRec *obj) {
     }
     return;
 finish:
-    func_80042314(D_800B51B0);
+    Actor_work_clear(D_800B51B0);
     D_800A395C = 1;
     Camera_reset_to_player();
     obj->f00 = 0;
@@ -1899,7 +1899,7 @@ void Stg_step_attack_item_scene(TitleCtl *scene) {
         }
         break;
     case 3:
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         scene->f00 = 0;
         func_8001DA8C(0x620);
         func_8001DA8C(0x52D);
@@ -2038,7 +2038,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
     case 7:
         func_80053A08(0, 4);
         controller->f00 = 0;
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         func_8001DA8C(9);
         break;
     }
@@ -2868,7 +2868,7 @@ extern u8 St05_title_controller_camera_commands[];
  * falls into 1, which puts the player at its saved position (kind 3, f09 1, f448 0x30), sets up four slots (Stg_scene_slot_start 0..3), clears the flags
  * 0x606..0x609 and loads a 30-frame count into f0C; 2 waits for D_800C1B11 to be 2 and falls into 3; 3 counts f0C down and when it is below 0 sets the flag 0x606 and starts the text 0xF; 4, 6, 8 and 9 each wait
  * for mask 0x08000000 of D_80098A58 to be clear (4 loads 7 frames, 6 loads 70, 9 loads 136 and 5 and 7 count them down; 8 only sets the flags 0x606 and 0x60E and starts the text 0x12); 10 waits for
- * D_80098788 to be 0 and the count to go below 0, then releases the slots (Stg_scene_slot_stop), hands the player back (func_80042314) and ends the controller (f00 = 0).
+ * D_80098788 to be 0 and the count to go below 0, then releases the slots (Stg_scene_slot_stop), hands the player back (Actor_work_clear) and ends the controller (f00 = 0).
  * After the switch, while f06 is 1..9 (the value the step left), the callback record's per-frame code (byte 0 is 0xFF for none, word 1 the code: Stg_step_camera_and_scene_scripts) runs through TitleFn; from step 3 on (step 10 too) a
  * nonzero Scene_check_skip_request() stops the Moji work, calls Player_clear_request, Cd_enqueue_2(0, 1, 0), Sound_key_off_voices_15_to_23 and Stg_scene_slots_reset and jumps to step 10 with a zero count. */
 /* Set up the player, dialogue and four scene slots for the title controller.
@@ -2979,7 +2979,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
                 Stg_scene_slot_stop(1);
                 Stg_scene_slot_stop(2);
                 Stg_scene_slot_stop(3);
-                func_80042314((u8 *)player);
+                Actor_work_clear((u8 *)player);
                 controller->f00 = 0;
                 D_800A395C = 1;
                 Stg_run_queued_obj_handlers();

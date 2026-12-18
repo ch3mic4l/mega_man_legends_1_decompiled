@@ -1740,7 +1740,7 @@ void Stg_actor_chaser_init(StgRec *rec) {
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout: the address of f03 passed to func_8002F9C4 as a byte pointer */
     Chase_init(rec->f4E0, 7, -0x60);
     rec->f78 = (s32)PS1_A(&St1a_actor_chaser_ground_probe_vector);
-    f6E_init = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
+    f6E_init = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
     rec->fB2 = 0;
     rec->f74 = 0;
     *(u32 *)&rec->f4E0[0x10] = 0;
@@ -1828,7 +1828,7 @@ void Stg_take_hit_knock_back(StgRec *rec) {
             if (rec->f6E <= 0) {
                 rec->f6E = 0;
                 start_recoil = 1;
-            } else if (rec->fB2 >= (PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9] * 0x10)) {
+            } else if (rec->fB2 >= (PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[9] * 0x10)) {
                 start_recoil = 1;
             }
             if (start_recoil != 0) {
@@ -2297,13 +2297,13 @@ void Stg_actor_start_spark_attack(StgRec *record) {
 }
 
 /* func_800322A8(rec, 9, 0); the halfword at +0x516 = 0x3C; f44 = 0x400; f46 = 0; f4E = 0; the word
- * at +0x510 = byte +0xA of the f02 table record (D_8009884C) | 0x01000000; func_8001A050(0x1B9,
+ * at +0x510 = byte +0xA of the f02 table record (Stage_class_40_kind_table) | 0x01000000; func_8001A050(0x1B9,
  * pos); f09 = 5; state = 0. */
 void Stg_actor_start_charge(StgRec *r) {
     s32 flags;
 
     func_800322A8((u8 *)r, 9, 0);
-    flags = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xA];
+    flags = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[0xA];
     ((St1aActorRec *)r)->work.f36 = 0x3C;
     r->vel_x = 0x400;
     r->vel_y = 0;
@@ -2314,7 +2314,7 @@ void Stg_actor_start_charge(StgRec *r) {
     r->state = 0;
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_class40_free_78F0(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }

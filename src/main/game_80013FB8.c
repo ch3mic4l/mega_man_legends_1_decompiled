@@ -17,7 +17,7 @@ typedef struct {
 PS1_LAYOUT(GameDB, 0x90);
 
 extern u32 D_80098934; /* the address of the buffer being filled (a scalar: at -G0 each read is its own lui/lw) */
-extern u32 D_800A4D40[]; /* the big ordering tables, 0x1000 words each (two buffers) */
+extern u32 Main_ordering_tables[]; /* the big ordering tables, 0x1000 words each (two buffers) */
 void Title_update_scene_frame(void);
 
 /* Fills in the backdrop of the title scene from the primitive buffer (scratchpad 0x70): three textured quads and a semi-transparent gradient
@@ -46,7 +46,7 @@ void Title_draw_backdrop(void) {
     setUV4(p, 0, 0, 0xFF, 0, 0, 0xA0, 0xFF, 0xA0);
     setRGB0(p, 0x80, 0x80, 0x80);
     setSemiTrans(p, 0);
-    bigOt = (u8 *)D_800A4D40 + 0x210 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 14); /* PS1-layout: slot 0x84 of each 0x4000-byte table */
+    bigOt = (u8 *)Main_ordering_tables + 0x210 + (*(u8 *)MEMMAP_PTR(SCRATCHPAD(0)) << 14); /* PS1-layout: slot 0x84 of each 0x4000-byte table */
     AddPrim(bigOt, p);
     p++;
 

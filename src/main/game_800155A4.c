@@ -60,7 +60,7 @@ void Player_place_at_spawn(PL_WORK *, Stg_req *, s32);
 void Sound_wait_for_fade_and_key_off(void);
 void Camera_scene_reset(void);
 extern GameRec D_800C1B10;
-extern u16 Game_soft_reset_hold_frames, D_800C0C26, Card_screen_work;
+extern u16 Game_soft_reset_hold_frames, Pad_state_port1_now, Card_screen_work;
 extern s16 Fade_overlay_enable[];
 void Player_clear_request(void);
 void Card_clear_screen_work(void);
@@ -74,7 +74,7 @@ void Game_check_soft_reset(void);
 extern s16 Fade_timer[];
 extern u8 D_80098788;
 extern u32 Actor_pool_20_cursor, Actor_pool_40_cursor, Actor_pool_slot_cursor, Actor_pool_C0_cursor, Actor_pool_E0_cursor, Effect_pool_cursor;
-extern u8 D_8009F108[], D_800C3580[], Pool_child_effect_records[], Pool_classC0_records[], Pool_classE0_records[], D_8009CF88[], Pool_class80_records[];
+extern u8 D_8009F108[], Pool_class40_records[], Pool_child_effect_records[], Pool_classC0_records[], Pool_classE0_records[], Pool_class60_records[], Pool_class80_records[];
 extern u32 Actor_kind_handlers[], Effect_kind_handlers[];
 extern u32 Game_play_frames[];
 extern s16 D_800C3560, D_800C3562, D_800C3564, D_800C356A;
@@ -86,7 +86,7 @@ s32 Card_screen_step(s32);
 void Game_step_frame(void);
 void Sound_key_off_voices_15_to_23(void);
 void Game_advance_step_after_fade(u8 *task);
-extern u16 D_800C0C2A;
+extern u16 Pad_state_port1_edge;
 
 /* The title's new game, continue and stage-toggle paths schedule this task.
  * Clears the initial state and step, then dispatches the active game state,
@@ -215,8 +215,8 @@ void Game_spawn_state(GameRec *rec) {
 }
 
 typedef struct { s32 w[4]; } Blk16;
-extern Blk16 D_800A39F0, D_800A3A00; /* the camera block and its snapshot */
-extern s32 D_800A39F4, D_800A39F8; /* words 1 and 2 of D_800A39F0, written by their own names here */
+extern Blk16 Camera_position_block, Camera_position_snapshot; /* the camera block and its snapshot */
+extern s32 Camera_position_block_y, Camera_position_block_z; /* words 1 and 2 of Camera_position_block, written by their own names here */
 extern s32 Map_overlay_flags;
 extern s32 D_80098A58[];
 extern u8 D_800C0C24, D_800C4C48;
@@ -233,8 +233,8 @@ void Game_advance_stage_change_after_fade(u8 *task);
 
 /* Main state 3 (Game_main_state_handlers[3]), the play state, on the state record (the Game_work record: state byte +0, step byte +1, the map and spawn bytes at
  * +0x50..+0x53, the request byte +0x81, the pause lock +0x83): runs the shared per-frame calls, then by step: 0 waits for the fade, starts the spawn's first sound and
- * snapshots the camera block D_800A39F0 into D_800A3A00; 1 and 4 wait for the fade; 2 is play itself: while a spawn is pending (Stage_request
- * byte +0x14) it moves the camera by the spawn's offset from the player (-1) or steps on, otherwise it reads the pad (D_800C0C2A) for the menu
+ * snapshots the camera block Camera_position_block into Camera_position_snapshot; 1 and 4 wait for the fade; 2 is play itself: while a spawn is pending (Stage_request
+ * byte +0x14) it moves the camera by the spawn's offset from the player (-1) or steps on, otherwise it reads the pad (Pad_state_port1_edge) for the menu
  * (state 4, or 7 / 8 with the pause lock clear), then maps the request byte +0x81 to state 5 or 6; 3 starts the spawn's second sound; 5 steps the
  * pending counter; 6 waits for it to reach 3 and returns to state 1 or 2; 7 goes to state 9. The state change writes the whole word at +0. */
 void Game_play_state(GameRec *rec) {
@@ -256,7 +256,7 @@ void Game_play_state(GameRec *rec) {
             rec->sub += 1;
         }
         Game_step_frame();
-        D_800A3A00 = D_800A39F0;
+        Camera_position_snapshot = Camera_position_block;
         Music_start_area_sequence();
         break;
     case 1:
@@ -270,9 +270,9 @@ void Game_play_state(GameRec *rec) {
                     vec[1] = 0;
                     vec[0] = spawn->dst[0] - pl->pos.x;
                     vec[2] = spawn->dst[2] - pl->pos.z;
-                    D_800A39F0.w[0] += vec[0];
-                    D_800A39F4 += vec[1];
-                    D_800A39F8 += vec[2];
+                    Camera_position_block.w[0] += vec[0];
+                    Camera_position_block_y += vec[1];
+                    Camera_position_block_z += vec[2];
                     Camera_translate(vec);
                     func_8002EE90(0x200, 0x80);
                     Pool_free_or_shift(0x1FE, vec);
@@ -290,11 +290,11 @@ void Game_play_state(GameRec *rec) {
             }
         } else if (D_800C4C48 == 0 && Fade_timer[0] == 0 && (D_80098A58[0] & 0x0F000000) == 0 && pl->life >= 0 &&
                    (s8)pl->fBD == 0 && pl->kind == 1) {
-            if ((D_800C0C2A & 8) || D_800C0C24 == 0xFF) {
+            if ((Pad_state_port1_edge & 8) || D_800C0C24 == 0xFF) {
                 *(u32 *)rec = 4; /* PS1-layout: state 4, step 0 */
                 break;
             }
-            if ((D_800C0C2A & 1) && rec->b83 == 0) {
+            if ((Pad_state_port1_edge & 1) && rec->b83 == 0) {
                 if (Map_overlay_flags != 0) {
                     *(u32 *)rec = 7;
                     break;
@@ -392,7 +392,7 @@ void Backdrop_draw_layers(void);
 void Actor_draw_all(void);
 void Stack_restore_scratchpad(void);
 void Model_draw_jointed_pools(void);
-extern u32 D_800A4D40[]; /* the big ordering tables, 0x4000 bytes each, one per buffer */
+extern u32 Main_ordering_tables[]; /* the big ordering tables, 0x4000 bytes each, one per buffer */
 extern u32 D_80098934[]; /* address of the current display buffer (its ordering table slots start at +0x70) */
 
 /* Runs the stage's actor, camera, sound and effect updates for one frame.
@@ -428,8 +428,8 @@ void Game_step_frame(void) {
     Model_draw_jointed_pools();
     buffer_index = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
     display = PS1_P(GameDB, D_80098934[0]);
-    addPrims(&display->ot[4], (D_800A4D40 + buffer_index * 0x1000 + 0x1000) - 1,
-             D_800A4D40 + buffer_index * 0x1000);
+    addPrims(&display->ot[4], (Main_ordering_tables + buffer_index * 0x1000 + 0x1000) - 1,
+             Main_ordering_tables + buffer_index * 0x1000);
 }
 
 /* Copies a spawn point's position and facing into both player poses.
@@ -660,7 +660,7 @@ void Game_save_state(GameRec *rec) {
 /* Runs the local stage map (main state 7, Game_main_state_handlers[7]), entered with SELECT when the stage map is enabled.
  * A two-step handler on the state record, step in the signed byte +1, the sibling of Start_menu_state.
  * 0 runs Map_view_reset, sets bit 0x40 of the player's flag byte +0xBD, runs Moji_work_stop_all and Screen_fx_clear_slots, starts the fade 0, keys off the voices 0x10, 0x16 and 0x17 (Sound_key_off_voice) and steps on; 1 runs Map_view_update and, when
- * the pad word D_800C0C2A has bit 0 or bit 12, runs Player_resume_sounds on the player, clears bit 0x40 of the flag byte, restarts the fade (Moji_work_stop_all, Screen_fx_stop(-1)) and returns to state 3,
+ * the pad word Pad_state_port1_edge has bit 0 or bit 12, runs Player_resume_sounds on the player, clears bit 0x40 of the flag byte, restarts the fade (Moji_work_stop_all, Screen_fx_stop(-1)) and returns to state 3,
  * step 1. */
 void Map_view_state(GameRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -679,7 +679,7 @@ void Map_view_state(GameRec *rec) {
         break;
     case 1:
         Map_view_update();
-        if ((D_800C0C2A & 1) || (D_800C0C2A & 0x1000)) {
+        if ((Pad_state_port1_edge & 1) || (Pad_state_port1_edge & 0x1000)) {
             Player_resume_sounds((u8 *)pl);
             pl->fBD &= 0xBF;
             Moji_work_stop_all();
@@ -788,7 +788,7 @@ void Game_over_state(GameRec *game) {
         break;
     case 4:
         Game_over_draw();
-        if ((D_800C0C2A & 8) || Sound_seq_slot_is_playing(0) == 0) {
+        if ((Pad_state_port1_edge & 8) || Sound_seq_slot_is_playing(0) == 0) {
             rec[1]++;
             Sound_request_mix_fade(0x10);
             Fade_start_task(0xA);
@@ -803,7 +803,7 @@ wait:
         break;
     case 6:
         Sce_flag_clear(0x1FE);
-        D_80098AA8.state_sub = 1;
+        Title_task_rec.state_sub = 1;
         Thread_request_reopen(Title_run_task);
         break;
     }
@@ -858,7 +858,7 @@ void Game_over_alt_state(GameRec *game) {
         break;
     case 4:
         Game_over_draw();
-        if ((D_800C0C2A & 8) || Sound_seq_slot_is_playing(0) == 0) {
+        if ((Pad_state_port1_edge & 8) || Sound_seq_slot_is_playing(0) == 0) {
             game_bytes[1]++; /* PS1-layout */
             Sound_request_mix_fade(0x10);
             Fade_start_task(0xA);
@@ -873,7 +873,7 @@ wait:
         break;
     case 6:
         Sce_flag_clear(0x1FE);
-        D_80098AA8.state_sub = 1;
+        Title_task_rec.state_sub = 1;
         Thread_request_reopen(Title_run_task);
         break;
     }
@@ -898,7 +898,7 @@ void Game_check_soft_reset(void) {
     s32 state = D_800C1B10.state;
 
     if (state >= 3 && state != 6 && Card_screen_work == 0) {
-        if ((D_800C0C26 & 9) == 9) {
+        if ((Pad_state_port1_now & 9) == 9) {
             /* the count compared as a halfword: as an s32 local, 10 differing lines, size 280 -> 272 B (formlint) */
             s16 held_frames = Game_soft_reset_hold_frames;
 
@@ -915,7 +915,7 @@ void Game_check_soft_reset(void) {
                 Fade_overlay_enable[0] = 0;
                 Fade_start_task(8);
                 Sce_flag_clear(0x1FE);
-                D_80098AA8.state_sub = 1;
+                Title_task_rec.state_sub = 1;
                 Thread_request_reopen(Title_run_task);
             }
         } else {
@@ -1084,8 +1084,8 @@ void Actor_step_pool_20(void) {
  * Each slot must have bit 0 set in both flag and mask.
  * The table at scratchpad +0x5C dispatches by kind, then subkind. */
 void Actor_step_pool_40(void) {
-    /* PS1-layout: D_800C3580 is 4 slots of 0x5A4 bytes, an ObjHdr at +0; the cursor Actor_pool_40_cursor holds a slot's address */
-    for (Actor_pool_40_cursor = PS1_A(D_800C3580); Actor_pool_40_cursor < PS1_A(D_800C3580) + 0x1690; Actor_pool_40_cursor += 0x5A4) {
+    /* PS1-layout: Pool_class40_records is 4 slots of 0x5A4 bytes, an ObjHdr at +0; the cursor Actor_pool_40_cursor holds a slot's address */
+    for (Actor_pool_40_cursor = PS1_A(Pool_class40_records); Actor_pool_40_cursor < PS1_A(Pool_class40_records) + 0x1690; Actor_pool_40_cursor += 0x5A4) {
         ObjHdr *actor = PS1_P(ObjHdr, Actor_pool_40_cursor);
 
         if (actor->flag & actor->mask & 1) {
@@ -1108,15 +1108,15 @@ void Actor_step_pool_10(void) {
     }
 }
 
-/* Walks the 32 slots (0x10C bytes each) of D_8009CF88 up to D_8009F108 with the cursor Actor_pool_slot_cursor;
+/* Walks the 32 slots (0x10C bytes each) of Pool_class60_records up to D_8009F108 with the cursor Actor_pool_slot_cursor;
  * for a slot where mask 0x01 is set in both its flag and mask bytes, calls entry [kind] of the table
  * whose address is the scratchpad word at +0x60 when kind is below 0x80, else Actor_kind_handlers[kind], with
  * the slot. */
 void Actor_step_pool_60(void) {
-    /* PS1-layout: D_8009CF88 is 32 slots of 0x10C bytes (up to D_8009F108), an ObjHdr at +0; the cursor Actor_pool_slot_cursor
+    /* PS1-layout: Pool_class60_records is 32 slots of 0x10C bytes (up to D_8009F108), an ObjHdr at +0; the cursor Actor_pool_slot_cursor
      * holds a slot's address */
-    Actor_pool_slot_cursor = PS1_A(D_8009CF88);
-    if (Actor_pool_slot_cursor < PS1_A(D_8009CF88) + 0x2180) {
+    Actor_pool_slot_cursor = PS1_A(Pool_class60_records);
+    if (Actor_pool_slot_cursor < PS1_A(Pool_class60_records) + 0x2180) {
         do {
             ObjHdr *r = PS1_P(ObjHdr, Actor_pool_slot_cursor);
 

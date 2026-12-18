@@ -47,7 +47,7 @@ void Player_resume_sounds(u8 *player);
 void Map_view_reset(void);
 void Map_view_update(void);
 
-/* The message-window helpers (src/main/game_800485E4.c, game_8005ECE0.c and game_8006259C.c; Moji_work_stop_all is C in the first, Start_status_strip_draw asm in the second, Screen_fx_start C in the third, func_8005382C asm in the first): Moji_work_stop_all closes the message windows, func_8005382C (declared where it is defined) starts the text
+/* The message-window helpers (src/main/game_800485E4.c, game_8005ECE0.c and game_8006259C.c; Moji_work_stop_all is C in the first, Start_status_strip_draw asm in the second, Screen_fx_start C in the third, Moji_start_slot_message asm in the first): Moji_work_stop_all closes the message windows, Moji_start_slot_message (declared where it is defined) starts the text
  * request `text` (a PS1 address of message data) in a slot, Screen_fx_start (slot, preset and mode) is called by the START screen's first step with (0, 0x20006), Start_status_strip_draw with nothing */
 void Moji_work_stop_all(void);
 void Screen_fx_start(s32 slot, s32 preset_mode);
@@ -152,7 +152,7 @@ void Moji_set_text_param(s32 value);
 /* Sets the byte Moji_call_index from the low byte of a word (src/main/game_800485E4.c, C): Start_down_menu_step passes the unnarrowed sum slot + 0x80, so the parameter is a word and the byte store narrows */
 void Moji_set_call_index(s32 value);
 void Moji_stop_slot(s32 slot);
-/* Sets the word D_80098AF4 (src/main/game_800485E4.c, C): the SUPPORT screen's weapon steps hand it the price (ten times a table halfword) of the part the cursor is on, and the stage text calls it too */
+/* Sets the word Moji_current_price (src/main/game_800485E4.c, C): the SUPPORT screen's weapon steps hand it the price (ten times a table halfword) of the part the cursor is on, and the stage text calls it too */
 void Moji_set_price(s32 value);
 /* Clears the byte +7 of the 8-byte block it is given (src/main/game_800358F0.c, C): the stage overlays call it on the block of an object's sub-record before the object starts (st05's Stg_turn_shoot_substate) */
 void Chase_reset(u8 *chase);

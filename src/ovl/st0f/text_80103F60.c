@@ -87,7 +87,7 @@ void Stg_near_mode1_pick(StgRec *r);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *r);
 void Stg_near_mode1_wait(StgRec *hdr);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *r);
 void Stg_near_mode1_leg_end_turn(StgRec *r);
 void Stg_near_mode1_action_start(StgRec *r);
@@ -113,7 +113,7 @@ void Stg_wander_turn(StgRec *r);
 void Stg_wander_turn_away(StgRec *r);
 extern u32 St0f_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *obj);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *obj);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -133,7 +133,7 @@ void Stg_near_mode6_behind_wait(StgRec *r);
 void Stg_near_mode6_behind_end(StgRec *r);
 extern u32 St0f_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *obj);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *r);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *r);
@@ -166,8 +166,8 @@ s32 Stg_talk_npc_wait_select_b(StgRec *);
 s32 Stg_select_city_hall_dialogue(void);
 
 /* Switch on f08, then func_80051B68(r, 1, -1, 0). Case 0: St0f_init_talk_npc(r), f08 += 1. Case 1: when Stg_talk_npc_wait_select_b(r) is non-zero, f08 += 1.
- * Case 2: turn = func_80031BEC(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and func_8003A13C() is 0: func_80063BC8(&pos, 3, 0, Stg_select_city_hall_dialogue()), func_800322A8(r, 8, 0), f09 = 0, f08 += 1.
- * Case 3: when D_800987B0[0] is 0: Camera_move_end_scene_restore(), f08 += 1. Case 4: when func_8003A13C() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, f08 = 1. */
+ * Case 2: turn = func_80031BEC(&pos, &Player_work.pos, f56, f64), f56 = (f56 + turn) & 0xFFF; when (s16)turn is 0 and Camera_is_blending() is 0: Player_post_request(&pos, 3, 0, Stg_select_city_hall_dialogue()), func_800322A8(r, 8, 0), f09 = 0, f08 += 1.
+ * Case 3: when D_800987B0[0] is 0: Camera_move_end_scene_restore(), f08 += 1. Case 4: when Camera_is_blending() is 0: Player_work.fBD &= 0xBF, Player_work.f00 |= 2, f08 = 1. */
 void Stg_talk_npc_step_via_request(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -186,8 +186,8 @@ void Stg_talk_npc_step_via_request(StgRec *r) {
         turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = (r->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
-            if (func_8003A13C() == 0) {
-                func_80063BC8((s32)PS1_A(&r->pos), 3, 0, Stg_select_city_hall_dialogue());
+            if (Camera_is_blending() == 0) {
+                Player_post_request((s32)PS1_A(&r->pos), 3, 0, Stg_select_city_hall_dialogue());
                 func_800322A8((u8 *)r, 8, 0);
                 r->f09 = 0;
                 r->f08 += 1;
@@ -201,7 +201,7 @@ void Stg_talk_npc_step_via_request(StgRec *r) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
             pl->f00 |= 2;
             r->f08 = 1;
@@ -211,7 +211,7 @@ void Stg_talk_npc_step_via_request(StgRec *r) {
     func_80051B68((u8 *)r, 1, -1, 0);
 }
 
-/* Same switch as Stg_talk_npc_step_via_request with differences: case 2 passes 1 as the last argument of func_80063BC8; case 3 waits for D_80098A58 to have no 0x08000000 mask instead of D_800987B0[0] == 0;
+/* Same switch as Stg_talk_npc_step_via_request with differences: case 2 passes 1 as the last argument of Player_post_request; case 3 waits for D_80098A58 to have no 0x08000000 mask instead of D_800987B0[0] == 0;
  * case 4 also sets f03 = 0 and calls func_8001DA8C(0x204). */
 void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -231,8 +231,8 @@ void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
         turn = func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = ((u16)r->f56 + turn) & 0xFFF;
         if ((s16)turn == 0) {
-            if (func_8003A13C() == 0) {
-                func_80063BC8((s32)PS1_A(&r->pos), 3, 0, 1);
+            if (Camera_is_blending() == 0) {
+                Player_post_request((s32)PS1_A(&r->pos), 3, 0, 1);
                 func_800322A8((u8 *)r, 8, 0);
                 r->f09 = 0;
                 r->f08 += 1;
@@ -246,7 +246,7 @@ void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
             pl->f00 |= 2;
             r->f08 = 1;
@@ -283,7 +283,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
         break;
     case 2:
         Moji_set_price(0x7D0);
-        func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0x21);
+        Player_post_request((s32)PS1_A(&actor->pos), 2, 0, 0x21);
         func_800322A8((u8 *)actor, 8, 0);
         actor->f09 = 0;
         actor->f08 += 1;
@@ -295,7 +295,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             player->fBD &= 0xBF;
             player->f00 |= 2;
             func_8001DA8C(0x223);

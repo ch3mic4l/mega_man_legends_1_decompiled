@@ -70,7 +70,7 @@ void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 St09_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void St09_defer_record_3C0_free_8098(StgRec *h);
-void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
+void Player_post_request(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
 void Stg_step_husband_dialogue_cue(StgRec *arg0);
 void St09_defer_record_3C0_free_8C70(u8 *arg0);
@@ -219,8 +219,8 @@ void Stg_watch_init(StgRec *r) {
 }
 
 /* MATCHING since m7-fableswarm1 (FUNCTIONAL before); its functest is kept (src/pc/functest/st00_Stg_watch_update.c, its fourth unit). */
-extern u32 D_800987E8, D_800987CC, D_800989CC;
-extern u32 D_80098B20[];
+extern u32 Pool_class20_in_use, Pool_class60_in_use, Pool_classE0_in_use;
+extern u32 Pool_class40_in_use[];
 extern u32 St09_watch_prev_class40_mask, St09_watch_prev_class20_mask, St09_watch_prev_class60_mask, St09_watch_prev_classE0_mask;
 
 /* The same function as st00's Stg_watch_update, st13's Stg_watch_update and st1d's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (StgWatchArea `list`, the word +0x14; entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St09_watch_spawn_pairs
@@ -256,7 +256,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x20: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800987E8 ^ St09_watch_prev_class20_mask) & St09_watch_prev_class20_mask;
+                                work_b = (Pool_class20_in_use ^ St09_watch_prev_class20_mask) & St09_watch_prev_class20_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -271,7 +271,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x40: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_80098B20[0] ^ St09_watch_prev_class40_mask) & St09_watch_prev_class40_mask;
+                                work_b = (Pool_class40_in_use[0] ^ St09_watch_prev_class40_mask) & St09_watch_prev_class40_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -286,7 +286,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x60: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800987CC ^ St09_watch_prev_class60_mask) & St09_watch_prev_class60_mask;
+                                work_b = (Pool_class60_in_use ^ St09_watch_prev_class60_mask) & St09_watch_prev_class60_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -301,7 +301,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0xE0: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800989CC ^ St09_watch_prev_classE0_mask) & St09_watch_prev_classE0_mask;
+                                work_b = (Pool_classE0_in_use ^ St09_watch_prev_classE0_mask) & St09_watch_prev_classE0_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -328,7 +328,7 @@ void Stg_watch_update(StgRec *rec) {
                 do {
                     switch (Pool_class_of_id(*code)) {
                     case 0x20:
-                        work_b = (D_800987E8 ^ St09_watch_prev_class20_mask) & St09_watch_prev_class20_mask;
+                        work_b = (Pool_class20_in_use ^ St09_watch_prev_class20_mask) & St09_watch_prev_class20_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -336,7 +336,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0x40:
-                        work_b = (D_80098B20[0] ^ St09_watch_prev_class40_mask) & St09_watch_prev_class40_mask;
+                        work_b = (Pool_class40_in_use[0] ^ St09_watch_prev_class40_mask) & St09_watch_prev_class40_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -344,7 +344,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0x60:
-                        work_b = (D_800987CC ^ St09_watch_prev_class60_mask) & St09_watch_prev_class60_mask;
+                        work_b = (Pool_class60_in_use ^ St09_watch_prev_class60_mask) & St09_watch_prev_class60_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -352,7 +352,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0xE0:
-                        work_b = (D_800989CC ^ St09_watch_prev_classE0_mask) & St09_watch_prev_classE0_mask;
+                        work_b = (Pool_classE0_in_use ^ St09_watch_prev_classE0_mask) & St09_watch_prev_classE0_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -369,10 +369,10 @@ void Stg_watch_update(StgRec *rec) {
             entry_addr += sizeof(StgWatch);
         } while (PS1_P(StgWatch, entry_addr)->end != -1);
     }
-    St09_watch_prev_class20_mask = D_800987E8;
-    St09_watch_prev_class40_mask = D_80098B20[0];
-    St09_watch_prev_class60_mask = D_800987CC;
-    St09_watch_prev_classE0_mask = D_800989CC;
+    St09_watch_prev_class20_mask = Pool_class20_in_use;
+    St09_watch_prev_class40_mask = Pool_class40_in_use[0];
+    St09_watch_prev_class60_mask = Pool_class60_in_use;
+    St09_watch_prev_classE0_mask = Pool_classE0_in_use;
 }
 
 /* A 0x18-byte entry of the stage's spawn list (PS1-layout); the list ends at a first byte of -1. */
@@ -676,18 +676,18 @@ void Stg_tile_trigger_init(StgRec *r) {
     w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
 }
 
-extern u32 D_800BE6D8[];
+extern u32 Effect_sprite_queue[];
 extern u8 St09_tile_trigger_sprite_red_levels[];
 
 /* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (Map_cell_tile) equal to the word +0x44 and the flag
  * 0x7E0 + (signed byte +0xD) clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the
  * signed byte +0xD equal to 4, the byte +3 non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and
- * queued in D_800BE6D8 (count D_800988FC, drawn by Effect_draw_queued_sprites): its word +4 is St09_tile_trigger_sprite_red_levels[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
+ * queued in Effect_sprite_queue (count Effect_sprite_queue_count, drawn by Effect_draw_queued_sprites): its word +4 is St09_tile_trigger_sprite_red_levels[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
  * corner (0x4F80, -0x216, 0x2BF0) as two words, +0xC colour 0x3EC0E0E0, +0x14 0x25E0FF, +0x18 0x20, +0x1C 0xFFE0, +0x20 0, +0x24 0xFFFF. The upper half of the
  * word at +0x10 (bytes +0x12 and +0x13) is stack residue in the original, which never writes the corner's fourth halfword; it is 0 on the host. Same function as st00 Stg_tile_trigger_wait. */
 typedef struct {
     u32 w0, w4, w8, wC, w10, w14, w18, w1C, w20, w24;
-} Fx28; /* PS1-layout: the 0x28-byte effect record of D_800BE6D8 */
+} Fx28; /* PS1-layout: the 0x28-byte effect record of Effect_sprite_queue */
 STATIC_ASSERT(sizeof(Fx28) == 0x28, fx28_size);
 
 /* FAKEMATCH(ps1-split, frame-pad, carry-temp, edited body): the corner's x/y pair is read as one word (PS1_GET_HALF_PAIR_WORD) and its z halfword is stored into a word whose upper half the original leaves unset (PS1_SET_WORD_HALF, PS1_RESIDUE; R1/R2, user 2026-11-19); the frame is 48 bytes larger than the C needs (pad local, refused for MATCHING 2026-11-07); z_word loads corner.vz_word early, is held across the six packet-field stores (wC, w1C, w24, w14, w18, w20) and is used only for the final p->w10 store (a carry temp, [M15]/[M39], refused 2026-11-02; [P3] carry-temp class). Functest: st09_Stg_tile_trigger_wait. */
@@ -712,12 +712,12 @@ void Stg_tile_trigger_wait(StgRec *rec) {
     }
     if (rec->f0D == 4 && rec->f03 != 0 && Sce_flag_test(0x7E1U) != 0) {
         u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-        s32 n = D_800988FC;
+        s32 n = Effect_sprite_queue_count;
         u32 a = *prim_ptr;
         p = PS1_P(Fx28, a);
-        D_800BE6D8[n] = a;
+        Effect_sprite_queue[n] = a;
         *prim_ptr = a + 0x28;
-        D_800988FC = n + 1;
+        Effect_sprite_queue_count = n + 1;
         PS1_ORDER(); /* the record may lie on the count word: byte +9 is loaded after the count store */
         t = rec->f09;
         x = St09_tile_trigger_sprite_red_levels[t];
@@ -1584,8 +1584,8 @@ void Stg_spawn_pass(void) {
 
 
 u8 *Pool_take_classE0_object_at(s32 arg0);
-void func_800319F4(u8 *arg0);
-/* Looks for the first non-null Pool_take_classE0_object_at(i) for i from 0x1F down to 0; that record gets byte 0 = 1 and byte 2 = 0. Then calls func_800319F4 on the argument. */
+void Pool_defer_classC0_free(u8 *arg0);
+/* Looks for the first non-null Pool_take_classE0_object_at(i) for i from 0x1F down to 0; that record gets byte 0 = 1 and byte 2 = 0. Then calls Pool_defer_classC0_free on the argument. */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *obj) {
     s32 i = 0x1F;
     u8 *p;
@@ -1598,5 +1598,5 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *obj) {
             break;
         }
     } while (--i >= 0);
-    func_800319F4((u8 *)obj);
+    Pool_defer_classC0_free((u8 *)obj);
 }

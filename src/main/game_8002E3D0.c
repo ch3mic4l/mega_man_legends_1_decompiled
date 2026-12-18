@@ -168,8 +168,8 @@ void Model_block_draw(ModelHead *blk) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8002E3D0", Model_block_draw);
 #endif
 
-extern u8 Pool_child_effect_records[], D_8009F108[], D_800C3580[], D_8009CF88[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BBA90[];
-extern u32 Pool_child_effect_in_use[], D_800987E8[], D_80098B20[], D_800987CC[], Pool_classC0_in_use[], D_800989CC[]; /* [] externs: the original reads them by lui/lw (this file has no $gp access) */
+extern u8 Pool_child_effect_records[], D_8009F108[], Pool_class40_records[], Pool_class60_records[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BBA90[];
+extern u32 Pool_child_effect_in_use[], Pool_class20_in_use[], Pool_class40_in_use[], Pool_class60_in_use[], Pool_classC0_in_use[], Pool_classE0_in_use[]; /* [] externs: the original reads them by lui/lw (this file has no $gp access) */
 extern s32 Pool_class80_in_use[]; /* the 64-record pool's two in-use words */
 /* Native fixture: src/pc/functest/Pool_reset_actor_pools.c. */
 /* Empties the actor pools (the player pool only when with_players is nonzero) and numbers their slots: each slot's byte at +1 holds the
@@ -198,19 +198,19 @@ void Pool_reset_actor_pools(s32 with_players) {
     POOL_NUMBER_SLOTS(Pool_child_effect_records, 0x10, 0x10C);
     kind = 0x20;
     Memory_range_zero(D_8009F108, D_8009F108 + 0x3BFC);
-    D_800987E8[0] = 0;
+    Pool_class20_in_use[0] = 0;
     Pool_class20_pending[0] = 0;
     POOL_NUMBER_SLOTS(D_8009F108, 0x10, 0x3C0);
     kind = 0x40;
-    Memory_range_zero(D_800C3580, D_800C3580 + 0x168C);
-    D_80098B20[0] = 0;
+    Memory_range_zero(Pool_class40_records, Pool_class40_records + 0x168C);
+    Pool_class40_in_use[0] = 0;
     Pool_class40_pending[0] = 0;
-    POOL_NUMBER_SLOTS(D_800C3580, 4, 0x5A4);
+    POOL_NUMBER_SLOTS(Pool_class40_records, 4, 0x5A4);
     kind = 0x60;
-    Memory_range_zero(D_8009CF88, D_8009CF88 + 0x217C);
-    D_800987CC[0] = 0;
+    Memory_range_zero(Pool_class60_records, Pool_class60_records + 0x217C);
+    Pool_class60_in_use[0] = 0;
     Pool_class60_pending[0] = 0;
-    POOL_NUMBER_SLOTS(D_8009CF88, 0x20, 0x10C);
+    POOL_NUMBER_SLOTS(Pool_class60_records, 0x20, 0x10C);
     kind = 0x80;
     Memory_range_zero(Pool_class80_records, Pool_class80_records + 0x11FC);
     Pool_class80_in_use[0] = 0;
@@ -225,7 +225,7 @@ void Pool_reset_actor_pools(s32 with_players) {
     POOL_NUMBER_SLOTS(Pool_classC0_records, 0x10, 0x24);
     kind = 0xE0;
     Memory_range_zero(Pool_classE0_records, Pool_classE0_records + 0x9FC);
-    D_800989CC[0] = 0;
+    Pool_classE0_in_use[0] = 0;
     Pool_classE0_pending[0] = 0;
     POOL_NUMBER_SLOTS(Pool_classE0_records, 0x20, 0x50);
     Memory_range_zero(D_800BBA90, D_800BBA90 + 0x264);
@@ -233,7 +233,7 @@ void Pool_reset_actor_pools(s32 with_players) {
 }
 #undef POOL_NUMBER_SLOTS
 
-extern u32 D_8009888C; /* bit 31 - n: the player n has been placed */
+extern u32 Pool_player_in_use; /* bit 31 - n: the player n has been placed */
 /* Native fixture: src/pc/functest/func_8002EA50.c. */
 extern s8 Game_stage[];
 u8 *Pool_take_class20_actor(void);
@@ -341,7 +341,7 @@ void func_8002EA50(u8 *list, s32 place) {
             if (place != 0) {
                 PL_WORK *player = (PL_WORK *)D_800B51B0 + 1; /* PS1-layout: the second of the two player records */
 
-                D_8009888C |= (1u << 31) >> entry->h2.b[1];
+                Pool_player_in_use |= (1u << 31) >> entry->h2.b[1];
                 if (entry->h2.b[1] == 0) {
                     player--;
                 }
@@ -410,7 +410,7 @@ void Pool_defer_classE0_free(u8 *rec);
 /* Native fixture: src/pc/functest/func_8002EE90.c. */
 void Pool_apply_hold_flags(u8 *slot, s32 flags);
 void Contact_clear_carry_links(s32 arg0); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
-void func_800319F4(u8 *rec);
+void Pool_defer_classC0_free(u8 *rec);
 
 /* Applies hold or removal flags to the pools selected by pool_mask. Each
  * occupancy word is sampled when its bank is entered. Class 0x80 has two
@@ -433,11 +433,11 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
     if (pool_mask & 1) {
         PL_WORK *player = (PL_WORK *)D_800B51B0;
 
-        occupied = D_8009888C;
+        occupied = Pool_player_in_use;
         for (i = 0; i < 2; i++, player++) {
             if ((s32)(occupied << i) < 0) {
                 if (flags & 0x80) {
-                    D_8009888C &= ~((1u << 31) >> i);
+                    Pool_player_in_use &= ~((1u << 31) >> i);
                     player->f00 = 0;
                 } else {
                     Pool_apply_hold_flags((u8 *)player, flags);
@@ -447,7 +447,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
     }
     if (pool_mask & 2) {
         actor = D_8009F108;
-        occupied = D_800987E8[0];
+        occupied = Pool_class20_in_use[0];
         for (i = 0; i < 0x10; i++, actor += 0x3C0) {
             if ((s32)(occupied << i) < 0) {
                 if (flags & 0x80) {
@@ -460,8 +460,8 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
         }
     }
     if (pool_mask & 4) {
-        class40 = D_800C3580;
-        occupied = D_80098B20[0];
+        class40 = Pool_class40_records;
+        occupied = Pool_class40_in_use[0];
         for (i = 0; i < 4; i++, class40 += 0x5A4) {
             if ((s32)(occupied << i) < 0) {
                 if (flags & 0x80) {
@@ -488,8 +488,8 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
         }
     }
     if (pool_mask & 0x10) {
-        flagged = D_8009CF88;
-        occupied = D_800987CC[0];
+        flagged = Pool_class60_records;
+        occupied = Pool_class60_in_use[0];
 
         for (i = 0; i < 0x20; i++, flagged += 0x10C) {
             if (((s32)(occupied << i) < 0) || (flagged[0] & 3)) {
@@ -544,7 +544,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
         for (i = 0; i < 0x10; i++, classC0 += 0x24) {
             if ((s32)(occupied << i) < 0) {
                 if (flags & 0x80) {
-                    func_800319F4(classC0);
+                    Pool_defer_classC0_free(classC0);
                 } else {
                     Pool_apply_hold_flags(classC0, flags);
                 }
@@ -553,7 +553,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
     }
     if (pool_mask & 0x100) {
         classE0 = Pool_classE0_records;
-        occupied = D_800989CC[0];
+        occupied = Pool_classE0_in_use[0];
         for (i = 0; i < 0x20; i++, classE0 += 0x50) {
             if ((s32)(occupied << i) < 0) {
                 if (flags & 0x80) {
@@ -612,9 +612,9 @@ void Pool_apply_hold_flags(u8 *slot, s32 flags) {
 void Pool_shift_dual_positions(u8 *slot, s16 *offset);
 void Pool_shift_selected_position(u8 *slot, s16 *offset);
 void Pool_shift_short_position(u8 *slot, s16 *offset);
-void func_800319F4(u8 *rec);
+void Pool_defer_classC0_free(u8 *rec);
 
-/* Frees or shifts the live slots of the pools set in `pools` (0x2 D_8009F108, 0x4 D_800C3580, 0x8 Pool_child_effect_records, 0x10 D_8009CF88, 0x20 / 0x40
+/* Frees or shifts the live slots of the pools set in `pools` (0x2 D_8009F108, 0x4 Pool_class40_records, 0x8 Pool_child_effect_records, 0x10 Pool_class60_records, 0x20 / 0x40
  * the 64 records of Pool_class80_records with byte +2 >= 0x80 / below it, 0x80 Pool_classC0_records, 0x100 Pool_classE0_records): a slot with mask 0x20 of byte +6 goes to
  * the pool's shift handler with `offset` (skipped when NULL), any other to the pool's free function. Game_play_state calls it with the camera
  * move or NULL. MATCHING (m7-regperm1): one record pointer per pool, the bank word read as `Pool_class80_in_use[i]` on each outer pass. */
@@ -632,7 +632,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
 
     if (pools & 2) {
         rec02 = D_8009F108;
-        bits = D_800987E8[0];
+        bits = Pool_class20_in_use[0];
         for (i = 0; i < 0x10; i++, rec02 += 0x3C0) { /* PS1-layout */
             if ((s32)(bits << i) < 0) {
                 if (rec02[6] & 0x20) {
@@ -646,8 +646,8 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
         }
     }
     if (pools & 4) {
-        rec04 = D_800C3580;
-        bits = D_80098B20[0];
+        rec04 = Pool_class40_records;
+        bits = Pool_class40_in_use[0];
         for (i = 0; i < 4; i++, rec04 += 0x5A4) {
             if ((s32)(bits << i) < 0) {
                 if (rec04[6] & 0x20) {
@@ -676,8 +676,8 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
         }
     }
     if (pools & 0x10) {
-        rec10 = D_8009CF88;
-        bits = D_800987CC[0];
+        rec10 = Pool_class60_records;
+        bits = Pool_class60_in_use[0];
         for (i = 0; i < 0x20; i++, rec10 += 0x10C) {
             if ((s32)(bits << i) < 0) {
                 if (rec10[6] & 0x20) {
@@ -734,14 +734,14 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_short_position(rec80, offset);
                     }
                 } else {
-                    func_800319F4(rec80);
+                    Pool_defer_classC0_free(rec80);
                 }
             }
         }
     }
     if (pools & 0x100) {
         rec100 = Pool_classE0_records;
-        bits = D_800989CC[0];
+        bits = Pool_classE0_in_use[0];
         for (i = 0; i < 0x20; i++, rec100 += 0x50) {
             if ((s32)(bits << i) < 0) {
                 if (rec100[6] & 0x20) {
@@ -885,7 +885,7 @@ void func_80031824(u8 *rec);
 void Pool_defer_child_effect_free(u8 *rec);
 
 /* Frees the live records of the actor pools whose pointer word (+0x88 in the four big pools, +0x14 in the two small ones) does not lie in the entry area
- * (above ENTRY_AREA_BELOW): the pools D_8009F108, D_800C3580, Pool_child_effect_records, D_8009CF88 and Pool_classE0_records first call Contact_clear_carry_links with the record's address, then
+ * (above ENTRY_AREA_BELOW): the pools D_8009F108, Pool_class40_records, Pool_child_effect_records, Pool_class60_records and Pool_classE0_records first call Contact_clear_carry_links with the record's address, then
  * every one calls its pool's release function; the 64 records of Pool_class80_records (two banks of 32, the bank's in-use word Pool_class80_in_use[bank]) are only released.
  * Each in-use word is read once, before its loop. Equivalence test (kept from the FUNCTIONAL stage): src/pc/functest/Pool_free_below_entry_area.c. */
 void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05 passes the player's record, which is ignored */
@@ -896,15 +896,15 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     s32 j;
 
     rec = D_8009F108;
-    bits = D_800987E8[0];
+    bits = Pool_class20_in_use[0];
     for (i = 0; i < 0x10; i++, rec += 0x3C0) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             Contact_clear_carry_links(PS1_A(rec));
             func_80031824(rec);
         }
     }
-    rec = D_800C3580;
-    bits = D_80098B20[0];
+    rec = Pool_class40_records;
+    bits = Pool_class40_in_use[0];
     for (i = 0; i < 4; i++, rec += 0x5A4) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             Contact_clear_carry_links(PS1_A(rec));
@@ -919,8 +919,8 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
             Pool_defer_child_effect_free(rec);
         }
     }
-    rec = D_8009CF88;
-    bits = D_800987CC[0];
+    rec = Pool_class60_records;
+    bits = Pool_class60_in_use[0];
     for (i = 0; i < 0x20; i++, rec += 0x10C) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             Contact_clear_carry_links(PS1_A(rec));
@@ -937,7 +937,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
         }
     }
     rec = Pool_classE0_records;
-    bits = D_800989CC[0];
+    bits = Pool_classE0_in_use[0];
     for (i = 0; i < 0x20; i++, rec += 0x50) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x14) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             Contact_clear_carry_links(PS1_A(rec));
@@ -1078,7 +1078,7 @@ s32 Actor_position_distance(Pos14 *a, Pos14 *b) {
 }
 
 /* The distance in 3D between the points a and b (three halfwords each): SquareRoot0 of the sum of the squares of the differences. */
-s32 func_800302E4(u8 *a, u8 *b) {
+s32 Math_distance_3s16_rec(u8 *a, u8 *b) {
     SVECTOR d;
 
     d.vx = ((s16 *)b)[0] - ((s16 *)a)[0]; /* PS1-layout: the callers pass byte pointers into records and tables */

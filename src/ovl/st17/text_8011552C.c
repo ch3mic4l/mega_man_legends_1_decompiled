@@ -21,7 +21,7 @@ void St17_dispatch_particle(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_80031988(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
@@ -565,14 +565,14 @@ void St17_spawn_air_battle_formation(StgRec *battle) {
 void Sound_key_off_voice(s16 arg0);
 extern u16 D_800C0F96[];
 s32 Scene_check_skip_request(void);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 
 /* Entry check: when state < 3 and Scene_check_skip_request() is nonzero, it runs Sound_key_off_voice(0x11), edits
  * the St17_air_battle_pool_record_ptr record and sets state = 3, f0E = 1. Then a switch on state. Cases 0, 1, 2 and 4
  * count f1C up and act at fixed counts: case 0 steps state at 40, case 1 (it sets D_800C0F96[0] to
  * the OR of three PL_WORK halfwords) at 0x6C, case 2 sets state = 6 at 0x140, case 4 steps state
  * at 0xF. Cases 3 and 5 wait for Fade_timer == 0, case 7 for mask 0x08000000 of D_80098A58 to
- * clear; case 8 calls func_80042314(Player_work), clears f1C and state and does f09++. */
+ * clear; case 8 calls Actor_work_clear(Player_work), clears f1C and state and does f09++. */
 /* Step the air-battle lead-in before the active controller phase.
  * Run the timed cues, wait for the CD conditions and advance the scene. */
 void St17_step_air_battle_lead_in(StgRec *scene) {
@@ -676,7 +676,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
         }
         return;
     case 8:
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         Sound_queue_command(0x12, 0, 0);
         Sound_queue_command(0x19F, 0, 0);
         Sound_queue_command(0x181, 0, 0);
@@ -875,7 +875,7 @@ void St17_step_record_scroll(StgFx *st) {
 }
 
 /* Walks the 12-byte records from STAGE_IDX + 0x10 while the word at +4 is nonzero: the halfword at
- * +0 of each -= D_800C1C86[0]. After the walk: D_800C1C86[0] = 0 and func_800319F4(rec). */
+ * +0 of each -= D_800C1C86[0]. After the walk: D_800C1C86[0] = 0 and Pool_defer_classC0_free(rec). */
 void St17_undo_record_scroll_and_free(StgFx *fx) {
     u16 *dec = D_800C1C86; /* matching form: the pointer keeps the address of D_800C1C86 in a register across the loop */
     u32 rec; /* PS1 address of a 12-byte record: a halfword at +0, an address word at +4 (0 ends the walk) */
@@ -891,7 +891,7 @@ void St17_undo_record_scroll_and_free(StgFx *fx) {
         rec += 0xC;
     }
     D_800C1C86[0] = 0;
-    func_800319F4((u8 *)fx);
+    Pool_defer_classC0_free((u8 *)fx);
 }
 
 extern u32 St17_cd_scene_phases[];
@@ -1088,7 +1088,7 @@ void St17_start_playable_scene(StgRec *scene) {
         }
         break;
     case 1:
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         player->f76 = 0;
         player->fBD |= 0x40;
         player->f00 &= 0xFC;
@@ -1735,7 +1735,7 @@ void St17_start_playable_scene_with_cue_B0(StgRec *scene) {
         }
         break;
     case 1:
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         player->f76 = 0;
         player->f00 &= 0xFC;
         func_8002EE90(0x5E, 0x80);
@@ -2315,7 +2315,7 @@ void St17_start_playable_scene_with_cue_B1(StgRec *scene) {
         }
         break;
     case 1:
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         player->f76 = 0;
         player->f00 &= 0xFC;
         func_8002EE90(0x5E, 0x80);

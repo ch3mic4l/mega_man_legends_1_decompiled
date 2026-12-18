@@ -58,13 +58,13 @@ void Scene_start_transition(s32 mode) {
 }
 
 extern s8 Game_scene_skip_allowed;
-extern u16 D_800C0C2A;
+extern u16 Pad_state_port1_edge;
 
 /* Checks for a scene skip on pad press mask 0x08.
  * The press is accepted if the override byte is set or the current scene's event flag is set. */
 s32 Scene_check_skip_request(void) {
     if (Game_scene_skip_allowed != 0 || Sce_flag_test(Scene_mode[0] + 0x380) != 0) {
-        if (D_800C0C2A & 8) {
+        if (Pad_state_port1_edge & 8) {
             return 1;
         }
     }
@@ -234,19 +234,19 @@ void Sce_flag_select_in_group(u32 selected_flag) {
 }
 
 extern u16 Scene_fade_level_steps[]; /* extent unknown; incomplete array preserves absolute addressing */
-extern u16 D_800C1B70[]; /* the fade level; extent unknown, an incomplete array keeps absolute addressing */
+extern u16 Game_fade_level[]; /* the fade level; extent unknown, an incomplete array keeps absolute addressing */
 void Fade_build_darkened_palettes(void);
 
 /* Adds the signed table step selected by step_index to the fade level.
  * Clamps the new level to 0..255 and redraws the darkened palette. */
 void Scene_add_fade_step(s32 step_index) {
-    s32 level = D_800C1B70[0] + Scene_fade_level_steps[(s16)step_index];
+    s32 level = Game_fade_level[0] + Scene_fade_level_steps[(s16)step_index];
 
-    D_800C1B70[0] = level;
+    Game_fade_level[0] = level;
     if ((s16)level < 0) {
-        D_800C1B70[0] = 0;
+        Game_fade_level[0] = 0;
     } else if ((s16)level >= 0x100) {
-        D_800C1B70[0] = 0xFF;
+        Game_fade_level[0] = 0xFF;
     }
     Fade_build_darkened_palettes();
 }
@@ -297,13 +297,13 @@ void Scene_apply_area_lock_rows(u8 *tab_a, u8 *tab_b) {
     } while (i < 8);
 }
 
-extern u8 D_800BC730[], Camera_follow_actor, Camera_follow_slot; /* D_800BC730: the camera object (PS1-layout) */
+extern u8 Camera_eye_object[], Camera_follow_actor, Camera_follow_slot; /* Camera_eye_object: the camera object (PS1-layout) */
 extern u32 Scene_slot_actors[];
-extern s32 D_800BC740[], D_800BC748, Camera_view_offset_x, D_800BC7D4, Camera_view_offset_z, Camera_follow_offset_x, Camera_follow_offset_y, Camera_follow_offset_z;
+extern s32 Camera_motion_pos_x[], Camera_motion_pos_z, Camera_view_offset_x, D_800BC7D4, Camera_view_offset_z, Camera_follow_offset_x, Camera_follow_offset_y, Camera_follow_offset_z;
 void Camera_set_orbit_view(s32 *origin, s32 distance, s32 yaw, s32 pitch);
 void Camera_aim_scene_at_point(s32 *eye, s32 *target);
 
-/* The camera object at D_800BC730, as far as Camera_build_eye reads it (PS1-layout). */
+/* The camera object at Camera_eye_object, as far as Camera_build_eye reads it (PS1-layout). */
 typedef struct {
     u8 pad00[8];
     u8 mode;        /* 0x08: 0 = orbit by the stored angles, else aim at target + offset */
@@ -325,26 +325,26 @@ void Camera_build_eye(void) {
     s32 eye[4]; /* VECTOR: the callees copy/read four words (Camera_set_orbit_view, Camera_build_orbit_matrix's vec[3]) */
     s32 target[3];
     s32 eye_z_fixed;
-    CameraEyeObj *obj = PS1_P(CameraEyeObj, PS1_A(D_800BC730));
+    CameraEyeObj *obj = PS1_P(CameraEyeObj, PS1_A(Camera_eye_object));
 
     PS1_RESIDUE(eye[3]);
     if (Camera_follow_actor == 0) {
-        s32 x = D_800BC740[0] + Camera_view_offset_x;
-        s32 y = D_800BC744[0] + D_800BC7D4;
+        s32 x = Camera_motion_pos_x[0] + Camera_view_offset_x;
+        s32 y = Camera_motion_pos_y[0] + D_800BC7D4;
 
         eye[0] = x >> 16;
         eye[1] = y >> 16;
-        eye[2] = (D_800BC748 + Camera_view_offset_z) >> 16;
+        eye[2] = (Camera_motion_pos_z + Camera_view_offset_z) >> 16;
     } else {
         /* the actor's words 7..9 (+0x1C..+0x24, StgMove's fix position) */
         s32 *actor_words = PS1_P(s32, Scene_slot_actors[Camera_follow_slot]);
 
-        D_800BC740[0] = actor_words[7] + Camera_follow_offset_x;
-        D_800BC744[0] = actor_words[8] + Camera_follow_offset_y;
+        Camera_motion_pos_x[0] = actor_words[7] + Camera_follow_offset_x;
+        Camera_motion_pos_y[0] = actor_words[8] + Camera_follow_offset_y;
         eye_z_fixed = actor_words[9] + Camera_follow_offset_z;
-        eye[0] = D_800BC740[0] >> 16;
-        eye[1] = D_800BC744[0] >> 16;
-        D_800BC748 = eye_z_fixed;
+        eye[0] = Camera_motion_pos_x[0] >> 16;
+        eye[1] = Camera_motion_pos_y[0] >> 16;
+        Camera_motion_pos_z = eye_z_fixed;
         eye[2] = eye_z_fixed >> 16;
     }
     if (obj->mode == 0) {
@@ -360,9 +360,9 @@ void Camera_build_eye(void) {
 
 extern u8 D_800A395C[]; /* [] as in game_800485E4.c (one declaration per global) */
 extern u8 Camera_aim_mode;
-extern s32 D_800A39A0, D_800A39A4, D_800A39A8, D_800A396C, Camera_yaw[], D_800A3964;
-extern s32 Camera_view_offset_x, D_800BC7D4, Camera_view_offset_z, D_800BC748, D_800BC750, D_800BC754, D_800BC758, D_800BC770, D_800BC774, D_800BC778;
-extern s32 D_800BC740[], D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
+extern s32 Camera_follow_position, Camera_follow_position_y, Camera_follow_position_z, D_800A396C, Camera_yaw[], D_800A3964;
+extern s32 Camera_view_offset_x, D_800BC7D4, Camera_view_offset_z, Camera_motion_pos_z, D_800BC750, D_800BC754, D_800BC758, Camera_motion_angle_x, Camera_motion_angle_y, Camera_motion_angle_z;
+extern s32 Camera_motion_pos_x[], D_800BC780, D_800BC784, D_800BC788, D_800BC7B0, D_800BC7B4, D_800BC7B8;
 void Camera_set_shake_offset(s32 arg0);
 
 /* Initializes scripted camera motion in mode 3. Saves the current eye and
@@ -384,34 +384,34 @@ void Camera_init_scene_motion(s32 offset_x, s32 offset_y, s32 offset_z) {
     D_800BC7B4 = 0;
     D_800BC7B0 = 0;
     Camera_aim_mode = 0;
-    D_800BC740[0] = (u32)D_800A39A0 << 16;
-    D_800BC744[0] = (u32)D_800A39A4 << 16;
-    D_800BC748 = (u32)D_800A39A8 << 16;
-    D_800BC770 = (Camera_yaw[0] & 0xFFF) << 16;
-    D_800BC774 = (D_800A396C & 0xFFF) << 16;
-    D_800BC778 = (D_800A3964 & 0xFFF) << 16;
+    Camera_motion_pos_x[0] = (u32)Camera_follow_position << 16;
+    Camera_motion_pos_y[0] = (u32)Camera_follow_position_y << 16;
+    Camera_motion_pos_z = (u32)Camera_follow_position_z << 16;
+    Camera_motion_angle_x = (Camera_yaw[0] & 0xFFF) << 16;
+    Camera_motion_angle_y = (D_800A396C & 0xFFF) << 16;
+    Camera_motion_angle_z = (D_800A3964 & 0xFFF) << 16;
     Camera_set_shake_offset(0);
 }
 
-extern s32 D_800BC740[];
-extern s32 D_800BC748;
+extern s32 Camera_motion_pos_x[];
+extern s32 Camera_motion_pos_z;
 
-/* Stores x, y and z as the 16.16 fixed-point triple at D_800BC740 / D_800BC744 / D_800BC748. */
+/* Stores x, y and z as the 16.16 fixed-point triple at Camera_motion_pos_x / Camera_motion_pos_y / Camera_motion_pos_z. */
 void Camera_set_motion_position(s32 x, s32 y, s32 z) {
-    D_800BC740[0] = (u32)x << 16;
-    D_800BC744[0] = (u32)y << 16;
-    D_800BC748 = (u32)z << 16;
+    Camera_motion_pos_x[0] = (u32)x << 16;
+    Camera_motion_pos_y[0] = (u32)y << 16;
+    Camera_motion_pos_z = (u32)z << 16;
 }
 
-extern s32 D_800BC770;
-extern s32 D_800BC774;
-extern s32 D_800BC778;
+extern s32 Camera_motion_angle_x;
+extern s32 Camera_motion_angle_y;
+extern s32 Camera_motion_angle_z;
 
-/* Stores x, y and z as the 16.16 fixed-point triple at D_800BC770 / D_800BC774 / D_800BC778. */
+/* Stores x, y and z as the 16.16 fixed-point triple at Camera_motion_angle_x / Camera_motion_angle_y / Camera_motion_angle_z. */
 void Camera_set_motion_angles(s32 x, s32 y, s32 z) {
-    D_800BC770 = (u32)x << 16;
-    D_800BC774 = (u32)y << 16;
-    D_800BC778 = (u32)z << 16;
+    Camera_motion_angle_x = (u32)x << 16;
+    Camera_motion_angle_y = (u32)y << 16;
+    Camera_motion_angle_z = (u32)z << 16;
 }
 
 extern s32 Math_heading_quadrant_bases[]; /* the four base angles, 0x800 = half a turn */
@@ -549,7 +549,7 @@ u8 *Scene_spawn_preserving_slot(u8 *spawn_record) {
     return actor;
 }
 
-extern u8 D_800BC730[]; /* the camera object (PS1-layout); declared the same in Camera_build_eye's FUNCTIONAL block */
+extern u8 Camera_eye_object[]; /* the camera object (PS1-layout); declared the same in Camera_build_eye's FUNCTIONAL block */
 extern u32 D_800BC7F0[]; /* one word, the address of a word that is -1 while the script is stopped; extent unknown, an incomplete array keeps absolute addressing in the -G32 files */
 void Fog_first_setup(void);
 void Fog_second_setup(void);
@@ -573,7 +573,7 @@ void Fog_third_setup(void);
  * after stores and put case 0 first. Fixture: src/pc/functest/Camera_step_scene_script.c. */
 void Camera_step_scene_script(void) {
     u8 *scene_state = D_800C4C48;
-    u8 *camera = D_800BC730;
+    u8 *camera = Camera_eye_object;
     s32 command_blocked;
 
     if (PS1_P(s32, D_800BC7F0[0])[0] != -1) {

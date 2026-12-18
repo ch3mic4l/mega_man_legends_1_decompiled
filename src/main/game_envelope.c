@@ -626,7 +626,7 @@ void Sce_flag_select_in_group(u32 which);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 
 /* The step handler of the scene's start object (a StateRec; the step is the byte at +4, PS1-layout). Step 0 waits for func_80042238 on the player's record D_800B51B0 and queues the read of the
  * chunk 0x2001000B (clearing the player's low two flag bits); step 1 waits for Cd_is_reading and sets the counter at +0xC to 0x1E; step 2 counts it down; step 3 starts the scene script
@@ -692,7 +692,7 @@ void Scene_step_flutter_takeoff(u8 *rec) {
             rec[0] = 0; /* PS1-layout */
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             Sce_flag_select_in_group(0x2EB);
             func_8001DA8C(0x55);
             Game_advance_pending_chapter();

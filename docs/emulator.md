@@ -822,7 +822,7 @@ At the top of every pass of the game's frame loop (the input observer of `hooks.
 `--jev-foe` (m7-pcplay3) appends ` foe=<life> fx=<x> fy=<y> fz=<z> fm=<f08 << 8 | f09>` for the object of the first taken enemy row (rows 2..4)
 of the HUD block `Hud_work` (a boss's life bar: life halfword +0x6E, point +0x14/+0x16/+0x18), or ` foe=-1` with no row taken; `doorroute.py walk`'s KITE
 leg reads it, and `jev_run`'s comparisons ignore the extra keys. `--jev-foe-sel LIST` (m7-pcplay11; comma-separated selectors 0..255,
-decimal or 0x hex) takes the foe from the pool `D_8009F108` instead (16 records of 0x3C0, in-use bits `D_800987E8`; enemies with no HUD row,
+decimal or 0x hex) takes the foe from the pool `D_8009F108` instead (16 records of 0x3C0, in-use bits `Pool_class20_in_use`; enemies with no HUD row,
 such as st05 area 1's robots, selector 0x1C): the nearest (x/z) record in use and run (`flag & mask & 1`) whose ObjHdr kind is in LIST and
 whose life is above 0, with ` fk=<selector> fn=<live count>` after `fm`, or ` foe=-1 fn=0` with none left (`src/pc/game/jev_foe.h`). With
 `--jev-live` it also sends the line down the state FIFO, **waits** (the game does not run on) for one reply line on the action FIFO and goes on:
@@ -1038,7 +1038,7 @@ Passes are the jev probe's (the pass at which `Cd_request_finish` is entered; `c
 | 22 | kind 6 | `cd` 22 by 6028 (step-2 log) | `cd` 22 from 6552 unpatched, by 6028 with the byte charge | (a) of finish 14, through the replay's divergence at 5206 |
 
 Each XA read issues Setfilter, Setloc and ReadS with `CdControlB`, and state 3 of `Cd_state_read_range` ends the request once the status byte of ReadS's own
-response (`D_80098AB8[0]`) has Read (0x20). On Redux it has it at once, and the finish follows the ReadS by ~28,300 cycles (7.5 ticks) in the same pass. On the
+response (`Cd_last_status[0]`) has Read (0x20). On Redux it has it at once, and the finish follows the ReadS by ~28,300 cycles (7.5 ticks) in the same pass. On the
 PC the response is 0x42 (Seek: psx-spx's implicit seek until the first sector), so state 3 waits for the next pass's Getstat (0x22). `Moji_cmd_8F_cd_load`
 tests the same byte (`Cd_is_reading`), so the text resumes a pass later too. The next clip's request is enqueued by the text one pass later than the time
 before, so the lag grows by one per clip: 1, 2, 3, 4, 5. Finish 20 is the Pause the text issues after clip 19 and carries its +5. Finish 21 is not tied to
@@ -1341,7 +1341,7 @@ the gate `func_80051970` (player state byte `+9` 0, 1 or 4, `+0x184` zero, `+0x1
 angle within 0x200 of the entry's angle or of that plus 0x800 (`((a - ent.ang + 0x200) & 0x400) == 0`), and by the quarter of the player's angle the player on the right side
 of the door's point (for the quarter 0 the player's z not below the door's, 2 not above it, 1 and 3 the same in x); then the lock test `func_800519E4`: it passes (returns 0) only when
 flag **0x7E0** and flag `0x7E0 | (ent.flags & 0x1F)` are both clear (byte 0x800BE474, bit `0x80 >> (n & 7)`; otherwise it returns 1, and shows the entry's message
-`func_80063BC8(0, 0, 0, ent.h4)` unless a flag of the 0x7C0 bank is set); then **`ent.flags & 0x8000` clear: set event 0x7B1 and return, a local door; set: the transfer** (fills the request
+`Player_post_request(0, 0, 0, ent.h4)` unless a flag of the 0x7C0 bank is set); then **`ent.flags & 0x8000` clear: set event 0x7B1 and return, a local door; set: the transfer** (fills the request
 record `Stage_request`, sound `func_8002EE90(0x56, 5)`, sets 0x7B0, `func_8001F6C4`), which main state 3 (`D_80082114[3]` = `Game_play_state`) carries out: at state 3 / substate 2 a request byte of
 1 maps to state 5 (`Support_screen_state`) and 2 to state 6 (`func_800164B4`, back to 3 / 2); the spawn-stage comparison is that handler's **substate 6** (`spawn->clear14 == 3`, then `rec->b50 !=
 spawn->b16` sends the machine to state 1 / substate 1, the same stage to state 2 / substate 0). No st00 code writes 0x800C1B91.

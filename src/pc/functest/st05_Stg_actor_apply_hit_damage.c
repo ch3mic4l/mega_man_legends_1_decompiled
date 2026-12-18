@@ -3,7 +3,7 @@
  * of the stage object that St05_step_landing_actor_states steps. The expectation comes from the original asm (Stg_actor_apply_hit_damage.s of the matching build's split), read instruction by instruction:
  *
  *   fB2 (+0xB2) = f6E (+0x6E, the hit points, signed halfword). The nine rows are the words at +0x450 + 0x10 * i; a row hits when its low 24 bits (the damage) are not 0 and one of the bits
- *   0x08000000 / 0x10000000 is set. The type record is the word table D_8009884C -> [f02] -> record (bytes +9, +0xB, +0xC are read).
+ *   0x08000000 / 0x10000000 is set. The type record is the word table Stage_class_40_kind_table -> [f02] -> record (bytes +9, +0xB, +0xC are read).
  *   f09 (+9) is not 3: rows 0..7 in order: a hit takes the damage off f6E, stores 0x7FFF to the halfwords at +0x186 + 24 * (i & 3) + 8 / + 16 / + 24, and plays func_8001A050(0xA2 for i & 3 == 0,
  *       else 0xA0, record + 0x14) (the sum of the damage of the rows 0 and 4 is kept). The ninth row (+0x4D0) hit: halfwords +0x186 and +0x1EE = 0x7FFF, f6E - damage, sound 0xA0. A byte
  *       f74 (+0x74) of 1 clears the sum.
@@ -33,11 +33,11 @@ s32 st05__Stg_actor_apply_hit_damage(StgRec *obj);
 _Static_assert(FT_SAME_TYPE(st05__Stg_actor_apply_hit_damage, Stg_actor_apply_hit_damage), "st05__Stg_actor_apply_hit_damage vs Stg_actor_apply_hit_damage");
 
 #define R 0x000C9000u   /* the record's place in RAM */
-#define TBL 0x000CA000u /* the table D_8009884C points to: 256 words */
+#define TBL 0x000CA000u /* the table Stage_class_40_kind_table points to: 256 words */
 #define TYP 0x000CA800u /* the type records, 16 bytes each */
 #define WLO 0x000C8000u /* the window the cases write: the record, the table and the records */
 #define WLEN 0x4000u
-#define DREF 0x0009884Cu /* D_8009884C */
+#define DREF 0x0009884Cu /* Stage_class_40_kind_table */
 #define MAXEV 20
 #define DMG_MASK 0xFFFFFFu /* the damage: the low 24 bits of a row word */
 
@@ -270,7 +270,7 @@ static s32 model(u8 *m, Flaw f, Evs *out) {
 
 static int rej[F_NFLAW];
 
-/* the window and the word D_8009884C are the only places a case writes; the rest of the RAM is the image `keep_ram` */
+/* the window and the word Stage_class_40_kind_table are the only places a case writes; the rest of the RAM is the image `keep_ram` */
 static void load_window(u8 *dst, const u8 *src) {
     memcpy(dst + WLO, src + WLO, WLEN);
 }

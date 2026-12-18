@@ -36,7 +36,7 @@ extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 void func_8001F158(void);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
 u8 *Scene_spawn_record(u8 *arg0);
@@ -70,7 +70,7 @@ s32 Cd_is_busy(void);
 void func_8002EE90(s32 a, s32 b);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
-void func_80042314(u8 *arg0);
+void Actor_work_clear(u8 *arg0);
 extern u8 D_800A395C;
 extern u8 D_800B5226;
 extern s16 Fade_timer;
@@ -201,7 +201,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -227,7 +227,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St0b_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -247,7 +247,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St0b_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -4710,13 +4710,13 @@ void St0b_check_homing_trail_release(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
 }
 
-extern u32 D_80098928;
+extern u32 Stage_class_60_kind_table;
 
-/* func_800341BC(&pos, 0x64, 0, 0x8000, f01, rec + 0xC4, (f09 of the record at D_80098928[f02]) |
+/* func_800341BC(&pos, 0x64, 0, 0x8000, f01, rec + 0xC4, (f09 of the record at Stage_class_60_kind_table[f02]) |
  * 0x04000000, 0, 0). */
 void St0b_register_homing_trail_near(StgRec *rec) {
     func_800341BC((u8 *)&rec->pos, 0x64, 0, 0x8000, rec->f01, (u8 *)rec + 0xC4 /* PS1-layout */,
-                  PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->f09 | 0x04000000, 0, 0);
+                  PS1_P(StgRec, PS1_P(u32, Stage_class_60_kind_table)[rec->f02])->f09 | 0x04000000, 0, 0);
 }
 
 void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
@@ -6399,7 +6399,7 @@ s32 Stg_anim_advance(StgAnim *a);
 
 /* Starts the animation script of the object (the script table St0b_anim_scripts, indexed by the script number script_id): the script address goes to both the first entry (script) and the current entry (entry),
  * the tick counter starts at 0 for the entry's duration, the current frame's image words are addressed from the first entry's frame index (Stg_anim_advance then runs the first step; a non-zero result
- * hands the object to func_800319F4), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view. The cleared ticks_shown comes before the
+ * hands the object to Pool_defer_classC0_free), and the state f08 becomes 1. (It takes the StgRec * of the dispatch type StgFn and works on its StgAnim view. The cleared ticks_shown comes before the
  * duration store, as in the st15 copy: the matching form keeps the duration in a local.) */
 void Stg_anim_start(StgRec *obj) {
     StgAnimCmd *first;
@@ -6415,7 +6415,7 @@ void Stg_anim_start(StgRec *obj) {
     first = PS1_P(StgAnimCmd, ((StgAnim *)obj)->script);
     ((StgAnim *)obj)->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)obj)) {
-        func_800319F4((u8 *)obj);
+        Pool_defer_classC0_free((u8 *)obj);
     }
     ((StgAnim *)obj)->mode = 1;
 }
@@ -6423,12 +6423,12 @@ void Stg_anim_start(StgRec *obj) {
 void Stg_anim_palette_step(StgAnim *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
  * f0D++; when f0C < f0D (both signed bytes) and Stg_anim_advance(rec) is nonzero:
- * func_800319F4(rec). Always ends with Stg_anim_palette_step(rec). */
+ * Pool_defer_classC0_free(rec). Always ends with Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
     }
     Stg_anim_palette_step((StgAnim *)rec);
@@ -6527,7 +6527,7 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
         return;
     }
     if (D_800C4C48[0] == 0) {
-        stage = PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48));
+        stage = PS1_P(StgRec, *PS1_P(u32, Stage_class_60_kind_table + 0x48));
         *PS1_P(s16, PS1_A(D_800C1C84)) = 0; /* PS1-layout */
         D_800C1B6E = stage->f08 * 0x10;
         rec->f06 |= 0x20;
@@ -6546,7 +6546,7 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
             Sound_queue_command(0x10, 0, 0);
         }
         Sound_queue_command(0x100, 0, 0);
-        Hud_row5_setup(0, 0, PS1_P(StgRec, *PS1_P(u32, D_80098928 + 0x48))->state);
+        Hud_row5_setup(0, 0, PS1_P(StgRec, *PS1_P(u32, Stage_class_60_kind_table + 0x48))->state);
         St0b_spawn_kind_12_actor(rec);
         if (rec->f03 != 0) {
             St0b_spawn_kind_C_actor(rec);
@@ -6605,7 +6605,7 @@ void Stg_lake_step_run(StgRec *obj) {
     PS1_FN(StgFn, St0b_lake_boat_encounter_mode_handlers[obj->f09])(obj);
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of Pool_defer_classC0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0b_defer_record_24_free_6A68(StgRec *rec) {
-    func_800319F4((u8 *)rec);
+    Pool_defer_classC0_free((u8 *)rec);
 }

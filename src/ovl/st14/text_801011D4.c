@@ -28,7 +28,7 @@
 s32 func_8003648C(void *, u8 *);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void St14_boss_enter_state_1(StgRec *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -108,8 +108,8 @@ void Stg_watch_init(StgRec *rec) {
 }
 
 /* MATCHING since m7-fableswarm1 (FUNCTIONAL before); its functest is kept (src/pc/functest/st00_Stg_watch_update.c, its sixth unit). */
-extern u32 D_800987E8, D_800987CC, D_800989CC;
-extern u32 D_80098B20[];
+extern u32 Pool_class20_in_use, Pool_class60_in_use, Pool_classE0_in_use;
+extern u32 Pool_class40_in_use[];
 extern u32 St14_watch_prev_class40_mask, St14_watch_prev_class20_mask, St14_watch_prev_class60_mask, St14_watch_prev_classE0_mask;
 
 /* The same function as st00's Stg_watch_update, st13's Stg_watch_update, st1d's Stg_watch_update and st09's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (StgWatchArea `list`, the word +0x14; entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St14_watch_spawn_pairs
@@ -145,7 +145,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x20: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800987E8 ^ St14_watch_prev_class20_mask) & St14_watch_prev_class20_mask;
+                                work_b = (Pool_class20_in_use ^ St14_watch_prev_class20_mask) & St14_watch_prev_class20_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -160,7 +160,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x40: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_80098B20[0] ^ St14_watch_prev_class40_mask) & St14_watch_prev_class40_mask;
+                                work_b = (Pool_class40_in_use[0] ^ St14_watch_prev_class40_mask) & St14_watch_prev_class40_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -175,7 +175,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x60: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800987CC ^ St14_watch_prev_class60_mask) & St14_watch_prev_class60_mask;
+                                work_b = (Pool_class60_in_use ^ St14_watch_prev_class60_mask) & St14_watch_prev_class60_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -190,7 +190,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0xE0: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800989CC ^ St14_watch_prev_classE0_mask) & St14_watch_prev_classE0_mask;
+                                work_b = (Pool_classE0_in_use ^ St14_watch_prev_classE0_mask) & St14_watch_prev_classE0_mask;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -217,7 +217,7 @@ void Stg_watch_update(StgRec *rec) {
                 do {
                     switch (Pool_class_of_id(*code)) {
                     case 0x20:
-                        work_b = (D_800987E8 ^ St14_watch_prev_class20_mask) & St14_watch_prev_class20_mask;
+                        work_b = (Pool_class20_in_use ^ St14_watch_prev_class20_mask) & St14_watch_prev_class20_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -225,7 +225,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0x40:
-                        work_b = (D_80098B20[0] ^ St14_watch_prev_class40_mask) & St14_watch_prev_class40_mask;
+                        work_b = (Pool_class40_in_use[0] ^ St14_watch_prev_class40_mask) & St14_watch_prev_class40_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -233,7 +233,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0x60:
-                        work_b = (D_800987CC ^ St14_watch_prev_class60_mask) & St14_watch_prev_class60_mask;
+                        work_b = (Pool_class60_in_use ^ St14_watch_prev_class60_mask) & St14_watch_prev_class60_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -241,7 +241,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0xE0:
-                        work_b = (D_800989CC ^ St14_watch_prev_classE0_mask) & St14_watch_prev_classE0_mask;
+                        work_b = (Pool_classE0_in_use ^ St14_watch_prev_classE0_mask) & St14_watch_prev_classE0_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -258,10 +258,10 @@ void Stg_watch_update(StgRec *rec) {
             entry_addr += sizeof(StgWatch);
         } while (PS1_P(StgWatch, entry_addr)->end != -1);
     }
-    St14_watch_prev_class20_mask = D_800987E8;
-    St14_watch_prev_class40_mask = D_80098B20[0];
-    St14_watch_prev_class60_mask = D_800987CC;
-    St14_watch_prev_classE0_mask = D_800989CC;
+    St14_watch_prev_class20_mask = Pool_class20_in_use;
+    St14_watch_prev_class40_mask = Pool_class40_in_use[0];
+    St14_watch_prev_class60_mask = Pool_class60_in_use;
+    St14_watch_prev_classE0_mask = Pool_classE0_in_use;
 }
 
 /* A 0x18-byte entry of the stage's spawn list (PS1-layout); the list ends at a first byte of -1. */
@@ -881,12 +881,12 @@ void Stg_lift_slide_to_limit(StgRec *obj) {
     }
 }
 
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern u16 D_800B55EA;
 extern s32 D_800B55DC;
 extern s16 D_800B5206[];
 /* A lift step: the object's y moves by f0E a frame toward the limit f2C, carrying the player (Player_work +0x43A, or
- * D_800B55EA in other stages); at the limit it frees the player (func_80042314), clears its state and plays sound 0x177.
+ * D_800B55EA in other stages); at the limit it frees the player (Actor_work_clear), clears its state and plays sound 0x177.
  * PS1-layout: Player_work +0x42C / +0x43A have no named fields, and the object's y is read and written as a plain halfword
  * at +0x3A (the named f38.y lets cc1 hoist the D_800B55EA load above the store; the halfword view keeps the original's order).
  * Also in st0e, st13. */
@@ -899,7 +899,7 @@ void Stg_lift_carry_player(StgRec *rec) {
         rec->f38.y += (s8)rec->f0E; /* (s8) needed: the step is signed; without it 35 lines differ, 676 -> 668 B */
         *(s32 *)((u8 *)pl + 0x42C) = (u32)(*(u16 *)((u8 *)pl + 0x43A) = *(u16 *)((u8 *)pl + 0x43A) + (s8)rec->f0E) << 16; /* PS1-layout */
         if (*(s16 *)((u8 *)rec + 0x3A) >= (s32)*p2c) { /* PS1-layout */
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->fBD &= 0xBF;
             *(s16 *)((u8 *)rec + 0x3A) = *p2c; /* PS1-layout */
             rec->f09 = 0;
@@ -911,7 +911,7 @@ void Stg_lift_carry_player(StgRec *rec) {
         *(s16 *)((u8 *)rec + 0x3A) += (s8)rec->f0E; /* PS1-layout */
         PS1_RAM_REF(s32, D_800B55DC) = (u32)(PS1_RAM_REF(u16, D_800B55EA) += (s8)rec->f0E) << 16;
         if (*(s16 *)((u8 *)rec + 0x3A) >= (s32)*p2c) { /* PS1-layout */
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             rec->f09 = 0;
             PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
             rec->state = 0;
@@ -931,7 +931,7 @@ void Stg_lift_carry_player(StgRec *rec) {
         }
         d = *(s16 *)((u8 *)rec + 0x3A) - (s32)rec->f2C; /* PS1-layout */
         if ((d < 0 ? -d : d) >= 0x460) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             rec->f09 = 0;
             PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
             rec->state = 0;
@@ -1000,11 +1000,11 @@ void Stg_set_camera_by_stage(StgRec *rec) {
 }
 
 extern s16 Fade_timer[];
-/* If D_800C356C == 2 and Fade_timer[0] == 0: D_800C356C++, func_80042314(D_800B51B0). */
+/* If D_800C356C == 2 and Fade_timer[0] == 0: D_800C356C++, Actor_work_clear(D_800B51B0). */
 void Stg_entry_object_wait_camera_reset_player(StgRec *rec) {
     if (D_800C356C == 2 && Fade_timer[0] == 0) {
         D_800C356C += 1;
-        func_80042314(D_800B51B0);
+        Actor_work_clear(D_800B51B0);
     }
 }
 
@@ -1221,9 +1221,9 @@ void Stg_player_contact_state_run(StgFx *hdr) {
     PS1_FN(StgFn, St14_player_contact_phases[obj->f09])(obj);
 }
 
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 /* Stg_player_contact: contact test of a stage object (obj) with the player, a mode handler reached through the overlay's handler table. When the object's
- * position (+0x38) is within 0x384 of Player_work +0x14 (func_800302E4), the position in 16.16 is tested with Bearing_in_opposed_windows_vec (arguments: the position,
+ * position (+0x38) is within 0x384 of Player_work +0x14 (Math_distance_3s16_rec), the position in 16.16 is tested with Bearing_in_opposed_windows_vec (arguments: the position,
  * the halfword +0x32 plus 0x400, 0x100, Player_work +0x1C, D_800B5206 and 0x800); on a hit the byte f09 becomes 1, an effect is started with Stage_idx_swap_node(Map_tile_in_stage_rect(2, offset), key) at a side offset chosen by
  * f0C (0: key 0x60302, otherwise 0x60402) and the sound 0x175 plays at the object's position. */
 void Stg_player_contact(StgRec *obj) {
@@ -1231,7 +1231,7 @@ void Stg_player_contact(StgRec *obj) {
     s16 fx_offset[3];
     PL_WORK *player = (PL_WORK *)D_800B51B0; /* kept across the calls */
 
-    if (func_800302E4((u8 *)&player->pos, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
+    if (Math_distance_3s16_rec((u8 *)&player->pos, (u8 *)obj + 0x38) < 0x384) { /* PS1-layout: the position at +0x38 */
         obj_pos16[0] = (s32)obj->f38.x * 0x10000;
         obj_pos16[1] = (s32)obj->f38.y * 0x10000;
         obj_pos16[2] = (s32)obj->f38.z * 0x10000;

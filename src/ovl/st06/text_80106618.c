@@ -171,7 +171,7 @@ void St06_step_license_scene(StgHdlRec *scene) {
         scene->pad0[4] += 1;
         break;
     case 11:
-        func_80042314(D_800B51B0);
+        Actor_work_clear(D_800B51B0);
         D_800A395C = 1;
         Camera_reset_behind_player();
         D_800989FD = 1;
@@ -235,10 +235,10 @@ void St06_setup_city_hall_scene(StgRec *r) {
     }
 }
 
-extern u8 D_800BC730[]; /* an object record (PS1-layout) */
+extern u8 Camera_eye_object[]; /* an object record (PS1-layout) */
 void Camera_move_start(s32 *, s32, s32, s32);
 
-/* A view of the camera object D_800BC730: the eye words at 0x10..0x18 and the target words at 0x40..0x48. */
+/* A view of the camera object Camera_eye_object: the eye words at 0x10..0x18 and the target words at 0x40..0x48. */
 typedef struct {
     u8 pad00[0x10];
     s32 eye[3];   /* 0x10 */
@@ -256,7 +256,7 @@ PS1_LAYOUT(StgCamObj, 0x4C);
 void Stg_city_hall_step_scene(StgRec *scene) {
     StgRec *lead_actor = PS1_P(StgRec, scene->f24);
     PL_WORK *player = (PL_WORK *)D_800B51B0;
-    StgCamObj *camera = (StgCamObj *)D_800BC730; /* PS1-layout */
+    StgCamObj *camera = (StgCamObj *)Camera_eye_object; /* PS1-layout */
     StgMove *spawned_actor;
     StgRec *second_actor;
     s32 target[4]; /* the point Camera_move_start turns to; it copies four words (x, y, z and a pad word: Camera_work +0x88..+0x94) */
@@ -288,7 +288,7 @@ void Stg_city_hall_step_scene(StgRec *scene) {
         }
         break;
     case 2:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             lead_actor->f0E = 8;
             lead_actor->f0D = 1;
             func_80053A08(0, 0x16);
@@ -534,7 +534,7 @@ void St06_step_scene_player_restore(StgRec *scene) {
                 Camera_start_player();
             }
             *transition = *transition + 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
             scene->f00 = 0;

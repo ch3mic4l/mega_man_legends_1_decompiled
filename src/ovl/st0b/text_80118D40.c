@@ -32,7 +32,7 @@ extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 void func_8001F158(void);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_80031988(u8 *arg0);
 void func_80031824(u8 *arg0);
 u8 *Scene_spawn_record(u8 *arg0);
@@ -66,7 +66,7 @@ s32 Cd_is_busy(void);
 void func_8002EE90(s32 a, s32 b);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
-void func_80042314(u8 *arg0);
+void Actor_work_clear(u8 *arg0);
 extern u8 D_800A395C;
 extern u8 D_800B5226;
 extern s16 Fade_timer;
@@ -197,7 +197,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -223,7 +223,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St0b_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -243,7 +243,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St0b_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -342,7 +342,7 @@ void Stg_aim_frame_update(StgRec *arg0, s32 *arg1);
 void St0b_register_homing_trail_near(StgRec *);
 extern u32 St0b_homing_trail_handlers[];
 void St0b_homing_trail_obj_call(ObjHdr *h);
-extern u32 D_80098928;
+extern u32 Stage_class_60_kind_table;
 void Stg_particle_start(StgRec *arg0);
 void St0b_defer_record_48_free_34D0(StgRec *arg0);
 extern u32 St0b_particle_handlers[];
@@ -427,7 +427,7 @@ extern s8 Game_stage[];
  * *fA4 is 0xFF or Scene_check_skip_request() is not 0: Fade_start_task(0xA), f04++; then 5 runs in the same pass in any case. 5: Stg_run_row_handler(rec), Stg_cue_player_run(player); when D_800C356C is -1, D_800C3560..64 take the upper halves
  * of the player's savedFix and D_800C356A its savedRot.y; Camera_step_scene_script(), Scene_step_script_record(). When still in step 5 with Fade_timer and D_80098788 both 0, D_800C356C = 2
  * and Stage_request_stage, D_800C3560/62/64, D_800C356A are set (Game_stage 0xB: 0x14, (0x100, -1, -0x7300), 0; else 0xE, (-0xC6B, -0x181, 0xB00), 0x400), Stage_request_entry = 0,
- * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2; then f00 = 0, Cd_enqueue_2(0, 1, 0), mask 1 of the player's f00 set and func_80042314(player). */
+ * D_800C356D = 0, D_800C3571 = 0xFF, D_800C3570 = 2; then f00 = 0, Cd_enqueue_2(0, 1, 0), mask 1 of the player's f00 set and Actor_work_clear(player). */
 void Stg_stage_start_step(StgHdlRec *rec) {
     s8 *mode; /* the byte's address is kept in a register (s1) across the case-5 code; D_800C356C used directly is re-formed at each access */
     switch (((StgRec *)rec)->f04) {
@@ -506,7 +506,7 @@ void Stg_stage_start_step(StgHdlRec *rec) {
             ((StgRec *)rec)->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            func_80042314((u8 *)D_800B51B0);
+            Actor_work_clear((u8 *)D_800B51B0);
         }
         return;
     default:

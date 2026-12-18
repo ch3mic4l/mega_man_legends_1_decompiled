@@ -1603,13 +1603,13 @@ void Stage_pickup_spin(u8 *rec) {
 }
 
 extern u16 Pickup_reach[];   /* rows of four halfwords per kind f03, entry f0A: the reach of the record's trigger box (flat: the entry is not bounded to 4) */
-extern u16 Pickup_amounts[]; /* rows of eight halfwords per mode byte D_800C1B6B: [0..3] the amount Game_zenny_add takes (kind 0) */
+extern u16 Pickup_amounts[]; /* rows of eight halfwords per mode byte Game_stage_mode: [0..3] the amount Game_zenny_add takes (kind 0) */
 extern u16 Pickup_life_amounts[];     /* the same rows from their halfword 4: the first argument of Player_change_life (other kinds) */
-extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp window: [] keeps lui addressing) */
+extern s8 Game_stage_mode[];  /* the row of the two tables above (outside the gp window: [] keeps lui addressing) */
 
 #ifdef NON_MATCHING
 /* FUNCTIONAL (m7-retry41mfix): builds byte-identical, but the indexes reach past the linked objects (bound-overrun, user 2026-11-01): the
- * mode byte D_800C1B6B (signed) times 8 leaves Pickup_amounts (four halfwords; mode 1 reads 0x8008A688) and the fixture's mode -2 reads
+ * mode byte Game_stage_mode (signed) times 8 leaves Pickup_amounts (four halfwords; mode 1 reads 0x8008A688) and the fixture's mode -2 reads
  * before Pickup_life_amounts; the entry f0A is not bounded (kind 1 entry 4 reads 0x80097EFC, inside the angle-step table Stage_pickup_spray_angle_steps). No linked
  * object covers those reads, so the flat tables are not an honest extent (m7-retry41m r1 review, finding 1).
  * So that indexed form builds for the PS1 only (the PS1-exact arm below, [P21] two-arm form; ZERODIFF-Q1 (a), user 2026-12-16), and this PC body reads the halfwords the original
@@ -1617,7 +1617,7 @@ extern s8 D_800C1B6B[];  /* the row of the two tables above (outside the gp wind
  * The assembly-derived fixture is src/pc/functest/Stage_effect_pickup_test.c (rows -128 to 127, kinds and entries past the tables). */
 /* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of Pickup_reach for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
- * Then the state byte f08 is 5 and the kind 0 takes the amount Pickup_amounts[row D_800C1B6B * 8 + f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of Pickup_life_amounts
+ * Then the state byte f08 is 5 and the kind 0 takes the amount Pickup_amounts[row Game_stage_mode * 8 + f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of Pickup_life_amounts
  * with Player_change_life. */
 /* PS1-layout: the halfword at table + 2 * i through the RAM image, for any index i (the extent past the linked tables is unproven). */
 #define PICKUP_HALF(table, i) (*PS1_P(u16, PS1_A(table) + (u32)((s32)(i) * 2)))
@@ -1641,14 +1641,14 @@ void Stage_effect_pickup_test(u8 *rec) {
     }
     rec[8] = 5; /* PS1-layout: the state byte f08 */
     if (rec[3] == 0) { /* PS1-layout: the kind byte f03 */
-        Game_zenny_add(PICKUP_HALF(Pickup_amounts, D_800C1B6B[0] * 8 + entry), 0, 0);
+        Game_zenny_add(PICKUP_HALF(Pickup_amounts, Game_stage_mode[0] * 8 + entry), 0, 0);
     } else {
-        Player_change_life(PICKUP_HALF(Pickup_life_amounts, D_800C1B6B[0] * 8 + entry), 0);
+        Player_change_life(PICKUP_HALF(Pickup_life_amounts, Game_stage_mode[0] * 8 + entry), 0);
     }
 }
 #undef PICKUP_HALF
 #else
-/* PS1EXACT(P5 bound-overrun): indexes Pickup_reach by the unbounded entry f0A and Pickup_amounts / Pickup_life_amounts by the signed mode byte D_800C1B6B, as the original */
+/* PS1EXACT(P5 bound-overrun): indexes Pickup_reach by the unbounded entry f0A and Pickup_amounts / Pickup_life_amounts by the signed mode byte Game_stage_mode, as the original */
 void Stage_effect_pickup_test(u8 *rec) {
     u16 *table = Pickup_reach;
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
@@ -1671,10 +1671,10 @@ void Stage_effect_pickup_test(u8 *rec) {
     }
     rec[8] = 5;
     if (rec[3] == 0) {
-        amounts = Pickup_amounts + D_800C1B6B[0] * 8;
+        amounts = Pickup_amounts + Game_stage_mode[0] * 8;
         Game_zenny_add(amounts[entry], 0, 0);
     } else {
-        amounts = Pickup_life_amounts + D_800C1B6B[0] * 8;
+        amounts = Pickup_life_amounts + Game_stage_mode[0] * 8;
         Player_change_life(amounts[entry], 0);
     }
 }
@@ -1836,8 +1836,8 @@ void StgFx_refill_spray_entries(void) {
 /* one word holding the per-kind table's address (game_80064060.c sets it); addressed absolutely in this file (absolute_externs, D1 amendment 2026-11-10, twenty-second) */
 extern u32 D_80098844;
 /* each holds the stored address of one of three more tables of rows (game_80064060.c sets them, declared there as one-word arrays); unsized here so that they are not $gp-relative */
-extern u32 D_8009884C[];
-extern u32 D_80098928[];
+extern u32 Stage_class_40_kind_table[];
+extern u32 Stage_class_60_kind_table[];
 extern u32 Stage_class_E0_kind_table[];
 void Stage_pickup_spray(void *pos, u32 arg1);
 
@@ -1853,7 +1853,7 @@ void Stage_pickup_drop_first(void *record, void *position) {
     switch ((u32)Pool_class_of_id(((ObjHdr *)record_bytes)->pool_id)) {
     case 0x40:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
-        table_address = D_8009884C[0];
+        table_address = Stage_class_40_kind_table[0];
         break;
     case 0x20:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
@@ -1861,7 +1861,7 @@ void Stage_pickup_drop_first(void *record, void *position) {
         break;
     case 0x60:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
-        table_address = D_80098928[0];
+        table_address = Stage_class_60_kind_table[0];
         break;
     case 0xE0:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
@@ -1887,7 +1887,7 @@ void Stage_pickup_drop_row(void *record, void *position, s32 row_index) {
     switch ((u32)Pool_class_of_id(((ObjHdr *)record_bytes)->pool_id)) {
     case 0x40:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4; /* the table holds 4-byte entries (the PS1 address of a list of rows) */
-        address = D_8009884C[0];
+        address = Stage_class_40_kind_table[0];
         break;
     case 0x20:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
@@ -1895,7 +1895,7 @@ void Stage_pickup_drop_row(void *record, void *position, s32 row_index) {
         break;
     case 0x60:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4;
-        address = D_80098928[0];
+        address = Stage_class_60_kind_table[0];
         break;
     case 0xE0:
         entry_offset = ((ObjHdr *)record_bytes)->kind * 4;

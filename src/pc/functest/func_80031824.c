@@ -1,5 +1,5 @@
 /* Equivalence test of the FUNCTIONAL `func_80031824` (src/main/game_80031618.c): returns slot `arg0` of the 0x3C0-byte pool at D_8009F108 to
- * the pool: its bit goes into the pending word Pool_class20_pending, which is then masked by the in-use word D_800987E8, and its first byte is cleared.
+ * the pool: its bit goes into the pending word Pool_class20_pending, which is then masked by the in-use word Pool_class20_in_use, and its first byte is cleared.
  * The expectation comes from the original asm, read instruction by instruction (func_80031824.s of the matching build's split):
  *
  *   - x = arg0 - D_8009F108 (a 32-bit subtract); the slot index is the high word of x * 0x88888889 (unsigned multiply), shifted right by 9: that
@@ -35,7 +35,7 @@
 
 #define POOL_OFF 0x0009F108u    /* D_8009F108: 16 slots of 0x3C0 bytes (the test also uses indices 16..31) */
 #define PENDING_OFF 0x0009880Cu /* Pool_class20_pending */
-#define INUSE_OFF 0x000987E8u   /* D_800987E8 */
+#define INUSE_OFF 0x000987E8u   /* Pool_class20_in_use */
 #define AREA_LO 0x00098700u     /* the filled area: the words around the two pool words ... */
 #define AREA_LO_LEN 0x200u
 #define AREA_HI 0x0009F000u     /* ... and the pool (32 slots) with a margin */

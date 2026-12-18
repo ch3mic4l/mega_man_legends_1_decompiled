@@ -931,7 +931,7 @@ extern u32 D_800BC7F0, D_80098A58, St03_spawned_slot_actors[];
 extern u8 D_800A395C;
 extern s8 D_800C1B11;
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Camera_init_scene_motion(s32, s32, s32);
 void Sound_queue_command(u16, s32, s32);
@@ -1074,7 +1074,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         if (controller->f0C != 0) {
             break;
         }
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         controller->f00 = 0;
         D_800A395C = 1;
         func_8001DA8C(3);
@@ -1204,7 +1204,7 @@ void Stg_step_police_car_scene(StgRec *record) {
         break;
     case 7:
         controller->f00 = 0;
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         break;
     }
     if (controller->f06 == 4 && PS1_P(u8, controller->cb)[0] != 0xFF) {
@@ -1230,14 +1230,14 @@ void Stg_step_police_car_scene(StgRec *record) {
 
 extern u32 St03_spawned_slot_1_actor[], St03_spawned_slot_4_actor[], St03_spawned_slot_5_actor[]; /* arrays for the same reason as St03_spawned_slot_3_actor: each access loads the pointer again */
 extern u8 St03_city_gate_unlock_scene_cues[], St03_city_gate_unlock_scene_camera_commands[];
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Camera_start_player(void);
 void Camera_move_start(s32 *, s32, s32, s32);
 void Camera_reset_to_player(void);
 extern s32 D_800A396C;
 
 /* A title controller's second scene handler (the same record as Stg_step_police_car_scene; f06 is the state 0..12, f0C a counter, cb the callback record): state 0 aims the
- * camera helper Camera_move_start at the first actor St03_spawned_slot_1_actor, 1 waits for func_8003A13C, 2 sets the player and the draw vector up and starts the three actors
+ * camera helper Camera_move_start at the first actor St03_spawned_slot_1_actor, 1 waits for Camera_is_blending, 2 sets the player and the draw vector up and starts the three actors
  * St03_spawned_slot_3_actor, St03_spawned_slot_4_actor and St03_spawned_slot_1_actor (byte 4 = 1, byte 8 = 0), 3 to 7 step each actor's mode (bytes 9, 0xA, 0xC, 0xD) as the sound cues 0x2F..0x33 and the
  * script flag 0x606 allow, 8 counts f0C down from 200 and starts the second and the third actor at 0x8C and 0x50, 9 and 10 place the player and the fifth actor
  * St03_spawned_slot_5_actor and count 0xB4 frames, 11 and 12 end the controller. In states 3 to 10 the callback runs; a finished CD read (Scene_check_skip_request) before state 11 jumps to
@@ -1265,7 +1265,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         controller->f06++;
         break;
     case 1:
-        if (func_8003A13C() != 0) {
+        if (Camera_is_blending() != 0) {
             break;
         }
         controller->f06++;
@@ -1423,7 +1423,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         controller->f06++;
         break;
     case 11:
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         D_800A395C = 1;
         Camera_reset_to_player();
         Stg_run_queued_obj_slot(5);
@@ -1432,7 +1432,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         break;
     case 12:
         Camera_start_player();
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         controller->f00 = 0;
         func_8001DA8C(0);
         player->fBD &= 0xBF;
@@ -1511,7 +1511,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         controller->f06++;
         break;
     case 1:
-        if (func_8003A13C() != 0) {
+        if (Camera_is_blending() != 0) {
             break;
         }
         controller->f06++;
@@ -1693,7 +1693,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
             break;
         }
         Sce_flag_clear(0x607);
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         controller->f00 = 0;
         D_800A395C = 1;
         Camera_reset_to_player();
@@ -1708,7 +1708,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         }
         Sce_flag_clear(0x607);
         Camera_start_player();
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         controller->f00 = 0;
         Stg_run_queued_obj_handlers();
         func_8001DA8C(6);
@@ -1861,7 +1861,7 @@ void Stg_step_officer_scene(StgRec *record) {
         break;
     case 7:
         if ((controller->f0C == 0 || --controller->f0C == 0) && !(D_80098A58 & 0x08000000)) {
-            func_80042314((u8 *)player);
+            Actor_work_clear((u8 *)player);
             controller->f00 = 0;
             func_8001DA8C(0x17);
         }
@@ -2040,7 +2040,7 @@ void Stg_setup_forest_turn_scene(StgRec *rec) {
     }
 }
 
-extern u8 D_800BC730[]; /* an object record (PS1-layout) */
+extern u8 Camera_eye_object[]; /* an object record (PS1-layout) */
 void Moji_stop_slot(s32);
 
 /* Run the middle St03_dispatch_f04_b_handlers phase. Show 0x6D, turn the player
@@ -2048,7 +2048,7 @@ void Moji_stop_slot(s32);
  * The skip input instead sets St03_forest_turn_scene_skipped and advances to cleanup. */
 void Stg_step_forest_turn_scene(StgRec *rec) {
     TitleCtl *ctl = (TitleCtl *)rec;
-    u8 *scene_obj = D_800BC730; /* PS1-layout */
+    u8 *scene_obj = Camera_eye_object; /* PS1-layout */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     StgRec *actor;
 
@@ -2169,7 +2169,7 @@ void Stg_finish_forest_turn_scene(StgRec *rec) {
         ctl->sub++;
         break;
     case 1:
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         D_800A395C = 1;
         Camera_reset_to_player();
         ctl->f00 = 0;
@@ -2198,7 +2198,7 @@ typedef struct {
 PS1_LAYOUT(StgPoolSlot0, 0x3C0);
 
 extern StgPoolSlot0 D_8009F108[];
-extern s32 D_800BC740, D_800BC744, D_800BC748, D_800BC770, D_800BC774, D_800BC778;
+extern s32 Camera_motion_pos_x, Camera_motion_pos_y, Camera_motion_pos_z, Camera_motion_angle_x, Camera_motion_angle_y, Camera_motion_angle_z;
 extern s8 St03_forest_north_scene_skipped;
 
 /* Set up Cardon Forest scene 0x1F. Find the live kind-9 actor,
@@ -2266,12 +2266,12 @@ void Stg_step_forest_north_scene(StgRec *rec) {
         player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->savedPos, (SVECTOR *)&PS1_P(StgRec, ctl->obj)->pos);
         player->savedRot.z = 0;
         Camera_init_scene_motion(0, 0, 0);
-        D_800BC740 = 0xF6400000;
-        D_800BC744 = 0xFF7C0000;
-        D_800BC748 = 0xAEB90000;
-        D_800BC770 = 0x08000000;
-        D_800BC774 = 0;
-        D_800BC778 = 0;
+        Camera_motion_pos_x = 0xF6400000;
+        Camera_motion_pos_y = 0xFF7C0000;
+        Camera_motion_pos_z = 0xAEB90000;
+        Camera_motion_angle_x = 0x08000000;
+        Camera_motion_angle_y = 0;
+        Camera_motion_angle_z = 0;
         player->f00 &= 0xFD;
         ctl->sub++;
         break;
@@ -2341,7 +2341,7 @@ void Stg_finish_forest_north_scene(StgRec *rec) {
         ctl->sub++;
         break;
     case 1:
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         Game_advance_pending_chapter();
         ctl->f00 = 0;
         break;

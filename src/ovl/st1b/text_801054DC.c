@@ -23,7 +23,7 @@ void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
  * to the ground height (func_80048E6C) and counts f09 down, then state 2; 2 waits (f09 counts up; at 10 it draws a random delay and returns to 1);
  * 3 adds func_80031BEC(player pos, own pos, f56, f64) to f56; 4 plays animation 4 once the animation word fA4 is 0 or 8 (sound 0x109, f46 = -0x100), then 5;
  * 5 plays animation 3 once fA7 is negative, then 6; 6 holds 0x258 above the ground (f46 set to rise, sink or stay) while turning by the rates; 8 turns by
- * func_80031D5C(f66, f56, f64) and goes to 6 when that turn is 0. `probe` is what Stg_npc_move_or_free fills in and Stg_npc_set_turn_rate consumes; its meaning is
+ * Bearing_step_toward_angle(f66, f56, f64) and goes to 6 when that turn is 0. `probe` is what Stg_npc_move_or_free fills in and Stg_npc_set_turn_rate consumes; its meaning is
  * not read. The first word of the block at +0x348 is cleared at the end of the function, except on the early returns taken when Stg_npc_move_or_free returns nonzero. The actor is unidentified; the name says what the handler does (slot 0 of the NPC handler table, the roaming NPC). */
 void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
     u32 probe;
@@ -171,7 +171,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
         actor->f09 = actor->f09 + 1;
         goto animate;
     case 8:
-        turn_8 = func_80031D5C(actor->f66, actor->f56, actor->f64);
+        turn_8 = Bearing_step_toward_angle(actor->f66, actor->f56, actor->f64);
         probe = turn_8;
         actor->f56 = (actor->f56 + turn_8) & 0xFFF;
         if (turn_8 == 0) {
@@ -187,9 +187,9 @@ void Stg_roaming_npc_step(StgRec *actor, s32 *unused_sub) {
 s32 Stg_talk_npc_wait_select(StgRec *);
 
 /* Switch on f08. 0: Stg_talk_npc_setup(rec), f08++. 1: if Stg_talk_npc_wait_select(rec) != 0: f08++.
- 2: turn = func_80031BEC(rec pos, player pos, f56, f64); f56 = (f56 + turn) & 0xFFF; if turn == 0 (as an s16) and func_8003A13C() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
+ 2: turn = func_80031BEC(rec pos, player pos, f56, f64); f56 = (f56 + turn) & 0xFFF; if turn == 0 (as an s16) and Camera_is_blending() == 0: func_80053A08(0, 0x2A), func_800322A8(rec, 8, 0), f09 = 0, f08++.
  3: if D_80098A58 mask 0x08000000 is clear: Camera_move_end_scene_restore(), f08++.
- 4: if func_8003A13C() == 0: player fBD &= 0xBF, player f00 |= 2, f08 = 1.
+ 4: if Camera_is_blending() == 0: player fBD &= 0xBF, player f00 |= 2, f08 = 1.
  After the switch: func_80051B68(rec, 1, -1, 0). unused_sub is not used.
  * Slot 1 of the two-entry actor handler table St1b_npc_variant_handlers. */
 void Stg_talk_npc_step(StgRec *obj, s32 *unused_sub) {
@@ -210,7 +210,7 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_sub) {
         turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, obj->f64);
         obj->f56 = ((u16)obj->f56 + turn) & 0xFFF;
         if (((u32)turn << 16) == 0) {
-            if (func_8003A13C() == 0) {
+            if (Camera_is_blending() == 0) {
                 func_80053A08(0, 0x2A);
                 func_800322A8((u8 *)obj, 8, 0);
                 obj->f09 = 0;
@@ -225,7 +225,7 @@ void Stg_talk_npc_step(StgRec *obj, s32 *unused_sub) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
             pl->f00 |= 2;
             obj->f08 = 1;

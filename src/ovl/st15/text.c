@@ -378,7 +378,7 @@ void St15_cue_switch_actors_and_transition(StgRec *scene) {
 }
 
 void func_8002EE90(s32, s32);
-s32 func_8005382C(s32, u32, s32);
+s32 Moji_start_slot_message(s32, u32, s32);
 void Moji_work_stop_all(void);
 void Moji_format_clear_time(void);
 extern s16 Fade_timer;
@@ -386,7 +386,7 @@ extern u32 D_8008CE90;
 extern u8 D_800BBA90[];
 extern u8 D_800BBAC8;
 extern u8 D_800BBB00;
-extern u16 D_800C0C2A;
+extern u16 Pad_state_port1_edge;
 
 /* Switches the title records between transitions. The final wait ends
  * on its timer or the skip input, and the scene advances once the last
@@ -421,7 +421,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
             scene->f0C = 0;
             scene->sub++;
             Moji_format_clear_time();
-            func_8005382C(0, D_8008CE90, -1);
+            Moji_start_slot_message(0, D_8008CE90, -1);
         }
         break;
     case 3:
@@ -430,7 +430,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
         }
         break;
     case 4:
-        if (scene->f0C == 0x5DC || (D_800C0C2A & 8)) {
+        if (scene->f0C == 0x5DC || (Pad_state_port1_edge & 8)) {
             Fade_start_task(0xB);
             scene->sub++;
         }
@@ -478,7 +478,7 @@ void Stg_run_row_handler(StgHdlRec *h) {
 
 s32 Cd_is_reading(void);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 void Camera_reset_to_player(void);
@@ -486,7 +486,7 @@ void Thread_request_reopen(void (*)(void));
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Title_run_task(void);
-extern s32 D_80098AA8;
+extern s32 Title_task_rec;
 extern u8 D_800A395C;
 extern u8 D_800C1B92[];
 
@@ -532,10 +532,10 @@ void St15_step_epilogue_exit(TitleCtl *scene) {
             Cd_enqueue_2(0, 1, 0);
             scene->f00 = 0;
             ((PL_WORK *)D_800B51B0)->f00 |= 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
-            D_80098AA8 = 0;
+            Title_task_rec = 0;
             D_800C1B92[0] &= 0x7F;
             Thread_request_reopen(Title_run_task);
         }
@@ -1165,12 +1165,12 @@ void Stg_anim_run(ObjHdr *hdr) {
 extern u32 St15_anim_scripts[];
 extern u8 D_800AD168[];
 s32 Stg_anim_advance(StgAnim *a);
-void func_800319F4(u8 *);
+void Pool_defer_classC0_free(u8 *);
 
 /* f20 and f1C = St15_anim_scripts[f03] (a script address). f0C = byte 2 of the script at f20 and f0D = 0.
  * The word at +0x1C is then replaced by D_800AD168 + (byte 0 + (byte 1 << 8)) * 2, with both bytes
  * read from the address that word held (the script's first entry). When Stg_anim_advance(rec) is
- * nonzero, func_800319F4(rec). Finally f08 = 1, regardless. */
+ * nonzero, Pool_defer_classC0_free(rec). Finally f08 = 1, regardless. */
 void Stg_anim_start(StgRec *r) {
     u32 scr;
     s32 dur;
@@ -1187,19 +1187,19 @@ void Stg_anim_start(StgRec *r) {
     lo = PS1_P(u8, ((StgAnim *)r)->script)[0];
     *(u32 *)&r->pos.z = PS1_A(D_800AD168) + (((u32)lo + ((u32)hi << 8)) * 2); /* PS1-layout */
     if (Stg_anim_advance((StgAnim *)r) != 0) {
-        func_800319F4((u8 *)r);
+        Pool_defer_classC0_free((u8 *)r);
     }
     r->f08 = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * f0D++. If f0C < (s8)f0D: Stg_anim_advance(rec) and, when it returns nonzero, func_800319F4(rec). Then Stg_anim_palette_step(rec). */
+ * f0D++. If f0C < (s8)f0D: Stg_anim_advance(rec) and, when it returns nonzero, Pool_defer_classC0_free(rec). Then Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
         if (Stg_anim_advance((StgAnim *)r)) {
-            func_800319F4((u8 *)r);
+            Pool_defer_classC0_free((u8 *)r);
         }
     }
     Stg_anim_palette_step(r);

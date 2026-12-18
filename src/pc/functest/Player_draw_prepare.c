@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, scratchpad offsets, ordering-table indices, colours and expected values of the truth table. */
 /* Equivalence test of the FAKEMATCH `Player_draw_prepare` (src/main/game_800203A8.c): projects a player record's vertex, derives the fog byte and the depth
- * colour, and hooks a small ordering table (0x200 words, the argument `ot`) into the current buffer of the big one (D_800A4D40, 0x1000 words a buffer). Stage
+ * colour, and hooks a small ordering table (0x200 words, the argument `ot`) into the current buffer of the big one (Main_ordering_tables, 0x1000 words a buffer). Stage
  * rung of `build/pc/fncov/default.json` (the stop after Music_request_area_sequence_change's row of the survey). The callees run for real: Player_get_invulnerability_timer and Player_get_camouflage_timer (C:
  * two halfword reads) and the GTE (`src/pc/gte`, tested by its own programs; the model below runs the same commands through the same register interface).
  * The expectation comes from the original asm, read instruction by instruction (Player_draw_prepare.s of the matching build's split), P the record (a byte pointer),
- * S the scratchpad, B the base of the current big table (D_800A4D40 + (byte S+0 << 14)):
+ * S the scratchpad, B the base of the current big table (Main_ordering_tables + (byte S+0 << 14)):
  *
  *   - the vertex (the halfwords P+0x3A8, +0x3AA, +0x3AC, the fourth lane zero) goes through the GTE after the control registers 0..7 are loaded from the words S+8..S+0x24
  *     (the rotation matrix and the translation): RTPS; z = SZ3 (data register 19) >> 2 (arithmetic; SZ3 is unsigned, so z >= 0); the word D_80098554 = 0;
@@ -42,7 +42,7 @@ s32 Player_draw_prepare(void *player, u32 *ot);
 #define PL_LEN 0x400u
 #define OT 0x00126000u    /* the small table: 0x200 words */
 #define OT_LEN 0x800u
-#define BIG 0x000A4D40u   /* D_800A4D40: two buffers of 0x1000 words */
+#define BIG 0x000A4D40u   /* Main_ordering_tables: two buffers of 0x1000 words */
 #define BIG_LEN 0x8010u
 #define V550 0x00098550u  /* Draw_ot_bias */
 #define V554 0x00098554u  /* D_80098554 */

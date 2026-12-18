@@ -570,7 +570,7 @@ void Game_advance_pending_chapter(void);
 void func_8002EE90(s32 a, s32 b);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern s8 D_800A395C;
 
 /* Start the Boat Shop repair exit. Once the stage request reaches phase 2, hand back player control,
@@ -590,7 +590,7 @@ void Stg_finish_boat_shop_repair(StgRec *scene) {
     case 1:
         phase_ptr = &D_800C356C;
         if (*phase_ptr == 2) {
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
             Game_advance_pending_chapter();
@@ -993,7 +993,7 @@ void St0d_step_boat_shop_lake_departure(StgRec *rec) {
         break;
     case 1:
         if (D_80098788 == 0 && Fade_timer == 0) {
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
             rec->f05 = rec->f05 + 1;
@@ -1138,12 +1138,12 @@ void St0d_set_preview_player_pose(void) {
 }
 
 u8 *Pool_take_class20_actor(void);
-extern s32 D_800BC740;
-extern s32 D_800BC744;
-extern s32 D_800BC748;
-extern s32 D_800BC770;
-extern s32 D_800BC774;
-extern s32 D_800BC778;
+extern s32 Camera_motion_pos_x;
+extern s32 Camera_motion_pos_y;
+extern s32 Camera_motion_pos_z;
+extern s32 Camera_motion_angle_x;
+extern s32 Camera_motion_angle_y;
+extern s32 Camera_motion_angle_z;
 
 /* Waits for the player and camera cues, then allocates the kind 0x55
  * preview actor if a slot is available and sets the camera and player state. */
@@ -1167,12 +1167,12 @@ void St0d_animation_preview_setup(StgRec *ctl) {
             }
             St0d_set_preview_player_pose();
             Camera_init_scene_motion(0, 0, 0);
-            D_800BC740 = 0xFE610000;
-            D_800BC744 = 0xFEE90000;
-            D_800BC748 = 0xFF130000;
-            D_800BC770 = 0x0C000000;
-            D_800BC774 = 0x01500000;
-            D_800BC778 = 0x02000000;
+            Camera_motion_pos_x = 0xFE610000;
+            Camera_motion_pos_y = 0xFEE90000;
+            Camera_motion_pos_z = 0xFF130000;
+            Camera_motion_angle_x = 0x0C000000;
+            Camera_motion_angle_y = 0x01500000;
+            Camera_motion_angle_z = 0x02000000;
             Fade_start_task(1U);
             ctl->f04 = ctl->f04 + 1;
         }

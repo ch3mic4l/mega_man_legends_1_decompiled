@@ -48,7 +48,7 @@ extern s32 D_80092B64[12];
 #define O_5270 0x000B5270u
 #define QPTR 0x00098938u
 #define QBASE 0x000BE4F8u
-#define QLEN 0x200u /* the command records from QBASE (the end marker D_800BE6D8 is at QBASE + 0x1E0) */
+#define QLEN 0x200u /* the command records from QBASE (the end marker Effect_sprite_queue is at QBASE + 0x1E0) */
 #define QEND 0x000BE6D8u
 
 static u32 rng_state = 0x8E164u;

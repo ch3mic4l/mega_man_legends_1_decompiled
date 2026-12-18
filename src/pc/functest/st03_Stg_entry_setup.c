@@ -71,7 +71,7 @@ void st03__Stg_entry_setup(void);
 #define O_4C48 0x000C4C48u  /* the scene record; Backdrop_load_layers reads its first byte */
 #define O_SCEF 0x000BE378u  /* Sce_flag: Sce_flag_test reads the byte (flag >> 3) */
 #define O_88 0x000C1B88u    /* the word func_8002EA50 compares with the stage for a kind 0x60 entry of selector 0x11 */
-#define O_PLACED 0x0009888Cu /* D_8009888C: read and written for a kind 0 entry */
+#define O_PLACED 0x0009888Cu /* Pool_player_in_use: read and written for a kind 0 entry */
 #define O_7E0 0x001152E0u   /* st03 St03_landing_effects_spawned (Stg_setup_area_locks compares it with 1) */
 #define O_7E4 0x001152E4u   /* st03 St03_area_lock_ids: the 8-byte table Stg_setup_area_locks hands to Scene_apply_area_lock_rows */
 #define O_7EC 0x001152ECu   /* st03 St03_area_lock_flag_rows: the 8-byte entries, indexed by D_800C1B62 (and 12..14) */
@@ -185,7 +185,7 @@ static int is_term(u32 off) { return in_ram(off, 1) && (s8)ps1ram[off] == -1; }
  *   Backdrop_load_layers(tab)    D_800C356C, the scene record's first byte, the eleven table words (44 bytes) and, for each word that is not null, the 22 bytes (eleven
  *                         halfwords) of the record it points to;
  *   func_8002EA50(l, p)   place, every 20-byte record of the list up to and including the one whose flag byte is -1 (a list without one: the first LSTMAX records), the word D_800C1B88,
- *                         Game_stage's halfword, D_8009888C and the seven in-use words of the six pools its helpers allocate from;
+ *                         Game_stage's halfword, Pool_player_in_use and the seven in-use words of the six pools its helpers allocate from;
  *   Scene_apply_environment(s, p)   the 256 bytes at s and the 40 at p (nothing else: its stores and the libgpu calls read only these);
  *   Map_overlay_select_stage_row(0)      nothing but its argument: a zero argument stores Map_overlay_flags and returns before the table;
  *   st03 Stg_setup_area_locks()  D_800C1B62, St03_landing_effects_spawned, the 8-byte table St03_area_lock_ids, its entry St03_area_lock_flag_rows[D_800C1B62] and the entries 12..14, the flag bytes 0 and 1 of Sce_flag (flags 0, 2
@@ -680,7 +680,7 @@ static void build_image(const Case *k) {
     fill_random(0x001A0000, 0x2000);
     fill_random(0x001A4000, 0x1000);
     fill_random(0x001F0000, 0x100);
-    fill_random(0x00098700, 0x500); /* the pools' in-use words, D_8009888C */
+    fill_random(0x00098700, 0x500); /* the pools' in-use words, Pool_player_in_use */
     fill_random(0x000BE300, 0x200); /* Sce_flag: through the flag bytes of a + 0x7E0 (a up to 255: byte 0x11B) */
     fill_random(0x000C3500, 0x100); /* D_800C356C */
     fill_random(0x000C4C00, 0x100); /* the scene record */

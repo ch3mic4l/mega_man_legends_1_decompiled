@@ -95,15 +95,15 @@ POOLFREE = "src/main/game_80031618.c"     # D1 amendment 2026-10-26, thirteenth 
 TITLEBG = "src/main/game_80013FB8.c"      # D1 amendment 2026-10-27, fourteenth (Title_draw_backdrop)
 DBGMENU = "src/main/game_80063058.c"      # D1 amendment 2026-10-28, fifteenth (the four cursor-menu steps)
 TWOQUAD = "src/main/game_80014394.c"      # D1 amendment 2026-10-28, sixteenth (Title_draw_lower_quads, the two-quad overlay)
-TASKREC = "src/main/game.c"               # D1 amendments 2026-11-04, twenty-first (Boot_task_state absolute: Boot_run_task), and 2026-11-11, twenty-fourth (Frame_vsync_count: Frame_vsync_cb) and twenty-fifth (D_80098934: Game_run_frame_loop), BOOTG-Q1 (D_80098AA8: Boot_start_title_task)
+TASKREC = "src/main/game.c"               # D1 amendments 2026-11-04, twenty-first (Boot_task_state absolute: Boot_run_task), and 2026-11-11, twenty-fourth (Frame_vsync_count: Frame_vsync_cb) and twenty-fifth (D_80098934: Game_run_frame_loop), BOOTG-Q1 (Title_task_rec: Boot_start_title_task)
 TABLEREC = "src/main/game_80043F34.c"     # D1 amendment 2026-11-10, twenty-second (D_80098844 absolute: Stage_pickup_drop_first, Stage_pickup_drop_row)
-QUEUECNT = "src/main/game_8002D004.c"     # D1 amendment 2026-11-11, twenty-third (D_800988FC absolute: Effect_take_sprite_primitive, Effect_take_line_primitive)
-STREAM = "src/main/game_8001DD88.c"       # D1 amendment, user approval 2026-11-10 Q35 (D_80098B60 absolute: Load_read_stream_halfword)
+QUEUECNT = "src/main/game_8002D004.c"     # D1 amendment 2026-11-11, twenty-third (Effect_sprite_queue_count absolute: Effect_take_sprite_primitive, Effect_take_line_primitive)
+STREAM = "src/main/game_8001DD88.c"       # D1 amendment, user approval 2026-11-10 Q35 (Load_stream_cursor absolute: Load_read_stream_halfword)
 TEXTDRAW = "src/main/game_800203A8.c"     # D1 amendment, user approval 2026-11-10 Q35 (debug cursor and queue end); twenty-ninth, user 2026-12-02 FP8-Q2 (b) (Map_tile_queue_count scalar, absolute: Tile_draw_by_depth)
-REQREC = "src/main/game_80063BA8.c"       # D1 amendment 2026-11-19, twenty-seventh (D_800987B0 absolute: func_80063BC8; user 2026-11-19)
+REQREC = "src/main/game_80063BA8.c"       # D1 amendment 2026-11-19, twenty-seventh (D_800987B0 absolute: Player_post_request; user 2026-11-19)
 MOJIFLASH = "src/main/game_800485E4.c"    # D1 amendment 2026-11-27, twenty-eighth (D_80098934 scalar, absolute: Moji_sub_0A_frame_flash; user 2026-11-27 mainq1 Q1)
 OLDASPSX = "src/main/model_jointed_unflagged.c"   # D1 amendment 2026-12-03, thirtieth (Model_draw_jointed_pools_unflagged, Model_draw_jointed_unflagged; user TG1-Q1 (b))
-SPAWNBIT = "src/main/game_8002E3D0.c"   # D1 amendment 2026-12-04, thirty-first (D_8009888C scalar, absolute: func_8002EA50 and func_8002EE90; user OF6-Q1)
+SPAWNBIT = "src/main/game_8002E3D0.c"   # D1 amendment 2026-12-04, thirty-first (Pool_player_in_use scalar, absolute: func_8002EA50 and func_8002EE90; user OF6-Q1)
 LOGOCUT = "src/logo/main_80011940.c"     # D1 amendment 2026-11-02 (logo func_80011940, its own opt)
 
 
@@ -112,14 +112,14 @@ def test_the_g0_files_are_the_only_overrides_and_only_set_g():
     assert CONFIG["units"]["main"]["files"] == {LOADER: {"g": 0}, ZONE: {"g": 0}, POOL: {"g": 0}, NEAROBJ: {"g": 0},
                                                   NEARMASK: {"g": 0}, STARTSCR: {"g": 0}, TIMERS: {"g": 0}, QUEUE: {"g": 0}, DEBUGQ: {"g": 0}, LOADER2: {"g": 0},
                                                   DEBUGFMT: {"g": 0}, POOLFREE: {"g": 0}, TITLEBG: {"g": 0}, DBGMENU: {"g": 0}, TWOQUAD: {"g": 0},
-                                                  TASKREC: {"absolute_externs": ["D_80098934", "D_80098AA8", "Boot_task_state", "Frame_vsync_count"]},
+                                                  TASKREC: {"absolute_externs": ["D_80098934", "Title_task_rec", "Boot_task_state", "Frame_vsync_count"]},
                                                   TABLEREC: {"absolute_externs": ["D_80098844"]},
-                                                  QUEUECNT: {"absolute_externs": ["D_800988FC"]},
-                                                  STREAM: {"absolute_externs": ["D_80098B60"]},
+                                                  QUEUECNT: {"absolute_externs": ["Effect_sprite_queue_count"]},
+                                                  STREAM: {"absolute_externs": ["Load_stream_cursor"]},
                                                   TEXTDRAW: {"absolute_externs": ["Debug_text_page_shown", "Debug_text_queue_end", "Map_tile_queue_count"]},
                                                   REQREC: {"absolute_externs": ["D_800987B0"]},
                                                   MOJIFLASH: {"absolute_externs": ["D_80098934"]},
-                                                  SPAWNBIT: {"absolute_externs": ["D_8009888C"]}, OLDASPSX: {"aspsx": "2.34"}}
+                                                  SPAWNBIT: {"absolute_externs": ["Pool_player_in_use"]}, OLDASPSX: {"aspsx": "2.34"}}
     assert "files" not in CONFIG["units"]["overlays"]
     assert CONFIG["units"]["logo"]["files"] == {LOGOCUT: {"opt": "-O2 -fno-expensive-optimizations"}}
     assert all((ROOT / f).is_file() for f in (LOADER, ZONE, POOL, NEAROBJ, NEARMASK, STARTSCR, TIMERS, QUEUE, DEBUGQ, LOADER2, DEBUGFMT, POOLFREE, TITLEBG, DBGMENU, TWOQUAD, TASKREC, TABLEREC, QUEUECNT, STREAM, REQREC, TEXTDRAW, MOJIFLASH, SPAWNBIT, OLDASPSX, LOGOCUT))
@@ -315,17 +315,17 @@ def test_absolute_externs_wrap_maspsx_and_change_nothing_else():
     unit's, and the file keeps the unit's provisional -G (it is still probed)."""
     task = configure.unit_compiler(CONFIG, "main", TASKREC)
     main = configure.unit_compiler(CONFIG, "main", "src/main/game_80014AC0.c")
-    assert task["absolute_externs"] == ["D_80098934", "D_80098AA8", "Boot_task_state", "Frame_vsync_count"] and task["g"] == 32 and task["g_provisional"] is True
+    assert task["absolute_externs"] == ["D_80098934", "Title_task_rec", "Boot_task_state", "Frame_vsync_count"] and task["g"] == 32 and task["g_provisional"] is True
     cpp, cc1, maspsx, asm = configure.cc_stages(task, task["g"])
     pcpp, pcc1, pmaspsx, pasm = configure.cc_stages(main, main["g"])
     assert (cpp, cc1, asm) == (pcpp, pcc1, pasm)
-    assert maspsx[:11] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "Boot_task_state", "--symbol", "D_80098934", "--symbol", "D_80098AA8", "--symbol", "Frame_vsync_count", "--"]
+    assert maspsx[:11] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "Boot_task_state", "--symbol", "D_80098934", "--symbol", "Frame_vsync_count", "--symbol", "Title_task_rec", "--"]
     assert maspsx[11:] == pmaspsx
-    assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), TASKREC) == "cc_main_abs_boot_task_state_d_80098934_d_80098aa8_frame_vsync_count"
+    assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), TASKREC) == "cc_main_abs_boot_task_state_d_80098934_frame_vsync_count_title_task_rec"
     queue = configure.unit_compiler(CONFIG, "main", QUEUECNT)
-    assert queue["absolute_externs"] == ["D_800988FC"] and queue["g"] == 32
-    assert configure.cc_stages(queue, queue["g"])[2][:5] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "D_800988FC", "--"]
-    assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), QUEUECNT) == "cc_main_abs_d_800988fc"
+    assert queue["absolute_externs"] == ["Effect_sprite_queue_count"] and queue["g"] == 32
+    assert configure.cc_stages(queue, queue["g"])[2][:5] == [configure.PYTHON, configure.EXTERN_ABSOLUTE, "--symbol", "Effect_sprite_queue_count", "--"]
+    assert configure.cc_rule("main", configure.unit_compiler(CONFIG, "main"), QUEUECNT) == "cc_main_abs_effect_sprite_queue_count"
 
 
 # --- per-file aspsx (D1 amendment 2026-12-03, thirtieth) ----------------------------------------------------

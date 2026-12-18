@@ -32,7 +32,7 @@ void func_8002F9C4(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void Stage_pickup_drop_first(void *, void *);
 void func_800322A8(u8 *, s32, s32);
-extern u32 D_8009884C;
+extern u32 Stage_class_40_kind_table;
 extern u8 St13_chaser_ground_probe_vector[];
 
 void Moji_work_stop_all(void);
@@ -42,7 +42,7 @@ extern s8 D_800C1B10;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
 
 
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 
 void func_80031824(u8 *arg0);
 
@@ -410,7 +410,7 @@ PS1_LAYOUT(St13ChaserRec, 0x51C);
 
 /* Init: halfwords at +0x158 and +0x15A = 0x200, f15C = 0x200, f15E = 0x4210; zeroes f54, f58, f48, f46, f44, f50,
  * f4E, f4C; f00 |= 2; func_8002F9C4(rec, rec + 3); Chase_init(f4E0, 7, -0x60); f78 = address of St13_chaser_ground_probe_vector. t =
- * (byte +8 of the record that entry f02 of the word table D_8009884C points to) * 0x10 (halfword). fB2 = 0, f74 =
+ * (byte +8 of the record that entry f02 of the word table Stage_class_40_kind_table points to) * 0x10 (halfword). fB2 = 0, f74 =
  * 0, words at +0x4F0, +0x4F4, +0x500, +0x504 and +0x510 = 0, fB0 = f6E = t; func_800322A8(rec, 3, 0); f08 = 1, f09
  * = 0, state = 0, f0B = 0. */
 void Stg_actor_chaser_init(StgRec *rec) {
@@ -432,7 +432,7 @@ void Stg_actor_chaser_init(StgRec *rec) {
     func_8002F9C4((u8 *)rec, (u8 *)rec + 3 /* PS1-layout */);
     Chase_init(rec->f4E0, 7, -0x60);
     rec->f78 = (s32)PS1_A(&St13_chaser_ground_probe_vector);
-    v = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
+    v = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[8] * 0x10; /* PS1-layout: entry of the table, byte +8 */
     rec->fB2 = 0;
     rec->f74 = 0;
     ((St13ChaserRec *)rec)->tail.f10 = 0;
@@ -525,7 +525,7 @@ void Stg_take_hit_knock_back(StgRec *rec) {
             if (rec->f6E <= 0) {
                 rec->f6E = 0;
                 start_recoil = 1;
-            } else if (rec->fB2 >= (PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[9] * 0x10)) {
+            } else if (rec->fB2 >= (PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[9] * 0x10)) {
                 start_recoil = 1;
             }
             if (start_recoil != 0) {
@@ -1017,12 +1017,12 @@ void Stg_actor_start_spark_attack(StgRec *rec) {
 }
 
 /* func_800322A8(r, 9, 0); halfword at +0x516 = 0x3C; f44 = 0x400; f46 = 0; f4E = 0; the word at +0x510 = (byte
- * +0xA of the entry-f02 record of D_8009884C) | 0x01000000; func_8001A050(0x1B9, &pos); f09 = 5; state = 0. */
+ * +0xA of the entry-f02 record of Stage_class_40_kind_table) | 0x01000000; func_8001A050(0x1B9, &pos); f09 = 5; state = 0. */
 void Stg_actor_start_charge(StgRec *r) {
     s32 flags;
 
     func_800322A8((u8 *)r, 9, 0);
-    flags = PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[0xA];
+    flags = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[0xA];
     *(s16 *)((u8 *)r + 0x516) = 0x3C; /* PS1-layout */
     r->vel_x = 0x400;
     r->vel_y = 0;
@@ -1033,7 +1033,7 @@ void Stg_actor_start_charge(StgRec *r) {
     r->state = 0;
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St13_defer_class40_free_1D1C(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
@@ -1885,7 +1885,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
  * Slot 4 of the enemy shot's state table (by f08) St13_enemy_shot_handlers. */
 void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
@@ -2212,12 +2212,12 @@ void Stg_leaper_turn_back_start(StgRec *rec) {
     *(s16 *)((u8 *)rec + 0xD6) = (rec->f56 + 0x800) & 0xFFF; /* PS1-layout */
 }
 
-extern u32 D_80098928;
+extern u32 Stage_class_60_kind_table;
 
 /* Leap off an edge (Stg_leaper_check_blocked, fEC bit 2) or at the end of an approach: forward speed f44 = 0x180,
  * upward speed f46 = -0x200 (negative Y is up), gravity f4E = 0x50, nose up f54 = 0xE80, sound 0x15C at the position,
  * airborne f74 = 1, one move (func_8002FEA4) and f46 += f4E. +0x108 keeps the state byte of the record at entry f02 of
- * the table D_80098928 holds; then mode 5 (the leap), state 0. Copies: st09, st0e, st13 (family 532). */
+ * the table Stage_class_60_kind_table holds; then mode 5 (the leap), state 0. Copies: st09, st0e, st13 (family 532). */
 void Stg_leaper_leap_start(StgRec *rec) {
     u32 st;
 
@@ -2229,7 +2229,7 @@ void Stg_leaper_leap_start(StgRec *rec) {
     rec->f74 = 1;
     func_8002FEA4((u8 *)rec, (s32)rec->vel_x, (s32)rec->vel_y, (s32)rec->vel_z);
     rec->vel_y += rec->accel_y;
-    st = PS1_P(StgRec, PS1_P(u32, D_80098928)[rec->f02])->state;
+    st = PS1_P(StgRec, PS1_P(u32, Stage_class_60_kind_table)[rec->f02])->state;
     rec->f09 = 5;
     rec->state = 0;
     *(u16 *)((u8 *)rec + 0x108) = st; /* PS1-layout */
@@ -2451,7 +2451,7 @@ void Stg_leaper_hit_spin_and_explode(StgRec *r) {
     r->vel_y = (u16)r->vel_y + r->accel_y;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St13_defer_record_10C_free_45F8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }

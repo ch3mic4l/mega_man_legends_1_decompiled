@@ -769,7 +769,7 @@ typedef struct {
 } St08Obj;
 
 extern s32 D_800C4C54[];
-extern PadState D_800C0C00; /* the first pad record (game.c declares it as an incomplete u8 array) */
+extern PadState Pad_state_port1; /* the first pad record (game.c declares it as an incomplete u8 array) */
 
 u8 *Pool_take_class20_actor(void);
 
@@ -795,15 +795,15 @@ void Stg_step_score_round(StgRec *controller) {
         }
     }
     /* the four player masks are reread per use, as the asm loads them: a cached local is 384 B, not 404 */
-    D_800C0C00.edge.e.pressed &= player->f12C | player->f12E | (player->f13A | player->f13C) | 9;
-    D_800C0C00.now &= player->f134 | (player->f12C | player->f12E | (player->f13A | player->f13C)) | 9;
+    Pad_state_port1.edge.e.pressed &= player->f12C | player->f12E | (player->f13A | player->f13C) | 9;
+    Pad_state_port1.now &= player->f134 | (player->f12C | player->f12E | (player->f13A | player->f13C)) | 9;
     if (D_800B51C4[0] < -0xC8) {
-        D_800C0C00.now &= ~player->f12C;
-        D_800C0C00.edge.e.pressed &= ~player->f12C;
+        Pad_state_port1.now &= ~player->f12C;
+        Pad_state_port1.edge.e.pressed &= ~player->f12C;
     }
     if (D_800B51C4[0] >= 0xC9) {
-        D_800C0C00.now &= ~player->f12E;
-        D_800C0C00.edge.e.pressed &= ~player->f12E;
+        Pad_state_port1.now &= ~player->f12E;
+        Pad_state_port1.edge.e.pressed &= ~player->f12E;
     }
 }
 
@@ -847,7 +847,7 @@ extern s32 St08_round_prices[];
 extern s32 St08_score_price_base;
 extern u8 St08_score_price_reference;
 
-/* Sets the number the next score-scene message prints (Moji_set_price -> D_80098AF4), like st05's St05_set_message_value_by_count:
+/* Sets the number the next score-scene message prints (Moji_set_price -> Moji_current_price), like st05's St05_set_message_value_by_count:
  * by the round counter D_800C1C30, from the table St08_round_prices, or once it reaches 3 St08_score_price_base plus twice the square of the
  * score D_800C4C52 above St08_score_price_reference. Called from Stg_update_score_scene state 7, which passes its record (not read here). */
 void St08_set_message_value_by_count(StgRec *controller) {
@@ -867,11 +867,11 @@ void St08_set_message_value_by_count(StgRec *controller) {
 
 void Camera_init_scene_motion(s32, s32, s32);
 void Camera_reset_to_player(void);
-void func_80042314(u8 *arg0);
+void Actor_work_clear(u8 *arg0);
 s32 func_80042238(u8 *);
 extern s16 Fade_timer;
 extern u8 D_800A395C;
-extern u8 D_800BC730[], St08_round_score_thresholds[];
+extern u8 Camera_eye_object[], St08_round_score_thresholds[];
 /* The score ranking in Game_work (+0x114): three 0x10-byte rows. St08_insert_score_rank attests the layout: it moves each row's
  * score and four halfwords and leaves the row's last word. The first row's last word is the round counter, the word the file's
  * other functions reach as D_800C1C30. */
@@ -902,7 +902,7 @@ PS1_LAYOUT(St08SceneMotion, 0x4C);
 /* FAKEMATCH(symbol-view, addr-across-call): D_800C1C30 reached as D_800C1C24[0].round (ruling FP7-Q1 2026-12-02); the addresses of that word (`round`, state 7) and of the phase byte (`phase`, state 14) are held across calls (refused 2026-11-09) */
 void Stg_update_score_scene(void *record) {
     StgRec *controller = (StgRec *)record;
-    St08SceneMotion *motion = (St08SceneMotion *)D_800BC730;
+    St08SceneMotion *motion = (St08SceneMotion *)Camera_eye_object;
     switch (controller->f04) {
     case 0:
         if (func_80042238(D_800B51B0)) {
@@ -944,7 +944,7 @@ void Stg_update_score_scene(void *record) {
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             func_8001A050(0x163, &((PL_WORK *)D_800B51B0)->pos); D_800AD146 = 0x1E;
             Cd_enqueue_4_id(0x2001000F); D_800C4C52[0] = 0;
-            D_800C4C58 = 0; D_800C4C54[0] = 0; func_80042314(D_800B51B0);
+            D_800C4C58 = 0; D_800C4C54[0] = 0; Actor_work_clear(D_800B51B0);
             func_80053A08(2, 0x1A); func_80053A08(1, 0x23);
             func_80053A08(3, (u32)D_800C1C24[0].round + 0x2D); controller->f04 = 5;
         }
@@ -1018,8 +1018,8 @@ void Stg_update_score_scene(void *record) {
         s8 *phase = &D_800C356C;
         if (*phase == 2) {
             Sound_request_mix_fade(0xA0); D_800C1B93 = 0; *phase = (u8)*phase + 1;
-            func_80042314(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
-            Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)D_800B51B0, D_800C1B64[0]);
+            Actor_work_clear(D_800B51B0); D_800A395C = 1; D_800B55FB = 0;
+            Camera_reset_to_player(); D_800AD146 = 0x7F; Actor_pad_masks_load((CornerRec *)D_800B51B0, Game_pad_mask_selection[0]);
             controller->f00 = 0;
         }
         }
@@ -1129,7 +1129,7 @@ void Stg_finish_uptown_reload_scene(StgRec *scene) {
     case 1:
         if (Fade_timer == 0) {
             Fog_first_setup();
-            func_80042314((u8 *)player);
+            Actor_work_clear((u8 *)player);
             D_800A395C = 1;
             Camera_reset_to_player();
             scene->f05 = scene->f05 + 1;

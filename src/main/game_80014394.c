@@ -17,7 +17,7 @@ typedef struct {
 PS1_LAYOUT(GameDB, 0x90);
 
 extern u32 D_80098934; /* the address of the buffer being filled (a scalar: at -G0 each read is its own lui/lw) */
-extern u16 D_800C1B28[];
+extern u16 Game_clear_count[];
 
 /* Title scene, state 3 (after Title_draw_backdrop): queues two grey, opaque textured quads of the (0x140, 0x100) page, clut (0, 0x1F1), in small-OT entry 2:
  * one at x 0x38..0x108, y 0xB0..0xC0, one at x 0x20..0x120, y 0xD0..0xE8. What the picture shows is not known. Advances the primitive pointer at scratchpad 0x70. */
@@ -50,7 +50,7 @@ void Title_draw_lower_quads(void) {
     *prim_cursor = PS1_A(quad);
 }
 
-extern s8 D_800C1B6B[];
+extern s8 Game_stage_mode[];
 
 /* The corners of a tab's quad: the rectangle (xl, yt)-(xr, yb) showing the texture rectangle (ul, vt)-(ur, vb). */
 #define MENU_TAB_RECT(p, xl, yt, xr, yb, ul, vt, ur, vb) \
@@ -81,8 +81,8 @@ extern s8 D_800C1B6B[];
     }
 
 /* Draws the title menu's tab strip (tab = the highlighted tab, 0..3): three tabs (rows at y 0x94, 0xA4 and 0xB4, the clut x 0x20 for the
- * highlighted one and 0x10 for the others), a fourth tab only while D_800C1B28 is set (its picture and clut follow the signed byte
- * D_800C1B6B, 0..2; any other value leaves the packet unfilled but still links it) and a semi-transparent black plate behind them. The callers
+ * highlighted one and 0x10 for the others), a fourth tab only while Game_clear_count is set (its picture and clut follow the signed byte
+ * Game_stage_mode, 0..2; any other value leaves the packet unfilled but still links it) and a semi-transparent black plate behind them. The callers
  * pass a signed byte; the original compares the whole register, so the parameter is a word. The title screen objects in game.c call it
  * every frame of their menu steps. */
 void Title_menu_tabs_draw(s32 tab) {
@@ -96,18 +96,18 @@ void Title_menu_tabs_draw(s32 tab) {
     p++;
     MENU_TAB_QUAD(p, tab == 2 ? 0x20 : 0x10, 0x78, 0xB4, 0xC8, 0xC4, 0, 0xD8, 0x50, 0xE8);
     p++;
-    if (D_800C1B28[0] != 0) {
+    if (Game_clear_count[0] != 0) {
         s32 row, lit_row;
 
         setlen(p, 9);
         setcode(p, 0x2C);
         p->tpage = GetTPage(0, 0, 0x140, 0x100);
-        row = (D_800C1B6B[0] + 1) * 2;
+        row = (Game_stage_mode[0] + 1) * 2;
         lit_row = row + 1; /* the highlighted tab's palette row; NEEDED: inline `row + 1` keeps the old branch shape (25 lines, 1360 / 1364 B) */
         p->clut = GetClut((tab == 3 ? lit_row : row + 2) * 0x10, 0x1F1);
         setRGB0(p, 0x80, 0x80, 0x80);
         setSemiTrans(p, 0);
-        switch (D_800C1B6B[0]) {
+        switch (Game_stage_mode[0]) {
         case 0:
             MENU_TAB_RECT(p, 0x84, 0xC4, 0xBC, 0xD4, 0x50, 0xD8, 0x88, 0xE8);
             break;
@@ -126,7 +126,7 @@ void Title_menu_tabs_draw(s32 tab) {
     setlen(f, 5);
     setRGB0(f, 0, 0, 0);
     setSemiTrans(f, 1);
-    if (D_800C1B28[0] != 0) {
+    if (Game_clear_count[0] != 0) {
         setXY4(f, 0x60, 0x90, 0xE0, 0x90, 0x60, 0xD8, 0xE0, 0xD8);
     } else {
         setXY4(f, 0x60, 0x90, 0xE0, 0x90, 0x60, 0xC8, 0xE0, 0xC8);

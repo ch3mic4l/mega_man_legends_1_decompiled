@@ -1,7 +1,11 @@
 """Resolve field sites in the PC preprocessor view, retaining original token identities."""
 from collections import defaultdict
+import io
 import re
 import secrets
+import tokenize
+
+import yaml
 
 from m2c_pycparser import c_ast as C
 from m2c_pycparser.c_lexer import CLexer
@@ -10,19 +14,28 @@ from pc import pc_check
 
 
 class Resolver(C.NodeVisitor):
-    """Types are record nodes wrapped in ('ptr', T) or ('fn', T), or unknown.
+    """Types are record nodes wrapped in ('ptr', T), ('ptr', T, 'array') or ('fn', T), or unknown.
     Bind names at their declaration, so a subsequent shadow cannot retype a use.
+    A site the AST reads as an ordinary identifier (a variable, parameter, function or enumerator: `ID` node or
+    declarator name) goes to `idents`: it names no member of any struct (m7-fieldtool3).
     """
 
-    def __init__(self, args, sites, owners, definitions, clashes):
+    def __init__(self, args, sites, owners, definitions, clashes, idents, declared):
         self.args = args
         self.sites = sites
         self.owners = owners
         self.definitions = definitions
         self.clashes = clashes
+        self.idents = idents
+        self.declared = declared    # sites that declare a member of some record (the target's own: `definitions`)
         self.names = {}
         self.members = {}
+        self.order = {}
         self.complete = {}
+
+    def ident(self, name):
+        if name in self.sites:
+            self.idents.add(name)
 
     def member(self, record, name):
         record = self.complete.get(record, record)
@@ -43,7 +56,9 @@ class Resolver(C.NodeVisitor):
     def resolve(self, node):
         if isinstance(node, (C.TypeDecl, C.Typename)):
             return self.resolve(node.type)
-        if isinstance(node, (C.ArrayDecl, C.PtrDecl, C.FuncDecl)):
+        if isinstance(node, C.ArrayDecl):
+            return ("ptr", self.resolve(node.type), "array")    # an aggregate for positional initialisers
+        if isinstance(node, (C.PtrDecl, C.FuncDecl)):
             return ("fn" if isinstance(node, C.FuncDecl) else "ptr", self.resolve(node.type))
         if isinstance(node, C.IdentifierType):
             return self.names.get(("alias", " ".join(node.names)))
@@ -58,10 +73,14 @@ class Resolver(C.NodeVisitor):
                         self.complete[prior] = node
                     self.names[key] = node
                 fields = self.members[node] = {}
+                order = self.order[node] = []
                 for decl in node.decls:
                     if isinstance(decl, C.Decl):
                         name = self.args.old if decl.name in self.sites else decl.name
                         fields[name] = (decl.name, self.resolve(decl.type))
+                        order.append((decl.name, fields[name][1]))
+                        if decl.name in self.sites:
+                            self.declared.add(decl.name)
                         self.visit(decl.type)
                 if node.name == self.args.type:
                     self.target(node)
@@ -78,6 +97,7 @@ class Resolver(C.NodeVisitor):
         typ = self.resolve(node.type)
         if node.name:
             self.names["obj", node.name] = typ
+            self.ident(node.name)
         self.visit(node.type)
         if node.init:
             self.initializer(node.init, typ)
@@ -91,6 +111,9 @@ class Resolver(C.NodeVisitor):
 
     def visit_FuncDecl(self, node):
         self.visit(node.type)  # prototype parameters never escape into the enclosing scope
+        for param in getattr(node.args, "params", None) or ():
+            if isinstance(param, C.Decl) and param.name:
+                self.ident(param.name)
 
     def visit_FuncDef(self, node):
         self.visit(node.decl)
@@ -113,7 +136,13 @@ class Resolver(C.NodeVisitor):
             return typ[1]
 
     def visit_ID(self, node):
+        self.ident(node.name)
         return self.names.get(("obj", node.name))
+
+    def visit_Enumerator(self, node):
+        self.ident(node.name)
+        if node.value is not None:
+            self.visit(node.value)
 
     def visit_Cast(self, node):
         self.visit(node.expr)
@@ -156,10 +185,26 @@ class Resolver(C.NodeVisitor):
         self.initializer(node.init, typ)
         return typ
 
+    def positions(self, typ):
+        """The (name, type) members of a complete record in declaration order, for positional initialisers; None when
+        `typ` is no record or has an unnamed member (an unnamed bit-field takes no position, an anonymous struct one)."""
+        if not isinstance(typ, (C.Struct, C.Union)):
+            return None
+        order = self.order.get(self.complete.get(typ, typ))
+        if order is None or any(name is None for name, _ in order):
+            return None
+        return [(self.args.old if name in self.sites else name, t) for name, t in order]
+
+    @staticmethod
+    def aggregate(typ):
+        return isinstance(typ, (C.Struct, C.Union)) or (isinstance(typ, tuple) and typ[2:] == ("array",))
+
     def initializer(self, node, typ):
         if not isinstance(node, C.InitList):
             self.visit(node)
             return
+        members = self.positions(typ)
+        pos = 0     # the next positional member of a record; None once brace elision makes it unknown
         for item in node.exprs or ():
             if isinstance(item, C.NamedInitializer):
                 current = typ
@@ -170,9 +215,26 @@ class Resolver(C.NodeVisitor):
                         self.visit(part)
                         current = self.unwrap(current)
                 self.initializer(item.expr, current)
-            else:
-                # Positional struct initializers can elide braces. Don't guess a member.
+                first = item.name[0] if item.name else None
+                if members is not None and isinstance(first, C.ID):
+                    name = self.args.old if first.name in self.sites else first.name
+                    names = [n for n, _ in members]
+                    pos = names.index(name) + 1 if name in names and len(item.name) == 1 else None
+            elif members is None:
+                # An array's element, or a type the resolver does not know (its designators stay unresolved).
                 self.initializer(item, self.unwrap(typ))
+            else:
+                # Positional members (m7-fieldtool3): a braced item initialises the next member whole; a scalar item
+                # initialises a scalar member, or a string literal a char array; any other scalar item elides
+                # braces, after which the position is unknown and later designators stay unresolved.
+                current = members[pos][1] if pos is not None and pos < len(members) else None
+                string = isinstance(item, C.Constant) and item.type == "string"
+                if isinstance(item, C.InitList) or not self.aggregate(current) or string:
+                    self.initializer(item, current)
+                    pos = None if pos is None else pos + 1
+                else:
+                    self.initializer(item, None)
+                    pos = None
 
 
 def is_member_site(before):
@@ -256,7 +318,98 @@ def macro_closure(names, defines):
         names |= more
 
 
-def inventory(tree, work, args, sites, required, macros, probes, out):
+FIXTURES = "tests/fixtures/"
+# The config formats whose comment syntax is known (m7-fieldtool3fix1); in any other config file no `#` is a comment.
+PRESS_LIKE = (".press", ".txt")
+YAML = (".yaml", ".yml")
+# What makes the text before a `#` too rich to call the `#` a comment (m7-fieldtool3fix2, conservative rule): a quote
+# character, a YAML node property (`!` tag, `&` anchor, `*` alias) or a flow collection (`[`, `{`). Such a line is not
+# parsed: its OLD token stays unresolved.
+NOT_PLAIN = re.compile(r"[\"'!&*\[{]")
+# A `#` at the line start or after a blank: the only place a comment may start.
+HASH = re.compile(r"(?:^|(?<=[ \t]))#")
+
+
+def config_text(rel, source):
+    """{(start, end): "config comment"} of the comments of a config file whose syntax is known; empty for any other file,
+    so every OLD token there stays unresolved. A comment is a `#` at the line start or after a blank whose line holds,
+    before it, none of NOT_PLAIN (m7-fieldtool3fix2). In YAML the `#` must also lie outside every token PyYAML's scanner
+    reads (a quoted, plain or block scalar over several lines is one token), and a file it cannot scan has no comments.
+    Anything else is data (fail closed)."""
+    if not rel.endswith(YAML + PRESS_LIKE):
+        return {}
+    data = []
+    if rel.endswith(YAML):
+        try:
+            data = [(t.start_mark.index, t.end_mark.index) for t in yaml.scan(source)]
+        except yaml.YAMLError:
+            return {}
+    spans, off = {}, 0
+    for line in source.splitlines(keepends=True):
+        body = line.rstrip("\r\n")
+        m = HASH.search(body)
+        at = off + m.start() if m else None
+        if m and not NOT_PLAIN.search(body[:m.start()]) and not any(a <= at < b for a, b in data):
+            spans[at, off + len(body)] = "config comment"
+        off += len(line)
+    return spans
+
+
+def python_text(source, type_name):
+    """{(start, end): kind} of the comments and string literals of a Python test: kind `comment`, `string` (a literal that
+    never names TYPE: a self-contained fixture), `typed` (a literal that names it, which the rename might have to
+    follow) or `code`: each replacement field `{...}` of an f-/t-string (its expression runs, so an OLD token there is
+    never text; only the literal parts around it are; m7-fieldtool3fix1) and an f-/t-string the tokenizer leaves whole.
+    f-/t-strings span from their start to their end token. None when the file does not tokenize."""
+    lines = source.splitlines(keepends=True)
+    starts = [0]
+    for line in lines:
+        starts.append(starts[-1] + len(line))
+    off = lambda rc: starts[rc[0] - 1] + rc[1]
+    spans, opened, fields = {}, [], []
+    names = re.compile(rf"\b{type_name}\b")
+    try:
+        for tok in tokenize.generate_tokens(io.StringIO(source).readline):
+            kind = tokenize.tok_name.get(tok.type, "")
+            if tok.type == tokenize.COMMENT:
+                spans[off(tok.start), off(tok.end)] = "comment"
+            elif tok.type == tokenize.STRING:
+                whole = re.match(r"[A-Za-z]*[fFtT]", tok.string)
+                spans[off(tok.start), off(tok.end)] = "code" if whole else "typed" if names.search(tok.string) else "string"
+            elif kind.endswith("STRING_START"):
+                opened.append(off(tok.start))
+                fields.append([0, None])     # [brace depth, start of the open replacement field]
+            elif kind.endswith("STRING_END") and opened:
+                a, b = opened.pop(), off(tok.end)
+                fields.pop()
+                spans[a, b] = "typed" if names.search(source[a:b]) else "string"
+            elif tok.type == tokenize.OP and fields and tok.string in ("{", "}"):
+                field = fields[-1]
+                if tok.string == "{":
+                    if field[0] == 0:
+                        field[1] = off(tok.start)
+                    field[0] += 1
+                elif field[0]:
+                    field[0] -= 1
+                    if field[0] == 0:
+                        spans[field[1], off(tok.end)] = "code"
+    except (tokenize.TokenError, SyntaxError, IndentationError):
+        return None
+    return None if opened else spans
+
+
+def not_code(rel, source, pos, spans):
+    """Why the token at `pos` of a non-C file is text and not code (m7-fieldtool3), or None: a comment of a config file
+    (config_text), or a comment or a TYPE-free string literal of a Python test, outside any replacement field."""
+    hits = [kind for (a, b), kind in (spans or {}).items() if a <= pos < b]
+    if not hits or "code" in hits or "typed" in hits:
+        return None
+    if "config comment" in hits:
+        return "config comment"
+    return "test comment" if "comment" in hits else "test string names no TYPE"
+
+
+def inventory(tree, work, args, sites, required, macros, probes, out, tally):
     """Mark original identifier tokens before cpp, never infer columns from expanded
     text. Repeated macro expansions thus vote on the same source edit. Keep a
     separate raw inventory so even a site removed by #if requires a verdict.
@@ -293,18 +446,34 @@ def inventory(tree, work, args, sites, required, macros, probes, out):
             for match in token.finditer(source):
                 print(f"kept {rel}:{pc_check.line_of(source, match.start())}: baseline text at its BASE "
                       f"(lint_accepted maps the rename)", file=out)
+                tally["kept"] += 1
+            continue
+        if rel.startswith(FIXTURES):
+            # tests/fixtures/ holds frozen bodies of past revisions (e.g. a function "at 55fa37b63") that tests read as text:
+            # never the current tree's code, so listed, never edited, never blocking (m7-fieldtool3).
+            for match in token.finditer(source):
+                print(f"kept {rel}:{pc_check.line_of(source, match.start())}: fixture text (not code)", file=out)
+                tally["kept"] += 1
             continue
         if rel.startswith("tests/") and rel not in codes and not re.search(rf"\b{args.type}\b", source):
             # A test script that never names TYPE holds self-contained fixtures (their own structs in strings); a test that
             # reads the tree's sources fails in the suite after the rename, so these are listed, never edited, never blocking.
             for match in token.finditer(source):
                 print(f"kept {rel}:{pc_check.line_of(source, match.start())}: test text names no {args.type}", file=out)
+                tally["kept"] += 1
             continue
         code = codes.get(rel, source)
+        spans = (python_text(source, args.type) if not is_c and rel.endswith(".py")
+                 else config_text(rel, source) if not is_c and rel.startswith("config/") else None)
         pieces = []
         start = 0
         for match in token.finditer(code):
             pos = match.start()
+            why = None if is_c else not_code(rel, source, pos, spans)
+            if why:
+                print(f"kept {rel}:{pc_check.line_of(source, pos)}: {why}", file=out)
+                tally["kept"] += 1
+                continue
             marker = prefix + str(len(sites))
             sites[marker] = (rel, pos)
             before = code[:pos]
@@ -373,7 +542,13 @@ def unit_flags(tree, rel):
     if rel.startswith("src/pc/"):
         # configure_pc.repo_root_define's value (pc_main.c refuses to build without it), unquoted: no shell here
         flags.append(f'-DPC_REPO_ROOT="{root}"')
-    return flags
+    return flags + FLOAT_TYPES
+
+
+# glibc's <math.h> declares its functions for GCC's _FloatN types too, which the C99 parser does not know (a functest
+# including <math.h> failed to parse, its sites all unresolved: m7-fieldtool3); as plain C types they parse alike.
+FLOAT_TYPES = ["-D_Float16=float", "-D_Float32=float", "-D_Float64=double", "-D_Float128=long double",
+               "-D_Float32x=double", "-D_Float64x=long double", "-D_Float128x=long double"]
 
 
 def rename_field(tree, args, out):
@@ -383,10 +558,11 @@ def rename_field(tree, args, out):
         print("field: expected C identifiers", file=out)
         return 2
     sites, required, owners = {}, set(), defaultdict(set)
-    definitions, clashes = set(), set()
+    definitions, clashes, idents, declared = set(), set(), set(), set()
     macros, probes, failed = {}, [], set()
+    tally = defaultdict(int)
     with scratch("rename-field") as work:
-        units = inventory(tree, work, args, sites, required, macros, probes, out)
+        units = inventory(tree, work, args, sites, required, macros, probes, out, tally)
 
         def run(rel, stdin=None, name=None, extra=()):
             try:
@@ -396,7 +572,7 @@ def rename_field(tree, args, out):
             except pc_check.SetupError as error:
                 print(f"field: {error}", file=out)
                 return False
-            Resolver(args, sites, owners, definitions, clashes).visit(ast)
+            Resolver(args, sites, owners, definitions, clashes, idents, declared).visit(ast)
             return True
 
         for rel in units:
@@ -429,20 +605,40 @@ def rename_field(tree, args, out):
                   if any(re.search(r"\b(?:" + "|".join(map(re.escape, sorted(names))) + r")\b", tree.read(rel) or "")
                          for rel in failed)}
 
+    def where(marker):
+        rel, pos = sites[marker]
+        source = tree.read(rel)
+        line = pc_check.line_of(source, pos)
+        return f"{rel}:{line}:{pos - source.rfind(chr(10), 0, pos)}", source.splitlines()[line - 1].strip()
+
     edits = defaultdict(list)
     unresolved = 0
-    for marker in sorted(required | owners.keys() | forced, key=sites.get):
+    for marker in sorted((required | owners.keys() | forced | idents | declared) - definitions, key=sites.get):
         choices = owners[marker]
-        if marker in forced or len(choices) != 1 or None in choices or not choices <= sites.keys():
-            rel, pos = sites[marker]
-            source = tree.read(rel)
-            line = pc_check.line_of(source, pos)
-            print(f"unresolved {rel}:{line}:{pos - source.rfind(chr(10), 0, pos)}: "
-                  f"{source.splitlines()[line - 1].strip()}", file=out)
+        if not choices and marker in declared and marker not in forced:
+            at, text = where(marker)
+            print(f"skip {at}: other struct (declaration): {text}", file=out)
+            tally["other"] += 1
+            continue
+        if marker in forced or (not choices and marker not in idents) or len(choices) > 1 or None in choices \
+                or not choices <= sites.keys():
+            at, text = where(marker)
+            print(f"unresolved {at}: {text}", file=out)
             unresolved += 1
+        elif not choices:
+            # Read only as an identifier (a local, parameter or function of that name), never as a member access.
+            at, text = where(marker)
+            print(f"skip {at}: identifier, not a member: {text}", file=out)
+            tally["identifier"] += 1
         elif choices == definitions:
             rel, pos = sites[marker]
             edits[rel].append(pos)
+        else:
+            # The member of another record that merely shares the name (m7-fieldtool3: listed, never edited).
+            at, text = where(marker)
+            other, _ = where(next(iter(choices)))
+            print(f"skip {at}: other struct (member declared at {other}): {text}", file=out)
+            tally["other"] += 1
     if clashes:
         print(f"field: clash: {args.type} already has {args.new} at {sorted(clashes)}", file=out)
         return 2
@@ -458,6 +654,9 @@ def rename_field(tree, args, out):
                   f"{args.old} -> {args.new}", file=out)
             source = source[:pos] + args.new + source[pos + len(args.old):]
         tree.set(rel, source)
+    renamed = sum(map(len, edits.values()))
+    print(f"field: sites: {renamed} renamed, {tally['other']} skipped (other struct), {tally['identifier']} skipped "
+          f"(identifier), {tally['kept']} kept (not code), {unresolved} unresolved", file=out)
     if unresolved and not args.force_unresolved:
         print(f"field: {unresolved} unresolved site(s), nothing written (see --force-unresolved)", file=out)
         return 1
