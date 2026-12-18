@@ -20,32 +20,37 @@ the rounds that reported since (closerows1/2/3, sparkabi1, ringlife1, cdcall1, h
 hasmtier2) were folded in by m7-taildocs1 (2026-12-17), which also gives every census row its
 [current disposition](hard/tail-census.md#current-disposition-of-the-79-rows-m7-taildocs1-2026-12-17).
 
+**TAILPLAN final report (m7-tailreport1, 2026-12-17): [hard/tail-final.md](hard/tail-final.md)**: the project's totals measured by
+`tools/progress.py` and all 52 remaining FUNCTIONAL functions by name, each with its best evidence and the reason it stays (19 final,
+29 PS1-exact candidates awaiting ZERODIFF-Q1 (b), 4 open with a lever a log names and nobody tried: F032, F109, F227, F241;
+m7-tailreport1fix1 re-checked every final row against its logs).
+
 **Totals of the 79 census rows (m7-taildocs1, lane6 BASE `e268ee3c5d`, perm-hard 2 ledger read 07:1x):**
 
 | Disposition | Rows |
 | --- | ---: |
-| FUNCTIONAL left (m7-census238, 2026-12-17: t1188 and t1197 merged) | 53 |
+| FUNCTIONAL left (m7-tailreport1, 2026-12-17: t1188, t1197 and m7-pointrow1 merged) | 52 |
 | PS1-exact, landed ([P21]) | 20 |
 | Hand-written assembly tier (F004, F005; 11 functions in the tier with the nine block functions) | 2 |
-| FAKEMATCH (F216, m7-handround2; F238, m7-reapply238 + reapply238b, narrow-latch) | 2 |
+| FAKEMATCH (F216, m7-handround2; F238, m7-reapply238 + reapply238b, narrow-latch; F218, m7-pointrow1, narrow-latch) | 3 |
 | MATCHING (F035, F036, m7-walkmask1) | 2 |
 | **Total** | **79** |
 
-The 53 FUNCTIONAL rows split as:
+The 52 FUNCTIONAL rows split as:
 
 | FUNCTIONAL row state | Rows |
 | --- | ---: |
-| final (this table) | 16 |
-| exact form refused, ZERODIFF-Q1 (b) candidates (next table) | 30 |
-| permuter sweep pending (perm-hard round 2: F032, F062, F094, F109, F134, F215, F241) | 7 |
-| **Total** | **53** |
+| final (this table) | 15 |
+| exact form refused, ZERODIFF-Q1 (b) candidates (next table) | 29 |
+| open: a lead named in its log and not tried (F227 `Stg_step_scaled_motion`, final in m7-tailfinal1: [hardhand5](hard/hard-m7-hardhand5.md#L53), the fixed position typed as halfword pairs; m7-tailreport1fix1) | 1 |
+| permuter sweep over with no hit (perm-hard round 2: F032, F062, F094, F109, F134, F215, F241; F109's seed 6 still ran at 18:0x); four of them final (F062, F094, F134, F215), three open with a named lever (F032, F109, F241): [tail-final.md](hard/tail-final.md) | 7 |
+| **Total** | **52** |
 
 | ID | Function | Unit | Class | Why final | Cites |
 | --- | --- | --- | --- | --- | --- |
 | F075 | `Map_part_collide` | main/game_800485E4 | FRAME | FINAL NOW (TAILPLAN-Q2 adj. 1): far off (1,707 lines, -468 B) and very large; the 654-line form depends on dead work and still misses size. | [partcoll1](hard/hard-m7-partcoll1.md#L57) |
 | F247 | `Support_draw_weapon_list` | support/text | FRAME | FINAL NOW (TAILPLAN-Q2 adj. 1): 580 lines, -52 B, 0x98 vs 0x40 frame; the best form uses refused constructs, [M34] still applies. | [opusswarm2](hard/hard-m7-opusswarm2.md#L242) |
 | F118 | `Nearobj_pair_collide` | main/game_8003450C | ABI | FINAL NOW (TAILPLAN-Q2 adj. 1): 363 lines, +300 B; the endpoint persists from the prior call and a zeroed residue breaks PC behaviour. | [opusswarm2](hard/hard-m7-opusswarm2.md#L141) |
-| F227 | `Stg_step_scaled_motion` | st1a/text_8011C870 | FRAME | The 0x40 frame comes only from a dead local (refused); with the frame closed the draw pointer, X/Z reads and the double pos.y store still differ; astramax2's direct access, typed record and stack objects all failed. | [hardhand5](hard/hard-m7-hardhand5.md#L43) |
 | F004 | `Stack_switch_scratchpad` | main/game_800155A4 | SP | HAND-WRITTEN TIER (TAILPLAN-Q2c, m7-hasmtier2): saves `$sp` and loads the scratchpad stack top, which no C compiler writes from a constant; INCLUDE_ASM on the PS1, the empty PC C and its functest kept (`tools/handasm.py`). | [tail-census](hard/tail-census.md#L27) |
 | F005 | `Stack_restore_scratchpad` | main/game_800155A4 | SP | HAND-WRITTEN TIER (TAILPLAN-Q2c, m7-hasmtier2): reloads `$sp` from the saved word, as F004. | [tail-census](hard/tail-census.md#L28) |
 | F017 | `Load_screen_spin_step` | main/game_80017618 | REG | One round (ringlife1): the spin step's db placement found no size match; no untried lever. | [ringlife1](hard/hard-m7-ringlife1.md) |
@@ -67,6 +72,8 @@ Orchestrator addition to m7-tailfinal1 (2026-12-17 01:1x): a row whose hard logs
 refuse is **not final** and has no untried lever either. It stays FUNCTIONAL and is not worked by rounds or sweeps; it is a
 candidate for the PS1-exact route if ZERODIFF-Q1 (b) is answered yes (the refused exact C kept in the PS1 arm, `PS1EXACT(rule)`).
 The fifth column names the refused construct of the exact form and the rule that refuses it.
+F218 `St19_step_point_fx_then_flag` left this table on 2026-12-17: FAKEMATCH(narrow-latch) by m7-pointrow1
+([log](hard/hard-m7-pointrow1.md)), without the refused byte view.
 
 | ID | Function | Unit | Class | Exact form and why refused | Cites |
 | --- | --- | --- | --- | --- | --- |
@@ -98,7 +105,6 @@ The fifth column names the refused construct of the exact form and the rule that
 | F189 | `Stg_aim_state_start` | st0d/text | RED | As F182. | [closerows3](hard/hard-m7-closerows3.md#L26) |
 | F060 | `Stage_idx_apply_choices` | main/game_80037534 | SET | The doubled `do { } while (0)` around `k += 16` gives the exact form, refused under F060-Q1 (b); one hand round (handround3) best legal 56 lines at size. | [f060fm1](hard/hard-m7-f060fm1.md#L59), [handround3](hard/hard-m7-handround3.md) |
 | F117 | `Nearobj_pick_screen_centre` | main/game_8003450C | REG | `16_for_u32_plarr`: 0 real differences at 1,444 B, but only with the refused `__asm__` alias extern over `D_800B51B0` (or a shared retype); one hand round (handround3) ties at 40 lines; perm-hard 2 done. | [nearobj1](hard/hard-m7-nearobj1.md#L8), [handround3](hard/hard-m7-handround3.md) |
-| F218 | `St19_step_point_fx_then_flag` | st19/text | ROW | P146: a private 0/0 match whose kind-owned view declares the owner's `s16` +0x360 store as a `u8` selector ([M33/M34/M35]). | [fnlstage11](hard/hard-m7-fnlstage11.md#L81) |
 | F234 | `Stg_place_owner_orbit_sprite` | st1a/text_80127AE4 | ADDR | The `SceneIdView` `u16` member over two scene bytes ([M34], OF8-Q1 (c)): 12 lines, names only; one hand round (handround3) best legal 16 lines at size; perm-hard 2 done. | [opusform8](hard/hard-m7-opusform8.md#L122), [handround3](hard/hard-m7-handround3.md) |
 
 ## LOGO
