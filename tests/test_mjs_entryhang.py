@@ -130,3 +130,10 @@ def test_the_real_path_uses_the_same_session_reap_and_cleanup():
     main = text[text.index('echo "mjs-entry: rev=$rev'):]
     assert 'run_command "$work/t/cmd.pid" "$@" || rc=$?' in main
     assert 'nice -n 19 "$@" || rc=$?' not in main
+
+
+def test_the_environ_scan_is_silent_on_unreadable_files():
+    # Redirections apply left to right: `< environ 2>/dev/null` printed "Permission denied" for root's processes.
+    text = ENTRY.read_text()
+    assert 'done 2>/dev/null < "$d/environ"' in text
+    assert 'done < "$d/environ" 2>/dev/null' not in text

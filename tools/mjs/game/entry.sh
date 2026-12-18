@@ -79,7 +79,7 @@ leftovers() {
                 _ancestor "$pid" || echo "$pid"
                 break
             fi
-        done < "$d/environ" 2>/dev/null
+        done 2>/dev/null < "$d/environ"   # stderr first: another user's environ fails to open (MJS 261215-030620-0cb7de)
     done
 }
 # One line per left process: ids, state, command, and the descriptors that are pipes/sockets (`job-stdout` marks the
