@@ -330,8 +330,8 @@ def toolchain_sections(comps, platform, mingw):
         body = _libc_exception(LIBC_COPYRIGHT)
         if body is None:
             pin = ROOT / "bin/glibc-link-exception"
-            body = _pinned_libc_exception(pin)
-            source = f"{shown(pin)} (pinned glibc 2.39 stdlib/atexit.c"
+            body, label = _pinned_libc_exception(pin)
+            source = f"{shown(pin)} ({label}"
         else:
             source = f"{shown(LIBC_COPYRIGHT, mingw)} (the host glibc"
         out.append(section("GNU C Library start files and libc_nonshared.a, LGPL-2.1+ with the link exception",
@@ -411,12 +411,30 @@ def _libc_exception(path):
     return "\n".join(body)
 
 
+# The one URL form a glibc pin may take in tools/tools.lock (m7-carrysweep4, distglibc1 review #1): a raw GitHub file of a glibc
+# repository at a full 40-hex commit. The notice's `Source:` label is derived from it (path and commit), so a pin bump cannot
+# leave a stale hand-written version in the label. Any other form (a branch or tag name, a short commit, another host, a query
+# or fragment) is refused, never guessed.
+GLIBC_PIN_URL = re.compile(r"https://raw\.githubusercontent\.com/[A-Za-z0-9_.-]+/glibc/([0-9a-f]{40})/"
+                           r"((?:[A-Za-z0-9_-][A-Za-z0-9_.-]*/)*[A-Za-z0-9_-][A-Za-z0-9_.-]*\.c)")
+
+
+def glibc_pin_label(url):
+    """`pinned glibc PATH at commit SHA12` from a pinned glibc source URL; Refusal for any other form."""
+    m = GLIBC_PIN_URL.fullmatch(url)
+    if not m:
+        raise Refusal(f"tools/tools.lock URL {url!r} is not a pinned glibc source "
+                      "(https://raw.githubusercontent.com/OWNER/glibc/<40-hex commit>/PATH.c)")
+    return f"pinned glibc {m[2]} at commit {m[1][:12]}"
+
+
 def _pinned_libc_exception(path):
-    """Read only the licence header of the pinned libc_nonshared.a source."""
+    """Read only the licence header of the pinned libc_nonshared.a source; return it and the pin's label."""
     name = shown(path)
     try:
         data = path.read_bytes()
-        _, expected = lock_url(path.name)
+        url, expected = lock_url(path.name)
+        label = glibc_pin_label(url)
     except (OSError, Refusal) as e:
         raise Refusal(f"cannot load {name}: {e} (run tools/fetch.py)") from e
     if hashlib.sha256(data).hexdigest() != expected:
@@ -425,7 +443,7 @@ def _pinned_libc_exception(path):
     if not (end and header.startswith("/*") and "In addition to the permissions in the GNU Lesser General Public" in header
             and "unlimited" in header):
         raise Refusal(f"the link exception text was not found in {name} (run tools/fetch.py)")
-    return "\n".join(line.strip() for line in header[2:].strip().splitlines())
+    return "\n".join(line.strip() for line in header[2:].strip().splitlines()), label
 
 
 def _mingw_version(mingw):

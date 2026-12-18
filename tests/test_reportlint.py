@@ -77,6 +77,30 @@ def test_audit_per_commit_code_gate(tree, monkeypatch, path, summary, status, re
         assert tip in found[0][2] and "gate must show that rev" in found[0][2]
 
 
+# m7-carrysweep4 (retrotool30 review P3): the [H1] finding names which condition rejected a code-only gate line.
+@pytest.mark.parametrize("path,summary,status,revision,reason", [
+    ("src/a.c", "gate: 6/7 passed", "exit 0", "own", "summary `gate: 6/7 passed` is not every check passed"),
+    ("src/a.c", "gate: 7/7 passed", "exit 1", "own", "shows no `exit 0`"),
+    ("src/a.c", "gate: 7/7 passed", "exit 0 cancelled", "own", "names a failed, red, partial, timed-out or cancelled state"),
+    ("src/a.c", "no summary", "exit 0", "own", "has no `gate: N/N passed` summary"),
+    ("Makefile", "gate: 7/7 passed", "exit 0", "own", "changes a packer input"),
+    ("src/a.c", "gate: 7/7 passed", "exit 0", "other", None),
+    ("src/a.c", "gate: 7/7 passed", "exit 0", "missing", None),
+])
+def test_audit_per_commit_code_gate_names_the_reject_reason(tree, monkeypatch, path, summary, status, revision, reason):
+    import commitgate
+    monkeypatch.setattr(commitgate._gate(), "logo_inputs", lambda rev: [])
+    base = git(tree, "rev-parse", "HEAD")
+    tip = audit_commit(tree, path, "synthetic\n", "[tools] synthetic gate input")
+    token = {"own": tip[:10], "other": base, "missing": ""}[revision]
+    line = f"Source commit {token}: code-only commit gate MJS 261210-100455-3101ac, `{summary}`, {status}."
+    [finding] = ra.per_commit(tree, base, tip, [line], "make check per commit")
+    if reason:
+        assert "rejected: " in finding[2] and reason in finding[2]
+    else:
+        assert "rejected:" not in finding[2]
+
+
 @pytest.mark.parametrize("state,exit_code,summary,path,expected", [
     ("done", 0, "gate: 7/7 passed", "src/a.c", False),
     ("failed", 1, "gate: 6/7 passed", "src/a.c", True),

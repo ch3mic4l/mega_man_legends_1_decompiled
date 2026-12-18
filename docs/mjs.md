@@ -1018,8 +1018,13 @@ the image's `/opt/venv`. Only `tests/test_functest_portable.py` is allowed:
 its real reads are committed image recipe text and invented tmp_path files;
 scheduler and build calls are mocked, and real workers use synthetic binaries.
 MJS 261204-032149-ed6be2 proved 67 tests at 2f45c4986d on chris-compiler.
-The caller prints its retained input directory and job ID; wait with mjswake,
-collect logs, then remove that directory. Other test files are not authorized
+The caller prints its retained input directory and job ID; wait with mjswake
+and collect logs. Stages live in `~/.cache/mml-tmp/portable-pytest/`; an accepted
+submit writes the stage's receipt `job.json` (job id and key), and the next run removes only stages whose
+job `mjs status --json` confirms terminal (`done`, `failed`, `cancelled`, `lost`). A live job (`queued`, `starting`, `running`:
+the states MJS's job table uses before a terminal one) keeps its input quietly; an empty or unknown state, a failed status query
+and a stage without a readable receipt keep their input and print a `pytest-shard: GAP:` line
+(m7-carrysweep4fix1, m7-carrysweep4fix2; age is never a reason). Other test files are not authorized
 by this proof. This is an image route, not a native portable Python closure.
 
 Suite/tip split carry (farmmore1fix1): the host reused the sanitizer binary

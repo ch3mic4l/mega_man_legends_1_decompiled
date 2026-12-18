@@ -254,10 +254,14 @@ GLIBC_HEADER = ("/* Synthetic notice.\n"
                 "   Second paragraph.  */\n")
 
 
-def write_glibc_pin(pin, text):
+GLIBC_PIN_COMMIT = "0123456789abcdef0123456789abcdef01234567"
+GLIBC_PIN_URL = f"https://raw.githubusercontent.com/owner/glibc/{GLIBC_PIN_COMMIT}/stdlib/atexit.c"
+
+
+def write_glibc_pin(pin, text, url=GLIBC_PIN_URL):
     data = text.encode()
     pin.write_bytes(data)
-    entry = {"name": pin.name, "url": "https://example.org/atexit.c", "sha256": hashlib.sha256(data).hexdigest()}
+    entry = {"name": pin.name, "url": url, "sha256": hashlib.sha256(data).hexdigest()}
     (notices.ROOT / "tools/tools.lock").write_text(json.dumps({"tools": [entry]}))
 
 
@@ -278,7 +282,7 @@ def test_glibc_old_layout_uses_only_the_pinned_header(glibc_sources):
     _, pin = glibc_sources
     write_glibc_pin(pin, GLIBC_HEADER + "int outside_the_notice;\n")
     text, = notices.toolchain_sections({}, "linux", None)
-    assert "\nSource: bin/glibc-link-exception (pinned glibc 2.39 stdlib/atexit.c;" in text
+    assert "\nSource: bin/glibc-link-exception (pinned glibc stdlib/atexit.c at commit 0123456789ab;" in text
     assert text.endswith("LGPL-2.1+-with-link-exception (glibc)\n\nSynthetic notice.\n"
                          "In addition to the permissions in the GNU Lesser General Public\n"
                          "License, unlimited fixture permission.\n\nSecond paragraph.\n")
@@ -597,3 +601,50 @@ def test_readmes_quote_the_program_name():
     assert '"Add to app menu and desktop"' in linux and "Allow Launching" in linux
     assert 'Double-click "Mega Man Legends.exe"' in windows
     assert '& ".\\Mega Man Legends.exe" --play --headless --frames 2 --card1-scratch' in windows
+
+
+# m7-carrysweep4 (distglibc1 review #1): the glibc notice label comes from the tools.lock URL, never a hand-written version.
+def test_glibc_label_follows_a_pin_bump(glibc_sources):
+    _, pin = glibc_sources
+    bumped = "fedcba9876543210fedcba9876543210fedcba98"
+    write_glibc_pin(pin, GLIBC_HEADER, GLIBC_PIN_URL.replace(GLIBC_PIN_COMMIT, bumped).replace("stdlib/atexit.c", "csu/atexit.c"))
+    text, = notices.toolchain_sections({}, "linux", None)
+    assert "(pinned glibc csu/atexit.c at commit fedcba987654;" in text
+    assert "0123456789ab" not in text and "2.39" not in text
+
+
+@pytest.mark.parametrize("url", [
+    GLIBC_PIN_URL,                                                                           # nested path, 40-hex commit
+    f"https://raw.githubusercontent.com/bminor/glibc/{GLIBC_PIN_COMMIT}/atexit.c",           # file at the repository root
+    f"https://raw.githubusercontent.com/my-org.x/glibc/{GLIBC_PIN_COMMIT}/sysdeps/x86_64/start-1.c",
+])
+def test_glibc_pin_label_accepts_raw_commit_urls(url):
+    path = url.split(GLIBC_PIN_COMMIT + "/", 1)[1]
+    assert notices.glibc_pin_label(url) == f"pinned glibc {path} at commit 0123456789ab"
+
+
+@pytest.mark.parametrize("url", [
+    "https://example.org/atexit.c",                                                          # another host
+    "https://raw.githubusercontent.com/bminor/glibc/release/2.39/master/stdlib/atexit.c",    # a branch, not a commit
+    "https://raw.githubusercontent.com/bminor/glibc/glibc-2.39/stdlib/atexit.c",             # a tag name
+    "https://raw.githubusercontent.com/bminor/glibc/0123456789ab/stdlib/atexit.c",           # a short commit
+    f"https://raw.githubusercontent.com/bminor/glibc/{GLIBC_PIN_COMMIT.upper()}/stdlib/atexit.c",  # not lower-case hex
+    f"https://raw.githubusercontent.com/bminor/musl/{GLIBC_PIN_COMMIT}/stdlib/atexit.c",     # another repository
+    f"http://raw.githubusercontent.com/bminor/glibc/{GLIBC_PIN_COMMIT}/stdlib/atexit.c",     # not https
+    f"https://raw.githubusercontent.com/bminor/glibc/{GLIBC_PIN_COMMIT}/stdlib/atexit.c?x=1",  # a query
+    f"https://raw.githubusercontent.com/bminor/glibc/{GLIBC_PIN_COMMIT}/stdlib/atexit.c#L1",   # a fragment
+    f"https://raw.githubusercontent.com/bminor/glibc/{GLIBC_PIN_COMMIT}/../atexit.c",         # a dot segment
+    f"https://raw.githubusercontent.com/bminor/glibc/{GLIBC_PIN_COMMIT}/stdlib/atexit.h",     # not a C source
+    f"https://raw.githubusercontent.com/bminor/glibc/{GLIBC_PIN_COMMIT}/stdlib//atexit.c",    # an empty segment
+    "",
+])
+def test_glibc_pin_label_refuses_other_forms(url):
+    with pytest.raises(notices.Refusal, match="not a pinned glibc source"):
+        notices.glibc_pin_label(url)
+
+
+def test_glibc_old_layout_refuses_an_unpinned_url(glibc_sources):
+    _, pin = glibc_sources
+    write_glibc_pin(pin, GLIBC_HEADER, "https://example.org/atexit.c")
+    with pytest.raises(notices.Refusal, match="cannot load bin/glibc-link-exception: .*not a pinned glibc source"):
+        notices.toolchain_sections({}, "linux", None)
