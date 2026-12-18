@@ -7,7 +7,7 @@ that wording decides).
 
 **Naming files** [N0] (old place: Coder rules [C2], [C3]):
 - `docs/naming.md` holds the rules and an index only. A name row goes in `docs/naming/<unit>.md` (main: `main-80010000.md` below
-  0x80040000, `main-80040000.md` from there; `other.md` when the Address cell names no unit), under its task's `###` heading and table
+  0x80040000, `main-80040000.md` to 0x8007FFFF, `main-80080000.md` from 0x80080000 (m7-namesplit2); `other.md` when the Address cell names no unit), under its task's `###` heading and table
   header (add both for a new task); its prose in `docs/naming/notes.md` under the same heading.
 - A per-task naming section (`## m7-<task> r<N>`) goes at the end of `docs/naming-log/<unit>.md` of the unit the task changed most
   (`general.md` for none). Keep every committed file under 512 KiB.

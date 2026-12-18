@@ -857,6 +857,8 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-tailfinal2 r1: docs/hard/tail-final.md (F241, F109, F032 rows final; counts; open-levers section; ZERODIFF-Q1 (b) sentences), docs/hard/tail-census.md (F109, F032, F241 rows and counts), docs/hard.md (the same counts and lines), src/main/game_8002E3D0.c (Model_block_draw header comment only), docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | swfix | m7-tailfinal2b r1: docs/hard/tail-final.md, docs/hard/tail-census.md, docs/hard.md (summaries, counts, ZERODIFF-Q1 labels for the F241/F109/F032 final rows; documents only), docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | lane4 | m7-lintdebt3 r1: m7-lintdebt3 r1: `docs/claims.md` (own row), `src/main/game_80043F34.c` (Stage_pickup_spray: the two +0x3E stores), `src/main/game_800485E4.c` (the weapon-gauge draw: the +0x4F5 read), `src/main/game_80063BA8.c` (one D_80098A58 declaration); lint only, no byte change; BASE `39447a30ff`; local test: lane tip (orchestrator) | released |
+| decomp | m7-namesplit2 r1: m7-namesplit2 r1: `tools/namingsplit.py`, `tests/test_namingsplit.py`, `docs/naming/main-*.md`, `docs/naming-log/main-*.md`, `docs/naming.md`, `docs/naming-log.md`, `docs/lane-rules-naming.md`, `docs/lane-rules-history.md`, `docs/commands/functions.md`, `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
+| decomp | m7-namesplit2fix1 r1 (resumed after the 7/10 tip gate; second commit pair): `tools/namingsplit.py`, `tests/test_namingsplit.py`, `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
