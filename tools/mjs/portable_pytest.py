@@ -10,8 +10,11 @@ Other pytest files require a separate read/import/subprocess closure audit.
 import argparse
 import os
 from pathlib import Path
+import shutil
 import subprocess
+import sys
 import tempfile
+import time
 
 import mjs_priority
 import run as mjs_run
@@ -48,6 +51,41 @@ WORKER = r'''job=$(pwd -P); w=
 '''
 
 
+# m7-carrysweep4 (farmmore1fix1 review #1): staged bundles live in one tool-owned folder, not a task's scratch, and old ones are
+# pruned. MJS copies an --input when the job STARTS, so a stage is kept for STAGE_DAYS (far past any queue wait) and only then
+# removed. Only `pytest-*` folders directly in that folder are candidates; a link is never followed.
+SCRATCH = Path('.cache/mml-tmp/portable-pytest')
+STAGE_DAYS = 7
+
+
+def prune_stages(scratch, now=None, days=STAGE_DAYS):
+    """Remove `pytest-*` stage folders older than DAYS; return GAP lines for anything it could not judge or remove."""
+    now = time.time() if now is None else now
+    gaps = []
+    try:
+        entries = sorted(scratch.iterdir())
+    except FileNotFoundError:
+        return gaps
+    except OSError as e:
+        return [f'pytest-shard: GAP: cannot list {scratch} ({e}); nothing pruned']
+    for entry in entries:
+        if not entry.name.startswith('pytest-'):
+            continue
+        try:
+            st = entry.lstat()
+            if entry.is_symlink() or not entry.is_dir():
+                gaps.append(f'pytest-shard: GAP: {entry} is not a plain folder; left in place')
+                continue
+            if now - st.st_mtime < days * 86400:
+                continue
+            shutil.rmtree(entry)
+        except FileNotFoundError:
+            continue  # another caller pruned it first
+        except OSError as e:
+            gaps.append(f'pytest-shard: GAP: cannot prune {entry} ({e})')
+    return gaps
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('rev')
@@ -61,7 +99,9 @@ def main():
         saved = subprocess.check_output(['git', 'show', rev + ':' + name], cwd=ROOT)
         if saved != (ROOT / name).read_bytes():
             ap.error('runtime image inputs differ from revision: ' + name)
-    scratch = Path.home() / '.cache/mml-tmp/farmmore1fix1'
+    scratch = Path.home() / SCRATCH
+    for gap in prune_stages(scratch):
+        print(gap, file=sys.stderr, flush=True)
     scratch.mkdir(parents=True, exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix='pytest-', dir=scratch))
     bundle = stage / 'source.tar'
