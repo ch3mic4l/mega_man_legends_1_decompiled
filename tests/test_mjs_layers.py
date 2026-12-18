@@ -208,7 +208,7 @@ def test_staged_folder_holds_no_tools_or_submodules(tmp_path, fake, monkeypatch)
     cache = tmp_path / "cache"
     staged, digest, folders = portable_code.stage(sha, ["ninja"], "/x/" + SPLIT, "d" * 64, "split", root=repo, cache=cache)
     assert sorted(p.name for p in staged.iterdir()) == ["SHA256SUMS", "entry.py", "entry.sh", "layers.txt", "manifest.json",
-                                                       "repo.bundle"]
+                                                       "repo.bundle", "workbase.sh"]  # workbase.sh: m7-farmtail1fix1
     assert not any(p.suffix == ".tar" for p in staged.rglob("*"))
     listed = (staged / "layers.txt").read_text().split()
     assert listed == [f.name for f in folders]

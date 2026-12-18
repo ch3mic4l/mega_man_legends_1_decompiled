@@ -61,7 +61,8 @@ BASE = re.compile(r"code-base-([0-9a-f]{64})")
 SUBS = re.compile(r"code-subs-([0-9a-f]{64})")
 BASE_REF = "refs/mjs-base/base"  # the one ref of a base bundle (the commit is in base.json)
 SNAP = re.compile(r"[0-9a-f]{40}|split-[0-9a-f]{64}")
-ENTRY_FILES = ("tools/mjs/portable_code_entry.sh", "tools/mjs/portable_code_entry.py")
+# m7-farmtail1fix1: the third is the game entry, shipped as workbase.sh for its `--workbase` rule (local work folder on a farm node)
+ENTRY_FILES = ("tools/mjs/portable_code_entry.sh", "tools/mjs/portable_code_entry.py", "tools/mjs/game/entry.sh")
 LIMIT = 2 * 1024 ** 3  # the staged per-submission folder plus every layer, the base and the submodule folder (MJS refuses an input folder over 4 GiB)
 
 
@@ -444,7 +445,7 @@ def stage(sha, command, snapshot, snap_digest, snap_kind, refs=(), root=ROOT, ca
         manifest["subs"] = {"folder": subbed.name}
     mbytes = (json.dumps(manifest, sort_keys=True, indent=1) + "\n").encode()
     small = {"manifest.json": mbytes, "layers.txt": listing, "entry.sh": entry[ENTRY_FILES[0]],
-             "entry.py": entry[ENTRY_FILES[1]]}
+             "entry.py": entry[ENTRY_FILES[1]], "workbase.sh": entry[ENTRY_FILES[2]]}
     for old in sorted(cache.glob("code-*")):  # the same submission again (same key, same job): its complete folder as is
         if complete_stage(old) and (old / "manifest.json").read_bytes() == mbytes:
             return old, STAGE.fullmatch(old.name)[1], folders
