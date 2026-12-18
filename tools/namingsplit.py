@@ -663,12 +663,28 @@ def resplit_log_part(unit, text, cut, end, sub):
     return out
 
 
+INDEX_LINK = re.compile(r"\]\((naming(?:-log)?)/([^()]+?\.md)\)")
+
+
+def indexed_parts(hub, text):
+    """The part paths (docs/naming/<unit>.md, docs/naming-log/<unit>.md) the index of the split hub HUB links."""
+    d = NAMES_DIR if hub == NAMES else LOG_DIR
+    return {f"docs/{m.group(1)}/{m.group(2)}" for m in INDEX_LINK.finditer(hub_halves(hub, text)[1])
+            if f"docs/{m.group(1)}" == d}
+
+
 def resplit_texts(files, cuts=MAIN_CUTS):
     """{path: text} after the resplit of FILES ({path: text}: the two hubs and their parts): the main parts at CUTS and the
-    hubs' indexes listing the parts. Parts with nothing to move keep their text."""
+    hubs' indexes listing the parts. Parts with nothing to move keep their text. ValueError, before anything is computed,
+    when a part a hub's index lists is not among FILES (a lost part must fail, not vanish from the regenerated index)."""
     for hub in (NAMES, LOG):
         if hub not in files or not is_split(hub, files[hub]):
             raise ValueError(f"{hub}: not split (run `split` first; resplit works on docs/naming/ and docs/naming-log/)")
+    for hub in (NAMES, LOG):
+        missing = sorted(indexed_parts(hub, files[hub]) - set(files))
+        if missing:
+            raise ValueError(f"{hub}: its index lists part(s) that do not exist: {', '.join(missing)} "
+                             "(restore them; resplit writes nothing while one is missing)")
     out = dict(files)
     for hub, d, one in ((NAMES, NAMES_DIR, resplit_names_part), (LOG, LOG_DIR, resplit_log_part)):
         units = {p[len(d) + 1:-3] for p in files if p.startswith(d + "/") and p.endswith(".md")}
@@ -712,9 +728,16 @@ def verify_resplit(rev, top, new=None):
     subsequence of the part it was carved from), the prose and headings kept, and the hubs' indexes list the parts."""
     old = split_files(None, rev)
     on_disk = split_files(top, new)
-    # the tool's cuts and any the checked layout has (fail closed: a tree not yet resplit at MAIN_CUTS must not pass)
-    cuts = tuple(sorted(set(cuts_of(on_disk)) | set(MAIN_CUTS)))
+    # the declared cut table only: the checked layout never decides which cuts are valid (fail closed: a tree not yet
+    # resplit at MAIN_CUTS, or one with a cut outside MAIN_CUTS, must not pass)
+    cuts = MAIN_CUTS
     problems, report = [], []
+    for p in sorted(on_disk):
+        if p.startswith((NAMES_DIR + "/", LOG_DIR + "/")) and p.endswith(".md"):
+            c = part_cut(os.path.basename(p)[:-3])
+            if c is not None and c not in cuts:
+                problems.append(f"{p}: a main part at {c:#x}, a cut not in MAIN_CUTS "
+                                f"({', '.join(hex(x) for x in cuts)})")
     want = resplit_texts(old, cuts)
     for p in sorted(set(want) | set(on_disk)):
         if p.startswith((NAMES_DIR + "/main-", LOG_DIR + "/main-")) or p in (NAMES, LOG):

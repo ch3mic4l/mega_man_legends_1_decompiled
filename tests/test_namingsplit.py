@@ -657,3 +657,61 @@ def test_verify_resplit_finds_a_partial_or_wrong_result(two_repo, state):
 def test_the_repo_has_mains_three_parts():
     for d in ("docs/naming", "docs/naming-log"):
         assert {f.name for f in (ROOT / d).glob("main-*.md")} == {f"main-{c:08x}.md" for c in ns.MAIN_CUTS}
+
+
+# --- m7-namesplit2fix1: a missing indexed part; cuts outside the declared table -------------------------------------------------
+
+@pytest.fixture
+def three_repo(two_repo):
+    """two_repo resplit at MAIN_CUTS and committed: main in three parts."""
+    r = two_repo
+    assert tool(r, "resplit").returncode == 0
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "three parts")
+    return r
+
+
+@pytest.mark.parametrize("mode", ["check", "resplit"])
+@pytest.mark.parametrize("part", ["docs/naming/main-80010000.md", "docs/naming/main-80080000.md",
+                                  "docs/naming-log/main-80040000.md", "docs/naming/st05.md"])
+def test_resplit_fails_on_one_missing_indexed_part(three_repo, mode, part):
+    r = three_repo
+    assert part.rsplit("/", 1)[1][:-3] in (r / ("docs/naming.md" if part.startswith("docs/naming/") else
+                                                "docs/naming-log.md")).read_text()
+    (r / part).unlink()
+    before = {p: p.read_text() for p in (r / "docs").rglob("*.md") if p.is_file()}
+    res = tool(r, mode)
+    assert res.returncode == 2 and part in res.stderr and "do not exist" in res.stderr, (res.stdout, res.stderr)
+    assert {p: p.read_text() for p in (r / "docs").rglob("*.md") if p.is_file()} == before   # nothing written
+
+
+def test_resplit_texts_names_every_missing_part():
+    files = ns.resplit_texts(two_files())
+    del files["docs/naming/main-80010000.md"], files["docs/naming-log/main-80080000.md"]
+    with pytest.raises(ValueError, match="main-80010000.md"):
+        ns.resplit_texts(files)
+    files = ns.resplit_texts(two_files())
+    del files["docs/naming-log/main-80080000.md"]
+    with pytest.raises(ValueError, match="naming-log/main-80080000.md"):
+        ns.resplit_texts(files)
+
+
+def test_verify_rejects_a_cut_outside_main_cuts(two_repo):
+    """A consistent layout with an extra, undeclared cut (0x80060000): the rows conserved, the indexes right, yet not the
+    declared table's layout. verify must fail; the checked layout never decides which cuts are valid."""
+    r = two_repo
+    mid = r / "docs/naming/main-80040000.md"
+    mid.write_text(mid.read_text() + row("main 0x80060010", "Mid_hi"))
+    git(r, "commit", "-qam", "a row above 0x80060000")
+    extra = ns.resplit_texts(files_of(r), ns.MAIN_CUTS + (0x80060000,))
+    assert "Mid_hi" in extra["docs/naming/main-80060000.md"]
+    for rel, t in extra.items():
+        (r / rel).write_text(t)
+    res = tool(r, "verify", "HEAD")
+    assert res.returncode == 1 and "verify HEAD: FAIL" in res.stdout, res.stdout + res.stderr
+    assert "docs/naming/main-80060000.md: a main part at 0x80060000, a cut not in MAIN_CUTS" in res.stdout, res.stdout
+    git(r, "checkout", "-q", "--", ".")                                 # control: the declared table verifies
+    for f in (r / "docs").rglob("main-80060000.md"):
+        f.unlink()
+    assert tool(r, "resplit").returncode == 0
+    assert tool(r, "verify", "HEAD").returncode == 0
