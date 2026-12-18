@@ -64,4 +64,3 @@ def test_entry_builds_in_the_chosen_work_tree_and_removes_it():
     cleanup = text.split('cleanup() {', 1)[1].split('\n}', 1)[0]
     assert '[[ $work == "$scratch" ]] || rm -rf -- "$work"' in cleanup
     assert "trap 'rc=$?; phase cleanup; cleanup; phase cleaned; exit \"$rc\"' EXIT" in text
-
