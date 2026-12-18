@@ -68,7 +68,7 @@ extern s32 Nearobj_clear_count[] __asm__("Nearobj_count");
 void Nearobj_collide_pairs(void) {
     u32 i, j;
     u32 n;
-    u32 id_mask = 0xFF000000;
+    u32 id_mask = 0xFFu << 24; /* NearRec.link holds the object ID in its top byte. */
 
     PS1_DRAW_TIMER_LAST() = VSync(1);
     Nearobj_pick_screen_centre();
