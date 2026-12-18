@@ -746,7 +746,7 @@ void Stg_route_actor_step(StgRec *obj) {
     }
     Stg_route_actor_check_links(obj);
     PS1_FN(StgFn, St12_route_actor_mode_handlers[obj->f09])(obj);
-    if (*(u8 *)&obj->fF0 == 0 && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
+    if (*(u8 *)&obj->fF0 == 0 && pl->life < pl->life_max / 2 && !(D_80098A58 & 0x08000000)) {
         func_80053A08(0, 0x15);
         *(u8 *)&obj->fF0 = 1;
     }

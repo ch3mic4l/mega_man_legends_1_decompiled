@@ -1100,7 +1100,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
             pl = (PL_WORK *)D_800B51B0;
             pl->f00 |= 2;
             Actor_work_clear((u8 *)pl);
-            pl->life = pl->fB0;
+            pl->life = pl->life_max;
             Hud_life_gauge_release_hold();
             func_8002EE90(0x56, 0x80);
             obj->f04++;

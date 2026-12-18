@@ -881,7 +881,7 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
         pl->savedPos.x = 0x700;
         pl->savedPos.y = -0x25C;
         pl->savedPos.z = -0x4AA;
-        pl->f76 = 1;
+        pl->carry = 1;
         pl->savedRot.x = 0;
         pl->savedRot.y = 0;
         pl->savedRot.z = 0;
@@ -891,7 +891,7 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
         pl->savedFix.x = (u32)(s32)pl->savedPos.x << 16;
         pl->savedFix.y = (u32)(s32)pl->savedPos.y << 16;
         pl->savedFix.z = (u32)(s32)pl->savedPos.z << 16;
-        pl->fC0 = rec->f24;
+        pl->carry_addr = rec->f24;
         Camera_init_scene_motion(0, 0, 0);
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
         if (rec->f0B == 0) {
@@ -1012,7 +1012,7 @@ void St0d_step_boat_shop_lake_departure(StgRec *rec) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 2;
-        ((PL_WORK *)D_800B51B0)->f76 = 0;
+        ((PL_WORK *)D_800B51B0)->carry = 0;
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
         rec->f00 = 0;
         break;

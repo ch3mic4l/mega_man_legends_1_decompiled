@@ -59,7 +59,7 @@ void Shl_initialize_player_bound_effect(StgRec *rec) {
     rec->vel_x = (u32)(direction.vx * 5) >> 1;
     rec->vel_y = (u32)(direction.vy * 5) >> 1;
     rec->vel_z = (u32)(direction.vz * 5) >> 1;
-    origin = player->f3C8;
+    origin = player->weapon_pos;
     ((StgMove *)rec)->fix.x = (s32)((u32)(s32)origin.x << 16) + (s32)((u32)(s32)rec->vel_x << 10);
     ((StgMove *)rec)->fix.y = (s32)((u32)(s32)origin.y << 16) + (s32)((u32)(s32)rec->vel_y << 10);
     ((StgMove *)rec)->fix.z = (s32)((u32)(s32)origin.z << 16) + (s32)((u32)(s32)rec->vel_z << 10);
@@ -146,7 +146,7 @@ void Shl_update_player_bound_effect(StgRec *rec) {
             rec->vel_x = (u32)(work_vec.vx * 5) >> 1;
             rec->vel_y = (u32)(work_vec.vy * 5) >> 1;
             rec->vel_z = (u32)(work_vec.vz * 5) >> 1;
-            origin = ((PL_WORK *)D_800B51B0)->f3C8;
+            origin = ((PL_WORK *)D_800B51B0)->weapon_pos;
             ((StgMove *)rec)->fix.x = (s32)((u32)(s32)origin.x << 16) + (s32)((u32)(s32)rec->vel_x << 10);
             pos_x = ((StgRecPosHalves *)rec)->f1C_hi; /* PS1-layout */ /* read early (before the fix.y store) to match the original load order and register */
             ((StgMove *)rec)->fix.y = (s32)((u32)(s32)origin.y << 16) + (s32)((u32)(s32)rec->vel_y << 10);

@@ -6573,9 +6573,9 @@ void Stg_setup_lake_boat_encounter(StgRec *rec) {
         pl->pos2 = pl->pos;
         pl->fix2 = pl->fix;
         pl->rot2 = pl->rot;
-        pl->f76 = 1;
+        pl->carry = 1;
         pl->f74 = 0;
-        pl->fC0 = St0b_kind_12_actor;
+        pl->carry_addr = St0b_kind_12_actor;
         rec->f1C = 0;
         D_800A395E[0] = 1;
         D_800C1B93[0] = 1;

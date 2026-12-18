@@ -534,7 +534,7 @@ void Stg_step_woods_scene_player_cues(StgRec *scene) {
             player->fBD |= 0x10;
             scene->f06 = scene->f06 + 1;
         } else {
-            D_800C0F96[0] = player->f124;
+            D_800C0F96[0] = player->btn_forward;
         }
         break;
     case 1:
@@ -551,7 +551,7 @@ void Stg_step_woods_scene_player_cues(StgRec *scene) {
             player->fBD |= 0x10;
             scene->f06 = scene->f06 + 1;
         } else {
-            D_800C0F96[0] = player->f12A;
+            D_800C0F96[0] = player->btn_turn_right;
         }
         break;
     case 2:

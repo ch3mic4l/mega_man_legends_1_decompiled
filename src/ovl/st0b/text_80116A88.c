@@ -658,7 +658,7 @@ void Stg_lake_finish_spawn_waves(StgRec *rec) {
         }
         break;
     case 5:
-        pl->f76 = 0;
+        pl->carry = 0;
         pl->f449 = 0;
         *(u16 *)((u8 *)pl + 0x44) = 0; /* PS1-layout */
         *(u16 *)((u8 *)pl + 0x46) = 0; /* PS1-layout */
@@ -792,7 +792,7 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
         }
         break;
     case 7:
-        player->f76 = 0;
+        player->carry = 0;
         player->f449 = 0;
         *(u16 *)((u8 *)player + 0x44) = 0; /* PS1-layout */
         *(u16 *)((u8 *)player + 0x46) = 0; /* PS1-layout */
