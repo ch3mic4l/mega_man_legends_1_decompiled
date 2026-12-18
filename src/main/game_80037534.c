@@ -1866,16 +1866,6 @@ extern s8 Game_stage[], Stage_choice_group_by_stage[];
 extern u8 Stage_city_hall_level_choices[][7]; /* Choice states indexed by level and IDX slot. */
 extern s32 Stage_choice_words[]; /* per group, 0x80 words of 2-bit choices for the 16 records of a block (0x200 bytes a group) */
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence test src/pc/functest/Stage_idx_apply_choices.c (an asm model on the whole RAM, the calls recorded).
- * Objects outside the -G32 gp window are declared [] here, a MATCHING form (the m7-swfix17 ruling, docs/compiler.md "Extern redeclaration").
- * m7-lane6big10: 15,922 -> 312 (`tools/diff.py Stage_idx_apply_choices --nonmatching`: 57 lines, the asm's 1,068 B; the old form 760 B). The forms, each
- * measured: the table as three nested loops over [2][2][4] and the walk as 0x800 records in blocks of 16, one choice word read per block
- * (`base[i >> 4]`; together 6,791), the record number written `i + j` at each use (a local of its own is strength-reduced: 4,972); the
- * halfword +6 through the literal `STAGE_IDX + 6` (the asm's hoisted 0x8015C006: 1,082 from 3,207); the walk reusing the table's `i` / `j`
- * (NEEDED: the asm's saved registers and spill slots; fresh counters 547, the other pairs 337 to 397, `k` outer with `i = k + j` 982).
- * Left: register choice only (the walk's outer counter in s5 against the asm's s3, the table loop's pointer and `k` swapped); every
- * declaration order gives the same. */
 extern u32 Stage_choice_node_keys[2][2][4]; /* the 16 keys of Stage_idx_apply_choices's table: [untagged][choice - 1][group] */
 extern s16 D_8015D554[], D_8015D7A0[]; /* two vectors of three halfwords in the stage window */
 s32 func_8003AC24(s32 key);
@@ -1889,13 +1879,14 @@ extern u8 Stage_downtown_setup_request[], Stage_city_hall_setup_request[]; /* Ga
  * names, the choice by the choice and by whether the object is a 0x8100xxxx-tagged one in stage 5 or 6). Before that, in stage 6, two
  * vectors in the stage window are set from Stage_choice_get_for_stage's answers for 0x1C7 and 0x1F8. The first record's word is 1 during the walk and
  * 0 after it. Nothing runs when the stage's group byte Stage_choice_group_by_stage is negative. */
+#ifdef NON_MATCHING
 void Stage_idx_apply_choices(void) {
     s32 tbl[2][2][4];
     s32 stage, grp, i, j, k;
     u32 bits;
     s32 *base;
 
-    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) { /* the asm reads the two request bytes with one lhu (no read macro on this branch yet: FUNCTIONAL only) */
+    if (Stage_downtown_setup_request[0] != 0 || Stage_city_hall_setup_request[0] != 0) {
         Stage_choice_setup();
     }
     stage = Game_stage[0];
@@ -1933,7 +1924,7 @@ void Stage_idx_apply_choices(void) {
     }
     base = &Stage_choice_words[grp * 0x80];
     /* PS1-layout: the halfword +6 of record i + j reached as STAGE_IDX + 6 + (i + j) * 12 (IdxRecord is 12 bytes) */
-    for (i = 0; i < 0x800; i += 16) { /* NEEDED: i and j reused from the table loops (see above) */
+    for (i = 0; i < 0x800; i += 16) { /* NEEDED: i and j reused from the table loops */
         bits = base[i >> 4];
         for (j = 0; j < 16; j++) {
             if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[i + j].node == 0) {
@@ -1971,7 +1962,93 @@ void Stage_idx_apply_choices(void) {
     ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 0;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Stage_idx_apply_choices);
+/* PS1EXACT(M1 F060-Q1 / P5): two loop wrappers raise k's register priority. The d stores stride across records. */
+void Stage_idx_apply_choices(void) {
+    s32 tbl[2][2][4];
+    s32 grp, stage, i, j, k;
+    u32 bits;
+    s32 *base;
+
+    if (PS1_GET_BYTE_PAIR_HALF(Stage_downtown_setup_request[0], Stage_city_hall_setup_request[0]) != 0) {
+        Stage_choice_setup();
+    }
+    stage = Game_stage[0];
+    grp = Stage_choice_group_by_stage[stage];
+    if (grp < 0) {
+        return;
+    }
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 1;
+    for (i = 0; i < 2; i++) {
+        for (j = 0; j < 2; j++) {
+            for (k = 0; k < 4; k++) {
+                tbl[i][j][k] = func_8003AC24(Stage_choice_node_keys[i][j][k]);
+            }
+        }
+    }
+    if (Game_stage[0] == STAGE_CITY_HALL) {
+        if ((u32)(Stage_choice_get_for_stage(6, 0x1C7) - 1) < 2) {
+            D_8015D554[0] = -0x1200;
+            D_8015D554[1] = -0x300;
+            D_8015D554[2] = 0xA00;
+        } else {
+            D_8015D554[0] = -0x11F0;
+            D_8015D554[1] = -0x300;
+            D_8015D554[2] = 0xA10;
+        }
+        if ((u32)(Stage_choice_get_for_stage(6, 0x1F8) - 1) < 2) {
+            D_8015D7A0[0] = 0x2000;
+            D_8015D7A0[1] = -0x300;
+            D_8015D7A0[2] = 0xE00;
+        } else {
+            D_8015D7A0[0] = 0x2010;
+            D_8015D7A0[1] = -0x300;
+            D_8015D7A0[2] = 0xE10;
+        }
+    }
+    base = &Stage_choice_words[grp * 0x80];
+    /* PS1-layout: step six halfwords from the first d field for each 12-byte record. */
+    for (k = 0; k < 0x800;) {
+        bits = base[k >> 4];
+        for (j = 0; j < 16; j++) {
+            if (((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[k + j].node == 0) {
+                return;
+            }
+            if (k + j != 0) {
+                switch ((bits >> (j * 2)) & 3) {
+                case 0:
+                    (&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].d)[(k + j) * 6] = 0;
+                    break;
+                case 1:
+                    (&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].d)[(k + j) * 6] = 100;
+                    if ((u32)(stage - 5) < 2 && (*PS1_P(u32, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[k + j].node) & 0xFFFF0000) == 0x81000000) {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[k + j].node =
+                            tbl[0][0][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[k + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    } else {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[k + j].node =
+                            tbl[1][0][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[k + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    }
+                    break;
+                case 2:
+                    (&((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].d)[(k + j) * 6] = 200;
+                    if ((u32)(stage - 5) < 2 && (*PS1_P(u32, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[k + j].node) & 0xFFFF0000) == 0x81000000) {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[k + j].node =
+                            tbl[0][1][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[k + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    } else {
+                        ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[k + j].node =
+                            tbl[1][1][(*PS1_KUSEG_P(u32, PS1_P(StgNode, ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[k + j].node)->sub[0] & PSX_TAG_ADDR_MASK) >> 14) & 3];
+                    }
+                    break;
+                }
+            }
+        }
+        do {
+            do {
+                k += 16;
+            } while (0);
+        } while (0);
+    }
+    ((IdxRecord *)MEMMAP_PTR(STAGE_IDX))[0].node = 0;
+}
 #endif
 
 void Stage_prepare_downtown_city_hall(void);
