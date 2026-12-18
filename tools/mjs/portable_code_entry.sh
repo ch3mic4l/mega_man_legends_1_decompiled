@@ -13,10 +13,10 @@ export PATH
 LC_ALL=C
 export LC_ALL
 gap() { echo "MJS GAP: portable code half needs standard $1" >&2; exit 2; }
-# every external tool this script runs unconditionally (sha256sum, cut, sed, head, realpath, rm, mkdir, tar, find, wc), then
+# every external tool this script runs unconditionally (sha256sum, cut, sed, head, realpath, rm, mkdir, tar, find, wc, mktemp), then
 # the ones entry.py and the gate's commands need (grep, tail, nice, bash, sha1sum); tests/test_gate_portable.py runs this
 # script with exactly this list on PATH (it must reach the handover) and with each one removed (it must stop here)
-for tool in sha256sum cut sed head realpath rm mkdir tar grep tail nice bash sha1sum find wc; do
+for tool in sha256sum cut sed head realpath rm mkdir tar grep tail nice bash sha1sum find wc mktemp; do
     command -v "$tool" >/dev/null 2>&1 || gap "$tool"
 done
 [ "$#" -ge 5 ] || { echo "portable-code: STAGED DIGEST LAYERSET SNAPSHOT CMD... required" >&2; exit 2; }
@@ -50,6 +50,19 @@ if [ -n "${MJS_SCRATCH:-}" ]; then
         "work tree in the job folder" >&2
 else
     echo "portable-code: no MJS_SCRATCH (older MJS or a local run): work tree in the job folder" >&2
+fi
+# m7-farmtail1fix1: on a farm node MJS's scratch is NFS; the game entry's `--workbase` rule (staged as workbase.sh, hashed in
+# SHA256SUMS) then names a local folder (default /var/tmp; MML_ENTRY_LOCAL_DIRS) and the work tree goes to a private folder there
+# (cleanup below removes it). Local scratch, no scratch, or a stage without workbase.sh: as before.
+if [ -n "$work" ] && [ -f "$staged/workbase.sh" ]; then
+    base=$(MML_ENTRY_LOCAL_MIN_KB=${MML_ENTRY_LOCAL_MIN_KB:-8388608} \
+        bash "$staged/workbase.sh" --workbase "$scratch" ${MML_ENTRY_LOCAL_DIRS:-/var/tmp} </dev/null) || base=
+    case "$base" in
+        /*) if [ "$base" != "$scratch" ] && [ -d "$base" ]; then
+                work=$(mktemp -d "$base/code-work.XXXXXX")
+                echo "portable-code: scratch $scratch is a network filesystem: work tree in local $work" >&2
+            fi ;;
+    esac
 fi
 [ -n "$work" ] || work=$job/code-work
 # Only requested outputs alongside code-work should travel back with the job.
