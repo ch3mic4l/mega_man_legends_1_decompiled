@@ -616,6 +616,9 @@ no log on scratch, no pidfile read in the trap). Still escapes: a holder of anot
 in a nested PID namespace, one SIGKILL cannot end (D state: `MJS GAP: cleanup: ... survived SIGKILL`), and a descendant
 that kept no write end, left the session and cleared the token (it does not hold the pipe, so it does not hold MJS). An
 entry stopped before it reads the command's pid (a signal during the command) scans the token and the job pipe only.
+Repro (`env -i setsid /bin/sleep 300 &`, then `exit 3`): MJS 261215-043535-005033 printed `exit=3` at 04:43:32, one
+`left behind` line for the sleep (`fds: 1=pipe:[...](job-stdout)`), `cleaned` at 04:44:14 (the work-tree rm) and MJS ended
+the job at 04:44:19 with exit 3; the 300 s sleep held nothing.
 
 ## Code-only jobs
 
