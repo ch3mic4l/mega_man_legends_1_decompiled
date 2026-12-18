@@ -1,5 +1,5 @@
 """tools/mjs/portable_pytest.py: stage receipts, the terminal-state prune and the caller's exits
-(m7-carrysweep4; m7-carrysweep4fix1, carrysweep4 review #1/#2).
+(m7-carrysweep4; m7-carrysweep4fix1, carrysweep4 review #1/#2; m7-carrysweep4fix2, live vs unknown states).
 
 Synthetic folders under tmp_path only; MJS, git and the archive are stubbed; no disc data.
 """
@@ -52,11 +52,30 @@ def test_confirmed_terminal_stage_is_removed(tmp_path, state):
     assert not old.exists()
 
 
-@pytest.mark.parametrize("state", ["queued", "starting", "running", "unknown", "paused"])
-def test_old_live_or_unknown_state_survives(tmp_path, state):
+def test_live_set_is_mjs_documented_set():
+    """Oracle: a fixed table (MJS mjs/db.py: 'queued' + ACTIVE; docs/mjs.md), never derived from the tool's own set."""
+    assert pyt.LIVE == {"queued", "starting", "running"} and not (pyt.LIVE & pyt.TERMINAL)
+
+
+@pytest.mark.parametrize("state", ["queued", "starting", "running"])
+def test_old_live_state_survives_quietly(tmp_path, state):
     old = stage(tmp_path, "pytest-a")
     assert pyt.prune_stages(tmp_path, status=states({JOB: state})) == []
     assert (old / "source.tar").exists()
+
+
+@pytest.mark.parametrize("state", [
+    "unknown",    # a word MJS never uses
+    "paused",     # not a state docs/mjs.md or MJS documents
+    "",           # empty state string
+    "Done",       # a terminal name in another case: not accepted as terminal
+    "running ",   # a live name with trailing space: not accepted as live
+])
+def test_unknown_state_survives_with_gap(tmp_path, state):
+    old = stage(tmp_path, "pytest-a")
+    [gap] = pyt.prune_stages(tmp_path, status=states({JOB: state}))
+    assert gap.startswith("pytest-shard: GAP:") and repr(state) in gap and "neither live nor terminal" in gap
+    assert "left in place" in gap and (old / "source.tar").exists()
 
 
 def test_failed_status_query_survives_with_gap(tmp_path):

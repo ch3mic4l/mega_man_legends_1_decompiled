@@ -56,13 +56,18 @@ WORKER = r'''job=$(pwd -P); w=
 # m7-carrysweep4fix1 (carrysweep4 review #1): MJS copies an --input when the job STARTS and a queue wait has no proven bound, so
 # age proves nothing. Each accepted submit leaves a receipt (RECEIPT: the MJS job id and key) in its stage; the next run removes
 # a stage only when `mjs status` confirms that job reached a terminal state (the policy of portable.prune, docs/mjs.md
-# "Source-only portable kinds"). Queued, running and unknown jobs keep their input; a stage without a readable receipt (a submit
-# that failed, timed out or is still in progress) stays and prints a GAP line. Only `pytest-*` folders directly in that folder
+# "Source-only portable kinds"). Queued, starting and running jobs keep their input quietly; an empty or unknown state keeps
+# it with a GAP line; a stage without a readable receipt (a submit that failed, timed out or is still in progress) stays
+# and prints a GAP line. Only `pytest-*` folders directly in that folder
 # are candidates; a link is never followed.
 SCRATCH = Path('.cache/mml-tmp/portable-pytest')
 RECEIPT = 'job.json'
 JOB_ID = re.compile(r'[0-9]{6}-[0-9]{6}-[0-9a-f]{6}')
 TERMINAL = frozenset({'done', 'failed', 'cancelled', 'lost'})  # the set portable.prune uses
+# m7-carrysweep4fix2 (carrysweep4fix1 review P2): the live states MJS documents (mjs/db.py: 'queued' plus ACTIVE 'starting',
+# 'running'; docs/mjs.md "Source-only portable kinds"). A live job keeps its stage quietly; any other state (empty, unknown,
+# a name MJS may add later) also keeps it but prints a GAP line, so a state this tool does not know is never silent.
+LIVE = frozenset({'queued', 'starting', 'running'})
 
 
 class StatusError(Exception):
@@ -127,8 +132,11 @@ def prune_stages(scratch, status=None):
             except StatusError as e:
                 gaps.append(f'pytest-shard: GAP: {entry}: {e}; left in place')
                 continue
+            if state in LIVE:
+                continue  # MJS may still copy this input
             if state not in TERMINAL:
-                continue  # queued, running or another live state: MJS may still copy this input
+                gaps.append(f'pytest-shard: GAP: {entry}: MJS state {state!r} is neither live nor terminal; left in place')
+                continue
             shutil.rmtree(entry)
         except FileNotFoundError:
             continue  # another caller pruned it first
