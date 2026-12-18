@@ -209,10 +209,6 @@ u32 *Effect_take_line_primitive(void) {
 }
 
 extern u8 Fog_depth_factors[]; /* a 32-entry byte table: the fog factor by depth */
-#ifdef NON_MATCHING
-/* FUNCTIONAL: the line's RTPT consumes a third vertex left over on the original stack.
- * Supply a defined third vertex. Equivalence test: src/pc/functest/Effect_draw_queued_sprites.c. */
-
 #define SPAD(o) MEMMAP_PTR(SCRATCHPAD(o))
 
 /* Draws the effect records queued in Effect_sprite_queue (count in Effect_sprite_queue_count, reset to 0) as primitives built in place in the records themselves. The
@@ -223,6 +219,8 @@ extern u8 Fog_depth_factors[]; /* a 32-entry byte table: the fog factor by depth
  * with the colour depth-cued through DPCS and the fog word at scratchpad 0xE0 or-ed into +0xC unless the flag word +0x20 has bit 3.
  * Any other type: the records' two vectors (+8/+0x10 and +0) are projected and the record becomes a line (tag length 4, linked at the mean depth / 16)
  * preceded by the two-word primitive at +0x14. */
+#ifdef NON_MATCHING
+/* The PC supplies a defined third vertex on the line path. See src/pc/functest/Effect_draw_queued_sprites.c. */
 void Effect_draw_queued_sprites(void) {
     s32 mac[3];   /* MAC1..3 (a sprite), SZ1..3 (a line) */
     SVECTOR v[3]; /* the three corners for RTPT */
@@ -348,10 +346,126 @@ void Effect_draw_queued_sprites(void) {
         }
     }
 }
-#undef SPAD
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8002D004", Effect_draw_queued_sprites);
+/* PS1EXACT(FP5-Q5 / P5 unset-local): the line path leaves all three components of the third RTPT vertex unset. */
+void Effect_draw_queued_sprites(void) {
+    s32 mac[3];   /* MAC1..3 (a sprite), SZ1..3 (a line) */
+    SVECTOR v[3]; /* the three corners for RTPT */
+    s16 sxy[2];   /* SXY2: the projected position, then the first corner */
+    s16 sxy1[2];  /* the second corner */
+    u32 rgb;      /* the depth-cued colour */
+    u32 n;
+    u32 i;
+    u32 *id;
+    u8 *rec;
+    u32 *slot;
+    s32 r, x, y, z;
+    u32 xy, zw;
+
+    n = Effect_sprite_queue_count;
+    id = SPAD(0x100);
+    id[0] = 0x1000;
+    id[1] = 0;
+    id[2] = 0x1000;
+    id[3] = 0;
+    id[4] = 0x1000;
+    id[5] = 0;
+    id[6] = 0;
+    id[7] = 0;
+    Effect_sprite_queue_count = 0;
+    gte_ctc2_rt(SPAD(8));
+    gte_ctc2_tr(SPAD(8));
+    for (i = 0; i < n; i++) {
+        rec = PS1_P(u8, Effect_sprite_queue[i]);
+        if ((rec[7] >> 5) == 1) { /* PS1-layout */
+            xy = *(u32 *)(rec + 8); /* PS1-layout */
+            zw = *(u32 *)(rec + 0x10); /* PS1-layout */
+            *(u32 *)&v[0] = xy;
+            *(u32 *)&v[0].vz = zw;
+            gte_ldv0(v);
+            gte_ld_wait();
+            gte_mvmva(1, 0, 0, 0, 0);
+            gte_swc2_mac(mac);
+            if ((s32)(*(u16 *)SPAD(6) << 2) < mac[2] || mac[2] < 0xC0) {
+                continue;
+            }
+            gte_ld_wait();
+            gte_rtps();
+            gte_swc2(14, sxy, 0);
+            if ((u16)(sxy[0] + 0x160) > 0x400) {
+                continue;
+            }
+            if ((u16)(sxy[1] + 0x88) > 0x400) {
+                continue;
+            }
+            gte_ctc2_rt(id);
+            gte_ctc2_tr(id);
+            r = *(s32 *)(rec + 0x18); /* PS1-layout */
+            x = mac[0];
+            y = mac[1];
+            z = mac[2];
+            v[0].vx = x - r;
+            v[0].vy = y - r;
+            v[1].vx = x + r;
+            v[1].vy = y + r;
+            v[2].vx = x;
+            v[2].vy = y;
+            v[0].vz = v[1].vz = v[2].vz = z;
+            gte_ldv3(v);
+            gte_ld_wait();
+            gte_rtpt();
+            slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + (z >> 3);
+            if (*(u32 *)(rec + 0x20) & 8) { /* PS1-layout */
+                addPrimLen(slot, rec, 9);
+            } else {
+                *(u32 *)SPAD(0xE0) = Fog_depth_factors[(z / 0x200) & 0x1F] << 16;
+                gte_lwc2(6, rec + 4, 0); /* PS1-layout */
+                gte_ld_wait();
+                gte_dpcs();
+                addPrimLen(slot, rec, 9);
+                gte_swc2(22, &rgb, 0);
+                *(u32 *)(rec + 4) = rgb; /* PS1-layout */
+                *(u32 *)(rec + 0xC) |= *(u32 *)SPAD(0xE0); /* PS1-layout */
+            }
+            gte_swc2(12, rec + 8, 0); /* PS1-layout */
+            gte_swc2(12, sxy, 0);
+            gte_swc2(13, rec + 0x20, 0); /* PS1-layout */
+            gte_swc2(13, sxy1, 0);
+            *(u32 *)(rec + 0x10) = ((u32)(s32)sxy[1] << 16) | (u16)sxy1[0]; /* PS1-layout */
+            *(u32 *)(rec + 0x18) = ((u32)(s32)sxy1[1] << 16) | (u16)sxy[0]; /* PS1-layout */
+            gte_ctc2_rt(SPAD(8));
+            gte_ctc2_tr(SPAD(8));
+        } else {
+            xy = *(u32 *)(rec + 8); /* PS1-layout */
+            zw = *(u32 *)(rec + 0x10); /* PS1-layout */
+            *(u32 *)&v[0] = xy;
+            *(u32 *)&v[0].vz = zw;
+            *(u32 *)&v[1] = *(u32 *)rec;
+            v[1].vz = v[0].pad;
+            /* RTPT takes V2 from the previous sprite or whatever was already on the stack. */
+            PS1_RESIDUE(v[2].vx);
+            PS1_RESIDUE(v[2].vy);
+            PS1_RESIDUE(v[2].vz);
+            gte_ldv3(v);
+            gte_ld_wait();
+            gte_rtpt();
+            PSX_TAG_WORD(rec + 0x14) = (2 << PSX_TAG_LEN_SHIFT) | PSX_LINK(rec); /* PS1-layout */
+            *(u32 *)(rec + 0x1C) = 0; /* PS1-layout */
+            gte_swc2(17, mac, 0);
+            gte_swc2(18, mac, 4);
+            gte_swc2(19, mac, 8);
+            if ((s32)(*(u16 *)SPAD(6) << 2) < mac[0] || mac[0] < 0xC0) {
+                continue;
+            }
+            slot = PS1_P(u32, *(u32 *)SPAD(0x3C)) + ((mac[0] + mac[1]) >> 4);
+            addPrimsLen(slot, rec + 0x14, rec, 4); /* PS1-layout */
+            gte_swc2(12, rec + 8, 0); /* PS1-layout */
+            gte_swc2(13, rec + 0x10, 0); /* PS1-layout */
+        }
+    }
+}
 #endif
+#undef SPAD
 
 extern MATRIX Effect_square_matrix[];
 typedef struct {

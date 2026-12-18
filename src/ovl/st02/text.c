@@ -1292,7 +1292,84 @@ void Stg_scene_step_start(StgHdlRec *scene) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st02/nonmatchings/text", Stg_scene_step_start);
+/* PS1EXACT(M7/P5 incompatible-call): leave the unused third CD argument in a2. */
+void Stg_scene_step_start(StgHdlRec *scene) {
+    switch (((StgRec *)scene)->f04) {
+    case 0:
+        if (func_80042238(D_800B51B0) != 0) {
+            ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
+            ((StgRec *)scene)->f04 += 1;
+        }
+        return;
+    case 1:
+        Cd_enqueue_4_id(0x20000004);
+        ((StgRec *)scene)->f04 += 1;
+        return;
+    case 2:
+        if (Cd_is_reading() != 0) {
+            *(s32 *)((u8 *)scene + 0xC) = 0x14; /* PS1-layout */
+            ((StgRec *)scene)->f04 += 1;
+        }
+        return;
+    case 3:
+        *(u32 *)((u8 *)scene + 0xC) -= 1u; /* PS1-layout: MIPS countdown wraps. */
+        if (*(s32 *)((u8 *)scene + 0xC) == 0) { /* PS1-layout */
+            Fade_start_task(2);
+            ((StgRec *)scene)->f04 += 1;
+        }
+        return;
+    case 4:
+        Stg_scene_init_script(scene);
+        ((StgRec *)scene)->f04 += 1;
+        /* fallthrough */
+    case 5:
+        if (Fade_timer == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
+            Fade_start_task(0xA);
+            ((StgRec *)scene)->f04 += 1;
+        }
+        /* fallthrough */
+    case 6:
+        Stg_run_row_handler(scene);
+        Camera_step_scene_script();
+        if (St02_color_overlay_on != 0) {
+            Stg_draw_color_overlay(St02_color_overlay_r, St02_color_overlay_g, St02_color_overlay_b, St02_color_overlay_blend_mode);
+        }
+        switch (St02_start_scene_camera_offset_mode) {
+        case 0:
+            D_800BC7D4 = 0;
+            break;
+        case 1:
+            D_800BC7D4 = St02_start_scene_camera_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 3] * 0x10000;
+            break;
+        case 2:
+            Camera_view_offset_x = St02_start_scene_camera_x_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(2)) & 1] * 0x10000;
+            break;
+        }
+        Scene_step_script_record();
+        if (((StgRec *)scene)->f04 == 6 && Fade_timer == 0) {
+            D_800C356C = 2;
+            Stage_request_stage = 3;
+            Stage_request_entry = 1;
+            D_800C3560 = 0;
+            D_800C3562 = 0;
+            D_800C3564 = 0;
+            D_800C356A = 0;
+            D_800C356D = 0;
+            D_800C3571 = 0xFF;
+            D_800C3570 = 2;
+            Sce_flag_clear(0x600);
+            Sce_flag_clear(0);
+            ((StgRec *)scene)->f00 = 0;
+            /* +0xC is not consumed for routine 1: Cd_state_dispatch -> Cd_fade_pause_for_reseek. */
+            ((void (*)(s32, s32))Cd_enqueue_2)(0, 1);
+            ((PL_WORK *)D_800B51B0)->f00 |= 1;
+            Actor_work_clear(D_800B51B0);
+        }
+        return;
+    default:
+        return;
+    }
+}
 #endif
 
 void func_8002F9C4(u8 *arg0, u8 *arg1);

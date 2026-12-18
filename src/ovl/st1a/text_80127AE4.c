@@ -1260,11 +1260,11 @@ void MainGate_count_down_owner_orbit_sprite(StgRec *record) {
     }
 }
 
+extern u32 Scene_slot_actors[];
+extern u32 St1a_orbit_sprite_default_f26[], St1a_orbit_sprite_scene_f26[];
 #ifdef NON_MATCHING
 PS1_LAYOUT(StgFx, 0x48);
 extern u8 St1a_orbit_sprite_frame_first[], St1a_orbit_sprite_frame_second[];
-extern u32 Scene_slot_actors[];
-extern u32 St1a_orbit_sprite_default_f26[], St1a_orbit_sprite_scene_f26[];
 extern s16 St1a_orbit_sprite_f24[], St1a_orbit_sprite_radii[], St1a_orbit_sprite_y_offsets[];
 /* Places an orbit sprite relative to its owner and the active player.
  * Reads signed table selectors and sequences trig calls before table reloads.
@@ -1304,7 +1304,52 @@ void Stg_place_owner_orbit_sprite(u8 *record) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_80127AE4", Stg_place_owner_orbit_sprite);
+PS1_LAYOUT(StgFx, 0x48);
+typedef struct {
+    s16 size;   /* 0x00 */
+    s16 radius; /* 0x02 */
+    u16 height; /* 0x04 */
+    s16 pad;    /* 0x06 */
+} OrbitPlace;
+typedef struct {
+    u8 u, v;
+} OrbitUV;
+extern OrbitPlace St1a_orbit_sprite_f24[];
+extern OrbitUV St1a_orbit_sprite_frame_first[];
+typedef struct {
+    u8 pad0[8];
+    u16 id; /* 0x08 */
+} SceneIdView;
+/* PS1EXACT(M34 scene view): Read the two scene bytes as a single halfword member. */
+void Stg_place_owner_orbit_sprite(u8 *record) {
+    SceneIdView *scene = (SceneIdView *)D_800C4C48;
+    StgFx *sprite = (StgFx *)record;
+    StgRec *owner = (StgRec *)func_80036294((s8)sprite->f0C);
+    StgRec *player = PS1_P(StgRec, Scene_slot_actors[0]);
+    s32 angle;
+    u32 shade;
+
+    sprite->f1C = owner->f38.x;
+    sprite->f1E = owner->f38.y;
+    sprite->f20 = owner->f38.z;
+    angle = ratan2(player->pos.x - sprite->f1C, player->pos.z - sprite->f20) & 0xFFF;
+    sprite->f1C += (rsin(angle) * St1a_orbit_sprite_f24[(s8)sprite->f0E].radius) >> 12;
+    sprite->f1E -= St1a_orbit_sprite_f24[(s8)sprite->f0E].height;
+    sprite->f20 += (rcos(angle) * St1a_orbit_sprite_f24[(s8)sprite->f0E].radius) >> 12;
+    sprite->f22 = St1a_orbit_sprite_frame_first[sprite->f0F].u;
+    sprite->f23 = St1a_orbit_sprite_frame_first[sprite->f0F].v;
+    sprite->f24 = St1a_orbit_sprite_f24[(s8)sprite->f0E].size;
+    sprite->f26 = St1a_orbit_sprite_default_f26[(s8)sprite->f0D];
+    shade = sprite->f0B * 6;
+    sprite->f18 = 0x2E000000 | (shade << 16) | (shade << 8) | shade;
+    sprite->f14 = 0x3DC0002E;
+    if (scene->id == 0x1B00) {
+        sprite->f26 = St1a_orbit_sprite_scene_f26[(s8)sprite->f0D];
+    }
+    if (scene->id == 0x1C00) {
+        sprite->f26 = St1a_orbit_sprite_scene_f26[(s8)sprite->f0D];
+    }
+}
 #endif
 
 /* Calls St1a_indexed_near_effect_states[f08](rec). */

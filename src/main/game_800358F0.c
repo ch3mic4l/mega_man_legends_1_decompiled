@@ -760,10 +760,7 @@ void Scene_apply_environment(u8 *tile_texture_rows, u8 *fog_record) {
 extern u8 Pool_child_effect_records[], Actor_effect_counts_by_class[], Actor_effect_limits[]; /* [] for the NON_MATCHING link (outside the gp window) */
 extern s8 D_800B5320[], Player_mode6_effect_limit_row[], Player_effect_limit_rows[]; /* [] for the NON_MATCHING link (outside the gp window) */
 
-/* FUNCTIONAL: equivalence checked by the native test src/pc/functest/Actor_test_pool_room.c (pc_functest). Not matched: the nearest build (14 differing lines of 61, 240 against 244
- * bytes) needs the bytes Actor_effect_counts_by_class.. declared both as four gp-relative words (the zeroing) and as a byte array (the counting), which one declaration cannot say; the permuter
- * did not close the rest (the `limit_row` in a0 and the table base kept in a register).
- * Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at Pool_child_effect_records per class (byte
+/* Is there room for another actor of the current mode D_800B5320: counts the live slots (flag byte +0, bit 0) of the 16 slots of 0x10C bytes at Pool_child_effect_records per class (byte
  * +2 minus 0x80; a class below 0x10, a negative one included, increments that byte of Actor_effect_counts_by_class, which is zeroed first), picks limit_row = the signed byte Player_mode6_effect_limit_row for mode 6 else the
  * signed byte Player_effect_limit_rows[mode * 8], at most 3, and answers whether the count of the mode is below the byte Actor_effect_limits[limit_row * 16 + mode]. */
 s32 Actor_test_pool_room(void) {
@@ -796,5 +793,42 @@ s32 Actor_test_pool_room(void) {
     return Actor_effect_counts_by_class[mode] < Actor_effect_limits[limit_row * 16 + mode];
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800358F0", Actor_test_pool_room);
+extern u8 Actor_effect_counts_by_class[16], Actor_effect_limits[][16];
+extern s8 D_800B5320[], Player_mode6_effect_limit_row[], Player_effect_limit_rows[];
+typedef struct { u8 flags; u8 pad1; u8 kind; u8 rest[0x109]; } RoomSlot;
+PS1_LAYOUT(RoomSlot, 0x10C);
+extern RoomSlot Pool_child_effect_records_slots[] __asm__("Pool_child_effect_records");
+extern u32 Actor_count_first __asm__("Actor_effect_counts_by_class");
+extern u32 D_80098570, D_80098574, D_80098578; /* remaining words at count offsets 4, 8 and 12 */
+
+/* PS1EXACT(FM8-R R1): clear the count bytes through four words and index the pool through a typed alias. */
+s32 Actor_test_pool_room(void) {
+    s32 i;
+    s32 id;
+    s32 limit_row;
+    s32 mode;
+
+    Actor_count_first = 0;
+    D_80098570 = 0;
+    D_80098574 = 0;
+    D_80098578 = 0;
+    mode = D_800B5320[0];
+    for (i = 0; i < 16; i++) {
+        if (Pool_child_effect_records_slots[i].flags & 1) {
+            id = Pool_child_effect_records_slots[i].kind - 0x80;
+            if (id < 0x10) {
+                Actor_effect_counts_by_class[id]++;
+            }
+        }
+    }
+    if (mode == 6) {
+        limit_row = Player_mode6_effect_limit_row[0];
+    } else {
+        limit_row = Player_effect_limit_rows[mode * 8];
+    }
+    if (limit_row >= 4) {
+        limit_row = 3;
+    }
+    return Actor_effect_limits[limit_row][mode] > Actor_effect_counts_by_class[mode];
+}
 #endif

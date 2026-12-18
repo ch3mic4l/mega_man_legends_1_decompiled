@@ -329,7 +329,131 @@ void St14_step_walk_and_turn(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st14/nonmatchings/text_8010CB98", St14_step_walk_and_turn);
+/* PS1EXACT(M11/P5): Declare the void movement call as returning int and discard the result. */
+void St14_step_walk_and_turn(StgRec *rec) {
+    extern int move_result(u8 *, s32, s32, s32) __asm__("func_8002FEA4");
+    StgGrp14 *group = (StgGrp14 *)((u8 *)rec + 0x328); /* PS1-layout: the group at 0x328 */
+    s32 direction;
+
+    switch (rec->f0B) {
+    case 0:
+        rec->anim_id = 1;
+        if (rec->pos.x < -0x200) {
+            if (rec->pos.x < -0x800) {
+                rec->f0B = 5;
+                direction = 0xC00;
+            } else {
+                direction = 0x400;
+                rec->f0B = 1;
+            }
+        } else if (rec->pos.x > 0x400) {
+            rec->f0B = 5;
+            direction = 0x400;
+        } else {
+            direction = 0xC00;
+            rec->f0B = 1;
+        }
+        group->f3A = direction;
+        group->f38 = rec->f56;
+        group->fA = 0x1E;
+        group->f8 = 0x1E;
+        if (group->f3A - group->f38 >= 0x800) {
+            group->f38 = group->f38 + 0x1000;
+        } else if (group->f38 - group->f3A >= 0x800) {
+            group->f3A = group->f3A + 0x1000;
+        }
+        break;
+    case 1:
+        group->f8--;
+        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
+        if ((s16)group->f8 == 0) {
+            rec->f56 = (u16)group->f3A & 0xFFF;
+            rec->vel_x = 0x200;
+            rec->f0B = 2;
+        }
+        break;
+    case 2:
+        move_result((u8 *)rec, rec->vel_x, 0, 0);
+        if (rec->pos.x < -0x200) {
+            if (rec->pos.x < -0xA00) {
+                rec->anim_id = 2;
+                rec->f0B = 3;
+            }
+        } else if (rec->pos.x > 0x600) {
+            rec->anim_id = 2;
+            rec->f0B = 3;
+        }
+        break;
+    case 3:
+        if (rec->fA7 == -1) {
+            rec->f0B = 4;
+        }
+        break;
+    case 4:
+        rec->anim_id = 1;
+        rec->f0B = 6;
+        rec->f56 = (rec->f56 + 0x800) & 0xFFF;
+        break;
+    case 5:
+        group->f8--;
+        rec->f56 = ((s16)group->f8 * group->f38 + (group->fA - (s16)group->f8) * group->f3A) / group->fA;
+        if ((s16)group->f8 == 0) {
+            rec->f56 = (u16)group->f3A & 0xFFF;
+            rec->vel_x = 0x200;
+            rec->f0B = 6;
+        }
+        break;
+    case 6:
+        move_result((u8 *)rec, rec->vel_x, 0, 0);
+        if (rec->pos.x < -0x200) {
+            if (rec->pos.x >= -0x7FF) {
+                rec->anim_id = 8;
+                rec->f0B = 7;
+            }
+        } else if (rec->pos.x < 0x400) {
+            rec->anim_id = 8;
+            rec->f0B = 7;
+        }
+        break;
+    case 7:
+        move_result((u8 *)rec, rec->vel_x, 0, 0);
+        if (rec->fA7 == -1) {
+            rec->anim_id = 9;
+            rec->f0B = 8;
+        }
+        break;
+    case 8:
+        move_result((u8 *)rec, rec->vel_x, 0, 0);
+        if (rec->fA7 == -1) {
+            rec->anim_id = 0xA;
+            rec->f0B = 9;
+            rec->vel_y = 0;
+        }
+        break;
+    case 9:
+        rec->vel_y = rec->vel_y + 0x40;
+        move_result((u8 *)rec, rec->vel_x, rec->vel_y, 0);
+        if (rec->pos.y >= -1) {
+            rec->pos.x = -0x200;
+            rec->pos.y = -1;
+            rec->anim_id = 0xB;
+            rec->f0B = 0xA;
+            rec->vel_y = 0;
+            *(u32 *)((u8 *)rec + 0x48) = 0; /* PS1-layout: a word over f48 and f4A */
+            rec->f1C = rec->pos.x * 0x10000;
+            rec->f20 = rec->pos.y * 0x10000;
+        }
+        break;
+    case 10:
+        rec->vel_x = rec->vel_x - 0x20;
+        move_result((u8 *)rec, rec->vel_x, 0, 0);
+        if (rec->vel_x == 0) {
+            rec->anim_id = 0;
+            group->f4 |= 1;
+        }
+        break;
+    }
+}
 #endif
 
 

@@ -900,7 +900,7 @@ extern u8 St09_ground_offset_actor_collision_bounds[];
  * record, then places it 0x32 above the ground and starts animation 0x0C.
  * It also records the scratchpad byte in the per-slot stage table. */
 #ifdef NON_MATCHING
-/* FUNCTIONAL: The scratchpad-driven slot writes use signed indices through split table symbols. */
+/* The PC uses signed indices through split table symbols for the scratchpad-driven slot writes. */
 void St09_init_ground_offset_actor(StgRec *actor) {
     s32 hit_points;
 
@@ -939,5 +939,44 @@ void St09_init_ground_offset_actor(StgRec *actor) {
     actor->f15E = 0x4210;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st09/nonmatchings/text_80103E80", St09_init_ground_offset_actor);
+/* PS1EXACT(P5/M34): Signed slots can precede the tables. Clear the hit tail through two overlapping word aliases. */
+void St09_init_ground_offset_actor(StgRec *actor) {
+    struct EffectOwner { u8 prefix[0x35C]; StgWords35C effect; };
+    struct EffectOwner *owner = (struct EffectOwner *)actor;
+    s32 hit_points;
+
+    actor->rot_x = 0;
+    actor->rot_z = 0;
+    STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
+    actor->f00 |= 2;
+    St09_ground_offset_group_last_ticks[(s8)actor->f0D * 2] = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x0));
+    St09_ground_offset_group_timers[(s8)actor->f0D * 2] = 0; /* f0D read again: cached in a local, 13 differing lines (356 -> 344 B) */
+    func_8002F9C4((u8 *)actor, NULL);
+    actor->scale_xy = 0x02000200;
+    STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
+    STG_SET_HALF_PAIR(actor->f37C, actor->f37E, 0x1000, 0);
+    STG_SET_HALF_PAIR(actor->f380, actor->f382, 1, 0);
+    STG_SET_BYTE_QUAD(actor->f384, actor->f385, actor->f386, actor->f387, 0, 0x10, 0, 0);
+    STG_SET_HALF_PAIR(actor->sub.f4, actor->sub.f6, 0, 0);
+    STG_SET_HALF_PAIR(actor->f350, actor->f352, 0, 0);
+    owner->effect.w0 = 0;
+    owner->effect.w4 = 0;
+    actor->sub.flags = 0xEE;
+    Chase_init((u8 *)actor + 0x36C, PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xF], -0x60); /* PS1-layout */
+    /* the type pointer is read again through f02: cached in a local, 28 differing lines (356 -> 360 B) */
+    hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8];
+    actor->f78 = PS1_A(St09_ground_offset_actor_collision_bounds);
+    actor->f10 = 0;
+    actor->f6E = hit_points;
+    actor->fB0 = hit_points;
+    actor->fB2 = hit_points;
+    actor->pos.y = func_80048E6C((u8 *)actor) + 0x32; /* PS1-layout: the callee takes the record as bytes; the 0x32 is added to its result */
+    actor->f38C = -0x32;
+    actor->f08 = 1;
+    actor->f09 = 1;
+    STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
+    actor->f20 = (u32)(s32)actor->pos.y << 16;
+    func_800322A8((u8 *)actor, 0xC, 0);
+    actor->f15E = 0x4210;
+}
 #endif

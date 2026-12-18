@@ -2573,7 +2573,7 @@ void Stg_woods_boss_step_spawn_attack(StgRec *rec) {
 }
 
 
-/* The name the FUNCTIONAL body of Stg_woods_boss_step_circle uses for StgWoodsBossBlk (that body is kept as it is). */
+/* The name Stg_woods_boss_step_circle uses for StgWoodsBossBlk. */
 typedef StgWoodsBossBlk StgRecC440;
 
 extern StgPos St0a_woods_boss_orbit_center[1];
@@ -3069,7 +3069,100 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", Stg_woods_boss_step_circle);
+/* PS1EXACT(P5/M15): Carry the fourth coordinate word into the unused pointer argument on both attack selections. */
+void Stg_woods_boss_step_circle(StgRec *rec) {
+    StgRecC440 *r = (StgRecC440 *)((u8 *)rec + 0x440); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+    s32 ang;
+    s32 w0; /* the four words are loaded into locals before the stores, as the original does; the last one is also the (unused) second argument of St0a_woods_boss_pick_next_attack */
+    u32 w1;
+    u32 w2;
+    u32 w3;
+    s16 t; /* matching form: a halfword; an s32 local changes 42 listing lines and shrinks the function from 1092 to 976 bytes */
+    s32 cnt;
+    s16 *height;
+
+    switch (rec->state) {
+    case 0:
+        rec->state++;
+        rec->anim_id = 1;
+        if (r->f0 & 0x80) {
+            rec->f64 = -(u16)rec->f64;
+            rec->f66 = -(u16)rec->f66;
+        }
+        r->f4 = 0x78;
+        /* fall through */
+    case 1:
+        r->pos68 = rec->pos;
+        r->fix70 = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
+        Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, (rec->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&r->pos68, rec->f56, 0x20);
+        rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
+        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        r->pos68 = St0a_woods_boss_orbit_center[0];
+        r->fix70 = St0a_woods_boss_orbit_center_fix[0];
+        ang = (u16)rec->f64 + Bearing_between_svec((SVECTOR *)St0a_woods_boss_orbit_center, (SVECTOR *)&rec->pos);
+        Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, ang & 0xFFF, 0x5000, 0, 0);
+        r->fF2 |= 1;
+        ang += (u16)rec->f66; /* matching form: the sum is built in place in ang, as the original does */
+        ang -= (u16)rec->f56;
+        r->f42 = ang & 0xFFF;
+        rec->pos = r->pos68;
+        w0 = r->fix70.x;
+        /* device: carry temp across a store, refused 2026-11-02 */
+        w1 = r->fix70.y;
+        /* device: carry temp across a store, refused 2026-11-02 */
+        w2 = r->fix70.z;
+        w3 = r->fix70.w;
+        rec->f1C = w0;
+        rec->f20 = w1;
+        rec->f24 = w2;
+        rec->f28 = w3;
+        if ((pl->carry != 0) && (pl->carry_addr == (s32)PS1_A(rec))) {
+            cnt = r->f4 - 1;
+            r->f4 = cnt;
+            if ((s16)cnt >= 0) {
+                break;
+            }
+            rec->f0D = St0a_woods_boss_pick_next_attack(rec, (u8 *)w3);
+        } else {
+            cnt = r->f4 - 1;
+            r->f4 = cnt;
+            if ((s16)cnt < 0) {
+                rec->f0D = St0a_woods_boss_pick_next_attack(rec, (u8 *)w3);
+            } else {
+                if ((s16)r->f40 != 0) {
+                    break;
+                }
+                height = &((PL_WORK *)D_800B51B0)->pos.y;
+                if (ABS(*height - rec->pos.y) < 0x200) {
+                    t = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80);
+                    if ((ABS(t) < 0x80) && ((u32)rec->f80 <= 0x1FFFFF)) {
+                        rec->f0D = 2;
+                    } else if ((ABS(t) < 0x80) /* the test repeated: the original does not merge it */ && ((u32)rec->f80 <= 0x11FFFFF)) {
+                        rec->f0D = 0xB;
+                    } else {
+                        break;
+                    }
+                } else {
+                    t = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x600);
+                    if (ABS(t) < 0x600) {
+                        rec->f0D = 1;
+                    } else {
+                        break;
+                    }
+                }
+            }
+        }
+        r->f44 = (rec->f56 + r->f42) & 0xFFF;
+        r->f0 |= 1;
+        break;
+    }
+    if (rec->fA6 != 0) {
+        func_8001A050(0xF6, &rec->pos);
+    }
+}
 #endif
 
 extern s16 D_800B5206[];

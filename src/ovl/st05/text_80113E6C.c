@@ -1870,7 +1870,40 @@ void Stg_init_support_choice_actor(StgRec *rec) {
     St05_update_support_choice_actor(rec);
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_80113E6C", Stg_init_support_choice_actor);
+/* PS1EXACT(P5 overlap): copy the position directly despite possible partial overlap. */
+void Stg_init_support_choice_actor(StgRec *rec) {
+    St05SupportArea *support = (St05SupportArea *)((u8 *)rec + 0x348); /* PS1-layout */
+
+    rec->f00 |= 2;
+    if (rec->f03 != 0) {
+        func_8002F9C4((u8 *)rec, &rec->f03);
+    } else {
+        func_8002F9C4((u8 *)rec, 0);
+    }
+    rec->scale_xy = 0x021A021A;
+    STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
+    rec->f15E = 0x4210;
+    support->sub.flags = 0;
+    STG_SET_HALF_PAIR(support->sub.f4, support->sub.f6, 0, 0);
+    St05_support_choice_start_fix[0] = ((StgMove *)rec)->fix;
+    support->pos = rec->pos; /* read after those stores (in the overlapping placements they reach it) */
+    Position_add_rotated_offset((s16 *)&support->pos, (s32 *)St05_support_choice_start_fix, rec->f56, 0x100, 0, 0);
+    support->fA = 0;
+    rec->f6E = 0x80;
+    rec->fB0 = 0x80;
+    rec->fB2 = 0x80;
+    rec->f78 = PS1_A(St05_support_choice_collision_bounds);
+    rec->rot_x = 0;
+    rec->rot_z = 0;
+    STG_SET_HALF_PAIR(rec->vel_x, rec->vel_y, 0, 0);
+    STG_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0);
+    rec->f10 = 0;
+    rec->f08 = 1;
+    rec->f09 = 0;
+    STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
+    func_800322A8((u8 *)rec, 0, 0);
+    St05_update_support_choice_actor(rec);
+}
 #endif
 
 extern u32 St05_support_choice_actor_mode_handlers[];
