@@ -3674,57 +3674,85 @@ void St19_step_move_reverse_heading(StgRec *r) {
     r->f35E = 0x78;
 }
 
-/* Idle step of a record with fA7 == -1: plays sound 0x1B5 once (byte 0x36A), then counts f35E down
- * and every 4th tick drops a spark effect at one of eight offsets of the table at D_80117B84; at 0 it
- * plays 0x52/0xA4 and bumps f09 if Player_disable_hits_if_alive() is set, else re-arms f35E = 0x78. */
-#ifdef NON_MATCHING
+/* The point-effect work area of the record at +0x2E8: the copied row offset (+0x30C), the countdown (+0x35E), the
+ * selector halfword (+0x360, its low byte & 7 picks the row) and the sound-played byte (+0x36A). */
 typedef struct {
-    u8 b[8];
-} Bytes8; /* unaligned-capable 8-byte copy unit */
-extern u8 D_80117B84[];
-extern u8 D_80117B86[];
+    u8 before_offset[0x24];
+    StgPos offset;
+    u8 before_countdown[0x76 - 0x2C];
+    s16 countdown;
+    s16 selector;
+    u8 before_sound[8];
+    u8 sound_played;
+} PointEffectWork;
+PS1_LAYOUT(PointEffectWork, 0x84);
+typedef struct {
+    STG_REC_HEAD_PREFIX
+    u8 f0F;
+    STG_REC_010
+    STG_REC_0C4_GENERIC
+    STG_REC_0CC
+    STG_REC_180_GENERIC
+    u8 reserved2C8[0x20];
+    PointEffectWork effect;
+} St19PointEffectRecord;
+PS1_LAYOUT(St19PointEffectRecord, 0x36C);
+/* D_80117B84: eight 10-byte rows, the f180 point slot and the offset copied to the work area. */
+typedef struct {
+    u8 slot, pad;
+    StgPos offset;
+} PointEffectRow;
+PS1_LAYOUT(PointEffectRow, 10);
+extern PointEffectRow D_80117B84[8];
 s32 Player_disable_hits_if_alive(void);
 
-/* Runs only when fA7 is -1: plays sound 0x1B5 once (f36A), then while the f35E countdown runs spawns kind 5 effects
- * (func_80031618) at f180 points picked and offset by the 10-byte rows of D_80117B84. When it ends, Player_disable_hits_if_alive decides: either
- * func_8001DA8C(0x52), sound 0xA4 and f09 advances, or the countdown restarts. */
+/* Runs only when fA7 is -1: plays sound 0x1B5 once (sound_played), then while the countdown runs spawns kind 5 effects
+ * (func_80031618) every 4th tick at the f180 point of row selector & 7 of D_80117B84 plus that row's offset. When it ends,
+ * Player_disable_hits_if_alive decides: either func_8001DA8C(0x52), sound 0xA4 and f09 advances, or the countdown restarts.
+ * The asm never loads or stores a byte for position_row. Functest st19_St19_step_point_fx_then_flag retained (selectors 0 and 7,
+ * point slots 0, 10, 11, 255, a failed allocation, the end transition). */
+/* FAKEMATCH(narrow-latch): register-only u8 position_row copy of the selector byte & 7, range 0..7 (P-Q1, 2026-11-29 09:4x). */
 void St19_step_point_fx_then_flag(StgRec *r) {
     StgFx *fx;
-    u8 slot;
+    SVECTOR *point;
+    PointEffectWork *work = &((St19PointEffectRecord *)r)->effect;
+    u32 slot;
+    u8 position_row; /* a u8, not u32/s32: the wide row forms are 12 B shorter (docs/hard/hard-m7-pointrow1.md) */
+    s16 countdown;   /* s16, not s32: an s32 copy is 4 B shorter (formlint, 20 differing lines) */
 
     if (r->fA7 == -1) {
-        if (*(u8 *)&r->f36A == 0) {
+        if (work->sound_played == 0) {
             func_8001A050(0x1B5, &r->pos);
-            *(u8 *)&r->f36A = 1;
+            work->sound_played = 1;
         }
-        if (r->f35E != 0) {
-            if ((r->f35E & 3) == 0) {
-                slot = D_80117B84[(*(u8 *)&r->f360 & 7) * 10];
-                *(Bytes8 *)((u8 *)r + 0x30C) /* PS1-layout */ = *(Bytes8 *)&D_80117B86[(*(u8 *)&r->f360 & 7) * 10];
+        countdown = work->countdown;
+        if (countdown != 0) {
+            if ((countdown & 3) == 0) {
+                slot = D_80117B84[(u8)work->selector & 7].slot;
+                position_row = (u8)work->selector & 7;
+                work->offset = D_80117B84[position_row].offset;
                 fx = (StgFx *)func_80031618();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
                     fx->f3 = 0x40;
-                    fx->f0D = r->f360 & 3;
-                    fx->f38.x = r->f180[slot].vx + r->f30C;
-                    fx->f38.y = r->f180[slot].vy + r->f30E;
-                    fx->f38.z = r->f180[slot].vz + r->f310;
+                    fx->f0D = (u8)work->selector & 3;
+                    point = PS1_P(SVECTOR, PS1_A(r) + slot * (sizeof(SVECTOR)) + 0x180u); /* PS1-layout: slot is a full unsigned byte, past f180[11] for slots 11..255 (as St1d_step_burst_then_fade) */
+                    fx->f38.x = point->vx + work->offset.x;
+                    fx->f38.y = point->vy + work->offset.y;
+                    fx->f38.z = point->vz + work->offset.z;
                 }
             }
-            r->f35E--;
+            work->countdown--;
         } else if (Player_disable_hits_if_alive() != 0) {
             func_8001DA8C(0x52);
             func_8001A050(0xA4, &r->pos);
             r->f09++;
         } else {
-            r->f35E = 0x78;
+            work->countdown = 0x78;
         }
     }
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st19/nonmatchings/text", St19_step_point_fx_then_flag);
-#endif
 
 /* The eight point actor state table selects this empty callback.
  * St19_eight_point_pose_phases word 4. */

@@ -107,7 +107,8 @@ your released row stays there until the orchestrator's sweep (`tools/claimslint.
   failed; a PASS needs the tip's passing run; a required farm check needs a farm run of the final tip; `unchecked` lines are not passes.
 - [C12] Last, ONE foreground command (never end the turn between the `STATUS:` line and `servbot done`; m7-slpre1):
   `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF --pre-review && servbot done ID --report REPORT`
-  (in the pane: [C1a] exception 1, the Servbot pre-review's own mode, about 5 s). Commit before any release check you cite. Its line
+  (in the pane: [C1a] exception 1, the Servbot pre-review's own mode, about 5 s; in this mode a report that lists commits needs its
+  `Review range: BASE..TIP` line, a `Range:` line does not count: [Y1], m7-retrotool33). Commit before any release check you cite. Its line
   `- reportlint: 0 findings (run last)` goes in the checks above `Tested:`; settle each finding (its `how to clear` line says how) or
   acknowledge it (`- reportlint ack [RULE] ...`), rerun. An item
   still open after the full time box: `STATUS: DONE` with the item named as not done (best result, lever); `STATUS: BLOCKED` only when

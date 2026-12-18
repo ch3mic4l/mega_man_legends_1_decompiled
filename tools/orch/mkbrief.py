@@ -5,6 +5,12 @@ The spec is executed as Python; use only orchestrator-authored input. Existing
 specs keep the brief(name, lane, title, body, checks, review_focus, codex) API;
 optional coder= ('opus', 'sol', 'astra', 'neon') sets both the task model label
 and the cross-provider review sentence consistently.
+
+Contract matrix (m7-retrotool33; retro 2026-12-17 #1): a tool brief gets a
+"Contract matrix" section after its body and one review line. tool=True forces
+it, tool=False leaves it out, tool=None (the default) decides from the text: a
+brief whose title or body names a path under `tools/` is a tool brief. Any
+other tool= value is refused: an unknown answer is never read as "no matrix".
 """
 import argparse
 import re
@@ -31,11 +37,35 @@ CODERS={
  "astra":("Codex GPT-6.3 Astra medium","Claude Opus"),
  "neon":("agy Gemini 4 Neon medium","Codex"),
 }
-def brief(name,lane,title,body,checks,review_focus,codex,coder=None):
+TOOLS_PATH_RE = re.compile(r"(?<![A-Za-z0-9_.-])tools/")   # `tools/x.py`, ~/MML1/tools/..., never `mytools/`
+MATRIX = """## Contract matrix (tool task; retro 2026-12-17 #1)
+The report holds a table headed `Contract matrix` with both rows below, each with its evidence (the test names) and a result. A row without a result is a finding.
+| Row | Required |
+| --- | --- |
+| (a) Identity | List every input that decides a cache, a reuse key or a selection: each resolved range endpoint (the full sha, never the name it was given as), the attempt, the full task name, and any other input the tool reads to decide. One test per input: it changes only that input and asserts no reuse / no selection. An input left out of a key is a finding even when today's callers never vary it. |
+| (b) Fail closed | List every error, unknown and partial state the tool can meet (a missing or unreadable file, a failed or timed-out command, a record it cannot parse, a half-written result). Each maps to a GAP line or a finding, never to clean; one test per state. |
+"""
+MATRIX_REVIEW = ("**Contract matrix (tool task):** check the report's `Contract matrix` table against the code: (a) every input "
+                 "that decides a cache, reuse key or selection is in the key and has its own test changing only that input; (b) "
+                 "every error, unknown or partial state ends as a GAP or a finding, never as clean. A missing input or a state "
+                 "read as clean is class=code.\n")
+
+
+def is_tool_brief(title, body, tool=None):
+    """True when the brief gets the contract matrix: tool=True/False decides; None reads the title and body for a `tools/` path."""
+    if tool is None:
+        return bool(TOOLS_PATH_RE.search(title) or TOOLS_PATH_RE.search(body))
+    if tool is True or tool is False:
+        return tool
+    raise ValueError(f"tool must be True, False or None, not {tool!r}")
+
+
+def brief(name,lane,title,body,checks,review_focus,codex,coder=None,tool=None):
     if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]*", name):
         raise ValueError("name must be a single task slug")
     if coder is not None and coder not in CODERS:
         raise ValueError(f"unknown coder {coder!r}; expected one of {', '.join(CODERS)}")
+    matrix = is_tool_brief(title, body, tool)
     task_path = Path(T) / f"m7-{name}-r1-task.md"
     review_path = Path(T) / f"m7-{name}-r1-review-task.md"
     if task_path.exists() or review_path.exists():
@@ -63,7 +93,7 @@ You are **{pane}** ({model}), fresh session, {where}. Never push, never touch mm
 **Also first (carried):** none.
 
 {body}
-
+{chr(10) + MATRIX if matrix else ""}
 Checks (ALL as MJS jobs on the committed tip, batched where you can; user 2026-12-02 16:5x): {checks}, `make mergetests-range BASE=<BASE>` whenever the range touches `config/` or `tests/` ([C7]; the lane-tip test does NOT run that selection; a rehearsal or script run is a job too: MJS or an `MJS GAP:` line), `git diff --check`, `make hygiene` (one `tools/mjs/gate.py --kind tip` job holds them all), `tools/reportlint.py` on this report (0, run last, in the pane).
 
 {obligation}
@@ -72,7 +102,7 @@ Checks (ALL as MJS jobs on the committed tip, batched where you can; user 2026-1
     r=f"""# Review m7-{name} r1
 Reviewer rules: docs/lane-rules.md "Reviewer rules"; lean (no builds, no PC suites; a single `tests/` file the range changes may run only as an MJS job: user 2026-12-02 16:5x, every job through MJS). Report lint: `.venv/bin/python tools/reportlint.py REPORT --brief BRIEF --tree TREE` in the pane ([C1a], SESSLOG-Q1), or read the job your prompt names when the dispatcher submitted one (`mjs logs ID | tail -60`). Range lints: read the batch the dispatcher runs and collects in MJS, `{Path.home()}/.local/share/servbot/reviewlint/mml-m7-{name}-r1-review.rangelint.txt` (PENDING while its job runs; run a lint yourself only where it shows an `MJS GAP:` line: docs/lane-rules.md "Lean reviews"). Review `BASE..tip` named in `{rep}` in {revwhere} against `{T}m7-{name}-r1-task.md`. The coder is {model}: you are the cross-provider ({rv}) reviewer.
 Focus: {review_focus}
-**Docs-only findings (user 2026-11-26):** a review whose findings are ALL class `docs` is APPROVE, carried into the lane's next task; a figure or statement that changes a verdict, and class code/rule/lint, are not docs-only.
+{MATRIX_REVIEW if matrix else ""}**Docs-only findings (user 2026-11-26):** a review whose findings are ALL class `docs` is APPROVE, carried into the lane's next task; a figure or statement that changes a verdict, and class code/rule/lint, are not docs-only.
 Write `{T}m7-{name}-r1-review.md`: findings as `[P1]`/`[P2]`/`[P3]` with `class=` and file:line, ending with `VERDICT: APPROVE|CHANGES REQUESTED` then `REVIEW: DONE`.
 """
     Path(T).mkdir(parents=True, exist_ok=True)

@@ -853,3 +853,9 @@ listed. FAKEMATCH bodies and protected lines unchanged.
 - `text_801108AC.c` `Stg_sprite_fx_fade_grow` and `Stg_sprite_fx_fade_spread`: the `u16` size add at +0x24 (`lhu`/`sh`) now reads `((StgRecPosHalves *)r)->f24_lo`; still tagged `/* PS1-layout */`; byte-identical (MATCHING kept).
 - Kept raw (tagged as before): `text.c` `Stg_obj_links_update`: a store into a child record (`u8 *`).
 - Members: the view members `f1C_lo`/`f20_lo`/`f24_lo` (`u16`) and `fE4_hi` (`s16`, byte 230) of `StgRecPosHalves` in `include/ovl/stgrec.h`. No names changed.
+
+## m7-pointrow1 (St1d_step_burst_then_fade FAKEMATCH(narrow-latch), 2026-12-17)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1d 0x80102B54` | `St1d_step_burst_then_fade` | func (FAKEMATCH(narrow-latch)) | m7-pointrow1 r1: was FUNCTIONAL; the body links byte-identical as plain C (`docs/hard/hard-m7-pointrow1.md`, trial b). Name and locals (`row_index`, the u8 row copy under P-Q1) kept. |
