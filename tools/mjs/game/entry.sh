@@ -41,13 +41,14 @@ workbase() {
 # m7-entryhang1: the entry must return right after its `mjs-entry: exit=` line. A job (t1051's gate, MJS 261215-012533-bef532)
 # printed it and never returned: something the command left behind, or the cleanup, kept the job alive until it was cancelled.
 # The command therefore runs in a session of its own with a token in its environment; the EXIT trap reports and kills every
-# process that carries the token or sits in that session (a child that started its own session keeps the token; one that
-# cleared its environment stays in the session unless it also called setsid), then removes the work tree in the background,
-# bounded: past MML_ENTRY_CLEANUP_SECS (default 300) it prints `MJS GAP: cleanup ...` and exits with the command's rc anyway.
+# process that carries the token, sits in that session, or holds a write end of the entry's own stdout/stderr pipe or socket
+# (m7-entryhang1fix1: that last test is the cause itself, so `env -i setsid CMD &`, which drops both the token and the
+# session, is caught too), then removes the work tree in the background, bounded: past MML_ENTRY_CLEANUP_SECS (default 300)
+# it prints `MJS GAP: cleanup ...` and exits with the command's rc anyway. After the exit line the entry touches no file
+# outside /proc: the rm's output comes back through a private pipe, read with a timeout (no log file on scratch).
 # `entry.sh --selftest-run WORK CMD...` runs CMD with the same session, reap and cleanup (tests only).
 entry_token=
 cmd_sid=
-cmd_pidfile=
 _ancestor() {
     local pid=$$ stat rest
     while [[ $pid =~ ^[0-9]+$ ]] && ((pid > 1)); do
@@ -58,11 +59,29 @@ _ancestor() {
     done
     return 1
 }
-# Pids of the processes the command left: its token in their environment, or its session. Pure Bash: a helper process
-# started here would carry neither, but reading /proc in Bash is what keeps the scan free of side effects.
+# Pids of the processes the command left: its token in their environment, its session, or a write end of the job's
+# stdout/stderr pipe (or socket) on any descriptor (fdinfo access mode 1 or 2: the reader, MJS's wrapper, holds mode 0).
+# Pure Bash (`-ef` stats the /proc fd link's target): a helper process started here would carry neither, but reading /proc
+# in Bash is what keeps the scan free of side effects. Only this uid's processes can be read.
+# 0 when process dir $1 holds, on any descriptor, a write end (access mode 1 or 2) of one of "${outs[@]}" (caller's local).
+_writes_job_out() {
+    local fd o k v
+    for fd in "$1"/fd/*; do
+        for o in "${outs[@]}"; do
+            [[ $fd -ef $o ]] || continue
+            v=
+            { while read -r k v; do [[ $k == flags: ]] && break; v=; done < "$1/fdinfo/${fd##*/}"; } 2>/dev/null
+            [[ $v =~ ^[0-7]+$ ]] && (((8#$v & 3) != 0)) && return 0
+        done
+    done 2>/dev/null
+    return 1
+}
 leftovers() {
-    local d pid stat rest sid var
+    local d pid stat rest sid var outs=() o
     [[ -n $entry_token || -n $cmd_sid ]] || return 0
+    for o in /proc/$$/fd/1 /proc/$$/fd/2; do
+        [[ -p $o || -S $o ]] && outs+=("$o")
+    done
     for d in /proc/[0-9]*; do
         pid=${d#/proc/}
         [[ $pid == "$$" || $pid == "$BASHPID" ]] && continue
@@ -73,13 +92,18 @@ leftovers() {
             echo "$pid"
             continue
         fi
-        [[ -n $entry_token ]] || continue
-        while IFS= read -r -d '' var; do
-            if [[ $var == "MML_ENTRY_TOKEN=$entry_token" ]]; then
-                _ancestor "$pid" || echo "$pid"
-                break
-            fi
-        done 2>/dev/null < "$d/environ"   # stderr first: another user's environ fails to open (MJS 261215-030620-0cb7de)
+        if ((${#outs[@]})) && _writes_job_out "$d" && ! _ancestor "$pid"; then
+            echo "$pid"
+            continue
+        fi
+        if [[ -n $entry_token ]]; then
+            while IFS= read -r -d '' var; do
+                if [[ $var == "MML_ENTRY_TOKEN=$entry_token" ]]; then
+                    _ancestor "$pid" || echo "$pid"
+                    break
+                fi
+            done 2>/dev/null < "$d/environ"   # stderr first: another user's environ fails to open (MJS 261215-030620-0cb7de)
+        fi
     done
 }
 # One line per left process: ids, state, command, and the descriptors that are pipes/sockets (`job-stdout` marks the
@@ -120,33 +144,40 @@ reap() {
         echo "mjs-entry: left-behind processes killed" >&2
     fi
 }
-# rm in the background with its output in a file, so a stuck rm (NFS, D state) holds no job pipe and cannot keep the
-# entry from exiting.
+# rm in the background, its output through a private pipe read with a timeout, so neither a stuck rm (NFS, D state) nor
+# a log file on scratch can hold the entry past the deadline; the killed rm holds only that pipe, never the job's.
 bounded_rm() {
-    local secs=${MML_ENTRY_CLEANUP_SECS:-300} log pid end
+    local secs=${MML_ENTRY_CLEANUP_SECS:-300} pid end fd line st
     [[ $secs =~ ^[0-9]+$ ]] || secs=300
-    log=$(mktemp "$scratch/mml-entry-rm.XXXXXX" 2>/dev/null) || log=/dev/null
-    rm -rf -- "$@" < /dev/null > "$log" 2>&1 &
-    pid=$!
     end=$((SECONDS + secs))
-    while kill -0 "$pid" 2>/dev/null; do
-        if ((SECONDS >= end)); then
-            kill -KILL "$pid" 2>/dev/null || true
-            echo "MJS GAP: cleanup: removing the work tree did not finish within ${secs}s; exiting with the command's rc" >&2
-            disown "$pid" 2>/dev/null || true
-            return 0
+    exec {fd}< <(exec rm -rf -- "$@" < /dev/null 2>&1)
+    pid=$!
+    while :; do
+        line=
+        IFS= read -r -t 0.2 -u "$fd" line
+        st=$?
+        if ((st == 0)); then
+            echo "$line" >&2
+        elif ((st > 128)); then
+            if ((SECONDS >= end)); then
+                exec {fd}<&-
+                kill -KILL "$pid" 2>/dev/null || true
+                echo "MJS GAP: cleanup: removing the work tree did not finish within ${secs}s; exiting with the command's rc" >&2
+                return 0
+            fi
+        else
+            [[ -n $line ]] && echo "$line" >&2
+            break
         fi
-        sleep 0.2
     done
-    wait "$pid" 2>/dev/null || cat "$log" >&2 2>/dev/null || true
-    [[ $log == /dev/null ]] || rm -f -- "$log"
+    exec {fd}<&-
 }
 on_exit() {
     local rc=$1
     trap - EXIT
     set +e
     phase cleanup
-    [[ -n $cmd_sid || -z $cmd_pidfile ]] || read -r cmd_sid < "$cmd_pidfile" 2>/dev/null || cmd_sid=
+    # No pidfile read here (scratch can be NFS): an entry stopped before reading it scans the token and the job pipe only.
     reap
     cleanup
     phase cleaned
@@ -159,7 +190,6 @@ run_command() {
     local pidfile=$1
     shift
     entry_token="mml-entry-$$-$RANDOM$RANDOM$RANDOM"
-    cmd_pidfile=$pidfile
     setsid --wait env MML_ENTRY_TOKEN="$entry_token" bash -c 'echo "$$" > "$0"; nice -n 19 "$@"; exit "$?"' "$pidfile" "$@"
 }
 phase() { local now; now=$(date +%s); echo "mjs-entry-phase: $1 t=$now +$((now - entry_t0))s" >&2; }

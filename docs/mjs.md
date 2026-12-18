@@ -608,6 +608,14 @@ Repro (a `setsid` child running `sleep 900` on the job's stdout): before, MJS 26
 line at 02:38:25 and MJS ended the job at 02:53:24 (the child's 15 min); after, MJS 261215-030620-0cb7de printed one
 `left behind` line for it (`fds: 1=pipe:[...](job-stdout)`), killed it and ended 15 s after the trap's `cleaned`
 stamp.
+m7-entryhang1fix1 (review of r1): the scan now also takes every process of the job's uid that holds a write end
+(fdinfo access mode 1 or 2) of the entry's own stdout/stderr pipe or socket on any descriptor, the direct test of what
+keeps MJS waiting, so `env -i setsid CMD &` (no token, new session) is caught; and the cleanup does no file step outside
+/proc after the exit line (the rm's output comes back on a private pipe read with a 0.2 s timeout under the one deadline;
+no log on scratch, no pidfile read in the trap). Still escapes: a holder of another uid (its /proc fds are unreadable), one
+in a nested PID namespace, one SIGKILL cannot end (D state: `MJS GAP: cleanup: ... survived SIGKILL`), and a descendant
+that kept no write end, left the session and cleared the token (it does not hold the pipe, so it does not hold MJS). An
+entry stopped before it reads the command's pid (a signal during the command) scans the token and the job pipe only.
 
 ## Code-only jobs
 

@@ -52,6 +52,10 @@ def kill_all(ps):
     'setsid sh -c \'sleep 300 & echo $! >> "$0/pid"\' "$1"',                  # own session, then orphaned (daemon-like)
     'env -i sleep 300 & echo $! >> "$1/pid"',                                  # environment cleared, still in the session
     'sleep 300 > /dev/null 2>&1 & echo $! >> "$1/pid"',                       # plain background child, output elsewhere
+    # m7-entryhang1fix1 (review finding 2, exact): no token and a new session, still holds stdout and stderr
+    'env -i setsid /bin/sleep 300 & echo $! >> "$1/pid"',
+    # the same, the pipe kept only on another descriptor (fd 7), fds 1 and 2 elsewhere
+    'env -i setsid /bin/sh -c \'exec 7>&2 >/dev/null 2>&1; exec /bin/sleep 300\' & echo $! >> "$1/pid"',
 ])
 def test_a_child_left_behind_does_not_keep_the_entry_alive(tmp_path, spawn):
     try:
@@ -137,3 +141,55 @@ def test_the_environ_scan_is_silent_on_unreadable_files():
     text = ENTRY.read_text()
     assert 'done 2>/dev/null < "$d/environ"' in text
     assert 'done < "$d/environ" 2>/dev/null' not in text
+
+
+def fake_rm(tmp_path, body):
+    fake = tmp_path / 'fakebin'
+    fake.mkdir()
+    (fake / 'rm').write_text('#!/bin/sh\n' + body)
+    (fake / 'rm').chmod(0o755)
+    return {'PATH': f'{fake}:{os.environ["PATH"]}'}
+
+
+def test_cleanup_does_no_blocking_file_step_after_the_rm(tmp_path):
+    # Review finding 1: an rm that finishes `-rf` but blocks on anything else (r1 removed its log with `rm -f`) must not hold
+    # the entry; the cleanup's own output no longer goes through a file on scratch.
+    env = fake_rm(tmp_path, f'case $1 in -rf) exec /bin/rm "$@";; esac\necho $$ >> {tmp_path}/rmpid\nexec sleep 300\n')
+    try:
+        res, wall, work = run(tmp_path, 'exit 4', env=dict(env, MML_ENTRY_CLEANUP_SECS='30'))
+        assert res.returncode == 4, res.stderr
+        assert wall < 20, wall
+        assert 'MJS GAP' not in res.stderr, res.stderr
+        assert not (tmp_path / 'rmpid').exists()
+        assert list(work.iterdir()) == []
+    finally:
+        if (tmp_path / 'rmpid').exists():
+            kill_all(pids(tmp_path, 'rmpid'))
+
+
+def test_the_rm_output_reaches_the_job_log_and_the_rc_is_kept(tmp_path):
+    env = fake_rm(tmp_path, 'echo rm-said-this >&2\necho no-newline-at-end | tr -d "\\n"\nexit 1\n')
+    res, _, _ = run(tmp_path, 'exit 6', env=env)
+    assert res.returncode == 6, res.stderr
+    assert 'rm-said-this' in res.stderr and 'no-newline-at-end' in res.stderr, res.stderr
+
+
+def test_a_blocked_rm_holding_the_scratch_is_bounded(tmp_path):
+    # A stopped rm (as a hung NFS call looks to the entry) that also never closes its output: bounded, rc kept.
+    env = fake_rm(tmp_path, f'echo $$ >> {tmp_path}/rmpid\nkill -STOP $$\n')
+    try:
+        res, wall, _ = run(tmp_path, 'exit 2', env=dict(env, MML_ENTRY_CLEANUP_SECS='2'))
+        assert res.returncode == 2, res.stderr
+        assert wall < 15, wall
+        assert "MJS GAP: cleanup: removing the work tree did not finish within 2s" in res.stderr
+    finally:
+        if (tmp_path / 'rmpid').exists():
+            kill_all(pids(tmp_path, 'rmpid'))
+
+
+def test_the_cleanup_touches_no_scratch_file():
+    text = ENTRY.read_text()
+    body = text[text.index('bounded_rm() {'):text.index('on_exit() {')]
+    assert 'mktemp' not in body and 'cat ' not in body and 'rm -f ' not in body, body
+    on_exit = text[text.index('on_exit() {'):text.index('run_command() {')]
+    assert '< "$cmd_pidfile"' not in on_exit
