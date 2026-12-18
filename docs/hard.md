@@ -23,28 +23,29 @@ hasmtier2) were folded in by m7-taildocs1 (2026-12-17), which also gives every c
 **TAILPLAN final report (m7-tailreport1, 2026-12-17): [hard/tail-final.md](hard/tail-final.md)**: the project's totals measured by
 `tools/progress.py` and all 52 remaining FUNCTIONAL functions by name, each with its best evidence and the reason it stays (19 final,
 29 PS1-exact candidates awaiting ZERODIFF-Q1 (b), 4 open with a lever a log names and nobody tried: F032, F109, F227, F241;
-m7-tailreport1fix1 re-checked every final row against its logs).
+m7-tailreport1fix1 re-checked every final row against its logs). m7-halfpair227 (2026-12-17) then tried F227's lever and it
+matched: 51 FUNCTIONAL functions remain, 3 of them open ([hard/hard-m7-halfpair227.md](hard/hard-m7-halfpair227.md)).
 
 **Totals of the 79 census rows (m7-taildocs1, lane6 BASE `e268ee3c5d`, perm-hard 2 ledger read 07:1x):**
 
 | Disposition | Rows |
 | --- | ---: |
-| FUNCTIONAL left (m7-tailreport1, 2026-12-17: t1188, t1197 and m7-pointrow1 merged) | 52 |
+| FUNCTIONAL left (m7-tailreport1, 2026-12-17: t1188, t1197 and m7-pointrow1 merged; m7-halfpair227: F227 MATCHING) | 51 |
 | PS1-exact, landed ([P21]) | 20 |
 | Hand-written assembly tier (F004, F005; 11 functions in the tier with the nine block functions) | 2 |
 | FAKEMATCH (F216, m7-handround2; F238, m7-reapply238 + reapply238b, narrow-latch; F218, m7-pointrow1, narrow-latch) | 3 |
-| MATCHING (F035, F036, m7-walkmask1) | 2 |
+| MATCHING (F035, F036, m7-walkmask1; F227, m7-halfpair227) | 3 |
 | **Total** | **79** |
 
-The 52 FUNCTIONAL rows split as:
+The 51 FUNCTIONAL rows split as:
 
 | FUNCTIONAL row state | Rows |
 | --- | ---: |
 | final (this table) | 15 |
 | exact form refused, ZERODIFF-Q1 (b) candidates (next table) | 29 |
-| open: a lead named in its log and not tried (F227 `Stg_step_scaled_motion`, final in m7-tailfinal1: [hardhand5](hard/hard-m7-hardhand5.md#L53), the fixed position typed as halfword pairs; m7-tailreport1fix1) | 1 |
+| open: a lead named in its log and not tried (none now: F227 `Stg_step_scaled_motion`'s lead, [hardhand5](hard/hard-m7-hardhand5.md#L53), the fixed position typed as halfword pairs, was tried and matched: MATCHING, [halfpair227](hard/hard-m7-halfpair227.md)) | 0 |
 | permuter sweep over with no hit (perm-hard round 2: F032, F062, F094, F109, F134, F215, F241; F109's seed 6 still ran at 18:0x); four of them final (F062, F094, F134, F215), three open with a named lever (F032, F109, F241): [tail-final.md](hard/tail-final.md) | 7 |
-| **Total** | **52** |
+| **Total** | **51** |
 
 | ID | Function | Unit | Class | Why final | Cites |
 | --- | --- | --- | --- | --- | --- |

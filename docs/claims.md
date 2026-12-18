@@ -850,6 +850,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-tailreport1fix1 r1: m7-tailreport1fix1 r1: tailreport1 fix round (F241 and F109 stay open with their named levers; every final row re-checked; counts): docs/hard/tail-final.md, docs/hard/tail-census.md, docs/hard.md; local test: lane tip (orchestrator) | released |
 | decomp | m7-exitshape241 r1: src/ovl/st1d/text_801108AC.c (Stg_spawn_pass_nodes, only if a form matches), docs/hard/hard-m7-exitshape241.md, docs/hard/tail-census.md (F241 row), docs/claims.md (own row); one attempt at the group-0 exit shape (local test: lane tip (orchestrator)) | released |
 | lane8 | m7-colourlife109 r1: src/pc/functest/Model_block_draw.c, tools/pc/configure_pc.py (functest link wrap), src/main/game_8002E3D0.c (Model_block_draw), docs/hard/hard-m7-colourlife109.md, local test: lane tip (orchestrator) | released |
+| swfix | m7-halfpair227 r1: docs/hard/hard-m7-halfpair227.md (new), docs/hard/tail-final.md (F227 rows), docs/hard.md (F227 count/line), docs/hard/tail-census.md (F227 rows and counts), src/ovl/st1a/text_8011C870.c (Stg_step_scaled_motion only, if a form matches), docs/naming/st1a.md and docs/naming-log/st1a.md (only if promoted) | released |
 
 ## Coordination point: `game_80037534.c`
 

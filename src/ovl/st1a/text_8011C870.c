@@ -2677,60 +2677,82 @@ void Stg_init_scaled_motion(StgRec *record) {
     }
 }
 
-#ifdef NON_MATCHING
 extern s16 D_80133100[];
 /* Advances kind-dependent vertical motion, saving both position forms.
  * Changes state at the height boundary and may allocate an impact effect.
  * Clamps velocity and scale, follows the player during the opening frames,
  * then rotates and scales the matrix before the common motion update. */
 void Stg_step_scaled_motion(StgRec *record) {
-    StgPos *position = &((StgMove *)record)->pos; /* PS1-layout: real position sub-record, used for x/y/z. */
     StgFx *effect;
     VECTOR scale;
     u32 follow_limit;
-    s32 limit, lower, upper;
+    St1aSpinDraw *draw;
+    MATRIX *mat;
+
     if (record->f03 == 0) {
-        if (position->y < -2001) { record->state=8; record->f08++; }
-    } else if (position->y >= 0) {
-        func_8001A050(0x1F9,&((StgMove *)record)->pos);
-        record->state=8; record->f08++;
-        effect=(StgFx *)func_80031618();
-        if(effect != NULL) {
-            effect->kind=5; effect->f2=0x1D; effect->f0D=1; effect->f0E=1; effect->f3=2;
-            effect->f38.x=position->x; effect->f38.y=position->y; effect->f38.z=position->z;
+        if (((StgMove *)record)->pos.y < -2001) { record->state = 8; record->f08++; }
+    } else if (((StgMove *)record)->pos.y >= 0) {
+        func_8001A050(0x1F9, &((StgMove *)record)->pos);
+        record->state = 8; record->f08++;
+        effect = (StgFx *)func_80031618();
+        if (effect != NULL) {
+            effect->kind = 5; effect->f2 = 0x1D; effect->f0D = 1; effect->f0E = 1; effect->f3 = 2;
+            effect->f38.x = ((StgMove *)record)->pos.x;
+            effect->f38.y = ((StgMove *)record)->pos.y;
+            effect->f38.z = ((StgMove *)record)->pos.z;
         }
     }
-    ((StgMove *)record)->fix2=((StgMove *)record)->fix; ((StgMove *)record)->pos2=((StgMove *)record)->pos;
-    record->vel_y=(u16)record->vel_y+(u16)record->accel_y;
-    if(record->f03 == 0) { lower=record->vel_y; upper=limit=D_80133100[0]; }
-    else { lower=limit=*PS1_P(s16,PS1_A(D_80133100)+record->f03*2); upper=record->vel_y; }
-    if(lower<upper) record->vel_y=limit;
-    ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+(u32)(record->vel_y*1024);
-    position->y=(u32)((StgMove *)record)->fix.y>>16;
-    *(s16 *)((u8 *)record+0xAC)=position->x=(u32)((StgMove *)record)->fix.x>>16; /* PS1-layout: saved coordinate halfword. */
-    record->fB0=position->z=(u32)((StgMove *)record)->fix.z>>16;
-    record->fAE=position->y;
-    record->f6E=(u16)record->f6E+0x100;
-    if(record->f6E<0) record->f6E=0;
-    if(record->f03 != 0) {
-        follow_limit=Game_stage_mode[0]>=2 ? 0x900u:0x800u;
-        if((u32)record->f6E <= follow_limit) {
-            ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+0x400000;
-            ((StgMove *)record)->fix.x=(u32)(s32)D_800B51C4[0]<<16;
-            ((StgMove *)record)->fix.z=(u32)(s32)D_800B51C8[0]<<16;
+    ((StgMove *)record)->fix2 = ((StgMove *)record)->fix;
+    ((StgMove *)record)->pos2 = ((StgMove *)record)->pos;
+
+    record->vel_y = (u16)record->vel_y + (u16)record->accel_y;
+    /* Kind 0 keeps the velocity at or above its table bound, the other kinds at or below theirs. Each arm has its own
+     * s16 bound widened for the compare, as the target does (lh, then a register copy; m7-halfpair227). */
+    if (record->f03 == 0) {
+        s16 limit;
+        s32 lower;
+        s32 upper;
+        limit = D_80133100[0];
+        lower = record->vel_y;
+        upper = limit;
+        if (lower < upper) record->vel_y = limit;
+    } else {
+        /* limit stays s16 here too: as s32 the function differs in 17 lines (14 in the arm above; formlint). */
+        s16 limit;
+        s32 lower;
+        s32 upper;
+        limit = D_80133100[record->f03];
+        upper = record->vel_y;
+        lower = limit;
+        if (lower < upper) record->vel_y = limit;
+    }
+    ((StgMove *)record)->fix.y = (u32)((StgMove *)record)->fix.y + (u32)(record->vel_y * 1024);
+    /* The target stores pos.y twice: the low half of the new 16.16 y here, then its integer part with x and z below
+     * (lhu at record bytes 30, 38, 34). */
+    ((StgMove *)record)->pos.y = ((StgMove *)record)->fix.y;
+    draw = &((St1aScaledDrawRec *)record)->draw;
+    ((StgChaseShot *)record)->fAC.x = ((StgMove *)record)->pos.x = ((StgRecPosHalves *)record)->f1C_hi; /* PS1-layout */
+    ((StgChaseShot *)record)->fAC.z = ((StgMove *)record)->pos.z = ((StgRecPosHalves *)record)->f24_hi; /* PS1-layout */
+    ((StgChaseShot *)record)->fAC.y = ((StgMove *)record)->pos.y = ((StgRecPosHalves *)record)->f20_hi; /* PS1-layout */
+    record->f6E = (u16)record->f6E + 0x100;
+    if (record->f6E < 0) record->f6E = 0;
+    if (record->f03 != 0) {
+        follow_limit = Game_stage_mode[0] >= 2 ? 0x900u : 0x800u;
+        if ((u32)record->f6E <= follow_limit) {
+            ((StgMove *)record)->fix.y = (u32)((StgMove *)record)->fix.y + 0x400000;
+            ((StgMove *)record)->fix.x = (u32)(s32)D_800B51C4[0] << 16;
+            ((StgMove *)record)->fix.z = (u32)(s32)D_800B51C8[0] << 16;
         }
     }
     record->f09++;
-    if(record->f6E>0x1000) record->f6E=0x1000;
-    record->f8C=0x200; record->f90=0; record->f94=0x200; record->f98=0; record->f9C=0x200;
-    RotMatrixY((u32)record->f09<<8,(MATRIX *)((u8 *)record+0x8C)); /* PS1-layout */
-    scale.vx=scale.vy=scale.vz=record->f6E;
-    ScaleMatrix((MATRIX *)((u8 *)record+0x8C),&scale); /* PS1-layout */
+    if (record->f6E > 0x1000) record->f6E = 0x1000;
+    PS1_SET_MATRIX_ROT_WORDS(draw->transform.matrix, 0x200, 0, 0x200, 0, 0x200);
+    mat = &draw->transform.matrix;
+    RotMatrixY((u32)record->f09 << 8, mat);
+    scale.vx = scale.vy = scale.vz = record->f6E;
+    ScaleMatrix(mat, &scale);
     MainGate_queue_scaled_motion_near_object(record);
 }
-#else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_step_scaled_motion);
-#endif
 
 /* PS1-layout: the spinning fade shares the stage header and motion fields.
  * state counts down to release, f09 supplies yaw and f03 selects the depth update. */
