@@ -152,6 +152,15 @@ def gcov_lines(source, function):
     return (counts, branches, calls) if found else None
 
 
+def by_test(cases):
+    """`cases` with each test's cases together, in the order the tests first appear: a test's counters are read before the next
+    test's run clears them (F194, F208 and F232 share one test; F232 after F215 and F217 read cleared counters)."""
+    order = {}
+    for c in cases:
+        order.setdefault(c[1], len(order))
+    return sorted(cases, key=lambda c: order[c[1]])
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--final", action="store_true", help="the 22 final rows of docs/hard/tail-final.md")
@@ -188,7 +197,7 @@ def main():
             return 2
     prog = ROOT / COV / TARGET
     results, bad = {}, []
-    for row, test, src, func, _unit in cases:
+    for row, test, src, func, _unit in by_test(cases):
         if test not in results:
             for g in (ROOT / COV).rglob("*.gcda"):
                 g.unlink()

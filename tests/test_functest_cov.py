@@ -57,3 +57,10 @@ def test_plan_unknown_source_is_a_setup_error():
 
 def test_final_rows_are_the_22():
     assert len(fc.FINAL) == 22 and len({r for r, *_ in fc.FINAL}) == 22
+
+
+def test_cases_of_one_test_run_together():
+    cases = [("F194", "t1", "a.c", "f", "a.c"), ("F215", "t2", "b.c", "g", "b.c"), ("F232", "t1", "c.c", "f", "c.c"),
+             ("-", "t3", "d.c", "h", "d.c"), ("-", "t2", "e.c", "k", "e.c")]
+    assert [c[0] for c in fc.by_test(cases)] == ["F194", "F232", "F215", "-", "-"]
+    assert [c[1] for c in fc.by_test(cases)] == ["t1", "t1", "t2", "t2", "t3"]
