@@ -1260,11 +1260,11 @@ void MainGate_count_down_owner_orbit_sprite(StgRec *record) {
     }
 }
 
+extern u32 Scene_slot_actors[];
+extern u32 St1a_orbit_sprite_default_f26[], St1a_orbit_sprite_scene_f26[];
 #ifdef NON_MATCHING
 PS1_LAYOUT(StgFx, 0x48);
 extern u8 St1a_orbit_sprite_frame_first[], St1a_orbit_sprite_frame_second[];
-extern u32 Scene_slot_actors[];
-extern u32 St1a_orbit_sprite_default_f26[], St1a_orbit_sprite_scene_f26[];
 extern s16 St1a_orbit_sprite_f24[], St1a_orbit_sprite_radii[], St1a_orbit_sprite_y_offsets[];
 /* Places an orbit sprite relative to its owner and the active player.
  * Reads signed table selectors and sequences trig calls before table reloads.
@@ -1316,8 +1316,6 @@ typedef struct {
 } OrbitUV;
 extern OrbitPlace St1a_orbit_sprite_f24[];
 extern OrbitUV St1a_orbit_sprite_frame_first[];
-extern u32 Scene_slot_actors[];
-extern u32 St1a_orbit_sprite_default_f26[], St1a_orbit_sprite_scene_f26[];
 typedef struct {
     u8 pad0[8];
     u16 id; /* 0x08 */
