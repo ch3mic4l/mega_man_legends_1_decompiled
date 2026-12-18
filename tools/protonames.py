@@ -29,13 +29,15 @@ Each new name replaces the `argN` token in place, so the prototype keeps its lin
 A new name is REFUSED (the whole prototype is left alone) when it is a macro defined anywhere in `src/` or `include/` (a superset of the
 macros in scope), when it is a file-scope identifier (global, function, typedef, enumerator) the file can see (its own, any non-`static`
 one of the tree, and in a test or check program of `src/pc/<dir>` its program's; nothing else sees a program's) that the file uses after
-the prototype. Not a use: the function's own definitions, a member name (after `.` / `->`), a parameter name of a file-scope declarator,
+the prototype. Not a use: the function's own definitions, a member name (after `.` / `->`, or declared in a struct or union body), a parameter name of a file-scope declarator,
 and inside a function body a name that body declares itself (a parameter, or a local `TYPE [*]name` declared anywhere in the body:
 block scopes are not told apart, so a global used in a body before a same-named inner local is missed). Also refused when a
 block-scope prototype's enclosing function uses it, or when it would repeat another parameter's name.
 SKIPPED, never edited: a prototype inside a `#define` and one in a `VERSION_PC` arm (`#ifdef VERSION_PC`, the `#else` of `#ifndef
 VERSION_PC`, both arms of any other condition naming VERSION_PC) or in a `PC_HOOK(...)` argument: hook text tools grep by text.
 A typedef of a function type and a function-pointer declarator are not prototypes (counted as skipped).
+A conditional (`#if`/`#else`) whose arms leave different brace or parenthesis depths (`#ifdef X f(a) { #else f(void) { #endif`)
+is read through its first arm only; a later arm holding an `argN` is counted as skipped.
 
 Fail closed (each is a GAP line and exit 1; `--write` / `--commit` then write nothing): a file that cannot be read as UTF-8, a file whose
 braces or `#if`/`#endif` do not balance, a declaration-like statement with an `argN` parameter the parser cannot read, a naming-row
@@ -302,6 +304,7 @@ class FileScan:
         self.idents_at = []         # (offset, ident) of every identifier token, for "used after"
         self.code = None
         self.pc_ranges = []
+        self.struct_ranges = []     # (open, close) offsets of every struct/union body: its declarator names are members
 
     def line_of(self, off):
         return self.text.count("\n", 0, off) + 1
@@ -314,6 +317,7 @@ class FileScan:
         stack = []                  # per #if: [pc_this_arm, kind] kind: 'pos' (#ifdef VERSION_PC), 'neg', 'any', None
         starts = []
         pc_start = None
+        groups, done = [], []       # per #if: the arms' (start, end) offsets; done: closed groups, innermost first
         while i < len(lines):
             ln = lines[i]
             m = DIRECTIVE.match(ln)
@@ -345,20 +349,28 @@ class FileScan:
                         stack.append([False, "neg"])
                     else:
                         stack.append([True, "any"])
+                    groups.append([[], span_end + 1, i + 1])
                 elif word == "elif":
                     if not stack:
                         raise Gap(f"{self.rel}:{i + 1}: #elif without #if")
                     if stack[-1][1] is not None or "VERSION_PC" in rest:
                         stack[-1] = [True, "any"]
+                    groups[-1][0].append((groups[-1][1], span_start, None))
+                    groups[-1][1] = span_end + 1
                 elif word == "else":
                     if not stack:
                         raise Gap(f"{self.rel}:{i + 1}: #else without #if")
                     k = stack[-1][1]
                     stack[-1][0] = {"pos": False, "neg": True, "any": True}.get(k, False)
+                    groups[-1][0].append((groups[-1][1], span_start, None))
+                    groups[-1][1] = span_end + 1
                 elif word == "endif":
                     if not stack:
                         raise Gap(f"{self.rel}:{i + 1}: #endif without #if")
                     stack.pop()
+                    g = groups.pop()
+                    g[0].append((g[1], span_start, None))
+                    done.append((g[0], g[2]))
                 now_pc = any(s[0] for s in stack)
                 if now_pc and not was_pc:
                     pc_start = span_end
@@ -375,6 +387,21 @@ class FileScan:
             i += 1
         if stack:
             raise Gap(f"{self.rel}: #if without #endif")
+        # `#if A  f(...) {  #else  g(...) {  #endif`: both arms are read, so their braces would count twice. When the arms of a
+        # group leave different brace or parenthesis depths, only the first arm is read; a later arm is blanked (counted as
+        # skipped when it holds an argN). Inner groups are settled first (`done` is in #endif order).
+        for arms, gline in done:
+            def delta(a, b):
+                seg = code[a:b]
+                return (seg.count("{") - seg.count("}"), seg.count("(") - seg.count(")"))
+            if len({delta(a, b) for a, b, _ in arms}) > 1:
+                for a, b, _ in arms[1:]:
+                    seg = "".join(code[a:b])
+                    if ARG.search(seg):
+                        self.skipped.append((self.line_of(a), "", "a conditional arm whose braces differ from the first arm's"))
+                    for k in range(a, b):
+                        if code[k] != "\n":
+                            code[k] = " "
         code = "".join(code)
         # PC_HOOK(...) arguments: hook text
         for m in re.finditer(r"\bPC_HOOK\s*\(", code):
@@ -420,6 +447,8 @@ class FileScan:
                 if not stack:
                     raise Gap(f"{self.rel}:{self.line_of(off)}: unbalanced `}}`")
                 ctx = stack.pop()
+                if ctx[0] == "struct":
+                    self.struct_ranges.append((ctx[1], off))
                 if ctx[0] == "enum":
                     self.enumerator(toks[start:i])
                 if ctx[0] == "func":
@@ -466,6 +495,11 @@ class FileScan:
             if prev in (".", "->"):
                 self.non_use.add(o)
                 continue
+            # a member's name in a struct or union body (`u32 rec;`, `u8 *p, buf[4];`, `u32 f : 3;`)
+            if (nxt in (";", ",", "[", ":") and (prev == "*" or (IDENT.fullmatch(prev) and prev not in STMT_KEYWORDS))
+                    and any(a < o < b for a, b in self.struct_ranges)):
+                self.non_use.add(o)
+                continue
             bi = in_body[i]
             if bi is None:
                 if depth > 0 and nxt in (",", ")", "[") and (prev == "*" or (IDENT.fullmatch(prev) and prev not in STMT_KEYWORDS)):
@@ -506,13 +540,13 @@ class FileScan:
         top = stack[-1][0] if stack else None
         texts = [t for t, _ in toks]
         if top in ("struct", "init", "enum"):
-            return ["init"] if top != "struct" else (["struct"] if any(w in TAGS for w in texts) else ["init"])
+            return ["init"] if top != "struct" else (["struct", off] if any(w in TAGS for w in texts) else ["init"])
         if "=" in texts:
             if not stack:
                 self.file_scope_idents(toks)
             return ["init"]
         if any(w in ("struct", "union") for w in texts) and (not texts or texts[-1] != ")"):
-            return ["struct"]
+            return ["struct", off]
         if "enum" in texts and (not texts or texts[-1] != ")"):
             return ["enum"]
         if not stack and texts and texts[-1] == ")":

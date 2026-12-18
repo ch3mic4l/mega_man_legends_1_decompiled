@@ -315,12 +315,22 @@ def test_global_used_only_inside_the_own_definition_is_not_refused(tmp_path):
     "void Baz(S *s) { s->total = 1; s[0].total = 2; }\n",         # member names
     "void Baz(s32 total) { total = 1; }\n",                      # another function's own parameter
     "void Baz(void) { s32 total = 1; total++; }\n",              # another function's own local
+    "typedef struct { s32 total; u8 *p, total2[2]; } S2;\n",       # a member of a file-scope struct (the functest `rec` case)
+    "struct T { u8 *total; u32 f : 3; };\n",                      # a pointer member, a bit field
+    "void Baz(void) { struct { s32 total; } t; t.total = 1; }\n",  # a member of a struct in a body
 ])
 def test_names_that_do_not_refer_to_the_global_are_not_uses(tmp_path, later):
     src = "extern s32 total;\nvoid Foo(s32 arg0);\n" + later + "void Foo(s32 total) { }\n"
     root = make_tree(tmp_path, {"src/main/a.c": src})
     _, res = outcomes(root)
     assert res[("src/main/a.c", "Foo")][0] == "copied"
+
+
+def test_array_size_in_a_struct_is_a_use(tmp_path):
+    src = "extern s32 total;\nvoid Foo(s32 arg0);\nstruct T { u8 buf[total]; };\nvoid Foo(s32 total) { }\n"
+    root = make_tree(tmp_path, {"src/main/a.c": src})
+    _, res = outcomes(root)
+    assert res[("src/main/a.c", "Foo")][0] == "refused"
 
 
 def test_deref_assignment_is_a_use_not_a_local(tmp_path):
@@ -376,6 +386,28 @@ def test_unbalanced_conditional_is_a_gap(tmp_path):
     root = make_tree(tmp_path, {"src/main/a.c": "#ifdef X\nint y;\n"})
     rc, out = run(root)
     assert rc == 1 and "GAP src/main/a.c" in out
+
+
+def test_conditional_arms_that_each_open_a_body_read_the_first_arm(tmp_path):
+    # src/pc/selftest/selftest.c: `#ifdef _WIN32 int main(int argc, ...) { ... #else int main(void) { #endif ... }`
+    src = ("void Foo(s32 arg0);\n#ifdef _WIN32\nint main(int argc, char **argv) {\n    if (argc) { return 1; }\n"
+           "#else\nvoid Bar(s32 arg0);\nint main(void) {\n#endif\n    return 0;\n}\nvoid Foo(s32 count) { }\n")
+    root = make_tree(tmp_path, {"src/main/a.c": src})
+    rc, out, text = written(root, "src/main/a.c")
+    assert rc == 0, out
+    assert "GAP" not in out
+    assert text.splitlines()[0] == "void Foo(s32 count);"
+    assert "void Bar(s32 arg0);" in text                      # the blanked arm is never edited ...
+    plan = protonames.analyse(root)
+    assert any("conditional arm" in s[2] for s in plan.files["src/main/a.c"].skipped)   # ... and is counted as skipped
+
+
+def test_conditional_arms_with_equal_braces_are_both_read(tmp_path):
+    src = ("#ifdef X\nvoid Foo(s32 arg0);\n#else\nvoid Foo(s32 arg0, s32 arg1);\n#endif\n"
+           "void Foo(s32 count) { }\nvoid Foo2(s32 a, s32 b) { }\n")
+    root = make_tree(tmp_path, {"src/main/a.c": src})
+    _, res = outcomes(root)
+    assert res[("src/main/a.c", "Foo")][0] == "mismatch"      # the #else prototype was read (two parameters vs one)
 
 
 def test_unparsed_declaration_is_a_gap(tmp_path):
