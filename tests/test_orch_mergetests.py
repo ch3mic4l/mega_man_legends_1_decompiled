@@ -541,13 +541,19 @@ def test_progress_parsing():
     assert mt.progress("E       assert 0\n..s.\n") == ([], None)
 
 
+# m7-sigintflake1: the SIGINT fixtures idle in short sleeps, never one sleep(60). CPython runs a Python signal handler only between
+# bytecodes; a SIGINT that lands after the last check but before clock_nanosleep starts goes unseen until that sleep ends, so under
+# load the fixture slept on past the test's 30 s ceiling (167 of 400 runs beside CPU hogs, MJS 261218-011509-af6f4e).
+IDLE = "for _ in range(1200):\n    time.sleep(0.05)\n"
+
+
 def test_mml_temp_forwards_sigint_with_the_grace(tmp_path):
     """mml_temp run --grace: a forwarded SIGINT reaches the command, which gets the grace to finish its teardown."""
     script = tmp_path / "child.py"
     marks = tmp_path / "marks"
     script.write_text("import signal, sys, time\n"
                       f"def stop(*_):\n    time.sleep(5)\n    open({str(marks)!r}, 'w').write('done')\n    sys.exit(3)\n"
-                      "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\ntime.sleep(60)\n")
+                      "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\n" + IDLE)
     env = dict(os.environ, MML_TMPDIR=str(tmp_path / "root"))
     p = subprocess.Popen([sys.executable, str(ROOT / "tools/mml_temp.py"), "run", "--grace", "10", "pc", sys.executable, str(script)],
                          stdout=subprocess.PIPE, text=True, env=env, start_new_session=True)
@@ -647,7 +653,7 @@ def test_mml_temp_same_group_does_not_forward_a_second_sigint(tmp_path):
     script.write_text("import signal, sys, time\nn = []\n"
                       f"def stop(*_):\n    n.append(1)\n    time.sleep(1)\n    open({str(marks)!r}, 'w').write(str(len(n)))\n"
                       "    sys.exit(3)\n"
-                      "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\ntime.sleep(60)\n")
+                      "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\n" + IDLE)
     env = dict(os.environ, MML_TMPDIR=str(tmp_path / "root"))
     p = subprocess.Popen([sys.executable, str(ROOT / "tools/mml_temp.py"), "run", "--same-group", "pc", sys.executable, str(script)],
                          stdout=subprocess.PIPE, text=True, env=env, start_new_session=True)
