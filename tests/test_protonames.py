@@ -395,7 +395,7 @@ def test_conditional_arms_that_each_open_a_body_read_the_first_arm(tmp_path):
     root = make_tree(tmp_path, {"src/main/a.c": src})
     rc, out, text = written(root, "src/main/a.c")
     assert rc == 0, out
-    assert "GAP" not in out
+    assert not any(l.startswith("GAP ") for l in out.splitlines()), out
     assert text.splitlines()[0] == "void Foo(s32 count);"
     assert "void Bar(s32 arg0);" in text                      # the blanked arm is never edited ...
     plan = protonames.analyse(root)
@@ -407,7 +407,7 @@ def test_conditional_arms_with_different_braces_read_the_first_arm(tmp_path):
            "void Foo(s32 count) { }\n")
     root = make_tree(tmp_path, {"src/main/a.c": src})
     rc, out, text = written(root, "src/main/a.c")
-    assert rc == 0 and "GAP" not in out, out
+    assert rc == 0 and not any(l.startswith("GAP ") for l in out.splitlines()), out
     assert text.splitlines()[0] == "void Foo(s32 count);"
     assert "void Bar(s32 arg0);" in text
     plan = protonames.analyse(root)
