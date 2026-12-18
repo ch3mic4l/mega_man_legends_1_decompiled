@@ -814,9 +814,9 @@ SECTION_END = re.compile(r"^(?:={3,} .* ={3,}|-{3,} (?:Captured|generated) .*)$"
 # m7-sigintflake1fix1 (r1 review P2 #2): a section title drops the file (`tests/a.py::test_bad` and `tests/b.py::test_bad` are both
 # `test_bad`), so a title alone never picks a traceback. First choice: mergetests_hook's `traceback` events, keyed by the whole node id
 # (hook_tracebacks). Fallback (no hook: a MERGETESTS_PYTEST command, or a report pytest could not render): a pytest section of the
-# text, taken only when it is tied to the node's file (a `path:line:` location line of that file) or is the only section of its title
-# and names no file at all; any other match (two sections of one title, none tied; a lone one naming only other files) is AMBIGUOUS
-# and said so, never attributed.
+# text, taken only when it is tied to the node's file (a `path:line:` location line of that file); any other match (two sections of one
+# title, none tied; a lone one naming only other files; m7-sigintflake1fix2: a lone one naming no file at all, which has no file
+# identity and could be any same-titled node's) is AMBIGUOUS and said so, never attributed.
 LOCATION = re.compile(r"^(\S+?\.py):\d+:", re.M)
 TB_RULE = "_" * 12
 
@@ -869,12 +869,10 @@ def failure_sections(text, nodes, ambiguous=None):
             tied = [b for b in same if path in LOCATION.findall(b)]
             if len(tied) == 1:
                 picked.append(tied[0])
-            elif len(same) == 1 and not tied and not LOCATION.findall(same[0]):
-                picked.append(same[0])
             else:
                 files = sorted({f for b in same for f in LOCATION.findall(b)})
                 why = (f"{len(same)} section(s) titled `{head}`, {len(tied)} tied to {path}"
-                       + (f" (files named: {', '.join(files)})" if files else ""))
+                       + (f" (files named: {', '.join(files)})" if files else " (none names a file: no file identity)"))
                 break
         if why:
             if ambiguous is not None:

@@ -731,7 +731,7 @@ def test_shared_and_new_pair_prints_the_new_nodes_own_traceback(capsys):
 
 def test_an_ambiguous_or_mismatched_section_is_said_never_attributed(capsys):
     """Two sections of one title with no location lines: neither is tied, AMBIGUOUS. A lone section naming another file only: not
-    this node's, AMBIGUOUS. A lone section naming no file: the only candidate, printed (the pre-hook fallback)."""
+    this node's, AMBIGUOUS. A lone section naming no file: no file identity, AMBIGUOUS too (m7-sigintflake1fix2)."""
     bare = TWO_FILES.replace("tests/test_a.py:2: AssertionError\n", "").replace("tests/test_b.py:2: AssertionError\n", "")
     mt.print_tracebacks(bare, [A_BAD])
     out = capsys.readouterr().out
@@ -743,7 +743,40 @@ def test_an_ambiguous_or_mismatched_section_is_said_never_attributed(capsys):
     assert "AMBIGUOUS" in out and "files named: tests/test_b.py" in out and "assert 1 == 2" not in out
     lone_bare = TWO_FILES[:TWO_FILES.index("___________________________ test_bad", 100)].replace("tests/test_a.py:2: AssertionError\n", "")
     mt.print_tracebacks(lone_bare + "=== x ===\n", [A_BAD])
-    assert "assert 1 == 2" in tb_blocks(capsys.readouterr().out)[A_BAD]
+    out = capsys.readouterr().out
+    assert f"traceback of {A_BAD}: AMBIGUOUS in the TIP output (1 section(s) titled `test_bad`, 0 tied to tests/test_a.py" in out
+    assert "no file identity" in out and "assert 1 == 2" not in out
+
+
+# m7-sigintflake1fix2 (fix1 review P2): one location-free `test_bad` section, really a's (assert 1 == 2), with every location line
+# dropped. The file alone decides nothing: neither node may take it.
+LONE_BARE = (TWO_FILES[:TWO_FILES.index("___________________________ test_bad", 100)]
+             .replace("tests/test_a.py:2: AssertionError\n", "") + "=== x ===\n")
+
+
+def test_a_location_free_section_is_ambiguous_whichever_file_is_asked(capsys):
+    """Contract (a)/(b): one section, only the requested file varies (a, then b); each is AMBIGUOUS, none gets a's text."""
+    assert not mt.LOCATION.findall(LONE_BARE) and "assert 1 == 2" in LONE_BARE
+    for node in (A_BAD, B_BAD):
+        amb = {}
+        assert mt.failure_sections(LONE_BARE, [node], amb) == {}
+        assert "no file identity" in amb[node]
+        mt.print_tracebacks(LONE_BARE, [node])
+        out = capsys.readouterr().out
+        assert f"traceback of {node}: AMBIGUOUS in the TIP output" in out and "assert 1 == 2" not in out
+
+
+def test_a_location_free_section_goes_to_neither_of_two_requested_nodes(capsys):
+    """The review's two-node case: both a::test_bad and b::test_bad failed, one location-free section survives; both are said
+    AMBIGUOUS, neither printed, the section never shared."""
+    amb = {}
+    assert mt.failure_sections(LONE_BARE, [A_BAD, B_BAD], amb) == {} and set(amb) == {A_BAD, B_BAD}
+    mt.print_tracebacks(LONE_BARE, [A_BAD, B_BAD])
+    out = capsys.readouterr().out
+    got = tb_blocks(out)
+    assert set(got) == {A_BAD, B_BAD}
+    assert all("AMBIGUOUS" in got[n] and "no file identity" in got[n] for n in (A_BAD, B_BAD))
+    assert "assert 1 == 2" not in out
 
 
 def test_the_hooks_records_win_and_are_keyed_by_node_id(capsys):
