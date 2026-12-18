@@ -287,5 +287,5 @@ stays one line. The groups: [Build, check and setup](commands/build.md), [PC bui
 | `.venv/bin/python tools/checksummary.py run --task ID --check pc-test-mjs -- COMMAND...` | Recognize MJS function summaries and hyphenated group IDs with their tested revision | [mjs](commands/mjs.md#mjs-phase-2) |
 | `.venv/bin/python tools/orch/gate_pytest_farm.py --out DIR [--shards 4] [--priority N] [--deadline 10800] [--queue-wait-cap SEC] TEST...` | Historical filename, direct MJS pytest shards on clean committed HEAD | [mjs](commands/mjs.md#mjs-phase-2) |
 | `.venv/bin/python tools/pc/pc_farm_build.py [--priority N] [--queue-wait-cap SEC] [--local] [--cpus 8] [--mem 12G] [--time 45m] [--deadline 14400] [--repo-root ABS]` | Clean committed HEAD on MJS | [mjs](commands/mjs.md#mjs-phase-2) |
-| `tools/mjs/portable_pytest.py` | Host caller for the source-only pytest shard (one image job, aged stage prune). | [mjs](commands/mjs.md#mjs-phase-2) |
+| `tools/mjs/portable_pytest.py` | Host caller for the source-only pytest shard (one image job, stage prune after a terminal job state). | [mjs](commands/mjs.md#mjs-phase-2) |
 | `tools/pc/win/mjs_win.py` (module, `step`) | Native Windows MJS submission with explicit resources and keyed input staging. | [mjs](commands/mjs.md#mjs-phase-2) |

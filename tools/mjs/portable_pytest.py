@@ -8,13 +8,14 @@ execute only those synthetic workers and git. It needs no disc-derived paths.
 Other pytest files require a separate read/import/subprocess closure audit.
 """
 import argparse
+import json
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import sys
 import tempfile
-import time
 
 import mjs_priority
 import run as mjs_run
@@ -51,16 +52,62 @@ WORKER = r'''job=$(pwd -P); w=
 '''
 
 
-# m7-carrysweep4 (farmmore1fix1 review #1): staged bundles live in one tool-owned folder, not a task's scratch, and old ones are
-# pruned. MJS copies an --input when the job STARTS, so a stage is kept for STAGE_DAYS (far past any queue wait) and only then
-# removed. Only `pytest-*` folders directly in that folder are candidates; a link is never followed.
+# m7-carrysweep4 (farmmore1fix1 review #1): staged bundles live in one tool-owned folder, not a task's scratch.
+# m7-carrysweep4fix1 (carrysweep4 review #1): MJS copies an --input when the job STARTS and a queue wait has no proven bound, so
+# age proves nothing. Each accepted submit leaves a receipt (RECEIPT: the MJS job id and key) in its stage; the next run removes
+# a stage only when `mjs status` confirms that job reached a terminal state (the policy of portable.prune, docs/mjs.md
+# "Source-only portable kinds"). Queued, running and unknown jobs keep their input; a stage without a readable receipt (a submit
+# that failed, timed out or is still in progress) stays and prints a GAP line. Only `pytest-*` folders directly in that folder
+# are candidates; a link is never followed.
 SCRATCH = Path('.cache/mml-tmp/portable-pytest')
-STAGE_DAYS = 7
+RECEIPT = 'job.json'
+JOB_ID = re.compile(r'[0-9]{6}-[0-9]{6}-[0-9a-f]{6}')
+TERMINAL = frozenset({'done', 'failed', 'cancelled', 'lost'})  # the set portable.prune uses
 
 
-def prune_stages(scratch, now=None, days=STAGE_DAYS):
-    """Remove `pytest-*` stage folders older than DAYS; return GAP lines for anything it could not judge or remove."""
-    now = time.time() if now is None else now
+class StatusError(Exception):
+    """`mjs status` gave no usable answer."""
+
+
+def mjs_status(job):
+    """Return JOB's state from `mjs status JOB --json`; raise StatusError on a non-zero exit, a timeout or a reply that is not
+    one JSON object (RFC 8259) whose string `id` is JOB and whose `state` is a string."""
+    try:
+        reply = subprocess.run(['mjs', 'status', job, '--json'], capture_output=True, text=True, timeout=10)
+    except (OSError, subprocess.SubprocessError) as e:
+        raise StatusError(f'mjs status {job} did not run ({e})') from None
+    if reply.returncode != 0:
+        raise StatusError(f'mjs status {job} exited {reply.returncode}')
+    try:
+        status = json.loads(reply.stdout)
+    except ValueError:
+        raise StatusError(f'mjs status {job} printed no JSON') from None
+    if not isinstance(status, dict) or status.get('id') != job or not isinstance(status.get('state'), str):
+        raise StatusError(f'mjs status {job} gave no state for that job')
+    return status['state']
+
+
+def read_receipt(stage):
+    """Return the job id in STAGE's receipt; raise StatusError when it is missing, unreadable or not {"job": ID, ...}."""
+    path = stage / RECEIPT
+    try:
+        if path.is_symlink():
+            raise StatusError(f'{path} is a link')
+        data = json.loads(path.read_text())
+    except FileNotFoundError:
+        raise StatusError('no job receipt (submit unresolved or in progress)') from None
+    except (OSError, ValueError) as e:
+        raise StatusError(f'unreadable job receipt ({e})') from None
+    job = data.get('job') if isinstance(data, dict) else None
+    if not isinstance(job, str) or not JOB_ID.fullmatch(job):
+        raise StatusError('job receipt names no MJS job id')
+    return job
+
+
+def prune_stages(scratch, status=None):
+    """Remove `pytest-*` stages whose recorded MJS job is terminal; return GAP lines for anything it could not judge or remove.
+    STATUS(job) -> state (default mjs_status) may raise StatusError."""
+    status = mjs_status if status is None else status
     gaps = []
     try:
         entries = sorted(scratch.iterdir())
@@ -72,18 +119,47 @@ def prune_stages(scratch, now=None, days=STAGE_DAYS):
         if not entry.name.startswith('pytest-'):
             continue
         try:
-            st = entry.lstat()
             if entry.is_symlink() or not entry.is_dir():
                 gaps.append(f'pytest-shard: GAP: {entry} is not a plain folder; left in place')
                 continue
-            if now - st.st_mtime < days * 86400:
+            try:
+                state = status(read_receipt(entry))
+            except StatusError as e:
+                gaps.append(f'pytest-shard: GAP: {entry}: {e}; left in place')
                 continue
+            if state not in TERMINAL:
+                continue  # queued, running or another live state: MJS may still copy this input
             shutil.rmtree(entry)
         except FileNotFoundError:
             continue  # another caller pruned it first
         except OSError as e:
             gaps.append(f'pytest-shard: GAP: cannot prune {entry} ({e})')
     return gaps
+
+
+def submit(argv, stage, key):
+    """Run the detached `mjs run` ARGV; on acceptance write STAGE's receipt. Return the caller's exit status: the client's
+    non-zero exit as it is, 124 when it timed out, 2 when it exited 0 without exactly one job id (GAP lines on stderr)."""
+    try:
+        reply = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, timeout=300)
+    except subprocess.TimeoutExpired:
+        print(f'pytest-shard: GAP: mjs run timed out; resolve key {key}, then remove {stage} after its terminal state',
+              file=sys.stderr, flush=True)
+        return 124
+    sys.stdout.write(reply.stdout or '')
+    sys.stderr.write(reply.stderr or '')
+    jobs = re.findall(r'^(?:mjs: job )?(' + JOB_ID.pattern + r')$', (reply.stdout or '') + '\n' + (reply.stderr or ''), re.M)
+    if reply.returncode != 0:
+        print(f'pytest-shard: GAP: mjs run exited {reply.returncode}; stage {stage} kept without a receipt',
+              file=sys.stderr, flush=True)
+        return reply.returncode
+    if len(set(jobs)) != 1:
+        print(f'pytest-shard: GAP: mjs run printed no single job id; resolve key {key}, then remove {stage} after its '
+              'terminal state', file=sys.stderr, flush=True)
+        return 2
+    (stage / RECEIPT).write_text(json.dumps({'job': jobs[0], 'key': key}) + '\n')
+    print('pytest-shard: job=' + jobs[0] + ' receipt=' + str(stage / RECEIPT), flush=True)
+    return 0
 
 
 def main():
@@ -99,21 +175,27 @@ def main():
         saved = subprocess.check_output(['git', 'show', rev + ':' + name], cwd=ROOT)
         if saved != (ROOT / name).read_bytes():
             ap.error('runtime image inputs differ from revision: ' + name)
+    image = mjs_run.image_tag()
     scratch = Path.home() / SCRATCH
     for gap in prune_stages(scratch):
         print(gap, file=sys.stderr, flush=True)
     scratch.mkdir(parents=True, exist_ok=True)
     stage = Path(tempfile.mkdtemp(prefix='pytest-', dir=scratch))
     bundle = stage / 'source.tar'
-    subprocess.run(['git', 'archive', '--format=tar', '-o', str(bundle), rev,
-                    *SOURCES], cwd=ROOT, check=True)
-    # Retain staged input until MJS starts (and through collection). A repeated
-    # revision attaches by key; the retained archive is never replaced in place.
+    try:
+        subprocess.run(['git', 'archive', '--format=tar', '-o', str(bundle), rev,
+                        *SOURCES], cwd=ROOT, check=True)
+    except BaseException:
+        shutil.rmtree(stage, ignore_errors=True)  # nothing was submitted: no job can need this stage
+        raise
+    # Retain staged input until MJS reports a terminal state (prune_stages). A repeated revision attaches by key; the
+    # retained archive is never replaced in place.
     print('pytest-shard: rev=' + rev + ' input=' + str(bundle), flush=True)
-    return subprocess.call(['mjs', 'run', '-d', '-c', '1', '-m', '2G', '-t', '5m', '--priority', str(mjs_priority.DEFAULT),
-        '-n', 'mml-source-pytest', '--key', 'mml-source-pytest-' + rev,
-        '--image', mjs_run.image_tag(), '--input', str(bundle),
-        '--', 'bash', '-o', 'pipefail', '-ec', WORKER], cwd=ROOT)
+    key = 'mml-source-pytest-' + rev
+    return submit(['mjs', 'run', '-d', '-c', '1', '-m', '2G', '-t', '5m', '--priority', str(mjs_priority.DEFAULT),
+        '-n', 'mml-source-pytest', '--key', key,
+        '--image', image, '--input', str(bundle),
+        '--', 'bash', '-o', 'pipefail', '-ec', WORKER], stage, key)
 
 
 if __name__ == '__main__':
