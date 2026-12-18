@@ -234,14 +234,12 @@ void Pool_defer_classE0_free(u8 *rec) {
     *rec = 0;
 }
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; by the native test src/pc/functest/Pool_flush_pending_frees.c (pc_functest: the pending-bit words cleared and the in-use words and-not'ed pair by pair, every other byte kept). */
-/* Matching stopped at 94 differing lines: every access of the target is a full address pair, nothing shared (docs/hard.md). */
 /* Pool_class80_pending and Pool_class80_in_use are the first words of two bit-set arrays (declared above). */
 extern u32 Pool_child_effect_pending, Pool_class20_pending, Pool_class40_pending, Pool_class60_pending, Pool_class80_pending_high, Pool_classC0_pending, Pool_classE0_pending; /* pending bits */
 extern u32 Pool_child_effect_in_use, Pool_class20_in_use, Pool_class40_in_use, Pool_class60_in_use, Pool_class80_in_use_high, Pool_classC0_in_use, Pool_classE0_in_use;  /* the words they are cleared from */
 
 /* Flushes the deferred frees during stage frame housekeeping by taking and clearing all eight pending words, then clearing the corresponding in-use bits. */
+#ifdef NON_MATCHING
 void Pool_flush_pending_frees(void) {
     u32 pending_16x10c = Pool_child_effect_pending, pending_3c0 = Pool_class20_pending, pending_5a4 = Pool_class40_pending, pending_32x10c = Pool_class60_pending;
     u32 pending_48_bank0 = Pool_class80_pending[0], pending_48_bank1 = Pool_class80_pending_high, pending_24 = Pool_classC0_pending, pending_50 = Pool_classE0_pending;
@@ -264,7 +262,31 @@ void Pool_flush_pending_frees(void) {
     Pool_classE0_in_use &= ~pending_50;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80031618", Pool_flush_pending_frees);
+extern s32 Pool_class80_pending_word __asm__("Pool_class80_pending");
+extern s32 Pool_class80_in_use_word __asm__("Pool_class80_in_use");
+
+/* PS1EXACT(FM8-R R1/M6): scalar aliases of the two array heads give separate absolute accesses to bank zero. */
+void Pool_flush_pending_frees(void) {
+    u32 pending_16x10c = Pool_child_effect_pending, pending_3c0 = Pool_class20_pending, pending_5a4 = Pool_class40_pending, pending_32x10c = Pool_class60_pending;
+    u32 pending_48_bank0 = Pool_class80_pending_word, pending_48_bank1 = Pool_class80_pending_high, pending_24 = Pool_classC0_pending, pending_50 = Pool_classE0_pending;
+
+    Pool_child_effect_pending = 0;
+    Pool_class20_pending = 0;
+    Pool_class40_pending = 0;
+    Pool_class60_pending = 0;
+    Pool_class80_pending_word = 0;
+    Pool_class80_pending_high = 0;
+    Pool_classC0_pending = 0;
+    Pool_classE0_pending = 0;
+    Pool_child_effect_in_use &= ~pending_16x10c;
+    Pool_class20_in_use &= ~pending_3c0;
+    Pool_class40_in_use &= ~pending_5a4;
+    Pool_class60_in_use &= ~pending_32x10c;
+    Pool_class80_in_use_word &= ~pending_48_bank0;
+    Pool_class80_in_use_high &= ~pending_48_bank1;
+    Pool_classC0_in_use &= ~pending_24;
+    Pool_classE0_in_use &= ~pending_50;
+}
 #endif
 
 /* Return a signed yaw step from current_angle toward the target bearing.
