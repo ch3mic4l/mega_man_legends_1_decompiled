@@ -84,6 +84,40 @@ def test_servbot_parses_the_tracked_review_lint(sb, tmp_path):
     assert core.parse_review_lint("mml", REVIEW_LINT) == cfg["review_lint"]
 
 
+def test_the_tracked_rangelint_wait_finds_the_job_in_the_pending_note_revlint_job_writes():
+    """m7-retrotool34 (retro 2026-12-18 #3): the sibling `review_rangelint_wait` block names ONE waiter with `{job}` and a `pending_job` regex
+    that finds the job id in the PENDING note tools/mjs/revlint_job.py itself writes while its job runs (the oracle is that tool's source, not
+    this config), and finds none in the note it writes while it is still submitting. No Servbot needed."""
+    import re
+    import yaml
+    raw = yaml.safe_load((ROOT / "config" / "servbot.yaml").read_text())
+    side = raw["review_rangelint_wait"]
+    assert set(side) == {"wait", "pending_job"} and "review_rangelint" in raw
+    assert Path(side["wait"][-2] if len(side["wait"]) > 2 else side["wait"][0]).name == "mjswake.py" and side["wait"][-1] == "{job}"
+    assert not set(side) & set(raw["review_rangelint"])                     # never both: Servbot refuses an option set twice
+    src = (ROOT / "tools" / "mjs" / "revlint_job.py").read_text()
+    notes = re.findall(r'f"(state: PENDING: [^"]*)"', src)
+    running = [n for n in notes if "MJS job {job}" in n]
+    submitting = [n for n in notes if "submitting" in n]
+    assert running and submitting, notes
+    fill = lambda n: re.sub(r"\{[^{}]*\}", "x", n.replace("{job}", "261218-090000-abc123"))  # noqa: E731
+    for note in running:
+        assert [m.group(1) for m in re.finditer(side["pending_job"], "head\n" + fill(note) + "\n", re.M)] == ["261218-090000-abc123"], note
+    for note in submitting:
+        assert re.search(side["pending_job"], fill(note), re.M) is None, note
+
+
+def test_servbot_merges_the_tracked_rangelint_wait(sb, tmp_path):
+    """With a Servbot that has the options (branch m7-retrotool34: core.with_wait) the tracked sibling block lands in review_rangelint; an older
+    Servbot keeps it as an unknown top-level key and still loads the config (the order-safe rollout)."""
+    core, _ = sb
+    cfg = committed_config(core, tmp_path)
+    if not hasattr(core, "with_wait"):
+        assert "review_rangelint_wait" in cfg and "wait" not in (cfg.get("review_rangelint") or {})
+        return
+    assert cfg["review_rangelint"]["wait"][-1] == "{job}" and cfg["review_rangelint"]["pending_job"].startswith("^state: PENDING: MJS job (")
+
+
 JOB_VERDICT = {"match": r"^(\d{6}-\d{6}-[0-9a-f]{6}) (?:done|failed|cancelled|lost)\b", "command": ["/home/chris/.local/bin/mjs", "logs", "{id}"],
                "verdict": r"^gate: \d+/\d+ passed.*$", "timeout": 60}
 

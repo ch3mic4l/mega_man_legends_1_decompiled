@@ -161,14 +161,14 @@ def test_contract_matrix_only_in_tool_briefs(tmp_path, case, title, body, tool_a
     assert ("**Contract matrix (tool task):**" in review) is expected
 
 
-def test_contract_matrix_has_both_required_rows_between_body_and_checks(tmp_path):
+def test_contract_matrix_has_every_required_row_between_body_and_checks(tmp_path):
     task, review = matrix_briefs(tmp_path, body="Fix tools/a.py.\nLast body line.")
     flat = " ".join(task.split())
     assert task.index("Last body line.") < task.index("## Contract matrix") < task.index("\nChecks (ALL as MJS jobs")
     for part in ("| (a) Identity |", "each resolved range endpoint", "the attempt", "the full task name",
                  "One test per input: it changes only that input and asserts no reuse / no selection",
                  "| (b) Fail closed |", "Each maps to a GAP line or a finding, never to clean",
-                 "The report holds a table headed `Contract matrix` with both rows"):
+                 "The report holds a table headed `Contract matrix` with every row below"):
         assert part in flat, part
     assert "never as clean" in review and review.index("Focus: Look.") < review.index("**Contract matrix (tool task):**")
     assert review.rstrip().endswith("then `REVIEW: DONE`.")
@@ -196,3 +196,48 @@ def test_is_tool_brief_reads_title_and_body_only_when_undecided():
     assert mkbrief.is_tool_brief("tools/x.py", "Do.") and mkbrief.is_tool_brief("T", "see `tools/`")
     assert not mkbrief.is_tool_brief("T", "Do.") and not mkbrief.is_tool_brief("T", "footools/x")
     assert not mkbrief.is_tool_brief("tools/x.py", "tools/y.py", tool=False) and mkbrief.is_tool_brief("T", "Do.", tool=True)
+
+
+# Rows (c)-(e) (m7-retrotool34; retro 2026-12-18 #1): exit status, oracle, foreign syntax, each with its required test
+
+ROWS_CDE = [
+    # (row heading, the rule's words, the required test's words)
+    ("| (c) Exit status |", "Every child process the tool starts (subprocess, shell pipeline, MJS client, git) has its exit status collected; "
+     "a non-zero status is a finding or a GAP line, never ignored and never read as clean",
+     "One test per child: it makes only that child exit non-zero and asserts the finding or GAP."),
+    ("| (d) Oracle |", "A verifier never builds its expected result from the input it checks",
+     "One test per verifier: it corrupts the checked input and asserts a finding"),
+    ("| (e) Foreign syntax |", "A parser of YAML, Python strings or git revisions (or another syntax it does not own) lists the forms it "
+     "accepts, each named from that syntax's spec, tests each, and fails closed on any other form",
+     "One test per accepted form, one per refused form."),
+]
+
+
+@pytest.mark.parametrize("row,rule,test", ROWS_CDE, ids=["exit_status", "oracle", "foreign_syntax"])
+def test_contract_matrix_rows_c_to_e_each_carry_their_rule_and_required_test(tmp_path, row, rule, test):
+    task, _review = matrix_briefs(tmp_path, body="Fix tools/a.py.")
+    line = next(x for x in task.splitlines() if x.startswith(row))
+    assert rule in line and test in line and line.endswith("|")
+
+
+def test_contract_matrix_rows_are_in_order_a_to_e_and_form_one_table(tmp_path):
+    task, _review = matrix_briefs(tmp_path, body="Fix tools/a.py.")
+    sec = task[task.index("## Contract matrix"):task.index("\nChecks (ALL as MJS jobs")]
+    rows = [x.split("|")[1].strip() for x in sec.splitlines() if x.startswith("| (")]
+    assert rows == ["(a) Identity", "(b) Fail closed", "(c) Exit status", "(d) Oracle", "(e) Foreign syntax"]
+    table = [x for x in sec.splitlines() if x.startswith("|")]
+    assert table[:2] == ["| Row | Required |", "| --- | --- |"] and all(x.count("|") == 3 for x in table)
+
+
+def test_contract_matrix_review_line_checks_rows_c_to_e(tmp_path):
+    _task, review = matrix_briefs(tmp_path, body="Fix tools/a.py.")
+    line = next(x for x in review.splitlines() if x.startswith("**Contract matrix (tool task):**"))
+    for part in ("(c) every child process's exit status is collected", "(d) no verifier builds its expected result from the input it checks",
+                 "(e) a parser of a foreign syntax (YAML, Python strings, git revisions)", "an ignored exit status, a self-made oracle or an "
+                 "unlisted accepted form is class=code"):
+        assert part in line, part
+
+
+def test_plain_brief_has_none_of_rows_c_to_e(tmp_path):
+    task, review = matrix_briefs(tmp_path)
+    assert not any(row in task for row, _r, _t in ROWS_CDE) and "(e) a parser of a foreign syntax" not in review
