@@ -1688,7 +1688,24 @@ u32 Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
     return PS1_A(prim_ptr);
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_strip_digits_draw);
+/* PS1EXACT(M16): recompute the rightmost index inside the digit loop (LOOP-Q1). */
+u32 Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
+    s32 i;
+    for (i = ((flags & 0xFF) - 1); i >= 0; i--) {
+        s32 digit = value % 10;
+        if (!((i != ((flags & 0xFF) - 1) || (flags & 0x200)) && value == 0 && (flags & 0x100))) {
+            u32 *p = PS1_P(u32, prim);
+            p[0] = ((u32)4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(p + 5);
+            p[1] = 0x64808080;
+            p[2] = xy + i * 7;
+            p[4] = 0x80008;
+            p[3] = (digit * 8 + 0x60) | 0x3E75B000;
+            prim += 20;
+        }
+        value /= 10;
+    }
+    return prim;
+}
 #endif
 
 extern s16 Player_weapon_charge[];
@@ -1756,7 +1773,24 @@ u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
     return prim;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_pair_digits_draw);
+/* PS1EXACT(M16): recompute the rightmost index inside the digit loop (LOOP-Q1). */
+u32 Start_pair_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
+    s32 i;
+    for (i = ((flags & 0xFF) - 1); i >= 0; i--) {
+        s32 digit = value % 10;
+        if (!((i != ((flags & 0xFF) - 1) || (flags & 0x200)) && value == 0 && (flags & 0x100))) {
+            u32 *p = PS1_P(u32, prim);
+            p[0] = ((u32)4 << PSX_TAG_LEN_SHIFT) | PSX_LINK(p + 5);
+            p[1] = 0x64808080;
+            p[2] = xy + i * 7;
+            p[4] = 0x80006;
+            p[3] = 0x3E82C000u | ((u32)digit * 8);
+            prim += 20;
+        }
+        value /= 10;
+    }
+    return prim;
+}
 #endif
 
 /* the display buffer D_80098934 points to, as Menu_draw_backdrop links into it: its ordering table slot at +0x8C */

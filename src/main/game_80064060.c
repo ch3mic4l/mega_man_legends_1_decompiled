@@ -1721,7 +1721,6 @@ void Sce_flag_enable_initial_weapon(void) {
     func_8001DA8C(0x4C0);
 }
 
-#ifdef NON_MATCHING
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Score_records_init.c (pc_functest: the fill of the fifteen records from the tables, every nonzero argument taking the restore path); the boot-rung RAM compare (M7) is pending. */
 /* Matching stopped at 22 differing lines (exact size): the original keeps &Score_records[9].b in a register and stores record 12 + i's pair word through it
  * (docs/hard/hard-m7-mainshape1.md). */
@@ -1738,6 +1737,7 @@ void Memory_copy_blocks16(void *src, void *dst, s32 count); /* copies `count` 16
  * from the saved copy Save_image_score_records. Game_init_state calls it with its restore mode, after Sce_flag_init and Map_visit_init. The records are
  * score records: word +0 is the value Moji_draw_CD_write_number_glyphs prints through Timer_write_glyphs, and the halfwords from +4 hold the
  * name Moji_cmd_CE_name_entry commits (Moji_cmd_CC_copy_name_glyphs copies it). */
+#ifdef NON_MATCHING
 void Score_records_init(s32 restore) {
     s32 i;
     u32 *pair, *pc, *tail; /* the pair words of record i (pair, pc) and the second word of record 12 + i (tail) */
@@ -1770,5 +1770,29 @@ void Score_records_init(s32 restore) {
 }
 
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80064060", Score_records_init);
+/* PS1EXACT(M34): index the name words across record boundaries through a flat word view. */
+void Score_records_init(s32 restore) {
+    s32 i;
+
+    if (restore == 0) {
+        for (i = 0; i < 9; i++) {
+            Score_records[i].a = Score_default_values_0[i];
+            ((u32 *)Score_records)[i * 4 + 1] = Score_default_names_0[i * 2];
+            ((u32 *)Score_records)[i * 4 + 2] = Score_default_names_0[i * 2 + 1];
+            Score_records[i].zero = 0;
+        }
+        for (i = 0; i < 3; i++) {
+            Score_records[9 + i].a = Score_default_values_9[i];
+            Score_records[12 + i].a = Score_default_values_12[i];
+            ((u32 *)Score_records)[(9 + i) * 4 + 1] = Score_default_names_9[i * 2];
+            ((u32 *)Score_records)[(9 + i) * 4 + 2] = Score_default_names_9[i * 2 + 1];
+            ((u32 *)Score_records)[(12 + i) * 4 + 1] = Score_default_names_9[i * 2 + 6];
+            ((u32 *)Score_records)[(12 + i) * 4 + 2] = Score_default_names_9[i * 2 + 7];
+            Score_records[9 + i].zero = 0;
+            Score_records[12 + i].zero = 0;
+        }
+    } else {
+        Memory_copy_blocks16(Save_image_score_records, Score_records, 0xF);
+    }
+}
 #endif

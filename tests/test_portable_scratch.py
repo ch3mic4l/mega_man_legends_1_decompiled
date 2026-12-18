@@ -83,7 +83,7 @@ def test_pytest_shard_worker_extracts_into_mjs_scratch(tmp_path, mode):
         d.mkdir(parents=True)
     (job / 'source').mkdir()  # an earlier attempt's job-folder tree
     (inputs / 'source.tar').write_bytes(tar_of({'tests/test_functest_portable.py': b'# invented\n'}))
-    exec_line = ' exec /opt/venv/bin/python -m pytest -q tests/test_functest_portable.py\n'
+    exec_line = ' [ -n "$lw" ] || exec /opt/venv/bin/python "$@"\n /opt/venv/bin/python "$@"\n'
     assert exec_line in portable_pytest.WORKER
     worker = portable_pytest.WORKER.replace(exec_line, ' echo "probe cwd=$(pwd -P)"; ls tests\n')
     env = dict(os.environ, MJS_INPUTS=str(inputs))

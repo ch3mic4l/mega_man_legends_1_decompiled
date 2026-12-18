@@ -100,7 +100,37 @@ void Stg_entry_setup(void) {
     Stg_clear_entry_word();
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st07/nonmatchings/text", Stg_entry_setup);
+/* PS1EXACT(P5 bound-overrun/M5 F354/M27/M15): Area 7 reads past the backdrop table. Take extra early and carry STAGE_RECT_WORD across the 0x4C store. */
+void Stg_entry_setup(void) {
+    s32 i;
+    s32 off;
+    s32 x, y, w, h;
+    u32 *extra;
+    /* St07_entry_backdrop_lists has 7 entries: area 7 reads the word after it (0xFF, the first word of St07_area_0_spawn_list). Entered from area 5 the PS1 passes
+     * it on and Backdrop_load_layers returns before reading it (Redux, m7-stagefix3), so it goes through PS1_P_LOW, not PS1_P's abort. */
+    Backdrop_load_layers(PS1_P_LOW(void, St07_entry_backdrop_lists[D_800C1B61[0]]));
+    off = D_800C1B61[0] * 8;
+    w = STAGE_RECT_W(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x44)) = w;
+    h = STAGE_RECT_H(off);
+    *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x46)) = h;
+    x = STAGE_RECT_X(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x40)) = x;
+    y = STAGE_RECT_Y(off);
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x42)) = w + x;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x41)) = y;
+    *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x43)) = h + y;
+    off = STAGE_RECT_WORD(off);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
+    extra = &St07_entry_trigger_lists[D_800C1B61[0]];
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
+    func_8002EA50(PS1_P(void, St07_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    i = D_800C1B61[0];
+    Scene_apply_environment((u8 *)&St07_tile_texture_rows[St07_entry_tile_texture_indices[i] * 2], (u8 *)&St07_entry_fog_records[i * 10]);
+    Map_overlay_select_stage_row(0);
+    Stg_clear_entry_word();
+}
 #endif
 
 extern s32 D_800989FC;

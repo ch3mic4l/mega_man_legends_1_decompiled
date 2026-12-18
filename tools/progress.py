@@ -9,7 +9,8 @@ Tiers, from how the function appears in the unit's C source:
               through a marked style device (user ruling 2026-11-16); credited in the % like MATCHING, counted apart
   MATCHING    plain C: the matching build compiles it (whether it is byte-identical is `make check`'s job)
   PS1EXACT    the FUNCTIONAL `#ifdef NON_MATCHING` C kept, the refused exact C in the `#else` arm (no INCLUDE_ASM) under a
-              `/* PS1EXACT(<rule>): ... */` marker (docs/lane-rules-promotion.md [P21], user TAIL-Q1 (a) 2026-12-15, pilot):
+              `/* PS1EXACT(<rule>): ... */` marker (docs/lane-rules-promotion.md [P21], user TAIL-Q1 (a) 2026-12-15;
+              rolled out by ZERODIFF-Q1 (a), TAILPLAN-Q2b and ZERODIFF-Q1 (b) (a), 2026-12-16/17):
               byte-identical on the PS1 only; credited in the % like MATCHING, counted apart (column `ps1exact`)
   HANDASM     hand-written assembly (FM8-R R4; TAIL-Q2 (a) and TAIL-Q2b, user 2026-12-15): a FUNCTIONAL-form function of the
               fixed list in tools/handasm.py (the nine of the game_80017618 block, and game_800155A4's scratchpad pair since

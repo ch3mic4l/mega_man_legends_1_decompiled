@@ -848,8 +848,19 @@ def unit_of(path):
 
 
 def has_row(names, path, func):
-    u = unit_of(path)
+    u = "logo" if scope_of(path) == "logo" else unit_of(path)
     return func in names or (u is not None and f"{u}_{func}" in names) or (u is None and f"main_{func}" in names)
+
+
+def ps1exact_has_row(names, path, func):
+    """Some registered fixtures exercise multiple entry points in one test."""
+    shared = {
+        # stg_spawn_pass.c dispatches case 2 to the class 21 variant.
+        ("st09", "Stg_spawn_pass_class21"): "stg_spawn_pass",
+        # The colour fade fixture runs each case against both handlers.
+        ("st1a", "Stg_colour_fade_step_alt"): "st1a_Stg_colour_fade_step",
+    }
+    return has_row(names, path, func) or shared.get((unit_of(path), func)) in names
 
 
 def cache_committed(maxsize):
@@ -4431,7 +4442,7 @@ def main(argv=None):
             print(f"{p}:{line}: {msg}")
             total += 1
         for func in sorted(ps1exact_marked(text)):
-            if not has_row(new, p, func):
+            if not ps1exact_has_row(new, p, func):
                 print(f"{p}: {func}: PS1-exact function has no functest registry row (it must keep its functest)")
                 total += 1
         funcs = marked(text)

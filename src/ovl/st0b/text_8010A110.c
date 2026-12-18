@@ -4159,10 +4159,10 @@ typedef struct {
 PS1_LAYOUT(StgAimRec, 0x30);
 
 void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim);
-#ifdef NON_MATCHING
 extern u8 St0b_aim_path_variant1[];
 extern u8 St0b_aim_path_default[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
+#ifdef NON_MATCHING
 /* Starts the aim state (state 0): sets mask 6 in f00, runs func_8002F9C4(rec, 0), sets f44 = 0x100, the colour 0x808080, clears f10 f46 f48, and gives
  * the aim record (aim) the start position f44/f48/f56 << 16 and the entry table that f03 picks (1: St0b_aim_path_variant1, else St0b_aim_path_default). Stg_aim_load_path_step loads
  * the first entry. The two effect slots (func_80031618) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
@@ -4213,7 +4213,55 @@ void Stg_aim_state_start(StgRec *rec, s32 *state_data) {
     rec->f08++;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0b/nonmatchings/text_8010A110", Stg_aim_state_start);
+/* PS1EXACT(M37 R2): Save the same position address in both stack words before creating the row table. */
+void Stg_aim_state_start(StgRec *rec, s32 *state_data) {
+    StgAimRec *aim = (StgAimRec *)state_data; /* the table calls it with an s32 * */
+    StgFx *fx;
+    s32 row_pos[2];
+
+    rec->f00 |= 6;
+    func_8002F9C4((u8 *)rec, NULL);
+    rec->vel_x = 0x100;
+    rec->fB4 = 0x808080;
+    rec->f10 = 0;
+    rec->vel_y = 0;
+    rec->vel_z = 0;
+    aim->f10 = rec->vel_x * 0x10000;
+    aim->f14 = rec->vel_z * 0x10000;
+    aim->f20 = (u32)(s32)rec->f56 << 16;
+    if (rec->f03 == 1) {
+        aim->f2C = PS1_A(St0b_aim_path_variant1);
+    } else {
+        aim->f2C = PS1_A(St0b_aim_path_default);
+    }
+    Stg_aim_load_path_step(rec, aim);
+    STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0); /* PS1-layout */
+    rec->fC0 = 0;
+    rec->fC4 = 0;
+    STG_SET_HALF_BYTE_BYTE_WORD(rec->fC8, rec->fCA, rec->fCB, 0); /* PS1-layout */
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x15;
+        fx->f3 = 0;
+        fx->f0C = rec->f01;
+        fx->f06 |= 0x20;
+        fx->f0D = 0;
+    }
+    fx = (StgFx *)func_80031618();
+    if (fx != NULL) {
+        fx->kind = 1;
+        fx->f2 = 0x15;
+        fx->f3 = 1;
+        fx->f0C = rec->f01;
+        fx->f06 |= 0x20;
+    }
+    row_pos[1] = PS1_A(&rec->pos);
+    row_pos[0] = row_pos[1];
+    aim->f28 = PS1_A(Stg_rowtab_create(rec, 2, row_pos[0]));
+    rec->f09 = 0;
+    rec->f08++;
+}
 #endif
 
 extern s32 D_800B51CC[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */

@@ -3353,7 +3353,27 @@ void Stg_colour_fade_step(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_colour_fade_step);
+extern int free_result(u8 *) __asm__("func_800318D8");
+/* PS1EXACT(M11/P5): Declare the void pool release as returning int and discard the result. */
+void Stg_colour_fade_step(StgRec *rec) {
+    StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
+    s32 step = fade->step;
+    s32 left;
+
+    if (fade->steps != 0) {
+        left = fade->steps - step;
+        Fog_set_far_color_and_near((fade->to.x * left + fade->from.x * step) / fade->steps,
+                       (fade->to.y * left + fade->from.y * step) / fade->steps,
+                       (fade->to.z * left + fade->from.z * step) / fade->steps,
+                       (fade->to.w * left + fade->from.w * step) / fade->steps);
+        fade->step++;
+        if (fade->steps < fade->step) {
+            free_result((u8 *)fade);
+        }
+    } else {
+        free_result((u8 *)fade);
+    }
+}
 #endif
 
 #ifdef NON_MATCHING
@@ -3378,7 +3398,26 @@ void Stg_colour_fade_step_alt(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st1a/nonmatchings/text_8011C870", Stg_colour_fade_step_alt);
+/* PS1EXACT(M11/P5): Declare the void pool release as returning int and discard the result. */
+void Stg_colour_fade_step_alt(StgRec *rec) {
+    StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
+    s32 step = fade->step;
+    s32 left;
+
+    if (fade->steps != 0) {
+        left = fade->steps - step;
+        Fog_set_far_color_and_near((fade->to.x * left + fade->from.x * step) / fade->steps,
+                       (fade->to.y * left + fade->from.y * step) / fade->steps,
+                       (fade->to.z * left + fade->from.z * step) / fade->steps,
+                       (fade->to.w * left + fade->from.w * step) / fade->steps);
+        fade->step++;
+        if (fade->steps < fade->step) {
+            free_result((u8 *)fade);
+        }
+    } else {
+        free_result((u8 *)fade);
+    }
+}
 #endif
 
 extern u32 St1a_owner_driven_part_states[];

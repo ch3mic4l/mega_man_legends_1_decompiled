@@ -136,7 +136,8 @@ def build(root, directory, stages, spec, target_source, prelude):
     if len(compilers) != 1:
         raise ValueError('MJS GAP: portable permuter needs exactly one pinned PS1 compiler')
     for name in compilers + ['tools/maspsx/maspsx.py', 'tools/decomp-permuter/permuter.py', 'tools/permute_guard.py',
-                             'tools/decomp-permuter/default_weights.toml', 'tools/mjs/portable_permuter_entry.py']:
+                             'tools/decomp-permuter/default_weights.toml', 'tools/mjs/portable_permuter_entry.py',
+                             'tools/mjs/game/entry.sh']:  # m7-farmtail1fix1: the `--workbase` rule
         files[name] = (regular(root / name), 0o755 if name in compilers else 0o644)
     if any('tools/extern_absolute.py' in s for s in stages):
         files['tools/extern_absolute.py'] = (regular(root / 'tools/extern_absolute.py'), 0o644)

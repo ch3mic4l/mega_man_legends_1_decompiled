@@ -570,6 +570,61 @@ timeout/cancellation; `--keep` retains it for debugging. All generated outputs
 stay local; share extract/expected snapshots are
 available for cache measurements, never writable job outputs.
 
+**Farm nodes: the scratch is NFS; the work tree goes to local `/var/tmp` (m7-farmtail1).** On the farm nodes the
+container's `/tmp`, so `$MJS_SCRATCH`, is NFS (`stat -f`: nfs, 300 GB share), as is the job folder; `/var/tmp` is
+the container's own overlay layer on local disk (~520 GB free). Probe 261214-230208-7ec180 (newfarm, make check
+through the entry, before the fix) timed each phase with the entry's `mjs-entry-phase:` stamps: MJS start to the
+entry's first line 352 s, inputs 6 s, clone 263 s, submodules 129 s, set-up (mostly the extract copy) 336 s, the
+command 233 s, the EXIT trap's `rm -rf` 150 s, then 150 s more until MJS ended the job: 27 min in all for a
+4-minute check, 5 min of it after the `mjs-entry: exit=` line. So the entry (`workbase`, `entry.sh --workbase
+SCRATCH CAND...`) puts the checkout, extract copy, temp and cache in `mktemp -d /var/tmp/mml-entry.XXXXXX` when
+the scratch's filesystem is a network one and `/var/tmp` is local, not tmpfs and has 30 GiB free, and removes
+that folder on exit; on the home hosts (local scratch) nothing changes. The input checks (DUALPATH) are unchanged.
+The four portable entries (`portable_code_entry.sh`, `portable_entry.sh` (pc-gte-unit), `portable_permuter_entry.py`,
+`portable_pytest.py`) apply the same rule since m7-farmtail1fix1: each ships or reads `tools/mjs/game/entry.sh` and asks
+its `--workbase` for the scratch (or, with no usable scratch, the job folder); on a network one the tree goes to a private
+`/var/tmp` folder removed on exit, outputs still go to the job folder, and local scratch is unchanged. Farm figures
+(438a277506): code half 261217-223852-921ac9 (big-box, NFS scratch -> `/var/tmp/code-work.*`) bootstrap 24.8 s, command
+14.7 s, MJS run 47 s; the permuter search 261217-222203-221600 (newfarm, NFS -> `/var/tmp/permuter-work.*`) a 300 s
+search, MJS run 309 s; pc-gte-unit 261217-215929-a39ff5 (big-box) MJS run 8 s; the pytest shard 261217-215930-f14221
+(newfarm) found no usable scratch and a job folder the rule did not call network, so it ran there (MJS run 12 s). No
+before figure on a farm node for the code half (the base probe 261217-223455-a9b380 was placed on a home host: bootstrap
+51.2 s, command 26.9 s). After the fix (a763a7310b, newfarm): probe 261214-233540-3625b8 inputs 6 s,
+clone 31 s, submodules 13 s, set-up 10 s, the command 134 s, cleanup 1 s (entry 195 s against ~1,250 s before), and
+the gate 261214-233338-db121a make check PASS in an entry of 153 s; the job folder stays untouched by the entry. What
+remains is MJS's side, outside the entry: 7-8 min from MJS start to the entry's first line (probe 491 s, gate 465 s;
+before 352 s) and 81 s (probe) to 231 s (gate) from the trap's end to MJS ending the job (before 150 s). The job folder
+then holds the staged `extract-*` (6,250 files) and `expected-*` (1,122) inputs although the entry verified and used
+the home share's copies; their staging and copy-back on the NFS job folder is the lead for that rest (carried to MJS).
+
+**After its exit line the entry returns (m7-entryhang1).** The t1051 merge gate (MJS 261215-012533-bef532, farm:newfarm,
+rev 1c761f0404, before m7-farmtail1) printed `orch-mjs ... PASS` and `mjs-entry: exit=0` and then MJS had no exit status
+for 13+ min until it was cancelled; mergetests had cut pytest off at its cap just before. So `tools/mjs/game/entry.sh` now
+runs the command with `setsid --wait` and `MML_ENTRY_TOKEN=<random>` in its environment, and its EXIT trap (`on_exit`),
+before any removal: prints one `mjs-entry: left behind: pid= ppid= pgid= sid= state= cmd= fds:` line per process that
+sits in the command's session or carries the token (a child that called `setsid` keeps the token; one that cleared its
+environment stays in the session; `(job-stdout)` marks the pipe MJS reads), SIGKILLs them (five rounds, then `MJS GAP:
+cleanup: N process(es) the command left survived SIGKILL`), then removes the work tree in the background with its output
+in a file, waiting at most `MML_ENTRY_CLEANUP_SECS` (default 300 s); past that it prints `MJS GAP: cleanup: removing the
+work tree did not finish within Ns; exiting with the command's rc` and exits. The exit status stays the command's (128+N
+for a signal), stdin and the outputs are unchanged. `entry.sh --selftest-run WORK CMD...` runs the same session, reap and
+cleanup without the set-up (`tests/test_mjs_entryhang.py`).
+Repro (a `setsid` child running `sleep 900` on the job's stdout): before, MJS 261215-023249-19c39f printed its exit
+line at 02:38:25 and MJS ended the job at 02:53:24 (the child's 15 min); after, MJS 261215-030620-0cb7de printed one
+`left behind` line for it (`fds: 1=pipe:[...](job-stdout)`), killed it and ended 15 s after the trap's `cleaned`
+stamp.
+m7-entryhang1fix1 (review of r1): the scan now also takes every process of the job's uid that holds a write end
+(fdinfo access mode 1 or 2) of the entry's own stdout/stderr pipe or socket on any descriptor, the direct test of what
+keeps MJS waiting, so `env -i setsid CMD &` (no token, new session) is caught; and the cleanup does no file step outside
+/proc after the exit line (the rm's output comes back on a private pipe read with a 0.2 s timeout under the one deadline;
+no log on scratch, no pidfile read in the trap). Still escapes: a holder of another uid (its /proc fds are unreadable), one
+in a nested PID namespace, one SIGKILL cannot end (D state: `MJS GAP: cleanup: ... survived SIGKILL`), and a descendant
+that kept no write end, left the session and cleared the token (it does not hold the pipe, so it does not hold MJS). An
+entry stopped before it reads the command's pid (a signal during the command) scans the token and the job pipe only.
+Repro (`env -i setsid /bin/sleep 300 &`, then `exit 3`): MJS 261215-043535-005033 printed `exit=3` at 04:43:32, one
+`left behind` line for the sleep (`fds: 1=pipe:[...](job-stdout)`), `cleaned` at 04:44:14 (the work-tree rm) and MJS ended
+the job at 04:44:19 with exit 3; the 300 s sleep held nothing.
+
 ## Code-only jobs
 
 (Optional, not default since m7-dualpath1: no tool chooses `--code-only`/`--code-portable` by default except
