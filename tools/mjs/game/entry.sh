@@ -20,6 +20,11 @@ if (( EUID == 0 )); then
 fi
 [[ $# -ge 2 && $1 =~ ^[0-9a-f]{40}$ ]] || { echo 'entry: SHA CMD required' >&2; exit 2; }
 rev=$1; shift
+# m7-farmtail1: phase stamps on stderr (epoch seconds and seconds since this uid's entry began), so a farm log shows
+# where a job's time goes: inputs, clone, submodules, set-up, command, cleanup.
+entry_t0=$(date +%s)
+phase() { local now; now=$(date +%s); echo "mjs-entry-phase: $1 t=$now +$((now - entry_t0))s" >&2; }
+phase start
 case "${MJS_CPUS:-}" in ''|*[!0-9]*) echo 'entry: invalid MJS_CPUS' >&2; exit 2;; esac
 cpus=$((10#$MJS_CPUS)); ((cpus >= 1)) || exit 2
 ((cpus <= 16)) || cpus=16
@@ -46,7 +51,8 @@ done
 found=$(PYTHONDONTWRITEBYTECODE=1 /opt/venv/bin/python "$inputs/game_data.py" --resolve "${names[@]}" --work "$inputs") || exit 2
 mapfile -t found <<<"$found"
 disc_dir=${found[0]} extract_dir=${found[1]} expected_dir=${found[2]} bin_dir=${found[3]}
-trap 'rc=$?; rm -rf -- "$scratch/repo" "$scratch/extract" "$scratch/t" "$scratch/cache"; exit "$rc"' EXIT
+phase inputs
+trap 'rc=$?; phase cleanup; rm -rf -- "$scratch/repo" "$scratch/extract" "$scratch/t" "$scratch/cache"; phase cleaned; exit "$rc"' EXIT
 mkdir -p "$scratch/t"
 export TMPDIR="$scratch/t" XDG_CACHE_HOME="$scratch/cache" MML_TMPDIR="$scratch/t"
 # A generic, non-personal identity for tests that merge or commit in scratch repos (m7-mjsenv1).
@@ -57,6 +63,7 @@ git clone --no-checkout file:///mjs/repos/mml.git "$scratch/repo"
 cd "$scratch/repo"
 git fetch origin "$rev"
 git checkout --detach "$rev"
+phase clone
 submodules() {
     local dir=$1 prefix=$2 key path full
     [[ -f "$dir/.gitmodules" ]] || return 0
@@ -69,6 +76,7 @@ submodules() {
     done < <(git -C "$dir" config -f .gitmodules --get-regexp '^submodule\..*\.path$')
 }
 submodules "$PWD" ''
+phase submodules
 ln -s /opt/venv .venv
 # Each link points to an immutable input; all outputs stay in this checkout.
 ln -s "$bin_dir" bin
@@ -86,9 +94,11 @@ bash tools/maspsx-patch.sh apply
 export MAKEFLAGS="JOBS=$cpus PC_JOBS=$cpus"
 export OMP_NUM_THREADS="$cpus" PYTHON_CPU_COUNT="$cpus"
 export MML_SPLAT_JOBS="$cpus" MML_ARC_JOBS="$cpus"
+phase setup
 echo "mjs-entry: rev=$rev cpus=$cpus uid=$EUID scratch=$scratch"
 start=$SECONDS
 rc=0
 nice -n 19 "$@" || rc=$?
 echo "mjs-entry: exit=$rc wall=$((SECONDS-start))s rev=$rev"
+phase command
 exit "$rc"
