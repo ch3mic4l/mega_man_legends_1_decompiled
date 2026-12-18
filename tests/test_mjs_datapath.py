@@ -144,7 +144,7 @@ def test_cli_prints_paths_or_a_gap(world, capsys):
 def test_entry_resolves_every_input_and_links_the_results():
     text = (ROOT / 'tools/mjs/game/entry.sh').read_text()
     assert 'game_data.py" --resolve "${names[@]}" --work "$inputs") || exit 2' in text
-    for link in ('ln -s "$bin_dir" bin', 'ln -s "$disc_dir" disks', 'cp -R "$extract_dir" "$scratch/extract"',
+    for link in ('ln -s "$bin_dir" bin', 'ln -s "$disc_dir" disks', 'cp -R "$extract_dir" "$work/extract"',
                  'export MML_EXPECTED_MASTER="$expected_dir"'):
         assert link in text
     assert 'ln -s /mjs/data/mml/bin bin' not in text  # no unverified tools link left
