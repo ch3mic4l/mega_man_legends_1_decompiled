@@ -11,7 +11,7 @@
  * table words of b0 / b2 / b1 (lwc2 12, 14, 13), NCLIP; the face is dropped (nothing else happens) unless MAC0 > 0 (signed). Else the write pointer p (scratchpad 0x70) moves on by
  * 0x20 (quad: 0x28), SXY0..2 go to p+8 / +0x10 / +0x18 (a quad: the table word of b3 to p+0x20), the depths of b0 / b1 / b2 (b3) are loaded into SZ1 / SZ2 / SZ3 (SZ0), AVSZ3 (AVSZ4),
  * the slot = [0x3C] + (OTZ >> 1) * 4, the link `lw v1, [slot]; or v0, v1, 0x07000000 (0x09000000); sw v0, 0(p); and a, p, 0xFFFFFF; sw a, 0(slot)` (the tag keeps the slot's old
- * top byte, the slot loses its own), the colour word p+4 = [0xE4] | 0x24000000 (0x2C000000), p+0xC = (rgb & 0xFFFF0000) | uv0 | [0xE0], p+0x14 = (rgb << 16) | uv1 | 0x200000,
+ * top byte, the slot loses its own), the colour word p+4 = [0xE4] sampled at list entry | 0x24000000 (0x2C000000), p+0xC = (rgb & 0xFFFF0000) | uv0 | [0xE0], p+0x14 = (rgb << 16) | uv1 | 0x200000,
  * p+0x1C = uv2 (a quad: p+0x24 = uv3). The quad loop follows the triangle loop and is skipped when nquad == 0.
  *
  * Expectations. (1) The literal rows: with H 0x100, TR (0, 0, 0x100), screen offset (160, 120) and ZSF3 = ZSF4 = 0x400 the vertices (0,0,0), (0x20,0,0), (0,0x20,0), (0x20,0x20,0) come
@@ -21,6 +21,8 @@
  * `addPrim` form, and one altered store or command per field (21 mutations, each caught by a row). (3) 3,000 random scenes (vertices, indices, textures, colours, GTE, table state free):
  * model against C, memory and all 64 GTE registers. NOT covered: scenes whose slot or primitive leaves the window (the model drops them); the vertex and index values the game never builds. */
 #include "rendtest.h"
+#include "memmap.h"
+#include "psyq/libgpu.h"
 
 void Model_block_draw(void *head);
 
@@ -71,10 +73,22 @@ static const char *const mut_names[] = {"",
 
 static u32 g_tri, g_quad, g_cull, g_groups;
 
+/* Scratch is outside the PC link arena. For just these synthetic packets
+ * supply the low 24 bits the PS1 stores. All packet writes are real. */
+static u32 first_packet;
+u32 __real_ps1_arena_off(const void *p);
+u32 __wrap_ps1_arena_off(const void *p);
+u32 __wrap_ps1_arena_off(const void *p) {
+    if (first_packet && (p == g_scratch + first_packet || p == g_scratch + 0xE8))
+        return SCRATCHPAD(p == g_scratch + first_packet ? first_packet : 0xE8) & PSX_TAG_ADDR_MASK;
+    return __real_ps1_arena_off(p);
+}
+
 /* the asm, face by face; 1 = the face was handled, 0 = the case is dropped (rt_oob) */
-static int model_face(u32 f, int quad, u32 rgb) {
+static int model_face(u32 f, int quad, u32 rgb, u32 colw) {
     u32 idx = mr32(f + 8), b[4], p, z, slot, n = quad ? 0x28u : 0x20u;
-    u32 colw = sr32(0xE4), clut = sr32(0xE0);
+    u8 *packet;
+    u32 clut;
 
     b[0] = idx & 0xFF;
     b[1] = (idx >> 8) & 0xFF;
@@ -90,16 +104,20 @@ static int model_face(u32 f, int quad, u32 rgb) {
         return 1;
     }
     p = sr32(0x70);
-    if (!rt_prim_ok(p, n)) {
+    if (first_packet && p - PS1_SCRATCH_BASE <= SPAD_LEN - n) {
+        packet = g_scratch + (p - PS1_SCRATCH_BASE);
+    } else if (rt_prim_ok(p, n)) {
+        packet = ps1ram + (p & 0x1FFFFFu);
+    } else {
         rt_oob = 1;
         return 0;
     }
     sw32(0x70, p + (MUT(quad ? M_STEPQ : M_STEPT) ? n : n + 4));
-    m_swc2(12, p + 8);
-    m_swc2(13, p + 0x10);
-    m_swc2(14, p + 0x18);
+    pc_gte_swc2(12, packet + 8); /* PS1-layout */
+    pc_gte_swc2(13, packet + 0x10); /* PS1-layout */
+    pc_gte_swc2(14, packet + 0x18); /* PS1-layout */
     if (quad && MUT(M_CORNER))
-        mw32(p + 0x20, sr32(SXY + b[3] * 4));
+        mt_wr32(packet, 0x20, sr32(SXY + b[3] * 4));
     if (quad) {
         if (MUT(M_SZ16))
             pc_gte_mtc2(16, sr16(SZ + b[0] * 2));
@@ -118,14 +136,20 @@ static int model_face(u32 f, int quad, u32 rgb) {
         rt_oob = 1;
         return 0;
     }
-    rt_link(slot, p, p, MUT(quad ? M_TAGQ : M_TAGT) ? (quad ? 9u : 7u) : (quad ? 8u : 6u));
-    mw32(p + 4, colw | (quad ? (MUT(M_COLQ) ? 0x2C000000u : 0x2D000000u) : (MUT(M_COLT) ? 0x24000000u : 0x25000000u)));
-    mw32(p + 0xC, (MUT(M_W3) ? rgb & 0xFFFF0000u : rgb) | (MUT(M_UV0) ? mr16(f) : 0) | (MUT(M_CLUT) ? clut : 0));
-    mw32(p + 0x14, (MUT(M_W5) ? rgb << 16 : rgb) | (MUT(M_UV1) ? mr16(f + 2) : 0) | 0x200000u);
+    if (first_packet) {
+        mt_wr32(packet, 0, mr32(slot) | (quad ? 0x09000000u : 0x07000000u));
+        mw32(slot, p & PSX_TAG_ADDR_MASK);
+    } else {
+        rt_link(slot, p, p, MUT(quad ? M_TAGQ : M_TAGT) ? (quad ? 9u : 7u) : (quad ? 8u : 6u));
+    }
+    mt_wr32(packet, 4, colw | (quad ? (MUT(M_COLQ) ? 0x2C000000u : 0x2D000000u) : (MUT(M_COLT) ? 0x24000000u : 0x25000000u)));
+    clut = sr32(0xE0);
+    mt_wr32(packet, 0xC, (MUT(M_W3) ? rgb & 0xFFFF0000u : rgb) | (MUT(M_UV0) ? mr16(f) : 0) | (MUT(M_CLUT) ? clut : 0));
+    mt_wr32(packet, 0x14, (MUT(M_W5) ? rgb << 16 : rgb) | (MUT(M_UV1) ? mr16(f + 2) : 0) | 0x200000u);
     if (MUT(M_UV2))
-        mw32(p + 0x1C, mr16(f + 4));
+        mt_wr32(packet, 0x1C, mr16(f + 4));
     if (quad && MUT(M_UV3))
-        mw32(p + 0x24, mr16(f + 6));
+        mt_wr32(packet, 0x24, mr16(f + 6));
     if (rt_mut == 0) {
         if (quad)
             g_quad++;
@@ -139,7 +163,7 @@ static void model(void) {
     u32 head = PS1_KSEG0_BASE + DATA;
     u32 ntri = mr8(head), nquad = mr8(head + 1), nvert = mr8(head + 2);
     u32 tri = mr32(head + 4), quad = mr32(head + 8), rgb = mr32(head + 0xC), v = mr32(head + 0x10);
-    u32 sxy = SXY, sz = SZ, i, k, w[6];
+    u32 sxy = SXY, sz = SZ, i, k, w[6], colour;
 
     if (nvert == 0)
         return;
@@ -167,11 +191,13 @@ static void model(void) {
         if (rt_mut == 0)
             g_groups++;
     } while (i < nvert);
+    colour = sr32(0xE4); /* 8002E4B0, held in t9 through the triangle loop */
     for (i = 0; i < ntri; i++)
-        if (!model_face(tri + i * 12, 0, rgb))
+        if (!model_face(tri + i * 12, 0, rgb, colour))
             return;
+    colour = sr32(0xE4); /* 8002E608, after any triangle packets */
     for (i = 0; i < nquad; i++)
-        if (!model_face(quad + i * 12, 1, rgb))
+        if (!model_face(quad + i * 12, 1, rgb, colour))
             return;
 }
 static void run_c(void) {
@@ -306,6 +332,30 @@ static const Row rows[] = {
     {.name = "triangle and quad, dirty", BASE_ARGS, .dirty = 1, .nvert = 4, .nvd = 4, .v = {VA, VB, VC, VD}, .ntri = 1, .t = {F_A(0x00020100u)}, .nquad = 1, .q = {F_A(0x03020100u)}, .links = 2},
 };
 
+/* The first packet ends with UV2 (triangle) or UV3 (quad) on top
+ * of colour. Both leave the next packet at +E8. Its screen stores
+ * overlap the projection table only after NCLIP has read its inputs. */
+static void overlap(const char *name, u32 triangles, u32 second_colour) {
+    static RtImg saved, restored;
+    Row r = {BASE_ARGS, .nvert = 4, .nvd = 4, .v = {VA, VB, VC, VD},
+             .ntri = triangles, .t = {F_A(0x00020100u), F_A(0x00020100u)},
+             .nquad = 2 - triangles, .q = {F_A(0x03020100u), F_A(0x03020100u)}};
+
+    rt_grab(&saved);
+    put_scene(&r);
+    first_packet = triangles ? 0xC8 : 0xC0;
+    sw32(0x70, SCRATCHPAD(first_packet));
+    FT_CHECK(rt_run(&test, name, NULL, 0, 0));
+    FT_CHECK(sr32(first_packet + 4) == (triangles ? 0x24112233u : 0x2C112233u));
+    FT_CHECK(sr32(0xE4) == (triangles ? 0x0506u : 0x0708u));
+    FT_CHECK(sr32(0xEC) == second_colour);
+    FT_CHECK(sr32(0x70) == SCRATCHPAD(triangles == 2 ? 0x108 : 0x110));
+    first_packet = 0;
+    rt_put(&saved);
+    rt_grab(&restored);
+    FT_CHECK(rt_diff(&saved, &restored) == NULL);
+}
+
 static void row_run(const Row *r) {
     static RtImg before, want;
 
@@ -368,6 +418,11 @@ void functest_Model_block_draw(void) {
     rt_snap_outside();
     for (i = 0; i < sizeof(rows) / sizeof(rows[0]); i++)
         row_run(&rows[i]);
+    /* Save after the literal scenes have initialized LZCS. Restoring it
+     * recomputes LZCR, which cannot reproduce its power-on zero. */
+    overlap("two triangles keep colour", 2, 0x24112233u);
+    overlap("quad reloads colour after triangle", 1, 0x2C000506u);
+    overlap("two quads keep colour", 0, 0x2C112233u);
     rt_controls_done(&test, mut_names);
     FT_CHECK(rt_fail == 0);
     g_tri = g_quad = g_cull = g_groups = 0;

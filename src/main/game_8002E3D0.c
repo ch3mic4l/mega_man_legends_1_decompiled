@@ -61,7 +61,7 @@ void Model_block_draw(ModelHead *blk) {
     u32 *prim;
     ModelFace *face;
     u32 *vtx_in;
-    u32 corners;
+    u32 corners, colour;
     u32 next0, next1, next2, next3, next4, next5;
 
     nvert = blk->nvert;
@@ -99,8 +99,12 @@ void Model_block_draw(ModelHead *blk) {
         }
         sxy = SPAD(0x100);
         sz = SPAD(0x300);
+        /* A packet can overwrite the scratch colour. Each list uses
+         * its entry value, so quads sample it again after triangles. */
+        i = blk->ntri;
+        colour = work->colour | 0x24000000;
         face = PS1_P(ModelFace, blk->tri);
-        for (i = blk->ntri; i != 0; i--, face++) {
+        for (; i != 0; i--, face++) {
             corners = face->idx;
             gte_lwc2(12, &sxy[corners & 0xFF], 0);
             gte_lwc2(14, &sxy[(corners >> 16) & 0xFF], 0);
@@ -119,14 +123,16 @@ void Model_block_draw(ModelHead *blk) {
                 gte_swc2(7, &depth, 0);
                 ot = PS1_P(u32, work->ordering_table) + (depth >> 1);
                 addPrimLen(ot, prim, 7);
-                prim[1] = work->colour | 0x24000000;
+                prim[1] = colour;
                 prim[3] = (texture_state & 0xFFFF0000) | face->uv0 | work->clut;
                 prim[5] = (texture_state << 16) | face->uv1 | 0x200000;
                 prim[7] = face->uv2;
             }
         }
+        i = blk->nquad;
+        colour = work->colour | 0x2C000000;
         face = PS1_P(ModelFace, blk->quad);
-        for (i = blk->nquad; i != 0; i--, face++) {
+        for (; i != 0; i--, face++) {
             corners = face->idx;
             gte_lwc2(12, &sxy[corners & 0xFF], 0);
             gte_lwc2(14, &sxy[(corners >> 16) & 0xFF], 0);
@@ -147,7 +153,7 @@ void Model_block_draw(ModelHead *blk) {
                 gte_swc2(7, &depth, 0);
                 ot = PS1_P(u32, work->ordering_table) + (depth >> 1);
                 addPrimLen(ot, prim, 9);
-                prim[1] = work->colour | 0x2C000000;
+                prim[1] = colour;
                 prim[3] = (texture_state & 0xFFFF0000) | face->uv0 | work->clut;
                 prim[5] = (texture_state << 16) | face->uv1 | 0x200000;
                 prim[7] = face->uv2;
