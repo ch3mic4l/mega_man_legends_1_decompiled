@@ -540,6 +540,9 @@ static void random_header(u32 s, u32 type) {
     case 10:
         /* a page column copied by Memory_copy_blocks16 (below 0x140 / 0x100) is even: its target is word-copied, an odd column an address error */
         p[0] = rnd(4) == 0 ? (type == 1 && rnd(2) ? 0xFFFFFFFFu : 0x100 + rnd(0x300)) : 2 * rnd(type == 1 ? 0xA0 : 0x80);
+        if (type == 1 && p[0] < 0x140) {
+            p[0] &= ~1u; /* type 1 word-copies up to 0x140: 0x100 + rnd(0x300) may be odd there (pc-san misaligned store, m7-finalaudit1) */
+        }
         p[1] = (rnd(2) ? 0xF0 : 0x1E0) + rnd(16); /* page rows 0..15 */
         p[2] = 4 + rnd(13);
         p[3] = 4 + rnd(13);
