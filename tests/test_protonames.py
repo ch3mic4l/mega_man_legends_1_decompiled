@@ -550,6 +550,19 @@ def test_tracked_path_that_is_not_a_regular_file_is_a_gap(tmp_path):
     rc, out = run(root, "--write")
     assert rc == 1 and "GAP src/main/c.c: listed by git ls-files but not a regular file" in out
     assert "arg0" in (root / "src/main/a.c").read_text()
+    plan, res = outcomes(root)
+    assert plan.gaps and not any(plan.edits.values()) and not plan.results
+
+
+def test_tracked_file_that_is_not_utf8_is_a_gap_and_no_edit_is_planned(tmp_path):
+    root = make_tree(tmp_path, {"src/main/a.c": "void Foo(s32 arg0);\nvoid Foo(s32 count) { }\n"})
+    (root / "src/main/d.c").write_bytes(b"\xff\xfe not utf-8\n")
+    git(root, "add", "-A")
+    rc, out = run(root, "--write")
+    assert rc == 1 and "GAP src/main/d.c: cannot read as UTF-8 text (UnicodeDecodeError)" in out
+    plan, res = outcomes(root)
+    assert plan.gaps and not any(plan.edits.values()) and not plan.results
+    assert (root / "src/main/a.c").read_text() == "void Foo(s32 arg0);\nvoid Foo(s32 count) { }\n"
 
 
 def failing_git(monkeypatch, verb):

@@ -682,16 +682,19 @@ def analyse(root, units=None):
     except Gap as e:
         plan.gaps.append(str(e))
         return plan
+    unread = []                     # tracked paths that could not be read: any prototype's definition may be in one
     for rel in files:
         path = root / rel
         if not path.is_file():
             what = "missing from the working tree" if not os.path.lexists(path) else "not a regular file"
             plan.gaps.append(f"{rel}: listed by git ls-files but {what}")
+            unread.append(rel)
             continue
         try:
             text = path.read_bytes().decode()
         except (OSError, UnicodeDecodeError) as e:
             plan.gaps.append(f"{rel}: cannot read as UTF-8 text ({e.__class__.__name__})")
+            unread.append(rel)
             continue
         fs = FileScan(rel, text, unit_of(rel, overlays))
         try:
@@ -702,6 +705,10 @@ def analyse(root, units=None):
         plan.gaps += fs.gaps
         plan.files[rel] = fs
         plan.skipped += [(rel, ln, n, why) for ln, n, why in fs.skipped]
+    if unread:
+        # Fail closed (m7-protonames1fix1): with a tracked file unread the definition table is incomplete, so no
+        # prototype is decided and no edit is planned; the GAP lines name the files.
+        return plan
     try:
         rows = naming_rows(root)
     except Gap as e:
