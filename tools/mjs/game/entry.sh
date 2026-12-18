@@ -68,7 +68,7 @@ leftovers() {
         [[ $pid == "$$" || $pid == "$BASHPID" ]] && continue
         read -r stat < "$d/stat" 2>/dev/null || continue
         rest=${stat##*) }
-        read -r _ _ _ _ sid _ <<<"$rest"
+        read -r _ _ _ sid _ <<<"$rest"   # state ppid pgrp session
         if [[ -n $cmd_sid && $sid == "$cmd_sid" ]] && ! _ancestor "$pid"; then
             echo "$pid"
             continue

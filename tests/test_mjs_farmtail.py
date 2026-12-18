@@ -62,5 +62,9 @@ def test_entry_builds_in_the_chosen_work_tree_and_removes_it():
     for old in ('"$scratch/repo"', '"$scratch/extract"', '"$scratch/t"', '"$scratch/cache"'):
         assert old not in text
     cleanup = text.split('cleanup() {', 1)[1].split('\n}', 1)[0]
-    assert '[[ $work == "$scratch" ]] || rm -rf -- "$work"' in cleanup
-    assert "trap 'rc=$?; phase cleanup; cleanup; phase cleaned; exit \"$rc\"' EXIT" in text
+    # m7-entryhang1: the removal is bounded (bounded_rm); a scratch work tree keeps the scratch folder itself.
+    assert 'bounded_rm "$work/repo" "$work/extract" "$work/t" "$work/cache"' in cleanup
+    assert 'bounded_rm "$work"' in cleanup
+    assert "trap 'on_exit \"$?\"' EXIT" in text
+    on_exit = text.split('on_exit() {', 1)[1].split('\n}', 1)[0]
+    assert 'phase cleanup\n' in on_exit and '    reap\n    cleanup\n    phase cleaned\n    exit "$rc"' in on_exit
