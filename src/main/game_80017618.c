@@ -167,12 +167,13 @@ void Memory_range_clear(void *first, void *last) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_clear);
 #endif
 
-/* Memory_range_is_clear (proposed). Checks an inclusive word range for the cleared value -1.
+/* Memory_range_is_clear: checks an inclusive word range for the cleared value -1.
  * Returns zero when every word is clear, otherwise -1; writes no memory. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: inclusive scan of the word range, returning -1 on the first
  * value other than -1, or zero when the entire range is clear.
- * Equivalence test: src/pc/functest/Memory_range_is_clear.c; 3 lines, 40 / 40 B (docs/hard/hard-m7-mainretry3.md). */
+ * Equivalence test: src/pc/functest/Memory_range_is_clear.c; 3 lines, 40 / 40 B (docs/hard/hard-m7-mainretry3.md).
+ * The m7-hasm1 MATCH (a -1 local read twice) was refused by devicelint D4; back here under TAIL-Q2b (docs/hard/hard-m7-hasm1.md). */
 s32 Memory_range_is_clear(s32 *first, s32 *last) {
     for (;;) {
         if (*first != -1) {
