@@ -592,6 +592,23 @@ before 352 s) and 81 s (probe) to 231 s (gate) from the trap's end to MJS ending
 then holds the staged `extract-*` (6,250 files) and `expected-*` (1,122) inputs although the entry verified and used
 the home share's copies; their staging and copy-back on the NFS job folder is the lead for that rest (carried to MJS).
 
+**After its exit line the entry returns (m7-entryhang1).** The t1051 merge gate (MJS 261215-012533-bef532, farm:newfarm,
+rev 1c761f0404, before m7-farmtail1) printed `orch-mjs ... PASS` and `mjs-entry: exit=0` and then MJS had no exit status
+for 13+ min until it was cancelled; mergetests had cut pytest off at its cap just before. So `tools/mjs/game/entry.sh` now
+runs the command with `setsid --wait` and `MML_ENTRY_TOKEN=<random>` in its environment, and its EXIT trap (`on_exit`),
+before any removal: prints one `mjs-entry: left behind: pid= ppid= pgid= sid= state= cmd= fds:` line per process that
+sits in the command's session or carries the token (a child that called `setsid` keeps the token; one that cleared its
+environment stays in the session; `(job-stdout)` marks the pipe MJS reads), SIGKILLs them (five rounds, then `MJS GAP:
+cleanup: N process(es) the command left survived SIGKILL`), then removes the work tree in the background with its output
+in a file, waiting at most `MML_ENTRY_CLEANUP_SECS` (default 300 s); past that it prints `MJS GAP: cleanup: removing the
+work tree did not finish within Ns; exiting with the command's rc` and exits. The exit status stays the command's (128+N
+for a signal), stdin and the outputs are unchanged. `entry.sh --selftest-run WORK CMD...` runs the same session, reap and
+cleanup without the set-up (`tests/test_mjs_entryhang.py`).
+Repro (a `setsid` child running `sleep 900` on the job's stdout): before, MJS 261215-023249-19c39f printed its exit
+line at 02:38:25 and MJS ended the job at 02:53:24 (the child's 15 min); after, MJS 261215-030620-0cb7de printed one
+`left behind` line for it (`fds: 1=pipe:[...](job-stdout)`), killed it and ended 15 s after the trap's `cleaned`
+stamp.
+
 ## Code-only jobs
 
 (Optional, not default since m7-dualpath1: no tool chooses `--code-only`/`--code-portable` by default except
