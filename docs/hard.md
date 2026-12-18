@@ -21,8 +21,9 @@ hasmtier2) were folded in by m7-taildocs1 (2026-12-17), which also gives every c
 [current disposition](hard/tail-census.md#current-disposition-of-the-79-rows-m7-taildocs1-2026-12-17).
 
 **TAILPLAN final report (m7-tailreport1, 2026-12-17): [hard/tail-final.md](hard/tail-final.md)**: the project's totals measured by
-`tools/progress.py` and all 52 remaining FUNCTIONAL functions by name, each with its best evidence and the reason it stays (21 final,
-29 PS1-exact candidates awaiting ZERODIFF-Q1 (b), 1 with a lever still named, 1 whose last sweep seed still ran).
+`tools/progress.py` and all 52 remaining FUNCTIONAL functions by name, each with its best evidence and the reason it stays (19 final,
+29 PS1-exact candidates awaiting ZERODIFF-Q1 (b), 4 open with a lever a log names and nobody tried: F032, F109, F227, F241;
+m7-tailreport1fix1 re-checked every final row against its logs).
 
 **Totals of the 79 census rows (m7-taildocs1, lane6 BASE `e268ee3c5d`, perm-hard 2 ledger read 07:1x):**
 
@@ -39,9 +40,10 @@ The 52 FUNCTIONAL rows split as:
 
 | FUNCTIONAL row state | Rows |
 | --- | ---: |
-| final (this table) | 16 |
+| final (this table) | 15 |
 | exact form refused, ZERODIFF-Q1 (b) candidates (next table) | 29 |
-| permuter sweep over with no hit (perm-hard round 2: F032, F062, F094, F109, F134, F215, F241; F109's seed 6 still ran at 17:1x); five of them final, F032 with one lever named, F109 waiting for that seed: [tail-final.md](hard/tail-final.md) | 7 |
+| open: a lead named in its log and not tried (F227 `Stg_step_scaled_motion`, final in m7-tailfinal1: [hardhand5](hard/hard-m7-hardhand5.md#L53), the fixed position typed as halfword pairs; m7-tailreport1fix1) | 1 |
+| permuter sweep over with no hit (perm-hard round 2: F032, F062, F094, F109, F134, F215, F241; F109's seed 6 still ran at 18:0x); four of them final (F062, F094, F134, F215), three open with a named lever (F032, F109, F241): [tail-final.md](hard/tail-final.md) | 7 |
 | **Total** | **52** |
 
 | ID | Function | Unit | Class | Why final | Cites |
@@ -49,7 +51,6 @@ The 52 FUNCTIONAL rows split as:
 | F075 | `Map_part_collide` | main/game_800485E4 | FRAME | FINAL NOW (TAILPLAN-Q2 adj. 1): far off (1,707 lines, -468 B) and very large; the 654-line form depends on dead work and still misses size. | [partcoll1](hard/hard-m7-partcoll1.md#L57) |
 | F247 | `Support_draw_weapon_list` | support/text | FRAME | FINAL NOW (TAILPLAN-Q2 adj. 1): 580 lines, -52 B, 0x98 vs 0x40 frame; the best form uses refused constructs, [M34] still applies. | [opusswarm2](hard/hard-m7-opusswarm2.md#L242) |
 | F118 | `Nearobj_pair_collide` | main/game_8003450C | ABI | FINAL NOW (TAILPLAN-Q2 adj. 1): 363 lines, +300 B; the endpoint persists from the prior call and a zeroed residue breaks PC behaviour. | [opusswarm2](hard/hard-m7-opusswarm2.md#L141) |
-| F227 | `Stg_step_scaled_motion` | st1a/text_8011C870 | FRAME | The 0x40 frame comes only from a dead local (refused); with the frame closed the draw pointer, X/Z reads and the double pos.y store still differ; astramax2's direct access, typed record and stack objects all failed. | [hardhand5](hard/hard-m7-hardhand5.md#L43) |
 | F004 | `Stack_switch_scratchpad` | main/game_800155A4 | SP | HAND-WRITTEN TIER (TAILPLAN-Q2c, m7-hasmtier2): saves `$sp` and loads the scratchpad stack top, which no C compiler writes from a constant; INCLUDE_ASM on the PS1, the empty PC C and its functest kept (`tools/handasm.py`). | [tail-census](hard/tail-census.md#L27) |
 | F005 | `Stack_restore_scratchpad` | main/game_800155A4 | SP | HAND-WRITTEN TIER (TAILPLAN-Q2c, m7-hasmtier2): reloads `$sp` from the saved word, as F004. | [tail-census](hard/tail-census.md#L28) |
 | F017 | `Load_screen_spin_step` | main/game_80017618 | REG | One round (ringlife1): the spin step's db placement found no size match; no untried lever. | [ringlife1](hard/hard-m7-ringlife1.md) |
