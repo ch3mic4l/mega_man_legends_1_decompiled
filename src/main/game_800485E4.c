@@ -6600,7 +6600,15 @@ s32 Moji_cmd_call_selected(MojiSlot *slot) {
     return 1;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800485E4", Moji_cmd_call_selected);
+/* PS1EXACT(M11/P5 incompatible-call, bound-overrun): assume a result from the void flag setter and index stack2 unchecked. */
+s32 Moji_cmd_call_selected(MojiSlot *slot) {
+    extern s32 set_scene_flag(u32) __asm__("func_8001DA8C");
+
+    slot->stack2[slot->hC0++] = slot->w6C + 1;
+    set_scene_flag(Moji_call_index | 0x500);
+    slot->w6C = Moji_call_texts[Moji_call_index];
+    return 1;
+}
 #endif
 
 /* Pushes the draw position + 1 on the slot's stack (index hBE) and jumps the draw position to the entry of the table Moji_call_texts that Moji_call_index selects. */
