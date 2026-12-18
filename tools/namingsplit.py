@@ -676,7 +676,8 @@ def indexed_parts(hub, text):
 def resplit_texts(files, cuts=MAIN_CUTS):
     """{path: text} after the resplit of FILES ({path: text}: the two hubs and their parts): the main parts at CUTS and the
     hubs' indexes listing the parts. Parts with nothing to move keep their text. ValueError, before anything is computed,
-    when a part a hub's index lists is not among FILES (a lost part must fail, not vanish from the regenerated index)."""
+    when a part a hub's index lists is not among FILES (a lost part must fail, not vanish from the regenerated index), or a
+    part among FILES is not in its hub's index (a leftover would be read twice)."""
     for hub in (NAMES, LOG):
         if hub not in files or not is_split(hub, files[hub]):
             raise ValueError(f"{hub}: not split (run `split` first; resplit works on docs/naming/ and docs/naming-log/)")
@@ -685,6 +686,12 @@ def resplit_texts(files, cuts=MAIN_CUTS):
         if missing:
             raise ValueError(f"{hub}: its index lists part(s) that do not exist: {', '.join(missing)} "
                              "(restore them; resplit writes nothing while one is missing)")
+        d = NAMES_DIR if hub == NAMES else LOG_DIR
+        stray = sorted(p for p in files if p.startswith(d + "/") and p.endswith(".md")
+                       and p not in indexed_parts(hub, files[hub]))
+        if stray:   # a part no index lists (a leftover, a half-done resplit) is unknown state: its rows would be read twice
+            raise ValueError(f"{hub}: part(s) its index does not list: {', '.join(stray)} "
+                             "(remove them or restore the index; resplit writes nothing while one is there)")
     out = dict(files)
     for hub, d, one in ((NAMES, NAMES_DIR, resplit_names_part), (LOG, LOG_DIR, resplit_log_part)):
         units = {p[len(d) + 1:-3] for p in files if p.startswith(d + "/") and p.endswith(".md")}

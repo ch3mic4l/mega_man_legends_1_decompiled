@@ -685,6 +685,20 @@ def test_resplit_fails_on_one_missing_indexed_part(three_repo, mode, part):
     assert {p: p.read_text() for p in (r / "docs").rglob("*.md") if p.is_file()} == before   # nothing written
 
 
+@pytest.mark.parametrize("mode", ["check", "resplit"])
+@pytest.mark.parametrize("part", ["docs/naming/main-80080000.md", "docs/naming-log/main-80080000.md", "docs/naming/st99.md"])
+def test_resplit_fails_on_a_part_no_index_lists(two_repo, mode, part):
+    """A part file present but not in its hub's index (a leftover of an earlier resplit, a half-done one) is unknown
+    state: its rows would be read twice. check and resplit fail and write nothing."""
+    r = two_repo
+    src = "docs/naming/main-80040000.md" if part.startswith("docs/naming/") else "docs/naming-log/main-80040000.md"
+    (r / part).write_text((r / src).read_text())
+    before = {p: p.read_text() for p in (r / "docs").rglob("*.md") if p.is_file()}
+    res = tool(r, mode)
+    assert res.returncode == 2 and part in res.stderr and "its index does not list" in res.stderr, (res.stdout, res.stderr)
+    assert {p: p.read_text() for p in (r / "docs").rglob("*.md") if p.is_file()} == before   # nothing written
+
+
 def test_resplit_texts_names_every_missing_part():
     files = ns.resplit_texts(two_files())
     del files["docs/naming/main-80010000.md"], files["docs/naming-log/main-80080000.md"]
@@ -711,7 +725,8 @@ def test_verify_rejects_a_cut_outside_main_cuts(two_repo):
     assert res.returncode == 1 and "verify HEAD: FAIL" in res.stdout, res.stdout + res.stderr
     assert "docs/naming/main-80060000.md: a main part at 0x80060000, a cut not in MAIN_CUTS" in res.stdout, res.stdout
     git(r, "checkout", "-q", "--", ".")                                 # control: the declared table verifies
-    for f in (r / "docs").rglob("main-80060000.md"):
-        f.unlink()
+    res = tool(r, "resplit")                         # the extra layout's new parts are left behind, unindexed: refused
+    assert res.returncode == 2 and "its index does not list" in res.stderr, res.stdout + res.stderr
+    git(r, "clean", "-fdq", "--", "docs")
     assert tool(r, "resplit").returncode == 0
     assert tool(r, "verify", "HEAD").returncode == 0
