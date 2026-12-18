@@ -377,7 +377,7 @@ void Effect_draw_queued_sprites(void) {
     gte_ctc2_tr(SPAD(8));
     for (i = 0; i < n; i++) {
         rec = PS1_P(u8, Effect_sprite_queue[i]);
-        if ((rec[7] >> 5) == 1) {
+        if ((rec[7] >> 5) == 1) { /* PS1-layout */
             xy = *(u32 *)(rec + 8); /* PS1-layout */
             zw = *(u32 *)(rec + 0x10); /* PS1-layout */
             *(u32 *)&v[0] = xy;
