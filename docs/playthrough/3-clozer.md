@@ -280,7 +280,7 @@ sets 0x53 (`text_8011417C.c`). There are two ways in, and neither is reachable b
   A probe from y -577 finds a -577 surface over the whole yard (x -3584..1024, z -2048..-1024): a roof. The roof is why the
   jumps there peak at about -383 (-577 plus the player's height). The gate top is level with that roof, so area 6's door 1 reads
   as area 7's way back (area 7 door 0 arrives at (-256,-577,-704)), not a way in from the yard.
-- **Area 6's yard event (the lead).** Pool 3 (`D_800C3580`, in-use word `D_80098B20`) holds three kind-0x04 flyers at y -542 over
+- **Area 6's yard event (the lead).** Pool 3 (`Pool_class40_records`, in-use word `Pool_class40_in_use`) holds three kind-0x04 flyers at y -542 over
   the yard (life 1280 each; their shots took 21 → 12). The area's one trigger zone (`D_801177FC[6]`: (-2527,-2255), 4600 × 1200,
   mode 3) runs `func_80107C48`. Unless 0x53 or 0x64A is set, it waits for that word to go nonzero and then zero. Then it sets 0x64A
   and starts message 0x10. By inputs (build-local, not committed), about 44 buster shots from (-300,-1900) and (-100,-2150) killed
@@ -332,8 +332,8 @@ with no C setter. The entrance is area 8 door 0 (-1280,-768,-1280), on area 8's 
 -1 and -769 (m7-pcplay36), above the Springs' ~490 peak. So `seg_clozer_boss_join_card` is a **disclosed join card**: the
 two-key chain saved at 112830 with only the position forged (stage 19 entry 8, (-1280,-769,-1344), yaw 2048).
 
-**The boss (0x53) and the right chest (0x536) by inputs.** The three type-0x11 bodies live in the big-actor pool `D_800C3580`
-(4 records of 0x5A4, in-use word `D_80098B20`, `Pool_take_class40_actor`); `func_80114F98` sets 0x53 when all three lives are 0. The
+**The boss (0x53) and the right chest (0x536) by inputs.** The three type-0x11 bodies live in the big-actor pool `Pool_class40_records`
+(4 records of 0x5A4, in-use word `Pool_class40_in_use`, `Pool_take_class40_actor`); `func_80114F98` sets 0x53 when all three lives are 0. The
 Jev foe picker (`jev_foe_pick_in`, `--jev-foe-sel`) now scans that pool too. From the card: area 8 door 0 to area 7's floor
 (5384); a KITE leg firing the Shining Laser on the nearest body: 0x53 at 6960, HP 80 → 40; area 7 door 1 to the raised walk
 (7472); the right chest at (3741,738): 0x536 by 8200 (`seg_clozer_boss`).
@@ -473,7 +473,7 @@ The offset to the old air-join-card run is exactly 7120 passes at stage 22, its 
   to area 1, area 1 door 1 to area 2. The console card goes when that walk is recorded with HP to spare.
 
 **HP: the support car (stage 27 area 1).** `Game_work` +0x78..+0x7A on the chain = 1, 27, 1. The car is at (-3456,-1,1664), heading
-1024 (record `D_8009CF88` slot 0, kind 0x11, heading at +0x56). st03's `Stg_facing_check` asks question 0xD2 when the player faces
+1024 (record `Pool_class60_records` slot 0, kind 0x11, heading at +0x56). st03's `Stg_facing_check` asks question 0xD2 when the player faces
 within 0x180 of it. From (-3141,1648), facing 1024, CIRCLE (29500), CROSS (29580): state 5 at 29588. pcplay18's menu, moved by
 -13574 passes: Talk to Data, Energy Charge (HP 0 → 80 by 32500), Nothing, Leave. Then one more CROSS for Roll's goodbye: state 3
 at 38183. Data's menu also offers the game's own Save. pcplay37's city legs then reach stage 25 / area 3 at 42860, HP 80 all the
@@ -633,12 +633,12 @@ need their `hp` facts raised by 16 when this card reaches them (79 -> 95, 69 -> 
 #### PS1 and PC agree in areas 6-8; the false panel and the ledge grab (m7-pcplay41)
 
 **PS1 vs PC from the same cards.** On the boss join card (Redux `--watch`, PC gdb dumps of the same ranges) I compared the contents of
-the six actor pools `D_8009F108`, `D_800C3580`, `Pool_child_effect_records`, `D_8009CF88`, `Pool_class80_records` and `Pool_classE0_records` at 5400 (area 8's walk) and
+the six actor pools `D_8009F108`, `Pool_class40_records`, `Pool_child_effect_records`, `Pool_class60_records`, `Pool_class80_records` and `Pool_classE0_records` at 5400 (area 8's walk) and
 5600 (area 7's ground). That watch did not keep their in-use words, so on this card only the pool contents are compared. On a
 diagnostic card forged at area 6's entry 6, the state lines are SAME through 5700 (106 lines), and there the in-use words
-(`D_800987E8`, `D_80098B20`, `Pool_child_effect_in_use`, `D_800987CC`, `Pool_class80_in_use`, `D_800989CC`) are equal at 5400 and 5600 too. Every byte that
+(`Pool_class20_in_use`, `Pool_class40_in_use`, `Pool_child_effect_in_use`, `Pool_class60_in_use`, `Pool_class80_in_use`, `Pool_classE0_in_use`) are equal at 5400 and 5600 too. Every byte that
 differs (m7-pcplay42 r1, every offset listed) falls in one of two stack-residue fields:
-- +0x174..+0x17F of `D_800C3580` records (bytes from all twelve differ) and of `D_8009F108` records 0/1 (+0x17A and +0x17C..+0x17F
+- +0x174..+0x17F of `Pool_class40_records` records (bytes from all twelve differ) and of `D_8009F108` records 0/1 (+0x17A and +0x17C..+0x17F
   differ; the others are equal by chance): the translation `t` of the root MATRIX that `Actor_joint_pose_build` stores at +0x160. Its callers build that matrix with
   `RotMatrix`/`RotMatrixYXZ`, which never set `t`, so `t` is the caller's stack. On PS1 it holds old saved registers (Redux write watch:
   pc 0x8003362C, ra 0x800335D4) and on PC other stack bytes.
@@ -647,7 +647,7 @@ differs (m7-pcplay42 r1, every offset listed) falls in one of two stack-residue 
   watch at 5094: word store pc 0x8010BB10, new 0x800B0000, then the z halfword 0x0300 at pc 0x8010BB48; PC 0). `func_8010BFC4` passes
   those 8 bytes to `func_800341BC` (the near-object table); I did not trace which readers use `w`.
 The comparison shows no difference outside these fields, and the state lines agree, so it gives no sign of a PC bug. It does not
-prove that nothing reads the residue. Area 6's live set is the three flyers (`D_800C3580`, kind 0x04, y -542), the key counter (kind 0x2C, flags 0x534..0x536), kind 0x2B and eight door halves (0x2F).
+prove that nothing reads the residue. Area 6's live set is the three flyers (`Pool_class40_records`, kind 0x04, y -542), the key counter (kind 0x2C, flags 0x534..0x536), kind 0x2B and eight door halves (0x2F).
 The held Springs jump on area 7's ground is the same frame by frame, peaking at 492 (y -1, -51, -148, ... -491, -492 at 5722).
 
 **The game's way up: the false panel and the ledge grab.** pcplay40's list missed one move. `Actor_try_ledge_step` (`game_8003BE40.c`,
@@ -694,7 +694,7 @@ Area 6's door 1 (-256,-576,-768), area 7's ledge and its lift (which answers onl
 **HP at the terminal: where decomp's legs lose 11.** From the 96-HP heal card, decomp's segroute55 legs lose 1 HP at 6290 (stage 25 /
 area 3, (-2115,-135,2636)): the jump at 6260 (RIGHT+CROSS) touches a kind-0x63 actor (`D_8009F108` records 4/5 at (-2441/-2407,-1,2593)).
 They lose 10 at 10580 (stage 26 / area 5, (-2748,-577,-11138), during the R1 turns from 10562): a kind-0x09 projectile of the
-`D_8009CF88` pool fired by the two kind-0x43 actors near (-490,-455,-10875/-11149). That leaves 85 at the terminal (10810). Both
+`Pool_class60_records` pool fired by the two kind-0x43 actors near (-490,-455,-10875/-11149). That leaves 85 at the terminal (10810). Both
 hits are in lane decomp's walks. Dodging them gives 96 at the terminal with no loadout change. The canteen (65 Zenny) still needs 55
 more than the card's 10.
 

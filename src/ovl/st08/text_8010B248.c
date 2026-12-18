@@ -150,7 +150,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -176,7 +176,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St08_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -196,7 +196,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St08_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -285,7 +285,7 @@ void St08_defer_record_10C_free_AD74(StgRec *arg0);
 void Cd_enqueue_7_id(u32);
 void Stg_route_aim_point(StgRec *);
 s32 func_8001A050(s32 id, StgPos *pos);
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 extern u8 St08_route_segment_origins[];
 
 /* Sub-record at +0xCC of a st08 route actor (offsets from +0xCC in the comments; StgRec +0xDC..+0xEF).
@@ -423,7 +423,7 @@ void Stg_route_point_event(StgRec *obj) {
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
                 wp = sub->wp;
-                dist = func_800302E4(St08_route_segment_origins + wp * 8, St08_route_segment_origins + 0x10 + wp * 8);
+                dist = Math_distance_3s16_rec(St08_route_segment_origins + wp * 8, St08_route_segment_origins + 0x10 + wp * 8);
                 sub->dist = dist;
                 sub->prev_dist = dist;
                 obj->vel_x = 0;
@@ -468,7 +468,7 @@ void Stg_route_point_event(StgRec *obj) {
 
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
 extern u8 St08_route_segment_targets[];
-/* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); Position_add_rotated_offset(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec). The distance (func_800302E4) from pos to waypoint St08_route_segment_targets[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0.
+/* Per-frame: f44 steps by f4C unless it is already 0x140; f56 drops by 10 per frame, clamped at 0x800 (not touched when it is 0x800); Position_add_rotated_offset(&pos, rec + 0x1C, f56 + 0x800, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec). The distance (Math_distance_3s16_rec) from pos to waypoint St08_route_segment_targets[byte +0xEC] (8-byte entries) is stored at +0xDC; below 0x25D it is recomputed against the previous entry and stored at +0xDC and +0xE0, with f09 = 3, byte +0xED = 0x3C, halfword +0xEA = 0x400 and f44 = 0.
  * Slot 4 of the route actor's mode table St08_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     St08RouteSubCC *sub;
@@ -486,10 +486,10 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, ((StgMotionArr *)r)->fix.values, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)r);
-    v = func_800302E4((u8 *)&r->pos, St08_route_segment_targets + sub->wp * 8);
+    v = Math_distance_3s16_rec((u8 *)&r->pos, St08_route_segment_targets + sub->wp * 8);
     sub->dist = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, St08_route_segment_targets + sub->wp * 8 - 8);
+        v = Math_distance_3s16_rec((u8 *)&r->pos, St08_route_segment_targets + sub->wp * 8 - 8);
         sub->dist = v;
         sub->prev_dist = v;
         r->f09 = 3;
@@ -618,7 +618,7 @@ void Stg_facing_actor_init(StgRec *rec, u32 unused) {
 extern s8 D_800C1B91;
 /* Stg_facing_check: handler of a stage record (obj) that is the player's current selection (D_800B5334 holds its address), reached through the overlay's handler
  * table. In stage 0x1B (Game_stage[0]): while the state byte is 0 and obj is the selection, the selection is cleared and, if the player's heading D_800B5206 is
- * within 0x180 of obj's heading f56 (the difference plus 0x180 below 0x300, modulo 0x1000) and D_80098A58 does not have bit 27 set, func_80063BC8 is called for
+ * within 0x180 of obj's heading f56 (the difference plus 0x180 below 0x300, modulo 0x1000) and D_80098A58 does not have bit 27 set, Player_post_request is called for
  * the player record (0, 0, 0xD2) and the state becomes 1. When the state is nonzero (whether or not obj is still the selection) and bit 27 of D_80098A58 is clear, the low byte of D_80098A58: 0 sets D_800C1B91 = 1 and state 0;
  * 1 just sets state 0 (no other value changes anything). In every other stage: if obj is the selection, the selection is cleared and the same heading test sets D_800C1B91 = 1. What
  * D_800B5334, D_80098A58 bit 27 and D_800C1B91 stand for is not known. */
@@ -631,7 +631,7 @@ void Stg_facing_check(StgRec *obj, u32 unused_arg) { /* unused_arg is unused: th
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
                 if (((((((u16)D_800B5206[0] & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
-                    func_80063BC8((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    Player_post_request((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
                     obj->state = 1;
                 }
             }
@@ -658,7 +658,7 @@ void Stg_facing_check(StgRec *obj, u32 unused_arg) { /* unused_arg is unused: th
     }
 }
 
-/* State byte. 0: state = 1, clears the words at +0x44 and +0x48 and falls into 1. 1: when player f184 is this record it calls func_80063BC8(&pos, 0, 0, f0C) and state++ (the case returns either way). 2: when D_800987B0[0] is 0 state = 1.
+/* State byte. 0: state = 1, clears the words at +0x44 and +0x48 and falls into 1. 1: when player f184 is this record it calls Player_post_request(&pos, 0, 0, f0C) and state++ (the case returns either way). 2: when D_800987B0[0] is 0 state = 1.
  * Slot 3 of the facing actor's f08 table (the second entry of St08_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -673,7 +673,7 @@ void Stg_facing_actor_select_request(StgRec *rec) {
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(rec)) {
-            func_80063BC8((s32)PS1_A(&rec->pos), 0, 0, rec->f0C);
+            Player_post_request((s32)PS1_A(&rec->pos), 0, 0, rec->f0C);
             rec->state = rec->state + 1;
         }
         return;
@@ -685,7 +685,7 @@ void Stg_facing_actor_select_request(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St08_defer_record_10C_free_BC9C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -1398,10 +1398,10 @@ void Stg_event_object_run(StgRec *obj) {
     PS1_FN(StgFn, St08_event_object_mode_handlers[obj->f09])(obj);
 }
 
-extern s32 D_8008CACC[];
+extern s32 Moji_script_table[];
 /* The same function as st05's Stg_message_event_step (identical asm: tools/families.py). */
-/* Holds the player (f09 0x10) and calls func_8005382C with D_8008CACC[f0B]; once D_80098A58 mask 0x08000000 is clear and
- * func_8003A13C() is 0, releases the player and sets f08 1. Player f09 0xB or 0xC aborts it (Moji_work_stop_all). */
+/* Holds the player (f09 0x10) and calls Moji_start_slot_message with Moji_script_table[f0B]; once D_80098A58 mask 0x08000000 is clear and
+ * Camera_is_blending() is 0, releases the player and sets f08 1. Player f09 0xB or 0xC aborts it (Moji_work_stop_all). */
 void Stg_message_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1412,7 +1412,7 @@ void Stg_message_event_step(StgRec *r) {
         r->state = r->state + 1;
         break;
     case 1:
-        func_8005382C(0, D_8008CACC[r->f0B], -1);
+        Moji_start_slot_message(0, Moji_script_table[r->f0B], -1);
         r->state = r->state + 1;
         break;
     case 2:
@@ -1421,7 +1421,7 @@ void Stg_message_event_step(StgRec *r) {
         }
         break;
     case 3:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->f184 = 0;
             pl->f09 = 0;
             pl->f0A = 0;
@@ -1440,7 +1440,7 @@ void Stg_message_event_step(StgRec *r) {
     }
 }
 
-s32 func_8005382C(s32, u32, s32);
+s32 Moji_start_slot_message(s32, u32, s32);
 void Player_change_life(s32, s32);
 void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_8008CE00;
@@ -1448,10 +1448,10 @@ extern u32 D_8008CE04;
 extern u32 D_8008CE08;
 extern u32 D_8008CE3C;
 
-/* The paid heal event: shows the message D_8008CACC[f0B]; when the low byte of D_80098A58 (the choice) is 0,
+/* The paid heal event: shows the message Moji_script_table[f0B]; when the low byte of D_80098A58 (the choice) is 0,
  * Game_zenny_cannot_pay(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
  * case 8 calls Player_change_life(pl->fB0, 0), which refills the life to the maximum fB0, and Stg_flag_681_set(f0D, 2).
- * State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: func_8005382C(0, D_8008CACC[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: Game_zenny_cannot_pay(-0xA) < 0 -> func_8005382C(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then func_8001A050(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then func_8005382C(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, func_8005382C(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: func_8005382C(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when func_8003A13C() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
+ * State machine on the player (D_800B51B0: f09 is set with byte +0xA = 0 in cases 0, 4, 8, 10 and 21). 0: f09 = 0x10. 1: Moji_start_slot_message(0, Moji_script_table[f0B], -1). 2: once D_80098A58 mask 0x08000000 is clear, state 3 if its low byte is 0, else 0x14. 3: Game_zenny_cannot_pay(-0xA) < 0 -> Moji_start_slot_message(0, D_8008CE08, -1) and state 0x14; else Game_zenny_add(-0xA, 0, 0), f0E = 0x10. 4: f09 = 0x11. 5: when player fA7 < 0, f0E = 0x10. 6: counts f0E down, then func_8001A050(0x13E, &f38) and f0E = 0x10. 7: counts f0E down, then Moji_start_slot_message(0, D_8008CE00, -1). 8: when the mask is clear: f09 = 0x14, Moji_start_slot_message(0, D_8008CE04, -1), func_8001A050(0x13F, &f38), Player_change_life(player fB0, 0), f0C |= 1, Stg_flag_681_set(f0D, 2). 9: waits for fA7 < 0. 10: when the mask is clear: Moji_start_slot_message(0, D_8008CE3C, -1), f09 = 0x13. 11: mask clear and fA7 < 0 -> state 0x14. 12 to 19 do nothing. 20: waits for the mask to clear. 21: when Camera_is_blending() is 0: player f09 = 0 and f184 = 0, f08 = 1, f09 = 0, state = 0. Any other state does nothing. After the switch, when player f09 is 0xB or 0xC: Moji_work_stop_all(), f184 = 0, f08 = 1, f09 = 0, state = 0. */
 void Stg_paid_heal_event_step(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -1462,7 +1462,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         r->state++;
         break;
     case 1:
-        func_8005382C(0, D_8008CACC[r->f0B], -1);
+        Moji_start_slot_message(0, Moji_script_table[r->f0B], -1);
         r->state++;
         break;
     case 2:
@@ -1476,7 +1476,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         break;
     case 3:
         if (Game_zenny_cannot_pay(-0xA) < 0) {
-            func_8005382C(0, D_8008CE08, -1);
+            Moji_start_slot_message(0, D_8008CE08, -1);
             r->state = 0x14;
         } else {
             Game_zenny_add(-0xA, 0, 0);
@@ -1508,7 +1508,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         if (*(s8 *)&r->f0E != 0) {
             r->f0E = *(s8 *)&r->f0E - 1;
         } else {
-            func_8005382C(0, D_8008CE00, -1);
+            Moji_start_slot_message(0, D_8008CE00, -1);
             r->state++;
         }
         break;
@@ -1516,7 +1516,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
             pl->f0A = 0;
-            func_8005382C(0, D_8008CE04, -1);
+            Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
             Player_change_life(pl->fB0, 0);
             r->f0C |= 1;
@@ -1531,7 +1531,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         break;
     case 10:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005382C(0, D_8008CE3C, -1);
+            Moji_start_slot_message(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
             pl->f0A = 0;
             r->state++;
@@ -1550,7 +1550,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
         }
         break;
     case 21:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->f09 = 0;
             pl->f0A = 0;
             pl->f184 = 0;
@@ -1576,7 +1576,7 @@ void Stg_flags_220_advance(void);
 /* The same function as st10's Stg_chance_event_step (identical asm: tools/families.py). */
 /* Event run once Actor_has_weapon_action holds the player. With f0C mask 0x02 set it spawns a record (func_80031618) and calls
  * Scene_add_fade_step(1); otherwise rand() & 1 picks an effect burst (sound 0xA4) or a message scene (sounds 0x13E/0x13F,
- * func_8005382C) ending in Scene_add_fade_step(0). It then releases the player; f0C mask 0x04 frees the record (Pool_defer_classE0_free).
+ * Moji_start_slot_message) ending in Scene_add_fade_step(0). It then releases the player; f0C mask 0x04 frees the record (Pool_defer_classE0_free).
  * Player f09 0xB or 0xC aborts it (Moji_work_stop_all).
  * Slot 3 of the event object's four-entry handler table St08_event_object_mode_handlers. */
 void Stg_chance_event_step(StgRec *r) {
@@ -1619,7 +1619,7 @@ void Stg_chance_event_step(StgRec *r) {
         if ((s8)r->f0E != 0) {
             r->f0E--;
         } else {
-            func_8005382C(0, D_8008CE00, -1);
+            Moji_start_slot_message(0, D_8008CE00, -1);
             r->state++;
         }
         break;
@@ -1627,7 +1627,7 @@ void Stg_chance_event_step(StgRec *r) {
         if (!(D_80098A58 & 0x08000000)) {
             pl->f09 = 0x14;
             pl->f0A = 0;
-            func_8005382C(0, D_8008CE04, -1);
+            Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
             Player_change_life(pl->fB0, 0);
             r->state++;
@@ -1646,7 +1646,7 @@ void Stg_chance_event_step(StgRec *r) {
         break;
     case 15:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8005382C(0, D_8008CE3C, -1);
+            Moji_start_slot_message(0, D_8008CE3C, -1);
             pl->f09 = 0x13;
             pl->f0A = 0;
             r->state++;
@@ -1712,7 +1712,7 @@ void Stg_chance_event_step(StgRec *r) {
         }
         break;
     case 23:
-        func_8005382C(0, D_8008CE0C, -1);
+        Moji_start_slot_message(0, D_8008CE0C, -1);
         r->state++;
         break;
     case 24:
@@ -1746,7 +1746,7 @@ void Stg_chance_event_step(StgRec *r) {
         }
         break;
     case 40:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             if (!(r->f0C & 8)) {
                 pl->f09 = 0x10;
                 pl->f0A = 2;
@@ -1944,9 +1944,9 @@ void Stg_award_a_wait(StgRec *r) {
     }
 }
 
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 /* The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
-/* Takes the player once func_80042238 allows it; if Stg_award_a_ready then passes, calls func_80063BC8 or Moji_start_row_message by f0D
+/* Takes the player once func_80042238 allows it; if Stg_award_a_ready then passes, calls Player_post_request or Moji_start_row_message by f0D
  * (mask 0x80 also calls func_8001DA8C). Once D_80098A58 mask 0x08000000 is clear, releases the player and resets. */
 void Stg_award_a_give(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1969,7 +1969,7 @@ void Stg_award_a_give(StgRec *r) {
         if (Stg_award_a_ready(r) & 0xFF) {
             v = r->f0D;
             if (v == 0) {
-                func_80063BC8(PS1_A(&r->f38), 2, 0, (s8)r->f0E);
+                Player_post_request(PS1_A(&r->f38), 2, 0, (s8)r->f0E);
             } else if (v != 1) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | r->f0E;
@@ -1990,7 +1990,7 @@ void Stg_award_a_give(StgRec *r) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f184 = 0;
             pl->f00 |= 2;
             r->f09 = 0;
@@ -2002,7 +2002,7 @@ void Stg_award_a_give(StgRec *r) {
 
 extern u16 St08_award_a_roll_angles[];
 
-/* State machine (cases 0 and 1 fall through into 2, state is 2 on arrival). 0: when f0D is not 1, func_8001A050(0x13C, &f38); f0F = (f0B + 0x10) & 0x3F. 2: while f0F differs from f0B, the eight words at +0x18 are set to the identity (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0), RotMatrixZ((s16)St08_award_a_roll_angles[f0B & 7] >> 2) and RotMatrixY(f0B << 6) rotate them and f0B = (f0B + 1) & 0x3F; once equal, state = 3. 3: when f0D is 1 and (s8)f0E is not -1, func_80063BC8(&f38, 2, 0, f0E); state = 4 in every case. 4: when D_80098A58 mask 0x08000000 is clear: f09 = 0, state = 0 and the word at +0x48 = 0. */
+/* State machine (cases 0 and 1 fall through into 2, state is 2 on arrival). 0: when f0D is not 1, func_8001A050(0x13C, &f38); f0F = (f0B + 0x10) & 0x3F. 2: while f0F differs from f0B, the eight words at +0x18 are set to the identity (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0), RotMatrixZ((s16)St08_award_a_roll_angles[f0B & 7] >> 2) and RotMatrixY(f0B << 6) rotate them and f0B = (f0B + 1) & 0x3F; once equal, state = 3. 3: when f0D is 1 and (s8)f0E is not -1, Player_post_request(&f38, 2, 0, f0E); state = 4 in every case. 4: when D_80098A58 mask 0x08000000 is clear: f09 = 0, state = 0 and the word at +0x48 = 0. */
 void Stg_award_a_turn(StgRec *r) {
     u8 next;
 
@@ -2045,7 +2045,7 @@ void Stg_award_a_turn(StgRec *r) {
             s32 e = (s8)r->f0E; /* the u8 field read as signed (-1 = none): without the cast 1 differing line */
 
             if (e != -1) {
-                func_80063BC8((s32)PS1_A(&r->f38), 2, 0, (s32)e);
+                Player_post_request((s32)PS1_A(&r->f38), 2, 0, (s32)e);
             }
         }
         r->state = r->state + 1;
@@ -2273,8 +2273,8 @@ void Stg_award_b_wait(StgRec *r) {
 s32 Stg_award_b_ready(StgRec *arg0);
 /* Pickup collection step (st05's Stg_award_b_give): step 0 waits for func_80042238 on the player, then puts the player in kind 3 (f448
  * 0x30, the word at 0xC cleared); step 1 opens the item message (Moji_start_row_message: a money amount when f0D has bit 7, else the item
- * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through func_80063BC8 when f0D is 0; step 2 waits for bit 27 of
- * D_80098A58 to clear, releases the player (func_80042314, f184 cleared, flag 2) and restarts the record at state 1.
+ * byte f0E, else mode 2) and sets flag 0x400 + f0C, or posts f0E through Player_post_request when f0D is 0; step 2 waits for bit 27 of
+ * D_80098A58 to clear, releases the player (Actor_work_clear, f184 cleared, flag 2) and restarts the record at state 1.
  * The same function as st04's Stg_award_b_give (identical asm: tools/families.py). */
 void Stg_award_b_give(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -2297,7 +2297,7 @@ void Stg_award_b_give(StgRec *r) {
         if (Stg_award_b_ready(r) & 0xFF) {
             v = r->f0D;
             if (v == 0) {
-                func_80063BC8((s32)PS1_A(&r->f38), 2, 0, (s8)r->f0E);
+                Player_post_request((s32)PS1_A(&r->f38), 2, 0, (s8)r->f0E);
             } else if (v != 1) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | r->f0E;
@@ -2318,7 +2318,7 @@ void Stg_award_b_give(StgRec *r) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f184 = 0;
             pl->f00 |= 2;
             r->f08 = 1;
@@ -2369,7 +2369,7 @@ void Stg_stage_slots_run(ObjHdr *hdr) {
 
 extern StgCountEnt St08_route_group_counts[];
 extern u32 St08_route_group_actors[];
-extern u8 D_8009CF88[];
+extern u8 Pool_class60_records[];
 /* Creates record-pool slots for the stage and entry-point selection.
  * St08_route_group_counts supplies each group count; St08_route_group_actors holds the slots.
  * A nonzero entry point or unsupported stage releases this record.
@@ -2435,7 +2435,7 @@ void Stg_stage_slots_create(StgRec *rec) {
         slot->f02 = 4;
         slot->f0C = rec->f03;
         slot->f0D = index;
-        *((u8 *)rec + 0x14 + index) = ((u32)PS1_A(slot) - (u32)PS1_A(D_8009CF88)) / 0x10C; /* PS1-layout */
+        *((u8 *)rec + 0x14 + index) = ((u32)PS1_A(slot) - (u32)PS1_A(Pool_class60_records)) / 0x10C; /* PS1-layout */
         St08_route_group_actors[index] = PS1_A(slot);
     }
     rec->f08++;
@@ -2508,12 +2508,12 @@ void Stg_route_group_keep_distance(StgRec *rec) {
 
     hit = 0;
     for (i = 0; i < St08_route_group_counts[rec->f03].count; i++) {
-        actor = (StgRec *)(D_8009CF88 + St08_route_group_pool_indices[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
+        actor = (StgRec *)(Pool_class60_records + St08_route_group_pool_indices[i] * 0x10C); /* PS1-layout: 0x10C-byte slots */
         actor->fDB &= 0xF9;
         sub = (StgSubCCTimer *)((u8 *)actor + 0xCC); /* PS1-layout */
         for (j = 0; j < St08_route_group_counts[rec->f03].count; j++) {
             if (i != j) {
-                Stg_route_check_separation(actor, (StgRec *)(D_8009CF88 + St08_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
+                Stg_route_check_separation(actor, (StgRec *)(Pool_class60_records + St08_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
             }
         }
         if (sub->f0F & 0x20) {
@@ -2527,7 +2527,7 @@ void Stg_route_group_keep_distance(StgRec *rec) {
             }
             for (j = 0; j < St08_route_group_counts[rec->f03].count; j++) {
                 if (i != j) {
-                    hit = Stg_route_way_clear(actor, (StgRec *)(D_8009CF88 + St08_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
+                    hit = Stg_route_way_clear(actor, (StgRec *)(Pool_class60_records + St08_route_group_pool_indices[j] * 0x10C)); /* PS1-layout */
                     if (hit == 0) {
                         break;
                     }
@@ -2732,12 +2732,12 @@ s16 Stg_route_cell_clear(StgBox *box, s16 side, s16 gap, s16 span) {
 
 void Stg_route_member_check_stop(StgRec *arg0);
 
-/* For i below St08_route_group_counts[f03].count: Stg_route_member_check_stop on the record at D_8009CF88 + St08_route_group_pool_indices[i] * 0x10C. */
+/* For i below St08_route_group_counts[f03].count: Stg_route_member_check_stop on the record at Pool_class60_records + St08_route_group_pool_indices[i] * 0x10C. */
 void Stg_route_group_check_stops(StgRec *r) {
     s16 i; /* asm: `sll v0,s0,16; sra v0,v0,16` narrows the counter (s0/v0) that an addiu steps */
 
     for (i = 0; i < St08_route_group_counts[r->f03].count; i++) {
-        Stg_route_member_check_stop((StgRec *)(D_8009CF88 + St08_route_group_pool_indices[i] * 0x10C)); /* PS1-layout */
+        Stg_route_member_check_stop((StgRec *)(Pool_class60_records + St08_route_group_pool_indices[i] * 0x10C)); /* PS1-layout */
     }
 }
 
@@ -2999,7 +2999,7 @@ void St08_set_trial_message_value(StgRec *r) {
 extern s32 St08_trial_round_time_limits[]; /* the second word of the 8-byte entries of St08_trial_round_prices */
 
 /* Polled by Stg_step_timed_trial: the round is over (returns 1) when the trial time at +0x48 reaches the round's limit
- * St08_trial_round_time_limits, or when no live type-0x26 target is left among the 0x20 actors at D_8009CF88 (f00, f02, f0C); else 0. */
+ * St08_trial_round_time_limits, or when no live type-0x26 target is left among the 0x20 actors at Pool_class60_records (f00, f02, f0C); else 0. */
 s32 St08_trial_round_over(StgRec *r) {
     s32 i;
     StgRec *it;
@@ -3007,7 +3007,7 @@ s32 St08_trial_round_over(StgRec *r) {
     if (*(u32 *)((u8 *)r + 0x48) >= (u32)St08_trial_round_time_limits[(*(s32 *)D_800C1C60) * 2]) { /* PS1-layout: the word at 0x48 */
         return 1;
     }
-    it = (StgRec *)D_8009CF88;
+    it = (StgRec *)Pool_class60_records;
     /* the counter steps before the cursor */
     for (i = 0; i < 0x20; i++, it = (StgRec *)((u8 *)it + 0x10C)) { /* PS1-layout: the record stride */
         if ((s8)it->f00 != 0 && it->f02 == 0x26 && (s8)it->f0C != 0) {

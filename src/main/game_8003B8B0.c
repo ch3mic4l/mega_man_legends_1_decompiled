@@ -13,7 +13,7 @@
 #include "scene.h"
 #include "stage_id.h"
 
-extern u32 D_80089F64[], Stage_downtown_choice_tag[], Stage_city_hall_level_tag_0[], Stage_city_hall_level_tag_1[], Stage_city_hall_level_tag_2[], Stage_city_hall_choice_tag[]; /* outside the gp window: [] */
+extern u32 Stage_downtown_level_tag[], Stage_downtown_choice_tag[], Stage_city_hall_level_tag_0[], Stage_city_hall_level_tag_1[], Stage_city_hall_level_tag_2[], Stage_city_hall_choice_tag[]; /* outside the gp window: [] */
 void Stage_apply_record_level(u32 *counter, u32 limit, u32 tag, s32 stage, s32 level_flag);
 void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 Stage_choice_get(s32 rec);

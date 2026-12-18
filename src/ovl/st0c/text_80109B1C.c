@@ -43,7 +43,7 @@ PS1_LAYOUT(St0cRouteView, 0xF4);
  * flag byte sub[0x22] (+0xEE) and the D_80098A58 bit to clear and calls Cd_enqueue_7_id (0x140006); state 2 plays sound 0x16; state 3 waits for the D_80098A58 bit, plays effect 0x17C and
  * calls the handler Stg_route_aim_point, back to state 0. Modes 5, 7 and 10 each wait for one bit (2, 4, 8) of sub[0x22] to clear (while it is set the speed is held at 0 and effect 0x17D
  * plays once, sub[0x23] marks it), then reset f09, play effect 0x17C if stopped and call Stg_route_aim_point (mode 10 also calls Cd_enqueue_7_id (0x140009)). Mode 12 is a three-state
- * sequence: state 0 plays effect 0x17D, then (D_80098A58 bit clear) sound 0x18 and stores the distance func_800302E4 gives between two entries of the table St0c_route_segment_origins (index sub[0x20])
+ * sequence: state 0 plays effect 0x17D, then (D_80098A58 bit clear) sound 0x18 and stores the distance Math_distance_3s16_rec gives between two entries of the table St0c_route_segment_origins (index sub[0x20])
  * in the words at +0xDC and +0xE0; state 1 plays effect 0x17B with f09 = 4; state 2 counts the byte sub[0x21] down, then f09 = 1, f4C = 0xF, effect 0x17E. Mode 13 slows the speed f44 by f4C
  * while it is positive (moving the record, func_8002FEA4), then stops: f03 = 1, f08, f09 and f0A cleared and D_800C1B89/D_800C1B8A set to 0xC and 0. Any other mode resets f09 and calls
  * Stg_route_aim_point.
@@ -152,7 +152,7 @@ void Stg_route_point_event(StgRec *obj) {
                 obj->state = obj->state + 1;
                 func_80053A08(0, 0x18);
                 point = sub->point;
-                dist = func_800302E4(St0c_route_segment_origins + point * 8, St0c_route_segment_origins + 0x10 + point * 8);
+                dist = Math_distance_3s16_rec(St0c_route_segment_origins + point * 8, St0c_route_segment_origins + 0x10 + point * 8);
                 *(s32 *)((u8 *)sub + 0x10) = dist; /* PS1-layout */
                 *(s32 *)((u8 *)sub + 0x14) = dist; /* PS1-layout */
                 obj->vel_x = 0;
@@ -196,8 +196,8 @@ void Stg_route_point_event(StgRec *obj) {
 }
 
 /* When f44 is not 0x140: f44 += the halfword f4C. When f56 is not 0x800: f56 -= 10, floored at 0x800.
- * Position_add_rotated_offset(&pos, the three words at 0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(r), then the word at 0xDC = func_800302E4(&pos, St0c_route_segment_targets + the byte at 0xEC * 8).
- * When that result is below 0x25D: the words at 0xDC and 0xE0 = func_800302E4(&pos, St0c_route_segment_targets + the byte at 0xEC * 8 - 8), f09 = 3, the byte at 0xED = 0x3C, the halfword at 0xEA = 0x400, f44 = 0.
+ * Position_add_rotated_offset(&pos, the three words at 0x1C, f56 + 0x800, f44, 0, 0), Stg_route_actor_hit_on_contact(r), then the word at 0xDC = Math_distance_3s16_rec(&pos, St0c_route_segment_targets + the byte at 0xEC * 8).
+ * When that result is below 0x25D: the words at 0xDC and 0xE0 = Math_distance_3s16_rec(&pos, St0c_route_segment_targets + the byte at 0xEC * 8 - 8), f09 = 3, the byte at 0xED = 0x3C, the halfword at 0xEA = 0x400, f44 = 0.
  * Slot 4 of the route actor's mode table St0c_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_curve_to_point(StgRec *r) {
     St0cRouteBlk *sub;
@@ -215,10 +215,10 @@ void Stg_route_curve_to_point(StgRec *r) {
     }
     Position_add_rotated_offset((s16 *)&r->pos, (s32 *)((u8 *)r + 0x1C) /* PS1-layout: three fixed-point words */, r->f56 + 0x800, r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact(r);
-    v = func_800302E4((u8 *)&r->pos, St0c_route_segment_targets + sub->point * 8);
+    v = Math_distance_3s16_rec((u8 *)&r->pos, St0c_route_segment_targets + sub->point * 8);
     *(s32 *)((u8 *)sub + 0x10) /* PS1-layout */ = v;
     if (v < 0x25D) {
-        v = func_800302E4((u8 *)&r->pos, St0c_route_segment_targets + sub->point * 8 - 8);
+        v = Math_distance_3s16_rec((u8 *)&r->pos, St0c_route_segment_targets + sub->point * 8 - 8);
         *(s32 *)((u8 *)sub + 0x10) /* PS1-layout */ = v;
         *(s32 *)((u8 *)sub + 0x14) /* PS1-layout */ = v;
         r->f09 = 3;
@@ -312,7 +312,7 @@ void Stg_facing_actor_init(StgRec *rec) {
 
 /* Stg_facing_check: handler of a stage record (obj) that is the player's current selection (D_800B5334 holds its address), reached through the overlay's handler
  * table. In stage 0x1B (Game_stage[0]): while the state byte is 0 and obj is the selection, the selection is cleared and, if the player's heading D_800B5206 is
- * within 0x180 of obj's heading f56 (the difference plus 0x180 below 0x300, modulo 0x1000) and D_80098A58 does not have bit 27 set, func_80063BC8 is called for
+ * within 0x180 of obj's heading f56 (the difference plus 0x180 below 0x300, modulo 0x1000) and D_80098A58 does not have bit 27 set, Player_post_request is called for
  * the player record (0, 0, 0xD2) and the state becomes 1. When the state is nonzero (whether or not obj is still the selection) and bit 27 of D_80098A58 is clear, the low byte of D_80098A58: 0 sets D_800C1B91 = 1 and state 0;
  * 1 just sets state 0 (no other value changes anything). In every other stage: if obj is the selection, the selection is cleared and the same heading test sets D_800C1B91 = 1. What
  * D_800B5334, D_80098A58 bit 27 and D_800C1B91 stand for is not known. */
@@ -325,7 +325,7 @@ void Stg_facing_check(StgRec *obj) {
             if (D_800B5334 == PS1_A(obj)) {
                 D_800B5334 = 0;
                 if ((((((((u16)D_800B5206[0]) & 0xFFF) - (*(u16 *)((u8 *)obj + 0x56) & 0xFFF)) + 0x180) & 0xFFF) < 0x300) && !(D_80098A58 & 0x08000000)) { /* PS1-layout */
-                    func_80063BC8((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
+                    Player_post_request((s32)PS1_A(D_800B51B0), 0, 0, 0xD2);
                     obj->state = 1;
                 }
             }
@@ -352,7 +352,7 @@ void Stg_facing_check(StgRec *obj) {
     }
 }
 
-/* By state. 0: state++, the words at 0x44 and 0x48 = 0, falls into 1. 1: when the player's f184 is this record's address, func_80063BC8(&pos, 0, 0, f0C) and state++.
+/* By state. 0: state++, the words at 0x44 and 0x48 = 0, falls into 1. 1: when the player's f184 is this record's address, Player_post_request(&pos, 0, 0, f0C) and state++.
  * 2: when D_800987B0[0] is 0, state = 1.
  * Slot 3 of the facing actor's f08 table (the second entry of St0c_route_segment_origins; Stg_facing_actor_init picks it when f0D is nonzero): posts the player request without the heading test of Stg_facing_check. */
 void Stg_facing_actor_select_request(StgRec *rec) {
@@ -369,7 +369,7 @@ void Stg_facing_actor_select_request(StgRec *rec) {
         /* fallthrough */
     case 1:
         if (pl->f184 == PS1_A(rec)) {
-            func_80063BC8((s32)PS1_A(&rec->pos), 0, 0, rec->f0C);
+            Player_post_request((s32)PS1_A(&rec->pos), 0, 0, rec->f0C);
             rec->state = rec->state + 1;
         }
         return;
@@ -381,7 +381,7 @@ void Stg_facing_actor_select_request(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St0c_defer_record_10C_free_A570(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }

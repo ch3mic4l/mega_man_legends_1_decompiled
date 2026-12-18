@@ -277,6 +277,6 @@ void Stage_reset_low_work(void) {
     *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x75)) = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x04)) = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x06)) = 0xE00;
-    D_800988FC = 0;
+    Effect_sprite_queue_count = 0;
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x76)) = 0xE00;
 }

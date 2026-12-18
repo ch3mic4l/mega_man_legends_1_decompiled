@@ -3,10 +3,10 @@
  * built ELF: it writes 6 to the queue record at the tail word D_800989A4, the argument to the record's second word, and moves the tail on by 0x10).
  * The expectation comes from the original asm, read instruction by instruction (Stage_sync_player_sounds.s of the matching build's split):
  *
- *   - first id: the SIGNED byte D_800B531A (lb) times two is the byte offset into the halfword table Stage_player_headwear_sound_ids, the halfword is loaded signed (lh); the last
+ *   - first id: the SIGNED byte Player_headgear_setting (lb) times two is the byte offset into the halfword table Stage_player_headwear_sound_ids, the halfword is loaded signed (lh); the last
  *     id Game_sound_last_headwear is loaded signed (lh) and compared with it for equality; unequal: the halfword is stored (it is the delay slot of the call) and
  *     Cd_enqueue_6 is called with the sign-extended id; equal: no store and no call;
- *   - second id: the UNSIGNED byte D_800B531B (lbu) is shifted left 24 and arithmetically right 25 (the signed byte halved, rounding down: -1 gives -1,
+ *   - second id: the UNSIGNED byte Player_start_setting_flags (lbu) is shifted left 24 and arithmetically right 25 (the signed byte halved, rounding down: -1 gives -1,
  *     -128 gives -64), times two is the byte offset into Stage_player_mode_sound_ids; compared with Game_sound_last_mode the same way (store first, then the call);
  *   - third id: the SIGNED byte D_800B5322 (lb) is compared with 2 as a signed value (slti, so negative bytes skip everything); at 2 or more, v * 2 is the offset
  *     into Stage_player_slot_sound_ids and the id is compared with Game_sound_last_slot, store then call as before;
@@ -41,8 +41,8 @@ _Static_assert(FT_SAME_TYPE(Stage_sync_player_sounds, void(void)), "Stage_sync_p
 #define T2 0x00089208u /* Stage_player_slot_sound_ids */
 #define P_OFF 0x000B5300u /* the Player_work window */
 #define P_LEN 0x40u
-#define P1A 0x000B531Au /* D_800B531A, signed */
-#define P1B 0x000B531Bu /* D_800B531B, unsigned */
+#define P1A 0x000B531Au /* Player_headgear_setting, signed */
+#define P1B 0x000B531Bu /* Player_start_setting_flags, unsigned */
 #define P22 0x000B5322u /* D_800B5322, signed */
 #define L_OFF 0x000C1B70u /* the remembered ids */
 #define L_LEN 0x20u

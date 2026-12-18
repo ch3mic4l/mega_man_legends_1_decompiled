@@ -70,7 +70,7 @@ void Stg_walker_step(StgRec *obj) {
         hit = func_8004B414((u8 *)obj);
         Stg_walker_fall_to_ground(obj, hit);
         limit = obj->f0D;
-        if (limit != 0 && limit < (func_800302E4((u8 *)&obj->pos, (u8 *)&sub->target) >> 7)) {
+        if (limit != 0 && limit < (Math_distance_3s16_rec((u8 *)&obj->pos, (u8 *)&sub->target) >> 7)) {
             obj->vel_x = 0x80;
             if ((u8)obj->anim_id != 2) {
                 func_800322A8((u8 *)obj, 2, 0);
@@ -125,7 +125,7 @@ void Stg_walker_step(StgRec *obj) {
         }
         break;
     case 20:
-        n = func_80031D5C(sub->heading, obj->f56, obj->f64);
+        n = Bearing_step_toward_angle(sub->heading, obj->f56, obj->f64);
         obj->f56 = (obj->f56 + n) & 0xFFF;
         if (n == 0) {
             obj->f09 = 1;
@@ -163,8 +163,8 @@ void Stg_walker_wake_when_near(StgRec *obj) {
     }
 }
 
-/* A stage-intro step on the record's state byte f09: state 0 (unless fAC is 3) calls func_800322A8 on the record, clears f0B and steps the state; states 0 and 1 then mask f56 to 12 bits and, once func_8003A13C is 0, call func_80053A08(0, f0C) and step; 2 waits for the
- * flag 0x08000000 and, in stage 0x12 with f0C and the low byte of D_80098A58 clear, jumps to state 20, else steps; 4 and 22 wait for func_8003A13C and give the player back (fBD bit 0x40 cleared, f00 bit 2 set; 22
+/* A stage-intro step on the record's state byte f09: state 0 (unless fAC is 3) calls func_800322A8 on the record, clears f0B and steps the state; states 0 and 1 then mask f56 to 12 bits and, once Camera_is_blending is 0, call func_80053A08(0, f0C) and step; 2 waits for the
+ * flag 0x08000000 and, in stage 0x12 with f0C and the low byte of D_80098A58 clear, jumps to state 20, else steps; 4 and 22 wait for Camera_is_blending and give the player back (fBD bit 0x40 cleared, f00 bit 2 set; 22
  * also plays sound 0x238 and frees the record); 20 clears f00 bit 2; 3 and 21 run Camera_move_end_scene_restore; the other states do nothing. */
 /* FAKEMATCH(parked-const, edited body): the zero turn is parked in an s16 local that is added to f56 and tested (2026-11-18 ruling). */
 void Stg_intro_step(StgRec *rec) {
@@ -183,7 +183,7 @@ void Stg_intro_step(StgRec *rec) {
         /* fallthrough */
     case 1:
         rec->f56 = (rec->f56 + turn) & 0xFFF;
-        if (turn == 0 && func_8003A13C() == 0) {
+        if (turn == 0 && Camera_is_blending() == 0) {
             func_80053A08(0, rec->f0C);
             rec->f09 = rec->f09 + 1;
         }
@@ -199,7 +199,7 @@ void Stg_intro_step(StgRec *rec) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
             pl->f00 |= 2;
             if ((u8)rec->anim_id != 3) {
@@ -218,7 +218,7 @@ void Stg_intro_step(StgRec *rec) {
         rec->f09 = rec->f09 + 1;
         break;
     case 22:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
             func_8001DA8C(0x238U);
             pl->f00 |= 2;
@@ -238,7 +238,7 @@ void Stg_walker_enter_step(StgRec *obj) {
 
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
- * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, Contact_reflect_speed, func_800302E4, Stg_walker_fall_to_ground.
+ * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
  * The same function as st10's Stg_walker_slide_on_player_heading (identical asm: tools/families.py).
  * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
 void Stg_walker_slide_on_player_heading(StgRec *rec) {
@@ -282,7 +282,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
         } else {
             rec->vel_x = speed >= 0 ? speed - decel : speed + decel;
         }
-        if (func_800302E4((u8 *)&rec->pos, (u8 *)&sub->target) > 0x1000) {
+        if (Math_distance_3s16_rec((u8 *)&rec->pos, (u8 *)&sub->target) > 0x1000) {
             ((StgMove *)rec)->pos = ((StgMove *)rec)->pos2;
             ((StgMove *)rec)->fix = ((StgMove *)rec)->fix2;
         }
@@ -298,15 +298,15 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
     }
 }
 
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern s16 Fade_timer;
 
 /* Switch on f09; the player is D_800B51B0.
  0: if func_80042238(player) != 0: player kind = 3, player f09 = 0, the player word at +0xC = 0, f09++.
  1: player f448 = 0x30, f09++, then continues into 2.
- 2: if Fade_timer == 0: func_80063BC8(rec pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; the halfword at +0x34C = 0xB4; pos = player pos; pos2 = pos; the 6 bytes at +0x36C = pos2; fix = player fix; fix2 = fix; pos.y -= 0x32; f09++.
+ 2: if Fade_timer == 0: Player_post_request(rec pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; the halfword at +0x34C = 0xB4; pos = player pos; pos2 = pos; the 6 bytes at +0x36C = pos2; fix = player fix; fix2 = fix; pos.y -= 0x32; f09++.
  3: the halfword at +0x34C -= 1; if it is 0: f09++; continues into 4.
- 4: func_8002FEA4(rec, f44, 0, 0); Stg_walker_fall_to_ground(rec, func_8004B414(rec)); if D_800987B0[0] == 0: func_80042314(player), player f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+ 4: func_8002FEA4(rec, f44, 0, 0); Stg_walker_fall_to_ground(rec, func_8004B414(rec)); if D_800987B0[0] == 0: Actor_work_clear(player), player f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
  Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *obj) {
     PL_WORK *pl;
@@ -339,7 +339,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         /* fallthrough */
     case 2:
         if (Fade_timer == 0) {
-            func_80063BC8((s32)PS1_A(&obj->pos), 2, 0, 5);
+            Player_post_request((s32)PS1_A(&obj->pos), 2, 0, 5);
             obj->vel_x = 0x200;
             obj->f56 = 0xA8C;
             obj->f00 |= 2;
@@ -369,7 +369,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
         Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         if (D_800987B0[0] == 0) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
             func_8001DA8C(0x239);
             obj->f08 = 1;
@@ -738,7 +738,7 @@ void Flutter_step_talk_actor(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1b_defer_class40_free_9028(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
 }
@@ -829,7 +829,7 @@ void Flutter_begin_actor_talk_turn(StgRec *actor) {
     }
     turn_magnitude = (s32)((u32)turn_magnitude >> 3);
     talk->turn_rate = turn_magnitude;
-    func_80063BC8((s32)PS1_A(&actor->pos), 0, 0, (u8)actor->f0C);
+    Player_post_request((s32)PS1_A(&actor->pos), 0, 0, (u8)actor->f0C);
 }
 
 /* Turns toward the player at the saved rate and waits for the
@@ -874,7 +874,7 @@ void Flutter_restore_talk_actor_heading(StgRec *actor) {
     /* u16 kept: widening `heading` to u32/s32 gives 1 differing line (formlint) */
     u16 heading;
 
-    heading_step = func_80031D5C(talk->saved_heading, actor->f56, talk->turn_rate);
+    heading_step = Bearing_step_toward_angle(talk->saved_heading, actor->f56, talk->turn_rate);
     if ((((u32)heading_step << 0x10) == 0) || (Sce_flag_test(0x4EU) != 0)) {
         actor->f09 = 1;
         actor->anim_id = talk->saved_animation;

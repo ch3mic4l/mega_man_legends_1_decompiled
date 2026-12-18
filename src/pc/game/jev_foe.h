@@ -9,13 +9,13 @@
 
 /* --jev-foe-sel (jev_link.h; m7-pcplay11, P18): the enemy the route walker hunts when no HUD row names one. The robots of st05 area 1's
  * attack (selector 0x1C) are records of the pool D_8009F108 (16 records of 0x3C0 bytes, the spawn list's kind-0x20 entries; in-use bits
- * D_800987E8, bit 31 - n for record n; src/main/pool_alloc.c) with no HUD life bar. This picks, among the records of that pool that are
+ * Pool_class20_in_use, bit 31 - n for record n; src/main/pool_alloc.c) with no HUD life bar. This picks, among the records of that pool that are
  * in use, run (flag & mask & 1, as Actor_step_pool_20 runs them), have a selector (ObjHdr kind, byte +2) of the set and a life (+0x6E, as
  * PL_WORK) above 0, the one nearest to the player in x/z. Header-only, so that pc_selftest checks it on a synthetic pool. */
 
 #define JEV_FOE_POOL_RECORDS 16
 #define JEV_FOE_POOL_STRIDE 0x3C0
-/* m7-pcplay37: the big-actor pool D_800C3580 (4 records of 0x5A4, in-use bits D_80098B20; Pool_take_class40_actor), where st13's boss puts its
+/* m7-pcplay37: the big-actor pool Pool_class40_records (4 records of 0x5A4, in-use bits Pool_class40_in_use; Pool_take_class40_actor), where st13's boss puts its
  * three bodies (selector 0x11, func_80114BC8); the picker scans it too, with the same rules */
 #define JEV_FOE_POOL3_RECORDS 4
 #define JEV_FOE_POOL3_STRIDE 0x5A4

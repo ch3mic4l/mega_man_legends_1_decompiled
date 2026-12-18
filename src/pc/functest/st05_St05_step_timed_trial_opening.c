@@ -16,7 +16,7 @@ extern u8 D_80098788;
 extern s16 Fade_timer;
 extern s16 D_800AD146;
 extern u32 D_80098A58;
-#define O_USED 0x000989CCu /* D_800989CC, the 0x50-byte pool's in-use word, as a ps1ram offset (stg_spawn_pass.c) */
+#define O_USED 0x000989CCu /* Pool_classE0_in_use, the 0x50-byte pool's in-use word, as a ps1ram offset (stg_spawn_pass.c) */
 #define REC 0x140000u
 #define WIN 0x100
 static u8 *active, expected[WIN];

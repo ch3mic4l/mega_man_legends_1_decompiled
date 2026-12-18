@@ -38,7 +38,7 @@ extern s32 D_80098A58[];
 extern s8 Debug_text_page_shown;
 extern u32 Debug_text_queue_end;
 extern s8 Debug_text_queue[]; /* debug text buffer, outside the gp window */
-extern u16 Pad_state_port2_now[], D_800C0D92[]; /* pad state: the `now` halfword (+0x26) of Pad_state_port2 and the halfword at its +0x2A; outside the gp window */
+extern u16 Pad_state_port2_now[], Pad_state_port2_edge[]; /* pad state: the `now` halfword (+0x26) of Pad_state_port2 and the halfword at its +0x2A; outside the gp window */
 extern s8 Debug_text_repeat_delay, Debug_text_colour_cycle, Debug_text_glyph_colour_index;
 extern u8 Debug_text_palette_ticks, Debug_text_palette_phase;
 extern u8 Debug_text_cycle_colours[]; /* colours of the cycling palette (5) */
@@ -67,7 +67,7 @@ void Debug_draw_text(void) {
     }
     held = Pad_state_port2_now[0];
     if (held & 1) {
-        press = D_800C0D92[0];
+        press = Pad_state_port2_edge[0];
         if (press & 0x10) {
             Debug_text_repeat_delay = 0;
             Debug_text_page_shown++;
@@ -317,7 +317,7 @@ void Map_window_draw(void) {
  * promoted by m7-fp7symview1 on the user's ruling FP7-Q1 (b), docs/hard/hard-m7-fablepass7.md. Functest src/pc/functest/Map_draw_tiles.c.
  * The original leaves the stack vector's vy unset. Map_cell_cull writes it on both tile-sign paths before either lwc2 reads the vector. */
 extern u32 Map_tile_queue_count; /* the point count Map_draw_queued_tiles drains; a scalar addressed by lui in every function of the unit (absolute_externs) */
-extern s32 D_800A39A0[], D_800A39A8[];
+extern s32 Camera_follow_position[], Camera_follow_position_z[];
 extern u32 D_80097C78[], D_80097C84[]; /* two views of one word table (the second starts three entries in) */
 /* The camera angles: Camera_view_angles is the SVECTOR that game_80037534.c's Camera_build_orbit_matrix and Camera_build_eye_matrix fill (vx, vy,
  * vz) and pass to RotMatrixYXZ, here as its halfwords: [0] the pitch, [1] the yaw, the halfword that has its own symbol Camera_view_yaw. */
@@ -336,7 +336,7 @@ void Map_scan_rows(s32 x0, s32 x1, s32 y0, s32 y1);
  * 0x78 bit 2 is set and the byte is below 3) to the halfword 0x76, and from the camera angles Camera_view_yaw (yaw) and Camera_view_angles (pitch) works
  * out the visible window of the map: the centre from the view (+0x28, +0x2C) shifted by the yaw's sine and cosine scaled by the pitch's cosine,
  * a half-width from the same cosine, both clamped to the map's origin and extent bytes +0x40..+0x43 (scratchpad 0x100..0x106 get the skip window
- * from D_800A39A0 / D_800A39A8 and the pitch's sine over 352). The per-row steps (0x108, 0x10A) are the ratios of the yaw -/+ 0x100 sines
+ * from Camera_follow_position / Camera_follow_position_z and the pitch's sine over 352). The per-row steps (0x108, 0x10A) are the ratios of the yaw -/+ 0x100 sines
  * and cosines, and Map_scan_columns (yaw bit 10 of Camera_view_yaw - 0x200 clear) or Map_scan_rows draws the map with them. Then every nonzero tile of
  * the skip window's rows and columns goes to Map_cell_cull with its screen position, the work area STAGE_CLEAR_LOW_FIRST gets its bits
  * cleared (Memory_clear_mask_bits) and Map_draw_queued_tiles runs. */
@@ -388,7 +388,7 @@ void Map_draw_tiles(void) {
         z_hi = SP_U8(0x43);
     }
     col = ABS(rsin(Camera_view_angles[0]) / 352);
-    term = (D_800A39A0[0] + 0x100) / 512;
+    term = (Camera_follow_position[0] + 0x100) / 512;
     SP_S16(0x100) = term - col + 0x3D;
     if (SP_S16(0x100) < SP_U8(0x40)) {
         SP_S16(0x100) = SP_U8(0x40);
@@ -397,7 +397,7 @@ void Map_draw_tiles(void) {
     if (SP_U8(0x42) < SP_S16(0x104)) {
         SP_S16(0x104) = SP_U8(0x42);
     }
-    term = (D_800A39A8[0] + 0x100) / 512;
+    term = (Camera_follow_position_z[0] + 0x100) / 512;
     SP_S16(0x102) = term - col + 0x3D;
     if (SP_S16(0x102) < SP_U8(0x41)) {
         SP_S16(0x102) = SP_U8(0x41);
@@ -718,7 +718,7 @@ void Tile_draw_by_depth(s32 x, s32 y, s32 tile) {
  * tile's UVs with that row's cells. Culled faces are skipped. */
 /* FAKEMATCH(ps1-split, edited body): the tile's words behind the callers' byte pointer (PS1_GET_BYTE_QUAD_WORD), the scratchpad words (PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD) and two locals left unset on a path (PS1_RESIDUE): user 2026-11-19 R1/R2, 2026-12-02 FP6-Q1 (a); functest src/pc/functest/Tile_faces.c. */
 void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
-    extern TileCell D_800BADB0[];
+    extern TileCell Tile_cell_table[];
     TileWork *work = (TileWork *)MEMMAP_PTR(SCRATCHPAD(0x130));
     s32 nclip;
     s32 z0, z1, z2, z3; /* a face's corner words, then its depths, then (z2, z3) its UV words */
@@ -742,8 +742,8 @@ void Tile_draw(u8 *src, SVECTOR *pos, u32 flags) {
     if (flags << 24 > 0x7FFFFFFF) {
         work->attr = PS1_GET_BYTE_QUAD_WORD(src[-4], src[-3], src[-2], src[-1]);
     } else {
-        tile_cell = D_800BADB0[flags >> 2 & 0x1F].attr;
-        work->uv[0] = D_800BADB0[flags >> 2 & 0x1F].cells;
+        tile_cell = Tile_cell_table[flags >> 2 & 0x1F].attr;
+        work->uv[0] = Tile_cell_table[flags >> 2 & 0x1F].cells;
         work->attr = (tile_cell & 0xFFFF0000) | 0x1D;
         tile_cell &= 0xFF;
     }
@@ -972,7 +972,7 @@ void Map_draw_queued_tiles(void) {
  * packets and returns the one that heads the chain. A culled one-sided quad ends the whole list. */
 /* FAKEMATCH(ps1-split, edited body): the tile's words behind the callers' byte pointer (PS1_GET_BYTE_QUAD_WORD), the scratchpad words (PS1_GET_SCRATCH_WORD, PS1_SET_SCRATCH_WORD) and two locals left unset on a path (PS1_RESIDUE): user 2026-11-19 R1/R2, 2026-12-02 FP6-Q1 (a); functest src/pc/functest/Tile_faces.c. */
 void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
-    extern TileCell D_800BADB0[];
+    extern TileCell Tile_cell_table[];
     TileWork *work = (TileWork *)MEMMAP_PTR(SCRATCHPAD(0x130));
     s32 nclip;
     s32 z0, z1, z2, z3; /* a face's corner words, then its depths, then (z2, z3) its UV words */
@@ -996,8 +996,8 @@ void Tile_draw_subdivided(u8 *src, SVECTOR *pos, u32 flags) {
     if (flags << 24 > 0x7FFFFFFF) {
         work->attr = PS1_GET_BYTE_QUAD_WORD(src[-4], src[-3], src[-2], src[-1]);
     } else {
-        tile_cell = D_800BADB0[flags >> 2 & 0x1F].attr;
-        work->uv[0] = D_800BADB0[flags >> 2 & 0x1F].cells;
+        tile_cell = Tile_cell_table[flags >> 2 & 0x1F].attr;
+        work->uv[0] = Tile_cell_table[flags >> 2 & 0x1F].cells;
         work->attr = (tile_cell & 0xFFFF0000) | 0x1D;
         tile_cell &= 0xFF;
     }
@@ -1428,25 +1428,25 @@ void Backdrop_load_layers(u32 *tables) {
 /* FUNCTIONAL; equivalence test: src/pc/functest/Backdrop_draw_layers.c (an asm model over the whole RAM, literal cases; it found the step halfwords
  * +0x20/+0x22 zero-extended, m7-lane6big9: the asm loads them signed). m7-lane6big9 also took it from 282 differing lines, score 20,481,
  * 1,416 B to 180 lines, score 4,715, 1,316 of 1,320 B (tools/diff.py --nonmatching on a built tree): a pointer walk over the records, the camera fields all from
- * D_800A39F0, byte reads of the flags and the slot, the tag set as a word before its link (the mode's command word read in between), w and h
+ * Camera_position_block, byte reads of the flags and the slot, the tag set as a word before its link (the mode's command word read in between), w and h
  * as one word, the table pointer read once and the colour word once per tile. m7-retry10d (named const local ruling): the w/h word and the SPRT
  * command word as locals set once per tile row, 173 lines, score 4,300. The rest is register choice and where cc1 puts the loop constants. */
-extern s32 D_800A39F0[], D_800A3A00[], D_800D9BD8[]; /* D_800A39F0/D_800A3A00: two 16-byte blocks (words 0 and 2 used here) */
+extern s32 Camera_position_block[], Camera_position_snapshot[], Draw_elapsed_backdrop_start[]; /* Camera_position_block/Camera_position_snapshot: two 16-byte blocks (words 0 and 2 used here) */
 s32 SquareRoot0(s32 x);
 s32 ratan2(s32 y, s32 x);
 void Title_wrap_background_scroll(u8 *bg);
 
-/* The scrolling backdrop layers (Game_step_frame calls it each frame), unless Frame_skip_scene_draw is set: times the frame (D_800D9BD8 = VSync(1)) and moves Backdrop_parallax_drift by the speed
+/* The scrolling backdrop layers (Game_step_frame calls it each frame), unless Frame_skip_scene_draw is set: times the frame (Draw_elapsed_backdrop_start = VSync(1)) and moves Backdrop_parallax_drift by the speed
  * between the two position blocks (their x/z difference, its length by the library's square root plus one Newton step, times the sine of the
  * heading difference, over 24). Then, for each of the eleven 0x38-byte records of D_800BBA90: with bit 0 set it advances the scroll words at +4/+8
  * (from the record's own steps at +0x20/+0x22 when the byte at +1 is set, else from Backdrop_parallax_drift, Backdrop_frame_count and the camera halfwords) and wraps them
  * with Title_wrap_background_scroll; with bit 1 set it draws the 32x32 tiles covering the 320x240 screen (a DR_MODE and one SPRT per tile, 0x14 bytes each, the tile
  * index from the table at +0x34, rows of h24 columns, the first column and row from the scroll halfwords at +0xC/+0xE) and links the chain into
  * the display buffer's ordering-table slot given by the byte at +0x2F. */
-/* the camera block's fields, all reached from D_800A39F0 as the asm does (PS1-layout: +0x22 is Camera_view_yaw, +0x20 the halfword before it,
+/* the camera block's fields, all reached from Camera_position_block as the asm does (PS1-layout: +0x22 is Camera_view_yaw, +0x20 the halfword before it,
  * -0x4C the word 0x800A39A4) */
-#define CAM_S16(o) (*(s16 *)((u8 *)&PS1_RAM_REF(s32, D_800A39F0[0]) + (o))) /* PS1-layout: a halfword of the camera block, -0x4C .. +0x22 */
-#define CAM_S32(o) (*(s32 *)((u8 *)&PS1_RAM_REF(s32, D_800A39F0[0]) + (o))) /* PS1-layout: a word of the camera block */
+#define CAM_S16(o) (*(s16 *)((u8 *)&PS1_RAM_REF(s32, Camera_position_block[0]) + (o))) /* PS1-layout: a halfword of the camera block, -0x4C .. +0x22 */
+#define CAM_S32(o) (*(s32 *)((u8 *)&PS1_RAM_REF(s32, Camera_position_block[0]) + (o))) /* PS1-layout: a word of the camera block */
 #define REC_U8(o) (((u8 *)rec)[o])
 #define REC_S16(o) (*(s16 *)((u8 *)rec + (o))) /* PS1-layout: a signed halfword of the 0x38-byte record */
 #define CURSOR (*(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)))
@@ -1459,9 +1459,9 @@ void Backdrop_draw_layers(void) {
     if (Frame_skip_scene_draw[0] != 0) {
         return;
     }
-    D_800D9BD8[0] = VSync(1);
-    dx = D_800A39F0[0] - D_800A3A00[0];
-    dz = D_800A39F0[2] - D_800A3A00[2];
+    Draw_elapsed_backdrop_start[0] = VSync(1);
+    dx = Camera_position_block[0] - Camera_position_snapshot[0];
+    dz = Camera_position_block[2] - Camera_position_snapshot[2];
     sq = dx * dx + dz * dz;
     pp = PS1_P(u8, CURSOR);
     chain = pp;
@@ -1640,7 +1640,7 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
  * two timings use the symbol (docs/hard/hard-m7-fablepass6.md, row F033; with the extern the third timing is 8 lines off). */
 extern s32 D_80098A08, D_800989AC;
 extern u16 D_800C0DE6[]; /* halfwords outside the gp window ([] keeps lui addressing) */
-extern u8 D_80097C90[], Fog_depth_factors[], D_8009CF88[]; /* D_8009CF88: 32 slots of 0x10C bytes (PS1-layout) */
+extern u8 D_80097C90[], Fog_depth_factors[], Pool_class60_records[]; /* Pool_class60_records: 32 slots of 0x10C bytes (PS1-layout) */
 extern s32 Draw_timer_last[], Draw_elapsed_tiles_or_sprites[], Draw_elapsed_models_or_shadows[];
 void Map_window_draw(void);
 void Map_draw_tiles(void);
@@ -1650,7 +1650,7 @@ void Map_draw_visible_models(void);
 /* The frame's scene draw step, unless Frame_skip_scene_draw is set: loads the GTE rotation matrix and translation from the eight scratchpad words at 0x08..0x24
  * (a handwritten function in the original), clears D_80098A08 and D_800989AC, copies the byte D_800C0DE6 to scratchpad 0x75 (the mode), copies one
  * block of D_80097C90 to scratchpad 0x1D0 and runs Map_window_draw (mode 1) or Map_draw_tiles, timing it into Draw_elapsed_tiles_or_sprites. It then reloads the matrix,
- * projects the position at slot +0xAC of every live slot of the 32-slot pool D_8009CF88 (flag bit 0, byte +2 = 0x33, byte +3 = 0xFE) with RTPS and, when
+ * projects the position at slot +0xAC of every live slot of the 32-slot pool Pool_class60_records (flag bit 0, byte +2 = 0x33, byte +3 = 0xFE) with RTPS and, when
  * its depth is positive, calls Effect_draw_radial_mesh with the screen x, y and the slot's bytes +0xA and +0xB doubled. Then it rotates the vector at
  * D_800B51C4 (translation included) into scratchpad 0x1B8..0x1C0, sets 0x1BC to 0x1C0's word + 0x172 and the word at 0x7C (0x02000000, or 0 while
  * the record D_800C4C48 is running), copies a block of Fog_depth_factors to scratchpad 0x100 and of D_80097C90 to 0x120 and runs Map_draw_visible_models, timing it
@@ -1685,15 +1685,15 @@ void Scene_draw_step(void) {
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
     for (i = 0, off = 0; i < 0x20; i++, off += 0x10C) {
-        if (D_8009CF88[off + 2] == 0x33 && (D_8009CF88[off] & 1) != 0 && D_8009CF88[off + 3] == 0xFE) {
-            v = PS1_GET_BYTES_SVECTOR(&D_8009CF88[off + 0xAC]);
+        if (Pool_class60_records[off + 2] == 0x33 && (Pool_class60_records[off] & 1) != 0 && Pool_class60_records[off + 3] == 0xFE) {
+            v = PS1_GET_BYTES_SVECTOR(&Pool_class60_records[off + 0xAC]);
             gte_ldv0(&v);
             gte_ld_wait();
             gte_rtps();
             gte_swc2(14, &screen, 0);
             gte_swc2(7, &sz, 0);
             if (sz > 0) {
-                Effect_draw_radial_mesh(screen.vx, screen.vy, D_8009CF88[off + 0xA] << 1, D_8009CF88[off + 0xB] << 1);
+                Effect_draw_radial_mesh(screen.vx, screen.vy, Pool_class60_records[off + 0xA] << 1, Pool_class60_records[off + 0xB] << 1);
             }
         }
     }
@@ -3563,7 +3563,7 @@ void Effect_draw_radial_mesh(s32 x, s32 y, s32 w, s32 h) {
  * holds its address in $s0 as a numeric constant (`lui` / `ori`) for all ten accesses (docs/hard/hard-m7-fablepass3.md, row F043). */
 extern u8 D_800B57A4[]; /* Player_work: the two players' records (PS1-layout) */
 extern u32 Player0_ordering_tables[], Player1_ordering_tables[]; /* ordering tables, two buffers of 0x800 bytes each */
-extern s32 Draw_timer_last[], Draw_elapsed_tiles_or_sprites[], Draw_elapsed_models_or_shadows[], Draw_elapsed_pools_10C[], D_800D9BF4[], D_800D9BF8[];
+extern s32 Draw_timer_last[], Draw_elapsed_tiles_or_sprites[], Draw_elapsed_models_or_shadows[], Draw_elapsed_pools_10C[], Draw_elapsed_pool48_or_nearobj_pick[], Draw_elapsed_pool50_or_nearobj_total[];
 s32 Player_draw_prepare(void *player, u32 *ot);
 void Shadow_draw_queue(void);
 void Effect_draw_queued_sprites(void);
@@ -3604,10 +3604,10 @@ void Actor_draw_all(void) {
     Draw_elapsed_pools_10C[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
     PS1_DRAW_TIMER_LAST() = VSync(1);
     Actor_draw_pool_48();
-    D_800D9BF4[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
+    Draw_elapsed_pool48_or_nearobj_pick[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
     PS1_DRAW_TIMER_LAST() = VSync(1);
     Actor_draw_pool_50();
-    D_800D9BF8[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
+    Draw_elapsed_pool50_or_nearobj_total[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
     PS1_DRAW_TIMER_LAST() = VSync(1);
     Shadow_draw_queue();
     Draw_elapsed_models_or_shadows[0] = ((u32)VSync(1) - (u32)PS1_DRAW_TIMER_LAST()) & 0xFFFF; /* mask needed: 9 lines, 500 -> 496 B */
@@ -3805,7 +3805,7 @@ void Mesh_draw_gouraud_quads(void *mesh, u32 *ot, u32 *verts) {
 
 extern s32 Draw_ot_bias, D_80098554;
 extern s16 D_800BBCF8[]; /* the 64-entry sine table (game.c) */
-extern u32 D_800A4D40[][0x1000]; /* the big ordering tables, 0x1000 words each (two buffers) */
+extern u32 Main_ordering_tables[][0x1000]; /* the big ordering tables, 0x1000 words each (two buffers) */
 s32 Player_get_invulnerability_timer(void);
 
 /* Projects the record's vertex (halfwords +0x3A8, +0x3AA, +0x3AC) with the rotation and translation words at scratchpad 0x08..0x24 (RTPS), takes z =
@@ -3864,18 +3864,18 @@ s32 Player_draw_prepare(void *player, u32 *ot) {
     depth -= 0x100;
     Draw_ot_bias = depth;
     if (first >= 0) {
-        setaddr(ot, getaddr(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][first >> 1]));
-        catPrim(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][first >> 1], ot + first - depth - 1);
+        setaddr(ot, getaddr(&Main_ordering_tables[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][first >> 1]));
+        catPrim(&Main_ordering_tables[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][first >> 1], ot + first - depth - 1);
     }
     for (slot = first; slot < last; slot += 2) {
         if (slot >= 0) {
-            setaddr(&ot[slot - depth], getaddr(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][slot >> 1]));
-            catPrim(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][slot >> 1], &ot[slot - depth + 1]);
+            setaddr(&ot[slot - depth], getaddr(&Main_ordering_tables[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][slot >> 1]));
+            catPrim(&Main_ordering_tables[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][slot >> 1], &ot[slot - depth + 1]);
         }
     }
     if (end >= 0) {
-        setaddr(ot + last - depth, getaddr(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][end >> 1]));
-        catPrim(&D_800A4D40[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][end >> 1], &ot[0x1FF]);
+        setaddr(ot + last - depth, getaddr(&Main_ordering_tables[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][end >> 1]));
+        catPrim(&Main_ordering_tables[*(u8 *)MEMMAP_PTR(SCRATCHPAD(0))][end >> 1], &ot[0x1FF]);
     }
     return 1;
 }
@@ -4094,11 +4094,11 @@ void Model_draw_block_bounded(ModelHead *head) {
  * holds its address in $s0 there as a numeric constant (`lui` / `ori`), where the first store and the last read use the symbol. The loops are the
  * original's: a count and a byte offset both stepped down, the flag byte +0 read signed (`lb`) in each stage arm (docs/hard/hard-m7-astrapass9.md, F048). */
 extern s8 Game_stage[];
-extern u8 D_800C3580[], D_8009F108[]; /* pools of 4 records of 0x5A4 bytes and of 16 of 0x3C0 (PS1-layout) */
+extern u8 Pool_class40_records[], D_8009F108[]; /* pools of 4 records of 0x5A4 bytes and of 16 of 0x3C0 (PS1-layout) */
 extern s32 Draw_timer_last[], Draw_elapsed_jointed_5A4[], Draw_elapsed_jointed_3C0[];
 void Model_draw_jointed_st17(u8 *obj);
 
-/* Steps the two record pools (the 4 of D_800C3580 from the last down, then the 16 of D_8009F108) unless Frame_skip_scene_draw is set: each record whose
+/* Steps the two record pools (the 4 of Pool_class40_records from the last down, then the 16 of D_8009F108) unless Frame_skip_scene_draw is set: each record whose
  * byte +0 and +6 share bit 1 gets Model_draw_jointed_st17 (stage 0x17) or Model_draw_jointed; the frame counts the two passes took (VSync(1) differences,
  * low 16 bits) go to Draw_elapsed_jointed_5A4 and Draw_elapsed_jointed_3C0, Draw_timer_last holds the last reading. */
 /* FAKEMATCH(ps1-split, edited body): the timer word through PS1_DRAW_TIMER_LAST for the first timing's read and the second store ([M27] exception FP6S-Q1 (a), user 2026-12-03). Functest Model_draw_jointed_pools. */
@@ -4116,7 +4116,7 @@ void Model_draw_jointed_pools(void) {
     first_offset = 4 * 0x5A4;
     do {
         first_offset -= 0x5A4;
-        obj = D_800C3580 + first_offset;
+        obj = Pool_class40_records + first_offset;
         count--;
         if (Game_stage[0] == STAGE_AIR_BATTLE) {
             if (((s8)obj[0] & obj[6] & 2) != 0) {
@@ -4344,7 +4344,7 @@ void Model_draw_jointed_block(ModelHead *head) {
 
 typedef void SlotFn(u8 *pos, s32 flags);
 extern u32 Model_slot_draw_handlers[];      /* handler addresses, selected by bits 2..4 of the slot's flag byte */
-extern u8 Pool_child_effect_records[], D_8009CF88[]; /* two pools of 0x10C-byte slots (16 and 32), as bytes */
+extern u8 Pool_child_effect_records[], Pool_class60_records[]; /* two pools of 0x10C-byte slots (16 and 32), as bytes */
 
 /* MATCHING (m7-swfix20; was FUNCTIONAL, 37 differing lines): the slot address computed from the index at each pass, as Actor_draw_pool_48 has
  * it (cc1 makes it its own induction variable); a walked slot pointer made cc1 strength-reduce the position block (slot + 0x88) into a
@@ -4364,7 +4364,7 @@ void Actor_draw_pools_10C(void) {
         }
     }
     for (slot_index = 0; slot_index < 0x20; slot_index++) {
-        u8 *slot = D_8009CF88 + slot_index * 0x10C; /* PS1-layout */
+        u8 *slot = Pool_class60_records + slot_index * 0x10C; /* PS1-layout */
         s32 flag = (s8)slot[0]; /* codegen: read signed (lb), as above */
 
         if (flag & slot[6] & 2) {

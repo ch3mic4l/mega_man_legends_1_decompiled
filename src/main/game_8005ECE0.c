@@ -25,10 +25,10 @@ extern u32 D_80098934[]; /* address of the display buffer; extent unknown, incom
 
 /* The START screen's gauge and count, each read in place at every use through a view of the object that holds it (the player's record D_800B51B0, Game_work D_800C1B10): the
  * original (this unit is -G0) loads the address of each with its own `lui` at every access, which a struct member of a global gives and an element of an array of its own
- * (Player_life_max and the like) does not (cc1 keeps the array's address in a register). The asm names the three Player_life, Player_life_max and D_800C1B8C. */
+ * (Player_life_max and the like) does not (cc1 keeps the array's address in a register). The asm names the three Player_life, Player_life_max and Game_start_count. */
 typedef struct {
     u8 pad00[0x7C];
-    u8 start_count; /* 0x7C, the count shown on the START screen (D_800C1B8C) */
+    u8 start_count; /* 0x7C, the count shown on the START screen (Game_start_count) */
 } GAME_WORK_START;
 PS1_LAYOUT(GAME_WORK_START, 0x7D);
 #define PLAYER_LIFE (((PL_WORK *)D_800B51B0)->life)
@@ -58,7 +58,7 @@ s32 Start_select_main_step(u32 *state_word) {
         default: return 0;
         }
     } else {
-        u32 pressed = D_800C0C2A[0];
+        u32 pressed = Pad_state_port1_edge[0];
 
         if (pressed & 1) {
             next_step = 7;
@@ -73,7 +73,7 @@ s32 Start_select_main_step(u32 *state_word) {
 }
 
 extern u16 Start_bar_row_by_slot[];
-extern u8 D_8008D7EC[];
+extern u8 Start_bar_table_column_1[];
 s32 Start_cancel_check(void);
 
 #define ST(i) (((u8 *)state_word)[i]) /* PS1-layout: the bytes of the state word's record (+1 the step, +4 the choice) */
@@ -96,7 +96,7 @@ s32 Start_choice_list_step(u32 *state_word) {
     case 1:
         if (Cd_is_busy() == 0) {
             Cd_enqueue_7_file(0x16);
-            func_8005382C(1, START_TEXT, 0x14);
+            Moji_start_slot_message(1, START_TEXT, 0x14);
             ST(1)++;
         }
         break;
@@ -123,47 +123,47 @@ s32 Start_choice_list_step(u32 *state_word) {
         switch (ST(4)) {
         case 0x40:
             if (Hud_get_life_gauge_close_inhibit() == 0) {
-                func_8005382C(0, START_TEXT, 0x58);
+                Moji_start_slot_message(0, START_TEXT, 0x58);
                 ST(1) += 2;
             } else {
-                func_8005382C(0, START_TEXT, 0x50);
+                Moji_start_slot_message(0, START_TEXT, 0x50);
                 ST(1)++;
             }
             break;
         case 0x41: {
             /* (s8) kept: without it 44 differing lines (1140 -> 1144 B) (formlint) */
             s32 slot_index = (s8)((PL_WORK *)player)->f172;
-            s32 table_offset = Start_bar_row_by_slot[slot_index] * 20; /* PS1-layout: the byte offset of the slot's row of D_8008D7EC (20 bytes a row) */
+            s32 table_offset = Start_bar_row_by_slot[slot_index] * 20; /* PS1-layout: the byte offset of the slot's row of Start_bar_table_column_1 (20 bytes a row) */
             u8 *player_row;
             u8 *list_table;
 
             player_row = player + Player_row_offset(slot_index); /* PS1-layout: per-player words 8 bytes apart */
-            list_table = D_8008D7EC;
+            list_table = Start_bar_table_column_1;
             if ((list_table + table_offset)[(s8)player_row[0x4F5]] == 0xFF) {
-                func_8005382C(0, START_TEXT, 0x3B);
+                Moji_start_slot_message(0, START_TEXT, 0x3B);
                 ST(1) += 2;
             } else if (Weapon_get_slot_max_charge(player, slot_index) == *(s16 *)(player_row + 0x4FA)) {
-                func_8005382C(0, START_TEXT, 0x3A);
+                Moji_start_slot_message(0, START_TEXT, 0x3A);
                 ST(1) += 2;
             } else {
-                func_8005382C(0, START_TEXT, 0x52);
+                Moji_start_slot_message(0, START_TEXT, 0x52);
                 ST(1)++;
             }
             break;
         }
         case 0x42:
-            func_8005382C(0, START_TEXT, 0x54);
+            Moji_start_slot_message(0, START_TEXT, 0x54);
             ST(1)++;
             break;
         case 0x43:
-            func_8005382C(0, START_TEXT, 0x56);
+            Moji_start_slot_message(0, START_TEXT, 0x56);
             ST(1)++;
             break;
         default:
             if (ST(4) < 0x58) {
-                func_8005382C(0, START_TEXT, 0x5A);
+                Moji_start_slot_message(0, START_TEXT, 0x5A);
             } else {
-                func_8005382C(0, START_TEXT, 0x5B);
+                Moji_start_slot_message(0, START_TEXT, 0x5B);
             }
             ST(1) += 2;
             break;
@@ -174,22 +174,22 @@ s32 Start_choice_list_step(u32 *state_word) {
             if ((D_80098A58 & 0xFF) == 0) {
                 switch (ST(4)) {
                 case 0x40:
-                    func_8005382C(0, START_TEXT, 0x51);
+                    Moji_start_slot_message(0, START_TEXT, 0x51);
                     Hud_life_gauge_release_hold();
                     *(u16 *)&ST(0xC) = 0x540; /* PS1-layout */
                     break;
                 case 0x41:
-                    func_8005382C(0, START_TEXT, 0x53);
+                    Moji_start_slot_message(0, START_TEXT, 0x53);
                     Player_refill_selected_weapon();
                     *(u16 *)&ST(0xC) = 0x541; /* PS1-layout */
                     break;
                 case 0x42:
-                    func_8005382C(0, START_TEXT, 0x55);
+                    Moji_start_slot_message(0, START_TEXT, 0x55);
                     Player_set_camouflage_timer(0x708);
                     *(u16 *)&ST(0xC) = 0x542; /* PS1-layout */
                     break;
                 case 0x43:
-                    func_8005382C(0, START_TEXT, 0x57);
+                    Moji_start_slot_message(0, START_TEXT, 0x57);
                     Player_set_invulnerability_timer(0x384);
                     *(u16 *)&ST(0xC) = 0x543; /* PS1-layout */
                     break;
@@ -219,7 +219,7 @@ s32 Start_choice_list_step(u32 *state_word) {
     return 0;
 }
 
-extern u8 D_80098B2E; /* the byte at +2 of the START screen's answer halfword pair next to Moji_choice_word: the choice of this screen */
+extern u8 Start_screen_choice; /* the byte at +2 of the START screen's answer halfword pair next to Moji_choice_word: the choice of this screen */
 void Start_choice_refill_life(u32 *state_word);
 void Start_choice_toggle_setting(u32 *state_word);
 void Start_choice_show_message(u32 *state_word);
@@ -242,7 +242,7 @@ s32 Start_step_choice_menu(u32 *state_word) {
     case 1:
         if (Cd_is_busy() == 0) {
             Cd_enqueue_7_file(0x16);
-            func_8005382C(1, START_TEXT, 0x19);
+            Moji_start_slot_message(1, START_TEXT, 0x19);
             Screen_fx_start(0, 0x20002);
             ST(1)++;
         }
@@ -250,7 +250,7 @@ s32 Start_step_choice_menu(u32 *state_word) {
     case 2:
         if (D_80098A58 & 0x40000000) {
             ST(1) = (s8)ST(1) + 1;
-            ST(4) = D_80098B2E;
+            ST(4) = Start_screen_choice;
             goto choice;
         }
         if (Start_cancel_check() != 0) {
@@ -318,28 +318,28 @@ void Start_choice_refill_life(u32 *state_word) {
         }
         if (PLAYER_LIFE == PLAYER_LIFE_MAX) {
             Sound_queue_command(0x82, 1, 0);
-            func_8005382C(0, START_TEXT, 0x40);
+            Moji_start_slot_message(0, START_TEXT, 0x40);
             ST(2) += 2;
             return;
         }
         if (START_COUNT == 0) {
             Sound_queue_command(0x82, 1, 0);
-            func_8005382C(0, START_TEXT, 0x41);
+            Moji_start_slot_message(0, START_TEXT, 0x41);
             ST(2) += 2;
             return;
         }
-        func_8005382C(0, START_TEXT, 0x42);
+        Moji_start_slot_message(0, START_TEXT, 0x42);
         ST(2)++;
         return;
     case 1:
         if (D_80098A58 & 0x40000000) {
             if ((D_80098A58 & 0xFF) == 0) {
                 if (START_COUNT < ((PLAYER_LIFE_MAX - ((u16)PLAYER_LIFE & 0xF0)) >> 4)) {
-                    func_8005382C(0, START_TEXT, 0x44);
+                    Moji_start_slot_message(0, START_TEXT, 0x44);
                     PLAYER_LIFE = ((u16)PLAYER_LIFE & 0xF0) + START_COUNT * 0x10;
                     START_COUNT = 0;
                 } else {
-                    func_8005382C(0, START_TEXT, 0x43);
+                    Moji_start_slot_message(0, START_TEXT, 0x43);
                     START_COUNT -= (PLAYER_LIFE_MAX - ((u16)PLAYER_LIFE & 0xF0)) >> 4;
                     PLAYER_LIFE = PLAYER_LIFE_MAX;
                 }
@@ -356,15 +356,15 @@ void Start_choice_refill_life(u32 *state_word) {
     }
 }
 
-extern s8 D_800B531A[]; /* mode 9's byte */
-extern u8 D_800B531B[]; /* modes 10 (mask 0x02) and 11 (mask 0x01) */
+extern s8 Player_headgear_setting[]; /* mode 9's byte */
+extern u8 Player_start_setting_flags[]; /* modes 10 (mask 0x02) and 11 (mask 0x01) */
 extern s8 D_800B531C[]; /* mode 12's byte */
 extern u8 Start_choice_flag_offsets[]; /* a byte table: the scene flag base (the flag is +0x520) of each choice */
 
 /* The choice handler of Start_step_choice_menu for the choices 1 to 4 (the four player settings; its own step in byte 2): 0 asks the scene flag 0x520 + Start_choice_flag_offsets[choice] (Sce_flag_test): clear sounds the
- * error cue 0x83 and goes on by 2; set opens the START_TEXT message that tells the setting (choice 1 D_800B531A: 0x32 off, 0x33 on; 2 bit 1 of D_800B531B: 0x38, 0x39; 3 bit 0 of D_800B531B: 0x34, 0x35;
- * 4 D_800B531C: 0x48, 0x49) and goes on by 1. Step 1, when a window has an answer (D_80098A58 bit 30; with the low byte zero) turns the setting round with a message (choice 1 toggles D_800B531A with
- * 0x3C / 0x3D, 2 bit 1 of D_800B531B with 0x3E / 0x3F, 3 bit 0 of D_800B531B with 0x36 / 0x37, 4 clears D_800B531C with 0x4B or sets it from the sum of the scene flags 0x53A..0x53C with 0x4A) and
+ * error cue 0x83 and goes on by 2; set opens the START_TEXT message that tells the setting (choice 1 Player_headgear_setting: 0x32 off, 0x33 on; 2 bit 1 of Player_start_setting_flags: 0x38, 0x39; 3 bit 0 of Player_start_setting_flags: 0x34, 0x35;
+ * 4 D_800B531C: 0x48, 0x49) and goes on by 1. Step 1, when a window has an answer (D_80098A58 bit 30; with the low byte zero) turns the setting round with a message (choice 1 toggles Player_headgear_setting with
+ * 0x3C / 0x3D, 2 bit 1 of Player_start_setting_flags with 0x3E / 0x3F, 3 bit 0 of Player_start_setting_flags with 0x36 / 0x37, 4 clears D_800B531C with 0x4B or sets it from the sum of the scene flags 0x53A..0x53C with 0x4A) and
  * goes on by 1. Step 2 waits until the window's answer bit 27 is gone and sends the screen back to its sub-step 2. Returns nothing. */
 void Start_choice_toggle_setting(u32 *state_word) {
     u8 *setting_byte; /* codegen: a pointer set after the message call (lui; addiu), as the original does */
@@ -375,31 +375,31 @@ void Start_choice_toggle_setting(u32 *state_word) {
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0) {
             switch (ST(4)) {
             case 1:
-                if (D_800B531A[0] != 0) {
-                    func_8005382C(0, START_TEXT, 0x33);
+                if (Player_headgear_setting[0] != 0) {
+                    Moji_start_slot_message(0, START_TEXT, 0x33);
                 } else {
-                    func_8005382C(0, START_TEXT, 0x32);
+                    Moji_start_slot_message(0, START_TEXT, 0x32);
                 }
                 break;
             case 2:
-                if ((D_800B531B[0] & 2)) {
-                    func_8005382C(0, START_TEXT, 0x39);
+                if ((Player_start_setting_flags[0] & 2)) {
+                    Moji_start_slot_message(0, START_TEXT, 0x39);
                 } else {
-                    func_8005382C(0, START_TEXT, 0x38);
+                    Moji_start_slot_message(0, START_TEXT, 0x38);
                 }
                 break;
             case 3:
-                if ((D_800B531B[0] & 1)) {
-                    func_8005382C(0, START_TEXT, 0x35);
+                if ((Player_start_setting_flags[0] & 1)) {
+                    Moji_start_slot_message(0, START_TEXT, 0x35);
                 } else {
-                    func_8005382C(0, START_TEXT, 0x34);
+                    Moji_start_slot_message(0, START_TEXT, 0x34);
                 }
                 break;
             case 4:
                 if (D_800B531C[0] != 0) {
-                    func_8005382C(0, START_TEXT, 0x49);
+                    Moji_start_slot_message(0, START_TEXT, 0x49);
                 } else {
-                    func_8005382C(0, START_TEXT, 0x48);
+                    Moji_start_slot_message(0, START_TEXT, 0x48);
                 }
                 break;
             }
@@ -414,39 +414,39 @@ void Start_choice_toggle_setting(u32 *state_word) {
             if ((D_80098A58 & 0xFF) == 0) {
                 switch (ST(4)) {
                 case 1:
-                    if (D_800B531A[0] != 0) {
-                        func_8005382C(0, START_TEXT, 0x3D);
+                    if (Player_headgear_setting[0] != 0) {
+                        Moji_start_slot_message(0, START_TEXT, 0x3D);
                     } else {
-                        func_8005382C(0, START_TEXT, 0x3C);
+                        Moji_start_slot_message(0, START_TEXT, 0x3C);
                     }
-                    setting_byte = (u8 *)D_800B531A;
+                    setting_byte = (u8 *)Player_headgear_setting;
                     *setting_byte ^= 1;
                     break;
                 case 2:
-                    if ((D_800B531B[0] & 2)) {
-                        func_8005382C(0, START_TEXT, 0x3F);
+                    if ((Player_start_setting_flags[0] & 2)) {
+                        Moji_start_slot_message(0, START_TEXT, 0x3F);
                     } else {
-                        func_8005382C(0, START_TEXT, 0x3E);
+                        Moji_start_slot_message(0, START_TEXT, 0x3E);
                     }
-                    setting_byte = D_800B531B;
+                    setting_byte = Player_start_setting_flags;
                     *setting_byte ^= 2;
                     break;
                 case 3:
-                    if ((D_800B531B[0] & 1)) {
-                        func_8005382C(0, START_TEXT, 0x37);
+                    if ((Player_start_setting_flags[0] & 1)) {
+                        Moji_start_slot_message(0, START_TEXT, 0x37);
                     } else {
-                        func_8005382C(0, START_TEXT, 0x36);
+                        Moji_start_slot_message(0, START_TEXT, 0x36);
                     }
-                    setting_byte = D_800B531B;
+                    setting_byte = Player_start_setting_flags;
                     *setting_byte ^= 1;
                     break;
                 case 4:
                     setting_level = D_800B531C;
                     if (*setting_level != 0) {
-                        func_8005382C(0, START_TEXT, 0x4B);
+                        Moji_start_slot_message(0, START_TEXT, 0x4B);
                         *setting_level = 0;
                     } else {
-                        func_8005382C(0, START_TEXT, 0x4A);
+                        Moji_start_slot_message(0, START_TEXT, 0x4A);
                         *setting_level = Sce_flag_test(0x53A) + Sce_flag_test(0x53B) + Sce_flag_test(0x53C);
                     }
                     break;
@@ -471,12 +471,12 @@ void Start_choice_toggle_mode10(u32 *state_word) {
     switch ((s8)ST(2)) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0) {
-            if ((D_800B531B[0] & 2)) {
-                func_8005382C(0, START_TEXT, 0x3F);
+            if ((Player_start_setting_flags[0] & 2)) {
+                Moji_start_slot_message(0, START_TEXT, 0x3F);
             } else {
-                func_8005382C(0, START_TEXT, 0x3E);
+                Moji_start_slot_message(0, START_TEXT, 0x3E);
             }
-            D_800B531B[0] ^= 2;
+            Player_start_setting_flags[0] ^= 2;
         } else {
             Sound_queue_command(0x83, 1, 0);
         }
@@ -500,7 +500,7 @@ void Start_choice_show_message(u32 *state_word) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0) {
             Sound_queue_command(0x82, 1, 0);
-            func_8005382C(0, START_TEXT, ST(5));
+            Moji_start_slot_message(0, START_TEXT, ST(5));
         } else {
             Sound_queue_command(0x83, 1, 0);
         }
@@ -533,7 +533,7 @@ void Start_choice_open_support(u32 *state_word) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0) {
             Sound_queue_command(0x82, 1, 0);
-            func_8005382C(0, START_TEXT, 0x4C);
+            Moji_start_slot_message(0, START_TEXT, 0x4C);
             ST(2)++;
         } else {
             Sound_queue_command(0x83, 1, 0);
@@ -544,15 +544,15 @@ void Start_choice_open_support(u32 *state_word) {
     case 1:
         switch (Start_choice_find_support_destination(game)) {
         case 0:
-            func_8005382C(0, START_TEXT, 0x4D);
+            Moji_start_slot_message(0, START_TEXT, 0x4D);
             ST(2) += 2;
             break;
         case 1:
-            func_8005382C(0, START_TEXT, 0x4E);
+            Moji_start_slot_message(0, START_TEXT, 0x4E);
             ST(2)++;
             break;
         case 2:
-            func_8005382C(0, START_TEXT, 0x4F);
+            Moji_start_slot_message(0, START_TEXT, 0x4F);
             ST(2)++;
             break;
         }
@@ -677,7 +677,7 @@ void Start_choice_show_if_unlocked(u32 *state_word) {
     case 0:
         if (Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x520) != 0 || Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x521) != 0 || Sce_flag_test(Start_choice_flag_offsets[ST(4)] + 0x522) != 0) {
             Sound_queue_command(0x82, 1, 0);
-            func_8005382C(0, START_TEXT, 0x47);
+            Moji_start_slot_message(0, START_TEXT, 0x47);
         } else {
             Sound_queue_command(0x83, 1, 0);
         }
@@ -714,7 +714,7 @@ s32 Start_buster_screen_step(u32 *state_word) {
     case 1:
         if (Cd_is_busy() == 0) {
             Cd_enqueue_7_file(0x16);
-            func_8005382C(0, START_TEXT, 0x1D);
+            Moji_start_slot_message(0, START_TEXT, 0x1D);
             Screen_fx_start(2, 0x20007);
             Start_buster_bars_draw();
             state[1]++;
@@ -838,16 +838,16 @@ void Start_buster_bars_draw(void) {
  * (closes the windows, stops the screen effects, queues the CD read 0xCD); 1 waits for the CD, queues file 0x16, opens the first message (0x5C or 0x5D by player byte +0x170), and unless a window
  * is up (D_80098A58 bit 26) the second (0x2F), starts the four screen effects (0x2001C only when player byte +0x172 is 0, 0x20009, 0x20017, 0x20008) and draws (Start_load_bar_targets); 2 reads the
  * window's answer (D_80098A58 bit 30, low byte): 0 and 2 sound and go on (2 also re-queues the CD read 0x16), 1 starts the message of the player's slot (0x61, 0x60, 0x5E or 0x5F, toggling
- * player bytes +0x44F and +0x170), no answer runs Start_choice_cycle; 3 is the choice list (D_80098B2D picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
+ * player bytes +0x44F and +0x170), no answer runs Start_choice_cycle; 3 is the choice list (Start_choice_index picks the entry, Sce_flag_test asks whether it exists, the effects 0x2000x / 0x2001C / 0x20016
  * are its cursor, Moji_choice_word bit 18 runs Start_buster_bars_begin_blend, an answer starts the entry's message 0xE4 + choice, the pad buttons 0x1008 leave); 4 and 5 wait for window bit 27 to clear and go back to
  * 3 and 1; 6 waits for the CD and clears the state word. Always returns 0. Tested by src/pc/functest/Start_down_menu_step.c. */
-extern u8 D_80098B2D;
+extern u8 Start_choice_index;
 
 /* FAKEMATCH(D12, narrow-latch, edited body): identical effect calls keep pl in s1 (F2, 2026-11-18); the register-only u16 position copies a u8, range 0..255 (P-Q1, 2026-11-29). */
 s32 Start_down_menu_step(u32 *state_word) {
     u32 list_pos;
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
-    u32 pad = D_800C0C2A[0];
+    u32 pad = Pad_state_port1_edge[0];
     s32 flags;
 
     switch ((s8)ST(1)) {
@@ -864,12 +864,12 @@ s32 Start_down_menu_step(u32 *state_word) {
         }
         Cd_enqueue_7_file(0x16);
         if (pl->f170 != 0) {
-            func_8005382C(0, START_TEXT, 0x5C);
+            Moji_start_slot_message(0, START_TEXT, 0x5C);
         } else {
-            func_8005382C(0, START_TEXT, 0x5D);
+            Moji_start_slot_message(0, START_TEXT, 0x5D);
         }
         if ((D_80098A58 & 0x04000000) == 0) {
-            func_8005382C(1, START_TEXT, 0x2F);
+            Moji_start_slot_message(1, START_TEXT, 0x2F);
             if ((s8)pl->f172 == 0) {
                 Screen_fx_start(0, 0x2001C);
             }
@@ -894,16 +894,16 @@ s32 Start_down_menu_step(u32 *state_word) {
                 s32 slot = (s8)pl->f172; /* Signed slot. Without the cast: 1 differing line. */
 
                 if (slot == 0) {
-                    func_8005382C(0, START_TEXT, 0x61);
+                    Moji_start_slot_message(0, START_TEXT, 0x61);
                 } else if ((s8)pl->f44E <= 0) {
-                    func_8005382C(0, START_TEXT, 0x60);
+                    Moji_start_slot_message(0, START_TEXT, 0x60);
                 } else if (pl->f44F == 0) {
                     Moji_set_call_index(slot + 0x80);
-                    func_8005382C(0, START_TEXT, 0x5E);
+                    Moji_start_slot_message(0, START_TEXT, 0x5E);
                     pl->f44F = 1;
                     pl->f170 = pl->f172;
                 } else {
-                    func_8005382C(0, START_TEXT, 0x5F);
+                    Moji_start_slot_message(0, START_TEXT, 0x5F);
                     pl->f44F = 0;
                     pl->f170 = 0;
                 }
@@ -925,7 +925,7 @@ s32 Start_down_menu_step(u32 *state_word) {
         break;
     case 3:
         {
-            s32 choice = D_80098B2D;
+            s32 choice = Start_choice_index;
             u16 pos = choice; /* Register copy of the unsigned choice byte. As u32 or s32: 27 differing lines, 1256 -> 1252 B. */
 
             ST(4) = choice;
@@ -962,7 +962,7 @@ s32 Start_down_menu_step(u32 *state_word) {
                 ST(1) += 2;
             } else if (Sce_flag_test(list_pos + 0x4C0) != 0) {
                 Sound_queue_command(0x82, 1, 0);
-                func_8005382C(0, START_TEXT, ST(4) + 0xE4);
+                Moji_start_slot_message(0, START_TEXT, ST(4) + 0xE4);
                 ST(1)++;
             } else {
                 Sound_queue_command(0x83, 1, 0);
@@ -1016,17 +1016,17 @@ s32 Start_pad_layout_step(u32 *state_word) {
     case 1:
         if (Cd_is_busy() == 0) {
             Cd_enqueue_7_file(0x16);
-            func_8005382C(0, Pad_layout_message[0], -1);
+            Moji_start_slot_message(0, Pad_layout_message[0], -1);
             ST(1)++;
         }
         break;
     case 2:
-        if ((D_80098A58 & 0x40000000) || (D_800C0C2A[0] & 8)) {
-            if (D_800C0C2A[0] & 8) {
+        if ((D_80098A58 & 0x40000000) || (Pad_state_port1_edge[0] & 8)) {
+            if (Pad_state_port1_edge[0] & 8) {
                 Sound_queue_command(0x83, 1, 0);
             }
             Moji_work_stop_all();
-            Actor_pad_masks_load((CornerRec *)D_800B51B0, D_800C1B64[0]);
+            Actor_pad_masks_load((CornerRec *)D_800B51B0, Game_pad_mask_selection[0]);
             Cd_enqueue_6(0x16);
             ST(1)++;
         } else {
@@ -1059,14 +1059,14 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
     Start_status_strip_draw();
     switch ((s8)state[1]) {
     case 0:
-        func_8005382C(0, Start_title_confirm_prompt_1, -1);
+        Moji_start_slot_message(0, Start_title_confirm_prompt_1, -1);
         state[1]++;
         break;
     case 1:
         window_flags = D_80098A58;
         if (window_flags & 0x40000000) {
             if ((window_flags & 0xFF) == 0) {
-                func_8005382C(0, Start_title_confirm_prompt_2, -1);
+                Moji_start_slot_message(0, Start_title_confirm_prompt_2, -1);
                 state[1]++;
             } else {
                 *state_word = 0;
@@ -1087,7 +1087,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
                 Sound_stop_used_slots();
                 Cd_enqueue_2(0, 1, 0);
                 Sce_flag_clear(0x1FE);
-                D_80098AA8.state_sub = 1;
+                Title_task_rec.state_sub = 1;
                 Thread_request_reopen(Title_run_task);
             }
         }
@@ -1115,10 +1115,10 @@ s32 Start_reset_player_if_changed(u8 *snap) {
     return 1;
 }
 
-/* A START-screen helper (the sub-step that waits for the answer calls it): when the pad halfword D_800C0C2A has bit 0x8 or 0x1000 it plays sound 0x83, closes the message windows, stops all screen
+/* A START-screen helper (the sub-step that waits for the answer calls it): when the pad halfword Pad_state_port1_edge has bit 0x8 or 0x1000 it plays sound 0x83, closes the message windows, stops all screen
  * effects, queues CD command 0x16 and returns 1; else 0. */
 s32 Start_cancel_check(void) {
-    if (D_800C0C2A[0] & 0x1008) {
+    if (Pad_state_port1_edge[0] & 0x1008) {
         Sound_queue_command(0x83, 1, 0);
         Moji_work_stop_all();
         Screen_fx_stop(-1);
@@ -1128,10 +1128,10 @@ s32 Start_cancel_check(void) {
     return 0;
 }
 
-/* A START-screen helper (the waiting sub-steps call it): when the pad halfword D_800C0C2A has bit 0x400 or 0x800 it plays sound 0x82, closes the message windows, stops all screen effects,
+/* A START-screen helper (the waiting sub-steps call it): when the pad halfword Pad_state_port1_edge has bit 0x400 or 0x800 it plays sound 0x82, closes the message windows, stops all screen effects,
  * steps the choice (byte 0 of the state word, a signed byte) down for 0x400 (below 2 it becomes 6) or up for 0x800 (from 7 it becomes 2), and clears the sub-step (byte 1) and the halfword at +2. */
 void Start_choice_cycle(u32 *state_word) {
-    u32 pad = D_800C0C2A[0];
+    u32 pad = Pad_state_port1_edge[0];
 
     if (pad & 0xC00) {
         Sound_queue_command(0x82, 1, 0);
@@ -1306,7 +1306,7 @@ void Buster_levels_rebuild(void) {
     }
 }
 
-extern u8 D_80098B2D, D_80098B31;
+extern u8 Start_choice_index, Start_preview_part;
 
 /* Build the two sets of buster bar targets from the equipped and selected parts.
  * Flag 0x526 adds the third slot. The window and pad state determine whether the preview
@@ -1339,7 +1339,7 @@ void Start_buster_bars_sum(u32 *state_word) {
             if (part != 0) {
                 Start_buster_bars_add_equipped(state_word, part - 1);
             }
-            if (part_slot != D_80098B2D && part != 0) {
+            if (part_slot != Start_choice_index && part != 0) {
                 Start_buster_bars_add_preview(state_word, part - 1);
             }
         }
@@ -1349,8 +1349,8 @@ void Start_buster_bars_sum(u32 *state_word) {
             if (part != 0) {
                 Start_buster_bars_add_equipped(state_word, part - 1);
             }
-            if (part_slot == D_80098B2D) {
-                part = D_80098B31;
+            if (part_slot == Start_choice_index) {
+                part = Start_preview_part;
             }
             if (part != 0) {
                 Start_buster_bars_add_preview(state_word, part - 1);
@@ -1409,7 +1409,7 @@ static inline u8 *Table_add(s32 offset, u8 *base) {
     return offset + base;
 }
 
-extern u8 D_8008D7E8[]; /* the table D_8008D7EC starts at +4 of: rows of 20 bytes (five 4-byte columns), indexed by Start_bar_row_by_slot[slot] and a signed byte of the player record */
+extern u8 D_8008D7E8[]; /* the table Start_bar_table_column_1 starts at +4 of: rows of 20 bytes (five 4-byte columns), indexed by Start_bar_row_by_slot[slot] and a signed byte of the player record */
 
 /* Loads the selected slot's five target widths for the START-DOWN bars.
  * A table value of 0xFF marks that bar empty and uses width 0x58.
@@ -1691,7 +1691,7 @@ u32 Start_strip_digits_draw(u32 prim, u32 xy, s32 value, s32 flags) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_8005ECE0", Start_strip_digits_draw);
 #endif
 
-extern s16 D_800B56AA[];
+extern s16 Player_weapon_charge[];
 
 /* Draw the selected special weapon's current charge and charge limit on START.
  * A limit of 0x7FFF or higher suppresses the display.
@@ -1702,7 +1702,7 @@ void Start_weapon_charge_draw(s32 slot_index) {
     u32 *prim_slot = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
     u32 *p = PS1_P(u32, *prim_slot);
     u32 *head = p;
-    s32 charge = D_800B56AA[slot_index * 4];
+    s32 charge = Player_weapon_charge[slot_index * 4];
     s32 charge_limit = Weapon_get_slot_max_charge(D_800B51B0, slot_index);
     u32 *digits;
     u32 *disp_slot;

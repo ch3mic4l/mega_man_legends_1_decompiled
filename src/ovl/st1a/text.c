@@ -428,7 +428,7 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
                 PS1_P(IdxRecord, STAGE_IDX)[(s32)St1a_area_1_intro_tile].b = St1a_area_1_intro_saved_tile_b; /* PS1-layout */
                 Stage_idx_swap_node(St1a_area_1_intro_tile, 0x31500);
             }
-            func_80042314((u8 *)player);
+            Actor_work_clear((u8 *)player);
             scene->f05++;
         }
         break;
@@ -1885,7 +1885,7 @@ void MainGate_step_arena_start(StgRec *scene) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         MainGate_spawn_kind_13_actor();
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         scene->f00 = 0;
         break;
     }

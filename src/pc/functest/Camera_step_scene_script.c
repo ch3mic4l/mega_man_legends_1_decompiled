@@ -1,4 +1,4 @@
-/* Equivalence test of the FUNCTIONAL `Camera_step_scene_script` (src/main/game_8001DDE4.c): the camera script player for the object D_800BC730. Only the opcodes 0x03, 0x06, 0x16 and
+/* Equivalence test of the FUNCTIONAL `Camera_step_scene_script` (src/main/game_8001DDE4.c): the camera script player for the object Camera_eye_object. Only the opcodes 0x03, 0x06, 0x16 and
  * 0xFF are run here (no callee: 0x20..0x22 call asm routines). The expectation comes from the original asm (Camera_step_scene_script.s of the matching build's split), by construction:
  *
  *   - the word D_800BC7F0 (= obj+0xC0, the script pointer) points to a word that is not -1; each command word's top byte is the opcode; 3 stores 0 in obj+8, 6 stores 1 in obj+3,
@@ -19,7 +19,7 @@
 
 void Camera_step_scene_script(void);
 
-#define OBJ 0x000BC730u /* D_800BC730 */
+#define OBJ 0x000BC730u /* Camera_eye_object */
 #define OBJ_LEN 0x100u
 #define SCR 0x000C8000u /* the script elsewhere */
 

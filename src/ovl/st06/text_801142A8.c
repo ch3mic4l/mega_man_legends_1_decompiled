@@ -840,7 +840,7 @@ void Stg_leash_obj_wander(StgRec *r, s32 spare) {
     Stg_leash_obj_hover(r);
 }
 
-/* spare is unused. Stores func_800302E4(&pos, +0x364) >> 7 in the word at +0x350, then switches on f09.
+/* spare is unused. Stores Math_distance_3s16_rec(&pos, +0x364) >> 7 in the word at +0x350, then switches on f09.
  * Case 0: when that value (unsigned) is >= f0D (a signed byte, sign-extended) and f0D is nonzero, f09 += 1; otherwise falls into the reset.
  * Case 1: f56 = (f56 + func_80031BEC(&pos, +0x364, f56, f64)) & 0xFFF; stays while the value is >= 2, otherwise does the reset.
  * Reset: Stg_leash_obj_pick_wander(r), f08 = 1, f09 = 0. Ends with Stg_leash_obj_hover(r).
@@ -850,7 +850,7 @@ void Stg_leash_obj_return_home(StgRec *r, s32 spare) {
     s32 lim;
     u8 phase; /* NEEDED (formlint): as u32 or s32, 7 differing lines, size 224 -> 220 B */
 
-    dist = func_800302E4((u8 *)&r->pos, (u8 *)r + 0x364 /* PS1-layout */) >> 7;
+    dist = Math_distance_3s16_rec((u8 *)&r->pos, (u8 *)r + 0x364 /* PS1-layout */) >> 7;
     STG_SET_HALF_PAIR_WORD(r->f350, r->f352, dist);
     phase = r->f09;
     switch (phase) {

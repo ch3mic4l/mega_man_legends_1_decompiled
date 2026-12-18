@@ -5,13 +5,13 @@
  *      byte +0xB = 0; byte +9 += 1 (read again); falls into state 1.
  *   state 1: if the word at +0x354 has the bit 0x2000000: pos (8 bytes at +0x14) = pos2 (+0x2C), fix (16 bytes at +0x1C) = fix2 (+0x34); if the byte at +0xAC is not 0: func_800322A8(rec, 0, 0),
  *      byte +0xB = 0; leaves. Otherwise: func_8002FEA4(rec, (s16)f44, 0, 0); hit = func_8004B414(rec); if hit != 0: Contact_reflect_speed(rec + 0x44, hit); the damper: spd = (s16)f44,
- *      dec = (s16)+0x364: when |dec| < |spd|, f44 = spd - dec for spd >= 0 and spd + dec otherwise; else (|dec| >= |spd|) +0x364 = 0 and f44 = 0; when func_800302E4(rec + 0x14, rec + 0x36C)
+ *      dec = (s16)+0x364: when |dec| < |spd|, f44 = spd - dec for spd >= 0 and spd + dec otherwise; else (|dec| >= |spd|) +0x364 = 0 and f44 = 0; when Math_distance_3s16_rec(rec + 0x14, rec + 0x36C)
  *      is above 0x1000: the same pos and fix copies; Stg_walker_fall_to_ground(rec, hit); when (s8)byte +0xA7 is negative: func_800322A8(rec, 0, 0), f48 = f46 = f44 = 0, byte +8 = 1, byte +9 = 0, byte +0xB = 0.
  *   every other state: nothing.
  *
  * Expectations. (1) `model()`: the asm above in its order on ps1ram, the callees func_800322A8 (the generic hook `ft_gen_hook`), func_8002FEA4, func_8004B414 and func_80048E6C (own hooks of the
  * wraps.h; the last one is reached through the real Stg_walker_fall_to_ground) as **recording doubles** (test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM
- * offsets, a snapshot of the record and the player at the call). Contact_reflect_speed, func_800302E4 and Stg_walker_fall_to_ground run for real, in the model and in the C. The C's call log, and the whole of
+ * offsets, a snapshot of the record and the player at the call). Contact_reflect_speed, Math_distance_3s16_rec and Stg_walker_fall_to_ground run for real, in the model and in the C. The C's call log, and the whole of
  * ps1ram and the scratchpad afterwards, must equal the model's. (2) By construction (independent of the model): the event sequence and the fields each path leaves, the distance test on the
  * words of the initial image, the damper when no hit bounces the speed. Model-only controls (each must differ from the asm model on at least three cases): state 0 with speed 0x201, with
  * +0x364 = 0x19, not clearing +0x366, with the argument 3, not stepping, not clearing +0xB, not storing f56; the flag mask 0x1000000; the flag path copying only pos, with its +0xAC test
@@ -34,7 +34,7 @@
 void st08__Stg_walker_slide_on_player_heading(StgRec *arg0);
 void st08__Stg_walker_fall_to_ground(StgRec *arg0, u32 arg1);
 s32 Contact_reflect_speed(SVECTOR *spd, s32 mask);
-s32 func_800302E4(u8 *a, u8 *b);
+s32 Math_distance_3s16_rec(u8 *a, u8 *b);
 
 #define REC 0x001F0000u
 #define SZ_R 0x400u /* the record bytes the function touches lie below +0x372 */
@@ -188,7 +188,7 @@ static void model(Log *l, unsigned flaw) {
         st16(r, O_F44, (spd >= 0) != (flaw == 16) ? spd - dec : spd + dec);
     }
     lim = flaw == 18 ? 0x101F : flaw == 19 ? 0xFFF : 0x1000;
-    if (func_800302E4(r + O_POS, r + O_TGT) > lim) {
+    if (Math_distance_3s16_rec(r + O_POS, r + O_TGT) > lim) {
         memcpy(r + O_POS, r + O_POS2, 8);
         memcpy(r + O_FIX, r + O_FIX2, 16);
     }
@@ -214,14 +214,14 @@ static u32 nx(u32 *s) {
     return *s >> 16;
 }
 
-/* The smallest axis offset for which the real func_800302E4 returns want (its square root is approximate). */
+/* The smallest axis offset for which the real Math_distance_3s16_rec returns want (its square root is approximate). */
 static s32 edge(s32 want) {
     u8 a[8] = {0}, b[8] = {0};
     s32 d;
 
     for (d = 0xF00; d < 0x1100; d++) {
         st16(b, 0, d);
-        if (func_800302E4(a, b) == want)
+        if (Math_distance_3s16_rec(a, b) == want)
             return d;
     }
     return want;
@@ -365,7 +365,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
             } else {
                 int tail = (s8)q[O_A7] < 0;
                 s32 sp0 = s9 == 0 ? 0x200 : ld16(q, O_F44), dc0 = s9 == 0 ? 0x18 : ld16(q, O_364);
-                                int far = func_800302E4((u8 *)(keep_ram + REC + O_POS), (u8 *)(keep_ram + REC + O_TGT)) > 0x1000;
+                                int far = Math_distance_3s16_rec((u8 *)(keep_ram + REC + O_POS), (u8 *)(keep_ram + REC + O_TGT)) > 0x1000;
 
                 good = good && clog.n == e + 3 + tail && clog.c[e].kind == K_MOVE && clog.c[e].v[0] == REC && clog.c[e].v[1] == sp0 && clog.c[e].v[2] == 0 &&
                        clog.c[e + 1].kind == K_PROBE && clog.c[e + 1].v[0] == REC && clog.c[e + 2].kind == K_HEIGHT && clog.c[e + 2].v[0] == REC;

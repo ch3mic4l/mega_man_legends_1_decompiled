@@ -165,7 +165,7 @@ extern s16 D_800BBAB0; /* the halfword at +0x20 of title record 0, its own symbo
 extern s32 D_800BBC20;
 extern s16 D_800BBC26;
 extern u32 D_800BC7F0;
-extern u16 D_800C0C2A;
+extern u16 Pad_state_port1_edge;
 extern s32 St07_title_record_hide_frames;
 void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *rec);
@@ -178,7 +178,7 @@ void Cd_enqueue_4_id(u32);
 /* A title controller handler (entry 0 of St07_title_intro_state_handlers, called by Stg_dispatch_f04), on the sub-state at +5: 0 sets the scripts and the eight
  * title records up and asks for the CD (4, 0x20000005), 1 runs the callback record's per-frame code until the CD is ready, 2 runs it
  * for 30 frames (sound 2 at frame 10), then installs the next scripts and goes to state 1. Every frame ends with the START bit of
- * D_800C0C2A turning on bit 0 of +0xA. */
+ * Pad_state_port1_edge turning on bit 0 of +0xA. */
 /* Initializes title records and scripts, loads CD request 0x20000005, then advances after 30 callback
  * frames. */
 void Title_step_intro_load(TitleCtl *c) {
@@ -230,7 +230,7 @@ void Title_step_intro_load(TitleCtl *c) {
         c->f0B++;
         break;
     }
-    if (D_800C0C2A & 8) {
+    if (Pad_state_port1_edge & 8) {
         c->f0A |= 1;
     }
     Camera_step_scene_script();
@@ -271,14 +271,14 @@ void Title_wait_intro_confirm(TitleCtl *c) {
         }
         break;
     }
-    if (D_800C0C2A & 8) {
+    if (Pad_state_port1_edge & 8) {
         c->f0A |= 1;
     }
     Camera_step_scene_script();
     Scene_step_script_record();
 }
 
-extern u8 D_800A395C, D_80098AA8[], D_80098AA9;
+extern u8 D_800A395C, Title_task_rec[], D_80098AA9;
 void Title_run_task(void);
 void Thread_request_reopen(void (*)(void));
 void func_8002EE90(s32, s32);
@@ -311,7 +311,7 @@ void Title_handoff_game_task(TitleCtl *title) {
         ((u8 *)D_800C1B92)[0] &= 0x7F;
         title->f00 = 0;
         D_80098AA9 = 0;
-        D_80098AA8[0]++;
+        Title_task_rec[0]++;
         Thread_request_reopen(Title_run_task);
         break;
     }
@@ -878,14 +878,14 @@ void Stg_run_row_handler(StgHdlRec *h) {
 s32 Stage_choice_get_for_stage(s32, s32);
 s32 Scene_check_skip_request(void);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 
 /* Switch on c->state. 0: when func_80042238(pl) != 0, pl->kind = 3, f09 = 1, fBD |= 0x10, f00 &= 0xFC, Cd_enqueue_4_id(0x20000008), state++.
    1: when Cd_is_reading() != 0, f0C = 0x19, state++. 2: f0C counts down; at 0 Fade_start_task(2), state++. 3: Title_load_scene_records(c), state++, falls to 4.
    4: when Fade_timer == 0 and (the byte at c->cb is 0xFF or Scene_check_skip_request() != 0): Fade_start_task(0xA), state++; falls to 5.
    5: Stg_run_row_handler(c), Camera_step_scene_script(), Scene_step_script_record(); then, if state is 5 by then and Fade_timer == 0, the D_800C3560..D_800C3571 block is set
    (D_800C356C = 2, Stage_request_stage = 6, Stage_request_entry = 1 if Stage_choice_get_for_stage(6, 0x205) == 3 else 4, D_800C3564 = -0x1C2, D_800C356A = 0x800, D_800C3571 = 0xFF, D_800C3560, D_800C3562 and D_800C356D[0] = 0, D_800C3570 = 2),
-   c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x19). */
+   c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, Actor_work_clear(pl), func_8001DA8C(0x19). */
 /* Advances the title scene after requesting disc cue 0x20000008.
  * Restores player control and sets scene flag 0x19 on completion. */
 void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
@@ -950,7 +950,7 @@ void Stg_step_scene_disc_cue_08(TitleCtl *scene) {
             scene->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             player->f00 |= 1;
-            func_80042314((u8 *)player);
+            Actor_work_clear((u8 *)player);
             func_8001DA8C(0x19);
         }
         break;
@@ -1269,7 +1269,7 @@ void Stg_run_row_handler_b(StgHdlRec *h) {
 
 /* Same state machine as Stg_step_scene_disc_cue_08 (states 0-5), calling Title_load_scene_records_alt and Stg_run_row_handler_b, with Cd_enqueue_4_id(0x20000011) in state 0. The final block (state 5, Fade_timer == 0)
    sets D_800C356C = 2, Stage_request_stage = 0xD, D_800C3560 = 0x708, D_800C3562 = -0x81, D_800C3564 = 0x50, D_800C356A = 0x800, Stage_request_entry = 0, D_800C3570 = 2, D_800C3571 = 0xFF;
-   then c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, func_80042314(pl), func_8001DA8C(0x54). */
+   then c->f00 = 0, Cd_enqueue_2(0, 1, 0), pl->f00 |= 1, Actor_work_clear(pl), func_8001DA8C(0x54). */
 /* Loads CD request 0x20000011, runs the scene callbacks, restores player control and sets scene flag 0x54. */
 void Title_step_scene_54_exit(TitleCtl *c) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -1328,7 +1328,7 @@ void Title_step_scene_54_exit(TitleCtl *c) {
             c->f00 = 0;
             Cd_enqueue_2(0, 1, 0);
             pl->f00 |= 1;
-            func_80042314((u8 *)D_800B51B0); /* reloaded, as above */
+            Actor_work_clear((u8 *)D_800B51B0); /* reloaded, as above */
             func_8001DA8C(0x54);
         }
         break;
@@ -1740,7 +1740,7 @@ void Stg_step_actor_animation(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
 void St07_defer_class40_free_2D28(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
@@ -1851,7 +1851,7 @@ void Stg_step_actor_animation_b(StgRec *actor) {
     func_80032488(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
 void St07_defer_class40_free_30DC(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
@@ -2084,7 +2084,7 @@ void Stg_step_scheduled_actor(StgRec *actor) {
     St07_trigger_vertex_scripts_0F_12(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
 void St07_defer_class40_free_37F0(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
@@ -2482,7 +2482,7 @@ void Stg_step_scheduled_actor_alt(StgRec *actor) {
     St07_trigger_vertex_scripts_10_13(actor);
 }
 
-/* Hands the record `rec` back to the 0x5A4-byte actor pool at D_800C3580: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x5A4-byte actor pool at Pool_class40_records: one call of Pool_defer_class40_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 /* Proposed Stg_release_large_actor_slot. Releases a 0x5A4 actor slot through Pool_defer_class40_free. */
 void St07_defer_class40_free_4394(StgRec *rec) {
     Pool_defer_class40_free((u8 *)rec);
@@ -2886,9 +2886,9 @@ void Stg_anim_run(ObjHdr *hdr) {
 extern u32 St07_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
-void func_800319F4(u8 *);
+void Pool_defer_classC0_free(u8 *);
 
-/* Starts a palette animation: entry = St07_anim_scripts[script_id]; script = entry; entry_ticks = the entry's dur; ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the first command; when Stg_anim_advance returns nonzero calls func_800319F4(r); f08 = 1. */
+/* Starts a palette animation: entry = St07_anim_scripts[script_id]; script = entry; entry_ticks = the entry's dur; ticks_shown = 0; cur_image = D_800AD168 + (lo + (hi << 8)) * 2 of the first command; when Stg_anim_advance returns nonzero calls Pool_defer_classC0_free(r); f08 = 1. */
 /* Slot 0 of the animation-record table (Stg_anim_run): loads the script and enters state 1.
  * Selects the palette script and initial image, steps its command and marks the
  * record initialized. */
@@ -2902,13 +2902,13 @@ void Stg_anim_start(StgRec *r) {
     c = PS1_P(StgAnimCmd, ((StgAnim *)r)->script);
     ((StgAnim *)r)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)r) != 0) {
-        func_800319F4((u8 *)r);
+        Pool_defer_classC0_free((u8 *)r);
     }
     ((StgAnim *)r)->mode = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
-/* f0D += 1; once f0C < (s8)f0D, steps the animation with Stg_anim_advance (nonzero: func_800319F4(r)); then calls Stg_anim_palette_step(r). */
+/* f0D += 1; once f0C < (s8)f0D, steps the animation with Stg_anim_advance (nonzero: Pool_defer_classC0_free(r)); then calls Stg_anim_palette_step(r). */
 /* Slot 1 of the animation-record table (Stg_anim_run): steps the commands and the palette.
  * Advances the palette animation when its frame counter passes the duration,
  * releases completed records and draws the palette step. */
@@ -2916,7 +2916,7 @@ void Stg_anim_update(StgRec *r) {
     r->f0D++;
     if (r->f0C < (s8)r->f0D) {
         if (Stg_anim_advance((StgAnim *)r)) {
-            func_800319F4((u8 *)r);
+            Pool_defer_classC0_free((u8 *)r);
         }
     }
     Stg_anim_palette_step(r);

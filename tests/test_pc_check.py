@@ -616,6 +616,8 @@ def test_extern_bounds_decl_vs_decl_unsized_arrays_overlap_fails(tmp_path, capsy
 
 
 def test_extern_bounds_disjoint_adjacent_externs_pass(tmp_path, capsys):
+    # Synthetic D_ names on purpose: the scratch tree has no symbols file, so only a D_<addr> name resolves (a game name
+    # here would be dropped by resolve_sym_addr and the control would test nothing).
     text = (
         "extern short D_80098660;\n"
         "extern short D_80098662;\n"

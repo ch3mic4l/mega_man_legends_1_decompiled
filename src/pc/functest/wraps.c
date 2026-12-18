@@ -377,11 +377,11 @@ s32 __wrap_func_8001A050(s32 id, StgPos *pos) {
 /* the callees of st00's Stg_actor_charge_at_player: same rule */
 FtTurn *ft_hook_func_80031BEC;
 FtFree *ft_hook_func_80031824;
-FtFree *ft_hook_func_800319F4;
-void __real_func_800319F4(u8 *rec);
-void __wrap_func_800319F4(u8 *rec) {
-    if (ft_hook_func_800319F4 != NULL) ft_hook_func_800319F4(rec);
-    else __real_func_800319F4(rec);
+FtFree *ft_hook_Pool_defer_classC0_free;
+void __real_Pool_defer_classC0_free(u8 *rec);
+void __wrap_Pool_defer_classC0_free(u8 *rec) {
+    if (ft_hook_Pool_defer_classC0_free != NULL) ft_hook_Pool_defer_classC0_free(rec);
+    else __real_Pool_defer_classC0_free(rec);
 }
 
 s32 __real_func_80031BEC(SVECTOR *a, SVECTOR *b, s16 base, s32 lim);
@@ -649,19 +649,19 @@ _Static_assert(FT_SAME_TYPE(shl_06__Shl06_register_collision, __real_shl_06__Shl
 FTG_D(FTG_ST0F_3C28, st0f__St0f_init_turn_sequence_actor, (StgRec *p), (p), p, 0, 0)
 FTG_DR(FTG_ST0F_3CD8, st0f__Stg_talk_npc_wait_select, (StgRec *p), (p), p, 0, 0)
 FTG_DR(FTG_ST0F_3E08, st0f__Stg_select_city_hall_turn_dialogue, (void), (), 0, 0, 0)
-FTG_R(FTG_TURN1D5C, func_80031D5C, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
-FtBusyQuery *ft_hook_func_8003A13C;
-u32 __real_func_8003A13C(void);
-u32 __wrap_func_8003A13C(void) {
-    return ft_hook_func_8003A13C ? ft_hook_func_8003A13C() : __real_func_8003A13C();
+FTG_R(FTG_TURN1D5C, Bearing_step_toward_angle, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
+FtBusyQuery *ft_hook_Camera_is_blending;
+u32 __real_Camera_is_blending(void);
+u32 __wrap_Camera_is_blending(void) {
+    return ft_hook_Camera_is_blending ? ft_hook_Camera_is_blending() : __real_Camera_is_blending();
 }
-extern s32 func_80031D5C(s32, s32, s32);
-extern u32 func_8003A13C(void);
+extern s32 Bearing_step_toward_angle(s32, s32, s32);
+extern u32 Camera_is_blending(void);
 extern void st0f__St0f_init_turn_sequence_actor(StgRec *);
 extern s32 st0f__Stg_talk_npc_wait_select(StgRec *);
 extern s32 st0f__Stg_select_city_hall_turn_dialogue(void);
-_Static_assert(FT_SAME_TYPE(__wrap_func_80031D5C, func_80031D5C), "turn signature");
-_Static_assert(FT_SAME_TYPE(__wrap_func_8003A13C, func_8003A13C), "busy signature");
+_Static_assert(FT_SAME_TYPE(__wrap_Bearing_step_toward_angle, Bearing_step_toward_angle), "turn signature");
+_Static_assert(FT_SAME_TYPE(__wrap_Camera_is_blending, Camera_is_blending), "busy signature");
 _Static_assert(FT_SAME_TYPE(st0f__St0f_init_turn_sequence_actor, __real_st0f__St0f_init_turn_sequence_actor), "scene init signature");
 _Static_assert(FT_SAME_TYPE(st0f__Stg_talk_npc_wait_select, __real_st0f__Stg_talk_npc_wait_select), "scene update signature");
 _Static_assert(FT_SAME_TYPE(st0f__Stg_select_city_hall_turn_dialogue, __real_st0f__Stg_select_city_hall_turn_dialogue), "scene query signature");
@@ -678,7 +678,7 @@ void Shl_update_effect_contact(ShlFxRec *, s32);
 void Shl_spawn_ending_effect(u8 *);
 _Static_assert(FT_SAME_TYPE(shl_0b__Shl_update_effect_contact, Shl_update_effect_contact), "shl0b box double type");
 _Static_assert(FT_SAME_TYPE(shl_0b__Shl_spawn_ending_effect, Shl_spawn_ending_effect), "shl0b effect double type");
-FTG_V(FTG_42314, func_80042314, (u8 * p), (p), p, 0, 0)
+FTG_V(FTG_42314, Actor_work_clear, (u8 * p), (p), p, 0, 0)
 FTG_V(FTG_1F1DC, Scene_reset_script_counters, (void), (), 0, 0, 0)
 FTG_V(FTG_E6C0, Camera_init_scene_motion, (s32 a, s32 b, s32 c), (a, b, c), a, b, c)
 /* Sound_queue_command (the sound request) is also observed by Actor_action_jump_land's test (ft_obs_pre, below): the observer first, then the generic hook, else the production function */
@@ -789,10 +789,10 @@ FTG_D(FTG_3A918, Light_bake_item_faces, (u32 * item), (item), item, 0, 0)
 
 /* Support_roll_talk_step's callees (support_Support_roll_talk_step.c): the text starter (cross-object), the C functions of the overlay (FUNCTEST_OVL_DOUBLES: the strong definition replaces the weakened
  * original, `__real_` is the production body) and the asm step routines (strong stand-ins: the PC build has no body for them; no hook, no effect) */
-/* func_8005382C (the text starter) is a FUNCTEST_DOUBLES entry: C in the unit of Moji_draw_D6_text_request, whose test records the call, and called from the overlays too */
-s32 __real_func_8005382C(s32 slot, u32 text, s32 entry);
-s32 func_8005382C(s32 slot, u32 text, s32 entry) {
-    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_5382C, FTG_ARG(slot), FTG_ARG(text), FTG_ARG(entry)) : __real_func_8005382C(slot, text, entry);
+/* Moji_start_slot_message (the text starter) is a FUNCTEST_DOUBLES entry: C in the unit of Moji_draw_D6_text_request, whose test records the call, and called from the overlays too */
+s32 __real_Moji_start_slot_message(s32 slot, u32 text, s32 entry);
+s32 Moji_start_slot_message(s32 slot, u32 text, s32 entry) {
+    return ft_gen_hook != NULL ? (s32)ft_gen_hook(FTG_5382C, FTG_ARG(slot), FTG_ARG(text), FTG_ARG(entry)) : __real_Moji_start_slot_message(slot, text, entry);
 }
 FTG_D(FTG_SUP_8490, support__Support_draw_frame, (void), (), 0, 0, 0)
 FTG_D(FTG_SUP_8B68, support__Support_interpolate_view, (void), (), 0, 0, 0)
@@ -980,13 +980,13 @@ FTG_D(FTG_60248, Start_buster_bars_begin_blend, (u32 * state_word), (state_word)
 
 /* Island_map_step's callees (Island_map_step.c): the SELECT menu's two draws (C in its own unit, include/islandmap.h: doubles); Cd_enqueue_6, Cd_is_busy and Sound_queue_command have their entries above */
 /* st00's Stg_interactive_object_state (st00_Stg_interactive_object_state.c): the overlay's routines func_80106974 (C, called inside its overlay: FUNCTEST_OVL_DOUBLES, FTG_D), Stg_interactive_object_available and Stg_interactive_object_facing_test (C since m7-userpath51/57: FUNCTEST_OVL_DOUBLES, FTG_DR; they answer with the hook's value), and the main routines
- * func_8002EE90, func_80051B68, func_80063BC8 and Moji_start_row_message (the 4-argument ones pack the third and fourth argument into the hook's third, low half first) */
+ * func_8002EE90, func_80051B68, Player_post_request and Moji_start_row_message (the 4-argument ones pack the third and fourth argument into the hook's third, low half first) */
 FTG_D(FTG_ST00_6974, st00__Stg_interactive_object_setup, (u8 * a), (a), a, 0, 0)
 FTG_DR(FTG_ST00_73A4, st00__Stg_interactive_object_available, (StgRec * a), (a), a, 0, 0)
 FTG_DR(FTG_ST00_73F0, st00__Stg_interactive_object_facing_test, (u8 * a), (a), a, 0, 0)
 FTG_V(FTG_EE90, func_8002EE90, (s32 a, s32 b), (a, b), a, b, 0)
 FTG_V(FTG_5C150, Moji_start_row_message, (s32 a, u32 b, u32 c, s32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
-FTG_V(FTG_63BC8, func_80063BC8, (s32 a, s32 b, s32 c, s32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
+FTG_V(FTG_63BC8, Player_post_request, (s32 a, s32 b, s32 c, s32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
 FTG_V(FTG_51B68, func_80051B68, (u8 * a, s32 b, s32 c, u32 d), (a, b, c, d), a, b, ((unsigned long long)(u32)c) | ((unsigned long long)(u32)d << 32))
 FTG_D(FTG_62880, Island_map_marker_draw, (void), (), 0, 0, 0)
 FTG_D(FTG_627D8, Island_map_draw, (void), (), 0, 0, 0)
@@ -1339,10 +1339,10 @@ _Static_assert(FT_SAME_TYPE(__real_Model_draw_jointed_block, Model_draw_jointed_
 _Static_assert(FT_SAME_TYPE(*ft_hook_Model_draw_jointed_block, Model_draw_jointed_block), "the block drawer's hook vs the declaration of Model_draw_jointed_block");
 _Static_assert(FT_SAME_TYPE(__real_Mesh_draw_sequential_colours, Mesh_draw_sequential_colours), "__real_Mesh_draw_sequential_colours vs its declaration");
 _Static_assert(FT_SAME_TYPE(*ft_hook_Mesh_draw_sequential_colours, Mesh_draw_sequential_colours), "the second list drawer's hook vs the declaration of Mesh_draw_sequential_colours");
-void func_800319F4(u8 *rec);
-_Static_assert(FT_SAME_TYPE(__real_func_800319F4, func_800319F4), "__real_func_800319F4 type");
-_Static_assert(FT_SAME_TYPE(__wrap_func_800319F4, func_800319F4), "__wrap_func_800319F4 type");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_800319F4, func_800319F4), "func_800319F4 hook type");
+void Pool_defer_classC0_free(u8 *rec);
+_Static_assert(FT_SAME_TYPE(__real_Pool_defer_classC0_free, Pool_defer_classC0_free), "__real_Pool_defer_classC0_free type");
+_Static_assert(FT_SAME_TYPE(__wrap_Pool_defer_classC0_free, Pool_defer_classC0_free), "__wrap_Pool_defer_classC0_free type");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Pool_defer_classC0_free, Pool_defer_classC0_free), "Pool_defer_classC0_free hook type");
 _Static_assert(FT_SAME_TYPE(__real_func_80031824, func_80031824), "__real_func_80031824 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031F84, __real_func_80031F84), "__wrap_func_80031F84 vs __real_func_80031F84");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031824, func_80031824), "__wrap_func_80031824 vs its declaration");
@@ -1351,7 +1351,7 @@ _Static_assert(FT_SAME_TYPE(__real_func_80031518, func_80031518), "__real_func_8
 _Static_assert(FT_SAME_TYPE(__wrap_func_80031518, func_80031518), "__wrap_func_80031518 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__real_func_80053A08, func_80053A08), "__real_func_80053A08 vs its declaration");
 _Static_assert(FT_SAME_TYPE(__wrap_func_80053A08, func_80053A08), "__wrap_func_80053A08 vs its declaration");
-_Static_assert(FT_SAME_TYPE(__real_func_8005382C, func_8005382C), "__real_func_8005382C vs its declaration");
+_Static_assert(FT_SAME_TYPE(__real_Moji_start_slot_message, Moji_start_slot_message), "__real_Moji_start_slot_message vs its declaration");
 /* the SUPPORT doubles and stand-ins of the step tests (support.h's types); __real_ is the production body of an overlay double */
 _Static_assert(FT_SAME_TYPE(support__Support_draw_frame, Support_draw_fn), "support__Support_draw_frame vs Support_draw_fn");
 _Static_assert(FT_SAME_TYPE(__real_support__Support_draw_frame, Support_draw_fn), "__real_support__Support_draw_frame vs Support_draw_fn");
@@ -2590,8 +2590,8 @@ void __real_st09__Stg_actor_queue_near_record(StgRec *a);
 void st09__Stg_actor_queue_near_record(StgRec *a) { if (ft_st09_d6ec_wrap && ft_gen_hook) ft_gen_hook(FTG_ST09_DAFC, FTG_ARG(a), 0, 0); else __real_st09__Stg_actor_queue_near_record(a); }
 
 int ft_st09_e94c_wrap;
-s32 __real_func_800302E4(u8 *a, u8 *b);
-s32 __wrap_func_800302E4(u8 *a, u8 *b) { if ((ft_st09_e94c_wrap || ft_st1a_damage_step_wrap) && ft_gen_hook) return (s32)ft_gen_hook(FTG_302E4, FTG_ARG(a), FTG_ARG(b), 0); if (ft_hook_solsw105) return (s32)ft_hook_solsw105(FTG_302E4, FTG_ARG(a), FTG_ARG(b), 0); return __real_func_800302E4(a,b); }
+s32 __real_Math_distance_3s16_rec(u8 *a, u8 *b);
+s32 __wrap_Math_distance_3s16_rec(u8 *a, u8 *b) { if ((ft_st09_e94c_wrap || ft_st1a_damage_step_wrap) && ft_gen_hook) return (s32)ft_gen_hook(FTG_302E4, FTG_ARG(a), FTG_ARG(b), 0); if (ft_hook_solsw105) return (s32)ft_hook_solsw105(FTG_302E4, FTG_ARG(a), FTG_ARG(b), 0); return __real_Math_distance_3s16_rec(a,b); }
 s32 __real_st09__Stg_enemy_hit_step(StgRec *a);
 s32 st09__Stg_enemy_hit_step(StgRec *a) { return ft_st09_e94c_wrap && ft_gen_hook ? (s32)ft_gen_hook(FTG_ST09_F8E8, FTG_ARG(a), 0, 0) : __real_st09__Stg_enemy_hit_step(a); }
 
@@ -2648,7 +2648,6 @@ s32 __real_st13__Stg_interactive_object_facing_test(StgRec *a);
 s32 st13__Stg_interactive_object_facing_test(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_C46C, FTG_ARG(a), 0, 0) : __real_st13__Stg_interactive_object_facing_test(a); }
 s32 __real_st13__Stg_interactive_object_available(StgRec *a);
 s32 st13__Stg_interactive_object_available(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_C420, FTG_ARG(a), 0, 0) : __real_st13__Stg_interactive_object_available(a); } /* st13_Stg_interactive_object_state.c (m7-d16sweep5) */
-s32 __real_func_800302E4(u8 *a, u8 *b);
 s32 __real_st13__Stg_enemy_hit_step(StgRec *a);
 s32 st13__Stg_enemy_hit_step(StgRec *a) { return ft_hook_solsw105 ? (s32)ft_hook_solsw105(FTG_ST13_1043C, FTG_ARG(a), 0, 0) : __real_st13__Stg_enemy_hit_step(a); }
 s16 __real_st13__Stg_near_move_speed(StgRec *a, s32 b);

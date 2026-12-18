@@ -12,7 +12,7 @@
  *   - 2: Support_weapon_panel_x (halfword) = -0xD0, Support_weapon_panel_y (halfword) = 8, Support_weapon_list_scale_y = 0x1000, Support_weapon_list_scale_x = 0, Support_weapon_list_scale_z = 0, Support_selected_weapon_scale_x = Support_selected_weapon_scale_y = Support_selected_weapon_scale_z = 0x100, the halfwords Support_selected_weapon_rot_z,
  *     Support_selected_weapon_rot_y, Support_selected_weapon_rot_x = 0; Support_build_weapon_list(); Support_view_or_scroll_frames = 0x10; Support_sub_step_2 (read AFTER the call) counts up.
  *   - 3: Support_weapon_list_scale_x += 0x100 (word); Support_weapon_list_scale_z += 0x100 (word); the halfword Support_weapon_panel_x += 0xD (stored as a halfword); when the stored halfword is not negative: Support_sub_step_2 counts up, then
- *     func_8005382C(0, 0x801E4000, 0x64), Support_model_b_anim_request (halfword) = 8, Support_list_answer (halfword) = 0; then, in both cases, Support_weapon_list_frame().
+ *     Moji_start_slot_message(0, 0x801E4000, 0x64), Support_model_b_anim_request (halfword) = 8, Support_list_answer (halfword) = 0; then, in both cases, Support_weapon_list_frame().
  *   - 4: when Cd_is_busy() returns 0: the halfword Support_list_answer (read AFTER the call) equal to 1 stores 6 in Support_sub_step_2, equal to 2 stores 7, else Support_roll_change_weapon_cursor() is called; then, in every case (also when
  *     the CD is busy), Support_weapon_list_frame().
  *   - 6: Support_weapon_list_frame(); when the word D_80098A58 (read AFTER the call) is negative, nothing more; else as step 5. 5: Support_sub_step_2 counts up.

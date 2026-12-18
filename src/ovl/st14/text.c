@@ -16,7 +16,7 @@ void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 
 void St14_boss_enter_state_1(StgRec *arg0);
 
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 
 void func_800318D8(u8 *arg0);
 
@@ -344,10 +344,10 @@ void Scene_add_fade_step(s32);
 void Pool_defer_class40_free(u8 *arg0);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern u8 D_800A395C;
 
-/* When Fade_timer[0] is 0, switch on f05. 0: Pool_defer_class40_free(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); func_80042314(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); Scene_add_fade_step(0xE); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2). Then, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
+/* When Fade_timer[0] is 0, switch on f05. 0: Pool_defer_class40_free(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); Actor_work_clear(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x529); Scene_add_fade_step(0xE); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2). Then, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
 void St14_finish_scene_25_and_set_flag_529(StgRec *rec) {
     s32 step;
 
@@ -363,7 +363,7 @@ void St14_finish_scene_25_and_set_flag_529(StgRec *rec) {
             Fog_first_setup();
             D_800A395C = 1;
             Camera_reset_to_player();
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             ((PL_WORK *)D_800B51B0)->f00 |= 3;
             rec->f05 = rec->f05 + 1;
             break;

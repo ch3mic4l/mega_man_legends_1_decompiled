@@ -23,7 +23,7 @@
 s32 func_8003648C(void *, u8 *);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void St14_boss_enter_state_1(StgRec *arg0);
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 void func_80031988(u8 *arg0);
@@ -1182,7 +1182,7 @@ void St14_dispatch_boss_combat(ObjHdr *hdr) {
 
 void Hud_life_gauge_blink_hold(void);
 s32 func_80048E6C(u8 *);
-extern u32 D_8009884C;
+extern u32 Stage_class_40_kind_table;
 extern u8 St14_boss_ground_probe_vector[];
 
 /* The boss work area begins at StgRec +0x4E0. Each near-object slot
@@ -1269,7 +1269,7 @@ void St14_boss_init_combat(StgRec *rec) {
     Hud_life_gauge_blink_hold();
     i = 0; /* set before the f78 store: the original's counter register is loaded here */
     rec->f78 = (s32)PS1_A(St14_boss_ground_probe_vector);
-    v = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[8]; /* PS1-layout: entry of the table, byte +8 */
+    v = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[8]; /* PS1-layout: entry of the table, byte +8 */
     rec->fB2 = 0;
     rec->f74 = 0;
     t->flags = 0;
@@ -1295,7 +1295,7 @@ void St14_boss_init_combat(StgRec *rec) {
     rec->f0B = 0;
 }
 
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St14_boss_apply_hits(StgRec *);
 void St14_boss_update_near_slots(StgRec *);
@@ -1323,7 +1323,7 @@ void St14_boss_step_combat(StgRec *boss) {
             work->threshold_hits = work->threshold_hits + 1;
         }
     }
-    work->distance = func_800302E4((u8 *)&boss->pos, (u8 *)&work->target_pos);
+    work->distance = Math_distance_3s16_rec((u8 *)&boss->pos, (u8 *)&work->target_pos);
     PS1_FN(StgFn, St14_boss_combat_modes[boss->f09])(boss);
     if (boss->f08 != 2) {
         clip = boss->anim_id;
@@ -1349,7 +1349,7 @@ s32 func_80053A08(s32, s32);
  * (u16)fB2 + a, func_8001A050(0xA0, &pos), f15E = 0x7FFF, and then: when f6E <= 0, f6E = 0 and
  * hit_result = -1; otherwise, when the halfword at sub + 0x92 == 0 and fB0 / 4 * 3 >=
  * f6E, func_80053A08(0, 0xF) and that halfword = 1, and when fB2 >= 0x10 * byte +9 of the record
- * whose address is the word at D_8009884C + f02 * 4, hit_result = 1 */
+ * whose address is the word at Stage_class_40_kind_table + f02 * 4, hit_result = 1 */
 void St14_boss_apply_hits(StgRec *boss) {
     St14Area4E0 *work = &((St14BossRec *)boss)->work;
     s32 damage;
@@ -1389,7 +1389,7 @@ void St14_boss_apply_hits(StgRec *boss) {
                         func_80053A08(0, 0xF);
                         work->warning_played = 1;
                     }
-                    if (boss->fB2 >= PS1_P(u8, *PS1_P(u32, D_8009884C + boss->f02 * 4))[9] /* PS1-layout */ * 0x10) {
+                    if (boss->fB2 >= PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + boss->f02 * 4))[9] /* PS1-layout */ * 0x10) {
                         work->hit_result = 1;
                     }
                 }
@@ -1538,8 +1538,8 @@ void St14_boss_step_charge(StgRec *rec) {
         func_8001A050(0x19C, &rec->pos);
         rec->vel_x = (rec->f56C + 1) * 0x140;
         /* NEEDED (formlint): rec->f02 is read twice below; one cached local of its own type: 13 differing lines, size 444 -> 440 B */
-        sub->draw[0] = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
-        sub->draw[1] = PS1_P(u8, *PS1_P(u32, D_8009884C + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
+        sub->draw[0] = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
+        sub->draw[1] = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[0xA] /* PS1-layout */ | 0x01000000;
     }
     if (rec->fA4 == 0x20) {
         func_8001A050(0x19D, &rec->pos);
@@ -1567,7 +1567,7 @@ void Stg_step_boss_turn_and_sound_cue(StgRec *boss) {
         boss->f56 = (boss->f56 + 8) & 0xFFF;
         if (boss->fA4 == 0xD) {
             func_8001A050(0x199, &boss->pos);
-            ((St14BossRec *)boss)->work.draw[5] = PS1_P(u8, *PS1_P(u32, D_8009884C + boss->f02 * 4))[0xB] /* PS1-layout */ | 0x01000000;
+            ((St14BossRec *)boss)->work.draw[5] = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + boss->f02 * 4))[0xB] /* PS1-layout */ | 0x01000000;
         }
         if (boss->fA7 != 0) {
             ((St14BossRec *)boss)->work.draw[5] = 0;
@@ -2602,7 +2602,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
  * Slot 4 of the enemy shot's state table (by f08) St14_enemy_shot_handlers. */
 void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
@@ -2832,7 +2832,7 @@ void Stg_hoverer_step(StgRec *rec) {
     sub->f1C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St14_defer_record_10C_free_1AE0(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -2962,10 +2962,10 @@ void St14_actor_23_wait_select_then_set_flag_635(StgRec *rec) {
 }
 
 s32 Camera_move_end_scene_restore(void);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
-void func_80063BC8(s32, s32, s32, s32);
+void Actor_work_clear(u8 *);
+void Player_post_request(s32, s32, s32, s32);
 extern s8 D_800987B0[];
 
 /* Starts the player scene when the player is ready, then waits for the
@@ -2979,7 +2979,7 @@ void St14_step_player_scene_and_restore_control(StgRec *actor) {
             player->kind = 3;
             player->f09 = 0;
             STG_SET_BYTE_QUAD(player->f0C, player->f0D, player->f0E, player->f0F, 0, 0, 0, 0);
-            func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0xA);
+            Player_post_request((s32)PS1_A(&actor->pos), 2, 0, 0xA);
             D_800B5334 = 0;
             actor->f09 = actor->f09 + 1;
             return;
@@ -2997,8 +2997,8 @@ void St14_step_player_scene_and_restore_control(StgRec *actor) {
         }
         break;
     case 3:
-        if (func_8003A13C() == 0) {
-            func_80042314((u8 *)player);
+        if (Camera_is_blending() == 0) {
+            Actor_work_clear((u8 *)player);
             player->f00 |= 2;
             actor->f08 = 1;
             actor->f09 = 0;
@@ -3148,7 +3148,7 @@ s32 Stg_anim_advance(StgAnim *a);
 
 /* script = St14_anim_scripts[script number at +3]; entry = script = that address. entry_ticks = the
  * duration byte of that first entry, ticks_shown = 0, cur_image = D_800AD168 + (first entry's
- * little-endian frame index) * 2. When Stg_anim_advance(rec) != 0: func_800319F4(rec). f08 = 1 either
+ * little-endian frame index) * 2. When Stg_anim_advance(rec) != 0: Pool_defer_classC0_free(rec). f08 = 1 either
  * way. */
 void Stg_anim_start(StgRec *rec) {
     StgAnimCmd *c;
@@ -3162,20 +3162,20 @@ void Stg_anim_start(StgRec *rec) {
     c = PS1_P(StgAnimCmd, ((StgAnim *)rec)->script);
     ((StgAnim *)rec)->cur_image = PS1_A(D_800AD168) + (c->lo + ((u32)c->hi << 8)) * 2;
     if (Stg_anim_advance((StgAnim *)rec) != 0) {
-        func_800319F4((u8 *)rec);
+        Pool_defer_classC0_free((u8 *)rec);
     }
     ((StgAnim *)rec)->mode = 1;
 }
 
 void Stg_anim_palette_step(StgRec *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
- * f0D += 1; when f0C < (s8)f0D and Stg_anim_advance(rec) != 0: func_800319F4(rec). Then, always,
+ * f0D += 1; when f0C < (s8)f0D and Stg_anim_advance(rec) != 0: Pool_defer_classC0_free(rec). Then, always,
  * Stg_anim_palette_step(rec). */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < (s8)rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
     }
     Stg_anim_palette_step(rec);
@@ -3387,9 +3387,9 @@ void St14_dispatch_lake_message_phase(StgRec *obj) {
     PS1_FN(StgFn, St14_lake_message_phases[obj->f09])(obj);
 }
 
-/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of func_800319F4, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x24-byte actor pool at Pool_classC0_records: one call of Pool_defer_classC0_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St14_defer_record_24_free_2DAC(StgRec *rec) {
-    func_800319F4((u8 *)rec);
+    Pool_defer_classC0_free((u8 *)rec);
 }
 
 extern u32 St14_lake_message_tests[];
@@ -3590,7 +3590,7 @@ s32 func_80113330(void) {
 
 u8 *Pool_take_classE0_object_at(s32 arg0);
 /* For i = 0x1F down to 0: p = Pool_take_classE0_object_at(i); at the first p != NULL, the byte p[0] = 1, p[2] =
- * 0 and the loop stops. Always, last: func_800319F4(hdr). */
+ * 0 and the loop stops. Always, last: Pool_defer_classC0_free(hdr). */
 void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
     s32 i = 0x1F;
     u8 *p;
@@ -3603,5 +3603,5 @@ void Stg_take_top_classE0_slot_and_free(ObjHdr *hdr) {
             break;
         }
     } while (--i >= 0);
-    func_800319F4((u8 *)hdr);
+    Pool_defer_classC0_free((u8 *)hdr);
 }

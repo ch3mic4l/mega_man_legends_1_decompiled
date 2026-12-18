@@ -23,7 +23,7 @@ extern s16 D_800B55EA;
  * Spawns one of fourteen owner points every fourth frame after age 200.
  * The point copy is one whole StgPos assignment: the effect is a 0x48-byte record
  * of the pool at Pool_class80_records (func_80031618) and the owner f24 a 0x5A4-byte record
- * of the pool at D_800C3580 (Pool_defer_class40_free releases it in case 2), two distinct
+ * of the pool at Pool_class40_records (Pool_defer_class40_free releases it in case 2), two distinct
  * arrays, so the source and destination never overlap (m7-ubmisc1) when the owner
  * is populated. As noted in m7-ubmisc1fix, f24 is the scene's actor slot 0
  * (Scene_slot_actors[0], set nonzero only by Scene_alloc_actor_for_slot for a spawned slot-0 actor, and
@@ -683,7 +683,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         D_800C3570 = 0xFF;
         scene->fA0 = PS1_A(MainGate_spawn_kind_16_hud_actor());
         Sound_queue_command(0x2F, 1, 0);
-        func_80042314((u8 *)player);
+        Actor_work_clear((u8 *)player);
         scene->f00 = 0;
         break;
     }

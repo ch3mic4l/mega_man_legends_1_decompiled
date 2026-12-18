@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record offsets and packet words derived by hand from the asm. */
 /* Equivalence test of the FUNCTIONAL twins st0d `Stg_draw_slot_single` and st0b `Stg_draw_slot_single` (identical asm, 0x108 bytes, frame 0x28, a StgPos p at sp+0x10).
  * From the asm, with s = (s8)steps and a = (s16)angle: p.x = rec+0x1C + ((rsin(a) * 30 * s) >> 12), p.z = rec+0x20 + ((rcos(a) * 30 * s) >> 12),
- * p.y = rec+0x1E + s * 4 (halfword stores); packet = Effect_take_sprite_primitive() (the real allocator: queues the PS1 address at D_800BE6D8 + 4 * count, counts, moves the
+ * p.y = rec+0x1E + s * 4 (halfword stores); packet = Effect_take_sprite_primitive() (the real allocator: queues the PS1 address at Effect_sprite_queue + 4 * count, counts, moves the
  * scratchpad cursor by 0x28); words [1] = 0x2EF0A0A0, [3] = 0x3D484080, [5] = 0xE409F, [7] = 0x5F80, [9] = 0x5F9F, [6] = 0x40 - s * 4, [8] = 0,
  * [2] = p.x | p.y << 16, [4] = p.z | p.w << 16, where p.w is never written (stack residue on the PS1, 0 on the PC by PS1_RESIDUE); word [0] is not written.
  * The record is only read. With the queue full (count >= 0x100, unsigned) the allocator returns address 0: the packet goes to low RAM and the queue, count
@@ -26,8 +26,8 @@ s32 rsin(s32 a);
 s32 rcos(s32 a);
 extern s16 D_80092348[1025]; /* libgte's quarter-wave table: zero in the test's RAM until filled */
 
-#define COUNT_OFF 0x000988FCu /* D_800988FC: the allocator's count */
-#define LIST_OFF 0x000BE6D8u  /* D_800BE6D8: the allocator's list of queued primitives */
+#define COUNT_OFF 0x000988FCu /* Effect_sprite_queue_count: the allocator's count */
+#define LIST_OFF 0x000BE6D8u  /* Effect_sprite_queue: the allocator's list of queued primitives */
 #define PRIM_OFF 0x001F1000u  /* the packet: a synthetic offset in ps1ram */
 #define REC_OFF 0x001F4000u   /* the record: a synthetic offset in ps1ram */
 #define PKT 0x28u

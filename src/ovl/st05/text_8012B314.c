@@ -183,7 +183,7 @@ extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
@@ -310,7 +310,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -336,7 +336,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St05_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
 void Stg_near_mode4_face_track(StgRec *arg0);
@@ -355,7 +355,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St05_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -691,7 +691,7 @@ void St05_step_hit_spin_slowdown(StgRec *arg0);
 void St05_wait_hit_and_set_spin_speed(StgRec *arg0);
 void Camera_reset_to_player(void);
 void St05_wait_burst_effect_free(StgRec *arg0);
-void func_80042314(u8 *arg0);
+void Actor_work_clear(u8 *arg0);
 void St05_finish_hit_spin_and_reset_player(StgRec *arg0);
 void Hit_queue_target(u8 *rec);
 extern u32 St05_aimed_shot_handlers[];
@@ -828,8 +828,8 @@ void St05_wait_object_interaction_target(StgRec *arg0);
  * kind = 3, pl f09 = 0, the word at pl+0xC = 0, state = 0, f09++. Case 1 sets pl f448 = 0x34,
  * state = 0, f09++. Case 2 counts state up; once it is >= 0x11 (unsigned) it clears state and
  * mask 0x02 of f00 and does f09++. Case 3, when pl's signed byte fA7 is negative, calls
- * func_80063BC8(&f38 (the position at +0x38), 2, 0, 0x45) and func_8001DA8C(0x546), then f09++. Case 4, when
- * D_80098A58 & 0x08000000 is clear, calls func_80042314(pl) and Pool_defer_classE0_free(rec). */
+ * Player_post_request(&f38 (the position at +0x38), 2, 0, 0x45) and func_8001DA8C(0x546), then f09++. Case 4, when
+ * D_80098A58 & 0x08000000 is clear, calls Actor_work_clear(pl) and Pool_defer_classE0_free(rec). */
 void St05_step_player_request_45_then_free(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
@@ -863,14 +863,14 @@ void St05_step_player_request_45_then_free(StgRec *obj) {
         break;
     case 3:
         if (pl->fA7 < 0) {
-            func_80063BC8((s32)PS1_A(&obj->f38), 2, 0, 0x45);
+            Player_post_request((s32)PS1_A(&obj->f38), 2, 0, 0x45);
             func_8001DA8C(0x546);
             obj->f09 = obj->f09 + 1;
         }
         break;
     case 4:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             Pool_defer_classE0_free((u8 *)obj);
         }
         break;
@@ -1067,11 +1067,11 @@ extern StgCountRec D_800C1BA0[];
 
 void Moji_set_price(s32 value);
 
-/* Sets the number a message prints (Moji_set_price -> D_80098AF4) for entry f0F: St05_timed_trial_courses[f0F].f18[count] with count =
+/* Sets the number a message prints (Moji_set_price -> Moji_current_price) for entry f0F: St05_timed_trial_courses[f0F].f18[count] with count =
  * D_800C1BA0[f0F].count, or at count 3 f18[3] plus a squared term of the time left. Called by the message steps
  * (St05_step_message_35 and its siblings) before they start their message.
  * FUNCTIONAL: this C was MATCHING through the extern D_800C1BA0, which starts 8 bytes into a Row16 element of D_800C1B98 (D8, refused);
- * the honest read D_800C1B94[index * 3].zero matched but indexes past Rec16[15] for the bytes the asm accepts (UBSan, functest indices
+ * the honest read Score_records[index * 3].zero matched but indexes past Rec16[15] for the bytes the asm accepts (UBSan, functest indices
  * -128..127). PS1-exact ([P21], single-body form, TAIL-Q1b): one body for both builds (it was the PC body too); the functest
  * st05_St05_set_message_value_by_count is the equivalence proof. */
 /* PS1EXACT(P5/M26/M31): the measured exact C: counts through the mid-record extern D_800C1BA0, the unused frame pad, unchecked index */
@@ -1092,7 +1092,7 @@ void St05_set_message_value_by_count(StgRec *rec) {
     }
 }
 
-/* The same 15 sixteen-byte records as Rec16 (D_800C1B94), seen from the halfwords at +4 (D_800C1B98 = D_800C1B94 + 4): the original keeps this second symbol in a register. */
+/* The same 15 sixteen-byte records as Rec16 (Score_records), seen from the halfwords at +4 (D_800C1B98 = Score_records + 4): the original keeps this second symbol in a register. */
 typedef struct {
     u16 h[8];
 } Row16;
@@ -1109,30 +1109,30 @@ s32 St05_insert_trial_time(StgRec *trial) {
 
     for (rank = 0; rank < 3; rank++) {
         /* trial->f48 is read at each use: caching it in a local changes 9 lines and grows the function from 296 to 316 bytes */
-        if (*(u32 *)((u8 *)trial + 0x48) /* PS1-layout */ <= D_800C1B94[*(s8 *)&trial->f0F * 3 + rank].a) {
+        if (*(u32 *)((u8 *)trial + 0x48) /* PS1-layout */ <= Score_records[*(s8 *)&trial->f0F * 3 + rank].a) {
             for (slot = 2; rank < slot; slot--) {
                 index = *(s8 *)&trial->f0F * 3 + slot;
-                D_800C1B94[index].a = D_800C1B94[index - 1].a;
+                Score_records[index].a = Score_records[index - 1].a;
                 for (field = 0; field < 4; field++) {
                     /* the record index is rebuilt here (not kept in index): the halfword store makes the original reload the byte at 0xF each time; the Row16 subscripts keep (slot - 1) from folding into the base */
                     D_800C1B98[*(s8 *)&trial->f0F * 3 + slot].h[field] = D_800C1B98[*(s8 *)&trial->f0F * 3 + slot - 1].h[field];
                 }
             }
-            D_800C1B94[*(s8 *)&trial->f0F * 3 + rank].a = *(u32 *)((u8 *)trial + 0x48) /* PS1-layout */;
+            Score_records[*(s8 *)&trial->f0F * 3 + rank].a = *(u32 *)((u8 *)trial + 0x48) /* PS1-layout */;
             return rank & 0xFF; /* the original masks the slot to a byte; without the mask 3 lines differ */
         }
     }
     return 3;
 }
 
-extern u32 D_800989CC;
+extern u32 Pool_classE0_in_use;
 extern u8 Pool_classE0_records[]; /* the 0x50-byte pool, as bytes (PS1-layout: an ObjHdr at +0) */
 
-/* Frees every live record of the 0x50-byte pool Pool_classE0_records (in-use bits D_800989CC) whose kind is 0xE, 0x18, 0x19 or 0x21: the record's
+/* Frees every live record of the 0x50-byte pool Pool_classE0_records (in-use bits Pool_classE0_in_use) whose kind is 0xE, 0x18, 0x19 or 0x21: the record's
  * address is handed to Contact_clear_carry_links, then the pool's release function runs on it. */
 void St05_free_pool_kinds_0E_18_19_21(void) {
     u8 *rec = Pool_classE0_records;
-    u32 bits = D_800989CC;
+    u32 bits = Pool_classE0_in_use;
     s32 i;
     s32 kind;
 

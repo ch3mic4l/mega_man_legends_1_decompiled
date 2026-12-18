@@ -31,7 +31,7 @@ static void model(void){u8*p=want.ram;unsigned state=p[rec+0xA],q,i;ncall=0;
  case 5:plan(1);if(!busy_result){p[0xB526D]&=0xDF;p[0xB51B0]|=2;p[rec+9]=0;p[0xC4C49]=0;p[0xC4C48]=0;}break; /* PS1-layout: literal assembly RAM/scratch offsets. */
  }
 }
-void functest_st05_St05_step_kind9_camera(void){unsigned state,flag,count=0,controls=0;fm_save(&saved);fm_pattern();fm_save(&base);ft_hook_func_8003A13C=busy;ft_hook_camera_hold=hold;ft_hook_camera_end_restore=end;ft_gen_hook=generic;
+void functest_st05_St05_step_kind9_camera(void){unsigned state,flag,count=0,controls=0;fm_save(&saved);fm_pattern();fm_save(&base);ft_hook_Camera_is_blending=busy;ft_hook_camera_hold=hold;ft_hook_camera_end_restore=end;ft_gen_hook=generic;
  for(effects=0;effects<2;effects++)for(state=0;state<256;state++)for(flag=0;flag<2;flag++)for(busy_result=0;busy_result<2;busy_result++){
  fm_load(&base);rec=0x140000+(count&1)*0x10004;ps1ram[rec+0xA]=state;put32(ps1ram,0x98A58,flag?0x08000000:0xF7FFFFFF);put32(ps1ram,0x13808C,(PS1_KSEG0_BASE | 0x160000u));put32(ps1ram,0xA396C,0x12345678+count);put16(ps1ram,rec+0x180,0x8000+count);put16(ps1ram,rec+0x182,0x7FFF-count);put16(ps1ram,rec+0x184,0xFFFF-count);fm_save(&want);model();seen=0;st05__St05_step_kind9_camera((StgRec*)(ps1ram+rec));fm_save(&got);FT_CHECK(fm_cmp("kind9 camera","C",&want,&got)==0);FT_CHECK(seen==ncall);count++;}
- fm_copy(&control,&got);FT_CHECK(fm_far_controls(&want,&got,&control,&controls)==2&&controls==2);ft_hook_func_8003A13C=NULL;ft_hook_camera_hold=NULL;ft_hook_camera_end_restore=NULL;ft_gen_hook=NULL;fm_load(&saved);fm_save(&got);FT_CHECK(fm_equal(&saved,&got));}
+ fm_copy(&control,&got);FT_CHECK(fm_far_controls(&want,&got,&control,&controls)==2&&controls==2);ft_hook_Camera_is_blending=NULL;ft_hook_camera_hold=NULL;ft_hook_camera_end_restore=NULL;ft_gen_hook=NULL;fm_load(&saved);fm_save(&got);FT_CHECK(fm_equal(&saved,&got));}

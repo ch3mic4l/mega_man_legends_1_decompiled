@@ -182,7 +182,7 @@ extern u8 D_800A395C;
 extern s8 D_800C1B11;
 extern u32 St05_title_continue_callback[], St05_title_continue_camera_script[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
 void func_8001F158(void);
@@ -309,7 +309,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -335,7 +335,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St05_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
 void Stg_near_mode4_face_track(StgRec *arg0);
@@ -354,7 +354,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St05_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -691,7 +691,7 @@ void St05_step_hit_spin_slowdown(StgRec *arg0);
 void St05_wait_hit_and_set_spin_speed(StgRec *arg0);
 void Camera_reset_to_player(void);
 void St05_wait_burst_effect_free(StgRec *arg0);
-void func_80042314(u8 *arg0);
+void Actor_work_clear(u8 *arg0);
 void St05_finish_hit_spin_and_reset_player(StgRec *arg0);
 void Hit_queue_target(u8 *rec);
 extern u32 St05_aimed_shot_handlers[];
@@ -862,7 +862,7 @@ STATIC_ASSERT(STG_OFF(St05TrialRec, timer) == 0x48, st05trialrec_off_timer);
 /* Reads the message selection for the trial row and sets the course entry.
  * Starts the course, clears the timer and pre-start countdown, then queues
  * the course messages. The attempt count is the first word of the
- * three-Rec16 group at D_800C1B94[f0F * 3]. */
+ * three-Rec16 group at Score_records[f0F * 3]. */
 void St05_step_timed_trial_setup(StgRec *obj) {
     switch (obj->state) {
     case 0:
@@ -913,7 +913,7 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         if ((Fade_timer == 0) && (D_80098788 == 0)) {
             {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 17 differing lines, size 584 -> 588 B. */
-                u32 msg = D_800C1B94[(s8)obj->f0F * 3].zero + 0x4E; /* summed first: in one expression the compiler adds index * 4 + 0x4E before the count */
+                u32 msg = Score_records[(s8)obj->f0F * 3].zero + 0x4E; /* summed first: in one expression the compiler adds index * 4 + 0x4E before the count */
 
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 21 differing lines, size 584 -> 588 B. */
                 func_80053A08(0, (s8)obj->f0F * 4 + msg);
@@ -924,11 +924,11 @@ void St05_step_timed_trial_setup(StgRec *obj) {
         break;
     case 5:
         if (!(D_80098A58 & 0x08000000) && (D_80098788 == 0)) {
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             func_80053A08(2, 0x39);
             {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 7 differing lines, size 584 -> 588 B. */
-                u32 msg = D_800C1B94[(s8)obj->f0F * 3].zero + 0x64; /* same split as in state 4 */
+                u32 msg = Score_records[(s8)obj->f0F * 3].zero + 0x64; /* same split as in state 4 */
 
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 11 differing lines, size 584 -> 588 B. */
                 func_80053A08(3, (s8)obj->f0F * 4 + msg);
@@ -974,7 +974,7 @@ void St05_step_timed_trial(StgRec *obj) {
         if (St05_trial_time_rank != 0) {
             /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
             entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-            if (D_800C1B94[entry * 3].zero == 3 && Sce_flag_test(entry + 0x201) == 0) {
+            if (Score_records[entry * 3].zero == 3 && Sce_flag_test(entry + 0x201) == 0) {
                 obj->state = 3;
             } else {
                 obj->state = 2;
@@ -982,7 +982,7 @@ void St05_step_timed_trial(StgRec *obj) {
         } else {
             /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
             entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-            if (D_800C1B94[entry * 3].zero == 3 && Sce_flag_test(entry + 0x201) == 0) {
+            if (Score_records[entry * 3].zero == 3 && Sce_flag_test(entry + 0x201) == 0) {
                 obj->state = 5;
             } else {
                 obj->state = 4;
@@ -995,7 +995,7 @@ void St05_step_timed_trial(StgRec *obj) {
     case 0:
         /* NEEDED (formlint): cast `(s8)` removed: 1 differing line. */
         entry = (s8)obj->f0F; /* the entry index is a signed byte (lb); without the cast it is read unsigned (lbu, 1 line) */
-        if (((St05TrialRec *)obj)->timer >= St05_timed_trial_courses[entry].limit[D_800C1B94[entry * 3].zero]) {
+        if (((St05TrialRec *)obj)->timer >= St05_timed_trial_courses[entry].limit[Score_records[entry * 3].zero]) {
             obj->state = 1;
             obj->f09 += 1;
         }
@@ -1160,10 +1160,10 @@ void St05_step_message_37(StgRec *obj) {
             Scene_add_fade_step(7);
             func_80053A08(0, 0x37);
             /* NEEDED (formlint): cast `(s8)` removed (expression): 23 differing lines, size 400 -> 420 B. */
-            count = D_800C1B94[(s8)obj->f0F * 3].zero;
+            count = Score_records[(s8)obj->f0F * 3].zero;
             if (count < 3) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 25 differing lines, size 400 -> 416 B. */
-                D_800C1B94[(s8)obj->f0F * 3].zero = count + 1;
+                Score_records[(s8)obj->f0F * 3].zero = count + 1;
             }
             obj->f0B += 1;
         }
@@ -1255,7 +1255,7 @@ extern u8 Stage_request_entry;
 
 /* Sequence step of an st05 record (state byte f09): state 0 requests message 0x38; state 1 waits for the message window (D_80098A58 bit 0x08000000), then
  * fills the request block D_800C3560..D_800C3571 (mode D_800C356C = 1); state 2, once that mode has reached 2, steps it to 3, sets D_800AD146 and the
- * flags 0x7E0 and 0x200, D_800C1B88 = 1, then calls func_80042314 on the player and Pool_defer_classE0_free on the record. */
+ * flags 0x7E0 and 0x200, D_800C1B88 = 1, then calls Actor_work_clear on the player and Pool_defer_classE0_free on the record. */
 void St05_step_message_38_exit_to_stage8(StgRec *obj) {
     switch (obj->f09) {
     case 0:
@@ -1284,7 +1284,7 @@ void St05_step_message_38_exit_to_stage8(StgRec *obj) {
             Sce_flag_clear(0x7E0);
             Sce_flag_clear(0x200);
             D_800C1B88 = 1;
-            func_80042314(D_800B51B0);
+            Actor_work_clear(D_800B51B0);
             Pool_defer_classE0_free((u8 *)obj);
         }
         break;
@@ -1302,8 +1302,7 @@ extern u32 St05_timed_trial_object_handlers[];
 void St05_update_timed_trial_object(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     PS1_FN(StgFn, St05_timed_trial_object_handlers[obj->f08])(obj);
-    /* PS1-layout: record views use the explicit byte offsets below. */
-    *(Bytes8 *)((u8 *)obj + 0x14) = *(Bytes8 *)D_800B51DC;
+    *(Bytes8 *)&obj->pos = *(Bytes8 *)D_800B51DC; /* copied as Bytes8 (lwl/lwr): the matching form */
 }
 
 extern u32 St05_puff_emitters[];
@@ -1559,7 +1558,7 @@ void Stg_anim_run(ObjHdr *hdr) {
 extern u32 St05_anim_scripts[];
 extern u8 D_800AD168[]; /* main's image-word table */
 s32 Stg_anim_advance(StgAnim *a);
-void func_800319F4(u8 *);
+void Pool_defer_classC0_free(u8 *);
 
 /* State 0 of the animation slot (entry 0 of St05_anim_handlers, which Stg_anim_run dispatches on f08): starts the script St05_anim_scripts[script_id] (it is both the first and the current entry),
  * shows the first entry's frame for its ticks, steps once with Stg_anim_advance (the slot is released when the script is already over) and switches to state 1 (Stg_anim_update).
@@ -1579,7 +1578,7 @@ void Stg_anim_start(StgRec *obj) {
     first = PS1_P(StgAnimCmd, a->script);
     a->cur_image = PS1_A(D_800AD168) + (first->lo + ((u32)first->hi << 8)) * 2;
     if (Stg_anim_advance(a)) {
-        func_800319F4((u8 *)a);
+        Pool_defer_classC0_free((u8 *)a);
     }
     obj->f08 = 1;
 }
@@ -1587,12 +1586,12 @@ void Stg_anim_start(StgRec *obj) {
 void Stg_anim_palette_step(StgAnim *);
 /* State 1 of the animation record (after Stg_anim_start): ticks, Stg_anim_advance at the end of an entry, the palette step.
  * Adds 1 to f0D; when f0C is below f0D (both as signed bytes) calls Stg_anim_advance on the record and, if it returns nonzero,
- * func_800319F4(record). Stg_anim_palette_step(record) is called in every case. */
+ * Pool_defer_classC0_free(record). Stg_anim_palette_step(record) is called in every case. */
 void Stg_anim_update(StgRec *rec) {
     rec->f0D++;
     if (rec->f0C < rec->f0D) {
         if (Stg_anim_advance((StgAnim *)rec)) {
-            func_800319F4((u8 *)rec);
+            Pool_defer_classC0_free((u8 *)rec);
         }
     }
     Stg_anim_palette_step((StgAnim *)rec);

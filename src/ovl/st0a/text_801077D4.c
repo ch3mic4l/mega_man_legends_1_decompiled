@@ -79,7 +79,7 @@ void Sound_queue_command(u16, s32, s32);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void Camera_reset_behind_player(void);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 s32 Stg_spawn_woods_boss(void);
 void Pool_defer_class40_free(u8 *);
 extern u8 D_80098788;
@@ -192,7 +192,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -218,7 +218,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St0a_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern s8 D_800987B0[];
 void Stg_near_mode4_face_track(StgRec *arg0);
@@ -237,7 +237,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St0a_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -268,7 +268,7 @@ void Stg_npc_pick_mode_by_distance(StgRec *arg0);
 void Stg_npc_turn_back_after_hits(StgRec *arg0, s32 arg1);
 
 /* The same body as st1b Stg_roaming_npc_step (an actor state handler: 0 setup, 1 turn and settle on the ground, 2 wait, 3 add func_80031BEC(player pos, own pos, f56, f64) to f56, 4 and 5 play
- * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by func_80031D5C). `probe` is the value the probe helper fills in and its consumer reads; its meaning
+ * animations 4 and 3, 6 hold 0x258 above the ground, 8 turn by Bearing_step_toward_angle). `probe` is the value the probe helper fills in and its consumer reads; its meaning
  * is not read. The actor is unidentified; the name says what the handler does (slot 0 of the NPC handler table, the roaming NPC). */
 void Stg_roaming_npc_step(StgRec *actor) {
     u32 probe;
@@ -395,7 +395,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
         actor->f09 = actor->f09 + 1;
         goto animate;
     case 8:
-        turn_8 = func_80031D5C(actor->f66, actor->f56, actor->f64);
+        turn_8 = Bearing_step_toward_angle(actor->f66, actor->f56, actor->f64);
         probe = turn_8;
         actor->f56 = (actor->f56 + turn_8) & 0xFFF;
         if (turn_8 == 0) {
@@ -411,7 +411,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 Stg_talk_npc_wait_select(StgRec *);
 
-/* Per-frame update, state in f08. 0: Stg_talk_npc_setup (record), advance. 1: when Stg_talk_npc_wait_select (record) is nonzero, advance. 2: the signed delta from func_80031BEC (pos, player pos, f56, f64) is added to f56 (& 0xFFF); when the delta's low 16 bits are 0 and func_8003A13C () is 0: func_80053A08 (0, 0x2A), func_800322A8 (record, 8, 0), f09 = 0, advance. 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore (), advance. 4: when func_8003A13C () is 0: mask 0x40 cleared in the player's fBD, mask 2 set in the player's f00, f08 = 1. Every frame ends with func_80051B68 (record, 1, -1, 0).
+/* Per-frame update, state in f08. 0: Stg_talk_npc_setup (record), advance. 1: when Stg_talk_npc_wait_select (record) is nonzero, advance. 2: the signed delta from func_80031BEC (pos, player pos, f56, f64) is added to f56 (& 0xFFF); when the delta's low 16 bits are 0 and Camera_is_blending () is 0: func_80053A08 (0, 0x2A), func_800322A8 (record, 8, 0), f09 = 0, advance. 3: when mask 0x08000000 of D_80098A58 is clear: Camera_move_end_scene_restore (), advance. 4: when Camera_is_blending () is 0: mask 0x40 cleared in the player's fBD, mask 2 set in the player's f00, f08 = 1. Every frame ends with func_80051B68 (record, 1, -1, 0).
  * Slot 1 of the two-entry actor handler table St0a_actor_slot_handlers. */
 void Stg_talk_npc_step(StgRec *r) {
     PL_WORK *pl;
@@ -432,7 +432,7 @@ void Stg_talk_npc_step(StgRec *r) {
         delta = func_80031BEC((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)&pl->pos, r->f56, r->f64);
         r->f56 = ((u16)r->f56 + delta) & 0xFFF;
         if (((u32)delta << 0x10) == 0) {
-            if (func_8003A13C() == 0) {
+            if (Camera_is_blending() == 0) {
                 func_80053A08(0, 0x2A);
                 func_800322A8((u8 *)r, 8, 0);
                 r->f09 = 0;
@@ -447,7 +447,7 @@ void Stg_talk_npc_step(StgRec *r) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             pl->fBD = pl->fBD & 0xBF;
             pl->f00 |= 2;
             r->f08 = 1;

@@ -135,7 +135,7 @@ void Stg_near_mode1_pick(StgRec *rec);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *rec);
 void Stg_near_mode1_wait(StgRec *hdr);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *rec);
 void Stg_near_mode1_leg_end_turn(StgRec *rec);
 void Stg_near_mode1_action_start(StgRec *rec);
@@ -161,7 +161,7 @@ void Stg_wander_turn(StgRec *rec);
 void Stg_wander_turn_away(StgRec *rec);
 extern u32 St03_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *obj);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *obj);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -181,7 +181,7 @@ void Stg_near_mode6_behind_wait(StgRec *rec);
 void Stg_near_mode6_behind_end(StgRec *rec);
 extern u32 St03_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *obj);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *rec);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *rec);
@@ -254,7 +254,7 @@ void Stg_actor_init_on_floor(StgRec *rec);
 s32 Stg_talk_npc_wait_select_b(StgRec *);
 
 /* The talk object's step, the only f08 state (St03_talk_object_state_handlers[0]) of the object a class-0x20 kind-57 row runs. On f09: the set-up,
- * the wait for the player's pick (Stg_talk_npc_wait_select_b), message f0C posted once the camera is idle (func_80063BC8), the camera
+ * the wait for the player's pick (Stg_talk_npc_wait_select_b), message f0C posted once the camera is idle (Player_post_request), the camera
  * restored, then the player released (flag 0x1FF cleared, or back to 0). Every pass func_80051B68(rec, 1, -1, 0) queues a hit
  * test when f00 bit 0 or 1 is set. Twin: st1b Stg_talk_object_step. */
 void Stg_talk_object_step(StgRec *rec) {
@@ -271,8 +271,8 @@ void Stg_talk_object_step(StgRec *rec) {
         }
         break;
     case 2:
-        if (func_8003A13C() == 0) {
-            func_80063BC8((s32)PS1_A(&rec->pos), 5, 0, (s32)rec->f0C);
+        if (Camera_is_blending() == 0) {
+            Player_post_request((s32)PS1_A(&rec->pos), 5, 0, (s32)rec->f0C);
             rec->f09 = rec->f09 + 1;
         }
         break;
@@ -283,7 +283,7 @@ void Stg_talk_object_step(StgRec *rec) {
         }
         break;
     case 4:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             if ((u8)D_80098A58 == 0) {
                 rec->f09 = rec->f09 + 1;
                 D_800989F8.state = 0;
@@ -424,9 +424,9 @@ void Stg_leash_obj_wander(StgRec *rec) {
     Stg_leash_obj_hover(rec);
 }
 
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 void Stg_leash_obj_pick_wander(StgRec *rec);
-/* d = func_800302E4(&pos, the vector at +0x364) >> 7, stored at +0x350. f09 0: when d >= f0D and f0D != 0, f09++; otherwise reset (below). f09 1: f56 is advanced by
+/* d = Math_distance_3s16_rec(&pos, the vector at +0x364) >> 7, stored at +0x350. f09 0: when d >= f0D and f0D != 0, f09++; otherwise reset (below). f09 1: f56 is advanced by
  * func_80031BEC toward the point at +0x364 (with f56 and f64, & 0xFFF); when d < 2 it resets: Stg_leash_obj_pick_wander(rec), f08 = 1, f09 = 0. Always ends with Stg_leash_obj_hover(rec).
  * Slot 3 of the leashed object's state table St03_leash_obj_handlers: once it is f0D or more from home (+0x364) it turns back until it is there, then wanders again. */
 void Stg_leash_obj_return_home(StgRec *rec) {
@@ -434,7 +434,7 @@ void Stg_leash_obj_return_home(StgRec *rec) {
     s32 f0d;
     u8 step; /* codegen: the state byte copy; a 32-bit local gives 7 differing lines, 224 -> 220 B */
 
-    d = func_800302E4((u8 *)&rec->pos, (u8 *)&((StgLeashRec *)rec)->home) >> 7;
+    d = Math_distance_3s16_rec((u8 *)&rec->pos, (u8 *)&((StgLeashRec *)rec)->home) >> 7;
     STG_SET_HALF_PAIR_WORD(rec->f350, rec->f352, d);
     step = rec->f09;
     switch (step) {

@@ -143,7 +143,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -169,7 +169,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St04_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -189,7 +189,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St04_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -223,11 +223,11 @@ s32 func_8001A050(s32 arg0, StgPos *arg1);
 s32 Scene_check_skip_request(void);
 void Camera_init_scene_motion(s32, s32, s32);
 void Camera_reset_to_player(void);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 extern s8 D_800A395C;
-extern u8 D_800BC730[]; /* an object record (PS1-layout) */
-/* A view of the camera object D_800BC730 (m7-subrec23): the eye words at 0x10..0x18.
- * Readers (lw): main Camera_build_eye (D_800BC740..48) and Camera_step_scene_script (its OW(0x10..0x18)).
+extern u8 Camera_eye_object[]; /* an object record (PS1-layout) */
+/* A view of the camera object Camera_eye_object (m7-subrec23): the eye words at 0x10..0x18.
+ * Readers (lw): main Camera_build_eye (Camera_motion_pos_x..48) and Camera_step_scene_script (its OW(0x10..0x18)).
  * The words at 0x40..0x48 stay padding (m7-subrec23fix1): only Camera_step_scene_script reads them as words;
  * Camera_build_eye reads halfwords at 0x42/0x46 and its target words at 0x70..0x78, so no second same-width reader. */
 typedef struct {
@@ -244,7 +244,7 @@ PS1_LAYOUT(St04CamObj, 0x4C);
  * Follow the dialogue and actor exit, or jump to release on cancel.
  * Restore the player and retire the scene actor. */
 void Stg_step_north_gate_camera(StgRec *actor) {
-    St04CamObj *camera = (St04CamObj *)D_800BC730;
+    St04CamObj *camera = (St04CamObj *)Camera_eye_object;
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     SVECTOR *target_pos;
     s32 heading_delta;
@@ -286,8 +286,8 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         actor->f08 = actor->f08 + 1;
         break;
     case 21:
-        if (func_8003A13C() == 0) {
-            func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0x48);
+        if (Camera_is_blending() == 0) {
+            Player_post_request((s32)PS1_A(&actor->pos), 2, 0, 0x48);
             func_800322A8((u8 *)actor, 8, 0);
             actor->f09 = 1;
             actor->f08 = actor->f08 + 1;
@@ -301,7 +301,7 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         break;
     case 23:
         if (Sce_flag_test(0x615U) != 0) {
-            func_80063BC8((s32)PS1_A(&actor->pos), 2, 0, 0x4D);
+            Player_post_request((s32)PS1_A(&actor->pos), 2, 0, 0x4D);
             func_800322A8((u8 *)actor, 8, 0);
             actor->f09 = 1;
             actor->f08 = actor->f08 + 1;
@@ -356,10 +356,10 @@ void Stg_step_north_gate_camera(StgRec *actor) {
         }
         break;
     case 29:
-        if (func_8003A13C() == 0) {
+        if (Camera_is_blending() == 0) {
             D_800A395C = 1;
             Camera_reset_to_player();
-            func_80042314((u8 *)player);
+            Actor_work_clear((u8 *)player);
             player->f00 |= 2;
             func_80031824((u8 *)actor);
         }
@@ -1109,7 +1109,7 @@ void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
         break;
     case 20:
         if (Sce_flag_test(0x611U) != 0) {
-            func_80063BC8((s32)PS1_A(&obj->pos), 2, 0, 0x49);
+            Player_post_request((s32)PS1_A(&obj->pos), 2, 0, 0x49);
             func_800322A8((u8 *)obj, 8, 0);
             obj->f09 = 1;
             obj->f08 = obj->f08 + 1;
@@ -1123,7 +1123,7 @@ void Stg_step_north_gate_tutorial_actor(StgRec *obj) {
         break;
     case 22:
         if (Sce_flag_test(0x613U) != 0) {
-            func_80063BC8((s32)PS1_A(&obj->pos), 2, 0, 0x4B);
+            Player_post_request((s32)PS1_A(&obj->pos), 2, 0, 0x4B);
             func_800322A8((u8 *)obj, 8, 0);
             obj->f09 = 1;
             obj->f08 = obj->f08 + 1;
@@ -2000,9 +2000,9 @@ void Stg_award_a_wait(StgRec *obj) {
 }
 
 s32 func_80042238(u8 *);
-/* Award object A, entry 1: holds the player (kind 3); when Stg_award_a_ready posts f0E through func_80063BC8 (f0D 0) or shows the item / Zenny
+/* Award object A, entry 1: holds the player (kind 3); when Stg_award_a_ready posts f0E through Player_post_request (f0D 0) or shows the item / Zenny
  * message (Moji_start_row_message modes 0 / 1) and sets scene flag 0x400 + f0C, else the empty message (mode 2); then waits for the message window
- * (D_80098A58 mask 0x08000000) and releases the player (func_80042314). The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
+ * (D_80098A58 mask 0x08000000) and releases the player (Actor_work_clear). The same function as st05's Stg_award_a_give (identical asm: tools/families.py). */
 void Stg_award_a_give(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     /* NEEDED (formlint): local `v`: s8 -> s32: 24 differing lines, size 480 -> 476 B. */
@@ -2027,7 +2027,7 @@ void Stg_award_a_give(StgRec *obj) {
             v = obj->f0D;
             if (v == 0) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
-                func_80063BC8(PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
+                Player_post_request(PS1_A(&obj->f38), 2, 0, (s8)obj->f0E);
             } else if (v != 1) {
                 if (v & 0x80) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
@@ -2049,7 +2049,7 @@ void Stg_award_a_give(StgRec *obj) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_80042314((u8 *)pl);
+            Actor_work_clear((u8 *)pl);
             pl->f184 = 0;
             pl->f00 |= 2;
             obj->f09 = 0;

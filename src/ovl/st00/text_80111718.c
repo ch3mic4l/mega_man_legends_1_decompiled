@@ -60,7 +60,7 @@ extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses 
 extern u8 St00_texture_frame_u[], St00_texture_frame_v[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
 extern u32 St00_anim_scripts[]; /* the second animation script table (Stg_anim_start) */
-void func_800319F4(u8 *arg0);
+void Pool_defer_classC0_free(u8 *arg0);
 s32 Stg_anim_advance(StgAnim *);
 void Stg_anim_palette_step(StgAnim *);
 extern u16 St00_anim_palette_bases[], St00_anim_palette_counts[], St00_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
@@ -98,7 +98,7 @@ void func_800318D8(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
-extern u32 D_8009888C;
+extern u32 Pool_player_in_use;
 extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
 /* The table at D_80164004 (outside this overlay's own data, loaded with the stage chunk): 8-byte entries of x, y, w, h and a
  * word; the original addresses each field as a symbol of its own. */
@@ -124,7 +124,7 @@ extern s8 D_800C356C[], D_800C3570[];
 extern s16 D_800C3560[], D_800C3562[], D_800C3564[], D_800C356A[];
 extern u8 D_800C3571[];
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void Cd_enqueue_4_id(u32);
 void Cd_enqueue_2(s32, s32, s32);
 s32 Cd_is_reading(void);
@@ -426,7 +426,7 @@ void Stg_watch_init(StgRec *obj) {
 
 /* MATCHING since m7-fableswarm1 (FUNCTIONAL before); its functest is kept (src/pc/functest/st00_Stg_watch_update.c). */
 extern u8 St00_watch_spawn_pairs[], St00_watch_first_spawn_id[];
-extern u32 D_800987E8, D_80098B20, D_800987CC, D_800989CC;
+extern u32 Pool_class20_in_use, Pool_class40_in_use, Pool_class60_in_use, Pool_classE0_in_use;
 extern u32 D_801224E0, D_801224DC, D_801224E4, D_801224E8;
 s32 Pool_class_of_id(u32 arg0);
 void func_8001DA8C(u32);
@@ -464,7 +464,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x20: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800987E8 ^ D_801224E0) & D_801224E0;
+                                work_b = (Pool_class20_in_use ^ D_801224E0) & D_801224E0;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -479,7 +479,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x40: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_80098B20 ^ D_801224DC) & D_801224DC;
+                                work_b = (Pool_class40_in_use ^ D_801224DC) & D_801224DC;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -494,7 +494,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0x60: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800987CC ^ D_801224E4) & D_801224E4;
+                                work_b = (Pool_class60_in_use ^ D_801224E4) & D_801224E4;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -509,7 +509,7 @@ void Stg_watch_update(StgRec *rec) {
                             case 0xE0: {
                                 StgRec *object = (StgRec *)func_80036294(*code);
 
-                                work_b = (D_800989CC ^ D_801224E8) & D_801224E8;
+                                work_b = (Pool_classE0_in_use ^ D_801224E8) & D_801224E8;
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
@@ -536,7 +536,7 @@ void Stg_watch_update(StgRec *rec) {
                 do {
                     switch (Pool_class_of_id(*code)) {
                     case 0x20:
-                        work_b = (D_800987E8 ^ D_801224E0) & D_801224E0;
+                        work_b = (Pool_class20_in_use ^ D_801224E0) & D_801224E0;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -544,7 +544,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0x40:
-                        work_b = (D_80098B20 ^ D_801224DC) & D_801224DC;
+                        work_b = (Pool_class40_in_use ^ D_801224DC) & D_801224DC;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -552,7 +552,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0x60:
-                        work_b = (D_800987CC ^ D_801224E4) & D_801224E4;
+                        work_b = (Pool_class60_in_use ^ D_801224E4) & D_801224E4;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -560,7 +560,7 @@ void Stg_watch_update(StgRec *rec) {
                         code += 2;
                         break;
                     case 0xE0:
-                        work_b = (D_800989CC ^ D_801224E8) & D_801224E8;
+                        work_b = (Pool_classE0_in_use ^ D_801224E8) & D_801224E8;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
                             func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
@@ -577,10 +577,10 @@ void Stg_watch_update(StgRec *rec) {
             entry_addr += sizeof(StgWatch);
         } while (PS1_P(StgWatch, entry_addr)->end != -1);
     }
-    D_801224E0 = D_800987E8;
-    D_801224DC = D_80098B20;
-    D_801224E4 = D_800987CC;
-    D_801224E8 = D_800989CC;
+    D_801224E0 = Pool_class20_in_use;
+    D_801224DC = Pool_class40_in_use;
+    D_801224E4 = Pool_class60_in_use;
+    D_801224E8 = Pool_classE0_in_use;
 }
 
 /* MATCHING; its PC behaviour is checked by the native test src/pc/functest/st00_Stg_watch_spawn_list.c (pc_functest). */
@@ -888,18 +888,18 @@ void Stg_tile_trigger_init(StgRec *rec) {
     w[12] = func_8003AC24(*PS1_KUSEG_P(s32, w[11] & PSX_TAG_ADDR_MASK) & ~0x1000);
 }
 
-extern u32 D_800BE6D8[];
+extern u32 Effect_sprite_queue[];
 extern u8 St00_tile_trigger_sprite_red_levels[];
 
 /* A state handler of a stage-object record. Event 0x7B1 set, the tile of the player's point (Map_cell_tile) equal to the word +0x44 and the flag
  * 0x7E0 + (signed byte +0xD) clear: state byte +8 = 2, +0xB = 0x10, event 0x7B2 and the sound/effect 0x105 at the record's point (+0x38). Then, with the
  * signed byte +0xD equal to 4, the byte +3 non-zero and the event 0x7E1 set: a 0x28-byte effect record is taken from the primitive buffer (scratchpad 0x70) and
- * queued in D_800BE6D8 (count D_800988FC, drawn by Effect_draw_queued_sprites): its word +4 is St00_tile_trigger_sprite_red_levels[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
+ * queued in Effect_sprite_queue (count Effect_sprite_queue_count, drawn by Effect_draw_queued_sprites): its word +4 is St00_tile_trigger_sprite_red_levels[byte +9] | 0x2E000000 (byte +9 counted up modulo 16), +8 and +0x10 the
  * corner (0x4F80, -0x216, 0x2BF0) as two words, +0xC colour 0x3EC0E0E0, +0x14 0x25E0FF, +0x18 0x20, +0x1C 0xFFE0, +0x20 0, +0x24 0xFFFF. The upper half of the
  * word at +0x10 (bytes +0x12 and +0x13) is stack residue in the original, which never writes the corner's fourth halfword; it is 0 on the host. */
 typedef struct {
     u32 w0, w4, w8, wC, w10, w14, w18, w1C, w20, w24;
-} Fx28; /* PS1-layout: the 0x28-byte effect record of D_800BE6D8 */
+} Fx28; /* PS1-layout: the 0x28-byte effect record of Effect_sprite_queue */
 STATIC_ASSERT(sizeof(Fx28) == 0x28, fx28_size);
 
 /* FAKEMATCH(ps1-split, frame-pad, carry-temp, edited body): the corner's x/y pair is read as one word (PS1_GET_HALF_PAIR_WORD) and its z halfword is stored into a word whose upper half the original leaves unset (PS1_SET_WORD_HALF, PS1_RESIDUE; R1/R2, user 2026-11-19); the frame is 48 bytes larger than the C needs (pad local, refused for MATCHING 2026-11-07); z_word loads corner.vz_word early, is held across the six packet-field stores (wC, w1C, w24, w14, w18, w20) and is used only for the final p->w10 store (a carry temp, [M15]/[M39], refused 2026-11-02; [P3] carry-temp class). Functest: st00_Stg_tile_trigger_wait. */
@@ -924,12 +924,12 @@ void Stg_tile_trigger_wait(StgRec *rec) {
     }
     if (rec->f0D == 4 && rec->f03 != 0 && Sce_flag_test(0x7E1U) != 0) {
         u32 *prim_ptr = (u32 *)MEMMAP_PTR(SCRATCHPAD(0x70));
-        s32 n = D_800988FC;
+        s32 n = Effect_sprite_queue_count;
         u32 a = *prim_ptr;
         p = PS1_P(Fx28, a);
-        D_800BE6D8[n] = a;
+        Effect_sprite_queue[n] = a;
         *prim_ptr = a + 0x28;
-        D_800988FC = n + 1;
+        Effect_sprite_queue_count = n + 1;
         PS1_ORDER(); /* the record may lie on the count word: byte +9 is loaded after the count store */
         t = rec->f09;
         x = St00_tile_trigger_sprite_red_levels[t];
@@ -1574,7 +1574,7 @@ void St00_spawn_land_fx(StgRec *rec);
 void St00_spawn_fx_at_random_side(StgRec *rec);
 
 /* The word at 0x44 (16.16) grows by 0x14E80 per call and adds its high half to f38.y; once that is positive: St00_spawn_land_fx, the scroll word
- * D_800BC744[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
+ * Camera_motion_pos_y[0] moves by 0x100000 and state++; until then one call in four (rand() & 3) runs St00_spawn_fx_at_random_side. */
 void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     s32 v = *(s32 *)&rec->vel_x; /* PS1-layout: the word at 0x44 */
     v += 0x14E80;
@@ -1582,7 +1582,7 @@ void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     rec->f38.y += v >> 16;
     if (rec->f38.y > 0) {
         St00_spawn_land_fx(rec);
-        D_800BC744[0] += 0x100000;
+        Camera_motion_pos_y[0] += 0x100000;
         rec->state++;
     } else {
         if ((rand() & 3) == 0) {
@@ -1591,10 +1591,10 @@ void St00_step_fall_to_y0_then_land_fx(StgRec *rec) {
     }
 }
 
-/* State 2 of the state table St00_fall_land_state_handlers (after St00_step_fall_to_y0_then_land_fx): the scroll word D_800BC744 (16.16) loses 0x10; the same function as St00_scroll_back_16_and_advance_b. */
-/* Adds 0xFFF00000 to the word D_800BC744[0]; state++. */
+/* State 2 of the state table St00_fall_land_state_handlers (after St00_step_fall_to_y0_then_land_fx): the scroll word Camera_motion_pos_y (16.16) loses 0x10; the same function as St00_scroll_back_16_and_advance_b. */
+/* Adds 0xFFF00000 to the word Camera_motion_pos_y[0]; state++. */
 void St00_scroll_back_16_and_advance_a(StgRec *rec) {
-    D_800BC744[0] += 0xFFF00000;
+    Camera_motion_pos_y[0] += 0xFFF00000;
     rec->state++;
 }
 
@@ -1694,14 +1694,14 @@ void St00_step_model_texture_frames(StgRec *rec) {
 
 void St00_spawn_effect_beside_source(StgRec *rec);
 
-/* A tick of the state family after St00_step_model_texture_frames: every seventh call (fD) it clears fD, state++ and moves the scroll word D_800BC744[0] by 0x100000;
+/* A tick of the state family after St00_step_model_texture_frames: every seventh call (fD) it clears fD, state++ and moves the scroll word Camera_motion_pos_y[0] by 0x100000;
  * f38.z goes down by 0x49 each call, and one call in four (rand() & 3) runs St00_spawn_effect_beside_source. */
 void St00_tick_scroll_and_spawn_side_effects(StgRec *rec) {
     rec->f0D++;
     if (rec->f0D == 7) {
         rec->f0D = 0;
         rec->state++;
-        D_800BC744[0] += 0x100000;
+        Camera_motion_pos_y[0] += 0x100000;
     }
     rec->f38.z -= 0x49;
     if ((rand() & 3) == 0) {
@@ -1709,10 +1709,10 @@ void St00_tick_scroll_and_spawn_side_effects(StgRec *rec) {
     }
 }
 
-/* State 3 of the state table St00_texture_scroll_state_handlers: the scroll word D_800BC744 (16.16) loses 0x10; the same function as St00_scroll_back_16_and_advance_a. */
-/* Adds 0xFFF00000 to the word D_800BC744[0]; state++. */
+/* State 3 of the state table St00_texture_scroll_state_handlers: the scroll word Camera_motion_pos_y (16.16) loses 0x10; the same function as St00_scroll_back_16_and_advance_a. */
+/* Adds 0xFFF00000 to the word Camera_motion_pos_y[0]; state++. */
 void St00_scroll_back_16_and_advance_b(StgRec *rec) {
-    D_800BC744[0] += 0xFFF00000;
+    Camera_motion_pos_y[0] += 0xFFF00000;
     rec->state++;
 }
 

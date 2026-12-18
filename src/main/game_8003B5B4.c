@@ -13,7 +13,7 @@
 #include "scene.h" /* GameWork (the typed view of Game_work) */
 #include "stage_id.h"
 extern u8 Stage_downtown_setup_request, Stage_city_hall_setup_request; /* Game_work +0x64 / +0x65, the request bytes: plain u8 scalars in this -G0 unit (each access its own lui, as the asm; scene.h) */
-extern u32 D_80089F64[], Stage_downtown_choice_tag[], Stage_city_hall_level_tag_0[], Stage_city_hall_level_tag_1[], Stage_city_hall_level_tag_2[], Stage_city_hall_choice_tag[]; /* outside the gp window: [] */
+extern u32 Stage_downtown_level_tag[], Stage_downtown_choice_tag[], Stage_city_hall_level_tag_0[], Stage_city_hall_level_tag_1[], Stage_city_hall_level_tag_2[], Stage_city_hall_choice_tag[]; /* outside the gp window: [] */
 void Stage_apply_record_level(u32 *rec, u32 limit, u32 tag, s32 stage, s32 flag);
 void Stage_apply_city_hall_level(u32 *rec, u32 limit, u32 tag, s32 stage);
 s32 Stage_choice_get(s32 rec);
@@ -32,7 +32,7 @@ void Stage_choice_setup(void) {
     if ((u32)((u8)D_800C1B10[0].stage - 5) < 2) {
         if (D_800C1B10[0].stage == STAGE_DOWNTOWN && Stage_downtown_setup_request != 0) {
             Stage_downtown_setup_request = 0;
-            Stage_apply_record_level(&D_800C1B10[0].f34, 0xC8, D_80089F64[0], 5, 0x240);
+            Stage_apply_record_level(&D_800C1B10[0].f34, 0xC8, Stage_downtown_level_tag[0], 5, 0x240);
             tag = Stage_downtown_choice_tag[0];
             remaining_units = (u32)D_800C1B10[0].f38 / 150;
             for (i = 1; i < 0x800; i++) {

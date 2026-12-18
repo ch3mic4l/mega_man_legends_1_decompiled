@@ -59,8 +59,8 @@ extern s16 D_80092348[1025]; /* libgte's quarter-wave table: rsin / rcos read it
 #define CLR 0x0015BC00u     /* STAGE_CLEAR_LOW_FIRST in ps1ram */
 #define CLR_BYTES 0x200u
 #define DCOUNT 0x0009886Cu /* Map_tile_queue_count */
-#define G_L0 0x000A39A0u   /* D_800A39A0 (word) */
-#define G_L8 0x000A39A8u   /* D_800A39A8 (word) */
+#define G_L0 0x000A39A0u   /* Camera_follow_position (word) */
+#define G_L8 0x000A39A8u   /* Camera_follow_position_z (word) */
 #define G_PITCH 0x000A3A10u /* Camera_view_angles (halfword) */
 #define G_YAW 0x000A3A12u   /* Camera_view_yaw (halfword) */
 #define TAB1 0x00097C78u    /* D_80097C78 */

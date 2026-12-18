@@ -84,7 +84,7 @@ PROBE_SYMBOLS = {
 }
 TRACE_SYMBOLS = ("VSync", "DrawSync", "PutDispEnv", "DrawOTag", "CdControl", "CdControlB", "Cd_ready_cb_ring", "Cd_ready_cb_buffer",
                  "Cd_sync_cb", "Cd_state_read_chunks",
-                 "Cd_state", "Cd_state_ticks", "Cd_result", "D_80098AB8")    # the calls and the loader's words the pass trace counts (redux/frame_probe.lua, TRACE_CALLS)
+                 "Cd_state", "Cd_state_ticks", "Cd_result", "Cd_last_status")    # the calls and the loader's words the pass trace counts (redux/frame_probe.lua, TRACE_CALLS)
 LIVE_FRAMES = 1_000_000           # the smoke's own end of a run (450 live frames by default) is out of the way: the probe ends the run, a moment as late as the
                                   # door scene (about 2,200 vsyncs after the stage's chunk is in) would otherwise never come
 LOOP_TOP_OFFSET = 0x58            # .L80011CE8 - Game_run_frame_loop: the frame loop's first instruction, where PC_HOOK(frame) stands

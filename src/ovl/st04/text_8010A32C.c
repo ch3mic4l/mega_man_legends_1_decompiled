@@ -137,7 +137,7 @@ void Stg_near_mode1_pick(StgRec *arg0);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_mode1_walk(StgRec *arg0);
 void Stg_near_mode1_wait(StgRec *arg0);
-s32 func_80031D5C(s32, s32, s32);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void Stg_near_mode1_turn_around(StgRec *arg0);
 void Stg_near_mode1_leg_end_turn(StgRec *arg0);
 void Stg_near_mode1_action_start(StgRec *arg0);
@@ -163,7 +163,7 @@ void Stg_wander_turn(StgRec *arg0);
 void Stg_wander_turn_away(StgRec *arg0);
 extern u32 St04_near_mode4_step_handlers[];
 void Stg_near_mode4_run(StgRec *arg0);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_near_mode4_face_begin(StgRec *arg0);
 extern u32 D_80098A58;
 extern s8 D_800987B0[];
@@ -183,7 +183,7 @@ void Stg_near_mode6_behind_wait(StgRec *arg0);
 void Stg_near_mode6_behind_end(StgRec *arg0);
 extern u32 St04_near_mode7_step_handlers[];
 void Stg_near_mode7_run(StgRec *arg0);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 void Stg_near_mode7_request_post(StgRec *arg0);
 s32 Camera_move_end_scene_restore(void);
 void Stg_near_mode7_face_track(StgRec *arg0);
@@ -255,11 +255,11 @@ s32 St04_actor_in_scene_bounds(StgRec *arg0);
 void St04_wait_child_in_scene_bounds(StgRec *arg0);
 void Scene_add_fade_step(s32);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 
 /* Sub-state machine (f09) of the record: waits for the message/pause bits of D_80098A58, hands the player to
  * kind 3, sets the player's f448 timer, requests the messages 0xD2 and 0xD3 of slot 0, and at the end restores
- * the player (func_80042314) and flags it (f00 bit 1) once the stage is idle (func_8003A13C); every step
+ * the player (Actor_work_clear) and flags it (f00 bit 1) once the stage is idle (Camera_is_blending); every step
  * advances f09 when done. */
 void St04_step_held_player_messages_D2_D3(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -299,8 +299,8 @@ void St04_step_held_player_messages_D2_D3(StgRec *obj) {
         }
         break;
     case 6:
-        if (func_8003A13C() == 0) {
-            func_80042314((u8 *)pl);
+        if (Camera_is_blending() == 0) {
+            Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
             Scene_add_fade_step(0x1A);
             obj->f09 = obj->f09 + 1;

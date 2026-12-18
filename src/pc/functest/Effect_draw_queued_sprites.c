@@ -1,10 +1,10 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived layout offsets, depths, slot numbers, screen words and tag lengths of the rows. */
-/* Equivalence test of the FUNCTIONAL `Effect_draw_queued_sprites` (src/main/game_8002D004.c), pattern T of the ptrorder audit: draws the effect records queued in D_800BE6D8 (count in
- * D_800988FC, reset to 0) as primitives built in place in the records themselves, linked into the ordering table at scratchpad 0x3C. Stage21 fixture rule (rendtest.h):
+/* Equivalence test of the FUNCTIONAL `Effect_draw_queued_sprites` (src/main/game_8002D004.c), pattern T of the ptrorder audit: draws the effect records queued in Effect_sprite_queue (count in
+ * Effect_sprite_queue_count, reset to 0) as primitives built in place in the records themselves, linked into the ordering table at scratchpad 0x3C. Stage21 fixture rule (rendtest.h):
  * complete images, literal rows, the asm model, random sweeps, controls.
  *
- * The asm (Effect_draw_queued_sprites.s), transcribed as `model()`: the identity matrix (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0) is stored at scratchpad 0x100, the count D_800988FC is read
- * and then set to 0, the eight words at scratchpad 0x08 (the camera matrix and translation) go into the control registers 0..7. Per record (the address from D_800BE6D8):
+ * The asm (Effect_draw_queued_sprites.s), transcribed as `model()`: the identity matrix (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0) is stored at scratchpad 0x100, the count Effect_sprite_queue_count is read
+ * and then set to 0, the eight words at scratchpad 0x08 (the camera matrix and translation) go into the control registers 0..7. Per record (the address from Effect_sprite_queue):
  *  - a quad (byte 7 of the record, = the top byte of the word at +4, has 1 in its top three bits): V0 = the words at +8 and +0x10 (z = the low half), `mvmva 1,0,0,0,0`, MAC1..3
  *    (x, y, depth); dropped (next record) when the halfword at scratchpad 6 times 4 is below the depth (signed) or the depth is below 0xC0; RTPS, SXY2 off the window (sx + 0x160 or
  *    sy + 0x88 over 0x400 as a halfword) drops it too; otherwise the identity matrix and a zero translation are loaded from scratchpad 0x100, the radius r (the word at +0x18) gives
@@ -30,8 +30,8 @@
 
 void Effect_draw_queued_sprites(void);
 
-#define COUNT 0x000988FCu /* D_800988FC */
-#define LIST 0x000BE6D8u  /* D_800BE6D8 */
+#define COUNT 0x000988FCu /* Effect_sprite_queue_count */
+#define LIST 0x000BE6D8u  /* Effect_sprite_queue */
 #define FOG 0x000C0DC0u   /* Fog_depth_factors */
 #define RECN(i) (LT_PRIM + 0x40u * (i)) /* the i-th record, inside the window's buffer region (64 bytes apart) */
 #define MAXREC 8

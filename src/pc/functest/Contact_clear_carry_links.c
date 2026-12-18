@@ -4,8 +4,8 @@
  * The expectation comes from the original asm, read instruction by instruction (Contact_clear_carry_links.s of the matching build's split):
  *
  *   - four passes in this order, each with its own in-use word loaded once, just before that pass's loop (the first pass's word at the function's start): pool 1
- *     is the 2 players' records of Player_work (0x5F4 bytes apart) with the word D_8009888C; pool 2 the 16 records at D_8009F108 (0x3C0 apart) with
- *     D_800987E8; pool 3 the 4 records at D_800C3580 (0x5A4 apart) with D_80098B20; pool 4 the 32 records at D_8009CF88 (0x10C apart) with D_800987CC;
+ *     is the 2 players' records of Player_work (0x5F4 bytes apart) with the word Pool_player_in_use; pool 2 the 16 records at D_8009F108 (0x3C0 apart) with
+ *     Pool_class20_in_use; pool 3 the 4 records at Pool_class40_records (0x5A4 apart) with Pool_class40_in_use; pool 4 the 32 records at Pool_class60_records (0x10C apart) with Pool_class60_in_use;
  *   - in a pass the record index i runs from 0 to the count minus 1; the word is shifted left by i (a variable shift: only the low 5 bits of the count
  *     matter, and i is below 32) and a SIGNED test of the result for negative picks the record: bit 31 - i of the word. Record i is passed to the callee
  *     with arg0 unchanged (a 32-bit value) as its first argument and the record's address as its second; the bits above the pool's count (the word's low
@@ -37,10 +37,10 @@ typedef struct {
 } Pool;
 
 static const Pool POOLS[4] = {
-    {0x000B51B0u, 0x5F4u, 2, 0x0009888Cu}, /* Player_work, D_8009888C */
-    {0x0009F108u, 0x3C0u, 16, 0x000987E8u}, /* D_8009F108, D_800987E8 */
-    {0x000C3580u, 0x5A4u, 4, 0x00098B20u},  /* D_800C3580, D_80098B20 */
-    {0x0009CF88u, 0x10Cu, 32, 0x000987CCu}, /* D_8009CF88, D_800987CC */
+    {0x000B51B0u, 0x5F4u, 2, 0x0009888Cu}, /* Player_work, Pool_player_in_use */
+    {0x0009F108u, 0x3C0u, 16, 0x000987E8u}, /* D_8009F108, Pool_class20_in_use */
+    {0x000C3580u, 0x5A4u, 4, 0x00098B20u},  /* Pool_class40_records, Pool_class40_in_use */
+    {0x0009CF88u, 0x10Cu, 32, 0x000987CCu}, /* Pool_class60_records, Pool_class60_in_use */
 };
 
 #define MARGIN 0x40u

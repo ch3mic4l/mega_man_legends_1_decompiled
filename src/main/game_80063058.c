@@ -98,7 +98,7 @@ s32 Dbg_menu_step_normal_weapon(DbgMenuRec *rec) {
 }
 extern u32 Debug_menu_headgear_row_flags[][4]; /* extent: two rows, as Debug_menu_normal_weapon_row_flags */
 extern u8 Debug_menu_headgear_row_texts[][16]; /* extent: two rows, as Debug_menu_normal_weapon_row_texts */
-extern s8 D_800B531A;
+extern s8 Player_headgear_setting;
 
 /* Handles the two headgear rows in Debug_menu_headgear_row_texts from slot 2 of Debug_menu_panel_handlers.
  * Draws and moves the cursor, writes the checked row to Player_work and requests
@@ -159,8 +159,8 @@ s32 Dbg_menu_step_headgear(DbgMenuRec *menu) {
         }
         return 0;
     case 3:
-        if (cursor->prev != PS1_RAM_REF(s8, D_800B531A)) {
-            PS1_RAM_REF(s8, D_800B531A) = cursor->prev;
+        if (cursor->prev != PS1_RAM_REF(s8, Player_headgear_setting)) {
+            PS1_RAM_REF(s8, Player_headgear_setting) = cursor->prev;
             Stage_sync_player_sounds();
             Cd_wait_idle();
         }
@@ -187,7 +187,7 @@ s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec) {
         for (row = 0; row < 2; row++) {
             Debug_menu_pad_layout_row_flags[row][0] &= 0xFFFBFFFF;
         }
-        cursor->prev = D_800C1B64[0];
+        cursor->prev = Game_pad_mask_selection[0];
         Debug_menu_pad_layout_row_flags[(u16)cursor->prev][0] |= 0x40000;
     case 2:
         selection = rec->sel;
@@ -230,9 +230,9 @@ s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec) {
         }
         return 0;
     case 3:
-        if ((u16)cursor->prev != D_800C1B64[0]) {
+        if ((u16)cursor->prev != Game_pad_mask_selection[0]) {
             Actor_pad_masks_load((CornerRec *)D_800B51B0, (u16)cursor->prev);
-            D_800C1B64[0] = cursor->prev;
+            Game_pad_mask_selection[0] = cursor->prev;
         }
         return 0;
     default:
@@ -243,7 +243,7 @@ s32 Dbg_menu_step_pad_layout(DbgMenuRec *rec) {
 
 extern u32 Debug_menu_size_choice_row_flags[][4]; /* extent: two rows (SMALL, BIG), as Debug_menu_normal_weapon_row_flags */
 extern u8 Debug_menu_size_choice_row_texts[][16]; /* extent: two rows, as Debug_menu_normal_weapon_row_texts */
-extern u8 D_800B531B; /* read signed (lb) */
+extern u8 Player_start_setting_flags; /* read signed (lb) */
 
 /* Slot 4 of the debug menu dispatches the SMALL and BIG rows.
  * The cursor moves independently of the checked row until confirm.
@@ -303,8 +303,8 @@ s32 Dbg_menu_step_size_choice(DbgMenuRec *rec) {
         }
         return 0;
     case 3:
-        if (cursor->prev != (s8)PS1_RAM_REF(s8, D_800B531B)) {
-            PS1_RAM_REF(s8, D_800B531B) = cursor->prev;
+        if (cursor->prev != (s8)PS1_RAM_REF(s8, Player_start_setting_flags)) {
+            PS1_RAM_REF(s8, Player_start_setting_flags) = cursor->prev;
             Stage_sync_player_sounds();
             Cd_wait_idle();
         }

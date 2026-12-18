@@ -1,6 +1,6 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are slot numbers, mask bits and expected masks derived by hand. */
 /* Equivalence test of the FUNCTIONAL `Pool_defer_classE0_free` (src/main/game_80031618.c): frees a slot of the 32-slot pool at Pool_classE0_records (0x50 bytes per slot): slot n =
- * (arg - Pool_classE0_records) / 0x50; the word Pool_classE0_pending gets the bit 0x80000000 >> n, then is ANDed with the word D_800989CC, and the slot's first byte is cleared (the asm,
+ * (arg - Pool_classE0_records) / 0x50; the word Pool_classE0_pending gets the bit 0x80000000 >> n, then is ANDed with the word Pool_classE0_in_use, and the slot's first byte is cleared (the asm,
  * Pool_defer_classE0_free.s of the matching build's split: the or-mask is loaded, then the and-mask, then the two stores). Two independent expectations: (1) the literal rows
  * `fixtures` (slot, the two words, the slot's first byte, the expected Pool_classE0_pending: written from the description above, not from the C); (2) `model()`, the asm's
  * code with its registers over the same bytes (the multiply-by-reciprocal division of the asm replaced by its exact quotient, which is what the C and the asm
@@ -17,17 +17,17 @@
 
 void Pool_defer_classE0_free(u8 *arg0);
 extern u8 Pool_classE0_records[];
-extern u32 Pool_classC0_pending[], Pool_classC0_in_use[], Pool_classE0_pending[], D_800989CC[];
+extern u32 Pool_classC0_pending[], Pool_classC0_in_use[], Pool_classE0_pending[], Pool_classE0_in_use[];
 
 #define TOP (1u << 31)
 #define POOL_LEN (32u * 0x50u)
 
 typedef struct {
     u8 pool[POOL_LEN];
-    u32 words[4]; /* Pool_classC0_pending, Pool_classC0_in_use, Pool_classE0_pending, D_800989CC */
+    u32 words[4]; /* Pool_classC0_pending, Pool_classC0_in_use, Pool_classE0_pending, Pool_classE0_in_use */
 } Snap;
 
-static u32 *const wp[4] = {Pool_classC0_pending, Pool_classC0_in_use, Pool_classE0_pending, D_800989CC};
+static u32 *const wp[4] = {Pool_classC0_pending, Pool_classC0_in_use, Pool_classE0_pending, Pool_classE0_in_use};
 
 static void take(Snap *s) {
     int i;
@@ -51,7 +51,7 @@ static void model(int n, u8 *arg0) {
 
     v1 = TOP >> ((n + model_broken) & 31);
     v0 = Pool_classE0_pending[0];
-    a1 = D_800989CC[0];
+    a1 = Pool_classE0_in_use[0];
     v0 |= v1;
     Pool_classE0_pending[0] = v0;
     v0 &= a1;

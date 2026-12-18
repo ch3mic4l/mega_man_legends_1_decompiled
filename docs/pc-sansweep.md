@@ -197,7 +197,7 @@ One cause (R14) is left as a proposed task. The other stops are K1 and K2 again.
 - **R14: left, proposed task.**
   - **What happens.** In stage 26 areas 12 and 13, the area's message data at `STAGE_MSG_DATA` (0x80153000) is all zero after the
     Continue. Area 0 has it.
-  - A stage request opens a window on that data (`Player_step_request` → `func_80053A08` → `func_8005382C`), so the text is 0x80153000
+  - A stage request opens a window on that data (`Player_step_request` → `func_80053A08` → `Moji_start_slot_message`), so the text is 0x80153000
     itself. The parser walks about 36 KB of RAM as text and meets byte 0xF3. The original's command table really maps 0xF3 to
     `Moji_draw_89_color`: `Moji_command_handlers[0xF3]` = 0x80054694 in the EXE's data.
   - That handler reads `draw[1]` with `draw` = 0x801FFFFF, which is RAM 0x200000. On the PS1 that is the RAM mirror, so it reads
@@ -384,7 +384,7 @@ window 0x14). On this first title:
 - On the second title, after one more attract cycle, the random presses of seed 5 reached Continue (START, DOWN 101 passes later,
   CROSS 23 after that). That run is the one death → GAME OVER → Continue in this sweep.
 
-**Answer (m7-gotitle1, 2026-11-11): Redux does the same; the "first title" is the opening intro.** The title object (`D_80098AA8`,
+**Answer (m7-gotitle1, 2026-11-11): Redux does the same; the "first title" is the opening intro.** The title object (`Title_task_rec`,
 kind byte +0, step +1) was traced on both sides after the same death from the same card. After GAME OVER the attract demo runs, then
 the title task starts by itself and shows "PRESS START BUTTON" (kind 2) for 900 passes (PC 5,522 to 6,422), with `Game_stage` still 7
 then 0. Then it times out to the opening intro ("In a world covered by endless...", stage 1 window 0x14), which is what the sweep called

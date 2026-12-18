@@ -237,7 +237,7 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  *
  * PS1_GET_BYTES_SVECTOR(p): the SVECTOR the original copies (lwl/lwr, the struct's 2-byte alignment) out of eight bytes of a
  * declared byte array (FP6-Q1 (a), user 2026-12-02; the "incompatible-view" form, R1: `*(SVECTOR *)&pool[off + 0xAC]`, a slot of
- * the 32-slot pool D_8009CF88 that every unit declares as bytes). PC: vx, vy, vz and pad each from its two bytes in the PS1's
+ * the 32-slot pool Pool_class60_records that every unit declares as bytes). PC: vx, vy, vz and pad each from its two bytes in the PS1's
  * little-endian order (ps1_get_bytes_svector_, include/psyq/libgte.h). p a `u8 *` into the byte array, evaluated once.
  *
  * PS1_COPY_OVERLAP(dst, src): the struct copy the original makes from *src to *dst, two pointers to objects of one size that

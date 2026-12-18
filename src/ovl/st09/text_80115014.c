@@ -66,7 +66,7 @@ void Stg_actor_with_children_step(StgRec *arg0);
 extern u32 St09_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *h);
 void St09_defer_record_3C0_free_8098(StgRec *h);
-void func_80063BC8(s32 a, s32 b, s32 c, s32 d);
+void Player_post_request(s32 a, s32 b, s32 c, s32 d);
 extern s32 D_80098A58;
 void Stg_step_husband_dialogue_cue(StgRec *arg0);
 void St09_defer_record_3C0_free_8C70(u8 *arg0);
@@ -457,7 +457,7 @@ void St09_update_pacing_object(StgRec *rec) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St09_defer_record_10C_free_5BD0(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -800,11 +800,11 @@ void Stg_leaper_turn_back_start(StgRec *r) {
     ((StgTurnMotionRec *)r)->motion.target_heading = (r->f56 + 0x800) & 0xFFF;
 }
 
-extern u32 D_80098928;
+extern u32 Stage_class_60_kind_table;
 /* Leap off an edge (Stg_leaper_check_blocked, fEC bit 2) or at the end of an approach: forward speed f44 = 0x180,
  * upward speed f46 = -0x200 (negative Y is up), gravity f4E = 0x50, nose up f54 = 0xE80, sound 0x15C at the position,
  * airborne f74 = 1, one move (func_8002FEA4) and f46 += f4E. +0x108 keeps the state byte of the record at entry f02 of
- * the table D_80098928 holds; then mode 5 (the leap), state 0. Copies: st09, st0e, st13 (family 532). */
+ * the table Stage_class_60_kind_table holds; then mode 5 (the leap), state 0. Copies: st09, st0e, st13 (family 532). */
 void Stg_leaper_leap_start(StgRec *r) {
     u32 st;
 
@@ -816,7 +816,7 @@ void Stg_leaper_leap_start(StgRec *r) {
     r->f74 = 1;
     func_8002FEA4((u8 *)r, (s32)r->vel_x, (s32)r->vel_y, (s32)r->vel_z);
     r->vel_y += r->accel_y;
-    st = PS1_P(StgRec, PS1_P(u32, D_80098928)[r->f02])->state;
+    st = PS1_P(StgRec, PS1_P(u32, Stage_class_60_kind_table)[r->f02])->state;
     r->f09 = 5;
     r->state = 0;
     ((StgTurnMotionRec *)r)->motion.proximity_flags = st;
@@ -1031,7 +1031,7 @@ void Stg_leaper_hit_spin_and_explode(StgRec *r) {
     r->vel_y = (u16)r->vel_y + r->accel_y;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St09_defer_record_10C_free_6BB8(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }

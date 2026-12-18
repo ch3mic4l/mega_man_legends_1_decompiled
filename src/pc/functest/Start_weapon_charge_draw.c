@@ -1,7 +1,7 @@
 /* Equivalence test of the FAKEMATCH(frame-pad) `Start_weapon_charge_draw` (FUNCTIONAL until m7-mainpromo5) (src/main/game_8005ECE0.c): the status strip's two-number draw. Expectation read from the original asm
  * (Start_weapon_charge_draw.s of the matching build's split), instruction by instruction:
  *
- *   - start = the word at scratchpad +0x70 (a PS1 address); cell = the signed halfword at D_800B56AA + n * 8; val = Weapon_get_slot_max_charge(&D_800B51B0, n);
+ *   - start = the word at scratchpad +0x70 (a PS1 address); cell = the signed halfword at Player_weapon_charge + n * 8; val = Weapon_get_slot_max_charge(&D_800B51B0, n);
  *   - nothing else happens when val (signed) is not under 0x7FFF;
  *   - otherwise, with M = 0xFFFFFF: word +4 of start = 0xE100000C, word +8 = 0, word +0 = 0x02000000 | ((start + 0x14) & M); at start + 0x14 a sprite:
  *     word +0 = 0x04000000 | ((start + 0x28) & M), +4 = 0x64808080, +8 = 0x8C00D1, +0xC = 0x3E82F040, +0x10 = 0x80006;
@@ -33,7 +33,7 @@ void Start_weapon_charge_draw(s32 n);
 #define BUF 0x00140000u /* the primitive chain's start (RAM offset) */
 #define DB 0x00150000u  /* the display buffer */
 #define OT (DB + 0x78u)
-#define TBL 0x000B56AAu /* D_800B56AA */
+#define TBL 0x000B56AAu /* Player_weapon_charge */
 #define D_PTR 0x00098934u
 #define SCR_PTR 0x70u
 #define PS1A(off) ((u32)PS1_KSEG0_BASE | (off))

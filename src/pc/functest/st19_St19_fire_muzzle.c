@@ -5,7 +5,7 @@
  *   - v <= 0: r+0x364 := 0x14, r+0x365 := 0, r+0x366 ^= 1, return;
  *   - k := (r+0x366 == 0) ? 4 : 7; p := func_80031518() (a piece record, NULL for none); for a non-NULL p: func_8001A050(0x1B1, r+0x14); p+0 := 3, p+2 := 1, p+4 := 0, p+0xF := 1; the
  *     halfwords p+0x14/0x16/0x18 := the vector r+0x180+8k (x, y - 0x20, z); the words p+0x1C/0x20/0x24 := those halfwords << 16; Position_add_rotated_offset(p+0x14, p+0x1C, (h(0x56) + h(0x350 + 2 sel)) & 0xFFF,
- *     0x770, 0, 0); func_800302E4(player+0x14, r+0x180+8k) (its result is unused); the halfwords player+0xC4/0xC6/0xC8 := player+0x14/0x16/0x18; Effect_set_velocity_toward_point(p, player+0xC4, 0x62);
+ *     0x770, 0, 0); Math_distance_3s16_rec(player+0x14, r+0x180+8k) (its result is unused); the halfwords player+0xC4/0xC6/0xC8 := player+0x14/0x16/0x18; Effect_set_velocity_toward_point(p, player+0xC4, 0x62);
  *   - e := func_80031618(); for a non-NULL e: e+0 := 3, e+2 := 0xF, e+3 := 3, e+0xC := 1, the halfwords e+0x1C/0x1E/0x20 := q+0x14/0x16/0x18, where q = p, or address 0 (low RAM) when p is NULL;
  *   - r+0x364 := 0x14, r+0x365 := 0, r+0x366 ^= 1; when h(0x358) <= 0 and h(0x35A) <= 0 (both): r+0x366 := 0xFF.
  *
@@ -13,7 +13,7 @@
  * calls; the C runs with **recording doubles** (wraps.h; test doubles of pc_functest only) for func_80031518 (ft_hook_func_80031518), func_8001A050, Position_add_rotated_offset (this one logs and then runs
  * the real callee, so the later reads see the moved position) and func_80031618 (ft_hook_debris, FTG_31618); the call logs (kind and arguments, a pointer as its RAM offset) and the
  * whole image must be equal. Effect_set_velocity_toward_point and Position_add_rotated_offset (with its func_80030150, which indexes both array arguments [0..2])
- * run for real in both (pure main-lib functions with their own places); func_800302E4 runs for real in the C only: its result is unused
+ * run for real in both (pure main-lib functions with their own places); Math_distance_3s16_rec runs for real in the C only: its result is unused
  * and it writes nothing, so the test cannot see its arguments. The two pools are independent: a case may hand out the effect with no piece, and then the effect's position is
  * read from low RAM (the fixture puts distinct literals at 0x14/0x16/0x18). Model-only controls: each flawed copy of the model must
  * differ from the asm model on at least three cases (see FLAW below). */

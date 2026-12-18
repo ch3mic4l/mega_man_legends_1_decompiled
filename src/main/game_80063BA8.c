@@ -36,7 +36,7 @@ extern s8 D_800C1B10[]; /* Game_work: the state byte */
 
 /* Posts a request into the record D_800987B0 while the state byte of Game_work is 3: the flags byte, the phase 2 when flags bit 1 is set
  * (else 0) with +3 cleared, the two arguments, the halfword +6 cleared, the value; the active byte is set first. */
-void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
+void Player_post_request(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
     ReqRec *req = D_800987B0; /* the record address the asm holds in $t0 from the top, for the four later fields */
 
     if (D_800C1B10[0] == 3) {
@@ -57,7 +57,7 @@ void func_80063BC8(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
 #ifdef NON_MATCHING
 /* FUNCTIONAL (m7-ubfree2fix r1): this body builds byte-identical with the D1 amendment (tools/diff.py MATCH, 704 B), but the original
  * indexes Player_request_hold_bits (a 16-byte symbol, four words; Screen_fx_handlers after it is the effect dispatch table of game_80064060.c) with the
- * request's unchecked u8 arg_a, and no caller invariant bounding arg_a is proven (func_80063BC8 has 292 C call sites). So that indexed
+ * request's unchecked u8 arg_a, and no caller invariant bounding arg_a is proven (Player_post_request has 292 C call sites). So that indexed
  * form builds for the PS1 only (the PS1-exact arm below, [P21]), and this PC body reads the hold-off word the original reads, at the
  * table's address + 4 * arg_a in the RAM image
  * (inside main RAM for every u8: defined C). Equivalence test: src/pc/functest/Player_step_request.c. */
@@ -68,7 +68,7 @@ extern u32 Player_request_hold_bits[]; /* per request: the D_80098A58 bits that 
  * gp-relative, the code here loads it with lui+lw. */
 extern s32 D_80098A58[];
 
-/* Steps the two-phase request that func_80063BC8 posts in D_800987B0, on the first player's record: phase 0 and 2 set the record's state bytes and
+/* Steps the two-phase request that Player_post_request posts in D_800987B0, on the first player's record: phase 0 and 2 set the record's state bytes and
  * call func_80053A08 with the request's two arguments, phase 1 and 3 hold bit 1 of the record's flag byte (set or cleared by request flag 1) until
  * D_80098A58 no longer holds the request off, then apply the flags (4, 8, 0x10: bit 1, +0xA, +0x449) and clear the active byte. */
 void Player_step_request(void) {

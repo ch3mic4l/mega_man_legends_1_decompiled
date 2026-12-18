@@ -14,7 +14,7 @@
 #include "ovl/st1d_decls.h"
 #include "mojislot.h"
 s32 func_80042238(u8 *);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_interactive_object_setup(StgRec *);
 s32 Stg_interactive_object_available(StgRec *);
 s32 Stg_interactive_object_facing_test(StgRec *);
@@ -22,7 +22,7 @@ s32 Stg_interactive_object_facing_test(StgRec *);
 /* The state handler of an interactive stage object in st1d (PS1-layout: the group flags are the halfword at +0x308), state byte +8: 0 runs Stg_interactive_object_setup and goes on; 1 picks
  * animation 0, or animation 2 (speed 0x10) with group flag 2 set, by Stg_interactive_object_available; 2 waits until the player is bound to the record (PL_WORK f184) and Stg_interactive_object_facing_test answers
  * nonzero; 3 takes the player (func_80042238, his state 3, animation 0x30, func_8002EE90(0x3FE, 1)) and marks the record; 5 and 8 play animations 1 and 2 with sounds 0x103 and 0x104
- * until the group flag 2 comes up; 7 acts by the signed bytes +0xD, +0xE and +0xC (func_80063BC8, Moji_start_row_message, scene flag 0x400 + byte +0xC); 6 and 9 step the animation,
+ * until the group flag 2 comes up; 7 acts by the signed bytes +0xD, +0xE and +0xC (Player_post_request, Moji_start_row_message, scene flag 0x400 + byte +0xC); 6 and 9 step the animation,
  * moving on when the signed byte +0xA7 goes negative; 10 releases the player and clears group flag 2, back to state 1. Every state ends with func_80051B68 and the
  * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
 void Stg_interactive_object_state(StgRec *rec) {
@@ -83,9 +83,9 @@ void Stg_interactive_object_state(StgRec *rec) {
             s8 v = rec->f0D; /* matching form: a signed byte local (an s32 local compiles to different registers) */
 
             if (v == 0) {
-                func_80063BC8(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
+                Player_post_request(PS1_A(&rec->pos), 2, 0, (s8)rec->f0E);
             } else if (v == 1) {
-                func_80063BC8(PS1_A(&rec->pos), 2, 0, 0);
+                Player_post_request(PS1_A(&rec->pos), 2, 0, 0);
             } else if (v & 0x80) {
                 s32 amount = (((u32)(v & 0x7F) << 8) | rec->f0E) * 10; /* multiplied by 10 here and divided back at the call, as the original does (ruling FP5-Q1 (a), user 2026-12-01) */
 
@@ -97,7 +97,7 @@ void Stg_interactive_object_state(StgRec *rec) {
                 s32 c = rec->f0C;
 
                 if (c == 0x40 || c == 0x42) {
-                    func_80063BC8(PS1_A(&rec->pos), 2, 0, 0xC);
+                    Player_post_request(PS1_A(&rec->pos), 2, 0, 0xC);
                 } else {
                     Moji_start_row_message(2, 0, rec->f0E, 0);
                 }
@@ -130,7 +130,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         break;
     case 10:
         func_8002EE90(0x3FE, 2);
-        func_80042314((u8 *)pl);
+        Actor_work_clear((u8 *)pl);
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
         grp->f308 = grp->f308 & 0xFFFD;
@@ -200,7 +200,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
         rec->f09 = rec->f09 + 1;
         break;
     case 3:
-        func_8005382C(4, D_8008CE74, -1);
+        Moji_start_slot_message(4, D_8008CE74, -1);
         func_800322A8((u8 *)rec, 1, 0);
         func_8001A050(0x103, &rec->pos);
         rec->f09 += 1;

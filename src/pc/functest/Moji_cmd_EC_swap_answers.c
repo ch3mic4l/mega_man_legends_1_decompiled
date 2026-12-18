@@ -6,7 +6,7 @@
  *   - the word +0 &= 0xFFBFFFFF; the halfword +4 (signed): if > 0 it becomes itself - 1 and the call returns 0;
  *   - else Screen_fx_stop(0), Screen_fx_stop(1), THEN the word +0xB8 is read:
  *       & 0x10080000 (the halfword +0xBA & 0x1008): Sound_queue_command(0x83, 1, 0), then text = the word +0x44, the byte +0x79 = the byte +0x71 (read now), the word +0 &= 0xFEFFFFFF, p = the word +0x6C,
- *       func_8005382C(p[1], text, p[2]) (bytes), Moji_answer_marked_index = 0xFF, returns 0;
+ *       Moji_start_slot_message(p[1], text, p[2]) (bytes), Moji_answer_marked_index = 0xFF, returns 0;
  *       else if the halfword +0xBA & 0x4000: Sound_queue_command(0x82, 1, 0), THEN m = Moji_answer_marked_index is read:
  *         m == 0xFF: Moji_answer_marked_index = the byte +0x71 + Moji_list_scroll (bytes, the low byte kept);
  *         else the signed byte +0x71 and Moji_list_scroll are read: e = &L4[(s8)(+0x71) + Moji_list_scroll] (L4 = Moji_scenario_list); old = *e; *e = L4[m] (m unsigned); L4[Moji_answer_marked_index read again] = old; Buster_levels_rebuild() (no

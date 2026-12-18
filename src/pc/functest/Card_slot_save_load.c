@@ -1,7 +1,7 @@
 /* DATA-OK: test fixture, not game data (formula bytes, synthetic card images, offsets only). */
 /* Equivalence test of `Card_slot_save_load` (MATCHING since m7-lane6big6, FUNCTIONAL before) (src/main/game_80064060.c): sub-state 5 of the card screens, the five save slots shown and one picked, then
  * the save (state 1: load, 2: save; Group C of the card design). A step function on the work block at Card_screen_work (state s8 +4, sub s8 +5, step s8 +6, flag byte +7,
- * timer s32 +0xC, wait s32 +0x10). Its callees run for real: the text helpers Moji_work_stop_all / func_8005382C, the sound call Sound_queue_command (a queue write), the
+ * timer s32 +0xC, wait s32 +0x10). Its callees run for real: the text helpers Moji_work_stop_all / Moji_start_slot_message, the sound call Sound_queue_command (a queue write), the
  * save-data packer Save_image_build, the checksums Save_image_seal / Save_image_check (their own tests: Save_image_seal.c, Save_image_check.c) and the card layer's
  * present?, save and load on the real HLE (libcard.c over card_model.c) with a formula image per case, as in T7 (cardfix.h).
  *
@@ -13,7 +13,7 @@
  *   - step 1: with bit 29 or 30 of D_80098A58 (0x60000000): the byte Save_selected_slot := the low byte of D_80098A58; a choice of 5: sub := 0, the halfword +6 := 0 (step and flag
  *     byte), the sound (0x83, 1, 0), return 1; else the record R = Save_slot_records + 0x180 * choice: state 2 needs byte R[0x109] == 0, state 1 needs it below 3 (unsigned), any
  *     other state fails; a failure is the sound (0x83, 1, 0), return 1; else the 13 bytes of the row 13 * R[0x100] of Save_location_labels go to the buffer D_8008D17C, the 8 bytes
- *     R[0x101..8] to D_8008D198, the byte D_8008D029[Save_selected_slot] to the byte two before D_8008D17C, text 2 from Card_chosen_slot_message, text 3 from Card_save_confirm_prompt (state 1) or
+ *     R[0x101..8] to D_8008D198, the byte Moji_slot_and_weapon_glyphs[Save_selected_slot] to the byte two before D_8008D17C, text 2 from Card_chosen_slot_message, text 3 from Card_save_confirm_prompt (state 1) or
  *     Card_load_confirm_prompt, step + 1, the sound (0x82, 1, 0), return 1. Without them: the wait: nonzero is counted down (store the old - 1), return 1; at 0 the wait := 0x1E and
  *     Card_probe(Card_selected_port) (present?): nonzero return 1, zero sub := 2, the halfword +6 := 0, return 1;
  *   - step 2: bit 30 of D_80098A58 set: a nonzero low byte: sub := 5, the halfword +6 := 0, return 1; zero: state 1 text 3 from Card_save_wait_message and step + 1, else text 3
@@ -141,12 +141,12 @@ static s32 model(const CfLayer *L) {
         c_step[0]++;
         Moji_work_stop_all();
         if ((s8)W8(4) == 1) {
-            func_8005382C(0, R32(0x8CAEC), -1);
+            Moji_start_slot_message(0, R32(0x8CAEC), -1);
         } else {
-            func_8005382C(0, R32(0x8CB40), -1);
+            Moji_start_slot_message(0, R32(0x8CB40), -1);
         }
-        func_8005382C(1, R32(0x8CAF8 + 4 * (flaw == 2 ? 1u : (u32)ps1ram[A_CHOSEN])), -1);
-        func_8005382C(2, R32(0x8CB20), -1);
+        Moji_start_slot_message(1, R32(0x8CAF8 + 4 * (flaw == 2 ? 1u : (u32)ps1ram[A_CHOSEN])), -1);
+        Moji_start_slot_message(2, R32(0x8CB20), -1);
         W32(0x10) = flaw == 1 ? 0x1Du : 0x1Eu;
         W8(6) = (u8)(W8(6) + 1);
         return 1;
@@ -189,11 +189,11 @@ static s32 model(const CfLayer *L) {
             if (flaw != 7) {
                 native(R32(A_B13 + 4 * 5))[-2] = ps1ram[A_029 + ps1ram[A_SEL]];
             }
-            func_8005382C(2, R32(0x8CB24), -1);
+            Moji_start_slot_message(2, R32(0x8CB24), -1);
             if ((s8)W8(4) == 1) {
-                func_8005382C(3, R32(0x8CB28), -1);
+                Moji_start_slot_message(3, R32(0x8CB28), -1);
             } else {
-                func_8005382C(3, R32(0x8CB4C), -1);
+                Moji_start_slot_message(3, R32(0x8CB4C), -1);
             }
             W8(6) = (u8)(W8(6) + 1);
             sound(flaw == 22 ? 0x81 : 0x82);
@@ -213,11 +213,11 @@ static s32 model(const CfLayer *L) {
             }
             if ((s8)W8(4) == 1) {
                 c_s2go1++;
-                func_8005382C(3, R32(0x8CB2C), -1);
+                Moji_start_slot_message(3, R32(0x8CB2C), -1);
                 W8(6) = (u8)(W8(6) + 1);
             } else {
                 c_s2go2++;
-                func_8005382C(3, R32(0x8CB50), -1);
+                Moji_start_slot_message(3, R32(0x8CB50), -1);
                 W8(6) = flaw == 11 ? 11 : 10;
             }
             W32(0xC) = flaw == 12 ? 0xEu : 0xFu;
@@ -240,7 +240,7 @@ static s32 model(const CfLayer *L) {
         case 1:
             buffers(flaw == 15 ? ps1ram + REC(0) : ring);
             W8(6) = (u8)(W8(6) + 1);
-            func_8005382C(3, R32(0x8CB30), -1);
+            Moji_start_slot_message(3, R32(0x8CB30), -1);
             return 1;
         case 2:
             return leave(flaw == 13 ? 3 : 2);
@@ -249,7 +249,7 @@ static s32 model(const CfLayer *L) {
         case 5:
             return leave(flaw == 14 ? 3 : 4);
         default:
-            func_8005382C(3, R32(0x8CB34), -1);
+            Moji_start_slot_message(3, R32(0x8CB34), -1);
             W8(6) = (u8)(W8(6) + 1);
             return 1;
         }
@@ -284,14 +284,14 @@ static s32 model(const CfLayer *L) {
         switch ((u32)r < 6u ? r : -1) {
         case 1:
             W8(6) = (u8)(W8(6) + 1);
-            func_8005382C(3, R32(0x8CB54), -1);
+            Moji_start_slot_message(3, R32(0x8CB54), -1);
             return 1;
         case 2:
             return leave(2);
         case 5:
             return leave(4);
         default:
-            func_8005382C(3, R32(0x8CB58), -1);
+            Moji_start_slot_message(3, R32(0x8CB58), -1);
             W8(6) = flaw == 17 ? 5 : 4;
             return 1;
         }
@@ -420,7 +420,7 @@ static int sweep(u32 count) {
  * Every situation is an expectation for the 2 MiB: the pre-image (ps1ram as the world left it before the first pass, `pre_ram`) plus explicit deltas written below
  * from the asm and from the formulas of cardscreen.h; both the C run (oc.ram) and the model run (om.ram) must equal it in every byte, with the comparison's own
  * control (ri_control: a stray store outside every delta, at the last byte of RAM and next to each delta, must be rejected). The returns and the work bytes are
- * checked as well. What the deltas cannot come from the C under test: the text slots (ri_started, from func_8005382C's asm), the sound entry (Sound_queue_command, written
+ * checked as well. What the deltas cannot come from the C under test: the text slots (ri_started, from Moji_start_slot_message's asm), the sound entry (Sound_queue_command, written
  * out), the buffers (rows of the table by formula), the saved image (see exp_packed and the literal images below). */
 #define TXT_BASE (PS1_KSEG0_BASE + 0x10A000u) /* put_screen_data: the text words are TXT_BASE + 2 * their address */
 #define TXTW(a) (TXT_BASE + 2u * (a))
@@ -479,7 +479,7 @@ static void lit_judge(const char *what) {
     FT_CHECK(ri_control(oc.ram) == 0);
 }
 
-/* the selected slot's buffers from a 0x180-byte record or the ring: 13 bytes of the row 13 * rec[0x100], 8 bytes rec[0x101..]; the byte before the 13 (pre_byte) from D_8008D029[sel] */
+/* the selected slot's buffers from a 0x180-byte record or the ring: 13 bytes of the row 13 * rec[0x100], 8 bytes rec[0x101..]; the byte before the 13 (pre_byte) from Moji_slot_and_weapon_glyphs[sel] */
 static void l_buffers(const u8 *rec, int pre_byte, u32 sel) {
     u32 k;
 
@@ -602,7 +602,7 @@ static void literal_rows(void) {
     ri_set8(WORK + 6, 1);
     lit_judge("Card_slot_save_load literal 1b");
     /* 2: step 1, state 1, flags bit 30 and the choice c with the record's +0x109 below 3: Save_selected_slot := c, the selected buffers from record c, the byte before them from
-     * D_8008D029[c], texts 2 (Card_chosen_slot_message) and 3 (Card_save_confirm_prompt), step 2, the sound 0x82; rows c = 2 (row byte 7, +0x109 2) and the last record c = 4 (+0x109 = 0) */
+     * Moji_slot_and_weapon_glyphs[c], texts 2 (Card_chosen_slot_message) and 3 (Card_save_confirm_prompt), step 2, the sound 0x82; rows c = 2 (row byte 7, +0x109 2) and the last record c = 4 (+0x109 = 0) */
     for (k = 0; k < 2; k++) {
         u32 c = k == 0 ? 2u : 4u;
         u8 rec[0x180];

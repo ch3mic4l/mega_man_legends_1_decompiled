@@ -14,12 +14,12 @@
  *   - 5: the halfword +0x308 & 2 clear: func_800322A8(rec, 1, 0) and func_8001A050(0x103, rec + 0x14); set: rec[8] + 1; then in both rec[8] = rec[8] + 1 (reloaded);
  *     8: the same with the word D_80098A58 & 0x08000000 clear (set: straight to the tail), func_800322A8(rec, 2, 0) and the sound 0x104;
  *   - 6 and 9: the signed byte +0xA7 negative: rec[8] + 1; then func_80032488(rec) and the tail;
- *   - 7: Stg_interactive_object_available(rec) & 0xFF zero: Moji_start_row_message(2, 2, 0, 0). Otherwise by the signed byte d = +0xD: 0: func_80063BC8(rec + 0x14, 2, 0, signed +0xE); 1:
- *     func_80063BC8(rec + 0x14, 2, 0, 0); a negative d: Moji_start_row_message(2, 1, ((d & 0x7F) << 8 | +0xE), 0) (the asm multiplies by 10 and divides by 10 again) and
- *     func_8001DA8C(signed +0xC + 0x400); else the signed byte +0xE equal to -1: Moji_start_row_message(2, 2, 0, 0); else by the signed byte +0xC, 0x40 or 0x42: func_80063BC8(rec + 0x14, 2, 0, 0xC), any
+ *   - 7: Stg_interactive_object_available(rec) & 0xFF zero: Moji_start_row_message(2, 2, 0, 0). Otherwise by the signed byte d = +0xD: 0: Player_post_request(rec + 0x14, 2, 0, signed +0xE); 1:
+ *     Player_post_request(rec + 0x14, 2, 0, 0); a negative d: Moji_start_row_message(2, 1, ((d & 0x7F) << 8 | +0xE), 0) (the asm multiplies by 10 and divides by 10 again) and
+ *     func_8001DA8C(signed +0xC + 0x400); else the signed byte +0xE equal to -1: Moji_start_row_message(2, 2, 0, 0); else by the signed byte +0xC, 0x40 or 0x42: Player_post_request(rec + 0x14, 2, 0, 0xC), any
  *     other: Moji_start_row_message(2, 0, +0xE (unsigned), 0); then func_8001DA8C(signed +0xC + 0x400) and the player's byte +0x448 = 0x35 (the store sits in the delay slot of the jump); every
  *     path then rec[8] = rec[8] + 1 (reloaded);
- *   - 10: func_8002EE90(0x3FE, 2), func_80042314(player), the player's byte +0 (read after the call) |= 2 and the word +0x184 = 0 (stored first), the halfword +0x308 &= 0xFFFD,
+ *   - 10: func_8002EE90(0x3FE, 2), Actor_work_clear(player), the player's byte +0 (read after the call) |= 2 and the word +0x184 = 0 (stored first), the halfword +0x308 &= 0xFFFD,
  *     rec[8] = 1; then the tail;
  *   - the tail (also for 6, 9 and every state of 11 or more): func_80051B68(rec, 1, 0, 0), func_800341BC(rec + 0x14, 0x28, 0, 0x8000, rec[1], rec + 0x320, 0x04000000, 0, 0x80), the
  *     word +0x320 = 0.
@@ -598,7 +598,7 @@ static void rows_init(void) {
     c = mk(7);
     c.f0D = 0;
     c.f0E = 0xFE;
-    r = row("state 7, kind 0: func_80063BC8 with the signed byte +0xE", c);
+    r = row("state 7, kind 0: Player_post_request with the signed byte +0xE", c);
     evt(r, EV_73A4, 7, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_63BC8, 7, 1, 0x12345678u, REC_A + 0x14, 2, 0, -2, 0, 0, 0, 0, 0);
     patch(r, REC + 8, 1, 8);
@@ -606,7 +606,7 @@ static void rows_init(void) {
 
     c = mk(7);
     c.f0D = 1;
-    r = row("state 7, kind 1: func_80063BC8 with 0", c);
+    r = row("state 7, kind 1: Player_post_request with 0", c);
     evt(r, EV_73A4, 7, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_63BC8, 7, 1, 0x12345678u, REC_A + 0x14, 2, 0, 0, 0, 0, 0, 0, 0);
     patch(r, REC + 8, 1, 8);
@@ -633,7 +633,7 @@ static void rows_init(void) {
 
     c = mk(7);
     c.f0C = 0x40;
-    r = row("state 7, kind 5, +0xC = 0x40: func_80063BC8(.., 0xC), func_8001DA8C(0x440), the player's +0x448 = 0x35", c);
+    r = row("state 7, kind 5, +0xC = 0x40: Player_post_request(.., 0xC), func_8001DA8C(0x440), the player's +0x448 = 0x35", c);
     evt(r, EV_73A4, 7, 1, 0x12345678u, REC, 0, 0, 0, 0, 0, 0, 0, 0);
     evt(r, EV_63BC8, 7, 1, 0x12345678u, REC_A + 0x14, 2, 0, 0xC, 0, 0, 0, 0, 0);
     evt(r, EV_DA8C, 7, 1, 0x12345678u, 0x440, 0, 0, 0, 0, 0, 0, 0, 0);

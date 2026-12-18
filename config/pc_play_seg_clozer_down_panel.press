@@ -4,7 +4,7 @@
 # area 1's floor (191,-1,613) at 130398; slot 8 is the active weapon there (mode 8). Walker runs (routes not committed): area 1
 # door 2 (CIRCLE facing 0) to area 3 (130514), area 3 door 3 to area 4's raised level (130724); the forward chain's area-4 presses
 # (+22334, from its arrival at 108390): area 5 at 131132; area 5's east side and door 2 (CIRCLE facing 2048): area 6 at 131528, HP
-# 80; to (712,-1,-1632), UP 4 (to z -1504), R1 held 37 (face 0). R2 held 400 from 131700 (lock-on to the flyers, D_800C3580 kind
+# 80; to (712,-1,-1632), UP 4 (to z -1504), R1 held 37 (face 0). R2 held 400 from 131700 (lock-on to the flyers, Pool_class40_records kind
 # 0x04); TRIANGLE at 132088 and 132100: the homing shot breaks tile 278 (gdb: the cell 0x8015CD0E is 0 at 132160; 132084..132092
 # hit, 131720..132080 miss; the flyer passes over the player at 132100..132108). End 132150: area 6 (594,-1,-1421), HP 80.
 # Inherited forges: seg_lake_takeoff_join_card (stage, entry, pos, car, chapter, set_flags, equipment)

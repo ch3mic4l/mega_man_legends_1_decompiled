@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, request fields, flag numbers and expected byte values of the truth
  * table (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of the FAKEMATCH(F1) `Stage_trigger_test` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: Map_trigger_lookup
- * (the trigger lookup, tested by Map_trigger_lookup.c), Stage_trigger_actor_can_use (the gate), Stage_trigger_check_locked, Stage_trigger_request_scene, func_80063BC8, Sce_flag_test/DA8C (the scene flags),
+ * (the trigger lookup, tested by Map_trigger_lookup.c), Stage_trigger_actor_can_use (the gate), Stage_trigger_check_locked, Stage_trigger_request_scene, Player_post_request, Sce_flag_test/DA8C (the scene flags),
  * Scene_start_transition, Stage_queue_sound_file with Cd_enqueue_7_file/Cd_enqueue_7, func_8002EE90 (on live pools, with Pool_apply_hold_flags) and the libgte HLE. The expectation comes from the
  * original asm of Stage_trigger_test and its small callees (their .s files in the matching build's split), read instruction by instruction, record R:
  *
@@ -28,14 +28,14 @@
  *     request record gets the hit x y z angle at +0, the entry's dst x y z angle at +8, +0x10 = the entry's angle, +0x12 = the entry's dst angle, +0x16 and +0x17
  *     the entry's bytes 6 and 7, +0x19 = 0xA, +0x15 = 0, +0x18 = 2, then func_8002EE90(0x56, 5) (the pool table below), flag 0x7B0, Stage_queue_sound_file;
  *   - 0x10: when byte R+0x74 is 0 and flag 0x60F is set: halfword R+0x14 += 8 and word R+0x1C += 0x80000;
- *   - the call group: func_80063BC8(0, a1, 0, a3), a1 = 0 (0x10 for 0x60..0x64), a3 = byte table[type] + (param & 0xF) for the group and 0x61..0x64
+ *   - the call group: Player_post_request(0, a1, 0, a3), a1 = 0 (0x10 for 0x60..0x64), a3 = byte table[type] + (param & 0xF) for the group and 0x61..0x64
  *     (the table at 0x8008AA58), the table at 0x8008AA6C / AA44 / AA60 / AA68 / AA50 / AA70 indexed by param & 0xF for 0x2C-D / 0x2F / 0x38 / 0x3B / 0x44 / 0x60;
  *   - 0x50: param low byte 0: call with a3 = 6; else Game_stage 0xE: flag 0x608 is set when flag 0x1E is clear; any other stage: flag 0x605 when flag 0x27 is
  *     clear. 0x52: low byte 0: when flag 0x44 is clear call with a3 = 0xC; else when flag 0x49 is clear call with a3 = 0x11. 0x53: needs the low byte 0 (else
  *     returns): flag 0x56 clear: D_800C1C8A |= 0x40, else call with a3 = 1. 0x54: D_800C1C84 |= 1 << (param & 0x1F). 0x56: low byte 0: call with a3 = 0x1C;
- *   - func_80063BC8 with the byte at Game_work (D_800C1B10) equal to 3 writes the record at 0x800987B0: byte 0 = 1, byte 1 = a1, halfword +2 = 2 when a1 & 2
+ *   - Player_post_request with the byte at Game_work (D_800C1B10) equal to 3 writes the record at 0x800987B0: byte 0 = 1, byte 1 = a1, halfword +2 = 2 when a1 & 2
  *     else 0, bytes +4 = a2, +5 = a3, halfword +6 = 0, word +8 = a0; flags: byte n >> 3, mask 0x80 >> (n & 7); Stage_trigger_check_locked(e): 0 when flag 0x7E0 and
- *     flag (e.flags & 0x1F | 0x7E0) are both clear, else 1 at once when flag 0x7C0 or (e.flags & 0x1F | 0x7C0) is set, else func_80063BC8(0, 0, 0, e.h4) and 1;
+ *     flag (e.flags & 0x1F | 0x7E0) are both clear, else 1 at once when flag 0x7C0 or (e.flags & 0x1F | 0x7C0) is set, else Player_post_request(0, 0, 0, e.h4) and 1;
  *     Stage_trigger_request_scene(e): kind 1: byte D_800C1B62 zero and flag 0x2C set: scene 0x1B; kind 2: flag 0x28 clear: set it, scene 0x18; kind 3: flag 0x29 clear: set
  *     it, scene 0x27; (each returns 1 after Scene_start_transition(scene)); else 0; Scene_start_transition(s) (when the halfword Player_life is not negative) sets byte 0 of D_800C4C48 to
  *     1, byte +1 = s, bytes +8..+0xB = 0, words +4, +0xC, +0x10, +0x14, +0x18, +0x1C, +0xA4 = 0 and the words +0x24..+0x60 = 0;
@@ -88,16 +88,16 @@ s32 Map_clip_box(s16 *box, s32 arg1);
 extern u8 Stage_request[], D_800987B0[], Sce_flag[], D_800C1C84[], D_800C1C8A[], D_800C4C48[], Cd_request_queue[], Cd_file_table[], Stage_sound_banks[];
 extern u8 D_8008AA44[], D_800C1B10[], D_800C1B62[], Stage_loaded_sound_bank[], Stage_loaded_sound_entry[], Game_stage[];
 extern u32 Cd_request_tail;
-extern u8 D_800987E8[], D_80098B20[], D_800987CC[], Pool_class80_in_use[], D_8009CF88[];
-extern u8 D_800B51B0[], D_8009F108[], D_800C3580[], Pool_child_effect_records[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BBA90[];
-extern u8 D_8009888C[], Pool_child_effect_in_use[], D_800989CC[];
+extern u8 Pool_class20_in_use[], Pool_class40_in_use[], Pool_class60_in_use[], Pool_class80_in_use[], Pool_class60_records[];
+extern u8 D_800B51B0[], D_8009F108[], Pool_class40_records[], Pool_child_effect_records[], Pool_class80_records[], Pool_classC0_records[], Pool_classE0_records[], D_800BBA90[];
+extern u8 Pool_player_in_use[], Pool_child_effect_in_use[], Pool_classE0_in_use[];
 extern u32 Pool_classC0_in_use[]; /* u32 as in the other pool fixtures (one declaration per global) */
 
 /* The actor pools func_8002EE90 walks and the words that say which of their records are live, all kept in the compared image so that the call
  * func_8002EE90(0x56, 5) of type 3's request is observed on live records: every region is filled with random bytes and random occupancy words, and the
- * expectation is built from this table (not from the C): the mask 0x56 selects the pools 0x2 (D_8009F108), 0x4 (D_800C3580), 0x10 (D_8009CF88) and 0x40
+ * expectation is built from this table (not from the C): the mask 0x56 selects the pools 0x2 (D_8009F108), 0x4 (Pool_class40_records), 0x10 (Pool_class60_records) and 0x40
  * (the records of Pool_class80_records whose byte +2 is below 0x80); with the flags 5 (bit 7 clear) a live selected record has its byte +6 XORed with 3 (bit 0 and
- * bit 1 toggled), everything else stays as it was. A record is live when bit 31 - n of the pool's occupancy word is set; the D_8009CF88 records are also
+ * bit 1 toggled), everything else stays as it was. A record is live when bit 31 - n of the pool's occupancy word is set; the Pool_class60_records records are also
  * live while their byte 0 has bit 0 or 1 set; Pool_class80_records's 64 records use two words, 32 each. */
 typedef struct {
     u8 *base;
@@ -106,10 +106,10 @@ typedef struct {
 enum { PR_PLAYERS, PR_9F108, PR_C3580, PR_BFB20, PR_9CF88, PR_A3B40, PR_A2D08, PR_BF118, PR_BBA90, PR_W_888C, PR_W_87E8, PR_W_8B20, PR_W_89F0, PR_W_87CC,
        PR_W_8838, PR_W_87EC, PR_W_89CC, PR_N };
 static const PoolRegion pool_reg[PR_N] = {
-    [PR_PLAYERS] = {D_800B51B0, 2 * 0x5F4}, [PR_9F108] = {D_8009F108, 0x10 * 0x3C0}, [PR_C3580] = {D_800C3580, 4 * 0x5A4}, [PR_BFB20] = {Pool_child_effect_records, 0x10 * 0x10C},
-    [PR_9CF88] = {D_8009CF88, 0x20 * 0x10C}, [PR_A3B40] = {Pool_class80_records, 0x40 * 0x48}, [PR_A2D08] = {Pool_classC0_records, 0x10 * 0x24}, [PR_BF118] = {Pool_classE0_records, 0x20 * 0x50},
-    [PR_BBA90] = {D_800BBA90, 0xB * 0x38}, [PR_W_888C] = {D_8009888C, 4}, [PR_W_87E8] = {D_800987E8, 4}, [PR_W_8B20] = {D_80098B20, 4}, [PR_W_89F0] = {Pool_child_effect_in_use, 4},
-    [PR_W_87CC] = {D_800987CC, 4}, [PR_W_8838] = {Pool_class80_in_use, 8}, [PR_W_87EC] = {(u8 *)Pool_classC0_in_use, 4}, [PR_W_89CC] = {D_800989CC, 4},
+    [PR_PLAYERS] = {D_800B51B0, 2 * 0x5F4}, [PR_9F108] = {D_8009F108, 0x10 * 0x3C0}, [PR_C3580] = {Pool_class40_records, 4 * 0x5A4}, [PR_BFB20] = {Pool_child_effect_records, 0x10 * 0x10C},
+    [PR_9CF88] = {Pool_class60_records, 0x20 * 0x10C}, [PR_A3B40] = {Pool_class80_records, 0x40 * 0x48}, [PR_A2D08] = {Pool_classC0_records, 0x10 * 0x24}, [PR_BF118] = {Pool_classE0_records, 0x20 * 0x50},
+    [PR_BBA90] = {D_800BBA90, 0xB * 0x38}, [PR_W_888C] = {Pool_player_in_use, 4}, [PR_W_87E8] = {Pool_class20_in_use, 4}, [PR_W_8B20] = {Pool_class40_in_use, 4}, [PR_W_89F0] = {Pool_child_effect_in_use, 4},
+    [PR_W_87CC] = {Pool_class60_in_use, 4}, [PR_W_8838] = {Pool_class80_in_use, 8}, [PR_W_87EC] = {(u8 *)Pool_classC0_in_use, 4}, [PR_W_89CC] = {Pool_classE0_in_use, 4},
 };
 #define POOL_TOTAL (2 * 0x5F4 + 0x3C00 + 0x1690 + 0x10C0 + 0x2180 + 0x1200 + 0x240 + 0xA00 + 0x268 + 4 * 6 + 8 + 4)
 
@@ -978,7 +978,7 @@ static void run_case(void) {
  * bank Stage_loaded_sound_bank = 9 and Stage_loaded_sound_entry = 0, and the pools: every record zero except byte +6 = 5 on the records named in `fx_pools`, with the occupancy words
  * below. A `scene` row starts that scene (Scene_start_transition): byte 0 = 1, byte 1 = the scene, zeros at +4..+0x1F, +0x24..+0x63 and +0xA4..+0xA7. A `qadv` row
  * queues one kind 7 request (the row's FR_CDQ words) and advances the queue tail by 16. A `pool` row is func_8002EE90(0x56, 5) on the pools: the live records of
- * the four selected pools get byte +6 XOR 3 (5 -> 6): D_8009F108 records 0 and 2, D_800C3580 record 1, D_8009CF88 records 5 (byte 0 bit 0) and 6 (the word), the
+ * the four selected pools get byte +6 XOR 3 (5 -> 6): D_8009F108 records 0 and 2, Pool_class40_records record 1, Pool_class60_records records 5 (byte 0 bit 0) and 6 (the word), the
  * Pool_class80_records records 0 and 32 (byte +2 = 0x10, live); the live records of the unselected pools (the players', Pool_child_effect_records, Pool_class80_records records 31 and 63 with byte +2
  * = 0x90, Pool_classC0_records, Pool_classE0_records, the title record) and the dead ones stay at 5. */
 enum { FR_NONE, FR_REQ, FR_Q7, FR_FL, FR_C84, FR_C8A, FR_REC, FR_CDQ };
@@ -1167,12 +1167,12 @@ static void fx_pools(void) {
         memset(pool_reg[r].base, 0, pool_reg[r].len);
     for (k = 0; k < sizeof(b6) / sizeof(b6[0]); k++)
         pool_reg[b6[k].region].base[b6[k].stride * b6[k].idx + 6] = 5;
-    p32(D_8009888C, 0, (1u << 31));
-    p32(D_800987E8, 0, 0xA0000000u);
-    p32(D_80098B20, 0, 0x40000000u);
+    p32(Pool_player_in_use, 0, (1u << 31));
+    p32(Pool_class20_in_use, 0, 0xA0000000u);
+    p32(Pool_class40_in_use, 0, 0x40000000u);
     p32(Pool_child_effect_in_use, 0, (1u << 31));
-    p32(D_800987CC, 0, 0x02000000u);
-    D_8009CF88[5 * 0x10C] = 1;
+    p32(Pool_class60_in_use, 0, 0x02000000u);
+    Pool_class60_records[5 * 0x10C] = 1;
     p32(Pool_class80_in_use, 0, (1u << 31 | 1u));
     p32(Pool_class80_in_use, 4, (1u << 31 | 1u));
     Pool_class80_records[0 * 0x48 + 2] = 0x10;
@@ -1181,7 +1181,7 @@ static void fx_pools(void) {
     Pool_class80_records[32 * 0x48 + 2] = 0x10;
     Pool_class80_records[63 * 0x48 + 2] = 0x90;
     p32((u8 *)Pool_classC0_in_use, 0, (1u << 31));
-    p32(D_800989CC, 0, (1u << 31));
+    p32(Pool_classE0_in_use, 0, (1u << 31));
     D_800BBA90[0] = 1;
 }
 

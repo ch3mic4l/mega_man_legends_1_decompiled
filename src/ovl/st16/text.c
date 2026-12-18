@@ -283,7 +283,7 @@ s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s32 func_80042238(u8 *);
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 void func_8001DA8C(u32 n);
 extern s8 D_800C1B8B;
 extern u8 D_800C4C48[]; /* main's scene record */
@@ -371,7 +371,7 @@ void Stg_step_first_flight_scene_transition(StgStepHdl *h) {
             h->f00 = 0;
             D_800C1B8B = 1;
             Cd_enqueue_2(0, 1, 0);
-            func_80042314((u8 *)&D_800B51B0);
+            Actor_work_clear((u8 *)&D_800B51B0);
         }
         break;
     }

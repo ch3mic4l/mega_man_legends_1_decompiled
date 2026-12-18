@@ -1488,7 +1488,7 @@ def test_incompatible_call_is_one_extra_arg_call_of_stg_init_sequence_actor_cd()
 
 def test_column_view_is_scoped_to_moji_build_window_prims():
     # F091-Q1 (b) (user 2026-12-08): row views of one table at its own relocation targets, main Moji_build_window_prims alone
-    mark = ("/* FAKEMATCH(column-view, edited body): gradient columns 1 and 2 through D_80097F79 and D_80097F7A declared u8 [][4] "
+    mark = ("/* FAKEMATCH(column-view, edited body): gradient columns 1 and 2 through Moji_window_gradients_col1 and Moji_window_gradients_col2 declared u8 [][4] "
             "(F091-Q1 (b), user 2026-12-08) */\n")
     assert fakematch.marker_problems(mark + "void Moji_build_window_prims(MojiSlot *slot, s32 colour) {}\n") == []
     assert fakematch.marked(mark + "void Moji_build_window_prims(MojiSlot *slot, s32 colour) {}\n") == {

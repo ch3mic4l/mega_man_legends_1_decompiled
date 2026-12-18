@@ -1424,7 +1424,7 @@ void Stg_boss_spawn_kind_32_above_player(void) {
 /* Allocates a record with Pool_take_class40_actor. When non-NULL: sets f00 to 1, f02 to 0x16, pos to (0,
  * -0x33, 0x400), clears f04, f44 to f58, sets mask 0x20 of f06, sets fix to pos shifted left by
  * 16 and copies pos, fix and rot to pos2, fix2 and rot2, calls Hud_rows_clear, stores byte 8 of
- * the D_8009884C entry for f02, shifted left by 8, in f6E, fB0 and fB2, then calls
+ * the Stage_class_40_kind_table entry for f02, shifted left by 8, in f6E, fB0 and fB2, then calls
  * Hud_row_take(r, 0, 0, 0x81, 0x806468) and Hud_life_gauge_blink_hold. Returns the record, or NULL when the
  * allocation failed. */
 StgRec *MainGate_spawn_kind_16_hud_actor(void) {
@@ -1452,7 +1452,7 @@ StgRec *MainGate_spawn_kind_16_hud_actor(void) {
         ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
         ((StgMove *)r)->rot2 = ((StgMove *)r)->rot;
         Hud_rows_clear();
-        v = (u32)PS1_P(u8, *PS1_P(u32, D_8009884C + r->f02 * 4))[8] << 8; /* PS1-layout: entry of the table, byte +8 */
+        v = (u32)PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + r->f02 * 4))[8] << 8; /* PS1-layout: entry of the table, byte +8 */
         r->f6E = v;
         r->fB0 = v;
         r->fB2 = v;
@@ -2072,7 +2072,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
     rec->f9C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later.
  * Slot 4 of the enemy shot's state table (by f08) St1a_enemy_shot_handlers. */
 void Stg_enemy_shot_release(StgRec *rec) {
     func_800318D8((u8 *)rec);
@@ -2302,7 +2302,7 @@ void Stg_hoverer_step(StgRec *record) {
     sub->f1C = 0;
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_record_10C_free_0E50(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }
@@ -2713,7 +2713,7 @@ void Stg_step_scaled_motion(StgRec *record) {
     record->f6E=(u16)record->f6E+0x100;
     if(record->f6E<0) record->f6E=0;
     if(record->f03 != 0) {
-        follow_limit=D_800C1B6B[0]>=2 ? 0x900u:0x800u;
+        follow_limit=Game_stage_mode[0]>=2 ? 0x900u:0x800u;
         if((u32)record->f6E <= follow_limit) {
             ((StgMove *)record)->fix.y=(u32)((StgMove *)record)->fix.y+0x400000;
             ((StgMove *)record)->fix.x=(u32)(s32)D_800B51C4[0]<<16;
@@ -3197,7 +3197,7 @@ void St1a_spawn_heading_effects_and_fade(StgRec *rec) {
             func_8001A050(0x1F6, &rec->pos);
             effect_count = 3;
             heading = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
-            if (D_800C1B6B[0] >= 2) effect_count = 5;
+            if (Game_stage_mode[0] >= 2) effect_count = 5;
             for (effect_index = 0; effect_index < effect_count; effect_index++) {
                 effect = (StgHeadingEffect *)func_80031518();
                 if (effect != NULL) {
@@ -3219,10 +3219,10 @@ void St1a_spawn_heading_effects_and_fade(StgRec *rec) {
 }
 
 /* Calls func_800341BC(&pos, fB2 / 2, 0, 0xA000, f01, the address 0xC4 in the record, flags, 0,
- * 0x80) with flags 0x040A0060 when D_800C1B6B is 2 or more, else 0x040A0040, then clears fC4. */
+ * 0x80) with flags 0x040A0060 when Game_stage_mode is 2 or more, else 0x040A0040, then clears fC4. */
 void MainGate_queue_homing_trail_near_object(StgRec *record) {
     /* One call per arm (a shared flags local is the other spelling). */
-    if (D_800C1B6B[0] >= 2) {
+    if (Game_stage_mode[0] >= 2) {
         func_800341BC((u8 *)&record->pos, record->fB2 / 2, 0, 0xA000, record->f01, (u8 *)record + 0xC4 /* PS1-layout */, 0x040A0060, 0, 0x80);
     } else {
         func_800341BC((u8 *)&record->pos, record->fB2 / 2, 0, 0xA000, record->f01, (u8 *)record + 0xC4 /* PS1-layout */, 0x040A0040, 0, 0x80);
@@ -3514,7 +3514,7 @@ void Stg_step_owner_driven_part(StgRec *part) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at D_8009CF88 (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1a_defer_record_10C_free_367C(StgRec *rec) {
     func_800318D8((u8 *)rec);
 }

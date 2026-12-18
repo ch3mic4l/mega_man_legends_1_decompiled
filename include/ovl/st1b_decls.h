@@ -90,11 +90,11 @@ extern s8 D_800B5320;
 extern u32 D_800B5334;
 extern s8 D_800C1B10;
 extern u32 Game_play_frames;
-extern u32 D_800C1B24;
-extern u16 D_800C1B28[];
-extern s16 D_800C1B2A;
+extern u32 Game_clear_frames;
+extern u16 Game_clear_count[];
+extern s16 Game_ending_flag;
 extern s8 D_800C1B62[];
-extern s8 D_800C1B6B;
+extern s8 Game_stage_mode;
 extern u16 D_800C1B72[];
 extern s8 D_800C1B88;
 extern s8 D_800C1B91;
@@ -245,20 +245,20 @@ void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
 void func_8002F9C4(u8 *, u8 *);
 void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
 void func_80030150(s32 *fix, s16 *pos);
-s32 func_800302E4(u8 *, u8 *);
+s32 Math_distance_3s16_rec(u8 *, u8 *);
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 void func_80031824(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 void func_800318D8(u8 *arg0);
-void func_800319F4(u8 *);
-s32 func_80031D5C(s32, s32, s32);
+void Pool_defer_classC0_free(u8 *);
+s32 Bearing_step_toward_angle(s32, s32, s32);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 Camera_move_end_scene_restore(void);
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
-u32 func_8003A13C(void);
+u32 Camera_is_blending(void);
 s32 Stage_choice_get_for_stage(s32 arg0, s32 arg1);
 s32 func_80042238(u8 *);
 s32 Map_cell_tile(s16 *arg0);
@@ -268,7 +268,7 @@ s32 func_8004B414(u8 *);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 s32 func_80053A08(s32, s32);
 void Moji_work_stop_all(void);
-void func_80063BC8(s32, s32, s32, s32);
+void Player_post_request(s32, s32, s32, s32);
 void Stg_install_object_tables(void);
 void Stg_entry_finish_tracking_and_flags(void);
 void Stg_run_area_scene_handler(void);
@@ -503,7 +503,7 @@ void Stg_route_actor_hit_on_contact(StgMove *arg0);
 void Stg_route_actor_check_links(StgRec *);
 s32 Stg_tile_event_choices_done(void);
 /* Stg_turn_step: heading step of a stage record, a mode handler the overlay's handler table calls with the record (obj). turn is the shortest signed turn
- * func_80031D5C returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
+ * Bearing_step_toward_angle returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
  * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets Stg_near_stand_anim(f02),
  * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
@@ -526,7 +526,7 @@ extern s8 D_800C356C;
 extern s8 D_800C356D;
 extern u8 D_800C3570;
 extern s16 Fade_timer;
-void func_80042314(u8 *);
+void Actor_work_clear(u8 *);
 typedef struct {
     u8 frame;
     u8 time;

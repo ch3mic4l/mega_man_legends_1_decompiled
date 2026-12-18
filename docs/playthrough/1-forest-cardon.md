@@ -1443,7 +1443,7 @@ rest (scratch: ignored `build/pc/sr112/`):
   the cube from other points took 25 to 110 Zenny (a card with Zenny 155 would differ from the old one in Zenny). A livewalk sweep
   of one waypoint from 27800 (x 300..800, z 5700..6100, with 1, 60 or 150 idle steps first; 90 runs, `cs1/`, `cs60/`, `cs150/`) found
   (400, 5900) with no wait: hp 80 at 27861, Zenny 45, then the item. After 150 idle steps the cube is gone too.
-- **The boss** (pool `D_800C3580` record b0, kind 0, life 4096) from 31790 at hp 80. Its 32-hit is a fan of kind-1 shots from
+- **The boss** (pool `Pool_class40_records` record b0, kind 0, life 4096) from 31790 at hp 80. Its 32-hit is a fan of kind-1 shots from
   sub-mode 9. A KITE sweep with the Splash Mine (near 300..1000, far 900..1020, turn 150..350; 45 legs, `bs3/`) all die; climbs
   (`routesearch.py climb`, each branch a one-press SEQ (a jump: CROSS, LEFT/RIGHT/DOWN+CROSS, or nothing) then the KITE with near
   600..1000, far 900, turn 150..350; `cj2/`, `cj3/`, `cj4/`: 616, 620 and 240 runs) reach a win at 62: RIGHT+CROSS at 32080, LEFT+CROSS at 32108, CROSS at
@@ -1465,7 +1465,7 @@ rest (scratch: ignored `build/pc/sr112/`):
 
 `card-attack-unforged-win` stays at 62 of 80 (+18): a win with no hit exists, but only by letting the boss's shots wear down two stage
 pieces, which changes the card and its children. Scratch: ignored `build/pc/sr113/`; same presses below 31790 as P-S112.
-- **The boss's attacks** (pool `D_800C3580` record b0; its record point stays (1024, 8448) while the body moves, so KITE's
+- **The boss's attacks** (pool `Pool_class40_records` record b0; its record point stays (1024, 8448) while the body moves, so KITE's
   near/far distances are to that point; the shots' origins show the body): sub-mode 6 from 32000 lobs kind-1 shots from high
   (y about -650; P-S112's 10 hit at 32021); sub-mode 9 fires aimed streams, one kind-1 shot every 4 passes at y about -100 (P-S112's
   4 hits at 32076 and 32123); its 32 hits come when the body is on the player (32658 on one route, the mines landing beside him).

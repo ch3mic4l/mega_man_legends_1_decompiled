@@ -1,7 +1,7 @@
 extern int func_80061e0c(int *a0);
 /* incomplete types: the true extents are unknown, so cc1 emits no size */
 extern unsigned int D_80098A58[];
-extern unsigned short D_800C0C2A[];
+extern unsigned short Pad_state_port1_edge[];
 
 int func_8005ece0(int *a0) {
     unsigned int flags;
@@ -20,9 +20,9 @@ int func_8005ece0(int *a0) {
         case 5: result = 8; break;
         default: return 0;
         }
-    } else if (D_800C0C2A[0] & 1) {
+    } else if (Pad_state_port1_edge[0] & 1) {
         result = 7;
-    } else if (D_800C0C2A[0] & 8) {
+    } else if (Pad_state_port1_edge[0] & 8) {
         result = 8;
     } else {
         return 0;

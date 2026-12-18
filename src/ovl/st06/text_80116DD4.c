@@ -127,7 +127,7 @@ void Chase_init(u8 *arg0, u8 arg1, u32 arg2);
 void Stg_update_flyer(u8 *);
 
 /* Mode 0 of St06_flyer_handlers (St06_step_flyer_modes's table): sets up the flyer. Clears its motion words and the work fields at +0x440..+0x4CC,
- * sets the scale/colour words, f440 = 0x26, +0x4CC = Map_cell_tile(&St06_flyer_fixed_target), f6E/fB0/fB2 from byte +8 of its D_8009884C descriptor,
+ * sets the scale/colour words, f440 = 0x26, +0x4CC = Map_cell_tile(&St06_flyer_fixed_target), f6E/fB0/fB2 from byte +8 of its Stage_class_40_kind_table descriptor,
  * f78 = St06_flyer_collision_bounds and the modes f08 = 1 (Stg_update_flyer), f09 = 6; calls func_8002F9C4, Chase_init and func_800322A8, then runs
  * mode 1, Stg_update_flyer, once. */
 void St06_init_flyer_then_update(u8 *rec) {
@@ -162,7 +162,7 @@ void St06_init_flyer_then_update(u8 *rec) {
     *(u16 *)((u8 *)obj + 0x4C2) = 0; /* PS1-layout */
     tail->f88 = 0;
     *(s32 *)((u8 *)obj + 0x4CC) = Map_cell_tile((s16 *)&St06_flyer_fixed_target); /* PS1-layout: the whole position, the callee reads point[0] and point[2] */
-    desc_value = PS1_P(u8, PS1_P(u32, D_8009884C)[obj->f02])[8] << 5; /* byte +8 of the descriptor */
+    desc_value = PS1_P(u8, PS1_P(u32, Stage_class_40_kind_table)[obj->f02])[8] << 5; /* byte +8 of the descriptor */
     obj->f78 = PS1_A(St06_flyer_collision_bounds);
     obj->f08 = 1;
     obj->f10 = 0;
