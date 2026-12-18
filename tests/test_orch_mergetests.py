@@ -754,7 +754,9 @@ def test_the_hooks_records_win_and_are_keyed_by_node_id(capsys):
         ["traceback", [B_BAD, "call", "E   assert 3 == 4"]], ["traceback", [B_BAD, "teardown", "E   RuntimeError: td"]],
         ["traceback", "not a list"], ["traceback", [A_BAD, "call"]], ["peak", [1, 2]])) + '["traceback", ["tests/te'
     tbs = mt.hook_tracebacks(ev)
-    assert tbs == {A_BAD: "E   assert 1 == 2", B_BAD: "(when: call)\nE   assert 3 == 4\n(when: teardown)\nE   RuntimeError: td"}
+    r = mt.TB_RULE
+    assert tbs == {A_BAD: f"{r} {A_BAD} (call) {r}\nE   assert 1 == 2",
+                   B_BAD: f"{r} {B_BAD} (call) {r}\nE   assert 3 == 4\n{r} {B_BAD} (teardown) {r}\nE   RuntimeError: td"}
     swapped = TWO_FILES.replace("assert 1 == 2", "SWAP").replace("assert 3 == 4", "assert 1 == 2").replace("SWAP", "assert 3 == 4")
     mt.print_tracebacks(swapped, [A_BAD, B_BAD, "tests/test_gone.py::test_bad"], tbs)
     got = tb_blocks(capsys.readouterr().out)
@@ -770,7 +772,7 @@ def test_real_pytest_two_files_same_name_each_traceback_its_own(monkeypatch, tmp
     (tmp_path / "tests/test_b.py").write_text("def test_bad():\n    assert 3 == 4\n")
     (tmp_path / ".team/orch/pytest-times.tsv").write_text("0.1\ttests/test_a.py\n0.1\ttests/test_b.py\n")
     monkeypatch.setattr(mt, "changed_paths", lambda base: ["tests/test_a.py", "tests/test_b.py"])
-    monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py\ntests/test_b.py")
+    monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py\0tests/test_b.py")            # `git ls-files -z`
     assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 1
     out = capsys.readouterr().out
     got = tb_blocks(out)

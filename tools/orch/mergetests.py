@@ -818,11 +818,13 @@ SECTION_END = re.compile(r"^(?:={3,} .* ={3,}|-{3,} (?:Captured|generated) .*)$"
 # and names no file at all; any other match (two sections of one title, none tied; a lone one naming only other files) is AMBIGUOUS
 # and said so, never attributed.
 LOCATION = re.compile(r"^(\S+?\.py):\d+:", re.M)
+TB_RULE = "_" * 12
 
 
 def hook_tracebacks(events):
-    """{node id: its traceback text} from mergetests_hook's `["traceback", [node, when, text]]` lines; a node with several failed
-    phases (call, then teardown) gets each, in order, under a `(when: PHASE)` line. A torn or foreign line is skipped."""
+    """{node id: its traceback text} from mergetests_hook's `["traceback", [node, when, text]]` lines, each phase's text under a
+    pytest-style `____ NODE (PHASE) ____` title line (the report text has none); a node with several failed phases (call, then
+    teardown) gets each, in order. A torn or foreign line is skipped."""
     parts = {}
     for line in (events or "").splitlines():
         try:
@@ -832,7 +834,7 @@ def hook_tracebacks(events):
         if kind != "traceback" or not (isinstance(val, list) and len(val) == 3 and all(isinstance(v, str) for v in val)):
             continue
         parts.setdefault(val[0], []).append((val[1], val[2].rstrip("\n")))
-    return {node: ps[0][1] if len(ps) == 1 else "\n".join(f"(when: {w})\n{t}" for w, t in ps) for node, ps in parts.items()}
+    return {node: "\n".join(f"{TB_RULE} {node} ({w}) {TB_RULE}\n{t}" for w, t in ps) for node, ps in parts.items()}
 
 
 def section_heads(node):
