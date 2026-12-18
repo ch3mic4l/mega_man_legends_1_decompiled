@@ -126,7 +126,7 @@ there for big runs; delete it at the end and say so in the report.
   `Explore` subagent only where its brief allows subagents); only the answer enters your context.
 - [C16] A lasting answer (format, address, table location) goes into the doc that owns it in the same task.
 - [C17] Read earlier reports only where the brief says, and only their summary and the named part.
-- [C18] Wait on a long non-MJS command with `run_in_background`; never `until ! pgrep -f NAME`. An MJS job is never waited on in the pane: [C28].
+- [C18] Wait on a long non-MJS command with `run_in_background`; never `until ! pgrep -f NAME`. For MJS waits, follow [C28] (its Claude and Codex rules differ).
 - [C19] Stop only your own processes: by a recorded pid, or a pattern with your worktree path after `pgrep -af` and a cwd check; never
   `pkill`/`killall` a bare tool name.
 - [C20] Heavy or long jobs run in MJS at a named committed revision in its own clone; follow the MJS skill and dispatch prompt.
