@@ -27,8 +27,12 @@ For each such prototype, in this order (never an invented name):
 
 Each new name replaces the `argN` token in place, so the prototype keeps its line(s) (no reflow: file:line citations stay valid).
 A new name is REFUSED (the whole prototype is left alone) when it is a macro defined anywhere in `src/` or `include/` (a superset of the
-macros in scope), when it is a file-scope identifier of the tree (global, function, typedef, enumerator) that the file uses after the
-prototype (outside the function's own definitions), when a block-scope prototype's enclosing function uses it, or when it would repeat another parameter's name.
+macros in scope), when it is a file-scope identifier (global, function, typedef, enumerator) the file can see (its own, any non-`static`
+one of the tree, and in a test or check program of `src/pc/<dir>` its program's; nothing else sees a program's) that the file uses after
+the prototype. Not a use: the function's own definitions, a member name (after `.` / `->`), a parameter name of a file-scope declarator,
+and inside a function body a name that body declares itself (a parameter, or a local `TYPE [*]name` declared anywhere in the body:
+block scopes are not told apart, so a global used in a body before a same-named inner local is missed). Also refused when a
+block-scope prototype's enclosing function uses it, or when it would repeat another parameter's name.
 SKIPPED, never edited: a prototype inside a `#define` and one in a `VERSION_PC` arm (`#ifdef VERSION_PC`, the `#else` of `#ifndef
 VERSION_PC`, both arms of any other condition naming VERSION_PC) or in a `PC_HOOK(...)` argument: hook text tools grep by text.
 A typedef of a function type and a function-pointer declarator are not prototypes (counted as skipped).
@@ -294,6 +298,7 @@ class FileScan:
         self.skipped = []           # (line, name or '', why)
         self.macros = set()
         self.globals = set()
+        self.statics = set()        # file-scope identifiers declared `static`: seen by this file only
         self.idents_at = []         # (offset, ident) of every identifier token, for "used after"
         self.code = None
         self.pc_ranges = []
@@ -430,6 +435,55 @@ class FileScan:
                 start = i + 1
         if stack or paren:
             raise Gap(f"{self.rel}: unbalanced braces or parentheses at the end of the file")
+        self.mark_non_uses(toks)
+
+    def mark_non_uses(self, toks):
+        """Identifier occurrences that cannot refer to a file-scope identifier: a member name (after `.` / `->`), a parameter name
+        of a declarator at file scope (prototype scope), and, inside a function body, a name that body declares itself (one of its
+        parameters, or a local declared anywhere in it: block scopes are not told apart, see `refusal`)."""
+        self.non_use = set()
+        texts = [t for t, _ in toks]
+        bodies = [(d.end, d.body_end, {q.name for q in d.params if q.name}) for d in self.defs if hasattr(d, "body_end")]
+        bodies.sort(key=lambda x: x[0])
+        in_body = [None] * len(toks)
+        bi = 0
+        for i, (_, o) in enumerate(toks):
+            while bi < len(bodies) and bodies[bi][1] < o:
+                bi += 1
+            if bi < len(bodies) and bodies[bi][0] <= o:
+                in_body[i] = bi
+        locals_ = [set(names) for _, _, names in bodies]
+        depth = 0
+        for i, (t, o) in enumerate(toks):
+            if t in "([":
+                depth += 1
+            elif t in ")]":
+                depth -= 1
+            if not IDENT.fullmatch(t) or t in C_KEYWORDS:
+                continue
+            prev = texts[i - 1] if i else ""
+            nxt = texts[i + 1] if i + 1 < len(texts) else ""
+            if prev in (".", "->"):
+                self.non_use.add(o)
+                continue
+            bi = in_body[i]
+            if bi is None:
+                if depth > 0 and nxt in (",", ")", "[") and (prev == "*" or (IDENT.fullmatch(prev) and prev not in STMT_KEYWORDS)):
+                    self.non_use.add(o)
+                continue
+            # a local declaration: from the statement start to here only type words and `*`, then `;` `=` `[` `,` `)`
+            if nxt in (";", "=", "[", ",", ")") and i > 0:
+                k = i - 1
+                while k >= 0 and (texts[k] == "*" or (IDENT.fullmatch(texts[k]) and texts[k] not in STMT_KEYWORDS)):
+                    k -= 1
+                words = texts[k + 1:i]
+                starts = k < 0 or texts[k] in (";", "{", "}") or (texts[k] == "(" and k > 0 and texts[k - 1] == "for")
+                if starts and any(IDENT.fullmatch(w) for w in words):
+                    locals_[bi].add(t)
+        for i, (t, o) in enumerate(toks):
+            bi = in_body[i]
+            if bi is not None and t in locals_[bi]:
+                self.non_use.add(o)
 
     def enumerator(self, toks):
         if toks and IDENT.fullmatch(toks[0][0]):
@@ -437,6 +491,7 @@ class FileScan:
 
     def file_scope_idents(self, toks):
         depth = 0
+        static = any(t == "static" for t, _ in toks)
         for t, _ in toks:
             if t in "([":
                 depth += 1
@@ -444,6 +499,8 @@ class FileScan:
                 depth -= 1
             elif depth == 0 and IDENT.fullmatch(t) and t not in C_KEYWORDS:
                 self.globals.add(t)
+                if static:
+                    self.statics.add(t)
 
     def open_brace(self, toks, stack, off):
         top = stack[-1][0] if stack else None
@@ -466,6 +523,8 @@ class FileScan:
                 d.pc = self.in_pc(toks[0][1])
                 self.defs.append(d)
                 self.globals.add(name)
+                if "static" in texts:
+                    self.statics.add(name)
                 return ["func", off]
             if not stack and any(ARG.fullmatch(t) for t in texts):
                 self.gaps.append(f"{self.rel}:{self.line_of(toks[0][1])}: a function definition the parser cannot read")
@@ -607,17 +666,31 @@ def analyse(root, units=None):
         rows = {}
     defs = {}
     macros, globals_ = set(), set()
+    program = {}                    # a test or check program of src/pc: its globals are its own
     for fs in plan.files.values():
         for d in fs.defs:
             defs.setdefault((d.unit, d.name), []).append(d)
         macros |= fs.macros
-        globals_ |= fs.globals
+        own = test_program(fs.rel)
+        if own:
+            program.setdefault(own, set()).update(fs.globals - fs.statics)
+        else:
+            globals_ |= fs.globals - fs.statics
     for rel, fs in plan.files.items():
         if units and fs.unit not in units:
             continue
+        seen = globals_ | program.get(test_program(rel), set())
         for p in fs.protos:
-            decide(plan, fs, p, defs, rows, macros, globals_, overlays)
+            decide(plan, fs, p, defs, rows, macros, seen, overlays)
     return plan
+
+
+def test_program(rel):
+    """`src/pc/<dir>` of a test or check program (its own executable: `functest`, `cardtest`, `xacheck`, ...), else None."""
+    parts = rel.split("/")
+    if len(parts) > 3 and parts[:2] == ["src", "pc"] and re.search(r"(test|check)$", parts[2]):
+        return parts[2]
+    return None
 
 
 def candidates(p, defs, overlays):
@@ -722,8 +795,9 @@ def refusal(fs, p, nm, final, macros, globals_):
             return "the enclosing function uses that identifier"
     # the function's own definitions in this file do not count: there the name is the parameter itself
     own = [(d.start, getattr(d, "body_end", d.end)) for d in fs.defs if d.name == p.name]
-    if nm in globals_ and any(t == nm for o, t in fs.idents_at
-                              if o >= p.end and not any(a <= o <= b for a, b in own)):
+    if (nm in globals_ or nm in fs.globals) and any(t == nm for o, t in fs.idents_at
+                                                    if o >= p.end and o not in fs.non_use
+                                                    and not any(a <= o <= b for a, b in own)):
         return "a file-scope identifier of the tree that this file uses after the prototype"
     return None
 

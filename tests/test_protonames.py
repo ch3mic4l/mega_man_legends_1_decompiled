@@ -310,6 +310,46 @@ def test_global_used_only_inside_the_own_definition_is_not_refused(tmp_path):
     assert res[("src/main/a.c", "Foo")][0] == "copied"
 
 
+@pytest.mark.parametrize("later", [
+    "void Baz(u8 *total);\n",                                   # a parameter name of a later prototype (prototype scope)
+    "void Baz(S *s) { s->total = 1; s[0].total = 2; }\n",         # member names
+    "void Baz(s32 total) { total = 1; }\n",                      # another function's own parameter
+    "void Baz(void) { s32 total = 1; total++; }\n",              # another function's own local
+])
+def test_names_that_do_not_refer_to_the_global_are_not_uses(tmp_path, later):
+    src = "extern s32 total;\nvoid Foo(s32 arg0);\n" + later + "void Foo(s32 total) { }\n"
+    root = make_tree(tmp_path, {"src/main/a.c": src})
+    _, res = outcomes(root)
+    assert res[("src/main/a.c", "Foo")][0] == "copied"
+
+
+def test_deref_assignment_is_a_use_not_a_local(tmp_path):
+    src = "extern s32 *total;\nvoid Foo(s32 arg0);\nvoid Baz(void) { *total = 1; }\nvoid Foo(s32 total) { }\n"
+    root = make_tree(tmp_path, {"src/main/a.c": src})
+    _, res = outcomes(root)
+    assert res[("src/main/a.c", "Foo")][0] == "refused"
+
+
+def test_static_global_counts_only_in_its_own_file(tmp_path):
+    files = {"src/main/a.c": "void Foo(s32 arg0);\nvoid Baz(void) { rec = 0; }\nvoid Foo(s32 rec) { }\n",
+             "src/main/b.c": "static s32 rec;\n"}
+    _, res = outcomes(make_tree(tmp_path, files))
+    assert res[("src/main/a.c", "Foo")][0] == "copied"
+    files["src/main/a.c"] = "static s32 rec;\n" + files["src/main/a.c"]
+    _, res = outcomes(make_tree(tmp_path / "b", files))
+    assert res[("src/main/a.c", "Foo")][0] == "refused"
+
+
+def test_test_program_global_counts_only_in_its_program(tmp_path):
+    files = {"src/main/a.c": "void Foo(s32 arg0);\nvoid Baz(void) { rec = 0; }\nvoid Foo(s32 rec) { }\n",
+             "src/pc/cardtest/m.c": "Rec rec[4];\n"}
+    _, res = outcomes(make_tree(tmp_path, files))
+    assert res[("src/main/a.c", "Foo")][0] == "copied"
+    files["src/pc/cardtest/n.c"] = files.pop("src/main/a.c")
+    _, res = outcomes(make_tree(tmp_path / "b", files))
+    assert res[("src/pc/cardtest/n.c", "Foo")][0] == "refused"
+
+
 def test_function_typedef_and_pointer_are_not_prototypes(tmp_path):
     src = "typedef s32 Fn(u32 *arg0);\nextern void (*D_80001)(s32 arg0);\nstruct S { void (*fn)(s32 arg0); };\n"
     root = make_tree(tmp_path, {"src/main/a.c": src})
