@@ -26,19 +26,20 @@ The per-function closing table, with totals measured by `tools/progress.py`, is 
 
 | Disposition | Count | Rows |
 |---|---:|---|
-| MATCHING (plain C) | 2 | F035, F036 (m7-walkmask1) |
+| MATCHING (plain C) | 3 | F035, F036 (m7-walkmask1); F227 `Stg_step_scaled_motion` (st1a): [m7-halfpair227](hard-m7-halfpair227.md), the halfword-pair lead |
 | FAKEMATCH | 3 | F216 `Stg_spawn_linked_records` (st17): FAKEMATCH(F1, parked-const, edited body) by m7-handround2 (lane7, tip t1188, merged); F238 `St1d_step_burst_then_fade` (st1d): FAKEMATCH(narrow-latch) by [m7-reapply238](hard-m7-reapply238.md) and reapply238b (`7734df2fbd`, tip t1197, merged; P-Q1 bounded selector, first matched by [nearretry3](hard-m7-nearretry3.md#L13) and reverted then only for a branch clash [C4]); F218 `St19_step_point_fx_then_flag` (st19): FAKEMATCH(narrow-latch) by [m7-pointrow1](hard-m7-pointrow1.md) (`a1ac083b93`, merged as `de3bee2fa3`: a `u8` row copy over a typed `PointEffectWork` view; the 10 lines of the scratch compile were relocation spellings, the linked build is byte-identical) |
 | PS1-exact, landed ([P21], `PS1EXACT(rule)` arm) | 20 | F019, F063, F065, F066, F088, F123, F132, F150, F155, F157, F192, F200, F203, F207, F220, F236, F239, F243, F244, F245 |
 | Hand-written assembly tier (TAILPLAN-Q2c) | 2 | F004, F005 |
 | Final (FUNCTIONAL, finished) | 15 | F075, F118, F247 (m7-tailfinal1); F017, F018 (ringlife1); F020, F139 (handround2; perm-hard 2 done, best 130 / 329); F021 (handround3; perm-hard 2 done, best 110); F022, F023, F024 (cdcall1: only the refused `absolute_externs` route, F032-Q1 (b)); F194, F208, F232 (sparkabi1); F217 (hardhand8; perm-hard 2 done, best 3803) |
 | Exact form exists (refused): ZERODIFF-Q1 (b) candidates | 29 | F001, F006, F025, F097, F098, F100, F104, F114, F116, F135, F152, F161, F165, F174 (m7-tailfinal1); F057, F121 (FM8-R R1 asm-label aliases, fnlmain8); F087, F213, F229, F230 (closerows2: a call that disagrees with its callee); F131, F177, F210 (closerows1 zeros: M26 reorder, ignored fourth argument, non-void callee); F146, F182, F189 (closerows3: direct overlap copy, duplicate stack stores); F060 (doubled F1, F060-Q1 (b)); F117 (`__asm__` alias array, nearobj1); F234 (`SceneIdView`, OF8-Q1 (c)) |
-| Open: a lead named in its log and not tried, FUNCTIONAL (m7-tailreport1fix1) | 1 | F227: final in m7-tailfinal1; [hardhand5](hard-m7-hardhand5.md#L53) leaves the fixed position typed as halfword pairs (a real live stack object without copies) as an open lead that no log measures |
+| Open: a lead named in its log and not tried, FUNCTIONAL (m7-tailreport1fix1) | 0 | none now: F227's lead ([hardhand5](hard-m7-hardhand5.md#L53), the fixed position typed as halfword pairs) was tried by m7-halfpair227 and matched (the MATCHING row above) |
 | Permuter sweep over with no hit (perm-hard round 2), FUNCTIONAL | 7 | F032, F062, F094, F134, F215, F241: all 6 seeds done; F109: 5 of 6 done, seed 6 still running at 18:0x (third launch). F062, F094, F134 and F241 also had their hand round (handround1 / handround2). Final: F062, F094, F134, F215. Open, each with a lever its log names and nobody tried (seeds do not try a structural change): F032 ([bdlayers1](hard-m7-bdlayers1.md#L70)), F109 ([modelblkshape1](hard-m7-modelblkshape1.md#L63): colour lifetime with a packet overlapping the scratch colour word), F241 ([handround1](hard-m7-handround1.md#L65): the group-0 exit shape). Per row: [tail-final.md](tail-final.md) |
 | **Total** | **79** | |
 
-Totals: **FUNCTIONAL left 52** (15 final + 29 exact-form candidates + 1 open lead + 7 whose sweep is over; m7-tailreport1,
-2026-12-17: F216, F238 and F218 are FAKEMATCH and merged; recounted from the rows of this table: 2 + 3 + 20 + 2 + 15 + 29 + 1 + 7
-= 79). By status (m7-tailreport1fix1): final 19 (these 15 and F062, F094, F134, F215), candidates 29, open 4 (F032, F109, F227, F241).
+Totals: **FUNCTIONAL left 51** (15 final + 29 exact-form candidates + 0 open leads + 7 whose sweep is over; m7-halfpair227: F227 is
+MATCHING; m7-tailreport1,
+2026-12-17: F216, F238 and F218 are FAKEMATCH and merged; recounted from the rows of this table: 3 + 3 + 20 + 2 + 15 + 29 + 0 + 7
+= 79). By status (m7-tailreport1fix1): final 19 (these 15 and F062, F094, F134, F215), candidates 29, open 3 (F032, F109, F241).
 PS1-exact 20 landed and 29 candidates; hand-written tier 2 of these rows (11 functions in the tier with the nine game_80017618
 block functions). The sweep also ran F060 and F216 (6 seeds each, no hit): new evidence only, not a reopening.
 
@@ -244,7 +245,7 @@ First account for real address-taken locals, saved registers, outgoing arguments
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F227 | `st1a/text_8011C870` | `Stg_step_scaled_motion` | 704 | 47 | FRAME | Equal size, 0x30 vs 0x40 frame. [Even with the frame closed](hard-m7-hardhand5.md#L43) the draw pointer, X/Z reads and two pos.y stores differ. |
+| F227 | `st1a/text_8011C870` | `Stg_step_scaled_motion` | 704 | 47 | FRAME | Equal size, 0x30 vs 0x40 frame. [Even with the frame closed](hard-m7-hardhand5.md#L43) the draw pointer, X/Z reads and two pos.y stores differ. **MATCHING since m7-halfpair227** ([log](hard-m7-halfpair227.md)): halfword-pair reads of the fixed position, pos.y stored twice, per-arm s16 clamp bound (the frame). |
 | F247 | `support/text` | `Support_draw_weapon_list` | 2920 | 580 | FRAME | −52 B. [0x98 vs 0x40 frame, 415 plain vs 229 refused](hard-m7-opusswarm2.md#L242). Current comparison has 131 s0/t5 substitutions. [M34] still applies. |
 | F075 | `main/game_800485E4` | `Map_part_collide` | 9532 | 1707 | FRAME | −468 B. [Type mask, saves, diagonal copies and cross-jump](hard-m7-partcoll1.md#L72). [654 depends on dead work](hard-m7-partcoll1.md#L57) and still misses size. |
 

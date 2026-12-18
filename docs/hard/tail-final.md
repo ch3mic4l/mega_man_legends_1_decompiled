@@ -10,6 +10,12 @@ checked again against the logs it cites for a named lever that nobody has tried.
 be: F241 `Stg_spawn_pass_nodes`, F109 `Model_block_draw` and F227 `Stg_step_scaled_motion`. Six permuter seeds without a hit do not
 close a lever a log names: a seed does not try a structural change.
 
+m7-halfpair227 (2026-12-17, after that fix round) tried F227's lever and it matched: `Stg_step_scaled_motion` is MATCHING
+([hard-m7-halfpair227.md](hard-m7-halfpair227.md)). 51 FUNCTIONAL functions remain (48,516 B): 19 final, 29 candidates, 3 open.
+The tables measured by `tools/progress.py` below keep the figures of their job, which ran before this promotion: read stage
+overlays as FUNCTIONAL 23 (14,880 B) and MATCHING 8,353 (1,836,524 B), the totals as FUNCTIONAL 51 (48,516 B) and MATCHING 9,522
+(2,129,616 B); the F227 row stays in the table below, marked done.
+
 ## Totals
 
 Measured by `tools/progress.py --version us` in MJS job `261217-171707-5e3609` at `0ccf8ce22f` (this task's census commit; the
@@ -54,8 +60,8 @@ worked further; it waits for the user's answer to ZERODIFF-Q1 (b) (the PS1-exact
 |---|---:|---:|
 | final | 19 | 28,740 |
 | candidate, awaiting the user (ZERODIFF-Q1 (b)) | 29 | 16,224 |
-| open: a lever named in a cited log and not tried (F032, F109, F227, F241) | 4 | 4,256 |
-| **Total** | **52** | **49,220** |
+| open: a lever named in a cited log and not tried (F032, F109, F241; F227 matched in m7-halfpair227) | 3 | 3,552 |
+| **Total** | **51** | **48,516** |
 
 | ID | Unit | Function | B | Class | Best evidence | Why it stays FUNCTIONAL | Status | Cites |
 |---|---|---|---:|---|---|---|---|---|
@@ -104,7 +110,7 @@ worked further; it waits for the user's answer to ZERODIFF-Q1 (b) (the PS1-exact
 | F213 | `st17/text_80109334` | `St17_cursor_effect_start` | 280 | CALL | 2 differing lines (census) | Byte-identical only with a five-argument call of a callee that reads six (outside [M43]). | candidate, awaiting the user (ZERODIFF-Q1 (b)) | [closerows2](hard-m7-closerows2.md), [fablepass13](hard-m7-fablepass13.md#L53) |
 | F215 | `st17/text_8010C36C` | `St17_draw_sphere_quads` | 496 | SET | 62 lines, -24 B; best hand form 25 lines (sphquads1; sphquads2 26 and 63); perm-hard 2: best 1713 (6 of 6 seeds done; seeds 2078 / 1923 / 1970 / 1713 / 1718 / 1888) | The colour fold, radius and spill placement drift together; moving the combine either side of allocation did not beat 25 lines; no close form, so no TAILPLAN hand round. | **final** (sweep done; the one trial a log names, sphquads1's separate command-plus-middle-byte temporary, is the trial sphquads2 ran: 26 and 63 lines) | [sphquads2](hard-m7-sphquads2.md), [sphquads1](hard-m7-sphquads1.md#L41), [opusswarm2](hard-m7-opusswarm2.md#L215) |
 | F217 | `st19/text` | `St19_step_aim_release_child` | 912 | REG | 140 differing lines (census); perm-hard 2: best 3803 (6 of 6 seeds done; seeds 3803 / 3803 / 3813 / 3803 / 3803 / 3803) | One hand round (hardhand8, 609 trials, best 50 lines at size); perm-hard 2 seeds 1 to 6 done, best 3803. | **final** | [hardhand8](hard-m7-hardhand8.md) |
-| F227 | `st1a/text_8011C870` | `Stg_step_scaled_motion` | 704 | FRAME | 47 differing lines (census) | The 0x40 frame comes only from a dead local (refused); with the frame closed the draw pointer, X/Z reads and the double pos.y store still differ; astramax2's direct access, typed record and stack objects all failed. | **open: one lead named** ([hardhand5](hard-m7-hardhand5.md#L53), "Left"): a real live 16-byte stack object the code still reads that adds no copies; the double pos.y store suggests the original typed the fixed position as halfword pairs. No log measures the halfword-pair typing (astramax2's real snapshots gave the frame but added copies) | [hardhand5](hard-m7-hardhand5.md#L43), [hardhand5 lead](hard-m7-hardhand5.md#L53), [astramax2](hard-m7-astramax2.md#L25) |
+| F227 | `st1a/text_8011C870` | `Stg_step_scaled_motion` | 704 | FRAME | linked `tools/diff.py` MATCH (m7-halfpair227, 2026-12-17) | It does not stay: **MATCHING** since m7-halfpair227. The lead hardhand5 named was tried: the integer parts of the fixed position read as halfword pairs (`StgRecPosHalves`) with pos.y stored twice give the whole position block; the 0x40 frame comes from each clamp arm's own s16 bound with s32 compare values, not from a 16-byte stack object. | **done: MATCHING** (no longer one of the FUNCTIONAL rows; kept here for the record) | [halfpair227](hard-m7-halfpair227.md), [hardhand5 lead](hard-m7-hardhand5.md#L53), [astramax2](hard-m7-astramax2.md#L25) |
 | F229 | `st1a/text_8011C870` | `Stg_colour_fade_step` | 436 | CALL | 8 differing lines (census) | Byte-identical only with a `void` callee declared to return a value ([M11]/[P5]). | candidate, awaiting the user (ZERODIFF-Q1 (b)) | [closerows2](hard-m7-closerows2.md) |
 | F230 | `st1a/text_8011C870` | `Stg_colour_fade_step_alt` | 436 | CALL | 8 differing lines (census) | As F229 (identical asm). | candidate, awaiting the user (ZERODIFF-Q1 (b)) | [closerows2](hard-m7-closerows2.md) |
 | F232 | `st1a/text_80127AE4` | `Stg_fx_sparks_update` | 864 | ARG | 103 differing lines (census) | As F194 (sparkabi1). | **final** | [sparkabi1](hard-m7-sparkabi1.md) |
@@ -125,9 +131,8 @@ on any of them is the orchestrator's call.
   first. Sweep seed 6 was still running when the ledger was read again (18:0x: third launch, search job `261217-175555-e82c3c`,
   started 17:50; the second launch `261217-162306-3b0fb7` timed out). Its score does not close the row: any score but 0 leaves the
   row open for the lever, a 0 is a hit and goes to a promotion task.
-- **F227 `Stg_step_scaled_motion`** (704 B): a real live 16-byte stack object that adds no copies; the lead hardhand5 leaves is
-  the fixed position typed as halfword pairs, read off the double pos.y store ([hardhand5](hard-m7-hardhand5.md#L53)). Found by
-  the fix round's re-check; the row was final in m7-tailfinal1.
+- **F227 `Stg_step_scaled_motion`** (704 B): closed. m7-halfpair227 tried the lead hardhand5 left (the fixed position typed as
+  halfword pairs, read off the double pos.y store) and the function is MATCHING ([halfpair227](hard-m7-halfpair227.md)).
 - **F032 `Backdrop_draw_layers`** (1,320 B): one named lever ([bdlayers1](hard-m7-bdlayers1.md#L70)). The same log says it cannot
   remove the last 38 lines, so it can only give a better FUNCTIONAL body.
 - **The 29 candidates:** each has a known exact form that a rule refuses. They are decided together by the user's answer to
@@ -154,6 +159,6 @@ untried lever: the route is refused or unruled, so no round may try it.
 | F194, F208, F232 | sparkabi1 | No. The experiment ended; the by-value type is kept. |
 | F215 | sphquads2, sphquads1, opusswarm2 | No. sphquads1's future trial (a separate temporary for the command and middle byte) is what sphquads2 ran. opusswarm2 carries a condition for any lever, not a lever. |
 | F217 | hardhand8 | No. "A further retry would need a way to address both differences": none is named; the permuter run opusswarm2 carried was made. |
-| **F227** | hardhand5, astramax2 | **Yes**: hardhand5's "Left" (the halfword-pair typing of the fixed position). Open. |
+| **F227** | hardhand5, astramax2, halfpair227 | The lever hardhand5's "Left" named (the halfword-pair typing of the fixed position) was tried by m7-halfpair227 and matched: MATCHING. |
 | **F241** | handround1, hardhand4 | **Yes**: the group-0 exit shape. Open. |
 | **F109** | modelblkshape1 | **Yes**: the colour-lifetime probe. Open. |
