@@ -765,10 +765,10 @@ void Stg_turning_actor_update(u8 *h) { /* the type D_80116194 is called as */
             s->f4A = s->f4A & 0xF7;
             obj->f09 = 6;
         } else {
-            if (pl->f76 == 0) { /* matching form: the zero in this arm keeps hit and the loaded byte in v0 */
+            if (pl->carry == 0) { /* matching form: the zero in this arm keeps hit and the loaded byte in v0 */
                 hit = 0;
             } else {
-                hit = pl->fC0 == (s32)PS1_A(obj);
+                hit = pl->carry_addr == (s32)PS1_A(obj);
             }
             if ((hit == 0) && (flags = s->f4A, at = s->f40 + dmg, s->f40 = at, ((flags & 4) == 0))) {
                 if (at >= PS1_P(u8, *PS1_P(u32, D_80098844 + obj->f02 * 4))[9] /* PS1-layout: byte 9 of the descriptor */) {

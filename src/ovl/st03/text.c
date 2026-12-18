@@ -2065,9 +2065,9 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
             PS1_P(StgRec, ctl->obj)->f0E = 2;
             /* Caching the yaw across its reads changes 23 lines and shrinks the handler from 780 to 776 bytes. */
             if (player->rot.y < 0x800) {
-                D_800C0F96[0] = player->f12A;
+                D_800C0F96[0] = player->btn_turn_right;
             } else {
-                D_800C0F96[0] = player->f128;
+                D_800C0F96[0] = player->btn_turn_left;
             }
             ctl->sub++;
         }
@@ -2077,7 +2077,7 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
         if (actor->pos.z < 0x4588) {
             actor->vel_x = 0;
         }
-        if (D_800C0F96[0] & player->f128) {
+        if (D_800C0F96[0] & player->btn_turn_left) {
             if (player->rot.y < 0x801) {
                 D_800C0F96[0] = 0;
             }

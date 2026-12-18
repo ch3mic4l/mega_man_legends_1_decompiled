@@ -829,7 +829,7 @@ void Actor_action_steer_forward(u8 *rec) {
         ((StgRec *)rec)->state += 2;
         break;
     case 1:
-        if (((PL_WORK *)rec)->f128 & held) {
+        if (((PL_WORK *)rec)->btn_turn_left & held) {
             command = func_80031618();
             if (command != 0) {
                 command[0] = 1; /* PS1-layout */
@@ -837,7 +837,7 @@ void Actor_action_steer_forward(u8 *rec) {
                 command[3] = 0; /* PS1-layout */
             }
         }
-        if (((PL_WORK *)rec)->f12A & held) {
+        if (((PL_WORK *)rec)->btn_turn_right & held) {
             command = func_80031618();
             if (command != 0) {
                 command[0] = 1; /* PS1-layout */
@@ -864,8 +864,8 @@ void Actor_action_steer_forward(u8 *rec) {
         ((StgRec *)rec)->state++;
         /* fall through */
     case 4:
-        primary_speed_mask = ((PL_WORK *)rec)->f124;
-        if (held & (primary_speed_mask | ((PL_WORK *)rec)->f126)) {
+        primary_speed_mask = ((PL_WORK *)rec)->btn_forward;
+        if (held & (primary_speed_mask | ((PL_WORK *)rec)->btn_back)) {
             if (held & primary_speed_mask) {
                 turn_side = Actor_turn_accel_from_input(rec, 0x10, 0x10);
                 ((StgRec *)rec)->vel_x = 0x400;
@@ -888,8 +888,8 @@ void Actor_action_steer_forward(u8 *rec) {
             ((StgRec *)rec)->vel_x = 0x340;
             *(u16 *)(rec + 0x48) = 0x100; /* PS1-layout */
         }
-        mask = ((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E;
-        turn_side_mask = ((PL_WORK *)rec)->f12E;
+        mask = ((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right;
+        turn_side_mask = ((PL_WORK *)rec)->btn_side_right;
         held_turn_buttons = held & mask;
         if (held_turn_buttons != 0 && held_turn_buttons != mask) {
             if (held & turn_side_mask) {
@@ -897,14 +897,14 @@ void Actor_action_steer_forward(u8 *rec) {
                     turn_side = 1;
                 }
                 *(u16 *)(rec + 0x48) = -*(u16 *)(rec + 0x48); /* PS1-layout */
-                if (!(held & (((PL_WORK *)rec)->f128 | ((PL_WORK *)rec)->f12A))) {
+                if (!(held & (((PL_WORK *)rec)->btn_turn_left | ((PL_WORK *)rec)->btn_turn_right))) {
                     *(s16 *)(rec + 0xB4) = 0x40; /* PS1-layout */
                 }
             } else {
                 if (turn_side == 0) {
                     turn_side = 2;
                 }
-                if (!(held & (((PL_WORK *)rec)->f128 | ((PL_WORK *)rec)->f12A))) {
+                if (!(held & (((PL_WORK *)rec)->btn_turn_left | ((PL_WORK *)rec)->btn_turn_right))) {
                     *(s16 *)(rec + 0xB4) = -0x40; /* PS1-layout */
                 }
             }
@@ -918,20 +918,20 @@ void Actor_action_steer_forward(u8 *rec) {
             break;
         case 1:
             Actor_anim_request(rec, 0x3C, 0, 0);
-            if (((PL_WORK *)rec)->f128 & held) {
+            if (((PL_WORK *)rec)->btn_turn_left & held) {
                 Sound_queue_command(0x8F, 0, 0);
             }
             break;
         case 2:
             Actor_anim_request(rec, 0x3D, 0, 0);
-            if (((PL_WORK *)rec)->f12A & held) {
+            if (((PL_WORK *)rec)->btn_turn_right & held) {
                 Sound_queue_command(0x8F, 0, 0);
             }
             break;
         }
         Actor_move_local(rec, ((StgRec *)rec)->vel_x, 0, ((StgRec *)rec)->vel_z);
         ((PL_WORK *)rec)->f44D = 1;
-        if (!(((PL_WORK *)rec)->f134 & held) || !(((PL_WORK *)rec)->f16B & 2)) {
+        if (!(((PL_WORK *)rec)->btn_modifier & held) || !(((PL_WORK *)rec)->f16B & 2)) {
             Sound_queue_command(0x8E, 0, 0);
             Sound_queue_command(0x8F, 0, 0);
             Actor_anim_request(rec, 0x3A, 0, 0);
@@ -951,7 +951,7 @@ void Actor_action_steer_forward(u8 *rec) {
         break;
     }
     if ((u32)(((StgRec *)rec)->state - 3) < 2) {
-        if (((PL_WORK *)rec)->f12A & pressed_buttons) {
+        if (((PL_WORK *)rec)->btn_turn_right & pressed_buttons) {
             command = func_80031618();
             if (command != 0) {
                 command[0] = 1; /* PS1-layout */
@@ -959,7 +959,7 @@ void Actor_action_steer_forward(u8 *rec) {
                 command[3] = 1; /* PS1-layout */
             }
         }
-        if (((PL_WORK *)rec)->f128 & pressed_buttons) {
+        if (((PL_WORK *)rec)->btn_turn_left & pressed_buttons) {
             command = func_80031618();
             if (command != 0) {
                 command[0] = 1; /* PS1-layout */
@@ -1027,15 +1027,15 @@ void Actor_action_snap_turn(u8 *rec) {
         /* PS1-layout: mixed-sign turn delta +0x10E and button +0x164. */
         case 1:
             *(s16 *)(rec + 0x10E) = -0x80;
-            *(u16 *)(rec + 0x164) = ((PL_WORK *)rec)->f12C;
+            *(u16 *)(rec + 0x164) = ((PL_WORK *)rec)->btn_side_left;
             break;
         case 2:
             *(u16 *)(rec + 0x10E) = 0x100;
-            *(u16 *)(rec + 0x164) = ((PL_WORK *)rec)->f126;
+            *(u16 *)(rec + 0x164) = ((PL_WORK *)rec)->btn_back;
             break;
         case 3:
             *(u16 *)(rec + 0x10E) = 0x80;
-            *(u16 *)(rec + 0x164) = ((PL_WORK *)rec)->f12E;
+            *(u16 *)(rec + 0x164) = ((PL_WORK *)rec)->btn_side_right;
             break;
         }
         ((StgRec *)rec)->state++;
@@ -1043,7 +1043,7 @@ void Actor_action_snap_turn(u8 *rec) {
         u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
         s32 turn_button = *(s16 *)(rec + 0x164); /* PS1-layout */
 
-        if (!(held & turn_button) || (held & (((PL_WORK *)rec)->f124 | ((PL_WORK *)rec)->f126 | (((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E)) & ~turn_button)) {
+        if (!(held & turn_button) || (held & (((PL_WORK *)rec)->btn_forward | ((PL_WORK *)rec)->btn_back | (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right)) & ~turn_button)) {
             *(s16 *)(rec + 0x164) = 0;
         }
         *(u16 *)(rec + 0x56) = (*(u16 *)(rec + 0x56) + *(u16 *)(rec + 0x10E)) & 0xFFF;
@@ -1142,7 +1142,7 @@ void Actor_action_jump(u8 *rec) {
         break;
     case 2:
         Actor_stick_step(rec, *(s8 *)(rec + 0x112)); /* PS1-layout */
-        if (held_buttons & ((PL_WORK *)rec)->f138) {
+        if (held_buttons & ((PL_WORK *)rec)->btn_jump) {
             vertical_speed = (*(s16 *)(rec + 0x46) = *(u16 *)(rec + 0x46) + 0x30); /* PS1-layout */
             if (vertical_speed >= 0) {
                 Actor_anim_request(rec, 0x12, 0, 1);
@@ -2116,11 +2116,11 @@ void Actor_action_choose_idle(u8 *rec) {
         ((ActReset *)rec)->f44A = 0;
         return;
     }
-    if (pressed_buttons & ((((PL_WORK *)rec)->f124 | ((PL_WORK *)rec)->f126) | (((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E))) {
+    if (pressed_buttons & ((((PL_WORK *)rec)->btn_forward | ((PL_WORK *)rec)->btn_back) | (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right))) {
         ((StgRec *)rec)->f0B = 0;
     }
-    if ((held_buttons & (((PL_WORK *)rec)->f138 | ((((PL_WORK *)rec)->f124 | ((PL_WORK *)rec)->f126) | (((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E)) |
-                 (((PL_WORK *)rec)->f13A | ((PL_WORK *)rec)->f13C) | (((PL_WORK *)rec)->f128 | ((PL_WORK *)rec)->f12A))) ||
+    if ((held_buttons & (((PL_WORK *)rec)->btn_jump | ((((PL_WORK *)rec)->btn_forward | ((PL_WORK *)rec)->btn_back) | (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right)) |
+                 (((PL_WORK *)rec)->btn_normal_attack | ((PL_WORK *)rec)->btn_special_attack) | (((PL_WORK *)rec)->btn_turn_left | ((PL_WORK *)rec)->btn_turn_right))) ||
         (rec[0x176] & 3) != 0) { /* PS1-layout: action request bits */
         ((ActReset *)rec)->f44A = 0;
         if (Actor_weapon_blocks_idle_starters(rec) == 0) {
@@ -2236,7 +2236,7 @@ void Actor_action_choose_by_facing(u8 *rec) {
 
     switch (facing) {
     case 0:
-        if (held_buttons & (((PL_WORK *)rec)->f138 | ((((PL_WORK *)rec)->f124 | ((PL_WORK *)rec)->f126) | (((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E)) | (((PL_WORK *)rec)->f13A | ((PL_WORK *)rec)->f13C))) {
+        if (held_buttons & (((PL_WORK *)rec)->btn_jump | ((((PL_WORK *)rec)->btn_forward | ((PL_WORK *)rec)->btn_back) | (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right)) | (((PL_WORK *)rec)->btn_normal_attack | ((PL_WORK *)rec)->btn_special_attack))) {
             Actor_try_weapon_request(rec, 1);
             if (Actor_try_jump_with_recovery(rec) != 0) {
                 return;
@@ -2247,8 +2247,8 @@ void Actor_action_choose_by_facing(u8 *rec) {
             if (Actor_try_move_back(rec, 0) != 0) {
                 return;
             }
-            if (held_buttons & ((PL_WORK *)rec)->f124) {
-                if (held_buttons & ((PL_WORK *)rec)->f134) {
+            if (held_buttons & ((PL_WORK *)rec)->btn_forward) {
+                if (held_buttons & ((PL_WORK *)rec)->btn_modifier) {
                     ((StgRec *)rec)->f09 = 1;
                     H16(0xA) = 0;
                 }
@@ -2260,8 +2260,8 @@ void Actor_action_choose_by_facing(u8 *rec) {
         Actor_action_flags_reset(rec);
         return;
     case 1:
-        if ((held_buttons & (((PL_WORK *)rec)->f138 | ((((PL_WORK *)rec)->f124 | ((PL_WORK *)rec)->f126) | (((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E)) | (((PL_WORK *)rec)->f13A | ((PL_WORK *)rec)->f13C))) == 0 ||
-            (held_buttons & (((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E)) == (((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E)) {
+        if ((held_buttons & (((PL_WORK *)rec)->btn_jump | ((((PL_WORK *)rec)->btn_forward | ((PL_WORK *)rec)->btn_back) | (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right)) | (((PL_WORK *)rec)->btn_normal_attack | ((PL_WORK *)rec)->btn_special_attack))) == 0 ||
+            (held_buttons & (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right)) == (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right)) {
             break;
         }
         if (Actor_test_held_weapon_request(rec) != 0) {
@@ -2271,7 +2271,7 @@ void Actor_action_choose_by_facing(u8 *rec) {
         if (Actor_try_jump_with_recovery(rec) != 0) {
             return;
         }
-        if ((held_buttons & ((PL_WORK *)rec)->f134) == 0) {
+        if ((held_buttons & ((PL_WORK *)rec)->btn_modifier) == 0) {
             if (Actor_try_move_forward(rec) != 0) {
                 return;
             }
@@ -2281,14 +2281,14 @@ void Actor_action_choose_by_facing(u8 *rec) {
             if (Actor_try_move_right(rec, 0) != 0) {
                 return;
             }
-            if (held_buttons & ((PL_WORK *)rec)->f12C) {
+            if (held_buttons & ((PL_WORK *)rec)->btn_side_left) {
                 return;
             }
         } else {
             if (D_800C1B93[0] != 0) {
                 break;
             }
-            if (held_buttons & ((PL_WORK *)rec)->f12C) {
+            if (held_buttons & ((PL_WORK *)rec)->btn_side_left) {
                 if (((StgRec *)rec)->state < 5) {
                     ((StgRec *)rec)->f09 = 5;
                     H16(0xA) = 0;
@@ -2299,11 +2299,11 @@ void Actor_action_choose_by_facing(u8 *rec) {
         }
         break;
     case 2:
-        if ((held_buttons & (((PL_WORK *)rec)->f138 | ((((PL_WORK *)rec)->f124 | ((PL_WORK *)rec)->f126) | (((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E)) | (((PL_WORK *)rec)->f13A | ((PL_WORK *)rec)->f13C))) == 0) {
+        if ((held_buttons & (((PL_WORK *)rec)->btn_jump | ((((PL_WORK *)rec)->btn_forward | ((PL_WORK *)rec)->btn_back) | (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right)) | (((PL_WORK *)rec)->btn_normal_attack | ((PL_WORK *)rec)->btn_special_attack))) == 0) {
             break;
         }
-        if (pressed_buttons & (((PL_WORK *)rec)->f13A | ((PL_WORK *)rec)->f13C)) {
-            if (pressed_buttons & ((PL_WORK *)rec)->f13A) {
+        if (pressed_buttons & (((PL_WORK *)rec)->btn_normal_attack | ((PL_WORK *)rec)->btn_special_attack)) {
+            if (pressed_buttons & ((PL_WORK *)rec)->btn_normal_attack) {
                 rec[0x176] = 2; /* PS1-layout */
             } else {
                 rec[0x176] = 1; /* PS1-layout */
@@ -2313,8 +2313,8 @@ void Actor_action_choose_by_facing(u8 *rec) {
         if (Actor_try_jump_with_recovery(rec) != 0) {
             return;
         }
-        if ((held_buttons & ((PL_WORK *)rec)->f134) == 0) {
-            if (held_buttons & ((PL_WORK *)rec)->f126) {
+        if ((held_buttons & ((PL_WORK *)rec)->btn_modifier) == 0) {
+            if (held_buttons & ((PL_WORK *)rec)->btn_back) {
                 return;
             }
             if (Actor_try_move_forward(rec) != 0) {
@@ -2330,7 +2330,7 @@ void Actor_action_choose_by_facing(u8 *rec) {
             if (D_800C1B93[0] != 0) {
                 break;
             }
-            if (held_buttons & ((PL_WORK *)rec)->f126) {
+            if (held_buttons & ((PL_WORK *)rec)->btn_back) {
                 if (((StgRec *)rec)->state < 5) {
                     ((StgRec *)rec)->f09 = 5;
                     H16(0xA) = 0;
@@ -2341,8 +2341,8 @@ void Actor_action_choose_by_facing(u8 *rec) {
         }
         break;
     case 3:
-        if ((held_buttons & (((PL_WORK *)rec)->f138 | ((((PL_WORK *)rec)->f124 | ((PL_WORK *)rec)->f126) | (((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E)) | (((PL_WORK *)rec)->f13A | ((PL_WORK *)rec)->f13C))) == 0 ||
-            (held_buttons & (((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E)) == (((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E)) {
+        if ((held_buttons & (((PL_WORK *)rec)->btn_jump | ((((PL_WORK *)rec)->btn_forward | ((PL_WORK *)rec)->btn_back) | (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right)) | (((PL_WORK *)rec)->btn_normal_attack | ((PL_WORK *)rec)->btn_special_attack))) == 0 ||
+            (held_buttons & (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right)) == (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right)) {
             break;
         }
         if (Actor_test_held_weapon_request(rec) != 0) {
@@ -2352,11 +2352,11 @@ void Actor_action_choose_by_facing(u8 *rec) {
         if (Actor_try_jump_with_recovery(rec) != 0) {
             return;
         }
-        if (held_buttons & ((PL_WORK *)rec)->f134) {
+        if (held_buttons & ((PL_WORK *)rec)->btn_modifier) {
             if (D_800C1B93[0] != 0) {
                 break;
             }
-            if (held_buttons & ((PL_WORK *)rec)->f12E) {
+            if (held_buttons & ((PL_WORK *)rec)->btn_side_right) {
                 if (((StgRec *)rec)->state < 5) {
                     ((StgRec *)rec)->f09 = 5;
                     H16(0xA) = 0;
@@ -2374,7 +2374,7 @@ void Actor_action_choose_by_facing(u8 *rec) {
             if (Actor_try_move_back(rec, 0) != 0) {
                 return;
             }
-            if (held_buttons & ((PL_WORK *)rec)->f12E) {
+            if (held_buttons & ((PL_WORK *)rec)->btn_side_right) {
                 return;
             }
         }
@@ -2392,7 +2392,7 @@ void Actor_action_choose_by_facing(u8 *rec) {
 void Actor_action_check_steer_release(u8 *actor) {
     u16 held_buttons = ((ActButtons *)actor)->f11C;
 
-    if (((StgRec *)actor)->state < 3 && (held_buttons & ((PL_WORK *)actor)->f134) == 0) {
+    if (((StgRec *)actor)->state < 3 && (held_buttons & ((PL_WORK *)actor)->btn_modifier) == 0) {
         ((ActReset *)actor)->f44A = 0;
         Sound_queue_command(0x8F, 0, 0);
         if (Actor_try_jump(actor) == 0) {
@@ -2409,9 +2409,9 @@ void Actor_action_check_steer_release(u8 *actor) {
 void Actor_action_choose_followup(u8 *rec) {
     u32 held = ((ActButtons *)rec)->f11C;
 
-    if (Actor_weapon_blocks_turn_movement(rec) == 0 && (held & (((((PL_WORK *)rec)->f138 | ((((PL_WORK *)rec)->f124 | ((PL_WORK *)rec)->f126) | (((PL_WORK *)rec)->f12C | ((PL_WORK *)rec)->f12E))) |
-                                             (((PL_WORK *)rec)->f13A | ((PL_WORK *)rec)->f13C)) |
-                                            (((PL_WORK *)rec)->f128 | ((PL_WORK *)rec)->f12A))) != 0) {
+    if (Actor_weapon_blocks_turn_movement(rec) == 0 && (held & (((((PL_WORK *)rec)->btn_jump | ((((PL_WORK *)rec)->btn_forward | ((PL_WORK *)rec)->btn_back) | (((PL_WORK *)rec)->btn_side_left | ((PL_WORK *)rec)->btn_side_right))) |
+                                             (((PL_WORK *)rec)->btn_normal_attack | ((PL_WORK *)rec)->btn_special_attack)) |
+                                            (((PL_WORK *)rec)->btn_turn_left | ((PL_WORK *)rec)->btn_turn_right))) != 0) {
         if (Actor_try_weapon_request(rec, 0) != 0 || Actor_try_jump(rec) != 0) {
             return;
         }
@@ -2432,7 +2432,7 @@ void Actor_action_choose_followup(u8 *rec) {
             }
         }
 pad:
-        if ((held & (((PL_WORK *)rec)->f128 | ((PL_WORK *)rec)->f12A)) != 0) {
+        if ((held & (((PL_WORK *)rec)->btn_turn_left | ((PL_WORK *)rec)->btn_turn_right)) != 0) {
             return;
         }
     }
@@ -2451,8 +2451,8 @@ void Actor_action_choose_after_side_step(u8 *actor) {
     /* NEEDED: u16 stays an lhu. Widening to u32 or s32 differs by one instruction. */
     u16 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
 
-    if ((held & ((((PL_WORK *)actor)->f138 | ((((PL_WORK *)actor)->f124 | ((PL_WORK *)actor)->f126) | (((PL_WORK *)actor)->f12C | ((PL_WORK *)actor)->f12E))) |
-                 (((PL_WORK *)actor)->f13A | ((PL_WORK *)actor)->f13C) | (((ActButtons *)actor)->f130 | ((ActButtons *)actor)->f132))) != 0 &&
+    if ((held & ((((PL_WORK *)actor)->btn_jump | ((((PL_WORK *)actor)->btn_forward | ((PL_WORK *)actor)->btn_back) | (((PL_WORK *)actor)->btn_side_left | ((PL_WORK *)actor)->btn_side_right))) |
+                 (((PL_WORK *)actor)->btn_normal_attack | ((PL_WORK *)actor)->btn_special_attack) | (((ActButtons *)actor)->f130 | ((ActButtons *)actor)->f132))) != 0 &&
         Actor_try_weapon_request(actor, 0) == 0) {
         u32 opposed_buttons;
 
@@ -2460,7 +2460,7 @@ void Actor_action_choose_after_side_step(u8 *actor) {
             return;
         }
         opposed_buttons = ((ActButtons *)actor)->f130 | ((ActButtons *)actor)->f132;
-        if ((held & opposed_buttons) != opposed_buttons && (held & ((PL_WORK *)actor)->f134) != 0) {
+        if ((held & opposed_buttons) != opposed_buttons && (held & ((PL_WORK *)actor)->btn_modifier) != 0) {
             return;
         }
     }
@@ -2535,7 +2535,7 @@ void Actor_action_check_aim_exit(u8 *actor) {
     u16 held_buttons = *(u16 *)(actor + 0x11C);
 
     Actor_try_weapon_request(actor, 0);
-    if (D_800C1B93[0] != 1 && (((PL_WORK *)actor)->f140 & held_buttons) == 0) {
+    if (D_800C1B93[0] != 1 && (((PL_WORK *)actor)->btn_aim & held_buttons) == 0) {
         ((StgRec *)actor)->f09 = 0;
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         Camera_reset_aim_view();
@@ -2572,10 +2572,10 @@ void Actor_action_first_nop_20(void) {
 s32 Actor_try_walk_forward(u8 *rec) {
     u16 held = ((ActButtons *)rec)->f11C;
 
-    if ((held & ((PL_WORK *)rec)->f124) == 0) {
+    if ((held & ((PL_WORK *)rec)->btn_forward) == 0) {
         return 0;
     }
-    if ((held & ((PL_WORK *)rec)->f134) == 0) {
+    if ((held & ((PL_WORK *)rec)->btn_modifier) == 0) {
         return 0;
     }
     ((StgRec *)rec)->f09 = 1;
@@ -2595,7 +2595,7 @@ s32 Actor_try_walk_backward(u8 *rec, s32 use_edge) {
     } else {
         pad = ((ActButtons *)rec)->f11E;
     }
-    if ((pad & ((PL_WORK *)rec)->f126) && (pad & ((PL_WORK *)rec)->f134)) {
+    if ((pad & ((PL_WORK *)rec)->btn_back) && (pad & ((PL_WORK *)rec)->btn_modifier)) {
         ((StgRec *)rec)->f09 = 1;
         *(u16 *)(rec + 0xA) = 0x100;
         return 1;
@@ -2610,7 +2610,7 @@ s32 Actor_try_move_forward(u8 *actor) {
     u16 held = *(u16 *)(actor + 0x11C); /* PS1-layout */
     u32 previous_direction;
 
-    if ((held & ((PL_WORK *)actor)->f124) && !(held & ((PL_WORK *)actor)->f134)) {
+    if ((held & ((PL_WORK *)actor)->btn_forward) && !(held & ((PL_WORK *)actor)->btn_modifier)) {
         previous_direction = ((ActReset *)actor)->f112;
         ((StgRec *)actor)->f09 = 2;
         *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
@@ -2634,9 +2634,9 @@ s32 Actor_try_move_left(u8 *actor, s32 use_edge) {
     } else {
         buttons = ((ActButtons *)actor)->f11E;
     }
-    left_mask = ((PL_WORK *)actor)->f12C;
-    side_mask = left_mask | ((PL_WORK *)actor)->f12E;
-    if ((buttons & side_mask) != side_mask && (buttons & left_mask) && !(buttons & ((PL_WORK *)actor)->f134)) {
+    left_mask = ((PL_WORK *)actor)->btn_side_left;
+    side_mask = left_mask | ((PL_WORK *)actor)->btn_side_right;
+    if ((buttons & side_mask) != side_mask && (buttons & left_mask) && !(buttons & ((PL_WORK *)actor)->btn_modifier)) {
         previous_direction = ((ActReset *)actor)->f112;
         ((StgRec *)actor)->f09 = 2;
         *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
@@ -2660,10 +2660,10 @@ s32 Actor_try_move_right(u8 *actor, s32 use_edge) {
     } else {
         buttons = ((ActButtons *)actor)->f11E;
     }
-    side_mask = ((PL_WORK *)actor)->f12C;
-    right_mask = ((PL_WORK *)actor)->f12E;
+    side_mask = ((PL_WORK *)actor)->btn_side_left;
+    right_mask = ((PL_WORK *)actor)->btn_side_right;
     side_mask = side_mask | right_mask;
-    if ((buttons & side_mask) != side_mask && (buttons & right_mask) && !(buttons & ((PL_WORK *)actor)->f134)) {
+    if ((buttons & side_mask) != side_mask && (buttons & right_mask) && !(buttons & ((PL_WORK *)actor)->btn_modifier)) {
         previous_direction = ((ActReset *)actor)->f112;
         ((StgRec *)actor)->f09 = 2;
         *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
@@ -2685,7 +2685,7 @@ s32 Actor_try_move_back(u8 *actor, s32 use_edge) {
     } else {
         buttons = ((ActButtons *)actor)->f11E;
     }
-    if ((buttons & ((PL_WORK *)actor)->f126) && !(buttons & ((PL_WORK *)actor)->f134)) {
+    if ((buttons & ((PL_WORK *)actor)->btn_back) && !(buttons & ((PL_WORK *)actor)->btn_modifier)) {
         previous_direction = ((ActReset *)actor)->f112;
         ((StgRec *)actor)->f09 = 2;
         *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
@@ -2703,7 +2703,7 @@ s32 Actor_try_steer_forward(u8 *rec) {
     ActReset *steer = (ActReset *)rec;
     u8 held_frames; /* Hold count wraps in the byte before the threshold test. */
 
-    if ((((ActButtons *)rec)->f11C & ((PL_WORK *)rec)->f134) && (((PL_WORK *)rec)->f16B & 2)) {
+    if ((((ActButtons *)rec)->f11C & ((PL_WORK *)rec)->btn_modifier) && (((PL_WORK *)rec)->f16B & 2)) {
         held_frames = steer->f44A + 1;
         steer->f44A = held_frames;
         if (held_frames >= 9 && steer->f44B == 0) {
@@ -2719,7 +2719,7 @@ s32 Actor_try_steer_forward(u8 *rec) {
 
 /* Enter action 4 and clear its phase when either turn mask is held. */
 s32 Actor_try_turn(u8 *actor) {
-    if (((ActButtons *)actor)->f11C & (((PL_WORK *)actor)->f128 | ((PL_WORK *)actor)->f12A)) {
+    if (((ActButtons *)actor)->f11C & (((PL_WORK *)actor)->btn_turn_left | ((PL_WORK *)actor)->btn_turn_right)) {
         ((StgRec *)actor)->f09 = 4;
         *(s16 *)(actor + 0xA) = 0; /* PS1-layout */
         return 1;
@@ -2737,7 +2737,7 @@ s32 Actor_try_side_step(u8 *actor, s32 use_edge) {
     } else {
         buttons = ((ActButtons *)actor)->f11E;
     }
-    if ((buttons & ((PL_WORK *)actor)->f134) == 0) {
+    if ((buttons & ((PL_WORK *)actor)->btn_modifier) == 0) {
         return 0;
     }
     if ((buttons & (((ActButtons *)actor)->f130 | ((ActButtons *)actor)->f132)) == 0) {
@@ -2751,7 +2751,7 @@ s32 Actor_try_side_step(u8 *actor, s32 use_edge) {
 /* The jump button edge starts action 7 and resets its phase. The caller
  * stops looking for other actions when this returns 1. */
 s32 Actor_try_jump(u8 *actor) {
-    if (((ActButtons *)actor)->f11E & ((PL_WORK *)actor)->f138) {
+    if (((ActButtons *)actor)->f11E & ((PL_WORK *)actor)->btn_jump) {
         ((StgRec *)actor)->f09 = 7;
         *(s16 *) (actor + 0xA) = 0; /* PS1-layout */
         return 1;
@@ -2763,7 +2763,7 @@ s32 Actor_try_jump(u8 *actor) {
  * recovery. Returns 1 if this selected the action. */
 s32 Actor_try_jump_with_recovery(u8 *actor) {
     /* PS1-layout: pressed buttons +0x11E, jump mask +0x138, action +9 and phase +0xA. */
-    if (((ActButtons *)actor)->f11E & ((PL_WORK *)actor)->f138) {
+    if (((ActButtons *)actor)->f11E & ((PL_WORK *)actor)->btn_jump) {
         ((StgRec *)actor)->f09 = 8;
         *(u16 *)(actor + 0xA) = 0; /* PS1-layout */
         return 1;
@@ -2774,8 +2774,8 @@ s32 Actor_try_jump_with_recovery(u8 *actor) {
 /* Select the left or right sideways leap when the masked steering input
  * equals the left or right direction mask. Return 1 when the action starts. */
 s32 Actor_try_steered_leap(u8 *actor) {
-    u32 left = ((PL_WORK *)actor)->f128;
-    u32 right = ((PL_WORK *)actor)->f12A;
+    u32 left = ((PL_WORK *)actor)->btn_turn_left;
+    u32 right = ((PL_WORK *)actor)->btn_turn_right;
     u32 steer_buttons = ((ActButtons *)actor)->f11C & (left | right);
 
     if (steer_buttons == left) {
@@ -2797,9 +2797,9 @@ s32 Actor_try_steered_leap(u8 *actor) {
 s32 Actor_try_sideways_leap(u8 *actor) {
     u32 held = ((ActButtons *)actor)->f11C;
 
-    if (((ActButtons *)actor)->f11E & ((PL_WORK *)actor)->f138) {
-        u32 right = held & (((PL_WORK *)actor)->f12A | ((PL_WORK *)actor)->f12E);
-        u32 left = held & (((PL_WORK *)actor)->f128 | ((PL_WORK *)actor)->f12C);
+    if (((ActButtons *)actor)->f11E & ((PL_WORK *)actor)->btn_jump) {
+        u32 right = held & (((PL_WORK *)actor)->btn_turn_right | ((PL_WORK *)actor)->btn_side_right);
+        u32 left = held & (((PL_WORK *)actor)->btn_turn_left | ((PL_WORK *)actor)->btn_side_left);
 
         if ((right == 0) != (left == 0)) {
             if (left != 0) {
@@ -3669,10 +3669,10 @@ s32 Actor_turn_accel_from_input(u8 *actor, s32 turn_step, s32 turn_limit) {
 /* FAKEMATCH(D12, edited body): identical animation calls keep the held buttons live across Actor_turn_accel (F2, 2026-11-18). */
 s32 Actor_aim_turn_step(u8 *rec, s32 turn_step, s32 turn_limit, s32 force) {
     PL_WORK *pl = (PL_WORK *)rec;
-    u32 right = pl->f12A | pl->f12E;
+    u32 right = pl->btn_turn_right | pl->btn_side_right;
     u32 held = *(u16 *)(rec + 0x11C); /* PS1-layout */
     u32 bits_right = held & right;
-    u32 left = pl->f128 | pl->f12C;
+    u32 left = pl->btn_turn_left | pl->btn_side_left;
     s32 result = 0;
 
     if ((bits_right == 0) != ((held & left) == 0)) {

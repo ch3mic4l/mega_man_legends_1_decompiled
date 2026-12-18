@@ -1440,7 +1440,7 @@ void MainGate_arena_cue_03_place_player_and_effects(StgRec *scene) {
         player->savedPos.x = 0;
         player->savedRot.x = 0;
         player->savedRot.z = 0;
-        player->f76 = 0;
+        player->carry = 0;
         player->f74 = 0;
         player->f00 |= 3;
         player->fBD |= 0x10;

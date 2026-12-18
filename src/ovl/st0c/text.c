@@ -207,7 +207,7 @@ void Stg_step_subgate_entry_scene(StgRec *controller) {
         break;
     case 6:
         player->fBD = player->fBD | 0x20;
-        D_800C0F96 = player->f124;
+        D_800C0F96 = player->btn_forward;
         controller->f05 = controller->f05 + 1;
         break;
     case 7:

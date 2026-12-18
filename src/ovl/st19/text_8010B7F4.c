@@ -1042,7 +1042,7 @@ extern s32 D_8008CE3C;
 
 /* The paid heal event: shows the message Moji_script_table[f0B]; when the low byte of D_80098A58 (the choice) is 0,
  * Game_zenny_cannot_pay(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
- * case 8 calls Player_change_life(pl->fB0, 0), which refills the life to the maximum fB0, and Stg_flag_681_set(f0D, 2).
+ * case 8 calls Player_change_life(pl->life_max, 0), which refills the life to life_max, and Stg_flag_681_set(f0D, 2).
  * Switch on state, with pl the player record and W = D_80098A58 & 0x08000000; f0E counts down as a signed byte.
  * 0: pl f09 = 0x10, pl byte 0x0A = 0, state++. 1: Moji_start_slot_message(0, Moji_script_table[f0B], -1), state++. 2: if !W: if
  * (D_80098A58 & 0xFF) == 0, state++, else state = 0x14. 3: if Game_zenny_cannot_pay(-0xA) < 0, Moji_start_slot_message(0,
@@ -1122,7 +1122,7 @@ void Stg_paid_heal_event_step(StgRec *r) {
             pl->f0A = 0;
             Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
-            Player_change_life(pl->fB0, 0);
+            Player_change_life(pl->life_max, 0);
             r->f0C |= 1;
             Stg_flag_681_set(*(u8 *)&r->f0D, 2); /* f0D is s8; the call takes the byte unsigned */
             r->state++;
@@ -1246,7 +1246,7 @@ void Stg_chance_event_step(StgRec *r) {
             pl->f0A = 0;
             Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A050(0x13F, &r->f38);
-            Player_change_life(pl->fB0, 0);
+            Player_change_life(pl->life_max, 0);
             r->state++;
         }
         break;

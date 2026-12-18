@@ -5555,7 +5555,7 @@ void Stg_route_actor_step(StgRec *obj) {
     }
     Stg_route_actor_check_links(obj);
     PS1_FN(StgFn, St05_route_actor_mode_handlers[obj->f09])(obj);
-    if (*(u8 *)&obj->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) { /* PS1-layout: the halfword at +0x6E */
+    if (*(u8 *)&obj->fF0 == 0 && *(s16 *)((u8 *)pl + 0x6E) < pl->life_max / 2 && !(D_80098A58 & 0x08000000)) { /* PS1-layout: the halfword at +0x6E */
         func_80053A08(0, 0x15);
         *(u8 *)&obj->fF0 = 1;
     }
@@ -7132,18 +7132,18 @@ void St05_step_player_pad_sequence(StgRec *actor) {
         probe_scales.vy = 9;
         probe_scales.vz = 2;
         if (Actor_probe_player_from_heading((u8 *)actor, (u8 *)player, &probe_scales, &player_offset) & 1) {
-            /* f128 and f138 read again in each case: caching f128 in a local changes 54 lines (388 -> 404 B), f138 45 lines */
-            /* NEEDED (formlint): reread `player->f128` x2 cached in a new local of the field's own type: 54 differing
+            /* btn_turn_left and btn_jump read again in each case: caching btn_turn_left in a local changes 54 lines (388 -> 404 B), btn_jump 45 lines */
+            /* NEEDED (formlint): reread `player->btn_turn_left` x2 cached in a new local of the field's own type: 54 differing
              * lines, size 388 -> 404 B. */
-            /* NEEDED (formlint): reread `player->f138` x4 cached in a new local of the field's own type: 45 differing
+            /* NEEDED (formlint): reread `player->btn_jump` x4 cached in a new local of the field's own type: 45 differing
              * lines. */
-            s32 held = player->f128 | player->f138;
+            s32 held = player->btn_turn_left | player->btn_jump;
 
             player->f0C = 10;
             D_800C0F9A = held;
             D_800C0F96[0] = held;
         } else {
-            s32 held = player->f12A | player->f138;
+            s32 held = player->btn_turn_right | player->btn_jump;
 
             player->f0C = 20;
             D_800C0F9A = held;
@@ -7153,7 +7153,7 @@ void St05_step_player_pad_sequence(StgRec *actor) {
     case 10: {
         /* NEEDED (formlint): local `held`: u16 -> u32: 29 differing lines, size 388 -> 400 B. */
         /* NEEDED (formlint): local `held`: u16 -> s32: 29 differing lines, size 388 -> 400 B. */
-        u16 held = player->f128 | player->f138; /* stays u16: s32 or u32 changes 29 lines (388 -> 400 B) */
+        u16 held = player->btn_turn_left | player->btn_jump; /* stays u16: s32 or u32 changes 29 lines (388 -> 400 B) */
 
         D_800C0F9A = held;
         D_800C0F96[0] = held;
@@ -7166,7 +7166,7 @@ void St05_step_player_pad_sequence(StgRec *actor) {
     case 20: {
         /* NEEDED (formlint): local `held`: u16 -> u32: 32 differing lines, size 388 -> 400 B. */
         /* NEEDED (formlint): local `held`: u16 -> s32: 32 differing lines, size 388 -> 400 B. */
-        u16 held = player->f12A | player->f138; /* stays u16: s32 or u32 changes 32 lines (388 -> 400 B) */
+        u16 held = player->btn_turn_right | player->btn_jump; /* stays u16: s32 or u32 changes 32 lines (388 -> 400 B) */
 
         D_800C0F9A = held;
         D_800C0F96[0] = held;
@@ -8144,7 +8144,7 @@ void Stg_flag_681_set(u8 arg0, u8 arg1);
 extern u32 D_8008CE3C;
 /* The paid heal event: shows the message Moji_script_table[f0B]; when the low byte of D_80098A58 (the choice) is 0,
  * Game_zenny_cannot_pay(-0xA) < 0 (too few zenny) shows D_8008CE08, otherwise Game_zenny_add(-0xA, 0, 0) pays 10 zenny and
- * case 8 calls Player_change_life(pl->fB0, 0), which refills the life to the maximum fB0, and Stg_flag_681_set(f0D, 2).
+ * case 8 calls Player_change_life(pl->life_max, 0), which refills the life to life_max, and Stg_flag_681_set(f0D, 2).
  * The same function as st08's Stg_paid_heal_event_step (identical asm: tools/families.py). */
 void Stg_paid_heal_event_step(StgRec *obj) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -8213,7 +8213,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
             pl->f0A = 0;
             Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
-            Player_change_life(pl->fB0, 0);
+            Player_change_life(pl->life_max, 0);
             obj->f0C |= 1;
             Stg_flag_681_set((u8)obj->f0D, 2);
             obj->state++;
@@ -8322,7 +8322,7 @@ void Stg_chance_event_step(StgRec *obj) {
             pl->f0A = 0;
             Moji_start_slot_message(0, D_8008CE04, -1);
             func_8001A050(0x13F, &obj->f38);
-            Player_change_life(pl->fB0, 0);
+            Player_change_life(pl->life_max, 0);
             obj->state++;
         }
         break;

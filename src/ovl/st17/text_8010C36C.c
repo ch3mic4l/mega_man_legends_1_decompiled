@@ -4743,9 +4743,9 @@ void St17_step_player_entry_pose(StgRec *controller) {
         player->pos2 = player->pos;
         player->fix2 = player->fix;
         player->rot2 = player->rot;
-        player->f76 = 1;
+        player->carry = 1;
         player->f74 = 0;
-        player->fC0 = St17_air_battle_pool_record_ptr;
+        player->carry_addr = St17_air_battle_pool_record_ptr;
         controller->state += 1;
         break;
     case 1:
@@ -4788,9 +4788,9 @@ void St17_place_player_for_entry_mode_2(StgRec *controller) {
     player->pos2 = player->pos;
     player->fix2 = player->fix;
     player->rot2 = player->rot;
-    player->f76 = 1;
+    player->carry = 1;
     player->f74 = 0;
-    player->fC0 = St17_air_battle_pool_record_ptr;
+    player->carry_addr = St17_air_battle_pool_record_ptr;
     controller->f08 = 1;
     controller->f09 = 0;
     controller->state = 0;
@@ -4815,9 +4815,9 @@ void St17_place_player_for_entry_mode_3(StgRec *controller) {
     player->pos2 = player->pos;
     player->fix2 = player->fix;
     player->rot2 = player->rot;
-    player->f76 = 1;
+    player->carry = 1;
     player->f74 = 0;
-    player->fC0 = St17_air_battle_pool_record_ptr;
+    player->carry_addr = St17_air_battle_pool_record_ptr;
     controller->f08 = 1;
     controller->f09 = 0;
     controller->state = 0;

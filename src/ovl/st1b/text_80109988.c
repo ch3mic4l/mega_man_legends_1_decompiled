@@ -175,7 +175,7 @@ void Stg_route_actor_step(StgRec *obj) {
         Stg_route_actor_check_links(obj);
         PS1_FN(StgFn, St1b_route_actor_mode_handlers[obj->f09])(obj);
         /* fB0 is read as u16 then cast to s16 (lhu + sll 16 in the original); the plain s16 field loads with lh */
-        if (*((u8 *)obj + 0xF0) == 0 /* PS1-layout */ && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < (s16)*(u16 *)&pl->fB0 / 2 &&
+        if (*((u8 *)obj + 0xF0) == 0 /* PS1-layout */ && *(s16 *)((u8 *)pl + 0x6E) /* PS1-layout */ < (s16)*(u16 *)&pl->life_max / 2 &&
             !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *((u8 *)obj + 0xF0) = 1; /* PS1-layout */

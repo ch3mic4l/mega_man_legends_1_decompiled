@@ -880,7 +880,7 @@ extern u32 D_8008CE04;
 extern u32 D_8008CE3C;
 
 /* Mode 2 of the life-refill event (f08 table St1b_life_refill_handlers): takes the player into a scripted state (kind 3), plays its animations
- * 0x30, 0x36 and 0x35 around two messages (Moji_start_slot_message, sound 0x13F) and refills its life to the maximum fB0
+ * 0x30, 0x36 and 0x35 around two messages (Moji_start_slot_message, sound 0x13F) and refills its life to life_max
  * (Player_change_life); when the text ends hands the player back, returns to mode 1 and clears scene flag 0x60C. */
 void Stg_life_refill_run(StgRec *rec) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -908,7 +908,7 @@ void Stg_life_refill_run(StgRec *rec) {
         return;
     case 3:
         if (pl->fA7 < 0) {
-            Player_change_life(pl->fB0, 0);
+            Player_change_life(pl->life_max, 0);
             rec->f09 += 1;
         }
         return;

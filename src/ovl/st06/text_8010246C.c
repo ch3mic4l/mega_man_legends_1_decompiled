@@ -197,10 +197,10 @@ void Stg_step_intro_player_input(StgHdlRec *hdr) {
     }
     D_800C0F96[0] = 0;
     if (scene->f10 < 0x78) {
-        keys = player->f124; /* read once: re-reading player->f124 for the OR changes 6 lines and grows the function from 300 to 304 bytes */
+        keys = player->btn_forward; /* read once: re-reading player->btn_forward for the OR changes 6 lines and grows the function from 300 to 304 bytes */
         D_800C0F96[0] = keys;
         if ((u32)(scene->f10 - 0x69) < 0xD) {
-            D_800C0F96[0] = keys | player->f12A;
+            D_800C0F96[0] = keys | player->btn_turn_right;
         }
     }
 }
