@@ -146,30 +146,42 @@ reap() {
 }
 # rm in the background, its output through a private pipe read with a timeout, so neither a stuck rm (NFS, D state) nor
 # a log file on scratch can hold the entry past the deadline; the killed rm holds only that pipe, never the job's.
+# m7-landfarm1fix1: the pipe's writer is a subshell that prints rm's pid, then rm's exit status, each on a line with a
+# per-call tag; EOF ends the read, the status line decides the result. A nonzero or missing status (the subshell killed,
+# the pipe closed early) is an MJS GAP; the command's rc is never changed. No wait on any process: only the deadline.
 bounded_rm() {
-    local secs=${MML_ENTRY_CLEANUP_SECS:-300} pid end fd line st
+    local secs=${MML_ENTRY_CLEANUP_SECS:-300} pid rmpid= end fd line st rmrc= tag="mml-rm-$$-$RANDOM$RANDOM"
     [[ $secs =~ ^[0-9]+$ ]] || secs=300
     end=$((SECONDS + secs))
-    exec {fd}< <(exec rm -rf -- "$@" < /dev/null 2>&1)
+    exec {fd}< <(rm -rf -- "$@" < /dev/null 2>&1 & p=$!; echo "$tag pid $p"; wait "$p"; echo "$tag rc $?")
     pid=$!
     while :; do
         line=
         IFS= read -r -t 0.2 -u "$fd" line
         st=$?
-        if ((st == 0)); then
-            echo "$line" >&2
-        elif ((st <= 128)); then
+        if ((st <= 128)) && [[ -n $line ]]; then
+            # rm's last line may lack its newline, so a tag can follow its text on the same line.
+            case $line in
+                *"$tag pid "*) rmpid=${line##*"$tag pid "}; line=${line%%"$tag pid "*} ;;
+                *"$tag rc "*) rmrc=${line##*"$tag rc "}; line=${line%%"$tag rc "*} ;;
+            esac
             [[ -n $line ]] && echo "$line" >&2
-            break
         fi
+        ((st > 0 && st <= 128)) && break
         if ((SECONDS >= end)); then
             exec {fd}<&-
-            kill -KILL "$pid" 2>/dev/null || true
+            kill -KILL ${rmpid:+"$rmpid"} "$pid" 2>/dev/null || true
             echo "MJS GAP: cleanup: removing the work tree did not finish within ${secs}s; exiting with the command's rc" >&2
             return 0
         fi
     done
     exec {fd}<&-
+    if [[ -z $rmrc ]]; then
+        echo "MJS GAP: cleanup: removing the work tree ended with no exit status (unknown result); the work tree may remain; exiting with the command's rc" >&2
+    elif [[ $rmrc != 0 ]]; then
+        echo "MJS GAP: cleanup: removing the work tree failed (rm exit $rmrc); the work tree may remain; exiting with the command's rc" >&2
+    fi
+    return 0
 }
 on_exit() {
     local rc=$1

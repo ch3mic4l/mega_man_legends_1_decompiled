@@ -172,6 +172,29 @@ def test_the_rm_output_reaches_the_job_log_and_the_rc_is_kept(tmp_path):
     res, _, _ = run(tmp_path, 'exit 6', env=env)
     assert res.returncode == 6, res.stderr
     assert 'rm-said-this' in res.stderr and 'no-newline-at-end' in res.stderr, res.stderr
+    # m7-landfarm1fix1 (review finding 1): a failed removal is a GAP, never clean; the unterminated line hides no status.
+    assert "MJS GAP: cleanup: removing the work tree failed (rm exit 1)" in res.stderr, res.stderr
+
+
+def test_a_silent_failing_rm_is_a_gap_and_keeps_the_work_tree(tmp_path):
+    # m7-landfarm1fix1 (review finding 1, exact): an rm that exits 1 with no output after a successful command.
+    env = fake_rm(tmp_path, 'exit 1\n')
+    res, _, work = run(tmp_path, 'mkdir -p "$1/work/repo"; touch "$1/work/repo/f"; exit 0', env=env)
+    assert res.returncode == 0, res.stderr
+    assert "MJS GAP: cleanup: removing the work tree failed (rm exit 1); the work tree may remain; exiting with the command's rc" \
+        in res.stderr, res.stderr
+    assert (work / 'repo/f').exists()
+    assert 'mjs-entry-phase: cleaned' in res.stderr
+
+
+def test_a_removal_with_no_exit_status_is_a_gap(tmp_path):
+    # The pipe closes with no status line (its writer killed before rm's status was known): unknown, never clean, no wait.
+    env = fake_rm(tmp_path, 'kill -KILL $PPID\nexit 0\n')
+    res, wall, work = run(tmp_path, 'mkdir -p "$1/work/repo"; exit 0', env=dict(env, MML_ENTRY_CLEANUP_SECS='30'))
+    assert res.returncode == 0, res.stderr
+    assert wall < 20, wall
+    assert "MJS GAP: cleanup: removing the work tree ended with no exit status (unknown result)" in res.stderr, res.stderr
+    assert (work / 'repo').exists()
 
 
 def test_a_blocked_rm_holding_the_scratch_is_bounded(tmp_path):
