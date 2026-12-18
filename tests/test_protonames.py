@@ -294,6 +294,22 @@ def test_macro_and_version_pc_text_is_skipped(tmp_path, src):
     assert "SKIPPED" in out or "PC_HOOK" in src
 
 
+@pytest.mark.parametrize("head", ["#ifndef VERSION_PC", "#if !defined(VERSION_PC)"])
+def test_ps1_arm_of_ifndef_version_pc_is_edited(tmp_path, head):
+    src = head + "\nvoid Foo(s32 arg0);\n#endif\nvoid Foo(s32 count) { }\n"
+    root = make_tree(tmp_path, {"src/main/a.c": src})
+    rc, out, text = written(root, "src/main/a.c")
+    assert rc == 0, out
+    assert text.splitlines()[1] == "void Foo(s32 count);"
+
+
+def test_global_used_only_inside_the_own_definition_is_not_refused(tmp_path):
+    src = "extern s32 total;\nvoid Foo(s32 arg0);\nvoid Foo(s32 total) { total = 2; }\n"
+    root = make_tree(tmp_path, {"src/main/a.c": src})
+    _, res = outcomes(root)
+    assert res[("src/main/a.c", "Foo")][0] == "copied"
+
+
 def test_function_typedef_and_pointer_are_not_prototypes(tmp_path):
     src = "typedef s32 Fn(u32 *arg0);\nextern void (*D_80001)(s32 arg0);\nstruct S { void (*fn)(s32 arg0); };\n"
     root = make_tree(tmp_path, {"src/main/a.c": src})

@@ -28,7 +28,7 @@ For each such prototype, in this order (never an invented name):
 Each new name replaces the `argN` token in place, so the prototype keeps its line(s) (no reflow: file:line citations stay valid).
 A new name is REFUSED (the whole prototype is left alone) when it is a macro defined anywhere in `src/` or `include/` (a superset of the
 macros in scope), when it is a file-scope identifier of the tree (global, function, typedef, enumerator) that the file uses after the
-prototype, when a block-scope prototype's enclosing function uses it, or when it would repeat another parameter's name.
+prototype (outside the function's own definitions), when a block-scope prototype's enclosing function uses it, or when it would repeat another parameter's name.
 SKIPPED, never edited: a prototype inside a `#define` and one in a `VERSION_PC` arm (`#ifdef VERSION_PC`, the `#else` of `#ifndef
 VERSION_PC`, both arms of any other condition naming VERSION_PC) or in a `PC_HOOK(...)` argument: hook text tools grep by text.
 A typedef of a function type and a function-pointer declarator are not prototypes (counted as skipped).
@@ -333,7 +333,8 @@ class FileScan:
                     mentions = "VERSION_PC" in rest
                     if not mentions:
                         stack.append([False, None])
-                    elif word == "ifdef" or re.fullmatch(r"\s*(defined\s*\(?\s*VERSION_PC\s*\)?|VERSION_PC)\s*", rest):
+                    elif word == "ifdef" or (word == "if" and re.fullmatch(
+                            r"\s*(defined\s*\(?\s*VERSION_PC\s*\)?|VERSION_PC)\s*", rest)):
                         stack.append([True, "pos"])
                     elif word == "ifndef" or re.fullmatch(r"\s*!\s*defined\s*\(?\s*VERSION_PC\s*\)?\s*", rest):
                         stack.append([False, "neg"])
@@ -417,6 +418,9 @@ class FileScan:
                 if ctx[0] == "enum":
                     self.enumerator(toks[start:i])
                 if ctx[0] == "func":
+                    for d in self.defs:
+                        if d.end == ctx[1]:
+                            d.body_end = off
                     for d in self.protos:
                         if d.block == ("open", ctx[1]):
                             d.block = (ctx[1], off)
@@ -716,7 +720,10 @@ def refusal(fs, p, nm, final, macros, globals_):
         a, b = p.block if p.block[0] != "open" else (p.block[1], len(fs.code))
         if any(t == nm for o, t in fs.idents_at if a <= o < b and not (p.start <= o < p.end)):
             return "the enclosing function uses that identifier"
-    if nm in globals_ and any(t == nm for o, t in fs.idents_at if o >= p.end):
+    # the function's own definitions in this file do not count: there the name is the parameter itself
+    own = [(d.start, getattr(d, "body_end", d.end)) for d in fs.defs if d.name == p.name]
+    if nm in globals_ and any(t == nm for o, t in fs.idents_at
+                              if o >= p.end and not any(a <= o <= b for a, b in own)):
         return "a file-scope identifier of the tree that this file uses after the prototype"
     return None
 
