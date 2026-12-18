@@ -217,7 +217,7 @@ final function runs.
 | F018 | `Load_screen_close_ring` | `Load_screen_close_ring` | 70/70 | 18/18 | as F017 | yes | coverage |
 | F020 | `Sound_init` | `Sound_init` | 36/36 | 4/4 | register allocation only | yes | coverage |
 | F021 | `Sound_mixer_step` | `Sound_mixer_step` | 63/63 | 35/35 | the address giv (codegen only) | yes | coverage |
-| F022 | `Cd_read_buffer_start` | `Cd_read_buffer_start` | 15/15 | 0/0 | `&Cd_result` passed to each call | yes | coverage; the test checks the result pointer per call |
+| F022 | `Cd_read_buffer_start` | `Cd_read_buffer_start` | 15/15 | 0/0 | `&Cd_result` passed to each call | yes | coverage |
 | F023 | `Cd_state_read_range` | `Cd_state_read_range` | 52/52 | 22/22 | as F022 | yes | coverage |
 | F024 | `Cd_state_read_chunks` | `Cd_state_read_chunks` | 261/261 | 104/104 | as F022 | yes (after a fixture) | the false arm of the sound bank close (slot `v == -1`, line 2733) did not run; the closed-slot fixture (`d4ef24199f`, one scene in four) drives it |
 | F032 | `Backdrop_draw_layers` | `Backdrop_draw_layers` | 70/70 | 22/22 | shared `[]` base addresses (codegen only) | yes | coverage |
