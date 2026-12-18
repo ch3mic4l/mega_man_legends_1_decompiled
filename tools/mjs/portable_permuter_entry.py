@@ -367,9 +367,9 @@ def scratch_parent(job):
 
 
 def local_work(scratch, files):
-    """m7-farmtail1fix1: a private folder for the work tree on a local filesystem when the scratch SCRATCH is a network one (the
-    bundle's WORKBASE rule, run with bash), else None: the work tree stays in the scratch as before (also with no scratch, no
-    bash, or a bundle without the rule). Candidates: $MML_ENTRY_LOCAL_DIRS (space-separated, default /var/tmp)."""
+    """m7-farmtail1fix1: a private folder for the work tree on a local filesystem when SCRATCH (MJS's scratch, or the job folder
+    when there is no usable scratch) is a network one (the bundle's WORKBASE rule, run with bash), else None: the work tree stays
+    where it was (also with no bash or a bundle without the rule). Candidates: $MML_ENTRY_LOCAL_DIRS (space-separated, default /var/tmp)."""
     body = files.get(WORKBASE, (None, 0))[0]
     bash = shutil.which('bash', path='/usr/bin:/bin')
     if scratch is None or body is None or bash is None:
@@ -382,7 +382,7 @@ def local_work(scratch, files):
     if r.returncode != 0 or not base.is_absolute() or base == scratch or not base.is_dir():
         return None
     work = Path(tempfile.mkdtemp(prefix='permuter-work.', dir=base))
-    print(f'portable permuter: scratch {scratch} is a network filesystem: work tree in local {work}', file=sys.stderr)
+    print(f'portable permuter: {scratch} is a network filesystem: work tree in local {work}', file=sys.stderr)
     return work
 
 
@@ -412,7 +412,7 @@ def main(argv=None):
                     return 0
             shutil.rmtree(out)  # Only this worker's digest-marked partial output, never an input bundle.
         scratch = scratch_parent(Path.cwd())
-        local = local_work(scratch, files)
+        local = local_work(scratch or Path.cwd().resolve(), files)  # the job folder too: on a farm node it is NFS as well
         root = local or (out if scratch is None else scratch / 'permuter-work')
         if root not in (out, local):
             if root.is_symlink():

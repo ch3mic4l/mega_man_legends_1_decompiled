@@ -235,3 +235,62 @@ def test_pytest_shard_extracts_locally_on_a_network_scratch(tmp_path, fs):
         assert cwd.parent.parent == local and cwd.parent.name.startswith('pytest-work.') and 'work tree in local' in r.stderr
         assert list(local.iterdir()) == [] and list(scratch.iterdir()) == []       # removed on exit
     assert not (job / 'source').exists()
+
+
+# --- no usable MJS_SCRATCH: the job folder is checked the same way (newfarm ran pytest shard 261215-012754-06ab38 so, on NFS) --
+def job_nfs(tmp_path, job):
+    """Env with no MJS_SCRATCH, JOB typed nfs and a local xfs candidate; returns (local, env)."""
+    local = (tmp_path / 'local').resolve()
+    local.mkdir()
+    return local, {'MML_ENTRY_FSTYPES': f'{job.resolve()}=nfs {local}=xfs', 'MML_ENTRY_LOCAL_DIRS': str(local),
+                   'MML_ENTRY_LOCAL_MIN_KB': '1'}
+
+
+@pytest.mark.skipif(shutil.which('cc', path='/usr/bin:/bin') is None, reason='the entry checks for a standard cc')
+def test_gte_entry_on_an_nfs_job_folder_works_locally(tmp_path):
+    job, argv = gte_job(tmp_path)
+    local, env = job_nfs(tmp_path, job)
+    r = subprocess.run(argv, cwd=job, capture_output=True, text=True, env=dict(env, PATH='/usr/bin:/bin', HOME=str(tmp_path)),
+                       timeout=60)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert Path(probe(r.stdout)['cwd']).parent.parent == local and list(local.iterdir()) == []
+    assert not [p for p in job.iterdir() if p.name.startswith('portable-run.')]
+
+
+def test_code_entry_on_an_nfs_job_folder_works_locally(tmp_path):
+    argv, job, _staged = code_job(tmp_path)
+    local, env = job_nfs(tmp_path, job)
+    r = subprocess.run(argv, cwd=job, capture_output=True, text=True,
+                       env=dict(env, HOME=str(tmp_path), OLDPWD_JOB=str(job)), timeout=60)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert Path(r.stdout.splitlines()[-1].split()[4]).parent == local and 'work tree in local' in r.stderr
+    assert list(local.iterdir()) == [] and not (job / 'code-work').exists() and (job / 'out.txt').is_file()
+
+
+def test_permuter_on_an_nfs_job_folder_searches_locally(tmp_path, monkeypatch):
+    job = tmp_path / 'job'
+    digest, fake_search = permuter_stage(job / 'input')
+    local, env = job_nfs(tmp_path, job)
+    monkeypatch.delenv('MJS_SCRATCH', raising=False)
+    for k, v in env.items():
+        monkeypatch.setenv(k, v)
+    monkeypatch.chdir(job)
+    seen = []
+    monkeypatch.setattr(worker, 'search', fake_search(seen))
+    assert worker.main(['input', digest, 'permuter']) == 0
+    assert seen[0].parent == local and list(local.iterdir()) == []
+    assert sorted(p.name for p in (job / 'permuter-work').iterdir()) == ['.bundle', 'result']
+
+
+def test_pytest_shard_on_an_nfs_job_folder_extracts_locally(tmp_path):
+    job, inputs = tmp_path / 'job', tmp_path / 'inputs'
+    job.mkdir()
+    inputs.mkdir()
+    (inputs / 'source.tar').write_bytes(tar_of({'tests/test_functest_portable.py': b'# invented\n', HELPER: RULE}))
+    local, env = job_nfs(tmp_path, job)
+    base = {k: v for k, v in os.environ.items() if k != 'MJS_SCRATCH'}
+    r = subprocess.run(['bash', '-o', 'pipefail', '-ec', portable_pytest.WORKER.replace(EXEC, ' echo "probe cwd=$(pwd -P)"\n')],
+                       cwd=job, capture_output=True, text=True, env=dict(base, MJS_INPUTS=str(inputs), **env), timeout=30)
+    assert r.returncode == 0, r.stdout + r.stderr
+    assert Path(probe(r.stdout)['cwd']).parent.parent == local and list(local.iterdir()) == []
+    assert not (job / 'source').exists()

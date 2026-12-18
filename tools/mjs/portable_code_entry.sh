@@ -53,14 +53,16 @@ else
 fi
 # m7-farmtail1fix1: on a farm node MJS's scratch is NFS; the game entry's `--workbase` rule (staged as workbase.sh, hashed in
 # SHA256SUMS) then names a local folder (default /var/tmp; MML_ENTRY_LOCAL_DIRS) and the work tree goes to a private folder there
-# (cleanup below removes it). Local scratch, no scratch, or a stage without workbase.sh: as before.
-if [ -n "$work" ] && [ -f "$staged/workbase.sh" ]; then
+# (cleanup below removes it). The job folder (no usable scratch) is checked the same way: on a farm node it is NFS too.
+# Local folder or a stage without workbase.sh: as before.
+if [ -n "$work" ]; then wbdir=$scratch; else wbdir=$job; fi
+if [ -f "$staged/workbase.sh" ]; then
     base=$(MML_ENTRY_LOCAL_MIN_KB=${MML_ENTRY_LOCAL_MIN_KB:-8388608} \
-        bash "$staged/workbase.sh" --workbase "$scratch" ${MML_ENTRY_LOCAL_DIRS:-/var/tmp} </dev/null) || base=
+        bash "$staged/workbase.sh" --workbase "$wbdir" ${MML_ENTRY_LOCAL_DIRS:-/var/tmp} </dev/null) || base=
     case "$base" in
-        /*) if [ "$base" != "$scratch" ] && [ -d "$base" ]; then
+        /*) if [ "$base" != "$wbdir" ] && [ -d "$base" ]; then
                 work=$(mktemp -d "$base/code-work.XXXXXX")
-                echo "portable-code: scratch $scratch is a network filesystem: work tree in local $work" >&2
+                echo "portable-code: $wbdir is a network filesystem: work tree in local $work" >&2
             fi ;;
     esac
 fi

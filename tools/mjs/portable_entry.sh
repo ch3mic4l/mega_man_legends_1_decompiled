@@ -35,9 +35,10 @@ fi
 (cd "$bundle"; printf '%s  SHA256SUMS\n' "$digest" | sha256sum -c -; sha256sum -c SHA256SUMS)
 # m7-farmtail1fix1: on a farm node the scratch is NFS; the game entry's `--workbase` rule (tools/mjs/game/entry.sh, in the verified
 # source.tar) then names a local folder (default /var/tmp; MML_ENTRY_LOCAL_DIRS) and the work tree goes to a private folder there,
-# removed on exit. Local scratch, no scratch, no bash or no rule in the bundle: the scratch (or job folder) as before.
+# removed on exit. The job folder (no usable scratch) is checked the same way: on a farm node it is NFS too (pytest shard
+# 261215-012754-06ab38 ran there without MJS_SCRATCH). Local folder, no bash or no rule in the bundle: as before.
 local_work=
-if [ "$parent" != "$job" ] && command -v bash >/dev/null; then
+if command -v bash >/dev/null; then
     base=$(tar -xOf "$bundle/source.tar" tools/mjs/game/entry.sh 2>/dev/null \
         | MML_ENTRY_LOCAL_MIN_KB=${MML_ENTRY_LOCAL_MIN_KB:-2097152} bash -s -- --workbase "$parent" ${MML_ENTRY_LOCAL_DIRS:-/var/tmp}) \
         || base=
@@ -48,7 +49,7 @@ if [ "$parent" != "$job" ] && command -v bash >/dev/null; then
                 trap 'exit 129' HUP
                 trap 'exit 130' INT
                 trap 'exit 143' TERM
-                echo "portable-entry: scratch $parent is a network filesystem: work tree in local $local_work" >&2
+                echo "portable-entry: $parent is a network filesystem: work tree in local $local_work" >&2
             fi ;;
     esac
 fi

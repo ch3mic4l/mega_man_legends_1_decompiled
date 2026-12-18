@@ -26,20 +26,19 @@ SOURCES = ('tools', 'tests', 'config', 'Makefile', 'configure.py',
 # absolute directory outside the job folder; else (older MJS) the job folder, with one note. A rerun starts clean.
 # m7-farmtail1fix1: when that scratch is a network filesystem (a farm node's NFS /tmp), the game entry's `--workbase` rule
 # (tools/mjs/game/entry.sh, read from source.tar) names a local folder (default /var/tmp; MML_ENTRY_LOCAL_DIRS) and the tree goes
-# to a private folder there, removed on exit; pytest's output is the job's log as before.
+# to a private folder there, removed on exit; pytest's output is the job's log as before. The job folder (no usable scratch,
+# as on newfarm in 261215-012754-06ab38) is checked the same way.
 WORKER = r'''job=$(pwd -P); w=
  case "${MJS_SCRATCH:-}" in /*) [ -d "$MJS_SCRATCH" ] && w=$(cd "$MJS_SCRATCH" && pwd -P) ;; esac
  case "$w/" in /|"$job"/*) echo 'pytest-shard: no usable MJS_SCRATCH: work tree in the job folder' >&2; w=$job ;; esac
  rm -rf "$job/source" "$w/source"
  lw=
- if [ "$w" != "$job" ]; then
-  b=$(tar -xOf "$MJS_INPUTS/source.tar" tools/mjs/game/entry.sh 2>/dev/null \
-   | MML_ENTRY_LOCAL_MIN_KB=${MML_ENTRY_LOCAL_MIN_KB:-2097152} bash -s -- --workbase "$w" ${MML_ENTRY_LOCAL_DIRS:-/var/tmp}) || b=
-  case "$b" in /*) if [ "$b" != "$w" ] && [ -d "$b" ]; then
-   lw=$(mktemp -d "$b/pytest-work.XXXXXX"); trap 'rm -rf "$lw"' EXIT
-   echo "pytest-shard: scratch $w is a network filesystem: work tree in local $lw" >&2; w=$lw
-  fi ;; esac
- fi
+ b=$(tar -xOf "$MJS_INPUTS/source.tar" tools/mjs/game/entry.sh 2>/dev/null \
+  | MML_ENTRY_LOCAL_MIN_KB=${MML_ENTRY_LOCAL_MIN_KB:-2097152} bash -s -- --workbase "$w" ${MML_ENTRY_LOCAL_DIRS:-/var/tmp}) || b=
+ case "$b" in /*) if [ "$b" != "$w" ] && [ -d "$b" ]; then
+  lw=$(mktemp -d "$b/pytest-work.XXXXXX"); trap 'rm -rf "$lw"' EXIT
+  echo "pytest-shard: $w is a network filesystem: work tree in local $lw" >&2; w=$lw
+ fi ;; esac
  mkdir "$w/source"
  tar -xf "$MJS_INPUTS/source.tar" -C "$w/source"
  cd "$w/source"
