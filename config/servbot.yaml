@@ -199,6 +199,15 @@ review_rangelint:
   # reuse by its output, `revlint-range: BASE_SHA HEAD_SHA` (the same review_range() the batch uses), so a named end of the report's range
   # that moved (`B..candidate`, a symbolic BASE) starts a new run; a failed resolve never reuses.
   identity: ["/home/chris/MML1/.venv/bin/python", "/home/chris/MML1/tools/mjs/revlint_job.py", "{report}", "--tree", "{worktree}", "--resolve"]
+# Start at done, wait with one waiter (m7-retrotool34, retro 2026-12-18 #3; Servbot branch m7-retrotool34). The dispatcher starts the batch above
+# on its first pass after the coder's `servbot done` (a review waits on the task, its pre-review check passed), not when it gives the review out;
+# the review prompt names ONE waiter on the batch's MJS job (the id in the file's PENDING note, `pending_job`) instead of the one-time
+# `tail --pid` wait on the collector. No job id yet, or no result after the waiter: the prompt says note an MJS GAP and run the range lints
+# yourself (never a hang). A sibling key on purpose: a Servbot without these options keeps an unknown top-level key but refuses unknown keys
+# inside review_rangelint, so this may land before the Servbot branch (then it is inert: the old pid wait).
+review_rangelint_wait:
+  wait: ["python3", "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py", "{job}"]
+  pending_job: '^state: PENDING: MJS job (\d{6}-\d{6}-[0-9a-f]{6})\b'
 # Job verdict (m7-slmjs2 part 1b, the slmjs1 report's entry 4a; Servbot branch m7-slmjs2 4556cd2, inert until Servbot has it: it keeps unknown
 # keys): a parked task's MJS waiter (`servbot job launch --kind local -- python3 .../mjswake.py ID`) prints `ID done ...`; the watcher reads that
 # job's log and the resume prompt's result line becomes its gate verdict (`gate: N/M passed`) instead of `exit 0`.
