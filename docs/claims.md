@@ -850,6 +850,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-tailreport1fix1 r1: m7-tailreport1fix1 r1: tailreport1 fix round (F241 and F109 stay open with their named levers; every final row re-checked; counts): docs/hard/tail-final.md, docs/hard/tail-census.md, docs/hard.md; local test: lane tip (orchestrator) | released |
 | decomp | m7-exitshape241 r1: src/ovl/st1d/text_801108AC.c (Stg_spawn_pass_nodes, only if a form matches), docs/hard/hard-m7-exitshape241.md, docs/hard/tail-census.md (F241 row), docs/claims.md (own row); one attempt at the group-0 exit shape (local test: lane tip (orchestrator)) | released |
 | lane8 | m7-colourlife109 r1: src/pc/functest/Model_block_draw.c, tools/pc/configure_pc.py (functest link wrap), src/main/game_8002E3D0.c (Model_block_draw), docs/hard/hard-m7-colourlife109.md, local test: lane tip (orchestrator) | released |
+| decomp | m7-laneorphan1 r1: docs/claims.md (own row), src/ovl/st06/text_8010D2E8.c (Stg_step_city_hall_conversation only), src/ovl/st16/text.c (Stg_cue_flight_request_0 and Stg_cue_flight_request_2 only), src/main/game_80017618.c (Memory_range_is_clear comment only), docs/naming/main-80010000.md (Memory_range_is_clear row only); re-lands of ee122c10b3, 2e5608af3c, 9d41e33707 (a lane-only revert commit first, so the re-lands pick onto mml1-1.0); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
