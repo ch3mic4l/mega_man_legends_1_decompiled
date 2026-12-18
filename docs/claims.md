@@ -875,6 +875,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-retrotool34fix1 r1: m7-retrotool34fix1 r1: `docs/claims.md` (own row), `tools/reportlint.py` ([H13] FAIL supersede by MJS submitted time, fail closed), `tests/test_reportlint_tipfail.py` (same-second order tests), `docs/commands/reports.md` ([H13] row); servbot repo (not tracked here): servbot/core.py + its tests (pending-job regex exactly one group); BASE `803019c0b9`; local test: lane tip (orchestrator) | released |
 | farmhits | m7-fieldreshdr1 r1: m7-fieldreshdr1 r1 (mml-m7-fieldreshdr1-r1, 2026-12-18, BASE `fcf0d70052`): `docs/claims.md` (own row) only; report-only field research on include/ovl/st06_decls.h, no source edits; local test: lane tip (orchestrator) | released |
 | farmhits | m7-protonames1fix1 r1: `tools/protonames.py`, `tests/test_protonames.py`, `docs/commands.md`, `docs/claims.md` | released |
+| farmhits | m7-fieldreshdr2 r1: `docs/claims.md` (own row) only; report-only field research on the shared header structs (include/ovl/stgrec.h, titlectl.h, scene.h, st19ent.h, st1a_decls.h and the rest of the census list), no source edits; BASE `0b97c00358`; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
