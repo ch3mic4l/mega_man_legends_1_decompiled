@@ -229,4 +229,3 @@ def test_a_failing_mjs_client_is_a_gap_not_its_partial_output(tree, fake_mjs):
 def test_a_green_gate_through_the_client_is_clean(tree, fake_mjs):
     (fake_mjs / f"{JOB}.log").write_text(gatelog(revs(tree)[1], GREEN))
     assert run_lint(tree, f"- Tip gate: MJS {JOB}: 3/3 passed", pre_review=True) == []
-

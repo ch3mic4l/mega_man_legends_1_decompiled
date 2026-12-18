@@ -332,7 +332,7 @@ def test_mkreview_stops_before_running_generator_on_bad_packet(tree, packet):
     assert "[Q2]" in bad.stderr
 
 
-def test_explicit_rev_pins_t1_t2_u1_f1_on_moving_lane(tree):
+def test_explicit_rev_pins_t1_t2_u1_f1_on_moving_lane(tree, tmp_path, monkeypatch):
     from test_reportlint import rec, farm_line
     base = git(tree, "rev-parse", "HEAD^")
     submitted = git(tree, "rev-parse", "HEAD")
@@ -353,6 +353,16 @@ def test_explicit_rev_pins_t1_t2_u1_f1_on_moving_lane(tree):
         for rule in ("T1", "T2", "U1", "F1"):
             assert f"[{rule}]" in result[1], result
     assert_result(lint(report, "--brief", brief, "--rev", submitted[:12]), 0, "0 findings")
+    # --pre-review adds [H13] (m7-retrotool34 r1): a report with a `Review range:` must cite its tip gate, whose log is read
+    # through the mjs client ($CHECKSUMMARY_MJS here: a fake that prints one green gate log at the submitted revision).
+    job = "261218-100000-aaaaaa"
+    client = tmp_path / "fake_mjs.py"
+    log = (f"gate: plan 0123456789ab task mml-m7-x-r1 kind tip rev {submitted} half home\n"
+           "gate: make check: PASS\ngate: 1/1 passed\n")
+    client.write_text(f"import sys\nif sys.argv[1:] == ['logs', {job!r}]:\n"
+                      f"    sys.stdout.write({log!r}); sys.exit(0)\nsys.exit(3)\n")
+    monkeypatch.setenv("CHECKSUMMARY_MJS", f"{sys.executable} {client}")
+    report.write_text(report.read_text().replace("Tested:", f"- Tip gate: MJS {job}: 1/1 passed\nTested:"))
     assert_result(lint(report, "--brief", brief, "--pre-review", "--rev", submitted), 0, "0 not accounted")
 
 
