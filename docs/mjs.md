@@ -576,7 +576,13 @@ SCRATCH CAND...`) puts the checkout, extract copy, temp and cache in `mktemp -d 
 the scratch's filesystem is a network one and `/var/tmp` is local, not tmpfs and has 30 GiB free, and removes
 that folder on exit; on the home hosts (local scratch) nothing changes. The input checks (DUALPATH) are unchanged.
 `portable_code_entry.sh` and the other portable entries build in `$MJS_SCRATCH` too and so share the cost on a farm
-node; they are not changed here (carried). After the fix: see the m7-farmtail1 report for the "after" probe.
+node; they are not changed here (carried). After the fix (a763a7310b, newfarm): probe 261214-233540-3625b8 inputs 6 s,
+clone 31 s, submodules 13 s, set-up 10 s, the command 134 s, cleanup 1 s (entry 195 s against ~1,250 s before), and
+the gate 261214-233338-db121a make check PASS in an entry of 153 s; the job folder stays untouched by the entry. What
+remains is MJS's side, outside the entry: 7-8 min from MJS start to the entry's first line (probe 491 s, gate 465 s;
+before 352 s) and 81 s (probe) to 231 s (gate) from the trap's end to MJS ending the job (before 150 s). The job folder
+then holds the staged `extract-*` (6,250 files) and `expected-*` (1,122) inputs although the entry verified and used
+the home share's copies; their staging and copy-back on the NFS job folder is the lead for that rest (carried to MJS).
 
 ## Code-only jobs
 
