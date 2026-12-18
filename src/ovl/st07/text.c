@@ -100,7 +100,7 @@ void Stg_entry_setup(void) {
     Stg_clear_entry_word();
 }
 #else
-/* PS1EXACT(P5 bound-overrun): Area 7 reads past the backdrop table. Take the trigger address before storing the saved rectangle word. */
+/* PS1EXACT(P5 bound-overrun/M5 F354/M27/M15): Area 7 reads past the backdrop table. Take extra early and carry STAGE_RECT_WORD across the 0x4C store. */
 void Stg_entry_setup(void) {
     s32 i;
     s32 off;
