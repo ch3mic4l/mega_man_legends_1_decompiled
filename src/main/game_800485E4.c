@@ -8918,7 +8918,7 @@ void Hud_draw_weapon_gauge(u8 *rec) {
     Hud_draw_sprite(Hud_weapon_gauge_base_sprite, (s16)x, y, 0);
     i = pl->f170;
     p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
-    v = PS1_P(s16, Weapon_slot_stat_tables[i])[(s8)p[0x4F5] * 4 + 1];
+    v = PS1_P(s16, Weapon_slot_stat_tables[i])[(s8)p[0x4F5] * 4 + 1]; /* PS1-layout: the player's byte +0x4F5 of slot i (8 apart) */
     sh = Weapon_gauge_shifts[i * 12];
     t = *(s16 *)(p + 0x4FA) - 1;
     r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
