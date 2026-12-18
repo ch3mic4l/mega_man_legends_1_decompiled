@@ -8,7 +8,7 @@ as an MJS job on a committed revision (every job through MJS). It changes nothin
 run for `build/pc/pc_functest` (`ninja -t commands`), compiles each named SOURCE again with `-O0 --coverage` into `build/pc-cov/<the
 same path>`, reruns only the commands downstream of those objects (archives, the overlay link `tools/pc/ovl_link.py`, the weakened
 functest copies, the final link with `--coverage`) with every changed path moved under `build/pc-cov/`, and then, per case, deletes the
-old counters, runs `build/pc-cov/build/pc/pc_functest --only TEST` and reads `gcov --json-format --stdout --branch-counts` over every
+old counters, runs `build/pc-cov/build/pc/pc_functest --only TEST` and reads `gcov --json-format --stdout --branch-probabilities --branch-counts` over every
 instrumented object of SOURCE. A function compiled into two objects (the functest's weakened copy and the library's) has its counts
 summed per line.
 
@@ -128,7 +128,7 @@ def gcov_lines(source, function):
             continue
         # gcov takes the object itself and reads its .gcno/.gcda; the file filter below picks `source` (also a file
         # #included by another translation unit, the LOGO functest's case)
-        r = subprocess.run(["gcov", "--json-format", "--stdout", "--branch-counts", str(obj)],
+        r = subprocess.run(["gcov", "--json-format", "--stdout", "--branch-probabilities", "--branch-counts", str(obj)],
                            cwd=ROOT, capture_output=True, text=True)
         for line in r.stdout.splitlines():
             if not line.startswith("{"):
@@ -194,8 +194,10 @@ def main():
                 g.unlink()
             try:
                 r = subprocess.run([str(prog), "--only", test], cwd=ROOT, capture_output=True, text=True, timeout=a.timeout)
-                tail = (r.stdout + r.stderr).strip().splitlines()[-1:] or [""]
-                ok = r.returncode == 0 and "pc-functest: PASS" in tail[0]
+                # the verdict is the runner's own `pc-functest: PASS|FAIL` line on stdout (a test may print notes on stderr)
+                verdict = [ln for ln in r.stdout.splitlines() if ln.startswith("pc-functest: ")]
+                tail = verdict[-1:] or (r.stdout + r.stderr).strip().splitlines()[-1:] or [""]
+                ok = r.returncode == 0 and tail[0].startswith("pc-functest: PASS")
             except subprocess.TimeoutExpired:
                 ok, tail = False, ["timeout"]
             results[test] = (ok, tail[0], {})
