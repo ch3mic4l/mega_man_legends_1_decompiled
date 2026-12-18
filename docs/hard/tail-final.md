@@ -202,3 +202,43 @@ untried lever: the route is refused or unruled, so no round may try it.
 | **F227** | hardhand5, astramax2, halfpair227 | The lever hardhand5's "Left" named (the halfword-pair typing of the fixed position) was tried by m7-halfpair227 and matched: MATCHING. |
 | **F241** | handround1, hardhand4 | **Yes** at the fix round: the group-0 exit shape. Tried since by m7-exitshape241 (18 forms, no match): final. |
 | **F109** | modelblkshape1 | **Yes** at the fix round: the colour-lifetime probe. Tried since by m7-colourlife109 (36 forms, no match): final. |
+
+## Functest audit (m7-finalaudit1, FINALAUDIT-Q1 (a))
+
+A final row is final because its functest stands in for byte identity, so each test must reach the condition its row names.
+Method: `tools/pc/functest_cov.py --final` (MJS `261218-053451-2f4950`, rev `d4ef24199f`) compiles each row's source again at
+`-O0 --coverage`, runs only that row's functest and reads gcov's line and branch counts; the conditions were read in each
+test's cases. "Branches" counts the arms taken at least once. All 22 tests PASS; every line and every branch arm of each
+final function runs.
+
+| Row | Function | Functest | Lines | Branches | Condition the row names | Reached | How shown |
+|---|---|---|---|---|---|---|---|
+| F017 | `Load_screen_spin_step` | `Load_screen_spin_step` | 38/38 | 8/8 | db placement (codegen only) | yes | coverage: every path |
+| F018 | `Load_screen_close_ring` | `Load_screen_close_ring` | 70/70 | 18/18 | as F017 | yes | coverage |
+| F020 | `Sound_init` | `Sound_init` | 36/36 | 4/4 | register allocation only | yes | coverage |
+| F021 | `Sound_mixer_step` | `Sound_mixer_step` | 63/63 | 35/35 | the address giv (codegen only) | yes | coverage |
+| F022 | `Cd_read_buffer_start` | `Cd_read_buffer_start` | 15/15 | 0/0 | `&Cd_result` passed to each call | yes | coverage |
+| F023 | `Cd_state_read_range` | `Cd_state_read_range` | 52/52 | 22/22 | as F022 | yes | coverage |
+| F024 | `Cd_state_read_chunks` | `Cd_state_read_chunks` | 261/261 | 104/104 | as F022 | yes (after a fixture) | the false arm of the sound bank close (slot `v == -1`, line 2733) did not run; the closed-slot fixture (`d4ef24199f`, one scene in four) drives it; its extra draws let the generator's `0x100 + rnd(0x300)` give a type 1 an odd column below 0x140, which the model word-copies (a PS1 address error, outside the game's inputs; `make pc-san-test` misaligned store, gate `261218-055210-de6720`): `8432a9175c` keeps those columns even |
+| F032 | `Backdrop_draw_layers` | `Backdrop_draw_layers` | 70/70 | 22/22 | shared `[]` base addresses (codegen only) | yes | coverage |
+| F062 | `StgFx_step_effect` | `StgFx_step_effect` | 41/41 | 17/17 | the `D_800B5338` update and the halving | yes | coverage |
+| F075 | `Map_part_collide` | `Map_part_collide` | 164/164 | 105/105 | final by ruling (size) | yes | coverage |
+| F094 | `Hud_draw_weapon_gauge` | `Hud_draw_weapon_gauge` | 28/28 | 8/8 | the 0x7fff entry and the table lookup | yes | coverage; cases with entry 0x7FFF (the unlimited sprite) and table index -2 |
+| F109 | `Model_block_draw` | `Model_block_draw` | 95/95 | 12/12 | a packet overlapping the scratch colour word | yes | coverage; the three `overlap()` cases (two triangles, quad after triangle, two quads) |
+| F118 | `Nearobj_pair_collide` | `Nearobj_pair_collide` | 99/99 | 32/32 | the endpoint carried from the prior call | yes | coverage; the `seqs` rows run on one stack and count `kwrite` (endpoint written) and `kread` (a carried nonzero endpoint read), each asserted above 150 |
+| F134 | `Stg_scene_phase_step` | `st02_Stg_scene_phase_step` | 31/31 | 4/4 | accum load placement (codegen only) | yes | coverage |
+| F139 | `St03_step_area_2_scene_select` | `st03_St03_step_area_2_scene_select` | 74/74 | 39/39 | word save and restore | yes | coverage |
+| F194 | `Stg_fx_sparks_update` (st0e) | `st14_Stg_fx_sparks_update` | 33/33 | 12/12 | halfword endpoint loads (signed values) | yes | coverage; radii include -32768, -1, 0, 32767 |
+| F208 | `Stg_fx_sparks_update` (st14) | `st14_Stg_fx_sparks_update` | 33/33 | 12/12 | as F194 | yes | as F194 |
+| F232 | `Stg_fx_sparks_update` (st1a) | `st14_Stg_fx_sparks_update` | 33/33 | 12/12 | as F194 | yes | as F194 (the earlier 0-call reading was a tool fault, fixed in `d70d6a2799`) |
+| F215 | `St17_draw_sphere_quads` | `st17_St17_draw_sphere_quads` | 32/32 | 4/4 | colour fold and radius (codegen only) | yes | coverage |
+| F217 | `St19_step_aim_release_child` | `st19_St19_step_aim_release_child` | 70/70 | 28/28 | register allocation only | yes | coverage |
+| F241 | `Stg_spawn_pass_nodes` | `st1d_Stg_spawn_pass_nodes` | 85/85 | 42/42 | group exits (codegen only) | yes | coverage |
+| F247 | `Support_draw_weapon_list` | `support_Support_draw_weapon_list` | 250/250 | 48/48 | final by ruling (frame) | yes | coverage |
+
+**PS1-exact functions.** 55 `PS1EXACT` markers: 35 two-arm functions (FUNCTIONAL C under `NON_MATCHING`, the exact C in
+`#else`) and about 20 single-body functions (TAIL-Q1b: the same text in both builds). The same coverage run built each two-arm
+function's PC arm and ran its functest: all 35 PASS with every line run, except `Nearobj_pick_screen_centre` (56/63 lines,
+45/62 branch arms; line 294 cannot run because the loop runs once; 279, 309-312 and 354 are carried below). Each marker's rule
+names agree with the census row, except F001 `Logo_fade_setup`: the marker says M27, the census row says M27/M34 (a document
+mismatch, carried).
