@@ -727,6 +727,7 @@ def run_and_judge(a, run, prefix, xenv, xargs, workers):
         return compare_verdict(a, run, ids, res, prefix, xenv, xargs, workers)
     if a.failed:
         Path(a.failed).write_text("".join(i + "\n" for i in ids))
+    print_tracebacks(res.get("out"), ids, res.get("tbs"))
     print("mergetests: FAILED " + " ".join(ids))
     return 1
 
@@ -750,7 +751,7 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
     "capped": the cap hit}. Strict mode stops at the first failing call; KEEP_GOING (--base-compare) runs every call so every
     failure of the selection is known. CWD runs the calls in another tree (the BASE worktree); LABEL prefixes its notes."""
     deadline = time.monotonic() + cap
-    ids, capped_any = [], False
+    ids, capped_any, texts, tbs = [], False, [], {}
     for files in calls:
         left = deadline - time.monotonic()
         if left <= 0:
@@ -761,6 +762,9 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
         left = round(left, 3)
         rc, out, err, capped, events = run_call([*prefix, *pytest_cmd(left), *xargs, "-v", "-p", "no:cacheprovider", "-p",
                                                  "mergetests_hook", "-rfE", *files], left, xenv, **({"cwd": cwd} if cwd else {}))
+        texts.append(out)
+        for node, tb in hook_tracebacks(events).items():
+            tbs[node] = tbs[node] + "\n" + tb if node in tbs else tb
         sys.stdout.write(out[-20000:])
         sys.stdout.write(err[-4000:])
         peak = hook_peak(events)
@@ -787,14 +791,120 @@ def run_selection(calls, cap, prefix, xenv, xargs, workers, keep_going=False, cw
                 # the merge goes on and the gate runs the full suite
                 print(f"mergetests: {label}INCONCLUSIVE timeout after {left} s with no failure; cut off (running: "
                       f"{running or 'not known'}; stopped with SIGINT, SIGKILL after {GRACE:g} s); the gate covers the rest")
-                return {"ids": ids, "inconclusive": True, "capped": True}
+                return {"ids": ids, "inconclusive": True, "capped": True, "out": "".join(texts), "tbs": tbs}
             if capped:
                 print(f"mergetests: {label}the {left} s cap hit; cut off (running: {running or 'not known'}) after a failure; "
                       "the run FAILED")
             ids += found or [f"pytest exit {rc}"]
             if capped or not keep_going:
                 break
-    return {"ids": list(dict.fromkeys(ids)), "inconclusive": False, "capped": capped_any}
+    return {"ids": list(dict.fromkeys(ids)), "inconclusive": False, "capped": capped_any, "out": "".join(texts), "tbs": tbs}
+
+
+# m7-sigintflake1 (brief item 3): a gate keeps only the last 30 lines of this script's output, so a new failure's traceback (printed by
+# pytest far above the verdict) was lost (m7-ps1exact8 r1, tip gate 261217-233047-0082c0). Each failure named in a FAILED verdict gets
+# its pytest section printed again, every line prefixed TB_PREFIX, just above the verdict; tools/mjs/gate.py keeps those lines.
+TB_PREFIX = "mergetests| "
+TB_LINES = 200        # per failure: the section's last lines (the assertion or exception is at its end)
+TB_FAILURES = 5       # failures shown at most per verdict
+SECTION = re.compile(r"^_{3,} (.+?) _{3,}$", re.M)
+SECTION_END = re.compile(r"^(?:={3,} .* ={3,}|-{3,} (?:Captured|generated) .*)$", re.M)
+
+
+# m7-sigintflake1fix1 (r1 review P2 #2): a section title drops the file (`tests/a.py::test_bad` and `tests/b.py::test_bad` are both
+# `test_bad`), so a title alone never picks a traceback. First choice: mergetests_hook's `traceback` events, keyed by the whole node id
+# (hook_tracebacks). Fallback (no hook: a MERGETESTS_PYTEST command, or a report pytest could not render): a pytest section of the
+# text, taken only when it is tied to the node's file (a `path:line:` location line of that file); any other match (two sections of one
+# title, none tied; a lone one naming only other files; m7-sigintflake1fix2: a lone one naming no file at all, which has no file
+# identity and could be any same-titled node's) is AMBIGUOUS and said so, never attributed.
+LOCATION = re.compile(r"^(\S+?\.py):\d+:", re.M)
+TB_RULE = "_" * 12
+
+
+def hook_tracebacks(events):
+    """{node id: its traceback text} from mergetests_hook's `["traceback", [node, when, text]]` lines, each phase's text under a
+    pytest-style `____ NODE (PHASE) ____` title line (the report text has none); a node with several failed phases (call, then
+    teardown) gets each, in order. A torn or foreign line is skipped."""
+    parts = {}
+    for line in (events or "").splitlines():
+        try:
+            kind, val = json.loads(line)
+        except (ValueError, TypeError):
+            continue
+        if kind != "traceback" or not (isinstance(val, list) and len(val) == 3 and all(isinstance(v, str) for v in val)):
+            continue
+        parts.setdefault(val[0], []).append((val[1], val[2].rstrip("\n")))
+    return {node: "\n".join(f"{TB_RULE} {node} ({w}) {TB_RULE}\n{t}" for w, t in ps) for node, ps in parts.items()}
+
+
+def section_heads(node):
+    """The section titles pytest gives node id NODE (`tests/a.py::TestX::test_y[p]`: `TestX.test_y[p]`; an error in a fixture:
+    `ERROR at setup of test_y[p]`)."""
+    if "::" not in node:
+        return ()
+    head = node.split("::", 1)[1].replace("::", ".")
+    return (head, f"ERROR at setup of {head}", f"ERROR at teardown of {head}")
+
+
+def failure_sections(text, nodes, ambiguous=None):
+    """{node: its pytest section text (title line to the next section, summary or captured block)} for the NODES text holds, by
+    title AND file (see LOCATION's note); a node with no section is absent (pytest did not print it, or the output was cut). A node
+    whose title matches but whose file cannot be told goes into AMBIGUOUS (a dict, when given) with the reason, never into the
+    result."""
+    secs = []
+    marks = list(SECTION.finditer(text))
+    for i, m in enumerate(marks):
+        end = marks[i + 1].start() if i + 1 < len(marks) else len(text)
+        stop = SECTION_END.search(text, m.end(), end)
+        secs.append((m.group(1), text[m.start():stop.start() if stop else end].rstrip("\n")))
+    found = {}
+    for node in nodes:
+        heads, path = section_heads(node), node.split("::", 1)[0]
+        cands = [(t, body) for t, body in secs if t in heads]
+        if not cands:
+            continue
+        picked, why = [], None
+        for head in dict.fromkeys(t for t, _ in cands):
+            same = [body for t, body in cands if t == head]
+            tied = [b for b in same if path in LOCATION.findall(b)]
+            if len(tied) == 1:
+                picked.append(tied[0])
+            else:
+                files = sorted({f for b in same for f in LOCATION.findall(b)})
+                why = (f"{len(same)} section(s) titled `{head}`, {len(tied)} tied to {path}"
+                       + (f" (files named: {', '.join(files)})" if files else " (none names a file: no file identity)"))
+                break
+        if why:
+            if ambiguous is not None:
+                ambiguous[node] = why
+        else:
+            found[node] = "\n".join(picked)
+    return found
+
+
+def print_tracebacks(text, nodes, tbs=None):
+    """Print the traceback of each failure in NODES (node ids; notes are skipped), TB_PREFIX on every line: the hook's record of
+    that node id (TBS) first, else its tied pytest section of TEXT; an ambiguous or missing one is said, never another's printed."""
+    nodes = [n for n in nodes if is_node(n)]
+    tbs = tbs or {}
+    ambiguous = {}
+    found = failure_sections(text or "", [n for n in nodes[:TB_FAILURES] if n not in tbs], ambiguous)
+    found.update({n: tbs[n] for n in nodes[:TB_FAILURES] if n in tbs})
+    for node in nodes[:TB_FAILURES]:
+        if node in ambiguous:
+            print(f"{TB_PREFIX}traceback of {node}: AMBIGUOUS in the TIP output ({ambiguous[node]}); not printed, see the full "
+                  "output above")
+            continue
+        if node not in found:
+            print(f"{TB_PREFIX}traceback of {node}: not found in the TIP output (not printed by pytest, or cut)")
+            continue
+        lines = found[node].splitlines()
+        cut = len(lines) - TB_LINES
+        print(f"{TB_PREFIX}traceback of {node}" + (f" (its first {cut} lines left out)" if cut > 0 else "") + ":")
+        for line in lines[max(cut, 0):]:
+            print(TB_PREFIX + line)
+    if len(nodes) > TB_FAILURES:
+        print(f"{TB_PREFIX}{len(nodes) - TB_FAILURES} more failure(s): their tracebacks are in the full output above")
 
 
 # m7-mergebase1 (retro 2026-12-14 #2, user ruling): BASE compare. A failure is keyed by its pytest node id as pytest prints it (a
@@ -900,6 +1010,7 @@ def compare_verdict(a, run, tip_ids, tip, prefix, xenv, xargs, workers):
     if notes:
         if a.failed:
             Path(a.failed).write_text("".join(i + "\n" for i in tip_ids))
+        print_tracebacks(tip.get("out"), tip_nodes, tip.get("tbs"))
         print(f"mergetests: FAILED (not comparable with BASE: {'; '.join(notes)}) " + " ".join(tip_ids))
         return 1
     if tip.get("capped"):
@@ -907,6 +1018,7 @@ def compare_verdict(a, run, tip_ids, tip, prefix, xenv, xargs, workers):
         # with none of its own): what it did not run is unknown, so it FAILS as in strict mode, whatever BASE shares; no BASE run
         if a.failed:
             Path(a.failed).write_text("".join(i + "\n" for i in tip_nodes))
+        print_tracebacks(tip.get("out"), tip_nodes, tip.get("tbs"))
         print(f"mergetests: FAILED (the TIP run hit the cap after a failure; not compared with BASE) " + " ".join(tip_nodes))
         return 1
     print(f"mergetests: TIP has {len(tip_nodes)} failure(s); running the same selection at BASE {base[:12]} on this host", flush=True)
@@ -935,12 +1047,14 @@ def compare_verdict(a, run, tip_ids, tip, prefix, xenv, xargs, workers):
         why = "; ".join(base_notes) or "the BASE run hit the cap"
         if a.failed:
             Path(a.failed).write_text(f"no verdict: BASE run incomplete ({why})\n")
+        print_tracebacks(tip.get("out"), new, tip.get("tbs"))
         print(f"mergetests: NO VERDICT vs BASE {base[:12]} (MJS GAP: the BASE run is incomplete: {why}); "
               f"{part('TIP failures not seen at BASE', new)}; {tail}")
         return NO_VERDICT
     if new:
         if a.failed:
             Path(a.failed).write_text("".join(i + "\n" for i in new))
+        print_tracebacks(tip.get("out"), new, tip.get("tbs"))
         print(f"mergetests: FAILED vs BASE {base[:12]}: {part('new', new)}; {tail}")
         return 1
     print(f"mergetests: {len(run)} test files passed vs BASE {base[:12]}: 0 new; {tail}")

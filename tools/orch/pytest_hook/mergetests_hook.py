@@ -8,20 +8,37 @@ test (its own start, finish and report hooks forward them), and the workers load
 `config.workerinput`) writes nothing, so no event is written twice or out of order. Several tests run at once then: each start
 stays open until its finish. At the end the controller writes `["peak", [bytes, max]]`, the memory high-water mark of the
 cgroup it runs in, when $MERGETESTS_MEMCAP is set (mergetests.py runs the call in a systemd scope with that MemoryMax) and the
-cgroup's memory.max is that value."""
+cgroup's memory.max is that value.
+
+m7-sigintflake1fix1 (r1 review P2 #2): a failed report also writes `["traceback", [nodeid, when, text]]`, its long report text (the
+last TB_CHARS characters), so tools/orch/mergetests.py prints each failure's own traceback by its whole node id, never by a section
+title two files can share."""
 import json
 import os
 from pathlib import Path
 
 _worker = False
+TB_CHARS = 20000
 
 
-def _event(kind, nodeid):
+def _write(item):
     path = os.environ.get("MERGETESTS_EVENTS")
     if path and not _worker:
         with open(path, "a", encoding="utf-8") as f:
-            f.write(json.dumps([kind, nodeid]) + "\n")
+            f.write(json.dumps(item) + "\n")
             f.flush()
+
+
+def _event(kind, nodeid):
+    _write([kind, nodeid])
+
+
+def _traceback(nodeid, when, report):
+    try:
+        text = report.longreprtext
+    except Exception:                   # a report pytest cannot render: no traceback event; mergetests says it found none
+        return
+    _write(["traceback", [nodeid, when, text[-TB_CHARS:]]])
 
 
 def pytest_configure(config):
@@ -40,11 +57,13 @@ def pytest_runtest_logfinish(nodeid, location):
 def pytest_runtest_logreport(report):
     if report.failed:
         _event("failed", report.nodeid)
+        _traceback(report.nodeid, report.when, report)
 
 
 def pytest_collectreport(report):
     if report.failed:
         _event("failed", report.nodeid or "pytest collection")
+        _traceback(report.nodeid or "pytest collection", "collect", report)
 
 
 def cgroup_peak(cap, proc_cgroup="/proc/self/cgroup", root="/sys/fs/cgroup"):

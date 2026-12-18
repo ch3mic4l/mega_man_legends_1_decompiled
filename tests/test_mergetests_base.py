@@ -350,3 +350,83 @@ def test_the_base_run_gets_the_local_temp_folder_too(repo, capsys, monkeypatch, 
     assert tip_tmp == base_tmp and Path(tip_tmp).parent == local, lines
     assert f"in local {tip_tmp} " in out
     assert list(local.iterdir()) == []                      # removed when the run ends
+
+
+# --- m7-sigintflake1 (brief item 3): a FAILED verdict carries each failure's pytest section, `mergetests| ` lines, above it ----------
+LOUD = "def test_bad():\n    x = 'the cause'\n    assert x == 'fine'\n"
+
+
+def tb_lines(out):
+    return [line for line in out.splitlines() if line.startswith(mt.TB_PREFIX)]
+
+
+def test_a_new_failure_s_traceback_is_printed_above_the_verdict(repo, capsys):
+    two_commits(repo, {"tests/test_a.py": PASS}, {"tests/test_a.py": PASS + LOUD})
+    rc, out = run(capsys, "--base-compare")
+    lines, tb = out.rstrip().splitlines(), tb_lines(out)
+    assert rc == 1 and lines[-1].startswith("mergetests: FAILED vs BASE "), out
+    assert tb[0] == f"{mt.TB_PREFIX}traceback of tests/test_a.py::test_bad:" and tb[1].startswith(f"{mt.TB_PREFIX}___")
+    assert any("assert x == 'fine'" in t for t in tb) and any(t.startswith(f"{mt.TB_PREFIX}E ") for t in tb), tb
+    assert lines.index(tb[-1]) == len(lines) - 2           # the block ends just above the verdict line
+
+
+def test_a_shared_failure_prints_no_traceback(repo, capsys):
+    two_commits(repo, {"tests/test_a.py": PASS + LOUD}, {"tests/test_a.py": "# tip\n" + PASS + LOUD})
+    rc, out = run(capsys, "--base-compare")
+    assert rc == 0 and tb_lines(out) == [], out
+
+
+def test_the_strict_verdict_prints_the_traceback_too(repo, capsys):
+    two_commits(repo, {"tests/test_a.py": PASS}, {"tests/test_a.py": PASS + LOUD})
+    rc, out = run(capsys)
+    assert rc == 1 and out.rstrip().splitlines()[-1] == "mergetests: FAILED tests/test_a.py::test_bad", out
+    assert any("assert x == 'fine'" in t for t in tb_lines(out))
+
+
+# m7-sigintflake1fix2: each section carries its pytest `path:line:` location line, which ties it to tests/a.py; a section naming no
+# file is AMBIGUOUS (tests/test_orch_mergetests.py) and never assigned.
+SAMPLE = """=================================== FAILURES ===================================
+___________________________ TestA.test_y[p q] ___________________________
+    def test_y(self):
+>       assert 0
+E       assert 0
+tests/a.py:5: AssertionError
+----------------------------- Captured stdout call -----------------------------
+noise
+_____________________________ ERROR at setup of test_z _____________________________
+    @pytest.fixture
+E       RuntimeError: boom
+tests/a.py:9: RuntimeError
+_____________________________ test_w _____________________________
+E   assert 1 == 2
+tests/a.py:12: AssertionError
+=========================== short test summary info ============================
+FAILED tests/a.py::TestA::test_y[p q] - assert 0
+"""
+
+
+def test_failure_sections_find_each_node_by_its_pytest_title():
+    got = mt.failure_sections(SAMPLE, ["tests/a.py::TestA::test_y[p q]", "tests/a.py::test_z", "tests/a.py::test_w",
+                                       "tests/a.py::test_gone", "tests/a.py"])
+    assert set(got) == {"tests/a.py::TestA::test_y[p q]", "tests/a.py::test_z", "tests/a.py::test_w"}
+    assert got["tests/a.py::TestA::test_y[p q]"].endswith("tests/a.py:5: AssertionError") and "noise" not in got["tests/a.py::TestA::test_y[p q]"]
+    assert got["tests/a.py::test_z"].endswith("tests/a.py:9: RuntimeError") and got["tests/a.py::test_w"].endswith("tests/a.py:12: AssertionError")
+
+
+def test_a_missing_section_is_said_and_long_ones_keep_their_end(capsys, monkeypatch):
+    monkeypatch.setattr(mt, "TB_LINES", 2)
+    mt.print_tracebacks(SAMPLE, ["tests/a.py::test_gone", "timeout: a note", "tests/a.py::TestA::test_y[p q]"])
+    out = capsys.readouterr().out.splitlines()
+    assert out[0] == f"{mt.TB_PREFIX}traceback of tests/a.py::test_gone: not found in the TIP output (not printed by pytest, or cut)"
+    assert out[1] == f"{mt.TB_PREFIX}traceback of tests/a.py::TestA::test_y[p q] (its first 3 lines left out):"
+    assert out[2:] == [f"{mt.TB_PREFIX}E       assert 0", f"{mt.TB_PREFIX}tests/a.py:5: AssertionError"] and len(out) == 4
+    mt.print_tracebacks(None, ["tests/a.py::test_w"])                     # no output kept (a run that never started): said, no crash
+    assert "not found in the TIP output" in capsys.readouterr().out
+
+
+def test_tracebacks_stop_at_the_failure_cap(capsys, monkeypatch):
+    monkeypatch.setattr(mt, "TB_FAILURES", 1)
+    mt.print_tracebacks(SAMPLE, ["tests/a.py::test_w", "tests/a.py::test_z"])
+    out = capsys.readouterr().out
+    assert "traceback of tests/a.py::test_w:" in out and "traceback of tests/a.py::test_z" not in out
+    assert out.rstrip().endswith(f"{mt.TB_PREFIX}1 more failure(s): their tracebacks are in the full output above")

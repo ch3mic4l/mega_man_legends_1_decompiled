@@ -182,11 +182,16 @@ line says `this cgroup's memory.max`; the peak is read against it) and falls
 back to `prlimit --as` only with no cgroup limit, since an address-space cap
 stops AddressSanitizer from mapping its shadow memory (pubaudit1's
 `tests/test_entryalias.py` sanitizer test, job 261202-053409-3d8825). Size `-m`
-for the whole run: it is the cap. Known gap: `tests/test_orch_mergetests.py::
-test_mml_temp_same_group_does_not_forward_a_second_sigint` timed out once
-under a parallel mergetests run (job 261202-053842-3caaf1) but passed 5 of 5
-alone in a job (261202-063117-1712cd; the job shell is in process group 1,
-which the test does not rely on): a flake under load, nothing changed.
+for the whole run: it is the cap. Fixed gap (m7-sigintflake1): `tests/test_orch_mergetests.py::
+test_mml_temp_same_group_does_not_forward_a_second_sigint` timed out under load
+(job 261202-053842-3caaf1; 167 of 400 runs beside CPU hogs, 261218-011509-af6f4e):
+its fixture child slept in one `time.sleep(60)`, and a SIGINT landing after
+CPython's last handler check but before `clock_nanosleep` began went unseen
+until that sleep ended. The SIGINT fixtures now wait on an event (m7-sigintflake1fix1):
+`signal.set_wakeup_fd` on a non-blocking pipe, set before the child reports `up`,
+and a `select()` on that pipe with the 30 s ceiling as its timeout, so a SIGINT
+that lands before the wait leaves its byte in the pipe and ends it at once; a test
+child that must react to a signal never blocks in a call a signal cannot end.
 
 BASE compare in the gates (m7-mergebase1, user ruling 2026-12-14): `make mergetests-range` (in a `tip` gate) and the
 merge gate's mergetests step (`tools/orch/mjs_checks.sh`) pass when the tip adds no failure over BASE. When the tip

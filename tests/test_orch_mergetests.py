@@ -6,6 +6,7 @@ import contextlib
 import json
 import os
 import re
+import select
 import shutil
 import signal
 import subprocess
@@ -541,17 +542,33 @@ def test_progress_parsing():
     assert mt.progress("E       assert 0\n..s.\n") == ([], None)
 
 
+# m7-sigintflake1 (r1 review P2 #1): the SIGINT fixtures wait on an event, never a sleep. CPython runs a Python signal handler only
+# between bytecodes, so a SIGINT landing after the last check but before a blocking sleep went unseen until that sleep ended (167 of
+# 400 runs beside CPU hogs overran the 30 s ceiling, MJS 261218-011509-af6f4e). Here the C-level handler also writes a byte to a
+# non-blocking wakeup pipe (signal.set_wakeup_fd), installed before the child reports `up`, and the child blocks in select() on that
+# pipe: a SIGINT that arrives before select() leaves its byte in the pipe, so select() returns at once; the 30 s ceiling is the
+# select() timeout (the script then ends 0, and the test fails). The parent reads `up` with the same ceiling (select, then readline).
+ARM = "import os, select\n_r, _w = os.pipe()\nos.set_blocking(_w, False)\nsignal.set_wakeup_fd(_w)\n"
+WAIT = "select.select([_r], [], [], 30)\n"
+
+
+def wait_up(p):
+    """The child's `up` line (its SIGINT handler and wakeup pipe are in place), read with the 30 s ceiling."""
+    assert select.select([p.stdout], [], [], 30)[0], "the child did not report `up` within 30 s"
+    return p.stdout.readline().strip()
+
+
 def test_mml_temp_forwards_sigint_with_the_grace(tmp_path):
     """mml_temp run --grace: a forwarded SIGINT reaches the command, which gets the grace to finish its teardown."""
     script = tmp_path / "child.py"
     marks = tmp_path / "marks"
     script.write_text("import signal, sys, time\n"
                       f"def stop(*_):\n    time.sleep(5)\n    open({str(marks)!r}, 'w').write('done')\n    sys.exit(3)\n"
-                      "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\ntime.sleep(60)\n")
+                      + ARM + "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\n" + WAIT)
     env = dict(os.environ, MML_TMPDIR=str(tmp_path / "root"))
     p = subprocess.Popen([sys.executable, str(ROOT / "tools/mml_temp.py"), "run", "--grace", "10", "pc", sys.executable, str(script)],
                          stdout=subprocess.PIPE, text=True, env=env, start_new_session=True)
-    assert p.stdout.readline().strip() == "up"
+    assert wait_up(p) == "up"
     os.killpg(p.pid, __import__("signal").SIGINT)
     assert p.wait(timeout=30) == 130 and marks.read_text() == "done"      # a 5 s teardown: past the old fixed 4 s, inside the grace
 
@@ -647,13 +664,153 @@ def test_mml_temp_same_group_does_not_forward_a_second_sigint(tmp_path):
     script.write_text("import signal, sys, time\nn = []\n"
                       f"def stop(*_):\n    n.append(1)\n    time.sleep(1)\n    open({str(marks)!r}, 'w').write(str(len(n)))\n"
                       "    sys.exit(3)\n"
-                      "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\ntime.sleep(60)\n")
+                      + ARM + "signal.signal(signal.SIGINT, stop)\nprint('up', flush=True)\n" + WAIT)
     env = dict(os.environ, MML_TMPDIR=str(tmp_path / "root"))
     p = subprocess.Popen([sys.executable, str(ROOT / "tools/mml_temp.py"), "run", "--same-group", "pc", sys.executable, str(script)],
                          stdout=subprocess.PIPE, text=True, env=env, start_new_session=True)
-    assert p.stdout.readline().strip() == "up"
+    assert wait_up(p) == "up"
     os.killpg(p.pid, __import__("signal").SIGINT)
     assert p.wait(timeout=30) == 130 and marks.read_text() == "1"
+
+
+# --- m7-sigintflake1fix1 (r1 review P2 #2): a traceback is chosen by the whole node id, file included -------------------------------
+A_BAD, B_BAD = "tests/test_a.py::test_bad", "tests/test_b.py::test_bad"
+TWO_FILES = """=================================== FAILURES ===================================
+___________________________ test_bad ___________________________
+    def test_bad():
+>       assert 1 == 2
+E       assert 1 == 2
+
+tests/test_a.py:2: AssertionError
+___________________________ test_bad ___________________________
+    def test_bad():
+>       assert 3 == 4
+E       assert 3 == 4
+
+tests/test_b.py:2: AssertionError
+=========================== short test summary info ============================
+"""
+
+
+def tb_blocks(out):
+    """{node: its printed traceback lines} from print_tracebacks' output (a note line counts as the block's only line)."""
+    blocks, cur = {}, None
+    for line in out.splitlines():
+        if not line.startswith(mt.TB_PREFIX):
+            continue
+        body = line[len(mt.TB_PREFIX):]
+        m = re.match(r"traceback of (tests/\S+?)(?: \(|:$|: )", body)
+        if m:
+            cur = m.group(1)
+            blocks[cur] = [body]
+        elif cur:
+            blocks[cur].append(body)
+    return {k: "\n".join(v) for k, v in blocks.items()}
+
+
+def test_same_named_failures_in_two_files_get_their_own_text_sections():
+    got = mt.failure_sections(TWO_FILES, [A_BAD, B_BAD])
+    assert "assert 1 == 2" in got[A_BAD] and "assert 3 == 4" not in got[A_BAD]
+    assert "assert 3 == 4" in got[B_BAD] and "assert 1 == 2" not in got[B_BAD]
+
+
+def test_only_the_file_changes_and_the_section_is_no_longer_selected():
+    """Contract (a): the file is part of the key. tests/test_c.py::test_bad has the same title but neither section is its file's."""
+    amb = {}
+    assert mt.failure_sections(TWO_FILES, ["tests/test_c.py::test_bad"], amb) == {}
+    assert "2 section(s) titled `test_bad`, 0 tied to tests/test_c.py" in amb["tests/test_c.py::test_bad"]
+
+
+def test_shared_and_new_pair_prints_the_new_nodes_own_traceback(capsys):
+    """The review's BASE case: a::test_bad is shared with BASE (first in the output), b::test_bad is new; the verdict's traceback is
+    b's assertion, not a's."""
+    mt.print_tracebacks(TWO_FILES, [B_BAD])
+    got = tb_blocks(capsys.readouterr().out)
+    assert set(got) == {B_BAD} and "assert 3 == 4" in got[B_BAD] and "assert 1 == 2" not in got[B_BAD]
+
+
+def test_an_ambiguous_or_mismatched_section_is_said_never_attributed(capsys):
+    """Two sections of one title with no location lines: neither is tied, AMBIGUOUS. A lone section naming another file only: not
+    this node's, AMBIGUOUS. A lone section naming no file: no file identity, AMBIGUOUS too (m7-sigintflake1fix2)."""
+    bare = TWO_FILES.replace("tests/test_a.py:2: AssertionError\n", "").replace("tests/test_b.py:2: AssertionError\n", "")
+    mt.print_tracebacks(bare, [A_BAD])
+    out = capsys.readouterr().out
+    assert f"traceback of {A_BAD}: AMBIGUOUS in the TIP output (2 section(s) titled `test_bad`, 0 tied" in out
+    assert "assert" not in out
+    lone_b = TWO_FILES[:TWO_FILES.index("___________________________ test_bad", 100)].replace("tests/test_a.py", "tests/test_b.py")
+    mt.print_tracebacks(lone_b + "=== x ===\n", [A_BAD])
+    out = capsys.readouterr().out
+    assert "AMBIGUOUS" in out and "files named: tests/test_b.py" in out and "assert 1 == 2" not in out
+    lone_bare = TWO_FILES[:TWO_FILES.index("___________________________ test_bad", 100)].replace("tests/test_a.py:2: AssertionError\n", "")
+    mt.print_tracebacks(lone_bare + "=== x ===\n", [A_BAD])
+    out = capsys.readouterr().out
+    assert f"traceback of {A_BAD}: AMBIGUOUS in the TIP output (1 section(s) titled `test_bad`, 0 tied to tests/test_a.py" in out
+    assert "no file identity" in out and "assert 1 == 2" not in out
+
+
+# m7-sigintflake1fix2 (fix1 review P2): one location-free `test_bad` section, really a's (assert 1 == 2), with every location line
+# dropped. The file alone decides nothing: neither node may take it.
+LONE_BARE = (TWO_FILES[:TWO_FILES.index("___________________________ test_bad", 100)]
+             .replace("tests/test_a.py:2: AssertionError\n", "") + "=== x ===\n")
+
+
+def test_a_location_free_section_is_ambiguous_whichever_file_is_asked(capsys):
+    """Contract (a)/(b): one section, only the requested file varies (a, then b); each is AMBIGUOUS, none gets a's text."""
+    assert not mt.LOCATION.findall(LONE_BARE) and "assert 1 == 2" in LONE_BARE
+    for node in (A_BAD, B_BAD):
+        amb = {}
+        assert mt.failure_sections(LONE_BARE, [node], amb) == {}
+        assert "no file identity" in amb[node]
+        mt.print_tracebacks(LONE_BARE, [node])
+        out = capsys.readouterr().out
+        assert f"traceback of {node}: AMBIGUOUS in the TIP output" in out and "assert 1 == 2" not in out
+
+
+def test_a_location_free_section_goes_to_neither_of_two_requested_nodes(capsys):
+    """The review's two-node case: both a::test_bad and b::test_bad failed, one location-free section survives; both are said
+    AMBIGUOUS, neither printed, the section never shared."""
+    amb = {}
+    assert mt.failure_sections(LONE_BARE, [A_BAD, B_BAD], amb) == {} and set(amb) == {A_BAD, B_BAD}
+    mt.print_tracebacks(LONE_BARE, [A_BAD, B_BAD])
+    out = capsys.readouterr().out
+    got = tb_blocks(out)
+    assert set(got) == {A_BAD, B_BAD}
+    assert all("AMBIGUOUS" in got[n] and "no file identity" in got[n] for n in (A_BAD, B_BAD))
+    assert "assert 1 == 2" not in out
+
+
+def test_the_hooks_records_win_and_are_keyed_by_node_id(capsys):
+    """Structured records: each node id its own text, whatever the output's sections say; phases joined in order; a torn, foreign
+    or malformed line is skipped; a node with no record falls back to the text (and is said when missing)."""
+    ev = "".join(json.dumps(e) + "\n" for e in (
+        ["start", A_BAD], ["failed", A_BAD], ["traceback", [A_BAD, "call", "E   assert 1 == 2\n"]],
+        ["traceback", [B_BAD, "call", "E   assert 3 == 4"]], ["traceback", [B_BAD, "teardown", "E   RuntimeError: td"]],
+        ["traceback", "not a list"], ["traceback", [A_BAD, "call"]], ["peak", [1, 2]])) + '["traceback", ["tests/te'
+    tbs = mt.hook_tracebacks(ev)
+    r = mt.TB_RULE
+    assert tbs == {A_BAD: f"{r} {A_BAD} (call) {r}\nE   assert 1 == 2",
+                   B_BAD: f"{r} {B_BAD} (call) {r}\nE   assert 3 == 4\n{r} {B_BAD} (teardown) {r}\nE   RuntimeError: td"}
+    swapped = TWO_FILES.replace("assert 1 == 2", "SWAP").replace("assert 3 == 4", "assert 1 == 2").replace("SWAP", "assert 3 == 4")
+    mt.print_tracebacks(swapped, [A_BAD, B_BAD, "tests/test_gone.py::test_bad"], tbs)
+    got = tb_blocks(capsys.readouterr().out)
+    assert got[A_BAD].endswith("E   assert 1 == 2") and "3 == 4" not in got[A_BAD]
+    assert "RuntimeError: td" in got[B_BAD] and "1 == 2" not in got[B_BAD]
+    assert "AMBIGUOUS" in got["tests/test_gone.py::test_bad"]          # no record, and the text's two test_bad sections are not its file's
+
+
+def test_real_pytest_two_files_same_name_each_traceback_its_own(monkeypatch, tmp_path, capsys):
+    """End to end with the default command and the hook: two files each fail a test_bad with a different assertion; each verdict
+    traceback holds its own file's assertion only."""
+    real_pytest_dir(monkeypatch, tmp_path, "def test_bad():\n    assert 1 == 2\n")
+    (tmp_path / "tests/test_b.py").write_text("def test_bad():\n    assert 3 == 4\n")
+    (tmp_path / ".team/orch/pytest-times.tsv").write_text("0.1\ttests/test_a.py\n0.1\ttests/test_b.py\n")
+    monkeypatch.setattr(mt, "changed_paths", lambda base: ["tests/test_a.py", "tests/test_b.py"])
+    monkeypatch.setattr(mt, "git", lambda *a: "tests/test_a.py\0tests/test_b.py")            # `git ls-files -z`
+    assert mt.main(["--base", "B", "--cap", "60", "--failed", str(tmp_path / "f")]) == 1
+    out = capsys.readouterr().out
+    got = tb_blocks(out)
+    assert "assert 1 == 2" in got[A_BAD] and "3 == 4" not in got[A_BAD], out[-3000:]
+    assert "assert 3 == 4" in got[B_BAD] and "1 == 2" not in got[B_BAD], out[-3000:]
 
 
 # --- m7-orchtool1fix2 (review P2 #2): the text fallback reads a node id up to its outcome word ---------------------------------------
