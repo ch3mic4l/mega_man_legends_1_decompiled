@@ -21,7 +21,8 @@ an unsigned 32-bit type first (the cast covers the whole operand: `(u32)*p`, `(u
 byte-pointer local initialised from it, parentheses anywhere; N a literal, a local set once, or any expression: unevaluable is refused unless tagged) at an offset plwork.h names (run 8); 5 `&rec->f00` (or `(u8 *)&rec->fNN` of a field smaller than 8 bytes) passed as
 a call argument: the callee takes the record (or an aggregate), pass `(u8 *)rec` / `(u8 *)rec + 0xOFF /* PS1-layout */`; 6 an array indexed past
 its declared extent (`extern T D_x[N]` and `D_x[K]`, K >= N), and a pointer set to such an array, advanced by a do/while and dereferenced after
-the loop (one past the end); 7 two declarations of one function in a file (the second repeats the first: move one above the first use).
+the loop (one past the end); 7 repeated declarations of a function or extern in a file. Compare externs by C name even with
+an asm label. A prototype in each arm of one PS1-exact split is seen once per build.
 10 an empty-paren declaration of a function the file defines with parameters. Checks 1 and 10 pass only the ruled sites of RULED_EMPTY_PAREN (path,
 function and exact declaration line, each citing its ruling; m7-mainname34 r1).
 8 / 8b (run 10) a byte-offset view of a record without the `/* PS1-layout */` tag: `*(T *)((u8 *)x + 0xN)`, `(u8 *)x + 0xN` (an argument), `((u8 *)x)[0xN]`, and `P[0xN]` / `P + 0xN` for a `u8 *` / `s8 *` local or parameter that is not a table, string or buffer alias; the tag covers a line with one view, several views of a call each need a tag right after them; a `/* PS1-layout: ... */` comment line covers the run of statements below it; the added lines come from a line diff. (r6) `*p + 8`, `*(u8 *)p + 8` add to a LOADED value, not to the pointer (`*(p + 8)` and `*(u8 *)(p + 8)` do); a pointer set to a
@@ -1942,8 +1943,13 @@ def ruled_empty_paren(path, name, decl):
     return None
 
 
-def lint(orig, new, funcs=None, overlay=True, path=None):
+def lint(orig, new, funcs=None, overlay=True, path=None, *, declarations_only=False):
     """The list of problem strings for the functions `funcs` (None: all) of `new`; lines of `orig` are not new."""
+    import xdeclcheck
+    # Keep the branch locations before xdeclcheck's declaration-only pass masks the directives and bodies.
+    old_pairs, new_pairs = xdeclcheck.split_prototypes(orig), xdeclcheck.split_prototypes(new)
+    if declarations_only:
+        orig, new = xdeclcheck.declaration_text(orig), xdeclcheck.declaration_text(new)
     orig_lines = set(l.strip() for l in orig.splitlines())
     added = [l for l in new.splitlines() if l.strip() and l.strip() not in orig_lines]
     if funcs is None and orig:        # every function that is new or changed against ORIG
@@ -1986,15 +1992,15 @@ def lint(orig, new, funcs=None, overlay=True, path=None):
     STMT_KW = {"return", "else", "if", "while", "for", "switch", "case", "do", "sizeof", "goto", "break", "continue"}
     DECL = re.compile(r"^(?:extern\s+)?[A-Za-z_][\w\s\*]*?\b(?!(?:return|else|if|while|for|switch|case|sizeof|do)\b)([A-Za-z_]\w*)\s*(?:\([^;{}]*\)|\[[^\]]*\])\s*;\s*$|^extern\s+[\w\s\*]+?\b(\w+)\s*;\s*$", re.M)
 
-    def decl_lines(text):
+    def decl_lines(text, pairs):
         out = {}
-        for i, l in enumerate(text.splitlines()):
+        for i, l in enumerate(xdeclcheck.without_asm_labels(text).splitlines()):
             m = DECL.match(l)
             if m and not STMT_KW & set(re.findall(r"\w+", re.split(r"[(\[]", l)[0])):    # `return Card_probe(x);` at column 0 is a statement
                 out.setdefault(m.group(1) or m.group(2), []).append(i + 1)
-        return out
+        return {name: lines for name, lines in out.items() if lines != pairs.get(name)}
 
-    nd, od = decl_lines(new), decl_lines(orig)
+    nd, od = decl_lines(new, new_pairs), decl_lines(orig, old_pairs)
     for fn, lines in nd.items():
         if len(lines) > 1 and len(lines) > len(od.get(fn, [])):
             hits.append(f"{fn}: declared {len(lines)} times (lines {', '.join(map(str, lines))}): keep one, above the first use (move an existing one up, do not add a second)")
