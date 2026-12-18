@@ -1581,7 +1581,7 @@ void Stg_step_intro_player_walk(StgRec *scene) {
             scene->state += 1;
             break;
         }
-        D_800C0F96[0] = player->f128;
+        D_800C0F96[0] = player->btn_turn_left;
         break;
     case 2:
         D_800C0F96[0] = 0;
@@ -1604,7 +1604,7 @@ void Stg_step_intro_player_walk(StgRec *scene) {
             scene->state += 1;
             break;
         }
-        D_800C0F96[0] = player->f124;
+        D_800C0F96[0] = player->btn_forward;
         break;
     case 4:
         if ((player->rot.y & 0xFFF) > 0x800) {
@@ -1621,7 +1621,7 @@ void Stg_step_intro_player_walk(StgRec *scene) {
             scene->state += 1;
             break;
         }
-        D_800C0F96[0] = player->f12A;
+        D_800C0F96[0] = player->btn_turn_right;
         break;
     case 5:
         player->f09 += 1;

@@ -101,7 +101,7 @@ void functest_shl_09_Shl09_update_attachment_matrix(void) {
         fill(rec, RECSIZE, seed);
         fill(D_800B51B0 + 0x248, 32, seed + 5u); /* PS1-layout: the player's matrix */
         memcpy(player_matrix, D_800B51B0 + 0x248, 32); /* PS1-layout */
-        fill((u8 *)&pl->f3C8, 8, seed + 9u);
+        fill((u8 *)&pl->weapon_pos, 8, seed + 9u);
         D_800B51B0[0x53C] = (u8)level; /* PS1-layout: the player's signed byte +0x53C */
         Weapon_slot_stat_tables[9] = PS1_KSEG0_BASE + TAB;
         contact = (s16)(seed * 0x2F3u + 0x8000u); /* both signs: the halfword is sign-extended before the or */
@@ -120,7 +120,7 @@ void functest_shl_09_Shl09_update_attachment_matrix(void) {
             word_set(scale_cell + 4, (s32)((seed * 0x59u + 0x777u) & 0x1FFFu) - 0x1000);
         }
         for (i = 0; i < 3; i++) out[i] = (s32)(seed * 0x10001u * (i + 3u) + i * 0x7123u) - (seed & 64 ? 0x40000000 : 0x1800);
-        memcpy(pos, &pl->f3C8, 6);
+        memcpy(pos, &pl->weapon_pos, 6);
         for (i = 0; i < 3; i++) {
             s32 a = (s32)((u32)out[i] * 0x50u) >> 4;
             s32 b = (s32)((u32)a << 16) >> 8;

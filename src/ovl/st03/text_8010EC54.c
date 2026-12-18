@@ -1429,7 +1429,7 @@ void Stg_route_actor_check_links(StgRec *rec);
 extern u32 St03_route_actor_mode_handlers[];
 extern u8 St03_route_actor_message_ids[];
 
-/* Only when f0C is 0: calls Stg_route_actor_check_links(rec) and the handler St03_route_actor_mode_handlers[f09]. With pl = the player record: when the byte at +0xF0 is 0, pl->life is below pl->fB0 / 2 and
+/* Only when f0C is 0: calls Stg_route_actor_check_links(rec) and the handler St03_route_actor_mode_handlers[f09]. With pl = the player record: when the byte at +0xF0 is 0, pl->life is below pl->life_max / 2 and
  * D_80098A58 has no 0x08000000, calls func_80053A08(0, 0x15) and sets that byte to 1. The byte at +0xF1 is cleared once pl->f71 is non-negative; while pl->f71 is negative,
  * that byte is 0 and the flag is clear, func_80053A08(0, St03_route_actor_message_ids[byte +0xF2]) is called, the +0xF1 byte becomes 1 and the +0xF2 byte increments up to 2.
  * When pl->f184 equals this record's PS1 address it is cleared and, if the flag is clear, pl->fBD |= 0x40, func_80042238(pl), func_80053A08(0, 0x13), f08 = 3, f09 = 0.
@@ -1443,7 +1443,7 @@ void Stg_route_actor_step(u8 *h) {
     if (rec->f0C == 0) {
         Stg_route_actor_check_links(rec);
         PS1_FN(StgFn, St03_route_actor_mode_handlers[rec->f09])(rec);
-        if (*(u8 *)((u8 *)rec + 0xF0) == 0 /* PS1-layout */ && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
+        if (*(u8 *)((u8 *)rec + 0xF0) == 0 /* PS1-layout */ && pl->life < pl->life_max / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)((u8 *)rec + 0xF0) = 1; /* PS1-layout */
         }

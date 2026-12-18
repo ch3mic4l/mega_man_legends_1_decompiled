@@ -89,6 +89,7 @@ static const Layout *layout = &layouts[0];
 #define O_TABX (layout->tabx)
 #define O_TABW (layout->tabw)
 #define NROW 5
+#define ST07_ROWS 8
 #define NFLAW 39
 #define MAXCALL 6
 #define WIN 0x14 /* sp+0x40..0x53 */
@@ -113,8 +114,8 @@ typedef struct {
 
 typedef struct {
     u8 idx0, idx1, idx2, idx3, place0, place1, b55;
-    u8 rect[NROW][8];
-    u32 t22[NROW], tea[NROW], tx[NROW], tw[NROW], dcw[NROW];
+    u8 rect[ST07_ROWS][8];
+    u32 t22[ST07_ROWS], tea[ST07_ROWS], tx[ST07_ROWS], tw[ST07_ROWS], dcw[ST07_ROWS];
     s32 clrv;
     u8 junk[PS1_SCRATCH_SIZE];
 } Case;
@@ -220,10 +221,14 @@ static u32 addr_word(u32 off, u32 mirror) {
     return (mirror ? 0xA0000000u : (u32)PS1_KSEG0_BASE) | off;
 }
 
+static int fixture_rows(void) {
+    return layout->run == st07__Stg_entry_setup ? ST07_ROWS : NROW;
+}
+
 static void write_fixture(u8 *img, const Case *c) {
     int i;
 
-    for (i = 0; i < NROW; i++) {
+    for (i = 0; i < fixture_rows(); i++) {
         memcpy(img + O_T4 + i * 8, c->rect[i], 8);
         if (O_TAB22) {
             wr32(img + O_TAB22 + i * 4, c->t22[i]);
@@ -430,7 +435,7 @@ static void random_case(Case *c, u32 *s) {
 /* the production C on the case; the RAM and scratchpad must be as the model says */
 static void restore_tab(const u8 *saved, u32 off) {
     if (off) {
-        memcpy(ps1ram + off, saved + off, NROW * 4);
+        memcpy(ps1ram + off, saved + off, fixture_rows() * 4);
     }
 }
 
@@ -456,7 +461,7 @@ static void run_case(const Case *c, const u8 *saved, const u8 *saved_scr, int ch
         }
     }
     D_800989FC = clr0;
-    memcpy(ps1ram + O_T4, saved + O_T4, NROW * 8);
+    memcpy(ps1ram + O_T4, saved + O_T4, fixture_rows() * 8);
     restore_tab(saved, O_TAB22);
     restore_tab(saved, O_TABEA);
     restore_tab(saved, O_TABX);
@@ -603,6 +608,35 @@ static void check_copy(void (*run)(void), unsigned copy) {
         run_case(cs, saved, saved_scr, 1, lg, ex, cl);
     }
     FT_CHECK(killed == 500);
+    if (run == st07__Stg_entry_setup) {
+        /* Keep the same area across the hooks. Word 7 at 0x105674 belongs to
+         * St07_area_0_spawn_list. Vary it alone to reject a literal 0xFF. */
+        static const u8 areas[] = {5, 6, 7, 7};
+        memset(cs, 0, sizeof(*cs));
+        for (n = 0; n < ST07_ROWS; n++) {
+            cs->t22[n] = addr_word(0x1E0000u + n * 16u, 0);
+            cs->tea[n] = addr_word(0x1F0000u + n * 16u, 0);
+            cs->tx[n] = 0x1200u + n;
+            cs->tw[n] = n;
+            cs->rect[n][0] = (u8)n;
+        }
+        cs->t22[7] = 0xFF;
+        for (n = 0; n < 4; n++) {
+            u8 area = areas[n];
+            if (n == 3) {
+                cs->t22[7] = 0x1FF;
+            }
+            cs->idx0 = cs->idx1 = cs->idx2 = cs->idx3 = area;
+            write_fixture(ps1ram, cs);
+            load(ex, cs);
+            model(cs, 0, ex, lg);
+            run_case(cs, saved, saved_scr, 1, lg, ex, cl);
+            FT_CHECK(cl->c[0].kind == K_22 && cl->c[0].v[0] == poff(cs->t22[area]));
+            FT_CHECK(cl->c[1].kind == K_EA && cl->c[1].v[0] == poff(cs->tea[area]));
+            FT_CHECK(rd32(cl->c[1].snap + 0x10) == cs->tx[area]);
+            FT_CHECK(memcmp(g_scratch, saved_scr, PS1_SCRATCH_SIZE) == 0);
+        }
+    }
     if (feature) {
         if (killed40 < 3) {
             printf("Stg_entry_setup: copy %u flaw 40 differs on only %d cases\n", copy, killed40);

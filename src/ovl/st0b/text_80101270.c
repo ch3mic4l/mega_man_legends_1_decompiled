@@ -246,7 +246,7 @@ void St0b_finish_lake_boat_arrival(StgRec *scene) {
             D_800C356D = 0;
             D_800C3571 = 0xFF;
             D_800C3570 = 2;
-            ((PL_WORK *)D_800B51B0)->f76 = 0;
+            ((PL_WORK *)D_800B51B0)->carry = 0;
             D_800C1B93[0] = 0;
             player = (PL_WORK *)D_800B51B0;
             player->f00 |= 3;
@@ -829,7 +829,7 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
         D_800C356D = 0;
         D_800C3571 = 0xFF;
         D_800C3570 = 2;
-        ((PL_WORK *)D_800B51B0)->f76 = 0;
+        ((PL_WORK *)D_800B51B0)->carry = 0;
         D_800C1B93[0] = 0;
         player = (PL_WORK *)D_800B51B0;
         player->f00 |= 3;

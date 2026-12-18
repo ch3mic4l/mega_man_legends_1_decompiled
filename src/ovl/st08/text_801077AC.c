@@ -2055,7 +2055,7 @@ void Stg_route_actor_step(StgRec *r) {
         Stg_route_actor_check_links(r);
         PS1_FN(StgFn, St08_route_actor_mode_handlers[r->f09])(r);
         /* fF0 is used as a byte here */
-        if (*(u8 *)&r->fF0 == 0 && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
+        if (*(u8 *)&r->fF0 == 0 && pl->life < pl->life_max / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&r->fF0 = 1;
         }

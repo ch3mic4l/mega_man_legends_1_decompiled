@@ -32,7 +32,7 @@ typedef struct {
 } GAME_WORK_START;
 PS1_LAYOUT(GAME_WORK_START, 0x7D);
 #define PLAYER_LIFE (((PL_WORK *)D_800B51B0)->life)
-#define PLAYER_LIFE_MAX (((PL_WORK *)D_800B51B0)->fB0)
+#define PLAYER_LIFE_MAX (((PL_WORK *)D_800B51B0)->life_max)
 #define START_COUNT (((GAME_WORK_START *)D_800C1B10)->start_count)
 
 extern u32 Moji_choice_word; /* the pad word of the START screen's choices (bits 0x10000, 0x40000, 0x80000 are tested; the low byte is the choice the third step stores) */
@@ -1849,17 +1849,17 @@ void Player_resume_sounds(u8 *player) {
     }
     bits = pl->f174 & 0xC0;
     if (bits != 0 && bits == 0x40) {
-        if (pl->f170 == 4 && pl->f178 == 2) {
-            func_8001A050(0x123, &pl->f3C8);
+        if (pl->f170 == 4 && pl->attack_phase == 2) {
+            func_8001A050(0x123, &pl->weapon_pos);
         }
-        if (pl->f170 == 7 && pl->f178 == 2) {
-            func_8001A050(0x12B, &pl->f3C8);
+        if (pl->f170 == 7 && pl->attack_phase == 2) {
+            func_8001A050(0x12B, &pl->weapon_pos);
         }
-        if (pl->f170 == 0xC && pl->f178 == 2) {
-            func_8001A050(0x134, &pl->f3C8);
+        if (pl->f170 == 0xC && pl->attack_phase == 2) {
+            func_8001A050(0x134, &pl->weapon_pos);
         }
-        if (pl->f170 == 0xD && pl->f178 == 2) {
-            func_8001A050(0x136, &pl->f3C8);
+        if (pl->f170 == 0xD && pl->attack_phase == 2) {
+            func_8001A050(0x136, &pl->weapon_pos);
         }
     }
 }

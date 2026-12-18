@@ -795,15 +795,15 @@ void Stg_step_score_round(StgRec *controller) {
         }
     }
     /* the four player masks are reread per use, as the asm loads them: a cached local is 384 B, not 404 */
-    Pad_state_port1.edge.e.pressed &= player->f12C | player->f12E | (player->f13A | player->f13C) | 9;
-    Pad_state_port1.now &= player->f134 | (player->f12C | player->f12E | (player->f13A | player->f13C)) | 9;
+    Pad_state_port1.edge.e.pressed &= player->btn_side_left | player->btn_side_right | (player->btn_normal_attack | player->btn_special_attack) | 9;
+    Pad_state_port1.now &= player->btn_modifier | (player->btn_side_left | player->btn_side_right | (player->btn_normal_attack | player->btn_special_attack)) | 9;
     if (D_800B51C4[0] < -0xC8) {
-        Pad_state_port1.now &= ~player->f12C;
-        Pad_state_port1.edge.e.pressed &= ~player->f12C;
+        Pad_state_port1.now &= ~player->btn_side_left;
+        Pad_state_port1.edge.e.pressed &= ~player->btn_side_left;
     }
     if (D_800B51C4[0] >= 0xC9) {
-        Pad_state_port1.now &= ~player->f12E;
-        Pad_state_port1.edge.e.pressed &= ~player->f12E;
+        Pad_state_port1.now &= ~player->btn_side_right;
+        Pad_state_port1.edge.e.pressed &= ~player->btn_side_right;
     }
 }
 

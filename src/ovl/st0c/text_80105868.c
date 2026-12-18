@@ -592,10 +592,10 @@ void Stg_turning_actor_update(u8 *h) {
             s->f4A = s->f4A & 0xF7;
             rec->f09 = 6;
         } else {
-            if (pl->f76 == 0) { /* matching form: the zero in this arm keeps hit and the loaded byte in v0 */
+            if (pl->carry == 0) { /* matching form: the zero in this arm keeps hit and the loaded byte in v0 */
                 hit = 0;
             } else {
-                hit = pl->fC0 == (s32)PS1_A(rec);
+                hit = pl->carry_addr == (s32)PS1_A(rec);
             }
             if ((hit == 0) && (flags = s->f4A, total = s->f40 + dmg, s->f40 = total, ((flags & 4) == 0))) {
                 if (total >= PS1_P(u8, *PS1_P(u32, D_80098844 + rec->f02 * 4))[9] /* PS1-layout: byte 9 of the descriptor */) {
@@ -2062,7 +2062,7 @@ void Stg_route_actor_step(StgRec *rec) {
     if (rec->f0C == 0) {
         Stg_route_actor_check_links(rec);
         PS1_FN(StgFn, St0c_route_actor_mode_handlers[rec->f09])(rec);
-        if ((u8)rec->fF0 == 0 && pl->life < pl->fB0 / 2 && !(D_80098A58 & 0x08000000)) {
+        if ((u8)rec->fF0 == 0 && pl->life < pl->life_max / 2 && !(D_80098A58 & 0x08000000)) {
             func_80053A08(0, 0x15);
             *(u8 *)&rec->fF0 = 1;
         }

@@ -58,7 +58,7 @@ void functest_st06_St06_step_intro(void) {
     ft_hook_cd_ready=ready_hook;
     ft_st06_event_wrap=1;
     for(state=0;state<8;state++) for(mode=0;mode<2;mode++) {
-        memset(r,0,0x100); memset(p,0,sizeof *p); r->f00=0x7f; r->f04=state; r->f08=0; r->state=1; p->f00=3; p->f09=9; p->f76=7; p->f448=5;
+        memset(r,0,0x100); memset(p,0,sizeof *p); r->f00=0x7f; r->f04=state; r->f08=0; r->state=1; p->f00=3; p->f09=9; p->carry=7; p->f448=5;
         *(u32 *)((u8 *)r+0xc)=31; /* PS1-layout */
         Fade_timer=0; D_80098788=0; D_80098A58=mode?0x08000000:0; D_800A395C=0; condition=mode; flag=0; count=0;
         st06__St06_step_intro(r);
@@ -69,7 +69,7 @@ void functest_st06_St06_step_intro(void) {
         case 3: check_calls(e3,1); FT_CHECK(r->f04==4 && p->f00==1); break;
         case 4: if(mode) { check_calls(e4,2); FT_CHECK(r->f04==5); } else { check_calls(e4b,4); FT_CHECK(r->f04==4); } break;
         case 5: check_calls(e5,3); FT_CHECK(r->f04==6 && D_800A395C==1); break;
-        case 6: if(mode) { FT_CHECK(count==0 && r->f00==0x7f); } else { check_calls(e6,3); FT_CHECK(p->f09==10 && p->f76==0 && p->f00==0 && r->f00==0 && D_800C356C==-1 && D_800C356D==0 && D_800C3571==0xff && Stage_request_stage==6 && Stage_request_entry==5 && D_800C3570==2); } break;
+        case 6: if(mode) { FT_CHECK(count==0 && r->f00==0x7f); } else { check_calls(e6,3); FT_CHECK(p->f09==10 && p->carry==0 && p->f00==0 && r->f00==0 && D_800C356C==-1 && D_800C356D==0 && D_800C3571==0xff && Stage_request_stage==6 && Stage_request_entry==5 && D_800C3570==2); } break;
         default: FT_CHECK(count==0 && r->f04==7); break;
         }
     }

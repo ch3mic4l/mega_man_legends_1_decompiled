@@ -1018,11 +1018,7 @@ extern u16 Screen_curtain_gap; /* Game_work + 8: half the gap between the bars (
  * apart whatever their size; the cursor is moved on past both. Each is linked into entry 1 (offset 0x74) of the display buffer
  * named by D_80098934, ahead of what that entry held. Called each frame from step 1 of Game_over_state's record handler (the step
  * that also counts its timer +8 down by 2), after Game_step_frame.
- *
- * FUNCTIONAL: equivalence checked by the pc_functest (src/pc/functest/Screen_curtain_draw.c) against the asm. Not matched: 52 differing
- * lines after the time box, all scheduling (the compiler reads D_80098934 early into a spare register where the original loads
- * it last and fills the call's delay slot with the entry offset; the stores of the corner halfwords come in another order);
- * see docs/hard-ptrorder.md. */
+ * See src/pc/functest/Screen_curtain_draw.c for the end-of-RAM case. The PC advances the numeric cursor. */
 #ifdef NON_MATCHING
 void Screen_curtain_draw(void) {
     u32 prim_addr = *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)); /* a PS1 address, advanced as it is: the second packet ends at the last byte of RAM at the most */
@@ -1063,7 +1059,30 @@ void Screen_curtain_draw(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = prim_addr + 0x50;
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_800155A4", Screen_curtain_draw);
+extern u32 Curtain_display_buffer __asm__("D_80098934");
+#define CURTAIN_GAP (((u16 *)&D_800C1B10)[gap_index]) /* PS1-layout */
+typedef union { POLY_F4 f4; u8 size[0x28]; } CurtainBar; /* a flat quad in a 0x28-byte packet slot */
+PS1_LAYOUT(CurtainBar, 0x28);
+
+/* PS1EXACT(P5 / F006-Q1): index the gap as halfword 4 of Game_work and load the buffer through a scalar alias. */
+void Screen_curtain_draw(void) {
+    CurtainBar *bar;
+    s32 gap_index = 4;
+
+    bar = PS1_P(CurtainBar, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)));
+    setPolyF4(&bar->f4);
+    setXY4(&bar->f4, 0, 0, 0x140, 0, 0, 0x78 - CURTAIN_GAP, 0x140, 0x78 - CURTAIN_GAP);
+    setRGB0(&bar->f4, 0, 0, 0);
+    setSemiTrans(&bar->f4, 0);
+    AddPrim(&PS1_P(BarDB, Curtain_display_buffer)->ot1, bar++);
+    setPolyF4(&bar->f4);
+    setXY4(&bar->f4, 0, CURTAIN_GAP + 0x77, 0x140, CURTAIN_GAP + 0x77, 0, 0xF0, 0x140, 0xF0);
+    setRGB0(&bar->f4, 0, 0, 0);
+    setSemiTrans(&bar->f4, 0);
+    AddPrim(&PS1_P(BarDB, Curtain_display_buffer)->ot1, bar++);
+    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x70)) = PS1_A(bar);
+}
+#undef CURTAIN_GAP
 #endif
 
 /* Steps live class-0x20 actors from Game_step_frame and Title_update_scene_frame.

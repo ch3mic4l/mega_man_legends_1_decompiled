@@ -122,7 +122,7 @@ void Stg_intro_effect_step(StgRec *obj) {
         player->savedRot.y = 0x800;
         player->savedRot.z = 0;
         player->f448 = 0x80;
-        player->f76 = 0;
+        player->carry = 0;
         player->f74 = 0;
         player->f00 |= 3;
         player->fBD |= 0x10;

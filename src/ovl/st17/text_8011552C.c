@@ -203,7 +203,7 @@ void St17_step_air_battle_605(StgFx *header) {
             Cd_enqueue_2(0, 1, 0);
         }
         Hud_row5_clear();
-        player->f76 = 0;
+        player->carry = 0;
         player->f00 &= 0xFE;
         func_8001DA8C(0x605);
         battle->f08 = 3;
@@ -285,7 +285,7 @@ void St17_step_air_battle_606(StgFx *header) {
         }
         Hud_row5_clear();
         Hud_row_remove_object(PS1_P(void, St17_air_battle_pod_record_ptr));
-        player->f76 = 0;
+        player->carry = 0;
         player->f00 &= 0xFE;
         func_8001DA8C(0x606);
         battle->f08 = 3;
@@ -350,7 +350,7 @@ void St17_step_air_battle_607(StgFx *header) {
         }
         Hud_row5_clear();
         Hud_row_remove_object(PS1_P(void, St17_air_battle_pod_record_ptr));
-        player->f76 = 0;
+        player->carry = 0;
         player->f00 &= 0xFE;
         func_8001DA8C(0x607);
         battle->f08 = 3;
@@ -614,7 +614,7 @@ void St17_step_air_battle_lead_in(StgRec *scene) {
         }
         return;
     case 1:
-        D_800C0F96[0] = player->f140 | (player->f126 | player->f13E);
+        D_800C0F96[0] = player->btn_aim | (player->btn_back | player->btn_snap_turn);
         input_frame = scene->f1C + 1;
         scene->f1C = input_frame;
         if (input_frame == 0x6C) {
@@ -1089,7 +1089,7 @@ void St17_start_playable_scene(StgRec *scene) {
         break;
     case 1:
         Actor_work_clear((u8 *)player);
-        player->f76 = 0;
+        player->carry = 0;
         player->fBD |= 0x40;
         player->f00 &= 0xFC;
         scene->f05 += 1;
@@ -1603,11 +1603,11 @@ void St17_queue_scene_data_03(StgRec *scene) {
         if (func_80042238((u8 *)player) != 0) {
             player->kind = 3;
             player->f09 = 1;
-            player->f76 = 1;
+            player->carry = 1;
             player->f74 = 0;
             player->fBD |= 0x10;
             player->f00 |= 3;
-            player->fC0 = scene->f28;
+            player->carry_addr = scene->f28;
             player->savedPos.y = -0x5C1;
             player->savedPos.z = -0x100;
             player->savedFix.y = -0x05C10000;
@@ -1736,7 +1736,7 @@ void St17_start_playable_scene_with_cue_B0(StgRec *scene) {
         break;
     case 1:
         Actor_work_clear((u8 *)player);
-        player->f76 = 0;
+        player->carry = 0;
         player->f00 &= 0xFC;
         func_8002EE90(0x5E, 0x80);
         if (scene->state & 2) {
@@ -2189,11 +2189,11 @@ void St17_queue_scene_data_06(StgRec *scene) {
         if (func_80042238((u8 *)player) != 0) {
             player->kind = 3;
             player->f09 = 1;
-            player->f76 = 1;
+            player->carry = 1;
             player->f74 = 0;
             player->fBD = player->fBD | 0x10;
             player->f00 = player->f00 | 3;
-            player->fC0 = scene->f24;
+            player->carry_addr = scene->f24;
             /* matching form: the saved vectors are stored interleaved, nonzero components before the zero ones (grouping them by vector changes 12 lines) */
             player->savedPos.y = -0x29C1;
             player->savedPos.z = -0x100;
@@ -2316,7 +2316,7 @@ void St17_start_playable_scene_with_cue_B1(StgRec *scene) {
         break;
     case 1:
         Actor_work_clear((u8 *)player);
-        player->f76 = 0;
+        player->carry = 0;
         player->f00 &= 0xFC;
         func_8002EE90(0x5E, 0x80);
         if (scene->state & 2) {

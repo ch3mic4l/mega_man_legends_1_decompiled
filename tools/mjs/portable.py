@@ -24,6 +24,7 @@ KINDS = {
         'src/pc/gtetest/gtetest.c', 'src/pc/gtetest/replay.c',
         'src/pc/runtime/runtime.h', 'tools/mjs/gte_ram.c',
         'tools/mjs/portable_gte.sh', 'tools/mjs/portable_entry.sh',
+        'tools/mjs/game/entry.sh',  # m7-farmtail1fix1: its `--workbase` rule picks a local work folder on a farm node
     ),
 }
 FORBIDDEN = {'disks', 'extract', 'asm', 'assets', 'expected', 'build'}

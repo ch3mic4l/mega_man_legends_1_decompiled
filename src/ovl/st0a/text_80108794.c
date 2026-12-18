@@ -819,10 +819,10 @@ void Stg_turning_actor_update(u8 *h) { /* the type St0a_turning_actor_handlers i
             s->f4A = s->f4A & 0xF7;
             rec->f09 = 6;
         } else {
-            if (pl->f76 == 0) { /* matching form: the zero in this arm keeps hit and the loaded byte in v0 */
+            if (pl->carry == 0) { /* matching form: the zero in this arm keeps hit and the loaded byte in v0 */
                 hit = 0;
             } else {
-                hit = pl->fC0 == (s32)PS1_A(rec);
+                hit = pl->carry_addr == (s32)PS1_A(rec);
             }
             if ((hit == 0) && (flags = s->f4A, at = s->f40 + dmg, s->f40 = at, ((flags & 4) == 0))) {
                 if (at >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[9] /* PS1-layout: byte 9 of the descriptor */) {
@@ -2176,7 +2176,7 @@ extern SVECTOR St0a_woods_boss_near_point_offsets[];
  * is taken off f6E (the mask is cleared) when f6E stays above 0, else it goes into v->f14 together with the mask 0x10000000; mask 0x4000 does the same
  * with byte 0xF. Mask 0x1000 calls St0a_apply_woods_boss_damage and mask 0x04 St0a_woods_boss_damage_take; then the handler St0a_woods_boss_mode_handlers[f09] runs. pos.y is set to -2 (-1 when mask 1
  * of the scratchpad halfword at 0x2 is set; f20 follows). With mask 1 of v->f0 set, f09 is changed by its current value (0 or 6: f09 = f0D; 3 with mask 4
- * of f0F: that mask is cleared, f09 = 5 and mask 0x100 of v->f0 is set; 3, 4, 5 and 10: St0a_woods_boss_update_turn_from_player and f09 = 6, or f09 = 7 when mask 0x100 was set, pl->f76 is not 0 and pl->fC0 is this record; any other:
+ * of f0F: that mask is cleared, f09 = 5 and mask 0x100 of v->f0 is set; 3, 4, 5 and 10: St0a_woods_boss_update_turn_from_player and f09 = 6, or f09 = 7 when mask 0x100 was set, pl->carry is not 0 and pl->carry_addr is this record; any other:
  * St0a_woods_boss_update_turn_from_player and f09 = 6), the halfword at 0x0A is cleared and mask 1 is cleared. v->f40 and v->fA count down to 0. Then Actor_anim_select_no_yaw_pose(rec, fAC, 0) if
  * fAD differs from fAC, else Actor_anim_step_pose(rec); scratchpad halfword 0x182 = v->f42; Actor_pose_build_yaw; St0a_woods_boss_place_child_by_matrix(rec, 3) when v->f80 is set and
  * (rec, 8) when v->f84 is set. Mask 1 of v->fF2 plays sound 0xF3 on its first frame and 0xF4 each time fF0 (counted up from 1) reaches 0x1F, i.e. every 0x1E frames, else fF0 = 0; the mask is
@@ -2267,12 +2267,12 @@ void Stg_woods_boss_step(StgRec *record) {
                 break;
             }
             boss->f0 &= 0xFEFF;
-            if (player->f76 == 0) {
+            if (player->carry == 0) {
                 St0a_woods_boss_update_turn_from_player((StgRecF440 *)record);
                 record->f09 = 6;
                 break;
             }
-            if (player->fC0 != PS1_A(record)) {
+            if (player->carry_addr != PS1_A(record)) {
                 St0a_woods_boss_update_turn_from_player((StgRecF440 *)record);
                 record->f09 = 6;
                 break;
@@ -2463,7 +2463,7 @@ void Stg_woods_boss_choose_attack(StgRec *rec) {
         r->f4 = 0x3C;
         /* fall through */
     case 1:
-        if ((pl->f76 != 0) && (pl->fC0 == (s32)PS1_A(rec))) {
+        if ((pl->carry != 0) && (pl->carry_addr == (s32)PS1_A(rec))) {
             cnt = r->f4 - 1;
             r->f4 = cnt;
             if ((s16)cnt >= 0) {
@@ -2573,7 +2573,7 @@ void Stg_woods_boss_step_spawn_attack(StgRec *rec) {
 }
 
 
-/* The name the FUNCTIONAL body of Stg_woods_boss_step_circle uses for StgWoodsBossBlk (that body is kept as it is). */
+/* The name Stg_woods_boss_step_circle uses for StgWoodsBossBlk. */
 typedef StgWoodsBossBlk StgRecC440;
 
 extern StgPos St0a_woods_boss_orbit_center[1];
@@ -2661,11 +2661,11 @@ u8 *Pool_take_class20_actor(void);
 void St0a_shift_woods_model_parts(StgRec *arg0, s32 arg1);
 
 /* State handler (the group at 0x440 is read as r; pl is the player). State 0: fAC = 0, f4 = 0xF, the halfword at 0x4AE = |func_80031BEC(pl->pos, pos, f56, 0x200)| >> 4,
- * mask 0x2000 of f0 set. State 1 counts f4 down (below 0: mask 2 of f0 set, f4 = 0xB, next state). Unless pl->f76 is set and pl->fC0 is this record, it turns f56 towards the
+ * mask 0x2000 of f0 set. State 1 counts f4 down (below 0: mask 2 of f0 set, f4 = 0xB, next state). Unless pl->carry is set and pl->carry_addr is this record, it turns f56 towards the
  * player by func_80031BEC (step = the halfword at 0x4AE; f42 gets the opposite turn) and returns; else it advances the state once more (to 2, or to 3 when the count also went below 0 in that pass), f4 = 0xB, mask 2 of f0 set and sound 0xF7.
  * State 2 counts f4 down to below 0 (then state 3, f4 = 0xA) and calls St0a_shift_woods_model_parts(rec, 0). State 3, below 0: asks Pool_take_class20_actor for a record (when it gets one: f00 = 1, f02 = 0,
  * f04 = 6, f03 = 0, f0C = f01 of this record, f0F = 1, pos and fix copied and moved by Position_add_rotated_offset(.., f56, 0xD00, -0x2E20, 0); its f56 = this f56 + 0x800), and in any case goes to state 4
- * with f4 = 0x69 (0x2D when pl->f76 is set). State 4 counts f4 down while mask 2 of f0F is set (then state 5, f4 = 0xB, sound 0xF8). State 5, below 0: state 6, mask 2 of
+ * with f4 = 0x69 (0x2D when pl->carry is set). State 4 counts f4 down while mask 2 of f0F is set (then state 5, f4 = 0xB, sound 0xF8). State 5, below 0: state 6, mask 2 of
  * f0F and of f0 cleared, f4 = 0xF; in every pass it calls St0a_shift_woods_model_parts(rec, 1). State 6, below 0: f0 = (f0 | 1) & 0xDFFF. */
 void Stg_woods_boss_step_single_attack(StgRec *rec) {
     StgWoodsBossBlk *r = (StgWoodsBossBlk *)((u8 *)rec + 0x440); /* PS1-layout */
@@ -2690,7 +2690,7 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
             r->f4 = 0xB;
             r->f0 |= 2;
         }
-        if ((pl->f76 == 0) || (pl->fC0 != (s32)PS1_A(rec))) {
+        if ((pl->carry == 0) || (pl->carry_addr != (s32)PS1_A(rec))) {
             turn = func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, r->pos68.w);
             rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
             r->f42 = (r->f42 - turn) & 0xFFF;
@@ -2730,7 +2730,7 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
                 obj->f56 = ((u16)rec->f56 + 0x800) & 0xFFF;
             }
             rec->state++;
-            if (pl->f76 == 0) {
+            if (pl->carry == 0) {
                 r->f4 = 0x69;
                 return;
             }
@@ -2772,7 +2772,7 @@ void Stg_woods_boss_step_single_attack(StgRec *rec) {
 
 /* State handler, a variant of Stg_woods_boss_step_single_attack (same states 0, 1, 2, 5 and 6 and the same sounds 0xF7 and 0xF8) whose state 3 asks func_80031518 four times for a record
  * instead of once with Pool_take_class20_actor (each one it gets: f00 = 1, f02 = 3, pos = this pos moved by Position_add_rotated_offset(.., f56, 0xD00, -0x3200, 0), f56 = this f56 + (rand() & 0x3FF) + 0x800 - 0x200), then
- * goes to state 4 with f4 = 0x69 (0x2D when pl->f76 is set). State 4 counts f4 down with no test of mask 2 of f0F, and state 5 does not clear f0F. */
+ * goes to state 4 with f4 = 0x69 (0x2D when pl->carry is set). State 4 counts f4 down with no test of mask 2 of f0F, and state 5 does not clear f0F. */
 void Stg_woods_boss_step_spread_attack(StgRec *record) {
     StgWoodsBossBlk *boss = (StgWoodsBossBlk *)((u8 *)record + 0x440); /* PS1-layout */
     PL_WORK *player = (PL_WORK *)D_800B51B0;
@@ -2797,7 +2797,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
             boss->f4 = 0xB;
             boss->f0 |= 2;
         }
-        if ((player->f76 == 0) || (player->fC0 != (s32)PS1_A(record))) {
+        if ((player->carry == 0) || (player->carry_addr != (s32)PS1_A(record))) {
             yaw_step = func_80031BEC((SVECTOR *)&player->pos, (SVECTOR *)&record->pos, record->f56, boss->pos68.w);
             record->f56 = ((u16)record->f56 + yaw_step) & 0xFFF;
             boss->f42 = (boss->f42 - yaw_step) & 0xFFF;
@@ -2840,7 +2840,7 @@ void Stg_woods_boss_step_spread_attack(StgRec *record) {
                 shot_index++;
             } while (shot_index < 4);
             record->state++;
-            if (player->f76 == 0) {
+            if (player->carry == 0) {
                 boss->f4 = 0x69;
                 return;
             }
@@ -2970,7 +2970,7 @@ void St0a_step_woods_boss_cued_animation(StgRec *boss) {
 /* State handler (the group at 0x440 is read as r; pl is the player). State 0 sets fAC = 1, negates f64 and f66 when mask 0x80 of r->f0 is set, sets r->f4 = 0x78 and
  * continues into state 1's body, which runs every frame: the point 0x800 in front of the record (angle f56 + f42) is turned towards by func_80031BEC (step 0x20, f42
  * gets the opposite turn), then pos and the words at 0x1C..0x28 are replaced as in Stg_woods_boss_step_orbit (vector St0a_woods_boss_orbit_center[0] / St0a_woods_boss_orbit_center_fix[0] moved by Position_add_rotated_offset(.., 0x5000, 0, 0),
- * f42 = (angle + f66 - f56) & 0xFFF, mask 1 of fF2 set). f0D (the next action) is then picked: when the player holds this record (pl->f76 set and pl->fC0 is the record)
+ * f42 = (angle + f66 - f56) & 0xFFF, mask 1 of fF2 set). f0D (the next action) is then picked: when the player holds this record (pl->carry set and pl->carry_addr is the record)
  * only when r->f4 has counted down below 0, with f0D = St0a_woods_boss_pick_next_attack(rec, ..); else when r->f4 is below 0 the same, or, while r->f40 is 0, by the player's height and
  * direction: height difference under 0x200 and turn to the player under 0x80 gives f0D = 2 (f80 as unsigned <= 0x1FFFFF) or 0xB (f80 as unsigned <= 0x11FFFFF); a larger height difference and a turn
  * under 0x600 (step 0x600) gives f0D = 1. When one is picked, f44 = (f56 + f42) & 0xFFF and mask 1 of r->f0 is set. Last, when fA6 is not 0: sound 0xF6. */
@@ -3024,7 +3024,7 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
         rec->f20 = w1;
         rec->f24 = w2;
         rec->f28 = w3;
-        if ((pl->f76 != 0) && (pl->fC0 == (s32)PS1_A(rec))) {
+        if ((pl->carry != 0) && (pl->carry_addr == (s32)PS1_A(rec))) {
             cnt = r->f4 - 1;
             r->f4 = cnt;
             if ((s16)cnt >= 0) {
@@ -3069,7 +3069,100 @@ void Stg_woods_boss_step_circle(StgRec *rec) {
     }
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st0a/nonmatchings/text_80108794", Stg_woods_boss_step_circle);
+/* PS1EXACT(P5/M15): Carry the fourth coordinate word into the unused pointer argument on both attack selections. */
+void Stg_woods_boss_step_circle(StgRec *rec) {
+    StgRecC440 *r = (StgRecC440 *)((u8 *)rec + 0x440); /* PS1-layout */
+    PL_WORK *pl = (PL_WORK *)D_800B51B0;
+    s32 turn;
+    s32 ang;
+    s32 w0; /* the four words are loaded into locals before the stores, as the original does; the last one is also the (unused) second argument of St0a_woods_boss_pick_next_attack */
+    u32 w1;
+    u32 w2;
+    u32 w3;
+    s16 t; /* matching form: a halfword; an s32 local changes 42 listing lines and shrinks the function from 1092 to 976 bytes */
+    s32 cnt;
+    s16 *height;
+
+    switch (rec->state) {
+    case 0:
+        rec->state++;
+        rec->anim_id = 1;
+        if (r->f0 & 0x80) {
+            rec->f64 = -(u16)rec->f64;
+            rec->f66 = -(u16)rec->f66;
+        }
+        r->f4 = 0x78;
+        /* fall through */
+    case 1:
+        r->pos68 = rec->pos;
+        r->fix70 = *(StgPos32 *)((u8 *)rec + 0x1C); /* PS1-layout */
+        Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, (rec->f56 + r->f42) & 0xFFF, 0x800, 0, 0);
+        turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&r->pos68, rec->f56, 0x20);
+        rec->f56 = ((u16)rec->f56 + turn) & 0xFFF;
+        r->f42 = (u16)((r->f42 - turn) & 0xFFF);
+        r->pos68 = St0a_woods_boss_orbit_center[0];
+        r->fix70 = St0a_woods_boss_orbit_center_fix[0];
+        ang = (u16)rec->f64 + Bearing_between_svec((SVECTOR *)St0a_woods_boss_orbit_center, (SVECTOR *)&rec->pos);
+        Position_add_rotated_offset((s16 *)&r->pos68, (s32 *)&r->fix70, ang & 0xFFF, 0x5000, 0, 0);
+        r->fF2 |= 1;
+        ang += (u16)rec->f66; /* matching form: the sum is built in place in ang, as the original does */
+        ang -= (u16)rec->f56;
+        r->f42 = ang & 0xFFF;
+        rec->pos = r->pos68;
+        w0 = r->fix70.x;
+        /* device: carry temp across a store, refused 2026-11-02 */
+        w1 = r->fix70.y;
+        /* device: carry temp across a store, refused 2026-11-02 */
+        w2 = r->fix70.z;
+        w3 = r->fix70.w;
+        rec->f1C = w0;
+        rec->f20 = w1;
+        rec->f24 = w2;
+        rec->f28 = w3;
+        if ((pl->carry != 0) && (pl->carry_addr == (s32)PS1_A(rec))) {
+            cnt = r->f4 - 1;
+            r->f4 = cnt;
+            if ((s16)cnt >= 0) {
+                break;
+            }
+            rec->f0D = St0a_woods_boss_pick_next_attack(rec, (u8 *)w3);
+        } else {
+            cnt = r->f4 - 1;
+            r->f4 = cnt;
+            if ((s16)cnt < 0) {
+                rec->f0D = St0a_woods_boss_pick_next_attack(rec, (u8 *)w3);
+            } else {
+                if ((s16)r->f40 != 0) {
+                    break;
+                }
+                height = &((PL_WORK *)D_800B51B0)->pos.y;
+                if (ABS(*height - rec->pos.y) < 0x200) {
+                    t = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x80);
+                    if ((ABS(t) < 0x80) && ((u32)rec->f80 <= 0x1FFFFF)) {
+                        rec->f0D = 2;
+                    } else if ((ABS(t) < 0x80) /* the test repeated: the original does not merge it */ && ((u32)rec->f80 <= 0x11FFFFF)) {
+                        rec->f0D = 0xB;
+                    } else {
+                        break;
+                    }
+                } else {
+                    t = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x600);
+                    if (ABS(t) < 0x600) {
+                        rec->f0D = 1;
+                    } else {
+                        break;
+                    }
+                }
+            }
+        }
+        r->f44 = (rec->f56 + r->f42) & 0xFFF;
+        r->f0 |= 1;
+        break;
+    }
+    if (rec->fA6 != 0) {
+        func_8001A050(0xF6, &rec->pos);
+    }
+}
 #endif
 
 extern s16 D_800B5206[];
@@ -3316,9 +3409,9 @@ s8 St0a_woods_boss_pick_next_attack(StgRec *r, u8 *unused) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     StgWoodsBossBlk *blk = (StgWoodsBossBlk *)((u8 *)r + 0x440); /* PS1-layout */
 
-    if ((pl->f76 != 0) && (pl->fC0 == (s32)PS1_A(r))) {
-        /* pl->fC0 read again, as the original does: one local of the field's own type gives 10 differing lines, 108 -> 100 B (formlint) */
-        if ((PS1_P(StgWoodsBossBlk, pl->fC0 + 0x440)->f2 & 0xF) < 6U) { /* PS1-layout: the held record's woods boss block */
+    if ((pl->carry != 0) && (pl->carry_addr == (s32)PS1_A(r))) {
+        /* pl->carry_addr read again, as the original does: one local of the field's own type gives 10 differing lines, 108 -> 100 B (formlint) */
+        if ((PS1_P(StgWoodsBossBlk, pl->carry_addr + 0x440)->f2 & 0xF) < 6U) { /* PS1-layout: the held record's woods boss block */
             return 4;
         }
         return 3;

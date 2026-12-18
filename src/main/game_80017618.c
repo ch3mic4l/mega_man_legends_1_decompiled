@@ -167,12 +167,13 @@ void Memory_range_clear(void *first, void *last) {
 INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Memory_range_clear);
 #endif
 
-/* Memory_range_is_clear (proposed). Checks an inclusive word range for the cleared value -1.
+/* Memory_range_is_clear: checks an inclusive word range for the cleared value -1.
  * Returns zero when every word is clear, otherwise -1; writes no memory. */
 #ifdef NON_MATCHING
 /* FUNCTIONAL: inclusive scan of the word range, returning -1 on the first
  * value other than -1, or zero when the entire range is clear.
- * Equivalence test: src/pc/functest/Memory_range_is_clear.c; 3 lines, 40 / 40 B (docs/hard/hard-m7-mainretry3.md). */
+ * Equivalence test: src/pc/functest/Memory_range_is_clear.c; 3 lines, 40 / 40 B (docs/hard/hard-m7-mainretry3.md).
+ * The m7-hasm1 MATCH (a -1 local read twice) was refused by devicelint D4; back here under TAIL-Q2b (docs/hard/hard-m7-hasm1.md). */
 s32 Memory_range_is_clear(s32 *first, s32 *last) {
     for (;;) {
         if (*first != -1) {
@@ -2964,18 +2965,14 @@ typedef struct CdChunkRange {
 } CdChunkRange;
 extern CdChunkRange Cd_current_chunk_range;
 
-#ifdef NON_MATCHING
-/* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check; the boot-rung RAM compare (M7) is pending.
- * Matches only under -fno-expensive-optimizations (docs/hard.md). The per-frame CD supervisor (once per frame from game.c): after an
- * error reset the drive; while reading, poll the status and, once the position reaches the end of the request's range, queue the next
- * chunk or pause; then run the state handler of the current request. */
-/* m7-mainfix1: 31 differing lines, 340/336 B; independent assembly model
- * and mutant checks in src/pc/functest/Cd_supervise.c. */
+/* While reading, poll the drive and either queue the next chunk or pause at the end of the range.
+ * Reset on an error and dispatch the current request's state handler after servicing the drive. */
 extern u8 D_80098A9D[]; /* the position bytes of the last result */
 extern u32 Cd_request_state_handlers[]; /* per request kind: code address of its state handler */
 extern u32 Cd_play_sector;
 void Cd_enqueue_4_id(u32 id);
 
+#ifdef NON_MATCHING
 void Cd_supervise(void) {
     if (Cd_error_flags != 0) {
         Cd_drive_paused = 0;
@@ -3006,7 +3003,38 @@ void Cd_supervise(void) {
     PS1_FN(CdStateFn, Cd_request_state_handlers[CD_CUR()->kind])(); /* the table holds code addresses (C1) */
 }
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80017618", Cd_supervise);
+extern u8 Cd_result_status[] __asm__("Cd_result");
+extern u8 Cd_result_position[] __asm__("Cd_result");
+/* PS1EXACT(FM8-R R1 / M6): separate result-buffer names for the status and position calls force fresh addresses. */
+void Cd_supervise(void) {
+    if (Cd_error_flags != 0) {
+        Cd_drive_paused = 0;
+        Cd_mode = 0;
+        Cd_error_flags = 0;
+        Cd_chunk_substate = 0;
+        Cd_state = 0;
+        CdSyncCallback(NULL);
+        CdReadyCallback(NULL);
+        while (CdReset(0) == 0) {
+        }
+    }
+    if (D_800988D0 == 2) {
+        Cd_control_b_retry(1, NULL, Cd_result_status);
+        Cd_last_status[0] = Cd_result[0];
+        if (Cd_result[0] & 0x20) {
+            Cd_control_b_retry(0x11, NULL, Cd_result_position);
+            Cd_play_sector = CdPosToInt(D_80098A9D);
+            if (Cd_play_sector >= Cd_read_end_sector) {
+                if (Cd_current_chunk_range.end & 0x40000000) {
+                    Cd_enqueue_4_id(Cd_current_chunk_range.id);
+                } else {
+                    Cd_pause_drive();
+                }
+            }
+        }
+    }
+    PS1_FN(CdStateFn, Cd_request_state_handlers[CD_CUR()->kind])(); /* the table holds code addresses (C1) */
+}
 #endif
 
 

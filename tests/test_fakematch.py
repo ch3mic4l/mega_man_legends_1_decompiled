@@ -98,6 +98,19 @@ def test_registry_rows_by_unit():
     assert fakematch.has_row(names, "src/main/game.c", "B") and fakematch.has_row(names, "src/logo/logo.c", "C")
 
 
+def test_ps1exact_shared_registry_rows():
+    for unit, func, row in [
+        ("st09", "Stg_spawn_pass_class21", "stg_spawn_pass"),
+        ("st1a", "Stg_colour_fade_step_alt", "st1a_Stg_colour_fade_step"),
+    ]:
+        path = f"src/ovl/{unit}/text.c"
+        assert fakematch.ps1exact_has_row({row}, path, func)
+        assert not fakematch.ps1exact_has_row(set(), path, func)
+        assert not fakematch.ps1exact_has_row({row}, "src/ovl/st05/text.c", func)
+        assert not fakematch.ps1exact_has_row({row}, path, func + "_other")
+        assert not fakematch.has_row({row}, path, func)
+
+
 def test_logo_registry_prefix_is_unit_specific():
     assert fakematch.has_row({"logo_Fade"}, "src/logo/logo.c", "Fade")
     assert not fakematch.has_row({"logo_Fade"}, "src/main/game.c", "Fade")

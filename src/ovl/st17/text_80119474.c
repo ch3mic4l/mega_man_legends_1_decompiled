@@ -623,12 +623,12 @@ void St17_step_phase_05_player_and_effect_setup(StgRec *scene) {
         player->savedRot.x = 0;
         player->savedRot.z = 0;
         player->f448 = 0x84;
-        player->f76 = 1;
+        player->carry = 1;
         player->f74 = 0;
         player->f00 |= 3;
         player->fBD |= 0x10;
         /* fixed store order: f170 first changes 7 lines (its store moves above the f00 read) */
-        player->fC0 = scene->f28;
+        player->carry_addr = scene->f28;
         player->f170 = 0;
         Stg_sequence_pair_select_first_2B88(0);
         Stg_sequence_pair_select_second_2B88(0);

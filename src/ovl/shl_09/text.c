@@ -175,7 +175,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     ScaleMatrix(&((Shl09MatrixRec *)rec)->matrix, &scale);
     Shl09_calculate_forward_step((s16 *)((u8 *)rec + 0x44) /* PS1-layout */, 0x32);
     /* the copy through the field's address and cast, as the original: the direct `->f3C8` copy changes four lines and grows the function from 460 to 464 bytes */
-    ((StgMove *)rec)->pos = *(StgPos *)&((PL_WORK *)D_800B51B0)->f3C8;
+    ((StgMove *)rec)->pos = *(StgPos *)&((PL_WORK *)D_800B51B0)->weapon_pos;
     *(StgPos *)((u8 *)rec + 0xAC) = ((StgMove *)rec)->pos; /* PS1-layout */
     ((StgMove *)rec)->fix.x = (s32)((u32)((StgMove *)rec)->pos.x << 16);
     ((StgMove *)rec)->fix.y = (s32)((u32)((StgMove *)rec)->pos.y << 16);
@@ -355,7 +355,7 @@ void Shl09_update_attachment_matrix(StgRec *rec) {
     level = PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.attachment_level); /* a scalar-view read, as the original: the field read reloads the record address for the call below */
     contact_value = Weapon_get_slot_hit_value(D_800B51B0, 9);
     player_matrix = ((PL_WORK *)D_800B51B0)->matrix;
-    attachment_pos = ((PL_WORK *)D_800B51B0)->f3C8;
+    attachment_pos = ((PL_WORK *)D_800B51B0)->weapon_pos;
     effect_matrix = &((Shl09MatrixRec *)rec)->matrix;
     /* matching: the identity matrix stored word-wise over the halfword pairs, as the original does; nine ordinary `effect_matrix->m[i][j]` halfword assignments plus the zero padding halfword at +0x12 change 41 lines and grow the function from 732 to 752 bytes */
     STG_SET_HALF_PAIR(effect_matrix->m[0][0], effect_matrix->m[0][1], 0x1000, 0);
@@ -416,7 +416,7 @@ void Shl09_update_attachment_matrix(StgRec *rec) {
     level = PS1_GET_S8_SCALAR(((PL_WORK *)D_800B51B0)->f4F4.attachment_level); /* a scalar-view read, as the original: the field read reloads the record address for the call below */
     contact_value = Weapon_get_slot_hit_value(D_800B51B0, 9);
     player_matrix = ((PL_WORK *)D_800B51B0)->matrix;
-    attachment_pos = ((PL_WORK *)D_800B51B0)->f3C8;
+    attachment_pos = ((PL_WORK *)D_800B51B0)->weapon_pos;
     effect_matrix = &((Shl09MatrixRec *)rec)->matrix;
     /* matching: the identity matrix stored word-wise over the halfword pairs, as the original does; nine ordinary `effect_matrix->m[i][j]` halfword assignments plus the zero padding halfword at +0x12 change 41 lines and grow the function from 732 to 752 bytes */
     STG_SET_HALF_PAIR(effect_matrix->m[0][0], effect_matrix->m[0][1], 0x1000, 0);

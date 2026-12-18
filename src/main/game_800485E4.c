@@ -239,8 +239,8 @@ void Scene_door_wait_fade(u8 *rec) {
         /* fallthrough */
     case 1:
         p = D_800C0F96;
-        /* Caching pl->f124 across the switch cases changes 13 linked lines (328 -> 324 B). */
-        *p = pl->f124;
+        /* Caching pl->btn_forward across the switch cases changes 13 linked lines (328 -> 324 B). */
+        *p = pl->btn_forward;
         if (((SceneRec *)rec)->f10 < 0x25) {
             return;
         }
@@ -251,7 +251,7 @@ void Scene_door_wait_fade(u8 *rec) {
         /* fallthrough */
     case 3:
         p = D_800C0F96;
-        *p = pl->f124;
+        *p = pl->btn_forward;
         if (((SceneRec *)rec)->f0B < ((SceneRec *)rec)->f10) {
             goto done;
         }
@@ -4066,9 +4066,9 @@ void Contact_clear_carry_links(s32 object_addr) {
 /* Clears the actor's carry flag and object address when it is linked to
  * the object being freed. The actor frame step uses both fields to carry pose. */
 void Contact_clear_carry_link(s32 object_addr, s8 *actor) {
-    if (((PL_WORK *)actor)->f76 != 0 && object_addr == ((PL_WORK *)actor)->fC0) {
-        ((PL_WORK *)actor)->f76 = 0;
-        ((PL_WORK *)actor)->fC0 = 0;
+    if (((PL_WORK *)actor)->carry != 0 && object_addr == ((PL_WORK *)actor)->carry_addr) {
+        ((PL_WORK *)actor)->carry = 0;
+        ((PL_WORK *)actor)->carry_addr = 0;
     }
 }
 
@@ -6386,7 +6386,7 @@ s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
         Game_zenny_add(-Moji_price_table[Moji_price_item], 0, 0);
         if (Moji_price_item == 0x23) {
             life_max = PS1_RAM_REF(u16, Player_life_max[0]) + 0x10;
-            (PS1_P(PL_WORK, PS1_A(D_800B51B0)))->fB0 = life_max; /* codegen: the store through the record is an absolute address as in the original; PS1_RAM_REF(u16, Player_life_max[0]) here keeps the array's address in a register (5 differing lines) */
+            (PS1_P(PL_WORK, PS1_A(D_800B51B0)))->life_max = life_max; /* codegen: the store through the record is an absolute address as in the original; PS1_RAM_REF(u16, Player_life_max[0]) here keeps the array's address in a register (5 differing lines) */
             PS1_RAM_REF(s16, Player_life[0]) = life_max;
             Player_life_charge(1);
         } else if (Moji_price_item == 0x24) {
@@ -8926,7 +8926,7 @@ void Hud_draw_weapon_gauge(u8 *rec) {
     Hud_draw_sprite(Hud_weapon_gauge_base_sprite, (s16)x, y, 0);
     i = pl->f170;
     p = (u8 *)pl + i * 8; /* PS1-layout: per-player bytes 8 apart */
-    v = PS1_P(s16, Weapon_slot_stat_tables[i])[(s8)p[0x4F5] * 4 + 1];
+    v = PS1_P(s16, Weapon_slot_stat_tables[i])[(s8)p[0x4F5] * 4 + 1]; /* PS1-layout: the player's byte +0x4F5 of slot i (8 apart) */
     sh = Weapon_gauge_shifts[i * 12];
     t = *(s16 *)(p + 0x4FA) - 1;
     r = (s32)((u32)(t + ((1 << sh) >> 16)) << 16) >> sh;
@@ -9399,7 +9399,7 @@ void Hud_life_gauge_release_hold(void) {
 void Player_refill_life(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
-    pl->life = pl->fB0;
+    pl->life = pl->life_max;
     Hud_life_gauge_release_hold();
 }
 
@@ -9423,14 +9423,14 @@ s32 Player_life_charge(s32 charge) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (charge != 0) {
-        if (Player_life[0] + 2 >= pl->fB0) {
-            Player_life[0] = pl->fB0;
+        if (Player_life[0] + 2 >= pl->life_max) {
+            Player_life[0] = pl->life_max;
             return 1;
         }
         Player_life[0] += 2;
         return 0;
     }
-    return Player_life[0] == pl->fB0;
+    return Player_life[0] == pl->life_max;
 }
 
 extern s8 D_800B5322[]; /* Player_work + 0x172: the player slot (outside the gp window: []) */

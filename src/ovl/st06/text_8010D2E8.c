@@ -32,9 +32,9 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
     PL_WORK *player = (PL_WORK *)D_800B51B0;
     s32 turn_delta;
     u32 next_step; /* the advanced step, stored once at the shared tail (a plain actor->f08++ in each arm is not cross-jumped like the original) */
-    u8 *scene = D_800C4C48;
+    SceneRec *scene = (SceneRec *)D_800C4C48;
 
-    if (scene[0] == 0) {
+    if (scene->f00 == 0) {
         actor->f08 = 0x1B;
     }
     switch (actor->f08) {
@@ -43,7 +43,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
         next_step = actor->f08 + 1;
         goto store;
     case 1:
-        if (scene[9] /* PS1-layout: byte 9 of the scene record */ == 2) {
+        if (scene->f09 == 2) {
             player->f00 &= 0xFD;
             next_step = actor->f08 + 1;
             goto store;
@@ -99,13 +99,13 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
         goto settle;
     case 11:
         if (!(D_80098A58 & 0x08000000)) {
-            s32 scene_tick = *(s32 *)(scene + 0x1C); /* PS1-layout: word at +0x1C of the scene record */
+            s32 scene_tick = scene->f1C;
             if (scene_tick >= 0x103) {
                 actor->f08++;
                 func_8001F158();
                 player->f00 |= 2;
             } else if (scene_tick < 0x100) {
-                *(s32 *)(scene + 0x1C) = 0x100; /* PS1-layout */
+                scene->f1C = 0x100;
             }
         }
         break;
@@ -119,7 +119,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
         }
         break;
     case 14:
-        if (scene[9] /* PS1-layout: byte 9 of the scene record */ == 6) {
+        if (scene->f09 == 6) {
             next_step = actor->f08 + 1;
             goto store;
         }

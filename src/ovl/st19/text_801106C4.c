@@ -370,7 +370,7 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
         break;
     case 1:
         Actor_work_clear((u8 *)player);
-        player->f76 = 0;
+        player->carry = 0;
         player->f00 |= 3;
         scene->f05++;
         break;
