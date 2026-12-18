@@ -282,6 +282,16 @@ the snapshot as the submit would and print `route=plain fallback (no code-only s
 lookup that fails prints an `MJS GAP:` line and exits 2 (never a clean route). MJS has no dependency flag for a snapshot producer.
 The verified game entry uses `--game-data` where published inputs exist and falls back to `--home-only` when the index
 is missing. The job fetches any extra comparison commits and runs `configure.py --version us` before the original command.
+Then it builds the whole `expected` target (`ninja expected`, m7-snapchain3; log line `mjs-fallback: expected/ built in Ns`)
+before the original command, whatever that command is: a snapshot carries `asm/` and the full-disassembly split
+(`expected/split`), the plain entry carries the verified extract, from which `configure.py` regenerates `asm/`, but nothing built
+the `expected/us/...` objects that `tools/progress.py`, objdiff and diff-based lints read (dashboard job 261217-120007-ee028e
+failed on `expected/us/logo/src/logo/main.c.o`). Whether a command reads `expected/` cannot be told from its text, so the build
+is unconditional and fails closed (`bash -e`: a failed build ends the job before the command). The dry-run line names it
+(`game entry + configure wrapper + expected/ build`). A fallback key used at the same revision before m7-snapchain3 names the
+old command: MJS refuses it (KeyConflict); resubmit under a new caller key. The plain graph includes LOGO; the snapshot
+route's `configure.py --code-only` graph leaves LOGO out of `objdiff.json`, so `tools/progress.py` totals on that route have no
+LOGO unit.
 Allow time for a fresh split. A detached submit returns the job ID without waiting for a producer. It publishes no snapshot.
 Invalid snapshot metadata still fails submission and a failed payload verification still fails the job.
 
