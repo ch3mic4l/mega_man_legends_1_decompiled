@@ -1223,8 +1223,8 @@ void Stg_tile_trigger_restore_node_2(StgRec *door) {
 }
 
 extern u8 D_800C1B8E[];
-#ifdef NON_MATCHING
 extern StgSpawnMap St09_class21_spawn_maps[];
+#ifdef NON_MATCHING
 extern u16 St09_class21_spawn_offsets[];
 
 /* PC form tested by src/pc/functest/stg_spawn_pass.c. Omits the unused stack copy of the tile position.
@@ -1300,7 +1300,6 @@ void Stg_spawn_pass_class21(void) {
     }
 }
 #else
-extern StgSpawnMap St09_class21_spawn_maps[];
 extern StgSpawnTurn St09_class21_spawn_offsets[][2];
 
 /* PS1EXACT(M6/P5): The signed kind can index before the first pair of turn offsets. */
