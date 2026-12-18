@@ -832,6 +832,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-retrotool33 r1: tools/orch/mkbrief.py, tests/test_mkbrief.py, tools/reportlint.py, tests/test_reportlint.py, docs/commands.md, docs/commands/orch.md, docs/commands/reports.md, docs/command-card.md, docs/lane-rules.md (retro 12-17 #1+#2: mkbrief contract matrix for tool briefs; reportlint --pre-review requires a Review range field; local test: lane tip (orchestrator)) | released |
 | swfix | m7-retrotool33fix1 r1: tools/reportlint.py, tests/test_reportlint.py, docs/commands/reports.md (retrotool33 review P2: listed_commits accepts letter-only and digit-only SHAs in commit contexts; local test: lane tip (orchestrator)) | released |
 | swfix | m7-retrotool33fix1 r2: tools/reportlint.py, tests/test_reportlint.py, docs/commands/reports.md (resume of r1 after its red tip gate: a Range: line alone is no commit line again, p3sweep5 contract; local test: lane tip (orchestrator)) | released |
+| lane8 | m7-colourlife109 r1: src/pc/functest/Model_block_draw.c, tools/pc/configure_pc.py (functest link wrap), src/main/game_8002E3D0.c (Model_block_draw), docs/hard/hard-m7-colourlife109.md, local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
