@@ -2,15 +2,15 @@
 
 At `55566cc2d5445ff4f6acd8d3444becdce9833084` (lane7 after merge and claim, 16 December), 79 functions account for **67,808 expected bytes**. Seventeen already have zero differing lines. For them the next useful work is usually a proof of what an access means or what a caller guarantees. For the rest, start with a family whose *first* difference repeats. [Five proposed tasks](#five-proposed-tasks) follow the inventory.
 
-**Queue the two model walks first for plain MATCHING.** Their 104-word targets share the entire masked register pattern and their current nine lines differ in the same way. For FAKEMATCH, the best lead was a previously reverted 520-byte point effect (F238): it is FAKEMATCH(narrow-latch) since m7-reapply238 (`7734df2fbd`) and has left the pool. The [sibling comparisons](#what-a-sibling-can-actually-supply) explain why a 97% opcode similarity elsewhere is weaker evidence.
+**Queue the two model walks first for plain MATCHING.** Their 104-word targets share the entire masked register pattern and their current nine lines differ in the same way. For FAKEMATCH, the best lead was a previously reverted 520-byte point effect (F238): it is FAKEMATCH(narrow-latch) since m7-reapply238 (`7734df2fbd`) and has left the pool, and its st19 twin F218 followed it (m7-pointrow1, `a1ac083b93`). The [sibling comparisons](#what-a-sibling-can-actually-supply) explain why a 97% opcode similarity elsewhere is weaker evidence.
 
 | What to investigate first | Classes (row counts) | Rows | Already zero |
 |---|---|---:|---:|
 | Ownership, widths and bounds | EXT 11, MAT 7, RECT 3, COPY 3, BOUNDS 1 | 25 | 11 |
 | Call, state and reachability proofs | CALL 5, ABI 3, ARG 3, LIVE 3 | 14 | 3 |
 | Previously refused operations | RED 5, SEQ 6 | 11 | 3 |
-| Instruction selection, allocation and scheduling | SET 6, ADDR 8, REG 5, SCHED 3, ROW 1 | 23 | 0 |
-| Left the pool since the census (F238, was ROW; m7-reapply238) | FAKEMATCH 1 | 1 | 0 |
+| Instruction selection, allocation and scheduling | SET 6, ADDR 8, REG 5, SCHED 3 | 22 | 0 |
+| Left the pool since the census (F238, m7-reapply238; F218, m7-pointrow1; both were ROW) | FAKEMATCH 2 | 2 | 0 |
 | Frame and block reconstruction or special machine state | FRAME 3, SP 2 | 5 | 0 |
 
 ## Current disposition of the 79 rows (m7-taildocs1, 2026-12-17)
@@ -20,21 +20,25 @@ guard and marker in front of each function), the round logs, and the perm-hard r
 (`~/.cache/mml-tmp/permhard2/ledger.tsv`, the orchestrator's; seeds done / running / pending; no seed has scored 0). The rows
 with a decision live in the [Final and exact-form tables](../hard.md) of `docs/hard.md`.
 
+**Update (m7-tailreport1, 2026-12-17 17:1x, at mml1-1.0 `de3bee2fa3`):** F218 is FAKEMATCH (m7-pointrow1) and the perm-hard
+round 2 sweep has ended for 89 of its 90 seeds with no hit (the live ledger read at 17:1x; [results per row](#perm-hard-round-2-results-m7-tailreport1)).
+The per-function closing table, with totals measured by `tools/progress.py`, is [tail-final.md](tail-final.md).
+
 | Disposition | Count | Rows |
 |---|---:|---|
 | MATCHING (plain C) | 2 | F035, F036 (m7-walkmask1) |
-| FAKEMATCH | 2 | F216 `Stg_spawn_linked_records` (st17): FAKEMATCH(F1, parked-const, edited body) by m7-handround2 (lane7, tip t1188, merged); F238 `St1d_step_burst_then_fade` (st1d): FAKEMATCH(narrow-latch) by [m7-reapply238](hard-m7-reapply238.md) and reapply238b (`7734df2fbd`, tip t1197, merged; P-Q1 bounded selector, first matched by [nearretry3](hard-m7-nearretry3.md#L13) and reverted then only for a branch clash [C4]) |
+| FAKEMATCH | 3 | F216 `Stg_spawn_linked_records` (st17): FAKEMATCH(F1, parked-const, edited body) by m7-handround2 (lane7, tip t1188, merged); F238 `St1d_step_burst_then_fade` (st1d): FAKEMATCH(narrow-latch) by [m7-reapply238](hard-m7-reapply238.md) and reapply238b (`7734df2fbd`, tip t1197, merged; P-Q1 bounded selector, first matched by [nearretry3](hard-m7-nearretry3.md#L13) and reverted then only for a branch clash [C4]); F218 `St19_step_point_fx_then_flag` (st19): FAKEMATCH(narrow-latch) by [m7-pointrow1](hard-m7-pointrow1.md) (`a1ac083b93`, merged as `de3bee2fa3`: a `u8` row copy over a typed `PointEffectWork` view; the 10 lines of the scratch compile were relocation spellings, the linked build is byte-identical) |
 | PS1-exact, landed ([P21], `PS1EXACT(rule)` arm) | 20 | F019, F063, F065, F066, F088, F123, F132, F150, F155, F157, F192, F200, F203, F207, F220, F236, F239, F243, F244, F245 |
 | Hand-written assembly tier (TAILPLAN-Q2c) | 2 | F004, F005 |
 | Final (FUNCTIONAL, finished) | 16 | F075, F118, F227, F247 (m7-tailfinal1); F017, F018 (ringlife1); F020, F139 (handround2; perm-hard 2 done, best 130 / 329); F021 (handround3; perm-hard 2 done, best 110); F022, F023, F024 (cdcall1: only the refused `absolute_externs` route, F032-Q1 (b)); F194, F208, F232 (sparkabi1); F217 (hardhand8; perm-hard 2 done, best 3803) |
-| Exact form exists (refused): ZERODIFF-Q1 (b) candidates | 30 | F001, F006, F025, F097, F098, F100, F104, F114, F116, F135, F152, F161, F165, F174 (m7-tailfinal1); F057, F121 (FM8-R R1 asm-label aliases, fnlmain8); F087, F213, F229, F230 (closerows2: a call that disagrees with its callee); F131, F177, F210 (closerows1 zeros: M26 reorder, ignored fourth argument, non-void callee); F146, F182, F189 (closerows3: direct overlap copy, duplicate stack stores); F060 (doubled F1, F060-Q1 (b)); F117 (`__asm__` alias array, nearobj1); F218 (byte view over the +0x360 halfword, fnlstage11 P146); F234 (`SceneIdView`, OF8-Q1 (c)) |
-| Permuter sweep pending (perm-hard round 2), FUNCTIONAL | 7 | F032 (6 seeds running), F062 (6 running; handround1 done), F094 (3 running; handround2 done), F109 (6 pending), F134 (2 running; handround1 done), F215 (6 running), F241 (6 pending; handround1 done) |
+| Exact form exists (refused): ZERODIFF-Q1 (b) candidates | 29 | F001, F006, F025, F097, F098, F100, F104, F114, F116, F135, F152, F161, F165, F174 (m7-tailfinal1); F057, F121 (FM8-R R1 asm-label aliases, fnlmain8); F087, F213, F229, F230 (closerows2: a call that disagrees with its callee); F131, F177, F210 (closerows1 zeros: M26 reorder, ignored fourth argument, non-void callee); F146, F182, F189 (closerows3: direct overlap copy, duplicate stack stores); F060 (doubled F1, F060-Q1 (b)); F117 (`__asm__` alias array, nearobj1); F234 (`SceneIdView`, OF8-Q1 (c)) |
+| Permuter sweep over with no hit (perm-hard round 2), FUNCTIONAL | 7 | F032, F062, F094, F134, F215, F241: all 6 seeds done; F109: 5 of 6 done, seed 6 still running at 17:1x. F062, F094, F134 and F241 also had their hand round (handround1 / handround2). Which of the seven are final: [tail-final.md](tail-final.md) |
 | **Total** | **79** | |
 
-Totals: **FUNCTIONAL left 53** (16 final + 30 exact-form candidates + 7 sweep pending; m7-census238, 2026-12-17: F216 and F238
-are FAKEMATCH and merged, the open lead is closed). Final 16; PS1-exact 20 landed and 30 candidates; hand-written tier 2 of these rows (11 functions in the
-tier with the nine game_80017618 block functions); permuter sweep pending 7. F060 also has perm-hard 2 seeds 3 to 6 running and
-F216 seeds 2 to 6 running or pending; a hit on either is new evidence only, not a reopening.
+Totals: **FUNCTIONAL left 52** (16 final + 29 exact-form candidates + 7 whose sweep is over; m7-tailreport1, 2026-12-17: F216,
+F238 and F218 are FAKEMATCH and merged; recounted from the rows of this table: 2 + 3 + 20 + 2 + 16 + 29 + 7 = 79). Final 16;
+PS1-exact 20 landed and 29 candidates; hand-written tier 2 of these rows (11 functions in the tier with the nine game_80017618
+block functions). The sweep also ran F060 and F216 (6 seeds each, no hit): new evidence only, not a reopening.
 
 ## How to read the inventory
 
@@ -148,7 +152,7 @@ Split the selector lifetime from the slot it retrieves. Two independent ten-byte
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F218 | `st19/text` | `St19_step_point_fx_then_flag` | 440 | 31 | ROW | −28 B, loses a saved register. [The cached countdown zero](hard-m7-fnlstage11.md#L81) hides the high byte of the +0x360 halfword write [M33/M34/M35]. |
+| F218 | `st19/text` | `St19_step_point_fx_then_flag` | 440 | 31 | FAKEMATCH | Was ROW: −28 B, loses a saved register; [the cached countdown zero](hard-m7-fnlstage11.md#L81) hid the high byte of the +0x360 halfword write. **Done ([m7-pointrow1](hard-m7-pointrow1.md), `a1ac083b93`): FAKEMATCH(narrow-latch)**, a `u8` row copy and a typed work view that keeps the halfword owner. |
 | F238 | `st1d/text` | `St1d_step_burst_then_fade` | 520 | 40 | FAKEMATCH | Restored the [bounded selector](hard-m7-reapply238.md) in 7734df2fbd. The declaration records the cost of widening `row_index`. |
 
 ## Reachability and lifetime (LIVE)
@@ -250,6 +254,36 @@ For descending cursors, establish the last *read* on the termination edge before
 |---|---|---|---:|---:|---|---|
 | F243 | `st1e/text_80102AFC` | `Stg_scroll_sprite_list` | 512 | 24 | BOUNDS | At size, 20 register lines. [Exact trial reads row −1 after row 0](hard-m7-scrollshape1.md#L33) [P5]. [Pilot limit](hard-m7-scrollshape1.md#L65) still applies. |
 
+## Perm-hard round 2 results (m7-tailreport1)
+
+TAILPLAN-Q1's permuter sweep (`tools/permute_sweep.py`, 15 functions x 6 seeds = 90 rows, each search an MJS job of at most 1,800 s),
+read from the orchestrator's live ledger `~/.cache/mml-tmp/permhard2/ledger.tsv` on 2026-12-17 at 17:1x: **89 rows done, 1 running,
+0 hits**. A score is the permuter's own (0 = a hit; `none` = nothing better than the start form); it is not a count of differing
+lines and is not comparable between functions. Attempts counts launches over the six seeds (a relaunch follows a lost or timed-out
+job). The job is each seed's last search job, seeds 1 to 6 in order.
+
+| ID | Unit | Function | Score per seed (1 to 6) | Best | Seeds | Attempts | MJS search jobs |
+|---|---|---|---|---:|---|---:|---|
+| F020 | `main/game_80017618` | `Sound_init` | 130 / 130 / 130 / 130 / 130 / 130 | 130 | 6 of 6 seeds done | 6 | `261216-221512-3bc9f0`, `261216-221224-25a30e`, `261216-221117-00e1e2`, `261216-221337-46de3b`, `261216-231311-0c70a2`, `261216-233205-241300` |
+| F021 | `main/game_80017618` | `Sound_mixer_step` | 110 / 110 / 110 / 110 / 110 / 110 | 110 | 6 of 6 seeds done | 6 | `261217-040259-c6d871`, `261217-040956-b05c5b`, `261217-040911-e973b9`, `261217-043950-7c542b`, `261217-045058-88d848`, `261217-045657-516a68` |
+| F032 | `main/game_800203A8` | `Backdrop_draw_layers` | 4213 / 3816 / 4213 / 3869 / 3792 / 4213 | 3792 | 6 of 6 seeds done | 12 | `261217-135209-c75f2c`, `261217-140004-550cc5`, `261217-135959-96dbd6`, `261217-140012-bc2a04`, `261217-143335-0d5640`, `261217-144211-238bab` |
+| F060 | `main/game_80037534` | `Stage_idx_apply_choices` | 745 / 713 / 745 / 713 / 713 / 511 | 511 | 6 of 6 seeds done | 10 | `261216-233325-085799`, `261216-232058-4fcbf0`, `261217-121027-106dcf`, `261217-121119-0964c0`, `261217-120945-a58d75`, `261217-121118-ea033f` |
+| F062 | `main/game_80043F34` | `StgFx_step_effect` | none / none / none / none / none / none | none better than the start | 6 of 6 seeds done | 12 | `261217-144046-f6c304`, `261217-144017-c7b613`, `261217-151415-caf43f`, `261217-151832-e609b9`, `261217-151851-abae9d`, `261217-152548-30b152` |
+| F094 | `main/game_800485E4` | `Hud_draw_weapon_gauge` | 717 / 412 / 713 / 713 / 713 / 713 | 412 | 6 of 6 seeds done | 9 | `261217-154642-8c69d0`, `261217-155455-922c02`, `261217-155502-4f38ed`, `261217-014100-b76236`, `261217-014237-913e58`, `261217-014118-8e94e9` |
+| F109 | `main/game_8002E3D0` | `Model_block_draw` | 29569 / 28477 / 29569 / 31472 / 28477 / running | 28477 | 5 of 6 seeds done, seed 6 still running | 8 | `261217-082850-2ec746`, `261217-084924-bc6d89`, `261217-084748-7e6cc8`, `261217-084648-e92dfd`, `261217-160236-5cbd08`, `261217-162306-3b0fb7` |
+| F117 | `main/game_8003450C` | `Nearobj_pick_screen_centre` | 11427 / 11404 / 11278 / 11278 / 11278 / 11278 | 11278 | 6 of 6 seeds done | 6 | `261217-045957-2ac992`, `261217-051017-736a98`, `261217-052817-a8be76`, `261217-052617-e6bc65`, `261217-053059-ed1ab5`, `261217-054530-2f5eee` |
+| F134 | `st02/text` | `Stg_scene_phase_step` | 300 / 370 / 370 / 370 / 370 / 300 | 300 | 6 of 6 seeds done | 8 | `261217-003955-69b010`, `261217-005001-97a8ab`, `261217-004815-206b18`, `261217-004935-30f577`, `261217-124308-1a9e5f`, `261217-124246-6d8880` |
+| F139 | `st03/text` | `St03_step_area_2_scene_select` | 450 / 450 / 450 / 450 / 329 / 350 | 329 | 6 of 6 seeds done | 6 | `261217-014529-ba50b1`, `261217-022438-0d5563`, `261217-022506-c1094a`, `261217-022726-c2507e`, `261217-025405-921140`, `261217-025832-e70109` |
+| F215 | `st17/text_8010C36C` | `St17_draw_sphere_quads` | 2078 / 1923 / 1970 / 1713 / 1718 / 1888 | 1713 | 6 of 6 seeds done | 12 | `261217-124302-0b1038`, `261217-124348-6ab0de`, `261217-131444-9c1e05`, `261217-131951-75d3e6`, `261217-131806-ddb01a`, `261217-131914-093429` |
+| F216 | `st17/text_8011552C` | `Stg_spawn_linked_records` | 422 / 266 / 276 / 226 / 401 / 266 | 226 | 6 of 6 seeds done | 6 | `261217-064637-3bfc8c`, `261217-070721-4a63e5`, `261217-070850-8c0235`, `261217-070711-76a9bd`, `261217-071935-2b36bc`, `261217-073955-111b37` |
+| F217 | `st19/text` | `St19_step_aim_release_child` | 3803 / 3803 / 3813 / 3803 / 3803 / 3803 | 3803 | 6 of 6 seeds done | 6 | `261217-055840-595a35`, `261217-060111-ce59c0`, `261217-061127-2bad88`, `261217-063039-11beb2`, `261217-063539-cc6601`, `261217-063608-8f1925` |
+| F234 | `st1a/text_80127AE4` | `Stg_place_owner_orbit_sprite` | 2668 / 2478 / 2641 / 2680 / 2688 / 2688 | 2478 | 6 of 6 seeds done | 6 | `261217-025506-5d7750`, `261217-025736-9cf955`, `261217-033619-a9e074`, `261217-033201-a88db1`, `261217-032940-7d1835`, `261217-034715-fd4ecb` |
+| F241 | `st1d/text_801108AC` | `Stg_spawn_pass_nodes` | 300 / 300 / 300 / 300 / 300 / 300 | 300 | 6 of 6 seeds done | 6 | `261217-074151-bf8d95`, `261217-073951-51eb1d`, `261217-075642-0e703e`, `261217-081349-c2c1ba`, `261217-081553-07558a`, `261217-081630-870a9b` |
+
+F109 seed 6: its second job `261217-162306-3b0fb7` ended failed (exit 124, timeout) and the sweep asked again; the row was still
+`running` when this was read. F216 (FAKEMATCH since m7-handround2) and F060 (an exact-form candidate) were in the pool from before
+their disposition; their scores are kept as evidence only.
+
 ## What a sibling can actually supply
 
 [The successful burst trial](hard-m7-st0bburstshape1.md#L24) borrowed the arc sibling's *one selected row across two trig calls*. An alternate compiler was useful for locating the problem. Do not rank by the old cell deltas alone. [tailtool1](hard-m7-tailtool1.md#L3) counted masked words at equal offsets. In [12,160 cells over 98 functions](hard-m7-tailtool1.md#L17) only Boot reached zero from an improvement. The shared CD gains were 56 to 55 and 804 to 798 on that metric. [The ring cell](hard-m7-clsring1.md#L18) and [the effect cell](hard-m7-stgfxshape1.md#L18) both lost under direct diff. There is no compelling evidence here for a new compiler version, a file override or a primary jump-table problem. The isolated table counts on F024 and F135 follow earlier code differences.
@@ -281,7 +315,7 @@ Ranked by likely **new plain MATCHING functions per active hour**. The estimates
 | Rank | Experiment | Pool | Hours | Plain return worth planning for | Reason for order |
 |---:|---|---|---:|---|---|
 | 1 | Model walk allocation | F035, F036 | 2 | 0 or 2 | One pivot, full-length duplicate, right order already observed. |
-| 2 | Point row and owner | F218 (F238 done: FAKEMATCH, m7-reapply238) | 2 | 0–1 | Long matching control for st19. The separate st1d FAKEMATCH prospect was taken (F238); only the st19 row is left. |
+| 2 | Point row and owner | none left (F238 done: FAKEMATCH, m7-reapply238; F218 done: FAKEMATCH, m7-pointrow1) | 2 | 0–1 | Long matching control for st19. Both rows were taken as FAKEMATCH(narrow-latch); no plain match came of it. |
 | 3 | Packet pointer lifetimes | F018, F017 | 3 | 0–1 | Real same-file control, one candidate at size. Frame gap lowers the second chance. |
 | 4 | CD call boundaries | F023, F022, F024 | 3 | 0–1 | Good small control, weaker transfer to the long dispatcher, some work already assigned. |
 | 5 | Spark argument lowering | F194, F208, F232 | 4 | Plan for 0, upside 3 | Exact duplication, but both sides of the call must survive. Cheap early rejection. |
