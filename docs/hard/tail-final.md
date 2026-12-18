@@ -219,7 +219,7 @@ final function runs.
 | F021 | `Sound_mixer_step` | `Sound_mixer_step` | 63/63 | 35/35 | the address giv (codegen only) | yes | coverage |
 | F022 | `Cd_read_buffer_start` | `Cd_read_buffer_start` | 15/15 | 0/0 | `&Cd_result` passed to each call | yes | coverage |
 | F023 | `Cd_state_read_range` | `Cd_state_read_range` | 52/52 | 22/22 | as F022 | yes | coverage |
-| F024 | `Cd_state_read_chunks` | `Cd_state_read_chunks` | 261/261 | 104/104 | as F022 | yes (after a fixture) | the false arm of the sound bank close (slot `v == -1`, line 2733) did not run; the closed-slot fixture (`d4ef24199f`, one scene in four) drives it |
+| F024 | `Cd_state_read_chunks` | `Cd_state_read_chunks` | 261/261 | 104/104 | as F022 | yes (after a fixture) | the false arm of the sound bank close (slot `v == -1`, line 2733) did not run; the closed-slot fixture (`d4ef24199f`, one scene in four) drives it; its extra draws let the generator's `0x100 + rnd(0x300)` give a type 1 an odd column below 0x140, which the model word-copies (a PS1 address error, outside the game's inputs; `make pc-san-test` misaligned store, gate `261218-055210-de6720`): `8432a9175c` keeps those columns even |
 | F032 | `Backdrop_draw_layers` | `Backdrop_draw_layers` | 70/70 | 22/22 | shared `[]` base addresses (codegen only) | yes | coverage |
 | F062 | `StgFx_step_effect` | `StgFx_step_effect` | 41/41 | 17/17 | the `D_800B5338` update and the halving | yes | coverage |
 | F075 | `Map_part_collide` | `Map_part_collide` | 164/164 | 105/105 | final by ruling (size) | yes | coverage |
