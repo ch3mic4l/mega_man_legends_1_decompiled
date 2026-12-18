@@ -36,8 +36,8 @@ block-scope prototype's enclosing function uses it, or when it would repeat anot
 SKIPPED, never edited: a prototype inside a `#define` and one in a `VERSION_PC` arm (`#ifdef VERSION_PC`, the `#else` of `#ifndef
 VERSION_PC`, both arms of any other condition naming VERSION_PC) or in a `PC_HOOK(...)` argument: hook text tools grep by text.
 A typedef of a function type and a function-pointer declarator are not prototypes (counted as skipped).
-A conditional (`#if`/`#else`) whose arms leave different brace or parenthesis depths (`#ifdef X f(a) { #else f(void) { #endif`)
-is read through its first arm only; a later arm holding an `argN` is counted as skipped.
+A conditional (`#if`/`#else`) whose arms leave different brace or parenthesis depths, or the same non-zero one
+(`#ifdef X f(a) { #else f(void) { #endif`), is read through its first arm only; a later arm holding an `argN` is counted as skipped.
 
 Fail closed (each is a GAP line and exit 1; `--write` / `--commit` then write nothing): a file that cannot be read as UTF-8, a file whose
 braces or `#if`/`#endif` do not balance, a declaration-like statement with an `argN` parameter the parser cannot read, a naming-row
@@ -388,13 +388,15 @@ class FileScan:
         if stack:
             raise Gap(f"{self.rel}: #if without #endif")
         # `#if A  f(...) {  #else  g(...) {  #endif`: both arms are read, so their braces would count twice. When the arms of a
-        # group leave different brace or parenthesis depths, only the first arm is read; a later arm is blanked (counted as
-        # skipped when it holds an argN). Inner groups are settled first (`done` is in #endif order).
+        # group leave different brace or parenthesis depths, or the same non-zero one (each arm opens its own body), only the
+        # first arm is read; a later arm is blanked (counted as skipped when it holds an argN). Inner groups are settled first
+        # (`done` is in #endif order).
         for arms, gline in done:
             def delta(a, b):
                 seg = code[a:b]
                 return (seg.count("{") - seg.count("}"), seg.count("(") - seg.count(")"))
-            if len({delta(a, b) for a, b, _ in arms}) > 1:
+            deltas = {delta(a, b) for a, b, _ in arms}
+            if len(arms) > 1 and (len(deltas) > 1 or deltas != {(0, 0)}):
                 for a, b, _ in arms[1:]:
                     seg = "".join(code[a:b])
                     if ARG.search(seg):

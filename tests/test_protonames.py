@@ -402,6 +402,18 @@ def test_conditional_arms_that_each_open_a_body_read_the_first_arm(tmp_path):
     assert any("conditional arm" in s[2] for s in plan.files["src/main/a.c"].skipped)   # ... and is counted as skipped
 
 
+def test_conditional_arms_with_different_braces_read_the_first_arm(tmp_path):
+    src = ("void Foo(s32 arg0);\n#ifdef X\nint main(void) {\n#else\nvoid Bar(s32 arg0);\n#endif\n    return 0;\n}\n"
+           "void Foo(s32 count) { }\n")
+    root = make_tree(tmp_path, {"src/main/a.c": src})
+    rc, out, text = written(root, "src/main/a.c")
+    assert rc == 0 and "GAP" not in out, out
+    assert text.splitlines()[0] == "void Foo(s32 count);"
+    assert "void Bar(s32 arg0);" in text
+    plan = protonames.analyse(root)
+    assert any("conditional arm" in s[2] for s in plan.files["src/main/a.c"].skipped)
+
+
 def test_conditional_arms_with_equal_braces_are_both_read(tmp_path):
     src = ("#ifdef X\nvoid Foo(s32 arg0);\n#else\nvoid Foo(s32 arg0, s32 arg1);\n#endif\n"
            "void Foo(s32 count) { }\nvoid Foo2(s32 a, s32 b) { }\n")
