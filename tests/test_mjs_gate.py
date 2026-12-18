@@ -1,6 +1,7 @@
 """tools/mjs/gate.py (m7-slmjs1 r1; session-log review 2026-12-07 item 1b and 1d): the gate job command it builds (checks per
 kind, sizes, key, the branchclash fetch of the other tips, the pytest and mergetests selection) and the job script's verdict
 lines, without submitting anything."""
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -714,3 +715,21 @@ def test_mergetests_gets_the_gate_cap():
     cmd = dict(gate.steps("tip", "t", B, R, ["tests/test_x.py"], [], []))["make mergetests-range"]
     assert cmd.startswith(f"MERGETESTS_CAP={gate.MERGETESTS_CAP} make mergetests-range BASE={B} ")
     assert gate.MERGETESTS_CAP + 30 * 60 <= 90 * 60 and gate.SIZES["tip"][2] == "90m"
+
+
+@pytest.mark.parametrize("rc", [0, 1, 2])
+def test_mergetests_step_keeps_every_traceback_line_and_make_s_status(tmp_path, rc):
+    """m7-sigintflake1: the step's `tail -n 30` cut a new failure's traceback; the `mergetests| ` lines are kept whole, then the
+    last 30 other lines, and the step's status is make's (no traceback lines at all is no failure of the step)."""
+    cmd = dict(gate.steps("tip", "t", B, R, ["tests/test_x.py"], [], []))["make mergetests-range"]
+    tb = [f"mergetests| line {i}" for i in range(300)] if rc else []
+    body = "\n".join([*(f"noise {i}" for i in range(100)), *tb, "mergetests: verdict"])
+    fake = tmp_path / "bin"
+    fake.mkdir()
+    (fake / "make").write_text(f"#!/bin/sh\ncat <<'X'\n{body}\nX\nexit {rc}\n")
+    (fake / "make").chmod(0o755)
+    env = dict(os.environ, PATH=f"{fake}:{os.environ['PATH']}", TMPDIR=str(tmp_path))
+    r = subprocess.run(["bash", "-o", "pipefail", "-c", cmd], capture_output=True, text=True, env=env)
+    out = r.stdout.splitlines()
+    assert r.returncode == rc and out[:len(tb)] == tb and out[-1] == "mergetests: verdict", r.stdout[-500:]
+    assert out[len(tb):] == [f"noise {i}" for i in range(71, 100)] + ["mergetests: verdict"]
