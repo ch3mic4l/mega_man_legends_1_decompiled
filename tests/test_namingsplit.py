@@ -459,3 +459,201 @@ def test_the_repo_is_split():
     for d in ("docs/naming", "docs/naming-log"):
         for f in (ROOT / d).glob("*.md"):
             assert f.stat().st_size < 512 * 1024, f
+
+
+# --- m7-namesplit2: main's third part (resplit) -------------------------------------------------------------------------------
+
+TWO = (0x80010000, 0x80040000)   # the m7-namesplit1 layout
+
+
+def test_main_part_cuts():
+    assert ns.MAIN_CUTS == (0x80010000, 0x80040000, 0x80080000)
+    for cell, part in (("main 0x8003FFFC", "main-80010000"), ("main 0x80040000", "main-80040000"),
+                       ("`func_8007FFFC`", "main-80040000"), ("D_80080000", "main-80080000"), ("main 0x801F8300", "main-80080000"),
+                       ("main PlTail +0x4FC", "main-80010000"), ("main 0x80050000 / 0x80090000", "main-80040000")):
+        assert ns.main_part(cell) == part, cell
+    assert ns.main_part("D_80090000", TWO) == "main-80040000"
+    assert ns.part_cut("main-80080000") == 0x80080000 and ns.part_cut("st05") is None
+    with pytest.raises(ValueError):
+        ns.part_cut("main-hi")
+
+
+def test_split_names_and_log_at_three_cuts():
+    _, parts = ns.split_names(NAMES_OLD + row("main 0x80090000", "Data_hi"))
+    assert "Data_hi" in parts["main-80080000"] and "Hi_main" in parts["main-80040000"]
+    _, two = ns.split_names(NAMES_OLD + row("main 0x80090000", "Data_hi"), TWO)
+    assert "main-80080000" not in two and "Data_hi" in two["main-80040000"]
+    assert ns.log_section_unit("## x\nmain `func_80050000`, `D_80090000`, `D_80090004`.") == "main-80080000"
+    assert ns.log_section_unit("## x\nmain `func_80050000` and `D_80090000`.") == "main-80040000"   # a tie: the lower part
+
+
+NAMES_TWO = (NAMES_OLD.replace(row("main 0x80050000", "Hi_main"),
+                               row("main 0x80050000", "Hi_main") + row("main 0x80090000", "Data_hi")
+                               + row("main 0x80050000 / 0x80090000", "First_addr"))
+             + "\n### m7-data r1\n\n" + HDR + row("0x800B0000", "Grp_hi") + row("0x800B0004", "Grp_hi2"))
+LOG_TWO = LOG_OLD + ("\n## m7-e r1\nmain 0x80090000, `D_80091000`, `func_80050000`.\n"
+                     "\n## m7-f r1\nmain `func_80050000` and `D_80090000`.\n"
+                     "\n## m7-g r1\nmain `func_80020000`, `func_80020004`, `func_80050000`, `D_80090000`, "
+                     "`D_80090004`.\n")
+HAND = row("main PlTail +0x4FC", "Hand_field")      # no address: placed by hand in main-80040000
+LOW = row("main 0x80020010", "Hand_low")              # below its part's range: placed by hand in main-80040000
+OUTSIDE = row("main 0x80098000", "Hand_hi_in_lo")     # above main-80010000's range, placed there by hand
+
+
+@pytest.fixture
+def two_repo(tmp_path):
+    """The m7-namesplit1 layout (main in two parts) with hand-placed rows, committed."""
+    r = tmp_path / "repo2"
+    (r / "docs").mkdir(parents=True)
+    git(r, "init", "-q", "-b", "master")
+    git(r, "config", "user.name", "t")
+    git(r, "config", "user.email", "t@example.invalid")
+    files = ns.split_all(NAMES_TWO, LOG_TWO, TWO)
+    files["docs/naming/main-80040000.md"] = files["docs/naming/main-80040000.md"].replace(
+        row("main 0x80090000", "Data_hi"), row("main 0x80090000", "Data_hi") + HAND + LOW)
+    files["docs/naming/main-80010000.md"] += OUTSIDE
+    for rel, t in files.items():
+        (r / rel).parent.mkdir(parents=True, exist_ok=True)
+        (r / rel).write_text(t)
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "two parts")
+    return r
+
+
+def files_of(r):
+    return ns.split_files(str(r))
+
+
+def test_resplit_carves_main_80080000_and_verify_proves_it(two_repo):
+    r = two_repo
+    before = files_of(r)
+    res = tool(r, "check")
+    assert res.returncode == 0 and "docs/naming/main-80080000.md:" in res.stdout and "(new)" in res.stdout, res.stdout + res.stderr
+    assert files_of(r) == before                                       # check changes nothing
+    res = tool(r, "resplit")
+    assert res.returncode == 0 and "2 main row(s) in a part their first address does not give" in res.stdout, res.stdout + res.stderr
+    hi, mid, lo = (files_of(r)[f"docs/naming/main-800{c}0000.md"] for c in "841")
+    assert "Data_hi" in hi and "Grp_hi" in hi and "Grp_hi2" in hi and "### m7-data r1" in hi and hi.count(HDR) == 2
+    assert "Hi_main" in mid and "Hand_field" in mid and "Hand_low" in mid and "First_addr" in mid and "Data_hi" not in mid
+    assert "### m7-data r1" not in mid                                  # a heading left empty goes with its rows
+    assert "Hand_hi_in_lo" in lo and lo == before["docs/naming/main-80010000.md"]   # untouched: nothing carved from it
+    log_hi, log_mid = (files_of(r)[f"docs/naming-log/main-800{c}0000.md"] for c in "84")
+    assert "## m7-e r1" in log_hi and "## m7-g r1" in log_hi           # m7-g: its 0x8002 addresses are outside the part's range
+    assert "## m7-f r1" in log_mid and "## m7-b r1" in log_mid          # a tie stays
+    assert "[main-80080000](naming/main-80080000.md)" in files_of(r)["docs/naming.md"]
+    assert "`main-80040000.md` and `main-80080000.md`" in files_of(r)["docs/naming-log.md"]
+    res = tool(r, "verify", "HEAD")
+    assert res.returncode == 0 and "verify HEAD: OK" in res.stdout, res.stdout + res.stderr
+    after = files_of(r)
+    assert tool(r, "resplit").stdout.count("0 file(s) changed") == 1 and files_of(r) == after   # idempotent
+    git(r, "add", "-A")
+    git(r, "commit", "-qm", "resplit")
+    assert tool(r, "verify", "HEAD~1", "HEAD").returncode == 0
+    res = tool(r, "verify", "HEAD~1", "HEAD~1")                         # (a) NEW decides what is checked
+    assert res.returncode == 1 and "main-80040000.md: differs from `resplit`" in res.stdout
+
+
+# (a) identity: each input that decides where a row or section goes, changed alone
+
+def two_files():
+    files = ns.split_all(NAMES_TWO, LOG_TWO, TWO)
+    files["docs/naming/main-80040000.md"] = files["docs/naming/main-80040000.md"].replace(
+        row("main 0x80090000", "Data_hi"), row("main 0x80090000", "Data_hi") + HAND + LOW)
+    return files
+
+
+def test_identity_the_cut_table():
+    files = two_files()
+    assert ns.resplit_texts(files, TWO) == files                         # no new cut: nothing moves, the hubs as they were
+    assert "docs/naming/main-80080000.md" in ns.resplit_texts(files)
+
+
+def test_identity_the_first_address():
+    files = two_files()
+    moved = ns.resplit_texts(files)
+    assert "Data_hi" in moved["docs/naming/main-80080000.md"]
+    files["docs/naming/main-80040000.md"] = files["docs/naming/main-80040000.md"].replace("main 0x80090000", "main 0x80050004")
+    assert "Data_hi" in ns.resplit_texts(files)["docs/naming/main-80040000.md"]
+    assert "First_addr" not in moved["docs/naming/main-80080000.md"]      # its second address decides nothing
+
+
+def test_identity_the_part_a_row_is_in():
+    files = two_files()
+    files["docs/naming/main-80010000.md"] += OUTSIDE
+    out = ns.resplit_texts(files)
+    assert "Hand_hi_in_lo" in out["docs/naming/main-80010000.md"] and "Hand_hi_in_lo" not in out["docs/naming/main-80080000.md"]
+    files["docs/naming/main-80040000.md"] += OUTSIDE
+    assert "Hand_hi_in_lo" in ns.resplit_texts(files)["docs/naming/main-80080000.md"]
+
+
+def test_identity_a_log_sections_addresses():
+    files = two_files()
+    out = ns.resplit_texts(files)
+    assert "## m7-f r1" in out["docs/naming-log/main-80040000.md"]
+    p = "docs/naming-log/main-80040000.md"
+    files[p] = files[p].replace("main `func_80050000` and `D_80090000`.", "main `func_80050000` and `D_80090000`, `D_80090004`.")
+    assert "## m7-f r1" in ns.resplit_texts(files)["docs/naming-log/main-80080000.md"]
+
+
+# (b) fail closed: each error, unknown or partial state exits 2 or fails verify, never clean
+
+@pytest.mark.parametrize("state", ["old-format", "not-a-cut", "bad-name", "no-main", "missing-hub", "unreadable", "table-first",
+                                   "unknown-rev"])
+def test_resplit_fails_closed(two_repo, old_repo, state):
+    r = two_repo
+    args = ["resplit"]
+    if state == "old-format":
+        r = old_repo
+    elif state == "not-a-cut":
+        (r / "docs/naming/main-80040000.md").rename(r / "docs/naming/main-80050000.md")
+    elif state == "bad-name":
+        (r / "docs/naming/main-hi.md").write_text("# Names: main-hi\n")
+    elif state == "no-main":
+        for d in ("naming", "naming-log"):
+            for f in (r / "docs" / d).glob("main-*.md"):
+                f.unlink()
+    elif state == "missing-hub":
+        (r / "docs/naming-log.md").unlink()
+    elif state == "unreadable":
+        (r / "docs/naming/main-80040000.md").unlink()
+        (r / "docs/naming/main-80040000.md").mkdir()
+    elif state == "table-first":
+        p = r / "docs/naming/main-80040000.md"
+        p.write_text("# Names\n\n" + HDR + p.read_text())
+    elif state == "unknown-rev":
+        args = ["verify", "no-such-rev"]
+    before = {p: p.read_text() for p in (r / "docs").rglob("*.md") if p.is_file()}
+    res = tool(r, *args)
+    assert res.returncode == 2, (state, res.stdout, res.stderr)
+    assert {p: p.read_text() for p in (r / "docs").rglob("*.md") if p.is_file()} == before   # nothing written
+
+
+@pytest.mark.parametrize("state", ["half-written", "lost-row", "wrong-part", "stale-index", "lost-section"])
+def test_verify_resplit_finds_a_partial_or_wrong_result(two_repo, state):
+    r = two_repo
+    old_mid = (r / "docs/naming/main-80040000.md").read_text()
+    assert tool(r, "resplit").returncode == 0
+    hi, mid = r / "docs/naming/main-80080000.md", r / "docs/naming/main-80040000.md"
+    if state == "half-written":                    # the new part written, its source not yet trimmed
+        mid.write_text(old_mid)
+    elif state == "lost-row":
+        hi.write_text(hi.read_text().replace(row("main 0x80090000", "Data_hi"), ""))
+    elif state == "wrong-part":
+        hi.write_text(hi.read_text().replace(row("main 0x80090000", "Data_hi"), ""))
+        mid.write_text(mid.read_text() + row("main 0x80090000", "Data_hi"))
+    elif state == "stale-index":
+        p = r / "docs/naming.md"
+        p.write_text(p.read_text().replace(", [main-80080000](naming/main-80080000.md)", ""))
+    elif state == "lost-section":
+        p = r / "docs/naming-log/main-80080000.md"
+        p.write_text(p.read_text().split("\n## m7-g r1")[0] + "\n")
+    res = tool(r, "verify", "HEAD")
+    assert res.returncode == 1 and "verify HEAD: FAIL" in res.stdout, (state, res.stdout)
+    want = {"half-written": "extra", "lost-row": "1 missing", "wrong-part": "differs from `resplit`",
+            "stale-index": "its index does not list the parts", "lost-section": "the sections differ (1 missing"}[state]
+    assert want in res.stdout, (state, res.stdout)
+
+
+def test_the_repo_has_mains_three_parts():
+    for d in ("docs/naming", "docs/naming-log"):
+        assert {f.name for f in (ROOT / d).glob("main-*.md")} == {f"main-{c:08x}.md" for c in ns.MAIN_CUTS}
