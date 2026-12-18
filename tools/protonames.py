@@ -658,7 +658,9 @@ def tree_files(root):
                        capture_output=True)
     if r.returncode != 0:
         raise Gap(f"git ls-files failed: {r.stderr.decode().strip()}")
-    return sorted(p for p in set(r.stdout.decode().split("\0")) if p.endswith((".c", ".h")) and (root / p).is_file())
+    # Every listed path is kept, a tracked one missing from disk too: analyse() turns a path it cannot read into a GAP, so a
+    # deleted (unstaged) definition file never silently drops its prototypes (m7-protonames1fix1).
+    return sorted(p for p in set(r.stdout.decode().split("\0")) if p.endswith((".c", ".h")))
 
 
 class Plan:
@@ -681,8 +683,13 @@ def analyse(root, units=None):
         plan.gaps.append(str(e))
         return plan
     for rel in files:
+        path = root / rel
+        if not path.is_file():
+            what = "missing from the working tree" if not os.path.lexists(path) else "not a regular file"
+            plan.gaps.append(f"{rel}: listed by git ls-files but {what}")
+            continue
         try:
-            text = (root / rel).read_bytes().decode()
+            text = path.read_bytes().decode()
         except (OSError, UnicodeDecodeError) as e:
             plan.gaps.append(f"{rel}: cannot read as UTF-8 text ({e.__class__.__name__})")
             continue
@@ -912,9 +919,12 @@ def run_git(root, *args):
 def write_and_commit(root, plan, commit, out):
     groups = unit_commit_groups(plan)
     if commit:
-        dirty = run_git(root, "status", "--porcelain", "--", *[r for g in groups.values() for r in g])
+        # The whole index and working tree must be clean (untracked files too), not only the planned files: a change staged
+        # elsewhere would otherwise ride into a unit commit (m7-protonames1fix1). The commits also name their paths.
+        dirty = run_git(root, "status", "--porcelain", "--untracked-files=all")
         if dirty.returncode != 0 or dirty.stdout.strip():
-            out.write("protonames: refused: files with uncommitted changes (or git status failed):\n" + dirty.stdout + dirty.stderr)
+            out.write("protonames: refused: the tree has uncommitted changes (or git status failed); nothing written:\n"
+                      + dirty.stdout + dirty.stderr)
             return 1
     new_text = {}
     for rel, edits in plan.edits.items():
@@ -934,11 +944,17 @@ def write_and_commit(root, plan, commit, out):
         msg = (f"[{prefix}] protonames: prototype parameter names in {unit} ({n} prototypes, {len(rels)} files)\n\n"
                "tools/protonames.py --commit: argN names copied from the definitions (or the naming rows), else dropped; no reflow.\n")
         a = run_git(root, "add", "--", *rels)
-        c = run_git(root, "commit", "-q", "-m", msg) if a.returncode == 0 else a
+        c = run_git(root, "commit", "-q", "-m", msg, "--only", "--", *rels) if a.returncode == 0 else a
         if c.returncode != 0:
-            run_git(root, "reset", "-q", "--", *rels)
-            run_git(root, "checkout", "--", *rels)
-            out.write(f"protonames: commit of unit {unit} failed; its files were restored from HEAD; stopped:\n{c.stdout}{c.stderr}")
+            reset = run_git(root, "reset", "-q", "--", *rels)
+            checkout = run_git(root, "checkout", "--", *rels)
+            out.write(f"protonames: commit of unit {unit} failed; stopped:\n{c.stdout}{c.stderr}")
+            if reset.returncode != 0 or checkout.returncode != 0:
+                out.write(f"GAP unit {unit}: restoring its files from HEAD failed (git reset exit {reset.returncode}, "
+                          f"git checkout exit {checkout.returncode}); the tree may hold its edits:\n"
+                          f"{reset.stderr}{checkout.stderr}")
+            else:
+                out.write(f"protonames: unit {unit}: its files were restored from HEAD\n")
             return 1
         out.write(f"protonames: committed {unit} ({n} prototypes, {len(rels)} files)\n")
     return 0

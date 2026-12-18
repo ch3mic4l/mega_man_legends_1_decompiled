@@ -500,3 +500,92 @@ def test_unit_filter_limits_the_run(tmp_path):
     rc, out = run(root, "--write", "--unit", "st05")
     assert rc == 0
     assert "arg0" in (root / "src/main/a.c").read_text() and "arg0" not in (root / "src/ovl/st05/a.c").read_text()
+
+
+# ---------------------------------------------------------------------------------------------------- m7-protonames1fix1
+
+def test_commit_refuses_an_unrelated_staged_file_and_commits_nothing(tmp_path):
+    root = committed_tree(tmp_path)
+    (root / "docs" / "other.md").write_text("unrelated\n")
+    git(root, "add", "docs/other.md")
+    rc, out = run(root, "--commit")
+    assert rc == 1 and "refused: the tree has uncommitted changes" in out and "docs/other.md" in out
+    assert len(git(root, "log", "--format=%s").stdout.splitlines()) == 1
+    assert git(root, "diff", "--cached", "--name-only").stdout.splitlines() == ["docs/other.md"]
+    assert "arg0" in (root / "src/main/a.c").read_text() and "arg0" in (root / "src/ovl/st05/a.c").read_text()
+
+
+def test_commit_refuses_an_untracked_file(tmp_path):
+    root = committed_tree(tmp_path)
+    (root / "notes.txt").write_text("scratch\n")
+    rc, out = run(root, "--commit")
+    assert rc == 1 and "notes.txt" in out
+    assert len(git(root, "log", "--format=%s").stdout.splitlines()) == 1
+    assert "arg0" in (root / "src/main/a.c").read_text()
+
+
+def test_unit_commit_holds_only_its_own_files(tmp_path):
+    root = committed_tree(tmp_path)
+    rc, out = run(root, "--commit")
+    assert rc == 0, out
+    for rev, path in (("HEAD", "src/ovl/st05/a.c"), ("HEAD~1", "src/main/a.c")):
+        assert git(root, "show", "--name-only", "--format=", rev).stdout.split() == [path]
+
+
+def test_missing_tracked_definition_file_is_a_gap_and_nothing_is_written(tmp_path):
+    root = make_tree(tmp_path, {"src/main/a.c": "void Foo(s32 arg0);\n", "src/main/b.c": "void Foo(s32 count) { }\n"})
+    git(root, "add", "-A")
+    (root / "src/main/b.c").unlink()
+    rc, out = run(root, "--write")
+    assert rc == 1 and "GAP src/main/b.c: listed by git ls-files but missing from the working tree" in out
+    assert "nothing written" in out and (root / "src/main/a.c").read_text() == "void Foo(s32 arg0);\n"
+    plan, res = outcomes(root)
+    assert plan.gaps and not any(plan.edits.values())
+
+
+def test_tracked_path_that_is_not_a_regular_file_is_a_gap(tmp_path):
+    root = make_tree(tmp_path, {"src/main/a.c": "void Foo(s32 arg0);\nvoid Foo(s32 count) { }\n"})
+    (root / "src/main/c.c").symlink_to("nowhere.c")
+    git(root, "add", "-A")
+    rc, out = run(root, "--write")
+    assert rc == 1 and "GAP src/main/c.c: listed by git ls-files but not a regular file" in out
+    assert "arg0" in (root / "src/main/a.c").read_text()
+
+
+def failing_git(monkeypatch, verb):
+    real = protonames.run_git
+
+    def fake(root, *args):
+        if args[0] == verb:
+            return subprocess.CompletedProcess(["git", *args], 128, "", f"fatal: {verb} failed (test)\n")
+        return real(root, *args)
+    monkeypatch.setattr(protonames, "run_git", fake)
+
+
+def test_failed_git_status_refuses_and_writes_nothing(tmp_path, monkeypatch):
+    root = committed_tree(tmp_path)
+    failing_git(monkeypatch, "status")
+    rc, out = run(root, "--commit")
+    assert rc == 1 and "status failed (test)" in out
+    assert "arg0" in (root / "src/main/a.c").read_text() and "arg0" in (root / "src/ovl/st05/a.c").read_text()
+
+
+def test_failed_git_add_stops_and_restores(tmp_path, monkeypatch):
+    root = committed_tree(tmp_path)
+    failing_git(monkeypatch, "add")
+    rc, out = run(root, "--commit")
+    assert rc == 1 and "commit of unit main failed" in out and "add failed (test)" in out
+    assert len(git(root, "log", "--format=%s").stdout.splitlines()) == 1
+    assert git(root, "status", "--porcelain").stdout == ""
+
+
+@pytest.mark.parametrize("verb", ["reset", "checkout"])
+def test_failed_restore_is_a_gap(tmp_path, monkeypatch, verb):
+    root = committed_tree(tmp_path)
+    hook = root / ".git" / "hooks" / "pre-commit"
+    hook.write_text("#!/bin/sh\nexit 1\n")
+    hook.chmod(0o755)
+    failing_git(monkeypatch, verb)
+    rc, out = run(root, "--commit")
+    assert rc == 1 and f"GAP unit main: restoring its files from HEAD failed" in out and f"{verb} failed (test)" in out
+    assert "were restored" not in out
