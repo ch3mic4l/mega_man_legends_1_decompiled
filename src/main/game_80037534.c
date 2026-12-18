@@ -367,8 +367,6 @@ extern s32 Camera_position_block[], Camera_position_snapshot[]; /* two 16-byte b
 
 extern s32 Camera_orbit_vector[4]; /* the vector (16 bytes, .sbss) the last Camera_build_orbit_matrix call was given */
 extern s32 Camera_orbit_distance, Camera_orbit_yaw, Camera_orbit_pitch;
-#ifdef NON_MATCHING
-/* FUNCTIONAL: 106 differing lines, 908 / 880 B. Independent whole-RAM fixture: src/pc/functest/Camera_build_orbit_matrix.c; see docs/hard/hard-m7-mainretry4.md. */
 void RotMatrixYXZ(SVECTOR *r, MATRIX *m);
 MATRIX *TransposeMatrix(MATRIX *m0, MATRIX *m1);
 s32 rsin(s32 a);
@@ -379,6 +377,7 @@ s32 rcos(s32 a);
 /* Builds the view matrix for the camera at the vector vec (x, y, z, pad) looking along the angles `yaw` and `pitch` from the distance
  * `cam_dist`: stores the angles, the rotation (scratchpad 0xC0, its transpose at 0xE0, copied to 0x08), the camera's offset rotated into view
  * (0xF4 and 0x30..0x38) and the negated offsets (0x28..0x2C, Camera_position_block..F8). */
+#ifdef NON_MATCHING
 void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     s32 dist;
     VECTOR p;
@@ -417,10 +416,49 @@ void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
     sp[1] = p.vy;
     sp[2] = p.vz;
 }
-#undef MUL12
 #else
-INCLUDE_ASM("asm/us/main/nonmatchings/game_80037534", Camera_build_orbit_matrix);
+extern s32 Camera_position_x[] __asm__("Camera_position_block");
+/* PS1EXACT(FM8-R R1): the x store uses a second name for the block and precedes the scratchpad y store. */
+void Camera_build_orbit_matrix(s32 *vec, s32 cam_dist, s32 yaw, s32 pitch) {
+    s32 dist;
+    VECTOR p;
+    MATRIX *rot = MEMMAP_PTR(SCRATCHPAD(0xC0));
+    MATRIX *inv = MEMMAP_PTR(SCRATCHPAD(0xE0));
+    s32 *sp = MEMMAP_PTR(SCRATCHPAD(0x30));
+    s16 *neg = MEMMAP_PTR(SCRATCHPAD(0x28));
+
+    *(VECTOR *)Camera_orbit_vector = *(VECTOR *)vec;
+    Camera_view_angles[0].vx = (0u - (u32)pitch) & 0xFFF;
+    Camera_orbit_distance = cam_dist;
+    Camera_orbit_yaw = yaw;
+    Camera_orbit_pitch = pitch;
+    Camera_view_angles[0].vy = yaw & 0xFFF;
+    Camera_view_angles[0].vz = 0;
+    RotMatrixYXZ(&Camera_view_angles[0], rot);
+    TransposeMatrix(rot, inv);
+    dist = PS1_SLLV((u32)cam_dist, *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74)));
+    p.vx = PS1_SLLV(-(u32)vec[0], *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74))) + MUL12(MUL12(dist, rsin(yaw)), rcos(pitch));
+    p.vy = PS1_SLLV(-(u32)vec[1], *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74))) + MUL12(dist, rsin(pitch));
+    p.vz = PS1_SLLV(-(u32)vec[2], *(u8 *)MEMMAP_PTR(SCRATCHPAD(0x74))) + MUL12(MUL12(dist, rcos(yaw)), rcos(pitch));
+    ApplyMatrixLV(inv, &p, (VECTOR *)MEMMAP_PTR(SCRATCHPAD(0xF4)));
+    *(MATRIX *)MEMMAP_PTR(SCRATCHPAD(0x08)) = *inv;
+    p.vx = MUL12(MUL12(cam_dist, rsin(yaw)), rcos(pitch)) - (u32)vec[0];
+    p.vy = MUL12(cam_dist, rsin(pitch)) - (u32)vec[1];
+    p.vz = MUL12(MUL12(cam_dist, rcos(yaw)), rcos(pitch)) - (u32)vec[2];
+    *(VECTOR *)Camera_position_snapshot = *(VECTOR *)Camera_position_block;
+    neg[0] = (0u - (u32)p.vx);
+    Camera_position_x[0] = (s16)(0u - (u32)p.vx);
+    neg[1] = (0u - (u32)p.vy);
+    Camera_position_block[1] = (s16)(0u - (u32)p.vy);
+    neg[2] = (0u - (u32)p.vz);
+    Camera_position_block[2] = (s16)(0u - (u32)p.vz);
+    ApplyMatrixLV(inv, &p, &p);
+    sp[0] = p.vx;
+    sp[1] = p.vy;
+    sp[2] = p.vz;
+}
 #endif
+#undef MUL12
 
 extern s32 Camera_follow_position[]; /* extent unknown; incomplete array preserves absolute addressing */
 
