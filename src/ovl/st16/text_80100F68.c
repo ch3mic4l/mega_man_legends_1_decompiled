@@ -107,7 +107,7 @@ void St16_step_flight_actor_height_ramps(StgRec *record) {
  * St16_flight_height_phases word 2. */
 void St16_step_flight_height_phase_02_idle(StgRec *unused) {}
 
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 
@@ -118,7 +118,7 @@ void Stg_step_height_and_flight_phase(ObjHdr *header) {
     switch (((StgRec *)header)->f08) {
     case 0:
         ((StgRec *)header)->f00 |= 2;
-        func_8002F9C4((u8 *)header, NULL);
+        Table_lookup_entry_stage((u8 *)header, NULL);
         ((StgRec *)header)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
         ((StgRec *)header)->f78 = 0;
@@ -186,7 +186,7 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
     motion->rot2 = motion->rot;
     ((StgRec *)header)->prev_anim_id = ((StgRec *)header)->anim_id;
     if (((StgRec *)header)->f08 == 0) {
-        func_8002F9C4((u8 *)header, NULL);
+        Table_lookup_entry_stage((u8 *)header, NULL);
         ((StgRec *)header)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
         ((StgRec *)header)->f15E = 0x4210;
@@ -344,14 +344,14 @@ void Stg_select_flight_model_A_clip(u8 *record) {
         if (D_800C4C50 == 1) {
             if ((D_800C4C51 == D_800C4C50) && (D_800C4C58 == 8)) {
                 ((StgRec *)record)->f0C = 1;
-                func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
+                Table_lookup_entry_stage((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
                 func_800322A8((u8 *)record, 1, 0);
                 ((StgRec *)record)->rot_z = 0;
                 ((StgRec *)record)->f09 = ((StgRec *)record)->f09 + 1;
             }
         } else {
             ((StgRec *)record)->f0C = 0;
-            func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
+            Table_lookup_entry_stage((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
             func_800322A8((u8 *)record, 0, 0);
         }
     }
@@ -363,18 +363,18 @@ void St16_defer_record_3C0_free_1770(u8 *rec) {
 }
 
 typedef void U8Fn(u8 *);
-void func_80030150(s32 *fix, s16 *pos);
+void Math_round_fixed_to_s16(s32 *fix, s16 *pos);
 void Actor_anim_step_pose(void *rec);
 void Actor_pose_build_yxz(u8 *arg0);
 extern u32 St16_animated_actor_a_states[];
 
 /* Per-frame step of an animated stage actor (outer ObjCall handler `St16_pool_20_kind_27_subhandlers[49]`): runs its state handler St16_animated_actor_a_states[f08], rounds the
- * fixed-point position into pos (func_80030150), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
+ * fixed-point position into pos (Math_round_fixed_to_s16), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
  * Same family as st02 Stg_animated_actor_frame_update and Stg_animated_actor_frame_update_b (relocation-masked match). */
 void Stg_animated_actor_frame_update_a(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(U8Fn, St16_animated_actor_a_states[r->f08])((u8 *)r);
-    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     Actor_anim_step_pose(r);
     Actor_pose_build_yxz((u8 *)r);
 }
@@ -393,7 +393,7 @@ extern u32 St16_flight_actor_minus_x_fx; /* address of a StgFx */
 
 /* Step of a flight actor (state machine): it turns (f56, f54), then the countdown at +0x0C times three StgFx pairs (variants 0..2,
  * at x = +-0x14A) that StgFx_spawn_attached creates in St16_flight_actor_plus_x_fx/St16_flight_actor_minus_x_fx, each replacing the last (old pair's f08 = 2); the third calls
- * Fade_start_task(0xB) unless D_800C1B62[0] is 7 and Sce_flag 0x21 is set. Then it flies off (pos, f58, func_8002FEA4) until the countdown
+ * Fade_start_task(0xB) unless D_800C1B62[0] is 7 and Sce_flag 0x21 is set. Then it flies off (pos, f58, Actor_move_by_heading) until the countdown
  * ends, drops the pair and parks at a fixed position. The countdown is the halfword over f0C/f0D (the computed-pair and read macros,
  * user 2026-11-24); its zero tests stay signed halfword reads, as the asm tests them (the u16 read macro gives andi for the sll: 4 lines). */
 void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
@@ -453,7 +453,7 @@ void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
         actor->pos.y -= 2;
         actor->pos.x += 0x18; /* store order kept for the match: f58 last */
         actor->rot_z -= 0x10;
-        func_8002FEA4((u8 *)actor, 0x900, -0xFA, 0);
+        Actor_move_by_heading((u8 *)actor, 0x900, -0xFA, 0);
         STG_SET_BYTE_PAIR_HALF(actor->f0C, actor->f0D, STG_GET_BYTE_PAIR_HALF(actor->f0C, actor->f0D) - 1);
         if (*(s16 *)((u8 *)actor + 0xC) /* PS1-layout */ == 0) {
             PS1_P(StgFx, St16_flight_actor_plus_x_fx)->f08 = 2;
@@ -500,7 +500,7 @@ void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
         ((StgRec *)header)->f10 = 0;
         ((StgRec *)header)->f15E = 0x4210;
         ((StgRec *)header)->f00 |= 2;
-        func_8002F9C4((u8 *)header, 0);
+        Table_lookup_entry_stage((u8 *)header, 0);
         func_800322A8((u8 *)header, 0, 0);
         ((StgRec *)header)->f56 = 0x800;
         ((StgRec *)header)->f08++;
@@ -552,7 +552,7 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
     actor->prev_anim_id = actor->anim_id;
     cursor = (StgInitA *)actor->f4E0; /* PS1-layout: sub-record view of f4E0 */
     if (actor->f08 == 0) {
-        func_8002F9C4((u8 *)actor, 0);
+        Table_lookup_entry_stage((u8 *)actor, 0);
         actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
         actor->f15E = 0x4210;
@@ -715,14 +715,14 @@ void Stg_select_flight_model_B_clip(u8 *record) {
         if (D_800C4C50 == 1) {
             if (D_800C4C51 == D_800C4C50) {
                 ((StgRec *)record)->f0C = 1;
-                func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
+                Table_lookup_entry_stage((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
                 func_800322A8((u8 *)record, 1, 0);
                 ((StgRec *)record)->rot_z = 0;
                 ((StgRec *)record)->f09 = ((StgRec *)record)->f09 + 1;
             }
         } else {
             ((StgRec *)record)->f0C = 0;
-            func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
+            Table_lookup_entry_stage((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
             func_800322A8((u8 *)record, 0, 0);
         }
     }
@@ -736,12 +736,12 @@ void St16_defer_record_3C0_free_223C(u8 *rec) {
 extern u32 St16_animated_actor_b_states[];
 
 /* Per-frame step of an animated stage actor (outer ObjCall handler `St16_pool_20_kind_27_subhandlers[50]`): runs its state handler St16_animated_actor_b_states[f08], rounds the
- * fixed-point position into pos (func_80030150), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
+ * fixed-point position into pos (Math_round_fixed_to_s16), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
  * Same family as st02 Stg_animated_actor_frame_update and Stg_animated_actor_frame_update_a (relocation-masked match). */
 void Stg_animated_actor_frame_update_b(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(U8Fn, St16_animated_actor_b_states[r->f08])((u8 *)r);
-    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     Actor_anim_step_pose(r);
     Actor_pose_build_yxz((u8 *)r);
 }

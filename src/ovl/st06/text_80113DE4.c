@@ -16,7 +16,7 @@
 #include "ovl/st06_decls.h"
 
 /* State 0 of the scene actor whose state table is St06_grounded_scene_actor_states (step Stg_step_scene_walk_cues): registers the record in the stage
- * bank (func_8002F9C4), sets its scale and colour, puts it on the floor (func_80048E6C, pos.y and f20), points f78 at St06_grounded_scene_actor_collision_bounds,
+ * bank (Table_lookup_entry_stage), sets its scale and colour, puts it on the floor (func_80048E6C, pos.y and f20), points f78 at St06_grounded_scene_actor_collision_bounds,
  * clears its motion fields and enters state 1 with anim 2 (func_800322A8). St06_init_grounded_scene_actor_b is the same code. */
 void St06_init_grounded_scene_actor(StgRec *rec) {
     s32 height;
@@ -25,7 +25,7 @@ void St06_init_grounded_scene_actor(StgRec *rec) {
 
     rec->f64 = 0x80;
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
@@ -111,7 +111,7 @@ void Stg_step_scene_walk_cues(StgRec *actor) {
         }
         break;
     }
-    func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
 }
 
 /* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
@@ -159,7 +159,7 @@ void St06_init_grounded_scene_actor_b(StgRec *rec, s32 unused) {
 
     rec->f64 = 0x80;
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;

@@ -11,12 +11,12 @@
  *   - state 1: when the signed byte +0xA6 is 1, Sound_queue_command_at(0xB5, record + 0x14); the counter (group +4, record +0x32C) counts down (lhu, -1, sh) and is tested as a signed halfword: below 0 or bit 25 of the
  *     group word +0x14 gives group +8 = 0, state 2, counter 2 and then state 2's block; else the signed halfword +0x6E at most 0 sets bit 0 of the group flags (+0x328) and leaves; else a counter below
  *     0x64 (signed) moves the record: +0x1C += +0x44 << 16 (stored before the call), func_80048E6C(record) answers a height h; with the halfword +0x16 (y, sign-extended, loaded before the call) not equal to h
- *     (all 32 bits) +0x20 += +0x46 << 16 and +0x46 = +0x46 + +0x4E (16 bits), else +0x46 = 0x20; +0x24 += +0x48 << 16; func_80030150(record + 0x1C, record + 0x14). Then func_8004B414(record) answers the hit
+ *     (all 32 bits) +0x20 += +0x46 << 16 and +0x46 = +0x46 + +0x4E (16 bits), else +0x46 = 0x20; +0x24 += +0x48 << 16; Math_round_fixed_to_s16(record + 0x1C, record + 0x14). Then func_8004B414(record) answers the hit
  *     mask, stored to the group word +0x48 (record +0x370) in the delay slot after the call; 0 leaves; a mask with a bit of 0xF00 calls Sound_queue_command_at(0xDE, record + 0x14); the group word +0x48 is reloaded
  *     (the call may have changed it): bit 8 gives +0x44 = -|+0x44|, else bit 9 gives +0x44 = |+0x44|; the word is reloaded again: bit 10 gives +0x48 = -|+0x48| and leaves, else bit 11 gives +0x48 = |+0x48|;
  *   - state 2: the counter counts down; negative (signed) gives +0x6E = 0, the group +0x38 = 0 and the group flags |= 0x41.
  *
- * The callees are recording doubles (wraps.h): Sound_queue_command_at, func_80048E6C and func_8004B414 by their own hooks and func_80030150 by the generic one (FTG_30150); each call is logged with the arguments and
+ * The callees are recording doubles (wraps.h): Sound_queue_command_at, func_80048E6C and func_8004B414 by their own hooks and Math_round_fixed_to_s16 by the generic one (FTG_30150); each call is logged with the arguments and
  * the whole record as it is at the call, so a store moved across a call shows. rsin and rcos run for real (the model calls them too, with the same argument).
  *
  * Expectations. (1) The literal rows: the fields and the events written down by hand from the list above (`rows`), every other byte of the record and of the windows unchanged, and a few bytes of the record

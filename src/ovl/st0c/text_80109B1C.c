@@ -45,7 +45,7 @@ PS1_LAYOUT(St0cRouteView, 0xF4);
  * plays once, sub[0x23] marks it), then reset f09, play effect 0x17C if stopped and call Stg_route_aim_point (mode 10 also calls Cd_enqueue_7_id (0x140009)). Mode 12 is a three-state
  * sequence: state 0 plays effect 0x17D, then (D_80098A58 bit clear) sound 0x18 and stores the distance Math_distance_3s16_rec gives between two entries of the table St0c_route_segment_origins (index sub[0x20])
  * in the words at +0xDC and +0xE0; state 1 plays effect 0x17B with f09 = 4; state 2 counts the byte sub[0x21] down, then f09 = 1, f4C = 0xF, effect 0x17E. Mode 13 slows the speed f44 by f4C
- * while it is positive (moving the record, func_8002FEA4), then stops: f03 = 1, f08, f09 and f0A cleared and D_800C1B89/D_800C1B8A set to 0xC and 0. Any other mode resets f09 and calls
+ * while it is positive (moving the record, Actor_move_by_heading), then stops: f03 = 1, f08, f09 and f0A cleared and D_800C1B89/D_800C1B8A set to 0xC and 0. Any other mode resets f09 and calls
  * Stg_route_aim_point.
  * Slot 3 of the route actor's mode table St0c_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *obj) {
@@ -176,7 +176,7 @@ void Stg_route_point_event(StgRec *obj) {
         break;
     case 13:
         if (obj->vel_x > 0) {
-            func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+            Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
             obj->vel_x = (u16)obj->vel_x - (u16)obj->accel_x;
         } else {
             obj->f03 = 1;
@@ -298,7 +298,7 @@ void Stg_facing_actor_init(StgRec *rec) {
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->f78 = (s32)PS1_A(St0c_route_and_facing_collision_bounds);
     rec->f10 = (s32)PS1_A(St0c_route_and_facing_reach_box);
     if (rec->f0D != 0) {
@@ -495,7 +495,7 @@ void Stg_shot_init(StgRec *r) {
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     r->fB4 = 0x02808080;
     r->f02 = 0x82;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     r->f02 = 0x2E;
     r->f0B = Weapon_get_slot_range(D_800B51B0, 2);
     r->f08++;
@@ -968,7 +968,7 @@ void Stg_turn_z_unless_mode_0(StgRec *r) {
     }
 }
 
-/* When f08 is 0: mask 4 of f00 set, func_8002F9C4(hdr, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then, in every case, it calls the handler St0c_turn_z_variant_handlers[f03](hdr),
+/* When f08 is 0: mask 4 of f00 set, Table_lookup_entry_stage(hdr, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then, in every case, it calls the handler St0c_turn_z_variant_handlers[f03](hdr),
  * stores the words 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at 0x18 to 0x34, scales that matrix (ScaleMatrix with 0x1000 on each axis), builds a local matrix with 0x1000 on the diagonal and 0 elsewhere,
  * RotMatrixZ(the halfword at 0x0C, &m) on it, and MulMatrix(the matrix at 0x18, &m). */
 /* FAKEMATCH(frame-pad): the two unused frame locals give the original's 152 B frame (sp+28..39 and sp+72..135 unused); its frame sibling is in another overlay (refused 2026-11-04, 2026-11-07: same-file sibling only) */
@@ -983,7 +983,7 @@ void Stg_turn_z_variant_update(ObjHdr *hdr) {
 
     if (((StgRec *)hdr)->f08 == 0) {
         ((StgRec *)hdr)->f00 |= 4;
-        func_8002F9C4((u8 *)hdr, &((StgRec *)hdr)->f03);
+        Table_lookup_entry_stage((u8 *)hdr, &((StgRec *)hdr)->f03);
         *(u16 *)&((StgRec *)hdr)->f10 = 0;
         ((StgRec *)hdr)->f40 = 0x808080;
         ((StgRec *)hdr)->f08++;
@@ -1038,7 +1038,7 @@ extern StgFxRow St0c_hold_marker_stage_rows[];
 extern u8 St0c_hold_marker_size_rows[][4];
 extern u8 St0c_hold_marker_reach_box[];
 
-/* Mask 2 of f00 is set. When f03 is 0: mask 6 set, func_8002F9C4(rec, &f03), the identity words (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0) at 0x18 to 0x34, ScaleMatrix(0x300 on each axis),
+/* Mask 2 of f00 is set. When f03 is 0: mask 6 set, Table_lookup_entry_stage(rec, &f03), the identity words (0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0) at 0x18 to 0x34, ScaleMatrix(0x300 on each axis),
  * RotMatrixX(0x400, the matrix at 0x18), f40 = 0x808080. Otherwise it searches St0c_hold_marker_stage_rows for the entry whose stage equals *Game_stage (a negative stage reached first: Pool_defer_classE0_free(rec) and return),
  * sets mask 0x28 of f00, the bytes at 0x22 and 0x23 and the halfwords at 0x24 and 0x26 from St0c_hold_marker_size_rows[f03][0..3], the word at 0x18 = 0x808080, the halfwords at 0x1C, 0x1E and 0x20 = f38.x, y and z.
  * The word at 0x14: for f03 other than 3, ((f6 << 6 | f4 / 16) << 16) | (f1 << 7 | f2 << 5 | f3) of the found entry; for f03 3, (f1 << 7 | f2 << 5 | f3) | 0x3EC00000, and the halfword at 0x1E -= the halfword at 0x24.
@@ -1052,7 +1052,7 @@ void Stg_hold_marker_init(StgRec *rec) {
     rec->f00 = flags | 2;
     if (rec->f03 == 0) {
         rec->f00 = flags | 6;
-        func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
+        Table_lookup_entry_stage((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
         STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)rec + 0x20) = 0x1000; /* PS1-layout */
         *(u32 *)((u8 *)rec + 0x28) = 0x1000; /* PS1-layout */

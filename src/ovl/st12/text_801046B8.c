@@ -457,10 +457,10 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
 
 s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4(obj, f44, f46, 0) (the whole record as bytes). When Map_test_point_outside(&pos) is non-zero: func_80031824(obj) and return 1. Otherwise *out = func_8004B414(obj) and return 0.
+/* Actor_move_by_heading(obj, f44, f46, 0) (the whole record as bytes). When Map_test_point_outside(&pos) is non-zero: func_80031824(obj) and return 1. Otherwise *out = func_8004B414(obj) and return 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
-    func_8002FEA4((u8 *)obj, (s32) obj->vel_x, (s32) obj->vel_y, 0);
+    Actor_move_by_heading((u8 *)obj, (s32) obj->vel_x, (s32) obj->vel_y, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *)obj);
         return 1;
@@ -559,7 +559,7 @@ void Stg_leash_obj_run(ObjHdr *obj) {
     ((StgRec *)obj)->f0B++;
 }
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 /* Starts the leash object at its ground-relative height and saves that position as home. */
 void Stg_leash_obj_init(StgRec *rec) {
     s32 ground_y;
@@ -570,7 +570,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f64 = 0x80;
     rec->f00 |= 2;
     rec->f66 = (rand() & 0xF) - 8;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x01800180;
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
@@ -659,7 +659,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
     s32 jit;
     s32 lim;
 
-    func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, 0);
+    Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *)obj);
         return;
@@ -740,7 +740,7 @@ extern u8 St12_walker_f78_data[];
 extern u8 St12_walker_f10_data[];
 
 /* Sets a stage object of this overlay up (`rec` is its record; the setup half of the step functions above, caller not traced): clears the three motion words
- * f54..f58 and the heading f56, the word f64 = 0x40, flag 2, the shape set-up func_8002F9C4, colour 0x4210, the size halfwords f158..f15C from the table
+ * f54..f58 and the heading f56, the word f64 = 0x40, flag 2, the shape set-up Table_lookup_entry_stage, colour 0x4210, the size halfwords f158..f15C from the table
  * St12_walker_scales indexed by the signed byte +0xE, the table addresses St12_walker_f10_data (f10) and St12_walker_f78_data (f78), the height from the ground (func_80048E6C), the
  * position copy at +0x36C and clears the motion and state bytes; then by the kind byte +3 (0 or any other value, 1, 2) it starts the animation 1, 3 or 2 and
  * sets the state f08 to 1, 3 or 7 (kind 2 also drops flag 2). The table meanings are not decoded.
@@ -753,7 +753,7 @@ void Stg_walker_init(StgRec *rec) {
     rec->rot_z = 0;
     rec->f64 = 0x40;
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     size = St12_walker_scales[*(s8 *)&rec->f0E];
     rec->f15E = 0x4210;
     rec->f78 = PS1_A(St12_walker_f78_data);

@@ -140,7 +140,7 @@ void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
 s32 Cd_is_reading(void);
 void Fade_start_task(u32);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 void Scene_advance_script_record(void);
 extern s16 Fade_timer;
 
@@ -179,7 +179,7 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
         return;
     case 2:
         if (Fade_timer == 0) {
-            func_8002EE90(4, 0x80);
+            Pool_apply_flags(4, 0x80);
             controller->f28 = 0;
             controller->f06 = controller->f06 + 1;
         }
@@ -488,7 +488,7 @@ void St17_step_tint_scene_cue_01(StgRec *controller) {
         linked_actor = PS1_P(StgRec, controller->f24); /* matching form: f24 read twice (a cached local changes 22 lines and shrinks the function from 332 to 316 B) */
         linked_actor->f08 += 1;
         Scene_spawn_record(St17_tint_scene_cue_01_spawn_record);
-        func_8002EE90(0x60, 0x80);
+        Pool_apply_flags(0x60, 0x80);
         break;
     case 1:
         Stg_particle_emitter_spawn_warmed(St17_tint_scene_cue_01_emitter_positions, 4, 1, 0x14, -3, 0);
@@ -514,7 +514,7 @@ void St17_step_tint_scene_cue_02(StgRec *controller) {
     case 0:
         Pool_defer_class40_free(PS1_P(u8, controller->f28));
         Scene_spawn_record(St17_tint_scene_cue_02_spawn_record);
-        func_8002EE90(0x60, 0x80);
+        Pool_apply_flags(0x60, 0x80);
         break;
     case 1:
         Stg_particle_emitter_spawn_warmed(St17_tint_scene_cue_02_emitter_positions, 0xA, 3, 0x14, -5, 0);
@@ -539,7 +539,7 @@ void St17_step_tint_scene_cue_03(StgRec *controller) {
     case 0:
         Pool_defer_class40_free(PS1_P(u8, controller->f2C));
         Scene_spawn_record(St17_tint_scene_cue_03_spawn_record);
-        func_8002EE90(0x60, 0x80);
+        Pool_apply_flags(0x60, 0x80);
         break;
     case 1:
         Stg_particle_emitter_spawn_warmed(St17_tint_scene_cue_03_emitter_position, 0xA, 3, 0x14, -5, 0);
@@ -568,7 +568,7 @@ void St17_step_scene_handoff_wait(StgRec *record) {
         linked->f00 |= 2;
         linked = PS1_P(StgRec, record->f24); /* Matching form: the field is read twice (one read for both stores changes the listing). */
         linked->f08 += 1;
-        func_8002EE90(0x60, 0x80);
+        Pool_apply_flags(0x60, 0x80);
         record->f06 = record->f06 + 1;
         return;
     case 1:
@@ -729,7 +729,7 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         saved_mode = D_800B5320;
         D_800B5320 = 0;
         St17_saved_player_byte_170 = saved_mode;
-        func_8002EE90(0x7E, 0x80);
+        Pool_apply_flags(0x7E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St17_scene_2A_camera_commands);
         ((StgHdlRec *)obj)->fA4 = PS1_A(St17_scene_2A_cues); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */

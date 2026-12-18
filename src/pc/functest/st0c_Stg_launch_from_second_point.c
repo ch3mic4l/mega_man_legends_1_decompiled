@@ -5,11 +5,11 @@
  *   - fx := func_80031618() (an effect slot, or NULL); fx != NULL: fx+0 := 5, fx+2 := 0x80, fx+3 := 0x40, the 8 bytes fx+0x38 := the 8 bytes at p, Stage_pickup_drop_first(r, r+0x180);
  *   - Contact_clear_carry_links(r as a PS1 address);
  *   - r+0 := 1, r+2 := 0, r+3 := 1, r+4 := 1, the words r+8 and r+0xC := 0, the 8 bytes r+0x14 := the 8 bytes at q,
- *     the words r+0x1C, r+0x20 and r+0x24 := the halfwords p+0, p+2 and p+4 (signed) shifted left by 16, func_8002FEA4(r, -0x300, -0x400, 0);
+ *     the words r+0x1C, r+0x20 and r+0x24 := the halfwords p+0, p+2 and p+4 (signed) shifted left by 16, Actor_move_by_heading(r, -0x300, -0x400, 0);
  *   - the rotation is copied onto itself (no change).
  *
  * Expectations. `model()` replays that on a copy of the fixture image and logs the callee calls; the C runs with recording doubles (wraps.h; test doubles of pc_functest only) for
- * func_80031618 (ft_hook_debris: the case's slot or NULL), Stage_pickup_drop_first (the generic hook), Contact_clear_carry_links (ft_hook_pool, FTP_REF) and func_8002FEA4. The call logs (kind and
+ * func_80031618 (ft_hook_debris: the case's slot or NULL), Stage_pickup_drop_first (the generic hook), Contact_clear_carry_links (ft_hook_pool, FTP_REF) and Actor_move_by_heading. The call logs (kind and
  * arguments, a pointer as its RAM offset) and the whole image must be equal. The fixture fills r+8..r+0xF with non-zero bytes, so a missed or narrowed clear shows.
  * Model-only controls (negative): each flawed copy of the model must differ from the asm model on at least three cases (FLAW below; flaws 9-13 are the eight cleared bytes). */
 #include "functest.h"
@@ -221,12 +221,12 @@ void functest_st0c_Stg_launch_from_second_point(void) {
         ft_hook_debris = h_debris;
         ft_gen_hook = h_gen;
         ft_hook_pool = h_pool;
-        ft_hook_func_8002FEA4 = h_move;
+        ft_hook_Actor_move_by_heading = h_move;
         st0c__Stg_launch_from_second_point((StgRec *)(ps1ram + REC));
         ft_hook_debris = NULL;
         ft_gen_hook = NULL;
         ft_hook_pool = NULL;
-        ft_hook_func_8002FEA4 = NULL;
+        ft_hook_Actor_move_by_heading = NULL;
         FT_CHECK(same_log(&lg, &cl));
         FT_CHECK(memcmp(ps1ram, exp, PS1_RAM_SIZE) == 0);
         FT_CHECK(memcmp(ps1ram + REC + 8, "\0\0\0\0\0\0\0\0", 8) == 0);

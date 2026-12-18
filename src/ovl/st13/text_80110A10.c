@@ -271,7 +271,7 @@ void Stg_walker_step(StgRec *obj) {
                 func_800322A8((u8 *)obj, 1, 0);
             }
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         hit = func_8004B414((u8 *)obj);
         Stg_walker_fall_to_ground(obj, hit);
         limit = obj->f0D;
@@ -322,7 +322,7 @@ void Stg_walker_step(StgRec *obj) {
             break;
         }
     case 15:
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         sub->countdown = sub->countdown - 1;
         if (sub->countdown == 0) {
@@ -445,7 +445,7 @@ void Stg_walker_enter_step(StgRec *rec) {
 extern s16 D_800B5206[];
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
- * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
+ * and resets to state 0 when fA7 < 0. Calls Actor_move_by_heading, func_8004B414, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
  * The same function as st10's Stg_walker_slide_on_player_heading (identical asm: tools/families.py).
  * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
 void Stg_walker_slide_on_player_heading(StgRec *rec) {
@@ -476,7 +476,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
             }
             break;
         }
-        func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
         contact = func_8004B414((u8 *)rec);
         if (contact != 0) {
             Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
@@ -560,7 +560,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         }
         /* fallthrough */
     case 4:
-        func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
         Stg_walker_fall_to_ground(rec, func_8004B414((u8 *)rec));
         if (D_800987B0[0] == 0) {
             Actor_work_clear((u8 *)pl);
@@ -751,7 +751,7 @@ void Stg_actor4e0_frame_update(ObjHdr *h) {
     near->f14 = 0;
 }
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 extern u32 Stage_class_40_kind_table;
 void Chase_init(u8 *, u8, u32);
 extern u8 St13_actor4e0_ground_probe_vector[];
@@ -790,7 +790,7 @@ void Stg_actor4e0_init(StgRec *obj) {
     obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is set again at the end */
     grp = (StgSlot4E0 *)((u8 *)obj + 0x4E0); /* PS1-layout: the group runs past f4E0 to +0x51F */

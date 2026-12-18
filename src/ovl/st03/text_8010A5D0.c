@@ -198,14 +198,14 @@ void St03_dispatch_forest_script_actor(ObjHdr *h);
 extern StgPos32 St03_forest_script_actor_start_fix[]; /* the 16.16 position Stg_init_forest_script_actor saves and hands Position_add_rotated_offset */
 extern u8 St03_forest_script_actor_collision_bounds[];
 extern u8 St03_forest_script_actor_reach_box[];
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void St03_forest_script_actor_run(StgRec *rec);
 
 /* Saves the actor's starting pose, then sets its script and animation by kind.
  * Ends by running the actor update, which dispatches through St03_forest_script_actor_mode_handlers. */
 void Stg_init_forest_script_actor(StgRec *rec) {
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->scale_xy = 0x1D701D7;
     STG_SET_SCALEZ_COLOUR(rec, 0x1D7, 0);
     rec->f15E = 0x4210;
@@ -444,7 +444,7 @@ void Stg_forest_script_walk_on_cue(StgRec *rec) {
     case 2:
         turn = func_80031BEC((SVECTOR *)&rec->pos, &St03_forest_script_walk_target, rec->f56, 0x50);
         rec->f56 = ((u16)rec->f56 + (u32)turn) & 0xFFF;
-        func_8002FEA4((u8 *)rec, 0x140, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x140, 0, 0);
         func_8004B414((u8 *)rec);
         dx = rec->pos.x - St03_forest_script_walk_target.vx;
         dz = rec->pos.z - St03_forest_script_walk_target.vz;
@@ -659,7 +659,7 @@ void Stg_player_dialog_step(StgRec *actor) {
         break;
     case 14:
         if (Sce_flag_test(0x1AU) == 0) {
-            func_8002FEA4((u8 *)actor, 0x50, 0, 0);
+            Actor_move_by_heading((u8 *)actor, 0x50, 0, 0);
             if (actor->fA6 != 0) {
                 Sound_queue_command_at(0x111, &actor->pos);
             }
@@ -674,18 +674,18 @@ void Stg_player_dialog_step(StgRec *actor) {
 
 extern s32 St03_dialog_actor_reach_box;
 
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 
-/* Set-up: f64 = 0x80, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
+/* Set-up: f64 = 0x80, f00 |= 2, Table_lookup_entry_stage(rec, rec + 3), f158 = 0x02000200, the word at f15C = 0x200, f15E = 0x4210, f78 = 0. pos.y = func_80048E6C(rec)
  * and f20 = that value << 16; f6E, fB0, fB2 = 0; f10 = the address of St03_dialog_actor_reach_box; func_800322A8(rec, 0, 0); f09 = 0, state = 0. */
 void St03_init_dialog_actor_on_floor(StgRec *rec) {
     s32 new_y;
 
     rec->f64 = 0x80;
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, &rec->f03);
+    Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;

@@ -259,11 +259,11 @@ void MainGate_set_effect_variant_matrix(void *record) {
 }
 
 /* The common part of the kind-0x37 inits 0, 1, 4 and 5 (St1a_kind_37_init_subtypes; 2 and 3 set up inline): f00 |= 6, registers
- * the record in the stage bank (func_8002F9C4), colour f40 = 0x808080, f0E = 0x20, then f08 = 1 with f09, state and
+ * the record in the stage bank (Table_lookup_entry_stage), colour f40 = 0x808080, f0E = 0x20, then f08 = 1 with f09, state and
  * f0B cleared. Same family as MainGate_init_kind_36_common. */
 void MainGate_init_kind_37_common(StgRec *record) {
     record->f00 |= 6;
-    func_8002F9C4((u8 *)record, NULL);
+    Table_lookup_entry_stage((u8 *)record, NULL);
     record->f40 = 0x808080;
     record->f0E = 0x20;
     record->f08 = 1;
@@ -314,7 +314,7 @@ void MainGate_spawn_kind_37_variant_3_partner(StgRec *rec) {
     }
 }
 
-/* Switch on f08. Case 0: f00 |= 6; func_8002F9C4(rec, &f03); f40 = 0x808080; f08++; falls into
+/* Switch on f08. Case 0: f00 |= 6; Table_lookup_entry_stage(rec, &f03); f40 = 0x808080; f08++; falls into
  * case 1. Case 1: RotMatrixYXZ with a zero SVECTOR into the matrix at +0x18, then ScaleMatrix with
  * (0x1000, 0x1000, 0x1000). Other values do nothing. */
 void MainGate_init_effect_matrix(ObjHdr *h) {
@@ -326,7 +326,7 @@ void MainGate_init_effect_matrix(ObjHdr *h) {
     switch (record->f08) {
     case 0:
         record->f00 |= 6;
-        func_8002F9C4((u8 *)record, (u8 *)record + 3); /* PS1-layout: the address of f03 passed to func_8002F9C4 as a byte pointer */
+        Table_lookup_entry_stage((u8 *)record, (u8 *)record + 3); /* PS1-layout: the address of f03 passed to Table_lookup_entry_stage as a byte pointer */
         record->f40 = 0x808080;
         record->f08 = record->f08 + 1;
         /* fallthrough */
@@ -381,7 +381,7 @@ void MainGate_step_kind_3B_vertical_actor(ObjHdr *obj) {
 void MainGate_init_kind_3B_vertical_actor(StgRec *actor) {
     actor->f02 = 0x29;
     actor->f00 |= 6;
-    func_8002F9C4((u8 *)actor, &actor->f03);
+    Table_lookup_entry_stage((u8 *)actor, &actor->f03);
     actor->f02 = 0x3B;
     actor->f40 = 0x808080;
     actor->f0C = 0;
@@ -1394,7 +1394,7 @@ PS1_LAYOUT(StgFxA118, 0x48);
 /* Slot 0 (state 0) of the effect's state table St1a_indexed_near_effect_states, before MainGate_step_indexed_near_effect (slot 1): initialises a
    fresh effect record (colour 0x02808080, texture words from St1a_indexed_near_texture_f44/St1a_indexed_near_texture_f46
    by f03 and f0D; f18/f20/f28 are set to 0x1000
-   but their low halfwords are cleared, so they end 0), then calls func_8002F9C4 with a frame index (low nibble of f03 kept
+   but their low halfwords are cleared, so they end 0), then calls Table_lookup_entry_stage with a frame index (low nibble of f03 kept
    when 4..6, else 4 or 5; +2 when f0E is 0, so 6 becomes 8), advances f08 and plays sound 0xA1 if f0C is set. */
 void MainGate_init_indexed_near_effect(StgRec *h) {
     StgFxA118 *fx = (StgFxA118 *)h;
@@ -1439,7 +1439,7 @@ void MainGate_init_indexed_near_effect(StgRec *h) {
     if (fx->f0E == 0) {
         t += 2;
     }
-    func_8002F9C4((u8 *)fx, (u8 *)&t);
+    Table_lookup_entry_stage((u8 *)fx, (u8 *)&t);
     fx->f0B = 0;
     fx->f08++;
     if (fx->f0C != 0) {

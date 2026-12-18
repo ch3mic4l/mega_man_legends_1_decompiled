@@ -309,7 +309,7 @@ void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
-void func_8002EE90(s32, s32);
+void Pool_apply_flags(s32, s32);
 void Stg_select_script_pair(s32);
 s32 func_80042238(u8 *);
 u8 *Scene_spawn_record(u8 *);
@@ -343,7 +343,7 @@ void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_6(s32 arg0);
 void Stage_idx_clear_hp(u16);
 
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 
 extern s8 D_800C356C;
 extern s16 D_800C3564[];
@@ -364,7 +364,7 @@ void St19_finish_cd_scene_and_request_entry(StgRec *header) {
     case 0:
         if (Fade_timer == 0) {
             Cd_enqueue_2(0, 1, 0);
-            func_8002EE90(0x7E, 0x80);
+            Pool_apply_flags(0x7E, 0x80);
             scene->f05++;
         }
         break;
@@ -972,7 +972,7 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
     case 0:
         if (Fade_timer == 0) {
             Cd_enqueue_2(0, 1, 0);
-            func_8002EE90(0x5E, 0x80);
+            Pool_apply_flags(0x5E, 0x80);
             scene->state = 0x80;
             Cd_enqueue_6(0xB5);
             scene->f05++;
@@ -1015,7 +1015,7 @@ void St19_step_phase_05_cd_scene(StgHdlRec *header) {
     case 4:
         if (scene->f10 == 0x8C) {
             Scene_advance_script_record();
-            func_8002EE90(0x60, 0x80);
+            Pool_apply_flags(0x60, 0x80);
             scene->f05 = 0;
         }
         break;
@@ -1043,12 +1043,12 @@ void St19_phase_05_cue_01_spawn_pair_and_restart_actors(StgHdlRec *h) {
     D_800BC7D4 = (s32)((u32)St19_scene_eye_y_offsets[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 3] << 17);
 }
 
-/* When f10 is 0: func_8002EE90(0x60, 0x80) and St19_spawn_kind_1F_pair(2). When f10 is 0x46: f06 = 0 and
+/* When f10 is 0: Pool_apply_flags(0x60, 0x80) and St19_spawn_kind_1F_pair(2). When f10 is 0x46: f06 = 0 and
  * D_800BC7D4 = 0. When f06 is nonzero: D_800BC7D4 is set from St19_scene_eye_y_offsets as in St19_step_phase_01_clear_actor_bits_and_request_stage but
  * << 15. */
 void St19_phase_05_cue_02_spawn_pair_and_end_selector(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
-        func_8002EE90(0x60, 0x80);
+        Pool_apply_flags(0x60, 0x80);
         St19_spawn_kind_1F_pair(2);
     }
     if (((StgRec *)h)->f10 == 0x46) {
@@ -1458,7 +1458,7 @@ void St19_actor_cue_01_restart_single_actor(StgHdlRec *cue) {
         actor = PS1_P(StgRec, ((StgRec *)cue)->f30);
         actor->f00 &= clearMask;
         player->savedFix.x = 0x01040000;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
     }
     if (((StgRec *)cue)->f10 == 0xA) {
         actor = PS1_P(StgRec, ((StgRec *)cue)->f28);
@@ -1497,7 +1497,7 @@ void St19_actor_cue_03_slide_player_and_select_script(StgHdlRec *header) {
     }
     if (((StgRec *)header)->f10 < 0xC) {
         player->savedFix.x += 0xFFFD0000;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
     }
     if (((StgRec *)header)->f10 == 0xC) {
         Stg_script_cursor1_select(1);

@@ -81,7 +81,7 @@ void St06_step_intro(StgRec *rec) {
             Cd_enqueue_2(0, 1, 0);
             PLW_U8(0x09)++; /* f09: player step */
             Camera_reset_to_player();
-            func_8002EE90(0x56, 0x80);
+            Pool_apply_flags(0x56, 0x80);
             D_800C356C = -1;
             Stage_request_stage = 6;
             Stage_request_entry = 5;
@@ -184,7 +184,7 @@ skip_reset:
     Scene_step_script_record();
 }
 
-/* While Fade_timer is zero, switches on f05 (+0x05). Step 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80),
+/* While Fade_timer is zero, switches on f05 (+0x05). Step 0: Cd_enqueue_2(0, 1, 0), Pool_apply_flags(0x7E, 0x80),
  * Fog_first_setup(), D_800A395C = 1, Camera_reset_to_player(), St06_set_stage_6_entry_request(2), D_800C356C = 2 and f05 += 1. Step 1: ORs 3 into
  * D_800BBA90[0] and sets f00 = 0. Regardless of Fade_timer, when state (+0x0A) is non-zero calls Camera_step_scene_script()
  * and Scene_step_script_record(). */
@@ -196,7 +196,7 @@ void St06_finish_cd_scene(StgRec *r) {
         switch (step) {
         case 0:
             Cd_enqueue_2(0, 1, 0);
-            func_8002EE90(0x7E, 0x80);
+            Pool_apply_flags(0x7E, 0x80);
             Fog_first_setup();
             D_800A395C = 1;
             Camera_reset_to_player();

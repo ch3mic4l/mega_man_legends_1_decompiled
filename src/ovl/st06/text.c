@@ -54,7 +54,7 @@ void Stg_entry_setup(void) {
         D_800B55FE[0] = 0;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St06_entry_scratchpad50_words[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, St06_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
+    Stage_spawn_entry_list(PS1_P(u8, St06_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     Scene_apply_environment(&St06_environment_blocks[St06_entry_environment_indices[rec] * 8], &St06_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);

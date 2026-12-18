@@ -327,7 +327,7 @@ void Stg_paid_heal_event_step(StgRec *obj) {
 
 void Scene_add_fade_step(s32);
 s32 Actor_has_weapon_action(s8 *);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Pool_defer_classE0_free(u8 *);
 void Stg_flags_220_advance(void);
 extern u32 D_8008CE0C;
@@ -379,7 +379,7 @@ PS1_LAYOUT(St10OrbWords44, 0x4C);
  * 12: when D_80098A58 has no mask 0x08000000: pl->f09 = 0x14, pl byte 0xA = 0, Moji_start_slot_message(0, D_8008CE04, -1), Sound_queue_command_at(0x13F, &f38), Player_change_life(pl->life_max, 0), state++.
  * 13: when pl->fA7 < 0: state++. 14: when D_80098A58 has no mask 0x08000000: Scene_add_fade_step(0), state++. 15: when D_80098A58 has no mask 0x08000000: Moji_start_slot_message(0, D_8008CE3C, -1), pl->f09 = 0x13, pl byte 0xA = 0, state++.
  * 16: when D_80098A58 has no mask 0x08000000 and pl->fA7 < 0: pl->f09 = 0x10, pl byte 0xA = 0, state++. 17: same test: state = 0x28.
- * 20: f03 += 4; func_8002F9C4(o, &f03); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, the matrix at 0x18); f0B = 0; state++; Sound_queue_command_at(0xA4, &f38).
+ * 20: f03 += 4; Table_lookup_entry_stage(o, &f03); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, the matrix at 0x18); f0B = 0; state++; Sound_queue_command_at(0xA4, &f38).
  * 21: fx = func_80031618(); when non-null: fx->f00 = 1, f02 = 0xB, f03 = 3, f0E = 0x14, f0C = 0, f0D = 0, f0F = 8, the position at 0x1C = (f38.x + St10_chance_event_offsets[f03 & 3][0], f38.y - 0xC8, f38.z), fx->f09 = 4; obj's f0E = 2 and state++ are inside the same non-null test, so they too need the allocation to succeed (on failure obj stays in state 21 with f0E unchanged).
  * 22: when f0E is nonzero: f0E--; else when f0B < 8: state--, f0B++; else f0B = 0, state++. 23: Moji_start_slot_message(0, D_8008CE0C, -1), state++. 24: when D_80098A58 has no mask 0x08000000: state = 0x28.
  * 30: fx = func_80031618(); when non-null: fx->f00 = 5, f02 = 0x80, f03 = 0x41, f38 = f38 with y - 0x64; the word at 0x44 = the address of fx; f00 &= 0xFD; when f0C has no mask 8: Stg_flags_220_advance(); then, whether or not that ran: Scene_add_fade_step(1); f0C |= 4; Stg_flag_681_set(f0D, 0); state++.
@@ -475,7 +475,7 @@ void Stg_chance_event_step(StgRec *obj) {
         break;
     case 20:
         obj->f03 += 4;
-        func_8002F9C4((u8 *)obj, &obj->f03);
+        Table_lookup_entry_stage((u8 *)obj, &obj->f03);
         m = ((St05Orb *)obj)->m; /* the MATRIX at 0x18 is cleared with word stores, as the original does; matching form: named component stores (with the alignment halfword and the translation words) change 67 listing lines and grow the function from 1408 to 1428 bytes */
         m[0] = 0x1000;
         m[1] = 0;
@@ -659,7 +659,7 @@ void Stg_award_a_run(ObjHdr *hdr) {
 
 #define ORB ((St05Orb *)rec)
 extern u8 St10_award_a_reach_box[];
-/* Init: f00 |= 6; when f03 is 0: f44 = f3E, f3E = 0. func_8002F9C4(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f0F << 6, m); f40 = 0x808080; f10 = the address of St10_award_a_reach_box; f48, f4C = 0; f08++. */
+/* Init: f00 |= 6; when f03 is 0: f44 = f3E, f3E = 0. Table_lookup_entry_stage(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY(f0F << 6, m); f40 = 0x808080; f10 = the address of St10_award_a_reach_box; f48, f4C = 0; f08++. */
 void Stg_award_a_init(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
@@ -671,7 +671,7 @@ void Stg_award_a_init(StgRec *rec) {
         ORB->f3E = 0;
         ORB->f44 = h;
     }
-    func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
+    Table_lookup_entry_stage((u8 *)ORB, (u8 *)ORB + 3);
     ORB->m[0] = 0x1000;
     ORB->m[1] = 0;
     ORB->m[2] = 0x1000;
@@ -878,7 +878,7 @@ void Stg_award_a_turn(StgRec *rec) {
 }
 
 u8 *Pool_take_classE0_object(void);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 /* Spawns a child record from Pool_take_classE0_object(): it copies rec's f00/f02 and f38 (raised by 0x50),
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
@@ -898,9 +898,9 @@ void Stg_award_a_part_spawn(StgRec *rec) {
         child->f09 = 0;
         child->f0B = 0;
         STG_SET_HALF_PAIR_WORD(child->vel_x, child->vel_y, PS1_A(rec));
-        func_8002F9C4((u8 *)child, &child->f03);
+        Table_lookup_entry_stage((u8 *)child, &child->f03);
         rec->f03 = 1;
-        func_8002F9C4((u8 *)rec, &rec->f03);
+        Table_lookup_entry_stage((u8 *)rec, &rec->f03);
         STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
         rec->f1C = 0;
         rec->f20 = 0x1000;
@@ -942,7 +942,7 @@ PS1_LAYOUT(St10AwardWord0C, 0x10);
 void Stg_award_a_burst_spawn(StgRec *arg0);
 
 /* obj = the record at the word 0x44. Switch on f09. 0: the word at 0x4C = 0x200000, f09 = 1, the word at 0x48 = f38.y << 16 and fall through. 1: when the word at obj + 0xC masked with 0xFFFF00 is 0x100100: Stg_award_a_burst_spawn(obj); then, always, f09++ and fall through.
- * 2: lim = obj->f38.y - 0x50; the word at 0x48 -= the word at 0x4C; f38.y = f4A; the word at 0x4C += 0xFFFC0000. When lim < (s16)f4A: obj->f03 = 0, f08 = 1, f09 = 0, the words at 0x48, 0x4C = 0; func_8002F9C4(obj, obj + 3); the matrix words of obj at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixX(0), RotMatrixY(obj->f0B << 6), RotMatrixZ(0) on the matrix at obj + 0x18; Pool_defer_classE0_free(record); return.
+ * 2: lim = obj->f38.y - 0x50; the word at 0x48 -= the word at 0x4C; f38.y = f4A; the word at 0x4C += 0xFFFC0000. When lim < (s16)f4A: obj->f03 = 0, f08 = 1, f09 = 0, the words at 0x48, 0x4C = 0; Table_lookup_entry_stage(obj, obj + 3); the matrix words of obj at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixX(0), RotMatrixY(obj->f0B << 6), RotMatrixZ(0) on the matrix at obj + 0x18; Pool_defer_classE0_free(record); return.
  * Otherwise the matrix words of record at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixZ(St10_award_a_roll_angles[obj->f0B & 7] as a halfword, the matrix at 0x18); RotMatrixY(f0F << 6, the matrix at 0x18); obj->f0B++. */
 void Stg_award_a_part_move(StgRec *record) {
     u16 y;
@@ -976,7 +976,7 @@ void Stg_award_a_part_move(StgRec *record) {
             obj->f09 = 0;
             STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
             STG_SET_HALF_PAIR(obj->accel_x, obj->accel_y, 0, 0);
-            func_8002F9C4((u8 *)obj, &obj->f03);
+            Table_lookup_entry_stage((u8 *)obj, &obj->f03);
             /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
             STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
             ((St05Orb *)obj)->m[1] = 0;
@@ -1076,7 +1076,7 @@ void Stg_award_b_init(StgRec *obj) {
     saved = ((St05Orb *)obj)->f3E;
     ((St05Orb *)obj)->f3E = 0;
     STG_SET_HALF_PAIR_WORD(obj->vel_x, obj->vel_y, saved);
-    func_8002F9C4((u8 *)obj, &obj->f03);
+    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     ((St05Orb *)obj)->m[1] = 0;
@@ -1217,7 +1217,7 @@ PS1_LAYOUT(StgFxRow, 8);
 extern StgFxRow St10_hold_marker_stage_rows[];
 extern u8 St10_hold_marker_size_rows[][4];
 
-/* Init: f00 |= 2. When f03 is 0: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; ScaleMatrix(the matrix at 0x18, (0x300, 0x300, 0x300)); RotMatrixX(0x400, the matrix at 0x18); f40 = 0x808080.
+/* Init: f00 |= 2. When f03 is 0: f00 |= 6; Table_lookup_entry_stage(o, o + 3); the matrix words at 0x18..0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; ScaleMatrix(the matrix at 0x18, (0x300, 0x300, 0x300)); RotMatrixX(0x400, the matrix at 0x18); f40 = 0x808080.
  * Otherwise: idx = the first entry of St10_hold_marker_stage_rows whose stage byte equals the low byte of Game_stage; when an entry with a negative stage comes first, Pool_defer_classE0_free(o) and return. Then f00 |= 0x28; bytes 0x22, 0x23 and halfwords 0x24, 0x26 = St10_hold_marker_size_rows[f03][0..3]; the word at 0x18 = 0x808080; halfwords 0x1C, 0x1E, 0x20 = f38.x, y, z; the word at 0x14 = a combination of the fields f1, f2, f3 (and for f03 other than 3, also f4 / 16 and f6) of that St10_hold_marker_stage_rows entry (for f03 = 3 it ORs 0x3EC00000 and subtracts the halfword at 0x24 from the halfword at 0x1E).
  * In both cases (unless the early return above was taken): f10 = the address of St10_hold_marker_f10_data; the words at 0x48, 0x4C = 0; f08++. */
 void Stg_hold_marker_init(StgRec *obj) {
@@ -1229,7 +1229,7 @@ void Stg_hold_marker_init(StgRec *obj) {
     obj->f00 = flags | 2;
     if (obj->f03 == 0) {
         obj->f00 = flags | 6;
-        func_8002F9C4((u8 *)obj, &obj->f03);
+        Table_lookup_entry_stage((u8 *)obj, &obj->f03);
         /* the matrix is initialised by word stores (the first word over the halfwords of the matrix row); splitting the first word into the named matrix halfword stores changes code and size */
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         ((St05Orb *)obj)->m[2] = 0x1000;

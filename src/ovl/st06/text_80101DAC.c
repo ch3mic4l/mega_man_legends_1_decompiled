@@ -33,7 +33,7 @@ void St06_step_stage_flag_607_turn(StgRec *r) {
         pl->savedFix.y = 0xFCFF0000;
         pl->savedFix.z = 0x08340000;
         pl->fBD |= 0x10;
-        func_80030150(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)pl)->savedFix.values, ((PlSavedMotionArr *)pl)->savedPos.values);
         pl->savedRot.y = 0x990;
         pl->savedRot.x = 0;
         pl->savedRot.z = 0;

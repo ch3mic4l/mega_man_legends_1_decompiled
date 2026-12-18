@@ -54,7 +54,7 @@ void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
-void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 St09_mode_pick_weights[];
 s32 St09_mode_pick_weighted(StgRec *arg0);

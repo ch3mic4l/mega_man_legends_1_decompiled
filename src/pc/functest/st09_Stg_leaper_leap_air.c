@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic fixtures. st09 Stg_leaper_leap_air (was func_80116968; 200 B asm, MATCHING; family 524 with the st0e
  * and st13 copies of the same name; its formlint repair, m7-stgunblock2 r1). From the asm: lw +0xEC mask 1 -> sh 0 +0x44; lb +0x74 == 0:
  * sh 0x1E +0xD0, sh 0 +0x108, sb 3 +0x09, sb 0 +0x0A, return; lw +0xF8 mask 0x02000000: lbu +0x0A and lhu +0x56 first,
- * sh 0 +0x108, sh (+0x56 + 0x800) & 0xFFF, sb +0x0A + 1, return; else func_8002FEA4(rec, lh +0x44, lh +0x46, lh +0x48)
+ * sh 0 +0x108, sh (+0x56 + 0x800) & 0xFFF, sb +0x0A + 1, return; else Actor_move_by_heading(rec, lh +0x44, lh +0x46, lh +0x48)
  * and, reloaded after it, sh lhu +0x46 + lhu +0x4E. Cases: every combination of the three tests, with +0x74 at
  * 0, 1, 0x80, 0xFF and the state byte up to 0xFF (the u8 wrap). */
 #include "leaper09.h"

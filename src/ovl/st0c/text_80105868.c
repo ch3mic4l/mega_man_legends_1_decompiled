@@ -340,10 +340,10 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 val) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero: func_80031824(rec), return 1. Otherwise *out = func_8004B414(rec), return 0.
+/* Actor_move_by_heading(rec, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero: func_80031824(rec), return 1. Otherwise *out = func_8004B414(rec), return 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
-    func_8002FEA4((u8 *)rec, (s32) rec->vel_x, (s32) rec->vel_y, 0);
+    Actor_move_by_heading((u8 *)rec, (s32) rec->vel_x, (s32) rec->vel_y, 0);
     if (Map_test_point_outside(&rec->pos) != 0) {
         func_80031824((u8 *)rec);
         return 1;
@@ -465,7 +465,7 @@ void Table_lookup_entry_alt(u8 *, u8 *);
 extern u8 St0c_turning_actor_collision_bounds[];
 
 /* Init: registers the record (Table_lookup_entry_alt when Game_stage and D_800C1B61, read as one halfword, are stage 0xA entry 0;
- * else func_8002F9C4), sets scale and colour, fills the StgTalkSub at +0x2E8 (f4A = 8, f28 = 2, f2A = 9, f2C = 4, the
+ * else Table_lookup_entry_stage), sets scale and colour, fills the StgTalkSub at +0x2E8 (f4A = 8, f28 = 2, f2A = 9, f2C = 4, the
  * rest 0), f44 = 0xA0 for kind 1, the height fields f6E/fB0/fB2 from descriptor byte 8 * 16 and f78 = St0c_turning_actor_collision_bounds; then
  * Actor_anim_select_no_yaw_pose(rec, fAC, 0) and Actor_pose_build_yaw(rec).
  * Slot 0 of the turning actor's three-entry state table St0c_turning_actor_handlers (slot 1 Stg_turning_actor_update, which runs its seven-entry action table). */
@@ -482,7 +482,7 @@ void Stg_turning_actor_init(u8 *h) {
     if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) {
         Table_lookup_entry_alt((u8 *)rec, NULL);
     } else {
-        func_8002F9C4((u8 *)rec, NULL);
+        Table_lookup_entry_stage((u8 *)rec, NULL);
     }
     rec->scale_xy = 0x03000300;
     STG_SET_SCALEZ_COLOUR(rec, 0x300, 0);
@@ -767,7 +767,7 @@ void Stg_turning_actor_step(StgRec *actor) {
             } else {
                 sub->sound_timer--;
             }
-            func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+            Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
             hit = func_8004B414((u8 *)actor);
             if (!(hit & 0x3000)) {
                 ground_y = func_80048E6C((u8 *)actor);
@@ -810,7 +810,7 @@ void Stg_turning_actor_step(StgRec *actor) {
         } else {
             sub->sound_timer--;
         }
-        func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
         Stg_turning_actor_check_attack(actor);
     }
 }
@@ -818,7 +818,7 @@ void Stg_turning_actor_step(StgRec *actor) {
 void Stg_turning_actor_step(StgRec *);
 
 /* When the halfword f32E is non-zero: Sound_queue_command_at(0xDB, &pos) when the byte at 0x333 has both masks 0x18; f56 += func_80031BEC(pos, player pos, f56 & 0xFFF, 0xC) (& 0xFFF); f44 = 0xA0;
- * f32C += func_80031BEC(pos, player pos, (f56 + f32C) & 0xFFF, 0xC) (& 0xFFF); func_8002FEA4(rec, 0xA0, 0, 0); f32E--; when the byte at 0x332 has mask 0x10: f09 = 1 and Stg_turning_actor_step(rec).
+ * f32C += func_80031BEC(pos, player pos, (f56 + f32C) & 0xFFF, 0xC) (& 0xFFF); Actor_move_by_heading(rec, 0xA0, 0, 0); f32E--; when the byte at 0x332 has mask 0x10: f09 = 1 and Stg_turning_actor_step(rec).
  * Otherwise: f09 = 0, the byte at 0x330 = 0, Stg_turning_actor_wait(rec).
  * Slot 2 of the turning actor's f09 table St0c_turning_actor_mode_handlers: turns toward the player and walks at 0xA0 while f32E counts down. */
 void Stg_turning_actor_approach(StgRec *rec) {
@@ -839,7 +839,7 @@ void Stg_turning_actor_approach(StgRec *rec) {
         turn = func_80031BEC(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (ang + cur) & 0xFFF, 0xC);
         rec->vel_x = 0xA0;
         rec->f32C = (rec->f32C + turn) & 0xFFF;
-        func_8002FEA4((u8 *)rec, 0xA0, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0xA0, 0, 0);
         rec->f32E = rec->f32E - 1;
         if (*(u8 *)&rec->f332 & 0x10) {
             rec->f09 = 1;
@@ -1036,7 +1036,7 @@ void Stg_turning_actor_recoil(StgRec *rec) {
 void Stage_pickup_drop_first(void *rec, void *pos);
 void Contact_clear_carry_links(s32 arg0);
 /* fx = func_80031618(); when it is non-NULL: fx->kind = 5, f2 = 0x80, f3 = 0x40, f38 = f180[1], Stage_pickup_drop_first(rec, &f180). Then Contact_clear_carry_links(rec); f00 = 1, f02 = 0, f03 = 1, f04 = 1, the words at 0x8 and 0xC = 0;
- * pos = f180[2]; f1C, f20, f24 = f180[1] x, y, z << 16; func_8002FEA4(rec, -0x300, -0x400, 0). */
+ * pos = f180[2]; f1C, f20, f24 = f180[1] x, y, z << 16; Actor_move_by_heading(rec, -0x300, -0x400, 0). */
 void Stg_launch_from_second_point(StgRec *rec) {
     StgFx *fx;
 
@@ -1059,7 +1059,7 @@ void Stg_launch_from_second_point(StgRec *rec) {
     rec->f1C = (u32)(s32)rec->f180[1].vx << 0x10;
     rec->f20 = (u32)(s32)rec->f180[1].vy << 0x10; /* stores in this order (f1C, f20, f24) to match */
     rec->f24 = (u32)(s32)rec->f180[1].vz << 0x10;
-    func_8002FEA4((u8 *)rec, -0x300, -0x400, 0);
+    Actor_move_by_heading((u8 *)rec, -0x300, -0x400, 0);
     ((StgMove *)rec)->rot = ((StgMove *)rec)->rot; /* the original copies the rotation onto itself */
 }
 
@@ -1219,7 +1219,7 @@ void Stg_shooter_run(ObjHdr *h) {
     STG_SET_HALF_PAIR(sh->f330, sh->f332, 0, 0);
 }
 
-/* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
+/* Actor setup: registers the record (Table_lookup_entry_stage), sets scale and colour, flag byte f36A = 8, clears the block at
  * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
  * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known.
  * Slot 0 of the shooter's three-entry state table St0c_shooter_handlers (slot 1 Stg_shooter_step, run by Stg_shooter_run). */
@@ -1228,7 +1228,7 @@ void Stg_shooter_init(StgRec *r) {
     r->rot_x = 0;
     r->rot_z = 0;
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     STG_SET_HALF_PAIR(r->f328, r->f32A, 0, 0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
@@ -1455,7 +1455,7 @@ void Stg_launch_from_third_point(StgRec *rec) {
         rec->f1C = (u32)(s32)rec->f180[2].vx << 0x10;
         rec->f20 = (u32)(s32)rec->f180[2].vy << 0x10;
         rec->f24 = (u32)(s32)rec->f180[2].vz << 0x10;
-        func_8002FEA4((u8 *)rec, -0x300, -0x400, 0);
+        Actor_move_by_heading((u8 *)rec, -0x300, -0x400, 0);
         ((StgMove *)rec)->rot = ((StgMove *)rec)->rot; /* no code on PS1 (the same copy in Stg_launch_from_second_point does emit code) */
     } else {
         rec->f08 = 2;
@@ -1616,7 +1616,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f64 = 0x80;
     rec->f00 |= 2;
     rec->f66 = (rand() & 0xF) - 8;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x01800180;
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
@@ -1704,7 +1704,7 @@ void Stg_leash_obj_hover(StgRec *rec) {
     s32 jit;
     s32 lim;
 
-    func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, 0);
     if (Map_test_point_outside(&rec->pos) != 0) {
         func_80031824((u8 *)rec);
         return;
@@ -1838,7 +1838,7 @@ void Stg_sprite_drop_init(StgRec *rec) {
 
 /* f0B counts down. When mask 1 of f0F is clear: the halfword at 0x9A = (it + 8) & 0x3F. Otherwise idx = (0xF0 - f0B) % 6, the bytes at 0x96 and 0x97 = St0c_sprite_drop_frame_u/D9[idx * 2] (St0c_sprite_drop_mask8_frame_u/E5 when mask 8 of f0F is set),
  * f8C = 0x2C808080, Shadow_queue_at_ground(&pos, 0x30, 0x200, 0).
- * While f0B is non-zero and pos.y < 0: f44, f46, f48 += f4C, f4E, f50; f1C, f20, f24 += f44, f46, f48 << 8; func_80030150(the words at 0x1C, &pos); the halfwords at 0x90, 0x92, 0x94 = pos x, y, z.
+ * While f0B is non-zero and pos.y < 0: f44, f46, f48 += f4C, f4E, f50; f1C, f20, f24 += f44, f46, f48 << 8; Math_round_fixed_to_s16(the words at 0x1C, &pos); the halfwords at 0x90, 0x92, 0x94 = pos x, y, z.
  * Otherwise f00 = 0 and func_800318D8(rec).
  * When mask 0x02000000 of the word at 0xBC is set: that word = 0, f08++, return. Else func_800341BC(&pos, f98, 0, 0xA000, f01, the record at 0xBC, f0E | 0x08000000, 0, 0x80); the word at 0xBC = 0;
  * r = Contact_probe_actor(rec), f08++ when r != 0; when mask 4 of f0F is clear, Stage_idx_damage_hit_mask(r, 0x28).
@@ -1876,7 +1876,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         rec->f1C = rec->f1C + (s32)((u32)rec->vel_x << 8);
         rec->f20 = rec->f20 + (s32)((u32)rec->vel_y << 8);
         rec->f24 = rec->f24 + (s32)((u32)rec->vel_z << 8);
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         ((St0cDropRec *)rec)->sprite_x = rec->pos.x;
         ((St0cDropRec *)rec)->sprite_y = rec->pos.y;
         ((St0cDropRec *)rec)->sprite_z = rec->pos.z;
@@ -2010,7 +2010,7 @@ void Stg_route_actor_run(StgFx *fx) {
     }
 }
 
-/* Init: the position at 0xAC = pos; f54 = f56 = f58 = 0; the words at 0x44, 0x48, 0x64 = 0; f70 = 0; the word at 0x74 = 0; f4C = 2; func_8002F9C4(rec, 0); the byte at 0xEC = 1; the halfword at 0xEA = 0x140.
+/* Init: the position at 0xAC = pos; f54 = f56 = f58 = 0; the words at 0x44, 0x48, 0x64 = 0; f70 = 0; the word at 0x74 = 0; f4C = 2; Table_lookup_entry_stage(rec, 0); the byte at 0xEC = 1; the halfword at 0xEA = 0x140.
  * RotMatrixYXZ + ScaleMatrix by 0x200 as in Stg_route_actor_run; f6E = 0x400; f78 = the address of St0c_route_and_facing_collision_bounds; f10 = the address of St0c_route_and_facing_reach_box; f08 = 1, f09 = 0; fB4 = 0x808080;
  * the byte at 0xEE = 0xF, the bytes at 0xEF..0xF2 = 0; then Stg_route_actor_step(rec).
  * Slot 0 of the route actor's four-entry f08 table St0c_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
@@ -2027,7 +2027,7 @@ void Stg_route_actor_init(StgRec *rec) {
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->accel_x = 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     ((St0cRouteRec *)rec)->route.point = 1;
     ((St0cRouteRec *)rec)->route.top_speed = 0x140;
     RotMatrixYXZ((SVECTOR *)((u8 *)rec + 0x54) /* PS1-layout */, &((St0cRouteRec *)rec)->matrix);
@@ -2146,7 +2146,7 @@ void Stg_route_aim_point(StgRec *rec) {
     ((St0cRouteRec *)rec)->route.prev_dist = d;
 }
 
-/* idx = the byte at 0xEC. When f44 differs from the halfword at 0xEA, f44 += f4C (once per call, not a loop). func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at 0xE0 = the word at 0xDC; the word at 0xDC = Math_distance_3s16_rec(the position at 0x14, St0c_route_points + idx * 8).
+/* idx = the byte at 0xEC. When f44 differs from the halfword at 0xEA, f44 += f4C (once per call, not a loop). Actor_move_by_heading(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at 0xE0 = the word at 0xDC; the word at 0xDC = Math_distance_3s16_rec(the position at 0x14, St0c_route_points + idx * 8).
  * When the new word at 0xDC is larger than the word at 0xE0: idx++; at idx == 0xD: f09 = 3, f4C = 0x200, Sound_queue_command_at(0x180, the position at 0x14), return.
  * Still only when the new word at 0xDC is larger than the word at 0xE0, and the incremented idx is not 0xD: f09 = 2; the halfword at 0xE4 = Bearing_between_svec(the position at 0x14, St0c_route_points + idx * 8) & 0xFFF; the halfword at 0xE6 = |f56 - that| & 0xFFF, replaced by 0x1000 - it when it is 0x800 or more; the halfword at 0xE8 = the halfword at 0xE6 / 2. When the new word at 0xDC is not larger, none of these (f09, idx, the halfwords at 0xE4 to 0xE8) change.
  * Slot 1 of the route actor's mode table St0c_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -2163,7 +2163,7 @@ void Stg_route_walk_to_point(StgRec *rec) {
     if (f44v != ((St0cRouteRec *)rec)->route.top_speed) {
         rec->vel_x = f44v + rec->accel_x;
     }
-    func_8002FEA4((u8 *)rec, (s32) rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, (s32) rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact(rec);
     p = (u8 *)&rec->pos;
     ((St0cRouteRec *)rec)->route.prev_dist = ((St0cRouteRec *)rec)->route.dist;
@@ -2237,7 +2237,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     } else {
         rec->vel_x = rec->vel_x + rec->accel_x;
     }
-    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact(rec);
     route->heading = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(St0c_route_points + route->point * 8)) & 0xFFF;
 }

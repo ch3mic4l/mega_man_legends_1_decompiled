@@ -2,7 +2,7 @@
  * table (written from the asm's description, no bytes read from the disc or the EXE). */
 /* Equivalence test of the FAKEMATCH(F1) `Stage_trigger_test` (src/main/game_800485E4.c): the actor record's trigger test. Its callees run for real: Map_trigger_lookup
  * (the trigger lookup, tested by Map_trigger_lookup.c), Stage_trigger_actor_can_use (the gate), Stage_trigger_check_locked, Stage_trigger_request_scene, Player_post_request, Sce_flag_test/DA8C (the scene flags),
- * Scene_start_transition, Stage_queue_sound_file with Cd_enqueue_7_file/Cd_enqueue_7, func_8002EE90 (on live pools, with Pool_apply_hold_flags) and the libgte HLE. The expectation comes from the
+ * Scene_start_transition, Stage_queue_sound_file with Cd_enqueue_7_file/Cd_enqueue_7, Pool_apply_flags (on live pools, with Pool_apply_hold_flags) and the libgte HLE. The expectation comes from the
  * original asm of Stage_trigger_test and its small callees (their .s files in the matching build's split), read instruction by instruction, record R:
  *
  *   - Map_trigger_lookup(R, word R+0x78, &hit) returns 0: the result is 0. Else, when the high nibble of byte R+1 is clear the gate argument is R and a nonzero
@@ -26,7 +26,7 @@
  *     zero): q 0 skips the entry when the halfword R+0x18 is below the hit's z, q 1 when R+0x14 is below the hit's x, q 2 when the hit's z is below R+0x18,
  *     q 3 when the hit's x is below R+0x14; then Stage_trigger_check_locked nonzero ends; the entry's flags bit 15 clear: flag 0x7B1 is set and it ends; else the
  *     request record gets the hit x y z angle at +0, the entry's dst x y z angle at +8, +0x10 = the entry's angle, +0x12 = the entry's dst angle, +0x16 and +0x17
- *     the entry's bytes 6 and 7, +0x19 = 0xA, +0x15 = 0, +0x18 = 2, then func_8002EE90(0x56, 5) (the pool table below), flag 0x7B0, Stage_queue_sound_file;
+ *     the entry's bytes 6 and 7, +0x19 = 0xA, +0x15 = 0, +0x18 = 2, then Pool_apply_flags(0x56, 5) (the pool table below), flag 0x7B0, Stage_queue_sound_file;
  *   - 0x10: when byte R+0x74 is 0 and flag 0x60F is set: halfword R+0x14 += 8 and word R+0x1C += 0x80000;
  *   - the call group: Player_post_request(0, a1, 0, a3), a1 = 0 (0x10 for 0x60..0x64), a3 = byte table[type] + (param & 0xF) for the group and 0x61..0x64
  *     (the table at 0x8008AA58), the table at 0x8008AA6C / AA44 / AA60 / AA68 / AA50 / AA70 indexed by param & 0xF for 0x2C-D / 0x2F / 0x38 / 0x3B / 0x44 / 0x60;
@@ -52,7 +52,7 @@
  * Player_life, Game_stage (0xE or not), the three tables the call group reads, the sound file tables. Compared after the call: the result, the request record
  * Stage_request (0x1A bytes), the 0x10 bytes at 0x800987B0, the 0x100 flag bytes, D_800C1C84 and D_800C1C8A, the 0x200 bytes of the record, the first two request queue
  * records and the tail, 0x100 bytes of D_800C4C48; the scene and the entry list are only read.
- * The pools: func_8002EE90(0x56, 5) runs on live records (the table above `m_pool_call`, read from the asm of func_8002EE90 and Pool_apply_hold_flags: the five masks
+ * The pools: Pool_apply_flags(0x56, 5) runs on live records (the table above `m_pool_call`, read from the asm of Pool_apply_flags and Pool_apply_hold_flags: the five masks
  * 0x2/0x4/0x10/0x40 selected, 0x1/0x8/0x20/0x80/0x100 not, flags 5 = toggle bits 0 and 1 of byte +6); every region and occupancy word is compared after the call.
  * Not observed: the quadrant `q` division by 1024 for the angles the generator draws only, and whether the stage path reaches the rarely taken types (0x10, 0x50,
  * 0x52, 0x53, 0x54, 0x56, 0x60, 0x61..0x64) is not measured here.
@@ -93,8 +93,8 @@ extern u8 D_800B51B0[], D_8009F108[], Pool_class40_records[], Pool_child_effect_
 extern u8 Pool_player_in_use[], Pool_child_effect_in_use[], Pool_classE0_in_use[];
 extern u32 Pool_classC0_in_use[]; /* u32 as in the other pool fixtures (one declaration per global) */
 
-/* The actor pools func_8002EE90 walks and the words that say which of their records are live, all kept in the compared image so that the call
- * func_8002EE90(0x56, 5) of type 3's request is observed on live records: every region is filled with random bytes and random occupancy words, and the
+/* The actor pools Pool_apply_flags walks and the words that say which of their records are live, all kept in the compared image so that the call
+ * Pool_apply_flags(0x56, 5) of type 3's request is observed on live records: every region is filled with random bytes and random occupancy words, and the
  * expectation is built from this table (not from the C): the mask 0x56 selects the pools 0x2 (D_8009F108), 0x4 (Pool_class40_records), 0x10 (Pool_class60_records) and 0x40
  * (the records of Pool_class80_records whose byte +2 is below 0x80); with the flags 5 (bit 7 clear) a live selected record has its byte +6 XORed with 3 (bit 0 and
  * bit 1 toggled), everything else stays as it was. A record is live when bit 31 - n of the pool's occupancy word is set; the Pool_class60_records records are also
@@ -269,7 +269,7 @@ static void setflag(Img *m, u32 n) {
     m->fl[n >> 3] |= (u8)(0x80u >> (n & 7));
 }
 
-/* func_8002EE90(0x56, 5) on the image: the table above, one pool at a time. */
+/* Pool_apply_flags(0x56, 5) on the image: the table above, one pool at a time. */
 static void m_pool_call(Img *m) {
     static const struct {
         int region, bits, bank; /* the pool, the occupancy word's region, the word (0/1) of the two-word pool */
@@ -977,7 +977,7 @@ static void run_case(void) {
  * the request queue empty, the sound id table {5, -1, 7, 8, 0...} behind every Stage_sound_banks slot, the file table's first word of file n = 0x2000 + 3 n, the loaded
  * bank Stage_loaded_sound_bank = 9 and Stage_loaded_sound_entry = 0, and the pools: every record zero except byte +6 = 5 on the records named in `fx_pools`, with the occupancy words
  * below. A `scene` row starts that scene (Scene_start_transition): byte 0 = 1, byte 1 = the scene, zeros at +4..+0x1F, +0x24..+0x63 and +0xA4..+0xA7. A `qadv` row
- * queues one kind 7 request (the row's FR_CDQ words) and advances the queue tail by 16. A `pool` row is func_8002EE90(0x56, 5) on the pools: the live records of
+ * queues one kind 7 request (the row's FR_CDQ words) and advances the queue tail by 16. A `pool` row is Pool_apply_flags(0x56, 5) on the pools: the live records of
  * the four selected pools get byte +6 XOR 3 (5 -> 6): D_8009F108 records 0 and 2, Pool_class40_records record 1, Pool_class60_records records 5 (byte 0 bit 0) and 6 (the word), the
  * Pool_class80_records records 0 and 32 (byte +2 = 0x10, live); the live records of the unselected pools (the players', Pool_child_effect_records, Pool_class80_records records 31 and 63 with byte +2
  * = 0x90, Pool_classC0_records, Pool_classE0_records, the title record) and the dead ones stay at 5. */
@@ -1185,7 +1185,7 @@ static void fx_pools(void) {
     D_800BBA90[0] = 1;
 }
 
-/* the records func_8002EE90(0x56, 5) changes (5 -> 6) */
+/* the records Pool_apply_flags(0x56, 5) changes (5 -> 6) */
 static void fx_pool_effect(Img *w) {
     static const struct {
         int region;

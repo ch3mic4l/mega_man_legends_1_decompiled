@@ -277,7 +277,7 @@ void Stg_route_point_event(StgRec *obj) {
         break;
     case 13:
         if (obj->vel_x > 0) {
-            func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+            Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
             obj->vel_x = (u16)obj->vel_x - (u16)obj->accel_x;
         } else {
             obj->f03 = 1;
@@ -406,7 +406,7 @@ void Stg_facing_actor_run(StgFx *obj) {
     }
 }
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 extern u8 St12_route_and_facing_f78_data[];
 extern u8 St12_route_and_facing_f10_data[];
 /* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py).
@@ -422,7 +422,7 @@ void Stg_facing_actor_init(StgRec *obj) {
     STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->f00 |= 6;
-    func_8002F9C4((u8 *)obj, NULL);
+    Table_lookup_entry_stage((u8 *)obj, NULL);
     obj->f78 = (s32)PS1_A(St12_route_and_facing_f78_data);
     obj->f10 = (s32)PS1_A(St12_route_and_facing_f10_data);
     if (obj->f0D != 0) {
@@ -560,7 +560,7 @@ void Stg_circle_around_start_point(ObjHdr *h) {
         m->pos.z = o->cz + ((o->radius * rcos(0x800)) >> 12);
         *(StgPos *)((u8 *)(StgRec *)m + 0xAC) = m->pos; /* PS1-layout */
         if (((StgRec *)m)->f0C == 0) {
-            func_8002F9C4((u8 *)(StgRec *)m, 0);
+            Table_lookup_entry_stage((u8 *)(StgRec *)m, 0);
         } else {
             Table_lookup_entry_alt((u8 *)(StgRec *)m, 0);
         }

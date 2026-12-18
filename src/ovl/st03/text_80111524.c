@@ -214,7 +214,7 @@ extern SVECTOR St03_forest_script_walk_target;
 extern s16 D_801170A8;
 void Stg_forest_script_walk_on_cue(StgRec *rec);
 extern s32 St03_dialog_actor_reach_box;
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
@@ -315,7 +315,7 @@ STATIC_ASSERT(STG_OFF(St03RouteRec, route.link_mask) == 0xEE, st03routerec_off_l
  * Case 12: state 0: Sound_queue_command_at(0x17D, pos) once, then once mask 0x08000000 of D_80098A58 is clear state++, func_80053A08(0, 0x18), the words at +0xDC and +0xE0 = Math_distance_3s16_rec of two
  * entries of St03_route_segment_origins (index byte +0xEC, 8 bytes each, the second 0x10 further), f44 = 0. State 1: once that mask is clear f09 = 4, Sound_queue_command_at(0x17B, pos), state++.
  * In other states the +0xED byte counts down; at 0: f09 = 1, f4C = 0xF, Sound_queue_command_at(0x17E, pos), state = 0.
- * Case 13: while f44 is positive func_8002FEA4(rec, f44, 0, 0) and f44 -= f4C; else f03 = 1, f44 = 0, f08 = 0, f09 = 0, state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0.
+ * Case 13: while f44 is positive Actor_move_by_heading(rec, f44, 0, 0) and f44 -= f4C; else f03 = 1, f44 = 0, f08 = 0, f09 = 0, state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0.
  * Other values: f09 = 0, Stg_route_aim_point(rec).
  * Slot 3 of the route actor's mode table St03_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *obj) {
@@ -446,7 +446,7 @@ void Stg_route_point_event(StgRec *obj) {
         break;
     case 13:
         if (obj->vel_x > 0) {
-            func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+            Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
             obj->vel_x = (u16)obj->vel_x - (u16)obj->accel_x;
         } else {
             obj->f03 = 1;
@@ -590,7 +590,7 @@ void Stg_facing_actor_run(StgFx *rec) {
 extern u8 St03_route_and_facing_collision_bounds[];
 extern u8 St03_route_and_facing_reach_box[];
 
-/* Set-up: copies pos to +0xAC, clears f54, f58, the words at +0x44, +0x48, +0x64, +0x74 and f70, f00 |= 6, func_8002F9C4(rec, NULL), f78 = PS1_A(St03_route_and_facing_collision_bounds),
+/* Set-up: copies pos to +0xAC, clears f54, f58, the words at +0x44, +0x48, +0x64, +0x74 and f70, f00 |= 6, Table_lookup_entry_stage(rec, NULL), f78 = PS1_A(St03_route_and_facing_collision_bounds),
  * f10 = PS1_A(St03_route_and_facing_reach_box), f08 = 3 when f0D is non-zero, else 1, state = 0, fB4 = 0x808080.
  * Slot 0 of the facing actor's f08 table St03_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request; Stg_facing_actor_run dispatches it). */
 void Stg_facing_actor_init(StgRec *r) {
@@ -604,7 +604,7 @@ void Stg_facing_actor_init(StgRec *r) {
     STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
     r->f00 |= 6;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     r->f78 = (s32)PS1_A(St03_route_and_facing_collision_bounds);
     r->f10 = (s32)PS1_A(St03_route_and_facing_reach_box);
     if (r->f0D != 0) {
@@ -745,7 +745,7 @@ void St03_eighth_scale_actor_init_then_step(StgRec *obj) {
     STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->f00 |= 6;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     *(u16 *)&obj->fBC = 0;
     obj->fC0 = 0;
     RotMatrixYXZ((SVECTOR *)&((StgMove *)obj)->rot, &((St03Tail8C *)obj)->mat);
@@ -832,7 +832,7 @@ void Stg_hoverer_init(StgRec *rec) {
     StgSubCC *sub;
 
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->f78 = PS1_A(St03_hoverer_ground_probe_vector);
     rec->f74 = 1;
     rec->f0C = 0;
@@ -861,7 +861,7 @@ s32 Stg_hoverer_chase_step_nonzero(u8 *rec);
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
  * word, from fDE + fE0); f44 counts down by 5 to 0; Position_add_rotated_offset moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
- * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
+ * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and Math_round_fixed_to_s16 rounds the position.
  * The same function as st0e's Stg_hoverer_idle (identical asm: tools/families.py).
  * The same function as st05's Stg_hoverer_idle (identical asm: tools/families.py). */
 void Stg_hoverer_idle(StgRec *r) {
@@ -895,7 +895,7 @@ void Stg_hoverer_idle(StgRec *r) {
             sub->f12 = h;
         }
         r->f20 = ((u32)(sub->f12 + sub->f14) << 16) + (u32)(rsin(sub->f10) * 0x190);
-        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     }
 }
 
@@ -968,7 +968,7 @@ void Stg_hoverer_chase_player(StgRec *r) {
             }
             r->f20 = ((u32)(sub->f12 + sub->f14) << 16);
             r->f20 += (u32)(rsin(sub->f10) * 0x190);
-            func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+            Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         }
     } else {
         Map_reflect_collision_heading((u16 *)&r->f66, hit);
@@ -1115,7 +1115,7 @@ typedef struct {
 PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 u8 *Model_table_entry(u32, u32);
-/* Set-up: f00 |= 6, func_8002F9C4(rec, rec + 3), the matrix words are 0x1000, 0, 0x1000, 0, 0x1000, RotMatrixY(f0C << 10) on it, f40 = 0x808080, f08++,
+/* Set-up: f00 |= 6, Table_lookup_entry_stage(rec, rec + 3), the matrix words are 0x1000, 0, 0x1000, 0, 0x1000, RotMatrixY(f0C << 10) on it, f40 = 0x808080, f08++,
  * f44 = PS1_A(Model_table_entry(f14, 0x10000)). Then a switch on f03 (0..3) stores eight constant words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 of the
  * 12-byte table entry that f44 points to (not of the cube record itself): four constant sets, one per f03 value.
  * Slot 0 of the tile cube's seven-entry handler table St03_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
@@ -1123,7 +1123,7 @@ void Stg_tile_cube_init(StgRec *rec) {
     St05Cube *o = (St05Cube *)rec;
 
     o->f00 |= 6;
-    func_8002F9C4((u8 *)o, (u8 *)o + 3);
+    Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3);
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;
@@ -1299,7 +1299,7 @@ void St03_dispatch_eighth_scale_pool_object_state(ObjHdr *hdr) {
     PS1_FN(StgFn, St03_eighth_scale_pool_object_handlers[obj->f08])(obj);
 }
 
-/* The first-state handler of the St03_eighth_scale_pool_object_handlers pool: mark the slot (f00 |= 6), register it with func_8002F9C4, set its matrix at 0x18 to the
+/* The first-state handler of the St03_eighth_scale_pool_object_handlers pool: mark the slot (f00 |= 6), register it with Table_lookup_entry_stage, set its matrix at 0x18 to the
  * identity word-wise (the original stores the eight words), scale it by 0x200 (half size) and turn it by f0C * 32 about Y, then the
  * colour word 0x808080 and cleared 0x48..0x4F; then state 1. */
 void St03_init_pool_object_eighth_scale(StgRec *rec) {
@@ -1307,7 +1307,7 @@ void St03_init_pool_object_eighth_scale(StgRec *rec) {
     VECTOR v;
 
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
+    Table_lookup_entry_stage((u8 *)rec, (u8 *)rec + 3); /* PS1-layout */
     /* the matrix's eight words at 0x18..0x34, stored word-wise as the original does */
     STG_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     rec->f20 = 0x1000;

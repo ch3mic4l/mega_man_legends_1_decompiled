@@ -10,7 +10,7 @@
  *   - 2: the player's word +0x184 must equal rec's PS1 address (anything else: the tail, no store); then Stg_interactive_object_facing_test(rec) & 0xFF nonzero: rec[8] = rec[8] + 1
  *     (reloaded), zero: the word +0x184 = 0; then the tail;
  *   - 3: func_80042238(player) zero: the tail; else the player's byte +8 = 3, +9 = 0, +0x448 = 0x30, the word +0xC = 0 (the last store sits in the delay slot of the call,
- *     so it is made before it), func_8002EE90(0x3FE, 1), then rec[0] |= 1, rec[6] |= 1, rec[8] + 1 (all read after the call); 4: rec[8] + 1;
+ *     so it is made before it), Pool_apply_flags(0x3FE, 1), then rec[0] |= 1, rec[6] |= 1, rec[8] + 1 (all read after the call); 4: rec[8] + 1;
  *   - 5: the halfword +0x308 & 2 clear: func_800322A8(rec, 1, 0) and Sound_queue_command_at(0x103, rec + 0x14); set: rec[8] + 1; then in both rec[8] = rec[8] + 1 (reloaded);
  *     8: the same with the word D_80098A58 & 0x08000000 clear (set: straight to the tail), func_800322A8(rec, 2, 0) and the sound 0x104;
  *   - 6 and 9: the signed byte +0xA7 negative: rec[8] + 1; then func_80032488(rec) and the tail;
@@ -19,7 +19,7 @@
  *     Sce_flag_set(signed +0xC + 0x400); else the signed byte +0xE equal to -1: Moji_start_row_message(2, 2, 0, 0); else by the signed byte +0xC, 0x40 or 0x42: Player_post_request(rec + 0x14, 2, 0, 0xC), any
  *     other: Moji_start_row_message(2, 0, +0xE (unsigned), 0); then Sce_flag_set(signed +0xC + 0x400) and the player's byte +0x448 = 0x35 (the store sits in the delay slot of the jump); every
  *     path then rec[8] = rec[8] + 1 (reloaded);
- *   - 10: func_8002EE90(0x3FE, 2), Actor_work_clear(player), the player's byte +0 (read after the call) |= 2 and the word +0x184 = 0 (stored first), the halfword +0x308 &= 0xFFFD,
+ *   - 10: Pool_apply_flags(0x3FE, 2), Actor_work_clear(player), the player's byte +0 (read after the call) |= 2 and the word +0x184 = 0 (stored first), the halfword +0x308 &= 0xFFFD,
  *     rec[8] = 1; then the tail;
  *   - the tail (also for 6, 9 and every state of 11 or more): func_80051B68(rec, 1, 0, 0), func_800341BC(rec + 0x14, 0x28, 0, 0x8000, rec[1], rec + 0x320, 0x04000000, 0, 0x80), the
  *     word +0x320 = 0.

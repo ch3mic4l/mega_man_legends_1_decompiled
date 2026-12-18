@@ -51,7 +51,7 @@ extern s8 D_800C356D[], D_800B55FE[];
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is cleared first.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs and the controller's next step Stg_clear_entry_word follows. */
+ * Then the spawn list (Stage_spawn_entry_list) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs and the controller's next step Stg_clear_entry_word follows. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -76,7 +76,7 @@ void Stg_entry_setup(void) {
     extra = &St1c_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, Museum_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(u8, Museum_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&Museum_environment_blocks[Museum_entry_environment_block_indices[entry] * 8], &Museum_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
@@ -193,13 +193,13 @@ typedef struct {
     u16 f20;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 extern u8 St1c_near_actor_reach_box[];
 void func_800322A8(u8 *, s32, s32);
 void Stg_near_actor_step(StgRec *);
 /* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such
  * objects carries a copy of this function and of Stg_near_actor_step; identical asm: tools/families.py). Sets bit 1 of the flag byte f00 and registers the record
- * with func_8002F9C4 (passing the address of f03 when f03 is non-zero, else 0; what that does is not read). The kind f02 picks two 16-bit size words: f158 holds
+ * with Table_lookup_entry_stage (passing the address of f03 when f03 is non-zero, else 0; what that does is not read). The kind f02 picks two 16-bit size words: f158 holds
  * the pair and f15C the second one (kind 0x26: 0x1D7; 0x24, 0x30, 0x42, 0x53, 0x5C, 0x44: 0x21A; 0x5E: 0x1C0 and 0x180; any other kind: 0x200). Sets the tint
  * f15E to 0x4210. Fills the block at 0x348 (StgSub348): flags = 2, f8 = 0, the half-width f368 of the near box (0x2710 when bit 4 of f0D is set, else 0x1388), a
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
@@ -212,9 +212,9 @@ void Stg_near_actor_init(StgRec *actor) {
 
     actor->f00 |= 2;
     if (actor->f03 != 0) {
-        func_8002F9C4((u8 *)actor, &actor->f03);
+        Table_lookup_entry_stage((u8 *)actor, &actor->f03);
     } else {
-        func_8002F9C4((u8 *)actor, 0);
+        Table_lookup_entry_stage((u8 *)actor, 0);
     }
     kind = actor->f02;
     if (kind == 0x26) {
@@ -452,11 +452,11 @@ void Stg_near_mode1_pick(StgRec *r) {
 }
 
 /* State 2 of near-actor mode 1 (the table of Stg_near_mode1_run): walks one frame of the leg.
- * Calls func_8002FEA4(rec, f44, 0, 0). Then, if --f35E is 0: f64 = ((f35C nonzero ? f0F & 0xF :
+ * Calls Actor_move_by_heading(rec, f44, 0, 0). Then, if --f35E is 0: f64 = ((f35C nonzero ? f0F & 0xF :
  * f0F >> 4) << 8) and state = 5; else if --f350 is 0: state = 1; else when Stg_player_in_front_box(rec,
  * 0x40, 0x64) is nonzero: fAC = Stg_near_stand_anim(f02), f350 = 0x3C, state = 9. */
 void Stg_near_mode1_walk(StgRec *r) {
-    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
     if (--r->f35E == 0) {
         /* NEEDED (formlint): reread `r->f0F` x2 cached in a new local of the field's own type: 12 differing
          * lines, size 228 -> 216 B. */
@@ -678,7 +678,7 @@ void Stg_near_mode2_pick(StgRec *rec) {
 /* State 2 of near-actor mode 2 (the table of Stg_near_mode2_run): walks one frame of the to-and-fro leg.
  * When f362 is 0 with f35C 0 and f360 equal to f366 (f56 = f352), or f362 nonzero with f35C 0
  * and f360 equal to 1 (f56 = (f352 + 0x800) & 0xFFF), it sets pos from f354 and syncs f1C, f20,
- * f24 to pos << 16. Then it calls func_8002FEA4(rec, f44, 0, 0) and decrements f360: at 0 it
+ * f24 to pos << 16. Then it calls Actor_move_by_heading(rec, f44, 0, 0) and decrements f360: at 0 it
  * sets f64 = (f56 + 0x800) & 0xFFF, f35E = 1 - f35E and state = 1; else it decrements f350: at 0
  * state = 1, else when Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero fAC = Stg_near_stand_anim(f02), f350
  * = 0x3C and state = 6. */
@@ -709,7 +709,7 @@ snap:
         }
     }
 step:
-    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
     tail->f18--;
     if (tail->f18 == 0) {
         r->f64 = (r->f56 + 0x800) & 0xFFF;
@@ -731,7 +731,7 @@ step:
  * Bearing_step_toward_angle returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
  * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets Stg_near_stand_anim(f02),
- * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
+ * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and Actor_move_by_heading is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj) {
     StgSubTail *tail;
@@ -756,7 +756,7 @@ void Stg_turn_step(StgRec *obj) {
         return;
     }
     obj->f56 = (obj->f56 + (s16)turn) & 0xFFF;
-    func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
 }
 
 /* State 4 of near-actor mode 2 (the table of Stg_near_mode2_run); the same code as Stg_near_mode1_wait.
@@ -910,7 +910,7 @@ void Stg_wander_pick(StgRec *r) {
 /* State 2 of the wander mode: walks along the heading, kept inside the home box (at an edge it mirrors the heading and turns, state 5) until the countdown f350 ends; a player in front ends it (state 1, or for kind 0x2A the turn away, state 6).
  * When Stg_player_in_front_box(r, 0x40, 0x64) returns nonzero in its low byte, set state 6 (saving the
  * old state in f360 and fAC in f362) if f02 is 0x2A, else state 1, and return. Otherwise call
- * func_8002FEA4 with f44, then for the x axis (centre f354.x, range f35C) and the z axis (centre
+ * Actor_move_by_heading with f44, then for the x axis (centre f354.x, range f35C) and the z axis (centre
  * at +0x358, range f35E) clamp pos to the range when it lies outside; each clamp sets state 5,
  * f366 to 2, a new f64 target from f56 and adds 0xA to f350. Then f1C/f20/f24 = pos << 16, and
  * state becomes 1 when --f350 reaches 0. */
@@ -939,7 +939,7 @@ void Stg_wander_walk(StgRec *r) {
         r->state = 1;
         return;
     }
-    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
     lo = r->f354.x;
     half = r->f35C;
     cur = r->pos.x;
@@ -994,7 +994,7 @@ void Stg_wander_wait(StgRec *hdr) {
 /* State 4 of the wander mode: walks in a circle (heading + 0x80 a frame) until the countdown f350 ends; a player in front starts the turn away (state 6).
  * When Stg_player_in_front_box(r, 0x40, 0x64) is nonzero, save state in f360 and fAC in f362, set state
  * 6 and fAC = Stg_near_stand_anim(f02). Otherwise state becomes 1 when --f350 reaches 0, then call
- * func_8002FEA4 with f44 and add 0x80 to f56 (masked 0xFFF); the latter two run even when the
+ * Actor_move_by_heading with f44 and add 0x80 to f56 (masked 0xFFF); the latter two run even when the
  * countdown just ended. */
 void Stg_wander_circle(StgRec *r) {
     if (Stg_player_in_front_box(r, 0x40, 0x64)) {
@@ -1007,7 +1007,7 @@ void Stg_wander_circle(StgRec *r) {
         if (--r->f350 == 0) {
             r->state = 1;
         }
-        func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
         r->f56 = (r->f56 + 0x80) & 0xFFF;
     }
 }
@@ -1652,7 +1652,7 @@ void Museum_init_receptionist(StgRec *actor) {
     St1cMotion *motion = &((St1cMotionRec *)actor)->motion;
 
     actor->f00 |= 2;
-    func_8002F9C4((u8 *)actor, 0);
+    Table_lookup_entry_stage((u8 *)actor, 0);
     STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
     motion->rot2.x = 0;
     motion->rot.x = 0;
@@ -1875,7 +1875,7 @@ void Museum_step_relic_display(ObjHdr *hdr) {
     case 0:
         display->f00 |= 6;
         display->f03 = Museum_relic_display_keys[display->f0C];
-        func_8002F9C4((u8 *)display, &display->f03);
+        Table_lookup_entry_stage((u8 *)display, &display->f03);
         relic_index = display->f0C;
         display->f40 = ((relic_index == 5) ? 0x02800000 : 0x800000) | 0x8080;
         display->f38.x = Museum_relic_display_x[display->f0C * 4];

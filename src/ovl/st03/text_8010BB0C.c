@@ -207,7 +207,7 @@ extern SVECTOR St03_forest_script_walk_target;
 extern s16 D_801170A8;
 void Stg_forest_script_walk_on_cue(StgRec *rec);
 extern s32 St03_dialog_actor_reach_box;
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
@@ -554,11 +554,11 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance) {
 }
 
 s32 Map_test_point_outside(StgPos *);
-/* func_8002FEA4(rec, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero the record is freed with func_80031824 and 1 is returned. Otherwise
+/* Actor_move_by_heading(rec, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero the record is freed with func_80031824 and 1 is returned. Otherwise
  * *hit = func_8004B414(rec) and 0 is returned.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *hit. */
 s32 Stg_npc_move_or_free(StgRec *rec, u32 *hit) {
-    func_8002FEA4((u8 *) rec, (s32) rec->vel_x, (s32) rec->vel_y, 0);
+    Actor_move_by_heading((u8 *) rec, (s32) rec->vel_x, (s32) rec->vel_y, 0);
     if (Map_test_point_outside(&rec->pos) != 0) {
         func_80031824((u8 *) rec);
         return 1;
@@ -659,9 +659,9 @@ void St03_init_slow_walk_actor(StgRec *rec) {
     rec->f00 |= 2;
     sub = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     if (rec->f03 != 0) {
-        func_8002F9C4((u8 *)rec, &rec->f03);
+        Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     } else {
-        func_8002F9C4((u8 *)rec, 0);
+        Table_lookup_entry_stage((u8 *)rec, 0);
     }
     rec->scale_xy = 0x021A021A;
     STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
@@ -736,7 +736,7 @@ void Stg_advance_from_state_0_clear_fAC_b(StgRec *rec) {
 }
 
 u8 *func_80036294(s32 arg);
-void func_8002FEA4(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
+void Actor_move_by_heading(u8 *arg0, s32 arg1, s32 arg2, s32 arg3);
 
 /* Walks to the registered near object at speed 0x2C and plays the
  * step cue during the walk. Stops and sets 0x606 on arrival. */
@@ -766,7 +766,7 @@ void St03_step_slow_walk_to_near_object(StgRec *rec) {
     }
     turn = func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64);
     rec->f56 = (rec->f56 + turn) & 0xFFF;
-    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     if (rec->fA6 == 1) {
         Sound_queue_command(0x10A, 0, 0);
     }
@@ -815,7 +815,7 @@ void Stg_step_forest_cued_actor(ObjHdr *rec) {
     switch (((StgRec *)rec)->f08) {
     case 0:
         ((StgRec *)rec)->f00 |= 2;
-        func_8002F9C4((u8 *)rec, NULL);
+        Table_lookup_entry_stage((u8 *)rec, NULL);
         ((StgRec *)rec)->scale_xy = 0x021A021A;
         STG_SET_SCALEZ_COLOUR((StgRec *)rec, 0x21A, 0);
         ((StgRec *)rec)->f78 = 0;
@@ -836,7 +836,7 @@ void Stg_step_forest_cued_actor(ObjHdr *rec) {
             if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7)) {
                 Sound_queue_command_at(0x10B, &((StgRec *)rec)->pos);
             }
-            func_8002FEA4((u8 *)rec, (s32)((StgRec *)rec)->vel_x, 0, 0);
+            Actor_move_by_heading((u8 *)rec, (s32)((StgRec *)rec)->vel_x, 0, 0);
         }
         if (((StgRec *)rec)->f0D == 0) {
             func_80032488(rec);

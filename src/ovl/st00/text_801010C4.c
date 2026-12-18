@@ -50,7 +50,7 @@ extern Ent4 St00_event_transitions[]; /* the flag 0xFFFF ends the list */
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses */
 extern u8 St00_texture_frame_u[], St00_texture_frame_v[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
@@ -103,7 +103,7 @@ extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void Sce_flag_set(u32);
 void Backdrop_load_layers(u32 *);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 typedef struct {
@@ -778,17 +778,17 @@ void Stg_ruin_scene_replace_effects(TitleCtl *ctl) {
 }
 
 
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 
 /* Title controller: at its counter 0 the record f28 takes f09 = 2 and state 0, its byte f128 is set to 0xD, and
- * func_8002EE90(0x40, 0x80) is called. */
+ * Pool_apply_flags(0x40, 0x80) is called. */
 void St00_step_ruin_scene_cue_slot1_mode_2_pool_flags(TitleCtl *c) {
     if (c->f10 == 0) {
         /* c->f28 is re-read for each store, as in the original; caching it in the condition shrinks the function (84 -> 72 bytes) */
         PS1_P(StgRec, c->f28)->f09 = 2;
         PS1_P(StgRec, c->f28)->state = 0;
         PS1_P(StgRec, c->f28)->f128 = 0xD;
-        func_8002EE90(0x40, 0x80);
+        Pool_apply_flags(0x40, 0x80);
     }
 }
 
@@ -976,7 +976,7 @@ void Stg_actor_setup(StgRec *rec) {
     ((StgMove *)rec)->ang.x = 0;
     ((StgMove *)rec)->ang.y = 0;
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout */
@@ -1189,7 +1189,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 }
 
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as Stg_actor_approach_pick_attack's; the byte +0xA is the phase, 0 sets +0xAC = 1 and the group's +0x8 = 0 and falls into 1).
- * Phase 1 plays sound 0xB0 when +0xA6 is 1, turns +0x56 by the constant +0x66, moves the record (func_8002FEA4), takes func_8004B414's result into the group's +0x48 and the height
+ * Phase 1 plays sound 0xB0 when +0xA6 is 1, turns +0x56 by the constant +0x66, moves the record (Actor_move_by_heading), takes func_8004B414's result into the group's +0x48 and the height
  * +0x16 from func_80048E6C. A height more than 0x20 from +0x2E restores the motion block from its second copy and, like a +0x48 with bits 0xF00, sends the record to +0x9 = 1, +0xA = 0 and
  * +0xE = 4 (group flag 0x10 set) or 2; otherwise group flag 0x10 set also sets flag 1. */
 void Stg_actor_wander_walk(StgRec *rec) {
@@ -1207,7 +1207,7 @@ void Stg_actor_wander_walk(StgRec *rec) {
             Sound_queue_command_at(0xB0, &rec->pos);
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
-        func_8002FEA4((u8 *)rec, 0x34, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x34, 0, 0);
         *(s32 *)(group + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;

@@ -24,7 +24,7 @@ void Stg_dispatch_and_queue_contact(StgRec *rec) {
     Hit_queue_target((u8 *)rec);
 }
 
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void Shl08_register_collision(StgRec *rec);
 extern u8 Shl08_collision_bounds[0x1C];
 
@@ -35,7 +35,7 @@ extern u8 Shl08_collision_bounds[0x1C];
  * pos.y, pos.z = the halfwords at +0x1E, +0x22, +0x26 (the upper halves of the 16.16 coordinates),
  * copied also to the halfword at +0xAC, fAE and fB0; fix2/pos2 = fix/pos; the
  * 8-byte slots at +0xD4, +0xDC, +0xE4, +0xEC are all set to pos; fB4 = 0x808080;
- * func_8002F9C4(rec, 0). When f03 >= 0x80 and the words at +0xBC and fC0 are both 0:
+ * Table_lookup_entry_stage(rec, 0). When f03 >= 0x80 and the words at +0xBC and fC0 are both 0:
  * Nearobj_mask_clear(f0D) and f03 = 0. Then f0B = Weapon_get_slot_range(D_800B51B0, 8); f08 += 1;
  * Shl08_register_collision(rec); Sound_queue_command_at(0x12D, &pos). */
 /* Initializes an aimed shot with random spread, a matrix and four saved trail positions.
@@ -86,7 +86,7 @@ void Shl08_initialize_homing_shot(StgRec *rec) {
     *(StgPos *)((u8 *)rec + 0xE4) = *(StgPos *)((u8 *)rec + 0xDC); /* PS1-layout */
     *(StgPos *)((u8 *)rec + 0xEC) = *(StgPos *)((u8 *)rec + 0xE4); /* PS1-layout */
     rec->fB4 = 0x808080;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     if (rec->f03 >= 0x80 && (((StgRecWords *)rec)->wBC /* PS1-layout */ | (u32)rec->fC0) == 0) {
         Nearobj_mask_clear(rec->f0D);
         rec->f03 = 0;

@@ -24,7 +24,7 @@ void Shl_update_beam_transform(StgRec *rec);
 void Shl_append_beam_segments(StgRec *rec);
 s32 Shl_probe_beam_path(StgRec *rec);
 s32 Shl_test_beam_contact(StgRec *rec);
-void func_8002F9C4(u8 *rec, u8 *arg1);
+void Table_lookup_entry_stage(u8 *rec, u8 *arg1);
 extern u8 Shl0d_beam_step_factors[8];
 extern u8 Shl0d_beam_length_scales[8];
 extern s32 Shl0d_beam_contact_radii[8];
@@ -45,7 +45,7 @@ PS1_LAYOUT(Shl0dBeamLevel, 0x4);
 /* Init: Nearobj_mask_clear(f0D), then f08 = 1 and f09, state, f0B, f0C, f0D, f0E, f0F = 0, f00 |= 6, f06 |= 0x20. With
  * variant = byte 2 of the player's row 0xD: byte +0xBD = 8, +0xBE = Shl0d_beam_length_scales[variant], +0xBF = Shl0d_beam_step_factors[variant],
  * fC0 = Shl0d_beam_contact_radii[variant], fC4 = Weapon_get_slot_hit_value(D_800B51B0, 0xD), word +0xC8 = Shl0d_beam_width_scales[variant]. Then Shl_update_beam_transform(rec),
- * fB4 = 0x02808080, func_8002F9C4(rec, 0), clears the 16 words from +0xCC, f78 = Shl0d_beam_probe_vector, Shl_append_beam_segments(rec) and
+ * fB4 = 0x02808080, Table_lookup_entry_stage(rec, 0), clears the 16 words from +0xCC, f78 = Shl0d_beam_probe_vector, Shl_append_beam_segments(rec) and
  * Sound_queue_command_at(0x136, &pos). */
 /* State 0: seeds the beam from the variant in the player's slot-0xD row (widths,
  * lengths, contact value), builds its transform and contact segments, registers the
@@ -80,7 +80,7 @@ void Shl_initialize_segmented_beam(StgRec *rec) {
     *(s32 *)((u8 *)rec + 0xC8) = Shl0d_beam_width_scales[variant]; /* PS1-layout */
     Shl_update_beam_transform(rec);
     rec->fB4 = 0x02808080;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     for (i = 0; i < 16; i++) {
         *(s32 *)((u8 *)rec + 0xCC + i * 4) = 0; /* PS1-layout */
     }

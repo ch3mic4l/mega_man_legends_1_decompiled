@@ -437,7 +437,7 @@ void Stg_spawn_pass(void) {
                                     obj->f00 = 5;
                                     obj->f02 = 0x34;
                                     obj->f03 = rows[row].kind[which] >> 4;
-                                    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                                    Table_lookup_entry_stage((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
                                     obj->f0C = rows[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
@@ -748,7 +748,7 @@ void Stg_spawn_pass_nodes(void) {
                                 else
                                     o->f03 = 2;
                                 o->f0D = row->kind[1];
-                                func_8002F9C4((u8 *)o, (u8 *)o + 0xD); /* PS1-layout: the address of f0D as a byte pointer */
+                                Table_lookup_entry_stage((u8 *)o, (u8 *)o + 0xD); /* PS1-layout: the address of f0D as a byte pointer */
                                 o->f0C = row->kind[0];
                                 STG_SET_HALF_PAIR(o->pos.z, o->pos.w, 0x1000, 0);
                                 o->f1C = 0;
@@ -785,7 +785,7 @@ void Stg_spawn_pass_nodes(void) {
                                 else
                                     o->f03 = 2;
                                 o->f0D = row->kind[1];
-                                func_8002F9C4((u8 *)o, (u8 *)o + 0xD); /* PS1-layout: the address of f0D as a byte pointer */
+                                Table_lookup_entry_stage((u8 *)o, (u8 *)o + 0xD); /* PS1-layout: the address of f0D as a byte pointer */
                                 o->f0C = row->kind[0];
                                 STG_SET_HALF_PAIR(o->pos.z, o->pos.w, 0x1000, 0);
                                 o->f1C = 0;

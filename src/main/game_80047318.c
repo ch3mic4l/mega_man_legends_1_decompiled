@@ -25,14 +25,14 @@ void Effect_88_dispatch(u8 *effect) {
  * advances state and emits the distance-gated sound when appropriate. */
 #include "stgpos.h"
 /* PS1-exact ([P21], single-body form, TAIL-Q1b; ZERODIFF-Q1 (a), user 2026-12-16; was FUNCTIONAL): initializes the scale effect or its special spray variant. Builds byte-identical (m7-fablepass13: every arm of
- * the mode dispatch makes its own func_8002F9C4 call, and the child position is one eight-byte structure copy). The matrix
+ * the mode dispatch makes its own Table_lookup_entry_stage call, and the child position is one eight-byte structure copy). The matrix
  * reset goes through PS1_SET_BYTES_MATRIX and PS1_SET_BYTES_HALF and the two child copies through PS1_COPY_OVERLAP (F066-Q1 (a),
  * user 2026-12-05), but it takes no promoted tier: the body still holds about twenty other pointer casts over byte offsets of its
  * `u8 *` record, which [P4] refuses in a ps1-split body (m7-f066fm1, docs/hard/hard-m7-f066fm1.md, question F066FM-Q1).
  * Equivalence test: src/pc/functest/Effect_scale_start.c. */
 void Effect_scale_spray_init(u8 *rec);
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
-void func_8002F9C4(u8 *rec, u8 *mode);
+void Table_lookup_entry_stage(u8 *rec, u8 *mode);
 u8 *func_80031618(void);
 void Camera_set_shake_offset(s32 power);
 s32 Map_ground_height(s16 *pos);
@@ -106,10 +106,10 @@ void Effect_scale_start(u8 *rec) {
     PS1_SET_BYTES_HALF(rec + 0x18, 0);
     if (rec[3] & 0x80) {
         entry = 0;
-        func_8002F9C4(rec, (u8 *)&entry);
+        Table_lookup_entry_stage(rec, (u8 *)&entry);
     } else if (rec[3] /* PS1-layout */ & 0x20) {
         entry = 2;
-        func_8002F9C4(rec, (u8 *)&entry);
+        Table_lookup_entry_stage(rec, (u8 *)&entry);
         Camera_set_shake_offset(30);
         child = func_80031618();
         if (child != 0) {
@@ -129,23 +129,23 @@ void Effect_scale_start(u8 *rec) {
         switch (rec[3] /* PS1-layout */ & 15) {
         case 4:
             entry = 4;
-            func_8002F9C4(rec, (u8 *)&entry);
+            Table_lookup_entry_stage(rec, (u8 *)&entry);
             break;
         case 5:
             entry = 5;
-            func_8002F9C4(rec, (u8 *)&entry);
+            Table_lookup_entry_stage(rec, (u8 *)&entry);
             break;
         case 6:
             entry = 6;
-            func_8002F9C4(rec, (u8 *)&entry);
+            Table_lookup_entry_stage(rec, (u8 *)&entry);
             break;
         default:
             if ((s32)((u32)Map_ground_height((s16 *)(rec + 0x38 /* PS1-layout */)) - (u32)*(s16 *)(rec + 0x3A /* PS1-layout */)) < 30) {
                 entry = 0;
-                func_8002F9C4(rec, (u8 *)&entry);
+                Table_lookup_entry_stage(rec, (u8 *)&entry);
             } else {
                 entry = 1;
-                func_8002F9C4(rec, (u8 *)&entry);
+                Table_lookup_entry_stage(rec, (u8 *)&entry);
             }
             break;
         }

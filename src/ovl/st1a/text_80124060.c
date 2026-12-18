@@ -403,7 +403,7 @@ void MainGate_init_quad_actor_transform(StgRec *actor, void *unused, void *sub_d
     MainGateQuadTransform *transform = sub_data;
 
     actor->f00 |= 6;
-    func_8002F9C4((u8 *)actor, &actor->f03);
+    Table_lookup_entry_stage((u8 *)actor, &actor->f03);
     actor->f40 = 0x808080;
     transform->f00 = 0;
     transform->scale_y = 0x1000;
@@ -812,7 +812,7 @@ void Stg_object_matrix_step(ObjHdr *header) {
     switch (record->f08) {
     case 0:
         record->f00 |= 6;
-        func_8002F9C4((u8 *)record, &record->f03);
+        Table_lookup_entry_stage((u8 *)record, &record->f03);
         record->f40 = 0x808080;
         record->f08++;
         /* fallthrough */
@@ -1148,7 +1148,7 @@ void Stg_spawn_pass(void) {
                                     obj->f00 = 5;
                                     obj->f02 = 0x2F;
                                     obj->f03 = PS1_P(StgSpawnRow, rows)[row].kind[which] >> 4;
-                                    func_8002F9C4((u8 *)obj, &obj->f03);
+                                    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
                                     obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
@@ -1191,7 +1191,7 @@ void MainGate_step_kind_31_vertical_effect(ObjHdr *header) {
  * Variant zero starts with a vertical offset of 0x100. */
 void MainGate_init_kind_31_vertical_effect(StgRec *actor, void *unused_scene, void *unused_subrecord) {
     actor->f00 |= 6;
-    func_8002F9C4((u8 *)actor, NULL);
+    Table_lookup_entry_stage((u8 *)actor, NULL);
     actor->f40 = 0x808080;
     if (actor->f03 == 0) {
         actor->f38.y = 0x100;
@@ -1743,11 +1743,11 @@ void MainGate_set_companion_scale_and_yaw(StgRec *record) {
 }
 
 /* The common part of every kind-0x36 init (all eight St1a_kind_36_tile_pair_init_subtypes variants call it): f00 |= 6, registers the record in the stage bank
- * (func_8002F9C4), colour f40 = 0x808080, f0E = 0x20, then f08 = 1 with f09, state and f0B cleared. Same family as
+ * (Table_lookup_entry_stage), colour f40 = 0x808080, f0E = 0x20, then f08 = 1 with f09, state and f0B cleared. Same family as
  * MainGate_init_kind_37_common. */
 void MainGate_init_kind_36_common(StgRec *record) {
     record->f00 |= 6;
-    func_8002F9C4((u8 *)record, NULL);
+    Table_lookup_entry_stage((u8 *)record, NULL);
     record->f40 = 0x808080;
     record->f0E = 0x20;
     record->f08 = 1;
@@ -1913,7 +1913,7 @@ void MainGate_init_kind_37_particle_source(StgFx *h) {
     record->f02 = 0x16;
     record->f03 = 0;
     record->f00 |= 6;
-    func_8002F9C4((u8 *)record, &record->f03);
+    Table_lookup_entry_stage((u8 *)record, &record->f03);
     record->f02 = 0x37;
     record->f03 = 2;
     record->f40 = 0x2808080;
@@ -1943,7 +1943,7 @@ void MainGate_init_kind_37_variant_3(StgFx *effect) {
     record->f02 = 0x16;
     record->f03 = 1;
     record->f00 |= 6;
-    func_8002F9C4((u8 *)record, &record->f03);
+    Table_lookup_entry_stage((u8 *)record, &record->f03);
     record->f02 = 0x37;
     record->f03 = 3;
     record->f40 = 0x2C808080;

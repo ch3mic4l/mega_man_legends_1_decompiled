@@ -33,7 +33,7 @@ void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Stg_set_f89_low6(StgRec89 *arg0, s32 arg1);
 extern u32 St17_spark_group_kinds[];
 void Stg_spark_class_run(ObjHdr *arg0);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 extern u16 St17_table_roll_actor_angles[104];
@@ -55,7 +55,7 @@ void St17_step_table_roll_actor(ObjHdr *header) {
     case 0:
         actor->f03 = 1;
         actor->f00 |= 2;
-        func_8002F9C4((u8 *)actor, &actor->f03);
+        Table_lookup_entry_stage((u8 *)actor, &actor->f03);
         actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
         actor->f15E = 0x4210;
@@ -91,7 +91,7 @@ void St17_step_table_roll_actor(ObjHdr *header) {
     case 3:
         if (actor->fA4 == 8) {
             actor->f03 = 0;
-            func_8002F9C4((u8 *)actor, &actor->f03);
+            Table_lookup_entry_stage((u8 *)actor, &actor->f03);
             actor->scale_xy = 0x02000200;
             STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* same word-then-halfword pair as in case 0 */
             actor->f15E = 0x4210;
@@ -129,12 +129,12 @@ void St17_dispatch_timed_model_animation_phase(ObjHdr *hdr) {
     PS1_FN(StgFn, St17_timed_model_animation_phases[obj->f09])(obj);
 }
 
-/* f158 = 0x02000200, the word at f15C = 0x42100200, f00 |= 2, func_8002F9C4(rec, 0), func_800322A8(rec, 1, 0), f09 += 1. */
+/* f158 = 0x02000200, the word at f15C = 0x42100200, f00 |= 2, Table_lookup_entry_stage(rec, 0), func_800322A8(rec, 1, 0), f09 += 1. */
 void St17_init_timed_model_animation(StgRec *rec) {
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 = rec->f00 | 2;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     func_800322A8((u8 *)rec, 1, 0);
     rec->f09 = rec->f09 + 1;
 }
@@ -296,7 +296,7 @@ void St17_init_model_actor_work(StgRec *actor, s32 *state_words) {
     work->near_owner[1] = 0;
     Chase_init(work->chase, 0, 0);
     actor->f00 |= 2;
-    func_8002F9C4((u8 *)actor, 0);
+    Table_lookup_entry_stage((u8 *)actor, 0);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     actor->prev_anim_id = 0xFF;
@@ -416,7 +416,7 @@ void St17_step_air_battle_part(StgRec *part, s32 *work_words) {
     ((Stg17Sub308 *)work_words)->f0A = 0;
 }
 
-void func_8002FEA4(u8 *, s32, s32, s32);
+void Actor_move_by_heading(u8 *, s32, s32, s32);
 u8 *func_80031618(void);
 
 /* Steps the model actor's flight and emits a kind 5/type 0x80 effect
@@ -456,7 +456,7 @@ void St17_step_model_actor_flight(StgRec *actor, s32 *work_words) {
         actor->state = 2;
         return;
     case 1:
-        func_8002FEA4((u8 *)actor, actor->vel_z, 0, actor->vel_x);
+        Actor_move_by_heading((u8 *)actor, actor->vel_z, 0, actor->vel_x);
         distance_x = actor->pos.x;
         if (distance_x < 0) {
             distance_x = -distance_x;
@@ -483,7 +483,7 @@ void St17_step_model_actor_flight(StgRec *actor, s32 *work_words) {
             actor->vel_z = -0x400;
         }
         work->f0E++;
-        func_8002FEA4((u8 *)actor, actor->vel_z, actor->vel_y, 0);
+        Actor_move_by_heading((u8 *)actor, actor->vel_z, actor->vel_y, 0);
         if (actor->pos.y >= -0x7F) {
             work->f04 |= 1;
         }

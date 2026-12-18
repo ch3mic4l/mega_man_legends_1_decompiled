@@ -43,7 +43,7 @@ typedef struct {
 } St06RouteEventRec;
 PS1_LAYOUT(St06RouteEventRec, 0xF0);
 
-/* Switch on the byte at record +0xEC (fEC; sub = record +0xCC, so sub+0x20 is fEC, sub+0x22 and +0x23 are bytes at +0xEE and +0xEF); the state byte is the step counter. Case 2: step 0 waits for D_80098A58 to have no 0x08000000, then func_80053A08(0, 0x17), f44 = 0; step 1 waits for +0xEE mask 1 clear and the same flag clear, then Cd_enqueue_7_id(0x140006); step 2 func_80053A08(0, 0x16); step 3 waits for the flag clear, then f09 = 0, Sound_queue_command_at(0x17C, pos), f44 = 0, Stg_route_aim_point(r), state = 0. Cases 5, 7 and 10: when the +0xEE mask (2, 4 or 8) is clear the state advances, otherwise Sound_queue_command_at(0x17D, pos) once (guarded by the byte at +0xEF) and f44 = 0; when the state is nonzero afterwards: f09 = 0, Sound_queue_command_at(0x17C, pos) when f44 is 0, +0xEF = 0, Stg_route_aim_point(r), state = 0 (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: step 0 plays 0x17D once, then waits for the flag clear, func_80053A08(0, 0x18) and sets the words at +0xDC and +0xE0 from Math_distance_3s16_rec on two rows of St06_route_segment_origins; step 1 f09 = 4, Sound_queue_command_at(0x17B, pos); later steps count the byte at +0xED down, then f09 = 1, f4C = 0xF, Sound_queue_command_at(0x17E, pos), state = 0. Case 13: while f44 > 0, func_8002FEA4(r, f44, 0, 0) and f44 -= f4C; then f03 = 1, f44/f08/f09/state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0. Default: f09 = 0, Stg_route_aim_point(r).
+/* Switch on the byte at record +0xEC (fEC; sub = record +0xCC, so sub+0x20 is fEC, sub+0x22 and +0x23 are bytes at +0xEE and +0xEF); the state byte is the step counter. Case 2: step 0 waits for D_80098A58 to have no 0x08000000, then func_80053A08(0, 0x17), f44 = 0; step 1 waits for +0xEE mask 1 clear and the same flag clear, then Cd_enqueue_7_id(0x140006); step 2 func_80053A08(0, 0x16); step 3 waits for the flag clear, then f09 = 0, Sound_queue_command_at(0x17C, pos), f44 = 0, Stg_route_aim_point(r), state = 0. Cases 5, 7 and 10: when the +0xEE mask (2, 4 or 8) is clear the state advances, otherwise Sound_queue_command_at(0x17D, pos) once (guarded by the byte at +0xEF) and f44 = 0; when the state is nonzero afterwards: f09 = 0, Sound_queue_command_at(0x17C, pos) when f44 is 0, +0xEF = 0, Stg_route_aim_point(r), state = 0 (case 10 then calls Cd_enqueue_7_id(0x140009)). Case 12: step 0 plays 0x17D once, then waits for the flag clear, func_80053A08(0, 0x18) and sets the words at +0xDC and +0xE0 from Math_distance_3s16_rec on two rows of St06_route_segment_origins; step 1 f09 = 4, Sound_queue_command_at(0x17B, pos); later steps count the byte at +0xED down, then f09 = 1, f4C = 0xF, Sound_queue_command_at(0x17E, pos), state = 0. Case 13: while f44 > 0, Actor_move_by_heading(r, f44, 0, 0) and f44 -= f4C; then f03 = 1, f44/f08/f09/state = 0, D_800C1B89 = 0xC, D_800C1B8A = 0. Default: f09 = 0, Stg_route_aim_point(r).
  * Slot 3 of the route actor's mode table St06_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
 void Stg_route_point_event(StgRec *r) {
     St06RouteEventCC *route;
@@ -164,7 +164,7 @@ settle:
         break;
     case 13:
         if (r->vel_x > 0) {
-            func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+            Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
             r->vel_x = (u16)r->vel_x - (u16)r->accel_x;
         } else {
             r->f03 = 1;
@@ -299,7 +299,7 @@ void Stg_facing_actor_run(StgRec *r) {
 }
 
 /* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py). */
-/* Set-up: keeps pos at +0xAC, clears the rotation and motion words, sets f00 mask 0x06, calls func_8002F9C4, points f78/f10 at
+/* Set-up: keeps pos at +0xAC, clears the rotation and motion words, sets f00 mask 0x06, calls Table_lookup_entry_stage, points f78/f10 at
  * St06_route_and_facing_collision_bounds/St06_route_and_facing_reach_box and starts at f08 3 when f0D is set, else 1.
  * Slot 0 of the facing actor's f08 table St06_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
 void Stg_facing_actor_init(StgRec *rec) {
@@ -313,7 +313,7 @@ void Stg_facing_actor_init(StgRec *rec) {
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->f78 = (s32)PS1_A(St06_route_and_facing_collision_bounds);
     rec->f10 = (s32)PS1_A(St06_route_and_facing_reach_box);
     if (rec->f0D != 0) {
@@ -405,12 +405,12 @@ void St06_dispatch_child_scale_matrix(ObjHdr *hdr) {
     PS1_FN(StgFn, St06_child_scale_matrix_handlers[obj->f08])(obj);
 }
 
-/* f00 |= 6, func_8002F9C4(r, NULL); f8C, f94 = 0x200; f9C = 0x200; f90, f98 = 0; then f9C's low halfword = 0x400; f08 += 1; RotMatrixYXZ(rot at +0x54, local matrix), MulMatrix2(local matrix, matrix at +0x8C). */
+/* f00 |= 6, Table_lookup_entry_stage(r, NULL); f8C, f94 = 0x200; f9C = 0x200; f90, f98 = 0; then f9C's low halfword = 0x400; f08 += 1; RotMatrixYXZ(rot at +0x54, local matrix), MulMatrix2(local matrix, matrix at +0x8C). */
 void St06_init_child_scale_matrix(StgRec *r) {
     MATRIX rot;
 
     r->f00 |= 6;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     r->f8C = 0x200;
     r->f94 = 0x200;
     r->f9C = 0x200; /* matching: the full word is stored first, then its low half is overwritten with 0x400 below; one final-value store changes nine lines and the size */
@@ -493,7 +493,7 @@ void Stg_step_city_hall_kind29_path(ObjHdr *header) {
         Stg_fx_matrix_build((StgFx *)obj, 0x200);
         obj->f02 = 4;
         obj->f03 = 8;
-        func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the byte pair at 0x03 */
+        Table_lookup_entry_stage((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the byte pair at 0x03 */
         obj->f02 = 0x29;
         obj->f08 = obj->f08 + 1;
         return;
@@ -521,7 +521,7 @@ void Stg_step_city_hall_kind29_path(ObjHdr *header) {
             obj->f56 += St06_kind_29_path_turns[waypoint * 2];
             obj->f0D--;
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         obj->pos.y = func_80048E6C((u8 *)obj);
         obj->f20 = (u32)obj->pos.y << 16;
         Stg_fx_matrix_build((StgFx *)obj, 0x200);

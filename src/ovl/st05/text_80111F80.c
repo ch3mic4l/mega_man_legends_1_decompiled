@@ -68,7 +68,7 @@ void Stg_run_row_handler(StgHdlRec *arg0);
 void St05_idle_shared_title_cue(TitleCtl *arg0);
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
@@ -213,7 +213,7 @@ void St05_scene_cue_message_78_then_fade(TitleCtl *h);
 void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 extern s32 St05_message_78_scene_cues;
 void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
@@ -284,7 +284,7 @@ extern u32 St05_hopper_b_handlers[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 St05_hopper_b_collision_bounds[];
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_C644(StgRec *h);
@@ -544,7 +544,7 @@ void St05_turn_to_point_ahead_of_linked_object(StgRec *obj) {
 }
 
 extern u32 St05_paired_throw_object;
-void func_8002FEA4(u8 *, s32, s32, s32);
+void Actor_move_by_heading(u8 *, s32, s32, s32);
 u8 *func_80031618(void);
 /* Starts the throw animation and releases the linked companion when the countdown reaches 0x2B.
  * On expiry it tries to spawn a follow-up effect and may release the source actor. A full
@@ -575,7 +575,7 @@ void Stg_step_companion_throw(StgRec *obj) {
             PS1_P_LOW(StgRec, sub->companion)->f1C = (u32)PS1_P_LOW(StgRec, sub->companion)->pos.x << 16;
             PS1_P_LOW(StgRec, sub->companion)->f20 = (u32)PS1_P_LOW(StgRec, sub->companion)->pos.y << 16;
             PS1_P_LOW(StgRec, sub->companion)->f24 = (u32)PS1_P_LOW(StgRec, sub->companion)->pos.z << 16;
-            func_8002FEA4(PS1_P_LOW(u8, sub->companion), -0x300, -0x400, 0);
+            Actor_move_by_heading(PS1_P_LOW(u8, sub->companion), -0x300, -0x400, 0);
             Sound_queue_command_at(0xE4, &obj->pos);
         }
         sub->f4.h--;
@@ -1214,7 +1214,7 @@ void Stg_init_actor_companion(StgRec *obj) {
         obj->f20 = (u32)ground << 16;
     }
     obj->f15E = 0x4210;
-    func_8002F9C4((u8 *)obj, &obj->f03);
+    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);

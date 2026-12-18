@@ -215,7 +215,7 @@ extern SVECTOR St03_forest_script_walk_target;
 extern s16 D_801170A8;
 void Stg_forest_script_walk_on_cue(StgRec *rec);
 extern s32 St03_dialog_actor_reach_box;
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
@@ -314,7 +314,7 @@ void Stg_walker_step(StgRec *obj) {
                 func_800322A8((u8 *)obj, 1, 0);
             }
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         hit = func_8004B414((u8 *)obj);
         Stg_walker_fall_to_ground(obj, hit);
         limit = obj->f0D;
@@ -365,7 +365,7 @@ void Stg_walker_step(StgRec *obj) {
             break;
         }
     case 15:
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         sub->countdown = sub->countdown - 1;
         if (sub->countdown == 0) {
@@ -487,7 +487,7 @@ extern s16 D_800B5206[];
 /* The Stg_walker_slide_on_player_heading family (same asm, tools/families.py --extent; m7-extfam1 r1): also st08, st10, st12, st13, st1b. */
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
- * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
+ * and resets to state 0 when fA7 < 0. Calls Actor_move_by_heading, func_8004B414, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
  * The same function as st10's Stg_walker_slide_on_player_heading (identical asm: tools/families.py).
  * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
 void Stg_walker_slide_on_player_heading(StgRec *rec) {
@@ -518,7 +518,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
             }
             break;
         }
-        func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
         contact = func_8004B414((u8 *)rec);
         if (contact != 0) {
             Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
@@ -554,7 +554,7 @@ extern s16 Fade_timer;
 /* Switch on f09 with pl = the player record. 0: when func_80042238(pl) is non-zero: pl->kind = 3, pl->f09 = 0, the word at pl+0xC (f0C, f0D, two pad bytes) cleared, f09++.
  * 1: pl->f448 = 0x30, f09++, falls into 2. 2: when Fade_timer == 0: Player_post_request on pos with (2, 0, 5), f44 = 0x200, f56 = 0xA8C, f00 |= 2, the steering countdown (StgSteerSub countdown, at +0x34C) = 0xB4,
  * pos/pos2/the steering target (at +0x36C) and fix/fix2 are set from the player's pos and fix, pos.y -= 0x32, f09++. 3: countdown--, f09++ when it reaches 0, falls into 4.
- * 4: func_8002FEA4(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] == 0: Actor_work_clear(pl), pl->f00 |= 2, Sce_flag_set(0x239), f08 = 1, f09 = 0.
+ * 4: Actor_move_by_heading(rec, f44, 0, 0), Stg_walker_fall_to_ground(rec, func_8004B414(rec)); when D_800987B0[0] == 0: Actor_work_clear(pl), pl->f00 |= 2, Sce_flag_set(0x239), f08 = 1, f09 = 0.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the countdown == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -596,7 +596,7 @@ void Stg_walker_appear_at_player(StgRec *rec) {
         }
         /* fallthrough */
     case 4:
-        func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
         Stg_walker_fall_to_ground(rec, func_8004B414((u8 *)rec));
         if (D_800987B0[0] == 0) {
             Actor_work_clear((u8 *)pl);
@@ -896,7 +896,7 @@ void St03_forest_actor_run(ObjHdr *obj) {
 void St03_forest_waypoint_actor_update(StgRec *obj);
 
 /* Mode 0 of St03_forest_actor_handlers, the forest actor's set-up (the twin of Stg_route_actor_init): the flag byte gets bits 1 and 2, the position (+0x14) is copied to +0xAC, the angles, speeds and the
- * words at +0x44, +0x48 and +0x78 are cleared, func_8002F9C4 is given a zero byte, the step and phase bytes (f08, f09) are set from the kind byte f03 (0: 1 and 0; 1 and 2:
+ * words at +0x44, +0x48 and +0x78 are cleared, Table_lookup_entry_stage is given a zero byte, the step and phase bytes (f08, f09) are set from the kind byte f03 (0: 1 and 0; 1 and 2:
  * 1 and 1), the colour is 0x808080, the matrix at +0x8C is built from the angles with a scale of 0x200, and the object runs St03_forest_waypoint_actor_update once. */
 void St03_forest_actor_init(StgRec *obj) {
     u8 zero = 0;
@@ -908,7 +908,7 @@ void St03_forest_actor_init(StgRec *obj) {
     obj->rot_z = 0;
     STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
-    func_8002F9C4((u8 *)obj, &zero);
+    Table_lookup_entry_stage((u8 *)obj, &zero);
     obj->f6E = 0x400;
     obj->fBC = 0;
     obj->f78 = 0;
@@ -978,7 +978,7 @@ void Stg_step_forest_actor_bounce(StgRec *rec) {
             speed = rec->vel_y + rec->accel_y;
             rec->vel_y = speed;
             ((StgMove *)rec)->fix.y += (s32)((u32)speed << 12);
-            func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+            Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
             break;
         }
         rec->state++;
@@ -993,7 +993,7 @@ void Stg_step_forest_actor_bounce(StgRec *rec) {
         speed = rec->vel_y + rec->accel_y;
         rec->vel_y = speed;
         ((StgMove *)rec)->fix.y += (s32)((u32)speed << 12);
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         break;
     }
 }
@@ -1011,7 +1011,7 @@ extern u32 St03_forest_waypoint_arrival_distances_sq[];
 extern u32 St03_forest_waypoint_turn_limits[];
 
 /* State 0: state++, f44 = St03_forest_waypoint_speeds[f0D * 8] and the halfwords at +0xCA, +0xCC, +0xCE = St03_forest_waypoint_x/y/z[f0C * 8] (a target point), then falls into state 1.
- * State 1: f56 = (f56 + func_80031BEC(pos, target, f56, St03_forest_waypoint_turn_limits[f0C * 4])) & 0xFFF, func_8002FEA4(rec, f44, 0, 0); when the squared x/z distance from pos
+ * State 1: f56 = (f56 + func_80031BEC(pos, target, f56, St03_forest_waypoint_turn_limits[f0C * 4])) & 0xFFF, Actor_move_by_heading(rec, f44, 0, 0); when the squared x/z distance from pos
  * to the target is below St03_forest_waypoint_arrival_distances_sq[f0C * 4], state++. States 2 and up do nothing. */
 void Stg_step_forest_script_waypoint(StgRec *rec) {
     s32 dx;
@@ -1032,7 +1032,7 @@ void Stg_step_forest_script_waypoint(StgRec *rec) {
         *(u16 *)((u8 *)rec + 0xCE) = St03_forest_waypoint_z[rec->f0C * 8]; /* PS1-layout */
     }
     rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)((u8 *)rec + 0xCA), rec->f56, St03_forest_waypoint_turn_limits[rec->f0C * 4])) & 0xFFF; /* PS1-layout */
-    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     dx = ((StgMove *)rec)->pos.x - *(s16 *)((u8 *)rec + 0xCA); /* PS1-layout */
     dz = ((StgMove *)rec)->pos.z - *(s16 *)((u8 *)rec + 0xCE); /* PS1-layout */
     if ((u32)(dx * dx + dz * dz) < St03_forest_waypoint_arrival_distances_sq[rec->f0C * 4]) {
@@ -1040,7 +1040,7 @@ void Stg_step_forest_script_waypoint(StgRec *rec) {
     }
 }
 
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 
 /* The frame counter halfword at 0xC0 (the low half of StgRec fC0), read unsigned (lhu) and tested as (s16) < 0 after its decrement:
  * St03_step_timed_actor_fall, Stg_step_forest_actor_bounce (hop_fields[2]) and Stg_route_phase_pause (p[2]) count it down;
@@ -1074,7 +1074,7 @@ void St03_step_timed_actor_fall(StgRec *rec) {
     speed = rec->vel_y + rec->accel_y;
     rec->vel_y = speed;
     ((StgMove *)rec)->fix.y += (s32)((u32)speed << 12);
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
     frames_left = ((St03FramesRec *)rec)->frames - 1;
     ((St03FramesRec *)rec)->frames = frames_left;
     if ((s16)frames_left < 0) {
@@ -1109,7 +1109,7 @@ void Stg_waypoint_actor_run(ObjHdr *h) {
 extern u32 St03_waypoint_actor_collision_bounds[];
 
 /* Set-up: pos (8 bytes at +0x14) is copied to +0xAC, the words at +0x44, +0x48, +0x54, +0x58, +0x64, +0x74 and f70 are cleared, f54 = f58 = 0, f00 |= 4,
- * f56 = (f0C << 9) & 0xE00, func_8002F9C4(rec, 0), fBC = fC0 = 0, RotMatrixYXZ of the rotation at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis, f6E = 0x400,
+ * f56 = (f0C << 9) & 0xE00, Table_lookup_entry_stage(rec, 0), fBC = fC0 = 0, RotMatrixYXZ of the rotation at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis, f6E = 0x400,
  * f78 = PS1_A(St03_waypoint_actor_collision_bounds), f10 = 0, f08 = 1, f09 = 0, the halfword holding the state and f0B = 0, fB4 = 0x808080. */
 void Stg_waypoint_actor_init(StgRec *rec) {
     MATRIX *mat;
@@ -1131,7 +1131,7 @@ void Stg_waypoint_actor_init(StgRec *rec) {
     rec->rot_z = 0;
     rec->f00 = old_f00 | 4;
     rec->f56 = ((u32)low_f0C << 9) & 0xE00;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     mat = &((St03DrawRec *)rec)->mat;
     rec->fBC = 0;
     rec->fC0 = 0;
@@ -1263,7 +1263,7 @@ void Stg_follow_waypoint_route(StgRec *rec) {
         rec->vel_z = turn * 4;
         rec->rot_z = ((u32)turn << 0x13) >> 0x14;
         rec->f56 = (rec->f56 + turn) & 0xFFF;
-        func_8002FEA4((u8 *)rec, rec->vel_x, 0, rec->vel_z);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, rec->vel_z);
         w = t->w;
         h = t->h;
         /* Both offsets are computed before the first test (one basic block): as part of the && operands cc1 places the second one after the branch. */
@@ -1385,7 +1385,7 @@ void Stg_route_actor_run(StgFx *fx) {
 extern u8 St03_route_and_facing_collision_bounds[];
 extern u8 St03_route_and_facing_reach_box[];
 void Stg_route_actor_step(u8 *);
-/* Set-up: pos is copied to +0xAC, f54 = f56 = f58 = 0, the words at +0x44, +0x48, +0x64, +0x74 and f70 are cleared, f4C = 2, func_8002F9C4(rec, NULL), the byte at +0xEC = 1,
+/* Set-up: pos is copied to +0xAC, f54 = f56 = f58 = 0, the words at +0x44, +0x48, +0x64, +0x74 and f70 are cleared, f4C = 2, Table_lookup_entry_stage(rec, NULL), the byte at +0xEC = 1,
  * the halfword at +0xEA = 0x140, RotMatrixYXZ of the rotation at +0x54 into the matrix at +0x8C scaled by 0x200 on each axis, f6E = 0x400, f78 = PS1_A(St03_route_and_facing_collision_bounds),
  * f10 = PS1_A(St03_route_and_facing_reach_box), f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE = 0xF, the bytes +0xEF..+0xF2 = 0; then calls Stg_route_actor_step(rec).
  * Slot 0 of the route actor's four-entry f08 table St03_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
@@ -1403,7 +1403,7 @@ void Stg_route_actor_init(u8 *h) {
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->accel_x = 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     ((RouteActor *)rec)->route.point = 1;
     *(s16 *)((u8 *)rec + 0xEA) = 0x140; /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)&((StgMove *)rec)->rot, &((St03DrawRec *)rec)->mat);
@@ -1543,7 +1543,7 @@ void Stg_route_aim_point(StgRec *rec) {
 }
 
 void Stg_route_actor_hit_on_contact(StgMove *mv);
-/* When f44 differs from the halfword at +0xEA it grows by f4C (once per call). Calls func_8002FEA4(rec, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec), moves the word at +0xDC to +0xE0 and stores
+/* When f44 differs from the halfword at +0xEA it grows by f4C (once per call). Calls Actor_move_by_heading(rec, f44, 0, 0) and Stg_route_actor_hit_on_contact(rec), moves the word at +0xDC to +0xE0 and stores
  * Math_distance_3s16_rec(pos, St03_route_points + i * 8) at +0xDC (i = the byte at +0xEC). When the old value is below the new one, i++: when i is then 0xD, f09 = 3, f4C = 0x200 and Sound_queue_command_at(0x180, pos);
  * otherwise (i not 0xD) f09 = 2, the halfword at +0xE4 = Bearing_between_svec(pos, St03_route_points + i * 8) & 0xFFF, the halfword at +0xE6 = |f56 - that| & 0xFFF (0x1000 minus it from 0x800 up)
  * and the halfword at +0xE8 = half of the one at +0xE6.
@@ -1565,7 +1565,7 @@ void Stg_route_walk_to_point(StgRec *rec) {
     if (f44v != *(s16 *)(raw + 0xEA) /* PS1-layout */) {
         rec->vel_x = f44v + (u16) rec->accel_x;
     }
-    func_8002FEA4((u8 *)rec, (s32) rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, (s32) rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *) rec);
     pos = (u8 *)&rec->pos;
     *(s32 *)(raw + 0xE0) /* PS1-layout */ = *(s32 *)(raw + 0xDC) /* PS1-layout */;
@@ -1639,7 +1639,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     } else {
         rec->vel_x = rec->vel_x + rec->accel_x;
     }
-    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = Bearing_between_svec(&((RouteActor *)rec)->position,
                                           PS1_P(SVECTOR, PS1_A(St03_route_points) + route->point * sizeof(SVECTOR))) & 0xFFF;

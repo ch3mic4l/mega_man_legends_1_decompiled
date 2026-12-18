@@ -21,7 +21,7 @@ s32 Stg_interactive_object_facing_test(StgRec *);
 
 /* The state handler of an interactive stage object in st1d (PS1-layout: the group flags are the halfword at +0x308), state byte +8: 0 runs Stg_interactive_object_setup and goes on; 1 picks
  * animation 0, or animation 2 (speed 0x10) with group flag 2 set, by Stg_interactive_object_available; 2 waits until the player is bound to the record (PL_WORK f184) and Stg_interactive_object_facing_test answers
- * nonzero; 3 takes the player (func_80042238, his state 3, animation 0x30, func_8002EE90(0x3FE, 1)) and marks the record; 5 and 8 play animations 1 and 2 with sounds 0x103 and 0x104
+ * nonzero; 3 takes the player (func_80042238, his state 3, animation 0x30, Pool_apply_flags(0x3FE, 1)) and marks the record; 5 and 8 play animations 1 and 2 with sounds 0x103 and 0x104
  * until the group flag 2 comes up; 7 acts by the signed bytes +0xD, +0xE and +0xC (Player_post_request, Moji_start_row_message, scene flag 0x400 + byte +0xC); 6 and 9 step the animation,
  * moving on when the signed byte +0xA7 goes negative; 10 releases the player and clears group flag 2, back to state 1. Every state ends with func_80051B68 and the
  * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
@@ -60,7 +60,7 @@ void Stg_interactive_object_state(StgRec *rec) {
             pl->f09 = 0;
             pl->f448 = 0x30;
             PS1_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
-            func_8002EE90(0x3FE, 1);
+            Pool_apply_flags(0x3FE, 1);
             rec->f00 |= 1;
             rec->f06 |= 1;
             rec->f08++; /* `++`: as `rec->f08 = rec->f08 + 1`, 11 differing lines (the loads of f00 and f06 come after the stores) */
@@ -129,7 +129,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         func_80032488(rec);
         break;
     case 10:
-        func_8002EE90(0x3FE, 2);
+        Pool_apply_flags(0x3FE, 2);
         Actor_work_clear((u8 *)pl);
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
@@ -414,7 +414,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
         spawned->f00 = 3;
         spawned->f02 = 6;
         spawned->f03 = 0;
-        func_8002FEA4((u8 *)rec, 0x6E, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x6E, 0, 0);
         rec_move->pos.y -= 0x3C;
         spawned_move->pos = rec_move->pos;
         spawned_move->fix.x = (s32)((u32)spawned_move->pos.x << 0x10);

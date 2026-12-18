@@ -440,18 +440,18 @@ void St14_dispatch_spinning_object(ObjHdr *hdr) {
 }
 
 extern u32 St14_spin_object_effects[];
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 
-/* Init: f00 |= 6; func_8002F9C4(rec, rec + 3); f40 = 0x02808080; word +0x4C = 0.
+/* Init: f00 |= 6; Table_lookup_entry_stage(rec, rec + 3); f40 = 0x02808080; word +0x4C = 0.
  * If f03 == 0: 7 times func_80031618(); a non-NULL slot is stored in St14_spin_object_effects[i] with bytes 0 = 1, 2 = 0x18, 3 = 0, 0xC = f01.
- * Then Pool_take_classE0_object(): a non-NULL slot gets bytes 0 = f00, 2 = f02, 3 = 1, 0xC..0xF = 0, 8++, halfwords at 0x38, 0x3A, 0x3C = f38.x, .y, .z, func_8002F9C4(slot, slot + 3), words 0x40 = 0x2C808080, 0x4C = 0; the record gets f0D++ and its word at +0x48 = the slot address. f08++. */
+ * Then Pool_take_classE0_object(): a non-NULL slot gets bytes 0 = f00, 2 = f02, 3 = 1, 0xC..0xF = 0, 8++, halfwords at 0x38, 0x3A, 0x3C = f38.x, .y, .z, Table_lookup_entry_stage(slot, slot + 3), words 0x40 = 0x2C808080, 0x4C = 0; the record gets f0D++ and its word at +0x48 = the slot address. f08++. */
 void Stg_spin_object_init(StgRec *rec) {
     u32 i;
     u8 *o;
     u8 *o2;
 
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout: the sub-record at +3 */
+    Table_lookup_entry_stage((u8 *)rec, (u8 *)rec + 3); /* PS1-layout: the sub-record at +3 */
     rec->f40 = 0x02808080;
     OW((u8 *)rec, 0x4C) = 0; /* PS1-layout */
     if (rec->f03 == 0) {
@@ -482,7 +482,7 @@ void Stg_spin_object_init(StgRec *rec) {
         OH(o2, 0x38) = rec->f38.x;
         OH(o2, 0x3A) = rec->f38.y;
         OH(o2, 0x3C) = rec->f38.z;
-        func_8002F9C4(o2, o2 + 3);
+        Table_lookup_entry_stage(o2, o2 + 3);
         OW(o2, 0x40) = 0x2C808080;
         OW(o2, 0x4C) = 0;
         o2[8]++;
@@ -556,7 +556,7 @@ extern u8 St14_entry_object_alternate_reach_box[];
 void Stg_entry_object_step(StgRec *arg0);
 
 /* Setup of a stage entry object (the same body as st0e Stg_init_entry_object and the twins in st13 and st14): sets the matrix at +0x18 to a scale of 0x1000, turns it by the
- * heading f0F (RotMatrixYXZ) and registers the object (func_8002F9C4). In the stages 0xE, 0x14 and 0x13 it either marks the object as used (f05 low nibble set, or the saved
+ * heading f0F (RotMatrixYXZ) and registers the object (Table_lookup_entry_stage). In the stages 0xE, 0x14 and 0x13 it either marks the object as used (f05 low nibble set, or the saved
  * flag D_800C1CA4 set: state 0, f38.y set to -0x181 or -1, f0E = 8) or, when the player stands on the object's x and z, puts the player at the object (position, saved
  * position, heading + 0x800), starts the effect func_80048EA4 with sound 0x176, sets f0E = 8, f09 = 2 and D_800C1CA4 = 1 (not when the player kind is already 3). In the other
  * stages it picks the table by the sign of f0F and applies the saved offsets D_800C1CAA, CA6 and CA8 to f38.y. The object is unidentified. */
@@ -594,9 +594,9 @@ void Stg_init_entry_object(StgRec *obj) {
     pl = (PL_WORK *)D_800B51B0;
     p2c = (u8 *)obj + 0x2C; /* PS1-layout: f2C and the halfword at +0x32 */
     if (Game_stage[0] == STAGE_CARDON_RUINS) {
-        func_8002F9C4((u8 *)obj, NULL);
+        Table_lookup_entry_stage((u8 *)obj, NULL);
     } else {
-        func_8002F9C4((u8 *)obj, (u8 *)obj + 0xC); /* PS1-layout */
+        Table_lookup_entry_stage((u8 *)obj, (u8 *)obj + 0xC); /* PS1-layout */
     }
     obj->f0B = obj->f0D;
     if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
@@ -1028,7 +1028,7 @@ void St14_dispatch_burst_object(StgFx *hdr) {
 
 void Stg_dispatch_held_burst_phase(StgRec *arg0);
 /* Init: the matrix at +0x18 gets 0x1000 in the words at +0x18, +0x20, +0x28 and 0 in the words at +0x1C, +0x24, +0x2C, +0x30, +0x34; the halfwords at +0x30, +0x32, +0x34 = 0; byte 0 |= 6.
- * RotMatrixYXZ(vector at +0x30, matrix at +0x18); func_8002F9C4(rec, rec + 3); f08 = 1, f09 = 0; word +0x40 = 0x2C808080; Stg_dispatch_held_burst_phase(rec). */
+ * RotMatrixYXZ(vector at +0x30, matrix at +0x18); Table_lookup_entry_stage(rec, rec + 3); f08 = 1, f09 = 0; word +0x40 = 0x2C808080; Stg_dispatch_held_burst_phase(rec). */
 void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
     /* PS1-layout: identity matrix at +0x18..+0x34, angles at +0x30..+0x34,
@@ -1046,7 +1046,7 @@ void Stg_burst_object_init(StgRec *r) {
     *(u16 *)(b + 0x34) = 0;
     *b |= 6;
     RotMatrixYXZ((SVECTOR *)(b + 0x30) /* PS1-layout */, (MATRIX *)(b + 0x18) /* PS1-layout */);
-    func_8002F9C4(b, b + 3 /* PS1-layout: record flags byte +3 */);
+    Table_lookup_entry_stage(b, b + 3 /* PS1-layout: record flags byte +3 */);
     *(u8 *)(b + 8) = 1;
     *(u8 *)(b + 9) = 0;
     *(u32 *)(b + 0x40) = 0x2C808080;
@@ -1067,14 +1067,14 @@ void St14_defer_classE0_free_2EC4(StgRec *rec) {
 
 extern s8 D_800B5226;
 extern u32 D_800B5270;
-/* If D_800B5226 != 0 and D_800B5270 equals this record's address: f09 = 1, f03 = 2, Sound_queue_command_at(0x113, &f38), func_8002F9C4(rec, &f03), f0D = 0x1E. Always func_80051B68(rec, 5, -1, 0). */
+/* If D_800B5226 != 0 and D_800B5270 equals this record's address: f09 = 1, f03 = 2, Sound_queue_command_at(0x113, &f38), Table_lookup_entry_stage(rec, &f03), f0D = 0x1E. Always func_80051B68(rec, 5, -1, 0). */
 void Stg_burst_object_wait_hold(StgRec *rec) {
     if (D_800B5226 != 0) {
         if (D_800B5270 == PS1_A(rec)) {
             rec->f09 = 1;
             rec->f03 = 2;
             Sound_queue_command_at(0x113, &rec->f38);
-            func_8002F9C4((u8 *)rec, &rec->f03);
+            Table_lookup_entry_stage((u8 *)rec, &rec->f03);
             rec->f0D = 0x1E;
         }
     }
@@ -1182,7 +1182,7 @@ void Stg_player_contact_frame_update(StgFx *fx) {
 }
 
 s32 Map_tile_in_stage_rect(s32 arg0, s16 *arg1);
-/* Clears the halfwords at +0x30..+0x34, ORs 6 into f00 (bits 1 and 2), calls func_8002F9C4 with &f03, sets f08 = 1, f40 = 0x2C808080,
+/* Clears the halfwords at +0x30..+0x34, ORs 6 into f00 (bits 1 and 2), calls Table_lookup_entry_stage with &f03, sets f08 = 1, f40 = 0x2C808080,
  * f0D = 0x28, f09 = 0 and f0E = 0x78, then calls Stage_idx_swap_node(Map_tile_in_stage_rect(2, tile_pos), key) with a fixed map coordinate and HED key
  * chosen by f0C (0: key 0x61302, otherwise 0x61402). */
 void Stg_init_and_set_tile_node(StgFx *h) {
@@ -1193,7 +1193,7 @@ void Stg_init_and_set_tile_node(StgFx *h) {
     *(s16 *)((u8 *)rec + 0x32) = 0; /* PS1-layout */
     *(s16 *)((u8 *)rec + 0x34) = 0; /* PS1-layout */
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, &rec->f03);
+    Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     rec->f08 = 1;
     rec->f40 = 0x2C808080;
     rec->f0D = 0x28;
@@ -1302,7 +1302,7 @@ void Stg_hit_switch_frame_update(StgFx *h) {
     ScaleMatrix(m, &scale);
 }
 
-/* Init: the matrix at +0x18 diagonal words 0x1000 (f18, f20, f28), f1C, f24, f30, f34 = 0, f2C = 0x1000; f00 |= 6; func_8002F9C4(rec, &f03); f08 = 1, f09 = 0, state = 0, f40 = 0x2C808080. */
+/* Init: the matrix at +0x18 diagonal words 0x1000 (f18, f20, f28), f1C, f24, f30, f34 = 0, f2C = 0x1000; f00 |= 6; Table_lookup_entry_stage(rec, &f03); f08 = 1, f09 = 0, state = 0, f40 = 0x2C808080. */
 void Stg_hit_switch_init(u8 *record_bytes) {
     StgRec *r = (StgRec *)record_bytes;
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
@@ -1314,7 +1314,7 @@ void Stg_hit_switch_init(u8 *record_bytes) {
     r->f30 = 0;
     r->f34 = 0;
     r->f00 |= 6;
-    func_8002F9C4((u8 *)r, &r->f03);
+    Table_lookup_entry_stage((u8 *)r, &r->f03);
     r->f08 = 1;
     r->f09 = 0;
     r->state = 0;
@@ -1452,9 +1452,9 @@ void Stg_obj_init_child(u8 *obj_raw) {
     obj->f34 = 0;
     obj->f00 |= 6;
     if (Game_stage[0] == STAGE_CARDON_RUINS) {
-        func_8002F9C4((u8 *)obj, &obj->f03);
+        Table_lookup_entry_stage((u8 *)obj, &obj->f03);
     } else {
-        func_8002F9C4((u8 *)obj, &obj->f0C);
+        Table_lookup_entry_stage((u8 *)obj, &obj->f0C);
     }
     obj->f40 = 0x2E808080;
     obj->f08 = 1;
@@ -2093,7 +2093,7 @@ void Stg_spawn_pass(void) {
                                     obj->f00 = 5;
                                     obj->f02 = 0x2F;
                                     obj->f03 = PS1_P(StgSpawnRow, rows)[row].kind[which] >> 4;
-                                    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                                    Table_lookup_entry_stage((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
                                     obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
@@ -2334,7 +2334,7 @@ extern u16 St14_growing_effect_initial_shades[];
 typedef struct { s16 v0, v1, v2, v3, v4, v5; } St14Motion;
 PS1_LAYOUT(St14Motion, 0x0C);
 
-/* Init: f00 |= 2. Halfwords at +0x2C..+0x36: [2] = 0, [0] = St14_growing_effect_odd_scale_rates[f03 * 4] if f0C has mask 1 else St14_growing_effect_even_scale_rates[f03 * 4], [1] = St14_growing_effect_scale_accelerations[f03 * 4], [3] = St14_growing_effect_axis_scale_rates[f03 * 4], [4] = St14_growing_effect_axis_scale_accelerations[f03 * 4], [5] = 0. func_8002F9C4(rec, &f03).
+/* Init: f00 |= 2. Halfwords at +0x2C..+0x36: [2] = 0, [0] = St14_growing_effect_odd_scale_rates[f03 * 4] if f0C has mask 1 else St14_growing_effect_even_scale_rates[f03 * 4], [1] = St14_growing_effect_scale_accelerations[f03 * 4], [3] = St14_growing_effect_axis_scale_rates[f03 * 4], [4] = St14_growing_effect_axis_scale_accelerations[f03 * 4], [5] = 0. Table_lookup_entry_stage(rec, &f03).
  * Matrix at +0x18: RotMatrixYXZ with rotation (0, ((f0C << 10) & 0x800) - 0x400, 0), then ScaleMatrix by the halfword [2] on all three axes. f40 = 0x02808080, state = 0x80, f09 = 0, f08++, f0B = St14_growing_effect_initial_shades[f03]. */
 void St14_init_growing_fading_effect(StgRec *r) {
     St14Motion *p = (St14Motion *)((u8 *)r + 0x2C) /* PS1-layout */;
@@ -2353,7 +2353,7 @@ void St14_init_growing_fading_effect(StgRec *r) {
     p->v3 = St14_growing_effect_axis_scale_rates[r->f03 * 4];
     p->v4 = St14_growing_effect_axis_scale_accelerations[r->f03 * 4];
     p->v5 = 0;
-    func_8002F9C4((u8 *)r, &r->f03);
+    Table_lookup_entry_stage((u8 *)r, &r->f03);
     m = (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */;
     rot.vx = 0;
     rot.vy = (((u32)(s32)r->f0C << 10) & 0x800) - 0x400;
@@ -2638,7 +2638,7 @@ void Stg_actor_setup(u8 *h) {
     ((StgMove *)rec)->ang.x = 0;
     ((StgMove *)rec)->ang.y = 0;
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set again below */
     group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -2851,7 +2851,7 @@ void Stg_actor_turn_to_player(StgRec *rec) {
 }
 
 /* Switch on state. 0: state = 1; fAC = 1; the halfword at +0x330 = 0; falls into 1.
- * 1: if fA6 == 1: Sound_queue_command_at(0xB0, &pos). f56 = (f56 + f66) & 0xFFF; func_8002FEA4(rec, 0x34, 0, 0); the word at +0x370 = func_8004B414(rec); pos.y = func_80048E6C(rec), fix.y = pos.y << 16.
+ * 1: if fA6 == 1: Sound_queue_command_at(0xB0, &pos). f56 = (f56 + f66) & 0xFFF; Actor_move_by_heading(rec, 0x34, 0, 0); the word at +0x370 = func_8004B414(rec); pos.y = func_80048E6C(rec), fix.y = pos.y << 16.
  * Then: if |pos.y - pos2.y| > 0x20: pos = pos2, fix = fix2, f09 = 1, the halfword at +0xA = 0, f0E = 4 if the halfword at +0x328 has mask 0x10 else 2. Else if the word at +0x370 has a mask in 0xF00: f09 = 1, the halfword at +0xA = 0, f0E = 4 or 2 the same way (pos kept). Else if the halfword at +0x328 has mask 0x10: it |= 1. */
 void Stg_actor_wander_walk(StgRec *rec) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -2868,7 +2868,7 @@ void Stg_actor_wander_walk(StgRec *rec) {
             Sound_queue_command_at(0xB0, &rec->pos);
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
-        func_8002FEA4((u8 *)rec, 0x34, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x34, 0, 0);
         group->f48 = func_8004B414((u8 *)rec);
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;

@@ -292,11 +292,11 @@ STATIC_ASSERT(STG_OFF(St1aCarrier, attachment) == 0x1F8, st1a_carrier_attachment
  * the step is 0, sets sub fields and calls Sound_queue_command_at(0x1EB) (plus 0x1FC one time in four by
  * rand() & 3); 2 turns toward the player and adds D_80132F10[fA4] to pos.y; 3 waits for fA7 < 0
  * (Sound_queue_command_at(0x1EC)); 4 turns toward the player for the first 9 counts of the halfword at
- * sub+0xC8, calls func_8002FEA4(record, 0x400, 0, 0), ends when St1a_pos_in_octagon_inner(&pos) is 0
+ * sub+0xC8, calls Actor_move_by_heading(record, 0x400, 0, 0), ends when St1a_pos_in_octagon_inner(&pos) is 0
  * (Sound_queue_command_at(0x1ED)) and spawns a func_80031618 effect at the position at record offset
  * 0x1D8 or 0x1F8 (by mask 0x01 of the scratchpad halfword at +2), with y -0x1F; 5 sets sub
  * fields; 6 lowers pos.y by 0xA (floor -0x33) and turns toward a target built from the pos; 7
- * calls func_8002FEA4(record, -0x1E0, 0, 0) until MainGate_pos_in_circle_900_at_z_400(&pos) is nonzero; 8 sets f09 to 1,
+ * calls Actor_move_by_heading(record, -0x1E0, 0, 0) until MainGate_pos_in_circle_900_at_z_400(&pos) is nonzero; 8 sets f09 to 1,
  * state to 0, f0B to 0. */
 void Stg_boss_step_charge_attack(StgRec *record) {
     u8 *attack = (u8 *)record + 0x440; /* PS1-layout: the sub-record at record offset 0x440 */
@@ -354,7 +354,7 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         if (*(s16 *)(attack + 0xC8) < 0xA) { /* PS1-layout */
             record->f56 = record->f56 + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56 & 0xFFF, 0x20);
         }
-        func_8002FEA4((u8 *)record, 0x400, 0, 0);
+        Actor_move_by_heading((u8 *)record, 0x400, 0, 0);
         if (St1a_pos_in_octagon_inner(&record->pos) == 0) {
             Sound_queue_command_at(0x1ED, &record->pos);
             record->state = record->state + 1;
@@ -402,7 +402,7 @@ void Stg_boss_step_charge_attack(StgRec *record) {
         record->f56 = record->f56 + yaw_step;
         return;
     case 7:
-        func_8002FEA4((u8 *)record, -0x1E0, 0, 0);
+        Actor_move_by_heading((u8 *)record, -0x1E0, 0, 0);
         if (MainGate_pos_in_circle_900_at_z_400((s16 *)&record->pos) != 0) {
             record->state = record->state + 1;
             return;
@@ -1464,8 +1464,8 @@ StgRec *MainGate_spawn_kind_16_hud_actor(void) {
     return r;
 }
 
-/* Two-state step on f08. State 0 (init): f00 mask 0x02, func_8002F9C4, clears f44..f4A and f78, scale/colour, animation 0x14
- * (func_800322A8), clears f0C..f0F, advances f08. State 1: func_8002FEA4 with f44 when it is nonzero; then a set f0C starts
+/* Two-state step on f08. State 0 (init): f00 mask 0x02, Table_lookup_entry_stage, clears f44..f4A and f78, scale/colour, animation 0x14
+ * (func_800322A8), clears f0C..f0F, advances f08. State 1: Actor_move_by_heading with f44 when it is nonzero; then a set f0C starts
  * animation f0D and clears f0C, else func_80032488. St1a_pool_40_kind_16_handlers[1]: class-0x40 kind 0x16, sub 1. */
 void MainGate_step_kind_16_sub_1_actor(ObjHdr *header) {
     StgRec *record = (StgRec *)header;
@@ -1474,7 +1474,7 @@ void MainGate_step_kind_16_sub_1_actor(ObjHdr *header) {
     switch (record->f08) {
     case 0:
         record->f00 |= 2;
-        func_8002F9C4((u8 *) record, NULL);
+        Table_lookup_entry_stage((u8 *) record, NULL);
         STG_SET_HALF_PAIR(record->vel_x, record->vel_y, 0, 0);
         STG_SET_HALF_PAIR(record->vel_z, record->f4A, 0, 0);
         record->scale_xy = 0x02000200;
@@ -1490,7 +1490,7 @@ void MainGate_step_kind_16_sub_1_actor(ObjHdr *header) {
     case 1:
         forward_speed = record->vel_x;
         if (forward_speed != 0) {
-            func_8002FEA4((u8 *) record, forward_speed, 0, 0);
+            Actor_move_by_heading((u8 *) record, forward_speed, 0, 0);
         }
         if (record->f0C == 0) {
             func_80032488((u8 *) record);
@@ -1597,7 +1597,7 @@ void Stg_sprite_drop_init(StgRec *record) {
  * St1a_sprite_drop_u table (St1a_sprite_drop_alt_u when mask 0x08 of f0F is set) at index ((0xF0 - f0B) % 6) * 2,
  * sets f8C and calls Shadow_queue_at_ground(&pos, 0x30, 0x200, 0). While f0B is nonzero and pos.y is
  * negative it adds f4C, f4E, f50 to f44, f46, f48, adds those shifted left by 8 to f1C, f20,
- * f24, calls func_80030150 and copies pos to the halfwords at 0x90 to 0x94; otherwise it clears
+ * f24, calls Math_round_fixed_to_s16 and copies pos to the halfwords at 0x90 to 0x94; otherwise it clears
  * f00 and calls func_800318D8. Then, when mask 0x02000000 of the word at 0xBC is set, it clears
  * that word, advances f08 and returns; otherwise it calls func_800341BC, clears the word, calls
  * Contact_probe_actor (nonzero advances f08) and, with mask 0x04 of f0F clear, calls Stage_idx_damage_hit_mask(r,
@@ -1638,7 +1638,7 @@ void Stg_sprite_drop_step(StgRec *record) {
         record->f1C = record->f1C + (s32)((u32)(s32)record->vel_x << 8);
         record->f20 = record->f20 + (s32)((u32)(s32)record->vel_y << 8);
         record->f24 = record->f24 + (s32)((u32)(s32)record->vel_z << 8);
-        func_80030150(((StgMotionArr *)record)->fix.values, ((StgMotionArr *)record)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)record)->fix.values, ((StgMotionArr *)record)->pos.values);
         ((St1aSpriteFxRec *)record)->fx_x = record->pos.x;
         ((St1aSpriteFxRec *)record)->fx_y = record->pos.y;
         ((St1aSpriteFxRec *)record)->fx_z = record->pos.z;
@@ -1882,11 +1882,11 @@ void Stg_enemy_shot_init(StgRec *rec) {
 }
 
 /* FUNCTIONAL: equivalence checked against the asm by the functest (src/pc/functest/st1a_Stg_enemy_shot_fly_aimed.c). The best plain form is 13 differing lines (600 B against 604 B, permuter score 515):
- * cc1 computes &f1C and &pos, the arguments of func_80030150, before the join of the state update where the original computes them after it (docs/hard/hard-m7-sweep83.md).
+ * cc1 computes &f1C and &pos, the arguments of Math_round_fixed_to_s16, before the join of the state update where the original computes them after it (docs/hard/hard-m7-sweep83.md).
  *
  * The per-tick step of an effect object (PS1-layout record): saves the motion block (fix2 = fix, pos2 = pos), counts the byte f0B down and ends the object (func_800318D8) when it reaches 0.
  * Otherwise the animation state advances 0, 2, 4, 6, 0 ...; it indexes the byte tables D_801330A4 / D_801330A5 for the bytes +0x96 / +0x97, the phase +0x9A advances by 8 (mod 64), the velocity
- * (f44 + f4C, f46, f48 + f50, 16.16) moves the fixed-point position f1C.. and func_80030150 turns that into pos. The trail counter f0E (a signed byte) spawns a trail effect (func_80031618: kind 1,
+ * (f44 + f4C, f46, f48 + f50, 16.16) moves the fixed-point position f1C.. and Math_round_fixed_to_s16 turns that into pos. The trail counter f0E (a signed byte) spawns a trail effect (func_80031618: kind 1,
  * +2 = 0xF, +3 = 4, the previous position +0x90..+0x94 at its +0x1C..) when it is 0 or counts down to 0 and the allocation succeeds (f0E is then 2; on failure it stays 0); the previous position becomes pos. Always last: a hit (Contact_probe_actor
  * nonzero, or the flag 0x02000000 of f9C) sets the state f08 = 4 and the bytes +0x96 / +0x97 to 0 / 0x40; else with the flag f00 & 1 it starts the effect func_800341BC on pos. f9C is cleared. */
 extern u8 D_801330A4[];
@@ -1896,7 +1896,7 @@ extern u8 D_801330A5[];
  * func_800318D8(rec). Otherwise it steps state by 2 (6 wraps to 0), sets the bytes at 0x96 and
  * 0x97 from D_801330A4 and D_801330A5 at the new state, advances the halfword at 0x9A by 8
  * (masked 0x3F), moves fix by (f44 + f4C, f46, f48 + f50) shifted left by 16, calls
- * func_80030150, counts f0E down and, when it is 0, spawns a func_80031618 effect at the
+ * Math_round_fixed_to_s16, counts f0E down and, when it is 0, spawns a func_80031618 effect at the
  * halfwords at 0x90 to 0x94 (then f0E = 2), and copies pos to those halfwords. Then, when
  * Contact_probe_actor is nonzero or mask 0x02000000 of f9C is set, it sets f08 to 4 and the bytes at
  * 0x96 and 0x97 to 0 and 0x40; else when mask 0x01 of f00 is set it calls func_800341BC. It
@@ -1927,7 +1927,7 @@ void Stg_enemy_shot_fly_aimed(StgRec *record) {
         ((StgMove *)record)->fix.x += (u32)(s32)(record->vel_x + record->accel_x) << 16;
         ((StgMove *)record)->fix.y += (u32)(s32)record->vel_y << 16;
         ((StgMove *)record)->fix.z += (u32)(s32)(record->vel_z + record->f50) << 16;
-        func_80030150(((StgMotionArr *)record)->fix.values, ((StgMotionArr *)record)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)record)->fix.values, ((StgMotionArr *)record)->pos.values);
         cnt = record->f0E;
         if (cnt != 0) {
             cnt = cnt - 1;
@@ -1988,7 +1988,7 @@ void Stg_enemy_shot_fly_kind1(StgRec *rec) {
         /* Matching form: the 0x97 store comes before the 0x9A update. */
         ((StgEffectMotionRec *)rec)->shape_v = D_801330A5[rec->state];
         ((St1aSpriteFxRec *)rec)->fx_phase = (((St1aSpriteFxRec *)rec)->fx_phase + 8) & 0x3F;
-        func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
             effect = (StgFx *)func_80031618();
             if (effect != NULL) {
@@ -2044,7 +2044,7 @@ void Stg_enemy_shot_fly_kind2(StgRec *rec) {
         /* Matching form: the 0x97 store comes before the 0x9A update. */
         ((StgEffectMotionRec *)rec)->shape_v = D_801330A5[rec->state];
         ((St1aSpriteFxRec *)rec)->fx_phase = (((St1aSpriteFxRec *)rec)->fx_phase + 8) & 0x3F;
-        func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
         if (*(s8 *)&rec->f0E == 0 || (rec->f0E = *(s8 *)&rec->f0E - 1, *(s8 *)&rec->f0E == 0)) {
             effect = (StgFx *)func_80031618();
             if (effect != NULL) {
@@ -2090,7 +2090,7 @@ s32 Stg_hoverer_chase_step_zero(u8 *record_bytes) {
     return func_8003648C(record_bytes + 0xCC, record_bytes) == 0;
 }
 
-/* Initializes the record: sets mask 0x06 of f00, calls func_8002F9C4(r, 0), sets f78 to the
+/* Initializes the record: sets mask 0x06 of f00, calls Table_lookup_entry_stage(r, 0), sets f78 to the
  * address of D_801330AC, f74 to 1, f0C and f44 to 0, f56 to rand() & 0xFFF, fB4, fE4, calls
  * Chase_init on the sub-record at offset 0xCC with (1, -0x60), clears fEC and fE8, sets fDC
  * to rand() & 0xFFF, and stores func_80048E6C(r) in fDE. When pos.y is above that height minus
@@ -2103,7 +2103,7 @@ void Stg_hoverer_init(StgRec *rec) {
     StgSubCC *sub;
 
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->f78 = PS1_A(D_801330AC);
     rec->f74 = 1;
     rec->f0C = 0;
@@ -2131,7 +2131,7 @@ void Stg_hoverer_init(StgRec *rec) {
 /*
  * A stage object's per-frame step (st0e; the same code as the copies in the other stages): the phase fDC advances by 0x22 and, with the sine of it, sets f20 (the y
  * word, from fDE + fE0); f44 counts down by 5 to 0; Position_add_rotated_offset moves the object and, while func_8004B414 reports no hit, the height func_80048E6C returns pulls
- * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and func_80030150 rounds the position.
+ * the sub-record's halfword +0x12 toward it by at most 0xA per frame, and Math_round_fixed_to_s16 rounds the position.
  * The same function as st0e's Stg_hoverer_idle (identical asm: tools/families.py). */
 void Stg_hoverer_idle(StgRec *r) {
     StgSubCC *sub = (StgSubCC *)((u8 *)r + 0xCC); /* PS1-layout: the sub-record starts at +0xCC */
@@ -2164,7 +2164,7 @@ void Stg_hoverer_idle(StgRec *r) {
             sub->f12 = h;
         }
         r->f20 = ((u32)(sub->f12 + sub->f14) << 16) + (u32)(rsin(sub->f10) * 0x190);
-        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     }
 }
 
@@ -2236,7 +2236,7 @@ void Stg_hoverer_chase_player(StgRec *rec) {
             }
             rec->f20 = ((u32)(sub->f12 + sub->f14) << 16);
             rec->f20 += (u32)(rsin(sub->f10) * 0x190);
-            func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+            Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         }
     } else {
         Map_reflect_collision_heading((u16 *)&rec->f66, hit);
@@ -2370,7 +2370,7 @@ void St1a_dispatch_owner_aimed_mover(ObjHdr *hdr) {
 }
 
 /* Sets f08 to 1, clears f09, state, f0B and f0F, sets mask 0x46 of f00, calls
- * MainGate_place_along_owner_matrix(rec), sets fB4 to 0x02202020, calls func_8002F9C4(rec, NULL), clears the 16
+ * MainGate_place_along_owner_matrix(rec), sets fB4 to 0x02202020, calls Table_lookup_entry_stage(rec, NULL), clears the 16
  * words from record offset 0xCC, sets f78 to the address of D_801330D0 and calls
  * St1a_register_motion_segments(rec). */
 void MainGate_init_owner_aimed_mover(StgRec *record) {
@@ -2384,7 +2384,7 @@ void MainGate_init_owner_aimed_mover(StgRec *record) {
     record->f00 |= 0x46;
     MainGate_place_along_owner_matrix(record);
     record->fB4 = 0x02202020;
-    func_8002F9C4((u8 *)record, NULL);
+    Table_lookup_entry_stage((u8 *)record, NULL);
     for (i = 15; i >= 0; i--) {
         *(u32 *)((u8 *)record + 0xCC + 4 * i) = 0; /* PS1-layout */
     }
@@ -2622,7 +2622,7 @@ void Stg_init_scaled_motion(StgRec *record) {
         PS1_SET_HALF_BYTE_BYTE(record->fC8, record->fCA, record->fCB, 0, 0, 0);
         record->f02 = 0x30;
         record->f00 |= 6;
-        func_8002F9C4((u8 *)record, D_80133108);
+        Table_lookup_entry_stage((u8 *)record, D_80133108);
         record->f02 = 0x32;
         record->f6E = 0;
         record->vel_x = 0;
@@ -2961,7 +2961,7 @@ void St1a_init_carrier_attachment(StgRec *rec) {
         rec->f78 = PS1_A(D_8013311C);
         rec->f00 |= 6;
         shot->saved_direction = shot->direction;
-        func_8002F9C4((u8 *)rec, &rec->f03);
+        Table_lookup_entry_stage((u8 *)rec, &rec->f03);
         /* Copy the carrier attachment point into the actor position. */
         motion->pos = PS1_P(St1aCarrier, shot->fD4)->attachment;
         STG_SET_BYTE_PAIR_HALF(rec->anim_id, rec->prev_anim_id, motion->pos.x); /* caching x changes 17 lines, 480 -> 476 B */

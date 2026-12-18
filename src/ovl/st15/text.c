@@ -14,7 +14,7 @@
 #include "actorhelpers.h"
 #include "stgreq_ids.h"
 #include "ovl/stgrect.h"
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void func_80032488(void *);
 
 extern u32 St15_vertex_track_11_12_script_cursor;
@@ -61,13 +61,13 @@ extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
 extern s8 D_800C356D[];
 void Backdrop_load_layers(u32 *tab);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st15's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list;
- * D_800B55FE is cleared; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_clear_entry_word follow. */
+ * D_800B55FE is cleared; then the spawn list (Stage_spawn_entry_list), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_clear_entry_word follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -94,7 +94,7 @@ void Stg_entry_setup(void) {
     extra = &St15_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, St15_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(u8, St15_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St15_environment_blocks[St15_entry_environment_indices[entry] * 8], &St15_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
@@ -377,7 +377,7 @@ void St15_cue_switch_actors_and_transition(StgRec *scene) {
     }
 }
 
-void func_8002EE90(s32, s32);
+void Pool_apply_flags(s32, s32);
 s32 Moji_start_slot_message(s32, u32, s32);
 void Moji_work_stop_all(void);
 void Moji_format_clear_time(void);
@@ -399,7 +399,7 @@ void St15_step_timed_epilogue_transitions(StgRec *record) {
         if (Fade_timer == 0) {
             D_800BBA90[0] &= 0xFC;
             PS1_RAM_REF(u8, D_800BBAC8) |= 3;
-            func_8002EE90(0x56, 0x80);
+            Pool_apply_flags(0x56, 0x80);
             Fade_start_task(2);
             scene->f0C = 0;
             scene->sub++;
@@ -640,16 +640,16 @@ void St15_trigger_vertex_scripts_0F_12(StgRec *rec) {
     St15_step_vertex_scripts_0F_12(rec);
 }
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 extern u8 St15_vertex_schedule_0F_10_entries[], St15_vertex_schedule_11_12_entries[];
 
-/* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour to 0x4210 (the
+/* Init handler: clears the record's scratch state (Table_lookup_entry_stage), sets scale x, y and z to 0x200 and the colour to 0x4210 (the
  * StgScale halfwords at +0x158), points the stage's two schedule cursors (St15_vertex_schedule_0F_10, St15_vertex_schedule_11_12) at their first entries and
  * advances f08. Called once (f08 == 0) by the object-loop handler Stg_init_and_run_object; the st18/st1e copies share the body. */
 void Stg_init_vertex_schedules(StgRec *rec) {
     StgScale *scale;
 
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
@@ -687,11 +687,11 @@ void St15_trigger_vertex_scripts_0F_12(StgRec *);
 extern u32 St15_scheduled_animation_a_phases[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st15 copies (the suffix rule, docs/naming.md). */
-/* Calls St15_scheduled_animation_a_phases[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). Then St15_trigger_vertex_scripts_0F_12(rec). */
+/* Calls St15_scheduled_animation_a_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). Then St15_trigger_vertex_scripts_0F_12(rec). */
 void Stg_step_scheduled_animation(StgRec *rec) {
     PS1_FN(StgFn, St15_scheduled_animation_a_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         func_80032488(rec);
     }
     St15_trigger_vertex_scripts_0F_12(rec);
@@ -795,9 +795,9 @@ void St15_trigger_vertex_scripts_10_13(StgRec *rec) {
 
 extern u8 St15_vertex_schedules_10_13_entries[];
 
-/* func_8002F9C4(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200; St15_vertex_schedule_10_11 = St15_vertex_schedule_12_13 = the address of St15_vertex_schedules_10_13_entries; func_800322A8(rec, 0, 0); f08++. */
+/* Table_lookup_entry_stage(rec, 0); f158 = 0x02000200, the word at f15C = 0x42100200; St15_vertex_schedule_10_11 = St15_vertex_schedule_12_13 = the address of St15_vertex_schedules_10_13_entries; func_800322A8(rec, 0, 0); f08++. */
 void St15_init_object_vertex_schedules_10_13(StgRec *r) {
-    func_8002F9C4((u8 *)r, (u8 *)0);
+    Table_lookup_entry_stage((u8 *)r, (u8 *)0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     St15_vertex_schedule_10_11 = PS1_A(St15_vertex_schedules_10_13_entries);
@@ -822,7 +822,7 @@ void Stg_start_animation_2_b(StgRec *r) {
     }
 }
 
-void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 
 /* Starts clip 3 on entry and steps the actor forward.
  * Advances to the next phase after 24 movement ticks. */
@@ -843,7 +843,7 @@ void St15_step_clip_03_for_24_ticks(StgRec *actor) {
         if ((s8)elapsed == 0x18) {
             actor->state++;
         }
-        func_8002FEA4((u8 *)actor, 0x1A, 0, 0);
+        Actor_move_by_heading((u8 *)actor, 0x1A, 0, 0);
         break;
     }
 }
@@ -920,11 +920,11 @@ void St15_trigger_vertex_scripts_10_13(StgRec *);
 extern u32 St15_scheduled_animation_b_phases[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st15 (the suffix rule, docs/naming.md). */
-/* Calls St15_scheduled_animation_b_phases[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). Then St15_trigger_vertex_scripts_10_13(rec). */
+/* Calls St15_scheduled_animation_b_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). Then St15_trigger_vertex_scripts_10_13(rec). */
 void Stg_step_scheduled_animation_b(StgRec *rec) {
     PS1_FN(StgFn, St15_scheduled_animation_b_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         func_80032488(rec);
     }
     St15_trigger_vertex_scripts_10_13(rec);
@@ -939,10 +939,10 @@ void Stg_init_and_run_object_b(ObjHdr *header) {
 }
 
 /* State-0 init, run by the object-loop handler Stg_init_and_run_object_c (St15_pool_20_handler_rows[0]) while f08 is 0: the model
- * set-up func_8002F9C4(rec, 0), scale 0x200 (f158 = 0x02000200, scale z 0x200), colour 0x4210, f08++.
+ * set-up Table_lookup_entry_stage(rec, 0), scale 0x200 (f158 = 0x02000200, scale z 0x200), colour 0x4210, f08++.
  * St15_init_actor_model_b is the same code for Stg_init_and_run_object_d. */
 void St15_init_actor_model_a(StgRec *r) {
-    func_8002F9C4((u8 *)r, (u8 *)0);
+    Table_lookup_entry_stage((u8 *)r, (u8 *)0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08 = r->f08 + 1;
@@ -967,11 +967,11 @@ void Stg_start_animation_0(StgRec *r) {
 
 extern u32 St15_epilogue_animation_a_phases[];
 
-/* Calls St15_epilogue_animation_a_phases[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). */
+/* Calls St15_epilogue_animation_a_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). */
 void Stg_actor_run_step_and_animate_a(StgRec *rec) {
     PS1_FN(StgFn, St15_epilogue_animation_a_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         func_80032488(rec);
     }
 }
@@ -984,9 +984,9 @@ void Stg_init_and_run_object_c(ObjHdr *header) {
     Stg_actor_run_step_and_animate_a((StgRec *)header);
 }
 
-/* func_8002FEA4(rec, 0x100, 0, 0). */
+/* Actor_move_by_heading(rec, 0x100, 0, 0). */
 void Stg_actor_move_forward_fast(StgRec *r) {
-    func_8002FEA4((u8 *)r, 0x100, 0, 0);
+    Actor_move_by_heading((u8 *)r, 0x100, 0, 0);
 }
 
 /* The epilogue actor mode table selects this empty callback.
@@ -1000,21 +1000,21 @@ extern u32 St15_kind_0A_epilogue_phases[];
  * position and ticks animation each frame. */
 void Stg_step_kind_0a_epilogue_actor(ObjHdr *header) {
     if (((StgRec *)header)->f08 == 0) {
-        func_8002F9C4((u8 *)header, 0);
+        Table_lookup_entry_stage((u8 *)header, 0);
         ((StgRec *)header)->scale_xy = 0xC800C8;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0xC8, 0x4210);
         func_800322A8((u8 *)header, 0, 0);
         ((StgRec *)header)->f08++;
     }
     PS1_FN(StgFn, St15_kind_0A_epilogue_phases[((StgRec *)header)->f09])((StgRec *)header);
-    func_80030150(((StgMotionArr *)header)->fix.values, ((StgMotionArr *)header)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)header)->fix.values, ((StgMotionArr *)header)->pos.values);
     func_80032488(header);
 }
 
 /* State-0 init, run by the object-loop handler Stg_init_and_run_object_d (St15_pool_20_handler_rows[95]) while f08 is 0: the same
  * code as St15_init_actor_model_a (model set-up, scale 0x200, colour 0x4210, f08++). */
 void St15_init_actor_model_b(StgRec *r) {
-    func_8002F9C4((u8 *)r, (u8 *)0);
+    Table_lookup_entry_stage((u8 *)r, (u8 *)0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f08 = r->f08 + 1;
@@ -1043,11 +1043,11 @@ void St15_step_clip_01_bobbing_actor(StgRec *actor) {
 
 extern u32 St15_epilogue_animation_b_phases[];
 
-/* Calls St15_epilogue_animation_b_phases[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). */
+/* Calls St15_epilogue_animation_b_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). */
 void Stg_actor_run_step_and_animate_b(StgRec *rec) {
     PS1_FN(StgFn, St15_epilogue_animation_b_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         func_80032488(rec);
     }
 }
@@ -1064,7 +1064,7 @@ void Stg_init_and_run_object_d(ObjHdr *header) {
 void St15_init_spinning_actor(StgRec *actor) {
     s32 entry;
 
-    func_8002F9C4((u8 *)actor, (u8 *)0);
+    Table_lookup_entry_stage((u8 *)actor, (u8 *)0);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     func_800322A8((u8 *)actor, 0, 0);
@@ -1104,11 +1104,11 @@ void St15_step_clip_00_bobbing_actor(StgRec *actor) {
 
 extern u32 St15_epilogue_animation_c_phases[];
 
-/* Calls St15_epilogue_animation_c_phases[f09](rec). If f0D == 0: func_80030150(rec + 0x1C, rec + 0x14), func_80032488(rec). */
+/* Calls St15_epilogue_animation_c_phases[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14), func_80032488(rec). */
 void Stg_actor_run_step_and_animate_c(StgRec *rec) {
     PS1_FN(StgFn, St15_epilogue_animation_c_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         func_80032488(rec);
     }
 }

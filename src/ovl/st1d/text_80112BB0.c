@@ -180,7 +180,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
     obj->rot_z = 0;
     obj->f64 = 0x40;
     obj->f00 |= 6;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;

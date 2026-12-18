@@ -55,7 +55,7 @@ extern Ent4 St00_event_transitions[]; /* the flag 0xFFFF ends the list */
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses */
 extern u8 St00_texture_frame_u[], St00_texture_frame_v[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
@@ -106,7 +106,7 @@ extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void Sce_flag_set(u32);
 void Backdrop_load_layers(u32 *);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 typedef struct {
@@ -202,7 +202,7 @@ s32 func_8004B414(u8 *);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the byte +0xA is the phase, 0 and 1 fall into 2). Phase 0 sets the animation 0xC and, with
  * record flag bit 6 of +3, the step table St00_slow_forward_hop_steps (group +0x3C holds its PS1 address, +0x2 = 7, +0x4 its first byte, +0x8 the descriptor byte +0xB; +0x44 = 8)
  * or else St00_forward_hop_steps (+0x44 = 0x10); group flag 4 clears when +0x6E is not positive. Phase 1 goes to 2 when the counter +0x4 is negative. Phase 2 counts +0x4 down,
- * sets +0x46 and moves the record (func_8002FEA4) by the table byte +0xB+1 less the counter; func_8004B414's result goes to +0x48: 0x1000 plays sound 0xDE and
+ * sets +0x46 and moves the record (Actor_move_by_heading) by the table byte +0xB+1 less the counter; func_8004B414's result goes to +0x48: 0x1000 plays sound 0xDE and
  * steps +0xB by 2: below 0xA back to phase 1 with the next table byte as the counter, else flag 1 (when +0x6E is not positive) or phase 3 (animation 0x11, counter 0x12).
  * Phase 3 counts +0x4 down (flags 9 when it goes negative), else turns +0x56 by func_80031BEC's angle toward the player. */
 void Stg_actor_hops_forward(StgRec *rec);
@@ -210,7 +210,7 @@ extern s16 D_800B5206[];
 s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as Stg_actor_hops_forward's): +0x36E = the heading from the player (D_800B51C4) to the record less the player's yaw. Phase 0 sets
  * +0xAC = 1, the group's +0x4 = 0x5A and +0x8 = 0 and falls into phase 1. Phase 1 leaves with +0x9 = 3 (and +0xA, +0xB = 0) when +0x80 is above 0x480000 and group flag 0x10
- * is set; else it turns +0x56 by func_80031BEC's angle (limit 0x20, kept in the group's +0x44), moves the record (func_8002FEA4), takes func_8004B414's result into +0x48
+ * is set; else it turns +0x56 by func_80031BEC's angle (limit 0x20, kept in the group's +0x44), moves the record (Actor_move_by_heading), takes func_8004B414's result into +0x48
  * (sound 0xB0 when +0xA6 is 1) and the height +0x16 from func_80048E6C. A height more than 0x20 from +0x2E restores the motion block from its second copy, and it or a +0x48
  * with bits 0xF00 sends the record to +0x9 = 1, +0xA = 0, +0xE = 4. Otherwise group flag 1 is cleared (with +0x36 = 0 and +0x80 <= 0x11FFF, +0x9 = 0xA) or, unless
  * flag 0x10 is set, set; with +0x34 = 0, +0x80 <= 0x11FFFF, a turn |+0x44| < 0x10 and (+0x46 + 0x400) & 0xFFF < 0x800 the record goes to +0x9 = 4. */
@@ -223,7 +223,7 @@ void Stg_actor_walk_at_player_timed(StgRec *rec);
 u8 *func_80031518(void);
 /* Starts the effect of an actor slot (PS1-layout): an actor of func_80031518 (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
  * halfword +6 (+0x32E): 0: byte +2 = 6, +3 = 0, the height word +0x20 = the record's less 0x3C0000, +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else byte +2 = 9, +3 = 3 and the height
- * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and Position_add_rotated_offset (yaw, 0x6E0). */
+ * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), Math_round_fixed_to_s16 on its +0x1C / +0x14 and Position_add_rotated_offset (yaw, 0x6E0). */
 void Stg_actor_spawn_shot(StgRec *rec);
 extern StgPos St00_take_hit_bearing_origin;
 /* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by Stg_actor_mode_update when group flag bit 1 is set; always returns 1): the group
@@ -261,8 +261,8 @@ void St00_step_actor_contact_dispatch(StgRec *rec);
 void St00_defer_record_3C0_free_66B8(StgRec *rec);
 void St00_matrix_actor_wait_until_near(StgRec *rec);
 /* A two-phase action of a stage record (PS1-layout), phase byte +0xA: phase 0 starts it (phase 1, +0xAC and +0xFF cleared, a counter of 8 at +0x34C, +0x350 cleared) and
- * falls into phase 1, which counts +0x34C down: while it stays non-negative func_8002FEA4(rec, 0x40, 0, 0) and +0x384 += 0x100; once it goes negative
- * func_8002FEA4(rec, 0x200, 0, 0), +0x384 += 0x800 and bit 0 of the halfword +0x348 is set. */
+ * falls into phase 1, which counts +0x34C down: while it stays non-negative Actor_move_by_heading(rec, 0x40, 0, 0) and +0x384 += 0x100; once it goes negative
+ * Actor_move_by_heading(rec, 0x200, 0, 0), +0x384 += 0x800 and bit 0 of the halfword +0x348 is set. */
 void St00_matrix_actor_dash_and_stretch(StgRec *rec);
 void St00_defer_record_3C0_free_7384(u8 *record_bytes);
 void St00_defer_class40_free_ACE8(StgRec *rec);
@@ -875,7 +875,7 @@ void Stg_tile_trigger_init(StgRec *rec) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
     s32 *w = (s32 *)rec;
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, &rec->f03);
+    Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     w[7] = 0;
     w[8] = 0x1000;
@@ -1070,13 +1070,13 @@ void Stg_init_or_step_object_e(ObjHdr *h) {
 
 extern u16 St00_scaling_object_point_x[], St00_scaling_object_point_y[], St00_scaling_object_point_z[];
 
-/* The init of the scaling object (Stg_init_or_step_object_e state 0): flags |= 6, the entry lookup of the record (func_8002F9C4 with the key at +3), its point from the table
+/* The init of the scaling object (Stg_init_or_step_object_e state 0): flags |= 6, the entry lookup of the record (Table_lookup_entry_stage with the key at +3), its point from the table
  * St00_scaling_object_point_x (three halfwords per key), scale kind 100 (f0D, in percent), colour word 0x2C808080 at +0x40, pos.z = 0x1000 with pos.w = 0 (one word store on the
  * PS1, PS1_SET_HALF_PAIR), f20 and f28 = 0x1000, f1C, f24 and f2C..f34 cleared, f08 + 1. */
 #ifdef NON_MATCHING
 void Stg_scaling_object_init(StgRec *obj) {
     obj->f00 |= 6;
-    func_8002F9C4((u8 *)obj, &obj->f03);
+    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
     obj->f38.x = St00_scaling_object_point_x[obj->f03 * 3];
     obj->f38.y = St00_scaling_object_point_y[obj->f03 * 3];
     obj->f38.z = St00_scaling_object_point_z[obj->f03 * 3];
@@ -1096,7 +1096,7 @@ void Stg_scaling_object_init(StgRec *obj) {
 /* PS1EXACT(M26): advance the f08 read across independent stores. */
 void Stg_scaling_object_init(StgRec *obj) {
     obj->f00 |= 6;
-    func_8002F9C4((u8 *)obj, &obj->f03);
+    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
     obj->f38.x = St00_scaling_object_point_x[obj->f03 * 3];
     obj->f38.y = St00_scaling_object_point_y[obj->f03 * 3];
     obj->f38.z = St00_scaling_object_point_z[obj->f03 * 3];
@@ -1164,7 +1164,7 @@ void Stg_init_or_step_object_f(ObjHdr *h) {
     }
 }
 
-/* f00 |= 6 (|= 0xE when f03 is 0 or 0xA); when f03 is 8, func_8002F9C4(rec, 0); the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; f08++. */
+/* f00 |= 6 (|= 0xE when f03 is 0 or 0xA); when f03 is 8, Table_lookup_entry_stage(rec, 0); the eight words 6..13 (bytes 0x18..0x37) = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; f08++. */
 void St00_init_object_unit_scale(StgRec *rec) {
     u32 f = rec->f00;
     u32 t = rec->f03;
@@ -1174,7 +1174,7 @@ void St00_init_object_unit_scale(StgRec *rec) {
         rec->f00 = f | 0xE;
     }
     if (rec->f03 == 8) {
-        func_8002F9C4((u8 *)rec, 0);
+        Table_lookup_entry_stage((u8 *)rec, 0);
     }
     w = (s32 *)rec;
     PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
@@ -1892,7 +1892,7 @@ void Stg_shootable_object_update(ObjHdr *hdr) {
 void Stg_shootable_object_frame_update(StgRec *);
 
 /* The set-up of that record (row 0 of St00_shootable_object_handlers): the 3x3 matrix at +0x18 gets 0x1000 on its diagonal and zeros elsewhere, the hit word +0x30 and the word +0x34
- * are cleared, record flag bits 1 and 2 are set, func_8002F9C4 runs on the record, the colour +0x40 is grey 0x808080, the flag halfword +0x2C is 0xE (bit 1: takes
+ * are cleared, record flag bits 1 and 2 are set, Table_lookup_entry_stage runs on the record, the colour +0x40 is grey 0x808080, the flag halfword +0x2C is 0xE (bit 1: takes
  * damage, bit 2: glow effect, bit 3: colour held grey), the rows move to 1 (+8) and 0 (+9), and the hit points +0x44 are 0x22 when the high nibble of the byte +3 is
  * not 0, else 0xA0. The halfword +0x46 takes the record's +0x3E. Ends with one run of the per-frame step. */
 void Stg_shootable_object_init(StgRec *obj) {
@@ -1909,7 +1909,7 @@ void Stg_shootable_object_init(StgRec *obj) {
     obj->f34 = 0;
     obj->f00 |= 6;
     words = (u32 *)((u8 *)obj + 0x2C); /* PS1-layout */
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     variant = obj->f03 & 0xF0;
     obj->f40 = 0x808080;
     *(s16 *)&obj->f2C = 0xE;
@@ -2173,7 +2173,7 @@ void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry) {
                 ((StgBoxEnt *)entry)->state = 1;
                 func_80053A08(0, (s8)entry[1]); /* PS1-layout. NEEDED: removing the signed message cast changes one instruction. */
                 D_800B526D |= 0x40;
-                func_8002EE90(0x27E, 1);
+                Pool_apply_flags(0x27E, 1);
                 rec->f00 |= 1;
             }
             break;
@@ -2182,7 +2182,7 @@ void St00_step_scene_flag_610_prompt(StgRec *rec, u8 *entry) {
                 Cd_enqueue_7_id(5);
                 Sce_flag_set(0x610);
                 D_800B526D &= 0xBF;
-                func_8002EE90(0x27E, 2);
+                Pool_apply_flags(0x27E, 2);
                 rec->f00 |= 1;
             }
             break;
@@ -2248,7 +2248,7 @@ void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
                     func_80053A08(0, ((StgBoxEnt *)entry)->f1 + 1);
                 }
                 player->fBD |= 0x40;
-                func_8002EE90(0x27E, 1);
+                Pool_apply_flags(0x27E, 1);
                 rec->f00 |= 1;
             }
             break;
@@ -2256,7 +2256,7 @@ void St00_step_scene_flag_614_prompt(StgRec *rec, u8 *entry) {
             if (!(D_80098A58 & 0x08000000)) {
                 Sce_flag_set(0x614);
                 PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
-                func_8002EE90(0x27E, 2);
+                Pool_apply_flags(0x27E, 2);
                 rec->f00 |= 1;
             }
             break;
@@ -2347,7 +2347,7 @@ void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *trigger) {
                 ((StgBoxEnt *)trigger)->state = 1;
                 func_80053A08(0, ((StgBoxEnt *)trigger)->f1);
                 D_800B526D |= 0x40;
-                func_8002EE90(0x27E, 1);
+                Pool_apply_flags(0x27E, 1);
                 rec->f00 |= 1;
             }
             break;
@@ -2356,7 +2356,7 @@ void St00_step_scene_flag_616_prompt(StgRec *rec, u8 *trigger) {
                 Cd_enqueue_7_id(0xE);
                 Sce_flag_set(0x616);
                 D_800B526D &= 0xBF;
-                func_8002EE90(0x27E, 2);
+                Pool_apply_flags(0x27E, 2);
                 rec->f00 |= 1;
             }
             break;
@@ -2374,7 +2374,7 @@ void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
                 ((StgBoxEnt *)trigger)->state = 1;
                 func_80053A08(0, ((StgBoxEnt *)trigger)->f1);
                 D_800B526D |= 0x40;
-                func_8002EE90(0x27E, 1);
+                Pool_apply_flags(0x27E, 1);
                 rec->f00 |= 1;
             }
             break;
@@ -2383,7 +2383,7 @@ void St00_step_scene_flag_617_prompt(StgRec *rec, u8 *trigger) {
                 Cd_enqueue_7_id(7);
                 Sce_flag_set(0x617);
                 D_800B526D &= 0xBF;
-                func_8002EE90(0x27E, 2);
+                Pool_apply_flags(0x27E, 2);
                 rec->f00 |= 1;
             }
             break;
@@ -2403,7 +2403,7 @@ void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry) {
                     ((StgBoxEnt *)entry)->state = 1;
                     func_80053A08(0, ((StgBoxEnt *)entry)->f1);
                     D_800B526D |= 0x40;
-                    func_8002EE90(0x27E, 1);
+                    Pool_apply_flags(0x27E, 1);
                     actor->f00 |= 1;
                 } else {
                     *(s16 *)(entry + 0xC) = pose_frames + 1; /* PS1-layout */
@@ -2419,7 +2419,7 @@ void St00_step_scene_flag_618_pose_prompt(StgRec *actor, u8 *entry) {
                 Cd_enqueue_7_id(0x15);
                 Sce_flag_set(0x618);
                 D_800B526D &= 0xBF;
-                func_8002EE90(0x27E, 2);
+                Pool_apply_flags(0x27E, 2);
                 actor->f00 |= 1;
             }
             break;
@@ -2462,7 +2462,7 @@ void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *entry) {
             if (St00_test_record_in_entry_box(rec, entry) != 0) {
                 ((StgBoxEnt *)entry)->state = 1;
                 D_800B526D |= 0x40;
-                func_8002EE90(0x256, 1);
+                Pool_apply_flags(0x256, 1);
                 rec->f00 |= 1;
             }
             break;
@@ -2477,7 +2477,7 @@ void St00_step_scene_flag_61A_prompt(StgRec *rec, u8 *entry) {
             if (!(D_80098A58 & 0x08000000)) {
                 Sce_flag_set(0x61A);
                 D_800B526D &= 0xBF;
-                func_8002EE90(0x256, 2);
+                Pool_apply_flags(0x256, 2);
                 rec->f00 |= 1;
             }
             break;
@@ -2495,7 +2495,7 @@ void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *entry) {
                 ((StgBoxEnt *)entry)->state = 1;
                 func_80053A08(0, ((StgBoxEnt *)entry)->f1);
                 D_800B526D |= 0x40;
-                func_8002EE90(0x27E, 1);
+                Pool_apply_flags(0x27E, 1);
                 rec->f00 |= 1;
             }
             break;
@@ -2503,7 +2503,7 @@ void St00_step_scene_flag_61B_prompt(StgRec *rec, u8 *entry) {
             if (!(D_80098A58 & 0x08000000)) {
                 Sce_flag_set(0x61B);
                 D_800B526D &= 0xBF;
-                func_8002EE90(0x27E, 2);
+                Pool_apply_flags(0x27E, 2);
                 rec->f00 |= 1;
             }
             break;
@@ -2526,7 +2526,7 @@ void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
                     func_80053A08(0, ((StgBoxEnt *)entry)->f1 + 1);
                 }
                 player->fBD |= 0x40;
-                func_8002EE90(0x27E, 1);
+                Pool_apply_flags(0x27E, 1);
                 rec->f00 |= 1;
             }
             break;
@@ -2534,7 +2534,7 @@ void St00_step_scene_flag_61C_prompt(StgRec *rec, u8 *entry) {
             if (!(D_80098A58 & 0x08000000)) {
                 Sce_flag_set(0x61C);
                 PS1_RAM_REF(u8, D_800B526D) &= 0xBF;
-                func_8002EE90(0x27E, 2);
+                Pool_apply_flags(0x27E, 2);
                 rec->f00 |= 1;
             }
             break;
@@ -2551,7 +2551,7 @@ void St00_step_scene_flag_61D_prompt(StgRec *actor, u8 *entry) {
                 ((StgBoxEnt *)entry)->state = 1;
                 func_80053A08(0, ((StgBoxEnt *)entry)->f1);
                 D_800B526D |= 0x40;
-                func_8002EE90(0x27E, 1);
+                Pool_apply_flags(0x27E, 1);
                 actor->f00 |= 1;
                 Sce_flag_clear(0x60E);
             }
@@ -2560,7 +2560,7 @@ void St00_step_scene_flag_61D_prompt(StgRec *actor, u8 *entry) {
             if (!(D_80098A58 & 0x08000000)) {
                 Sce_flag_set(0x61D);
                 D_800B526D &= 0xBF;
-                func_8002EE90(0x27E, 2);
+                Pool_apply_flags(0x27E, 2);
                 actor->f00 |= 1;
             }
             break;
@@ -2577,7 +2577,7 @@ void St00_step_scene_flag_61E_prompt(StgRec *actor, u8 *entry) {
                 ((StgBoxEnt *)entry)->state = 1;
                 func_80053A08(0, ((StgBoxEnt *)entry)->f1);
                 D_800B526D |= 0x40;
-                func_8002EE90(0x27E, 1);
+                Pool_apply_flags(0x27E, 1);
                 actor->f00 |= 1;
             }
             break;
@@ -2585,7 +2585,7 @@ void St00_step_scene_flag_61E_prompt(StgRec *actor, u8 *entry) {
             if (!(D_80098A58 & 0x08000000)) {
                 Sce_flag_set(0x61E);
                 D_800B526D &= 0xBF;
-                func_8002EE90(0x27E, 2);
+                Pool_apply_flags(0x27E, 2);
                 actor->f00 |= 1;
                 Sce_flag_set(0x622);
             }
@@ -2606,7 +2606,7 @@ void St00_step_scene_flag_621_delayed_prompt(StgRec *actor, u8 *entry) {
                 if (Sce_flag_test(0x620) != 0) {
                     ((StgBoxEnt *)entry)->state = 1;
                     D_800B526D |= 0x40;
-                    func_8002EE90(0x256, 1);
+                    Pool_apply_flags(0x256, 1);
                     actor->f00 |= 1;
                     *countdown = 0x3C;
                 }
@@ -2617,7 +2617,7 @@ void St00_step_scene_flag_621_delayed_prompt(StgRec *actor, u8 *entry) {
             *countdown = *countdown - 1;
             if ((s16)*countdown < 0) {
                 ((StgBoxEnt *)entry)->state = 2;
-                func_8002EE90(0x20, 1);
+                Pool_apply_flags(0x20, 1);
                 func_80053A08(0, ((StgBoxEnt *)entry)->f1);
             }
             break;
@@ -2625,7 +2625,7 @@ void St00_step_scene_flag_621_delayed_prompt(StgRec *actor, u8 *entry) {
             if (!(D_80098A58 & 0x08000000)) {
                 Sce_flag_set(0x621);
                 D_800B526D &= 0xBF;
-                func_8002EE90(0x276, 2);
+                Pool_apply_flags(0x276, 2);
                 actor->f00 |= 1;
             }
             break;
@@ -2663,7 +2663,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
             if (Fade_timer == 0) {
                 ((StgBoxEnt *)cue)->state = 3;
                 func_80053A08(0, ((StgBoxEnt *)cue)->f1);
-                func_8002EE90(0x2FF, 5);
+                Pool_apply_flags(0x2FF, 5);
             }
             break;
         case 3:
@@ -2673,7 +2673,7 @@ void St00_step_script_disc_cue(StgRec *rec, u8 *cue) {
                 Cd_enqueue_6(*(u32 *)((u8 *)St00_disc_cue_cd_requests + ((s32)((u32)track << 24) >> 22))); /* PS1-layout */
                 Cd_wait_idle();
                 player->f170 = track;
-                func_8002EE90(0x2FF, 0xA);
+                Pool_apply_flags(0x2FF, 0xA);
                 Fade_start_task(2);
             }
             break;
@@ -2711,7 +2711,7 @@ void St00_dispatch_flag_607_object_state(ObjHdr *hdr) {
 }
 
 /* When flag 0x607 is set, calls Pool_defer_classE0_free(arg0) and returns. Otherwise sets mask 0x06 of
- * f00, calls func_8002F9C4(arg0, &f03), stores 0x1000, 0, 0x1000, 0, 0x1000 in the words at
+ * f00, calls Table_lookup_entry_stage(arg0, &f03), stores 0x1000, 0, 0x1000, 0, 0x1000 in the words at
  * 0x18..0x28 and f40 = 0x808080. With f03 != 0 it sets f08 = 5. With f03 == 0 it sets f08 = 1,
  * the halfword at 0x20 = 0, the word at 0x44 = Map_cell_tile(&f38), the word at 0x2C = the
  * node of that STAGE_IDX record and the word at 0x30 = func_8003AC24(0x40500). Either way it
@@ -2725,7 +2725,7 @@ void St00_init_object_unless_flag_607(StgRec *rec) {
         return;
     }
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, &rec->f03);
+    Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     w = (s32 *)rec;
     PS1_SET_HALF_PAIR(rec->pos.z, rec->pos.w, 0x1000, 0);
     w[7] = 0;
@@ -2888,9 +2888,9 @@ extern StgCell D_80122620[];
  * the two small tables, and for keys >= 0x80 state 5 with the IDX tile of the point. */
 #define W(n) (((s32 *)obj)[n])
 /* Sets mask 0x06 of f00. With f03 >= 0x80, a return after Pool_defer_classE0_free(obj) when flags 0x608
- * and 0x609 are both set, else func_8002F9C4(obj, 1), f40 = 0x2808080, f10 = the address of
+ * and 0x609 are both set, else Table_lookup_entry_stage(obj, 1), f40 = 0x2808080, f10 = the address of
  * St00_ruin_high_variant_f10. With f03 < 0x80, a return after Pool_defer_classE0_free(obj) when flag 0x608 (0x609 when
- * f03 & 0x1F) is set, else f09 = 0, func_8002F9C4(obj, 0), f40 = 0x808080, f10 = the address
+ * f03 & 0x1F) is set, else f09 = 0, Table_lookup_entry_stage(obj, 0), f40 = 0x808080, f10 = the address
  * of St00_ruin_low_variant_f10. Then stores 0x1000, 0, 0x1000, 0, 0x1000 in the words at 0x18..0x28 (f03 <
  * 0x80 also puts 0x200 in the low halfword of the words at 0x18, 0x20, 0x28 and lowers f38.y
  * by 0x20), RotMatrixY((f03 & 0x60) << 5) on that matrix and zeroes the four words of
@@ -2911,7 +2911,7 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
             return;
         }
         key = 1;
-        func_8002F9C4((u8 *)obj, (u8 *)&key);
+        Table_lookup_entry_stage((u8 *)obj, (u8 *)&key);
         obj->f40 = 0x2808080;
         obj->f10 = PS1_A(St00_ruin_high_variant_f10);
     } else {
@@ -2925,7 +2925,7 @@ void Stg_init_flagged_ruin_object(StgRec *obj) {
         }
         key = 0;
         obj->f09 = 0;
-        func_8002F9C4((u8 *)obj, (u8 *)&key);
+        Table_lookup_entry_stage((u8 *)obj, (u8 *)&key);
         obj->f40 = 0x808080;
         obj->f10 = PS1_A(St00_ruin_low_variant_f10);
     }

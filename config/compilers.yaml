@@ -119,7 +119,7 @@ units:
       src/main/game_80043F34.c: {absolute_externs: [D_80098844]}
       # Effect_take_sprite_primitive and Effect_take_line_primitive (the effect-queue appenders) load and store the scalar queue count Effect_sprite_queue_count by lui/%lo, which a sized extern only reaches through $gp: only that symbol is addressed absolutely (cc1 and the rest of the file unchanged): D1 amendment 2026-11-11 (twenty-third, user approval 2026-11-11 small Q2 under Q35), docs/compiler.md.
       src/main/game_8002D004.c: {absolute_externs: [Effect_sprite_queue_count]}
-      # func_8002EA50 and func_8002EE90 (the spawn list and the hold flags) load and store the scalar Pool_player_in_use, the player membership word, by lui/%lo,
+      # Stage_spawn_entry_list and Pool_apply_flags (the spawn list and the hold flags) load and store the scalar Pool_player_in_use, the player membership word, by lui/%lo,
       # which a sized extern only reaches through $gp and an array extern holds in a register: only that symbol is addressed absolutely: D1 amendment 2026-12-04 (thirty-first, user OF6-Q1), docs/compiler.md.
       src/main/game_8002E3D0.c: {absolute_externs: [Pool_player_in_use]}
       # Model_draw_jointed_pools_unflagged and Model_draw_jointed_unflagged load small constants by `ori r, $zero, n` and one byte table by `lui/ori $at`, which only an aspsx below 2.50 does; no other function of the game has either: D1 amendment 2026-12-03 (thirtieth, user TG1-Q1 (b)), docs/compiler.md.

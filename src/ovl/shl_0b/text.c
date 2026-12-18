@@ -76,7 +76,7 @@ void Stg_dispatch_and_queue_contact(u8 *rec) {
     Hit_queue_target(rec);
 }
 
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void Shl_update_effect_contact(ShlFxRec *rec, s32 flags);
 s32 Sound_queue_command_at(s32 id, StgPos *pos);
 extern u8 Shl0b_collision_bounds[0xC];
@@ -155,7 +155,7 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
     } else {
         effect->fB4 = 0x808080;
     }
-    func_8002F9C4((u8 *)effect, NULL);
+    Table_lookup_entry_stage((u8 *)effect, NULL);
     Shl_update_effect_contact((ShlFxRec *)effect, 0x4000);
     Sound_queue_command_at(0x132, &((StgMove *)effect)->pos);
     effect->f08 = 1;

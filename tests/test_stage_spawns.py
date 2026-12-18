@@ -102,7 +102,7 @@ def test_a_list_running_out_of_the_overlay_is_a_setup_error():
 def test_table_symbol_from_the_c():
     assert ss.table_symbol("    *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = D_8011AC40[D_800C1B61[0]];", ss.ENT_RE, "x") == 0x8011AC40
     assert ss.table_symbol("    extra = &D_801195EC[entry];\n", ss.ENT_RE, "x") == 0x801195EC
-    assert ss.table_symbol("    func_8002EA50(PS1_P(u8, D_80106940[D_800C1B61[0]]), D_800C356D);", ss.SPAWN_RE, "x") == 0x80106940
+    assert ss.table_symbol("    Stage_spawn_entry_list(PS1_P(u8, D_80106940[D_800C1B61[0]]), D_800C356D);", ss.SPAWN_RE, "x") == 0x80106940
     with pytest.raises(ss.SetupError, match="2 candidates"):
         ss.table_symbol("extra = &D_80100000[a];\nextra = &D_80100004[b];\n", ss.ENT_RE, "x")
     with pytest.raises(ss.SetupError, match="0 candidates"):

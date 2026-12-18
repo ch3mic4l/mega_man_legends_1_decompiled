@@ -135,7 +135,7 @@ typedef struct {
     PlTail f4F4;    /* 0x4F4, the last 0x100 bytes: the per-player words, the four stat bytes and the rest (copied whole by the save image) */
 } PL_WORK;
 
-/* Saved player motion, with arrays for func_80030150's indexed arguments. */
+/* Saved player motion, with arrays for Math_round_fixed_to_s16's indexed arguments. */
 typedef struct {
     u8 pad0[0x428];
     StgPos32Arr savedFix;

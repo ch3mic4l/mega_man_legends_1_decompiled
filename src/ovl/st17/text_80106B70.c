@@ -42,7 +42,7 @@ extern u32 St17_particle_states[];
 void Stg_particle_emitter_run(ObjHdr *h);
 extern u32 St17_effect_row_kinds[];
 void St17_effect_rows_run(ObjHdr *arg0);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
 void func_80032488(void *rec);
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
@@ -72,7 +72,7 @@ void St17_group_06_step_scene_scripts(ObjHdr *h) {
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
-        func_8002F9C4((u8 *)obj, 0);
+        Table_lookup_entry_stage((u8 *)obj, 0);
         obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* the word store, then f15E on top: both stay for the match */
         obj->f15E = 0x4210;

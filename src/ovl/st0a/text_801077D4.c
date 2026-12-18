@@ -114,7 +114,7 @@ void Hud_rows_clear(void);
 extern u8 St0a_cd_09_scene_after_load_camera_commands[];
 extern u8 St0a_cd_09_scene_after_load_cues[];
 void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 void Screen_fx_stop(s32 arg0);
 void Moji_stop_slot(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
@@ -146,7 +146,7 @@ typedef void StgU8Fn(u8 *);
 extern u32 St0a_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 St0a_woods_scene_actor_mode_handlers[];
@@ -255,7 +255,7 @@ extern u8 St0a_near_walk_speeds[];
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002FEA4(u8 *, s32, s32, s32);
+void Actor_move_by_heading(u8 *, s32, s32, s32);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
 void Stg_step_woods_rising_actor(ObjHdr *h);
@@ -577,10 +577,10 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance) {
 
 s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4 (record, f44, f46, 0); when Map_test_point_outside (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0.
+/* Actor_move_by_heading (record, f44, f46, 0); when Map_test_point_outside (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *r, u32 *out) {
-    func_8002FEA4((u8 *) r, (s32) r->vel_x, (s32) r->vel_y, 0);
+    Actor_move_by_heading((u8 *) r, (s32) r->vel_x, (s32) r->vel_y, 0);
     if (Map_test_point_outside(&r->pos) != 0) {
         func_80031824((u8 *) r);
         return 1;

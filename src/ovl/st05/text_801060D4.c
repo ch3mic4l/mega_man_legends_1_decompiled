@@ -65,7 +65,7 @@ void Stg_run_row_handler(StgHdlRec *arg0);
 void St05_idle_shared_title_cue(TitleCtl *arg0);
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
@@ -452,10 +452,10 @@ void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h) {
 /* Empty stage handler; returns without reading or changing state. */
 void func_8010689C(void) {}
 
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 extern s32 St05_message_78_scene_cues;
 
-/* Sets the table pointer at fA4 to St05_message_78_scene_cues, clears bytes 0x7, 0xA and 0xB and the word at +0xC, then func_8002EE90(0x56, 5) and Sce_flag_clear(0x246). */
+/* Sets the table pointer at fA4 to St05_message_78_scene_cues, clears bytes 0x7, 0xA and 0xB and the word at +0xC, then Pool_apply_flags(0x56, 5) and Sce_flag_clear(0x246). */
 void St05_init_scene_cue_script(StgRec *obj) {
     ((StgHdlRec *)obj)->fA4 = PS1_A(&St05_message_78_scene_cues); /* the word at 0xA4 as StgHdlRec has it (StgRec has a byte there); as st04 does */
     obj->f0B = 0;
@@ -463,7 +463,7 @@ void St05_init_scene_cue_script(StgRec *obj) {
     STG_SET_BYTE_QUAD(obj->f0C, obj->f0D, obj->f0E, obj->f0F, 0, 0, 0, 0);
     obj->f07 = 0;
     obj->state = 0;
-    func_8002EE90(0x56, 5);
+    Pool_apply_flags(0x56, 5);
     Sce_flag_clear(0x246U);
 }
 
@@ -480,7 +480,7 @@ void Scene_add_fade_step(s32);
 
 /* Switch on f04; cases 0 to 4 advance it (3 only in its first two branches), case 5 ends the record with f00 = 0. 0: St05_init_scene_cue_script(rec). 1: when func_80042238(player) != 0: the player's kind (0x08) = 3, f09 = 0, f448 = 0x30, Fade_start_task(1). 2: waits for Fade_timer == 0.
  * 3: f08 == 0xFF advances; when Scene_check_skip_request() != 0, state == 1 and Fade_timer == 0: Moji_stop_slot(0), Fade_start_task(9), advance; else Stg_run_row_handler_d(rec), Camera_step_scene_script() when f07 != 0, Scene_step_script_record(). 4: when
- * Fade_timer == 0: Fade_start_task(1), D_800A395C = 1, Camera_reset_to_player(), func_80031824 on the record at f24, func_8002EE90(0x56, 0xA), Scene_add_fade_step(0xF), Camera_reset_to_player(). 5: when Fade_timer == 0:
+ * Fade_timer == 0: Fade_start_task(1), D_800A395C = 1, Camera_reset_to_player(), func_80031824 on the record at f24, Pool_apply_flags(0x56, 0xA), Scene_add_fade_step(0xF), Camera_reset_to_player(). 5: when Fade_timer == 0:
  * Actor_work_clear(player) and f00 = 0. */
 void St05_step_cue_script_scene(StgRec *h) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0; /* a local only so the address is formed once at entry (s1), as the original; case 5 reads D_800B51B0 again */
@@ -528,7 +528,7 @@ void St05_step_cue_script_scene(StgRec *h) {
             Camera_reset_to_player();
             h->f04++;
             func_80031824((u8 *)PS1_P(u8, h->f24));
-            func_8002EE90(0x56, 0xA);
+            Pool_apply_flags(0x56, 0xA);
             Scene_add_fade_step(0xF);
             Camera_reset_to_player();
         }
@@ -1237,7 +1237,7 @@ void Stg_roamer_frame(ObjHdr *h) {
 }
 
 extern u32 D_80098844;
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 
 /* Mode slot 0 (init) of the roaming actor (st05 St05_roamer_frame_handlers): sets f00 mask 0x02, its facing from f0C (not for kind f03 & 0xF0 ==
@@ -1256,7 +1256,7 @@ void Stg_roamer_init(StgRec *obj) {
     }
     STG_SET_HALF_PAIR(obj->f64, obj->f66, 0, 0);
     obj->f0C = obj->f0C & 0xF0;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     sub->flags = 0xE;
@@ -1496,7 +1496,7 @@ void Stg_roamer_defeat(StgRec *obj) {
                 obj->f00 &= 0xFD;
             }
         }
-        func_8002FEA4((u8 *)obj, 0, obj->vel_y * 0x10, 0);
+        Actor_move_by_heading((u8 *)obj, 0, obj->vel_y * 0x10, 0);
         pos_y = obj->pos.y - 0x34;
         *(u16 *)&obj->pos.y = pos_y;
         obj->f20 = (u32)pos_y << 16;
@@ -1556,7 +1556,7 @@ void Stg_roamer_idle(StgRec *obj) {
     }
 }
 
-/* Mode step of a stage-5 object with the StgSub tail at +0x348 (the twin of Stg_move_straight_timed with a 0x5A-frame timer, fAC = 1 and a turn by f66 each frame): state 0 arms the timer, state 1 counts it down and, when it runs out, sets sub flag 1. While it runs the object turns by f66, moves (func_8002FEA4 with mode 0x30), is put on the ground (func_80048E6C) and, if it rose more than 16 units above its previous ground, is sent back to its saved position/fix in mode 0xC; a wall hit (func_8004B414 bits 0xF00) reverses its heading. */
+/* Mode step of a stage-5 object with the StgSub tail at +0x348 (the twin of Stg_move_straight_timed with a 0x5A-frame timer, fAC = 1 and a turn by f66 each frame): state 0 arms the timer, state 1 counts it down and, when it runs out, sets sub flag 1. While it runs the object turns by f66, moves (Actor_move_by_heading with mode 0x30), is put on the ground (func_80048E6C) and, if it rose more than 16 units above its previous ground, is sent back to its saved position/fix in mode 0xC; a wall hit (func_8004B414 bits 0xF00) reverses its heading. */
 void Stg_move_arc_timed(StgRec *obj) {
     StgSub *sub;
     s32 hit;
@@ -1579,7 +1579,7 @@ void Stg_move_arc_timed(StgRec *obj) {
             return;
         }
         obj->f56 = (obj->f56 + obj->f66) & 0xFFF;
-        func_8002FEA4((u8 *)obj, 0x30, 0, 0);
+        Actor_move_by_heading((u8 *)obj, 0x30, 0, 0);
         hit = func_8004B414((u8 *)obj);
         y = func_80048E6C((u8 *)obj);
         obj->pos.y = y;
@@ -1598,7 +1598,7 @@ void Stg_move_arc_timed(StgRec *obj) {
     }
 }
 
-/* State 0: state = 1, fAC = 0xA, sub (+0x348) f4 = 0xF. State 1: decrements sub f4; below 0 sets mask 0x01 of the sub flags and returns; otherwise func_8002FEA4(rec, 0x80, 0, 0), func_8004B414, pos.y = func_80048E6C(rec);
+/* State 0: state = 1, fAC = 0xA, sub (+0x348) f4 = 0xF. State 1: decrements sub f4; below 0 sets mask 0x01 of the sub flags and returns; otherwise Actor_move_by_heading(rec, 0x80, 0, 0), func_8004B414, pos.y = func_80048E6C(rec);
  * when pos.y - pos2.y >= 0x11: f09 = 0xC, state and f0B = 0, pos and fix restored from pos2 and fix2; else, when the func_8004B414 result has mask 0xF00, f56 += 0x800 (mod 0x1000). */
 void Stg_move_straight_timed(StgRec *obj) {
     StgSub *sub;
@@ -1621,7 +1621,7 @@ void Stg_move_straight_timed(StgRec *obj) {
             sub->flags |= 1;
             return;
         }
-        func_8002FEA4((u8 *)obj, 0x80, 0, 0);
+        Actor_move_by_heading((u8 *)obj, 0x80, 0, 0);
         hit = func_8004B414((u8 *)obj);
         y = func_80048E6C((u8 *)obj);
         obj->pos.y = y;
@@ -1692,7 +1692,7 @@ void Stg_actor_chase_player(StgRec *obj) {
             return;
         }
         obj->f56 = (obj->f56 + turn_step) & 0xFFF;
-        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, 0, 0);
         wall_hit = func_8004B414((u8 *)obj);
         ground_y = func_80048E6C((u8 *)obj);
         obj->pos.y = ground_y;
@@ -1758,7 +1758,7 @@ void Stg_roamer_approach_player(StgRec *obj) {
             return;
         }
         obj->f56 = (obj->f56 + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&obj->pos, obj->f56, obj->f66)) & 0xFFF;
-        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, 0, 0);
         hit = func_8004B414((u8 *)obj);
         ground_y = func_80048E6C((u8 *)obj);
         obj->pos.y = ground_y;
@@ -1916,7 +1916,7 @@ void Stg_roamer_leap_attack(StgRec *obj) {
         /* NEEDED (formlint): cast `(u16)` removed (expression): 1 differing line. */
         rise = 8 - (u16)sub->f4;
         obj->vel_y = rise * 4;
-        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 18) >> 12, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 18) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit == 0) {
             return;
@@ -1940,7 +1940,7 @@ void Stg_roamer_leap_attack(StgRec *obj) {
         } else if (obj->vel_x != 0) {
             obj->vel_x = obj->vel_x - 1;
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, 0, 0);
         func_8004B414((u8 *)obj);
         ground = func_80048E6C((u8 *)obj);
         obj->pos.y = ground;
@@ -2032,7 +2032,7 @@ void Stg_roamer_hop_forward(StgRec *obj) {
         sub->f4--;
         if (sub->f4 >= 0) {
             if (sub->f4 < 2) {
-                func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, 0);
+                Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
                 func_8004B414((u8 *)obj);
             }
         } else {
@@ -2044,7 +2044,7 @@ void Stg_roamer_hop_forward(StgRec *obj) {
             velocity_step = 4 - countdown;
             sub->f4 = countdown;
             obj->vel_y = velocity_step * 8;
-            func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)velocity_step << 0x13) >> 0xC, 0);
+            Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)velocity_step << 0x13) >> 0xC, 0);
             hit = func_8004B414((u8 *)obj);
             if (hit != 0) {
                 if (hit & 0xF00) {
@@ -2120,7 +2120,7 @@ void Stg_roamer_hop_back(StgRec *obj) {
         if ((s16)timer >= 0) {
             /* NEEDED (formlint): cast `(s16)` removed (expression): 10 differing lines, size 664 -> 668 B. */
             if ((s16)timer < 2) {
-                func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, 0);
+                Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
                 func_8004B414((u8 *)obj);
             }
             break;
@@ -2135,7 +2135,7 @@ void Stg_roamer_hop_back(StgRec *obj) {
         rise = 8 - air_timer;
         sub->f4 = air_timer;
         obj->vel_y = rise * 8;
-        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 19) >> 12, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 19) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit == 0) {
             break;
@@ -2223,7 +2223,7 @@ void Stg_roamer_jump_off_ledge(StgRec *obj) {
             sub->f4 = timer;
             obj->vel_y = (7 - timer) * 2;
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, obj->vel_y * 0x10, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, obj->vel_y * 0x10, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit == 0) {
             return;
@@ -2671,7 +2671,7 @@ void Stg_hopper_init(StgRec *obj) {
     StgTail348 *sub;
 
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
@@ -2825,7 +2825,7 @@ void Stg_hopper_hop_short(StgRec *obj) {
         sub->f4 = countdown;
         if ((s16)countdown >= 0) {
             if ((s16)countdown < 2) {
-                func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, 0);
+                Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
                 func_8004B414((u8 *)obj);
             }
             return;
@@ -2838,7 +2838,7 @@ void Stg_hopper_hop_short(StgRec *obj) {
         rise = 4 - next_countdown;
         sub->f4 = next_countdown;
         obj->vel_y = rise * 8;
-        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 19) >> 12, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 19) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {

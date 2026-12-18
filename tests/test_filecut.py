@@ -11,7 +11,7 @@ sys.path.insert(0, str(ROOT / "tools"))
 
 KEPT = "void kept(void) {\n    h(1);\n}\n"
 MOVED = ("extern u8 D_80100000;\nvoid dup(s32 a);\nvoid dup(s32 a);\n"
-         "void moved(void) {\n    func_80030150((s32 *)&x, (s16 *)&y);\n}\n")        # a finding in the body itself, check 3e
+         "void moved(void) {\n    Math_round_fixed_to_s16((s32 *)&x, (s16 *)&y);\n}\n")        # a finding in the body itself, check 3e
 OLD, NEW, PEER = "src/ovl/st99/text.c", "src/ovl/st99/text_2.c", "src/ovl/st99/peer.c"
 
 
@@ -69,7 +69,7 @@ def test_a_duplicate_declaration_the_cut_adds_is_judged(repo):
 
 def test_a_copy_of_a_function_the_old_file_keeps_is_judged(repo):
     d, commit = repo
-    kept = "void kept(void) {\n    func_80030150((s32 *)&x, (s16 *)&y);\n}\n"
+    kept = "void kept(void) {\n    Math_round_fixed_to_s16((s32 *)&x, (s16 *)&y);\n}\n"
     a = commit({OLD: kept + "void moved(void) {\n    h(1);\n}\n"})
     e, _, out = both(d, a, commit({OLD: kept, NEW: kept + "void moved(void) {\n    h(1);\n}\n"}))
     assert e == 1 and "LINT " + NEW in out

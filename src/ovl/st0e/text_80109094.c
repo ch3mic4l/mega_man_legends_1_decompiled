@@ -382,7 +382,7 @@ void St0e_dispatch_spinning_object(ObjHdr *hdr) {
     PS1_FN(StgFn, St0e_spinning_object_handlers[obj->f08])(obj);
 }
 
-/* f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x02808080, the word at +0x4C = 0. When f03 == 0: 7 times
+/* f00 |= 6, Table_lookup_entry_stage(rec, rec + 3), f40 = 0x02808080, the word at +0x4C = 0. When f03 == 0: 7 times
  * func_80031618(); each non-NULL object address goes to St0e_spinning_object_effect_slots[i] and its bytes 0, 2, 3 and 0xC are set to 1,
  * 0x18, 0 and f01. Then o = Pool_take_classE0_object(); when non-NULL it is set up from f00, f02, f38 and colour 0x2C808080,
  * o[8]++, f0D++ and the record's child word (StgChildLinkRec.child, +0x48) = its address. f08++ runs in every case. */
@@ -392,7 +392,7 @@ void Stg_spin_object_init(StgRec *rec) {
     u8 *o2;
 
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout: the sub-record at +3 */
+    Table_lookup_entry_stage((u8 *)rec, (u8 *)rec + 3); /* PS1-layout: the sub-record at +3 */
     rec->f40 = 0x02808080;
     OW((u8 *)rec, 0x4C) = 0; /* PS1-layout */
     if (rec->f03 == 0) {
@@ -423,7 +423,7 @@ void Stg_spin_object_init(StgRec *rec) {
         OH(o2, 0x38) = rec->f38.x;
         OH(o2, 0x3A) = rec->f38.y;
         OH(o2, 0x3C) = rec->f38.z;
-        func_8002F9C4(o2, o2 + 3);
+        Table_lookup_entry_stage(o2, o2 + 3);
         OW(o2, 0x40) = 0x2C808080;
         OW(o2, 0x4C) = 0;
         o2[8]++;
@@ -492,7 +492,7 @@ extern u8 St0e_entry_object_alternate_reach_box[];
 void Stg_entry_object_step(StgRec *arg0);
 
 /* Builds the matrix at +0x18 (diagonal 0x1000, the rest of f1C..f34 cleared), f00 |= 6, sets the halfword at +0x32
- * to f0F as s8 times 16 and calls RotMatrixYXZ on the SVECTOR at +0x30. func_8002F9C4(rec, NULL) in stage 0xE,
+ * to f0F as s8 times 16 and calls RotMatrixYXZ on the SVECTOR at +0x30. Table_lookup_entry_stage(rec, NULL) in stage 0xE,
  * else (rec, rec + 0xC); f0B = f0D. In stages 0xE and 0x14 (and when the halfword at Game_stage is 0x13): f10 =
  * St0e_entry_object_default_reach_box and, depending on f05, *D_800C1CA4 and whether f38 matches the player's pos, either resets f09/state,
  * sets f38.y and f0E = 8, or moves the player to f38 and starts Sound_queue_command_at(0x176). Other stages pick f10 from
@@ -532,9 +532,9 @@ void Stg_init_entry_object(StgRec *rec) {
     pl = (PL_WORK *)D_800B51B0;
     p2c = (u8 *)rec + 0x2C; /* PS1-layout: f2C and the halfword at +0x32 */
     if (Game_stage[0] == STAGE_CARDON_RUINS) {
-        func_8002F9C4((u8 *)rec, NULL);
+        Table_lookup_entry_stage((u8 *)rec, NULL);
     } else {
-        func_8002F9C4((u8 *)rec, (u8 *)rec + 0xC); /* PS1-layout */
+        Table_lookup_entry_stage((u8 *)rec, (u8 *)rec + 0xC); /* PS1-layout */
     }
     rec->f0B = rec->f0D;
     if (Game_stage[0] == STAGE_CARDON_RUINS || Game_stage[0] == STAGE_LAKE_RUINS || PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) /* one lhu over the stage and the area */ == STAGE_AREA(STAGE_CLOZER_RUINS, 0)) {
@@ -938,7 +938,7 @@ void St0e_dispatch_burst_object(StgFx *hdr) {
 }
 
 /* Init: matrix at +0x18 with diagonal 0x1000 and the rest of f1C..f34 cleared, halfwords at +0x30, +0x32, +0x34 =
- * 0, f00 |= 6, RotMatrixYXZ(SVECTOR +0x30, MATRIX +0x18), func_8002F9C4(rec, rec + 3), f08 = 1, f09 = 0, f40 =
+ * 0, f00 |= 6, RotMatrixYXZ(SVECTOR +0x30, MATRIX +0x18), Table_lookup_entry_stage(rec, rec + 3), f08 = 1, f09 = 0, f40 =
  * 0x2C808080, then Stg_dispatch_held_burst_phase(rec). */
 void Stg_burst_object_init(StgRec *r) {
     u8 *b = (u8 *)r; /* PS1-layout */
@@ -955,7 +955,7 @@ void Stg_burst_object_init(StgRec *r) {
     *(u16 *)(b + 0x34) = 0; /* PS1-layout: record +0x34: the halfword at the start of f34 */
     *b |= 6;
     RotMatrixYXZ((SVECTOR *)(b + 0x30) /* PS1-layout: an SVECTOR over f30..f34 passed to RotMatrixYXZ */, (MATRIX *)(b + 0x18) /* PS1-layout: a MATRIX over +0x18..+0x37 passed to RotMatrixYXZ */);
-    func_8002F9C4(b, b + 3); /* PS1-layout: the address of byte +3 of the record passed to func_8002F9C4 as a byte pointer */
+    Table_lookup_entry_stage(b, b + 3); /* PS1-layout: the address of byte +3 of the record passed to Table_lookup_entry_stage as a byte pointer */
     r->f08 = 1;
     r->f09 = 0;
     r->f40 = 0x2C808080;
@@ -973,14 +973,14 @@ void St0e_defer_classE0_free_AD84(StgRec *rec) {
 }
 
 /* When D_800B5226 != 0 and D_800B5270 equals the record's address: f09 = 1, f03 = 2, Sound_queue_command_at(0x113, &f38),
- * func_8002F9C4(rec, &f03), f0D = 0x1E. Always func_80051B68(rec, 5, -1, 0). */
+ * Table_lookup_entry_stage(rec, &f03), f0D = 0x1E. Always func_80051B68(rec, 5, -1, 0). */
 void Stg_burst_object_wait_hold(StgRec *rec) {
     if (D_800B5226 != 0) {
         if (D_800B5270 == PS1_A(rec)) {
             rec->f09 = 1;
             rec->f03 = 2;
             Sound_queue_command_at(0x113, &rec->f38);
-            func_8002F9C4((u8 *)rec, &rec->f03);
+            Table_lookup_entry_stage((u8 *)rec, &rec->f03);
             rec->f0D = 0x1E;
         }
     }
@@ -1085,7 +1085,7 @@ void Stg_player_contact_frame_update(StgFx *h) {
     ScaleMatrix((MATRIX *)m, (VECTOR *)scale);
 }
 
-/* Initialises a record: clears the halfwords at +0x30..+0x34, sets bits 1-2 of f00, calls func_8002F9C4 with &f03, sets f08 = 1,
+/* Initialises a record: clears the halfwords at +0x30..+0x34, sets bits 1-2 of f00, calls Table_lookup_entry_stage with &f03, sets f08 = 1,
  * f40 = 0x2C808080, f0D = 0x28, f09 = 0, f0E = 0x78, then calls Stage_idx_swap_node(Map_tile_in_stage_rect(2, pos), key) with a fixed map coordinate and
  * HED key chosen by f0C (0: key 0x61302, otherwise 0x61402). */
 void Stg_init_and_set_tile_node(StgRec *rec) {
@@ -1095,7 +1095,7 @@ void Stg_init_and_set_tile_node(StgRec *rec) {
     *(s16 *)((u8 *)rec + 0x32) = 0; /* PS1-layout */
     *(s16 *)((u8 *)rec + 0x34) = 0; /* PS1-layout */
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, &rec->f03);
+    Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     rec->f08 = 1;
     rec->f40 = 0x2C808080;
     rec->f0D = 0x28;
@@ -1202,7 +1202,7 @@ void Stg_hit_switch_frame_update(StgFx *fx) {
     ScaleMatrix(mtx, &sc);
 }
 
-/* Init: matrix words at +0x18 (diagonal 0x1000; f1C, f24, f2C, f30, f34 cleared), f00 |= 6, func_8002F9C4(rec,
+/* Init: matrix words at +0x18 (diagonal 0x1000; f1C, f24, f2C, f30, f34 cleared), f00 |= 6, Table_lookup_entry_stage(rec,
  * &f03), f08 = 1, f09 = 0, state = 0, f40 = 0x2C808080 and finally f2C = 0x1000. */
 void Stg_hit_switch_init(u8 *obj) {
     StgRec *r = (StgRec *)obj;
@@ -1215,7 +1215,7 @@ void Stg_hit_switch_init(u8 *obj) {
     r->f30 = 0;
     r->f34 = 0;
     r->f00 |= 6;
-    func_8002F9C4((u8 *)r, &r->f03);
+    Table_lookup_entry_stage((u8 *)r, &r->f03);
     r->f08 = 1;
     r->f09 = 0;
     r->state = 0;
@@ -1335,7 +1335,7 @@ u8 *Model_table_entry(u32, u32);
 /* Retained under the D7 refusal. */
 /* FAKEMATCH(D7): early member address held across a call (D7 refusal, 2026-10-26 / 2026-11-02). */
 void Stg_obj_init_child(StgRec *obj) {
-    u32 *scale_word = &obj->f2C; /* D7: early address of a real u32 member; addiu s2, s0, 0x2C at 0x8010B8F4 precedes func_8002F9C4. */
+    u32 *scale_word = &obj->f2C; /* D7: early address of a real u32 member; addiu s2, s0, 0x2C at 0x8010B8F4 precedes Table_lookup_entry_stage. */
     StgRec *child;
 
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
@@ -1348,9 +1348,9 @@ void Stg_obj_init_child(StgRec *obj) {
     obj->f34 = 0;
     obj->f00 |= 6;
     if (Game_stage[0] == STAGE_CARDON_RUINS) {
-        func_8002F9C4((u8 *)obj, &obj->f03);
+        Table_lookup_entry_stage((u8 *)obj, &obj->f03);
     } else {
-        func_8002F9C4((u8 *)obj, &obj->f0C);
+        Table_lookup_entry_stage((u8 *)obj, &obj->f0C);
     }
     obj->f40 = 0x2E808080;
     obj->f08 = 1;
@@ -1473,7 +1473,7 @@ void St0e_dispatch_eighth_scale_actor(StgFx *hdr) {
 
 void St0e_step_eighth_scale_actor(StgRec *arg0);
 
-/* Init: matrix at +0x18 with diagonal 0x1000, halfwords at +0x2C, +0x2E, +0x30 = 0, f00 |= 6, func_8002F9C4(rec,
+/* Init: matrix at +0x18 with diagonal 0x1000, halfwords at +0x2C, +0x2E, +0x30 = 0, f00 |= 6, Table_lookup_entry_stage(rec,
  * NULL), f08 = 1, f09 = 0, state = 0, f0B = 0, f40 = 0x2C808080; the halfword at +0x34 = 0x605, 0x606 or 0x604 for
  * f05 = 0, 1 or otherwise; then St0e_step_eighth_scale_actor(rec). */
 void St0e_init_eighth_scale_actor(StgRec *rec) {
@@ -1493,7 +1493,7 @@ void St0e_init_eighth_scale_actor(StgRec *rec) {
     *(s16 *)((u8 *)rec + 0x2E) = 0; /* PS1-layout */
     *(s16 *)((u8 *)rec + 0x30) = 0; /* PS1-layout */
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     kind = rec->f05;
     rec->f08 = 1;
     rec->f09 = 0;
@@ -1633,7 +1633,7 @@ void Stg_init_flagged_model_effect(StgRec *rec) {
     effect->f30 = 0x400;
     effect->f34 = 0;
     effect->f00 |= 6;
-    func_8002F9C4((u8 *)rec, &effect->f03);
+    Table_lookup_entry_stage((u8 *)rec, &effect->f03);
     effect->f40 = 0x02808080;
     if (Sce_flag_test(0x62D) != 0) {
         for (i = 0; i < 0x10; i++) {
@@ -2313,7 +2313,7 @@ void Stg_spawn_pass(void) {
                                     obj->f00 = 5;
                                     obj->f02 = 0x2F;
                                     obj->f03 = PS1_P(StgSpawnRow, rows)[row].kind[which] >> 4;
-                                    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                                    Table_lookup_entry_stage((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
                                     obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;

@@ -55,9 +55,9 @@ static void model(void) {
 }
 void functest_st0a_St0a_set_woods_actor_anim_9_move_on_scene_5(void) {
     FtGenHook *old=ft_gen_hook;
-    FtMove *oldmove=ft_hook_func_8002FEA4;
+    FtMove *oldmove=ft_hook_Actor_move_by_heading;
     unsigned state,other,i,m;
-    memcpy(saved,ps1ram+REC,WIN); ft_gen_hook=hook; ft_hook_func_8002FEA4=move;
+    memcpy(saved,ps1ram+REC,WIN); ft_gen_hook=hook; ft_hook_Actor_move_by_heading=move;
     for(state=0;state<256;state++) for(other=0;other<256;other++) for(m=0;m<3;m++) {
         for(i=0;i<WIN;i++) expected[i]=(u8)(i*37+state*13+other*17+m*41+(i>>3));
         expected[8]=(u8)state; expected[0x409]=(u8)other;
@@ -67,5 +67,5 @@ void functest_st0a_St0a_set_woods_actor_anim_9_move_on_scene_5(void) {
         st0a__St0a_set_woods_actor_anim_9_move_on_scene_5((StgRec *)mem,mem+0x400,(s16 *)(mem+0x440));
         FT_CHECK(cursor==count && memcmp(mem,expected,WIN)==0);
     }
-    ft_gen_hook=old; ft_hook_func_8002FEA4=oldmove; memcpy(ps1ram+REC,saved,WIN);
+    ft_gen_hook=old; ft_hook_Actor_move_by_heading=oldmove; memcpy(ps1ram+REC,saved,WIN);
 }

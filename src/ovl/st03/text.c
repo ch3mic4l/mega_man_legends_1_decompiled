@@ -75,7 +75,7 @@ void Stg_setup_area_locks(void);
  * D_800C1B62 zero: entry 1 asks flag 0x1A (set: Game_work 0x89..0x8B = 3, 1, 0 and D_800B55FE = 1; clear and flag 3 clear: D_800B55FE = 0 and the player's byte 0 |= 3), entries 0 and 2
  * store whether flag 0x1A is set in the player's byte 0x44E (which is D_800B55FE, the same byte), the others 0; with D_800C1B62 nonzero no flag is asked: entry 1 sets the three
  * Game_work bytes and byte 0x44E = 1, entries 0 and 2 byte 0x44E = 1, the others 0. The entry byte is reloaded after the branch for the table words and the spawn list, and again
- * after func_8002EA50 for the block and the record. Equivalence test kept: src/pc/functest/st03_Stg_entry_setup.c. */
+ * after Stage_spawn_entry_list for the block and the record. Equivalence test kept: src/pc/functest/st03_Stg_entry_setup.c. */
 void Stg_entry_setup(void) {
     s32 rect_off;
     s32 x, y, w, h;
@@ -138,7 +138,7 @@ void Stg_entry_setup(void) {
         }
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St03_entry_scratchpad50_words[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, St03_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(u8, St03_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     Scene_apply_environment((u8 *)&St03_environment_blocks[St03_entry_environment_indices[D_800C1B61[0]] * 2], (u8 *)&St03_entry_environment_records[D_800C1B61[0] * 10]);
     Map_overlay_select_stage_row(0);
     Stg_setup_area_locks();
@@ -936,7 +936,7 @@ void Scene_reset_script_counters(void);
 void Camera_init_scene_motion(s32, s32, s32);
 void Sound_queue_command(u16, s32, s32);
 void Scene_advance_script_record(void);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -971,7 +971,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         player->savedFix.y = 0xFFFF0000;
         player->fBD |= 0x10;
         player->savedFix.z = 0x05970000;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->f448 = 0x30;
         player->savedRot.x = 0;
         player->savedRot.y = 0;
@@ -1005,7 +1005,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         player->savedFix.x = 0xEE180000;
         player->savedFix.y = 0xFFFF0000;
         player->savedFix.z = 0x05970000;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.y = 0x4E7;
         controller->f0C = 0xF;
         break;
@@ -1097,7 +1097,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         player->savedFix.x = 0xEE180000;
         player->savedFix.y = 0xFFFF0000;
         player->savedFix.z = 0x05970000;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.y = 0x4E7;
     }
 }
@@ -1164,7 +1164,7 @@ void Stg_step_police_car_scene(StgRec *record) {
         player->savedFix.x = 0xF6400000;
         player->savedFix.y = 0xFFFF0000;
         player->savedFix.z = 0x13C90000;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
         player->savedRot.y = 0x8C0;
         PS1_P(StgRec, St03_spawned_slot_3_actor[0])->f09 = 1;
         *(s16 *)(PS1_P(u8, St03_spawned_slot_3_actor[0]) + 0xA) = 0; /* PS1-layout: the state byte and f0B cleared together */
@@ -1224,7 +1224,7 @@ void Stg_step_police_car_scene(StgRec *record) {
         player->savedFix.x = 0xF6400000;
         player->savedFix.y = 0xFFFF0000;
         player->savedFix.z = 0x13C90000;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
     }
 }
 
@@ -1292,7 +1292,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         player->f09 = 1;
         player->savedFix.z = 0x048C0000;
         player->fBD |= 0x10;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.y = 0x82C;
         player->savedRot.x = 0;
         player->savedRot.z = 0;
@@ -1402,7 +1402,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         player->savedFix.x = 0xF5D70000;
         player->savedFix.y = 0xFFFF0000;
         player->savedFix.z = 0x04540000;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->rot.y = 0x6CC;
         Stg_run_queued_obj_slot(3);
         Stg_run_queued_obj_slot(4);
@@ -1463,7 +1463,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         player->savedFix.y = 0xFFFF0000;
         player->fBD |= 0x10;
         player->savedFix.z = 0x04540000;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.x = 0;
         player->savedRot.y = 0x800;
         player->savedRot.z = 0;
@@ -1536,7 +1536,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         player->savedFix.z = 0x50290000;
         player->f00 |= 2;
         player->fBD |= 0x10;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.y = 0xDE8;
         player->savedRot.x = 0;
         player->savedRot.z = 0;
@@ -1587,7 +1587,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         player->savedFix.y = 0xFFFF0000;
         player->savedFix.z = 0x4F7C0000;
         player->f00 &= 0xFD;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.y = 0x9B2;
         Scene_advance_script_record();
         Sound_queue_command(0x150, 0, 0);
@@ -1737,7 +1737,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         player->savedFix.y = 0xFFFF0000;
         player->fBD |= 0x10;
         player->savedFix.z = 0x510A0000;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.x = 0;
         player->savedRot.y = 0x800;
         player->savedRot.z = 0;
@@ -1783,7 +1783,7 @@ void Stg_step_officer_scene(StgRec *record) {
             player->savedFix.x = 0x1CDC0000;
             player->savedFix.y = 0xFFFF0000;
             player->savedFix.z = 0x50400000;
-            func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
+            Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
             player->savedRot.y = 0x59C;
             /* the stores below are repeated in each arm: with a shared tail the constants get another register */
             player->savedRot.x = 0;
@@ -1793,7 +1793,7 @@ void Stg_step_officer_scene(StgRec *record) {
             player->savedFix.x = 0x170B0000;
             player->savedFix.y = 0xFFFF0000;
             player->savedFix.z = 0x5E9F0000;
-            func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
+            Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
             player->savedRot.y = 0x1D1;
             player->savedRot.x = 0;
             player->savedRot.z = 0;
@@ -1889,13 +1889,13 @@ void Stg_step_officer_scene(StgRec *record) {
                 player->savedFix.x = 0x1BDA0000;
                 player->savedFix.y = 0xFFFF0000;
                 player->savedFix.z = 0x50FD0000;
-                func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
+                Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
                 player->savedRot.y = 0x315;
             } else {
                 player->savedFix.x = 0x16100000;
                 player->savedFix.y = 0xFFFF0000;
                 player->savedFix.z = 0x5D7D0000;
-                func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
+                Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout */
                 player->savedRot.y = 0xFCF;
             }
             player->savedRot.x = 0;

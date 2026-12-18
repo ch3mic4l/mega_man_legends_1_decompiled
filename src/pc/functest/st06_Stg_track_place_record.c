@@ -5,7 +5,7 @@
  *   - sign = (t & 0x10) ? -1 : 1 (a signed byte); c = rcos(ang) << 13, s = rsin(ang) << 13;
  *   - f1C (the word at +0x1C) = (s16)the halfword at +0xE2 << 16; f24 (the word at +0x24) = (s16)the halfword at +0xE4 << 16;
  *   - dir 0: f24 -= s, f1C += sign * c; dir 1: f1C -= s, f24 -= sign * c; dir 2: f24 += s, f1C -= sign * c; any other dir: f1C += s, f24 += sign * c;
- *   - func_80030150(&f1C, +0x14) (the real function: it rounds the three words +0x1C/+0x20/+0x24 into the halfwords +0x14/+0x16/+0x18);
+ *   - Math_round_fixed_to_s16(&f1C, +0x14) (the real function: it rounds the three words +0x1C/+0x20/+0x24 into the halfwords +0x14/+0x16/+0x18);
  *   - the halfword at +0x56 = (dir << 10) + sign * (u16)ang (a halfword store).
  * rsin and rcos are the real ones (the PC build's libgte, a table lookup in the ram image), the model calls them on the same angle. Nothing else is read or written: the whole RAM and scratchpad must
  * equal the model's.
@@ -30,7 +30,7 @@
 #include <string.h>
 
 void st06__Stg_track_place_record(u8 *arg0);
-void func_80030150(s32 *arg0, s16 *arg1);
+void Math_round_fixed_to_s16(s32 *arg0, s16 *arg1);
 
 #define NFLAW 15
 #define TAB_OFF 0x001E8000u /* the table the record's word at +0xCC points to */
@@ -88,7 +88,7 @@ static void sp_model(u8 *r, unsigned flaw) {
     wr32(r + 0x1C, f1c); /* PS1-layout */
     wr32(r + 0x24, f24); /* PS1-layout */
     if (flaw != 13)
-        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     {
         u32 fac = (u32)r[0xD8] << (flaw == 10 ? 9 : 10); /* PS1-layout */
         s32 a = flaw == 11 ? (s32)r[0xDE] : (s32)rd16(r + 0xDE); /* PS1-layout */

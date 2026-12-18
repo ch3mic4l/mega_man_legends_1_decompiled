@@ -534,7 +534,7 @@ void St19_steer_actor_toward_waypoint(StgRec *actor) {
     actor->f1C = (u32)(s32)actor->pos.x << 0x10;
     actor->f20 = (u32)(s32)actor->pos.y << 0x10;
     actor->f24 = (u32)(s32)actor->pos.z << 0x10;
-    func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
     position_axis = actor->pos.x;
     target_axis = actor->f364;
     dx = position_axis - target_axis;
@@ -562,7 +562,7 @@ void St19_step_actor_ground_countdown(StgRec *actor) {
     actor->f1C = (u32)(s32)actor->pos.x << 0x10;
     actor->f20 = (u32)(s32)actor->pos.y << 0x10;
     actor->f24 = (u32)(s32)actor->pos.z << 0x10;
-    func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
     countdown = actor->f35E - 1;
     actor->f35E = countdown;
     if (countdown == 0) {
@@ -612,7 +612,7 @@ void St19_step_actor_retreat_jump(StgRec *actor) {
             actor->f24 = (u32)(s32)actor->pos.z << 0x10;
             actor->state++;
         }
-        func_8002FEA4((u8 *)actor, -0xA0, actor->vel_y, 0);
+        Actor_move_by_heading((u8 *)actor, -0xA0, actor->vel_y, 0);
         if (actor->pos.y >= 0) {
             actor->pos.y = -1;
         }
@@ -626,7 +626,7 @@ void St19_step_actor_retreat_jump(StgRec *actor) {
         actor->f1C = (u32)(s32)actor->pos.x << 0x10;
         actor->f20 = (u32)(s32)actor->pos.y << 0x10;
         actor->f24 = (u32)(s32)actor->pos.z << 0x10;
-        func_8002FEA4((u8 *)actor, -0x20, 0, 0);
+        Actor_move_by_heading((u8 *)actor, -0x20, 0, 0);
         if (actor->fA7 < 0) {
             actor->f08 = 1;
         }
@@ -680,7 +680,7 @@ void St19_step_timed_actor_leap(StgRec *actor) {
         break;
     }
     actor->state++;
-    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, 0);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, 0);
 }
 
 /* Turns f56 towards the player position (func_80031BEC, rate f64) and sets f08 to 1 when the turn it returned is 0 in its low 16 bits. */
@@ -721,7 +721,7 @@ void St19_chase_offset_player_position(StgRec *r) {
     r->f1C = (u32)(s32)r->pos.x << 0x10;
     r->f20 = (u32)(s32)r->pos.y << 0x10;
     r->f24 = (u32)(s32)r->pos.z << 0x10;
-    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
     St19_step_sound_script(r);
     dx = r->pos.x - target.x;
     dz = r->pos.z - target.z;
@@ -873,7 +873,7 @@ extern u8 St19_homing_shot_collision_bounds[];
 extern u8 St19_homing_shot_cue_indices[];
 extern u8 St19_homing_shot_homing_frames[];
 extern u32 St19_homing_shot_launch_cues[];
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Stg_homing_shot_add_near_entry(StgRec *arg0);
 
 /* Sets up a record from per-type tables of 0x2C-byte rows indexed by f03 (St19_homing_shot_kinds and the
@@ -881,7 +881,7 @@ void Stg_homing_shot_add_near_entry(StgRec *arg0);
  * f78 to the address of the St19_homing_shot_collision_bounds row. Rotates (0, 0, -0x1000) by the matrix at +0x8C
  * (ApplyMatrix, VectorNormal) and keeps the result at +0xCC. Two row values (the first is also
  * stored in f6E) scale that vector >> 4 into f44/f46/f48 and f4C/f4E/f50. Then calls
- * func_8002F9C4, copies pos to +0xAC and to the fixed-point words, copies fix and pos to fix2
+ * Table_lookup_entry_stage, copies pos to +0xAC and to the fixed-point words, copies fix and pos to fix2
  * and pos2, fills the trail slots at +0xD4..+0xEC (each from the one before), sets fB4 to
  * 0x808080, adds 1 to f08, loads f0B from a row byte, calls Stg_homing_shot_add_near_entry and then the handler
  * St19_homing_shot_launch_cues[St19_homing_shot_cue_indices row byte](rec).
@@ -923,7 +923,7 @@ void Stg_homing_shot_init(StgRec *r) {
     r->accel_y = (sv.vy * m) >> 4;
     r->f50 = (sv.vz * m) >> 4;
     r->f02 = St19_homing_shot_kinds[r->f03 * 0x2C];
-    func_8002F9C4((u8 *)r, PS1_P(u8, PS1_A(St19_homing_shot_collision_bounds) - 0xF + r->f03 * 0x2C));
+    Table_lookup_entry_stage((u8 *)r, PS1_P(u8, PS1_A(St19_homing_shot_collision_bounds) - 0xF + r->f03 * 0x2C));
     *(u16 *)((u8 *)r + 0xAC) = r->pos.x; /* PS1-layout */
     r->fAE = r->pos.y;
     r->fB0 = r->pos.z;
@@ -1341,7 +1341,7 @@ void Stg_sprite_drop_step(StgRec *rec) {
         ((StgMove *)rec)->fix.x += (u32)(s32)rec->vel_x << 8;
         ((StgMove *)rec)->fix.y += (u32)(s32)rec->vel_y << 8;
         ((StgMove *)rec)->fix.z += (u32)(s32)rec->vel_z << 8;
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         ((St19DropRec *)rec)->spr.f90 = rec->pos.x;
         ((St19DropRec *)rec)->spr.f92 = rec->pos.y;
         ((St19DropRec *)rec)->spr.f94 = rec->pos.z;
@@ -1538,7 +1538,7 @@ void Stg_homing_orb_fly(StgRec *rec) {
         rec->f1C = rec->f1C + ((u32)(s32)rec->vel_x << 8);
         rec->f20 = rec->f20 + ((u32)(s32)rec->vel_y << 8);
         rec->f24 = rec->f24 + ((u32)(s32)rec->vel_z << 8);
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         Stg_row_prims_emit((u8 *)rec);
         ((St19OrbRec *)rec)->trail[5] = ((St19OrbRec *)rec)->trail[4];
         ((St19OrbRec *)rec)->trail[4] = ((St19OrbRec *)rec)->trail[3];
@@ -1831,7 +1831,7 @@ extern u8 St19_route_and_facing_collision_bounds[];
 extern u8 St19_route_and_facing_reach_box[];
 void Stg_route_actor_step(u8 *);
 /* Setup. Copies pos to +0xAC, zeroes f54, f56, f58, the words at +0x44, +0x48, +0x64 and +0x74
- * and f70, sets f4C = 2, calls func_8002F9C4(rec, NULL), sets the byte at +0xEC to 1 and the
+ * and f70, sets f4C = 2, calls Table_lookup_entry_stage(rec, NULL), sets the byte at +0xEC to 1 and the
  * halfword at +0xEA to 0x140. Builds the matrix at +0x8C from the angles at +0x54 (RotMatrixYXZ,
  * ScaleMatrix 0x200 on each axis), sets f6E = 0x400, f78 = St19_route_and_facing_collision_bounds, f10 = St19_route_and_facing_reach_box,
  * f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE to 0xF and +0xEF..+0xF2 to 0, then
@@ -1851,7 +1851,7 @@ void Stg_route_actor_init(u8 *h) {
     STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
     r->accel_x = 2;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     ((St19RouteRec *)r)->route.point = 1;
     ((St19RouteRec *)r)->route.speed_max = 0x140;
     RotMatrixYXZ((SVECTOR *)&((StgMove *)r)->rot, &((St19RouteRec *)r)->mat);
@@ -1997,7 +1997,7 @@ void Stg_route_aim_point(StgRec *r) {
 
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
 /* Waypoint follower. When f44 differs from the halfword at +0xEA, adds f4C to f44. Then runs
- * func_8002FEA4(rec, f44, 0, 0) and Stg_route_actor_hit_on_contact, copies the word at +0xDC to +0xE0 and sets
+ * Actor_move_by_heading(rec, f44, 0, 0) and Stg_route_actor_hit_on_contact, copies the word at +0xDC to +0xE0 and sets
  * +0xDC from Math_distance_3s16_rec(pos, St19_route_points[idx]). When the old +0xE0 value is below the new
  * one, adds 1 to the byte at +0xEC. At 0xD it sets the byte at +9 to 3 and f4C to 0x200, plays
  * sound 0x180 and returns. Otherwise it sets the byte at +9 to 2, the halfword at +0xE4 to the
@@ -2021,7 +2021,7 @@ void Stg_route_walk_to_point(StgRec *r) {
     if (spd != ((St19RouteRec *)r)->route.speed_max) {
         r->vel_x = spd + (u16) r->accel_x;
     }
-    func_8002FEA4((u8 *)r, (s32) r->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)r, (s32) r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *) r);
     here = (u8 *)&r->pos;
     ((St19RouteRec *)r)->route.prev_dist = ((St19RouteRec *)r)->route.dist;
@@ -2053,7 +2053,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point St19_route_points[point]. */
+ * Actor_move_by_heading, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point St19_route_points[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St19Route *route = &((St19RouteRec *)rec)->route;
     s32 diff;
@@ -2096,7 +2096,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     } else {
         rec->vel_x = rec->vel_x + rec->accel_x;
     }
-    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(St19_route_points + route->point * 8)) & 0xFFF;
 }

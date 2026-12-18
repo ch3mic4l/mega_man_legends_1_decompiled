@@ -228,7 +228,7 @@ void Camera_translate(s16 *v);
 void Pool_free_or_shift(s32 pools, s16 *offset);
 void Stage_idx_save_choices(void);
 void Screen_fx_stop(s32 arg0);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 void Game_advance_stage_change_after_fade(u8 *task);
 
 /* Main state 3 (Game_main_state_handlers[3]), the play state, on the state record (the Game_work record: state byte +0, step byte +1, the map and spawn bytes at
@@ -274,7 +274,7 @@ void Game_play_state(GameRec *rec) {
                     Camera_position_block_y += vec[1];
                     Camera_position_block_z += vec[2];
                     Camera_translate(vec);
-                    func_8002EE90(0x200, 0x80);
+                    Pool_apply_flags(0x200, 0x80);
                     Pool_free_or_shift(0x1FE, vec);
                 } else {
                     Pool_free_or_shift(0x1FE, NULL);

@@ -3,12 +3,12 @@
  * take a record n from Pool_take_class20_actor and, if one comes, store +0 = 1, +2 = 0, +4 = 1, +3 = 1, one zero word at +8
  * (f08, f09, state, f0B) and one at +0xC (f0C..f0F) (the two D16 sites: STG_SET_BYTE_QUAD each), copy pos (+0x14,
  * 8 bytes), the words +0x1C/+0x20/+0x24 = pos.x/y/z << 16, the rotation +0x54 (8 bytes) from the caller's record, and
- * call func_8002FEA4(n, -0x300, -0x400, 0); then Stage_pickup_drop_first(rec, &rec->pos); as s[2] & 3 == 0, take an effect
+ * call Actor_move_by_heading(n, -0x300, -0x400, 0); then Stage_pickup_drop_first(rec, &rec->pos); as s[2] & 3 == 0, take an effect
  * record from func_80031618 and, if one comes, store kind 5, +2 = 0x80, +3 = 0x42 and +0x38/+0x3A/+0x3C = pos.x/y/z
  * plus rand() & 0x3F each; Sound_queue_command_at(0xA1, &fx->f38) (low RAM +0x38 when no record came); s[2]++ (it is not 9);
  * the state stays 4, so the trailing spawn is skipped; s[5]++.
  * The test hooks the five callees and rand, checks each call's arguments and their order, checks the companion's image
- * at the func_8002FEA4 call (both cleared words already zero) and the three records (whole windows) and s[] after the
+ * at the Actor_move_by_heading call (both cleared words already zero) and the three records (whole windows) and s[] after the
  * call against a model. Negative controls: models that clear only f08/f09 of the first word, only f0C/f0D of the second,
  * or that write +0x10 (past the pair) must each differ from the C's image (each counted).
  * Saved and put back: the three record windows. */
@@ -79,13 +79,13 @@ void functest_st05_St05_phase_wander_then_rise_and_spawn(void) {
     static const u16 dys[] = {0, 1, 0xFFFF, 0x7FFF, 0x8000, 0x0123};
     u8 save_rec[C_WIN], save_n[C_WIN], save_fx[C_WIN], want_rec[C_WIN], want_fx[C_WIN], before_n[C_WIN], alt[C_WIN];
     FtGenHook *old_gen = ft_gen_hook, *old_debris = ft_hook_debris, *old_hit = ft_hook_st08_hit;
-    FtMove *old_move = ft_hook_func_8002FEA4;
+    FtMove *old_move = ft_hook_Actor_move_by_heading;
     FtSound *old_sound = ft_hook_Sound_queue_command_at;
     unsigned a, gn, gf, i, seed = 0, lo8 = 0, loC = 0, spill = 0, spawned = 0;
 
     memcpy(save_rec, ps1ram + C_REC, C_WIN); memcpy(save_n, ps1ram + C_N, C_WIN); memcpy(save_fx, ps1ram + C_FX, C_WIN);
     ft_gen_hook = c_gen; ft_hook_debris = c_alloc_fx; ft_hook_st08_hit = c_alloc_n;
-    ft_hook_func_8002FEA4 = c_move; ft_hook_Sound_queue_command_at = c_sound;
+    ft_hook_Actor_move_by_heading = c_move; ft_hook_Sound_queue_command_at = c_sound;
     for (a = 0; a < sizeof dys / sizeof dys[0]; a++)
     for (seed = 0; seed < 24; seed++)
     for (gn = 0; gn < 2; gn++)
@@ -162,6 +162,6 @@ void functest_st05_St05_phase_wander_then_rise_and_spawn(void) {
     }
     FT_CHECK(lo8 > 0 && loC > 0 && spill > 0 && spawned > 0);
     ft_gen_hook = old_gen; ft_hook_debris = old_debris; ft_hook_st08_hit = old_hit;
-    ft_hook_func_8002FEA4 = old_move; ft_hook_Sound_queue_command_at = old_sound;
+    ft_hook_Actor_move_by_heading = old_move; ft_hook_Sound_queue_command_at = old_sound;
     memcpy(ps1ram + C_REC, save_rec, C_WIN); memcpy(ps1ram + C_N, save_n, C_WIN); memcpy(ps1ram + C_FX, save_fx, C_WIN);
 }

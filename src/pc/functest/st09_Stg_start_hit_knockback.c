@@ -48,7 +48,7 @@ void functest_st09_Stg_start_hit_knockback(void) {
     u8 saved[sizeof(StgRec)],initial[sizeof(StgRec)],expected[sizeof(StgRec)];
     unsigned m,f,r,h,e,i,active,scenario;
     memcpy(saved,ps1ram+REC,sizeof(saved));
-    ft_hook_func_80031F84=bearing; ft_hook_func_8002FEA4=move;
+    ft_hook_func_80031F84=bearing; ft_hook_Actor_move_by_heading=move;
     for(scenario=0;scenario<5;scenario++) for(m=0;m<4;m++) for(f=0;f<7;f++) for(r=0;r<8;r++) for(h=0;h<4;h++) for(e=0;e<2;e++) {
         for(i=0;i<sizeof(initial);i++) initial[i]=(u8)(i*37+m+f+r+h+e);
         initial[9]=modes[m]; put32(initial+0xF8,flags[f]);
@@ -70,6 +70,6 @@ void functest_st09_Stg_start_hit_knockback(void) {
         FT_CHECK(calls==(active?2:0));
         FT_CHECK(memcmp(ps1ram+REC,expected,sizeof(expected))==0);
     }
-    ft_hook_func_80031F84=NULL; ft_hook_func_8002FEA4=NULL;
+    ft_hook_func_80031F84=NULL; ft_hook_Actor_move_by_heading=NULL;
     memcpy(ps1ram+REC,saved,sizeof(saved));
 }

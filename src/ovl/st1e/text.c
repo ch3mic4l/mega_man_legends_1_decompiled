@@ -31,12 +31,12 @@ void Ending_init_forward_actor(StgRec *r);
 void Stg_actor_run_step_and_animate(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 
 void func_80031824(u8 *arg0);
 u8 *Pool_take_classE0_object(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 
 extern s8 D_800B5320;
 extern u32 Ending_pool_20_handler_rows[], Ending_pool_40_handler_rows[], Ending_pool_60_handlers[], Ending_stage_effect_kind_handlers[], Ending_pool_C0_handlers[], Ending_pool_E0_handlers[];
@@ -58,13 +58,13 @@ extern u8 Ending_entry_environment_records[], St1e_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D;
 void Backdrop_load_layers(u32 *tab);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is cleared first.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs and the controller's next step Stg_clear_entry_word follows. */
+ * Then the spawn list (Stage_spawn_entry_list) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs and the controller's next step Stg_clear_entry_word follows. */
 /* FAKEMATCH(F354, addr-across-call): the table word's address is taken early, before the 0x48 store (the F354 early pointer, refused 2026-11-03), and the rect entry's x-byte address is formed before Backdrop_load_layers and read after it (an address across a call, refused 2026-11-02) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -92,7 +92,7 @@ void Stg_entry_setup(void) {
     extra = &St1e_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, Ending_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
+    Stage_spawn_entry_list(PS1_P(u8, Ending_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St1e_environment_blocks[Ending_entry_environment_block_indices[entry] * 8], &Ending_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
@@ -406,7 +406,7 @@ void Ending_cue_12_spawn_effects(StgRec *ctl) {
         actor = PS1_P(StgRec, ctl->f24);
         actor->f09 = 0;
         actor->state = 0;
-        func_8002EE90(0x100, 0x80);
+        Pool_apply_flags(0x100, 0x80);
     }
 }
 
@@ -840,13 +840,13 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
  * when mask 0x02 is set. */
 void Ending_step_kind_09_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
-        func_8002F9C4((u8 *)effect, 0);
+        Table_lookup_entry_stage((u8 *)effect, 0);
         ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
@@ -858,13 +858,13 @@ void Ending_step_kind_09_effect(ObjHdr *effect) {
  * when mask 0x02 is set. */
 void Ending_step_kind_13_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
-        func_8002F9C4((u8 *)effect, 0);
+        Table_lookup_entry_stage((u8 *)effect, 0);
         ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
@@ -876,13 +876,13 @@ void Ending_step_kind_13_effect(ObjHdr *effect) {
  * when mask 0x02 is set. */
 void Ending_step_kind_17_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
-        func_8002F9C4((u8 *)effect, 0);
+        Table_lookup_entry_stage((u8 *)effect, 0);
         ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
@@ -894,13 +894,13 @@ void Ending_step_kind_17_effect(ObjHdr *effect) {
  * when mask 0x02 is set. */
 void Ending_step_kind_26_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
-        func_8002F9C4((u8 *)effect, 0);
+        Table_lookup_entry_stage((u8 *)effect, 0);
         ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
@@ -915,7 +915,7 @@ void Ending_step_kind_2D_effect(ObjHdr *header) {
 
 
     if (effect->f08 == 0) {
-        func_8002F9C4((u8 *)effect, (u8 *)0);
+        Table_lookup_entry_stage((u8 *)effect, (u8 *)0);
         effect->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(effect, 0x200, 0x4210);
         effect->f08 += 1;
@@ -931,7 +931,7 @@ void Ending_step_kind_2D_effect(ObjHdr *header) {
             effect->state += 1;
         }
     }
-    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488(effect);
     if (effect->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
@@ -943,13 +943,13 @@ void Ending_step_kind_2D_effect(ObjHdr *header) {
  * when mask 0x02 is set. */
 void Ending_step_kind_34_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
-        func_8002F9C4((u8 *)effect, 0);
+        Table_lookup_entry_stage((u8 *)effect, 0);
         ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
@@ -961,13 +961,13 @@ void Ending_step_kind_34_effect(ObjHdr *effect) {
  * when mask 0x02 is set. */
 void Ending_step_kind_38_effect(ObjHdr *effect) {
     if (((StgRec *)effect)->f08 == 0) {
-        func_8002F9C4((u8 *)effect, 0);
+        Table_lookup_entry_stage((u8 *)effect, 0);
         ((StgRec *)effect)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)effect, 0x200, 0x4210);
         func_800322A8((u8 *)effect, 1, 0);
         ((StgRec *)effect)->f08++;
     }
-    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488((void *)effect);
     if (((StgRec *)effect)->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
@@ -982,7 +982,7 @@ void Ending_step_kind_5C_effect(ObjHdr *header) {
 
 
     if (effect->f08 == 0) {
-        func_8002F9C4((u8 *)effect, (u8 *)0);
+        Table_lookup_entry_stage((u8 *)effect, (u8 *)0);
         effect->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(effect, 0x200, 0x4210);
         effect->f08 += 1;
@@ -998,7 +998,7 @@ void Ending_step_kind_5C_effect(ObjHdr *header) {
             effect->state += 1;
         }
     }
-    func_80030150(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)effect)->fix.values, ((StgMotionArr *)effect)->pos.values);
     func_80032488(effect);
     if (effect->f00 & 2) {
         Shadow_queue_actor((u8 *)effect, 0x32, 0x2AB, 0);
@@ -1035,7 +1035,7 @@ void Stg_step_radial_effect(ObjHdr *obj) {
 
     if (((StgRec *)obj)->f08 == 0) {
         ((StgRec *)obj)->f00 |= 6;
-        func_8002F9C4((u8 *)obj, &((StgRec *)obj)->f03);
+        Table_lookup_entry_stage((u8 *)obj, &((StgRec *)obj)->f03);
         ((StgRec *)obj)->fB4 = 0x808080;
         ((StgRec *)obj)->f09 = ((StgRec *)obj)->f09 + 1;
     }
@@ -1069,7 +1069,7 @@ void Stg_step_radial_effect(ObjHdr *obj) {
 /* Loads the stage-entry data, sets scale and colour, and starts animation
  * 0 before the actor begins dispatching its movement modes. */
 void Ending_init_forward_actor(StgRec *actor) {
-    func_8002F9C4((u8 *)actor, 0);
+    Table_lookup_entry_stage((u8 *)actor, 0);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     func_800322A8((u8 *)actor, 0, 0);
@@ -1085,13 +1085,13 @@ void Ending_step_actor_movement_mode_00_idle(StgRec *unused) {}
  * mode table moves it forward at 0x100. */
 void Ending_move_actor_forward_slow(StgRec *actor) {
     u8 *motion_rec = (u8 *)actor;
-    func_8002FEA4(motion_rec, 0x80, 0, 0);
+    Actor_move_by_heading(motion_rec, 0x80, 0, 0);
 }
 
-void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
-/* Calls func_8002FEA4(rec, 0x100, 0, 0). */
+void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
+/* Calls Actor_move_by_heading(rec, 0x100, 0, 0). */
 void Stg_actor_move_forward_fast(StgRec *r) {
-    func_8002FEA4((u8 *)r, 0x100, 0, 0);
+    Actor_move_by_heading((u8 *)r, 0x100, 0, 0);
 }
 
 /* Decreases the actor's fixed-point Y and advances its heading by 0xA
@@ -1099,7 +1099,7 @@ void Stg_actor_move_forward_fast(StgRec *r) {
 void Ending_turn_and_move_actor(StgRec *actor) {
     actor->f20 += 0xFFFD38E4;
     actor->f56 += 0xA;
-    func_8002FEA4((u8 *)actor, 0x80, 0, 0);
+    Actor_move_by_heading((u8 *)actor, 0x80, 0, 0);
 }
 
 /* Phase handler St1e_actor_movement_handlers[4]: adds 0xFFF36886 (about -12.6 in 16.16) to f24, the z word of the fix block at +0x1C,
@@ -1112,11 +1112,11 @@ void Stg_scene_actor_slide_neg_z(StgRec *r) {
 extern u32 St1e_actor_movement_handlers[];
 
 /* Calls the handler at St1e_actor_movement_handlers[f09] with the record. Afterwards, when f0D is 0, runs
- * func_80030150 on the three words from 0x1C and pos, then func_80032488. */
+ * Math_round_fixed_to_s16 on the three words from 0x1C and pos, then func_80032488. */
 void Stg_actor_run_step_and_animate(StgRec *rec) {
     PS1_FN(StgFn, St1e_actor_movement_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488((void *)rec);
     }
 }
@@ -1185,7 +1185,7 @@ extern u32 Ending_model_actor_mode_handlers[];
  * Saves the selector and runs the f09 phase handler. */
 void Ending_refresh_model_and_step_actor(StgRec *actor) {
     if ((s8) actor->f0E != (s8) actor->f0F) {
-        func_8002F9C4((u8 *)actor, &actor->f0E);
+        Table_lookup_entry_stage((u8 *)actor, &actor->f0E);
     }
     actor->f0F = actor->f0E;
     PS1_FN(StgFn, Ending_model_actor_mode_handlers[actor->f09])(actor);
@@ -1204,7 +1204,7 @@ extern u32 Ending_actor_pose_handlers[];
 void Ending_step_actor_pose(ObjHdr *hdr) {
     PS1_FN(StgFn, Ending_actor_pose_handlers[((StgRec *)hdr)->f08])((StgRec *)hdr);
     if (((StgRec *)hdr)->f0D == 0) {
-        func_80030150(((StgMotionArr *)hdr)->fix.values, ((StgMotionArr *)hdr)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
+        Math_round_fixed_to_s16(((StgMotionArr *)hdr)->fix.values, ((StgMotionArr *)hdr)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         if (((StgRec *)hdr)->f09 == 4) {
             Actor_anim_step_pose((StgRec *)hdr);
             Actor_pose_build_yxz((u8 *)hdr);
@@ -1319,13 +1319,13 @@ void Stg_trigger_slot5_vertex_scripts(StgRec *rec) {
 extern u32 Ending_slot5_pair_10_cue_cursor, Ending_slot5_pair_12_cue_cursor;
 extern u8 Ending_slot5_pair_10_cues[], Ending_slot5_pair_12_cues[];
 
-/* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
+/* Init handler: clears the record's scratch state (Table_lookup_entry_stage), sets scale x, y and z to 0x200 and the colour
  * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (Ending_slot5_pair_10_cue_cursor / Ending_slot5_pair_12_cue_cursor)
  * at their first entries and advances f08. Called once (f08 == 0) by the object-loop handler St1e_step_vertex_schedule_actor; the st15/st18/st1e copies share the body. */
 void Stg_init_vertex_schedules_a(StgRec *rec) {
     StgScale *scale;
 
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
@@ -1468,13 +1468,13 @@ void Stg_scene_start_animation_16(StgRec *r) {
 extern u32 Ending_scheduled_animation_handlers[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st1e copies (the suffix rule, docs/naming.md). */
-/* Calls the handler at Ending_scheduled_animation_handlers[f09] with the record. When f0D is 0 it then runs func_80030150
+/* Calls the handler at Ending_scheduled_animation_handlers[f09] with the record. When f0D is 0 it then runs Math_round_fixed_to_s16
  * on the three words from 0x1C and pos, then func_80032488. Regardless, it finishes with
  * Stg_trigger_slot5_vertex_scripts(rec). */
 void Stg_step_scheduled_animation(StgRec *rec) {
     PS1_FN(StgFn, Ending_scheduled_animation_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488((void *)rec);
     }
     Stg_trigger_slot5_vertex_scripts(rec);
@@ -1581,13 +1581,13 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
 extern u32 Ending_slot6_pair_10_cue_cursor, Ending_slot6_pair_12_cue_cursor;
 extern u8 Ending_slot6_pair_10_cues[], Ending_slot6_pair_12_cues[];
 
-/* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
+/* Init handler: clears the record's scratch state (Table_lookup_entry_stage), sets scale x, y and z to 0x200 and the colour
  * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (Ending_slot6_pair_10_cue_cursor / Ending_slot6_pair_12_cue_cursor)
  * at their first entries and advances f08. Called once (f08 == 0) by the frame update Stg_track_actor_frame_update (text_80102AFC.c); the st15/st18/st1e copies share the body. */
 void Stg_init_vertex_schedules_b(StgRec *rec) {
     StgScale *scale;
 
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);

@@ -2,13 +2,13 @@
  * two st0a scene handlers in text.c, each followed by the step 1 wait (func_80042238 returns 0 here, so the player is
  * not touched):
  * - St0a_step_scene_place_player_cd_0A, f05 0: Camera_init_scene_motion(0, 0, 0); D_800BC7F0[0] = &St0a_cd_0A_scene_camera_commands, the word +0xA4 = &St0a_cd_0A_scene_cues; the clear;
- *   func_8002EE90(0xA, 0x80); Scene_spawn_record(St0a_cd_0A_scene_spawn_records), Scene_spawn_record(St0a_cd_0A_scene_spawn_records + 0x14); f05++; step 1:
+ *   Pool_apply_flags(0xA, 0x80); Scene_spawn_record(St0a_cd_0A_scene_spawn_records), Scene_spawn_record(St0a_cd_0A_scene_spawn_records + 0x14); f05++; step 1:
  *   func_80042238(player); then Camera_step_scene_script(), Scene_step_script_record().
- * - St0a_step_scene_place_player_cd_09, f05 0: func_8002EE90(0x5E, 0x80); Camera_init_scene_motion(0, 0, 0); D_800BC7F0[0] = &St0a_cd_09_scene_camera_commands, +0xA4 =
+ * - St0a_step_scene_place_player_cd_09, f05 0: Pool_apply_flags(0x5E, 0x80); Camera_init_scene_motion(0, 0, 0); D_800BC7F0[0] = &St0a_cd_09_scene_camera_commands, +0xA4 =
  *   &St0a_cd_09_scene_cues; the clear; D_800AD146 = 0x7F, St0a_woods_scene_height = -0x259, St0a_woods_scene_height_step = 8; state = 0x80, f0B = 0; f05++;
  *   step 1: func_80042238(player); then Camera_step_scene_script(), Scene_step_script_record().
  * The test runs the callees through the generic hook (ft_st1a_wrap on, for the three main routines), checks their
- * arguments and order, checks the four cleared bytes at the first call after the clear (func_8002EE90 / func_80042238)
+ * arguments and order, checks the four cleared bytes at the first call after the clear (Pool_apply_flags / func_80042238)
  * and the whole record window and the globals after the call against a model. The four bytes start non-zero.
  * Negative controls: models that clear only f0C/f0D, or that clear +0x10 too (past the four), must each differ from the
  * C's image (each counted). Saved and put back: the record window, the player window and the five globals. */

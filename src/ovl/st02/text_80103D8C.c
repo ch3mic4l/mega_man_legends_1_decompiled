@@ -80,7 +80,7 @@ void St02_step_flight_actor_effect_cue(StgHdlRec *h);
 extern u16 D_800BBC00;
 void St02_step_flight_accelerated_effect_ramp(StgHdlRec *h);
 void St02_flight_scene_C_2_spawn_fx7(StgHdlRec *h);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 u8 * Stg_particle_emitter_spawn_warmed(u16 *pos, u8 initial_size, u8 size_step, s16 warmup_ticks, u32 vertical_step, u8 draw_flag);
 void Stg_scene_enable_actor_with_fill(StgHdlRec *h);
 void St02_flight_scene_E_1_place_actor_mode_7(StgHdlRec *h);
@@ -92,10 +92,10 @@ void St02_cue_entry_1_linked_actors(StgHdlRec *h);
 void St02_flight_scene_13_1_two_actors_mode_9(StgHdlRec *h);
 void Stg_scene_start_actor_with_fill(StgHdlRec *h);
 void Stg_run_row_handler(StgHdlRec *arg0);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
-typedef void RegisterFn3(u8 *, u8 *, s32); /* func_8002F9C4 as St02_init_flight_motion_object calls it, with a third argument */
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+typedef void RegisterFn3(u8 *, u8 *, s32); /* Table_lookup_entry_stage as St02_init_flight_motion_object calls it, with a third argument */
 void St02_init_scaled_object_anim_0(StgRec *arg0);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void Actor_pose_build_yxz(u8 *record); /* include/poseangles.h */
 void St02_update_actor_pos_and_pose(StgRec *arg0);
 void St02_init_drift_actor_angles(StgRec *r);
@@ -255,14 +255,14 @@ void Stg_sync_linked_roll_to_anim(StgRec *source) {
 }
 
 /* The first step of the flight-motion object (while f08 is 0, before the phases of St02_flight_motion_mode_handlers run): sets it up for drawing.
- * Registers the record (func_8002F9C4), sets f158 = 0x02000200 and the word at +0x15C = 0x42100200 and advances f08. */
+ * Registers the record (Table_lookup_entry_stage), sets f158 = 0x02000200 and the word at +0x15C = 0x42100200 and advances f08. */
 void St02_init_flight_motion_object(StgRec *rec) {
-    /* The original passes a third argument (a2 = 0) that func_8002F9C4 ignores. The PS1 build keeps that call for the match (through a three-parameter type);
+    /* The original passes a third argument (a2 = 0) that Table_lookup_entry_stage ignores. The PS1 build keeps that call for the match (through a three-parameter type);
      * the PC build makes the compatible two-argument call through the hook. */
 #ifdef VERSION_PC
     PC_HOOK(stage_entry_register, rec);
 #else
-    PS1_FN(RegisterFn3, PS1_FN_ADDR(func_8002F9C4))((u8 *)rec, NULL, 0);
+    PS1_FN(RegisterFn3, PS1_FN_ADDR(Table_lookup_entry_stage))((u8 *)rec, NULL, 0);
 #endif
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
@@ -270,7 +270,7 @@ void St02_init_flight_motion_object(StgRec *rec) {
 }
 
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-void func_80030150(s32 *fix, s16 *pos);
+void Math_round_fixed_to_s16(s32 *fix, s16 *pos);
 
 /* St02_flight_motion_mode_handlers[0]. Start motion sequence 1 and switch to phase 1 after 30 ticks.
  * Update the halfword position from the fixed-point coordinates. */
@@ -287,7 +287,7 @@ void Stg_step_flight_motion_sequence_1(StgRec *rec) {
         }
         func_80032488(rec);
     }
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+    Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
 /* St02_flight_motion_mode_handlers[1]. Start motion sequence 2 and return to phase 0 at frame 0x47.
@@ -303,13 +303,13 @@ void Stg_step_flight_motion_sequence_2(StgRec *rec) {
             rec->state = 0;
         }
     }
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+    Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
 /* St02_flight_motion_mode_handlers[2]. Convert the fixed-point position and start motion sequence 3
  * on entry. Advance the sequence on subsequent ticks. */
 void Stg_step_flight_motion_sequence_3(StgRec *rec) {
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
+    Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from +0x1C, three halfwords at +0x14 */
     if (rec->state == 0) {
         func_800322A8((u8 *)rec, 3, 0);
         rec->f0C = 0;
@@ -1302,7 +1302,7 @@ void St02_step_tumbling_arc_fx(ObjHdr *fx) {
     if (((St02TumbleFx *)fx)->f08 == 0) {
         ((St02TumbleFx *)fx)->kind |= 6;
         aux_byte = 0;
-        func_8002F9C4((u8 *)fx, &aux_byte);
+        Table_lookup_entry_stage((u8 *)fx, &aux_byte);
         ((St02TumbleFx *)fx)->yaw = 0x800;
         ((St02TumbleFx *)fx)->roll = 0;
         ((St02TumbleFx *)fx)->fall = -0x100000;

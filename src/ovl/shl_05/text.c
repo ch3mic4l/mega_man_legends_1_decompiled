@@ -54,7 +54,7 @@ extern s32 Shl05_display_size_pairs[12]; /* six (w, h) pairs of size bytes, pick
 extern s32 Shl05_display_heights[11]; /* the same table from its second word (PS1-layout: Shl05_display_size_pairs + 4; Shl05_update_landed_shot reads the h column through it) */
 void Shl05_update_distance_value(StgRec *rec);
 s32 Shl05_resolve_shot_contact(StgRec *rec);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 
 /* The display words of the record (PS1-layout: the position at 0x90 and the size pair at 0x96/0x97, the 0x18 at 0x98). */
 typedef struct {
@@ -123,11 +123,11 @@ void Shl05_initialize_shot(StgRec *shot) {
     shot->f88 = 0x3D48000E;
     shot->f8C = 0x2C808080;
     shot->accel_y = 0x200;
-    func_80030150(((Shl05Motion *)shot)->fix.values, ((Shl05Motion *)shot)->pos.values);
+    Math_round_fixed_to_s16(((Shl05Motion *)shot)->fix.values, ((Shl05Motion *)shot)->pos.values);
     ((Shl05Motion *)shot)->previous_fix.point.x = (s32)((u32)((Shl05Motion *)shot)->fix.point.x - ((u32)(s32)shot->vel_x << 10));
     ((Shl05Motion *)shot)->previous_fix.point.y = ((Shl05Motion *)shot)->fix.point.y;
     ((Shl05Motion *)shot)->previous_fix.point.z = (s32)((u32)((Shl05Motion *)shot)->fix.point.z - ((u32)(s32)shot->vel_z << 10));
-    func_80030150(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
+    Math_round_fixed_to_s16(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
     shot->f78 = (s32)PS1_A(Shl05_collision_bounds);
     ((StgDisp *)shot)->f96 = Shl05_display_size_pairs[0]; /* PS1-layout */
     ((StgDisp *)shot)->f97 = Shl05_display_heights[0]; /* PS1-layout */
@@ -188,11 +188,11 @@ void Shl05_initialize_shot(StgRec *shot) {
     shot->f88 = 0x3D48000E;
     shot->f8C = 0x2C808080;
     shot->accel_y = 0x200;
-    func_80030150(((Shl05Motion *)shot)->fix.values, ((Shl05Motion *)shot)->pos.values);
+    Math_round_fixed_to_s16(((Shl05Motion *)shot)->fix.values, ((Shl05Motion *)shot)->pos.values);
     ((Shl05Motion *)shot)->previous_fix.point.x = (s32)((u32)((Shl05Motion *)shot)->fix.point.x - ((u32)(s32)shot->vel_x << 10));
     ((Shl05Motion *)shot)->previous_fix.point.y = ((Shl05Motion *)shot)->fix.point.y;
     ((Shl05Motion *)shot)->previous_fix.point.z = (s32)((u32)((Shl05Motion *)shot)->fix.point.z - ((u32)(s32)shot->vel_z << 10));
-    func_80030150(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
+    Math_round_fixed_to_s16(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
     shot->f78 = (s32)PS1_A(Shl05_collision_bounds);
     ((StgDisp *)shot)->f96 = Shl05_display_size_pairs[0]; /* PS1-layout */
     ((StgDisp *)shot)->f97 = Shl05_display_heights[0]; /* PS1-layout */
@@ -245,8 +245,8 @@ void Shl05_update_flying_shot(StgRec *shot) {
     motion->pos2 = motion->pos;
     shot->f8C = 0x2C808080;
     Stg_integrate_clamped_velocity(shot);
-    func_80030150(((StgMoveArr *)motion)->fix2.values, ((StgMoveArr *)motion)->pos2.values); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
-    func_80030150(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
+    Math_round_fixed_to_s16(((StgMoveArr *)motion)->fix2.values, ((StgMoveArr *)motion)->pos2.values); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
+    Math_round_fixed_to_s16(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
     if ((u32)((u8)Game_stage[0] - 0x10) < 2 && shot->pos.y >= -1) {
         shot->f00 = 0;
         Pool_defer_child_effect_free((u8 *)shot);
@@ -331,8 +331,8 @@ void Shl05_update_landed_shot(StgRec *shot) {
         motion->fix2 = motion->fix;
         motion->pos2 = motion->pos;
         Stg_integrate_clamped_velocity(shot);
-        func_80030150(((StgMoveArr *)motion)->fix2.values, ((StgMoveArr *)motion)->pos2.values); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
-        func_80030150(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
+        Math_round_fixed_to_s16(((StgMoveArr *)motion)->fix2.values, ((StgMoveArr *)motion)->pos2.values); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
+        Math_round_fixed_to_s16(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
         if ((u32)((u8)Game_stage[0] - 0x10) < 2 && shot->pos.y >= -1) {
             shot->f00 = 0;
             Pool_defer_child_effect_free((u8 *)shot);
@@ -377,7 +377,7 @@ void Shl05_update_landed_shot(StgRec *shot) {
 }
 
 /* Sets the record up for its next placement: the two display words at 0x88/0x8C, the halfword position refreshed from the fixed-point one
- * (func_80030150), the display position at 0x90 (y raised by 16), the fix/pos copies at 0x34/0x2C, the two size bytes at 0x96/0x97, 0x20
+ * (Math_round_fixed_to_s16), the display position at 0x90 (y raised by 16), the fix/pos copies at 0x34/0x2C, the two size bytes at 0x96/0x97, 0x20
  * at 0x98 and bit 1 of the flags. */
 /* Refreshes the shot's display position and motion history from fixed-point coordinates.
  * Sets its display size and enables mask 0x02 for the next placement. */
@@ -389,7 +389,7 @@ void Shl05_refresh_shot_display(StgRec *rec) {
     rec->f8C = 0x2C808080;
     /* fix and pos are read again below after the call (the callee reads the fixed-point words and writes pos: caching them in locals changes 22 lines and grows the
      * function from 196 to 228 bytes) */
-    func_80030150(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
+    Math_round_fixed_to_s16(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
     display_pos->x = rec->pos.x;
     display_pos->y = rec->pos.y - 0x10;
     display_pos->z = rec->pos.z;

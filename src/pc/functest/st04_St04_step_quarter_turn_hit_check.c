@@ -50,9 +50,9 @@ static void model(void){
 void functest_st04_St04_step_quarter_turn_hit_check(void){
     static const u16 timers[]={0,1,2,39,0x7FFF,0x8000,0x8001,0xFFFF};
     static const u16 angles[]={0,0xFFF,0x7FFF,0x8000,0xFFF5,0xFFFF};
-    FtMove *old_move=ft_hook_func_8002FEA4;FtGenHook *old_gen=ft_gen_hook;
+    FtMove *old_move=ft_hook_Actor_move_by_heading;FtGenHook *old_gen=ft_gen_hook;
     unsigned s,t,k,i;
-    ft_hook_func_8002FEA4=move;ft_gen_hook=hit;
+    ft_hook_Actor_move_by_heading=move;ft_gen_hook=hit;
     for(s=0;s<5;++s)for(t=0;t<8;++t)for(k=0;k<256;++k){
         for(i=0;i<sizeof(rec);++i)((u8 *)&rec)[i]=(u8)(i*19+k*7+t);
         rec.state=s;rec.sub.flags=k;rec.sub.f2=k;rec.sub.cnt=255-k;rec.sub.f4=timers[t];
@@ -63,6 +63,6 @@ void functest_st04_St04_step_quarter_turn_hit_check(void){
         model();st04__St04_step_quarter_turn_hit_check(&rec);
         FT_CHECK(calls==expected_calls);FT_CHECK(memcmp(&rec,want,sizeof(rec))==0);
     }
-    ft_hook_func_8002FEA4=old_move;ft_gen_hook=old_gen;
-    FT_CHECK(ft_hook_func_8002FEA4==old_move&&ft_gen_hook==old_gen);
+    ft_hook_Actor_move_by_heading=old_move;ft_gen_hook=old_gen;
+    FT_CHECK(ft_hook_Actor_move_by_heading==old_move&&ft_gen_hook==old_gen);
 }

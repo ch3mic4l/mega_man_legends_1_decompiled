@@ -117,7 +117,7 @@ void Hud_rows_clear(void);
 extern u8 St0a_cd_09_scene_after_load_camera_commands[];
 extern u8 St0a_cd_09_scene_after_load_cues[];
 void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 void Screen_fx_stop(s32 arg0);
 void Moji_stop_slot(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
@@ -149,7 +149,7 @@ typedef void StgU8Fn(u8 *);
 extern u32 St0a_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 St0a_woods_scene_actor_mode_handlers[];
@@ -258,7 +258,7 @@ extern u8 St0a_near_walk_speeds[];
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002FEA4(u8 *, s32, s32, s32);
+void Actor_move_by_heading(u8 *, s32, s32, s32);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
 void Stg_step_woods_rising_actor(ObjHdr *h);
@@ -713,7 +713,7 @@ void Stg_turning_actor_init(u8 *h) {
     if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) {
         Table_lookup_entry_alt((u8 *)rec, 0);
     } else {
-        func_8002F9C4((u8 *)rec, NULL);
+        Table_lookup_entry_stage((u8 *)rec, NULL);
     }
     rec->scale_xy = 0x03000300;
     STG_SET_SCALEZ_COLOUR(rec, 0x300, 0);
@@ -995,7 +995,7 @@ void Stg_turning_actor_step(StgRec *actor) {
             } else {
                 sub->sound_timer--;
             }
-            func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+            Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
             hit = func_8004B414((u8 *)actor);
             if (!(hit & 0x3000)) {
                 ground_y = func_80048E6C((u8 *)actor);
@@ -1038,7 +1038,7 @@ void Stg_turning_actor_step(StgRec *actor) {
         } else {
             sub->sound_timer--;
         }
-        func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
         Stg_turning_actor_check_attack(actor);
     }
 }
@@ -1065,7 +1065,7 @@ void Stg_turning_actor_approach(StgRec *r) {
         turn = func_80031BEC(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (ang + cur) & 0xFFF, 0xC);
         r->vel_x = 0xA0;
         r->f32C = (r->f32C + turn) & 0xFFF;
-        func_8002FEA4((u8 *)r, 0xA0, 0, 0);
+        Actor_move_by_heading((u8 *)r, 0xA0, 0, 0);
         r->f32E = r->f32E - 1;
         if (*(u8 *)&r->f332 & 0x10) {
             r->f09 = 1;
@@ -1264,7 +1264,7 @@ void Contact_clear_carry_links(s32 arg0);
 
 /* Setup of a record from its point pair at f180: asks func_80031618 for an effect record (when it gets one: kind 5, f2 0x80, f3 0x40, f38 copied from f180[1], and
  * it is handed to Stage_pickup_drop_first with the record and f180), always calls Contact_clear_carry_links, sets f00 = 1, f02 = 0, f03 = 1, f04 = 1, clears the words at 0x08 and 0x0C, copies
- * f180[2] to pos, sets f1C, f20 and f24 to the three halfwords of f180[1] shifted left by 16, then calls func_8002FEA4(rec, -0x300, -0x400, 0). */
+ * f180[2] to pos, sets f1C, f20 and f24 to the three halfwords of f180[1] shifted left by 16, then calls Actor_move_by_heading(rec, -0x300, -0x400, 0). */
 void Stg_launch_from_second_point(StgRec *r) {
     StgFx *fx;
 
@@ -1287,7 +1287,7 @@ void Stg_launch_from_second_point(StgRec *r) {
     r->f1C = (u32)(s32)r->f180[1].vx << 0x10;
     r->f20 = (u32)(s32)r->f180[1].vy << 0x10; /* stores in this order (f1C, f20, f24) to match */
     r->f24 = (u32)(s32)r->f180[1].vz << 0x10;
-    func_8002FEA4((u8 *)r, -0x300, -0x400, 0);
+    Actor_move_by_heading((u8 *)r, -0x300, -0x400, 0);
     ((StgMove *)r)->rot = ((StgMove *)r)->rot; /* the original copies the rotation onto itself */
 }
 
@@ -1443,7 +1443,7 @@ void Stg_shooter_run(StgRec *r) {
     STG_SET_HALF_PAIR(sh->f330, sh->f332, 0, 0);
 }
 
-/* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
+/* Actor setup: registers the record (Table_lookup_entry_stage), sets scale and colour, flag byte f36A = 8, clears the block at
  * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
  * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known. */
 void Stg_shooter_init(StgRec *r) {
@@ -1451,7 +1451,7 @@ void Stg_shooter_init(StgRec *r) {
     r->rot_x = 0;
     r->rot_z = 0;
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     STG_SET_HALF_PAIR(r->f328, r->f32A, 0, 0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
@@ -1649,7 +1649,7 @@ void Stg_shooter_wait_next_shot(StgRec *r) {
 
 /* Like Stg_launch_from_second_point but from the third point f180[2] and without the Contact_clear_carry_links call: asks func_80031618 for an effect record (kind 5, f2 0x80, f3 0x40, f38 copied
  * from f180[2], handed to Stage_pickup_drop_first with the record and f180); when f03 is 0 it sets f00 = 1, f02 = 0, f03 = 1, f04 = 1, clears the words at 0x08 and 0x0C, copies f180[2] to
- * pos, sets f1C, f20 and f24 to its three halfwords shifted left by 16 and calls func_8002FEA4(rec, -0x300, -0x400, 0); otherwise it sets f08 to 2. */
+ * pos, sets f1C, f20 and f24 to its three halfwords shifted left by 16 and calls Actor_move_by_heading(rec, -0x300, -0x400, 0); otherwise it sets f08 to 2. */
 /* 260 B. The rotation copied onto itself after the last call is a self-assignment ([M32], devicelint D2) admitted for this family alone
  * (RULES-Q1 (a), user 2026-12-13; docs/hard/hard-m7-opusform4.md). Without it the tail addresses the record through a0 instead of s0 (6 lines). Covered by functest st0a_Stg_launch_from_third_point. */
 /* FAKEMATCH(self-assign): the rotation copied onto itself after the last call keeps the record in s0 (RULES-Q1 (a), user 2026-12-13) */
@@ -1675,7 +1675,7 @@ void Stg_launch_from_third_point(StgRec *rec) {
         rec->f1C = (u32)(s32)rec->f180[2].vx << 0x10;
         rec->f20 = (u32)(s32)rec->f180[2].vy << 0x10;
         rec->f24 = (u32)(s32)rec->f180[2].vz << 0x10;
-        func_8002FEA4((u8 *)rec, -0x300, -0x400, 0);
+        Actor_move_by_heading((u8 *)rec, -0x300, -0x400, 0);
         ((StgMove *)rec)->rot = ((StgMove *)rec)->rot; /* no code on PS1 (the same copy in Stg_launch_from_second_point does emit code) */
     } else {
         rec->f08 = 2;
@@ -1845,7 +1845,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f64 = 0x80;
     rec->f00 |= 2;
     rec->f66 = (rand() & 0xF) - 8;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x01800180;
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
@@ -1934,7 +1934,7 @@ void Stg_leash_obj_hover(StgRec *r) {
     s32 jit;
     s32 lim;
 
-    func_8002FEA4((u8 *)r, r->vel_x, r->vel_y, 0);
+    Actor_move_by_heading((u8 *)r, r->vel_x, r->vel_y, 0);
     if (Map_test_point_outside(&r->pos) != 0) {
         func_80031824((u8 *)r);
         return;
@@ -1981,7 +1981,7 @@ void Stg_step_woods_turning_actor(ObjHdr *header) {
         break;
     case 0:
         actor->f00 |= 0x42;
-        func_8002F9C4((u8 *)actor, NULL);
+        Table_lookup_entry_stage((u8 *)actor, NULL);
         actor->scale_xy = 0x02800280;
         STG_SET_SCALEZ_COLOUR(actor, 0x280, 0);
         actor->f15E = 0x4210;
@@ -2088,7 +2088,7 @@ void St0a_woods_boss_init(StgRec *rec) {
     u32 base_shade;
 
     rec->f00 |= 0x42;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x02800280;
     STG_SET_SCALEZ_COLOUR(rec, 0x280, 0);
     rec->f15E = 0;
@@ -3464,7 +3464,7 @@ void St0a_shift_woods_model_parts(StgRec *r, s32 side) {
 }
 
 u8 *Pool_take_class40_actor(void);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 
 /* Starts the Woods boss at (-0x1500, -1, 0x1A00) when the entry scene ends.
@@ -3486,7 +3486,7 @@ s32 Stg_spawn_woods_boss(void) {
         boss->f0D = 0;
         boss->f0E = 0;
         boss->f24 = 0x1A000000;
-        func_80030150(((StgMotionArr *)boss)->fix.values, ((StgMotionArr *)boss)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)boss)->fix.values, ((StgMotionArr *)boss)->pos.values);
         boss->fB0 = 0;
         boss->f6E = 0;
         Hud_row_take((u8 *)boss, 0, 0, 0x50, 0x208080);

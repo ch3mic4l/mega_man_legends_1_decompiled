@@ -63,14 +63,14 @@ void St06_step_talk_npc_message_14(StgRec *actor) {
 }
 
 /* State 0 of St06_step_talk_npc_message_14 (also run by St06_talk_npc_14_init_mode); St06_talk_npc_13_setup is the same function. */
-/* Initialises the record: ORs 2 into f00, func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200,
+/* Initialises the record: ORs 2 into f00, Table_lookup_entry_stage(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200,
  * f15E = 0x4210, f78 = 0, pos.y = func_80048E6C(record) with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &St06_talk_npc_14_reach_box, f6E, fB0,
  * fB2 and fAC = 0, fAD = 0xFF. */
 void St06_talk_npc_14_setup(StgRec *r) {
     s32 ypos;
 
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
@@ -183,7 +183,7 @@ void St06_init_timed_motion_actor(StgRec *rec) {
     rec->rot_z = 0;
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, &rec->f03);
+    Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f32C = 0x5E;
@@ -295,7 +295,7 @@ void St06_step_timed_actor_motion(StgRec *actor) {
         switch (actor->state) {
         case 0:
             actor->vel_x = 0x80;
-            func_8002FEA4((u8 *)actor, 0x80, 0, 0);
+            Actor_move_by_heading((u8 *)actor, 0x80, 0, 0);
             if (actor->pos.x < 0) {
                 actor->f330 = 0x80;
                 actor->state = actor->state + 1;
@@ -312,7 +312,7 @@ void St06_step_timed_actor_motion(StgRec *actor) {
             break;
         case 2:
             actor->vel_x = 0x80;
-            func_8002FEA4((u8 *)actor, 0x80, 0, 0);
+            Actor_move_by_heading((u8 *)actor, 0x80, 0, 0);
             break;
         }
         if ((s16)motion->f0A == 0x3E8) {
@@ -394,7 +394,7 @@ void Stg_step_bounded_turning_move(StgRec *actor) {
         } else {
             actor->vel_x = 0x200;
         }
-        func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
         hit_word = Contact_probe_actor((u8 *)actor);
         if (hit_word != 0 && (tile_row = Stage_idx_hit_mask_hp(hit_word)) > 0) {
             finished = 1;
@@ -517,7 +517,7 @@ void Stg_step_city_hall_terrain_probe(StgRec *obj) {
                     } else {
                         obj->vel_x = 0x200;
                     }
-                    func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+                    Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
                     hit_word = Contact_probe_actor((u8 *)obj);
                     if (hit_word != 0) {
                         tile_row = Stage_idx_hit_mask_hp(hit_word);

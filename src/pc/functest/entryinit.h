@@ -2,7 +2,7 @@
  * The shared model of the stage entry-object initialiser, three copies with identical asm: st0e Stg_init_entry_object, st13 Stg_init_entry_object,
  * st14 Stg_init_entry_object (model: asm/us/ovl/st0e/nonmatchings/text_80109094/Stg_init_entry_object.s; the copies differ only in their data
  * addresses). Built from the asm, not from the C: the matrix words and the repeated halfword clears, the heading (s8)f0F * 16 at +0x32,
- * RotMatrixYXZ(+0x30, +0x18), func_8002F9C4(rec, 0 in stage 0xE else rec + 0xC), f0B = f0D read after that call; the ruins test (lb stage
+ * RotMatrixYXZ(+0x30, +0x18), Table_lookup_entry_stage(rec, 0 in stage 0xE else rec + 0xC), f0B = f0D read after that call; the ruins test (lb stage
  * 0xE or 0x14, or lhu stage/area halfword 0x13); its used arm (f05 low nibble or lh D_800C1CA4), its standing arm (lh x and z against the
  * player's), with func_80042238's full-word result against 1 and the player kind read after the call, func_80048EA4(rec + 0x38,
  * table, 0, 0xFFFF) stored at +0x2C, sound 0x176 and D_800C1CA4 = 1; its miss arm; the other stages' table by (s8)f0F, lh y into +0x2C and
@@ -43,7 +43,7 @@ typedef struct { int kind; long long a, b, ret; u8 rec[EI_SIZE], pl[EI_PSIZE], f
 static u8 ei_r[EI_SIZE], ei_p[EI_PSIZE], ei_f[EI_FSIZE];
 static EiEvent ei_ev[10];
 static unsigned ei_count, ei_cursor;
-static u8 ei_f0d_after, ei_kind_after; /* what the doubles of func_8002F9C4 and func_80042238 write back */
+static u8 ei_f0d_after, ei_kind_after; /* what the doubles of Table_lookup_entry_stage and func_80042238 write back */
 
 static void ei_w32(u8 *p, unsigned o, u32 v) { memcpy(p + o, &v, 4); }
 static void ei_w16(u8 *p, unsigned o, u32 v) { u16 h = (u16)v; memcpy(p + o, &h, 2); }

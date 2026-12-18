@@ -127,7 +127,7 @@ void Stg_entry_setup(void) {
         break;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St05_entry_scratchpad50_words[D_800C1B61[0]];
-    func_8002EA50(PS1_P(void, St05_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(void, St05_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     Scene_apply_environment((u8 *)&St05_environment_blocks[St05_entry_environment_indices[D_800C1B61[0]] * 2], (u8 *)&St05_entry_environment_records[D_800C1B61[0] * 10]);
     Map_overlay_select_stage_row(0);
     St05_apply_chapter_lock_rows();
@@ -395,7 +395,7 @@ extern u32 D_80098A58;
 extern u8 D_800A395C;
 void Sound_queue_command(u16, s32, s32);
 void Cd_enqueue_2(s32, s32, s32);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 extern s16 D_800B5206[];
 extern s16 D_800AD146;
 extern u8 D_80098788;
@@ -467,8 +467,8 @@ void St05_finish_title_player_handoff(StgRec *rec) {
         PS1_P(PL_WORK, St05_player_work_addr)->fix.y = 0xFFFF0000;
         PS1_P(PL_WORK, St05_player_work_addr)->fix.z = 0x12E30000;
         PS1_P(PL_WORK, St05_player_work_addr)->rot.y = 0x64;
-        func_80030150(((PlSavedMotionArr *)PS1_P(PL_WORK, St05_player_work_addr))->savedFix.values, ((PlSavedMotionArr *)PS1_P(PL_WORK, St05_player_work_addr))->savedPos.values);
-        func_80030150(((StgMotionArr *)PS1_P(PL_WORK, St05_player_work_addr))->fix.values, ((StgMotionArr *)PS1_P(PL_WORK, St05_player_work_addr))->pos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)PS1_P(PL_WORK, St05_player_work_addr))->savedFix.values, ((PlSavedMotionArr *)PS1_P(PL_WORK, St05_player_work_addr))->savedPos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)PS1_P(PL_WORK, St05_player_work_addr))->fix.values, ((StgMotionArr *)PS1_P(PL_WORK, St05_player_work_addr))->pos.values);
         player_mode = &((PL_WORK *)D_800B51B0)->f09; /* the original holds this interior pointer across the calls below; PL_BASE_FROM_F09 steps back to the base */
         *player_mode += 1;
         PS1_P(PL_WORK, St05_player_work_addr)->f00 |= 2;
@@ -516,7 +516,7 @@ void St05_spawn_tron_talk_point_and_paprika(void) {
         talk_point->f0E = 0;
         talk_point->f0F = 0;
         talk_point->f24 = 0x145F0000;
-        func_80030150(((StgMotionArr *)talk_point)->fix.values, ((StgMotionArr *)talk_point)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)talk_point)->fix.values, ((StgMotionArr *)talk_point)->pos.values);
     }
     paprika = (StgRec *)Pool_take_class20_actor();
     if (paprika != NULL) {
@@ -531,7 +531,7 @@ void St05_spawn_tron_talk_point_and_paprika(void) {
         paprika->f0E = 0;
         paprika->f0F = 0;
         paprika->f24 = 0x145F0000;
-        func_80030150(((StgMotionArr *)paprika)->fix.values, ((StgMotionArr *)paprika)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)paprika)->fix.values, ((StgMotionArr *)paprika)->pos.values);
     }
 }
 
@@ -706,7 +706,7 @@ void Stg_run_row_handler_b(StgHdlRec *handler) {
 
 void Fade_start_task(u32);
 void St05_set_stage_5_entry_request(s32);
-void func_8002EE90(s32, s32);
+void Pool_apply_flags(s32, s32);
 void Camera_reset_to_player(void);
 void Hud_row_take(u8 *, s32, s32, s32, s32);
 extern s16 Fade_timer;
@@ -714,7 +714,7 @@ extern u8 St05_place_player_camera_commands[];
 
 /* A state handler of the title (case 6 of Title_step_disc_loader's switch; f06 is its step, stepped at the end of steps 0 and 1). Step 0 waits or queues a CD command: with f05 == 0 it starts
  * sound 10 and Sound_request_mix_fade(0x40) once (f07), then waits for Fade_timer and D_80098788 to be zero and the CD to be idle; otherwise it queues Cd_enqueue_2(0, 1, 0) at once. It then falls into step 1:
- * func_8002EE90(0x156, 0x80), D_800BC7F0 = St05_place_player_camera_commands, and the player's saved position (0x400, -1, 0x1BE0) and saved fix words, saved rotation y 0x800, flags f00 bit 1 and fBD bit 4,
+ * Pool_apply_flags(0x156, 0x80), D_800BC7F0 = St05_place_player_camera_commands, and the player's saved position (0x400, -1, 0x1BE0) and saved fix words, saved rotation y 0x800, flags f00 bit 1 and fBD bit 4,
  * f09 stepped. Step 2 spawns an object (Pool_take_class40_actor; position (0x400, -1, 0x2100), fix words from it), hands it to Hud_row_take and the player to Actor_work_clear, sets D_800A395C, copies f0B
  * and f0A to D_800A395A / D_800A395B and calls Sound_queue_command(6, 0, 0) after clearing f00. What the scene is is not known. The stores to the object's fB0 and f6E are not guarded in the original
  * (a null object would write to low RAM); the pool does not run out here. */
@@ -748,7 +748,7 @@ void Title_step_place_player_after_load(StgRec *record) {
         record->f06++;
         /* fall through */
     case 1:
-        func_8002EE90(0x156, 0x80);
+        Pool_apply_flags(0x156, 0x80);
         D_800BC7F0 = PS1_A(St05_place_player_camera_commands);
         Camera_step_scene_script();
         Scene_step_script_record();
@@ -1360,7 +1360,7 @@ void St05_step_scene_entry_player_setup(StgRec *ctl) {
 
     switch (ctl->f05) {
     case 0:
-        func_8002EE90(8, 0x80);
+        Pool_apply_flags(8, 0x80);
         ctl->f05 += 1;
         /* fallthrough */
     case 1:
@@ -1504,7 +1504,7 @@ void St05_finish_intro_scene(StgRec *obj) {
         switch (obj->f05) {
         case 0:
             Fog_first_setup();
-            func_8002EE90(0x76, 0x80);
+            Pool_apply_flags(0x76, 0x80);
             Cd_enqueue_2(0, 1, 0);
             *(u8 *)&D_800B51B8 = 3; /* PS1-layout: the byte before D_800B51B9; the file declares the halfword */
             D_800B51B9 = 1;
@@ -1529,7 +1529,7 @@ void St05_finish_intro_scene(StgRec *obj) {
         switch (obj->f05) {
         case 0:
             Fog_first_setup();
-            func_8002EE90(0x56, 0x80);
+            Pool_apply_flags(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
             St05_select_cursor_cue_scripts(0);
             St05_step_cursor_cue_scripts(D_800B51B0);
@@ -2023,7 +2023,7 @@ void Stg_step_title_continue(TitleCtl *controller) {
             player->savedFix.x = 0x03F80000;
             player->savedFix.y = 0xFFFF0000;
             player->savedFix.z = 0x1DA30000;
-            func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+            Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
             player->savedRot.x = 0;
             player->savedRot.y = 0x800;
             player->savedRot.z = 0;
@@ -2081,7 +2081,7 @@ void Stg_step_raid_player_approach(StgHdlRec *handler) {
         player->savedFix.x = 0x03F80000;
         player->savedFix.y = 0xFFFF0000;
         player->savedFix.z = 0x17EA0000;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.y = 0x800;
         player->f448 = 1;
         sequence->timer = 0xA0;
@@ -2403,7 +2403,7 @@ void Stg_step_raid_deploy_actor_3(StgHdlRec *handler) {
 
 /* A handler of the table St05_scene_slot_handlers (index 4: the title controller's state 0 gives the slots 0..3 the handlers 4..7 through Stg_scene_slot_start), so a per-frame step of a stage object slot; it is the
  * stop behind the SUPPORT screen's "Leave". A scripted scene of the player in sixteen steps (rec->state, with the halfword countdown rec->timer): steps 0 and 1 place him (kind 3, f09 1, the saved
- * position 0x1602, -1, 0xF9C1 as 16.16 words that func_80030150 converts to the saved pos, fBD |= 0x10, direction 0x800, pose f448 0x30); step 2 waits for the scene flag 0x60A, clears it and holds the pose 0xC for 12
+ * position 0x1602, -1, 0xF9C1 as 16.16 words that Math_round_fixed_to_s16 converts to the saved pos, fBD |= 0x10, direction 0x800, pose f448 0x30); step 2 waits for the scene flag 0x60A, clears it and holds the pose 0xC for 12
  * frames; step 3 counts them down (calling the player's per-frame step Player_move_saved_position with 0x50 on every call, also on the last one), and when they run out sets the pose 0x30 and starts the text 8; step 4 sets the pose 0x32 whenever mask 0x200000 of D_80098A58 is set
  * and goes on (Scene_advance_script_record) once mask 0x08000000 of it is clear and fA7 < 0; step 5 sets the saved position to 0x1602, -1, 0xFA61 and the direction to 0x6D0 and sets the flags 0x60B and 0x60D; steps 6, 8 and 10 wait for the flag 0x60A and start the texts 0xB, 0xD
  * and 0x17, steps 7, 9 and 11 set the pose 0x32 whenever mask 0x200000 of D_80098A58 is set, wait for its mask 0x08000000 to be clear and set the flag 0x60C, 0x60B and 0x60B; step 12 waits for 0x60A again (pose 0xD, 12 frames); step 13 turns him by -0x30 per frame, then
@@ -2425,7 +2425,7 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
         player->savedFix.y = 0xFFFF0000;
         player->savedFix.z = 0xF9C10000;
         player->fBD |= 0x10;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.y = 0x800;
         player->savedRot.x = 0;
         player->savedRot.z = 0;
@@ -2462,7 +2462,7 @@ void Stg_step_raid_intro_player(StgHdlRec *handler) {
         player->savedFix.x = 0x16020000;
         player->savedFix.y = 0xFFFF0000;
         player->savedFix.z = 0xFA610000;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.y = 0x6D0;
         Sce_flag_set(0x60B);
         Sce_flag_set(0x60D);
@@ -2896,7 +2896,7 @@ void Stg_step_title_controller_scene(TitleCtl *controller) {
         player->savedFix.y = 0xFFFF0000;
         player->savedFix.z = 0xFA800000;
         player->fBD |= 0x10;
-        func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
         player->savedRot.y = 0x494;
         player->savedRot.x = 0;
         player->savedRot.z = 0;

@@ -13,7 +13,7 @@
  * The expectation is `model()`, the asm of Stg_step_title_continue step by step in its order (Stg_step_title_continue.s of the matching build's split) on the same start image, with its registers: the
  * state byte is loaded once for the dispatch and RELOADED where the asm reloads it (after the calls of states 0, 2, 3, 4, 6 for the increment, at the join, and for the second range
  * test), a store in a branch delay slot happens before the call it sits next to (the callback pointer before Stg_spawn_list_by_index(3), the state byte before Scene_advance_script_record / Sce_flag_set(0x60C),
- * the 0x430 word before func_80030150, the byte at 0x448 before Stg_scene_slots_reset, the controller's +0xC word before the join). It makes the calls through the same record function, so
+ * the 0x430 word before Math_round_fixed_to_s16, the byte at 0x448 before Stg_scene_slots_reset, the controller's +0xC word before the join). It makes the calls through the same record function, so
  * the call log (count, order, arguments, snapshots) and the final 2 MiB image must equal the C run's.
  *
  * Independent of the model: (1) **literal rows** (16): the expected call list (callee, arguments) and the expected stores as numbers; the expected complete image is the initial image plus
@@ -119,7 +119,7 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "cached state byte for the increment", "cached state byte for the range tests", "Stg_scene_slot_start arguments swapped",
                                                "D_800A395C store skipped", "f0C store skipped when nonzero", "range test < 6", "range test <= 3", "callback test on f08",
-                                               "callback word at +8", "stray RAM store", "func_80030150 arguments swapped", "callback pointer stored after the call",
+                                               "callback word at +8", "stray RAM store", "Math_round_fixed_to_s16 arguments swapped", "callback pointer stored after the call",
                                                "0x448 stored as a halfword", "f0C = 0x1F", "Scene_advance_script_record skipped", "Moji_work_stop_all and Player_clear_request swapped",
                                                "state 7: f00 cleared after Actor_work_clear", "state 1: Sce_flag_set before the increment", "D_800C1B11 >= 2",
                                                "func_80042238 result tested as a byte", "Scene_check_skip_request result tested as a byte", "flag query result tested as a byte"};
@@ -358,7 +358,7 @@ static void model(u32 c) {
                 call(FTG_5D08, 0, 0, 0);
                 wr32(PW + 0x428, 0x03F80000u);
                 wr32(PW + 0x42C, 0xFFFF0000u);
-                wr32(PW + 0x430, 0x1DA30000u); /* the delay slot of the jal func_80030150 */
+                wr32(PW + 0x430, 0x1DA30000u); /* the delay slot of the jal Math_round_fixed_to_s16 */
                 call(FTG_30150, flaw == F_SWAP_30150 ? PW + 0x438 : PW + 0x428, flaw == F_SWAP_30150 ? PW + 0x428 : PW + 0x438, 0);
                 wr16(PW + 0x440, 0);
                 wr16(PW + 0x442, 0x800);

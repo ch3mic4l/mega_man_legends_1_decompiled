@@ -6,13 +6,13 @@
  * The asm, on the record r (r+N = the byte offset N) and the group flags G := the halfword r+0x328:
  *   - the state byte r+0xA: 0 and 1 run, any other value leaves;
  *   - 0: r+0xA := 1, r+0xAC := 1, the halfword r+0x330 := 0; then block 1;
- *   - 1: the signed byte r+0xA6 == 1 calls Sound_queue_command_at(0xB0, r+0x14); the halfword r+0x56 := (r+0x56 + r+0x66) & 0xFFF; func_8002FEA4(r, 0x34, 0, 0);
+ *   - 1: the signed byte r+0xA6 == 1 calls Sound_queue_command_at(0xB0, r+0x14); the halfword r+0x56 := (r+0x56 + r+0x66) & 0xFFF; Actor_move_by_heading(r, 0x34, 0, 0);
  *     the word r+0x370 := func_8004B414(r); h := func_80048E6C(r); the halfword r+0x16 := h, the word r+0x20 := h << 16; d := (s16)r+0x16 - (s16)r+0x2E;
  *     |d| >= 0x21: the 8 bytes r+0x2C to r+0x14, the 16 bytes r+0x34 to r+0x1C, r+9 := 1, the halfword r+0xA := 0, r+0xE := 4 when G & 0x10, else 2;
  *     else the word r+0x370 & 0xF00: r+9 := 1, the halfword r+0xA := 0, r+0xE := 4 or 2 as above; else G & 0x10 sets G |= 1.
  *
  * Expectations. `model()` replays that on a copy of the fixture image and logs the four callees; the C runs with recording doubles (wraps.h; NULL outside the tests that set
- * them) for Sound_queue_command_at, func_8002FEA4, func_8004B414 (the case's wall word) and func_80048E6C (the case's height, near the saved height r+0x2E so both sides of the 0x21
+ * them) for Sound_queue_command_at, Actor_move_by_heading, func_8004B414 (the case's wall word) and func_80048E6C (the case's height, near the saved height r+0x2E so both sides of the 0x21
  * limit occur). The call logs (kind and arguments, a pointer as its RAM offset) and the whole image must be equal. The fixture fills the record with non-zero bytes (f0B too),
  * so a missed or narrowed clear of +0xA shows on either arm. Model-only controls (negative): each flawed copy of the model must differ from the asm model on at least three
  * cases (FLAW below; flaws 1-4 are the two cleared bytes on the two arms). */
@@ -227,12 +227,12 @@ static void run(Fn *fn, u32 seed) {
         g_c = &cs;
         g_log = &cl;
         ft_hook_Sound_queue_command_at = h_sound;
-        ft_hook_func_8002FEA4 = h_move;
+        ft_hook_Actor_move_by_heading = h_move;
         ft_hook_func_8004B414 = h_wall;
         ft_hook_func_80048E6C = h_height;
         fn((StgRec *)(ps1ram + REC));
         ft_hook_Sound_queue_command_at = NULL;
-        ft_hook_func_8002FEA4 = NULL;
+        ft_hook_Actor_move_by_heading = NULL;
         ft_hook_func_8004B414 = NULL;
         ft_hook_func_80048E6C = NULL;
         FT_CHECK(same_log(&lg, &cl));

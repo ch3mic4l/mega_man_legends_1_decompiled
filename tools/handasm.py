@@ -55,5 +55,8 @@ def in_source(source, name):
 
 def census_key(key):
     """Whether a fnlcensus key `<scope>/<stem>:<function>` names a tier member."""
+    # Pinned pre-namefin1 censuses use the old symbol in this unit only.
+    if key == "main/game_80017618:func_800176DC":
+        return True
     unit, _, name = key.partition(":")
     return name in UNITS.get(unit, ())

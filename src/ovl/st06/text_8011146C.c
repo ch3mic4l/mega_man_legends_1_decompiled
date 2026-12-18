@@ -181,11 +181,11 @@ void Stg_path_mover_step(StgRec *r) {
         }
         break;
     }
-    func_8002FEA4((u8 *)r, r->vel_x, r->vel_y, 0);
+    Actor_move_by_heading((u8 *)r, r->vel_x, r->vel_y, 0);
 }
 
 /* When f0B is 0: f0B = 1, fAC = 9, and when func_80031618() returns a record: kind = 5, f2 = 0x80, f3 = 0x42, f38 = f180[0].
- * Otherwise: f46 += 0x18, func_8002FEA4(record, f44, f46, 0); when func_80048E6C(record) is below pos.y - 0x140: f46 = f44 = 0,
+ * Otherwise: f46 += 0x18, Actor_move_by_heading(record, f44, f46, 0); when func_80048E6C(record) is below pos.y - 0x140: f46 = f44 = 0,
  * f08 = 2, f09 = 0, state and f0B = 0, Camera_set_shake_from_distance(0x10, 0x400, 0x2000, record + 0x14). */
 void St06_step_path_mover_fall(StgRec *stg) {
     StgFx *new_fx;
@@ -206,7 +206,7 @@ void St06_step_path_mover_fall(StgRec *stg) {
     } else {
         f46_new = stg->vel_y + 0x18;
         stg->vel_y = f46_new;
-        func_8002FEA4((u8 *)stg, stg->vel_x, f46_new, 0);
+        Actor_move_by_heading((u8 *)stg, stg->vel_x, f46_new, 0);
         if (func_80048E6C((u8 *)stg) < (stg->pos.y - 0x140)) {
             stg->vel_y = 0;
             stg->vel_x = 0;
@@ -385,7 +385,7 @@ void St06_dispatch_offset_waypoint_actor(ObjHdr *hdr) {
  * then runs the first movement step. */
 void St06_init_offset_waypoint_actor(StgRec *rec) {
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->scale_xy = 0x021A021A;
     STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
     rec->f15E = 0x4210;
@@ -559,7 +559,7 @@ void St06_step_actor_walk_to_flag_608(StgRec *actor) {
         Sound_queue_command(0xD7, 0, 0);
     }
     actor->f56 = (actor->f56 + func_80031BEC((SVECTOR *)&((StgMove *)actor)->pos, (SVECTOR *)((u8 *)St06_walk608_waypoints + actor->f0D * 8), actor->f56, actor->f64)) & 0xFFF;
-    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     waypoint_offset = actor->f0D * 8;
     dx = ((StgMove *)actor)->pos.x - *(s16 *)((u8 *)St06_walk608_waypoints + waypoint_offset);
     dz = ((StgMove *)actor)->pos.z - *(s16 *)((u8 *)St06_walk608_waypoints + waypoint_offset + 4);
@@ -746,7 +746,7 @@ void St06_step_talk_npc_message_49(StgRec *r, s32 param2) {
 }
 
 /* Initialises the record: f56 = 0x12C, f64 = 0x80, f54, f58, f44, f46, f48, f6E, fB0, fB2, f78 = 0, ORs 2 into f00,
- * func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f10 = &St06_dialog_npc_on_floor_reach_box, pos.y =
+ * Table_lookup_entry_stage(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f10 = &St06_dialog_npc_on_floor_reach_box, pos.y =
  * func_80048E6C(record) and f20 = pos.y << 16, func_800322A8(record, 0, 0), f09 = 0. */
 void St06_init_dialog_npc_on_floor(StgRec *r) {
     s32 t;
@@ -759,7 +759,7 @@ void St06_init_dialog_npc_on_floor(StgRec *r) {
     r->vel_y = 0;
     r->vel_x = 0;
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, 0);
+    Table_lookup_entry_stage((u8 *)r, 0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
@@ -834,14 +834,14 @@ void St06_dispatch_facing_talker_53DC(StgRec *obj) {
 extern u8 St06_talker_53D0_reach_box[];
 
 /* State 0 of the talker table St06_moving_talker_handlers (then Stg_talker_wait_select_53D0 and func_80112ED0): the Stg_talker_init_keep_f09_* set-up that also
- * clears f09. Sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of St06_talker_53D0_reach_box, f158 = 0x02000200, the word
+ * clears f09. Sets bit 1 (mask 0x2) of f00, calls Table_lookup_entry_stage(rec, 0), sets f10 to the address of St06_talker_53D0_reach_box, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E, f50 and f09. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
 void St06_talker_init_53D0(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->f10 = PS1_A(St06_talker_53D0_reach_box);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
@@ -911,9 +911,9 @@ void Stg_talker_wait_select_53D0(StgRec *r) {
     r->f0D = 0;
 }
 
-/* func_8002FEA4(record, f44, 0, 0). When f0D is 0: func_80032488(record). Else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
+/* Actor_move_by_heading(record, f44, 0, 0). When f0D is 0: func_80032488(record). Else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
 void Stg_move_forward_and_animate_c(StgRec *r) {
-    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
     if (r->f0D == 0) {
         func_80032488(r);
         return;
@@ -922,7 +922,7 @@ void Stg_move_forward_and_animate_c(StgRec *r) {
     r->f0D = 0;
 }
 
-/* Initialisation: as St06_talker_init_53D0 but f09 is not cleared. Sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of
+/* Initialisation: as St06_talker_init_53D0 but f09 is not cleared. Sets bit 1 (mask 0x2) of f00, calls Table_lookup_entry_stage(rec, 0), sets f10 to the address of
  * St06_talker_53D0_reach_box, f158 = 0x02000200, the word at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is
  * pos shifted left 16 and pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and
  * adds 1 to f08. */
@@ -930,7 +930,7 @@ void Stg_talker_init_keep_f09_53DC(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->f10 = PS1_A(St06_talker_53D0_reach_box);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);

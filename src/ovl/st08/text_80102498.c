@@ -388,12 +388,12 @@ typedef struct {
     u16 f20;        /* 0x20 (StgRec f368) */
 } StgSub348;
 STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 extern u8 D_80113868[];
 void func_800322A8(u8 *, s32, s32);
 void Stg_near_actor_step(StgRec *);
 /* Set-up of a "near actor" (stepped, drawn and hit-tested only while the player is near; same asm in every stage overlay that has
- * them). Flag bit 1, func_8002F9C4 with &f03 when f03 is set; the kind f02 picks the scale words (f158, f15C), colour 0x4210; the
+ * them). Flag bit 1, Table_lookup_entry_stage with &f03 when f03 is set; the kind f02 picks the scale words (f158, f15C), colour 0x4210; the
  * +0x348 block gets flags 2, the near-box half-width (0x2710 with f0D mask 0x10, else 0x1388), the position and heading. Clears the
  * motion words, f10 = D_80113868, f08 = 1, f09 = f0D & 7, animation 0, then one Stg_near_actor_step. */
 void Stg_near_actor_init(StgRec *actor) {
@@ -403,9 +403,9 @@ void Stg_near_actor_init(StgRec *actor) {
 
     actor->f00 |= 2;
     if (actor->f03 != 0) {
-        func_8002F9C4((u8 *)actor, &actor->f03);
+        Table_lookup_entry_stage((u8 *)actor, &actor->f03);
     } else {
-        func_8002F9C4((u8 *)actor, 0);
+        Table_lookup_entry_stage((u8 *)actor, 0);
     }
     kind = actor->f02;
     if (kind == 0x26) {
@@ -640,11 +640,11 @@ void Stg_near_mode1_pick(StgRec *r) {
 }
 
 /* State 2 of near-actor mode 1 (the table of Stg_near_mode1_run): walks one frame of the leg.
- * Per frame: func_8002FEA4(rec, f44, 0, 0); then when --f35E is 0: f64 = (f35C != 0 ? f0F & 0xF
+ * Per frame: Actor_move_by_heading(rec, f44, 0, 0); then when --f35E is 0: f64 = (f35C != 0 ? f0F & 0xF
  * : f0F >> 4) << 8 and state = 5; else when --f350 is 0: state = 1; else when Stg_player_in_front_box(rec,
  * 0x40, 0x64) is nonzero: fAC = Stg_near_stand_anim(f02), f350 = 0x3C, state = 9. */
 void Stg_near_mode1_walk(StgRec *r) {
-    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
     if (--r->f35E == 0) {
         /* NEEDED (formlint): reread `r->f0F` x2 cached in a new local of the field's own type: 12 differing lines, size 228 -> 216 B. */
         r->f64 = ((r->f35C != 0) ? ((u8)r->f0F & 0xF) : ((u8)r->f0F >> 4)) << 8;
@@ -864,7 +864,7 @@ void Stg_near_mode2_pick(StgRec *rec) {
  * When f362 is 0 and f35C is 0 with f360 == f366, restores f56 from f352 and pos from f354 and
  * syncs f1C, f20 and f24 to pos << 16; when f362 is 0 otherwise, skips to the step. When f362 is
  * nonzero, f14 == 0 and f18 == 1: f56 = (fA + 0x800) & 0xFFF, pos from the tail at +0xC, same
- * sync. Then func_8002FEA4(rec, f44, 0, 0) and --f18: at 0, f64 = (f56 + 0x800) & 0xFFF, f16 = 1
+ * sync. Then Actor_move_by_heading(rec, f44, 0, 0) and --f18: at 0, f64 = (f56 + 0x800) & 0xFFF, f16 = 1
  * - f16, state = 1; else --f8: at 0 state = 1, else when Stg_player_in_front_box(rec, 0x40, 0x64) is
  * nonzero it sets fAC = Stg_near_stand_anim(f02), f8 = 0x3C, state = 6. */
 void Stg_near_mode2_walk(StgRec *r) {
@@ -894,7 +894,7 @@ snap:
         }
     }
 step:
-    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
     tail->f18--;
     if (tail->f18 == 0) {
         r->f64 = (r->f56 + 0x800) & 0xFFF;
@@ -916,7 +916,7 @@ step:
  * Bearing_step_toward_angle returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
  * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets Stg_near_stand_anim(f02),
- * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
+ * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and Actor_move_by_heading is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj) {
     StgSubTail *tail;
@@ -941,7 +941,7 @@ void Stg_turn_step(StgRec *obj) {
         return;
     }
     obj->f56 = (obj->f56 + (s16)turn) & 0xFFF;
-    func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
 }
 
 /* State 4 of near-actor mode 2 (the table of Stg_near_mode2_run); the same code as Stg_near_mode1_wait.
@@ -1094,7 +1094,7 @@ void Stg_wander_pick(StgRec *enemy) {
 /* State 2 of the wander mode: walks along the heading, kept inside the home box (at an edge it mirrors the heading and turns, state 5) until the countdown f350 ends; a player in front ends it (state 1, or for kind 0x2A the turn away, state 6).
  * When Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero (low byte): if f02 == 0x2A saves state in f360
  * and fAC in f362 and sets state = 6, else sets state = 1; then returns. Otherwise calls
- * func_8002FEA4(rec, f44, 0, 0), then limits pos.x to f354.x +/- f35C and pos.z to the halfword
+ * Actor_move_by_heading(rec, f44, 0, 0), then limits pos.x to f354.x +/- f35C and pos.z to the halfword
  * at +0x358 +/- f35E; an x overshoot sets state = 5, f366 = 2, f64 = 0x1000 - f56 and f350 +=
  * 0xA, a z overshoot sets state = 5, f64 = (0x800 - f56) & 0xFFF, f1E = 2 and f350 += 0xA. Then
  * syncs f1C, f20 and f24 to pos << 16 and sets state = 1 when --f350 is 0. */
@@ -1123,7 +1123,7 @@ void Stg_wander_walk(StgRec *r) {
         r->state = 1;
         return;
     }
-    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
     lo = r->f354.x;
     half = r->f35C;
     cur = r->pos.x;
@@ -1177,7 +1177,7 @@ void Stg_wander_wait(StgRec *hdr) {
 
 /* State 4 of the wander mode: walks in a circle (heading + 0x80 a frame) until the countdown f350 ends; a player in front starts the turn away (state 6).
  * When Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero: f360 = state, f362 = fAC (low byte), state =
- * 6, fAC = Stg_near_stand_anim(f02). Otherwise: state = 1 when --f350 is 0, then func_8002FEA4(rec,
+ * 6, fAC = Stg_near_stand_anim(f02). Otherwise: state = 1 when --f350 is 0, then Actor_move_by_heading(rec,
  * f44, 0, 0) and f56 = (f56 + 0x80) & 0xFFF. */
 void Stg_wander_circle(StgRec *r) {
     if (Stg_player_in_front_box(r, 0x40, 0x64)) {
@@ -1190,7 +1190,7 @@ void Stg_wander_circle(StgRec *r) {
         if (--r->f350 == 0) {
             r->state = 1;
         }
-        func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
         r->f56 = (r->f56 + 0x80) & 0xFFF;
     }
 }
@@ -1810,7 +1810,7 @@ void Stg_init_paired_mover(StgRec *object) {
     St08Helper *helper;
 
     object->f00 |= 2;
-    func_8002F9C4((u8 *)object, &object->f03);
+    Table_lookup_entry_stage((u8 *)object, &object->f03);
     object->pos.z = 0x328;
     object->pos.x = (u32)(object->f03 ^ 1) << 8; /* f03 is read at each use (a local for it: 14 lines differ, 372 -> 368 B) */
     motion_state = (StgSub348 *)((u8 *)object + 0x348); /* PS1-layout */
@@ -1977,7 +1977,7 @@ typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 
 /* Sets the starting pose and clears movement for the reaction and
@@ -2017,7 +2017,7 @@ void St08_init_react_or_slide_actor(StgRec *actor) {
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->scale_xy = 0x02000200;
     actor->f15E = 0x4210;
-    func_8002F9C4((u8 *)actor, &actor->f03);
+    Table_lookup_entry_stage((u8 *)actor, &actor->f03);
     func_800322A8((u8 *)actor, 0, 0);
     STG_SET_HALF_PAIR(actor->f350, actor->f352, 0, 0);
     actor->f09 += 1;
@@ -2174,7 +2174,7 @@ void Stg_init_inward_slide(StgRec *object) {
 
     object->f03 = 0;
     object->f00 |= 2;
-    func_8002F9C4((u8 *)object, &object->f03);
+    Table_lookup_entry_stage((u8 *)object, &object->f03);
     /* NEEDED: the original stores this word twice; a cached local of f64 gives 19 differing lines, 468 -> 476 B (f66 is an lvalue macro argument, not a read) */
     STG_SET_HALF_PAIR(object->f64, object->f66, 0, 0);
     STG_SET_HALF_PAIR(object->rot_x, object->f56, 0, 0);
@@ -2361,7 +2361,7 @@ void Stg_talk_npc_setup(StgRec *rec) {
     rec->rot_z = 0;
     rec->f64 = 0x40;
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
@@ -2718,12 +2718,12 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 on) {
 
 s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* Calls func_8002FEA4(&f00, f44, f46, 0). When Map_test_point_outside(&pos) is nonzero:
+/* Calls Actor_move_by_heading(&f00, f44, f46, 0). When Map_test_point_outside(&pos) is nonzero:
  * func_80031824(&f00) and returns 1. Otherwise stores func_8004B414(rec) through out and
  * returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *rec, u32 *out) {
-    func_8002FEA4((u8 *) rec, (s32) rec->vel_x, (s32) rec->vel_y, 0);
+    Actor_move_by_heading((u8 *) rec, (s32) rec->vel_x, (s32) rec->vel_y, 0);
     if (Map_test_point_outside(&rec->pos) != 0) {
         func_80031824((u8 *) rec);
         return 1;
@@ -2822,7 +2822,7 @@ void Stg_state_dispatch_frame_update_a(ObjHdr *h) {
 void St08_init_fade_message_actor(StgRec *);
 
 /* Per frame: a switch on f09. Case 0 calls St08_init_fade_message_actor and f09++. Case 1 when Fade_timer is 0:
- * func_80053A08(0, 3) and f09++; then falls through to case 2, which calls func_8002FEA4(rec,
+ * func_80053A08(0, 3) and f09++; then falls through to case 2, which calls Actor_move_by_heading(rec,
  * 0x90, 0, 0). */
 void St08_step_actor_motion_with_fade_message(StgRec *r) {
     switch (r->f09) {
@@ -2837,12 +2837,12 @@ void St08_step_actor_motion_with_fade_message(StgRec *r) {
         }
         /* fallthrough */
     case 2:
-        func_8002FEA4((u8 *)r, 0x90, 0, 0);
+        Actor_move_by_heading((u8 *)r, 0x90, 0, 0);
         return;
     }
 }
 
-/* Init: f54 = 0, f58 = 0, f64 = 0x80, sets mask 0x02 of f00, calls func_8002F9C4(rec, &f03),
+/* Init: f54 = 0, f58 = 0, f64 = 0x80, sets mask 0x02 of f00, calls Table_lookup_entry_stage(rec, &f03),
  * sets f158 and the word at +0x15C to 0x02000200 and 0x200, f15E = 0x4210, f78 = 0. Sets pos.y
  * and f20 (<< 16) from func_80048E6C(rec), clears f6E, fB0 and fB2, calls func_800322A8(rec, 2,
  * 0) and sets state = 0. */
@@ -2853,7 +2853,7 @@ void St08_init_fade_message_actor(StgRec *r) {
     r->rot_z = 0;
     r->f64 = 0x80;
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, &r->f03);
+    Table_lookup_entry_stage((u8 *)r, &r->f03);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;

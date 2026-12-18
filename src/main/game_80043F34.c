@@ -69,13 +69,13 @@ extern u8 D_8008A138[]; /* two halfword tables (+0 and +2 of every four bytes), 
 extern u8 D_8008A13A[];
 extern u8 StgFx_entry_lookup_kinds[]; /* four stage entry lookup kinds indexed by f0E */
 void Camera_set_shake_offset(s32 arg0);
-void func_8002F9C4(u8 *rec, u8 *arg1);
+void Table_lookup_entry_stage(u8 *rec, u8 *arg1);
 
 /* Sets up a stage effect record (a StgInitRec, 0x48 bytes), the init handler of the dispatcher StgFx_dispatch_effect: kind 0xFE becomes 0xC2 (f0C 0,
  * else 1), flag 0x82 (0x2 without f0E) in byte 0, two halfwords picked from the tables D_8008A138/D_8008A13A by (f03 & 0xF) and f0D go to rate.speed and
  * rate.accel, f40 = 0x02808080, the scale words f18..f2C are reset. Then it picks a mode: 0 when f03 has bit 0x80, with bit 0x20 effect 0xA4 plus two
  * child records from func_80031618 (codes 5 and 6 at the position) and mode 2, else the low nibble itself when it is 4..6, otherwise 0 when the
- * ground height Map_ground_height gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = StgFx_entry_lookup_kinds[f0E] for the call func_8002F9C4(rec, &mode), then f02 = 0x80,
+ * ground height Map_ground_height gives at the position minus the record's y is less than 0x1E, else 1. Finally f02 = StgFx_entry_lookup_kinds[f0E] for the call Table_lookup_entry_stage(rec, &mode), then f02 = 0x80,
  * f0B = 0, f08 up by 1, and effect 0xA1 when f0C is set. */
 void StgFx_init_effect(u8 *rec) {
     StgInitRec *fx = (StgInitRec *)rec;
@@ -156,7 +156,7 @@ clear_state:
         goto clear_state;
     }
     fx->f02 = StgFx_entry_lookup_kinds[fx->f0E];
-    func_8002F9C4((u8 *)fx, (u8 *)&mode);
+    Table_lookup_entry_stage((u8 *)fx, (u8 *)&mode);
     fx->f02 = 0x80;
     fx->f0B = 0;
     fx->f08++;
@@ -448,7 +448,7 @@ void StgFx_init_growing_model(u8 *effect) {
     u32 block_addr, block_word;
 
     fx->kind |= 2;
-    func_8002F9C4(effect, 0);
+    Table_lookup_entry_stage(effect, 0);
     fx->f40 = 0x02808080;
     owner = PS1_P(u8, fx->f14);
     /* PS1-layout: the owner's block pointer, the block word and its copy at +0x44. */
@@ -978,7 +978,7 @@ void StgFx_dispatch_spray(ObjHdr *slot) {
 void StgFx_spray_tumble(u8 *rec);
 void StgFx_spray_test_reach(u8 *rec);
 
-/* A handler step: sets bit 1 of the record's first byte at random (one in two), registers the record in the stage bank (func_8002F9C4), steps its state byte (+8), plays the sound 0x9B at the
+/* A handler step: sets bit 1 of the record's first byte at random (one in two), registers the record in the stage bank (Table_lookup_entry_stage), steps its state byte (+8), plays the sound 0x9B at the
  * position at +0x38 and runs the two record handlers StgFx_spray_tumble and StgFx_spray_test_reach. */
 void StgFx_spray_start(u8 *rec) {
     StgFx *fx = (StgFx *)rec;
@@ -986,7 +986,7 @@ void StgFx_spray_start(u8 *rec) {
     if (rand() & 1) {
         fx->kind |= 2;
     }
-    func_8002F9C4(rec, rec + 3); /* PS1-layout */
+    Table_lookup_entry_stage(rec, rec + 3); /* PS1-layout */
     fx->f08++;
     Sound_queue_command_at(0x9B, (StgPos *)(rec + 0x38)); /* PS1-layout */
     StgFx_spray_tumble(rec);
@@ -1361,11 +1361,11 @@ void Stage_pickup_tumble(u8 *rec);
 void Stage_pickup_spin(u8 *rec);
 void Stage_effect_pickup_test(u8 *rec);
 
-/* The first step of a stage effect record (136 bytes): sets bit 1 of the flag byte, takes the stage-bank entry for the byte +3 (func_8002F9C4), counts the state byte +8 up,
+/* The first step of a stage effect record (136 bytes): sets bit 1 of the flag byte, takes the stage-bank entry for the byte +3 (Table_lookup_entry_stage), counts the state byte +8 up,
  * starts the effect 0x9B at the record's own position (+0x38, a StgPos), then runs Stage_pickup_tumble (byte +3 not 0) or Stage_pickup_spin and Stage_effect_pickup_test, and sets the byte +0xB to 0xFF. */
 void Stage_pickup_start(u8 *rec) {
     rec[0] |= 2;
-    func_8002F9C4(rec, rec + 3);
+    Table_lookup_entry_stage(rec, rec + 3);
     rec[8]++;
     Sound_queue_command_at(0x9B, (StgPos *)(rec + 0x38)); /* PS1-layout: the record's own f38 (StgPos) */
     if (rec[3] != 0) {

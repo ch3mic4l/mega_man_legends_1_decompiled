@@ -467,10 +467,10 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
 
 s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4(obj, f44, f46, 0) (the whole record as bytes). When Map_test_point_outside(&pos) is non-zero: func_80031824(obj) and return 1. Otherwise *out = func_8004B414(obj) and return 0.
+/* Actor_move_by_heading(obj, f44, f46, 0) (the whole record as bytes). When Map_test_point_outside(&pos) is non-zero: func_80031824(obj) and return 1. Otherwise *out = func_8004B414(obj) and return 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
-    func_8002FEA4((u8 *)obj, (s32) obj->vel_x, (s32) obj->vel_y, 0);
+    Actor_move_by_heading((u8 *)obj, (s32) obj->vel_x, (s32) obj->vel_y, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *)obj);
         return 1;
@@ -636,7 +636,7 @@ typedef struct {
 PS1_LAYOUT(StgTalkSub, 0x58);
 extern s8 Game_stage[];
 void Table_lookup_entry_alt(u8 *, u8 *);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844;
 extern u8 St11_turning_actor_f78_data[];
@@ -658,7 +658,7 @@ void Stg_turning_actor_init(StgRec *hdr) {
     if (PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]) == 0xA) {
         Table_lookup_entry_alt((u8 *)obj, NULL);
     } else {
-        func_8002F9C4((u8 *)obj, NULL);
+        Table_lookup_entry_stage((u8 *)obj, NULL);
     }
     obj->scale_xy = 0x03000300;
     STG_SET_SCALEZ_COLOUR(obj, 0x300, 0);
@@ -921,7 +921,7 @@ void Stg_turning_actor_step(StgRec *actor) {
             } else {
                 sub->sound_timer--;
             }
-            func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+            Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
             hit = func_8004B414((u8 *)actor);
             if (!(hit & 0x3000)) {
                 ground_y = func_80048E6C((u8 *)actor);
@@ -964,7 +964,7 @@ void Stg_turning_actor_step(StgRec *actor) {
         } else {
             sub->sound_timer--;
         }
-        func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
         Stg_turning_actor_check_attack(actor);
     }
 }
@@ -992,7 +992,7 @@ void Stg_turning_actor_approach(StgRec *obj) {
         turn = func_80031BEC(pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, (ang + cur) & 0xFFF, 0xC);
         obj->vel_x = 0xA0;
         obj->f32C = (obj->f32C + turn) & 0xFFF;
-        func_8002FEA4((u8 *)obj, 0xA0, 0, 0);
+        Actor_move_by_heading((u8 *)obj, 0xA0, 0, 0);
         obj->f32E = obj->f32E - 1;
         if (s->f4A & 0x10) {
             obj->f09 = 1;
@@ -1190,7 +1190,7 @@ void Stg_turning_actor_recoil(StgRec *obj) {
 
 void Stage_pickup_drop_first(void *, void *);
 void Contact_clear_carry_links(s32 arg0);
-/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, f38 = f180[1]; Stage_pickup_drop_first(obj, &f180). Then Contact_clear_carry_links(obj); f00 = 1; f02 = 0; f03 = 1; f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz shifted left 16; func_8002FEA4(obj, -0x300, -0x400, 0). */
+/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x40, f38 = f180[1]; Stage_pickup_drop_first(obj, &f180). Then Contact_clear_carry_links(obj); f00 = 1; f02 = 0; f03 = 1; f04 = 1; the words at 0x8 and 0xC = 0; pos = f180[2]; f1C, f20, f24 = f180[1].vx, vy, vz shifted left 16; Actor_move_by_heading(obj, -0x300, -0x400, 0). */
 void Stg_launch_from_second_point(StgRec *obj) {
     StgFx *fx;
 
@@ -1213,7 +1213,7 @@ void Stg_launch_from_second_point(StgRec *obj) {
     obj->f1C = (u32)(s32)obj->f180[1].vx << 0x10;
     obj->f20 = (u32)(s32)obj->f180[1].vy << 0x10; /* stores in this order (f1C, f20, f24) to match */
     obj->f24 = (u32)(s32)obj->f180[1].vz << 0x10;
-    func_8002FEA4((u8 *)obj, -0x300, -0x400, 0);
+    Actor_move_by_heading((u8 *)obj, -0x300, -0x400, 0);
     ((StgMove *)obj)->rot = ((StgMove *)obj)->rot; /* the original copies the rotation onto itself */
 }
 
@@ -1371,7 +1371,7 @@ void Stg_shooter_run(StgRec *obj) {
     STG_SET_HALF_PAIR(s->f330, s->f332, 0, 0); /* one word store over f330 and f332 */
 }
 
-/* Actor setup: registers the record (func_8002F9C4), sets scale and colour, flag byte f36A = 8, clears the block at
+/* Actor setup: registers the record (Table_lookup_entry_stage), sets scale and colour, flag byte f36A = 8, clears the block at
  * +0x310..+0x337 (the f320 SVECTOR with it) and the counters f36B, f36C and f370, f364 from descriptor byte 10 and the
  * height fields f6E/fB0/fB2 from byte 8 * 16. The object's kind is not known.
  * Slot 0 of the shooter's three-entry state table St11_shooter_handlers (slot 1 Stg_shooter_step, run by Stg_shooter_run). */
@@ -1381,7 +1381,7 @@ void Stg_shooter_init(u8 *record) {
     r->rot_x = 0;
     r->rot_z = 0;
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     STG_SET_HALF_PAIR(r->f328, r->f32A, 0, 0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
@@ -1579,7 +1579,7 @@ void Stg_shooter_wait_next_shot(StgRec *obj) {
 
 /* When func_80031618() returns a record, copies the third stored position (f180[2]) into it and calls
  * Stage_pickup_drop_first(rec, &f180). Then initializes the stage record on its first pass (f03 == 0: state bytes,
- * position and fixed-point coordinates from f180[2], func_8002FEA4) or sets f08 = 2. */
+ * position and fixed-point coordinates from f180[2], Actor_move_by_heading) or sets f08 = 2. */
 /* 260 B. The rotation copied onto itself after the last call is a self-assignment ([M32], devicelint D2) admitted for this family alone
  * (RULES-Q1 (a), user 2026-12-13; docs/hard/hard-m7-opusform4.md). Without it the tail addresses the record through a0 instead of s0 (6 lines). Covered by functest st11_Stg_launch_from_third_point. */
 /* FAKEMATCH(self-assign): the rotation copied onto itself after the last call keeps the record in s0 (RULES-Q1 (a), user 2026-12-13) */
@@ -1605,7 +1605,7 @@ void Stg_launch_from_third_point(StgRec *rec) {
         rec->f1C = (u32)(s32)rec->f180[2].vx << 0x10;
         rec->f20 = (u32)(s32)rec->f180[2].vy << 0x10;
         rec->f24 = (u32)(s32)rec->f180[2].vz << 0x10;
-        func_8002FEA4((u8 *)rec, -0x300, -0x400, 0);
+        Actor_move_by_heading((u8 *)rec, -0x300, -0x400, 0);
         ((StgMove *)rec)->rot = ((StgMove *)rec)->rot; /* no code on PS1 (the same copy in Stg_launch_from_second_point does emit code) */
     } else {
         rec->f08 = 2;
@@ -1882,7 +1882,7 @@ void Stg_sprite_drop_step(StgRec *obj) {
         obj->f1C = obj->f1C + (s32)((u32)obj->vel_x << 8);
         obj->f20 = obj->f20 + (s32)((u32)obj->vel_y << 8);
         obj->f24 = obj->f24 + (s32)((u32)obj->vel_z << 8);
-        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
         ((St11SpriteRec *)obj)->draw.x = obj->pos.x;
         ((St11SpriteRec *)obj)->draw.y = obj->pos.y;
         ((St11SpriteRec *)obj)->draw.z = obj->pos.z;
@@ -1970,7 +1970,7 @@ extern u8 St11_aimed_shot_collision_bounds[];
  * f03 is set, otherwise by D_800B56B8 (0: rand() & 3 less 2, 1: rand() & 7 less 4, else rand() & 0xF less 8, each doubled). RotMatrixYXZ and
  * ScaleMatrix(0x1000) build the matrix at +0x8C, and ApplyMatrix turns (0, 0, -0x1000) into f44/f46/f48 (times 15 / 2, or times 25 / 4 when bit 6
  * is set or D_800B56B7 < 3). When bit 6 is set, f1C/f20/f24 also advance by those words times 0x1C0. The position words >> 16 go to pos, fAC..fB0;
- * fix2/pos2 copy fix/pos; fB4 = 0x02808080. It then calls func_8002F9C4, sets f0B from Weapon_get_slot_range, adds 1 to f08, calls Stg_shot_fx_spawn,
+ * fix2/pos2 copy fix/pos; fB4 = 0x02808080. It then calls Table_lookup_entry_stage, sets f0B from Weapon_get_slot_range, adds 1 to f08, calls Stg_shot_fx_spawn,
  * Stg_near_obj_register, and plays sound 0x120 at the position. */
 void Stg_shot_init(StgRec *rec) {
     SVECTOR rot;
@@ -2054,7 +2054,7 @@ void Stg_shot_init(StgRec *rec) {
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->fB4 = 0x02808080;
     rec->f02 = 0x82;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->f02 = 0x2E;
     rec->f0B = Weapon_get_slot_range((u8 *)D_800B51B0, 2);
     rec->f08 += 1;

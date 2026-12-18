@@ -13,7 +13,7 @@ void Stage_pickup_drop_row(void *rec, void *pos, s32 arg);
 void Backdrop_load_layers(u32 *tab);
 s32 Map_cell_tile(s16 *p);
 s32 Stage_idx_swap_node(s32 slot, s32 key);
-void func_8002EA50(u8 *list, s32 place);
+void Stage_spawn_entry_list(u8 *list, s32 place);
 void Scene_apply_environment(u8 *src, u8 *p);
 void Map_overlay_select_stage_row(s32 tile_address);
 s32 func_8004B414(u8 *rec);

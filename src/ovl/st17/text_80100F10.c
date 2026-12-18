@@ -29,7 +29,7 @@ void St17_step_air_battle_area_02_idle(StgRec *arg0);
 extern u32 St17_axis_motion_phases[];
 void St17_dispatch_axis_motion_phase(ObjHdr *arg0);
 void Table_lookup_entry_alt(u8 *, u8 *);
-void func_8002FEA4(u8 *, s32, s32, s32);
+void Actor_move_by_heading(u8 *, s32, s32, s32);
 void func_800322A8(u8 *, s32, s32);
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
 
@@ -75,7 +75,7 @@ void St17_step_actor_positive_x_and_roll(ObjHdr *header) {
             actor->vel_z -= 9;
             actor->f0D++;
         }
-        func_8002FEA4((u8 *)actor, actor->vel_x, 0, actor->vel_z);
+        Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, actor->vel_z);
         break;
     }
     if ((u8)actor->anim_id != actor->prev_anim_id) { /* the asm reads fAC as a byte (lbu), the field is s8 */

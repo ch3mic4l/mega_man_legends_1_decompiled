@@ -65,7 +65,7 @@ void Stg_talk_object_step(StgRec *obj) {
 }
 
 /* Set-up step 0 of Stg_talk_object_step: clears the rotation (f54, f58), registers the record in the stage bank
- * (func_8002F9C4), sets scale 0x200 and colour 0x4210, puts pos.y on the floor (func_80048E6C, f20 = y << 16), points
+ * (Table_lookup_entry_stage), sets scale 0x200 and colour 0x4210, puts pos.y on the floor (func_80048E6C, f20 = y << 16), points
  * f10 at St1b_floor_actor_reach_box and starts animation 3 with state 0. Same family as st03 Stg_actor_init_on_floor. */
 void Stg_actor_init_on_floor(StgRec *obj) {
     s32 pos_y;
@@ -74,7 +74,7 @@ void Stg_actor_init_on_floor(StgRec *obj) {
     obj->rot_z = 0;
     obj->f64 = 0x80;
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, NULL);
+    Table_lookup_entry_stage((u8 *)obj, NULL);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
@@ -142,7 +142,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f64 = 0x80;
     rec->f00 |= 2;
     rec->f66 = (rand() & 0xF) - 8;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x01800180;
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
@@ -232,7 +232,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
     s32 jit;
     s32 lim;
 
-    func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, 0);
+    Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *)obj);
         return;
@@ -294,7 +294,7 @@ void Stg_walker_run(ObjHdr *h) {
     t->fC = 0;
 }
 
-/* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; func_8002F9C4(rec, NULL); v = St1b_scale_by_f0E[f0E]; f15E = 0x4210; f78 = St1b_walker_collision_bounds; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = func_80048E6C(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = St1b_walker_reach_box; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; the words at f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
+/* Init: f54, f56, f58 = 0; f64 = 0x40; f00 |= 2; Table_lookup_entry_stage(rec, NULL); v = St1b_scale_by_f0E[f0E]; f15E = 0x4210; f78 = St1b_walker_collision_bounds; f15C, the halfword at +0x15A and the low halfword of f158 = v; pos.y = func_80048E6C(rec), f20 = pos.y << 16; pos is copied to +0x36C; f10 = St1b_walker_reach_box; f6E, fB0, fB2, f44, f46, f48, f74, f0E, f0F, f08, f09, state, f0B, sub.flags = 0; the words at f354.x and f354.z = 0; the word at +0x350 = 0x7FFFFFFF.
  Then switch on f03. 1: func_800322A8(rec, 3, 0), f08 = 3. 2: func_800322A8(rec, 2, 0), f08 = 7, f00 &= 0xFD. Otherwise (0 and default): func_800322A8(rec, 1, 0), f08 = 1.
  * Slot 0 of the walking object's two-entry handler table St1b_walker_handlers. */
 void Stg_walker_init(StgRec *obj) {
@@ -305,7 +305,7 @@ void Stg_walker_init(StgRec *obj) {
     obj->rot_z = 0;
     obj->f64 = 0x40;
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, NULL);
+    Table_lookup_entry_stage((u8 *)obj, NULL);
     packed_value = St1b_scale_by_f0E[*(s8 *)&obj->f0E];
     /* matching form: f15E, f78, then f15C/0x15A/0x158 descending (normalizing this block changes six lines) */
     obj->f15E = 0x4210;

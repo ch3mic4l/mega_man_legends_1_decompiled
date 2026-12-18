@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st02 St02_init_flight_motion_object (84 B): func_8002F9C4(rec, 0) first (the asm's third argument
+ * st02 St02_init_flight_motion_object (84 B): Table_lookup_entry_stage(rec, 0) first (the asm's third argument
  * a2 = 0 is ignored by the callee; the PC build calls it through the stage_entry_register
  * hook), then words 0x02000200 at +0x158 and 0x42100200 at +0x15C and f08 reloaded after
  * the call and stored + 1 as a byte. Every f08 value; whole record image at the call

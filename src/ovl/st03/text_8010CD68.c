@@ -208,7 +208,7 @@ extern SVECTOR St03_forest_script_walk_target;
 extern s16 D_801170A8;
 void Stg_forest_script_walk_on_cue(StgRec *rec);
 extern s32 St03_dialog_actor_reach_box;
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
@@ -260,7 +260,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         ((StgRec *)rec)->f08++;
         break;
     case 1:
-        func_8002FEA4(rec, 0x50, 0, 0);
+        Actor_move_by_heading(rec, 0x50, 0, 0);
         St03_play_lead_walk_sound((StgRec *)rec);
         ((StgRec *)rec)->state--;
         if (((StgRec *)rec)->state == 0) {
@@ -322,7 +322,7 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
         }
         /* fallthrough */
     case 9:
-        func_8002FEA4(rec, 0x50, 0, 0);
+        Actor_move_by_heading(rec, 0x50, 0, 0);
         St03_play_lead_walk_sound((StgRec *)rec);
         ((StgRec *)rec)->state--;
         if (((StgRec *)rec)->state == 0) {
@@ -339,18 +339,18 @@ void Stg_step_forest_dialog_lead(u8 *rec) {
     func_80051B68(rec, 1, -1, 0U);
 }
 
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 
-/* Set-up: f64 = 0x40, f00 |= 2, func_8002F9C4(rec, rec + 3), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210, f78 = 0;
+/* Set-up: f64 = 0x40, f00 |= 2, Table_lookup_entry_stage(rec, rec + 3), f158 = 0x021A021A, the word at f15C = 0x21A, f15E = 0x4210, f78 = 0;
  * pos.y = func_80048E6C(rec) with f20 = pos.y << 16; f6E, fB0, fB2 = 0; func_800322A8(rec, 0, 0); f09 = 0. */
 void St03_init_forest_dialog_lead(StgRec *rec) {
     s32 new_y;
 
     rec->f64 = 0x40;
     rec->f00 = rec->f00 | 2;
-    func_8002F9C4((u8 *)rec, &rec->f03);
+    Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     rec->scale_xy = 0x021A021A;
     STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
     rec->f15E = 0x4210;
@@ -396,7 +396,7 @@ void St03_fast_walk_actor_frame_update(StgRec *rec);
  * position by the angle (Position_add_rotated_offset), sets the state byte +9 to 0 (kind +3 is 0) or 5, starts animation 0 and runs the update St03_fast_walk_actor_frame_update. */
 void St03_init_fast_walk_actor(StgRec *rec) {
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
@@ -565,7 +565,7 @@ void St03_step_fast_walk_to_near_object(StgRec *rec) {
         rec->f354 = target->pos;
     }
     rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&rec->f354, rec->f56, rec->f64)) & 0xFFF;
-    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     if (rec->fA6 == 1) {
         Sound_queue_command(0x10D, 0, 0);
     }
@@ -673,9 +673,9 @@ void St03_init_fixed_point_walk_actor(StgRec *rec) {
 
     rec->f00 |= 2;
     if (rec->f03 != 0) {
-        func_8002F9C4((u8 *)rec, (u8 *)rec + 3); /* PS1-layout: the kind byte +3 */
+        Table_lookup_entry_stage((u8 *)rec, (u8 *)rec + 3); /* PS1-layout: the kind byte +3 */
     } else {
-        func_8002F9C4((u8 *)rec, 0);
+        Table_lookup_entry_stage((u8 *)rec, 0);
     }
     rec->scale_xy = 0x01D701D7;
     STG_SET_SCALEZ_COLOUR(rec, 0x1D7, 0);
@@ -751,7 +751,7 @@ void Stg_advance_from_state_0_clear_fAC_c(StgRec *rec) {
 }
 
 /* State machine on state. 0: state++, fAC = 1, f44 = 0x3C, f64 = 0x20, f354 = (-0xBBB, -1, 0x53B), falls into 1.
- * 1: turns f56 toward the point at +0x354 (func_80031BEC with f56 and f64; f56 is advanced by the result, & 0xFFF), func_8002FEA4(rec, f44, 0, 0);
+ * 1: turns f56 toward the point at +0x354 (func_80031BEC with f56 and f64; f56 is advanced by the result, & 0xFFF), Actor_move_by_heading(rec, f44, 0, 0);
  * Sound_queue_command(0x10C, 0, 0) when fA6 == 1; when the squared x/z distance from pos to that point is below 0x800: fAC, f44, f64 = 0, state++,
  * Sce_flag_set(0x606). 2: when mask 0x200000 of D_80098A58 is set: state++, fAC = 8. 3: when fA7 is negative: state--, fAC = 0. */
 void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
@@ -776,7 +776,7 @@ void St03_walk_to_fixed_point_set_flag_606(StgRec *rec) {
         /* fallthrough */
     case 1:
         rec->f56 = ((u16) rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)(sub + 0xC), rec->f56, rec->f64)) & 0xFFF; /* PS1-layout */
-        func_8002FEA4((u8 *)rec, (s32) rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, (s32) rec->vel_x, 0, 0);
         if (rec->fA6 == 1) {
             Sound_queue_command(0x10C, 0, 0);
         }

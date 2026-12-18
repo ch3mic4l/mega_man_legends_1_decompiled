@@ -25,7 +25,7 @@ extern u32 Ending_slot6_pair_10_script_cursor;
 extern s16 Ending_slot6_pair_10_elapsed_ticks;
 void Stg_actor_run_step_and_animate(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void func_80031824(u8 *arg0);
 extern s8 D_800B5320;
 extern u32 Ending_pool_20_handler_rows[], Ending_pool_40_handler_rows[], Ending_pool_60_handlers[], Ending_stage_effect_kind_handlers[], Ending_pool_C0_handlers[], Ending_pool_E0_handlers[];
@@ -66,7 +66,7 @@ void Ending_init_forward_actor(StgRec *arg0);
 void Ending_step_actor_movement_mode_00_idle(StgRec *arg0);
 void Ending_move_actor_forward_slow(StgRec *h);
 void Ending_turn_and_move_actor(StgRec *arg0);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void func_80032488(void *);
 extern u32 St1e_actor_movement_handlers[];
 void Stg_init_and_run_object(ObjHdr *h);
@@ -175,11 +175,11 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *);
 extern u32 Ending_chain_animation_handlers[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st1e (the suffix rule, docs/naming.md). */
-/* Calls Ending_chain_animation_handlers[f09](rec). If f0D == 0: func_80030150(fix, pos) and func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
+/* Calls Ending_chain_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(fix, pos) and func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
 void Stg_step_scheduled_animation_b(StgRec *rec) {
     PS1_FN(StgFn, Ending_chain_animation_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         func_80032488(rec);
     }
     Stg_trigger_slot6_vertex_scripts(rec);
@@ -210,7 +210,7 @@ void Ending_init_shadow_position(StgRec *obj) {
     u16 *position;
 
     obj->f00 |= 6;
-    func_8002F9C4((u8 *)obj, &obj->f03);
+    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
     obj->f40 = 0x808080;
     position = &Ending_shadow_positions[obj->f03 * 3];
     obj->f38.x = position[0];

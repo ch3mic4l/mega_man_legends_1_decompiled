@@ -219,7 +219,7 @@ void St08_add_actor_near_entry_raised(StgRec *arg0, StgSubHit *arg1);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void St08_init_react_or_slide_actor(StgRec *arg0);
 extern u32 St08_react_or_slide_states[];
@@ -447,7 +447,7 @@ void Stg_route_point_event(StgRec *obj) {
         break;
     case 13:
         if (obj->vel_x > 0) {
-            func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+            Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
             obj->vel_x = (u16)obj->vel_x - (u16)obj->accel_x;
         } else {
             obj->f03 = 1;
@@ -589,7 +589,7 @@ PS1_LAYOUT(St08ModelRec, 0xC0);
 extern u8 St08_route_and_facing_collision_bounds[];
 extern u8 St08_route_and_facing_reach_box[];
 /* The same function as st05's Stg_facing_actor_init (identical asm: tools/families.py). */
-/* Set-up: keeps pos at +0xAC, clears the rotation and motion words, sets f00 mask 0x06, calls func_8002F9C4, points f78/f10 at
+/* Set-up: keeps pos at +0xAC, clears the rotation and motion words, sets f00 mask 0x06, calls Table_lookup_entry_stage, points f78/f10 at
  * St08_route_and_facing_collision_bounds/St08_route_and_facing_reach_box and starts at f08 3 when f0D is set, else 1.
  * Slot 0 of the facing actor's f08 table St08_facing_actor_handlers (slot 1 Stg_facing_check, slot 3 Stg_facing_actor_select_request). */
 void Stg_facing_actor_init(StgRec *rec, u32 unused) {
@@ -603,7 +603,7 @@ void Stg_facing_actor_init(StgRec *rec, u32 unused) {
     STG_SET_BYTE_QUAD(rec->f70, rec->f71, rec->f72, rec->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(rec->f74, rec->f75, rec->f76, rec->f77, 0, 0, 0, 0);
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->f78 = (s32)PS1_A(St08_route_and_facing_collision_bounds);
     rec->f10 = (s32)PS1_A(St08_route_and_facing_reach_box);
     if (rec->f0D != 0) {
@@ -715,7 +715,7 @@ void St08_add_struck_object_near_entry(StgRec *r) {
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
 }
 
-/* Init: pos = (0x1F4, -0x10, -0xA0), f03 = 0, clears the words at +0x64 and +0x74 and the rot.x/rot.z words, ang.x, ang.y and f70; ORs mask 6 into f00; fix and fix2 = pos << 16 per axis; pos2 = pos, rot2 = rot; fB4 = 0x808080; Stg_fx_matrix_build(rec, 0x200), func_8002F9C4(rec, NULL), clears the word at +0xBC and f08++. */
+/* Init: pos = (0x1F4, -0x10, -0xA0), f03 = 0, clears the words at +0x64 and +0x74 and the rot.x/rot.z words, ang.x, ang.y and f70; ORs mask 6 into f00; fix and fix2 = pos << 16 per axis; pos2 = pos, rot2 = rot; fB4 = 0x808080; Stg_fx_matrix_build(rec, 0x200), Table_lookup_entry_stage(rec, NULL), clears the word at +0xBC and f08++. */
 void St08_init_struck_object(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
@@ -739,7 +739,7 @@ void St08_init_struck_object(StgRec *r) {
     m->rot2 = m->rot;
     r->fB4 = 0x808080;
     Stg_fx_matrix_build((StgFx *)r, 0x200);
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     STG_SET_HALF_PAIR(r->fBC, r->fBE, 0, 0);
     r->f08 += 1;
 }
@@ -959,7 +959,7 @@ void St08_init_trial_thrown_object(StgRec *thrown, u8 *unused_arg) { /* unused_a
     thrown->f78 = PS1_A(D_801140D0) + thrown->f0D * 0xC;
     St08_build_thrown_object_matrix(thrown);
     thrown->f03 = thrown->f0C * 4;
-    func_8002F9C4((u8 *)thrown, &thrown->f03);
+    Table_lookup_entry_stage((u8 *)thrown, &thrown->f03);
     St08_add_thrown_object_near_entry(thrown);
     thrown->f08 += 1;
 }
@@ -981,7 +981,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
             thrown->f03 = thrown->f0C * 4;
             thrown->f0E = 0;
         }
-        func_8002F9C4((u8 *)thrown, &thrown->f03);
+        Table_lookup_entry_stage((u8 *)thrown, &thrown->f03);
     }
     flags = ((St08ModelRec *)thrown)->hit_flags;
     if (flags & 0x20000000) {
@@ -1029,7 +1029,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
     ((StgMove *)thrown)->fix.x = (s32)((u32)((StgMove *)thrown)->fix.x + ((u32)(s32)thrown->vel_x << 12));
     ((StgMove *)thrown)->fix.z = (s32)((u32)((StgMove *)thrown)->fix.z + ((u32)(s32)thrown->vel_z << 12));
     ((StgMove *)thrown)->fix.y = (s32)((u32)((StgMove *)thrown)->fix.y + ((u32)(s32)thrown->vel_y << 12));
-    func_80030150(((StgMotionArr *)thrown)->fix.values, ((StgMotionArr *)thrown)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)thrown)->fix.values, ((StgMotionArr *)thrown)->pos.values);
     hit = func_8004B414((u8 *)thrown);
     if (hit != 0) {
         thrown->f0E = 1;
@@ -1079,13 +1079,13 @@ typedef struct {
 PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 u8 *Model_table_entry(u32, u32);
-/* Init: ORs mask 6 into f00, func_8002F9C4(rec, rec + 3), sets the five words at +0x18 (the 3x3 matrix) to 0x1000, 0, 0x1000, 0, 0x1000 and rotates it with RotMatrixY(f0C << 10), f40 = 0x808080, f08++, f44 = Model_table_entry(f14, 0x10000). Then, by f03 (0 to 3), stores eight constant words into the table entry at f44 (offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28).
+/* Init: ORs mask 6 into f00, Table_lookup_entry_stage(rec, rec + 3), sets the five words at +0x18 (the 3x3 matrix) to 0x1000, 0, 0x1000, 0, 0x1000 and rotates it with RotMatrixY(f0C << 10), f40 = 0x808080, f08++, f44 = Model_table_entry(f14, 0x10000). Then, by f03 (0 to 3), stores eight constant words into the table entry at f44 (offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28).
  * Slot 0 of the tile cube's seven-entry handler table St08_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
 void Stg_tile_cube_init(StgRec *r) {
     St05Cube *o = (St05Cube *)r;
 
     o->f00 |= 6;
-    func_8002F9C4((u8 *)o, (u8 *)o + 3);
+    Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3);
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;
@@ -1321,14 +1321,14 @@ PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
 extern u8 D_80114144[];
 void Pool_defer_classE0_free(u8 *arg0);
-/* Init: ORs mask 6 into f00, func_8002F9C4(rec, rec + 3), the eight words at +0x18 are 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and RotMatrixY((f03 & 3) << 10) rotates them; f40 = 0x808080, f10 = the PS1 address of D_80114144, f48 = f4C = 0, f09 = f0A = f0C = 0, f0F = 0x28, f08++. In stage 0x105, with t = f0D * 4: Sce_flag_test(t + 0x681) frees the record (Pool_defer_classE0_free); else Sce_flag_test(t + 0x682) ORs 2 into f0C, adds 4 to f03 and repeats func_8002F9C4(rec, rec + 3); else Sce_flag_test(t + 0x683) ORs 1 into f0C. */
+/* Init: ORs mask 6 into f00, Table_lookup_entry_stage(rec, rec + 3), the eight words at +0x18 are 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and RotMatrixY((f03 & 3) << 10) rotates them; f40 = 0x808080, f10 = the PS1 address of D_80114144, f48 = f4C = 0, f09 = f0A = f0C = 0, f0F = 0x28, f08++. In stage 0x105, with t = f0D * 4: Sce_flag_test(t + 0x681) frees the record (Pool_defer_classE0_free); else Sce_flag_test(t + 0x682) ORs 2 into f0C, adds 4 to f03 and repeats Table_lookup_entry_stage(rec, rec + 3); else Sce_flag_test(t + 0x683) ORs 1 into f0C. */
 void Stg_event_object_init(StgRec *rec) {
     /* unused frame slot shared with the sibling function Stg_tile_cube_flatten (in this file; frame 0x30, registers saved at sp+40/44, unused local area sp+16..39, which covers this function's unused sp+16..31 at the same offsets; this function saves registers at sp+32/36/40/44) */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
 
     ORB->f00 |= 6;
-    func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
+    Table_lookup_entry_stage((u8 *)ORB, (u8 *)ORB + 3);
     ORB->m[0] = 0x1000;
     ORB->m[1] = 0;
     ORB->m[2] = 0x1000;
@@ -1356,7 +1356,7 @@ void Stg_event_object_init(StgRec *rec) {
         if (Sce_flag_test(t + 0x682) != 0) {
             ORB->f0C |= 2;
             ORB->f03 += 4;
-            func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
+            Table_lookup_entry_stage((u8 *)ORB, (u8 *)ORB + 3);
             return;
         }
         if (Sce_flag_test(t + 0x683) != 0) {
@@ -1666,7 +1666,7 @@ void Stg_chance_event_step(StgRec *r) {
         break;
     case 20:
         r->f03 += 4;
-        func_8002F9C4((u8 *)r, &r->f03);
+        Table_lookup_entry_stage((u8 *)r, &r->f03);
         m = ((St05Orb *)r)->m; /* matching form: the MATRIX at 0x18 is cleared with word stores, as the original does; named component stores (with the alignment halfword and the translation words) change 67 listing lines and grow the function from 1408 to 1428 bytes */
         m[0] = 0x1000;
         m[1] = 0;
@@ -1848,7 +1848,7 @@ void Stg_award_a_run(ObjHdr *hdr) {
 
 #define ORB ((St05Orb *)rec)
 extern u8 D_80114184[];
-/* Init: ORs mask 6 into f00; when f03 is 0, f44 = f3E and f3E = 0. func_8002F9C4(rec, rec + 3); the eight words at +0x18 are 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and RotMatrixY(f0F << 6) rotates them; f40 = 0x808080, f10 = the PS1 address of D_80114184, f48 = f4C = 0, f08++. */
+/* Init: ORs mask 6 into f00; when f03 is 0, f44 = f3E and f3E = 0. Table_lookup_entry_stage(rec, rec + 3); the eight words at +0x18 are 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 and RotMatrixY(f0F << 6) rotates them; f40 = 0x808080, f10 = the PS1 address of D_80114184, f48 = f4C = 0, f08++. */
 void Stg_award_a_init(StgRec *rec) {
     /* unused frame slot shared with the sibling functions Stg_award_b_init, St08_init_y_turned_model_object (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused: 16 bytes of locals in the original (frame 0x28) */
@@ -1860,7 +1860,7 @@ void Stg_award_a_init(StgRec *rec) {
         ORB->f3E = 0;
         ORB->f44 = h;
     }
-    func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
+    Table_lookup_entry_stage((u8 *)ORB, (u8 *)ORB + 3);
     ORB->m[0] = 0x1000;
     ORB->m[1] = 0;
     ORB->m[2] = 0x1000;
@@ -2060,7 +2060,7 @@ void Stg_award_a_turn(StgRec *r) {
     }
 }
 
-/* Takes a record from Pool_take_classE0_object; when there is one it gets f03 = 2, f00 and f02 copied from this record, f38 copied with y lowered by 0x50, f09 = 0, f0B = 0 and the word at +0x44 = this record's PS1 address, then func_8002F9C4(new, new + 3). In that case this record also gets f03 = 1, func_8002F9C4(rec, rec + 3), the eight words at +0x18 set to the identity and RotMatrixY((s8)f0F * 64), f09 = 0. */
+/* Takes a record from Pool_take_classE0_object; when there is one it gets f03 = 2, f00 and f02 copied from this record, f38 copied with y lowered by 0x50, f09 = 0, f0B = 0 and the word at +0x44 = this record's PS1 address, then Table_lookup_entry_stage(new, new + 3). In that case this record also gets f03 = 1, Table_lookup_entry_stage(rec, rec + 3), the eight words at +0x18 set to the identity and RotMatrixY((s8)f0F * 64), f09 = 0. */
 void Stg_award_a_part_spawn(StgRec *r) {
     StgRec *child;
 
@@ -2074,9 +2074,9 @@ void Stg_award_a_part_spawn(StgRec *r) {
         child->f09 = 0;
         child->f0B = 0;
         ((St05Orb *)child)->f44 = (s32)PS1_A(r);
-        func_8002F9C4((u8 *)child, &child->f03);
+        Table_lookup_entry_stage((u8 *)child, &child->f03);
         r->f03 = 1;
-        func_8002F9C4((u8 *)r, &r->f03);
+        Table_lookup_entry_stage((u8 *)r, &r->f03);
         STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
         ((St05Orb *)r)->m[1] = 0;
         ((St05Orb *)r)->m[2] = 0x1000;
@@ -2107,7 +2107,7 @@ void Stg_award_a_part_pose(StgRec *r) {
 
 void Stg_award_a_burst_spawn(StgRec *arg0);
 
-/* The record whose address is the word at +0x44 is the child. f09 selects: 0: word +0x4C = 0x200000, f09 = 1, word +0x48 = f38.y << 16 (falls into 1). 1: when (child word +0xC & 0xFFFF00) is 0x100100, Stg_award_a_burst_spawn(child); f09 = 2 (falls into 2). 2: lim = child f38.y - 0x50; word +0x48 -= word +0x4C; f38.y = the halfword at +0x4A; word +0x4C -= 0x40000. When lim < f38.y the child gets f03 = 0, f08 = 1, f09 = 0, the words at +0x48 and +0x4C = 0, func_8002F9C4(child, child + 3), the identity in its words at +0x18 and RotMatrixX(0), RotMatrixY(child f0B << 6), RotMatrixZ(0); this record is freed with Pool_defer_classE0_free. Otherwise this record's words at +0x18 are set to the identity, RotMatrixZ((s16)St08_award_a_roll_angles[child f0B & 7]) and RotMatrixY((s8)f0F << 6) are applied, and child f0B++. */
+/* The record whose address is the word at +0x44 is the child. f09 selects: 0: word +0x4C = 0x200000, f09 = 1, word +0x48 = f38.y << 16 (falls into 1). 1: when (child word +0xC & 0xFFFF00) is 0x100100, Stg_award_a_burst_spawn(child); f09 = 2 (falls into 2). 2: lim = child f38.y - 0x50; word +0x48 -= word +0x4C; f38.y = the halfword at +0x4A; word +0x4C -= 0x40000. When lim < f38.y the child gets f03 = 0, f08 = 1, f09 = 0, the words at +0x48 and +0x4C = 0, Table_lookup_entry_stage(child, child + 3), the identity in its words at +0x18 and RotMatrixX(0), RotMatrixY(child f0B << 6), RotMatrixZ(0); this record is freed with Pool_defer_classE0_free. Otherwise this record's words at +0x18 are set to the identity, RotMatrixZ((s16)St08_award_a_roll_angles[child f0B & 7]) and RotMatrixY((s8)f0F << 6) are applied, and child f0B++. */
 void Stg_award_a_part_move(StgRec *r) {
     StgRec *child;
     s32 lim;
@@ -2140,7 +2140,7 @@ void Stg_award_a_part_move(StgRec *r) {
             child->f09 = 0;
             STG_SET_HALF_PAIR(child->vel_z, child->f4A, 0, 0);
             STG_SET_HALF_PAIR(child->accel_x, child->accel_y, 0, 0);
-            func_8002F9C4((u8 *)child, &child->f03);
+            Table_lookup_entry_stage((u8 *)child, &child->f03);
             STG_SET_HALF_PAIR(child->pos.z, child->pos.w, 0x1000, 0);
             ((St05Orb *)child)->m[1] = 0;
             ((St05Orb *)child)->m[2] = 0x1000;
@@ -2242,7 +2242,7 @@ void Stg_award_b_init(StgRec *r) {
     saved = ((St05Orb *)r)->f3E;
     ((St05Orb *)r)->f3E = 0;
     ((St05Orb *)r)->f44 = saved;
-    func_8002F9C4((u8 *)r, &r->f03);
+    Table_lookup_entry_stage((u8 *)r, &r->f03);
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     STG_SET_HALF_PAIR(r->pos.z, r->pos.w, 0x1000, 0);
     ((St05Orb *)r)->m[1] = 0;
@@ -2806,7 +2806,7 @@ void Stg_step_parent_ground_effect(StgFx *fx) {
     switch (rec->f08) {
     case 0:
         rec->f00 |= 6;
-        func_8002F9C4((u8 *)rec, &rec->f03);
+        Table_lookup_entry_stage((u8 *)rec, &rec->f03);
         rec->f40 = 0x808080;
         rec->f08 = rec->f08 + 1;
         /* fallthrough */
@@ -2830,9 +2830,9 @@ void Stg_step_parent_ground_effect(StgFx *fx) {
     }
 }
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 
-/* When SCENE_STATE_BYTE is 0xB, this record is freed with Pool_defer_classE0_free. Otherwise, only when f08 is 0: f00 |= 6, func_8002F9C4(rec, rec + 3), f40 = 0x808080, RotMatrixYXZ with a zero rotation into +0x18, ScaleMatrix by (0x200, 0x200, 0x200), f38 = (0, -1, 0x200), f08++. */
+/* When SCENE_STATE_BYTE is 0xB, this record is freed with Pool_defer_classE0_free. Otherwise, only when f08 is 0: f00 |= 6, Table_lookup_entry_stage(rec, rec + 3), f40 = 0x808080, RotMatrixYXZ with a zero rotation into +0x18, ScaleMatrix by (0x200, 0x200, 0x200), f38 = (0, -1, 0x200), f08++. */
 void St08_init_static_model_once(StgFx *h) {
     StgRec *obj = (StgRec *)h;
     VECTOR scale;
@@ -2845,7 +2845,7 @@ void St08_init_static_model_once(StgFx *h) {
     }
     if (obj->f08 == 0) {
         obj->f00 |= 6;
-        func_8002F9C4((u8 *)obj, &obj->f03);
+        Table_lookup_entry_stage((u8 *)obj, &obj->f03);
         mat = (u8 *)((St05Orb *)obj)->m;
         obj->f40 = 0x808080;
         rot.vx = 0;

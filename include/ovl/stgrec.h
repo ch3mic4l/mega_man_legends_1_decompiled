@@ -197,8 +197,8 @@ PS1_LAYOUT(StgArea308, 0x8);
 #define STG_REC_038 \
     StgPos f38;     /* 0x38 */ \
     u32 f40;        /* 0x40 */ \
-    s16 vel_x;      /* 0x44, velocity (main Motion_step_object: added << 12 to the fixed position f1C, or moved by through func_8002FEA4) */ \
-    s16 vel_y;      /* 0x46, velocity y (f20; func_8002FEA4's up argument) */
+    s16 vel_x;      /* 0x44, velocity (main Motion_step_object: added << 12 to the fixed position f1C, or moved by through Actor_move_by_heading) */ \
+    s16 vel_y;      /* 0x46, velocity y (f20; Actor_move_by_heading's up argument) */
 /* StgRec 0x010..0x047. */
 #define STG_REC_010_A \
     STG_REC_010_B \
@@ -223,7 +223,7 @@ PS1_LAYOUT(StgArea308, 0x8);
     s16 f50;        /* 0x50 */ \
     s16 f52;        /* 0x52, cleared with f50 as one word (st14 func_8010C70C); st1a reads the word at 0x50 as an address */ \
     s16 rot_x;      /* 0x54, rotation angle x (main Actor_pose_build_yxz hands rot_x..rot_z to RotMatrixYXZ; Actor_pose_build_yaw uses f56 alone) */ \
-    s16 f56;        /* 0x56, rotation angle y: the heading (kept to 12 bits; func_8002FEA4 turns its offset by it) */ \
+    s16 f56;        /* 0x56, rotation angle y: the heading (kept to 12 bits; Actor_move_by_heading turns its offset by it) */ \
     s16 rot_z;      /* 0x58, rotation angle z */ \
     s16 f5A;        /* 0x5A */ \
     s16 prev_rot_x; /* 0x5C, rot_x of the previous frame (main Motion_step_object copies rot_x..rot_z and the pad halfword here before it moves) */ \
@@ -1297,7 +1297,7 @@ typedef struct {
 } StgMove;
 STATIC_ASSERT(sizeof(StgMove) == 0x64, stgmove_size);
 
-/* The head of the same motion block with pos and fix as arrays, for func_80030150 (main), which indexes its two arguments [0..2]
+/* The head of the same motion block with pos and fix as arrays, for Math_round_fixed_to_s16 (main), which indexes its two arguments [0..2]
  * (PS1-layout view over the record, as Shl05Motion in shl_05). */
 typedef struct {
     u8 pad0[0x14];

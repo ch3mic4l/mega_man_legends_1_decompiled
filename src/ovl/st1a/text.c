@@ -45,7 +45,7 @@ extern u32 St1a_entry_map_rows[];
 /* The stage's set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step; the same skeleton as the
  * Stg_entry_setup copies of the other overlays): the list Backdrop_load_layers gets from the entry's table, the entry's row of the rectangle
  * table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, then
- * the spawn list (func_8002EA50, with the place D_800C356D), the block and record (Scene_apply_environment), Map_overlay_select_stage_row with the entry's word and
+ * the spawn list (Stage_spawn_entry_list, with the place D_800C356D), the block and record (Scene_apply_environment), Map_overlay_select_stage_row with the entry's word and
  * the controller's next step (Stg_clear_entry_word). Entry-specific: the player's f44E is 1, except in entries 2, 0xB and 0xF when both bytes of
  * the scene record (D_800C4C48, +1) are non-zero: then it is -1, f170 is cleared, f171 is 1 and the player's animation flags are reset
  * and set again (Actor_action_flags_reset, Actor_action_set_flag0). */
@@ -89,7 +89,7 @@ void Stg_entry_setup(void) {
         break;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St1a_entry_scratchpad50_words[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, St1a_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
+    Stage_spawn_entry_list(PS1_P(u8, St1a_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     Scene_apply_environment(&St1a_environment_blocks[St1a_entry_environment_indices[rec] * 8], &St1a_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(St1a_entry_map_rows[D_800C1B61[0]]);
@@ -293,7 +293,7 @@ extern s16 St1a_area_1_intro_tile_point[4];
 extern u16 St1a_area_1_intro_saved_tile_b;
 
 
-/* Switches on f05. Case 0, when func_80042238(D_800B51B0) != 0, calls func_8002EE90(0x15E,
+/* Switches on f05. Case 0, when func_80042238(D_800B51B0) != 0, calls Pool_apply_flags(0x15E,
  * 0x80), sets state = 0x80, St1a_area_1_intro_tile = Map_cell_tile(St1a_area_1_intro_tile_point), St1a_area_1_intro_saved_tile_b = the halfword
  * at STAGE_IDX + 2 + (s16)tile * 12, player kind = 3 and f09 = 0, and f05 += 1. Case 1 calls
  * Stage_queue_sound_entry(0xBC, 1, 1), does f05 += 1 and falls into case 2. Case 2 calls
@@ -308,7 +308,7 @@ void MainGate_setup_area_1_intro(StgRec *rec) {
     switch (rec->f05) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_8002EE90(0x15E, 0x80);
+            Pool_apply_flags(0x15E, 0x80);
             rec->state = 0x80;
             tile = Map_cell_tile(St1a_area_1_intro_tile_point);
             St1a_area_1_intro_tile = tile;
@@ -403,7 +403,7 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         if (Fade_timer == 0) {
-            func_8002EE90(0x156, 0x80);
+            Pool_apply_flags(0x156, 0x80);
             player->kind = 3;
             player->f09 = 1; /* stores kept in this source order (not the asm's): it makes cc1 load the 1 and 0x800 constants ahead of the first stores */
             player->savedPos.y = -1;
@@ -859,7 +859,7 @@ void MainGate_cue_22_end_opening_load(StgRec *scene) {
     }
     switch (scene->f06) {
     case 0:
-        func_8002EE90(0x156, 0x80);
+        Pool_apply_flags(0x156, 0x80);
         Cd_enqueue_2(0, 1, 0);
         next = scene->f06 + 1;
         scene->state = scene->state | 0x80;
@@ -1744,7 +1744,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
     case 0:
         Sound_queue_command(0x2E, 1, 0);
         player->f00 &= 0xFD;
-        func_8002EE90(0x17E, 0x80);
+        Pool_apply_flags(0x17E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         MainGate_set_stage1A_entry_request(2);
         Scene_reset_script_counters();
@@ -1756,7 +1756,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
         break;
     case 1:
         if (func_80042238((u8 *)player) != 0) {
-            func_8002EE90(0x100, 0x80);
+            Pool_apply_flags(0x100, 0x80);
             controller->sub++;
         }
         break;
@@ -1845,7 +1845,7 @@ void MainGate_step_arena_start(StgRec *scene) {
             player->fBD |= 0x10;
             Cd_enqueue_2(0, 1, 0);
             if (St1a_arena_intro_flags & 2) {
-                func_8002EE90(0x17E, 0x80);
+                Pool_apply_flags(0x17E, 0x80);
                 Cd_enqueue_6(0x13);
             }
             scene->f05 = scene->f05 + 1;
@@ -1866,7 +1866,7 @@ void MainGate_step_arena_start(StgRec *scene) {
     case 3:
         player->f00 |= 3;
         if (!(St1a_arena_intro_flags & 2)) {
-            func_8002EE90(0x17E, 0x80);
+            Pool_apply_flags(0x17E, 0x80);
         }
         Fog_first_setup();
         D_800A395C = 1;

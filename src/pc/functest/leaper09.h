@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic fixtures. The shared harness of the st09 leaper repair tests (m7-stgunblock2 r1): the models are
  * written from the asm with asm record offsets (PS1-layout), never from the C. Each case fills the record, runs the
  * model on a copy of ps1ram and the function on ps1ram, then compares all of ps1ram and the two call logs (kind,
- * arguments, the record as it is at each call). The move (func_8002FEA4) and sound (Sound_queue_command_at) doubles rewrite
+ * arguments, the record as it is at each call). The move (Actor_move_by_heading) and sound (Sound_queue_command_at) doubles rewrite
  * f44, f46, f48 and f4E after logging, so a read the asm makes after a call must reload to match. */
 #ifndef LEAPER09_H
 #define LEAPER09_H
@@ -59,7 +59,7 @@ static void lp_run(unsigned cases, void (*setup)(u8 *ram, u8 *r), void (*model)(
     FT_CHECK(keep && want);
     if (!keep || !want) { free(keep); free(want); return; }
     memcpy(keep, ps1ram, PS1_RAM_SIZE);
-    ft_hook_func_8002FEA4 = lp_move;
+    ft_hook_Actor_move_by_heading = lp_move;
     ft_hook_Sound_queue_command_at = lp_sound;
     for (lp_case = 0; lp_case < cases; lp_case++) {
         unsigned j;
@@ -75,7 +75,7 @@ static void lp_run(unsigned cases, void (*setup)(u8 *ram, u8 *r), void (*model)(
         FT_CHECK(memcmp(ps1ram, want, PS1_RAM_SIZE) == 0);
         FT_CHECK(memcmp(&lp_got, &lp_want, sizeof lp_got) == 0);
     }
-    ft_hook_func_8002FEA4 = NULL;
+    ft_hook_Actor_move_by_heading = NULL;
     ft_hook_Sound_queue_command_at = NULL;
     memcpy(ps1ram, keep, PS1_RAM_SIZE);
     free(keep);

@@ -54,7 +54,7 @@ extern Ent4 St00_event_transitions[]; /* the flag 0xFFFF ends the list */
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 
 extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses */
 extern u8 St00_texture_frame_u[], St00_texture_frame_v[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
@@ -118,7 +118,7 @@ extern u32 Pool_player_in_use;
 extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
 void Sce_flag_set(u32);
 void Backdrop_load_layers(u32 *);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
@@ -212,7 +212,7 @@ void Stg_entry_setup(void) {
         break;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St00_entry_scratchpad50_words[D_800C1B61[0]];
-    func_8002EA50(PS1_P(void, St00_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(void, St00_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St00_environment_blocks[St00_entry_environment_indices[entry] * 2], (u8 *)&St00_entry_environment_records[entry * 10]);
     Map_overlay_select_stage_row(St00_entry_map_rows[D_800C1B61[0]]);
@@ -576,7 +576,7 @@ void St00_init_title_scene_records(TitleCtl *c) {
     for (i = 0; i < 0x10; i++) {
         r = (StgRec *)Scene_spawn_record((u8 *)&St00_title_spawn_records[i * 5]);
         if (i != 0) {
-            func_8002F9C4((u8 *)r, &D_8011B377[i]);
+            Table_lookup_entry_stage((u8 *)r, &D_8011B377[i]);
             r->f40 = 0x808080;
         }
     }

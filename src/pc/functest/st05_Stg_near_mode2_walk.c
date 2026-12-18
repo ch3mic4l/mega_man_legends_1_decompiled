@@ -48,9 +48,9 @@ void functest_st05_Stg_near_mode2_walk(void){
     static const s16 counters[]={-32768,-1,0,1,2,32767};
     unsigned gate,a,b,flip,i,j;
     u8 initial[SIZE];u8 *saved=malloc(PS1_RAM_SIZE);
-    FtMove *om=ft_hook_func_8002FEA4;FtGenHook *ol=ft_hook_st05_countdown;
+    FtMove *om=ft_hook_Actor_move_by_heading;FtGenHook *ol=ft_hook_st05_countdown;
     FT_CHECK(saved!=NULL);if(!saved)return;memcpy(saved,ps1ram,PS1_RAM_SIZE);
-    ft_hook_func_8002FEA4=move;ft_hook_st05_countdown=local;
+    ft_hook_Actor_move_by_heading=move;ft_hook_st05_countdown=local;
     for(gate=0;gate<6;gate++)for(a=0;a<6;a++)for(b=0;b<6;b++)for(flip=0;flip<3;flip++)for(front=0;front<2;front++)for(mutate=0;mutate<2;mutate++){
         for(i=0;i<SIZE;i++)model[i]=(u8)(i*37+a*19+b);
         h(model,0x362,gate>=3);h(model,0x35c,gate==1||gate==4);
@@ -83,6 +83,6 @@ void functest_st05_Stg_near_mode2_walk(void){
         memcpy(ps1ram+REC,initial,SIZE);st05__Stg_near_mode2_walk((StgRec *)(ps1ram+REC));
         FT_CHECK(cursor==count);FT_CHECK(!memcmp(ps1ram+REC,model,SIZE));
     }
-    ft_hook_func_8002FEA4=om;ft_hook_st05_countdown=ol;
+    ft_hook_Actor_move_by_heading=om;ft_hook_st05_countdown=ol;
     memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);
 }

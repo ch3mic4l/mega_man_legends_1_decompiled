@@ -202,10 +202,10 @@ void Support_call_handler_a(void) {
     PS1_FN(SupCmdFn, Support_model_a_handlers[*(u8 *)&Support_model_a_step])(MEMMAP_PTR(SUPPORT_CMD_A)); /* PS1-layout: the low byte of the word Support_model_a_step */
 }
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 
 /* Handler 0 of Support_model_a_handlers (the table read in the split's data; Support_call_handler_a runs it with SUPPORT_CMD_A): sets up the record: both positions (halfword XYZ at +0x14 and +0x2C) and their 16.16 copies (-0x30, -0x48, 0x22), the three halfwords at 0x54..0x58 (0, -0x150, 0),
- * the words 0x158 and 0x15C, calls func_8002F9C4 (with a null second argument) and func_800322A8 (arguments 1 and 0), then counts the step byte up. */
+ * the words 0x158 and 0x15C, calls Table_lookup_entry_stage (with a null second argument) and func_800322A8 (arguments 1 and 0), then counts the step byte up. */
 void Support_model_a_init(void *ptr) {
     SupCmd *rec = ptr;
 
@@ -221,7 +221,7 @@ void Support_model_a_init(void *ptr) {
     rec->fixed_pos_x = rec->secondary_fixed_pos_x = (u32)(s32)rec->pos_x << 16;
     rec->fixed_pos_y = rec->secondary_fixed_pos_y = (u32)(s32)rec->pos_y << 16;
     rec->fixed_pos_z = rec->secondary_fixed_pos_z = (u32)(s32)rec->pos_z << 16;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->f158 = 0x02000200;
     rec->f15C = 0x42100200;
     func_800322A8((u8 *)rec, 1, 0);
@@ -246,7 +246,7 @@ void Support_call_handler_b(void) {
 
 /* Sets the move record m: pos.x and pos2.x to 0x40, pos.z and pos2.z to 0x60, pos.y and pos2.y to
  * 0, rot.x, rot.y and rot.z to 0, and the fix and fix2 words of each axis to the matching
- * pos.x/y/z << 16. Then calls func_8002F9C4(ptr, 0), stores 0x02000200 into f158 and 0x42100200
+ * pos.x/y/z << 16. Then calls Table_lookup_entry_stage(ptr, 0), stores 0x02000200 into f158 and 0x42100200
  * into the word at f15C, calls func_800322A8(ptr, 0, 0), adds 1 to the byte step and sets
  * Support_model_b_anim_request to 0. */
 /* Handler 0 of Support_model_b_handlers: initializes the second SUPPORT model record, dispatched by Support_call_handler_b.
@@ -277,7 +277,7 @@ void Support_model_b_init(void *record) {
     fix_z = (u32)(s32)cmd->pos_z << 0x10;
     cmd->secondary_fixed_pos_z = fix_z;
     cmd->fixed_pos_z = fix_z;
-    func_8002F9C4(record, 0);
+    Table_lookup_entry_stage(record, 0);
     cmd->f158 = 0x02000200;
     cmd->f15C = 0x42100200;
     func_800322A8(record, 0, 0);
@@ -779,7 +779,7 @@ void Support_roll_change_weapon_cursor(void) {
                 D_800B5322[0] = *weapon_ptr;
                 Player_refill_selected_weapon();
                 if (D_800B55FE > 0) {
-                    func_8002EE90(8, 0x80);
+                    Pool_apply_flags(8, 0x80);
                     D_800B5320 = D_800B5322[0];
                     if ((s8)D_800B5320 > 0) {
                         D_800B55FF = 1;

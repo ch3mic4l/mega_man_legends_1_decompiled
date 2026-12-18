@@ -63,7 +63,7 @@ void Stg_run_row_handler(StgHdlRec *arg0);
 void St05_idle_shared_title_cue(TitleCtl *arg0);
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
@@ -208,7 +208,7 @@ void St05_scene_cue_message_78_then_fade(TitleCtl *h);
 void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 extern s32 St05_message_78_scene_cues;
 void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
@@ -279,7 +279,7 @@ extern u32 St05_hopper_b_handlers[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 St05_hopper_b_collision_bounds[];
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_C644(StgRec *h);
@@ -712,7 +712,7 @@ void St05_step_chase_approach(StgRec *actor) {
         if (((s16)St05_route_walk_speeds[0] >> 1) < speed) {
             actor->vel_x = speed - actor->accel_x;
         }
-        func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
         return;
     case 2:
 face:
@@ -724,7 +724,7 @@ face:
     case 3:
         turn = func_80031BEC((SVECTOR *)&actor->pos, &sub->target, actor->f56, actor->f66);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
-        func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
         if ((s16)turn == 0) {
             sub->flags |= 1;
             PS1_P(u8, sub->comp)[0xE] &= 0xFB;
@@ -768,14 +768,14 @@ void St05_step_chase_retreat(StgRec *actor) {
         if (((s16)St05_route_walk_speeds[0] >> 1) < speed) {
             actor->vel_x = speed - actor->accel_x;
         }
-        func_8002FEA4((u8 *)actor, -actor->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)actor, -actor->vel_x, 0, 0);
         return;
     case 2:
 chase:
         ang = actor->f56;
         turn = func_80031BEC((SVECTOR *)&actor->pos, &sub->target, (ang + 0x800) & 0xFFF, actor->f66);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
-        func_8002FEA4((u8 *)actor, -actor->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)actor, -actor->vel_x, 0, 0);
         if ((s16)turn == 0) {
             sub->flags |= 1;
             PS1_P(u8, sub->comp)[0xE] &= 0xFB;
@@ -817,7 +817,7 @@ void St05_step_chase_timed_wait(StgRec *obj) {
 }
 
 
-/* Switch on state, sub = the record at +0x308. 0: state = 1, fAC = 5, sub f08 = 0, f308 &= 0xFEFF; falls into state 1. 1: when St05_route_walk_speeds[f03] / 2 < f44: f44 -= f4C, func_8002FEA4(rec, f44, 0, 0) and return (one step per call, not a loop);
+/* Switch on state, sub = the record at +0x308. 0: state = 1, fAC = 5, sub f08 = 0, f308 &= 0xFEFF; falls into state 1. 1: when St05_route_walk_speeds[f03] / 2 < f44: f44 -= f4C, Actor_move_by_heading(rec, f44, 0, 0) and return (one step per call, not a loop);
  * otherwise state = 2, fAC = 6, f44 = 0, sub f04 = 0xA and falls into state 2. 2: sub f04 counts down, below 0 sets mask 0x01 of f308. */
 void St05_step_actor_brake_forward(StgRec *obj) {
     /* NEEDED (formlint): local `next_speed`: s16 -> s32: 16 differing lines, size 276 -> 264 B. */
@@ -844,7 +844,7 @@ void St05_step_actor_brake_forward(StgRec *obj) {
         if (((s32) ((u32) St05_route_walk_speeds[obj->f03] << 0x10) >> 0x11) < speed) {
             next_speed = speed - obj->accel_x;
             obj->vel_x = next_speed;
-            func_8002FEA4((u8 *) obj, (s32) next_speed, 0, 0);
+            Actor_move_by_heading((u8 *) obj, (s32) next_speed, 0, 0);
             return;
         }
         obj->state = 2;
@@ -862,7 +862,7 @@ void St05_step_actor_brake_forward(StgRec *obj) {
     }
 }
 
-/* As St05_step_actor_brake_forward but state 0 sets f308 |= 0x100 and state 1 calls func_8002FEA4(rec, -f44, 0, 0). */
+/* As St05_step_actor_brake_forward but state 0 sets f308 |= 0x100 and state 1 calls Actor_move_by_heading(rec, -f44, 0, 0). */
 void St05_step_actor_brake_reverse(StgRec *obj) {
     /* NEEDED (formlint): local `next_speed`: s16 -> s32: 16 differing lines, size 280 -> 268 B. */
     s16 next_speed;
@@ -888,7 +888,7 @@ void St05_step_actor_brake_reverse(StgRec *obj) {
         if (((s32) ((u32) St05_route_walk_speeds[obj->f03] << 0x10) >> 0x11) < speed) {
             next_speed = speed - obj->accel_x;
             obj->vel_x = next_speed;
-            func_8002FEA4((u8 *) obj, (s32) -next_speed, 0, 0);
+            Actor_move_by_heading((u8 *) obj, (s32) -next_speed, 0, 0);
             return;
         }
         obj->state = 2;
@@ -987,7 +987,7 @@ void St05_step_route_walk_and_swap(StgRec *obj) {
         if (obj->vel_x < (s16)St05_route_walk_speeds[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
             obj->vel_x = obj->vel_x + obj->accel_x;
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         if (sub->cooldown == 0) {
             if (sub->flags & 0x10) {
                 sub->flags |= 0x21;
@@ -1051,7 +1051,7 @@ void St05_step_route_walk(StgRec *obj) {
         if (obj->vel_x < (s16)St05_route_walk_speeds[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
             obj->vel_x = obj->vel_x + obj->accel_x;
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         return;
     }
 }
@@ -1107,7 +1107,7 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
         if (obj->vel_x < (s16)St05_route_walk_speeds[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
             obj->vel_x = obj->vel_x + obj->accel_x;
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         if (sub->cooldown == 0) {
             if ((sub->flags & 0x10) && (u32)obj->f80 <= 0x120000) {
                 sub->flags |= 0x21;
@@ -1202,7 +1202,7 @@ move:
         if (rec->vel_x < (s16)St05_route_walk_speeds[rec->f03]) {
             rec->vel_x = (u16)rec->vel_x + (u16)rec->accel_x;
         }
-        func_8002FEA4((u8 *)rec, -rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, -rec->vel_x, 0, 0);
         break;
     case 4:
 wait:
@@ -1305,7 +1305,7 @@ move:
         if (rec->vel_x < (s16)St05_route_walk_speeds[rec->f03]) {
             rec->vel_x = (u16)rec->vel_x + (u16)rec->accel_x;
         }
-        func_8002FEA4((u8 *)rec, -rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, -rec->vel_x, 0, 0);
         break;
     case 4:
 wait:
@@ -1693,7 +1693,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f64 = 0x80;
     rec->f00 |= 2;
     rec->f66 = (rand() & 0xF) - 8;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x01800180;
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
@@ -1780,7 +1780,7 @@ void Stg_leash_obj_hover(StgRec *obj) {
     s16 h;    /* s16: the height is a halfword (the probe's result narrowed); s32 changes 14 lines and shrinks the function from 220 to 212 bytes */
     s32 lift;
 
-    func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, 0);
+    Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *)obj);
     } else {
@@ -1827,7 +1827,7 @@ typedef struct {
 } St05SupportArea;
 PS1_LAYOUT(St05SupportArea, 0x14);
 
-/* Init of a stage object (not known; proposed name Stg_init_support_choice_actor): sets mask 0x02 of f00, func_8002F9C4 (with &f03
+/* Init of a stage object (not known; proposed name Stg_init_support_choice_actor): sets mask 0x02 of f00, Table_lookup_entry_stage (with &f03
  * when f03 != 0), the scale words and colour 0x4210, clears the +0x348 area, places it at pos moved from the fixed-point position
  * (Position_add_rotated_offset, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = St05_support_choice_collision_bounds, mode 1; then animation 0 and the step St05_update_support_choice_actor. */
 #ifdef NON_MATCHING
@@ -1840,9 +1840,9 @@ void Stg_init_support_choice_actor(StgRec *rec) {
 
     rec->f00 |= 2;
     if (rec->f03 != 0) {
-        func_8002F9C4((u8 *)rec, &rec->f03);
+        Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     } else {
-        func_8002F9C4((u8 *)rec, 0);
+        Table_lookup_entry_stage((u8 *)rec, 0);
     }
     rec->scale_xy = 0x021A021A;
     STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
@@ -1876,9 +1876,9 @@ void Stg_init_support_choice_actor(StgRec *rec) {
 
     rec->f00 |= 2;
     if (rec->f03 != 0) {
-        func_8002F9C4((u8 *)rec, &rec->f03);
+        Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     } else {
-        func_8002F9C4((u8 *)rec, 0);
+        Table_lookup_entry_stage((u8 *)rec, 0);
     }
     rec->scale_xy = 0x021A021A;
     STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);

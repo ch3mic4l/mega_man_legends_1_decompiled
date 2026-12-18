@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic fixtures. Family 828 (288 B, MATCHING, two copies: st0b Stg_step_oscillating_actor, st0d Stg_step_oscillating_actor; both
  * bodies changed in m7-stgunblock4 r1's formlint repair). The model is written from the st0b asm with the record's and
  * the table entry's asm offsets (PS1-layout), never from the C:
- *   func_8002FEA4(r, lh h+0, 0, 0); sh (lhu r+0x56 + lhu h+6) & 0xFFF at r+0x56.
+ *   Actor_move_by_heading(r, lh h+0, 0, 0); sh (lhu r+0x56 + lhu h+6) & 0xFFF at r+0x56.
  *   lh h+4 <= 0: return. q = (lh h+8 << 6) / lh h+4; v = lhu h+0xA + ((lh h+2 * lh D_800BBCF8[q]) >> 12);
  *   sh v at r+0x16; sw v << 16 at r+0x20. n = lhu h+8 + 1; sh n at h+8, then sh (s16)n % lh h+4 (a reload) at h+8. */
 #include "functest.h"
@@ -31,7 +31,7 @@ static void w16(u8 *p, u32 v) { u16 x = (u16)v; memcpy(p, &x, 2); }
 static u32 r16(const u8 *p) { u16 x; memcpy(&x, p, 2); return x; }
 static s32 s16at(const u8 *p) { return (s16)r16(p); }
 
-/* func_8002FEA4: logged with both records; it rewrites h+6 and r+0x56 so the later step must reload them. */
+/* Actor_move_by_heading: logged with both records; it rewrites h+6 and r+0x56 so the later step must reload them. */
 static void os_move(u8 *rec, s32 a, s32 b, s32 c) {
     (*os_n)++;
     os_log->rec = (s32)(rec - os_ram);
@@ -99,9 +99,9 @@ static void run(void (*fn)(StgRec *, StgTabRec *)) {
 }
 
 void functest_st0b_Stg_step_oscillating_actor(void) {
-    FtMove *old = ft_hook_func_8002FEA4;
-    ft_hook_func_8002FEA4 = os_move;
+    FtMove *old = ft_hook_Actor_move_by_heading;
+    ft_hook_Actor_move_by_heading = os_move;
     run(st0b__Stg_step_oscillating_actor);
     run(st0d__Stg_step_oscillating_actor);
-    ft_hook_func_8002FEA4 = old;
+    ft_hook_Actor_move_by_heading = old;
 }

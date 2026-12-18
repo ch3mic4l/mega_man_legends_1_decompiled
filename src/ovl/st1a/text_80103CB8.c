@@ -46,7 +46,7 @@ void Stg_transition_step(StgRec *record) {
     case 2:
         if (Fade_timer == 0) {
             Pool_defer_class40_free((u8 *)PS1_P(StgRec, record->f24));
-            func_8002EE90(0x60, 0x80);
+            Pool_apply_flags(0x60, 0x80);
             record->state = 0x3C;
             record->f06++;
             return;
@@ -517,7 +517,7 @@ void MainGate_begin_title_sequence(StgRec *record) {
     case 0:
         D_800B5320 = 0;
         player->f00 &= 0xFD;
-        func_8002EE90(0x7E, 0x80);
+        Pool_apply_flags(0x7E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         MainGate_set_stage1A_entry_request_at(0xF, 0, 0, 0, 0U);
         D_800BC7F0 = PS1_A(St1a_title_camera_commands);
@@ -568,7 +568,7 @@ void MainGate_step_title_input(StgRec *record) {
         if (!(St1a_title_flags & 0x80) && (St1a_title_flags & 1)) {
             St1a_title_flags |= 2;
             Fade_start_task(8);
-            func_8002EE90(0x17E, 0x80);
+            Pool_apply_flags(0x17E, 0x80);
             ctl->sub = 0;
             ctl->state++;
         }
@@ -583,7 +583,7 @@ void MainGate_step_title_input(StgRec *record) {
             PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
             if (!(St1a_title_flags & 0x80) && (St1a_title_flags & 1)) {
                 Fade_start_task(8);
-                func_8002EE90(0x17E, 0x80);
+                Pool_apply_flags(0x17E, 0x80);
                 ctl->sub = 0;
                 ctl->state++;
             }
@@ -653,7 +653,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         break;
     case 3:
         if (!(St1a_title_flags & 2)) {
-            func_8002EE90(0x17E, 0x80);
+            Pool_apply_flags(0x17E, 0x80);
         }
         Fog_first_setup();
         D_800A395C = 1;

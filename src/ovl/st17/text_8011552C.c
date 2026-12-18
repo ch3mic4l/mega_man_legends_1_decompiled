@@ -913,7 +913,7 @@ u8 *Scene_spawn_record(u8 *arg0);
 extern u8 St17_cd_load_scene_spawn_records[];
 s32 Cd_is_reading(void);
 void Scene_reset_script_counters(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 extern u32 D_800BC7F0;
@@ -947,7 +947,7 @@ void St17_start_cd_scene(StgRec *rec) {
 
     switch (rec->f05) {
     case 0:
-        func_8002EE90(0x5E, 0x80);
+        Pool_apply_flags(0x5E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         rec->state = 0x80;
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
@@ -1064,7 +1064,7 @@ void St17_start_playable_scene(StgRec *scene) {
         if (Fade_timer == 0) {
             D_800BBA90 = 0;
             D_800BBAC8[0] = 0;
-            func_8002EE90(0x5E, 0x80);
+            Pool_apply_flags(0x5E, 0x80);
             player->kind = 3;
             player->f09 = 1; /* stored here, ahead of the 55xx words, so the constant 1 is loaded first as in the original */
             player->savedPos.y = -0x5C1;
@@ -1589,7 +1589,7 @@ void St17_queue_scene_data_03(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        func_8002EE90(0x5E, 0x80);
+        Pool_apply_flags(0x5E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St17_scene_03_camera_commands);
         ((StgHdlRec *)scene)->fA4 = PS1_A(St17_scene_03_cues);
@@ -1738,7 +1738,7 @@ void St17_start_playable_scene_with_cue_B0(StgRec *scene) {
         Actor_work_clear((u8 *)player);
         player->carry = 0;
         player->f00 &= 0xFC;
-        func_8002EE90(0x5E, 0x80);
+        Pool_apply_flags(0x5E, 0x80);
         if (scene->state & 2) {
             scene->f05 = 2;
         } else {
@@ -2172,7 +2172,7 @@ void St17_queue_scene_data_06(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        func_8002EE90(0x5E, 0x80);
+        Pool_apply_flags(0x5E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St17_scene_06_camera_commands);
         ((StgHdlRec *)scene)->fA4 = PS1_A(St17_scene_06_cues);
@@ -2318,7 +2318,7 @@ void St17_start_playable_scene_with_cue_B1(StgRec *scene) {
         Actor_work_clear((u8 *)player);
         player->carry = 0;
         player->f00 &= 0xFC;
-        func_8002EE90(0x5E, 0x80);
+        Pool_apply_flags(0x5E, 0x80);
         if (scene->state & 2) {
             scene->f05 = 2;
         } else {

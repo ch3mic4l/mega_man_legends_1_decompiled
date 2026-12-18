@@ -2,7 +2,7 @@
  * st06 Stg_waypoint_actor_init; the st04 body changed in m7-stgunblock4 r1's formlint repair). The model is written from the
  * st04 asm with the record's asm offsets (PS1-layout), never from the C:
  *   8 bytes +0x14 copied to +0xAC; words 0 at +0x54 +0x58 +0x44 +0x48 +0x64 +0x70 +0x74; halfwords 0 at +0x54 +0x58;
- *   byte +0 |= 4; sh (lbu +0x0C << 9) & 0xE00 at +0x56; func_8002F9C4(r, 0); sh 0 at +0xBC, sw 0 at +0xC0;
+ *   byte +0 |= 4; sh (lbu +0x0C << 9) & 0xE00 at +0x56; Table_lookup_entry_stage(r, 0); sh 0 at +0xBC, sw 0 at +0xC0;
  *   RotMatrixYXZ(r+0x54, r+0x8C); ScaleMatrix(r+0x8C, {0x200, 0x200, 0x200}); sh 0x400 at +0x6E; sw the overlay's
  *   data address at +0x78; sw 0 at +0x10; sb 1 at +0x08, sb 0 at +0x09, sh 0 at +0x0A; sw 0x808080 at +0xB4. */
 #include "functest.h"
@@ -37,7 +37,7 @@ static WpCall *wp_next(int kind, long long a, long long b) {
     return e;
 }
 
-/* func_8002F9C4 (the generic hook): logged; it rewrites the rotation input at +0x54 so RotMatrixYXZ must see it. */
+/* Table_lookup_entry_stage (the generic hook): logged; it rewrites the rotation input at +0x54 so RotMatrixYXZ must see it. */
 static long long wp_gen(int kind, long long a, long long b, long long c) {
     u8 *r = wp_ram + WP_REC;
     (void)c;

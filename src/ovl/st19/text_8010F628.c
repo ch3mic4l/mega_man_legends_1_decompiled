@@ -611,7 +611,7 @@ void St19_dispatch_scene_key_model(StgFx *h) {
     PS1_FN(StgFn, St19_scene_key_model_states[((StgRec *)h)->f08])(((StgRec *)h));
 }
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 
 /* A 0x10-byte entry of the table at St19_scene_model_transforms (PS1-layout: offsets in the comments). */
 typedef struct {
@@ -629,7 +629,7 @@ extern StgSpawnEnt St19_scene_model_transforms[];
 
 /* Sets f08 = 1 and clears f09, state, f0B, f0D, f0E and f0F; with the entry St19_scene_model_transforms[f0C] builds the matrix at +0x18 (RotMatrixYXZ from
  * the entry's halfwords f08, f0A, f0C, then ScaleMatrix by its f06 on all axes), copies its f00, f02, f04 to f38, sets f40 = 0x808080, and
- * calls func_8002F9C4(record, entry->f0E) with f02 = 0x16 (f02 is 0x1B afterwards). */
+ * calls Table_lookup_entry_stage(record, entry->f0E) with f02 = 0x16 (f02 is 0x1B afterwards). */
 void St19_init_table_model(StgRec *rec) {
     VECTOR scale_axes;
     SVECTOR rotation;
@@ -660,7 +660,7 @@ void St19_init_table_model(StgRec *rec) {
     rec->f38.z = entry->f04;
     rec->f40 = 0x808080;
     rec->f02 = 0x16;
-    func_8002F9C4((u8 *)rec, entry->f0E);
+    Table_lookup_entry_stage((u8 *)rec, entry->f0E);
     rec->f02 = 0x1B;
 }
 
@@ -788,7 +788,7 @@ void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
-void func_8002EE90(s32, s32);
+void Pool_apply_flags(s32, s32);
 void Stg_select_script_pair(s32);
 s32 func_80042238(u8 *);
 u8 *Scene_spawn_record(u8 *);
@@ -813,7 +813,7 @@ extern s32 D_801185BC[0x1F7]; /* a camera script */
 extern u32 D_80118D98[];
 extern u32 D_80118DA8[];
 
-/* Switch on f05. 0: func_8002EE90(0x7E, 0x80), Sound_key_off_voices_15_to_23(), Camera_init_scene_motion(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
+/* Switch on f05. 0: Pool_apply_flags(0x7E, 0x80), Sound_key_off_voices_15_to_23(), Camera_init_scene_motion(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
  * D_800BC7F0 and fA4 to the addresses of D_8011856C and D_80118D98, calls Scene_spawn_record on St19_scene_spawn_pair[0] and [0x14], f05 += 1. 1: when
  * func_80042238(player) is nonzero, sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B55F8 = 0x30, clears D_800B5224/D_800B5226/D_800B55D8..E0/
  * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
@@ -825,7 +825,7 @@ void St19_start_cd_scene(StgRec *r) {
 
     switch (r->f05) {
     case 0:
-        func_8002EE90(0x7E, 0x80);
+        Pool_apply_flags(0x7E, 0x80);
         Sound_key_off_voices_15_to_23();
         Camera_init_scene_motion(0, 0, 0);
         r->state = 0x80;

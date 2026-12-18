@@ -60,7 +60,7 @@ void St09_defer_record_3C0_free_5D20(StgRec *arg0);
 void St09_hit_pause_4_frames(StgRec *arg0);
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
-void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 void St09_step_actor_impact_lunge(StgRec *arg0);
 extern u8 St09_mode_pick_weights[];
 s32 St09_mode_pick_weighted(StgRec *arg0);
@@ -653,7 +653,7 @@ void Stg_tile_trigger_update(ObjHdr *h) {
     obj->f40 = 0x808080;
 }
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 s32 Map_cell_tile(s16 *);
 s32 func_8003AC24(s32);
 /* State 0 of the floor trigger's state table (st09 St09_tile_trigger_handlers; run by Stg_tile_trigger_update): sets f00 mask 0x06, builds its
@@ -663,7 +663,7 @@ void Stg_tile_trigger_init(StgRec *r) {
     /* PS1-layout: the words at 0x18..0x30 and 0x44 of the record */
     s32 *w = (s32 *)r;
     r->f00 |= 6;
-    func_8002F9C4((u8 *)r, &r->f03);
+    Table_lookup_entry_stage((u8 *)r, &r->f03);
     w[6] = 0x1000;
     w[7] = 0;
     w[8] = 0x1000;
@@ -848,7 +848,7 @@ void Stg_shootable_object_update(ObjHdr *h) {
 
 void Stg_shootable_object_frame_update(StgRec *);
 
-/* Init: identity matrix at +0x18 with words +0x2C, +0x30 and +0x34 cleared, f00 |= 6, func_8002F9C4 on the record, f40 = 0x808080, halfword +0x2C = 0xE, f08 = 1, f09 = 0, state at +0x0B = 0, f44 = 0x22 if the high nibble of f03 is set, otherwise 0xA0, f46 = f38.w, words +0x30 and +0x34 = 0, then calls Stg_shootable_object_frame_update. */
+/* Init: identity matrix at +0x18 with words +0x2C, +0x30 and +0x34 cleared, f00 |= 6, Table_lookup_entry_stage on the record, f40 = 0x808080, halfword +0x2C = 0xE, f08 = 1, f09 = 0, state at +0x0B = 0, f44 = 0x22 if the high nibble of f03 is set, otherwise 0xA0, f46 = f38.w, words +0x30 and +0x34 = 0, then calls Stg_shootable_object_frame_update. */
 void Stg_shootable_object_init(StgRec *r) {
     /* PS1-layout: the words at 0x30/0x34 through a pointer to 0x2C taken up front (a plain f30/f34 store takes another register) */
     u32 *tail = (u32 *)((u8 *)r + 0x2C);
@@ -861,7 +861,7 @@ void Stg_shootable_object_init(StgRec *r) {
     r->f30 = 0;
     r->f34 = 0;
     r->f00 |= 6;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     r->f40 = 0x808080;
     *(u16 *)&r->f2C = 0xE;
     r->f08 = 1;
@@ -1274,7 +1274,7 @@ void Stg_spawn_pass_class21(void) {
                             o->f00 = 5;
                             o->f02 = 0x21;
                             o->f03 = k;
-                            func_8002F9C4((u8 *)o, (u8 *)o + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                            Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3); /* PS1-layout: the address of f03 as a byte pointer */
                             o->f0D = cnt;
                             o->f0C = row->kind[k];
                             o->f38.x = St09_class21_spawn_offsets[o->f03 * 2 + o->f0C * 4] + IDX_TILE_X(off) + row->dx;
@@ -1342,7 +1342,7 @@ void Stg_spawn_pass_class21(void) {
                                     obj->f00 = 5;
                                     obj->f02 = 0x21;
                                     obj->f03 = which;
-                                    func_8002F9C4((u8 *)obj, &obj->f03);
+                                    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
                                     obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which];
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
@@ -1621,7 +1621,7 @@ void Stg_spawn_pass(void) {
                                     obj->f00 = 5;
                                     obj->f02 = 0x2F;
                                     obj->f03 = PS1_P(StgSpawnRow, rows)[row].kind[which] >> 4;
-                                    func_8002F9C4((u8 *)obj, &obj->f03);
+                                    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
                                     obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;

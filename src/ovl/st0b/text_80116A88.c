@@ -21,7 +21,7 @@ void Stg_dispatch_fading_particle_state(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Stg_init_script_pair_cursor_b(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor_c(void *, StgTabRec *, s32);
@@ -64,7 +64,7 @@ void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void Actor_work_clear(u8 *arg0);
@@ -157,7 +157,7 @@ extern u32 St0b_payload_script_actor_mode_handlers[];
 void St0b_step_mode_and_payload(ObjHdr *h);
 void St0b_step_animation_1_script_cues(StgRec *arg0);
 void St0b_step_animation_2_script_rows_3_2(StgRec *arg0);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void St0b_start_mode_4_anim_3(StgRec *arg0);
 void St0b_step_animation_3_script_rows_4_5_4(StgRec *arg0);
 void St0b_step_animation_4_script_cues(StgRec *arg0);
@@ -714,8 +714,8 @@ void Cd_enqueue_2(s32, s32, s32);
 extern u32 D_800C1C84[];
 
 /* Steps by state (pl is the player). 0: when Stg_health_bar_lock_if_alive() is not 0: mask 0x40 of fBD set, state++; otherwise f09 = 5, state = 0.
- * 1: when Actor_has_weapon_action(pl) is 0: func_8002EE90(0x7F, 1); when mask 0x08000000 of D_80098A58 is set, Moji_stop_slot(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 4),
- * Sound_queue_command(0x101, 0, 0), f1C = 0, state++. 2: when that mask is clear: func_8002EE90(0x7F, 2); when Sce_flag_test(0x604) is not 0: func_80053A08(4, 5), state = 4;
+ * 1: when Actor_has_weapon_action(pl) is 0: Pool_apply_flags(0x7F, 1); when mask 0x08000000 of D_80098A58 is set, Moji_stop_slot(0) and Cd_enqueue_2(0, 1, 0); then func_80053A08(0, 4),
+ * Sound_queue_command(0x101, 0, 0), f1C = 0, state++. 2: when that mask is clear: Pool_apply_flags(0x7F, 2); when Sce_flag_test(0x604) is not 0: func_80053A08(4, 5), state = 4;
  * otherwise func_80053A08(4, 6), Sound_queue_command(0x100, 0, 0), state = 3. 3: the halfword at D_800C1C84 = 0, mask 0x40 of fBD cleared, f09 = 4, state = 0.
  * 4: when mask 0x800000 of D_80098A58 is clear: Sound_request_mix_fade(0x10), Fade_start_task(0xA), state++. 5: when Fade_timer and D_80098788 are both 0: Hud_row5_clear(), state++.
  * 6: when func_80042238(pl) is not 0: kind = 3, f09 = 0 of the player, state++. 7: f76, f449 and the halfwords at 0x44, 0x46 and 0x48 of the player = 0, mask 0x03 of its f00
@@ -736,7 +736,7 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
         return;
     case 1:
         if (Actor_has_weapon_action((s8 *)player) == 0) {
-            func_8002EE90(0x7F, 1);
+            Pool_apply_flags(0x7F, 1);
             if (D_80098A58 & 0x08000000) {
                 Moji_stop_slot(0);
                 Cd_enqueue_2(0, 1, 0);
@@ -750,7 +750,7 @@ void Stg_lake_step_encounter_branch(StgRec *controller) {
         break;
     case 2:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8002EE90(0x7F, 2);
+            Pool_apply_flags(0x7F, 2);
             if (Sce_flag_test(0x604U) != 0) {
                 func_80053A08(4, 5);
                 controller->state = 4;
@@ -1416,7 +1416,7 @@ void Stg_turn_z_unless_mode_0(StgRec *r) {
 
 extern u32 St0b_turn_z_variant_handlers[];
 
-/* When f08 is 0: mask 4 of f00 set, func_8002F9C4(arg0, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then it calls the handler St0b_turn_z_variant_handlers[f03](arg0), stores the words
+/* When f08 is 0: mask 4 of f00 set, Table_lookup_entry_stage(arg0, &f03), the halfword at 0x10 = 0, f40 = 0x808080, f08++. Then it calls the handler St0b_turn_z_variant_handlers[f03](arg0), stores the words
  * 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0 at 0x18 to 0x34, scales that matrix (ScaleMatrix with 0x1000 on each axis), builds a local matrix with 0x1000 on the diagonal and 0 elsewhere,
  * RotMatrixZ(the halfword at 0x0C, &m) on it, and MulMatrix(the matrix at 0x18, &m). */
 /* FAKEMATCH(frame-pad): the two unused frame locals give the original's 152 B frame (sp+28..39 and sp+72..135 unused); its frame sibling is in another overlay (refused 2026-11-04, 2026-11-07: same-file sibling only) */
@@ -1431,7 +1431,7 @@ void Stg_turn_z_variant_update(ObjHdr *arg0) {
 
     if (((StgRec *)arg0)->f08 == 0) {
         ((StgRec *)arg0)->f00 |= 4;
-        func_8002F9C4((u8 *)arg0, &((StgRec *)arg0)->f03);
+        Table_lookup_entry_stage((u8 *)arg0, &((StgRec *)arg0)->f03);
         *(s16 *)((u8 *)arg0 + 0x10) = 0; /* PS1-layout */
         ((StgRec *)arg0)->f40 = 0x808080;
         ((StgRec *)arg0)->f08 = ((StgRec *)arg0)->f08 + 1;
@@ -1536,11 +1536,11 @@ void Stg_cue_player_clear_script_bytes(StgRec *rec) {
 
 extern u32 St0b_scene_player_handlers[];
 
-/* Calls the handler St0b_scene_player_handlers[f0C](player), then func_80030150 on (the word at 0x428, the halfword at 0x438) and on (fix, pos). */
+/* Calls the handler St0b_scene_player_handlers[f0C](player), then Math_round_fixed_to_s16 on (the word at 0x428, the halfword at 0x438) and on (fix, pos). */
 void Stg_cue_player_run(u8 *player) {
     PS1_FN(StgFn, St0b_scene_player_handlers[((StgRec *)player)->f0C])((StgRec *)player);
-    func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
-    func_80030150(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
+    Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
 }
 
 /* When f10 is 0, calls Stg_request_entry_in_current_stage(2) if *Game_stage is 0xB and Stg_request_entry_in_current_stage(0) otherwise, and sets the player's savedFix and savedRot.y = 0x800:
@@ -1670,7 +1670,7 @@ extern u8 St0b_stage_start_lake_jyun_camera_commands[];
 extern u8 St0b_stage_start_other_camera_commands[];
 extern u8 St0b_stage_start_scene_cues[];
 extern u8 St0b_stage_start_spawn_records[10 * 0x14];
-/* Step 3 of the stage-start scene: sets up its cue script. Camera_init_scene_motion(0, 0, 0), func_8002EE90(0x56, 0x80), the
+/* Step 3 of the stage-start scene: sets up its cue script. Camera_init_scene_motion(0, 0, 0), Pool_apply_flags(0x56, 0x80), the
  * camera stop-word address D_800BC7F0 = St0b_stage_start_lake_jyun_camera_commands at Lake Jyun (stage 0xB), else St0b_stage_start_other_camera_commands; the cue script St0b_stage_start_scene_cues goes
  * into fA4 (run by the step handler each frame); Scene_spawn_record on the ten 0x14-byte spawn records at St0b_stage_start_spawn_records; then
  * the player's kind = 3, f09 = 1 and the word at +0x0C = 0. Copy: st0c (family 907). */
@@ -1680,7 +1680,7 @@ void Stg_stage_start_setup_cue_script(StgHdlRec *handler) {
     u8 *p;
 
     Camera_init_scene_motion(0, 0, 0);
-    func_8002EE90(0x56, 0x80);
+    Pool_apply_flags(0x56, 0x80);
     if (*Game_stage == STAGE_LAKE_JYUN) {
         D_800BC7F0 = PS1_A(St0b_stage_start_lake_jyun_camera_commands);
     } else {

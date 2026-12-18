@@ -16,9 +16,9 @@ TOOLS = ROOT / "tools"
 UNIT = "src/ovl/st05/text.c"
 # The D7 shape of tests/test_lint_baseline.py (an address held across a call for one later read), plus one call argument that the
 # swap replaces by the accessor macro.
-SRC = ('#include "pos.h"\nvoid func_8002F9C4(StgRec *a);\nvoid use(SVECTOR *v);\n\nvoid func_80101000(StgRec *a) {\n'
-       "    u8 *g = (u8 *)a + 0x348;\n    use((SVECTOR *)D_800B51C4);\n    if (a->f03 == 2) {\n        func_8002F9C4(a);\n"
-       "        return;\n    }\n    a->f56 = g[0];\n    func_8002F9C4(a);\n}\n")
+SRC = ('#include "pos.h"\nvoid Table_lookup_entry_stage(StgRec *a);\nvoid use(SVECTOR *v);\n\nvoid func_80101000(StgRec *a) {\n'
+       "    u8 *g = (u8 *)a + 0x348;\n    use((SVECTOR *)D_800B51C4);\n    if (a->f03 == 2) {\n        Table_lookup_entry_stage(a);\n"
+       "        return;\n    }\n    a->f56 = g[0];\n    Table_lookup_entry_stage(a);\n}\n")
 POS_H = ("typedef struct SVECTOR { short vx, vy, vz, pad; } SVECTOR;\nextern short D_800B51C4[];\n"
          "#define POS_SV() ((SVECTOR *)D_800B51C4)\n#define POS_OFF() ((SVECTOR *)(D_800B51C4 + 1))\n")
 
@@ -47,7 +47,7 @@ def py(repo, tool, *args, ok=(0, 1)):
 def repo(tmp_path):
     run(tmp_path, "git", "init", "-q")
     base = commit(tmp_path, {
-        UNIT: SRC, "include/pos.h": POS_H, "config/symbols.us.ovl.st05.txt": "func_8002F9C4 = 0x8002F9C4;\n",
+        UNIT: SRC, "include/pos.h": POS_H, "config/symbols.us.ovl.st05.txt": "Table_lookup_entry_stage = 0x8002F9C4;\n",
         "config/units.us.yaml": "overlays: {compiler: overlays}\n",
         "config/compilers.yaml": ("default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
                                   "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n")}, "base")
@@ -90,7 +90,7 @@ STALE_ID = "BASELINE STALE (bl-devicelint-ovl.st05-func_80101000-"
 def repo_d2(tmp_path):
     run(tmp_path, "git", "init", "-q")
     base = commit(tmp_path, {
-        UNIT: SRC_D2, "include/pos.h": POS_H_D2, "config/symbols.us.ovl.st05.txt": "func_8002F9C4 = 0x8002F9C4;\n",
+        UNIT: SRC_D2, "include/pos.h": POS_H_D2, "config/symbols.us.ovl.st05.txt": "Table_lookup_entry_stage = 0x8002F9C4;\n",
         "config/units.us.yaml": "overlays: {compiler: overlays}\n",
         "config/compilers.yaml": ("default: {g: 0, cpp: {flags: [-undef, -nostdinc, -Iinclude]}}\n"
                                   "units: {overlays: {cpp: {flags: [-undef, -nostdinc, -Iinclude, -DVERSION_US]}}}\n")}, "base")
@@ -139,7 +139,7 @@ def test_a_proved_swap_then_a_proved_function_rename_still_reports_it_stale(repo
     swapped = SRC_D2.replace("put(D_800B51C8 * 0)", "put(ZERO_TERM())")
     commit(repo, {UNIT: swapped}, "zero term macro")
     head = commit(repo, {UNIT: swapped.replace("void func_80101000", "void Stg_test_hold"),
-                         "config/symbols.us.ovl.st05.txt": "func_8002F9C4 = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"},
+                         "config/symbols.us.ovl.st05.txt": "Table_lookup_entry_stage = 0x8002F9C4;\nStg_test_hold = 0x80101000;\n"},
                   "[sym] st05: name it")
     r = py(repo, "devicelint.py", "--range", base, head)
     assert r.returncode == 0 and "[D7 early-address]" in r.stdout and "D2" not in r.stdout, r.stdout + r.stderr

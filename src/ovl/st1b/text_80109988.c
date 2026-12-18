@@ -68,11 +68,11 @@ void Stg_start_animation_6(StgRec *obj) {
 }
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st1b (the suffix rule, docs/naming.md). */
-/* Calls Flutter_walk_animation_mode_handlers[f09](rec). If f0D == 0: func_80030150(rec+0x1C, rec+0x14), func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
+/* Calls Flutter_walk_animation_mode_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec+0x1C, rec+0x14), func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
 void Stg_step_scheduled_animation_b(StgRec *obj) {
     PS1_FN(StgFn, Flutter_walk_animation_mode_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
-        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
         func_80032488(obj);
     }
     Stg_trigger_slot6_vertex_scripts(obj);
@@ -125,7 +125,7 @@ void Stg_route_actor_run(StgFx *fx) {
     }
 }
 
-/* Init: pos is copied to +0xAC; f54, f56, f58 = 0; the words at +0x44, +0x48, +0x64 = 0; f70 = 0; the word at +0x74 = 0; f4C = 2; func_8002F9C4(rec, NULL); the byte at +0xEC = 1; the halfword at +0xEA = 0x140; RotMatrixYXZ(the angles at +0x54, the matrix at +0x8C), then ScaleMatrix(that matrix, (0x200, 0x200, 0x200)); f6E = 0x400; f78 = St1b_route_and_facing_collision_bounds; f10 = St1b_route_and_facing_reach_box; f08 = 1; f09 = 0; fB4 = 0x808080; the byte at +0xEE = 0xF; the bytes at +0xEF..+0xF2 = 0; Stg_route_actor_step(rec).
+/* Init: pos is copied to +0xAC; f54, f56, f58 = 0; the words at +0x44, +0x48, +0x64 = 0; f70 = 0; the word at +0x74 = 0; f4C = 2; Table_lookup_entry_stage(rec, NULL); the byte at +0xEC = 1; the halfword at +0xEA = 0x140; RotMatrixYXZ(the angles at +0x54, the matrix at +0x8C), then ScaleMatrix(that matrix, (0x200, 0x200, 0x200)); f6E = 0x400; f78 = St1b_route_and_facing_collision_bounds; f10 = St1b_route_and_facing_reach_box; f08 = 1; f09 = 0; fB4 = 0x808080; the byte at +0xEE = 0xF; the bytes at +0xEF..+0xF2 = 0; Stg_route_actor_step(rec).
  * Slot 0 of the route actor's four-entry f08 table St1b_route_actor_handlers; its f09 mode table runs Stg_route_aim_point and the other route modes. */
 void Stg_route_actor_init(StgRec *obj) {
     s32 scale[3];
@@ -140,7 +140,7 @@ void Stg_route_actor_init(StgRec *obj) {
     STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->accel_x = 2;
-    func_8002F9C4((u8 *)obj, NULL);
+    Table_lookup_entry_stage((u8 *)obj, NULL);
     ((St1bRoute *)((u8 *)obj + 0xCC))->point = 1; /* PS1-layout */
     *(s16 *)((u8 *)obj + 0xEA) = 0x140; /* PS1-layout */
     RotMatrixYXZ((SVECTOR *)((u8 *)obj + 0x54) /* PS1-layout */, (MATRIX *)((u8 *)obj + 0x8C) /* PS1-layout */);
@@ -261,7 +261,7 @@ void Stg_route_aim_point(StgRec *obj) {
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = distance;
 }
 
-/* If f44 != the halfword at +0xEA: f44 += f4C. func_8002FEA4(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at +0xE0 = the word at +0xDC; the word at +0xDC = d = Math_distance_3s16_rec(rec+0x14, St1b_route_points + route->point * 8) (St1bRoute at +0xCC).
+/* If f44 != the halfword at +0xEA: f44 += f4C. Actor_move_by_heading(rec, f44, 0, 0); Stg_route_actor_hit_on_contact(rec). The word at +0xE0 = the word at +0xDC; the word at +0xDC = d = Math_distance_3s16_rec(rec+0x14, St1b_route_points + route->point * 8) (St1bRoute at +0xCC).
  If the old +0xE0 < d: i = ++route->point. If i == 0xD: f09 = 3, f4C = 0x200, Sound_queue_command_at(0x180, rec+0x14), return.
  Otherwise f09 = 2; a = Bearing_between_svec(rec+0x14, St1b_route_points + i * 8) & 0xFFF, stored in route->heading; h = |f56 - a| & 0xFFF, stored in route->f1A, and if h >= 0x800 it becomes 0x1000 - h; route->f1C = route->f1A / 2.
  * Slot 1 of the route actor's mode table St1b_route_actor_mode_handlers (indexed by f09; slot 2 Stg_route_turn_advance). */
@@ -284,7 +284,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
     if (speed != *(s16 *)((u8 *)obj + 0xEA) /* PS1-layout */) {
         obj->vel_x = speed + (u16) obj->accel_x;
     }
-    func_8002FEA4((u8 *)obj, (s32) obj->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)obj, (s32) obj->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *) obj);
     pos_bytes = (u8 *)obj + 0x14 /* PS1-layout */;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
@@ -316,7 +316,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point St1b_route_points[point]. */
+ * Actor_move_by_heading, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point St1b_route_points[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St1bRoute *route = (St1bRoute *)((u8 *)rec + 0xCC); /* PS1-layout */
     s32 diff;
@@ -359,7 +359,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     } else {
         rec->vel_x = rec->vel_x + rec->accel_x;
     }
-    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = Bearing_between_svec((SVECTOR *)((u8 *)rec + 0x14) /* PS1-layout */, (SVECTOR *)(St1b_route_points + route->point * 8)) & 0xFFF;
 }

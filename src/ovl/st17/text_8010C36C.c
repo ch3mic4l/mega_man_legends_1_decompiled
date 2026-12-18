@@ -85,7 +85,7 @@ void Stg_dispatch_state(StgRec *arg0);
 extern u32 St17_orbit_vertical_states[];
 void Stg_dispatch_state_b(StgRec *arg0);
 void St17_step_cursor_effect_group_and_anim(StgRec *arg0);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *, s32, s32);
 s32 St17_alloc_kind_effect(StgRec *, s32, void *);
 extern u8 D_800C4C48[];
@@ -111,7 +111,7 @@ void St17_init_stage_actor_and_link(ObjHdr *h) {
     switch (record->f08) {
     case 0:
         record->f00 |= 2;
-        func_8002F9C4((u8 *)record, 0);
+        Table_lookup_entry_stage((u8 *)record, 0);
         record->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(record, 0x200, 0); /* then f15E is stored on top: one final 0x42100200 word changes the code */
         record->f15E = 0x4210;
@@ -2164,7 +2164,7 @@ void Stg_homing_shot_init(StgRec *obj) {
     obj->accel_y = (sv.vy * m) >> 4;
     obj->f50 = (sv.vz * m) >> 4;
     obj->f02 = St17_homing_shot_kinds[obj->f03 * 0x2C];
-    func_8002F9C4((u8 *)obj, PS1_P(u8, PS1_A(St17_homing_shot_collision_bounds) - 0xF + obj->f03 * 0x2C)); /* PS1-layout: St17_homing_shot_collision_bounds - 0xF is St17_homing_shot_kinds + 1, byte +1 of the 0x2C-byte descriptor rows that start at St17_homing_shot_kinds */
+    Table_lookup_entry_stage((u8 *)obj, PS1_P(u8, PS1_A(St17_homing_shot_collision_bounds) - 0xF + obj->f03 * 0x2C)); /* PS1-layout: St17_homing_shot_collision_bounds - 0xF is St17_homing_shot_kinds + 1, byte +1 of the 0x2C-byte descriptor rows that start at St17_homing_shot_kinds */
     *(u16 *)((u8 *)obj + 0xAC) = obj->pos.x; /* PS1-layout */
     obj->fAE = obj->pos.y;
     obj->fB0 = obj->pos.z;
@@ -2517,7 +2517,7 @@ void Stg_sprite_drop_init(StgRec *obj) {
 }
 
 void Shadow_queue_at_ground(void *, s32, s32, s32);
-void func_80030150(s32 *fix, s16 *pos);
+void Math_round_fixed_to_s16(s32 *fix, s16 *pos);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 extern u8 St17_sprite_drop_flag8_clear_frame_bytes_97[]; /* element 1 of St17_sprite_drop_flag8_clear_frame_bytes_96 (the pairs are read at idx and idx + 1) */
 extern u8 St17_sprite_drop_flag8_set_frame_bytes_97[]; /* element 1 of St17_sprite_drop_flag8_set_frame_bytes_96 */
@@ -2559,7 +2559,7 @@ void Stg_sprite_drop_step(StgRec *r) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
         r->f24 += (u32)(s32)r->vel_z << 8;
-        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         ((St17SpriteRec *)r)->sprite_x = r->pos.x;
         ((St17SpriteRec *)r)->sprite_y = r->pos.y;
         ((St17SpriteRec *)r)->sprite_z = r->pos.z;
@@ -2721,7 +2721,7 @@ PS1_LAYOUT(StgTrail, 0x104);
  * entries at 0xD4 with pos, then returns. Else decrements f0B: at 0 calls func_800318D8; else calls
  * Math_steer_direction(&dir, Stg_unit_dir_to_player's result, the vector at +0xA4, 0x32, 0x0FFFB10B), stores dir at
  * +0xA4, sets f44, f46, f48 to (dir.vx * 0x19) >> 2, (dir.vy * 0x19) >> 2, (dir.vz * 0x19) >> 2,
- * adds those << 8 to f1C, f20, f24, calls func_80030150(&f1C, &pos) and Stg_row_prims_emit, shifts
+ * adds those << 8 to f1C, f20, f24, calls Math_round_fixed_to_s16(&f1C, &pos) and Stg_row_prims_emit, shifts
  * the trail down one entry with pos in the first and copies pos to +0x90..+0x94. After that (also
  * when f0B reached 0), when the mask 0x01 of f00 is set it calls func_800341BC on &pos (0xC0, 0,
  * 0xA000, f01, +0x9C, St17_homing_orb_near_entry_bits[f0D] | 0x49000000, 0, 0x80); finally f9C = 0.
@@ -2773,7 +2773,7 @@ void Stg_homing_orb_fly(StgRec *r) {
         r->f1C += (u32)(s32)r->vel_x << 8;
         r->f20 += (u32)(s32)r->vel_y << 8;
         r->f24 += (u32)(s32)r->vel_z << 8;
-        func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
         Stg_row_prims_emit((u8 *)r);
         tr->hist[5] = tr->hist[4];
         tr->hist[4] = tr->hist[3];
@@ -3440,7 +3440,7 @@ PS1_LAYOUT(St17P16, 16);
 /* Set-up step of a record: builds a rotation (vx from f66 when bit 6 of f03 is set, else from Camera_get_shot_pitch; vy from f64) plus random
  * jitter whose range depends on f03 bit 6 and D_800B56B8[0], builds the matrix at +0x8C (RotMatrixYXZ, ScaleMatrix), turns the vector (0,
  * 0, -0x1000) with it (ApplyMatrix) into the velocity words f44/f46/f48 (scaled by 0xF/2 when bit 6 of f03 is clear and D_800B56B7[0] >= 3,
- * else by 0x19/4), copies the high halfwords of the fixed-point words into pos, sets fB4 = 0x02808080, calls func_8002F9C4, sets f0B with
+ * else by 0x19/4), copies the high halfwords of the fixed-point words into pos, sets fB4 = 0x02808080, calls Table_lookup_entry_stage, sets f0B with
  * Weapon_get_slot_range, advances f08, calls Stg_near_obj_register and Sound_queue_command_at(0x120, &pos). */
 void Stg_shot_init(StgRec *r) {
     SVECTOR rot;
@@ -3524,7 +3524,7 @@ void Stg_shot_init(StgRec *r) {
     ((StgMove *)r)->pos2 = r->pos;
     r->fB4 = 0x02808080;
     r->f02 = 0x82;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     r->f02 = 0x2E;
     r->f0B = Weapon_get_slot_range(D_800B51B0, 2);
     r->f08++;

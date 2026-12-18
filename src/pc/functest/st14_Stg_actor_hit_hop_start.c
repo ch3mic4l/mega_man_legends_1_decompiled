@@ -5,7 +5,7 @@
  * (PS1-layout), never from the C:
  *   Sound_queue_command_at(0x197, r+0x14); v = func_80031F84(r+0x14, r+0x370, lh +0x56, 0); sh (v & 0xFFFF0000) ? (v + 0x800) &
  *   0xFFF : v at +0x56; sh 0x80 at +0x44, -0x280 at +0x46, 0x40 at +0x4E; then (589) sb 1 at +0x74,
- *   func_8002FEA4(r, lh +0x44, lh +0x46, lh +0x48), sh lhu +0x46 + lhu +0x4E at +0x46.
+ *   Actor_move_by_heading(r, lh +0x44, lh +0x46, lh +0x48), sh lhu +0x46 + lhu +0x4E at +0x46.
  * The three callees are recording doubles; the log holds each call's arguments and a hash of the record at the call
  * (the stores before a call show there); the move double rewrites +0x46 and +0x4E, so 589 must reload them. */
 #include "functest.h"
@@ -114,14 +114,14 @@ static void run(void (*fn)(void *)) {
 void functest_st14_Stg_actor_hit_hop_start(void) {
     FtSound *old_sound = ft_hook_Sound_queue_command_at;
     FtBearingTurn *old_bear = ft_hook_func_80031F84;
-    FtMove *old_move = ft_hook_func_8002FEA4;
+    FtMove *old_move = ft_hook_Actor_move_by_heading;
     ft_hook_Sound_queue_command_at = hh_sound;
     ft_hook_func_80031F84 = hh_bear;
-    ft_hook_func_8002FEA4 = hh_move;
+    ft_hook_Actor_move_by_heading = hh_move;
     run(st09__Stg_actor_hit_hop_start);
     run(st14__Stg_actor_hit_hop_start);
     run(st1a__Stg_actor_hit_hop_start);
     ft_hook_Sound_queue_command_at = old_sound;
     ft_hook_func_80031F84 = old_bear;
-    ft_hook_func_8002FEA4 = old_move;
+    ft_hook_Actor_move_by_heading = old_move;
 }

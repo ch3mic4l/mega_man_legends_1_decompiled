@@ -23,7 +23,7 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Stg_init_script_pair_cursor_b(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor_c(void *, StgTabRec *, s32);
@@ -72,13 +72,13 @@ extern s8 D_800B55FE[];
 extern s8 D_800C1B88;
 extern s8 D_800C356D;
 void Backdrop_load_layers(u32 *tab);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0b's copy of the family in the st0f..st1e overlays): the entry's rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and
  * its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list; D_800B55FE is set to 1, and if D_800C1B88 is set D_800C1B89
- * becomes 8 and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St0b_reset_spawn_tracking_and_entry_word follow. */
+ * becomes 8 and D_800C1B8A 0; then the spawn list (Stage_spawn_entry_list), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St0b_reset_spawn_tracking_and_entry_word follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -108,7 +108,7 @@ void Stg_entry_setup(void) {
     }
     extra = &St0b_entry_scratchpad50_words[entry];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, St0b_entry_spawn_lists[entry]), D_800C356D);
+    Stage_spawn_entry_list(PS1_P(u8, St0b_entry_spawn_lists[entry]), D_800C356D);
     rec = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St0b_environment_blocks[St0b_entry_environment_indices[rec] * 8], &St0b_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
@@ -227,7 +227,7 @@ void Cd_enqueue_4_id(u32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
 void Fade_start_task(u32);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
 void Camera_init_scene_motion(s32, s32, s32);
@@ -256,7 +256,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
     pl = (PL_WORK *)D_800B51B0;
     switch (rec->f05) {
     case 0:
-        func_8002EE90(0x7E, 0x80);
+        Pool_apply_flags(0x7E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         rec->state = 0x80;
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
@@ -341,7 +341,7 @@ void Actor_work_clear(u8 *arg0);
 extern u8 D_800A395C;
 extern u8 D_800B5226;
 
-/* While Fade_timer is 0, steps by f05. 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80), Cd_enqueue_6(0x7E), f05++. 1: when Cd_is_busy() is 0: Fog_first_setup(), f05++.
+/* While Fade_timer is 0, steps by f05. 0: Cd_enqueue_2(0, 1, 0), Pool_apply_flags(0x7E, 0x80), Cd_enqueue_6(0x7E), f05++. 1: when Cd_is_busy() is 0: Fog_first_setup(), f05++.
  * 2: D_800A395C = 1, Camera_reset_to_player(), Actor_work_clear(D_800B51B0), D_800B5226 = 0, mask 3 of the player's byte 0 set, f05++. 3: St0b_load_lake_stage_request_placed(1, 2) and f00 = 0.
  * When state is not 0 it ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void St0b_step_lake_stage_reload_request(StgRec *rec) {
@@ -349,7 +349,7 @@ void St0b_step_lake_stage_reload_request(StgRec *rec) {
         switch (rec->f05) {
         case 0:
             Cd_enqueue_2(0, 1, 0);
-            func_8002EE90(0x7E, 0x80);
+            Pool_apply_flags(0x7E, 0x80);
             Cd_enqueue_6(0x7E);
             goto advance;
         case 1:

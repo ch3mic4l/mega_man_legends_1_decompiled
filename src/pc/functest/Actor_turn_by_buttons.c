@@ -8,7 +8,7 @@
  *   - otherwise, with (held & select) nonzero: +0x48 = -0x140 and, only when (held & (+0x128 | +0x12A)) is zero, +0xB4 = 0x40; with it zero: +0x48 = 0x140 and, only when
  *     (held & (+0x128 | +0x12A)) is zero, +0xB4 = -0x40 (the +0x48 store is in the delay slot, so it is made in every case);
  *   - then Actor_move_local(rec, the halfword +0x44, 0, the halfword +0x48 as it now is) in every case.
- * Actor_move_local runs for real (angle +0x56 - +0x116, the vector (+0x48, 0, +0x44) through func_8002FEA4 -> RotMatrixY / ApplyMatrixLV of the libgte HLE reading the quarter-wave
+ * Actor_move_local runs for real (angle +0x56 - +0x116, the vector (+0x48, 0, +0x44) through Actor_move_by_heading -> RotMatrixY / ApplyMatrixLV of the libgte HLE reading the quarter-wave
  * table D_80092348, zero in the test's RAM: the test writes the formula 4096 * sin(2 pi i / 4096) there; the table is part of the initialised baseline and of the checked image,
  * and the original contents come back at the end).
  *

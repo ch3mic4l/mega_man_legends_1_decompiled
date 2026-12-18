@@ -1531,7 +1531,7 @@ void Actor_action_clear_obstruction(u8 *rec) {
         if (effect_record != 0) {
             Actor_init_effect_83((struct PosSrc *)rec, (struct PosDst *)effect_record, 0);
         }
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout */
         Actor_anim_request(rec, 0x12, 0, 0);
         *(s16 *)(rec + 0x48) = 0; /* PS1-layout */
         *(s16 *)(rec + 0x46) = 0; /* PS1-layout */
@@ -3583,7 +3583,7 @@ sel:
 /* PS1-layout */
 void Actor_move_local(u8 *rec, s16 forward, s16 up, s16 side) {
     *(u16 *)(rec + 0x56) -= *(u16 *)(rec + 0x116);
-    func_8002FEA4(rec, forward, up, side);
+    Actor_move_by_heading(rec, forward, up, side);
     *(u16 *)(rec + 0x56) += *(u16 *)(rec + 0x116);
 }
 

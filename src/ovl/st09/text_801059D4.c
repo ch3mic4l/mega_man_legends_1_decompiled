@@ -28,7 +28,7 @@ void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void func_80031988(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void func_800318D8(u8 *arg0);
 void func_80031824(u8 *arg0);
 extern u8 St09_pool_20_handler_rows[];
@@ -343,7 +343,7 @@ void St09_step_actor_rise_and_face_player(StgRec *r) {
 
 
 
-/* State 0: state = 1, fAC = 1, sub countdown 0x40, f350 = 0. State 1: counts down (sub flags |= 1 when it is 0 or less), f56 += f66 (masked 0xFFF), func_8002FEA4 with 0x48, func_8004B414 gives the hit mask, pos.y = func_80048E6C. When |pos.y - pos2.y| >= 0x21 or the hit mask has 0xF00, f56 += 0x800 and pos/fix are restored from pos2/fix2. */
+/* State 0: state = 1, fAC = 1, sub countdown 0x40, f350 = 0. State 1: counts down (sub flags |= 1 when it is 0 or less), f56 += f66 (masked 0xFFF), Actor_move_by_heading with 0x48, func_8004B414 gives the hit mask, pos.y = func_80048E6C. When |pos.y - pos2.y| >= 0x21 or the hit mask has 0xF00, f56 += 0x800 and pos/fix are restored from pos2/fix2. */
 void St09_step_actor_advance_and_rebound(StgRec *r) {
     Stg09Tail *sub;
     s32 hit;
@@ -367,7 +367,7 @@ void St09_step_actor_advance_and_rebound(StgRec *r) {
             sub->flags |= 1;
         }
         r->f56 = (r->f56 + r->f66) & 0xFFF;
-        func_8002FEA4((u8 *)r, 0x48, 0, 0);
+        Actor_move_by_heading((u8 *)r, 0x48, 0, 0);
         hit = func_8004B414((u8 *)r);
         r->pos.y = func_80048E6C((u8 *)r);
         r->f20 = (u32)(s32)r->pos.y << 16; /* formlint: reread `r->pos.y` x2 cached in a new local of the field's own type would give 16 differing lines, 364 -> 360 B */
@@ -413,7 +413,7 @@ void St09_hit_pause_4_frames(StgRec *r) {
 
 u8 *func_80031618(void);
 s32 func_8004B414(u8 *rec);
-void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 
 /* Lunges forward while changing the vertical speed from the
  * state timer. On contact, requests the impact effect at the joint
@@ -440,7 +440,7 @@ void St09_step_actor_impact_lunge(StgRec *actor) {
         step = 5 - count;
         sub->f4 = count;
         actor->vel_y = (u32)step << 6;
-        func_8002FEA4((u8 *)actor, actor->vel_x, (s16)((u32)step << 6), 0);
+        Actor_move_by_heading((u8 *)actor, actor->vel_x, (s16)((u32)step << 6), 0);
         if (func_8004B414((u8 *)actor) != 0) {
             fx = (StgFx *)func_80031618();
             if (fx != NULL) {
@@ -455,7 +455,7 @@ void St09_step_actor_impact_lunge(StgRec *actor) {
     }
 }
 
-/* State 0: state = 1, fAC = 1, countdown 0x3C, f350 = 0, sub flags |= 0x200. State 1: Hud_life_gauge_blink_once, sound 0xBD when fA6 is 1, f56 turned toward the player with func_80031BEC (step 0x20), func_8002FEA4 with 0x80, func_8004B414 gives the hit mask, pos.y = func_80048E6C; when |pos.y - pos2.y| >= 0x21 or the mask has 0xF00, f56 += 0x800 and pos/fix are restored from pos2/fix2. The countdown running out (or sub f14 mask 0x2000000) leads to state 2: fAC = 4, countdown 0xA; state 2 counts down; when the countdown is negative func_80031618 is asked for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180), sub flags |= 9 whether or not it got one, and the frame ends; otherwise sound 0xBE (fA6 is 1), func_8002FEA4 with 0/0x200 and func_8004B414 run each frame. */
+/* State 0: state = 1, fAC = 1, countdown 0x3C, f350 = 0, sub flags |= 0x200. State 1: Hud_life_gauge_blink_once, sound 0xBD when fA6 is 1, f56 turned toward the player with func_80031BEC (step 0x20), Actor_move_by_heading with 0x80, func_8004B414 gives the hit mask, pos.y = func_80048E6C; when |pos.y - pos2.y| >= 0x21 or the mask has 0xF00, f56 += 0x800 and pos/fix are restored from pos2/fix2. The countdown running out (or sub f14 mask 0x2000000) leads to state 2: fAC = 4, countdown 0xA; state 2 counts down; when the countdown is negative func_80031618 is asked for an effect record (when it gets one: kind 5, f2 = 0x80, f3 = 2, f38 copied from +0x180), sub flags |= 9 whether or not it got one, and the frame ends; otherwise sound 0xBE (fA6 is 1), Actor_move_by_heading with 0/0x200 and func_8004B414 run each frame. */
 void St09_chase_player_then_spawn_fx(StgRec *r) {
     Stg09Tail *sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record with its tail (f44 is the halfword at 0x38C) */
     s32 mask;
@@ -476,7 +476,7 @@ void St09_chase_player_then_spawn_fx(StgRec *r) {
             Sound_queue_command_at(0xBD, &r->pos);
         }
         r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f56, 0x20)) & 0xFFF;
-        func_8002FEA4((u8 *)r, 0x80, 0, 0);
+        Actor_move_by_heading((u8 *)r, 0x80, 0, 0);
         mask = func_8004B414((u8 *)r);
         r->pos.y = func_80048E6C((u8 *)r);
         r->f20 = (u32)(s32)r->pos.y << 16;
@@ -508,7 +508,7 @@ void St09_chase_player_then_spawn_fx(StgRec *r) {
             if (r->fA6 == 1) {
                 Sound_queue_command_at(0xBE, &r->pos);
             }
-            func_8002FEA4((u8 *)r, 0, 0x200, 0);
+            Actor_move_by_heading((u8 *)r, 0, 0x200, 0);
             func_8004B414((u8 *)r);
         }
         break;
@@ -538,7 +538,7 @@ void Stg_step_actor_hop(StgRec *actor) {
         sub->f4 = ticks;
         actor->vel_y = (u32)vertical_step << 6;
         /* NEEDED: removing the s16 narrowing changes 7 asm lines (288 to 280 B). */
-        func_8002FEA4((u8 *)actor, actor->vel_x, (s16)((u32)vertical_step << 6), 0);
+        Actor_move_by_heading((u8 *)actor, actor->vel_x, (s16)((u32)vertical_step << 6), 0);
         if ((func_8004B414((u8 *)actor) & 0x1000) == 0) {
             break;
         }
@@ -556,7 +556,7 @@ void Stg_step_actor_hop(StgRec *actor) {
 }
 
 
-/* State 0: state = 1, fAC = 1, countdown 0x78, f350 = 0. State 1: Hud_life_gauge_blink_once, f56 turned toward the player with func_80031BEC (step 0x20), func_8002FEA4 with 0x80, func_8004B414 gives the hit mask, pos.y = func_80048E6C. When pos.y - pos2.y >= 0x21: f09 = 6, state and f0B = 0, pos/fix restored from pos2/fix2, return. Otherwise, when |pos.y - pos2.y| >= 0x21 or the mask has 0xF00, f56 += 0x800 and pos/fix are restored. On the path that does not return, the countdown is decremented and, when negative, sets sub flags |= 0x81. */
+/* State 0: state = 1, fAC = 1, countdown 0x78, f350 = 0. State 1: Hud_life_gauge_blink_once, f56 turned toward the player with func_80031BEC (step 0x20), Actor_move_by_heading with 0x80, func_8004B414 gives the hit mask, pos.y = func_80048E6C. When pos.y - pos2.y >= 0x21: f09 = 6, state and f0B = 0, pos/fix restored from pos2/fix2, return. Otherwise, when |pos.y - pos2.y| >= 0x21 or the mask has 0xF00, f56 += 0x800 and pos/fix are restored. On the path that does not return, the countdown is decremented and, when negative, sets sub flags |= 0x81. */
 void St09_step_chase_player_hop_at_drop(StgRec *r) {
     Stg09Tail *sub = (Stg09Tail *)((u8 *)r + 0x348); /* PS1-layout: the sub-record with its tail (f44 is the halfword at 0x38C) */
     s32 mask;
@@ -572,7 +572,7 @@ void St09_step_chase_player_hop_at_drop(StgRec *r) {
     case 1:
         Hud_life_gauge_blink_once();
         r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, r->f56, 0x20)) & 0xFFF;
-        func_8002FEA4((u8 *)r, 0x80, 0, 0);
+        Actor_move_by_heading((u8 *)r, 0x80, 0, 0);
         mask = func_8004B414((u8 *)r);
         r->pos.y = func_80048E6C((u8 *)r);
         r->f20 = (u32)(s32)r->pos.y << 16;
@@ -795,7 +795,7 @@ void Stg_actor_with_children_frame(ObjHdr *h) {
                     St09_link_step_saved_fixed_position = ((StgMove *)rec)->fix;
                     ang = rec->f56;
                     rec->f56 = (*(u16 *)(grp + 0x46) + ang) & 0xFFF; /* PS1-layout */
-                    func_8002FEA4((u8 *)rec, St09_linked_child_forward_offsets[i], -0x8A0, 0);
+                    Actor_move_by_heading((u8 *)rec, St09_linked_child_forward_offsets[i], -0x8A0, 0);
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x1C) = rec->pos.x; /* PS1-layout */
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x1E) = rec->pos.y; /* PS1-layout */
                     *(u16 *)(PS1_P(u8, *(u32 *)(grp + 0x50 + i * 4)) + 0x20) = rec->pos.z; /* PS1-layout */
@@ -925,7 +925,7 @@ void Stg_init_actor_with_children(StgRec *rec) {
     PS1_SET_HALF_PAIR(rec->vel_z, rec->f4A, 0, 0); /* PS1-layout */
     PS1_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0); /* PS1-layout */
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is set below. */
     g->f34 = 0; /* PS1-layout */
@@ -1107,7 +1107,7 @@ void Stg_actor_with_children_defeat(StgRec *r) {
                 PS1_P(u8, (u32)g->f4C)[8] = 4;
             }
         } else {
-            func_8002FEA4((u8 *)r, 0, r->vel_y * 16, 0);
+            Actor_move_by_heading((u8 *)r, 0, r->vel_y * 16, 0);
             r->vel_y = r->vel_y + r->accel_y;
             func_8004B414((u8 *)r);
             return;
@@ -1177,9 +1177,9 @@ void St09_init_group_actor(StgRec *actor) {
 
     actor->f00 |= 2;
     if (actor->f03 != 0) {
-        func_8002F9C4((u8 *)actor, &actor->f03);
+        Table_lookup_entry_stage((u8 *)actor, &actor->f03);
     } else {
-        func_8002F9C4((u8 *)actor, 0);
+        Table_lookup_entry_stage((u8 *)actor, 0);
     }
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
@@ -1386,7 +1386,7 @@ extern s16 St09_husband_effect_offsets[4][4];
 extern StgPos St09_husband_effect_pos[1];
 extern StgPos32 St09_husband_effect_fix[1];
 
-/* State 0: state 1, fAC = 2, f44 = f46 = 0x180, f4E = 0xC0, sub f4 = 8, Sce_flag_set(0x60D); falls through. State 1: f56 += func_80031BEC (pos, the point at sub +0x34, f56, 0x60), masked 0xFFF; func_8002FEA4 (f44, f46, 0); func_8004B414; f46 += f4E when pos.y differs from pos2.y; when the result has mask 0x1000, sound 0x117 unless f46 is already 0x180, and f46 = 0x180. When sub f4 is 0 or counts down to 0, an effect record from func_80031618 (when it gets one: kind 3, f2 = 0x83, f3 = 0) is placed with Position_add_rotated_offset from pos and fix, angle f56 + 0x800 and values from St09_husband_effect_offsets[halfword at sub +2 & 3] and a random height. Sub flags |= 1 when the squared x and z distance to the point at sub +0x34 and +0x38 is under 0x800. After the switch (in every state) sound 0x116 when fA6 is 1. */
+/* State 0: state 1, fAC = 2, f44 = f46 = 0x180, f4E = 0xC0, sub f4 = 8, Sce_flag_set(0x60D); falls through. State 1: f56 += func_80031BEC (pos, the point at sub +0x34, f56, 0x60), masked 0xFFF; Actor_move_by_heading (f44, f46, 0); func_8004B414; f46 += f4E when pos.y differs from pos2.y; when the result has mask 0x1000, sound 0x117 unless f46 is already 0x180, and f46 = 0x180. When sub f4 is 0 or counts down to 0, an effect record from func_80031618 (when it gets one: kind 3, f2 = 0x83, f3 = 0) is placed with Position_add_rotated_offset from pos and fix, angle f56 + 0x800 and values from St09_husband_effect_offsets[halfword at sub +2 & 3] and a random height. Sub flags |= 1 when the squared x and z distance to the point at sub +0x34 and +0x38 is under 0x800. After the switch (in every state) sound 0x116 when fA6 is 1. */
 void Stg_step_husband_scene_approach(StgRec *r) {
     Stg09Tail *s;
     StgFx *fx;
@@ -1407,7 +1407,7 @@ void Stg_step_husband_scene_approach(StgRec *r) {
         /* fall through */
     case 1:
         r->f56 = (r->f56 + func_80031BEC((SVECTOR *)&r->pos, (SVECTOR *)((u8 *)s + 0x34), r->f56, 0x60)) & 0xFFF; /* PS1-layout */
-        func_8002FEA4((u8 *)r, r->vel_x, r->vel_y, 0);
+        Actor_move_by_heading((u8 *)r, r->vel_x, r->vel_y, 0);
         mask = func_8004B414((u8 *)r);
         if (r->pos.y != ((StgMove *)r)->pos2.y) {
             r->vel_y += r->accel_y;
@@ -1485,7 +1485,7 @@ extern u8 St09_kind_actor_collision_bounds[];
 
 /* Init state of a stage actor, run from the state table St09_kind_actor_handlers. Reads its kind descriptor
  * (D_80098844[f02]: byte 0xF effect, byte 8 hit points) and moves pos.w to +0x37C as a scene flag.
- * Writes motion, effect (+0x35C, +0x36C), hit points f6E/fB0/fB2, f78, f15E; calls func_8002F9C4,
+ * Writes motion, effect (+0x35C, +0x36C), hit points f6E/fB0/fB2, f78, f15E; calls Table_lookup_entry_stage,
  * Chase_init, func_80048E6C, func_800322A8. Kind 1 with its flag clear hides (f00 mask 0x02 cleared). */
 void Stg_kind_actor_init(u8 *obj) {
     StgRec *actor = (StgRec *)obj; /* the state table St09_kind_actor_handlers calls it with a byte pointer */
@@ -1496,7 +1496,7 @@ void Stg_kind_actor_init(u8 *obj) {
     actor->rot_z = 0;
     STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
     actor->f00 |= 2;
-    func_8002F9C4((u8 *)actor, NULL);
+    Table_lookup_entry_stage((u8 *)actor, NULL);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->sub.flags = 0xE;
@@ -1672,7 +1672,7 @@ void Stg_kind_actor_wander(StgRec *rec) {
             rec->vel_x = 0x30;
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
-        func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
         rec->vel_x = rec->vel_x + rec->accel_x;
         hit = func_8004B414((u8 *)rec);
         y = func_80048E6C((u8 *)rec);
@@ -1738,7 +1738,7 @@ void Stg_kind_actor_chase(StgRec *rec) {
             s->f4 = 0xC;
         }
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x30)) & 0xFFF;
-        func_8002FEA4((u8 *)rec, (u8)rec->fA6, 0, 0);
+        Actor_move_by_heading((u8 *)rec, (u8)rec->fA6, 0, 0);
         rec->vel_x = rec->vel_x + rec->accel_x;
         hit = func_8004B414((u8 *)rec);
         rec->pos.y = func_80048E6C((u8 *)rec);
@@ -1780,7 +1780,7 @@ void Stg_kind_actor_chase(StgRec *rec) {
 INCLUDE_RODATA("asm/us/ovl/st09/nonmatchings/text_801059D4", St09_ground_offset_actor_hit_origin);
 
 
-/* State 0: state 1, fAC = 7, sub f4 = 0xC, f8 = 0, Chase_reset on sub +0x24; falls through. State 1: sub f4 counts down; when negative: state 2, fAC = (halfword at sub +2 & 1) + 0xC, f4 = 6, sub flags |= 0x20 and falls through; otherwise, while f4 >= 3, func_8002FEA4 (-0x50, 0, 0), func_8004B414, pos.y = func_80048E6C, f20 rebuilt, pos and fix restored from pos2 and fix2 when pos.y moved more than 0x20, and return. State 2: sub f4 counts down; when negative: state 3, fAC += 2, f4 = (halfword at sub +2 & 7) + 8, f6 = (that & 3) + 1 when Bearing_in_opposed_windows_vec (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x800) is nonzero, else (that & 7) + 3. State 3: sub f4 counts down; when negative, f6 counts down; when that is negative too: state 4, fAC += 2, f4 = 0xD and falls through; otherwise fAC ^= 1, f4 = (halfword at sub +2 & 7) + 7, return. While f4 is not negative: f6 = 0 when sub flags mask 0x10 is set, then return. State 4: func_8002FEA4 (0x33, 0, 0), func_8004B414, the pos.y reset and restore as in state 1; sub f4 counts down; when negative, sub flags |= 1. */
+/* State 0: state 1, fAC = 7, sub f4 = 0xC, f8 = 0, Chase_reset on sub +0x24; falls through. State 1: sub f4 counts down; when negative: state 2, fAC = (halfword at sub +2 & 1) + 0xC, f4 = 6, sub flags |= 0x20 and falls through; otherwise, while f4 >= 3, Actor_move_by_heading (-0x50, 0, 0), func_8004B414, pos.y = func_80048E6C, f20 rebuilt, pos and fix restored from pos2 and fix2 when pos.y moved more than 0x20, and return. State 2: sub f4 counts down; when negative: state 3, fAC += 2, f4 = (halfword at sub +2 & 7) + 8, f6 = (that & 3) + 1 when Bearing_in_opposed_windows_vec (+0x1C, f56, 0x400, the player's fix, the player's rot.y, 0x800) is nonzero, else (that & 7) + 3. State 3: sub f4 counts down; when negative, f6 counts down; when that is negative too: state 4, fAC += 2, f4 = 0xD and falls through; otherwise fAC ^= 1, f4 = (halfword at sub +2 & 7) + 7, return. While f4 is not negative: f6 = 0 when sub flags mask 0x10 is set, then return. State 4: Actor_move_by_heading (0x33, 0, 0), func_8004B414, the pos.y reset and restore as in state 1; sub f4 counts down; when negative, sub flags |= 1. */
 void Stg_kind_actor_back_off_advance(StgRec *r) {
     Stg09Tail *sub;
     PL_WORK *pl;
@@ -1803,7 +1803,7 @@ void Stg_kind_actor_back_off_advance(StgRec *r) {
             sub->flags |= 0x20;
         } else {
             if (sub->f4 >= 3) {
-                func_8002FEA4((u8 *)r, -0x50, 0, 0);
+                Actor_move_by_heading((u8 *)r, -0x50, 0, 0);
                 func_8004B414((u8 *)r);
                 r->pos.y = func_80048E6C((u8 *)r);
                 r->f20 = (u32)(s32)r->pos.y << 0x10;
@@ -1848,7 +1848,7 @@ void Stg_kind_actor_back_off_advance(StgRec *r) {
             return;
         }
     case 4:
-        func_8002FEA4((u8 *)r, 0x33, 0, 0);
+        Actor_move_by_heading((u8 *)r, 0x33, 0, 0);
         func_8004B414((u8 *)r);
         r->pos.y = func_80048E6C((u8 *)r);
         r->f20 = (u32)(s32)r->pos.y << 0x10;
@@ -1915,7 +1915,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
     default:
         return;
     }
-    func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, 0);
     rec->vel_y += rec->accel_y;
     v = func_8004B414((u8 *)rec);
     if (v & 0xF00) {
@@ -1937,7 +1937,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
 }
 
 /* State 5 of the kind actor's f09 table (st09 St09_kind_actor_mode_handlers; the update calls it each frame). Leaps at the player: crouches
- * (animation 7, 9 frames) while backing off, jumps (animation 9, func_8002FEA4 0x640/-0x5A0, sound 0xBA), flies forward on a
+ * (animation 7, 9 frames) while backing off, jumps (animation 9, Actor_move_by_heading 0x640/-0x5A0, sound 0xBA), flies forward on a
  * parabola until it lands (mask 0x1000), then slides for 0xA frames and sets group flag 1. A wall hit in the air sends it to f09 =
  * 4 turned round. */
 void Stg_kind_actor_leap(StgRec *rec) {
@@ -1962,7 +1962,7 @@ void Stg_kind_actor_leap(StgRec *rec) {
             rec->anim_id = 8;
             sub->f4 = 0xB;
         } else {
-            func_8002FEA4((u8 *)rec, -0x50, 0, 0);
+            Actor_move_by_heading((u8 *)rec, -0x50, 0, 0);
             func_8004B414((u8 *)rec);
             rec->pos.y = func_80048E6C((u8 *)rec);
             rec->f20 = (u32)(s32)rec->pos.y << 0x10;
@@ -1981,7 +1981,7 @@ void Stg_kind_actor_leap(StgRec *rec) {
         rec->state = 3;
         rec->anim_id = 9;
         sub->f4 = -3;
-        func_8002FEA4((u8 *)rec, 0x640, -0x5A0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x640, -0x5A0, 0);
         func_8004B414((u8 *)rec);
         Sound_queue_command_at(0xBA, &rec->pos);
         return;
@@ -1993,7 +1993,7 @@ void Stg_kind_actor_leap(StgRec *rec) {
             rec->pos.y += sub->f4 * sub->f4 * 4;
         }
         rec->f20 = (u32)(s32)rec->pos.y << 0x10;
-        func_8002FEA4((u8 *)rec, 0x370, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x370, 0, 0);
         hit = func_8004B414((u8 *)rec);
         if (hit & 0xF00) {
             rec->vel_x = 0;
@@ -2013,7 +2013,7 @@ void Stg_kind_actor_leap(StgRec *rec) {
         }
         break;
     case 4:
-        func_8002FEA4((u8 *)rec, 0xA0, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0xA0, 0, 0);
         func_8004B414((u8 *)rec);
         rec->pos.y = func_80048E6C((u8 *)rec);
         rec->f20 = (u32)(s32)rec->pos.y << 0x10;
@@ -2176,7 +2176,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->rot_z = 0;
     rec->f64 = 0x40;
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;

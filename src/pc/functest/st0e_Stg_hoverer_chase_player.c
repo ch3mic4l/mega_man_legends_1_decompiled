@@ -7,7 +7,7 @@
  *   - hw 0x56 = (hw 0x56 + 0x14) & 0xFFF; hw 0x66 = (hw 0x66 + func_80031BEC(rec + 0x14, player + 0x14, hw 0x66, 0x20)) & 0xFFF; hw 0x44 += 5, limited to 0xA0;
  *   - Position_add_rotated_offset(rec + 0x14, rec + 0x1C, hw 0x66, hw 0x44, 0, 0); v0 = func_8004B414(rec); when it is not 0: Map_reflect_collision_heading(rec + 0x66, v0), done;
  *   - else v0 = func_80048E6C(rec); when (s16)v0 != hw 0xDE: d = (s16)(v0 - hw 0xDE); |d| >= 0xB: hw 0xDE += 0xA (d >= 0) or -= 0xA, else hw 0xDE = v0; word 0x20 =
- *     ((hw 0xDE + hw 0xE0) << 16) + rsin(hw 0xDC) * 0x190; func_80030150(rec + 0x1C, rec + 0x14).
+ *     ((hw 0xDE + hw 0xE0) << 16) + rsin(hw 0xDC) * 0x190; Math_round_fixed_to_s16(rec + 0x1C, rec + 0x14).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook` and the hooks of func_80031BEC and
  * Position_add_rotated_offset; test doubles of pc_functest only), Map_reflect_collision_heading and rsin reproduced from their C: one log record per call (callee, arguments as RAM offsets, a snapshot of the record at the call), then the

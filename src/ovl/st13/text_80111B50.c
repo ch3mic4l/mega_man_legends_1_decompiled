@@ -472,7 +472,7 @@ void Stg_actor4e0_wander(StgRec *rec) {
             sub->flags |= 1;
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
-        func_8002FEA4((u8 *)rec, 0x70, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x70, 0, 0);
         if (func_8004B414((u8 *)rec) & 0xF00) {
             rec->f56 = (rec->f56 + 0x800) & 0xFFF;
         }
@@ -544,7 +544,7 @@ void Stg_actor4e0_chase_player(StgRec *obj) {
         turn = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)&pl->pos, obj->f56, 0x20);
         obj->f66 = turn;
         obj->f56 = (obj->f56 + turn) & 0xFFF;
-        func_8002FEA4((u8 *)obj, 0x100, 0, 0);
+        Actor_move_by_heading((u8 *)obj, 0x100, 0, 0);
         hit = func_8004B414((u8 *)obj);
         if (obj->fA6 != 0) {
             Sound_queue_command_at(0xD5, &obj->pos);
@@ -595,9 +595,9 @@ void Stg_actor4e0_drop_and_land(StgRec *obj) {
         }
         break;
     case 2:
-        func_8002FEA4((u8 *)obj, 0, obj->vel_y, 0);
+        Actor_move_by_heading((u8 *)obj, 0, obj->vel_y, 0);
         y = obj->pos.y;
-        /* f46 is read again, not cached: func_8002FEA4 got the record and may change it (a cached local makes 83 differing lines, 536 -> 544 B) */
+        /* f46 is read again, not cached: Actor_move_by_heading got the record and may change it (a cached local makes 83 differing lines, 536 -> 544 B) */
         obj->pos.y = obj->f180[0].vy + (obj->vel_y >> 4);
         obj->f20 = (u32)(u16)obj->pos.y << 16;
         hit = func_8004B414((u8 *)obj) & 0x1000;
@@ -666,7 +666,7 @@ void Stg_actor4e0_jump_up_and_land(StgRec *rec) {
         return;
     case 2:
         /* matching form: `rec->vel_y` read twice (cached in a local: 73 differing lines, 516 -> 524 B) */
-        func_8002FEA4((u8 *)rec, 0, rec->vel_y, 0);
+        Actor_move_by_heading((u8 *)rec, 0, rec->vel_y, 0);
         oldY = rec->pos.y;
         rec->pos.y = rec->f180[0].vy - (rec->vel_y >> 4);
         rec->f20 = (u32)(s32)rec->pos.y << 16;
@@ -772,7 +772,7 @@ void Stg_actor4e0_hit_knock_up(StgRec *rec) {
         rec->f20 = (u32)(s32)rec->pos.y << 0x10;
         /* fallthrough */
     case 2:
-        func_8002FEA4((u8 *)rec, 0, rec->vel_y, 0);
+        Actor_move_by_heading((u8 *)rec, 0, rec->vel_y, 0);
         y = rec->pos.y;
         rec->pos.y = rec->f180[0].vy + (rec->vel_y >> 4);
         rec->f20 = (u32)(s32)rec->pos.y << 0x10;
@@ -837,7 +837,7 @@ void Stg_actor4e0_hit_bounce(StgRec *rec) {
         sub->timer--;
         if (sub->timer >= 0) {
             rec->vel_y = 4 - sub->timer;
-            func_8002FEA4((u8 *)rec, 0, (u32)(s32)rec->vel_y << 7, 0);
+            Actor_move_by_heading((u8 *)rec, 0, (u32)(s32)rec->vel_y << 7, 0);
             if (!(func_8004B414((u8 *)rec) & 0x2000)) {
                 return;
             }
@@ -848,7 +848,7 @@ void Stg_actor4e0_hit_bounce(StgRec *rec) {
         rec->accel_y = 0x100;
         /* fallthrough */
     case 2:
-        func_8002FEA4((u8 *)rec, 0, rec->vel_y, 0);
+        Actor_move_by_heading((u8 *)rec, 0, rec->vel_y, 0);
         hit = func_8004B414((u8 *)rec);
         rec->vel_y += rec->accel_y;
         if (!(hit & 0x1000) && rec->pos.y < sub->ground) {
@@ -944,7 +944,7 @@ void Stg_actor4e0_hop_to_player(StgRec *rec) {
         /* fall through */
     case 1:
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
-        func_8002FEA4((u8 *)rec, 0, rec->vel_y, 0);
+        Actor_move_by_heading((u8 *)rec, 0, rec->vel_y, 0);
         rec->vel_y += rec->accel_y;
         if ((func_8004B414((u8 *)rec) & 0x1000) || rec->pos.y >= sub->ground) {
             ground = sub->ground; /* read before the state stores: the original loads it ahead of them */
@@ -1002,7 +1002,7 @@ void Stg_actor4e0_return_to_area(StgRec *rec) {
         /* fallthrough */
     case 2:
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, St13_actor4e0_home_target, rec->f56, 0x20)) & 0xFFF;
-        func_8002FEA4((u8 *)rec, 0x70, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x70, 0, 0);
         func_8004B414((u8 *)rec);
         if (rec->fA6 != 0) {
             Sound_queue_command_at(0xD5, &rec->pos);
@@ -1319,7 +1319,7 @@ void St13_step_scene_38_exit(StgGateRec *gate) {
             player->savedFix.y = 0xFF9F0000;
             player->savedFix.z = 0xF00000;
             player->fBD |= 0x10;
-            func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout: the whole vectors (three words, three halfwords) */
+            Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout: the whole vectors (three words, three halfwords) */
             /* the stores go x, z, y: the order y, z of the plain form changes two lines */
             player->savedRot.x = 0;
             player->savedRot.z = 0;

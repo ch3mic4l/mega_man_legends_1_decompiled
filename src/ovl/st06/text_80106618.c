@@ -64,12 +64,12 @@ void Stg_city_hall_step_scene_player(StgRec *player) {
 
 extern u32 St06_city_hall_scene_player_handlers[];
 
-/* Calls the function St06_city_hall_scene_player_handlers[f0C] (f0C at +0x0C) with the record, then func_80030150 with the address of the record's
+/* Calls the function St06_city_hall_scene_player_handlers[f0C] (f0C at +0x0C) with the record, then Math_round_fixed_to_s16 with the address of the record's
  * s32 at +0x428 and of its s16 at +0x438, and again with the addresses of its fix and pos fields. */
 void Stg_cue_player_run(u8 *player) {
     PS1_FN(StgFn, St06_city_hall_scene_player_handlers[((StgRec *)player)->f0C])((StgRec *)player);
-    func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
-    func_80030150(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
+    Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)player)->fix.values, ((StgMotionArr *)player)->pos.values);
 }
 
 /* Set the player's saved position and heading on the first frame of the license scene. */
@@ -682,7 +682,7 @@ void Stg_city_hall_start_selected_scene(StgHdlRec *h) {
 /* Empty: the body does nothing. */
 void func_80107AE8(void) {}
 
-/* Sets fA4 (+0xA4) = &St06_selection_scene_cues, clears f0B, the state byte (+0x0A), the word at +0x0C and f07, calls func_8002EE90(0x56,
+/* Sets fA4 (+0xA4) = &St06_selection_scene_cues, clears f0B, the state byte (+0x0A), the word at +0x0C and f07, calls Pool_apply_flags(0x56,
  * 5), f06 = St06_find_set_flag_243_to_245() and St06_collect_flags_243_to_245_mask(record). */
 void St06_init_scene_selection_cues(StgRec *r) {
     ((StgHdlRec *)r)->fA4 = PS1_A(St06_selection_scene_cues);
@@ -691,7 +691,7 @@ void St06_init_scene_selection_cues(StgRec *r) {
     STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
     r->f07 = 0;
     r->state = 0;
-    func_8002EE90(0x56, 5);
+    Pool_apply_flags(0x56, 5);
     r->f06 = St06_find_set_flag_243_to_245();
     St06_collect_flags_243_to_245_mask(r);
 }

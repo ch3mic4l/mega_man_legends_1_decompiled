@@ -1,5 +1,5 @@
 /* DATA-OK: patterned synthetic record; offsets and words read from the asm.
- * Asm 801019D0 calls func_8002F9C4(rec, NULL), then stores 0x02000200 at +0x158
+ * Asm 801019D0 calls Table_lookup_entry_stage(rec, NULL), then stores 0x02000200 at +0x158
  * and 0x42100200 at +0x15C
  * and last bumps byte +8 (lbu/addiu/sb, wraps at 0xFF). */
 #include "functest.h"

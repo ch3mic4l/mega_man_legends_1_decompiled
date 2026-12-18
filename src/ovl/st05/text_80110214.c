@@ -63,7 +63,7 @@ void Stg_run_row_handler(StgHdlRec *arg0);
 void St05_idle_shared_title_cue(TitleCtl *arg0);
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
@@ -208,7 +208,7 @@ void St05_scene_cue_message_78_then_fade(TitleCtl *h);
 void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 extern s32 St05_message_78_scene_cues;
 void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
@@ -279,7 +279,7 @@ extern u32 St05_hopper_b_handlers[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 St05_hopper_b_collision_bounds[];
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_C644(StgRec *h);
@@ -482,7 +482,7 @@ void St05_update_objcall_counter_object(ObjHdr *h) {
     Shadow_queue_actor((u8 *)obj, 0x100, 0x200, 0);
 }
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 s32 func_80048E6C(u8 *);
 void func_800322A8(u8 *, s32, s32);
 
@@ -494,7 +494,7 @@ void St05_init_scene_actor_vertical_motion(StgRec *obj, StgRec *owner, StgCnt *m
     s32 ground;
 
     obj->f00 |= 2;
-    func_8002F9C4((u8 *) obj, 0);
+    Table_lookup_entry_stage((u8 *) obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
@@ -648,11 +648,11 @@ void St05_update_objcall_mode_object(ObjHdr *h) {
     Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
 }
 
-/* Init: f02 = 0, f00 |= 2, func_8002F9C4, then f02 = 0xC; f15C = 0x200, f54 = f58 = 0, word at +0x64 = 0, f158 = 0x02000200, sub flags = 1, sub f4/f6 = 0; func_800322A8(rec, 9, 0); f08++. */
+/* Init: f02 = 0, f00 |= 2, Table_lookup_entry_stage, then f02 = 0xC; f15C = 0x200, f54 = f58 = 0, word at +0x64 = 0, f158 = 0x02000200, sub flags = 1, sub f4/f6 = 0; func_800322A8(rec, 9, 0); f08++. */
 void St05_init_mode_actor_anim_9(StgRec *obj) {
     obj->f02 = 0;
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->f02 = 0xC;
     obj->f15C = 0x200;
     obj->rot_x = 0;
@@ -665,8 +665,8 @@ void St05_init_mode_actor_anim_9(StgRec *obj) {
     obj->f08 = obj->f08 + 1;
 }
 
-/* First call (f0B == 0): f0B = 1, sub f4 = 0, then by state: 0 -> fAC = 9, f110 = 7, f44 = 0xC0, func_8002FEA4(rec, 0xC0, 0, 0); 1 -> fAC = 0, f110 = 6, f44 = 0; 2 -> fAC = 9, f110 = 7.
- * Later calls: sub f4++, then by state: 0 -> func_8002FEA4(rec, f44, 0, 0); 1 -> f110 = 7 when sub f4 is 5 or 0xF, f110 = 6 when it is 0xA or 0x14; 2 -> f56 = (f56 + 0x100) & 0xFFF. */
+/* First call (f0B == 0): f0B = 1, sub f4 = 0, then by state: 0 -> fAC = 9, f110 = 7, f44 = 0xC0, Actor_move_by_heading(rec, 0xC0, 0, 0); 1 -> fAC = 0, f110 = 6, f44 = 0; 2 -> fAC = 9, f110 = 7.
+ * Later calls: sub f4++, then by state: 0 -> Actor_move_by_heading(rec, f44, 0, 0); 1 -> f110 = 7 when sub f4 is 5 or 0xF, f110 = 6 when it is 0xA or 0x14; 2 -> f56 = (f56 + 0x100) & 0xFFF. */
 void St05_step_actor_walk_hold_turn(StgRec *obj) {
     StgSub *sub = &obj->sub;
     s16 signed_timer;
@@ -684,7 +684,7 @@ void St05_step_actor_walk_hold_turn(StgRec *obj) {
             obj->anim_id = 9;
             obj->f110 = 7;
             obj->vel_x = 0xC0;
-            func_8002FEA4((u8 *)obj, 0xC0, 0, 0);
+            Actor_move_by_heading((u8 *)obj, 0xC0, 0, 0);
             return;
         case 1:
             obj->anim_id = 0;
@@ -701,7 +701,7 @@ void St05_step_actor_walk_hold_turn(StgRec *obj) {
         obj->sub.f4 = timer;
         switch (obj->state) {
         case 0:
-            func_8002FEA4((u8 *)obj, (s32) obj->vel_x, 0, 0);
+            Actor_move_by_heading((u8 *)obj, (s32) obj->vel_x, 0, 0);
             return;
         case 1:
             /* NEEDED (formlint): cast `(s16)` removed (expression): 25 differing lines, size 376 -> 384 B. */
@@ -750,7 +750,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
 }
 
 extern u8 St05_talk_npc_collision_bounds[];
-/* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
+/* Init of a stage object (kind not known): mask 0x02 of f00, Table_lookup_entry_stage, the scale words and colour 0x4210, f64 = 0x40,
  * f78 = St05_talk_npc_collision_bounds, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
  * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c Stg_talk_npc_setup and st08 Stg_talk_npc_setup.
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
@@ -761,7 +761,7 @@ void Stg_talk_npc_setup(StgRec *obj) {
     obj->rot_z = 0;
     obj->f64 = 0x40;
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, NULL);
+    Table_lookup_entry_stage((u8 *)obj, NULL);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;

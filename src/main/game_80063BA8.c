@@ -225,7 +225,7 @@ void Screen_fx_clear_slots(void) {
 }
 
 /* The 12-byte records at Screen_fx_slot: with a negative index, ORs every record's byte at +1 into a counter until it reaches 4 (a negative byte restarts it),
- * calls func_8002EE90 and Screen_fx_clear_slots; with an index, clears that record's byte at +0 and calls func_8002EE90 if its byte at +1 is set. */
+ * calls Pool_apply_flags and Screen_fx_clear_slots; with an index, clears that record's byte at +0 and calls Pool_apply_flags if its byte at +1 is set. */
 void Screen_fx_stop(s32 slot) {
     EffectRec *slot_bytes;
     s32 slot_or_started;
@@ -239,7 +239,7 @@ void Screen_fx_stop(s32 slot) {
             slot_bytes++;
         } while (slot_or_started < 4);
         if (slot_or_started != 0) {
-            func_8002EE90(0x3FF, 2);
+            Pool_apply_flags(0x3FF, 2);
         }
         Screen_fx_clear_slots();
         return;
@@ -247,7 +247,7 @@ void Screen_fx_stop(s32 slot) {
     slot_bytes = Screen_fx_slot + slot;
     slot_bytes->active = 0;
     if (slot_bytes->started != 0) {
-        func_8002EE90(0x3FF, 2);
+        Pool_apply_flags(0x3FF, 2);
     }
 }
 
@@ -255,7 +255,7 @@ void Screen_fx_stop(s32 slot) {
 extern u8 Screen_fx_preset_kinds[], Screen_fx_preset_params[], Screen_fx_preset_words[];
 
 /* Starts the screen effect `slot` (0..3) from the preset `preset_mode & 0xFF` of the table Screen_fx_preset_kinds: marks the slot active and fills its kind, parameter and word from the row and its mode byte from `preset_mode >> 16`.
- * With a non-negative `preset_mode` it also marks the slot started and calls func_8002EE90(0x3FF, 1); a negative `preset_mode` leaves it unstarted. The START screen's first step calls it with (0, 0x20006). */
+ * With a non-negative `preset_mode` it also marks the slot started and calls Pool_apply_flags(0x3FF, 1); a negative `preset_mode` leaves it unstarted. The START screen's first step calls it with (0, 0x20006). */
 /* PS1-layout: the preset row is addressed by its byte offset */
 void Screen_fx_start(s32 slot, s32 preset_mode) {
     EffectRec *rec = Screen_fx_slot + slot;
@@ -268,7 +268,7 @@ void Screen_fx_start(s32 slot, s32 preset_mode) {
     rec->word = *(s32 *)(Screen_fx_preset_words + off);
     if (preset_mode >= 0) {
         rec->started = 1;
-        func_8002EE90(0x3FF, 1);
+        Pool_apply_flags(0x3FF, 1);
     } else {
         rec->started = 0;
     }

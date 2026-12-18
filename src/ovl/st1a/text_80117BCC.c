@@ -323,7 +323,7 @@ void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
  * 0x14-byte init block (StgAnimCursorBlock). St1a_scene_synced_actor_states[0]; Stg_step_scene_synced_actor is [1]. */
 void Stg_scene_synced_actor_init(StgRec *rec, void *scene, void *block) {
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f78 = 0;
@@ -836,7 +836,7 @@ static inline void Foe_set_tint(StgRec *rec, u16 c) {
     }
 }
 
-/* Set-up of a foe record: f00 mask 0x02, the model (func_8002F9C4) and scale, the grey tint 0x4210 on the 16 vectors from 0x180, and
+/* Set-up of a foe record: f00 mask 0x02, the model (Table_lookup_entry_stage) and scale, the grey tint 0x4210 on the 16 vectors from 0x180, and
  * clears of the record and its block at +0x440. Takes four effect objects (func_80031518) into the block, hit points from byte 8 of
  * Stage_class_40_kind_table[f02] (<< 7) into f6E/fB0/fB2 and their 90/60/40/10 % thresholds into St1a_foe_combat_thresholds (block f74); sets f08 = 1, then calls
  * func_800322A8, Hud_row_take and Stg_foe_step_combat_actor. The caller is not in C yet and the foe kind is unknown. */
@@ -848,7 +848,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
     s32 hit_points;
 
     foe->f00 |= 2;
-    func_8002F9C4((u8 *)foe, NULL);
+    Table_lookup_entry_stage((u8 *)foe, NULL);
     foe->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(foe, 0x200, 0);
     foe->f15E = 0; /* the original clears f15E again after the pair store (without it: ten listing lines differ, 4 bytes shorter) */
@@ -1094,7 +1094,7 @@ extern s16 D_800BBCF8[];
 /* State switch on the sub-record at +0x440. State 0 sets up the sub-record (f50 = -0x60, f04 =
  * 0, mask 0x20 into f00, f08 from byte +0xA of the Stage_class_40_kind_table entry for f02), takes a slot from
  * func_80031518() and fills it when non-NULL, then falls into state 1: sets f4E from f50 +
- * func_80048E6C(rec) - pos.y, calls func_8002FEA4 with the D_800BBCF8[f04] bob, sets mask 0x01
+ * func_80048E6C(rec) - pos.y, calls Actor_move_by_heading with the D_800BBCF8[f04] bob, sets mask 0x01
  * in f00 when f04 is 0x3F, then f04 = (f04 + 1) & 0x3F. */
 /* Allocate the idle effect on entry and follow the height curve.
  * Set the ready flag once the bob completes a cycle. */
@@ -1133,7 +1133,7 @@ void Stg_foe_step_idle_bob(StgRec *foe) {
     case 1:
         height_delta = bob->f50 + func_80048E6C((u8 *)foe) - foe->pos.y;
         foe->accel_y = height_delta;
-        func_8002FEA4((u8 *)foe, 0, (D_800BBCF8[bob->f04] * 0x100 >> 16) + height_delta, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
+        Actor_move_by_heading((u8 *)foe, 0, (D_800BBCF8[bob->f04] * 0x100 >> 16) + height_delta, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
         if (bob->f04 == 0x3F) {
             bob->f00 |= 1;
         }
@@ -1205,7 +1205,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
         foe->f56 = (foe->f56 + func_80031BEC((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->f56, 0x100)) & 0xFFF;
         height_delta = foe->pos.y - (hop->f50 + func_80048E6C((u8 *)foe));
         foe->accel_y = height_delta;
-        func_8002FEA4((u8 *)foe, 0, D_800BBD38[hop->f04] * height_delta >> 12, 0);
+        Actor_move_by_heading((u8 *)foe, 0, D_800BBD38[hop->f04] * height_delta >> 12, 0);
         hop->f04 -= 1;
         if (hop->f04 < 0) {
             foe->anim_id = 0xF;
@@ -1223,7 +1223,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
         foe->f56 = (foe->f56 + func_80031BEC((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, foe->f56, 8)) & 0xFFF;
         height_delta = ((PL_WORK *)D_800B51B0)->f3AA + hop->f50 - foe->pos.y; /* the Player_work cast is inline at each use, as in Stg_foe_step_spinning_rings (a PL_WORK *pl local grows the frame by 8 bytes) */
         foe->accel_y = height_delta;
-        func_8002FEA4((u8 *)foe, foe->accel_x, (D_800BBCF8[hop->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+        Actor_move_by_heading((u8 *)foe, foe->accel_x, (D_800BBCF8[hop->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
         if (foe->accel_x < 0x600) {
             foe->accel_x += 0x60;
         }
@@ -1248,7 +1248,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
     case 4:
         height_delta = foe->pos.y - (hop->f50 + func_80048E6C((u8 *)foe));
         foe->accel_y = height_delta;
-        func_8002FEA4((u8 *)foe, 0, D_800BBD38[hop->f04] * height_delta >> 12, 0);
+        Actor_move_by_heading((u8 *)foe, 0, D_800BBD38[hop->f04] * height_delta >> 12, 0);
         hop->f04 -= 1;
         if (hop->f04 < 0) {
             hop->f00 = (hop->f00 | 1) & 0xFBFF;
@@ -1258,7 +1258,7 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
 }
 
 /* The record seen up to its fade block at 0x440 (PS1-layout: StgRec has only pad bytes there): the flags, the fade counter at 0x444, the halfword at 0x448,
- * the position/fixed-point pair at 0x478/0x480 that func_80030150 and Position_add_rotated_offset work on, and the bytes at 0x492. */
+ * the position/fixed-point pair at 0x478/0x480 that Math_round_fixed_to_s16 and Position_add_rotated_offset work on, and the bytes at 0x492. */
 typedef struct {
     u8 pad0[0x440];
     u16 f440;       /* 0x440 */
@@ -1300,7 +1300,7 @@ PS1_LAYOUT(StgTail440B, 0x52);
  * the player, f64 and f66 = +-0x40 by its sign, and sub-record f490, f444, f448 and f493, then
  * Sound_queue_command_at(0x1DC). 1 spins f56 by f66, bobs, writes 16 halfword colours at +0x186 (stride
  * 8) from f04 & 0x1F, counts f04 down and on f04 < 0 goes to state 2 with f04 = 0xF. 2 counts
- * f444 down; at < 0 it sets f480 and fAC = 0, calls func_80030150 and Position_add_rotated_offset, copies
+ * f444 down; at < 0 it sets f480 and fAC = 0, calls Math_round_fixed_to_s16 and Position_add_rotated_offset, copies
  * f478/f480 to pos/fix, aims f56 at the player, plays Sound_queue_command_at(0x20B) and falls into state
  * 3, which bobs, fades the colours by (0x10 - f04) & 0x1F, and on f04 < 0 sets mask 0x03 in the
  * sub-record f00. */
@@ -1339,7 +1339,7 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
         foe->f66 = foe->f66 + foe->f64;
         height_delta = fade->f490 + func_80048E6C((u8 *)foe) - foe->pos.y;
         foe->accel_y = height_delta;
-        func_8002FEA4((u8 *)foe, 0, (D_800BBCF8[fade->f444] * 0x100 >> 16) + height_delta, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
+        Actor_move_by_heading((u8 *)foe, 0, (D_800BBCF8[fade->f444] * 0x100 >> 16) + height_delta, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
         for (part_index = 0; part_index < 0x10; part_index++) {
             value = tint->f04 & 0x1F; /* 0..0x1F: the products below cannot overflow; they stand for << 5 and << 10 (a shift of the narrow s16 does not compile to the original's li -0x8000 / or) */
             *(u16 *)((u8 *)foe + 0x186 + part_index * 8) = value | (value * 0x20) | (value * 0x400) | 0x8000; /* PS1-layout */
@@ -1366,7 +1366,7 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
         fade->f480.x = 0;
         foe->f00 |= 2;
         foe->state = next_state;
-        func_80030150(((StgRecFadeMotionArr *)fade)->fix.values, ((StgRecFadeMotionArr *)fade)->pos.values);
+        Math_round_fixed_to_s16(((StgRecFadeMotionArr *)fade)->fix.values, ((StgRecFadeMotionArr *)fade)->pos.values);
         Position_add_rotated_offset((s16 *)&fade->f478, (s32 *)&fade->f480, Bearing_between_svec((SVECTOR *)&fade->f478, (SVECTOR *)&((StgMove *)foe)->pos2) & 0xFFF, 0x3000, 0, 0);
         ((StgMove *)foe)->pos = fade->f478;
         ((StgMove *)foe)->fix = fade->f480;
@@ -1376,7 +1376,7 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
     case 3:
         height_delta = tint->f50 + func_80048E6C((u8 *)foe) - foe->pos.y;
         foe->accel_y = height_delta;
-        func_8002FEA4((u8 *)foe, 0, (D_800BBCF8[tint->f04] * 0x100 >> 16) + height_delta, 0); /* matching form, as in case 1 */
+        Actor_move_by_heading((u8 *)foe, 0, (D_800BBCF8[tint->f04] * 0x100 >> 16) + height_delta, 0); /* matching form, as in case 1 */
         for (part_index = 0; part_index < 0x10; part_index++) {
             value = (0x10 - tint->f04) & 0x1F;
             *(u16 *)((u8 *)foe + 0x186 + part_index * 8) = value | (value * 0x20) | (value * 0x400) | 0x8000; /* PS1-layout */
@@ -1467,7 +1467,7 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
         record->f56 = (record->f56 + func_80031BEC((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)D_800B51B0)->pos, record->f56, 0x80)) & 0xFFF;
         height_delta = ((PL_WORK *)D_800B51B0)->f3AA + work->f50 - record->pos.y;
         record->accel_y = height_delta;
-        func_8002FEA4((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+        Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
         work->f04 = (work->f04 + 2) & 0x3F;
         if (record->fA7 < 0) {
             record->anim_id = 7;
@@ -1530,7 +1530,7 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
     case 4:
         height_delta = record->pos.y - (work->f50 + func_80048E6C((u8 *)record));
         record->accel_y = height_delta;
-        func_8002FEA4((u8 *)record, 0, (D_800BBD38[work->f04] * height_delta) >> 12, 0);
+        Actor_move_by_heading((u8 *)record, 0, (D_800BBD38[work->f04] * height_delta) >> 12, 0);
         work->f04 -= 1;
         if (work->f04 < 0) {
             work->f00 |= 1;
@@ -1543,7 +1543,7 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
  * byte +0xE of the Stage_class_40_kind_table entry. 1 bobs down with D_800BBD38; on f04 < 0 sets fAC = 0xD,
  * f66/f64 = +-0x40 toward the player, f53 = 2, f50 = 0x60, plays 0x1DC. 2 spins f56, bobs,
  * writes 16 halfword colours at +0x186 from f04 & 0x1F; on f04 < 0 sets f04 = 0x40, fix = (0,
- * 0xFFBF0000, 0x04000000), calls func_80030150 and plays 0x1DD. 3 calls Camera_set_shake_from_distance every
+ * 0xFFBF0000, 0x04000000), calls Math_round_fixed_to_s16 and plays 0x1DD. 3 calls Camera_set_shake_from_distance every
  * third f04, spawns a func_80031618 effect when f06 is even, and on f04 < 0 sets fAC = 0xB, f04
  * = 0x10, f50 = -0x100, aims f56 at the player, f66/f64 = +-0x80 and >> 3, plays 0x20A and
  * 0x1DE; state 4 is the rest of that branch (effects when (f06 & 3) == 0, spin, bob, fade
@@ -1571,7 +1571,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
     case 1:
         height_delta = record->pos.y - (work->f50 + func_80048E6C((u8 *)record));
         record->accel_y = height_delta;
-        func_8002FEA4((u8 *)record, 0, (D_800BBD38[work->f04] * height_delta) >> 12, 0);
+        Actor_move_by_heading((u8 *)record, 0, (D_800BBD38[work->f04] * height_delta) >> 12, 0);
         work->f04 -= 1;
         if (work->f04 < 0) {
             record->anim_id = 0xD;
@@ -1595,7 +1595,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
         record->f66 = record->f66 + record->f64;
         height_delta = work->f50 + func_80048E6C((u8 *)record) - record->pos.y;
         record->accel_y = height_delta;
-        func_8002FEA4((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x100 >> 16) + height_delta, 0); /* matching form, as in the commented sibling: a plain >> 8 of the table entry grows the function from 1880 to 1888 bytes */
+        Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x100 >> 16) + height_delta, 0); /* matching form, as in the commented sibling: a plain >> 8 of the table entry grows the function from 1880 to 1888 bytes */
         for (color_index = 0; color_index < 0x10; color_index++) {
             step_value = work->f04 & 0x1F;
             *(u16 *)((u8 *)record + 0x186 + color_index * 8) = step_value | (step_value * 0x20) | (step_value * 0x400) | 0x8000; /* PS1-layout */ /* matching form: v * 0x20 and v * 0x400 in place of unsigned shifts; ((u32)v << 5) and ((u32)v << 10) change the code and shrink the function from 1880 to 1872 bytes */
@@ -1611,7 +1611,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
             ((StgMove *)record)->fix.y = (s32)0xFFBF0000;
             ((StgMove *)record)->fix.x = 0;
             ((StgMove *)record)->fix.z = 0x04000000;
-            func_80030150(((StgMotionArr *)record)->fix.values, ((StgMotionArr *)record)->pos.values);
+            Math_round_fixed_to_s16(((StgMotionArr *)record)->fix.values, ((StgMotionArr *)record)->pos.values);
             Sound_queue_command_at(0x1DD, &record->pos);
         }
         break;
@@ -1682,7 +1682,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
             record->f66 = record->f66 - record->f64;
             height_delta = work->f50 + func_80048E6C((u8 *)record) - record->pos.y;
             record->accel_y = height_delta;
-            func_8002FEA4((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x100 >> 16) + height_delta, 0); /* matching form, as above */
+            Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x100 >> 16) + height_delta, 0); /* matching form, as above */
             for (color_index = 0; color_index < 0x10; color_index++) {
                 step_value = (0x10 - work->f04) & 0x1F;
                 *(u16 *)((u8 *)record + 0x186 + color_index * 8) = step_value | (step_value * 0x20) | (step_value * 0x400) | 0x8000; /* PS1-layout */ /* matching form, as above */
@@ -1722,8 +1722,8 @@ s32 St1a_pos_in_octagon_inner(StgPos *);
  * Per-frame step of a stage-1A object that drops onto the ground near a target point (`obj`, the StgRec the table handler gets;
  * `tail` is the 0x7C-byte block at +0x440 that this stage's objects keep their private state in). Steps (`obj->state`):
  *   0  set up: pick the point to fall towards (the player's record at D_800B51C4 when St1a_pos_in_octagon_inner accepts it, else a point
- *      found with func_80030150/Position_add_rotated_offset), turn towards it, work out the per-frame step (obj->accel_x), play sound 0x1D5;
- *   1  move: step by func_8002FEA4 with a growing speed (obj->accel_y) while the 0x444 counter runs down; each time obj->fA7 is
+ *      found with Math_round_fixed_to_s16/Position_add_rotated_offset), turn towards it, work out the per-frame step (obj->accel_x), play sound 0x1D5;
+ *   1  move: step by Actor_move_by_heading with a growing speed (obj->accel_y) while the 0x444 counter runs down; each time obj->fA7 is
  *      negative, advance obj->anim_id up to 4; when the ground height (func_80048E6C) is less than the object's y, snap to it,
  *      spawn an effect record there (func_80031618) and play sounds 0x1E0 and 0x1D6;
  *   2  landed: every fourth frame spawn an effect at a random offset around the object, until obj->fA7 goes negative;
@@ -1755,7 +1755,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
             tail->f40.y = (s32)0xFF3F0000;
             tail->f40.x = 0;
             tail->f40.z = 0x04000000;
-            func_80030150(((StgTail440CMotionArr *)tail)->fix.values, ((StgTail440CMotionArr *)tail)->pos.values);
+            Math_round_fixed_to_s16(((StgTail440CMotionArr *)tail)->fix.values, ((StgTail440CMotionArr *)tail)->pos.values);
             Position_add_rotated_offset((s16 *)&tail->f38, (s32 *)&tail->f40, Bearing_between_svec((SVECTOR *)&tail->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (Math_horizontal_distance((s16 *)&tail->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
         }
         obj_pos = &obj->pos;
@@ -1768,7 +1768,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
         obj->accel_y = (0x10 - (u16)tail->f04) * 4;
         count = tail->f04 - 1;
         tail->f04 = count;
-        func_8002FEA4((u8 *)obj, obj->accel_x * 0x10, obj->accel_y * 0x10, 0);
+        Actor_move_by_heading((u8 *)obj, obj->accel_x * 0x10, obj->accel_y * 0x10, 0);
         if (obj->fA7 < 0) {
             /* fAC is a u8 step counter here (StgRec declares it s8): the byte is read and compared unsigned */
             if (*(u8 *)&obj->anim_id != 4) {
@@ -1869,7 +1869,7 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
     case 1:
         height_delta = ((PL_WORK *)D_800B51B0)->f3AA + work->f50 - record->pos.y;
         record->accel_y = height_delta;
-        func_8002FEA4((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: the direct >> 6 of the table entry grows the function from 1472 to 1476 bytes (see Stg_foe_step_spinning_rings) */
+        Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: the direct >> 6 of the table entry grows the function from 1472 to 1476 bytes (see Stg_foe_step_spinning_rings) */
         work->f04 = (work->f04 + 2) & 0x3F;
         frames_left = work->f06 - 1;
         work->f06 = frames_left;
@@ -2033,13 +2033,13 @@ PS1_LAYOUT(StgHalFx, 0x34);
 /* State 0 sets up the sub-record at +0x440 (offset f50 = -0x60, step f04 = 0, mask 0x20, f08 from byte +0xA of the record's
  * Stage_class_40_kind_table entry), spawns one effect (func_80031518) and queues fade direction 0x10 (Sound_request_mix_fade: queued only when no fade
  * is pending; 0x10 lowers sequence volume). Every frame it moves to the ground height plus f50 and sine entry f04 of 64
- * (func_8002FEA4). At entry 0x3F it marks the f68 / f6C children (masks
+ * (Actor_move_by_heading). At entry 0x3F it marks the f68 / f6C children (masks
  * 0x80 / 0x100), releases itself (Pool_defer_class40_free) and its four effects f58..f64 (func_800318D8) and sets scene flag 0x58. */
 void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
     StgHalSub *actor = (StgHalSub *)((u8 *)record + 0x440); /* PS1-layout */
     StgHalFx *effect;
     s16 height; /* s16 (asm): the sum is built by addu/subu at 0x8011BB84/88, stored with sh 0x4E at 0x8011BB8C, then narrowed by the pair
-                 * sll 16 (0x8011BB94) / sra 16 (0x8011BBA8) before the addu into func_8002FEA4's a2 (0x8011BBB4); as s32: 14 lines, 516 B */
+                 * sll 16 (0x8011BB94) / sra 16 (0x8011BBA8) before the addu into Actor_move_by_heading's a2 (0x8011BBB4); as s32: 14 lines, 516 B */
     s32 ground;
 
     switch (record->state) {
@@ -2074,7 +2074,7 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
         ground = func_80048E6C((u8 *)record);
         height = (u32)actor->f50 + (u32)ground - (u32)(s32)((StgMove *)record)->pos.y;
         record->accel_y = height;
-        func_8002FEA4((u8 *)record, 0, (D_800BBCF8[actor->f04] * 0x100 >> 16) + height, 0); /* the sine entry scaled by 0x100 / 0x10000, as in Stg_foe_step_idle_bob */
+        Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[actor->f04] * 0x100 >> 16) + height, 0); /* the sine entry scaled by 0x100 / 0x10000, as in Stg_foe_step_idle_bob */
         if (actor->f04 == 0x3F) {
             if (actor->f00 & 0x80) {
                 PS1_P(u8, actor->f68)[0xE] = 1;
@@ -2095,7 +2095,7 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
 }
 
 /* Spawns one kind 0x13 actor (f02) from the Pool_take_class40_actor pool: f00 = f0F = 1, f04 = 2, the fixed-point position (0, -0xC1, 0x8FC)
- * (f1C/f20/f24; -0xC1 is up), f56 0 and bit 5 of f06, then rounds the position to pos (func_80030150). Returns 0, or 1 when the
+ * (f1C/f20/f24; -0xC1 is up), f56 0 and bit 5 of f06, then rounds the position to pos (Math_round_fixed_to_s16). Returns 0, or 1 when the
  * pool had no free slot. Called once from st1a text.c. */
 s32 MainGate_spawn_kind_13_actor(void) {
     StgRec *actor;
@@ -2111,7 +2111,7 @@ s32 MainGate_spawn_kind_13_actor(void) {
         actor->f20 = 0xFF3F0000;
         actor->f24 = 0x08FC0000;
         actor->f56 = 0;
-        func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
         actor->f06 |= 0x20;
         return 0;
     }
@@ -2428,14 +2428,14 @@ typedef struct {
 } St1aRecTail;
 PS1_LAYOUT(St1aRecTail, 0x524);
 
-/* Init of a stage record: f00 mask 0x42, func_8002F9C4, Actor_reset_24_joint_scales, zeroes 0x440..0x520 (Memory_range_zero); then scale/colour,
+/* Init of a stage record: f00 mask 0x42, Table_lookup_entry_stage, Actor_reset_24_joint_scales, zeroes 0x440..0x520 (Memory_range_zero); then scale/colour,
  * flags 0, row 1 when Game_stage_mode >= 2 (else 0), pos, fix and their copies, f08 = 1, clears f44..f4A, f54..f58, f64/f66, f78,
  * f10, f09. Last it posts an animation request (0, 0) in the sub-record and serves it at once (func_800322A8). Mode 0 of St1a_kind_16_actor_states (MainGate_step_kind_16_actor). */
 void MainGate_kind_16_mode_0_init(StgRec *record) {
     StgSub440 *sub = &((St1aRecTail *)record)->sub;
 
     record->f00 |= 0x42;
-    func_8002F9C4((u8 *)record, NULL);
+    Table_lookup_entry_stage((u8 *)record, NULL);
     Actor_reset_24_joint_scales((ActAnimColor *)record);
     Memory_range_zero(sub, &((St1aRecTail *)record)->row);
     record->scale_xy = 0x02000200;

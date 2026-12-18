@@ -352,10 +352,10 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 advance) {
     }
 }
 
-/* func_8002FEA4(rec, f44, f46, 0). If Map_test_point_outside(rec pos) != 0: func_80031824(rec), returns 1. Otherwise *result = func_8004B414(rec), returns 0.
+/* Actor_move_by_heading(rec, f44, f46, 0). If Map_test_point_outside(rec pos) != 0: func_80031824(rec), returns 1. Otherwise *result = func_8004B414(rec), returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *result) {
-    func_8002FEA4((u8 *)obj, (s32) obj->vel_x, (s32) obj->vel_y, 0);
+    Actor_move_by_heading((u8 *)obj, (s32) obj->vel_x, (s32) obj->vel_y, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *)obj);
         return 1;
@@ -433,11 +433,11 @@ void Stg_npc_rise_away_step(StgRec *r) {
 }
 
 /* State-0 init, run by the object-loop handler Stg_init_and_run_object_b while f08 is 0: f00 |= 2, the model set-up
- * func_8002F9C4(rec, 0), scale 0x200 and colour 0x4210, animation 0 (func_800322A8), then f08++. Same family as
+ * Table_lookup_entry_stage(rec, 0), scale 0x200 and colour 0x4210, animation 0 (func_800322A8), then f08++. Same family as
  * Flutter_init_actor_model_anim_0_a (text_801022D4.c) (relocation-masked match); Flutter_init_actor_model_a/_b are this init without the animation. */
 void Flutter_init_actor_model_anim_0_b(StgRec *obj) {
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     func_800322A8((u8 *)obj, 0, 0);
@@ -470,11 +470,11 @@ void Flutter_step_linked_actor_anim_08(StgRec *obj) {
     }
 }
 
-/* Calls Flutter_linked_actor_animation_handlers[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). */
+/* Calls Flutter_linked_actor_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec +0x1C, rec pos), func_80032488(rec). */
 void Stg_actor_run_step_and_animate_b(StgRec *obj) {
     PS1_FN(StgFn, Flutter_linked_actor_animation_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
-        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
+        Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(obj);
     }
 }
@@ -488,11 +488,11 @@ void Stg_init_and_run_object_b(ObjHdr *header) {
 }
 
 /* State-0 init, run by the object-loop handler St1b_step_scene_cue_actor while f08 is 0: f00 |= 2, the model set-up
- * func_8002F9C4(rec, 0), scale 0x200 (f158 = 0x02000200, scale z 0x200), colour 0x4210, then f08++.
+ * Table_lookup_entry_stage(rec, 0), scale 0x200 (f158 = 0x02000200, scale z 0x200), colour 0x4210, then f08++.
  * Flutter_init_actor_model_b (text_80106810.c) is the same code. */
 void Flutter_init_actor_model_a(StgRec *obj) {
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f08 = obj->f08 + 1;
@@ -572,7 +572,7 @@ void St1b_start_animation_1B(StgRec *obj) {
 void Flutter_step_scene_actor_cue(StgRec *actor) {
     PS1_FN(StgFn, Flutter_scene_actor_cue_handlers[actor->f09])(actor);
     if (actor->f0D == 0) {
-        func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
+        Math_round_fixed_to_s16(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(actor);
     }
     if (actor->f0C != 0) {
@@ -624,7 +624,7 @@ void Flutter_init_facing_dialogue_actor(u8 *record) {
     /* the call is repeated in each arm and in the condition, as the original does (a single local does not compile to this) */
     actor->f64 = ((s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) ? ((u32)-(s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3)
                                                               : ((s16)func_80031BEC((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3);
-    func_8002F9C4((u8 *)actor, 0);
+    Table_lookup_entry_stage((u8 *)actor, 0);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->f15E = 0x4210;

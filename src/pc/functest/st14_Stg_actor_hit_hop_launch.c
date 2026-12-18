@@ -28,10 +28,10 @@ void functest_st14_Stg_actor_hit_hop_launch(void) {
         r->f74=active?0x80:0; r->f09=mode==0?6:mode==1?5:7; r->state=state?255:4;
         want_x=flag?0:-31; want_y=29; want_z=flag?0:-23;
         if(!active) { want_x=64; want_y=mode==0?-224:-160; }
-        called=0; ft_hook_func_8002FEA4=move;
+        called=0; ft_hook_Actor_move_by_heading=move;
         if (member == 0) st14__Stg_actor_hit_hop_launch(r);
         else st1a__Stg_actor_hit_hop_launch(r);
-        ft_hook_func_8002FEA4=NULL;
+        ft_hook_Actor_move_by_heading=NULL;
         FT_CHECK(called==1 && r->f74==1 && r->vel_x==want_x && r->vel_z==want_z);
         FT_CHECK(r->vel_y==106 && r->accel_y==-17);
         FT_CHECK(r->state==(u8)((state?255:4)+(active?0:1)));

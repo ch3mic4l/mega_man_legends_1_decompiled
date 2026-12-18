@@ -66,7 +66,7 @@ void Stg_walker_step(StgRec *obj) {
                 func_800322A8((u8 *)obj, 1, 0);
             }
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         hit = func_8004B414((u8 *)obj);
         Stg_walker_fall_to_ground(obj, hit);
         limit = obj->f0D;
@@ -117,7 +117,7 @@ void Stg_walker_step(StgRec *obj) {
             break;
         }
     case 15:
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         sub->countdown = sub->countdown - 1;
         if (sub->countdown == 0) {
@@ -238,7 +238,7 @@ void Stg_walker_enter_step(StgRec *obj) {
 
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
- * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
+ * and resets to state 0 when fA7 < 0. Calls Actor_move_by_heading, func_8004B414, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
  * The same function as st10's Stg_walker_slide_on_player_heading (identical asm: tools/families.py).
  * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
 void Stg_walker_slide_on_player_heading(StgRec *rec) {
@@ -269,7 +269,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
             }
             break;
         }
-        func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
         contact = func_8004B414((u8 *)rec);
         if (contact != 0) {
             Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
@@ -306,7 +306,7 @@ extern s16 Fade_timer;
  1: player f448 = 0x30, f09++, then continues into 2.
  2: if Fade_timer == 0: Player_post_request(rec pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; the halfword at +0x34C = 0xB4; pos = player pos; pos2 = pos; the 6 bytes at +0x36C = pos2; fix = player fix; fix2 = fix; pos.y -= 0x32; f09++.
  3: the halfword at +0x34C -= 1; if it is 0: f09++; continues into 4.
- 4: func_8002FEA4(rec, f44, 0, 0); Stg_walker_fall_to_ground(rec, func_8004B414(rec)); if D_800987B0[0] == 0: Actor_work_clear(player), player f00 |= 2, Sce_flag_set(0x239), f08 = 1, f09 = 0.
+ 4: Actor_move_by_heading(rec, f44, 0, 0); Stg_walker_fall_to_ground(rec, func_8004B414(rec)); if D_800987B0[0] == 0: Actor_work_clear(player), player f00 |= 2, Sce_flag_set(0x239), f08 = 1, f09 = 0.
  Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *obj) {
     PL_WORK *pl;
@@ -366,7 +366,7 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         }
         /* fallthrough */
     case 4:
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         if (D_800987B0[0] == 0) {
             Actor_work_clear((u8 *)pl);
@@ -601,7 +601,7 @@ extern u8 Flutter_slot5_pair_12_default_cues[];
  * Scene 0x48 uses its own list pair. Other scenes use the default pair. */
 void Flutter_init_actor_vertex_cues(StgRec *actor) {
     actor->f00 |= 2;
-    func_8002F9C4((u8 *)actor, NULL);
+    Table_lookup_entry_stage((u8 *)actor, NULL);
     if (Scene_mode == 0x48) {
         Flutter_slot5_pair_10_cue_cursor = PS1_A(Flutter_slot5_pair_10_scene_48_cues);
         Flutter_slot5_pair_12_cue_cursor = PS1_A(Flutter_slot5_pair_12_scene_48_cues);
@@ -651,11 +651,11 @@ void Stg_start_animation_13(StgRec *obj) {
 }
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The first of the two st1b copies (the suffix rule, docs/naming.md). */
-/* Calls Flutter_scheduled_animation_handlers[f09](rec). If f0D == 0: func_80030150(rec +0x1C, rec pos), func_80032488(rec). Then Stg_trigger_slot5_vertex_scripts(rec). */
+/* Calls Flutter_scheduled_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec +0x1C, rec pos), func_80032488(rec). Then Stg_trigger_slot5_vertex_scripts(rec). */
 void Stg_step_scheduled_animation(StgRec *obj) {
     PS1_FN(StgFn, Flutter_scheduled_animation_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
-        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
+        Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(obj);
     }
     Stg_trigger_slot5_vertex_scripts(obj);
@@ -695,7 +695,7 @@ void Flutter_init_talk_actor(StgRec *actor) {
     actor->f09 = 0;
     actor->f00 |= 2;
     ((StgTabRec *)actor->f4E0)->f0A = actor->f56;
-    func_8002F9C4((u8 *)actor, 0);
+    Table_lookup_entry_stage((u8 *)actor, 0);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     func_800322A8((u8 *)actor, 0, 0);
@@ -989,7 +989,7 @@ extern u8 Flutter_slot6_pair_12_default_cues[];
  * entry and initializes the actor's draw flags, scale and colour. */
 void Flutter_init_scene_animation_tracks(StgRec *actor) {
     actor->f00 |= 2;
-    func_8002F9C4((u8 *)actor, NULL);
+    Table_lookup_entry_stage((u8 *)actor, NULL);
     if (Scene_mode == 0x48) {
         Flutter_slot6_pair_10_cue_cursor = PS1_A(Flutter_slot6_pair_10_scene_48_cues);
         Flutter_slot6_pair_12_cue_cursor = PS1_A(Flutter_slot6_pair_12_scene_48_cues);
@@ -1016,7 +1016,7 @@ void Flutter_step_actor_walk_anim_02(StgRec *actor) {
         func_800322A8((u8 *)actor, 2, 0);
         actor->state++;
     }
-    func_8002FEA4((u8 *)actor, 0x3D, 0, 0);
+    Actor_move_by_heading((u8 *)actor, 0x3D, 0, 0);
 }
 
 /* The copy of st18 Stg_start_animation_3: animation 0x3 once at state 0.

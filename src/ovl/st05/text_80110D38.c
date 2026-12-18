@@ -64,7 +64,7 @@ void Stg_run_row_handler(StgHdlRec *arg0);
 void St05_idle_shared_title_cue(TitleCtl *arg0);
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
@@ -209,7 +209,7 @@ void St05_scene_cue_message_78_then_fade(TitleCtl *h);
 void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 extern s32 St05_message_78_scene_cues;
 void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
@@ -280,7 +280,7 @@ extern u32 St05_hopper_b_handlers[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 St05_hopper_b_collision_bounds[];
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_C644(StgRec *h);
@@ -749,10 +749,10 @@ void Stg_npc_turn_back_after_hits(StgRec *obj, s32 hit_flags) {
 
 s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4(rec, f44, f46, 0); when Map_test_point_outside(pos) != 0, func_80031824 and returns 1; otherwise *out = func_8004B414(rec) and returns 0.
+/* Actor_move_by_heading(rec, f44, f46, 0); when Map_test_point_outside(pos) != 0, func_80031824 and returns 1; otherwise *out = func_8004B414(rec) and returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *obj, u32 *out) {
-    func_8002FEA4((u8 *) obj, (s32) obj->vel_x, (s32) obj->vel_y, 0);
+    Actor_move_by_heading((u8 *) obj, (s32) obj->vel_x, (s32) obj->vel_y, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
         func_80031824((u8 *) obj);
         return 1;
@@ -898,7 +898,7 @@ void Stg_update_actor_and_companion(ObjHdr *header) {
     if (work->flags & 0x80) {
         PS1_P_LOW(StgRec, work->companion)->f1C = (u32)actor->f180[0].vx << 16;
         PS1_P_LOW(StgRec, work->companion)->f24 = (u32)actor->f180[0].vz << 16;
-        func_80030150(((StgMotionArr *)PS1_P_LOW(StgRec, work->companion))->fix.values, ((StgMotionArr *)PS1_P_LOW(StgRec, work->companion))->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)PS1_P_LOW(StgRec, work->companion))->fix.values, ((StgMotionArr *)PS1_P_LOW(StgRec, work->companion))->pos.values);
     }
     if ((actor->f00 & 1) && (work->flags & 8)) {
         work->pos = *(St05P8 *)&actor->f180[0];
@@ -934,7 +934,7 @@ void St05_init_near_object_with_companion(StgRec *obj) {
     obj->f03 = obj->f03 & 0x1F;
     obj->f56 = ((u32)obj->f0C << 9) & 0xE00;
     obj->f0C = obj->f0C & 0xF0;
-    func_8002F9C4((u8 *)obj, &obj->f03);
+    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     sub->f4.w = 0;
@@ -997,7 +997,7 @@ void St05_init_near_object_with_companion(StgRec *obj) {
         PS1_P(StgRec, sub->companion)->f1C = (u32)obj->f180[0].vx << 16;
         PS1_P(StgRec, sub->companion)->f20 = ((u32)(s32)obj->f180[0].vy - 0x180u) << 16;
         PS1_P(StgRec, sub->companion)->f24 = (u32)obj->f180[0].vz << 16;
-        func_80030150(((StgMotionArr *)PS1_P(StgRec, sub->companion))->fix.values, ((StgMotionArr *)PS1_P(StgRec, sub->companion))->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)PS1_P(StgRec, sub->companion))->fix.values, ((StgMotionArr *)PS1_P(StgRec, sub->companion))->pos.values);
         ((StgMove *)PS1_P(StgRec, sub->companion))->rot = ((StgMove *)obj)->rot;
     }
 }

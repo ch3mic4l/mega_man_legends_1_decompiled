@@ -35,13 +35,13 @@ extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
 extern s8 D_800C356D[];
 void Backdrop_load_layers(u32 *tab);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st1d's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list;
- * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_clear_entry_word follow. */
+ * D_800B55FE is set to 1; then the spawn list (Stage_spawn_entry_list), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_clear_entry_word follow. */
 /* PS1EXACT(M27/P5): STAGE_RECT_* uses a fixed game address and reads byte storage as a word. */
 void Stg_entry_setup(void) {
     s32 off;
@@ -67,7 +67,7 @@ void Stg_entry_setup(void) {
     extra = &St1d_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, Subcity_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(u8, Subcity_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&Subcity_environment_blocks[Subcity_entry_environment_block_indices[entry] * 8], &Subcity_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
@@ -183,7 +183,7 @@ void St1d_init_actor_and_child(StgRec *actor) {
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->f00 |= 2;
-    func_8002F9C4((u8 *)actor, NULL);
+    Table_lookup_entry_stage((u8 *)actor, NULL);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is set again below */
     actor->f08 = 1;
@@ -413,7 +413,7 @@ void Stg_dispatch_f0B_handler(StgRec *rec) {
 extern u8 Subcity_path_row_kinds[];
 
 /* Per-frame step of the same kind of stage object as Stg_path_step_by_angle, walking the table rows by position (+0x14/+0x18 against the row's halfwords
- * at Subcity_path_row_x and Subcity_path_row_z) instead of by angle. It moves the object by func_8002FEA4 (offset +0x44 times 16), restarts animation 0 when the frame counter at
+ * at Subcity_path_row_x and Subcity_path_row_z) instead of by angle. It moves the object by Actor_move_by_heading (offset +0x44 times 16), restarts animation 0 when the frame counter at
  * +0x42C reaches 0x140 (counting from 0x100 to 0x140 otherwise), and, by the direction halfword at +0x64, takes the row's kind (byte 0, mode 0 or 1): once the
  * position has reached the row's, Stg_path_load_row_and_target loads the next row and the row index (+0x438), the byte at +9, the angle at +0x428 and the animation (1 or 4)
  * are set, while the flag at +0x52 of the group may instead flip the direction or move the row index to a fixed row. */
@@ -430,7 +430,7 @@ void Stg_path_step_by_position(StgRec *record) {
         return;
     }
     animated_actor = (StgRec *)func_80036294(path->f59);
-    func_8002FEA4((u8 *)record, (u32)(s32)record->vel_x << 4, 0, 0);
+    Actor_move_by_heading((u8 *)record, (u32)(s32)record->vel_x << 4, 0, 0);
     anim_frame = path->f42C;
     if (anim_frame == 0x140) {
         path->f42C = 0;
@@ -1474,7 +1474,7 @@ void Stg_obj_links_update(ObjHdr *h) {
         ((StgMove *)obj)->fix.y = (u32)(s32)((StgMove *)obj)->pos.y << 16;
         ((StgMove *)obj)->fix.z = (u32)(s32)((StgMove *)obj)->pos.z << 16;
         obj->f56 = (sub->f3C + obj->f56) & 0xFFF;
-        func_8002FEA4((u8 *)obj, 0, -0x200, Subcity_child_side_offsets[sub->f4C]);
+        Actor_move_by_heading((u8 *)obj, 0, -0x200, Subcity_child_side_offsets[sub->f4C]);
         /* the child is looked up again for each store: one shared pointer compiles to a different, shorter sequence */
         child = PS1_P(u8, sub->f44[sub->f4C]);
         *(u16 *)(child + 0x1C) = ((StgMove *)obj)->pos.x; /* PS1-layout */
@@ -1501,7 +1501,7 @@ typedef struct {
 } St1dLinks;
 PS1_LAYOUT(St1dLinks, 8);
 
-/* First-mode handler of a stage record: func_8002F9C4, the scale, colour and group constants, Chase_init on +0x34C with byte 0xF of
+/* First-mode handler of a stage record: Table_lookup_entry_stage, the scale, colour and group constants, Chase_init on +0x34C with byte 0xF of
  * its kind row (D_80098844[f02]), and three records found by func_80036294 (by f0D, then by the first one's bytes +0xD and +0xE) stored
  * at +0x368, +0x36C and f370. f6E/fB0/fB2 = the row's byte 8 * 0x10, f78 = St1d_linked_object_ground_probe_vector, mode 1, animation 0. The records are not known. */
 void Stg_obj_init_links(StgRec *obj) {
@@ -1515,7 +1515,7 @@ void Stg_obj_init_links(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is set again below */
     obj->f328 = 0x26;

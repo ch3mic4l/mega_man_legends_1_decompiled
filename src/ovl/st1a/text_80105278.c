@@ -137,7 +137,7 @@ void MainGate_finish_finale_scene(StgRec *event) {
     switch (event->f05) {
     case 0:
         if (Fade_timer == 0) {
-            func_8002EE90(0x156, 0x80);
+            Pool_apply_flags(0x156, 0x80);
             Actor_work_clear(D_800B51B0);
             D_800B525C = 0;
             D_800B5318 = 0;
@@ -1191,7 +1191,7 @@ void Stg_actor_setup(StgRec *rec) {
     ((StgMove *)rec)->ang.x = 0;
     ((StgMove *)rec)->ang.y = 0;
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -1416,7 +1416,7 @@ void Stg_actor_wander_walk(StgRec *rec) {
             Sound_queue_command_at(0xB0, &rec->pos);
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
-        func_8002FEA4((u8 *)rec, 0x34, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x34, 0, 0);
         *(s32 *)(group + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;

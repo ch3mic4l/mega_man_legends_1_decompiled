@@ -75,12 +75,12 @@ void functest_st03_Stg_step_forest_dialog_lead(void){
     static const s32 turns[]={0,1,-1,0x8000};
     u8 *saved=malloc(PS1_RAM_SIZE);FtGenHook *old=ft_gen_hook;
     FtProbeRec *oh=ft_hook_func_80048E6C;
-    FtMove *om=ft_hook_func_8002FEA4;FtSound *os=ft_hook_Sound_queue_command_at;
+    FtMove *om=ft_hook_Actor_move_by_heading;FtSound *os=ft_hook_Sound_queue_command_at;
     FtSoundWord *ow=ft_hook_Sound_queue_command_at_word;FtFree *of=ft_hook_func_80031824;
     u32 flags=D_80098A58;u8 oldgate=D_800C4C51;
     unsigned state,t,b,g,m,v,i;want=malloc(PS1_RAM_SIZE);FT_CHECK(saved && want);
     if(!saved || !want){free(saved);free(want);return;}memcpy(saved,ps1ram,PS1_RAM_SIZE);
-    ft_gen_hook=observe;ft_hook_func_80048E6C=NULL;ft_hook_func_8002FEA4=move;ft_hook_Sound_queue_command_at=sound;
+    ft_gen_hook=observe;ft_hook_func_80048E6C=NULL;ft_hook_Actor_move_by_heading=move;ft_hook_Sound_queue_command_at=sound;
     ft_hook_Sound_queue_command_at_word=NULL;ft_hook_func_80031824=release;
     for(state=0;state<256;state++)for(t=0;t<8;t++)for(b=0;b<2;b++)for(g=0;g<3;g++)for(m=0;m<2;m++){
         v=(t+b+g+m)&3;turn=turns[v];height=v==0?-1:v==1?0x8000:v==2?0x7fffffff:INT32_MIN;
@@ -91,7 +91,7 @@ void functest_st03_Stg_step_forest_dialog_lead(void){
         st03__Stg_step_forest_dialog_lead(ps1ram+REC);
         FT_CHECK(next==count && !memcmp(ps1ram,want,PS1_RAM_SIZE));
     }
-    ft_gen_hook=old;ft_hook_func_80048E6C=oh;ft_hook_func_8002FEA4=om;ft_hook_Sound_queue_command_at=os;
+    ft_gen_hook=old;ft_hook_func_80048E6C=oh;ft_hook_Actor_move_by_heading=om;ft_hook_Sound_queue_command_at=os;
     ft_hook_Sound_queue_command_at_word=ow;ft_hook_func_80031824=of;
     D_80098A58=flags;D_800C4C51=oldgate;memcpy(ps1ram,saved,PS1_RAM_SIZE);
     free(saved);free(want);

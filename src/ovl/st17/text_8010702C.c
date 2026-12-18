@@ -45,7 +45,7 @@ extern u32 St17_first_script_cursor_scripts[];
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
 extern u32 St17_second_script_cursor_scripts[];
 void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *, s32, s32);
 void Stg_start_first_script_cursor_b(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor_b(void *arg0, StgInitB *arg1, s32 arg2);
@@ -55,7 +55,7 @@ void Stg_step_model_row_script_pair_33_37_b(u8 *rec, void *cur);
 extern s32 D_800C4C58;
 
 /* State handler. Copies pos, fix, rot to pos2, fix2, rot2 and fAC to fAD (unsigned), then switches on f08 with t = rec + 0x4E0.
- * 0: f00 |= 2, func_8002F9C4(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 6, fAD = 0xFF, f78 = 0, t f02 = 0x37, t f00 = 0, Stg_start_first_script_cursor_b(rec, t, 0), Stg_start_second_script_cursor_b(rec, t, 0), f08++, then as 1.
+ * 0: f00 |= 2, Table_lookup_entry_stage(rec, 0), f158/f15C/f15E = 0x02000200/0x200/0x4210, fAC = 6, fAD = 0xFF, f78 = 0, t f02 = 0x37, t f00 = 0, Stg_start_first_script_cursor_b(rec, t, 0), Stg_start_second_script_cursor_b(rec, t, 0), f08++, then as 1.
  * 1: f08++ when t f00 == 0x92. 2: fAC = 7, t f02 = 0, f08++. 3: f08++ when fA7 == -1. 4: fAC = 8, f08++. 5: nothing.
  * Then t f00 += 1 and, by Scene_work.f10 (the scene counter, D_800C4C58): 0x1E, 0x37, 0x91: Stg_start_second_script_cursor_b(rec, t, 1); 0x87: Stg_start_first_script_cursor_b(rec, t, 1) and Stg_start_second_script_cursor_b(rec, t, 0); 0x2D, 0xAF: Stg_start_second_script_cursor_b(rec, t, 0).
  * Then Stg_step_model_row_script_pair_33_37_b(rec, t). If fAC differs from fAD, func_800322A8(rec, fAC, t f02); else func_80032488(rec). */
@@ -72,7 +72,7 @@ void St17_group_06_step_clips_and_cued_scripts(ObjHdr *h) {
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
-        func_8002F9C4((u8 *)obj, 0);
+        Table_lookup_entry_stage((u8 *)obj, 0);
         obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
@@ -296,7 +296,7 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
     switch (actor->f08) {
     case 0:
         actor->f00 |= 2;
-        func_8002F9C4((u8 *)actor, 0);
+        Table_lookup_entry_stage((u8 *)actor, 0);
         actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
         actor->f15E = 0x4210;
@@ -316,7 +316,7 @@ void St17_group_06_step_motion_and_timed_text(ObjHdr *header) {
         actor->f08 += 1;
         /* fall through */
     case 3:
-        func_8002FEA4((u8 *)actor, actor->vel_z, 0, 0);
+        Actor_move_by_heading((u8 *)actor, actor->vel_z, 0, 0);
         func_80032488(actor);
         break;
     case 1:
@@ -378,7 +378,7 @@ void St17_init_timed_paired_script_actor(StgRec *obj) {
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f00 |= 0x2;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     func_800322A8((u8 *)obj, 1, 0);
     Stg_init_script_pair_cursor(obj, (StgTabRec *)obj->f4E0, 6);
     obj->f0D = 0;
@@ -496,7 +496,7 @@ void St17_group_09_step_early_scene_scripts(ObjHdr *header) {
     switch (actor->f08) {
     case 0:
         actor->f00 |= 2;
-        func_8002F9C4((u8 *)actor, 0);
+        Table_lookup_entry_stage((u8 *)actor, 0);
         actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is stored again next, as in the original */
         actor->f15E = 0x4210;
@@ -632,7 +632,7 @@ void St17_group_09_step_scene_scripts(ObjHdr *h) {
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
-        func_8002F9C4((u8 *)obj, 0);
+        Table_lookup_entry_stage((u8 *)obj, 0);
         obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
@@ -835,7 +835,7 @@ void St17_group_09_step_timed_text(ObjHdr *h) {
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
-        func_8002F9C4((u8 *)obj, 0);
+        Table_lookup_entry_stage((u8 *)obj, 0);
         obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* the word store, then f15E on top: both stay for the match (a single final word changes code generation) */
         obj->f15E = 0x4210;
@@ -887,7 +887,7 @@ void St17_step_gated_clip_01_actor(ObjHdr *header) {
     switch (((StgRec *)header)->f08) {
     case 0:
         ((StgRec *)header)->f00 |= 2;
-        func_8002F9C4((u8 *)header, 0);
+        Table_lookup_entry_stage((u8 *)header, 0);
         ((StgRec *)header)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
         ((StgRec *)header)->f15E = 0x4210;
@@ -913,7 +913,7 @@ void St17_step_gated_clip_01_actor(ObjHdr *header) {
 void St17_step_clip_00_actor(ObjHdr *hdr) {
     if (((StgRec *)hdr)->f08 == 0) {
         ((StgRec *)hdr)->f00 |= 0x2;
-        func_8002F9C4((u8 *)hdr, NULL);
+        Table_lookup_entry_stage((u8 *)hdr, NULL);
         ((StgRec *)hdr)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)hdr, 0x200, 0x4210);
         ((StgRec *)hdr)->f78 = 0;
@@ -955,14 +955,14 @@ void Stg_step_scene_model_scripts_and_animation(ObjHdr *h) {
 void Stg_start_first_script_cursor_e(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor_e(void *arg0, StgInitB *arg1, s32 arg2);
 
-/* St17_scene_model_script_states[0], the init step before St17_step_multi_phase_scene_actor (step 1): marks the record live, looks its entry up (func_8002F9C4), sets scale and colour,
+/* St17_scene_model_script_states[0], the init step before St17_step_multi_phase_scene_actor (step 1): marks the record live, looks its entry up (Table_lookup_entry_stage), sets scale and colour,
  * animation 9, clears the first two halfwords of the StgInit cursor record it is given and starts its two scripts
  * (Stg_start_first_script_cursor_e index 6, Stg_start_second_script_cursor_e index 9), then moves to step 1 (f08++, f09 = 0). */
 void St17_init_multi_phase_scene_actor(StgRec *rec, void *unused, void *cursor_arg) {
     StgInit *cursor = cursor_arg;
 
     rec->f00 |= 0x2;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0); /* f15E is stored again next, as in the original */
     rec->f15E = 0x4210;

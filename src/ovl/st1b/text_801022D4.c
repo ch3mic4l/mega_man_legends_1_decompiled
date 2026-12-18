@@ -38,7 +38,7 @@ extern u8 D_800C3570;
 extern u8 D_800C3571;
 
 /* Sequence driven by the byte f04, one step per call. 0: Fade_start_task(0xA). 1: when
- * func_80042238(player) is nonzero, clears mask 0x03 of pl->f00, calls func_8002EE90(0x56, 0x80)
+ * func_80042238(player) is nonzero, clears mask 0x03 of pl->f00, calls Pool_apply_flags(0x56, 0x80)
  * and Cd_enqueue_4_id(0x20000020). 2: when Cd_is_reading() is nonzero, stores 0x14 in the word at
  * +0xC. 3: counts that word down and at 0 calls Fade_start_task(2). 4: Flutter_begin_ending_departure(record). 5:
  * when Fade_timer is 0 and the byte at the address held in fA4 is 0xFF, calls Fade_start_task(0xB).
@@ -59,7 +59,7 @@ void Flutter_step_ending_departure(StgRec *obj) {
 
         if (func_80042238((u8 *)pl) != 0) {
             pl->f00 &= 0xFC;
-            func_8002EE90(0x56, 0x80);
+            Pool_apply_flags(0x56, 0x80);
             Cd_enqueue_4_id(0x20000020);
             obj->f04++;
         }
@@ -120,7 +120,7 @@ void Stg_near_actor_run(ObjHdr *hdr) {
 
 /* Set-up of a "near actor", a stage object that is stepped, drawn and tested for collision only while the player is near (every stage overlay with such
  * objects carries a copy of this function and of Stg_near_actor_step; identical asm: tools/families.py). Sets bit 1 of the flag byte f00 and registers the record
- * with func_8002F9C4 (passing the address of f03 when f03 is non-zero, else 0; what that does is not read). The kind f02 picks two 16-bit size words: f158 holds
+ * with Table_lookup_entry_stage (passing the address of f03 when f03 is non-zero, else 0; what that does is not read). The kind f02 picks two 16-bit size words: f158 holds
  * the pair and f15C the second one (kind 0x26: 0x1D7; 0x24, 0x30, 0x42, 0x53, 0x5C, 0x44: 0x21A; 0x5E: 0x1C0 and 0x180; any other kind: 0x200). Sets the tint
  * f15E to 0x4210. Fills the block at 0x348 (StgSub348): flags = 2, f8 = 0, the half-width f368 of the near box (0x2710 when bit 4 of f0D is set, else 0x1388), a
  * copy of the position and the heading f56. Then points f10 at a stage-local table, clears f54, f58, f44, f48, f6E, fB0, fB2 and f78, sets f08 = 1 (the state
@@ -133,9 +133,9 @@ void Stg_near_actor_init(StgRec *actor) {
 
     actor->f00 |= 2;
     if (actor->f03 != 0) {
-        func_8002F9C4((u8 *)actor, &actor->f03);
+        Table_lookup_entry_stage((u8 *)actor, &actor->f03);
     } else {
-        func_8002F9C4((u8 *)actor, 0);
+        Table_lookup_entry_stage((u8 *)actor, 0);
     }
     kind = actor->f02;
     if (kind == 0x26) {
@@ -358,12 +358,12 @@ void Stg_near_mode1_pick(StgRec *obj) {
 }
 
 /* State 2 of near-actor mode 1 (the table of Stg_near_mode1_run): walks one frame of the leg.
- * Calls func_8002FEA4(record, f44, 0, 0), then counts f35E down. At 0: f64 = (f0F & 0xF when f35C
+ * Calls Actor_move_by_heading(record, f44, 0, 0), then counts f35E down. At 0: f64 = (f0F & 0xF when f35C
  * is nonzero, else f0F >> 4) << 8 and state = 5. Otherwise counts f350 down; at 0 sets state = 1;
  * else when Stg_player_in_front_box(record, 0x40, 0x64) is nonzero sets fAC = Stg_near_stand_anim(f02), f350 =
  * 0x3C and state = 9. */
 void Stg_near_mode1_walk(StgRec *obj) {
-    func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
     if (--obj->f35E == 0) {
         /* NEEDED (formlint plain variants): reread obj->f0F x2 cached in a new local of the field's
          * own type: 12 differing lines, size 228 -> 216 B.
@@ -595,7 +595,7 @@ void Stg_near_mode2_pick(StgRec *rec) {
  * the words at +0x1C, +0x20 and +0x24 are set to pos x, y and z shifted left by 16. Otherwise,
  * when f362 is nonzero, the tail halfword at +0x14 is 0 and the one at +0x18 is 1: f56 = (tail
  * +0xA + 0x800) & 0xFFF and the same position copy and shift is done from the tail position at
- * +0xC. Then calls func_8002FEA4(record, f44, 0, 0) and counts the tail halfword at +0x18 down. At
+ * +0xC. Then calls Actor_move_by_heading(record, f44, 0, 0) and counts the tail halfword at +0x18 down. At
  * zero there, f64 = (f56 + 0x800) & 0xFFF, tail halfword at +0x16 = 1 - itself, state = 1.
  * Otherwise counts the tail halfword at +0x8 down; at 0 sets state = 1, else when
  * Stg_player_in_front_box(record, 0x40, 0x64) is nonzero sets fAC = Stg_near_stand_anim(f02), that countdown =
@@ -627,7 +627,7 @@ snap:
         }
     }
 step:
-    func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
     tail->f18--;
     if (tail->f18 == 0) {
         obj->f64 = (obj->f56 + 0x800) & 0xFFF;
@@ -649,7 +649,7 @@ step:
  * Bearing_step_toward_angle returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
  * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets Stg_near_stand_anim(f02),
- * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
+ * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and Actor_move_by_heading is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj) {
     StgSubTail *tail;
@@ -674,7 +674,7 @@ void Stg_turn_step(StgRec *obj) {
         return;
     }
     obj->f56 = (obj->f56 + (s16)turn) & 0xFFF;
-    func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
 }
 
 /* State 4 of near-actor mode 2 (the table of Stg_near_mode2_run); the same code as Stg_near_mode1_wait.
@@ -820,7 +820,7 @@ void Stg_wander_pick(StgRec *obj) {
 /* State 2 of the wander mode: walks along the heading, kept inside the home box (at an edge it mirrors the heading and turns, state 5) until the countdown f350 ends; a player in front ends it (state 1, or for kind 0x2A the turn away, state 6).
  * When Stg_player_in_front_box(record, 0x40, 0x64) returns nonzero in its low byte, returns after one of two
  * cases. With f02 == 0x2A, f360 = the old state, f362 = (u8)fAC and state = 6. For any other f02,
- * state = 1. Otherwise calls func_8002FEA4(record, f44, 0, 0), then clamps pos.x to f354.x +/-
+ * state = 1. Otherwise calls Actor_move_by_heading(record, f44, 0, 0), then clamps pos.x to f354.x +/-
  * f35C and pos.z to the halfword at +0x358 +/- f35E. A clamp sets state = 5, adds 0xA to f350 and
  * sets a heading target in f64 (0x1000 - f56 for x, (0x800 - f56) & 0xFFF for z) and f366 = 2.
  * Then stores pos x, y and z shifted left by 16 in the words at +0x1C, +0x20 and +0x24 and counts
@@ -856,7 +856,7 @@ void Stg_wander_walk(StgRec *obj) {
         obj->state = 1;
         return;
     }
-    func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
     lo = obj->f354.x;
     half = obj->f35C;
     cur = obj->pos.x;
@@ -913,7 +913,7 @@ void Stg_wander_wait(StgRec *hdr) {
 /* State 4 of the wander mode: walks in a circle (heading + 0x80 a frame) until the countdown f350 ends; a player in front starts the turn away (state 6).
  * When Stg_player_in_front_box(record, 0x40, 0x64) is nonzero: f360 = state, f362 = (u8)fAC, state = 6 and
  * fAC = Stg_near_stand_anim(f02). Otherwise counts f350 down (at 0 sets state = 1), then calls
- * func_8002FEA4(record, f44, 0, 0) and adds 0x80 to f56 modulo 0x1000; those last two run whether
+ * Actor_move_by_heading(record, f44, 0, 0) and adds 0x80 to f56 modulo 0x1000; those last two run whether
  * or not the countdown reached 0. */
 void Stg_wander_circle(StgRec *obj) {
     if (Stg_player_in_front_box(obj, 0x40, 0x64)) {
@@ -928,7 +928,7 @@ void Stg_wander_circle(StgRec *obj) {
         if (--obj->f350 == 0) {
             obj->state = 1;
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         obj->f56 = (obj->f56 + 0x80) & 0xFFF;
     }
 }
@@ -1540,7 +1540,7 @@ void Flutter_step_group_actor_animation(ObjHdr *header) {
  * starting Y for the next step. */
 void Flutter_init_bobbing_actor(StgRec *actor, u16 *base_y) {
     actor->f00 |= 0x42;
-    func_8002F9C4((u8 *)actor, 0);
+    Table_lookup_entry_stage((u8 *)actor, 0);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     actor->f78 = 0;
@@ -1563,7 +1563,7 @@ void Flutter_step_bobbing_actor(StgRec *actor, u16 *base_y) {
     phase = actor->f0C + 1;
     actor->f0C = phase;
     actor->f20 = (s32) ((u32)(rsin((s32)((u32)phase << 0x18) >> 0x12) * 0x140) + ((u32)(s16)*base_y << 0x10));
-    func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
+    Math_round_fixed_to_s16(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values); /* PS1-layout: three words from 0x1C */
 }
 
 /* Calls func_80031824(record). */
@@ -1572,11 +1572,11 @@ void St1b_defer_record_3C0_free_50E8(StgRec *obj, u16 *unused_group) {
 }
 
 /* State-0 init, run by the object-loop handler Stg_init_and_run_object while f08 is 0: f00 |= 2, the model set-up
- * func_8002F9C4(rec, 0), scale 0x200 and colour 0x4210, animation 0 (func_800322A8), then f08++. Same family as
+ * Table_lookup_entry_stage(rec, 0), scale 0x200 and colour 0x4210, animation 0 (func_800322A8), then f08++. Same family as
  * Flutter_init_actor_model_anim_0_b (text_801054DC.c) (relocation-masked match); Flutter_init_actor_model_a/_b are this init without the animation. */
 void Flutter_init_actor_model_anim_0_a(StgRec *obj) {
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     func_800322A8((u8 *)obj, 0, 0);
@@ -1625,12 +1625,12 @@ void Flutter_step_group_actor_vertical_drop(StgRec *actor) {
     }
 }
 
-/* Calls Flutter_group_actor_mode_handlers[f09](record). Then when f0D is 0: func_80030150(the three words at +0x1C, pos)
+/* Calls Flutter_group_actor_mode_handlers[f09](record). Then when f0D is 0: Math_round_fixed_to_s16(the three words at +0x1C, pos)
  * and func_80032488(record). */
 void Stg_actor_run_step_and_animate_a(StgRec *obj) {
     PS1_FN(StgFn, Flutter_group_actor_mode_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
-        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
+        Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(obj);
     }
 }
@@ -1671,7 +1671,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
 }
 
 extern u8 St1b_talk_npc_collision_bounds[];
-/* Init of a stage object (kind not known): mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210, f64 = 0x40,
+/* Init of a stage object (kind not known): mask 0x02 of f00, Table_lookup_entry_stage, the scale words and colour 0x4210, f64 = 0x40,
  * f78 = St1b_talk_npc_collision_bounds, the object put on the ground (func_80048E6C, f20 its 16.16 copy), f360 = 0xA, f44 = 0x80, f354.x = 0x80;
  * the sub-record at +0x348, f350/f352 and the work fields cleared. Same form as st0c Stg_talk_npc_setup.
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
@@ -1682,7 +1682,7 @@ void Stg_talk_npc_setup(StgRec *obj) {
     obj->rot_z = 0;
     obj->f64 = 0x40;
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, NULL);
+    Table_lookup_entry_stage((u8 *)obj, NULL);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;

@@ -310,7 +310,7 @@ void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
-void func_8002EE90(s32, s32);
+void Pool_apply_flags(s32, s32);
 void Stg_select_script_pair(s32);
 s32 func_80042238(u8 *);
 u8 *Scene_spawn_record(u8 *);
@@ -352,7 +352,7 @@ extern s16 St19_scene_eye_y_offsets[];
 void St19_step_phase_03_linked_actor_cues(StgHdlRec *h);
 void St19_spawn_kind_1F_pair(s32 mode);
 void St19_phase_05_cue_01_spawn_pair_and_restart_actors(StgHdlRec *h);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 void St19_phase_05_cue_02_spawn_pair_and_end_selector(StgHdlRec *h);
 u8 *Pool_take_class20_actor(void);
 void St19_spawn_kind_41_actor(void);
@@ -388,7 +388,7 @@ extern u8 St19_actor_cue_scene_cues[];
 extern u8 St19_actor_cue_scene_spawn_records[];
 void St19_setup_actor_cue_table(StgHdlRec *arg0);
 void Stg_run_row_handler(StgHdlRec *arg0);
-void func_8002F9C4(u8 *a, u8 *b);
+void Table_lookup_entry_stage(u8 *a, u8 *b);
 typedef struct {
     s16 f00;
     s16 f02;
@@ -447,7 +447,7 @@ void St19_step_group_09_actor_cues(ObjHdr *h) {
     sub = &((St19ScriptRec *)h)->cur;
     scene = (SceneRec *)D_800C4C48;
     if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, NULL);
+        Table_lookup_entry_stage((u8 *)h, NULL);
         ((StgRec *)h)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
         ((StgRec *)h)->f15E = 0x4210;
@@ -731,10 +731,10 @@ void St19_dispatch_actor_clip_phase(StgRec *obj) {
     PS1_FN(StgFn, St19_actor_clip_phases[obj->f09])(obj);
 }
 
-void func_8002F9C4(u8 *a, u8 *b);
+void Table_lookup_entry_stage(u8 *a, u8 *b);
 
 /* Saves the previous position, fixed-point position and rotation (pos2, fix2, rot2) and fAC in fAD. When f08 is 0:
- * func_8002F9C4, the scale (f158 x/y 0x200, f15C z 0x200 via STG_SET_SCALEZ_COLOUR, then the colour f15E 0x4210, its
+ * Table_lookup_entry_stage, the scale (f158 x/y 0x200, f15C z 0x200 via STG_SET_SCALEZ_COLOUR, then the colour f15E 0x4210, its
  * own halfword store in the asm), f78 = 0, fAC = 0, fAD = 0xFF, f08++. Then the state handler (St19_dispatch_actor_clip_phase). */
 void St19_step_group_0A_actor(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
@@ -742,7 +742,7 @@ void St19_step_group_0A_actor(ObjHdr *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     ((StgRec *)h)->prev_anim_id = ((StgRec *)h)->anim_id;
     if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, (u8 *)0);
+        Table_lookup_entry_stage((u8 *)h, (u8 *)0);
         ((StgRec *)h)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
         ((StgRec *)h)->f15E = 0x4210;
@@ -783,9 +783,9 @@ void St19_group_actor_frame_update(ObjHdr *h) {
 void Stg_select_halfword_script_pair(u8 *arg0, St19Ent *arg1, s32 arg2);
 
 /* When state is 0: f54 = 0, f56 = 0x400, f58 = 0, f158 = 0x02000200, the word at 0x15C =
- * 0x42100200, f00 |= 2, func_8002F9C4, func_800322A8(rec, 1, 0), Stg_select_halfword_script_pair on the sub-record
+ * 0x42100200, f00 |= 2, Table_lookup_entry_stage, func_800322A8(rec, 1, 0), Stg_select_halfword_script_pair on the sub-record
  * at f4E0 with index 1, f0D = 0, f09++, state++. */
-/* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once after func_8002F9C4 and func_800322A8 (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
+/* FAKEMATCH(D7): the f4E0 sub-record address is read at the top and passed once after Table_lookup_entry_stage and func_800322A8 (D7 one-use pointer, refused 2026-11-02; R2 covers one call, 2026-11-11) */
 void St19_init_group_actor_script_cursors(StgRec *r) {
     u8 *sub = r->f4E0;
 
@@ -796,7 +796,7 @@ void St19_init_group_actor_script_cursors(StgRec *r) {
         r->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
         r->f00 |= 2;
-        func_8002F9C4((u8 *)r, NULL);
+        Table_lookup_entry_stage((u8 *)r, NULL);
         func_800322A8((u8 *)r, 1, 0);
         Stg_select_halfword_script_pair((u8 *)r, (St19Ent *)sub /* PS1-layout */, 1);
         r->f0D = 0;
@@ -1180,7 +1180,7 @@ void St19_step_group_0B_actor_cues(ObjHdr *h) {
     sub = &((St19ScriptRec *)h)->cur;
     scene = (SceneRec *)D_800C4C48;
     if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, NULL);
+        Table_lookup_entry_stage((u8 *)h, NULL);
         ((StgRec *)h)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x200, 0);
         ((StgRec *)h)->f15E = 0x4210;

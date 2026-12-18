@@ -22,7 +22,7 @@ void Stg_dispatch_and_queue_contact(StgRec *rec) {
 }
 
 s32 Sound_queue_command_at(s32 id, StgPos *pos);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 extern u8 Shl02_collision_bounds[];
 void Stg_shot_fx_spawn(StgRec *rec, s32 mode);
 void Stg_near_obj_register(StgRec *obj);
@@ -117,7 +117,7 @@ void Shl_initialize_aimed_shot(StgRec *shot) {
     ((StgMove *)shot)->fix2 = ((StgMove *)shot)->fix;
     ((StgMove *)shot)->pos2 = ((StgMove *)shot)->pos;
     shot->fB4 = 0x02808080;
-    func_8002F9C4((u8 *)shot, NULL);
+    Table_lookup_entry_stage((u8 *)shot, NULL);
     shot->f0B = Weapon_get_slot_range(D_800B51B0, 2);
     shot->f08++;
     Stg_shot_fx_spawn(shot, 0);

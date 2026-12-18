@@ -183,9 +183,9 @@ void Table_lookup_entry_support(void *rec, void *key);
 /* The lit-model list's walk over the six header words at DRAW_LIST_FIRST (src/main/game_80037534.c) */
 void Light_fixed_models(void);
 
-/* Applies the flags `b` (bit 0x80 kills the records, the other bits hold/release them) to the actor pools picked by the mask `a` (src/main/game_8002E3D0.c, FUNCTIONAL, test src/pc/functest/func_8002EE90.c); the
+/* Applies the flags `b` (bit 0x80 kills the records, the other bits hold/release them) to the actor pools picked by the mask `a` (src/main/game_8002E3D0.c, FUNCTIONAL, test src/pc/functest/Pool_apply_flags.c); the
  * START screen and the screen-effect starters (game_800485E4.c, game_8005ECE0.c, game_8006259C.c) call it. */
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 
 /* Map halfword at a position in stage-rectangle entry n (game_800485E4.c). */
 s32 Map_tile_in_stage_rect(s32 n, s16 *pos);

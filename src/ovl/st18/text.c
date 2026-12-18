@@ -35,7 +35,7 @@ void Stg_init_vertex_schedule_and_brightness(StgRec *);
 void Stg_step_slot5_actor_and_brightness(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 
 void func_80031988(u8 *arg0);
 
@@ -74,13 +74,13 @@ extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
 extern s8 D_800C356D[];
 void Backdrop_load_layers(u32 *tab);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st18's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list;
- * D_800B55FE is cleared; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_clear_entry_word follow. */
+ * D_800B55FE is cleared; then the spawn list (Stage_spawn_entry_list), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_clear_entry_word follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -107,7 +107,7 @@ void Stg_entry_setup(void) {
     extra = &St18_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, St18_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(u8, St18_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St18_environment_blocks[St18_entry_environment_indices[entry] * 8], &St18_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
@@ -468,12 +468,12 @@ typedef struct {
 } StgVertexRec;
 PS1_LAYOUT(StgVertexRec, 0x240);
 
-/* Init handler: clears the record's scratch state (func_8002F9C4), sets the scale (0x200), points the slot-5 schedule cursors
+/* Init handler: clears the record's scratch state (Table_lookup_entry_stage), sets the scale (0x200), points the slot-5 schedule cursors
  * at their tables, sets the 24 vertex brightness halfwords to 0x4210, clears f0E/f0F and advances f08. */
 void Stg_init_vertex_schedule_and_brightness(StgRec *r) {
     s32 i;
 
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     St18_vertex5_schedule_10 = PS1_A(St18_vertex5_schedule_10_entries);
@@ -562,15 +562,15 @@ void Stg_chain_animation_1B_15(StgRec *r) {
     }
 }
 
-void func_80030150(s32 *arg0, s16 *arg1);
+void Math_round_fixed_to_s16(s32 *arg0, s16 *arg1);
 
 /* When state is 0, rounds the fixed-point position (words from +0x1C) into the halfword pos with
- * func_80030150, calls func_800322A8(rec, 0x16, 0) and adds 1 to state. */
+ * Math_round_fixed_to_s16, calls func_800322A8(rec, 0x16, 0) and adds 1 to state. */
 /* On phase entry, rounds the fixed-point position into pos, selects animation
  * 0x16 through func_800322A8 and advances state. */
 void Stg_start_animation_16(StgRec *rec) {
     if (rec->state == 0) {
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
         func_800322A8((u8 *)rec, 0x16, 0);
         rec->state++;
     }
@@ -649,7 +649,7 @@ void Stg_step_actor_positive_turn(StgRec *actor) {
         actor->f56 = actor->f56 + 0x14;
         break;
     }
-    func_8002FEA4((u8 *)actor, 0x50, 0, 0);
+    Actor_move_by_heading((u8 *)actor, 0x50, 0, 0);
 }
 
 /* Starts clip 2 and moves the actor forward.
@@ -678,7 +678,7 @@ void Stg_step_actor_negative_turn(StgRec *actor) {
         actor->f56 = actor->f56 - 0x14;
         break;
     }
-    func_8002FEA4((u8 *)actor, 0x50, 0, 0);
+    Actor_move_by_heading((u8 *)actor, 0x50, 0, 0);
 }
 
 void func_80032488(void *rec);
@@ -690,7 +690,7 @@ extern u16 St18_phase_2_frame_linked_states[];
 extern u32 St18_slot5_actor_phases[];
 
 /* Calls the handler at index f09 of St18_slot5_actor_phases, then when f0D is 0 rounds the position with
- * func_80030150 and calls func_80032488. Calls Stg_trigger_slot5_vertex_scripts. Then by f09, using the byte at the
+ * Math_round_fixed_to_s16 and calls func_80032488. Calls Stg_trigger_slot5_vertex_scripts. Then by f09, using the byte at the
  * address in f98 as an index, stores a halfword table value at +0x0C of the record D_800C4C78
  * points to. Case 1 uses St18_phase_1_frame_linked_states when the byte is at least 0x22, case 2 uses St18_phase_2_frame_linked_states when
  * it is below 5, case 5 uses St18_phase_5_frame_linked_states when fAC is 0x15 and the byte is at least 0x1B. Finally,
@@ -723,7 +723,7 @@ void Stg_step_slot5_actor_and_brightness(StgRec *rec) {
 
     PS1_FN(StgFn, St18_slot5_actor_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords at 0x14 */
         func_80032488(rec);
     }
     Stg_trigger_slot5_vertex_scripts(rec);
@@ -878,13 +878,13 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *rec) {
 
 extern u8 St18_vertex6_schedule_10_entries[], St18_vertex6_schedule_12_entries[];
 
-/* Init handler: clears the record's scratch state (func_8002F9C4), sets scale x, y and z to 0x200 and the colour
+/* Init handler: clears the record's scratch state (Table_lookup_entry_stage), sets scale x, y and z to 0x200 and the colour
  * to 0x4210 (the StgScale halfwords at +0x158), points the stage's two schedule cursors (St18_vertex6_schedule_10 / _12)
  * at their first entries and advances f08. Called once (f08 == 0) by the object-loop handler Stg_init_and_run_object_b; the st15/st18/st1e copies share the body. */
 void Stg_init_vertex_schedules(StgRec *rec) {
     StgScale *scale;
 
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     scale = (StgScale *)((u8 *)rec + 0x158); /* PS1-layout */
     STG_SET_HALF_PAIR(scale->x, scale->y, 0x200, 0x200);
     STG_SET_HALF_PAIR(scale->z, scale->colour, 0x200, 0x4210);
@@ -977,7 +977,7 @@ extern u32 St18_scheduled_animation_phases[]; /* a table of handler addresses (S
 void Stg_step_scheduled_animation(StgRec *rec) {
     PS1_FN(StgFn, St18_scheduled_animation_phases[rec->f09])(rec);
     if (rec->f0D == 0) {
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
         func_80032488(rec);
     }
     Stg_trigger_slot6_vertex_scripts(rec);
@@ -991,10 +991,10 @@ void Stg_init_and_run_object_b(ObjHdr *header) {
     Stg_step_scheduled_animation((StgRec *)header);
 }
 
-/* Calls func_8002F9C4(rec, 0), sets f158 = 0x02000200, the word over f15C and f15E = 0x42100200
+/* Calls Table_lookup_entry_stage(rec, 0), sets f158 = 0x02000200, the word over f15C and f15E = 0x42100200
  * and f20 = 0xFE700000, calls func_800322A8(rec, 0, 0) and adds 1 to f08. */
 void St18_init_object_and_set_y_neg_190(StgRec *r) {
-    func_8002F9C4((u8 *)r, 0);
+    Table_lookup_entry_stage((u8 *)r, 0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0x4210);
     r->f20 = 0xFE700000;
@@ -1049,10 +1049,10 @@ void Stg_step_sine_height(StgRec *r) {
 void Actor_pose_build_yxz(u8 *);
 extern u32 St18_sine_height_actor_phases[]; /* a table of handler addresses (StgFn), indexed by f09 */
 /* Runs the f09 phase handler from St18_sine_height_actor_phases, rounds the fixed-point position to pos
- * (func_80030150) and updates the object transform through Actor_anim_step_pose/Actor_pose_build_yxz. */
+ * (Math_round_fixed_to_s16) and updates the object transform through Actor_anim_step_pose/Actor_pose_build_yxz. */
 void St18_step_phase_and_transform(StgRec *rec) {
     PS1_FN(StgFn, St18_sine_height_actor_phases[rec->f09])(rec);
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+    Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
     Actor_anim_step_pose(rec);
     Actor_pose_build_yxz((u8 *)rec);
 }
@@ -1065,7 +1065,7 @@ void Stg_init_and_run_object_c(ObjHdr *header) {
     St18_step_phase_and_transform((StgRec *)header);
 }
 
-/* When f08 is 0, sets mask 0x04 in f00, calls func_8002F9C4(obj, NULL), clears the halfword at
+/* When f08 is 0, sets mask 0x04 in f00, calls Table_lookup_entry_stage(obj, NULL), clears the halfword at
  * +0x0C and adds 1 to f08. Every call then sets f40 = f0E * 0x10101, writes the words 0x1000, 0,
  * 0x1000, 0, 0x1000, 0, 0, 0 at +0x18..+0x34, writes the same eight words into a local matrix,
  * calls RotMatrix on the vector (0, 0x800, halfword at +0x0C) into it and calls MulMatrix with
@@ -1076,7 +1076,7 @@ void Stg_build_object_matrix(ObjHdr *obj) {
 
     if (((StgRec *)obj)->f08 == 0) {
         ((StgRec *)obj)->f00 |= 4;
-        func_8002F9C4((u8 *)obj, NULL);
+        Table_lookup_entry_stage((u8 *)obj, NULL);
         STG_SET_BYTE_PAIR(((StgRec *)obj)->f0C, ((StgRec *)obj)->f0D, 0, 0);
         ((StgRec *)obj)->f08 = ((StgRec *)obj)->f08 + 1;
     }

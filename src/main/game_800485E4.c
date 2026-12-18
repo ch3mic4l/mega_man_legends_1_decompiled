@@ -69,7 +69,7 @@ void Scene_door_phase0(u8 *scene) {
     switch (scene[5]) {  /* PS1-layout: the step byte +5 */
     case 0:
         player->f06 |= 3;
-        func_8002EE90(8, 0x80);
+        Pool_apply_flags(8, 0x80);
         scene[5] = scene[5] + 1;  /* PS1-layout */
         /* fallthrough */
     case 1:
@@ -3456,7 +3456,7 @@ u16 Stage_trigger_test(u8 *rec) {
         Stage_request[0].b19 = 0xA;
         Stage_request[0].b15 = 0;
         Stage_request[0].b18 = 2;
-        func_8002EE90(0x56, 5);
+        Pool_apply_flags(0x56, 5);
         Sce_flag_set(0x7B0);
         Stage_queue_sound_file();
         break;
@@ -4012,7 +4012,7 @@ s32 Contact_test_object(u32 obj, u32 target, u32 owner_addr, s32 part_index, u32
             PS1_P(StgRec, target)->fC0 = 0;
         }
     }
-    func_80030150(PS1_P(StgMoveArr, target)->fix.values, PS1_P(StgMoveArr, target)->pos.values);
+    Math_round_fixed_to_s16(PS1_P(StgMoveArr, target)->fix.values, PS1_P(StgMoveArr, target)->pos.values);
     return result;
 }
 
@@ -4099,11 +4099,11 @@ s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 flip) {
         rot.vz = -*(u16 *)(PS1_P(u8, obj) + 0x58);
         RotMatrix(&rot, &m);
         Math_rotate_point_about_pivot(&m, &Contact_probe_point, (VECTOR *)vec);
-        func_80030150(((StgPos32Arr *)&Contact_probe_point)->values, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->values); /* PS1-layout: the three words of the vector */
+        Math_round_fixed_to_s16(((StgPos32Arr *)&Contact_probe_point)->values, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->values); /* PS1-layout: the three words of the vector */
     } else {
         *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)(tgt + 0x14); /* PS1-layout */
     }
-    func_80030150(vec, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xE0)))->values);
+    Math_round_fixed_to_s16(vec, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xE0)))->values);
     ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(PS1_P(u8, obj) + 0x88)));
     if (*(u32 *)(ent + 8) != 0) {
         do {
@@ -4191,7 +4191,7 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
             if (result & 0x3000) {
                 p[1] = current_pos[1];
             }
-            func_80030150(p, ((StgMotionArr *)target_rec)->pos.values); /* PS1-layout */
+            Math_round_fixed_to_s16(p, ((StgMotionArr *)target_rec)->pos.values); /* PS1-layout */
         }
     }
     return result;
@@ -4230,9 +4230,9 @@ s32 Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32
         Math_rotate_point_about_pivot(&m, (VECTOR *)sav, (VECTOR *)object_pos);
         Math_rotate_point_about_pivot(&m, (VECTOR *)cur, (VECTOR *)object_pos);
     }
-    func_80030150(object_pos, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xE0)))->values);
-    func_80030150(sav, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC8)))->values);
-    func_80030150(cur, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->values);
+    Math_round_fixed_to_s16(object_pos, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xE0)))->values);
+    Math_round_fixed_to_s16(sav, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC8)))->values);
+    Math_round_fixed_to_s16(cur, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->values);
     *(Bytes8 *)org = *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     SPAD16(0x100) = 0;
     SPAD16(0x102) = 0;
@@ -4391,7 +4391,7 @@ void Contact_carry_actor_pose(u8 *actor, u8 *carrier) {
         ((PL_WORK *)actor)->fix.x = (u32)fixed_position.vx + current_origin.vx - previous_origin.vx;
         ((PL_WORK *)actor)->fix.y = (u32)fixed_position.vy + current_origin.vy - previous_origin.vy;
         ((PL_WORK *)actor)->fix.z = (u32)fixed_position.vz + current_origin.vz - previous_origin.vz;
-        func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
         *(u16 *)(actor + 0x56) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
 }
@@ -4426,7 +4426,7 @@ void Contact_carry_actor_saved_pose(u8 *actor, u8 *carrier) {
         ((PL_WORK *)actor)->savedFix.x = (u32)saved_pos.vx + carrier_pos.vx - carrier_prev.vx;
         ((PL_WORK *)actor)->savedFix.y = (u32)saved_pos.vy + carrier_pos.vy - carrier_prev.vy;
         ((PL_WORK *)actor)->savedFix.z = (u32)saved_pos.vz + carrier_pos.vz - carrier_prev.vz;
-        func_80030150(((PlSavedMotionArr *)actor)->savedFix.values, ((PlSavedMotionArr *)actor)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)actor)->savedFix.values, ((PlSavedMotionArr *)actor)->savedPos.values);
         *(u16 *)(actor + 0x442) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
 }

@@ -99,7 +99,7 @@ void St1b_defer_record_3C0_free_6A34(u8 *rec) {
  * Flutter_init_actor_model_a (f00 |= 2, model set-up, scale 0x200, colour 0x4210, f08++). */
 void Flutter_init_actor_model_b(StgRec *obj) {
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f08 = obj->f08 + 1;
@@ -159,7 +159,7 @@ void Flutter_step_actor_retreat(StgRec *actor) {
         return;
     case 1:
         if (*PS1_P(u8, actor->f98) >= 0x31) {
-            func_8002FEA4((u8 *)actor, -0x40, 0, 0);
+            Actor_move_by_heading((u8 *)actor, -0x40, 0, 0);
         }
         if (*PS1_P(u8, actor->f98) == 0x45) {
             func_800322A8((u8 *)actor, 0x19, 0);
@@ -167,7 +167,7 @@ void Flutter_step_actor_retreat(StgRec *actor) {
         }
         return;
     case 2:
-        func_8002FEA4((u8 *)actor, -0x40, 0, 0);
+        Actor_move_by_heading((u8 *)actor, -0x40, 0, 0);
         break;
     }
 }
@@ -181,11 +181,11 @@ void Stg_start_animation_19_b(StgRec *obj) {
     }
 }
 
-/* Calls Flutter_scene_animation_handlers[f09](rec). If f0D == 0: func_80030150(rec+0x1C, rec+0x14), func_80032488(rec). */
+/* Calls Flutter_scene_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec+0x1C, rec+0x14), func_80032488(rec). */
 void Stg_actor_run_step_and_animate_c(StgRec *obj) {
     PS1_FN(StgFn, Flutter_scene_animation_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
-        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
         func_80032488(obj);
     }
 }

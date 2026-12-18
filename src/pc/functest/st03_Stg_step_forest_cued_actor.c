@@ -99,16 +99,16 @@ void functest_st03_Stg_step_forest_cued_actor(void) {
     FtGenHook *oldhook = ft_gen_hook;
     FtSound *oldsnd = ft_hook_Sound_queue_command_at;
     FtSoundWord *oldsndw = ft_hook_Sound_queue_command_at_word;
-    FtMove *oldmv = ft_hook_func_8002FEA4;
+    FtMove *oldmv = ft_hook_Actor_move_by_heading;
     unsigned a, b, s, d, f, n, cases = 0;
     scr = (u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
     memcpy(saved, ps1ram + REC, WIN); saved_scr = *scr;
-    ft_gen_hook = call; ft_hook_Sound_queue_command_at = sound; ft_hook_Sound_queue_command_at_word = NULL; ft_hook_func_8002FEA4 = move;
+    ft_gen_hook = call; ft_hook_Sound_queue_command_at = sound; ft_hook_Sound_queue_command_at_word = NULL; ft_hook_Actor_move_by_heading = move;
     for (a = 0; a < 6; a++) for (b = 0; b < 5; b++) for (s = 0; s < 7; s++) for (d = 0; d < 4; d++) for (f = 0; f < 2; f++) for (n = 0; n < 3; n++) {
         exercise(f8s[a], f44s[b], sps[s], ds[d], flips[f], n44s[n], cases);
         cases++;
     }
     FT_CHECK(cases == 6 * 5 * 7 * 4 * 2 * 3);
-    ft_gen_hook = oldhook; ft_hook_Sound_queue_command_at = oldsnd; ft_hook_Sound_queue_command_at_word = oldsndw; ft_hook_func_8002FEA4 = oldmv;
+    ft_gen_hook = oldhook; ft_hook_Sound_queue_command_at = oldsnd; ft_hook_Sound_queue_command_at_word = oldsndw; ft_hook_Actor_move_by_heading = oldmv;
     memcpy(ps1ram + REC, saved, WIN); *scr = saved_scr;
 }

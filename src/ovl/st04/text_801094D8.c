@@ -291,7 +291,7 @@ void Stg_award_a_turn(StgRec *obj) {
 }
 
 u8 *Pool_take_classE0_object(void);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 /* Spawns a child record from Pool_take_classE0_object(): it copies rec's f00/f02 and f38 (raised by 0x50),
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
@@ -311,9 +311,9 @@ void Stg_award_a_part_spawn(StgRec *parent) {
         child->f09 = 0;
         child->f0B = 0;
         STG_SET_HALF_PAIR_WORD(child->vel_x, child->vel_y, PS1_A(parent));
-        func_8002F9C4((u8 *)child, &child->f03);
+        Table_lookup_entry_stage((u8 *)child, &child->f03);
         parent->f03 = 1;
-        func_8002F9C4((u8 *)parent, &parent->f03);
+        Table_lookup_entry_stage((u8 *)parent, &parent->f03);
         STG_SET_HALF_PAIR(parent->pos.z, parent->pos.w, 0x1000, 0);
         parent->f1C = 0;
         parent->f20 = 0x1000;
@@ -384,7 +384,7 @@ void Stg_award_a_part_move(StgRec *obj) {
             holder->f09 = 0;
             STG_SET_HALF_PAIR(holder->vel_z, holder->f4A, 0, 0);
             STG_SET_HALF_PAIR(holder->accel_x, holder->accel_y, 0, 0);
-            func_8002F9C4((u8 *)holder, &holder->f03);
+            Table_lookup_entry_stage((u8 *)holder, &holder->f03);
             /* identity matrix written word by word, as the original does */
             STG_SET_HALF_PAIR(holder->pos.z, holder->pos.w, 0x1000, 0);
             holder->f1C = 0;
@@ -486,7 +486,7 @@ void Stg_award_b_init(StgRec *obj) {
     saved = obj->f38.w;
     obj->f38.w = 0;
     *(s32 *)((u8 *)obj + 0x44) = saved; /* PS1-layout */
-    func_8002F9C4((u8 *)obj, &obj->f03);
+    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */

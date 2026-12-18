@@ -5,9 +5,9 @@
  * fx+2 := 0x80, fx+3 := 0x40, the 8 bytes fx+0x38 := the 8 bytes r+0x188 (f180[1]), Stage_pickup_drop_first(r, r+0x180);
  * then Contact_clear_carry_links(r's PS1 address); r+0 := 1, r+2 := 0, r+3 := 1, r+4 := 1, the words r+8 and r+0xC := 0, the 8
  * bytes r+0x14 := the 8 bytes r+0x190 (f180[2]), the words r+0x1C/+0x20/+0x24 := the halfwords r+0x188/+0x18A/+0x18C
- * (signed) << 16, func_8002FEA4(r, -0x300, -0x400, 0); the rotation's copy onto itself changes nothing.
+ * (signed) << 16, Actor_move_by_heading(r, -0x300, -0x400, 0); the rotation's copy onto itself changes nothing.
  * The callees go through recording hooks (ft_hook_debris, ft_gen_hook FTG_47148, ft_hook_pool FTP_REF,
- * ft_hook_func_8002FEA4); the call log and the record and slot bytes must equal the model's. Negative controls: models
+ * ft_hook_Actor_move_by_heading); the call log and the record and slot bytes must equal the model's. Negative controls: models
  * that clear f08/f09 only, leave the f0C word, or spill the clear into +0x10 must each differ from the C's image.
  * A file defines L2_SYM, L2_ENTRY and includes this header. */
 #include "functest.h"
@@ -112,7 +112,7 @@ void L2_ENTRY(void) {
     L2Log want, flawed;
     FtGenHook *od = ft_hook_debris, *og = ft_gen_hook;
     FtPoolHook *op = ft_hook_pool;
-    FtMove *om = ft_hook_func_8002FEA4;
+    FtMove *om = ft_hook_Actor_move_by_heading;
     unsigned seed;
     int flaw;
 
@@ -123,10 +123,10 @@ void L2_ENTRY(void) {
         l2_fill(ps1ram + L2_REC, ps1ram + L2_FX, seed);
         l2_fill(er, ef, seed);
         l2_model(er, ef, 0, &want);
-        ft_hook_debris = l2_alloc; ft_gen_hook = l2_gen; ft_hook_pool = l2_pool; ft_hook_func_8002FEA4 = l2_move;
+        ft_hook_debris = l2_alloc; ft_gen_hook = l2_gen; ft_hook_pool = l2_pool; ft_hook_Actor_move_by_heading = l2_move;
         memset(&l2_log, 0, sizeof(l2_log));
         L2_SYM((StgRec *)(ps1ram + L2_REC));
-        ft_hook_debris = od; ft_gen_hook = og; ft_hook_pool = op; ft_hook_func_8002FEA4 = om;
+        ft_hook_debris = od; ft_gen_hook = og; ft_hook_pool = op; ft_hook_Actor_move_by_heading = om;
         FT_CHECK(l2_log.n == want.n && memcmp(l2_log.c, want.c, sizeof(want.c)) == 0);
         FT_CHECK(memcmp(ps1ram + L2_REC, er, L2_RWIN) == 0);
         FT_CHECK(memcmp(ps1ram + L2_FX, ef, L2_FWIN) == 0);

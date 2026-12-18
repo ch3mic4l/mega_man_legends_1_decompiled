@@ -19,10 +19,10 @@ void functest_st1a_St1a_step_table_object(void) {
     static const u8 states[] = {0,1,2,3,0x80,0xFF};
     static const u8 timers[] = {0,1,2,0x7F,0x80,0xFF};
     static const s8 indices[] = {-2,-1,0,3,4,5};
-    FtMove *oldmove = ft_hook_func_8002FEA4;
+    FtMove *oldmove = ft_hook_Actor_move_by_heading;
     unsigned s, t, x, change, j;
     if (!kbegin()) return;
-    ft_hook_func_8002FEA4 = move;
+    ft_hook_Actor_move_by_heading = move;
     for (j = 0; j < 24; j++) ps1ram[0x131EF6 + j] = (u8)(j * 29 + 0x81);
     for (s = 0; s < 6; s++) for (t = 0; t < 6; t++)
     for (x = 0; x < 6; x++) for (change = 0; change < 2; change++) {
@@ -54,5 +54,5 @@ void functest_st1a_St1a_step_table_object(void) {
         }
         st1a__St1a_step_table_object(ps1ram + KBASE); kfinish();
     }
-    ft_hook_func_8002FEA4 = oldmove; kend();
+    ft_hook_Actor_move_by_heading = oldmove; kend();
 }

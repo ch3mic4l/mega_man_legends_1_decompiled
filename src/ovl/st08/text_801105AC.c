@@ -216,7 +216,7 @@ void St08_add_actor_near_entry_raised(StgRec *arg0, StgSubHit *arg1);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void St08_init_react_or_slide_actor(StgRec *arg0);
 extern u32 St08_react_or_slide_states[];
@@ -345,7 +345,7 @@ s32 St08_trial_round_over(StgRec *);
  * set the pair; 2 run St08_trial_round_over each frame (counter + 1) until it reports done; 3 take the pair down and pick the line by
  * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> St08_trial_time_rank, 0xFF when no judgement was made), pick the
  * reply and advance D_800C1C60 up to 3; 5 reply line, with Moji_set_text_param(St08_trial_time_rank + 0xC) when the judgement is under 3; 6 wait for
- * Sound_seq_slot_is_playing(0) to finish, then either restart at step 0 and advance obj->f08 or call Fade_start_task(9); 7 func_8002EE90(0x18, 0x80);
+ * Sound_seq_slot_is_playing(0) to finish, then either restart at step 0 and advance obj->f08 or call Fade_start_task(9); 7 Pool_apply_flags(0x18, 0x80);
  * 8 Stg_spawn_trial_round_objects, St08_place_player_at_saved_pose_b and Fade_start_task(1); 9 wait for Fade_timer to clear and restart at 0. Every frame ends by handing the
  * word at +0x48 to Moji_set_timer_value. What the scene is (the meaning of the messages and judgements) is not known from the code.
  */
@@ -469,7 +469,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         break;
     case 7:
         if (Fade_timer == 0) {
-            func_8002EE90(0x18, 0x80);
+            Pool_apply_flags(0x18, 0x80);
             trial->f09 = trial->f09 + 1;
         }
         break;
@@ -569,14 +569,14 @@ typedef struct {
 } St08Rec;
 PS1_LAYOUT(St08Rec, 0x50);
 
-/* Init: ORs mask 6 into f00, calls func_8002F9C4 with the record and &f03, sets the six words m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
+/* Init: ORs mask 6 into f00, calls Table_lookup_entry_stage with the record and &f03, sets the six words m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
 void St08_init_y_turned_model_object(StgRec *r) {
     St08Rec *o = (St08Rec *)r;
     /* unused frame slot shared with the sibling functions Stg_award_a_init, Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused frame-size local: the original's frame is 0x10 bytes larger */
 
     o->f00 |= 6;
-    func_8002F9C4((u8 *)o, &o->f03);
+    Table_lookup_entry_stage((u8 *)o, &o->f03);
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;

@@ -718,23 +718,23 @@ void St17_apply_hit_damage_and_flash(StgRec *obj, u8 *blk) {
 void St17_queue_textured_quad_at_point(s16 *arg0);
 
 /* Rotates the offset (0x600, 0, 0) by the f56 of src (Offset_rotate_y) and rounds it with
- * func_80030150 into pos[]. Then twice, with the final Offset_rotate_y argument 0x440 and then
+ * Math_round_fixed_to_s16 into pos[]. Then twice, with the final Offset_rotate_y argument 0x440 and then
  * -0x440 (and 0xC80, 0xD00 before it), allocates a record with func_80031518(); when it is
  * non-NULL it gets f00 = 3, f02 = 1, f04 = 0, f0F = 0x34, the rotated offset copied to the four words at
- * +0x1C, src's f1C, f20 and f24 added to its f1C, f20 and f24, func_80030150 from those words into
+ * +0x1C, src's f1C, f20 and f24 added to its f1C, f20 and f24, Math_round_fixed_to_s16 from those words into
  * its pos, f44 = (u16)pos[0] << 8, f46 = 0, f48 = (u16)pos[2] << 8, f4A, f50, f4E and f4C = 0, and
  * St17_queue_textured_quad_at_point(&pos). When either allocation succeeded, calls Sound_queue_command_at(0xD0, &o->pos) with o
  * the second allocation, which is NULL when that one failed. */
 void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
     s32 fix[4];
-    s16 pos[4]; /* the rounded position (func_80030150 writes x, y, z); read back as halfwords */
+    s16 pos[4]; /* the rounded position (Math_round_fixed_to_s16 writes x, y, z); read back as halfwords */
     VECTOR off;
     s32 made;
     StgRec *o;
 
     made = 0;
     Offset_rotate_y(fix, ((StgRec *)src)->f56, 0x600, 0, 0);
-    func_80030150(fix, pos);
+    Math_round_fixed_to_s16(fix, pos);
     o = (StgRec *)func_80031518();
     if (o != NULL) {
         o->f00 = 3;
@@ -746,7 +746,7 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
         o->f1C += ((StgRec *)src)->f1C;
         o->f20 += ((StgRec *)src)->f20;
         o->f24 += ((StgRec *)src)->f24;
-        func_80030150(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values); /* PS1-layout */
+        Math_round_fixed_to_s16(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values); /* PS1-layout */
         made = 1;
         o->vel_x = (u32)(u16)pos[0] << 8;
         o->vel_y = 0;
@@ -769,7 +769,7 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
         o->f1C += ((StgRec *)src)->f1C;
         o->f20 += ((StgRec *)src)->f20;
         o->f24 += ((StgRec *)src)->f24;
-        func_80030150(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values); /* PS1-layout */
+        Math_round_fixed_to_s16(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values); /* PS1-layout */
         made = 1;
         o->vel_x = (u32)(u16)pos[0] << 8;
         o->vel_y = 0;
@@ -940,7 +940,7 @@ void St17_step_type_1A_effect_parent(ObjHdr *header) {
 }
 
 extern s32 D_800C4C58;
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 u8 *func_80031618(void);
 
@@ -956,7 +956,7 @@ void St17_step_type_1A_effect_group_setup(StgRec *actor) {
         actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
         actor->f00 |= 2;
-        func_8002F9C4((u8 *)actor, NULL);
+        Table_lookup_entry_stage((u8 *)actor, NULL);
         func_800322A8((u8 *)actor, 0, 0);
         actor->state++;
         for (pair = 0; pair < 3; pair++) {
@@ -988,7 +988,7 @@ void St17_step_actor_depth_braking(ObjHdr *header) {
     actor->prev_anim_id = actor->anim_id;
     if (actor->f08 == 0) {
         actor->f00 |= 0x42;
-        func_8002F9C4((u8 *)actor, 0);
+        Table_lookup_entry_stage((u8 *)actor, 0);
         actor->scale_xy = 0x0C000C00;
         STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0); /* the word store, then f15E on top: both stay for the match */
         actor->f15E = 0x4210;
@@ -1266,7 +1266,7 @@ void St17_step_keyed_transform(ObjHdr *header) {
     case 0:
         actor->f00 |= 6;
         actor->f03 = key->f20;
-        func_8002F9C4((u8 *)actor, &actor->f03);
+        Table_lookup_entry_stage((u8 *)actor, &actor->f03);
         actor->f40 = 0x808080;
         STG_SET_BYTE_PAIR(actor->f0E, actor->f0F, 0, 0);
         actor->f0D = 0;

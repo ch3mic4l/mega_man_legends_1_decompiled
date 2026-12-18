@@ -16,7 +16,7 @@ void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, Shl0c_state_handlers[obj->f08])(obj);
 }
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 void Shl_update_player_effect_contact(StgRec *);
 extern s32 Shl0c_variant_scales[]; /* per variant f0F (the player's byte +0x558): the uniform ScaleMatrix factor of the effect's matrix +0x8C */
@@ -75,7 +75,7 @@ void Shl_initialize_player_bound_effect(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->fB4 = 0x02808080;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     Shl_update_player_effect_contact(rec);
     Sound_queue_command_at(0x134, &rec->pos);
     rec->f08++;

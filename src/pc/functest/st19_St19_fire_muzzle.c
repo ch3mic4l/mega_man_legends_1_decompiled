@@ -12,7 +12,7 @@
  * Expectations. `model()` replays that on a copy of the fixture image (the record, the piece, the effect record and the player record; the rest of ps1ram must stay as it was) and logs the callee
  * calls; the C runs with **recording doubles** (wraps.h; test doubles of pc_functest only) for func_80031518 (ft_hook_func_80031518), Sound_queue_command_at, Position_add_rotated_offset (this one logs and then runs
  * the real callee, so the later reads see the moved position) and func_80031618 (ft_hook_debris, FTG_31618); the call logs (kind and arguments, a pointer as its RAM offset) and the
- * whole image must be equal. Effect_set_velocity_toward_point and Position_add_rotated_offset (with its func_80030150, which indexes both array arguments [0..2])
+ * whole image must be equal. Effect_set_velocity_toward_point and Position_add_rotated_offset (with its Math_round_fixed_to_s16, which indexes both array arguments [0..2])
  * run for real in both (pure main-lib functions with their own places); Math_distance_3s16_rec runs for real in the C only: its result is unused
  * and it writes nothing, so the test cannot see its arguments. The two pools are independent: a case may hand out the effect with no piece, and then the effect's position is
  * read from low RAM (the fixture puts distinct literals at 0x14/0x16/0x18). Model-only controls: each flawed copy of the model must
@@ -228,7 +228,7 @@ static void h_sound(s16 id, void *pos) {
     log_call(g_log, K_SOUND, id, (u8 *)pos - ps1ram, 0, 0, 0, 0);
 }
 
-/* logs the call, then runs the real movement step (Position_add_rotated_offset -> Offset_rotate_y, func_80030150), which reads and writes the
+/* logs the call, then runs the real movement step (Position_add_rotated_offset -> Offset_rotate_y, Math_round_fixed_to_s16), which reads and writes the
  * piece's three 16.16 words and three halfwords through the array arguments */
 static void h_move(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 cc) {
     log_call(g_log, K_MOVE, (u8 *)pos - ps1ram, (u8 *)fix - ps1ram, ang, a, b, cc);

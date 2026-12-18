@@ -55,7 +55,7 @@ typedef s32 FtFlagQuery(u32 n);                  /* Sce_flag_test */
 typedef void FtStore54(u32 *tab);                /* Backdrop_load_layers */
 typedef s32 FtCell(s16 *p);                      /* Map_cell_tile */
 typedef s32 FtSwap(s32 slot, s32 key);           /* Stage_idx_swap_node */
-typedef void FtSpawn(u8 *list, s32 place);       /* func_8002EA50 */
+typedef void FtSpawn(u8 *list, s32 place);       /* Stage_spawn_entry_list */
 typedef void FtEnv(u8 *src, u8 *p);              /* Scene_apply_environment */
 typedef void FtMode(s32 arg);                    /* Map_overlay_select_stage_row */
 typedef void FtRow(void *a, void *b);            /* Scene_apply_area_lock_rows */
@@ -73,20 +73,20 @@ extern FtSupportLookup *ft_hook_Table_lookup_entry_support;
 extern FtStore54 *ft_hook_Backdrop_load_layers;
 extern FtCell *ft_hook_Map_cell_tile;
 extern FtSwap *ft_hook_Stage_idx_swap_node;
-extern FtSpawn *ft_hook_func_8002EA50;
+extern FtSpawn *ft_hook_Stage_spawn_entry_list;
 extern FtEnv *ft_hook_Scene_apply_environment;
 extern FtMode *ft_hook_Map_overlay_select_stage_row;
 extern FtRow *ft_hook_Scene_apply_area_lock_rows;
 extern FtNone *ft_hook_st05__Stg_bind_window_node_to_tile;
 
 /* the callees of st00's Stg_actor_back_off_and_fire (st00_Stg_actor_back_off_and_fire.c): recording doubles, NULL outside that test */
-typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* func_8002FEA4 */
+typedef void FtMove(u8 *rec, s32 a, s32 b, s32 c);  /* Actor_move_by_heading */
 typedef void FtPosMove(s16 *pos, s32 *fix, s32 ang, s32 a, s32 b, s32 c); /* Position_add_rotated_offset (st05_Stg_init_support_choice_actor.c) */
 typedef s32 FtProbeRec(u8 *rec);                   /* func_8004B414, func_80048E6C */
 typedef void FtSound(s16 id, void *pos);           /* Sound_queue_command_at */
 typedef s32 FtHeight(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* func_80048EA4, the height probe (Shadow_queue_at_ground.c) */
 typedef u8 *FtAlloc(void);                         /* func_80031518 */
-extern FtMove *ft_hook_func_8002FEA4;
+extern FtMove *ft_hook_Actor_move_by_heading;
 extern FtPosMove *ft_hook_Position_add_rotated_offset;
 /* Memory_copy_blocks32 (include/actorhelpers.h), the 32-byte block copy, as st00 Stg_anim_palette16_step's test records it (st00_Stg_anim_palette16_step.c): a NULL hook calls the production function */
 typedef void FtBlockCopy(void *src, void *dst, s32 blocks);
@@ -590,7 +590,7 @@ extern FtPlProbe *ft_hook_Actor_probe_target_direction;
 void __real_Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
 
 /* Offset_rotate_y (the turned offset vector; src/main/game_8002E3D0.c, FUNCTIONAL) as st03's Stg_player_in_front_box calls it (src/pc/functest/st03_Stg_player_in_front_box.c): its own recording hook with all five arguments
- * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (func_8002FEA4, Position_add_rotated_offset) is not reached. */
+ * (`out` the host pointer of the caller's vector); NULL (every other test) calls the production function. A call inside its own translation unit (Actor_move_by_heading, Position_add_rotated_offset) is not reached. */
 typedef s32 *FtTurnVec(s32 *out, s32 ang, s32 a2, s32 a3, s32 d);
 extern FtTurnVec *ft_hook_Offset_rotate_y;
 /* An observer around every call of Offset_rotate_y that reaches the wrapper (st03_Stg_player_in_front_box.c's real section; both NULL in every other test): `pre` runs at the callee's entry with the five
@@ -622,7 +622,7 @@ typedef void FtSt0eAngleTarget(StgRec *rec);
 extern FtSt0eAngleTarget *ft_hook_st0e_Stg_leaper_pick_action;
 
 /* Contact_test_object (src/main/game_800485E4.c, include/actorhit.h): its callees that pc_functest replaces by recording doubles (src/pc/functest/Contact_test_object.c; each hook is NULL in every
- * other test, so the wrapper calls the production function): the three asm helpers, Math_rotate_point_about_pivot (game_8002E3D0.c) and the library's RotMatrixYXZ. func_80030150 goes through the
+ * other test, so the wrapper calls the production function): the three asm helpers, Math_rotate_point_about_pivot (game_8002E3D0.c) and the library's RotMatrixYXZ. Math_round_fixed_to_s16 goes through the
  * generic hook (FTG_30150); Contact_read_part_positions (C now), Map_set_probe_vector and Pool_class_of_id run for real (the test reads the scratchpad words the first one writes). */
 typedef s32 FtHitProbe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode);            /* Contact_probe_floor */
 typedef void FtHitPre(u32 obj, u32 target, s32 *v1, s32 *v2, s32 *cur, s32 *sav);     /* Contact_carry_position */

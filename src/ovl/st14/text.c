@@ -47,12 +47,12 @@ extern u32 St14_entry_spawn_lists[], St14_entry_scratchpad50_words[], St14_entry
 extern u8 St14_entry_environment_records[], St14_environment_blocks[];
 extern s8 D_800C356D[], D_800B55FE[];
 void Map_overlay_select_stage_row(s32);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
  * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. D_800B55FE is set to 1 first.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(a table word (St14_entry_map_rows[entry])) runs and the controller's next step Stg_apply_scene_area_locks follows. */
+ * Then the spawn list (Stage_spawn_entry_list) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(a table word (St14_entry_map_rows[entry])) runs and the controller's next step Stg_apply_scene_area_locks follows. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -77,7 +77,7 @@ void Stg_entry_setup(void) {
     extra = &St14_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, St14_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(u8, St14_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St14_environment_blocks[St14_entry_environment_block_indices[entry] * 8], &St14_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(St14_entry_map_rows[D_800C1B61[0]]);
@@ -239,7 +239,7 @@ void Camera_init_scene_motion(s32, s32, s32);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 void Scene_reset_script_counters(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 s32 func_80042238(u8 *);
 extern u8 D_80098788;
 extern s16 Fade_timer[];
@@ -250,7 +250,7 @@ extern u8 St14_scene_25_second_camera_commands[];
 extern u8 St14_scene_25_scene_cues[];
 extern u8 St14_scene_25_second_scene_cues[];
 
-/* Switch on f05. 0: when func_80042238(Player_work) != 0: Sound_request_mix_fade(0x10), f05++. 1: when D_80098788 is 0: player f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; word 0xC = 0; D_800BC7F0 = PS1_A(St14_scene_25_camera_commands); fA4 = PS1_A(St14_scene_25_scene_cues); Scene_spawn_record(St14_scene_25_spawn_records); Scene_spawn_record(St14_scene_25_spawn_records + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++. 2: when Fade_timer[0] is 0: f05++; then Camera_step_scene_script(); Scene_step_script_record(). 3: Cd_enqueue_4_id(0x2001000C); Fade_start_task(1); Camera_step_scene_script(); Scene_step_script_record(); f05++. 4: when Cd_is_reading() != 0 and Fade_timer[0] is 0: Scene_reset_script_counters(); D_800BC7F0 = PS1_A(St14_scene_25_second_camera_commands); fA4 = PS1_A(St14_scene_25_second_scene_cues); f05 = 0; state &= 3; f04++; then Camera_step_scene_script(); Scene_step_script_record(). After the switch: when Scene_check_skip_request() != 0: state |= 1. */
+/* Switch on f05. 0: when func_80042238(Player_work) != 0: Sound_request_mix_fade(0x10), f05++. 1: when D_80098788 is 0: player f00 &= 0xFC; Pool_apply_flags(0x56, 5); Pool_apply_flags(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; word 0xC = 0; D_800BC7F0 = PS1_A(St14_scene_25_camera_commands); fA4 = PS1_A(St14_scene_25_scene_cues); Scene_spawn_record(St14_scene_25_spawn_records); Scene_spawn_record(St14_scene_25_spawn_records + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++. 2: when Fade_timer[0] is 0: f05++; then Camera_step_scene_script(); Scene_step_script_record(). 3: Cd_enqueue_4_id(0x2001000C); Fade_start_task(1); Camera_step_scene_script(); Scene_step_script_record(); f05++. 4: when Cd_is_reading() != 0 and Fade_timer[0] is 0: Scene_reset_script_counters(); D_800BC7F0 = PS1_A(St14_scene_25_second_camera_commands); fA4 = PS1_A(St14_scene_25_second_scene_cues); f05 = 0; state &= 3; f04++; then Camera_step_scene_script(); Scene_step_script_record(). After the switch: when Scene_check_skip_request() != 0: state |= 1. */
 void St14_start_scene_25(StgRec *rec) {
     u8 step; /* the f04 increment is read before the table stores and written last; the plain `f04 += 1` loads it after them */
 
@@ -264,8 +264,8 @@ void St14_start_scene_25(StgRec *rec) {
     case 1:
         if (D_80098788 == 0) {
             ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
-            func_8002EE90(0x56, 5);
-            func_8002EE90(0x28, 0x80);
+            Pool_apply_flags(0x56, 5);
+            Pool_apply_flags(0x28, 0x80);
             Camera_init_scene_motion(0, 0, 0);
             rec->state = 2;
             STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
@@ -347,7 +347,7 @@ void Camera_reset_to_player(void);
 void Actor_work_clear(u8 *);
 extern u8 D_800A395C;
 
-/* When Fade_timer[0] is 0, switch on f05. 0: Pool_defer_class40_free(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); Actor_work_clear(Player_work); player f00 |= 3; f05++. 2: func_8002EE90(0x56, 0xA); Sce_flag_set(0x529); Scene_add_fade_step(0xE); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2). Then, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
+/* When Fade_timer[0] is 0, switch on f05. 0: Pool_defer_class40_free(the record at f24); f05++. 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); Actor_work_clear(Player_work); player f00 |= 3; f05++. 2: Pool_apply_flags(0x56, 0xA); Sce_flag_set(0x529); Scene_add_fade_step(0xE); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2). Then, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
 void St14_finish_scene_25_and_set_flag_529(StgRec *rec) {
     s32 step;
 
@@ -368,7 +368,7 @@ void St14_finish_scene_25_and_set_flag_529(StgRec *rec) {
             rec->f05 = rec->f05 + 1;
             break;
         case 2:
-            func_8002EE90(0x56, 0xA);
+            Pool_apply_flags(0x56, 0xA);
             Sce_flag_set(0x529U);
             Scene_add_fade_step(0xE);
             Sound_request_mix_fade(0x20);

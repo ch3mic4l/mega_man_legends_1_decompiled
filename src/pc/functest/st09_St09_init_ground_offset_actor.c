@@ -3,7 +3,7 @@
  * actor (a 0x390-byte record). The asm (St09_init_ground_offset_actor.s of the matching build's split, 356 bytes), in its order, R the record (a0):
  *   - f00 is read, then the halfwords +0x54, +0x58 and the word +0x64 are cleared, then f00 | 2 is stored; s = (s8)R[0xD]; the scratchpad byte at 0x1F800000 is stored at St09_ground_offset_group_last_ticks + 2 * s;
  *     R[0xD] is read AGAIN (lb) and the byte 0 stored at St09_ground_offset_group_timers + 2 * (that value);
- *   - func_8002F9C4(R, 0); the words +0x158 = 0x02000200, +0x15C = 0x200, +0x380 = 1, the halfword +0x348 = 0xEE; R[2] is read, +0x37C and +0x384 = 0x1000, +0x34C, +0x350 = 0, D_80098844 is read
+ *   - Table_lookup_entry_stage(R, 0); the words +0x158 = 0x02000200, +0x15C = 0x200, +0x380 = 1, the halfword +0x348 = 0xEE; R[2] is read, +0x37C and +0x384 = 0x1000, +0x34C, +0x350 = 0, D_80098844 is read
  *     (the table of type records), +0x35C and +0x360 = 0, the type record is PS1_P(table[R[2]]);
  *   - Chase_init(R + 0x36C, type[0xF], -0x60); then R[2] and D_80098844 are read AGAIN and h = type'[8]; +0x78 = (PS1_KSEG0_BASE | 0x11DEE4u), +0x10 = 0, the halfwords +0x6E, +0xB0, +0xB2 = h (the last in the
  *     delay slot of the next call); y = func_80048E6C(R) + 0x32 (halfword +0x16 = y, then read back with lh), +0x38C = -0x32, +8 = 1, +9 = 1, the halfword +0xA = 0 (in the delay slot of the next
@@ -563,7 +563,7 @@ static void literal_rows(void) {
     {
         Lit m;
 
-        row(&m, "func_8002F9C4 changes +0 and +0x158", O0, 1, 3, 0x11, 4, 5, 0x40);
+        row(&m, "Table_lookup_entry_stage changes +0 and +0x158", O0, 1, 3, 0x11, 4, 5, 0x40);
         m.cs.nmut = 2;
         m.cs.mut[0] = (Mut){FTG_F9C4, 0, O0, 0x00};
         m.cs.mut[1] = (Mut){FTG_F9C4, 0, O0 + 0x158, 0x11};

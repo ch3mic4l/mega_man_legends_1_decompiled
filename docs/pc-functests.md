@@ -146,7 +146,7 @@ use its two early answers 0 and the random cases never reach it, counted 0; its 
 `Actor_anim_request` is reached only by the selectors 5, 7 and every selector outside 0..7, negative ones included (the selector is a signed halfword, so they take the default tail; there the restart also needs bit 2 of +0x174 clear and the two animation bytes equal); 1 and 3 return at once after their +0x174 store. Per-function stops during the batch were not
 measured, only the final one (`Actor_action_jump`, pass 7340). m7-stage23: `Actor_action_jump` (the scripted-action step of a player record by its phase byte +0xA, 552 B:
 seven phases, the mask halfword +0x11C loaded once at entry, the phase re-read after each callee; the real callee chain `Actor_stick_step`, `func_80042044`,
-`Actor_turn_accel`, `Actor_move_local`, `func_8002FEA4` (with the libgte HLE and the sine table), `Actor_anim_request`, `Actor_action_flags_reset`, `Actor_action_set_flag0` and the sound queue of
+`Actor_turn_accel`, `Actor_move_local`, `Actor_move_by_heading` (with the libgte HLE and the sine table), `Actor_anim_request`, `Actor_action_flags_reset`, `Actor_action_set_flag0` and the sound queue of
 `func_8001A008`; 49 literal rows with complete images, each also through an independent asm model, a collateral-store control, 20,000 seeded cases with path-coverage
 asserts, 10 flawed models, 80 mutants of the C of which 72 are caught and 8 equivalent (the dead +0xAD store behind a forcing `Actor_anim_request`, the `u8 0xFF` / `s8 -1`
 compare, the mask re-read no callee observes, `s16` / `u16` truncation, an `s16` mask, an `s8` switch on the phase, the disjoint order of `Actor_stick_step` and
@@ -240,11 +240,11 @@ shift by 32 in a flawed model). `func_8003234C` and `func_800414F0` have one pro
 (`func_8003BC44` calls asm functions there) and a stored address outside RAM; a negative argument of `Pool_take_classE0_object_at`; a player index outside 0..3 for `Hud_draw_weapon_gauge`; a record
 or an owner box that is not word aligned for `Actor_seek_target` and `func_800414F0` (the asm's `lw` would fault).
 
-**Big stops (m7-bigstops, r1, r2).** `func_800318D8` and `Pool_defer_child_effect_free` (the pool-free callees of `func_8002EE90`, with `poolfree.h`'s shared pool model; 3,814 checks each;
-10 and 8 mutations, one equivalent survivor each: the `& 31` removal), `func_8002EE90` (1,304 B, already C: frees the pool records of a 10-bit flag word through the pool
+**Big stops (m7-bigstops, r1, r2).** `func_800318D8` and `Pool_defer_child_effect_free` (the pool-free callees of `Pool_apply_flags`, with `poolfree.h`'s shared pool model; 3,814 checks each;
+10 and 8 mutations, one equivalent survivor each: the `& 31` removal), `Pool_apply_flags` (1,304 B, already C: frees the pool records of a 10-bit flag word through the pool
 tables `D_800B51B0`, `D_8009F108`, `Pool_class40_records`, `Pool_child_effect_records`, `Pool_classC0_records`, `Pool_classE0_records`; six windows, 45 literal rows, seeded sweeps of 4,000 and 2,500 seeds with
 path-coverage asserts, six flawed models, 41 mutations of the C all caught; 53 checks) and `Map_view_draw_cells` (2,228 B, the map overlay's drawing, a leaf apart from `rsin`, `rcos`
-and `SetDrawArea`; 86 checks). The test of `func_8002EE90` also covers a PC-side fix next to it: `func_80052528` takes the record's PS1 address as `s32` (it was a `u8 *` that
+and `SetDrawArea`; 86 checks). The test of `Pool_apply_flags` also covers a PC-side fix next to it: `func_80052528` takes the record's PS1 address as `s32` (it was a `u8 *` that
 the PC truncated). `Map_view_draw_cells`: twelve windows; 26 literal rows, 17 ordinary (all 20 tile cases and the default, the early return, every cell test) and nine **overlap
 rows** (a rect on a primitive, or a primitive on `Map_view_cell_size` / `D_80098934` / `D_800B51C4`) whose expected words are the original asm run on a small R3000 interpreter (not
 committed; it reproduces two ordinary rows exactly before it is trusted); the model transcribes the asm's loads and stores in order, so a value the asm loads after a store to
@@ -327,7 +327,7 @@ one did not build. `func_80031518` (main, FUNCTIONAL, the allocator of the 32 re
 of C against 128 of asm): complete literal images, the collateral-store control, a model in the asm's order, flawed-model controls, a seeded sweep with path
 counters; 7,011 checks, 13 of 13 mutants rejected. `func_801062EC`, `func_8010648C`, `func_80104864` matched (no test). Both paths now stop at
 `st00:func_80104A08` (476 bytes of asm, four lines from a match: `docs/hard-ptrorder.md`).
-m7-userpath10: `st00:func_80104A08` FUNCTIONAL after one more 20-minute permuter run (`docs/hard-ptrorder.md`): its five callees (`func_8002F9C4`, `Chase_init`,
+m7-userpath10: `st00:func_80104A08` FUNCTIONAL after one more 20-minute permuter run (`docs/hard-ptrorder.md`): its five callees (`Table_lookup_entry_stage`, `Chase_init`,
 `func_80048E6C`, `func_800322A8`, `Sce_flag_test`) run for real on a synthetic record, descriptor, animation and frame chain with a sine table; 16 literal rows with
 the complete image of every window the fixture writes plus every other byte of `ps1ram` (2 MiB) and the scratchpad compared with the starting state (15
 outside-window stray-store controls, the restoration checked), the twelve translation bytes +0x174..+0x17F masked (the caller leaves the matrix translation

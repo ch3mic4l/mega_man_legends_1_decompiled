@@ -53,7 +53,7 @@ extern Ent4 St00_event_transitions[]; /* the flag 0xFFFF ends the list */
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses */
 extern u8 St00_texture_frame_u[], St00_texture_frame_v[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
 u8 *Model_table_entry(u32, u32);
@@ -106,7 +106,7 @@ extern u8 D_80164004[], D_80164005[], D_80164006[], D_80164007[];
 extern u8 D_80164008[]; /* a word per entry (PS1-layout) */
 void Sce_flag_set(u32);
 void Backdrop_load_layers(u32 *);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 typedef struct {
@@ -203,7 +203,7 @@ s32 func_8004B414(u8 *);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout; the byte +0xA is the phase, 0 and 1 fall into 2). Phase 0 sets the animation 0xC and, with
  * record flag bit 6 of +3, the step table St00_slow_forward_hop_steps (group +0x3C holds its PS1 address, +0x2 = 7, +0x4 its first byte, +0x8 the descriptor byte +0xB; +0x44 = 8)
  * or else St00_forward_hop_steps (+0x44 = 0x10); group flag 4 clears when +0x6E is not positive. Phase 1 goes to 2 when the counter +0x4 is negative. Phase 2 counts +0x4 down,
- * sets +0x46 and moves the record (func_8002FEA4) by the table byte +0xB+1 less the counter; func_8004B414's result goes to +0x48: 0x1000 plays sound 0xDE and
+ * sets +0x46 and moves the record (Actor_move_by_heading) by the table byte +0xB+1 less the counter; func_8004B414's result goes to +0x48: 0x1000 plays sound 0xDE and
  * steps +0xB by 2: below 0xA back to phase 1 with the next table byte as the counter, else flag 1 (when +0x6E is not positive) or phase 3 (animation 0x11, counter 0x12).
  * Phase 3 counts +0x4 down (flags 9 when it goes negative), else turns +0x56 by func_80031BEC's angle toward the player. */
 void Stg_actor_hops_forward(StgRec *rec);
@@ -211,7 +211,7 @@ extern s16 D_800B5206[];
 s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 /* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as Stg_actor_hops_forward's): +0x36E = the heading from the player (D_800B51C4) to the record less the player's yaw. Phase 0 sets
  * +0xAC = 1, the group's +0x4 = 0x5A and +0x8 = 0 and falls into phase 1. Phase 1 leaves with +0x9 = 3 (and +0xA, +0xB = 0) when +0x80 is above 0x480000 and group flag 0x10
- * is set; else it turns +0x56 by func_80031BEC's angle (limit 0x20, kept in the group's +0x44), moves the record (func_8002FEA4), takes func_8004B414's result into +0x48
+ * is set; else it turns +0x56 by func_80031BEC's angle (limit 0x20, kept in the group's +0x44), moves the record (Actor_move_by_heading), takes func_8004B414's result into +0x48
  * (sound 0xB0 when +0xA6 is 1) and the height +0x16 from func_80048E6C. A height more than 0x20 from +0x2E restores the motion block from its second copy, and it or a +0x48
  * with bits 0xF00 sends the record to +0x9 = 1, +0xA = 0, +0xE = 4. Otherwise group flag 1 is cleared (with +0x36 = 0 and +0x80 <= 0x11FFF, +0x9 = 0xA) or, unless
  * flag 0x10 is set, set; with +0x34 = 0, +0x80 <= 0x11FFFF, a turn |+0x44| < 0x10 and (+0x46 + 0x400) & 0xFFF < 0x800 the record goes to +0x9 = 4. */
@@ -224,7 +224,7 @@ void Stg_actor_walk_at_player_timed(StgRec *rec);
 u8 *func_80031518(void);
 /* Starts the effect of an actor slot (PS1-layout): an actor of func_80031518 (its PS1 address goes to +0x374; none: nothing more) is marked live (byte +0 = 1) and, by the group
  * halfword +6 (+0x32E): 0: byte +2 = 6, +3 = 0, the height word +0x20 = the record's less 0x3C0000, +0x9C = 0x20, +0xA0 = 0x10 and sound 0xB2; else byte +2 = 9, +3 = 3 and the height
- * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), func_80030150 on its +0x1C / +0x14 and Position_add_rotated_offset (yaw, 0x6E0). */
+ * less 0x500000. The effect gets the record's words +0x1C and +0x24 and the yaw +0x56 (at +0x64), Math_round_fixed_to_s16 on its +0x1C / +0x14 and Position_add_rotated_offset (yaw, 0x6E0). */
 void Stg_actor_spawn_shot(StgRec *rec);
 extern StgPos St00_take_hit_bearing_origin;
 /* The animation step of an actor slot whose group sits at +0x328 (PS1-layout; called by Stg_actor_mode_update when group flag bit 1 is set; always returns 1): the group
@@ -245,12 +245,12 @@ void Stage_pickup_drop_first(void *, void *);
 void Stg_kind_actor_update(StgRec *rec);
 void Stg_kind_actor_release(StgRec *rec);
 /* A state handler of an actor slot whose group sits at +0x348 (PS1-layout; the byte +0xA is the phase, 0 falls into 1, 1 into 2, 2 into 3, 3 into 4). Phase 0 sets +0xAC = 7,
- * the group's +0x4 = 0xC and +0x8 = 0 and clears the block at +0x36C (Chase_reset). Phase 1 counts +0x4 down: from 3 up the record is moved (func_8002FEA4 -0x50) and takes its height
+ * the group's +0x4 = 0xC and +0x8 = 0 and clears the block at +0x36C (Chase_reset). Phase 1 counts +0x4 down: from 3 up the record is moved (Actor_move_by_heading -0x50) and takes its height
  * from func_80048E6C (a height more than 0x20 from +0x2E restores the motion block from its second copy); below 0 it goes on to phase 2 with +0xAC = 0xC + the low bit of the
  * group's +0x2, +0x4 = 6 and group flag 0x20. Phase 2 counts +0x4 down; below 0 it goes to phase 3 (+0xAC += 2), takes +0x4 = 8 + the low 3 bits of the group's +0x2 and +0x6 = the
  * number of rounds: 1 + the low 2 bits when Bearing_in_opposed_windows_vec finds the player inside the two windows (0x400 around the record's yaw, 0x800 around the player's), else 3 + the low 3 bits.
  * Phase 3 counts +0x4 down: below 0 it counts +0x6 down, and below 0 it goes to phase 4 (+0xAC += 2, +0x4 = 0xD), else toggles bit 0 of +0xAC and reloads +0x4 with 7 + the low 3 bits;
- * while +0x4 stays non-negative group flag 0x10 clears +0x6. Phase 4 moves the record as phase 1 does (func_8002FEA4 0x33) and sets group flag 1 when +0x4 counted down goes negative. */
+ * while +0x4 stays non-negative group flag 0x10 clears +0x6. Phase 4 moves the record as phase 1 does (Actor_move_by_heading 0x33) and sets group flag 1 when +0x4 counted down goes negative. */
 void Stg_kind_actor_back_off_advance(StgRec *rec) {
     StgTail348 *s = (StgTail348 *)((u8 *)rec + 0x348); /* PS1-layout */
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -277,7 +277,7 @@ void Stg_kind_actor_back_off_advance(StgRec *rec) {
             s->flags |= 0x20;
         } else {
             if (s->f4 >= 3) {
-                func_8002FEA4((u8 *)rec, -0x50, 0, 0);
+                Actor_move_by_heading((u8 *)rec, -0x50, 0, 0);
                 func_8004B414((u8 *)rec);
                 height = func_80048E6C((u8 *)rec);
                 rec->pos.y = height;
@@ -328,7 +328,7 @@ void Stg_kind_actor_back_off_advance(StgRec *rec) {
         }
         /* fall through */
     case 4:
-        func_8002FEA4((u8 *)rec, 0x33, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x33, 0, 0);
         func_8004B414((u8 *)rec);
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
@@ -397,7 +397,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
     default:
         return;
     }
-    func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, 0);
     rec->vel_y += rec->accel_y;
     v = func_8004B414((u8 *)rec);
     if (v & 0xF00) {
@@ -419,7 +419,7 @@ void Stg_kind_actor_fall(StgRec *rec) {
 }
 
 /* State 5 of the kind actor's f09 table (st00 St00_kind_actor_mode_handlers; the update calls it each frame). Leaps at the player: crouches
- * (animation 7, 9 frames) while backing off, jumps (animation 9, func_8002FEA4 0x640/-0x5A0, sound 0xBA), flies forward on a
+ * (animation 7, 9 frames) while backing off, jumps (animation 9, Actor_move_by_heading 0x640/-0x5A0, sound 0xBA), flies forward on a
  * parabola until it lands (mask 0x1000), then slides for 0xA frames and sets group flag 1. A wall hit in the air sends it to f09 =
  * 4 turned round. */
 void Stg_kind_actor_leap(StgRec *rec) {
@@ -449,7 +449,7 @@ void Stg_kind_actor_leap(StgRec *rec) {
             rec->anim_id = 8;
             s->f4 = 0xB;
         } else {
-            func_8002FEA4((u8 *)rec, -0x50, 0, 0);
+            Actor_move_by_heading((u8 *)rec, -0x50, 0, 0);
             func_8004B414((u8 *)rec);
             height = func_80048E6C((u8 *)rec);
             rec->pos.y = height;
@@ -468,7 +468,7 @@ void Stg_kind_actor_leap(StgRec *rec) {
             rec->state = 3;
             rec->anim_id = 9;
             s->f4 = -3;
-            func_8002FEA4((u8 *)rec, 0x640, -0x5A0, 0);
+            Actor_move_by_heading((u8 *)rec, 0x640, -0x5A0, 0);
             func_8004B414((u8 *)rec);
             Sound_queue_command_at(0xBA, &rec->pos);
         }
@@ -482,7 +482,7 @@ void Stg_kind_actor_leap(StgRec *rec) {
             rec->pos.y = rec->pos.y + s->f4 * s->f4 * 4;
         }
         ((StgMove *)rec)->fix.y = (u32)rec->pos.y << 16;
-        func_8002FEA4((u8 *)rec, 0x370, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x370, 0, 0);
         v = func_8004B414((u8 *)rec);
         if (v & 0xF00) {
             rec->vel_x = 0;
@@ -501,7 +501,7 @@ void Stg_kind_actor_leap(StgRec *rec) {
         }
         break;
     case 4:
-        func_8002FEA4((u8 *)rec, 0xA0, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0xA0, 0, 0);
         func_8004B414((u8 *)rec);
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
@@ -639,7 +639,7 @@ typedef struct StgInitRow {
 } StgInitRow;
 PS1_LAYOUT(StgInitRow, 0x10);
 extern StgInitRow D_8011BF60[];
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 
 /* First frame of a bobbing object (state 0 of Stg_init_or_step_object_b): places it from its row D_8011BF60[f03] (x, y, z as 16.16 words,
  * f44, yaw, f1D8 and the rest height f1DA), sets the scale to 0x200 and the colour to 0x4210, arms the wave at 0x1E0 (StgWave:
@@ -652,11 +652,11 @@ void Stg_init_bobbing_object(StgRec *rec) {
     u16 period;
 
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->f1C = (u32)D_8011BF60[rec->f03].x << 16;
     rec->f20 = (u32)D_8011BF60[rec->f03].y << 16;
     rec->f24 = (u32)D_8011BF60[rec->f03].z << 16;
-    func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
+    Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values); /* PS1-layout: three words from 0x1C */
     rec->vel_x = D_8011BF60[rec->f03].f44;
     rec->vel_y = 0;
     rec->vel_z = 0;
@@ -684,7 +684,7 @@ void Stg_step_bobbing_object(StgRec *rec) {
     /* unused frame slot shared with the sibling functions St00_clamp_point_to_actor_height (in this unit): the same 32 B frame, registers saved at sp+24/28, unused local area sp+16..23 */
     s32 pad[2]; /* unused: the original's frame is 8 bytes larger */
 
-    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     rec->f56 = (rec->f56 + rec->f1D8) & 0xFFF;
     {
         s32 sine = rsin(wave->step * wave->phase);
@@ -748,7 +748,7 @@ void St00_matrix_actor_setup(StgRec *rec) {
     rec->rot_z = 0;
     STG_SET_HALF_PAIR(rec->f64, rec->f66, 0, 0);
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     STG_SET_HALF_PAIR(rec->f37C, rec->f37E, 0x1000, 0);
@@ -841,8 +841,8 @@ void St00_matrix_actor_wait_until_near(StgRec *rec) {
 }
 
 /* A two-phase action of a stage record (PS1-layout), phase byte +0xA: phase 0 starts it (phase 1, +0xAC and +0xFF cleared, a counter of 8 at +0x34C, +0x350 cleared) and
- * falls into phase 1, which counts +0x34C down: while it stays non-negative func_8002FEA4(rec, 0x40, 0, 0) and +0x384 += 0x100; once it goes negative
- * func_8002FEA4(rec, 0x200, 0, 0), +0x384 += 0x800 and bit 0 of the halfword +0x348 is set. */
+ * falls into phase 1, which counts +0x34C down: while it stays non-negative Actor_move_by_heading(rec, 0x40, 0, 0) and +0x384 += 0x100; once it goes negative
+ * Actor_move_by_heading(rec, 0x200, 0, 0), +0x384 += 0x800 and bit 0 of the halfword +0x348 is set. */
 void St00_matrix_actor_dash_and_stretch(StgRec *h) {
     u8 *rec = (u8 *)h;
     u8 *sub = rec + 0x348;
@@ -858,11 +858,11 @@ void St00_matrix_actor_dash_and_stretch(StgRec *h) {
     case 1:
         *(s16 *)(sub + 4) -= 1;
         if (*(s16 *)(sub + 4) < 0) {
-            func_8002FEA4(rec, 0x200, 0, 0);
+            Actor_move_by_heading(rec, 0x200, 0, 0);
             *(u32 *)(sub + 0x3C) += 0x800;
             *(u16 *)sub |= 1;
         } else {
-            func_8002FEA4(rec, 0x40, 0, 0);
+            Actor_move_by_heading(rec, 0x40, 0, 0);
             *(u32 *)(sub + 0x3C) += 0x100;
         }
         break;
@@ -928,7 +928,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
     obj->rot_z = 0;
     obj->f64 = 0x40;
     obj->f00 |= 6;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
