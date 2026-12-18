@@ -858,7 +858,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | swfix | m7-tailfinal2b r1: docs/hard/tail-final.md, docs/hard/tail-census.md, docs/hard.md (summaries, counts, ZERODIFF-Q1 labels for the F241/F109/F032 final rows; documents only), docs/claims.md (own row); local test: lane tip (orchestrator) | released |
 | decomp | m7-namesplit2 r1: m7-namesplit2 r1: `tools/namingsplit.py`, `tests/test_namingsplit.py`, `docs/naming/main-*.md`, `docs/naming-log/main-*.md`, `docs/naming.md`, `docs/naming-log.md`, `docs/lane-rules-naming.md`, `docs/lane-rules-history.md`, `docs/commands/functions.md`, `docs/claims.md` (own row); local test: lane tip (orchestrator) | live |
 | decomp | m7-namesplit2 r1: m7-namesplit2 r1: `tools/namingsplit.py`, `tests/test_namingsplit.py`, `docs/naming/main-*.md`, `docs/naming-log/main-*.md`, `docs/naming.md`, `docs/naming-log.md`, `docs/lane-rules-naming.md`, `docs/lane-rules-history.md`, `docs/commands/functions.md`, `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
-| decomp | m7-namesplit2fix1 r1: `tools/namingsplit.py`, `tests/test_namingsplit.py`, `docs/claims.md` (own row); local test: lane tip (orchestrator) | live |
+| decomp | m7-namesplit2fix1 r1: `tools/namingsplit.py`, `tests/test_namingsplit.py`, `docs/claims.md` (own row); local test: lane tip (orchestrator) | released |
 
 ## Coordination point: `game_80037534.c`
 
