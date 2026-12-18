@@ -252,12 +252,12 @@ void Logo_fade_setup(void) {
     rect.y = 0xF0;
     rect.w = 0x100;
     rect.h = 1;
-    LoadImage(&rect, tim + 0x14);
+    LoadImage(&rect, tim + 0x14); /* PS1-layout: TIM palette data */
     rect.x = 0x280;
     rect.y = 0;
     rect.w = 0x140;
     rect.h = 0x100;
-    LoadImage(&rect, tim + 0x220);
+    LoadImage(&rect, tim + 0x220); /* PS1-layout: TIM pixel data */
     front = Logo_fade_sprites;
     back = Logo_fade_sprites + 80;
     for (row = 0; row < 5; row++) {
