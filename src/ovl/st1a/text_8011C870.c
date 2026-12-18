@@ -3353,9 +3353,9 @@ void Stg_colour_fade_step(StgRec *rec) {
     }
 }
 #else
+extern int free_result(u8 *) __asm__("func_800318D8");
 /* PS1EXACT(M11/P5): Declare the void pool release as returning int and discard the result. */
 void Stg_colour_fade_step(StgRec *rec) {
-    extern int free_result(u8 *) __asm__("func_800318D8");
     StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
     s32 step = fade->step;
     s32 left;
@@ -3400,7 +3400,6 @@ void Stg_colour_fade_step_alt(StgRec *rec) {
 #else
 /* PS1EXACT(M11/P5): Declare the void pool release as returning int and discard the result. */
 void Stg_colour_fade_step_alt(StgRec *rec) {
-    extern int free_result(u8 *) __asm__("func_800318D8");
     StgFade *fade = (StgFade *)rec; /* PS1-layout: the fade view of the record */
     s32 step = fade->step;
     s32 left;
