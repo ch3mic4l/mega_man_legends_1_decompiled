@@ -823,9 +823,6 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane8 | m7-reapply238 r1: src/ovl/st1d/text.c (St1d_step_burst_then_fade only), src/pc/functest/st1d_St1d_step_burst_then_fade.c, docs/hard/tail-census.md (F238 only), docs/hard/hard-m7-reapply238.md (if refused), docs/claims.md (own row), local test: lane tip (orchestrator) | released |
 | lane8 | m7-reapply238b r1: src/ovl/st1d/text.c (St1d_step_burst_then_fade only), src/pc/functest/st1d_St1d_step_burst_then_fade.c, docs/hard/hard-m7-reapply238.md, docs/hard/tail-census.md (F238 only), docs/claims.md (own row), local test: lane tip (orchestrator) | released |
 | swfix | m7-sweepretry1 r1: tools/permute_sweep.py, tests/test_permute_sweep_retry.py, docs/commands/mjs.md, docs/commands.md; tests/test_permute_sweep.py | released |
-| lane4 | m7-snapchain3 r1: tools/mjs/run.py, tests/test_codesnap.py, docs/mjs.md, docs/commands.md (plain fallback builds expected/ before the command; local test: lane tip (orchestrator)) | live |
-| lane4 | m7-snapchain3 r1: tools/mjs/run.py, tests/test_codesnap.py, docs/mjs.md, docs/commands.md (plain fallback builds expected/ before the command; local test: lane tip (orchestrator)) | released |
-| lane4 | m7-snapchain3 r1: tools/mjs/run.py, tests/test_codesnap.py, docs/mjs.md, docs/commands.md (plain fallback builds expected/ before the command; local test: lane tip (orchestrator)) | live |
 | lane4 | m7-snapchain3 r1: tools/mjs/run.py, tests/test_codesnap.py, docs/mjs.md, docs/commands.md (plain fallback builds expected/ before the command; local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
