@@ -848,6 +848,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | lane4 | m7-gnamemain4fix1 r1: tests/test_pc_check.py (restore synthetic D_ externs in extern-bounds fixtures) | released |
 | swfix | m7-tailreport1 r1: docs/hard/tail-census.md, docs/hard/tail-final.md, docs/hard.md (TAILPLAN final report: F218 out of the tail 53 -> 52, permuter results per row, totals; docs only; local test: lane tip (orchestrator)) | released |
 | swfix | m7-tailreport1fix1 r1: m7-tailreport1fix1 r1: tailreport1 fix round (F241 and F109 stay open with their named levers; every final row re-checked; counts): docs/hard/tail-final.md, docs/hard/tail-census.md, docs/hard.md; local test: lane tip (orchestrator) | released |
+| decomp | m7-exitshape241 r1: src/ovl/st1d/text_801108AC.c (Stg_spawn_pass_nodes, only if a form matches), docs/hard/hard-m7-exitshape241.md, docs/hard/tail-census.md (F241 row), docs/claims.md (own row); one attempt at the group-0 exit shape (local test: lane tip (orchestrator)) | released |
 
 ## Coordination point: `game_80037534.c`
 
