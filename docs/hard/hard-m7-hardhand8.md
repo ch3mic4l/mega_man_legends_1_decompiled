@@ -149,7 +149,7 @@ Of these 285 forms, 185 used s2 for both parent accesses and 100 used s0 then s3
 
 ## Permuter
 
-At the same revision I used `tools/permute_farm.py St19_step_aim_release_child --unit st19/text --time 25m --deadline 1800 --retries 0 --cores 4 --mem 8G --search-mem 2G --detach --seed <seed.c>` and collected the preparation IDs with `--detach`. Both preparations rechecked the unchanged body at 140/4466/888 in the full unit and with only F217 enabled. The seed source came from MJS 261215-090005-da2d4d. Type-changing passes for calls and externs were disabled. The permuter has a separate score scale from the linked comparisons.
+At the same revision I used `tools/permute_farm.py St19_step_aim_release_child --unit st19/text --time 25m --deadline 1800 --retries 0 --cores 4 --mem 8G --search-mem 2G --detach --seed <seed.c>` to submit, and collected the results with `--collect`. Both preparations rechecked the unchanged body at 140/4466/888 in the full unit and with only F217 enabled. The seed source came from MJS 261215-090005-da2d4d. Type-changing passes for calls and externs were disabled. The permuter has a separate score scale from the linked comparisons.
 
 | Form | MJS preparation | Imported score | MJS search | Best permuter score |
 |---|---|---|---|---|

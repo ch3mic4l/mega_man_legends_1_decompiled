@@ -179,8 +179,8 @@ def test_portable_pytest_shard(monkeypatch, tmp_path):
     monkeypatch.setattr(pyt.mjs_run, "git", lambda *a: R)
     monkeypatch.setattr(pyt.mjs_run, "image_tag", lambda: "img")
     monkeypatch.setattr(pyt.subprocess, "check_output", lambda argv, **kw: (ROOT / argv[-1].split(":", 1)[1]).read_bytes())
-    monkeypatch.setattr(pyt.subprocess, "run", lambda *a, **kw: subprocess.CompletedProcess(a, 0))
-    monkeypatch.setattr(pyt.subprocess, "call", lambda args, **kw: seen.append(list(args)) or 0)
+    monkeypatch.setattr(pyt.subprocess, "run", lambda args, **kw: (args[:2] == ["mjs", "run"] and seen.append(list(args)))
+                        or subprocess.CompletedProcess(args, 0, "261218-150000-abc123\n", ""))
     assert pyt.main() == 0
     [args] = seen
     assert args[:2] == ["mjs", "run"] and prio(args) == "40"
