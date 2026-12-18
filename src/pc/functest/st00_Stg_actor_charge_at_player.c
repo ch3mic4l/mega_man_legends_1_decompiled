@@ -10,18 +10,18 @@
  *   - state 0: +0xA = 1, +0xAC = 2, the halfword +0x64 = 0, C = 5, then the byte (+0xA) of the descriptor (the word D_80098844 -> a table of words, indexed by the byte +2 -> the
  *     descriptor, + the group halfword +6 * 16) goes to the group +8 (lbu, read after the four stores, stored last), then block 1;
  *   - block 1: C - 1; >= 0 leaves; else +0xA = 2 and C = 5, then block 2;
- *   - block 2: C - 1; > 0 (bgtz) leaves; else +0xA = 3 (stored in the delay slot of the call), func_8001A050(0xB4, record + 0x14); then the group flags (lhu, after the call) bit 0x20: set
+ *   - block 2: C - 1; > 0 (bgtz) leaves; else +0xA = 3 (stored in the delay slot of the call), Sound_queue_command_at(0xB4, record + 0x14); then the group flags (lhu, after the call) bit 0x20: set
  *     -> C = the signed byte +0xD (read after the call) and the flags & 0xFFDF; clear -> C = 0x2D; leaves;
  *   - block 3: C (signed halfword) < 4 -> +0xA = 4 and +0x64 = 0x100; then block 4;
  *   - block 4: C - 1; < 0 -> +0xA = 5, +0xAC + 1, C = 0xA, group +8 = 0, then block 5; else the word +0x33C & 0x02000000 -> byte +9 = 6, the halfword +0xA = 0, leaves; else
  *     func_80031BEC(record + 0x14, D_800B51C4, lh +0x56, lh +0x64) (the halfwords loaded before the call), its result to the group +0x44 (sh), +0x56 = (lhu +0x56, after the call, + result) & 0xFFF
- *     (stored in the delay slot of the next call), func_8002FEA4(record, 0x300, 0, 0), func_8004B414(record) whose result goes to the group +0x48 (sw, in the delay slot of the next
+ *     (stored in the delay slot of the next call), Actor_move_by_heading(record, 0x300, 0, 0), func_8004B414(record) whose result goes to the group +0x48 (sw, in the delay slot of the next
  *     call), y = func_80048E6C(record); +0x16 = y (sh), the word +0x20 = y << 16, d = (+0x16 reloaded, lh) - (+0x2E, lh, read after the call); d >= 0x21 or d <= -0x21 sets the byte +9 = 8, the
  *     halfword +0xA = 0, ORs 0x40 into the byte +3, copies the 8 bytes at +0x2C to +0x14 and the 16 bytes at +0x34 to +0x1C and sets C = -1; then, in both cases, the word group +0x48 (lw,
  *     read last) & 0xF00 sets C = -1;
- *   - block 5: the byte +3 & 0x20 -> func_80031824(record); then C - 1; < 0 -> the group +0x34 = 0x1E and the group flags |= 1.
+ *   - block 5: the byte +3 & 0x20 -> Pool_defer_class20_free(record); then C - 1; < 0 -> the group +0x34 = 0x1E and the group flags |= 1.
  *
- * The callees are recording doubles (wraps.h: func_8001A050, func_8002FEA4, func_8004B414, func_80048E6C, func_80031BEC and func_80031824): each call is logged with the arguments, a snapshot of
+ * The callees are recording doubles (wraps.h: Sound_queue_command_at, Actor_move_by_heading, func_8004B414, func_80048E6C, func_80031BEC and Pool_defer_class20_free): each call is logged with the arguments, a snapshot of
  * the fields the function writes and the whole record at the call, so a store moved across a call shows. Every hook may change the fields the asm reads AFTER the call (the "scribble"):
  * the sound call the group flags and the byte +0xD, the turn call the halfword +0x56, the height call the halfword +0x2E, the group +0x48 and the halfword +0x2C, the free call the counter; the
  * model changes them at the same point, so a read moved in front of its call shows too.
@@ -58,7 +58,7 @@
 
 _Static_assert(FT_SAME_TYPE(CP_TARGET, StgFn), "Stg_actor_charge_at_player is a stage-object handler (StgFn)");
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031BEC, func_80031BEC), "the turn hook has the declaration of func_80031BEC");
-_Static_assert(FT_SAME_TYPE(*ft_hook_func_80031824, func_80031824), "the free hook has the declaration of func_80031824");
+_Static_assert(FT_SAME_TYPE(*ft_hook_Pool_defer_class20_free, Pool_defer_class20_free), "the free hook has the declaration of Pool_defer_class20_free");
 
 #define REC 0x001F0000u
 #define REC_LEN 0x400u
@@ -84,7 +84,7 @@ typedef struct {
     s32 a, b, c;
     u32 snap[NSNAP]; /* state, fAC, counter, group +8, group flags, group +0x34, group +0x44, group +0x48, +0x56, +0x64 */
     u8 rec[REC_LEN]; /* the whole record at the call: every byte a callee may read through the pointer it gets */
-    u8 posb[8];      /* func_8001A050's call: the eight bytes at the position pointer it was given */
+    u8 posb[8];      /* Sound_queue_command_at's call: the eight bytes at the position pointer it was given */
 } Ev;
 #define MAXEV 8
 
@@ -710,12 +710,12 @@ void CP_TEST(void) {
     memcpy(ram_save, ps1ram, PS1_RAM_SIZE);
     memcpy(sp_save, g_scratch, PS1_SCRATCH_SIZE);
     sf_snapshot();
-    ft_hook_func_8001A050 = h_sound;
-    ft_hook_func_8002FEA4 = h_move;
+    ft_hook_Sound_queue_command_at = h_sound;
+    ft_hook_Actor_move_by_heading = h_move;
     ft_hook_func_8004B414 = h_probe;
     ft_hook_func_80048E6C = h_height;
     ft_hook_func_80031BEC = h_turn;
-    ft_hook_func_80031824 = h_free;
+    ft_hook_Pool_defer_class20_free = h_free;
 
     /* (1) the literal rows against the model, and the C == the model on each */
     for (i = 0; i < nrows; i++) {
@@ -823,12 +823,12 @@ void CP_TEST(void) {
     FT_CHECK(c_paths[P_GE6] > 20 && c_paths[P_S0] > 100 && c_paths[P_S1] > 100 && c_paths[P_S2] > 100 && c_paths[P_S3] > 100 && c_paths[P_S4] > 100 && c_paths[P_S5] > 100);
     FT_CHECK(c_paths[P_HEIGHT] > 500 && c_paths[P_RESTORE] > 50 && c_paths[P_FREE] > 30 && c_paths[P_SOUND] > 100 && c_paths[P_STOP] > 10 && c_paths[P_G48] > 50);
     FT_CHECK(g_ov_used[1] > 20 && g_ov_used[2] > 20 && g_ov_used[3] > 20 && g_ov_used[4] > 20 && g_ov_used[5] > 20);
-    ft_hook_func_8001A050 = NULL;
-    ft_hook_func_8002FEA4 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
+    ft_hook_Actor_move_by_heading = NULL;
     ft_hook_func_8004B414 = NULL;
     ft_hook_func_80048E6C = NULL;
     ft_hook_func_80031BEC = NULL;
-    ft_hook_func_80031824 = NULL;
+    ft_hook_Pool_defer_class20_free = NULL;
     memcpy(ps1ram, ram_save, PS1_RAM_SIZE);
     memcpy(g_scratch, sp_save, PS1_SCRATCH_SIZE);
 }

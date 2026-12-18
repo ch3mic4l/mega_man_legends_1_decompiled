@@ -50,7 +50,7 @@ leaves the extent; a cast to a complete type larger than what is left (`[3d] ...
 extent is smaller than the bytes the callee touches through it: `CALLEE_NEED` is a small hand-kept table (callee -> argument index -> bytes, each entry with the review
 or source that established it). The fix is a view that covers the bytes (a bigger typed view from the enclosing record, tagged PS1-layout) or passing the enclosing
 record, never an untouched tag: the `/* PS1-layout */` tag does NOT waive an extent hit. `extentlint.py --selftest` runs the wave 13 and 14 recall cases and their
-fixed forms. Check 3e rejects an s32/s16 pointer cast in a func_80030150 argument, including tagged casts: this callee indexes three elements of
+fixed forms. Check 3e rejects an s32/s16 pointer cast in a Math_round_fixed_to_s16 argument, including tagged casts: this callee indexes three elements of
 each argument, so callers must pass real arrays (typically a motion/position view's `.values` member)."""
 import difflib, os, re, sys
 
@@ -1559,9 +1559,9 @@ def player_decls(text):
 # asserted one (STATIC_ASSERT(sizeof(T) == N, ...), PS1_LAYOUT(T, N)) when there is one. Not a C parser: a type it cannot lay out has no size.
 CALLEE_NEED = {
     # callee: {argument index (0-based): (bytes the callee touches through it, source of the fact)}
-    "Position_add_rotated_offset": {0: (6, "game_8001F23C.c: func_80030150(fix, pos) writes pos[0..2] (m7-swarm14 r1a 2, r1a 3)"),
-                      1: (12, "game_8001F23C.c: fix[0..2] += off[0..2], then func_80030150 reads them (m7-swarm14 r1a 2, r1a 3)")},
-    "func_80030150": {0: (12, "game_8001F23C.c: reads arg0[0..2], three words (m7-swarm13 r1b 3)"),
+    "Position_add_rotated_offset": {0: (6, "game_8001F23C.c: Math_round_fixed_to_s16(fix, pos) writes pos[0..2] (m7-swarm14 r1a 2, r1a 3)"),
+                      1: (12, "game_8001F23C.c: fix[0..2] += off[0..2], then Math_round_fixed_to_s16 reads them (m7-swarm14 r1a 2, r1a 3)")},
+    "Math_round_fixed_to_s16": {0: (12, "game_8001F23C.c: reads arg0[0..2], three words (m7-swarm13 r1b 3)"),
                       1: (6, "game_8001F23C.c: writes arg1[0..2], three halfwords (m7-swarm13 r1b 3)")},
     "func_80031F84": {1: (8, "game_80031618: reads a halfword at its second argument + 6 (m7-swarm14 r1b 2)")},
     "func_800341BC": {0: (8, "nearobj_table.c: copies the 8 bytes at a (NearSrc8) into the table (read of the source)"),
@@ -2091,10 +2091,10 @@ def lint(orig, new, funcs=None, overlay=True, path=None):
         for callee, args in calls(b):
             # This callee indexes three elements of each argument. A scalar cast
             # (including one tagged PS1-layout) cannot supply array storage.
-            if callee == "func_80030150" and re.search(
+            if callee == "Math_round_fixed_to_s16" and re.search(
                     r"\(\s*(?:(?:const|volatile)\s+)*s(?:16|32)\s*(?:(?:const|volatile)\s+)*\*\s*\)"
                     r"|\bPS1_P\s*\(\s*s(?:16|32)\s*,", args):
-                hits.append(f"{fn}: [3e] `func_80030150({args})` has a scalar-pointer cast argument: pass real array storage "
+                hits.append(f"{fn}: [3e] `Math_round_fixed_to_s16({args})` has a scalar-pointer cast argument: pass real array storage "
                             "(`StgMotionArr` / `StgPosArr` / `StgPos32Arr` `.values`, or a local array); "
                             "PS1-layout does not establish an array's extent")
             for a in re.finditer(r"(?:^|,)\s*(?:\(\s*(?:u8|void|s8)\s*\*\s*\)\s*)?&\s*(\w+)\s*->\s*(f00|f0)\b", args):
@@ -2102,9 +2102,9 @@ def lint(orig, new, funcs=None, overlay=True, path=None):
                             f"record: pass `(u8 *){a.group(1)}`")
             for a in re.finditer(r"(?:^|,)\s*\(\s*(?:u8|void)\s*\*\s*\)\s*&\s*(\w+)\s*->\s*(f[0-9A-Fa-f]+)\b", args):
                 fld = fields.get(a.group(2))
-                # func_8002F9C4 forwards its second argument unchanged to Table_lookup_entry, which only compares *key.
+                # Table_lookup_entry_stage forwards its second argument unchanged to Table_lookup_entry, which only compares *key.
                 # Require the field address to be the whole second argument, with no offset or nested call.
-                if (callee == "func_8002F9C4" and fld == 1
+                if (callee == "Table_lookup_entry_stage" and fld == 1
                         and a.start() == len(split_top(args)[0]) and a.end() == len(args.rstrip())):
                     continue
                 if fld and fld < 8 and a.group(2) not in ("f00", "f0"):
@@ -2169,7 +2169,7 @@ PS1_LAYOUT(Cursor, 0x24);
 typedef struct { u8 pad0[0x18]; } Spawn;
 PS1_LAYOUT(Spawn, 0x18);
 void func_800341BC(u8 *, s32, s32, s32, s32, u8 *, s32, s32, s32);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void Position_add_rotated_offset(s16 *, s32 *);
 s32 func_80031F84(StgPos *, u8 *, s16, s32);
 """
@@ -2182,10 +2182,10 @@ SELFTEST_CASES = [
      "void f(Rec *arg0) { Timer *g = (Timer *)((u8 *)arg0 + 0x328); func_800341BC((u8 *)g + 0xC, 0x50, 0, 0, 0, (u8 *)g + 0x14, 0, 0, 0); }", 1),
     ("w13 st09 a halfword at (u8 *)s0 + 0x44 of a 0x40 view",
      "void f(Rec *arg0) { Sub *s0 = (Sub *)((u8 *)arg0 + 0x348); *(s16 *)((u8 *)s0 + 0x44) = 0; }", 1),
-    ("w13 st04 (s32 *)&arg0->f1C as func_80030150 arg 0 (3 words)",
-     "void f(Rec *arg0, Mv *m) { func_80030150((s32 *)&arg0->f1C, &m->pos.x); }", 2),
+    ("w13 st04 (s32 *)&arg0->f1C as Math_round_fixed_to_s16 arg 0 (3 words)",
+     "void f(Rec *arg0, Mv *m) { Math_round_fixed_to_s16((s32 *)&arg0->f1C, &m->pos.x); }", 2),
     ("w13 st13 &m->fix.x and &m->pos.x",
-     "void f(Mv *m) { func_80030150(&m->fix.x, &m->pos.x); }", 2),
+     "void f(Mv *m) { Math_round_fixed_to_s16(&m->fix.x, &m->pos.x); }", 2),
     ("w14 st17 (Cursor *)arg0->f4E0 over a 0x14 array",
      "void f(Rec *arg0) { Cursor *c = (Cursor *)arg0->f4E0; c->f22 = 0; }", 1),
     ("w14 st17 &sp18.x and &sp20.x (Position_add_rotated_offset arguments)",
@@ -2194,9 +2194,9 @@ SELFTEST_CASES = [
      "void f(Rec *arg0, StgPos *p) { Sub *t = (Sub *)((u8 *)arg0 + 0x348); func_80031F84(p, (u8 *)t + 0x3E, 0, 0); }", 1),
     # the fixed forms: no hit
     ("fixed: real arrays passed to the indexed callee",
-     "void f(void) { s32 fix[4]; s16 pos[4]; func_80030150(fix, pos); }", 0),
+     "void f(void) { s32 fix[4]; s16 pos[4]; Math_round_fixed_to_s16(fix, pos); }", 0),
     ("array guard: even a tagged whole-struct cast is not an array",
-     "void f(Mv *m) { func_80030150((s32 *)&m->fix, (s16 *)&m->pos); /* PS1-layout */ }", 1, "[3e]"),
+     "void f(Mv *m) { Math_round_fixed_to_s16((s32 *)&m->fix, (s16 *)&m->pos); /* PS1-layout */ }", 1, "[3e]"),
     ("fixed: a view that covers the touched bytes",
      "void f(Rec *arg0) { Sub *s0 = (Sub *)((u8 *)arg0 + 0x348); *(s16 *)((u8 *)s0 + 0x3E) = 0; }", 0),
     ("fixed: the sixth argument formed from the enclosing record",

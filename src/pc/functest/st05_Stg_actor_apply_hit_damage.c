@@ -4,7 +4,7 @@
  *
  *   fB2 (+0xB2) = f6E (+0x6E, the hit points, signed halfword). The nine rows are the words at +0x450 + 0x10 * i; a row hits when its low 24 bits (the damage) are not 0 and one of the bits
  *   0x08000000 / 0x10000000 is set. The type record is the word table Stage_class_40_kind_table -> [f02] -> record (bytes +9, +0xB, +0xC are read).
- *   f09 (+9) is not 3: rows 0..7 in order: a hit takes the damage off f6E, stores 0x7FFF to the halfwords at +0x186 + 24 * (i & 3) + 8 / + 16 / + 24, and plays func_8001A050(0xA2 for i & 3 == 0,
+ *   f09 (+9) is not 3: rows 0..7 in order: a hit takes the damage off f6E, stores 0x7FFF to the halfwords at +0x186 + 24 * (i & 3) + 8 / + 16 / + 24, and plays Sound_queue_command_at(0xA2 for i & 3 == 0,
  *       else 0xA0, record + 0x14) (the sum of the damage of the rows 0 and 4 is kept). The ninth row (+0x4D0) hit: halfwords +0x186 and +0x1EE = 0x7FFF, f6E - damage, sound 0xA0. A byte
  *       f74 (+0x74) of 1 clears the sum.
  *   f09 is 3: every row that hits plays sound 0xA3; nothing else changes.
@@ -12,7 +12,7 @@
  *   With flag 4 set: halfword +0x44A += the sum; as a signed halfword not below 4 * (type +9): f09 = 0xA, +0xA = 0, +0x44A = 0.
  *   Flag 0x200 is set when 64 * (type +0xB) is not below f6E, flag 0x400 likewise with the type byte +0xC. Returns 1 on every path.
  *
- * The callee func_8001A050 is a **recording double** (wraps.h: ft_hook_func_8001A050; test double of pc_functest only): one log entry per call (the id, the position argument's offset, and the hit
+ * The callee Sound_queue_command_at is a **recording double** (wraps.h: ft_hook_Sound_queue_command_at; test double of pc_functest only): one log entry per call (the id, the position argument's offset, and the hit
  * points and the halfwords +0x186 and +0x18E as they are at the call, so the order of the stores against the call is pinned). Two layers: a set of literal rows (the stores and calls written by
  * hand from the table above) and a seeded sweep, both against `model()` (the asm's control flow on a shadow copy of the RAM): model == literal == C is required of each row, the C against the model
  * and a whole-RAM compare (no stray store) of each sweep case. Controls: each of the flawed models must fail at least one case. */
@@ -402,7 +402,7 @@ void functest_st05_Stg_actor_apply_hit_damage(void) {
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
     put(keep_ram, DREF, 4, PS1_A(ps1ram + TBL));
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
-    ft_hook_func_8001A050 = h_sound;
+    ft_hook_Sound_queue_command_at = h_sound;
     memset(rej, 0, sizeof rej);
 
     /* 1. the literal rows (type bytes: limit 4 * 10 = 40, flag 0x200 at 64 * 2 = 128 and below, 0x400 at 64 * 1 = 64 and below) */
@@ -666,6 +666,6 @@ void functest_st05_Stg_actor_apply_hit_damage(void) {
         FT_CHECK(rej[i] > 0);
     }
 
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     memcpy(ps1ram, keep_ram, PS1_RAM_SIZE);
 }

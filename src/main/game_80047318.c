@@ -25,19 +25,19 @@ void Effect_88_dispatch(u8 *effect) {
  * advances state and emits the distance-gated sound when appropriate. */
 #include "stgpos.h"
 /* PS1-exact ([P21], single-body form, TAIL-Q1b; ZERODIFF-Q1 (a), user 2026-12-16; was FUNCTIONAL): initializes the scale effect or its special spray variant. Builds byte-identical (m7-fablepass13: every arm of
- * the mode dispatch makes its own func_8002F9C4 call, and the child position is one eight-byte structure copy). The matrix
+ * the mode dispatch makes its own Table_lookup_entry_stage call, and the child position is one eight-byte structure copy). The matrix
  * reset goes through PS1_SET_BYTES_MATRIX and PS1_SET_BYTES_HALF and the two child copies through PS1_COPY_OVERLAP (F066-Q1 (a),
  * user 2026-12-05), but it takes no promoted tier: the body still holds about twenty other pointer casts over byte offsets of its
  * `u8 *` record, which [P4] refuses in a ps1-split body (m7-f066fm1, docs/hard/hard-m7-f066fm1.md, question F066FM-Q1).
  * Equivalence test: src/pc/functest/Effect_scale_start.c. */
 void Effect_scale_spray_init(u8 *rec);
 void StgFx_spray(void *pos, u32 count, u32 odds, u32 row);
-void func_8002F9C4(u8 *rec, u8 *mode);
-u8 *func_80031618(void);
+void Table_lookup_entry_stage(u8 *rec, u8 *mode);
+u8 *Pool_take_small_effect(void);
 void Camera_set_shake_offset(s32 power);
 s32 Map_ground_height(s16 *pos);
 s32 Math_distance_3s16(s16 *a, s16 *b);
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 extern s16 D_800B51C4[];
 /* PS1-layout: 0x48-byte effect records, state bytes +0..C, matrix +18,
  * position +38, scale +3E, colour +40 and velocity halfwords +44/+46. */
@@ -106,19 +106,19 @@ void Effect_scale_start(u8 *rec) {
     PS1_SET_BYTES_HALF(rec + 0x18, 0);
     if (rec[3] & 0x80) {
         entry = 0;
-        func_8002F9C4(rec, (u8 *)&entry);
+        Table_lookup_entry_stage(rec, (u8 *)&entry);
     } else if (rec[3] /* PS1-layout */ & 0x20) {
         entry = 2;
-        func_8002F9C4(rec, (u8 *)&entry);
+        Table_lookup_entry_stage(rec, (u8 *)&entry);
         Camera_set_shake_offset(30);
-        child = func_80031618();
+        child = Pool_take_small_effect();
         if (child != 0) {
             child[0] /* PS1-layout */ = 5;
             child[2] /* PS1-layout */ = 0x80;
             child[3] /* PS1-layout */ = 5;
             PS1_COPY_OVERLAP((SVECTOR *)(child + 0x38 /* PS1-layout */), (SVECTOR *)(rec + 0x38 /* PS1-layout: the records may overlap */));
         }
-        child = func_80031618();
+        child = Pool_take_small_effect();
         if (child != 0) {
             child[0] /* PS1-layout */ = 5;
             child[2] /* PS1-layout */ = 0x80;
@@ -129,23 +129,23 @@ void Effect_scale_start(u8 *rec) {
         switch (rec[3] /* PS1-layout */ & 15) {
         case 4:
             entry = 4;
-            func_8002F9C4(rec, (u8 *)&entry);
+            Table_lookup_entry_stage(rec, (u8 *)&entry);
             break;
         case 5:
             entry = 5;
-            func_8002F9C4(rec, (u8 *)&entry);
+            Table_lookup_entry_stage(rec, (u8 *)&entry);
             break;
         case 6:
             entry = 6;
-            func_8002F9C4(rec, (u8 *)&entry);
+            Table_lookup_entry_stage(rec, (u8 *)&entry);
             break;
         default:
             if ((s32)((u32)Map_ground_height((s16 *)(rec + 0x38 /* PS1-layout */)) - (u32)*(s16 *)(rec + 0x3A /* PS1-layout */)) < 30) {
                 entry = 0;
-                func_8002F9C4(rec, (u8 *)&entry);
+                Table_lookup_entry_stage(rec, (u8 *)&entry);
             } else {
                 entry = 1;
-                func_8002F9C4(rec, (u8 *)&entry);
+                Table_lookup_entry_stage(rec, (u8 *)&entry);
             }
             break;
         }
@@ -154,7 +154,7 @@ void Effect_scale_start(u8 *rec) {
     rec[0xB] = 0;
     rec[8]++;
     entry = Math_distance_3s16(pos, D_800B51C4); /* the distance lands in the mode word and is not read again */
-    if (*(s8 *)(rec + 0xC /* PS1-layout */) != 0) func_8001A050(0xA1, (StgPos *)pos);
+    if (*(s8 *)(rec + 0xC /* PS1-layout */) != 0) Sound_queue_command_at(0xA1, (StgPos *)pos);
 }
 
 extern u32 Effect_scale_substate_handlers[]; /* per record byte, PS1 code address of its handler */
@@ -327,12 +327,12 @@ void Effect_scale_noop_substate_1(void) {
 void Effect_scale_noop_substate_2(void) {
 }
 
-void func_80031988(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
 
 /* Releases effect kind 0x88 during phase 2.
  * Returns its 0x48-byte record to the pool. */
 void Effect_scale_release(u8 *effect) {
-    func_80031988(effect);
+    Pool_release_small_effect(effect);
 }
 
 /* The distance between two points of three halfwords each: SquareRoot0 of the sum of the squared differences. */
@@ -384,7 +384,7 @@ void Effect_scale_spray_step(u8 *effect) {
         fx->f09 = step;
         fx->f0A = Effect_scale_spray_row_ticks[step * 8];
         if (fx->f0A == 0) {
-            func_80031988(effect);
+            Pool_release_small_effect(effect);
             return;
         }
         fx->f14 = Effect_scale_spray_row_word14[step * 2]; /* The 8-byte row spans two words. */
@@ -512,7 +512,7 @@ void Effect_draw_radial_lines(u8 *rec) {
 void Effect_radial_release(u8 *effect) {
     Sound_queue_command(0x8F, 0, 0);
     ((StgFx *)effect)->kind = 0;
-    func_80031988(effect);
+    Pool_release_small_effect(effect);
 }
 
 extern u8 D_800B51B9[];
@@ -617,7 +617,7 @@ void Effect_8A_step_rows(u8 *effect) {
 }
 
 /* Releases effect 0x8A after the row list ends.
- * func_80031988 returns its slot to the 0x48-byte effect pool. */
+ * Pool_release_small_effect returns its slot to the 0x48-byte effect pool. */
 void Effect_8A_release(u8 *effect) {
-    func_80031988(effect);
+    Pool_release_small_effect(effect);
 }

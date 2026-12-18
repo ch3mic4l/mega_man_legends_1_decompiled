@@ -16,8 +16,8 @@ FAKEMATCH = ROOT / "tools" / "fakematch.py"
 LIST = ROOT / "config" / "lint_accepted.yaml"
 
 # The D7 shape of Stg_chase_player_timed: the calls before the one read sit in an arm that returns. The lint flags it (no relaxation).
-D7_SRC = ("void f(StgRec *a) {\n    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        func_8002F9C4(a);\n        return;\n    }\n"
-          "    a->f56 = g[0];\n    func_8002F9C4(a);\n}\n")
+D7_SRC = ("void f(StgRec *a) {\n    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        Table_lookup_entry_stage(a);\n        return;\n    }\n"
+          "    a->f56 = g[0];\n    Table_lookup_entry_stage(a);\n}\n")
 TWIN = D7_SRC.replace("void f(", "void h(")
 
 

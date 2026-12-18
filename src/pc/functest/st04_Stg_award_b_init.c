@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic records only. Equivalence test of the FAKEMATCH(frame-pad) `Stg_award_b_init` of the st04 overlay
  * (src/ovl/st04/text_801094D8.c; m7-typesweep2fix1): f00 |= 6 first; the signed halfword f38.w (+0x3E) moves to the word at +0x44 and
- * is cleared; func_8002F9C4(rec, rec + 3); the eight matrix words +0x18..+0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; then
+ * is cleared; Table_lookup_entry_stage(rec, rec + 3); the eight matrix words +0x18..+0x34 = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; then
  * RotMatrixY((s8)f0F << 10, rec + 0x18) with f0F read after the call; f40 = 0x808080, f10 = St04_award_b_reach_box's PS1 address,
  * the words at +0x48 and +0x4C cleared, f08 + 1 read last. The recording doubles mutate f0F and f08 to check the late reads. */
 #include "functest.h"

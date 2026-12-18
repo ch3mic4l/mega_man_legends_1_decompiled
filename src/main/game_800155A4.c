@@ -151,9 +151,9 @@ void Game_init_state(GameRec *game) {
         game->tbl[entry_index] = 0;
     }
     Stage_select_kind_tables();
-    func_8001DA8C(0x1FE);
-    func_8001DA8C(0x38A);
-    func_8001DA8C(0x3C7);
+    Sce_flag_set(0x1FE);
+    Sce_flag_set(0x38A);
+    Sce_flag_set(0x3C7);
 }
 
 /* Applies the initial story flags or waits for text, according to the substate.
@@ -164,12 +164,12 @@ void Game_entry_state(GameRec *game) {
 
     switch (game->sub) {
     case 0:
-        func_8001DA8C(0x527);
+        Sce_flag_set(0x527);
         if (!(game->b82 & 1) && game->b5B == 0) {
-            func_8001DA8C(0x510);
-            func_8001DA8C(0x522);
-            func_8001DA8C(0x446);
-            func_8001DA8C(0x448);
+            Sce_flag_set(0x510);
+            Sce_flag_set(0x522);
+            Sce_flag_set(0x446);
+            Sce_flag_set(0x448);
         }
         break;
     case 1:
@@ -228,7 +228,7 @@ void Camera_translate(s16 *v);
 void Pool_free_or_shift(s32 pools, s16 *offset);
 void Stage_idx_save_choices(void);
 void Screen_fx_stop(s32 arg0);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 void Game_advance_stage_change_after_fade(u8 *task);
 
 /* Main state 3 (Game_main_state_handlers[3]), the play state, on the state record (the Game_work record: state byte +0, step byte +1, the map and spawn bytes at
@@ -274,7 +274,7 @@ void Game_play_state(GameRec *rec) {
                     Camera_position_block_y += vec[1];
                     Camera_position_block_z += vec[2];
                     Camera_translate(vec);
-                    func_8002EE90(0x200, 0x80);
+                    Pool_apply_flags(0x200, 0x80);
                     Pool_free_or_shift(0x1FE, vec);
                 } else {
                     Pool_free_or_shift(0x1FE, NULL);

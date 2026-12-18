@@ -21,7 +21,7 @@ void Stg_particle_emitter_step(StgRec *arg0);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void Pool_defer_classC0_free(u8 *arg0);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
@@ -80,7 +80,7 @@ PS1_LAYOUT(StgSwayRec, 0x20);
  * 0), (4, 0), (-4, 4), (8, 4) or (-8, 8) for f0C 0 to 4, f0B++. Case 9 either (st fE is 0) zeroes
  * f44, f48 and f46 and increments f0B, or adds f44, f46 and f48 to pos.x, y and z and decrements st
  * fE. Case 10 sets the mask 0x0002 in st f4, zeroes f48, f46, f44, st f16, f14, f12 and fE, sets st
- * f10 to f0C * 64 and increments f0B. Case 11, when st f10 is 0: func_8001A050(0x1A0, &pos), f48 =
+ * f10 to f0C * 64 and increments f0B. Case 11, when st f10 is 0: Sound_queue_command_at(0x1A0, &pos), f48 =
  * 0, st f1C = st f6 & 0xF00, f0B = 0, state++; else f48 = -8 and st f10--; either way pos.z += f48.
  * After the switch, f1C, f20 and f24 get pos.x, y and z shifted left 16. */
 /* Place each linked part by index when the source enters its starting phase.
@@ -240,7 +240,7 @@ void St17_step_part_entry(StgRec *part, s32 *motion_words) {
         break;
     case 11:
         if (motion->f10 == 0) {
-            func_8001A050(0x1A0, &part->pos);
+            Sound_queue_command_at(0x1A0, &part->pos);
             part->vel_z = 0;
             motion->f1C = motion->f6 & 0xF00;
             part->f0B = 0;
@@ -374,7 +374,7 @@ void St17_step_part_spiral(StgRec *obj, s32 *sub_words) {
     if ((u32)obj->f80 <= 0x8FFFFU) {
         if (!(part_state->f4 & 0x80)) {
             part_state->f4 |= 0x80;
-            func_8001A050(0x150, &obj->pos);
+            Sound_queue_command_at(0x150, &obj->pos);
         }
     }
     if ((u32)obj->f80 > 0x240000U) {
@@ -553,7 +553,7 @@ void St17_run_part_velocity_script_1(StgRec *arg0, s32 *arg1);
  * or more: zeroes f12, f14, f16 and fE, sets the mask 0x0040 in st f4 and f0B = 0. After the
  * switch, f44 += f12, f46 += f14, f48 += f16, pos += (f44, f46, f48); when the mask 0x0040 of st f4
  * is set, pos = (st f20, f22, f24) and the mask is cleared. Then f1C, f20 and f24 get pos shifted
- * left 16, and the f80 and mask 0x0080 test (func_8001A050(0x150, &pos), cleared again when
+ * left 16, and the f80 and mask 0x0080 test (Sound_queue_command_at(0x150, &pos), cleared again when
  * (u32)f80 is above 0x240000) runs as in St17_step_part_spiral. */
 /* Per-frame step of a part moved by velocity steps, driven by the record sub_words (st). Case 0 of f0B
  * zeroes st fE, f12, f14 and f16; when pos.x is below 0, st f20 = 0x300 and st f22 = pos.y - 0x200,
@@ -567,7 +567,7 @@ void St17_run_part_velocity_script_1(StgRec *arg0, s32 *arg1);
  * or more: zeroes f12, f14, f16 and fE, sets the mask 0x0040 in st f4 and f0B = 0. After the
  * switch, f44 += f12, f46 += f14, f48 += f16, pos += (f44, f46, f48); when the mask 0x0040 of st f4
  * is set, pos = (st f20, f22, f24) and the mask is cleared. Then f1C, f20 and f24 get pos shifted
- * left 16, and the f80 and mask 0x0080 test (func_8001A050(0x150, &pos), cleared again when
+ * left 16, and the f80 and mask 0x0080 test (Sound_queue_command_at(0x150, &pos), cleared again when
  * (u32)f80 is above 0x240000) runs as in St17_step_part_spiral. */
 void St17_step_part_velocity_moves(StgRec *obj, s32 *sub_words) {
     StgStepRec *st = (StgStepRec *)sub_words;
@@ -675,7 +675,7 @@ void St17_step_part_velocity_moves(StgRec *obj, s32 *sub_words) {
     if ((u32)obj->f80 <= 0x8FFFFU) {
         if (!(st->f4 & 0x80)) {
             st->f4 |= 0x80;
-            func_8001A050(0x150, &obj->pos);
+            Sound_queue_command_at(0x150, &obj->pos);
         }
     }
     if ((u32)obj->f80 > 0x240000U) {
@@ -703,10 +703,10 @@ void St17_apply_hit_damage_and_flash(StgRec *obj, u8 *blk) {
             if ((s16)hp <= 0) {
                 *(u16 *)(blk + 4) = (*(u16 *)(blk + 4) & 0xFFF5) | 0x11; /* PS1-layout */
             }
-            func_8001A050(0xA0, &obj->pos);
+            Sound_queue_command_at(0xA0, &obj->pos);
             obj->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &obj->pos);
+            Sound_queue_command_at(0xA3, &obj->pos);
         }
         flags = *(u16 *)(blk + 4) | 4; /* PS1-layout */
     } else {
@@ -718,24 +718,24 @@ void St17_apply_hit_damage_and_flash(StgRec *obj, u8 *blk) {
 void St17_queue_textured_quad_at_point(s16 *arg0);
 
 /* Rotates the offset (0x600, 0, 0) by the f56 of src (Offset_rotate_y) and rounds it with
- * func_80030150 into pos[]. Then twice, with the final Offset_rotate_y argument 0x440 and then
- * -0x440 (and 0xC80, 0xD00 before it), allocates a record with func_80031518(); when it is
+ * Math_round_fixed_to_s16 into pos[]. Then twice, with the final Offset_rotate_y argument 0x440 and then
+ * -0x440 (and 0xC80, 0xD00 before it), allocates a record with Pool_take_class60_actor(); when it is
  * non-NULL it gets f00 = 3, f02 = 1, f04 = 0, f0F = 0x34, the rotated offset copied to the four words at
- * +0x1C, src's f1C, f20 and f24 added to its f1C, f20 and f24, func_80030150 from those words into
+ * +0x1C, src's f1C, f20 and f24 added to its f1C, f20 and f24, Math_round_fixed_to_s16 from those words into
  * its pos, f44 = (u16)pos[0] << 8, f46 = 0, f48 = (u16)pos[2] << 8, f4A, f50, f4E and f4C = 0, and
- * St17_queue_textured_quad_at_point(&pos). When either allocation succeeded, calls func_8001A050(0xD0, &o->pos) with o
+ * St17_queue_textured_quad_at_point(&pos). When either allocation succeeded, calls Sound_queue_command_at(0xD0, &o->pos) with o
  * the second allocation, which is NULL when that one failed. */
 void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
     s32 fix[4];
-    s16 pos[4]; /* the rounded position (func_80030150 writes x, y, z); read back as halfwords */
+    s16 pos[4]; /* the rounded position (Math_round_fixed_to_s16 writes x, y, z); read back as halfwords */
     VECTOR off;
     s32 made;
     StgRec *o;
 
     made = 0;
     Offset_rotate_y(fix, ((StgRec *)src)->f56, 0x600, 0, 0);
-    func_80030150(fix, pos);
-    o = (StgRec *)func_80031518();
+    Math_round_fixed_to_s16(fix, pos);
+    o = (StgRec *)Pool_take_class60_actor();
     if (o != NULL) {
         o->f00 = 3;
         o->f02 = 1;
@@ -746,7 +746,7 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
         o->f1C += ((StgRec *)src)->f1C;
         o->f20 += ((StgRec *)src)->f20;
         o->f24 += ((StgRec *)src)->f24;
-        func_80030150(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values); /* PS1-layout */
+        Math_round_fixed_to_s16(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values); /* PS1-layout */
         made = 1;
         o->vel_x = (u32)(u16)pos[0] << 8;
         o->vel_y = 0;
@@ -758,7 +758,7 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
         St17_queue_textured_quad_at_point((s16 *)&o->pos);
     }
     /* the second spawn repeats the first with the opposite offset (-0x440), written out as the original has it */
-    o = (StgRec *)func_80031518();
+    o = (StgRec *)Pool_take_class60_actor();
     if (o != NULL) {
         o->f00 = 3;
         o->f02 = 1;
@@ -769,7 +769,7 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
         o->f1C += ((StgRec *)src)->f1C;
         o->f20 += ((StgRec *)src)->f20;
         o->f24 += ((StgRec *)src)->f24;
-        func_80030150(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values); /* PS1-layout */
+        Math_round_fixed_to_s16(((StgMotionArr *)o)->fix.values, ((StgMotionArr *)o)->pos.values); /* PS1-layout */
         made = 1;
         o->vel_x = (u32)(u16)pos[0] << 8;
         o->vel_y = 0;
@@ -783,7 +783,7 @@ void St17_spawn_air_battle_part_effect_pair(void *src, void *sub) {
     if (made != 0) {
         /* o is the second spawn (NULL if only the first succeeded): the original passes o + 0x14 unchecked, so a failed second
          * spawn reads the position from RAM 0x14 (PS1_LOW_IF_NULL; m7-sanplay1) */
-        func_8001A050(0xD0, &PS1_LOW_IF_NULL(StgRec, o)->pos);
+        Sound_queue_command_at(0xD0, &PS1_LOW_IF_NULL(StgRec, o)->pos);
     }
 }
 
@@ -940,9 +940,9 @@ void St17_step_type_1A_effect_parent(ObjHdr *header) {
 }
 
 extern s32 D_800C4C58;
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 
 /* Sets up the parent model and creates three pairs of type 0x1A effects.
  * Increments f0C when the scene reaches step 0xF to enable the parent's animation. */
@@ -956,12 +956,12 @@ void St17_step_type_1A_effect_group_setup(StgRec *actor) {
         actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
         actor->f00 |= 2;
-        func_8002F9C4((u8 *)actor, NULL);
+        Table_lookup_entry_stage((u8 *)actor, NULL);
         func_800322A8((u8 *)actor, 0, 0);
         actor->state++;
         for (pair = 0; pair < 3; pair++) {
             for (member = 0; member < 2; member++) {
-                effect = (StgFx *)func_80031618();
+                effect = (StgFx *)Pool_take_small_effect();
                 if (effect != NULL) {
                     effect->kind = 1;
                     effect->f2 = 0x1A;
@@ -988,7 +988,7 @@ void St17_step_actor_depth_braking(ObjHdr *header) {
     actor->prev_anim_id = actor->anim_id;
     if (actor->f08 == 0) {
         actor->f00 |= 0x42;
-        func_8002F9C4((u8 *)actor, 0);
+        Table_lookup_entry_stage((u8 *)actor, 0);
         actor->scale_xy = 0x0C000C00;
         STG_SET_SCALEZ_COLOUR(actor, 0xC00, 0); /* the word store, then f15E on top: both stay for the match */
         actor->f15E = 0x4210;
@@ -1046,9 +1046,9 @@ void Stg_particle_start(StgRec *obj) {
     Stg_particle_fade_step(obj);
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of Pool_release_small_effect, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St17_defer_record_48_free_532C(StgRec *rec) {
-    func_80031988((u8 *)rec);
+    Pool_release_small_effect((u8 *)rec);
 }
 
 extern u32 St17_particle_states[];
@@ -1058,7 +1058,7 @@ void St17_dispatch_particle(StgRec *obj) {
     PS1_FN(StgFn, St17_particle_states[obj->f08])(obj);
 }
 
-/* Increments f0B; when it becomes 8, takes a record p from func_80031618() and, when non-NULL: p[0]
+/* Increments f0B; when it becomes 8, takes a record p from Pool_take_small_effect() and, when non-NULL: p[0]
  * = 1, p[3] = 1, p[6] = f06, p[0xC] = 0, p[0xD] = (rand() & 7) * 2 + 0x40, halfword +0x1C = obj's
  * halfword +0x1C + (rand() & 0xF), halfword +0x1E copied from obj, halfword +0x20 = obj's
  * halfword +0x20 + (rand() & 0xF), word +0x14 = a constant, p[0x22] = (rand() & 3) * 0x20 + 0x20,
@@ -1071,7 +1071,7 @@ void Stg_particle_emitter_step(StgRec *obj) {
     s32 r;
 
     if (++obj->f0B == 8) {
-        p = func_80031618();
+        p = Pool_take_small_effect();
         if (p != NULL) {
             p[0] = 1;
             p[3] = 1;
@@ -1113,15 +1113,15 @@ void Stg_particle_emitter_run(ObjHdr *h) {
         Stg_particle_emitter_step((StgRec *)h);
         return;
     }
-    func_80031988((u8 *)h);
+    Pool_release_small_effect((u8 *)h);
 }
 
-/* Takes a record p from func_80031618(); when non-NULL: p[0] = 1, p[2] = 0, p[3] = 0, p[0xC] = 0,
+/* Takes a record p from Pool_take_small_effect(); when non-NULL: p[0] = 1, p[2] = 0, p[3] = 0, p[0xC] = 0,
  * p[0xE] = a, p[0xF] = b, halfwords +0x1C, +0x1E and +0x20 = pos[0], pos[1] and pos[2], halfword
  * +0x26 = n, the mask 0x20 of p[6] set when flag is nonzero, else cleared, word +0x28 = w, then
  * Stg_particle_emitter_step(p) is called n times. Returns p (NULL when no record was available). */
 u8 *Stg_particle_emitter_spawn_warmed(u16 *pos, u8 a, u8 b, s16 n, u32 w, u8 flag) {
-    u8 *p = func_80031618();
+    u8 *p = Pool_take_small_effect();
     s32 i;
 
     if (p != NULL) {
@@ -1266,7 +1266,7 @@ void St17_step_keyed_transform(ObjHdr *header) {
     case 0:
         actor->f00 |= 6;
         actor->f03 = key->f20;
-        func_8002F9C4((u8 *)actor, &actor->f03);
+        Table_lookup_entry_stage((u8 *)actor, &actor->f03);
         actor->f40 = 0x808080;
         STG_SET_BYTE_PAIR(actor->f0E, actor->f0F, 0, 0);
         actor->f0D = 0;

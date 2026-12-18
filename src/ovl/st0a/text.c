@@ -33,11 +33,11 @@ extern s8 D_800C1B10;
 
 void St0a_woods_boss_release(StgRec *arg0);
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 
 extern u8 St0a_pool_20_handler_rows[];
 extern u8 St0a_pool_40_handler_rows[];
@@ -89,7 +89,7 @@ void Stg_entry_setup(void) {
     extra = &St0a_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(void, St0a_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(void, St0a_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St0a_environment_blocks[St0a_entry_environment_indices[entry] * 2], (u8 *)&St0a_entry_environment_records[entry * 10]);
     Map_overlay_select_stage_row(0);
@@ -243,7 +243,7 @@ void Stg_dispatch_f04(StgRec *obj) {
 
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 u8 *Scene_spawn_record(u8 *arg0);
 void Cd_enqueue_4_id(u32);
 void Camera_init_scene_motion(s32, s32, s32);
@@ -256,7 +256,7 @@ extern u8 St0a_cd_0A_scene_camera_commands[];
 extern u8 St0a_cd_0A_scene_cues[];
 
 /* Switch on the byte f05. State 0: Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 and fA4 to the addresses of St0a_cd_0A_scene_camera_commands and
- * St0a_cd_0A_scene_cues, clears the word at +0xC, func_8002EE90(0xA, 0x80), Scene_spawn_record on St0a_cd_0A_scene_spawn_records and St0a_cd_0A_scene_spawn_records + 0x14, f05 += 1, and
+ * St0a_cd_0A_scene_cues, clears the word at +0xC, Pool_apply_flags(0xA, 0x80), Scene_spawn_record on St0a_cd_0A_scene_spawn_records and St0a_cd_0A_scene_spawn_records + 0x14, f05 += 1, and
  * falls into state 1. State 1: when func_80042238(player) is nonzero, sets the player's kind to 3, f09 to 1, the saved position
  * to (-0xD00, -0x601, 0x2600), the saved rotation to 0, f448 to 0, mask 0x10 into fBD, the saved fixed-point position to the
  * position << 16, and f05 += 1. State 2: Scene_spawn_record(St0a_cd_0A_scene_spawn_records + i * 0x14) for i = 2..6, player f09 += 1, f05 += 1. State 3:
@@ -272,7 +272,7 @@ void St0a_step_scene_place_player_cd_0A(StgRec *scene) {
         D_800BC7F0 = PS1_A(St0a_cd_0A_scene_camera_commands);
         ((StgHdlRec *)scene)->fA4 = PS1_A(St0a_cd_0A_scene_cues);
         STG_SET_BYTE_QUAD(scene->f0C, scene->f0D, scene->f0E, scene->f0F, 0, 0, 0, 0);
-        func_8002EE90(0xA, 0x80);
+        Pool_apply_flags(0xA, 0x80);
         Scene_spawn_record(St0a_cd_0A_scene_spawn_records);
         Scene_spawn_record(St0a_cd_0A_scene_spawn_records + 0x14);
         scene->f05++;
@@ -402,8 +402,8 @@ void Stg_finish_woods_entry_scene(StgRec *scene) {
     case 0:
         if ((scene->state & 1) && (scene->f0B == 0)) {
             Pool_defer_class40_free(PS1_P(u8, scene->f28));
-            func_80031824(PS1_P(u8, scene->f2C));
-            func_80031824(PS1_P(u8, scene->f30));
+            Pool_defer_class20_free(PS1_P(u8, scene->f2C));
+            Pool_defer_class20_free(PS1_P(u8, scene->f30));
         }
         Fog_first_setup();
         Cd_enqueue_2(0, 1, 0);
@@ -568,8 +568,8 @@ void Stg_step_woods_scene_player_cues(StgRec *scene) {
     }
     if (scene->f10 == 0) {
         Pool_defer_class40_free(PS1_P(u8, scene->f28));
-        func_80031824(PS1_P(u8, scene->f2C));
-        func_80031824(PS1_P(u8, scene->f30));
+        Pool_defer_class20_free(PS1_P(u8, scene->f2C));
+        Pool_defer_class20_free(PS1_P(u8, scene->f30));
         scene->f0B = 1;
     }
     if (scene->f10 == 0 || scene->f10 == 0x32) {
@@ -594,7 +594,7 @@ extern u8 St0a_cd_09_scene_cues[];
 extern s16 St0a_woods_scene_height;
 extern s16 St0a_woods_scene_height_step;
 
-/* Steps on f05. Case 0 calls func_8002EE90(0x5E, 0x80) and Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 and fA4 to the addresses of St0a_cd_09_scene_camera_commands and
+/* Steps on f05. Case 0 calls Pool_apply_flags(0x5E, 0x80) and Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 and fA4 to the addresses of St0a_cd_09_scene_camera_commands and
  * St0a_cd_09_scene_cues, clears the word at +0xC, sets D_800AD146 = 0x7F, St0a_woods_scene_height = -0x259, St0a_woods_scene_height_step = 8, state = 0x80 and f0B = 0, and falls into case 1.
  * Case 1 waits for func_80042238(player), then sets the player's kind 3, f09 1, saved position (-0x1280, -1, 0x1E80) with its fixed-point copy,
  * saved rotation (0, 0x400, 0), f448 0x30, fBD mask 0x10, clears f00 mask 0x02 and advances f05. Case 2 counts f0B up to 0x2D, then loads St0a_cd_09_scene_spawn_records
@@ -604,7 +604,7 @@ void St0a_step_scene_place_player_cd_09(StgRec *scene) {
 
     switch (scene->f05) {
     case 0:
-        func_8002EE90(0x5E, 0x80);
+        Pool_apply_flags(0x5E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St0a_cd_09_scene_camera_commands);
         ((StgHdlRec *)scene)->fA4 = PS1_A(St0a_cd_09_scene_cues);
@@ -700,7 +700,7 @@ void Moji_stop_slot(s32);
 void St0a_step_woods_scene_player_restore(StgRec *scene) {
     switch (scene->f05) {
     case 0:
-        func_8002EE90(0x156, 0x80);
+        Pool_apply_flags(0x156, 0x80);
         Fog_first_setup();
         Cd_enqueue_2(0, 1, 0);
         if (D_80098A58 & 0x08000000) {
@@ -854,14 +854,14 @@ typedef struct {
 } StgRecF3A;
 STATIC_ASSERT(sizeof(StgRecF3A) == 0x3C, stgrecf3a_size);
 
-/* When f10 is 0 calls Pool_defer_class40_free on the record at f24, func_80031824 on those at f28 and f2C, Pool_defer_classE0_free on the one at f34 and
+/* When f10 is 0 calls Pool_defer_class40_free on the record at f24, Pool_defer_class20_free on those at f28 and f2C, Pool_defer_classE0_free on the one at f34 and
  * Scene_spawn_record on St0a_cd_09_scene_replacement_spawn_records and its offsets 0x28 and 0x3C, and clears the byte at +6. Every call subtracts 5 from the halfword at +0x3A of the
  * objects whose addresses are at +0x38 and +0x3C. */
 void St0a_cue_free_scene_actors_spawn_three(StgRec *r) {
     if (r->f10 == 0) {
         Pool_defer_class40_free(PS1_P(u8, r->f24));
-        func_80031824(PS1_P(u8, r->f28));
-        func_80031824(PS1_P(u8, r->f2C));
+        Pool_defer_class20_free(PS1_P(u8, r->f28));
+        Pool_defer_class20_free(PS1_P(u8, r->f2C));
         Pool_defer_classE0_free(PS1_P(u8, r->f34));
         Scene_spawn_record(St0a_cd_09_scene_replacement_spawn_records);
         Scene_spawn_record(St0a_cd_09_scene_replacement_spawn_records + 0x28);
@@ -922,13 +922,13 @@ void St0a_step_scene_player_mode_30_cue(StgRec *scene) {
 }
 
 
-/* When f10 is 0 calls func_80031824 on the record at f30 and clears f06; at f10 == 0x1E calls func_80053A08(0, 0x28). Then steps on f06. Case 0 at f10 == 0x32
+/* When f10 is 0 calls Pool_defer_class20_free on the record at f30 and clears f06; at f10 == 0x1E calls func_80053A08(0, 0x28). Then steps on f06. Case 0 at f10 == 0x32
  * sets the player bytes +0x448 = 0x81, +0x168 = 0 and +0x169 = 0 and advances; case 1 clears +0x448 and advances once the signed player byte +0xA7 is -1. */
 void St0a_cue_message_28_then_player_mode_81(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
 
     if (r->f10 == 0) {
-        func_80031824(PS1_P(u8, r->f30));
+        Pool_defer_class20_free(PS1_P(u8, r->f30));
         r->f06 = 0;
     } else if (r->f10 == 0x1E) {
         func_80053A08(0, 0x28);
@@ -1085,7 +1085,7 @@ void Stg_run_state_clear_f35C(ObjHdr *obj) {
     STG_SET_HALF_PAIR(r->f35C, r->f35E, 0, 0);
 }
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 extern u32 D_80098844; /* one word: the per-kind table's address (scalar, user ruling 2026-11-10 question 29) */
 extern u8 St0a_hopper_collision_bounds[]; /* data whose address goes to +0x78 */
@@ -1101,7 +1101,7 @@ void Stg_hopper_init(u8 *h) {
     StgTail348 *sub;
 
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
@@ -1152,7 +1152,7 @@ void Stg_hopper_init(u8 *h) {
 }
 
 void func_80032488(void *);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 Stg_actor_shadow_take_hit(StgRec *arg0);
 extern u32 St0a_shadow_actor_mode_handlers[];
 /* Saves the actor transform before its state handler runs each frame.
@@ -1181,7 +1181,7 @@ void Stg_actor_shadow_step(u8 *object) {
         tail->control.flags &= 0xfffe;
     }
     if ((u16)tail->timer == 0 && (u32)actor->f80 > 0x800000 && !(actor->f06 & 0x80))
-        func_80031824((u8 *)actor);
+        Pool_defer_class20_free((u8 *)actor);
     if ((s16)tail->countdown != 0)
         tail->countdown--;
     if ((u16)tail->timer != 0)
@@ -1191,7 +1191,7 @@ void Stg_actor_shadow_step(u8 *object) {
     else
         func_80032488(actor);
     if (actor->f00 & 2)
-        func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)actor, 0x30, 0x200, 0);
     if ((actor->f00 & 1) && (tail->control.flags & 2)) {
         /* Keep the position read in each F2 arm. Hoisting it changes 21 lines and grows 644 B to 676 B. */
         if (actor->f01) {
@@ -1207,9 +1207,9 @@ void Stg_actor_shadow_step(u8 *object) {
 
 
 /* State 2 of the shadow actor's table (slot 1 Stg_actor_shadow_step): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_actor_shadow_release(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 /* On state 0 adds 1 to state, clears fAC and falls into state 1. State 1 sets mask 1 in the sub-record flags (+0x348) when its mask 0x10 is set or the
@@ -1233,8 +1233,8 @@ void Stg_hopper_wait_hit(StgRec *obj) {
 }
 
 /* Steps on state with the halfword counter f4 of the sub-record (+0x348). State 0 sets fAC 0x21, f44 0xD, f46 -0x18, f110 7, f4 4, f8 0, clears flags mask 8 and falls into 1.
- * State 1 counts f4 down; while it is 0 or more it calls func_8002FEA4 and func_8004B414 once it is below 2 and returns; when negative it sets f4 7, fAC 0x22, adds 1 to state
- * and falls into 2. State 2 counts f4 down, sets f46 to 8 * (4 - f4) and moves with func_8002FEA4 (f44 * 0x10, the rise); on a hit from func_8004B414 mask 0xF00 clears f44 and mask 0x1000 with f4 at most 0 sets
+ * State 1 counts f4 down; while it is 0 or more it calls Actor_move_by_heading and func_8004B414 once it is below 2 and returns; when negative it sets f4 7, fAC 0x22, adds 1 to state
+ * and falls into 2. State 2 counts f4 down, sets f46 to 8 * (4 - f4) and moves with Actor_move_by_heading (f44 * 0x10, the rise); on a hit from func_8004B414 mask 0xF00 clears f44 and mask 0x1000 with f4 at most 0 sets
  * f4 0x12, fAC 0x23 and advances. State 3 counts f4 down and, once negative, sets f110 6 and flags mask 0x109.
  * Mode 1 of the hopping actor's five-entry mode table St0a_shadow_actor_mode_handlers: a short, flat hop forward, landing on a hit (mask 0x1000). */
 void Stg_hopper_hop_short(StgRec *obj) {
@@ -1259,7 +1259,7 @@ void Stg_hopper_hop_short(StgRec *obj) {
         sub->f4 = countdown;
         if ((s16)countdown >= 0) {
             if ((s16)countdown < 2) {
-                func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, 0);
+                Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
                 func_8004B414((u8 *)obj);
             }
             return;
@@ -1272,7 +1272,7 @@ void Stg_hopper_hop_short(StgRec *obj) {
         rise = 4 - next_countdown;
         sub->f4 = next_countdown;
         obj->vel_y = rise * 8;
-        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 19) >> 12, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 19) >> 12, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
@@ -1299,8 +1299,8 @@ void Stg_hopper_hop_short(StgRec *obj) {
 s32 func_8004B414(u8 *);
 
 /* Steps on state with the halfword counter f4 of the sub-record (+0x348), as Stg_hopper_hop_short does. State 0 sets fAC 0x25, f44 -0xB, f46 -0x18, f110 7, f4 4, f8 0, clears
- * flags mask 8 and falls into 1. State 1 counts f4 down, calls func_8002FEA4 and func_8004B414 while it is 0 or 1, and once negative sets f4 0xB, fAC 0x26, advances
- * and falls into 2. State 2 counts f4 down, sets f46 to 8 * (8 - f4), moves with func_8002FEA4 and on a hit with mask 0xF00 clears f44; a hit with mask 0x1000 and f4 at most 0 sets
+ * flags mask 8 and falls into 1. State 1 counts f4 down, calls Actor_move_by_heading and func_8004B414 while it is 0 or 1, and once negative sets f4 0xB, fAC 0x26, advances
+ * and falls into 2. State 2 counts f4 down, sets f46 to 8 * (8 - f4), moves with Actor_move_by_heading and on a hit with mask 0xF00 clears f44; a hit with mask 0x1000 and f4 at most 0 sets
  * f4 0x26, fAC 0x27 and advances. State 3 counts f4 down and, once negative, sets f4 0x11, fAC 0x28, advances and falls into 4, which counts f4 down and, once negative,
  * sets flags mask 0x109 and f110 6. */
 void Stg_hopper_hop_back(StgRec *obj) {
@@ -1330,7 +1330,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
         sub->f4 = countdown;
         if ((s16)countdown >= 0) {
             if ((s16)countdown < 2) {
-                func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, 0);
+                Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
                 func_8004B414((u8 *)obj);
             }
             return;
@@ -1344,7 +1344,7 @@ void Stg_hopper_hop_back(StgRec *obj) {
         rise = 8 - next_countdown;
         sub->f4 = next_countdown;
         obj->vel_y = rise * 8;
-        func_8002FEA4((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x * 0x10, (s32)((u32)rise << 0x13) >> 0xC, 0);
         hit = func_8004B414((u8 *)obj);
         if (hit != 0) {
             if (hit & 0xF00) {
@@ -1383,9 +1383,9 @@ extern u8 St0a_hopper_puff_frames[4];
 extern u8 St0a_hopper_puff_points[4][4];
 
 /* Steps on state and always ends by setting f15E to 0x190C. State 4 with the word at +0x35C lacking mask 0x20000000 waits for f4 to equal St0a_hopper_puff_frames[f0B] and, while the
- * halfword at +0x34 of the sub-record is below 3, makes up to four func_80031618 effect records (kind 3, 0x83, positions from f180[St0a_hopper_puff_points[f0B][i]]) and adds 1 to f0B (mod 4);
+ * halfword at +0x34 of the sub-record is below 3, makes up to four Pool_take_small_effect effect records (kind 3, 0x83, positions from f180[St0a_hopper_puff_points[f0B][i]]) and adds 1 to f0B (mod 4);
  * f4 then counts up mod 0x40. With the mask set it takes f56 from func_80031F84, clears the state/f0B halfword and falls into state 0, which sets fAC 4, f44 0x100, f46 -0x300, f4E 0x80, f110 7,
- * clears f0B, f4 and f8, plays sound 0xA2, advances and falls into 1 and 2. Those move with func_8002FEA4, add f4E to f46 and read func_8004B414; a hit with mask 0xF00 adds 0x800 to f56,
+ * clears f0B, f4 and f8, plays sound 0xA2, advances and falls into 1 and 2. Those move with Actor_move_by_heading, add f4E to f46 and read func_8004B414; a hit with mask 0xF00 adds 0x800 to f56,
  * one with mask 0x1000 plays sound 0xDA,
  * sets f44 0x60, f46 -0x200 and advances; only while flags mask 0x40 is clear does it also set that mask, add 1 to the
  * +0x34 halfword and call Stage_pickup_drop_row (when mask 0x80 was already set and the halfword is below 3), then set mask
@@ -1403,7 +1403,7 @@ void Stg_hopper_bounce_drop(StgRec *r) {
             if (sub->f4 == St0a_hopper_puff_frames[r->f0B]) {
                 if (*(s16 *)((u8 *)sub + 0x34) < 3) { /* PS1-layout */
                     for (i = 0; i < 4; i++) {
-                        fx = (StgFx *)func_80031618();
+                        fx = (StgFx *)Pool_take_small_effect();
                         if (fx == NULL) {
                             break;
                         }
@@ -1443,11 +1443,11 @@ void Stg_hopper_bounce_drop(StgRec *r) {
         r->vel_x = 0x100;
         r->vel_y = -0x300;
         r->accel_y = 0x80;
-        func_8001A050(0xA2, &r->pos);
+        Sound_queue_command_at(0xA2, &r->pos);
         /* fall through */
     case 1:
     case 2:
-        func_8002FEA4((u8 *)r, r->vel_x, r->vel_y, 0);
+        Actor_move_by_heading((u8 *)r, r->vel_x, r->vel_y, 0);
         r->vel_y = r->vel_y + r->accel_y;
         ret = func_8004B414((u8 *)r);
         if (ret != 0) {
@@ -1465,7 +1465,7 @@ void Stg_hopper_bounce_drop(StgRec *r) {
                     }
                     sub->flags = sub->flags | 0x80;
                 }
-                func_8001A050(0xDA, &r->pos);
+                Sound_queue_command_at(0xDA, &r->pos);
                 r->vel_x = 0x60;
                 r->vel_y = -0x200;
                 r->state = r->state + 1;
@@ -1505,7 +1505,7 @@ void Stg_hopper_chase_player(StgRec *rec) {
         /* fallthrough */
     case 1:
         rec->f56 = ((u16)rec->f56 + func_80031BEC((SVECTOR *)&pl->pos, (SVECTOR *)&rec->pos, rec->f56, 0x18)) & 0xFFF;
-        func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
         hit = func_8004B414((u8 *)rec);
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;
@@ -1554,7 +1554,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                 rec->sub.flags &= 0xFFF3;
                 amount = PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19];
                 for (i = 0; i < 4; i++) {
-                    fx = (StgFx *)func_80031618();
+                    fx = (StgFx *)Pool_take_small_effect();
                     if (fx == NULL) {
                         break;
                     }
@@ -1573,7 +1573,7 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                 if ((sub->hit_flags & 0x20000000) ||
                     sub->fA >= PS1_P(u8, PS1_P(u32, D_80098844)[rec->f02])[0x19]) {
                     pos = &rec->pos;
-                    func_8001A050(0xA2, pos);
+                    Sound_queue_command_at(0xA2, pos);
                     turn = func_80031F84(pos, (u8 *)sub + 0x1C, rec->f56, 0); /* PS1-layout */
                     rec->f56 = turn + 0x800;
                     rec->f09 = (turn & 0xFFFF0000) ? 1 : 2;
@@ -1581,11 +1581,11 @@ s32 Stg_actor_shadow_take_hit(StgRec *rec) {
                 }
                 STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             } else {
-                func_8001A050(0xA0, &rec->pos);
+                Sound_queue_command_at(0xA0, &rec->pos);
             }
             rec->f15E = 0x7FFF;
         } else {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
     }
     return 1;
@@ -1616,8 +1616,8 @@ void St0a_step_woods_scene_actor(ObjHdr *h) {
 }
 
 
-/* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x19, f78 0, fAD 0xFF and adds 1 to f08; f08 1 sets fAD 0xFF
- * and adds 1 to f08 when owner_bytes[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
+/* State f08 0 sets f00 mask 2, calls Table_lookup_entry_stage, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x19, f78 0, fAD 0xFF and adds 1 to f08; f08 1 sets fAD 0xFF
+ * and adds 1 to f08 when owner_bytes[9] is 5. Every call ends with Shadow_queue_actor(rec, 0x28, 0x200, 0). */
 void St0a_set_woods_actor_anim_19_wait_scene_5(StgRec *r, u8 *owner_bytes, s16 *unused) {
     s32 state = r->f08; /* signed: the original's slti; a u8 makes it sltiu */
 
@@ -1627,7 +1627,7 @@ void St0a_set_woods_actor_anim_19_wait_scene_5(StgRec *r, u8 *owner_bytes, s16 *
         if (state < 2) {
             if (state == 0) {
                 r->f00 |= 2;
-                func_8002F9C4((u8 *)r, 0);
+                Table_lookup_entry_stage((u8 *)r, 0);
                 r->scale_xy = 0x02000200;
                 STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
                 r->f15E = 0x4210;
@@ -1643,16 +1643,16 @@ void St0a_set_woods_actor_anim_19_wait_scene_5(StgRec *r, u8 *owner_bytes, s16 *
             r->f08++;
         }
     }
-    func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
+    Shadow_queue_actor((u8 *)r, 0x28, 0x200, 0);
 }
 
-/* State f08 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 9, f78 0, fAD 0xFF and adds 1 to f08; f08 1 calls func_8002FEA4(rec, 0x80, 0, 0)
- * when owner_bytes[9] is 5. Every call ends with func_8002C8CC(rec, 0x28, 0x200, 0). */
+/* State f08 0 sets f00 mask 2, calls Table_lookup_entry_stage, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 9, f78 0, fAD 0xFF and adds 1 to f08; f08 1 calls Actor_move_by_heading(rec, 0x80, 0, 0)
+ * when owner_bytes[9] is 5. Every call ends with Shadow_queue_actor(rec, 0x28, 0x200, 0). */
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f08) {
     case 0:
         r->f00 |= 2;
-        func_8002F9C4((u8 *)r, 0);
+        Table_lookup_entry_stage((u8 *)r, 0);
         r->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
         r->f15E = 0x4210;
@@ -1663,11 +1663,11 @@ void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *r, u8 *owner_bytes, s16
         break;
     case 1:
         if (((StgOwnerRec *)owner_bytes)->f9 == 5) {
-            func_8002FEA4((u8 *)r, 0x80, 0, 0);
+            Actor_move_by_heading((u8 *)r, 0x80, 0, 0);
         }
         break;
     }
-    func_8002C8CC((u8 *)r, 0x28, 0x200, 0);
+    Shadow_queue_actor((u8 *)r, 0x28, 0x200, 0);
 }
 
 extern u32 St0a_woods_scene_actor_mode_handlers[];
@@ -1681,17 +1681,17 @@ typedef void StgFn3(StgRec *, u8 *, s16 *);
 void St0a_step_woods_scene_actor_mode(StgRec *actor, u8 *owner_bytes, s16 *counters) {
     PS1_FN(StgFn3, St0a_woods_scene_actor_mode_handlers[actor->f08])(actor, owner_bytes, counters);
     if (counters[1] != 0) {
-        func_8002C8CC((u8 *)actor, 0x28, 0x200, 0);
+        Shadow_queue_actor((u8 *)actor, 0x28, 0x200, 0);
     }
 }
 
-/* On f09 0 sets f00 mask 2, calls func_8002F9C4, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x10, f78 0, fAD 0xFF and counters[1] 0, and adds 1 to f09; on f09 1, when owner_bytes[6] is 4,
+/* On f09 0 sets f00 mask 2, calls Table_lookup_entry_stage, sets f158 0x02000200, the word at +0x15C 0x200, f15E 0x4210, fAC 0x10, f78 0, fAD 0xFF and counters[1] 0, and adds 1 to f09; on f09 1, when owner_bytes[6] is 4,
  * clears f09 and adds 1 to f08. */
 void St0a_set_woods_actor_anim_10_wait_scene_4(StgRec *r, u8 *owner_bytes, s16 *counters) {
     switch (r->f09) {
     case 0:
         r->f00 |= 2;
-        func_8002F9C4((u8 *)r, 0);
+        Table_lookup_entry_stage((u8 *)r, 0);
         r->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
         r->f15E = 0x4210;

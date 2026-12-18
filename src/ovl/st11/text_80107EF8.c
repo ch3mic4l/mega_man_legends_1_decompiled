@@ -24,12 +24,12 @@ extern u8 St11_scene_spawn_list_c[];
 extern u8 St11_clozer_pair_release_spawn_list[];
 void Scene_spawn_list(void *);
 extern u8 St11_scene_spawn_list_a[];
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 St11_pool_20_handler_rows[];
 extern u8 St11_pool_40_handler_rows[];
 extern u8 St11_pool_60_handlers[];
@@ -233,12 +233,12 @@ void Stg_sprite_fx_init(StgRec *h) {
     }
 }
 
-/* f0B--; when it reaches 0: func_80031988(obj) and return. Otherwise the word at 0x18 += 0xFFDFDFE0 and the halfword at 0x24 += 8.
+/* f0B--; when it reaches 0: Pool_release_small_effect(obj) and return. Otherwise the word at 0x18 += 0xFFDFDFE0 and the halfword at 0x24 += 8.
  * Slot 1 of the sprite effect's state table (by f08) St11_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *obj) {
     obj->f0B--;
     if (obj->f0B == 0) {
-        func_80031988((u8 *)obj);
+        Pool_release_small_effect((u8 *)obj);
         return;
     }
     ((StgFx *)obj)->f18 += 0xFFDFDFE0;
@@ -286,22 +286,22 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     obj->f18 += obj->f26;
 }
 
-/* When f24 <= 0: func_80031988(h) and return. Otherwise f24 -= 8 and f18 -= f26.
+/* When f24 <= 0: Pool_release_small_effect(h) and return. Otherwise f24 -= 8 and f18 -= f26.
  * Slot 3 of the sprite effect's state table (by f08) St11_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        func_80031988((u8 *)h);
+        Pool_release_small_effect((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0: func_80031988(obj) and return. Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C, f09--.
+/* When f09 is 0: Pool_release_small_effect(obj) and return. Otherwise the word at 0x18 += 0xFFF5F5F6, the halfword at 0x24 += f0C, f09--.
  * Slot 4 of the sprite effect's state table (by f08) St11_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *obj) {
     if (obj->f09 == 0) {
-        func_80031988((u8 *)obj);
+        Pool_release_small_effect((u8 *)obj);
         return;
     }
     ((StgFx *)obj)->f18 += 0xFFF5F5F6;
@@ -336,15 +336,15 @@ typedef struct {
 } St05Cube;
 PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 u8 *Model_table_entry(u32, u32);
-/* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, matrix); f40 = 0x808080; f08++; f44 = the address of Model_table_entry(f14, 0x10000). Then, by f03 (0..3), eight constant words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 of that entry at f44 (a different set for each f03).
+/* Init: f00 |= 6; Table_lookup_entry_stage(o, o + 3); the matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, matrix); f40 = 0x808080; f08++; f44 = the address of Model_table_entry(f14, 0x10000). Then, by f03 (0..3), eight constant words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 of that entry at f44 (a different set for each f03).
  * Slot 0 of the tile cube's seven-entry handler table St11_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
 void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
     o->f00 |= 6;
-    func_8002F9C4((u8 *)o, (u8 *)o + 3);
+    Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3);
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;
@@ -538,7 +538,7 @@ PS1_LAYOUT(StgFxRow, 8);
 extern StgFxRow St11_hold_marker_stage_rows[];
 extern u8 St11_hold_marker_kind_params[][4];
 
-/* Init: f00 |= 2. When f03 is 0: f00 |= 6; func_8002F9C4(o, o + 3); the words at 0x18, 0x20, 0x28 = 0x1000 and at 0x1C, 0x24, 0x2C, 0x30, 0x34 = 0; ScaleMatrix(the matrix at 0x18, (0x300, 0x300, 0x300)); RotMatrixX(0x400, the matrix at 0x18); f40 = 0x808080.
+/* Init: f00 |= 2. When f03 is 0: f00 |= 6; Table_lookup_entry_stage(o, o + 3); the words at 0x18, 0x20, 0x28 = 0x1000 and at 0x1C, 0x24, 0x2C, 0x30, 0x34 = 0; ScaleMatrix(the matrix at 0x18, (0x300, 0x300, 0x300)); RotMatrixX(0x400, the matrix at 0x18); f40 = 0x808080.
  * Otherwise: idx = the first entry of St11_hold_marker_stage_rows whose stage byte equals the low byte of Game_stage; when an entry with a negative stage comes first, Pool_defer_classE0_free(o) and return. Then f00 |= 0x28; bytes 0x22, 0x23 and halfwords 0x24, 0x26 = St11_hold_marker_kind_params[f03][0..3]; the word at 0x18 = 0x808080; halfwords 0x1C, 0x1E, 0x20 = f38.x, y, z; the word at 0x14 = a combination of the fields f1, f2, f3 (and for f03 other than 3, also f4 / 16 and f6) of that St11_hold_marker_stage_rows entry (for f03 = 3 it ORs 0x3EC00000 and subtracts the halfword at 0x24 from the halfword at 0x1E).
  * In both cases (unless it returned above): f10 = the address of St11_hold_marker_f10_data; the words at 0x48, 0x4C = 0; f08++. */
 void Stg_hold_marker_init(StgRec *obj) {
@@ -550,7 +550,7 @@ void Stg_hold_marker_init(StgRec *obj) {
     obj->f00 = flags | 2;
     if (obj->f03 == 0) {
         obj->f00 = flags | 6;
-        func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
+        Table_lookup_entry_stage((u8 *)obj, (u8 *)obj + 3); /* PS1-layout */
         /* the matrix is cleared as words in this order: typed halfword stores (with the alignment halfword and the translation words) change 39 listing lines and the size */
         STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
         *(u32 *)((u8 *)obj + 0x20) = 0x1000; /* PS1-layout */

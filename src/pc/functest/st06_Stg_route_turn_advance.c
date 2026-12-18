@@ -7,8 +7,8 @@
  *   - the step is finished when, with n = the new f56, ad' = |n - t| (rechecked for the long-way cases): long way, t < f: ad' < 0x800 and not n < t; long way, not t < f: ad' < 0x800 and not t < n; short
  *     way, t < f: not t < n; short way, not t < f: not n < t. Finished: f56 = t, the byte at +0x09 = 3, Stg_route_point_event(r). Not finished: neither;
  *   - always: with s = r + 0xCC, f44 -= f4C when (s16)the halfword at s+0x1C < (s16)the halfword at s+0x1A, else f44 += f4C (a halfword store, f4C the halfword at +0x4C);
- *     func_8002FEA4(r, (s16)f44, 0, 0); Stg_route_actor_hit_on_contact(r); the halfword at s+0x18 = Bearing_between_svec(r+0x14, St06_route_points + (u8)s[0x20] * 8) & 0xFFF.
- * Stg_route_point_event, func_8002FEA4, Stg_route_actor_hit_on_contact and Bearing_between_svec are the real functions (their own tests cover them); the model calls them on the same arguments, with the whole memory put back
+ *     Actor_move_by_heading(r, (s16)f44, 0, 0); Stg_route_actor_hit_on_contact(r); the halfword at s+0x18 = Bearing_between_svec(r+0x14, St06_route_points + (u8)s[0x20] * 8) & 0xFFF.
+ * Stg_route_point_event, Actor_move_by_heading, Stg_route_actor_hit_on_contact and Bearing_between_svec are the real functions (their own tests cover them); the model calls them on the same arguments, with the whole memory put back
  * between the model and the C, so what they see is equal. Nothing else is read or written: the whole RAM and scratchpad must equal the model's.
  *
  * Fixture. The table St06_route_points (8-byte entries, indexed by the byte at +0xEC) holds random bytes; a 16 x 16 map of flat tiles (see st06_Stg_track_actor_tilt_to_ground) is in the scratchpad, and half of the cases
@@ -18,7 +18,7 @@
  * Expectations. (1) By construction (neither the C nor the model): in mode A the halfword at +0x56 ends as t or as f + 0x14 or f - 0x14 (mod 0x1000), and a step that is not finished leaves +0x09 as
  * it was. (2) `sp_model()`: the asm on the live image; after the call the whole of RAM and the scratchpad must equal the model's. Model-only controls (each must differ from the asm model on at least
  * three cases): the step 0x15, the long-way threshold 0x400, f56 = t not stored, f09 = 4, no abs in ad, the step mask 0x7FF, the turn direction reversed, the f44 sign reversed, the +0x1C/+0x1A compare
- * reversed, Stg_route_point_event not run, func_8002FEA4 given offset 1, Stg_route_actor_hit_on_contact not run, the table scale 4, the final mask 0x7FF. */
+ * reversed, Stg_route_point_event not run, Actor_move_by_heading given offset 1, Stg_route_actor_hit_on_contact not run, the table scale 4, the final mask 0x7FF. */
 #include "functest.h"
 
 #include "common.h"
@@ -37,7 +37,7 @@
 void st06__Stg_route_turn_advance(StgRec *arg0);
 void st06__Stg_route_point_event(StgRec *arg0);
 void st06__Stg_route_actor_hit_on_contact(StgMove *arg0);
-void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
 
 #define NFLAW 14
@@ -100,7 +100,7 @@ static void sp_model(u8 *r, unsigned flaw) {
             f44 = (s16)(f44 + rdh(r, 0x4C));
     }
     wrh(r, 0x44, (u32)f44);
-    func_8002FEA4(r, flaw == 11 ? 1 : f44, 0, 0);
+    Actor_move_by_heading(r, flaw == 11 ? 1 : f44, 0, 0);
     if (flaw != 12)
         st06__Stg_route_actor_hit_on_contact((StgMove *)r);
     {
@@ -222,7 +222,7 @@ void functest_st06_Stg_route_turn_advance(void) {
 
     FT_CHECK(keep != NULL);
     fm_save(keep);
-    ft_hook_func_8001A050 = h_snd;
+    ft_hook_Sound_queue_command_at = h_snd;
     fm_pattern();
     /* the map of flat tiles (as st06_Stg_track_actor_tilt_to_ground), and a random table of 8-byte entries from one entry before St06_route_points on */
     g_scratch[0x40] = 0x40;
@@ -260,7 +260,7 @@ void functest_st06_Stg_route_turn_advance(void) {
             fprintf(stderr, "st06 Stg_route_turn_advance: the model-only control %u differs from the asm on %u cases\n", f, seen[f]);
         FT_CHECK(seen[f] >= 3);
     }
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     fm_load(keep);
     free(keep);
 }

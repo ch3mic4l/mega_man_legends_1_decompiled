@@ -22,7 +22,7 @@ extern s16 D_800B55EA;
 /* Steps the staged transition through music, owner release and disc readiness.
  * Spawns one of fourteen owner points every fourth frame after age 200.
  * The point copy is one whole StgPos assignment: the effect is a 0x48-byte record
- * of the pool at Pool_class80_records (func_80031618) and the owner f24 a 0x5A4-byte record
+ * of the pool at Pool_class80_records (Pool_take_small_effect) and the owner f24 a 0x5A4-byte record
  * of the pool at Pool_class40_records (Pool_defer_class40_free releases it in case 2), two distinct
  * arrays, so the source and destination never overlap (m7-ubmisc1) when the owner
  * is populated. As noted in m7-ubmisc1fix, f24 is the scene's actor slot 0
@@ -46,7 +46,7 @@ void Stg_transition_step(StgRec *record) {
     case 2:
         if (Fade_timer == 0) {
             Pool_defer_class40_free((u8 *)PS1_P(StgRec, record->f24));
-            func_8002EE90(0x60, 0x80);
+            Pool_apply_flags(0x60, 0x80);
             record->state = 0x3C;
             record->f06++;
             return;
@@ -57,7 +57,7 @@ void Stg_transition_step(StgRec *record) {
             if ((frame & 3) == 0) {
                 source_address = record->f24;
                 slot = (frame >> 2) % 14;
-                effect = (StgFx *)func_80031618();
+                effect = (StgFx *)Pool_take_small_effect();
                 if (effect != NULL) {
                     effect->kind = 5;
                     effect->f2 = 0x80;
@@ -91,7 +91,7 @@ void Stg_transition_step(StgRec *record) {
     case 6:
         if (Cd_is_reading() != 0) {
             Fade_start_task(7);
-            func_8001F158();
+            Scene_advance_script_record();
             record->f06 = 0;
         }
         return;
@@ -174,7 +174,7 @@ void Stg_intro_effect_step(StgRec *obj) {
     if (frame - 31 < 59) {
         PS1_P(StgFx, obj->fA0)->f0D++;
     } else if (frame == 90) {
-        func_80031988(PS1_P(u8, obj->fA0));
+        Pool_release_small_effect(PS1_P(u8, obj->fA0));
     }
 }
 
@@ -211,8 +211,8 @@ void MainGate_title_cue_03_step_effect_pair(StgRec *scene) {
         effect = PS1_P(StgFx, scene->f98);
         effect->f0D = effect->f0D + 1;
     } else if (scene->f10 == 0x40) {
-        func_80031988(PS1_P(u8, scene->f9C));
-        func_80031988(PS1_P(u8, scene->f98));
+        Pool_release_small_effect(PS1_P(u8, scene->f9C));
+        Pool_release_small_effect(PS1_P(u8, scene->f98));
     }
 }
 
@@ -391,7 +391,7 @@ void MainGate_title_cue_09_shift_tiles(StgRec *scene) {
     switch (scene->f06) {
     case 0:
         Pool_defer_classE0_free(PS1_P(u8, scene->f28));
-        func_80031824(PS1_P(u8, scene->f24));
+        Pool_defer_class20_free(PS1_P(u8, scene->f24));
         Scene_spawn_record(St1a_title_cue_09_spawn_record);
         scene->f06 = scene->f06 + 1;
         return;
@@ -517,7 +517,7 @@ void MainGate_begin_title_sequence(StgRec *record) {
     case 0:
         D_800B5320 = 0;
         player->f00 &= 0xFD;
-        func_8002EE90(0x7E, 0x80);
+        Pool_apply_flags(0x7E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         MainGate_set_stage1A_entry_request_at(0xF, 0, 0, 0, 0U);
         D_800BC7F0 = PS1_A(St1a_title_camera_commands);
@@ -568,7 +568,7 @@ void MainGate_step_title_input(StgRec *record) {
         if (!(St1a_title_flags & 0x80) && (St1a_title_flags & 1)) {
             St1a_title_flags |= 2;
             Fade_start_task(8);
-            func_8002EE90(0x17E, 0x80);
+            Pool_apply_flags(0x17E, 0x80);
             ctl->sub = 0;
             ctl->state++;
         }
@@ -583,7 +583,7 @@ void MainGate_step_title_input(StgRec *record) {
             PS1_FN(StgFn, PS1_P(u32, ctl->cb)[1])((StgRec *)ctl);
             if (!(St1a_title_flags & 0x80) && (St1a_title_flags & 1)) {
                 Fade_start_task(8);
-                func_8002EE90(0x17E, 0x80);
+                Pool_apply_flags(0x17E, 0x80);
                 ctl->sub = 0;
                 ctl->state++;
             }
@@ -653,7 +653,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
         break;
     case 3:
         if (!(St1a_title_flags & 2)) {
-            func_8002EE90(0x17E, 0x80);
+            Pool_apply_flags(0x17E, 0x80);
         }
         Fog_first_setup();
         D_800A395C = 1;

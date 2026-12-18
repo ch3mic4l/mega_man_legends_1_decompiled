@@ -21,9 +21,9 @@
  * and Camera_is_blending() == 0: func_80053A08(0, 0x2A / 0x2D / 0x2F / 0x32), then the settle below (12 and 15 clear mask
  * 0x02 of the player's f00 as well). 4/6/10/19/21/23/25: func_80053A08(0, 0x2B / 0x2C / 0x2E / 0x33 / 0x34 / 0x35 / 0x36),
  * then settle: func_800322A8(rec, 8, 0), f09 = 0, advance. 17: func_80053A08(0, 0x59), advance. 3/5/9/16/18/20/22/24:
- * advance once mask 0x08000000 of D_80098A58 is clear. 7/13/26: once it is clear, func_8001F158(), sets mask 0x02 of
+ * advance once mask 0x08000000 of D_80098A58 is clear. 7/13/26: once it is clear, Scene_advance_script_record(), sets mask 0x02 of
  * the player's f00, advance. 11: once it is clear, with t = the scene word +0x1C: t >= 0x103 advances, calls
- * func_8001F158 and sets mask 0x02 of the player's f00; t < 0x100 stores 0x100 there. 14: advance when scene byte 9 == 6.
+ * Scene_advance_script_record and sets mask 0x02 of the player's f00; t < 0x100 stores 0x100 there. 14: advance when scene byte 9 == 6.
  * 27: f02 = 0x14, f04 = 2, f03 = 0x80 and zeroes the words at +0x8 and +0xC. */
 /* Advance the City Hall conversation with the scripted scene markers.
  * Turn the actor toward the player and wait for each message to clear.
@@ -80,7 +80,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
     case 13:
     case 26:
         if (!(D_80098A58 & 0x08000000)) {
-            func_8001F158();
+            Scene_advance_script_record();
             player->f00 |= 2;
             next_step = actor->f08 + 1;
             goto store;
@@ -102,7 +102,7 @@ void Stg_step_city_hall_conversation(StgRec *actor, s32 unused_arg) {
             s32 scene_tick = scene->f1C;
             if (scene_tick >= 0x103) {
                 actor->f08++;
-                func_8001F158();
+                Scene_advance_script_record();
                 player->f00 |= 2;
             } else if (scene_tick < 0x100) {
                 scene->f1C = 0x100;
@@ -217,7 +217,7 @@ void St06_step_talk_npc_message_48(StgRec *r, s32 spare) {
 }
 
 /* Initialises the record: f56 (+0x56) = -0xC8, f54, f58, f48, f46, f44, f78, f6E, fB0, fB2 = 0, f64 = 0x80, ORs 2 into f00,
- * func_8002F9C4(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, pos.y = func_80048E6C(record)
+ * Table_lookup_entry_stage(record, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, pos.y = func_80048E6C(record)
  * with f20 (+0x20) = pos.y << 16, f10 (+0x10) = &St06_grounded_actor_F38_reach_box, func_800322A8(record, 0, 0) and f09 = 0. */
 void St06_init_grounded_actor_facing_F38(StgRec *r) {
     s32 t;
@@ -230,7 +230,7 @@ void St06_init_grounded_actor_facing_F38(StgRec *r) {
     r->vel_y = 0;
     r->vel_x = 0;
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, 0);
+    Table_lookup_entry_stage((u8 *)r, 0);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
@@ -276,13 +276,13 @@ s32 Stg_talk_npc_wait_select_b(StgRec *r) {
 
 extern u32 St06_talker_subtype_handlers_b[];
 
-/* Sets f15E = 0x4210; when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
+/* Sets f15E = 0x4210; when mask 0x02 of f00 is set Shadow_queue_actor(record, 0x30, 0x200, 0); calls the handler
  * St06_talker_subtype_handlers_b[f03] (f03 at +0x03); then func_80051B68(record, 3, -1, 0) when f09 (+0x09) is non-zero, else
  * func_80051B68(record, 1, -1, 0). */
 void Stg_talker_frame_update_1AFC(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
     PS1_FN(StgFn, St06_talker_subtype_handlers_b[((StgRec *)h)->f03])((StgRec *)h);
     /* one call per arm: a shared a1 local compiles to the other branch layout */
@@ -303,7 +303,7 @@ void St06_dispatch_facing_talker_51A4(StgRec *obj) {
     PS1_FN(StgFn, St06_facing_talker_handlers_b[obj->f08])(obj);
 }
 
-/* Mode 0 of St06_moving_interaction_actor_handlers_b (run by St06_dispatch_moving_interaction_actor_5198): sets bit 1 of f00, func_8002F9C4, scale 0x200 on all axes, colour 0x4210,
+/* Mode 0 of St06_moving_interaction_actor_handlers_b (run by St06_dispatch_moving_interaction_actor_5198): sets bit 1 of f00, Table_lookup_entry_stage, scale 0x200 on all axes, colour 0x4210,
  * rot.x = rot.z = 0, the 16.16 position from pos, clears the speeds and f78/f10/f09, f64 = 0x80, saves pos/rot/fix
  * into pos2/rot2/fix2, starts the record's own animation f0E (func_800322A8), f0D = 0, next mode (f08++).
  * Near-twin of St06_init_moving_talk_npc (other constants); the object kind is not known. */
@@ -311,7 +311,7 @@ void St06_init_actor_pose_and_anim_f0E(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     m->rot.x = 0;
@@ -380,10 +380,10 @@ void Stg_talker_wait_select_5198(StgRec *r) {
     r->f0D = 0;
 }
 
-/* func_8002FEA4(record, f44, 0, 0); then func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0) and
+/* Actor_move_by_heading(record, f44, 0, 0); then func_80032488(record) while f0D (+0x0D) is 0, else func_800322A8(record, f0E, 0) and
  * f0D = 0. */
 void Stg_move_forward_and_animate_b(StgRec *r) {
-    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
     if (r->f0D == 0) {
         func_80032488(r);
         return;
@@ -393,14 +393,14 @@ void Stg_move_forward_and_animate_b(StgRec *r) {
 }
 
 extern u8 St06_talker_51A4_reach_box[];
-/* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of St06_talker_51A4_reach_box, f158 = 0x02000200, the word
+/* Initialisation: sets bit 1 (mask 0x2) of f00, calls Table_lookup_entry_stage(rec, 0), sets f10 to the address of St06_talker_51A4_reach_box, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
 void Stg_talker_init_keep_f09_51A4(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->f10 = PS1_A(St06_talker_51A4_reach_box);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
@@ -488,13 +488,13 @@ void Stg_talker_turn_back_release_51A4(StgRec *r) {
 
 extern u32 St06_contribution_dialogue_subtype_handlers[];
 
-/* Sets f15E = 0x4210; when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
+/* Sets f15E = 0x4210; when mask 0x02 of f00 is set Shadow_queue_actor(record, 0x30, 0x200, 0); calls the handler
  * St06_contribution_dialogue_subtype_handlers[f03 & 0xF] (f03 at +0x03); then func_80051B68(record, 3, -1, 0) when f0B (+0x0B) is non-zero, else
  * func_80051B68(record, 1, -1, 0). */
 void St06_step_mode_actor_with_shadow(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
     PS1_FN(StgFn, St06_contribution_dialogue_subtype_handlers[((StgRec *)h)->f03 & 0xF])((StgRec *)h);
     /* one call per arm: a shared a1 local compiles to the other branch layout */
@@ -545,14 +545,14 @@ void Stg_talker_wait_select_51CC(StgRec *r) {
 }
 
 extern u8 St06_talker_51CC_reach_box[];
-/* Initialisation: sets bit 1 (mask 0x2) of f00, calls func_8002F9C4(rec, 0), sets f10 to the address of St06_talker_51CC_reach_box, f158 = 0x02000200, the word
+/* Initialisation: sets bit 1 (mask 0x2) of f00, calls Table_lookup_entry_stage(rec, 0), sets f10 to the address of St06_talker_51CC_reach_box, f158 = 0x02000200, the word
  * at +0x15C = 0x200 and f15E = 0x4210, and zeroes rot.x, rot.z, f78, f44, f46, f48, f4C, f4E and f50. fix is pos shifted left 16 and the saved
  * copies pos2, rot2 and fix2 are made from pos, rot and fix. f64 = 0x80. Then it calls func_800322A8(rec, f0E, 0), clears f0D and adds 1 to f08. */
 void Stg_talker_init_keep_f09_51CC(StgRec *rec) {
     StgMove *m = (StgMove *)rec;
 
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->f10 = PS1_A(St06_talker_51CC_reach_box);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);

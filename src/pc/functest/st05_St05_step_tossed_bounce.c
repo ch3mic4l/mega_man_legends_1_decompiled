@@ -93,7 +93,7 @@ void functest_st05_St05_step_tossed_bounce(void) {
     memcpy(saved_r,ps1ram+REC,sizeof r); memcpy(saved_fx,ps1ram+FX,sizeof fx); memcpy(saved_pl,ps1ram+PLAYER,sizeof pl);
     memcpy(saved_table,ps1ram+TABLE-0x100,sizeof saved_table); memcpy(saved_fade,ps1ram+FADE,2); saved_music=ps1ram[MUSIC]; memcpy(saved_scratch,sp,2);
     for (i=0;i<sizeof saved_table;i++) ps1ram[TABLE-0x100+i]=(u8)(i*17+3);
-    ft_gen_hook=hook; ft_st05_collision_wrap=1; ft_hook_debris=debris; ft_hook_func_8001A050=sound;
+    ft_gen_hook=hook; ft_st05_collision_wrap=1; ft_hook_debris=debris; ft_hook_Sound_queue_command_at=sound;
     for(a=0;a<4;a++) for(b=0;b<5;b++) for(c=0;c<4;c++) for(d=0;d<2;d++) {
         for(i=0;i<sizeof r;i++) r[i]=(u8)(i*13+a*17+b*7);
         for(i=0;i<sizeof fx;i++) fx[i]=(u8)(i*9+31);
@@ -107,7 +107,7 @@ void functest_st05_St05_step_tossed_bounce(void) {
         FT_CHECK(memcmp(r,ps1ram+REC,sizeof r)==0); FT_CHECK(memcmp(fx,ps1ram+FX,sizeof fx)==0);
         FT_CHECK(memcmp(pl,ps1ram+PLAYER,sizeof pl)==0); FT_CHECK(memcmp(fade,ps1ram+FADE,2)==0); FT_CHECK(memcmp(scratch,sp,2)==0);
     }
-    ft_st05_collision_wrap=0; ft_gen_hook=NULL; ft_hook_debris=NULL; ft_hook_func_8001A050=NULL;
+    ft_st05_collision_wrap=0; ft_gen_hook=NULL; ft_hook_debris=NULL; ft_hook_Sound_queue_command_at=NULL;
     memcpy(ps1ram+REC,saved_r,sizeof r); memcpy(ps1ram+FX,saved_fx,sizeof fx); memcpy(ps1ram+PLAYER,saved_pl,sizeof pl);
     memcpy(ps1ram+TABLE-0x100,saved_table,sizeof saved_table); memcpy(ps1ram+FADE,saved_fade,2); ps1ram[MUSIC]=saved_music; memcpy(sp,saved_scratch,2);
 }

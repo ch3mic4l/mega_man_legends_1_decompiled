@@ -30,13 +30,13 @@ extern u8 St10_spawn_list_0054[];
 extern u8 St10_spawn_list_0084[];
 void Scene_spawn_list(void *);
 extern u8 St10_spawn_list_005C[];
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 St10_pool_20_handler_rows[];
 extern u8 St10_pool_40_handler_rows[];
 extern u8 St10_pool_60_handlers[];
@@ -223,7 +223,7 @@ void Stg_walker_step(StgRec *obj) {
                 func_800322A8((u8 *)obj, 1, 0);
             }
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         hit = func_8004B414((u8 *)obj);
         Stg_walker_fall_to_ground(obj, hit);
         limit = obj->f0D;
@@ -274,7 +274,7 @@ void Stg_walker_step(StgRec *obj) {
             break;
         }
     case 15:
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         sub->countdown = sub->countdown - 1;
         if (sub->countdown == 0) {
@@ -322,8 +322,8 @@ void Stg_walker_wake_when_near(StgRec *obj) {
  * Camera_is_blending() returns 0, calls func_80053A08(0, f0C) and does f09++. 2: when bit 0x08000000 of D_80098A58 is clear, sets f09 = 0x14 if the
  * stage is 0x12, f0C is 0 and the low byte of D_80098A58 is 0, else does f09++. 3 and 0x15: calls Camera_move_end_scene_restore and does f09++.
  * 4: once Camera_is_blending() returns 0, clears bit 6 of Player_work fBD, sets bit 1 of its f00 and, when fAC is not 3, sets f08 = 1 and f09 = 0.
- * 0x14: clears bit 1 of f00 and does f09++. 0x16: once Camera_is_blending() returns 0, clears bit 6 of fBD, calls func_8001DA8C(0x238), sets bit 1
- * of the player's f00 and calls func_80031824(rec). Other values do nothing. */
+ * 0x14: clears bit 1 of f00 and does f09++. 0x16: once Camera_is_blending() returns 0, clears bit 6 of fBD, calls Sce_flag_set(0x238), sets bit 1
+ * of the player's f00 and calls Pool_defer_class20_free(rec). Other values do nothing. */
 /* FAKEMATCH(parked-const, edited body): the zero turn is parked in an s16 local that is added to f56 and tested (2026-11-18 ruling). */
 void Stg_intro_step(StgRec *rec) {
     PL_WORK *pl;
@@ -378,9 +378,9 @@ void Stg_intro_step(StgRec *rec) {
     case 22:
         if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
-            func_8001DA8C(0x238U);
+            Sce_flag_set(0x238U);
             pl->f00 |= 2;
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
         }
         break;
     }
@@ -397,7 +397,7 @@ extern s16 D_800B5206[];
 
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
- * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
+ * and resets to state 0 when fA7 < 0. Calls Actor_move_by_heading, func_8004B414, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
  * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
 void Stg_walker_slide_on_player_heading(StgRec *rec) {
     StgSteerSub *sub = (StgSteerSub *)((u8 *)rec + 0x348); /* PS1-layout */
@@ -427,7 +427,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
             }
             break;
         }
-        func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
         contact = func_8004B414((u8 *)rec);
         if (contact != 0) {
             Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
@@ -475,7 +475,7 @@ PS1_LAYOUT(St10Tail348, 0x2C);
  * Case 1: pl->f448 = 0x30, f09++, then continues into case 2.
  * Case 2: when Fade_timer is 0: Player_post_request(&pos, 2, 0, 5); f44 = 0x200; f56 = 0xA8C; f00 |= 2; t->f4 = 0xB4; pos, pos2 and t->pos = pl->pos; fix, fix2 = pl->fix; pos.y -= 0x32; f09++.
  * Case 3: t->f4--, and when it reaches 0 f09++; continues into case 4.
- * Case 4: func_8002FEA4(obj, f44, 0, 0); Stg_walker_fall_to_ground(obj, func_8004B414(obj)); when D_800987B0[0] is 0: Actor_work_clear(pl), pl->f00 |= 2, func_8001DA8C(0x239), f08 = 1, f09 = 0.
+ * Case 4: Actor_move_by_heading(obj, f44, 0, 0); Stg_walker_fall_to_ground(obj, func_8004B414(obj)); when D_800987B0[0] is 0: Actor_work_clear(pl), pl->f00 |= 2, Sce_flag_set(0x239), f08 = 1, f09 = 0.
  * Slot 7 of the walker's state table (Stg_walker_run dispatches it); the walker's init selects it when f03 == 2. It holds the player (kind 3) while it starts at the player's position 0x32 higher, waits until the StgSub halfword f4 == 0 (from 0xB4), then walks; when D_800987B0[0] == 0 it frees the player and returns to slot 1. */
 void Stg_walker_appear_at_player(StgRec *obj) {
     St10Tail348 *t = (St10Tail348 *)((u8 *)obj + 0x348); /* PS1-layout */
@@ -517,12 +517,12 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         }
         /* fallthrough */
     case 4:
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         if (D_800987B0[0] == 0) {
             Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
-            func_8001DA8C(0x239);
+            Sce_flag_set(0x239);
             obj->f08 = 1;
             obj->f09 = 0;
         }
@@ -673,13 +673,13 @@ extern u8 St10_homing_shot_collision_bounds[];
 extern u8 St10_homing_shot_speeds[];
 extern u8 St10_homing_shot_accelerations[];
 extern u8 St10_homing_shot_kinds[];
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 extern u8 St10_homing_shot_homing_frames[];
 void Stg_homing_shot_add_near_entry(StgRec *arg0);
 extern u8 St10_homing_shot_cue_indices[];
 extern u32 St10_homing_shot_launch_cues[];
 /* Init: initializes the record's motion from its descriptor row (St10_homing_shot_kinds) and the transformed direction
- * of its +0x8C matrix, registers it in the stage bank (func_8002F9C4), seeds its trail, and runs
+ * of its +0x8C matrix, registers it in the stage bank (Table_lookup_entry_stage), seeds its trail, and runs
  * Stg_homing_shot_add_near_entry and the row's handler (St10_homing_shot_launch_cues).
  * The same function as st06's Stg_homing_shot_init (identical asm: tools/families.py).
  * Slot 0 of the homing projectile's state table (by f08) St10_homing_shot_states. */
@@ -720,7 +720,7 @@ void Stg_homing_shot_init(StgRec *obj) {
     obj->accel_y = (sv.vy * m) >> 4;
     obj->f50 = (sv.vz * m) >> 4;
     obj->f02 = St10_homing_shot_kinds[obj->f03 * 0x2C];
-    func_8002F9C4((u8 *)obj, PS1_P(u8, PS1_A(St10_homing_shot_collision_bounds) - 0xF + obj->f03 * 0x2C)); /* PS1-layout: St10_homing_shot_collision_bounds - 0xF is St10_homing_shot_kinds + 1, byte +1 of the 0x2C-byte descriptor rows that start at St10_homing_shot_kinds */
+    Table_lookup_entry_stage((u8 *)obj, PS1_P(u8, PS1_A(St10_homing_shot_collision_bounds) - 0xF + obj->f03 * 0x2C)); /* PS1-layout: St10_homing_shot_collision_bounds - 0xF is St10_homing_shot_kinds + 1, byte +1 of the 0x2C-byte descriptor rows that start at St10_homing_shot_kinds */
     STG_SET_BYTE_PAIR_HALF(obj->anim_id, obj->prev_anim_id, obj->pos.x);
     obj->fAE = obj->pos.y;
     obj->fB0 = obj->pos.z;
@@ -742,7 +742,7 @@ void Stg_homing_shot_init(StgRec *obj) {
     PS1_FN(StgFn, St10_homing_shot_launch_cues[St10_homing_shot_cue_indices[obj->f03 * 0x2C]])(obj);
 }
 
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Stg_homing_shot_draw_quads(u8 *);
 void Stg_homing_shot_face_velocity(StgRec *);
 extern u8 St10_homing_shot_max_speeds[];
@@ -784,7 +784,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         }
         if (proj->fC4 & *(u32 *)(St10_homing_shot_end_masks + proj->f03 * 0x2C)) {
             PS1_FN(StgFn, St10_homing_effect_spawners[St10_homing_shot_cue_indices[proj->f03 * 0x2C]])(proj);
-            func_800318D8((u8 *)proj);
+            Pool_defer_class60_free((u8 *)proj);
         }
     }
     ((StgMove *)proj)->fix2 = ((StgMove *)proj)->fix;
@@ -835,7 +835,7 @@ void Stg_homing_shot_step(StgRec *proj) {
     } else {
 done:
         PS1_FN(StgFn, St10_homing_effect_spawners[St10_homing_shot_cue_indices[proj->f03 * 0x2C]])(proj);
-        func_800318D8((u8 *)proj);
+        Pool_defer_class60_free((u8 *)proj);
         return;
     }
     Stg_homing_shot_add_near_entry(proj);
@@ -846,27 +846,27 @@ done:
 /* Slot 2 of the homing shot table St10_homing_shot_states returns without updating the record. */
 void Stg_idle_homing_shot_2(StgRec *unused) {}
 
-/* Calls func_8001A050(0x144, &pos). */
+/* Calls Sound_queue_command_at(0x144, &pos). */
 void Stg_play_sound_144_at_pos(StgRec *obj) {
-    func_8001A050(0x144, &obj->pos);
+    Sound_queue_command_at(0x144, &obj->pos);
 }
 
-/* f0C = 0xA; func_8001A050(0x141, &pos). */
+/* f0C = 0xA; Sound_queue_command_at(0x141, &pos). */
 void Stg_homing_shot_launch_sound_141(StgRec *obj) {
     obj->f0C = 0xA;
-    func_8001A050(0x141, &obj->pos);
+    Sound_queue_command_at(0x141, &obj->pos);
 }
 
 /* Slot 0 of the homing shot sound table St10_homing_shot_flight_cues returns without updating the record. */
 void Stg_idle_homing_shot_sound_0(StgRec *unused) {}
 
-/* When f0C is nonzero: func_8001A050(0x142, &pos) if f0C is 1; then f0C--. */
+/* When f0C is nonzero: Sound_queue_command_at(0x142, &pos) if f0C is 1; then f0C--. */
 void Stg_homing_shot_delayed_sound_142(StgRec *obj) {
     s32 delay = obj->f0C;
 
     if (delay != 0) {
         if (delay == 1) {
-            func_8001A050(0x142, &obj->pos);
+            Sound_queue_command_at(0x142, &obj->pos);
         }
         obj->f0C--;
     }
@@ -912,12 +912,12 @@ void Stg_homing_shot_face_velocity(StgRec *obj) {
     ScaleMatrix(matrix, &scale);
 }
 
-u8 *func_80031618(void);
-/* fx = func_80031618(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x42, fx->f38 = pos (x, y, z). */
+u8 *Pool_take_small_effect(void);
+/* fx = Pool_take_small_effect(); when it is non-null: fx->kind = 5, f2 = 0x80, f3 = 0x42, fx->f38 = pos (x, y, z). */
 void Stg_fx_spawn_kind5_at_pos(void *obj) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -1053,7 +1053,7 @@ extern u8 St10_sprite_drop_mask8_frame_v[11]; /* element 1 of St10_sprite_drop_m
 
 /* Updates a short-lived record counted down by f0B. f0F mask 1 picks the look: bytes 0x96/0x97 from the
  * St10_sprite_drop_frame_u / St10_sprite_drop_mask8_frame_u tables plus Shadow_queue_at_ground, or a step of the u16 at 0x9A. While f0B runs and pos.y < 0
- * it moves (velocity f44..f48, accelerated by f4C..f50, func_80030150); otherwise it frees itself (f00 = 0, func_800318D8).
+ * it moves (velocity f44..f48, accelerated by f4C..f50, Math_round_fixed_to_s16); otherwise it frees itself (f00 = 0, Pool_defer_class60_free).
  * f08 advances when word 0xBC has mask 0x02000000 (cleared, return); else after func_800341BC when
  * Contact_probe_actor is non-zero, whose result goes to Stage_idx_damage_hit_mask unless f0F has mask 4.
  * Slot 1 of the sprite drop's state table (by f08) St10_sprite_drop_states. */
@@ -1084,13 +1084,13 @@ void Stg_sprite_drop_step(StgRec *rec) {
         ((StgMove *)rec)->fix.x += (u32)(s32)rec->vel_x << 8;
         ((StgMove *)rec)->fix.y += (u32)(s32)rec->vel_y << 8;
         ((StgMove *)rec)->fix.z += (u32)(s32)rec->vel_z << 8;
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         *(u16 *)&rec->f90 = ((StgMove *)rec)->pos.x;
         *(u16 *)((u8 *)rec + 0x92) = ((StgMove *)rec)->pos.y; /* PS1-layout */
         *(u16 *)((u8 *)rec + 0x94) = ((StgMove *)rec)->pos.z; /* PS1-layout */
     } else {
         rec->f00 = 0;
-        func_800318D8((u8 *)rec);
+        Pool_defer_class60_free((u8 *)rec);
     }
     if (((StgRecWords *)rec)->wBC /* PS1-layout */ & 0x02000000) {
         ((StgRecWords *)rec)->wBC /* PS1-layout */ = 0;
@@ -1110,12 +1110,12 @@ void Stg_sprite_drop_step(StgRec *rec) {
 
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-/* fx = func_80031618(). When it is non-null: Stg_sprite_drop_set_end_fx_kind7(obj, fx) if f0F has mask 1, otherwise Stg_sprite_drop_set_end_fx_kind3(obj, fx). f00 = 0 in every case; then func_800318D8(obj).
+/* fx = Pool_take_small_effect(). When it is non-null: Stg_sprite_drop_set_end_fx_kind7(obj, fx) if f0F has mask 1, otherwise Stg_sprite_drop_set_end_fx_kind3(obj, fx). f00 = 0 in every case; then Pool_defer_class60_free(obj).
  * Slot 2 of the sprite drop's state table (by f08) St10_sprite_drop_states. */
 void Stg_sprite_drop_end(StgRec *obj) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
         if (obj->f0F & 1) {
@@ -1128,7 +1128,7 @@ void Stg_sprite_drop_end(StgRec *obj) {
     } else {
         obj->f00 = 0;
     }
-    func_800318D8((u8 *)obj);
+    Pool_defer_class60_free((u8 *)obj);
 }
 
 /* fx->kind = 7, f2 = 0x80, f3 = 0x42, f38 = obj->pos. */
@@ -1224,7 +1224,7 @@ void Stg_init_yass_scaled_actor(StgRec *record, u32 unused_z, u32 unused_f28) {
     scale.vz = 0x200;
     ScaleMatrix(&actor->matrix, &scale);
     actor->fB4 = 0x808080;
-    func_8002F9C4((u8 *)actor, &actor->f03);
+    Table_lookup_entry_stage((u8 *)actor, &actor->f03);
     actor->f08 = 1;
     actor->f09 = 0;
     actor->state = 0;
@@ -1273,7 +1273,7 @@ void Stg_emit_yass_timed_effect(StgRec *actor) {
 
     cooldown = actor->f0C;
     if (cooldown == 0) {
-        effect = (StgFx *)func_80031618();
+        effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
             effect->kind = 1;
             effect->f2 = 0xB;
@@ -1405,17 +1405,17 @@ void Stg_shot_init(StgRec *shot) {
     ((StgMove *)shot)->pos2 = shot->pos;
     shot->fB4 = 0x02808080;
     shot->f02 = 0x82;
-    func_8002F9C4((u8 *)shot, NULL);
+    Table_lookup_entry_stage((u8 *)shot, NULL);
     shot->f02 = 0x2E;
     shot->f0B = Weapon_get_slot_range(D_800B51B0, 2);
     shot->f08++;
     Stg_shot_fx_spawn(shot, 0);
     Stg_near_obj_register(shot);
-    func_8001A050(0x120, &shot->pos);
+    Sound_queue_command_at(0x120, &shot->pos);
 }
 
 /* Per-frame step of an aimed shot (shl_02's Shl_update_aimed_shot is the same code).
- * When Contact_probe_and_damage(r, 0) is nonzero or f7C is nonzero: calls func_800318D8(r) if f03 has mask 0x40, otherwise Pool_defer_child_effect_free(r); then Stg_shot_fx_spawn(r, 1) and returns. Otherwise f34, 0x38, 0x3C, f40 = f1C, f20, f24, f28 and the position at 0x2C = pos. Then f0B--: when it was nonzero, f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; pos.x, y, z and the halfwords at 0xAC, fAE, fB0 = the high halfwords of f1C, f20, f24; Stg_near_obj_register(r). When f0B was 0: func_800318D8(r) if f03 has mask 0x40, otherwise Pool_defer_child_effect_free(r). */
+ * When Contact_probe_and_damage(r, 0) is nonzero or f7C is nonzero: calls Pool_defer_class60_free(r) if f03 has mask 0x40, otherwise Pool_defer_child_effect_free(r); then Stg_shot_fx_spawn(r, 1) and returns. Otherwise f34, 0x38, 0x3C, f40 = f1C, f20, f24, f28 and the position at 0x2C = pos. Then f0B--: when it was nonzero, f1C += f44 << 8, f20 += f46 << 8, f24 += f48 << 8; pos.x, y, z and the halfwords at 0xAC, fAE, fB0 = the high halfwords of f1C, f20, f24; Stg_near_obj_register(r). When f0B was 0: Pool_defer_class60_free(r) if f03 has mask 0x40, otherwise Pool_defer_child_effect_free(r). */
 void Stg_update_aimed_shot(StgRec *r) {
     u32 x;
     u32 y;
@@ -1423,7 +1423,7 @@ void Stg_update_aimed_shot(StgRec *r) {
 
     if ((Contact_probe_and_damage((u8 *)r, 0) != 0) || (r->f7C != 0)) {
         if (r->f03 & 0x40) {
-            func_800318D8((u8 *)r);
+            Pool_defer_class60_free((u8 *)r);
         } else {
             Pool_defer_child_effect_free((u8 *)r);
         }
@@ -1450,7 +1450,7 @@ void Stg_update_aimed_shot(StgRec *r) {
         r->fB0 = z;
     } else {
         if (r->f03 & 0x40) {
-            func_800318D8((u8 *)r);
+            Pool_defer_class60_free((u8 *)r);
             return;
         }
         Pool_defer_child_effect_free((u8 *)r);
@@ -1494,7 +1494,7 @@ void Stg_shot_fx_spawn(StgRec *rec, s32 mode) {
     u32 kind; /* the kind byte f03, read once */
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0x85;
@@ -1553,13 +1553,13 @@ typedef struct {
 PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
 u8 *Model_table_entry(u32, u32);
-/* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, m); f40 = 0x808080; f08++; f44 = the address of Model_table_entry(f14, 0x10000). Then on f03 (cases 0 to 3) eight words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 are written with one constant set per case.
+/* Init: f00 |= 6; Table_lookup_entry_stage(o, o + 3); the matrix words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, m); f40 = 0x808080; f08++; f44 = the address of Model_table_entry(f14, 0x10000). Then on f03 (cases 0 to 3) eight words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 are written with one constant set per case.
  * Slot 0 of the tile cube's seven-entry handler table St10_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
 void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
     o->f00 |= 6;
-    func_8002F9C4((u8 *)o, (u8 *)o + 3);
+    Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3);
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;
@@ -1786,15 +1786,15 @@ PS1_LAYOUT(St05Orb, 0x50);
 #define ORB ((St05Orb *)rec)
 extern u8 St10_event_object_f10_data[];
 void Pool_defer_classE0_free(u8 *arg0);
-/* Init: f00 |= 6; func_8002F9C4(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, m); f40 = 0x808080; f10 = the address of St10_event_object_f10_data; f48, f4C = 0; f09, f0A, f0C = 0; f0F = 0x28; f08++.
- * When Game_stage and D_800C1B61, read as one halfword, are 0x105 (stage 5, entry 1), with t = f0D << 2: if Sce_flag_test(t + 0x681) is nonzero, Pool_defer_classE0_free(o) and return; if Sce_flag_test(t + 0x682) is nonzero, f0C |= 2, f03 += 4, func_8002F9C4(o, o + 3) and return; if Sce_flag_test(t + 0x683) is nonzero, f0C |= 1. */
+/* Init: f00 |= 6; Table_lookup_entry_stage(o, o + 3); the matrix words m[0..7] = 0x1000, 0, 0x1000, 0, 0x1000, 0, 0, 0; RotMatrixY((f03 & 3) << 10, m); f40 = 0x808080; f10 = the address of St10_event_object_f10_data; f48, f4C = 0; f09, f0A, f0C = 0; f0F = 0x28; f08++.
+ * When Game_stage and D_800C1B61, read as one halfword, are 0x105 (stage 5, entry 1), with t = f0D << 2: if Sce_flag_test(t + 0x681) is nonzero, Pool_defer_classE0_free(o) and return; if Sce_flag_test(t + 0x682) is nonzero, f0C |= 2, f03 += 4, Table_lookup_entry_stage(o, o + 3) and return; if Sce_flag_test(t + 0x683) is nonzero, f0C |= 1. */
 void Stg_event_object_init(StgRec *rec) {
     /* unused frame slot shared with the sibling function Stg_tile_cube_flatten (in this file; frame 0x30, registers saved at sp+40/44, unused local area sp+16..39, which covers this function's unused sp+16..31 at the same offsets; this function saves registers at sp+32/36/40/44) */
     s32 pad[4]; /* unused: the original keeps 16 bytes of locals here (frame 0x30) */
     s32 t;
 
     ORB->f00 |= 6;
-    func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
+    Table_lookup_entry_stage((u8 *)ORB, (u8 *)ORB + 3);
     ORB->m[0] = 0x1000;
     ORB->m[1] = 0;
     ORB->m[2] = 0x1000;
@@ -1822,7 +1822,7 @@ void Stg_event_object_init(StgRec *rec) {
         if (Sce_flag_test(t + 0x682) != 0) {
             ORB->f0C |= 2;
             ORB->f03 += 4;
-            func_8002F9C4((u8 *)ORB, (u8 *)ORB + 3);
+            Table_lookup_entry_stage((u8 *)ORB, (u8 *)ORB + 3);
             return;
         }
         if (Sce_flag_test(t + 0x683) != 0) {

@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic fixtures. st05 St05_apply_hit_damage (196 B asm, MATCHING; m7-stgapply65 r1): w = lw sub +0x20, amount = w & 0xFFFFFF.
  * amount 0: lhu sub +0, & 0xFFFB, sh. Else, when w & 0x18000000: old = lhu +0x6E, sh old - amount to +0x6E and old to +0xB2; when the new
- * halfword is 0 or below as s16, lhu sub +0, & 0xFF1D | 0x201, sh; then func_8001A050(0xA0, rec + 0x14) and sh 0x7FFF to +0x15E; otherwise
- * func_8001A050(0xA3, rec + 0x14). Both then lhu sub +0 again (after the call), | 4, sh.
+ * halfword is 0 or below as s16, lhu sub +0, & 0xFF1D | 0x201, sh; then Sound_queue_command_at(0xA0, rec + 0x14) and sh 0x7FFF to +0x15E; otherwise
+ * Sound_queue_command_at(0xA3, rec + 0x14). Both then lhu sub +0 again (after the call), | 4, sh.
  * Cases: the amount is 0 or not, with the kind bits 0x08000000 / 0x10000000 / 0x18000000 or only other bits; +0x6E above, at or below the
  * amount (the s16 sign of the difference, 0 included); the callee writes the sub flags, so the reload after the call shows; every call
  * (id, position, record at the call) and every RAM and scratch byte compared. */
@@ -40,9 +40,9 @@ static void model(unsigned char *im) {
     fc_w16(s, fc_r16(s) | 4);
 }
 static void step(void) {
-    ft_hook_func_8001A050 = hook_sound;
+    ft_hook_Sound_queue_command_at = hook_sound;
     st05__St05_apply_hit_damage(ps1ram + FC_REC, ps1ram + FC_SUB);
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
 }
 void functest_st05_St05_apply_hit_damage(void) {
     fc_setup = setup;

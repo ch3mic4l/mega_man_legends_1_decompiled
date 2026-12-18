@@ -151,7 +151,7 @@
 #define STAGE_CLEAR_LOW_FIRST 0x8015BC00
 #define STAGE_CLEAR_LOW_LAST 0x8015BFFC
 
-/* The table (a count word, then entries) the entry lookup Table_lookup_entry searches for the stage-bank wrapper func_8002F9C4 (contents not
+/* The table (a count word, then entries) the entry lookup Table_lookup_entry searches for the stage-bank wrapper Table_lookup_entry_stage (contents not
  * identified; the other two wrappers use 0x80190000 and 0x801F2000). Name tentative. */
 #define ENTRY_TABLE_STAGE 0x8016C000
 

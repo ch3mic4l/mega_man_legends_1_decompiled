@@ -23,12 +23,12 @@ extern u8 St11_scene_spawn_list_c[];
 extern u8 St11_clozer_pair_release_spawn_list[];
 void Scene_spawn_list(void *);
 extern u8 St11_scene_spawn_list_a[];
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 St11_pool_20_handler_rows[];
 extern u8 St11_pool_40_handler_rows[];
 extern u8 St11_pool_60_handlers[];
@@ -157,7 +157,7 @@ void Pool_defer_classE0_free(u8 *);
  * frames; 3 waits for the pose to end (fA7 < 0), plays a sound (Moji_start_row_message) and, for the main instance (f03 == 0), shows a
  * marker 0xC8 above the player; 4 spins the marker's matrix (scaled 0x400, yaw from the frame counter) while the button bit
  * 27 of D_80098A58 is held, then starts the player's pose 0x35; 5 waits for that pose to end; 10 plays a sound
- * (func_8001DA8C), gives the player back (Actor_work_clear, f184 = 0) and frees the event. What the event is in the stage was not seen.
+ * (Sce_flag_set), gives the player back (Actor_work_clear, f184 = 0) and frees the event. What the event is in the stage was not seen.
  */
 void Stg_hold_marker_hold_player(StgRec *evt) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
@@ -236,7 +236,7 @@ void Stg_hold_marker_hold_player(StgRec *evt) {
         }
         break;
     case 10:
-        func_8001DA8C(St11_hold_marker_set_flags[evt->f03]);
+        Sce_flag_set(St11_hold_marker_set_flags[evt->f03]);
         Actor_work_clear((u8 *)pl);
         pl->f184 = 0;
         pl->f00 |= 2;

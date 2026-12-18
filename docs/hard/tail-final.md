@@ -41,7 +41,7 @@ TAILPLAN-Q2 (a) with the stopping rule, 2026-12-16/17) ended:
 - The permuter sweep perm-hard 2 is complete: 90 of 90 seeds done, 0 hits (the last, F109 seed 6, scored 31423: search job
   `261217-175555-e82c3c`).
 
-## Totals
+## Totals at the original measurement
 
 Measured by `tools/progress.py --version us` at `c82a240e08` (MJS `261218-032915-835085`). That revision is the mml1-1.0 tip this
 file's branch merged before m7-tailclose1's edits (it holds m7-halfpair227, m7-tailfinal2 and m7-ps1exact6/7/8); the task's own

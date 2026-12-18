@@ -41,11 +41,11 @@ void functest_st19_St19_start_clip_01_with_sound_1B4(void) {
     static const u8 states[] = {0, 1, 127, 255};
     u8 saved[sizeof(StgRec)];
     FtGenHook *oldgen = ft_gen_hook;
-    FtSound *oldsound = ft_hook_func_8001A050;
+    FtSound *oldsound = ft_hook_Sound_queue_command_at;
     FtPoolHook *oldpool = ft_hook_pool;
     unsigned place, flags, state, i;
     ft_gen_hook = animation;
-    ft_hook_func_8001A050 = sound;
+    ft_hook_Sound_queue_command_at = sound;
     ft_hook_pool = release;
     for (place = 0; place < sizeof offsets / sizeof offsets[0]; place++) {
         active = ps1ram + offsets[place];
@@ -75,6 +75,6 @@ void functest_st19_St19_start_clip_01_with_sound_1B4(void) {
         memcpy(active, saved, sizeof saved);
     }
     ft_gen_hook = oldgen;
-    ft_hook_func_8001A050 = oldsound;
+    ft_hook_Sound_queue_command_at = oldsound;
     ft_hook_pool = oldpool;
 }

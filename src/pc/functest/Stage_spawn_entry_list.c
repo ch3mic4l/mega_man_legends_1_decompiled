@@ -1,8 +1,8 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are ps1ram offsets of the pools and the players (docs/key-facts.md), record offsets, kinds and field values of the rows. */
-/* Test of the MATCHING `func_8002EA50` (src/main/game_8002E3D0.c): walks a spawn list of 0x14-byte entries (until a flag byte of -1) and fills a record per
- * entry. From the original asm (func_8002EA50.s of the matching build's split): the kind byte at +1 picks the record by a compare tree: 0x00 the player's
+/* Test of the MATCHING `Stage_spawn_entry_list` (src/main/game_8002E3D0.c): walks a spawn list of 0x14-byte entries (until a flag byte of -1) and fills a record per
+ * entry. From the original asm (Stage_spawn_entry_list.s of the matching build's split): the kind byte at +1 picks the record by a compare tree: 0x00 the player's
  * record (only when `place` is not 0; the byte at +3 picks Player_work's first record or the one 0x5F4 bytes on, and sets bit 31 - that byte of Pool_player_in_use),
- * 0x20 / 0x40 / 0x60 / 0x80 / 0xC0 / 0xE0 the first free slot of a pool (Pool_take_class20_actor, Pool_take_class40_actor, func_80031518, func_80031618, Pool_take_classC0_object,
+ * 0x20 / 0x40 / 0x60 / 0x80 / 0xC0 / 0xE0 the first free slot of a pool (Pool_take_class20_actor, Pool_take_class40_actor, Pool_take_class60_actor, Pool_take_small_effect, Pool_take_classC0_object,
  * Pool_take_classE0_object); a kind-0x60 entry whose byte +2 is 0x11 is skipped while the byte at D_800C1B88 is 0 or the halfword in bits 8..23 of its word is not the
  * stage halfword at 0x800C1B60. The head (every record): byte +0 the flag, halfwords +2 / +4 the entry's +2 / +4, word +0xC the entry's word +8 (a player's
  * also word +8 cleared). The pose (players and kinds 0x20 / 0x40 / 0x60): the position as 16.16 words at +0x1C / +0x34, +0x20 / +0x38, +0x24 / +0x3C, the
@@ -11,7 +11,7 @@
  *
  * Expectations by construction (the C is never called to derive them): every pool empty, so each kind's record is its pool's first slot, and the second
  * entry of a kind its second slot. The fields the allocators clear themselves are not compared, only the ones named above; the bytes around them in the
- * records (filled with 0xA5 before) must stay. NOT covered: a full pool (the allocators' 0), func_80031618's second bank. */
+ * records (filled with 0xA5 before) must stay. NOT covered: a full pool (the allocators' 0), Pool_take_small_effect's second bank. */
 #include "functest.h"
 
 #include "common.h"
@@ -22,7 +22,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8002EA50(u8 *list, s32 place);
+void Stage_spawn_entry_list(u8 *list, s32 place);
 
 #define LIST 0x001F0000u /* the spawn list, 0x14 bytes an entry */
 #define PL0 0x000B51B0u  /* Player_work, the first record */
@@ -173,7 +173,7 @@ static void row(const char *what, s32 place) {
         w32(ps1ram, POOL[k].word, 0);
         memset(ps1ram + POOL[k].base, 0xA5, POOL[k].size * 2);
     }
-    w32(ps1ram, 0x0009883Cu, 0); /* func_80031618's second bank */
+    w32(ps1ram, 0x0009883Cu, 0); /* Pool_take_small_effect's second bank */
     memset(ps1ram + PL0, 0xA5, 0x5F4 * 2);
     w32(ps1ram, PLACED, 0x00000001u);
     w16(ps1ram, STAGE, 0x0123);
@@ -183,7 +183,7 @@ static void row(const char *what, s32 place) {
     memset(ps1ram + LIST + 0x14 * NLST, 0, 0x14);
     ps1ram[LIST + 0x14 * NLST] = 0xFF; /* the terminator's flag byte */
 
-    func_8002EA50(ps1ram + LIST, place);
+    Stage_spawn_entry_list(ps1ram + LIST, place);
 
     placed = 0x00000001u;
     for (i = 0; i < NLST; i++) {
@@ -227,7 +227,7 @@ static void row(const char *what, s32 place) {
     FT_CHECK(slot[2] == 1); /* kind 0x60: the second entry only */
 }
 
-void functest_func_8002EA50(void) {
+void functest_Stage_spawn_entry_list(void) {
     row("placed", 1);
     row("not placed", 0);
 }

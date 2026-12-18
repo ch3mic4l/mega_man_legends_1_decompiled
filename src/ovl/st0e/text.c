@@ -64,13 +64,13 @@ extern u32 St0e_entry_map_rows[], St0e_entry_spawn_lists[], St0e_entry_scratchpa
 extern u8 St0e_entry_environment_records[], St0e_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C1B88, D_800C356D;
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0e's copy of the family in the st0f..st1e overlays, without the Backdrop_load_layers list): the entry's rectangle (include/ovl/stgrect.h) goes to
  * scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50; D_800B55FE is set to 1, and if D_800C1B88 is set and flag 0x1E is clear
- * D_800C1B89 becomes 0xC and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row on the entry's word and the controller's next step Stg_clear_entry_word follow. */
+ * D_800C1B89 becomes 0xC and D_800C1B8A 0; then the spawn list (Stage_spawn_entry_list), the block and record (Scene_apply_environment), Map_overlay_select_stage_row on the entry's word and the controller's next step Stg_clear_entry_word follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -100,7 +100,7 @@ void Stg_entry_setup(void) {
     }
     extra = &St0e_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, St0e_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
+    Stage_spawn_entry_list(PS1_P(u8, St0e_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St0e_environment_blocks[St0e_entry_environment_indices[entry] * 8], &St0e_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(St0e_entry_map_rows[D_800C1B61[0]]);
@@ -217,7 +217,7 @@ extern u32 St0e_cutscene_skippable_handler_rows[];
 /* Entry 0 of the cutscene table St0e_cutscene_phases (then St0e_step_skippable_cutscene, St0e_finish_cutscene_and_advance_chapter): sets the cutscene up.
  * State machine on f05; cases 2, 3 and 4 always end by calling Camera_step_scene_script and Scene_step_script_record (case 1 calls them only inside its when, case 0 never).
  * case 0: when func_80042238(player) is non-zero: Sound_request_mix_fade(0x10), f05++.
- * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; func_8002EE90(0x56, 5); func_8002EE90(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of St0e_cutscene_camera_commands; fA4 = the address of St0e_cutscene_handler_rows;
+ * case 1: when D_80098788 is 0: the player's f00 &= 0xFC; Pool_apply_flags(0x56, 5); Pool_apply_flags(0x28, 0x80); Camera_init_scene_motion(0, 0, 0); state = 2; the word at 0x0C = 0; D_800BC7F0 = the address of St0e_cutscene_camera_commands; fA4 = the address of St0e_cutscene_handler_rows;
  * Scene_spawn_record(St0e_cutscene_spawn_records) and Scene_spawn_record(St0e_cutscene_spawn_records + 0x14); Camera_step_scene_script(); Scene_step_script_record(); f05++.
  * case 2: f05++ when Fade_timer is 0.
  * case 3: Cd_enqueue_4_id(0x20000016); Fade_start_task(1); f05++.
@@ -236,8 +236,8 @@ void St0e_setup_cutscene(StgRec *rec) {
     case 1:
         if (D_80098788 == 0) {
             ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
-            func_8002EE90(0x56, 5);
-            func_8002EE90(0x28, 0x80);
+            Pool_apply_flags(0x56, 5);
+            Pool_apply_flags(0x28, 0x80);
             Camera_init_scene_motion(0, 0, 0);
             rec->state = 2;
             STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
@@ -319,7 +319,7 @@ void St0e_step_skippable_cutscene(StgRec *ctl) {
  * When Fade_timer is 0, a state machine on f05:
  * case 0: Pool_defer_class40_free(the record at f24), f05++.
  * case 1: Cd_enqueue_2(0, 1, 0); Fog_first_setup(); D_800A395C = 1; Camera_reset_to_player(); Actor_work_clear(player); the player's f00 |= 3; f05++.
- * case 2: func_8002EE90(0x56, 0xA); func_8001DA8C(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2).
+ * case 2: Pool_apply_flags(0x56, 0xA); Sce_flag_set(0x528); Scene_add_fade_step(0xD); Game_advance_pending_chapter(); Sound_request_mix_fade(0x20); f00 = 0; Fade_start_task(2).
  * Then, whether or not Fade_timer was 0, when state is non-zero: Camera_step_scene_script(); Scene_step_script_record(). */
 void St0e_finish_cutscene_and_advance_chapter(StgRec *rec) {
     s32 step;
@@ -341,8 +341,8 @@ advance_state:
             rec->f05++;
             break;
         case 2:
-            func_8002EE90(0x56, 0xA);
-            func_8001DA8C(0x528U);
+            Pool_apply_flags(0x56, 0xA);
+            Sce_flag_set(0x528U);
             Scene_add_fade_step(0xD);
             Game_advance_pending_chapter();
             Sound_request_mix_fade(0x20);
@@ -360,7 +360,7 @@ advance_state:
 /* Switch on f10, with obj = the record at f24:
  * 0x5: obj f09 = 1, state = 0. 0x43: obj f09 = 2, state = 0. 0x8D: obj f09 = 3, state = 0.
  * 0xCD: state &= 1; the record at f28 gets f08 = 2.
- * 0x39, 0x55, 0x48, 0x9, 0x19, 0x29: func_8001A050(0x90, &obj->pos). */
+ * 0x39, 0x55, 0x48, 0x9, 0x19, 0x29: Sound_queue_command_at(0x90, &obj->pos). */
 void Stg_cue_linked_actor_phases_1_to_3(StgRec *rec) {
     StgRec *obj;
 
@@ -392,7 +392,7 @@ void Stg_cue_linked_actor_phases_1_to_3(StgRec *rec) {
     case 0x19:
     case 0x29:
         obj = PS1_P(StgRec, rec->f24);
-        func_8001A050(0x90, &obj->pos);
+        Sound_queue_command_at(0x90, &obj->pos);
         return;
     }
 }
@@ -463,7 +463,7 @@ void Stg_title_controller_init(StgRec *rec) {
         ((St0eTitleControllerRec *)rec)->entries[i].pad = 0x4210;
     }
     ((St0eTitleControllerRec *)rec)->entries[21].pad |= 0x8000;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 0, 0);
     Stg_init_script_pair_cursor((s32)PS1_A(rec), sub, 0);
     rec->f10B = 0;
@@ -651,7 +651,7 @@ void Stg_step_model_row_sequence_pair(void *obj, void *blk) {
     r->f8 = r->f6;
 }
 
-/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls St0e_actor_slot_handlers[f03](rec, f28); when the byte at 0 has mask 2: func_8002C8CC(rec, 0xC, 0x200, 0).
+/* Copies pos to pos2, f1C to f34, f20 to fix2.y, f24 to fix2.z, f28 to f40 and rot to rot2; calls St0e_actor_slot_handlers[f03](rec, f28); when the byte at 0 has mask 2: Shadow_queue_actor(rec, 0xC, 0x200, 0).
  * Entry of the kind table St0e_pool_20_kind_35_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -672,7 +672,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     ((StgMove *)rec)->rot2 = ((StgMove *)rec)->rot;
     PS1_FN(StgFnV1, St0e_actor_slot_handlers[rec->f03])(rec, w28);
     if (*((u8 *)rec) & 2) {
-        func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0xC, 0x200, 0);
     }
 }
 
@@ -691,7 +691,7 @@ void Stg_interactive_object_setup(StgRec *rec) {
     rec->rot_z = 0;
     rec->f64 = 0x40;
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;

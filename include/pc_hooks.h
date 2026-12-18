@@ -20,7 +20,7 @@ void pc_hook_frame(void);
 void pc_hook_pads_update(void);
 
 /* The CPU-time model (`pc_game --cd-timing cpu`, pc_game's default since 2026-11-11, src/pc/runtime/cpu_time.h; while it is off all five do nothing): one byte of Cd_state_read_chunks's
- * byte-copy loops (src/main/game_80017618.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with func_800176DC, one
+ * byte-copy loops (src/main/game_80017618.c, its three `*dst++ = *src++` loops), one whole sector its ring loop copies with Memory_copy_blocks32, one
  * sector of a sound bank's body it sends to the SPU (m7-inphase4), one word of Memory_range_zero's clear (the same file), and the game
  * threads' base work of one pass, right after the frame loop's Thread_slots_run (src/main/game.c). Each charges its measured cost to the virtual clock. */
 void pc_hook_cpu_copy_byte(void);
@@ -71,7 +71,7 @@ void pc_hook_st18_pool_slot_make(void);
  * `u8 *` (the object's record). */
 void pc_hook_hit_queue(void *rec, int kind, int arg);
 
-/* Registers a stage record in the stage bank (func_8002F9C4(rec, NULL)): the PS1 original of St02_init_flight_motion_object (st02) also passes a third argument that the callee ignores, so the PC build makes the two-argument call here. */
+/* Registers a stage record in the stage bank (Table_lookup_entry_stage(rec, NULL)): the PS1 original of St02_init_flight_motion_object (st02) also passes a third argument that the callee ignores, so the PC build makes the two-argument call here. */
 void pc_hook_stage_entry_register(void *rec);
 
 /* func_80118708 of the stage-6 overlay (src/ovl/st06/text_80117290.c): St06_run_ray_hit_fx_sequence calls it with the player record as a second argument that the callee ignores (it reads the stage record

@@ -259,7 +259,7 @@ static inline void ps1_set_half_byte_byte_word_(u16 *h0, u8 *b2, u8 *b3, u32 wor
  *
  * PS1_CALL_EXTRA_ARG(FnWide, v, a0, a1, extra, pc_call): the call through the code address v that the original makes with one
  * argument more than the callee's prototype takes, the extra value last (PROMO-F138-Q1 (a), user 2026-12-12; the mirror of
- * PS1_CALL_STALE_ARG, the "incompatible-call" form opened for one call: st02 Stg_init_sequence_actor_cd's call of func_8002F9C4,
+ * PS1_CALL_STALE_ARG, the "incompatible-call" form opened for one call: st02 Stg_init_sequence_actor_cd's call of Table_lookup_entry_stage,
  * whose asm sets a2 = 0 that the callee never reads). PS1: the call through FnWide, the wide function type, with a0, a1 and
  * extra (pc_call is not evaluated). PC: extra evaluated once and discarded, then pc_call, the caller's compatible call with the
  * prototype's own arguments (for that call the shared stage_entry_register hook, as St02_init_flight_motion_object makes it);

@@ -50,7 +50,7 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
         step->f4 = Math_horizontal_distance(PS1_P(StgMotionArr, step->f34)->pos.values,
                                 ((StgPosArr *)&((PL_WORK *)D_800B51B0)->pos)->values) /
                    (part->accel_x + 0x10);
-        func_8001A050(0x1DA, &part->pos);
+        Sound_queue_command_at(0x1DA, &part->pos);
         /* fallthrough */
     case 1:
         motion = (StgMotionArr *)part;
@@ -74,7 +74,7 @@ void MainGate_move_and_reattach_foe_part(StgRec *part) {
             part->f00 &= 0xFD;
             owner = PS1_P(StgRec, step->f34);
             owner->f0C++;
-            func_8001A050(0x1DB, &part->pos);
+            Sound_queue_command_at(0x1DB, &part->pos);
         }
         return;
     case 3:
@@ -132,7 +132,7 @@ STATIC_ASSERT(STG_OFF(MainGateScaledPose, matrix) == 0x8C, maingate_scaled_pose_
 STATIC_ASSERT(STG_OFF(MainGateScaledPose, render_pos) == 0xAC, maingate_scaled_pose_render_pos);
 
 extern VECTOR St1a_scaled_actor_pose_scale[];
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 /* Binds the model using kind 0x31 on entry, then restores kind 0x35 and sets the tint.
  * Each tick rebuilds the fixed-point position and scaled rotation matrix and
  * copies the position to the render record. */
@@ -141,7 +141,7 @@ void MainGate_update_scaled_actor_pose(ObjHdr *actor) {
         ((MainGateScaledPose *)actor)->f00 |= 6;
         ((MainGateScaledPose *)actor)->render_pos = ((MainGateScaledPose *)actor)->pos;
         ((MainGateScaledPose *)actor)->f02 = 0x31;
-        func_8002F9C4((u8 *)actor, &((MainGateScaledPose *)actor)->f03);
+        Table_lookup_entry_stage((u8 *)actor, &((MainGateScaledPose *)actor)->f03);
         ((MainGateScaledPose *)actor)->f02 = 0x35;
         ((MainGateScaledPose *)actor)->fB4 = 0x808080;
         ((MainGateScaledPose *)actor)->f78 = 0;

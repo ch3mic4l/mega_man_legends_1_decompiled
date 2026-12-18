@@ -77,7 +77,7 @@ void functest_st1a_St1a_init_carrier_attachment(void) {
         put(initial+0xd4,PS1_A(ps1ram+REC+0x800),4);
         memset(&wanted,0,sizeof wanted); memcpy(expected,initial,SIZE); image=expected; logp=&wanted; model(0);
         memset(&actual,0,sizeof actual); memcpy(ps1ram+REC,initial,SIZE); image=ps1ram+REC; logp=&actual;
-        ft_gen_hook=hook; ft_hook_func_8001A050=sound; st1a__St1a_init_carrier_attachment((StgRec *)(ps1ram+REC)); ft_gen_hook=NULL; ft_hook_func_8001A050=NULL;
+        ft_gen_hook=hook; ft_hook_Sound_queue_command_at=sound; st1a__St1a_init_carrier_attachment((StgRec *)(ps1ram+REC)); ft_gen_hook=NULL; ft_hook_Sound_queue_command_at=NULL;
         FT_CHECK(memcmp(expected,ps1ram+REC,SIZE)==0); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
         image=alternative; memcpy(image,initial,SIZE); memset(&actual,0,sizeof actual); logp=&actual; model(1);
         if(memcmp(expected,alternative,SIZE)) killed++;

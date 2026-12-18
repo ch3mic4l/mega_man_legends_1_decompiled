@@ -3,19 +3,19 @@
  * stage object (the record R; `st` is the byte +0xA, f0B the byte +0xB, `cnt` the halfword +0x444, `dir` the byte +0x52F). The expectation comes from the original asm (St05_step_dash_to_point_face_player.s of the
  * matching build's split), read instruction by instruction:
  *
- *   f0B == 0 (first call of a state): f0B = 1; st 0: fAC (+0xAC) = 2; st 1: fAC = 3 and func_8001A050(0xCB, R + 0x14); st 3: fAC = 4; other states: nothing more.
+ *   f0B == 0 (first call of a state): f0B = 1; st 0: fAC (+0xAC) = 2; st 1: fAC = 3 and Sound_queue_command_at(0xCB, R + 0x14); st 3: fAC = 4; other states: nothing more.
  *   f0B != 0, by `st`:
  *     0: cnt is a signed halfword here: mix = cnt * (s16 +0x506) + (14 - cnt) * (s16 +0x4FE) (32-bit), f56 (+0x56) = mix / 14 (the PS1's division towards zero: the asm multiplies by 0x92492493);
  *        cnt = cnt + 1 (halfword); fA7 (+0xA7, signed byte) == -1: st = st + 1, f0B = 0, f56 = the halfword +0x506, cnt = the halfwords +6 of the position table entries (8 bytes each,
  *        St05_dash_route_points) at the indices +0x52E and +0x52D added;
- *     1: cnt odd: St05_spawn_kind3_fx_at_four_points(R); then the halfword +0x44 = 0x400 and func_8002FEA4(R, 0x400, 0, 0); cnt = cnt - 1 (halfword); not 0: done. At 0: +0x44 = 0, the 8 bytes of the table entry at
+ *     1: cnt odd: St05_spawn_kind3_fx_at_four_points(R); then the halfword +0x44 = 0x400 and Actor_move_by_heading(R, 0x400, 0, 0); cnt = cnt - 1 (halfword); not 0: done. At 0: +0x44 = 0, the 8 bytes of the table entry at
  *        the index +0x52E go to R + 0x14, the 8 bytes of the player's position (PL_WORK + 0x14 = 0x800B51C4) to D_800B5274 (PL_WORK + 0xC4), the 8 bytes at R + 0x14 to R + 0xC4, the halfwords
  *        +0x508 = 2, +0x50A = 9, +0x50C = 4; hit = Actor_probe_target_direction(R, 0x800B51B0, R + 0x508, R + 0x510); bearing = Bearing_between_svec(R + 0x14, 0x800B51C4); ang = (bearing + 0x1000) & 0xFFF;
  *        bit 0 of hit set: dir = -1 and t = f56 - (ang - 0x1000); else dir = 1 and t = ang - (f56 - 0x1000); cnt = (t & 0xFFF) / 64; st = st + 1;
  *     2: cnt odd: St05_spawn_kind3_fx_at_four_points(R); f56 = (f56 + 64 * (signed byte dir)) & 0xFFF; cnt = cnt - 1 (halfword); a halfword above 0: done; else f0B = 0, st = st + 1;
  *     3: fA7 == -1: the halfword +0x440 |= 1; any other state: nothing.
  *
- * The callees are **recording doubles** (wraps.h: ft_hook_func_8001A050, ft_hook_func_8002FEA4, ft_hook_st05_8011CF8C, ft_hook_Actor_probe_target_direction, ft_hook_Bearing_between_svec; test doubles of pc_functest only):
+ * The callees are **recording doubles** (wraps.h: ft_hook_Sound_queue_command_at, ft_hook_Actor_move_by_heading, ft_hook_st05_8011CF8C, ft_hook_Actor_probe_target_direction, ft_hook_Bearing_between_svec; test doubles of pc_functest only):
  * one log entry per call (the callee, the arguments as RAM offsets, Bearing_between_svec's by value, and the state of R at the call: f44, cnt, the halfwords +0x508..+0x50C and the 8 bytes at R + 0x14, so the order of the stores
  * against the calls is pinned), and the two probes return the test's values. Two layers: a set of literal rows (the stores and calls written by hand from the table above) and a seeded sweep,
  * both against `model()` (the asm's control flow on a shadow copy of the RAM): model == literal == C is required of each row, the C against the model and a whole-RAM compare (no stray store)
@@ -177,7 +177,7 @@ typedef enum {
     F_NO_F0B_RESET,  /* f0B stays 1 at the state change of state 0 */
     F_ODD_BIT1,      /* the odd test on bit 1 */
     F_NO_44,         /* +0x44 not set before the move */
-    F_MOVE_ARG,      /* func_8002FEA4's second argument 0x200 */
+    F_MOVE_ARG,      /* Actor_move_by_heading's second argument 0x200 */
     F_ZERO_NO,       /* the reset at 1 instead of 0 */
     F_ENTRY_ED,      /* the table entry taken from the index +0x52D */
     F_NO_TARGET,     /* D_800B5274 not written */
@@ -466,8 +466,8 @@ void functest_st05_St05_step_dash_to_point_face_player(void) {
 
     memcpy(keep_ram, ps1ram, PS1_RAM_SIZE);
     memcpy(base_ram, keep_ram, PS1_RAM_SIZE);
-    ft_hook_func_8001A050 = h_sound;
-    ft_hook_func_8002FEA4 = h_move;
+    ft_hook_Sound_queue_command_at = h_sound;
+    ft_hook_Actor_move_by_heading = h_move;
     ft_hook_st05_8011CF8C = h_cf;
     ft_hook_Actor_probe_target_direction = h_hit;
     ft_hook_Bearing_between_svec = h_bear;
@@ -541,7 +541,7 @@ void functest_st05_St05_step_dash_to_point_face_player(void) {
     evs(&w_ev, 0, evl);
     run_case("state 0 to 1", &w_ev, post, np);
 
-    /* 3. state 1: cnt 5 (odd): St05_spawn_kind3_fx_at_four_points(R), +0x44 = 0x400, func_8002FEA4(R, 0x400, 0, 0) (the snapshot: cnt 5 still, f44 0x400), cnt 4; cnt 2: no odd call, cnt 1 */
+    /* 3. state 1: cnt 5 (odd): St05_spawn_kind3_fx_at_four_points(R), +0x44 = 0x400, Actor_move_by_heading(R, 0x400, 0, 0) (the snapshot: cnt 5 still, f44 0x400), cnt 4; cnt 2: no odd call, cnt 1 */
     for (k = 0; k < 2; k++) {
         u32 cnt = k == 0 ? 5 : 2;
 
@@ -694,8 +694,8 @@ void functest_st05_St05_step_dash_to_point_face_player(void) {
         FT_CHECK(rej[i] > 0);
     }
 
-    ft_hook_func_8001A050 = NULL;
-    ft_hook_func_8002FEA4 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
+    ft_hook_Actor_move_by_heading = NULL;
     ft_hook_st05_8011CF8C = NULL;
     ft_hook_Actor_probe_target_direction = NULL;
     ft_hook_Bearing_between_svec = NULL;

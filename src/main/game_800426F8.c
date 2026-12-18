@@ -482,7 +482,7 @@ void Weapon_kick_init(u8 *rec) {
     }
     *(StgPos *)(rec + 0x14) = *(StgPos *)(rec + 0x2C);
     Weapon_kick_queue_contact(rec);
-    func_8001A050(0x96, (StgPos *)(rec + 0x14));
+    Sound_queue_command_at(0x96, (StgPos *)(rec + 0x14));
 }
 
 /* Tracks the target during the kick and expires when the countdown reaches zero.
@@ -548,12 +548,12 @@ void Weapon_kick_queue_contact(u8 *kick) {
 }
 #undef QUEUE_CALL
 
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 
 /* Allocates a live kind 0x84 effect at the kick's position.
  * Leaves the pool unchanged when it has no free slot. */
 void Weapon_kick_spawn_hit_effect(u8 *kick) {
-    u8 *effect = func_80031618();
+    u8 *effect = Pool_take_small_effect();
 
     if (effect != NULL) {
         effect[0] = 1; /* PS1-layout */
@@ -660,7 +660,7 @@ void Projectile_init_homing(u8 *projectile) {
         ((WeaponObj *)projectile)->f03 = 0;
     }
     Projectile_queue_homing_contact(projectile);
-    func_8001A050(0x9A, (StgPos *)(projectile + 0x14)); /* PS1-layout: launch position. */
+    Sound_queue_command_at(0x9A, (StgPos *)(projectile + 0x14)); /* PS1-layout: launch position. */
 }
 
 extern s8 Player_homing_speed_index[]; /* not $gp in the asm: size over 32 or unsized */
@@ -754,7 +754,7 @@ void Projectile_homing_setup_nop(u8 *projectile, MATRIX *launch_rotation) {
  * projectile's position when it hits or receives a stop flag.
  * The caller selects variant 0 for hit result 0x7FFF, or 1 otherwise. */
 void Projectile_spawn_homing_end_effect(u8 *projectile, s32 variant) {
-    u8 *effect = func_80031618();
+    u8 *effect = Pool_take_small_effect();
 
     if (effect != 0) {
         /* PS1-layout: effect flag/phase +0/+3, variant +0xC and position +0x1C..+0x20 from projectile +0x14..+0x18. */

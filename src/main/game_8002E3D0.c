@@ -235,12 +235,12 @@ void Pool_reset_actor_pools(s32 with_players) {
 #undef POOL_NUMBER_SLOTS
 
 extern u32 Pool_player_in_use; /* bit 31 - n: the player n has been placed */
-/* Native fixture: src/pc/functest/func_8002EA50.c. */
+/* Native fixture: src/pc/functest/Stage_spawn_entry_list.c. */
 extern s8 Game_stage[];
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-u8 *func_80031518(void);
-u8 *func_80031618(void);
+u8 *Pool_take_class60_actor(void);
+u8 *Pool_take_small_effect(void);
 u8 *Pool_take_classC0_object(void);
 u8 *Pool_take_classE0_object(void);
 
@@ -330,7 +330,7 @@ static inline void Spawn_place(SpawnObject *object, SpawnRec *entry) {
 
 /* Creates a record for each entry of a stage's spawn list. Players are only placed when `place` is set. The support car (class 0x60, selector
  * 0x11) only appears where it was left. An entry whose pool is full, or of an unknown kind, is skipped. */
-void func_8002EA50(u8 *list, s32 place) {
+void Stage_spawn_entry_list(u8 *list, s32 place) {
     SpawnActor *actor;
     SpawnObject *object;
 
@@ -371,14 +371,14 @@ void func_8002EA50(u8 *list, s32 place) {
                  (s32)(((GameStageMark *)D_800C1B88)->word << 8) >> 16 != (s16)PS1_GET_BYTE_PAIR_HALF(Game_stage[0], D_800C1B61[0]))) {
                 break;
             }
-            actor = (SpawnActor *)func_80031518();
+            actor = (SpawnActor *)Pool_take_class60_actor();
             if (actor != NULL) {
                 Spawn_head(&actor->head, entry);
                 Spawn_pose(actor, entry);
             }
             break;
         case 0x80:
-            object = (SpawnObject *)func_80031618();
+            object = (SpawnObject *)Pool_take_small_effect();
             if (object != NULL) {
                 Spawn_head(&object->head, entry);
                 Spawn_place(object, entry);
@@ -404,11 +404,11 @@ void func_8002EA50(u8 *list, s32 place) {
 }
 
 void Pool_defer_class40_free(u8 *rec);
-void func_800318D8(u8 *rec);
-void func_80031988(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
+void Pool_release_small_effect(u8 *rec);
 void Pool_defer_classE0_free(u8 *rec);
 
-/* Native fixture: src/pc/functest/func_8002EE90.c. */
+/* Native fixture: src/pc/functest/Pool_apply_flags.c. */
 void Pool_apply_hold_flags(u8 *slot, s32 flags);
 void Contact_clear_carry_links(s32 arg0); /* the address of the freed record, as its PS1 address (the callee compares it with the words stored in the records) */
 void Pool_defer_classC0_free(u8 *rec);
@@ -418,7 +418,7 @@ void Pool_defer_classC0_free(u8 *rec);
  * 32-slot banks. Mask bits 5 and 6 select records in either bank by the
  * high bit of their class byte. The title pool keeps its flags at byte 0.
  * PS1-layout: each byte cursor walks records of its pool's fixed stride. */
-void func_8002EE90(s32 pool_mask, s32 flags) {
+void Pool_apply_flags(s32 pool_mask, s32 flags) {
     s32 i;
     s32 g;
     u8 *actor;
@@ -453,7 +453,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
             if ((s32)(occupied << i) < 0) {
                 if (flags & 0x80) {
                     Contact_clear_carry_links(PS1_A(actor));
-                    func_80031824(actor);
+                    Pool_defer_class20_free(actor);
                 } else {
                     Pool_apply_hold_flags(actor, flags);
                 }
@@ -496,7 +496,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
             if (((s32)(occupied << i) < 0) || (flagged[0] & 3)) {
                 if (flags & 0x80) {
                     Contact_clear_carry_links(PS1_A(flagged));
-                    func_800318D8(flagged);
+                    Pool_defer_class60_free(flagged);
                 } else {
                     Pool_apply_hold_flags(flagged, flags);
                 }
@@ -513,7 +513,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
                 /* PS1-layout: byte +2 selects the upper class in each 0x48-byte record. */
                 if (((s32)(occupied << g) < 0) && class80[2] >= 0x80) {
                     if (flags & 0x80) {
-                        func_80031988(class80);
+                        Pool_release_small_effect(class80);
                     } else {
                         Pool_apply_hold_flags(class80, flags);
                     }
@@ -531,7 +531,7 @@ void func_8002EE90(s32 pool_mask, s32 flags) {
                 /* PS1-layout: byte +2 selects the lower class in each 0x48-byte record. */
                 if (((s32)(occupied << g) < 0) && class80[2] < 0x80) {
                     if (flags & 0x80) {
-                        func_80031988(class80);
+                        Pool_release_small_effect(class80);
                     } else {
                         Pool_apply_hold_flags(class80, flags);
                     }
@@ -641,7 +641,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_dual_positions(rec02, offset);
                     }
                 } else {
-                    func_80031824(rec02);
+                    Pool_defer_class20_free(rec02);
                 }
             }
         }
@@ -686,7 +686,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                         Pool_shift_dual_positions(rec10, offset);
                     }
                 } else {
-                    func_800318D8(rec10);
+                    Pool_defer_class60_free(rec10);
                 }
             }
         }
@@ -702,7 +702,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                             Pool_shift_selected_position(rec64, offset);
                         }
                     } else {
-                        func_80031988(rec64);
+                        Pool_release_small_effect(rec64);
                     }
                 }
             }
@@ -719,7 +719,7 @@ void Pool_free_or_shift(s32 pools, s16 *offset) {
                             Pool_shift_selected_position(rec64, offset);
                         }
                     } else {
-                        func_80031988(rec64);
+                        Pool_release_small_effect(rec64);
                     }
                 }
             }
@@ -804,7 +804,7 @@ void Pool_shift_short_position(u8 *slot, s16 *offset) {
 s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key);
 
 /* One-call wrapper: calls Table_lookup_entry(rec, ENTRY_TABLE_STAGE, key). */
-void func_8002F9C4(u8 *rec, u8 *key) {
+void Table_lookup_entry_stage(u8 *rec, u8 *key) {
     Table_lookup_entry(rec, ENTRY_TABLE_STAGE, key);
 }
 
@@ -882,7 +882,7 @@ s32 Table_lookup_entry(u8 *rec, u32 table, u8 *key) {
 
 
 void Contact_clear_carry_links(s32 arg0);
-void func_80031824(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 void Pool_defer_child_effect_free(u8 *rec);
 
 /* Frees the live records of the actor pools whose pointer word (+0x88 in the four big pools, +0x14 in the two small ones) does not lie in the entry area
@@ -901,7 +901,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     for (i = 0; i < 0x10; i++, rec += 0x3C0) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             Contact_clear_carry_links(PS1_A(rec));
-            func_80031824(rec);
+            Pool_defer_class20_free(rec);
         }
     }
     rec = Pool_class40_records;
@@ -925,7 +925,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
     for (i = 0; i < 0x20; i++, rec += 0x10C) {
         if ((s32)(bits << i) < 0 && *(u32 *)(rec + 0x88) <= ENTRY_AREA_BELOW) { /* PS1-layout */
             Contact_clear_carry_links(PS1_A(rec));
-            func_800318D8(rec);
+            Pool_defer_class60_free(rec);
         }
     }
     bank_rec = Pool_class80_records;
@@ -933,7 +933,7 @@ void Pool_free_below_entry_area(u8 *unused) { /* the asm takes no argument; st05
         bits = Pool_class80_in_use[i];
         for (j = 0; j < 0x20; j++, bank_rec += 0x48) {
             if ((s32)(bits << j) < 0 && *(u32 *)(bank_rec + 0x14) <= ENTRY_AREA_BELOW) { /* PS1-layout */
-                func_80031988(bank_rec);
+                Pool_release_small_effect(bank_rec);
             }
         }
     }
@@ -967,16 +967,16 @@ s32 Pool_class_of_id(u32 id) {
 s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side);
 
 /* Moves the actor record by a rotated offset: Offset_rotate_y turns (forward, up, side) by the angle at +0x56 into a 4-word vector (the fourth
- * word is a pad it still writes); the first three are added to the fixed-point position at +0x1C; func_80030150 then refreshes the
+ * word is a pad it still writes); the first three are added to the fixed-point position at +0x1C; Math_round_fixed_to_s16 then refreshes the
  * 16-bit position at +0x14 from it. */
-void func_8002FEA4(u8 *actor, s32 forward, s32 up, s32 side) {
+void Actor_move_by_heading(u8 *actor, s32 forward, s32 up, s32 side) {
     s32 offset[4]; /* a VECTOR: Offset_rotate_y writes all four words */
 
     Offset_rotate_y(offset, ((StgMove *)actor)->rot.y, forward, up, side);
     ((StgMotionArr *)actor)->fix.values[0] += offset[0];
     ((StgMotionArr *)actor)->fix.values[1] += offset[1];
     ((StgMotionArr *)actor)->fix.values[2] += offset[2];
-    func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
 }
 
 /* Scripted moves in st03 and st05 pass 0x50 or 0x200 along the player's heading.
@@ -990,7 +990,7 @@ void Player_move_saved_position(PL_WORK *player, s32 forward, s32 up, s32 side) 
     player->savedFix.x += offset[0];
     player->savedFix.y += offset[1];
     player->savedFix.z += offset[2];
-    func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
+    Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values);
 }
 
 /* Rotate a local offset by heading and add it to the fixed-point
@@ -1002,14 +1002,14 @@ void Position_add_rotated_offset(s16 *pos, s32 *fixed_pos, s32 heading, s32 forw
     fixed_pos[0] += offset[0];
     fixed_pos[1] += offset[1];
     fixed_pos[2] += offset[2];
-    func_80030150(fixed_pos, pos);
+    Math_round_fixed_to_s16(fixed_pos, pos);
 }
 
 /* MATCHING (m7-swfix20) */
 /* Turns a local offset by a heading about the Y axis and stores the result as a VECTOR (four words, the pad word included); returns `out`.
  * The offset is `side` (x), `up` (y) and `forward` (z, negated: forward is -z), each a halfword taken as 20.12 fixed point (shifted down
  * to 16.4 on the way in); `yaw` is the heading in 4096ths of a turn. A negative `forward` flips `forward` and `side` and adds half a turn
- * (0x800) to the heading first. The actor and player movement steps (func_8002FEA4 and the overlays) call it and add the result to a
+ * (0x800) to the heading first. The actor and player movement steps (Actor_move_by_heading and the overlays) call it and add the result to a
  * fixed-point position. */
 s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side) {
     VECTOR local, rotated;
@@ -1040,7 +1040,7 @@ s32 *Offset_rotate_y(s32 *out, s32 yaw, s16 forward, s16 up, s16 side) {
 
 /* For each of the three words of fix, stores into the matching halfword of pos the word >> 16
  * (arithmetic) plus 1 if the word has mask 0x8000 set (a rounded high halfword). */
-void func_80030150(s32 *fix, s16 *pos) {
+void Math_round_fixed_to_s16(s32 *fix, s16 *pos) {
     s32 v;
 
     v = fix[0];

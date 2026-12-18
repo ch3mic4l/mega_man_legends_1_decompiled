@@ -123,7 +123,7 @@ void Stg_finish_city_hall_intro(StgRec *scene) {
         return;
     case 1:
         Cd_enqueue_2(0, 1, 0);
-        func_80031824(PS1_P(u8, scene->f24));
+        Pool_defer_class20_free(PS1_P(u8, scene->f24));
         Actor_work_clear(D_800B51B0);
         if (scene->state != 0) {
             D_800A395C = 1;
@@ -221,7 +221,7 @@ void St06_select_city_hall_scene_branch(StgRec *scene) {
             scene->f04 = 4;
         } else {
             if ((Sce_flag_test(0x622U) != 0) && (Sce_flag_test(0x62AU) == 0)) {
-                func_8001DA8C(0x62AU);
+                Sce_flag_set(0x62AU);
                 scene->f0B = 0;
             } else {
                 if (Sce_flag_test(0x623U) != 0) {
@@ -312,7 +312,7 @@ void St06_setup_city_hall_scene_script(StgRec *scene) {
     PL_WORK *player;
 
     player = (PL_WORK *)D_800B51B0;
-    func_8002EE90(0x1A, 0x80);
+    Pool_apply_flags(0x1A, 0x80);
     Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = St06_variant_scene_camera_commands[scene->f0B]; /* f0B is read again for the next table, not cached: a local changes 23 lines and shrinks the function from 356 to 344 bytes */
     ((StgHdlRec *)scene)->fA4 = St06_variant_scene_cues[scene->f0B]; /* before the f0C clear: the other order moves this store after the player stores */
@@ -416,7 +416,7 @@ void St06_step_city_hall_scene_cd_cue(StgRec *scene) {
     case 2:
         if (Cd_is_reading() != 0) {
             scene->f06 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -515,7 +515,7 @@ void St06_step_city_hall_actor_cues(StgHdlRec *scene) {
 void func_80103384(void) {}
 
 /* Camera_init_scene_motion(0, 0, 0), D_800BC7F0 = St06_intro_camera_commands, fA4 (+0xA4) = St06_intro_scene_cues, clears f0B, state (+0x0A) and the word at
- * +0x0C (f0C..f0F), then func_8002EE90(0x56, 0x80). */
+ * +0x0C (f0C..f0F), then Pool_apply_flags(0x56, 0x80). */
 void St06_setup_intro_scene_cues(StgRec *r) {
     Camera_init_scene_motion(0, 0, 0);
     D_800BC7F0 = PS1_A(St06_intro_camera_commands);
@@ -524,7 +524,7 @@ void St06_setup_intro_scene_cues(StgRec *r) {
     r->state = 0;
     STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
     r->state = 0;
-    func_8002EE90(0x56, 0x80);
+    Pool_apply_flags(0x56, 0x80);
 }
 
 /* When f08 (+0x08) is not 0xFF, calls the handler at word 1 of the table at fA4 (+0xA4) with h. */

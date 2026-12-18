@@ -5,7 +5,7 @@
  * Sce_flag_test((u16)f362) != 0; else with (u32)f80 > 0x31FFFF it needs the low 24 bits of +0x33C; else it runs; the
  * site is f09 = 3 and the halfword clear.
  * ASM Stg_actor_wander_walk: state 0: state 1, fAC 1, +0x330 0, then state 1: sound 0xB0 when (s8)fA6 == 1; f56 = (f56 + f66)
- * & 0xFFF; func_8002FEA4(rec, 0x34, 0, 0); +0x370 = func_8004B414(rec); h = func_80048E6C(rec); pos.y = h, fix.y = h
+ * & 0xFFF; Actor_move_by_heading(rec, 0x34, 0, 0); +0x370 = func_8004B414(rec); h = func_80048E6C(rec); pos.y = h, fix.y = h
  * << 16. A height step over 0x20 against pos2.y: pos = pos2, fix = fix2, then (as for a probe & 0xF00 without the
  * step) f09 = 1, the site, f0E = 4 with +0x328 & 0x10, else 2. Otherwise +0x328 & 0x10 sets +0x328 |= 1.
  * The test plans every call with the whole record image (+0..+0x37F) at that call and the final image. Negative
@@ -185,13 +185,13 @@ void functest_st09_Stg_actor_wander_walk(void) {
     static const u16 flagset[] = {0, 0x10, 0x11, 0xFFFF, 0xFFEF};
     static const s16 y2s[] = {0, 0x100, -0x100};
     u8 saved[FA_WIN];
-    FtMove *o1 = ft_hook_func_8002FEA4; FtProbeRec *o2 = ft_hook_func_8004B414, *o3 = ft_hook_func_80048E6C;
-    FtSound *o4 = ft_hook_func_8001A050;
+    FtMove *o1 = ft_hook_Actor_move_by_heading; FtProbeRec *o2 = ft_hook_func_8004B414, *o3 = ft_hook_func_80048E6C;
+    FtSound *o4 = ft_hook_Sound_queue_command_at;
     unsigned s, a, p, d, f, y, sites = 0;
 
     memcpy(saved, ps1ram + FA_REC, FA_WIN);
-    ft_hook_func_8002FEA4 = fa_move_hook; ft_hook_func_8004B414 = fa_probe_hook; ft_hook_func_80048E6C = fa_ground_hook;
-    ft_hook_func_8001A050 = fa_sound_hook;
+    ft_hook_Actor_move_by_heading = fa_move_hook; ft_hook_func_8004B414 = fa_probe_hook; ft_hook_func_80048E6C = fa_ground_hook;
+    ft_hook_Sound_queue_command_at = fa_sound_hook;
     for (s = 0; s < 3; s++)
     for (a = 0; a < sizeof fA6s; a++)
     for (p = 0; p < sizeof probes / sizeof probes[0]; p++)
@@ -206,6 +206,6 @@ void functest_st09_Stg_actor_wander_walk(void) {
         fa_check(st09__Stg_actor_wander_walk, fa_model_3CC4, &sites);
     }
     FT_CHECK(sites > 0);
-    ft_hook_func_8002FEA4 = o1; ft_hook_func_8004B414 = o2; ft_hook_func_80048E6C = o3; ft_hook_func_8001A050 = o4;
+    ft_hook_Actor_move_by_heading = o1; ft_hook_func_8004B414 = o2; ft_hook_func_80048E6C = o3; ft_hook_Sound_queue_command_at = o4;
     memcpy(ps1ram + FA_REC, saved, FA_WIN);
 }

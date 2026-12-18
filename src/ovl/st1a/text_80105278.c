@@ -137,7 +137,7 @@ void MainGate_finish_finale_scene(StgRec *event) {
     switch (event->f05) {
     case 0:
         if (Fade_timer == 0) {
-            func_8002EE90(0x156, 0x80);
+            Pool_apply_flags(0x156, 0x80);
             Actor_work_clear(D_800B51B0);
             D_800B525C = 0;
             D_800B5318 = 0;
@@ -184,7 +184,7 @@ void MainGate_cue_00_start_intro_actors(StgRec *scene) {
         if (scene->f10 >= 0x78) {
             Scene_spawn_record(St1a_finale_spawn_records);
             scene->f06 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -515,19 +515,19 @@ void MainGate_cue_14_replace_scene_actor(StgRec *rec) {
     s8 i; /* asm: `sll v0,v0,24; sra v0,v0,24` narrows the counter (v0/v0) that an addiu steps */
 
     if (rec->f10 == 0) {
-        func_80031824(PS1_P(u8, rec->f24));
+        Pool_defer_class20_free(PS1_P(u8, rec->f24));
         Pool_defer_classE0_free(PS1_P(u8, rec->f28));
-        func_80031824(PS1_P(u8, rec->f2C));
-        func_80031824(PS1_P(u8, rec->f30));
+        Pool_defer_class20_free(PS1_P(u8, rec->f2C));
+        Pool_defer_class20_free(PS1_P(u8, rec->f30));
         i = 4;
         do {
-            func_800318D8(PS1_P(u8, *(u32 *)((u8 *)rec + 0x24 + 4 * i))); /* PS1-layout */
+            Pool_defer_class60_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x24 + 4 * i))); /* PS1-layout */
             i++;
         } while (i < 10);
         i = 0;
-        func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x4C))); /* PS1-layout */
-        func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x50))); /* PS1-layout */
-        func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x54))); /* PS1-layout */
+        Pool_defer_class20_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x4C))); /* PS1-layout */
+        Pool_defer_class20_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x50))); /* PS1-layout */
+        Pool_defer_class20_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x54))); /* PS1-layout */
         do {
             *(u32 *)((u8 *)rec + 0x24 + 4 * i) = 0; /* PS1-layout */
             i++;
@@ -571,7 +571,7 @@ void MainGate_cue_14_replace_scene_actor(StgRec *rec) {
         if (Cd_is_reading() != 0) {
             rec->f05 = 2;
             rec->f06 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -829,7 +829,7 @@ void MainGate_cue_1E_release_linked_actors(StgRec *scene) {
     switch (scene->f10) {
     case 0:
         Pool_defer_class40_free(PS1_P(u8, scene->f28));
-        func_80031824(PS1_P(u8, scene->f2C));
+        Pool_defer_class20_free(PS1_P(u8, scene->f2C));
         scene->f28 = 0;
         scene->f2C = 0;
         pl->f00 |= 2;
@@ -1146,7 +1146,7 @@ extern u32 St1a_actor_frame_handlers[];
 
 /* The per-frame step (ObjCall) of the hopping +0x328 actor: copies fAC to fAD and pos, fix and rot to their previous copies,
  * sets the colour f15E = 0x4210 and a random f32A (rand()), runs the outer handler st1a St1a_actor_frame_handlers[f08] (init, modes, ...), then restarts
- * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (func_8002C8CC, 0x30,
+ * the animation (func_800322A8) when fAC changed, else steps it (func_80032488). With f00 mask 2 it draws (Shadow_queue_actor, 0x30,
  * 0x200); with f00 mask 1 and group flag 4 it copies the 8 bytes at +0x180 to +0x334 and calls func_800341BC (0x50) from there.
  * The hit word +0x33C is cleared every frame. */
 void Stg_actor_frame_update(ObjHdr *h) {
@@ -1166,7 +1166,7 @@ void Stg_actor_frame_update(ObjHdr *h) {
         func_80032488(obj);
     }
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     if ((obj->f00 & 1) && (grp->f00 & 4)) {
         *(SVECTOR *)((u8 *)grp + 0xC) = obj->f180[0]; /* PS1-layout */
@@ -1191,7 +1191,7 @@ void Stg_actor_setup(StgRec *rec) {
     ((StgMove *)rec)->ang.x = 0;
     ((StgMove *)rec)->ang.y = 0;
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -1245,7 +1245,7 @@ void Stg_actor_setup(StgRec *rec) {
  * contact (never with f03 mask 0x20); group flag 2 runs Stg_actor_take_hit; then the mode st1a St1a_actor_mode_handlers[f09]. When the mode sets group
  * flag 1 ("done"): mode 1 returns to f0E; mode 6 goes to 5 (Stg_bounce_update) when f6E < 0x33; else mode 9 with flag 0x10, or
  * Stg_turn_pick_weighted. Counts +0x35C, +0x35E and +0x332 down to 0; with group flag 0x40 counts +0x360 and, below 0, starts an
- * effect (func_80031618, kind 5, at pos), calls func_80031824 and Stage_pickup_drop_row (with +0x32E) and plays sound 0xA1 (the death
+ * effect (Pool_take_small_effect, kind 5, at pos), calls Pool_defer_class20_free and Stage_pickup_drop_row (with +0x32E) and plays sound 0xA1 (the death
  * path: Stg_actor_take_hit sets flag 0x40 when f6E <= 0). */
 void Stg_actor_mode_update(StgRec *rec) {
     StgGrp328 *group = (StgGrp328 *)((u8 *)rec + 0x328); /* PS1-layout: the sub-record at +0x328, viewed as StgGrp328 */
@@ -1298,7 +1298,7 @@ void Stg_actor_mode_update(StgRec *rec) {
     if (group->f00 & 0x40) {
         group->f38 -= 1;
         if ((s16)group->f38 < 0) {
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             group->f40 = PS1_A(fx);
             if (fx != 0) {
                 fx->kind = 5;
@@ -1306,18 +1306,18 @@ void Stg_actor_mode_update(StgRec *rec) {
                 PS1_P(StgFx, group->f40)->f3 = 0x41;
                 PS1_P(StgFx, group->f40)->f38 = rec->pos;
             }
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
             Stage_pickup_drop_row(rec, (u8 *)&rec->f180[0], group->f06);
-            func_8001A050(0xA1, (StgPos *)&rec->f180[0]);
+            Sound_queue_command_at(0xA1, (StgPos *)&rec->f180[0]);
         }
     }
 }
 
-/* Passes the record to func_80031824 for release.
+/* Passes the record to Pool_defer_class20_free for release.
  * The owning object is unknown. */
 void St1a_defer_record_3C0_free_7930(StgRec *header) {
     u8 *record = (u8 *)header;
-    func_80031824(record);
+    Pool_defer_class20_free(record);
 }
 
 /* Initializes a wait or scene/proximity test selected by mask 0x80.
@@ -1413,10 +1413,10 @@ void Stg_actor_wander_walk(StgRec *rec) {
         *(s16 *)((u8 *)rec + 0x330) = 0; /* PS1-layout */
     case 1:
         if (rec->fA6 == 1) {
-            func_8001A050(0xB0, &rec->pos);
+            Sound_queue_command_at(0xB0, &rec->pos);
         }
         rec->f56 = (rec->f56 + rec->f66) & 0xFFF;
-        func_8002FEA4((u8 *)rec, 0x34, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x34, 0, 0);
         *(s32 *)(group + 0x48) = func_8004B414((u8 *)rec); /* PS1-layout */
         height = func_80048E6C((u8 *)rec);
         rec->pos.y = height;

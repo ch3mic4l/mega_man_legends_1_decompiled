@@ -16,7 +16,7 @@ void StgFx_idle_growing_fade_source(StgRec *);
 void StgFx_child_step_growing_fade(StgRec *);
 void StgFx_step_growing_fade(StgFx *);
 void StgFx_step_radial_fall(StgRec *);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern s32 D_800989FC;
 void Stg_clear_entry_word(void);
 extern s8 D_800C1B62[];
@@ -107,7 +107,7 @@ void St16_step_flight_actor_height_ramps(StgRec *record) {
  * St16_flight_height_phases word 2. */
 void St16_step_flight_height_phase_02_idle(StgRec *unused) {}
 
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 
@@ -118,7 +118,7 @@ void Stg_step_height_and_flight_phase(ObjHdr *header) {
     switch (((StgRec *)header)->f08) {
     case 0:
         ((StgRec *)header)->f00 |= 2;
-        func_8002F9C4((u8 *)header, NULL);
+        Table_lookup_entry_stage((u8 *)header, NULL);
         ((StgRec *)header)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
         ((StgRec *)header)->f78 = 0;
@@ -186,7 +186,7 @@ void Stg_step_vertex_A_actor(ObjHdr *header) {
     motion->rot2 = motion->rot;
     ((StgRec *)header)->prev_anim_id = ((StgRec *)header)->anim_id;
     if (((StgRec *)header)->f08 == 0) {
-        func_8002F9C4((u8 *)header, NULL);
+        Table_lookup_entry_stage((u8 *)header, NULL);
         ((StgRec *)header)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)header, 0x200, 0);
         ((StgRec *)header)->f15E = 0x4210;
@@ -344,37 +344,37 @@ void Stg_select_flight_model_A_clip(u8 *record) {
         if (D_800C4C50 == 1) {
             if ((D_800C4C51 == D_800C4C50) && (D_800C4C58 == 8)) {
                 ((StgRec *)record)->f0C = 1;
-                func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
+                Table_lookup_entry_stage((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
                 func_800322A8((u8 *)record, 1, 0);
                 ((StgRec *)record)->rot_z = 0;
                 ((StgRec *)record)->f09 = ((StgRec *)record)->f09 + 1;
             }
         } else {
             ((StgRec *)record)->f0C = 0;
-            func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
+            Table_lookup_entry_stage((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
             func_800322A8((u8 *)record, 0, 0);
         }
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St16_defer_record_3C0_free_1770(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 typedef void U8Fn(u8 *);
-void func_80030150(s32 *fix, s16 *pos);
+void Math_round_fixed_to_s16(s32 *fix, s16 *pos);
 void Actor_anim_step_pose(void *rec);
 void Actor_pose_build_yxz(u8 *arg0);
 extern u32 St16_animated_actor_a_states[];
 
 /* Per-frame step of an animated stage actor (outer ObjCall handler `St16_pool_20_kind_27_subhandlers[49]`): runs its state handler St16_animated_actor_a_states[f08], rounds the
- * fixed-point position into pos (func_80030150), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
+ * fixed-point position into pos (Math_round_fixed_to_s16), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
  * Same family as st02 Stg_animated_actor_frame_update and Stg_animated_actor_frame_update_b (relocation-masked match). */
 void Stg_animated_actor_frame_update_a(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(U8Fn, St16_animated_actor_a_states[r->f08])((u8 *)r);
-    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     Actor_anim_step_pose(r);
     Actor_pose_build_yxz((u8 *)r);
 }
@@ -393,7 +393,7 @@ extern u32 St16_flight_actor_minus_x_fx; /* address of a StgFx */
 
 /* Step of a flight actor (state machine): it turns (f56, f54), then the countdown at +0x0C times three StgFx pairs (variants 0..2,
  * at x = +-0x14A) that StgFx_spawn_attached creates in St16_flight_actor_plus_x_fx/St16_flight_actor_minus_x_fx, each replacing the last (old pair's f08 = 2); the third calls
- * Fade_start_task(0xB) unless D_800C1B62[0] is 7 and Sce_flag 0x21 is set. Then it flies off (pos, f58, func_8002FEA4) until the countdown
+ * Fade_start_task(0xB) unless D_800C1B62[0] is 7 and Sce_flag 0x21 is set. Then it flies off (pos, f58, Actor_move_by_heading) until the countdown
  * ends, drops the pair and parks at a fixed position. The countdown is the halfword over f0C/f0D (the computed-pair and read macros,
  * user 2026-11-24); its zero tests stay signed halfword reads, as the asm tests them (the u16 read macro gives andi for the sll: 4 lines). */
 void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
@@ -453,7 +453,7 @@ void Stg_step_flight_actor_spawn_and_countdown(StgRec *actor) {
         actor->pos.y -= 2;
         actor->pos.x += 0x18; /* store order kept for the match: f58 last */
         actor->rot_z -= 0x10;
-        func_8002FEA4((u8 *)actor, 0x900, -0xFA, 0);
+        Actor_move_by_heading((u8 *)actor, 0x900, -0xFA, 0);
         STG_SET_BYTE_PAIR_HALF(actor->f0C, actor->f0D, STG_GET_BYTE_PAIR_HALF(actor->f0C, actor->f0D) - 1);
         if (*(s16 *)((u8 *)actor + 0xC) /* PS1-layout */ == 0) {
             PS1_P(StgFx, St16_flight_actor_plus_x_fx)->f08 = 2;
@@ -500,7 +500,7 @@ void Stg_step_reverse_facing_flight_actor(ObjHdr *header) {
         ((StgRec *)header)->f10 = 0;
         ((StgRec *)header)->f15E = 0x4210;
         ((StgRec *)header)->f00 |= 2;
-        func_8002F9C4((u8 *)header, 0);
+        Table_lookup_entry_stage((u8 *)header, 0);
         func_800322A8((u8 *)header, 0, 0);
         ((StgRec *)header)->f56 = 0x800;
         ((StgRec *)header)->f08++;
@@ -552,7 +552,7 @@ void Stg_step_vertex_B_actor(ObjHdr *header) {
     actor->prev_anim_id = actor->anim_id;
     cursor = (StgInitA *)actor->f4E0; /* PS1-layout: sub-record view of f4E0 */
     if (actor->f08 == 0) {
-        func_8002F9C4((u8 *)actor, 0);
+        Table_lookup_entry_stage((u8 *)actor, 0);
         actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
         actor->f15E = 0x4210;
@@ -715,38 +715,38 @@ void Stg_select_flight_model_B_clip(u8 *record) {
         if (D_800C4C50 == 1) {
             if (D_800C4C51 == D_800C4C50) {
                 ((StgRec *)record)->f0C = 1;
-                func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
+                Table_lookup_entry_stage((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
                 func_800322A8((u8 *)record, 1, 0);
                 ((StgRec *)record)->rot_z = 0;
                 ((StgRec *)record)->f09 = ((StgRec *)record)->f09 + 1;
             }
         } else {
             ((StgRec *)record)->f0C = 0;
-            func_8002F9C4((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
+            Table_lookup_entry_stage((u8 *)record, (u8 *)record + 0xC); /* PS1-layout */
             func_800322A8((u8 *)record, 0, 0);
         }
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St16_defer_record_3C0_free_223C(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 extern u32 St16_animated_actor_b_states[];
 
 /* Per-frame step of an animated stage actor (outer ObjCall handler `St16_pool_20_kind_27_subhandlers[50]`): runs its state handler St16_animated_actor_b_states[f08], rounds the
- * fixed-point position into pos (func_80030150), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
+ * fixed-point position into pos (Math_round_fixed_to_s16), steps the animation (Actor_anim_step_pose) and builds the pose (Actor_pose_build_yxz).
  * Same family as st02 Stg_animated_actor_frame_update and Stg_animated_actor_frame_update_a (relocation-masked match). */
 void Stg_animated_actor_frame_update_b(ObjHdr *h) {
     StgRec *r = (StgRec *)h;
     PS1_FN(U8Fn, St16_animated_actor_b_states[r->f08])((u8 *)r);
-    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
     Actor_anim_step_pose(r);
     Actor_pose_build_yxz((u8 *)r);
 }
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 /* The same function as st02's StgFx_step_radial_fall (identical asm: tools/families.py). */
 /* Integrates radial speed with acceleration -0x147A, frees a
  * negative-radius effect, or rotates its radial position about the parent. Other overlay copies defer
@@ -769,7 +769,7 @@ void StgFx_step_radial_fall(StgRec *rec) {
     angular_step = motion->fix2.x >> 16;
     motion->pos2.x = (motion->pos2.x + angular_step) & 0xFFF;
     if (motion->pos2.y < 0) {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
         return;
     }
     in.vx = (rcos(motion->pos2.x) * motion->pos2.y) >> 12;
@@ -835,7 +835,7 @@ void StgFx_step_particle_emitter(StgFx *);
  * about Y by src f56 (RotMatrixY, ApplyMatrixSV) and stores src f1C, f20, f24 (each >> 16) plus
  * the result into f1C, f1E, f20. While f34 (signed) <= 0x8FFFFF: f34 += 0x170A3, the word at +0x38
  * += 0x8000, the word at +0x3C -= 0x147A. Then f26 = (f26 + 1) & 3, f24 = f34 >> 16, f22/f23 =
- * St16_particle_emitter_sprite_frames/St16_particle_emitter_sprite_frames_f23[f26 * 4], f0E += 1. When f0E (as s8) == 4: asks func_80031618 for a record
+ * St16_particle_emitter_sprite_frames/St16_particle_emitter_sprite_frames_f23[f26 * 4], f0E += 1. When f0E (as s8) == 4: asks Pool_take_small_effect for a record
  * and, if non-NULL, fills it (kind 1, f2 6, f3 0, f0C 6, f0D 1, f14 0x3C48002E, f24 0x12, f22
  * 0x80, f23 0xA0, f18 0x2E202020, f28 = this record, +0x2C = rand() & 0xFFF, +0x2E = (rand() &
  * 0x1F) + 0x64, +0x30 = src f56, words +0x34/+0x38 = this record's +0x38/+0x3C); f0E = 0
@@ -880,7 +880,7 @@ void StgFx_step_particle_emitter(StgFx *self) {
     self->f23 = St16_particle_emitter_sprite_frames_f23[self->f26 * 4];
     self->f0E++;
     if ((s8)self->f0E == 4) {
-        StgFx *fx = (StgFx *)func_80031618();
+        StgFx *fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 6;
@@ -992,14 +992,14 @@ void Stg_fx_parent_sprite_update(StgRec *r) {
 }
 
 extern s32 St16_growing_fade_frame_values[];
-/* Step of an effect record that fades out (the same code as st00's StgFx_step_growing_fade; the table here is St16_growing_fade_frame_values): counts f0F up; at 8 frees the record (func_80031988),
+/* Step of an effect record that fades out (the same code as st00's StgFx_step_growing_fade; the table here is St16_growing_fade_frame_values): counts f0F up; at 8 frees the record (Pool_release_small_effect),
  * otherwise loads f18 from the table indexed by f0F and adds 0x10 to f24, clamped to 0x120. Called by StgFx_child_step_growing_fade. Argument: the effect record. No return value. */
 /* Steps the eight-tick tint table, grows f24 to at most 0x120 and
  * frees the effect at tick eight. */
 void StgFx_step_growing_fade(StgFx *fx) {
     fx->f0F++;
     if (fx->f0F == 8) {
-        func_80031988((u8 *)fx);
+        Pool_release_small_effect((u8 *)fx);
         return;
     }
     fx->f18 = St16_growing_fade_frame_values[fx->f0F];
@@ -1028,7 +1028,7 @@ void Stg_advance_record_state(u8 *p) {
 }
 
 /* Rotates the vector pos2 about Y by the halfword rot.y of the record at f28 (RotMatrixY,
- * ApplyMatrixSV), then asks func_80031618 for two records and, for each one that is non-NULL,
+ * ApplyMatrixSV), then asks Pool_take_small_effect for two records and, for each one that is non-NULL,
  * fills it: kind 1, f2 6, f3 2, f0C 6, f0D 1, f0E 0 (first) or 1 (second), f0F 0, f14 = 0x3CC80027
  * when Game_stage == STAGE_FLUTTER_FLIGHT (else 0x3C880026), f24 0x90 or 0x24, f22 0xA0, f23 0x20, f1C/f1E/f20 =
  * rotated vector plus the parent's fix x/y/z >> 16, f18 0x2E808080. */
@@ -1057,7 +1057,7 @@ void StgFx_spawn_sprite_pair(StgRec *r) {
     mtx[7] = 0;
     RotMatrixY((s16)ang, (MATRIX *)mtx);
     ApplyMatrixSV((MATRIX *)mtx, &in, &out);
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
@@ -1079,7 +1079,7 @@ void StgFx_spawn_sprite_pair(StgRec *r) {
         fx->f20 = out.vz + (s16)(parent->fix.z >> 0x10);
         fx->f18 = 0x2E808080;
     }
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
@@ -1132,17 +1132,17 @@ void StgFx_idle_source_or_child_update(StgRec *r) {
 
 extern u32 St16_fx6_handlers[];
 
-/* When f08 == 2: func_80031988(rec) and return. Otherwise calls the function at St16_fx6_handlers[f03]
+/* When f08 == 2: Pool_release_small_effect(rec) and return. Otherwise calls the function at St16_fx6_handlers[f03]
  * with rec. */
 void Stg_fx6_dispatch(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 2) {
-        func_80031988((u8 *)h);
+        Pool_release_small_effect((u8 *)h);
         return;
     }
     PS1_FN(StgFn, St16_fx6_handlers[((StgRec *)h)->f03])((StgRec *)h);
 }
 
-/* Asks func_80031618 for a record; when non-NULL sets kind 1, f2 6, f3 = variant, f0D 0, f28 = parent_addr,
+/* Asks Pool_take_small_effect for a record; when non-NULL sets kind 1, f2 6, f3 = variant, f0D 0, f28 = parent_addr,
  * the halfwords at +0x2C/+0x2E/+0x30 = offset_x/offset_y/offset_z and returns it; returns NULL otherwise. */
 /* StgFx_spawn_attached: allocates a type-6 effect and stores its parent address, local offset
  * and variant, returning NULL when full. Family 140: st00, st02 and st16.
@@ -1151,7 +1151,7 @@ void Stg_fx6_dispatch(ObjHdr *h) {
 StgFx *StgFx_spawn_attached(s32 parent_addr, s16 offset_x, s16 offset_y, s16 offset_z, u8 variant) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 6;
@@ -1223,7 +1223,7 @@ extern u16 St16_anim_palette_fades[];
  * When St16_anim_palette_fades[k] != 0 and count != 0: for each of count halfword colours, blends the 5-bit
  * channels (masks 0x1F, 0x3E0, 0x7C00) from prev_image to cur_image by f0D / f0C and stores the
  * result with 0x8000 set into D_800AD168 halfword base + i. When St16_anim_palette_fades[k] == 0: when f0D ==
- * 0, func_800176DC(prev_image, D_800AD168 halfwords + base, count / 16). */
+ * 0, Memory_copy_blocks32(prev_image, D_800AD168 halfwords + base, count / 16). */
 /* FAKEMATCH(frame-pad): the unused frame local gives the original's 48 B frame (ra at sp+40, nothing else live in it); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_anim_palette_step(StgRec *rec) {
     s32 k = rec->f03 * 3;
@@ -1252,7 +1252,7 @@ void Stg_anim_palette_step(StgRec *rec) {
         }
     } else {
         if (rec->f0D == 0) {
-            func_800176DC(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + base, count / 16);
+            Memory_copy_blocks32(PS1_P(u16, ((StgAnim *)rec)->prev_image), (u16 *)D_800AD168 + base, count / 16);
         }
     }
 }

@@ -3,8 +3,8 @@
  * written from the st06 asm with the record's asm offsets (PS1-layout), never from the C:
  *   lw +0x10 == 1: sb lbu [lw +0x24] | 2 at [lw +0x24]. lw +0x10 (reloaded) == 0x10: sb 8 at [lw +0x24] + 0x0E, sb 1 at
  *   [lw +0x24 (reloaded)] + 0x0D, func_80053A08(0, 0x38). lw +0x10 (reloaded after the call) >= 0x20 (signed) and
- *   (lw D_80098A58 & 0x08000000) == 0: func_8001F158().
- * func_80053A08 and func_8001F158 are the recording doubles FTG_53A08 / FTG_F158 (the log holds each call's arguments and
+ *   (lw D_80098A58 & 0x08000000) == 0: Scene_advance_script_record().
+ * func_80053A08 and Scene_advance_script_record are the recording doubles FTG_53A08 / FTG_F158 (the log holds each call's arguments and
  * a hash of the two records); the FTG_53A08 double rewrites +0x10, so the last test must reload it. */
 #include "functest.h"
 #include "wraps.h"

@@ -7,17 +7,17 @@
  *   words +0xBC/+0xC0/+0xC4/+0xC8 = 0; byte +0 |= 6; word +0x78 = &row[0x10]; ApplyMatrix(rec + 0x8C, {0, 0, -0x1000}, out); VectorNormal(out, dir);
  *   sv = (dir.vx, dir.vy, dir.vz) as halfwords; the 8 bytes of sv to +0xCC (the fourth halfword is stack residue on the PS1; the PC build writes 0 there,
  *   PS1_RESIDUE, include/ps1ptr.h: the test checks that); halfword +0x6E = row[2] (lhu); m = (s16) row[2]: +0x44/+0x46/+0x48 = (sv.x/y/z * m) >> 4; m = (s16)
- *   row[4]: +0x4C/+0x4E/+0x50 likewise; byte +2 = row[0], then func_8002F9C4(rec, &row[1]); after it, from the halfwords of pos (+0x14/+0x16/+0x18): +0xAC/
+ *   row[4]: +0x4C/+0x4E/+0x50 likewise; byte +2 = row[0], then Table_lookup_entry_stage(rec, &row[1]); after it, from the halfwords of pos (+0x14/+0x16/+0x18): +0xAC/
  *   +0xAE/+0xB0 = them, +0x1C/+0x20/+0x24 = (s16) each << 16, byte +2 = 0; then the 16 bytes +0x1C.. to +0x34, the 8 bytes of pos to +0x2C, to +0xD4, +0xD4 to
  *   +0xDC, +0xDC to +0xE4, +0xE4 to +0xEC; word +0xB4 = 0x808080; byte +8 += 1; byte +0xB = row[0x20]; Stg_homing_shot_add_near_entry(rec) (its own C, run
  *   for real: func_800341BC(rec + 0x14, row[0x1F], 0, 0x8000, byte +1, rec + 0xC4, row[0x21] | 0x040A0000, 0, 0x80), then word +0xC4 = 0); last the handler
  *   (B + 0x134)[row[0x1C]] with the record (row and f03 read again after each call).
  *
- * The callees are recording doubles: ApplyMatrix and VectorNormal (wraps.h hooks: scripted results), func_8002F9C4 (the generic hook, FTG_F9C4), func_800341BC
+ * The callees are recording doubles: ApplyMatrix and VectorNormal (wraps.h hooks: scripted results), Table_lookup_entry_stage (the generic hook, FTG_F9C4), func_800341BC
  * (its own hook) and the handler (four stand-ins through a private R4 table, by the low two bits of the index, each logging the record's PS1
  * address it is given and snapshotting through it). Every call is logged with its arguments and a
  * snapshot of the record's first 0x100 bytes; the func_800341BC double stores a word through its sixth argument as the real one does (so +0xC4 = 0 must
- * come after it); the func_8002F9C4 and func_800341BC doubles may rewrite pos and f03 (so both must be read again after them). Two
+ * come after it); the Table_lookup_entry_stage and func_800341BC doubles may rewrite pos and f03 (so both must be read again after them). Two
  * independent expectations: literal rows (by hand) and `model()`, the asm in its order over an image of ps1ram, for a seeded sweep; model-only controls
  * (`g_wrong` 1..18; 18 hands the handler the next record) must each be rejected. ps1ram and the scratchpad are restored at the end and checked
  * byte for byte. */
@@ -70,7 +70,7 @@ static u32 cur_rec;
 
 /* the doubles' script */
 static s32 s_out[3], s_dir[3];
-static int f_poke, n_poke; /* func_8002F9C4 / func_800341BC rewrite pos and f03 */
+static int f_poke, n_poke; /* Table_lookup_entry_stage / func_800341BC rewrite pos and f03 */
 static u32 f_pos[2], n_pos[2];
 static u8 f_f03, n_f03;
 

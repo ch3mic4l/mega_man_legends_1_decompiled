@@ -70,12 +70,12 @@ void Stg_watch_init(StgRec *obj) {
 extern u32 Pool_class20_in_use, Pool_class60_in_use, Pool_classE0_in_use;
 extern u32 Pool_class40_in_use[]; /* declared again below */
 extern u32 St1d_watch_previous_pool_40_mask, St1d_watch_previous_pool_20_mask, St1d_watch_previous_pool_60_mask, St1d_watch_previous_pool_E0_mask;
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 
 /* The same function as st00's Stg_watch_update and st13's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (StgWatchArea `list`, the word +0x14; entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St1d_watch_spawn_pairs
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is Subcity_watch_first_spawn_id, which is 0xFF for an empty list):
  *   - an entry whose key is the area's `key` (the record's signed byte +0x1C): for each pair whose code names one of the four pad classes and whose bit changed
- *     (set in the copy and different now: the bit 31 - (code & 0x1F)), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
+ *     (set in the copy and different now: the bit 31 - (code & 0x1F)), the flag number at +0x14 of the entry's target record `slot` is set (Sce_flag_set);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the area's `current` (the record's word +0x18) = the entry's address and
  *     its byte +8 = 2 and, unless byte +0x1C is -1 or Subcity_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
@@ -109,7 +109,7 @@ void Stg_watch_update(StgRec *rec) {
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                                     break;
                                 }
                                 object->f08 = 2;
@@ -124,7 +124,7 @@ void Stg_watch_update(StgRec *rec) {
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                                     break;
                                 }
                                 object->f08 = 2;
@@ -139,7 +139,7 @@ void Stg_watch_update(StgRec *rec) {
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                                     break;
                                 }
                                 object->f08 = 2;
@@ -154,7 +154,7 @@ void Stg_watch_update(StgRec *rec) {
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                                     break;
                                 }
                                 object->f08 = 2;
@@ -180,7 +180,7 @@ void Stg_watch_update(StgRec *rec) {
                         work_b = (Pool_class20_in_use ^ St1d_watch_previous_pool_20_mask) & St1d_watch_previous_pool_20_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
-                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                            Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                         }
                         code += 2;
                         break;
@@ -188,7 +188,7 @@ void Stg_watch_update(StgRec *rec) {
                         work_b = (Pool_class40_in_use[0] ^ St1d_watch_previous_pool_40_mask) & St1d_watch_previous_pool_40_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
-                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                            Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                         }
                         code += 2;
                         break;
@@ -196,7 +196,7 @@ void Stg_watch_update(StgRec *rec) {
                         work_b = (Pool_class60_in_use ^ St1d_watch_previous_pool_60_mask) & St1d_watch_previous_pool_60_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
-                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                            Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                         }
                         code += 2;
                         break;
@@ -204,7 +204,7 @@ void Stg_watch_update(StgRec *rec) {
                         work_b = (Pool_classE0_in_use ^ St1d_watch_previous_pool_E0_mask) & St1d_watch_previous_pool_E0_mask;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
-                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                            Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                         }
                         code += 2;
                         break;
@@ -274,7 +274,7 @@ void Stg_watch_update(StgRec *rec) {
 /* Walks the spawn list whose header address is the word at +0x18 (entries at hdr->list), from
  * the first entry to the one with id -1. For each entry whose scene flag is clear
  * (Sce_flag_test(e->flag) == 0), the class e->cls 0x20, 0x40, 0x60 or 0xE0 takes an object from
- * Pool_take_class20_actor, Pool_take_class40_actor, func_80031518 or Pool_take_classE0_object; when that is nonzero it is
+ * Pool_take_class20_actor, Pool_take_class40_actor, Pool_take_class60_actor or Pool_take_classE0_object; when that is nonzero it is
  * filled from the entry (id, b2, b3, w8, the position, and b4, b5 for 0x20 and 0x40) and the
  * pair (entry index i, the object's byte 1) is appended to St1d_watch_spawn_pairs. Other classes are
  * skipped; i counts every entry. After the loop the pair list is ended with -1, 0xFF, the record
@@ -319,7 +319,7 @@ void Stg_watch_spawn_list(StgRec *rec) {
                     break;
                 }
                 case 0x60: {
-                    u8 *o = func_80031518();
+                    u8 *o = Pool_take_class60_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -437,7 +437,7 @@ void Stg_spawn_pass(void) {
                                     obj->f00 = 5;
                                     obj->f02 = 0x34;
                                     obj->f03 = rows[row].kind[which] >> 4;
-                                    func_8002F9C4((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
+                                    Table_lookup_entry_stage((u8 *)obj, (u8 *)obj + 3); /* PS1-layout: the address of f03 as a byte pointer */
                                     obj->f0C = rows[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
@@ -548,13 +548,13 @@ void Subcity_step_key_door(StgRec *door) {
     if ((s8)door->f0E == 0 && Pool_class20_in_use == 0 && Pool_class40_in_use[0] == 0) {
         switch (D_800C1B61[0]) {
         case 0:
-            func_8001DA8C(0x616);
+            Sce_flag_set(0x616);
             break;
         case 1:
-            func_8001DA8C(0x617);
+            Sce_flag_set(0x617);
             break;
         case 2:
-            func_8001DA8C(0x618);
+            Sce_flag_set(0x618);
             break;
         }
     }
@@ -578,15 +578,15 @@ void Subcity_step_key_door(StgRec *door) {
             if ((Pool_class20_in_use == 0 && Pool_class40_in_use[0] == 0) || Sce_flag_test(clear_flag) != 0) {
                 door->f08 = 3;
                 door->f0B = 0x10;
-                func_8001A050(0x105, &door->f38);
-                func_8001DA8C(clear_flag);
+                Sound_queue_command_at(0x105, &door->f38);
+                Sce_flag_set(clear_flag);
                 return;
             }
             if (player->f184 == PS1_A(door)) {
                 player->f184 = 0;
                 if (Sce_flag_test(0x65) == 0) {
                     func_80053A08(0, 2);
-                    func_8001DA8C(0x65);
+                    Sce_flag_set(0x65);
                 }
             }
         } else {
@@ -597,7 +597,7 @@ void Subcity_step_key_door(StgRec *door) {
         if ((player->fBD & 0x40) == 0) {
             player->fBD |= 0x40;
             Fade_start_task(0xA);
-            func_8001DA8C(0x5F);
+            Sce_flag_set(0x5F);
             door->f08 = 6;
             door->f09 = 0;
         }
@@ -748,7 +748,7 @@ void Stg_spawn_pass_nodes(void) {
                                 else
                                     o->f03 = 2;
                                 o->f0D = row->kind[1];
-                                func_8002F9C4((u8 *)o, (u8 *)o + 0xD); /* PS1-layout: the address of f0D as a byte pointer */
+                                Table_lookup_entry_stage((u8 *)o, (u8 *)o + 0xD); /* PS1-layout: the address of f0D as a byte pointer */
                                 o->f0C = row->kind[0];
                                 STG_SET_HALF_PAIR(o->pos.z, o->pos.w, 0x1000, 0);
                                 o->f1C = 0;
@@ -785,7 +785,7 @@ void Stg_spawn_pass_nodes(void) {
                                 else
                                     o->f03 = 2;
                                 o->f0D = row->kind[1];
-                                func_8002F9C4((u8 *)o, (u8 *)o + 0xD); /* PS1-layout: the address of f0D as a byte pointer */
+                                Table_lookup_entry_stage((u8 *)o, (u8 *)o + 0xD); /* PS1-layout: the address of f0D as a byte pointer */
                                 o->f0C = row->kind[0];
                                 STG_SET_HALF_PAIR(o->pos.z, o->pos.w, 0x1000, 0);
                                 o->f1C = 0;
@@ -917,12 +917,12 @@ void Stg_sprite_fx_init(StgRec *rec) {
     }
 }
 
-/* Decrements f0B; at 0 calls func_80031988(rec) and returns. Otherwise adds 0xFFDFDFE0 to the word at +0x18 and 8 to the halfword at +0x24.
+/* Decrements f0B; at 0 calls Pool_release_small_effect(rec) and returns. Otherwise adds 0xFFDFDFE0 to the word at +0x18 and 8 to the halfword at +0x24.
  * Slot 1 of the sprite effect's state table (by f08) St1d_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_grow(StgRec *rec) {
     rec->f0B--;
     if (rec->f0B == 0) {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
         return;
     }
     ((StgFx *)rec)->f18 += 0xFFDFDFE0;
@@ -970,22 +970,22 @@ void Stg_sprite_fx_brighten(StgRec *h) {
     fx->f18 += fx->f26;
 }
 
-/* When f24 is 0 or below, calls func_80031988(rec) and returns. Otherwise f24 -= 8 and f18 -= f26.
+/* When f24 is 0 or below, calls Pool_release_small_effect(rec) and returns. Otherwise f24 -= 8 and f18 -= f26.
  * Slot 3 of the sprite effect's state table (by f08) St1d_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_shrink(StgRec *h) {
     if (((StgFx *)h)->f24 <= 0) {
-        func_80031988((u8 *)h);
+        Pool_release_small_effect((u8 *)h);
         return;
     }
     ((StgFx *)h)->f24 -= 8;
     ((StgFx *)h)->f18 -= ((StgFx *)h)->f26;
 }
 
-/* When f09 is 0, calls func_80031988(rec) and returns. Otherwise adds 0xFFF5F5F6 to the word at +0x18 and f0C to the halfword at +0x24, and decrements f09.
+/* When f09 is 0, calls Pool_release_small_effect(rec) and returns. Otherwise adds 0xFFF5F5F6 to the word at +0x18 and f0C to the halfword at +0x24, and decrements f09.
  * Slot 4 of the sprite effect's state table (by f08) St1d_sprite_fx_handlers. */
 void Stg_sprite_fx_fade_spread(StgRec *rec) {
     if (rec->f09 == 0) {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
         return;
     }
     ((StgFx *)rec)->f18 += 0xFFF5F5F6;
@@ -1039,7 +1039,7 @@ extern u16 St1d_anim_palette_fades[];
 /* Per-frame step of an animation slot (the same as st08 Stg_anim_palette_step, st17 and the other copies): the script number (byte +3) selects a row of three halfwords in St1d_anim_palette_bases: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
- * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
+ * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (Memory_copy_blocks32), only when the tick ticks_shown is 0. */
 /* FAKEMATCH(frame-pad): the unused frame local gives the original's 48 B frame (ra at sp+40, nothing else live in it); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
@@ -1067,7 +1067,7 @@ void Stg_anim_palette_step(StgAnim *a) {
         return;
     }
     if (a->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
+        Memory_copy_blocks32(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
 

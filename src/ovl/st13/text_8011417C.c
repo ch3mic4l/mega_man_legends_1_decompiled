@@ -17,16 +17,16 @@
 #include "stgreq_ids.h"
 #include "stage_id.h"
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_actor_enter_phase1_clip_0F(void *arg0);
 void Pool_defer_classC0_free(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
 extern u8 St13_pool_20_handler_rows[];
 extern u8 St13_pool_40_handler_rows[];
@@ -334,21 +334,21 @@ void Stg_tile_script_step(StgRec *rec) {
 
 s32 Stg_tile_event_choices_done(void);
 s32 Sce_flag_test(u32 arg0);
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 extern s8 D_800C1B88;
 /* If Stg_tile_event_choices_done() (low byte) is nonzero: when Sce_flag_test(0x235) is 0, Player_post_request(0, 2, 0,
- * 1), func_8001DA8C with 0x7E5, 0x7E6, 0x7E7, 0x235 and 0x212, D_800C1B88 = 0 and return; when
+ * 1), Sce_flag_set with 0x7E5, 0x7E6, 0x7E7, 0x235 and 0x212, D_800C1B88 = 0 and return; when
  * that flag is set, Player_post_request(0, 2, 0, 2). If it is zero, Player_post_request(0, 2, 0, 0x22). */
 void Stg_tile_event_post_request(void) {
     /* `& 0xFF` kept: without it 4 differing lines (168 -> 164 B) (formlint) */
     if (Stg_tile_event_choices_done() & 0xFF) {
         if (Sce_flag_test(0x235U) == 0) {
             Player_post_request(0, 2, 0, 1);
-            func_8001DA8C(0x7E5U);
-            func_8001DA8C(0x7E6U);
-            func_8001DA8C(0x7E7U);
-            func_8001DA8C(0x235U);
-            func_8001DA8C(0x212U);
+            Sce_flag_set(0x7E5U);
+            Sce_flag_set(0x7E6U);
+            Sce_flag_set(0x7E7U);
+            Sce_flag_set(0x235U);
+            Sce_flag_set(0x212U);
             D_800C1B88 = 0;
             return;
         }
@@ -639,7 +639,7 @@ void St13_start_boss_intro_at_upper_height(StgRec *controller) {
 
     if (((u16)player->pos.y > 0xFFD7U) && !(player->f06 & 0x40) && (D_80098788 == 0) && (func_80042238((u8 *)player) != 0)) {
         Sound_queue_command(0x32, 0, 0);
-        func_8001DA8C(0x64BU);
+        Sce_flag_set(0x64BU);
         Hud_life_gauge_blink_hold();
         player->kind = 3;
         player->f09 = 1;
@@ -686,7 +686,7 @@ void Hud_life_gauge_blink_clear(void);
 void Hud_rows_clear(void);
 
 /* ORs the halfwords at +0x6E of the three records at St13_boss_trio_actors[0..2]. If that value is 0 as a
- * halfword and D_80098788 == 0: Sound_request_mix_fade(0x10), Sce_flag_clear(0x64B), func_8001DA8C(0x53),
+ * halfword and D_80098788 == 0: Sound_request_mix_fade(0x10), Sce_flag_clear(0x64B), Sce_flag_set(0x53),
  * Hud_life_gauge_blink_clear(), func_80053A08(0, 0x15), Scene_update_paired_slot_flags(0xC, 0, 3), Hud_rows_clear(); f09++. */
 void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
     s32 merged;
@@ -708,7 +708,7 @@ void St13_finish_boss_when_trio_is_defeated(StgRec *rec) {
     if ((((u32)merged << 0x10) == 0) && (D_80098788 == 0)) {
         Sound_request_mix_fade(0x10);
         Sce_flag_clear(0x64B);
-        func_8001DA8C(0x53);
+        Sce_flag_set(0x53);
         Hud_life_gauge_blink_clear();
         func_80053A08(0, 0x15);
         Scene_update_paired_slot_flags(0xC, 0, 3);

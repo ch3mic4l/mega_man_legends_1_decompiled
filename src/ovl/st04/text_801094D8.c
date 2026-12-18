@@ -12,15 +12,15 @@
 #include "playerpos.h"
 #include "plwork.h"
 void Stg_spawn_list_by_index(s32);
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
 s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 St04_pool_20_handler_rows[];
 extern u8 St04_pool_40_handler_rows[];
 extern u8 St04_pool_60_handlers[];
@@ -86,7 +86,7 @@ void St04_spawn_actor_list_1B_AE5C_2(StgRec *arg0);
 void St04_spawn_actor_list_12_AE5C_3(StgRec *arg0);
 void St04_spawn_actor_list_16_AE5C_4(StgRec *arg0);
 void St04_spawn_actor_list_32_AE5C_5(StgRec *arg0);
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 void St04_spawn_area_list_1D_and_run_slot_3(StgRec *arg0);
 void St04_spawn_actor_list_23_AE74_1(StgRec *arg0);
 void St04_spawn_area_list_26(StgRec *arg0);
@@ -202,7 +202,7 @@ void Stg_near_selected_mode_set(StgRec *arg0);
 extern u8 St04_near_walk_speeds[];
 extern u32 St04_scene_mark_walker_handlers[];
 void St04_dispatch_scene_mark_walker(ObjHdr *h);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -249,7 +249,7 @@ void Stg_award_a_turn(StgRec *obj) {
     switch (obj->state) {
     case 0:
         if (obj->f0D != 1) {
-            func_8001A050(0x13C, &obj->f38);
+            Sound_queue_command_at(0x13C, &obj->f38);
         }
         obj->f0F = (obj->f0B + 0x10) & 0x3F;
         obj->state++;
@@ -291,7 +291,7 @@ void Stg_award_a_turn(StgRec *obj) {
 }
 
 u8 *Pool_take_classE0_object(void);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 /* Spawns a child record from Pool_take_classE0_object(): it copies rec's f00/f02 and f38 (raised by 0x50),
  * links back to rec through the word at +0x44 and starts at state 2. rec then moves to state 1,
  * resets its matrix at +0x18 to the identity and turns it about Y by (s8)f0F * 64.
@@ -311,9 +311,9 @@ void Stg_award_a_part_spawn(StgRec *parent) {
         child->f09 = 0;
         child->f0B = 0;
         STG_SET_HALF_PAIR_WORD(child->vel_x, child->vel_y, PS1_A(parent));
-        func_8002F9C4((u8 *)child, &child->f03);
+        Table_lookup_entry_stage((u8 *)child, &child->f03);
         parent->f03 = 1;
-        func_8002F9C4((u8 *)parent, &parent->f03);
+        Table_lookup_entry_stage((u8 *)parent, &parent->f03);
         STG_SET_HALF_PAIR(parent->pos.z, parent->pos.w, 0x1000, 0);
         parent->f1C = 0;
         parent->f20 = 0x1000;
@@ -384,7 +384,7 @@ void Stg_award_a_part_move(StgRec *obj) {
             holder->f09 = 0;
             STG_SET_HALF_PAIR(holder->vel_z, holder->f4A, 0, 0);
             STG_SET_HALF_PAIR(holder->accel_x, holder->accel_y, 0, 0);
-            func_8002F9C4((u8 *)holder, &holder->f03);
+            Table_lookup_entry_stage((u8 *)holder, &holder->f03);
             /* identity matrix written word by word, as the original does */
             STG_SET_HALF_PAIR(holder->pos.z, holder->pos.w, 0x1000, 0);
             holder->f1C = 0;
@@ -486,7 +486,7 @@ void Stg_award_b_init(StgRec *obj) {
     saved = obj->f38.w;
     obj->f38.w = 0;
     *(s32 *)((u8 *)obj + 0x44) = saved; /* PS1-layout */
-    func_8002F9C4((u8 *)obj, &obj->f03);
+    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
     /* raw word stores for the identity matrix, as in the original (sw of 0x1000 / 0): typed halfword stores would emit sh stores */
     STG_SET_HALF_PAIR(obj->pos.z, obj->pos.w, 0x1000, 0);
     *(u32 *)((u8 *)obj + 0x1C) = 0; /* PS1-layout */
@@ -556,11 +556,11 @@ void Stg_award_b_give(StgRec *obj) {
                     n = ((u32)(v & 0x7F) << 8) | obj->f0E;
                     scaled = n * 10; /* a separate statement: (n * 10) / 10 in one expression folds to n */
                     Moji_start_row_message(1, 1, scaled / 10, 0);
-                    func_8001DA8C(obj->f0C + 0x400);
+                    Sce_flag_set(obj->f0C + 0x400);
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 51 differing lines, size 492 -> 472 B. */
                 } else if ((s8)obj->f0E != -1) {
                     Moji_start_row_message(1, 0, obj->f0E, 0);
-                    func_8001DA8C(obj->f0C + 0x400);
+                    Sce_flag_set(obj->f0C + 0x400);
                 } else {
                     Moji_start_row_message(1, 2, 0, 0);
                 }
@@ -582,9 +582,9 @@ void Stg_award_b_give(StgRec *obj) {
     }
 }
 
-/* Allocates a record with func_80031618; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28, and then releases this record with Pool_defer_classE0_free. When the allocation fails (null), nothing happens and this record stays in place. */
+/* Allocates a record with Pool_take_small_effect; if non-null: f00 = 5, f02 = 0x80, f03 = 0x41, f38 = this f38 with y - 0x28, and then releases this record with Pool_defer_classE0_free. When the allocation fails (null), nothing happens and this record stays in place. */
 void Stg_award_b_end(StgRec *obj) {
-    StgRec *p = (StgRec *)func_80031618();
+    StgRec *p = (StgRec *)Pool_take_small_effect();
 
     if (p != 0) {
         p->f00 = 5;

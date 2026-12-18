@@ -190,7 +190,7 @@ main, unsigned char) and vary one axis.
     land) by absolute `%hi/%lo` address. Objects that small are `$gp`-relative at `-G32`, so a file whose code reaches
     them absolutely was compiled with a smaller limit (or declares them in a way that keeps them out of small data,
     which the incomplete-array form does only for a single access, below).
-  - Four entries of `docs/hard.md` in this file match only at `-G0`: `func_8001A008`, `func_8001A050`,
+  - Four entries of `docs/hard.md` in this file match only at `-G0`: `func_8001A008`, `Sound_queue_command_at`,
     `func_8001D440` (now `Cd_enqueue_6`) and `func_8001D854` (`tools/diff.py <func> -G 0`: MATCH with the C given there; at `-G32` and
     `-G64` the same C makes the scalar globals `$gp`-relative, and the incomplete-array workaround builds the
     address once where the original builds it per access). These four were later removed from `docs/hard.md`: they
@@ -235,7 +235,7 @@ main, unsigned char) and vary one axis.
     "32 provisional, 0 for the Z blocks" and not a settled map; the exact cut positions of the tails; `Island_map_reset`
     (`$gp` and absolute word in one function) and the `func_8005C2xx` setters are not explained by a flag.
 
-- *D1 amendment, 2026-10-11: `src/main/pool_alloc.c` (the four pool allocators `func_80031418`, `Pool_take_class40_actor`, `func_80031518`
+- *D1 amendment, 2026-10-11: `src/main/pool_alloc.c` (the four pool allocators `func_80031418`, `Pool_take_class40_actor`, `Pool_take_class60_actor`
   and `Pool_take_child_effect_slot`, 0x80031418..0x80031618) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the
   user (the decision gate put to them after m7-userpath23), adopted in m7-userpath24. Evidence, measured on the binary and the C:
   - Each allocator reaches its in-use word (`Pool_class20_in_use`, `Pool_class40_in_use`, `Pool_class60_in_use`, `Pool_child_effect_in_use`) by `lui`/`lw` for the test
@@ -309,19 +309,19 @@ main, unsigned char) and vary one axis.
   - Unblocked by the cut (not converted here): the START-screen group `Start_choice_list_step`, `Start_confirm_return_to_title`, `Start_buster_screen_step`, `Start_down_menu_step`.
 - *D1 amendment, 2026-10-18 (ninth): `src/main/game_8002C794.c` (`Shadow_queue_actor_unclamped`..`Stage_reset_low_work`, six functions, 0x8002C794..0x8002D004) is compiled at `-G0`, the rest of main
   stays `-G32` (provisional).* Approved by the user (the finding of m7-card-t9zl, put to them after it), adopted in m7-card-t9zm. Evidence, measured on the binary and the C:
-  - The shadow-record queue (`Shadow_queue_actor_unclamped`, `func_8002C8CC`, `Shadow_queue_at_ground` append a 12-byte record, `Shadow_draw_queue` drains it into `Shadow_draw_queued_quad`) reads and writes the queue length
+  - The shadow-record queue (`Shadow_queue_actor_unclamped`, `Shadow_queue_actor`, `Shadow_queue_at_ground` append a 12-byte record, `Shadow_draw_queue` drains it into `Shadow_draw_queued_quad`) reads and writes the queue length
     `Shadow_queue_count` by `lui`/`lw` (`lui at`/`sw`) per access, three times in each appender, where a scalar `extern s32` of a `-G32` file is `$gp`-relative and the `[]` form keeps one address
     register (`Shadow_queue_at_ground`, the committed T9zl spelling with `QueueRec` fields: 49 differing lines, 236 bytes against 264, score 3227, at `-G32` and at `-G0` alike; its field-array respelling with
     the scalar count: 15 lines, 252 bytes against 264, score 375 at `-G32`, MATCH at `-G0`). `Stage_reset_low_work` (which clears the count and a second word) matches at `-G32` only with the `[]` form.
     (PC note, `m7-pcalias1 r1` / `m7-pcbounds1fix r1`: on PC, storing to a complete-type `extern` such as scalar `extern s32 Shadow_queue_count` lets `gcc-12`/`gcc-13` `sched2` reorder the store across an overlapping `PS1-layout` pointer access; for pointer-vs-decl overlap, an unsized `[]` view such as `extern s32 Shadow_queue_count_view[] __asm__("Shadow_queue_count")` clears `DECL_SIZE` and preserves source order. For two distinct `extern` names overlapping one region (decl-vs-decl), `[]` does not fix it: use one declared object covering the region or `PS1_P`/`ps1ram`—see `docs/pc-port.md`.)
   - Measured for every FUNCTIONAL function of `game_8001F23C.c` (`tools/diff.py FUNC -G N --nonmatching`, N = 0 and 32, 67 functions): the ones that change are the block's
     (`Shadow_queue_at_ground`: **only the field-array respelling with a plain scalar `Shadow_queue_count` matches at `-G0`; the committed T9zl `QueueRec` spelling is 49 lines at both settings**, see above;
-    `Stage_reset_low_work`: MATCH at `-G0` with scalar externs) and four far from it (`Debug_clear_text_queue`, 0x8002037C, 44 bytes: MATCH in the real build at `-G0` (tenth amendment); `func_8002EE90` 141 to 129 lines, `func_8002F420` 83 to 71, `Pool_free_below_entry_area` 19 to 9: the figures of the T9zl sweep, taken in the `-G N` mode before a linked ELF was resolved, not re-measured;
-    a re-run at the fix-round tip gives `func_8002EE90` 152 (`-G32`) / 148 (`-G0`), `func_8002F420` 94 / 99, `Pool_free_below_entry_area` 30 / 30 lines, so only `Debug_clear_text_queue` is a clear `-G0` gain, and
+    `Stage_reset_low_work`: MATCH at `-G0` with scalar externs) and four far from it (`Debug_clear_text_queue`, 0x8002037C, 44 bytes: MATCH in the real build at `-G0` (tenth amendment); `Pool_apply_flags` 141 to 129 lines, `func_8002F420` 83 to 71, `Pool_free_below_entry_area` 19 to 9: the figures of the T9zl sweep, taken in the `-G N` mode before a linked ELF was resolved, not re-measured;
+    a re-run at the fix-round tip gives `Pool_apply_flags` 152 (`-G32`) / 148 (`-G0`), `func_8002F420` 94 / 99, `Pool_free_below_entry_area` 30 / 30 lines, so only `Debug_clear_text_queue` is a clear `-G0` gain, and
     in that mode the matching functions of the block show `i` lines of unresolved `%hi`/`%lo` names, not source differences), which stay at `-G32` here: a second block would need its own file on each
     side and its own approval.
   - The boundaries: none of the six functions (nor any function of 0x8002B000..0x80031418) has a `$gp` reference (`grep` of the asm), so the cut costs nothing. The block is the smallest
-    contiguous range that holds `Shadow_queue_at_ground` with its siblings `Shadow_queue_actor_unclamped`, `func_8002C8CC`, `Shadow_draw_queue` (the same queue) and `Stage_reset_low_work` (matches at `-G0` with a plain extern);
+    contiguous range that holds `Shadow_queue_at_ground` with its siblings `Shadow_queue_actor_unclamped`, `Shadow_queue_actor`, `Shadow_draw_queue` (the same queue) and `Stage_reset_low_work` (matches at `-G0` with a plain extern);
     `Shadow_draw_queued_quad`, the drawer of a record, sits between them.
   - The cut is three files: `game_8001F23C.c` (up to 0x8002C794, `-G32`), `game_8002C794.c` (the block, `-G0`) and `game_8002D004.c` (0x8002D004..0x80031418, `-G32`, the rest of the original unit), named
     by their first function. `config/splat.us.main.yaml` has the code starts 0x1cf94 and 0x1d804 (no `.rodata` moved: the block and the tail have no rodata of their own; the jump tables are all earlier),
@@ -344,7 +344,7 @@ main, unsigned char) and vary one axis.
 - *D1 amendment, 2026-10-19 (tenth): `src/main/game_8002037C.c` (`Debug_clear_text_queue` alone, 44 B, 0x8002037C..0x800203A8) is compiled at `-G0`, the rest of main stays `-G32` (provisional).* Approved by the user
   (2026-10-19, the second block of the T9zl sweep), adopted in m7-card-t9zn. Evidence, measured on the binary and the C:
   - Measured again on the current source, linked ELF resolved (`tools/diff.py FUNC -G N --nonmatching`, N = 0 and 32): `Debug_clear_text_queue` 6 lines (relocation-name `i` lines only, the instructions are equal) and the same size at `-G0`,
-    7 lines and 32 bytes against 44 at `-G32` (the two byte stores `Debug_text_page` / `Debug_text_page_shown` are `$gp`-relative there); `func_8002EE90` 148 lines at `-G0` (same size, 1,304 B) against 152 (1,280 B) at `-G32`;
+    7 lines and 32 bytes against 44 at `-G32` (the two byte stores `Debug_text_page` / `Debug_text_page_shown` are `$gp`-relative there); `Pool_apply_flags` 148 lines at `-G0` (same size, 1,304 B) against 152 (1,280 B) at `-G32`;
     `func_8002F420` 99 against 94 (1,124 B at `-G0`, 1,100 at `-G32`); `Pool_free_below_entry_area` 30 against 30 (640 B at `-G0`, 620 B at `-G32`). **Only `Debug_clear_text_queue` gains** (it is MATCHING in the real build, `make check`
     byte-identical); the other three do not turn MATCHING and do not reduce their lines, so no block is cut for them (the earlier "MATCH at `-G0`" for `Debug_clear_text_queue` came from `diff.py -G 0` without `--nonmatching`,
     which compares the assembly arm with itself: the figures above are the `--nonmatching` ones, and the real proof is the build).
@@ -382,8 +382,8 @@ main, unsigned char) and vary one axis.
 
 - *D1 amendment, 2026-10-26 (thirteenth): `src/main/game_80031618.c` (0x80031618..0x800320B8, the rest of the original `game_8001F23C` unit after the pool allocators) is compiled at `-G0`
   (provisional with the main `-G`).* Approved by the user (2026-10-26, the proposal of m7-mainfn1, `docs/hard/hard-m7-mainfn1.md`), adopted in m7-g0unit1. Evidence, measured on the binary and the C:
-  - `func_80031824`, `Pool_defer_class40_free`, `Pool_defer_classC0_free` and `func_80031A4C` reach their globals by `lui`/`lw` per access (scalars of the gp window at -G32 go through `$gp`); with the same FUNCTIONAL C
-    they MATCH at `-G0` and not at `-G32`. `Pool_take_classE0_object_at`, `func_800318D8` and `Pool_defer_child_effect_free` fall to one differing line (figures: `docs/hard/hard-m7-swfix19.md`, "-G32 vs -G0").
+  - `Pool_defer_class20_free`, `Pool_defer_class40_free`, `Pool_defer_classC0_free` and `func_80031A4C` reach their globals by `lui`/`lw` per access (scalars of the gp window at -G32 go through `$gp`); with the same FUNCTIONAL C
+    they MATCH at `-G0` and not at `-G32`. `Pool_take_classE0_object_at`, `Pool_defer_class60_free` and `Pool_defer_child_effect_free` fall to one differing line (figures: `docs/hard/hard-m7-swfix19.md`, "-G32 vs -G0").
   - No cut: the whole file moves to `-G0`; no extern of the unit changed its type (`make check` is green with the one config line).
   - Mechanism: `units.main.files: {src/main/game_80031618.c: {g: 0}}`; the `-G` tripwire lists the file as "own -G, not probed".
 
@@ -438,7 +438,7 @@ main, unsigned char) and vary one axis.
   - Measured: both link as MATCH (`tools/diff.py`) at 2.34. At 2.56 `Model_draw_jointed_pools_unflagged` is 2 words off.
   - The cut is three files: `game_8002D004.c` (up to 0x8002DE5C), `model_jointed_unflagged.c` and `game_8002E3D0.c` (up to 0x80031418).
   - Mechanism: `units.main.files: {src/main/model_jointed_unflagged.c: {aspsx: "2.34"}}`, passed to maspsx by `configure.cc_stages`, plus maspsx patch 0002 (section 4). The `-G` tripwire still probes the file, at 2.34.
-- *D1 amendment, 2026-12-04 (thirty-first, user 2026-12-04 OF6-Q1): one extern addressed absolutely, `Pool_player_in_use` in `game_8002E3D0.c`.* The file declares the player membership word as scalar `extern u32 Pool_player_in_use` (it was `[]`) and keeps its provisional `-G32`. `func_8002EA50` (the spawn list, 1,088 B) and `func_8002EE90` (the hold flags, 1,304 B) load and store the word by `lui`/`%lo` each; with the `[]` extern cc1 shares one address register between the load and the store. Both leave their guard and MATCH as plain C (MATCHING, functests kept), and `make check` is byte-identical, so the file's other functions are unchanged (m7-opusform6 r1, m7-of6apply1 r1; `docs/hard/hard-m7-opusform6.md`).
+- *D1 amendment, 2026-12-04 (thirty-first, user 2026-12-04 OF6-Q1): one extern addressed absolutely, `Pool_player_in_use` in `game_8002E3D0.c`.* The file declares the player membership word as scalar `extern u32 Pool_player_in_use` (it was `[]`) and keeps its provisional `-G32`. `Stage_spawn_entry_list` (the spawn list, 1,088 B) and `Pool_apply_flags` (the hold flags, 1,304 B) load and store the word by `lui`/`%lo` each; with the `[]` extern cc1 shares one address register between the load and the store. Both leave their guard and MATCH as plain C (MATCHING, functests kept), and `make check` is byte-identical, so the file's other functions are unchanged (m7-opusform6 r1, m7-of6apply1 r1; `docs/hard/hard-m7-opusform6.md`).
 - *D1 amendment, 2026-12-15 (BOOTG-Q1 (a)).* For `Boot_start_title_task` in `game.c` alone, this reverses F-Q1 for the form using `PS1_SET_BYTE_QUAD` and two `TaskRec` field stores at +4 and +8. Adding `Title_task_rec` gives `absolute_externs: [D_80098934, Title_task_rec, Boot_task_state, Frame_vsync_count]`. The third symbol was named `D_80098B1C` at the time of the ruling.
 
 ### -fno-expensive-optimizations, observed and not adopted

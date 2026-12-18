@@ -8,13 +8,13 @@
  *   - lbu 0xAD and lbu 0xAC (after the 0x348 store): func_800322A8(rec, lbu 0xAC, 0) when they differ, else func_80032488(rec); func_8004B414(rec); g = func_80048E6C(rec);
  *   - lb 0x74 (after the probes) == 0: y = lh 0x16, gs = (s16)g; f03 = 0 when y - gs > 0x100 (y >= gs) or gs - y > 0x100 (y < gs); y = lh 0x16 again (after the f03 store);
  *     y < gs: halfword 0x16 = y + 0x28, then when gs < (s16)(y + 0x28): halfword 0x16 = g; y >= gs: halfword 0x16 = g;
- *   - func_8002C8CC(rec, 0x80, 0x200, 0); lhu 0x348 & 1: the 8 bytes +0x180 -> +0x360, func_800341BC(rec + 0x360, 0x6E, 0, 0x8000, lbu 1, rec + 0x368, lhu 0x358 | 0x04880000,
+ *   - Shadow_queue_actor(rec, 0x80, 0x200, 0); lhu 0x348 & 1: the 8 bytes +0x180 -> +0x360, func_800341BC(rec + 0x360, 0x6E, 0, 0x8000, lbu 1, rec + 0x368, lhu 0x358 | 0x04880000,
  *     0x800000, 0); then lhu 0x348 (again) & 2: halfword 0x360 += rsin(lh 0x56 + 0x800) * 100 >> 12 (sra), halfword 0x364 += rcos(lh 0x56 + 0x800) * 100 >> 12 (0x56 read again,
  *     0x360 / 0x364 read after their call), func_800341BC(rec + 0x360, 0x50, 0, 0x8000, lbu 1, rec + 0x378, lh 0x35C (sign-extended) | 0x04880000, 0x800000, 0);
  *   - always: words 0x368 and 0x378 = 0.
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook for rand, func_8003648C (with ft_st1a_wrap),
- * func_800322A8, func_80032488, func_8004B414, func_80048E6C and func_8002C8CC; the own hook of func_800341BC; ft_hook_debris for rsin and rcos; test doubles of pc_functest only) and the
+ * func_800322A8, func_80032488, func_8004B414, func_80048E6C and Shadow_queue_actor; the own hook of func_800341BC; ft_hook_debris for rsin and rcos; test doubles of pc_functest only) and the
  * handler a native function the table address resolves to (the r4 function table): one log record per call (callee, arguments with pointers as RAM offsets, a snapshot of the record at the
  * call), then the case's scripted effects (bytes a callee that gets the record stores into it: the bytes the asm reads after that call; rsin, rcos and rand get none) and results. The C's call
  * log and the whole of ps1ram must equal the model's. (2) By construction (independent of the model): the three copies, 0x15E, 0x75, the halfword 0x34A and the two cleared words as

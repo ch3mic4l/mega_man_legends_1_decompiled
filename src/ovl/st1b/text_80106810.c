@@ -90,16 +90,16 @@ void Flutter_step_facing_dialogue(u8 *header) {
     }
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St1b_defer_record_3C0_free_6A34(u8 *rec) {
-    func_80031824(rec);
+    Pool_defer_class20_free(rec);
 }
 
 /* State-0 init, run by the object-loop handler St1b_step_animated_actor_model while f08 is 0: the same code as
  * Flutter_init_actor_model_a (f00 |= 2, model set-up, scale 0x200, colour 0x4210, f08++). */
 void Flutter_init_actor_model_b(StgRec *obj) {
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f08 = obj->f08 + 1;
@@ -159,7 +159,7 @@ void Flutter_step_actor_retreat(StgRec *actor) {
         return;
     case 1:
         if (*PS1_P(u8, actor->f98) >= 0x31) {
-            func_8002FEA4((u8 *)actor, -0x40, 0, 0);
+            Actor_move_by_heading((u8 *)actor, -0x40, 0, 0);
         }
         if (*PS1_P(u8, actor->f98) == 0x45) {
             func_800322A8((u8 *)actor, 0x19, 0);
@@ -167,7 +167,7 @@ void Flutter_step_actor_retreat(StgRec *actor) {
         }
         return;
     case 2:
-        func_8002FEA4((u8 *)actor, -0x40, 0, 0);
+        Actor_move_by_heading((u8 *)actor, -0x40, 0, 0);
         break;
     }
 }
@@ -181,32 +181,32 @@ void Stg_start_animation_19_b(StgRec *obj) {
     }
 }
 
-/* Calls Flutter_scene_animation_handlers[f09](rec). If f0D == 0: func_80030150(rec+0x1C, rec+0x14), func_80032488(rec). */
+/* Calls Flutter_scene_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(rec+0x1C, rec+0x14), func_80032488(rec). */
 void Stg_actor_run_step_and_animate_c(StgRec *obj) {
     PS1_FN(StgFn, Flutter_scene_animation_handlers[obj->f09])(obj);
     if (obj->f0D == 0) {
-        func_80030150(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)obj)->fix.values, ((StgMotionArr *)obj)->pos.values);
         func_80032488(obj);
     }
 }
 
-/* If f08 == 0: Flutter_init_actor_model_b(rec). Then Stg_actor_run_step_and_animate_c(rec), func_8002C8CC(rec, 0x32, 0x2AB, 0). */
+/* If f08 == 0: Flutter_init_actor_model_b(rec). Then Stg_actor_run_step_and_animate_c(rec), Shadow_queue_actor(rec, 0x32, 0x2AB, 0). */
 void St1b_step_animated_actor_model(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
         Flutter_init_actor_model_b((StgRec *)h);
     }
     Stg_actor_run_step_and_animate_c((StgRec *)h);
-    func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
+    Shadow_queue_actor((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
 }
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2; calls Flutter_talk_object_states[f08](rec). If f00 mask 0x02 is set: func_8002C8CC(rec, 0x30, 0x200, 0). If state != 0: func_80032488(rec); else state++. */
+/* Copies pos, fix and rot to pos2, fix2 and rot2; calls Flutter_talk_object_states[f08](rec). If f00 mask 0x02 is set: Shadow_queue_actor(rec, 0x30, 0x200, 0). If state != 0: func_80032488(rec); else state++. */
 void Stg_state_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)((StgRec *)h))->pos2 = ((StgMove *)((StgRec *)h))->pos;
     ((StgMove *)((StgRec *)h))->fix2 = ((StgMove *)((StgRec *)h))->fix;
     ((StgMove *)((StgRec *)h))->rot2 = ((StgMove *)((StgRec *)h))->rot;
     PS1_FN(StgFn, Flutter_talk_object_states[((StgRec *)h)->f08])(((StgRec *)h));
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->state != 0) {
         func_80032488(((StgRec *)h));

@@ -12,7 +12,7 @@
 #include "ovl/titlectl.h"
 #include "psyq/libgpu.h"
 #include "stage_id.h"
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 Ending_slot5_pair_12_script_cursor;
 extern s16 Ending_slot5_pair_12_elapsed_ticks;
 extern u32 Ending_slot5_pair_10_script_cursor;
@@ -25,8 +25,8 @@ extern u32 Ending_slot6_pair_10_script_cursor;
 extern s16 Ending_slot6_pair_10_elapsed_ticks;
 void Stg_actor_run_step_and_animate(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void func_8002F9C4(u8 *, u8 *);
-void func_80031824(u8 *arg0);
+void Table_lookup_entry_stage(u8 *, u8 *);
+void Pool_defer_class20_free(u8 *arg0);
 extern s8 D_800B5320;
 extern u32 Ending_pool_20_handler_rows[], Ending_pool_40_handler_rows[], Ending_pool_60_handlers[], Ending_stage_effect_kind_handlers[], Ending_pool_C0_handlers[], Ending_pool_E0_handlers[];
 void Stg_install_object_tables(void);
@@ -66,7 +66,7 @@ void Ending_init_forward_actor(StgRec *arg0);
 void Ending_step_actor_movement_mode_00_idle(StgRec *arg0);
 void Ending_move_actor_forward_slow(StgRec *h);
 void Ending_turn_and_move_actor(StgRec *arg0);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void func_80032488(void *);
 extern u32 St1e_actor_movement_handlers[];
 void Stg_init_and_run_object(ObjHdr *h);
@@ -175,11 +175,11 @@ void Stg_trigger_slot6_vertex_scripts(StgRec *);
 extern u32 Ending_chain_animation_handlers[];
 
 /* The Stg_step_scheduled_animation family (same asm, tools/families.py --extent; m7-extfam3 r1): also st18. The second copy in st1e (the suffix rule, docs/naming.md). */
-/* Calls Ending_chain_animation_handlers[f09](rec). If f0D == 0: func_80030150(fix, pos) and func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
+/* Calls Ending_chain_animation_handlers[f09](rec). If f0D == 0: Math_round_fixed_to_s16(fix, pos) and func_80032488(rec). Then Stg_trigger_slot6_vertex_scripts(rec). */
 void Stg_step_scheduled_animation_b(StgRec *rec) {
     PS1_FN(StgFn, Ending_chain_animation_handlers[rec->f09])(rec);
     if (rec->f0D == 0) {
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         func_80032488(rec);
     }
     Stg_trigger_slot6_vertex_scripts(rec);
@@ -188,7 +188,7 @@ void Stg_step_scheduled_animation_b(StgRec *rec) {
 void Stg_init_vertex_schedules_b(StgRec *arg0);
 /* Frame update of the track actor, the only entry of its f03 table (Ending_pool_40_kind_06_subhandlers[0]): the first frame (f08 0) runs the init
  * Stg_init_vertex_schedules_b, then every frame the step Stg_step_scheduled_animation_b (f09 phase, fix to pos, Stg_trigger_slot6_vertex_scripts); in any phase but 0 and 5 it
- * queues the shadow func_8002C8CC(rec, 0x32, 0x2AB, 0). Same family as st1b Stg_track_actor_frame_update. */
+ * queues the shadow Shadow_queue_actor(rec, 0x32, 0x2AB, 0). Same family as st1b Stg_track_actor_frame_update. */
 void Stg_track_actor_frame_update(ObjHdr *h) {
     u32 phase;
 
@@ -198,7 +198,7 @@ void Stg_track_actor_frame_update(ObjHdr *h) {
     Stg_step_scheduled_animation_b((StgRec *)h);
     phase = ((StgRec *)h)->f09;
     if ((phase != 0) && (phase != 5)) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)h), 0x32, 0x2AB, 0);
     }
 }
 
@@ -210,7 +210,7 @@ void Ending_init_shadow_position(StgRec *obj) {
     u16 *position;
 
     obj->f00 |= 6;
-    func_8002F9C4((u8 *)obj, &obj->f03);
+    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
     obj->f40 = 0x808080;
     position = &Ending_shadow_positions[obj->f03 * 3];
     obj->f38.x = position[0];
@@ -386,11 +386,11 @@ void Stg_scroll_sprite_list(StgRec *obj) {
 }
 #endif
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 extern u8 D_800C4C4D;
 
 /* State 2 of St1e_sprite_scroll_handlers completes the sprite scroll: increments the scene byte
- * D_800C4C4D and requests release of this record through func_80031988.
+ * D_800C4C4D and requests release of this record through Pool_release_small_effect.
  * The preceding scroll handler selects this state after row 0xA4. */
 void Stg_finish_sprite_scroll(StgRec *rec) {
     u8 *record_bytes = (u8 *)rec;
@@ -398,7 +398,7 @@ void Stg_finish_sprite_scroll(StgRec *rec) {
 
     counter = &D_800C4C4D;
     *counter += 1;
-    func_80031988(record_bytes);
+    Pool_release_small_effect(record_bytes);
 }
 
 /* The display buffer D_80098934 points at (PS1-layout, partial): the ordering-table entry the sprite is linked into at 0x78. */
@@ -562,7 +562,7 @@ void Stg_anim_palette_step(StgAnim *anim) {
         return;
     }
     if (anim->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, anim->prev_image), D_800AD168 + palette_base * 2, colour_count / 16);
+        Memory_copy_blocks32(PS1_P(u8, anim->prev_image), D_800AD168 + palette_base * 2, colour_count / 16);
     }
 }
 

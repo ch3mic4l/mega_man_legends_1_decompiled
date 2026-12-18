@@ -11,7 +11,7 @@
  *     (St05_entry_tile_swap_cells + 8 bytes, 0xF0100) -- those two calls are asm functions (stubs in this build, which stop the program), so the test never reaches them (flag 0x214 set with
  *     0x24A clear and i == 0 is excluded);
  *   - i == 1: Sce_flag_test(9) == 0: D_800B55FE = 1; any other i: nothing more of this kind;
- *   - then the word 0x50 = St05_entry_scratchpad50_words[i], func_8002EA50(St05_entry_spawn_lists[i], D_800C356D), Scene_apply_environment(St05_environment_blocks + St05_entry_environment_indices[i] * 8, St05_entry_environment_records + i * 40), Map_overlay_select_stage_row(0) and
+ *   - then the word 0x50 = St05_entry_scratchpad50_words[i], Stage_spawn_entry_list(St05_entry_spawn_lists[i], D_800C356D), Scene_apply_environment(St05_environment_blocks + St05_entry_environment_indices[i] * 8, St05_entry_environment_records + i * 40), Map_overlay_select_stage_row(0) and
  *     St05_apply_chapter_lock_rows() (its st05 callee, C; it reaches the asm Stg_bind_window_node_to_tile only when D_800C1B62 - 9 is below 2 as an unsigned byte and i == 0: excluded).
  *
  * Two independent expectations per case: (1) by construction: the scratchpad rectangle, 0x48, 0x4C, 0x50, the argument word the callee Backdrop_load_layers leaves at scratchpad 0x54 and
@@ -37,7 +37,7 @@
 void st05__Stg_entry_setup(void);
 void st05__St05_apply_chapter_lock_rows(void);
 void Backdrop_load_layers(u32 *arg0);
-void func_8002EA50(u8 *list, s32 place);
+void Stage_spawn_entry_list(u8 *list, s32 place);
 void Scene_apply_environment(u8 *src, u8 *p);
 void Map_overlay_select_stage_row(s32 arg0);
 
@@ -134,7 +134,7 @@ static void model(void) {
     a0 = (s32)rd32(O_DFB8 + (u32)v0);
     v0 = (s32)rd32(O_E1F4 + (u32)v0);
     *(u32 *)SCR(0x50) = (u32)v0;
-    func_8002EA50(ps1ram + ((u32)a0 & 0x1FFFFFu), a1);
+    Stage_spawn_entry_list(ps1ram + ((u32)a0 & 0x1FFFFFu), a1);
     a1 = (s8)ps1ram[O_IDX];
     v1 = a1 * 4;
     a1 = (v1 + a1) * 8; /* i * 40 */

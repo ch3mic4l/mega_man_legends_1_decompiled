@@ -69,7 +69,7 @@ void Stg_step_scene_actor_flight(StgRec *actor, u8 *scene_p, u8 *counters) {
         break;
     case 4:
         if (scene->f09 == 1 && scene->f10 > 0) {
-            func_8002FEA4((u8 *)actor, (s16)((u32)actor->vel_x << 4), 0, 0);
+            Actor_move_by_heading((u8 *)actor, (s16)((u32)actor->vel_x << 4), 0, 0);
             if (timing->f00 < 10) {
                 actor->vel_x += 2;
             }
@@ -82,10 +82,10 @@ void Stg_step_scene_actor_flight(StgRec *actor, u8 *scene_p, u8 *counters) {
     case 5:
         if (scene->f09 == 2) {
             if (scene->f10 > 0 && scene->f10 <= 20) {
-                func_8002FEA4((u8 *)actor, 0x280, 0, 0);
+                Actor_move_by_heading((u8 *)actor, 0x280, 0, 0);
                 actor->pos.y -= 0x20;
             } else {
-                func_8002FEA4((u8 *)actor, 0x380, 0, 0);
+                Actor_move_by_heading((u8 *)actor, 0x380, 0, 0);
                 actor->pos.y = -0x8C0;
             }
             actor->f20 = (u32)(s32)actor->pos.y << 16;
@@ -128,7 +128,7 @@ void Stg_update_flyer(u8 *);
 
 /* Mode 0 of St06_flyer_handlers (St06_step_flyer_modes's table): sets up the flyer. Clears its motion words and the work fields at +0x440..+0x4CC,
  * sets the scale/colour words, f440 = 0x26, +0x4CC = Map_cell_tile(&St06_flyer_fixed_target), f6E/fB0/fB2 from byte +8 of its Stage_class_40_kind_table descriptor,
- * f78 = St06_flyer_collision_bounds and the modes f08 = 1 (Stg_update_flyer), f09 = 6; calls func_8002F9C4, Chase_init and func_800322A8, then runs
+ * f78 = St06_flyer_collision_bounds and the modes f08 = 1 (Stg_update_flyer), f09 = 6; calls Table_lookup_entry_stage, Chase_init and func_800322A8, then runs
  * mode 1, Stg_update_flyer, once. */
 void St06_init_flyer_then_update(u8 *rec) {
     StgRec *obj = (StgRec *)rec;
@@ -136,7 +136,7 @@ void St06_init_flyer_then_update(u8 *rec) {
     s32 desc_value;
 
     obj->f00 |= 2;
-    func_8002F9C4(rec, NULL);
+    Table_lookup_entry_stage(rec, NULL);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;

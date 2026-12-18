@@ -16,7 +16,7 @@
 #include "ovl/st06_decls.h"
 
 /* State 0 of the scene actor whose state table is St06_grounded_scene_actor_states (step Stg_step_scene_walk_cues): registers the record in the stage
- * bank (func_8002F9C4), sets its scale and colour, puts it on the floor (func_80048E6C, pos.y and f20), points f78 at St06_grounded_scene_actor_collision_bounds,
+ * bank (Table_lookup_entry_stage), sets its scale and colour, puts it on the floor (func_80048E6C, pos.y and f20), points f78 at St06_grounded_scene_actor_collision_bounds,
  * clears its motion fields and enters state 1 with anim 2 (func_800322A8). St06_init_grounded_scene_actor_b is the same code. */
 void St06_init_grounded_scene_actor(StgRec *rec) {
     s32 height;
@@ -25,7 +25,7 @@ void St06_init_grounded_scene_actor(StgRec *rec) {
 
     rec->f64 = 0x80;
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
@@ -69,15 +69,15 @@ void Stg_step_scene_walk_cues(StgRec *actor) {
     case 2:
         actor->f0C = actor->f0C - 1;
         if (actor->f0C == 0) {
-            func_8001F158();
+            Scene_advance_script_record();
             actor->f0C = 3;
             actor->vel_x = 0;
             actor->f09 = actor->f09 + 1;
         }
         if (actor->fA6 != 0) {
-            func_8001A050(0x112, &actor->pos);
+            Sound_queue_command_at(0x112, &actor->pos);
             if (!(rand() & 3)) {
-                func_8001A050(0x171, &actor->pos);
+                Sound_queue_command_at(0x171, &actor->pos);
             }
         }
         /* fallthrough */
@@ -111,16 +111,16 @@ void Stg_step_scene_walk_cues(StgRec *actor) {
         }
         break;
     }
-    func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St06_defer_record_3C0_free_40DC(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* Per-frame handler. Copies pos to pos2, fix.x/y/z/w to fix2 and rot to rot2; calls the handler St06_grounded_scene_actor_b_states[f08](record, fix.w).
- * When mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0). When state is non-zero calls func_80032488(record),
+ * When mask 2 of f00 is set calls Shadow_queue_actor(record, 0x30, 0x200, 0). When state is non-zero calls func_80032488(record),
  * else state = 1. */
 void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     s32 fx, fy, fz;
@@ -139,7 +139,7 @@ void Stg_state_dispatch_frame_update_b(ObjHdr *obj) {
     ((StgMove *)((StgRec *)obj))->rot2 = ((StgMove *)((StgRec *)obj))->rot;
     PS1_FN(StgFn3, St06_grounded_scene_actor_b_states[((StgRec *)obj)->f08])(((StgRec *)obj), fix_w);
     if (((StgRec *)obj)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)obj), 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)obj), 0x30, 0x200, 0);
     }
     st = ((StgRec *)obj)->state;
     if (st != 0) {
@@ -159,7 +159,7 @@ void St06_init_grounded_scene_actor_b(StgRec *rec, s32 unused) {
 
     rec->f64 = 0x80;
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;

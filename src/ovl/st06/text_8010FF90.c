@@ -17,7 +17,7 @@
 #include "actorhelpers.h"
 #include "ovl/st06_decls.h"
 /* Step machine on state (f0B marks a started step); each step sets fAC and f330, and the group timer at +0x328 ends it. Steps 0,
- * 2 and 3 move the actor with func_8002FEA4. Any hit (Contact_probe_actor) in step 2 restores pos, plays sound 0xEE and goes to step 3;
+ * 2 and 3 move the actor with Actor_move_by_heading. Any hit (Contact_probe_actor) in step 2 restores pos, plays sound 0xEE and goes to step 3;
  * only when *D_800C4C48 is 0 does the hit also get Stage_idx_damage_hit_mask, plus the Stg_fx_spawn_kind5_at_point effect near f180 when Stage_idx_hit_mask_hp is
  * not 0. The last step sets mask 0x801 in the group's f04. */
 /* Wind up and charge until the group timer expires or the actor hits a target.
@@ -40,7 +40,7 @@ void Stg_step_charge_attack(StgRec *actor) {
         case 1:
             actor->anim_id = 8;
             actor->f330 = 0xE;
-            func_8001A050(0xED, &actor->pos);
+            Sound_queue_command_at(0xED, &actor->pos);
             return;
         case 3:
             actor->anim_id = 9;
@@ -62,7 +62,7 @@ void Stg_step_charge_attack(StgRec *actor) {
                 return;
             }
             actor->vel_x = -0x90;
-            func_8002FEA4((u8 *)actor, -0x90, 0, 0);
+            Actor_move_by_heading((u8 *)actor, -0x90, 0, 0);
             if (Contact_probe_actor((u8 *)actor) != 0) {
                 ((StgMove *)actor)->pos = ((StgMove *)actor)->pos2;
                 ((StgMove *)actor)->fix = ((StgMove *)actor)->fix2;
@@ -82,7 +82,7 @@ void Stg_step_charge_attack(StgRec *actor) {
                 return;
             }
             actor->vel_x = 0x400;
-            func_8002FEA4((u8 *)actor, 0x400, 0, 0);
+            Actor_move_by_heading((u8 *)actor, 0x400, 0, 0);
             hit_target = Contact_probe_actor((u8 *)actor);
             if (hit_target != 0) {
                 show_hit_effect = Stage_idx_hit_mask_hp(hit_target);
@@ -102,7 +102,7 @@ void Stg_step_charge_attack(StgRec *actor) {
                 actor->f0B = 0;
                 actor->state = actor->state + 1;
                 Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)sound_pos);
-                func_8001A050(0xEE, (StgPos *)sound_pos);
+                Sound_queue_command_at(0xEE, (StgPos *)sound_pos);
                 return;
             }
             break;
@@ -118,7 +118,7 @@ void Stg_step_charge_attack(StgRec *actor) {
                 ((StgMove *)actor)->fix = ((StgMove *)actor)->fix2;
                 actor->vel_x = 0;
             }
-            func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+            Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
             return;
         case 4:
             if (group->f08 == 0) {
@@ -213,7 +213,7 @@ void St06_step_actor_landing(StgRec *rec) {
         } else {
             rec->vel_y = rec->vel_y + 0x30;
         }
-        func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, 0);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, 0);
         floor = func_80048E6C((u8 *)rec);
         if (floor < rec->pos.y) {
             pos = (u8 *)&rec->pos;
@@ -224,7 +224,7 @@ void St06_step_actor_landing(StgRec *rec) {
             rec->vel_x = 0;
             rec->f0B = rec->f0B + 1;
             Camera_set_shake_from_distance(0x10, 0x400, 0x2000, (s16 *)pos);
-            func_8001A050(0xEF, (StgPos *)pos);
+            Sound_queue_command_at(0xEF, (StgPos *)pos);
         }
         return;
     case 2:
@@ -244,7 +244,7 @@ void St06_step_actor_landing(StgRec *rec) {
     }
 }
 
-/* fAC = 0xC, f46 += 0x30, func_8002FEA4(record, f44, f46, 0); when func_80048E6C(record) is below pos.y: f46 = f44 = 0, f08 = 2,
+/* fAC = 0xC, f46 += 0x30, Actor_move_by_heading(record, f44, f46, 0); when func_80048E6C(record) is below pos.y: f46 = f44 = 0, f08 = 2,
  * f09 = 0, state and f0B = 0, Camera_set_shake_from_distance(0x10, 0x400, 0x2000, &pos). */
 void St06_step_fall_and_land_with_shake(StgRec *r) {
     s16 f46; /* narrow: the original sign-extends the sum (sll/sra 16) for the call; an s32 local changes 5 lines and shrinks the function from 144 to 136 B */
@@ -252,7 +252,7 @@ void St06_step_fall_and_land_with_shake(StgRec *r) {
     r->anim_id = 0xC;
     f46 = r->vel_y + 0x30;
     r->vel_y = f46;
-    func_8002FEA4((u8 *)r, r->vel_x, f46, 0);
+    Actor_move_by_heading((u8 *)r, r->vel_x, f46, 0);
     if (func_80048E6C((u8 *)r) < r->pos.y) {
         r->vel_y = 0;
         r->vel_x = 0;
@@ -263,14 +263,14 @@ void St06_step_fall_and_land_with_shake(StgRec *r) {
     }
 }
 
-/* Takes a free effect record (func_80031618); when there is one, kind = 5, f2 = 0x80, f3 = 0x42 and
+/* Takes a free effect record (Pool_take_small_effect); when there is one, kind = 5, f2 = 0x80, f3 = 0x42 and
  * f38 = the x, y, z of the point it is given (Stg_fx_spawn_kind5_at_pos takes a record's pos instead).
  * Callers: St06_step_timed_actor_pickup_drop, Stg_step_city_hall_terrain_probe, Stg_step_charge_attack.
  * Copies: Stg_fx_spawn_kind5_at_point_b (St06_step_actor_effect_burst's), st14 Stg_fx_spawn_kind5_at_point. */
 void Stg_fx_spawn_kind5_at_point(StgPos *point) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -403,7 +403,7 @@ s32 St06_apply_hit_damage_step_2(StgRec *r) {
     if (damage != 0 && (hit & 0x18000000)) {
         r->f15E = 0x7FFF;
         r->f6E -= damage;
-        func_8001A050(0xA0, &r->pos);
+        Sound_queue_command_at(0xA0, &r->pos);
     }
     if (r->f6E <= 0) {
         group->f04 = (group->f04 & 0xFFFD) | 4;
@@ -464,7 +464,7 @@ void St06_init_scene_path_actor(StgRec *actor) {
     actor->rot_z = 0;
     STG_SET_HALF_PAIR(actor->f64, actor->f66, 0, 0);
     actor->f00 |= 2;
-    func_8002F9C4((u8 *)actor, &actor->f03);
+    Table_lookup_entry_stage((u8 *)actor, &actor->f03);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
     actor->f32C = 0x5E;
@@ -579,9 +579,9 @@ void St06_step_actor_effect_burst(StgRec *r) {
 }
 
 /* Switch on f0D (+0x0D); h = the halfword f0A of the group at +0x328. 0: when state is 0: state = 1, fAC = 0xA; else f44 = 0x100,
- * func_8002FEA4(record, 0x100, 0, 0), f56 += 1; clears mask 2 of f00 when h == 0x258. 1: fAC = 0, f44 = 0xC0, func_8002FEA4(record,
+ * Actor_move_by_heading(record, 0x100, 0, 0), f56 += 1; clears mask 2 of f00 when h == 0x258. 1: fAC = 0, f44 = 0xC0, Actor_move_by_heading(record,
  * 0xC0, 0, 0); clears mask 2 of f00 when f332 is 0 or 0x578; ORs 2 into f00 when h == 0x3E8. 2: fAC = 0xA, f44 = 0xC0,
- * func_8002FEA4(record, 0xC0, 0, 0); clears mask 2 of f00 when f332 == 0x44C. Always increments h. */
+ * Actor_move_by_heading(record, 0xC0, 0, 0); clears mask 2 of f00 when f332 == 0x44C. Always increments h. */
 void St06_step_actor_timed_visibility(StgRec *r) {
     StgGrp328 *grp;
 
@@ -593,7 +593,7 @@ void St06_step_actor_timed_visibility(StgRec *r) {
             r->anim_id = 0xA;
         } else {
             r->vel_x = 0x100;
-            func_8002FEA4((u8 *)r, 0x100, 0, 0);
+            Actor_move_by_heading((u8 *)r, 0x100, 0, 0);
             r->f56++;
         }
         if ((s16)grp->f0A == 0x258) {
@@ -603,7 +603,7 @@ void St06_step_actor_timed_visibility(StgRec *r) {
     case 1:
         r->anim_id = 0;
         r->vel_x = 0xC0;
-        func_8002FEA4((u8 *)r, 0xC0, 0, 0);
+        Actor_move_by_heading((u8 *)r, 0xC0, 0, 0);
         if ((r->f332 == 0) || (r->f332 == 0x578)) {
             r->f00 &= 0xFD;
         }
@@ -614,7 +614,7 @@ void St06_step_actor_timed_visibility(StgRec *r) {
     case 2:
         r->anim_id = 0xA;
         r->vel_x = 0xC0;
-        func_8002FEA4((u8 *)r, 0xC0, 0, 0);
+        Actor_move_by_heading((u8 *)r, 0xC0, 0, 0);
         if (r->f332 == 0x44C) {
             r->f00 &= 0xFD;
         }
@@ -630,10 +630,10 @@ void St06_set_f32C_flag_1(StgRec *r) {
 
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 
-/* Switch on f0B. 0: when fAC (read unsigned) is not 5: fAC = 5, func_8001A050(0xE9, &pos), return; when fA7 is -1: fAC = 0xA, f0B = 1.
+/* Switch on f0B. 0: when fAC (read unsigned) is not 5: fAC = 5, Sound_queue_command_at(0xE9, &pos), return; when fA7 is -1: fAC = 0xA, f0B = 1.
  * 1: copies 8 bytes from +0x180 to +0xC4 and Player_work pos to its fC4, then Actor_probe_target_direction(record, Player_work, {2, 9, 4}, out);
  * when mask 0x01 of the result is set f56 -= 0x10 + 4 * (signed byte f0D), else when mask 0x02 is clear f56 += 0x10 + 4 * (signed byte f0D);
- * f44 = 0x200, f56 &= 0xFFF, func_8002FEA4(record, 0x200, 0, 0). Group at +0x328: counts f08 down, else f08 = (f06 & 0xF) + 0x18 and
+ * f44 = 0x200, f56 &= 0xFFF, Actor_move_by_heading(record, 0x200, 0, 0). Group at +0x328: counts f08 down, else f08 = (f06 & 0xF) + 0x18 and
  * St06_spawn_kind_6_at_point_0(record) when the word at group +0x38 is below 0x400, state is 0 and *D_800C4C48 is 0. When mask 0x100 of the group's
  * f04 is set ORs 1 into it. */
 void St06_steer_by_player_side_and_spawn_kind_6(StgRec *r) {
@@ -648,7 +648,7 @@ void St06_steer_by_player_side_and_spawn_kind_6(StgRec *r) {
     case 0:
         if ((u8)r->anim_id != 5) { /* lbu: the asm reads the byte unsigned */
             r->anim_id = 5;
-            func_8001A050(0xE9, &r->pos);
+            Sound_queue_command_at(0xE9, &r->pos);
             return;
         }
         if (r->fA7 == -1) {
@@ -674,7 +674,7 @@ void St06_steer_by_player_side_and_spawn_kind_6(StgRec *r) {
         }
         r->vel_x = 0x200;
         r->f56 = r->f56 & 0xFFF;
-        func_8002FEA4((u8 *)r, 0x200, 0, 0);
+        Actor_move_by_heading((u8 *)r, 0x200, 0, 0);
         if (grp->f08 != 0) {
             grp->f08 = grp->f08 - 1;
         } else {

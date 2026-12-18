@@ -21,7 +21,7 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void Pool_defer_classC0_free(u8 *arg0);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
@@ -140,8 +140,8 @@ void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
 s32 Cd_is_reading(void);
 void Fade_start_task(u32);
-void func_8002EE90(s32 a, s32 b);
-void func_8001F158(void);
+void Pool_apply_flags(s32 a, s32 b);
+void Scene_advance_script_record(void);
 extern s16 Fade_timer;
 
 /* Positions and hides linked actors on timed steps of the scene.
@@ -179,7 +179,7 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
         return;
     case 2:
         if (Fade_timer == 0) {
-            func_8002EE90(4, 0x80);
+            Pool_apply_flags(4, 0x80);
             controller->f28 = 0;
             controller->f06 = controller->f06 + 1;
         }
@@ -204,7 +204,7 @@ void St17_step_timeline_linked_actors_and_cd(StgRec *controller) {
         if (Cd_is_reading() != 0) {
             controller->f06 = 0;
             Fade_start_task(7);
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -488,7 +488,7 @@ void St17_step_tint_scene_cue_01(StgRec *controller) {
         linked_actor = PS1_P(StgRec, controller->f24); /* matching form: f24 read twice (a cached local changes 22 lines and shrinks the function from 332 to 316 B) */
         linked_actor->f08 += 1;
         Scene_spawn_record(St17_tint_scene_cue_01_spawn_record);
-        func_8002EE90(0x60, 0x80);
+        Pool_apply_flags(0x60, 0x80);
         break;
     case 1:
         Stg_particle_emitter_spawn_warmed(St17_tint_scene_cue_01_emitter_positions, 4, 1, 0x14, -3, 0);
@@ -514,7 +514,7 @@ void St17_step_tint_scene_cue_02(StgRec *controller) {
     case 0:
         Pool_defer_class40_free(PS1_P(u8, controller->f28));
         Scene_spawn_record(St17_tint_scene_cue_02_spawn_record);
-        func_8002EE90(0x60, 0x80);
+        Pool_apply_flags(0x60, 0x80);
         break;
     case 1:
         Stg_particle_emitter_spawn_warmed(St17_tint_scene_cue_02_emitter_positions, 0xA, 3, 0x14, -5, 0);
@@ -539,7 +539,7 @@ void St17_step_tint_scene_cue_03(StgRec *controller) {
     case 0:
         Pool_defer_class40_free(PS1_P(u8, controller->f2C));
         Scene_spawn_record(St17_tint_scene_cue_03_spawn_record);
-        func_8002EE90(0x60, 0x80);
+        Pool_apply_flags(0x60, 0x80);
         break;
     case 1:
         Stg_particle_emitter_spawn_warmed(St17_tint_scene_cue_03_emitter_position, 0xA, 3, 0x14, -5, 0);
@@ -568,7 +568,7 @@ void St17_step_scene_handoff_wait(StgRec *record) {
         linked->f00 |= 2;
         linked = PS1_P(StgRec, record->f24); /* Matching form: the field is read twice (one read for both stores changes the listing). */
         linked->f08 += 1;
-        func_8002EE90(0x60, 0x80);
+        Pool_apply_flags(0x60, 0x80);
         record->f06 = record->f06 + 1;
         return;
     case 1:
@@ -594,12 +594,12 @@ void St17_step_scene_handoff_wait(StgRec *record) {
         Scene_spawn_record(St17_scene_handoff_spawn_records + 0x14);
         Fade_start_task(7);
         record->f06 = 0;
-        func_8001F158();
+        Scene_advance_script_record();
         break;
     }
 }
 
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 
 /* Places and links the player, then creates one 0x12 effect and nine 0x16 effects.
  * Waits for CD setup before clearing the scene hold bit. */
@@ -632,13 +632,13 @@ void St17_step_phase_05_player_and_effect_setup(StgRec *scene) {
         player->f170 = 0;
         Stg_sequence_pair_select_first_2B88(0);
         Stg_sequence_pair_select_second_2B88(0);
-        effect = (StgFx *)func_80031618();
+        effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
             effect->kind = 1;
             effect->f2 = 0x12;
         }
         for (effect_index = 0; effect_index < 9; effect_index++) {
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 effect->kind = 1;
                 effect->f2 = 0x16;
@@ -729,7 +729,7 @@ void St17_prepare_scene_2A_stream(StgRec *obj) {
         saved_mode = D_800B5320;
         D_800B5320 = 0;
         St17_saved_player_byte_170 = saved_mode;
-        func_8002EE90(0x7E, 0x80);
+        Pool_apply_flags(0x7E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St17_scene_2A_camera_commands);
         ((StgHdlRec *)obj)->fA4 = PS1_A(St17_scene_2A_cues); /* PS1-layout: the word at 0xA4 overlaps StgRec's fA4 byte */
@@ -798,7 +798,7 @@ void St17_step_scene_2A_script(StgRec *obj) {
 
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void Actor_work_clear(u8 *);
@@ -840,7 +840,7 @@ void St17_finish_scene_and_set_flag_2A(StgRec *scene) {
             Camera_reset_to_player();
             D_800C356C[0] = D_800C356C[0] + 1;
             Game_advance_pending_chapter();
-            func_8001DA8C(0x2A);
+            Sce_flag_set(0x2A);
             scene->f00 = 0;
         }
         return;

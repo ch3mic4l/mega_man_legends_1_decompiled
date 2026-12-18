@@ -23,9 +23,9 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void St0a_woods_boss_release(StgRec *arg0);
-void func_80031988(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 St0a_pool_20_handler_rows[];
 extern u8 St0a_pool_40_handler_rows[];
 extern u8 St0a_pool_60_handlers[];
@@ -114,7 +114,7 @@ void Hud_rows_clear(void);
 extern u8 St0a_cd_09_scene_after_load_camera_commands[];
 extern u8 St0a_cd_09_scene_after_load_cues[];
 void St0a_step_skippable_scene_after_cd_09(StgRec *arg0);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 void Screen_fx_stop(s32 arg0);
 void Moji_stop_slot(s32);
 void St0a_step_woods_scene_player_restore(StgRec *arg0);
@@ -146,8 +146,8 @@ typedef void StgU8Fn(u8 *);
 extern u32 St0a_hopper_handlers[];
 void Stg_run_state_clear_f35C(ObjHdr *arg0);
 void Stg_actor_shadow_release(u8 *arg0);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *arg0, u8 *arg1, s16 *arg2);
 extern u32 St0a_woods_scene_actor_mode_handlers[];
 /* The state handlers of St0a_woods_scene_actor_mode_handlers and St0a_woods_partner_mode_handlers take the record, a byte block (the handlers' owner_bytes[7]) and a halfword counter
@@ -255,7 +255,7 @@ extern u8 St0a_near_walk_speeds[];
 void Table_lookup_entry_alt(u8 *rec, u8 *key);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002FEA4(u8 *, s32, s32, s32);
+void Actor_move_by_heading(u8 *, s32, s32, s32);
 extern u8 D_800C4C51;
 extern s32 D_800C4C58;
 void Stg_step_woods_rising_actor(ObjHdr *h);
@@ -338,7 +338,7 @@ void Stg_roaming_npc_step(StgRec *actor) {
     case 4:
         fa4 = actor->fA4;
         if (fa4 == 0 || fa4 == 8) {
-            func_8001A050(0x109, &actor->pos);
+            Sound_queue_command_at(0x109, &actor->pos);
             func_800322A8((u8 *)actor, 4, 0);
             Stg_set_slot01_flags((u8 *)actor, 1U);
             Stg_set_slot2_flag((u8 *)actor, 1U);
@@ -577,12 +577,12 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 advance) {
 
 s32 Map_test_point_outside(StgPos *);
 s32 func_8004B414(u8 *);
-/* func_8002FEA4 (record, f44, f46, 0); when Map_test_point_outside (pos) is nonzero: func_80031824 (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0.
+/* Actor_move_by_heading (record, f44, f46, 0); when Map_test_point_outside (pos) is nonzero: Pool_defer_class20_free (record), returns 1. Otherwise *out = func_8004B414 (record), returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *r, u32 *out) {
-    func_8002FEA4((u8 *) r, (s32) r->vel_x, (s32) r->vel_y, 0);
+    Actor_move_by_heading((u8 *) r, (s32) r->vel_x, (s32) r->vel_y, 0);
     if (Map_test_point_outside(&r->pos) != 0) {
-        func_80031824((u8 *) r);
+        Pool_defer_class20_free((u8 *) r);
         return 1;
     }
     *out = func_8004B414((u8 *) r);
@@ -615,7 +615,7 @@ void Stg_npc_rise_away_run(StgRec *rec) {
     PS1_FN(StgFn, St0a_npc_rise_away_handlers[rec->f08])(rec);
 }
 
-/* Stg_talk_npc_setup (record); func_800322A8 (record, 3, rand () & 3); Stg_set_slot01_flags (record, 1); Stg_set_slot2_flag (record, 0); f46 = -0x10, f74 = 1; pos.y -= 0x50 and f20 = pos.y << 16; f08 advances; func_8001A050 (0x109, pos).
+/* Stg_talk_npc_setup (record); func_800322A8 (record, 3, rand () & 3); Stg_set_slot01_flags (record, 1); Stg_set_slot2_flag (record, 0); f46 = -0x10, f74 = 1; pos.y -= 0x50 and f20 = pos.y << 16; f08 advances; Sound_queue_command_at (0x109, pos).
  * Slot 0 of the rise-away actor's two-entry state table St0a_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *r) {
     u16 new_y;
@@ -632,11 +632,11 @@ void Stg_npc_rise_away_init(StgRec *r) {
     r->pos.y = new_y;
     r->f20 = (u32) new_y << 0x10;
     r->f08 = next;
-    func_8001A050(0x109, &r->pos);
+    Sound_queue_command_at(0x109, &r->pos);
 }
 
 s32 func_80048E6C(u8 *arg0);
-/* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, func_80031824 (record). f46 -= 0x10. When Stg_npc_move_or_free (record, &lim_copy) returns 0 (low byte): func_80032488 (record).
+/* When pos.y (unsigned) is below func_80048E6C (record) - 0x7D0, Pool_defer_class20_free (record). f46 -= 0x10. When Stg_npc_move_or_free (record, &lim_copy) returns 0 (low byte): func_80032488 (record).
  * Slot 1 of the rise-away actor's two-entry state table St0a_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
     u32 lim_copy;
@@ -645,7 +645,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     lim = (s16) func_80048E6C((u8 *)r) - 0x7D0;
     lim_copy = lim;
     if ((u32) r->pos.y < lim) {
-        func_80031824((u8 *)r);
+        Pool_defer_class20_free((u8 *)r);
     }
     r->vel_y = (s16) (r->vel_y - 0x10);
     if (!(Stg_npc_move_or_free(r, &lim_copy) & 0xFF)) {
@@ -655,7 +655,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
 
 u8 *Pool_take_class20_actor(void);
 /* Stg_rowtab_create: takes a free object record (Pool_take_class20_actor; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
- * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
+ * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with Pool_defer_class20_free and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
  * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from table = record + 0x88, two arrays indexed by the row: the tag bytes, contiguous at table + 4 + row (all 7), and the
  * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
@@ -676,7 +676,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
         return NULL;
     }
     if (row_count == 0 || row_count >= 7) {
-        func_80031824(rec);
+        Pool_defer_class20_free(rec);
         return NULL;
     }
     rec[0] = 1; /* PS1-layout: this record is not a StgRec; from +0x88 the tag bytes (+4, one per row) and the entry groups (+0x14, 0x80 bytes per row) are two separate arrays */
@@ -717,7 +717,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
     return rec;
 }
 
-/* Allocates a record (Pool_take_class20_actor) and sets it up for kind 0, 1 or 3; any other kind frees it (func_80031824) and returns NULL.
+/* Allocates a record (Pool_take_class20_actor) and sets it up for kind 0, 1 or 3; any other kind frees it (Pool_defer_class20_free) and returns NULL.
  * The kind picks the table header (+0x88 style, +0x8B row count 3 or 6, +0x93, +0x98 colour word); the actor's f01 goes to +0x8A.
  * Each table row then gets a marker byte 7 and 8 entries of 16 bytes whose first word is entry_val (+8 per row), the rest cleared.
  * Returns the record, or NULL when the allocation fails. */
@@ -759,7 +759,7 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
         *(u32 *)(rec + 0x98) = 0x2E404040; /* PS1-layout */
         break;
     default:
-        func_80031824(rec);
+        Pool_defer_class20_free(rec);
         return NULL;
     }
     table[1] = 0x3F; /* PS1-layout */

@@ -303,12 +303,12 @@ def test_d6_a_store_through_a_pointer_local_is_a_use():
 # --- D7 early address ---------------------------------------------------------------------------------------------
 
 def test_d7_address_held_across_a_call_for_one_use():
-    body = "    s16 *c;\n    c = &a->f1D8;\n    func_8002F9C4(a);\n    a->f04 = 1;\n    *c = 0;"
+    body = "    s16 *c;\n    c = &a->f1D8;\n    Table_lookup_entry_stage(a);\n    a->f04 = 1;\n    *c = 0;"
     assert "D7" in rules(fn(body))
 
 
 def test_d7_initialiser_form():
-    body = "    u8 *g = (u8 *)a + 0x348;\n    func_8002F9C4(a);\n    a->f04 = 1;\n    g[0] = 0;"
+    body = "    u8 *g = (u8 *)a + 0x348;\n    Table_lookup_entry_stage(a);\n    a->f04 = 1;\n    g[0] = 0;"
     assert "D7" in rules(fn(body))
 
 
@@ -322,26 +322,26 @@ def test_d7_an_address_snapshot_before_a_call_that_moves_its_index_is_clean():
 
 def test_d7_typed_subrecord_pointer_with_two_field_accesses_is_clean():
     """User ruling 2026-10-26 (docs/d7-study.md): a named, typed sub-record pointer used for 2+ field accesses is MATCHING, also across a call."""
-    two = "    StgSub *sub = &a->sub;\n    func_8002F9C4(a);\n    sub->f04 = sub->f08 + 1;"
+    two = "    StgSub *sub = &a->sub;\n    Table_lookup_entry_stage(a);\n    sub->f04 = sub->f08 + 1;"
     assert "D7" not in rules(fn(two))
-    assert "D7" not in rules(fn("    StgSub *sub;\n    sub = &a->sub;\n    func_8002F9C4(a);\n    sub->f04 |= 1;\n    sub->f08 = 2;"))
+    assert "D7" not in rules(fn("    StgSub *sub;\n    sub = &a->sub;\n    Table_lookup_entry_stage(a);\n    sub->f04 |= 1;\n    sub->f08 = 2;"))
 
 
 def test_d7_typed_pointer_used_once_and_raw_byte_pointers_stay_flagged():
-    assert "D7" in rules(fn("    StgSub *sub = &a->sub;\n    func_8002F9C4(a);\n    sub->f04 = 1;"))                    # one access: the device
-    assert "D7" in rules(fn("    StgSub *sub = &a->sub;\n    func_8002F9C4(a);\n    sub->f04 = sub->f04 + 1;"))           # two accesses of one field (read-modify-write): still one field (m7-d7conv1-r1 review P2)
-    assert "D7" in rules(fn("    StgSub *sub = &a->sub;\n    func_8002F9C4(a);\n    sub->f04 += sub->f04;"))
-    assert "D7" in rules(fn("    u8 *sub = (u8 *)a + 0x348;\n    func_8002F9C4(a);\n    sub[0] = sub[1];"))                  # raw byte pointer, two accesses
-    assert "D7" in rules(fn("    u32 *sub = &a->f2C;\n    func_8002F9C4(a);\n    sub->f = sub->g;"))                    # scalar pointer
+    assert "D7" in rules(fn("    StgSub *sub = &a->sub;\n    Table_lookup_entry_stage(a);\n    sub->f04 = 1;"))                    # one access: the device
+    assert "D7" in rules(fn("    StgSub *sub = &a->sub;\n    Table_lookup_entry_stage(a);\n    sub->f04 = sub->f04 + 1;"))           # two accesses of one field (read-modify-write): still one field (m7-d7conv1-r1 review P2)
+    assert "D7" in rules(fn("    StgSub *sub = &a->sub;\n    Table_lookup_entry_stage(a);\n    sub->f04 += sub->f04;"))
+    assert "D7" in rules(fn("    u8 *sub = (u8 *)a + 0x348;\n    Table_lookup_entry_stage(a);\n    sub[0] = sub[1];"))                  # raw byte pointer, two accesses
+    assert "D7" in rules(fn("    u32 *sub = &a->f2C;\n    Table_lookup_entry_stage(a);\n    sub->f = sub->g;"))                    # scalar pointer
 
 
 def test_d7_used_before_the_call_or_passed_to_it_is_clean():
-    assert "D7" not in rules(fn("    u8 *g = (u8 *)a + 0x348;\n    g[0] = 1;\n    func_8002F9C4(a);"))
-    assert "D7" not in rules(fn("    u8 *g = (u8 *)a + 0x348;\n    func_8002F9C4(g);\n    g[0] = 1;"))
+    assert "D7" not in rules(fn("    u8 *g = (u8 *)a + 0x348;\n    g[0] = 1;\n    Table_lookup_entry_stage(a);"))
+    assert "D7" not in rules(fn("    u8 *g = (u8 *)a + 0x348;\n    Table_lookup_entry_stage(g);\n    g[0] = 1;"))
 
 
 def test_d7_a_base_pointer_used_through_the_function_is_clean():
-    body = "    u8 *g = (u8 *)a + 0x348;\n    func_8002F9C4(a);\n    g[0] = 1;\n    g[1] = 2;"
+    body = "    u8 *g = (u8 *)a + 0x348;\n    Table_lookup_entry_stage(a);\n    g[0] = 1;\n    g[1] = 2;"
     assert "D7" not in rules(fn(body))
 
 
@@ -379,7 +379,7 @@ def test_d7_pointer_local_base_near_misses_stay_clean():
 
 def test_d7_a_base_changed_between_the_address_and_its_use_is_a_snapshot():
     """m7-devicelint2 review P2: `saved = base + 8` held across a call, then `base` is reassigned or moved: `base + 8` at the use would be another address."""
-    pre = "    u8 *base = a->p;\n    u8 *saved = base + 8;\n    func_8002F9C4(a);\n"
+    pre = "    u8 *base = a->p;\n    u8 *saved = base + 8;\n    Table_lookup_entry_stage(a);\n"
     use = "    saved[0] = 1;"
     assert "D7" in rules(fn(pre + "    base[0] = 2;\n" + use))                                      # the base only read: still the device
     assert "D7" not in rules(fn(pre + "    base = a->q;\n    base[0] = 2;\n" + use))                  # reassigned
@@ -389,13 +389,13 @@ def test_d7_a_base_changed_between_the_address_and_its_use_is_a_snapshot():
     assert "D7" in rules(fn(pre + "    func_8002F9C5(&base->f08);\n" + use))                    # the address of a member leaves the base as it was
     # the same with the base a parameter and the address an assignment
     head = "void f(u8 *p)"
-    assert "D7" in rules(fn("    u8 *s;\n    s = p + 8;\n    func_8002F9C4(p);\n    s[0] = 1;", head))
-    assert "D7" not in rules(fn("    u8 *s;\n    s = p + 8;\n    func_8002F9C4(p);\n    p = (u8 *)a;\n    s[0] = 1;", head))
+    assert "D7" in rules(fn("    u8 *s;\n    s = p + 8;\n    Table_lookup_entry_stage(p);\n    s[0] = 1;", head))
+    assert "D7" not in rules(fn("    u8 *s;\n    s = p + 8;\n    Table_lookup_entry_stage(p);\n    p = (u8 *)a;\n    s[0] = 1;", head))
 
 
 def test_d7_a_write_on_a_path_that_cannot_reach_the_use_is_not_a_change():
     """m7-devicelint2-r2 review P2 1: `base = a->q;` in a block that returns before the use: every path to the use keeps the original base."""
-    pre = "    u8 *base = a->p;\n    u8 *saved = base + 8;\n    func_8002F9C4(a);\n"
+    pre = "    u8 *base = a->p;\n    u8 *saved = base + 8;\n    Table_lookup_entry_stage(a);\n"
     use = "    saved[0] = 1;"
     assert "D7" in rules(fn(pre + "    if (a->flag) {\n        base = a->q;\n        return;\n    }\n" + use))
     # m7-devicelint2-r3 review P2: only `return` ends the path; a `break` or `goto` may reach the use with the changed base (a snapshot, so no D7)
@@ -411,7 +411,7 @@ def test_d7_a_write_on_a_path_that_cannot_reach_the_use_is_not_a_change():
 
 def test_d7_an_inner_variable_of_the_same_name_is_not_the_base():
     """m7-devicelint2-r2 review P2 2: `{ u8 *base = a->q; base[0] = 2; }` declares another `base`: the outer one never changes."""
-    pre = "    u8 *base = a->p;\n    u8 *saved = base + 8;\n    func_8002F9C4(a);\n"
+    pre = "    u8 *base = a->p;\n    u8 *saved = base + 8;\n    Table_lookup_entry_stage(a);\n"
     use = "    saved[0] = 1;"
     assert "D7" in rules(fn(pre + "    {\n        u8 *base = a->q;\n        base[0] = 2;\n    }\n" + use))
     assert "D7" in rules(fn(pre + "    {\n        u8 *base = a->q;\n        base += 4;\n        base[0] = 2;\n    }\n" + use))
@@ -422,7 +422,7 @@ def test_d7_an_inner_variable_of_the_same_name_is_not_the_base():
 
 
 def test_d7_a_pointer_loaded_from_memory_is_not_an_address():
-    body = "    u8 *g = a->p;\n    func_8002F9C4(a);\n    g[0] = 1;"
+    body = "    u8 *g = a->p;\n    Table_lookup_entry_stage(a);\n    g[0] = 1;"
     assert "D7" not in rules(fn(body))
 
 
@@ -670,7 +670,7 @@ F354 = """    u32 *extra;
     extra = &D_8011AD44[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(D_8011AD1C[D_800C1B61[0]]);"""
+    Stage_spawn_entry_list(D_8011AD1C[D_800C1B61[0]]);"""
 
 
 def test_d11_st17_entry_setup_shape():
@@ -833,7 +833,7 @@ def test_case_sweep78_narrow_counter_justified_by_a_size():
 
 def test_case_sweep79_early_address_for_a_saved_register():
     body = ("    s16 *clear;\n    clear = &a->f1D8; /* a pointer local set before the call: gcc keeps it in a saved register as the original does */\n"
-            "    func_8002F9C4(a);\n    a->f158 = 1;\n    *clear = 0;")
+            "    Table_lookup_entry_stage(a);\n    a->f158 = 1;\n    *clear = 0;")
     assert rules(fn(body)) == ["D10", "D7"]
 
 
@@ -1941,7 +1941,7 @@ def test_matrix_padding_stays_refused_with_svector_pad_allowed():
 
 # --- D17 FAKEMATCH markers (user ruling 2026-11-16) ------------------------------------------------------------------
 
-D7_BODY = "    s16 *c;\n    c = &a->f1D8;\n    func_8002F9C4(a);\n    a->f04 = 1;\n    *c = 0;"
+D7_BODY = "    s16 *c;\n    c = &a->f1D8;\n    Table_lookup_entry_stage(a);\n    a->f04 = 1;\n    *c = 0;"
 D1_BODY = "    a->f00 = 1;\n    do { } while (0);\n    a->f04 = 2;"
 
 
@@ -1965,7 +1965,7 @@ def test_d17_an_unmarked_device_is_still_flagged():
 def test_d17_a_marker_accepts_only_its_own_class():
     assert rules(marked("D7", D1_BODY)) == ["D1"]
     assert rules(marked("reload-block", D1_BODY)) == []
-    both = "    s16 *c;\n    c = &a->f1D8;\n    func_8002F9C4(a);\n    do { } while (0);\n    a->f04 = 1;\n    *c = 0;"
+    both = "    s16 *c;\n    c = &a->f1D8;\n    Table_lookup_entry_stage(a);\n    do { } while (0);\n    a->f04 = 1;\n    *c = 0;"
     assert rules(fn(both)) == ["D1", "D7"]
     assert rules(marked("reload-block, D7", both)) == []
     assert rules(marked("D7", both)) == ["D1"]
@@ -2140,7 +2140,7 @@ def test_d17_ps1_split_accepts_the_macro_form():
 @pytest.mark.parametrize("body, shows", [
     ("    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *(s32 *)&a->f1D8;", "an access through a pointer cast"),
     ("    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *(u32 *)((u8 *)a + 0x1D8);", "an access through a pointer cast"),
-    ("    func_8002F9C4((s32 *)&a->f1D8);\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);", "a scalar pointer cast of an address"),
+    ("    Table_lookup_entry_stage((s32 *)&a->f1D8);\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);", "a scalar pointer cast of an address"),
     ("    u32 *w = (u32 *)&a->f1D8;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA) + *w;", "a scalar pointer cast of an address"),
     ("    s32 v;\n    a->f04 = PS1_GET_HALF_PAIR_WORD(a->f1D8, a->f1DA);\n    if (v) {\n        a->f04 = 1;\n    }", "never set"),
     ("    a->f04 = 1;", "calls no ps1-split macro"),
@@ -2248,8 +2248,8 @@ def test_d7_a_call_in_an_arm_that_returns_still_flags():
     """m7-linttool1fix2 (orchestrator 2026-11-22 11:50): no general relaxation of D7. The Stg_chase_player_timed shape (the calls before
     the one read sit in an arm that returns) flags as before linttool1, under `#if` or not; only the exact findings listed in
     config/lint_accepted.yaml are accepted (tests/test_lint_accepted.py)."""
-    ret = ("    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        if (a->fCB < 3) {\n            func_8002F9C4(a);\n            return;\n        }\n"
-           "        a->f04 = 0;\n        return;\n    }\n    a->f56 = g[0];\n    func_8002F9C4(a);")
+    ret = ("    u8 *g = (u8 *)a + 0x348;\n    if (a->f03 == 2) {\n        if (a->fCB < 3) {\n            Table_lookup_entry_stage(a);\n            return;\n        }\n"
+           "        a->f04 = 0;\n        return;\n    }\n    a->f56 = g[0];\n    Table_lookup_entry_stage(a);")
     assert "D7" in rules(fn(ret))
     assert "D7" in rules(fn(ret.replace("            return;\n        }\n", "        }\n")))
     assert "D7" in rules(fn(ret.replace("        return;\n    }\n", "    }\n")))

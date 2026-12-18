@@ -16,7 +16,7 @@ Only these eleven: the rest of each file follows the usual tiers.
 # C file -> (tools/fnlcensus.py's `<scope>/<file stem>` key prefix, the tier's functions in it)
 MEMBERS = {
     "src/main/game_80017618.c": ("main/game_80017618", frozenset({
-        "Stack_switch_high", "Stack_restore_high", "Memory_copy_blocks16", "func_800176DC",
+        "Stack_switch_high", "Stack_restore_high", "Memory_copy_blocks16", "Memory_copy_blocks32",
         "Cd_flush_marked_image_pages", "Memory_range_zero", "Memory_range_clear",
         "Memory_range_is_clear", "Memory_clear_mask_bits",
     })),
@@ -55,5 +55,8 @@ def in_source(source, name):
 
 def census_key(key):
     """Whether a fnlcensus key `<scope>/<stem>:<function>` names a tier member."""
+    # Pinned pre-namefin1 censuses use the old symbol in this unit only.
+    if key == "main/game_80017618:func_800176DC":
+        return True
     unit, _, name = key.partition(":")
     return name in UNITS.get(unit, ())

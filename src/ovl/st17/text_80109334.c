@@ -21,7 +21,7 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void Pool_defer_classC0_free(u8 *arg0);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
@@ -67,7 +67,7 @@ void Stg_start_second_script_cursor_e(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_start_first_script_cursor_f(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor_f(void *arg0, StgInitB *arg1, s32 arg2);
 void Stg_step_model_row_script_pair_2A_40_b(u8 *, void *);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
 void func_80032488(void *rec);
 extern u8 D_800C4C48[];
@@ -91,7 +91,7 @@ void St17_group_0B_step_scene_scripts(ObjHdr *h) {
     switch (obj->f08) {
     case 0:
         obj->f00 |= 2;
-        func_8002F9C4((u8 *)obj, 0);
+        Table_lookup_entry_stage((u8 *)obj, 0);
         obj->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is stored again next, as in the original */
         obj->f15E = 0x4210;
@@ -349,7 +349,7 @@ extern u8 D_800C4C51;
 
 /* Group 0xB mode 3 starts clip 5 and two text cursors at phase 2 tick 1.
  * Later phase 2 cues replace one or both text strings and advance both cursors. */
-/* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 cursor is formed at entry and passed to calls after func_8002F9C4 and func_800322A8 (D7, refused 2026-10-26 / 11-02), and the scene record's address is held across those calls to the word read at +0x10 (addr-across-call, refused 2026-11-02 / 11-03) */
+/* FAKEMATCH(D7, addr-across-call): the raw +0x4E0 cursor is formed at entry and passed to calls after Table_lookup_entry_stage and func_800322A8 (D7, refused 2026-10-26 / 11-02), and the scene record's address is held across those calls to the word read at +0x10 (addr-across-call, refused 2026-11-02 / 11-03) */
 void St17_group_0B_step_timed_text(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
     u8 *cur = (u8 *)obj + 0x4E0; /* PS1-layout */
@@ -362,7 +362,7 @@ void St17_group_0B_step_timed_text(ObjHdr *h) {
     if (D_800C4C51 == 2) {
         if (D_800C4C58 == 1) {
             obj->f00 |= 2;
-            func_8002F9C4((u8 *)obj, NULL);
+            Table_lookup_entry_stage((u8 *)obj, NULL);
             obj->scale_xy = 0x02000200;
             STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* then f15E again: the original stores the word, then the colour */
             obj->f15E = 0x4210;
@@ -438,14 +438,14 @@ extern u8 D_800C4C50;
 
 /* Initialize the object and select animation and f09 from scene byte D_800C4C50.
  * Reset its paired script cursor through Stg_select_halfword_script_pair and advance f0D. The object kind is unknown. */
-/* FAKEMATCH(D7): the +0x4E0 cursor view is formed at entry and passed once to Stg_select_halfword_script_pair after func_8002F9C4 and func_800322A8 (D7, refused 2026-10-26 / 11-02; R2 covers one call of a real member's own type, not a view) */
+/* FAKEMATCH(D7): the +0x4E0 cursor view is formed at entry and passed once to Stg_select_halfword_script_pair after Table_lookup_entry_stage and func_800322A8 (D7, refused 2026-10-26 / 11-02; R2 covers one call of a real member's own type, not a view) */
 void St17_group_0B_init_scene_variant_actor(StgRec *obj) {
     St19Ent *cursor = (St19Ent *)((u8 *)obj + 0x4E0); /* PS1-layout */
 
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0x4210);
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, NULL);
+    Table_lookup_entry_stage((u8 *)obj, NULL);
     switch (D_800C4C50) {
     case 2:
         func_800322A8((u8 *)obj, 1, 0);
@@ -736,7 +736,7 @@ void St17_init_group_orbit_actor(StgRec *obj) {
     obj->accel_y = 0;
     obj->accel_x = 0;
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, NULL);
+    Table_lookup_entry_stage((u8 *)obj, NULL);
     c = (StgSpawnCur *)((u8 *)obj + 0x4E0); /* PS1-layout */
     Hud_life_gauge_blink_hold();
     obj->f0C = 0;
@@ -962,7 +962,7 @@ STATIC_ASSERT(STG_OFF(St17CursorRec, pad1F8) == 0x1F8, st17_cursor_off_pad1f8);
 STATIC_ASSERT(STG_OFF(St17CursorRec, cursor) == 0x4E0, st17_cursor_off_cursor);
 #endif
 
-void func_8002FEA4(u8 *, s32, s32, s32);
+void Actor_move_by_heading(u8 *, s32, s32, s32);
 
 /* Moves the actor during the approach countdown. At expiry, saves
  * the orbit center and heading and starts the first 0x40-tick orbit. */
@@ -970,7 +970,7 @@ void St17_step_orbit_approach_and_set_center(StgRec *actor) {
     StgCursor *cursor = (StgCursor *)((u8 *)actor + 0x4E0); /* PS1-layout */
     StgPos32 fixed_pos;
 
-    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     if (cursor->f02 == 0) {
         actor->anim_id = 1;
         cursor->pos = actor->pos;
@@ -1037,7 +1037,7 @@ void St17_step_orbit_spread_and_set_center(StgRec *actor) {
     StgCursorFx *cursor = &((St17CursorRec *)actor)->cursor;
     s32 fixed_pos[3];
 
-    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     if (cursor->f02 == 0) {
         actor->anim_id = 1;
         cursor->pos.point = actor->pos;
@@ -1101,7 +1101,7 @@ void St17_step_orbit_exit_pause(StgRec *actor) {
     /* NEEDED: widening timer to s32 changes 11 lines and shrinks 96 -> 92 B. */
     s16 timer;
 
-    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     timer = ((StgCursor *)((u8 *)actor + 0x4E0))->f02; /* PS1-layout */
     if (timer == 0) {
         St17_restore_orbit_start_pose(actor);
@@ -1121,7 +1121,7 @@ void Stg_dispatch_state_b(StgRec *obj) {
 /* Rise until fA7 signals a cue.
  * Select animation 4 and start a 0x22-tick turning countdown. */
 void St17_step_orbit_rise_until_cue(StgRec *actor) {
-    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     if (actor->fA7 != 0) {
         actor->anim_id = 4;
         ((St17CursorRec *)actor)->cursor.f02 = 0x22;
@@ -1137,7 +1137,7 @@ void St17_step_orbit_turn_countdown(StgRec *actor) {
         actor->state = actor->state + 1;
         return;
     }
-    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     if (((St17CursorRec *)actor)->cursor.f02 >= 3) {
         actor->f56 = (actor->f56 - 0x20) & 0xFFF;
     }
@@ -1166,7 +1166,7 @@ void St17_step_orbit_descent_countdown(StgRec *actor) {
         actor->state += 1;
         return;
     }
-    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     ((St17CursorRec *)actor)->cursor.f02 -= 1;
 }
 
@@ -1208,7 +1208,7 @@ void St17_step_orbit_return_move_countdown(StgRec *actor) {
         actor->state += 1;
         return;
     }
-    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, actor->vel_z);
     ((St17CursorRec *)actor)->cursor.f02 -= 1;
 }
 
@@ -1376,11 +1376,11 @@ void St17_cursor_effect_start(StgRec *obj) {
 #endif
 extern u8 St17_cursor_effect_delays[8];
 extern u8 St17_cursor_effect_point_indices[16];
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 
 
-/* Per-frame step of a cursor effect group: calls func_8002FEA4 with f44/f46/f48; when the countdown f04 of the block at +0x4E0 is 0 it is
- * reloaded from St17_cursor_effect_delays[rand & 7] and up to three records are made with func_80031618 (kind 5, f3 = 2, f0D = 2) with a position taken
+/* Per-frame step of a cursor effect group: calls Actor_move_by_heading with f44/f46/f48; when the countdown f04 of the block at +0x4E0 is 0 it is
+ * reloaded from St17_cursor_effect_delays[rand & 7] and up to three records are made with Pool_take_small_effect (kind 5, f3 = 2, f0D = 2) with a position taken
  * from the point table by St17_cursor_effect_point_indices[rand & 0xF], otherwise f04 is decremented. Then sets the position (f1C/f1E/f20) of the four records
  * whose addresses are held at +0x504.. from the point St17_cursor_effect_picks[i].point, with y lowered by St17_cursor_effect_picks[i].drop. */
 void St17_step_cursor_effect_group(u8 *record_bytes) {
@@ -1389,13 +1389,13 @@ void St17_step_cursor_effect_group(u8 *record_bytes) {
     StgPos pos; /* the picked point, lowered */
     u32 i;
 
-    func_8002FEA4((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, rec->vel_y, rec->vel_z);
     if (cursor->f04 == 0) {
         /* the table byte is sign-extended into the halfword: without the (s8) it is zero-extended, which shrinks the function from 452 to 444 bytes */
         cursor->f04 = (s8)St17_cursor_effect_delays[rand() & 7];
         for (i = 0; i < 3; i++) {
             u32 point = St17_cursor_effect_point_indices[rand() & 0xF];
-            StgFx *fx = (StgFx *)func_80031618();
+            StgFx *fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 fx->kind = 5;
                 fx->f2 = 0x80;
@@ -1450,7 +1450,7 @@ void St17_step_kind_01_spread_spawns(StgRec *actor) {
     }
 }
 
-u8 *func_80031518(void);
+u8 *Pool_take_class60_actor(void);
 extern u8 St17_spread_joint_indices[4];
 extern s16 St17_spread_yaw_offsets[4];
 /* The two (forward, side) halfword pairs at 0x8011BD6C (8 bytes) that the data split cuts into St17_spread_forward_offsets and St17_spread_side_offsets (the side of pair v is read through the second symbol): v is 0 or 1. */
@@ -1470,8 +1470,8 @@ void St17_spawn_kind_01_spread_record(StgRec *actor, s32 slot, s32 spread) {
     } else {
         Offset_rotate_y(offset.values, (actor->f56 + St17_spread_yaw_offsets[spread]) & 0xFFF, 0x400, 0, 0);
     }
-    func_80030150(offset.values, velocity.values);
-    spawned = (StgRec *)func_80031518();
+    Math_round_fixed_to_s16(offset.values, velocity.values);
+    spawned = (StgRec *)Pool_take_class60_actor();
     if (spawned != NULL) {
         spawned->f00 = 3;
         spawned->f02 = 1;
@@ -1528,8 +1528,8 @@ void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement) {
     StgRec *spawned;
 
     Offset_rotate_y(offset.values, (actor->f56 + St17_point_5_yaw_offsets[rand() & 7]) & 0xFFF, 0x400, 0, 0);
-    func_80030150(offset.values, velocity.values);
-    spawned = (StgRec *)func_80031518();
+    Math_round_fixed_to_s16(offset.values, velocity.values);
+    spawned = (StgRec *)Pool_take_class60_actor();
     if (spawned != NULL) {
         spawned->f00 = 3;
         spawned->f02 = 1;
@@ -1560,7 +1560,7 @@ void St17_spawn_orbit_homing_shot(StgRec *actor) {
     MATRIX *matrix;
     StgRec *shot;
 
-    shot = (StgRec *)func_80031518();
+    shot = (StgRec *)Pool_take_class60_actor();
     if (shot != NULL) {
         shot->f00 = 1;
         shot->f03 = 6;
@@ -1638,7 +1638,7 @@ s32 St17_alloc_kind_effect(StgRec *arg0, s32 arg1, void *arg2);
  * scene record argument is unused. */
 void St17_init_scene_actor(StgRec *obj, StgRec *unused_scene, u32 *work) {
     obj->f00 = obj->f00 | 2;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;
@@ -1664,7 +1664,7 @@ void St17_step_scene_actor_approach(StgRec *actor, StgRec *scene, u32 *work) {
     switch (actor->f09) {
     case 0:
         if (scene->f09 == 0 && scene->f10 >= 0x3C) {
-            func_8002FEA4((u8 *)actor, 0x100, 0, 0);
+            Actor_move_by_heading((u8 *)actor, 0x100, 0, 0);
             return;
         }
         if (scene->f09 == 1) {
@@ -1729,7 +1729,7 @@ void St17_step_scene_actor_brake_and_descend(StgRec *actor, StgRec *scene, u32 *
     default:
         return;
     }
-    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, 0);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, 0);
 }
 
 /* Copy the nine model vectors from elements 1 through 9. Each vector

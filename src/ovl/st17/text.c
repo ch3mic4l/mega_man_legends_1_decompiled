@@ -29,7 +29,7 @@ void Stg_fx_spawn_kind5_at_pos(void *arg0);
 
 void Pool_defer_classC0_free(u8 *arg0);
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 
 extern u8 D_800B5320;
 extern u8 St17_pool_20_handler_rows[];
@@ -58,13 +58,13 @@ extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
 extern s8 D_800C356D[];
 void Backdrop_load_layers(u32 *tab);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st17's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list;
- * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St17_finish_entry_setup_idle follow. */
+ * D_800B55FE is set to 1; then the spawn list (Stage_spawn_entry_list), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St17_finish_entry_setup_idle follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -90,7 +90,7 @@ void Stg_entry_setup(void) {
     extra = &St17_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, St17_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(u8, St17_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St17_environment_blocks[St17_entry_environment_indices[entry] * 8], &St17_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
@@ -157,11 +157,11 @@ void St17_step_air_battle_transitions(StgRec *controller) {
     }
 }
 
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 
 /* Per-frame update: saves the transform as the previous-frame copy and, on the first frame (f08 is 0),
- * initialises the record (func_8002F9C4) and advances f08. Then calls func_800322A8 when the byte fAC
+ * initialises the record (Table_lookup_entry_stage) and advances f08. Then calls func_800322A8 when the byte fAC
  * differs from fAD, else func_80032488. */
 void St17_init_and_step_model_clip(ObjHdr *obj) {
     u32 cur;
@@ -172,7 +172,7 @@ void St17_init_and_step_model_clip(ObjHdr *obj) {
     ((StgRec *)obj)->prev_anim_id = ((StgRec *)obj)->anim_id;
     if (((StgRec *)obj)->f08 == 0) {
         ((StgRec *)obj)->f00 |= 2;
-        func_8002F9C4((u8 *)obj, 0);
+        Table_lookup_entry_stage((u8 *)obj, 0);
         ((StgRec *)obj)->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR((StgRec *)obj, 0x200, 0);
         ((StgRec *)obj)->f15E = 0x4210;
@@ -206,7 +206,7 @@ void St17_step_actor_axis_motion(StgRec *actor) {
         actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
         actor->f00 |= 2;
-        func_8002F9C4((u8 *)actor, 0);
+        Table_lookup_entry_stage((u8 *)actor, 0);
         func_800322A8((u8 *)actor, actor->f03, 0);
         actor->state++;
     }
@@ -347,10 +347,10 @@ void St17_apply_row_hit_to_stage_health(StgRec *obj, u8 *record_bytes) {
                     D_800C1B6C = 0;
                     *(u16 *)(record_bytes + 4) &= 0xFFFE; /* PS1-layout */
                 }
-                func_8001A050(0xA0, &((StgMove *)obj)->pos);
+                Sound_queue_command_at(0xA0, &((StgMove *)obj)->pos);
             }
         } else {
-            func_8001A050(0xA3, &((StgMove *)obj)->pos);
+            Sound_queue_command_at(0xA3, &((StgMove *)obj)->pos);
         }
     }
 }

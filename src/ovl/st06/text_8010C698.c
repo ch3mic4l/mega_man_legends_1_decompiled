@@ -92,7 +92,7 @@ void Stg_roaming_npc_step(StgRec *actor, s32 param) {
     case 4:
         anim_frame = actor->fA4;
         if (anim_frame == 0 || anim_frame == 8) {
-            func_8001A050(0x109, &actor->pos);
+            Sound_queue_command_at(0x109, &actor->pos);
             func_800322A8((u8 *)actor, 4, 0);
             Stg_set_slot01_flags(actor, 1U);
             Stg_set_slot2_flag(actor, 1U);
@@ -342,13 +342,13 @@ void Stg_npc_turn_back_after_hits(StgRec *rec, s32 flag) {
     }
 }
 
-/* func_8002FEA4(record, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero calls func_80031824(record) and returns 1;
+/* Actor_move_by_heading(record, f44, f46, 0). When Map_test_point_outside(&pos) is non-zero calls Pool_defer_class20_free(record) and returns 1;
  * otherwise stores func_8004B414(record) in *out_ptr and returns 0.
  * The mover of the roaming NPC and the rise-away actor: moves by (f44, f46), frees the record and returns 1 once it is outside the map, else returns 0 with the move's collision bits in *out. */
 s32 Stg_npc_move_or_free(StgRec *r, u32 *out_ptr) {
-    func_8002FEA4((u8 *)r, (s32) r->vel_x, (s32) r->vel_y, 0);
+    Actor_move_by_heading((u8 *)r, (s32) r->vel_x, (s32) r->vel_y, 0);
     if (Map_test_point_outside(&r->pos) != 0) {
-        func_80031824((u8 *)r);
+        Pool_defer_class20_free((u8 *)r);
         return 1;
     }
     *out_ptr = func_8004B414((u8 *) r);
@@ -381,7 +381,7 @@ void Stg_npc_rise_away_run(StgRec *rec) {
 
 /* Stg_talk_npc_setup(record); func_800322A8(record, 3, rand() & 3); Stg_set_slot01_flags(record, 1); Stg_set_slot2_flag(record, 0);
  * f46 (+0x46) = -0x10, f74 (+0x74) = 1, pos.y -= 0x50 with f20 (+0x20) = pos.y << 16, next mode f08, then
- * func_8001A050(0x109, &pos).
+ * Sound_queue_command_at(0x109, &pos).
  * Slot 0 of the rise-away actor's two-entry state table St06_npc_rise_away_handlers (slot 1 Stg_npc_rise_away_step): starts it 0x50 up and rising, with the take-off sound 0x109 of the roaming NPC's mode 4. */
 void Stg_npc_rise_away_init(StgRec *r) {
     u16 new_y;
@@ -398,10 +398,10 @@ void Stg_npc_rise_away_init(StgRec *r) {
     r->pos.y = new_y;
     r->f20 = (u32) new_y << 0x10;
     r->f08 = next_mode;
-    func_8001A050(0x109, &r->pos);
+    Sound_queue_command_at(0x109, &r->pos);
 }
 
-/* When pos.y is below func_80048E6C(record) - 0x7D0 (compared as unsigned) calls func_80031824(record). Lowers f46 (+0x46) by 0x10 and, unless
+/* When pos.y is below func_80048E6C(record) - 0x7D0 (compared as unsigned) calls Pool_defer_class20_free(record). Lowers f46 (+0x46) by 0x10 and, unless
  * Stg_npc_move_or_free(record, &lim_io) returns non-zero, calls func_80032488(record).
  * Slot 1 of the rise-away actor's two-entry state table St06_npc_rise_away_handlers (slot 0 Stg_npc_rise_away_init): speeds the rise up by 0x10 a frame and frees the record 0x7D0 above the ground. */
 void Stg_npc_rise_away_step(StgRec *r) {
@@ -411,7 +411,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
     lim = (s16) func_80048E6C((u8 *)r) - 0x7D0;
     lim_io = lim;
     if ((u32) r->pos.y < lim) {
-        func_80031824((u8 *)r);
+        Pool_defer_class20_free((u8 *)r);
     }
     r->vel_y = (s16) (r->vel_y - 0x10);
     if (!(Stg_npc_move_or_free(r, &lim_io) & 0xFF)) {
@@ -420,7 +420,7 @@ void Stg_npc_rise_away_step(StgRec *r) {
 }
 
 /* Copies pos, fix, rot and f28 (+0x28, into fix2.w) to the pos2/fix2/rot2 fields, calls the handler St06_conversation_subtype_handlers[f03] (f03 at
- * +0x03) with the record and f28, and when mask 0x02 of f00 is set func_8002C8CC(record, 0x30, 0x200, 0). A non-zero f09
+ * +0x03) with the record and f28, and when mask 0x02 of f00 is set Shadow_queue_actor(record, 0x30, 0x200, 0). A non-zero f09
  * (+0x09) calls func_80032488(record); otherwise f09 becomes 1. */
 void Stg_kind_dispatch_frame_update_a(ObjHdr *h) {
     s32 fix_w;
@@ -435,7 +435,7 @@ void Stg_kind_dispatch_frame_update_a(ObjHdr *h) {
     ((StgMove *)((StgRec *)h))->rot2 = ((StgMove *)((StgRec *)h))->rot;
     PS1_FN(StgFnArg, St06_conversation_subtype_handlers[((StgRec *)h)->f03])(((StgRec *)h), fix_w);
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
     f09_val = ((StgRec *)h)->f09;
     if (f09_val != 0) {

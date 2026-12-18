@@ -6,8 +6,8 @@
  * - st06 St06_setup_scene_with_cd_loads, f05 0: Camera_init_scene_motion(0, 0, 0); state = 0x80; the clear; D_800BC7F0[0] = &St06_cd_load_scene_camera_commands, +0xA4 =
  *   &St06_cd_load_scene_cues; Scene_spawn_record(St06_cd_load_scene_spawn_record); D_800BBA90[0] = St06_cd_load_scene_layer0_init[0], the halfwords D_800BBAB0/D_800BBAB2 =
  *   St06_cd_load_scene_layer0_init +2/+4; f05++; Scene_check_skip_request() (0 here), Camera_step_scene_script(), Scene_step_script_record().
- * - st0e St0e_setup_cutscene, f05 1 with D_80098788 0: the player's byte 0 &= 0xFC; func_8002EE90(0x56, 5),
- *   func_8002EE90(0x28, 0x80), Camera_init_scene_motion(0, 0, 0); state = 2; the clear; D_800BC7F0[0] = &St0e_cutscene_camera_commands, +0xA4 =
+ * - st0e St0e_setup_cutscene, f05 1 with D_80098788 0: the player's byte 0 &= 0xFC; Pool_apply_flags(0x56, 5),
+ *   Pool_apply_flags(0x28, 0x80), Camera_init_scene_motion(0, 0, 0); state = 2; the clear; D_800BC7F0[0] = &St0e_cutscene_camera_commands, +0xA4 =
  *   &St0e_cutscene_handler_rows; Scene_spawn_record(St0e_cutscene_spawn_records), Scene_spawn_record(St0e_cutscene_spawn_records + 0x14); Camera_step_scene_script(), Scene_step_script_record(); f05++;
  *   Scene_check_skip_request() (0 here).
  * The callees run through the generic hook (ft_st1a_wrap on); the test checks their order and arguments, the four

@@ -44,11 +44,11 @@ s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_8002EE90(s32, s32);
+void Pool_apply_flags(s32, s32);
 void Map_overlay_select_stage_row(s32);
 void Camera_reset_to_player(void);
-void func_80031824(u8 *);
-void func_8002F9C4(u8 *, u8 *);
+void Pool_defer_class20_free(u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void func_800322A8(StgRec *, s32, s32);
 void Pool_defer_classC0_free(u8 *);
 
@@ -68,7 +68,7 @@ void Stg_install_kind_handlers(void) {
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to
  * scratchpad 0x40..0x47 (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to
- * 0x4C, a word of the entry's table to 0x50. Then the spawn list (func_8002EA50) and the block and record the entry's tables name
+ * 0x4C, a word of the entry's table to 0x50. Then the spawn list (Stage_spawn_entry_list) and the block and record the entry's tables name
  * (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs. */
 /* FAKEMATCH(F354, carry-temp, edited body): the table word's address is taken before the 0x48 store and read at the 0x50 store (the F354 early pointer, refused 2026-11-03), and the entry's rect word is carried in `off` across the 0x4C store (a carry temp, refused 2026-11-02); body edited under the 2026-11-18 ruling */
 void Stg_entry_setup(void) {
@@ -93,7 +93,7 @@ void Stg_entry_setup(void) {
     extra = &St01_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(void, St01_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(void, St01_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St01_environment_blocks[St01_entry_environment_indices[entry] * 2], (u8 *)&St01_entry_environment_records[entry * 10]);
     Map_overlay_select_stage_row(0);
@@ -239,7 +239,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
         Camera_step_scene_script();
         Scene_step_script_record();
         if (ctl->state == 10 && Fade_timer == 0) {
-            func_8002EE90(0x56, 0x80);
+            Pool_apply_flags(0x56, 0x80);
             Cd_enqueue_2(0, 1, 0);
             Actor_work_clear(D_800B51B0);
             D_800A395C = 1;
@@ -260,7 +260,7 @@ void St01_step_scene_47(TitleCtl *ctl) {
 void St01_idle_title_sprite_0(StgRec *rec) {}
 
 /* The sprite object's slide animation (state f0A = 0..3): 0 starts it, 1 and 2 count f0C/f0D down and move pos.x / pos.y one
- * step each time they reach zero, 3 waits out f0C and then calls func_80031824. */
+ * step each time they reach zero, 3 waits out f0C and then calls Pool_defer_class20_free. */
 void Stg_title_sprite_slide(StgRec *sprite) {
     switch (sprite->state) {
     case 0:
@@ -293,7 +293,7 @@ void Stg_title_sprite_slide(StgRec *sprite) {
         break;
     case 3:
         if (--sprite->f0C <= 0) {
-            func_80031824((u8 *)sprite);
+            Pool_defer_class20_free((u8 *)sprite);
         }
         break;
     }
@@ -304,7 +304,7 @@ void Stg_title_sprite_slide(StgRec *sprite) {
 /* Main calls this through ObjCall. The st01 object table stores it at 0x80100C84. */
 void Stg_title_sprite_update(ObjHdr *h) {
     if (((StgRec *)h)->f08 == 0) {
-        func_8002F9C4((u8 *)h, 0);
+        Table_lookup_entry_stage((u8 *)h, 0);
         ((StgRec *)h)->scale_xy = 0x200020;
         STG_SET_SCALEZ_COLOUR((StgRec *)h, 0x20, 0);
         ((StgRec *)h)->f15E = 0x4210;

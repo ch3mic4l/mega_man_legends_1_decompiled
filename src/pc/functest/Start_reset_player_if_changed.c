@@ -6,12 +6,12 @@
  *      +0x170: 0x800B51B0 + 0x170; sign-extended, the snapshot byte not); lhu snap+8 != lhu Moji_scenario_short_list (one halfword over the first two list bytes); lbu snap+0xA != lbu D_800B5602. All three
  *      equal: return 1, nothing written;
  *   3. the reset: Actor_action_flags_reset(player), Actor_action_set_flag0(player); then snap+0xB and player+0x170 are loaded again (lbu / lb, after the
- *      calls) and when they differ func_8002EE90(8, 0x80); then the byte player+0x110 = 0; return 1.
+ *      calls) and when they differ Pool_apply_flags(8, 0x80); then the byte player+0x110 = 0; return 1.
  *
- * The two player callees run for real (wraps.c's observer around them: ft_obs_pre / ft_obs_post, FUNCTEST_DOUBLES); func_8002EE90 is
+ * The two player callees run for real (wraps.c's observer around them: ft_obs_pre / ft_obs_post, FUNCTEST_DOUBLES); Pool_apply_flags is
  * the generic recording hook (FTG_EE90, not run). The model applies the callees' own writes (+0x174 = 0, +0x177 = 0, +0x175 bit 0
  * cleared then set, +0x104 = +0xAC, +0x100 = +0xA4) to copies of the player record (with the mode byte), the snapshot and the three
- * list bytes; after each case the copies must equal the real ones, the call log must be the model's (callee, argument, order), func_8002EE90
+ * list bytes; after each case the copies must equal the real ones, the call log must be the model's (callee, argument, order), Pool_apply_flags
  * must see +0x110 not yet cleared, and the return must be 1. Cases: random bytes with the test's fields forced equal or different one
  * by one (each branch), bytes >= 0x80 in the signed loads (snap+0xB equal as bytes to a negative D_800B5320 or +0x170 still takes the
  * reset / the call), and a twist after Actor_action_set_flag0 (the observer changes snap+0xB and +0x170) that only the reload after the calls
@@ -198,7 +198,7 @@ void functest_Start_reset_player_if_changed(void) {
         D_800B5320[0] &= 0x7F; /* the signed-load quirk has its own cases below */
         shape(c % 5);
         if (c % 3 == 0)
-            snap_buf[0xB] = (u8)PL->f170; /* +0xB equal to +0x170: no func_8002EE90 */
+            snap_buf[0xB] = (u8)PL->f170; /* +0xB equal to +0x170: no Pool_apply_flags */
         twist_on = (c % 7 == 0);
         twist_snapB = (u8)rng();
         twist_f170 = (c % 2) ? twist_snapB : (u8)rng();
@@ -220,7 +220,7 @@ void functest_Start_reset_player_if_changed(void) {
     D_800B5320[0] = 0x10;
     shape(0);
     FT_CHECK(run_case(0) && wantn == 0 && evn == 0);
-    /* the signed load of +0x170: equal bytes >= 0x80 still call func_8002EE90 */
+    /* the signed load of +0x170: equal bytes >= 0x80 still call Pool_apply_flags */
     fill();
     D_800B5320[0] = 0x10;
     shape(1);

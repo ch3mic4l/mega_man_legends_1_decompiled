@@ -83,7 +83,7 @@ extern u32 St1a_watch_previous_pool_40, St1a_watch_previous_pool_20, St1a_watch_
 /* The same function as st00's Stg_watch_update, st13's Stg_watch_update, st1d's Stg_watch_update and st09's Stg_watch_update (identical asm under masking of the relocations; include/ovl/stgwatch.h). Walks the record's watch list (StgWatchArea `list`, the word +0x14; entries StgWatch up to the one whose first halfword is -1) with the pairs of bytes St1a_watch_spawn_pairs
  * (a slot number of the entry's targets, a code; the list ends at a code of 0xFF, the first code is St1a_watch_first_spawn_id, which is 0xFF for an empty list):
  *   - an entry whose key is the area's `key` (the record's signed byte +0x1C): for each pair whose code names one of the four pad classes and whose bit changed
- *     (set in the copy and different now: the bit 31 - (code & 0x1F)), the flag number at +0x14 of the entry's target record `slot` is set (func_8001DA8C);
+ *     (set in the copy and different now: the bit 31 - (code & 0x1F)), the flag number at +0x14 of the entry's target record `slot` is set (Sce_flag_set);
  *   - another entry, when the player's cell is inside its box ((x >> 9) - x0 below w, same for z): the area's `current` (the record's word +0x18) = the entry's address and
  *     its byte +8 = 2 and, unless byte +0x1C is -1 or St1a_watch_first_spawn_id is 0xFF, for each pair of a class: the object func_80036294(code) is
  *     set to state 2 and its handler called, or, when the bit changed, the flag set as above. The handler is picked from the scratchpad tables
@@ -117,7 +117,7 @@ void Stg_watch_update(StgRec *rec) {
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                                     break;
                                 }
                                 object->f08 = 2;
@@ -132,7 +132,7 @@ void Stg_watch_update(StgRec *rec) {
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                                     break;
                                 }
                                 object->f08 = 2;
@@ -147,7 +147,7 @@ void Stg_watch_update(StgRec *rec) {
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                                     break;
                                 }
                                 object->f08 = 2;
@@ -162,7 +162,7 @@ void Stg_watch_update(StgRec *rec) {
                                 work_a = *code & 0x1F;
                                 if ((work_b & ((1u << 31) >> work_a)) != 0) {
                                     code += 2;
-                                    func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                                    Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                                     break;
                                 }
                                 object->f08 = 2;
@@ -188,7 +188,7 @@ void Stg_watch_update(StgRec *rec) {
                         work_b = (Pool_class20_in_use ^ St1a_watch_previous_pool_20) & St1a_watch_previous_pool_20;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
-                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                            Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                         }
                         code += 2;
                         break;
@@ -196,7 +196,7 @@ void Stg_watch_update(StgRec *rec) {
                         work_b = (Pool_class40_in_use[0] ^ St1a_watch_previous_pool_40) & St1a_watch_previous_pool_40;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
-                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                            Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                         }
                         code += 2;
                         break;
@@ -204,7 +204,7 @@ void Stg_watch_update(StgRec *rec) {
                         work_b = (Pool_class60_in_use ^ St1a_watch_previous_pool_60) & St1a_watch_previous_pool_60;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
-                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                            Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                         }
                         code += 2;
                         break;
@@ -212,7 +212,7 @@ void Stg_watch_update(StgRec *rec) {
                         work_b = (Pool_classE0_in_use ^ St1a_watch_previous_pool_e0) & St1a_watch_previous_pool_e0;
                         work_a = *code & 0x1F;
                         if ((work_b & ((1u << 31) >> work_a)) != 0) {
-                            func_8001DA8C(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
+                            Sce_flag_set(*(u32 *)(PS1_P(u8, ent->targets) + (s8)*slot * 24 + 0x14));
                         }
                         code += 2;
                         break;
@@ -281,7 +281,7 @@ void Stg_watch_update(StgRec *rec) {
 #define OH(o, off) (*(u16 *)((o) + (off)))
 /* Spawns objects from the list the word at +0x18 points to (hdr = that address, entries from
  * hdr->list, until an entry with id == -1). For each entry with Sce_flag_test(flag) == 0, by cls:
- * 0x20 allocates with Pool_take_class20_actor, 0x40 with Pool_take_class40_actor, 0x60 with func_80031518, 0xE0 with
+ * 0x20 allocates with Pool_take_class20_actor, 0x40 with Pool_take_class40_actor, 0x60 with Pool_take_class60_actor, 0xE0 with
  * Pool_take_classE0_object; other classes are skipped. A non-NULL object is filled from the entry (which
  * fields depends on the class) and the pair (entry index, the object's byte +1) is appended at
  * St1a_watch_spawn_pairs. After the loop: the next pair slot gets -1 and 0xFF, the byte at +0x1C =
@@ -325,7 +325,7 @@ void Stg_watch_spawn_list(StgRec *record) {
                     break;
                 }
                 case 0x60: {
-                    u8 *o = func_80031518();
+                    u8 *o = Pool_take_class60_actor();
                     if (o != 0) {
                         u32 code;
                         s32 t;
@@ -403,7 +403,7 @@ void MainGate_init_quad_actor_transform(StgRec *actor, void *unused, void *sub_d
     MainGateQuadTransform *transform = sub_data;
 
     actor->f00 |= 6;
-    func_8002F9C4((u8 *)actor, &actor->f03);
+    Table_lookup_entry_stage((u8 *)actor, &actor->f03);
     actor->f40 = 0x808080;
     transform->f00 = 0;
     transform->scale_y = 0x1000;
@@ -781,12 +781,12 @@ void MainGate_draw_timed_red_quad(StgRec *actor, StgRec *linked) {
     packet[8] = 8;
 }
 
-/* fx = func_80031618(); when non-NULL: flag = 1, kind = 0x1C, f3 = 0, f0C = rec f01, f0D = rec
+/* fx = Pool_take_small_effect(); when non-NULL: flag = 1, kind = 0x1C, f3 = 0, f0C = rec f01, f0D = rec
  * f03. */
 void MainGate_spawn_kind_1C_effect(StgRec *record) {
     StgFx *spawned;
 
-    spawned = (StgFx *)func_80031618();
+    spawned = (StgFx *)Pool_take_small_effect();
     if (spawned != NULL) {
         ((ObjHdr *)spawned)->flag = 1;
         ((ObjHdr *)spawned)->kind = 0x1C;
@@ -812,7 +812,7 @@ void Stg_object_matrix_step(ObjHdr *header) {
     switch (record->f08) {
     case 0:
         record->f00 |= 6;
-        func_8002F9C4((u8 *)record, &record->f03);
+        Table_lookup_entry_stage((u8 *)record, &record->f03);
         record->f40 = 0x808080;
         record->f08++;
         /* fallthrough */
@@ -982,7 +982,7 @@ void Stg_obj_squash_init(StgRec *record) {
 }
 
 /* When Sce_flag_test(0x7B1) != 0 and the word at +0x44 equals Map_cell_tile(player pos): f08 = 2,
- * f0B = 0x10, func_8001DA8C(0x7B2), func_8001A050(0x105, &f38). */
+ * f0B = 0x10, Sce_flag_set(0x7B2), Sound_queue_command_at(0x105, &f38). */
 /* FAKEMATCH(frame-pad): the unused pad[14] gives the original's 80 B frame (sp+16..71 unused); its frame siblings are in other overlays (refused 2026-11-04, 2026-11-07: same-file sibling only) */
 void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
     /* unused frame slot shared with the sibling functions st09:Stg_door_open_on_flag_7B1_at_tile, st09:Stg_door_open_on_flag_7B1_at_tile_b, st0e:Stg_door_open_on_flag_7B1_at_tile (in other stage overlays): the same 80 B frame, registers saved at sp+72/76, unused local area sp+16..71 */
@@ -991,8 +991,8 @@ void Stg_door_open_on_flag_7B1_at_tile(StgRec *rec) {
     if ((Sce_flag_test(0x7B1U) != 0) && (*(u32 *)((u8 *)rec + 0x44) == Map_cell_tile((s16 *)&((PL_WORK *)D_800B51B0)->pos))) { /* PS1-layout: word over f44/f46 */
         rec->f08 = 2;
         rec->f0B = 0x10;
-        func_8001DA8C(0x7B2U);
-        func_8001A050(0x105, &rec->f38);
+        Sce_flag_set(0x7B2U);
+        Sound_queue_command_at(0x105, &rec->f38);
     }
 }
 
@@ -1025,7 +1025,7 @@ void Stg_obj_squash_x_hide(StgRec *door) {
  * (0x7B0 clear): the setup runs when the word at +0x44 != Map_cell_tile(D_800B51C4), followed by
  * Sce_flag_clear(0x7B1). Setup: f0B = 0x10; the matrix words at +0x18, +0x20, +0x28 = 0x1000, +0x1C
  * and +0x24 = 0, then the halfword at +0x18 = 0; f08 = (u8)(f08 + 1); RotMatrixY((s32)f0C << 10)
- * on the matrix at +0x18; f00 |= 2; func_8001DA8C(0x7B2); func_8001A050(0x106, &f38). */
+ * on the matrix at +0x18; f00 |= 2; Sce_flag_set(0x7B2); Sound_queue_command_at(0x106, &f38). */
 void Stg_obj_regrow_start_on_flags(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
@@ -1045,8 +1045,8 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
             r->f08 = n;
             RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
             r->f00 = (r->f00 | 2);
-            func_8001DA8C(0x7B2U);
-            func_8001A050(0x106, &r->f38);
+            Sce_flag_set(0x7B2U);
+            Sound_queue_command_at(0x106, &r->f38);
         }
     } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
         /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
@@ -1065,8 +1065,8 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
         r->f08 = n;
         RotMatrixY((s32)((u32)rot << 10), (MATRIX *)((u8 *)r + 0x18) /* PS1-layout */);
         r->f00 = (r->f00 | 2);
-        func_8001DA8C(0x7B2U);
-        func_8001A050(0x106, &r->f38);
+        Sce_flag_set(0x7B2U);
+        Sound_queue_command_at(0x106, &r->f38);
         Sce_flag_clear(0x7B1U);
     }
 }
@@ -1148,7 +1148,7 @@ void Stg_spawn_pass(void) {
                                     obj->f00 = 5;
                                     obj->f02 = 0x2F;
                                     obj->f03 = PS1_P(StgSpawnRow, rows)[row].kind[which] >> 4;
-                                    func_8002F9C4((u8 *)obj, &obj->f03);
+                                    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
                                     obj->f0C = PS1_P(StgSpawnRow, rows)[row].kind[which] & 0xF;
                                     obj->f0D = count;
                                     tile_pos = IDX_TILES[tile_index].tile.pos;
@@ -1191,7 +1191,7 @@ void MainGate_step_kind_31_vertical_effect(ObjHdr *header) {
  * Variant zero starts with a vertical offset of 0x100. */
 void MainGate_init_kind_31_vertical_effect(StgRec *actor, void *unused_scene, void *unused_subrecord) {
     actor->f00 |= 6;
-    func_8002F9C4((u8 *)actor, NULL);
+    Table_lookup_entry_stage((u8 *)actor, NULL);
     actor->f40 = 0x808080;
     if (actor->f03 == 0) {
         actor->f38.y = 0x100;
@@ -1743,11 +1743,11 @@ void MainGate_set_companion_scale_and_yaw(StgRec *record) {
 }
 
 /* The common part of every kind-0x36 init (all eight St1a_kind_36_tile_pair_init_subtypes variants call it): f00 |= 6, registers the record in the stage bank
- * (func_8002F9C4), colour f40 = 0x808080, f0E = 0x20, then f08 = 1 with f09, state and f0B cleared. Same family as
+ * (Table_lookup_entry_stage), colour f40 = 0x808080, f0E = 0x20, then f08 = 1 with f09, state and f0B cleared. Same family as
  * MainGate_init_kind_37_common. */
 void MainGate_init_kind_36_common(StgRec *record) {
     record->f00 |= 6;
-    func_8002F9C4((u8 *)record, NULL);
+    Table_lookup_entry_stage((u8 *)record, NULL);
     record->f40 = 0x808080;
     record->f0E = 0x20;
     record->f08 = 1;
@@ -1913,14 +1913,14 @@ void MainGate_init_kind_37_particle_source(StgFx *h) {
     record->f02 = 0x16;
     record->f03 = 0;
     record->f00 |= 6;
-    func_8002F9C4((u8 *)record, &record->f03);
+    Table_lookup_entry_stage((u8 *)record, &record->f03);
     record->f02 = 0x37;
     record->f03 = 2;
     record->f40 = 0x2808080;
     MainGate_spawn_kind_37_variant_3_partner(record);
     slot = 0;
     do {
-        particle = (StgFx *)func_80031618();
+        particle = (StgFx *)Pool_take_small_effect();
         if (particle != NULL) {
             particle->kind = 1;
             particle->f2 = 0x18;
@@ -1943,7 +1943,7 @@ void MainGate_init_kind_37_variant_3(StgFx *effect) {
     record->f02 = 0x16;
     record->f03 = 1;
     record->f00 |= 6;
-    func_8002F9C4((u8 *)record, &record->f03);
+    Table_lookup_entry_stage((u8 *)record, &record->f03);
     record->f02 = 0x37;
     record->f03 = 3;
     record->f40 = 0x2C808080;

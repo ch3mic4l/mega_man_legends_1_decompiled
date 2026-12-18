@@ -1,6 +1,6 @@
 /* DATA-OK: synthetic shell record in ps1ram; assembly-derived callback trace. */
 /* shl_07 Shl07_initialize_attraction (state 0 of the attraction shell), FAKEMATCH(frame-pad): Nearobj_mask_clear gets f0D sign-extended (lb), then
- * f0B = 0 and f08 + 1 are stored, then func_8001A050(0x12B, &pos) runs; every other byte of the record is left as it was. Two f0D
+ * f0B = 0 and f08 + 1 are stored, then Sound_queue_command_at(0x12B, &pos) runs; every other byte of the record is left as it was. Two f0D
  * values (positive and negative) and f08 = 0xFF (wraps to 0) cover the byte widths. */
 #include "functest.h"
 #include "wraps.h"
@@ -30,7 +30,7 @@ void functest_shl_07_Shl07_initialize_attraction(void) {
     u8 saved[SIZE], expected[SIZE];
     unsigned m, s, i;
     memcpy(saved, ps1ram + REC, SIZE);
-    ft_gen_hook = hook; ft_hook_func_8001A050 = sound;
+    ft_gen_hook = hook; ft_hook_Sound_queue_command_at = sound;
     for (m = 0; m < 2; m++) for (s = 0; s < 2; s++) {
         for (i = 0; i < SIZE; i++) expected[i] = (u8)(i * 7u + m * 3u + s + 1u);
         expected[0x0D] = masks[m]; expected[0x08] = states[s];
@@ -42,6 +42,6 @@ void functest_shl_07_Shl07_initialize_attraction(void) {
         FT_CHECK(nevents == 2 && memcmp(events, want, sizeof(want)) == 0);
         FT_CHECK(memcmp(ps1ram + REC, expected, SIZE) == 0);
     }
-    ft_gen_hook = NULL; ft_hook_func_8001A050 = NULL;
+    ft_gen_hook = NULL; ft_hook_Sound_queue_command_at = NULL;
     memcpy(ps1ram + REC, saved, SIZE);
 }

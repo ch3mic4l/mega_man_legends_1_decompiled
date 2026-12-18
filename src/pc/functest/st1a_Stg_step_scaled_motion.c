@@ -109,7 +109,7 @@ void functest_st1a_Stg_step_scaled_motion(void) {
     static const unsigned edges[]={0,1,2047,2048,2304,4096,32767,32768,65535};
     static const unsigned heights[]={32768,63535,63536,65535,0,1,32767,63534};
     u8 saved[SIZE],saved_table[TSIZE],saved_player[0x600]; s8 saved_difficulty=Game_stage_mode; unsigned i;
-    FtGenHook *old=ft_gen_hook,*old_debris=ft_hook_debris; FtSound *old_sound=ft_hook_func_8001A050;
+    FtGenHook *old=ft_gen_hook,*old_debris=ft_hook_debris; FtSound *old_sound=ft_hook_Sound_queue_command_at;
     FtRotY *old_rotate=ft_hook_RotMatrixY; FtScaleMat *old_scale=ft_hook_ScaleMatrix;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(saved_table,ps1ram+TABLE,TSIZE); memcpy(saved_player,D_800B51B0,0x600);
     for(seed=0;seed<65536;seed++) {
@@ -124,9 +124,9 @@ void functest_st1a_Stg_step_scaled_motion(void) {
         actor=expect; table=expect_tables; player=expect_player; logp=&wanted; model();
         memcpy(ps1ram+BASE,initial,SIZE); memcpy(ps1ram+TABLE,tables,TSIZE); memcpy(D_800B51B0,initial_player,0x600); Game_stage_mode=(s8)mode(); memset(&actual,0,sizeof actual);
         actor=ps1ram+BASE; table=ps1ram+TABLE; player=D_800B51B0; logp=&actual;
-        ft_gen_hook=hook; ft_hook_debris=hook; ft_hook_func_8001A050=sound; ft_hook_RotMatrixY=rotate; ft_hook_ScaleMatrix=scale;
+        ft_gen_hook=hook; ft_hook_debris=hook; ft_hook_Sound_queue_command_at=sound; ft_hook_RotMatrixY=rotate; ft_hook_ScaleMatrix=scale;
         st1a__Stg_step_scaled_motion((StgRec *)(actor+REC));
-        ft_gen_hook=old; ft_hook_debris=old_debris; ft_hook_func_8001A050=old_sound; ft_hook_RotMatrixY=old_rotate; ft_hook_ScaleMatrix=old_scale;
+        ft_gen_hook=old; ft_hook_debris=old_debris; ft_hook_Sound_queue_command_at=old_sound; ft_hook_RotMatrixY=old_rotate; ft_hook_ScaleMatrix=old_scale;
         FT_CHECK(memcmp(expect,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(expect_tables,ps1ram+TABLE,TSIZE)==0);
         FT_CHECK(memcmp(expect_player,D_800B51B0,0x600)==0); FT_CHECK(expect_difficulty==Game_stage_mode); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
     }

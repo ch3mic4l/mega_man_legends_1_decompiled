@@ -48,10 +48,10 @@ def test_array_extern_is_clean():
 def test_stage_lookup_only_uses_one_byte_of_its_key():
     prefix = "void indexed(u8 *rec, u8 *key) { rec[0] = key[1]; }\n"
     for call, expected in [
-        ("func_8002F9C4((u8 *)r, (u8 *)&r->f0C)", 0),
+        ("Table_lookup_entry_stage((u8 *)r, (u8 *)&r->f0C)", 0),
         ("indexed((u8 *)r, (u8 *)&r->f0C)", 1),
-        ("func_8002F9C4((u8 *)&r->f0C, 0)", 1),
-        ("func_8002F9C4((u8 *)r, (u8 *)&r->f0C + 1)", 1),
+        ("Table_lookup_entry_stage((u8 *)&r->f0C, 0)", 1),
+        ("Table_lookup_entry_stage((u8 *)r, (u8 *)&r->f0C + 1)", 1),
     ]:
         text = prefix + "void f(StgRec *r) {\n    " + call + ";\n}\n"
         hits = [h for h in lint(text, funcs=["f"]) if "field's address as a byte pointer" in h]
@@ -70,7 +70,7 @@ def test_stage_lookup_only_uses_one_byte_of_its_key():
     "PS1_P(s32, addr + 0x1C), PS1_P(s16, addr + 0x14) /* PS1-layout */",
 ])
 def test_indexed_motion_callee_rejects_cast_arguments_even_when_tagged(args):
-    hits = lint("void f(void) {\n    func_80030150(" + args + ");\n}\n")
+    hits = lint("void f(void) {\n    Math_round_fixed_to_s16(" + args + ");\n}\n")
     assert sum("[3e]" in h for h in hits) == 1
 
 
@@ -78,10 +78,10 @@ def test_indexed_motion_callee_accepts_array_members_and_local_arrays():
     text = """void f(StgMotionArr *r) {
     s32 fix[3];
     s16 pos[3];
-    func_80030150(r->fix.values, r->pos.values);
-    func_80030150(((StgMotionArr *)r)->fix.values,
+    Math_round_fixed_to_s16(r->fix.values, r->pos.values);
+    Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values,
                   ((StgMotionArr *)r)->pos.values);
-    func_80030150(fix, pos);
+    Math_round_fixed_to_s16(fix, pos);
 }
 """
     assert not any("[3e]" in h for h in lint(text))
@@ -89,7 +89,7 @@ def test_indexed_motion_callee_accepts_array_members_and_local_arrays():
 
 def test_indexed_motion_scalar_coordinate_addresses_still_fail_extent_check():
     text = extentlint.SELFTEST_PRELUDE + """void f(Mv *m) {
-    func_80030150(&m->fix.x, &m->pos.x); /* PS1-layout */
+    Math_round_fixed_to_s16(&m->fix.x, &m->pos.x); /* PS1-layout */
 }
 """
     assert sum("[3d]" in h for h in lint(text)) == 2
@@ -97,10 +97,10 @@ def test_indexed_motion_scalar_coordinate_addresses_still_fail_extent_check():
 
 def test_indexed_motion_guard_checks_each_call_and_ignores_comments():
     text = """void f(void) {
-    /* func_80030150((s32 *)&x, (s16 *)&y); */
-    func_80030150(fix, pos);
-    func_80030150(fix, (s16 *)&p); /* PS1-layout */
-    func_80030150((s32 *)&v, pos);
+    /* Math_round_fixed_to_s16((s32 *)&x, (s16 *)&y); */
+    Math_round_fixed_to_s16(fix, pos);
+    Math_round_fixed_to_s16(fix, (s16 *)&p); /* PS1-layout */
+    Math_round_fixed_to_s16((s32 *)&v, pos);
 }
 """
     assert sum("[3e]" in h for h in lint(text)) == 2

@@ -32,9 +32,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_60_handlers[], St05_effect_kind_handlers[], St05_pool_C0_handlers[], St05_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern u32 St05_entry_backdrop_lists[], St05_entry_spawn_lists[], St05_entry_scratchpad50_words[], St05_entry_environment_indices[];
@@ -49,7 +49,7 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
@@ -64,7 +64,7 @@ void Stg_run_row_handler(StgHdlRec *arg0);
 void St05_idle_shared_title_cue(TitleCtl *arg0);
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
@@ -127,7 +127,7 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
@@ -140,7 +140,7 @@ void St05_step_cursor_cue_scripts(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 extern u8 Pool_class80_records[];
 extern u8 St05_intro_pool_release_spawn_record[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
@@ -184,7 +184,7 @@ s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -209,7 +209,7 @@ void St05_scene_cue_message_78_then_fade(TitleCtl *h);
 void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 extern s32 St05_message_78_scene_cues;
 void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
@@ -271,7 +271,7 @@ void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
@@ -280,7 +280,7 @@ extern u32 St05_hopper_b_handlers[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 St05_hopper_b_collision_bounds[];
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_C644(StgRec *h);
@@ -372,7 +372,7 @@ extern u8 St05_near_walk_speeds[];
 extern u32 St05_mode_object_handlers[];
 void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 St05_mode_object_mode_handlers[];
-void func_80031824(u8 *);
+void Pool_defer_class20_free(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -398,7 +398,7 @@ void St05_init_mode_actor_anim_9(StgRec *arg0);
 void St05_step_actor_walk_hold_turn(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 St05_actor_slot_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
@@ -529,7 +529,7 @@ STATIC_ASSERT(sizeof(St05Start) == 8, st05start_size);
 STATIC_ASSERT(sizeof(St05Sub) == 0x28, st05sub_size);
 extern St05Start St05_kind0_object_starts[];
 /* Kind handler 0 of the stage object's step driver St05_step_phase_object_frame (St05_phase_object_handlers[0]), the set-up run: o is the object record, s its sub-block at +0x328. It sets the
- * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper func_8002F9C4, and fills the record's position (+0x14, from the start entry
+ * sub-block's counters, calls Chase_init on +0x28 and the bank wrapper Table_lookup_entry_stage, and fills the record's position (+0x14, from the start entry
  * St05_kind0_object_starts[+0xC], 8 bytes each), its 16.16 copies (+0x1C..+0x24), the colour and the height-derived +0x6E/+0xB0/+0xB2 (the record at +0x2's byte +8, times 16).
  * FUNCTIONAL: 41 lines differ from the target (the loads of the start entry are scheduled earlier; permuter 10 minutes, best 1695 on its own context). Equivalence
  * test: src/pc/functest/st05_St05_init_kind0_stage_object.c. */
@@ -561,7 +561,7 @@ typedef void St05PhaseFn(u8 *, u16 *);
  * +0xA7 is -1, 2 -> 3 then), runs the phase handler St05_phase_object_mode_handlers[+9], and on the phase-change bit moves the phase on (0 and 2: 3 on hold else 1; 1: 3 on hold else 2; 3: the
  * counter +8 = 2 and phase 0; else only +0xA = 0) and clears the bit. */
 void St05_step_phase_object_modes(u8 *rec, u8 *sub);
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 /* Applies the damage word of the sub-block to the object: with a nonzero amount (low 24 bits of +0x20) and a hurting kind (0x18000000) the hit points +0x6E go down by the
  * amount (the old value to +0xB2; at or below zero the flags get bit 9 and bit 0 set, bits 1, 5, 6 and 7 cleared), the effect 0xA0 starts at the position and the colour +0x15E
  * becomes 0x7FFF; a nonzero amount of another kind starts the effect 0xA3; either way flag bit 2 is set. With a zero amount flag bit 2 is cleared. */
@@ -821,7 +821,7 @@ void Stg_run_state_clear_f48(ObjHdr *h);
 void St05_step_actor_flag_670_wait(StgRec *arg0);
 void Stage_idx_damage_hit_mask(s32 a, s32 b);
 s32 St05_finish_scene_from_flags(void);
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 extern u8 Camera_eye_object[]; /* an object record (PS1-layout) */
 extern s16 St05_scene_670_tile_points[]; /* 8-byte entries */
 /* Three tables of 0x20 bytes of 8-byte entries (PS1-layout); the three halfwords of an entry are read through three symbols (St05_scene_670_camera_yaws/pitches/distances) as the original does: one array
@@ -831,7 +831,7 @@ extern u8 St05_scene_670_camera_yaws[], St05_scene_670_camera_pitches[], St05_sc
 /* Per frame: a switch on f09 (cases 0 to 20), advancing f09 by 1 as each step finishes. Case 0
  * waits for func_80042238(player) nonzero and Camera_is_blending() == 0; case 1 stores the record's
  * f38 position and a table entry (St05_scene_670_camera_yaws/pitches/distances, indexed by f0E and f03) as 16.16 values into
- * the object at Camera_eye_object; case 4 gets a record from func_80031618() and, when it is non-NULL, fills it as an effect;
+ * the object at Camera_eye_object; case 4 gets a record from Pool_take_small_effect() and, when it is non-NULL, fills it as an effect;
  * the later cases wait on D_800987B0[0], player fA7 < 0 or D_80098A58 mask 0x08000000 and call
  * Player_post_request, St05_finish_scene_from_flags and Sce_flag_test(0x671 / 0x672) checks. Cases 7 and 15 call
  * Actor_work_clear(player), set mask 0x02 in the player's f00, then Pool_defer_classE0_free(rec) and
@@ -880,7 +880,7 @@ void St05_step_scene_670(StgRec *record) {
         }
         break;
     case 4:
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
@@ -892,11 +892,11 @@ void St05_step_scene_670(StgRec *record) {
                 Stage_idx_damage_hit_mask(Map_cell_tile((s16 *)&record->f38) | 0xF0000, 0x2710);
             } else if (record->f03 == 1) {
                 Stage_idx_damage_hit_mask(Map_cell_tile((s16 *)&record->f38) | 0xF0000, 0x2710);
-                func_8001DA8C(0x671);
+                Sce_flag_set(0x671);
             } else if (record->f03 == 2) {
                 /* NEEDED (formlint): cast `(s8)` removed (expression): 1 differing line. */
                 Stage_idx_damage_hit_mask(Map_cell_tile(St05_scene_670_tile_points + (s8)record->f0E * 4) | 0xF0000, 0x2710);
-                func_8001DA8C(0x672);
+                Sce_flag_set(0x672);
             }
             St05_finish_scene_from_flags();
             STG_SET_HALF_PAIR_WORD(record->vel_x, record->vel_y, PS1_A(fx));
@@ -955,9 +955,9 @@ void St05_step_scene_670(StgRec *record) {
         if (!(D_80098A58 & 0x08000000)) {
             kind = record->f03;
             if (kind == 1) {
-                func_8001DA8C(0x671);
+                Sce_flag_set(0x671);
             } else if (record->f03 == 2) {
-                func_8001DA8C(0x672);
+                Sce_flag_set(0x672);
             }
             St05_finish_scene_from_flags();
             record->f09 = record->f09 + 1;
@@ -1004,7 +1004,7 @@ s32 St05_finish_scene_from_flags(void) {
         } else {
             Scene_add_fade_step(4);
         }
-        func_8001DA8C(0x205);
+        Sce_flag_set(0x205);
         Sce_flag_select_in_group(0x2E6);
     } else {
         Scene_add_fade_step(8);
@@ -1012,7 +1012,7 @@ s32 St05_finish_scene_from_flags(void) {
     }
     Sce_flag_clear(0x7E0);
     Sce_flag_clear(0x236);
-    func_8001DA8C(0x206);
+    Sce_flag_set(0x206);
     D_800C1B88 = 1;
     return 1;
 }
@@ -1044,7 +1044,7 @@ STATIC_ASSERT(STG_OFF(St05TurnedModelRec, colour) == 0x40, st05_turned_colour);
 STATIC_ASSERT(STG_OFF(St05TurnedModelRec, f48) == 0x48, st05_turned_tail);
 
 /* Init step of the stage object St05_dispatch_tossed_interaction_object runs (sub-state 0 of its mode table St05_tossed_interaction_object_handlers): marks the record live and registered (bits 1 and 2 of the flag byte), looks its
- * entry up with func_8002F9C4 (the address of byte +3 as the key), resets the matrix at +0x18 to the identity turned about Y by the signed byte f0F in 1/4 turns (f0F << 10)
+ * entry up with Table_lookup_entry_stage (the address of byte +3 as the key), resets the matrix at +0x18 to the identity turned about Y by the signed byte f0F in 1/4 turns (f0F << 10)
  * and scaled by 0x200 on each axis (St05_scale_model_matrix_0x200), sets the colour word f40 to grey 0x808080 and the handler table f10 to St05_turned_model_object_reach_box, clears the halfwords f48..f4E and the
  * two state bytes, and moves the record to mode 1. */
 /* FAKEMATCH(ps1-split, frame-pad, edited body): named matrix/halfword split stores (11-19); unused frame slot of sibling Stg_step_aimed_signal refused for MATCHING (11-07). Per-kind view spans the real matrix, colour and tail fields of this 0x50-byte class-E0 record. */
@@ -1055,7 +1055,7 @@ void St05_init_turned_model_object(StgRec *obj) {
     s32 pad[4]; /* unused: the original's frame is 16 bytes larger than the C needs */
 
     obj->f00 |= 6;
-    func_8002F9C4((u8 *)obj, &obj->f03);
+    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
     /* Matching: halfword matrix-member stores, including clearing the alignment padding, change 12 listing lines and grow this function from 168 to 188 bytes. */
     PS1_SET_HALF_PAIR_WORD(m->m[0][0], m->m[0][1], 0x1000); /* PS1-layout */
     PS1_SET_HALF_PAIR_WORD(m->m[0][2], m->m[1][0], 0); /* PS1-layout */

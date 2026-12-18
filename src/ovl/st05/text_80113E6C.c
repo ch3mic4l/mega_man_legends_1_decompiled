@@ -31,9 +31,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_60_handlers[], St05_effect_kind_handlers[], St05_pool_C0_handlers[], St05_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern u32 St05_entry_backdrop_lists[], St05_entry_spawn_lists[], St05_entry_scratchpad50_words[], St05_entry_environment_indices[];
@@ -48,7 +48,7 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
@@ -63,7 +63,7 @@ void Stg_run_row_handler(StgHdlRec *arg0);
 void St05_idle_shared_title_cue(TitleCtl *arg0);
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
@@ -126,7 +126,7 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
@@ -139,7 +139,7 @@ void St05_step_cursor_cue_scripts(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 extern u8 Pool_class80_records[];
 extern u8 St05_intro_pool_release_spawn_record[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
@@ -183,7 +183,7 @@ s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -208,7 +208,7 @@ void St05_scene_cue_message_78_then_fade(TitleCtl *h);
 void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 extern s32 St05_message_78_scene_cues;
 void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
@@ -270,7 +270,7 @@ void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
@@ -279,7 +279,7 @@ extern u32 St05_hopper_b_handlers[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 St05_hopper_b_collision_bounds[];
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_C644(StgRec *h);
@@ -371,7 +371,7 @@ extern u8 St05_near_walk_speeds[];
 extern u32 St05_mode_object_handlers[];
 void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 St05_mode_object_mode_handlers[];
-void func_80031824(u8 *);
+void Pool_defer_class20_free(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -397,7 +397,7 @@ void St05_init_mode_actor_anim_9(StgRec *arg0);
 void St05_step_actor_walk_hold_turn(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 St05_actor_slot_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
@@ -589,13 +589,13 @@ extern u32 St05_paired_throw_object;
 void St05_step_companion_handoff(StgRec *actor) {
     StgRec *companion;
 
-    func_80031824((u8 *)actor);
+    Pool_defer_class20_free((u8 *)actor);
     /* NEEDED: caching actor->f33C changes 14 listing lines (156 -> 144 B). */
     PS1_P(StgRec, actor->f33C)->f08 = 2;
     companion = PS1_P(StgRec, actor->f33C);
     PS1_FN(ObjCall, (PS1_P(u32, (PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58))))[companion->f02]))[companion->f04])((ObjHdr *)companion);
     if (PS1_P(StgRec, actor->f33C)->f0F & 0x40) {
-        func_800318D8(PS1_P(u8, St05_paired_throw_object));
+        Pool_defer_class60_free(PS1_P(u8, St05_paired_throw_object));
     }
 }
 
@@ -712,7 +712,7 @@ void St05_step_chase_approach(StgRec *actor) {
         if (((s16)St05_route_walk_speeds[0] >> 1) < speed) {
             actor->vel_x = speed - actor->accel_x;
         }
-        func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
         return;
     case 2:
 face:
@@ -724,7 +724,7 @@ face:
     case 3:
         turn = func_80031BEC((SVECTOR *)&actor->pos, &sub->target, actor->f56, actor->f66);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
-        func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
         if ((s16)turn == 0) {
             sub->flags |= 1;
             PS1_P(u8, sub->comp)[0xE] &= 0xFB;
@@ -768,14 +768,14 @@ void St05_step_chase_retreat(StgRec *actor) {
         if (((s16)St05_route_walk_speeds[0] >> 1) < speed) {
             actor->vel_x = speed - actor->accel_x;
         }
-        func_8002FEA4((u8 *)actor, -actor->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)actor, -actor->vel_x, 0, 0);
         return;
     case 2:
 chase:
         ang = actor->f56;
         turn = func_80031BEC((SVECTOR *)&actor->pos, &sub->target, (ang + 0x800) & 0xFFF, actor->f66);
         actor->f56 = (actor->f56 + turn) & 0xFFF;
-        func_8002FEA4((u8 *)actor, -actor->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)actor, -actor->vel_x, 0, 0);
         if ((s16)turn == 0) {
             sub->flags |= 1;
             PS1_P(u8, sub->comp)[0xE] &= 0xFB;
@@ -817,7 +817,7 @@ void St05_step_chase_timed_wait(StgRec *obj) {
 }
 
 
-/* Switch on state, sub = the record at +0x308. 0: state = 1, fAC = 5, sub f08 = 0, f308 &= 0xFEFF; falls into state 1. 1: when St05_route_walk_speeds[f03] / 2 < f44: f44 -= f4C, func_8002FEA4(rec, f44, 0, 0) and return (one step per call, not a loop);
+/* Switch on state, sub = the record at +0x308. 0: state = 1, fAC = 5, sub f08 = 0, f308 &= 0xFEFF; falls into state 1. 1: when St05_route_walk_speeds[f03] / 2 < f44: f44 -= f4C, Actor_move_by_heading(rec, f44, 0, 0) and return (one step per call, not a loop);
  * otherwise state = 2, fAC = 6, f44 = 0, sub f04 = 0xA and falls into state 2. 2: sub f04 counts down, below 0 sets mask 0x01 of f308. */
 void St05_step_actor_brake_forward(StgRec *obj) {
     /* NEEDED (formlint): local `next_speed`: s16 -> s32: 16 differing lines, size 276 -> 264 B. */
@@ -844,7 +844,7 @@ void St05_step_actor_brake_forward(StgRec *obj) {
         if (((s32) ((u32) St05_route_walk_speeds[obj->f03] << 0x10) >> 0x11) < speed) {
             next_speed = speed - obj->accel_x;
             obj->vel_x = next_speed;
-            func_8002FEA4((u8 *) obj, (s32) next_speed, 0, 0);
+            Actor_move_by_heading((u8 *) obj, (s32) next_speed, 0, 0);
             return;
         }
         obj->state = 2;
@@ -862,7 +862,7 @@ void St05_step_actor_brake_forward(StgRec *obj) {
     }
 }
 
-/* As St05_step_actor_brake_forward but state 0 sets f308 |= 0x100 and state 1 calls func_8002FEA4(rec, -f44, 0, 0). */
+/* As St05_step_actor_brake_forward but state 0 sets f308 |= 0x100 and state 1 calls Actor_move_by_heading(rec, -f44, 0, 0). */
 void St05_step_actor_brake_reverse(StgRec *obj) {
     /* NEEDED (formlint): local `next_speed`: s16 -> s32: 16 differing lines, size 280 -> 268 B. */
     s16 next_speed;
@@ -888,7 +888,7 @@ void St05_step_actor_brake_reverse(StgRec *obj) {
         if (((s32) ((u32) St05_route_walk_speeds[obj->f03] << 0x10) >> 0x11) < speed) {
             next_speed = speed - obj->accel_x;
             obj->vel_x = next_speed;
-            func_8002FEA4((u8 *) obj, (s32) -next_speed, 0, 0);
+            Actor_move_by_heading((u8 *) obj, (s32) -next_speed, 0, 0);
             return;
         }
         obj->state = 2;
@@ -987,7 +987,7 @@ void St05_step_route_walk_and_swap(StgRec *obj) {
         if (obj->vel_x < (s16)St05_route_walk_speeds[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
             obj->vel_x = obj->vel_x + obj->accel_x;
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         if (sub->cooldown == 0) {
             if (sub->flags & 0x10) {
                 sub->flags |= 0x21;
@@ -1051,7 +1051,7 @@ void St05_step_route_walk(StgRec *obj) {
         if (obj->vel_x < (s16)St05_route_walk_speeds[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
             obj->vel_x = obj->vel_x + obj->accel_x;
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         return;
     }
 }
@@ -1107,7 +1107,7 @@ void St05_step_route_walk_with_range_gate(StgRec *obj) {
         if (obj->vel_x < (s16)St05_route_walk_speeds[obj->f03]) { /* Signed limit; removing the cast changes 1 listing line. */
             obj->vel_x = obj->vel_x + obj->accel_x;
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         if (sub->cooldown == 0) {
             if ((sub->flags & 0x10) && (u32)obj->f80 <= 0x120000) {
                 sub->flags |= 0x21;
@@ -1202,7 +1202,7 @@ move:
         if (rec->vel_x < (s16)St05_route_walk_speeds[rec->f03]) {
             rec->vel_x = (u16)rec->vel_x + (u16)rec->accel_x;
         }
-        func_8002FEA4((u8 *)rec, -rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, -rec->vel_x, 0, 0);
         break;
     case 4:
 wait:
@@ -1305,7 +1305,7 @@ move:
         if (rec->vel_x < (s16)St05_route_walk_speeds[rec->f03]) {
             rec->vel_x = (u16)rec->vel_x + (u16)rec->accel_x;
         }
-        func_8002FEA4((u8 *)rec, -rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, -rec->vel_x, 0, 0);
         break;
     case 4:
 wait:
@@ -1365,10 +1365,10 @@ void St05_step_actor_timed_release_gate(StgRec *actor) {
 }
 
 void Stage_pickup_drop_first(void *, void *);
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 
-/* State 0: state = 1, fAC = 0xD, f30C = 0x3C, f310 = 0, the record at f33C gets f09 = 2 and its +0xA halfword = 0, f308 &= 0xFEFF; falls into state 1. State 1: the counter at +0x30C counts down; below 0: fx = func_80031618(), and when it is
- * not NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the position at f180. Then func_80031824(rec) when f308 & 0x200; f0E = 0, f0F = 0, f00 &= 0xFC, Stage_pickup_drop_first(rec, &pos). */
+/* State 0: state = 1, fAC = 0xD, f30C = 0x3C, f310 = 0, the record at f33C gets f09 = 2 and its +0xA halfword = 0, f308 &= 0xFEFF; falls into state 1. State 1: the counter at +0x30C counts down; below 0: fx = Pool_take_small_effect(), and when it is
+ * not NULL: kind = 5, f2 = 0x80, f3 = 0x42, f38 = the position at f180. Then Pool_defer_class20_free(rec) when f308 & 0x200; f0E = 0, f0F = 0, f00 &= 0xFC, Stage_pickup_drop_first(rec, &pos). */
 void St05_step_timed_actor_fx_and_drop(StgRec *r) {
     StgFx *fx;
     s16 *sub = (s16 *)((u8 *)r + 0x308); /* PS1-layout: the sub-record at +0x308 (flags +0, counter +4) */
@@ -1388,7 +1388,7 @@ void St05_step_timed_actor_fx_and_drop(StgRec *r) {
         if (sub[2] >= 0) {
             return;
         }
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
@@ -1396,7 +1396,7 @@ void St05_step_timed_actor_fx_and_drop(StgRec *r) {
             fx->f38 = *(StgPos *)r->f180;
         }
         if (*(u16 *)sub & 0x200) {
-            func_80031824((u8 *)r);
+            Pool_defer_class20_free((u8 *)r);
         }
         r->f0E = 0;
         r->f0F = 0;
@@ -1562,7 +1562,7 @@ s32 St05_paired_actor_take_hit(StgRec *obj) {
             PS1_P(u8, obj->f33C)[0xF] |= 1;
             if (obj->f6E <= 0 || (obj->fB2 = obj->f6E, obj->f6E = (u16)obj->f6E - dmg, obj->f6E <= 0)) {
                 if (!(*(s8 *)(PS1_P(u8, obj->f33C) + 0xE) & 0x80)) {
-                    func_8001A050(0xA2, &obj->pos);
+                    Sound_queue_command_at(0xA2, &obj->pos);
                     obj->f09 = 8;
                     STG_SET_BYTE_PAIR(obj->state, obj->f0B, 0, 0);
                     sub->flags = (sub->flags & 0xFFFD) | 4;
@@ -1570,12 +1570,12 @@ s32 St05_paired_actor_take_hit(StgRec *obj) {
                     goto done;
                 }
             }
-            func_8001A050(0xA0, &obj->pos);
+            Sound_queue_command_at(0xA0, &obj->pos);
 done:
             obj->f15E = 0x7FFF;
             PS1_P(StgRec, sub->companion)->f0F |= 2;
         } else {
-            func_8001A050(0xA3, &obj->pos);
+            Sound_queue_command_at(0xA3, &obj->pos);
         }
     }
     return 1;
@@ -1606,22 +1606,22 @@ s32 St05_paired_actor_take_counted_hit(StgRec *obj) {
             left = *(s32 *)((u8 *)obj + 0x35C) - dmg; /* PS1-layout */
             STG_SET_HALF_PAIR_WORD(obj->f35C, obj->f35E, left);
             if (left <= 0 && !(*(s8 *)(PS1_P(u8, obj->f33C) + 0xE) & 0x80)) {
-                func_8001A050(0xA2, &obj->pos);
-                func_8001DA8C(0x605);
+                Sound_queue_command_at(0xA2, &obj->pos);
+                Sce_flag_set(0x605);
                 if (Sce_flag_test(0x610) == 0) {
                     func_80053A08(4, 5);
-                    func_8001DA8C(0x610);
+                    Sce_flag_set(0x610);
                     St05_pair_action_on = 0;
                     St05_pair_check_delay = 8;
                     St05_pair_check_frame = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
                 }
             } else {
-                func_8001A050(0xA0, &obj->pos);
+                Sound_queue_command_at(0xA0, &obj->pos);
             }
             obj->f15E = 0x7FFF;
             PS1_P(StgRec, *(u32 *)(sub + 0x34))->f0F |= 2; /* PS1-layout: companion address */
         } else {
-            func_8001A050(0xA3, &obj->pos);
+            Sound_queue_command_at(0xA3, &obj->pos);
         }
     }
     if (Sce_flag_test(0x605) != 0) {
@@ -1665,7 +1665,7 @@ extern u32 St05_leash_obj_handlers[];
 typedef void StgFnW(StgRec *, u32);
 
 /* Per-frame wrapper of the stage object St05_pool_20_kind_4E_subhandlers names (the st03 Stg_leash_obj_run body): keeps last frame's position, fix and turn (pos2, fix2,
- * rot2), runs the state handler St05_leash_obj_handlers[f08], the shadow (func_8002C8CC, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
+ * rot2), runs the state handler St05_leash_obj_handlers[f08], the shadow (Shadow_queue_actor, size 0xC) while flag bit 1 is set, and from the second frame on func_80032488.
  * The leashed object's per-frame wrapper (entry of St05_pool_20_kind_4E_subhandlers): runs its state table at f08 (slot 0 Stg_leash_obj_init). */
 void Stg_leash_obj_run(ObjHdr *h) {
     /* the record is viewed through a cast at each use (a StgRec * local copy of h: 12 differing lines, 240 -> 252 B) */
@@ -1674,7 +1674,7 @@ void Stg_leash_obj_run(ObjHdr *h) {
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     PS1_FN(StgFn, St05_leash_obj_handlers[((StgRec *)h)->f08])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)h, 0xC, 0x200, 0);
     }
     if (((StgRec *)h)->f0B != 0) {
         func_80032488(h);
@@ -1693,7 +1693,7 @@ void Stg_leash_obj_init(StgRec *rec) {
     rec->f64 = 0x80;
     rec->f00 |= 2;
     rec->f66 = (rand() & 0xF) - 8;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x01800180;
     STG_SET_SCALEZ_COLOUR(rec, 0x180, 0);
     rec->f15E = 0x4210;
@@ -1763,9 +1763,9 @@ reset_state:
 }
 
 /* State 2 of the leashed object's table (slot 0 Stg_leash_obj_init): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_leash_obj_release(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 s32 Map_test_point_outside(StgPos *);
@@ -1780,9 +1780,9 @@ void Stg_leash_obj_hover(StgRec *obj) {
     s16 h;    /* s16: the height is a halfword (the probe's result narrowed); s32 changes 14 lines and shrinks the function from 220 to 212 bytes */
     s32 lift;
 
-    func_8002FEA4((u8 *)obj, obj->vel_x, obj->vel_y, 0);
+    Actor_move_by_heading((u8 *)obj, obj->vel_x, obj->vel_y, 0);
     if (Map_test_point_outside(&obj->pos) != 0) {
-        func_80031824((u8 *)obj);
+        Pool_defer_class20_free((u8 *)obj);
     } else {
         h = func_80048E6C((u8 *)obj);
         lift = St05_ground_height_jitter[*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7];
@@ -1827,7 +1827,7 @@ typedef struct {
 } St05SupportArea;
 PS1_LAYOUT(St05SupportArea, 0x14);
 
-/* Init of a stage object (not known; proposed name Stg_init_support_choice_actor): sets mask 0x02 of f00, func_8002F9C4 (with &f03
+/* Init of a stage object (not known; proposed name Stg_init_support_choice_actor): sets mask 0x02 of f00, Table_lookup_entry_stage (with &f03
  * when f03 != 0), the scale words and colour 0x4210, clears the +0x348 area, places it at pos moved from the fixed-point position
  * (Position_add_rotated_offset, f56, 0x100), f6E/fB0/fB2 = 0x80, f78 = St05_support_choice_collision_bounds, mode 1; then animation 0 and the step St05_update_support_choice_actor. */
 #ifdef NON_MATCHING
@@ -1840,9 +1840,9 @@ void Stg_init_support_choice_actor(StgRec *rec) {
 
     rec->f00 |= 2;
     if (rec->f03 != 0) {
-        func_8002F9C4((u8 *)rec, &rec->f03);
+        Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     } else {
-        func_8002F9C4((u8 *)rec, 0);
+        Table_lookup_entry_stage((u8 *)rec, 0);
     }
     rec->scale_xy = 0x021A021A;
     STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
@@ -1876,9 +1876,9 @@ void Stg_init_support_choice_actor(StgRec *rec) {
 
     rec->f00 |= 2;
     if (rec->f03 != 0) {
-        func_8002F9C4((u8 *)rec, &rec->f03);
+        Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     } else {
-        func_8002F9C4((u8 *)rec, 0);
+        Table_lookup_entry_stage((u8 *)rec, 0);
     }
     rec->scale_xy = 0x021A021A;
     STG_SET_SCALEZ_COLOUR(rec, 0x21A, 0);
@@ -1913,9 +1913,9 @@ void func_80051B68(u8 *, s32, s32, u32);
 /* St05_update_support_choice_actor, the per-frame step of the support-choice actor (St05_support_choice_actor_handlers[1], after its init
  * Stg_init_support_choice_actor, which also runs it once): saves the motion, runs the mode handler St05_support_choice_actor_mode_handlers[f09], resets the
  * mode when the handler asks, then runs the animation and the calls func_8003346C,
- * func_8002C8CC (with mask 0x02 of f00) and func_80051B68. */
+ * Shadow_queue_actor (with mask 0x02 of f00) and func_80051B68. */
 /* fAD = fAC; copies pos to +0x2C, f1C to f34, f20 to +0x38, f24 to +0x3C, f28 to f40 and the position at +0x54 to +0x5C; f15E = 0x4210; the halfword at +0x34A = rand(). Calls St05_support_choice_actor_mode_handlers[f09](rec). When mask 0x01 of the
- * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and that mask cleared. Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAC != fAD, else Actor_anim_step_pose(rec). Scratchpad 0x132 halfword = f352, Actor_pose_build_yaw(rec), func_8002C8CC(rec, 0x30,
+ * halfword at +0x348 is set: f09 = 0, the state halfword = 0 and that mask cleared. Actor_anim_select_no_yaw_pose(rec, fAC, 0) when fAC != fAD, else Actor_anim_step_pose(rec). Scratchpad 0x132 halfword = f352, Actor_pose_build_yaw(rec), Shadow_queue_actor(rec, 0x30,
  * 0x200, 0) when f00 & 2, then func_80051B68(rec, 3, -1, 0). */
 void St05_update_support_choice_actor(StgRec *rec) {
     u8 animation;
@@ -1944,14 +1944,14 @@ void St05_update_support_choice_actor(StgRec *rec) {
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x132)) = rec->f352;
     Actor_pose_build_yaw((u8 *)rec);
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0x30, 0x200, 0);
     }
     func_80051B68((u8 *)rec, 3, -1, 0U);
 }
 
-/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St05_defer_record_3C0_free_6CD0(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
@@ -2021,14 +2021,14 @@ void St05_step_support_choice_actor_face_player(StgRec *obj) {
 
 extern u32 St05_talk_npc_kind_handlers[];
 
-/* Copies pos, fix and rot to pos2, fix2 and rot2. Calls St05_talk_npc_kind_handlers[f03](rec). When f00 & 2: func_8002C8CC(rec, 0x30, 0x200, 0). When f09 != 0: func_80032488(rec), else f09++. */
+/* Copies pos, fix and rot to pos2, fix2 and rot2. Calls St05_talk_npc_kind_handlers[f03](rec). When f00 & 2: Shadow_queue_actor(rec, 0x30, 0x200, 0). When f09 != 0: func_80032488(rec), else f09++. */
 void Stg_kind_dispatch_frame_update(ObjHdr *h) {
     ((StgMove *)h)->pos2 = ((StgMove *)h)->pos;
     ((StgMove *)h)->fix2 = ((StgMove *)h)->fix;
     ((StgMove *)h)->rot2 = ((StgMove *)h)->rot;
     PS1_FN(StgFn, St05_talk_npc_kind_handlers[((StgRec *)h)->f03])((StgRec *)h);
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)h, 0x30, 0x200, 0);
     }
     if (((StgRec *)h)->f09 != 0) {
         func_80032488(h);

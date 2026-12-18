@@ -1,5 +1,5 @@
 /* DATA-OK: patterned synthetic record, scene bytes and source objects; offsets read from the asm.
- * Asm 8010B118 ORs 2 into byte +0 (in the jal delay slot), calls func_8002F9C4(rec, rec + 3),
+ * Asm 8010B118 ORs 2 into byte +0 (in the jal delay slot), calls Table_lookup_entry_stage(rec, rec + 3),
  * then switches on the unsigned byte D_800C4C50. 0: 0x02000200 at +0x158, word 0x200 at +0x15C,
  * half 0x4210 at +0x15E, func_800322A8(rec, 2, 0), +9 = 1. 2/4/6: 0x04000400, 0x400, 0x4210,
  * func_800322A8(rec, 0, 0); then (the word at +0x24 of D_800C4C48 is loaded after the call) copies

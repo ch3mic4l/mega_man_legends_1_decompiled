@@ -15,7 +15,7 @@ void Stg_dispatch_and_queue_contact(StgHdlRec *rec) {
     Hit_queue_target((u8 *)rec);
 }
 
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 void Shl_update_shell_contact(StgRec *shell);
 extern u8 Shl0a_collision_bounds[0xC];
 extern u16 Shl_shell_widths[8];
@@ -83,7 +83,7 @@ void Shl_initialize_ballistic_shell(StgHdlRec *handler) {
     shell->f09 = 0;
     shell->f08++;
     Shl_update_shell_contact(shell);
-    func_8001A050(0x12F, &shell->pos);
+    Sound_queue_command_at(0x12F, &shell->pos);
 }
 
 void Shl_spawn_shell_burst(StgRec *shell);
@@ -135,11 +135,11 @@ void Shl_update_ballistic_shell(StgHdlRec *header) {
         /* device: identical if/else arms (D12), refused 2026-11-02 */
         if (hit == 0x7FFF) { /* matching: the shell template tells a 0x7FFF hit (the record's byte +0xC7 set) from a mask hit, as main's func_80043A8C does; here both arms do the same, and the identical arms are kept apart because merging them into their single common body changes 9 lines and shrinks the function from 352 to 348 bytes */
             Shl_spawn_shell_burst(shell);
-            func_8001A050(0x130, &shell->pos);
+            Sound_queue_command_at(0x130, &shell->pos);
             Pool_defer_child_effect_free((u8 *)shell);
         } else {
             Shl_spawn_shell_burst(shell);
-            func_8001A050(0x130, &shell->pos);
+            Sound_queue_command_at(0x130, &shell->pos);
             Pool_defer_child_effect_free((u8 *)shell);
         }
         return;
@@ -171,7 +171,7 @@ void Shl_update_ballistic_shell(StgHdlRec *header) {
 
 extern s8 D_800B56F4;
 
-/* Spawns effect records with func_80031618(), each filled only when the allocation is not NULL
+/* Spawns effect records with Pool_take_small_effect(), each filled only when the allocation is not NULL
  * (kind = 5, f2 = 0x80, f3 = 2, f0E = 1, f38 as below). When D_800B56F4 == 0: one with f0D = 1 and
  * f38 = shell->pos, then four (i = 0 to 3) with f0D = 0 and f38 = shell->pos offset in x by (rcos(i <<
  * 10) * 0x96) >> 12 and in z by (rsin(i << 10) * 0x96) >> 12. Otherwise: one with f0D = 2 and f38
@@ -184,7 +184,7 @@ void Shl_spawn_shell_burst(StgRec *shell) {
     s32 i;
 
     if (D_800B56F4 == 0) {
-        effect = (StgFx *)func_80031618();
+        effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
             effect->kind = 5;
             effect->f2 = 0x80;
@@ -194,7 +194,7 @@ void Shl_spawn_shell_burst(StgRec *shell) {
             effect->f38 = shell->pos;
         }
         for (i = 0; i < 4; i++) {
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 effect->kind = 5;
                 effect->f2 = 0x80;
@@ -207,7 +207,7 @@ void Shl_spawn_shell_burst(StgRec *shell) {
             }
         }
     } else {
-        effect = (StgFx *)func_80031618();
+        effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
             effect->kind = 5;
             effect->f2 = 0x80;
@@ -217,7 +217,7 @@ void Shl_spawn_shell_burst(StgRec *shell) {
             effect->f38 = shell->pos;
         }
         for (i = 0; i < 8; i++) {
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 effect->kind = 5;
                 effect->f2 = 0x80;

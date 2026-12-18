@@ -31,7 +31,7 @@ void Subcity_step_street_messages(StgFx *ctl) {
     case 1:
         if (D_800B51C8[0] < St1d_street_message_entry_z_thresholds[D_800C1B61[0]]) {
             func_80053A08(4, 1);
-            func_8001DA8C(0x64U);
+            Sce_flag_set(0x64U);
             ((StgRec *)ctl)->f09 = (((StgRec *)ctl)->f09 + 1);
             return;
         }
@@ -68,7 +68,7 @@ void Subcity_step_street_messages(StgFx *ctl) {
  * and the pad/button word D_80098A58, with the table Subcity_street_message_flags picking a flag by the byte D_800C1B61[0]. State 0: while that
  * flag (Sce_flag_test) is clear go to state 1, else finish. State 1: wait for the flag to be set. State 2: wait until bit
  * 0x08000000 of D_80098A58 clears. State 3: count how many of the three flags in Subcity_key_count_flags are set, call func_80053A08 with
- * 4 and that count + 3, and when all three are set set scene flag 0x2B (func_8001DA8C) and call Game_advance_pending_chapter; then state 4:
+ * 4 and that count + 3, and when all three are set set scene flag 0x2B (Sce_flag_set) and call Game_advance_pending_chapter; then state 4:
  * wait until bit 0x800000 of D_80098A58 clears and finish. What the flags and the object stand for has not been read, so the
  * function keeps its func_ name. */
 void Subcity_step_key_count(StgFx *fx) {
@@ -105,7 +105,7 @@ void Subcity_step_key_count(StgFx *fx) {
         }
         func_80053A08(4, found + 3);
         if (found == 3) {
-            func_8001DA8C(0x2B);
+            Sce_flag_set(0x2B);
             Game_advance_pending_chapter();
         }
         ((StgRec *)fx)->f09 = ((StgRec *)fx)->f09 + 1;
@@ -152,7 +152,7 @@ extern u32 St1d_actor_slot_handlers[];
 
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
  * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler St1d_actor_slot_handlers[f03] and calls
- * func_8002C8CC with 0xC and 0x200 when f00 bit 1 is set.
+ * Shadow_queue_actor with 0xC and 0x200 when f00 bit 1 is set.
  * Entry of the kind table Subcity_pool_20_kind_35_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *obj = (StgRec *)h;
@@ -162,7 +162,7 @@ void Stg_actor_slot_run(ObjHdr *h) {
     ((StgMove *)obj)->rot2 = ((StgMove *)obj)->rot;
     PS1_FN(StgFn, St1d_actor_slot_handlers[obj->f03])(obj);
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0xC, 0x200, 0);
     }
 }
 
@@ -180,7 +180,7 @@ void Stg_interactive_object_setup(StgRec *obj) {
     obj->rot_z = 0;
     obj->f64 = 0x40;
     obj->f00 |= 6;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;

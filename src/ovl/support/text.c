@@ -202,10 +202,10 @@ void Support_call_handler_a(void) {
     PS1_FN(SupCmdFn, Support_model_a_handlers[*(u8 *)&Support_model_a_step])(MEMMAP_PTR(SUPPORT_CMD_A)); /* PS1-layout: the low byte of the word Support_model_a_step */
 }
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 
 /* Handler 0 of Support_model_a_handlers (the table read in the split's data; Support_call_handler_a runs it with SUPPORT_CMD_A): sets up the record: both positions (halfword XYZ at +0x14 and +0x2C) and their 16.16 copies (-0x30, -0x48, 0x22), the three halfwords at 0x54..0x58 (0, -0x150, 0),
- * the words 0x158 and 0x15C, calls func_8002F9C4 (with a null second argument) and func_800322A8 (arguments 1 and 0), then counts the step byte up. */
+ * the words 0x158 and 0x15C, calls Table_lookup_entry_stage (with a null second argument) and func_800322A8 (arguments 1 and 0), then counts the step byte up. */
 void Support_model_a_init(void *ptr) {
     SupCmd *rec = ptr;
 
@@ -221,7 +221,7 @@ void Support_model_a_init(void *ptr) {
     rec->fixed_pos_x = rec->secondary_fixed_pos_x = (u32)(s32)rec->pos_x << 16;
     rec->fixed_pos_y = rec->secondary_fixed_pos_y = (u32)(s32)rec->pos_y << 16;
     rec->fixed_pos_z = rec->secondary_fixed_pos_z = (u32)(s32)rec->pos_z << 16;
-    func_8002F9C4((u8 *)rec, 0);
+    Table_lookup_entry_stage((u8 *)rec, 0);
     rec->f158 = 0x02000200;
     rec->f15C = 0x42100200;
     func_800322A8((u8 *)rec, 1, 0);
@@ -246,7 +246,7 @@ void Support_call_handler_b(void) {
 
 /* Sets the move record m: pos.x and pos2.x to 0x40, pos.z and pos2.z to 0x60, pos.y and pos2.y to
  * 0, rot.x, rot.y and rot.z to 0, and the fix and fix2 words of each axis to the matching
- * pos.x/y/z << 16. Then calls func_8002F9C4(ptr, 0), stores 0x02000200 into f158 and 0x42100200
+ * pos.x/y/z << 16. Then calls Table_lookup_entry_stage(ptr, 0), stores 0x02000200 into f158 and 0x42100200
  * into the word at f15C, calls func_800322A8(ptr, 0, 0), adds 1 to the byte step and sets
  * Support_model_b_anim_request to 0. */
 /* Handler 0 of Support_model_b_handlers: initializes the second SUPPORT model record, dispatched by Support_call_handler_b.
@@ -277,7 +277,7 @@ void Support_model_b_init(void *record) {
     fix_z = (u32)(s32)cmd->pos_z << 0x10;
     cmd->secondary_fixed_pos_z = fix_z;
     cmd->fixed_pos_z = fix_z;
-    func_8002F9C4(record, 0);
+    Table_lookup_entry_stage(record, 0);
     cmd->f158 = 0x02000200;
     cmd->f15C = 0x42100200;
     func_800322A8(record, 0, 0);
@@ -779,7 +779,7 @@ void Support_roll_change_weapon_cursor(void) {
                 D_800B5322[0] = *weapon_ptr;
                 Player_refill_selected_weapon();
                 if (D_800B55FE > 0) {
-                    func_8002EE90(8, 0x80);
+                    Pool_apply_flags(8, 0x80);
                     D_800B5320 = D_800B5322[0];
                     if ((s8)D_800B5320 > 0) {
                         D_800B55FF = 1;
@@ -1757,7 +1757,7 @@ next:
     }
 }
 
-/* Roll's development recipes, 8-byte records: the first word holds up to three part flags (bytes 0..2, 0xFF = unused; byte 0 == 0xFF ends the table), the second the number func_8001DA8C gets (0x2F4 added). */
+/* Roll's development recipes, 8-byte records: the first word holds up to three part flags (bytes 0..2, 0xFF = unused; byte 0 == 0xFF ends the table), the second the number Sce_flag_set gets (0x2F4 added). */
 typedef struct {
     u32 word, other;
 } SupFlagRec;
@@ -1765,7 +1765,7 @@ PS1_LAYOUT(SupFlagRec, 8);
 extern SupFlagRec Support_develop_recipes[];
 
 /* Roll's item development: for each record of Support_develop_recipes whose part flags (0x500 + byte) are all set
- * (Sce_flag_test), clears them (Sce_flag_clear) and sets the record's flag word + 0x2F4 (func_8001DA8C; Roll's message
+ * (Sce_flag_test), clears them (Sce_flag_clear) and sets the record's flag word + 0x2F4 (Sce_flag_set; Roll's message
  * file turns it into the item, docs/pc-playthrough.md). Plays sound 0x8A if any record fired, else 0x8B; returns 1 or 0.
  * Run by Support_roll_item_ok. */
 s32 Support_develop_items(void) {
@@ -1798,7 +1798,7 @@ s32 Support_develop_items(void) {
     clear0:
         Sce_flag_clear(flag[0] | 0x500);
         got = 1;
-        func_8001DA8C(Support_develop_recipes[i].other + 0x2F4);
+        Sce_flag_set(Support_develop_recipes[i].other + 0x2F4);
     }
     Sound_queue_command(got ? 0x8A : 0x8B, 0, 0);
     return got;
@@ -1807,7 +1807,7 @@ s32 Support_develop_items(void) {
 void Stage_idx_save_choices(void);
 
 /* The "Support Car" choice of Roll's menu (step 7 of Support_roll_talk_step): she asks where to go and the answer sets the next stage. A state machine on the sub-step byte Support_sub_step. Sub-step 0 sets the scene flags
- * 0x318..0x31A (func_8001DA8C), clears the one of the current stage (the signed byte of the table Support_player_start_by_stage at the stage byte, plus 0x318: assumed, so that the stage you are in is not offered) and starts the
+ * 0x318..0x31A (Sce_flag_set), clears the one of the current stage (the signed byte of the table Support_player_start_by_stage at the stage byte, plus 0x318: assumed, so that the stage you are in is not offered) and starts the
  * text at SUPPORT_TEXT (slot 0, entry 0x19: the list of destinations; its text command Moji_cmd_CA_flag_count_jump builds the list from the set flags 0x318..0x31F); sub-step 1 waits for the text state D_80098A58 (not negative),
  * sets the current stage's flag again, keeps the answer (its low byte) in Support_menu_selection and goes to sub-step 3 when it is 8 ("Never Mind"), else runs Stage_idx_save_choices and goes on; sub-step 2 maps the answer 0..7 to a
  * stage and an entry point (Game_stage's low byte and D_800C1B61: answer 0 gives stage 3, or 0x1B when scene flag 0x55 is set, entry 1; 1: stage 5; 2: stage 6; 3: stage 8; 4: stage 0xC; 5: stage 0x19 entry 3;
@@ -1819,9 +1819,9 @@ void Support_roll_car_menu(void) {
 
     switch (*sub_step) {
     case 0:
-        func_8001DA8C(0x318);
-        func_8001DA8C(0x319);
-        func_8001DA8C(0x31A);
+        Sce_flag_set(0x318);
+        Sce_flag_set(0x319);
+        Sce_flag_set(0x31A);
         Sce_flag_clear(Support_player_start_by_stage[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
         Moji_start_slot_message(0, SUPPORT_TEXT, 0x19);
         Support_model_b_anim_request = 8;
@@ -1829,7 +1829,7 @@ void Support_roll_car_menu(void) {
         break;
     case 1:
         if (D_80098A58 >= 0) {
-            func_8001DA8C(Support_player_start_by_stage[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
+            Sce_flag_set(Support_player_start_by_stage[*(s8 *)&Game_stage] + 0x318); /* PS1-layout: the stage byte of Game_stage */
             /* (u8) kept: without it 1 differing line (formlint) */
             Support_menu_selection = (u8) D_80098A58;
             if (Support_menu_selection == 8) {

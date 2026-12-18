@@ -21,7 +21,7 @@ s32 Stg_interactive_object_facing_test(StgRec *);
 
 /* The state handler of an interactive stage object in st1d (PS1-layout: the group flags are the halfword at +0x308), state byte +8: 0 runs Stg_interactive_object_setup and goes on; 1 picks
  * animation 0, or animation 2 (speed 0x10) with group flag 2 set, by Stg_interactive_object_available; 2 waits until the player is bound to the record (PL_WORK f184) and Stg_interactive_object_facing_test answers
- * nonzero; 3 takes the player (func_80042238, his state 3, animation 0x30, func_8002EE90(0x3FE, 1)) and marks the record; 5 and 8 play animations 1 and 2 with sounds 0x103 and 0x104
+ * nonzero; 3 takes the player (func_80042238, his state 3, animation 0x30, Pool_apply_flags(0x3FE, 1)) and marks the record; 5 and 8 play animations 1 and 2 with sounds 0x103 and 0x104
  * until the group flag 2 comes up; 7 acts by the signed bytes +0xD, +0xE and +0xC (Player_post_request, Moji_start_row_message, scene flag 0x400 + byte +0xC); 6 and 9 step the animation,
  * moving on when the signed byte +0xA7 goes negative; 10 releases the player and clears group flag 2, back to state 1. Every state ends with func_80051B68 and the
  * effect func_800341BC (0x28) with the group's word at +0x320, cleared afterwards. */
@@ -60,7 +60,7 @@ void Stg_interactive_object_state(StgRec *rec) {
             pl->f09 = 0;
             pl->f448 = 0x30;
             PS1_SET_BYTE_QUAD(pl->f0C, pl->f0D, pl->f0E, pl->f0F, 0, 0, 0, 0);
-            func_8002EE90(0x3FE, 1);
+            Pool_apply_flags(0x3FE, 1);
             rec->f00 |= 1;
             rec->f06 |= 1;
             rec->f08++; /* `++`: as `rec->f08 = rec->f08 + 1`, 11 differing lines (the loads of f00 and f06 come after the stores) */
@@ -72,7 +72,7 @@ void Stg_interactive_object_state(StgRec *rec) {
     case 5:
         if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)rec, 1, 0);
-            func_8001A050(0x103, &rec->pos);
+            Sound_queue_command_at(0x103, &rec->pos);
         } else {
             rec->f08 = rec->f08 + 1;
         }
@@ -90,7 +90,7 @@ void Stg_interactive_object_state(StgRec *rec) {
                 s32 amount = (((u32)(v & 0x7F) << 8) | rec->f0E) * 10; /* multiplied by 10 here and divided back at the call, as the original does (ruling FP5-Q1 (a), user 2026-12-01) */
 
                 Moji_start_row_message(2, 1, amount / 10, 0);
-                func_8001DA8C((s8)rec->f0C + 0x400);
+                Sce_flag_set((s8)rec->f0C + 0x400);
             } else if ((s8)rec->f0E == -1) {
                 Moji_start_row_message(2, 2, 0, 0);
             } else {
@@ -101,7 +101,7 @@ void Stg_interactive_object_state(StgRec *rec) {
                 } else {
                     Moji_start_row_message(2, 0, rec->f0E, 0);
                 }
-                func_8001DA8C((s8)rec->f0C + 0x400);
+                Sce_flag_set((s8)rec->f0C + 0x400);
                 pl->f448 = 0x35;
             }
         } else {
@@ -115,7 +115,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         }
         if (!(grp->f308 & 2)) {
             func_800322A8((u8 *)rec, 2, 0);
-            func_8001A050(0x104, &rec->pos);
+            Sound_queue_command_at(0x104, &rec->pos);
         } else {
             rec->f08 = rec->f08 + 1;
         }
@@ -129,7 +129,7 @@ void Stg_interactive_object_state(StgRec *rec) {
         func_80032488(rec);
         break;
     case 10:
-        func_8002EE90(0x3FE, 2);
+        Pool_apply_flags(0x3FE, 2);
         Actor_work_clear((u8 *)pl);
         pl->f184 = 0;
         pl->f00 = pl->f00 | 2;
@@ -202,7 +202,7 @@ void Stg_interactive_object_talk(StgRec *rec) {
     case 3:
         Moji_start_slot_message(4, D_8008CE74, -1);
         func_800322A8((u8 *)rec, 1, 0);
-        func_8001A050(0x103, &rec->pos);
+        Sound_queue_command_at(0x103, &rec->pos);
         rec->f09 += 1;
         /* fallthrough */
     case 4:
@@ -287,12 +287,12 @@ void Stg_interactive_object_spawn_three(StgRec *rec) {
     Stg_interactive_object_take_damage(rec);
 }
 
-/* Takes a record from func_80031618; when there is one: sets its kind to 5, f2 to 0x80, f3 to 0,
+/* Takes a record from Pool_take_small_effect; when there is one: sets its kind to 5, f2 to 0x80, f3 to 0,
  * copies the 8 bytes at +0x310 of rec to its f38, then calls Stage_pickup_drop_first(rec, &rec->pos) and
- * func_80031824(rec).
+ * Pool_defer_class20_free(rec).
  * Slot 4 of the interactive object's f08 table St1d_interactive_object_handlers; Stg_interactive_object_take_damage selects it when f6E <= 0 after a hit. */
 void Stg_interactive_object_destroy(StgRec *rec) {
-    StgFx *fx = (StgFx *)func_80031618();
+    StgFx *fx = (StgFx *)Pool_take_small_effect();
 
     if (fx != 0) {
         fx->kind = 5;
@@ -300,13 +300,13 @@ void Stg_interactive_object_destroy(StgRec *rec) {
         fx->f3 = 0;
         fx->f38 = *(StgPos *)((u8 *)rec + 0x310); /* PS1-layout */
         Stage_pickup_drop_first(rec, &rec->pos);
-        func_80031824((u8 *)rec);
+        Pool_defer_class20_free((u8 *)rec);
     }
 }
 
-/* Calls func_80031824(rec). */
+/* Calls Pool_defer_class20_free(rec). */
 void St1d_defer_record_3C0_free_3AAC(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* Readiness test of a stage record: 1 when scene flag 0x400 + f0C is still clear and the
@@ -397,24 +397,24 @@ void *Stg_turn_offset_by_heading(void *out_position, s32 yaw, s16 z_extent, s16 
     return out_position;
 }
 
-/* Takes a record from func_80031518 and, when there is one, sets it up as kind 6 (flag 3) at
+/* Takes a record from Pool_take_class60_actor and, when there is one, sets it up as kind 6 (flag 3) at
  * rec's position raised by 0x3C (fix = pos << 16), with f64 = rec's f56, f9C = 0x20 and
  * fA0 = 0x10. rec's pos and fix are then restored from pos2/fix2 before
- * func_8001A050(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
+ * Sound_queue_command_at(0xB2, &rec->pos). Returns 1 when a record was taken, else 0.
  * Called by Stg_interactive_object_spawn_three (slot 3 of the interactive object's f08 table) once per spawn. */
 s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
     StgRec *spawned;
     StgMove *rec_move;
     StgMove *spawned_move;
 
-    spawned = (StgRec *)func_80031518();
+    spawned = (StgRec *)Pool_take_class60_actor();
     if (spawned != NULL) {
         spawned_move = (StgMove *)spawned;
         rec_move = (StgMove *)rec;
         spawned->f00 = 3;
         spawned->f02 = 6;
         spawned->f03 = 0;
-        func_8002FEA4((u8 *)rec, 0x6E, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x6E, 0, 0);
         rec_move->pos.y -= 0x3C;
         spawned_move->pos = rec_move->pos;
         spawned_move->fix.x = (s32)((u32)spawned_move->pos.x << 0x10);
@@ -425,7 +425,7 @@ s32 Stg_interactive_object_spawn_ahead(StgRec *rec) {
         spawned->fA0 = 0x10;
         rec_move->pos = rec_move->pos2;
         rec_move->fix = rec_move->fix2;
-        func_8001A050(0xB2, &rec_move->pos);
+        Sound_queue_command_at(0xB2, &rec_move->pos);
     }
     return spawned != NULL;
 }

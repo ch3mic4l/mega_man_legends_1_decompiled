@@ -135,11 +135,11 @@ ALLOWED = {
     # User 2026-12-04 MC-Q2: R3's incompatible-call, opened for ONE call: main Map_trigger_lookup's box test, made with the box alone
     # on the PS1 (a1 keeps the address the probe copy left) through the split macro PS1_CALL_STALE_ARG, the address passed on PC.
     # SCOPED holds the class to that function, SCOPED_SPLIT the macro, ONE_CALL the body to one use of it.
-    # User 2026-12-12 PROMO-F138-Q1 (a): the mirror, opened for ONE call too: st02 Stg_init_sequence_actor_cd's call of func_8002F9C4,
+    # User 2026-12-12 PROMO-F138-Q1 (a): the mirror, opened for ONE call too: st02 Stg_init_sequence_actor_cd's call of Table_lookup_entry_stage,
     # made on the PS1 with a2 = 0 the callee never reads, through PS1_CALL_EXTRA_ARG (PC: the compatible two-argument call).
     "incompatible-call": ("the one-argument box-test call of main Map_trigger_lookup through PS1_CALL_STALE_ARG (PS1: a0 alone, "
                           "a1 left as the copy set it; PC: the address passed) (user ruling 2026-12-04, MC-Q2; this one call), and "
-                          "st02 Stg_init_sequence_actor_cd's call of func_8002F9C4 through PS1_CALL_EXTRA_ARG (PS1: a2 = 0 added; PC: "
+                          "st02 Stg_init_sequence_actor_cd's call of Table_lookup_entry_stage through PS1_CALL_EXTRA_ARG (PS1: a2 = 0 added; PC: "
                           "the compatible two-argument call) (user ruling 2026-12-12, PROMO-F138-Q1 (a); this one call)", set()),
     # User 2026-12-08 F091-Q1 (b): row views of one table at the original's own relocation targets, for main Moji_build_window_prims
     # alone (SCOPED): gradient columns 1 and 2 through Moji_window_gradients_col1 / Moji_window_gradients_col2 declared u8 [][4] inside Moji_window_gradients.
@@ -205,7 +205,7 @@ def scope_problem(cls, func, path=None):
 # (R1/R2, user 2026-11-19) may go FAKEMATCH(ps1-split) only through a named split macro, never under their own class name.
 # The R3 forms (scalar-extern, bound-overrun, overlap, narrow-param, unprototyped-args, incompatible-call) stay refused; the one
 # exceptions are incompatible-call for main Map_trigger_lookup's one box-test call (ALLOWED, SCOPED, ONE_CALL; user 2026-12-04 MC-Q2)
-# and for st02 Stg_init_sequence_actor_cd's one func_8002F9C4 call (the same three; user 2026-12-12 PROMO-F138-Q1 (a)).
+# and for st02 Stg_init_sequence_actor_cd's one Table_lookup_entry_stage call (the same three; user 2026-12-12 PROMO-F138-Q1 (a)).
 EXCLUDED = {
     "D14": "a cast word store or read at StgRec +0x15C",
     "D16": "a cast word store over narrower fields",
@@ -710,7 +710,7 @@ SCOPED_SPLIT = {
     "PS1_CALL_STALE_ARG": ({("src/main/game_800485E4.c", "Map_trigger_lookup")},
                            "user 2026-12-04 MC-Q2: the one-argument box-test call of this function only"),
     "PS1_CALL_EXTRA_ARG": ({("src/ovl/st02/text.c", "Stg_init_sequence_actor_cd")},
-                           "user 2026-12-12 PROMO-F138-Q1 (a): the func_8002F9C4 call with a2 = 0 of this function only"),
+                           "user 2026-12-12 PROMO-F138-Q1 (a): the Table_lookup_entry_stage call with a2 = 0 of this function only"),
 }
 
 

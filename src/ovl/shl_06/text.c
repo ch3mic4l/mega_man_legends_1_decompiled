@@ -77,7 +77,7 @@ void Shl06_initialize_spread_shots(StgHdlRec *header) {
             Shl06_spawn_spread_shot(&rotation, shot, -0x180);
         }
     }
-    func_8001A050(0x12A, &shot->pos);
+    Sound_queue_command_at(0x12A, &shot->pos);
 }
 
 /* Six {u, v} pairs, the size bytes of the shot's display position at 0x90 (one pair per value of f09, which cycles 0..5). */
@@ -145,7 +145,7 @@ void Shl06_update_shot(StgHdlRec *header) {
 
 extern s8 D_800B56D4;
 
-/* If func_80031618() returns a record fx: kind = 5, f2 = 0x80, f3 = 2, f0D = D_800B56D4 capped at
+/* If Pool_take_small_effect() returns a record fx: kind = 5, f2 = 0x80, f3 = 2, f0D = D_800B56D4 capped at
  * 2 (a value >= 3 becomes 2), f0E = 1, f38 = the position of rec. */
 /* Allocates an impact effect at the shot position when contact ends flight.
  * D_800B56D4 selects its variant, capped at 2. */
@@ -154,7 +154,7 @@ void Shl06_spawn_impact(StgRec *rec) {
     StgFx *fx;
     s32 variant;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -178,7 +178,7 @@ void Shl06_shot_launch_nop(StgRec *shot, MATRIX *matrix) {}
 void Shl_spawn_trail_effect(ShlSrc *src) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0x83;

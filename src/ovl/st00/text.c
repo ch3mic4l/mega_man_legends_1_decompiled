@@ -53,8 +53,8 @@ typedef struct {
 extern Ent4 St00_event_transitions[]; /* the flag 0xFFFF ends the list */
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
-void func_8002F9C4(u8 *, u8 *);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Table_lookup_entry_stage(u8 *, u8 *);
 
 extern u32 St00_anim_scripts_b[], D_8011CF2C; /* the animation script addresses */
 extern u8 St00_texture_frame_u[], St00_texture_frame_v[]; /* byte pairs: the u/v base of the six rounds of St00_step_model_texture_frames */
@@ -66,7 +66,7 @@ void Stg_anim_palette_step(StgAnim *);
 extern u16 St00_anim_palette_bases[], St00_anim_palette_counts[], St00_anim_palette_fades[]; /* a table of {u16 palette slot, u16 colour count, u16 fade flag}, 6 bytes per script */
 extern u8 D_800AD168[]; /* main's image-word table */
 void Stg_anim_palette16_step(StgAnim *);
-void func_800176DC(void *, void *, s32);
+void Memory_copy_blocks32(void *, void *, s32);
 extern u16 St00_anim_palette16_slots[], St00_anim_palette16_fade_flags[]; /* a table of {u16 palette slot, u16 fade flag}, 4 bytes per script */
 s32 Stg_anim_advance_b(StgAnim *);
 typedef struct { u16 f0, f2, f4; } StgTrig; /* PS1-layout, 6 bytes */
@@ -102,23 +102,23 @@ void Stg_particle_fade_step(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 
 void Pool_defer_classE0_free(u8 *arg0);
 
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 
 void Pool_defer_class40_free(u8 *arg0);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 
 /* The title controller's draw set-up (Stg_entry_setup): main's data and the stage chunk's tables. */
 extern s8 D_800C1B61[], D_800C356D[], Game_stage[];
 extern u32 Pool_player_in_use;
 extern u32 St00_entry_backdrop_lists[], St00_entry_spawn_lists[], St00_entry_scratchpad50_words[], St00_entry_environment_records[], St00_entry_environment_indices[], St00_environment_blocks[], St00_entry_map_rows[];
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 void Backdrop_load_layers(u32 *);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
@@ -193,7 +193,7 @@ void Stg_entry_setup(void) {
         Pool_player_in_use = 1u << 31; /* bit 31 (not an address) */
         PS1_SET_BYTE_QUAD(pl->kind, pl->f09, pl->f0A, pl->f0B, 0, 0, 0, 0);
         pl->f00 &= 0xFC;
-        func_8001DA8C(0x604);
+        Sce_flag_set(0x604);
         break;
     case 1:
         pl->f44E = 1;
@@ -206,13 +206,13 @@ void Stg_entry_setup(void) {
     case 4:
         PS1_SET_BYTE_QUAD(pl->kind, pl->f09, pl->f0A, pl->f0B, 0, 0, 0, 0);
         pl->f00 &= 0xFC;
-        func_8001DA8C(0x605);
+        Sce_flag_set(0x605);
         break;
     default:
         break;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St00_entry_scratchpad50_words[D_800C1B61[0]];
-    func_8002EA50(PS1_P(void, St00_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(void, St00_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St00_environment_blocks[St00_entry_environment_indices[entry] * 2], (u8 *)&St00_entry_environment_records[entry * 10]);
     Map_overlay_select_stage_row(St00_entry_map_rows[D_800C1B61[0]]);
@@ -339,7 +339,7 @@ void St00_step_title_cue_05_place_actor(TitleCtl *c) {
     }
 }
 
-/* Title controller: at its counter f10 == 0x1E the object takes f09 = 3, state 0; at 0x60 it takes a record from func_80031618 and fills
+/* Title controller: at its counter f10 == 0x1E the object takes f09 = 3, state 0; at 0x60 it takes a record from Pool_take_small_effect and fills
  * it (kind 1, f2 2, f3 1, f0C 2, f0D 0, f0E 0, f1C 0x10, f1E -0x194, f20 0xDF0). */
 void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c) {
     StgFx *fx;
@@ -349,7 +349,7 @@ void St00_step_intro_cue_06_slot0_mode_3_and_effect(TitleCtl *c) {
         PS1_P(StgRec, c->obj)->state = 0;
     }
     if (c->f10 == 0x60) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         fx->kind = 1;
         fx->f2 = 2;
         fx->f0C = 2;
@@ -525,7 +525,7 @@ void St00_step_title_sprite_effects(TitleCtl *ctl) {
     /* NEEDED (formlint): f10: caching the timer changes 5 listing lines and size 304 -> 292 B. */
     if (ctl->f10 < 0x1F) {
         o = PS1_P(StgRec, ctl->obj);
-        effect = (StgFx *)func_80031618();
+        effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
             effect->kind = 1;
             effect->f2 = 0x83;
@@ -534,7 +534,7 @@ void St00_step_title_sprite_effects(TitleCtl *ctl) {
             effect->f1E = (u16)o->pos.y + (rand() & 0x1F) - 0xF;
             effect->f20 = (u16)o->pos.z + (rand() & 0x3F) - 0x1F;
         }
-        effect = (StgFx *)func_80031618();
+        effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
             effect->kind = 1;
             effect->f2 = 0x83;
@@ -576,14 +576,14 @@ void St00_init_title_scene_records(TitleCtl *c) {
     for (i = 0; i < 0x10; i++) {
         r = (StgRec *)Scene_spawn_record((u8 *)&St00_title_spawn_records[i * 5]);
         if (i != 0) {
-            func_8002F9C4((u8 *)r, &D_8011B377[i]);
+            Table_lookup_entry_stage((u8 *)r, &D_8011B377[i]);
             r->f40 = 0x808080;
         }
     }
     PS1_P(StgRec, c->f28)->f40 = 0x808080;
     PS1_P(StgRec, c->f60)->f40 = 0x2808080;
     PS1_P(StgRec, c->obj2)->f40 = 0;
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     fx->kind = 1;
     fx->f2 = 2;
     fx->f0C = 2;

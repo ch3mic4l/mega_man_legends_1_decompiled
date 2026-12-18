@@ -2,7 +2,7 @@
 /* Equivalence test of `Stg_init_support_choice_actor` of the st05 overlay (src/ovl/st05/text_80113E6C.c, MATCHING since m7-swfix14; the C symbol of the PC build is st05__Stg_init_support_choice_actor): the second init of a stage
  * object (the Leave / Item Development choices of the SUPPORT screen's scene). The expectation comes from the original asm (Stg_init_support_choice_actor.s of the matching build), read instruction by instruction:
  *
- *   - sets bit 1 of the first byte (before the first call), calls the bank wrapper func_8002F9C4 on the record with its byte +3 (the address, when the byte is not 0, else 0);
+ *   - sets bit 1 of the first byte (before the first call), calls the bank wrapper Table_lookup_entry_stage on the record with its byte +3 (the address, when the byte is not 0, else 0);
  *   - stores the words 0x158 (0x021A021A) and 0x15C (0x21A), the halfword 0x15E (0x4210); the sub-record at +0x348: halfword +0 and word +4 cleared;
  *   - loads the four words at +0x1C..+0x28 and then stores them to St05_support_choice_start_fix (RAM offset 0x137F58, 16 bytes); loads the two words at +0x14 and +0x18 (the 8-byte position; after those stores)
  *     and stores them at the sub-record's +0xC and +0x10; reads the signed halfword +0x56; calls Position_add_rotated_offset(sub + 0xC, St05_support_choice_start_fix, that angle, 0x100, 0, 0);
@@ -608,7 +608,7 @@ static void literal_rows(void) {
     {
         Lit m;
 
-        row(&m, "func_8002F9C4 changes +0, +0x158, +0x1C", O0, 1, 0xA5, 0x0100);
+        row(&m, "Table_lookup_entry_stage changes +0, +0x158, +0x1C", O0, 1, 0xA5, 0x0100);
         m.cs.nmut = 2;
         m.cs.mut[0] = (Mut){FTG_F9C4, 0, O0, 0x00};
         m.cs.mut[1] = (Mut){FTG_F9C4, 0, O0 + 0x158, 0x11};

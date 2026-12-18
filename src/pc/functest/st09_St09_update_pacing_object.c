@@ -107,7 +107,7 @@ void functest_st09_St09_update_pacing_object(void) {
     fm_save(&saved);
     pc_r4_install(&table);
     ft_gen_hook = generic;
-    ft_hook_func_8001A050 = sound;
+    ft_hook_Sound_queue_command_at = sound;
     ft_hook_RotMatrix = rotate;
     ft_hook_ScaleMatrix = scale;
     ft_hook_func_800341BC = effect;
@@ -158,7 +158,7 @@ void functest_st09_St09_update_pacing_object(void) {
     fm_copy(&at_call[0], &actual);
     FT_CHECK(fm_far_controls(&expected, &actual, &at_call[0], &count) == 2 && count == 2);
     ft_gen_hook = NULL;
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     ft_hook_RotMatrix = NULL;
     ft_hook_ScaleMatrix = NULL;
     ft_hook_func_800341BC = NULL;

@@ -165,7 +165,7 @@ void Scene_release_spawned_actors(void) {
                         actor_bytes[8] = 2; /* PS1-layout */
                         PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[actor->kind])[actor->sub])(actor);
                     } else {
-                        func_80031824(actor_bytes);
+                        Pool_defer_class20_free(actor_bytes);
                     }
                     break;
                 case 0x60:
@@ -202,7 +202,7 @@ void Scene_release_spawned_actor(s32 slot_index) {
                 actor_bytes[8] = 2; /* PS1-layout */
                 PS1_FN(ObjCall, PS1_P(u32, PS1_P(u32, *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x58)))[actor->kind])[actor->sub])(actor);
             } else {
-                func_80031824(actor_bytes);
+                Pool_defer_class20_free(actor_bytes);
             }
             break;
         case 0x60:
@@ -226,7 +226,7 @@ void Sce_flag_select_in_group(u32 selected_flag) {
 
     for (group_flag = 0x2E0; group_flag < 0x2EC; group_flag++) {
         if (selected_flag == group_flag) {
-            func_8001DA8C(group_flag);
+            Sce_flag_set(group_flag);
         } else {
             Sce_flag_clear(group_flag);
         }
@@ -257,9 +257,9 @@ void Scene_add_fade_step(s32 step_index) {
  * of the second byte as those enables. */
 void Scene_update_paired_slot_flags(s32 slot, s32 enable_primary, s32 enable_secondary) {
     if (enable_primary != 0) {
-        func_8001DA8C(slot + 0x7E0);
+        Sce_flag_set(slot + 0x7E0);
         if (enable_secondary != 0) {
-            func_8001DA8C(slot + 0x7C0);
+            Sce_flag_set(slot + 0x7C0);
             return;
         }
     } else {
@@ -445,7 +445,7 @@ s32 Math_heading_xz(s32 x0, s32 z0, s32 x1, s32 z1) {
 /* Equivalence test: src/pc/functest/Scene_alloc_actor_for_slot.c (kept). */
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-u8 *func_80031518(void);
+u8 *Pool_take_class60_actor(void);
 u8 *Pool_take_classE0_object(void);
 
 /* Allocates from the pool selected by the actor class (c). Initializes the
@@ -482,7 +482,7 @@ u8 *Scene_alloc_actor_for_slot(s32 a, s32 b, s32 c, u8 *d) {
         }
         return act;
     case 0x60:
-        p = func_80031518();
+        p = Pool_take_class60_actor();
         break;
     default:
         return act;
@@ -708,7 +708,7 @@ void Scene_step_script_record(void) {
 /* Forces the next eight-byte scene script record and clears its frame count.
  * If the first selector changes, both selector counters reset. If only the
  * second selector changes, only Scene_script_second_selector_frames resets. */
-void func_8001F158(void) {
+void Scene_advance_script_record(void) {
     u8 *current_record = PS1_P(u8, Scene_script_record_address);
 
     Scene_script_record_address = PS1_A(current_record + 8); /* PS1-layout: the 8-byte script records, the bytes at +0x08/+0x09 of the next one */

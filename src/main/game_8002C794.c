@@ -78,8 +78,8 @@ void Shadow_queue_actor_unclamped(u8 *actor, s32 flags8, s32 div64, s32 top2) {
  * div64 / 64 above them, flags8 with top2 in bits 14.., and the height's difference from +0x16. The count goes through PS1_RAM_REF: as a plain scalar,
  * gcc-12/13 on the host moved the count's store above the +0x16 read when actor + 0x16 is the count word (m7-mainpromo3fix2); the macro hides the
  * object's identity from the host compiler and leaves the PS1 tokens alone. */
-/* FAKEMATCH(F1, edited body): one-statement do { ... } while (0) around the Shadow_queue_ground_y height store keeps the n*12 offset split across the two halves (refused 2026-11-18). Functest: func_8002C8CC. */
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2) {
+/* FAKEMATCH(F1, edited body): one-statement do { ... } while (0) around the Shadow_queue_ground_y height store keeps the n*12 offset split across the two halves (refused 2026-11-18). Functest: Shadow_queue_actor. */
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2) {
     u32 n = PS1_RAM_REF(s32, Shadow_queue_count);
     s32 h, off;
 

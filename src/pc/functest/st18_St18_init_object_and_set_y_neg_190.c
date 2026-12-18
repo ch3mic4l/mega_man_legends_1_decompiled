@@ -1,5 +1,5 @@
 /* DATA-OK: synthetic record bytes, no game data.
- * st18 St18_init_object_and_set_y_neg_190 (108 B): func_8002F9C4(rec, 0); words 0x42100200 at +0x15C,
+ * st18 St18_init_object_and_set_y_neg_190 (108 B): Table_lookup_entry_stage(rec, 0); words 0x42100200 at +0x15C,
  * 0x02000200 at +0x158 and 0xFE700000 at +0x20, all stored before
  * func_800322A8(rec, 0, 0); f08 reloaded after that call and stored + 1 as a byte.
  * Every f08 value; whole record image at each call and at the return. */

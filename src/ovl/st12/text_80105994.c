@@ -27,9 +27,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
-void func_80031988(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 extern u8 St12_pool_20_handler_rows[];
 extern u8 St12_pool_40_handler_rows[];
 extern u8 St12_pool_60_handlers[];
@@ -200,7 +200,7 @@ void Stg_walker_step(StgRec *obj) {
                 func_800322A8((u8 *)obj, 1, 0);
             }
         }
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         hit = func_8004B414((u8 *)obj);
         Stg_walker_fall_to_ground(obj, hit);
         limit = obj->f0D;
@@ -251,7 +251,7 @@ void Stg_walker_step(StgRec *obj) {
             break;
         }
     case 15:
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         sub->countdown = sub->countdown - 1;
         if (sub->countdown == 0) {
@@ -359,9 +359,9 @@ void Stg_intro_step(StgRec *rec) {
     case 22:
         if (Camera_is_blending() == 0) {
             pl->fBD &= 0xBF;
-            func_8001DA8C(0x238U);
+            Sce_flag_set(0x238U);
             pl->f00 |= 2;
-            func_80031824((u8 *)rec);
+            Pool_defer_class20_free((u8 *)rec);
         }
         break;
     }
@@ -377,7 +377,7 @@ void Stg_walker_enter_step(StgRec *obj) {
 extern s16 D_800B5206[];
 /* Actor state machine (state 0: init, then 1): while the sub-record flag 0x2000000 is set it snaps the position back and stops;
  * else it moves by f44, slows f44 by the decay at sub+0x1C, snaps the position back when it is over 0x1000 from the target,
- * and resets to state 0 when fA7 < 0. Calls func_8002FEA4, func_8004B414, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
+ * and resets to state 0 when fA7 < 0. Calls Actor_move_by_heading, func_8004B414, Contact_reflect_speed, Math_distance_3s16_rec, Stg_walker_fall_to_ground.
  * The same function as st10's Stg_walker_slide_on_player_heading (identical asm: tools/families.py).
  * Slot 6 of the walker's state table (Stg_walker_run dispatches it); Stg_walker_step selects it when bit 0x20000000 of the word at +0x354 is set. Case 0 takes the player's heading (D_800B5206 = Player_work f56) and speed 0x200, slowed by 0x18 a frame; at fA7 < 0 it returns to slot 1. */
 void Stg_walker_slide_on_player_heading(StgRec *rec) {
@@ -408,7 +408,7 @@ void Stg_walker_slide_on_player_heading(StgRec *rec) {
             }
             break;
         }
-        func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
         contact = func_8004B414((u8 *)rec);
         if (contact != 0) {
             Contact_reflect_speed((SVECTOR *)((u8 *)rec + 0x44) /* PS1-layout */, contact);
@@ -489,12 +489,12 @@ void Stg_walker_appear_at_player(StgRec *obj) {
         }
         /* fallthrough */
     case 4:
-        func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
         Stg_walker_fall_to_ground(obj, func_8004B414((u8 *)obj));
         if (D_800987B0[0] == 0) {
             Actor_work_clear((u8 *)pl);
             pl->f00 |= 2;
-            func_8001DA8C(0x239U);
+            Sce_flag_set(0x239U);
             obj->f08 = 1;
             obj->f09 = 0;
         }
@@ -657,7 +657,7 @@ void Stg_dispatch_subtype(ObjHdr *h) {
 
 extern u32 St12_route_actor_handlers[];
 void func_80051B68(u8 *, s32, s32, u32);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 /* Per-frame step of a stage effect (kind unknown): saves the previous position, rotation and fixed-point position, runs the mode handler St12_route_actor_handlers[f08], rebuilds the
  * matrix at +0x8C from the angles at +0x54 scaled to 0x200 in all three axes, copies the position to +0xAC, and queues the hit test (bit 0 of the flags) and the draw (bit 1).
  * The same function as st05's Stg_route_actor_run (identical asm: tools/families.py).
@@ -681,16 +681,16 @@ void Stg_route_actor_run(StgFx *h) {
         func_80051B68((u8 *)h, 1, -1, 0x01000008);
     }
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x104, 0x200, 1);
+        Shadow_queue_actor((u8 *)h, 0x104, 0x200, 1);
     }
 }
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 extern u8 St12_route_and_facing_f78_data[];
 extern u8 St12_route_and_facing_f10_data[];
 void Stg_route_actor_step(StgRec *);
 /* Initialises the record: copies pos to +0xAC; zeroes f54, f56, f58, the words at +0x44, +0x48,
- * +0x64, f70 and +0x74; sets f4C to 2, calls func_8002F9C4(obj, NULL), sets the byte +0xEC to 1
+ * +0x64, f70 and +0x74; sets f4C to 2, calls Table_lookup_entry_stage(obj, NULL), sets the byte +0xEC to 1
  * and the halfword +0xEA to 0x140. Builds the matrix at +0x8C with RotMatrixYXZ from the vector at
  * +0x54 and scales it by (0x200, 0x200, 0x200). Sets f6E to 0x400, f78 to the address of
  * St12_route_and_facing_f78_data, f10 to the address of St12_route_and_facing_f10_data, f08 to 1, f09 to 0, fB4 to 0x808080, the byte +0xEE
@@ -709,7 +709,7 @@ void Stg_route_actor_init(StgRec *obj) {
     STG_SET_BYTE_QUAD(obj->f70, obj->f71, obj->f72, obj->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(obj->f74, obj->f75, obj->f76, obj->f77, 0, 0, 0, 0);
     obj->accel_x = 2;
-    func_8002F9C4((u8 *)obj, NULL);
+    Table_lookup_entry_stage((u8 *)obj, NULL);
     ((St12Route *)((u8 *)obj + 0xCC))->point = 1; /* PS1-layout */
     *(s16 *)((u8 *)obj + 0xEA) = 0x140; /* PS1-layout */
     /* PS1-layout: views of the enclosing records at 0x54 / 0x8C */
@@ -777,9 +777,9 @@ void Stg_route_actor_step(StgRec *obj) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St12_defer_record_10C_free_6BFC(StgRec *rec) {
-    func_800318D8((u8 *)rec);
+    Pool_defer_class60_free((u8 *)rec);
 }
 
 void Fade_start_task(u32);
@@ -841,12 +841,12 @@ void Stg_route_aim_point(StgRec *obj) {
 }
 
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
-s32 func_8001A050(s32 id, StgPos *pos);
-/* If f44 differs from the halfword at +0xEA, adds f4C to it. Calls func_8002FEA4(obj, f44, 0, 0)
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
+/* If f44 differs from the halfword at +0xEA, adds f4C to it. Calls Actor_move_by_heading(obj, f44, 0, 0)
  * and Stg_route_actor_hit_on_contact(obj), copies the word +0xDC to +0xE0, and sets +0xDC to Math_distance_3s16_rec(pos at
  * +0x14, St12_route_points + 8 * k) (k = the byte at +0xEC). When the old +0xE0 is less than the new
  * +0xDC (signed): k is incremented; if it reaches 0xD, sets f09 to 3 and f4C to 0x200, calls
- * func_8001A050(0x180, pos) and returns. Otherwise sets f09 to 2, stores a = Bearing_between_svec(pos,
+ * Sound_queue_command_at(0x180, pos) and returns. Otherwise sets f09 to 2, stores a = Bearing_between_svec(pos,
  * St12_route_points + 8 * k) & 0xFFF into the halfword +0xE4, stores |f56 - a| & 0xFFF into the halfword
  * +0xE6 (replaced by 0x1000 minus it when it is >= 0x800), and stores half of the halfword +0xE6
  * into +0xE8.
@@ -869,7 +869,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
     if (speed != *(s16 *)((u8 *)obj + 0xEA) /* PS1-layout */) {
         obj->vel_x = speed + (u16) obj->accel_x;
     }
-    func_8002FEA4((u8 *)obj, (s32) obj->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)obj, (s32) obj->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *) obj);
     pos_bytes = (u8 *)&obj->pos;
     *(s32 *)((u8 *)obj + 0xE0) /* PS1-layout */ = *(s32 *)((u8 *)obj + 0xDC) /* PS1-layout */;
@@ -881,7 +881,7 @@ void Stg_route_walk_to_point(StgRec *obj) {
         if (next_point == 0xD) {
             obj->f09 = 3;
             obj->accel_x = 0x200;
-            func_8001A050(0x180, (StgPos *) pos_bytes);
+            Sound_queue_command_at(0x180, (StgPos *) pos_bytes);
             return;
         }
         obj->f09 = 2;
@@ -901,7 +901,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point St12_route_points[point]. */
+ * Actor_move_by_heading, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point St12_route_points[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St12Route *route = (St12Route *)((u8 *)rec + 0xCC); /* PS1-layout */
     s32 diff;
@@ -944,7 +944,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     } else {
         rec->vel_x = rec->vel_x + rec->accel_x;
     }
-    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(St12_route_points + route->point * 8)) & 0xFFF;
 }

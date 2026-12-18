@@ -36,9 +36,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 extern s8 D_800C1B10[];
 void Pool_defer_classE0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u32 St05_pool_20_handler_rows[], St05_pool_40_handler_rows[], St05_pool_60_handlers[], St05_effect_kind_handlers[], St05_pool_C0_handlers[], St05_pool_E0_handlers[];
 void Stg_install_kind_handlers(void);
 extern u32 St05_entry_backdrop_lists[], St05_entry_spawn_lists[], St05_entry_scratchpad50_words[], St05_entry_environment_indices[];
@@ -53,7 +53,7 @@ void St05_apply_chapter_lock_rows(void);
 s32 Map_cell_tile(s16 *);
 void Stg_entry_setup(void);
 void Title_step_linked_actor_modes(TitleCtl *controller);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
 extern u32 St05_player_work_addr;
 void Title_step_actor_shift_z_and_sound_111(TitleCtl *h);
 void Title_open_message_05_and_release_actor(TitleCtl *h);
@@ -68,7 +68,7 @@ void Stg_run_row_handler(StgHdlRec *arg0);
 void St05_idle_shared_title_cue(TitleCtl *arg0);
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 void St05_spawn_tron_talk_point_and_paprika(void);
 extern u8 D_800A395A;
 extern u8 D_800A395B;
@@ -131,7 +131,7 @@ extern s16 D_800C356A;
 extern s8 D_800C356C;
 extern u8 D_800C3570;
 extern u8 D_800C3571;
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 extern u32 D_80098934[];
 extern u8 St05_loader_bg_tiles[];
 extern u8 St05_loader_bg_modes[];
@@ -144,7 +144,7 @@ void St05_step_cursor_cue_scripts(u8 *);
 void St05_step_intro_cursor_cues(TitleCtl *h);
 void St05_advance_intro_actor_mode(StgRec *rec);
 void St05_finish_intro_cursor_cues(TitleCtl *h);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 extern u8 Pool_class80_records[];
 extern u8 St05_intro_pool_release_spawn_record[0x14];
 void St05_release_effect_pool_and_spawn_intro_actor(TitleCtl *arg0);
@@ -188,7 +188,7 @@ s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 void Scene_reset_script_counters(void);
 void Sound_queue_command(u16, s32, s32);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 s32 Scene_check_skip_request(void);
 void Player_clear_request(void);
 void Cd_enqueue_2(s32, s32, s32);
@@ -213,7 +213,7 @@ void St05_scene_cue_message_78_then_fade(TitleCtl *h);
 void St05_scene_cue_message_79_and_actor_anim_8(TitleCtl *h);
 void St05_advance_scene_cue_after_message_frame_B6(TitleCtl *h);
 void func_8010689C(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 extern s32 St05_message_78_scene_cues;
 void St05_init_scene_cue_script(StgRec *arg0);
 void Stg_run_row_handler_d(StgHdlRec *arg0);
@@ -275,7 +275,7 @@ void St05_step_actor_cue_scene_3_then_free(StgRec *arg0);
 extern u32 St05_offset_actor_handlers[];
 void St05_dispatch_offset_actor(ObjHdr *arg0);
 extern u32 St05_offset_actor_mode_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void St05_offset_actor_frame_update(StgRec *arg0);
 void St05_defer_record_3C0_free_BE44(StgRec *arg0);
@@ -284,7 +284,7 @@ extern u32 St05_hopper_b_handlers[];
 void Stg_run_state_clear_f35C_b(ObjHdr *h);
 extern u32 D_80098844;
 extern u8 St05_hopper_b_collision_bounds[];
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Chase_init(u8 *, u8, u32);
 void St05_init_variant_actor(StgRec *arg0);
 void St05_defer_record_3C0_free_C644(StgRec *h);
@@ -376,7 +376,7 @@ extern u8 St05_near_walk_speeds[];
 extern u32 St05_mode_object_handlers[];
 void St05_dispatch_mode_object(ObjHdr *arg0);
 extern u32 St05_mode_object_mode_handlers[];
-void func_80031824(u8 *);
+void Pool_defer_class20_free(u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void Actor_pose_build_yaw(u8 *);
 void func_80051B68(u8 *, s32, s32, u32);
@@ -402,7 +402,7 @@ void St05_init_mode_actor_anim_9(StgRec *arg0);
 void St05_step_actor_walk_hold_turn(StgRec *arg0);
 void St05_defer_class40_free_0B78(StgRec *arg0);
 extern u32 St05_actor_slot_handlers[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_actor_slot_run(ObjHdr *h);
 void Stg_set_slot2_flag(u8 *arg0, u8 arg1);
 void Stg_set_slot01_flags(u8 *arg0, u8 arg1);
@@ -493,10 +493,10 @@ void St05_step_attack_mode_reset(StgRec *obj) {
 }
 
 /* St05_free_actor_and_companion, mode 2 of the stage object's mode table St05_actor_and_companion_handlers: gives the object's pool slot back and then the slot of the object linked at +0x36C. The link is 0 when the allocation
- * of that companion failed (the pool was full); the original then still runs func_80031824 on address 0 (PS1_P_LOW, as the companion update in Stg_update_actor_and_companion does). */
+ * of that companion failed (the pool was full); the original then still runs Pool_defer_class20_free on address 0 (PS1_P_LOW, as the companion update in Stg_update_actor_and_companion does). */
 void St05_free_actor_and_companion(StgRec *obj) {
-    func_80031824((u8 *)obj);
-    func_80031824(PS1_P_LOW(u8, *(u32 *)((u8 *)obj + 0x36C))); /* PS1-layout: the link word at +0x36C (the member f36C is two bytes wide) */
+    Pool_defer_class20_free((u8 *)obj);
+    Pool_defer_class20_free(PS1_P_LOW(u8, *(u32 *)((u8 *)obj + 0x36C))); /* PS1-layout: the link word at +0x36C (the member f36C is two bytes wide) */
 }
 
 /* Calls St05_turn_to_point_ahead_of_linked_object(rec). */
@@ -544,8 +544,8 @@ void St05_turn_to_point_ahead_of_linked_object(StgRec *obj) {
 }
 
 extern u32 St05_paired_throw_object;
-void func_8002FEA4(u8 *, s32, s32, s32);
-u8 *func_80031618(void);
+void Actor_move_by_heading(u8 *, s32, s32, s32);
+u8 *Pool_take_small_effect(void);
 /* Starts the throw animation and releases the linked companion when the countdown reaches 0x2B.
  * On expiry it tries to spawn a follow-up effect and may release the source actor. A full
  * companion pool leaves a zero link, which the original follows into low RAM (PS1_P_LOW). */
@@ -575,8 +575,8 @@ void Stg_step_companion_throw(StgRec *obj) {
             PS1_P_LOW(StgRec, sub->companion)->f1C = (u32)PS1_P_LOW(StgRec, sub->companion)->pos.x << 16;
             PS1_P_LOW(StgRec, sub->companion)->f20 = (u32)PS1_P_LOW(StgRec, sub->companion)->pos.y << 16;
             PS1_P_LOW(StgRec, sub->companion)->f24 = (u32)PS1_P_LOW(StgRec, sub->companion)->pos.z << 16;
-            func_8002FEA4(PS1_P_LOW(u8, sub->companion), -0x300, -0x400, 0);
-            func_8001A050(0xE4, &obj->pos);
+            Actor_move_by_heading(PS1_P_LOW(u8, sub->companion), -0x300, -0x400, 0);
+            Sound_queue_command_at(0xE4, &obj->pos);
         }
         sub->f4.h--;
         if (sub->f4.h < 0) {
@@ -586,7 +586,7 @@ void Stg_step_companion_throw(StgRec *obj) {
                 *(St05P8 *)(PS1_P(u8, St05_paired_throw_object) + 0x14) = *(St05P8 *)&obj->pos; /* PS1-layout */
                 *(St05P16 *)(PS1_P(u8, St05_paired_throw_object) + 0x1C) = *(St05P16 *)((u8 *)obj + 0x1C); /* PS1-layout: the four words at 0x1C..0x28 */
             }
-            sub->f4C = PS1_A(func_80031618());
+            sub->f4C = PS1_A(Pool_take_small_effect());
             if (sub->f4C != 0) { /* NEEDED: `sub->f4C` reread x5: one cached local changes 67 differing lines, size 648 -> 636 B */
                 *PS1_P(u8, sub->f4C) = 5;
                 PS1_P(StgRec, sub->f4C)->f02 = 0x80;
@@ -594,7 +594,7 @@ void Stg_step_companion_throw(StgRec *obj) {
                 *(St05P8 *)(PS1_P(u8, sub->f4C) + 0x38) = *(St05P8 *)&obj->f180[0]; /* PS1-layout */
             }
             if (sub->flags & 0x200) {
-                func_80031824((u8 *)obj);
+                Pool_defer_class20_free((u8 *)obj);
             }
             obj->f0F = 0;
             obj->f00 &= 0xFC;
@@ -614,7 +614,7 @@ extern u8 D_800B51B0[];
  * of the three objects St05_paired_companions / St05_paired_companion_1 / St05_paired_companion_2 set. State 1 picks the side: the turn (func_80031BEC from the object to the player's position +0x14, limit 0x800) decides between the
  * vector index 3 (negative; the pitch angle is the halfword at sub-record +0x40) and 5 (the one at +0x42), whose address goes to +0x3C. State 2 turns the heading +0x56 (limit 0x20) and that pitch angle (Bearing_step_pitch,
  * limit 0x10) toward the vector at +0x3E8 of the player's record; when sub-record +0x38 is 0 and both turns came to less than their limits, state 3 and the countdown +4 is read from the byte table St05_turn_shoot_delays
- * by the byte +3. State 3 keeps turning the pitch; when St05_shooting_turn_kind equals the byte +3, +0x38 is 0 and +0x80 is below 0xC80000, a shot object (func_80031518: byte +0 = 1, +2 = 0x2E, +3 = 0x40 or 0x41
+ * by the byte +3. State 3 keeps turning the pitch; when St05_shooting_turn_kind equals the byte +3, +0x38 is 0 and +0x80 is below 0xC80000, a shot object (Pool_take_class60_actor: byte +0 = 1, +2 = 0x2E, +3 = 0x40 or 0x41
  * by the side, the heading and the pitch angle plus 0x400 as +0x64 / +0x66, the vector copied as its position and as its 16.16 position, sound 0xE3) is made and +0x38 set to 5; then the countdown
  * +4 runs out, and either state 4 comes (+4 = 0x1E) or, when St05_shooting_turn_kind is another number, the flags bit 0 is set and the byte +0xF bit 0 cleared. State 4 counts +4 down and, below 0, sets the flags bit 0, steps
  * St05_shooting_turn_kind modulo 3 and clears the byte +0xF bit 0. Named Stg_turn_shoot_substate since m7-swfix16 (from the behaviour: it turns a vector of the object toward the player and drops a shot; which stage object this is
@@ -667,7 +667,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
         ang = PS1_P(u16, sub->aim_pitch_addr);
         *ang = (*ang + pitch) & 0xFFF;
         if (St05_shooting_turn_kind == obj->f03 && sub->f38 == 0 && (u32)obj->f80 <= 0xC7FFFF) {
-            sub->shot = PS1_A(func_80031518());
+            sub->shot = PS1_A(Pool_take_class60_actor());
             /* the shot's address is read from +0x50 again for every store, as the asm does (cached in a local: 50 differing lines, 1108 vs 1164 B; tools/diff.py on the built tree after that temporary edit) */
             if (sub->shot != 0) {
                 PS1_P(StgRec, sub->shot)->f00 = 1;
@@ -684,7 +684,7 @@ void Stg_turn_shoot_substate(StgRec *obj) {
                 PS1_P(StgRec, sub->shot)->f20 = (u32)PS1_P(StgRec, sub->shot)->pos.y << 16;
                 PS1_P(StgRec, sub->shot)->f24 = (u32)PS1_P(StgRec, sub->shot)->pos.z << 16;
                 sub->f38 = 5;
-                func_8001A050(0xE3, &obj->pos);
+                Sound_queue_command_at(0xE3, &obj->pos);
             }
         }
         if (sub->f4.h != 0) {
@@ -760,7 +760,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
         pitch_field = PS1_P(u16, sub->aim_pitch_addr);
         *pitch_field = (*pitch_field + pitch) & 0xFFF;
         if (sub->f38 == 0 && (u32)obj->f80 < St05_tracking_fire_f80_limits[obj->f03]) {
-            shot = func_80031518();
+            shot = Pool_take_class60_actor();
             sub->shot = PS1_A(shot);
             if (shot != 0) {
                 *shot = 1;
@@ -778,7 +778,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
                 PS1_P(StgRec, sub->shot)->f20 = (u32)PS1_P(StgRec, sub->shot)->pos.y << 16;
                 PS1_P(StgRec, sub->shot)->f24 = (u32)PS1_P(StgRec, sub->shot)->pos.z << 16;
                 sub->f38 = 5;
-                func_8001A050(0xE3, &obj->pos);
+                Sound_queue_command_at(0xE3, &obj->pos);
             }
         }
         sub->f4.h--;
@@ -809,7 +809,7 @@ void Stg_step_tracking_fire(StgRec *obj) {
             obj->f0B = 2;
             obj->f0C = 8;
             obj->anim_id = 1;
-            func_8001A050(0xDF, &obj->pos);
+            Sound_queue_command_at(0xDF, &obj->pos);
         case 2:
             obj->f0C--;
             if (obj->f0C != 0) {
@@ -978,8 +978,8 @@ void St05_step_near_object_face_player(StgRec *obj) {
         sub->f38 = 7;
         sub->f8 = 0;
         sub->flags |= 4;
-        func_8001A050(0xE1, &obj->pos);
-        func_8001A050(0xE2, &obj->pos);
+        Sound_queue_command_at(0xE1, &obj->pos);
+        Sound_queue_command_at(0xE2, &obj->pos);
         /* fall through */
     case 2:
         yaw = func_80031BEC((SVECTOR *)&obj->pos, (SVECTOR *)(PS1_P(u8, sub->player) + 0x3E8 /* PS1-layout: the player's vector */), obj->f56, 0x80);
@@ -1025,7 +1025,7 @@ void St05_step_linked_signal_sounds(StgRec *obj) {
         sub->f4.h = 8;
         sub->f8 = 0;
         PS1_P(u8, sub->near_entry)[0xF] &= 0xEF;
-        func_8001A050(0xDF, &obj->pos);
+        Sound_queue_command_at(0xDF, &obj->pos);
         /* fall through */
     case 2:
         if (!(PS1_P(u8, sub->near_entry)[0xF] & 0x10)) {
@@ -1038,7 +1038,7 @@ void St05_step_linked_signal_sounds(StgRec *obj) {
         obj->anim_id = 2;
         sub->f4.h = 8;
         sub->f8 = 0;
-        func_8001A050(0xE0, &obj->pos);
+        Sound_queue_command_at(0xE0, &obj->pos);
         /* fall through */
     case 4:
         sub->f4.h--;
@@ -1088,7 +1088,7 @@ s32 func_800341BC(u8 *a, s32 b, s32 c, s32 d, s32 e, u8 *f, s32 g, s32 h, s32 i)
  * the object's mode routine St05_paired_actor_frame_handlers[f08] (also once ahead of the first frame, when the mode is 0), copies the position pairs (+0x14 -> +0x2C, +0x1C.. -> +0x34..,
  * +0x54 -> +0x5C) as the "previous frame" values, sets f15E to 0x4210 and f30A to a random number, then animates (Actor_anim_select_no_yaw_pose when the animation byte
  * fAC changed, else Actor_anim_step_pose), turns the angle at +0x4E of the sub-record by a quarter of the turn rate f44 (negated when bit 8 of the sub-record's flags is set),
- * and publishes that angle (and its double) in the scratchpad words 0x138 / 0x148 for the draw. Bit 1 of f00 starts an effect (func_8002C8CC); bit 0 with bit 3 of
+ * and publishes that angle (and its double) in the scratchpad words 0x138 / 0x148 for the draw. Bit 1 of f00 starts an effect (Shadow_queue_actor); bit 0 with bit 3 of
  * the flags queues the shadow record func_800341BC at the position +0x180 lowered by 0x40. The word at +0x14 of the sub-record is cleared at the end. Which
  * objects use it was not seen on screen. */
 void St05_step_paired_actor_frame(ObjHdr *h) {
@@ -1121,7 +1121,7 @@ void St05_step_paired_actor_frame(ObjHdr *h) {
     *(s16 *)MEMMAP_PTR(SCRATCHPAD(0x148)) = *(u16 *)((u8 *)sub + 0x4E) * 2; /* PS1-layout: same codegen constraint. */
     Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x80, 0x200, 1);
+        Shadow_queue_actor((u8 *)obj, 0x80, 0x200, 1);
     }
     if ((obj->f00 & 1) && (sub->flags & 8)) {
         sub->pos = *(P8 *)((u8 *)obj + 0x180); /* PS1-layout */
@@ -1131,7 +1131,7 @@ void St05_step_paired_actor_frame(ObjHdr *h) {
     sub->f14 = 0;
 }
 
-u8 *func_80031518(void);
+u8 *Pool_take_class60_actor(void);
 extern u16 St05_route_walk_speeds[];
 extern u16 St05_route_walk_accels[];
 extern u16 St05_route_walk_turn_limits[];
@@ -1185,7 +1185,7 @@ void Stg_init_actor_companion(StgRec *obj) {
         PS1_COPY_BYTES8_VIEW(PS1_P(StgRec, sub->comp)->pos, obj->f180[0]); /* StgPos from an SVECTOR */
         PS1_P(StgRec, sub->comp)->f0D = obj->f01;
     } else {
-        func_80031824((u8 *)obj);
+        Pool_defer_class20_free((u8 *)obj);
         return;
     }
     obj->rot_x = 0;
@@ -1214,7 +1214,7 @@ void Stg_init_actor_companion(StgRec *obj) {
         obj->f20 = (u32)ground << 16;
     }
     obj->f15E = 0x4210;
-    func_8002F9C4((u8 *)obj, &obj->f03);
+    Table_lookup_entry_stage((u8 *)obj, &obj->f03);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     STG_SET_HALF_PAIR(sub->f4, sub->f6, 0, 0);
@@ -1237,7 +1237,7 @@ void Stg_init_actor_companion(StgRec *obj) {
         St05_pair_check_delay = 0;
         St05_pair_check_frame = *(u8 *)MEMMAP_PTR(SCRATCHPAD(0));
         if (obj->f03 == 2) {
-            St05_paired_throw_object = PS1_A(func_80031518());
+            St05_paired_throw_object = PS1_A(Pool_take_class60_actor());
             if (St05_paired_throw_object != 0) {
                 PS1_P(u8, St05_paired_throw_object)[0] = 1;
                 PS1_P(u8, St05_paired_throw_object)[2] = 0xD;

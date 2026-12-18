@@ -13,14 +13,14 @@ void Stage_pickup_drop_row(void *rec, void *pos, s32 arg);
 void Backdrop_load_layers(u32 *tab);
 s32 Map_cell_tile(s16 *p);
 s32 Stage_idx_swap_node(s32 slot, s32 key);
-void func_8002EA50(u8 *list, s32 place);
+void Stage_spawn_entry_list(u8 *list, s32 place);
 void Scene_apply_environment(u8 *src, u8 *p);
 void Map_overlay_select_stage_row(s32 tile_address);
 s32 func_8004B414(u8 *rec);
 s32 Contact_probe_and_damage(u8 *rec, s32 arg1); /* the hit test of an actor record (game_80037534.c) */
 s32 func_80048E6C(u8 *rec);
 s32 func_80048EA4(u8 *pos, s32 *vec, s32 arg2, u32 arg3); /* the height probe (game_800485E4.c) */
-u8 *func_80031518(void);
+u8 *Pool_take_class60_actor(void);
 s32 func_8003AC24(s32 key);
 /* The idle-timeout step of the menu cursor records (asm): reads and writes only globals (D_800BBD81, Hud_life_gauge_state, Hud_life_gauge_close_inhibit) and no argument register, so it takes none. */
 void Hud_life_gauge_close(void);
@@ -70,7 +70,7 @@ void Game_over_draw(void);
 
 /* Main's helpers that the actor-record code of main and of the SHL arm-weapon overlays calls from other units: one declaration here, included by the definitions and by
  * every caller. Definers: Camera_get_shot_pitch game_80037534.c; Hud_row1_reset_refill_counter, Player_get_camouflage_timer, Hud_life_gauge_blink_once game_800485E4.c; Nearobj_mask_clear game_8003545C.c;
- * Pool_defer_child_effect_free game_80031618.c; Math_test_horizontal_view game_8002E3D0.c; Sound_queue_command, func_800176DC (asm) game_80017618.c. */
+ * Pool_defer_child_effect_free game_80031618.c; Math_test_horizontal_view game_8002E3D0.c; Sound_queue_command, Memory_copy_blocks32 (asm) game_80017618.c. */
 s32 Camera_get_shot_pitch(void);
 void Hud_row1_reset_refill_counter(void);
 void Nearobj_mask_clear(s8);
@@ -79,7 +79,7 @@ s32 Player_get_camouflage_timer(void);
 void Hud_life_gauge_blink_once(void);
 s32 Math_test_horizontal_view(SVECTOR *a, SVECTOR *b, SVECTOR *c, s16 d);
 void Sound_queue_command(u16 arg0, s32 arg1, s32 arg2);
-void func_800176DC(void *src, void *dst, s32 blocks);
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks);
 s32 Math_bearing_between_positions(void *from, void *to); /* the bearing (0x1000 = a turn) of the position at `from` (halfwords x +0, z +4) to the one at `to`, +0x800 (game_8002E3D0.c) */
 s32 Math_pitch_between_positions(void *from, void *to); /* the elevation (0x1000 - ratan2(horizontal distance, dy), & 0xFFF; halfwords x +0, y +2, z +4) of the same two positions (game_8002E3D0.c) */
 void Camera_set_aim_pitch(s32 pitch, s32 unused);
@@ -103,10 +103,10 @@ s32 Actor_weapon_blocks_turn_movement(u8 *actor);
 
 /* Three helpers of main that the actor handlers, the stage-object handlers and the functests share (the one declaration is included by the definitions, the callers and the test
  * wrappers): Actor_action_flags_reset and Actor_action_set_flag0 (src/main/game_8003BE40.c) reset and set the animation flags of an actor record (+0x174, +0x175, +0x177 and the copies +0x100 / +0x104;
- * a PL_WORK for the player); func_80031824 (src/main/game_80031618.c, FUNCTIONAL) returns the slot of the 0x3C0-byte pool that holds the record to the pool. */
+ * a PL_WORK for the player); Pool_defer_class20_free (src/main/game_80031618.c, FUNCTIONAL) returns the slot of the 0x3C0-byte pool that holds the record to the pool. */
 void Actor_action_flags_reset(u8 *rec);
 void Actor_action_set_flag0(u8 *rec);
-void func_80031824(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 
 /* Two functions of main that overlays call (the one declaration is included by the definitions, the callers and the tests): Shadow_queue_at_ground (src/main/game_8002C794.c)
  * queues a shadow-like record for the position at `pos` (8 bytes of halfwords: x, y, z and the next f6 value; callers pass a `StgPos`, a vector, a stack temporary or the address of a

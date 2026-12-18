@@ -30,7 +30,7 @@ static void sound(s16 id,void *p) { FT_CHECK(id==0x120 && p==ps1ram+REC+0x14); e
 void functest_shl_02_Shl_initialize_aimed_shot(void) {
     u8 save[0x400], pl[2]; StgRec model; u8 *expected=(u8 *)&model; unsigned i,b,l,p; int want[20],wn; static const s8 levels[]={-1,0,1,2,3};
     memcpy(save,ps1ram+REC,sizeof(save)); memcpy(pl,ps1ram+PLAYER+0x507,2);
-    ft_gen_hook=hook; ft_hook_RotMatrixYXZ=rotate; ft_hook_ScaleMatrix=scale; ft_hook_ApplyMatrix=apply; ft_hook_func_8001A050=sound;
+    ft_gen_hook=hook; ft_hook_RotMatrixYXZ=rotate; ft_hook_ScaleMatrix=scale; ft_hook_ApplyMatrix=apply; ft_hook_Sound_queue_command_at=sound;
     for(b=0;b<2;b++) for(l=0;l<5;l++) for(p=0;p<2;p++) {
         StgRec *r=&model; int mask,offset; s16 vel[3]; u16 x; u32 zero=0;
         for(i=0;i<sizeof(save);i++) expected[i]=(u8)(i*17+11);
@@ -50,6 +50,6 @@ void functest_shl_02_Shl_initialize_aimed_shot(void) {
         shl_02__Shl_initialize_aimed_shot((StgRec *)(ps1ram+REC));
         FT_CHECK(n==wn && memcmp(ev,want,wn*sizeof(int))==0); FT_CHECK(memcmp(expected,ps1ram+REC,sizeof(save))==0); FT_CHECK(draws==2);
     }
-    ft_gen_hook=NULL; ft_hook_RotMatrixYXZ=NULL; ft_hook_ScaleMatrix=NULL; ft_hook_ApplyMatrix=NULL; ft_hook_func_8001A050=NULL;
+    ft_gen_hook=NULL; ft_hook_RotMatrixYXZ=NULL; ft_hook_ScaleMatrix=NULL; ft_hook_ApplyMatrix=NULL; ft_hook_Sound_queue_command_at=NULL;
     memcpy(ps1ram+REC,save,sizeof(save)); memcpy(ps1ram+PLAYER+0x507,pl,2);
 }

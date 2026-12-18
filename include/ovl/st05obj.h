@@ -86,7 +86,7 @@ typedef struct {
     u32 companion;  /* 0x44, address of the companion object made by St05_init_near_object_with_companion (PS1_P) */
     s32 f48;        /* 0x48 */
     u32 f4C;        /* 0x4C */
-    u32 shot;       /* 0x50, address of the last shot object Stg_turn_shoot_substate made (func_80031518, kind 0x2E) */
+    u32 shot;       /* 0x50, address of the last shot object Stg_turn_shoot_substate made (Pool_take_class60_actor, kind 0x2E) */
     u32 player;     /* 0x54, address of the player's record (PS1_P), set by St05_step_near_object_face_player */
     u32 f58;        /* 0x58 */
     u32 f5C;        /* 0x5C */

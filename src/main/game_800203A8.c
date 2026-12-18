@@ -1623,8 +1623,8 @@ void Scene_view_draw(s32 *focus, s32 dist, s32 yaw, s32 pitch) {
         SP_U32(0x7C) = 0x2000000;
     }
     SP_U32(0x1BC) = SP_U32(0x1C0) + 0x172;
-    func_800176DC(Fog_depth_factors, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
-    func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
+    Memory_copy_blocks32(Fog_depth_factors, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
+    Memory_copy_blocks32(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
     SP_U16(4) = 0;
     block[0x40 / 4] = 0;
     block[0x44 / 4] = 0;
@@ -1673,7 +1673,7 @@ void Scene_draw_step(void) {
     *mode = D_800C0DE6[0];
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(8)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(8)));
-    func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 1);
+    Memory_copy_blocks32(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x1D0)), 1);
     Draw_timer_last[0] = VSync(1);
     if (*mode == 1) {
         Map_window_draw();
@@ -1711,8 +1711,8 @@ void Scene_draw_step(void) {
         PS1_SET_SCRATCH_WORD(0x7C, 0x2000000);
     }
     PS1_SET_SCRATCH_WORD(0x1BC, PS1_GET_SCRATCH_WORD(0x1C0) + 0x172);
-    func_800176DC(Fog_depth_factors, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
-    func_800176DC(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
+    Memory_copy_blocks32(Fog_depth_factors, MEMMAP_PTR(SCRATCHPAD(0x100)), 1);
+    Memory_copy_blocks32(D_80097C90, MEMMAP_PTR(SCRATCHPAD(0x120)), 1);
     PS1_DRAW_TIMER_LAST() = VSync(1);
     Map_draw_visible_models();
     /* the mask is the original's `andi` (formlint: without it 4 differing lines, 852 -> 848 B) */

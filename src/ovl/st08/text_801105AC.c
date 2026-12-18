@@ -20,7 +20,7 @@
 #include "sndseq.h"
 extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 func_80048E6C(u8 *arg0);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
 void Stg_leash_obj_hover(StgRec *);
 s16 Stg_near_move_speed(StgRec *, s32);
@@ -28,8 +28,8 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10[];
 void Stg_update_score_scene(void *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 St08_pool_20_handler_rows[];
 extern u8 St08_pool_40_handler_rows[];
 extern u8 St08_pool_60_handlers[];
@@ -90,7 +90,7 @@ typedef struct {
     u8 f3;   /* 0x03 */
 } St08Obj;
 u8 *Pool_take_class20_actor(void);
-u8 *func_80031518(void);
+u8 *Pool_take_class60_actor(void);
 u8 *Pool_take_classE0_object(void);
 void St08_place_player_at_saved_pose(s32, s32, s32, s32);
 void Stg_spawn_score_scene_objects(void);
@@ -103,7 +103,7 @@ void Scene_step_script_record(void);
 void Fade_start_task(u32);
 void St08_step_scene_script_skippable(StgRec *arg0);
 void St08_idle_fade_cue(StgRec *arg0);
-void func_8001F158();
+void Scene_advance_script_record();
 extern s16 Fade_timer;
 void St08_fade_and_advance_scene_script(StgRec *arg0);
 extern u8 D_800B51B9;
@@ -216,7 +216,7 @@ void St08_add_actor_near_entry_raised(StgRec *arg0, StgSubHit *arg1);
 typedef struct {
     u8 b[8];
 } Bytes8; /* unaligned-capable 8-byte copy unit */
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void func_800322A8(u8 *, s32, s32);
 void St08_init_react_or_slide_actor(StgRec *arg0);
 extern u32 St08_react_or_slide_states[];
@@ -259,7 +259,7 @@ void St08_step_painter_move_and_anim(StgRec *arg0);
 extern u32 St08_painter_mode1_states[];
 void Stg_animated_object_mode1_run(StgRec *arg0);
 void St08_defer_record_3C0_free_857C(StgRec *h);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u32 St08_painter_handlers[];
 void Stg_actor_run_state_queue_shadow(ObjHdr *h);
 void St08_defer_record_3C0_free_88EC(StgRec *arg0);
@@ -345,7 +345,7 @@ s32 St08_trial_round_over(StgRec *);
  * set the pair; 2 run St08_trial_round_over each frame (counter + 1) until it reports done; 3 take the pair down and pick the line by
  * comparing the counter with the row's limit; 4 judge (St08_insert_trial_time_rank -> St08_trial_time_rank, 0xFF when no judgement was made), pick the
  * reply and advance D_800C1C60 up to 3; 5 reply line, with Moji_set_text_param(St08_trial_time_rank + 0xC) when the judgement is under 3; 6 wait for
- * Sound_seq_slot_is_playing(0) to finish, then either restart at step 0 and advance obj->f08 or call Fade_start_task(9); 7 func_8002EE90(0x18, 0x80);
+ * Sound_seq_slot_is_playing(0) to finish, then either restart at step 0 and advance obj->f08 or call Fade_start_task(9); 7 Pool_apply_flags(0x18, 0x80);
  * 8 Stg_spawn_trial_round_objects, St08_place_player_at_saved_pose_b and Fade_start_task(1); 9 wait for Fade_timer to clear and restart at 0. Every frame ends by handing the
  * word at +0x48 to Moji_set_timer_value. What the scene is (the meaning of the messages and judgements) is not known from the code.
  */
@@ -369,7 +369,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         if (!(D_80098A58 & 0x08000000) && D_80098788 == 0) {
             player = (PL_WORK *)D_800B51B0;
             Actor_work_clear((u8 *)player);
-            func_8001A050(0x16D, &player->pos);
+            Sound_queue_command_at(0x16D, &player->pos);
             D_800AD146 = 0x50;
             Cd_enqueue_4_id(0x2001000E);
             STG_SET_HALF_PAIR(trial->vel_z, trial->f4A, 0, 0);
@@ -390,7 +390,7 @@ void Stg_step_timed_trial(StgRec *trial) {
     case 3:
         player = (PL_WORK *)D_800B51B0;
         if (func_80042238((u8 *)player) != 0) {
-            func_8001A050(0x16D, &player->pos);
+            Sound_queue_command_at(0x16D, &player->pos);
             Sound_request_mix_fade(0x40);
             Moji_stop_slot(2);
             Moji_stop_slot(3);
@@ -416,7 +416,7 @@ void Stg_step_timed_trial(StgRec *trial) {
                     if (*round_ptr == 3) {
                         Moji_set_call_index(0x5C);
                         func_80053A08(0, 0x12);
-                        func_8001DA8C(0x315);
+                        Sce_flag_set(0x315);
                     } else {
                         St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x11);
@@ -430,7 +430,7 @@ void Stg_step_timed_trial(StgRec *trial) {
                         St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x13);
                         Sound_queue_command(0x24, 1, 0);
-                        func_8001A050(0x16E, (StgPos *)&PS1_RAM_REF(s16, D_800B51C4[0]));
+                        Sound_queue_command_at(0x16E, (StgPos *)&PS1_RAM_REF(s16, D_800B51C4[0]));
                     } else {
                         St08_set_trial_message_value(trial);
                         func_80053A08(0, 0x11);
@@ -469,7 +469,7 @@ void Stg_step_timed_trial(StgRec *trial) {
         break;
     case 7:
         if (Fade_timer == 0) {
-            func_8002EE90(0x18, 0x80);
+            Pool_apply_flags(0x18, 0x80);
             trial->f09 = trial->f09 + 1;
         }
         break;
@@ -569,14 +569,14 @@ typedef struct {
 } St08Rec;
 PS1_LAYOUT(St08Rec, 0x50);
 
-/* Init: ORs mask 6 into f00, calls func_8002F9C4 with the record and &f03, sets the six words m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
+/* Init: ORs mask 6 into f00, calls Table_lookup_entry_stage with the record and &f03, sets the six words m[0..5] to 0x1000,0,0x1000,0,0x1000,0, clears f30/f34, builds a Y rotation matrix at +0x18 from f0F << 10, sets f40 = 0x808080, f10 = address of D_801143A8, clears f48/f4C and advances f08. */
 void St08_init_y_turned_model_object(StgRec *r) {
     St08Rec *o = (St08Rec *)r;
     /* unused frame slot shared with the sibling functions Stg_award_a_init, Stg_award_b_init (in this unit): the same 40 B frame, registers saved at sp+32/36, unused local area sp+16..31 */
     s32 pad[4]; /* unused frame-size local: the original's frame is 0x10 bytes larger */
 
     o->f00 |= 6;
-    func_8002F9C4((u8 *)o, &o->f03);
+    Table_lookup_entry_stage((u8 *)o, &o->f03);
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;
@@ -625,10 +625,10 @@ void Stg_puff_fx_step(ObjHdr *h) {
 
 /* The effect-record steps below are entries of the tables D_80137AB0/C0 (called as StgFn, taking a StgRec); the record is an effect record (StgFx). */
 #define FX(r) ((StgFx *)(r))
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 /* Step of a short-lived spark effect record (called by the pool dispatcher Effect_step_stage_pool once a frame): every 4th count of its age (f09 below 7) it takes a free record
- * (func_80031618) and copies its position words, colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words
- * 0x3D48004E / 0x2E404040, a start brightness of 0x20 and a size of 1 or 2; the age advances by 0 or 1 a frame, and at 7 the record frees itself (func_80031988).
+ * (Pool_take_small_effect) and copies its position words, colour (f0C) and owner bytes into it as a kind-3 trail record living 8 frames (f0E) with the fixed colour words
+ * 0x3D48004E / 0x2E404040, a start brightness of 0x20 and a size of 1 or 2; the age advances by 0 or 1 a frame, and at 7 the record frees itself (Pool_release_small_effect).
  * The same function as st05's Stg_puff_emit_short (identical asm: tools/families.py). */
 void Stg_puff_emit_short(StgRec *rec) {
     StgFx *child;
@@ -636,7 +636,7 @@ void Stg_puff_emit_short(StgRec *rec) {
 
     if (age < 7) {
         if ((age & 3) == 0) {
-            child = (StgFx *)func_80031618();
+            child = (StgFx *)Pool_take_small_effect();
             if (child != NULL) {
                 child->kind = 3;
                 child->f2 = FX(rec)->f2;
@@ -656,7 +656,7 @@ void Stg_puff_emit_short(StgRec *rec) {
         }
         FX(rec)->f09 += rand() & 1;
     } else {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
     }
 }
 
@@ -664,7 +664,7 @@ void Stg_puff_emit_short(StgRec *rec) {
 #define FX(r) ((StgFx *)(r))
 /* A third spark step with a life count (f0E, a signed byte of frames left; an odd/even count picks the drift): while it is above 0, every 3rd count the brightness f22 (below 0x80) rises by 0x20;
  * the position words f1C and f20 each drift by a random 0 or 1, f1E falls by 1 or 2 (the count's parity) plus a random 0 or 1, and on an even count the size f24 grows by 1; the word f18 steps by -0x20202
- * and the count falls by 1. At 0 or below the record frees itself (func_80031988).
+ * and the count falls by 1. At 0 or below the record frees itself (Pool_release_small_effect).
  * The same function as st05's Stg_puff_particle_short (identical asm: tools/families.py). */
 void Stg_puff_particle_short(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte local: an s32 gives 300 B (9 differing lines) instead of 316 B */
@@ -686,7 +686,7 @@ void Stg_puff_particle_short(StgRec *rec) {
         FX(rec)->f18 += 0xFFFDFDFE;
         FX(rec)->f0E--;
     } else {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
     }
 }
 
@@ -700,7 +700,7 @@ void Stg_puff_emit_long(StgRec *rec) {
 
     if (age < 0x30) {
         if ((age & 0xF) == 0) {
-            child = (StgFx *)func_80031618();
+            child = (StgFx *)Pool_take_small_effect();
             if (child != NULL) {
                 child->kind = 3;
                 child->f2 = FX(rec)->f2;
@@ -721,7 +721,7 @@ void Stg_puff_emit_long(StgRec *rec) {
         }
         FX(rec)->f09 += rand() & 3;
     } else {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
     }
 }
 
@@ -729,7 +729,7 @@ void Stg_puff_emit_long(StgRec *rec) {
 #define FX(r) ((StgFx *)(r))
 /* Step of a kind-3 trail record: f0E is its remaining life in frames. While it is above 0, every frame the position words f1C and f20 drift by a random 0 or 1 and f1E falls by
  * 1 or 2 plus a random 0 or 1 (2 on even lives, 1 on odd); on every 6th life (life % 6 == 0) the brightness f22 first grows by 0x20 while it is below 0x80; the size f24 grows on
- * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. At 0 the record frees itself (func_80031988).
+ * even lives, the colour word f18 goes darker by 0x20202 and the life counts down. At 0 the record frees itself (Pool_release_small_effect).
  * The same function as st05's Stg_puff_particle_long (identical asm: tools/families.py). */
 void Stg_puff_particle_long(StgRec *rec) {
     s8 life = FX(rec)->f0E; /* signed byte: the sign test and the `% 6` narrow to a byte in the original (s32 gives 304 B) */
@@ -751,18 +751,18 @@ void Stg_puff_particle_long(StgRec *rec) {
         FX(rec)->f18 += -0x20202;
         FX(rec)->f0E--;
     } else {
-        func_80031988((u8 *)rec);
+        Pool_release_small_effect((u8 *)rec);
     }
 }
 
-/* Only runs while f0F == 1. Every frame whose f09 has mask 7 clear it asks func_80031618 for a new effect record (kind 3) and, when it gets one, fills it from this one (f2, f3, f0C, f0F, f1C/f20 minus rand() & 0x7F, f1E) plus constants (f0D = 1, f14, f18, f22 = 0x20, f23 = 0) and rand-based f0E (0x40 - (rand() & 0xF)) and f24 (0xDC + (rand() & 0x3F)). Whether or not it got a record, f09 += rand() & 3 (every frame f0F is 1). */
+/* Only runs while f0F == 1. Every frame whose f09 has mask 7 clear it asks Pool_take_small_effect for a new effect record (kind 3) and, when it gets one, fills it from this one (f2, f3, f0C, f0F, f1C/f20 minus rand() & 0x7F, f1E) plus constants (f0D = 1, f14, f18, f22 = 0x20, f23 = 0) and rand-based f0E (0x40 - (rand() & 0xF)) and f24 (0xDC + (rand() & 0x3F)). Whether or not it got a record, f09 += rand() & 3 (every frame f0F is 1). */
 void Stg_puff_emit_continuous(StgRec *r) {
     StgFx *self = (StgFx *)r;
     StgFx *fx;
 
     if (self->f0F == 1) {
         if (!(self->f09 & 7)) {
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 fx->kind = 3;
                 fx->f2 = self->f2;
@@ -798,7 +798,7 @@ typedef struct {
     u16 f24;    /* 0x24 */
 } Stg114Debris;
 PS1_LAYOUT(Stg114Debris, 0x28);
-/* While `life` is positive: f1C and f20 each drop by rand() & 7, f1E drops by 0xA plus rand() & 7, life is decremented, f24 += 2, f18 += 0xFFFEFEFF. When life is 0 or less the record is released with func_80031988. */
+/* While `life` is positive: f1C and f20 each drop by rand() & 7, f1E drops by 0xA plus rand() & 7, life is decremented, f24 += 2, f18 += 0xFFFEFEFF. When life is 0 or less the record is released with Pool_release_small_effect. */
 void Stg_puff_particle_fast(StgRec *h) {
     Stg114Debris *debris = (Stg114Debris *)h; /* PS1-layout */
 
@@ -811,18 +811,18 @@ void Stg_puff_particle_fast(StgRec *h) {
         debris->f18 += 0xFFFEFEFF;
         return;
     }
-    func_80031988((u8 *)h);
+    Pool_release_small_effect((u8 *)h);
 }
 
 /* The same function as st05's Stg_puff_emit_burst (identical asm: tools/families.py). */
-/* While f09 < 7, spawns a kind-3 StgFx (func_80031618) copied from this record with rand offsets whenever f09 & 3 is 0, and
- * adds rand() & 1 to f09; after that frees the record (func_80031988). */
+/* While f09 < 7, spawns a kind-3 StgFx (Pool_take_small_effect) copied from this record with rand offsets whenever f09 & 3 is 0, and
+ * adds rand() & 1 to f09; after that frees the record (Pool_release_small_effect). */
 void Stg_puff_emit_burst(StgRec *r) {
     StgFx *fx; /* every use of arg0 is cast: a StgFx * local copy of it lands in s2 (308 B, 17 differing lines) */
 
     if (((StgFx *)r)->f09 < 7U) {
         if (!(((StgFx *)r)->f09 & 3)) {
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 fx->kind = 3;
                 fx->f2 = ((StgFx *)r)->f2;
@@ -844,10 +844,10 @@ void Stg_puff_emit_burst(StgRec *r) {
         ((StgFx *)r)->f09 += rand() & 1;
         return;
     }
-    func_80031988((u8 *)r);
+    Pool_release_small_effect((u8 *)r);
 }
 
-/* Like Stg_puff_particle_fast with the signed byte f0E as the countdown: while it is positive f1C and f20 each drop by rand() & 3, f1E drops by f0F + (rand() & 3), f0E--, f24 += 2, f18 += 0xFFFEFEFF. Otherwise the record is released with func_80031988. */
+/* Like Stg_puff_particle_fast with the signed byte f0E as the countdown: while it is positive f1C and f20 each drop by rand() & 3, f1E drops by f0F + (rand() & 3), f0E--, f24 += 2, f18 += 0xFFFEFEFF. Otherwise the record is released with Pool_release_small_effect. */
 void Stg_puff_particle_burst(StgRec *r) {
     if (*(s8 *)&((StgFx *)r)->f0E > 0) {
         ((StgFx *)r)->f1C = ((StgFx *)r)->f1C - (rand() & 3);
@@ -858,7 +858,7 @@ void Stg_puff_particle_burst(StgRec *r) {
         ((StgFx *)r)->f18 += 0xFFFEFEFF;
         return;
     }
-    func_80031988((u8 *)r);
+    Pool_release_small_effect((u8 *)r);
 }
 
 extern u32 St08_anim_handlers[];
@@ -918,7 +918,7 @@ extern u16 St08_anim_palette_fades[];
 /* Per-frame step of an animation slot (the same as st17 Stg_anim_palette_step): the script number (byte +3) selects a row of three halfwords in St08_anim_palette_bases: the index of the first
  * halfword of the slot's area in main's image-word table D_800AD168, the number of halfwords, and a blend flag. With the flag set every halfword of the image at the address
  * in +0x14 is blended toward the one at the address in +0x18: each 5-bit channel moves by ticks_shown of entry_ticks, and the result is stored with bit 15 set. With the flag clear
- * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (func_800176DC), only when the tick ticks_shown is 0. */
+ * the halfwords at the address in +0x14 are copied into the area in blocks of 32 bytes (Memory_copy_blocks32), only when the tick ticks_shown is 0. */
 void Stg_anim_palette_step(StgAnim *a) {
     /* unused frame slot shared with the sibling Stg_anim_palette_step functions (st00 text_80118B1C.c and the others): the same 48 B frame,
      * ra saved at sp+40 and nothing else live in it, so the original frame is 0x10 bytes larger than the live locals need (kept for the match) */
@@ -945,7 +945,7 @@ void Stg_anim_palette_step(StgAnim *a) {
         return;
     }
     if (a->ticks_shown == 0) {
-        func_800176DC(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
+        Memory_copy_blocks32(PS1_P(u8, a->prev_image), D_800AD168 + base * 2, n / 16);
     }
 }
 

@@ -19,7 +19,7 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void Pool_defer_classC0_free(u8 *arg0);
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 void St17_finish_entry_setup_idle(void);
 extern s8 D_800C1B62[];
 extern s8 D_800C1B61[];
@@ -401,7 +401,7 @@ void Stg_spark_write_aged_sprite_packet_early(u8 *entry, s32 color) {
     }
 }
 
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 extern u8 D_800C4C48[];
 
@@ -424,7 +424,7 @@ void St17_step_scene_cued_actor_roll(ObjHdr *header) {
     case 0:
         actor->f03 = 1;
         actor->f00 |= 2;
-        func_8002F9C4((u8 *)actor, &actor->f03);
+        Table_lookup_entry_stage((u8 *)actor, &actor->f03);
         actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
         actor->f15E = 0x4210;
@@ -459,7 +459,7 @@ void St17_step_scene_cued_actor_roll(ObjHdr *header) {
         break;
     case 5:
         actor->f03 = 0;
-        func_8002F9C4((u8 *)actor, &actor->f03);
+        Table_lookup_entry_stage((u8 *)actor, &actor->f03);
         actor->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);
         actor->f15E = 0x4210;

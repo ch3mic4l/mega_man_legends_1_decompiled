@@ -111,8 +111,8 @@ static void model(void) {
 }
 void functest_st1a_St1a_bob_one_cycle_then_set_flag_58(void) {
     u8 saved[SIZE]; s16 saved_sines[64]; u32 saved_table=Stage_class_40_kind_table;
-    FtAlloc *old_alloc=ft_hook_func_80031518; FtProbeRec *old_probe=ft_hook_func_80048E6C;
-    FtMove *old_move=ft_hook_func_8002FEA4; FtPoolHook *old_pool=ft_hook_pool;
+    FtAlloc *old_alloc=ft_hook_Pool_take_class60_actor; FtProbeRec *old_probe=ft_hook_func_80048E6C;
+    FtMove *old_move=ft_hook_Actor_move_by_heading; FtPoolHook *old_pool=ft_hook_pool;
     FtGenHook *old_gen=ft_gen_hook; int old_tone_wrap=ft_st1a_tone_wrap; unsigned i,phase;
     const s32 results[]={INT_MIN,INT_MAX,-65537,65536,-1,0,32767,-32768};
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(saved_sines,D_800BBCF8,sizeof saved_sines);
@@ -129,11 +129,11 @@ void functest_st1a_St1a_bob_one_cycle_then_set_flag_58(void) {
         probe_result=results[(seed>>3)&7];
         memcpy(expected,initial,SIZE); memset(&wanted,0,sizeof wanted); image=expected; logp=&wanted; freed=0; model();
         memcpy(ps1ram+BASE,initial,SIZE); memset(&actual,0,sizeof actual); image=ps1ram+BASE; logp=&actual; freed=0;
-        Stage_class_40_kind_table=address(TABLE); ft_hook_func_80031518=allocate; ft_hook_func_80048E6C=probe;
-        ft_hook_func_8002FEA4=move; ft_hook_pool=release; ft_gen_hook=sound; ft_st1a_tone_wrap=1;
+        Stage_class_40_kind_table=address(TABLE); ft_hook_Pool_take_class60_actor=allocate; ft_hook_func_80048E6C=probe;
+        ft_hook_Actor_move_by_heading=move; ft_hook_pool=release; ft_gen_hook=sound; ft_st1a_tone_wrap=1;
         st1a__St1a_bob_one_cycle_then_set_flag_58((StgRec *)(ps1ram+BASE+REC));
-        ft_hook_func_80031518=old_alloc; ft_hook_func_80048E6C=old_probe;
-        ft_hook_func_8002FEA4=old_move; ft_hook_pool=old_pool; ft_gen_hook=old_gen; ft_st1a_tone_wrap=old_tone_wrap;
+        ft_hook_Pool_take_class60_actor=old_alloc; ft_hook_func_80048E6C=old_probe;
+        ft_hook_Actor_move_by_heading=old_move; ft_hook_pool=old_pool; ft_gen_hook=old_gen; ft_st1a_tone_wrap=old_tone_wrap;
         FT_CHECK(memcmp(expected,ps1ram+BASE,SIZE)==0); FT_CHECK(memcmp(&wanted,&actual,sizeof wanted)==0);
         FT_CHECK(Stage_class_40_kind_table==address(TABLE));
     }

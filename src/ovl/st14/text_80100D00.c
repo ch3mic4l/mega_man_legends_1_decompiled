@@ -10,9 +10,9 @@ s32 func_8003648C(void *, u8 *);
 void Stg_actor_reaction_turn_quarter(StgRec *arg0);
 void St14_boss_enter_state_1(StgRec *arg0);
 void Pool_defer_classC0_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
-void func_80031988(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 extern u8 St14_pool_20_handler_rows[];
 extern u8 St14_pool_40_handler_rows[];
@@ -52,7 +52,7 @@ extern u8 St14_scene_1B_second_scene_cues[];
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 
 /* Phase 0 (St14_scene_1B_phases) waits for the player and selects the first scene
  * record, then queues CD data 0x2000001B. When the load and its wait finish
@@ -70,9 +70,9 @@ void St14_step_scene_data_1B_load(StgRec *controller) {
     case 1:
         if (D_80098788 == 0) {
             ((PL_WORK *)D_800B51B0)->f00 &= 0xFC;
-            func_8002EE90(0x10, 0x80);
-            func_8002EE90(0x56, 5);
-            func_8002EE90(0x28, 0x80);
+            Pool_apply_flags(0x10, 0x80);
+            Pool_apply_flags(0x56, 5);
+            Pool_apply_flags(0x28, 0x80);
             Camera_init_scene_motion(0, 0, 0);
             STG_SET_BYTE_QUAD(controller->f0C, controller->f0D, controller->f0E, controller->f0F, 0, 0, 0, 0);
             D_800BC7F0 = PS1_A(St14_scene_1B_camera_commands);
@@ -148,7 +148,7 @@ extern u8 D_800A395C;
  * and clears the scene controller's state. */
 void St14_finish_lake_scene_and_restore_player(StgRec *controller) {
     Cd_enqueue_2(0, 1, 0);
-    func_8002EE90(0x56, 0xA);
+    Pool_apply_flags(0x56, 0xA);
     Pool_defer_class40_free(PS1_P(u8, controller->f24));
     St14_spawn_scene_hud_actor();
     Actor_work_clear(D_800B51B0);

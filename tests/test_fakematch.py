@@ -1483,7 +1483,7 @@ def test_incompatible_call_is_one_extra_arg_call_of_stg_init_sequence_actor_cd()
     # PROMO-F138-Q1 (a) (user 2026-12-12): FAKEMATCH(incompatible-call) on st02 Stg_init_sequence_actor_cd, with exactly one
     # PS1_CALL_EXTRA_ARG in its body; PS1_CALL_STALE_ARG does not count there, and the macro stays out of every other function
     mark = "/* FAKEMATCH(incompatible-call, edited body): a2 = 0 added (PROMO-F138-Q1 2026-12-12) */\n"
-    call = ("    PS1_CALL_EXTRA_ARG(RegisterFn3, PS1_FN_ADDR(func_8002F9C4), (u8 *)h, NULL, 0, "
+    call = ("    PS1_CALL_EXTRA_ARG(RegisterFn3, PS1_FN_ADDR(Table_lookup_entry_stage), (u8 *)h, NULL, 0, "
             "PC_HOOK(stage_entry_register, h));\n")
     stale = "    PS1_CALL_STALE_ARG(BoxTestFn1, BoxTestFn, Map_box_tests[0], box, SCRATCHPAD(0xC0));\n"
     body = "void Stg_init_sequence_actor_cd(StgRec *h) {{\n{calls}    h->f08 += 1;\n}}\n"

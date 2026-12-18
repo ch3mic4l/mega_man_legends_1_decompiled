@@ -117,7 +117,7 @@ void functest_st14_Stg_entry_object_wait_player_use(void) {
     u8 saved[SIZE],pl_saved[sizeof(player)],stage_saved[2]; s32 message_saved=D_80098A58;
     unsigned s,h,angle,b,f,t,st,m,p,d; u16 yaws[9];
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(pl_saved,D_800B51B0,sizeof(player)); memcpy(stage_saved,Game_stage,2);
-    ft_gen_hook=generic; ft_hook_Sce_flag_test=query; ft_hook_func_8001A050=sound;
+    ft_gen_hook=generic; ft_hook_Sce_flag_test=query; ft_hook_Sound_queue_command_at=sound;
     for(s=0;s<6;s++) for(h=0;h<6;h++) {
         s32 low=(signed16(headings[h])+0x620)&0xFFF,high=(signed16(headings[h])+0x9E0)&0xFFF;
         yaws[0]=(u16)(low-1); yaws[1]=(u16)low; yaws[2]=(u16)(low+1); yaws[3]=(u16)(high-1); yaws[4]=(u16)high; yaws[5]=(u16)(high+1);
@@ -128,6 +128,6 @@ void functest_st14_Stg_entry_object_wait_player_use(void) {
     for(st=0;st<3;st++) for(s=0;s<6;s++) for(m=0;m<sizeof(messages)/sizeof(messages[0]);m++) for(f=0;f<16;f++)
     for(t=0;t<7;t++) for(p=0;p<4;p++) for(d=0;d<5;d++)
         run(stages[s],states[st],messages[m],f,probes[p],types[t],0,0,1,directions[d],st+s+m+f+t+p+d);
-    ft_gen_hook=NULL; ft_hook_Sce_flag_test=NULL; ft_hook_func_8001A050=NULL; D_80098A58=message_saved;
+    ft_gen_hook=NULL; ft_hook_Sce_flag_test=NULL; ft_hook_Sound_queue_command_at=NULL; D_80098A58=message_saved;
     memcpy(ps1ram+BASE,saved,SIZE); memcpy(D_800B51B0,pl_saved,sizeof(player)); memcpy(Game_stage,stage_saved,2);
 }

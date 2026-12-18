@@ -38,9 +38,9 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
-void func_80031988(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern s8 D_800B5320[];
 extern u8 St19_pool_20_handler_rows[];
 extern u8 St19_pool_40_handler_rows[];
@@ -76,7 +76,7 @@ void St19_spawn_list_set_FF_6BE0_2(StgRec *arg0);
 void Scene_release_spawned_actor(s32 arg0);
 extern u8 St19_actor_release_spawn_list[];
 void St19_spawn_scene_actors_release_0A_0B(StgRec *arg0);
-void func_8001DA8C(u32 arg0);
+void Sce_flag_set(u32 arg0);
 void St19_set_flag_34_transition_41(StgRec *arg0);
 extern u8 St19_spawn_list_flag_52_set[];
 void St19_spawn_scene_actors_by_flag_52(StgRec *arg0);
@@ -208,7 +208,7 @@ void Actor_anim_select_no_yaw_pose(u8 *, s32, s32);
 void St19_start_clip_05_or_04_on_fA6_bits(StgRec *arg0);
 void St19_wrap_state_6_to_1_when_fA7_minus_1(StgRec *arg0);
 void St19_back_to_choose_direction_when_fA7_minus_1(StgRec *arg0);
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 void St19_start_clip_06_with_sound_1B4(StgRec *arg0);
 void St19_eight_point_state_01_wait_fA6_bit_0(StgRec *arg0);
 void Hud_row_remove_object(void *);
@@ -366,8 +366,8 @@ void St19_read_actor_script_commands(StgRec *actor) {
             actor->f09 = 4;
             break;
         case 5:
-            func_8001A050(0x1AD, &actor->pos);
-            func_8001A050(0x1AE, &actor->pos);
+            Sound_queue_command_at(0x1AD, &actor->pos);
+            Sound_queue_command_at(0x1AE, &actor->pos);
             actor->f09 = 5;
             actor->state = 0;
             break;
@@ -431,7 +431,7 @@ void St19_read_actor_script_commands(StgRec *actor) {
 extern u32 St19_proximity_actor_phases[];
 extern u8 D_8011F494;
 void func_80051B68(u8 *rec, s32 kind, s32 arg, u32 val);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 u8 St19_restore_blocked_actor_axes(StgRec *);
 void Stg_select_proximity_actor_cues(StgRec *arg0);
 
@@ -468,7 +468,7 @@ void St19_update_proximity_actor(StgRec *actor) {
             tail->status |= St19_restore_blocked_actor_axes(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+            Shadow_queue_actor((u8 *)actor, 0x30, 0x200, 0);
         }
     }
 }
@@ -476,7 +476,7 @@ void St19_update_proximity_actor(StgRec *actor) {
 /* Releases the proximity actor in state 3. The pool marks the slot
  * for deferred release and Pool_flush_pending_frees reclaims it later. */
 void St19_release_proximity_actor(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 /* Sets f08 to 1. */
@@ -534,7 +534,7 @@ void St19_steer_actor_toward_waypoint(StgRec *actor) {
     actor->f1C = (u32)(s32)actor->pos.x << 0x10;
     actor->f20 = (u32)(s32)actor->pos.y << 0x10;
     actor->f24 = (u32)(s32)actor->pos.z << 0x10;
-    func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
     position_axis = actor->pos.x;
     target_axis = actor->f364;
     dx = position_axis - target_axis;
@@ -562,7 +562,7 @@ void St19_step_actor_ground_countdown(StgRec *actor) {
     actor->f1C = (u32)(s32)actor->pos.x << 0x10;
     actor->f20 = (u32)(s32)actor->pos.y << 0x10;
     actor->f24 = (u32)(s32)actor->pos.z << 0x10;
-    func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
     countdown = actor->f35E - 1;
     actor->f35E = countdown;
     if (countdown == 0) {
@@ -612,7 +612,7 @@ void St19_step_actor_retreat_jump(StgRec *actor) {
             actor->f24 = (u32)(s32)actor->pos.z << 0x10;
             actor->state++;
         }
-        func_8002FEA4((u8 *)actor, -0xA0, actor->vel_y, 0);
+        Actor_move_by_heading((u8 *)actor, -0xA0, actor->vel_y, 0);
         if (actor->pos.y >= 0) {
             actor->pos.y = -1;
         }
@@ -626,7 +626,7 @@ void St19_step_actor_retreat_jump(StgRec *actor) {
         actor->f1C = (u32)(s32)actor->pos.x << 0x10;
         actor->f20 = (u32)(s32)actor->pos.y << 0x10;
         actor->f24 = (u32)(s32)actor->pos.z << 0x10;
-        func_8002FEA4((u8 *)actor, -0x20, 0, 0);
+        Actor_move_by_heading((u8 *)actor, -0x20, 0, 0);
         if (actor->fA7 < 0) {
             actor->f08 = 1;
         }
@@ -680,7 +680,7 @@ void St19_step_timed_actor_leap(StgRec *actor) {
         break;
     }
     actor->state++;
-    func_8002FEA4((u8 *)actor, actor->vel_x, actor->vel_y, 0);
+    Actor_move_by_heading((u8 *)actor, actor->vel_x, actor->vel_y, 0);
 }
 
 /* Turns f56 towards the player position (func_80031BEC, rate f64) and sets f08 to 1 when the turn it returned is 0 in its low 16 bits. */
@@ -721,7 +721,7 @@ void St19_chase_offset_player_position(StgRec *r) {
     r->f1C = (u32)(s32)r->pos.x << 0x10;
     r->f20 = (u32)(s32)r->pos.y << 0x10;
     r->f24 = (u32)(s32)r->pos.z << 0x10;
-    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
     St19_step_sound_script(r);
     dx = r->pos.x - target.x;
     dz = r->pos.z - target.z;
@@ -811,7 +811,7 @@ void St19_step_sound_script(StgRec *r) {
     if (r->f378 == 0) {
         script = PS1_P(u16, *cursor_word);
         if (script[0] != 0) {
-            func_8001A050(script[0], &r->pos);
+            Sound_queue_command_at(script[0], &r->pos);
             script = PS1_P(u16, *cursor_word);
         }
         frames = script[1];
@@ -873,7 +873,7 @@ extern u8 St19_homing_shot_collision_bounds[];
 extern u8 St19_homing_shot_cue_indices[];
 extern u8 St19_homing_shot_homing_frames[];
 extern u32 St19_homing_shot_launch_cues[];
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Stg_homing_shot_add_near_entry(StgRec *arg0);
 
 /* Sets up a record from per-type tables of 0x2C-byte rows indexed by f03 (St19_homing_shot_kinds and the
@@ -881,7 +881,7 @@ void Stg_homing_shot_add_near_entry(StgRec *arg0);
  * f78 to the address of the St19_homing_shot_collision_bounds row. Rotates (0, 0, -0x1000) by the matrix at +0x8C
  * (ApplyMatrix, VectorNormal) and keeps the result at +0xCC. Two row values (the first is also
  * stored in f6E) scale that vector >> 4 into f44/f46/f48 and f4C/f4E/f50. Then calls
- * func_8002F9C4, copies pos to +0xAC and to the fixed-point words, copies fix and pos to fix2
+ * Table_lookup_entry_stage, copies pos to +0xAC and to the fixed-point words, copies fix and pos to fix2
  * and pos2, fills the trail slots at +0xD4..+0xEC (each from the one before), sets fB4 to
  * 0x808080, adds 1 to f08, loads f0B from a row byte, calls Stg_homing_shot_add_near_entry and then the handler
  * St19_homing_shot_launch_cues[St19_homing_shot_cue_indices row byte](rec).
@@ -923,7 +923,7 @@ void Stg_homing_shot_init(StgRec *r) {
     r->accel_y = (sv.vy * m) >> 4;
     r->f50 = (sv.vz * m) >> 4;
     r->f02 = St19_homing_shot_kinds[r->f03 * 0x2C];
-    func_8002F9C4((u8 *)r, PS1_P(u8, PS1_A(St19_homing_shot_collision_bounds) - 0xF + r->f03 * 0x2C));
+    Table_lookup_entry_stage((u8 *)r, PS1_P(u8, PS1_A(St19_homing_shot_collision_bounds) - 0xF + r->f03 * 0x2C));
     *(u16 *)((u8 *)r + 0xAC) = r->pos.x; /* PS1-layout */
     r->fAE = r->pos.y;
     r->fB0 = r->pos.z;
@@ -973,7 +973,7 @@ extern u32 St19_homing_shot_flight_cues[];
 extern u32 St19_homing_effect_spawners[];
 
 /* Per-frame step of a homing projectile (the 0x2C-byte table row is picked by f03): a hit test (Contact_probe_and_damage) with the row's argument; a hit other than 0x7FFF, or one
- * of 0x7FFF whose mask (row +0xC) overlaps fC4, ends it with the row's end handler (St19_homing_effect_spawners) and func_800318D8. Otherwise it shifts the four-entry position trail at
+ * of 0x7FFF whose mask (row +0xC) overlaps fC4, ends it with the row's end handler (St19_homing_effect_spawners) and Pool_defer_class60_free. Otherwise it shifts the four-entry position trail at
  * +0xD4, counts f0B down and, while that lasts, steers: the vector to the target (the position whose address is at fB8; shifted down by 2 when a component is large) is
  * normalised (VectorNormalS) and the heading at +0xCC is turned toward it by Math_steer_direction with the row's two limits; the velocity f44..f48 is that heading times the speed f6E
  * (>> 4), the speed grows by the row's step up to its limit, the fixed position moves by the velocity (<< 8) and the halfword position is copied from it. Then the rotation and
@@ -1000,7 +1000,7 @@ void Stg_homing_shot_step(StgRec *proj) {
         }
         if (proj->fC4 & *(u32 *)(St19_homing_shot_end_masks + proj->f03 * 0x2C)) {
             PS1_FN(StgFn, St19_homing_effect_spawners[St19_homing_shot_cue_indices[proj->f03 * 0x2C]])(proj);
-            func_800318D8((u8 *)proj);
+            Pool_defer_class60_free((u8 *)proj);
         }
     }
     ((StgMove *)proj)->fix2 = ((StgMove *)proj)->fix;
@@ -1051,7 +1051,7 @@ void Stg_homing_shot_step(StgRec *proj) {
     } else {
 done:
         PS1_FN(StgFn, St19_homing_effect_spawners[St19_homing_shot_cue_indices[proj->f03 * 0x2C]])(proj);
-        func_800318D8((u8 *)proj);
+        Pool_defer_class60_free((u8 *)proj);
         return;
     }
     Stg_homing_shot_add_near_entry(proj);
@@ -1063,15 +1063,15 @@ done:
  * St19_homing_shot_states word 2. */
 void Stg_idle_homing_shot_2(StgRec *unused) {}
 
-/* Plays sound 0x144 at the record's position (func_8001A050). */
+/* Plays sound 0x144 at the record's position (Sound_queue_command_at). */
 void Stg_play_sound_144_at_pos(StgRec *r) {
-    func_8001A050(0x144, &r->pos);
+    Sound_queue_command_at(0x144, &r->pos);
 }
 
 /* Sets f0C to 0xA and plays sound 0x141 at the record's position. */
 void Stg_homing_shot_launch_sound_141(StgRec *r) {
     r->f0C = 0xA;
-    func_8001A050(0x141, &r->pos);
+    Sound_queue_command_at(0x141, &r->pos);
 }
 
 /* The homing shot sound mode table selects this empty callback.
@@ -1084,7 +1084,7 @@ void Stg_homing_shot_delayed_sound_142(StgRec *r) {
 
     if (delay != 0) {
         if (delay == 1) {
-            func_8001A050(0x142, &r->pos);
+            Sound_queue_command_at(0x142, &r->pos);
         }
         r->f0C--;
     }
@@ -1133,13 +1133,13 @@ void Stg_homing_shot_face_velocity(StgRec *r) {
     ScaleMatrix(m, &scl);
 }
 
-u8 *func_80031618(void);
-/* Takes a record from func_80031618. When one comes back, sets its kind to 5, f2 to 0x80, f3 to
+u8 *Pool_take_small_effect(void);
+/* Takes a record from Pool_take_small_effect. When one comes back, sets its kind to 5, f2 to 0x80, f3 to
  * 0x42 and copies the position of this record into its f38. */
 void Stg_fx_spawn_kind5_at_pos(void *self) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -1303,7 +1303,7 @@ extern u8 St19_sprite_drop_flag8_clear_frame_bytes_97[11]; /* the odd bytes of S
 extern u8 St19_sprite_drop_flag8_set_frame_bytes_97[11]; /* the odd bytes of St19_sprite_drop_flag8_set_frame_bytes_96 */
 
 /* A short-lived moving piece: animates (the +0x9A cycle, or texture bytes from St19_sprite_drop_flag8_clear_frame_bytes_96/St19_sprite_drop_flag8_set_frame_bytes_96 and
- * Shadow_queue_at_ground), moves until it times out or lands (func_800318D8), enters the near-object table
+ * Shadow_queue_at_ground), moves until it times out or lands (Pool_defer_class60_free), enters the near-object table
  * (func_800341BC) and probes for hits (Contact_probe_actor); a hit advances its state.
  * Slot 1 of the sprite drop's state table (by f08) St19_sprite_drop_states. */
 void Stg_sprite_drop_step(StgRec *rec) {
@@ -1341,13 +1341,13 @@ void Stg_sprite_drop_step(StgRec *rec) {
         ((StgMove *)rec)->fix.x += (u32)(s32)rec->vel_x << 8;
         ((StgMove *)rec)->fix.y += (u32)(s32)rec->vel_y << 8;
         ((StgMove *)rec)->fix.z += (u32)(s32)rec->vel_z << 8;
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         ((St19DropRec *)rec)->spr.f90 = rec->pos.x;
         ((St19DropRec *)rec)->spr.f92 = rec->pos.y;
         ((St19DropRec *)rec)->spr.f94 = rec->pos.z;
     } else {
         rec->f00 = 0;
-        func_800318D8((u8 *)rec);
+        Pool_defer_class60_free((u8 *)rec);
     }
     if (((StgRecWords *)rec)->wBC & 0x02000000) { /* PS1-layout */
         STG_SET_HALF_PAIR(rec->fBC, rec->fBE, 0, 0);
@@ -1368,14 +1368,14 @@ void Stg_sprite_drop_step(StgRec *rec) {
 
 void Stg_sprite_drop_set_end_fx_kind7(StgRec *arg0, StgFx *arg1);
 void Stg_sprite_drop_set_end_fx_kind3(StgRec *arg0, StgFx *arg1);
-/* Takes a record from func_80031618. When one comes back, calls Stg_sprite_drop_set_end_fx_kind7 if f0F has mask 1
+/* Takes a record from Pool_take_small_effect. When one comes back, calls Stg_sprite_drop_set_end_fx_kind7 if f0F has mask 1
  * and Stg_sprite_drop_set_end_fx_kind3 otherwise, and clears f00 either way. When none comes back only f00 is
- * cleared. Ends with func_800318D8 on this record in every case.
+ * cleared. Ends with Pool_defer_class60_free on this record in every case.
  * Slot 2 of the sprite drop's state table (by f08) St19_sprite_drop_states. */
 void Stg_sprite_drop_end(StgRec *r) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         /* f00 = 0 is stored in each arm (a shared store after the if compiles differently) */
         if (r->f0F & 1) {
@@ -1388,7 +1388,7 @@ void Stg_sprite_drop_end(StgRec *r) {
     } else {
         r->f00 = 0;
     }
-    func_800318D8((u8 *)r);
+    Pool_defer_class60_free((u8 *)r);
 }
 
 /* Fills the effect record fx with kind 7, f2 = 0x80, f3 = 0x42 and the position of this record
@@ -1455,7 +1455,7 @@ void Stg_homing_orb_init(StgRec *r) {
     ((StgMove *)r)->fix2 = ((StgMove *)r)->fix;
     ((StgMove *)r)->pos2 = ((StgMove *)r)->pos;
     r->f9C = 0;
-    func_8001A050(0xF0, &r->pos);
+    Sound_queue_command_at(0xF0, &r->pos);
 }
 
 StgPos *Stg_unit_dir_to_player(StgPos *arg0, StgRec *arg1);
@@ -1481,7 +1481,7 @@ void Stg_homing_orb_grow(StgRec *r) {
         r->f08 = r->f08 + 1;
         Stg_unit_dir_to_player(&out, r);
         ((St19OrbRec *)r)->dir = out;
-        func_8001A050(0xF1, &r->pos);
+        Sound_queue_command_at(0xF1, &r->pos);
         return;
     }
     Stg_ring_rows_emit_expand(r, posz, r->f0B);
@@ -1508,7 +1508,7 @@ void Stg_homing_orb_fly(StgRec *rec) {
         rec->f0B = 0x18;
         rec->fCC = 0;
         rec->f08 = rec->f08 + 1;
-        func_8001A050(0xF2, &rec->pos);
+        Sound_queue_command_at(0xF2, &rec->pos);
         return;
     }
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
@@ -1527,7 +1527,7 @@ void Stg_homing_orb_fly(StgRec *rec) {
     }
     rec->f0B = rec->f0B - 1; /* reread, not cached in a local: a local is 14 differing lines, 1088 -> 1084 B (formlint) */
     if (rec->f0B == 0) {
-        func_800318D8((u8 *)rec);
+        Pool_defer_class60_free((u8 *)rec);
     } else {
         Stg_unit_dir_to_player(&pt, rec);
         Math_steer_direction(&vec, (SVECTOR *)&pt, (SVECTOR *)&((St19OrbRec *)rec)->dir, 0x32, 0x0FFFB10B);
@@ -1538,7 +1538,7 @@ void Stg_homing_orb_fly(StgRec *rec) {
         rec->f1C = rec->f1C + ((u32)(s32)rec->vel_x << 8);
         rec->f20 = rec->f20 + ((u32)(s32)rec->vel_y << 8);
         rec->f24 = rec->f24 + ((u32)(s32)rec->vel_z << 8);
-        func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
         Stg_row_prims_emit((u8 *)rec);
         ((St19OrbRec *)rec)->trail[5] = ((St19OrbRec *)rec)->trail[4];
         ((St19OrbRec *)rec)->trail[4] = ((St19OrbRec *)rec)->trail[3];
@@ -1558,7 +1558,7 @@ void Stg_homing_orb_fly(StgRec *rec) {
 
 void Stg_ring_rows_emit_fade(u8 *);
 /* A fade-out step of an actor's colour word (the 0x2E polygon code over three bytes): while the counter fCC is below 4 the colour fades by 0x10
- * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks func_800318D8
+ * (red and blue) and 0x38 (green) per step; then the colour is reset and bit 1 of the flags cleared. The byte at 0x0B then picks Pool_defer_class60_free
  * (0) or the next handler.
  * The same function as st0a's Stg_homing_orb_fade (identical asm: tools/families.py).
  * Slot 3 of the homing orb's f08 table St19_homing_orb_handlers: fades its colour word over four steps, then frees the record or steps on by f0B. */
@@ -1576,7 +1576,7 @@ void Stg_homing_orb_fade(StgRec *r) {
     }
     r->fCC = r->fCC + 1;
     if (r->f0B == 0) {
-        func_800318D8((u8 *)r);
+        Pool_defer_class60_free((u8 *)r);
     } else {
         Stg_ring_rows_emit_fade((u8 *)r);
     }
@@ -1802,7 +1802,7 @@ typedef void StgRawFn(u8 *);
 /* Copies pos, fix and rot to pos2, fix2 and rot2 and calls the handler St19_route_actor_handlers[f08]. Then
  * builds the matrix at +0x8C from rot (RotMatrixYXZ, ScaleMatrix with 0x200 on each axis) and
  * copies pos to +0xAC. If f00 has mask 1 calls func_80051B68(rec, 1, -1, 0x01000008), and if it
- * has mask 2 calls func_8002C8CC(rec, 0x104, 0x200, 1).
+ * has mask 2 calls Shadow_queue_actor(rec, 0x104, 0x200, 1).
  * Kind 0 of the two-entry kind table St19_route_and_facing_actor_subtypes (by f3): the route actor's per-frame wrapper (its f08 table starts with Stg_route_actor_init). */
 void Stg_route_actor_run(StgFx *h) {
     s32 scale[3];
@@ -1823,7 +1823,7 @@ void Stg_route_actor_run(StgFx *h) {
         func_80051B68((u8 *)h, 1, -1, 0x01000008);
     }
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)h, 0x104, 0x200, 1);
+        Shadow_queue_actor((u8 *)h, 0x104, 0x200, 1);
     }
 }
 
@@ -1831,7 +1831,7 @@ extern u8 St19_route_and_facing_collision_bounds[];
 extern u8 St19_route_and_facing_reach_box[];
 void Stg_route_actor_step(u8 *);
 /* Setup. Copies pos to +0xAC, zeroes f54, f56, f58, the words at +0x44, +0x48, +0x64 and +0x74
- * and f70, sets f4C = 2, calls func_8002F9C4(rec, NULL), sets the byte at +0xEC to 1 and the
+ * and f70, sets f4C = 2, calls Table_lookup_entry_stage(rec, NULL), sets the byte at +0xEC to 1 and the
  * halfword at +0xEA to 0x140. Builds the matrix at +0x8C from the angles at +0x54 (RotMatrixYXZ,
  * ScaleMatrix 0x200 on each axis), sets f6E = 0x400, f78 = St19_route_and_facing_collision_bounds, f10 = St19_route_and_facing_reach_box,
  * f08 = 1, f09 = 0, fB4 = 0x808080, the byte at +0xEE to 0xF and +0xEF..+0xF2 to 0, then
@@ -1851,7 +1851,7 @@ void Stg_route_actor_init(u8 *h) {
     STG_SET_BYTE_QUAD(r->f70, r->f71, r->f72, r->f73, 0, 0, 0, 0);
     STG_SET_BYTE_QUAD(r->f74, r->f75, r->f76, r->f77, 0, 0, 0, 0);
     r->accel_x = 2;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     ((St19RouteRec *)r)->route.point = 1;
     ((St19RouteRec *)r)->route.speed_max = 0x140;
     RotMatrixYXZ((SVECTOR *)&((StgMove *)r)->rot, &((St19RouteRec *)r)->mat);
@@ -1930,9 +1930,9 @@ void Stg_route_actor_step(u8 *h) {
     }
 }
 
-/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of func_800318D8, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 32-slot actor pool at Pool_class60_records (0x10C bytes a slot): one call of Pool_defer_class60_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St19_defer_record_10C_free_B320(u8 *rec) {
-    func_800318D8(rec);
+    Pool_defer_class60_free(rec);
 }
 
 extern s16 D_800C3560[];
@@ -1997,7 +1997,7 @@ void Stg_route_aim_point(StgRec *r) {
 
 void Stg_route_actor_hit_on_contact(StgMove *arg0);
 /* Waypoint follower. When f44 differs from the halfword at +0xEA, adds f4C to f44. Then runs
- * func_8002FEA4(rec, f44, 0, 0) and Stg_route_actor_hit_on_contact, copies the word at +0xDC to +0xE0 and sets
+ * Actor_move_by_heading(rec, f44, 0, 0) and Stg_route_actor_hit_on_contact, copies the word at +0xDC to +0xE0 and sets
  * +0xDC from Math_distance_3s16_rec(pos, St19_route_points[idx]). When the old +0xE0 value is below the new
  * one, adds 1 to the byte at +0xEC. At 0xD it sets the byte at +9 to 3 and f4C to 0x200, plays
  * sound 0x180 and returns. Otherwise it sets the byte at +9 to 2, the halfword at +0xE4 to the
@@ -2021,7 +2021,7 @@ void Stg_route_walk_to_point(StgRec *r) {
     if (spd != ((St19RouteRec *)r)->route.speed_max) {
         r->vel_x = spd + (u16) r->accel_x;
     }
-    func_8002FEA4((u8 *)r, (s32) r->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)r, (s32) r->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *) r);
     here = (u8 *)&r->pos;
     ((St19RouteRec *)r)->route.prev_dist = ((St19RouteRec *)r)->route.dist;
@@ -2033,7 +2033,7 @@ void Stg_route_walk_to_point(StgRec *r) {
         if (idx == 0xD) {
             r->f09 = 3;
             r->accel_x = 0x200;
-            func_8001A050(0x180, (StgPos *) here);
+            Sound_queue_command_at(0x180, (StgPos *) here);
             return;
         }
         r->f09 = 2;
@@ -2053,7 +2053,7 @@ void Stg_route_point_event(StgRec *obj);
 
 /* Turns f56 by 0x14 per call toward the route heading (the shorter way round: a gap of 0x800 or more flips the direction); once it
  * passes or reaches the heading it snaps to it, sets f09 = 3 and calls Stg_route_point_event. Then f44 -= f4C or += f4C (by f1A vs f1C),
- * func_8002FEA4, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point St19_route_points[point]. */
+ * Actor_move_by_heading, Stg_route_actor_hit_on_contact and the new heading from Bearing_between_svec against route point St19_route_points[point]. */
 void Stg_route_turn_advance(StgRec *rec) {
     St19Route *route = &((St19RouteRec *)rec)->route;
     s32 diff;
@@ -2096,7 +2096,7 @@ void Stg_route_turn_advance(StgRec *rec) {
     } else {
         rec->vel_x = rec->vel_x + rec->accel_x;
     }
-    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     Stg_route_actor_hit_on_contact((StgMove *)rec);
     route->heading = Bearing_between_svec((SVECTOR *)&rec->pos, (SVECTOR *)(St19_route_points + route->point * 8)) & 0xFFF;
 }

@@ -60,7 +60,7 @@ void Flutter_finish_uptown_departure(StgRec *scene) {
         return;
     case 1:
         if (Fade_timer == 0) {
-            func_8001DA8C(0x22D);
+            Sce_flag_set(0x22D);
             scene->f04 = scene->f04 + 1;
         }
         return;
@@ -266,7 +266,7 @@ extern s8 D_800B55FF[];
 
 /* The set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step): the list Backdrop_load_layers gets from the overlay's table, the entry's row of the
  * rectangle table (include/ovl/stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, then the spawn list
- * (func_8002EA50, with the place D_800C356D), the block and record (Scene_apply_environment), Map_overlay_select_stage_row and the controller's next step (Stg_entry_finish_tracking_and_flags). Entry-specific: outside scene
+ * (Stage_spawn_entry_list, with the place D_800C356D), the block and record (Scene_apply_environment), Map_overlay_select_stage_row and the controller's next step (Stg_entry_finish_tracking_and_flags). Entry-specific: outside scene
  * D_800C1B62 == 0xB entries 0 and 2 set the player's f44E to 1, entry 1 also sets D_800C1B89 = 0x1B, D_800C1B8A = 1, D_800C1B8B = 0 first (the case falls into the next ones), any other
  * entry clears f44E; in scene 0xB it clears D_800C1B88, D_800C1B8B, D_800B55FE and D_800B55FF instead. */
 void Stg_entry_setup(void) {
@@ -313,7 +313,7 @@ void Stg_entry_setup(void) {
         D_800B55FF[0] = 0;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St1b_entry_scratchpad50_words[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, Flutter_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
+    Stage_spawn_entry_list(PS1_P(u8, Flutter_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     Scene_apply_environment(&Flutter_environment_blocks[Flutter_entry_environment_block_indices[rec] * 8], &Flutter_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
@@ -327,13 +327,13 @@ void Stg_entry_finish_tracking_and_flags(void) {
     D_800989FC = 0;
 }
 
-/* If Sce_flag_test(0x1FF) == 0: if D_800C1B62[0] != 0xB: calls Flutter_area_scene_handlers[D_800C1B61[0]](D_800989F8); else func_8001DA8C(0x1FF). Then, if Sce_flag_test(0x1FF) != 0: calls (the table at the address in Flutter_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]](D_800989F8). */
+/* If Sce_flag_test(0x1FF) == 0: if D_800C1B62[0] != 0xB: calls Flutter_area_scene_handlers[D_800C1B61[0]](D_800989F8); else Sce_flag_set(0x1FF). Then, if Sce_flag_test(0x1FF) != 0: calls (the table at the address in Flutter_area_handler_rows[D_800C1B62[0]])[D_800C1B61[0]](D_800989F8). */
 void Stg_run_area_scene_handler(void) {
     if (Sce_flag_test(0x1FFU) == 0) {
         if (D_800C1B62[0] != 0xB) {
             PS1_FN(StgFnR, Flutter_area_scene_handlers[D_800C1B61[0]])((StgRec *)D_800989F8);
         } else {
-            func_8001DA8C(0x1FFU);
+            Sce_flag_set(0x1FFU);
         }
     }
     if (Sce_flag_test(0x1FFU) != 0) {
@@ -357,20 +357,20 @@ void Flutter_step_area_1_story(StgRec *entry) {
     switch (entry->f04) {
     case 0:
         if (Sce_flag_test(0x4DU) == 0) {
-            func_8001DA8C(0x4DU);
+            Sce_flag_set(0x4DU);
             Scene_start_transition(0x48);
             return;
         }
         Scene_spawn_list(Flutter_story_area_1_spawns);
         if (Sce_flag_test(0x70U) == 0) {
-            func_8001DA8C(0x70U);
+            Sce_flag_set(0x70U);
             Fade_start_task(2);
         }
         entry->f04 = 1;
         return;
     case 1:
         if ((Sce_flag_test(0x4EU) != 0) && !(D_80098A58 & 0x08000000)) {
-            func_8001DA8C(0x4EU);
+            Sce_flag_set(0x4EU);
             Scene_start_transition(0x49);
             entry->f04 = 0xFF;
         }
@@ -410,7 +410,7 @@ void Flutter_check_story_area_6_scene(StgRec *entry) {
     if (entry->f04 == 0) {
         if ((Sce_flag_test(0x33) == 0) && (Sce_flag_test(0x21) != 0)) {
             Scene_start_transition(0x56);
-            func_8001DA8C(0x33U);
+            Sce_flag_set(0x33U);
         }
         entry->f04 = 0xFF;
     }
@@ -458,7 +458,7 @@ void Flutter_setup_area_6_scene(StgRec *entry) {
     if (entry->f04 == 0) {
         if ((Sce_flag_test(0x33) == 0) && (Sce_flag_test(0x21) != 0)) {
             Scene_start_transition(0x56);
-            func_8001DA8C(0x33);
+            Sce_flag_set(0x33);
         } else {
             Scene_spawn_list(Flutter_scene_07_area_05_spawns);
         }
@@ -571,10 +571,10 @@ void St1b_spawn_list_set_FF_D198_2(StgRec *obj) {
 s32 Flutter_check_uptown_return_scene(StgRec *trigger) {
     if (trigger->f04 == 0) {
         if (Sce_flag_test(0x235U) != 0) {
-            func_8001DA8C(0x7E2U);
-            func_8001DA8C(0x7E3U);
-            func_8001DA8C(0x7E4U);
-            func_8001DA8C(0x7E8U);
+            Sce_flag_set(0x7E2U);
+            Sce_flag_set(0x7E3U);
+            Sce_flag_set(0x7E4U);
+            Sce_flag_set(0x7E8U);
         } else if (Sce_flag_test(0x22DU) == 0) {
             if ((Sce_flag_test(0x22CU) != 0) && (Sce_flag_test(0x22EU) == 0)) {
                 Scene_spawn_preserving_slot(Flutter_timed_spawn_records);
@@ -584,31 +584,31 @@ s32 Flutter_check_uptown_return_scene(StgRec *trigger) {
             trigger->f04 = 0xFFU;
         }
     }
-    func_8001DA8C(0x1FFU);
+    Sce_flag_set(0x1FFU);
     return 0;
 }
 
-/* If f04 == 0 and Sce_flag_test(0x235) != 0: func_8001DA8C(0x7E2), (0x7E3), (0x7E4), (0x7E8). Then, whether or not that ran, func_8001DA8C(0x1FF); returns 0. */
+/* If f04 == 0 and Sce_flag_test(0x235) != 0: Sce_flag_set(0x7E2), (0x7E3), (0x7E4), (0x7E8). Then, whether or not that ran, Sce_flag_set(0x1FF); returns 0. */
 s32 Stg_flag_1FF_set_with_flags_7E2_7E8_slot_1(StgRec *obj) {
     if (obj->f04 == 0 && Sce_flag_test(0x235) != 0) {
-        func_8001DA8C(0x7E2);
-        func_8001DA8C(0x7E3);
-        func_8001DA8C(0x7E4);
-        func_8001DA8C(0x7E8);
+        Sce_flag_set(0x7E2);
+        Sce_flag_set(0x7E3);
+        Sce_flag_set(0x7E4);
+        Sce_flag_set(0x7E8);
     }
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
-/* If f04 == 0 and Sce_flag_test(0x235) != 0: func_8001DA8C(0x7E2), (0x7E3), (0x7E4), (0x7E8). Then, whether or not that ran, func_8001DA8C(0x1FF); returns 0. */
+/* If f04 == 0 and Sce_flag_test(0x235) != 0: Sce_flag_set(0x7E2), (0x7E3), (0x7E4), (0x7E8). Then, whether or not that ran, Sce_flag_set(0x1FF); returns 0. */
 s32 Stg_flag_1FF_set_with_flags_7E2_7E8_slot_2(StgRec *obj) {
     if (obj->f04 == 0 && Sce_flag_test(0x235) != 0) {
-        func_8001DA8C(0x7E2);
-        func_8001DA8C(0x7E3);
-        func_8001DA8C(0x7E4);
-        func_8001DA8C(0x7E8);
+        Sce_flag_set(0x7E2);
+        Sce_flag_set(0x7E3);
+        Sce_flag_set(0x7E4);
+        Sce_flag_set(0x7E8);
     }
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
@@ -625,17 +625,17 @@ s32 Flutter_check_entry_7_story(StgRec *entry) {
         }
         if ((Sce_flag_test(0x2AU) != 0) && (Sce_flag_test(0x249U) == 0)) {
             Scene_spawn_preserving_slot(Flutter_entry_7_flag_249_spawn);
-            func_8001DA8C(0x249U);
+            Sce_flag_set(0x249U);
             entry->f04 = 0xFFU;
         } else if ((Sce_flag_test(0x238U) != 0) && (Sce_flag_test(0x239U) == 0)) {
-            func_8001DA8C(0x239U);
+            Sce_flag_set(0x239U);
             Scene_spawn_preserving_slot(Flutter_entry_7_flag_239_spawn);
         }
         break;
     case 0xFF:
         return 1;
     }
-    func_8001DA8C(0x1FFU);
+    Sce_flag_set(0x1FFU);
     return 0;
 }
 
@@ -649,13 +649,13 @@ s32 Flutter_check_entry_8_story(StgRec *entry) {
             Stg_advance_flags_23A_23B_by_timer_and_spawn();
         }
     }
-    func_8001DA8C(0x1FFU);
+    Sce_flag_set(0x1FFU);
     return 0;
 }
 
-/* An area handler (TitleCtl): sets scene flag 0x1FF (func_8001DA8C), which switches Stg_area_handler_run to its second table, and returns 0. */
+/* An area handler (TitleCtl): sets scene flag 0x1FF (Sce_flag_set), which switches Stg_area_handler_run to its second table, and returns 0. */
 s32 Stg_flag_1FF_set(StgRec *obj) {
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
@@ -676,7 +676,7 @@ void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
     case 0: {
         u16 *t = D_800C1B72;
         if (*t >= 0xBU) {
-            func_8001DA8C(0x23AU);
+            Sce_flag_set(0x23AU);
             Sce_flag_clear(0x23BU);
             *t = 0;
         }
@@ -686,7 +686,7 @@ void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
         u16 *t = D_800C1B72;
         if (*t >= 0x15U) {
             Sce_flag_clear(0x23AU);
-            func_8001DA8C(0x23BU);
+            Sce_flag_set(0x23BU);
             *t = 0;
         }
         break;
@@ -694,8 +694,8 @@ void Stg_advance_flags_23A_23B_by_timer_and_spawn(void) {
     case 2: {
         u16 *t = D_800C1B72;
         if (*t >= 0x1FU) {
-            func_8001DA8C(0x23AU);
-            func_8001DA8C(0x23BU);
+            Sce_flag_set(0x23AU);
+            Sce_flag_set(0x23BU);
             *t = 0;
         }
         break;
@@ -1102,7 +1102,7 @@ void Flutter_step_post_maingate_scene(StgRec *obj) {
             Actor_work_clear((u8 *)pl);
             pl->life = pl->life_max;
             Hud_life_gauge_release_hold();
-            func_8002EE90(0x56, 0x80);
+            Pool_apply_flags(0x56, 0x80);
             obj->f04++;
         }
         break;
@@ -1209,8 +1209,8 @@ void Flutter_cue_03_switch_scene_49_actor_group(StgRec *scene) {
         Fade_start_task(2);
         Pool_defer_class40_free(PS1_P(u8, scene->f28));
         Pool_defer_class40_free(PS1_P(u8, scene->f2C));
-        func_80031824(PS1_P(u8, scene->f34));
-        func_80031824(PS1_P(u8, ((TitleCtl *)scene)->f38));
+        Pool_defer_class20_free(PS1_P(u8, scene->f34));
+        Pool_defer_class20_free(PS1_P(u8, ((TitleCtl *)scene)->f38));
         actor_3 = PS1_P(StgRec, scene->f30);
         actor_3->f56 = 0x65E;
         actor_3->f09 = 7;

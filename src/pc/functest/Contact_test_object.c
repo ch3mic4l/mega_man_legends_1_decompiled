@@ -12,10 +12,10 @@
  *     a class-zero target (t[1] == 0) whose scratchpad byte 0xF7 is 0 gets +0x188 += val & 0xFF | val & ~0xFF and +0x71 = 0x80 | ((((o.ang - t.ang + t+0x116) & 0xFFF) + 0x200 >> 10 & 3) + 1);
  *     then a scratchpad byte 0xF6 of 0 with 0xF7 nonzero sets t[0x74] = 0, +0xC0 = obj2, t[0x76] = scratchpad 0xF7; r < 0 returns 0; then +0x1C and +0x24 take cur[0] and cur[2], and the
  *     probe runs again: nonzero: if Contact_probe_height - 0x40000 < t+0x20 < Contact_probe_height + 0x200000 and t[0x74] == 0: +0x20 = Contact_probe_height, +0x76 = 1, +0xC0 = obj2, else +0x20 = cur[1];
- *     zero: +0x20 = cur[1] and, with +0x76 nonzero, +0x74 = fp, +0x76 = 0, +0xC0 = 0; func_80030150(t+0x1C, t+0x14); returns r.
+ *     zero: +0x20 = cur[1] and, with +0x76 nonzero, +0x74 = fp, +0x76 = 0, +0xC0 = 0; Math_round_fixed_to_s16(t+0x1C, t+0x14); returns r.
  *
  * Every callee that is asm or in another unit is a **recording double** (wraps.h: own hooks for Contact_probe_floor, Contact_carry_position, Contact_push_out, RotMatrixYXZ and
- * Math_rotate_point_about_pivot, the generic hook for func_80030150; test doubles of pc_functest only). Map_set_probe_vector and Pool_class_of_id run for real: the first one's effect is read on the
+ * Math_rotate_point_about_pivot, the generic hook for Math_round_fixed_to_s16; test doubles of pc_functest only). Map_set_probe_vector and Pool_class_of_id run for real: the first one's effect is read on the
  * scratchpad (the doubles' snapshots see the words, so its position in the order is observed), the second is a pure function. A double logs one record at entry: its arguments (a
  * PS1 address as the word, a stack array as a role number: the array the first helper that defines it received, so a call with the wrong array shows), a snapshot of the target
  * record (0x200 bytes), the object record (0x80 bytes from +0x40... all 0x100), the scratchpad window 0xE0..0x140 and the arrays that are valid at that call; then applies the case's
@@ -145,7 +145,7 @@ static const char *const FLAW_NAME[F_NFLAW] = {
     "none", "Map_set_probe_vector skipped", "flip inverted", "hold test skipped", "probe arguments swapped", "flag-0 rotation only for a class-zero target", "relative angle swapped",
     "+0x46 without the 0x200", "result 0x4001", "sign test > 0", "threshold 0x8000", "Z axis skipped", "<= for <", "+0x188 not added", "+0x71 without 0x80", "val without the mask",
     "F6 test != 0", "+0x74 not cleared", "height window narrowed", "mode byte not tested", "second probe skipped", "saved mode from the current byte", "+0x1C not written",
-    "+0x24 from cur[3]", "negative result continues", "func_80030150 skipped", "result of the second probe", "+0x48 from vy", "stray RAM store", "gap taken after the callees",
+    "+0x24 from cur[3]", "negative result continues", "Math_round_fixed_to_s16 skipped", "result of the second probe", "+0x48 from vy", "stray RAM store", "gap taken after the callees",
     "relative vector taken after the callees", "Contact_push_out gets object_prev", "zero vector not cleared", "class bit 0x10 only"};
 
 static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], m_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], tmp_ram[PS1_RAM_SIZE], tmp2_ram[PS1_RAM_SIZE],
@@ -1169,7 +1169,7 @@ static void literal_rows(void) {
 
     /* E: contact, the move returns 1; X axis: gap -0x40 (cur 0xFC0 - sav 0x1000), relative +0x100000: the signs differ, |gap| 0x40 < 0x100040 - 0x80000: passes; class zero and scratchpad
      * 0xF7 = +0x76 = 0: +0x188 = (0x10 + 0x78) | 0x12345600, +0x71 = 0x80 | (((0x0300 - 0x0100 + 0x10 & 0xFFF) + 0x200 >> 10 & 3) + 1) = 0x82; no hold (0xF7 is 0); the double's cur
-     * goes to +0x1C and +0x24, +0x20 takes cur[1]; the second probe is 0 and +0x76 is 0: nothing released; func_80030150 recorded */
+     * goes to +0x1C and +0x24, +0x20 takes cur[1]; the second probe is 0 and +0x76 is 0: nothing released; Math_round_fixed_to_s16 recorded */
     lit_start(&l, "E contact, X axis", 0);
     l.cs.pr[0] = 1;
     l.cs.pr[1] = 0;

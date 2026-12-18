@@ -69,7 +69,7 @@ void Scene_door_phase0(u8 *scene) {
     switch (scene[5]) {  /* PS1-layout: the step byte +5 */
     case 0:
         player->f06 |= 3;
-        func_8002EE90(8, 0x80);
+        Pool_apply_flags(8, 0x80);
         scene[5] = scene[5] + 1;  /* PS1-layout */
         /* fallthrough */
     case 1:
@@ -168,7 +168,7 @@ void Scene_door_phase1(u8 *rec) {
     case 1:
     case 9:
         rec[5] = rec[5] + 1;  /* PS1-layout */
-        func_8001DA8C(0x7B1);
+        Sce_flag_set(0x7B1);
         break;
     case 10:
         if (Sce_flag_test(0x7B2) == 0) {
@@ -188,7 +188,7 @@ void Scene_door_phase1(u8 *rec) {
     case 13:
         if (Sce_flag_test(0x7B2) == 0) {
             Sce_flag_clear(0x7B0);
-            func_8001DA8C(0x7B3);
+            Sce_flag_set(0x7B3);
             rec[5] = 0;  /* PS1-layout */
             rec[4] = rec[4] + 1;  /* PS1-layout */
         }
@@ -3319,7 +3319,7 @@ u16 Stage_trigger_test(u8 *rec) {
                 if (ent->flags & 0x8000) {
                     goto transfer;
                 }
-                func_8001DA8C(0x7B1);
+                Sce_flag_set(0x7B1);
                 break;
             }
         } while (0);
@@ -3398,10 +3398,10 @@ u16 Stage_trigger_test(u8 *rec) {
                 Player_post_request(0, 0, 0, 6);
             } else if (Game_stage[0] == STAGE_CARDON_RUINS) {
                 if (Sce_flag_test(0x1E) == 0) {
-                    func_8001DA8C(0x608);
+                    Sce_flag_set(0x608);
                 }
             } else if (Sce_flag_test(0x27) == 0) {
-                func_8001DA8C(0x605);
+                Sce_flag_set(0x605);
             }
         }
         break;
@@ -3456,8 +3456,8 @@ u16 Stage_trigger_test(u8 *rec) {
         Stage_request[0].b19 = 0xA;
         Stage_request[0].b15 = 0;
         Stage_request[0].b18 = 2;
-        func_8002EE90(0x56, 5);
-        func_8001DA8C(0x7B0);
+        Pool_apply_flags(0x56, 5);
+        Sce_flag_set(0x7B0);
         Stage_queue_sound_file();
         break;
     case 0x60:
@@ -3670,14 +3670,14 @@ s32 Stage_trigger_request_scene(Stg_ent *trigger) {
         if (Sce_flag_test(0x28) != 0) {
             return 0;
         }
-        func_8001DA8C(0x28);
+        Sce_flag_set(0x28);
         Scene_start_transition(0x18);
         return 1;
     case 3:
         if (Sce_flag_test(0x29) != 0) {
             return 0;
         }
-        func_8001DA8C(0x29);
+        Sce_flag_set(0x29);
         Scene_start_transition(0x27);
         return 1;
     }
@@ -4012,7 +4012,7 @@ s32 Contact_test_object(u32 obj, u32 target, u32 owner_addr, s32 part_index, u32
             PS1_P(StgRec, target)->fC0 = 0;
         }
     }
-    func_80030150(PS1_P(StgMoveArr, target)->fix.values, PS1_P(StgMoveArr, target)->pos.values);
+    Math_round_fixed_to_s16(PS1_P(StgMoveArr, target)->fix.values, PS1_P(StgMoveArr, target)->pos.values);
     return result;
 }
 
@@ -4099,11 +4099,11 @@ s32 Contact_probe_floor(u32 target, u32 obj, s32 *vec, s32 flag, u32 flip) {
         rot.vz = -*(u16 *)(PS1_P(u8, obj) + 0x58);
         RotMatrix(&rot, &m);
         Math_rotate_point_about_pivot(&m, &Contact_probe_point, (VECTOR *)vec);
-        func_80030150(((StgPos32Arr *)&Contact_probe_point)->values, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->values); /* PS1-layout: the three words of the vector */
+        Math_round_fixed_to_s16(((StgPos32Arr *)&Contact_probe_point)->values, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->values); /* PS1-layout: the three words of the vector */
     } else {
         *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0)) = *(Bytes8 *)(tgt + 0x14); /* PS1-layout */
     }
-    func_80030150(vec, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xE0)))->values);
+    Math_round_fixed_to_s16(vec, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xE0)))->values);
     ent = PS1_P(u8, *(u32 *)PS1_P(u8, *(u32 *)(PS1_P(u8, obj) + 0x88)));
     if (*(u32 *)(ent + 8) != 0) {
         do {
@@ -4191,7 +4191,7 @@ s32 Contact_move_target(u32 object, u32 target, s32 part_index, s32 probe_mode) 
             if (result & 0x3000) {
                 p[1] = current_pos[1];
             }
-            func_80030150(p, ((StgMotionArr *)target_rec)->pos.values); /* PS1-layout */
+            Math_round_fixed_to_s16(p, ((StgMotionArr *)target_rec)->pos.values); /* PS1-layout */
         }
     }
     return result;
@@ -4230,9 +4230,9 @@ s32 Contact_push_out(u32 obj, s32 *object_pos, s32 *cur, s32 *sav, s32 flag, u32
         Math_rotate_point_about_pivot(&m, (VECTOR *)sav, (VECTOR *)object_pos);
         Math_rotate_point_about_pivot(&m, (VECTOR *)cur, (VECTOR *)object_pos);
     }
-    func_80030150(object_pos, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xE0)))->values);
-    func_80030150(sav, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC8)))->values);
-    func_80030150(cur, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->values);
+    Math_round_fixed_to_s16(object_pos, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xE0)))->values);
+    Math_round_fixed_to_s16(sav, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC8)))->values);
+    Math_round_fixed_to_s16(cur, ((StgPosArr *)MEMMAP_PTR(SCRATCHPAD(0xC0)))->values);
     *(Bytes8 *)org = *(Bytes8 *)MEMMAP_PTR(SCRATCHPAD(0xC0));
     SPAD16(0x100) = 0;
     SPAD16(0x102) = 0;
@@ -4391,7 +4391,7 @@ void Contact_carry_actor_pose(u8 *actor, u8 *carrier) {
         ((PL_WORK *)actor)->fix.x = (u32)fixed_position.vx + current_origin.vx - previous_origin.vx;
         ((PL_WORK *)actor)->fix.y = (u32)fixed_position.vy + current_origin.vy - previous_origin.vy;
         ((PL_WORK *)actor)->fix.z = (u32)fixed_position.vz + current_origin.vz - previous_origin.vz;
-        func_80030150(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
+        Math_round_fixed_to_s16(((StgMotionArr *)actor)->fix.values, ((StgMotionArr *)actor)->pos.values);
         *(u16 *)(actor + 0x56) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
 }
@@ -4426,7 +4426,7 @@ void Contact_carry_actor_saved_pose(u8 *actor, u8 *carrier) {
         ((PL_WORK *)actor)->savedFix.x = (u32)saved_pos.vx + carrier_pos.vx - carrier_prev.vx;
         ((PL_WORK *)actor)->savedFix.y = (u32)saved_pos.vy + carrier_pos.vy - carrier_prev.vy;
         ((PL_WORK *)actor)->savedFix.z = (u32)saved_pos.vz + carrier_pos.vz - carrier_prev.vz;
-        func_80030150(((PlSavedMotionArr *)actor)->savedFix.values, ((PlSavedMotionArr *)actor)->savedPos.values);
+        Math_round_fixed_to_s16(((PlSavedMotionArr *)actor)->savedFix.values, ((PlSavedMotionArr *)actor)->savedPos.values);
         *(u16 *)(actor + 0x442) += *(u16 *)(carrier + 0x56) - *(u16 *)(carrier + 0x5E); /* PS1-layout */
     }
 }
@@ -5378,7 +5378,7 @@ s32 Moji_cmd_99_text_request(MojiSlot *slot) {
 
 /* A MojiCmdFn: sets the scene flag whose number is the halfword after the command byte; the parse position steps by 3. Returns 1. */
 s32 Moji_cmd_9A_sce_flag_set(MojiSlot *slot) {
-    func_8001DA8C((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1)));
+    Sce_flag_set((u16)Moji_read_u16(PS1_P(u8, slot->w6C + 1)));
     slot->w6C += 3;
     return 1;
 }
@@ -6397,7 +6397,7 @@ s32 Moji_cmd_BD_apply_shop_price(MojiSlot *slot) {
             Game_start_count_limit[0] = new_count;
             Game_start_count[0] = new_count;
         }
-        func_8001DA8C(Moji_price_item | 0x500);
+        Sce_flag_set(Moji_price_item | 0x500);
     }
     slot->w6C++;
     return 1;
@@ -6595,14 +6595,14 @@ s32 Moji_cmd_call_selected(MojiSlot *slot) {
     u16 depth = slot->hC0++;
     /* PS1-layout: the unchecked depth addresses words from +0x4C, including beyond stack2. */
     *PS1_P(s32, PS1_A(slot) + 0x4C + (u32)depth * 4) = (s32)((u32)slot->w6C + 1);
-    func_8001DA8C(Moji_call_index | 0x500);
+    Sce_flag_set(Moji_call_index | 0x500);
     slot->w6C = Moji_call_texts[Moji_call_index];
     return 1;
 }
 #else
 /* PS1EXACT(M11/P5 incompatible-call, bound-overrun): assume a result from the void flag setter and index stack2 unchecked. */
 s32 Moji_cmd_call_selected(MojiSlot *slot) {
-    extern s32 set_scene_flag(u32) __asm__("func_8001DA8C");
+    extern s32 set_scene_flag(u32) __asm__("Sce_flag_set");
 
     slot->stack2[slot->hC0++] = slot->w6C + 1;
     set_scene_flag(Moji_call_index | 0x500);
@@ -9478,7 +9478,7 @@ void Map_visit_init(s32 restore) {
             *bitmap_word-- = fill;
         } while (--words_left >= 0);
     } else {
-        func_800176DC(Save_image_map_visit, Map_visit_words, 0x50);
+        Memory_copy_blocks32(Save_image_map_visit, Map_visit_words, 0x50);
     }
 }
 

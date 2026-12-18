@@ -33,13 +33,13 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 
 void Fade_start_task(u32);
 s32 Sce_flag_test(u32 arg0);
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 void Scene_spawn_list(void *);
 void Sce_flag_select_in_group(u32);
 
@@ -67,13 +67,13 @@ extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
 extern s8 D_800C356D;
 void Backdrop_load_layers(u32 *tab);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0d's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list;
- * D_800B55FE is set to 0; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) (the scene word D_800989FC is cleared in place) and the controller's next step Stg_entry_finish_tracking_and_flags follow. */
+ * D_800B55FE is set to 0; then the spawn list (Stage_spawn_entry_list), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) (the scene word D_800989FC is cleared in place) and the controller's next step Stg_entry_finish_tracking_and_flags follow. */
 /* FAKEMATCH(F354): the table word's address is taken early, before the 0x48 store, and read once after it (the F354 early pointer, refused 2026-11-03) */
 void Stg_entry_setup(void) {
     s32 off;
@@ -100,7 +100,7 @@ void Stg_entry_setup(void) {
     extra = &St0d_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, St0d_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
+    Stage_spawn_entry_list(PS1_P(u8, St0d_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St0d_environment_blocks[St0d_entry_environment_indices[entry] * 8], &St0d_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
@@ -140,17 +140,17 @@ void St0d_spawn_area_list_and_boat_shop_mode_0_once_a(StgRec *rec) {
 
 extern u8 St0d_flags_7E1_7E3_spawn_list[];
 
-/* When f05 is 0 - Scene_spawn_list(&St0d_flags_7E1_7E3_spawn_list); then, as two independent tests, func_8001DA8C(0x7E1)
- * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
+/* When f05 is 0 - Scene_spawn_list(&St0d_flags_7E1_7E3_spawn_list); then, as two independent tests, Sce_flag_set(0x7E1)
+ * when Sce_flag_test(0x31) is 0 and Sce_flag_set(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
 void St0d_spawn_list_and_set_flags_7E1_7E3_C30C(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(&St0d_flags_7E1_7E3_spawn_list);
         if (Sce_flag_test(0x31U) == 0) {
-            func_8001DA8C(0x7E1U);
+            Sce_flag_set(0x7E1U);
         }
         if (Sce_flag_test(0x32U) == 0) {
-            func_8001DA8C(0x7E3U);
+            Sce_flag_set(0x7E3U);
         }
         rec->f05 =  (rec->f05 + 1);
     }
@@ -166,17 +166,17 @@ void St0d_spawn_area_list_and_boat_shop_mode_0_once_b(StgRec *rec) {
     }
 }
 
-/* When f05 is 0 - Scene_spawn_list(&St0d_flags_7E1_7E3_spawn_list); then, as two independent tests, func_8001DA8C(0x7E1)
- * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
+/* When f05 is 0 - Scene_spawn_list(&St0d_flags_7E1_7E3_spawn_list); then, as two independent tests, Sce_flag_set(0x7E1)
+ * when Sce_flag_test(0x31) is 0 and Sce_flag_set(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
 void St0d_spawn_list_and_set_flags_7E1_7E3_C324(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(&St0d_flags_7E1_7E3_spawn_list);
         if (Sce_flag_test(0x31U) == 0) {
-            func_8001DA8C(0x7E1U);
+            Sce_flag_set(0x7E1U);
         }
         if (Sce_flag_test(0x32U) == 0) {
-            func_8001DA8C(0x7E3U);
+            Sce_flag_set(0x7E3U);
         }
         rec->f05 =  (rec->f05 + 1);
     }
@@ -207,17 +207,17 @@ void St0d_step_entry_flag_606_transition(StgRec *scene) {
     }
 }
 
-/* When f05 is 0 - Scene_spawn_list(&St0d_flags_7E1_7E3_spawn_list); then, as two independent tests, func_8001DA8C(0x7E1)
- * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
+/* When f05 is 0 - Scene_spawn_list(&St0d_flags_7E1_7E3_spawn_list); then, as two independent tests, Sce_flag_set(0x7E1)
+ * when Sce_flag_test(0x31) is 0 and Sce_flag_set(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
 void St0d_spawn_list_and_set_flags_7E1_7E3_C33C(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(&St0d_flags_7E1_7E3_spawn_list);
         if (Sce_flag_test(0x31U) == 0) {
-            func_8001DA8C(0x7E1U);
+            Sce_flag_set(0x7E1U);
         }
         if (Sce_flag_test(0x32U) == 0) {
-            func_8001DA8C(0x7E3U);
+            Sce_flag_set(0x7E3U);
         }
         rec->f05 =  (rec->f05 + 1);
     }
@@ -227,7 +227,7 @@ void St0d_spawn_list_and_set_flags_7E1_7E3_C33C(StgRec *rec) {
  * transition 0x20 (Scene_start_transition) and selects flag 0x2EA of the 0x2E0..0x2EB group (Sce_flag_select_in_group). */
 void St0d_step_first_visit_flag_11_transition(StgRec *area) {
     if (Sce_flag_test(0x11) == 0) {
-        func_8001DA8C(0x11);
+        Sce_flag_set(0x11);
         Scene_start_transition(0x20);
         Sce_flag_select_in_group(0x2EA);
     }
@@ -254,17 +254,17 @@ void St0d_step_entry_flag_605_transition(StgRec *area) {
 }
 
 extern u8 St0d_area5_flags_7E1_7E3_spawn_list[];
-/* When f05 is 0 - Scene_spawn_list(&St0d_area5_flags_7E1_7E3_spawn_list); then, as two independent tests, func_8001DA8C(0x7E1)
- * when Sce_flag_test(0x31) is 0 and func_8001DA8C(0x7E3) when Sce_flag_test(0x32) is 0; then f05
+/* When f05 is 0 - Scene_spawn_list(&St0d_area5_flags_7E1_7E3_spawn_list); then, as two independent tests, Sce_flag_set(0x7E1)
+ * when Sce_flag_test(0x31) is 0 and Sce_flag_set(0x7E3) when Sce_flag_test(0x32) is 0; then f05
  * += 1. */
 void St0d_spawn_list_and_set_flags_7E1_7E3_C354(StgRec *rec) {
     if (rec->f05 == 0) {
         Scene_spawn_list(&St0d_area5_flags_7E1_7E3_spawn_list);
         if (Sce_flag_test(0x31U) == 0) {
-            func_8001DA8C(0x7E1U);
+            Sce_flag_set(0x7E1U);
         }
         if (Sce_flag_test(0x32U) == 0) {
-            func_8001DA8C(0x7E3U);
+            Sce_flag_set(0x7E3U);
         }
         rec->f05 =  (rec->f05 + 1);
     }
@@ -368,7 +368,7 @@ void St0d_spawn_list_once_C3CC(StgRec *rec) {
 extern StgPos St0d_boat_shop_tile_pos;
 
 /* Sets key to 0x1100 and copies St0d_boat_shop_tile_pos into a local StgPos. Switch on mode: cases 0 and 1 do
- * nothing. Case 2 sets key to 0x1200 and calls func_80031518(); when it returns non-NULL the
+ * nothing. Case 2 sets key to 0x1200 and calls Pool_take_class60_actor(); when it returns non-NULL the
  * record gets f00 = 1, f02 = 0x12, f03 = 3, pos (0x700, -1, -0x4AA), f54, f58, f56 and f0C = 0,
  * f1C, f20 and f24 = pos x, y and z shifted left 16, and f0D = 0 when Sce_flag_test(0x12) is
  * nonzero, else 1. Case 3 is the same except there is no flag test and f0D = 2. After the switch,
@@ -387,7 +387,7 @@ void Stg_configure_boat_shop_tile(s32 mode) {
         break;
     case 2:
         key = 0x1200;
-        r = (StgRec *)func_80031518();
+        r = (StgRec *)Pool_take_class60_actor();
         if (r != NULL) {
             r->f00 = 1;
             r->f02 = 0x12;
@@ -411,7 +411,7 @@ void Stg_configure_boat_shop_tile(s32 mode) {
         break;
     case 3:
         key = 0x1200;
-        r = (StgRec *)func_80031518();
+        r = (StgRec *)Pool_take_class60_actor();
         if (r != NULL) {
             r->f00 = 1;
             r->f02 = 0x12;
@@ -567,7 +567,7 @@ void St0d_step_scene_callback_until_input(StgRec *ctl) {
 
 void Cd_enqueue_2(s32, s32, s32);
 void Game_advance_pending_chapter(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void Actor_work_clear(u8 *);
@@ -582,7 +582,7 @@ void Stg_finish_boat_shop_repair(StgRec *scene) {
     step = scene->f05;
     switch (step) {
     case 0:
-        func_8002EE90(0x56, 0x80);
+        Pool_apply_flags(0x56, 0x80);
         Fog_first_setup();
         Cd_enqueue_2(0, 1, 0);
         scene->f05++;
@@ -667,10 +667,10 @@ void St0d_cue_place_boat_shop_actor(StgRec *rec) {
     }
 }
 
-/* When f10 is 0 - func_80031824(PS1_P(u8, f34)). */
+/* When f10 is 0 - Pool_defer_class20_free(PS1_P(u8, f34)). */
 void St0d_step_cue_free_actor(StgRec *rec) {
     if (rec->f10 == 0) {
-        func_80031824(PS1_P(u8, rec->f34));
+        Pool_defer_class20_free(PS1_P(u8, rec->f34));
     }
 }
 
@@ -697,11 +697,11 @@ void St0d_step_boat_shop_spawn_cue(StgRec *scene) {
     }
 }
 
-void func_800318D8(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
 
 /* Row 1 of script 1 in the Boat Shop entry scene table St0d_boat_shop_entry_cue_table (cue header 0x02440101). On the row's first tick it sets
  * the position, 16.16 position and heading f56 of the scene's f24, f28 and f2C actors and defers the free of its f30 actor
- * (func_800318D8); at tick 0x82 it moves the f28 actor again. */
+ * (Pool_defer_class60_free); at tick 0x82 it moves the f28 actor again. */
 void St0d_place_boat_shop_entry_actors(StgRec *scene) {
     StgRec *actor;
 
@@ -730,7 +730,7 @@ void St0d_place_boat_shop_entry_actors(StgRec *scene) {
         actor->pos.y = -0x1DD;
         actor->f20 = 0xFE230000;
         actor->f56 = 0x7D0;
-        func_800318D8(PS1_P(u8, scene->f30));
+        Pool_defer_class60_free(PS1_P(u8, scene->f30));
     }
     if (scene->f10 == 0x82) {
         actor = PS1_P(StgRec, scene->f28);
@@ -862,11 +862,11 @@ void Stg_step_boat_shop_opening(StgRec *rec) {
         }
         break;
     case 2:
-        func_8002EE90(0x56, 0x80);
+        Pool_apply_flags(0x56, 0x80);
         rec->state = 0x80;
         if (Sce_flag_test(0x12) == 0) {
             rec->f0B = 0;
-            func_8001DA8C(0x12);
+            Sce_flag_set(0x12);
         } else {
             rec->f0B = 1;
         }
@@ -984,7 +984,7 @@ void St0d_step_boat_shop_opening_skippable(StgRec *ctl) {
 void St0d_step_boat_shop_lake_departure(StgRec *rec) {
     switch (rec->f05) {
     case 0:
-        func_8002EE90(0x56, 0x80);
+        Pool_apply_flags(0x56, 0x80);
         Cd_enqueue_2(0, 1, 0);
         if (rec->state & 1) {
             Fog_first_setup();
@@ -1026,13 +1026,13 @@ void St0d_step_boat_shop_first_visit_cue_00_idle(StgRec *rec) {}
 
 extern s32 St0d_boat_shop_load_3_spawn_record;
 
-/* When f10 is 0 - clears mask 0x02 of the first byte of D_800B51B0, calls func_80031824 on the f2C
+/* When f10 is 0 - clears mask 0x02 of the first byte of D_800B51B0, calls Pool_defer_class20_free on the f2C
  * record and on the f30 record, Scene_spawn_record(&St0d_boat_shop_load_3_spawn_record), St0d_load_boat_shop_stage_request(3). */
 void St0d_cue_free_actors_and_load_3(StgRec *rec) {
     if (rec->f10 == 0) {
         ((PL_WORK *)D_800B51B0)->f00 &= 0xFD;
-        func_80031824(PS1_P(u8, rec->f2C));
-        func_80031824(PS1_P(u8, rec->f30));
+        Pool_defer_class20_free(PS1_P(u8, rec->f2C));
+        Pool_defer_class20_free(PS1_P(u8, rec->f30));
         Scene_spawn_record((u8 *)&PS1_RAM_REF(s32, St0d_boat_shop_load_3_spawn_record));
         St0d_load_boat_shop_stage_request(3);
     }
@@ -1218,17 +1218,17 @@ void Stg_step_scene_model_scripts_and_animation(ObjHdr *obj) {
     func_80032488(obj);
 }
 
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 
 void Stg_start_first_script_cursor(void *arg0, StgInitA *arg1, s32 arg2);
 void Stg_start_second_script_cursor(void *arg0, StgInitB *arg1, s32 arg2);
 
-/* Sets mask 0x02 in f00, calls func_8002F9C4(rec, 0), sets f158 to 0x02000200, the word over f15C
+/* Sets mask 0x02 in f00, calls Table_lookup_entry_stage(rec, 0), sets f158 to 0x02000200, the word over f15C
  * and f15E to 0x200, then f15E to 0x4210, fAC to 0x10, f78 to 0, fAD to 0xFF and arg2->f02 to 0;
  * calls Stg_start_first_script_cursor(rec, arg2, 0) and Stg_start_second_script_cursor(rec, arg2, 0), then f09 = 0 and f08 += 1. */
 void St0d_init_boat_shop_actor_scripts(StgRec *rec, s32 scene, StgInitA *init) {
     rec->f00 = rec->f00 | 2;
-    func_8002F9C4((u8 *)rec, (u8 *)0);
+    Table_lookup_entry_stage((u8 *)rec, (u8 *)0);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
@@ -1255,7 +1255,7 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
         rec->f09++;
         return;
     case 1:
-        func_8002FEA4((u8 *)rec, 0, -0x24, 0);
+        Actor_move_by_heading((u8 *)rec, 0, -0x24, 0);
         if (PS1_P(SceneRec, scene)->f09 == 1 && PS1_P(SceneRec, scene)->f10 == 1) {
             rec->anim_id = 0x11;
             init->f02 = 0;
@@ -1264,7 +1264,7 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
         return;
     case 2:
         if (rec->fA4 < 0x37U) {
-            func_8002FEA4((u8 *)rec, 8, -0x18, 0);
+            Actor_move_by_heading((u8 *)rec, 8, -0x18, 0);
         }
         if (PS1_P(SceneRec, scene)->f09 == 1) {
             s32 scene_tick = PS1_P(SceneRec, scene)->f10;
@@ -1358,7 +1358,7 @@ void St0d_step_boat_shop_actor_motion_cues(StgRec *rec, s32 scene, StgInitA *ini
         }
         break;
     case 10:
-        func_8002FEA4((u8 *)rec, 0x30, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x30, 0, 0);
         if (PS1_P(SceneRec, scene)->f08 == 1) {
             Stg_start_first_script_cursor(rec, init, 0);
             Stg_start_second_script_cursor(rec, (StgInitB *)init, 0);
@@ -1575,14 +1575,14 @@ STATIC_ASSERT(STG_OFF(St0dVertexRec, f2C8) == 0x2C8, st0dvertexrec_off_f2c8);
 
 /* State 0 of the boat shop script actor (St0d_boat_shop_actor_state_handlers[0], run by St0d_dispatch_boat_shop_actor_state; then St0d_step_boat_shop_timed_actor_cues):
  * rec is the record, scene the scene-work pointer the table passes (unused here), init the script record. Sets
- * flag bit 1, runs func_8002F9C4, sets the colour words at +0x158..+0x15E, fills the halfword at +6 of the 20 eight-byte entries from +0x180 with
+ * flag bit 1, runs Table_lookup_entry_stage, sets the colour words at +0x158..+0x15E, fills the halfword at +6 of the 20 eight-byte entries from +0x180 with
  * 0x4210 (the 20th with 0xC210), starts animation 1, clears the two halfwords at the start of the init record, starts its two script cursors
  * (Stg_start_first_script_cursor_b, Stg_start_second_script_cursor_b) and moves on to the next state (f08 + 1, f09 = 0). */
 void St0d_init_boat_shop_script_actor(StgRec *rec, s32 *scene, StgInitA *init) {
     s8 i; /* signed byte counter (D9): the asm sign-extends it every pass (`sll v0,v0,24; sra v0,v0,24` before `slti v0,v0,0x12`, and `sll`/`sra 21` for the entry offset); an int counter drops these and is 24 B short */
 
     rec->f00 = rec->f00 | 2;
-    func_8002F9C4((u8 *)rec, (u8 *)0);
+    Table_lookup_entry_stage((u8 *)rec, (u8 *)0);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0;
@@ -1703,7 +1703,7 @@ void St0d_step_boat_shop_timed_actor_cues(StgRec *rec, s32 *scene, StgInitA *ini
             rec->f00 &= 0xFD;
             rec->f09++;
         }
-        func_8002FEA4((u8 *)rec, rec->vel_x, 0, rec->vel_z);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, rec->vel_z);
         break;
     case 7:
         if (*(u16 *)((u8 *)scene_cue + 8) == 1) { /* PS1-layout */
@@ -1760,7 +1760,7 @@ void St0d_step_boat_shop_actor_walk_cues(StgRec *rec, s32 *scene, StgInitA *init
         break;
     case 2:
         if (init->f00 < 0x26) {
-            func_8002FEA4((u8 *)rec, 0x21, 0, 0);
+            Actor_move_by_heading((u8 *)rec, 0x21, 0, 0);
             init->f00++;
             return;
         }
@@ -1880,7 +1880,7 @@ void St0d_step_boat_shop_timed_actor(StgRec *rec, s32 *scene, StgInitA *init) {
     switch (rec->f08) {
     case 0:
         rec->f00 = rec->f00 | 2;
-        func_8002F9C4((u8 *)rec, (u8 *)0);
+        Table_lookup_entry_stage((u8 *)rec, (u8 *)0);
         rec->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
         rec->f15E = 0x4210;
@@ -2035,7 +2035,7 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
     switch (rec->f08) {
     case 0:
         rec->f00 |= 2;
-        func_8002F9C4((u8 *)rec, NULL);
+        Table_lookup_entry_stage((u8 *)rec, NULL);
         rec->scale_xy = 0x02000200;
         STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
         rec->f15E = 0x4210;
@@ -2046,7 +2046,7 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
         rec->f08 = rec->f08 + 1;
         break;
     case 1:
-        func_8002FEA4((u8 *)rec, 0x2E, 0, 0);
+        Actor_move_by_heading((u8 *)rec, 0x2E, 0, 0);
         if (PS1_P(SceneRec, scene)->f10 >= 0xD) {
             rec->f56 = rec->f56 - 0x16;
         }
@@ -2058,7 +2058,7 @@ void Stg_step_scene_animation(StgRec *rec, s32 scene, StgInitA *init) {
     case 2:
         if (rec->fA4 < 0x11U) {
             Offset_rotate_y(fixed_step.values, rec->f56 - 0x1B8, 0x2E, 0, 0);
-            func_80030150(fixed_step.values, position_step.values);
+            Math_round_fixed_to_s16(fixed_step.values, position_step.values);
             rec->pos.x = rec->pos.x + position_step.point.x;
             rec->pos.z = rec->pos.z + position_step.point.z;
             ((StgMove *)rec)->fix.x += fixed_step.point.x;
@@ -2233,7 +2233,7 @@ void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *sub) {
     if (Game_stage[0] == STAGE_BOAT_SHOP) {
         Table_lookup_entry_alt((u8 *)rec, NULL);
     } else {
-        func_8002F9C4((u8 *)rec, NULL);
+        Table_lookup_entry_stage((u8 *)rec, NULL);
     }
     rec->fB4 = 0x808080;
     rec->f10 = 0;
@@ -2242,7 +2242,7 @@ void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *sub) {
     rec->vel_x = 0;
     rec->vel_y = 0;
     rec->vel_z = 0;
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0x15;
@@ -2251,7 +2251,7 @@ void Stg_bob_init_spawn_fx_pair(StgRec *rec, s32 *sub) {
         fx->f06 |= 0x20;
         fx->f0D = 0;
     }
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0x15;
@@ -2269,8 +2269,8 @@ extern s16 D_800BBCF8[];
  * << 16 and does f09 += 1, then falls through into case 2. Case 2, when f44 < 0x190, adds 8 to
  * f44; then when the scene word minus 0x14 is below 0x64 as an unsigned value it adds 8 to f56,
  * and otherwise when the scene word is 0x78 does f09 += 1. Case 3, when f44 < 0x300, adds 0x10 to
- * f44. After the switch, on every call, it calls func_8002FEA4(rec, f44, 0, 0) and
- * func_80030150(fix, pos). */
+ * f44. After the switch, on every call, it calls Actor_move_by_heading(rec, f44, 0, 0) and
+ * Math_round_fixed_to_s16(fix, pos). */
 void Stg_bob_accelerate_step(StgRec *r, s32 *h) {
     SceneRec *scene = (SceneRec *)D_800C4C48; /* the scene counter word f10 is read as an s32 */
     u32 base_y;
@@ -2304,8 +2304,8 @@ void Stg_bob_accelerate_step(StgRec *r, s32 *h) {
         }
         break;
     }
-    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
-    func_80030150(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
+    Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
+    Math_round_fixed_to_s16(((StgMotionArr *)r)->fix.values, ((StgMotionArr *)r)->pos.values);
 }
 
 void Stg_actor_queue_near_pair(StgRec *arg0, s32 *arg1);
@@ -2375,16 +2375,16 @@ extern u8 St0d_aim_path_variant1[];
 extern u8 St0d_aim_path_default[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 #ifdef NON_MATCHING
-/* Starts the aim state (state 0): sets mask 6 in f00, runs func_8002F9C4(rec, 0), sets f44 = 0x100, the colour 0x808080, clears f10 f46 f48, and gives
+/* Starts the aim state (state 0): sets mask 6 in f00, runs Table_lookup_entry_stage(rec, 0), sets f44 = 0x100, the colour 0x808080, clears f10 f46 f48, and gives
  * the aim record (aim) the start position f44/f48/f56 * 0x10000 and the entry table that f03 picks (1: St0d_aim_path_variant1, else St0d_aim_path_default). Stg_aim_load_path_step loads
- * the first entry. The two effect slots (func_80031618) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
+ * the first entry. The two effect slots (Pool_take_small_effect) get kind 1, f2 0x15, f3 0/1 and the owner's f01, and Stg_rowtab_create makes the row table
  * on the position at +0x14. The state counter f08 advances. */
 void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     StgAimRec *aim = (StgAimRec *)sub; /* the table calls it with an s32 * */
     StgFx *fx;
 
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->vel_x = 0x100;
     rec->fB4 = 0x808080;
     rec->f10 = 0;
@@ -2403,7 +2403,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     rec->fC0 = 0;
     rec->fC4 = 0;
     *(u32 *)((u8 *)rec + 0xC8) = 0; /* PS1-layout */
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0x15;
@@ -2412,7 +2412,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
         fx->f0C = rec->f01;
         fx->f06 |= 0x20;
     }
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->f2 = 0x15;
         fx->kind = 1;
@@ -2432,7 +2432,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     s32 row_pos[2];
 
     rec->f00 |= 6;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->vel_x = 0x100;
     rec->fB4 = 0x808080;
     rec->f10 = 0;
@@ -2451,7 +2451,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
     rec->fC0 = 0;
     rec->fC4 = 0;
     STG_SET_HALF_BYTE_BYTE_WORD(rec->fC8, rec->fCA, rec->fCB, 0); /* PS1-layout */
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0x15;
@@ -2460,7 +2460,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *sub) {
         fx->f06 |= 0x20;
         fx->f0D = 0;
     }
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 1;
         fx->f2 = 0x15;
@@ -2486,7 +2486,7 @@ extern u16 D_800C1B6E;
 /* State 1 of the aim object (table St0d_aim_state_handlers; state 0 Stg_aim_state_start): follows its path table and carries the player.
  * One step of an aim record: the countdown f04 runs out and the record takes the next table entry (its target position and angle: Stg_aim_load_path_step sets
  * the per-step deltas); an entry whose first halfword is set also moves the record and the player by the difference to the entry's position. The
- * deltas then advance the aim position and the record's position and heading, which func_8002FEA4 applies. The record's first step from its start
+ * deltas then advance the aim position and the record's position and heading, which Actor_move_by_heading applies. The record's first step from its start
  * (f09 == 0) near St0d_aim_second_path_trigger_pos starts the table. A hit on either damage word (a 24-bit amount with a hit flag in 0x1C000000) takes the larger from the
  * health D_800C1B6C, outside the pause (D_800C1C84), and sets bit 0 of byte +0xC of the record at f28 once health is down to half the maximum.
  * The same function as st0b's Stg_aim_state_follow_path (identical asm: tools/families.py). */
@@ -2527,14 +2527,14 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
             ((StgMove *)rec)->fix.z += dz;
             ((StgMove *)rec)->fix2.x += dx;
             ((StgMove *)rec)->fix2.z += dz;
-            func_80030150(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
-            func_80030150(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
+            Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
+            Math_round_fixed_to_s16(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
             D_800B51CC[0] += dx;
             D_800B51CC[2] += dz;
             D_800B51CC[6] += dx;
             D_800B51CC[8] += dz;
-            func_80030150(PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->fix.values, PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->pos.values); /* Player_work base from the PS1 address of its fix field. */
-            func_80030150(PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->fix2.values, PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->pos2.values);
+            Math_round_fixed_to_s16(PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->fix.values, PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->pos.values); /* Player_work base from the PS1 address of its fix field. */
+            Math_round_fixed_to_s16(PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->fix2.values, PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->pos2.values);
             aim->f2C += 0xC;
         }
         Stg_aim_load_path_step(rec, aim);
@@ -2545,7 +2545,7 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
     rec->vel_z = aim->f14 >> 16;
     aim->f20 += aim->f24;
     rec->f56 = aim->f20 >> 16;
-    func_8002FEA4((u8 *)rec, rec->vel_x, 0, rec->vel_z);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, rec->vel_z);
     if (rec->f09 == 0 && (u32)Math_horizontal_distance(&rec->pos.x, (s16 *)St0d_aim_second_path_trigger_pos) < 0x40) {
         first = St0d_aim_second_path;
         aim->f2C = PS1_A(first);
@@ -2653,7 +2653,7 @@ void Stg_hover_bob_frame_update(StgRec *obj, s32 *bob) {
 
 extern u8 St0d_hover_bob_reach_box[];
 /* Sets mask 0x06 in f00, then calls Table_lookup_entry_alt(rec, 0) when Game_stage[0] == STAGE_BOAT_SHOP and
- * func_8002F9C4(rec, 0) otherwise. Sets fB4 = 0x808080, f10 to the PS1 address of St0d_hover_bob_reach_box, f0C
+ * Table_lookup_entry_stage(rec, 0) otherwise. Sets fB4 = 0x808080, f10 to the PS1 address of St0d_hover_bob_reach_box, f0C
  * = 0 and f0E = 1, the halfwords h[0] = 0 and h[1] = pos.y, f44, f46 and f48 = 0 and f09 = 0, and
  * does f08 += 1. */
 void Stg_hover_bob_init(StgRec *rec, s32 *h) {
@@ -2662,7 +2662,7 @@ void Stg_hover_bob_init(StgRec *rec, s32 *h) {
     if (Game_stage[0] == STAGE_BOAT_SHOP) {
         Table_lookup_entry_alt((u8 *)rec, 0);
     } else {
-        func_8002F9C4((u8 *)rec, NULL);
+        Table_lookup_entry_stage((u8 *)rec, NULL);
     }
     rec->fB4 = 0x808080;
     rec->f10 = (s32)PS1_A(&St0d_hover_bob_reach_box);

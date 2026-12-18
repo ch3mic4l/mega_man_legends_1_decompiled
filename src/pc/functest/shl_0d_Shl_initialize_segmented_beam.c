@@ -52,7 +52,7 @@ void functest_shl_0d_Shl_initialize_segmented_beam(void) {
     w32(ps1ram + SLOTPTR, PS1_A(ps1ram + ENTRY));
     memset(ps1ram + ENTRY, 0, sizeof(saved_entry));
     ps1ram[ENTRY + 3 * 8] = 0x80; ps1ram[ENTRY + 3 * 8 + 1] = 0xFF;   /* entry 3, halfword 0: -128 */
-    ft_gen_hook = hook; ft_hook_func_8001A050 = sound;
+    ft_gen_hook = hook; ft_hook_Sound_queue_command_at = sound;
     for (decoy = 0; decoy < 2; decoy++) for (v = 0; v < 8; v++) {
         for (i = 0; i < SIZE; i++) expected[i] = (u8)(i * 13u + v + decoy);
         expected[0x0D] = 0x9D;
@@ -75,7 +75,7 @@ void functest_shl_0d_Shl_initialize_segmented_beam(void) {
             FT_CHECK(mismatches == 0);
         }
     }
-    ft_gen_hook = NULL; ft_hook_func_8001A050 = NULL;
+    ft_gen_hook = NULL; ft_hook_Sound_queue_command_at = NULL;
     memcpy(ps1ram + REC, saved, SIZE); memcpy(ps1ram + ROW, saved_row, ROWSIZE); memcpy(ps1ram + TABLES, saved_tab, TABSIZE);
     memcpy(ps1ram + ENTRY, saved_entry, sizeof(saved_entry)); memcpy(ps1ram + SLOTPTR, saved_slot, 4);
 }

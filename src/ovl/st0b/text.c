@@ -23,7 +23,7 @@ void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 
 void func_800322A8(u8 *, s32, s32);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Stg_init_script_pair_cursor_b(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor_c(void *, StgTabRec *, s32);
@@ -39,13 +39,13 @@ void Stg_fx_spawn_kind5_at_pos(void *arg0);
 
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
 
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 
 void Pool_defer_classC0_free(u8 *arg0);
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 u8 *Scene_spawn_record(u8 *arg0);
 extern u8 St0b_boat_arrival_second_spawn_record[];
 
@@ -72,13 +72,13 @@ extern s8 D_800B55FE[];
 extern s8 D_800C1B88;
 extern s8 D_800C356D;
 void Backdrop_load_layers(u32 *tab);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st0b's copy of the family in the st0f..st1e overlays): the entry's rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and
  * its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list; D_800B55FE is set to 1, and if D_800C1B88 is set D_800C1B89
- * becomes 8 and D_800C1B8A 0; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St0b_reset_spawn_tracking_and_entry_word follow. */
+ * becomes 8 and D_800C1B8A 0; then the spawn list (Stage_spawn_entry_list), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step St0b_reset_spawn_tracking_and_entry_word follow. */
 void Stg_entry_setup(void) {
     s32 rect_off; /* byte offset 8 * entry into the rectangle table; reused for the entry's word once the corners are read (matching form) */
     s32 x, y, w, h;
@@ -108,7 +108,7 @@ void Stg_entry_setup(void) {
     }
     extra = &St0b_entry_scratchpad50_words[entry];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, St0b_entry_spawn_lists[entry]), D_800C356D);
+    Stage_spawn_entry_list(PS1_P(u8, St0b_entry_spawn_lists[entry]), D_800C356D);
     rec = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St0b_environment_blocks[St0b_entry_environment_indices[rec] * 8], &St0b_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(0);
@@ -227,7 +227,7 @@ void Cd_enqueue_4_id(u32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
 void Fade_start_task(u32);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
 void Camera_init_scene_motion(s32, s32, s32);
@@ -256,7 +256,7 @@ void Stg_step_lake_entry_cd(StgRec *rec) {
     pl = (PL_WORK *)D_800B51B0;
     switch (rec->f05) {
     case 0:
-        func_8002EE90(0x7E, 0x80);
+        Pool_apply_flags(0x7E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         rec->state = 0x80;
         STG_SET_BYTE_QUAD(rec->f0C, rec->f0D, rec->f0E, rec->f0F, 0, 0, 0, 0);
@@ -341,7 +341,7 @@ void Actor_work_clear(u8 *arg0);
 extern u8 D_800A395C;
 extern u8 D_800B5226;
 
-/* While Fade_timer is 0, steps by f05. 0: Cd_enqueue_2(0, 1, 0), func_8002EE90(0x7E, 0x80), Cd_enqueue_6(0x7E), f05++. 1: when Cd_is_busy() is 0: Fog_first_setup(), f05++.
+/* While Fade_timer is 0, steps by f05. 0: Cd_enqueue_2(0, 1, 0), Pool_apply_flags(0x7E, 0x80), Cd_enqueue_6(0x7E), f05++. 1: when Cd_is_busy() is 0: Fog_first_setup(), f05++.
  * 2: D_800A395C = 1, Camera_reset_to_player(), Actor_work_clear(D_800B51B0), D_800B5226 = 0, mask 3 of the player's byte 0 set, f05++. 3: St0b_load_lake_stage_request_placed(1, 2) and f00 = 0.
  * When state is not 0 it ends with Camera_step_scene_script() and Scene_step_script_record(). */
 void St0b_step_lake_stage_reload_request(StgRec *rec) {
@@ -349,7 +349,7 @@ void St0b_step_lake_stage_reload_request(StgRec *rec) {
         switch (rec->f05) {
         case 0:
             Cd_enqueue_2(0, 1, 0);
-            func_8002EE90(0x7E, 0x80);
+            Pool_apply_flags(0x7E, 0x80);
             Cd_enqueue_6(0x7E);
             goto advance;
         case 1:
@@ -413,13 +413,13 @@ void St0b_cue_mode_2_then_clear_f0D_at_28_32(StgHdlRec *h) {
 }
 
 
-/* When f10 is 0: Pool_defer_class40_free on the records at f24 and f28, func_80031824 on the record at f2C, then St0b_load_lake_stage_request_placed(0, 2). */
+/* When f10 is 0: Pool_defer_class40_free on the records at f24 and f28, Pool_defer_class20_free on the record at f2C, then St0b_load_lake_stage_request_placed(0, 2). */
 void St0b_cue_release_actors_and_reload_stage(StgHdlRec *h) {
     StgRec *rec = (StgRec *)h;
     if (rec->f10 == 0) {
         Pool_defer_class40_free(PS1_P(u8, rec->f24));
         Pool_defer_class40_free(PS1_P(u8, rec->f28));
-        func_80031824(PS1_P(u8, rec->f2C));
+        Pool_defer_class20_free(PS1_P(u8, rec->f2C));
         St0b_load_lake_stage_request_placed(0, 2);
     }
 }
@@ -431,7 +431,7 @@ void Stg_emit_lake_scene_effect_pair(StgHdlRec *handler) {
     StgFx *fx;
 
     if (scene->f10 == 0x1E) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 5;
@@ -442,7 +442,7 @@ void Stg_emit_lake_scene_effect_pair(StgHdlRec *handler) {
             fx->f0D = 0;
             fx->f20 = -0x15EF;
         }
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 5;
@@ -471,7 +471,7 @@ void St0b_cue_spawn_five_entries(StgHdlRec *h) {
 }
 
 
-/* When f10 is 0: Pool_defer_class40_free on the record at f28, func_80031824 on the records at f2C, f30, f34 and f38, St0b_load_lake_stage_request_placed(0, 0), f06 = 0. While f06 is 0: Scene_spawn_record at
+/* When f10 is 0: Pool_defer_class40_free on the record at f28, Pool_defer_class20_free on the records at f2C, f30, f34 and f38, St0b_load_lake_stage_request_placed(0, 0), f06 = 0. While f06 is 0: Scene_spawn_record at
  * St0b_lake_entry_scene_spawn_records, +0x14 and +0x28; byte 9 and byte 10 of the f24 record = 3 and 0, of the f28 record = 2 and 0, of the f2C record = 0 and 0; f06++. */
 void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h) {
     u8 *p;
@@ -479,10 +479,10 @@ void St0b_cue_release_five_and_spawn_three_actors(StgHdlRec *h) {
 
     if (((StgRec *)h)->f10 == 0) {
         Pool_defer_class40_free(PS1_P(u8, ((StgRec *)h)->f28));
-        func_80031824(PS1_P(u8, ((StgRec *)h)->f2C));
-        func_80031824(PS1_P(u8, ((StgRec *)h)->f30));
-        func_80031824(PS1_P(u8, ((StgRec *)h)->f34));
-        func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38));
+        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f2C));
+        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f30));
+        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f34));
+        Pool_defer_class20_free(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38));
         St0b_load_lake_stage_request_placed(0, 0);
         ((StgRec *)h)->f06 = 0;
     }

@@ -31,11 +31,11 @@ void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 
-void func_80031988(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 
 extern u8 St12_pool_20_handler_rows[];
 extern u8 St12_pool_40_handler_rows[];
@@ -54,15 +54,15 @@ void Stg_install_kind_handlers(void) {
 }
 
 void Stg_clear_entry_word(void);
-void func_8001DA8C(u32 arg0);
+void Sce_flag_set(u32 arg0);
 extern u32 St12_entry_backdrop_lists[], St12_entry_spawn_lists[], St12_entry_scratchpad50_words[], St12_entry_environment_block_indices[];
 extern u8 St12_entry_environment_records[], St12_environment_blocks[];
 extern s8 D_800B55FE[];
 extern s8 D_800C356D[];
 
 /* Draw set-up of the title entry D_800C1B61 selects. The entry's rectangle (the stage rectangle table, include/ovl/stgrect.h) goes to scratchpad 0x40..0x47
- * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. Entry 0 also sets scene flag 0x31F (func_8001DA8C) and D_800B55FE is cleared.
- * Then the spawn list (func_8002EA50) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs and the controller's next step Stg_clear_entry_word follows. */
+ * (x, y, x + w, y + h as bytes, w and h as halfwords) and its word to 0x48, the clear area STAGE_CLEAR_FIRST to 0x4C, a word of the entry's table to 0x50. Entry 0 also sets scene flag 0x31F (Sce_flag_set) and D_800B55FE is cleared.
+ * Then the spawn list (Stage_spawn_entry_list) and the block and record the entry's tables name (Scene_apply_environment) are started and Map_overlay_select_stage_row(0) runs and the controller's next step Stg_clear_entry_word follows. */
 void Stg_entry_setup(void) {
     s32 off;
     s32 x, y, w, h;
@@ -84,11 +84,11 @@ void Stg_entry_setup(void) {
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x4C)) = STAGE_CLEAR_FIRST;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     if (entry == 0) {
-        func_8001DA8C(0x31F);
+        Sce_flag_set(0x31F);
     }
     D_800B55FE[0] = 0;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St12_entry_scratchpad50_words[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, St12_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(u8, St12_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry2 = D_800C1B61[0];
     Scene_apply_environment((u8 *)&St12_environment_blocks[St12_entry_environment_block_indices[entry2] * 8], &St12_entry_environment_records[entry2 * 40]);
     Map_overlay_select_stage_row(0);
@@ -160,7 +160,7 @@ void St12_step_transition_33(StgRec *scene) {
         Scene_release_spawned_actor(0);
         Scene_start_transition(0x33);
         scene->f04++;
-        func_8001DA8C(0x6A);
+        Sce_flag_set(0x6A);
     }
 }
 
@@ -221,7 +221,7 @@ s32 St12_spawn_flag_gated_entry_record(StgRec *controller) { /* called through S
     if (((Sce_flag_test(0x21) == 0) || (Sce_flag_test(0x6A) != 0) || (D_800C1B62[0] != 7)) && (Sce_flag_test(0x238) == 0)) {
         Scene_spawn_preserving_slot(St12_flag_gated_entry_record);
     }
-    func_8001DA8C(0x1FF);
+    Sce_flag_set(0x1FF);
     return 0;
 }
 
@@ -255,7 +255,7 @@ void Stg_request_1_and_spawn_kind_1_effect(StgHdlRec *controller) {
         St12_set_stage0C_entry_request(1);
     }
     if (((StgRec *)controller)->f10 == 0xB) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
             fx->kind = 1;
             fx->f2 = 5;
@@ -450,7 +450,7 @@ s32 Cd_is_reading(void);
 s32 Scene_check_skip_request(void);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 s32 func_80042238(u8 *);
 void Actor_work_clear(u8 *);
 extern s16 Fade_timer;
@@ -530,7 +530,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
             player->savedFix.y = 0xFF9F0000;
             player->savedFix.z = 0xBF0000;
             player->f00 |= 3;
-            func_80030150(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout: complete saved vectors */
+            Math_round_fixed_to_s16(((PlSavedMotionArr *)player)->savedFix.values, ((PlSavedMotionArr *)player)->savedPos.values); /* PS1-layout: complete saved vectors */
             player->savedRot.x = 0;
             player->savedRot.y = 0x804;
             player->savedRot.z = 0;
@@ -558,13 +558,13 @@ void StgFx_dispatch_source_or_child(ObjHdr *obj) {
     PS1_FN(Fn8, fn)((u8 *)obj);
 }
 
-/* When (f0B & 0xF) is 0: n = func_80031618(); n: kind = 3, f2 = f0C, f3 = f3, f0C = f0C, f0D = 1, f0E, f1C, f1E and f20 copied from obj_bytes; f14 = 0x3D48000E when (s8)f0E is 7, else 0x3D48002E; f18 = 0x2E000000; f22 = 0xA0, f23 = 0x60, f24 = 0x10; f0B = 0x4E when n's f3 is 0, else 0xF0. Then when f0B >= 0x10: func_80031988(obj_bytes). Finally f0B++. */
+/* When (f0B & 0xF) is 0: n = Pool_take_small_effect(); n: kind = 3, f2 = f0C, f3 = f3, f0C = f0C, f0D = 1, f0E, f1C, f1E and f20 copied from obj_bytes; f14 = 0x3D48000E when (s8)f0E is 7, else 0x3D48002E; f18 = 0x2E000000; f22 = 0xA0, f23 = 0x60, f24 = 0x10; f0B = 0x4E when n's f3 is 0, else 0xF0. Then when f0B >= 0x10: Pool_release_small_effect(obj_bytes). Finally f0B++. */
 void Stg_colour_pulse_emit_step(u8 *obj_bytes) {
     StgFx *a = (StgFx *)obj_bytes;
     StgFx *n;
 
     if (!(a->f0B & 0xF)) {
-        n = (StgFx *)func_80031618();
+        n = (StgFx *)Pool_take_small_effect();
         n->kind = 3;
         /* NEEDED (formlint plain variants): reread a->f0C x2 cached in a new local of the field's
          * own type: 7 differing lines, size 292 -> 284 B.
@@ -593,7 +593,7 @@ void Stg_colour_pulse_emit_step(u8 *obj_bytes) {
         }
     }
     if (a->f0B >= 0x10) {
-        func_80031988((u8 *)a);
+        Pool_release_small_effect((u8 *)a);
     }
     a->f0B++;
 }
@@ -637,9 +637,9 @@ void Stg_colour_pulse_step(u8 *obj_bytes) {
     }
 }
 
-/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of func_80031988, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+/* Hands the record `rec` back to the 0x48-byte record pool at Pool_class80_records: one call of Pool_release_small_effect, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void St12_defer_record_48_free_1298(u8 *rec) {
-    func_80031988(rec);
+    Pool_release_small_effect(rec);
 }
 
 extern u32 St12_tile_cube_handlers[];
@@ -670,15 +670,15 @@ typedef struct {
 } St05Cube;
 PS1_LAYOUT(St05Cube, 0x48);
 #define CUBE_W(o, n, v) (*PS1_P(u32, (o)->f44 + (n)) = (v))
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 u8 *Model_table_entry(u32, u32);
-/* f00 |= 6; func_8002F9C4(obj, obj + 3); the words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, m); f40 = 0x808080; f08++; f44 = PS1_A(Model_table_entry(f14, 0x10000)). Switch on f03 (0..3): stores eight words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 (relative to the address held in f44), with a different constant set for each case.
+/* f00 |= 6; Table_lookup_entry_stage(obj, obj + 3); the words m[0..4] = 0x1000, 0, 0x1000, 0, 0x1000; RotMatrixY(f0C << 10, m); f40 = 0x808080; f08++; f44 = PS1_A(Model_table_entry(f14, 0x10000)). Switch on f03 (0..3): stores eight words at offsets 0x0, 0x4, 0xC, 0x10, 0x18, 0x1C, 0x24, 0x28 (relative to the address held in f44), with a different constant set for each case.
  * Slot 0 of the tile cube's seven-entry handler table St12_tile_cube_handlers (slots 1-4 wait, flatten, wait, restore; 5-6 no-ops). */
 void Stg_tile_cube_init(StgRec *obj) {
     St05Cube *o = (St05Cube *)obj;
 
     o->f00 |= 6;
-    func_8002F9C4((u8 *)o, (u8 *)o + 3);
+    Table_lookup_entry_stage((u8 *)o, (u8 *)o + 3);
     o->m[0] = 0x1000;
     o->m[1] = 0;
     o->m[2] = 0x1000;

@@ -4,10 +4,10 @@
  * (the E class, the 11-10 computed-pair and read macros) and then tested as a signed halfword.
  * ASM, on the record r (r+N the byte offset N): states 3, 4, 5: lhu r+0xC, addiu -1, sh r+0xC; a non-zero result changes
  * nothing else (the test drives these paths only: the zero paths call the overlay's own StgFx_spawn_attached). State 6: the halfword
- * r+0x16 -= 2, r+0x14 += 0x18, r+0x58 -= 0x10, func_8002FEA4(r, 0x900, -0xFA, 0), then the same decrement; when it gives 0:
+ * r+0x16 -= 2, r+0x14 += 0x18, r+0x58 -= 0x10, Actor_move_by_heading(r, 0x900, -0xFA, 0), then the same decrement; when it gives 0:
  * byte +8 of the two effects whose PS1 addresses are in St16_flight_actor_plus_x_fx / St16_flight_actor_minus_x_fx := 2, r+0x14/+0x16/+0x18 := -0x12AC, -0x76C,
  * 0x118, state (r+0xA) += 1.
- * The callee goes through the recording hook ft_hook_func_8002FEA4, which checks its arguments and that the decrement has
+ * The callee goes through the recording hook ft_hook_Actor_move_by_heading, which checks its arguments and that the decrement has
  * not happened yet. Each case compares the record (bytes +0..+0x5F) and both effect images (bytes +0..+0x47) with a model.
  * Negative controls (each counted, each must be hit): models that decrement only the low byte (no borrow from f0D), write
  * only the high byte, or spill into +0xE must each differ from the C's image. Saved and put back: the windows and both words. */
@@ -46,12 +46,12 @@ void functest_st16_Stg_step_flight_actor_spawn_and_countdown(void) {
     static const u8 states[] = {3, 4, 5, 6};
     u8 save_rec[CD_RWIN], save_fx0[CD_FWIN], save_fx1[CD_FWIN], want[CD_RWIN], want0[CD_FWIN], want1[CD_FWIN], alt[CD_RWIN];
     u32 save_w0 = St16_flight_actor_plus_x_fx, save_w1 = St16_flight_actor_minus_x_fx;
-    FtMove *old_move = ft_hook_func_8002FEA4;
+    FtMove *old_move = ft_hook_Actor_move_by_heading;
     u8 *r = ps1ram + CD_REC, *fx0 = ps1ram + CD_FX0, *fx1 = ps1ram + CD_FX1;
     unsigned a, s, i, seed = 0, noborrow = 0, hionly = 0, spill = 0, zeros = 0, runs = 0;
 
     memcpy(save_rec, r, CD_RWIN); memcpy(save_fx0, fx0, CD_FWIN); memcpy(save_fx1, fx1, CD_FWIN);
-    ft_hook_func_8002FEA4 = cd_move;
+    ft_hook_Actor_move_by_heading = cd_move;
     for (s = 0; s < sizeof states; s++)
     for (a = 0; a < sizeof counts / sizeof counts[0]; a++) {
         u16 pre = counts[a], post = (u16)(pre - 1);
@@ -115,7 +115,7 @@ void functest_st16_Stg_step_flight_actor_spawn_and_countdown(void) {
         spill++;
     }
     FT_CHECK(runs > 0 && zeros > 0 && noborrow > 0 && hionly > 0 && spill > 0);
-    ft_hook_func_8002FEA4 = old_move;
+    ft_hook_Actor_move_by_heading = old_move;
     St16_flight_actor_plus_x_fx = save_w0; St16_flight_actor_minus_x_fx = save_w1;
     memcpy(r, save_rec, CD_RWIN); memcpy(fx0, save_fx0, CD_FWIN); memcpy(fx1, save_fx1, CD_FWIN);
 }

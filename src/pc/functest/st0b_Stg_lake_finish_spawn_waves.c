@@ -7,7 +7,7 @@
  *   1: mask 0x08000000 of D_80098A58 clear: Sound_queue_command(0x101, 0, 0), state 2;   2: Sound_request_mix_fade(0x10), Fade_start_task(0xA), state 3;
  *   3: Fade_timer and D_80098788 both 0: Hud_row5_clear() (real: Hud_row5_mode[0] = 0), state 4;
  *   4: func_80042238(pl) not 0: pl kind = 3, pl f09 = 0, state 5;
- *   5: pl f76, f449, the halfwords +0x44/+0x46/+0x48 = 0, pl f00 &= 0xFC, func_8001DA8C(0x1B), f08 = 2, f09 = 0, state 0;
+ *   5: pl f76, f449, the halfwords +0x44/+0x46/+0x48 = 0, pl f00 &= 0xFC, Sce_flag_set(0x1B), f08 = 2, f09 = 0, state 0;
  *   any other state: nothing. The state 0xFF checks the wrap of the u8 state: no case reaches it.
  * The main callees go through the generic recording hook (wraps.h, ft_gen_hook; ft_st08_wrap opts into FTG_D854). */
 #include "functest.h"

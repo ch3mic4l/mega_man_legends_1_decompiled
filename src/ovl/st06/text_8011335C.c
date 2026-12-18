@@ -64,13 +64,13 @@ void St06_step_talk_npc_message_13(StgRec *actor) {
 extern s32 St06_npc_14_talk_camera_target[4];
 
 /* State 0 of St06_step_talk_npc_message_13 (also run by St06_talk_npc_13_init_mode); St06_talk_npc_14_setup is the same function. */
-/* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210,
+/* Initialises the record: ORs 2 into f00, Table_lookup_entry_stage(record, NULL), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210,
  * f78 = 0, pos.y = func_80048E6C(record) and f20 = pos.y << 16, f10 = &St06_talk_npc_13_reach_box, f6E, fB0, fB2 and fAC = 0, fAD = 0xFF. */
 void St06_talk_npc_13_setup(StgRec *r) {
     s32 py;
 
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     r->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(r, 0x200, 0);
     r->f15E = 0x4210;
@@ -121,12 +121,12 @@ s32 St06_talk_npc_13_wait_select(StgRec *r) {
 
 extern u32 St06_talk_npc_subtype_handlers[];
 
-/* Per-frame handler: f15E = 0x4210; when mask 2 of f00 is set calls func_8002C8CC(record, 0x30, 0x200, 0); calls the handler
+/* Per-frame handler: f15E = 0x4210; when mask 2 of f00 is set calls Shadow_queue_actor(record, 0x30, 0x200, 0); calls the handler
  * St06_talk_npc_subtype_handlers[f03](record); then func_80051B68(record, 3, -1, 0) when f09 is non-zero, else func_80051B68(record, 1, -1, 0). */
 void Stg_talker_frame_update_1B78(ObjHdr *h) {
     ((StgRec *)h)->f15E = 0x4210;
     if (((StgRec *)h)->f00 & 2) {
-        func_8002C8CC((u8 *)((StgRec *)h), 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)((StgRec *)h), 0x30, 0x200, 0);
     }
     PS1_FN(StgFn, St06_talk_npc_subtype_handlers[((StgRec *)h)->f03])(((StgRec *)h));
     /* Matching form: the call is repeated in each arm (a shared kind local puts the li/move in the other order). */
@@ -147,14 +147,14 @@ void St06_dispatch_facing_talk_npc(StgRec *obj) {
     PS1_FN(StgFn, St06_facing_talk_npc_handlers[obj->f08])(obj);
 }
 
-/* Initialises the record: ORs 2 into f00, func_8002F9C4(record, NULL), f10 = &St06_moving_and_facing_talk_npc_reach_box, f158 = 0x01D701D7, the word at +0x15C =
+/* Initialises the record: ORs 2 into f00, Table_lookup_entry_stage(record, NULL), f10 = &St06_moving_and_facing_talk_npc_reach_box, f158 = 0x01D701D7, the word at +0x15C =
  * 0x1D7, f15E = 0x4210, rot.x and rot.z = 0, fix = pos << 16 per axis, pos2, rot2 and fix2 = copies of pos, rot and fix, f78, f44,
  * f46, f48, f4C, f4E, f50 = 0, f09 = 0, f64 = 0x80, func_800322A8(record, (s8)f0E, 0), f0D = 0, f08 += 1. */
 void St06_init_moving_talk_npc(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     r->f10 = PS1_A(St06_moving_and_facing_talk_npc_reach_box);
     r->scale_xy = 0x01D701D7;
     STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
@@ -222,9 +222,9 @@ void Stg_talker_wait_select_5418(StgRec *r) {
     r->f0D = 0;
 }
 
-/* func_8002FEA4(record, f44, 0, 0). When f0D is 0: func_80032488(record). Else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
+/* Actor_move_by_heading(record, f44, 0, 0). When f0D is 0: func_80032488(record). Else func_800322A8(record, (s8)f0E, 0), f0D = 0. */
 void Stg_move_forward_and_animate_d(StgRec *r) {
-    func_8002FEA4((u8 *)r, r->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)r, r->vel_x, 0, 0);
     if (r->f0D == 0) {
         func_80032488(r);
         return;
@@ -233,7 +233,7 @@ void Stg_move_forward_and_animate_d(StgRec *r) {
     r->f0D = 0;
 }
 
-/* Same initialisation as St06_init_moving_talk_npc but without the f09 = 0 store: ORs 2 into f00, func_8002F9C4(record, NULL), f10 =
+/* Same initialisation as St06_init_moving_talk_npc but without the f09 = 0 store: ORs 2 into f00, Table_lookup_entry_stage(record, NULL), f10 =
  * &St06_moving_and_facing_talk_npc_reach_box, f158 = 0x01D701D7, the word at +0x15C = 0x1D7, f15E = 0x4210, rot.x and rot.z = 0, fix = pos << 16 per axis, pos2, rot2
  * and fix2 = copies of pos, rot and fix, f78, f44, f46, f48, f4C, f4E, f50 = 0, f64 = 0x80, func_800322A8(record, (s8)f0E, 0),
  * f0D = 0, f08 += 1. */
@@ -241,7 +241,7 @@ void St06_init_facing_talk_npc(StgRec *r) {
     StgMove *m = (StgMove *)r;
 
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, NULL);
+    Table_lookup_entry_stage((u8 *)r, NULL);
     r->f10 = PS1_A(St06_moving_and_facing_talk_npc_reach_box);
     r->scale_xy = 0x01D701D7;
     STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
@@ -327,7 +327,7 @@ extern u32 St06_grounded_scene_actor_states[];
 
 /* An outer handler (ObjCall): the record is viewed in place; a StgRec * local copied from the parameter gives 12 differing lines, size 252 vs 240 B. */
 /* Per-frame step of a stage object (an outer ObjCall handler; the kind of object is not shown by the code): saves the previous
- * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler St06_grounded_scene_actor_states[f08], calls func_8002C8CC
+ * position, fixed-point position and rotation (pos2, fix2, rot2), runs the state handler St06_grounded_scene_actor_states[f08], calls Shadow_queue_actor
  * with 0x30 and 0x200 when f00 bit 1 is set, and after the first frame (state 0, which only sets state to 1) calls
  * func_80032488 each frame. */
 void Stg_state_dispatch_frame_update_a(ObjHdr *obj) {
@@ -338,7 +338,7 @@ void Stg_state_dispatch_frame_update_a(ObjHdr *obj) {
     m->rot2 = m->rot;
     PS1_FN(StgFn, St06_grounded_scene_actor_states[((StgRec *)obj)->f08])((StgRec *)obj);
     if (((StgRec *)obj)->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     if (((StgRec *)obj)->state != 0) {
         func_80032488((StgRec *)obj);

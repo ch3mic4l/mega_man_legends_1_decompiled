@@ -6,7 +6,7 @@
  * first 0x10 (and of the macro's area) the function does not write must be unchanged, and a negative control (the seeded
  * bytes the store replaces) must differ from the result, so that a macro which leaves one of its fields unwritten fails.
  *   - st00 St00_step_actor_contact_dispatch: group flag mask 0x01 with f09 0 / 1 / 2 / 3 (f08..f0B, state + f0B); the handler row D_8011C00C is a
- *     logged stand-in (pc_r4_install). st00 St00_apply_hit_damage: a lethal hit (state + f0B), the sound through ft_hook_func_8001A050.
+ *     logged stand-in (pc_r4_install). st00 St00_apply_hit_damage: a lethal hit (state + f0B), the sound through ft_hook_Sound_queue_command_at.
  *   - st06 St06_step_stage_flag_607_turn steps 3 and 4 and St06_step_timed_actor_mode_flag_609 steps 0 and 1 (the counter halfword f08/f09 minus 1, STG_SET_BYTE_PAIR_HALF),
  *     with counters 1 (the zero branch), 2, 0x100, 0x1234 and 0; St06_step_load_variant_scene_script step 1, St06_select_scene_script_by_flag_629 (both flag-0x629 arms) and
  *     St06_step_actor_effect_burst step 2 (the record from Pool_take_class20_actor, ft_hook_st08_hit; NULL once): f0C..f0F (and f08..f0B).
@@ -175,9 +175,9 @@ static void case_st00_hit(unsigned s) {
     w32(REC + 0x35C, 0x08000000u | (0x10 + s)); /* PS1-layout: a hit mode and a damage above the health */
     w16(REC + 0x6E, (u16)(s & 1 ? 0x10 + s : 3));
     memcpy(seedrec, ps1ram + REC, RSIZE);
-    ft_hook_func_8001A050 = sound;
+    ft_hook_Sound_queue_command_at = sound;
     st00__St00_apply_hit_damage((StgRec *)(ps1ram + REC));
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
     FT_CHECK(ncall == 1 && kinds[0] == 0xA050 && args[0][0] == 0xA3);
     FT_CHECK(ps1ram[REC + 9] == 1);
     macro_bytes(REC, seedrec, 0x0A, 2, zero4); /* state, f0B (STG_SET_BYTE_PAIR) */

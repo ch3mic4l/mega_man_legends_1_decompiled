@@ -23,7 +23,7 @@ void Stg_dispatch_fading_particle_state(StgRec *);
 void Stg_particle_emitter_step(StgRec *);
 void Stg_particle_fade_step(StgRec *);
 void func_800322A8(u8 *, s32, s32);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 void Stg_init_script_pair_cursor_b(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor(void *, StgTabRec *, s32);
 void Stg_init_script_pair_cursor_c(void *, StgTabRec *, s32);
@@ -34,10 +34,10 @@ s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
 void Stg_fx_spawn_kind5_at_pos(void *arg0);
 void St0b_free_multi_part_actor_and_child(StgRec *arg0);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 void Pool_defer_classC0_free(u8 *arg0);
-void func_80031988(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 u8 *Scene_spawn_record(u8 *arg0);
 extern u8 St0b_boat_arrival_second_spawn_record[];
 extern u8 St0b_pool_20_handler_rows[];
@@ -66,7 +66,7 @@ void Stg_dispatch_f04(StgRec *arg0);
 void Cd_enqueue_2(s32, s32, s32);
 void Cd_enqueue_6(s32 arg0);
 s32 Cd_is_busy(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 void Fog_first_setup(void);
 void Camera_reset_to_player(void);
 void Actor_work_clear(u8 *arg0);
@@ -114,7 +114,7 @@ void Cd_enqueue_4_id(u32);
 void St0b_load_lake_stage_request(s8 arg0);
 s32 func_80042238(u8 *);
 
-/* Switch on f05, one step per call. Case 0 calls func_8002EE90(0x7E, 0x80) and Camera_init_scene_motion(0, 0,
+/* Switch on f05, one step per call. Case 0 calls Pool_apply_flags(0x7E, 0x80) and Camera_init_scene_motion(0, 0,
  * 0), sets state to 0x80, clears the word at +0x0C, points D_800BC7F0 and fA4 at St0b_boat_arrival_scene_camera_commands and
  * St0b_boat_arrival_scene_cues, calls St0b_load_lake_stage_request(4) and Cd_enqueue_6(0x7F). Case 1 waits for
  * func_80042238(player) to be nonzero, then sets the player kind to 3, f09 to 0, clears mask 0x03
@@ -131,7 +131,7 @@ void St0b_step_lake_scene_intro(StgRec *r) {
     pl = (PL_WORK *)D_800B51B0;
     switch (r->f05) {
     case 0:
-        func_8002EE90(0x7E, 0x80);
+        Pool_apply_flags(0x7E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         r->state = 0x80;
         STG_SET_BYTE_QUAD(r->f0C, r->f0D, r->f0E, r->f0F, 0, 0, 0, 0);
@@ -224,7 +224,7 @@ void St0b_finish_lake_boat_arrival(StgRec *scene) {
         switch (scene->f05) {
         case 0:
             Cd_enqueue_2(0, 1, 0);
-            func_8002EE90(0x7E, 0x80);
+            Pool_apply_flags(0x7E, 0x80);
             scene->f05 = scene->f05 + 1;
             break;
         case 1:
@@ -386,7 +386,7 @@ void St0b_cue_set_actor_mode_4(StgHdlRec *h) {
 void Stg_spawn_lake_scene_effects(StgRec *);
 extern u8 St0b_boat_arrival_fourth_spawn_record[];
 
-/* When f10 is 0 it calls Pool_defer_class40_free on the records at f24 and f28, func_80031824 on the record
+/* When f10 is 0 it calls Pool_defer_class40_free on the records at f24 and f28, Pool_defer_class20_free on the record
  * at the word at +0x3C and Scene_spawn_record(St0b_boat_arrival_fourth_spawn_record), sets f09 of the f24 record to 2 and calls
  * St0b_load_lake_stage_request(5). When f10 is 0x46 it calls Fade_start_task(0xE). It always ends with
  * Stg_spawn_lake_scene_effects(record). */
@@ -394,7 +394,7 @@ void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
         Pool_defer_class40_free(PS1_P(u8, ((StgRec *)h)->f24));
         Pool_defer_class40_free(PS1_P(u8, ((StgRec *)h)->f28));
-        func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.z)); /* PS1-layout */
+        Pool_defer_class20_free(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.z)); /* PS1-layout */
         Scene_spawn_record(St0b_boat_arrival_fourth_spawn_record);
         PS1_P(StgRec, ((StgRec *)h)->f24)->f09 = 2;
         St0b_load_lake_stage_request(5);
@@ -407,7 +407,7 @@ void St0b_cue_release_actors_request_stage0b_entry5(StgHdlRec *h) {
 
 extern u8 St0b_boat_arrival_third_spawn_record[];
 extern u8 St0b_boat_arrival_disc_transition_spawn_records[4 * 0x14];
-void func_800318D8(u8 *rec);
+void Pool_defer_class60_free(u8 *rec);
 
 /* Waits for the disc queue, issues request 0x20000010 and waits for its completion. Dispatches
  * the timed scene commands and cleans up the linked records before handing off. */
@@ -420,7 +420,7 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
         if (Fade_timer == 0) {
             Cd_enqueue_2(0, 1, 0);
             Pool_defer_class40_free(PS1_P(u8, r->f24));
-            func_8002EE90(0x7E, 0x80);
+            Pool_apply_flags(0x7E, 0x80);
             r->state = 0x80;
             Fade_start_task(7);
             Cd_enqueue_6(0x80);
@@ -452,12 +452,12 @@ void Stg_step_lake_disc_transition(StgHdlRec *h) {
     case 3:
         if (r->f10 == 0x1F4) {
             r->f05 = 0;
-            func_8001F158();
+            Scene_advance_script_record();
             for (i = 0; i < 4; i++) {
-                func_80031824(PS1_P(u8, *(u32 *)((u8 *)r + 0x24 + i * 4))); /* PS1-layout */
+                Pool_defer_class20_free(PS1_P(u8, *(u32 *)((u8 *)r + 0x24 + i * 4))); /* PS1-layout */
             }
-            func_80031824(PS1_P(u8, *(u32 *)&r->f38.z)); /* PS1-layout */
-            func_800318D8(PS1_P(u8, *(u32 *)&r->f38.x)); /* PS1-layout */
+            Pool_defer_class20_free(PS1_P(u8, *(u32 *)&r->f38.z)); /* PS1-layout */
+            Pool_defer_class60_free(PS1_P(u8, *(u32 *)&r->f38.x)); /* PS1-layout */
             Scene_spawn_record(St0b_boat_arrival_scene_spawn_records);
             St0b_load_lake_stage_request(1);
         }
@@ -507,14 +507,14 @@ void St0b_step_cue_swap_actors(StgHdlRec *h) {
 }
 
 
-/* When f10 is 0, calls func_80031824 on the record at the word at +0x3C, func_800318D8 on the
- * record at +0x38, func_80031824 on the f24 record, Scene_spawn_record on St0b_boat_arrival_scene_spawn_records and St0b_boat_arrival_scene_spawn_records +
+/* When f10 is 0, calls Pool_defer_class20_free on the record at the word at +0x3C, Pool_defer_class60_free on the
+ * record at +0x38, Pool_defer_class20_free on the f24 record, Scene_spawn_record on St0b_boat_arrival_scene_spawn_records and St0b_boat_arrival_scene_spawn_records +
  * 0x14, then St0b_load_lake_stage_request(1). */
 void St0b_cue_release_actors_request_stage0b_entry1(StgHdlRec *h) {
     if (((StgRec *)h)->f10 == 0) {
-        func_80031824(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.z)); /* PS1-layout */
-        func_800318D8(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.x)); /* PS1-layout */
-        func_80031824(PS1_P(u8, ((StgRec *)h)->f24));
+        Pool_defer_class20_free(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.z)); /* PS1-layout */
+        Pool_defer_class60_free(PS1_P(u8, *(u32 *)&((StgRec *)h)->f38.x)); /* PS1-layout */
+        Pool_defer_class20_free(PS1_P(u8, ((StgRec *)h)->f24));
         Scene_spawn_record(St0b_boat_arrival_scene_spawn_records);
         Scene_spawn_record(St0b_boat_arrival_scene_spawn_records + 0x14);
         St0b_load_lake_stage_request(1);
@@ -626,7 +626,7 @@ void Stg_draw_color_overlay_b(u8 r, u8 g, u8 b, u16 t) {
 
 extern SVECTOR St0b_lake_scene_effect_positions[]; /* 8-byte entries (x, y, z, pad) */
 
-/* Spawns effects (func_80031618) by f10. One set of values places an effect near the St0b_lake_scene_effect_positions
+/* Spawns effects (Pool_take_small_effect) by f10. One set of values places an effect near the St0b_lake_scene_effect_positions
  * point f10 / 20 - 1 (x and y jittered by rand()); those values and a second set also place one
  * whose x, y and z each come from a separate rand() & 7 row of the local table tab. */
 void Stg_spawn_lake_scene_effects(StgRec *rec) {
@@ -652,7 +652,7 @@ void Stg_spawn_lake_scene_effects(StgRec *rec) {
     case 0x3C:
     case 0x44:
     case 0x4C:
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
@@ -671,7 +671,7 @@ void Stg_spawn_lake_scene_effects(StgRec *rec) {
     case 0x46:
     case 0x50:
     case 0x58:
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
             fx->kind = 5;
             fx->f2 = 0x80;
@@ -705,7 +705,7 @@ extern u8 St0b_boat_shop_scene_cues[];
 
 /* Switch on f05. Case 0 waits for func_80042238(player) to be nonzero, then sets the player kind
  * to 3, f09 to 0, clears mask 0x02 of its f00, increments f05 and sets St0b_boat_shop_scene_actor_offset to 0x190. Case 1
- * calls func_8002EE90(0x56, 0x80), Scene_spawn_record(St0b_boat_shop_scene_spawn_record) (clearing mask 0x20 of byte 6 of the
+ * calls Pool_apply_flags(0x56, 0x80), Scene_spawn_record(St0b_boat_shop_scene_spawn_record) (clearing mask 0x20 of byte 6 of the
  * result) and Cd_enqueue_4_id(0x20010008), then increments f05. Case 2 calls Camera_init_scene_motion(0, 0,
  * 0), clears the word at +0x0C, points D_800BC7F0 and fA4 at St0b_boat_shop_scene_camera_commands and St0b_boat_shop_scene_cues, calls
  * Fade_start_task(2), Camera_step_scene_script and Scene_step_script_record, increments f05 and runs on into case 3. Case
@@ -727,7 +727,7 @@ void St0b_step_entry_scene_table_switch(StgRec *r) {
         }
         break;
     case 1:
-        func_8002EE90(0x56, 0x80);
+        Pool_apply_flags(0x56, 0x80);
         obj = Scene_spawn_record(St0b_boat_shop_scene_spawn_record);
         ((StgRec *)obj)->f06 &= 0xDF;
         Cd_enqueue_4_id(0x20010008);
@@ -804,11 +804,11 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
         return;
     case 1:
         if (Fade_timer == 0) {
-            func_8002EE90(0x56, 0x80);
+            Pool_apply_flags(0x56, 0x80);
             if (scene->state & 1) {
                 Fog_first_setup();
             }
-            func_8001F158();
+            Scene_advance_script_record();
             Actor_work_clear(D_800B51B0);
             D_800A395C = 1;
             Camera_reset_to_player();
@@ -839,9 +839,9 @@ void St0b_finish_scene_and_request_boat_shop(StgRec *scene) {
     }
 }
 
-/* Calls func_8001F158. */
+/* Calls Scene_advance_script_record. */
 void St0b_advance_scene_script_record_26E4(StgHdlRec *handler) {
-    func_8001F158();
+    Scene_advance_script_record();
 }
 
 
@@ -871,7 +871,7 @@ void St0b_step_scene_offset_ramp(StgHdlRec *handler) {
         break;
     }
     Offset_rotate_y(offset, actor->f56, St0b_boat_shop_scene_actor_offset, 0, 0);
-    func_80030150(offset, delta.values);
+    Math_round_fixed_to_s16(offset, delta.values);
     actor->pos.x = actor->pos.x + delta.point.x;
     actor->pos.z = actor->pos.z + delta.point.z;
 }
@@ -895,12 +895,12 @@ void St0b_step_scene_offset_with_cues(StgHdlRec *handler) {
         break;
     case 3:
         if (Fade_timer == 0) {
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
     Offset_rotate_y(offset, actor->f56, St0b_boat_shop_scene_actor_offset, 0, 0);
-    func_80030150(offset, delta.values);
+    Math_round_fixed_to_s16(offset, delta.values);
     actor->pos.x = actor->pos.x + delta.point.x;
     actor->pos.z = actor->pos.z + delta.point.z;
 }
@@ -932,7 +932,7 @@ void St0b_init_variant_script_actor(StgRec *rec) {
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, &rec->f03);
+    Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     scripts = (StgTabRec *)rec->f4E0;
     switch (D_800C4C50) {
     case 0:
@@ -1137,13 +1137,13 @@ void St0b_script_actor_A570_update(ObjHdr *h) {
 }
 
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
- * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and Stg_init_script_pair_cursor_b(rec, rec + 0x4E0, 0), then
+ * Table_lookup_entry_stage(rec, NULL), func_800322A8(rec, 1, 0) and Stg_init_script_pair_cursor_b(rec, rec + 0x4E0, 0), then
  * sets f09 to 1, state to 0 and increments f0D. */
 void St0b_start_mode_1_anim_1_script_row_0_a(StgRec *rec) {
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 1, 0);
     Stg_init_script_pair_cursor_b(rec, (StgTabRec *)rec->f4E0, 0);
     rec->f09 = 1;
@@ -1174,13 +1174,13 @@ void St0b_step_animation_1_script_rows_1_0(StgRec *rec) {
 }
 
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
- * func_8002F9C4(rec, NULL), func_800322A8(rec, 2, 0) and Stg_init_script_pair_cursor_b(rec, rec + 0x4E0, 0xB),
+ * Table_lookup_entry_stage(rec, NULL), func_800322A8(rec, 2, 0) and Stg_init_script_pair_cursor_b(rec, rec + 0x4E0, 0xB),
  * then sets f09 to 3, state to 0 and increments f0D. */
 void St0b_start_mode_3_anim_2_script_row_B(StgRec *rec) {
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 2, 0);
     Stg_init_script_pair_cursor_b(rec, (StgTabRec *)rec->f4E0, 0xB);
     rec->f09 = 3;
@@ -1349,7 +1349,7 @@ void Stg_init_lake_cued_actor(StgRec *actor) {
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0x4210);
     actor->f00 |= 2;
-    func_8002F9C4((u8 *)actor, NULL);
+    Table_lookup_entry_stage((u8 *)actor, NULL);
     track = (StgTabRec *)actor->f4E0;
     switch (D_800C4C50) {
     case 0:
@@ -1602,13 +1602,13 @@ void St0b_step_mode_and_payload(ObjHdr *h) {
 }
 
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
- * func_8002F9C4(rec, NULL), func_800322A8(rec, 1, 0) and Stg_init_script_pair_cursor_d(rec, rec + 0x4E0, 0), then
+ * Table_lookup_entry_stage(rec, NULL), func_800322A8(rec, 1, 0) and Stg_init_script_pair_cursor_d(rec, rec + 0x4E0, 0), then
  * sets f09 to 1, state to 0 and increments f0D. */
 void St0b_start_mode_1_anim_1_script_row_0_b(StgRec *rec) {
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 1, 0);
     Stg_init_script_pair_cursor_d(rec, (StgTabRec *)rec->f4E0, 0);
     rec->f09 = 1;
@@ -1657,16 +1657,16 @@ void St0b_step_animation_2_script_rows_3_2(StgRec *rec) {
     }
 }
 
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
- * func_8002F9C4(rec, NULL) and func_800322A8(rec, 3, 0), then sets f09 to 4, state to 0 and
+ * Table_lookup_entry_stage(rec, NULL) and func_800322A8(rec, 3, 0), then sets f09 to 4, state to 0 and
  * increments f0D. */
 void St0b_start_mode_4_anim_3(StgRec *rec) {
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, NULL);
+    Table_lookup_entry_stage((u8 *)rec, NULL);
     func_800322A8((u8 *)rec, 3, 0);
     rec->f09 = 4;
     rec->state = 0;
@@ -1963,7 +1963,7 @@ void Stg_init_lake_multipart_actor(StgRec *actor) {
     sub = (StgSub380 *)((u8 *)actor + 0x380); /* PS1-layout */
     actor->f00 |= 2;
     actor->f06 |= 0x20;
-    func_8002F9C4((u8 *)actor, NULL);
+    Table_lookup_entry_stage((u8 *)actor, NULL);
     actor->scale_xy = 0x02800280;
     STG_SET_SCALEZ_COLOUR(actor, 0x280, 0); /* the f15E store after it stays for the match (removing it changes the code and the size) */
     actor->f15E = 0;
@@ -2332,11 +2332,11 @@ void St0b_step_bobbing_lake_actor(StgRec *rec) {
 }
 
 
-/* Calls Pool_defer_class40_free(rec), then func_80031824 on the record whose address is the word at +0x450. */
+/* Calls Pool_defer_class40_free(rec), then Pool_defer_class20_free on the record whose address is the word at +0x450. */
 void St0b_free_multi_part_actor_and_child(StgRec *rec) {
     /* PS1-layout: the word at +0x450 of the record is an address (PS1_P) */
     Pool_defer_class40_free((u8 *)rec);
-    func_80031824(PS1_P(u8, ((StgSub380 *)((u8 *)rec + 0x380))->fD0));
+    Pool_defer_class20_free(PS1_P(u8, ((StgSub380 *)((u8 *)rec + 0x380))->fD0));
 }
 
 /* When state is 0: state = 1 and fAC = 0; unlike the start-animation steps it starts no clip. The
@@ -2351,8 +2351,8 @@ void Stg_advance_from_state_0_clear_fAC(StgRec *rec) {
 /* Switch on state. State 0 increments state, sets fAC to 3 and sets mask 0x200 and clears mask
  * 0x400 of f380, then falls into state 1. State 1: when mask 0xC of f380 is set, sets mask 1 if
  * Bearing_in_opposed_windows_svec (pos, f56, 0x100, player pos, player rot.y, 0x800) is nonzero; else when mask 0x3C
- * is clear, sets mask 0x400. After the switch, in every state, calls func_8001A050(0x143, pos)
- * when mask 4 of f380 is set and fA6 is 1, and func_8001A050(0x146, pos) when mask 8 is set and
+ * is clear, sets mask 0x400. After the switch, in every state, calls Sound_queue_command_at(0x143, pos)
+ * when mask 4 of f380 is set and fA6 is 1, and Sound_queue_command_at(0x146, pos) when mask 8 is set and
  * fA6 is 2. */
 void St0b_step_multipart_actor_approach_cues(StgRec *rec) {
     u16 *flags = (u16 *)&rec->f380;
@@ -2379,10 +2379,10 @@ void St0b_step_multipart_actor_approach_cues(StgRec *rec) {
         break;
     }
     if ((*flags & 4) && (rec->fA6 == 1)) {
-        func_8001A050(0x143, &((StgMove *)rec)->pos);
+        Sound_queue_command_at(0x143, &((StgMove *)rec)->pos);
     }
     if ((*flags & 8) && (rec->fA6 == 2)) {
-        func_8001A050(0x146, &((StgMove *)rec)->pos);
+        Sound_queue_command_at(0x146, &((StgMove *)rec)->pos);
     }
 }
 
@@ -2392,12 +2392,12 @@ void St0b_spawn_burst_near_player(StgRec *);
  * masks 0xC/4 of f380 (both set: byte 0x38F + 1, and that byte is toggled by 1; mask 4: 1; else 2)
  * and increments state again (state 0 thus ends at 2). State 2: when the high nibble of fA6 is nonzero, fills an
  * effect from
- * func_80031618 (kind 9, f2 0xF, f3 3, f0C 0, f1C/f1E/f20 from the halfwords at +0x180/2/4 of the
+ * Pool_take_small_effect (kind 9, f2 0xF, f3 3, f0C 0, f1C/f1E/f20 from the halfwords at +0x180/2/4 of the
  * 8-byte entry that nibble selects, when non-NULL), calls St0b_spawn_burst_near_player, increments state and
  * calls func_800341BC. State 3: when fA7 is negative, sets mask 1 of f380 if Bearing_in_opposed_windows_svec (pos,
  * f56, 0x100, player pos, player rot.y, 0x800) is 0, else sets state 1 and clears fAC. After the
- * switch, in every state, calls func_8001A050(0x152, pos) when the low nibble of fA6 is 1 and
- * func_8001A050(0x153, pos) when it is 2. */
+ * switch, in every state, calls Sound_queue_command_at(0x152, pos) when the low nibble of fA6 is 1 and
+ * Sound_queue_command_at(0x153, pos) when it is 2. */
 void Stg_step_lake_actor_animation_attack(StgRec *rec) {
     StgSub380 *t = (StgSub380 *)((u8 *)rec + 0x380); /* PS1-layout: the sub-block at 0x380 (flags f00, toggle byte f0F) */
     u32 fl;
@@ -2426,7 +2426,7 @@ void Stg_step_lake_actor_animation_attack(StgRec *rec) {
         hi = rec->fA6 & 0xF0;
         idx = hi >> 4;
         if (hi != 0) {
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 fx->kind = 9;
                 fx->f2 = 0xF;
@@ -2454,10 +2454,10 @@ void Stg_step_lake_actor_animation_attack(StgRec *rec) {
         break;
     }
     if ((rec->fA6 & 0xF) == 1) {
-        func_8001A050(0x152, &((StgMove *)rec)->pos);
+        Sound_queue_command_at(0x152, &((StgMove *)rec)->pos);
     }
     if ((rec->fA6 & 0xF) == 2) {
-        func_8001A050(0x153, &((StgMove *)rec)->pos);
+        Sound_queue_command_at(0x153, &((StgMove *)rec)->pos);
     }
 }
 
@@ -2467,7 +2467,7 @@ s32 Math_horizontal_distance_squared(StgPos *, StgPos *);
  * word at +0x3E4, sets mask 0x200 of f380 and falls into state 1. State 1: when Math_horizontal_distance_squared(pos,
  * player pos) is at most 0x7FFFFF, f44 drops by 0x20 if nonzero, else f44 rises by 0x10 if below
  * 0x100; then f56 += func_80031BEC(pos, player pos, f56, 0x40) masked with 0xFFF, calls
- * func_8002FEA4(rec, f44, 0, 0) and, when the word at +0x3E4 is at least 0x5AB, sets mask 1 and
+ * Actor_move_by_heading(rec, f44, 0, 0) and, when the word at +0x3E4 is at least 0x5AB, sets mask 1 and
  * clears mask 0x400 of f380. After the switch, in every state, increments the word at +0x3E4. */
 void St0b_step_timed_player_chase(StgRec *rec) {
     PL_WORK *pl;
@@ -2496,7 +2496,7 @@ void St0b_step_timed_player_chase(StgRec *rec) {
             }
         }
         rec->f56 = (rec->f56 + func_80031BEC((SVECTOR *)&rec->pos, (SVECTOR *)&pl->pos, rec->f56, 0x40)) & 0xFFF;
-        func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
         if ((u32)sub->f64 >= 0x5AB) {
             sub->f00 = (sub->f00 | 1) & 0xFBFF;
         }
@@ -2616,7 +2616,7 @@ void Stg_waypoint_component_step(StgRec *obj) {
                 actor->speed += 0x20;
             }
         }
-        func_8002FEA4((u8 *)actor, actor->speed, 0, 0);
+        Actor_move_by_heading((u8 *)actor, actor->speed, 0, 0);
         n = actor->pos.x - (PS1_P(StgPos, tail->end.waypoint)->x - 0x200);
         pz = actor->pos.z - (PS1_P(StgPos, tail->end.waypoint)->z - 0x200);
         if ((u32)n < 0x400 && (u32)pz < 0x400) {
@@ -2644,7 +2644,7 @@ void Stg_waypoint_component_step(StgRec *obj) {
         } else if (actor->speed < 0x300) {
             actor->speed += 0x20;
         }
-        if (actor->speed != 0) func_8002FEA4((u8 *)actor, actor->speed, 0, 0);
+        if (actor->speed != 0) Actor_move_by_heading((u8 *)actor, actor->speed, 0, 0);
 moved:
         if (actor->f0B != 4) {
             tail->end.brightness -= 0x20;
@@ -2729,7 +2729,7 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
                 entry->angle = (entry->angle + turn) & 0xFFF;
                 aim = func_80031BEC(PS1_P(SVECTOR, PS1_A(rec->f180) + (8 - blk->index) * 8) /* PS1-layout */, (SVECTOR *)&pl->pos, (u32)(rec->f56 + entry->angle + 0x800) % 0x1000, 0x800); /* unsigned %: with `& 0xFFF` cc1 narrows the f56 load to lhu where the asm has lh (1 line off) */
                 if (entry->cooldown == 0 && (u16)((u32)aim + 0x9F) < 0x7F) {
-                    shot = (StgMove *)func_80031518();
+                    shot = (StgMove *)Pool_take_class60_actor();
                     if (shot != NULL) {
                         s32 player_y;
 
@@ -2746,7 +2746,7 @@ void St0b_step_turret_sweep_fire(StgRec *rec) {
                         ((StgRec *)shot)->f9C = Math_horizontal_distance((s16 *)&pl->pos, (s16 *)&rec->pos) / 24;
                         player_y = pl->pos.y; /* rec->pos.y is reread at each use: cached in a local too, 19 lines off, 736 B */
                         ((StgRec *)shot)->fA0 = ((player_y - rec->pos.y) < 0 ? -(player_y - rec->pos.y) : (player_y - rec->pos.y)) / 20;
-                        func_8001A050(0x145, &shot->pos);
+                        Sound_queue_command_at(0x145, &shot->pos);
                     }
                 }
             } else {
@@ -2859,7 +2859,7 @@ void Stg_step_lake_child_spawn(StgRec *rec) {
         /* fallthrough */
     case 1:
         if (Bearing_in_opposed_windows_svec((SVECTOR *)(PS1_P(u8, sub->fD0) + 0x14) /* PS1-layout */, (rec->f56 + 0x800) & 0xFFF, 0x400, (SVECTOR *)&pl->pos, pl->rot.y, 0x800) != 0) {
-            spawned = (StgRec *)func_80031518();
+            spawned = (StgRec *)Pool_take_class60_actor();
             sub->f60 = PS1_A(spawned);
             if (spawned != NULL) {
                 spawned->f00 = 1;
@@ -2922,7 +2922,7 @@ extern u8 St0b_part_damage_flash_points[5];
  * damage (low 24 bits of f08) other than 0: when mask 0x38000000 of f08 is set, subtracts the
  * damage from f10 (at 0 or below, zeroes it, clears mask (2 << i) of f380, calls
  * St0b_part_destroyed_handlers[i](rec)), steps the counter at +0x45E while mask 0x800 of f380 is set, and plays
- * func_8001A050(0xA2 or 0xA0, pos); else it plays func_8001A050(0xA3, pos). */
+ * Sound_queue_command_at(0xA2 or 0xA0, pos); else it plays Sound_queue_command_at(0xA3, pos). */
 s32 St0b_apply_multi_part_damage(StgRec *rec) {
     StgPart *part[5] = {
         (StgPart *)((u8 *)rec + 0x410), /* PS1-layout */
@@ -2963,7 +2963,7 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                         ((StgSub380 *)base)->fDE = c;
                         if (c >= PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[0xC] /* PS1-layout: byte 0xC of the descriptor */) {
                             ((StgSub380 *)base)->fDE = 0;
-                            func_800318D8(PS1_P(u8, ((StgSub380 *)base)->f60));
+                            Pool_defer_class60_free(PS1_P(u8, ((StgSub380 *)base)->f60));
                             ((StgSub380 *)base)->f00 &= 0xF7FF;
                         }
                     }
@@ -2971,13 +2971,13 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                         a = *(u16 *)(base + 0xA) + amt; /* PS1-layout */
                         *(u16 *)(base + 0xA) = a; /* PS1-layout */
                         if ((p->f08 & 0x20000000) || ((s16)a >= PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + rec->f02 * 4))[9] /* PS1-layout: byte 9 of the descriptor */)) {
-                            func_8001A050(0xA2, &rec->pos);
+                            Sound_queue_command_at(0xA2, &rec->pos);
                             *(u16 *)(base + 0xA) = 0; /* PS1-layout */
                         } else {
-                            func_8001A050(0xA0, &rec->pos);
+                            Sound_queue_command_at(0xA0, &rec->pos);
                         }
                     } else {
-                        func_8001A050(0xA0, &rec->pos);
+                        Sound_queue_command_at(0xA0, &rec->pos);
                     }
                     if (i != 0) {
                         fl = ((StgSub380 *)base)->f00;
@@ -2996,7 +2996,7 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
                         rec->f6E = ((StgSub380 *)base)->fA0;
                     }
                 } else {
-                    func_8001A050(0xA3, &rec->pos);
+                    Sound_queue_command_at(0xA3, &rec->pos);
                 }
             }
         }
@@ -3005,13 +3005,13 @@ s32 St0b_apply_multi_part_damage(StgRec *rec) {
     return 1;
 }
 
-/* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
+/* Fills an effect from Pool_take_small_effect when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the position triple at +0x1A0). In every case sets the signed bytes at +0x107 and
  * +0x10B to -1 and increments f0D. */
 void St0b_on_part_1_destroyed(StgRec *rec) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -3025,13 +3025,13 @@ void St0b_on_part_1_destroyed(StgRec *rec) {
     *(u8 *)&rec->f0D += 1;
 }
 
-/* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
+/* Fills an effect from Pool_take_small_effect when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the position triple at +0x1B0). In every case sets the signed bytes at +0x10F and
  * +0x113 to -1 and increments f0D. */
 void St0b_spawn_effect_and_advance(StgRec *rec) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -3045,13 +3045,13 @@ void St0b_spawn_effect_and_advance(StgRec *rec) {
     *(u8 *)&rec->f0D += 1;
 }
 
-/* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
+/* Fills an effect from Pool_take_small_effect when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the position triple at +0x1C0). In every case sets the signed byte at +0x11B to -1
  * and increments f0D. */
 void St0b_spawn_burst_at_sub_point(StgRec *rec) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -3064,13 +3064,13 @@ void St0b_spawn_burst_at_sub_point(StgRec *rec) {
     *(u8 *)&rec->f0D += 1;
 }
 
-/* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
+/* Fills an effect from Pool_take_small_effect when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the position triple at +0x1B8). In every case sets the signed byte at +0x117 to -1
  * and increments f0D. */
 void St0b_on_part_4_destroyed(StgRec *rec) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -3083,13 +3083,13 @@ void St0b_on_part_4_destroyed(StgRec *rec) {
     *(u8 *)&rec->f0D += 1;
 }
 
-/* Fills an effect from func_80031618 when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
+/* Fills an effect from Pool_take_small_effect when non-NULL (kind 5, f2 0x80, f3 0x42, f0C 1, f0D 2, f38
  * copied from the pos of the record whose address is the word at +0x450). In every case clears
  * mask 0x02 of that record's f00. */
 void St0b_spawn_burst_at_linked_record(StgRec *rec) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;
@@ -3114,7 +3114,7 @@ s32 St0b_spawn_offset_child(StgRec *rec, s32 positive_z) {
     StgMove *motion;
     u8 *matrix;
 
-    child = (StgRec *)func_80031518();
+    child = (StgRec *)Pool_take_class60_actor();
     transform = (u8 *)rec + 0x380; /* PS1-layout */
     if (child != NULL) {
         motion = (StgMove *)child;
@@ -3143,7 +3143,7 @@ s32 St0b_spawn_offset_child(StgRec *rec, s32 positive_z) {
         ((StgSub380 *)transform)->fx_fix.z = 0x200;
         ((StgSub380 *)transform)->fx_fix.w = 0;
         ScaleMatrix((MATRIX *)matrix, (VECTOR *)(transform + 0x50)); /* PS1-layout */
-        func_8001A050(0x144, &rec->pos);
+        Sound_queue_command_at(0x144, &rec->pos);
         return 1;
     }
     return 0;
@@ -3155,7 +3155,7 @@ void Stg_fx_spawn_radial_burst(s32, s32, s32, StgPos *);
 
 /* Copies the player's pos and fix into the work area at +0x3C8/+0x3D0, then moves it with
  * Position_add_rotated_offset by a random distance (0x100 plus a multiple of 0x80, times 0x10) along the bearing
- * Bearing_between_svec (player pos, pos) plus a small random offset. Fills two effects from func_80031618
+ * Bearing_between_svec (player pos, pos) plus a small random offset. Fills two effects from Pool_take_small_effect
  * when non-NULL (kind 5, f2 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1), then
  * calls Camera_set_shake_from_distance(0x10, 0x400, 0x2000, the record's pos at +0x14) and Stg_fx_spawn_radial_burst(1, 0, 8,
  * that position). */
@@ -3171,7 +3171,7 @@ void St0b_spawn_burst_near_player(StgRec *rec) {
     dist = ((rand() & 3) << 7) + 0x100;
     bearing = Bearing_between_svec((SVECTOR *)&pl->pos, (SVECTOR *)&((StgMove *)rec)->pos);
     Position_add_rotated_offset((s16 *)pos, (s32 *)((u8 *)rec + 0x3D0) /* PS1-layout */, (bearing + ((rand() & 3) << 5)) & 0xFFF, dist * 0x10, 0, 0);
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x10;
@@ -3180,7 +3180,7 @@ void St0b_spawn_burst_near_player(StgRec *rec) {
         fx->f38 = *pos;
         fx->f38.y = -1;
     }
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x10;
@@ -3193,7 +3193,7 @@ void St0b_spawn_burst_near_player(StgRec *rec) {
     Stg_fx_spawn_radial_burst(1, 0, 8, pos);
 }
 
-/* Effect emitter, one tick: every 16th call allocates a kind-5 effect record (func_80031618), sets the
+/* Effect emitter, one tick: every 16th call allocates a kind-5 effect record (Pool_take_small_effect), sets the
  * emitter point to the record's position moved 0x1000 ahead along heading f56, and starts the effect at
  * the record's own position with y = -1 (f0C = 2 when the sub-record's fDA is -1, else 1). */
 void Stg_emit_lake_actor_effect(StgRec *rec) {
@@ -3201,7 +3201,7 @@ void Stg_emit_lake_actor_effect(StgRec *rec) {
     StgFx *fx;
 
     if (sub->fx_timer == 0) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
             sub->fx_pos = ((StgMove *)rec)->pos;
             sub->fx_fix = ((StgMove *)rec)->fix;
@@ -3222,7 +3222,7 @@ void Stg_emit_lake_actor_effect(StgRec *rec) {
 }
 
 /* Copies pos into the work area at +0x3C8 and the triple at +0x1C into +0x3D0, moves it by 0x1000
- * along f56 with Position_add_rotated_offset and fills two effects from func_80031618 when non-NULL (kind 5, f2
+ * along f56 with Position_add_rotated_offset and fills two effects from Pool_take_small_effect when non-NULL (kind 5, f2
  * 0x10, f3 0 and 1, f0C 0, f38 = that position with y set to -1). Then calls Stg_fx_spawn_radial_burst(1, 0,
  * 8, that position). */
 void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
@@ -3235,7 +3235,7 @@ void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
     pos = (StgPos *)((u8 *)rec + 0x3C8);                     /* PS1-layout */
     fix = (s32 *)((u8 *)rec + 0x3D0);                        /* PS1-layout */
     Position_add_rotated_offset((s16 *)pos, fix, rec->f56, 0x1000, 0, 0);
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x10;
@@ -3244,7 +3244,7 @@ void Stg_spawn_lake_actor_forward_burst(StgRec *rec) {
         fx->f38 = *pos;
         fx->f38.y = -1;
     }
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x10;
@@ -3276,13 +3276,13 @@ void St0b_step_actor_modes_and_anim(ObjHdr *h) {
 }
 
 /* Sets the scale (f158 = 0x02000200, scale z 0x200) and the colour 0x4210, sets mask 0x02 of f00, calls
- * func_8002F9C4(rec, &f03) and func_800322A8(rec, 0, 0), then clears f0D, sets f09 to 1 and state
+ * Table_lookup_entry_stage(rec, &f03) and func_800322A8(rec, 0, 0), then clears f0D, sets f09 to 1 and state
  * to 0. unused is unused. */
 void St0b_init_actor_anim_0_mode_1(StgRec *rec, s32 *unused) {
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, &rec->f03);
+    Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     func_800322A8((u8 *)rec, 0, 0);
     rec->f0D = 0;
     rec->f09 = 1;
@@ -3300,7 +3300,7 @@ void St0b_step_drift_x_and_up(StgRec *rec, s32 *unused) {
 extern u8 St0b_actor_mode3_rowtab_data[];
 u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word);
 
-/* Init of a stage object: scale 0x200 and colour 0x4210, mask 0x02 of f00, func_8002F9C4 and animation 0 (func_800322A8), the slot flags
+/* Init of a stage object: scale 0x200 and colour 0x4210, mask 0x02 of f00, Table_lookup_entry_stage and animation 0 (func_800322A8), the slot flags
  * 3..8 set to -1, f09 = 3, state 0 and f0D += 1; then Stg_rowtab_create(rec, 3, St0b_actor_mode3_rowtab_data) makes its three-row table, whose address goes
  * to *table_out and whose byte 0xC is set to 7. */
 void St0b_init_actor_rowtab_mode_3(StgRec *rec, s32 *table_out) {
@@ -3313,7 +3313,7 @@ void St0b_init_actor_rowtab_mode_3(StgRec *rec, s32 *table_out) {
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0x4210);
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, &rec->f03);
+    Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     func_800322A8((u8 *)rec, 0, 0);
     for (i = 3; i < 9; i++) {
         ((s8 *)rec)[0xFB + 4 * i] = -1; /* PS1-layout: absent marker in slots 3..8 */
@@ -3354,7 +3354,7 @@ STATIC_ASSERT(sizeof(StgSub348) == 0x22, stgsub348_size);
 extern u8 St0b_near_actor_reach_box[];
 void Stg_near_actor_step(StgRec *);
 /* Set-up of a "near actor", a stage object stepped, drawn and collision-tested only while the player is near (each such overlay has a copy; tools/families.py).
- * Registers the record (func_8002F9C4), sets the size words f158/f15C from the kind f02 and the tint f15E, fills the StgSub348 block at 0x348 (near-box
+ * Registers the record (Table_lookup_entry_stage), sets the size words f158/f15C from the kind f02 and the tint f15E, fills the StgSub348 block at 0x348 (near-box
  * half-width 0x2710 when f0D mask 0x10, else 0x1388; position; heading), points f10 at the stage-local table, clears the motion fields, sets f08 = 1,
  * state = 0, f0B = 0 and f09 = f0D & 7, starts animation 0 and runs Stg_near_actor_step once. */
 void Stg_near_actor_init(StgRec *actor) {
@@ -3364,9 +3364,9 @@ void Stg_near_actor_init(StgRec *actor) {
 
     actor->f00 |= 2;
     if (actor->f03 != 0) {
-        func_8002F9C4((u8 *)actor, &actor->f03);
+        Table_lookup_entry_stage((u8 *)actor, &actor->f03);
     } else {
-        func_8002F9C4((u8 *)actor, 0);
+        Table_lookup_entry_stage((u8 *)actor, 0);
     }
     kind = actor->f02;
     if (kind == 0x26) {
@@ -3411,7 +3411,7 @@ void Stg_near_actor_init(StgRec *actor) {
     Stg_near_actor_step(actor);
 }
 
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 u8 Stg_player_in_front_box(StgRec *, s32, s32);
 void Stg_near_selected_mode_set(StgRec *);
 s32 func_80048E6C(u8 *);
@@ -3422,7 +3422,7 @@ extern u32 St0b_near_actor_mode_handlers[];
  * is inside the box of half-width f368 around the actor (Stg_player_in_front_box with no look-ahead) it keeps last frame's animation number (fAD = fAC), copies the position,
  * the fixed-point position and the rotation to their second copies, resets the tint f15E to 0x4210, calls Stg_near_selected_mode_set when the sub-record's flag 2 is set, runs the
  * mode handler St0b_near_actor_mode_handlers[f09], puts the height f16/f20 on the ground (func_80048E6C) unless bit 0x20 of f0D is set, starts the new animation (func_800322A8) when fAC
- * changed or else steps the current one (func_80032488), draws with the three words of the row St0b_near_actor_draw_parameters[f02] (func_8002C8CC) when flag 2 of byte f00 is set, and
+ * changed or else steps the current one (func_80032488), draws with the three words of the row St0b_near_actor_draw_parameters[f02] (Shadow_queue_actor) when flag 2 of byte f00 is set, and
  * queues the collision test (func_80051B68) with kind 1, or 3 when the sub-record's flag 2 is clear. Argument: the actor record. The same function in every stage
  * overlay that has near actors (identical asm: tools/families.py); the two calls with the two kinds stay two calls, a single call with a ternary or a variable
  * for the kind changes 5 lines and the size (440 B vs 444 B). */
@@ -3451,7 +3451,7 @@ void Stg_near_actor_step(StgRec *actor) {
             func_80032488(actor);
         }
         if (actor->f00 & 2) {
-            func_8002C8CC((u8 *)actor, shape[0], shape[1], shape[2]);
+            Shadow_queue_actor((u8 *)actor, shape[0], shape[1], shape[2]);
         }
         /* the call is repeated in both arms: one call with a selected second argument changes five lines and the size */
         if (sub->flags & 2) {
@@ -3463,9 +3463,9 @@ void Stg_near_actor_step(StgRec *actor) {
 }
 
 /* State 2 of the near-actor record (the table of Stg_near_actor_run): the release.
- * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of func_80031824, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
+ * Hands the record `rec` back to the 0x3C0-byte actor pool at D_8009F108: one call of Pool_defer_class20_free, which marks its slot for deferred release (a pending bit, masked by the in-use word) and clears its first byte; Pool_flush_pending_frees frees the slot later. */
 void Stg_near_actor_release(StgRec *rec) {
-    func_80031824((u8 *)rec);
+    Pool_defer_class20_free((u8 *)rec);
 }
 
 extern u32 St0b_idle_state_handlers[];
@@ -3600,12 +3600,12 @@ void Stg_near_mode1_pick(StgRec *rec) {
     }
 }
 /* State 2 of near-actor mode 1 (the table of Stg_near_mode1_run): walks one frame of the leg.
- * Calls func_8002FEA4(rec, f44, 0, 0). If --f35E is 0, sets f64 to the low nibble of f0F (f35C
+ * Calls Actor_move_by_heading(rec, f44, 0, 0). If --f35E is 0, sets f64 to the low nibble of f0F (f35C
  * nonzero) or the high nibble (else), shifted left 8, and state to 5. Else if --f350 is 0 sets
  * state to 1. Else, when Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero, sets fAC from
  * Stg_near_stand_anim(f02), f350 to 0x3C and state to 9. */
 void Stg_near_mode1_walk(StgRec *rec) {
-    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     if (--rec->f35E == 0) {
         /* NEEDED (formlint): reread `rec->f0F` x2 cached in a new local of the field's own type: 12 differing lines, size 228 -> 216 B. */
         rec->f64 = ((rec->f35C != 0) ? ((u8)rec->f0F & 0xF) : ((u8)rec->f0F >> 4)) << 8;
@@ -3837,7 +3837,7 @@ void Stg_near_mode2_pick(StgRec *rec) {
  * If f362 is 0: when f35C is 0 and f360 == f366, sets f56 from f352 and pos from f354 and sets the
  * fix triple to pos << 16; otherwise skips straight to the step. If f362 is nonzero: when the
  * tail's f14 is 0 and f18 is 1, sets f56 to the tail's fA + 0x800 (masked 0xFFF), pos from the
- * tail's +0xC and the fix triple to pos << 16. Step: func_8002FEA4(rec, f44, 0, 0), then --f18; at
+ * tail's +0xC and the fix triple to pos << 16. Step: Actor_move_by_heading(rec, f44, 0, 0), then --f18; at
  * 0 sets f64 to f56 + 0x800 (masked 0xFFF), flips f16 and sets state to 1; else --f8: at 0 sets
  * state to 1, else when Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero sets fAC from
  * Stg_near_stand_anim(f02), f8 to 0x3C and state to 6. */
@@ -3868,7 +3868,7 @@ snap:
         }
     }
 step:
-    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     tail->f18--;
     if (tail->f18 == 0) {
         rec->f64 = (rec->f56 + 0x800) & 0xFFF;
@@ -3890,7 +3890,7 @@ step:
  * Bearing_step_toward_angle returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
  * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets Stg_near_stand_anim(f02),
- * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
+ * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and Actor_move_by_heading is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj) {
     StgSubTail *tail;
@@ -3915,7 +3915,7 @@ void Stg_turn_step(StgRec *obj) {
         return;
     }
     obj->f56 = (obj->f56 + (s16)turn) & 0xFFF;
-    func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)obj, obj->vel_x, 0, 0);
 }
 
 /* State 4 of near-actor mode 2 (the table of Stg_near_mode2_run); the same code as Stg_near_mode1_wait.
@@ -4067,7 +4067,7 @@ void Stg_wander_pick(StgRec *rec) {
 
 /* State 2 of the wander mode: walks along the heading, kept inside the home box (at an edge it mirrors the heading and turns, state 5) until the countdown f350 ends; a player in front ends it (state 1, or for kind 0x2A the turn away, state 6).
  * When Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero: if f02 is 0x2A saves state in f360 and fAC in
- * f362 and sets state to 6, else sets state to 1; returns. Otherwise calls func_8002FEA4(rec, f44,
+ * f362 and sets state to 6, else sets state to 1; returns. Otherwise calls Actor_move_by_heading(rec, f44,
  * 0, 0), then clamps pos.x to f354.x +- f35C and pos.z to the halfword at +0x358 +- f35E: when
  * clamped, sets state to 5 and adds 0xA to the countdown (x: f64 = 0x1000 - f56, f366 = 2, f350;
  * z: f64 = (0x800 - f56) masked 0xFFF, the tail's f1E = 2, f8). Then sets the fix triple to pos <<
@@ -4097,7 +4097,7 @@ void Stg_wander_walk(StgRec *rec) {
         rec->state = 1;
         return;
     }
-    func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+    Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
     lo = rec->f354.x;
     half = rec->f35C;
     cur = rec->pos.x;
@@ -4152,7 +4152,7 @@ void Stg_wander_wait(StgRec *hdr) {
 /* State 4 of the wander mode: walks in a circle (heading + 0x80 a frame) until the countdown f350 ends; a player in front starts the turn away (state 6).
  * When Stg_player_in_front_box(rec, 0x40, 0x64) is nonzero: saves state in f360 and fAC in f362, sets state
  * to 6 and fAC from Stg_near_stand_anim(f02). Else sets state to 1 when --f350 reaches 0, calls
- * func_8002FEA4(rec, f44, 0, 0) and adds 0x80 to f56 (masked 0xFFF). */
+ * Actor_move_by_heading(rec, f44, 0, 0) and adds 0x80 to f56 (masked 0xFFF). */
 void Stg_wander_circle(StgRec *rec) {
     if (Stg_player_in_front_box(rec, 0x40, 0x64)) {
         rec->f360 = rec->state;
@@ -4164,7 +4164,7 @@ void Stg_wander_circle(StgRec *rec) {
         if (--rec->f350 == 0) {
             rec->state = 1;
         }
-        func_8002FEA4((u8 *)rec, rec->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)rec, rec->vel_x, 0, 0);
         rec->f56 = (rec->f56 + 0x80) & 0xFFF;
     }
 }
@@ -4763,7 +4763,7 @@ u8 Stg_player_in_front_box(StgRec *obj, s32 ahead, s32 margin) {
 }
 
 /* Stg_rowtab_create: takes a free object record (Pool_take_class20_actor; returns NULL when there is none) and sets it up as a table of rows. owner is the stage record
- * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with func_80031824 and
+ * creating it (its byte +1 is copied to +0x8A of the new record); count_arg is the row count (1..6: 0 or more than 6 frees the record again with Pool_defer_class20_free and
  * returns NULL); first_word is the starting value of the first word of the entries. The new record gets state 1, the type bytes 0x12 and 2, the constants
  * 3, 0x3F, 0x2E808080 at +0x88, +0x89, +0x98 and, from table = record + 0x88, two arrays indexed by the row: the tag bytes, contiguous at table + 4 + row (all 7), and the
  * entry groups, 0x80 bytes apart from table + 0x14 + 0x80 * row, each of eight entries 0x10 apart. In every entry the first word is first_word + 8 * row and the bytes +4..+7
@@ -4786,7 +4786,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
         return NULL;
     }
     if (row_count == 0 || row_count >= 7) {
-        func_80031824(rec);
+        Pool_defer_class20_free(rec);
         return NULL;
     }
     rec[0] = 1; /* PS1-layout: this record is not a StgRec; from +0x88 the tag bytes (+4, one per row) and the entry groups (+0x14, 0x80 bytes per row) are two separate arrays */
@@ -4828,7 +4828,7 @@ u8 *Stg_rowtab_create(StgRec *owner, s8 count_arg, s32 first_word) {
 
 /* Allocates a record with Pool_take_class20_actor (NULL if that fails). For kind 0, 1 or 3 it sets up a row table at +0x88: constants by kind, the
  * actor's f01, and 8 entries per row whose first word is entry_val, plus 8 for each further row; any other kind releases the record with
- * func_80031824 and returns NULL. Returns the record. */
+ * Pool_defer_class20_free and returns NULL. Returns the record. */
 u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
     u8 *rec;
     u8 *table;
@@ -4867,7 +4867,7 @@ u8 *Stg_row_table_alloc(StgRec *actor, s8 kind, s32 entry_val) {
         *(u32 *)(rec + 0x98) = 0x2E404040; /* PS1-layout */
         break;
     default:
-        func_80031824(rec);
+        Pool_defer_class20_free(rec);
         return NULL;
     }
     table[1] = 0x3F; /* PS1-layout */

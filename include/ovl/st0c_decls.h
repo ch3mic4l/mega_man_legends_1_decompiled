@@ -184,27 +184,27 @@ extern u32 St0c_hold_marker_set_flags[];
 extern u32 St0c_hold_marker_message_ids[];
 extern s8 Game_stage[];
 void Memory_copy_words(s32 *src, s32 *dst, s32 count);
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 void Sound_key_off_voices_15_to_23(void);
 void Cd_enqueue_7_id(u32);
 void Sound_request_mix_fade(u8);
 s32 Cd_is_reading(void);
 s32 Sce_flag_test(u32 arg0);
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 s32 Scene_check_skip_request(void);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_spawn_list(void *);
 u8 *Scene_spawn_record(u8 *rec);
 void Camera_step_scene_script(void);
 void Scene_step_script_record(void);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Shadow_queue_at_ground(void *, s32, s32, s32);
-void func_8002F9C4(u8 *, u8 *);
+void Table_lookup_entry_stage(u8 *, u8 *);
 s32 Math_distance_3s16_rec(u8 *, u8 *);
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
-void func_80031824(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031988(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_classE0_free(u8 *);
 s32 Bearing_step_toward_angle(s32, s32, s32);
 s32 func_80031F84(StgPos *pos, u8 *sub, s16 angle, s32 flag);
@@ -405,7 +405,7 @@ void Stg_near_obj_register(StgRec *obj);
  * Bearing_step_toward_angle returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
  * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets Stg_near_stand_anim(f02),
- * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
+ * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and Actor_move_by_heading is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj);
 extern u8 St0c_wander_kind_2A_action_choices[];

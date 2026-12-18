@@ -222,9 +222,9 @@ extern s16 Flutter_slot6_pair_12_elapsed_ticks;
 extern u32 Flutter_slot6_pair_10_cue_cursor, Flutter_slot6_pair_12_cue_cursor;
 extern s8 Game_stage[];
 void Fade_start_task(u32);
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 s32 Sce_flag_test(u32 arg0);
-void func_8001DA8C(u32 n);
+void Sce_flag_set(u32 n);
 void Sce_flag_clear(u32 arg0);
 void Scene_clear_spawned_actor_tracking(void);
 void Scene_spawn_list(void *);
@@ -235,22 +235,22 @@ void Camera_init_scene_motion(s32, s32, s32);
 u8 *Scene_spawn_record(u8 *rec);
 u8 *Scene_spawn_preserving_slot(u8 *);
 void Scene_start_script(u8 *, u8 *);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 u8 *Model_table_entry(u32, u32);
 void Model_rows_copy_with_delta(u32, u32, s32);
 s32 Math_pack_divmod_scaled(u32, s32, s32, u32);
 s32 *Stage_node_pair_read(s32 *arg0, s32 arg1, s32 arg2, s32 arg3);
 u8 *Table_copy_row8(u8 *arg0, u32 arg1, s32 arg2);
 void Table_set_row8(s32 (*arg0)[2], s32 arg1, s32 *arg2);
-void func_8002F9C4(u8 *, u8 *);
-void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
-void func_80030150(s32 *fix, s16 *pos);
+void Table_lookup_entry_stage(u8 *, u8 *);
+void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
+void Math_round_fixed_to_s16(s32 *fix, s16 *pos);
 s32 Math_distance_3s16_rec(u8 *, u8 *);
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
 void Pool_defer_classC0_free(u8 *);
 s32 Bearing_step_toward_angle(s32, s32, s32);
 void func_800322A8(u8 *, s32, s32);
@@ -506,7 +506,7 @@ s32 Stg_tile_event_choices_done(void);
  * Bearing_step_toward_angle returns for the record's f64, its heading f56 and the byte f0F; it is made non-negative when f362 is 0 and non-positive otherwise. A zero
  * turn flips two flags of the tail block at +0x348 (f14 and f16 each become 1 - f), copies the tail's f1E to f18 and sets state 1; otherwise a countdown in
  * the tail (f8) ends in state 1, or, when Stg_player_in_front_box(obj, 0x40, 0x64) reports a hit, the countdown is reloaded with 0x3C, fAC gets Stg_near_stand_anim(f02),
- * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and func_8002FEA4 is called with the record, f44,
+ * state 6 is set and the function returns. In the other cases the heading f56 advances by turn (mod 0x1000) and Actor_move_by_heading is called with the record, f44,
  * 0 and 0. What the tail flags and the countdown stand for is not known. */
 void Stg_turn_step(StgRec *obj);
 s32 rsin(s32);

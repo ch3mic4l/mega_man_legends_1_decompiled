@@ -1,9 +1,9 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are hand-derived record offsets, flag numbers, in-use words and expected bytes of the truth table
  * (written from the asm's description, no bytes read from the disc or the EXE). */
-/* Equivalence test of the MATCHING `func_8002EE90` (src/main/game_8002E3D0.c): applies arg1 to the actor pools picked by the mask arg0. Title, stage and
- * boot rungs (called as func_8002EE90(0x56, 5), (0x56, 0x80), (0x200, 0x80), (2, 0x80), (0x3FE, 0x80)). Its callees run for real: Contact_clear_carry_links (the holders'
- * reference clear, tested by Contact_clear_carry_links.c), func_80031824 / Pool_defer_class40_free / func_800318D8 / Pool_defer_child_effect_free / func_80031988 / Pool_defer_classC0_free / Pool_defer_classE0_free
- * (the pool frees, each with its own test), Pool_apply_hold_flags (plain C). The expectation comes from the original asm of func_8002EE90 (func_8002EE90.s of the
+/* Equivalence test of the MATCHING `Pool_apply_flags` (src/main/game_8002E3D0.c): applies arg1 to the actor pools picked by the mask arg0. Title, stage and
+ * boot rungs (called as Pool_apply_flags(0x56, 5), (0x56, 0x80), (0x200, 0x80), (2, 0x80), (0x3FE, 0x80)). Its callees run for real: Contact_clear_carry_links (the holders'
+ * reference clear, tested by Contact_clear_carry_links.c), Pool_defer_class20_free / Pool_defer_class40_free / Pool_defer_class60_free / Pool_defer_child_effect_free / Pool_release_small_effect / Pool_defer_classC0_free / Pool_defer_classE0_free
+ * (the pool frees, each with its own test), Pool_apply_hold_flags (plain C). The expectation comes from the original asm of Pool_apply_flags (Pool_apply_flags.s of the
  * matching build's split), read instruction by instruction:
  *
  *   - the prologue keeps s7 = mask (arg0) and s3 = flags (arg1); each pool block is entered when its bit of the mask is set; the blocks run in the order
@@ -14,22 +14,22 @@
  *
  *       bit  pool (first record)     n   stride  in-use word    kill
  *       0    D_800B51B0 (players)    2   0x5F4   Pool_player_in_use     the word is loaded again, bit 0x80000000 >> s2 cleared and stored, record byte 0 = 0
- *       1    D_8009F108              16  0x3C0   Pool_class20_in_use     Contact_clear_carry_links(rec), func_80031824(rec)
+ *       1    D_8009F108              16  0x3C0   Pool_class20_in_use     Contact_clear_carry_links(rec), Pool_defer_class20_free(rec)
  *       2    Pool_class40_records              4   0x5A4   Pool_class40_in_use     Contact_clear_carry_links(rec), Pool_defer_class40_free(rec)
  *       3    Pool_child_effect_records              16  0x10C   Pool_child_effect_in_use     Contact_clear_carry_links(rec), Pool_defer_child_effect_free(rec)
  *       7    Pool_classC0_records              16  0x24    Pool_classC0_in_use     Pool_defer_classC0_free(rec)
  *       8    Pool_classE0_records              32  0x50    Pool_classE0_in_use     Contact_clear_carry_links(rec), Pool_defer_classE0_free(rec)
  *
  *   - bit 4: Pool_class60_records, 32 records of 0x10C, word Pool_class60_in_use: a record is live when the word's bit is set (signed test of s4 << s2) or, when it is not, when
- *     byte 0 & 3 is nonzero (lbu, andi 3); kill: Contact_clear_carry_links(rec), func_800318D8(rec); else Pool_apply_hold_flags(rec, flags);
+ *     byte 0 & 3 is nonzero (lbu, andi 3); kill: Contact_clear_carry_links(rec), Pool_defer_class60_free(rec); else Pool_apply_hold_flags(rec, flags);
  *   - bits 5 and 6: the 64 records of 0x48 at Pool_class80_records as two groups of 32 (s5 walks Pool_class80_in_use, one word per group, loaded at the start of each group; s1 runs
  *     on over the 64 records), live by the group's word bit; bit 5 takes the live records whose byte +2 is 0x80 or more (sltiu v0, v0, 0x80; skip when set),
- *     bit 6 those below 0x80 (skip when clear); kill: func_80031988(rec); else Pool_apply_hold_flags(rec, flags);
+ *     bit 6 those below 0x80 (skip when clear); kill: Pool_release_small_effect(rec); else Pool_apply_hold_flags(rec, flags);
  *   - bit 9: the 11 title records of 0x38 at D_800BBA90 (no word): a record is live when byte 0 & 3 is nonzero; with flags & 0x80 byte 0 = 0; else, in this
  *     order, flags & 1: byte 0 ^= 1 (xori of the loaded byte, stored), flags & 4: byte 0 ^= 2, flags & 2: byte 0 |= 1, flags & 8: byte 0 |= 2 (each reloaded);
  *   - Pool_apply_hold_flags(rec, flags): the same four steps on byte +6;
  *   - the callees' effects, for the model and the literal rows: free(rec) (31824 / 3187C / 318D8 / 31930 / 319F4 / 31A4C): pending word = (pending | 0x80000000 >> k)
- *     & in-use word, k the record's index, and byte 0 = 0; func_80031988(rec): the same with the pending word Pool_class80_pending[g] and in-use word Pool_class80_in_use[g] of the
+ *     & in-use word, k the record's index, and byte 0 = 0; Pool_release_small_effect(rec): the same with the pending word Pool_class80_pending[g] and in-use word Pool_class80_in_use[g] of the
  *     record's group g = index / 32, bit by index & 31; Contact_clear_carry_links(a): for the in-use records of the four pools players, D_8009F108, Pool_class40_records, Pool_class60_records (in
  *     this order, each word loaded just before its loop): when byte +0x76 is nonzero and the word +0xC0 equals a (the freed record's PS1 address), both are
  *     cleared. The in-use words are only changed by the player kill.
@@ -55,7 +55,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8002EE90(s32 arg0, s32 arg1);
+void Pool_apply_flags(s32 arg0, s32 arg1);
 
 /* ---- the windows ---- */
 #define S31 (1u << 31) /* slot 0 of an occupancy word (not an address) */
@@ -288,7 +288,7 @@ static void m_free(Img *im, u32 rec, u32 base, u32 stride, u32 pend, u32 inuse) 
     *ip(im, rec) = 0;
 }
 
-/* func_80031988: the group g = index / 32 picks both words */
+/* Pool_release_small_effect: the group g = index / 32 picks both words */
 static void m_free_bank(Img *im, u32 rec) {
     u32 k = (rec - 0x000A3B40u) / 0x48u;
     u32 g = k / 32;
@@ -787,12 +787,12 @@ static int run_row(const Row *r, u32 tag, int controls) {
     oob = 0;
     model(&im_mod, r->mask, r->flags);
     if (oob) {
-        fprintf(stderr, "func_8002EE90 row '%s': the model left the windows\n", r->name);
+        fprintf(stderr, "Pool_apply_flags row '%s': the model left the windows\n", r->name);
         bad++;
     }
 
     img_load(&im_init);
-    func_8002EE90(r->mask, r->flags);
+    Pool_apply_flags(r->mask, r->flags);
     img_save(&im_c);
 
     if (img_cmp(r->name, "the model", &im_lit, &im_mod))
@@ -802,7 +802,7 @@ static int run_row(const Row *r, u32 tag, int controls) {
     if (img_differs(&im_mod, &im_c))
         bad++;
     if (controls && !img_control(&im_lit, &im_c, &im_mod)) {
-        fprintf(stderr, "func_8002EE90 row '%s': the collateral-store control was not rejected\n", r->name);
+        fprintf(stderr, "Pool_apply_flags row '%s': the collateral-store control was not rejected\n", r->name);
         bad++;
     }
     img_load(&im_init); /* leave the RAM at the initial image */
@@ -926,10 +926,10 @@ static void sweep(u32 n, int dense) {
         if (oob)
             bad++;
         img_load(&im_init);
-        func_8002EE90(mask, flags);
+        Pool_apply_flags(mask, flags);
         img_save(&im_c);
         if (img_cmp("sweep", "the C", &im_mod, &im_c)) {
-            fprintf(stderr, "func_8002EE90 sweep case %u: mask 0x%X flags 0x%X\n", i, (u32)mask, (u32)flags);
+            fprintf(stderr, "Pool_apply_flags sweep case %u: mask 0x%X flags 0x%X\n", i, (u32)mask, (u32)flags);
             bad++;
         }
     }
@@ -965,13 +965,13 @@ static void run_flaws(void) {
                 failing++;
         }
         if (failing == 0)
-            fprintf(stderr, "func_8002EE90: the flawed model '%s' passes every literal row\n", names[f]);
+            fprintf(stderr, "Pool_apply_flags: the flawed model '%s' passes every literal row\n", names[f]);
         FT_CHECK(failing > 0);
     }
     img_load(&im_init);
 }
 
-void functest_func_8002EE90(void) {
+void functest_Pool_apply_flags(void) {
     u32 r, bad = 0;
     int nrows_ok = 0;
     Cov *c = &cov;
@@ -1039,7 +1039,7 @@ void functest_func_8002EE90(void) {
     NEED(mask_hi);
     NEED(mask_none);
 #undef NEED
-    printf("pc-functest: func_8002EE90: %zu rows, sweeps: kills p0..p9 %d/%d/%d/%d/%d+%d/%d+%d/%d/%d/%d, holder clears %d (skips: flag 0 %d, dead %d, "
+    printf("pc-functest: Pool_apply_flags: %zu rows, sweeps: kills p0..p9 %d/%d/%d/%d/%d+%d/%d+%d/%d/%d/%d, holder clears %d (skips: flag 0 %d, dead %d, "
            "after the player kill %d, no match %d)\n",
            NROWS, c->p0_kill, c->p1_kill, c->p2_kill, c->p3_kill, c->p4_kill_word, c->p4_kill_byte, c->p5_kill, c->p6_kill, c->p7_kill, c->p8_kill,
            c->p9_kill, c->clear_hit, c->clear_skip_flag0, c->clear_skip_dead, c->clear_skip_dead_killed_p0, c->clear_skip_nomatch);

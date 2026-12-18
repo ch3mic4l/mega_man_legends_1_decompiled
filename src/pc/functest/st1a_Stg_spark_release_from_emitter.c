@@ -1,7 +1,7 @@
 /* DATA-OK: synthetic fixtures. Family 1118 (68 B, MATCHING, two copies: st13 Stg_spark_release_from_emitter, st1a Stg_spark_release_from_emitter; the
  * st1a body changed in m7-stgunblock4 r1's formlint repair). The model is written from the st1a asm (PS1-layout
  * offsets), never from the C: o = func_80036294(lb r+0x0C); sb lbu o+0x0C - 1 at o+0x0C (a byte: 0 wraps to 0xFF);
- * func_80031988(r). */
+ * Pool_release_small_effect(r). */
 #include "functest.h"
 #include "wraps.h"
 #include "ovl/stgrec.h"

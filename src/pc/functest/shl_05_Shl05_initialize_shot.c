@@ -45,7 +45,7 @@ static const s8 levels[12]={0,1,2,3,4,5,6,7,-128,-1,8,127};
 void functest_shl_05_Shl05_initialize_shot(void) {
     u8 save[sizeof(StgRec)], oldspeed[64], oldtable[8], oldlevel=ps1ram[LEVEL]; StgRec expected; unsigned k,j,i; u8 *cell, oldcell[2]; int level; s32 fix[3], f2[3]; s16 pos[3],p2[3],scale;
     memcpy(save,ps1ram+REC,sizeof(save)); memcpy(oldspeed,ps1ram+SPEED,sizeof(oldspeed)); memcpy(oldtable,ps1ram+TABLE,sizeof(oldtable));
-    ft_gen_hook=hook; ft_hook_RotMatrixYXZ=rotate; ft_hook_ApplyMatrix=apply; ft_hook_func_8001A050=sound;
+    ft_gen_hook=hook; ft_hook_RotMatrixYXZ=rotate; ft_hook_ApplyMatrix=apply; ft_hook_Sound_queue_command_at=sound;
     for(k=0;k<12;k++) for(j=0;j<3;j++) {
         level=levels[k]; cell=ps1ram+SPEED+4+level*8; memcpy(oldcell,cell,2);
         StgRec *r=(StgRec *)(ps1ram+REC); u8 *e=(u8 *)&expected;
@@ -65,5 +65,5 @@ void functest_shl_05_Shl05_initialize_shot(void) {
         event=conv=0; shl_05__Shl05_initialize_shot(r); FT_CHECK(event==10 && conv==2); FT_CHECK(memcmp(r,&expected,sizeof(expected))==0);
         memcpy(cell,oldcell,2);
     }
-    ft_gen_hook=NULL; ft_hook_RotMatrixYXZ=NULL; ft_hook_ApplyMatrix=NULL; ft_hook_func_8001A050=NULL; memcpy(ps1ram+REC,save,sizeof(save)); memcpy(ps1ram+SPEED,oldspeed,sizeof(oldspeed)); memcpy(ps1ram+TABLE,oldtable,sizeof(oldtable)); ps1ram[LEVEL]=oldlevel;
+    ft_gen_hook=NULL; ft_hook_RotMatrixYXZ=NULL; ft_hook_ApplyMatrix=NULL; ft_hook_Sound_queue_command_at=NULL; memcpy(ps1ram+REC,save,sizeof(save)); memcpy(ps1ram+SPEED,oldspeed,sizeof(oldspeed)); memcpy(ps1ram+TABLE,oldtable,sizeof(oldtable)); ps1ram[LEVEL]=oldlevel;
 }

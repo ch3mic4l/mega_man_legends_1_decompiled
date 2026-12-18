@@ -1097,7 +1097,7 @@ s32 Start_confirm_return_to_title(u32 *state_word) {
 }
 
 /* A step of the START screen (Start_menu_snapshot holds the snapshot record `snap`): compares the snapshot's values (the halfword at +8 with Moji_scenario_short_list, the byte +0xA with
- * D_800B5602, the signed byte +0xB with D_800B5320) with the world; if any differ it runs Actor_action_flags_reset and Actor_action_set_flag0 on the player, asks for func_8002EE90(8, 0x80)
+ * D_800B5602, the signed byte +0xB with D_800B5320) with the world; if any differ it runs Actor_action_flags_reset and Actor_action_set_flag0 on the player, asks for Pool_apply_flags(8, 0x80)
  * when the saved mode (+0xB) is not the player's current one (+0x170) and clears the player's +0x110. Always returns 1 (the step is done). */
 /* FAKEMATCH(ps1-split, edited body): the snapshot's halfword at +8 and Moji_scenario_short_list's first two bytes are each read with one lhu through PS1_GET_BYTES_HALF (user 2026-11-19, R1); m7-bytepair3's FUNCTIONAL row (docs/hard/hard-m7-bytepair3.md); equiv: src/pc/functest/Start_reset_player_if_changed.c */
 s32 Start_reset_player_if_changed(u8 *snap) {
@@ -1108,7 +1108,7 @@ s32 Start_reset_player_if_changed(u8 *snap) {
         Actor_action_flags_reset(player);
         Actor_action_set_flag0(player);
         if (snap[0xB] != ((PL_WORK *)player)->f170) {
-            func_8002EE90(8, 0x80);
+            Pool_apply_flags(8, 0x80);
         }
         ((PL_WORK *)player)->f110 = 0;
     }
@@ -1850,16 +1850,16 @@ void Player_resume_sounds(u8 *player) {
     bits = pl->f174 & 0xC0;
     if (bits != 0 && bits == 0x40) {
         if (pl->f170 == 4 && pl->attack_phase == 2) {
-            func_8001A050(0x123, &pl->weapon_pos);
+            Sound_queue_command_at(0x123, &pl->weapon_pos);
         }
         if (pl->f170 == 7 && pl->attack_phase == 2) {
-            func_8001A050(0x12B, &pl->weapon_pos);
+            Sound_queue_command_at(0x12B, &pl->weapon_pos);
         }
         if (pl->f170 == 0xC && pl->attack_phase == 2) {
-            func_8001A050(0x134, &pl->weapon_pos);
+            Sound_queue_command_at(0x134, &pl->weapon_pos);
         }
         if (pl->f170 == 0xD && pl->attack_phase == 2) {
-            func_8001A050(0x136, &pl->weapon_pos);
+            Sound_queue_command_at(0x136, &pl->weapon_pos);
         }
     }
 }

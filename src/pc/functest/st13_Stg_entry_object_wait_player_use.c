@@ -77,7 +77,7 @@ void functest_st13_Stg_entry_object_wait_player_use(void){
     static const s16 positions[]={-32768,-1,0,1,32767};static const u8 dirs[]={0x80,0xFF,0,1,0x7F};
     u8 saved[SIZE],oldplayer[PSIZE],initial[SIZE],initialplayer[PSIZE],oldstage[2];u32 oldmsg;unsigned s,st,m,f,mode,b,r,h,q,i;
     memcpy(saved,ps1ram+BASE,SIZE);memcpy(oldplayer,ps1ram+PLAYER,PSIZE);memcpy(oldstage,ps1ram+0xC1B60,2);memcpy(&oldmsg,ps1ram+0x98A58,4);
-    ft_gen_hook=generic;ft_hook_Sce_flag_test=flag;ft_hook_func_8001A050=sound;
+    ft_gen_hook=generic;ft_hook_Sce_flag_test=flag;ft_hook_Sound_queue_command_at=sound;
     for(s=0;s<6;s++)for(st=0;st<4;st++)for(m=0;m<6;m++)for(f=0;f<8;f++)for(mode=0;mode<5;mode++)for(b=0;b<2;b++)for(r=0;r<2;r++)for(h=0;h<9;h++)for(q=0;q<2;q++){
         for(i=0;i<SIZE;i++){expected[i]=(u8)(i*37+m);}for(i=0;i<PSIZE;i++){player[i]=(u8)(i*17+st);}
         expected[16+10]=states[st];expected[16+5]=modes[mode];expected[16+0xE]=dirs[h%5];half(expected,16+0x32,headings[h]);
@@ -88,5 +88,5 @@ void functest_st13_Stg_entry_object_wait_player_use(void){
         memcpy(ps1ram+BASE,initial,SIZE);memcpy(ps1ram+PLAYER,initialplayer,PSIZE);memcpy(ps1ram+0xC1B60,&stages[s],2);{u32 msg=(u32)messages[m];memcpy(ps1ram+0x98A58,&msg,4);}
         st13__Stg_entry_object_wait_player_use((StgRec *)(ps1ram+BASE+16));FT_CHECK(cursor==count);FT_CHECK(memcmp(ps1ram+BASE,expected,SIZE)==0 && memcmp(ps1ram+PLAYER,player,PSIZE)==0);
     }
-    ft_gen_hook=NULL;ft_hook_Sce_flag_test=NULL;ft_hook_func_8001A050=NULL;memcpy(ps1ram+BASE,saved,SIZE);memcpy(ps1ram+PLAYER,oldplayer,PSIZE);memcpy(ps1ram+0xC1B60,oldstage,2);memcpy(ps1ram+0x98A58,&oldmsg,4);
+    ft_gen_hook=NULL;ft_hook_Sce_flag_test=NULL;ft_hook_Sound_queue_command_at=NULL;memcpy(ps1ram+BASE,saved,SIZE);memcpy(ps1ram+PLAYER,oldplayer,PSIZE);memcpy(ps1ram+0xC1B60,oldstage,2);memcpy(ps1ram+0x98A58,&oldmsg,4);
 }

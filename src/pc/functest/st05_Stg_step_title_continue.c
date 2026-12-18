@@ -6,14 +6,14 @@
  * test doubles of pc_functest only, never in pc_game). A double logs one record at entry: the callee, its arguments (a pointer as the RAM offset it points to), a snapshot of the
  * state the asm's stores and the callee's reads depend on (the controller's 0xA8 bytes, the player record's bytes 0x420..0x44F, D_800BC7F0, D_800A395C, D_800C1B11 and the 8 bytes of
  * the callback record the controller points at), then applies the case's scripted effect (a store into the image after the n-th call of a callee: "the callee changed this byte")
- * and returns the case's scripted value (func_80042238, the flag query, Scene_check_skip_request). A callee that is asm in the original (func_8001F158 and st05's 80105D08, 80105F2C) or a double has no other effect in the test; st05's C callees
+ * and returns the case's scripted value (func_80042238, the flag query, Scene_check_skip_request). A callee that is asm in the original (Scene_advance_script_record and st05's 80105D08, 80105F2C) or a double has no other effect in the test; st05's C callees
  * Stg_spawn_list_by_index, 8010602C, 80106074 and 80106098 are in the same overlay, so `--wrap` cannot reach them: they are FUNCTEST_OVL_DOUBLES entries (the weakened original is the
  * fallback, a strong FTG_D in wraps.c records the call).
  *
  * The expectation is `model()`, the asm of Stg_step_title_continue step by step in its order (Stg_step_title_continue.s of the matching build's split) on the same start image, with its registers: the
  * state byte is loaded once for the dispatch and RELOADED where the asm reloads it (after the calls of states 0, 2, 3, 4, 6 for the increment, at the join, and for the second range
- * test), a store in a branch delay slot happens before the call it sits next to (the callback pointer before Stg_spawn_list_by_index(3), the state byte before func_8001F158 / func_8001DA8C(0x60C),
- * the 0x430 word before func_80030150, the byte at 0x448 before Stg_scene_slots_reset, the controller's +0xC word before the join). It makes the calls through the same record function, so
+ * test), a store in a branch delay slot happens before the call it sits next to (the callback pointer before Stg_spawn_list_by_index(3), the state byte before Scene_advance_script_record / Sce_flag_set(0x60C),
+ * the 0x430 word before Math_round_fixed_to_s16, the byte at 0x448 before Stg_scene_slots_reset, the controller's +0xC word before the join). It makes the calls through the same record function, so
  * the call log (count, order, arguments, snapshots) and the final 2 MiB image must equal the C run's.
  *
  * Independent of the model: (1) **literal rows** (16): the expected call list (callee, arguments) and the expected stores as numbers; the expected complete image is the initial image plus
@@ -119,9 +119,9 @@ enum {
 };
 static const char *const FLAW_NAME[F_NFLAW] = {"none", "cached state byte for the increment", "cached state byte for the range tests", "Stg_scene_slot_start arguments swapped",
                                                "D_800A395C store skipped", "f0C store skipped when nonzero", "range test < 6", "range test <= 3", "callback test on f08",
-                                               "callback word at +8", "stray RAM store", "func_80030150 arguments swapped", "callback pointer stored after the call",
-                                               "0x448 stored as a halfword", "f0C = 0x1F", "func_8001F158 skipped", "Moji_work_stop_all and Player_clear_request swapped",
-                                               "state 7: f00 cleared after Actor_work_clear", "state 1: func_8001DA8C before the increment", "D_800C1B11 >= 2",
+                                               "callback word at +8", "stray RAM store", "Math_round_fixed_to_s16 arguments swapped", "callback pointer stored after the call",
+                                               "0x448 stored as a halfword", "f0C = 0x1F", "Scene_advance_script_record skipped", "Moji_work_stop_all and Player_clear_request swapped",
+                                               "state 7: f00 cleared after Actor_work_clear", "state 1: Sce_flag_set before the increment", "D_800C1B11 >= 2",
                                                "func_80042238 result tested as a byte", "Scene_check_skip_request result tested as a byte", "flag query result tested as a byte"};
 
 static u8 base_ram[PS1_RAM_SIZE], init_ram[PS1_RAM_SIZE], c_ram[PS1_RAM_SIZE], m_ram[PS1_RAM_SIZE], exp_ram[PS1_RAM_SIZE], tmp_ram[PS1_RAM_SIZE], tmp2_ram[PS1_RAM_SIZE],
@@ -317,7 +317,7 @@ static void model(u32 c) {
                 call(FTG_5D08, 0, 0, 0);
                 call(FTG_5C18, 4, 0, 0);
                 v0 = flaw == F_CACHE_INC ? f06 : rb(c + 6);
-                wb(c + 6, v0 + 1); /* the delay slot of the jal func_8001F158 */
+                wb(c + 6, v0 + 1); /* the delay slot of the jal Scene_advance_script_record */
                 if (flaw != F_NO_F158) {
                     call(FTG_F158, 0, 0, 0);
                 }
@@ -358,7 +358,7 @@ static void model(u32 c) {
                 call(FTG_5D08, 0, 0, 0);
                 wr32(PW + 0x428, 0x03F80000u);
                 wr32(PW + 0x42C, 0xFFFF0000u);
-                wr32(PW + 0x430, 0x1DA30000u); /* the delay slot of the jal func_80030150 */
+                wr32(PW + 0x430, 0x1DA30000u); /* the delay slot of the jal Math_round_fixed_to_s16 */
                 call(FTG_30150, flaw == F_SWAP_30150 ? PW + 0x438 : PW + 0x428, flaw == F_SWAP_30150 ? PW + 0x428 : PW + 0x438, 0);
                 wr16(PW + 0x440, 0);
                 wr16(PW + 0x442, 0x800);

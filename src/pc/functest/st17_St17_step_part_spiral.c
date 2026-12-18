@@ -73,10 +73,10 @@ void functest_st17_St17_step_part_spiral(void){
     static const u16 timers[]={0,1,0x20,0x40,0x60,0x80,0xA0,0xA1,0xC0,0xE0,0x100,0x120,0x13F,0x140,0x141,0x7FFF,0x8000,0xFFFF};
     static const u32 depths[]={0,0x8FFFF,0x90000,0x240000,0x240001,0xFFFFFFFF};
     FtGenHook *old_trig=ft_hook_debris;
-    FtSound *old_sound=ft_hook_func_8001A050;
-    FtSoundWord *old_word=ft_hook_func_8001A050_word;
+    FtSound *old_sound=ft_hook_Sound_queue_command_at;
+    FtSoundWord *old_word=ft_hook_Sound_queue_command_at_word;
     unsigned t,d,k,i;
-    ft_hook_debris=trig;ft_hook_func_8001A050=sound;ft_hook_func_8001A050_word=NULL;
+    ft_hook_debris=trig;ft_hook_Sound_queue_command_at=sound;ft_hook_Sound_queue_command_at_word=NULL;
     for(t=0;t<sizeof(timers)/sizeof(*timers);++t)for(d=0;d<6;++d)for(k=0;k<256;++k){
         for(i=0;i<sizeof(obj);++i)((u8 *)&obj)[i]=(u8)(i*17+k*13);
         for(i=0;i<sizeof(sub);++i)((u8 *)sub)[i]=(u8)(i*7+k);
@@ -90,6 +90,6 @@ void functest_st17_St17_step_part_spiral(void){
         FT_CHECK(calls==2);FT_CHECK(sounded==expected_sound);
         FT_CHECK(memcmp(&obj,want,sizeof(obj))==0);FT_CHECK(memcmp(sub,ws,sizeof(sub))==0);
     }
-    ft_hook_debris=old_trig;ft_hook_func_8001A050=old_sound;ft_hook_func_8001A050_word=old_word;
-    FT_CHECK(ft_hook_debris==old_trig&&ft_hook_func_8001A050==old_sound&&ft_hook_func_8001A050_word==old_word);
+    ft_hook_debris=old_trig;ft_hook_Sound_queue_command_at=old_sound;ft_hook_Sound_queue_command_at_word=old_word;
+    FT_CHECK(ft_hook_debris==old_trig&&ft_hook_Sound_queue_command_at==old_sound&&ft_hook_Sound_queue_command_at_word==old_word);
 }

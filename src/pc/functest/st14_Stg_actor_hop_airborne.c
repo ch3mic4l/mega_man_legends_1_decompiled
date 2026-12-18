@@ -1,11 +1,11 @@
 /* DATA-OK: synthetic records and expected values derived by hand from the asm. m7-stgfamsw2 r1: st14 Stg_actor_hop_airborne, state 1 of
  * the hop mode (the airborne step), tested for its formlint repair (the `(s16)` cast on the f56 store dropped, a NEEDED comment
  * on the f46 reread). The asm (text_80108290.s, 0x9C bytes), s0 = the record:
- *   - func_8002FEA4(rec, lh +0x44, lh +0x46, 0);
+ *   - Actor_move_by_heading(rec, lh +0x44, lh +0x46, 0);
  *   - v = lhu +0x46 + lhu +0x4E (both read after the call), sh v at +0x46; when (s16)v < 0 it returns;
  *   - when lbu +0x1DC == 2: r = func_80031BEC(rec + 0x14, D_800B51C4, lh +0x56, 0x10), then sh (lhu +0x56 (read after the call) + r) & 0xFFF at +0x56;
  *   - then lbu +0xCA &= 0xBF (whether or not +0x1DC is 2).
- * The two callees are recording doubles (wraps.h: ft_hook_func_8002FEA4, ft_hook_func_80031BEC). The move double rewrites +0x46 and
+ * The two callees are recording doubles (wraps.h: ft_hook_Actor_move_by_heading, ft_hook_func_80031BEC). The move double rewrites +0x46 and
  * +0x4E, so the rereads after the move are seen. The turn double leaves the record alone: the real func_80031BEC
  * (src/main/game_80031618.c) only reads its two vectors and returns a step, so the asm's reread of +0x56 after it is not
  * observable (and the C's operand order around the call is unspecified on the PC). The whole record window and the calls'
@@ -92,7 +92,7 @@ void functest_st14_Stg_actor_hop_airborne(void) {
 
     record = ps1ram + T_REC;
     memcpy(saved, record, T_WIN);
-    ft_hook_func_8002FEA4 = move_hook;
+    ft_hook_Actor_move_by_heading = move_hook;
     ft_hook_func_80031BEC = turn_hook;
     for (a = 0; a < 6; a++) for (b = 0; b < 5; b++) for (k = 0; k < 5; k++) for (t = 0; t < 5; t++) {
         s32 margs[3];
@@ -138,7 +138,7 @@ void functest_st14_Stg_actor_hop_airborne(void) {
     }
     FT_CHECK(cases == 6 * 5 * 5 * 5);
     for (flaw = 1; flaw < NFLAW; flaw++) FT_CHECK(killed[flaw] > 0);
-    ft_hook_func_8002FEA4 = NULL;
+    ft_hook_Actor_move_by_heading = NULL;
     ft_hook_func_80031BEC = NULL;
     memcpy(record, saved, T_WIN);
 }

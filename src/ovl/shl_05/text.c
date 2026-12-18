@@ -15,7 +15,7 @@
 extern u32 Shl05_player_distance;
 u32 Shl05_distance_3s16(StgPos *pos_a, StgPos *pos_b);
 
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Hit_queue_target(u8 *);
 /* Eight-byte tuning rows: signed rendering value at +0 and velocity scale at +4. */
 typedef struct { s16 f0, f2, scale, f6; } Shl05Tuning;
@@ -27,7 +27,7 @@ extern s8 D_800B56CC;
 /* Calls Shl05_state_handlers[f08](rec), copies the halfwords x, y, z of the position at +0x90 into a
  * local, then calls func_800341BC(local, 8, 0, 0x6000 if f0C != 0 else 0x4000, f01, rec +
  * 0xC4, the halfword at D_80089C6C + D_800B56CC * 8 | 0x08000000, 0, 0x80); finally
- * func_8002C8CC(rec, 0x18, 0x200, 0) and Hit_queue_target(rec), whichever branch ran. */
+ * Shadow_queue_actor(rec, 0x18, 0x200, 0) and Hit_queue_target(rec), whichever branch ran. */
 /* Runs the shot state, then registers its display position for contact.
  * Uses D_80089C6C's selected contact value, updates its display and queues the contact target.
  * Called by the shell overlay entry table. */
@@ -45,7 +45,7 @@ void Shl05_dispatch_and_register_shot(StgRec *rec) {
         func_800341BC((u8 *)contact_pos, 8, 0, 0x4000, rec->f01, (u8 *)rec + 0xC4, /* PS1-layout */
                       D_80089C6C[D_800B56CC].f0 | 0x08000000, 0, 0x80);
     }
-    func_8002C8CC((u8 *)rec, 0x18, 0x200, 0);
+    Shadow_queue_actor((u8 *)rec, 0x18, 0x200, 0);
     Hit_queue_target((u8 *)rec);
 }
 
@@ -54,7 +54,7 @@ extern s32 Shl05_display_size_pairs[12]; /* six (w, h) pairs of size bytes, pick
 extern s32 Shl05_display_heights[11]; /* the same table from its second word (PS1-layout: Shl05_display_size_pairs + 4; Shl05_update_landed_shot reads the h column through it) */
 void Shl05_update_distance_value(StgRec *rec);
 s32 Shl05_resolve_shot_contact(StgRec *rec);
-void func_80030150(s32 *, s16 *);
+void Math_round_fixed_to_s16(s32 *, s16 *);
 
 /* The display words of the record (PS1-layout: the position at 0x90 and the size pair at 0x96/0x97, the 0x18 at 0x98). */
 typedef struct {
@@ -123,11 +123,11 @@ void Shl05_initialize_shot(StgRec *shot) {
     shot->f88 = 0x3D48000E;
     shot->f8C = 0x2C808080;
     shot->accel_y = 0x200;
-    func_80030150(((Shl05Motion *)shot)->fix.values, ((Shl05Motion *)shot)->pos.values);
+    Math_round_fixed_to_s16(((Shl05Motion *)shot)->fix.values, ((Shl05Motion *)shot)->pos.values);
     ((Shl05Motion *)shot)->previous_fix.point.x = (s32)((u32)((Shl05Motion *)shot)->fix.point.x - ((u32)(s32)shot->vel_x << 10));
     ((Shl05Motion *)shot)->previous_fix.point.y = ((Shl05Motion *)shot)->fix.point.y;
     ((Shl05Motion *)shot)->previous_fix.point.z = (s32)((u32)((Shl05Motion *)shot)->fix.point.z - ((u32)(s32)shot->vel_z << 10));
-    func_80030150(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
+    Math_round_fixed_to_s16(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
     shot->f78 = (s32)PS1_A(Shl05_collision_bounds);
     ((StgDisp *)shot)->f96 = Shl05_display_size_pairs[0]; /* PS1-layout */
     ((StgDisp *)shot)->f97 = Shl05_display_heights[0]; /* PS1-layout */
@@ -140,7 +140,7 @@ void Shl05_initialize_shot(StgRec *shot) {
     ((StgDisp *)shot)->f94 = shot->pos.z;
     shot->f0E &= 0xFB;
     shot->f08++;
-    func_8001A050(0x127, &shot->pos);
+    Sound_queue_command_at(0x127, &shot->pos);
     /* NEEDED: the asm tests only the low halfword of the result (sll 16); without the (s16): 3 differing lines, 616 -> 612 B (formlint) */
     if ((s16)Shl05_resolve_shot_contact(shot) != 0) {
         shot->f08 = 3;
@@ -188,11 +188,11 @@ void Shl05_initialize_shot(StgRec *shot) {
     shot->f88 = 0x3D48000E;
     shot->f8C = 0x2C808080;
     shot->accel_y = 0x200;
-    func_80030150(((Shl05Motion *)shot)->fix.values, ((Shl05Motion *)shot)->pos.values);
+    Math_round_fixed_to_s16(((Shl05Motion *)shot)->fix.values, ((Shl05Motion *)shot)->pos.values);
     ((Shl05Motion *)shot)->previous_fix.point.x = (s32)((u32)((Shl05Motion *)shot)->fix.point.x - ((u32)(s32)shot->vel_x << 10));
     ((Shl05Motion *)shot)->previous_fix.point.y = ((Shl05Motion *)shot)->fix.point.y;
     ((Shl05Motion *)shot)->previous_fix.point.z = (s32)((u32)((Shl05Motion *)shot)->fix.point.z - ((u32)(s32)shot->vel_z << 10));
-    func_80030150(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
+    Math_round_fixed_to_s16(((Shl05Motion *)shot)->previous_fix.values, ((Shl05Motion *)shot)->previous_pos.values);
     shot->f78 = (s32)PS1_A(Shl05_collision_bounds);
     ((StgDisp *)shot)->f96 = Shl05_display_size_pairs[0]; /* PS1-layout */
     ((StgDisp *)shot)->f97 = Shl05_display_heights[0]; /* PS1-layout */
@@ -205,7 +205,7 @@ void Shl05_initialize_shot(StgRec *shot) {
     ((StgDisp *)shot)->f94 = shot->pos.z;
     shot->f0E &= 0xFB;
     shot->f08++;
-    func_8001A050(0x127, &shot->pos);
+    Sound_queue_command_at(0x127, &shot->pos);
     /* NEEDED: the asm tests only the low halfword of the result (sll 16); without the (s16): 3 differing lines, 616 -> 612 B (formlint) */
     if ((s16)Shl05_resolve_shot_contact(shot) != 0) {
         shot->f08 = 3;
@@ -233,7 +233,7 @@ void Shl05_update_flying_shot(StgRec *shot) {
     Shl05_update_distance_value(shot);
     if (Contact_probe_and_damage((u8 *)shot, 0) != 0 || shot->f7C != 0) {
         shot->f9C = 0;
-        fx = func_80031618();
+        fx = Pool_take_small_effect();
         if (fx != NULL) {
             Shl05_fill_impact_effect(shot, (StgRec *)fx);
         }
@@ -245,8 +245,8 @@ void Shl05_update_flying_shot(StgRec *shot) {
     motion->pos2 = motion->pos;
     shot->f8C = 0x2C808080;
     Stg_integrate_clamped_velocity(shot);
-    func_80030150(((StgMoveArr *)motion)->fix2.values, ((StgMoveArr *)motion)->pos2.values); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
-    func_80030150(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
+    Math_round_fixed_to_s16(((StgMoveArr *)motion)->fix2.values, ((StgMoveArr *)motion)->pos2.values); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
+    Math_round_fixed_to_s16(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
     if ((u32)((u8)Game_stage[0] - 0x10) < 2 && shot->pos.y >= -1) {
         shot->f00 = 0;
         Pool_defer_child_effect_free((u8 *)shot);
@@ -275,7 +275,7 @@ void Shl05_update_flying_shot(StgRec *shot) {
 }
 
 /* Ends the record's flight: sets up its display (words 0x88/0x8C, size pair 0xD8/0xD8 at 0x96/0x97, 0x20 at 0x98) with the position and the display
- * position at 0x90 both taken from the high halves of the fixed-point position at 0x1C, hands an effect record from the pool (func_80031618), if one is
+ * position at 0x90 both taken from the high halves of the fixed-point position at 0x1C, hands an effect record from the pool (Pool_take_small_effect), if one is
  * free, to Shl05_fill_impact_effect, then clears the record and releases it (Pool_defer_child_effect_free). */
 /* Refreshes the shot's display and position from its fixed-point coordinates.
  * Allocates its impact effect when possible, then clears and releases the shot.
@@ -301,7 +301,7 @@ void Shl05_release_shot(StgRec *rec) {
     display_pos->y = y;
     rec->pos.z = z;
     display_pos->z = z;
-    fx = func_80031618();
+    fx = Pool_take_small_effect();
     if (fx != NULL) {
         Shl05_fill_impact_effect(rec, (StgRec *)fx);
     }
@@ -331,8 +331,8 @@ void Shl05_update_landed_shot(StgRec *shot) {
         motion->fix2 = motion->fix;
         motion->pos2 = motion->pos;
         Stg_integrate_clamped_velocity(shot);
-        func_80030150(((StgMoveArr *)motion)->fix2.values, ((StgMoveArr *)motion)->pos2.values); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
-        func_80030150(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
+        Math_round_fixed_to_s16(((StgMoveArr *)motion)->fix2.values, ((StgMoveArr *)motion)->pos2.values); /* PS1-layout: three words from 0x34, three halfwords from 0x2C */
+        Math_round_fixed_to_s16(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
         if ((u32)((u8)Game_stage[0] - 0x10) < 2 && shot->pos.y >= -1) {
             shot->f00 = 0;
             Pool_defer_child_effect_free((u8 *)shot);
@@ -368,7 +368,7 @@ void Shl05_update_landed_shot(StgRec *shot) {
             return;
         }
     }
-    fx = func_80031618();
+    fx = Pool_take_small_effect();
     if (fx != NULL) {
         Shl05_fill_impact_effect(shot, (StgRec *)fx);
     }
@@ -377,7 +377,7 @@ void Shl05_update_landed_shot(StgRec *shot) {
 }
 
 /* Sets the record up for its next placement: the two display words at 0x88/0x8C, the halfword position refreshed from the fixed-point one
- * (func_80030150), the display position at 0x90 (y raised by 16), the fix/pos copies at 0x34/0x2C, the two size bytes at 0x96/0x97, 0x20
+ * (Math_round_fixed_to_s16), the display position at 0x90 (y raised by 16), the fix/pos copies at 0x34/0x2C, the two size bytes at 0x96/0x97, 0x20
  * at 0x98 and bit 1 of the flags. */
 /* Refreshes the shot's display position and motion history from fixed-point coordinates.
  * Sets its display size and enables mask 0x02 for the next placement. */
@@ -389,7 +389,7 @@ void Shl05_refresh_shot_display(StgRec *rec) {
     rec->f8C = 0x2C808080;
     /* fix and pos are read again below after the call (the callee reads the fixed-point words and writes pos: caching them in locals changes 22 lines and grows the
      * function from 196 to 228 bytes) */
-    func_80030150(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
+    Math_round_fixed_to_s16(((StgMotionArr *)motion)->fix.values, ((StgMotionArr *)motion)->pos.values); /* PS1-layout: three words from 0x1C, three halfwords from 0x14 */
     display_pos->x = rec->pos.x;
     display_pos->y = rec->pos.y - 0x10;
     display_pos->z = rec->pos.z;
@@ -413,11 +413,11 @@ PS1_LAYOUT(StgCopy34, 0x34);
  * func_8004B414(rec); nothing more happens when contact_mask == 0. When contact_mask & 0x1000 is set: if
  * |f46| < 0x1001, settled = 1 and f44, f46, f48, f4C, f4E, f50 are cleared; else f46 = |f46 *
  * 0xA0| >> 8 and f44, f48 are halved (arithmetic shift). Then if Game_stage[0] == STAGE_LAKE_JYUN and
- * pos.y == -1: Pool_defer_child_effect_free(rec), func_8001A050(0x102, &pos), fx = func_80031618(), copy the
+ * pos.y == -1: Pool_defer_child_effect_free(rec), Sound_queue_command_at(0x102, &pos), fx = Pool_take_small_effect(), copy the
  * 0x34 bytes at +0x88 into fx + 0x14 when fx is non-NULL, then Stg_fill_position_effect_19(rec, fx) (even
- * when fx is NULL); otherwise func_8001A050(0x129, &pos), fx = func_80031618() and, when non-
+ * when fx is NULL); otherwise Sound_queue_command_at(0x129, &pos), fx = Pool_take_small_effect() and, when non-
  * NULL, kind = 1, f2 = 0x83, f3 = 0 and the same copy. When contact_mask & 0x1000 is clear:
- * func_8001A050(0x129, &pos) unless (Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1), then the same fx
+ * Sound_queue_command_at(0x129, &pos) unless (Game_stage[0] == STAGE_LAKE_JYUN and pos.y == -1), then the same fx
  * fill as above. When contact_mask != 0, Contact_reflect_speed(rec + 0x44, mask) runs last. */
 /* Tests terrain contact, reflects or stops the shot and returns whether it settled.
  * Emits the contact sound and effect, with a special release at stage 0x0B's floor.
@@ -458,15 +458,15 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
             }
             if (Game_stage[0] == STAGE_LAKE_JYUN && rec->pos.y == -1) {
                 Pool_defer_child_effect_free((u8 *)rec);
-                func_8001A050(0x102, &rec->pos);
-                fx = (StgFx *)func_80031618();
+                Sound_queue_command_at(0x102, &rec->pos);
+                fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
                     *(StgCopy34 *)((u8 *)fx + 0x14) = *(StgCopy34 *)((u8 *)rec + 0x88); /* PS1-layout */
                 }
                 Stg_fill_position_effect_19(rec, fx);
             } else {
-                func_8001A050(0x129, &rec->pos);
-                fx = (StgFx *)func_80031618();
+                Sound_queue_command_at(0x129, &rec->pos);
+                fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
                     fx->kind = 1;
                     fx->f2 = 0x83;
@@ -476,9 +476,9 @@ s32 Shl05_resolve_shot_contact(StgRec *rec) {
             }
         } else {
             if (Game_stage[0] != STAGE_LAKE_JYUN || rec->pos.y != -1) {
-                func_8001A050(0x129, &rec->pos);
+                Sound_queue_command_at(0x129, &rec->pos);
             }
-            fx = (StgFx *)func_80031618();
+            fx = (StgFx *)Pool_take_small_effect();
             if (fx != NULL) {
                 fx->kind = 1;
                 fx->f2 = 0x83;

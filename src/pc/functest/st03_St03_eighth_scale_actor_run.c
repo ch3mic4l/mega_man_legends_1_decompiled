@@ -93,7 +93,7 @@ static const Ps1FnEntry r4_e[] = {{CB, (void (*)(void))cb}};
 static const char *const r4_n[] = {"cb"};
 static const Ps1FnTable r4_t = {r4_e, r4_n, 1, NULL, 0};
 
-/* the collision part's doubles: the probe reports a contact on its first call only, the pre-step does nothing, the move reports 1, func_80030150 (the generic hook) does nothing */
+/* the collision part's doubles: the probe reports a contact on its first call only, the pre-step does nothing, the move reports 1, Math_round_fixed_to_s16 (the generic hook) does nothing */
 static u32 nprobe;
 static s32 d_probe(u32 target, u32 obj, s32 *vec, s32 flag, u32 mode) {
     (void)target;

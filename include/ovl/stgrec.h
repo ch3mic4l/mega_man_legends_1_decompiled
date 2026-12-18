@@ -74,7 +74,7 @@ typedef struct {
     s32 f48;
     s32 f4C;
     u32 child0;     /* the first two of the four child record slots (StgRec f378 and f37C): addresses (PS1_P) st09 and st1d
-                     * Stg_actor_with_children_defeat hands to func_80031988 (both lw; m7-subrechdr2) */
+                     * Stg_actor_with_children_defeat hands to Pool_release_small_effect (both lw; m7-subrechdr2) */
     u32 child1;
     u32 target;     /* 0x58 (StgRec f380/f382 as one word): address of the object the charge and the timed turn aim at (st09 and st1d set it to
                      * the player work; read with PS1_P; m7-subrechdr1) */
@@ -197,8 +197,8 @@ PS1_LAYOUT(StgArea308, 0x8);
 #define STG_REC_038 \
     StgPos f38;     /* 0x38 */ \
     u32 f40;        /* 0x40 */ \
-    s16 vel_x;      /* 0x44, velocity (main Motion_step_object: added << 12 to the fixed position f1C, or moved by through func_8002FEA4) */ \
-    s16 vel_y;      /* 0x46, velocity y (f20; func_8002FEA4's up argument) */
+    s16 vel_x;      /* 0x44, velocity (main Motion_step_object: added << 12 to the fixed position f1C, or moved by through Actor_move_by_heading) */ \
+    s16 vel_y;      /* 0x46, velocity y (f20; Actor_move_by_heading's up argument) */
 /* StgRec 0x010..0x047. */
 #define STG_REC_010_A \
     STG_REC_010_B \
@@ -223,7 +223,7 @@ PS1_LAYOUT(StgArea308, 0x8);
     s16 f50;        /* 0x50 */ \
     s16 f52;        /* 0x52, cleared with f50 as one word (st14 func_8010C70C); st1a reads the word at 0x50 as an address */ \
     s16 rot_x;      /* 0x54, rotation angle x (main Actor_pose_build_yxz hands rot_x..rot_z to RotMatrixYXZ; Actor_pose_build_yaw uses f56 alone) */ \
-    s16 f56;        /* 0x56, rotation angle y: the heading (kept to 12 bits; func_8002FEA4 turns its offset by it) */ \
+    s16 f56;        /* 0x56, rotation angle y: the heading (kept to 12 bits; Actor_move_by_heading turns its offset by it) */ \
     s16 rot_z;      /* 0x58, rotation angle z */ \
     s16 f5A;        /* 0x5A */ \
     s16 prev_rot_x; /* 0x5C, rot_x of the previous frame (main Motion_step_object copies rot_x..rot_z and the pad halfword here before it moves) */ \
@@ -355,7 +355,7 @@ PS1_LAYOUT(StgArea308, 0x8);
     MATRIX root_matrix; /* 0x160, the root rotation matrix: main Actor_joint_pose_build keeps its matrix argument here and builds joint 0 from it (st1d hands &root_matrix to it; st06 passes it to ApplyMatrix) */
 /* StgRec 0x180..0x2C7 in the generic layout. */
 #define STG_REC_180_GENERIC \
-    SVECTOR f180[11]; /* 0x180, 8-byte vectors (vx, vy, vz, pad); copied whole (lwl/lwr pairs) and read as halfwords; the pad halfword of [0..4] (0x186 + 8 * i) is a brightness (0x4210 or 0x7FFF), and func_8001A050 is handed the 16-byte pairs at 0x188 and 0x198 */ \
+    SVECTOR f180[11]; /* 0x180, 8-byte vectors (vx, vy, vz, pad); copied whole (lwl/lwr pairs) and read as halfwords; the pad halfword of [0..4] (0x186 + 8 * i) is a brightness (0x4210 or 0x7FFF), and Sound_queue_command_at is handed the 16-byte pairs at 0x188 and 0x198 */ \
     s16 f1D8;       /* 0x1D8 */ \
     s16 f1DA;       /* 0x1DA */ \
     u8 f1DC;        /* 0x1DC */ \
@@ -1297,7 +1297,7 @@ typedef struct {
 } StgMove;
 STATIC_ASSERT(sizeof(StgMove) == 0x64, stgmove_size);
 
-/* The head of the same motion block with pos and fix as arrays, for func_80030150 (main), which indexes its two arguments [0..2]
+/* The head of the same motion block with pos and fix as arrays, for Math_round_fixed_to_s16 (main), which indexes its two arguments [0..2]
  * (PS1-layout view over the record, as Shl05Motion in shl_05). */
 typedef struct {
     u8 pad0[0x14];
@@ -1377,7 +1377,7 @@ typedef struct {
 STATIC_ASSERT(sizeof(StgStateHw) == 0x0C, stgstatehw_size);
 
 /* The short-lived effect/spawn record the handlers fill in or age (PS1-layout: offsets in the comments; the slot of the 64-record pool
- * Pool_class80_records that func_80031618 returns, 0x48 bytes; only the fields seen are named). */
+ * Pool_class80_records that Pool_take_small_effect returns, 0x48 bytes; only the fields seen are named). */
 typedef struct {
     u8 kind;       /* 0x00 */
     u8 pool_id; /* Byte 1: pool class and slot index, set by Pool_reset_actor_pools. */
@@ -1413,7 +1413,7 @@ typedef struct {
     u32 anchor;    /* 0x44, address (PS1_P) of the StgPos an attached effect follows: st17 St17_emit_sparks_below and
                     * St17_emit_sparks_negative_z read it (lw), Stg_update_attachment_spawns stores it (m7-subrechdr2) */
 } StgFx;
-STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool func_80031618 hands out */
+STATIC_ASSERT(sizeof(StgFx) == 0x48, stgfx_end); /* the slot size of the pool Pool_take_small_effect hands out */
 
 /* The 0x24-byte pool record that Pool_take_classC0_object hands out (16 slots; not the 0x48-byte StgFx pool), as the spawners that fill it see the word at 0x1C: the
  * address of a HED node (func_8003AC24's result) (PS1-layout, 0x24 bytes). */
@@ -1455,7 +1455,7 @@ typedef void StgFnRec2(StgRec *, StgRec *);
 typedef void StgFnRec3(StgRec *, StgRec *, StgRec *);
 
 /* Main's allocator of effect records (src/main/game_8001F23C.c defines it as returning u8 *): cast the result to StgFx *. */
-u8 *func_80031618(void);
+u8 *Pool_take_small_effect(void);
 /* The same allocator's other entry (takes the first free slot of a 16-slot pool of 0x24-byte records; src/main/game_8001F23C.c). */
 u8 *Pool_take_classC0_object(void);
 

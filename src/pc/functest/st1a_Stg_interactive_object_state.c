@@ -143,7 +143,7 @@ void functest_st1a_Stg_interactive_object_state(void) {
     u8 saved[SIZE],pl_saved[sizeof(player)]; s32 message_saved=D_80098A58;
     unsigned mode,g,b,a,q,p,m,anim,c,d,e;
     memcpy(saved,ps1ram+BASE,SIZE); memcpy(pl_saved,D_800B51B0,sizeof(player));
-    ft_gen_hook=generic; ft_hook_func_8001A050=sound; ft_hook_func_800341BC=effect; ft_stage_sixmode_wrap=1;
+    ft_gen_hook=generic; ft_hook_Sound_queue_command_at=sound; ft_hook_func_800341BC=effect; ft_stage_sixmode_wrap=1;
     for(change=0;change<2;change++) {
     for(mode=0;mode<256;mode++) {
         if(mode>=11) { run(mode,0xFFFF,1,1,1,1,0,0x40,0,127,0,mode); continue; }
@@ -154,6 +154,6 @@ void functest_st1a_Stg_interactive_object_state(void) {
     for(c=0;c<10;c++) for(d=0;d<7;d++) for(e=0;e<6;e++) for(a=0;a<sizeof(answers)/sizeof(answers[0]);a++)
         run(7,0xFFFF,1,answers[a],0,1,0,cs[c],ds[d],es[e],0,c+d+e+a);
         }
-    ft_gen_hook=NULL; ft_hook_func_8001A050=NULL; ft_hook_func_800341BC=NULL; ft_stage_sixmode_wrap=0; D_80098A58=message_saved;
+    ft_gen_hook=NULL; ft_hook_Sound_queue_command_at=NULL; ft_hook_func_800341BC=NULL; ft_stage_sixmode_wrap=0; D_80098A58=message_saved;
     memcpy(ps1ram+BASE,saved,SIZE); memcpy(D_800B51B0,pl_saved,sizeof(player));
 }

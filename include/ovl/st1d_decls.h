@@ -89,7 +89,7 @@ typedef void StgFnU8(u8 *);
 typedef struct {
     u8 b[8];
 } Bytes8U; /* unaligned-capable 8-byte copy unit */
-/* The effect record func_80031518 returns, as this spawner fills it (PS1-layout: the kind bytes, the byte at +0xF, the position at +0x14 and the
+/* The effect record Pool_take_class60_actor returns, as this spawner fills it (PS1-layout: the kind bytes, the byte at +0xF, the position at +0x14 and the
  * 16.16 position at +0x1C). */
 /* The tail of the record at 0x348 as this spawner reads it: the halfword at +0x6A (PS1-layout, 0x6C bytes from the record offset 0x348). */
 typedef struct {
@@ -243,25 +243,25 @@ extern StgPos32 Subcity_child_step_saved_fixed_position;
 extern s8 Game_stage[];
 void Sound_request_mix_fade(u8 arg0);
 s32 Sce_flag_test(u32 n);
-void func_8001DA8C(u32);
+void Sce_flag_set(u32);
 void Game_advance_pending_chapter(void);
 void Scene_update_paired_slot_flags(s32 arg0, s32 arg1, s32 arg2);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Shadow_queue_at_ground(void *, s32, s32, s32);
-void func_8002F9C4(u8 *, u8 *);
-void func_8002FEA4(u8 *rec, s32 a, s32 b, s32 c);
+void Table_lookup_entry_stage(u8 *, u8 *);
+void Actor_move_by_heading(u8 *rec, s32 a, s32 b, s32 c);
 void Math_aim_at_target_with_lead(u8 *, PL_WORK *, s32, s32, s32);
 void Effect_set_velocity_toward_point(u8 *, StgPos *, s32);
 s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
 u8 *Pool_take_class20_actor(void);
 u8 *Pool_take_class40_actor(void);
-u8 *func_80031518(void);
+u8 *Pool_take_class60_actor(void);
 u8 *Pool_take_classE0_object(void);
 u8 *Pool_take_classE0_object_at(s32 arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 void Pool_defer_class40_free(u8 *arg0);
-void func_800318D8(u8 *arg0);
-void func_80031988(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
 void Pool_defer_classC0_free(u8 *arg0);
 void Pool_defer_classE0_free(u8 *arg0);
 void func_800322A8(u8 *, s32, s32);

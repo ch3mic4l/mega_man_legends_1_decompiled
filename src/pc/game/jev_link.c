@@ -52,7 +52,7 @@ extern u8 Hud_work[];           /* the HUD block: six 0x24-byte rows (src/main/g
 extern u8 D_8009F108[];           /* the pool of 16 records of 0x3C0 (the spawn list's kind-0x20 entries), as main declares it */
 extern u32 Pool_class20_in_use;            /* its in-use bits (bit 31 - n: record n), as main declares it */
 extern u8 Pool_class40_records[];           /* the big-actor pool, 4 records of 0x5A4 (src/main/pool_alloc.c), as main declares it */
-extern u8 Pool_class60_records[];           /* m7-segroute62: the pool of 32 records of 0x10C (func_80031518; the arena boss's kind-0x30 shots) */
+extern u8 Pool_class60_records[];           /* m7-segroute62: the pool of 32 records of 0x10C (Pool_take_class60_actor; the arena boss's kind-0x30 shots) */
 extern u8 Pool_child_effect_records[];           /* m7-segroute62: the pool of 16 records of 0x10C (Pool_take_child_effect_slot) */
 extern u32 Pool_class60_in_use, Pool_child_effect_in_use; /* their in-use bits (bit 31 - n: record n) */
 extern u32 Pool_class40_in_use;            /* its in-use bits, as main declares it */

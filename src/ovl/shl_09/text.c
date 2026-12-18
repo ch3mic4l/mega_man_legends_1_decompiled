@@ -33,8 +33,8 @@ void Shl09_dispatch_attached_state(StgFx *header) {
 }
 
 void Shl09_copy_attachment_position(StgRec *rec);
-s32 func_8001A050(s32 arg0, StgPos *arg1);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+s32 Sound_queue_command_at(s32 arg0, StgPos *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void Shl09_update_attachment_matrix(StgRec *);
 void Shl09_register_flying_collision(StgRec *rec);
 void Shl09_calculate_forward_step(s16 *out, s32 length);
@@ -42,8 +42,8 @@ extern u8 Shl09_collision_bounds[];
 extern u8 D_800B5578[];
 
 /* Sets the word f78 to the address of Shl09_collision_bounds, clears the words at +0xBC, fC0, fC4 and +0xC8, ORs 6 into f00 and 0x20 into f06,
- * calls Nearobj_mask_clear(f0D) and Shl09_copy_attachment_position, copies fix to fix2 and pos to pos2, sets fB4 = 0x02808080, calls func_8002F9C4
- * (record, record + 3), Shl09_update_attachment_matrix and func_8001A050(0x12E, &pos), then sets f0F = 0xD, f0E = 0 and f08 = 1. */
+ * calls Nearobj_mask_clear(f0D) and Shl09_copy_attachment_position, copies fix to fix2 and pos to pos2, sets fB4 = 0x02808080, calls Table_lookup_entry_stage
+ * (record, record + 3), Shl09_update_attachment_matrix and Sound_queue_command_at(0x12E, &pos), then sets f0F = 0xD, f0E = 0 and f08 = 1. */
 /* Initializes an effect at the player attachment position and copies its motion history.
  * Builds its player-relative matrix and collision entry, queues the sound and starts a 13-frame timer.
  * Runs as state 0 of the first effect mode.
@@ -61,9 +61,9 @@ void Shl09_initialize_attached_effect(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->fB4 = 0x02808080;
-    func_8002F9C4((u8 *)rec, (u8 *)rec + 0x3);
+    Table_lookup_entry_stage((u8 *)rec, (u8 *)rec + 0x3); /* PS1-layout */
     Shl09_update_attachment_matrix(rec);
-    func_8001A050(0x12E, &((StgMove *)rec)->pos);
+    Sound_queue_command_at(0x12E, &((StgMove *)rec)->pos);
     rec->f0F = 0xD;
     rec->f0E = 0;
     rec->f08 = 1;
@@ -139,7 +139,7 @@ STATIC_ASSERT(STG_OFF(Shl09MatrixRec, fBC) == 0xBC, shl09_matrix_off_bc);
  * Its rotation (+0x54) is the facing of
  * Camera_get_shot_pitch, the player's rot.y and 0x680, turned into the matrix +0x8C (scale 0x200); the heading step (+0x44) is Shl09_calculate_forward_step with length 0x32;
  * the position +0x14 comes from D_800B5578 and is copied to +0xAC, +0x1C (as 16.16), +0x34 and +0x2C; the mode word +0xB4; then the model
- * (func_8002F9C4), the near-object entry (Shl09_register_flying_collision), counter +0xE = 4, state 1 and the timer +0xF = the player's table value (slot 9) / 50. */
+ * (Table_lookup_entry_stage), the near-object entry (Shl09_register_flying_collision), counter +0xE = 4, state 1 and the timer +0xF = the player's table value (slot 9) / 50. */
 /* Initializes a flying effect at the player attachment position using current aim and yaw.
  * Builds its matrix, forward velocity and collision entry; the player's slot-9 value sets lifetime.
  * Runs as state 0 of the flying mode. */
@@ -183,7 +183,7 @@ void Shl09_initialize_flying_effect(StgRec *rec) {
     ((StgMove *)rec)->fix2 = ((StgMove *)rec)->fix;
     ((StgMove *)rec)->pos2 = ((StgMove *)rec)->pos;
     rec->fB4 = 0x02808080;
-    func_8002F9C4((u8 *)rec, (u8 *)rec + 0x3); /* PS1-layout */
+    Table_lookup_entry_stage((u8 *)rec, (u8 *)rec + 0x3); /* PS1-layout */
     Shl09_register_flying_collision(rec);
     rec->f0E = 4;
     lifetime_value = Weapon_get_slot_range(D_800B51B0, 9);

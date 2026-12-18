@@ -7,12 +7,12 @@
  *     else sh 0x240 and sb 5; sh 22 to +0x4C, sh 0 to +0x48, sh 1 to +0xC4) and fall into 1; 1 = the body; any other = straight to the tail.
  *   - body: t = table (+0xF reread) + lh +0xC4 * 8; St03_route_waypoint_vector = {lhu t.x, 0, lhu t.z}; turn = func_80031BEC(rec + 0x14, St03_route_waypoint_vector,
  *     lh +0x56, 32); sh turn * 4 to +0x48, sh (turn << 19) >> 20 (logical) to +0x58, sh (lhu +0x56 + turn) & 0xFFF to +0x56;
- *     func_8002FEA4(rec, lh +0x44, 0, lh +0x48). Then (after the call) w = (s16)lhu t.w, h = (s16)lhu t.h:
+ *     Actor_move_by_heading(rec, lh +0x44, 0, lh +0x48). Then (after the call) w = (s16)lhu t.w, h = (s16)lhu t.h:
  *     (u32)(lh +0x14 - (lh t.x - (w >> 1))) < (u32)w and the same for z (+0x18, t.z, h), both unsigned: when lh +0xC4 == lbu St03_route_last_waypoint,
  *     +0xBC |= 1 and +0x44, +0x46, +0x48, +0x54, +0x58 = 0; then +0xC4 += 1. St03_route_waypoint_vector.vx -= lhu +0x14, .vz -= lhu +0x18 (halfword
  *     stores, reloaded after the calls); s = (s16)dx * (s16)dx + (s16)dz * (s16)dz; s >= 0x4001: when lh +0x44 < 800, +0x44 += lhu +0x4C;
  *     else when lh +0x44 >= 353, +0x44 -= lhu +0x4C.
- *   - tail: when (lhu scratch +2 & 3) == 0, up to 4 times: p = func_80031618() (NULL ends); p[0] = 1, p[2] = 0x83, p[3] = 1;
+ *   - tail: when (lhu scratch +2 & 3) == 0, up to 4 times: p = Pool_take_small_effect() (NULL ends); p[0] = 1, p[2] = 0x83, p[3] = 1;
  *     St03_route_effect_pos = the 8 bytes at +0x14, St03_route_effect_fix = the 16 bytes at +0x1C; off = i * 8 + (lhu +0xBE & 3) * 32;
  *     Position_add_rotated_offset(St03_route_effect_pos, St03_route_effect_fix, lh +0x56, lh St03_route_effect_offsets[off], [off + 2], [off + 4]);
  *     p halfwords +0x1C, +0x1E, +0x20 = St03_route_effect_pos's three halfwords (reloaded after the call).
@@ -39,7 +39,7 @@ void st03__Stg_follow_waypoint_route(StgRec *rec);
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80031BEC, func_80031BEC), "turn hook type");
 
 #define O_REC 0x001F0000u /* the record passed in */
-#define O_FX 0x001F1000u  /* the effect slots func_80031618 hands out, 0x40 apart */
+#define O_FX 0x001F1000u  /* the effect slots Pool_take_small_effect hands out, 0x40 apart */
 #define O_TABB 0x00117274u /* St03_route_waypoints */
 #define O_TABA 0x001172A4u /* St03_route_mask40_waypoints */
 #define O_OFFS 0x001172CCu /* St03_route_effect_offsets: the trail offsets */
@@ -400,7 +400,7 @@ void functest_st03_Stg_follow_waypoint_route(void) {
     for (k = 0; k < PS1_RAM_SIZE; k++)
         pat_ram[k] = (u8)nx();
     ft_hook_func_80031BEC = h_turn;
-    ft_hook_func_8002FEA4 = h_move;
+    ft_hook_Actor_move_by_heading = h_move;
     ft_hook_debris = h_alloc;
     ft_hook_Position_add_rotated_offset = h_pos;
     for (i = 0; i < 800; i++) {
@@ -423,7 +423,7 @@ void functest_st03_Stg_follow_waypoint_route(void) {
         FT_CHECK(wp_run(name));
     }
     ft_hook_func_80031BEC = NULL;
-    ft_hook_func_8002FEA4 = NULL;
+    ft_hook_Actor_move_by_heading = NULL;
     ft_hook_debris = old_debris;
     ft_hook_Position_add_rotated_offset = NULL;
     /* every branch of the asm both ways (6: a rectangle with one side negative as s16, 16..19: each trail row; once only) */

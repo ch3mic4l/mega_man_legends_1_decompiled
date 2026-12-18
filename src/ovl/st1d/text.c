@@ -35,13 +35,13 @@ extern s8 D_800B55FE[];
 extern s8 D_800C1B61[];
 extern s8 D_800C356D[];
 void Backdrop_load_layers(u32 *tab);
-void func_8002EA50(u8 *, s32);
+void Stage_spawn_entry_list(u8 *, s32);
 void Scene_apply_environment(u8 *, u8 *);
 void Map_overlay_select_stage_row(s32);
 
 /* Draw set-up of the title entry D_800C1B61 selects (st1d's copy of the family in the st0f..st1e overlays; the form is the one in st1e:Stg_entry_setup without the x byte pointer): the entry's
  * rectangle (include/ovl/stgrect.h) goes to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, after Backdrop_load_layers on the entry's list;
- * D_800B55FE is set to 1; then the spawn list (func_8002EA50), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_clear_entry_word follow. */
+ * D_800B55FE is set to 1; then the spawn list (Stage_spawn_entry_list), the block and record (Scene_apply_environment), Map_overlay_select_stage_row(0) and the controller's next step Stg_clear_entry_word follow. */
 /* PS1EXACT(M27/P5): STAGE_RECT_* uses a fixed game address and reads byte storage as a word. */
 void Stg_entry_setup(void) {
     s32 off;
@@ -67,7 +67,7 @@ void Stg_entry_setup(void) {
     extra = &St1d_entry_scratchpad50_words[D_800C1B61[0]];
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x48)) = off;
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = *extra;
-    func_8002EA50(PS1_P(u8, Subcity_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
+    Stage_spawn_entry_list(PS1_P(u8, Subcity_entry_spawn_lists[D_800C1B61[0]]), D_800C356D[0]);
     entry = D_800C1B61[0];
     Scene_apply_environment((u8 *)&Subcity_environment_blocks[Subcity_entry_environment_block_indices[entry] * 8], &Subcity_entry_environment_records[entry * 40]);
     Map_overlay_select_stage_row(0);
@@ -183,7 +183,7 @@ void St1d_init_actor_and_child(StgRec *actor) {
     actor->rot_x = 0;
     actor->rot_z = 0;
     actor->f00 |= 2;
-    func_8002F9C4((u8 *)actor, NULL);
+    Table_lookup_entry_stage((u8 *)actor, NULL);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0); /* f15E is set again below */
     actor->f08 = 1;
@@ -272,18 +272,18 @@ void St1d_step_damage_dispatch(StgRec *rec) {
                     sound_id = 0xA0;
                     sound_pos = &rec->pos;
                 }
-                func_8001A050(sound_id, sound_pos);
+                Sound_queue_command_at(sound_id, sound_pos);
             }
             rec->f15E = 0x7FFF;
         } else {
             if (fx->eff18.word & 0x00FFFFFF) { /* PS1-layout */
-                func_8001A050(0xA3, &rec->pos);
+                Sound_queue_command_at(0xA3, &rec->pos);
             }
             if (fx->eff28.word & 0x00FFFFFF) { /* PS1-layout */
-                func_8001A050(0xA3, &rec->pos);
+                Sound_queue_command_at(0xA3, &rec->pos);
             }
             if (fx->eff30.word & 0x00FFFFFF) { /* PS1-layout */
-                func_8001A050(0xA3, &rec->pos);
+                Sound_queue_command_at(0xA3, &rec->pos);
             }
         }
     } else if ((s8)rec->f0F != 0) {
@@ -291,16 +291,16 @@ void St1d_step_damage_dispatch(StgRec *rec) {
         rec->f0F = rec->f0F - 1;
     } else {
         if (fx->eff20.word & 0x00FFFFFF) {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
         if (fx->eff18.word & 0x00FFFFFF) {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
         if (fx->eff28.word & 0x00FFFFFF) {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
         if (fx->eff30.word & 0x00FFFFFF) {
-            func_8001A050(0xA3, &rec->pos);
+            Sound_queue_command_at(0xA3, &rec->pos);
         }
     }
     if ((fx->f5B != 2) && (rec->f0C & 0x40)) {
@@ -344,7 +344,7 @@ void St1d_step_damage_dispatch(StgRec *rec) {
         Position_add_rotated_offset(fx->pos, fx->fix, rec->f56 & 0xFFF, -0xB40, 0, 0);
         func_800341BC((u8 *)fx->pos, 0x46, 0, 0x8000, rec->f01, (u8 *)&fx->eff20, (s8)rec->f73 | 0x04080000, 0, 0);
         if (!(rec->f0C & 1) && (rec->fA6 & 2)) {
-            func_8001A050(0x1C3, &rec->pos);
+            Sound_queue_command_at(0x1C3, &rec->pos);
         }
     }
     func_80032488(rec);
@@ -413,7 +413,7 @@ void Stg_dispatch_f0B_handler(StgRec *rec) {
 extern u8 Subcity_path_row_kinds[];
 
 /* Per-frame step of the same kind of stage object as Stg_path_step_by_angle, walking the table rows by position (+0x14/+0x18 against the row's halfwords
- * at Subcity_path_row_x and Subcity_path_row_z) instead of by angle. It moves the object by func_8002FEA4 (offset +0x44 times 16), restarts animation 0 when the frame counter at
+ * at Subcity_path_row_x and Subcity_path_row_z) instead of by angle. It moves the object by Actor_move_by_heading (offset +0x44 times 16), restarts animation 0 when the frame counter at
  * +0x42C reaches 0x140 (counting from 0x100 to 0x140 otherwise), and, by the direction halfword at +0x64, takes the row's kind (byte 0, mode 0 or 1): once the
  * position has reached the row's, Stg_path_load_row_and_target loads the next row and the row index (+0x438), the byte at +9, the angle at +0x428 and the animation (1 or 4)
  * are set, while the flag at +0x52 of the group may instead flip the direction or move the row index to a fixed row. */
@@ -430,7 +430,7 @@ void Stg_path_step_by_position(StgRec *record) {
         return;
     }
     animated_actor = (StgRec *)func_80036294(path->f59);
-    func_8002FEA4((u8 *)record, (u32)(s32)record->vel_x << 4, 0, 0);
+    Actor_move_by_heading((u8 *)record, (u32)(s32)record->vel_x << 4, 0, 0);
     anim_frame = path->f42C;
     if (anim_frame == 0x140) {
         path->f42C = 0;
@@ -895,7 +895,7 @@ void St1d_path_start_link_wait(StgRec *rec) {
 }
 
 /* A step of an st1d stage record (rec): the byte at +0x43A names the object the step is waiting on. Without one (0xFF) the record's own touch flags
- * (fA6 bit 2: func_8001A050 sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6
+ * (fA6 bit 2: Sound_queue_command_at sound 0x1C4 at its position; bit 1: clears bit 1 of f0C) are handled and, once fA7 is -1, it starts animation 6
  * (func_800322A8) and advances its state. With one that is also the object bytes f0E / f0D name, the same flags are handled on that object
  * (func_80036294 looks it up) and, once its fA7 is -1, the record advances and the object gets bit 4 set and bit 3 cleared in its flag byte at +0xE.
  * With any other object the state just advances. What the object is is not read yet. */
@@ -906,7 +906,7 @@ void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
     id = rec->st1dFx.f5A;
     if (id == 0xFF) {
         if (rec->fA6 & 4) {
-            func_8001A050(0x1C4, &rec->pos);
+            Sound_queue_command_at(0x1C4, &rec->pos);
         }
         if (rec->fA6 & 1) {
             rec->f0C = rec->f0C & 0xFD;
@@ -919,7 +919,7 @@ void St1d_path_wait_link_fa7_then_advance(StgRec *rec) {
     } else if (((s8)rec->f0E == id) || (rec->f0D == id)) {
         target = (StgRec *)func_80036294(id);
         if (target->fA6 & 4) {
-            func_8001A050(0x1C4, &target->pos);
+            Sound_queue_command_at(0x1C4, &target->pos);
         }
         if (target->fA6 & 1) {
             target->f0E = target->f0E & 0xFD;
@@ -1146,7 +1146,7 @@ void Stg_link_wait_step(StgRec *rec) {
 }
 
 /* Step handler of a stage object that is linked to one other object by a byte at record +0x43A (0xFF: no link). Without a
- * link: when bit 8 of fA6 is set it plays sound 0x1C5 (func_8001A050) at the object's position and, once fA7 is -1, clears the
+ * link: when bit 8 of fA6 is set it plays sound 0x1C5 (Sound_queue_command_at) at the object's position and, once fA7 is -1, clears the
  * byte at +0x0A and the halfword at +0x42E, sets fAC to 1, clears bit 0 of f0C and calls func_800322A8(rec, 1, 0). With a link
  * that is the object's own f0D/f0E (as a signed byte) it does the same for the linked object: plays the sound at that
  * object's position, and when its byte +0xA7 is -1 clears its bit 0x20 of +0xE and then does the unlinking above, clearing
@@ -1160,7 +1160,7 @@ void Stg_path_step_clear_link(StgRec *record) {
 
     if (record->st1dFx.f5A == 0xFF) {
         if (record->fA6 & 8) {
-            func_8001A050(0x1C5, &record->pos);
+            Sound_queue_command_at(0x1C5, &record->pos);
         }
         if (record->fA7 == -1) {
             record->state = 0;
@@ -1172,7 +1172,7 @@ void Stg_path_step_clear_link(StgRec *record) {
     } else if (((s8)record->f0E == record->st1dFx.f5A) || (record->f0D == record->st1dFx.f5A)) {
         linked_actor = (StgRec *)func_80036294(record->st1dFx.f5A);
         if (linked_actor->fA6 & 8) {
-            func_8001A050(0x1C5, &linked_actor->pos);
+            Sound_queue_command_at(0x1C5, &linked_actor->pos);
         }
         if (linked_actor->fA7 == -1) {
             linked_actor->f0E = linked_actor->f0E & 0xDF;
@@ -1228,7 +1228,7 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
     s32 completion_marker;
 
     if (rec->fA6 & 8) {
-        func_8001A050(0x1C5, &rec->pos);
+        Sound_queue_command_at(0x1C5, &rec->pos);
     }
     completion_marker = rec->fA7;
     if (completion_marker == -1) {
@@ -1236,7 +1236,7 @@ void St1d_path_wait_link_fa7_then_anim_3(StgRec *rec) {
         if ((s8)rec->f0E == rec->st1dFx.f5A || rec->f0D == rec->st1dFx.f5A) {
             linked_record = (StgRec *)func_80036294(rec->st1dFx.f5A);
             if (linked_record->fA6 & 8) {
-                func_8001A050(0x1C5, &linked_record->pos);
+                Sound_queue_command_at(0x1C5, &linked_record->pos);
             }
             if (linked_record->fA7 == completion_marker) {
                 rec->anim_id = 3;
@@ -1355,7 +1355,7 @@ void St1d_step_burst_then_fade(StgRec *rec) {
                 point_index = Subcity_linked_actor_effect_point_offsets[sub->f52 & 7].idx;
                 row_index = sub->f52 & 7;
                 sub->f38 = Subcity_linked_actor_effect_point_offsets[row_index].pos;
-                fx = (StgFx *)func_80031618();
+                fx = (StgFx *)Pool_take_small_effect();
                 if (fx != NULL) {
                     fx->kind = 5;
                     fx->f2 = 0x80;
@@ -1463,7 +1463,7 @@ void Stg_obj_links_update(ObjHdr *h) {
     *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x13A)) = sub->f3C;
     Actor_pose_build_yaw((u8 *)obj);
     if (obj->f00 & 2) {
-        func_8002C8CC((u8 *)obj, 0x30, 0x200, 0);
+        Shadow_queue_actor((u8 *)obj, 0x30, 0x200, 0);
     }
     for (sub->f4C = 0; sub->f4C < 2; sub->f4C++) { /* the index lives in the record, as the asm tests memory each time */
         Subcity_child_step_saved_position = ((StgMove *)obj)->pos;
@@ -1474,7 +1474,7 @@ void Stg_obj_links_update(ObjHdr *h) {
         ((StgMove *)obj)->fix.y = (u32)(s32)((StgMove *)obj)->pos.y << 16;
         ((StgMove *)obj)->fix.z = (u32)(s32)((StgMove *)obj)->pos.z << 16;
         obj->f56 = (sub->f3C + obj->f56) & 0xFFF;
-        func_8002FEA4((u8 *)obj, 0, -0x200, Subcity_child_side_offsets[sub->f4C]);
+        Actor_move_by_heading((u8 *)obj, 0, -0x200, Subcity_child_side_offsets[sub->f4C]);
         /* the child is looked up again for each store: one shared pointer compiles to a different, shorter sequence */
         child = PS1_P(u8, sub->f44[sub->f4C]);
         *(u16 *)(child + 0x1C) = ((StgMove *)obj)->pos.x; /* PS1-layout */
@@ -1501,7 +1501,7 @@ typedef struct {
 } St1dLinks;
 PS1_LAYOUT(St1dLinks, 8);
 
-/* First-mode handler of a stage record: func_8002F9C4, the scale, colour and group constants, Chase_init on +0x34C with byte 0xF of
+/* First-mode handler of a stage record: Table_lookup_entry_stage, the scale, colour and group constants, Chase_init on +0x34C with byte 0xF of
  * its kind row (D_80098844[f02]), and three records found by func_80036294 (by f0D, then by the first one's bytes +0xD and +0xE) stored
  * at +0x368, +0x36C and f370. f6E/fB0/fB2 = the row's byte 8 * 0x10, f78 = St1d_linked_object_ground_probe_vector, mode 1, animation 0. The records are not known. */
 void Stg_obj_init_links(StgRec *obj) {
@@ -1515,7 +1515,7 @@ void Stg_obj_init_links(StgRec *obj) {
     STG_SET_HALF_PAIR(obj->vel_x, obj->vel_y, 0, 0);
     STG_SET_HALF_PAIR(obj->vel_z, obj->f4A, 0, 0);
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, 0);
+    Table_lookup_entry_stage((u8 *)obj, 0);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0); /* f15E is set again below */
     obj->f328 = 0x26;

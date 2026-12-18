@@ -26,9 +26,9 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_800318D8(u8 *arg0);
-void func_80031988(u8 *arg0);
-void func_80031824(u8 *arg0);
+void Pool_defer_class60_free(u8 *arg0);
+void Pool_release_small_effect(u8 *arg0);
+void Pool_defer_class20_free(u8 *arg0);
 extern u8 St03_pool_20_handler_rows[];
 extern u8 St03_pool_40_handler_rows[];
 extern u8 St03_pool_60_handlers[];
@@ -105,7 +105,7 @@ void St03_init_skip_52A_scene_scripts_and_actors(StgHdlRec *scene);
 void Stg_run_row_handler_b(StgHdlRec *scene);
 void func_800322A8(u8 *, s32, s32);
 void func_80032488(void *);
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void Stg_face_near_obj_step(StgRec *);
 extern u32 St03_roamer_frame_handlers[];
 extern u16 Game_stage;
@@ -209,11 +209,11 @@ extern SVECTOR St03_forest_script_walk_target;
 extern s16 D_801170A8;
 void Stg_forest_script_walk_on_cue(StgRec *rec);
 extern s32 St03_dialog_actor_reach_box;
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *arg0, s32 arg1, s32 arg2);
 s32 func_80048E6C(u8 *rec);
 void St03_init_dialog_actor_on_floor(StgRec *rec);
-void func_8001F158(void);
+void Scene_advance_script_record(void);
 extern u8 D_800C4C48[];
 extern u8 D_800C4C51;
 extern u32 Scene_slot_actors[]; /* main's table of actor addresses */
@@ -271,7 +271,7 @@ void Stg_step_forest_dialog_partner(u8 *rec) {
         if (D_80098A58 & 0x08000000) {
             break;
         }
-        func_8001F158();
+        Scene_advance_script_record();
         obj->f08 += 1;
         break;
     case 8:
@@ -292,7 +292,7 @@ void Stg_step_forest_dialog_partner(u8 *rec) {
     func_80051B68((u8 *)obj, 1, -1, 0);
 }
 
-/* Case 0 of Stg_step_forest_dialog_partner: sets up the actor: turn step f64 = 0x80, mask 0x02 of f00, the model (func_8002F9C4 with
+/* Case 0 of Stg_step_forest_dialog_partner: sets up the actor: turn step f64 = 0x80, mask 0x02 of f00, the model (Table_lookup_entry_stage with
  * &f03), scale and colour 0x4210, stands it on the floor (func_80048E6C into pos.y and the fixed-point f20), then animation 0
  * and f09 = 0. Same family as st04 St04_init_north_gate_camera_actor and St04_init_north_gate_tutorial_actor (relocation-masked match); St04_init_talk_npc is this set-up plus an f10 table. */
 void St03_init_forest_dialog_partner(StgRec *rec) {
@@ -300,7 +300,7 @@ void St03_init_forest_dialog_partner(StgRec *rec) {
 
     rec->f64 = 0x80;
     rec->f00 |= 2;
-    func_8002F9C4((u8 *)rec, &rec->f03);
+    Table_lookup_entry_stage((u8 *)rec, &rec->f03);
     rec->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f15E = 0x4210;
@@ -342,12 +342,12 @@ void Stg_init_fixed_position_object(StgRec *object) {
     motion->fix.x = motion->fix2.x = (u32)motion->pos.x << 0x10;
     motion->fix.z = motion->fix2.z = (u32)motion->pos.z << 0x10; /* z before y (Q3); in x, y, z order 6 lines differ (score 30) */
     motion->fix.y = motion->fix2.y = (u32)motion->pos.y << 0x10;
-    func_8002F9C4((u8 *)object, &object->f03);
+    Table_lookup_entry_stage((u8 *)object, &object->f03);
     func_800322A8((u8 *)object, 0, 0);
     object->f08 = object->f08 + 1;
 }
 
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 void func_80051B68(u8 *, s32, s32, u32);
 
@@ -360,11 +360,11 @@ void St03_trigger_north_forest_scene(StgRec *actor) {
         actor->f08 = actor->f08 + 1;
     }
     func_80032488(actor);
-    func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+    Shadow_queue_actor((u8 *)actor, 0x30, 0x200, 0);
     func_80051B68((u8 *)actor, 1, -1, 0);
 }
 
-s32 func_8001A050(s32, StgPos *);
+s32 Sound_queue_command_at(s32, StgPos *);
 
 /* After scene 0x1F starts, moves the actor along its heading and samples
  * ground height. While moving, plays cue 0x10D every eight ticks.
@@ -374,9 +374,9 @@ void Stg_step_forest_actor_footsteps(StgRec *actor) {
 
     if (actor->vel_x != 0) {
         if (!(*(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2)) & 7)) {
-            func_8001A050(0x10D, &actor->pos);
+            Sound_queue_command_at(0x10D, &actor->pos);
         }
-        func_8002FEA4((u8 *)actor, actor->vel_x, 0, 0);
+        Actor_move_by_heading((u8 *)actor, actor->vel_x, 0, 0);
         ground_y = func_80048E6C((u8 *)actor);
         actor->pos.y = ground_y;
         actor->f20 = (u32)ground_y << 16;
@@ -389,7 +389,7 @@ void Stg_step_forest_actor_footsteps(StgRec *actor) {
         func_800322A8((u8 *)actor, (s8)actor->f0E, 0);
         actor->f0D = 0;
     }
-    func_8002C8CC((u8 *)actor, 0x30, 0x200, 0);
+    Shadow_queue_actor((u8 *)actor, 0x30, 0x200, 0);
 }
 
 extern u32 St03_north_forest_scene_actor_handlers[];
@@ -409,7 +409,7 @@ typedef void StgFnV1(StgRec *, s32);
 extern u32 St03_actor_slot_handlers[];
 
 /* Per-frame update: copies 8 bytes from +0x14 to +0x2C, fix to fix2 (all four words) and 8 bytes from +0x54 to +0x5C, calls the handler that the table
- * St03_actor_slot_handlers holds at f03 (second argument fix.w), and with f00 mask 0x02 set func_8002C8CC(rec, 0xC, 0x200, 0).
+ * St03_actor_slot_handlers holds at f03 (second argument fix.w), and with f00 mask 0x02 set Shadow_queue_actor(rec, 0xC, 0x200, 0).
  * Entry of the kind table St03_pool_20_kind_10_subhandlers: keeps last frame's position, runs the handler row entry at the byte +3, draws the shadow with flag 2. */
 void Stg_actor_slot_run(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
@@ -425,12 +425,12 @@ void Stg_actor_slot_run(ObjHdr *h) {
     m->rot2 = m->rot;
     PS1_FN(StgFnV1, St03_actor_slot_handlers[rec->f03])(rec, fix_w);
     if (rec->f00 & 2) {
-        func_8002C8CC((u8 *)rec, 0xC, 0x200, 0);
+        Shadow_queue_actor((u8 *)rec, 0xC, 0x200, 0);
     }
 }
 
 extern u8 St03_talk_npc_collision_bounds[];
-/* Init of a stage object (not known): f54/f58 = 0, f64 = 0x40, mask 0x02 of f00, func_8002F9C4, the scale words and colour 0x4210,
+/* Init of a stage object (not known): f54/f58 = 0, f64 = 0x40, mask 0x02 of f00, Table_lookup_entry_stage, the scale words and colour 0x4210,
  * f78 = St03_talk_npc_collision_bounds; pos.y and the 16.16 f20 take the height func_80048E6C gives; f360 = 0xA, f44 = 0x80, f354.x = 0x80; the work fields (sub,
  * f350/f352, f362/f364, f6E, fB0, fB2, f10, f74, f46, f48, f09, f0C) are cleared. Same asm in st03, st0a, st0c and st10 (family F92).
  * Called by Stg_talk_npc_step (f08 0) and the overlay's other NPC states: the talking NPC's shared set-up (ground height, scale, colour, f78 row). */
@@ -442,7 +442,7 @@ void Stg_talk_npc_setup(u8 *rec) {
     obj->rot_z = 0;
     obj->f64 = 0x40;
     obj->f00 |= 2;
-    func_8002F9C4((u8 *)obj, NULL);
+    Table_lookup_entry_stage((u8 *)obj, NULL);
     obj->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(obj, 0x200, 0);
     obj->f15E = 0x4210;

@@ -76,9 +76,9 @@ void Stg_dispatch_and_queue_contact(u8 *rec) {
     Hit_queue_target(rec);
 }
 
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void Shl_update_effect_contact(ShlFxRec *rec, s32 flags);
-s32 func_8001A050(s32 id, StgPos *pos);
+s32 Sound_queue_command_at(s32 id, StgPos *pos);
 extern u8 Shl0b_collision_bounds[0xC];
 
 /* Handler 0 clears the SHL effect's near-object mask, stores the address of Shl0b_collision_bounds at +0x78 and sets
@@ -155,9 +155,9 @@ void Shl_initialize_timed_effect(u8 *effect_ptr) {
     } else {
         effect->fB4 = 0x808080;
     }
-    func_8002F9C4((u8 *)effect, NULL);
+    Table_lookup_entry_stage((u8 *)effect, NULL);
     Shl_update_effect_contact((ShlFxRec *)effect, 0x4000);
-    func_8001A050(0x132, &((StgMove *)effect)->pos);
+    Sound_queue_command_at(0x132, &((StgMove *)effect)->pos);
     effect->f08 = 1;
 }
 
@@ -281,7 +281,7 @@ void Shl_update_timed_effect(u8 *fx) {
         pad = *(u16 *)MEMMAP_PTR(SCRATCHPAD(0x2));
         if (pad & 2) {
             if (pad & 1) {
-                func_8001A050(0x133, pos);
+                Sound_queue_command_at(0x133, pos);
             }
             effect->fB4 = 0xE0E0E0;
         } else if (tail->alternate != 0) {
@@ -315,12 +315,12 @@ void Shl_update_effect_contact(ShlFxRec *rec, s32 flags) {
     rec->fC8 = 0;
 }
 
-/* Takes a record from func_80031618; if there is one: kind = 5, f2 = 0x80, f3 = 2, f0C = 1, f0E = 1,
+/* Takes a record from Pool_take_small_effect; if there is one: kind = 5, f2 = 0x80, f3 = 2, f0C = 1, f0E = 1,
  * f0D = Shl_ending_effect_variants[fD0 of the SHL record], and the 8 bytes at +0x14 of the SHL record are copied to its f38. */
 void Shl_spawn_ending_effect(u8 *rec) {
     StgFx *fx;
 
-    fx = (StgFx *)func_80031618();
+    fx = (StgFx *)Pool_take_small_effect();
     if (fx != NULL) {
         fx->kind = 5;
         fx->f2 = 0x80;

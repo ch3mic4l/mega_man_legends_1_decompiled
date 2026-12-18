@@ -1,8 +1,8 @@
 /* DATA-OK: patterned synthetic record; offsets and words read from the asm.
- * Asm 80101350 (twin 801016EC, same asm): when byte +8 is 0, calls func_8002F9C4(rec, NULL),
+ * Asm 80101350 (twin 801016EC, same asm): when byte +8 is 0, calls Table_lookup_entry_stage(rec, NULL),
  * stores 0x02000200 at +0x158 and 0x42100200 at +0x15C, calls func_800322A8(rec, 1, 0),
- * then reloads byte +8 and bumps it. Always: func_80030150(rec+0x1C, rec+0x14), func_80032488(rec),
- * then reads byte +0 and, if bit 2 is set, calls func_8002C8CC(rec, 0x32, 0x2AB, 0). */
+ * then reloads byte +8 and bumps it. Always: Math_round_fixed_to_s16(rec+0x1C, rec+0x14), func_80032488(rec),
+ * then reads byte +0 and, if bit 2 is set, calls Shadow_queue_actor(rec, 0x32, 0x2AB, 0). */
 #include "functest.h"
 #include "wraps.h"
 #include "common.h"

@@ -48,9 +48,9 @@ void functest_st05_Stg_award_a_turn(void){
     static const u8 vals[]={0,1,7,8,47,48,63,64,127,128,255};
     unsigned st,x,y,d,e,flag,i;u8 initial[SIZE];
     u8 *saved=malloc(PS1_RAM_SIZE);
-    FtSound *os=ft_hook_func_8001A050;FtRotY *oz=ft_hook_RotMatrixZ,*oy=ft_hook_RotMatrixY;FtGenHook *og=ft_gen_hook;
+    FtSound *os=ft_hook_Sound_queue_command_at;FtRotY *oz=ft_hook_RotMatrixZ,*oy=ft_hook_RotMatrixY;FtGenHook *og=ft_gen_hook;
     FT_CHECK(saved!=NULL);if(!saved)return;memcpy(saved,ps1ram,PS1_RAM_SIZE);
-    ft_hook_func_8001A050=sound;ft_hook_RotMatrixZ=rz;ft_hook_RotMatrixY=ry;ft_gen_hook=post;
+    ft_hook_Sound_queue_command_at=sound;ft_hook_RotMatrixZ=rz;ft_hook_RotMatrixY=ry;ft_gen_hook=post;
     memcpy(ps1ram+0x1376c0,table,sizeof table);
     for(st=0;st<7;st++)for(x=0;x<11;x++)for(y=0;y<11;y++)for(d=0;d<3;d++)for(e=0;e<3;e++)for(flag=0;flag<2;flag++)for(mutate=0;mutate<2;mutate++){
         for(i=0;i<SIZE;i++)model[i]=(u8)(i*73+x*19+y);
@@ -78,6 +78,6 @@ void functest_st05_Stg_award_a_turn(void){
         memcpy(ps1ram+REC,initial,SIZE);st05__Stg_award_a_turn((StgRec *)(ps1ram+REC));
         FT_CHECK(cursor==count);FT_CHECK(!memcmp(ps1ram+REC,model,SIZE));
     }
-    ft_hook_func_8001A050=os;ft_hook_RotMatrixZ=oz;ft_hook_RotMatrixY=oy;ft_gen_hook=og;
+    ft_hook_Sound_queue_command_at=os;ft_hook_RotMatrixZ=oz;ft_hook_RotMatrixY=oy;ft_gen_hook=og;
     memcpy(ps1ram,saved,PS1_RAM_SIZE);free(saved);
 }

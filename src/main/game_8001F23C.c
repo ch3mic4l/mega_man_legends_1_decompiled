@@ -116,7 +116,7 @@ s32 Stage_main_step(void) {
 extern s8 D_800C356C[]; /* beyond the gp window: an incomplete array only so the NON_MATCHING build links */
 extern u8 D_800C4C48[];
 extern u32 Stage_overlay_entry_handlers[]; /* per stage: PS1 code address of the stage's step */
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 void Pool_flush_pending_frees(void);
 void Stage_reset_low_work(void);
 void Hit_queues_reset(void);
@@ -143,7 +143,7 @@ s32 Stage_enter_selected_area(void) {
         }
         Stage_sync_player_sounds();
         Cd_yield_until_idle(0);
-        func_8002EE90(0x3FE, 0x80);
+        Pool_apply_flags(0x3FE, 0x80);
         Pool_flush_pending_frees();
     }
     PS1_FN(StepFn, Stage_overlay_entry_handlers[stage])();

@@ -4,12 +4,12 @@
  *   state 0: s16 f44 = f46 = 0x200; s16 +0x364 = 0x18; s16 +0x368 = 0; s16 +0x366 = 0; s16 f56 = (u16)D_800B5206 (stored in the delay slot of the call); func_800322A8(rec, 4, 0);
  *      byte +0xB = 0; byte +9 += 1 (read again); falls into state 1.
  *   state 1: if the word at +0x354 has the bit 0x2000000: pos (8 bytes at +0x14) = pos2 (+0x2C), fix (16 bytes at +0x1C) = fix2 (+0x34); if the byte at +0xAC is not 0: func_800322A8(rec, 0, 0),
- *      byte +0xB = 0; leaves. Otherwise: func_8002FEA4(rec, (s16)f44, 0, 0); hit = func_8004B414(rec); if hit != 0: Contact_reflect_speed(rec + 0x44, hit); the damper: spd = (s16)f44,
+ *      byte +0xB = 0; leaves. Otherwise: Actor_move_by_heading(rec, (s16)f44, 0, 0); hit = func_8004B414(rec); if hit != 0: Contact_reflect_speed(rec + 0x44, hit); the damper: spd = (s16)f44,
  *      dec = (s16)+0x364: when |dec| < |spd|, f44 = spd - dec for spd >= 0 and spd + dec otherwise; else (|dec| >= |spd|) +0x364 = 0 and f44 = 0; when Math_distance_3s16_rec(rec + 0x14, rec + 0x36C)
  *      is above 0x1000: the same pos and fix copies; Stg_walker_fall_to_ground(rec, hit); when (s8)byte +0xA7 is negative: func_800322A8(rec, 0, 0), f48 = f46 = f44 = 0, byte +8 = 1, byte +9 = 0, byte +0xB = 0.
  *   every other state: nothing.
  *
- * Expectations. (1) `model()`: the asm above in its order on ps1ram, the callees func_800322A8 (the generic hook `ft_gen_hook`), func_8002FEA4, func_8004B414 and func_80048E6C (own hooks of the
+ * Expectations. (1) `model()`: the asm above in its order on ps1ram, the callees func_800322A8 (the generic hook `ft_gen_hook`), Actor_move_by_heading, func_8004B414 and func_80048E6C (own hooks of the
  * wraps.h; the last one is reached through the real Stg_walker_fall_to_ground) as **recording doubles** (test doubles of pc_functest only): one log record per call (callee, arguments with pointers as RAM
  * offsets, a snapshot of the record and the player at the call). Contact_reflect_speed, Math_distance_3s16_rec and Stg_walker_fall_to_ground run for real, in the model and in the C. The C's call log, and the whole of
  * ps1ram and the scratchpad afterwards, must equal the model's. (2) By construction (independent of the model): the event sequence and the fields each path leaves, the distance test on the
@@ -61,7 +61,7 @@ s32 Math_distance_3s16_rec(u8 *a, u8 *b);
 #define O_TGT 0x36Cu
 #define NFLAW 27
 #define MAXCALL 8
-#define K_MOVE 190 /* the log kind of func_8002FEA4 (own hook) */
+#define K_MOVE 190 /* the log kind of Actor_move_by_heading (own hook) */
 #define K_PROBE 191 /* func_8004B414 */
 #define K_HEIGHT 192 /* func_80048E6C */
 
@@ -308,7 +308,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
     memcpy(keep_scr, g_scratch, PS1_SCRATCH_SIZE);
 
     ft_gen_hook = gen;
-    ft_hook_func_8002FEA4 = hmove;
+    ft_hook_Actor_move_by_heading = hmove;
     ft_hook_func_8004B414 = hprobe;
     ft_hook_func_80048E6C = hheight;
     model(&mlog, 0);
@@ -402,7 +402,7 @@ static int run_case(const char *what, const char *fn, StepFn *step, u32 seed, un
                 seen[f]++;
         }
     ft_gen_hook = NULL;
-    ft_hook_func_8002FEA4 = NULL;
+    ft_hook_Actor_move_by_heading = NULL;
     ft_hook_func_8004B414 = NULL;
     ft_hook_func_80048E6C = NULL;
     return ok;

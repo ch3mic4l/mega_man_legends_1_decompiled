@@ -5,7 +5,7 @@
  *   - v1 = lbu 0xAC, a1 = lbu 0x74, halfword 0x15E = 0x4210, byte 0xAD = v1, byte 0x75 = a1 (in the delay slot of the jal); Stg_take_hit_knock_back(rec);
  *   - v0 = lb 0xC (read after the call): when it is nonzero s1 = rec + 0x4E0 and v0 = func_8003648C(s1, rec), else v0 = 1; word 0x4F0 = v0;
  *   - the handler: the word St13_actor_chaser_mode_handlers + 4 * lbu 9 (read after the above), a code address, is called with rec;
- *   - v1 = lbu 8 (after the handler): when it is not 2: Stg_actor_chaser_check_wall_and_ground(rec), Stg_actor_queue_hit_test(rec), then lbu 0 (after both) & 2: func_8002C8CC(rec, 0x118, 0x200, 0).
+ *   - v1 = lbu 8 (after the handler): when it is not 2: Stg_actor_chaser_check_wall_and_ground(rec), Stg_actor_queue_hit_test(rec), then lbu 0 (after both) & 2: Shadow_queue_actor(rec, 0x118, 0x200, 0).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, the callees as **recording doubles** (wraps.h: the generic hook `ft_gen_hook`; test doubles of pc_functest only) and
  * the handler a native function the table address resolves to (the r4 function table): one log record per call (callee, arguments as RAM offsets, a snapshot of the record at the call), then the

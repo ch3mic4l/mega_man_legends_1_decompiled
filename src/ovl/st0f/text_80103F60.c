@@ -19,7 +19,7 @@ s16 Stg_near_move_speed(StgRec *, s32);
 void Moji_work_stop_all(void);
 s32 func_80053A08(s32, s32);
 extern s8 D_800C1B10;
-void func_80031824(u8 *rec);
+void Pool_defer_class20_free(u8 *rec);
 extern s8 D_800B5320;
 extern s32 St0f_pool_20_handler_rows;
 extern s32 St0f_pool_40_handler_rows;
@@ -149,11 +149,11 @@ void Stg_near_mode8_face_end(StgRec *r);
 extern u32 D_800B5334;
 void Stg_near_selected_mode_set(StgRec *r);
 extern u8 St0f_near_walk_speeds[];
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 void func_80032488(void *rec);
 extern u32 St0f_player_turn_sequence_states[];
 void Stg_state_dispatch_frame_update(ObjHdr *h);
-void func_8002F9C4(u8 *arg0, u8 *arg1);
+void Table_lookup_entry_stage(u8 *arg0, u8 *arg1);
 void func_800322A8(u8 *rec, s32 anim_id, s32 entry_idx);
 s32 func_80048E6C(u8 *rec);
 extern s32 St0f_turn_sequence_actor_reach_box;
@@ -212,7 +212,7 @@ void Stg_talk_npc_step_via_request(StgRec *r) {
 }
 
 /* Same switch as Stg_talk_npc_step_via_request with differences: case 2 passes 1 as the last argument of Player_post_request; case 3 waits for D_80098A58 to have no 0x08000000 mask instead of D_800987B0[0] == 0;
- * case 4 also sets f03 = 0 and calls func_8001DA8C(0x204). */
+ * case 4 also sets f03 = 0 and calls Sce_flag_set(0x204). */
 void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
     s32 turn;
@@ -251,7 +251,7 @@ void St0f_step_npc_face_player_set_flag_204(StgRec *r) {
             pl->f00 |= 2;
             r->f08 = 1;
             r->f03 = 0;
-            func_8001DA8C(0x204);
+            Sce_flag_set(0x204);
         }
         break;
     }
@@ -298,9 +298,9 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
         if (Camera_is_blending() == 0) {
             player->fBD &= 0xBF;
             player->f00 |= 2;
-            func_8001DA8C(0x223);
-            func_8001DA8C(0x214);
-            func_8001DA8C(0x24C);
+            Sce_flag_set(0x223);
+            Sce_flag_set(0x214);
+            Sce_flag_set(0x24C);
             Sce_flag_select_in_group(0x2E3);
             D_800C1B88 = 1;
             Scene_add_fade_step(0xA);
@@ -312,7 +312,7 @@ void Stg_step_city_hall_message_21(StgRec *actor) {
     func_80051B68((u8 *)actor, 1, -1, 0);
 }
 
-/* Init: f56 = 0xC00; f54 = 0; f58 = 0; f64 = 0x80; f48, f46 and f44 = 0; f00 |= 2; func_8002F9C4(r, 0); f158 = 0x1D701D7; the word at f15C = 0x1D7; f15E = 0x4210; f78 = 0;
+/* Init: f56 = 0xC00; f54 = 0; f58 = 0; f64 = 0x80; f48, f46 and f44 = 0; f00 |= 2; Table_lookup_entry_stage(r, 0); f158 = 0x1D701D7; the word at f15C = 0x1D7; f15E = 0x4210; f78 = 0;
  * v = func_80048E6C(r): pos.y = (s16)v and f20 = v << 16; f6E, fB0 and fB2 = 0; f10 = the address of St0f_talk_npc_reach_box; Sce_flag_clear(0x223); func_800322A8(r, 0, 0); f09 = 0. */
 void St0f_init_talk_npc(StgRec *r) {
     s32 v;
@@ -325,7 +325,7 @@ void St0f_init_talk_npc(StgRec *r) {
     r->vel_y = 0;
     r->vel_x = 0;
     r->f00 |= 2;
-    func_8002F9C4((u8 *)r, 0);
+    Table_lookup_entry_stage((u8 *)r, 0);
     r->scale_xy = 0x1D701D7;
     STG_SET_SCALEZ_COLOUR(r, 0x1D7, 0);
     r->f15E = 0x4210;
@@ -381,7 +381,7 @@ s32 Stg_select_city_hall_dialogue(void) {
 
     message = 0x23;
     if (Sce_flag_test(0x222U) == 0) {
-        func_8001DA8C(0x222U);
+        Sce_flag_set(0x222U);
         return 0x22;
     }
     /* the callee returns a byte: the mask is kept (dropping it changes 10 lines, 472 -> 468 bytes) */
@@ -396,19 +396,19 @@ s32 Stg_select_city_hall_dialogue(void) {
         if (Sce_flag_test(0x206U) != 0) {
             if (Sce_flag_test(0x205U) == 0) {
                 message = 3;
-                func_8001DA8C(0x24BU);
+                Sce_flag_set(0x24BU);
             } else {
                 message = 4;
             }
-            func_8001DA8C(0x207U);
-            func_8001DA8C(0x223U);
+            Sce_flag_set(0x207U);
+            Sce_flag_set(0x223U);
             return message;
         }
         if (Sce_flag_test(0x204U) != 0) {
             return 2;
         }
-        func_8001DA8C(0x204U);
-        func_8001DA8C(0x236U);
+        Sce_flag_set(0x204U);
+        Sce_flag_set(0x236U);
         D_800C1B88 = 0;
         return 1;
     }
@@ -430,12 +430,12 @@ s32 Stg_select_city_hall_dialogue(void) {
             Sce_flag_clear(0x545U);
             Sce_flag_select_in_group(0x2E7);
             Scene_add_fade_step(9);
-            func_8001DA8C(0x211U);
-            func_8001DA8C(0x223U);
-            func_8001DA8C(0x568U);
+            Sce_flag_set(0x211U);
+            Sce_flag_set(0x223U);
+            Sce_flag_set(0x568U);
             return 9;
         }
-        func_8001DA8C(0x209U);
+        Sce_flag_set(0x209U);
         return 6;
     }
     if (Sce_flag_test(0x214U) != 0) {

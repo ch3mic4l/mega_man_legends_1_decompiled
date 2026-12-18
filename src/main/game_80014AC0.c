@@ -9,7 +9,7 @@
 extern u32 Motion_script_rows[]; /* per-kind tables (rows of addresses, indexed by the record's byte at +3) */
 extern u8 Motion_object_collision_bounds[];  /* six signed halfwords with the object collision bounds */
 void Motion_step_object(u8 *rec, u8 *sub);
-void func_8002F9C4(u8 *rec, u8 *arg1);
+void Table_lookup_entry_stage(u8 *rec, u8 *arg1);
 
 /* Marks the stage object live, looks up its stage entry and clears the motion fields.
  * Looks up the script by object kind and instance index. An object without a
@@ -20,7 +20,7 @@ void Motion_init_object(u8 *obj, u8 *motion) {
 
     /* PS1-layout: object live byte +0, motion constant +0x15C (one word over StgRec f15C/f15E) and pointer field +0x78 */
     obj[0] |= 2;
-    func_8002F9C4(obj, 0);
+    Table_lookup_entry_stage(obj, 0);
     ((StgRec *)obj)->scale_xy = 0x4000400;
     *(u32 *)(obj + 0x15C) = 0x42100400;
     *(u32 *)(obj + 0x78) = PS1_A(Motion_object_collision_bounds);
@@ -248,7 +248,8 @@ void Motion_step_object(u8 *rec, u8 *sub) {
         ((StgRec *)rec)->pos.y = y;
         ((StgRec *)rec)->pos.z = z;
     } else {
-        func_8002FEA4(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
+        /* PS1-layout: signed movement components at +0x44, +0x46 and +0x48 */
+        Actor_move_by_heading(rec, *(s16 *)(rec + 0x44), *(s16 *)(rec + 0x46), *(s16 *)(rec + 0x48));
     }
     *(u16 *)(rec + 0x56) += *(u16 *)(sub + 8);
     *(u16 *)(rec + 0x158) += *(u16 *)(sub + 0xA);
@@ -304,7 +305,7 @@ void Motion_step_object(u8 *rec, u8 *sub) {
 /* Releases the object through the 0x3C0-byte pool's deferred free path.
  * The motion state argument is part of the handler signature. */
 void Motion_release_object(u8 *obj, u8 *motion) {
-    func_80031824(obj);
+    Pool_defer_class20_free(obj);
 }
 
 typedef void ActFn(u8 *rec, u8 *sub);
@@ -319,7 +320,7 @@ void Motion_dispatch_object(ObjHdr *obj) {
 
 extern s16 Fade_timer[]; /* the fade-in countdown the title states wait on */
 u8 *Pool_take_class20_actor(void);
-void func_8002EE90(s32 a, s32 b);
+void Pool_apply_flags(s32 a, s32 b);
 
 /* The scene start object's sub-state machine (s16 at +0xA): step 0 (once Fade_timer is 0) spawns 16 pool records and sets the
  * 0x12C-frame countdown (s16 at +6); step 1 counts it down, then plays a sound and advances the index at +8 (0..8); step 2 waits for
@@ -352,7 +353,7 @@ void Title_step_scene_objects(u8 *task) {
         break;
     case 1:
         if (*(s16 *)(task + 6) == 0) { /* PS1-layout */
-            func_8002EE90(2, 0x80);
+            Pool_apply_flags(2, 0x80);
             *(s16 *)(task + 8) += 1; /* PS1-layout */
             if (*(s16 *)(task + 8) >= 9) { /* PS1-layout */
                 *(s16 *)(task + 8) = 0; /* PS1-layout */

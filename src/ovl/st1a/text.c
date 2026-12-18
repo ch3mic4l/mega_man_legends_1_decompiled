@@ -45,7 +45,7 @@ extern u32 St1a_entry_map_rows[];
 /* The stage's set-up of the entry D_800C1B61 selects (the controller calls it once per entry, then its next step; the same skeleton as the
  * Stg_entry_setup copies of the other overlays): the list Backdrop_load_layers gets from the entry's table, the entry's row of the rectangle
  * table (stgrect.h) to scratchpad 0x40..0x47 and its word to 0x48, STAGE_CLEAR_FIRST to 0x4C and a word of the entry's table to 0x50, then
- * the spawn list (func_8002EA50, with the place D_800C356D), the block and record (Scene_apply_environment), Map_overlay_select_stage_row with the entry's word and
+ * the spawn list (Stage_spawn_entry_list, with the place D_800C356D), the block and record (Scene_apply_environment), Map_overlay_select_stage_row with the entry's word and
  * the controller's next step (Stg_clear_entry_word). Entry-specific: the player's f44E is 1, except in entries 2, 0xB and 0xF when both bytes of
  * the scene record (D_800C4C48, +1) are non-zero: then it is -1, f170 is cleared, f171 is 1 and the player's animation flags are reset
  * and set again (Actor_action_flags_reset, Actor_action_set_flag0). */
@@ -89,7 +89,7 @@ void Stg_entry_setup(void) {
         break;
     }
     *(u32 *)MEMMAP_PTR(SCRATCHPAD(0x50)) = St1a_entry_scratchpad50_words[D_800C1B61[0]];
-    func_8002EA50(PS1_P(u8, St1a_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
+    Stage_spawn_entry_list(PS1_P(u8, St1a_entry_spawn_lists[D_800C1B61[0]]), D_800C356D);
     rec = D_800C1B61[0];
     Scene_apply_environment(&St1a_environment_blocks[St1a_entry_environment_indices[rec] * 8], &St1a_entry_environment_records[rec * 40]);
     Map_overlay_select_stage_row(St1a_entry_map_rows[D_800C1B61[0]]);
@@ -155,7 +155,7 @@ void MainGate_step_area_01_scene(StgRec *area) {
         break;
     case 1:
         if (Sce_flag_test(0x604U) != 0) {
-            func_8001DA8C(0x35U);
+            Sce_flag_set(0x35U);
             Scene_start_transition(0x43);
             area->f04 = 0xFF;
         }
@@ -181,7 +181,7 @@ void MainGate_step_area_02_intro(StgRec *area) {
         return;
     case 1:
         if (Sce_flag_test(0x57U) != 0) {
-            func_8001DA8C(0x57U);
+            Sce_flag_set(0x57U);
             Scene_start_transition(0x44);
             area->f04 = 0xFF;
         }
@@ -260,14 +260,14 @@ void MainGate_step_area_15_boss_progress(StgRec *area) {
         return;
     case 1:
         if (Sce_flag_test(0x58U) != 0) {
-            func_8001DA8C(0x58U);
+            Sce_flag_set(0x58U);
             Scene_start_transition(0x45);
             area->f04 = 0xFF;
         }
         break;
     case 2:
         if (Sce_flag_test(0x6CU) != 0) {
-            func_8001DA8C(0x6CU);
+            Sce_flag_set(0x6CU);
             Sound_request_mix_fade(0x10);
             Fade_start_task(0xEU);
             Scene_start_transition(0x46);
@@ -293,7 +293,7 @@ extern s16 St1a_area_1_intro_tile_point[4];
 extern u16 St1a_area_1_intro_saved_tile_b;
 
 
-/* Switches on f05. Case 0, when func_80042238(D_800B51B0) != 0, calls func_8002EE90(0x15E,
+/* Switches on f05. Case 0, when func_80042238(D_800B51B0) != 0, calls Pool_apply_flags(0x15E,
  * 0x80), sets state = 0x80, St1a_area_1_intro_tile = Map_cell_tile(St1a_area_1_intro_tile_point), St1a_area_1_intro_saved_tile_b = the halfword
  * at STAGE_IDX + 2 + (s16)tile * 12, player kind = 3 and f09 = 0, and f05 += 1. Case 1 calls
  * Stage_queue_sound_entry(0xBC, 1, 1), does f05 += 1 and falls into case 2. Case 2 calls
@@ -308,7 +308,7 @@ void MainGate_setup_area_1_intro(StgRec *rec) {
     switch (rec->f05) {
     case 0:
         if (func_80042238(D_800B51B0) != 0) {
-            func_8002EE90(0x15E, 0x80);
+            Pool_apply_flags(0x15E, 0x80);
             rec->state = 0x80;
             tile = Map_cell_tile(St1a_area_1_intro_tile_point);
             St1a_area_1_intro_tile = tile;
@@ -403,7 +403,7 @@ void MainGate_step_area_1_player_setup(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         if (Fade_timer == 0) {
-            func_8002EE90(0x156, 0x80);
+            Pool_apply_flags(0x156, 0x80);
             player->kind = 3;
             player->f09 = 1; /* stores kept in this source order (not the asm's): it makes cc1 load the 1 and 0x800 constants ahead of the first stores */
             player->savedPos.y = -1;
@@ -469,7 +469,7 @@ void MainGate_cue_00_start_cd_sequence(StgRec *scene) {
             scene->f05 = 1;
             scene->f06 = 0;
             scene->state = scene->state & 0x7F;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -521,7 +521,7 @@ void MainGate_cue_06_spawn_indexed_effects(StgRec *owner) {
     effect_index = 0;
     if (owner->f10 == 0) {
         do {
-            effect = (StgRec *)func_80031618();
+            effect = (StgRec *)Pool_take_small_effect();
             if (effect != NULL) {
                 effect->f00 = 1;
                 effect->f02 = 0x1C;
@@ -740,7 +740,7 @@ void MainGate_cue_1B_spawn_linked_effects_and_flash(StgRec *scene) {
         source_index = 0;
         do {
             source_actor = PS1_P(ObjHdr, ((MainGateOpeningCtl *)scene)->links[14 + (u32)source_index]);
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
                 ((ObjHdr *)effect)->kind = 0x1C;
@@ -748,7 +748,7 @@ void MainGate_cue_1B_spawn_linked_effects_and_flash(StgRec *scene) {
                 effect->f0C = source_actor->pool_id;
                 effect->f0D = 0;
             }
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
                 ((ObjHdr *)effect)->kind = 0x1C;
@@ -757,7 +757,7 @@ void MainGate_cue_1B_spawn_linked_effects_and_flash(StgRec *scene) {
                 effect->f0D = source_index;
                 effect->f0E = 0;
             }
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
                 ((ObjHdr *)effect)->kind = 0x1C;
@@ -788,7 +788,7 @@ void MainGate_cue_1D_spawn_flash_actor(StgRec *scene) {
     StgRec *actor;
 
     if (scene->f10 == 0) {
-        effect = (StgFx *)func_80031618();
+        effect = (StgFx *)Pool_take_small_effect();
         if (effect != NULL) {
             /* Carry Q2 (2026-11-11): scene and effect (the call result) may alias.
              * Keep the f24 value before effect stores; the study's pointer-free forms differ by 8 / 12 lines. */
@@ -821,7 +821,7 @@ void MainGate_cue_20_spawn_flash_effect(StgRec *rec) {
     ObjHdr *source_actor;
 
     if (rec->f10 == 0) {
-        fx = (StgFx *)func_80031618();
+        fx = (StgFx *)Pool_take_small_effect();
         if (fx != NULL) {
             source_actor = PS1_P(ObjHdr, rec->f24);
             ((ObjHdr *)fx)->flag = 1;
@@ -859,7 +859,7 @@ void MainGate_cue_22_end_opening_load(StgRec *scene) {
     }
     switch (scene->f06) {
     case 0:
-        func_8002EE90(0x156, 0x80);
+        Pool_apply_flags(0x156, 0x80);
         Cd_enqueue_2(0, 1, 0);
         next = scene->f06 + 1;
         scene->state = scene->state | 0x80;
@@ -887,7 +887,7 @@ void MainGate_cue_22_end_opening_load(StgRec *scene) {
             scene->f05 = 3;
             scene->f06 = 0;
             scene->state = scene->state & 0x7F;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -955,7 +955,7 @@ void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
     if (scene->f10 == 0) {
         for (source_index = 0; source_index < 4; source_index++) {
             source_actor = PS1_P(ObjHdr, ((MainGateOpeningCtl *)scene)->links[3 + source_index]);
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
                 effect->f2 = 0x1C;
@@ -963,7 +963,7 @@ void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
                 effect->f0C = source_actor->pool_id;
                 effect->f0D = 0;
             }
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
                 effect->f2 = 0x1C;
@@ -972,7 +972,7 @@ void MainGate_cue_group1_03_spawn_effects_and_place_actors(StgRec *scene) {
                 effect->f0D = source_index;
                 effect->f0E = 0;
             }
-            effect = (StgFx *)func_80031618();
+            effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 ((ObjHdr *)effect)->flag = 1;
                 effect->f2 = 0x1C;
@@ -1335,7 +1335,7 @@ void MainGate_draw_red_fan(s16 x, s16 y, s16 radius, s16 red) {
 void MainGate_spawn_arena_effect(StgRec *rec, s32 effect_variant) {
     StgFx *effect;
 
-    effect = (StgFx *)func_80031618();
+    effect = (StgFx *)Pool_take_small_effect();
     if (effect != NULL) {
         ((ObjHdr *)effect)->flag = 1;
         ((ObjHdr *)effect)->kind = 0x20;
@@ -1375,7 +1375,7 @@ void MainGate_arena_cue_00_load_scene_data(StgRec *scene) {
             St1a_arena_intro_flags &= ~0x80;
             scene->f06 = 0;
             scene->f05 = scene->f05 + 1;
-            func_8001F158();
+            Scene_advance_script_record();
         }
         break;
     }
@@ -1519,7 +1519,7 @@ void MainGate_arena_cue_07_draw_red_fan(StgRec *scene) {
     s32 frame = scene->f10;
 
     if (frame == 0) {
-        func_80031988(PS1_P(u8, scene->fA0));
+        Pool_release_small_effect(PS1_P(u8, scene->fA0));
         MainGate_spawn_arena_effect(scene, 1);
         PS1_P(StgRec, scene->f28)->f56 = 0x80;
         D_800BBA90[0] = 0;
@@ -1548,7 +1548,7 @@ void MainGate_arena_cue_08_place_rotating_record(StgRec *scene) {
     u32 linked_id;
 
     if (scene->f10 == 0) {
-        func_80031988(PS1_P(u8, scene->fA0));
+        Pool_release_small_effect(PS1_P(u8, scene->fA0));
         MainGate_spawn_arena_effect(scene, 2);
         PS1_P(StgMove, scene->f28)->rot.y = 0x800;
         spawned_record = (StgRec *)Scene_spawn_record(St1a_arena_cue_08_spawn_record);
@@ -1561,8 +1561,8 @@ void MainGate_arena_cue_08_place_rotating_record(StgRec *scene) {
     }
 }
 
-/* When f10 == 0, calls func_80031824(the object at f28), Pool_defer_classE0_free(the object at f2C),
- * func_80031988(the object at fA0) and MainGate_spawn_arena_effect(rec, 3), calls Scene_spawn_record(St1a_arena_cue_09_spawn_record)
+/* When f10 == 0, calls Pool_defer_class20_free(the object at f28), Pool_defer_classE0_free(the object at f2C),
+ * Pool_release_small_effect(the object at fA0) and MainGate_spawn_arena_effect(rec, 3), calls Scene_spawn_record(St1a_arena_cue_09_spawn_record)
  * and sets its f09 = 1 and the word at +0x48 = 0, sets D_800BBAC8 = 3 and zeroes D_800BBAD4,
  * D_800BBAD6, D_800BBACC and D_800BBAD0, and returns. Otherwise adds 0x30 to the word at +0x48
  * of the object at f28. */
@@ -1571,9 +1571,9 @@ void MainGate_arena_cue_09_step_linked_effect(StgRec *rec) {
     StgRec *spawned_record;
 
     if (rec->f10 == 0) {
-        func_80031824(PS1_P(u8, rec->f28));
+        Pool_defer_class20_free(PS1_P(u8, rec->f28));
         Pool_defer_classE0_free(PS1_P(u8, rec->f2C));
-        func_80031988(PS1_P(u8, rec->fA0));
+        Pool_release_small_effect(PS1_P(u8, rec->fA0));
         MainGate_spawn_arena_effect(rec, 3);
         spawned_record = (StgRec *)Scene_spawn_record(St1a_arena_cue_09_spawn_record);
         spawned_record->f09 = 1;
@@ -1589,7 +1589,7 @@ void MainGate_arena_cue_09_step_linked_effect(StgRec *rec) {
     *(u32 *)((u8 *)linked_record + 0x48) = *(u32 *)((u8 *)linked_record + 0x48) + 0x30; /* PS1-layout: a word over f48 and f4A */
 }
 
-/* When f10 == 0, calls Pool_defer_classE0_free(the object at f28) and func_80031988(the object at fA0),
+/* When f10 == 0, calls Pool_defer_classE0_free(the object at f28) and Pool_release_small_effect(the object at fA0),
  * calls Scene_spawn_record(St1a_arena_cue_0A_spawn_record) and sets its f09 = 2 and the word at +0x48 = 0, sets
  * D_800BBAC8 = 0, D_800BBB00 = 3 and zeroes D_800BBB0C, D_800BBB0E, D_800BBB04 and D_800BBB08,
  * and returns. Otherwise adds 8 to the word at +0x48 of the object at f28. */
@@ -1599,7 +1599,7 @@ void MainGate_arena_cue_0A_step_linked_effect(StgRec *rec) {
 
     if (rec->f10 == 0) {
         Pool_defer_classE0_free(PS1_P(u8, rec->f28));
-        func_80031988(PS1_P(u8, rec->fA0));
+        Pool_release_small_effect(PS1_P(u8, rec->fA0));
         spawned_record = (StgRec *)Scene_spawn_record(St1a_arena_cue_0A_spawn_record);
         spawned_record->f09 = 2;
         STG_SET_HALF_PAIR(spawned_record->vel_z, spawned_record->f4A, 0, 0);
@@ -1654,7 +1654,7 @@ extern u8 D_800B526D;
 extern u16 D_800B55EA; /* u16 as in text_80105278.c (st1a_decls.h no longer declares it); the -1 store below goes through an s16 view */
 
 /* A handler of the st1a scene-script table (rec->f10 is the step: 0 or 1; other values do nothing). Step 0 clears D_800BBB38, releases the six objects
- * whose addresses the record keeps at +0x28..+0x3C (func_80031824 each), runs MainGate_set_stage1A_entry_request(0xF), then marks the object at +0x24 (flag bit 1 set, its
+ * whose addresses the record keeps at +0x28..+0x3C (Pool_defer_class20_free each), runs MainGate_set_stage1A_entry_request(0xF), then marks the object at +0x24 (flag bit 1 set, its
  * byte +9 cleared, its y position -0x15) and calls Fade_start_task(2). Step 1 loads the camera / light words D_800B55D8..D_800B55F8 and D_800B51B8/9 with
  * fixed values and sets bit 4 of D_800B526D. What the scene is is not read yet. */
 void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
@@ -1663,12 +1663,12 @@ void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
     switch (rec->f10) {
     case 0:
         D_800BBB38 = 0;
-        func_80031824(PS1_P(u8, *(u32 *)((u8 *)rec + 0x28))); /* PS1-layout */
-        func_80031824(PS1_P(u8, rec->f2C));
-        func_80031824(PS1_P(u8, rec->f30));
-        func_80031824(PS1_P(u8, rec->f34));
-        func_80031824(PS1_P(u8, *(u32 *)&rec->f38));
-        func_80031824(PS1_P(u8, *((u32 *)&rec->f38 + 1)));
+        Pool_defer_class20_free(PS1_P(u8, *(u32 *)((u8 *)rec + 0x28))); /* PS1-layout */
+        Pool_defer_class20_free(PS1_P(u8, rec->f2C));
+        Pool_defer_class20_free(PS1_P(u8, rec->f30));
+        Pool_defer_class20_free(PS1_P(u8, rec->f34));
+        Pool_defer_class20_free(PS1_P(u8, *(u32 *)&rec->f38));
+        Pool_defer_class20_free(PS1_P(u8, *((u32 *)&rec->f38 + 1)));
         MainGate_set_stage1A_entry_request(0xF);
         /* rec->f24 is read again for each of the three stores, only the first goes through a local: caching all three changes 23 lines and the size */
         cam_obj = PS1_P(StgRec, rec->f24);
@@ -1744,7 +1744,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
     case 0:
         Sound_queue_command(0x2E, 1, 0);
         player->f00 &= 0xFD;
-        func_8002EE90(0x17E, 0x80);
+        Pool_apply_flags(0x17E, 0x80);
         Camera_init_scene_motion(0, 0, 0);
         MainGate_set_stage1A_entry_request(2);
         Scene_reset_script_counters();
@@ -1756,7 +1756,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
         break;
     case 1:
         if (func_80042238((u8 *)player) != 0) {
-            func_8002EE90(0x100, 0x80);
+            Pool_apply_flags(0x100, 0x80);
             controller->sub++;
         }
         break;
@@ -1845,7 +1845,7 @@ void MainGate_step_arena_start(StgRec *scene) {
             player->fBD |= 0x10;
             Cd_enqueue_2(0, 1, 0);
             if (St1a_arena_intro_flags & 2) {
-                func_8002EE90(0x17E, 0x80);
+                Pool_apply_flags(0x17E, 0x80);
                 Cd_enqueue_6(0x13);
             }
             scene->f05 = scene->f05 + 1;
@@ -1866,7 +1866,7 @@ void MainGate_step_arena_start(StgRec *scene) {
     case 3:
         player->f00 |= 3;
         if (!(St1a_arena_intro_flags & 2)) {
-            func_8002EE90(0x17E, 0x80);
+            Pool_apply_flags(0x17E, 0x80);
         }
         Fog_first_setup();
         D_800A395C = 1;

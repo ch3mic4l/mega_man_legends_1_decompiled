@@ -35,7 +35,7 @@ void Memory_clear_mask_bits(void) {}
 '''
 
 
-BLOCK_NINE = {"Stack_switch_high", "Stack_restore_high", "Memory_copy_blocks16", "func_800176DC",
+BLOCK_NINE = {"Stack_switch_high", "Stack_restore_high", "Memory_copy_blocks16", "Memory_copy_blocks32",
               "Cd_flush_marked_image_pages", "Memory_range_zero", "Memory_range_clear",
               "Memory_range_is_clear", "Memory_clear_mask_bits"}
 SCRATCHPAD_PAIR = {"Stack_switch_scratchpad", "Stack_restore_scratchpad"}
@@ -48,6 +48,9 @@ def test_the_list_is_the_nine_of_the_block_and_the_scratchpad_pair():
                                PAIR_SOURCE: ("main/game_800155A4", SCRATCHPAD_PAIR)}
     assert handasm.NAMES == BLOCK_NINE | SCRATCHPAD_PAIR
     assert handasm.census_key("main/game_80017618:Memory_range_is_clear")
+    assert handasm.census_key("main/game_80017618:Memory_copy_blocks32")
+    assert handasm.census_key("main/game_80017618:func_800176DC")  # pinned census
+    assert not handasm.census_key("main/game_800155A4:func_800176DC")
     assert not handasm.census_key("main/game_80017618:Fade_draw_overlay")      # the rest of the unit is open
     assert not handasm.census_key("main/game_80012345:Memory_range_zero")
     assert handasm.census_key("main/game_800155A4:Stack_switch_scratchpad")

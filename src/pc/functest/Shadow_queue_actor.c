@@ -1,6 +1,6 @@
-/* Equivalence test of the FUNCTIONAL `func_8002C8CC` (src/main/game_8002C794.c): queues one 12-byte record at Shadow_queue[n] (n = the word Shadow_queue_count, below 0x40)
+/* Equivalence test of the FAKEMATCH `Shadow_queue_actor` (src/main/game_8002C794.c): queues one 12-byte record at Shadow_queue[n] (n = the word Shadow_queue_count, below 0x40)
  * for the drawing pass, like Shadow_queue_actor_unclamped but the height is the probe's result floored by the actor's. The expectation comes from the original asm
- * (func_8002C8CC.s of the matching build's split), read instruction by instruction, A the actor record (a byte pointer), Q = Shadow_queue + n * 12, in this order:
+ * (Shadow_queue_actor.s of the matching build's split), read instruction by instruction, A the actor record (a byte pointer), Q = Shadow_queue + n * 12, in this order:
  *
  *   - n = the word at Shadow_queue_count (loaded at entry); n >= 0x40 (unsigned): nothing else is touched;
  *   - halfword Q+0 = the halfword A+0x14; h = (the signed byte A+0x76 is nonzero) ? the signed halfword A+0x16 : max(probe(A), that halfword) (the asm reads the halfword
@@ -26,7 +26,7 @@
 #include <stdio.h>
 #include <string.h>
 
-void func_8002C8CC(u8 *actor, s32 flags8, s32 div64, s32 top2);
+void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 s32 func_80048E6C(u8 *arg0);
 _Static_assert(FT_SAME_TYPE(*ft_hook_func_80048E6C, func_80048E6C), "height probe hook type");
 
@@ -73,11 +73,11 @@ static void check_call(const char *what, u32 act, u32 n, s32 a1, s32 a2, s32 a3,
     probe_calls = 0;
     probe_arg = NULL;
     put32(ps1ram + QCOUNT, n);
-    func_8002C8CC(ps1ram + act, a1, a2, a3);
+    Shadow_queue_actor(ps1ram + act, a1, a2, a3);
     ok = memcmp(ps1ram + QUEUE, want_q, QLEN) == 0 && get32(ps1ram + QCOUNT) == want_cnt &&
          probe_calls == want_calls && (want_calls == 0 || probe_arg == ps1ram + act);
     if (!ok) {
-        fprintf(stderr, "func_8002C8CC(%s): count 0x%X want 0x%X, probe_calls %d want %d, arg_ok %d\n",
+        fprintf(stderr, "Shadow_queue_actor(%s): count 0x%X want 0x%X, probe_calls %d want %d, arg_ok %d\n",
                 what, (unsigned)get32(ps1ram + QCOUNT), (unsigned)want_cnt, probe_calls, want_calls,
                 want_calls == 0 || probe_arg == ps1ram + act);
         for (k = 0; k < QLEN; k++)
@@ -89,7 +89,7 @@ static void check_call(const char *what, u32 act, u32 n, s32 a1, s32 a2, s32 a3,
     FT_CHECK(ok);
 }
 
-void functest_func_8002C8CC(void) {
+void functest_Shadow_queue_actor(void) {
     u8 want[QLEN];
     u8 *a = ps1ram + ACT;
     u32 n, q;
@@ -103,6 +103,7 @@ void functest_func_8002C8CC(void) {
     n = 7;
     q = n * 12;
     memset(a, 0x5A, ACTLEN);
+    /* PS1-layout: actor position at +0x14, +0x16, +0x18, angle at +0x56 and flag at +0x76 */
     put16(a + 0x14, 0x1111);
     put16(a + 0x16, 0xFFFB);
     put16(a + 0x18, 0x3333);
@@ -126,6 +127,7 @@ void functest_func_8002C8CC(void) {
         u8 *p = ps1ram + act;
 
         fill_queue(2);
+        /* PS1-layout: actor position at +0x14, +0x16, +0x18 and flag at +0x76 */
         put16(p + 0x14, 0x2222);
         put16(p + 0x16, 0x0007);
         put16(p + 0x18, 0x4444);

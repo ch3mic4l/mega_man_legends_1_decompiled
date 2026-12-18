@@ -629,7 +629,7 @@ typedef struct {
 } Raw8;
 void Save_encode_title_glyphs(void);
 void Stage_idx_save_choices(void);
-void func_800176DC(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
+void Memory_copy_blocks32(void *src, void *dst, s32 blocks); /* copies `blocks` 32-byte blocks */
 void Memory_copy_blocks16(void *src, void *dst, s32 count);  /* copies `count` 16-byte blocks */
 
 #define SV(T, o) (*(T *)(image + (o)))
@@ -709,12 +709,12 @@ void Save_image_build(void) {
     SV(u8, 0x1DF) = PW(u8, 0x44F);
     SV(u32, 0x208) = PW(u32, 0x450);
     /* PS1-layout: the copy targets are offsets of the save image in the ring (image + 0x20C, 0x1C80, 0x22C, 0x380, 0x480, 0x1280, 0x1D40) */
-    func_800176DC(((PL_WORK *)player)->buster_part_order, image + 0x20C, 1);
-    func_800176DC(((PL_WORK *)player)->f474, image + 0x1C80, 4);
-    func_800176DC(&((PL_WORK *)player)->f4F4, image + 0x22C, 8);
-    func_800176DC(Sce_flag, image + 0x380, 8);
-    func_800176DC(Stage_choice_words, image + 0x480, 0x70);
-    func_800176DC(Map_visit_words, image + 0x1280, 0x50);
+    Memory_copy_blocks32(((PL_WORK *)player)->buster_part_order, image + 0x20C, 1);
+    Memory_copy_blocks32(((PL_WORK *)player)->f474, image + 0x1C80, 4);
+    Memory_copy_blocks32(&((PL_WORK *)player)->f4F4, image + 0x22C, 8);
+    Memory_copy_blocks32(Sce_flag, image + 0x380, 8);
+    Memory_copy_blocks32(Stage_choice_words, image + 0x480, 0x70);
+    Memory_copy_blocks32(Map_visit_words, image + 0x1280, 0x50);
     Memory_copy_blocks16(game + 0x84, image + 0x1D40, 0xF);
 }
 
@@ -1718,7 +1718,7 @@ void Sce_flag_init_new_game_work(void) {
 
 /* Enable the first entry in the special weapon list for a new game. */
 void Sce_flag_enable_initial_weapon(void) {
-    func_8001DA8C(0x4C0);
+    Sce_flag_set(0x4C0);
 }
 
 /* FUNCTIONAL: equivalence checked against the asm by hand and by make nonmatching-check and by the native test src/pc/functest/Score_records_init.c (pc_functest: the fill of the fifteen records from the tables, every nonzero argument taking the restore path); the boot-rung RAM compare (M7) is pending. */

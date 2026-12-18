@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are RAM offsets of the fixture, record and object field offsets, pool addresses and strides derived by hand from the asm and from func_80036294. */
 /* Retained equivalence test of `St1d_path_wait_link_fa7_then_anim_3` (MATCHING since 8f0b88b2e7; the test was written when it was FUNCTIONAL) of the st1d overlay (src/ovl/st1d/text.c; the C symbol of the PC build is st1d__St1d_path_wait_link_fa7_then_anim_3): the "partner stops" step of an
  * st1d record. The asm (St1d_path_wait_link_fa7_then_anim_3.s of the matching build's split, 400 bytes), in order; R = a0, the record; "obj(i)" = func_80036294(i), the near-object entry an id names; "sound(p)" =
- * func_8001A050(0x1C5, p); "gen(R)" = func_800322A8(R, 3, 0) (the generic hook FTG_22A8):
+ * Sound_queue_command_at(0x1C5, p); "gen(R)" = func_800322A8(R, 3, 0) (the generic hook FTG_22A8):
  *   - if (lb R+0xA6 & 8) sound(R+0x14);
  *   - m = (s8)R+0xA7; if (m != -1) return;
  *   - R+0x0C &= 0xFE; id = lbu R+0x43A; if ((s8)R+0x0E == id || (s8)R+0x0D == id):
@@ -11,7 +11,7 @@
  *   - else: R+0xAC = 3; gen(R); h(R+0x430) = 0; h(R+0x44) <<= 1; R+0x0B += 1; R+0x0C |= 0x80; h(R+0x426) <<= 1 (no obj() call).
  *
  * Fixtures: the record at O_REC, the 2 MiB image filled with a pattern, the fields of every object a case names written with values of its own. func_80036294 is the real one (the object
- * address of each id is a literal table written by hand from the pools' bases and strides, not computed by the code under test); func_8001A050 and func_800322A8 are recorded by their hooks
+ * address of each id is a literal table written by hand from the pools' bases and strides, not computed by the code under test); Sound_queue_command_at and func_800322A8 are recorded by their hooks
  * with the registers at the call and, for the generic one, a snapshot of the bytes the asm writes (so the order against the call is pinned). The expectation is `model()`, the asm above on an
  * image of ps1ram; the whole 2 MiB must equal it, and the events must be the model's, in order. Cases: literal rows read straight from the list above; a random sweep over the ids (a
  * pool id below 0x80, the ids 0x80..0xFF as negative bytes against the unsigned byte 0x43A), the mark (mostly 0xFF), and the object bytes. Model-only controls (each must differ from the asm
@@ -279,10 +279,10 @@ static int run_case(const char *what, const In *in, unsigned seen[NFLAW + 2], in
     extra = 0;
     memset(real_ev, 0, sizeof real_ev);
     ft_gen_hook = gen;
-    ft_hook_func_8001A050 = h_sound;
+    ft_hook_Sound_queue_command_at = h_sound;
     st1d__St1d_path_wait_link_fa7_then_anim_3((u8 *)at(ps1ram, O_REC));
     ft_gen_hook = NULL;
-    ft_hook_func_8001A050 = NULL;
+    ft_hook_Sound_queue_command_at = NULL;
 
     if (extra != 0 || !same_ev(real_ev, real_n, mev, mn)) {
         fprintf(stderr, "st1d St1d_path_wait_link_fa7_then_anim_3 (%s): %d callee events (want %d), %d unexpected hook calls, or an event differs\n", what, real_n, mn, extra);

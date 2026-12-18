@@ -6,7 +6,7 @@
  *   - c = rcos(s16 r+0xDE) * 8192 and s = rsin(s16 r+0xDE) * 8192 (32 bits, the product stays within 32);
  *   - r+0x1C = (s16 r+0xE2) * 65536 and r+0x24 = (s16 r+0xE4) * 65536 are stored, then the direction byte r+0xD8 picks the arm (compare with 0, with 1, with 2, else), each arm reloads the
  *     two words: 0: +0x24 -= s, +0x1C += sign * c;  1: +0x1C -= s, +0x24 -= sign * c;  2: +0x24 += s, +0x1C -= sign * c;  else: +0x1C += s, +0x24 += sign * c;
- *   - func_80030150(r + 0x1C, r + 0x14) (a recording double: the hook logs the arguments and the whole record, writes the halfwords +0x14 / +0x18 from the high halves of +0x1C / +0x24 and
+ *   - Math_round_fixed_to_s16(r + 0x1C, r + 0x14) (a recording double: the hook logs the arguments and the whole record, writes the halfwords +0x14 / +0x18 from the high halves of +0x1C / +0x24 and
  *     clobbers both words, so a store of them after the call shows);
  *   - last r+0x56 = (s16)((byte r+0xD8 << 10) + sign * (u16 r+0xDE)).
  *
@@ -64,7 +64,7 @@ static void wr16(u8 *m, u32 off, s32 v) {
     memcpy(m + off, &h, 2);
 }
 
-/* the recording double of func_80030150: logs, then writes the effect the model also applies */
+/* the recording double of Math_round_fixed_to_s16: logs, then writes the effect the model also applies */
 static void effect(u8 *m) {
     wr16(m, 0x14, (s32)(rd32(m, 0x1C) >> 16));
     wr16(m, 0x18, (s32)(rd32(m, 0x24) >> 16));
