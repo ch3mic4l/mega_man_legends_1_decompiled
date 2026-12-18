@@ -565,6 +565,19 @@ timeout/cancellation; `--keep` retains it for debugging. All generated outputs
 stay local; share extract/expected snapshots are
 available for cache measurements, never writable job outputs.
 
+**Farm nodes: the scratch is NFS; the work tree goes to local `/var/tmp` (m7-farmtail1).** On the farm nodes the
+container's `/tmp`, so `$MJS_SCRATCH`, is NFS (`stat -f`: nfs, 300 GB share), as is the job folder; `/var/tmp` is
+the container's own overlay layer on local disk (~520 GB free). Probe 261214-230208-7ec180 (newfarm, make check
+through the entry, before the fix) timed each phase with the entry's `mjs-entry-phase:` stamps: MJS start to the
+entry's first line 352 s, inputs 6 s, clone 263 s, submodules 129 s, set-up (mostly the extract copy) 336 s, the
+command 233 s, the EXIT trap's `rm -rf` 150 s, then 150 s more until MJS ended the job: 27 min in all for a
+4-minute check, 5 min of it after the `mjs-entry: exit=` line. So the entry (`workbase`, `entry.sh --workbase
+SCRATCH CAND...`) puts the checkout, extract copy, temp and cache in `mktemp -d /var/tmp/mml-entry.XXXXXX` when
+the scratch's filesystem is a network one and `/var/tmp` is local, not tmpfs and has 30 GiB free, and removes
+that folder on exit; on the home hosts (local scratch) nothing changes. The input checks (DUALPATH) are unchanged.
+`portable_code_entry.sh` and the other portable entries build in `$MJS_SCRATCH` too and so share the cost on a farm
+node; they are not changed here (carried). After the fix: see the m7-farmtail1 report for the "after" probe.
+
 ## Code-only jobs
 
 (Optional, not default since m7-dualpath1: no tool chooses `--code-only`/`--code-portable` by default except
