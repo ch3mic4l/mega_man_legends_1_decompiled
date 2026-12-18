@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Line and branch coverage of a FUNCTIONAL function under its own functest (m7-finalaudit1; docs/hard/tail-final.md, "Functest audit").
 
-    .venv/bin/python tools/pc/functest_cov.py [--final] [--case TEST:SOURCE:FUNCTION ...] [--timeout S] [--show N]
+    .venv/bin/python tools/pc/functest_cov.py [--final] [--case TEST:SOURCE:FUNCTION[:UNIT] ...] [--timeout S] [--show N]
 
 Needs a built `build/pc/pc_functest` (`tools/pc/configure_pc.py`, then `ninja -f build/pc/build.ninja build/pc/pc_functest`) and runs
 as an MJS job on a committed revision (every job through MJS). It changes nothing under `build/pc`: it takes the commands ninja would
@@ -114,7 +114,8 @@ def plan(commands, sources):
         changed.update(outputs(c))
         r = rewrite(c, changed)
         if TARGET in outputs(c):
-            r += " --coverage"
+            # right after the driver: the link command may go on (`&& tools/pc/build_rev.py --write $out`)
+            r = re.sub(r"^(\S+)", r"\1 --coverage", r, count=1)
         out.append(r)
     return out
 
@@ -125,7 +126,9 @@ def gcov_lines(source, function):
     for obj in sorted((ROOT / COV).rglob("*.o")):
         if not obj.with_suffix(".gcno").exists():
             continue
-        r = subprocess.run(["gcov", "--json-format", "--stdout", "--branch-counts", "-o", str(obj), source],
+        # gcov takes the object itself and reads its .gcno/.gcda; the file filter below picks `source` (also a file
+        # #included by another translation unit, the LOGO functest's case)
+        r = subprocess.run(["gcov", "--json-format", "--stdout", "--branch-counts", str(obj)],
                            cwd=ROOT, capture_output=True, text=True)
         for line in r.stdout.splitlines():
             if not line.startswith("{"):
@@ -152,14 +155,15 @@ def gcov_lines(source, function):
 def main():
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--final", action="store_true", help="the 22 final rows of docs/hard/tail-final.md")
-    ap.add_argument("--case", action="append", default=[], help="TEST:SOURCE:FUNCTION")
+    ap.add_argument("--case", action="append", default=[],
+                    help="TEST:SOURCE:FUNCTION[:UNIT] (UNIT, the file compiled, when SOURCE is #included by it)")
     ap.add_argument("--timeout", type=int, default=1800)
     ap.add_argument("--show", type=int, default=40, help="unexecuted source lines printed per case")
     a = ap.parse_args()
-    cases = [(row, t, s, f) for row, t, s, f in FINAL] if a.final else []
+    cases = [(row, t, s, f, s) for row, t, s, f in FINAL] if a.final else []
     for c in a.case:
-        t, s, f = c.split(":")
-        cases.append(("-", t, s, f))
+        t, s, f, *unit = c.split(":")
+        cases.append(("-", t, s, f, unit[0] if unit else s))
     if not cases:
         ap.error("nothing to do: --final or --case")
     try:
@@ -169,7 +173,7 @@ def main():
             raise SetupError("gcov not found")
         cmds = subprocess.run(["ninja", "-f", NINJA, "-t", "commands", TARGET], cwd=ROOT, capture_output=True, text=True,
                               check=True).stdout.splitlines()
-        steps = plan(cmds, sorted({s for _r, _t, s, _f in cases}))
+        steps = plan(cmds, sorted({u for *_x, u in cases}))
     except (SetupError, subprocess.CalledProcessError) as e:
         print(f"functest-cov: setup error: {e}", file=sys.stderr)
         return 2
@@ -184,7 +188,7 @@ def main():
             return 2
     prog = ROOT / COV / TARGET
     results, bad = {}, []
-    for row, test, src, func in cases:
+    for row, test, src, func, _unit in cases:
         if test not in results:
             for g in (ROOT / COV).rglob("*.gcda"):
                 g.unlink()

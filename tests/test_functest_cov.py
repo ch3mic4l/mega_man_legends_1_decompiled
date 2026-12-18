@@ -14,7 +14,8 @@ CMDS = [
     "objcopy --weaken-symbol=F build/pc/functest/a.dbl.o build/pc/functest/a.weak.o",
     "rm -f build/pc/libgame.a && ar rcs build/pc/libgame.a build/pc/obj/src/a.o build/pc/obj/src/b.o",
     ".venv/bin/python tools/pc/ovl_link.py --id st01 --elf x.elf --out build/pc/ovl/st01.o build/pc/obj/src/ab.o",
-    "gcc -m64 -o build/pc/pc_functest build/pc/functest/a.weak.o build/pc/libgame.a build/pc/ovl/st01.o -lm",
+    "gcc -m64 -o build/pc/pc_functest build/pc/functest/a.weak.o build/pc/libgame.a build/pc/ovl/st01.o -lm && "
+    ".venv/bin/python tools/pc/build_rev.py --write build/pc/pc_functest",
 ]
 
 
@@ -33,9 +34,9 @@ def test_plan_moves_changed_paths_and_reruns_downstream_only():
                         "-o build/pc-cov/build/pc/obj/src/a.o")
     assert "build/pc-cov/build/pc/functest/a.weak.o" in steps[2]
     assert "ar rcs build/pc-cov/build/pc/libgame.a build/pc-cov/build/pc/obj/src/a.o build/pc/obj/src/b.o" in steps[3]
-    assert steps[4].startswith("gcc -m64 -o build/pc-cov/build/pc/pc_functest build/pc-cov/build/pc/functest/a.weak.o "
-                               "build/pc-cov/build/pc/libgame.a build/pc/ovl/st01.o")
-    assert steps[4].endswith(" --coverage")
+    assert steps[4].startswith("gcc --coverage -m64 -o build/pc-cov/build/pc/pc_functest build/pc-cov/build/pc/functest/a.weak.o "
+                               "build/pc-cov/build/pc/libgame.a build/pc/ovl/st01.o -lm && ")
+    assert steps[4].endswith("build_rev.py --write build/pc-cov/build/pc/pc_functest")
     assert not any("src/ab.c" in s or "src/b.c" in s for s in steps)
 
 
