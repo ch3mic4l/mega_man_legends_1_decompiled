@@ -30,7 +30,7 @@ split file in the working tree (as tools/playthrough_split.py does for docs/pc-p
                            main part gives the rows and log sections of a new part carved from its range to it, in order;
                            rows with no address or outside the part's range, and log sections in a tie, stay; the hubs'
                            indexes are regenerated. `check` with no FILE on the split layout prints what it would write
-  verify OLD [NEW]         (OLD already split) prove a resplit: NEW's main parts are what `resplit` of OLD gives, the main
+  verify OLD [NEW]         (OLD already split) prove a resplit: NEW's main parts are what `resplit` of OLD gives at MAIN_CUTS, the main
                            rows and log sections are the same multisets, each part a subsequence of the part it came from
   merge BASE THEIRS        (in a merge of THEIRS into HEAD, after `git merge --no-commit`) when one side has the old single
                            files and the other the split ones: route the old side's changes since BASE into the split files
@@ -712,7 +712,8 @@ def verify_resplit(rev, top, new=None):
     subsequence of the part it was carved from), the prose and headings kept, and the hubs' indexes list the parts."""
     old = split_files(None, rev)
     on_disk = split_files(top, new)
-    cuts = cuts_of(on_disk)
+    # the tool's cuts and any the checked layout has (fail closed: a tree not yet resplit at MAIN_CUTS must not pass)
+    cuts = tuple(sorted(set(cuts_of(on_disk)) | set(MAIN_CUTS)))
     problems, report = [], []
     want = resplit_texts(old, cuts)
     for p in sorted(set(want) | set(on_disk)):
