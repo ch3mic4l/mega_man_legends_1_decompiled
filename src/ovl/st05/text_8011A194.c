@@ -6702,7 +6702,6 @@ void Scene_add_fade_step(s32);
  * hit-status word (spin up, a sound from St05_hit_spin_message_ids/St05_hit_spin_alt_message_ids, the life count f0C) and the player's touch (|dy| < 0x10, the cooldown
  * f0E); moves it, rebuilds its matrix with the spin added to its heading, draws it and links its collision effect (func_800341BC),
  * then clears the hit-status word. The actor's identity in the game and the sound tables' entries are not known. */
-#ifdef NON_MATCHING
 extern u32 St05_hit_spin_mode_handlers[];
 extern u8 St05_hit_spin_message_ids[], St05_hit_spin_alt_message_ids[];
 extern u16 St05_hit_spin_turn_steps[];
@@ -6736,6 +6735,7 @@ STATIC_ASSERT(STG_OFF(St05SpinRec, rot) == 0x54, st05spinrec_off_rot);
 STATIC_ASSERT(STG_OFF(St05SpinRec, coord) == 0x88, st05spinrec_off_coord);
 STATIC_ASSERT(STG_OFF(St05SpinRec, hit) == 0xBC, st05spinrec_off_hit);
 STATIC_ASSERT(sizeof(((St05SpinRec *)0)->hit) == 8, st05spinrec_hit_size);
+#ifdef NON_MATCHING
 void Stg_hit_spin_step(StgRec *obj) {
     St05Coord *coord;
     PL_WORK *player;
@@ -6829,7 +6829,97 @@ void Stg_hit_spin_step(StgRec *obj) {
     ((St05SpinRec *)obj)->hit.status = 0;
 }
 #else
-INCLUDE_ASM("asm/us/ovl/st05/nonmatchings/text_8011A194", Stg_hit_spin_step);
+/* PS1EXACT(M1 D2): cancelling updates retain both coordinate reloads and stores. */
+void Stg_hit_spin_step(StgRec *obj) {
+    St05Coord *coord;
+    PL_WORK *player;
+    StgPos effectPos;
+    VECTOR scale;
+    u32 hit;
+    u32 spin;
+    u32 decay;
+    s32 delta;
+    s8 cooldown; /* NEEDED: as s32, 24 differing lines (976 B) */
+    s8 phase;    /* NEEDED: as s32, 29 differing lines */
+    s8 count;    /* NEEDED: as s32, 32 differing lines (976 B) */
+    u16 heading; /* NEEDED: as u32 or s32, 7 differing lines (976 B) */
+
+    PS1_FN(St05HitStep, St05_hit_spin_mode_handlers[obj->f09])(obj);
+    player = (PL_WORK *)D_800B51B0;
+    coord = &((St05SpinRec *)obj)->coord; /* the record typed for the three areas it reaches as a whole ([M34]) */
+    if (obj->f0B != 0 && obj->f03 == 0) {
+        Stg_dispatch_f0B_handler(obj);
+        St05_dispatch_f0C_handler_b(obj);
+    } else {
+        hit = ((St05SpinRec *)obj)->hit.status;
+        if ((hit & 0x28000000) == 0x08000000 && (hit & 0x00FFFFFF) != 0) {
+            obj->fCC = (u32)obj->fCC + 0x100;
+            if (!(D_80098A58 & 0x08000000)) {
+                s32 sound;
+
+                if (obj->f03 == 0) {
+                    phase = obj->f0F;
+                    count = obj->f0C - 1;
+                    sound = St05_hit_spin_message_ids[phase];
+                    obj->f0C = count;
+                    obj->f0F = (phase + 1) % 6;
+                    if (count == 0) {
+                        sound = 0;
+                        obj->rot_z = 0;
+                        obj->f0B = 1;
+                    }
+                } else {
+                    phase = obj->f0F;
+                    sound = St05_hit_spin_alt_message_ids[phase];
+                    obj->f0F = (phase + 1) % 4;
+                    Scene_add_fade_step(0x1C);
+                }
+                if (sound != 0) func_80053A08(0, sound);
+            }
+        }
+        cooldown = obj->f0E;
+        if (cooldown == 0) {
+            if (((St05SpinRec *)obj)->hit.status & 0x02000000) {
+                delta = player->pos.y - obj->pos.y;
+                if ((delta < 0 ? -delta : delta) < 0x10) {
+                    if (obj->f03 == 0 && (obj->f0C = obj->f0C - 1) == 0) {
+                        obj->rot_z = 0;
+                        obj->f0B = 1;
+                    } else {
+                        obj->f0E = 0x18;
+                    }
+                    func_8001A050(0x189, &obj->pos);
+                }
+            }
+        } else {
+            if (cooldown >= 9) {
+                obj->f56 = obj->f56 + St05_hit_spin_turn_steps[cooldown & 7];
+                St05_spawn_timed_offset_effect(obj, 0);
+            }
+            obj->f0E--;
+        }
+    }
+    func_8002FEA4((u8 *)obj, obj->vel_x, 0, 0);
+    coord->saved = obj->pos;
+    heading = obj->f56;
+    obj->f56 = heading + ((u32)obj->fCC & 0xFFF);
+    RotMatrixYXZ(&((St05SpinRec *)obj)->rot, &coord->matrix);
+    scale.vz = scale.vy = scale.vx = 0x200;
+    ScaleMatrix(&coord->matrix, &scale);
+    decay = (s32)obj->f64;
+    spin = obj->fCC;
+    obj->fCC = decay < spin ? spin - decay : 0;
+    obj->f56 = heading;
+    func_80051B68((u8 *)obj, 1, -1, 0x01000008);
+    heading = obj->f56;
+    effectPos = obj->pos;
+    effectPos.y -= 0x50;
+    effectPos.x += (rsin((s16)heading) * 0) >> 12;
+    effectPos.z += (rcos((s16)heading) * 0) >> 12;
+    func_800341BC((u8 *)&effectPos, 0x80, 0, 0x8000, obj->f01,
+                 (u8 *)&((St05SpinRec *)obj)->hit, 0x08880000, 0, 0x80);
+    ((St05SpinRec *)obj)->hit.status = 0;
+}
 #endif
 
 /* Calls Contact_clear_carry_links with the record's address, then frees the record with func_800318D8. */
