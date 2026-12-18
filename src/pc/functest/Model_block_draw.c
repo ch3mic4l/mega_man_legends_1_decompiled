@@ -415,11 +415,13 @@ void functest_Model_block_draw(void) {
     rt_use(regs, sizeof(regs) / sizeof(regs[0]));
     rt_reset_controls();
     rt_snap_outside();
+    for (i = 0; i < sizeof(rows) / sizeof(rows[0]); i++)
+        row_run(&rows[i]);
+    /* Save after the literal scenes have initialized LZCS. Restoring it
+     * recomputes LZCR, which cannot reproduce its power-on zero. */
     overlap("two triangles keep colour", 2, 0x24112233u);
     overlap("quad reloads colour after triangle", 1, 0x2C000506u);
     overlap("two quads keep colour", 0, 0x2C112233u);
-    for (i = 0; i < sizeof(rows) / sizeof(rows[0]); i++)
-        row_run(&rows[i]);
     rt_controls_done(&test, mut_names);
     FT_CHECK(rt_fail == 0);
     g_tri = g_quad = g_cull = g_groups = 0;
