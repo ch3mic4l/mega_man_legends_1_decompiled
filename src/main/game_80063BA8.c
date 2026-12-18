@@ -54,6 +54,10 @@ void Player_post_request(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
     }
 }
 
+/* The message-window flags (bit 30: a window has an answer). An unsized array, not the scalar of include/startscr.h: the scalar is addressed
+ * gp-relative, the code here loads it with lui+lw. */
+extern s32 D_80098A58[];
+
 #ifdef NON_MATCHING
 /* FUNCTIONAL (m7-ubfree2fix r1): this body builds byte-identical with the D1 amendment (tools/diff.py MATCH, 704 B), but the original
  * indexes Player_request_hold_bits (a 16-byte symbol, four words; Screen_fx_handlers after it is the effect dispatch table of game_80064060.c) with the
@@ -64,9 +68,6 @@ void Player_post_request(s32 value, s32 flags, s32 arg_a, s32 arg_b) {
 extern u32 Player_request_hold_bits[]; /* per request: the D_80098A58 bits that hold it off */
 /* PS1-layout: the word at Player_request_hold_bits + 4 * i through the RAM image, for any u8 i (the extent past the 16-byte symbol is unproven). */
 #define REQ_HOLD_BITS(i) (*PS1_P(u32, PS1_A(Player_request_hold_bits) + (u32)(i) * 4))
-/* The message-window flags (bit 30: a window has an answer). An unsized array, not the scalar of include/startscr.h: the scalar is addressed
- * gp-relative, the code here loads it with lui+lw. */
-extern s32 D_80098A58[];
 
 /* Steps the two-phase request that Player_post_request posts in D_800987B0, on the first player's record: phase 0 and 2 set the record's state bytes and
  * call func_80053A08 with the request's two arguments, phase 1 and 3 hold bit 1 of the record's flag byte (set or cleared by request flag 1) until
@@ -139,7 +140,6 @@ void Player_step_request(void) {
 #undef REQ_HOLD_BITS
 #else
 extern u32 Player_request_hold_bits[];
-extern s32 D_80098A58[];
 /* PS1EXACT(P5 bound-overrun): indexes the four-word Player_request_hold_bits by the unchecked u8 arg_a, as the original */
 void Player_step_request(void) {
     PL_WORK *pl = (PL_WORK *)D_800B51B0;
