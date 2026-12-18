@@ -854,6 +854,7 @@ same commit that finishes or drops a claim. This file keeps the live rows only: 
 | decomp | m7-fieldname3fix1 r1: docs/naming/main-80040000.md (fieldname3 weapon rows; fieldname3 section intro and Held paragraphs: checked, the Step 0 merge moved them to docs/naming/notes.md, no edit); docs/claims.md (own row) | released |
 | swfix | m7-halfpair227 r1: docs/hard/hard-m7-halfpair227.md (new), docs/hard/tail-final.md (F227 rows), docs/hard.md (F227 count/line), docs/hard/tail-census.md (F227 rows and counts), src/ovl/st1a/text_8011C870.c (Stg_step_scaled_motion only, if a form matches), docs/naming/st1a.md and docs/naming-log/st1a.md (only if promoted) | released |
 | decomp | m7-laneorphan1 r1: docs/claims.md (own row), src/ovl/st06/text_8010D2E8.c (Stg_step_city_hall_conversation only), src/ovl/st16/text.c (Stg_cue_flight_request_0 and Stg_cue_flight_request_2 only), src/main/game_80017618.c (Memory_range_is_clear comment only), docs/naming/main-80010000.md (Memory_range_is_clear row only); re-lands of ee122c10b3, 2e5608af3c, 9d41e33707 (a lane-only revert commit first, so the re-lands pick onto mml1-1.0); local test: lane tip (orchestrator) | released |
+| lane4 | m7-lintdebt3 r1: m7-lintdebt3 r1: `docs/claims.md` (own row), `src/main/game_80043F34.c` (Stage_pickup_spray: the two +0x3E stores), `src/main/game_800485E4.c` (the weapon-gauge draw: the +0x4F5 read), `src/main/game_80063BA8.c` (one D_80098A58 declaration); lint only, no byte change; BASE `39447a30ff`; local test: lane tip (orchestrator) | live |
 
 ## Coordination point: `game_80037534.c`
 
