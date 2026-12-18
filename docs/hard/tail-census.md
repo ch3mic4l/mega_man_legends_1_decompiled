@@ -28,20 +28,20 @@ The per-function closing table, with totals measured by `tools/progress.py`, is 
 |---|---:|---|
 | MATCHING (plain C) | 3 | F035, F036 (m7-walkmask1); F227 `Stg_step_scaled_motion` (st1a): [m7-halfpair227](hard-m7-halfpair227.md), the halfword-pair lead |
 | FAKEMATCH | 3 | F216 `Stg_spawn_linked_records` (st17): FAKEMATCH(F1, parked-const, edited body) by m7-handround2 (lane7, tip t1188, merged); F238 `St1d_step_burst_then_fade` (st1d): FAKEMATCH(narrow-latch) by [m7-reapply238](hard-m7-reapply238.md) and reapply238b (`7734df2fbd`, tip t1197, merged; P-Q1 bounded selector, first matched by [nearretry3](hard-m7-nearretry3.md#L13) and reverted then only for a branch clash [C4]); F218 `St19_step_point_fx_then_flag` (st19): FAKEMATCH(narrow-latch) by [m7-pointrow1](hard-m7-pointrow1.md) (`a1ac083b93`, merged as `de3bee2fa3`: a `u8` row copy over a typed `PointEffectWork` view; the 10 lines of the scratch compile were relocation spellings, the linked build is byte-identical) |
-| PS1-exact, landed ([P21], `PS1EXACT(rule)` arm) | 40 | F019, F063, F065, F066, F088, F123, F132, F150, F155, F157, F161, F165, F174, F177, F182, F189, F192, F200, F203, F207, F210, F213, F220, F229, F230, F234, F236, F239, F243, F244, F245; F006, F025, F057, F060, F104, F114, F116, F117, F121 (m7-ps1exact6) |
+| PS1-exact, landed ([P21], `PS1EXACT(rule)` arm) | 49 | F019, F063, F065, F066, F088, F123, F132, F150, F155, F157, F161, F165, F174, F177, F182, F189, F192, F200, F203, F207, F210, F213, F220, F229, F230, F234, F236, F239, F243, F244, F245; F006, F025, F057, F060, F104, F114, F116, F117, F121 (m7-ps1exact6); F001, F087, F097, F098, F100, F131, F135, F146, F152 (m7-ps1exact7) |
 | Hand-written assembly tier (TAILPLAN-Q2c) | 2 | F004, F005 |
-| Approved PS1-exact candidates remaining under ZERODIFF-Q1 (b) | 9 | F001, F097, F098, F100, F135, F152 (m7-tailfinal1); F087 (closerows2: a call that disagrees with its callee); F131 (closerows1, M26 reorder); F146 (closerows3, direct overlap copy) |
+| Approved PS1-exact candidates remaining under ZERODIFF-Q1 (b) | 0 | none: m7-ps1exact6, m7-ps1exact7 and m7-ps1exact8 landed all 29 |
 | Final (FUNCTIONAL, finished) | 18 | F032 (m7-tailfinal2: the exact form needs the refused `absolute_externs` route, F032-Q1 (b); perm-hard 2 done, best 3792), F109 (m7-colourlife109: the colour-lifetime lever tried, 36 forms, no match; perm-hard 2 done, best 28477), F241 (m7-exitshape241: the group-0 exit shape tried, 18 forms, no match; perm-hard 2 done, best 300); F075, F118, F247 (m7-tailfinal1); F017, F018 (ringlife1); F020, F139 (handround2; perm-hard 2 done, best 130 / 329); F021 (handround3; perm-hard 2 done, best 110); F022, F023, F024 (cdcall1: only the refused `absolute_externs` route, F032-Q1 (b)); F194, F208, F232 (sparkabi1); F217 (hardhand8; perm-hard 2 done, best 3803) |
 | Open: a lead named in its log and not tried, FUNCTIONAL (m7-tailreport1fix1) | 0 | none now: F227's lead ([hardhand5](hard-m7-hardhand5.md#L53), the fixed position typed as halfword pairs) was tried by m7-halfpair227 and matched (the MATCHING row above) |
 | Permuter sweep over with no hit (perm-hard round 2), FUNCTIONAL, final | 4 | F062, F094, F134, F215: all 6 seeds done. F062, F094 and F134 also had their hand round (handround1 / handround2). All four final. The sweep's other three rows (F032, F109, F241: all 6 seeds done, F109's seed 6 scored 31423) are in the Final row above since m7-tailfinal2: the levers their logs named were tried without a match (F109, F241) or cannot close the row (F032). Per row: [tail-final.md](tail-final.md) |
 | **Total** | **79** | |
 
-Totals: **FUNCTIONAL left 31** (18 final + 9 exact-form candidates + 0 open leads + 4 whose sweep is over, final too;
+Totals: **FUNCTIONAL left 22** (18 final + 0 exact-form candidates + 0 open leads + 4 whose sweep is over, final too;
 m7-halfpair227: F227 is MATCHING; m7-tailreport1,
-2026-12-17: F216, F238 and F218 are FAKEMATCH and merged; recounted from the rows of this table: 3 + 3 + 40 + 2 + 9 + 18 + 0 + 4
-= 79). By status (m7-tailfinal2b, m7-ps1exact8 and m7-ps1exact6, see [tail-final.md](tail-final.md)): final 22
-(these 18 and F062, F094, F134, F215, totaling 32,292 B), candidates 9 (3,784 B), open 0.
-PS1-exact 40 landed and 9 candidates; hand-written tier 2 of these rows (11 functions in the tier with the nine game_80017618
+2026-12-17: F216, F238 and F218 are FAKEMATCH and merged; recounted from the rows of this table: 3 + 3 + 49 + 2 + 0 + 18 + 0 + 4
+= 79). By status (m7-tailfinal2b, m7-ps1exact6, m7-ps1exact7 and m7-ps1exact8, see [tail-final.md](tail-final.md)): final 22
+(these 18 and F062, F094, F134, F215, totaling 32,292 B), candidates 0, open 0.
+PS1-exact 49 landed and 0 candidates; hand-written tier 2 of these rows (11 functions in the tier with the nine game_80017618
 block functions). The sweep also ran F060 and F216 (6 seeds each, no hit): new evidence only, not a reopening.
 
 ## How to read the inventory
@@ -67,7 +67,7 @@ Compare register lifetimes in *callers* under the true shared declaration. The [
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F087 | `main/game_800485E4` | `Moji_cmd_call_selected` | 112 | 11 | CALL | Cursor store and load scheduling, +8 B. [None of 591 direct calls](hard-m7-calleetype1.md#L7) consumes a result. |
+| F087 | `main/game_800485E4` | `Moji_cmd_call_selected` | 112 | 11 | CALL | Cursor store and load scheduling, +8 B. [None of 591 direct calls](hard-m7-calleetype1.md#L7) consumes a result. **done: PS1EXACT(M11/P5 incompatible-call, bound-overrun)** (`5bfdfb13aa`). |
 | F210 | `st14/text_8010CB98` | `St14_step_walk_and_turn` | 1076 | 4 | CALL | Two product/add pairs want t1 instead of v0. [Rounding residue at the exit](hard-m7-f210ret1.md#L9) fails the return-value test. done: PS1EXACT(M11/P5) at `03767ef0da` |
 | F213 | `st17/text_80109334` | `St17_cursor_effect_start` | 280 | 2 | CALL | One extra outgoing store, another source changed. [Five arguments give zero but the sixth is read](hard-m7-fablepass13.md#L53), outside [M43]. done: PS1EXACT(M7/P5) at `98026dfd0c` |
 | F229 | `st1a/text_8011C870` | `Stg_colour_fade_step` | 436 | 8 | CALL | Four product/add pairs want t2 instead of v0. [Bitmap residue](hard-m7-calleetype1.md#L8) is unused. done: PS1EXACT(M11/P5) at `03b8234955` |
@@ -80,8 +80,8 @@ Use existing compiler dumps as a cheap filter. Only try a form if a real, alread
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
 | F088 | `main/game_800485E4` | `Moji_cmd_CE_name_entry` | 1316 | 17 | RED | All 17 are immediates here. The [linked zero relied on a dummy position read](hard-m7-fableswarm1.md#L26), refused under [P13]. |
-| F097 | `main/game_8005ECE0` | `Start_strip_digits_draw` | 240 | 60 | RED | +12 B. [S14 by-name zero](hard-m7-loopthresh1.md#L64) repeats the invariant and uses a word tag. |
-| F098 | `main/game_8005ECE0` | `Start_pair_digits_draw` | 236 | 53 | RED | +12 B. [P14](hard-m7-loopthresh1.md#L64) needs the same forbidden count recomputation. |
+| F097 | `main/game_8005ECE0` | `Start_strip_digits_draw` | 240 | 60 | RED | +12 B. [S14 by-name zero](hard-m7-loopthresh1.md#L64) repeats the invariant and uses a word tag. **done: PS1EXACT(M16)** (`4f1426c062`). |
+| F098 | `main/game_8005ECE0` | `Start_pair_digits_draw` | 236 | 53 | RED | +12 B. [P14](hard-m7-loopthresh1.md#L64) needs the same forbidden count recomputation. **done: PS1EXACT(M16)** (`4f1426c062`). |
 | F182 | `st0b/text_8010A110` | `Stg_aim_state_start` | 372 | 22 | RED | 0x20 versus 0x28 frame. [Two saves of one position address](hard-m7-fnlstage7.md#L36) fail [M37 R2]. done: PS1EXACT(M37 R2) at `d00835993c` |
 | F189 | `st0d/text` | `Stg_aim_state_start` | 372 | 22 | RED | [Identical deficit and duplicate saves](hard-m7-fnlstage7.md#L37). A sibling frame cannot justify both live stores. done: PS1EXACT(M37 R2) at `d00835993c` |
 
@@ -91,13 +91,13 @@ Build one map of actual defining objects, addresses, field types and extents fro
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F001 | `logo/main_80011A64` | `Logo_fade_setup` | 480 | 11 | EXT | +16 B. [Two word stores](hard-m7-fnlstage11.md#L27) lack ownership of the upper bytes across separate globals [M27/M34]. |
+| F001 | `logo/main_80011A64` | `Logo_fade_setup` | 480 | 11 | EXT | +16 B. [Two word stores](hard-m7-fnlstage11.md#L27) lack ownership of the upper bytes across separate globals [M27/M34]. **done: PS1EXACT(M27 wide-store)** (`b04f2914cd`). |
 | F006 | `main/game_800155A4` | `Screen_curtain_draw` | 324 | 74 | EXT | A scalar buffer base and cast gap view recover the reloads. [The declared member costs 36 lines](hard-m7-fablepass13.md#L135) and a larger frame. **Done** in `c001893748` (m7-ps1exact6, ZERODIFF-Q1 (b)). The PS1 arm uses a scalar display-buffer alias and an indexed Game_work gap under `PS1EXACT(P5 / F006-Q1)`. |
 | F019 | `main/game_80017618` | `Sound_stop_used_slots` | 168 | 20 | EXT | [Sequence cursor reaches +0x24 in a 32-byte table](hard-m7-promo4.md#L32) in the old exact form [P5]. |
 | F025 | `main/game_80017618` | `Cd_supervise` | 336 | 36 | EXT | +4 B. [Scalar declaration loses real array extent](hard-m7-fnlmain4.md#L72) [M6]. [Allocation and retained address](hard-m7-promo5.md#L59) blocked a plain match. **Done** in `417ed20eea` (m7-ps1exact6, ZERODIFF-Q1 (b)). The PS1 arm uses separate result-buffer aliases for the two calls under `PS1EXACT(FM8-R R1 / M6)`. |
 | F057 | `main/game_80037534` | `Camera_build_orbit_matrix` | 880 | 40 | EXT | [Three-halfword objects viewed as full vectors](hard-m7-fnlmain8.md#L50) via refused aliases. **Done** in `84f3194e8c` (m7-ps1exact6, ZERODIFF-Q1 (b)). The PS1 arm uses an aliased x store before the scratchpad y store under `PS1EXACT(FM8-R R1)`. |
 | F065 | `main/game_80043F34` | `Stage_effect_pickup_test` | 296 | 0 | EXT | [Read crosses from Pickup_reach into the next object](hard-m7-fnlmain8.md#L28) [P5]. |
-| F100 | `main/game_80064060` | `Score_records_init` | 396 | 79 | EXT | [Flat word indices across Rec16 elements](hard-m7-fnlcensus1.md#L26) fail [M34]. [Typed assignment](hard-m7-fablepass3.md#L21) still costs 34. |
+| F100 | `main/game_80064060` | `Score_records_init` | 396 | 79 | EXT | [Flat word indices across Rec16 elements](hard-m7-fnlcensus1.md#L26) fail [M34]. [Typed assignment](hard-m7-fablepass3.md#L21) still costs 34. **done: PS1EXACT(M34)** (`e73032e546`). |
 | F114 | `main/game_80031618` | `Pool_flush_pending_frees` | 328 | 42 | EXT | [Scalar aliases for array storage](hard-m7-fnlmain8.md#L51), even at equal size. **Done** in `0c98ba6664` (m7-ps1exact6, ZERODIFF-Q1 (b)). The PS1 arm uses scalar aliases of the two bank heads under `PS1EXACT(FM8-R R1/M6)`. |
 | F121 | `main/game_800358F0` | `Actor_test_pool_room` | 244 | 38 | EXT | [Typed pool plus four word views of byte counters](hard-m7-fnlmain8.md#L53) require the same refused alias device. **Done** in `085cd0c2c7` (m7-ps1exact6, ZERODIFF-Q1 (b)). The PS1 arm uses a typed pool alias and four word clears under `PS1EXACT(FM8-R R1)`. |
 | F155 | `st05/text_8012BD2C` | `St05_step_message_35` | 432 | 0 | EXT | [Mid-record extern or indexing outside 15 records](hard-m7-fnlstage6.md#L15) [M6/P5]. |
@@ -134,9 +134,9 @@ For each suspect local, identify its first real consumer and any intervening cal
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
 | F104 | `main/game_8002D004` | `Effect_draw_queued_sprites` | 1172 | 75 | SEQ | [Three residue operations on unset locals](hard-m7-fablepass5.md#L32) in the reverted hit. FP5-Q5(c) closed it. **Done** in `dd09cbca56`, layout tag in `a51079b52d` (m7-ps1exact6, ZERODIFF-Q1 (b)). The PS1 arm uses three PS1_RESIDUE components on the line path under `PS1EXACT(FP5-Q5 / P5 unset-local)`. |
-| F131 | `st00/text_80111718` | `Stg_scaling_object_init` | 224 | 4 | SEQ | [Advancing the f08 read across independent stores](hard-m7-nearretry1.md#L9) fails [M26]. Named retention ruling. |
+| F131 | `st00/text_80111718` | `Stg_scaling_object_init` | 224 | 4 | SEQ | [Advancing the f08 read across independent stores](hard-m7-nearretry1.md#L9) fails [M26]. Named retention ruling. **done: PS1EXACT(M26)** (`52907e5759`). |
 | F150 | `st05/text_8011A194` | `Stg_spawn_player_orbit_shot` | 368 | 0 | SEQ | [Transient unscaled vertex stores and readback](hard-m7-fnlstage6.md#L21) [D10/M1]. Typed alternative 24. |
-| F152 | `st05/text_8011A194` | `Stg_hit_spin_step` | 980 | 8 | SEQ | −16 B. [Zero updates](hard-m7-fableswarm2.md#L128) need cancelling arithmetic or a comma and parked zero [D2/P5]. Parked zero alone leaves two signed loads wrong. |
+| F152 | `st05/text_8011A194` | `Stg_hit_spin_step` | 980 | 8 | SEQ | −16 B. [Zero updates](hard-m7-fableswarm2.md#L128) need cancelling arithmetic or a comma and parked zero [D2/P5]. Parked zero alone leaves two signed loads wrong. **done: PS1EXACT(M1 D2)** (`91578c5a27`). |
 | F157 | `st06/text_8011146C` | `Stg_path_mover_step` | 1232 | 0 | SEQ | [Write-only frame local](hard-m7-fnlstage6.md#L16) [D6] and unchecked goal index. Compatible inputs cost 73. |
 | F239 | `st1d/text_8010A570` | `Stg_init_object_with_children` | 404 | 0 | SEQ | [Raw displacement controls operand order](hard-m7-fnlstage11.md#L10) [D7/RB3]. [Permuter zero](hard-m7-stperm3.md#L17) did not repair it. |
 
@@ -146,7 +146,7 @@ Compare the copy sites against siblings at the level of bytes read *before* any 
 
 | ID | Unit | Function | B | Lines | Class | Decisive observation and previous evidence |
 |---|---|---|---:|---:|---|---|
-| F146 | `st05/text_80113E6C` | `Stg_init_support_choice_actor` | 324 | 27 | COPY | [Fixture witnesses partial overlap](hard-m7-fnlstage6.md#L37) [P5]. [Four scalar loads first](hard-m7-nearretry2.md#L9) still give 16 at 336 B. |
+| F146 | `st05/text_80113E6C` | `Stg_init_support_choice_actor` | 324 | 27 | COPY | [Fixture witnesses partial overlap](hard-m7-fnlstage6.md#L37) [P5]. [Four scalar loads first](hard-m7-nearretry2.md#L9) still give 16 at 336 B. **done: PS1EXACT(P5 overlap)** (`fe2a0d56a7`). |
 | F165 | `st09/text_80103E80` | `St09_init_ground_offset_actor` | 356 | 6 | COPY | [Word aliases recover ordering](hard-m7-fnlstage7.md#L27) around the hit clears. [Signed slot extents](hard-m7-stgpromo5.md#L43) and owning fields unproved [P5/M34]. done: PS1EXACT(P5/M34) at `56fe6f5be9` |
 | F177 | `st0a/text_80108794` | `Stg_woods_boss_step_circle` | 1092 | 4 | COPY | [Coordinates carried into call argument](hard-m7-fnlstage7.md#L22). A private fourth-word layout lacks a shared contract [P5]. [F1 costs 20](hard-m7-stgpromo5.md#L40). done: PS1EXACT(P5/M15) at `0e6c037c57` |
 
@@ -215,7 +215,7 @@ Follow each callee's first use back through *every* reaching definition at the c
 |---|---|---|---:|---:|---|---|
 | F116 | `main/game_8003450C` | `Nearobj_collide_pairs` | 416 | 51 | ABI | [F118 takes two arguments on PS1](hard-m7-opusswarm2.md#L106) and retains its own stack slots. The PC still passes `keep`. **Done** in `d0407d1372`, ID mask expressed by byte position in `85342269f4` (m7-ps1exact6, ZERODIFF-Q1 (b)). The PS1 arm uses `PS1_DRAW_TIMER_LAST()`, flag halfwords, a masked link XOR and a count alias for the clear under `PS1EXACT(M11 / M10 / P5 / FM8-R R1)`. The [absolute count extern](hard-m7-fp6sa1.md#L45) proved unnecessary. |
 | F118 | `main/game_8003450C` | `Nearobj_pair_collide` | 2060 | 363 | ABI | +300 B. [Endpoint persists from the prior call](hard-m7-opusswarm2.md#L141). Two-call result distinguishes 52 from 37. A zeroed residue breaks PC behavior. |
-| F135 | `st02/text` | `Stg_scene_step_start` | 792 | 42 | ABI | +12 B, seven jump-table lines. [Residue still three, Cd_enqueue_2 zero leaves the third argument stale](hard-m7-fableswarm2.md#L105). F135-Q1(b) keeps it out. |
+| F135 | `st02/text` | `Stg_scene_step_start` | 792 | 42 | ABI | +12 B, seven jump-table lines. [Residue still three, Cd_enqueue_2 zero leaves the third argument stale](hard-m7-fableswarm2.md#L105). F135-Q1(b) keeps it out. **done: PS1EXACT(M7/P5 incompatible-call)** (`b71df38ef3`). |
 
 
 ## Saved registers and live ranges (REG)
