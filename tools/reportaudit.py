@@ -110,6 +110,9 @@ def per_commit(tree, base, tip, lines, brief, runs=(), stem=None):
     import commitgate
     gate = commitgate._gate()
     code_checked = set()
+    # Why a code-only gate line naming exactly one commit was not accepted, per resolved SHA, so the [H1] finding says WHICH
+    # condition failed (m7-carrysweep4; retrotool30 review P3).
+    rejected = {}
     for line in lines:
         if not re.search(r"code[- ]only commit gate", line, re.I) or NEGATIVE.search(line):
             continue
@@ -119,14 +122,25 @@ def per_commit(tree, base, tip, lines, brief, runs=(), stem=None):
         # and result parser rather than maintaining a second N/N recognizer.
         if not summary:
             summary = re.search(r"gate: [^`;,\n]+", line)
-        if len(tokens) != 1 or not summary or not re.search(r"\bexit\s*[:=]?\s*0\b", line):
+        if len(tokens) != 1:
             continue
-        if re.search(r"\b(?:FAIL(?:ED)?|RED|partial|timed[- ]out|cancelled|canceled)\b", line, re.I):
+        if not summary:
+            reason = "its code-only gate line has no `gate: N/N passed` summary"
+        elif not re.search(r"\bexit\s*[:=]?\s*0\b", line):
+            reason = "its code-only gate line shows no `exit 0`"
+        elif re.search(r"\b(?:FAIL(?:ED)?|RED|partial|timed[- ]out|cancelled|canceled)\b", line, re.I):
+            reason = "its code-only gate line names a failed, red, partial, timed-out or cancelled state"
+        elif commitgate.code_gate_run({"state": "done", "exit": 0}, summary[0].strip()) != 0:
+            reason = f"its code-only gate summary `{summary[0].strip()}` is not every check passed"
+        else:
+            reason = None
+        rev = checksummary.resolve(tree, tokens.pop())
+        if not rev:
             continue
-        if commitgate.code_gate_run({"state": "done", "exit": 0}, summary[0].strip()) == 0:
-            rev = checksummary.resolve(tree, tokens.pop())
-            if rev:
-                code_checked.add(rev)
+        if reason:
+            rejected.setdefault(rev, []).append(reason)
+        else:
+            code_checked.add(rev)
     for run in runs:
         if (run.get("kind") == "make check" and run.get("exit") == 0
                 and str(run.get("dirty")) == "0" and run.get("rev")):
@@ -154,10 +168,15 @@ def per_commit(tree, base, tip, lines, brief, runs=(), stem=None):
                 gate.ROOT = previous
             if not packer:
                 checked.add(rev)
+            else:
+                rejected.setdefault(rev, []).append("it changes a packer input, so its green code-only gate does not count "
+                                                    "(a full `make check` is needed)")
         if any(covered(p) for p in paths) and rev not in checked:
+            why = rejected.get(rev)
             out.append(("H1", 1, f"commit {rev} changes make-check inputs but has no `make check` result or qualifying green code-only commit gate at its own SHA "
                         "(gate must show that rev, all checks passed and exit 0; packer inputs require full make check); "
-                        "validate that exact tree and cite its SHA and exit-0/byte-identical result; a later combined tree does not count"))
+                        + (f"rejected: {'; '.join(dict.fromkeys(why))}; " if why else "")
+                        + "validate that exact tree and cite its SHA and exit-0/byte-identical result; a later combined tree does not count"))
     return out
 
 
