@@ -208,6 +208,12 @@ review_rangelint:
 review_rangelint_wait:
   wait: ["python3", "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py", "{job}"]
   pending_job: '^state: PENDING: MJS job (\d{6}-\d{6}-[0-9a-f]{6})\b'
+# The report lint at done too (m7-retrotool35, retro 2026-12-18 #3 and 12-19; Servbot branch m7-retrotool35): the dispatcher starts `review_lint`
+# above on its first pass after the coder's `servbot done`, beside the range-lint batch, and with this waiter the review prompt waits on its MJS job
+# (the `job:` id the submit prints; `pending_job` defaults to review_lint's `job` regex) with ONE mjswake instead of the submit's pid. A failed submit
+# stays an `MJS GAP:` line in the prompt and the review still goes out. Inert on a Servbot without that branch (it already accepts this key).
+review_lint_wait:
+  wait: ["python3", "/home/chris/mega_job_scheduler/contrib/skills/mjs/scripts/mjswake.py", "{job}"]
 # Job verdict (m7-slmjs2 part 1b, the slmjs1 report's entry 4a; Servbot branch m7-slmjs2 4556cd2, inert until Servbot has it: it keeps unknown
 # keys): a parked task's MJS waiter (`servbot job launch --kind local -- python3 .../mjswake.py ID`) prints `ID done ...`; the watcher reads that
 # job's log and the resume prompt's result line becomes its gate verdict (`gate: N/M passed`) instead of `exit 0`.
