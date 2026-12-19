@@ -2001,17 +2001,87 @@ def _compiler_yaml(text):
     return yaml.safe_load(text)
 
 
+# The extracted source trees cpp_tree hands out, one per (commit, source directory) for the life of this process (m7-fmspeed1:
+# extracting and deleting a fresh tree for each of ~1,100 calls was ~2,100 s of a 2,400 s profile of a rename range). Only a
+# full 40-hex commit id is reused, like cache_committed: any other revision name is extracted afresh each call. The trees live
+# under one private directory removed at exit; a caller that writes into the tree (writable=True) gets its own full copy, so a
+# cached tree is never changed. At most TREE_CACHE_MAX trees are kept; one in use is never evicted.
+TREE_CACHE_MAX = 32
+_tree_cache = collections.OrderedDict()   # (commit sha, source dir) -> Path of the extracted tree
+_tree_pins = collections.Counter()
+_tree_home = []
+
+
+def _tree_dir():
+    if not _tree_home:
+        import atexit
+        home = tempfile.mkdtemp(prefix="fakematch-trees-")
+        atexit.register(shutil.rmtree, home, True)
+        _tree_home.append(home)
+    return _tree_home[0]
+
+
+def tree_key(rev, path):
+    """The reuse key of cpp_tree's tree for `path` at `rev`, or None when `rev` is not a full commit id (never reused)."""
+    if not re.fullmatch(r"[0-9a-f]{40}", rev):
+        return None
+    return rev, str(Path(path).parent)
+
+
+def _extract_tree(rev, path, dest):
+    """Write the files cpp_tree needs at `rev` into `dest`; a failed git archive or tar raises (CalledProcessError)."""
+    archive = subprocess.check_output(["git", "archive", rev, "include", str(Path(path).parent),
+                                       "config/compilers.yaml", "config/units.us.yaml"])
+    subprocess.run(["tar", "-x", "-C", str(dest)], input=archive, check=True, capture_output=True)
+
+
+def _cached_tree(key, rev, path):
+    """The cached tree of `key`, extracted on first use; a failed extraction leaves nothing cached."""
+    if key in _tree_cache:
+        _tree_cache.move_to_end(key)
+        return _tree_cache[key]
+    staging = Path(tempfile.mkdtemp(dir=_tree_dir()))
+    try:
+        _extract_tree(rev, path, staging)
+    except BaseException:
+        shutil.rmtree(staging, ignore_errors=True)
+        raise
+    _tree_cache[key] = staging
+    for old in [k for k in _tree_cache if not _tree_pins[k]][:max(0, len(_tree_cache) - TREE_CACHE_MAX)]:
+        shutil.rmtree(_tree_cache.pop(old), ignore_errors=True)
+    return staging
+
+
 @contextmanager
-def cpp_tree(rev, path):
-    """The source, headers and PS1 preprocessor command from the selected revision."""
+def _source_tree(rev, path, writable):
+    key = tree_key(rev, path)
+    if key is None or writable:
+        with tempfile.TemporaryDirectory(prefix="fakematch-cpp-") as tmp:
+            if key is None:
+                _extract_tree(rev, path, tmp)
+            else:
+                _tree_pins[key] += 1
+                try:
+                    shutil.copytree(_cached_tree(key, rev, path), tmp, dirs_exist_ok=True)
+                finally:
+                    _tree_pins[key] -= 1
+            yield Path(tmp)
+        return
+    _tree_pins[key] += 1
+    try:
+        yield _cached_tree(key, rev, path)
+    finally:
+        _tree_pins[key] -= 1
+
+
+@contextmanager
+def cpp_tree(rev, path, writable=False):
+    """The source, headers and PS1 preprocessor command from the selected revision. `writable`: the caller writes into the tree
+    (it gets a private copy); otherwise the tree may be shared and must not be changed."""
     sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
     import configure
 
-    with tempfile.TemporaryDirectory(prefix="fakematch-cpp-") as tmp:
-        root = Path(tmp)
-        archive = subprocess.check_output(["git", "archive", rev, "include", str(Path(path).parent),
-                                           "config/compilers.yaml", "config/units.us.yaml"])
-        subprocess.run(["tar", "-x", "-C", tmp], input=archive, check=True, capture_output=True)
+    with _source_tree(rev, path, writable) as root:
         units = _compiler_yaml((root / "config/units.us.yaml").read_text())
         unit = units["overlays"] if unit_of(path) else units["units"][Path(path).parts[1]]
         compilers = _compiler_yaml((root / "config/compilers.yaml").read_text())
@@ -2372,7 +2442,7 @@ def _sentinel_expansion(rev, path, text, name, definition, ranges, side):
     if not context:
         return None
     out = {}
-    with cpp_tree(rev, path) as (root, pair):
+    with cpp_tree(rev, path, writable=True) as (root, pair):
         (root / path).write_text(synthetic)
         for mode, real in (("ps1", context[0]), ("pc", context[3])):
             pp = subprocess.run([*pp_command(pair, mode), "-E", "-P", str(path)], cwd=root, check=True,
@@ -2515,7 +2585,7 @@ def preprocessed_unit(rev, path, mode="ps1", edits=()):
     [(kind, text, file, line)], line markers dropped (they place a token only; a string or character literal is one token), and every
     macro definition it saw ({name: ((params or None, replacement tokens), ...)}, all definitions of a name: m7-checkhard2). `edits`:
     ((header, ((start, end, text), ...)), ...) replacements made in the headers at `rev` before preprocessing (_changes_land's markers)."""
-    with cpp_tree(rev, path) as (root, pair):
+    with cpp_tree(rev, path, writable=bool(edits)) as (root, pair):
         for header, spans in edits:
             text = (root / header).read_text()
             for start, end, repl in sorted(spans, reverse=True):
