@@ -1201,23 +1201,28 @@ def merge_time_of(tip, commit_ts=None):
     return commit_ts
 
 
+CT_DIGITS = 12                   # at most 12 digits (to year ~33658); real `%ct` times have 10 (~1.8e9)
 CT_RE = re.compile(r"[0-9]+")   # ASCII digits only: `\d` and int() would also take other scripts' digits, `_` and a sign
-CT_MAX = 2 ** 53                 # above this a float no longer holds every integer exactly; real `%ct` times are ~1.8e9
 
 
 def parse_ct(text):
     """Git's `%ct` (committer date, UNIX timestamp: git-log(1) PRETTY FORMATS) as one decimal integer (m7-retrotool35fix2; contract row
-    (e)). The one accepted form: the stripped text is one or more ASCII digits, at most CT_MAX. Returns (seconds, None), or (None,
-    reason) for every other form: a fraction ("1.5"), an exponent ("1e9"), nan/inf, a sign ("-5", "+5"), `_` separators, non-ASCII
-    digits, inner spaces, empty text, or an integer too big to hold exactly. float() took the first five as times."""
+    (e)). The one accepted form: the stripped text is 1 to CT_DIGITS ASCII digits. Returns (seconds, None), or (None, reason) for
+    every other form: a fraction ("1.5"), an exponent ("1e9"), nan/inf, a sign ("-5", "+5"), `_` separators, non-ASCII digits, inner
+    spaces, empty text, or more than CT_DIGITS digits. float() took the first five as times. The length bound runs before int(), so
+    Python's int-string conversion limit (4300 digits) is never met (m7-retrotool35fix3); a ValueError/OverflowError from int()
+    anyway gives the same out-of-range reason, never an exception."""
     if not text:
         return None, "no time"
     if not CT_RE.fullmatch(text):
         return None, f"unparsed {text[:40]!r} (not a decimal integer)"
-    secs = int(text)
-    if secs > CT_MAX:
-        return None, f"out-of-range {text[:40]!r} (above 2**53)"
-    return secs, None
+    too_long = f"out-of-range {text[:40]!r} (not an integer of at most {CT_DIGITS} digits)"
+    if len(text) > CT_DIGITS:
+        return None, too_long
+    try:
+        return int(text), None
+    except (ValueError, OverflowError):
+        return None, too_long
 
 
 def merge_commit_time(repo, tip):

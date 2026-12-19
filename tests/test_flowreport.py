@@ -650,8 +650,11 @@ CT_REFUSED = [
     ("0x10", "unparsed '0x10' (not a decimal integer)"),               # hex
     ("1 2", "unparsed '1 2' (not a decimal integer)"),                 # two numbers
     ("", "no time"),                                                   # empty
-    ("9" * 400, f"out-of-range {('9' * 400)[:40]!r} (above 2**53)"),   # overflow: float() of it is inf or an error
-    (str(2 ** 53 + 1), f"out-of-range '{2 ** 53 + 1}' (above 2**53)"), # no longer exact as a float
+    ("9" * 400, f"out-of-range {('9' * 400)[:40]!r} (not an integer of at most 12 digits)"),    # overflow: float() of it is inf or an error
+    ("9" * 13, f"out-of-range {'9' * 13!r} (not an integer of at most 12 digits)"),              # one digit over the bound
+    ("0" + "9" * 12, f"out-of-range '0{'9' * 12}' (not an integer of at most 12 digits)"),       # leading zeros count toward the bound
+    # m7-retrotool35fix3: past Python's int-string limit (4300 digits) int() raised ValueError and crashed collect()
+    ("9" * 5000, f"out-of-range {('9' * 5000)[:40]!r} (not an integer of at most 12 digits)"),
 ]
 
 
@@ -660,9 +663,19 @@ def test_parse_ct_refuses_every_form_but_a_decimal_integer(text, reason):
     assert fr.parse_ct(text) == (None, reason)
 
 
-@pytest.mark.parametrize("text,want", [("1766140000", 1766140000), ("0", 0), ("0001766140000", 1766140000), (str(2 ** 53), 2 ** 53)])
+@pytest.mark.parametrize("text,want", [("1766140000", 1766140000), ("0", 0), ("001766140000", 1766140000), ("9" * 12, 10 ** 12 - 1)])
 def test_parse_ct_accepts_a_decimal_integer(text, want):
     assert fr.parse_ct(text) == (want, None)
+
+
+@pytest.mark.parametrize("exc", [ValueError, OverflowError])
+def test_parse_ct_conversion_error_is_the_out_of_range_reason(monkeypatch, exc):
+    """m7-retrotool35fix3: an int() failure inside the bound (forced here: the length check keeps it from happening) is the same
+    named reason, never an exception out of collect()."""
+    def boom(_text):
+        raise exc("forced")
+    monkeypatch.setattr(fr, "int", boom, raising=False)
+    assert fr.parse_ct("1766140000") == (None, "out-of-range '1766140000' (not an integer of at most 12 digits)")
 
 
 @pytest.mark.parametrize("printed,why", [("1.5\n", "unparsed '1.5' (not a decimal integer)"),
@@ -671,7 +684,8 @@ def test_parse_ct_accepts_a_decimal_integer(text, want):
                                          ("inf\n", "unparsed 'inf' (not a decimal integer)"),
                                          ("-5\n", "unparsed '-5' (not a decimal integer)"),
                                          ("", "no time"),
-                                         ("9" * 400 + "\n", f"out-of-range {('9' * 400)[:40]!r} (above 2**53)")])
+                                         ("9" * 400 + "\n", f"out-of-range {('9' * 400)[:40]!r} (not an integer of at most 12 digits)"),
+                                         ("9" * 5000 + "\n", f"out-of-range {('9' * 5000)[:40]!r} (not an integer of at most 12 digits)")])
 def test_merge_commit_time_outside_the_integer_grammar_is_a_named_gap(tmp_path, monkeypatch, printed, why):
     """`git log -1 --format=%ct` printing a fraction, an exponent, nan, inf, a sign, nothing or an overflowing integer: no sample, the
     tip is a GAP with its reason, unknown_n 1, complete false, and the median text says INCOMPLETE (float() took the first four)."""
