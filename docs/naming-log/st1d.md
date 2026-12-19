@@ -558,3 +558,7 @@ The four words `Stg_watch_update` keeps as last frame's copies of the pool-class
 ## m7-frenb1 r1 (row D)
 
 Field rename batch 1, row D of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 31 member(s) of `St1dChan64`, `St1dChildSpawnRow`, `St1dFx308`, `St1dFxGrp`, `St1dRec328`, `Stg1dGrp328C`, `Stg1dGrp328D` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). D+ (plan 2, Stg1dGrp328D f0A=timer) joins D as plan 2 says. No PS1 byte changes.
+
+## m7-frenb1 r1 (row 1a)
+
+Field rename batch 1, row 1a of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 5 member(s) of `StgTmr` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). No PS1 byte changes.

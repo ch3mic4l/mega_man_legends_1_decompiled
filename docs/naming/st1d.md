@@ -895,3 +895,13 @@ listed. FAKEMATCH bodies and protected lines unchanged.
 | `Stg1dGrp328D.f48` | `link_c` (was `f48`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:67); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
 | `Stg1dGrp328D.f50` | `burst` (was `f50`) | field | `.team/m7-renameplan1fix1-r1-report.md` row D (grp2fix1:68); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
 | `Stg1dGrp328D.f0A` | `timer` (was `f0A`) | field | `.team/m7-renameplan2-r1-report.md` row D+ (hdr3:192–206); sites: `include/ovl/st1d_decls.h`, `src/ovl/st1d/text_801033E4.c` |
+
+### m7-frenb1 r1 (row 1a)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgTmr.f0` | `state_timer` (was `f0`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:130); sites: `src/ovl/st1d/text_8010A570.c` |
+| `StgTmr.f2` | `step_count` (was `f2`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:131); sites: `src/ovl/st1d/text_8010A570.c` |
+| `StgTmr.f4` | `fx_wait` (was `f4`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:132); sites: `src/ovl/st1d/text_8010A570.c` |
+| `StgTmr.f5` | `burst_count` (was `f5`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:133); sites: `src/ovl/st1d/text_8010A570.c` |
+| `StgTmr.f6` | `volley_index` (was `f6`) | field | `.team/m7-renameplan1fix1-r1-report.md` row 1a (st1a:134); sites: `src/ovl/st1d/text_8010A570.c` |

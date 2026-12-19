@@ -658,11 +658,11 @@ void Stg_gunner_run(ObjHdr *h) {
 extern u8 St1d_actor_record_ground_probe_vector[];
 
 typedef struct StgTmr {
-    s16 f0; /* the state timer (record +0x1D8) */
-    s16 f2; /* countdown of the current step */
-    s8 f4;  /* frames until the next effect */
-    u8 f5;
-    u8 f6;  /* effect counter, wraps at 0x10 */
+    s16 state_timer; /* the state timer (record +0x1D8) */
+    s16 step_count; /* countdown of the current step */
+    s8 fx_wait; /* frames until the next effect */
+    u8 burst_count;
+    u8 volley_index; /* effect counter, wraps at 0x10 */
     u8 f7;
 } StgTmr;
 PS1_LAYOUT(StgTmr, 8);
@@ -713,7 +713,7 @@ void Stg_init_actor_record(StgRec *actor) {
         actor->f3B4 = 8;
     }
     group->countdown = 0; /* PS1-layout */
-    tmr->f0 = 0;
+    tmr->state_timer = 0;
     actor->f73 = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[0xA]; /* PS1-layout */
     Chase_init(group->chase, 7, -0x60); /* PS1-layout */
     hit_points = PS1_P(u8, PS1_P(u32, D_80098844)[actor->f02])[8] << 5;
@@ -771,8 +771,8 @@ void Stg_gunner_update(StgRec *rec) {
             rec->f09 = 5;
             rec->prev_anim_id = 9;
             Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
-            e->f0 = 0;
-            e->f5 = 0;
+            e->state_timer = 0;
+            e->burst_count = 0;
         } else {
             st = s->f6C;
             cnt = s->damage_total + step;
@@ -976,19 +976,19 @@ void Stg_gunner_attack_step(StgRec *rec) {
                         rec->prev_anim_id = 4;
                         Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
                         rec->f0E = 1;
-                        e->f2 = 0x18;
+                        e->step_count = 0x18;
                     }
                 } else if (k2 == 1) {
-                    if (e->f2 != 0) {
-                        nx = e->f4;
+                    if (e->step_count != 0) {
+                        nx = e->fx_wait;
                         if (nx == 0) {
                             Stg_gunner_fire_shot(rec, 1);
-                            e->f4 = 3;
+                            e->fx_wait = 3;
                         } else {
-                            e->f4 = nx - 1;
+                            e->fx_wait = nx - 1;
                         }
                         /* the countdown follows the if/else: written in each arm it keeps its load ahead of the store */
-                        e->f2--;
+                        e->step_count--;
                     } else {
                         rec->anim_id = 5;
                         rec->prev_anim_id = 5;
@@ -999,7 +999,7 @@ void Stg_gunner_attack_step(StgRec *rec) {
                     rec->anim_id = 1;
                     rec->prev_anim_id = 1;
                     Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
-                    e->f0 = 0x2D;
+                    e->state_timer = 0x2D;
                     rec->f0B = 0;
                 }
             }
@@ -1017,39 +1017,39 @@ void Stg_gunner_attack_step(StgRec *rec) {
                         rec->prev_anim_id = 7;
                         Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
                         rec->f0E = 1;
-                        e->f2 = ((rec->f03 & 0xF) + 4) * 4 + 1;
-                        e->f6 = 0;
+                        e->step_count = ((rec->f03 & 0xF) + 4) * 4 + 1;
+                        e->volley_index = 0;
                     }
                 } else if (k3 == 1) {
-                    t3 = e->f2;
+                    t3 = e->step_count;
                     if (t3 != 0) {
                         if (t3 != 1) {
-                            if (e->f4 == 0) {
+                            if (e->fx_wait == 0) {
                                 Sound_queue_command_at(0x1C2, &rec->pos);
                                 Stg_gunner_fire_shot(rec, 2);
-                                e->f2--;
-                                e->f6 = e->f6 + 1;
+                                e->step_count--;
+                                e->volley_index = e->volley_index + 1;
                                 Stg_gunner_fire_shot(rec, 2);
-                                e->f2--;
-                                e->f6 = e->f6 + 1;
+                                e->step_count--;
+                                e->volley_index = e->volley_index + 1;
                                 Stg_gunner_fire_shot(rec, 2);
-                                e->f2--;
-                                e->f6 = e->f6 + 1;
+                                e->step_count--;
+                                e->volley_index = e->volley_index + 1;
                                 Stg_gunner_fire_shot(rec, 2);
-                                e->f4 = 0x1E;
-                                e->f6 = e->f6 + 1;
-                                e->f2--;
-                                if (e->f6 >= 0x10U) {
-                                    e->f6 = 0;
+                                e->fx_wait = 0x1E;
+                                e->volley_index = e->volley_index + 1;
+                                e->step_count--;
+                                if (e->volley_index >= 0x10U) {
+                                    e->volley_index = 0;
                                 }
                             } else {
-                                e->f4 = e->f4 - 1;
+                                e->fx_wait = e->fx_wait - 1;
                             }
                         } else {
-                            if (e->f4 == 0) {
-                                e->f2 = t3 - 1;
+                            if (e->fx_wait == 0) {
+                                e->step_count = t3 - 1;
                             } else {
-                                e->f4 = e->f4 - 1;
+                                e->fx_wait = e->fx_wait - 1;
                             }
                         }
                     } else {
@@ -1062,7 +1062,7 @@ void Stg_gunner_attack_step(StgRec *rec) {
                     rec->anim_id = 1;
                     rec->prev_anim_id = 1;
                     Actor_anim_select_yaw_pose((u8 *)rec, (u8)rec->anim_id, 0);
-                    e->f0 = 0x2D;
+                    e->state_timer = 0x2D;
                     rec->f0B = 0;
                 }
             }

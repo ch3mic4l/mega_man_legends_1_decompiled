@@ -228,8 +228,8 @@ typedef struct {
     StgPos pos;
     StgPos32 fix;
     u8 pad2C[0x18];
-    s16 f44;
-    s16 f46;
+    s16 vel_x;
+    s16 vel_y;
     u8 pad48[0xB3];
     s8 fFB;
     u8 padFC[7];
@@ -240,7 +240,7 @@ typedef struct {
 PS1_LAYOUT(MainGateTitleActor, 0x108);
 STATIC_ASSERT(STG_OFF(MainGateTitleActor, pos) == 0x14, maingate_title_actor_pos);
 STATIC_ASSERT(STG_OFF(MainGateTitleActor, fix) == 0x1C, maingate_title_actor_fix);
-STATIC_ASSERT(STG_OFF(MainGateTitleActor, f44) == 0x44, maingate_title_actor_motion);
+STATIC_ASSERT(STG_OFF(MainGateTitleActor, vel_x) == 0x44, maingate_title_actor_motion);
 STATIC_ASSERT(STG_OFF(MainGateTitleActor, fFB) == 0xFB, maingate_title_actor_fb);
 STATIC_ASSERT(STG_OFF(MainGateTitleActor, f107) == 0x107, maingate_title_actor_f107);
 
@@ -257,7 +257,7 @@ void MainGate_title_cue_05_start_actor_motion(StgRec *scene) {
         actor->pos.y = -0x64;
         actor->pos.x = 0;
         actor->pos.z = -0xC8;
-        actor->f46 = -0x18;
+        actor->vel_y = -0x18;
         actor->fix.x = (s32)((u32)actor->pos.x << 16);
         actor->fix.y = (s32)((u32)actor->pos.y << 16);
         actor->fix.z = (s32)((u32)actor->pos.z << 16);
@@ -337,18 +337,18 @@ void MainGate_title_cue_07_step_actor_motion(StgRec *scene) {
         *PS1_P(u8, scene->f28) |= 2;
         actor->pos.y = -0x12C;
         actor->pos.z = -0x96;
-        actor->f46 = -0x18;
+        actor->vel_y = -0x18;
         actor->pos.x = 0;
-        actor->f44 = 0;
+        actor->vel_x = 0;
         actor->f00 |= 2;
         actor->fix.x = (s32)((u32)actor->pos.x << 16);
         actor->fix.y = (s32)((u32)actor->pos.y << 16);
         actor->fix.z = (s32)((u32)actor->pos.z << 16);
         return;
     case 0x6E:
-        actor->f44 = -0x18;
+        actor->vel_x = -0x18;
     case 0x50:
-        actor->f46 = 0;
+        actor->vel_y = 0;
         return;
     }
 }
@@ -366,16 +366,16 @@ void MainGate_title_cue_08_place_actor(StgRec *scene) {
         actor->fFB = -1;
         actor->f103 = -1;
         actor->f107 = -1;
-        actor->f46 = 4;
+        actor->vel_y = 4;
         actor->pos.x = 0;
-        actor->f44 = 0;
+        actor->vel_x = 0;
         actor->f00 |= 2;
         actor->fix.x = (s32)((u32)actor->pos.x << 16);
         actor->fix.y = (s32)((u32)actor->pos.y << 16);
         actor->fix.z = (s32)((u32)actor->pos.z << 16);
         break;
     case 30:
-        actor->f46 = 0;
+        actor->vel_y = 0;
         break;
     }
 }
@@ -484,7 +484,7 @@ void MainGate_title_cue_0C_place_actor_and_shift_tiles(StgRec *scene) {
         actor->f0C = 1;
         actor->f0D = 0x14;
         actor->pos.x = 0;
-        actor->f44 = 0;
+        actor->vel_x = 0;
         actor->f00 |= 2;
         actor->fix.x = (s32)((u32)actor->pos.x << 16);
         actor->fix.y = (s32)((u32)actor->pos.y << 16);

@@ -1370,8 +1370,8 @@ typedef struct {
     u8 f0A;          /* 0x0A */
     u8 f0B;          /* 0x0B */
     s8 f0C;          /* 0x0C */
-    s8 f0D;          /* 0x0D */
-    s8 f0E;          /* 0x0E */
+    s8 colour_col;   /* 0x0D */
+    s8 colour_row;   /* 0x0E */
     u8 pad0F[9];
     s32 f18;         /* 0x18 */
     s32 f1C;         /* 0x1C */
@@ -1385,7 +1385,7 @@ typedef struct {
     s16 f3A;         /* 0x3A */
     u16 padB;
     s16 f3E;         /* 0x3E */
-    u32 f40;         /* 0x40 */
+    u32 color;       /* 0x40 */
     u16 f44;         /* 0x44 */
     u16 f46;         /* 0x46 */
 } StgFxA118;
@@ -1406,9 +1406,9 @@ void MainGate_init_indexed_near_effect(StgRec *h) {
     /* f0D is read twice (not cached in a local): caching it changes 14 lines and shrinks the function from 344 to 332 bytes.
        The index is signed: f0D can be negative (-128 at the Main Gate boss, so 464 bytes before the table); a u32 index
        would read 4 GB past it on the PC (P-S6.2). */
-    fx->f44 = *(u16 *)&St1a_indexed_near_texture_f44[(s32)t * 16 + fx->f0D * 4];
-    fx->f46 = *(u16 *)&St1a_indexed_near_texture_f46[(s32)t * 16 + fx->f0D * 4];
-    fx->f40 = 0x2808080;
+    fx->f44 = *(u16 *)&St1a_indexed_near_texture_f44[(s32)t * 16 + fx->colour_col * 4];
+    fx->f46 = *(u16 *)&St1a_indexed_near_texture_f46[(s32)t * 16 + fx->colour_col * 4];
+    fx->color = 0x2808080;
     fx->f0A = 0;
     fx->f3E = 0;
     fx->f18 = 0x1000;
@@ -1436,7 +1436,7 @@ void MainGate_init_indexed_near_effect(StgRec *h) {
             break;
         }
     }
-    if (fx->f0E == 0) {
+    if (fx->colour_row == 0) {
         t += 2;
     }
     Table_lookup_entry_stage((u8 *)fx, (u8 *)&t);

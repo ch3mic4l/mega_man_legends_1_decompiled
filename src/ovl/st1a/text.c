@@ -544,7 +544,7 @@ void MainGate_cue_06_spawn_indexed_effects(StgRec *owner) {
  * the word slots starting at D_800C4C48 + 0x24. */
 typedef struct {
     u8 pad00[0x10];
-    s32 f10;
+    s32 record_frames;
     u8 pad14[0x10];
     u32 links[18];
 } MainGateOpeningCtl;
@@ -557,7 +557,7 @@ void MainGate_opening_cue_07_clear_linked_actor_flags(StgRec *scene) {
     s8 actor_index; /* asm: `sll v0,a1,24; sra v0,v0,24` narrows the counter (a1/v0) that an addiu steps */
     s32 mask;
 
-    if (controller->f10 == 0) {
+    if (controller->record_frames == 0) {
         actor_index = 4;
         mask = ~2;
         do {
@@ -1052,7 +1052,7 @@ void MainGate_opening_cue_29_position_linked_actors(StgRec *scene) {
     StgRec *actor;
     s32 mask;
 
-    if (controller->f10 == 0) {
+    if (controller->record_frames == 0) {
         slot = 3;
         mask = ~2; /* Matching form: the clear mask is kept in a register across the loop (*flags &= ~2 directly changes four listing lines). */
         actor = PS1_P(StgRec, controller->links[1]);

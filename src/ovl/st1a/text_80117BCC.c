@@ -278,10 +278,10 @@ void MainGate_step_kind_13_actor(ObjHdr *h) {
 /* The 0x14-byte block initialised by Stg_scene_synced_actor_init: f02 selects the
  * animation entry and f12 gates the extra update; the cursor bytes lie between. */
 typedef struct {
-    u16 f00;
-    s16 f02;
+    u16 shade_step;
+    s16 anim_entry;
     u8 cursors[0xE];
-    u8 f12;
+    u8 shadow_on;
     u8 pad13;
 } StgAnimCursorBlock;
 PS1_LAYOUT(StgAnimCursorBlock, 0x14);
@@ -307,11 +307,11 @@ void MainGate_step_kind_13_sub_1_actor(ObjHdr *header) {
     St1a_step_model_row_script_pair_rows_0D_0F(obj, cursor_block);
     anim_id = obj->anim_id;
     if (anim_id != obj->prev_anim_id) {
-        Actor_anim_select_yaw_pose((u8 *)obj, (s32)anim_id, (s32)cursor_block->f02);
+        Actor_anim_select_yaw_pose((u8 *)obj, (s32)anim_id, (s32)cursor_block->anim_entry);
     } else {
         Actor_anim_tick_b(obj);
     }
-    if (cursor_block->f12 != 0) {
+    if (cursor_block->shadow_on != 0) {
         Shadow_queue_actor((u8 *)obj, 0x80, 0x200, 0);
     }
 }
@@ -328,19 +328,19 @@ void Stg_scene_synced_actor_init(StgRec *rec, void *scene, void *block) {
     STG_SET_SCALEZ_COLOUR(rec, 0x200, 0);
     rec->f78 = 0;
     rec->prev_anim_id = 0xFF;
-    ((StgAnimCursorBlock *)block)->f00 = 0;
-    ((StgAnimCursorBlock *)block)->f02 = 0;
+    ((StgAnimCursorBlock *)block)->shade_step = 0;
+    ((StgAnimCursorBlock *)block)->anim_entry = 0;
     Stg_start_first_script_cursor_f(rec, block, 0);
     Stg_start_second_script_cursor_f(rec, block, 0);
     if (rec->f03 == 0) {
         rec->f15E = 0x421;
         rec->anim_id = 1;
-        ((StgAnimCursorBlock *)block)->f12 = 0;
+        ((StgAnimCursorBlock *)block)->shadow_on = 0;
         rec->f08 = 1;
     } else {
         rec->f15E = 0x4210;
         rec->anim_id = 0;
-        ((StgAnimCursorBlock *)block)->f12 = 1;
+        ((StgAnimCursorBlock *)block)->shadow_on = 1;
         rec->f08 = 2;
     }
     rec->f09 = 0;
@@ -372,12 +372,12 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
         break;
     case 1:
         record->prev_anim_id = 0xFF;
-        sub->f00 += 1;
-        shade_step = ((s16)sub->f00 >> 3) + 1;
+        sub->shade_step += 1;
+        shade_step = ((s16)sub->shade_step >> 3) + 1;
         shade = shade_step * 0x421;
         record->f15E = shade;
         if (shade == 0x4210) {
-            sub->f00 = 0;
+            sub->shade_step = 0;
             record->f09 += 1;
         }
         break;
@@ -398,27 +398,27 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
     case 3:
         if (scene->f09 == 0xB && scene->f10 == 0x1E) {
             record->anim_id = 2;
-            sub->f02 = 0;
+            sub->anim_entry = 0;
             record->f09 += 1;
         }
         break;
     case 4:
         if (scene->f09 == 0xC && scene->f10 == 1) {
-            sub->f12 = 1;
+            sub->shadow_on = 1;
             moved_z = record->pos.z - 0x100;
             record->pos.z = moved_z;
             ((StgMove *)record)->fix.z = (u32)moved_z << 16;
         }
         if (record->fA7 == -1) {
             record->anim_id = 3;
-            sub->f02 = 0;
+            sub->anim_entry = 0;
             record->f09 += 1;
         }
         break;
     case 5:
         if (scene->f09 == 0xD && scene->f10 == 1) {
             record->anim_id = 4;
-            sub->f02 = 0;
+            sub->anim_entry = 0;
             record->f09 += 1;
         }
         break;
@@ -489,7 +489,7 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
                 break;
             case 0x12C:
                 record->anim_id = 5;
-                sub->f02 = 0;
+                sub->anim_entry = 0;
                 record->f09 += 1;
                 break;
             }
@@ -508,7 +508,7 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
             Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 4);
             Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 4);
             record->anim_id = 4;
-            sub->f02 = 0;
+            sub->anim_entry = 0;
             record->f09 += 1;
         }
         break;
@@ -520,7 +520,7 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
                 break;
             case 0x78:
                 record->anim_id = 6;
-                sub->f02 = 0;
+                sub->anim_entry = 0;
                 break;
             case 0xDC:
                 Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 4);
@@ -556,7 +556,7 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
             case 0x1A9:
                 Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 7);
                 record->anim_id = 7;
-                sub->f02 = 0;
+                sub->anim_entry = 0;
                 break;
             case 0x217:
                 Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 4);
@@ -569,7 +569,7 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
         } else if (scene->f09 == 0x15 && scene->f10 == 1) {
             record->f56 = 0x400;
             record->anim_id = 4;
-            sub->f02 = 0;
+            sub->anim_entry = 0;
             Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 4);
             Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 8);
             record->f09 += 1;
@@ -593,7 +593,7 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
         } else if (scene->f09 == 0x17 && scene->f10 == 1) {
             record->f56 = 0;
             record->anim_id = 8;
-            sub->f02 = 0;
+            sub->anim_entry = 0;
             Stg_start_first_script_cursor_f(record, (StgInitA *)sub, 1);
             Stg_start_second_script_cursor_f(record, (StgInitB *)sub, 1);
             record->f09 += 1;
@@ -608,7 +608,7 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
     case 13:
         if (scene->f09 == 0x19 && scene->f10 == 1) {
             record->anim_id = 9;
-            sub->f02 = 0;
+            sub->anim_entry = 0;
             record->f09 += 1;
         }
         break;
@@ -644,14 +644,14 @@ void Stg_step_scene_synced_actor(StgRec *record, void *scene_data, void *sub_dat
         }
         if (record->fA4 == 0x27) {
             record->anim_id = 9;
-            sub->f02 = 0x27;
+            sub->anim_entry = 0x27;
             record->f09 += 1;
         }
         break;
     case 16:
         record->prev_anim_id = 0xFF;
         if (scene->f09 == 0x21 && scene->f10 == 1) {
-            sub->f12 = 0;
+            sub->shadow_on = 0;
             record->f09 += 1;
         }
         break;
@@ -749,7 +749,7 @@ typedef struct {
     u8 pad04[0x14];
     u32 f18;         /* 0x18 */
     u8 pad1C[0x5E];
-    s16 f7A;         /* 0x7A (0x4BA), an arming counter: lh in this handler and in the hop, ring, spin and hit handlers */
+    s16 cue_priority; /* 0x7A (0x4BA), an arming counter: lh in this handler and in the hop, ring, spin and hit handlers */
 } StgFoeFlags;
 PS1_LAYOUT(StgFoeFlags, 0x7C);
 
@@ -763,10 +763,10 @@ void MainGate_step_kind_13_sub_2_actor(ObjHdr *h) {
 
     PS1_FN(StgFn, St1a_foe_states[((StgRec *)h)->f08])((StgRec *)h);
     sub = (StgFoeFlags *)((u8 *)h + 0x440); /* PS1-layout */
-    if (sub->f7A < 2) {
+    if (sub->cue_priority < 2) {
         if (Player_life <= 0) {
             if (!(sub->flags.w & 0x10200)) {
-                sub->f7A = 2;
+                sub->cue_priority = 2;
                 *(s16 *)((u8 *)h + 0x4B8) = 0x3C; /* PS1-layout */
                 Sound_queue_command_at(0x1E9, &((StgMove *)h)->pos);
             }
@@ -782,29 +782,29 @@ extern s32 St1a_foe_combat_thresholds[5];
 
 /* The sub-record at 0x440 of the record as Stg_foe_init_combat_actor initialises it (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
-    u16 f00;         /* 0x00 */
+    u16 flags;       /* 0x00 */
     u8 pad02[0x2];
     u32 f04;         /* 0x04 */
     u32 f08;         /* 0x08 */
-    u32 fC;          /* 0x0C */
+    u32 collide_result; /* 0x0C */
     u8 pad10[0x8];
     u32 f18;         /* 0x18 */
     u32 f1C;         /* 0x1C */
     u8 pad20[0x32];
-    s8 f52;          /* 0x52 */
-    s8 f53;          /* 0x53 */
+    s8 near_entry_index; /* 0x52 */
+    s8 probe_index;  /* 0x53 */
     u32 f54;         /* 0x54 */
-    u32 f58;         /* 0x58, address of an effect object */
-    u32 f5C;         /* 0x5C, address of an effect object */
-    u32 f60;         /* 0x60, address of an effect object */
-    u32 f64;         /* 0x64, address of an effect object */
+    u32 effect0;     /* 0x58, address of an effect object */
+    u32 effect1;     /* 0x5C, address of an effect object */
+    u32 effect2;     /* 0x60, address of an effect object */
+    u32 effect3;     /* 0x64, address of an effect object */
     u8 pad68[0x8];
     u16 f70;         /* 0x70 */
     u8 f72;          /* 0x72 */
     u8 f73;          /* 0x73 */
-    u32 f74;         /* 0x74, address of the list of thresholds */
-    u16 f78;         /* 0x78 */
-    s16 f7A;         /* 0x7A */
+    u32 threshold_cursor; /* 0x74, address of the list of thresholds */
+    u16 cue_hold;    /* 0x78 */
+    s16 cue_priority; /* 0x7A */
     u8 f7C;          /* 0x7C */
     u8 f7D;          /* 0x7D */
     u8 f7E;          /* 0x7E */
@@ -858,68 +858,68 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
     STG_SET_HALF_PAIR(foe->f64, foe->f66, 0, 0);
     STG_SET_HALF_PAIR(foe->vel_x, foe->vel_y, 0, 0);
     STG_SET_HALF_PAIR(foe->vel_z, foe->f4A, 0, 0);
-    combat->f00 = 0x26;
+    combat->flags = 0x26;
     combat->f04 = 0;
     combat->f08 = 0;
     combat->f18 = 0;
     combat->f1C = 0;
     Chase_init((u8 *)combat + 0x28 /* PS1-layout */, 0, -0x60);
-    combat->fC = 0;
-    combat->f52 = 0;
-    combat->f53 = 0;
+    combat->collide_result = 0;
+    combat->near_entry_index = 0;
+    combat->probe_index = 0;
     combat->f54 = 0;
     combat->f70 = 0;
     combat->f72 = 0;
     combat->f73 = 0;
-    combat->f7A = -1;
-    combat->f78 = 0;
+    combat->cue_priority = -1;
+    combat->cue_hold = 0;
     combat->f7E = 0;
     combat->f7C = 0;
     combat->f7D = 0;
     combat->f7F = 0;
     effect = Pool_take_class60_actor();
-    combat->f58 = PS1_A(effect);
+    combat->effect0 = PS1_A(effect);
     if (effect != NULL) {
         *effect = 1;
         /* combat->f58 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
-        PS1_P(StgFoeEff, combat->f58)->f02 = 0x34;
-        PS1_P(StgFoeEff, combat->f58)->fC = foe->f01;
-        PS1_P(StgFoeEff, combat->f58)->fD = 5;
+        PS1_P(StgFoeEff, combat->effect0)->f02 = 0x34;
+        PS1_P(StgFoeEff, combat->effect0)->fC = foe->f01;
+        PS1_P(StgFoeEff, combat->effect0)->fD = 5;
         foe->f10F = -1;
-        PS1_P(StgFoeEff, combat->f58)->f06 |= 0x20;
+        PS1_P(StgFoeEff, combat->effect0)->f06 |= 0x20;
     }
     effect = Pool_take_class60_actor();
-    combat->f5C = PS1_A(effect);
+    combat->effect1 = PS1_A(effect);
     if (effect != NULL) {
         *effect = 1;
         /* combat->f5C read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
-        PS1_P(StgFoeEff, combat->f5C)->f02 = 0x34;
-        PS1_P(StgFoeEff, combat->f5C)->fC = foe->f01;
-        PS1_P(StgFoeEff, combat->f5C)->fD = 0xA;
+        PS1_P(StgFoeEff, combat->effect1)->f02 = 0x34;
+        PS1_P(StgFoeEff, combat->effect1)->fC = foe->f01;
+        PS1_P(StgFoeEff, combat->effect1)->fD = 0xA;
         foe->f123 = -1;
-        PS1_P(StgFoeEff, combat->f5C)->f06 |= 0x20;
+        PS1_P(StgFoeEff, combat->effect1)->f06 |= 0x20;
     }
     effect = Pool_take_class60_actor();
-    combat->f60 = PS1_A(effect);
+    combat->effect2 = PS1_A(effect);
     if (effect != NULL) {
         *effect = 1;
         /* combat->f60 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
-        PS1_P(StgFoeEff, combat->f60)->f02 = 0x34;
-        PS1_P(StgFoeEff, combat->f60)->fC = foe->f01;
-        PS1_P(StgFoeEff, combat->f60)->fD = 6;
+        PS1_P(StgFoeEff, combat->effect2)->f02 = 0x34;
+        PS1_P(StgFoeEff, combat->effect2)->fC = foe->f01;
+        PS1_P(StgFoeEff, combat->effect2)->fD = 6;
         foe->f113 = -1;
-        PS1_P(StgFoeEff, combat->f60)->f06 |= 0x20;
+        PS1_P(StgFoeEff, combat->effect2)->f06 |= 0x20;
     }
     effect = Pool_take_class60_actor();
-    combat->f64 = PS1_A(effect);
+    combat->effect3 = PS1_A(effect);
     if (effect != NULL) {
         *effect = 1;
         /* combat->f64 read again for each store: cached in a local, 22 differing lines (1012 -> 992 B) */
-        PS1_P(StgFoeEff, combat->f64)->f02 = 0x34;
-        PS1_P(StgFoeEff, combat->f64)->fC = foe->f01;
-        PS1_P(StgFoeEff, combat->f64)->fD = 0xB;
+        PS1_P(StgFoeEff, combat->effect3)->f02 = 0x34;
+        PS1_P(StgFoeEff, combat->effect3)->fC = foe->f01;
+        PS1_P(StgFoeEff, combat->effect3)->fD = 0xB;
         foe->f127 = -1;
-        PS1_P(StgFoeEff, combat->f64)->f06 |= 0x20;
+        PS1_P(StgFoeEff, combat->effect3)->f06 |= 0x20;
     }
     hit_points = (u32)PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[8] << 7; /* PS1-layout: entry of the table, byte +8 */
     foe->f6E = hit_points;
@@ -933,7 +933,7 @@ void Stg_foe_init_combat_actor(StgRec *foe) {
     St1a_foe_combat_thresholds[2] = foe->f6E / 10 * 4;
     St1a_foe_combat_thresholds[3] = foe->f6E / 10;
     St1a_foe_combat_thresholds[4] = -1;
-    combat->f74 = PS1_A(St1a_foe_combat_thresholds);
+    combat->threshold_cursor = PS1_A(St1a_foe_combat_thresholds);
     foe->f08 = 1;
     foe->f09 = 0;
     STG_SET_BYTE_PAIR(foe->state, foe->f0B, 0, 0);
@@ -1057,15 +1057,15 @@ void St1a_defer_class40_free_9AF8(StgRec *rec) {
 
 /* The sub-record at 0x440 of the record as Stg_foe_step_idle_bob uses it (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
-    u16 f00;        /* 0x00 (0x440) */
+    u16 flags;      /* 0x00 (0x440) */
     u8 pad02[2];
-    s16 f04;        /* 0x04 (0x444) */
+    s16 wave_index; /* 0x04 (0x444) */
     u8 pad06[2];
-    s16 f08;        /* 0x08 (0x448) */
+    s16 near_entry_bits; /* 0x08 (0x448) */
     u8 pad0A[0x46];
-    s16 f50;        /* 0x50 (0x490) */
-    u8 f52;         /* 0x52 (0x492) */
-    u8 f53;         /* 0x53 (0x493) */
+    s16 height_offset; /* 0x50 (0x490) */
+    u8 near_entry_index; /* 0x52 (0x492) */
+    u8 probe_index; /* 0x53 (0x493) */
 } StgBobSub;
 PS1_LAYOUT(StgBobSub, 0x54);
 /* The head of the effect object Pool_take_class60_actor hands out, as Stg_foe_step_idle_bob fills it (PS1-layout). */
@@ -1106,13 +1106,13 @@ void Stg_foe_step_idle_bob(StgRec *foe) {
     switch (foe->state) {
     case 0:
         foe->state++;
-        bob->f50 = -0x60;
+        bob->height_offset = -0x60;
         foe->anim_id = 0;
-        bob->f04 = 0;
-        bob->f00 |= 0x20;
-        bob->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
-        bob->f53 = 0;
-        bob->f52 = 0;
+        bob->wave_index = 0;
+        bob->flags |= 0x20;
+        bob->near_entry_bits = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
+        bob->probe_index = 0;
+        bob->near_entry_index = 0;
         effect = (StgBobEff *)Pool_take_class60_actor();
         if (effect != NULL) {
             effect->f00 = 1;
@@ -1131,13 +1131,13 @@ void Stg_foe_step_idle_bob(StgRec *foe) {
         }
         /* fallthrough */
     case 1:
-        height_delta = bob->f50 + Record_height_probe((u8 *)foe) - foe->pos.y;
+        height_delta = bob->height_offset + Record_height_probe((u8 *)foe) - foe->pos.y;
         foe->accel_y = height_delta;
-        Actor_move_by_heading((u8 *)foe, 0, (D_800BBCF8[bob->f04] * 0x100 >> 16) + height_delta, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
-        if (bob->f04 == 0x3F) {
-            bob->f00 |= 1;
+        Actor_move_by_heading((u8 *)foe, 0, (D_800BBCF8[bob->wave_index] * 0x100 >> 16) + height_delta, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
+        if (bob->wave_index == 0x3F) {
+            bob->flags |= 1;
         }
-        bob->f04 = ((u16)bob->f04 + 1) & 0x3F;
+        bob->wave_index = ((u16)bob->wave_index + 1) & 0x3F;
         break;
     }
 }
@@ -1146,21 +1146,21 @@ extern s16 D_800BBD38[];
 
 /* The sub-record at 0x440 of the record as Stg_foe_step_hop_attack uses it (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
-    u16 f00;        /* 0x00 (0x440) */
-    u16 f02;        /* 0x02 */
-    s16 f04;        /* 0x04 (0x444) */
+    u16 flags;      /* 0x00 (0x440) */
+    u16 rand_bits;  /* 0x02 */
+    s16 wave_index; /* 0x04 (0x444) */
     s16 f06;        /* 0x06 */
-    s16 f08;        /* 0x08 (0x448) */
+    s16 near_entry_bits; /* 0x08 (0x448) */
     u8 pad0A[2];
-    u32 fC;         /* 0x0C */
+    u32 collide_result; /* 0x0C */
     u8 pad10[0x40];
-    s16 f50;        /* 0x50 (0x490) */
-    u8 f52;         /* 0x52 */
-    u8 f53;         /* 0x53 */
-    s16 f54;        /* 0x54 */
+    s16 height_offset; /* 0x50 (0x490) */
+    u8 near_entry_index; /* 0x52 */
+    u8 probe_index; /* 0x53 */
+    s16 hop_wait;   /* 0x54 */
     u8 pad56[0x22];
-    s16 f78;        /* 0x78 */
-    s16 f7A;        /* 0x7A */
+    s16 cue_hold;   /* 0x78 */
+    s16 cue_priority; /* 0x7A */
 } StgHopSub;
 PS1_LAYOUT(StgHopSub, 0x7C);
 
@@ -1181,14 +1181,14 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
     case 0:
         foe->anim_id = 0xD;
         foe->state++;
-        hop->f04 = 0;
-        hop->f00 |= 0x20;
-        hop->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[0xB]; /* PS1-layout: entry of the table, byte +0xB */
-        hop->f53 = 1;
-        hop->f52 = 0;
-        if (hop->f7A <= 0 && (hop->f02 & 3) == 0) {
-            hop->f7A = 1;
-            hop->f78 = 0x3C;
+        hop->wave_index = 0;
+        hop->flags |= 0x20;
+        hop->near_entry_bits = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[0xB]; /* PS1-layout: entry of the table, byte +0xB */
+        hop->probe_index = 1;
+        hop->near_entry_index = 0;
+        if (hop->cue_priority <= 0 && (hop->rand_bits & 3) == 0) {
+            hop->cue_priority = 1;
+            hop->cue_hold = 0x3C;
             Sound_queue_command_at(0x1E4, &foe->pos);
         }
         break;
@@ -1196,62 +1196,62 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
         if (foe->fA7 < 0) {
             foe->anim_id = 0xE;
             foe->state++;
-            hop->f04 = 0x10;
-            hop->f50 = -0x100;
-            hop->f52 = 1;
+            hop->wave_index = 0x10;
+            hop->height_offset = -0x100;
+            hop->near_entry_index = 1;
         }
         break;
     case 2:
         foe->f56 = (foe->f56 + Bearing_step_yaw((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, foe->f56, 0x100)) & 0xFFF;
-        height_delta = foe->pos.y - (hop->f50 + Record_height_probe((u8 *)foe));
+        height_delta = foe->pos.y - (hop->height_offset + Record_height_probe((u8 *)foe));
         foe->accel_y = height_delta;
-        Actor_move_by_heading((u8 *)foe, 0, D_800BBD38[hop->f04] * height_delta >> 12, 0);
-        hop->f04 -= 1;
-        if (hop->f04 < 0) {
+        Actor_move_by_heading((u8 *)foe, 0, D_800BBD38[hop->wave_index] * height_delta >> 12, 0);
+        hop->wave_index -= 1;
+        if (hop->wave_index < 0) {
             foe->anim_id = 0xF;
             foe->state++;
-            hop->f54 = 0x78;
-            hop->f50 = 0xC0;
-            hop->f04 = 0;
+            hop->hop_wait = 0x78;
+            hop->height_offset = 0xC0;
+            hop->wave_index = 0;
             hop->f06 = 0;
-            hop->f52 = 1;
+            hop->near_entry_index = 1;
             Sound_queue_command_at(0x1D3, &foe->pos);
-            hop->f00 |= 0x400;
+            hop->flags |= 0x400;
         }
         break;
     case 3:
         foe->f56 = (foe->f56 + Bearing_step_yaw((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, foe->f56, 8)) & 0xFFF;
-        height_delta = ((PL_WORK *)Player_work)->f3AA + hop->f50 - foe->pos.y; /* the Player_work cast is inline at each use, as in Stg_foe_step_spinning_rings (a PL_WORK *pl local grows the frame by 8 bytes) */
+        height_delta = ((PL_WORK *)Player_work)->f3AA + hop->height_offset - foe->pos.y; /* the Player_work cast is inline at each use, as in Stg_foe_step_spinning_rings (a PL_WORK *pl local grows the frame by 8 bytes) */
         foe->accel_y = height_delta;
-        Actor_move_by_heading((u8 *)foe, foe->accel_x, (D_800BBCF8[hop->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+        Actor_move_by_heading((u8 *)foe, foe->accel_x, (D_800BBCF8[hop->wave_index] * 0x400 >> 16) + height_delta, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
         if (foe->accel_x < 0x600) {
             foe->accel_x += 0x60;
         }
-        hop->f04 = (hop->f04 + 2) & 0x3F;
+        hop->wave_index = (hop->wave_index + 2) & 0x3F;
         if (hop->f06 < 0x40) {
             hop->f06 += 4;
         }
-        if ((hop->fC & 0xF00) == 0) {
-            hop->f54 -= 1;
-            if (hop->f54 >= 0) {
+        if ((hop->collide_result & 0xF00) == 0) {
+            hop->hop_wait -= 1;
+            if (hop->hop_wait >= 0) {
                 break;
             }
         }
         foe->anim_id = 0x10;
         foe->state++;
-        hop->f04 = 0x10;
-        hop->f50 = -0x180;
-        hop->f52 = 0;
-        hop->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
+        hop->wave_index = 0x10;
+        hop->height_offset = -0x180;
+        hop->near_entry_index = 0;
+        hop->near_entry_bits = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
         Sound_queue_command_at(0x1D4, &foe->pos);
         break;
     case 4:
-        height_delta = foe->pos.y - (hop->f50 + Record_height_probe((u8 *)foe));
+        height_delta = foe->pos.y - (hop->height_offset + Record_height_probe((u8 *)foe));
         foe->accel_y = height_delta;
-        Actor_move_by_heading((u8 *)foe, 0, D_800BBD38[hop->f04] * height_delta >> 12, 0);
-        hop->f04 -= 1;
-        if (hop->f04 < 0) {
-            hop->f00 = (hop->f00 | 1) & 0xFBFF;
+        Actor_move_by_heading((u8 *)foe, 0, D_800BBD38[hop->wave_index] * height_delta >> 12, 0);
+        hop->wave_index -= 1;
+        if (hop->wave_index < 0) {
+            hop->flags = (hop->flags | 1) & 0xFBFF;
         }
         break;
     }
@@ -1261,17 +1261,17 @@ void Stg_foe_step_hop_attack(StgRec *foe) {
  * the position/fixed-point pair at 0x478/0x480 that Math_round_fixed_to_s16 and Position_add_rotated_offset work on, and the bytes at 0x492. */
 typedef struct {
     u8 pad0[0x440];
-    u16 f440;       /* 0x440 */
+    u16 flags;      /* 0x440 */
     u8 pad442[2];
-    s16 f444;       /* 0x444 */
+    s16 wave_index; /* 0x444 */
     u8 pad446[2];
-    s16 f448;       /* 0x448 */
+    s16 near_entry_bits; /* 0x448 */
     u8 pad44A[0x2E];
-    StgPos f478;    /* 0x478 */
-    StgPos32 f480;  /* 0x480 */
-    s16 f490;       /* 0x490 */
-    u8 f492;        /* 0x492 */
-    u8 f493;        /* 0x493 */
+    StgPos target_pos; /* 0x478 */
+    StgPos32 target_fix; /* 0x480 */
+    s16 height_offset; /* 0x490 */
+    u8 near_entry_index; /* 0x492 */
+    u8 probe_index; /* 0x493 */
 } StgRecFade;
 PS1_LAYOUT(StgRecFade, 0x494);
 /* Array storage over StgRecFade's position and fixed-point coordinates. */
@@ -1288,11 +1288,11 @@ STATIC_ASSERT(STG_OFF(StgRecFadeMotionArr, fix) == 0x480, stgrecfademotionarr_fi
 
 /* The same block addressed from 0x440, as the original's loops and its last arm do (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
-    u16 f00;        /* 0x00 (0x440) */
+    u16 flags;      /* 0x00 (0x440) */
     u8 pad02[2];
-    s16 f04;        /* 0x04 (0x444) */
+    s16 wave_index; /* 0x04 (0x444) */
     u8 pad06[0x4A];
-    s16 f50;        /* 0x50 (0x490) */
+    s16 height_offset; /* 0x50 (0x490) */
 } StgTail440B;
 PS1_LAYOUT(StgTail440B, 0x52);
 
@@ -1325,66 +1325,66 @@ void Stg_foe_step_fade_reappear(StgRec *foe) {
         }
         foe->f64 = value >> 2;
         foe->f66 = value;
-        fade->f490 = 0x60;
-        fade->f444 = 0x10;
-        fade->f440 |= 0x20;
-        fade->f448 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[0xA]; /* stored before f493/f492/f440 on purpose: the original loads the table entry first */
-        fade->f493 = 2;
-        fade->f492 = 0;
-        fade->f440 &= 0xFFFD;
+        fade->height_offset = 0x60;
+        fade->wave_index = 0x10;
+        fade->flags |= 0x20;
+        fade->near_entry_bits = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + foe->f02 * 4))[0xA]; /* stored before f493/f492/f440 on purpose: the original loads the table entry first */
+        fade->probe_index = 2;
+        fade->near_entry_index = 0;
+        fade->flags &= 0xFFFD;
         Sound_queue_command_at(0x1DC, &foe->pos);
         break;
     case 1:
         foe->f56 = (foe->f56 + foe->f66) & 0xFFF;
         foe->f66 = foe->f66 + foe->f64;
-        height_delta = fade->f490 + Record_height_probe((u8 *)foe) - foe->pos.y;
+        height_delta = fade->height_offset + Record_height_probe((u8 *)foe) - foe->pos.y;
         foe->accel_y = height_delta;
-        Actor_move_by_heading((u8 *)foe, 0, (D_800BBCF8[fade->f444] * 0x100 >> 16) + height_delta, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
+        Actor_move_by_heading((u8 *)foe, 0, (D_800BBCF8[fade->wave_index] * 0x100 >> 16) + height_delta, 0); /* matching form: a plain >> 8 of the table entry compiles to lhu, sll 16, sra 24; the original loads it with lh, sra 8 */
         for (part_index = 0; part_index < 0x10; part_index++) {
-            value = tint->f04 & 0x1F; /* 0..0x1F: the products below cannot overflow; they stand for << 5 and << 10 (a shift of the narrow s16 does not compile to the original's li -0x8000 / or) */
+            value = tint->wave_index & 0x1F; /* 0..0x1F: the products below cannot overflow; they stand for << 5 and << 10 (a shift of the narrow s16 does not compile to the original's li -0x8000 / or) */
             *(u16 *)((u8 *)foe + 0x186 + part_index * 8) = value | (value * 0x20) | (value * 0x400) | 0x8000; /* PS1-layout */
         }
         foe->f0F |= 2;
-        tint->f04 -= 1;
-        if (tint->f04 < 0) {
+        tint->wave_index -= 1;
+        if (tint->wave_index < 0) {
             foe->state += 1;
             foe->f00 &= 0xFD;
-            tint->f04 = 0xF;
+            tint->wave_index = 0xF;
         }
         break;
     case 2:
-        fade->f444 -= 1;
-        if (fade->f444 >= 0) {
+        fade->wave_index -= 1;
+        if (fade->wave_index >= 0) {
             break;
         }
         next_state = foe->state + 1;
-        fade->f444 = 0x10;
-        fade->f490 = -0x60;
-        fade->f480.y = (s32)0xFF3F0000;
-        fade->f480.z = 0x04000000;
+        fade->wave_index = 0x10;
+        fade->height_offset = -0x60;
+        fade->target_fix.y = (s32)0xFF3F0000;
+        fade->target_fix.z = 0x04000000;
         foe->anim_id = 0;
-        fade->f480.x = 0;
+        fade->target_fix.x = 0;
         foe->f00 |= 2;
         foe->state = next_state;
         Math_round_fixed_to_s16(((StgRecFadeMotionArr *)fade)->fix.values, ((StgRecFadeMotionArr *)fade)->pos.values);
-        Position_add_rotated_offset((s16 *)&fade->f478, (s32 *)&fade->f480, Bearing_between_svec((SVECTOR *)&fade->f478, (SVECTOR *)&((StgMove *)foe)->pos2) & 0xFFF, 0x3000, 0, 0);
-        ((StgMove *)foe)->pos = fade->f478;
-        ((StgMove *)foe)->fix = fade->f480;
+        Position_add_rotated_offset((s16 *)&fade->target_pos, (s32 *)&fade->target_fix, Bearing_between_svec((SVECTOR *)&fade->target_pos, (SVECTOR *)&((StgMove *)foe)->pos2) & 0xFFF, 0x3000, 0, 0);
+        ((StgMove *)foe)->pos = fade->target_pos;
+        ((StgMove *)foe)->fix = fade->target_fix;
         foe->f56 = Bearing_between_svec((SVECTOR *)&foe->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos) & 0xFFF;
         Sound_queue_command_at(0x20B, &foe->pos);
         /* fall through */
     case 3:
-        height_delta = tint->f50 + Record_height_probe((u8 *)foe) - foe->pos.y;
+        height_delta = tint->height_offset + Record_height_probe((u8 *)foe) - foe->pos.y;
         foe->accel_y = height_delta;
-        Actor_move_by_heading((u8 *)foe, 0, (D_800BBCF8[tint->f04] * 0x100 >> 16) + height_delta, 0); /* matching form, as in case 1 */
+        Actor_move_by_heading((u8 *)foe, 0, (D_800BBCF8[tint->wave_index] * 0x100 >> 16) + height_delta, 0); /* matching form, as in case 1 */
         for (part_index = 0; part_index < 0x10; part_index++) {
-            value = (0x10 - tint->f04) & 0x1F;
+            value = (0x10 - tint->wave_index) & 0x1F;
             *(u16 *)((u8 *)foe + 0x186 + part_index * 8) = value | (value * 0x20) | (value * 0x400) | 0x8000; /* PS1-layout */
         }
         foe->f0F |= 2;
-        tint->f04 -= 1;
-        if (tint->f04 < 0) {
-            tint->f00 |= 3;
+        tint->wave_index -= 1;
+        if (tint->wave_index < 0) {
+            tint->flags |= 3;
         }
         break;
     }
@@ -1395,17 +1395,17 @@ void Stg_draw_radial_bands(StgRec *arg0, s32 arg1);
 
 /* The record's tail from the flags at 0x440 as this handler sees it (PS1-layout: offsets from 0x440 in the comments). */
 typedef struct {
-    u16 f00;        /* 0x00 (0x440) */
-    u16 f02;        /* 0x02 */
-    s16 f04;        /* 0x04 (0x444) */
+    u16 flags;      /* 0x00 (0x440) */
+    u16 rand_bits;  /* 0x02 */
+    s16 wave_index; /* 0x04 (0x444) */
     s16 f06;        /* 0x06 */
-    s16 f08;        /* 0x08 (0x448) */
+    s16 near_entry_bits; /* 0x08 (0x448) */
     u8 pad0A[0x2E];
-    StgPos f38;     /* 0x38 (0x478) */
-    StgPos32 f40;   /* 0x40 (0x480) */
-    s16 f50;        /* 0x50 (0x490) */
-    u8 f52;         /* 0x52 */
-    u8 f53;         /* 0x53 */
+    StgPos target_pos; /* 0x38 (0x478) */
+    StgPos32 target_fix; /* 0x40 (0x480) */
+    s16 height_offset; /* 0x50 (0x490) */
+    u8 near_entry_index; /* 0x52 */
+    u8 probe_index; /* 0x53 */
     u8 pad54[0x14];
     u32 f68;        /* 0x68, address of an object */
     u32 f6C;        /* 0x6C, address of an object */
@@ -1413,8 +1413,8 @@ typedef struct {
     u8 f72;         /* 0x72 */
     u8 f73;         /* 0x73 */
     u8 pad74[4];
-    s16 f78;        /* 0x78 */
-    s16 f7A;        /* 0x7A */
+    s16 cue_hold;   /* 0x78 */
+    s16 cue_priority; /* 0x7A */
 } StgTail440C;
 PS1_LAYOUT(StgTail440C, 0x7C);
 /* Array storage over StgTail440C's position and fixed-point coordinates. */
@@ -1448,43 +1448,43 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
     case 0:
         record->anim_id = 6;
         record->state += 1;
-        work->f50 = 0x60;
-        work->f04 = 0;
-        work->f00 |= 0x20;
-        work->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xA];
-        work->f53 = 0;
-        work->f52 = 0;
+        work->height_offset = 0x60;
+        work->wave_index = 0;
+        work->flags |= 0x20;
+        work->near_entry_bits = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xA];
+        work->probe_index = 0;
+        work->near_entry_index = 0;
         work->f72 = 0;
         work->f73 = 0;
         Sound_queue_command_at(0x1D7, &record->pos);
-        if (work->f7A <= 0) {
-            work->f7A = 1;
-            work->f78 = 0x3C;
+        if (work->cue_priority <= 0) {
+            work->cue_priority = 1;
+            work->cue_hold = 0x3C;
             Sound_queue_command_at(0x1E3, &record->pos);
         }
         break;
     case 1:
         record->f56 = (record->f56 + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56, 0x80)) & 0xFFF;
-        height_delta = ((PL_WORK *)Player_work)->f3AA + work->f50 - record->pos.y;
+        height_delta = ((PL_WORK *)Player_work)->f3AA + work->height_offset - record->pos.y;
         record->accel_y = height_delta;
-        Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
-        work->f04 = (work->f04 + 2) & 0x3F;
+        Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[work->wave_index] * 0x400 >> 16) + height_delta, 0); /* matching form: a plain >> 6 of the table entry compiles to lhu, sll 16, sra 22; the original loads it with lh, sra 6 */
+        work->wave_index = (work->wave_index + 2) & 0x3F;
         if (record->fA7 < 0) {
             record->anim_id = 7;
             record->state += 1;
-            work->f00 &= 0xFE7F;
+            work->flags &= 0xFE7F;
             if (Stg_foe_take_kind_30_effect(record, 0) != 0) {
-                work->f00 |= 0x80;
+                work->flags |= 0x80;
             }
             if (Stg_foe_take_kind_30_effect(record, 1) != 0) {
-                work->f00 |= 0x100;
+                work->flags |= 0x100;
             }
-            if (work->f00 & 0x180) {
+            if (work->flags & 0x180) {
                 Sound_queue_command_at(0x1D8, &record->pos);
             }
             record->f66 = 0;
             yaw_step = -2;
-            if (work->f02 & 1) {
+            if (work->rand_bits & 1) {
                 yaw_step = 2;
             }
             record->f64 = yaw_step;
@@ -1507,10 +1507,10 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
             work->f73 -= 1;
         }
         if (record->fA7 < 0) {
-            if (work->f00 & 0x80) {
+            if (work->flags & 0x80) {
                 PS1_P(u8, work->f68)[0xE] = 1;
             }
-            if (work->f00 & 0x100) {
+            if (work->flags & 0x100) {
                 PS1_P(u8, work->f6C)[0xE] = 1;
             }
             record->state += 1;
@@ -1523,17 +1523,17 @@ void Stg_foe_step_spinning_rings(StgRec *record) {
             record->f0F &= 0xEF;
             record->anim_id = 8;
             record->state += 1;
-            work->f04 = 0x10;
-            work->f50 = -0x180;
+            work->wave_index = 0x10;
+            work->height_offset = -0x180;
         }
         break;
     case 4:
-        height_delta = record->pos.y - (work->f50 + Record_height_probe((u8 *)record));
+        height_delta = record->pos.y - (work->height_offset + Record_height_probe((u8 *)record));
         record->accel_y = height_delta;
-        Actor_move_by_heading((u8 *)record, 0, (D_800BBD38[work->f04] * height_delta) >> 12, 0);
-        work->f04 -= 1;
-        if (work->f04 < 0) {
-            work->f00 |= 1;
+        Actor_move_by_heading((u8 *)record, 0, (D_800BBD38[work->wave_index] * height_delta) >> 12, 0);
+        work->wave_index -= 1;
+        if (work->wave_index < 0) {
+            work->flags |= 1;
         }
         break;
     }
@@ -1561,19 +1561,19 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
     case 0:
         record->anim_id = 0;
         record->state += 1;
-        work->f04 = 0x10;
-        work->f50 = -0x180;
-        work->f00 |= 0x20;
-        work->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xE];
-        work->f53 = 0;
-        work->f52 = 0;
+        work->wave_index = 0x10;
+        work->height_offset = -0x180;
+        work->flags |= 0x20;
+        work->near_entry_bits = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xE];
+        work->probe_index = 0;
+        work->near_entry_index = 0;
         break;
     case 1:
-        height_delta = record->pos.y - (work->f50 + Record_height_probe((u8 *)record));
+        height_delta = record->pos.y - (work->height_offset + Record_height_probe((u8 *)record));
         record->accel_y = height_delta;
-        Actor_move_by_heading((u8 *)record, 0, (D_800BBD38[work->f04] * height_delta) >> 12, 0);
-        work->f04 -= 1;
-        if (work->f04 < 0) {
+        Actor_move_by_heading((u8 *)record, 0, (D_800BBD38[work->wave_index] * height_delta) >> 12, 0);
+        work->wave_index -= 1;
+        if (work->wave_index < 0) {
             record->anim_id = 0xD;
             record->state += 1;
             record->f66 = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56, 0x800);
@@ -1583,30 +1583,30 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
             }
             record->f64 = step_value >> 2;
             record->f66 = step_value;
-            work->f53 = 2;
-            work->f04 = 0x10;
-            work->f50 = 0x60;
-            work->f00 &= 0xFFFD;
+            work->probe_index = 2;
+            work->wave_index = 0x10;
+            work->height_offset = 0x60;
+            work->flags &= 0xFFFD;
             Sound_queue_command_at(0x1DC, &record->pos);
         }
         break;
     case 2:
         record->f56 = (record->f56 + record->f66) & 0xFFF;
         record->f66 = record->f66 + record->f64;
-        height_delta = work->f50 + Record_height_probe((u8 *)record) - record->pos.y;
+        height_delta = work->height_offset + Record_height_probe((u8 *)record) - record->pos.y;
         record->accel_y = height_delta;
-        Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x100 >> 16) + height_delta, 0); /* matching form, as in the commented sibling: a plain >> 8 of the table entry grows the function from 1880 to 1888 bytes */
+        Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[work->wave_index] * 0x100 >> 16) + height_delta, 0); /* matching form, as in the commented sibling: a plain >> 8 of the table entry grows the function from 1880 to 1888 bytes */
         for (color_index = 0; color_index < 0x10; color_index++) {
-            step_value = work->f04 & 0x1F;
+            step_value = work->wave_index & 0x1F;
             *(u16 *)((u8 *)record + 0x186 + color_index * 8) = step_value | (step_value * 0x20) | (step_value * 0x400) | 0x8000; /* PS1-layout */ /* matching form: v * 0x20 and v * 0x400 in place of unsigned shifts; ((u32)v << 5) and ((u32)v << 10) change the code and shrink the function from 1880 to 1872 bytes */
         }
         record->f0F |= 2;
-        work->f04 -= 1;
-        if (work->f04 < 0) {
+        work->wave_index -= 1;
+        if (work->wave_index < 0) {
             next_state = record->state + 1;
             record->f00 &= 0xFD;
             record->state = next_state;
-            work->f04 = 0x40;
+            work->wave_index = 0x40;
             work->f06 = 0;
             ((StgMove *)record)->fix.y = (s32)0xFFBF0000;
             ((StgMove *)record)->fix.x = 0;
@@ -1616,7 +1616,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
         }
         break;
     case 3:
-        if (work->f04 % 3 == 0) {
+        if (work->wave_index % 3 == 0) {
             work->f06 += 1;
             Camera_set_shake_from_distance(work->f06, 0x800, 0xC00, (s16 *)((u8 *)record + 0x14)); /* PS1-layout: position at +0x14 */
         }
@@ -1635,14 +1635,14 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
                 effect->f38.z = (u16)(effect->f38.z - 0x80 + (rand() & 0xFF));
             }
         }
-        work->f04 -= 1;
-        if (work->f04 < 0) {
+        work->wave_index -= 1;
+        if (work->wave_index < 0) {
             next_state = record->state + 1;
             record->anim_id = 0xB;
             record->f00 |= 2;
             record->state = next_state;
-            work->f04 = 0x10;
-            work->f50 = -0x100;
+            work->wave_index = 0x10;
+            work->height_offset = -0x100;
             record->f56 = Bearing_between_svec((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos) & 0xFFF;
             record->f0F |= 4;
             record->f66 = Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56, 0x800);
@@ -1655,7 +1655,7 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
             Sound_queue_command_at(0x20A, &record->pos);
             Sound_queue_command_at(0x1DE, &record->pos);
     case 4: /* case 3 continues into the case 4 body when its counter runs out (the label sits in the branch) */
-            if (work->f04 % 3 == 0) {
+            if (work->wave_index % 3 == 0) {
                 work->f06 += 1;
                 Camera_set_shake_from_distance(work->f06, 0x800, 0xC00, (s16 *)((u8 *)record + 0x14)); /* PS1-layout: position at +0x14 */
             }
@@ -1680,17 +1680,17 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
             }
             record->f56 = (record->f56 + record->f66) & 0xFFF;
             record->f66 = record->f66 - record->f64;
-            height_delta = work->f50 + Record_height_probe((u8 *)record) - record->pos.y;
+            height_delta = work->height_offset + Record_height_probe((u8 *)record) - record->pos.y;
             record->accel_y = height_delta;
-            Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x100 >> 16) + height_delta, 0); /* matching form, as above */
+            Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[work->wave_index] * 0x100 >> 16) + height_delta, 0); /* matching form, as above */
             for (color_index = 0; color_index < 0x10; color_index++) {
-                step_value = (0x10 - work->f04) & 0x1F;
+                step_value = (0x10 - work->wave_index) & 0x1F;
                 *(u16 *)((u8 *)record + 0x186 + color_index * 8) = step_value | (step_value * 0x20) | (step_value * 0x400) | 0x8000; /* PS1-layout */ /* matching form, as above */
             }
-            work->f04 -= 1;
-            if (work->f04 < 0) {
+            work->wave_index -= 1;
+            if (work->wave_index < 0) {
                 record->state += 1;
-                work->f00 |= 2;
+                work->flags |= 2;
                 record->f0F = (record->f0F | 8) & 0xEF;
                 Sound_queue_command_at(0x1DF, &record->pos);
             }
@@ -1701,16 +1701,16 @@ void Stg_foe_step_spin_and_fade(StgRec *record) {
             record->f0F &= 0xEF;
             record->anim_id = 0xC;
             record->state += 1;
-            if (work->f7A <= 0) {
-                work->f7A = 1;
-                work->f78 = 0x3C;
+            if (work->cue_priority <= 0) {
+                work->cue_priority = 1;
+                work->cue_hold = 0x3C;
                 Sound_queue_command_at(0x1E8, &record->pos);
             }
         }
         break;
     case 6:
         if (record->fA7 < 0) {
-            work->f00 |= 1;
+            work->flags |= 1;
         }
         break;
     }
@@ -1743,39 +1743,39 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
     case 0:
         obj->state += 1;
         obj->anim_id = 1;
-        tail->f50 = -0x60;
-        tail->f04 = 0x1E;
-        tail->f00 |= 0x20;
-        tail->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * 4))[0xA];
-        tail->f53 = 0;
-        tail->f52 = 0;
+        tail->height_offset = -0x60;
+        tail->wave_index = 0x1E;
+        tail->flags |= 0x20;
+        tail->near_entry_bits = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * 4))[0xA];
+        tail->probe_index = 0;
+        tail->near_entry_index = 0;
         if (St1a_pos_in_octagon_inner((StgPos *)Player_work_pos) != 0) {
-            tail->f38 = *(StgPos *)Player_work_pos;
+            tail->target_pos = *(StgPos *)Player_work_pos;
         } else {
-            tail->f40.y = (s32)0xFF3F0000;
-            tail->f40.x = 0;
-            tail->f40.z = 0x04000000;
+            tail->target_fix.y = (s32)0xFF3F0000;
+            tail->target_fix.x = 0;
+            tail->target_fix.z = 0x04000000;
             Math_round_fixed_to_s16(((StgTail440CMotionArr *)tail)->fix.values, ((StgTail440CMotionArr *)tail)->pos.values);
-            Position_add_rotated_offset((s16 *)&tail->f38, (s32 *)&tail->f40, Bearing_between_svec((SVECTOR *)&tail->f38, (SVECTOR *)Player_work_pos) & 0xFFF, (Math_horizontal_distance((s16 *)&tail->f38, Player_work_pos) - 0x100) * 0x10, 0, 0);
+            Position_add_rotated_offset((s16 *)&tail->target_pos, (s32 *)&tail->target_fix, Bearing_between_svec((SVECTOR *)&tail->target_pos, (SVECTOR *)Player_work_pos) & 0xFFF, (Math_horizontal_distance((s16 *)&tail->target_pos, Player_work_pos) - 0x100) * 0x10, 0, 0);
         }
         obj_pos = &obj->pos;
-        obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)obj_pos, (SVECTOR *)&tail->f38, obj->f56, 0x800)) & 0xFFF;
-        obj->accel_x = Math_horizontal_distance((s16 *)obj_pos, (s16 *)&tail->f38) / (tail->f04 + 2);
+        obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)obj_pos, (SVECTOR *)&tail->target_pos, obj->f56, 0x800)) & 0xFFF;
+        obj->accel_x = Math_horizontal_distance((s16 *)obj_pos, (s16 *)&tail->target_pos) / (tail->wave_index + 2);
         Sound_queue_command_at(0x1D5, obj_pos);
         break;
     case 1:
         /* the countdown is unsigned: both reads are lhu, and the second comes after the f4E store (different base, so no merge) */
-        obj->accel_y = (0x10 - (u16)tail->f04) * 4;
-        count = tail->f04 - 1;
-        tail->f04 = count;
+        obj->accel_y = (0x10 - (u16)tail->wave_index) * 4;
+        count = tail->wave_index - 1;
+        tail->wave_index = count;
         Actor_move_by_heading((u8 *)obj, obj->accel_x * 0x10, obj->accel_y * 0x10, 0);
         if (obj->fA7 < 0) {
             /* fAC is a u8 step counter here (StgRec declares it s8): the byte is read and compared unsigned */
             if (*(u8 *)&obj->anim_id != 4) {
                 *(u8 *)&obj->anim_id += 1;
                 if (*(u8 *)&obj->anim_id == 4) {
-                    tail->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * 4))[0xC];
-                    tail->f52 = 1;
+                    tail->near_entry_bits = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * 4))[0xC];
+                    tail->near_entry_index = 1;
                 }
             }
         }
@@ -1785,9 +1785,9 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
             obj->pos.y = ground_y;
             obj->anim_id = 5;
             obj->state += 1;
-            tail->f04 = 0;
-            tail->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * 4))[0xA];
-            tail->f52 = 0;
+            tail->wave_index = 0;
+            tail->near_entry_bits = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * 4))[0xA];
+            tail->near_entry_index = 0;
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 effect->f2 = 0x80;
@@ -1802,7 +1802,7 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
         }
         break;
     case 2:
-        if (!(tail->f04 & 3)) {
+        if (!(tail->wave_index & 3)) {
             effect = (StgFx *)Pool_take_small_effect();
             if (effect != NULL) {
                 effect->kind = 5;
@@ -1820,16 +1820,16 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
                 Camera_set_shake_from_distance(0x1E, 0x800, 0xC00, (s16 *)((u8 *)effect + 0x38) /* PS1-layout: the position pair f38 */);
             }
         }
-        tail->f04 += 1;
+        tail->wave_index += 1;
         if (obj->fA7 < 0) {
             obj->state += 1;
-            tail->f04 = 0xA;
+            tail->wave_index = 0xA;
         }
         break;
     case 3:
-        tail->f04 -= 1;
-        if (tail->f04 < 0) {
-            tail->f00 |= 1;
+        tail->wave_index -= 1;
+        if (tail->wave_index < 0) {
+            tail->flags |= 1;
         }
         break;
     }
@@ -1852,31 +1852,31 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
     case 0:
         record->anim_id = 0;
         record->state += 1;
-        work->f50 = -0x180;
-        work->f04 = 0;
+        work->height_offset = -0x180;
+        work->wave_index = 0;
         work->f06 = 0x10;
-        work->f00 |= 0x20;
-        work->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xD];
-        work->f53 = 0;
-        work->f52 = 0;
+        work->flags |= 0x20;
+        work->near_entry_bits = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xD];
+        work->probe_index = 0;
+        work->near_entry_index = 0;
         record->f0C = 0;
-        if (work->f7A <= 0) {
-            work->f7A = 1;
-            work->f78 = 0x3C;
+        if (work->cue_priority <= 0) {
+            work->cue_priority = 1;
+            work->cue_hold = 0x3C;
             Sound_queue_command_at(0x1E2, &record->pos);
         }
         break;
     case 1:
-        height_delta = ((PL_WORK *)Player_work)->f3AA + work->f50 - record->pos.y;
+        height_delta = ((PL_WORK *)Player_work)->f3AA + work->height_offset - record->pos.y;
         record->accel_y = height_delta;
-        Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[work->f04] * 0x400 >> 16) + height_delta, 0); /* matching form: the direct >> 6 of the table entry grows the function from 1472 to 1476 bytes (see Stg_foe_step_spinning_rings) */
-        work->f04 = (work->f04 + 2) & 0x3F;
+        Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[work->wave_index] * 0x400 >> 16) + height_delta, 0); /* matching form: the direct >> 6 of the table entry grows the function from 1472 to 1476 bytes (see Stg_foe_step_spinning_rings) */
+        work->wave_index = (work->wave_index + 2) & 0x3F;
         frames_left = work->f06 - 1;
         work->f06 = frames_left;
         if (frames_left < 0) {
             record->anim_id = 9;
             record->state += 1;
-            work->f04 = 0x15;
+            work->wave_index = 0x15;
             work->f06 = 7;
             work->f72 = 0;
             work->f73 = 0;
@@ -1892,12 +1892,12 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (work->f06 == 0) {
             Stg_draw_radial_bands(record, 0);
             work->f72 += 1;
-            if (work->f04 == 0) {
+            if (work->wave_index == 0) {
                 record->state += 1;
-                work->f04 = 6;
+                work->wave_index = 6;
                 work->f72 += work->f72 & 1;
             } else {
-                work->f04 -= 1;
+                work->wave_index -= 1;
             }
         } else {
             work->f06 -= 1;
@@ -1912,15 +1912,15 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
             Stg_draw_radial_bands(record, 0);
             work->f72 -= 4;
         }
-        work->f04 -= 1;
-        if (work->f04 < 0) {
+        work->wave_index -= 1;
+        if (work->wave_index < 0) {
             record->state += 1;
             record->f0E |= 2;
-            work->f00 &= 0xFF7F;
+            work->flags &= 0xFF7F;
             if (Stg_foe_take_kind_30_effect(record, 0) != 0) {
-                work->f00 |= 0x80;
+                work->flags |= 0x80;
             }
-            if (work->f00 & 0x80) {
+            if (work->flags & 0x80) {
                 Sound_queue_command_at(0x1D8, &record->pos);
             }
         }
@@ -1929,10 +1929,10 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         if (record->f0C == 2) {
             Sound_queue_command_at(0x1D9, &record->pos);
             record->state += 1;
-            if (work->f00 & 0x80) {
+            if (work->flags & 0x80) {
                 PS1_P(u8, work->f68)[0xE] = 1;
             }
-            work->f04 = 0x15;
+            work->wave_index = 0x15;
             record->f66 = 0;
         }
         break;
@@ -1943,13 +1943,13 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
         record->f56 = (record->f56 + Bearing_step_yaw(&record->f180[10], (SVECTOR *)&((PL_WORK *)Player_work)->pos, record->f56, record->f66)) & 0xFFF;
         Stg_draw_radial_bands(record, 1);
         work->f73 += 1;
-        if (work->f04 == 0) {
+        if (work->wave_index == 0) {
             record->anim_id = 0xA;
             record->state += 1;
-            work->f04 = 6;
+            work->wave_index = 6;
             work->f73 += work->f73 & 1;
         } else {
-            work->f04 -= 1;
+            work->wave_index -= 1;
         }
         break;
     case 6:
@@ -1961,15 +1961,15 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
             Stg_draw_radial_bands(record, 1);
             work->f73 -= 4;
         }
-        work->f04 -= 1;
-        if (work->f04 < 0) {
+        work->wave_index -= 1;
+        if (work->wave_index < 0) {
             record->state += 1;
             record->f0E |= 1;
-            work->f00 &= 0xFEFF;
+            work->flags &= 0xFEFF;
             if (Stg_foe_take_kind_30_effect(record, 1) != 0) {
-                work->f00 |= 0x100;
+                work->flags |= 0x100;
             }
-            if (work->f00 & 0x100) {
+            if (work->flags & 0x100) {
                 Sound_queue_command_at(0x1D8, &record->pos);
             }
         }
@@ -1977,35 +1977,35 @@ void Stg_foe_step_sequential_rings(StgRec *record) {
     case 7:
         if (record->f0C == 4) {
             record->state += 1;
-            if (work->f00 & 0x100) {
+            if (work->flags & 0x100) {
                 PS1_P(u8, work->f6C)[0xE] = 1;
             }
             record->anim_id = 0;
             record->f0E |= 4;
-            work->f04 = 8;
+            work->wave_index = 8;
         }
         break;
     case 8:
-        work->f04 -= 1;
-        if (work->f04 < 0) {
+        work->wave_index -= 1;
+        if (work->wave_index < 0) {
             record->f0F &= 0xEF;
-            work->f00 |= 1;
+            work->flags |= 1;
         }
         break;
     }
 }
 
 typedef struct {
-    u16 f00;         /* 0x00 (0x440) */
+    u16 flags;       /* 0x00 (0x440) */
     u8 pad02[0x2];
-    s16 f04;         /* 0x04 */
+    s16 wave_index;  /* 0x04 */
     u8 pad06[0x4A];
-    u16 f50;         /* 0x50 */
+    u16 height_offset; /* 0x50 */
     u8 pad52[0x6];
-    u32 f58;         /* 0x58, address of an effect object */
-    u32 f5C;         /* 0x5C, address of an effect object */
-    u32 f60;         /* 0x60, address of an effect object */
-    u32 f64;         /* 0x64, address of an effect object */
+    u32 effect0;     /* 0x58, address of an effect object */
+    u32 effect1;     /* 0x5C, address of an effect object */
+    u32 effect2;     /* 0x60, address of an effect object */
+    u32 effect3;     /* 0x64, address of an effect object */
     u32 f68;         /* 0x68, address of an effect object */
     u32 f6C;         /* 0x6C, address of an effect object */
 } StgHalSub;
@@ -2047,7 +2047,7 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
         record->state = record->state + 1;
         *(s16 *)((u8 *)record + 0x490) = -0x60; /* PS1-layout */
         record->anim_id = 0;
-        actor->f04 = 0;
+        actor->wave_index = 0;
         record->f440 |= 0x20;
         *(s16 *)((u8 *)record + 0x448) = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + record->f02 * 4))[0xA]; /* PS1-layout: entry of the table, byte +0xA */
         *((u8 *)record + 0x493) = 0; /* PS1-layout */
@@ -2072,25 +2072,25 @@ void St1a_bob_one_cycle_then_set_flag_58(StgRec *record) {
         /* fallthrough */
     case 1:
         ground = Record_height_probe((u8 *)record);
-        height = (u32)actor->f50 + (u32)ground - (u32)(s32)((StgMove *)record)->pos.y;
+        height = (u32)actor->height_offset + (u32)ground - (u32)(s32)((StgMove *)record)->pos.y;
         record->accel_y = height;
-        Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[actor->f04] * 0x100 >> 16) + height, 0); /* the sine entry scaled by 0x100 / 0x10000, as in Stg_foe_step_idle_bob */
-        if (actor->f04 == 0x3F) {
-            if (actor->f00 & 0x80) {
+        Actor_move_by_heading((u8 *)record, 0, (D_800BBCF8[actor->wave_index] * 0x100 >> 16) + height, 0); /* the sine entry scaled by 0x100 / 0x10000, as in Stg_foe_step_idle_bob */
+        if (actor->wave_index == 0x3F) {
+            if (actor->flags & 0x80) {
                 PS1_P(u8, actor->f68)[0xE] = 1;
             }
-            if (actor->f00 & 0x100) {
+            if (actor->flags & 0x100) {
                 PS1_P(u8, actor->f6C)[0xE] = 1;
             }
-            actor->f00 &= 0xFE7F;
+            actor->flags &= 0xFE7F;
             Pool_defer_class40_free((u8 *)record);
-            Pool_defer_class60_free(PS1_P(u8, actor->f58));
-            Pool_defer_class60_free(PS1_P(u8, actor->f5C));
-            Pool_defer_class60_free(PS1_P(u8, actor->f60));
-            Pool_defer_class60_free(PS1_P(u8, actor->f64));
+            Pool_defer_class60_free(PS1_P(u8, actor->effect0));
+            Pool_defer_class60_free(PS1_P(u8, actor->effect1));
+            Pool_defer_class60_free(PS1_P(u8, actor->effect2));
+            Pool_defer_class60_free(PS1_P(u8, actor->effect3));
             Sce_flag_set(0x58);
         }
-        actor->f04 = (actor->f04 + 1) & 0x3F;
+        actor->wave_index = (actor->wave_index + 1) & 0x3F;
     }
 }
 
@@ -2134,7 +2134,7 @@ typedef struct {
 /* The record seen up to its slot table (PS1-layout: StgRec has only pad bytes there): the table of 0x10C-byte entries at 0x4A0. */
 typedef struct {
     u8 pad0[0x4A0];
-    u32 f4A0;       /* 0x4A0 */
+    u32 entry_table; /* 0x4A0 */
 } StgRecSlots;
 PS1_LAYOUT(StgRecSlots, 0x4A4);
 /* The block from 0x440 (PS1-layout: offsets from 0x440 in the comments): the effect pointers of the entries, one word each, from 0x68 (0x4A8). */
@@ -2157,7 +2157,7 @@ s32 Stg_foe_take_kind_30_effect(StgRec *rec, s32 index) {
         PS1_P(StgEffSlot, slot->eff[index])->f02 = 0x30;
         PS1_P(StgEffSlot, slot->eff[index])->f04 = 0;
         PS1_P(StgEffSlot, slot->eff[index])->f03 = 0;
-        PS1_P(StgEffSlot, slot->eff[index])->fC = PS1_P(u8, ((StgRecSlots *)rec)->f4A0)[index * 0x10C + 1];
+        PS1_P(StgEffSlot, slot->eff[index])->fC = PS1_P(u8, ((StgRecSlots *)rec)->entry_table)[index * 0x10C + 1];
         PS1_P(StgEffSlot, slot->eff[index])->fD = index;
         PS1_P(StgEffSlot, slot->eff[index])->fE = 0;
         PS1_P(StgEffSlot, slot->eff[index])->fF = 0;
