@@ -44,13 +44,13 @@ void St06_step_intro(StgRec *rec) {
         if (Cd_is_reading()) {
             rec->state |= 1;
             Hud_rows_clear();
-            ((StgHdlRec *)rec)->countdown = 0;
+            ((StgHdlRec *)rec)->f0C = 0;
             rec->f04++;
         }
         break;
     case 3: /* The row handler word at +0x0C counts up to 32 here. */
-        ((StgHdlRec *)rec)->countdown += 1u;
-        if (((StgHdlRec *)rec)->countdown == 0x20) {
+        ((StgHdlRec *)rec)->f0C += 1u;
+        if (((StgHdlRec *)rec)->f0C == 0x20) {
             rec->f04++;
             ((PL_WORK *)Player_work)->f00 ^= 2;
             Scene_spawn_record(St06_intro_delayed_spawn_record);

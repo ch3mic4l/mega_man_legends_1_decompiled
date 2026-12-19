@@ -479,7 +479,7 @@ void St19_step_cd_cued_scene(StgHdlRec *handler) {
         scene->state++;
         /* fallthrough */
     case 7:
-        if (Fade_timer == 0 && (*PS1_P(u8, scene->cb) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xB);
             scene->state = 0xA;
         }

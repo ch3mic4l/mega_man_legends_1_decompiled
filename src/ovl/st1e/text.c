@@ -416,11 +416,11 @@ void Ending_cue_12_spawn_effects(StgRec *ctl) {
 void Ending_cue_13_set_actor_flags(StgRec *ctl) {
     if (ctl->f10 == 0) {
         *PS1_P(u8, ctl->f34) |= 2;
-        *PS1_P(u8, ((TitleCtl *)ctl)->f38) |= 2;
-        *PS1_P(u8, ((TitleCtl *)ctl)->f3C) |= 2;
+        *PS1_P(u8, ((TitleCtl *)ctl)->slots[5]) |= 2;
+        *PS1_P(u8, ((TitleCtl *)ctl)->slots[6]) |= 2;
         *PS1_P(u8, ctl->f40) |= 2;
-        *PS1_P(u8, ((TitleCtl *)ctl)->f48) |= 2;
-        *PS1_P(u8, ((TitleCtl *)ctl)->f4C) |= 2;
+        *PS1_P(u8, ((TitleCtl *)ctl)->slots[9]) |= 2;
+        *PS1_P(u8, ((TitleCtl *)ctl)->slots[10]) |= 2;
     }
 }
 
@@ -431,18 +431,18 @@ void Ending_cue_14_start_actor_pair(StgRec *ctl) {
 
     /* NEEDED: caching ctl->f10 changes 6 listing lines, unchanged 124 B (formlint). */
     if (ctl->f10 == 0) {
-        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->f50);
+        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->slots[11]);
         actor->f00 |= 2;
-        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->f44);
+        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->slots[8]);
         actor->f56 = 0x800;
         actor->f1C = 0xF4480000;
         actor->f00 |= 2;
     }
     if (ctl->f10 == 0xD2) {
-        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->f50);
+        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->slots[11]);
         actor->f09 = 1;
         actor->state = 0;
-        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->f44);
+        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->slots[8]);
         actor->f09 = 1;
         actor->state = 0;
     }
@@ -456,7 +456,7 @@ void Ending_cue_15_reposition_actors(StgRec *ctl) {
 
     /* NEEDED: caching ctl->f10 changes 6 listing lines, 124 -> 120 B (formlint). */
     if (ctl->f10 == 0) {
-        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->f44); /* the actor link at 0x44 */
+        actor = PS1_P(StgRec, ((TitleCtl *)ctl)->slots[8]); /* the actor link at 0x44 */
         actor->f56 = 0x4B0;
         actor->f1C = 0xF1DC0000; /* fixed-point X at 0x1C */
         /* NEEDED: caching ctl->f24 changes 11 listing lines, 124 -> 112 B (formlint). */
@@ -484,33 +484,33 @@ void Ending_cue_16_set_actor_modes(TitleCtl *ctl) {
     if (ctl->f10 == 0) {
         Stg_request_entry(1);
         /* the flag bytes are viewed as s8, as in Ending_cue_07_place_actor */
-        *PS1_P(s8, ctl->f34) &= ~2;
-        *PS1_P(s8, ctl->f38) &= ~2;
-        *PS1_P(s8, ctl->f3C) &= ~2;
-        *PS1_P(s8, ctl->f40) &= ~2;
-        *PS1_P(s8, ctl->f48) &= ~2;
-        *PS1_P(s8, ctl->f4C) &= ~2;
-        *PS1_P(s8, ctl->f44) &= ~2;
-        *PS1_P(s8, ctl->f50) &= ~2;
-        *PS1_P(s8, ctl->obj) &= ~2;
+        *PS1_P(s8, ctl->slots[4]) &= ~2;
+        *PS1_P(s8, ctl->slots[5]) &= ~2;
+        *PS1_P(s8, ctl->slots[6]) &= ~2;
+        *PS1_P(s8, ctl->slots[7]) &= ~2;
+        *PS1_P(s8, ctl->slots[9]) &= ~2;
+        *PS1_P(s8, ctl->slots[10]) &= ~2;
+        *PS1_P(s8, ctl->slots[8]) &= ~2;
+        *PS1_P(s8, ctl->slots[11]) &= ~2;
+        *PS1_P(s8, ctl->slots[0]) &= ~2;
         /* NEEDED: caching ctl->f28 changes 31 listing lines, 412 -> 404 B (formlint) */
-        actor = PS1_P(StgRec, ctl->f28);
+        actor = PS1_P(StgRec, ctl->slots[1]);
         actor->f09 = 3;
         actor->state = 0;
         actor->f1C = 0xFFA10000;
         actor->f00 |= 2;
         actor->f20 = 0xFFA40000;
-        actor = PS1_P(StgRec, ctl->f2C);
+        actor = PS1_P(StgRec, ctl->slots[2]);
         actor->f09 = 1;
         actor->state = 0;
         actor->f00 |= 2;
-        last_actor = PS1_P(StgRec, ctl->obj2);
+        last_actor = PS1_P(StgRec, ctl->slots[3]);
         last_actor->f09 = 2;
         last_actor->state = 0;
         last_actor->f00 |= 2;
     }
     if (ctl->f10 == 0x78) {
-        actor = PS1_P(StgRec, ctl->f28);
+        actor = PS1_P(StgRec, ctl->slots[1]);
         actor->state = 3;
     }
 }
@@ -804,7 +804,7 @@ void Stg_step_scene_controller(TitleCtl *ctl) {
         ctl->state++;
         /* fall through */
     case 4:
-        if (Fade_timer == 0 && *PS1_P(u8, ctl->cb) == 0xFF) {
+        if (Fade_timer == 0 && *PS1_P(u8, ctl->fA4) == 0xFF) {
             Fade_start_task(0xB);
             ctl->state++;
         }

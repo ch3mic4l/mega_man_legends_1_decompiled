@@ -3,6 +3,7 @@
 
 #include "common.h"
 #include "ps1ptr.h"
+#include "scenerec.h"
 
 /* Main's scene control (src/main/game_80017618.c). Shared by the definitions and every caller, so that all see the one type. */
 
@@ -81,38 +82,7 @@ extern s8 D_800C1B61[];
  * unit (an unsized array: outside the gp window, `[]` keeps absolute addressing at -G32; the -G0 unit game_80063058.c reads it signed with lb). */
 extern s8 Game_pad_mask_selection[];
 
-/* The scene record Scene_work (0x800C4C48, docs/key-facts.md), 0xA8 bytes: main's bss has it from D_800C4C48 up to the next object D_800C4CF0.
- * func_8001DDE4 (main's scene set-up) sets f00 = 1 and f01 = the mode (Scene_mode), clears f04, f08..f0B, f0C, f10, f14, f18, f1C and fA4, and clears the 16
- * slot words f24..f60. Main keeps its scalar declarations above (and its own Scene_mode ... Scene_script_record_address); the overlays read the
- * record through their own `extern u8 D_800C4C48[]` (the byte-array declaration of each overlay unit) with a `(SceneRec *)D_800C4C48` view.
- * f04 is the state word (D_800C4C4C), f08 / f09 the two bytes at D_800C4C50 / D_800C4C51 (f0A / f0B: D_800C4C52 / D_800C4C53), f10 the scene
- * counter word (D_800C4C58), f14 / f18 Scene_script_total_frames / Scene_script_first_selector_frames, f1C Scene_script_second_selector_frames (the stage triggers read it).
- * f24 and f28[] are the slot table Scene_slot_actors (f24 is slot 0, the object address the stage triggers read; f28[6] is D_800C4C88, f28[14]
- * D_800C4CA8), f64 the record address st00 passes to Pool_release_small_effect (D_800C4CAC), fA0 the record St17_alloc_kind_effect makes for st17's
- * linked object, fA4 Scene_script_record_address. Every address word is C1 (a PS1 address, followed with PS1_P). The rest is padding. */
-typedef struct {
-    u8 f00;
-    u8 f01;
-    u8 pad02[2];
-    s32 f04;
-    u8 f08;
-    u8 f09;
-    u8 f0A;
-    u8 f0B;
-    s32 f0C;
-    s32 f10;
-    s32 f14;
-    s32 f18;
-    s32 f1C;
-    u8 pad20[4];
-    u32 f24;     /* C1: slot 0 */
-    u32 f28[15]; /* C1: slots 1..15 */
-    u32 f64;     /* C1 */
-    u8 pad68[0x38];
-    u32 fA0;     /* C1 */
-    u32 fA4;     /* C1 */
-} SceneRec;
-PS1_LAYOUT(SceneRec, 0xA8);
+/* The scene record type SceneRec: include/scenerec.h. */
 
 /* The scene record under its Capcom name, typed (m7-sceneal1): a second link name for D_800C4C48 (config/link_aliases.us.txt), so new
  * C reads its fields while older bodies of the same unit keep their `extern u8 D_800C4C48[]`. The overlays' links and, since

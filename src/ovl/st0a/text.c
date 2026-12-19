@@ -1639,7 +1639,7 @@ void St0a_set_woods_actor_anim_19_wait_scene_5(StgRec *r, u8 *owner_bytes, s16 *
         }
     } else {
         r->prev_anim_id = 0xFF;
-        if (((StgOwnerRec *)owner_bytes)->f9 == 5) {
+        if (((StgOwnerRec *)owner_bytes)->f09 == 5) {
             r->f08++;
         }
     }
@@ -1662,7 +1662,7 @@ void St0a_set_woods_actor_anim_9_move_on_scene_5(StgRec *r, u8 *owner_bytes, s16
         r->f08++;
         break;
     case 1:
-        if (((StgOwnerRec *)owner_bytes)->f9 == 5) {
+        if (((StgOwnerRec *)owner_bytes)->f09 == 5) {
             Actor_move_by_heading((u8 *)r, 0x80, 0, 0);
         }
         break;

@@ -277,7 +277,7 @@ void Stg_step_request_2_linked_group(StgHdlRec *obj) {
         St12_set_stage0C_entry_request(2);
         c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x2C)); /* PS1-layout */
         c->f00 |= 6;
-        c = PS1_P(StgRec, obj->link30);
+        c = PS1_P(StgRec, obj->slots[3]);
         c->f00 |= 6;
         c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x34)); /* PS1-layout */
         c->f00 |= 6;
@@ -294,7 +294,7 @@ void Stg_step_request_2_linked_group(StgHdlRec *obj) {
         c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x2C)); /* PS1-layout */
         c->f09 = 1;
         c->state = 0;
-        c = PS1_P(StgRec, obj->link30);
+        c = PS1_P(StgRec, obj->slots[3]);
         c->f09 = 1;
         c->state = 0;
         c = PS1_P(StgRec, *(u32 *)((u8 *)obj + 0x34)); /* PS1-layout */
@@ -329,26 +329,26 @@ void St12_request_3_and_switch_to_linked_pair(StgHdlRec *handler) {
 
     if (scene->f10 == 0) {
         St12_set_stage0C_entry_request(3);
-        actor = PS1_P(StgRec, scene->f2C);
+        actor = PS1_P(StgRec, scene->slots[2]);
         actor->f00 = 0;
-        actor = PS1_P(StgRec, scene->obj2);
+        actor = PS1_P(StgRec, scene->slots[3]);
         actor->f00 = 0;
-        actor = PS1_P(StgRec, scene->f34);
+        actor = PS1_P(StgRec, scene->slots[4]);
         actor->f00 = 0;
-        actor = PS1_P(StgRec, scene->f38);
+        actor = PS1_P(StgRec, scene->slots[5]);
         actor->f00 = 0;
-        actor = PS1_P(StgRec, scene->f44);
+        actor = PS1_P(StgRec, scene->slots[8]);
         actor->f00 = 0;
-        actor = PS1_P(StgRec, scene->f40);
+        actor = PS1_P(StgRec, scene->slots[7]);
         actor->f00 = 0;
-        actor = PS1_P(StgRec, scene->f3C);
+        actor = PS1_P(StgRec, scene->slots[6]);
         actor->f00 = 0;
         if (scene->f10 == 0) {
-            actor = PS1_P(StgRec, scene->obj);
+            actor = PS1_P(StgRec, scene->slots[0]);
             actor->f09 = 1;
             actor->state = 0xA;
             actor->f00 |= 6;
-            actor = PS1_P(StgRec, scene->f28);
+            actor = PS1_P(StgRec, scene->slots[1]);
             actor->f09 = 1;
             actor->state = 0xA;
             actor->f00 |= 6;
@@ -382,11 +382,11 @@ void St12_request_4_and_enable_linked_trio(StgHdlRec *handler) {
 
     if (scene->f10 == 0) {
         St12_set_stage0C_entry_request(4);
-        actor = PS1_P(StgRec, scene->f48);
+        actor = PS1_P(StgRec, scene->slots[9]);
         actor->f00 |= 6;
-        actor = PS1_P(StgRec, scene->f4C);
+        actor = PS1_P(StgRec, scene->slots[10]);
         actor->f00 |= 6;
-        actor = PS1_P(StgRec, scene->f50);
+        actor = PS1_P(StgRec, scene->slots[11]);
         actor->f00 |= 6;
     }
 }
@@ -398,13 +398,13 @@ void St12_set_request_4_linked_trio_states(StgHdlRec *handler) {
     StgRec *actor;
 
     if (scene->f10 == 0xA) {
-        actor = PS1_P(StgRec, scene->f48);
+        actor = PS1_P(StgRec, scene->slots[9]);
         actor->f09 = 1;
         actor->state = 0x14;
-        actor = PS1_P(StgRec, scene->f4C);
+        actor = PS1_P(StgRec, scene->slots[10]);
         actor->f09 = 1;
         actor->state = 0x15;
-        actor = PS1_P(StgRec, scene->f50);
+        actor = PS1_P(StgRec, scene->slots[11]);
         actor->f09 = 1;
         actor->state = 0x16;
     }
@@ -505,7 +505,7 @@ void St12_step_entry_scene(TitleCtl *scene) {
         scene->state++;
         /* fallthrough */
     case 6:
-        if (Fade_timer == 0 && (*PS1_P(u8, scene->cb) == 0xFF || Scene_check_skip_request() != 0)) {
+        if (Fade_timer == 0 && (*PS1_P(u8, scene->fA4) == 0xFF || Scene_check_skip_request() != 0)) {
             Fade_start_task(0xA);
             scene->state = 0xA;
         }

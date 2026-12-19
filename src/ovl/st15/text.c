@@ -161,9 +161,9 @@ void St15_cue_request_1_and_enable_actor_trio(StgRec *record) {
 
     if (scene->f10 == 0) {
         St15_set_stage15_entry_request(1);
-        *PS1_P(u8, scene->f34) |= 2;
-        *PS1_P(u8, scene->f2C) |= 2;
-        *PS1_P(u8, scene->f38) |= 2;
+        *PS1_P(u8, scene->slots[4]) |= 2;
+        *PS1_P(u8, scene->slots[2]) |= 2;
+        *PS1_P(u8, scene->slots[5]) |= 2;
     }
 }
 
@@ -178,27 +178,27 @@ void St15_cue_place_and_enable_actors(StgHdlRec *handler_record) {
 
     if (scene->f10 == 0) {
         St15_set_stage15_entry_request(0);
-        child = PS1_P(StgRec, scene->f34);
+        child = PS1_P(StgRec, scene->slots[4]);
         child->f00 &= clear_lock;
-        child = PS1_P(StgRec, scene->f2C);
+        child = PS1_P(StgRec, scene->slots[2]);
         child->f00 &= clear_lock;
-        child = PS1_P(StgRec, scene->f38);
+        child = PS1_P(StgRec, scene->slots[5]);
         child->f09 = 1;
         child->f00 &= clear_lock;
         /* kept as written: reread `scene->obj` x2 cached in a local changes 23 lines */
-        linked_obj = PS1_P(StgRec, scene->obj);
+        linked_obj = PS1_P(StgRec, scene->slots[0]);
         linked_obj->f1C = 0xFF380000;
         linked_obj->f09 = 0;
         linked_obj->state = 0;
         linked_obj->f24 = 0xFF9C0000;
         linked_obj->f00 |= 2;
-        linked_obj = PS1_P(StgRec, scene->f28);
+        linked_obj = PS1_P(StgRec, scene->slots[1]);
         linked_obj->f00 |= 2;
-        child = PS1_P(StgRec, scene->obj2);
+        child = PS1_P(StgRec, scene->slots[3]);
         child->f00 |= 2;
     }
     if (scene->f10 == 0x96) {
-        linked_obj = PS1_P(StgRec, scene->obj);
+        linked_obj = PS1_P(StgRec, scene->slots[0]);
         linked_obj->f09 = 1;
         linked_obj->state = 0;
     }

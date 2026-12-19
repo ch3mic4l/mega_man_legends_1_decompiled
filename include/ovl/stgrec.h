@@ -6,6 +6,7 @@
  * the duplicate handler families of every stage overlay; fields keep their offset as name until their use is
  * understood. Byte-offset access to this record belongs here, not in the handlers (CLAUDE.md C7). */
 #include "ps1ptr.h"
+#include "scenerec.h"
 #include "ps1ops.h"
 #include "psyq/libgte.h"
 #include "stgpos.h"
@@ -1205,35 +1206,12 @@ STATIC_ASSERT(STG_OFF(StgSubCC, f14) == 0x14, stgsubcc_off_f14);
 STATIC_ASSERT(STG_OFF(StgSubCC, f16) == 0x16, stgsubcc_off_f16);
 #endif
 
-/* A stage object record seen by the handlers that call through the table whose address is stored at 0xA4 (PS1-layout: offsets in the
- * comments; overlaps StgRec's fA4/fA6/fA7 bytes, so it is its own type). The table is an array of u32 handler addresses (PS1_FN). */
-typedef struct {
-    u8 pad0[0x8];
-    u8 f08;         /* 0x08 */
-    u8 pad9[3];
-    s32 countdown;  /* StgRec f0C..f0F as one word: st0b and st0c Stg_stage_start_step set it to 23 and count it down to 0 (lw/sw), st02
-                     * Stg_scene_step_start likewise (m7-subrechdr2) */
-    u8 pad10[32];
-    u32 link30;     /* 0x30, address (PS1_P) of a linked actor record: st02's scene handlers and st12 Stg_step_request_2_linked_group read it (lw; m7-subrechdr2) */
-    u8 pad34[112];
-    u32 fA4;        /* 0xA4, address of a table of handler addresses (PS1_P) */
-} StgHdlRec;
-STATIC_ASSERT(sizeof(StgHdlRec) == 0xA8, stghdlrec_size);
+/* The scene record as the handlers that call through its script record (fA4, a table of handler addresses, PS1_FN) see it: SceneRec
+ * (include/scenerec.h), one type since m7-frenb1 (plan 2 row P1); its `countdown` is f0C, its link30 slots[3]. */
+typedef SceneRec StgHdlRec;
 
-/* The same record seen by the st16 step handlers (also PS1-layout): the state byte at 0x04, the frame counter at 0x0C and the byte 0 they clear when the
- * scene ends; its own type, as StgHdlRec's leading bytes are one array for the other overlays. */
-typedef struct {
-    u8 f00;         /* 0x00 */
-    u8 pad1[3];
-    u8 f04;         /* 0x04, step of the handler's state machine */
-    u8 pad5[3];
-    u8 f08;         /* 0x08 */
-    u8 pad9[3];
-    s32 f0C;        /* 0x0C, frame counter */
-    u8 pad10[0x94];
-    u32 fA4;        /* 0xA4, address of a table of handler addresses (PS1_P) */
-} StgStepHdl;
-STATIC_ASSERT(sizeof(StgStepHdl) == 0xA8, stgstephdl_size);
+/* The same record seen by the st16 step handlers: SceneRec (m7-frenb1 P1); their step byte (f04) is `state`, the frame counter f0C. */
+typedef SceneRec StgStepHdl;
 typedef void StgStepFn(StgStepHdl *);
 
 /* A handler called through StgHdlRec's table, with the record it was found in. */

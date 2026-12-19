@@ -279,3 +279,21 @@ Kept raw: the vertex-script entry duration in `Stg_step_slot5_vertex_scripts` / 
 (`PS1_P_LOW(s16, cursor)[1]`, `lh` at +2, 8 tags). A file-local 4-byte entry type was tried (`342599ad72`) and reverted
 (`81506acebe`): its accesses go through `PS1_P_LOW` on a global cursor word, which `tools/subreclint.py` cannot map to a load,
 so neither field had two provable readers ([M33]; MJS 261209-124111-9880be, 2 findings).
+
+### m7-frenb1 r1 (row P1)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `TitleCtl.obj` | `slots[0]` (was `obj`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1e/text.c` |
+| `TitleCtl.f28` | `slots[1]` (was `f28`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1e/text.c` |
+| `TitleCtl.f2C` | `slots[2]` (was `f2C`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1e/text.c` |
+| `TitleCtl.obj2` | `slots[3]` (was `obj2`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1e/text.c` |
+| `TitleCtl.f34` | `slots[4]` (was `f34`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1e/text.c` |
+| `TitleCtl.f38` | `slots[5]` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1e/text.c` |
+| `TitleCtl.f3C` | `slots[6]` (was `f3C`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1e/text.c` |
+| `TitleCtl.f40` | `slots[7]` (was `f40`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1e/text.c` |
+| `TitleCtl.f44` | `slots[8]` (was `f44`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1e/text.c` |
+| `TitleCtl.f48` | `slots[9]` (was `f48`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1e/text.c` |
+| `TitleCtl.f4C` | `slots[10]` (was `f4C`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1e/text.c` |
+| `TitleCtl.f50` | `slots[11]` (was `f50`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1e/text.c` |
+| `TitleCtl.cb` | `fA4` (was `cb`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1e/text.c` |

@@ -119,16 +119,16 @@ void St17_group_06_step_scene_scripts(ObjHdr *h) {
         }
         switch (obj->fA4) {
         case 3:
-            PS1_SET_WORD_BYTE(scene->f04, 3, 1); /* scene byte +7: the state word's top byte */
+            scene->f07 = 1; /* scene byte +7, the top byte of main's state word D_800C4C4C */
             break;
         case 0x11:
-            PS1_SET_WORD_BYTE(scene->f04, 3, 2); /* scene byte +7: the state word's top byte */
+            scene->f07 = 2; /* scene byte +7, the top byte of main's state word D_800C4C4C */
             break;
         case 0x19:
-            PS1_SET_WORD_BYTE(scene->f04, 3, 3); /* scene byte +7: the state word's top byte */
+            scene->f07 = 3; /* scene byte +7, the top byte of main's state word D_800C4C4C */
             break;
         case 0x20:
-            PS1_SET_WORD_BYTE(scene->f04, 3, 4); /* scene byte +7: the state word's top byte */
+            scene->f07 = 4; /* scene byte +7, the top byte of main's state word D_800C4C4C */
             break;
         }
         break;

@@ -321,7 +321,7 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         break;
     case 1:
         actor->prev_anim_id = 0xFF;
-        if (owner->f9 == 2) {
+        if (owner->f09 == 2) {
             switch (owner->f10) {
             case 10:
                 St0a_reset_timer_from_table(actor, timer, 1);
@@ -339,7 +339,7 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         if (actor->fA7 != -1 && actor->fA4 >= 0x25) {
             Actor_move_by_heading((u8 *)actor, 0x48, 0, 0);
         }
-        if (owner->f9 == 3 && owner->f10 == 1) {
+        if (owner->f09 == 3 && owner->f10 == 1) {
             St0a_reset_timer_from_table(actor, timer, 4);
             actor->f08++;
         }
@@ -359,7 +359,7 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         actor->f08++;
         break;
     case 6:
-        if (owner->f9 == 4) {
+        if (owner->f09 == 4) {
             switch (owner->f10) {
             case 0x3C:
                 St0a_reset_timer_from_table(actor, timer, 3);
@@ -379,11 +379,11 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         actor->f08++;
         break;
     case 8:
-        if (owner->f9 == 4 && owner->f10 == 0x96) {
+        if (owner->f09 == 4 && owner->f10 == 0x96) {
             St0a_reset_timer_from_table(actor, timer, 6);
             break;
         }
-        if (owner->f9 == 5 && owner->f10 == 1) {
+        if (owner->f09 == 5 && owner->f10 == 1) {
             St0a_reset_timer_from_table(actor, timer, 8);
             actor->f08++;
         }
@@ -391,7 +391,7 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
     case 9:
         actor->anim_id = 4;
         actor->prev_anim_id = 0xFF;
-        if (owner->f9 == 5 && owner->f10 == 0x6E) {
+        if (owner->f09 == 5 && owner->f10 == 0x6E) {
             actor->f08++;
         }
         break;
@@ -410,7 +410,7 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         actor->f08++;
         break;
     case 12:
-        if (owner->f9 == 6 && owner->f10 == 1) {
+        if (owner->f09 == 6 && owner->f10 == 1) {
             actor->anim_id = 5;
             St0a_reset_timer_from_table(actor, timer, 0xA);
             actor->f08++;
@@ -438,11 +438,11 @@ void Stg_step_timed_scene_actor(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         }
         break;
     case 14:
-        if (owner->f9 == 6 && owner->f10 == 0x168) {
+        if (owner->f09 == 6 && owner->f10 == 0x168) {
             St0a_reset_timer_from_table(actor, timer, 0xA);
             break;
         }
-        if (owner->f9 == 7 && owner->f10 == 0xA) {
+        if (owner->f09 == 7 && owner->f10 == 0xA) {
             actor->f08++;
         }
         break;
@@ -482,7 +482,7 @@ void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         actor->f08++;
         break;
     case 1:
-        if (owner->f9 == 0) {
+        if (owner->f09 == 0) {
             switch (owner->f10) {
             case 0x2D:
             case 0x5F:
@@ -493,7 +493,7 @@ void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
                 St0a_reset_timer_from_table(actor, timer, 1);
                 break;
             }
-        } else if (owner->f9 == 1 && owner->f7 == 1) {
+        } else if (owner->f09 == 1 && owner->f07 == 1) {
             St0a_reset_timer_from_table(actor, timer, 0);
             timer->f0 = 0;
             actor->f08++;
@@ -503,7 +503,7 @@ void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         actor->anim_id = 0x11;
         actor->f08++;
     case 3: /* case 2 falls through */
-        if (owner->f7 == 2) {
+        if (owner->f07 == 2) {
             actor->f08++;
         }
         break;
@@ -514,7 +514,7 @@ void Stg_step_scene_actor_reply(StgRec *actor, StgOwnerRec *owner, StgTimerRec *
         break;
     case 5:
         if (timer->f0 >= 0x1F) {
-            owner->f7 = 3;
+            owner->f07 = 3;
         }
         timer->f0 = timer->f0 + 1;
         if (actor->fA7 == -1) {

@@ -253,3 +253,7 @@ One name stem per stage-shared role across st00..st1e (data `St<NN>_<stem>`). Ro
 - `Stg_track_player_pitch` (st0a, st0c, st10): back to FUNCTIONAL (tier cell `func (FUNCTIONAL)` again); name kept. The review of
   m7-pitchtail1 asked for a reader of each shooter-tail field outside this function; `prev_f80` (+0x348) and `f368` (+0x368) have
   none (`docs/hard/hard-m7-pitchtail1.md`, "Fix round"). Locals back to the FUNCTIONAL body's (`sub`, `target`, `first`, `second`, `pl`).
+
+## m7-frenb1 r1 (row P1)
+
+Field rename batch 1, row P1 of the approved plans (`.team/m7-renameplan1fix1-r1-report.md`, `.team/m7-renameplan2-r1-report.md`: "Rename rows"; merged dispatch order of plan 2): 2 member(s) of `StgOwnerRec` renamed with the NAMEABLE map only (sites from a scoped `tools/rename.py field --dry-run` per type copy at 56f6c227be). Retype (plan 2 row P1, decided YES): TitleCtl, StgHdlRec, StgStepHdl and StgOwnerRec become typedefs of SceneRec, now in include/scenerec.h; SceneRec's f24/f28[15] become u32 slots[16] (Scene_slot_actors); TitleCtl obj/f28/f2C/obj2/f34..f50/f60 and StgHdlRec link30 are slots[N], TitleCtl cb is fA4, StgHdlRec countdown is f0C, StgStepHdl f04 is state, StgOwnerRec f7/f8/f9 are f07/f08/f09; st17's byte write to SceneRec's old word f04 (byte 3) is f07. Member renames forced by the merge, not counted as renames. No PS1 byte changes.

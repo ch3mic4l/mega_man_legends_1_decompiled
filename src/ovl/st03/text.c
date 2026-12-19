@@ -962,7 +962,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St03_forest_arrival_a_camera_commands);
-        controller->cb = PS1_A(St03_forest_arrival_cues_a);
+        controller->fA4 = PS1_A(St03_forest_arrival_cues_a);
         controller->f06++;
     case 2: {
         player->kind = 3;
@@ -996,9 +996,9 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St03_forest_arrival_b_camera_commands);
-        controller->cb = PS1_A(St03_forest_arrival_cues_b);
+        controller->fA4 = PS1_A(St03_forest_arrival_cues_b);
     case 4:
-        if (PS1_P(u8, controller->cb)[1] != 1) {
+        if (PS1_P(u8, controller->fA4)[1] != 1) {
             break;
         }
         controller->f06++;
@@ -1056,7 +1056,7 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         STG_SET_BYTE_PAIR(actor->state, actor->f0B, 0, 0);
     case 9:
     wait_cb:
-        if (PS1_P(u8, controller->cb)[0] != 0xFF) {
+        if (PS1_P(u8, controller->fA4)[0] != 0xFF) {
             break;
         }
         Moji_start_stage_message(0, 4);
@@ -1082,8 +1082,8 @@ void Stg_step_forest_arrival_scene(StgRec *record) {
         Stg_spawn_list_by_index(0);
         break;
     }
-    if (controller->f06 >= 2 && PS1_P(u8, controller->cb)[0] != 0xFF) {
-        PS1_FN(TitleFn, PS1_P(u32, controller->cb)[1])(controller);
+    if (controller->f06 >= 2 && PS1_P(u8, controller->fA4)[0] != 0xFF) {
+        PS1_FN(TitleFn, PS1_P(u32, controller->fA4)[1])(controller);
     }
     if ((u8)(controller->f06 - 3) < 8 && Scene_check_skip_request() != 0) {
         Moji_work_stop_all();
@@ -1284,7 +1284,7 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St03_city_gate_unlock_scene_camera_commands);
-        controller->cb = PS1_A(St03_city_gate_unlock_scene_cues);
+        controller->fA4 = PS1_A(St03_city_gate_unlock_scene_cues);
         Moji_start_stage_message(0, 0x2E);
         player->kind = 3;
         player->savedFix.x = 0xF4940000;
@@ -1439,8 +1439,8 @@ void Stg_step_city_gate_unlock_scene(StgRec *record) {
         player->f00 |= 2;
         break;
     }
-    if ((u32)(controller->f06 - 3) < 8 && PS1_P(u8, controller->cb)[0] != 0xFF) { /* c->cb is read twice, as the original does: cached in a local, the code differs in 13 lines (1920 -> 1912 B) */
-        PS1_FN(StgHdlFn, PS1_P(u32, controller->cb)[1])((StgHdlRec *)controller);
+    if ((u32)(controller->f06 - 3) < 8 && PS1_P(u8, controller->fA4)[0] != 0xFF) { /* c->cb is read twice, as the original does: cached in a local, the code differs in 13 lines (1920 -> 1912 B) */
+        PS1_FN(StgHdlFn, PS1_P(u32, controller->fA4)[1])((StgHdlRec *)controller);
     }
     if (controller->f06 < 0xB && Scene_check_skip_request() != 0) {
         Stg_run_queued_obj_slot(3);
@@ -1528,7 +1528,7 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         Scene_reset_script_counters();
         Camera_init_scene_motion(0, 0, 0);
         D_800BC7F0 = PS1_A(St03_citizens_card_scene_camera_commands);
-        controller->cb = PS1_A(St03_citizens_card_scene_cues);
+        controller->fA4 = PS1_A(St03_citizens_card_scene_cues);
         player->kind = 3;
         player->f09 = 1;
         player->savedFix.x = 0x18BD0000;
@@ -1716,8 +1716,8 @@ void Stg_step_citizens_card_scene(StgRec *record) {
         Stg_spawn_list_by_index(0x10);
         break;
     }
-    if ((u32)(controller->f06 - 3) < 0xD && PS1_P(u8, controller->cb)[0] != 0xFF) { /* c->cb is read twice, as the original does: cached in a local, the code differs in 64 lines (1980 -> 1968 B) */
-        PS1_FN(StgHdlFn, PS1_P(u32, controller->cb)[1])((StgHdlRec *)controller);
+    if ((u32)(controller->f06 - 3) < 0xD && PS1_P(u8, controller->fA4)[0] != 0xFF) { /* c->cb is read twice, as the original does: cached in a local, the code differs in 64 lines (1980 -> 1968 B) */
+        PS1_FN(StgHdlFn, PS1_P(u32, controller->fA4)[1])((StgHdlRec *)controller);
     }
     if (controller->f06 < 0x10 && Scene_check_skip_request() != 0) {
         Sce_flag_set(0x607);
@@ -1772,7 +1772,7 @@ void Stg_step_officer_scene(StgRec *record) {
         } else {
             D_800BC7F0 = PS1_A(St03_officer_scene_camera_commands);
         }
-        controller->cb = PS1_A(St03_officer_scene_cues);
+        controller->fA4 = PS1_A(St03_officer_scene_cues);
         controller->f06++;
         Moji_start_stage_message(0, 0x5E);
     case 1:
@@ -1822,7 +1822,7 @@ void Stg_step_officer_scene(StgRec *record) {
         }
         break;
     case 4:
-        if (PS1_P(u8, controller->cb)[0] == 0xFF) {
+        if (PS1_P(u8, controller->fA4)[0] == 0xFF) {
             Moji_start_stage_message(0, 0x47);
             Stg_run_queued_obj_handlers();
             Stg_spawn_list_by_index(0xC);
@@ -1868,8 +1868,8 @@ void Stg_step_officer_scene(StgRec *record) {
         break;
     }
     if (controller->f06 != 0) {
-        if (controller->f06 < 5 && PS1_P(u8, controller->cb)[0] != 0xFF) {
-            PS1_FN(TitleFn, PS1_P(u32, controller->cb)[1])(controller);
+        if (controller->f06 < 5 && PS1_P(u8, controller->fA4)[0] != 0xFF) {
+            PS1_FN(TitleFn, PS1_P(u32, controller->fA4)[1])(controller);
         }
         if (controller->f06 != 0 && controller->f06 < 7 && Scene_check_skip_request() != 0) {
             if (controller->f06 < 5) {
@@ -2027,7 +2027,7 @@ void Stg_setup_forest_turn_scene(StgRec *rec) {
             actor->f1C = (s32)((u32)actor->pos.x << 16);
             actor->f20 = (s32)((u32)actor->pos.y << 16);
             actor->f24 = (s32)((u32)actor->pos.z << 16);
-            ((TitleCtl *)rec)->obj = PS1_A(actor);
+            ((TitleCtl *)rec)->slots[0] = PS1_A(actor);
         }
         D_800C0F9A = 0;
         D_800C0F96[0] = 0;
@@ -2060,9 +2060,9 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             /* Caching ctl->obj changes 79 lines and shrinks this handler from 780 to 728 bytes. */
-            PS1_P(StgRec, ctl->obj)->vel_x = 0x320;
-            PS1_P(StgRec, ctl->obj)->f0D = 1;
-            PS1_P(StgRec, ctl->obj)->f0E = 2;
+            PS1_P(StgRec, ctl->slots[0])->vel_x = 0x320;
+            PS1_P(StgRec, ctl->slots[0])->f0D = 1;
+            PS1_P(StgRec, ctl->slots[0])->f0E = 2;
             /* Caching the yaw across its reads changes 23 lines and shrinks the handler from 780 to 776 bytes. */
             if (player->rot.y < 0x800) {
                 D_800C0F96[0] = player->btn_turn_right;
@@ -2073,7 +2073,7 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
         }
         break;
     case 2:
-        actor = PS1_P(StgRec, ctl->obj);
+        actor = PS1_P(StgRec, ctl->slots[0]);
         if (actor->pos.z < 0x4588) {
             actor->vel_x = 0;
         }
@@ -2085,10 +2085,10 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
             D_800C0F96[0] = 0;
         }
         if (D_800C0F96[0] == 0) {
-            actor = PS1_P(StgRec, ctl->obj);
+            actor = PS1_P(StgRec, ctl->slots[0]);
             if (actor->vel_x == 0) {
                 actor->f0D = 1;
-                PS1_P(StgRec, ctl->obj)->f0E = 0;
+                PS1_P(StgRec, ctl->slots[0])->f0E = 0;
                 ctl->sub++;
             }
         }
@@ -2107,10 +2107,10 @@ void Stg_step_forest_turn_scene(StgRec *rec) {
         player->savedFix.x = (u32)(s32)player->savedPos.x << 16;
         player->savedFix.y = (u32)(s32)player->savedPos.y << 16;
         player->savedFix.z = (u32)(s32)player->savedPos.z << 16;
-        PS1_P(StgRec, ctl->obj)->f0D = 1;
-        PS1_P(StgRec, ctl->obj)->f0E = 8;
-        PS1_P(StgRec, ctl->obj)->pos.z = 0x413C;
-        PS1_P(StgRec, ctl->obj)->f24 = 0x413C0000;
+        PS1_P(StgRec, ctl->slots[0])->f0D = 1;
+        PS1_P(StgRec, ctl->slots[0])->f0E = 8;
+        PS1_P(StgRec, ctl->slots[0])->pos.z = 0x413C;
+        PS1_P(StgRec, ctl->slots[0])->f24 = 0x413C0000;
         Camera_init_scene_motion(0, 0, 0);
         *(u32 *)(scene_obj + 0x10) = 0x19A10000; /* PS1-layout */
         *(u32 *)(scene_obj + 0x14) = 0xFF740000; /* PS1-layout */
@@ -2157,13 +2157,13 @@ void Stg_finish_forest_turn_scene(StgRec *rec) {
             player->fBD |= 0x10;
             /* ctl->obj is reread at every store (the original reloads 0x24(s0) each time): caching it in a local changes 31 lines
              * and shrinks the function from 352 to 316 bytes (formlint) */
-            PS1_P(StgRec, ctl->obj)->pos.z = 0x413C;
-            PS1_P(StgRec, ctl->obj)->f24 = 0x413C0000;
+            PS1_P(StgRec, ctl->slots[0])->pos.z = 0x413C;
+            PS1_P(StgRec, ctl->slots[0])->f24 = 0x413C0000;
         }
-        PS1_P(StgRec, ctl->obj)->f0C = 0x69;
-        PS1_P(StgRec, ctl->obj)->f0D = 0;
-        PS1_P(StgRec, ctl->obj)->f08 = 0;
-        PS1_P(StgRec, ctl->obj)->f04 = 0;
+        PS1_P(StgRec, ctl->slots[0])->f0C = 0x69;
+        PS1_P(StgRec, ctl->slots[0])->f0D = 0;
+        PS1_P(StgRec, ctl->slots[0])->f08 = 0;
+        PS1_P(StgRec, ctl->slots[0])->f04 = 0;
         D_800C0F9A = 0;
         D_800C0F96[0] = 0;
         ctl->sub++;
@@ -2219,7 +2219,7 @@ void Stg_setup_forest_north_scene(StgRec *rec) {
                 break;
             }
         }
-        ctl->obj = PS1_A(slot);
+        ctl->slots[0] = PS1_A(slot);
         ((PL_WORK *)Player_work)->fBD |= 0x10;
         x = ((PL_WORK *)Player_work)->pos.x;
         y = ((PL_WORK *)Player_work)->pos.y;
@@ -2253,8 +2253,8 @@ void Stg_step_forest_north_scene(StgRec *rec) {
     switch (ctl->sub) {
     case 0:
         Moji_start_stage_message(0, 0x70);
-        PS1_P(StgRec, ctl->obj)->f0D = 1;
-        PS1_P(StgRec, ctl->obj)->f0E = 8;
+        PS1_P(StgRec, ctl->slots[0])->f0D = 1;
+        PS1_P(StgRec, ctl->slots[0])->f0E = 8;
         player->savedPos.x = -0xB12;
         player->savedPos.y = -1;
         player->savedPos.z = -0x5289;
@@ -2263,7 +2263,7 @@ void Stg_step_forest_north_scene(StgRec *rec) {
         player->savedFix.z = 0xAD770000;
         player->savedRot.x = 0;
         player->fBD |= 0x10;
-        player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->savedPos, (SVECTOR *)&PS1_P(StgRec, ctl->obj)->pos);
+        player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->savedPos, (SVECTOR *)&PS1_P(StgRec, ctl->slots[0])->pos);
         player->savedRot.z = 0;
         Camera_init_scene_motion(0, 0, 0);
         Camera_motion_pos_x = 0xF6400000;
@@ -2278,27 +2278,27 @@ void Stg_step_forest_north_scene(StgRec *rec) {
     case 1:
         if (!(D_80098A58 & 0x08000000)) {
             player->f00 |= 2;
-            PS1_P(StgRec, ctl->obj)->f0D = 1;
-            PS1_P(StgRec, ctl->obj)->f0E = 2;
-            *(s16 *)(PS1_P(u8, ctl->obj) + 0x44) = 0x320; /* PS1-layout: StgRec f44 as a plain access, so it stays ordered before the global store */
+            PS1_P(StgRec, ctl->slots[0])->f0D = 1;
+            PS1_P(StgRec, ctl->slots[0])->f0E = 2;
+            *(s16 *)(PS1_P(u8, ctl->slots[0]) + 0x44) = 0x320; /* PS1-layout: StgRec f44 as a plain access, so it stays ordered before the global store */
             D_800A395C = 1;
             Camera_reset_to_player();
             ctl->sub++;
         }
         break;
     case 2:
-        actor = PS1_P(StgRec, ctl->obj);
+        actor = PS1_P(StgRec, ctl->slots[0]);
         if (actor->f56 == 0x800) {
             player->fBD |= 0x10;
-            player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&PS1_P(StgRec, ctl->obj)->pos);
-            reloaded_actor = PS1_P(StgRec, ctl->obj); /* Reload to v1, as the original does. Reusing actor would keep it in a0. */
+            player->savedRot.y = Bearing_between_svec((SVECTOR *)&player->pos, (SVECTOR *)&PS1_P(StgRec, ctl->slots[0])->pos);
+            reloaded_actor = PS1_P(StgRec, ctl->slots[0]); /* Reload to v1, as the original does. Reusing actor would keep it in a0. */
             if (reloaded_actor->pos.z >= -0x3B23) {
                 reloaded_actor->f56 = 0xC00;
             }
         } else if (actor->pos.x >= 0x12D) {
             Pool_defer_class20_free((u8 *)actor);
         }
-        if ((s8)PS1_P(StgRec, ctl->obj)->f00 == 0) {
+        if ((s8)PS1_P(StgRec, ctl->slots[0])->f00 == 0) {
             ctl->sub = 0;
             ctl->state++;
         }
@@ -2334,7 +2334,7 @@ void Stg_finish_forest_north_scene(StgRec *rec) {
             player->savedRot.z = 0;
             player->f00 |= 2;
             player->fBD |= 0x10;
-            Pool_defer_class20_free(PS1_P(u8, ctl->obj));
+            Pool_defer_class20_free(PS1_P(u8, ctl->slots[0]));
             D_800A395C = 1;
             Camera_reset_to_player();
         }

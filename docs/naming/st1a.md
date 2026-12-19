@@ -1659,3 +1659,13 @@ views; the type and comment lines; and the FAKEMATCH body.
 | `st1a 0x80138EA0` | `St1a_scaled_fade_mode1_limits` (was `D_80138EA0`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1482`. Mode 1 uses this size as both brightness threshold and divisor. |
 | `st1a 0x80138EC0` | `St1a_scaled_fade_mode2_limits` (was `D_80138EC0`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1504`. Mode 2 accumulates fade above this size. |
 | `st1a 0x80138EC2` | `St1a_scaled_fade_mode2_steps` (was `D_80138EC2`) | data | Behaviour from `src/ovl/st1a/text_80127AE4.c:1505`. Mode 2 adds this byte to the cumulative fade. |
+
+### m7-frenb1 r1 (row P1)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `TitleCtl.f28` | `slots[1]` (was `f28`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1a/text.c` |
+| `TitleCtl.f2C` | `slots[2]` (was `f2C`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1a/text.c` |
+| `TitleCtl.f4C` | `slots[10]` (was `f4C`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1a/text.c` |
+| `TitleCtl.f50` | `slots[11]` (was `f50`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1a/text.c` |
+| `TitleCtl.cb` | `fA4` (was `cb`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1a/text.c`, `src/ovl/st1a/text_80103CB8.c`, `src/ovl/st1a/text_80105278.c` |

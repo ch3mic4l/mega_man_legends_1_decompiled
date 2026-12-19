@@ -4,17 +4,10 @@
 #include "common.h"
 #include "ps1ptr.h"
 #include "ovl/stgrec.h"
+#include "scenerec.h"
 
 /* The two record views the st0a state handlers (St0a_timed_scene_actor_subtype_handlers) take beside StgRec. */
-typedef struct {
-    u8 pad0[7];
-    u8 f7;          /* 0x07 */
-    u8 f8;          /* 0x08 */
-    u8 f9;          /* 0x09 */
-    u8 padA[6];
-    s32 f10;        /* 0x10 */
-} StgOwnerRec;
-PS1_LAYOUT(StgOwnerRec, 0x14);
+typedef SceneRec StgOwnerRec; /* the scene record (include/scenerec.h; m7-frenb1 P1): its f7/f8/f9 are f07/f08/f09 */
 
 typedef struct {
     s16 f0;         /* 0x00 */

@@ -600,7 +600,7 @@ void MainGate_step_scene_raising_objects(StgRec *record) {
 
     /* NEEDED: reloading frame f10 keeps 488/488 B, 0 lines; caching it is 476 B, 18 lines. */
     if (ctl->f10 == 0) {
-        object = PS1_P(StgMove, ctl->f50);
+        object = PS1_P(StgMove, ctl->slots[11]);
         object->pos.y = -1;
         object->pos.z = -0xC0;
         object->fix.y = 0xFFFF0000;
@@ -621,15 +621,15 @@ void MainGate_step_scene_raising_objects(StgRec *record) {
         PS1_P(IdxRecord, STAGE_IDX)[(s32)St1a_area_1_intro_tile].b += 4; /* PS1-layout */
         /* NEEDED: keep each linked-record address reload (488/488 B, 0 lines).
          * Caching f28/f2c/f4c gives 480 B and 14/23/14 lines respectively. */
-        PS1_P(StgRec, ctl->f28)->f38.y += 4;
-        PS1_P(StgRec, ctl->f2C)->f38.y += 4;
-        PS1_P(StgRec, ctl->f4C)->f38.y += 4; /* NEEDED: cached f4c is 14 lines off, 488 -> 480 B. */
+        PS1_P(StgRec, ctl->slots[1])->f38.y += 4;
+        PS1_P(StgRec, ctl->slots[2])->f38.y += 4;
+        PS1_P(StgRec, ctl->slots[10])->f38.y += 4; /* NEEDED: cached f4c is 14 lines off, 488 -> 480 B. */
         if (ctl->f10 == 0x116) ctl->f06++;
         break;
     case 2:
-        PS1_P(StgRec, ctl->f28)->f00 &= ~phase;
-        PS1_P(StgRec, ctl->f2C)->f00 &= ~phase;
-        PS1_P(StgRec, ctl->f4C)->f00 &= ~phase;
+        PS1_P(StgRec, ctl->slots[1])->f00 &= ~phase;
+        PS1_P(StgRec, ctl->slots[2])->f00 &= ~phase;
+        PS1_P(StgRec, ctl->slots[10])->f00 &= ~phase;
         PS1_P(IdxRecord, STAGE_IDX)[(s32)St1a_area_1_intro_tile].b = St1a_area_1_intro_saved_tile_b; /* PS1-layout */
         Stage_idx_swap_node(St1a_area_1_intro_tile, 0x31500);
         ctl->f06++;
@@ -843,7 +843,7 @@ void MainGate_opening_cue_21_step_linked_actor_z(StgRec *scene) {
     u16 next_z;
     StgMove *linked_motion;
 
-    linked_motion = PS1_P(StgMove, controller->f50);
+    linked_motion = PS1_P(StgMove, controller->slots[11]);
     next_z = linked_motion->pos.z + 3;
     linked_motion->pos.z = next_z;
     linked_motion->fix.z = (s32)((u32)next_z << 0x10);
@@ -1749,7 +1749,7 @@ void MainGate_setup_arena_intro(StgRec *record) {
         MainGate_set_stage1A_entry_request(2);
         Scene_reset_script_counters();
         D_800BC7F0 = PS1_A(St1a_arena_intro_camera_commands);
-        controller->cb = PS1_A(St1a_arena_intro_scene_cues);
+        controller->fA4 = PS1_A(St1a_arena_intro_scene_cues);
         controller->f0C = 0;
         Scene_spawn_record(St1a_arena_intro_spawn_record);
         controller->sub++;

@@ -712,3 +712,10 @@ the sites go through shared views whose width and sign match each access.
 | Address | Name | Kind | Source |
 | --- | --- | --- | --- |
 | `st0a 0x80115EE4` | `St0a_near_actor_reach_box` (was `D_80115EE4`) | data | behaviour: reach-box table address stored in `actor->f10` in `Stg_near_actor_init` (`src/ovl/st0a/text_80103168.c:1117`; family stem `_near_actor_reach_box`). |
+
+### m7-frenb1 r1 (row P1)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgOwnerRec.f7` | `f07` (was `f7`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text_8010F1F0.c` |
+| `StgOwnerRec.f9` | `f09` (was `f9`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/st0a_decls.h`, `src/ovl/st0a/text.c`, `src/ovl/st0a/text_8010F1F0.c` |

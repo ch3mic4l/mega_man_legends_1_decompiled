@@ -244,7 +244,7 @@ void St00_step_scene_01(TitleCtl *ctl) {
  * and state 0. */
 /* FAKEMATCH(frame-pad): inherited unused 8-byte frame slot; siblings St00_scaling_object_step_toward_10_percent, St00_scaling_object_step_toward_100_percent and Stg_step_jittered_sprite are in st00/text_80111718.c (refused for MATCHING by the 2026-11-07 ruling). */
 void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
-    StgRec *obj = PS1_P(StgRec, c->obj);
+    StgRec *obj = PS1_P(StgRec, c->slots[0]);
     /* unused frame slot shared with the sibling functions St00_scaling_object_step_toward_10_percent, St00_scaling_object_step_toward_100_percent, Stg_step_jittered_sprite (in other st00 source files): the same 8 B frame, registers saved at sp+none, unused local area sp+0..7 */
     s32 pad[2]; /* unused: the original frame is 8 bytes larger than the C needs */
 
@@ -253,8 +253,8 @@ void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
         obj->f15E = 0x2108;
     }
     if (c->f10 == 0x14A) {
-        StgRec *a = PS1_P(StgRec, c->f2C); /* NEEDED (formlint): caching f2C changes 35 lines, 184 -> 176 B; caching obj2 changes 37 lines, 184 -> 172 B. */
-        StgRec *b = PS1_P(StgRec, c->obj2);
+        StgRec *a = PS1_P(StgRec, c->slots[2]); /* NEEDED (formlint): caching f2C changes 35 lines, 184 -> 176 B; caching obj2 changes 37 lines, 184 -> 172 B. */
+        StgRec *b = PS1_P(StgRec, c->slots[3]);
 
         b->f0C = 1;
         a->f0C = 1;
@@ -267,8 +267,8 @@ void Title_step_cue_00_timed_actor_modes(TitleCtl *c) {
         obj->f0B = 1;
     }
     if (c->f10 == 0x1EF) {
-        StgRec *a = PS1_P(StgRec, c->f2C); /* NEEDED (formlint): caching f2C changes 35 lines, 184 -> 176 B; caching obj2 changes 37 lines, 184 -> 172 B. */
-        StgRec *b = PS1_P(StgRec, c->obj2);
+        StgRec *a = PS1_P(StgRec, c->slots[2]); /* NEEDED (formlint): caching f2C changes 35 lines, 184 -> 176 B; caching obj2 changes 37 lines, 184 -> 172 B. */
+        StgRec *b = PS1_P(StgRec, c->slots[3]);
 
         b->f0C = 2;
         a->f0C = 2;
@@ -289,13 +289,13 @@ void Title_step_cue_01_actor_modes(TitleCtl *c) {
 
     if (c->f10 == 0) {
         /* c->obj is re-read for each store, as in the original; caching it shrinks the function (112 -> 100 bytes) */
-        PS1_P(StgRec, c->f28)->f00 |= 2;
-        PS1_P(StgRec, c->obj)->f09 = 3;
-        PS1_P(StgRec, c->obj)->state = 0;
+        PS1_P(StgRec, c->slots[1])->f00 |= 2;
+        PS1_P(StgRec, c->slots[0])->f09 = 3;
+        PS1_P(StgRec, c->slots[0])->state = 0;
     }
     if (c->f10 == 0x82) {
-        a = PS1_P(StgRec, c->f2C);
-        b = PS1_P(StgRec, c->obj2);
+        a = PS1_P(StgRec, c->slots[2]);
+        b = PS1_P(StgRec, c->slots[3]);
         b->f0C = 1;
         a->f0C = 1;
     }
@@ -305,16 +305,16 @@ void Title_step_cue_01_actor_modes(TitleCtl *c) {
 /* Title controller: at its counter 0 the object takes f09 = 4 and state 0. */
 void St00_step_scene2_cue_02_slot0_mode_4(TitleCtl *c) {
     if (c->f10 == 0) {
-        PS1_P(StgRec, c->obj)->f09 = 4; /* the field is re-read at each use, as in St00_step_scene2_cue_03_slot0_mode_5 below */
-        PS1_P(StgRec, c->obj)->state = 0;
+        PS1_P(StgRec, c->slots[0])->f09 = 4; /* the field is re-read at each use, as in St00_step_scene2_cue_03_slot0_mode_5 below */
+        PS1_P(StgRec, c->slots[0])->state = 0;
     }
 }
 
 /* Title controller: at its counter 0 the sprite object takes f09 = 5 and state 0. */
 void St00_step_scene2_cue_03_slot0_mode_5(TitleCtl *c) {
     if (c->f10 == 0) {
-        PS1_P(StgRec, c->obj)->f09 = 5; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
-        PS1_P(StgRec, c->obj)->state = 0;
+        PS1_P(StgRec, c->slots[0])->f09 = 5; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, c->slots[0])->state = 0;
     }
 }
 
@@ -324,7 +324,7 @@ void Title_step_cue_04_position_actor(TitleCtl *scene) {
     StgRec *actor;
 
     if (scene->f10 == 0) {
-        actor = PS1_P(StgRec, scene->f28);
+        actor = PS1_P(StgRec, scene->slots[1]);
         actor->f1C = 0x01F40000;
         actor->f20 = 0xE3FF0000;
         actor->f24 = 0x01800000;
@@ -358,8 +358,8 @@ void Title_step_cue_05_spawn_effect(TitleCtl *scene) {
 void St00_cue_actor_mode_6(TitleCtl *c) {
     if (c->f10 == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
-        PS1_P(StgRec, c->obj)->f09 = 6;
-        PS1_P(StgRec, c->obj)->state = 0;
+        PS1_P(StgRec, c->slots[0])->f09 = 6;
+        PS1_P(StgRec, c->slots[0])->state = 0;
     }
 }
 
@@ -370,13 +370,13 @@ void Title_step_cue_07_turn_and_advance_actors(TitleCtl *scene) {
 
     /* NEEDED: caching scene->f10 changes 6 listing lines (80 -> 76 B). */
     if (scene->f10 == 0) {
-        actor = PS1_P(StgRec, scene->obj);
+        actor = PS1_P(StgRec, scene->slots[0]);
         actor->f56 = 0x800;
         actor->f09 = 7;
         actor->state = 0;
     }
     if (scene->f10 == 0x2D) {
-        actor = PS1_P(StgRec, scene->f28);
+        actor = PS1_P(StgRec, scene->slots[1]);
         actor->f09 = 1;
         actor->state = 0;
     }
@@ -392,11 +392,11 @@ void St00_cue_set_actor_modes_8_and_0(TitleCtl *c) {
     StgRec *obj;
 
     if (c->f10 == 0) {
-        obj = PS1_P(StgRec, c->obj);
+        obj = PS1_P(StgRec, c->slots[0]);
         obj->f09 = 8;
         obj->state = 0;
         obj->f24 = 0xFC200000;
-        obj = PS1_P(StgRec, c->f28);
+        obj = PS1_P(StgRec, c->slots[1]);
         obj->f09 = 0;
         obj->state = 0;
     }
@@ -429,15 +429,15 @@ void func_80101678(void) {
 void St00_cue_main_object_mode_9_at_1E(TitleCtl *c) {
     if (c->f10 == 0x1E) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
-        PS1_P(StgRec, c->obj)->f09 = 9;
-        PS1_P(StgRec, c->obj)->state = 0;
+        PS1_P(StgRec, c->slots[0])->f09 = 9;
+        PS1_P(StgRec, c->slots[0])->state = 0;
     }
 }
 
 /* Title controller: at its counter 0 the third object takes f09 = 3, state 0 and a zero in the word at 0x24; at 0x3C it takes f09 = 0 and
  * state 0. */
 void St00_step_scene2_cue_0F_slot1_modes_3_and_0(TitleCtl *c) {
-    StgRec *o = PS1_P(StgRec, c->f28);
+    StgRec *o = PS1_P(StgRec, c->slots[1]);
 
     if (c->f10 == 0) { /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
         o->f09 = 3;
@@ -494,19 +494,19 @@ void Title_step_cue_13_actor_modes(TitleCtl *scene) {
 
     if (scene->f10 == 0x3C) {
         /* NEEDED: caching scene->obj changes 3 listing lines (84 -> 76 B). */
-        PS1_P(StgRec, scene->obj)->f09 = 0xB;
-        PS1_P(StgRec, scene->obj)->state = 0;
-        slot4_actor = PS1_P(StgRec, scene->f34);
+        PS1_P(StgRec, scene->slots[0])->f09 = 0xB;
+        PS1_P(StgRec, scene->slots[0])->state = 0;
+        slot4_actor = PS1_P(StgRec, scene->slots[4]);
         slot4_actor->f00 |= 2;
         /* NEEDED: caching scene->f34 changes 8 listing lines (84 -> 76 B). */
-        PS1_P(StgRec, scene->f34)->f09 = 1;
+        PS1_P(StgRec, scene->slots[4])->f09 = 1;
     }
 }
 
 /* Title controller: at its counter 0 the word at 0x24 of the third object is set to 0xFE400000. */
 void St00_step_scene2_cue_14_set_slot1_z(TitleCtl *c) {
     if (c->f10 == 0) {
-        PS1_P(StgRec, c->f28)->f24 = 0xFE400000;
+        PS1_P(StgRec, c->slots[1])->f24 = 0xFE400000;
     }
 }
 
@@ -514,8 +514,8 @@ void St00_step_scene2_cue_14_set_slot1_z(TitleCtl *c) {
 void St00_step_scene2_cue_15_slot1_mode_2(TitleCtl *c) {
     if (c->f10 == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
-        PS1_P(StgRec, c->f28)->f09 = 2;
-        PS1_P(StgRec, c->f28)->state = 0;
+        PS1_P(StgRec, c->slots[1])->f09 = 2;
+        PS1_P(StgRec, c->slots[1])->state = 0;
     }
 }
 
@@ -529,9 +529,9 @@ void St00_idle_scene2_cue_16(TitleCtl *scene) {
  * state 0, and set the state of slot 4 to 2. */
 void Title_step_cue_17_reset_actor_states(TitleCtl *scene) {
     if (scene->f10 == 0) {
-        PS1_P(StgRec, scene->f28)->f09 = 0; /* NEEDED: caching scene->f28 changes 2 listing lines (60 -> 52 B) */
-        PS1_P(StgRec, scene->f28)->state = 0;
-        PS1_P(StgRec, scene->f34)->state = 2;
+        PS1_P(StgRec, scene->slots[1])->f09 = 0; /* NEEDED: caching scene->f28 changes 2 listing lines (60 -> 52 B) */
+        PS1_P(StgRec, scene->slots[1])->state = 0;
+        PS1_P(StgRec, scene->slots[4])->state = 2;
     }
 }
 
@@ -561,7 +561,7 @@ void St00_init_scene_camera_and_records(TitleCtl *c) {
         i += 1;
         p += 0x14;
     } while (i < 0xE);
-    c->cb = PS1_A(St00_second_scene_cues);
+    c->fA4 = PS1_A(St00_second_scene_cues);
 }
 
 
@@ -570,7 +570,7 @@ void St00_init_scene_camera_and_records(TitleCtl *c) {
 void Stg_run_row_handler(TitleCtl *c) {
     if (c->f08 != 0xFF) {
         /* the per-frame code address is word 1 of the callback record at c->cb */
-        PS1_FN(TitleFn, *(u32 *)((u8 *)PS1_P(u8, c->cb) + 4) /* PS1-layout */)(c);
+        PS1_FN(TitleFn, *(u32 *)((u8 *)PS1_P(u8, c->fA4) + 4) /* PS1-layout */)(c);
     }
 }
 
@@ -656,8 +656,8 @@ void St00_step_cd_scene_2_then_request_stage02_entry0(TitleCtl *ctl) {
 void St00_cue_set_actor_mode_1(TitleCtl *c) {
     if (c->f10 == 0xF) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
-        PS1_P(StgRec, c->f28)->f09 = 1;
-        PS1_P(StgRec, c->f28)->state = 0;
+        PS1_P(StgRec, c->slots[1])->f09 = 1;
+        PS1_P(StgRec, c->slots[1])->state = 0;
     }
 }
 
@@ -672,7 +672,7 @@ extern u32 St00_ruin_fixed_emitter; /* address of an object (a StgRec) */
  * 0xE6, 0xF0, 0xF5 and 0x104. Four follow offsets from the target's position and
  * one uses a fixed position. Stg_ruin_scene_replace_effects uses the saved handles. */
 void Stg_ruin_scene_spawn_effects(TitleCtl *ctl) {
-    StgMove *target = PS1_P(StgMove, ctl->f28);
+    StgMove *target = PS1_P(StgMove, ctl->slots[1]);
     /* kept as written: `base_x/y/z` as u32 or s32 changes 1 line each (the halfword zero-extension) */
     u16 base_x = target->pos.x;
     /* kept as written: as base_x */
@@ -682,8 +682,8 @@ void Stg_ruin_scene_spawn_effects(TitleCtl *ctl) {
     s16 spawn_pos[3];
 
     if (ctl->f10 == 0) {
-        PS1_P(StgRec, ctl->f28)->f09 = 3;
-        PS1_P(StgRec, ctl->f28)->state = 0;
+        PS1_P(StgRec, ctl->slots[1])->f09 = 3;
+        PS1_P(StgRec, ctl->slots[1])->state = 0;
     }
     if (ctl->f10 == 0xE6) {
         spawn_pos[0] = base_x - 0x40;
@@ -733,8 +733,8 @@ void St00_cue_set_actor_byte_128(TitleCtl *c) {
 /* Title controller: at its counter 0 the sprite object takes f09 = 1 and state 0. */
 void St00_step_ruin_scene_cue_slot0_mode_1(TitleCtl *c) {
     if (c->f10 == 0) {
-        PS1_P(StgRec, c->obj)->f09 = 1; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
-        PS1_P(StgRec, c->obj)->state = 0;
+        PS1_P(StgRec, c->slots[0])->f09 = 1; /* NEEDED: the field is re-read at each use (a local copy changes the codegen) */
+        PS1_P(StgRec, c->slots[0])->state = 0;
     }
 }
 
@@ -751,11 +751,11 @@ void Stg_ruin_scene_replace_effects(TitleCtl *ctl) {
 
     if (ctl->f10 == 0) {
         /* NEEDED: the original reloads ctl->f28 for both stores. Caching the field shrinks 268 -> 260 B (formlint). */
-        PS1_P(StgRec, ctl->f28)->f09 = 0;
-        PS1_P(StgRec, ctl->f28)->state = 0;
+        PS1_P(StgRec, ctl->slots[1])->f09 = 0;
+        PS1_P(StgRec, ctl->slots[1])->state = 0;
         /* NEEDED: the original also reloads ctl->obj. Caching the field shrinks 268 -> 260 B (formlint). */
-        PS1_P(StgRec, ctl->obj)->f09 = 0;
-        PS1_P(StgRec, ctl->obj)->state = 0;
+        PS1_P(StgRec, ctl->slots[0])->f09 = 0;
+        PS1_P(StgRec, ctl->slots[0])->state = 0;
         Pool_release_small_effect(PS1_P(u8, St00_ruin_target_emitter_E6));
         Pool_release_small_effect(PS1_P(u8, St00_ruin_target_emitter_F0));
         Pool_release_small_effect(PS1_P(u8, St00_ruin_target_emitter_F5));
@@ -785,9 +785,9 @@ void Pool_apply_flags(s32 a, s32 b);
 void St00_step_ruin_scene_cue_slot1_mode_2_pool_flags(TitleCtl *c) {
     if (c->f10 == 0) {
         /* c->f28 is re-read for each store, as in the original; caching it in the condition shrinks the function (84 -> 72 bytes) */
-        PS1_P(StgRec, c->f28)->f09 = 2;
-        PS1_P(StgRec, c->f28)->state = 0;
-        PS1_P(StgRec, c->f28)->f128 = 0xD;
+        PS1_P(StgRec, c->slots[1])->f09 = 2;
+        PS1_P(StgRec, c->slots[1])->state = 0;
+        PS1_P(StgRec, c->slots[1])->f128 = 0xD;
         Pool_apply_flags(0x40, 0x80);
     }
 }
@@ -797,8 +797,8 @@ void St00_step_ruin_scene_cue_slot1_mode_2_pool_flags(TitleCtl *c) {
 void Title_cue_reset_actor_state_c(TitleCtl *c) {
     if (c->f10 == 0) {
         /* the object pointer is read again for each store; a hoisted local loads it before the test */
-        PS1_P(StgRec, c->obj)->f09 = 0;
-        PS1_P(StgRec, c->obj)->state = 0;
+        PS1_P(StgRec, c->slots[0])->f09 = 0;
+        PS1_P(StgRec, c->slots[0])->state = 0;
     }
 }
 
@@ -828,7 +828,7 @@ void St00_setup_ruin_exit_scene(TitleCtl *c) {
     D_800C3588 = 2;
     Scene_spawn_record(St00_ruin_exit_spawn_records);
     Scene_spawn_record(St00_ruin_exit_spawn_records + 0x14);
-    c->cb = PS1_A(St00_ruin_exit_scene_cues);
+    c->fA4 = PS1_A(St00_ruin_exit_scene_cues);
     c->f0B = 0;
     c->f0A = 0;
     c->f0C = 0;
@@ -840,7 +840,7 @@ void St00_setup_ruin_exit_scene(TitleCtl *c) {
 void Stg_run_row_handler_b(TitleCtl *c) {
     if (c->f08 != 0xFF) {
         /* the per-frame code address is word 1 of the callback record at c->cb */
-        PS1_FN(TitleFn, *(u32 *)((u8 *)PS1_P(u8, c->cb) + 4) /* PS1-layout */)(c);
+        PS1_FN(TitleFn, *(u32 *)((u8 *)PS1_P(u8, c->fA4) + 4) /* PS1-layout */)(c);
     }
 }
 

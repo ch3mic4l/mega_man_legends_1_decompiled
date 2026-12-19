@@ -541,3 +541,9 @@ at route +0x10 and +0x14. Neither reads them. Only the event reads the
 | --- | --- | --- | --- |
 | `st0c 0x8010D408` | `St0c_near_actor_reach_box` (was `D_8010D408`) | data | behaviour: reach-box table address stored in `actor->f10` in `Stg_near_actor_init` (`src/ovl/st0c/text.c:1503`; family stem `_near_actor_reach_box`). |
 | `st0c 0x8010D7B8` | `St0c_route_and_facing_reach_box` (was `D_8010D7B8`) | data | behaviour: reach-box table address stored in `rec->f10` in `Stg_route_actor_init` and `Stg_facing_actor_init` (`src/ovl/st0c/text_80105868.c:2040`, `src/ovl/st0c/text_80109B1C.c:303`; family stem `_route_and_facing_reach_box`). |
+
+### m7-frenb1 r1 (row P1)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `StgHdlRec.countdown` | `f0C` (was `countdown`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/stgrec.h`, `src/ovl/st0c/text.c` |

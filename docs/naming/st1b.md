@@ -712,3 +712,9 @@ and row 9 selects 0x8010D174 (area 1).
 | `st1b 0x8010E8F0` | `St1b_flutter_talk_actor_reach_box` (was `D_8010E8F0`) | data | behaviour: `src/ovl/st1b/text_801079C0.c:686` `Flutter_init_talk_actor` stores its address in `actor->f10`. |
 | `st1b 0x8010EB0C` | `St1b_route_and_facing_collision_bounds` (was `D_8010EB0C`) | data | behaviour: `src/ovl/st1b/text_80109988.c:152` `Stg_route_actor_init` and `src/ovl/st1b/text_8010A528.c:275` `Stg_facing_actor_init` store its address in `obj->f78`; matches sibling stem `St05_route_and_facing_collision_bounds` / `St19_route_and_facing_collision_bounds`. |
 | `st1b 0x8010EB18` | `St1b_route_and_facing_reach_box` (was `D_8010EB18`) | data | behaviour: `src/ovl/st1b/text_80109988.c:153` `Stg_route_actor_init` and `src/ovl/st1b/text_8010A528.c:276` `Stg_facing_actor_init` store its address in `obj->f10`; matches sibling stem `St05_route_and_facing_reach_box` / `St19_route_and_facing_reach_box`. |
+
+### m7-frenb1 r1 (row P1)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `TitleCtl.f38` | `slots[5]` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1b/text.c` |

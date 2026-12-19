@@ -864,13 +864,13 @@ void Stg_stage_start_step(StgHdlRec *hdl) {
         return;
     case 1:
         if (Cd_is_reading() != 0) {
-            hdl->countdown = 0x17;
+            hdl->f0C = 0x17;
             ((StgRec *)hdl)->f04 += 1;
         }
         return;
     case 2:
-        hdl->countdown -= 1;
-        if (hdl->countdown == 0) {
+        hdl->f0C -= 1;
+        if (hdl->f0C == 0) {
             ((StgRec *)hdl)->f04 += 1;
         }
         return;
