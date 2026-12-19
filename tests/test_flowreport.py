@@ -649,7 +649,7 @@ def test_failed_merge_time_lookup_beside_a_valid_sample_marks_the_median_incompl
     assert "median 30m, worst 30m (INCOMPLETE: 1 merged tip(s) without a merge time left out)" in md
     assert "- GAP: merge time of tip t2 (laneA) unknown" in md and "exited 128" in md
     assert fr.flatten_metrics(f)["latency.unknown_n"] == 1
-    ok, _ = _collect_latency(tmp_path, monkeypatch, tips[:1], tasks[:1], {})
+    ok, _ = _collect_latency(tmp_path / "control", monkeypatch, tips[:1], tasks[:1], {})   # own folder: collect() made repo/ above
     f2, _ = run(ok)
     assert f2["latency"]["complete"] is True and f2["latency"]["unknown"] == []
     md2 = fr.render_md(f2, [], NOW)
