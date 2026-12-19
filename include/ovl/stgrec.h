@@ -1008,6 +1008,28 @@ typedef struct {
 } StgTabRec;
 STATIC_ASSERT(sizeof(StgTabRec) == 0x14, stgtabrec_size);
 
+/* The non-script views of StgTabRec's bytes (m7-frenb1, plan 2 row P2: the StgTabRec split; PS1-layout). StgTabRec itself stays the
+ * script-pair cursor view (Stg_init_script_pair_cursor and its steppers). Same layout and placeholder members as StgTabRec. */
+/* The oscillation state at +0x348 of the record (st0b St0b_init_oscillating_actor writes it, st0b and st0d Stg_step_oscillating_actor
+ * read it: f00 the speed, f02 the amplitude, f04 the period, f06 the yaw step, f08 the phase, f0A the base height). */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } StgOscTab;
+PS1_LAYOUT(StgOscTab, sizeof(StgTabRec));
+/* st06 St06_init_scene_actor_flight's sub-record (its third argument): f00 cleared, f02 the probed height. */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St06FlightTab;
+PS1_LAYOUT(St06FlightTab, sizeof(StgTabRec));
+/* st09 Stg_turn_to_box_midpoint's sub-record at +0x4E0 (flags, countdown and reset fields). */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St09TurnTab;
+PS1_LAYOUT(St09TurnTab, sizeof(StgTabRec));
+/* st13 Stg_actor_chaser_frame_update's sub-record at +0x4E0 (f10 the hit word at +0x4F0). */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St13ChaseTab;
+PS1_LAYOUT(St13ChaseTab, sizeof(StgTabRec));
+/* st17 St17_step_point_5_spawn_pair's sub-record at +0x4E0: f04 the countdown, f06 the point of the four-position cycle. */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St17SpawnCycle;
+PS1_LAYOUT(St17SpawnCycle, sizeof(StgTabRec));
+/* st1b's flutter talk actor sub-record at +0x4E0 (f00 set to 2, f0A the heading). */
+typedef struct { s16 f00, f02, f04, f06, f08, f0A; s32 f0C, f10; } St1bFlutterTab;
+PS1_LAYOUT(St1bFlutterTab, sizeof(StgTabRec));
+
 /* The three bytes at +0x64 of the record (the same bytes as StgRec's f64 and the low half of f66; PS1-layout), set or tested one at a time by the
  * handlers that keep a pointer to them in a saved register. */
 typedef struct {

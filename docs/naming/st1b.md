@@ -718,3 +718,9 @@ and row 9 selects 0x8010D174 (area 1).
 | Address | Name | Kind | Source |
 |---|---|---|---|
 | `TitleCtl.f38` | `slots[5]` (was `f38`) | field | `.team/m7-renameplan2-r1-report.md` row P1; sites: `include/ovl/titlectl.h`, `src/ovl/st1b/text.c` |
+
+### m7-frenb1 r1 (row P2)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st1b` view of a 0x14-byte sub-record | `St1bFlutterTab` (was `StgTabRec`) | type | `.team/m7-renameplan2-r1-report.md` row P2 and its decision bullet (the StgTabRec split; hdr2:184-187): src/ovl/st1b/text_801079C0.c:685, :697 (the flutter talk actor) is a non-script user of StgTabRec, now its own view type in include/ovl/stgrec.h with the same placeholder members |

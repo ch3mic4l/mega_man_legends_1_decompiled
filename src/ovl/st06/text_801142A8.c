@@ -1334,7 +1334,7 @@ void St06_update_scene_flight_actor(ObjHdr *h) {
 
 void Table_lookup_entry_alt(u8 *, u8 *);
 
-/* Init step of the f08 dispatch (called through St06_scene_flight_actor_handlers[f08]; tab_bytes is the StgTabRec at +0x440): f00 |= 2, Table_lookup_entry_alt(r, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78 = fAC = f09 = 0, fAD = 0xFF, tab_bytes->f00 = 0. pos.y += Record_height_probe(r), tab_bytes->f02 = pos.y, f20 = pos.y << 16, f08 += 1. */
+/* Init step of the f08 dispatch (called through St06_scene_flight_actor_handlers[f08]; tab_bytes is the St06FlightTab at +0x440): f00 |= 2, Table_lookup_entry_alt(r, 0), f158 = 0x02000200, the word at +0x15C = 0x200, f15E = 0x4210, f78 = fAC = f09 = 0, fAD = 0xFF, tab_bytes->f00 = 0. pos.y += Record_height_probe(r), tab_bytes->f02 = pos.y, f20 = pos.y << 16, f08 += 1. */
 void St06_init_scene_actor_flight(StgRec *r, u8 *spare, u8 *tab_bytes) {
     s16 y; /* narrow: widening it to s32 changes 1 line (formlint) */
 
@@ -1346,10 +1346,10 @@ void St06_init_scene_actor_flight(StgRec *r, u8 *spare, u8 *tab_bytes) {
     r->f78 = 0;
     r->anim_id = 0;
     r->prev_anim_id = 0xFF;
-    ((StgTabRec *)tab_bytes)->f00 = 0;
+    ((St06FlightTab *)tab_bytes)->f00 = 0;
     y = ((StgMove *)r)->pos.y + Record_height_probe((u8 *)r);
     ((StgMove *)r)->pos.y = y;
-    ((StgTabRec *)tab_bytes)->f02 = y;
+    ((St06FlightTab *)tab_bytes)->f02 = y;
     r->f09 = 0;
     r->f20 = (u32)(s32)((StgMove *)r)->pos.y << 0x10;
     r->f08++;

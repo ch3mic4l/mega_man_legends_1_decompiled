@@ -2678,7 +2678,7 @@ void Stg_spark_write_aged_sprite_packet_early(StgPos *rec, s32 color) {
 }
 
 void St0d_init_bobbing_mover_params(StgRec *arg0, s16 *arg1);
-void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h);
+void Stg_step_oscillating_actor(StgRec *r, StgOscTab *h);
 /* Copies pos, fix and rot to pos2, fix2 and rot2. When f08 == 0: St0d_init_bobbing_mover_params(rec, rec +
  * 0x348), Actor_anim_select_yaw_pose(rec, 0, 0), f08++ and return. Otherwise Stg_step_oscillating_actor(rec, rec +
  * 0x348) and Actor_anim_tick_b(rec). */
@@ -2692,7 +2692,7 @@ void Stg_oscillating_actor_frame_update(ObjHdr *hdr) {
         ((StgRec *)hdr)->f08 += 1;
         return;
     }
-    Stg_step_oscillating_actor((StgRec *)hdr, (StgTabRec *)((u8 *)hdr + 0x348)); /* PS1-layout */
+    Stg_step_oscillating_actor((StgRec *)hdr, (StgOscTab *)((u8 *)hdr + 0x348)); /* PS1-layout */
     Actor_anim_tick_b(hdr);
 }
 
@@ -2720,7 +2720,7 @@ extern s16 D_800BBCF8[];
 /* Actor_move_by_heading(r, h->f00, 0, 0); f56 = (f56 + h->f06) & 0xFFF. When h->f04 > 0: v = h->f0A +
  * ((h->f02 * D_800BBCF8[(h->f08 * 64) / h->f04]) >> 12), pos.y = v, f20 = v << 16, h->f08 =
  * (h->f08 + 1) % h->f04. */
-void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h) {
+void Stg_step_oscillating_actor(StgRec *r, StgOscTab *h) {
     s16 v;
     s16 next; /* NEEDED: s32 gives 8 differing lines (formlint) */
 

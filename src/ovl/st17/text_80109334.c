@@ -1498,7 +1498,7 @@ void St17_spawn_at_actor_point_5(StgRec *actor, s32 placement);
 /* When the spawn timer reaches zero, emits a pair at actor point 5
  * and advances the four-position cycle. Plays sound 0x1A9 for each pair. */
 void St17_step_point_5_spawn_pair(StgRec *actor) {
-    StgTabRec *cursor = (StgTabRec *)actor->f4E0; /* PS1-layout */
+    St17SpawnCycle *cursor = (St17SpawnCycle *)actor->f4E0; /* PS1-layout */
 
     if (cursor->f04 == 0) {
         cursor->f04 = 2;

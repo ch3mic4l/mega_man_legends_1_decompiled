@@ -12,8 +12,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void st0b__Stg_step_oscillating_actor(StgRec *, StgTabRec *);
-void st0d__Stg_step_oscillating_actor(StgRec *, StgTabRec *);
+void st0b__Stg_step_oscillating_actor(StgRec *, StgOscTab *);
+void st0d__Stg_step_oscillating_actor(StgRec *, StgOscTab *);
 
 #define OS_REC 0x150000u
 #define OS_TAB 0x150200u
@@ -62,7 +62,7 @@ static void model(void) {
     w16(h + 8 /* PS1-layout */, (u32)((s16)n % s16at(h + 4 /* PS1-layout */)));
 }
 
-static void run(void (*fn)(StgRec *, StgTabRec *)) {
+static void run(void (*fn)(StgRec *, StgOscTab *)) {
     u8 *keep = malloc(PS1_RAM_SIZE), *want = malloc(PS1_RAM_SIZE);
     static const s16 per[] = {0, -3, 1, 2, 7, 64, 65, 100, 0x7FFF, -0x8000};
     FT_CHECK(keep && want);
@@ -88,7 +88,7 @@ static void run(void (*fn)(StgRec *, StgTabRec *)) {
         os_ram = want; os_log = &os_want; os_n = &os_n_want;
         model();
         os_ram = ps1ram; os_log = &os_got; os_n = &os_n_got;
-        fn((StgRec *)(ps1ram + OS_REC), (StgTabRec *)(ps1ram + OS_TAB));
+        fn((StgRec *)(ps1ram + OS_REC), (StgOscTab *)(ps1ram + OS_TAB));
         FT_CHECK(memcmp(ps1ram, want, PS1_RAM_SIZE) == 0);
         FT_CHECK(os_n_got == os_n_want);
         FT_CHECK(memcmp(&os_got, &os_want, sizeof os_got) == 0);

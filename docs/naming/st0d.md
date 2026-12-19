@@ -498,3 +498,9 @@ The six FAKEMATCH bodies, codegen-warned lines and callee owner extents are kept
 | `st0d 0x8010CF74` | `St0d_boat_shop_load_3_spawn_record` (was `D_8010CF74`) | data | behaviour: `src/ovl/st0d/text.c:1036` `St0d_cue_free_actors_and_load_3` passes `&St0d_boat_shop_load_3_spawn_record` to `Scene_spawn_record` on tick 0 before `St0d_load_boat_shop_stage_request(3)`. |
 | `st0d 0x8010CFB0` | `St0d_boat_shop_fade_tick_0_spawn_pair` (was `D_8010CFB0`) | data | behaviour: `src/ovl/st0d/text.c:1054-1055,1075-1076` `St0d_step_boat_shop_entry_fade` and `St0d_step_boat_shop_entry_short_fade` spawn this record and `+ 0x14` on tick 0. |
 | `st0d 0x8010CFD8` | `St0d_boat_shop_fade_tick_5A_spawn_pair` (was `D_8010CFD8`) | data | behaviour: `src/ovl/st0d/text.c:1059-1060,1080-1081` `St0d_step_boat_shop_entry_fade` and `St0d_step_boat_shop_entry_short_fade` spawn this record and `+ 0x14` on tick 0x5A. |
+
+### m7-frenb1 r1 (row P2)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0d` view of a 0x14-byte sub-record | `StgOscTab` (was `StgTabRec`) | type | `.team/m7-renameplan2-r1-report.md` row P2 and its decision bullet (the StgTabRec split; hdr2:184-187): src/ovl/st0d/text_80104C9C.c (Stg_step_oscillating_actor and its caller) is a non-script user of StgTabRec, now its own view type in include/ovl/stgrec.h with the same placeholder members |

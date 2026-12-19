@@ -53,8 +53,8 @@ void functest_st06_St06_init_scene_actor_flight(void) {
         for (state = 0; state < 256; state += 51) for (t = 0; t < sizeof timers / sizeof timers[0]; t++) for (mode = 0; mode < 4; mode++) {
             u16 sum;
             unsigned timer = timers[t];
-            /* The callee casts arg2 to a four-byte-aligned StgTabRec. */
-            FT_CHECK((uintptr_t)(active + timer) % _Alignof(StgTabRec) == 0);
+            /* The callee casts arg2 to a four-byte-aligned St06FlightTab. */
+            FT_CHECK((uintptr_t)(active + timer) % _Alignof(St06FlightTab) == 0);
             for (i = 0; i < WIN; i++) expected[i] = (u8)(i * 37 + y * 13 + h * 7 + mode);
             expected[8] = (u8)state; put16(expected + 0x16, ys[y]);
             memcpy(active, expected, WIN); count = cursor = 0; height = heights[h];

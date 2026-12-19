@@ -670,8 +670,8 @@ void Stg_spark_write_aged_sprite_packet_early(s32 spark_ref, s32 color) {
     }
 }
 
-void St0b_init_oscillating_actor(StgRec *arg0, StgTabRec *arg1);
-void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h);
+void St0b_init_oscillating_actor(StgRec *arg0, StgOscTab *arg1);
+void Stg_step_oscillating_actor(StgRec *r, StgOscTab *h);
 
 /* Copies pos, fix, rot to pos2, fix2, rot2. When f08 is 0: St0b_init_oscillating_actor(rec, the record at
  * +0x348), Actor_anim_select_yaw_pose(rec, 0, 0), f08++. Otherwise: Stg_step_oscillating_actor(rec, the record at +0x348),
@@ -681,12 +681,12 @@ void Stg_oscillating_actor_frame_update(ObjHdr *header) {
     ((StgMove *)header)->fix2 = ((StgMove *)header)->fix;
     ((StgMove *)header)->rot2 = ((StgMove *)header)->rot;
     if (((StgRec *)header)->f08 == 0) {
-        St0b_init_oscillating_actor((StgRec *)header, (StgTabRec *)((u8 *)header + 0x348)); /* PS1-layout */
+        St0b_init_oscillating_actor((StgRec *)header, (StgOscTab *)((u8 *)header + 0x348)); /* PS1-layout */
         Actor_anim_select_yaw_pose((u8 *)header, 0, 0);
         ((StgRec *)header)->f08 += 1;
         return;
     }
-    Stg_step_oscillating_actor((StgRec *)header, (StgTabRec *)((u8 *)header + 0x348)); /* PS1-layout */
+    Stg_step_oscillating_actor((StgRec *)header, (StgOscTab *)((u8 *)header + 0x348)); /* PS1-layout */
     Actor_anim_tick_b(header);
 }
 
@@ -700,7 +700,7 @@ PS1_LAYOUT(St0bOscillatingRec, 0x10);
 STATIC_ASSERT(STG_OFF(St0bOscillatingRec, yaw_step) == 0x0F, st0b_oscillating_yaw_step);
 
 /* Initializes the oscillation state, including the signed yaw step selected by f03. */
-void St0b_init_oscillating_actor(StgRec *rec, StgTabRec *state_data) {
+void St0b_init_oscillating_actor(StgRec *rec, StgOscTab *state_data) {
     rec->f00 |= 2;
     Table_lookup_entry_stage((u8 *)rec, NULL);
     rec->scale_xy = 0x01000100;
@@ -728,7 +728,7 @@ extern s16 D_800BBCF8[];
 /* Actor_move_by_heading(r, h->f00, 0, 0); f56 = (f56 + h->f06) & 0xFFF. When h->f04 > 0: pos.y = h->f0A
  * + ((h->f02 * D_800BBCF8[h->f08 * 64 / h->f04]) >> 0xC), f20 = pos.y << 16, and h->f08 =
  * (h->f08 + 1) % h->f04. */
-void Stg_step_oscillating_actor(StgRec *r, StgTabRec *h) {
+void Stg_step_oscillating_actor(StgRec *r, StgOscTab *h) {
     s16 v;
     s16 next; /* NEEDED: s32 gives 8 differing lines (formlint) */
 

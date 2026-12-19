@@ -1050,3 +1050,9 @@ survey does not establish that broader cross-file typing work is exhausted.
 | `st0b 0x8011AAF0` | `St0b_child_spawn_burst_sequence` (was `D_8011AAF0`) | data | behaviour: `{count, interval}` byte-pair burst sequence table stored in `sub->fE0` (`sub->sequence`) and read by `St0b_step_child_spawn_bursts` (`src/ovl/st0b/text_80101270.c:2003,2796-2798`). |
 | `st0b 0x8011AB24` | `St0b_waypoint_component_routes` (was `D_8011AB24`) | data | behaviour: 4-waypoint-per-variant route table indexed by `D_800C1B61[0] * 4 + f384` in `Stg_waypoint_component_step` (`src/ovl/st0b/text_80101270.c:2606`). |
 | `st0b 0x8011B4DB` | `St0b_homing_shot_near_radii` (was `D_8011B4DB`) | data | behaviour: near-entry radius byte table indexed by `rec->f03 * 0x2C` in `Stg_homing_shot_add_near_entry` (`src/ovl/st0b/text_8010A110.c:2823`; family stem `_homing_shot_near_radii`). |
+
+### m7-frenb1 r1 (row P2)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `st0b` view of a 0x14-byte sub-record | `StgOscTab` (was `StgTabRec`) | type | `.team/m7-renameplan2-r1-report.md` row P2 and its decision bullet (the StgTabRec split; hdr2:184-187): src/ovl/st0b/text_8010A110.c (St0b_init_oscillating_actor, Stg_step_oscillating_actor and their caller) is a non-script user of StgTabRec, now its own view type in include/ovl/stgrec.h with the same placeholder members |
