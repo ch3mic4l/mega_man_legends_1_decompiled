@@ -1,9 +1,9 @@
 # The lint baseline (user 2026-11-26 "Baseline them"; m7-lintbase1; tools/lint_accepted.py, "the baseline"): every finding extentlint
-# reported on master at 8698d0f06d66975517b7820edb54c812d27a50ff that the census before it carried there
+# reported on master at ef574e87513fa0f65b543e841f1ed7cee21dd324 that the census before it carried there
 # (re-keyed, --rekey: same body, proved rename or moved; m7-exrekey1) and no hand entry of config/lint_accepted.yaml takes, one entry each, for the functions of
 # ovl st0f. A range check skips such a finding only on a body that is the one hashed here or a proven rename of it (a commit
 # that also builds byte-identical); a changed body or text counts again. Generated: do not edit by hand;
-# `.venv/bin/python tools/lint_accepted.py --baseline 8698d0f06d66975517b7820edb54c812d27a50ff --tool extentlint --rekey --write` rewrites it, `--check` compares it.
+# `.venv/bin/python tools/lint_accepted.py --baseline ef574e87513fa0f65b543e841f1ed7cee21dd324 --tool extentlint --rekey --write` rewrites it, `--check` compares it.
 
 - id: "bl-extentlint-ovl.st0f-St0f_flag_1FF_set_with_flags_27_207_spawn-1"
   kind: "baseline"
@@ -13,5 +13,5 @@
   function: "St0f_flag_1FF_set_with_flags_27_207_spawn"
   text: "St0f_flag_1FF_set_with_flags_27_207_spawn: `extern s32 D_800989FC;` is one scalar but its address is used: declare the real storage as an array (`extern u8 D_800989FC[];`, or the record type's array) and pass the array"
   body_sha256: "60cc9341db52b99bc153643081430076812c4694c4e7dd46883db00b3312f35b"
-  base: "8698d0f06d66975517b7820edb54c812d27a50ff"
+  base: "ef574e87513fa0f65b543e841f1ed7cee21dd324"
   ruling: "user 2026-11-26 Baseline them"
