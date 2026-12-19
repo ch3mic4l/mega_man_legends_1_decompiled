@@ -667,6 +667,8 @@ class Baseline:
             for m in maps:
                 want = renamed_text(want, m)
             history = tool == "fakematch" and rule == "fakematch history"
+            if "marker" in e and (head_text is None or _renamed_marker(e["marker"], maps) != _base_marker(head_text, func)):
+                continue        # m7-lintrename1: a range-base finding of fakematch carries only onto the same marker (renamed)
             if want != norm_text(text, start) and not (history and hints_carried(e["text"], maps, norm_text(text, start), proved)):
                 continue
             if history:
@@ -856,8 +858,29 @@ class RangeBase:
             e = _entry(tool, r, path, name, t, self.sha, base_text, commits)
             if e is not None:
                 e["id"] = f"range-base@{self.sha[:12]}"
+                if tool == "fakematch":
+                    # the marker is part of what fakematch judges (body_changed): a range that edits it (an `edited body`
+                    # modifier added, another class, another note) re-judges the function, so the base finding is not carried
+                    e["marker"] = _base_marker(base_text, name)
                 out.append(e)
         return out
+
+
+def _base_marker(text, func):
+    """[(classes, note)] of the FAKEMATCH markers above `func` in a file's text (fakematch._markers, the `edited body` modifier
+    included): what RangeBase keeps of the base so `_take` can compare it with the head's."""
+    import fakematch
+    return [(list(m[2]), m[3]) for m in fakematch._markers(text) if m[1] == func]
+
+
+def _renamed_marker(marker, maps):
+    """A `_base_marker` list with each note renamed by the proved `maps` in order (renamed_text; the classes stay as they are)."""
+    out = []
+    for classes, note in marker:
+        for m in maps:
+            note = renamed_text(note, m)
+        out.append((classes, note))
+    return out
 
 
 SKIPPED_NOTE_FORMAT = ", {count} baseline finding(s) skipped"

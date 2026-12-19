@@ -183,12 +183,40 @@ def test_fakematch_inherits_a_history_finding_over_a_proved_rename(tmp_path):
 @pytest.mark.parametrize("subject,edit", [
     ("rename the parameter", lambda t: t.replace("arg0", "rec")),                     # no [sym] commit: no proved step
     ("[sym] st05: an edit", lambda t: t.replace("= 2;", "= 3;")),                       # a body edit
+    ("[sym] st05: mark it edited", lambda t: t.replace("(D7)", "(D7, edited body)")),   # a marker class change (body_changed)
+    ("[sym] st05: reword", lambda t: t.replace("held across", "kept across")),          # a marker note change
 ])
 def test_fakematch_counts_what_the_proof_refuses(tmp_path, subject, edit):
     p, promoted = history_repo(tmp_path)
     commit(tmp_path, {UNIT: edit(promoted)}, subject)
     r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
     assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_fakematch_inherits_when_a_proved_rename_also_renames_the_marker_note(tmp_path):
+    """The marker is compared with the base's, its note renamed by the proved maps (lint_accepted._renamed_marker): a [sym] commit
+    that renames the parameter in the body and in the note keeps the base finding inherited."""
+    run(tmp_path, "git", "init", "-q")
+    fun = ("#ifdef NON_MATCHING\nvoid func_80101000(StgRec *arg0) {\n    arg0->f04 = 1;\n}\n#else\n"
+           "INCLUDE_ASM(\"x\", func_80101000);\n#endif\n")
+    commit(tmp_path, {UNIT: fun, "src/pc/functest/main.c": '} tests[] = {\n    {"st05_func_80101000", t},\n',
+                      "config/symbols.us.ovl.st05.txt": SYMS, "include/common.h": "\n"}, "base")
+    mark = MARK.replace("a pointer", "arg0")
+    promoted = mark + "void func_80101000(StgRec *arg0) {\n    arg0->f04 = 2;\n}\n"
+    p = commit(tmp_path, {UNIT: promoted}, "promote")
+    commit(tmp_path, {UNIT: promoted.replace("arg0", "rec")}, "[sym] st05: name the parameter")
+    r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
+    assert r.returncode == 0 and tag(p) + ": src/ovl/st05/text.c: func_80101000: " in r.stdout, r.stdout + r.stderr
+
+
+def test_rangebase_marker_helpers():
+    """Oracle: the base marker (a fixed text) renamed by a fixed map, compared with an independent head text."""
+    base = MARK.replace("a pointer", "arg0") + "void f(int arg0) {\n}\n"
+    got = lint_accepted._base_marker(base, "f")
+    assert got == [(["D7"], "arg0 held across a call (refused 2026-11-02)")]
+    assert lint_accepted._renamed_marker(got, [{"arg0": "rec"}]) == lint_accepted._base_marker(base.replace("arg0", "rec"), "f")
+    assert lint_accepted._renamed_marker(got, [{"arg0": "rec"}]) != lint_accepted._base_marker(base, "f")
+    assert lint_accepted._base_marker(base, "g") == []
 
 
 def test_fakematch_inherits_over_a_proved_callee_rename_that_adds_a_hint(tmp_path):

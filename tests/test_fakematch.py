@@ -1129,6 +1129,40 @@ def test_fmloc_rename_without_a_preprocessed_definition_is_a_finding(tmp_path, c
     assert r.returncode == 1 and "body differs" in r.stdout, case + "\n" + r.stdout + r.stderr
 
 
+# m7-lintrename1 (class (b), st0b Stg_turn_z_variant_update at 58539e3f9028): a default-named parameter renamed to a name that is a
+# member elsewhere in the unit (libgpu's RECT `h`) gets the non-default local's proof as a second chance: its own preprocessed
+# definition and the token-for-token map. A macro in the body that reads the member `h` still refuses it.
+RECT_HEAD = LOC_FILE + "typedef struct RECT { s16 x, y, w, h; } RECT;\n"
+FUNC_D = FUNC_L.replace("StgRec *rec", "StgRec *arg0").replace("rec->", "arg0->")
+H_HEAD = RECT_HEAD + "#define H_OF(p) (((RECT *)(p))->h)\n"
+FUNC_DH = FUNC_D.replace("k = n + 1;", "k = n + H_OF(arg0);")
+
+
+def test_default_param_renamed_to_a_unit_member_spelling_is_accepted(tmp_path):
+    assert "arg0" in FUNC_D and "rec" not in FUNC_D.replace("StgRec", "")
+    r = _loc_repo(tmp_path, re.sub(r"\barg0\b", "h", FUNC_D), head=RECT_HEAD, base=FUNC_D)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
+@pytest.mark.parametrize("case, head, base, new_body", [
+    ("a macro in the body reads the member", H_HEAD, FUNC_DH, re.sub(r"\barg0\b", "h", FUNC_DH)),
+    ("the body accesses the member", RECT_HEAD, FUNC_D.replace("arg0->level", "((RECT *)arg0)->h"),
+     re.sub(r"\barg0\b", "h", FUNC_D.replace("arg0->level", "((RECT *)arg0)->h"))),
+    ("renamed with a token change", RECT_HEAD, FUNC_D, re.sub(r"\barg0\b", "h", FUNC_D).replace("n + 1", "n + 2")),
+    ("not a declared parameter", RECT_HEAD, FUNC_D, FUNC_D.replace("Stage_pos", "h")),
+])
+def test_default_param_renamed_to_a_unit_member_spelling_negatives(tmp_path, case, head, base, new_body):
+    r = _loc_repo(tmp_path, new_body, head=head, base=base)
+    assert r.returncode == 1 and "body differs" in r.stdout, case + "\n" + r.stdout + r.stderr
+
+
+def test_default_param_rename_in_a_unit_that_does_not_preprocess_keeps_the_old_verdict(tmp_path):
+    # the second chance needs both preprocessed definitions; without them the default-name exception judges as before (no member
+    # `h` can be seen, so the rename is admitted): the change adds no refusal where none was
+    r = _loc_repo(tmp_path, re.sub(r"\barg0\b", "h", FUNC_D), head=RECT_HEAD, base=FUNC_D, context=False)
+    assert r.returncode == 0, r.stdout + r.stderr
+
+
 def test_fmloc_preprocessed_map_kept():
     def toks(text):
         return [(k, t) for k, t in fakematch.flat_tokens(text) if k != "eol"]

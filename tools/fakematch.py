@@ -3986,38 +3986,53 @@ def sym_shared_names(renames, old_def, new_def, old_path, path, before, commit, 
     elsewhere in the unit is another namespace. A unit whose definition is not found once refuses it (fail closed). It is admitted
     only when, under both preprocessors, the old and new preprocessed definitions obey the whole map at every token, references a
     macro expansion brings in included (preprocessed_map_kept; m7-fmloc1fix1, review P2); a unit that does not preprocess, or whose
-    definition cannot be attributed, refuses it: the raw bodies alone never admit a local rename."""
+    definition cannot be attributed, refuses it: the raw bodies alone never admit a local rename. A default-named local or parameter
+    that the whole-unit roles refuse gets this proof as a second chance (m7-lintrename1)."""
     if not renames:
         return []
     local = local_renamable(old_def, new_def)
-    own_scope = {a for a, b in renames.items() if not DEFAULT_NAME_RE.match(a) and local(a, b)} if funcs else set()
 
     def accessed(body):
         return {body[k + 1][1] for k in range(len(body) - 1) if body[k][1] in (".", "->") and body[k + 1][0] == "id"}
 
-    found = {a for a in renames if a in accessed(old_def)} | {a for a, b in renames.items() if b in accessed(new_def)}
-    for mode in PP_MODES:
-        bodies = []
-        for rev, upath, names, fname in ((before, old_path, {a: a for a in renames}, funcs and funcs[0]),
-                                         (commit, path, renames, funcs and funcs[1])):
-            try:
-                _, toks, _ = preprocessed_unit(rev, upath, mode)
-            except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
-                found |= own_scope      # m7-fmloc1fix1 (review P2): no preprocessed definition, no local-rename admission
-                bodies.append(None)
-                continue
-            roles = name_roles(toks)
-            found |= {a for a, x in names.items() if a not in own_scope and set(roles.get(x, {})) - {"ordinary"}}
-            if own_scope:
-                body = unit_function(toks, fname)
-                bodies.append(body)
-                if body is None:
-                    found |= own_scope
-                else:
-                    roles = name_roles(body)
-                    found |= {a for a, x in names.items() if a in own_scope and set(roles.get(x, {})) - {"ordinary"}}
-        if own_scope and not preprocessed_map_kept(renames, *bodies):
-            found |= own_scope
+    in_body = {a for a in renames if a in accessed(old_def)} | {a for a, b in renames.items() if b in accessed(new_def)}
+
+    def judge(own_scope):
+        found = set(in_body)
+        for mode in PP_MODES:
+            bodies = []
+            for rev, upath, names, fname in ((before, old_path, {a: a for a in renames}, funcs and funcs[0]),
+                                             (commit, path, renames, funcs and funcs[1])):
+                try:
+                    _, toks, _ = preprocessed_unit(rev, upath, mode)
+                except (KeyError, OSError, subprocess.CalledProcessError, SystemExit):
+                    found |= own_scope      # m7-fmloc1fix1 (review P2): no preprocessed definition, no local-rename admission
+                    bodies.append(None)
+                    continue
+                roles = name_roles(toks)
+                found |= {a for a, x in names.items() if a not in own_scope and set(roles.get(x, {})) - {"ordinary"}}
+                if own_scope:
+                    body = unit_function(toks, fname)
+                    bodies.append(body)
+                    if body is None:
+                        found |= own_scope
+                    else:
+                        roles = name_roles(body)
+                        found |= {a for a, x in names.items() if a in own_scope and set(roles.get(x, {})) - {"ordinary"}}
+            if own_scope and not preprocessed_map_kept(renames, *bodies):
+                found |= own_scope
+        return found
+
+    own = {a for a, b in renames.items() if not DEFAULT_NAME_RE.match(a) and local(a, b)} if funcs else set()
+    found = judge(own)
+    # m7-lintrename1 (class (b), st0b Stg_turn_z_variant_update `arg0` -> `h` at 58539e3f9028): a default-named parameter or local
+    # (`arg0`, `sp10`) renamed to a local name that is a member elsewhere in the unit (libgpu's RECT `h`) gets the non-default
+    # local's proof as a second chance: its own preprocessed definition's roles and the token-for-token map under both
+    # preprocessors (judge). Only the names the whole-unit roles alone refused; a member access in the body still refuses.
+    retry = {a for a in found - in_body if funcs and DEFAULT_NAME_RE.match(a) and local(a, renames[a])}
+    if retry:
+        # the other names keep their first verdict; a retried name is admitted only when the scoped judging admits it
+        found = (found - retry) | (judge(own | retry) & retry)
     return sorted(a for a in renames if a in found)
 
 
