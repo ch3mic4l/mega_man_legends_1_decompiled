@@ -4505,8 +4505,9 @@ def main(argv=None):
             # m7-lintrename1: a finding the comparison base already had on the same body, or on one the range only renamed (the
             # shared rename proof), is inherited: lint_accepted.RangeBase (its base tree is removed at exit). Not with
             # --all-bodies, which re-judges every body under the current rules on purpose.
+            # The comparison base may be a tree (integration replayed onto BASE): the RangeBase is the range's own base commit.
             if not args.all_bodies:
-                baseline.range_base = lint_accepted.RangeBase(".", diff_base)
+                baseline.range_base = lint_accepted.RangeBase(".", base)
         except lint_accepted.LoadError as e:
             print(f"fakematch: {e}", file=sys.stderr)
             return 2

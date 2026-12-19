@@ -2337,7 +2337,7 @@ def lint_range(args):
             import xdeclcheck
             steps, origins = xdeclcheck.rename_steps(a, b)
             from rangebase import comparison_base
-            a = comparison_base(".", a, b)
+            range_base, a = a, comparison_base(".", a, b)
             names = git_out("diff", "--no-renames", "--name-only", "--diff-filter=AM", a, b, "--", "src").stdout.split()
             tar = subprocess.run(["git", "archive", b, "include"], capture_output=True)
             if tar.returncode:
@@ -2352,7 +2352,9 @@ def lint_range(args):
         try:
             # m7-lintrename1: a hit the comparison base already had on the same body, or on one the range only renamed (the
             # shared rename proof), is inherited: lint_accepted.RangeBase
-            baseline.range_base = lint_accepted.RangeBase(".", a)
+            # The comparison base may be a tree (rangebase.comparison_base: integration replayed onto BASE); the walk needs a commit,
+            # so the range's own base commit is the RangeBase: a finding is carried only through proved steps from that commit.
+            baseline.range_base = lint_accepted.RangeBase(".", range_base)
         except lint_accepted.LoadError as e:
             print(f"extentlint --range: {e}", file=sys.stderr)
             return 2

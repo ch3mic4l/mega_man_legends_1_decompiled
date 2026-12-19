@@ -644,3 +644,45 @@ class FakeSteps:
 def test_address_renames(maps, want):
     steps = list(reversed(range(len(maps))))         # a walk's steps are newest first
     assert lint_accepted.address_renames(FakeSteps(maps), UNIT, "b" * 40, steps) == want
+
+
+# --- a range that merges the integration branch (the comparison base is a tree) ---------------------------------------------------
+
+def merged_range(repo, base, monkeypatch, lane_files):
+    """BASE, then the integration branch's own commit merged into the lane, then `lane_files`: rangebase.comparison_base is then a
+    tree (integration replayed onto BASE), not a commit; RangeBase must still walk from the range's own base commit."""
+    import rangebase
+    monkeypatch.setenv("MML_INTEGRATION_BRANCH", "mml1-1.0")
+    monkeypatch.delenv("MML_RANGE_INTEGRATION", raising=False)
+    run(repo, "git", "checkout", "-qb", "mml1-1.0")
+    commit(repo, {"docs/other.md": "another task\n"}, "another task")
+    run(repo, "git", "checkout", "-qb", "lane", base)
+    run(repo, "git", "-c", "user.name=t", "-c", "user.email=t@t", "merge", "-q", "--no-ff", "--no-edit", "mml1-1.0")
+    head = commit(repo, lane_files, "[sym] st05: name it")
+    tree = rangebase.comparison_base(str(repo), base, head)
+    assert tree != base and run(repo, "git", "cat-file", "-t", tree).stdout.strip() == "tree"
+    return head
+
+
+def test_devicelint_inherits_over_a_range_that_merges_integration(repo, monkeypatch):
+    repo, base = repo
+    head = merged_range(repo, base, monkeypatch, named())
+    r = py(repo, "devicelint.py", "--range", base, head)
+    assert r.returncode == 0 and tag(base) + ": src/ovl/st05/text.c:" in r.stdout, r.stdout + r.stderr
+
+
+def test_devicelint_counts_an_edit_in_a_range_that_merges_integration(repo, monkeypatch):
+    repo, base = repo
+    head = merged_range(repo, base, monkeypatch, named(SRC.replace("a->f03 == 2", "a->f03 == 4")))
+    r = py(repo, "devicelint.py", "--range", base, head)
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+def test_extentlint_inherits_over_a_range_that_merges_integration(repo, monkeypatch):
+    repo, _ = repo
+    base = commit(repo, {UNIT: EX_SRC}, "a byte view without its tag")
+    head = merged_range(repo, base, monkeypatch,
+                        {UNIT: EX_SRC.replace("void func_80101000", "/* a comment */\nvoid Stg_test_hold").replace("arg0", "rec"),
+                         "config/symbols.us.ovl.st05.txt": NAMED_SYMS})
+    r = py(repo, "extentlint.py", "--range", base, head)
+    assert r.returncode == 0 and tag(base) + ": LINT src/ovl/st05/text.c: line " in r.stdout, r.stdout + r.stderr

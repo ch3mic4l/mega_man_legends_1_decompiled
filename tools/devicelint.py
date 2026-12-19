@@ -4096,7 +4096,7 @@ def lint_range(args):
         for c in (base, head):
             git_out("rev-parse", "--verify", "--quiet", c + "^{commit}")
         from rangebase import comparison_base
-        base = comparison_base(".", base, head)
+        range_base, base = base, comparison_base(".", base, head)
         names = git_out("diff", "--no-renames", "--name-only", "--diff-filter=AM", base, head, "--", "src").split("\n")
         tar = subprocess.run(["git", "archive", head, "include"], capture_output=True)
         if tar.returncode == 0:
@@ -4104,7 +4104,9 @@ def lint_range(args):
         total, accepted, baseline = 0, lint_accepted.Accepted(), lint_accepted.Baseline()
         # m7-lintrename1: a finding the comparison base already had on the same body, or on one the range only renamed (the
         # shared rename proof), is inherited: lint_accepted.RangeBase
-        baseline.range_base = lint_accepted.RangeBase(".", base)
+        # The comparison base may be a tree (rangebase.comparison_base: integration replayed onto BASE); the walk needs a commit,
+        # so the range's own base commit is the RangeBase: a finding is carried only through proved steps from that commit.
+        baseline.range_base = lint_accepted.RangeBase(".", range_base)
         head_sha = git_out("rev-parse", "--verify", head + "^{commit}").strip()
         for p in sorted(n for n in names if n.endswith(".c") and ps1_source(n)):
             try:
