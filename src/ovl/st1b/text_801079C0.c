@@ -471,7 +471,7 @@ void Stg_walker_turn_back_after_hits(StgRec *obj, s32 advance) {
     }
 }
 
-/* If the word at +0x350 < 0x64: the 6 bytes at +0xC4 = the 6 bytes at +0x180; D_800B5274 = the 6 bytes at D_800B51C4; hit_params = {2, 9, 4}. If Actor_probe_target_direction(rec, player, hit_params, hit_result) mask 0x10 is clear: pos = pos2; the 16 bytes at +0x1C = the 16 bytes at +0x34; if the byte at +0xAC != 0: Actor_anim_select_yaw_pose(rec, 0, 0), f0B = 0; else f0B++ and, if f0B >= 0x3D: Actor_anim_select_yaw_pose(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0 in that case, otherwise 1 (also when the word at +0x350 >= 0x64). */
+/* If the word at +0x350 < 0x64: the 6 bytes at +0xC4 = the 6 bytes at +0x180; D_800B5274 = the 6 bytes at Player_work_pos; hit_params = {2, 9, 4}. If Actor_probe_target_direction(rec, player, hit_params, hit_result) mask 0x10 is clear: pos = pos2; the 16 bytes at +0x1C = the 16 bytes at +0x34; if the byte at +0xAC != 0: Actor_anim_select_yaw_pose(rec, 0, 0), f0B = 0; else f0B++ and, if f0B >= 0x3D: Actor_anim_select_yaw_pose(rec, 1, 0), f09 = 0x14, the halfword at +0x34A = (f56 + 0x800) & 0xFFF. Returns 0 in that case, otherwise 1 (also when the word at +0x350 >= 0x64). */
 s32 Stg_walker_check_player_behind(StgRec *r) {
     s32 hit_result[4];
     s16 hit_params[3];
@@ -482,7 +482,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 
     if (((StgSteerSub *)((u8 *)r + 0x348))->dist /* PS1-layout */ < 0x64) {
         ((StgProbeRec *)r)->probe = ((StgProbeRec *)r)->f180[0];
-        D_800B5274 = *(StgPos *)D_800B51C4;
+        D_800B5274 = *(StgPos *)Player_work_pos;
         hit_params[0] = 2;
         hit_params[1] = 9;
         hit_params[2] = 4;
@@ -822,10 +822,10 @@ void Flutter_begin_actor_talk_turn(StgRec *actor) {
     talk->step = (talk->step + 1);
     talk->saved_heading = actor->f56;
     talk->saved_animation = saved_animation;
-    if (Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) {
-        turn_magnitude = -Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
+    if (Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)Player_work_pos, actor->f56, 0x800) < 0) {
+        turn_magnitude = -Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)Player_work_pos, actor->f56, 0x800);
     } else {
-        turn_magnitude = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800);
+        turn_magnitude = Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)Player_work_pos, actor->f56, 0x800);
     }
     turn_magnitude = (s32)((u32)turn_magnitude >> 3);
     talk->turn_rate = turn_magnitude;
@@ -836,7 +836,7 @@ void Flutter_begin_actor_talk_turn(StgRec *actor) {
  * flag that starts animation 9. A finished interaction selects step 3. */
 void Flutter_step_talk_actor_turn(StgRec *actor) {
     FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
-    actor->f56 = (((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56,
+    actor->f56 = (((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)Player_work_pos, actor->f56,
                                                      talk->turn_rate)) & 0xFFF);
     if (D_80098A58 & 0x200000) {
         actor->anim_id = 9;
@@ -853,7 +853,7 @@ void Flutter_step_talk_actor_turn(StgRec *actor) {
  * the wait step when the clip ends, or to step 3 when talk ends. */
 void Flutter_step_talk_actor_anim_09(StgRec *actor) {
     FlutterTalkWork *talk = (FlutterTalkWork *)actor->f4E0;
-    actor->f56 = (((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, talk->turn_rate)) & 0xFFF);
+    actor->f56 = (((u16)actor->f56 + Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)Player_work_pos, actor->f56, talk->turn_rate)) & 0xFFF);
     if (actor->fA7 < 0) {
         actor->anim_id = 0;
         talk->step = (talk->step - 1);

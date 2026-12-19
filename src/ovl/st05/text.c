@@ -472,7 +472,7 @@ void St05_finish_title_player_handoff(StgRec *rec) {
         player_mode = &((PL_WORK *)Player_work)->f09; /* the original holds this interior pointer across the calls below; PL_BASE_FROM_F09 steps back to the base */
         *player_mode += 1;
         PS1_P(PL_WORK, St05_player_work_addr)->f00 |= 2;
-        camera_position.vx = D_800B51C4[0];
+        camera_position.vx = Player_work_pos[0];
         camera_position.vy = D_800B51C6[0] - 0x96;
         camera_position.vz = D_800B51C8[0];
         PS1_RESIDUE(camera_position.pad); /* the fourth word is PS1 stack residue (Camera_set_move_start copies all 16 bytes) */
@@ -801,7 +801,7 @@ void Title_step_place_player_after_load(StgRec *record) {
 
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
-extern s16 D_800B51B8;
+extern s16 Player_work_kind;
 
 /* Clear the player flag and free pool slots below the entry area.
  * Request stream 0x55 on the first frame. */
@@ -811,7 +811,7 @@ void Title_request_stream_55(TitleCtl *controller) {
     PL_WORK *player = (PL_WORK *)Player_work;
 
     if (scene->f10 == 0) {
-        D_800B51B8 = 3;
+        Player_work_kind = 3;
         player->f00 &= 0xFD;
         Pool_free_below_entry_area((u8 *)player);
         Cd_enqueue_6(0x55);
@@ -1506,7 +1506,7 @@ void St05_finish_intro_scene(StgRec *obj) {
             Fog_first_setup();
             Pool_apply_flags(0x76, 0x80);
             Cd_enqueue_2(0, 1, 0);
-            *(u8 *)&D_800B51B8 = 3; /* PS1-layout: the byte before D_800B51B9; the file declares the halfword */
+            *(u8 *)&Player_work_kind = 3; /* PS1-layout: the byte before D_800B51B9; the file declares the halfword */
             D_800B51B9 = 1;
             *(s16 *)&D_800B55E8 = -0x200; /* PS1-layout: the file declares it u16, which compiles -0x200 as ori */
             D_800B55EA = -1;

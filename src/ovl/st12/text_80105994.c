@@ -603,10 +603,10 @@ void Stg_walker_turn_back_after_hits(StgRec *obj, s32 advance) {
 }
 
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
-extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
+extern s16 Player_work_pos[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
 /* Returns 1 when the word at +0x350 is >= 0x64. Otherwise copies the StgPos at +0x180 to +0xC4, the
- * StgPos at D_800B51C4 into D_800B5274, and calls Actor_probe_target_direction(r, Player_work, {2, 9, 4}, hit_result);
+ * StgPos at Player_work_pos into D_800B5274, and calls Actor_probe_target_direction(r, Player_work, {2, 9, 4}, hit_result);
  * when mask 0x10 of its result is set returns 1. Otherwise: pos = pos2, fix = fix2;
  * if anim_id is nonzero it calls Actor_anim_select_yaw_pose(r, 0, 0) and sets f0B to
  * 0; else it increments f0B and, once f0B >= 0x3D, calls Actor_anim_select_yaw_pose(r, 1, 0), sets f09 to 0x14
@@ -621,7 +621,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 
     if (((StgSteerSub *)((u8 *)r + 0x348))->dist /* PS1-layout */ < 0x64) {
         ((StgProbeRec *)r)->probe = r->f180[0];
-        D_800B5274 = *(StgPos *)D_800B51C4;
+        D_800B5274 = *(StgPos *)Player_work_pos;
         hit_params[0] = 2;
         hit_params[1] = 9;
         hit_params[2] = 4;

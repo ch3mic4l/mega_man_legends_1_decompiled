@@ -22,7 +22,7 @@
 #include "stage_id.h"
 void Camera_move_start_scene_hold(s32 *, s32, s32, s32);
 extern s32 D_800A396C;
-extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
+extern s16 Player_work_pos[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 Record_height_probe(u8 *arg0);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
@@ -1336,7 +1336,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 
     if (PS1_GET_HALF_PAIR_WORD(r->f350, r->f352) < 0x64) {
         *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
-        D_800B5274 = *(StgPos *)D_800B51C4;
+        D_800B5274 = *(StgPos *)Player_work_pos;
         spec[0] = 2;
         spec[1] = 9;
         spec[2] = 4;

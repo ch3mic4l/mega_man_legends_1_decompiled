@@ -85,7 +85,7 @@ void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
-extern s16 D_800B51B8;
+extern s16 Player_work_kind;
 void Title_request_stream_55(TitleCtl *handler);
 typedef struct {
     u8 pad0[0xA];
@@ -7779,11 +7779,11 @@ void Stg_tile_cube_init(StgRec *obj) {
     }
 }
 
-/* When the stage object's sector (Map_cell_tile of its position +0x38) is the player's (D_800B51C4) and scenario flag 0x7B1 is set: sets +0x0B to 0x18 and advances +0x08.
+/* When the stage object's sector (Map_cell_tile of its position +0x38) is the player's (Player_work_pos) and scenario flag 0x7B1 is set: sets +0x0B to 0x18 and advances +0x08.
  * Slot 1 of the tile cube's handler table St05_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
-    s32 b = Map_cell_tile(D_800B51C4);
+    s32 b = Map_cell_tile(Player_work_pos);
 
     if (a == b && Sce_flag_test(0x7B1) != 0) {
         obj->f0B = 0x18;
@@ -7848,13 +7848,13 @@ void Stg_tile_cube_flatten(StgRec *obj) {
     obj->f08 = obj->f08 + 1;
 }
 
-/* Compares Map_cell_tile of the halfwords at +0x38 with Map_cell_tile(D_800B51C4); when they are equal and Sce_flag_test(0x7B1) is 0, clears f0B and adds 1 to f08.
+/* Compares Map_cell_tile of the halfwords at +0x38 with Map_cell_tile(Player_work_pos); when they are equal and Sce_flag_test(0x7B1) is 0, clears f0B and adds 1 to f08.
  * Slot 3 of the tile cube's handler table St05_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 tile;
 
     tile = Map_cell_tile((s16 *)&obj->f38); /* PS1-layout */
-    if ((tile == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
+    if ((tile == Map_cell_tile(Player_work_pos)) && (Sce_flag_test(0x7B1U) == 0)) {
         obj->f0B = 0;
         obj->f08 =  (obj->f08 + 1);
     }

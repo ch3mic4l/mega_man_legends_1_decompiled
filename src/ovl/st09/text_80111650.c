@@ -1717,7 +1717,7 @@ s32 Bearing_between_svec(SVECTOR *a, SVECTOR *b);
  * each arm of the throw's if/else (M15; docs/hard/hard-m7-opusform3.md). */
 extern StgPos St09_jump_step_saved_player_position;
 extern StgPos32 St09_jump_step_saved_player_fixed_position;
-extern u8 D_800B51CC[]; /* Player_work + 0x1C, see text_8010A13C.c */
+extern u8 Player_work_fix[]; /* Player_work + 0x1C, see text_8010A13C.c */
 extern s16 D_800B5206[];
 
 void Stg_jump_toward_player_step(StgRec *rec) {
@@ -1734,7 +1734,7 @@ void Stg_jump_toward_player_step(StgRec *rec) {
         /* pl->pos is read twice: one cached local is 66 differing lines, 836 -> 876 B (formlint). */
         rec->state = 1;
         St09_jump_step_saved_player_position = pl->pos;
-        St09_jump_step_saved_player_fixed_position = PS1_RAM_REF(StgPos32, *(StgPos32 *)D_800B51CC); /* PS1-layout: Player_work + 0x1C */
+        St09_jump_step_saved_player_fixed_position = PS1_RAM_REF(StgPos32, *(StgPos32 *)Player_work_fix); /* PS1-layout: Player_work + 0x1C */
         plpos = (SVECTOR *)&pl->pos;
         mypos = (SVECTOR *)&rec->pos;
         rot = pl->rot.y;

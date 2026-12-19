@@ -36,7 +36,7 @@ static void observe(unsigned stage){
     FT_CHECK(calls++==stage);FT_CHECK(memcmp(ps1ram+REC,before[stage],sizeof(StgRec))==0);call_effects(ps1ram+REC,stage);
 }
 static s32 turn(SVECTOR *a,SVECTOR *b,s16 angle,s32 lim){
-    observe(0);FT_CHECK((u8 *)a==(u8 *)D_800B51C4 && (u8 *)b==ps1ram+REC+0x14 && angle==heading && lim==0x18);return turn_result;
+    observe(0);FT_CHECK((u8 *)a==(u8 *)Player_work_pos && (u8 *)b==ps1ram+REC+0x14 && angle==heading && lim==0x18);return turn_result;
 }
 static void move(u8 *p,s32 a,s32 b,s32 c){observe(1);FT_CHECK(p==ps1ram+REC && a==forward && b==0 && c==0);}
 static long long probe(int kind,long long a,long long b,long long c){

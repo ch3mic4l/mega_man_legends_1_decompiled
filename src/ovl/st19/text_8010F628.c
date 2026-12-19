@@ -792,7 +792,7 @@ void Pool_apply_flags(s32, s32);
 void Stg_select_script_pair(s32);
 s32 Actor_end_check(u8 *);
 u8 *Scene_spawn_record(u8 *);
-extern s8 D_800B51B8;
+extern s8 Player_work_kind;
 extern u8 D_800B51B9;
 extern u8 D_800B55F8;
 extern s8 D_800B5224;
@@ -815,7 +815,7 @@ extern u32 D_80118DA8[];
 
 /* Switch on f05. 0: Pool_apply_flags(0x7E, 0x80), Sound_key_off_voices_15_to_23(), Camera_init_scene_motion(0, 0, 0), state = 0x80, clears the word at +0x0C and f0B, sets
  * D_800BC7F0 and fA4 to the addresses of D_8011856C and D_80118D98, calls Scene_spawn_record on St19_scene_spawn_pair[0] and [0x14], f05 += 1. 1: when
- * Actor_end_check(player) is nonzero, sets D_800B51B8 = 3, D_800B51B9 = 1, D_800B55F8 = 0x30, clears D_800B5224/D_800B5226/D_800B55D8..E0/
+ * Actor_end_check(player) is nonzero, sets Player_work_kind = 3, D_800B51B9 = 1, D_800B55F8 = 0x30, clears D_800B5224/D_800B5226/D_800B55D8..E0/
  * D_800B55E8..EC/D_800B55F0..F4, ORs 0x10 into D_800B526D, clears mask 0x02 of the player's first byte, Stg_select_script_pair(0), f05 += 1. 2: when
  * Fade_timer is 0, Cd_enqueue_4_id(0x20000019), f05 += 1. 3: when Cd_is_reading() is nonzero: Scene_reset_script_counters(), D_800BC7F0 and fA4 set to the
  * addresses of D_801185BC and D_80118DA8, f05, f06, f07 cleared, state &= 3, f04 += 1. After the switch in every case: state |= 1 when
@@ -839,7 +839,7 @@ void St19_start_cd_scene(StgRec *r) {
         break;
     case 1:
         if (Actor_end_check(player) != 0) {
-            D_800B51B8 = 3;
+            Player_work_kind = 3;
             D_800B51B9 = 1;
             D_800B55F8 = 0x30;
             D_800B5226 = 0;

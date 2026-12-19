@@ -1,9 +1,9 @@
 /* Equivalence test of `Camera_reset_to_player` (src/main/game_80037534.c, MATCHING since m7-swfix17): resets the camera block's words and copies the player's position
- * (the three halfwords D_800B51C4, D_800B51C6, D_800B51C8) into the camera's three position triples (words D_800A39E0/E4/E8, Camera_eye_target/C4/C8,
+ * (the three halfwords Player_work_pos, D_800B51C6, D_800B51C8) into the camera's three position triples (words D_800A39E0/E4/E8, Camera_eye_target/C4/C8,
  * Camera_follow_position/A4/A8) and the player's yaw halfword D_800B5206 plus 0x800 into the camera yaw word Camera_yaw.
  * The expectation comes from the original asm, read instruction by instruction (Camera_reset_to_player.s of the matching build's split):
  *
- *   - the four halfwords are loaded first, each with a sign-extending halfword load (x = D_800B51C4, y = D_800B51C6, z = D_800B51C8,
+ *   - the four halfwords are loaded first, each with a sign-extending halfword load (x = Player_work_pos, y = D_800B51C6, z = D_800B51C8,
  *     w = D_800B5206), so a negative halfword gives a negative 32-bit value;
  *   - constants: D_800A396C = 0x30 and Camera_follow_distance = 0x200 and D_800A3964 = 0x200 and D_800A39B4 = 0x96 (words); Camera_blend_ticks = -1 (a byte store of 0xFF);
  *     D_800A3959 = 0 and Player_camera_probe_mode = 0 (byte stores of zero);
@@ -34,7 +34,7 @@
 
 void Camera_reset_to_player(void);
 
-#define X_OFF 0x000B51C4u /* D_800B51C4: the position halfwords x, y, z at +0, +2, +4 */
+#define X_OFF 0x000B51C4u /* Player_work_pos: the position halfwords x, y, z at +0, +2, +4 */
 #define Y_OFF 0x000B51C6u
 #define Z_OFF 0x000B51C8u
 #define W_OFF 0x000B5206u /* D_800B5206: the yaw halfword */
@@ -46,7 +46,7 @@ static const struct {
     {0x000A3900u, 0x100u}, /* the camera block: D_800A3959 .. D_800A39E8 */
     {0x00097D00u, 0x40u},  /* Camera_follow_distance */
     {0x000B55C0u, 0x40u},  /* Player_camera_probe_mode */
-    {0x000B5180u, 0x100u}, /* D_800B51C4 .. D_800B5206 */
+    {0x000B5180u, 0x100u}, /* Player_work_pos .. D_800B5206 */
 };
 
 static u8 shadow[A_COUNT][0x100];

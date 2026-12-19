@@ -20,7 +20,7 @@ static s32 turn_result;
 static void put16(unsigned off, u16 v) { memcpy(expected+16+off, &v, 2); }
 static void snapshot(void) { FT_CHECK(memcmp(ps1ram+BASE, expected, SIZE)==0); }
 static s32 turn(SVECTOR *a, SVECTOR *b, s16 base, s32 lim) {
-    FT_CHECK(calls++==0 && (void *)a==ps1ram+BASE+16+0x14 && (void *)b==D_800B51C4);
+    FT_CHECK(calls++==0 && (void *)a==ps1ram+BASE+16+0x14 && (void *)b==Player_work_pos);
     FT_CHECK(base==heading && lim==limit); snapshot();
     put16(0x56, ((u16)heading+(u32)turn_result)&0xFFF);
     return turn_result;

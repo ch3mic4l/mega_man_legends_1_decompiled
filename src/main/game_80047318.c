@@ -38,7 +38,7 @@ void Camera_set_shake_offset(s32 power);
 s32 Map_ground_height(s16 *pos);
 s32 Math_distance_3s16(s16 *a, s16 *b);
 s32 Sound_queue_command_at(s32 id, StgPos *pos);
-extern s16 D_800B51C4[];
+extern s16 Player_work_pos[];
 /* PS1-layout: 0x48-byte effect records, state bytes +0..C, matrix +18,
  * position +38, scale +3E, colour +40 and velocity halfwords +44/+46. */
 /* PS1EXACT(P4/P5 cast-read): the measured exact C: about twenty pointer casts over byte offsets of the `u8 *` record beside the ps1-split macros */
@@ -153,7 +153,7 @@ void Effect_scale_start(u8 *rec) {
     pos = (s16 *)(rec + 0x38 /* PS1-layout */);
     rec[0xB] = 0;
     rec[8]++;
-    entry = Math_distance_3s16(pos, D_800B51C4); /* the distance lands in the mode word and is not read again */
+    entry = Math_distance_3s16(pos, Player_work_pos); /* the distance lands in the mode word and is not read again */
     if (*(s8 *)(rec + 0xC /* PS1-layout */) != 0) Sound_queue_command_at(0xA1, (StgPos *)pos);
 }
 

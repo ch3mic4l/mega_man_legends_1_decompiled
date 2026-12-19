@@ -260,10 +260,10 @@ extern s8 D_800A395C;
 extern u8 D_800A395F;
 extern s32 D_800A396C;
 extern u8 D_800AD168[];
-extern s8 D_800B51B8;
+extern s8 Player_work_kind;
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
-extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
+extern s16 Player_work_pos[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 extern s16 D_800B5206[];
 extern s8 D_800B5224;
 extern s8 D_800B5226;

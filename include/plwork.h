@@ -32,7 +32,7 @@ PS1_LAYOUT(PlTail, 0x100);
  *
  * One declaration for main and every overlay: a byte array, as before (an aggregate here would change how main's -G0 and small-extern
  * addressing sees it), and the typed record is a view of it: `PL_WORK *pl = (PL_WORK *)Player_work;`. Never spell a field of it as
- * `Player_work + n` when a name below covers it, and never as a symbol of its own (D_800B51C4 etc. are other symbols, playerpos.h).
+ * `Player_work + n` when a name below covers it, and never as a symbol of its own (Player_work_pos etc. are other symbols, playerpos.h).
  *
  * PS1-layout: offsets in the comments. The first 0x64 bytes are the same "mover" part as StgRec's (stgrec.h StgMove). Only the fields
  * the code reads or writes are named; the gaps are padding. */

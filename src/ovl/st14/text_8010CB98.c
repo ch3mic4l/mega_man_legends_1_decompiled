@@ -3520,7 +3520,7 @@ extern u32 St14_lake_message_tests[];
 typedef s32 Stg14CheckFn(StgRec *);
 
 /* When the halfword at D_800C1C84 == 0x6F: f08 = 2 and return. Otherwise f0C = -1, pos.x =
- * D_800B51C4[0] >> 9 and pos.z = D_800B51C8[0] >> 9 (signed shifts of the s16 values). Then for
+ * Player_work_pos[0] >> 9 and pos.z = D_800B51C8[0] >> 9 (signed shifts of the s16 values). Then for
  * i = 0..6: f0C = i; when St14_lake_message_tests[i](rec) != 0 and mask (1 << f0C) is clear in that halfword
  * at D_800C1C84: f09 = 1, state = 0 and return. */
 void Stg_select_lake_area_message(StgRec *rec) {
@@ -3531,7 +3531,7 @@ void Stg_select_lake_area_message(StgRec *rec) {
         return;
     }
     rec->f0C = -1;
-    ((StgMove *)rec)->pos.x = (s32)((u32)(u16)D_800B51C4[0] << 16) >> 25;
+    ((StgMove *)rec)->pos.x = (s32)((u32)(u16)Player_work_pos[0] << 16) >> 25;
     ((StgMove *)rec)->pos.z = (s32)((u32)(u16)D_800B51C8[0] << 16) >> 25;
     for (; i < 7; i++) {
         rec->f0C = i;

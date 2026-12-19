@@ -32,7 +32,7 @@ static long long call(int kind, long long a, long long b, long long c) {
 }
 static s32 turn(SVECTOR *a, SVECTOR *b, s16 heading, s32 limit) {
     s16 old; memcpy(&old, expected + 0x56, 2);
-    FT_CHECK((u8 *)a == ps1ram + REC + 0x14 && (void *)b == (void *)D_800B51C4);
+    FT_CHECK((u8 *)a == ps1ram + REC + 0x14 && (void *)b == (void *)Player_work_pos);
     FT_CHECK(heading == old && limit == 0x34 && calls++ == (kind_byte ? 2u : 1u));
     snapshot();
     if(callee_mode==3) { expected[0xA7]^=0x80;ps1ram[REC+0xA7]=expected[0xA7]; }

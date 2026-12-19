@@ -542,7 +542,7 @@ void Stg_actor_hops_forward(StgRec *rec) {
             grp->f00 |= 9;
             return;
         }
-        rec->f36C = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+        rec->f36C = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, 0x80);
         rec->f56 = (rec->f56 + rec->f36C) & 0xFFF;
         break;
     }
@@ -566,7 +566,7 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
     u32 flags;
     s32 y;
 
-    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, Bearing_between_svec((SVECTOR *)D_800B51C4, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
+    STG_SET_BYTE_PAIR_HALF(rec->f36E, rec->f36F, Bearing_between_svec((SVECTOR *)Player_work_pos, (SVECTOR *)&rec->pos) - *(u16 *)D_800B5206); /* the heading halfword over f36E and f36F */
     switch (rec->state) {
     case 0:
         rec->state = 1;
@@ -579,7 +579,7 @@ void Stg_actor_approach_pick_attack(StgRec *rec) {
             STG_SET_BYTE_PAIR(rec->state, rec->f0B, 0, 0);
             return;
         }
-        step = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x20);
+        step = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, 0x20);
         grp->f44 = step;
         rec->f56 = (rec->f56 + step) & 0xFFF;
         Actor_move_by_heading((u8 *)rec, 0x34, 0, 0);
@@ -655,7 +655,7 @@ void Stg_actor_walk_at_player_timed(StgRec *rec) {
             grp->f36 = 0x2D;
             grp->f00 |= 1;
         }
-        step = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x20);
+        step = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, 0x20);
         grp->f44 = step;
         rec->f56 = (rec->f56 + step) & 0xFFF;
         Actor_move_by_heading((u8 *)rec, 0x34, 0, 0);

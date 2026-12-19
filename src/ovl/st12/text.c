@@ -732,11 +732,11 @@ void Stg_tile_cube_init(StgRec *obj) {
     }
 }
 
-/* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18, f08++.
+/* When Map_cell_tile(&f38) equals Map_cell_tile(Player_work_pos) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18, f08++.
  * Slot 1 of the tile cube's handler table St12_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *obj) {
     s32 a = Map_cell_tile((s16 *)&obj->f38);
-    s32 b = Map_cell_tile(D_800B51C4);
+    s32 b = Map_cell_tile(Player_work_pos);
 
     if (a == b && Sce_flag_test(0x7B1) != 0) {
         obj->f0B = 0x18;
@@ -789,13 +789,13 @@ void Stg_tile_cube_flatten(StgRec *obj) {
     obj->f08++;
 }
 
-/* When Map_cell_tile(&f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is 0: f0B = 0, f08++.
+/* When Map_cell_tile(&f38) equals Map_cell_tile(Player_work_pos) and Sce_flag_test(0x7B1) is 0: f0B = 0, f08++.
  * Slot 3 of the tile cube's handler table St12_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *obj) {
     s32 tile;
 
     tile = Map_cell_tile((s16 *)&obj->f38); /* PS1-layout */
-    if ((tile == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
+    if ((tile == Map_cell_tile(Player_work_pos)) && (Sce_flag_test(0x7B1U) == 0)) {
         obj->f0B = 0;
         obj->f08 = obj->f08 + 1;
     }

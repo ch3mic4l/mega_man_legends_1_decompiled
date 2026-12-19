@@ -79,7 +79,7 @@ void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
-extern s16 D_800B51B8;
+extern s16 Player_work_kind;
 void Title_request_stream_55(TitleCtl *handler);
 typedef struct {
     u8 pad0[0xA];
@@ -1060,7 +1060,7 @@ void St05_step_paprika_camera_hold(StgRec *obj) {
 
     D_800C4C48[1] = 0xFF;
     *D_800C4C48 = 1;
-    look_at[0] = (obj->f180[0].vx + PS1_RAM_REF(s16, D_800B51C4[0])) >> 1;
+    look_at[0] = (obj->f180[0].vx + PS1_RAM_REF(s16, Player_work_pos[0])) >> 1;
     look_at[1] = ((obj->f180[0].vy + PS1_RAM_REF(s16, D_800B51C6[0])) >> 1) - 0x60;
     look_at[2] = (obj->f180[0].vz + PS1_RAM_REF(s16, D_800B51C8[0])) >> 1;
     /* m7-winproof1: the camera helper copies four words; the fourth is stack residue on the PS1 and was an unset host stack word (Windows put a

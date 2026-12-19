@@ -374,7 +374,7 @@ void Pool_defer_class40_free(u8 *);
 extern u8 D_80098788;
 extern s8 D_800A395C;
 extern s16 D_800AD146;
-extern s8 D_800B51B8;
+extern s8 Player_work_kind;
 extern s32 D_800B55D8;
 extern s32 D_800B55DC;
 extern s32 D_800B55E0;
@@ -407,7 +407,7 @@ void Stg_finish_woods_entry_scene(StgRec *scene) {
         }
         Fog_first_setup();
         Cd_enqueue_2(0, 1, 0);
-        D_800B51B8 = 3;
+        Player_work_kind = 3;
         D_800B51B9 = 1;
         D_800B55E8 = -0xD00;
         D_800B55EA = -1;

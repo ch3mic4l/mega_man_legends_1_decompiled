@@ -91,7 +91,7 @@ void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
 extern u32 St03_cue_player_handlers[];
 void Stg_cue_player_run(StgRec *rec);
 void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
-extern s8 D_800B51B8;
+extern s8 Player_work_kind;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
 extern u32 D_800BC7F0;
@@ -1178,11 +1178,11 @@ void Stg_tile_cube_init(StgRec *rec) {
 }
 
 s32 Map_cell_tile(s16 *);
-/* When Map_cell_tile(f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18, f08++.
+/* When Map_cell_tile(f38) equals Map_cell_tile(Player_work_pos) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18, f08++.
  * Slot 1 of the tile cube's handler table St03_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *rec) {
     s32 a = Map_cell_tile((s16 *)&rec->f38);
-    s32 b = Map_cell_tile(D_800B51C4);
+    s32 b = Map_cell_tile(Player_work_pos);
 
     if (a == b && Sce_flag_test(0x7B1) != 0) {
         rec->f0B = 0x18;
@@ -1233,13 +1233,13 @@ void Stg_tile_cube_flatten(StgRec *rec) {
     rec->f08 = rec->f08 + 1;
 }
 
-/* When Map_cell_tile(f38) equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is zero: f0B = 0, f08++.
+/* When Map_cell_tile(f38) equals Map_cell_tile(Player_work_pos) and Sce_flag_test(0x7B1) is zero: f0B = 0, f08++.
  * Slot 3 of the tile cube's handler table St03_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *rec) {
     s32 tile;
 
     tile = Map_cell_tile((s16 *)&rec->f38); /* PS1-layout */
-    if ((tile == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
+    if ((tile == Map_cell_tile(Player_work_pos)) && (Sce_flag_test(0x7B1U) == 0)) {
         rec->f0B = 0;
         rec->f08 =  (rec->f08 + 1);
     }

@@ -104,7 +104,7 @@ MATRIX *Player_build_view_matrix(MATRIX *out, s32 player_slot, s32 pitch) {
     angles.vz = 0;
     RotMatrixYXZ(&angles, &rotation);
     TransposeMatrix(&rotation, &view);
-    eye_offset.vx = -*(s16 *)((u8 *)D_800B51C4 + player_offset);
+    eye_offset.vx = -*(s16 *)((u8 *)Player_work_pos + player_offset);
     eye_offset.vy = 0x96 - *(s16 *)((u8 *)D_800B51C6 + player_offset);
     eye_offset.vz = -*(s16 *)((u8 *)D_800B51C8 + player_offset);
     ApplyMatrixLV(&view, &eye_offset, (VECTOR *)&view.t[0]);

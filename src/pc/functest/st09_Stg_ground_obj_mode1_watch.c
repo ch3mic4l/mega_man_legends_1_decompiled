@@ -34,7 +34,7 @@ static long long hook(int kind,long long a,long long b,long long c){
     if(kind==FTG_302E4)FT_CHECK((u8 *)(uintptr_t)b==ps1ram+REC+0x398 && c==0);else FT_CHECK(kind==FTG_ST09_F8E8 && b==0 && c==0);
     return kind==FTG_302E4?distance:damage;
 }
-static s32 turn(SVECTOR *a,SVECTOR *b,s16 angle,s32 lim){event(KTURN);FT_CHECK((u8 *)a==ps1ram+REC+0x14 && (u8 *)b==(u8 *)D_800B51C4 && angle==heading && lim==0x34);return turn_result;}
+static s32 turn(SVECTOR *a,SVECTOR *b,s16 angle,s32 lim){event(KTURN);FT_CHECK((u8 *)a==ps1ram+REC+0x14 && (u8 *)b==(u8 *)Player_work_pos && angle==heading && lim==0x34);return turn_result;}
 static void model_call(int kind,StgRec *r){kinds[needed]=kind;memcpy(before[needed++],r,sizeof(*r));call_effects(kind,r);}
 void functest_st09_Stg_ground_obj_mode1_watch(void){
     static const u8 types[]={0,1,255},signs[]={0,1,127,128,255};

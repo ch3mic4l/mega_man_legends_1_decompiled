@@ -19,7 +19,7 @@
 #define D9_REC 0x001F0000u /* the record */
 #define D9_SZ_R 0x400u
 #define D9_MAXCALL 4
-#define D9_TURN_B 0x000B51C4u /* D_800B51C4 as an offset into ps1ram */
+#define D9_TURN_B 0x000B51C4u /* Player_work_pos as an offset into ps1ram */
 #define D9_NFLAW 20
 
 typedef struct {
@@ -86,7 +86,7 @@ static void d9_hooks_off(void) {
 
 /* the asm on the image `im`; flaw 0 is the asm, 1.. the model-only controls.
  * D928: when byte +3 is 2 and (word +8) & 0xFFFF00 is 0x60000: byte +0xCB < 0xB4 (unsigned): the turn and move below, then +0xCB += 1; else +0xCB = 0, +9 = 1, +0xA = 0, +0xCA &= 0x7F.
- * Any other record takes the tail (D9F8): the turn and move only. The turn: Bearing_step_yaw(rec + 0x14, D_800B51C4, (s16) +0x56, (s16) +0x382); +0x56 = (+0x56 + result) & 0xFFF;
+ * Any other record takes the tail (D9F8): the turn and move only. The turn: Bearing_step_yaw(rec + 0x14, Player_work_pos, (s16) +0x56, (s16) +0x382); +0x56 = (+0x56 + result) & 0xFFF;
  * the move: Actor_move_by_heading(rec, (s16) +0x44, 0, 0). */
 static void d9_model(u8 *im, D9Log *l, unsigned flaw) {
     u8 *r = im + D9_REC;

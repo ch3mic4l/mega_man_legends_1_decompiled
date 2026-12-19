@@ -80,7 +80,7 @@ void St05_init_title_scene_script(StgRec *arg0);
 void Stg_run_row_handler_b(StgHdlRec *arg0);
 void Cd_enqueue_6(s32 arg0);
 void Pool_free_below_entry_area(u8 *);
-extern s16 D_800B51B8;
+extern s16 Player_work_kind;
 void Title_request_stream_55(TitleCtl *handler);
 typedef struct {
     u8 pad0[0xA];
@@ -492,7 +492,7 @@ void St05_step_cue_script_scene(StgRec *h) {
     case 1:
         if (Actor_end_check((u8 *)pl) != 0) {
             /* kind (0x08) and f09 are stored through their absolute alias symbols, as the original does; pl->kind / pl->f09 would use s1 (8 differing lines) */
-            *(u8 *)&D_800B51B8 = 3;
+            *(u8 *)&Player_work_kind = 3;
             D_800B51B9 = 0;
             pl->f448 = 0x30;
             h->f04++;
@@ -2396,7 +2396,7 @@ void Stg_roamer_throw_child(StgRec *obj) {
         countdown = (u16)sub->f4 - 1;
         sub->f4 = countdown;
         if ((s16)countdown >= 0) {
-            obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)D_800B51C4, obj->f56, 0x40)) & 0xFFF;
+            obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)&obj->pos, (SVECTOR *)Player_work_pos, obj->f56, 0x40)) & 0xFFF;
             obj->pos.y -= 4;
             obj->f20 = (u32)(s32)obj->pos.y << 16;
             PS1_P(StgRec, sub->u38.link)->pos.x = obj->pos.x;

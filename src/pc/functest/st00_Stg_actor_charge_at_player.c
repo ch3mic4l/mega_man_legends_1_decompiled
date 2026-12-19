@@ -14,7 +14,7 @@
  *     -> C = the signed byte +0xD (read after the call) and the flags & 0xFFDF; clear -> C = 0x2D; leaves;
  *   - block 3: C (signed halfword) < 4 -> +0xA = 4 and +0x64 = 0x100; then block 4;
  *   - block 4: C - 1; < 0 -> +0xA = 5, +0xAC + 1, C = 0xA, group +8 = 0, then block 5; else the word +0x33C & 0x02000000 -> byte +9 = 6, the halfword +0xA = 0, leaves; else
- *     Bearing_step_yaw(record + 0x14, D_800B51C4, lh +0x56, lh +0x64) (the halfwords loaded before the call), its result to the group +0x44 (sh), +0x56 = (lhu +0x56, after the call, + result) & 0xFFF
+ *     Bearing_step_yaw(record + 0x14, Player_work_pos, lh +0x56, lh +0x64) (the halfwords loaded before the call), its result to the group +0x44 (sh), +0x56 = (lhu +0x56, after the call, + result) & 0xFFF
  *     (stored in the delay slot of the next call), Actor_move_by_heading(record, 0x300, 0, 0), Contact_move_actor(record) whose result goes to the group +0x48 (sw, in the delay slot of the next
  *     call), y = Record_height_probe(record); +0x16 = y (sh), the word +0x20 = y << 16, d = (+0x16 reloaded, lh) - (+0x2E, lh, read after the call); d >= 0x21 or d <= -0x21 sets the byte +9 = 8, the
  *     halfword +0xA = 0, ORs 0x40 into the byte +3, copies the 8 bytes at +0x2C to +0x14 and the 16 bytes at +0x34 to +0x1C and sets C = -1; then, in both cases, the word group +0x48 (lw,
@@ -27,7 +27,7 @@
  * model changes them at the same point, so a read moved in front of its call shows too.
  *
  * Expectations. (1) The literal rows: the fields and the events written down by hand from the list above (`rows`), checked against the model. (2) `model()`, the asm above over an image of the
- * windows (the record 0x400 bytes, the table word D_80098844, the table of descriptor addresses, the descriptors, the player's position D_800B51C4 and two windows for the table-over-record
+ * windows (the record 0x400 bytes, the table word D_80098844, the table of descriptor addresses, the descriptors, the player's position Player_work_pos and two windows for the table-over-record
  * placements) with the events recorded from the image at the call: model == literal rows, and C == model on the whole image (all of ps1ram and the scratchpad, sf_diff: a collateral store
  * shows) and on the event list. The model-only controls (`g_wrong` 1..22, each rejected by a literal row). (3) The placements where a read of state 0 meets a store of the same block (the
  * descriptor byte on the state byte, +0xAC, +0x64, the counter; the table entry on the state byte's word), the accepted counts asserted. (4) Seeded random cases with the paths counted.
@@ -69,7 +69,7 @@ _Static_assert(FT_SAME_TYPE(*ft_hook_Pool_defer_class20_free, Pool_defer_class20
 #define TB_LEN 0x400u
 #define DB 0x00182000u /* the descriptors: four of 0x100 bytes, a base 0x80 into each */
 #define DB_LEN 0x400u
-#define PLW 0x000B51C0u /* the window around D_800B51C4 (the player's position) */
+#define PLW 0x000B51C0u /* the window around Player_work_pos (the player's position) */
 #define PLW_LEN 0x10u
 #define O1 0x00013000u /* the descriptor a table entry gets when the state byte of its word is 1 */
 #define O2 0x00003000u /* ... and 0 */

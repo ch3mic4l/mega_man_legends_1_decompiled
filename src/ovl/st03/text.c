@@ -251,7 +251,7 @@ void Stg_step_forest_landing_area(TitleCtl *ctl) {
                 goto adv;
             }
             if (Sce_flag_test(0x605) == 0) {
-                s32 cell_x = ((s16) * (u16 *)D_800B51C4 >> 9) - St03_forest_landing_cell_origin_x;
+                s32 cell_x = ((s16) * (u16 *)Player_work_pos >> 9) - St03_forest_landing_cell_origin_x;
                 s32 cell_z = ((s16) * (u16 *)D_800B51C8 >> 9) - St03_forest_landing_cell_origin_z;
                 if ((u32)cell_x < St03_forest_landing_cell_extent_x && (u32)cell_z < St03_forest_landing_cell_extent_z) {
                     Scene_start_transition(8);

@@ -19,7 +19,7 @@ void Thing_step(Rec *rec) {
     if ((s8)ramp[2] >= 0x10) {
         ramp[2] = 0x10; /* PS1-layout */
     }
-    rec->f44 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+    rec->f44 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, 0x80);
     rec->f10 = 1;
     rec->f12 = 2;
 }
@@ -72,7 +72,7 @@ def test_protected_set():
     prot = protectlint.protected_lines(BASE_C, protectlint.load_patterns((ROOT / protectlint.CONFIG).read_text()))
     assert prot[4] == ["differs-by", "needed"] and prot[5] == ["differs-by", "needed"]   # the warning and the line below it
     assert 6 not in prot and 9 not in prot                                              # untouched neighbours
-    assert prot[8] == ["D_800B51C4"]
+    assert prot[8] == ["Player_work_pos"]
     assert all(prot.get(k) == ["direct-casts"] for k in range(13, 18))                  # the leading comment and the whole function
     assert 20 not in prot and 21 not in prot
 
@@ -102,15 +102,15 @@ def test_untouched_protected_lines_are_clean(repo):
 
 def test_d_800b51c4_change_is_a_finding(repo):
     r, base = repo
-    commit(r, BASE_C.replace("(SVECTOR *)D_800B51C4", "&Player_work.pos"), "[st1d] type the player position")
-    assert run(r, base)[0] == [(8, ["D_800B51C4"])]
+    commit(r, BASE_C.replace("(SVECTOR *)Player_work_pos", "&Player_work.pos"), "[st1d] type the player position")
+    assert run(r, base)[0] == [(8, ["Player_work_pos"])]
 
 
 def test_allow_escape_is_clean(repo, tmp_path):
     r, base = repo
-    commit(r, BASE_C.replace("(SVECTOR *)D_800B51C4", "&Player_work.pos"), "[st1d] type the player position")
-    brief = "# Task m7-de2acc1\nProtect-allow: D_800B51C4\n"
-    assert protectlint.brief_allows(brief) == {"D_800B51C4"}
+    commit(r, BASE_C.replace("(SVECTOR *)Player_work_pos", "&Player_work.pos"), "[st1d] type the player position")
+    brief = "# Task m7-de2acc1\nProtect-allow: Player_work_pos\n"
+    assert protectlint.brief_allows(brief) == {"Player_work_pos"}
     assert run(r, base, allow=protectlint.brief_allows(brief))[0] == []
     bf = tmp_path / "brief.md"
     bf.write_text(brief)
@@ -127,21 +127,21 @@ def test_function_scope_note_protects_the_body(repo):
 
 def test_moved_unchanged_line_is_clean(repo):
     r, base = repo
-    # the D_800B51C4 statement moves below the two stores, unchanged; a line above it shifts everything by one
+    # the Player_work_pos statement moves below the two stores, unchanged; a line above it shifts everything by one
     moved = BASE_C.replace(
-        "    rec->f44 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);\n    rec->f10 = 1;\n    rec->f12 = 2;\n",
-        "    rec->f10 = 1;\n    rec->f12 = 2;\n    rec->f44 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);\n")
+        "    rec->f44 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, 0x80);\n    rec->f10 = 1;\n    rec->f12 = 2;\n",
+        "    rec->f10 = 1;\n    rec->f12 = 2;\n    rec->f44 = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, 0x80);\n")
     commit(r, "/* new header line */\n" + moved, "reorder")
     assert run(r, base)[0] == []
     # followed to its new place: a later change there is still found, at its BASE line number
-    commit(r, (r / "src/ovl/x/thing.c").read_text().replace("(SVECTOR *)D_800B51C4", "&Player_work.pos"), "type later")
-    assert run(r, base)[0] == [(8, ["D_800B51C4"])]
+    commit(r, (r / "src/ovl/x/thing.c").read_text().replace("(SVECTOR *)Player_work_pos", "&Player_work.pos"), "type later")
+    assert run(r, base)[0] == [(8, ["Player_work_pos"])]
 
 
 def test_merge_carried_change_is_not_counted(repo):
     r, base = repo
     git(r, "checkout", "-qb", "side")
-    commit(r, BASE_C.replace("(SVECTOR *)D_800B51C4", "&Player_work.pos"), "other lane")
+    commit(r, BASE_C.replace("(SVECTOR *)Player_work_pos", "&Player_work.pos"), "other lane")
     git(r, "checkout", "-q", "main")
     commit(r, BASE_C, "noop", path="src/ovl/x/other.c")
     git(r, "merge", "-q", "--no-edit", "side")

@@ -314,7 +314,7 @@ void Pool_apply_flags(s32, s32);
 void Stg_select_script_pair(s32);
 s32 Actor_end_check(u8 *);
 u8 *Scene_spawn_record(u8 *);
-extern s8 D_800B51B8;
+extern s8 Player_work_kind;
 extern u8 D_800B55F8;
 extern s8 D_800B5224;
 extern s8 D_800B5226;

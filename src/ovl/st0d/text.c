@@ -474,14 +474,14 @@ extern u32 D_800BC7F0;
 extern u8 St0d_boat_repair_spawn_pair[0x28]; /* two 0x14-byte scene records */
 extern s32 St0d_boat_repair_camera_script[0x13]; /* the script words */
 extern u32 St0d_boat_repair_cue_table[4]; /* the handler table */
-extern s8 D_800B51B8;
+extern s8 Player_work_kind;
 extern u8 D_800B51B9;
 u8 *Scene_spawn_record(u8 *arg0);
 
 /* Switch on f05. Case 0 calls Camera_init_scene_motion(0, 0, 0), sets D_800BC7F0 to the address of St0d_boat_repair_camera_script
  * and fA4 to the address of St0d_boat_repair_cue_table, clears the word at +0x0C, calls Scene_spawn_record(St0d_boat_repair_spawn_pair)
  * and Scene_spawn_record(St0d_boat_repair_spawn_pair + 0x14), calls Sound_request_mix_fade(0x10), does f05 += 1 and falls into
- * case 1. Case 1, when Actor_end_check(Player_work) is nonzero, sets D_800B51B8 to 3, D_800B51B9 to
+ * case 1. Case 1, when Actor_end_check(Player_work) is nonzero, sets Player_work_kind to 3, D_800B51B9 to
  * 0, clears mask 0x02 of the first byte of Player_work, clears state, calls
  * Cd_enqueue_4_id(0x20000012), sets f05 to 0 and does f04 += 1. After the switch, on every call,
  * Camera_step_scene_script() then Scene_step_script_record(). */
@@ -502,7 +502,7 @@ void St0d_step_boat_repair_scene_start(StgRec *rec) {
         /* fallthrough */
     case 1:
         if (Actor_end_check(Player_work) != 0) {
-            D_800B51B8 = 3;
+            Player_work_kind = 3;
             D_800B51B9 = 0;
             ((PL_WORK *)Player_work)->f00 &= 0xFD;
             rec->state = 0;
@@ -1101,7 +1101,7 @@ void St0d_load_boat_shop_stage_request(s8 entry) {
     D_800C3570 = 0xFF;
 }
 
-extern s8 D_800B51B8;
+extern s8 Player_work_kind;
 extern u8 D_800B51B9;
 extern u8 D_800B526D;
 extern s32 D_800B55D8;
@@ -1122,7 +1122,7 @@ void St0d_set_preview_player_pose(void) {
     u32 player_flags;
 
     player_flags = D_800B526D;
-    D_800B51B8 = 3;
+    Player_work_kind = 3;
     D_800B51B9 = 1;
     D_800B55E8 = -0x19F;
     D_800B55EA = -0x81;
@@ -2369,7 +2369,7 @@ typedef struct {
 PS1_LAYOUT(StgAimRec, 0x30);
 #define HIT_DAMAGE_MASK 0xFFFFFF /* the damage: the low 24 bits of a hit word, not an OT link */
 extern StgAimSrc St0d_aim_second_path[];
-extern s32 D_800B51CC[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */
+extern s32 Player_work_fix[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */
 void Stg_aim_load_path_step(StgRec *rec, StgAimRec *aim);
 extern u8 St0d_aim_path_variant1[];
 extern u8 St0d_aim_path_default[];
@@ -2529,12 +2529,12 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *sub) {
             ((StgMove *)rec)->fix2.z += dz;
             Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
             Math_round_fixed_to_s16(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
-            D_800B51CC[0] += dx;
-            D_800B51CC[2] += dz;
-            D_800B51CC[6] += dx;
-            D_800B51CC[8] += dz;
-            Math_round_fixed_to_s16(PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->fix.values, PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->pos.values); /* Player_work base from the PS1 address of its fix field. */
-            Math_round_fixed_to_s16(PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->fix2.values, PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->pos2.values);
+            Player_work_fix[0] += dx;
+            Player_work_fix[2] += dz;
+            Player_work_fix[6] += dx;
+            Player_work_fix[8] += dz;
+            Math_round_fixed_to_s16(PS1_P(StgMoveArr, PS1_A(Player_work_fix) - STG_OFF(StgMoveArr, fix))->fix.values, PS1_P(StgMoveArr, PS1_A(Player_work_fix) - STG_OFF(StgMoveArr, fix))->pos.values); /* Player_work base from the PS1 address of its fix field. */
+            Math_round_fixed_to_s16(PS1_P(StgMoveArr, PS1_A(Player_work_fix) - STG_OFF(StgMoveArr, fix))->fix2.values, PS1_P(StgMoveArr, PS1_A(Player_work_fix) - STG_OFF(StgMoveArr, fix))->pos2.values);
             aim->f2C += 0xC;
         }
         Stg_aim_load_path_step(rec, aim);

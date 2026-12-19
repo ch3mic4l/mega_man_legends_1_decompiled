@@ -267,11 +267,11 @@ void Stg_set_mode_1(StgFx *fx) {
     fx->f08 = 1;
 }
 
-/* Whether the player (D_800B51C4, D_800B51C8: x and z, 512 units to the cell) is inside the box the four bytes of the blob describe, in cells: the player's cell minus the signed low corner
+/* Whether the player (Player_work_pos, D_800B51C8: x and z, 512 units to the cell) is inside the box the four bytes of the blob describe, in cells: the player's cell minus the signed low corner
  * (b[0] for x, b[1] for z), taken as 16 bits, is below the extent (b[2] for x, b[3] for z). The z test runs only when the x test passes; returns 1 for inside, else 0; rec is not used. */
 /* FAKEMATCH(narrow-latch, edited body): cell_x and cell_z are register-only s8 copies of a signed halfword >> 9, range -64..63 (P-Q1, 2026-11-29): the asm folds them into `sll 16; sra 25` and never loads or stores a byte for them. Functest st1a_Stg_player_in_box retained (cells -64, 0, 63 against corners -128, 0, 127). */
 s32 Stg_player_in_box(StgRec *rec, StgBlob4 *rect) {
-    s8 cell_x = D_800B51C4[0] >> 9;
+    s8 cell_x = Player_work_pos[0] >> 9;
 
     if ((u16)(cell_x - (s8)rect->b[0]) < rect->b[2]) {
         s8 cell_z = D_800B51C8[0] >> 9; /* s8 as cell_x: an s32 local moves the shift pair (7 lines differ) */
@@ -293,7 +293,7 @@ s32 MainGate_step_terminal_screen_effect(StgRec *terminal) {
     result = 0;
     switch (state) {
     case 0:
-        Camera_set_shake_from_distance(4, 0x200, 0x400, (s16 *)D_800B51C4);
+        Camera_set_shake_from_distance(4, 0x200, 0x400, (s16 *)Player_work_pos);
         terminal->state = terminal->state + 1;
         break;
     case 1:

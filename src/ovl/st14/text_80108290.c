@@ -1093,7 +1093,7 @@ void Stg_actor_patrol_turn_back(StgRec *h) {
     r->f56 = (u16)r->f56 & 0xFFF;
 }
 
-/* Turns f56 toward the player position D_800B51C4 (Bearing_step_yaw, with f382) and moves by f44 (Actor_move_by_heading). When f03 is 2, f09 is 0 and
+/* Turns f56 toward the player position Player_work_pos (Bearing_step_yaw, with f382) and moves by f44 (Actor_move_by_heading). When f03 is 2, f09 is 0 and
  * the state is 6 (the word at +0x08 masked 0xFFFF00) it does so for up to 0xB4 calls, counting in fCB, then clears the counter and the
  * state, sets f09 to 1 and clears mask 0x80 of fCA. Called by Stg_actor_update_fade. Family F301: st09 Stg_chase_player_timed, st0e Stg_chase_player_timed,
  * st14 Stg_chase_player_timed, st1d Stg_chase_player_timed_b and func_8010E278.
@@ -1210,12 +1210,12 @@ void Stg_actor_approach_aim(StgRec *rec) {
     rec->f382 = 0x10;
 }
 
-extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
+extern u8 Player_work_fix[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 extern s16 D_800B5206[];
 void Stg_actor_approach_give_up(StgRec *arg0);
 extern u32 D_80098844;
 void Stg_actor_update_fade(StgRec *);
-/* When Bearing_in_opposed_windows_vec(&f1C, f56, 0x400, D_800B51CC, D_800B5206[0], 0x400) == 0 or f1DE == 0: if
+/* When Bearing_in_opposed_windows_vec(&f1C, f56, 0x400, Player_work_fix, D_800B5206[0], 0x400) == 0 or f1DE == 0: if
  * f03 == 2 and f1DE == 0: f09 = 5, state = 0, fAC = 6, Actor_anim_select_yaw_pose(rec, 6, 0), fCA |= 0x40
  * and return; else state = 3, f385 = 0x14, fCB = 0, fCA |= 0x80, Stg_actor_approach_give_up(rec) and
  * return. Otherwise f1DE--; when f80 <= 0x1387F (unsigned): fAC = 4, f09 = 2, fCA |= 2,
@@ -1223,7 +1223,7 @@ void Stg_actor_update_fade(StgRec *);
  * the descriptor D_80098844[f02], Stg_actor_update_fade(rec) and return; else Stg_chase_player_timed(rec). */
 void Stg_actor_approach_chase(StgRec *rec) {
     /* NEEDED: rec->f1DE is read twice; cached in a local it is 26 differing lines */
-    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)D_800B51CC, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
+    if ((Bearing_in_opposed_windows_vec((VECTOR *)((u8 *)rec + 0x1C /* PS1-layout */), rec->f56, 0x400, (VECTOR *)Player_work_fix, D_800B5206[0], 0x400) == 0) || (rec->f1DE == 0)) {
         if ((rec->f03 == 2) && (rec->f1DE == 0)) {
             rec->f09 = 5;
             rec->state = 0;
@@ -1454,7 +1454,7 @@ void Stg_actor_fade_step(StgRec *rec) {
  * The actor identity is unknown. */
 void Stg_actor_face_player_fade(StgRec *rec) {
     StgBytes64 *fade = (StgBytes64 *)((u8 *)rec + 0x64); /* PS1-layout */
-    s32 turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, rec->f382);
+    s32 turn = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, rec->f382);
     u32 tint;
 
     rec->f56 = (rec->f56 + turn) & 0xFFF; /* f56 is read after the call */
@@ -1475,7 +1475,7 @@ void Stg_actor_face_player_fade(StgRec *rec) {
     }
 }
 
-/* f56 = (f56 + Bearing_step_yaw(&pos, D_800B51C4, f56, f382)) & 0xFFF. When the signed byte fA7
+/* f56 = (f56 + Bearing_step_yaw(&pos, Player_work_pos, f56, f382)) & 0xFFF. When the signed byte fA7
  * == -1: f09 = 1, state = 0. When f03 == 2: f15E = the low 5 bits (mask 0x1F) of bytes +0x64,
  * +0x65 and +0x66 packed at shifts 0, 5 and 10; bytes +0x64 and +0x65 -= 4, and when the
  * signed byte +0x64 is then negative both are set to 0 and f15E |= 0x8000; when mask 0x8000 of
@@ -1487,7 +1487,7 @@ void Stg_actor_face_player_fadeout(StgRec *r) {
     u32 v;
     s32 a, b, c;
 
-    r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f382)) & 0xFFF;
+    r->f56 = (r->f56 + Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)Player_work_pos, r->f56, r->f382)) & 0xFFF;
     if (r->fA7 == -1) {
         r->f09 = 1;
         r->state = 0;
@@ -1601,7 +1601,7 @@ void Stg_actor_hop_start(StgRec *rec) {
 
 /* State 1 of the hop mode, the airborne step (table slot 1, between Stg_actor_hop_start and Stg_actor_hop_end): moves by f44 and the
  * vertical speed f46 (Actor_move_by_heading), then adds the gravity f4E to f46. Once f46 is 0 or more (past the top of the arc;
- * negative Y is up), turns f56 toward the player (D_800B51C4) with nominal step 0x10 (Bearing_step_yaw) when f1DC is 2, and clears
+ * negative Y is up), turns f56 toward the player (Player_work_pos) with nominal step 0x10 (Bearing_step_yaw) when f1DC is 2, and clears
  * bit 0x40 of fCA. Six copies: st09, st0e, st13, st14 and st1d's two foes (tools/families.py --extent). */
 void Stg_actor_hop_airborne(StgRec *rec) {
     s16 vel_y; /* s16 kept: s32 gives 7 differing lines, 156 -> 148 B */
@@ -1611,7 +1611,7 @@ void Stg_actor_hop_airborne(StgRec *rec) {
     rec->vel_y = vel_y;
     if (vel_y >= 0) {
         if (rec->f1DC == 2) {
-            rec->f56 = ((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x10)) & 0xFFF;
+            rec->f56 = ((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, 0x10)) & 0xFFF;
         }
         rec->fCA &= 0xBF;
     }
@@ -1702,7 +1702,7 @@ void Stg_actor_knockback_step(StgRec *rec) {
             rec->f395 = 0x20;
         }
         if (rec->state == 4) {
-            rec->f56 = rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80);
+            rec->f56 = rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, 0x80);
             rec->f56 &= 0xFFF;
         }
         break;
@@ -2251,7 +2251,7 @@ void Stg_dispatch_state_b(StgRec *obj) {
     PS1_FN(StgFn, St14_dash_states[obj->state])(obj);
 }
 
-/* f56 = (f56 + Bearing_step_yaw(&pos, D_800B51C4, f56, 0x40)) & 0xFFF; Sound_queue_command_at(0x196, &pos)
+/* f56 = (f56 + Bearing_step_yaw(&pos, Player_work_pos, f56, 0x40)) & 0xFFF; Sound_queue_command_at(0x196, &pos)
  * when byte +0xA4 is 0 or 4. f380 -= 1 (halfword); when it reaches 0: f380 = 0x3C, f44 =
  * 0x200, f46 = 0, f4E = 0, state += 1, and the word at +0x378 = byte 0xA of the descriptor
  * D_80098844[f02] | 0x01000000. */
@@ -2262,7 +2262,7 @@ void Stg_actor_dash_windup(StgRec *rec) {
     u32 st;
     u32 val;
 
-    rec->f56 = ((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF;
+    rec->f56 = ((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, 0x40)) & 0xFFF;
     b_a4 = rec->fA4;
     play = b_a4 == 0;
     if (b_a4 == 4) {

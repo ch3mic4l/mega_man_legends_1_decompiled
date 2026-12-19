@@ -361,13 +361,13 @@ s32 Chase_step_toward_player_with_yaw(u8 *chase, u8 *actor, s32 actor_yaw) {
             BX(0) = *(u16 *)(actor + 0x14); /* PS1-layout */
             BX(2) = *(u16 *)(actor + 0x16) + ((u32)(s8)chase[0xF] << 4); /* PS1-layout */
             BX(4) = *(u16 *)(actor + 0x18); /* PS1-layout */
-            BX(8) = D_800B51C4[0] - BX(0);
+            BX(8) = Player_work_pos[0] - BX(0);
             BX(0xA) = D_800B51C6[0] - BX(2);
             BX(0xC) = D_800B51C8[0] - BX(4);
             ((ChaseControl *)chase)->timer = KIND_ROW(Chase_initial_ticks_by_kind);
             break;
         case 1:
-            player_position = *(SVECTOR *)D_800B51C4; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
+            player_position = *(SVECTOR *)Player_work_pos; /* PS1-layout: the player's x, y, z and the pad halfword, copied as two words */
             delta.vx = player_position.vx - BX(0);
             if ((u32)(delta.vx + 0x687E) > 0xD0FC) {
                 goto clear;

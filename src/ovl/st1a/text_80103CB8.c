@@ -281,7 +281,7 @@ void MainGate_step_camera_entry(StgRec *scene) {
         *PS1_P(u8, scene->f24) &= lock_clear;
         PS1_P(StgRec, scene->f24)->vel_y = 0;
         MainGate_set_stage1A_entry_request_at(2, 0, -0xC1, 0x780, 0x800U);
-        D_800B51B8 = 3;
+        Player_work_kind = 3;
         D_800B51B9 = 1;
         D_800B55EA = -0xC1;
         D_800B55EC = 0x780;
@@ -441,7 +441,7 @@ void MainGate_cue_0B_place_player_and_camera(StgRec *scene) {
     case 0:
         PS1_P(StgRec, scene->f24)->f00 &= 0xFD;
         MainGate_set_stage1A_entry_request_at(2, 0, -0xC1, 0x898, 0x800U);
-        D_800B51B8 = 3;
+        Player_work_kind = 3;
         D_800B51B9 = 1;
         D_800B55EA = -0xC1;
         D_800B55EC = 0x898;
@@ -616,7 +616,7 @@ void MainGate_step_arena_entry_setup(StgRec *scene) {
     switch (scene->f05) {
     case 0:
         if (Fade_timer == 0) {
-            D_800B51B8 = 3;
+            Player_work_kind = 3;
             D_800B51B9 = 1;
             D_800B55EA = -1;
             D_800B55DC = -0x10000;

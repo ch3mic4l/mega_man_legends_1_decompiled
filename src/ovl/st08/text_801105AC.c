@@ -18,7 +18,7 @@
 #include "stgqueue.h"
 #include "gamehelpers.h"
 #include "sndseq.h"
-extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
+extern s16 Player_work_pos[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 Record_height_probe(u8 *arg0);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
@@ -430,7 +430,7 @@ void Stg_step_timed_trial(StgRec *trial) {
                         St08_set_trial_message_value(trial);
                         Moji_start_stage_message(0, 0x13);
                         Sound_queue_command(0x24, 1, 0);
-                        Sound_queue_command_at(0x16E, (StgPos *)&PS1_RAM_REF(s16, D_800B51C4[0]));
+                        Sound_queue_command_at(0x16E, (StgPos *)&PS1_RAM_REF(s16, Player_work_pos[0]));
                     } else {
                         St08_set_trial_message_value(trial);
                         Moji_start_stage_message(0, 0x11);

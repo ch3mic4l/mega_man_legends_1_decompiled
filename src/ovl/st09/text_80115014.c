@@ -890,11 +890,11 @@ void Stg_dispatch_zero_or_other_state_c(StgRec *rec) {
     }
 }
 
-/* Bearing_step_yaw turns f56 towards the position at D_800B51C4 (step 0x80); when its low halfword is nonzero, f56 = (f56 + the turn) & 0xFFF; when it is 0, state is incremented. */
+/* Bearing_step_yaw turns f56 towards the position at Player_work_pos (step 0x80); when its low halfword is nonzero, f56 = (f56 + the turn) & 0xFFF; when it is 0, state is incremented. */
 void Stg_leaper_turn_to_player(StgRec *r) {
     s32 turn;
 
-    turn = Bearing_step_yaw((SVECTOR *) &r->pos, (SVECTOR *) D_800B51C4, r->f56, 0x80);
+    turn = Bearing_step_yaw((SVECTOR *) &r->pos, (SVECTOR *) Player_work_pos, r->f56, 0x80);
     if (((u32)turn << 0x10) != 0) {
         r->f56 = ((u16) r->f56 + turn) & 0xFFF;
         return;

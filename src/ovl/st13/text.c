@@ -745,14 +745,14 @@ void Stg_actor_chase_player(StgRec *rec) {
     }
 }
 
-/* f56 = (f56 + Bearing_step_yaw(&pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x4F0 is nonzero and f06 has
+/* f56 = (f56 + Bearing_step_yaw(&pos, Player_work_pos, f56, 0x40)) & 0xFFF. When the word at +0x4F0 is nonzero and f06 has
  * mask 0x80: Stg_actor_start_spark_attack if rand() & 1 (then return), else Stg_actor_return_to_chase and Actor_move_by_heading (then return).
  * Otherwise Actor_anim_tick_b, Actor_move_by_heading, and when fA4 is 5 or 0x13, Sound_queue_command_at(0x1B7, &pos). */
 void Stg_actor_walk_toward_player(StgRec *rec) {
     s32 hit;
     u32 kind;
 
-    rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF; /* PS1-layout */
+    rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)Player_work_pos, rec->f56, 0x40)) & 0xFFF; /* PS1-layout */
     if ((((St13ChaserRec *)rec)->tail.f10 != 0) && (rec->f06 & 0x80)) {
         if (rand() & 1) {
             Stg_actor_start_spark_attack(rec);
@@ -817,11 +817,11 @@ void Stg_actor_spark_attack_run(StgRec *rec) {
     }
 }
 
-/* f56 = (f56 + Bearing_step_yaw(&pos, D_800B51C4, f56, 0x80)) & 0xFFF. When fA7 is nonzero: Actor_anim_select_yaw_pose(rec, 5,
+/* f56 = (f56 + Bearing_step_yaw(&pos, Player_work_pos, f56, 0x80)) & 0xFFF. When fA7 is nonzero: Actor_anim_select_yaw_pose(rec, 5,
  * 0), state += 1 and return. Otherwise f44 = -0x600 when fA4 == 3, -0x400 when fA4 == 9, 0 when fA4 == 0xB; then
  * Actor_anim_tick_b and Actor_move_by_heading(rec, f44, f46, f48). */
 void Stg_actor_spark_attack_backstep(StgRec *rec) {
-    rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF;
+    rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, 0x80)) & 0xFFF;
     if (rec->fA7 != 0) {
         Actor_anim_select_yaw_pose((u8 *)rec, 5, 0);
         rec->state++;
@@ -1068,7 +1068,7 @@ PS1_LAYOUT(St13Tail90, 0xA0);
 
 /* Sets f08 to 1 and f09, state, f0B, f0C, f0D to 0, f0E to 0x18; copies the halfwords at +0x1E, +0x22, +0x26 into
  * pos.x, pos.y, pos.z and into the halfwords at +0x90, +0x92, +0x94. Sets fix2 = fix and pos2 = pos, then fCC =
- * ratan2(*D_800B51C4 - pos.x, *D_800B51C8 - pos.z). */
+ * ratan2(*Player_work_pos - pos.x, *D_800B51C8 - pos.z). */
 void Stg_spark_emitter_init(StgRec *rec) {
     StgMove *m;
     u32 y;
@@ -1094,7 +1094,7 @@ void Stg_spark_emitter_init(StgRec *rec) {
     *(s16 *)((u8 *)rec + 0x94) = z; /* PS1-layout */
     m->fix2 = m->fix;
     m->pos2 = m->pos;
-    rec->fCC = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
+    rec->fCC = ratan2(*Player_work_pos - rec->pos.x, *D_800B51C8 - rec->pos.z);
 }
 
 /* anchor = Nearobj_lookup_id((s8)f0F) and fx = Pool_take_small_effect(). When fx is non-NULL: fx kind = 1, f2 = 0x13, f3 = 0,
@@ -2303,12 +2303,12 @@ void Stg_dispatch_zero_or_other_state_e(StgRec *rec) {
     }
 }
 
-/* r = Bearing_step_yaw(&pos, D_800B51C4, f56, 0x80). When (r << 16) is nonzero, f56 = (f56 + r) & 0xFFF; otherwise
+/* r = Bearing_step_yaw(&pos, Player_work_pos, f56, 0x80). When (r << 16) is nonzero, f56 = (f56 + r) & 0xFFF; otherwise
  * state += 1. */
 void Stg_leaper_turn_to_player(StgRec *rec) {
     s32 turn;
 
-    turn = Bearing_step_yaw((SVECTOR *) &rec->pos, (SVECTOR *) D_800B51C4, rec->f56, 0x80);
+    turn = Bearing_step_yaw((SVECTOR *) &rec->pos, (SVECTOR *) Player_work_pos, rec->f56, 0x80);
     if (((u32)turn << 0x10) != 0) {
         rec->f56 = ((u16) rec->f56 + turn) & 0xFFF;
         return;

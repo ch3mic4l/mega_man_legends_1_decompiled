@@ -920,7 +920,7 @@ extern u32 D_800BC7F0;
 void Cd_enqueue_4_id(u32);
 void Camera_init_scene_motion(s32, s32, s32);
 
-extern u8 D_800B51B8;
+extern u8 Player_work_kind;
 extern u8 D_800B51B9;
 extern u8 D_800B5224;
 extern u8 D_800B5226;
@@ -965,7 +965,7 @@ void St17_start_cd_scene(StgRec *rec) {
         break;
     case 1:
         if (Actor_end_check((u8 *)pl) != 0) {
-            D_800B51B8 = 3;
+            Player_work_kind = 3;
             D_800B51B9 = 1;
             D_800B55F8 = 0x30;
             D_800B5226 = 0;

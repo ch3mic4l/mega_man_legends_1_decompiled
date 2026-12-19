@@ -95,7 +95,7 @@ void Stg_watch_update(StgRec *rec) {
             s8 key = watch->key; /* the field's own type: read once per entry (one lb), compared sign-extended with the entry's key and with -1 */
 
             if (ent->key != key) {
-                work_a = (D_800B51C4[0] >> 9) - ent->x;
+                work_a = (Player_work_pos[0] >> 9) - ent->x;
                 work_b = (D_800B51C8[0] >> 9) - ent->z;
                 if (work_a < ent->w && work_b < ent->h) {
                     if (key != -1 && (slot = St1d_watch_spawn_pairs, Subcity_watch_first_spawn_id != 0xFF)) {

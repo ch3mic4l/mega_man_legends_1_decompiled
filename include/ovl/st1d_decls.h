@@ -158,7 +158,7 @@ extern s32 D_800989FC;
 extern u32 D_80098A58;
 extern u8 D_800AD168[]; /* main's image-word table */
 extern s16 D_800B51C8[];
-extern u8 D_800B51CC[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
+extern u8 Player_work_fix[]; /* Player_work + 0x1C (PL_WORK fix), a symbol of its own in the original */
 extern s16 D_800B5206[];
 extern s8 D_800B5320;
 extern s8 D_800C1B61[];

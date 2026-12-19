@@ -92,7 +92,7 @@ void St03_idle_flag_45_scene_cue(StgHdlRec *arg0);
 extern u32 St03_cue_player_handlers[];
 void Stg_cue_player_run(StgRec *rec);
 void Camera_init_scene_motion(s32 arg0, s32 arg1, s32 arg2);
-extern s8 D_800B51B8;
+extern s8 Player_work_kind;
 extern u8 D_800B51B9;
 extern s32 D_800B51BC;
 extern u32 D_800BC7F0;
@@ -696,9 +696,9 @@ void Stg_walker_turn_back_after_hits(StgRec *rec, s32 go) {
 }
 
 extern StgPos D_800B5274; /* the player record's fC4 (PL_WORK +0xC4), its own symbol in the original */
-extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
+extern s16 Player_work_pos[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 Actor_probe_target_direction(u8 *, u8 *, s16 *, s32 *);
-/* Returns 1 without effect when the word at +0x350 is 0x64 or more. Otherwise copies the vector at +0x180 to +0xC4 and D_800B51C4's vector to D_800B5274, and calls
+/* Returns 1 without effect when the word at +0x350 is 0x64 or more. Otherwise copies the vector at +0x180 to +0xC4 and Player_work_pos's vector to D_800B5274, and calls
  * Actor_probe_target_direction(rec, player, {2, 9, 4}, out); when mask 0x10 of its result is set, returns 1. Else: pos = pos2, fix = fix2, and if fAC != 0:
  * Actor_anim_select_yaw_pose(rec, 0, 0), f0B = 0; otherwise f0B++ and, when f0B is 0x3D or more, Actor_anim_select_yaw_pose(rec, 1, 0), f09 = 0x14, the halfword at +0x34A (StgSub f2 and cnt) = (f56 + 0x800) & 0xFFF. Returns 0.
  * Mask 0x10 is a negative local Z of the player against the heading, the side behind the object (Offset_rotate_y moves forward along
@@ -714,7 +714,7 @@ s32 Stg_walker_check_player_behind(StgRec *r) {
 
     if (PS1_GET_HALF_PAIR_WORD(r->f350, r->f352) < 0x64) {
         *(StgPos *)((u8 *)r + 0xC4) = *(StgPos *)((u8 *)r + 0x180); /* PS1-layout */
-        D_800B5274 = *(StgPos *)D_800B51C4;
+        D_800B5274 = *(StgPos *)Player_work_pos;
         parm[0] = 2;
         parm[1] = 9;
         parm[2] = 4;

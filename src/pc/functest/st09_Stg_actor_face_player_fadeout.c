@@ -3,7 +3,7 @@
  * text_8010148C.c, st13 0x8010E3F8 text_80104F90.c, st14 0x8010AAFC text_80108290.c, st1d 0x8010A12C text_80105FB0.c; the PC build's
  * symbols are stNN__Stg_actor_face_player_fadeout). It covers the colour pack (m7-stgname9 ea1dcc3516: unsigned shift operands) and
  * the countdown of the three bytes. The asm (268 bytes, the same in all five), in order, s0 = the record:
- *   - r = Bearing_step_yaw(rec + 0x14, D_800B51C4, lh +0x56, lh +0x382); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;
+ *   - r = Bearing_step_yaw(rec + 0x14, Player_work_pos, lh +0x56, lh +0x382); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;
  *   - when the signed byte at +0xA7 is -1: byte +9 = 1, byte +0xA = 0;
  *   - only when the byte at +3 is 2: halfword 0x15E = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10) of the bytes +0x64..+0x66;
  *     byte +0x64 -= 4, byte +0x65 -= 4; when the signed byte at +0x64 is then negative: both bytes = 0 and 0x15E |= 0x8000;
@@ -49,7 +49,7 @@ static const struct {
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x400u
-#define TURN_B 0x000B51C4u /* D_800B51C4 as an offset into ps1ram */
+#define TURN_B 0x000B51C4u /* Player_work_pos as an offset into ps1ram */
 #define NFLAW 12
 #define MAXCALL 4
 

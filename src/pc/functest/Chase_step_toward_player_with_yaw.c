@@ -1,7 +1,7 @@
 /* DATA-OK: test file, not game data (record offsets, masks and synthetic values only; the rows' numbers are hand-derived). */
 /* Equivalence test of `Chase_step_toward_player_with_yaw` (MATCHING since m7-lane6gap1) (src/main/game_800358F0.c; asm: asm/us/main/nonmatchings/game_800358F0/Chase_step_toward_player_with_yaw.s of the matching build's
  * split, 0x4CC bytes): the per-frame step of a chase record (m7-userpath17). B = the record (bytes +0..+0xF), O = the actor record it follows, P = the player work Player_work
- * (the player's position is the halfwords D_800B51C4/C6/C8 = P+0x14..), ROW = the table Chase_initial_ticks_by_kind (4 bytes per kind = B+6: +0 first timer, +1 reload, +2 limit):
+ * (the player's position is the halfwords Player_work_pos/C6/C8 = P+0x14..), ROW = the table Chase_initial_ticks_by_kind (4 bytes per kind = B+6: +0 first timer, +1 reload, +2 limit):
  *   - the limit: the word O+0x80 must be (unsigned) below ROW[kind][2] << 20, else B+7 := 0 and 0 is returned;
  *   - B+7 == 1 (state 1): the player's 8 bytes are copied (sp28, two words); sp30 = player - B per axis (halfwords, signed); an axis with sp30 + 0x687E above 0xD0FC (unsigned)
  *     clears B+7 and returns 0 (x, then y, then z, no call made yet); VectorNormalS(sp30, sp20); Math_steer_direction(sp18, sp20, B+8, 0x165, 0xFF069DA); B+8/A/C := sp18; sp20 := B+0/2/4;

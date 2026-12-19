@@ -140,7 +140,7 @@ extern u8 Pool_class60_records[];
 extern s8 D_800A395C;
 extern s32 D_800A396C;
 extern s16 D_800AD146;
-extern u8 D_800B51B8;
+extern u8 Player_work_kind;
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
 extern s32 D_800B51BC;

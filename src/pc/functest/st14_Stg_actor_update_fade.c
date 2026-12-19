@@ -32,7 +32,7 @@ void st14__Stg_chase_player_timed(StgRec *rec);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x400u
-#define TURN_B 0x000B51C4u /* D_800B51C4 as an offset into ps1ram */
+#define TURN_B 0x000B51C4u /* Player_work_pos as an offset into ps1ram */
 #define NFLAW 18
 #define MAXCALL 4
 

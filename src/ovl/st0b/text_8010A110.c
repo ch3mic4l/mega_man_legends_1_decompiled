@@ -4264,7 +4264,7 @@ void Stg_aim_state_start(StgRec *rec, s32 *state_data) {
 }
 #endif
 
-extern s32 D_800B51CC[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */
+extern s32 Player_work_fix[]; /* Player_work + 0x1C: [0] fix.x, [2] fix.z, [6] fix2.x, [8] fix2.z */
 extern s16 D_800C1B6C;
 extern u16 D_800C1B6E;
 extern u32 D_800C1C84[]; /* read as a halfword below */
@@ -4320,12 +4320,12 @@ void Stg_aim_state_follow_path(StgRec *rec, s32 *state_data) {
             ((StgMove *)rec)->fix2.z += dz;
             Math_round_fixed_to_s16(((StgMotionArr *)rec)->fix.values, ((StgMotionArr *)rec)->pos.values);
             Math_round_fixed_to_s16(((StgMoveArr *)rec)->fix2.values, ((StgMoveArr *)rec)->pos2.values);
-            D_800B51CC[0] += dx;
-            D_800B51CC[2] += dz;
-            D_800B51CC[6] += dx;
-            D_800B51CC[8] += dz;
-            Math_round_fixed_to_s16(PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->fix.values, PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->pos.values); /* Player_work base from the PS1 address of its fix field. */
-            Math_round_fixed_to_s16(PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->fix2.values, PS1_P(StgMoveArr, PS1_A(D_800B51CC) - STG_OFF(StgMoveArr, fix))->pos2.values);
+            Player_work_fix[0] += dx;
+            Player_work_fix[2] += dz;
+            Player_work_fix[6] += dx;
+            Player_work_fix[8] += dz;
+            Math_round_fixed_to_s16(PS1_P(StgMoveArr, PS1_A(Player_work_fix) - STG_OFF(StgMoveArr, fix))->fix.values, PS1_P(StgMoveArr, PS1_A(Player_work_fix) - STG_OFF(StgMoveArr, fix))->pos.values); /* Player_work base from the PS1 address of its fix field. */
+            Math_round_fixed_to_s16(PS1_P(StgMoveArr, PS1_A(Player_work_fix) - STG_OFF(StgMoveArr, fix))->fix2.values, PS1_P(StgMoveArr, PS1_A(Player_work_fix) - STG_OFF(StgMoveArr, fix))->pos2.values);
             aim->f2C += 0xC;
         }
         Stg_aim_load_path_step(rec, aim);

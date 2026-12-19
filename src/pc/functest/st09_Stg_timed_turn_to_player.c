@@ -2,10 +2,10 @@
 /* Equivalence test of `Stg_timed_turn_to_player` of the st09 overlay (st09 0x801110E8, was `func_801110E8`; MATCHING now, FUNCTIONAL when this test was written) (src/ovl/st09/text_8010A13C.c; the C symbol of the PC build is st09__Stg_timed_turn_to_player): a two-state turn of an actor record towards the player.
  * The asm (st09 func_801110E8, the split's func_801110E8.s before its C matched, 304 bytes), in order, s0 = the record, s1 = the sub-record at +0x4E0:
  *   - state (byte +0xA): 0 runs the first block and falls into the second, 1 runs the second block, any other value returns at once;
- *   - first block: byte +0xA = 1, byte +0xAC = 3; r = Bearing_step_yaw(rec + 0x14, D_800B51C4, lh +0x56, 0x800); halfword +0x4E4 = 0xC, halfword +0x4E8 = 0;
+ *   - first block: byte +0xA = 1, byte +0xAC = 3; r = Bearing_step_yaw(rec + 0x14, Player_work_pos, lh +0x56, 0x800); halfword +0x4E4 = 0xC, halfword +0x4E8 = 0;
  *     t = (s16)(r / 12) (the multiply by 0x2AAAAAAB, rounded towards zero); halfword +0x66 = |t| (negu on the sign-extended value);
  *   - second block: halfword +0x4E4 = (lhu +0x4E4) - 1; when the new value, taken as a signed halfword, is <= 0: halfword +0x4E0 |= 1;
- *     r = Bearing_step_yaw(rec + 0x14, D_800B51C4, lh +0x56, lh +0x66); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;
+ *     r = Bearing_step_yaw(rec + 0x14, Player_work_pos, lh +0x56, lh +0x66); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;
  *     when byte +0xA4 has bit 0: Sound_queue_command_at(0xC8, rec + 0x14).
  *
  * Expectations. (1) `model()`: the asm above in its order on an image of ps1ram, Bearing_step_yaw and Sound_queue_command_at as **recording doubles** (wraps.h: ft_hook_Bearing_step_yaw, ft_hook_Sound_queue_command_at;
@@ -32,7 +32,7 @@ void st09__Stg_timed_turn_to_player(StgRec *rec);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x600u
-#define TURN_B 0x000B51C4u /* D_800B51C4 as an offset into ps1ram */
+#define TURN_B 0x000B51C4u /* Player_work_pos as an offset into ps1ram */
 #define NFLAW 17
 #define MAXCALL 4
 

@@ -208,7 +208,7 @@ s32 Contact_move_actor(u8 *);
 void Stg_actor_hops_forward(StgRec *rec);
 extern s16 D_800B5206[];
 s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
-/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as Stg_actor_hops_forward's): +0x36E = the heading from the player (D_800B51C4) to the record less the player's yaw. Phase 0 sets
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as Stg_actor_hops_forward's): +0x36E = the heading from the player (Player_work_pos) to the record less the player's yaw. Phase 0 sets
  * +0xAC = 1, the group's +0x4 = 0x5A and +0x8 = 0 and falls into phase 1. Phase 1 leaves with +0x9 = 3 (and +0xA, +0xB = 0) when +0x80 is above 0x480000 and group flag 0x10
  * is set; else it turns +0x56 by Bearing_step_yaw's angle (limit 0x20, kept in the group's +0x44), moves the record (Actor_move_by_heading), takes Contact_move_actor's result into +0x48
  * (sound 0xB0 when +0xA6 is 1) and the height +0x16 from Record_height_probe. A height more than 0x20 from +0x2E restores the motion block from its second copy, and it or a +0x48
@@ -454,7 +454,7 @@ void Stg_watch_update(StgRec *rec) {
             s8 key = watch->key; /* the field's own type: read once per entry (one lb), compared sign-extended with the entry's key and with -1 */
 
             if (ent->key != key) {
-                work_a = (D_800B51C4[0] >> 9) - ent->x;
+                work_a = (Player_work_pos[0] >> 9) - ent->x;
                 work_b = (D_800B51C8[0] >> 9) - ent->z;
                 if (work_a < ent->w && work_b < ent->h) {
                     if (key != -1 && (slot = St00_watch_spawn_pairs, St00_watch_first_spawn_id[0] != 0xFF)) {
@@ -814,8 +814,8 @@ void Stg_tile_trigger_update(ObjHdr *h) {
         edge.vz = edge_off.vz;
         gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
         gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
-        gte_lwc2(0, D_800B51C4, 0);
-        gte_lwc2(1, D_800B51C4, 4);
+        gte_lwc2(0, Player_work_pos, 0);
+        gte_lwc2(1, Player_work_pos, 4);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
         gte_swc2(25, &view_a, 0);
@@ -914,7 +914,7 @@ void Stg_tile_trigger_wait(StgRec *rec) {
     u32 x;
     u32 z_word;
     if (Sce_flag_test(0x7B1U) != 0) {
-        s32 tile = Map_cell_tile(D_800B51C4);
+        s32 tile = Map_cell_tile(Player_work_pos);
         if ((s32)PS1_GET_HALF_PAIR_WORD(rec->vel_x, rec->vel_y) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
             rec->f08 = 2;
             rec->f0B = 0x10;
@@ -1002,7 +1002,7 @@ void Stg_tile_trigger_start_close(StgRec *door) {
             Sce_flag_set(0x7B2);
             Sound_queue_command_at(0x106, &door->f38);
         }
-    } else if (record_words[17] != Map_cell_tile((s16 *)D_800B51C4)) {
+    } else if (record_words[17] != Map_cell_tile((s16 *)Player_work_pos)) {
         door->f0B = 0x10;
         PS1_SET_HALF_PAIR(door->pos.z, door->pos.w, 0x1000, 0);
         record_words[8] = 0x1000;
@@ -2108,7 +2108,7 @@ PS1_LAYOUT(StgBoxEnt, 0x10);
 extern u32 St00_entry_op_lists[], St00_entry_op_handlers[];
 typedef void StgOpFn(StgRec *, u8 *);
 
-/* Sets f38.x and f38.y to the halfwords D_800B51C4[0] and D_800B51C8[0] shifted right by 9
+/* Sets f38.x and f38.y to the halfwords Player_work_pos[0] and D_800B51C8[0] shifted right by 9
  * (arithmetic). Then walks the 0x10-byte entries from the address St00_entry_op_lists[D_800C1B61[0]]
  * until one whose first byte (signed) is -1, calling St00_entry_op_handlers[(s8)first byte](rec, entry)
  * for each. */
@@ -2118,7 +2118,7 @@ void St00_run_entry_op_list(StgRec *rec) {
     u8 opcode;
     u8 *entry;
 
-    rec->f38.x = (s32)((u32)(u16)D_800B51C4[0] << 16) >> 25;
+    rec->f38.x = (s32)((u32)(u16)Player_work_pos[0] << 16) >> 25;
     rec->f38.y = (s32)((u32)(u16)D_800B51C8[0] << 16) >> 25;
     opcode = *next_entry;
     if (*(s8 *)next_entry != -1) {
@@ -2806,7 +2806,7 @@ void St00_step_shrink_y_scale_then_free(StgRec *obj) {
     }
 }
 
-/* State step of a stage object: when the player (D_800B51C4/C6/C8) is within 0x3C of the record's point (+0x38) on x and z and within -0xA..0xA0
+/* State step of a stage object: when the player (Player_work_pos/C6/C8) is within 0x3C of the record's point (+0x38) on x and z and within -0xA..0xA0
  * of it in height (each difference offset and compared unsigned), scene flag 0x607 is set, sound/effect 0x11E is queued at the point
  * (Sound_queue_command_at), f0B = 0x10 and the next state.
  * codegen: the limits are locals and the height difference is computed before its limit is set: the original holds 0x78 in a register for the
@@ -2818,7 +2818,7 @@ void St00_wait_player_near_set_flag_607(StgRec *rec) {
     u32 dy;
     u32 limy;
 
-    if ((u32)(D_800B51C4[0] - rec->f38.x + 0x3C) > lim || (u32)(D_800B51C8[0] - rec->f38.z + 0x3C) > lim) {
+    if ((u32)(Player_work_pos[0] - rec->f38.x + 0x3C) > lim || (u32)(D_800B51C8[0] - rec->f38.z + 0x3C) > lim) {
         return;
     }
     dy = D_800B51C6[0] - rec->f38.y + 0xA;

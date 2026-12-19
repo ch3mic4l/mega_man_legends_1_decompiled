@@ -3,11 +3,11 @@
  * PC build is st1a__Stg_boss_step_release_linked_object; m7-demfunc1). The expectation comes from the original asm (Stg_boss_step_release_linked_object.s of
  * the matching build's split, 0x1C4 bytes, jump table jtbl_801004B8), read instruction by instruction; s1 = record + 0x440 (the sub-record), state = byte +0xA:
  *
- *   - state 0 or 9 and above (sltiu 9): the 8 bytes at D_800B51C4 to s1 (lwl/lwr, both words loaded first); byte +0xA = (loaded again) + 1;
+ *   - state 0 or 9 and above (sltiu 9): the 8 bytes at Player_work_pos to s1 (lwl/lwr, both words loaded first); byte +0xA = (loaded again) + 1;
  *   - 1: v = Bearing_step_yaw(rec + 0x14, s1, halfword +0x56 & 0xFFF, 0x80); v != 0: halfword +0x56 = (loaded after the call) + v, done; v == 0: halfword s1+0x98
  *     = 1, byte s1+0x9A = 0xF, byte s1+0x9B = 0, byte +0xA += 1, then o = Pool_take_class60_actor(); o != 0: word s1+0xD8 = o, byte o+0 = 1, byte o+3 = 1, byte o+2 = 0x33,
  *     word o+0xB8 = &D_800B5558, word o+0xD4 = rec;
- *   - 2: v = Bearing_step_yaw(rec + 0x14, &D_800B51C4, halfword +0x56 & 0xFFF, 0x80); halfword +0x56 = (loaded after the call) + v; signed byte +0xA7 (lb) < 0:
+ *   - 2: v = Bearing_step_yaw(rec + 0x14, &Player_work_pos, halfword +0x56 & 0xFFF, 0x80); halfword +0x56 = (loaded after the call) + v; signed byte +0xA7 (lb) < 0:
  *     s1+0x98 = 1, s1+0x9A = 0x10, s1+0x9B = 0, byte +0xA += 1;
  *   - 3: byte +0xA4 == 9: Sound_queue_command_at(0x1FD, rec + 0x14), then byte (word s1+0xD8, loaded after the call)+0xC = 1; then +0xA7 < 0: s1+0x98 = 1, s1+0x9A = 0,
  *     s1+0x9B = 0, byte +0xA += 1;
@@ -34,7 +34,7 @@
 
 void st1a__Stg_boss_step_release_linked_object(StgRec *record);
 
-#define P51C4 0x000B51C4u /* D_800B51C4: the player's position */
+#define P51C4 0x000B51C4u /* Player_work_pos: the player's position */
 #define P5558 0x000B5558u /* D_800B5558 */
 #define REC_A 0x001C0000u /* the records */
 #define OBJ_A 0x001A0000u /* the allocated objects and the s1+0xD8 targets */

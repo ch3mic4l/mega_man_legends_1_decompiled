@@ -9567,7 +9567,7 @@ void Map_clear_near_bits(void) {
         /* PS1-layout: the stage table rows are 12 bytes, so the halfword fields Map_stage_origin_x/6 step by 6 */
         w = Map_stage_widths[row * 12];
         ox = Map_stage_origin_x[row * 6];
-        cx = (D_800B51C4[0] - ox) >> 9;
+        cx = (Player_work_pos[0] - ox) >> 9;
         h = Map_stage_heights[row * 12];
         oy = Map_stage_origin_y[row * 6];
         cy = (D_800B51C8[0] - oy) >> 9;
@@ -9608,7 +9608,7 @@ void Map_stage_marker_draw(void) {
     origin_x = Map_stage_rows[row].origin_x;
     origin_y = Map_stage_rows[row].origin_y;
     Map_view_cell_size = 6;
-    delta.x = ((D_800B51C4[0] - origin_x) >> 9) - 5;
+    delta.x = ((Player_work_pos[0] - origin_x) >> 9) - 5;
     delta.y = ((D_800B51C8[0] - origin_y) >> 9) - 5;
     pos.x = Map_marker_x;
     pos.y = Map_marker_y;
@@ -9735,7 +9735,7 @@ void Map_view_draw_cells(RectU16 *pos, RectU16 *size, RectU16 *first_cell, RectU
     PS1_ORDER();
     scale = Map_view_cell_size;
     /* Wrap the cursor math at 32 bits, then truncate each corner to a packet halfword. */
-    ox = (s16)pos->x + (((s32)((u32)D_800B51C4[0] - (u32)Map_stage_rows[idx].origin_x) >> 9) - (s16)first_cell->x) * (u32)scale + ((u32)scale >> 1);
+    ox = (s16)pos->x + (((s32)((u32)Player_work_pos[0] - (u32)Map_stage_rows[idx].origin_x) >> 9) - (s16)first_cell->x) * (u32)scale + ((u32)scale >> 1);
     oy = (s16)pos->y - (((s32)((u32)D_800B51C8[0] - (u32)Map_stage_rows[idx].origin_y) >> 9) - (s16)first_cell->y) * (u32)scale - ((u32)scale >> 1);
     ang = -D_800B5206[0];
     idx = rsin(ang - 0x40);

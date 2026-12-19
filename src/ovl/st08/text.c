@@ -22,7 +22,7 @@
 #include "actorhelpers.h"
 #include "ovl/stgrect.h"
 #include "padstate.h"
-extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
+extern s16 Player_work_pos[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 
 s32 Record_height_probe(u8 *arg0);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
@@ -664,7 +664,7 @@ void Stg_bind_window_node_to_tile(void) {
     Stage_idx_swap_node(Map_cell_tile((s16 *)&tmp), (s32)PS1_STAGE_WINDOW);
 }
 
-extern s8 D_800B51B8;
+extern s8 Player_work_kind;
 extern s8 D_800B55F8;
 extern u8 D_800B51B9;
 extern u8 D_800B51BA;
@@ -680,12 +680,12 @@ extern s16 D_800B55F0;
 extern u16 D_800B55F2;
 extern s16 D_800B55F4;
 
-/* Places the player (Player_work) at a pose: its kind byte D_800B51B8 = 3 and f09 D_800B51B9 = 1, the point x, y, z
+/* Places the player (Player_work) at a pose: its kind byte Player_work_kind = 3 and f09 D_800B51B9 = 1, the point x, y, z
  * into the saved position halfwords D_800B55E8/EA/EC and, shifted left 16, the fixed position D_800B55D8/DC/E0,
  * the heading into D_800B55F2; D_800B55F0/F4/F8 cleared and mask 0x10 set in D_800B526D. Caller:
  * Stg_spawn_score_scene_objects (0, -1, -0xE0, heading 0x800). Copy: St08_place_player_at_saved_pose_b. */
 void St08_place_player_at_saved_pose(s32 x, s32 y, s32 z, s32 heading) {
-    D_800B51B8 = 3;
+    Player_work_kind = 3;
     D_800B51B9 = 1;
     D_800B55E8 = x;
     D_800B55EA = y;
@@ -797,11 +797,11 @@ void Stg_step_score_round(StgRec *controller) {
     /* the four player masks are reread per use, as the asm loads them: a cached local is 384 B, not 404 */
     Pad_state_port1.edge.e.pressed &= player->btn_side_left | player->btn_side_right | (player->btn_normal_attack | player->btn_special_attack) | 9;
     Pad_state_port1.now &= player->btn_modifier | (player->btn_side_left | player->btn_side_right | (player->btn_normal_attack | player->btn_special_attack)) | 9;
-    if (D_800B51C4[0] < -0xC8) {
+    if (Player_work_pos[0] < -0xC8) {
         Pad_state_port1.now &= ~player->btn_side_left;
         Pad_state_port1.edge.e.pressed &= ~player->btn_side_left;
     }
-    if (D_800B51C4[0] >= 0xC9) {
+    if (Player_work_pos[0] >= 0xC9) {
         Pad_state_port1.now &= ~player->btn_side_right;
         Pad_state_port1.edge.e.pressed &= ~player->btn_side_right;
     }
@@ -1188,10 +1188,10 @@ void Stg_setup_painter_scene(StgRec *scene) {
         D_800B55F4 = 0;
         D_800B51BA = 0;
         D_80118514 = 0;
-        D_800B55E8 = *(u16 *)D_800B51C4;
+        D_800B55E8 = *(u16 *)Player_work_pos;
         D_800B55EA = D_800B51C6[0];
         D_800B55EC = D_800B51C8[0];
-        D_800B55D8 = (s32)((u32)*(u16 *)D_800B51C4 << 16);
+        D_800B55D8 = (s32)((u32)*(u16 *)Player_work_pos << 16);
         D_800B55DC = (s32)((u32)(u16)D_800B51C6[0] << 16);
         D_800B55E0 = (s32)((u32)(u16)D_800B51C8[0] << 16);
         D_800B55F2 = D_800B5206[0];

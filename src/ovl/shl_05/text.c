@@ -543,12 +543,12 @@ void Shl05_fill_impact_effect(StgRec *src, StgRec *dst) {
     *(Bytes8 *)((u8 *)dst + 0x38) = *(Bytes8 *)((u8 *)src + 0x14);
 }
 
-/* distance = Shl05_distance_3s16(D_800B51C4, &pos); Shl05_player_distance = 0x80 if distance >= 0x1C00 (unsigned), else distance >>
+/* distance = Shl05_distance_3s16(Player_work_pos, &pos); Shl05_player_distance = 0x80 if distance >= 0x1C00 (unsigned), else distance >>
  * 6. */
 /* Stores the scaled distance from the player to the shot in Shl05_player_distance.
  * Distances at least 0x1C00 select 0x80; called by initialization and shot states. */
 void Shl05_update_distance_value(StgRec *rec) {
-    u32 distance = Shl05_distance_3s16((StgPos *)D_800B51C4, &rec->pos);
+    u32 distance = Shl05_distance_3s16((StgPos *)Player_work_pos, &rec->pos);
     u32 capped;
 
     if (distance >= 0x1C00U) {

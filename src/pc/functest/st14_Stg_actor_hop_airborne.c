@@ -3,7 +3,7 @@
  * on the f46 reread). The asm (text_80108290.s, 0x9C bytes), s0 = the record:
  *   - Actor_move_by_heading(rec, lh +0x44, lh +0x46, 0);
  *   - v = lhu +0x46 + lhu +0x4E (both read after the call), sh v at +0x46; when (s16)v < 0 it returns;
- *   - when lbu +0x1DC == 2: r = Bearing_step_yaw(rec + 0x14, D_800B51C4, lh +0x56, 0x10), then sh (lhu +0x56 (read after the call) + r) & 0xFFF at +0x56;
+ *   - when lbu +0x1DC == 2: r = Bearing_step_yaw(rec + 0x14, Player_work_pos, lh +0x56, 0x10), then sh (lhu +0x56 (read after the call) + r) & 0xFFF at +0x56;
  *   - then lbu +0xCA &= 0xBF (whether or not +0x1DC is 2).
  * The two callees are recording doubles (wraps.h: ft_hook_Actor_move_by_heading, ft_hook_Bearing_step_yaw). The move double rewrites +0x46 and
  * +0x4E, so the rereads after the move are seen. The turn double leaves the record alone: the real Bearing_step_yaw

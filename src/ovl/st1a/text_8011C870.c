@@ -751,9 +751,9 @@ void Stg_boss_step_aimed_shot_volley(StgRec *rec) {
 }
 
 /* Per frame, switch on state, with the sub-record at record offset 0x440. State 0 copies the
- * StgPos at D_800B51C4 into it; 1 turns toward it with Bearing_step_yaw (step added to f56) and,
+ * StgPos at Player_work_pos into it; 1 turns toward it with Bearing_step_yaw (step added to f56) and,
  * once the step is 0, sets sub fields and spawns a Pool_take_class60_actor object that is stored in
- * sub.fD8 and given the addresses of D_800B5558 and record; 2 turns toward D_800B51C4 and waits
+ * sub.fD8 and given the addresses of D_800B5558 and record; 2 turns toward Player_work_pos and waits
  * for fA7 < 0; 3 when fA4 is 9 calls Sound_queue_command_at(0x1FD) and sets fC to 1 on the object in
  * sub.fD8, then waits for fA7 < 0; 4 sets f09 to 1, state to 0, f0B to 0. States 0 to 3 end by
  * advancing state. States 5 to 8 do nothing. */
@@ -770,7 +770,7 @@ void Stg_boss_step_release_linked_object(StgRec *record) {
     switch (st) {
     case 0:
     default:
-        sub->pos = *(StgPos *)D_800B51C4;
+        sub->pos = *(StgPos *)Player_work_pos;
         record->state = record->state + 1;
         return;
     case 1:
@@ -795,7 +795,7 @@ void Stg_boss_step_release_linked_object(StgRec *record) {
         }
         return;
     case 2:
-        record->f56 = record->f56 + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)D_800B51C4, record->f56 & 0xFFF, 0x80);
+        record->f56 = record->f56 + Bearing_step_yaw((SVECTOR *)&record->pos, (SVECTOR *)Player_work_pos, record->f56 & 0xFFF, 0x80);
         if (record->fA7 < 0) {
             sub->f98 = 1;
             sub->f9A = 0x10;
@@ -1407,7 +1407,7 @@ s32 MainGate_add_height_clamp_at_minus_1(StgRec *record, s32 height_step) {
 }
 
 /* Allocates a record with Pool_take_class60_actor and, when non-NULL, sets flag to 1, kind to 0x32, f03 to
- * 1, pos to the StgPos at D_800B51C4 with pos.y reduced by 0x3E8. */
+ * 1, pos to the StgPos at Player_work_pos with pos.y reduced by 0x3E8. */
 void Stg_boss_spawn_kind_32_above_player(void) {
     StgEffObj *obj;
 
@@ -1416,7 +1416,7 @@ void Stg_boss_spawn_kind_32_above_player(void) {
         ((ObjHdr *)obj)->flag = 1;
         ((ObjHdr *)obj)->kind = 0x32;
         obj->f03 = 1;
-        obj->pos = *(StgPos *)D_800B51C4;
+        obj->pos = *(StgPos *)Player_work_pos;
         obj->pos.y = (u16)obj->pos.y - 0x3E8;
     }
 }
@@ -1712,7 +1712,7 @@ void St1a_dispatch_spark_emitter(ObjHdr *hdr) {
 /* Sets f08 to 1, f09, state, f0B, f0C and f0D to 0 and f0E to 0x18. Sets pos to the high
  * halfwords of f1C, f20 and f24, copying them to the halfwords at record offsets 0x90, 0x92 and
  * 0x94, copies fix and pos to fix2 and pos2, and sets fCC to ratan2 of the differences (the
- * value at D_800B51C4 minus pos.x, the value at D_800B51C8 minus pos.z). */
+ * value at Player_work_pos minus pos.x, the value at D_800B51C8 minus pos.z). */
 void Stg_spark_emitter_init(StgRec *rec) {
     StgMove *m;
     u32 y;
@@ -1738,7 +1738,7 @@ void Stg_spark_emitter_init(StgRec *rec) {
     ((StgEffectMotionRec *)rec)->effect_z = z;
     m->fix2 = m->fix;
     m->pos2 = m->pos;
-    rec->fCC = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
+    rec->fCC = ratan2(*Player_work_pos - rec->pos.x, *D_800B51C8 - rec->pos.z);
 }
 
 /* Gets a record from Nearobj_lookup_id((s8)f0F) and allocates a Pool_take_small_effect effect. When the
@@ -2740,7 +2740,7 @@ void Stg_step_scaled_motion(StgRec *record) {
         follow_limit = Game_stage_mode[0] >= 2 ? 0x900u : 0x800u;
         if ((u32)record->f6E <= follow_limit) {
             ((StgMove *)record)->fix.y = (u32)((StgMove *)record)->fix.y + 0x400000;
-            ((StgMove *)record)->fix.x = (u32)(s32)D_800B51C4[0] << 16;
+            ((StgMove *)record)->fix.x = (u32)(s32)Player_work_pos[0] << 16;
             ((StgMove *)record)->fix.z = (u32)(s32)D_800B51C8[0] << 16;
         }
     }
@@ -3218,7 +3218,7 @@ void St1a_spawn_heading_effects_and_fade(StgRec *rec) {
         if (rec->pos.y >= -30) {
             Sound_queue_command_at(0x1F6, &rec->pos);
             effect_count = 3;
-            heading = ratan2(*D_800B51C4 - rec->pos.x, *D_800B51C8 - rec->pos.z);
+            heading = ratan2(*Player_work_pos - rec->pos.x, *D_800B51C8 - rec->pos.z);
             if (Game_stage_mode[0] >= 2) effect_count = 5;
             for (effect_index = 0; effect_index < effect_count; effect_index++) {
                 effect = (StgHeadingEffect *)Pool_take_class60_actor();

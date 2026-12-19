@@ -5,7 +5,7 @@
  *   - Camera_run_queued_command(); the mode byte +4 (lbu) not 1: Camera_build_eye(), the word Camera_follow_frames = 0, return;
  *   - Camera_follow_frames += 1; the hold byte +6 nonzero: Camera_step_behind_player(), then Camera_held_lock = +6 read again (lbu), return;
  *   - the state byte +5 (lbu; 7 and above go where 5 goes) through the jump table:
- *     0: the blend byte +0xA (lb) negative: the follow below. Else, with the scene byte D_800C4C48 zero and the player's word D_800B51C4 unlike D_800B51DC or its halfword D_800B51C8 unlike
+ *     0: the blend byte +0xA (lb) negative: the follow below. Else, with the scene byte D_800C4C48 zero and the player's word Player_work_pos unlike Player_work_pos2 or its halfword D_800B51C8 unlike
  *        D_800B51E0, the goal +0x88 / +0x8C / +0x90 = x, y - the word +0x5C, z (the player's halfwords, lh). Then +0xA (lb again) zero: settle: +0xA = 0xFF, +0xC = +0x3C, +0x14 = +0x44,
  *        +0x4C = +0x8C, +0x10 = the player's yaw D_800B5206 (lh) + 0x800 when the byte +8 is 3 else +0x40, +0x50 = +0x90, +0x48 = +0x88, the lock byte +1 cleared when it is 2, then the aim.
  *        +0xA nonzero: +0xA += the step byte +9 (sb), 0 when the byte is now negative; t = +0xA (lb), u = 0x40 - t; +0xC, +0x14, +0x4C, +0x10 (or the yaw + 0x800 when +8 is 3), +0x48,

@@ -180,7 +180,7 @@ extern u8 D_800986C0[];  /* the area Nearobj_append_single links the new near-ob
  * the flags +3 (read after the handler), starts a near-object effect at the record's position +0x38 with Nearobj_append_single (the half of the halfword +0x3E as
  * its radius argument, the byte +1, the area D_800986C0, the colour word from the byte table D_80097DDC[+0xD]: the shape 0xA000 for flag 0x40, 0x4000 for kind
  * 1, 0xC000 otherwise, and for the kind-0 flags value 6 with +0xF zero the fixed word 0x31000000 instead of the table's), or, for the flags value 6 with +0xF
- * nonzero, only when the player (D_800B51C4..C8) is within half the halfword +0x3E of the position (the squared distance, unsigned) and D_800B5224 is zero: sets
+ * nonzero, only when the player (Player_work_pos..C8) is within half the halfword +0x3E of the position (the squared distance, unsigned) and D_800B5224 is zero: sets
  * bit 28 of D_800B5338 (the bits it had in the top byte stay), adds 0x20 (0x30 for +0xF == 2, 0x40 for 3) to its low 24 bits and ORs bit 24 in. */
 void StgFx_step_effect(u8 *rec) {
     s32 color_or_increment; /* the colour byte from the table, then the count's increment */
@@ -195,7 +195,7 @@ void StgFx_step_effect(u8 *rec) {
             Nearobj_append_single(rec + 0x38 /* PS1-layout: position within the effect record */, ((StgInitRec *)rec)->f38.w / 2, 0, 0xA000, ((StgInitRec *)rec)->f01, D_800986C0, color_or_increment | 0x10000000, 0, 0x80);
         } else if (((StgInitRec *)rec)->f03 == 6) {
             if (((StgInitRec *)rec)->f0F != 0) {
-                px = D_800B51C4[0];
+                px = Player_work_pos[0];
                 dx = ((StgInitRec *)rec)->f38.x;
                 dx = px - dx;
                 px = D_800B51C6[0];
@@ -1615,7 +1615,7 @@ extern s8 Game_stage_mode[];  /* the row of the two tables above (outside the gp
  * So that indexed form builds for the PS1 only (the PS1-exact arm below, [P21] two-arm form; ZERODIFF-Q1 (a), user 2026-12-16), and this PC body reads the halfwords the original
  * reads, at each table's address + 2 * index in the RAM image (inside main RAM for every kind, entry and mode byte: defined C; not a clamp).
  * The assembly-derived fixture is src/pc/functest/Stage_effect_pickup_test.c (rows -128 to 127, kinds and entries past the tables). */
-/* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of Pickup_reach for the kind f03 and the entry f0A, the player (D_800B51C4/C6/C8) is
+/* The pick-up test of a stage effect record (296 bytes): with the reach r = the halfword of Pickup_reach for the kind f03 and the entry f0A, the player (Player_work_pos/C6/C8) is
  * inside the record's box (+0x38 StgPos) when, as unsigned words, (x - rec.x) + r + 0x32 and (z - rec.z) + r + 0x32 do not exceed 2r + 0x64 and (y - rec.y) + r does not exceed 2r + 0x96.
  * Then the state byte f08 is 5 and the kind 0 takes the amount Pickup_amounts[row Game_stage_mode * 8 + f0A] with Game_zenny_add (mode 0, selector 0), any other kind the amount of Pickup_life_amounts
  * with Player_change_life. */
@@ -1625,7 +1625,7 @@ void Stage_effect_pickup_test(u8 *rec) {
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
     s32 kind = rec[3]; /* PS1-layout: the kind byte f03; four halfwords a kind */
     s32 entry = rec[0xA]; /* PS1-layout: the entry byte f0A */
-    s32 dx = D_800B51C4[0] - pos->x;
+    s32 dx = Player_work_pos[0] - pos->x;
     u32 reach = PICKUP_HALF(Pickup_reach, kind * 4 + entry);
     u32 rise;
 
@@ -1654,7 +1654,7 @@ void Stage_effect_pickup_test(u8 *rec) {
     StgPos *pos = (StgPos *)(rec + 0x38); /* PS1-layout: the record's own f38 */
     u16 *kind_row = table + rec[3] * 4; /* PS1-layout: the kind byte f03; four halfwords a kind */
     s32 entry = rec[0xA]; /* PS1-layout: the entry byte f0A */
-    s32 dx = D_800B51C4[0] - pos->x;
+    s32 dx = Player_work_pos[0] - pos->x;
     u32 reach = kind_row[entry];
     u16 *amounts;
     u32 rise;

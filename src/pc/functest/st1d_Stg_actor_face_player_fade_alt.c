@@ -1,7 +1,7 @@
 /* DATA-OK: test fixtures, not game data. The hex literals are record offsets and values derived by hand from the asm. */
 /* Equivalence test of the former FUNCTIONAL, now MATCHING `Stg_actor_face_player_fade_alt` (`func_8010EC50`) of the st1d overlay (the C symbol of the PC build is st1d__Stg_actor_face_player_fade_alt): the turn of an actor record plus a colour-fade step.
  * The asm (func_8010EC50.s of the matching build's split, 236 bytes), in order, s0 = the record:
- *   - r = Bearing_step_yaw(rec + 0x14, D_800B51C4, lh +0x56, lh +0x382); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;
+ *   - r = Bearing_step_yaw(rec + 0x14, Player_work_pos, lh +0x56, lh +0x382); halfword +0x56 = (lhu +0x56 read AFTER the call, + r) & 0xFFF;
  *   - when the signed byte at +0xA7 is -1: byte +0xA = 0;
  *   - the bytes b0, b1, b2 at +0x64, +0x65, +0x66 are read (unsigned); halfword 0x15E = (b0 & 0x1F) | ((b1 & 0x1F) << 5) | ((b2 & 0x1F) << 10); the halfword is read back and or-ed with 0xFFFF8000
  *     (bit 15 set); byte 0x66 = b2 + 1; the signed byte at 0x66 is compared with 0x10 (slti); the or-ed halfword is stored to 0x15E in the delay slot of the branch;
@@ -31,7 +31,7 @@ void st1d__Stg_actor_face_player_fade_alt(StgRec *rec);
 
 #define REC 0x001F0000u /* the record */
 #define SZ_R 0x400u
-#define TURN_B 0x000B51C4u /* D_800B51C4 as an offset into ps1ram */
+#define TURN_B 0x000B51C4u /* Player_work_pos as an offset into ps1ram */
 #define NFLAW 18
 #define MAXCALL 4
 

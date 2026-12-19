@@ -1014,7 +1014,7 @@ extern u8 St0b_lake_trigger_rows_0[], St0b_lake_trigger_rows_1[], St0b_lake_trig
 
 /* Whether the player has reached the trigger row of record `rec` (row f0C of 6 bytes in St0b_lake_trigger_rows_0 for mode 0, St0b_lake_trigger_rows_1 for mode 1,
  * St0b_lake_trigger_rows_2 otherwise). Row: [0] kind (0xFF: no row, returns 0; 1: only the z test; else the x test first), [1] second test
- * (3: z below the row's, 5 or kind 1: z above, other: none), halfwords +2 (x) and +4 (z). The player's x and z are D_800B51C4/C8. */
+ * (3: z below the row's, 5 or kind 1: z above, other: none), halfwords +2 (x) and +4 (z). The player's x and z are Player_work_pos/C8. */
 typedef struct { u8 kind, direction; s16 x, z; } StgTriggerRow;
 STATIC_ASSERT(sizeof(StgTriggerRow)==6, stgtriggerrow_size);
 /* FAKEMATCH(F1): isolate the player load in each reversed comparison (ruling 2026-11-18). */
@@ -1035,7 +1035,7 @@ s32 Stg_lake_trigger_row_reached(StgRec *rec, s32 table_index) {
     }
     kind = row->kind;
     if (kind == 0xFF) return 0;
-    playerX = D_800B51C4;
+    playerX = Player_work_pos;
     if (kind == 1) {
         /* NEEDED (formlint): caching the direction costs 13 differing lines (316 to 312 bytes). */
         if (row->direction != 3) goto above;

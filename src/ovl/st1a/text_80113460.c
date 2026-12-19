@@ -2033,7 +2033,7 @@ void Stg_actor_chase_player(StgRec *rec) {
     }
 }
 
-/* f56 = (f56 + Bearing_step_yaw(pos, D_800B51C4, f56, 0x40)) & 0xFFF. When the word at +0x10 of f4E0
+/* f56 = (f56 + Bearing_step_yaw(pos, Player_work_pos, f56, 0x40)) & 0xFFF. When the word at +0x10 of f4E0
  * is nonzero and f06 has mask 0x80: Stg_actor_start_spark_attack and return if rand() & 1, else Stg_actor_return_to_chase,
  * Actor_move_by_heading(rec, f44, f46, f48) and return. Otherwise: Actor_anim_tick_b, Actor_move_by_heading(...), and
  * Sound_queue_command_at(0x1B7, pos) when fA4 is 5 or 0x13. */
@@ -2041,7 +2041,7 @@ void Stg_actor_walk_toward_player(StgRec *rec) {
     s32 is_match;
     u32 kind;
 
-    rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF; /* PS1-layout */
+    rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)((u8 *)rec + 0x14), (SVECTOR *)Player_work_pos, rec->f56, 0x40)) & 0xFFF; /* PS1-layout */
     if ((*(u32 *)&rec->f4E0[0x10] != 0) && (rec->f06 & 0x80)) {
         if (rand() & 1) {
             Stg_actor_start_spark_attack(rec);
@@ -2104,12 +2104,12 @@ void Stg_actor_spark_attack_run(StgRec *record) {
     }
 }
 
-/* f56 = (f56 + Bearing_step_yaw(pos, D_800B51C4, f56, 0x80)) & 0xFFF. When fA7 != 0:
+/* f56 = (f56 + Bearing_step_yaw(pos, Player_work_pos, f56, 0x80)) & 0xFFF. When fA7 != 0:
  * Actor_anim_select_yaw_pose(rec, 5, 0), state++ and return. Otherwise three independent tests set f44 = -0x600
  * (fA4 == 3), -0x400 (fA4 == 9) and 0 (fA4 == 0xB); then Actor_anim_tick_b and Actor_move_by_heading(rec, f44,
  * f46, f48). */
 void Stg_actor_spark_attack_backstep(StgRec *rec) {
-    rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x80)) & 0xFFF;
+    rec->f56 = (rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, 0x80)) & 0xFFF;
     if (rec->fA7 != 0) {
         Actor_anim_select_yaw_pose((u8 *)rec, 5, 0);
         rec->state++;

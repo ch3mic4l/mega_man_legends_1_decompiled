@@ -1721,7 +1721,7 @@ s32 St1a_pos_in_octagon_inner(StgPos *);
 /*
  * Per-frame step of a stage-1A object that drops onto the ground near a target point (`obj`, the StgRec the table handler gets;
  * `tail` is the 0x7C-byte block at +0x440 that this stage's objects keep their private state in). Steps (`obj->state`):
- *   0  set up: pick the point to fall towards (the player's record at D_800B51C4 when St1a_pos_in_octagon_inner accepts it, else a point
+ *   0  set up: pick the point to fall towards (the player's record at Player_work_pos when St1a_pos_in_octagon_inner accepts it, else a point
  *      found with Math_round_fixed_to_s16/Position_add_rotated_offset), turn towards it, work out the per-frame step (obj->accel_x), play sound 0x1D5;
  *   1  move: step by Actor_move_by_heading with a growing speed (obj->accel_y) while the 0x444 counter runs down; each time obj->fA7 is
  *      negative, advance obj->anim_id up to 4; when the ground height (Record_height_probe) is less than the object's y, snap to it,
@@ -1749,14 +1749,14 @@ void Stg_foe_step_drop_to_ground(StgRec *obj) {
         tail->f08 = PS1_P(u8, *PS1_P(u32, Stage_class_40_kind_table + obj->f02 * 4))[0xA];
         tail->f53 = 0;
         tail->f52 = 0;
-        if (St1a_pos_in_octagon_inner((StgPos *)D_800B51C4) != 0) {
-            tail->f38 = *(StgPos *)D_800B51C4;
+        if (St1a_pos_in_octagon_inner((StgPos *)Player_work_pos) != 0) {
+            tail->f38 = *(StgPos *)Player_work_pos;
         } else {
             tail->f40.y = (s32)0xFF3F0000;
             tail->f40.x = 0;
             tail->f40.z = 0x04000000;
             Math_round_fixed_to_s16(((StgTail440CMotionArr *)tail)->fix.values, ((StgTail440CMotionArr *)tail)->pos.values);
-            Position_add_rotated_offset((s16 *)&tail->f38, (s32 *)&tail->f40, Bearing_between_svec((SVECTOR *)&tail->f38, (SVECTOR *)D_800B51C4) & 0xFFF, (Math_horizontal_distance((s16 *)&tail->f38, D_800B51C4) - 0x100) * 0x10, 0, 0);
+            Position_add_rotated_offset((s16 *)&tail->f38, (s32 *)&tail->f40, Bearing_between_svec((SVECTOR *)&tail->f38, (SVECTOR *)Player_work_pos) & 0xFFF, (Math_horizontal_distance((s16 *)&tail->f38, Player_work_pos) - 0x100) * 0x10, 0, 0);
         }
         obj_pos = &obj->pos;
         obj->f56 = (obj->f56 + Bearing_step_yaw((SVECTOR *)obj_pos, (SVECTOR *)&tail->f38, obj->f56, 0x800)) & 0xFFF;

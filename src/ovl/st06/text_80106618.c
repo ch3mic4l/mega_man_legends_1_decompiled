@@ -115,7 +115,7 @@ next:
         spawn_rec += 0x14;
         goto next;
     }
-    D_800B51B8 = 3;
+    Player_work_kind = 3;
     D_800B51B9 = 1;
     D_800B51BC = 0;
 }

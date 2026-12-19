@@ -2026,8 +2026,8 @@ extern u8 Support_player_start_x[];
 extern u8 Support_player_start_y[];
 extern u8 Support_player_start_z[];
 extern u8 Support_player_start_yaw[];
-extern s32 D_800B51E4;
-extern s32 D_800B51CC;
+extern s32 Player_work_fix2;
+extern s32 Player_work_fix;
 extern s32 D_800B51E8;
 extern s32 D_800B51D0;
 extern u16 D_800B520C;
@@ -2044,8 +2044,8 @@ extern u16 D_800B520E;
 extern s16 D_800B5206[];
 
 /* Takes the entry `entry` of the 8-byte entries at Support_player_start_x (four halfwords), but entry 9 when
- * Game_stage is 0xB13 or 0x61B. The first halfword goes to D_800B51DC[0] and D_800B51C4[0] and, <<
- * 16, to D_800B51E4 and D_800B51CC; the second to D_800B51DE[0] and D_800B51C6[0] and, << 16, to
+ * Game_stage is 0xB13 or 0x61B. The first halfword goes to Player_work_pos2[0] and Player_work_pos[0] and, <<
+ * 16, to Player_work_fix2 and Player_work_fix; the second to D_800B51DE[0] and D_800B51C6[0] and, << 16, to
  * D_800B51E8 and D_800B51D0; the third to D_800B51E0[0] and D_800B51C8[0] and, << 16, to
  * D_800B51EC and D_800B51D4; the fourth to D_800B520E and D_800B5206[0]. Also zeros D_800B520C,
  * D_800B5204, D_800B5210, D_800B5208 and the bytes D_800B5224 to D_800B5227. */
@@ -2066,10 +2066,10 @@ void Support_set_player_start(s32 entry) {
     }
     offset = index * 8;
     v = *(u16 *)&Support_player_start_x[offset];
-    D_800B51DC[0] = v;
-    D_800B51C4[0] = v;
-    D_800B51E4 = (s32)((u32)v << 16);
-    D_800B51CC = (s32)((u32)v << 16);
+    Player_work_pos2[0] = v;
+    Player_work_pos[0] = v;
+    Player_work_fix2 = (s32)((u32)v << 16);
+    Player_work_fix = (s32)((u32)v << 16);
     v = *(u16 *)&Support_player_start_y[offset];
     D_800B51DE[0] = v;
     D_800B51C6[0] = v;

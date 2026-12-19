@@ -103,7 +103,7 @@ void Stg_watch_update(StgRec *rec) {
             s8 key = watch->key; /* the field's own type: read once per entry (one lb), compared sign-extended with the entry's key and with -1 */
 
             if (ent->key != key) {
-                work_a = (D_800B51C4[0] >> 9) - ent->x;
+                work_a = (Player_work_pos[0] >> 9) - ent->x;
                 work_b = (D_800B51C8[0] >> 9) - ent->z;
                 if (work_a < ent->w && work_b < ent->h) {
                     if (key != -1 && (slot = St1a_watch_spawn_pairs, St1a_watch_first_spawn_id != 0xFF)) {
@@ -881,7 +881,7 @@ extern u32 St1a_squash_object_states[];
 /*
  * Per-frame step of a stage object (the same code as st13's Stg_obj_squash_run, identical asm) with a state table St1a_squash_object_states (indexed by the byte at +0x08). When the byte at +0x03
  * is 0xFF it calls Stg_spawn_pass and Pool_defer_classE0_free(obj) and returns. Otherwise it runs the state handler and, unless scene flag
- * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (-0x200, 0, 0)
+ * 0x7B0 is set, sets the colour word at +0x40: it projects three points (the player's Player_work_pos, an edge point at (-0x200, 0, 0)
  * turned by the angle at +0x0C and moved by the position at +0x38, and that position itself), tests where the player's projection
  * lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says "behind", else 0x808080.
  * What the object is (a door?) is not known; this reads like a front/behind shading of it.
@@ -923,8 +923,8 @@ void Stg_obj_squash_run(ObjHdr *h) {
         edge.vz = edge_off.vz;
         gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
         gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
-        gte_lwc2(0, D_800B51C4, 0);
-        gte_lwc2(1, D_800B51C4, 4);
+        gte_lwc2(0, Player_work_pos, 0);
+        gte_lwc2(1, Player_work_pos, 4);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
         gte_swc2(25, &view_a, 0);
@@ -1022,7 +1022,7 @@ void Stg_obj_squash_x_hide(StgRec *door) {
 }
 
 /* When Sce_flag_test(0x7B0) != 0: only if Sce_flag_test(0x7B1) == 0 does the setup run. Otherwise
- * (0x7B0 clear): the setup runs when the word at +0x44 != Map_cell_tile(D_800B51C4), followed by
+ * (0x7B0 clear): the setup runs when the word at +0x44 != Map_cell_tile(Player_work_pos), followed by
  * Sce_flag_clear(0x7B1). Setup: f0B = 0x10; the matrix words at +0x18, +0x20, +0x28 = 0x1000, +0x1C
  * and +0x24 = 0, then the halfword at +0x18 = 0; f08 = (u8)(f08 + 1); RotMatrixY((s32)f0C << 10)
  * on the matrix at +0x18; f00 |= 2; Sce_flag_set(0x7B2); Sound_queue_command_at(0x106, &f38). */
@@ -1048,7 +1048,7 @@ void Stg_obj_regrow_start_on_flags(StgRec *r) {
             Sce_flag_set(0x7B2U);
             Sound_queue_command_at(0x106, &r->f38);
         }
-    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
+    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(Player_work_pos)) {
         /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
         u8 n;
         s32 rot;
@@ -1780,7 +1780,7 @@ void MainGate_spawn_companion_kind_36(StgRec *record) {
 }
 
 /* The front/behind shading of the companion object (kind 0x36) set up by MainGate_spawn_companion_kind_36: the same projection test as Stg_obj_squash_run (three points through the GTE: the player's
- * D_800B51C4, an edge point and the record's position f38, the edge point at (0x200, 0, 0), or 0x300 when the byte +3 is not 4, turned half a turn when the signed byte +0xD is
+ * Player_work_pos, an edge point and the record's position f38, the edge point at (0x200, 0, 0), or 0x300 when the byte +3 is not 4, turned half a turn when the signed byte +0xD is
  * not 0 and moved by the position); the colour word +0x40 is 0x2404040 when the test says "behind", else 0x808080. */
 void MainGate_shade_tile_companion(StgRec *record) {
     SVECTOR scr_a, scr_b, scr_c, edge;
@@ -1816,8 +1816,8 @@ void MainGate_shade_tile_companion(StgRec *record) {
     edge.vz = edge_off.vz;
     gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
     gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
-    gte_lwc2(0, D_800B51C4, 0);
-    gte_lwc2(1, D_800B51C4, 4);
+    gte_lwc2(0, Player_work_pos, 0);
+    gte_lwc2(1, Player_work_pos, 4);
     gte_ld_wait();
     gte_mvmva(1, 0, 0, 0, 0);
     gte_swc2(25, &view_a, 0);

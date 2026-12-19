@@ -211,7 +211,7 @@ s32 Contact_move_actor(u8 *);
 void Stg_actor_hops_forward(StgRec *rec);
 extern s16 D_800B5206[];
 s32 Bearing_between_svec(SVECTOR *, SVECTOR *);
-/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as Stg_actor_hops_forward's): +0x36E = the heading from the player (D_800B51C4) to the record less the player's yaw. Phase 0 sets
+/* A state handler of an actor slot whose group sits at +0x328 (PS1-layout, as Stg_actor_hops_forward's): +0x36E = the heading from the player (Player_work_pos) to the record less the player's yaw. Phase 0 sets
  * +0xAC = 1, the group's +0x4 = 0x5A and +0x8 = 0 and falls into phase 1. Phase 1 leaves with +0x9 = 3 (and +0xA, +0xB = 0) when +0x80 is above 0x480000 and group flag 0x10
  * is set; else it turns +0x56 by Bearing_step_yaw's angle (limit 0x20, kept in the group's +0x44), moves the record (Actor_move_by_heading), takes Contact_move_actor's result into +0x48
  * (sound 0xB0 when +0xA6 is 1) and the height +0x16 from Record_height_probe. A height more than 0x20 from +0x2E restores the motion block from its second copy, and it or a +0x48
@@ -1704,7 +1704,7 @@ void St00_step_published_scene_actor_mode(StgRec *rec) {
 
 /* An object-loop handler (St00_pool_40_handler_rows[5][1], slot 0x5C): main calls it through ObjCall; the slot is viewed as a StgRec. */
 void St00_step_scene_actor_and_publish_position(ObjHdr *h) {
-    D_800B51DC[0] = ((StgRec *)h)->pos.x;
+    Player_work_pos2[0] = ((StgRec *)h)->pos.x;
     D_800B51DE[0] = ((StgRec *)h)->pos.y;
     D_800B51E0[0] = ((StgRec *)h)->pos.z;
     if (((StgRec *)h)->f08 != 0) {
@@ -1713,7 +1713,7 @@ void St00_step_scene_actor_and_publish_position(ObjHdr *h) {
     } else {
         St00_init_published_scene_actor((StgRec *)h);
     }
-    D_800B51C4[0] = ((StgRec *)h)->pos.x;
+    Player_work_pos[0] = ((StgRec *)h)->pos.x;
     D_800B51C6[0] = ((StgRec *)h)->pos.y;
     D_800B51C8[0] = ((StgRec *)h)->pos.z;
 }
@@ -2100,14 +2100,14 @@ void St00_step_tinted_scene_actor_mode(StgRec *obj) {
 }
 
 /* D_8011A4B0[2], the sibling of St00_step_scene_actor_and_publish_position: publishes the record's position to the two position words the main
- * camera compares (D_800B51DC.. before the step, D_800B51C4.. after it), runs the state step (St00_step_tinted_scene_actor_mode + Stg_step_sequence_triggers_sprite once
+ * camera compares (Player_work_pos2.. before the step, Player_work_pos.. after it), runs the state step (St00_step_tinted_scene_actor_mode + Stg_step_sequence_triggers_sprite once
  * the record has a state, St00_init_actor_trigger_cursors while f08 is 0), and while the flag f0B is 1 fades the colour in: every 4th frame (f0D)
  * the colour word f15E steps by 0x421, and the flag clears when it reaches 0x4210. h: the record. */
 void St00_step_scene_actor_fade_in_and_publish_position(ObjHdr *h) {
     StgRec *rec = (StgRec *)h;
     u32 f0B_value;
 
-    D_800B51DC[0] = rec->pos.x;
+    Player_work_pos2[0] = rec->pos.x;
     D_800B51DE[0] = rec->pos.y;
     D_800B51E0[0] = rec->pos.z;
     if (rec->f08 != 0) {
@@ -2127,7 +2127,7 @@ void St00_step_scene_actor_fade_in_and_publish_position(ObjHdr *h) {
             }
         }
     }
-    D_800B51C4[0] = rec->pos.x;
+    Player_work_pos[0] = rec->pos.x;
     D_800B51C6[0] = rec->pos.y;
     D_800B51C8[0] = rec->pos.z;
 }
@@ -2324,7 +2324,7 @@ void St00_step_tracked_scene_actor_mode(StgRec *obj) {
 void St00_step_scene_actor_and_track_position(ObjHdr *actor_header) {
     StgRec *actor = (StgRec *)actor_header;
 
-    D_800B51DC[0] = actor->pos.x;
+    Player_work_pos2[0] = actor->pos.x;
     D_800B51DE[0] = actor->pos.y;
     D_800B51E0[0] = actor->pos.z;
     if (actor->f08 != 0) {
@@ -2333,7 +2333,7 @@ void St00_step_scene_actor_and_track_position(ObjHdr *actor_header) {
         St00_init_tracked_scene_actor(actor);
     }
     Stg_step_sequence_triggers_sprite_alt(actor);
-    D_800B51C4[0] = actor->pos.x;
+    Player_work_pos[0] = actor->pos.x;
     D_800B51C6[0] = actor->pos.y;
     D_800B51C8[0] = actor->pos.z;
 }
@@ -3139,7 +3139,7 @@ typedef struct {
 PS1_LAYOUT(StgTail114D5C, 0x18);
 extern StgPos St00_jump_saved_player_pos;
 extern StgPos32 St00_jump_saved_player_fix;
-extern s32 D_800B51CC[];
+extern s32 Player_work_fix[];
 /* Same function as st09's Stg_jump_toward_player_step (identical asm). The player is thrown aside by Actor_move_by_heading and put back:
  * phase 0 stores the heading both ways and the step toward the player /32; phase 1 flies the record up and across; phase 2 spawns
  * a kind 7 effect. The second heading, taken after the throw, is written in each arm of the throw's if/else (M15;
@@ -3158,7 +3158,7 @@ void Stg_jump_toward_player_step(StgRec *rec) {
         /* pl->pos is read twice: one cached local is 66 differing lines, 836 -> 876 B (formlint). */
         rec->state = 1;
         St00_jump_saved_player_pos = pl->pos;
-        St00_jump_saved_player_fix = *PS1_P(StgPos32, PS1_A(D_800B51CC)); /* PS1-layout: Player_work + 0x1C */
+        St00_jump_saved_player_fix = *PS1_P(StgPos32, PS1_A(Player_work_fix)); /* PS1-layout: Player_work + 0x1C */
         plpos = (SVECTOR *)&pl->pos;
         mypos = (SVECTOR *)&rec->pos;
         rot = pl->rot.y;

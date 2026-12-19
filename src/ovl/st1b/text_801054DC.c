@@ -622,8 +622,8 @@ void Flutter_init_facing_dialogue_actor(u8 *record) {
     actor->rot_z = 0;
     actor->f00 |= 2;
     /* the call is repeated in each arm and in the condition, as the original does (a single local does not compile to this) */
-    actor->f64 = ((s16)Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3)
-                                                              : ((s16)Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)D_800B51C4, actor->f56, 0x800) >> 3);
+    actor->f64 = ((s16)Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)Player_work_pos, actor->f56, 0x800) < 0) ? ((u32)-(s16)Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)Player_work_pos, actor->f56, 0x800) >> 3)
+                                                              : ((s16)Bearing_step_yaw((SVECTOR *)&actor->pos, (SVECTOR *)Player_work_pos, actor->f56, 0x800) >> 3);
     Table_lookup_entry_stage((u8 *)actor, 0);
     actor->scale_xy = 0x02000200;
     STG_SET_SCALEZ_COLOUR(actor, 0x200, 0);

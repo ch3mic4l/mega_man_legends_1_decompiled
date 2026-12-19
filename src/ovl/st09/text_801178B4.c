@@ -246,7 +246,7 @@ void Stg_watch_update(StgRec *rec) {
             s8 key = watch->key; /* the field's own type: read once per entry (one lb), compared sign-extended with the entry's key and with -1 */
 
             if (ent->key != key) {
-                work_a = (D_800B51C4[0] >> 9) - ent->x;
+                work_a = (Player_work_pos[0] >> 9) - ent->x;
                 work_b = (D_800B51C8[0] >> 9) - ent->z;
                 if (work_a < ent->w && work_b < ent->h) {
                     if (key != -1 && (slot = St09_watch_spawn_pairs, St09_watch_first_spawn_id != 0xFF)) {
@@ -602,8 +602,8 @@ void Stg_tile_trigger_update(ObjHdr *h) {
         edge.vz = edge_off.vz;
         gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
         gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
-        gte_lwc2(0, D_800B51C4, 0);
-        gte_lwc2(1, D_800B51C4, 4);
+        gte_lwc2(0, Player_work_pos, 0);
+        gte_lwc2(1, Player_work_pos, 4);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
         gte_swc2(25, &view_a, 0);
@@ -702,7 +702,7 @@ void Stg_tile_trigger_wait(StgRec *rec) {
     u32 x;
     u32 z_word;
     if (Sce_flag_test(0x7B1U) != 0) {
-        s32 tile = Map_cell_tile(D_800B51C4);
+        s32 tile = Map_cell_tile(Player_work_pos);
         if ((s32)PS1_GET_HALF_PAIR_WORD(rec->vel_x, rec->vel_y) == tile && Sce_flag_test(rec->f0D + 0x7E0) == 0) {
             rec->f08 = 2;
             rec->f0B = 0x10;
@@ -761,7 +761,7 @@ void Stg_tile_trigger_open(StgRec *door) {
     }
 }
 
-/* If Sce_flag_test(0x7B0) is set and 0x7B1 is clear, or if 0x7B0 is clear and word +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10, identity matrix at +0x18 with RotMatrixY(f0C << 10), f08 += 1, f00 |= 2, Sce_flag_set(0x7B2), Sound_queue_command_at(0x106, &f38). The second case also calls Sce_flag_clear(0x7B1). */
+/* If Sce_flag_test(0x7B0) is set and 0x7B1 is clear, or if 0x7B0 is clear and word +0x44 differs from Map_cell_tile(Player_work_pos): f0B = 0x10, identity matrix at +0x18 with RotMatrixY(f0C << 10), f08 += 1, f00 |= 2, Sce_flag_set(0x7B2), Sound_queue_command_at(0x106, &f38). The second case also calls Sce_flag_clear(0x7B1). */
 void Stg_tile_trigger_start_close(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
@@ -784,7 +784,7 @@ void Stg_tile_trigger_start_close(StgRec *r) {
             Sce_flag_set(0x7B2U);
             Sound_queue_command_at(0x106, &r->f38);
         }
-    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
+    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(Player_work_pos)) {
         /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
         u8 n;
         s32 rot;
@@ -1014,7 +1014,7 @@ extern u32 St09_door_squash_object_states[];
 /*
  * Per-frame step of a stage object (st09; the shape of st13 Stg_obj_squash_run and st14 Stg_obj_squash_run, with another edge point and angle) with a state table St09_door_squash_object_states (indexed by the byte at +0x08).
  * When the byte at +0x03 is 0xFF it calls Stg_spawn_pass_class21 and Pool_defer_classE0_free(obj) and returns. Otherwise it runs the state handler and, unless scene flag 0x7B0 is set, sets
- * the colour word at +0x40: it projects three points (the player's D_800B51C4, an edge point at (0x100, 0, 0)
+ * the colour word at +0x40: it projects three points (the player's Player_work_pos, an edge point at (0x100, 0, 0)
  * turned by the angles at +0x0C and +0x03 and moved by the position at +0x38, and that position itself), tests where the player's projection lies against the other two (by depth, then by screen x) and stores 0x2404040 when the test says
  * "behind", else 0x808080. Class 0x21's handler (St09_pool_E0_handlers[0x21]): the squash/regrow tile object of Stg_obj_squash_run, whose handlers its
  * state table shares (St09_door_squash_object_states[3] Stg_obj_regrow_start_on_flags_E5CC, [4] Stg_obj_regrow_x_E5CC).
@@ -1060,8 +1060,8 @@ void St09_obj_squash_run_E5CC(ObjHdr *h) {
         edge.vz = edge_off.vz;
         gte_ctc2_rt(MEMMAP_PTR(SCRATCHPAD(0x08)));
         gte_ctc2_tr(MEMMAP_PTR(SCRATCHPAD(0x08)));
-        gte_lwc2(0, D_800B51C4, 0);
-        gte_lwc2(1, D_800B51C4, 4);
+        gte_lwc2(0, Player_work_pos, 0);
+        gte_lwc2(1, Player_work_pos, 4);
         gte_ld_wait();
         gte_mvmva(1, 0, 0, 0, 0);
         gte_swc2(25, &view_a, 0);
@@ -1152,7 +1152,7 @@ void Stg_obj_squash_x_hide_E5CC(StgRec *door) {
     }
 }
 
-/* Same body as Stg_tile_trigger_start_close: if Sce_flag_test(0x7B0) is set and 0x7B1 is clear, or if 0x7B0 is clear and word +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10, identity matrix at +0x18 with RotMatrixY(f0C << 10), f08 += 1, f00 |= 2, Sce_flag_set(0x7B2), Sound_queue_command_at(0x106, &f38). The second case also calls Sce_flag_clear(0x7B1). */
+/* Same body as Stg_tile_trigger_start_close: if Sce_flag_test(0x7B0) is set and 0x7B1 is clear, or if 0x7B0 is clear and word +0x44 differs from Map_cell_tile(Player_work_pos): f0B = 0x10, identity matrix at +0x18 with RotMatrixY(f0C << 10), f08 += 1, f00 |= 2, Sce_flag_set(0x7B2), Sound_queue_command_at(0x106, &f38). The second case also calls Sce_flag_clear(0x7B1). */
 void Stg_obj_regrow_start_on_flags_E5CC(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
@@ -1175,7 +1175,7 @@ void Stg_obj_regrow_start_on_flags_E5CC(StgRec *r) {
             Sce_flag_set(0x7B2U);
             Sound_queue_command_at(0x106, &r->f38);
         }
-    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
+    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(Player_work_pos)) {
         /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
         u8 n;
         s32 rot;
@@ -1507,7 +1507,7 @@ void Stg_obj_squash_x_hide_E914(StgRec *door) {
     }
 }
 
-/* Same body as Stg_tile_trigger_start_close: if Sce_flag_test(0x7B0) is set and 0x7B1 is clear, or if 0x7B0 is clear and word +0x44 differs from Map_cell_tile(D_800B51C4): f0B = 0x10, identity matrix at +0x18 with RotMatrixY(f0C << 10), f08 += 1, f00 |= 2, Sce_flag_set(0x7B2), Sound_queue_command_at(0x106, &f38). The second case also calls Sce_flag_clear(0x7B1). */
+/* Same body as Stg_tile_trigger_start_close: if Sce_flag_test(0x7B0) is set and 0x7B1 is clear, or if 0x7B0 is clear and word +0x44 differs from Map_cell_tile(Player_work_pos): f0B = 0x10, identity matrix at +0x18 with RotMatrixY(f0C << 10), f08 += 1, f00 |= 2, Sce_flag_set(0x7B2), Sound_queue_command_at(0x106, &f38). The second case also calls Sce_flag_clear(0x7B1). */
 void Stg_obj_regrow_start_on_flags_E914(StgRec *r) {
     if (Sce_flag_test(0x7B0U) != 0) {
         if (Sce_flag_test(0x7B1U) == 0) {
@@ -1530,7 +1530,7 @@ void Stg_obj_regrow_start_on_flags_E914(StgRec *r) {
             Sce_flag_set(0x7B2U);
             Sound_queue_command_at(0x106, &r->f38);
         }
-    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(D_800B51C4)) {
+    } else if (*(s32 *)((u8 *)r + 0x44) /* PS1-layout */ != Map_cell_tile(Player_work_pos)) {
         /* u8 kept: widening `n` to u32/s32 gives 4 differing lines (formlint) */
         u8 n;
         s32 rot;

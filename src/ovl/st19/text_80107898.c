@@ -687,7 +687,7 @@ void St19_step_timed_actor_leap(StgRec *actor) {
 void St19_turn_to_player_then_state_1(StgRec *r) {
     s32 turn;
 
-    turn = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)D_800B51C4, r->f56, r->f64);
+    turn = Bearing_step_yaw((SVECTOR *)&r->pos, (SVECTOR *)Player_work_pos, r->f56, r->f64);
     r->f56 = ((u16)r->f56 + turn) & 0xFFF;
     if (((u32)turn << 0x10) == 0) {
         r->f08 = 1;

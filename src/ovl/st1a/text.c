@@ -1655,7 +1655,7 @@ extern u16 D_800B55EA; /* u16 as in text_80105278.c (st1a_decls.h no longer decl
 
 /* A handler of the st1a scene-script table (rec->f10 is the step: 0 or 1; other values do nothing). Step 0 clears D_800BBB38, releases the six objects
  * whose addresses the record keeps at +0x28..+0x3C (Pool_defer_class20_free each), runs MainGate_set_stage1A_entry_request(0xF), then marks the object at +0x24 (flag bit 1 set, its
- * byte +9 cleared, its y position -0x15) and calls Fade_start_task(2). Step 1 loads the camera / light words D_800B55D8..D_800B55F8 and D_800B51B8/9 with
+ * byte +9 cleared, its y position -0x15) and calls Fade_start_task(2). Step 1 loads the camera / light words D_800B55D8..D_800B55F8 and Player_work_kind/9 with
  * fixed values and sets bit 4 of D_800B526D. What the scene is is not read yet. */
 void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
     StgRec *cam_obj;
@@ -1678,7 +1678,7 @@ void MainGate_arena_cue_0E_release_actors_and_reset_view(StgRec *rec) {
         Fade_start_task(2);
         break;
     case 1:
-        D_800B51B8 = 3;
+        Player_work_kind = 3;
         D_800B51B9 = 1;
         *(s16 *)&D_800B55EA = -1; /* PS1-layout */
         D_800B55EC = 0x898;

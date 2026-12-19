@@ -547,7 +547,7 @@ extern u8 Camera_initial_command[];
 void Camera_distances_reset(void);
 
 /* Resets the scene camera block to its start state: clears it, sets mode byte 1, the three rates (0x200, 0x30 and the 0x96 at +0x5C),
- * puts the player's position (D_800B51C4/C6/C8) in the four vector slots (+0x48, +0x68, +0x88, +0x98), zeroes the camera's globals,
+ * puts the player's position (Player_work_pos/C6/C8) in the four vector slots (+0x48, +0x68, +0x88, +0x98), zeroes the camera's globals,
  * clears the 16-word table D_8009A55C, sets the tuning words and starts the aim (Camera_build_orbit_matrix on the +0x48 vector), the
  * record queue (Camera_replace_queued_command) and the mode (Camera_distances_reset).
  * Independent assembly model and mutant checks: src/pc/functest/Camera_scene_reset.c. */
@@ -559,7 +559,7 @@ void Camera_scene_reset(void) {
 
     Memory_range_zero(cam, &cam->fE0);
     cam->f00 = 1;
-    x = D_800B51C4[0];
+    x = Player_work_pos[0];
     y = D_800B51C6[0];
     z = D_800B51C8[0];
     cam->distance = 0x200;
@@ -648,7 +648,7 @@ s32 Camera_yaw_limit(s32 yaw, s32 margin, s32 step);
 s32 Camera_yaw_distance(s32 yaw, s32 cam_yaw);
 
 #define CAM_FOLLOW_PLAYER()                                  \
-    cam->home.w[0] = D_800B51C4[0];                          \
+    cam->home.w[0] = Player_work_pos[0];                          \
     cam->home.w[1] = D_800B51C6[0] - cam->height;            \
     cam->home.w[2] = D_800B51C8[0]
 /* the followed object's motion block (pos +0x14, rot +0x54), its address read again at each use (the asm's) */
@@ -696,8 +696,8 @@ void Camera_scene_step(void) {
     case 0:
         if (cam->ticks >= 0) {
             if (Scene_work.f00 == 0) {
-                if (PS1_GET_HALF_PAIR_WORD(D_800B51C4[0], D_800B51C6[0]) != PS1_GET_HALF_PAIR_WORD(D_800B51DC[0], D_800B51DC[1]) || D_800B51C8[0] != D_800B51E0[0]) {
-                    cam->target.w[0] = D_800B51C4[0];
+                if (PS1_GET_HALF_PAIR_WORD(Player_work_pos[0], D_800B51C6[0]) != PS1_GET_HALF_PAIR_WORD(Player_work_pos2[0], Player_work_pos2[1]) || D_800B51C8[0] != D_800B51E0[0]) {
+                    cam->target.w[0] = Player_work_pos[0];
                     cam->target.w[1] = D_800B51C6[0] - cam->height;
                     cam->target.w[2] = D_800B51C8[0];
                 }
@@ -926,7 +926,7 @@ extern s32 Camera_distance_blend_active, Camera_distance_blend_frames, Camera_di
 void Camera_step_behind_player(void) {
     CameraWork *camera = &PS1_RAM_REF(CameraWork, Camera_work);
 
-    PS1_RAM_REF(s32, Camera_follow_position[0]) = D_800B51C4[0];
+    PS1_RAM_REF(s32, Camera_follow_position[0]) = Player_work_pos[0];
     PS1_RAM_REF(s32, Camera_follow_position_y[0]) = D_800B51C6[0] - 0xD2;
     PS1_RAM_REF(s32, Camera_follow_position_z[0]) = D_800B51C8[0];
     PS1_RAM_REF(s32, Camera_yaw[0]) = D_800B5206[0] + 0x800;
@@ -1072,7 +1072,7 @@ void Camera_set_aim_pitch(s32 pitch, s32 unused) {
             camera->cameraDistance = pitch;
             camera->f44 = pitch;
             if (camera->ticks <= 0) {
-                camera->home.w[0] = D_800B51C4[0];
+                camera->home.w[0] = Player_work_pos[0];
                 camera->home.w[1] = D_800B51C6[0] - camera->height;
                 camera->home.w[2] = D_800B51C8[0];
             }
@@ -1098,7 +1098,7 @@ void Camera_distances_reset(void) {
 extern s8 D_800A3959[];
 
 /* Puts the camera back behind the player: the defaults of Camera_distances_reset (D_800A396C 0x30, Camera_follow_distance and D_800A3964 0x200, Camera_blend_ticks -1,
- * the player's byte Player_camera_probe_mode 0) plus D_800A3959 0 and the height offset D_800A39B4 0x96; the player's position (D_800B51C4/C6/C8) goes into
+ * the player's byte Player_camera_probe_mode 0) plus D_800A3959 0 and the height offset D_800A39B4 0x96; the player's position (Player_work_pos/C6/C8) goes into
  * the camera's position, its target and the vector Camera_follow_position, and the camera yaw Camera_yaw is the player's yaw D_800B5206 plus 0x800 (behind).
  * MATCHING (m7-swfix17; was FUNCTIONAL): the C was already byte for byte the asm with the []-declared externs, the form docs/compiler.md
  * ("Extern redeclaration") prescribes for objects reached by absolute address; it was kept FUNCTIONAL only for that declaration. Its native
@@ -1111,9 +1111,9 @@ void Camera_reset_to_player(void) {
     D_800A3959[0] = 0;
     Player_camera_probe_mode[0] = 0;
     D_800A39B4[0] = 0x96;
-    Camera_eye_target[0].tx = D_800B51C4[0];
-    Camera_eye_target[0].x = D_800B51C4[0];
-    Camera_follow_position[0] = D_800B51C4[0];
+    Camera_eye_target[0].tx = Player_work_pos[0];
+    Camera_eye_target[0].x = Player_work_pos[0];
+    Camera_follow_position[0] = Player_work_pos[0];
     Camera_eye_target[0].ty = D_800B51C6[0];
     Camera_eye_target[0].y = D_800B51C6[0];
     Camera_follow_position_y[0] = D_800B51C6[0];
@@ -1368,7 +1368,7 @@ void Camera_start_player(void) {
     camera->transition = -4;
     camera->f24 = camera->followDistance;
     cur = camera->heading & 0xFFF;
-    camera->target.w[0] = D_800B51C4[0];
+    camera->target.w[0] = Player_work_pos[0];
     Player_camera_probe_mode[0] = 0;
     camera->yaw = cur;
     camera->f2C = camera->cameraDistance;
@@ -1565,7 +1565,7 @@ void Camera_reset_behind_player(void) {
     camera->transition = -4;
     camera->f24 = Camera_orbit_distance;
     current = Camera_orbit_yaw & 0xFFF;
-    camera->target.w[0] = D_800B51C4[0];
+    camera->target.w[0] = Player_work_pos[0];
     Player_camera_probe_mode[0] = 0;
     camera->yaw = current;
     camera->f2C = Camera_orbit_pitch;

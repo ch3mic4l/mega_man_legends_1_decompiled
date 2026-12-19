@@ -21,7 +21,7 @@
 #include "bearing.h"
 #include "mojislot.h"
 #include "stage_id.h"
-extern s16 D_800B51C4[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
+extern s16 Player_work_pos[4]; /* Player_work + 0x14: the position halfwords and the pad halfword; the callers copy all eight bytes (PS1-layout) */
 s32 Record_height_probe(u8 *arg0);
 void Shadow_queue_actor(u8 *actor, s32 flags8, s32 div64, s32 top2);
 extern u16 Game_stage;
@@ -986,12 +986,12 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
     flags = ((St08ModelRec *)thrown)->hit_flags;
     if (flags & 0x20000000) {
         thrown->fCC = (rand() & 3) * 10 + 300;
-        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
+        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)Player_work_pos);
         thrown->vel_x = (u32)(rsin(bearing) * thrown->fCC) >> 12;
         thrown->vel_z = (u32)(rcos(bearing) * thrown->fCC) >> 12;
         thrown->f0E = 1;
     } else if (flags & 0x02000000) {
-        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
+        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)Player_work_pos);
         thrown->vel_x = (u32)(rsin(bearing) * thrown->fCC) >> 12;
         thrown->vel_z = (u32)(rcos(bearing) * thrown->fCC) >> 12;
         thrown->f0E = 1;
@@ -1014,7 +1014,7 @@ void Stg_step_trial_thrown_object(StgRec *thrown, u8 *near_obj) {
         thrown->f0D++;
         thrown->f0E = 1;
         thrown->f78 = PS1_A(D_801140D0) + thrown->f0D * 0xC;
-        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)D_800B51C4);
+        bearing = Bearing_between_svec((SVECTOR *)&thrown->pos, (SVECTOR *)Player_work_pos);
         thrown->vel_x = (u32)(rsin(bearing + 0x400) * thrown->fCC) >> 12;
         thrown->vel_z = (u32)(rcos(bearing + 0x400) * thrown->fCC) >> 12;
         Stg_spawn_trial_split_object(thrown, bearing);
@@ -1140,11 +1140,11 @@ void Stg_tile_cube_init(StgRec *r) {
 }
 
 s32 Map_cell_tile(s16 *);
-/* When Map_cell_tile of the record's f38 position equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18 and f08++.
+/* When Map_cell_tile of the record's f38 position equals Map_cell_tile(Player_work_pos) and Sce_flag_test(0x7B1) is non-zero: f0B = 0x18 and f08++.
  * Slot 1 of the tile cube's handler table St08_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 set. */
 void Stg_tile_cube_wait_event_set(StgRec *r) {
     s32 a = Map_cell_tile((s16 *)&r->f38);
-    s32 b = Map_cell_tile(D_800B51C4);
+    s32 b = Map_cell_tile(Player_work_pos);
 
     if (a == b && Sce_flag_test(0x7B1) != 0) {
         r->f0B = 0x18;
@@ -1219,13 +1219,13 @@ void Stg_tile_cube_flatten(StgRec *rec) {
     FADE->f08++;
 }
 
-/* When Map_cell_tile of the record's f38 position equals Map_cell_tile(D_800B51C4) and Sce_flag_test(0x7B1) is zero: f0B = 0 and f08++.
+/* When Map_cell_tile of the record's f38 position equals Map_cell_tile(Player_work_pos) and Sce_flag_test(0x7B1) is zero: f0B = 0 and f08++.
  * Slot 3 of the tile cube's handler table St08_tile_cube_handlers: waits until the player stands on the cube's tile with event 0x7B1 clear. */
 void Stg_tile_cube_wait_event_clear(StgRec *r) {
     s32 tile;
 
     tile = Map_cell_tile((s16 *)&r->f38);
-    if ((tile == Map_cell_tile(D_800B51C4)) && (Sce_flag_test(0x7B1U) == 0)) {
+    if ((tile == Map_cell_tile(Player_work_pos)) && (Sce_flag_test(0x7B1U) == 0)) {
         r->f0B = 0;
         r->f08 =  (r->f08 + 1);
     }
@@ -2871,13 +2871,13 @@ void Stg_dispatch_subtype_b(ObjHdr *h) {
     PS1_FN(StgFxFn, St08_ground_effect_and_static_model_kinds[fx->f3])(fx);
 }
 
-extern s8 D_800B51B8;
+extern s8 Player_work_kind;
 extern s8 D_800B55F8;
 /* The same code as St08_place_player_at_saved_pose (text.c): the player's kind byte = 3 and f09 = 1, the point
  * x, y, z into the saved and the fixed position, the heading into D_800B55F2, D_800B55F0/F4/F8 cleared and
  * mask 0x10 set in D_800B526D. Callers: Stg_step_trial_start and Stg_step_timed_trial (0, -1, 0x300, 0). */
 void St08_place_player_at_saved_pose_b(s32 x, s32 y, s32 z, s32 heading) {
-    D_800B51B8 = 3;
+    Player_work_kind = 3;
     D_800B51B9 = 1;
     D_800B55E8 = x;
     D_800B55EA = y;

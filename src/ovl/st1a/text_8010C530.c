@@ -1008,7 +1008,7 @@ void Stg_dispatch_state(StgRec *obj) {
     PS1_FN(StgFn, St1a_dash_states[obj->state])(obj);
 }
 
-/* f56 = (f56 + Bearing_step_yaw(&pos, D_800B51C4, f56, 0x40)) & 0xFFF; calls Sound_queue_command_at(0x196,
+/* f56 = (f56 + Bearing_step_yaw(&pos, Player_work_pos, f56, 0x40)) & 0xFFF; calls Sound_queue_command_at(0x196,
  * &pos) when fA4 is 0 or 4. Decrements f380; at 0 it sets f380 = 0x3C, f44 = 0x200, f46 = 0, f4E
  * = 0, the word at +0x378 = byte 0xA of the type record | 0x01000000, and steps the state byte. */
 void Stg_actor_dash_windup(StgRec *rec) {
@@ -1019,7 +1019,7 @@ void Stg_actor_dash_windup(StgRec *rec) {
     u32 previous_state;
     u32 kind_byte;
 
-    rec->f56 = (((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x40)) & 0xFFF);
+    rec->f56 = (((u16)rec->f56 + Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, 0x40)) & 0xFFF);
     anim_frame = rec->fA4;
     play_sound = anim_frame == 0;
     if (anim_frame == 4) {
@@ -1453,14 +1453,14 @@ void Stg_ground_obj_mode2_start(StgRec *obj) {
     }
 }
 
-/* When fA7 is negative: takes Bearing_step_yaw(pos, D_800B51C4, f56, 0x400) as an s16 and, when its
+/* When fA7 is negative: takes Bearing_step_yaw(pos, Player_work_pos, f56, 0x400) as an s16 and, when its
  * absolute value is 0x69 or more, sets fAC = 0x10; then increments f09 either way. */
 void Stg_ground_obj_mode2_pick_turn_anim(StgRec *rec) {
     s32 turn_step;
 
     if (rec->fA7 < 0) {
         /* Removing the signed-halfword conversion gives 3 differing lines (144 to 136 B). */
-        turn_step = (s16)Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x400);
+        turn_step = (s16)Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, 0x400);
         if (turn_step >= 0) {
             if (turn_step >= 0x69) {
                 goto block_5;
@@ -1473,7 +1473,7 @@ block_5:
     }
 }
 
-/* Adds Bearing_step_yaw(pos, D_800B51C4, f56, 0x34) to f56 (mod 0x1000). When fA4 is 5 or 0x14,
+/* Adds Bearing_step_yaw(pos, Player_work_pos, f56, 0x34) to f56 (mod 0x1000). When fA4 is 5 or 0x14,
  * calls Sound_queue_command_at(0x1B6, &pos). When the s16 result has an absolute value below 0x34, sets
  * fAC = 3 and increments f09. */
 void Stg_ground_obj_mode2_aim_at_player(StgRec *rec) {
@@ -1481,7 +1481,7 @@ void Stg_ground_obj_mode2_aim_at_player(StgRec *rec) {
     s32 signed_step;
     u32 anim_frame;
 
-    turn_step = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)D_800B51C4, rec->f56, 0x34);
+    turn_step = Bearing_step_yaw((SVECTOR *)&rec->pos, (SVECTOR *)Player_work_pos, rec->f56, 0x34);
     rec->f56 = (((u16) rec->f56 + turn_step) & 0xFFF);
     anim_frame = rec->fA4;
     if ((anim_frame == 5) || (anim_frame == 0x14)) {
@@ -2600,7 +2600,7 @@ void Stg_gunner_face_player(StgRec *r) {
     u8 *flags;
 
     flags = &r->f3B4;
-    turn_step = Bearing_step_yaw((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)D_800B51C4, r->f56 & 0xFFF, 0x20);
+    turn_step = Bearing_step_yaw((SVECTOR *)&((StgMove *)r)->pos, (SVECTOR *)Player_work_pos, r->f56 & 0xFFF, 0x20);
     r->f56 = ((r->f56 + turn_step) & 0xFFF);
     if (*flags & 0x10) {
         r->f09 = 2;

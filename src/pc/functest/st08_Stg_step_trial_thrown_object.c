@@ -3,7 +3,7 @@
  * step of a stage projectile: record s0 = arg0, object s1 = arg1. The asm, in order:
  *   1: the 8 bytes +0x14 to +0x2C, the 16 bytes +0x1C to +0x34, the 8 bytes +0x54 to +0x5C.
  *   2: if (s8)+0xE != 0 and the u16 at scratchpad +2 & 3 == 0: byte +3 += 1; if f0C * 4 + 3 < byte +3: byte +3 = f0C * 4, byte +0xE = 0; Table_lookup_entry_stage(rec, rec + 3).
- *   3: by the word at +0xBC: 0x20000000: +0xCC = (rand() & 3) * 10 + 300, aim at the player (D_800B51C4); 0x02000000: aim at the player; 0x08000000: Sound_queue_command_at(f0C ? 0x16B : 0x16C, rec + 0x14);
+ *   3: by the word at +0xBC: 0x20000000: +0xCC = (rand() & 3) * 10 + 300, aim at the player (Player_work_pos); 0x02000000: aim at the player; 0x08000000: Sound_queue_command_at(f0C ? 0x16B : 0x16C, rec + 0x14);
  *      if f0D == 2: (f0C ? s1[0xC] += 1 : (word s1 + 0x48 += 0x1E, Moji_start_stage_message(4, 0x2C))), Pool_defer_class60_free(rec), return; else f0D += 1, +0xE = 1, +0x78 = the D_801140D0 table + f0D * 0xC,
  *      bearing = Bearing_between_svec(rec + 0x14, player), +0x44 = rsin(bearing + 0x400) * fCC >> 12, +0x48 = rcos(..) likewise, Stg_spawn_trial_split_object(rec, bearing) (a new record from Pool_take_class60_actor);
  *      0x04000000: aim at rec + 0xC4; else no aim. Aim: bearing = Bearing_between_svec(rec + 0x14, target), +0x44 = rsin(bearing) * fCC >> 12, +0x48 = rcos(bearing) * fCC >> 12, +0xE = 1.
@@ -46,7 +46,7 @@ extern s16 D_80092348[1025];
 #define SZ_A 0x60u
 #define ALLOC 0x001F4000u
 #define SZ_AL 0x100u
-#define PLO 0x000B51B0u /* Player_work; D_800B51C4 is +0x14 */
+#define PLO 0x000B51B0u /* Player_work; Player_work_pos is +0x14 */
 #define SZ_P 0x100u
 #define NFLAW 43
 #define MAXCALL 20
@@ -632,7 +632,7 @@ void functest_st08_Stg_step_trial_thrown_object(void) {
         D_80092348[k] = (s16)lround(4096.0 * sin((double)k * 2.0 * M_PI / 4096.0));
     if (hoff(D_80092348) != 0xFFFFFFFFu)
         memcpy(pat_ram + hoff(D_80092348), D_80092348, sizeof old_tab);
-    FT_CHECK(hoff(D_800B51C4) == PLO + 0x14);
+    FT_CHECK(hoff(Player_work_pos) == PLO + 0x14);
     FT_CHECK(hoff(D_801140D0) == 0x001140D0u);
     for (i = 0; i < 1200; i++) {
         char name[32];
