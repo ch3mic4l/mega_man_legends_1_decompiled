@@ -13,7 +13,7 @@ typedef union {
         /* Boot_start_title_task clears these bytes with state and sub,
          * then clears the two following words individually. */
         u8 f02;
-        u8 f03;
+        u8 stage_toggle; /* 0x03: Title_toggle_stage flips it (game.c); nonzero picks STAGE_TITLE, zero STAGE_ATTRACT_DEMO */
         s32 f04;
         s32 f08;
     } b;

@@ -222,8 +222,8 @@ void Support_model_a_init(void *ptr) {
     rec->fixed_pos_y = rec->secondary_fixed_pos_y = (u32)(s32)rec->pos_y << 16;
     rec->fixed_pos_z = rec->secondary_fixed_pos_z = (u32)(s32)rec->pos_z << 16;
     Table_lookup_entry_stage((u8 *)rec, 0);
-    rec->f158 = 0x02000200;
-    rec->f15C = 0x42100200;
+    rec->scale_xy = 0x02000200;
+    rec->scale_z_colour = 0x42100200;
     Actor_anim_select_yaw_pose((u8 *)rec, 1, 0);
     rec->step += 1;
 }
@@ -278,8 +278,8 @@ void Support_model_b_init(void *record) {
     cmd->secondary_fixed_pos_z = fix_z;
     cmd->fixed_pos_z = fix_z;
     Table_lookup_entry_stage(record, 0);
-    cmd->f158 = 0x02000200;
-    cmd->f15C = 0x42100200;
+    cmd->scale_xy = 0x02000200;
+    cmd->scale_z_colour = 0x42100200;
     Actor_anim_select_yaw_pose(record, 0, 0);
     cmd->step = cmd->step + 1;
     Support_model_b_anim_request = 0;

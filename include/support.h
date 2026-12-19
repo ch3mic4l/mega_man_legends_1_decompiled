@@ -95,7 +95,7 @@ typedef struct {
     u8 pad40[0x54 - 0x40];
     s16 rotation_x, rotation_y, rotation_z;    /* 0x54 */
     u8 pad5A[0x158 - 0x5A];
-    u32 f158, f15C;       /* 0x158 */
+    u32 scale_xy, scale_z_colour; /* 0x158 */
 } SupCmd;
 PS1_LAYOUT(SupCmd, 0x160);
 #ifndef VERSION_PC /* as above */
@@ -105,8 +105,8 @@ STATIC_ASSERT(STG_OFF(SupCmd, fixed_pos_x) == 0x1C, supcmd_off_f1C);
 STATIC_ASSERT(STG_OFF(SupCmd, secondary_pos_x) == 0x2C, supcmd_off_f2C);
 STATIC_ASSERT(STG_OFF(SupCmd, secondary_fixed_pos_x) == 0x34, supcmd_off_f34);
 STATIC_ASSERT(STG_OFF(SupCmd, rotation_x) == 0x54, supcmd_off_f54);
-STATIC_ASSERT(STG_OFF(SupCmd, f158) == 0x158, supcmd_off_f158);
-STATIC_ASSERT(STG_OFF(SupCmd, f15C) == 0x15C, supcmd_off_f15C);
+STATIC_ASSERT(STG_OFF(SupCmd, scale_xy) == 0x158, supcmd_off_f158);
+STATIC_ASSERT(STG_OFF(SupCmd, scale_z_colour) == 0x15C, supcmd_off_f15C);
 #endif
 
 #endif

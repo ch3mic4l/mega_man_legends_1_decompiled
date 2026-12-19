@@ -170,3 +170,10 @@ First sub-record pass on `src/ovl/support/text.c` (file-local types only; no sha
 | `support 0x801EE004` | `Support_model_a_header_w1` (was `D_801EE004`) | data | behaviour: word 1 (`+0x04`) of support model A record, initialized to `0x30000` in `Support_open_step` (`src/ovl/support/text.c:79`). |
 | `support 0x801EE800` | `Support_model_b_header_w0` (was `D_801EE800`) | data | behaviour: word 0 (`+0x00`) of support model B record, initialized to `0x52003` in `Support_open_step` (`src/ovl/support/text.c:81`). |
 | `support 0x801EE804` | `Support_model_b_header_w1` (was `D_801EE804`) | data | behaviour: word 1 (`+0x04`) of support model B record, initialized to `0x30000` in `Support_open_step` (`src/ovl/support/text.c:82`). |
+
+### m7-frenb1 r1 (row hMISC)
+
+| Address | Name | Kind | Source |
+|---|---|---|---|
+| `SupCmd.f158` | `scale_xy` (was `f158`) | field | `.team/m7-renameplan2-r1-report.md` row hMISC; sites: `include/support.h`, `src/ovl/support/text.c`, `src/pc/functest/support_Support_draw_frame.c` |
+| `SupCmd.f15C` | `scale_z_colour` (was `f15C`) | field | `.team/m7-renameplan2-r1-report.md` row hMISC (hdr5:25); sites: `include/support.h`, `src/ovl/support/text.c`, `src/pc/functest/support_Support_draw_frame.c` |
