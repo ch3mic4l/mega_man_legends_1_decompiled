@@ -258,22 +258,43 @@ def test_baseline_base_on_incoming_staged_merge(repo, monkeypatch):
 
 ST06_PICK_BASELINE_ID = "bl-fakematch-ovl.st06-Stg_near_mode2_pick-1"
 ST00_DIE_BASELINE_ID = "bl-devicelint-ovl.st00-Stg_shootable_object_die-1"
-# The namefin2/3 renames were already present at the nameglob2 merge.
+# The namefin2/3 renames were already present at the nameglob2 merge. (m7-frenb1fix1 dropped the st17 St17_group_06_step_scene_scripts
+# split row: the body is MATCHING since, with no split cast finding left.)
 NAMEGLOB2_BASE = "928e8f4b88c5697ccd365c140c084a030f33ee7d"
 NAMEGLOB2_ROWS = (
     "bl-devicelint-ovl.st03-func_8011006C-1",
     "bl-fakematch-ovl.st05-split-Stg_init_actor_companion-1",
     "bl-fakematch-ovl.st0b-split-Stg_init_lake_multipart_actor-1",
     "bl-fakematch-ovl.st0b-split-Stg_init_lake_multipart_actor-2",
-    "bl-fakematch-ovl.st17-split-St17_group_06_step_scene_scripts-1",
     "bl-fakematch-ovl.st1a-split-Stg_enemy_hit_step-1",
     "bl-fakematch-ovl.st09-split-Stg_ground_check_flags-1",
     "bl-fakematch-ovl.st14-split-Stg_ground_check_flags-1",
     "bl-fakematch-ovl.st1a-split-Stg_ground_check_flags-1",
 )
+# m7-frenb1fix1: m7-frenb1 r1's member renames (and the st13 view-type rename St13ChaseTab) changed these bodies in ways the rename
+# prover cannot follow; each row is the exact key at the lane4 revision below, where every body is the final one.
+FRENB1FIX1_BASE = "0b8dda2ccff30758fc4c10b6d61f3a8b345bb5a9"
+FRENB1FIX1_ROWS = (
+    "bl-fakematch-ovl.st00-Title_step_cue_00_timed_actor_modes-1",
+    "bl-fakematch-ovl.st00-St00_setup_ruin_exit_scene-1",
+    "bl-fakematch-main.game_80043F34-StgFx_spray-1",
+    "bl-fakematch-ovl.st1a-Stg_init_actor_record-1",
+    "bl-fakematch-ovl.st1a-Stg_actor_chaser_frame_update-1",
+    "bl-fakematch-ovl.st1a-St1a_init_carrier_attachment-1",
+    "bl-fakematch-ovl.st1a-Stg_init_scaled_motion-1",
+    "bl-fakematch-ovl.st1d-Stg_init_actor_record-1",
+    "bl-fakematch-ovl.st1d-Stg_init_actor_with_children-1",
+    "bl-fakematch-ovl.st12-St12_step_actor_model_matrix-1",
+    "bl-fakematch-ovl.st13-Stg_actor_chaser_frame_update-1",
+    "bl-devicelint-split-alias-ovl.st1d-Stg_init_actor_with_children-1",
+    "bl-devicelint-split-alias-ovl.st1d-Stg_init_actor_with_children-2",
+    "bl-devicelint-split-alias-ovl.st1d-Stg_init_actor_with_children-3",
+    "bl-devicelint-split-alias-ovl.st1d-Stg_init_actor_with_children-4",
+)
 # Rows whose body was renamed after their census, each pinned by exact entry ID.
 PINNED_RENAME_BASES = {
     **dict.fromkeys(NAMEGLOB2_ROWS, NAMEGLOB2_BASE),
+    **dict.fromkeys(FRENB1FIX1_ROWS, FRENB1FIX1_BASE),
     # m7-lane8carry2: 8f891d02b825 renamed this body's callee to Stg_near_stand_anim.
     ST06_PICK_BASELINE_ID: "8f891d02b8251e087b4de3fe3013a5fda3f382aa",
     # m7-gname11 (merged d4cfa7da24) renamed D_8011CB08 on the cast line; m7-gname11fix1 keyed the row to the promotion/split-cast
@@ -317,6 +338,14 @@ def test_nameglob2_pins_only_the_renamed_bodies():
     for key in NAMEGLOB2_ROWS:
         row = rows[key]
         source = run(ROOT, "git", "show", f"{NAMEGLOB2_BASE}:{row['file']}").stdout
+        assert lint_accepted.definition_sha(source, row["function"]) == row["body_sha256"], key
+
+
+def test_frenb1fix1_pins_only_the_renamed_bodies():
+    rows = {e["id"]: e for e in lint_accepted.Baseline(root=str(ROOT)).entries()}
+    for key in FRENB1FIX1_ROWS:
+        row = rows[key]
+        source = run(ROOT, "git", "show", f"{FRENB1FIX1_BASE}:{row['file']}").stdout
         assert lint_accepted.definition_sha(source, row["function"]) == row["body_sha256"], key
 
 

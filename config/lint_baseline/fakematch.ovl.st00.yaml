@@ -1,0 +1,27 @@
+# Pinned fakematch history keys (m7-frenb1fix1, user 2026-11-26 "Baseline them"): m7-frenb1 r1's member renames (rename-only, the
+# rename prover cannot follow them) made these FAKEMATCH bodies differ from their promoted bodies. Each row is the exact history
+# key at base 0b8dda2ccff30758fc4c10b6d61f3a8b345bb5a9 (body, causal commits, text); tests/test_lint_baseline.py
+# pins it (FRENB1FIX1_ROWS). A later body change counts again.
+
+- id: "bl-fakematch-ovl.st00-Title_step_cue_00_timed_actor_modes-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/st00/text_801010C4.c"
+  function: "Title_step_cue_00_timed_actor_modes"
+  text: "Title_step_cue_00_timed_actor_modes: FAKEMATCH body differs from the body promoted in 68594d15eaed (src/ovl/st00/text_801010C4.c at 68594d15eaed^): `, c -> obj ) ; s32` -> `, c -> slots [ 0 ]`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change"
+  body_sha256: "80cedd451720077f8fc300aa0161136c1f8cdac8991d1acfa4c39e0a24e56a8a"
+  base: "0b8dda2ccff30758fc4c10b6d61f3a8b345bb5a9"
+  ruling: "user 2026-11-26 Baseline them"
+  commits: "68594d15eaed79b62214e8fbcb652e439b0fe862 4c672e10ce339ab4b2b9c844b926d36097008bf4"
+- id: "bl-fakematch-ovl.st00-St00_setup_ruin_exit_scene-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/ovl/st00/text_801010C4.c"
+  function: "St00_setup_ruin_exit_scene"
+  text: "St00_setup_ruin_exit_scene: FAKEMATCH body differs from the body promoted in 6eeb8d969a94 (src/ovl/st00/text_801010C4.c at 6eeb8d969a94^): `; c -> cb = PS1_A (` -> `; c -> fA4 = PS1_A (`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at 4c672e10ce33: `\"ps1ops.h\"` -> `\"scenerec.h\"` in include/ovl/stgrec.h (not an identifier replacement); split the rename into its own commit; no shared-header rename proof at 17781774845c: `D_800B51B0` -> `Player_work` in include/plwork.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit; no shared-header rename proof at 31f0b0368a19: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 0c832915d72b: no identifier is renamed in a header the unit includes; split the rename into its own commit"
+  body_sha256: "a16ebcf7478f87315683d1f66cf82286cbdec0fd4bc62472167539088b28a861"
+  base: "0b8dda2ccff30758fc4c10b6d61f3a8b345bb5a9"
+  ruling: "user 2026-11-26 Baseline them"
+  commits: "6eeb8d969a9405abb81fbd3028bc9a50998ac796 4c672e10ce339ab4b2b9c844b926d36097008bf4 17781774845cbf3be0edbea278e61f228478e4e0 31f0b0368a1962558134a15fb92c6dc93bbe0a9b 0c832915d72b8158d7a0556a5a56da682aba9f60"

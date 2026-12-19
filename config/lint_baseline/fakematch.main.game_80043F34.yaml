@@ -1,0 +1,16 @@
+# Pinned fakematch history keys (m7-frenb1fix1, user 2026-11-26 "Baseline them"): m7-frenb1 r1's member renames (rename-only, the
+# rename prover cannot follow them) made these FAKEMATCH bodies differ from their promoted bodies. Each row is the exact history
+# key at base 0b8dda2ccff30758fc4c10b6d61f3a8b345bb5a9 (body, causal commits, text); tests/test_lint_baseline.py
+# pins it (FRENB1FIX1_ROWS). A later body change counts again.
+
+- id: "bl-fakematch-main.game_80043F34-StgFx_spray-1"
+  kind: "baseline"
+  tool: "fakematch"
+  rule: "fakematch history"
+  file: "src/main/game_80043F34.c"
+  function: "StgFx_spray"
+  text: "StgFx_spray: FAKEMATCH body differs from the body promoted in 45543b9fb43a (src/main/game_80043F34.c at 45543b9fb43a^): `; rec -> f0E = roll >>` -> `; rec -> angle_x = roll >>`; after the promotion only comments, verified PC macro swaps, shared-header renames and [sym] default-name renames may change; no shared-header rename proof at 3b193b598dd9: `\"ps1ops.h\"` -> `\"scenerec.h\"` in include/ovl/stgrec.h (not an identifier replacement); the [sym] default-name exception does not cover the member, tag or typedef name(s) f0E; split the rename into its own commit; no shared-header rename proof at f31548737d9a: `func_80031518` -> `Pool_take_class60_actor` in include/actorhelpers.h: an ordinary name, not a struct or union member declarator (the rename-only proof takes struct or union member renames only); split the rename into its own commit; no shared-header rename proof at cf921cb8b3d0: no identifier is renamed in a header the unit includes; split the rename into its own commit; no shared-header rename proof at 41ab48b3a5c2: `0x801FFF80` -> `0x800C0DC0` in include/memmap.h (not an identifier replacement); split the rename into its own commit"
+  body_sha256: "88809f0f7556ac447d8265fd6ad5620c23cd6563c20fde0e91768cf404361b15"
+  base: "0b8dda2ccff30758fc4c10b6d61f3a8b345bb5a9"
+  ruling: "user 2026-11-26 Baseline them"
+  commits: "45543b9fb43a51d2e9840146379a323e3a4d21b9 3b193b598dd97ce985f2872652a8f6926e834b60 f31548737d9aae158ac0b78f82480b605f694192 cf921cb8b3d026d9ec8d8373c567d32e283b6a1e 41ab48b3a5c284babf6d4e158ad45484ef82c817"
