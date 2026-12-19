@@ -262,6 +262,49 @@ def norm_text(text, start):
     return LINE_RE.sub(lambda m: m.group(1) + " " + re.sub(r"\d+", lambda d: f"+{int(d.group()) - start}", m.group(2)), text)
 
 
+HINT_RE = re.compile(r"; (no shared-header rename proof at ([0-9a-f]{12}): .*?; split the rename into its own commit)"
+                     r"(?=; no shared-header rename proof at [0-9a-f]{12}: |\Z)", re.S)
+
+
+def split_hints(text):
+    """(head, [(commit12, hint)]) of a fakematch history finding: the text before its first `; no shared-header rename proof at C: ...;
+    split the rename into its own commit` clause (fakematch.promotion_finding's `hints`) and each such clause in order; None when the
+    rest after the head is not wholly such clauses (another shape: no split, fail closed)."""
+    k = text.find("; no shared-header rename proof at ")
+    if k < 0:
+        return text, []
+    out, pos = [], k
+    while pos < len(text):
+        m = HINT_RE.match(text, pos)
+        if m is None:
+            return None
+        out.append((m.group(2), m.group(1)))
+        pos = m.end()
+    return text[:k], out
+
+
+def hints_carried(base_text, maps, head_text, proved):
+    """m7-lintrename1 (class (a)): a fakematch history finding's text names, after its body difference, a `no shared-header rename
+    proof at C` hint for every step since the promotion that had a rename-shaped edit, even a step the rename proof then accepted (a
+    [sym] callee rename by its scoped symbol rows). So a step after the entry's base that `_proof` proved adds a hint and the text
+    no longer equals the entry's. True when the texts differ only that way: the head part (the body difference) is the entry's
+    renamed by the proved `maps`, and the hints are hints of `proved` commits (the steps after the base) only, newest first as
+    fakematch lists them, followed by the entry's own, verbatim (they name commits before its base, whose historical edits the later
+    maps do not rewrite). Anything else (a
+    hint of a commit that is no proved step, a hint of the entry's gone or changed, another body difference) is False."""
+    old, new = split_hints(base_text), split_hints(head_text)
+    if old is None or new is None:
+        return False
+    want = old[0]
+    for m in maps:
+        want = renamed_text(want, m)
+    extra = len(new[1]) - len(old[1])       # fakematch lists the hints newest first: the steps after the base lead
+    if want != new[0] or extra < 0 or new[1][extra:] != old[1]:
+        return False
+    short = {c[:12] for c in proved}
+    return all(c in short for c, _ in new[1][:extra])
+
+
 def renamed_text(text, mapping):
     """`text` with every identifier word of `mapping` replaced at once (a key `x[0]`, ruling 8's pad collapse: the use `x[0]`)."""
     if not mapping:
@@ -623,9 +666,10 @@ class Baseline:
             want = e["text"]
             for m in maps:
                 want = renamed_text(want, m)
-            if want != norm_text(text, start):
+            history = tool == "fakematch" and rule == "fakematch history"
+            if want != norm_text(text, start) and not (history and hints_carried(e["text"], maps, norm_text(text, start), proved)):
                 continue
-            if tool == "fakematch" and rule == "fakematch history":
+            if history:
                 walk, was = set(commits or ()), set(e["commits"].split())
                 if not was <= walk or not walk - was <= proved:
                     continue

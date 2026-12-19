@@ -191,6 +191,72 @@ def test_fakematch_counts_what_the_proof_refuses(tmp_path, subject, edit):
     assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
 
 
+def test_fakematch_inherits_over_a_proved_callee_rename_that_adds_a_hint(tmp_path):
+    """Class (a) of the lane8 stack (St17_timed_paired_script_actor_update at 56af43ee6bbe): a [sym] commit renames a main callee
+    declared in a shared header, with its config/symbols row. The step is proved by the symbol rows, but fakematch's finding text gains
+    a `no shared-header rename proof at C` hint for it; the range base's finding is still carried."""
+    run(tmp_path, "git", "init", "-q")
+    hdr = "void func_8002F9C4(void *rec);\n"
+    fun = ('#include "callee.h"\n#ifdef NON_MATCHING\nvoid func_80101000(StgRec *arg0) {\n    arg0->f04 = 1;\n'
+           '    func_8002F9C4(arg0);\n}\n#else\nINCLUDE_ASM("x", func_80101000);\n#endif\n')
+    commit(tmp_path, {UNIT: fun, "src/pc/functest/main.c": '} tests[] = {\n    {"st05_func_80101000", t},\n',
+                      "config/symbols.us.ovl.st05.txt": "\n", "config/symbols.us.main.txt": "\n",
+                      "include/callee.h": hdr}, "base")
+    promoted = '#include "callee.h"\n' + MARK + "void func_80101000(StgRec *arg0) {\n    arg0->f04 = 2;\n    func_8002F9C4(arg0);\n}\n"
+    p = commit(tmp_path, {UNIT: promoted}, "promote")
+    renamed = {UNIT: promoted.replace("func_8002F9C4", "Actor_tick"), "include/callee.h": hdr.replace("func_8002F9C4", "Actor_tick")}
+    s = commit(tmp_path, {**renamed, "config/symbols.us.main.txt": "Actor_tick = 0x8002F9C4; // type:func\n"}, "[sym] main: name the tick")
+    r = py(tmp_path, "fakematch.py", "--check", "--range", p, "--all-bodies", "src")
+    assert r.returncode == 1 and f"no shared-header rename proof at {s[:12]}" in r.stdout + r.stderr, r.stdout + r.stderr
+    r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
+    assert r.returncode == 0 and tag(p) + ": src/ovl/st05/text.c: func_80101000: " in r.stdout, r.stdout + r.stderr
+    # the same callee rename with no symbol row is no proved step: its finding counts
+    run(tmp_path, "git", "reset", "-q", "--hard", p)
+    commit(tmp_path, renamed, "[sym] main: name the tick")
+    r = py(tmp_path, "fakematch.py", "--check", "--range", p, "src")
+    assert r.returncode == 1 and "BASELINE" not in r.stdout, r.stdout + r.stderr
+
+
+HEAD_PART = "f: FAKEMATCH body differs from the body promoted in 111111111111 (u.c): `a ( x )` -> `a ( y )`; after the promotion only"
+
+
+def hint(c, why="`func_1` -> `B` in include/h.h: an ordinary name"):
+    return f"; no shared-header rename proof at {c}: {why}; split the rename into its own commit"
+
+
+OLD_C, NEW_C, OTHER_C = "a" * 12, "b" * 12, "c" * 12
+
+
+def test_split_hints_reads_each_clause_and_refuses_another_tail():
+    text = HEAD_PART + hint(NEW_C, "none; the [sym] default-name exception does not cover x") + hint(OLD_C)
+    head, hints = lint_accepted.split_hints(text)
+    assert head == HEAD_PART and [c for c, _ in hints] == [NEW_C, OLD_C]
+    assert lint_accepted.split_hints(HEAD_PART) == (HEAD_PART, [])
+    assert lint_accepted.split_hints(HEAD_PART + hint(OLD_C) + "; something else") is None
+
+
+@pytest.mark.parametrize("head_text,proved,carried", [
+    (HEAD_PART + hint(NEW_C) + hint(OLD_C), {NEW_C + "0" * 28}, True),                       # a proved step's hint leads
+    (HEAD_PART + hint(OLD_C), set(), True),                                                  # no new hint
+    (HEAD_PART + hint(NEW_C) + hint(OLD_C), {OTHER_C + "0" * 28}, False),                    # the hint's commit is no proved step
+    (HEAD_PART + hint(OLD_C) + hint(NEW_C), {NEW_C + "0" * 28}, False),                      # not newest first: not the entry's tail
+    (HEAD_PART + hint(NEW_C), {NEW_C + "0" * 28}, False),                                    # the entry's own hint is gone
+    (HEAD_PART + hint(NEW_C) + hint(OLD_C, "another reason"), {NEW_C + "0" * 28}, False),    # the entry's hint changed
+    (HEAD_PART.replace("( y )", "( z )") + hint(NEW_C) + hint(OLD_C), {NEW_C + "0" * 28}, False),  # another body difference
+    (HEAD_PART + hint(NEW_C) + hint(OLD_C) + "; tail", {NEW_C + "0" * 28}, False),           # another shape
+])
+def test_hints_carried(head_text, proved, carried):
+    """Oracle: the entry's text (the base's finding) and the proved step set, never the head text, decide."""
+    assert lint_accepted.hints_carried(HEAD_PART + hint(OLD_C), [], head_text, proved) is carried
+
+
+def test_hints_carried_renames_only_the_head_part():
+    base = HEAD_PART.replace("( y )", "( func_1 )") + hint(OLD_C)
+    head = HEAD_PART.replace("( y )", "( B )") + hint(NEW_C) + hint(OLD_C)
+    assert lint_accepted.hints_carried(base, [{"func_1": "B"}], head, {NEW_C + "0" * 28})
+    assert not lint_accepted.hints_carried(base, [], head, {NEW_C + "0" * 28})
+
+
 # --- RangeBase: identity, fail closed, exit statuses, revision forms ----------------------------------------------------------------
 
 def test_rangebase_resolves_each_git_revision_form_to_the_full_sha(repo):
