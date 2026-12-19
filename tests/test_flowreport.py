@@ -574,7 +574,10 @@ def _collect_latency(tmp_path, monkeypatch, tips, tasks, commit_ts):
             return 0, json.dumps(tips if cmd[1] == "tip" else tasks if cmd[1] == "ls" else []), ""
         if cmd[0] == "git" and cmd[3:6] == ["log", "-1", "--format=%ct"]:    # git -C REPO log -1 --format=%ct SHA
             calls.append(cmd[-1])
-            return (0, f"{commit_ts[cmd[-1]]:.0f}\n", "") if cmd[-1] in commit_ts else (128, "", "bad object")
+            v = commit_ts.get(cmd[-1])
+            if v is None:
+                return 128, "", "bad object"
+            return 0, (v if isinstance(v, str) else f"{v:.0f}\n"), ""   # a str is printed as is (empty or unparsed output)
         return 0, "", ""
     monkeypatch.setattr(fr, "_run", fake)
     return fr.collect({"repo": str(repo), "orch_dir": str(orch), "queue": "q", "window_hours": 24}, NOW, {"branches": {}}), calls
@@ -604,12 +607,70 @@ def test_merge_time_of_states(closed, commit, want):
     assert fr.merge_time_of({"closed": closed}, commit) == want
 
 
-def test_merge_time_unknown_and_unreadable_commit(tmp_path, monkeypatch):
-    """No `closed` and a merge commit git cannot read: no merge time, so no latency row (fail closed: never a 0 or a guess)."""
-    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], "merged_as": "deadbeef00", "closed": None}]
-    d, calls = _collect_latency(tmp_path, monkeypatch, tips, [task("c1", finished=NOW - H)], {})
-    assert calls == ["deadbeef00"] and d["tip_merge_ts"] == {"t1": None}
-    assert run(d)[0]["latency"]["tips"] == []
+# m7-retrotool35fix1 (review of m7-retrotool35 r1, P2): a merged tip whose merge time cannot be read was dropped from the latency
+# without a word, and the median of the other tips looked complete. Each failed lookup is now a named GAP with its reason.
+
+@pytest.mark.parametrize("tip,commit_ts,calls_want,reason", [
+    ({"merged_as": "deadbeef00", "closed": None}, {}, ["deadbeef00"],
+     "no `closed` time; `git log -1 --format=%ct deadbeef00` exited 128"),                       # git exits non-zero
+    ({"closed": None}, {}, [], "no `closed` time and no `merged_as` commit"),                      # no commit to look up
+    ({"merged_as": "deadbeef00", "closed": "12:00"}, {"deadbeef00": ""}, ["deadbeef00"],
+     "`closed` '12:00' is not a number; `git log -1 --format=%ct deadbeef00` printed no time"),  # empty successful output
+    ({"merged_as": "deadbeef00"}, {"deadbeef00": "yesterday\n"}, ["deadbeef00"],
+     "no `closed` time; `git log -1 --format=%ct deadbeef00` printed unparsed 'yesterday'"),     # output that is no number
+])
+def test_failed_merge_time_lookup_alone_is_a_named_gap(tmp_path, monkeypatch, tip, commit_ts, calls_want, reason):
+    """The failed lookup alone: no latency sample, no median, and the tip is a GAP (figures and Markdown) with its reason, never a 0."""
+    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], **tip}]
+    d, calls = _collect_latency(tmp_path, monkeypatch, tips, [task("c1", finished=NOW - H)], commit_ts)
+    assert calls == calls_want and d["tip_merge_ts"] == {"t1": None} and d["tip_merge_unknown"] == {"t1": reason}
+    f, _ = run(d)
+    la = f["latency"]
+    assert la["tips"] == [] and la["median"] is None and la["complete"] is False and la["unknown_n"] == 1
+    assert la["unknown"] == [{"tip": "t1", "lane": "laneA", "reason": reason}]
+    md = fr.render_md(f, [], NOW)
+    assert f"- GAP: merge time of tip t1 (laneA) unknown, left out of the median: {reason}" in md
+    assert "(INCOMPLETE: 1 merged tip(s) without a merge time left out)" in md
+
+
+def test_failed_merge_time_lookup_beside_a_valid_sample_marks_the_median_incomplete(tmp_path, monkeypatch):
+    """A failed lookup (git exit 128) beside a tip with a real `closed`: the median reads only the valid sample, and the report says
+    it is incomplete and names the tip it lacks (control: the valid tip alone is complete, with no GAP line)."""
+    tips = [{"id": "t1", "lane": "laneA", "state": "merged", "tasks": ["c1"], "fixes": [], "closed": NOW - 30 * M},
+            {"id": "t2", "lane": "laneA", "state": "merged", "tasks": ["c2"], "fixes": [], "merged_as": "deadbeef00", "closed": None}]
+    tasks = [task("c1", finished=NOW - H), task("c2", finished=NOW - H)]
+    d, calls = _collect_latency(tmp_path, monkeypatch, tips, tasks, {})
+    assert calls == ["deadbeef00"]
+    f, _ = run(d)
+    la = f["latency"]
+    assert la["median"] == 30 * M and [x["tip"] for x in la["tips"]] == ["t1"]
+    assert la["complete"] is False and [x["tip"] for x in la["unknown"]] == ["t2"]
+    md = fr.render_md(f, [], NOW)
+    assert "median 30m, worst 30m (INCOMPLETE: 1 merged tip(s) without a merge time left out)" in md
+    assert "- GAP: merge time of tip t2 (laneA) unknown" in md and "exited 128" in md
+    assert fr.flatten_metrics(f)["latency.unknown_n"] == 1
+    ok, _ = _collect_latency(tmp_path, monkeypatch, tips[:1], tasks[:1], {})
+    f2, _ = run(ok)
+    assert f2["latency"]["complete"] is True and f2["latency"]["unknown"] == []
+    md2 = fr.render_md(f2, [], NOW)
+    assert "GAP:" not in md2 and "INCOMPLETE" not in md2
+
+
+def test_merged_tip_missing_from_the_merge_time_map_is_a_gap():
+    """Data whose collect recorded no entry for a merged tip (no time, no reason) is a GAP too, never a silent skip."""
+    d = data(tips=[{"id": "t9", "lane": "laneA", "state": "merged", "tasks": [], "fixes": []}], tasks=[])
+    la = run(d)[0]["latency"]
+    assert la["unknown"] == [{"tip": "t9", "lane": "laneA", "reason": "no merge time recorded"}] and la["complete"] is False
+
+
+def test_trend_marks_an_incomplete_median():
+    """The trend row of the median carries `(incomplete)` on a day whose last run left merged tips out; other rows and days do not."""
+    day1 = NOW - fr.DAY
+    runs = [(day1, {"latency.median": 600.0, "latency.unknown_n": 0.0})]
+    L = fr.build_trend(runs, {"latency.median": 1200.0, "latency.unknown_n": 1.0}, NOW)
+    row = next(x for x in L if "`latency.median`" in x)
+    assert row.count("(incomplete)") == 1 and row.rstrip(" |").endswith("20m (incomplete)")
+    assert all("(incomplete)" not in x for x in L if "`latency.median`" not in x)
 
 
 def test_a_merge_recorded_before_the_last_finish_is_listed_apart_never_in_the_median(tmp_path):

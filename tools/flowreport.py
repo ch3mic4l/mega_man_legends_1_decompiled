@@ -101,6 +101,8 @@ TREND = (("changes rate, last 10 reviews", "reviews.last10.rate", "pct"),
          ("lanes idle now", "summary.lanes_idle_now", "int"),
          ("hours since the last push", "push_gate.hours_since_push", "hours"),
          ("gates failed in a row", "push_gate.gates_failed_in_a_row", "int"))
+# m7-retrotool35fix1: a trend value whose run left samples out is marked `(incomplete)`: metric key -> its count of dropped samples
+TREND_INCOMPLETE = {"latency.median": "latency.unknown_n"}
 TREND_DAYS = 7
 TREND_LOOKBACK_DAYS = 60
 CLASSES = ("docs", "lint", "rule", "code", "process")
@@ -1199,6 +1201,27 @@ def merge_time_of(tip, commit_ts=None):
     return commit_ts
 
 
+def merge_commit_time(repo, tip):
+    """The fallback merge time of a merged tip with no numeric `closed`: the committer time of its `merged_as` commit. Returns
+    (seconds, None), or (None, reason) when it cannot be read (m7-retrotool35fix1: the reason is shown as a GAP, never dropped):
+    no `merged_as`, `git log` exiting non-zero, empty output or output that is not one number."""
+    closed = tip.get("closed")
+    head = "no `closed` time" if closed is None else f"`closed` {closed!r} is not a number"
+    sha = tip.get("merged_as")
+    if not sha:
+        return None, f"{head} and no `merged_as` commit"
+    rc, out = _git(repo, "log", "-1", "--format=%ct", sha)
+    if rc != 0:
+        return None, f"{head}; `git log -1 --format=%ct {sha}` exited {rc}"
+    text = out.strip()
+    if not text:
+        return None, f"{head}; `git log -1 --format=%ct {sha}` printed no time"
+    try:
+        return float(text), None
+    except ValueError:
+        return None, f"{head}; `git log -1 --format=%ct {sha}` printed unparsed {text[:40]!r}"
+
+
 def collect(a, now, th_cfg):
     """Read every input once. Returns the plain-data dict `compute()` takes. Raises CollectError on a required input."""
     repo, orch = a["repo"], Path(a["orch_dir"])
@@ -1229,18 +1252,16 @@ def collect(a, now, th_cfg):
         if m:
             merges.append({"sha": parts[0], "ts": float(parts[1]), "name": m.group(1)})
 
-    tip_commits, tip_merge_ts = {}, {}
+    tip_commits, tip_merge_ts, tip_merge_unknown = {}, {}, {}
     for t in tips:
         if t.get("state") == "open" and t.get("rev"):
             rc, out = _git(repo, "log", "--format=%ct", f"{branch}..{t['rev']}")
             tip_commits[t["id"]] = [float(x) for x in out.split()] if rc == 0 else None
         if t.get("state") == "merged":
-            ts = None
-            if not merge_time_of(t) and t.get("merged_as"):
-                rc, out = _git(repo, "log", "-1", "--format=%ct", t["merged_as"])
-                if rc == 0 and out.strip():
-                    ts = float(out.strip())
+            ts, why = merge_commit_time(repo, t) if merge_time_of(t) is None else (None, None)
             tip_merge_ts[t["id"]] = merge_time_of(t, ts)
+            if tip_merge_ts[t["id"]] is None:          # m7-retrotool35fix1: a failed lookup is a GAP, never a silent drop
+                tip_merge_unknown[t["id"]] = why
 
     ahead, last_push = None, None
     rc, out = _git(repo, "rev-list", "--count", f"origin/{branch}..{branch}")
@@ -1291,7 +1312,7 @@ def collect(a, now, th_cfg):
                                 th_cfg.get("review_changes_unhandled", DEFAULTS["review_changes_unhandled"]),
                                 th_cfg.get("review_changes_max_age_hours", DEFAULTS["review_changes_max_age_hours"]), carried)
     return {"tasks": tasks, "tips": tips, "jobs": jobs, "lanes": lanes, "merges": merges, "tip_commits": tip_commits,
-            "tip_merge_ts": tip_merge_ts, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
+            "tip_merge_ts": tip_merge_ts, "tip_merge_unknown": tip_merge_unknown, "ahead": ahead, "last_push": last_push, "last_poll": last_poll, "gates": gates,
             "reviews_text": reviews_text, "parked_at": parked_at, "pane_work": pane_stays, "idle_panes": panes, "unhandled_reviews": changes,
             "carried_reviews": carried, "coders": coders, "reviewers": reviewers, "runnable": runnable, "held_tips": held_tips(orch),
             "progress": progress_rows(repo, branch=branch), "branch": branch, "agent_states": agent_states(agents),
@@ -1437,11 +1458,19 @@ def compute(d, now, th, window_hours=24, previous_panes=None):
         if fins:
             row = {"tip": t["id"], "lane": t.get("lane"), "seconds": mts - max(fins)}
             (lat if row["seconds"] >= 0 else before).append(row)
+    # m7-retrotool35fix1: a merged tip whose merge time could not be read is a GAP: named with its reason, never in the median, and
+    # the median is marked incomplete (its window cannot be told, so every such merged tip is listed). A tip id missing from both
+    # maps (data from an older collect) counts as unknown too.
+    unknown = []
+    for t in d["tips"]:
+        if t.get("state") == "merged" and d["tip_merge_ts"].get(t["id"]) is None:
+            why = d.get("tip_merge_unknown", {}).get(t["id"]) or "no merge time recorded"
+            unknown.append({"tip": t["id"], "lane": t.get("lane"), "reason": why})
     secs = [x["seconds"] for x in lat]
     # m7-retrotool35: a merge time before the tip's last code finish is a wrong record, never a latency: it is listed apart
     # (`latency.merged_before_finish`) and left out of the median and the worst, which read only real (>= 0) latencies
     latency = {"tips": lat, "median": statistics.median(secs) if secs else None, "worst": max(secs) if secs else None,
-               "merged_before_finish": before}
+               "merged_before_finish": before, "unknown": unknown, "unknown_n": len(unknown), "complete": not unknown}
 
     # ---- 4. idle lanes ------------------------------------------------------------------------------------------------------
     idle = {}
@@ -1814,13 +1843,16 @@ def render_md(f, alerts, now, trend=None):
     la = f["latency"]
     L.append("")
     L.append("## 3. Latency (last coder task finish to merge)")
-    L.append(f"- {len(la['tips'])} tip(s) merged in the window: median {fmt_age(la['median'])}, worst {fmt_age(la['worst'])}")
+    inc = "" if la.get("complete", True) else f" (INCOMPLETE: {len(la['unknown'])} merged tip(s) without a merge time left out)"
+    L.append(f"- {len(la['tips'])} tip(s) merged in the window: median {fmt_age(la['median'])}, worst {fmt_age(la['worst'])}{inc}")
     for x in la["tips"]:
         L.append(f"  - {x['tip']} {x['lane']}: {fmt_age(x['seconds'])}")
     if la.get("merged_before_finish"):
         L.append(f"- {len(la['merged_before_finish'])} tip(s) recorded as merged BEFORE their last coder task finished, left out of the "
                  "median (a wrong merge time, never a latency): "
                  + ", ".join(f"{x['tip']} {x['lane']} {-x['seconds']:.0f} s early" for x in la["merged_before_finish"]))
+    for x in la.get("unknown", []):
+        L.append(f"- GAP: merge time of tip {x['tip']} ({x['lane']}) unknown, left out of the median: {x['reason']}")
     L.append("")
     L.append("## 4. Idle lanes")
     if f.get("task_panes") is None:
@@ -2127,7 +2159,7 @@ def _fmt_trend(v, kind):
 def build_trend(runs, current, now):
     """The "7. Trend" lines: the value of each headline metric at the end of each of the last 7 local days that has a run. `runs` =
     [(time, {key: value})] from the database, oldest first; the run being made (`current`, at `now`) is today's last."""
-    keys = [k for _, k, _ in TREND]
+    keys = [k for _, k, _ in TREND] + list(TREND_INCOMPLETE.values())
     days = {}
     for t, vals in sorted([*runs, (now, {k: current[k] for k in keys if k in current})], key=lambda r: r[0]):
         days[flowstore.local_day(t)] = vals  # the last run of a day wins
@@ -2135,7 +2167,13 @@ def build_trend(runs, current, now):
     L = [f"## 7. Trend (value at the end of each of the last {len(shown)} local day(s) with a run; `--` = none; older: `--history KEY`)",
          "| metric (key) | " + " | ".join(d[5:] for d in shown) + " |", "|---|" + "---|" * len(shown)]
     for label, key, kind in TREND:
-        L.append(f"| {label} (`{key}`) | " + " | ".join(_fmt_trend(days[d].get(key), kind) for d in shown) + " |")
+        cells = []
+        for d in shown:
+            cell = _fmt_trend(days[d].get(key), kind)
+            if days[d].get(TREND_INCOMPLETE.get(key), 0):
+                cell += " (incomplete)"
+            cells.append(cell)
+        L.append(f"| {label} (`{key}`) | " + " | ".join(cells) + " |")
     return L
 
 
@@ -2353,7 +2391,7 @@ def write_run(args, orch, db_path, out_md, figures, alerts, now, realert, histor
     store = flowstore.FlowStore.open_ro(db_path) if args.dry_run else flowstore.FlowStore.open_rw(db_path)
     try:
         since = now - TREND_LOOKBACK_DAYS * flowstore.DAY
-        runs = store.runs_with([k for _, k, _ in TREND], since) if store else []
+        runs = store.runs_with([k for _, k, _ in TREND] + list(TREND_INCOMPLETE.values()), since) if store else []
         md = render_md(figures, alerts, now, build_trend(runs, metrics, now))
         accepted_hours = per_key.get("accepted_realert_hours", DEFAULT_ACCEPTED_REALERT_HOURS)
         def plan(in_force):
